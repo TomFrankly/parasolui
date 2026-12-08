@@ -1,0 +1,13 @@
+- main:
+  - figure "Don’t":
+    - text: Don’t Draft
+    - button "More"
+    - paragraph: The first draft is for getting it down. The second is for making it clear.
+    - button "Turn on Focus"
+    - paragraph: Turn on Focus, then point at the top edge. The bar comes back with only ⋯. Nothing says the mode is on or how to leave it; you have to guess that the way out is in that menu.
+  - figure "Do":
+    - text: Do Draft
+    - button "More"
+    - paragraph: The first draft is for getting it down. The second is for making it clear.
+    - button "Turn on Focus"
+    - paragraph: "Turn on Focus, then point at the top edge. The mode’s own icon sits just left of ⋯, the same size, named “Exit focus mode”. Click it: the mode ends and the button fades out."

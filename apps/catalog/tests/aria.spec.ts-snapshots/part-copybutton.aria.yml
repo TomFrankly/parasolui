@@ -1,0 +1,8 @@
+- main:
+  - text: API key
+  - code: fly_live_8f3a91c2
+  - button "Copy the API key"
+  - text: Link to
+  - textbox "Page name": Quarterly plan
+  - button "Copy the link"
+  - paragraph: Press a copy button. The second one builds its link from the field when you press it.

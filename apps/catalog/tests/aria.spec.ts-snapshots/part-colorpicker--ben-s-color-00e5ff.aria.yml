@@ -1,0 +1,12 @@
+- dialog "Ben's color":
+  - 'group "Ben''s color: presets"':
+    - button "#FFFFFF"
+    - button "#FFD400"
+    - button "#00E5FF" [pressed]
+    - button "#7CFF6B"
+    - button "#FF5CA8"
+    - button "#FF8A3D"
+  - 'slider "Ben''s color: saturation and brightness"'
+  - 'slider "Ben''s color: hue"'
+  - button "Pick from Screen"
+  - 'textbox "Ben''s color: hex code"': 00E5FF

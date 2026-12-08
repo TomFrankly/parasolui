@@ -1,0 +1,25 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - group "A window that scrolls":
+      - text: Tasks
+      - list:
+        - listitem: Inbox
+        - listitem: Today
+        - listitem: Upcoming
+        - listitem: Someday
+        - listitem: Logbook
+        - listitem: Trash
+    - paragraph: "The shut pane's 8px grip pokes 4px past the window's edge: a sideways scrollbar appears and the whole app slides."
+  - figure "Do":
+    - text: ""
+    - group "A locked window":
+      - text: Tasks
+      - list:
+        - listitem: Inbox
+        - listitem: Today
+        - listitem: Upcoming
+        - listitem: Someday
+        - listitem: Logbook
+        - listitem: Trash
+    - paragraph: The window is locked (overflow hidden, no overscroll) and the grip lies over the main area. Only the list scrolls.

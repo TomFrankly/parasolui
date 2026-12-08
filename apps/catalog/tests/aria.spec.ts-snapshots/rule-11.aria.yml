@@ -1,0 +1,13 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - button "From the page"
+    - button "Autofill"
+    - button "Summarize with AI"
+    - paragraph: Sparkles on everything. Nothing tells you which of these sends your text to an AI model.
+  - figure "Do":
+    - text: ""
+    - button "From the page"
+    - button "Autofill"
+    - button "Summarize with AI"
+    - paragraph: The wand marks what is filled in from the page. Sparkles is left for the one action an AI model does.

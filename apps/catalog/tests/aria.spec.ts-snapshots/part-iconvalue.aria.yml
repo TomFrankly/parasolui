@@ -1,0 +1,32 @@
+- main:
+  - table:
+    - rowgroup:
+      - row "Stored Value Drawn":
+        - columnheader "Stored"
+        - columnheader "Value"
+        - columnheader "Drawn"
+    - rowgroup:
+      - 'row "lucide:house {\"type\":\"icon\",\"name\":\"lucide:house\"}"':
+        - cell "lucide:house"
+        - 'cell "{\"type\":\"icon\",\"name\":\"lucide:house\"}"'
+        - cell
+      - 'row "tabler:bolt {\"type\":\"icon\",\"name\":\"tabler:bolt\"}"':
+        - cell "tabler:bolt"
+        - 'cell "{\"type\":\"icon\",\"name\":\"tabler:bolt\"}"'
+        - cell
+      - 'row "🚀 {\"type\":\"emoji\",\"emoji\":\"🚀\"}"':
+        - cell "🚀"
+        - 'cell "{\"type\":\"emoji\",\"emoji\":\"🚀\"}"'
+        - cell
+      - 'row "🇳🇴 {\"type\":\"emoji\",\"emoji\":\"🇳🇴\"}"':
+        - cell "🇳🇴"
+        - 'cell "{\"type\":\"emoji\",\"emoji\":\"🇳🇴\"}"'
+        - cell
+      - 'row "https://example.com/logo.png {\"type\":\"picture\",\"src\":\"https://example.com/logo.png\"}"':
+        - cell "https://example.com/logo.png"
+        - 'cell "{\"type\":\"picture\",\"src\":\"https://example.com/logo.png\"}"'
+        - cell
+      - row "not an icon null":
+        - cell "not an icon"
+        - cell "null"
+        - cell

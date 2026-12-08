@@ -1,0 +1,18 @@
+# @parasolui/tokens
+
+Parasol UI's design tokens, platform-free. Web apps, the UI Canvas and React Native apps all import
+from here.
+
+- `tokens/`: the source of truth, DTCG JSON.
+- `build/`: our small isomorphic TS generator that turns `tokens/` into `generated/`.
+- `generated/`: the output. Don't edit by hand.
+  - `index.ts` (`@parasolui/tokens`): typed token values for TS.
+  - `native.ts` (`@parasolui/tokens/native`): the React Native theme.
+  - `tokens.css` (`@parasolui/tokens/css`): CSS custom properties.
+  - `effects.ts` / `effects.css` (`@parasolui/tokens/effects`, `@parasolui/tokens/effects.css`): the theme
+    effects registry and its rules, from `tokens/effects.json` (docs/authoring/theme-effects.md).
+
+Rule R1 (checked by `src/design-system/boundary.test.ts`): nothing in this folder imports anything
+outside it. No DOM globals, no Svelte, no Node built-ins, nothing from `src/` or `@/`.
+
+Resolved through the `@parasolui/tokens` alias in `tsconfig.json` and the Vite configs.

@@ -1,0 +1,20 @@
+- main:
+  - figure "Don’t":
+    - text: Don’t Size
+    - radiogroup "Card size":
+      - radio "Small"
+      - radio "Medium" [checked]
+      - radio "Large"
+    - text: Fit
+    - radiogroup "Cover fit":
+      - radio "Fill" [checked]
+      - radio "Fit"
+    - paragraph: "Each setting is a row of segments: it takes the panel's width for a choice made once, and an added option means a redesign."
+  - figure "Do":
+    - text: Do Size
+    - combobox "Card size": Medium
+    - text: Fit
+    - combobox "Cover fit": Fill
+    - text: Property names
+    - switch "Property names"
+    - paragraph: Each setting is a dropdown showing its value. On/off stays a switch. Open one.

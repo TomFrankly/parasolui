@@ -1,0 +1,102 @@
+- main:
+  - paragraph: Typed records
+  - grid "Table":
+    - row "Select all rows Shot Context Heads Add a property":
+      - columnheader "Select all rows":
+        - checkbox "Select all rows"
+      - columnheader "Shot":
+        - button "Shot"
+      - columnheader "Context":
+        - button "Context"
+      - columnheader "Heads":
+        - button "Heads"
+      - columnheader "Add a property":
+        - button "Add a property"
+    - row "Move or open the menu for row 1 1 Rooftops Open Explore 7":
+      - rowheader "Move or open the menu for row 1 1":
+        - button "Move or open the menu for row 1"
+        - text: ""
+      - gridcell "Rooftops Open":
+        - text: ""
+        - button "Open"
+      - gridcell "Explore"
+      - gridcell "7"
+    - row "Move or open the menu for row 2 2 Sewers Open Explore 6.6":
+      - rowheader "Move or open the menu for row 2 2":
+        - button "Move or open the menu for row 2"
+        - text: ""
+      - gridcell "Sewers Open":
+        - text: ""
+        - button "Open"
+      - gridcell "Explore"
+      - gridcell "6.6"
+    - row "Move or open the menu for row 3 3 The Giant Open Boss 9.2":
+      - rowheader "Move or open the menu for row 3 3":
+        - button "Move or open the menu for row 3"
+        - text: ""
+      - gridcell "The Giant Open":
+        - text: ""
+        - button "Open"
+      - gridcell "Boss"
+      - gridcell "9.2"
+    - row "New row":
+      - gridcell "New row":
+        - button "New row"
+    - row "Count 3 Calculate Calculate":
+      - gridcell
+      - gridcell "Count 3":
+        - button "Count 3"
+      - gridcell "Calculate":
+        - button "Calculate"
+      - gridcell "Calculate":
+        - button "Calculate"
+      - gridcell
+  - paragraph: "Calculated from them: read-only"
+  - grid "Table":
+    - row "Select all rows Number All shots Explore Boss":
+      - columnheader "Select all rows":
+        - checkbox "Select all rows"
+      - columnheader "Number":
+        - button "Number"
+      - columnheader "All shots":
+        - button "All shots"
+      - columnheader "Explore":
+        - button "Explore"
+      - columnheader "Boss":
+        - button "Boss"
+      - gridcell
+    - row "Move or open the menu for row 1 1 Shots 3 2 1":
+      - rowheader "Move or open the menu for row 1 1":
+        - button "Move or open the menu for row 1"
+        - text: ""
+      - gridcell "Shots"
+      - gridcell "3"
+      - gridcell "2"
+      - gridcell "1"
+    - row "Move or open the menu for row 2 2 Fewest heads 6.6 6.6 9.2":
+      - rowheader "Move or open the menu for row 2 2":
+        - button "Move or open the menu for row 2"
+        - text: ""
+      - gridcell "Fewest heads"
+      - gridcell "6.6"
+      - gridcell "6.6"
+      - gridcell "9.2"
+    - row "Move or open the menu for row 3 3 Most heads 9.2 7 9.2":
+      - rowheader "Move or open the menu for row 3 3":
+        - button "Move or open the menu for row 3"
+        - text: ""
+      - gridcell "Most heads"
+      - gridcell "9.2"
+      - gridcell "7"
+      - gridcell "9.2"
+    - row "Count 3 Calculate Calculate Calculate":
+      - gridcell
+      - gridcell "Count 3":
+        - button "Count 3"
+      - gridcell "Calculate":
+        - button "Calculate"
+      - gridcell "Calculate":
+        - button "Calculate"
+      - gridcell "Calculate":
+        - button "Calculate"
+      - gridcell

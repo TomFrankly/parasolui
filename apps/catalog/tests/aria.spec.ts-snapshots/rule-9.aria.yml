@@ -1,0 +1,10 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - textbox "Filter icons by name"
+    - button "Clear the filter"
+    - paragraph: "The × is there while the field is empty. Press it: nothing happens."
+  - figure "Do":
+    - text: ""
+    - textbox "Filter icons by name"
+    - paragraph: Type something and the × appears. Clear it and the × goes with the text.

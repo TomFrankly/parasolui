@@ -1,0 +1,17 @@
+- main:
+  - switch "Mark broken links" [checked]
+  - text: Mark broken links
+  - textbox "Page":
+    - paragraph:
+      - text: Read
+      - link "my old study guide":
+        - /url: /old-study-guide/
+      - 'img "Broken link: No post at this address"'
+      - text: first, then
+      - link "the Pomodoro post":
+        - /url: /pomodoro-technique/
+      - text: and
+      - link "this video":
+        - /url: https://example.com/removed-video
+      - 'img /Broken link: The link checker got \d+ Not Found/'
+      - text: .

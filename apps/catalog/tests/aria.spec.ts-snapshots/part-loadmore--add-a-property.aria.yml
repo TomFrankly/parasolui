@@ -1,0 +1,8 @@
+- menu:
+  - menuitem "Text"
+  - menuitem "Number"
+  - menuitem "Date"
+  - menuitem "Choice"
+  - menuitem "Multi-choice"
+  - menuitem "Checkbox"
+  - menuitem "Link"

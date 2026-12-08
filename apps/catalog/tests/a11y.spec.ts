@@ -1,0 +1,37 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+import known from './a11y-known.json' with { type: 'json' }
+import { eachOpened, exampleIds } from './examples'
+
+// Every example, alone (#/solo/<entry id>), through axe: as it loads, and with each thing it
+// opens open. The rules about a whole page's structure are off, since an example isn't a page,
+// and the don't side of a Compare is left out, since it's wrong on purpose.
+//
+// a11y-known.json lists findings we know about and have a task for. A finding not on it fails;
+// so does a listed one that's gone, so the list can't outlive the fix.
+
+const PAGE_RULES = ['region', 'landmark-one-main', 'page-has-heading-one']
+
+type Known = { entry: string; rule: string; reason: string; task: string }
+const knownFor = (id: string) => (known as Known[]).filter((k) => k.entry === id)
+
+async function axe(page: Page, state: string) {
+	const { violations } = await new AxeBuilder({ page }).disableRules(PAGE_RULES).exclude('[data-side="dont"]').analyze()
+	return violations.flatMap((v) => v.nodes.map((n) => ({ rule: v.id, text: `${state}: ${v.id} (${v.impact}) ${n.target.join(' ')}: ${v.help}` })))
+}
+
+for (const id of exampleIds) {
+	test(`${id} passes axe, closed and open`, async ({ page }) => {
+		await page.goto(`/#/solo/${id}`)
+		await expect(page.getByTestId('solo')).toHaveAttribute('data-entry', id)
+		const found = await axe(page, 'as loaded')
+		await eachOpened(page, async (name) => {
+			found.push(...(await axe(page, `with "${name}" open`)))
+		})
+
+		const allowed = knownFor(id)
+		const fresh = [...new Set(found.filter((f) => !allowed.some((k) => k.rule === f.rule)).map((f) => f.text))]
+		const gone = allowed.filter((k) => !found.some((f) => f.rule === k.rule)).map((k) => `${k.rule} is fixed: take it off a11y-known.json`)
+		expect([...fresh, ...gone], [...fresh, ...gone].join('\n')).toEqual([])
+	})
+}

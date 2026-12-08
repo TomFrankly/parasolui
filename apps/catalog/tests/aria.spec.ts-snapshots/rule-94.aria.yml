@@ -1,0 +1,11 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - button "Toggle captions"
+    - paragraph: Captions show under each picture.
+    - paragraph: The name is the same in both states, so you have to look at the image to know what pressing it will do.
+  - figure "Do":
+    - text: ""
+    - button "Hide captions"
+    - paragraph: Captions show under each picture.
+    - paragraph: "The name says what pressing it does now. Press it: the name changes with the state."

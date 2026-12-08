@@ -1,0 +1,75 @@
+- main:
+  - switch "Show the slug as words" [checked]
+  - text: Show the slug as words
+  - switch "Copy buttons" [checked]
+  - text: Copy buttons
+  - heading "Text values" [level=3]
+  - term: Owner
+  - definition:
+    - text: Mocha
+    - button "Copy Owner"
+  - term: Kind
+  - definition:
+    - text: Special Attack
+    - button "Copy Kind"
+  - term: Status
+  - definition:
+    - text: In review
+    - button "Copy Status"
+  - term: Due
+  - definition: —
+  - heading "With a value snippet" [level=3]
+  - term: Owner
+  - definition:
+    - text: Mocha
+    - button "Copy Owner"
+  - term: Kind
+  - definition:
+    - text: special-attack
+    - button "Copy Kind"
+  - term: Status
+  - definition:
+    - text: In review
+    - button "Copy Status"
+  - term: Due
+  - definition: —
+  - paragraph: "Point at a value, or Tab to it, for its copy button: it copies the value as plain text and shows a check. A missing value has none. Flip the switch and watch Kind. A field with no value shows a dash. A value snippet draws every value itself, so the slug stays as it came."
+  - heading "A view's values" [level=3]
+  - term: Caught
+  - definition:
+    - text: /Nov \d+, \d+, 3:\d+ PM/
+    - button "Copy Caught"
+  - term: Hatched
+  - definition:
+    - text: /Mar 4, \d+/
+    - button "Copy Hatched"
+  - term: Stage
+  - definition:
+    - text: Basic
+    - button "Copy Stage"
+  - term: Types
+  - definition:
+    - text: Grass Poison
+    - button "Copy Types"
+  - term: Weight
+  - definition:
+    - text: /\d+,\d+\.5 kg/
+    - button "Copy Weight"
+  - term: Notes
+  - definition: Empty
+  - paragraph: "A data view's fields, drawn by CellValue from @parasolui/views in the value snippet: a moment with its local time, a day, choices as tags, a number with separators and its unit. The table, cards and pages draw them the same way, so never format them by hand."
+  - heading "Edited in place" [level=3]
+  - term: Drink
+  - definition:
+    - button "Mocha"
+    - button "Copy Drink"
+  - term: Pinned
+  - definition:
+    - switch "Pinned" [checked]
+  - term: Site
+  - definition:
+    - link "example.com":
+      - /url: https://example.com
+    - button "Copy Site"
+    - button "Edit Site"
+  - paragraph: "Click Drink to type it; Enter or a click away keeps it, Esc leaves it. After Enter or Esc the focus is back on Drink, so Enter edits it again and Tab goes on to the next value; a click somewhere else keeps the focus it chose. With Drink focused, ⌘C copies it through the copy button, so an editable row stays one Tab stop. Pinned and Site have controls of their own, so they are never inside a button: point at Site for its Edit button. The amber dot marks a site that isn't the default, and a cleared value shows Empty."

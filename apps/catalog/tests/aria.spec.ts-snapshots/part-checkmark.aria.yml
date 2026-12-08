@@ -1,0 +1,12 @@
+- main:
+  - text: CheckMark
+  - checkbox "Shipped" [checked] [disabled]
+  - checkbox "Reviewed" [disabled]
+  - checkbox "Tested" [checked]
+  - text: "The last one toggles: tested RefChip Board"
+  - button "Undo"
+  - text: part:old-grid LinkValue
+  - link "example.com/specs/data-views/values-in-cards-and-rows":
+    - /url: https://www.example.com/specs/data-views/values-in-cards-and-rows
+  - link "example.com/specs/data-views/values-in-cards-and-rows":
+    - /url: https://www.example.com/specs/data-views/values-in-cards-and-rows

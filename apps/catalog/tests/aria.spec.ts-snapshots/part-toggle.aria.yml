@@ -1,0 +1,7 @@
+- main:
+  - button "Bold" [pressed]
+  - button "Italic"
+  - button "Pin"
+  - button "Star"
+  - button "Underline" [disabled]
+  - paragraph: "On: bold. Click a toggle: it stays pressed until you click it again. The first two are the default look, the others are outline, in the sm and lg sizes too. The last is disabled."

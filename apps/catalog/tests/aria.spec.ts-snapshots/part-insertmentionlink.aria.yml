@@ -1,0 +1,6 @@
+- main:
+  - switch "Insert links" [checked]
+  - text: Insert links
+  - textbox "Page":
+    - paragraph: Start with
+  - text: Start with

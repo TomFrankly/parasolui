@@ -1,0 +1,28 @@
+- main:
+  - tablist "Where the image comes from":
+    - tab "Gradients" [selected]
+    - tab "Wikimedia Commons"
+    - tab "Cleveland Museum of Art"
+    - tab "Upload"
+  - button "Add a source"
+  - tabpanel "Gradients":
+    - combobox "Search Gradients" [expanded]
+    - region "Cover results":
+      - listbox "Cover":
+        - option "Tide" [selected]
+        - option "Lava"
+        - option "Aurora"
+        - option "Opal"
+        - option "Dusk"
+        - option "Candy"
+        - option "Lagoon"
+        - option "Sunset"
+        - option "Mint"
+        - option "Peach"
+        - option "Night sky"
+        - option "Ocean"
+        - option "Glow"
+        - option "Studio"
+        - option "Mono"
+        - option "Prism"
+  - paragraph: "Picked: nothing yet"

@@ -1,0 +1,101 @@
+{
+	"radius-part": {
+		"$type": "dimension",
+		"$description": "Corner radii that sit between the 2/4/6/8/12 scale steps (t112). Values are today's, unchanged: px keys are px, rem-* keys are rem.",
+		"$extensions": {
+			"com.parasolui": {
+				"css": "--parasol-radius-part"
+			}
+		},
+		"1": {
+			"$value": {
+				"value": 1,
+				"unit": "px"
+			}
+		},
+		"3": {
+			"$value": {
+				"value": 3,
+				"unit": "px"
+			}
+		},
+		"5": {
+			"$value": {
+				"value": 5,
+				"unit": "px"
+			}
+		},
+		"7": {
+			"$value": {
+				"value": 7,
+				"unit": "px"
+			}
+		},
+		"9": {
+			"$value": {
+				"value": 9,
+				"unit": "px"
+			}
+		},
+		"10": {
+			"$value": {
+				"value": 10,
+				"unit": "px"
+			}
+		},
+		"14": {
+			"$value": {
+				"value": 14,
+				"unit": "px"
+			}
+		},
+		"rem-0-1875": {
+			"$value": {
+				"value": 0.1875,
+				"unit": "rem"
+			}
+		},
+		"rem-0-625": {
+			"$value": {
+				"value": 0.625,
+				"unit": "rem"
+			}
+		},
+		"rem-0-4375": {
+			"$value": {
+				"value": 0.4375,
+				"unit": "rem"
+			}
+		},
+		"rem-0-3125": {
+			"$value": {
+				"value": 0.3125,
+				"unit": "rem"
+			}
+		},
+		"rem-0-5875": {
+			"$value": {
+				"value": 0.5875,
+				"unit": "rem"
+			}
+		},
+		"rem-0-5625": {
+			"$value": {
+				"value": 0.5625,
+				"unit": "rem"
+			}
+		},
+		"rem-0-175": {
+			"$value": {
+				"value": 0.175,
+				"unit": "rem"
+			}
+		},
+		"rem-0-325": {
+			"$value": {
+				"value": 0.325,
+				"unit": "rem"
+			}
+		}
+	}
+}

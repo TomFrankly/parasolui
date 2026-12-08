@@ -1,0 +1,11 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - button "Open the card"
+    - button "Archive (0)"
+    - paragraph: Open the card, then press Tab. Focus goes to the buttons behind it, and Space archives a file you can’t get at with the mouse.
+  - figure "Do":
+    - text: ""
+    - button "Open the card"
+    - button "Archive (0)"
+    - paragraph: "Open the card, then press Tab. The buttons behind are inert: no Tab stop, no click, not read out. The kit Dialog and Sheet do this themselves."

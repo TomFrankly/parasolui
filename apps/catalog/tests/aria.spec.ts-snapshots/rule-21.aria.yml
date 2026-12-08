@@ -1,0 +1,9 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - button "Open the menu"
+    - paragraph: "Click, keep the mouse still. Two rows look active: Rename (the keyboard’s) and the one under the pointer. ↓ moves one of them."
+  - figure "Do":
+    - text: ""
+    - button "Open the menu"
+    - paragraph: Click, keep the mouse still. Only Rename is active. Move the mouse and the pointer takes the row; press ↓ and the keyboard carries on from there.

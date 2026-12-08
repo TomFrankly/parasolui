@@ -1,0 +1,9 @@
+- main:
+  - text: Size
+  - combobox "Card size": Default
+  - text: Team plan
+  - paragraph: Billed monthly, per seat.
+  - text: Active 3 seats in use.
+  - button "Add a seat"
+  - button "Remove one"
+  - paragraph: "A header (title, description, an action at its end), content and a footer. Switch the size: the padding and the title step down together."

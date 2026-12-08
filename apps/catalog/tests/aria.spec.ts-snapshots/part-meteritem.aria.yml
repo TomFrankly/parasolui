@@ -1,0 +1,16 @@
+- main:
+  - code: "/import \\{ MeterList, gradedHue, type MeterItem \\} from '@parasolui\\/ui\\/meter' const items: MeterItem\\[\\] = \\[ \\{ key: 'grip', label: 'Grip', value: \\d+ \\}, \\{ key: 'warmth', label: 'Warmth', value: \\d+ \\}, \\] gradedHue\\(\\d+, \\d+\\) \\/\\/ 'yellow' <MeterList \\{items\\} max=\\{\\d+\\} graded label=\"Scores\" \\/>/"
+  - button "Copy the code"
+  - text: Grip
+  - slider "Grip"
+  - text: /gradedHue\(\d+, \d+\) yellow/
+  - meter "Grip"
+  - term: Grip
+  - definition:
+    - text: /\d+/
+    - meter "Grip"
+  - term: Warmth
+  - definition:
+    - text: /\d+/
+    - meter "Warmth"
+  - paragraph: "/Drag the slider through the range\\. The hue steps at \\d+, \\d+, \\d+ and \\d+ percent: red, orange, yellow, green, then teal\\./"

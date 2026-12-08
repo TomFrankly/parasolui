@@ -1,0 +1,7 @@
+- menu:
+  - menuitem "Undo ⌘Z" [disabled]
+  - menuitem "Redo ⇧⌘Z" [disabled]
+  - separator
+  - separator
+  - menuitem "Unhide all rows" [disabled]
+  - menuitem "Clear sorts, filters and group"

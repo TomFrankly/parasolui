@@ -1,0 +1,13 @@
+- main:
+  - tablist:
+    - tab "Overview" [selected]
+    - tab "Activity"
+    - tab "Members"
+    - tab "Billing" [disabled]
+  - tabpanel "Overview": /\d+ notes, 3 of them pinned\. Last edited today\./
+  - tablist:
+    - tab "Overview" [selected]
+    - tab "Activity"
+    - tab "Members"
+  - tabpanel "Overview": /\d+ notes, 3 of them pinned\. Last edited today\./
+  - paragraph: "Showing: overview. Click a tab, or focus one and use the arrow keys. Both sets share one value: the second is the line variant. Billing is disabled."

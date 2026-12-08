@@ -1,0 +1,53 @@
+- main:
+  - table:
+    - rowgroup:
+      - row "Rune Purpose":
+        - columnheader "Rune"
+        - columnheader "Purpose"
+    - rowgroup:
+      - row "$state Declares reactive state":
+        - cell "$state":
+          - code: $state
+        - cell "Declares reactive state"
+      - row "$derived A value computed from other state":
+        - cell "$derived":
+          - code: $derived
+        - cell "A value computed from other state"
+      - row "$effect Runs side effects when what it reads changes":
+        - cell "$effect":
+          - code: $effect
+        - cell "Runs side effects when what it reads changes"
+      - row "$props Declares a component's props":
+        - cell "$props":
+          - code: $props
+        - cell "Declares a component's props"
+      - row "$bindable Marks a prop as two-way bindable":
+        - cell "$bindable":
+          - code: $bindable
+        - cell "Marks a prop as two-way bindable"
+  - button "Copy table as Markdown": Copy as Markdown
+  - table:
+    - rowgroup:
+      - row "Aspect CSS Grid Flexbox Since":
+        - columnheader "Aspect"
+        - columnheader "CSS Grid"
+        - columnheader "Flexbox"
+        - columnheader "Since"
+    - rowgroup:
+      - row /Dimensions Two-dimensional \(rows and columns\) One-dimensional \(a single row or column\) \d+/:
+        - cell "Dimensions"
+        - cell "Two-dimensional (rows and columns)"
+        - cell "One-dimensional (a single row or column)"
+        - cell /\d+/
+      - row /Primary use Page-level layouts and complex grids Component-level layouts and alignment \d+/:
+        - cell "Primary use"
+        - cell "Page-level layouts and complex grids"
+        - cell "Component-level layouts and alignment"
+        - cell /\d+/
+      - row "Overlapping items Supported (items can share cells) Not a typical use case —":
+        - cell "Overlapping items"
+        - cell "Supported (items can share cells)"
+        - cell "Not a typical use case"
+        - cell "—"
+  - button "Copy table as Markdown": Copy as Markdown
+  - paragraph: "Copy as Markdown copies the table as a GitHub-flavoured Markdown table, keeping each column's alignment. Squeeze the window: a wide table scrolls sideways inside its edge."

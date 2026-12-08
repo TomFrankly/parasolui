@@ -1,0 +1,39 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - list:
+      - listitem:
+        - text: O Brien Cafe
+        - code: o-brien-cafe
+      - listitem:
+        - text: At T
+        - code: at-t
+      - listitem:
+        - text: Sao Paulo
+        - code: sao-paulo
+      - listitem:
+        - text: Senor Frog S
+        - code: senor-frog-s
+      - listitem:
+        - text: Harbor View
+        - code: harbor-view
+    - paragraph: Every name is made from the slug. The apostrophes, the accents and the & are gone, and nothing can bring them back.
+  - figure "Do":
+    - text: ""
+    - list:
+      - listitem:
+        - text: O’Brien Café
+        - code: o-brien-cafe
+      - listitem:
+        - text: AT&T
+        - code: at-t
+      - listitem:
+        - text: São Paulo
+        - code: sao-paulo
+      - listitem:
+        - text: Señor Frog’s
+        - code: senor-frog-s
+      - listitem:
+        - text: Harbor View
+        - code: harbor-view
+    - paragraph: The source’s own name is shown. Only the last row has none, so only it falls back to its slug.

@@ -1,0 +1,25 @@
+{
+	"include": [
+		"packages/ui/src",
+		"packages/ui/styles",
+		"packages/views/src",
+		"packages/views/styles",
+		"packages/editor/src",
+		"packages/editor/styles",
+		"packages/tasks/src",
+		"apps"
+	],
+	"kit": true,
+	"app": [
+		"apps"
+	],
+	"tokens": [],
+	"allow": {
+		"no-scrollbar-track": [
+			"packages/ui/styles/scrollbars.css"
+		]
+	},
+	"exclude": [
+		"apps/catalog/src/examples/**/*.dont.svelte"
+	]
+}

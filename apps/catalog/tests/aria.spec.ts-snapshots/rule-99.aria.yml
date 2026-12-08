@@ -1,0 +1,9 @@
+- main:
+  - figure "Don’t":
+    - text: Don’t Brew a better mug
+    - button "Open"
+    - paragraph: "/\\d+ tall with a \\d+ icon: easy to miss, and a miss selects the cell under it\\./"
+  - figure "Do":
+    - text: Do Brew a better mug
+    - button "Open"
+    - paragraph: "/\\d+ tall with a \\d+ icon and 8 at each side: WCAG 2\\.5\\.8’s minimum target\\./"

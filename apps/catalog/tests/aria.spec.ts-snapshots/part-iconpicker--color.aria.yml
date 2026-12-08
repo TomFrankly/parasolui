@@ -1,0 +1,21 @@
+- dialog "Color":
+  - button "Default"
+  - radiogroup "Icon color":
+    - radio "Red"
+    - radio "Orange"
+    - radio "Amber"
+    - radio "Yellow"
+    - radio "Lime"
+    - radio "Green"
+    - radio "Teal"
+    - radio "Cyan"
+    - radio "Sky"
+    - radio "Blue"
+    - radio "Indigo"
+    - radio "Violet" [checked]
+    - radio "Purple"
+    - radio "Pink"
+    - radio "Rose"
+    - radio "Brown"
+    - radio "Slate"
+    - radio "Gray"

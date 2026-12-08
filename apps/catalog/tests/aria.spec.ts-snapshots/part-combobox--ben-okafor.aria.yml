@@ -1,0 +1,11 @@
+- combobox "People" [expanded]
+- listbox "People":
+  - group "Your team":
+    - text: ""
+    - option "Ana Ruiz"
+    - option "Ben Okafor" [selected]
+    - option "Chloe Martin"
+  - group "Guests":
+    - text: ""
+    - option "Dev Patel"
+    - option "Emi Sato (invite pending)" [disabled]

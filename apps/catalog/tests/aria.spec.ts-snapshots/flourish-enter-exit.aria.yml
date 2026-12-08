@@ -1,0 +1,6 @@
+- main:
+  - switch "Slow motion"
+  - text: Slow motion
+  - button "Open the menu"
+  - text: Opens in – Closes in –
+  - paragraph: "/Open the menu, then press Esc\\. It arrives over the base step and leaves in \\d+% of that; the times are read from the menu while it animates\\. This is on in the catalog and can’t be switched off: it is written into the classes every kit menu and popover uses, and no flag reads it\\. Slow motion stretches this one menu’s base step to \\d+[hmsp]+ so you can see both halves\\./"

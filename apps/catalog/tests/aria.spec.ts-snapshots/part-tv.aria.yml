@@ -1,0 +1,20 @@
+- main:
+  - text: Tone
+  - combobox "Tone": Plain
+  - text: Size
+  - combobox "Size": Medium
+  - textbox "Extra classes":
+    - /placeholder: "class: 'px-6'"
+  - text: Returns
+  - code: inline-flex items-center rounded-md font-medium bg-muted text-foreground h-8 px-3 text-label
+  - text: Worn Draft
+  - paragraph:
+    - text: Pick a tone and a size and read the classes. Then type
+    - code: px-6
+    - text: "in the field: it replaces the size’s own padding, because this"
+    - code: tv
+    - text: merges with the kit’s
+    - code: twMerge
+    - text: .
+  - code: "import { tv } from '@parasolui/ui/tv' const chip = tv({ base: 'inline-flex items-center rounded-md font-medium', variants: { tone: { plain: 'bg-muted text-foreground', loud: 'bg-primary text-primary-foreground' }, size: { sm: 'h-6 px-2 text-caption', md: 'h-8 px-3 text-label' }, }, defaultVariants: { tone: 'plain', size: 'md' }, }) chip({ tone: 'plain', size: 'md' })"
+  - button "Copy the code"

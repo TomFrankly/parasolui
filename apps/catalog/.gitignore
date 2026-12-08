@@ -1,0 +1,2 @@
+# The museum data the dev server serves (scripts/museum/fetch.mjs makes it): local, not the kit.
+.data/

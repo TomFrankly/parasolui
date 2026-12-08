@@ -1,0 +1,6 @@
+- main:
+  - switch "Play the exit" [checked]
+  - text: Play the exit with
+  - code: leaveMenu
+  - button "Open the menu"
+  - paragraph: /Open the menu and pick an item\. With the switch on, a copy of the menu shrinks to \d+% and fades while the real one is already gone\. With it off, the menu just vanishes\. The copy takes no clicks, focus or screen-reader attention\./

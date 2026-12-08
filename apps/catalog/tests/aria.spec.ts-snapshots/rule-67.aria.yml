@@ -1,0 +1,22 @@
+- main:
+  - radiogroup "Theme to compare":
+    - radio "Neo-Brutal" [checked]
+    - radio "Aqua"
+    - radio "High Contrast"
+  - figure "Light":
+    - text: ""
+    - textbox "Name in Light": Untitled
+    - text: Sync this folder
+    - switch "Sync this folder in Light" [checked]
+    - button "Save"
+    - button "Cancel"
+    - paragraph: /Field \d+ · Row \d+ · Button \d+ · Scene \d+/
+  - figure "Neo-Brutal Light":
+    - text: ""
+    - textbox "Name in Neo-Brutal Light": Untitled
+    - text: Sync this folder
+    - switch "Sync this folder in Neo-Brutal Light" [checked]
+    - button "Save"
+    - button "Cancel"
+    - paragraph: /Field \d+ · Row \d+ · Button \d+ · Scene \d+/
+  - paragraph: "Pick a theme. Colours, edges, corners and shadows change. The numbers are each box’s measured height: every one matches Light."

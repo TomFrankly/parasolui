@@ -1,0 +1,11 @@
+- main:
+  - switch "Speed by size" [checked]
+  - text: Speed by size Opens in Closes in
+  - button "Popover"
+  - text: – –
+  - button "Dialog"
+  - text: – –
+  - paragraph:
+    - text: /Open and close each one, then flip the switch and do it again\. The times are read from the element while it animates\. The ladder gives menus and popovers the base step \(\d+[hmsp]+\) and dialogs the slow step \(\d+[hmsp]+\)\. Off is the catalog as it loads, which doesn’t include this piece\. The switch adds the real/
+    - code: duration-ladder.css
+    - text: and the piece’s token values for this popover and this dialog only.

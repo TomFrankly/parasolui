@@ -1,0 +1,6 @@
+- listbox "Tests":
+  - option "is" [selected]
+  - option "is before"
+  - option "is after"
+  - option "is empty"
+  - option "is not empty"

@@ -1,0 +1,293 @@
+- main:
+  - text: Server delay
+  - radiogroup "Server delay":
+    - radio "None"
+    - radio "0.3 s" [checked]
+    - radio "1.5 s"
+  - switch "Server fails"
+  - text: Server fails
+  - button "Refresh"
+  - toolbar "View":
+    - tablist "Views":
+      - tab "All links" [selected]
+    - button "Filter"
+    - button "Sort"
+    - button "Search this view"
+    - button "Settings"
+    - button "More"
+  - grid "Table":
+    - row "Select all rows Link Status Pages Checked":
+      - columnheader "Select all rows":
+        - checkbox "Select all rows"
+      - columnheader "Link":
+        - button "Link"
+      - columnheader "Status":
+        - button "Status"
+      - columnheader "Pages":
+        - button "Pages"
+      - columnheader "Checked":
+        - button "Checked"
+      - gridcell
+    - row /1 figma\.com\/7g3 Open Broken \d+ Nov \d+, \d+/:
+      - rowheader "1"
+      - gridcell "figma.com/7g3 Open":
+        - link "figma.com/7g3":
+          - /url: https://figma.com/7g3
+        - button "Open"
+      - gridcell "Broken"
+      - gridcell /\d+/
+      - gridcell /Nov \d+, \d+/
+    - row /2 figma\.com\/5kl Open Broken \d+ Nov \d+, \d+/:
+      - rowheader "2"
+      - gridcell "figma.com/5kl Open":
+        - link "figma.com/5kl":
+          - /url: https://figma.com/5kl
+        - button "Open"
+      - gridcell "Broken"
+      - gridcell /\d+/
+      - gridcell /Nov \d+, \d+/
+    - row /3 figma\.com\/3p3 Open Broken \d+ Nov \d+, \d+/:
+      - rowheader "3"
+      - gridcell "figma.com/3p3 Open":
+        - link "figma.com/3p3":
+          - /url: https://figma.com/3p3
+        - button "Open"
+      - gridcell "Broken"
+      - gridcell /\d+/
+      - gridcell /Nov \d+, \d+/
+    - row /4 figma\.com\/1tl Open Broken \d+ Nov \d+, \d+/:
+      - rowheader "4"
+      - gridcell "figma.com/1tl Open":
+        - link "figma.com/1tl":
+          - /url: https://figma.com/1tl
+        - button "Open"
+      - gridcell "Broken"
+      - gridcell /\d+/
+      - gridcell /Nov \d+, \d+/
+    - row /5 figma\.com\/fdn Open Broken \d+ Nov \d+, \d+/:
+      - rowheader "5"
+      - gridcell "figma.com/fdn Open":
+        - link "figma.com/fdn":
+          - /url: https://figma.com/fdn
+        - button "Open"
+      - gridcell "Broken"
+      - gridcell /\d+/
+      - gridcell /Nov \d+, \d+/
+    - row /6 figma\.com\/di5 Open Broken \d+ Nov \d+, \d+/:
+      - rowheader "6"
+      - gridcell "figma.com/di5 Open":
+        - link "figma.com/di5":
+          - /url: https://figma.com/di5
+        - button "Open"
+      - gridcell "Broken"
+      - gridcell /\d+/
+      - gridcell /Nov \d+, \d+/
+    - row /7 figma\.com\/bmn Open Broken \d+ Nov \d+, \d+/:
+      - rowheader "7"
+      - gridcell "figma.com/bmn Open":
+        - link "figma.com/bmn":
+          - /url: https://figma.com/bmn
+        - button "Open"
+      - gridcell "Broken"
+      - gridcell /\d+/
+      - gridcell /Nov \d+, \d+/
+    - row /8 figma\.com\/9r5 Open Broken \d+ Nov \d+, \d+/:
+      - rowheader "8"
+      - gridcell "figma.com/9r5 Open":
+        - link "figma.com/9r5":
+          - /url: https://figma.com/9r5
+        - button "Open"
+      - gridcell "Broken"
+      - gridcell /\d+/
+      - gridcell /Nov \d+, \d+/
+    - row /9 figma\.com\/7vn Open Broken \d+ Nov \d+, \d+/:
+      - rowheader "9"
+      - gridcell "figma.com/7vn Open":
+        - link "figma.com/7vn":
+          - /url: https://figma.com/7vn
+        - button "Open"
+      - gridcell "Broken"
+      - gridcell /\d+/
+      - gridcell /Nov \d+, \d+/
+    - row /\d+ figma\.com\/\d+ Open Broken \d+ Nov \d+, \d+/:
+      - rowheader /\d+/
+      - gridcell /figma\.com\/\d+ Open/:
+        - link /figma\.com\/\d+/:
+          - /url: https://figma.com/605
+        - button "Open"
+      - gridcell "Broken"
+      - gridcell /\d+/
+      - gridcell /Nov \d+, \d+/
+    - row /\d+ figma\.com\/44n Open Broken \d+ Nov \d+, \d+/:
+      - rowheader /\d+/
+      - gridcell "figma.com/44n Open":
+        - link "figma.com/44n":
+          - /url: https://figma.com/44n
+        - button "Open"
+      - gridcell "Broken"
+      - gridcell /\d+/
+      - gridcell /Nov \d+, \d+/
+    - row /\d+ figma\.com\/\d+ Open Broken \d+ Nov \d+, \d+/:
+      - rowheader /\d+/
+      - gridcell /figma\.com\/\d+ Open/:
+        - link /figma\.com\/\d+/:
+          - /url: https://figma.com/295
+        - button "Open"
+      - gridcell "Broken"
+      - gridcell /\d+/
+      - gridcell /Nov \d+, \d+/
+    - row /\d+ figma\.com\/dn Open Broken \d+ Nov \d+, \d+/:
+      - rowheader /\d+/
+      - gridcell "figma.com/dn Open":
+        - link "figma.com/dn":
+          - /url: https://figma.com/dn
+        - button "Open"
+      - gridcell "Broken"
+      - gridcell /\d+/
+      - gridcell /Nov \d+, \d+/
+    - row /\d+ figma\.com\/dxp Open Broken \d+ Nov \d+, \d+/:
+      - rowheader /\d+/
+      - gridcell "figma.com/dxp Open":
+        - link "figma.com/dxp":
+          - /url: https://figma.com/dxp
+        - button "Open"
+      - gridcell "Broken"
+      - gridcell /\d+/
+      - gridcell /Nov \d+, \d+/
+    - row /\d+ figma\.com\/c27 Open Broken \d+ Nov \d+, \d+/:
+      - rowheader /\d+/
+      - gridcell "figma.com/c27 Open":
+        - link "figma.com/c27":
+          - /url: https://figma.com/c27
+        - button "Open"
+      - gridcell "Broken"
+      - gridcell /\d+/
+      - gridcell /Nov \d+, \d+/
+    - row /\d+ figma\.com\/a6p Open Broken \d+ Nov \d+, \d+/:
+      - rowheader /\d+/
+      - gridcell "figma.com/a6p Open":
+        - link "figma.com/a6p":
+          - /url: https://figma.com/a6p
+        - button "Open"
+      - gridcell "Broken"
+      - gridcell /\d+/
+      - gridcell /Nov \d+, \d+/
+    - row /\d+ figma\.com\/8b7 Open Broken \d+ Nov \d+, \d+/:
+      - rowheader /\d+/
+      - gridcell "figma.com/8b7 Open":
+        - link "figma.com/8b7":
+          - /url: https://figma.com/8b7
+        - button "Open"
+      - gridcell "Broken"
+      - gridcell /\d+/
+      - gridcell /Nov \d+, \d+/
+    - row /\d+ figma\.com\/6fp Open Broken \d+ Nov \d+, \d+/:
+      - rowheader /\d+/
+      - gridcell "figma.com/6fp Open":
+        - link "figma.com/6fp":
+          - /url: https://figma.com/6fp
+        - button "Open"
+      - gridcell "Broken"
+      - gridcell /\d+/
+      - gridcell /Nov \d+, \d+/
+    - row /\d+ figma\.com\/4k7 Open Broken \d+ Nov \d+, \d+/:
+      - rowheader /\d+/
+      - gridcell "figma.com/4k7 Open":
+        - link "figma.com/4k7":
+          - /url: https://figma.com/4k7
+        - button "Open"
+      - gridcell "Broken"
+      - gridcell /\d+/
+      - gridcell /Nov \d+, \d+/
+    - row /\d+ figma\.com\/2op Open Broken \d+ Nov \d+, \d+/:
+      - rowheader /\d+/
+      - gridcell "figma.com/2op Open":
+        - link "figma.com/2op":
+          - /url: https://figma.com/2op
+        - button "Open"
+      - gridcell "Broken"
+      - gridcell /\d+/
+      - gridcell /Nov \d+, \d+/
+    - row /\d+ figma\.com\/t7 Open Broken \d+ Nov \d+, \d+/:
+      - rowheader /\d+/
+      - gridcell "figma.com/t7 Open":
+        - link "figma.com/t7":
+          - /url: https://figma.com/t7
+        - button "Open"
+      - gridcell "Broken"
+      - gridcell /\d+/
+      - gridcell /Nov \d+, \d+/
+    - row /\d+ figma\.com\/ed9 Open Broken \d+ Nov \d+, \d+/:
+      - rowheader /\d+/
+      - gridcell "figma.com/ed9 Open":
+        - link "figma.com/ed9":
+          - /url: https://figma.com/ed9
+        - button "Open"
+      - gridcell "Broken"
+      - gridcell /\d+/
+      - gridcell /Nov \d+, \d+/
+    - row /\d+ figma\.com\/chr Open Broken \d+ Nov \d+, \d+/:
+      - rowheader /\d+/
+      - gridcell "figma.com/chr Open":
+        - link "figma.com/chr":
+          - /url: https://figma.com/chr
+        - button "Open"
+      - gridcell "Broken"
+      - gridcell /\d+/
+      - gridcell /Nov \d+, \d+/
+    - row /\d+ figma\.com\/am9 Open Broken \d+ Nov \d+, \d+/:
+      - rowheader /\d+/
+      - gridcell "figma.com/am9 Open":
+        - link "figma.com/am9":
+          - /url: https://figma.com/am9
+        - button "Open"
+      - gridcell "Broken"
+      - gridcell /\d+/
+      - gridcell /Nov \d+, \d+/
+    - row /\d+ figma\.com\/8qr Open Broken \d+ Nov \d+, \d+/:
+      - rowheader /\d+/
+      - gridcell "figma.com/8qr Open":
+        - link "figma.com/8qr":
+          - /url: https://figma.com/8qr
+        - button "Open"
+      - gridcell "Broken"
+      - gridcell /\d+/
+      - gridcell /Nov \d+, \d+/
+    - row /\d+ figma\.com\/6v9 Open Broken \d+ Nov \d+, \d+/:
+      - rowheader /\d+/
+      - gridcell "figma.com/6v9 Open":
+        - link "figma.com/6v9":
+          - /url: https://figma.com/6v9
+        - button "Open"
+      - gridcell "Broken"
+      - gridcell /\d+/
+      - gridcell /Nov \d+, \d+/
+    - row /\d+ figma\.com\/4zr Open Broken \d+ Nov \d+, \d+/:
+      - rowheader /\d+/
+      - gridcell "figma.com/4zr Open":
+        - link "figma.com/4zr":
+          - /url: https://figma.com/4zr
+        - button "Open"
+      - gridcell "Broken"
+      - gridcell /\d+/
+      - gridcell /Nov \d+, \d+/
+    - row /\d+ figma\.com\/\d+ Open Broken \d+ Nov \d+, \d+/:
+      - rowheader /\d+/
+      - gridcell /figma\.com\/\d+ Open/:
+        - link /figma\.com\/\d+/:
+          - /url: https://figma.com/349
+        - button "Open"
+      - gridcell "Broken"
+      - gridcell /\d+/
+      - gridcell /Nov \d+, \d+/
+    - row /\d+ figma\.com\/18r Open Broken \d+ Nov \d+, \d+/:
+      - rowheader /\d+/
+      - gridcell "figma.com/18r Open":
+        - link "figma.com/18r":
+          - /url: https://figma.com/18r
+        - button "Open"
+      - gridcell "Broken"
+      - gridcell /\d+/
+      - gridcell /Nov \d+, \d+/
+  - separator "Page width"
+  - paragraph: /2 requests · \d+ links · pages held 0, 1 · last \/links\?offset=\d+&limit=\d+&sort=-checked/

@@ -1,0 +1,11 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - paragraph: A ceramic mug with a wide handle. It keeps a drink warm for about an hour, and it is happiest on a desk near a window.
+    - paragraph: Hand wash only.
+    - paragraph: "A paragraph styled on the spot: small, tight lines, a faint colour. The next screen will pick something else."
+  - figure "Do":
+    - text: ""
+    - paragraph: A ceramic mug with a wide handle. It keeps a drink warm for about an hour, and it is happiest on a desk near a window.
+    - paragraph: Hand wash only.
+    - paragraph: "Prose: the body size and line height and a text role. In a wide pane the line stops at a readable length."

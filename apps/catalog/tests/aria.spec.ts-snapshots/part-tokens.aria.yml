@@ -1,0 +1,17 @@
+- main:
+  - text: Colour
+  - img "--background"
+  - img "--card"
+  - img "--border"
+  - img "--muted-foreground"
+  - img "--foreground"
+  - img "--primary"
+  - img "--color-parasol-status-ok"
+  - img "--color-parasol-status-warn"
+  - img "--color-parasol-status-error"
+  - text: /Space 1 2 3 4 6 8 Radius 2 4 6 8 \d+ full Type caption label body title heading Motion/
+  - button "Play"
+  - text: fast base slow page
+  - paragraph: "A sample of each family. Press Play: each word moves over its own duration token. The Tokens section of this catalog lists every one."
+  - code: "/* parasol.css imports it for you. On its own: */ @import '@parasolui/tokens/shadcn'; .card { padding: var(--parasol-space-3); border-radius: var(--parasol-radius-8); background: var(--card); font-size: var(--parasol-type-body); transition: opacity var(--parasol-duration-base) var(--parasol-ease-standard); }"
+  - button "Copy the code"

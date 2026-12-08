@@ -1,0 +1,13 @@
+- main:
+  - switch "Gliding focus ring" [checked]
+  - text: Gliding focus ring
+  - toolbar "Formatting":
+    - button "Bold"
+    - button "Italic"
+    - button "Underline"
+    - button "Link"
+    - button "Copy"
+  - paragraph:
+    - text: Click the first button, then press Tab a few times (Shift Tab goes back). On, the ring glides from one button to the next. Off, it jumps. It always jumps under reduced motion. The kit’s flag is on, but nothing in this catalog installs the glide, so this example installs the real
+    - code: installFocusGlide
+    - text: for the page while it is open, and the switch sets its flag.

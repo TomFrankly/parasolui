@@ -1,0 +1,42 @@
+- main:
+  - grid "Flows":
+    - row "Flow Captures Last run":
+      - columnheader "Flow":
+        - button "Flow"
+      - columnheader "Captures":
+        - button "Captures"
+      - columnheader "Last run":
+        - button "Last run"
+    - row /Reading list \d+ Today/ [selected]:
+      - gridcell "Reading list"
+      - gridcell /\d+/
+      - gridcell "Today"
+    - row /Recipes \d+ Yesterday/:
+      - gridcell "Recipes"
+      - gridcell /\d+/
+      - gridcell "Yesterday"
+    - row /Job leads \d+ 3 days ago/:
+      - gridcell "Job leads"
+      - gridcell /\d+/
+      - gridcell "3 days ago"
+    - row /Book notes \d+ 5 days ago/:
+      - gridcell "Book notes"
+      - gridcell /\d+/
+      - gridcell "5 days ago"
+    - row /Gift ideas \d+ 2 weeks ago/:
+      - gridcell "Gift ideas"
+      - gridcell /\d+/
+      - gridcell "2 weeks ago"
+    - row /Research papers \d+ Today/:
+      - gridcell "Research papers"
+      - gridcell /\d+/
+      - gridcell "Today"
+    - row /Travel plans \d+ Last month/:
+      - gridcell "Travel plans"
+      - gridcell /\d+/
+      - gridcell "Last month"
+    - row /Watch later \d+ Yesterday/:
+      - gridcell "Watch later"
+      - gridcell /\d+/
+      - gridcell "Yesterday"
+  - paragraph: "Click a header: ascending, descending, then the given order again. Click a row, then ↑ ↓ Home End move the selection; ↵ or a double-click opens it."

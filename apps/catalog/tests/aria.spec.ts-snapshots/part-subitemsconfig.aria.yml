@@ -1,0 +1,190 @@
+- main:
+  - radiogroup "Show sub-items as":
+    - radio "Nested" [checked]
+    - radio "Flattened"
+    - radio "Hidden"
+  - toolbar "View":
+    - radiogroup "Views":
+      - radio "Plan" [checked]
+    - button "Plan options"
+    - button "Properties"
+    - button "Filter"
+    - button "Sort"
+    - button "Group"
+    - button "Search this view"
+    - button "Settings"
+    - button "More"
+  - grid "Table":
+    - row "Select all rows Task Status Owner Hours Add a property":
+      - columnheader "Select all rows":
+        - checkbox "Select all rows"
+      - columnheader "Task":
+        - button "Task"
+      - columnheader "Status":
+        - button "Status"
+      - columnheader "Owner":
+        - button "Owner"
+      - columnheader "Hours":
+        - button "Hours"
+      - columnheader "Add a property":
+        - button "Add a property"
+    - row "Move or open the menu for row 1 1 Show 3 sub-items Website Open Doing Ana 2":
+      - rowheader "Move or open the menu for row 1 1":
+        - button "Move or open the menu for row 1"
+        - text: ""
+      - gridcell "Show 3 sub-items Website Open":
+        - button "Show 3 sub-items"
+        - text: ""
+        - button "Open"
+      - gridcell "Doing"
+      - gridcell "Ana"
+      - gridcell "2"
+    - row "Move or open the menu for row 2 2 Show 2 sub-items Brand Open To do Jun 1":
+      - rowheader "Move or open the menu for row 2 2":
+        - button "Move or open the menu for row 2"
+        - text: ""
+      - gridcell "Show 2 sub-items Brand Open":
+        - button "Show 2 sub-items"
+        - text: ""
+        - button "Open"
+      - gridcell "To do"
+      - gridcell "Jun"
+      - gridcell "1"
+    - row "Move or open the menu for row 3 3 Launch day Open To do Ana 3":
+      - rowheader "Move or open the menu for row 3 3":
+        - button "Move or open the menu for row 3"
+        - text: ""
+      - gridcell "Launch day Open":
+        - text: ""
+        - button "Open"
+      - gridcell "To do"
+      - gridcell "Ana"
+      - gridcell "3"
+    - row "Move or open the menu for row 4 4 Press list Open Done Tom 2":
+      - rowheader "Move or open the menu for row 4 4":
+        - button "Move or open the menu for row 4"
+        - text: ""
+      - gridcell "Press list Open":
+        - text: ""
+        - button "Open"
+      - gridcell "Done"
+      - gridcell "Tom"
+      - gridcell "2"
+    - row "New row":
+      - gridcell "New row":
+        - button "New row"
+    - row /Calculate Calculate Calculate Sum \d+/:
+      - gridcell
+      - gridcell "Calculate":
+        - button "Calculate"
+      - gridcell "Calculate":
+        - button "Calculate"
+      - gridcell "Calculate":
+        - button "Calculate"
+      - gridcell /Sum \d+/:
+        - button /Sum \d+/
+      - gridcell
+  - separator "Page width"
+  - 'heading "Grouped: a sub-item stays under its parent" [level=3]'
+  - toolbar "View":
+    - radiogroup "Views":
+      - radio "By status" [checked]
+    - button "By status options"
+    - button "Properties"
+    - button "Filter"
+    - button "Sort"
+    - button "Group"
+    - button "Search this view"
+    - button "Settings"
+    - button "More"
+  - grid "List":
+    - row "To do 5 0 1 2 3 4 5 6 7 8 9 items New in To do":
+      - gridcell "To do 5 0 1 2 3 4 5 6 7 8 9 items New in To do":
+        - button "To do 5 0 1 2 3 4 5 6 7 8 9 items" [expanded]
+        - button "New in To do"
+    - rowgroup:
+      - 'row "Show 2 sub-items Brand Status: To do Owner: Jun Hours: 1"':
+        - 'gridcell "Show 2 sub-items Brand Status: To do Owner: Jun Hours: 1"':
+          - button "Show 2 sub-items"
+          - text: ""
+      - 'row "Launch day Status: To do Owner: Ana Hours: 3"':
+        - 'gridcell "Launch day Status: To do Owner: Ana Hours: 3"'
+      - row "New":
+        - gridcell "New":
+          - button "New"
+    - row "Doing 4 0 1 2 3 4 5 6 7 8 9 items New in Doing":
+      - gridcell "Doing 4 0 1 2 3 4 5 6 7 8 9 items New in Doing":
+        - button "Doing 4 0 1 2 3 4 5 6 7 8 9 items" [expanded]
+        - button "New in Doing"
+    - rowgroup:
+      - 'row "Show 3 sub-items Website Status: Doing Owner: Ana Hours: 2"':
+        - 'gridcell "Show 3 sub-items Website Status: Doing Owner: Ana Hours: 2"':
+          - button "Show 3 sub-items"
+          - text: ""
+      - row "New":
+        - gridcell "New":
+          - button "New"
+    - row "Done 1 0 1 2 3 4 5 6 7 8 9 item New in Done":
+      - gridcell "Done 1 0 1 2 3 4 5 6 7 8 9 item New in Done":
+        - button "Done 1 0 1 2 3 4 5 6 7 8 9 item" [expanded]
+        - button "New in Done"
+    - rowgroup:
+      - 'row "Press list Status: Done Owner: Tom Hours: 2"':
+        - 'gridcell "Press list Status: Done Owner: Tom Hours: 2"'
+      - row "New":
+        - gridcell "New":
+          - button "New"
+  - separator "Page width"
+  - 'heading "On a board: a count on the parent''s card" [level=3]'
+  - toolbar "View":
+    - radiogroup "Views":
+      - radio "Board" [checked]
+    - button "Board options"
+    - button "Properties"
+    - button "Filter"
+    - button "Sort"
+    - button "Group"
+    - button "Search this view"
+    - button "Settings"
+    - button "More"
+  - grid "Board":
+    - rowgroup "To do":
+      - row "To do 5 cards Collapse To do New in To do":
+        - gridcell "To do 5 cards Collapse To do New in To do":
+          - text: ""
+          - button "Collapse To do"
+          - button "New in To do"
+      - 'row "Show 2 sub-items Brand Status: To do Owner: Jun Hours: 1"':
+        - 'gridcell "Show 2 sub-items Brand Status: To do Owner: Jun Hours: 1"':
+          - button "Show 2 sub-items"
+          - text: ""
+      - 'row "Launch day Status: To do Owner: Ana Hours: 3"':
+        - 'gridcell "Launch day Status: To do Owner: Ana Hours: 3"'
+      - row "New":
+        - gridcell "New":
+          - button "New"
+    - rowgroup "Doing":
+      - row "Doing 4 cards Collapse Doing New in Doing":
+        - gridcell "Doing 4 cards Collapse Doing New in Doing":
+          - text: ""
+          - button "Collapse Doing"
+          - button "New in Doing"
+      - 'row "Show 3 sub-items Website Status: Doing Owner: Ana Hours: 2"':
+        - 'gridcell "Show 3 sub-items Website Status: Doing Owner: Ana Hours: 2"':
+          - button "Show 3 sub-items"
+          - text: ""
+      - row "New":
+        - gridcell "New":
+          - button "New"
+    - rowgroup "Done":
+      - row "Done 1 card Collapse Done New in Done":
+        - gridcell "Done 1 card Collapse Done New in Done":
+          - text: ""
+          - button "Collapse Done"
+          - button "New in Done"
+      - 'row "Press list Status: Done Owner: Tom Hours: 2"':
+        - 'gridcell "Press list Status: Done Owner: Tom Hours: 2"'
+      - row "New":
+        - gridcell "New":
+          - button "New"
+  - separator "Page width"

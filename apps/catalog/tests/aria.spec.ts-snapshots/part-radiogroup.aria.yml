@@ -1,0 +1,12 @@
+- main:
+  - text: Row density
+  - radiogroup "Row density":
+    - radio "Compact"
+    - text: Compact
+    - radio "Regular" [checked]
+    - text: Regular
+    - radio "Roomy"
+    - text: Roomy
+    - radio "Custom (set by your team)" [disabled]
+    - text: Custom (set by your team)
+  - paragraph: "Picked: regular. Click one, or focus the group and use the arrow keys. The last option is disabled."

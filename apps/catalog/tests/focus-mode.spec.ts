@@ -1,0 +1,123 @@
+import { expect, test, type Page } from '@playwright/test'
+
+// PageShell's Focus mode, through FocusExitButton's catalog example. The bar slides
+// away and back without moving the text, a fade sits at the top, the bar stays while its menu is
+// open, and the Exit Focus Mode button leaves.
+
+const open = async (page: Page) => {
+	await page.goto('/#/solo/part:focusexitbutton')
+	const shell = page.getByTestId('focus-demo-page')
+	await expect(shell.locator('.ProseMirror')).toContainText('Call me Ishmael')
+	return shell
+}
+
+/**
+ * Flips Focus mode and samples a line's top every frame for `ms`: the line is the paragraph nearest
+ * the middle of the scroll. Returns each frame's top and the bar's top.
+ */
+const sampleToggle = (page: Page, ms = 700) =>
+	page.evaluate(async (ms) => {
+		const shell = document.querySelector('[data-testid="focus-demo-page"]') as HTMLElement
+		const scroll = shell.querySelector('.dv-scroll') as HTMLElement
+		const bar = shell.querySelector('.dv-bar') as HTMLElement
+		const box = scroll.getBoundingClientRect()
+		const mid = box.top + box.height / 2
+		const line = [...shell.querySelectorAll('.ProseMirror > p')].find((p) => p.getBoundingClientRect().bottom > mid) as HTMLElement
+		const tops: number[] = [line.getBoundingClientRect().top]
+		const bars: number[] = [bar.getBoundingClientRect().top]
+		;(document.querySelector('[data-testid="focus-demo-switch"]') as HTMLElement).click()
+		const start = performance.now()
+		await new Promise<void>((done) => {
+			const frame = () => {
+				tops.push(line.getBoundingClientRect().top)
+				bars.push(bar.getBoundingClientRect().top)
+				if (performance.now() - start < ms) requestAnimationFrame(frame)
+				else done()
+			}
+			requestAnimationFrame(frame)
+		})
+		return { tops, bars, slide: getComputedStyle(shell).getPropertyValue('--dv-focus-slide') }
+	}, ms)
+
+test('entering and leaving Focus mode slides the bar and never moves the text', async ({ page }) => {
+	const shell = await open(page)
+	await shell.locator('.dv-scroll').evaluate((el) => (el.scrollTop = 120))
+	await page.mouse.move(5, 790)
+
+	const enter = await sampleToggle(page)
+	const before = enter.tops[0]
+	for (const top of enter.tops) expect(Math.abs(top - before)).toBeLessThan(1)
+	// The bar slid (it was somewhere between in place and gone on some frame) and ended out of sight.
+	const barStart = enter.bars[0]
+	const barEnd = enter.bars.at(-1)!
+	expect(barEnd).toBeLessThan(barStart - 30)
+	expect(enter.bars.some((b) => b < barStart - 1 && b > barEnd + 1)).toBe(true)
+	expect(parseFloat(enter.slide)).toBeGreaterThanOrEqual(250)
+	expect(parseFloat(enter.slide)).toBeLessThanOrEqual(400)
+	await expect(shell).toHaveAttribute('data-focus-hidden', '')
+	// The fade lies over the top of the text.
+	await expect(shell.locator('.dv-focus-fade')).toBeVisible()
+
+	const leave = await sampleToggle(page)
+	for (const top of leave.tops) expect(Math.abs(top - before)).toBeLessThan(1)
+	expect(leave.bars.at(-1)).toBeCloseTo(barStart, 0)
+	await expect(shell).not.toHaveAttribute('data-focus-lifted', '')
+	await expect(shell.locator('.dv-focus-fade')).toBeHidden()
+})
+
+test('the text stays put at the very top of the page too', async ({ page }) => {
+	const shell = await open(page)
+	const title = shell.getByTestId('page-title')
+	const y = (await title.boundingBox())!.y
+	await page.getByTestId('focus-demo-switch').click()
+	await expect(shell).toHaveAttribute('data-focus-hidden', '')
+	expect((await title.boundingBox())!.y).toBeCloseTo(y, 0)
+	await page.getByTestId('focus-demo-switch').click()
+	await expect(shell).not.toHaveAttribute('data-focus-lifted', '')
+	expect((await title.boundingBox())!.y).toBeCloseTo(y, 0)
+})
+
+test('the bar comes back at the top edge, stays while its menu is open, and Exit Focus Mode leaves', async ({ page }) => {
+	const shell = await open(page)
+	await page.getByTestId('focus-demo-switch').click()
+	await expect(shell).toHaveAttribute('data-focus-hidden', '')
+	const box = (await shell.boundingBox())!
+	// Once it has slid away (a pointer over the bar while it slides keeps it, as a hovered bar does).
+	await page.waitForTimeout(450)
+	// Near the top edge: back.
+	await page.mouse.move(box.x + 200, box.y + 40)
+	await expect(shell).toHaveAttribute('data-focus-hidden', '')
+	await page.mouse.move(box.x + 200, box.y + 10)
+	await expect(shell).not.toHaveAttribute('data-focus-hidden', '')
+	// The menu opens from ⋯; the pointer goes far down into it and the bar stays.
+	await shell.getByTestId('focus-demo-menu').click()
+	const trash = page.getByRole('menuitem', { name: 'Move to trash' })
+	await expect(trash).toBeVisible()
+	const item = (await trash.boundingBox())!
+	expect(item.y - box.y).toBeGreaterThan(112)
+	await page.mouse.move(item.x + 10, item.y + item.height / 2)
+	await page.waitForTimeout(400)
+	await expect(shell).not.toHaveAttribute('data-focus-hidden', '')
+	await page.keyboard.press('Escape')
+	// Away from the bar, the focus put back in the text: it slides away.
+	await shell.locator('.ProseMirror p').nth(3).click()
+	await expect(shell).toHaveAttribute('data-focus-hidden', '')
+	// Exit Focus Mode, left of ⋯.
+	await page.mouse.move(box.x + 200, box.y + 5)
+	const exit = shell.getByRole('button', { name: 'Exit Focus Mode' })
+	await expect(exit).toBeVisible()
+	await exit.click()
+	await expect(page.getByTestId('focus-demo-switch')).toHaveAttribute('aria-checked', 'false')
+	await expect(exit).toHaveCount(0)
+	await expect(shell).not.toHaveAttribute('data-focus-lifted', '')
+})
+
+test('under reduced motion the bar goes at once', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' })
+	const shell = await open(page)
+	await page.mouse.move(5, 790)
+	const enter = await sampleToggle(page, 200)
+	expect(enter.slide.trim()).toBe('0ms')
+	for (const top of enter.tops) expect(Math.abs(top - enter.tops[0])).toBeLessThan(1)
+	await expect(shell).toHaveAttribute('data-focus-hidden', '')
+})

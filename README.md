@@ -1,0 +1,89 @@
+# Parasol UI
+
+A kit for polished desktop-style web apps on Svelte 5: design tokens and themes, a component kit
+on Bits UI, a desktop shell (sidebar, docked panes, command palette), data views, a block editor,
+a formula language, and the design rules that keep them consistent, with a linter that checks them.
+
+> **Status: early.** The packages are 0.x and their APIs will change. Issues and discussion are
+> welcome; read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
+
+## Packages
+
+| Package | What it is |
+|---|---|
+| [`@parasolui/tokens`](packages/tokens) | Design tokens (DTCG JSON), every theme, and the generator that writes CSS and TS. |
+| [`@parasolui/ui`](packages/ui) | The components (shadcn-svelte on Bits UI), the desktop shell, motion and behavior helpers. Every export is listed in [COMPONENTS.md](packages/ui/COMPONENTS.md). |
+| [`@parasolui/views`](packages/views) | Data views: table, list, gallery, board and calendar over one data source, with filters, sorts, groups, selection, undo and a page for each row. `@parasolui/views/core` is plain TypeScript. |
+| [`@parasolui/editor`](packages/editor) | A page of rich text on ProseMirror: blocks, flat lists, media, a format bar and a slash menu. |
+| [`@parasolui/formula`](packages/formula) | A formula language (parse, type-check, evaluate) that runs in a browser, Node or a Worker, and its editor. |
+| [`@parasolui/tree`](packages/tree) | One tree of pages, folders, docs and databases: create, move, ordering, trash and restore. |
+| [`@parasolui/sources`](packages/sources) | Places on the web an app can search (pictures, films, books, videos), written as plugins. |
+| [`@parasolui/uploads`](packages/uploads) | One safe way in for dropped, pasted or picked files: the real type read from the bytes, size and count limits, SVG cleaned with [DOMPurify](https://github.com/cure53/DOMPurify), photo metadata stripped. |
+| [`@parasolui/markup`](packages/markup) | Markup mode for an app's dev build: change words in place, try styles and pin notes with screenshots, then send them to a task list or an agent. Its Vite plugin tags each element with the file and line that wrote it. |
+| [`@parasolui/checks`](packages/checks) | `parasol-check`: the design rules a script can check, as lints over any repo's Svelte, CSS and TS. No install needed in the repo it checks. |
+
+`apps/catalog` is the documentation and the worked example: an entry for every component, rule,
+theme and token, each showing the real thing. Its data views use The Metropolitan Museum of Art's
+[open access](https://www.metmuseum.org/policies/image-resources) collection (CC0) and its wiki
+uses public-domain books from [Project Gutenberg](https://www.gutenberg.org).
+
+## Develop
+
+Node 24 (see `.nvmrc`).
+
+```bash
+npm ci               # exactly what package-lock.json names; install scripts are off (.npmrc)
+npm run dev          # the catalog
+npm test             # unit tests (Vitest)
+npm run check        # svelte-check
+npm run check:design # token checks in every theme, and the lints on the code
+npm run tokens:build # regenerate packages/tokens/generated from the token JSON
+```
+
+The catalog's museum data isn't in the repo. `node apps/catalog/scripts/museum/fetch.mjs`
+downloads it; the Collection page says where it goes.
+
+## An app on the kit
+
+```ts
+// vite.config.ts
+import { parasol } from '@parasolui/ui/vite'
+export default defineConfig({ plugins: [svelte(), tailwindcss(), parasol({ icons: 'src/app-icons.ts' })] })
+```
+
+```css
+/* src/app.css */
+@import 'tailwindcss' source('.');
+@import '@parasolui/ui/styles/parasol.css';
+```
+
+```svelte
+<DesktopShell fill="window">
+	{#snippet sidebar()}<Sidebar title="My app" bind:mode>…</Sidebar>{/snippet}
+	<main>…</main>
+	<DockPane id="inspector" side="end">…</DockPane>
+	{#snippet overlay()}<CommandPalette bind:open {actions} placeholder="Search commands" />{/snippet}
+</DesktopShell>
+```
+
+## Design rules
+
+[docs/design-rules.md](docs/design-rules.md) lists the numbered rules, with a page for each in
+[docs/rules](docs/rules). `parasol-check` enforces the ones a script can check, in this repo or any
+other: see [Checking a repo](docs/checking-a-repo.md).
+
+## Dependencies and supply chain
+
+- Every dependency is pinned to an exact version, and CI installs only what the lockfile names.
+- Install scripts are off for every package (`ignore-scripts=true`).
+- Updates arrive as Renovate pull requests no sooner than 7 days after a release, and a person
+  merges each one. Nothing merges itself.
+- GitHub Actions are pinned by commit SHA, and workflows get read-only tokens.
+- CI checks registry signatures (`npm audit signatures`) and known vulnerabilities on every change.
+- Releases are published from CI with npm provenance; there is no npm token to leak.
+
+Found a security problem? Please report it privately: see [SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE)

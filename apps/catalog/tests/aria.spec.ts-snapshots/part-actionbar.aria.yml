@@ -1,0 +1,28 @@
+- main:
+  - figure "Dunes":
+    - text: ""
+    - toolbar "Dunes image":
+      - button "Expand"
+      - button "Download"
+      - button "Copy image"
+  - figure "Harbour":
+    - text: ""
+    - toolbar "Harbour image":
+      - button "Expand"
+      - button "Download"
+      - button "Copy image"
+  - figure "Fern":
+    - text: ""
+    - toolbar "Fern image":
+      - button "Expand"
+      - button "Download" [disabled]
+      - button "Copy image"
+  - figure "Thumbnail":
+    - text: Small
+    - toolbar "Small image":
+      - button "Small image actions"
+  - figure "Lightbox image":
+    - toolbar "Lightbox":
+      - button "Download"
+      - button "Copy image"
+  - paragraph: "Last: nothing yet"

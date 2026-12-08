@@ -1,0 +1,12 @@
+- main:
+  - checkbox "Export everything" [checked=mixed]
+  - text: Export everything
+  - checkbox "Titles" [checked]
+  - text: Titles
+  - checkbox "Highlights"
+  - text: Highlights
+  - checkbox "Notes"
+  - text: Notes
+  - checkbox "Comments (none yet)" [disabled]
+  - text: Comments (none yet)
+  - paragraph: "Exporting: Titles. Tick some boxes: the top one shows a dash when only some are ticked."

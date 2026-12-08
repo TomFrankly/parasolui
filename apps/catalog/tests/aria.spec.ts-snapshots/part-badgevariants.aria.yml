@@ -1,0 +1,9 @@
+- main:
+  - text: Variant
+  - combobox "Variant": secondary
+  - text: Release notes
+  - link "v2.4":
+    - /url: "#/part/part:badgevariants"
+  - paragraph: The “v2.4” link is a plain anchor wearing Badge’s classes. Pick a variant, then hover the link.
+  - code: "import { badgeVariants } from '@parasolui/ui/badge' <a class={badgeVariants({ variant: 'secondary' })} href=\"/releases\">v2.4</a>"
+  - button "Copy the code"

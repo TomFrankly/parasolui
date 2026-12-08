@@ -1,0 +1,49 @@
+{
+	"font": {
+		"role": {
+			"$type": "dimension",
+			"$description": "Desktop density: a full window and a mouse, a step over the popup (beside Notion the popup's sizes read small and cramped on a desktop). Body 14 as Notion's rows, properties and sidebar; the popup keeps 13.",
+			"$extensions": {
+				"com.parasolui": {
+					"css": "--parasol-type"
+				}
+			},
+			"caption": {
+				"$value": "{font.size.12}"
+			},
+			"label": {
+				"$value": "{font.size.13}"
+			},
+			"body": {
+				"$value": "{font.size.14}"
+			},
+			"title": {
+				"$value": "{font.size.16}"
+			},
+			"heading": {
+				"$value": "{font.size.20}"
+			}
+		},
+		"leading": {
+			"$type": "dimension",
+			"$description": "Desktop line heights for the larger steps: about 1.4 of each size, in rem (whole pixels at the 16px root) so they grow with the text (flourish 45).",
+			"$extensions": {
+				"com.parasolui": {
+					"css": "--parasol-leading"
+				}
+			},
+			"label": {
+				"$value": { "value": 1.125, "unit": "rem" }
+			},
+			"body": {
+				"$value": { "value": 1.25, "unit": "rem" }
+			},
+			"title": {
+				"$value": { "value": 1.375, "unit": "rem" }
+			},
+			"heading": {
+				"$value": { "value": 1.75, "unit": "rem" }
+			}
+		}
+	}
+}

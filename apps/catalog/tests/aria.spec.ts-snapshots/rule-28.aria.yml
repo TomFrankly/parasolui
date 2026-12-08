@@ -1,0 +1,11 @@
+- main:
+  - textbox "Filter files by name"
+  - button "Fail a save"
+  - list:
+    - listitem: /Budget \d+/
+    - listitem: Budget notes
+    - listitem: Brand guide
+    - listitem: Board deck
+    - listitem: Offsite plan
+  - text: A screen reader hears Nothing yet.
+  - paragraph: Type “bud” quickly. Focus stays in the field, so nothing would tell a screen reader the list shrank. The count is said once, after you stop, not once per letter. A failed save is an error, so it interrupts.

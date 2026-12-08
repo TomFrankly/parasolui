@@ -1,0 +1,689 @@
+/**
+ * What a view shows: the source's rows, less the hidden ones and those the filters and the search
+ * leave out, sorted, then put in groups. Pure: the same source and view give the same result, so a
+ * component just derives it.
+ */
+import type { Hue } from '@parasolui/tokens/hues'
+import type { DataSource, Field, Value } from './model'
+import { filterRules, isFilterGroup, ruleApplies, scopeFixes, scopeRules, thisPageRules, throughField, viewForPage, withThisPage, type FilterItem, type FilterRule, type GroupOrder, type GroupRule, type SortRule, type ViewConfig, type ViewKind } from './view'
+import { formatValue, isEmpty, NO_GROUP, typeOf, type GroupKey } from './types'
+import { refResolver } from './refs'
+import { summariesFor, summarize, summaryValue } from './summary'
+import { nestResult, parentId, subitemDisplay, type SubitemCount } from './subitems'
+import { columnOf, dictOf, lowerTextOf, plainText, positionsOf, type Dict } from './columns'
+
+export type RowGroup = {
+	key: string
+	label: string
+	hue?: Hue
+	rows: string[]
+	collapsed: boolean
+	/** The value the groups are ordered by, as the header shows it ("12", "3 h"), when they're ordered by a count or a summary. */
+	measure?: string
+	/**
+	 * Every row the group holds, when `rows` leaves some undrawn: those behind Load more
+	 * (ViewConfig.loadLimit) and a closed parent's sub-items (ViewConfig.subitems). Unset: `rows` is
+	 * all of them. Counts and summaries read it (allRows).
+	 */
+	all?: string[]
+	/** How many rows the group holds (`all`'s length), set with `all`: what its heading counts (rowCount). */
+	total?: number
+	/** Top-level rows waiting behind this group's Load more (ViewConfig.loadLimit); unset when none wait. */
+	more?: number
+}
+
+/**
+ * A board's sub-group (ViewConfig.subgroup, Notion's "Sub-group"): one row of the board. `rows` are
+ * its cards, each once; `groups` holds them column by column, one entry per group of the result, in
+ * the same order (key, label, hue and `collapsed` are the column's; `rows`, `all`, `total` and
+ * `more` are this sub-group's part of it).
+ */
+export type Subgroup = RowGroup & { groups: RowGroup[] }
+
+export type QueryResult = {
+	/** The rows that show, in order (all groups' rows, collapsed ones too). */
+	rows: string[]
+	/** The groups, when the view groups; null otherwise. */
+	groups: RowGroup[] | null
+	/**
+	 * A board's sub-groups, when the view has them (ViewConfig.subgroup): each with its own part of
+	 * every column. Only a board gets them; a table, list or gallery is as without the setting. With
+	 * a load limit, each sub-group's column is cut on its own, and has its own Load more.
+	 */
+	subgroups?: Subgroup[]
+	/** Rows left out by filters and search (not those outside the view's scope: they were never the reader's to see). */
+	filteredOut: number
+	/** Rows the view's scope lets in, before hidden rows, the reader's filter and search. Only when the view has a scope that applies (ViewConfig.scope). */
+	inScope?: number
+	/** Rows hidden by hand (shown anyway when the view shows hidden rows). */
+	hidden: number
+	/**
+	 * Every row the view holds, when `rows` leaves some undrawn: those behind Load more
+	 * (ViewConfig.loadLimit) and a closed parent's sub-items (ViewConfig.subitems); a greyed parent
+	 * (`dim`) isn't one of them. Unset: `rows` is all of them. Summaries and an export read it (allRows).
+	 */
+	all?: string[]
+	/** Top-level rows waiting behind Load more, in every group together (ViewConfig.loadLimit); unset when none wait. */
+	more?: number
+	/** How deep each row sits under a parent row, when the view nests sub-items (ViewConfig.subitems); missing = 0. */
+	depth?: Record<string, number>
+	/** Each parent row's sub-items, when the view nests them: how many show under it and how many it has; missing = none. */
+	subitems?: Record<string, SubitemCount>
+	/** Rows the filters leave out, shown only as the parent of a row that passes (Notion greys them). */
+	dim?: Record<string, true>
+}
+
+/** What the view model knows that the view's config doesn't: which parents are open, how many more rows were loaded. */
+export type QueryOptions = {
+	/** Parents whose sub-items show (ViewConfig.subitems, nested). Left out: none. */
+	open?: (row: string) => boolean
+	/**
+	 * Rows loaded past the load limit so far (ViewConfig.loadLimit), in a group (by its key) or, for a
+	 * view without groups, in the view (null); on a board with sub-groups, in that group's part of a
+	 * sub-group (`subgroup`, its key). Left out: none.
+	 */
+	loaded?: (group: string | null, subgroup?: string) => number
+}
+
+/** Every row a result or one of its groups holds: `rows`, with those it doesn't draw (behind Load more, under a closed parent). */
+export const allRows = (x: { rows: string[]; all?: string[] }) => x.all ?? x.rows
+/** How many rows a group holds, drawn or not: what its heading counts. */
+export const rowCount = (g: { rows: string[]; total?: number }) => g.total ?? g.rows.length
+
+/** The layouts a load limit cuts: a calendar places rows on their dates and a graph by its arrows, and a gallery has no Load more yet, so those show every row. */
+export const limitsRows = (kind: ViewKind) => kind === 'table' || kind === 'list' || kind === 'board'
+
+export { NO_GROUP }
+
+export function runQuery(source: DataSource, view: ViewConfig, opts: QueryOptions = {}): QueryResult {
+	const a = arrange(source, view)
+	let r = a.result
+	// The view's sub-items and load limit (unset: nothing changes).
+	const sub = view.subitems
+	if (sub && source.fields.some((f) => f.id === sub.field)) {
+		const display = subitemDisplay(sub, view.kind)
+		if (display !== 'flattened') {
+			const at = positionsOf(source.rows)
+			const isRow = (id: string) => at.has(id)
+			const col = columnOf(source, sub.field)
+			const parents = new Map<string, string | null>()
+			const parentOf = (row: string) => {
+				let p = parents.get(row)
+				if (p === undefined) {
+					const i = at.get(row)
+					parents.set(row, (p = parentId(i === undefined ? source.cell(row, sub.field).value : col[i], isRow)))
+				}
+				return p
+			}
+			const parentsShow = !r.groups && (view.kind === 'table' || view.kind === 'list')
+			r = nestResult(r, { display, parentOf, open: opts.open ?? (() => false), matched: a.matched, inView: a.inView, parents: parentsShow, keepEmpty: a.keepsEmpty })
+		}
+	}
+	// A board's sub-groups split each column's cards (unset, or another layout: nothing changes).
+	if (a.subgroups) r = splitSubgroups(r, a.subgroups.groups, a.subgroups.keepsEmpty)
+	if (view.loadLimit && limitsRows(view.kind)) r = limitRows(r, view.loadLimit, opts.loaded)
+	return r
+}
+
+const unique = (rows: string[]) => [...new Set(rows)]
+
+/**
+ * Compares two rows by sort rules (a view's Sort): later rules break ties in earlier ones, an empty
+ * value stays last whichever way a rule goes, and rows still tied keep the source's order.
+ */
+export function rowComparator(source: DataSource, rules: SortRule[]): (a: string, b: string) => number {
+	const sorts = sortsOf(source, rules)
+	// Ranked on first use, over every row of the source (one read of each value, as a sort needs).
+	let ranked: { at: Map<string, number>; keys: SortKey[] } | null = null
+	return (a, b) => {
+		if (!ranked) {
+			const rows = source.rows
+			ranked = { at: new Map(rows.map((r, i) => [r, i])), keys: sortKeys(source, rows, sorts) }
+		}
+		const i = ranked.at.get(a)
+		const j = ranked.at.get(b)
+		// A row the source doesn't have (yet) has nothing to rank by: it sorts as an empty value would.
+		if (i === undefined || j === undefined) return i === j ? 0 : i === undefined ? 1 : -1
+		return compareRanked(ranked.keys, i, j)
+	}
+}
+
+/** The view's sort rules on fields the source has, with their direction as a sign. */
+function sortsOf(source: DataSource, rules: SortRule[]): { f: Field; dir: number }[] {
+	const byId = new Map(source.fields.map((f) => [f.id, f]))
+	return rules.flatMap((s) => (byId.has(s.field) ? [{ f: byId.get(s.field)!, dir: s.dir === 'asc' ? 1 : -1 }] : []))
+}
+
+/**
+ * One sort rule's values, worked out once per sort rather than once per comparison: each row's
+ * value's rank among the distinct values (`rank`, equal values share one) and whether it's empty.
+ */
+type SortKey = { rank: Int32Array; empty: Uint8Array; dir: number }
+
+/**
+ * Ranks `rows` by each sort rule (decorate, sort, undecorate). Each value is read once, and the
+ * type's `compare` runs only between distinct values: a multi-choice or a date column has a few
+ * hundred of those however many rows there are, so a sort of 10,000 rows compares integers.
+ */
+function sortKeys(source: DataSource, rows: string[], sorts: { f: Field; dir: number }[]): SortKey[] {
+	const n = rows.length
+	return sorts.map(({ f, dir }) => {
+		const t = typeOf(f, source.kinds)
+		const prim = new Map<unknown, number>()
+		const obj = new Map<string, number>()
+		const distinct: Value[] = []
+		const slot = new Int32Array(n)
+		for (let i = 0; i < n; i++) {
+			const v = source.cell(rows[i], f.id).value
+			let s: number | undefined
+			if (v !== null && typeof v === 'object') {
+				// Values are JSON: equal text is an equal value. A list of ids (a multi-choice) is the common one.
+				const k = Array.isArray(v) && v.every((x) => typeof x === 'string') ? `a${v.join('\u0000')}` : `j${JSON.stringify(v)}`
+				s = obj.get(k)
+				if (s === undefined) obj.set(k, (s = distinct.push(v) - 1))
+			} else {
+				s = prim.get(v)
+				if (s === undefined) prim.set(v, (s = distinct.push(v) - 1))
+			}
+			slot[i] = s
+		}
+		const blank = distinct.map(isEmpty)
+		// Empty values go last whichever way, as rowComparator always had them; the rest by the type.
+		const cmp = (a: number, b: number) => (blank[a] !== blank[b] ? (blank[a] ? 1 : -1) : t.compare(distinct[a], distinct[b], f))
+		const order = distinct.map((_, i) => i).sort(cmp)
+		const byValue = new Int32Array(distinct.length)
+		let r = 0
+		for (let j = 0; j < order.length; j++) {
+			if (j && cmp(order[j - 1], order[j]) !== 0) r++
+			byValue[order[j]] = r
+		}
+		const rank = new Int32Array(n)
+		const empty = new Uint8Array(n)
+		for (let i = 0; i < n; i++) {
+			rank[i] = byValue[slot[i]]
+			empty[i] = blank[slot[i]] ? 1 : 0
+		}
+		return { rank, empty, dir }
+	})
+}
+
+/** Compares the rows at `i` and `j` by their ranks: later rules break ties, then their order. */
+function compareRanked(keys: SortKey[], i: number, j: number): number {
+	for (const k of keys) {
+		if (k.empty[i] !== k.empty[j]) return k.empty[i] ? 1 : -1
+		const c = k.rank[i] - k.rank[j]
+		if (c) return c * k.dir
+	}
+	return i - j
+}
+
+/** `rows` (in the source's order) sorted by `rules`, as rowComparator compares them; rows still tied keep their order. */
+export function sortRows(source: DataSource, rows: string[], rules: SortRule[]): string[] {
+	const sorts = sortsOf(source, rules)
+	if (!sorts.length || rows.length < 2) return rows.slice()
+	const keys = sortKeys(source, rows, sorts)
+	const idx = Array.from({ length: rows.length }, (_, i) => i).sort((i, j) => compareRanked(keys, i, j))
+	return idx.map((i) => rows[i])
+}
+
+/**
+ * A grouped result with each group's rows split among the sub-groups (`subs`: the matched rows
+ * grouped by the sub-group's property). A sub-item drawn under its parent stays with it, in the
+ * parent's sub-group, as it stays in the parent's group. The groups themselves are left as they are.
+ */
+function splitSubgroups(r: QueryResult, subs: RowGroup[], keepsEmpty: boolean): QueryResult {
+	if (!r.groups) return r
+	const depth = r.depth
+	const subgroups = subs.flatMap((sub): Subgroup[] => {
+		const has = new Set(sub.rows)
+		const pick = (rows: string[]) => {
+			const out: string[] = []
+			let on = false
+			for (const row of rows) {
+				if (!depth?.[row]) on = has.has(row)
+				if (on) out.push(row)
+			}
+			return out
+		}
+		const groups = r.groups!.map((g): RowGroup => {
+			const rows = pick(g.rows)
+			const all = g.all ? pick(g.all) : rows
+			return { key: g.key, label: g.label, hue: g.hue, collapsed: g.collapsed, rows, ...(g.all ? { all, total: all.length } : {}) }
+		})
+		const rows = unique(groups.flatMap((g) => g.rows))
+		const all = unique(groups.flatMap(allRows))
+		// One whose rows all sit under parents in other sub-groups goes, as a group emptied that way does.
+		if (!all.length && sub.rows.length && !keepsEmpty) return []
+		return [{ ...sub, rows, ...(all.length !== rows.length ? { all, total: all.length } : {}), groups }]
+	})
+	return { ...r, subgroups }
+}
+
+/**
+ * A load limit (Notion's): the first `limit` top-level rows of the view, or of each group, and those
+ * Load more has added (`loaded`). A parent keeps the sub-items drawn under it, which don't count.
+ * `more` says how many wait; `all` and `total` keep every row, for counts and summaries.
+ */
+export function limitRows(r: QueryResult, limit: number, loaded?: (group: string | null, subgroup?: string) => number): QueryResult {
+	const size = Math.floor(limit)
+	if (!(size > 0)) return r
+	const depth = r.depth
+	const cut = (rows: string[], group: string | null, subgroup?: string): { rows: string[]; more: number } | null => {
+		const cap = size + Math.max(0, (subgroup === undefined ? loaded?.(group) : loaded?.(group, subgroup)) ?? 0)
+		if (rows.length <= cap) return null
+		if (!depth) return { rows: rows.slice(0, cap), more: rows.length - cap }
+		let tops = 0
+		let at = -1
+		for (let i = 0; i < rows.length; i++) {
+			if (depth[rows[i]]) continue
+			if (++tops === cap + 1) at = i
+		}
+		return at < 0 ? null : { rows: rows.slice(0, at), more: tops - cap }
+	}
+	if (!r.groups) {
+		const c = cut(r.rows, null)
+		return c ? { ...r, rows: c.rows, all: allRows(r), more: c.more } : r
+	}
+	if (r.subgroups) {
+		// Each sub-group's part of a column is cut on its own. A column draws what its sub-groups draw.
+		let more = 0
+		const subgroups = r.subgroups.map((s): Subgroup => {
+			let waiting = 0
+			const groups = s.groups.map((g) => {
+				const c = cut(g.rows, g.key, s.key)
+				if (!c) return g
+				waiting += c.more
+				return { ...g, rows: c.rows, all: allRows(g), total: rowCount(g), more: c.more }
+			})
+			if (!waiting) return s
+			more += waiting
+			return { ...s, groups, rows: unique(groups.flatMap((g) => g.rows)), all: allRows(s), total: rowCount(s), more: waiting }
+		})
+		if (!more) return r
+		const drawn = new Set(subgroups.flatMap((s) => s.rows))
+		const groups = r.groups.map((g) => {
+			const rows = g.rows.filter((row) => drawn.has(row))
+			return rows.length === g.rows.length ? g : { ...g, rows, all: allRows(g), total: rowCount(g) }
+		})
+		return { ...r, groups, subgroups, rows: groups.flatMap((g) => g.rows), all: r.groups.flatMap(allRows), more }
+	}
+	let more = 0
+	const groups = r.groups.map((g) => {
+		const c = cut(g.rows, g.key)
+		if (!c) return g
+		more += c.more
+		return { ...g, rows: c.rows, all: allRows(g), total: rowCount(g), more: c.more }
+	})
+	return more ? { ...r, groups, rows: groups.flatMap((g) => g.rows), all: groups.flatMap(allRows), more } : r
+}
+
+/**
+ * The rows a view shows, sorted and grouped, with what sub-items need to know about how it got there.
+ *
+ * It works on the rows' places in `source.rows` (an Int32Array), reading each field it needs once as
+ * a column (core/columns): a filter tests, a search formats and a sort ranks each distinct value
+ * once, and the ids are looked up only for what it hands back.
+ */
+function arrange(source: DataSource, asked: ViewConfig): { result: QueryResult; matched: string[]; inView: string[]; keepsEmpty: boolean; subgroups?: { groups: RowGroup[]; keepsEmpty: boolean } } {
+	// This Page (core/view THIS_PAGE) as the page the view sits on; the rules that name it say what
+	// the view is about, as its scope does.
+	const about = withThisPage(thisPageRules(asked), asked.page)
+	const view = viewForPage(asked)
+	const byId = new Map(source.fields.map((f) => [f.id, f]))
+	const hidden = new Set(view.hiddenRows)
+	const ids = source.rows
+	const cols = new Map<string, Dict>()
+	/** A field's distinct values and each row's, read once per run. */
+	const dict = (field: string): Dict => {
+		let d = cols.get(field)
+		if (!d) cols.set(field, (d = dictOf(columnOf(source, field))))
+		return d
+	}
+	const idsOf = (idx: Int32Array) => {
+		const out = new Array<string>(idx.length)
+		for (let k = 0; k < idx.length; k++) out[k] = ids[idx[k]]
+		return out
+	}
+
+	// A rule on a field that's gone has nothing to say, nor does one whose value isn't set yet
+	// (it's left out, not counted as a match, so it doesn't let every row through under "any");
+	// a group with none left neither.
+	const reading = (list: FilterItem[], rules: FilterRule[]) => {
+		const applies = new Set(rules.filter((r) => ruleApplies(r, source.fields, source.kinds)).map((r) => r.id))
+		const live = (x: FilterItem): boolean => (isFilterGroup(x) ? x.rules.some(live) : applies.has(x.id))
+		const compiled = new Map<FilterRule, (i: number) => boolean>()
+		const test = (x: FilterItem, i: number): boolean => {
+			if (!isFilterGroup(x)) {
+				let t = compiled.get(x)
+				if (!t) compiled.set(x, (t = (x.through ? throughTest : ruleTest)(source, byId.get(x.field)!, x, dict(x.field))))
+				return t(i)
+			}
+			const rs = x.rules.filter(live)
+			return x.match === 'any' ? rs.some((r) => test(r, i)) : rs.every((r) => test(r, i))
+		}
+		return { items: list.filter(live), test }
+	}
+
+	// The view's scope comes first: every item of it, whatever `match` says. What it leaves out isn't
+	// counted as hidden or filtered out.
+	let idx: Int32Array = new Int32Array(ids.length)
+	for (let i = 0; i < idx.length; i++) idx[i] = i
+	const scope = view.scope?.length ? reading(view.scope, scopeRules(view)) : null
+	if (scope?.items.length) idx = keep(idx, (i) => scope.items.every((x) => scope.test(x, i)))
+	// The reader's This Page rules (thisPageRules) leave rows out as filters do, but a page with none
+	// of its own rows yet is "Nothing here yet", as a scope that lets none in.
+	const own = about.length ? reading(about, about) : null
+	const inScope = scope?.items.length || own?.items.length ? { inScope: own?.items.length ? count(idx, (i) => own.items.every((x) => own.test(x, i))) : idx.length } : {}
+	let hiddenCount = 0
+	if (hidden.size) {
+		for (let k = 0; k < idx.length; k++) if (hidden.has(ids[idx[k]])) hiddenCount++
+		if (!view.showHidden) idx = keep(idx, (i) => !hidden.has(ids[i]))
+	}
+	const inViewIdx = idx
+	const before = idx.length
+
+	const { items, test } = reading(view.filters, filterRules(view))
+	if (items.length) idx = keep(idx, (i) => (view.match === 'any' ? items.some((x) => test(x, i)) : items.every((x) => test(x, i))))
+
+	// Quick filters apply on top, every one that has its value, whatever `match` says.
+	const quick = view.quickFilters?.length ? reading(view.quickFilters, view.quickFilters) : null
+	if (quick?.items.length) idx = keep(idx, (i) => quick.items.every((x) => quick.test(x, i)))
+
+	const q = view.search.trim().toLowerCase()
+	if (q) idx = searchRows(source, idx, q, dict)
+	const filteredOut = before - idx.length
+
+	if (view.sorts.length) idx = sortIdx(source, idx, view.sorts, dict)
+
+	// What sub-items need (the rows before and after the filters), as ids only when the view nests them.
+	const nests = !!view.subitems
+	const inView = nests ? idsOf(inViewIdx) : []
+	const rows = idsOf(idx)
+
+	// A calendar places rows on their dates and a graph by its arrows, so neither groups them.
+	const gf = view.group && view.kind !== 'calendar' && view.kind !== 'graph' ? byId.get(view.group.field) : undefined
+	if (!view.group || !gf) return { result: { rows, groups: null, filteredOut, ...inScope, hidden: hiddenCount }, matched: rows, inView, keepsEmpty: false }
+
+	// While a filter or search narrows the rows, a table leaves out groups it emptied; a board keeps its columns to drop into.
+	const narrowed = (items.length > 0 || !!quick?.items.length || !!q) && view.kind !== 'board'
+	const fixes = scope?.items.length ? scopeFixes(view, source.fields, source.kinds) : []
+	const made = makeGroups(source, byId, idx, ids, dict(gf.id), gf, view.group, narrowed, fixes)
+	const list = made.groups
+	// A board's sub-groups (ViewConfig.subgroup): the same rows by a second property, under its own
+	// rule. Not for another layout, nor by the property the view already groups by.
+	const sf = view.subgroup && view.kind === 'board' ? byId.get(view.subgroup.field) : undefined
+	const subgroups = sf && sf.id !== gf.id ? { subgroups: makeGroups(source, byId, idx, ids, dict(sf.id), sf, view.subgroup!, narrowed, fixes) } : {}
+	return { result: { rows: list.flatMap((g) => g.rows), groups: list, filteredOut, ...inScope, hidden: hiddenCount }, matched: rows, inView, keepsEmpty: made.keepsEmpty, ...subgroups }
+}
+
+/** How many places of `idx` pass. */
+function count(idx: Int32Array, pass: (i: number) => boolean): number {
+	let n = 0
+	for (let k = 0; k < idx.length; k++) if (pass(idx[k])) n++
+	return n
+}
+/** The places of `idx` that pass. */
+function keep(idx: Int32Array, pass: (i: number) => boolean): Int32Array {
+	const out = new Int32Array(idx.length)
+	let n = 0
+	for (let k = 0; k < idx.length; k++) if (pass(idx[k])) out[n++] = idx[k]
+	return n === idx.length ? idx : out.slice(0, n)
+}
+
+/** A filter rule as a test of a row's place: its op runs once per distinct value of the field. */
+function ruleTest(source: DataSource, f: Field, rule: FilterRule, d: Dict): (i: number) => boolean {
+	const op = typeOf(f, source.kinds).ops.find((o) => o.id === rule.op)
+	if (!op) return () => true
+	const want = rule.value ?? null
+	// 0: not tested yet, 1: passes, 2: doesn't.
+	const memo = new Uint8Array(d.distinct.length)
+	return (i) => {
+		const s = d.slot[i]
+		let m = memo[s]
+		if (!m) memo[s] = m = op.test(d.distinct[s], want, f) ? 1 : 2
+		return m === 1
+	}
+}
+
+/**
+ * A rule through a relation (FilterRule.through) as a test of a row's place: whether any row the
+ * ref points at passes the rule on its own field. Each distinct ref value is tested once, and each
+ * related row once.
+ */
+function throughTest(source: DataSource, f: Field, rule: FilterRule, d: Dict): (i: number) => boolean {
+	const t = throughField(f, rule.through!)
+	const rel = t && refResolver()?.related?.(t.kind)
+	const op = t && typeOf(t.field, t.kinds).ops.find((o) => o.id === rule.op)
+	if (!t || !rel?.cell || !op) return () => false
+	const want = rule.value ?? null
+	const prefix = `${t.kind}:`
+	const passes = new Map<string, boolean>()
+	const one = (id: string) => {
+		let p = passes.get(id)
+		if (p === undefined) {
+			const c = id.startsWith(prefix) ? rel.cell!(id.slice(prefix.length), t.field.id) : null
+			passes.set(id, (p = !!c && op.test(c.value ?? null, want, t.field)))
+		}
+		return p
+	}
+	const memo = new Uint8Array(d.distinct.length)
+	return (i) => {
+		const s = d.slot[i]
+		let m = memo[s]
+		if (!m) {
+			const v = d.distinct[s]
+			const ids = Array.isArray(v) ? (v as string[]) : typeof v === 'string' && v ? [v] : []
+			memo[s] = m = ids.some((id) => one(String(id))) ? 1 : 2
+		}
+		return m === 1
+	}
+}
+
+/**
+ * The last search, per source: a keystroke that adds to the query looks only among the rows the
+ * shorter one found, when nothing else changed (the same rows in, the same columns).
+ */
+const lastSearch = new WeakMap<DataSource, { q: string; input: Int32Array; dicts: Dict[]; out: Int32Array }>()
+const sameIdx = (a: Int32Array, b: Int32Array) => {
+	if (a === b) return true
+	if (a.length !== b.length) return false
+	for (let k = 0; k < a.length; k++) if (a[k] !== b[k]) return false
+	return true
+}
+
+/** The rows any of whose values (as text, any case) holds `q`. Each field's distinct values are formatted once. */
+function searchRows(source: DataSource, idx: Int32Array, q: string, dict: (field: string) => Dict): Int32Array {
+	const fields = source.fields.filter((f) => f.type !== 'image')
+	const dicts = fields.map((f) => dict(f.id))
+	const was = lastSearch.get(source)
+	const narrow = !!was && q.startsWith(was.q) && sameIdx(was.input, idx) && was.dicts.length === dicts.length && was.dicts.every((d, k) => d === dicts[k])
+	const from = narrow ? was!.out : idx
+	const tests = fields.map((f, k) => {
+		const d = dicts[k]
+		const text = lowerTextOf(d, f, source)
+		const memo = new Uint8Array(d.distinct.length)
+		return (i: number) => {
+			const s = d.slot[i]
+			let m = memo[s]
+			if (!m) memo[s] = m = text(s).includes(q) ? 1 : 2
+			return m === 1
+		}
+	})
+	const out = keep(from, (i) => {
+		for (let k = 0; k < tests.length; k++) if (tests[k](i)) return true
+		return false
+	})
+	lastSearch.set(source, { q, input: idx, dicts, out })
+	return out
+}
+
+/**
+ * The rows in the order of the sort rules: each rule ranks its field's distinct values once (the
+ * type's `compare` runs only between those), then the rows are put in order by those ranks with a
+ * counting sort per rule, last rule first, each keeping the order the rows came in for ties: what
+ * sortRows gives (empty values last whichever way, ties in the order given).
+ */
+function sortIdx(source: DataSource, idx: Int32Array, rules: SortRule[], dict: (field: string) => Dict): Int32Array {
+	const sorts = sortsOf(source, rules)
+	if (!sorts.length || idx.length < 2) return idx
+	let out = idx
+	for (let r = sorts.length - 1; r >= 0; r--) {
+		const { f, dir } = sorts[r]
+		const d = dict(f.id)
+		const { rank, blank, count } = rankDistinct(source, d, f)
+		// Each distinct value's place: its rank (turned round for descending), empty values after all.
+		const key = new Int32Array(d.distinct.length)
+		for (let s = 0; s < key.length; s++) key[s] = blank[s] ? count : dir > 0 ? rank[s] : count - 1 - rank[s]
+		const counts = new Int32Array(count + 2)
+		for (let k = 0; k < out.length; k++) counts[key[d.slot[out[k]]] + 1]++
+		for (let c = 1; c < counts.length; c++) counts[c] += counts[c - 1]
+		const next = new Int32Array(out.length)
+		for (let k = 0; k < out.length; k++) {
+			const i = out[k]
+			next[counts[key[d.slot[i]]]++] = i
+		}
+		out = next
+	}
+	return out
+}
+
+/** Ranks of distinct values kept with the column, for the types whose order is their values' alone (core/columns' plainText, and numbers). */
+const rankCache = new WeakMap<Dict, { rank: Int32Array; blank: Uint8Array; count: number }>()
+/** The distinct values' ranks (equal values share one) among the non-empty ones, which are `count` many ranks. */
+function rankDistinct(source: DataSource, d: Dict, f: Field): { rank: Int32Array; blank: Uint8Array; count: number } {
+	const keepIt = (plainText(f) || f.type === 'number') && f.kind === undefined
+	const kept = keepIt ? rankCache.get(d) : undefined
+	if (kept) return kept
+	const t = typeOf(f, source.kinds)
+	const n = d.distinct.length
+	const blank = new Uint8Array(n)
+	const filled: number[] = []
+	for (let s = 0; s < n; s++) {
+		if (isEmpty(d.distinct[s])) blank[s] = 1
+		else filled.push(s)
+	}
+	const cmp = (a: number, b: number) => t.compare(d.distinct[a], d.distinct[b], f)
+	filled.sort(cmp)
+	const rank = new Int32Array(n)
+	let r = 0
+	for (let j = 0; j < filled.length; j++) {
+		if (j && cmp(filled[j - 1], filled[j]) !== 0) r++
+		rank[filled[j]] = r
+	}
+	const out = { rank, blank, count: filled.length ? r + 1 : 0 }
+	if (keepIt) rankCache.set(d, out)
+	return out
+}
+
+/**
+ * The rows' groups by a field, as a group rule asks: the order, the empty groups, the folded ones.
+ * `narrowed`: a filter or search is narrowing the rows of a layout that then drops the groups it
+ * emptied. `fixes`: the values the view's scope fixes (scopeFixes), which leave no other group to offer.
+ */
+function makeGroups(source: DataSource, byId: Map<string, Field>, idx: Int32Array, ids: readonly string[], d: Dict, gf: Field, rule: GroupRule, narrowed: boolean, fixes: { field: string; value: Value }[]): { groups: RowGroup[]; keepsEmpty: boolean } {
+	const t = typeOf(gf, source.kinds)
+	const groups = new Map<string, RowGroup>()
+	const collapsed = new Set(rule.collapsed)
+	const add = (key: string, label: string, hue: Hue | undefined, row: string) => {
+		let g = groups.get(key)
+		if (!g) groups.set(key, (g = { key, label, hue, rows: [], collapsed: collapsed.has(key) }))
+		g.rows.push(row)
+	}
+	// The groups a value falls in, worked out once per distinct value: a choice's few options, not every row.
+	const keysOf: (GroupKey[] | undefined)[] = new Array(d.distinct.length)
+	const none = `No ${gf.name}`
+	for (let k = 0; k < idx.length; k++) {
+		const i = idx[k]
+		const s = d.slot[i]
+		const keys = (keysOf[s] ??= t.groups(d.distinct[s], gf))
+		const row = ids[i]
+		if (!keys.length) add(NO_GROUP, none, undefined, row)
+		for (const key of keys) add(key.key, key.label, key.hue, row)
+	}
+	// Groups follow the type's order (a choice's options), and keep empty ones there unless hidden.
+	// A type with no order of its own may still list its groups (a ref's things, RefResolver.groupList).
+	const order = t.groupOrder?.(gf)
+	const keeps = !rule.hideEmpty && (!narrowed || !!rule.keepEmpty)
+	const offered = keeps ? (order ?? t.groupList?.(gf)) : undefined
+	// A scope that fixes this property's value ("Status is Done") leaves no other group to offer.
+	const fixed = fixes.find((v) => v.field === gf.id)
+	if (offered) {
+		const allowed = fixed && new Set(t.groups(fixed.value, gf).map((k) => k.key))
+		for (const key of offered) {
+			if (groups.has(key) || (allowed && !allowed.has(key))) continue
+			// What the key is called: the type says (a checkbox's "Checked", a kind's own groups), else the key is read as a value.
+			const k = t.groupOf ? t.groupOf(key, gf) : t.groups(key, gf)[0]
+			if (k) groups.set(key, { key, label: k.label, hue: k.hue, rows: [], collapsed: collapsed.has(key) })
+		}
+	}
+	// keepEmpty offers the "No …" group as well, empty or not, where a row can be without a value (a checkbox never is).
+	if (keeps && rule.keepEmpty && !fixed && !groups.has(NO_GROUP) && !t.groups(null, gf).length) groups.set(NO_GROUP, { key: NO_GROUP, label: `No ${gf.name}`, rows: [], collapsed: collapsed.has(NO_GROUP) })
+	const rank = (k: string) => (k === NO_GROUP ? Infinity : order ? order.indexOf(k) : 0)
+	let list = [...groups.values()]
+	if (order) list.sort((a, b) => rank(a.key) - rank(b.key))
+	else {
+		// Without a set order, groups sort like their values (dates and numbers ascending), "No …" last.
+		// An empty group (one the type listed) sorts by its key, the value it stands for.
+		const firstValue = (g: RowGroup) => (g.rows.length ? source.cell(g.rows[0], gf.id).value : g.key)
+		list.sort((a, b) => (a.key === NO_GROUP ? 1 : b.key === NO_GROUP ? -1 : t.compare(firstValue(a), firstValue(b), gf)))
+	}
+	list = orderGroups(list, rule.order, source, byId)
+	if (rule.noValue === 'first') list = [...list.filter((g) => g.key === NO_GROUP), ...list.filter((g) => g.key !== NO_GROUP)]
+	if (rule.hideEmpty) list = list.filter((g) => g.rows.length)
+	return { groups: list, keepsEmpty: !!offered || (keeps && !!rule.keepEmpty) }
+}
+
+/** Orders groups (already in the property's own order) by the view's group order; "No …" stays last. */
+function orderGroups(list: RowGroup[], o: GroupOrder | undefined, source: DataSource, byId: Map<string, Field>): RowGroup[] {
+	if (!o || o.by === 'default') {
+		if (o?.dir !== 'desc') return list
+		// The property's own order turned around (New → Old); "No …" stays last.
+		const none = list.filter((g) => g.key === NO_GROUP)
+		return [...list.filter((g) => g.key !== NO_GROUP).reverse(), ...none]
+	}
+	const dir = o.dir === 'desc' ? -1 : 1
+	const byName = (a: RowGroup, b: RowGroup) => a.label.localeCompare(b.label, undefined, { numeric: true, sensitivity: 'base' })
+	let cmp: (a: RowGroup, b: RowGroup) => number
+	if (o.by === 'manual') {
+		const at = new Map((o.keys ?? []).map((k, i) => [k, i]))
+		const rank = (g: RowGroup) => at.get(g.key) ?? Infinity
+		cmp = (a, b) => rank(a) - rank(b)
+	} else if (o.by === 'name') cmp = (a, b) => byName(a, b) * dir
+	else {
+		const f = o.field ? byId.get(o.field) : undefined
+		if (o.by === 'summary' && (!f || !o.kind)) return list
+		const val = new Map<string, number | string | null>()
+		for (const g of list) {
+			val.set(g.key, o.by === 'count' ? g.rows.length : summaryValue(source, g.rows, f!, o.kind!))
+			if (o.by === 'summary') g.measure = `${summariesFor(f!, source.kinds).find((k) => k.id === o.kind)?.label ?? ''} ${summarize(source, g.rows, f!, o.kind!)}`.trim()
+		}
+		cmp = (a, b) => {
+			const va = val.get(a.key) ?? null
+			const vb = val.get(b.key) ?? null
+			// A group with nothing to summarize goes after those that have a value, whichever way.
+			if (va === null || vb === null) return va === vb ? byName(a, b) : va === null ? 1 : -1
+			const c = typeof va === 'number' && typeof vb === 'number' ? va - vb : String(va).localeCompare(String(vb))
+			return c * dir || byName(a, b)
+		}
+	}
+	return [...list].sort((a, b) => (a.key === NO_GROUP ? 1 : b.key === NO_GROUP ? -1 : cmp(a, b)))
+}
+
+/** The result with its groups in `keys`' order (groups not in it follow, in their own order): how a view keeps its groups still while you work. */
+export function holdGroupOrder(r: QueryResult, keys: string[]): QueryResult {
+	if (!r.groups) return r
+	const at = new Map(keys.map((k, i) => [k, i]))
+	const held = (list: RowGroup[]) => list.map((g, i) => ({ g, i })).sort((a, b) => (at.get(a.g.key) ?? keys.length + a.i) - (at.get(b.g.key) ?? keys.length + b.i)).map((x) => x.g)
+	const groups = held(r.groups)
+	// A board's sub-groups keep their columns in the same order.
+	const subgroups = r.subgroups ? { subgroups: r.subgroups.map((s) => ({ ...s, groups: held(s.groups) })) } : {}
+	return { ...r, groups, ...subgroups, rows: groups.flatMap((g) => g.rows), ...(r.all ? { all: groups.flatMap(allRows) } : {}) }
+}
+
+/**
+ * The rows a view shows, in order, leaving out collapsed groups: what keyboard moves and range
+ * selection walk. A row in two groups (a multi-choice) counts once, where it first shows. A board
+ * with sub-groups is walked sub-group by sub-group, each one column by column, folded ones left out.
+ */
+export const visibleRows = (r: QueryResult) =>
+	r.subgroups ? unique(r.subgroups.flatMap((s) => (s.collapsed ? [] : s.groups.flatMap((g) => (g.collapsed ? [] : g.rows))))) : r.groups ? [...new Set(r.groups.flatMap((g) => (g.collapsed ? [] : g.rows)))] : r.rows

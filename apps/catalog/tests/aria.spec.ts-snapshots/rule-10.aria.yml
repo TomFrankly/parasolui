@@ -1,0 +1,22 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - listbox "Font, scrolling inside the padding":
+      - option "Geist"
+      - option "Georgia" [selected]
+      - option "Helvetica"
+      - option "Inter"
+      - option "Iowan"
+      - option "Lora"
+      - option "Menlo"
+      - option "Merriweather"
+      - option "Palatino"
+      - option "Roboto"
+      - option "Source Serif"
+      - option "Times"
+      - option "Verdana"
+    - paragraph: The list scrolls inside the menu’s padding. The thumb sits pushed in from the edge, and the highlighted row runs right up to it.
+  - figure "Do":
+    - text: ""
+    - 'button "Font: Georgia"'
+    - paragraph: Open the menu and point at a row. The thumb is at the menu’s edge, and the menu’s side inset stays between it and the highlight.

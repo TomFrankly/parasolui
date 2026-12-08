@@ -1,0 +1,7 @@
+- listbox:
+  - option "default"
+  - option "secondary" [selected]
+  - option "outline"
+  - option "destructive"
+  - option "ghost"
+  - option "link"

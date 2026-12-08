@@ -1,0 +1,7 @@
+- main:
+  - group "Reduce motion":
+    - text: ""
+    - switch "Reduce motion" [checked]
+  - group "Show line numbers":
+    - text: ""
+    - switch "Show line numbers"

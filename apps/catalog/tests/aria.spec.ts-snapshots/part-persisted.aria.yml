@@ -1,0 +1,12 @@
+- main:
+  - textbox "Name": Mocha
+  - text: Sidebar
+  - combobox "Sidebar": Open
+  - switch "Pinned"
+  - text: Pinned In localStorage
+  - code: "{\"name\":\"Mocha\",\"sidebar\":\"open\",\"pinned\":false}"
+  - button "Reload the page"
+  - button "Reset" [disabled]
+  - paragraph: Change the three controls, then reload. They come back as you left them. A change deep inside the object saves too. Reset puts the defaults back.
+  - code: "import { persisted } from '@parasolui/ui/persisted.svelte' const layout = persisted('myapp:layout', { name: 'Mocha', sidebar: 'open', pinned: false }) layout.current.sidebar = 'rail' // saved <Input bind:value={layout.current.name} />"
+  - button "Copy the code"

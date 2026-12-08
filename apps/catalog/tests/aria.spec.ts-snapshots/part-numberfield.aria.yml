@@ -1,0 +1,11 @@
+- main:
+  - group "Run speed":
+    - text: ""
+    - spinbutton "Run speed": /\d+/
+  - group "Accel time":
+    - text: ""
+    - spinbutton "Accel time": /\d+\.\d+/
+  - group "Gravity":
+    - text: ""
+    - spinbutton "Gravity": "9.8"
+  - paragraph: "/Drag a unit left or right: Shift lands on round values, ⌘ goes at a quarter of the speed, and Accel time drags on a log scale, so \\d+\\.\\d+ to 0\\.1 gets as much drag as 0\\.1 to 1\\. Double-click a unit to go back to its default\\. In a field, Up and Down step \\(Shift for ten steps\\), and a typed value out of range is clamped when you leave\\./"

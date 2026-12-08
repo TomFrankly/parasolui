@@ -1,0 +1,17 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - button "Search"
+    - button "Copy"
+    - button "Filter"
+    - button "Delete"
+    - text: Reading list Books
+    - paragraph: Four buttons, four icon sizes, and Lucide’s heavier stroke. The copy icon is a thin outlier. Reading list has a filled glyph beside outline icons.
+  - figure "Do":
+    - text: ""
+    - button "Search"
+    - button "Copy"
+    - button "Filter"
+    - button "Delete"
+    - text: Reading list Books
+    - paragraph: /\d+ in the 24px buttons, \d+ in the 28px button and as a row’s leading icon\. One stroke, a little lighter\. Page and database are outlines\./

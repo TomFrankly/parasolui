@@ -1,0 +1,35 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - toolbar "Tools, rail, spaced by hand":
+      - button "Select"
+      - button "Highlight"
+      - button "Erase"
+      - separator
+      - button "Undo"
+      - button "Redo"
+    - toolbar "Tools, toolbar, spaced by hand":
+      - button "Select"
+      - button "Highlight"
+      - button "Erase"
+      - separator
+      - button "Undo"
+      - button "Redo"
+    - paragraph: Each line got a margin by eye. In the toolbar the gap before the line is wider than the gap after it. In the rail the line runs edge to edge and sits tight on the button below.
+  - figure "Do":
+    - text: ""
+    - toolbar "Tools, rail":
+      - button "Select"
+      - button "Highlight"
+      - button "Erase"
+      - separator
+      - button "Undo"
+      - button "Redo"
+    - toolbar "Tools, toolbar":
+      - button "Select"
+      - button "Highlight"
+      - button "Erase"
+      - separator
+      - button "Undo"
+      - button "Redo"
+    - paragraph: The same Separator with variant=“rail”. In the toolbar it keeps its own equal margins. In the rail it is inset to the icon column and sits in the middle of the container’s gap.

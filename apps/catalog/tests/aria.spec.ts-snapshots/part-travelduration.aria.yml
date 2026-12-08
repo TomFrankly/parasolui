@@ -1,0 +1,12 @@
+- main:
+  - text: Distance
+  - slider "Distance"
+  - text: 240px
+  - switch "An exit"
+  - text: An exit (
+  - code: "out: true"
+  - text: )
+  - code: /travelDuration\(\d+\)/
+  - text: /\d+[hmsp]+ fast \+ [\d,.]+[hmsp]+ per px \d+ \+ \d+ = \d+[hmsp]+ Kept between slow and page \d+[hmsp]+ to \d+[hmsp]+/
+  - button "Play"
+  - paragraph: /Drag the distance and press Play\. A short hop never drops below \d+[hmsp]+ and a long one never passes \d+[hmsp]+\. With reduced motion the answer is 0\./

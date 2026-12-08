@@ -1,0 +1,17 @@
+- main:
+  - switch "A row is selected" [checked]
+  - text: A row is selected
+  - figure "Don’t":
+    - text: ""
+    - button "New"
+    - button "Copy"
+    - button "Delete"
+    - button "Settings"
+    - paragraph: With nothing selected, Copy and Delete vanish. Settings jumps under the pointer, and nothing says those tools exist.
+  - figure "Do":
+    - text: ""
+    - button "New"
+    - button "Copy"
+    - button "Delete"
+    - button "Settings"
+    - paragraph: Copy and Delete stay in place, greyed, and their tooltips say what they are waiting for.

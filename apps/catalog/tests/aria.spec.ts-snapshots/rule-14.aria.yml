@@ -1,0 +1,13 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - button "Quarterly plan Mar 3"
+    - button "Offsite notes Mar 1" [pressed]
+    - button /Hiring loop Feb \d+/
+    - paragraph: Click a row to star it. The star takes room only when it shows, so that row’s date sits further left than the others.
+  - figure "Do":
+    - text: ""
+    - button "Quarterly plan Mar 3"
+    - button "Offsite notes Mar 1" [pressed]
+    - button /Hiring loop Feb \d+/
+    - paragraph: "Every row keeps a star-sized slot at its end. Star and unstar: the dates stay in one column."

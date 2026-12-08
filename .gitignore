@@ -1,0 +1,12 @@
+node_modules
+dist
+.DS_Store
+*.log
+.vite
+test-results
+playwright-report
+
+# The catalog's demo data (apps/catalog/scripts/museum): downloaded, not part of the kit.
+.data/
+# The catalog's kept data and pictures (apps/catalog/scripts/kept.mjs): local only.
+apps/catalog/.kept/

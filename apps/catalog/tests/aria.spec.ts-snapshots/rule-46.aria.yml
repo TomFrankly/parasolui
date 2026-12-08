@@ -1,0 +1,52 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - searchbox "Search by name"
+    - button "Filter"
+    - heading "About" [level=3]
+    - term: Height
+    - definition: 1.7 m
+    - term: Weight
+    - definition: /\d+\.\d+ kg/
+    - term: Habitat
+    - definition: Mountain
+    - heading "Stats" [level=3]
+    - term: HP
+    - definition:
+      - text: /\d+/
+      - meter "HP"
+    - term: Attack
+    - definition:
+      - text: /\d+/
+      - meter "Attack"
+    - term: Speed
+    - definition:
+      - text: /\d+/
+      - meter "Speed"
+    - paragraph: "Look across the two sections: the third About row sits lower than the third Stats row, because one pitch is 30px and the other 27px. The button is taller than the search field beside it."
+  - figure "Do":
+    - text: ""
+    - searchbox "Search by name"
+    - button "Filter"
+    - heading "About" [level=3]
+    - term: Height
+    - definition: 1.7 m
+    - term: Weight
+    - definition: /\d+\.\d+ kg/
+    - term: Habitat
+    - definition: Mountain
+    - region "Stats":
+      - heading "Stats" [level=3]
+      - term: HP
+      - definition:
+        - text: /\d+/
+        - meter "HP"
+      - term: Attack
+      - definition:
+        - text: /\d+/
+        - meter "Attack"
+      - term: Speed
+      - definition:
+        - text: /\d+/
+        - meter "Speed"
+    - paragraph: DetailFields and MeterList rows are both --parasol-row-h with the same gap, so the rows line up across the sections, which start at the same top. The field and the button are one height.

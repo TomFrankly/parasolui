@@ -1,0 +1,20 @@
+- main:
+  - text: The part’s own
+  - textbox "The part’s own classes": flex items-center gap-2 px-2 text-label
+  - text: Only when selected
+  - switch "Selected" [checked]
+  - code: selected && 'bg-muted font-medium'
+  - text: The caller’s
+  - textbox "The caller’s classes": px-4 text-foreground
+  - text: Result
+  - code: flex items-center gap-2 text-label bg-muted font-medium px-4 text-foreground
+  - text: Dropped
+  - code: px-2
+  - paragraph:
+    - text: "Edit either field or flip the switch. A false condition adds nothing. Where two classes set the same thing, the later one wins: the caller’s"
+    - code: px-4
+    - text: replaces
+    - code: px-2
+    - text: . A size step and a colour both start with
+    - code: text-
+    - text: and both stay.

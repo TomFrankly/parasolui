@@ -1,0 +1,25 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - combobox "Search files" [expanded]
+    - button "A to Z"
+    - listbox "Files":
+      - option "Budget" [selected]
+      - option "Hiring plan"
+      - option "Offsite notes"
+      - option "Roadmap"
+      - option "Team photo"
+    - text: Nothing opened yet
+    - paragraph: "Tab to the sort button and press ↵. The order doesn’t change: the list took the key and opened its highlighted file instead."
+  - figure "Do":
+    - text: ""
+    - combobox "Search files" [expanded]
+    - button "A to Z"
+    - listbox "Files":
+      - option "Budget" [selected]
+      - option "Hiring plan"
+      - option "Offsite notes"
+      - option "Roadmap"
+      - option "Team photo"
+    - text: Nothing opened yet
+    - paragraph: "Tab to the sort button and press ↵: the order flips, nothing opens. Back in the search field, ↑ ↓ move the highlight and ↵ opens that file."

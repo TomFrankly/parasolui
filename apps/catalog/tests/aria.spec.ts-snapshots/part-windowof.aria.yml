@@ -1,0 +1,22 @@
+- main:
+  - text: Rows
+  - combobox "How many rows": /\d+,\d+/
+  - button /Reveal row \d+/
+  - list "Rows":
+    - listitem: Row 1
+    - listitem: Row 2
+    - listitem: Row 3
+    - listitem: Row 4
+    - listitem: Row 5
+    - listitem: Row 6
+    - listitem: Row 7
+    - listitem: Row 8
+    - listitem: Row 9
+    - listitem: /Row \d+/
+    - listitem: /Row \d+/
+    - listitem: /Row \d+/
+    - listitem: /Row \d+/
+    - listitem: /Row \d+/
+    - listitem: /Row \d+/
+  - paragraph: "/windowOf\\(0, \\d+, \\d+, \\d+\\) → start 0, end \\d+: \\d+ of \\d+,\\d+ rows are in the page\\. pageRows → 5\\./"
+  - paragraph: "/Scroll the box and watch the window move\\. Up to \\d+ rows \\(WINDOW_FROM\\) it draws them all: try \\d+\\./"

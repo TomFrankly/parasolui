@@ -1,0 +1,141 @@
+<!--
+  One setting: its name at the start, its control at the end, one row tall, with the name tied to
+  the control. A `description` sits under both, across the row, in muted text (so a seven-word hint
+  wraps at the row's width, not the name's). A page lists SettingRows under a PageHeader or in
+  SettingsDialog; a dropdown (Select) picks from options and a Switch turns a thing on or off.
+  Never a segmented switcher: those switch views in place (design rules 65, 83). A control that
+  needs more than a row is a section of its own.
+
+    <SettingRow label="Theme" description="Applies to the whole app."><Select.Root …><Select.Trigger size="sm" …/>…</Select.Root></SettingRow>
+
+  `description`: a line under the row, in muted text, linked to it for screen readers.
+  `size="sm"`: a tighter row for a narrow panel of settings (a view's settings beside it), where a
+  page's roomy rows would spread a few settings down the whole panel.
+
+  `disabled` greys the row and its control can't be used (it takes no hover); `reason` says why, on
+  the line under it, in place of the description, and is read with the row (aria-describedby).
+  `sub` is a setting that depends on the one above it: indented under it, and given `disabled`
+  while that one is off. `badge` is a short tag after the name ("New", "Beta").
+
+    <SettingRow label="Sync" ><Switch bind:checked={sync} /></SettingRow>
+    <SettingRow label="Sync over cellular" sub disabled={!sync}><Switch bind:checked={cellular} /></SettingRow>
+    <SettingRow label="Reduce motion" disabled reason="On because your system reduces motion">…</SettingRow>
+
+  The row itself takes focus (tabindex -1) and lights up under the keyboard: put `settingRows()`
+  (setting-keys.ts) on the element that holds a page's rows, and ↑ ↓ move between the settings and
+  ↵ works the one you're on, as in Bifocal. SettingsDialog's pages and ThemePicker's Look page have it.
+-->
+<script lang="ts">
+	import type { Snippet } from 'svelte'
+	import { Badge } from '../components/badge'
+
+	let {
+		label,
+		description,
+		size = 'md',
+		disabled = false,
+		reason,
+		sub = false,
+		badge,
+		children,
+	}: {
+		label: string
+		description?: string
+		/** 'sm': a tighter row, for a side panel's settings. */
+		size?: 'md' | 'sm'
+		/** Greyed, and its control can't be used. */
+		disabled?: boolean
+		/** Why it's disabled: the line under the row while it is, in place of the description. */
+		reason?: string
+		/** Depends on the setting above: indented under it. */
+		sub?: boolean
+		/** A short tag after the name ("New", "Beta"). */
+		badge?: string
+		children: Snippet
+	} = $props()
+	const id = `parasol-setting-${Math.random().toString(36).slice(2, 8)}`
+	const note = $derived(disabled && reason ? reason : description)
+</script>
+
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+<div class="parasol-setting" data-size={size} data-disabled={disabled || undefined} data-sub={sub || undefined} role="group" tabindex="-1" aria-labelledby={id} aria-describedby={note ? `${id}-d` : undefined} aria-disabled={disabled || undefined}>
+	<span class="parasol-setting-label"><span {id}>{label}</span>{#if badge}<Badge variant="secondary" class="parasol-setting-badge">{badge}</Badge>{/if}</span>
+	<div class="parasol-setting-control" inert={disabled || undefined}>{@render children()}</div>
+	{#if note}<p class="parasol-setting-description" id="{id}-d" data-reason={disabled && reason ? '' : undefined}>{note}</p>{/if}
+</div>
+
+<style>
+	/* The row reaches a little past its text on every side, so the keyboard's ring has the same room
+	   all round (never on the description's last line), and that room is also the space between two
+	   settings: a column of rows needs no gap of its own, as in Notion's and macOS's settings. The
+	   padding is always there, so nothing moves when the ring comes. */
+	.parasol-setting {
+		box-sizing: border-box;
+		margin-inline: calc(var(--parasol-space-2) * -1);
+		padding: var(--parasol-space-2);
+		border-radius: var(--parasol-radius-6);
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		column-gap: var(--parasol-gap);
+		row-gap: var(--parasol-space-1);
+		min-height: calc(var(--parasol-control-h-md) + var(--parasol-inset));
+	}
+	/* A small control with room above and below it, so a column of rows doesn't read as cramped. */
+	.parasol-setting[data-size='sm'] {
+		min-height: var(--parasol-space-10);
+		padding-block: var(--parasol-space-1);
+	}
+	/* A page just opened focuses its row quietly (data-quiet-focus): no fill or ring until a key. */
+	.parasol-setting:focus-visible:not([data-quiet-focus]) {
+		background: var(--parasol-tint-hover);
+		outline: var(--parasol-focus-ring-width) solid var(--parasol-focus-ring-color);
+		outline-offset: var(--parasol-focus-ring-offset-inset);
+	}
+	/* Survives 200% text (flourish 45): the label takes the row but wants 8em of it (104px at 13px,
+	   which a row at today's sizes always has), so where the text is too big for the name and the
+	   control side by side, the control drops under the name instead of the two running into each
+	   other. A flex row that wraps, not a grid, for that; the control keeps to the end. */
+	.parasol-setting-label {
+		flex: 1 1 8em;
+		min-width: 0;
+		overflow-wrap: anywhere;
+		color: var(--foreground);
+	}
+	.parasol-setting:has(.parasol-setting-description) .parasol-setting-label {
+		font-weight: 500;
+	}
+	.parasol-setting-control {
+		display: flex;
+		align-items: center;
+		justify-content: flex-end;
+		margin-inline-start: auto;
+		max-width: 100%;
+		/* A setting's control sits in a column of dropdowns and fields, so a button here (Customize…,
+		   Reset, a font picker) has their corners, not an action button's pill ends. */
+		--parasol-action-radius: var(--radius-lg);
+	}
+	/* A setting that depends on the one above sits under its name. */
+	.parasol-setting[data-sub] {
+		margin-inline-start: calc(var(--parasol-space-6) - var(--parasol-space-2));
+	}
+	.parasol-setting[data-disabled] .parasol-setting-label {
+		color: var(--muted-foreground);
+	}
+	/* Greyed and out of reach: no hover, no press (inert keeps the keyboard out too). */
+	.parasol-setting[data-disabled] .parasol-setting-control {
+		opacity: 0.5;
+		pointer-events: none;
+	}
+	:global(.parasol-setting-badge) {
+		margin-inline-start: var(--parasol-space-2);
+		vertical-align: middle;
+	}
+	.parasol-setting-description {
+		flex: 1 0 100%;
+		margin: 0;
+		font-size: var(--parasol-type-label);
+		line-height: 1.45;
+		color: var(--muted-foreground);
+	}
+</style>

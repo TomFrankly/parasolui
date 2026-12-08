@@ -1,0 +1,9 @@
+- main:
+  - button "Two columns"
+  - switch "Animations disabled"
+  - text: Animations disabled (
+  - code: reduced
+  - text: ) Inbox Invoice for March Lunch on Friday? Invoice for March Due on the 14th. Thank you for paying on time.
+  - paragraph: Press the button. The second pane travels to its new place and both resize, in one motion. With the switch on the layout just changes.
+  - code: "import { swapLayout } from '@parasolui/ui/motion/swap' import { tick } from 'svelte' swapLayout(async () => { two = !two await tick() }, { distance: () => detail.getBoundingClientRect().left }) /* Name the parts that are in both layouts, only during a swap. */ :global(html.parasol-layout-swap) .detail { view-transition-name: mail-detail; }"
+  - button "Copy the code"

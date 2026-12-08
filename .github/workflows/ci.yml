@@ -1,0 +1,33 @@
+# Checks every pull request and every push to main. Nothing here updates a dependency: `npm ci`
+# installs exactly what package-lock.json names, with install scripts off (.npmrc), and fails if
+# package.json and the lockfile disagree. Dependency updates come only as Renovate pull requests,
+# at least 7 days after a release, and are merged by a person.
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --ignore-scripts --no-fund
+      - name: Registry signatures and provenance of every installed package
+        run: npm audit signatures
+      - name: Known vulnerabilities (high and critical)
+        run: npm audit --audit-level=high --omit=dev
+      - run: npm test
+      - run: npm run check
+      - run: npm run check:design

@@ -1,0 +1,27 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - list "Mugs":
+      - listitem:
+        - text: Mocha
+        - button "Delete Mocha"
+      - listitem:
+        - text: Latte
+        - button "Delete Latte"
+      - listitem:
+        - text: Cortado
+        - button "Delete Cortado"
+    - paragraph: Delete stops to ask, says it can’t be undone, and once you agree the row is gone without a word.
+  - figure "Do":
+    - text: ""
+    - list "Mugs":
+      - listitem:
+        - text: Mocha
+        - button "Delete Mocha"
+      - listitem:
+        - text: Latte
+        - button "Delete Latte"
+      - listitem:
+        - text: Cortado
+        - button "Delete Cortado"
+    - paragraph: Delete deletes at once. A toast says what went, with Undo (or ⌘Z), which puts it back where it was.

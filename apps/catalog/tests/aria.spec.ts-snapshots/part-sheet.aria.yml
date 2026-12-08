@@ -1,0 +1,6 @@
+- main:
+  - text: Edge
+  - combobox "Edge the sheet comes from": Bottom
+  - button "Open the sheet"
+  - paragraph: No filters applied yet.
+  - paragraph: It slides in from the edge you picked, over the same scrim as a Dialog. Esc, Cancel or a click on the scrim closes it; ↵ applies.

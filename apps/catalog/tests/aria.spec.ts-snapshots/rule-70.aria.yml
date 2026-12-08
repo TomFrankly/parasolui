@@ -1,0 +1,14 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - button "Save"
+    - button "Cancel"
+    - button "Disabled" [disabled]
+    - paragraph: "Raw buttons with their own CSS: a height and a corner no other button has, no focus ring on Tab, and a disabled one that looks live. Clicked 0 times."
+  - figure "Do":
+    - text: ""
+    - button "Save"
+    - button "Cancel"
+    - button "Disabled" [disabled]
+    - button "Copy"
+    - paragraph: The kit Button with a variant and a size. Tab shows the focus ring, a press sinks, disabled is greyed. Clicked 0 times.

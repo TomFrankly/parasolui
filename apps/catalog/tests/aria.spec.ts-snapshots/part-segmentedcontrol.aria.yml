@@ -1,0 +1,9 @@
+- main:
+  - radiogroup "Layout":
+    - radio "List" [checked]
+    - radio "Table"
+    - radio "Board"
+  - radiogroup "Layout, icons only":
+    - radio "List" [checked]
+    - radio "Table"
+    - radio "Board"

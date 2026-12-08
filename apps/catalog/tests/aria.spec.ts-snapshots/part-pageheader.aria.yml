@@ -1,0 +1,19 @@
+- main:
+  - slider "Width of the page"
+  - heading "Billing" [level=2]
+  - text: Paid
+  - paragraph: Plan, invoices and payment
+  - radiogroup "Billing period":
+    - radio "Monthly" [checked]
+    - radio "Yearly"
+  - button "Download invoices"
+  - button "Upgrade"
+  - paragraph: The page’s content goes under the bar.
+  - paragraph: "640px wide: Full labels"
+  - group "On a phone (onmenu)":
+    - text: ""
+    - switch "On a phone"
+  - group "In a narrow side pane (compact)":
+    - text: ""
+    - switch "Compact"
+  - paragraph: "Turn on the first switch: the sidebar button shows before the title. The second swaps the page gutter for the smaller inset."

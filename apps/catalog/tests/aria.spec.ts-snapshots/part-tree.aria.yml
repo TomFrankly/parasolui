@@ -1,0 +1,13 @@
+- main:
+  - tree "Docs nav":
+    - treeitem "Guides" [expanded] [level=1]
+    - treeitem "Getting started" [expanded] [level=2]
+    - treeitem "Install" [level=3] [selected]
+    - treeitem "Your first grid" [level=3]
+    - treeitem "Formulas" [level=2]
+    - treeitem "Sharing" [level=2]
+    - treeitem "Reference" [expanded] [level=1]
+    - treeitem "Functions" [level=2]
+    - treeitem "Changelog" [level=2]
+  - button "New section"
+  - paragraph: "Open: install · Last: nothing yet"

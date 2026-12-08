@@ -1,0 +1,21 @@
+- main:
+  - figure "Don’t":
+    - text: Don’t Quarterly plan Finance
+    - button "Favourite Quarterly plan" [pressed]
+    - text: Offsite notes Travel
+    - button "Favourite Offsite notes"
+    - text: Budget review Finance
+    - button "Favourite Budget review"
+    - text: Hiring loop People
+    - button "Favourite Hiring loop" [pressed]
+    - paragraph: "Amber means favourite, and Finance is amber too. Glance down the list: which rows are favourites? Star Budget review and it gets worse."
+  - figure "Do":
+    - text: Do Quarterly plan Finance
+    - button "Favourite Quarterly plan" [pressed]
+    - text: Offsite notes Travel
+    - button "Favourite Offsite notes"
+    - text: Budget review Finance
+    - button "Favourite Budget review"
+    - text: Hiring loop People
+    - button "Favourite Hiring loop" [pressed]
+    - paragraph: "The star keeps the warm tone to itself and Finance takes another hue. Star and unstar rows: the favourites are the only warm marks."

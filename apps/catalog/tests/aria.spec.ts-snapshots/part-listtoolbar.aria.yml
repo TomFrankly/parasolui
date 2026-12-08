@@ -1,0 +1,16 @@
+- main:
+  - slider "Width of the list"
+  - heading "Tasks" [level=1]
+  - text: "2"
+  - group "Task filters":
+    - radiogroup "Show":
+      - radio "Open" [checked]
+      - radio "Done"
+      - radio "All"
+    - button "Filters"
+    - button "Group"
+    - button "Date"
+  - listbox "Tasks":
+    - option "Write the launch post" [selected]
+    - option "Order the badges"
+  - paragraph: "680px wide: Short labels"

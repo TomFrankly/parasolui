@@ -1,0 +1,9 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - searchbox "Search"
+    - paragraph: "The magnifier already says “search”. The word adds nothing: is it senders, subjects, the whole message?"
+  - figure "Do":
+    - text: ""
+    - searchbox "Search mail by sender or subject"
+    - paragraph: The placeholder is the one place to say what is searched and which fields match.

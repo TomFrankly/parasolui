@@ -1,0 +1,12 @@
+- main:
+  - text: Align (one)
+  - group "Align (one)":
+    - radio "Left" [checked]
+    - radio "Center"
+    - radio "Right"
+  - text: Marks (many)
+  - group "Marks (many)":
+    - button "Bold" [pressed]
+    - button "Italic"
+    - button "Underline" [disabled]
+  - paragraph: "Align: left. Marks: bold. The first group holds one choice (click it again to clear it), the second holds any number. Arrow keys move between items; Underline is disabled."

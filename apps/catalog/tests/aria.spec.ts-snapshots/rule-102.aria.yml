@@ -1,0 +1,19 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - listbox "Blocks, drawn by hand":
+      - option "Text" [selected]
+      - option "Heading 1"
+      - option "Heading 2"
+      - option "Bulleted list"
+      - option "Quote"
+    - paragraph: "Rows drawn by hand: their own fill, padding and corners, unlike every other menu, and they ignore the theme’s menu colours."
+  - figure "Do":
+    - text: ""
+    - listbox "Blocks":
+      - option "Text" [selected]
+      - option "Heading 1"
+      - option "Heading 2"
+      - option "Bulleted list"
+      - option "Quote"
+    - paragraph: "The kit’s menu: the active row wears the menu highlight every menu shares. Focus the list and press ↑ ↓."

@@ -1,0 +1,242 @@
+[
+	{
+		"part": "part:sidebarsection",
+		"kind": "unit",
+		"reason": "todo"
+	},
+	{
+		"part": "part:sidebaritem",
+		"kind": "unit",
+		"reason": "todo"
+	},
+	{
+		"part": "part:sidebardrawer",
+		"kind": "unit",
+		"reason": "todo"
+	},
+	{
+		"part": "part:masterdetail",
+		"kind": "unit",
+		"reason": "todo"
+	},
+	{
+		"part": "part:dockpane",
+		"kind": "unit",
+		"reason": "todo"
+	},
+	{
+		"part": "part:commandpalette",
+		"kind": "unit",
+		"reason": "todo"
+	},
+	{
+		"part": "part:listheader",
+		"kind": "unit",
+		"reason": "todo"
+	},
+	{
+		"part": "part:scrollarea",
+		"kind": "unit",
+		"reason": "todo"
+	},
+	{
+		"part": "part:listsearch",
+		"kind": "unit",
+		"reason": "todo"
+	},
+	{
+		"part": "part:searchfield",
+		"kind": "unit",
+		"reason": "todo"
+	},
+	{
+		"part": "part:detailpanel",
+		"kind": "unit",
+		"reason": "todo"
+	},
+	{
+		"part": "part:detailsection",
+		"kind": "unit",
+		"reason": "todo"
+	},
+	{
+		"part": "part:detailskeleton",
+		"kind": "unit",
+		"reason": "todo"
+	},
+	{
+		"part": "part:prose",
+		"kind": "unit",
+		"reason": "todo"
+	},
+	{
+		"part": "part:picturebrowser",
+		"kind": "unit",
+		"reason": "todo"
+	},
+	{
+		"part": "part:settingrow",
+		"kind": "unit",
+		"reason": "todo"
+	},
+	{
+		"part": "part:huepicker",
+		"kind": "unit",
+		"reason": "todo"
+	},
+	{
+		"part": "part:tagoption",
+		"kind": "example",
+		"reason": "todo"
+	},
+	{
+		"part": "part:fitcount",
+		"kind": "example",
+		"reason": "todo"
+	},
+	{
+		"part": "part:liftghost",
+		"kind": "example",
+		"reason": "todo"
+	},
+	{
+		"part": "part:meterlist",
+		"kind": "unit",
+		"reason": "todo"
+	},
+	{
+		"part": "part:meteritem",
+		"kind": "unit",
+		"reason": "todo"
+	},
+	{
+		"part": "part:statusbadge",
+		"kind": "unit",
+		"reason": "todo"
+	},
+	{
+		"part": "part:badge",
+		"kind": "unit",
+		"reason": "todo"
+	},
+	{
+		"part": "part:badgevariants",
+		"kind": "unit",
+		"reason": "todo"
+	},
+	{
+		"part": "part:notice",
+		"kind": "unit",
+		"reason": "todo"
+	},
+	{
+		"part": "part:emptystate",
+		"kind": "unit",
+		"reason": "todo"
+	},
+	{
+		"part": "part:skeleton",
+		"kind": "unit",
+		"reason": "todo"
+	},
+	{
+		"part": "part:copybutton",
+		"kind": "unit",
+		"reason": "todo"
+	},
+	{
+		"part": "part:switch",
+		"kind": "unit",
+		"reason": "todo"
+	},
+	{
+		"part": "part:slider",
+		"kind": "unit",
+		"reason": "todo"
+	},
+	{
+		"part": "part:toggle",
+		"kind": "unit",
+		"reason": "todo"
+	},
+	{
+		"part": "part:shelltooltiphost",
+		"kind": "unit",
+		"reason": "todo"
+	},
+	{
+		"part": "part:shelltipof",
+		"kind": "example",
+		"reason": "todo"
+	},
+	{
+		"part": "part:disclose",
+		"kind": "unit",
+		"reason": "todo"
+	},
+	{
+		"part": "part:connection",
+		"kind": "unit",
+		"reason": "todo"
+	},
+	{
+		"part": "part:parasolicon",
+		"kind": "unit",
+		"reason": "todo"
+	},
+	{
+		"part": "part:base",
+		"kind": "unit",
+		"reason": "todo"
+	},
+	{
+		"part": "part:persisted",
+		"kind": "unit",
+		"reason": "todo"
+	},
+	{
+		"part": "part:pointerintent",
+		"kind": "unit",
+		"reason": "todo"
+	},
+	{
+		"part": "part:humanize",
+		"kind": "unit",
+		"reason": "todo"
+	},
+	{
+		"part": "part:parasol-css",
+		"kind": "unit",
+		"reason": "A stylesheet: no script to unit test; its rules are checked by parasol-check and by the browser specs on its example"
+	},
+	{
+		"part": "part:parasol",
+		"kind": "unit",
+		"reason": "todo"
+	},
+	{
+		"part": "part:app-css",
+		"kind": "unit",
+		"reason": "A stylesheet: no script to unit test; its rules are checked by parasol-check and by the browser specs on its example"
+	},
+	{
+		"part": "part:scrollbars-css",
+		"kind": "unit",
+		"reason": "A stylesheet: no script to unit test; its rules are checked by parasol-check and by the browser specs on its example"
+	},
+	{
+		"part": "part:categorical",
+		"kind": "unit",
+		"reason": "A stylesheet: no script to unit test; its rules are checked by parasol-check and by the browser specs on its example"
+	},
+	{
+		"part": "part:size",
+		"kind": "unit",
+		"reason": "todo"
+	},
+	{
+		"part": "part:tokens",
+		"kind": "unit",
+		"reason": "todo"
+	}
+]

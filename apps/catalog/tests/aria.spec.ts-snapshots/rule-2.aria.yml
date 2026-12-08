@@ -1,0 +1,7 @@
+- main:
+  - figure "Don’t":
+    - text: "/Don’t A title #\\d+: \\d+\\.\\d+ : 1 A secondary line #\\d+: 2\\.8 : 1, under 4\\.5 A hint #\\d+ at \\d+%: 2\\.2 : 1, under 4\\.5/"
+    - paragraph: "Two raw greys and an opacity, measured on this theme’s page. Switch the catalog’s theme: the colours stay put, so the ratios swing."
+  - figure "Do":
+    - text: "/Do A title \\d+\\.\\d+ : 1, floor \\d+ Body text \\d+\\.\\d+ : 1, floor \\d+ A secondary line 8\\.8 : 1, floor 7 A hint 5\\.7 : 1, floor 4\\.5/"
+    - paragraph: "The same lines in text roles, with the ratio the build measured. Switch the theme: each role moves and stays over its floor."

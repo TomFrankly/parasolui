@@ -1,0 +1,4 @@
+- main:
+  - text: A Ada Lovelace Sent the notes on the engine. Wants a reply by Friday. G Grace Hopper Found a moth in the relay. Logged it in the book.
+  - button "Reload"
+  - paragraph: Press Reload. The bars sit where the image, the name and the two lines of text will be, so nothing jumps when they arrive.

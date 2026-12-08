@@ -1,0 +1,16 @@
+- main:
+  - button "Sidebar"
+  - button "Previous"
+  - button "Next"
+  - button "More"
+  - button "Button"
+  - text: Badge
+  - switch "Switch" [checked]
+  - paragraph:
+    - text: "Move the pointer along the icon buttons: one hover fill for all of them ("
+    - code: "--parasol-icon-hover-bg"
+    - text: ). The sizes and corners of the button, the badge and the switch are its
+    - code: "[data-slot]"
+    - text: rules.
+  - code: "/* parasol.css imports it for you. On its own, after the tokens: */ @import '@parasolui/tokens/shadcn'; @import '@parasolui/ui/styles/kit.css';"
+  - button "Copy the code"

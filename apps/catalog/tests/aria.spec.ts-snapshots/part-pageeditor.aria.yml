@@ -1,0 +1,33 @@
+- main:
+  - switch "Read only"
+  - text: Read only
+  - switch "Link options" [checked]
+  - text: Link options
+  - switch "Link search" [checked]
+  - text: Link search
+  - switch "Link preview" [checked]
+  - text: Link preview
+  - switch "Search the web" [checked]
+  - text: Search the web
+  - button "Insert link"
+  - combobox "Section": Whole page
+  - textbox "Page":
+    - paragraph: Call me Ishmael. Some years ago, never mind how long precisely, I thought I would sail about a little.
+    - paragraph:
+      - text: Stores came from
+      - link "the chandler":
+        - /url: https://example.com/chandler
+      - text: on the wharf.
+    - paragraph:
+      - text: It all began in
+      - link "Loomings":
+        - /url: /loomings/
+      - text: .
+    - heading "The voyage" [level=2]
+    - paragraph: Whenever I find myself growing grim about the mouth, I account it high time to get to sea.
+    - heading "Provisions" [level=3]
+    - paragraph: A carpet-bag, a few shirts, and the hope of a whale.
+    - heading "The crew" [level=2]
+    - paragraph: Queequeg, a harpooneer, and his tomahawk pipe.
+  - region "Recent actions": "Recent actions Type in the page: each change is a step."
+  - paragraph: "Read only stops changes but keeps selecting and copying. With Link options on, click \"the chandler\": its bar says Nofollow and Sponsored, and its Link options button sets them and Open in new tab. With Link search on, select some words and press ⌘K: type part of a chapter's name (spouter) or paste example.com/the-chapel/ to find it. With `directives` and `htmlComments`, the Read more line, the video and the table are each one block: click one to select it, drag its grip to move it, and type /youtube to put in another. A section shows one heading's part of the page (its title above, as an app would), while the page saved is still the whole one. Recent actions is the editor's own undo stack: click a step to go back to it or forward again, as ⌘Z and ⇧⌘Z do. Insert link is what an app's command palette offers (the handle's `editLink()`): select some words, or put the caret in a link, and press it. Rest the pointer on Loomings, a link to one of the app's own chapters (`linkOpener`): its card has Open in new tab, and ⌘-click opens it there too. With Search the web on, right-click selected words for Search the web for “…” (DuckDuckGo here; an app passes its own engine)."

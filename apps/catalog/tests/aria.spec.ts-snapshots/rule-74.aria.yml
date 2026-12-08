@@ -1,0 +1,9 @@
+- main:
+  - button "Show details"
+  - switch "Disable animations, in this example"
+  - text: Disable animations (this example)
+  - paragraph: This line is pushed down. It slides, or it jumps when motion is off.
+  - paragraph:
+    - text: "Your system asks for reduced motion:"
+    - strong: "no"
+    - text: ". Press Show details: the panel is uncovered and the line below slides. To see the other half, turn on Reduce motion in your system’s accessibility settings and press it again. The switch does the same from the app’s side."

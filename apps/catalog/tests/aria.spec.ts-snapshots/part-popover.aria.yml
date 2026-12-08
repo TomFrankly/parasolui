@@ -1,0 +1,4 @@
+- main:
+  - button "View options"
+  - text: "Rows show: thumbnails, tags."
+  - paragraph: "Open it and flip a switch: it stays open while you work in it. Esc or a click outside closes it, and focus goes back to the button."

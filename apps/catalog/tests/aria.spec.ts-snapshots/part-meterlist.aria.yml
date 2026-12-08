@@ -1,0 +1,27 @@
+- main:
+  - switch "Graded" [checked]
+  - text: Graded
+  - button "Next mug"
+  - term: Warmth
+  - definition:
+    - text: /\d+/
+    - meter "Warmth"
+  - term: Weight
+  - definition:
+    - text: /\d+/
+    - meter "Weight"
+  - term: Grip
+  - definition:
+    - text: /\d+/
+    - meter "Grip"
+  - term: Volume
+  - definition:
+    - text: /\d+/
+    - meter "Volume"
+  - term: Polish
+  - definition:
+    - text: /\d+/
+    - meter "Polish"
+  - term: Total
+  - definition: /\d+/
+  - paragraph: "Press Next mug: the bars move and the total follows. Turn Graded off and every bar takes the one `hue`."

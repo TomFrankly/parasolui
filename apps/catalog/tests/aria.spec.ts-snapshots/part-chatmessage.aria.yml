@@ -1,0 +1,30 @@
+- main:
+  - log "Messages with Ana":
+    - text: A Ana Reyes
+    - time: /\d+:\d+/
+    - paragraph:
+      - text: Pushed the new
+      - strong: chat composer
+      - text: . Enter sends, Shift+Enter breaks the line.
+    - button "React"
+    - button "Reply in thread"
+    - text: /Ana Reyes, \d+:\d+/
+    - paragraph: Can you try it in dark?
+    - button "React"
+    - button "Reply in thread"
+    - text: Y You
+    - time: /\d+:\d+/
+    - paragraph: On it. Looks right so far.
+    - button "React"
+    - button "Reply in thread"
+    - text: A Ana Reyes
+    - time: /\d+:\d+/
+    - paragraph:
+      - text: Great. The diff is in
+      - code: packages/ui/src/chat
+      - text: .
+    - button "React"
+    - button "Reply in thread"
+  - textbox "Message Ana":
+    - /placeholder: Message Ana…
+  - button "Send" [disabled]

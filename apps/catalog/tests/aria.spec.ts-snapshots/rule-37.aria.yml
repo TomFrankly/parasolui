@@ -1,0 +1,32 @@
+- main:
+  - figure "Don’t":
+    - text: Don’t Inbox
+    - textbox "Search mail by sender, uneven pane":
+      - /placeholder: Search mail by sender
+    - listbox "Messages, uneven edges":
+      - option "Ada Osei Mar 4"
+      - option "Ben Ruiz Mar 4" [selected]
+      - option "Chloe Tan Mar 3"
+      - option "Dev Patel Mar 3"
+      - option "Elif Kaya Mar 2"
+      - option "Finn Berg Mar 1"
+      - option /Gia Moreau Feb \d+/
+      - option /Hugo Lind Feb \d+/
+      - option /Ines Costa Feb \d+/
+    - paragraph: "Three left edges: the title, the search field and the row highlight each start at a different x. The highlight is wider than the field and runs into the scrollbar."
+  - figure "Do":
+    - text: ""
+    - heading "Inbox" [level=1]
+    - text: "9"
+    - combobox "Search mail by sender" [expanded]
+    - listbox "Messages":
+      - option "Ada Osei Mar 4"
+      - option "Ben Ruiz Mar 4" [selected]
+      - option "Chloe Tan Mar 3"
+      - option "Dev Patel Mar 3"
+      - option "Elif Kaya Mar 2"
+      - option "Finn Berg Mar 1"
+      - option /Gia Moreau Feb \d+/
+      - option /Hugo Lind Feb \d+/
+      - option /Ines Costa Feb \d+/
+    - paragraph: Click a row. Its highlight and the search field share both edges, the title, the search icon and the row icons share one x, and the thumb keeps its own gutter.

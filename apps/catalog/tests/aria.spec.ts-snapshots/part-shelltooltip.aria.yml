@@ -1,0 +1,5 @@
+- main:
+  - button "Search"
+  - button "Copy"
+  - button "Settings"
+  - text: /Rest on one for \d+[hmsp]+; the next shows at once for \d+[hmsp]+ after\./

@@ -1,0 +1,7 @@
+- main:
+  - figure "Don’t":
+    - text: /Don’t Light Reading list \d+ pages\. Open Dark Reading list \d+ pages\. Open/
+    - paragraph: The card’s white, its ink, its line and its link blue are literals. In Dark it stays a white slab, and its link keeps the light theme’s blue.
+  - figure "Do":
+    - text: /Do Light Reading list \d+ pages\. Open Dark Reading list \d+ pages\. Open/
+    - paragraph: The same card with a token for every colour. One piece of markup follows both themes.

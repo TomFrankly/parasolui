@@ -1,0 +1,13 @@
+- main:
+  - figure "Don’t":
+    - text: Don’t Article
+    - button "Expand"
+    - text: Spacing does most of the work in a layout. Things that sit close read as one group. The outside of a thing is roomier than its inside. So raise the outer levels first. X thread 1/ A thread on list panes. 2/ Give the pane one box edge. 3/ Then one content edge inside it. 4/ The scrollbar gets its own gutter.
+    - paragraph: "The article collapses behind a fade and has Expand. The thread card was added later without it: it runs to its full height and has no button."
+  - figure "Do":
+    - text: Do Article
+    - button "Expand"
+    - text: Spacing does most of the work in a layout. Things that sit close read as one group. The outside of a thing is roomier than its inside. So raise the outer levels first. X thread
+    - button "Expand"
+    - text: 1/ A thread on list panes. 2/ Give the pane one box edge. 3/ Then one content edge inside it. 4/ The scrollbar gets its own gutter.
+    - paragraph: Both kinds collapse at the same height, behind the same fade, with the same Expand and Collapse button. Try it on each.

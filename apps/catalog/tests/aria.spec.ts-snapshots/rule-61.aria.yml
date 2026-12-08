@@ -1,0 +1,9 @@
+- main:
+  - radiogroup "Drawer width":
+    - radio "Narrow"
+    - radio "Half"
+    - radio "Full" [checked]
+  - button "Drawer"
+  - button "Sheet"
+  - text: The card
+  - paragraph: "/Drawer: 1232px of travel, so \\d+[hmsp]+ in and \\d+[hmsp]+ out\\. Change the width and press Drawer again: a longer trip takes longer, within \\d+ to \\d+[hmsp]+\\. Sheet: it doesn’t draw its whole trip\\. It rises \\d+% of its height with a fade, \\d+[hmsp]+ in and \\d+[hmsp]+ out\\./"

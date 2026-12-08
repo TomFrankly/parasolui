@@ -1,0 +1,4 @@
+- menu:
+  - menuitem "Prompt"
+  - menuitem "History"
+  - menuitem "Notes"

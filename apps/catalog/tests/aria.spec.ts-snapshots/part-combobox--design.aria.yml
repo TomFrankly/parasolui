@@ -1,0 +1,6 @@
+- listbox "Labels":
+  - option "Bug"
+  - option "Design" [selected]
+  - option "Docs"
+  - option "Feature"
+  - option "Question"

@@ -1,0 +1,393 @@
+- main:
+  - button "Mark seen" [disabled]
+  - text: Select artworks in the table
+  - toolbar "View":
+    - tablist "Views":
+      - tab "Visit" [selected]
+    - button "Filter"
+    - button "Sort"
+    - button "Search this view"
+    - button "Settings"
+    - button "More"
+  - grid "Table":
+    - row "Select all rows Artwork Department Seen Add a property":
+      - columnheader "Select all rows":
+        - checkbox "Select all rows"
+      - columnheader "Artwork":
+        - button "Artwork"
+      - columnheader "Department":
+        - button "Department"
+      - columnheader "Seen":
+        - button "Seen"
+      - columnheader "Add a property":
+        - button "Add a property"
+    - row "Move or open the menu for row 1 1 Wheat Field with Cypresses Open European Paintings Seen":
+      - rowheader "Move or open the menu for row 1 1":
+        - button "Move or open the menu for row 1"
+        - text: ""
+      - gridcell "Wheat Field with Cypresses Open":
+        - text: ""
+        - button "Open"
+      - gridcell "European Paintings"
+      - gridcell "Seen":
+        - checkbox "Seen"
+    - row "Move or open the menu for row 2 2 The Great Wave Open Asian Art Seen":
+      - rowheader "Move or open the menu for row 2 2":
+        - button "Move or open the menu for row 2"
+        - text: ""
+      - gridcell "The Great Wave Open":
+        - text: ""
+        - button "Open"
+      - gridcell "Asian Art"
+      - gridcell "Seen":
+        - checkbox "Seen"
+    - row "Move or open the menu for row 3 3 Washington Crossing the Delaware Open The American Wing Seen":
+      - rowheader "Move or open the menu for row 3 3":
+        - button "Move or open the menu for row 3"
+        - text: ""
+      - gridcell "Washington Crossing the Delaware Open":
+        - text: ""
+        - button "Open"
+      - gridcell "The American Wing"
+      - gridcell "Seen":
+        - checkbox "Seen"
+    - row "Move or open the menu for row 4 4 The Harvesters Open European Paintings Seen":
+      - rowheader "Move or open the menu for row 4 4":
+        - button "Move or open the menu for row 4"
+        - text: ""
+      - gridcell "The Harvesters Open":
+        - text: ""
+        - button "Open"
+      - gridcell "European Paintings"
+      - gridcell "Seen":
+        - checkbox "Seen"
+    - row "Move or open the menu for row 5 5 Armor of George Clifford Open Arms and Armor Seen":
+      - rowheader "Move or open the menu for row 5 5":
+        - button "Move or open the menu for row 5"
+        - text: ""
+      - gridcell "Armor of George Clifford Open":
+        - text: ""
+        - button "Open"
+      - gridcell "Arms and Armor"
+      - gridcell "Seen":
+        - checkbox "Seen"
+    - row "New row":
+      - gridcell "New row":
+        - button "New row"
+    - row "Count 5 Calculate Calculate":
+      - gridcell
+      - gridcell "Count 5":
+        - button "Count 5"
+      - gridcell "Calculate":
+        - button "Calculate"
+      - gridcell "Calculate":
+        - button "Calculate"
+      - gridcell
+  - toolbar "View":
+    - tablist "Views":
+      - tab "Journal" [selected]
+    - button "Filter"
+    - button "Sort"
+    - button "Search this view"
+    - button "Settings"
+    - button "More"
+  - status:
+    - text: Nothing seen yet
+    - paragraph: Mark an artwork seen, and its Journal entry appears here.
+  - heading "Shown by the app" [level=3]
+  - toolbar "View":
+    - tablist "Views":
+      - tab "Notes" [selected]
+    - button "Filter"
+    - button "Sort"
+    - button "Search this view"
+    - button "Settings"
+    - button "More"
+  - grid "List":
+    - rowgroup:
+      - 'row "Groceries Text: Oats, coffee, lemons."':
+        - 'gridcell "Groceries Text: Oats, coffee, lemons."'
+      - 'row "Trip ideas Text: Lisbon in spring; the coast by train."':
+        - 'gridcell "Trip ideas Text: Lisbon in spring; the coast by train."'
+      - 'row "Reading list Text: Two novels and a book on gardens."':
+        - 'gridcell "Reading list Text: Two novels and a book on gardens."'
+      - row "New":
+        - gridcell "New":
+          - button "New"
+  - region "Writing pane":
+    - paragraph: Open a note (⌘↵ or a double-click) and it shows here.
+    - paragraph
+  - paragraph: "`rowIn=\"app\"`: the view draws no row page; it marks the open note, and the app shows it in its own pane (`bind:opened`, `onopen`). The row menu (right-click or ⌘/) has the app's Pin above Delete (`menu`), and the pane's Rename starts the view's own rename in place (`host.rename(id)`). `beside` says the pane is open beside the view, so a table there keeps its column widths and scrolls sideways."
+  - heading "Rows stay put while you edit them" [level=3]
+  - toolbar "View":
+    - tablist "Views":
+      - tab "Drafts" [selected]
+    - button "Filter"
+    - button "Sort"
+    - button "Search this view"
+    - button "Settings"
+    - button "More"
+  - grid "Table":
+    - row "Select all rows Title Status Due Add a property":
+      - columnheader "Select all rows":
+        - checkbox "Select all rows"
+      - columnheader "Title":
+        - button "Title"
+      - columnheader "Status":
+        - button "Status"
+      - columnheader "Due":
+        - button "Due"
+      - columnheader "Add a property":
+        - button "Add a property"
+    - row /1 Spring menu Open Draft \d+/:
+      - rowheader "1"
+      - gridcell "Spring menu Open":
+        - text: ""
+        - button "Open"
+      - gridcell "Draft"
+      - gridcell /\d+/
+    - row /2 Opening hours Open Draft \d+/:
+      - rowheader "2"
+      - gridcell "Opening hours Open":
+        - text: ""
+        - button "Open"
+      - gridcell "Draft"
+      - gridcell /\d+/
+    - row /3 Team page Open Draft \d+/:
+      - rowheader "3"
+      - gridcell "Team page Open":
+        - text: ""
+        - button "Open"
+      - gridcell "Draft"
+      - gridcell /\d+/
+    - row /4 Press kit Open Draft \d+/:
+      - rowheader "4"
+      - gridcell "Press kit Open":
+        - text: ""
+        - button "Open"
+      - gridcell "Draft"
+      - gridcell /\d+/
+    - row /5 Gift cards Open Draft \d+/:
+      - rowheader "5"
+      - gridcell "Gift cards Open":
+        - text: ""
+        - button "Open"
+      - gridcell "Draft"
+      - gridcell /\d+/
+    - row /6 Allergen list Open Draft \d+/:
+      - rowheader "6"
+      - gridcell "Allergen list Open":
+        - text: ""
+        - button "Open"
+      - gridcell "Draft"
+      - gridcell /\d+/
+    - row "New row":
+      - gridcell "New row":
+        - button "New row"
+    - row "Count 6 Calculate Calculate":
+      - gridcell
+      - gridcell "Count 6":
+        - button "Count 6"
+      - gridcell "Calculate":
+        - button "Calculate"
+      - gridcell "Calculate":
+        - button "Calculate"
+      - gridcell
+  - toolbar "View":
+    - tablist "Views":
+      - tab "Drafts" [selected]
+    - button "Filter"
+    - button "Sort"
+    - button "Search this view"
+    - button "Settings"
+    - button "More"
+  - grid "Table":
+    - row "Select all rows Title Status Due Add a property":
+      - columnheader "Select all rows":
+        - checkbox "Select all rows"
+      - columnheader "Title":
+        - button "Title"
+      - columnheader "Status":
+        - button "Status"
+      - columnheader "Due":
+        - button "Due"
+      - columnheader "Add a property":
+        - button "Add a property"
+    - row /1 Spring menu Open Draft \d+/:
+      - rowheader "1"
+      - gridcell "Spring menu Open":
+        - text: ""
+        - button "Open"
+      - gridcell "Draft"
+      - gridcell /\d+/
+    - row /2 Opening hours Open Draft \d+/:
+      - rowheader "2"
+      - gridcell "Opening hours Open":
+        - text: ""
+        - button "Open"
+      - gridcell "Draft"
+      - gridcell /\d+/
+    - row /3 Team page Open Draft \d+/:
+      - rowheader "3"
+      - gridcell "Team page Open":
+        - text: ""
+        - button "Open"
+      - gridcell "Draft"
+      - gridcell /\d+/
+    - row /4 Press kit Open Draft \d+/:
+      - rowheader "4"
+      - gridcell "Press kit Open":
+        - text: ""
+        - button "Open"
+      - gridcell "Draft"
+      - gridcell /\d+/
+    - row /5 Gift cards Open Draft \d+/:
+      - rowheader "5"
+      - gridcell "Gift cards Open":
+        - text: ""
+        - button "Open"
+      - gridcell "Draft"
+      - gridcell /\d+/
+    - row /6 Allergen list Open Draft \d+/:
+      - rowheader "6"
+      - gridcell "Allergen list Open":
+        - text: ""
+        - button "Open"
+      - gridcell "Draft"
+      - gridcell /\d+/
+    - row "New row":
+      - gridcell "New row":
+        - button "New row"
+    - row "Count 6 Calculate Calculate":
+      - gridcell
+      - gridcell "Count 6":
+        - button "Count 6"
+      - gridcell "Calculate":
+        - button "Calculate"
+      - gridcell "Calculate":
+        - button "Calculate"
+      - gridcell
+  - paragraph: "Both views are drafts sorted by Due. Left, `holdRows`: change a draft's Due or set its Status to Published (in the table or in its page) and it stays where it is while you edit; once you're done (the value kept, or the title left) it moves to its place or leaves the view. Right, without it (the default): the row moves or goes on the change itself."
+  - heading "The app's own card cover" [level=3]
+  - paragraph: 3 files · 1 PDF
+  - toolbar "View":
+    - tablist "Views":
+      - tab "Files" [selected]
+    - button "Filter"
+    - button "Sort"
+    - button "Search this view"
+    - button "Settings"
+    - button "More"
+    - button "Upload"
+    - button "New file"
+  - grid "Gallery":
+    - rowgroup:
+      - 'row "Harbour.jpg Type: JPEG"':
+        - 'gridcell "Harbour.jpg Type: JPEG"'
+    - rowgroup:
+      - 'row "PDF Annual report.pdf Type: PDF"':
+        - 'gridcell "PDF Annual report.pdf Type: PDF"'
+    - rowgroup:
+      - 'row "Lighthouse.png Type: PNG"':
+        - 'gridcell "Lighthouse.png Type: PNG"'
+    - rowgroup
+    - rowgroup
+    - rowgroup
+  - separator "Page width"
+  - paragraph: "`cardCover` draws in a card's cover box in place of the image: here a tile for a PDF; in a media library, a video's or a sound's player. It gets the card's own image (`c.picture`, lazy and holding its width and height) to draw for the rest. Above the view, `header` holds the app's own summary; at the toolbar's end, `end` holds its Upload and `onnew` draws the New button (`newLabel`), which turns into an icon when the toolbar is narrow."
+  - heading "Compact toolbar" [level=3]
+  - toolbar "View":
+    - text: Files 3
+    - button "Search this view"
+    - button "Settings"
+  - grid "List":
+    - rowgroup:
+      - 'row "Harbour.jpg Type: JPEG"':
+        - 'gridcell "Harbour.jpg Type: JPEG"'
+      - 'row "Annual report.pdf Type: PDF"':
+        - 'gridcell "Annual report.pdf Type: PDF"'
+      - 'row "Lighthouse.png Type: PNG"':
+        - 'gridcell "Lighthouse.png Type: PNG"'
+      - row "New":
+        - gridcell "New":
+          - button "New"
+  - paragraph: "`toolbar=\"compact\"`, for one fixed view whose app lists its views in a sidebar: the view's name (`lead`), then search and Settings only. Properties, Filter, Sort and Group are in Settings, whose button counts the rules and sorts."
+  - heading "A narrow pane" [level=3]
+  - toolbar "View":
+    - button "All features options"
+    - button "Filter and sort": 2 0 1 2 3 4 5 6 7 8 9
+    - button "Search this view"
+    - button "Settings"
+    - button "More"
+  - toolbar "Filters and sorts":
+    - button "Priority"
+    - 'button "Status: Building"'
+    - button "Filter"
+    - button "Clear"
+    - button "Reset"
+    - button "Save"
+  - grid "Table":
+    - row "Select all rows Feature Area Status Priority Add a property":
+      - columnheader "Select all rows":
+        - checkbox "Select all rows"
+      - columnheader "Feature":
+        - button "Feature"
+      - columnheader "Area":
+        - button "Area"
+      - columnheader "Status":
+        - button "Status"
+      - columnheader "Priority":
+        - button "Priority"
+      - columnheader "Add a property":
+        - button "Add a property"
+    - paragraph:
+      - text: No rows match these filters.
+      - button "Clear filters"
+    - row "New row":
+      - gridcell "New row":
+        - button "New row"
+    - row "Count 0 Calculate Calculate Calculate":
+      - gridcell
+      - gridcell "Count 0":
+        - button "Count 0"
+      - gridcell "Calculate":
+        - button "Calculate"
+      - gridcell "Calculate":
+        - button "Calculate"
+      - gridcell "Calculate":
+        - button "Calculate"
+      - gridcell
+  - paragraph: "A view whose sorts and filters aren't saved yet (`persistedViews` with `drafts: true`) shows the filter bar, even if it was hidden, with Reset and Save as icon buttons at its end over a fade; the chips scroll sideways under it and never wrap. Saved or reset, the bar goes back to how it was. Under 440px the toolbar has no room for an open search, so the magnifier opens a search row under it, the pane's width; Esc on the empty field or its × closes it."
+  - heading "Loading" [level=3]
+  - switch "Loading" [checked]
+  - text: Loading
+  - switch "Taking longer than usual"
+  - text: Taking longer than usual
+  - toolbar "View":
+    - tablist "Views":
+      - tab "Features" [selected]
+    - button "Filter"
+    - button "Sort"
+    - button "Search this view"
+    - button "Settings"
+    - button "More"
+  - status: Loading rows
+  - separator "Page width"
+  - heading "Failed" [level=3]
+  - switch "Load failed" [checked]
+  - text: Load failed
+  - toolbar "View":
+    - tablist "Views":
+      - tab "Features" [selected]
+    - button "Filter"
+    - button "Sort"
+    - button "Search this view"
+    - button "Settings"
+    - button "More"
+  - status:
+    - text: Couldn't load these rows
+    - paragraph: /The network didn’t answer in \d+ seconds\./
+    - button "Retry"
+  - separator "Page width"
+  - paragraph: "A first load that fails draws the view's own error state, what happened and Retry, in place of the layout; with rows already in, a failed reload keeps them and says so at the view's foot. The app passes `error` and `onretry`, never its own EmptyState."
+  - paragraph: Pick Table, List, Gallery or Board in the toolbar. The table shows its real column names at their widths, the board its real columns; the rows, cards and lines are skeletons in the places they'll be. Leave Loading on for 6 seconds and the view says it's taking longer than usual, or turn that on yourself.

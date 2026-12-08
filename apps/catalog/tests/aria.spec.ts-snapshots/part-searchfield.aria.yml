@@ -1,0 +1,22 @@
+- main:
+  - searchbox "Find a setting"
+  - text: 6 settings
+  - group "Open links in a new tab":
+    - text: ""
+    - switch "Open links in a new tab" [checked]
+  - group "Show line numbers":
+    - text: ""
+    - switch "Show line numbers"
+  - group "Reduce motion":
+    - text: ""
+    - switch "Reduce motion"
+  - group "Play a sound on capture":
+    - text: ""
+    - switch "Play a sound on capture" [checked]
+  - group "Show word count":
+    - text: ""
+    - switch "Show word count" [checked]
+  - group "Sync over mobile data":
+    - text: ""
+    - switch "Sync over mobile data"
+  - paragraph: Type “show” to filter the rows. Esc clears the text. To search a ListPane, use ListSearch instead.

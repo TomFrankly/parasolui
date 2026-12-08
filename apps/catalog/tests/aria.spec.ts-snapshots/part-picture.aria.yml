@@ -1,0 +1,5 @@
+- main:
+  - 'button "Whole picture: click to put the focal point there"'
+  - figure "Banner"
+  - figure "Card"
+  - figure "Phone"

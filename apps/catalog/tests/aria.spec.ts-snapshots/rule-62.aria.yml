@@ -1,0 +1,7 @@
+- main:
+  - figure "Don’t":
+    - text: /Don’t Settings \d+\.\d+ Sync \d+ Sync runs every hour\. \d+\.\d+ Last synced \d+\.\d+ 2 minutes ago \d+/
+    - paragraph: Five lines, five sizes of their own, three of them fractional. The numbers are each line’s computed size.
+  - figure "Do":
+    - text: /Do Settings heading \d+ Sync title \d+ Sync runs every hour\. body \d+ Last synced label \d+ 2 minutes ago caption \d+/
+    - paragraph: "The same lines on the five steps. The numbers are read from the page: every one is a step, and weight tells a title from text."

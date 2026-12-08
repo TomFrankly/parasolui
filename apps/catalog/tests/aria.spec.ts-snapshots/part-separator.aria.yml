@@ -1,0 +1,22 @@
+- main:
+  - text: Default, horizontal Account
+  - separator
+  - text: Billing Default, vertical Docs
+  - separator
+  - text: Support Rail, in a toolbar
+  - button "Bold"
+  - button "Italic"
+  - button "Underline"
+  - separator
+  - button "Link"
+  - button "Image"
+  - text: Rail, in a sidebar rail
+  - button "Bold"
+  - button "Italic"
+  - separator
+  - button "Link"
+  - button "Image"
+  - paragraph:
+    - text: The default line runs edge to edge.
+    - code: variant="rail"
+    - text: "sits between groups of icon buttons: inset from the ends, with the same space on both sides."

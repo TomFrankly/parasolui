@@ -1,0 +1,11 @@
+- main:
+  - group "Appearance":
+    - text: ""
+    - combobox "Appearance": Auto
+  - group "Density":
+    - text: ""
+    - combobox "Density": Regular
+  - group "Play sounds":
+    - text: ""
+    - switch "Play sounds" [checked]
+  - paragraph: Change each setting. Every row is one row tall, whatever its control, and the labels line up at the start.

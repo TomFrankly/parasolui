@@ -1,0 +1,8 @@
+- main:
+  - text: "One line Ships Friday, after the review. Spec:"
+  - link "the data views":
+    - /url: https://example.com/specs/data-views
+  - text: "; old note: struck and a script link. wrap Ships Friday, after the review. Spec:"
+  - link "the data views":
+    - /url: https://example.com/specs/data-views
+  - text: "; old note: struck and a script link. richPlain Ships Friday, after the review. Spec: the data views; old note: struck and a script link."

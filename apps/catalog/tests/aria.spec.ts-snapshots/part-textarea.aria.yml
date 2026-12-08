@@ -1,0 +1,8 @@
+- main:
+  - text: Notes
+  - textbox "Notes":
+    - /placeholder: What done looks like, and what is known so far
+    - text: Done when the list keeps its place after a reload.
+  - text: Log
+  - textbox "Log" [disabled]: Imported from the old tracker. It can’t be edited.
+  - paragraph: "/\\d+ words, \\d+ characters\\. Add lines to Notes: the field grows with its text\\. Log is disabled\\./"

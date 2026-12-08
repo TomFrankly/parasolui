@@ -1,0 +1,20 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - navigation:
+      - paragraph: Collection
+      - paragraph: Table
+      - paragraph: List
+      - paragraph: Gallery
+      - paragraph: Board
+    - text: Table List Gallery Board
+    - paragraph: "The four layouts in the sidebar and again as toolbar tabs: two switchers for one choice."
+  - figure "Do":
+    - text: ""
+    - navigation:
+      - paragraph: Collection
+      - paragraph: All artworks
+      - paragraph: Gallery
+      - paragraph: By century
+    - text: All artworks Gallery By century
+    - paragraph: The source’s saved views in the sidebar, and the same views as the toolbar’s tabs. A view’s layout is set from its menu.

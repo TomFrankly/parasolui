@@ -1,0 +1,14 @@
+- main:
+  - button "New"
+  - button "Copy"
+  - button "Delete"
+  - button "Settings"
+  - code: "icon: 'lucide:plus'"
+  - paragraph:
+    - text: Press a tool to see the name it was given. In this catalog
+    - code: IconName
+    - text: /is one of \d+ names, so a typo such as/
+    - code: "'lucide:serach'"
+    - text: fails the type check. In an app that lists no names it is any string.
+  - code: "import type { IconName } from '@parasolui/ui/icons' const TOOLS: { label: string; icon: IconName }[] = [ { label: 'New', icon: 'lucide:plus' }, { label: 'Copy', icon: 'lucide:copy' }, ] // Your app's icon module says which names exist: declare global { interface ParasolIconNames extends Record<'lucide:plus' | 'lucide:copy', true> {} }"
+  - button "Copy the code"

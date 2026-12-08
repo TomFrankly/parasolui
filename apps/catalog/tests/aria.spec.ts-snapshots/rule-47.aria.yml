@@ -1,0 +1,27 @@
+- main:
+  - text: A slug from the data
+  - textbox "A slug from the data": special-attack
+  - text: A count from the data
+  - textbox "A count from the data": /\d+/
+  - figure "Don’t":
+    - text: ""
+    - term: Name
+    - definition: special-attack
+    - term: Tag
+    - definition: special-attack
+    - term: Count
+    - definition: /\d+/
+    - term: Position
+    - definition: /4 of \d+/
+    - paragraph: "The data as it arrived: a lowercase slug with hyphens, and numbers with no separators."
+  - figure "Do":
+    - text: ""
+    - term: Name
+    - definition: Special Attack
+    - term: Tag
+    - definition: Special Attack
+    - term: Count
+    - definition: /\d+,\d+/
+    - term: Position
+    - definition: /4 of \d+,\d+/
+    - paragraph: humanize makes the words (Tag does it with slug). formatCount and formatOf add the separators.

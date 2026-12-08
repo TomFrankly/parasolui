@@ -1,0 +1,557 @@
+<!--
+  A desktop window's sidebar nav: a header, sections of items, a footer. `mode` is open
+  (13rem, icons and labels), rail (3rem, icons only; each item's label is its tooltip) or hidden.
+  The header's button switches between open and what `collapse` says: a rail (the default), or
+  hidden. Hidden, the button moves into the main area's header: put a SidebarToggle there (or
+  pass `sidebarToggle` to its PageHeader or ListHeader). It slides over from the sidebar as the
+  sidebar closes, and shows the sidebar again. `toolbar` sits under the header and doesn't scroll
+  (a search field); a rail hides it. `buttons` sit in the header beside its own button, in its
+  look (a Search button beside a workspace switcher, as in Notion); a rail hides them, and so
+  does a sidebar dragged narrow (its header under 10rem inside), to keep room for the title.
+
+  Hidden, it flies out over the page while the pointer is on the window's start edge or the
+  header's button (`flyout`, on by default, as in Notion and Arc), and goes again a beat after the
+  pointer leaves it; its button there keeps it open. `keys` are shortcuts that hide and show it
+  from anywhere in the window (`['Mod+\\']`, Notion's); none by default, so it never takes a key
+  the app already uses.
+
+  Open, its end edge resizes it (`resizable`, on by default): drag it, or focus it and use ← →
+  (Shift: 48px), Home / End; a double-click resets to 13rem. `id` remembers the width across
+  visits. Inside a DockPane or SplitPane the pane sets the width, so the sidebar has no edge of its own.
+
+    <Sidebar title="Links" bind:mode>
+      <SidebarSection label="Library">
+        <SidebarItem icon="lucide:layout-list" label="All videos" count={48} active />
+      </SidebarSection>
+    </Sidebar>
+-->
+<script lang="ts" module>
+	/** The open sidebar's usual width (13rem), and where a double-click on its edge puts it. */
+	export const SIDEBAR_WIDTH = 208
+	/** An open pane docked at the main area's far end, which keeps its place while the sidebar opens and closes. */
+	const END_PANE = "[data-parasol-dock][data-side='end'][data-open]:not([data-fill])"
+</script>
+
+<script lang="ts">
+	import { shellTooltip } from './shellTooltip.svelte'
+	import type { Snippet } from 'svelte'
+	import ParasolIcon from '../icon.svelte'
+	import { pointerIntent } from '../pointer-intent'
+	import { watchPointerEnd } from '../pointer-end'
+	import { escClosedLayer, watchEscLayers } from '../esc-layer'
+	import { listFade } from '../list-fade'
+	import { searchScrollsToTop } from '../search-scroll'
+	import { tick } from 'svelte'
+	import { setSidebarMode, type SidebarButton, type SidebarCollapse, type SidebarMode } from './sidebar'
+	import { sidebarLink } from './sidebar-link.svelte'
+	import { EASE_IN, EASE_OUT, motionEnabled, placesOf, playFlip, resolveEasing, tokenMs, type Place } from '../motion/flip'
+	import { followers } from '../motion/reveal'
+	import { clampSize, keySize, maxSize, type SplitLimits } from './splitPane'
+	import { bindingKeys, inField, matchesKey } from '../actions'
+	import { isMacOs } from '../shortcut-keys'
+
+	let {
+		mode = $bindable('open'),
+		title,
+		label = 'Sidebar',
+		header,
+		buttons = [],
+		toolbar,
+		footer,
+		children,
+		collapsible = true,
+		collapse = 'rail',
+		query,
+		resizable = true,
+		width = $bindable(SIDEBAR_WIDTH),
+		minWidth = 160,
+		maxWidth = 420,
+		id,
+		keys = [],
+		flyout = true,
+	}: {
+		mode?: SidebarMode
+		/** The app's name at the top. */
+		title?: string
+		/** The nav's accessible name. */
+		label?: string
+		/** Replaces the title (a workspace switcher, a logo). */
+		header?: Snippet
+		/** Icon buttons in the header, before its collapse button and in its look. Hidden in a rail. */
+		buttons?: SidebarButton[]
+		/** Under the header, outside the scrolling list: a search field. Hidden in a rail. */
+		toolbar?: Snippet
+		footer?: Snippet
+		children?: Snippet
+		/** Show the button that collapses and expands it. */
+		collapsible?: boolean
+		/**
+		 * What the button collapses it to: a `rail` of icons, or `hidden`. Hidden, its button moves
+		 * into the main area's header (SidebarToggle, or a header's `sidebarToggle`), inside a DesktopShell.
+		 */
+		collapse?: SidebarCollapse
+		/** The toolbar search's text: the list scrolls back to the top when it changes (design rule 22). */
+		query?: string
+		/** Open, its end edge drags to resize it. */
+		resizable?: boolean
+		/** Its width while open, in px. */
+		width?: number
+		minWidth?: number
+		maxWidth?: number
+		/** Remembers the width across visits (localStorage). */
+		id?: string
+		/** Shortcuts that hide and show it from anywhere in the window (`Mod+\\`, as the ActionRegistry writes them). */
+		keys?: string[]
+		/** Hidden, it flies out over the page while the pointer is on the window's start edge or the header's button. */
+		flyout?: boolean
+	} = $props()
+
+	// The width, remembered by `id`.
+	const storeKey = $derived(id ? `parasol-sidebar:${id}:width` : null)
+	$effect.pre(() => {
+		if (!storeKey) return
+		try {
+			const saved = Number(localStorage.getItem(storeKey))
+			if (saved) width = saved
+		} catch {
+			// Remembering the width is a convenience.
+		}
+	})
+	$effect(() => {
+		const w = width
+		if (!storeKey) return
+		try {
+			localStorage.setItem(storeKey, String(w))
+		} catch {
+			// As above.
+		}
+	})
+
+	const limits: SplitLimits = $derived({ min: minWidth, max: maxWidth, total: 0, endMin: 0 })
+	let dragging = $state(false)
+	let from = { x: 0, width: 0 }
+	function down(event: PointerEvent) {
+		if (event.button !== 0) return
+		event.preventDefault()
+		;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
+		from = { x: event.clientX, width }
+		dragging = true
+		// The window ends it, so a release the grip never hears (let go outside the window, or
+		// capture lost) can't leave the drag, its shield and its cursor, on.
+		stopWatch = watchPointerEnd(window, up)
+	}
+	let stopWatch: (() => void) | null = null
+	$effect(() => () => stopWatch?.())
+	function move(event: PointerEvent) {
+		if (!dragging) return
+		const rtl = nav ? getComputedStyle(nav).direction === 'rtl' : false
+		width = clampSize(from.width + (event.clientX - from.x) * (rtl ? -1 : 1), limits)
+	}
+	function up() {
+		stopWatch?.()
+		stopWatch = null
+		dragging = false
+	}
+	function onkey(event: KeyboardEvent) {
+		const next = keySize(event.key, event.shiftKey, width, limits)
+		if (next === null) return
+		event.preventDefault()
+		width = next
+	}
+
+	setSidebarMode(() => mode)
+	const rail = $derived(mode === 'rail')
+	const toHide = $derived(collapse === 'hidden')
+	// Rail: Collapse and Expand. Hidden: Hide and Show, as macOS says it.
+	const toggleLabel = $derived(mode === 'open' ? (toHide ? 'Hide sidebar' : 'Collapse sidebar') : mode === 'hidden' ? 'Show sidebar' : 'Expand sidebar')
+	const toggleKeys = $derived(keys[0] ? bindingKeys(keys[0], isMacOs()) : undefined)
+
+	// Hidden, the shell's SidebarToggle stands in for the button and brings the sidebar back.
+	const link = sidebarLink()
+	let toggle = $state<HTMLButtonElement | null>(null)
+	$effect(() => {
+		if (!link) return
+		link.mode = mode
+		link.flyout = flyout && toHide
+		link.keys = keys
+		link.peek = (on) => (on ? peekOn() : peekOff())
+		link.show = (focus) => {
+			mode = 'open'
+			if (focus) tick().then(() => toggle?.focus())
+		}
+	})
+
+	// The parasol-out: hidden, it shows over the page while the pointer is on it, the window's start
+	// edge or the header's button, and goes a beat after the pointer leaves (unless it has the keyboard).
+	let peek = $state(false)
+	const peeking = $derived(mode === 'hidden' && peek)
+	let peekTimer: ReturnType<typeof setTimeout> | undefined
+	function peekOn() {
+		clearTimeout(peekTimer)
+		if (mode === 'hidden' && flyout && toHide) peek = true
+	}
+	function peekOff(delay = 300) {
+		clearTimeout(peekTimer)
+		peekTimer = setTimeout(() => {
+			if (nav?.matches(':focus-within')) return
+			peek = false
+		}, delay)
+	}
+	$effect(() => {
+		if (mode !== 'hidden') peek = false
+	})
+	$effect(() => () => clearTimeout(peekTimer))
+	function peekFocusOut(event: FocusEvent) {
+		if (peeking && !nav?.contains(event.relatedTarget as Node | null) && !nav?.matches(':hover')) peek = false
+	}
+
+	/** The shortcut, from anywhere in the window; Escape lets a parasol-out go. */
+	$effect(() => watchEscLayers(window))
+	function windowKey(event: KeyboardEvent) {
+		if (event.defaultPrevented) return
+		// A menu (a row's ⋯) took this Esc: it closes, the parasol-out stays.
+		if (peeking && event.key === 'Escape' && !escClosedLayer(event, nav)) {
+			event.preventDefault()
+			peek = false
+			return
+		}
+		if (!keys.some((k) => matchesKey(k, event))) return
+		if (inField(event.target) && !(event.metaKey || event.ctrlKey || event.altKey)) return
+		event.preventDefault()
+		peek = false
+		flip()
+	}
+	function flip(): void {
+		if (mode !== 'open') {
+			mode = 'open'
+			return
+		}
+		if (toHide && link && toggle) link.from = { rect: toggle.getBoundingClientRect(), focused: document.activeElement === toggle }
+		mode = collapse
+	}
+
+	// Open <-> rail: the nav is laid out at its final width at once (no width transition). Opening
+	// uncovers it with a clip-path; closing clips away a copy of the open nav; what sits beside it
+	// slides to its new place with a transform. A pane at the far end of the main area (an end
+	// DockPane: a side peek, a right pane) kept its place, so it's held still while the rest slides:
+	// only the part of the main area between them changes (nitpick fm4qpek36n).
+	let nav = $state<HTMLElement | null>(null)
+	let seen: { width: number; left: number; top: number; height: number; scroll: number; places: Map<HTMLElement, Place>; holds: Map<HTMLElement, Place>; ghost: HTMLElement } | null = null
+	/** The outermost end panes in what slides (not one filling the row: that is the main area then). */
+	const endPanes = (movers: HTMLElement[]) =>
+		movers.flatMap((m) => [...m.querySelectorAll<HTMLElement>(END_PANE)].filter((d) => !d.parentElement?.closest(END_PANE)))
+	$effect.pre(() => {
+		void mode
+		seen = null
+		if (!nav || !motionEnabled() || tokenMs(nav, '--parasol-duration-fast') <= 0) return
+		const r = nav.getBoundingClientRect()
+		const ghost = nav.cloneNode(true) as HTMLElement
+		ghost.setAttribute('aria-hidden', 'true')
+		ghost.setAttribute('inert', '')
+		const movers = followers(nav)
+		seen = { width: r.width, left: r.left, top: r.top, height: r.height, scroll: nav.querySelector('.parasol-sidebar-body')?.scrollTop ?? 0, places: placesOf(movers), holds: placesOf(endPanes(movers)), ghost }
+	})
+	$effect(() => {
+		void mode
+		const before = seen
+		seen = null
+		if (!before || !nav) return
+		const duration = tokenMs(nav, '--parasol-duration-base')
+		// Only the end panes still open (a page going full page in the same change shut its peek).
+		const hold = new Map([...before.holds].filter(([d]) => d.matches(END_PANE)))
+		const now = nav.getBoundingClientRect().width
+		const delta = now - before.width
+		if (duration <= 0 || Math.abs(delta) < 1) return
+		if (delta > 0) {
+			nav.animate([{ clipPath: `inset(0 ${delta}px 0 0)` }, { clipPath: 'inset(0 0 0 0)' }], { duration, easing: resolveEasing(nav, EASE_IN) })
+			playFlip(before.places, { duration, easing: EASE_IN, axis: 'x', hold })
+		} else {
+			const ghost = before.ghost
+			ghost.style.cssText = `position:fixed;z-index:50;margin:0;pointer-events:none;left:${before.left}px;top:${before.top}px;width:${before.width}px;height:${before.height}px;`
+			// Before the nav, so the nav stays the main area's neighbour (look.css reads `.parasol-sidebar + main`).
+			nav.before(ghost)
+			// A clone starts scrolled to the top: put it where the list was.
+			const body = ghost.querySelector<HTMLElement>('.parasol-sidebar-body')
+			if (body) body.scrollTop = before.scroll
+			// The copy covers the rail's whole box all the way down (it is clipped to the rail's width),
+			// so the rail stays hidden under it. Otherwise a sidebar with no fill of its own (Sidebar:
+			// Window, glass) shows the rail's icons through the copy's labels.
+			const shown = nav
+			shown.style.visibility = 'hidden'
+			const hide = ghost.animate([{ clipPath: 'inset(0 0 0 0)' }, { clipPath: `inset(0 ${-delta}px 0 0)` }], { duration, easing: resolveEasing(nav, EASE_OUT) })
+			const done = () => {
+				ghost.remove()
+				shown.style.visibility = ''
+			}
+			hide.finished.then(done, done)
+			playFlip(before.places, { duration, easing: EASE_OUT, axis: 'x', hold })
+		}
+	})
+</script>
+
+<svelte:window onkeydown={windowKey} />
+<nav
+	class="parasol-sidebar"
+	bind:this={nav}
+	data-mode={mode}
+	data-peek={peeking || undefined}
+	data-dragging={dragging || undefined}
+	aria-label={label}
+	style:--parasol-sidebar-w="{width}px"
+	onpointerenter={() => peeking && peekOn()}
+	onpointerleave={() => peeking && peekOff()}
+	onfocusout={peekFocusOut}
+>
+	<div class="parasol-sidebar-head">
+		{#if !rail}
+			<div class="parasol-sidebar-title">
+				{#if header}{@render header()}{:else if title}{title}{/if}
+			</div>
+		{/if}
+		{#if !rail}
+			{#each buttons as b (b.label)}
+				<button type="button" class="parasol-sidebar-button parasol-sidebar-extra" aria-label={b.label} data-testid={b.testid} {@attach shellTooltip({ text: b.label, keys: b.keys ? bindingKeys(b.keys, isMacOs()) : undefined })} onclick={b.onclick}>
+					<ParasolIcon name={b.icon} class="size-4" />
+				</button>
+			{/each}
+		{/if}
+		{#if collapsible}
+			<button
+				type="button"
+				class="parasol-sidebar-toggle"
+				bind:this={toggle}
+				aria-label={toggleLabel}
+				{@attach shellTooltip({ text: toggleLabel, keys: toggleKeys })}
+				aria-expanded={mode === 'open'}
+				onclick={flip}
+			>
+				<ParasolIcon name="lucide:panel-left" class="size-4" />
+			</button>
+		{/if}
+	</div>
+	{#if toolbar && !rail}
+		<div class="parasol-sidebar-toolbar">{@render toolbar()}</div>
+	{/if}
+	<!-- A clipped end fades out as a mask (list-fade.ts), so the window, a tone, a dither or glass
+	     behind the sidebar shows through it: no fade colour to match. -->
+	<div class="parasol-sidebar-body parasol-scroll-inset" {@attach pointerIntent()} {@attach searchScrollsToTop(query)} {@attach listFade()}>
+		{@render children?.()}
+	</div>
+	{#if footer}
+		<div class="parasol-sidebar-foot">{@render footer()}</div>
+	{/if}
+	{#if resizable && !rail && !peeking}
+		<!-- A focusable separator is a widget (WAI-ARIA window splitter), so it takes keys and a tab stop. -->
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+		<div
+			class="parasol-sidebar-grip"
+			role="separator"
+			tabindex="0"
+			aria-orientation="vertical"
+			aria-label="Sidebar width"
+			aria-valuemin={minWidth}
+			aria-valuemax={maxSize(limits)}
+			aria-valuenow={width}
+			{@attach shellTooltip('Drag to resize, double-click to reset')}
+			onpointerdown={down}
+			onpointermove={move}
+			ondblclick={() => (width = clampSize(SIDEBAR_WIDTH, limits))}
+			onkeydown={onkey}
+		></div>
+	{/if}
+</nav>
+{#if dragging}
+	<!-- Keeps the resize cursor, and what's under the pointer quiet, wherever the drag goes. -->
+	<div class="parasol-sidebar-shield" aria-hidden="true"></div>
+{/if}
+
+<style>
+	.parasol-sidebar {
+		--parasol-sidebar-pad: calc(var(--parasol-inset) / 2);
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		flex: none;
+		width: var(--parasol-sidebar-w, 13rem);
+		min-height: 0;
+		background: var(--sidebar);
+		color: var(--sidebar-foreground);
+		box-shadow: inset -1px 0 0 var(--border-subtle);
+	}
+	/* Hidden: none of it (its button is the main area's SidebarToggle). */
+	.parasol-sidebar[data-mode='hidden'] {
+		display: none;
+	}
+	.parasol-sidebar[data-mode='rail'] {
+		width: 3rem;
+	}
+	/* The parasol-out: the hidden sidebar over the page's start edge, raised like a popover, with a
+	   little room above and below so it reads as floating (Notion's, Arc's). */
+	.parasol-sidebar[data-mode='hidden'][data-peek] {
+		display: flex;
+		position: absolute;
+		inset-block: calc(var(--parasol-title-bar-h, 0px) + var(--parasol-space-2)) var(--parasol-space-2);
+		inset-inline-start: 0;
+		z-index: 20;
+		border-start-end-radius: var(--parasol-radius-8);
+		border-end-end-radius: var(--parasol-radius-8);
+		background: var(--parasol-raised-fill, var(--sidebar));
+		backdrop-filter: var(--parasol-raised-filter, none);
+		box-shadow: var(--parasol-elevation-popover);
+		overflow: hidden;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.parasol-sidebar[data-mode='hidden'][data-peek] {
+			animation: parasol-sidebar-flyout var(--parasol-duration-base) var(--parasol-ease-out);
+		}
+	}
+	@keyframes parasol-sidebar-flyout {
+		from {
+			transform: translateX(-0.75rem);
+			opacity: 0;
+		}
+	}
+	/* Panes that meet share one line (rule 106): the sidebar's edge is the line after it, unless
+	   the pane it fills already draws that edge (a start DockPane's border, SplitPane's divider). */
+	:global(:is(.parasol-dock[data-side='start'] .parasol-dock-body, .parasol-split-start)) > .parasol-sidebar:last-child {
+		box-shadow: none;
+	}
+	/* The whole of a resizable pane: the pane sets the width. */
+	:global(:is(.parasol-dock-body, .parasol-split-pane)) > .parasol-sidebar:only-child:not([data-mode='rail']) {
+		flex: 1;
+		width: auto;
+	}
+	/* Inside a resizable pane the pane has the edge. */
+	:global(:is(.parasol-dock-body, .parasol-split-pane)) > .parasol-sidebar .parasol-sidebar-grip {
+		display: none;
+	}
+	/* The edge: 8px to grab, over the line and the main area's side of it (the sidebar's own list
+	   has its scrollbar just inside the line); the line takes the ring colour after a beat on hover, at once
+	   while dragging or focused (DockPane's grip). */
+	.parasol-sidebar-grip {
+		position: absolute;
+		inset-block: 0;
+		right: -7px;
+		width: 8px;
+		z-index: 2;
+		cursor: col-resize;
+		touch-action: none;
+		outline: none;
+		&::after {
+			content: '';
+			position: absolute;
+			inset-block: 0;
+			left: 0;
+			width: 2px;
+			background: var(--parasol-resize-handle);
+			opacity: 0;
+			transition: opacity var(--parasol-duration-fast) var(--parasol-ease-standard);
+		}
+		/* focus-ok: the same edge shows at once on :focus-visible, just below. */
+		&:hover::after {
+			opacity: 1;
+			transition-delay: 150ms;
+		}
+		&:focus-visible::after {
+			opacity: 1;
+			background: var(--parasol-focus-ring-color);
+		}
+	}
+	.parasol-sidebar[data-dragging] .parasol-sidebar-grip::after {
+		opacity: 1;
+		transition-delay: 0ms;
+	}
+	.parasol-sidebar-shield {
+		position: fixed;
+		inset: 0;
+		z-index: 1;
+		cursor: col-resize;
+	}
+	.parasol-sidebar-head {
+		display: flex;
+		align-items: center;
+		gap: 0.25rem;
+		/* Its `buttons` give way to the title when the sidebar is dragged narrow (below). */
+		container: parasol-sidebar-head / inline-size;
+		min-height: calc(var(--parasol-control-h-md) + var(--parasol-inset));
+		padding: 0 var(--parasol-sidebar-pad) 0 calc(var(--parasol-sidebar-pad) + 0.5rem);
+	}
+	.parasol-sidebar[data-mode='rail'] .parasol-sidebar-head {
+		justify-content: center;
+		padding: 0;
+	}
+	.parasol-sidebar-title {
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: var(--parasol-type-title);
+		font-weight: 600;
+		color: var(--foreground-strong);
+	}
+	/* The collapse button, and the header's `buttons` in its look. */
+	.parasol-sidebar-toggle,
+	.parasol-sidebar-button {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		flex: none;
+		width: var(--parasol-control-h-md);
+		height: var(--parasol-control-h-md);
+		border-radius: var(--parasol-radius-6);
+		color: var(--muted-foreground);
+		background: transparent;
+		&:hover {
+			background: var(--parasol-icon-hover-bg);
+			color: var(--foreground);
+		}
+		&:focus-visible {
+			outline: var(--parasol-focus-ring-width) solid var(--parasol-focus-ring-color);
+			outline-offset: var(--parasol-focus-ring-offset-inset);
+		}
+	}
+	/* A narrow sidebar keeps room for the header's title (a workspace's name): its extra buttons go;
+	   their commands keep their shortcuts and the command bar. */
+	@container parasol-sidebar-head (width < 10rem) {
+		.parasol-sidebar-extra {
+			display: none;
+		}
+	}
+	.parasol-sidebar-toolbar {
+		flex: none;
+		padding: 0 var(--parasol-sidebar-pad) calc(var(--parasol-inset) / 4);
+	}
+	.parasol-sidebar-body {
+		display: flex;
+		flex-direction: column;
+		gap: var(--parasol-inset);
+		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
+		overflow-x: hidden;
+		/* The same inset at both edges (design rule 35). No reserved gutter: with no scrollbar the right
+		   inset is the left one, and a scrollbar, when the list overflows, sits outside the pad. */
+		padding: calc(var(--parasol-inset) / 4) var(--parasol-sidebar-pad) var(--parasol-inset);
+	}
+	/* A rail scrolls with no scrollbar: in 3rem one would squeeze the icons off centre. The edge
+	   fades (list-fade.ts) show there's more, as in Slack's and Discord's rails. */
+	.parasol-sidebar[data-mode='rail'] .parasol-sidebar-body {
+		scrollbar-width: none;
+	}
+	.parasol-sidebar[data-mode='rail'] .parasol-sidebar-body::-webkit-scrollbar {
+		display: none;
+	}
+	/* No divider above the footer: its rows are rows like the nav's, not a separate bar. */
+	.parasol-sidebar-foot {
+		padding: var(--parasol-sidebar-pad);
+	}
+	/* Footer content that isn't a row (an avatar, an account line) starts where a row's icon does:
+	   the pad plus the row's own 0.5rem (design rule 35). Rows and sections already carry it. */
+	.parasol-sidebar-foot > :global(li) {
+		list-style: none;
+	}
+	.parasol-sidebar-foot > :global(:not(.parasol-sidebar-item, .parasol-sidebar-section, ul, li)) {
+		padding-inline: 0.5rem;
+	}
+</style>

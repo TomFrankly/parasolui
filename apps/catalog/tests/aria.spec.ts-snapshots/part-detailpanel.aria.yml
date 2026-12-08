@@ -1,0 +1,33 @@
+- main:
+  - switch "Loading"
+  - text: Loading
+  - switch "Back button (a phone)"
+  - text: Back button (a phone)
+  - region "Mocha":
+    - button "Previous" [disabled]
+    - button "Next"
+    - text: 1 of 3
+    - button "Pin"
+    - heading "Mocha" [level=2]
+    - text: Kiln & Co. Stoneware
+    - region "About":
+      - heading "About" [level=3]
+      - paragraph: A ceramic mug with a wide handle. It keeps a drink warm for about an hour.
+    - heading "Properties" [level=3]
+    - term: Holds
+    - definition: /\d+ ml/
+    - term: Glaze
+    - definition: Matte Brown
+    - term: Dishwasher
+    - definition: —
+    - region "Scores":
+      - heading "Scores" [level=3]
+      - term: Warmth
+      - definition:
+        - text: /\d+/
+        - meter "Warmth"
+      - term: Weight
+      - definition:
+        - text: /\d+/
+        - meter "Weight"
+  - paragraph: "Step with ‹ and ›. Turn on Loading: the bar stays, the title and body become a skeleton. With a Back button the steps move to the end of the bar."

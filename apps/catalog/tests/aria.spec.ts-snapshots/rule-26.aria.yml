@@ -1,0 +1,22 @@
+- main:
+  - combobox "Search fruit" [expanded]
+  - listbox "Fruit":
+    - option "Apple" [selected]
+    - option "Apricot"
+    - option "Banana"
+    - option "Cherry"
+    - option "Grape"
+    - option "Lemon"
+    - option "Mango"
+    - option "Orange"
+    - option "Peach"
+    - option "Pear"
+    - option "Plum"
+  - paragraph: "Click the field, then press ↓ or type. The caret never leaves the field. This is what the page tells a screen reader:"
+  - term: The field
+  - definition: role="combobox" aria-controls="r26-fruit"
+  - definition: aria-activedescendant="r26-fruit-option-0"
+  - term: The list
+  - definition: role="listbox"
+  - term: The row it names
+  - definition: "Apple: role=\"option\" aria-selected=\"true\""

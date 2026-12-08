@@ -1,0 +1,9 @@
+- main:
+  - button "Theme"
+  - paragraph:
+    - text: "Chosen:"
+    - strong: System
+    - text: "· shown:"
+    - strong: Light
+  - code: "// src/theme.svelte.ts import { createTheme } from '@parasolui/ui/theme.svelte' export const theme = createTheme({ key: 'my-app:theme' }) // anywhere <ThemeMenu {theme} />"
+  - button "Copy the code"

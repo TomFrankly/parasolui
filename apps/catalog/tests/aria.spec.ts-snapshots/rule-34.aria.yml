@@ -1,0 +1,11 @@
+- main:
+  - figure "Don’t":
+    - text: Don’t Scratchpad
+    - paragraph: Notes, screenshots and page data, for any workflow
+    - 'button "Fill: Automatic"'
+    - paragraph: "A muted line explains the card, and another explains each option in the menu. Open it: two options take four lines."
+  - figure "Do":
+    - text: Do Scratchpad
+    - button "About the Scratchpad"
+    - 'button "Fill: When workflow opens"'
+    - paragraph: The title stands alone and the options are named for what they do. What is left to say sits in the info icon’s tooltip.

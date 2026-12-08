@@ -1,0 +1,12 @@
+- main:
+  - text: Field width
+  - slider "Field width"
+  - text: 200px
+  - figure "Don’t":
+    - text: ""
+    - searchbox "Search Fast fall's sections and settings"
+    - paragraph: "The placeholder stops at the field's edge, wherever that falls: halfway through a word, or a letter."
+  - figure "Do":
+    - text: ""
+    - searchbox "Search Fast fall's sections and settings"
+    - paragraph: The placeholder ends in “…” at the edge, on a whole letter. Widen the field and the whole text shows.

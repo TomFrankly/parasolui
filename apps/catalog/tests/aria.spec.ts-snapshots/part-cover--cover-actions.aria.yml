@@ -1,0 +1,4 @@
+- menu:
+  - menuitem "Open large"
+  - menuitem "Info"
+  - menuitem "Remove"

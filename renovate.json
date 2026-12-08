@@ -1,0 +1,17 @@
+{
+	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
+	"extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+	"rangeStrategy": "pin",
+	"minimumReleaseAge": "7 days",
+	"internalChecksFilter": "strict",
+	"automerge": false,
+	"platformAutomerge": false,
+	"dependencyDashboard": true,
+	"prConcurrentLimit": 5,
+	"schedule": ["before 6am on monday"],
+	"vulnerabilityAlerts": { "minimumReleaseAge": null, "labels": ["security"] },
+	"packageRules": [
+		{ "matchUpdateTypes": ["major"], "dependencyDashboardApproval": true },
+		{ "matchManagers": ["npm"], "matchDepTypes": ["peerDependencies"], "rangeStrategy": "widen" }
+	]
+}

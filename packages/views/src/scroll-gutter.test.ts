@@ -1,0 +1,54 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+
+/**
+ * Flourish 136, scrollbars that don't shift: every pane-sized scroller keeps its scrollbar's room
+ * while the bar is away (`scrollbar-gutter`), so rows, cards and pictures don't move sideways when a
+ * filter or a fold makes the content scroll. Menus and the sidebar are left out on purpose: they
+ * scroll as a whole with the same inset at both edges (design rules 10 and 35).
+ */
+const scrollers: [file: string, selector: string][] = [
+	['../../ui/src/desktop/ListPane.svelte', '.parasol-list'],
+	['../../ui/src/desktop/DetailPanel.svelte', ''],
+	['../../ui/src/chat/ChatPane.svelte', ''],
+	['../../ui/src/desktop/SettingsDialog.svelte', '.parasol-settings-body'],
+	['./list/List.svelte', '.dv-list'],
+	['./board/Cards.svelte', '.dv-cards'],
+	['./gallery/Gallery.svelte', '.dv-gallery'],
+	['./calendar/Calendar.svelte', '.dv-cal-scroll'],
+	['./page/PageShell.svelte', '.dv-scroll'],
+]
+
+describe('scrollbar gutter (flourish 136)', () => {
+	for (const [file, selector] of scrollers) {
+		it(`${file.split('/').pop()} keeps the scrollbar's room${selector ? ` on ${selector}` : ''}`, () => {
+			const css = readFileSync(new URL(file, import.meta.url), 'utf8')
+			if (!selector) return expect(css).toMatch(/scrollbar-gutter:\s*stable/)
+			const esc = selector.replace(/[.]/g, '\\.')
+			const blocks = [...css.matchAll(new RegExp(`${esc}\\s*\\{([^}]*)\\}`, 'g'))].map((m) => m[1]).join('\n')
+			expect(blocks).toMatch(/scrollbar-gutter:\s*stable/)
+		})
+	}
+
+	it('gives the gutter back from the end padding, so with no scrollbar a pane looks as it did', () => {
+		for (const [file, selector] of [['./gallery/Gallery.svelte', '.dv-gallery'], ['../../ui/src/desktop/SettingsDialog.svelte', '.parasol-settings-body'], ['./calendar/Calendar.svelte', '.dv-cal-scroll']]) {
+			const css = readFileSync(new URL(file, import.meta.url), 'utf8')
+			const esc = selector.replace(/[.]/g, '\\.')
+			const blocks = [...css.matchAll(new RegExp(`${esc}\\s*\\{([^}]*)\\}`, 'g'))].map((m) => m[1]).join('\n')
+			expect(blocks).toMatch(/padding-inline-end:\s*calc\([^;]*- var\(--parasol-scrollbar-gutter\)\)/)
+		}
+	})
+
+	// A scroller clips to its padding box, and the gutter is outside it: with no side padding a
+	// selected card's ring (1px past its border) is cut off by the scrollbar. A board column keeps a
+	// ring's width of padding inside its gutter on both sides.
+	it("leaves a board column's cards room for their ring inside the gutter", () => {
+		const file = './board/Cards.svelte'
+		const css = readFileSync(new URL(file, import.meta.url), 'utf8')
+		const blocks = [...css.matchAll(/\.dv-cards\s*\{([^}]*)\}/g)].map((m) => m[1])
+		const gutter = blocks.find((b) => /scrollbar-gutter:\s*stable/.test(b))
+		expect(gutter).toBeDefined()
+		expect(gutter).toMatch(/padding-inline:\s*var\(--parasol-focus-ring-width\)/)
+		expect(gutter).not.toMatch(/padding-inline:\s*0\b/)
+	})
+})

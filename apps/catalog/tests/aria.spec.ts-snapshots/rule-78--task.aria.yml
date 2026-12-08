@@ -1,0 +1,13 @@
+- menu:
+  - menuitem "Sort ascending"
+  - menuitem "Sort descending"
+  - menuitem "Filter"
+  - menuitem "Group by this"
+  - separator
+  - menuitem "Unfreeze columns"
+  - menuitemcheckbox "Wrap text" [checked]
+  - separator
+  - menuitem "Fill from a formula…"
+  - separator
+  - menuitem "Rename"
+  - menuitem "Insert"

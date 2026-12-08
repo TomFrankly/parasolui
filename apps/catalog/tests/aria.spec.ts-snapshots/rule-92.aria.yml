@@ -1,0 +1,7 @@
+- main:
+  - figure "Don’t":
+    - text: /Don’t Collection The Harvesters The Card Players \d+ rows/
+    - paragraph: "The section label and the count are 10px: quiet, and hard to read at a glance."
+  - figure "Do":
+    - text: /Do Collection 12px The Harvesters The Card Players \d+ rows 12px/
+    - paragraph: /Both at the floor, the caption step \(\d+\)\. They stay quiet through the muted color, weight and place, not size\./

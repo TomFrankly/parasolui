@@ -1,0 +1,15 @@
+- main:
+  - text: nextSort
+  - button "Name"
+  - button "Size"
+  - code: "null"
+  - text: moveSelection
+  - button "ArrowUp": ↑
+  - button "ArrowDown": ↓
+  - button "Home"
+  - button "End"
+  - code: "null"
+  - text: /sortRows notes\.md \d+ KB budget\.xlsx \d+ KB photo\.jpg \d+ KB cover\.png \d+ KB/
+  - paragraph: Press a column to step its sort, and a key to move the selection through the sorted rows. From no selection, ↓ and Home pick the first row, ↑ and End the last.
+  - code: "/import \\{ nextSort, sortRows, moveSelection, type TableColumn, type TableSort \\} from '@parasolui\\/ui\\/desktop' const columns: TableColumn<File>\\[\\] = \\[ \\{ key: 'name', label: 'Name', compare: \\(a, b\\) => a\\.name\\.localeCompare\\(b\\.name\\) \\}, \\{ key: 'kb', label: 'Size', align: 'end', width: '6rem', compare: \\(a, b\\) => a[\\d,.]+[bkmBKM]+ - b[\\d,.]+[bkmBKM]+ \\}, \\] let sort: TableSort = null sort = nextSort\\(sort, 'kb'\\) \\/\\/ \\{ key: 'kb', dir: 'asc' \\}, then 'desc', then null const sorted = sortRows\\(files, columns, sort\\) selected = moveSelection\\(sorted\\.map\\(\\(f\\) => f\\.name\\), selected, 'ArrowDown'\\) \\?\\? selected/"
+  - button "Copy the code"

@@ -1,0 +1,3 @@
+- listbox:
+  - option "Wide" [selected]
+  - option "Narrow"

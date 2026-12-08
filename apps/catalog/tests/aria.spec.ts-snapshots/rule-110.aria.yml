@@ -1,0 +1,13 @@
+- main:
+  - navigation "Resizable sidebar":
+    - text: Chats
+    - group "Chats":
+      - text: ""
+      - list:
+        - listitem:
+          - button "A chat with a long title that gets cut off"
+        - listitem:
+          - button "Debounce in TypeScript"
+    - separator "Sidebar width"
+  - text: "/Width: \\d+ px/"
+  - paragraph: Drag the sidebar’s edge wider to read the long title; double-click the edge to reset.

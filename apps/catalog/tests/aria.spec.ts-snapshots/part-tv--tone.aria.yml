@@ -1,0 +1,3 @@
+- listbox:
+  - option "Plain" [selected]
+  - option "Loud"

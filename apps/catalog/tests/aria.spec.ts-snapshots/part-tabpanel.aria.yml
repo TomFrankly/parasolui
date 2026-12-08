@@ -1,0 +1,5 @@
+- main:
+  - tablist "Panels":
+    - tab "One" [selected]
+    - tab "Two"
+  - tabpanel "One": This panel is labelled by the “One” tab, and is the next Tab stop after the row.

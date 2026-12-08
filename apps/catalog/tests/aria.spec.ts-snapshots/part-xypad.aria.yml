@@ -1,0 +1,12 @@
+- main:
+  - group "Hitbox offset":
+    - text: ""
+    - slider "Hitbox offset"
+    - spinbutton "Hitbox offset, x": /\d+/
+    - spinbutton "Hitbox offset, y": "-8"
+  - group "Wall kick":
+    - text: ""
+    - slider "Wall kick"
+    - spinbutton "Wall kick, Out": /\d+/
+    - spinbutton "Wall kick, Up": /\d+/
+  - paragraph: "Press anywhere in a pad to put the dot there, then drag (Shift for round values, ⌘ for a quarter of the speed). Focus the dot: Left and Right move x, Up and Down move y, Shift takes ten steps, Home and End send x to its ends. Double-click a pad to go back to its default. Hitbox offset's y grows downward, as on screen; Wall kick's grows upward."

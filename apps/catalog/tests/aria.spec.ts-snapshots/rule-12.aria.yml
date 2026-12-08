@@ -1,0 +1,10 @@
+- main:
+  - button "Open the sidebars"
+  - figure "Don’t":
+    - text: ""
+    - paragraph: The main pane wraps its text to the room it has. Watch these lines while the sidebar opens.
+    - paragraph: "The width is animated. Both panes are laid out again on every frame: watch the words jump from line to line while it moves."
+  - figure "Do":
+    - text: ""
+    - paragraph: The main pane wraps its text to the room it has. Watch these lines while the sidebar opens.
+    - paragraph: The kit’s reveal. The layout changes once, to its final state. The sidebar is uncovered with a clip and the text slides over with a transform, already wrapped.

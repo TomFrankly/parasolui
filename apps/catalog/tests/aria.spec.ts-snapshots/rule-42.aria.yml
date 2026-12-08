@@ -1,0 +1,15 @@
+- main:
+  - list:
+    - listitem:
+      - code: phone
+      - text: below 720px One pane at a time. The sidebar is a drawer.
+    - listitem:
+      - code: compact
+      - text: /\d+ to 1099px Side by side\. The sidebar starts as a rail\./
+    - listitem:
+      - code: wide
+      - text: 1100px and up This window Side by side. The sidebar starts open.
+  - paragraph:
+    - text: This window is 1280px wide, so
+    - code: viewport.size
+    - text: is “wide”. Drag the window’s edge across 720px or 1100px and the highlighted row changes.

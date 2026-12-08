@@ -1,0 +1,7 @@
+- dialog "Filter":
+  - group "Unread only":
+    - text: ""
+    - switch "Unread only" [checked]
+  - group "Starred only":
+    - text: ""
+    - switch "Starred only" [checked]

@@ -1,0 +1,13 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - button "Bold"
+    - button "Italic"
+    - button "Underline"
+    - paragraph: "Each button was styled where it was written: a blue hover, a hard grey, one too faint to see."
+  - figure "Do":
+    - text: ""
+    - button "Bold"
+    - button "Italic"
+    - button "Underline"
+    - paragraph: Every icon button is the kit Button (ghost), so they all hover with --parasol-icon-hover-bg.

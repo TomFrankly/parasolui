@@ -1,0 +1,4 @@
+- listbox:
+  - option /\d+ rows/
+  - option /\d+,\d+/ [selected]
+  - option /\d+,\d+/

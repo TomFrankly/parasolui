@@ -1,0 +1,5 @@
+- main:
+  - button "Open sidebar"
+  - heading "All mail" [level=1]
+  - paragraph: A phone-sized page. Its sidebar is a drawer.
+  - paragraph: Press the menu button. The drawer opens from the window’s start edge with the same rows a Sidebar takes. Pick a row, press Esc or click outside to close it.

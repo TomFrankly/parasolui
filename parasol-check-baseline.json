@@ -1,0 +1,48 @@
+{
+	"$comment": "What this repo had when parasol-check started: findings per lint, per file. Counts only go down (parasol-check --update-baseline).",
+	"counts": {
+		"hover-over-selected": {
+			"packages/ui/src/desktop/DataTable.svelte": 1
+		},
+		"layout-transition": {
+			"packages/ui/src/components/toast/toast.svelte": 1,
+			"packages/ui/src/desktop/DockPane.svelte": 1
+		},
+		"virtualize": {
+			"apps/catalog/src/pages/Foundation.svelte": 1
+		},
+		"app-raw-value": {
+			"apps/catalog/src/Markdown.svelte": 5,
+			"apps/catalog/src/Specimen.svelte": 10,
+			"apps/catalog/src/pages/Entries.svelte": 1,
+			"apps/catalog/src/pages/Foundation.svelte": 4,
+			"apps/catalog/src/pages/TokenDetail.svelte": 1
+		},
+		"app-outline": {
+			"apps/catalog/src/pages/TokenDetail.svelte": 2
+		},
+		"app-button-hover": {
+			"apps/catalog/src/EntryLink.svelte": 1,
+			"apps/catalog/src/pages/TokenDetail.svelte": 1
+		},
+		"type-scale": {
+			"apps/catalog/src/Specimen.svelte": 2,
+			"packages/ui/styles/kit.css": 1
+		},
+		"color-literal": {
+			"apps/catalog/src/live.ts": 1,
+			"packages/ui/src/components/dialog/dialog-card-content.svelte": 1,
+			"packages/ui/src/components/dialog/dialog-overlay.svelte": 1,
+			"packages/ui/src/components/dialog/dialog-surface.css": 4,
+			"packages/ui/src/components/slider/slider.svelte": 1,
+			"packages/ui/src/components/toggle-group/slide.ts": 1,
+			"packages/ui/src/desktop/CommandPalette.svelte": 2,
+			"packages/ui/src/list-fade.ts": 6,
+			"packages/ui/styles/kit.css": 9
+		},
+		"raw-button": {
+			"apps/catalog/src/EntryLink.svelte": 1,
+			"apps/catalog/src/pages/TokenDetail.svelte": 1
+		}
+	}
+}

@@ -1,0 +1,26 @@
+- main:
+  - switch "Scroll edge fades" [checked]
+  - text: Scroll edge fades
+  - list "A list that scrolls":
+    - listitem: Quarterly plan
+    - listitem: Offsite notes
+    - listitem: Hiring loop
+    - listitem: Launch checklist
+    - listitem: Pricing page
+    - listitem: Onboarding emails
+    - listitem: Press kit
+    - listitem: Roadmap
+    - listitem: Design review
+    - listitem: Support macros
+    - listitem: Billing FAQ
+    - listitem: Changelog
+    - listitem: Brand guide
+    - listitem: Team handbook
+  - list "A list that fits":
+    - listitem: Quarterly plan
+    - listitem: Offsite notes
+    - listitem: Hiring loop
+  - paragraph:
+    - text: "Scroll the left list. On, its bottom edge fades while there is more below, the top fades once you have scrolled, and each fade goes at its end. The right list fits, so it never fades. It needs a browser with scroll timelines; in others the stylesheet does nothing. Off is the catalog as it loads: the switch adds the real"
+    - code: edge-fade.css
+    - text: for this box only.

@@ -1,0 +1,7 @@
+- main:
+  - button "Archive a note"
+  - text: 5 in the inbox, 0 archived
+  - list:
+    - listitem: Press the button with ↵. A toast offers Undo, and focus stays on the button.
+    - listitem: ⌥ T or F8 moves focus to Undo. Its countdown bar stops while focus or the pointer is on the toast.
+    - listitem: ↵ there runs Undo. esc closes the toast instead and puts focus back on the button.

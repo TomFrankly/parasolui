@@ -1,0 +1,112 @@
+// RowWindow's positional mode (a list known by count, `at(i)` and `indexOf`, never as an array):
+// the same items drawn, at the same heights, as the itemized mode over the same list; and a list
+// taller than MAX_SCROLL drawn MAX_SCROLL tall, its scroll position scaled to the whole.
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { MAX_SCROLL, RowWindow } from './row-window.svelte'
+
+type It = { key: string }
+const item = (i: number): It => ({ key: `k${i}` })
+
+describe('RowWindow positional mode', () => {
+	// Every window's observer hears each resize (each maps the element to its own key).
+	let observers: ((e: unknown[]) => void)[] = []
+	const fire = (entries: { el: Element; h: number }[]) => {
+		for (const cb of observers) cb(entries.map(({ el, h }) => ({ target: el, borderBoxSize: [{ blockSize: h }] })))
+	}
+	afterEach(() => vi.unstubAllGlobals())
+	const setup = () => {
+		observers = []
+		vi.stubGlobal(
+			'ResizeObserver',
+			class {
+				constructor(cb: (e: unknown[]) => void) {
+					observers.push(cb)
+				}
+				observe() {}
+				unobserve() {}
+				disconnect() {}
+			},
+		)
+		vi.stubGlobal('requestAnimationFrame', (f: () => void) => (f(), 0))
+	}
+	const positional = (n: number) => ({ count: n, at: item, indexOf: (k: string) => Number(k.slice(1)), estimate: 30 })
+
+	it('draws the same range, gaps within 1 px, as the itemized window over random heights and scroll positions', () => {
+		setup()
+		let seed = 11
+		const rnd = (m: number) => ((seed = (seed * 16807) % 2147483647), seed % m)
+		const n = 3000
+		const list = Array.from({ length: n }, (_, i) => item(i))
+		const a = new RowWindow(() => list, () => 30, { overscan: 200 })
+		const b = new RowWindow<It>(() => [], () => 30, { overscan: 200, positional: () => positional(n) })
+		expect(b.positional).toBe(true)
+		expect(b.count).toBe(n)
+		// Both measure the same items the same heights (rows wrapping to two or three lines).
+		const els = new Map<string, HTMLElement>()
+		for (let round = 0; round < 4; round++) {
+			const batch = Array.from({ length: 80 }, () => `k${rnd(n)}`)
+			const hs = batch.map((k) => ({ k, h: [30, 30, 30, 52, 74][rnd(5)] }))
+			for (const w of [a, b])
+				for (const { k } of hs) {
+					if (!els.has(k)) els.set(k, {} as HTMLElement)
+					w.measure(k)(els.get(k)!)
+				}
+			fire(hs.map(({ k, h }) => ({ el: els.get(k)!, h })))
+			// The measures took: rows taller than the estimate made the list taller.
+			expect(a.offsets[n]).toBeGreaterThan(n * 30)
+			for (let s = 0; s < 6; s++) {
+				const top = rnd(n * 30)
+				for (const w of [a, b]) (w.viewH = 600), (w.scrollTop = top)
+				const ra = a.range
+				const rb = b.range
+				expect(rb.start, `round ${round}, scrollTop ${top}`).toBe(ra.start)
+				expect(rb.end).toBe(ra.end)
+				expect(Math.abs(rb.top - ra.top)).toBeLessThan(1)
+				expect(Math.abs(rb.bottom - ra.bottom)).toBeLessThan(1)
+				expect(b.visible.map((x) => x.key)).toEqual(a.visible.map((x) => x.key))
+				expect(b.indexAt(top)).toBe(a.indexAt(top))
+			}
+		}
+	})
+
+	it('caps a list taller than MAX_SCROLL at MAX_SCROLL, its scroll scaled: top, middle and end land on the right rows', () => {
+		setup()
+		const n = 5_000_000
+		const w = new RowWindow<It>(() => [], () => 30, { overscan: 0, positional: () => positional(n) })
+		w.viewH = 600
+		expect(w.drawnHeight).toBe(MAX_SCROLL)
+		expect(w.scale).toBeGreaterThan(9)
+		const check = (scrollTop: number) => {
+			w.scrollTop = scrollTop
+			const r = w.range
+			const drawn = (r.end - r.start) * 30
+			// The gaps and the rows drawn fill MAX_SCROLL exactly: the scrollbar never jumps.
+			expect(r.top + drawn + r.bottom).toBeCloseTo(MAX_SCROLL, 3)
+			// The rows drawn sit where the scroller shows them: on screen.
+			expect(r.top).toBeLessThanOrEqual(scrollTop + 1)
+			expect(r.top + drawn).toBeGreaterThanOrEqual(scrollTop + 600 - 1)
+			return r
+		}
+		expect(check(0).start).toBe(0)
+		// The thumb dragged to the middle: the middle of the list.
+		const mid = check((MAX_SCROLL - 600) / 2)
+		expect(Math.abs(mid.start + 10 - n / 2)).toBeLessThan(25)
+		// The end: the last row drawn, no gap under it.
+		const end = check(MAX_SCROLL - 600)
+		expect(end.end).toBe(n)
+		expect(end.bottom).toBeCloseTo(0, 3)
+		// Only a screenful is drawn, wherever it is.
+		expect(end.end - end.start).toBeLessThanOrEqual(22)
+	})
+
+	it('draws nothing more for a 5,000,000-row list than for a 5,000-row one', () => {
+		setup()
+		const at = (n: number) => {
+			const w = new RowWindow<It>(() => [], () => 30, { overscan: 300, positional: () => positional(n) })
+			w.viewH = 600
+			w.scrollTop = 30_000
+			return w.visible.length
+		}
+		expect(at(5_000_000)).toBe(at(5_000))
+	})
+})

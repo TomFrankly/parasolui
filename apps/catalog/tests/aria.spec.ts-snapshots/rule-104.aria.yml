@@ -1,0 +1,19 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - button "Table" [pressed]
+    - button "Gallery"
+    - button "Board"
+    - complementary "Page":
+      - strong: The Harvesters
+      - button "Close"
+    - paragraph: "The Harvesters is open. Pick Gallery: the page closes, and you have to find it again."
+  - figure "Do":
+    - text: ""
+    - button "Table" [pressed]
+    - button "Gallery"
+    - button "Board"
+    - complementary "Page":
+      - strong: The Harvesters
+      - button "Close"
+    - paragraph: "Pick Gallery or Board: the page for The Harvesters stays open beside the new view."

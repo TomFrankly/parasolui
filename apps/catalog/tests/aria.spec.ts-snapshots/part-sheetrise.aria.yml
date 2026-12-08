@@ -1,0 +1,10 @@
+- main:
+  - switch "Animations disabled"
+  - text: Animations disabled (
+  - code: disabled
+  - text: ) Reading list Twelve articles, three unread.
+  - button "Open Settings"
+  - paragraph:
+    - text: /Open the sheet, then press Done\. It comes up \d+% of its own height while it fades in, over \d+[hmsp]+, and leaves in \d+[hmsp]+\. The scrim fades for/
+    - code: riseDuration()
+    - text: .

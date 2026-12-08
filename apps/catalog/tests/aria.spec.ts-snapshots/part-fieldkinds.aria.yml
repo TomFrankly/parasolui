@@ -1,0 +1,136 @@
+- main:
+  - toolbar "View":
+    - radiogroup "Views":
+      - radio "Books" [checked]
+    - button "Books options"
+    - button "Properties"
+    - button "Filter"
+    - button "Sort"
+    - button "Group"
+    - button "Search this view"
+    - button "Settings"
+    - button "More"
+  - toolbar "Filters":
+    - 'button "Property: Due back"'
+    - 'button "Test: is"'
+    - 'button "Value: Pick…"'
+    - button "Filter"
+  - grid "Table":
+    - row "Select all rows Title Status Rating Due back Renew Pages Add a property":
+      - columnheader "Select all rows":
+        - checkbox "Select all rows"
+      - columnheader "Title":
+        - button "Title"
+      - columnheader "Status":
+        - button "Status"
+      - columnheader "Rating":
+        - button "Rating"
+      - columnheader "Due back":
+        - button "Due back"
+      - columnheader "Renew":
+        - button "Renew"
+      - columnheader "Pages":
+        - button "Pages"
+      - columnheader "Add a property":
+        - button "Add a property"
+    - row /Move or open the menu for row 1 1 The Left Hand of Darkness Open Done 5 of 5 Jun \d+, \d+ Renew \d+/:
+      - rowheader "Move or open the menu for row 1 1":
+        - button "Move or open the menu for row 1"
+        - text: ""
+      - gridcell "The Left Hand of Darkness Open":
+        - text: ""
+        - button "Open"
+      - gridcell "Done"
+      - gridcell "5 of 5":
+        - img "5 of 5"
+      - gridcell /Jun \d+, \d+/
+      - gridcell "Renew":
+        - button "Renew"
+      - gridcell /\d+/
+    - row /Move or open the menu for row 2 2 Piranesi Open In progress 4 of 5 Jun \d+, \d+ Renew \d+/:
+      - rowheader "Move or open the menu for row 2 2":
+        - button "Move or open the menu for row 2"
+        - text: ""
+      - gridcell "Piranesi Open":
+        - text: ""
+        - button "Open"
+      - gridcell "In progress"
+      - gridcell "4 of 5":
+        - img "4 of 5"
+      - gridcell /Jun \d+, \d+/
+      - gridcell "Renew":
+        - button "Renew"
+      - gridcell /\d+/
+    - row /Move or open the menu for row 3 3 A Wizard of Earthsea Open Done 4 of 5 Jun \d+, \d+ Renew \d+/:
+      - rowheader "Move or open the menu for row 3 3":
+        - button "Move or open the menu for row 3"
+        - text: ""
+      - gridcell "A Wizard of Earthsea Open":
+        - text: ""
+        - button "Open"
+      - gridcell "Done"
+      - gridcell "4 of 5":
+        - img "4 of 5"
+      - gridcell /Jun \d+, \d+/
+      - gridcell "Renew":
+        - button "Renew"
+      - gridcell /\d+/
+    - row /Move or open the menu for row 4 4 The Dispossessed Open Not started Jun \d+, \d+ Renew \d+/:
+      - rowheader "Move or open the menu for row 4 4":
+        - button "Move or open the menu for row 4"
+        - text: ""
+      - gridcell "The Dispossessed Open":
+        - text: ""
+        - button "Open"
+      - gridcell "Not started"
+      - gridcell
+      - gridcell /Jun \d+, \d+/
+      - gridcell "Renew":
+        - button "Renew"
+      - gridcell /\d+/
+    - row /Move or open the menu for row 5 5 Annihilation Open In progress 3 of 5 Jun \d+, \d+ Renew \d+/:
+      - rowheader "Move or open the menu for row 5 5":
+        - button "Move or open the menu for row 5"
+        - text: ""
+      - gridcell "Annihilation Open":
+        - text: ""
+        - button "Open"
+      - gridcell "In progress"
+      - gridcell "3 of 5":
+        - img "3 of 5"
+      - gridcell /Jun \d+, \d+/
+      - gridcell "Renew":
+        - button "Renew"
+      - gridcell /\d+/
+    - row /Move or open the menu for row 6 6 Kindred Open Not started Renew \d+/:
+      - rowheader "Move or open the menu for row 6 6":
+        - button "Move or open the menu for row 6"
+        - text: ""
+      - gridcell "Kindred Open":
+        - text: ""
+        - button "Open"
+      - gridcell "Not started"
+      - gridcell
+      - gridcell
+      - gridcell "Renew":
+        - button "Renew"
+      - gridcell /\d+/
+    - row "New row":
+      - gridcell "New row":
+        - button "New row"
+    - row "Count 6 Calculate Calculate Calculate Calculate Calculate":
+      - gridcell
+      - gridcell "Count 6":
+        - button "Count 6"
+      - gridcell "Calculate":
+        - button "Calculate"
+      - gridcell "Calculate":
+        - button "Calculate"
+      - gridcell "Calculate":
+        - button "Calculate"
+      - gridcell "Calculate":
+        - button "Calculate"
+      - gridcell "Calculate":
+        - button "Calculate"
+      - gridcell
+  - separator "Page width"

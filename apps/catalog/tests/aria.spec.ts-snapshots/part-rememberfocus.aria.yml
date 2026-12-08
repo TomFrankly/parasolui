@@ -1,0 +1,16 @@
+- main:
+  - button "Edit the title"
+  - button "Edit the owner"
+  - switch "Give focus back" [checked]
+  - text: Give focus back Design
+  - button "Remove Design"
+  - text: Billing
+  - button "Remove Billing"
+  - text: Urgent
+  - button "Remove Urgent"
+  - text: Later
+  - button "Remove Later"
+  - button "Put them back"
+  - paragraph: "Use the keyboard. Tab to an Edit button, press Enter, then Enter again in the field: focus is back on the button you came from. With the switch off it is lost and Tab starts from the top of the page. Then Tab to a chip’s ✕ and press Enter: focus lands on the next chip, and on “Put them back” when none are left."
+  - code: "import { focusAfterRemoval, rememberFocus, restoreFocusOnClose } from '@parasolui/ui/restore-focus' const restore = rememberFocus() // before opening restore({ fallback: headerButton }) // after closing // Or on the overlay's root: it remembers when it mounts and gives back when it goes. <div {@attach restoreFocusOnClose()}>…</div> await tick() focusAfterRemoval(removeButtons, index, addField)"
+  - button "Copy the code"

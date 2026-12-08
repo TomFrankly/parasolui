@@ -1,0 +1,9 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - button "Open Settings"
+    - paragraph: "Open Settings, then press ↓. Nothing happens: the button you pressed is gone and focus fell to the page. You Tab past Back to reach the rows."
+  - figure "Do":
+    - text: ""
+    - button "Open Settings"
+    - paragraph: Open Settings, then press ↓. Focus is already in the list, with no row lit. The first ↓ shows the cursor on General, the next moves it. Back returns focus to the button.

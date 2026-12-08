@@ -1,0 +1,9 @@
+- listbox:
+  - option "Linear"
+  - option "Ease"
+  - option "Ease in"
+  - option "Ease out"
+  - option "Ease in-out"
+  - option "Back in"
+  - option "Back out"
+  - option "Back in-out"

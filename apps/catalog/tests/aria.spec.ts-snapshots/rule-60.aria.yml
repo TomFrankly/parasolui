@@ -1,0 +1,14 @@
+- main:
+  - radiogroup "Scheme":
+    - radio "Light" [checked]
+    - radio "Dark"
+  - paragraph: Everforest Light
+  - paragraph: faithful
+  - text: Strong 7.4 ≥ 4.5 Body 5.9 ≥ 4.5 Muted 5.9 ≥ 4.5 Subtle 5.4 ≥ 4.5 Link 5.4 ≥ 4.5
+  - paragraph: Light
+  - paragraph: standard
+  - text: /Strong \d+\.\d+ ≥ \d+ Body \d+\.\d+ ≥ \d+ Muted 8\.8 ≥ 7 Subtle 5\.7 ≥ 4\.5 Link 5\.9 ≥ 4\.5/
+  - paragraph: High Contrast Light
+  - paragraph: high
+  - text: /Strong \d+\.\d+ ≥ \d+ Body \d+\.\d+ ≥ \d+ Muted \d+\.\d+ ≥ \d+ Subtle 8\.1 ≥ 7 Link 8\.1 ≥ 7/
+  - paragraph: Each number is that role’s contrast on its theme’s page, then the floor it must keep. Faithful lets the palette pull the ladder in, yet no role goes under 4.5. Standard spreads the ladder out. High raises every floor.

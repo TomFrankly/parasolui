@@ -1,0 +1,8 @@
+- main:
+  - text: Image
+  - combobox "How the image sits in the frame": Inset
+  - switch "Break the link"
+  - text: Break the link
+  - img "A hill under the sun"
+  - text: Avatar Thumbnail Failed No src
+  - paragraph: "Switch between Inset and Bleed and watch the hero’s edges. Break the link: each frame keeps its size and shows the fallback icon. Double-click the hero to open it large; the thumbnails stand for a row, so they don’t."

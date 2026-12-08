@@ -1,0 +1,17 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - radiogroup "Views":
+      - radio "All" [checked]
+    - button "All options"
+    - button "Filter"
+    - searchbox "Search the crowded bar"
+    - paragraph: "/The tab is \\d+, the chevron \\d+ and the search \\d+: the fills don't line up, and the search crowds the bar's edges\\./"
+  - figure "Do":
+    - text: ""
+    - radiogroup "Views":
+      - radio "All" [checked]
+    - button "All options"
+    - button "Filter"
+    - button "Search this bar"
+    - paragraph: /The bar sets one height, \d+, so every fill is the same box\. Search is the magnifier until it’s clicked, then eases open to a bare field\./

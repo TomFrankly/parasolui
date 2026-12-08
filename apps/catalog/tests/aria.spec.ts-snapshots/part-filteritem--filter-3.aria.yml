@@ -1,0 +1,27 @@
+- dialog "Filter":
+  - text: Match
+  - 'button "Match: any"'
+  - text: of these
+  - button "Group options"
+  - 'button "Property: Owner"'
+  - 'button "Test: is"'
+  - textbox "Value": Ana
+  - button "Rule options"
+  - text: Match
+  - 'button "Match: all"'
+  - text: of these
+  - button "Group options"
+  - 'button "Property: Owner"'
+  - 'button "Test: is"'
+  - textbox "Value": Tom
+  - button "Rule options"
+  - 'button "Property: Hours"'
+  - 'button "Test: <"'
+  - spinbutton "Value": "3"
+  - button "Rule options"
+  - button "Add a rule"
+  - button "Add a rule"
+  - button "Add a group"
+  - button "Add a rule"
+  - button "Add a group"
+  - button "Clear all filters"

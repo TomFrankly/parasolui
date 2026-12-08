@@ -1,0 +1,3 @@
+- listbox:
+  - option "Small"
+  - option "Medium" [selected]

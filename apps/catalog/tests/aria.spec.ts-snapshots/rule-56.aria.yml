@@ -1,0 +1,17 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - tablist "Sections, selected in bold":
+      - tab "Overview" [selected]
+      - tab "Activity"
+      - tab "Members"
+      - tab "Billing"
+    - paragraph: "Selected is a heavier weight. Bold text is wider, so each pick moves the tabs after it: watch the mark at the end."
+  - figure "Do":
+    - text: ""
+    - tablist "Sections, selected with a fill":
+      - tab "Overview" [selected]
+      - tab "Activity"
+      - tab "Members"
+      - tab "Billing"
+    - paragraph: Selected is a fill and a stronger text colour. The weight never changes, so nothing moves.

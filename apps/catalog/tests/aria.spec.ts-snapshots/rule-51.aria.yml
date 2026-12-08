@@ -1,0 +1,9 @@
+- main:
+  - figure "Don’t":
+    - text: /Don’t Databases \d+/
+    - searchbox "Search databases by name"
+    - paragraph: "Look down the left edge: the magnifier sits further in than the database icon, the search row is narrower than the bar above, and one has square corners."
+  - figure "Do":
+    - text: /Do Databases \d+/
+    - searchbox "Search databases by name"
+    - paragraph: Both bars have the same side padding and the same radius. The database icon and the magnifier start at one x, and the two right edges meet.

@@ -1,0 +1,15 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - listbox "Folders, tight fill":
+      - option "Inbox"
+      - option "Drafts" [selected]
+      - option "Sent"
+    - paragraph: The fill stops at the icon and the last letter. It reads as a box clipped around the text.
+  - figure "Do":
+    - text: ""
+    - listbox "Folders, padded fill":
+      - option "Inbox"
+      - option "Drafts" [selected]
+      - option "Sent"
+    - paragraph: The fill runs the row’s padding (0.5rem) past the icon and the label, and spans the row.

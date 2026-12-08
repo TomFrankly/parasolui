@@ -1,0 +1,13 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - button "Undo"
+    - button "Redo"
+    - button "Pin"
+    - paragraph: "The browser’s own tooltip: its look, its delay, the shortcut typed into the text, and nothing at all when you Tab to a button."
+  - figure "Do":
+    - text: ""
+    - button "Undo"
+    - button "Redo"
+    - button "Pin"
+    - paragraph: "/The kit tooltip: \\d+[hmsp]+ the first time, then at once on the next button; the shortcut as key chips; and it shows on keyboard focus\\./"

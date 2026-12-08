@@ -1,0 +1,4 @@
+- main:
+  - button "Flow"
+  - text: "Last action: nothing yet. Not pinned, sorted by date."
+  - paragraph: Open it and pick a row, with the pointer or ↑ ↓ and ↵. An action closes the menu; the checkbox and the sort rows keep it open so you can set several.

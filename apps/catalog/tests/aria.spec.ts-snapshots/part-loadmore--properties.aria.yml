@@ -1,0 +1,11 @@
+- dialog "Properties":
+  - searchbox "Find a property"
+  - text: Shown
+  - button "Hide all"
+  - text: Order Status
+  - button "Hide Status" [pressed]
+  - text: Customer
+  - button "Hide Customer" [pressed]
+  - text: Total
+  - button "Hide Total" [pressed]
+  - button "New property"

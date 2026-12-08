@@ -1,0 +1,4 @@
+- main:
+  - text: New Beta v2.4 3 errors Ghost Link Inbox
+  - button /Mark one as read, \d+ unread/
+  - paragraph: "The six variants. The Inbox count has an onclick, so it is a button: press it to mark one as read."

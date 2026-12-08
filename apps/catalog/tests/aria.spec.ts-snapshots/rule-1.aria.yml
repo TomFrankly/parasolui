@@ -1,0 +1,7 @@
+- main:
+  - figure "Don’t":
+    - text: Don’t Drop a file here
+    - paragraph: A dashed edge is the usual way to say “drop here”. It is never used.
+  - figure "Do":
+    - text: Do Drop a file here
+    - paragraph: "A solid fill. Point at it: the fill and edge change, which is the “drop here” signal."

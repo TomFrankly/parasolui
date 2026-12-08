@@ -1,0 +1,20 @@
+- main:
+  - textbox "A shortcut":
+    - /placeholder: ⌥R or Alt+R
+    - text: ⌥R
+  - button "⌥R"
+  - button "Ctrl+Alt+D"
+  - button "⌘↵"
+  - button "esc"
+  - button "shift+space"
+  - code: shortcutKeys('⌥R')
+  - code: "['⌥', 'R']"
+  - text: ⌥ R
+  - code: keyCap('r'), keyCap('enter'), keyCap('escape')
+  - code: "'R', '↵', 'esc'"
+  - code: chordKeys('p', isMacOs())
+  - code: "['⌃', '⇧', 'P']"
+  - text: isMacOs() is true
+  - code: matchesShortcut('⌥R', event)
+  - button "Focus me, then press it"
+  - paragraph: "Type a shortcut the Mac way (⌥R) or spelled out (Alt+R), or pick one. Then click the last button and press keys: it says true only for the same key with exactly the same modifiers."

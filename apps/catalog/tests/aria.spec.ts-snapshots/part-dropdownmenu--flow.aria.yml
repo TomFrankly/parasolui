@@ -1,0 +1,13 @@
+- menu:
+  - menuitem "Rename F2"
+  - menuitem "Duplicate ⌘ D"
+  - separator
+  - menuitemcheckbox "Pinned to the top"
+  - separator
+  - group "Sort captures by":
+    - text: ""
+    - menuitemradio "Date" [checked]
+    - menuitemradio "Title"
+    - menuitemradio "Site"
+  - separator
+  - menuitem "Delete"

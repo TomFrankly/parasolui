@@ -1,0 +1,11 @@
+- main:
+  - code: "import { PictureBrowser, type PictureGroup, type PictureItem } from '@parasolui/ui/picture-browser' const items: PictureItem[] = [ { id: 'sage', name: 'Sage', background: 'var(--parasol-hue-green-tint)' }, { id: 'beach', name: 'Beach', image: beachUrl }, // `drawn` is a {#snippet drawn(item)} in the markup { id: 'drawn', name: 'Drawn', picture: drawn }, { id: 'oak', name: 'Oak', image: oakUrl, disabled: true }, ] // label is optional: leave it out for one unnamed group const groups: PictureGroup[] = [{ label: 'Desks', items }] <PictureBrowser label=\"Desk\" {groups} selected={look} onSelect={(id) => (look = id)} />"
+  - button "Copy the code"
+  - listbox "Item kinds":
+    - group "One group":
+      - text: ""
+      - 'option "background: a colour" [selected]'
+      - 'option "background: a gradient"'
+      - 'option "drawn picture: a snippet"'
+      - option "disabled" [disabled]
+  - paragraph: "Each tile is named for the field that draws it. A snippet gets its item, here to print the id. `image` takes a URL and covers the picture."

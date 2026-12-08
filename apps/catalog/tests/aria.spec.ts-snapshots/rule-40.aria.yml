@@ -1,0 +1,7 @@
+- main:
+  - figure "Don’t":
+    - text: Don’t Roadmap Design Synced Billing fix Bug Failed Launch post Writing Syncing
+    - paragraph: Kinds are all grey, so they read only by word; states are coloured tags, so the red “Bug” label and the red “Failed” state look like the same thing.
+  - figure "Do":
+    - text: Do Roadmap Design Synced Billing fix Bug Failed Launch post Writing Syncing
+    - paragraph: A kind is a Tag in a hue. A state is a StatusBadge with a dot. “Bug” is red and still isn’t read as an error.

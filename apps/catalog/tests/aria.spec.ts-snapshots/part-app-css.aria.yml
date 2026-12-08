@@ -1,0 +1,20 @@
+- main:
+  - text: any control
+  - button "A kit Button"
+  - code: .parasol-focus
+  - checkbox "Star this"
+  - code: .parasol-focus-inset
+  - listbox "Folders":
+    - option "Inbox" [selected]
+    - option "Drafts"
+    - option "Sent"
+  - code: "[data-focus-park]"
+  - listbox "A list that only holds focus":
+    - option "Takes focus,"
+    - option "draws no ring"
+  - code: .parasol-focus-within
+  - text: To
+  - textbox "To": ada@example.com
+  - paragraph: Press Tab to walk down the list. The ring sits outside the first two, inside each folder row (the list clips), nowhere on the parked box, and around the whole “To” field. Click the field instead and no ring shows.
+  - code: "/* parasol.css imports it for you. On its own, after kit.css: */ @import '@parasolui/ui/styles/kit.css'; @import '@parasolui/ui/styles/app.css'; <div class=\"row parasol-focus-inset\" role=\"option\" tabindex=\"0\">Inbox</div>"
+  - button "Copy the code"

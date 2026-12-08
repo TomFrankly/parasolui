@@ -1,0 +1,12 @@
+- main:
+  - text: phone Under 720px One pane at a time. The sidebar is a drawer. compact Under 1100px Side by side. The sidebar starts as a rail. wide 1100px and up Side by side. The sidebar starts open. Window width 1280px
+  - code: viewport.size
+  - text: wide
+  - code: viewport.phone
+  - text: "false"
+  - code: viewport.compact
+  - text: "false"
+  - paragraph:
+    - text: Resize the window. The class changes as the width crosses 720px and 1100px.
+    - code: compact
+    - text: is true on a phone too.

@@ -1,0 +1,22 @@
+{
+	"extends": "@tsconfig/svelte/tsconfig.json",
+	"compilerOptions": {
+		"target": "ESNext",
+		"module": "ESNext",
+		"moduleResolution": "bundler",
+		"resolveJsonModule": true,
+		"verbatimModuleSyntax": true,
+		"isolatedModules": true,
+		"allowJs": true,
+		"checkJs": true,
+		"strict": false,
+		"noImplicitAny": true,
+		"strictFunctionTypes": true,
+		"strictBindCallApply": true,
+		"noImplicitThis": true,
+		"alwaysStrict": true,
+		"types": ["vite/client", "node", "vitest/globals"]
+	},
+	"include": ["packages/tokens/**/*.ts", "packages/ui/**/*.ts", "packages/ui/**/*.svelte", "packages/markup/src/**/*.ts", "packages/markup/src/**/*.svelte", "apps/*/src/**/*.ts", "apps/*/src/**/*.svelte", "packages/views/src/**/*.ts", "packages/views/src/**/*.svelte", "packages/editor/src/**/*.ts", "packages/editor/src/**/*.svelte", "packages/sources/src/**/*.ts", "packages/uploads/src/**/*.ts", "packages/tree/src/**/*.ts", "packages/security/src/**/*.ts", "packages/tasks/src/**/*.ts", "packages/tasks/src/**/*.svelte", "packages/formula/src/**/*.ts", "packages/formula/src/**/*.svelte", "*.d.ts"],
+	"exclude": ["packages/tokens/build/**/*.test.ts"]
+}

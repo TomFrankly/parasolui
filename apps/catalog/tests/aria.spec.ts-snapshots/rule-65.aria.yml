@@ -1,0 +1,32 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - group "Time":
+      - text: ""
+      - radiogroup "Time format":
+        - radio /\d+-hour/ [checked]
+        - radio /\d+-hour/
+    - group "Effects":
+      - text: ""
+      - radiogroup "Effects":
+        - radio "Off"
+        - radio "Subtle" [checked]
+        - radio "Full"
+    - group "Sounds":
+      - text: ""
+      - radiogroup "Sounds":
+        - radio "On" [checked]
+        - radio "Off"
+    - paragraph: Each row that picks from options has a switcher. Rows crowd as options grow, and Sounds uses one for plain on and off.
+  - figure "Do":
+    - text: ""
+    - group "Time":
+      - text: ""
+      - combobox "Time format": /\d+-hour/
+    - group "Effects":
+      - text: ""
+      - combobox "Effects": Subtle
+    - group "Sounds":
+      - text: ""
+      - switch "Sounds" [checked]
+    - paragraph: "Rows that pick from options use the same dropdown. On and off is the Switch. Change one: both sides share the values."

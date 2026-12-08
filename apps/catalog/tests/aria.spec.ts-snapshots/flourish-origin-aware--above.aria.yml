@@ -1,0 +1,5 @@
+- menu:
+  - menuitem "Rename"
+  - menuitem "Duplicate"
+  - menuitem "Move to…"
+  - menuitem "Archive"

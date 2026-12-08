@@ -1,0 +1,5 @@
+- dialog "Accent color":
+  - 'slider "Accent color: saturation and brightness"'
+  - 'slider "Accent color: hue"'
+  - button "Pick from Screen"
+  - 'textbox "Accent color: hex code"': 2563EB

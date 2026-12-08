@@ -1,0 +1,11 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - button "Reference Shots"
+    - paragraph: The Shots page
+    - paragraph: The menu stays open over the page after the pick, so the page it switched to is hidden until another click.
+  - figure "Do":
+    - text: ""
+    - button "Reference Shots"
+    - paragraph: The Shots page
+    - paragraph: The menu closes on the pick, so the page it switched to shows at once.

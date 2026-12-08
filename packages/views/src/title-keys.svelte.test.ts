@@ -1,0 +1,66 @@
+// Keys that end typing a title: Enter keeps it and moves down; Shift+Enter keeps it and starts a
+// new row below, in the same group, title ready; ⌘Enter keeps it and opens the row's page.
+import '@testing-library/jest-dom/vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/svelte'
+import { MemorySource } from './sources/memory.svelte'
+import { ViewModel } from './view-model.svelte'
+import { makeView } from './core/view'
+import type { Field } from './core/model'
+import CellEditor from './parts/CellEditor.svelte'
+import { loadAll } from './load-all'
+
+// The layouts, the page's editor and the rich text field load on first use; these tests draw them at once.
+beforeAll(loadAll)
+
+afterEach(cleanup)
+
+const FIELDS: Field[] = [
+	{ id: 'name', name: 'Name', type: 'text', primary: true },
+	{ id: 'kind', name: 'Kind', type: 'text' },
+]
+function make() {
+	const s = new MemorySource(structuredClone(FIELDS), [
+		{ id: 'a', values: { name: 'A', kind: 'x' } },
+		{ id: 'b', values: { name: 'B', kind: 'y' } },
+	])
+	const view = $state(makeView(s.fields))
+	view.group = { field: 'kind', collapsed: [] }
+	return { s, vm: new ViewModel(s, view) }
+}
+
+describe('title keys', () => {
+	it('CellEditor hands back new on Shift+Enter and open on ⌘Enter, in a title only', async () => {
+		const oncommit = vi.fn()
+		const field = FIELDS[0]
+		const first = render(CellEditor, { field, value: 'A', title: true, oncommit, oncancel: () => {} })
+		await fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter', shiftKey: true })
+		expect(oncommit).toHaveBeenLastCalledWith('A', 'new')
+		first.unmount()
+		render(CellEditor, { field, value: 'A', title: true, oncommit, oncancel: () => {} })
+		await fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter', metaKey: true })
+		expect(oncommit).toHaveBeenLastCalledWith('A', 'open')
+		cleanup()
+		render(CellEditor, { field: FIELDS[1], value: 'x', oncommit, oncancel: () => {} })
+		await fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter', shiftKey: true })
+		expect(oncommit).toHaveBeenLastCalledWith('x', 'up')
+	})
+
+	it('Shift+Enter in a title starts a new row below, in its group', async () => {
+		const { s, vm } = make()
+		vm.startEdit({ row: 'a', field: 'name' })
+		vm.commitEdit('A2', 'new')
+		expect(s.cell('a', 'name').value).toBe('A2')
+		const made = s.rows[1]
+		expect(made).not.toBe('b')
+		expect(s.cell(made, 'kind').value).toBe('x')
+		expect(vm.sel.rows).toEqual([made])
+	})
+
+	it('⌘Enter in a title opens the row', () => {
+		const { vm } = make()
+		vm.startEdit({ row: 'b', field: 'name' })
+		vm.commitEdit('B', 'open')
+		expect(vm.opened).toBe('b')
+	})
+})

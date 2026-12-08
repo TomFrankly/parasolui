@@ -1,0 +1,10 @@
+- main:
+  - button "Flow"
+  - button "Clicked 0 times"
+  - paragraph: "Flow type: Capture. Last action: nothing yet."
+  - list:
+    - listitem: "Open the menu and point at “Flow type”: nothing opens. Click it (or press → or Enter)."
+    - listitem: "Point at “Move to”, at other rows, off the menu: the submenu stays, and “Move to” doesn’t take over."
+    - listitem: "Click a row of the first menu: only the submenu closes, and the row doesn’t run."
+    - listitem: "Open the submenu again and click the counter button: the whole menu closes and the count stays."
+    - listitem: Escape closes the submenu, then the menu. ← closes the submenu.

@@ -1,0 +1,12 @@
+- main:
+  - listbox "Actions":
+    - option "Rename" [selected]
+    - option "Duplicate"
+    - option "Move to…"
+    - option "Share"
+    - option "Export"
+    - option "Archive"
+    - option "Delete"
+  - code: data-pointer-idle
+  - text: set In control The keyboard onhover calls 0
+  - paragraph: "Move the pointer over the list: the attribute goes and the row under it is active. Now press a key, or scroll the list with the wheel and keep the mouse still: the attribute is back, and the row that slid under the pointer stays plain."

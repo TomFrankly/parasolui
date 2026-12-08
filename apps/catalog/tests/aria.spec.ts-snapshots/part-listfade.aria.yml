@@ -1,0 +1,19 @@
+- main:
+  - listbox "Months":
+    - option "January" [selected]
+    - option "February"
+    - option "March"
+    - option "April"
+    - option "May"
+    - option "June"
+    - option "July"
+    - option "August"
+    - option "September"
+    - option "October"
+    - option "November"
+    - option "December"
+  - code: data-fade-top
+  - text: not set
+  - code: data-fade-bottom
+  - text: set Selected January
+  - paragraph: "Click the list and hold ↓. An end fades only while rows are clipped there, and the next month always peeks under the fade. At December the bottom fade goes: that is the end."

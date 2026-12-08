@@ -1,0 +1,5 @@
+- listbox:
+  - option "Bottom" [selected]
+  - option "Top"
+  - option "Left"
+  - option "Right"

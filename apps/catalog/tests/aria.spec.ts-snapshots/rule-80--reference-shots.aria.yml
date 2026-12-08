@@ -1,0 +1,5 @@
+- menu:
+  - group:
+    - menuitemradio "Shots" [checked]
+    - menuitemradio "Clips"
+    - menuitemradio "Games"

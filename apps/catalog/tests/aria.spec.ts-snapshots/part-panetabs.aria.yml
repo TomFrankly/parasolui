@@ -1,0 +1,23 @@
+- main:
+  - slider "Width of the panes"
+  - paragraph: Fill, no icons, "N more" (the defaults). The chosen tab always shows; folded tabs are in the menu.
+  - tablist "Inspector":
+    - tab "Details" [selected]
+    - tab "Usage"
+    - tab "Prompt"
+  - button "2 more tabs"
+  - tabpanel "Details": "Fill: Details"
+  - paragraph: "Underline with icons: a dock's tabs. It breaks rule 6, so only where a pane asks for it."
+  - tablist "Inspector, underline":
+    - tab "Details" [selected]
+    - tab "Usage"
+  - button "3 more tabs"
+  - tabpanel "Details": "Underline: Details"
+  - paragraph: "/Scroll: the row scrolls sideways with a fade on each side that has more, and the next tab peeks \\(rule \\d+\\)\\./"
+  - tablist "Inspector, scrolling":
+    - tab "Details" [selected]
+    - tab "Usage"
+    - tab "Prompt"
+    - tab "History"
+    - tab "Notes"
+  - tabpanel "Details": "Scroll: Details"

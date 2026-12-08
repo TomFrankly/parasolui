@@ -1,0 +1,29 @@
+- main:
+  - text: ts
+  - code: "/1 type Rune = '\\$state' \\| '\\$derived' \\| '\\$effect' 2 3 \\/\\*\\* How many times each rune shows up in a component\\. \\*\\/ 4 export function countRunes\\(source: string\\): Map<Rune, number> \\{ 5 const counts = new Map<Rune, number>\\(\\) 6 for \\(const match of source\\.matchAll\\(\\/\\\\\\$\\(state\\|derived\\|effect\\)\\\\\\(\\/g\\)\\) \\{ 7 const rune = `\\$\\$\\{match\\[1\\]\\}` as Rune 8 counts\\.set\\(rune, \\(counts\\.get\\(rune\\) \\?\\? 0\\) \\+ 1\\) 9 \\} \\d+ return counts \\/\\/ e\\.g\\. \\{ '\\$state' => 2 \\} \\d+ \\}/"
+  - toolbar "ts code":
+    - button "Copy code"
+    - button "Unwrap lines"
+  - text: svelte
+  - code: "/1 <script lang=\"ts\"> 2 let count = \\$state\\(0\\) 3 const doubled = \\$derived\\(count \\* 2\\) 4 <\\/script> 5 6 <button onclick=\\{\\(\\) => count\\+\\+\\}>Clicked \\{count\\} times \\(\\{doubled\\}\\)<\\/button> 7 8 <style> 9 button \\{ color: var\\(--accent\\); \\} \\d+ <\\/style>/"
+  - toolbar "svelte code":
+    - button "Copy code"
+    - button "Unwrap lines"
+  - text: bash
+  - code: /npx tsx debounce\.ts --wait \d+ --log "a long argument that runs past the edge of the block when lines aren't wrapped"/
+  - toolbar "bash code":
+    - button "Copy code"
+    - button "Unwrap lines"
+  - text: ts
+  - code: "/1 \\/\\*\\* 2 \\* A small undo history for any value: push changes, step back and forward, 3 \\* and merge quick edits \\(typing\\) into one step so Undo feels natural\\. 4 \\*\\/ 5 export type HistoryOptions = \\{ 6 \\/\\*\\* Most steps kept; the oldest fall off first\\. \\*\\/ 7 limit\\?: number 8 \\/\\*\\* Edits closer together than this \\(ms\\) merge into one step\\. \\*\\/ 9 mergeWithin\\?: number \\d+ \\} \\d+ \\d+ type Step<T> = \\{ value: T; at: number; label\\?: string \\} \\d+ \\d+ export class History<T> \\{ \\d+ #past: Step<T>\\[\\] = \\[\\] \\d+ #future: Step<T>\\[\\] = \\[\\] \\d+ #present: Step<T> \\d+ readonly #limit: number \\d+ readonly #mergeWithin: number \\d+ \\d+ constructor\\(initial: T, \\{ limit = \\d+, mergeWithin = \\d+ \\}: HistoryOptions = \\{\\}\\) \\{ \\d+ this\\.#present = \\{ value: initial, at: 0 \\} \\d+ this\\.#limit = limit \\d+ this\\.#mergeWithin = mergeWithin \\d+ \\} \\d+ \\d+ get value\\(\\): T \\{ \\d+ return this\\.#present\\.value \\d+ \\} \\d+ \\d+ get canUndo\\(\\): boolean \\{ \\d+ return this\\.#past\\.length > 0 \\d+ \\} \\d+ \\d+ get canRedo\\(\\): boolean \\{ \\d+ return this\\.#future\\.length > 0 \\d+ \\} \\d+ \\d+ \\/\\*\\* Record a new value\\. A label names the step in an undo menu\\. \\*\\/ \\d+ push\\(value: T, label\\?: string, now = Date\\.now\\(\\)\\): void \\{ \\d+ if \\(Object\\.is\\(value, this\\.#present\\.value\\)\\) return \\d+ const merge = label === this\\.#present\\.label && now - this\\.#present\\.at < this\\.#mergeWithin \\d+ if \\(!merge\\) \\{ \\d+ this\\.#past\\.push\\(this\\.#present\\) \\d+ if \\(this\\.#past\\.length > this\\.#limit\\) this\\.#past\\.shift\\(\\) \\d+ \\} \\d+ this\\.#present = \\{ value, at: now, label \\} \\d+ this\\.#future = \\[\\] \\d+ \\} \\d+ \\d+ undo\\(\\): T \\{ \\d+ const step = this\\.#past\\.pop\\(\\) \\d+ if \\(step\\) \\{ \\d+ this\\.#future\\.push\\(this\\.#present\\) \\d+ this\\.#present = step \\d+ \\} \\d+ return this\\.#present\\.value \\d+ \\} \\d+ \\d+ redo\\(\\): T \\{ \\d+ const step = this\\.#future\\.pop\\(\\) \\d+ if \\(step\\) \\{ \\d+ this\\.#past\\.push\\(this\\.#present\\) \\d+ this\\.#present = step \\d+ \\} \\d+ return this\\.#present\\.value \\d+ \\} \\d+ \\d+ \\/\\*\\* Labels of the steps Undo would walk back through, newest first\\. \\*\\/ \\d+ labels\\(\\): string\\[\\] \\{ \\d+ return this\\.#past\\.map\\(\\(step\\) => step\\.label \\?\\? 'Edit'\\)\\.reverse\\(\\) \\d+ \\} \\d+ \\} \\d+ \\d+ \\/\\/ Usage \\d+ const text = new History\\('', \\{ mergeWithin: \\d+ \\}\\) \\d+ text\\.push\\('H', 'Typing'\\) \\d+ text\\.push\\('Hi', 'Typing'\\) \\/\\/ merges with the step above \\d+ text\\.push\\('Hi!', 'Punctuation'\\) \\d+ console\\.log\\(text\\.undo\\(\\), text\\.canRedo\\) \\/\\/ \"Hi\" true/"
+  - button /Show all \d+ lines/
+  - toolbar "ts code":
+    - button "Copy code"
+    - button "Unwrap lines"
+    - button "Expand"
+  - paragraph:
+    - text: Grammars load the first time a language shows up. Lines are numbered (
+    - code: lineNumbers
+    - text: ", on by default; a one-line block shows none), and the line under the pointer tints. Rest on a block for its bar. The last starts collapsed ("
+    - code: collapsed
+    - text: ); “Show all” or Expand opens it. In a chat leave blocks expanded.

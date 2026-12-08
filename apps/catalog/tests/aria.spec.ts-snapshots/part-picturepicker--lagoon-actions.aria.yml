@@ -1,0 +1,8 @@
+- menu:
+  - menuitem "Look closer Space"
+  - separator
+  - menuitem "Select"
+  - separator
+  - menuitem "Copy image"
+  - separator
+  - menuitem "Download"

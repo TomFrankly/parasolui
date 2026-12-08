@@ -1,0 +1,6 @@
+- main:
+  - button "Move the row down"
+  - button /Say “\d+ results”/
+  - button "Fail (assertive)"
+  - text: Nothing has been announced since this example opened.
+  - paragraph: "/Press a button\\. Nothing changes on screen except this log, which shows the text as it lands in the hidden live region\\. Press “\\d+ results” twice: the same words are said twice, because the region is emptied first\\. Polite waits for a pause; assertive interrupts, so keep it for errors\\./"

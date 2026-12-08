@@ -1,0 +1,11 @@
+- main:
+  - switch "Balanced and pretty wrap" [checked]
+  - text: Balanced & pretty wrap
+  - heading "Delete this workspace and everything in it for good?" [level=3]
+  - paragraph: The pages, the flows and the history all go with it, and the people you shared it with lose their access too.
+  - list:
+    - listitem: Anyone with a link to one of its pages will see that the page is gone.
+  - paragraph:
+    - text: "Drag the box’s bottom right corner to change its width, and flip the switch at each width. On, the heading splits into lines of about the same length, and the paragraph and the list item avoid ending on one short word. Off is the catalog as it loads: this stylesheet is not part of it, so the switch adds the real"
+    - code: text-wrap.css
+    - text: for this box only.

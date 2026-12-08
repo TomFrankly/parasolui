@@ -1,0 +1,18 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - list:
+      - listitem: Tokens
+      - listitem: Editor modes
+      - listitem: Logs
+      - listitem: Experiments
+    - paragraph: Editor modes has an icon name, but the icon isn’t in the bundle, so the row shows a gap.
+  - figure "Do":
+    - text: ""
+    - list:
+      - listitem: Tokens
+      - listitem: Editor modes
+      - listitem: Logs
+      - listitem: Experiments
+    - paragraph: Every tool shows an icon, and each one is in the set the app ships.
+  - paragraph: "An illustration: the rule is about the Dev Tools panel in a browser extension."

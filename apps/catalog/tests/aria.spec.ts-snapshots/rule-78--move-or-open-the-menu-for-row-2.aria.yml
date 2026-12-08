@@ -1,0 +1,16 @@
+- menu:
+  - menuitem "Open ↵"
+  - menuitem "Open as a page"
+  - menuitem "Rename F2"
+  - separator
+  - menuitem "Edit property"
+  - separator
+  - menuitem "Copy ⌘ C"
+  - menuitem "Clear typed values ⌫"
+  - separator
+  - menuitem "New row above"
+  - menuitem "New row below"
+  - menuitem "Duplicate ⌘ ⇧ D"
+  - menuitem "Hide"
+  - separator
+  - menuitem "Delete"

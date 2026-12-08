@@ -1,0 +1,11 @@
+- main:
+  - article:
+    - img "Lighthouse at dusk"
+    - toolbar "Cover":
+      - button "Change"
+      - button "Reposition"
+      - button "Cover actions"
+    - heading "Field notes" [level=3]
+    - paragraph: Drafting · updated today
+  - figure "The same cover on a card": On a card
+  - paragraph: "/\\{\"title\":\"Lighthouse at dusk\",\"focus\":\\[\\d+\\.\\d+,0\\.4\\]\\}/"

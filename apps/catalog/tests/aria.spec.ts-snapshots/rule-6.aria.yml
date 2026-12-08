@@ -1,0 +1,17 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - listbox "Folders, selected with a line":
+      - option "Inbox"
+      - option "Drafts" [selected]
+      - option "Sent"
+      - option "Archive"
+    - paragraph: "Selected is a line. Point at the selected row: the hover repaints it and the selection is gone."
+  - figure "Do":
+    - text: ""
+    - listbox "Folders, selected with a fill":
+      - option "Inbox"
+      - option "Drafts" [selected]
+      - option "Sent"
+      - option "Archive"
+    - paragraph: "Selected is the stronger tint. Point at it: it keeps its fill, and only the other rows take the hover."

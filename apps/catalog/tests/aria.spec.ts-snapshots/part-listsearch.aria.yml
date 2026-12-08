@@ -1,0 +1,14 @@
+- main:
+  - combobox "Search contacts" [expanded]
+  - listbox "Contacts":
+    - option /Ada Okafor \d+ \d+/ [selected]
+    - option /Ben Lindqvist \d+ \d+/
+    - option /Chloe Tran \d+ \d+/
+    - option /Dev Malhotra \d+ \d+/
+    - option /Elena Rossi \d+ \d+/
+    - option /Farid Haddad \d+ \d+/
+    - option /Grace Kim \d+ \d+/
+    - option /Hugo Martin \d+ \d+/
+    - option /Ines Duarte \d+ \d+/
+    - option /Jonas Weber \d+ \d+/
+  - paragraph: Type in the field, then press ↑ ↓ and ↵ without leaving it. Esc clears the text; the × shows only while there is some. The catalog’s own search above its list is this part too, with the / key that focuses it.

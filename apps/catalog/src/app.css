@@ -1,0 +1,25 @@
+/*
+  The catalog's styles: Tailwind, then everything the kit needs (tokens, kit rules, scrollbars,
+  the focus ring, Geist) from one import.
+*/
+@import 'tailwindcss' source('.');
+@import '@parasolui/ui/styles/parasol.css';
+@import '@parasolui/views/styles/views.css';
+/* Test files hold no classes the catalog shows, and a change to a file Tailwind reads reloads the open page. */
+@source not './**/*.test.ts';
+@source not './**/*.test.svelte';
+
+* {
+	box-sizing: border-box;
+}
+html,
+body {
+	margin: 0;
+	height: 100%;
+	overflow: hidden;
+	overscroll-behavior: none;
+	font-family: var(--font-family), sans-serif;
+	-webkit-font-smoothing: antialiased;
+	background: var(--background);
+	color: var(--foreground);
+}

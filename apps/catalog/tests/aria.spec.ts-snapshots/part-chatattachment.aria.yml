@@ -1,0 +1,8 @@
+- main:
+  - text: /Quarterly report with a very long file name \.pdf \d+ KB/
+  - button "Remove Quarterly report with a very long file name.pdf"
+  - text: screenshot .png 1.7 MB
+  - button "Remove screenshot.png"
+  - text: notes .md 2 KB
+  - button "Remove notes.md"
+  - text: /sent-diagram \.svg \d+ KB/

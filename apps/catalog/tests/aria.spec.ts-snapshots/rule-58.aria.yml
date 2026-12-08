@@ -1,0 +1,17 @@
+- main:
+  - text: Pane width
+  - slider "Pane width"
+  - paragraph: "Don’t: the toolbar wraps"
+  - radiogroup "Layout (wraps)":
+    - radio "List" [checked]
+    - radio "Table"
+    - radio "Gallery"
+  - button "Filter"
+  - button "New entry"
+  - paragraph: "Do: short forms when it is narrow"
+  - radiogroup "Layout":
+    - radio "List" [checked]
+    - radio "Table"
+    - radio "Gallery"
+  - button "Filter"
+  - button "New entry"

@@ -1,0 +1,7 @@
+- main:
+  - figure "Don’t":
+    - text: Don’t Collections Drafts Articles Notes Path ~/Writing/Drafts
+    - paragraph: "Drag across the pane: “Collections” and the folder rows highlight like text in a document."
+  - figure "Do":
+    - text: Do Collections Drafts Articles Notes Path ~/Writing/Drafts
+    - paragraph: "Drag across the pane: nothing in the chrome highlights. The path, marked data-selectable, still selects to copy."

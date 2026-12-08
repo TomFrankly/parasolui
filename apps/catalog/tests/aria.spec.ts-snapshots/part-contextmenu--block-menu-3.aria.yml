@@ -1,0 +1,7 @@
+- menu:
+  - menuitem "Duplicate ⌘ D"
+  - menuitem "Move up ⇧ ⌘ ↑"
+  - menuitem "Turn into"
+  - menuitemcheckbox "Pinned"
+  - separator
+  - menuitem "Delete Delete"

@@ -1,0 +1,156 @@
+- main:
+  - switch "Read-only"
+  - text: Read-only
+  - radiogroup "Views":
+    - radio "Team plans" [checked]
+  - button "Team plans options"
+  - button "Properties"
+  - button "Filter"
+  - button "Sort"
+  - button "Group"
+  - button "Search this view"
+  - button "Settings"
+  - button "More"
+  - button "Show sidebar"
+  - heading /June \d+/ [level=2]
+  - radiogroup "Calendar span":
+    - radio "Month" [checked]
+    - radio "Week"
+    - radio "3 days"
+    - radio "Day"
+  - button "Today"
+  - button "Previous month"
+  - button "Next month"
+  - grid /June \d+, by Start/:
+    - row "Sun Mon Tue Wed Thu Fri Sat":
+      - columnheader "Sun"
+      - columnheader "Mon"
+      - columnheader "Tue"
+      - columnheader "Wed"
+      - columnheader "Thu"
+      - columnheader "Fri"
+      - columnheader "Sat"
+    - row /Sunday, May \d+, \d+ Monday, June 1, \d+ Tuesday, June 2, \d+ Wednesday, June 3, \d+ Thursday, June 4, \d+ Friday, June 5, \d+ Saturday, June 6, \d+/:
+      - gridcell /Sunday, May \d+, \d+/:
+        - button /New on Sunday, May \d+, \d+/
+        - text: ""
+      - gridcell /Monday, June 1, \d+/:
+        - button /New on Monday, June 1, \d+/
+        - text: Jun 1
+      - gridcell /Tuesday, June 2, \d+/:
+        - button /New on Tuesday, June 2, \d+/
+        - text: ""
+      - gridcell /Wednesday, June 3, \d+/:
+        - button /New on Wednesday, June 3, \d+/
+        - text: ""
+      - gridcell /Thursday, June 4, \d+/:
+        - button /New on Thursday, June 4, \d+/
+        - text: ""
+      - gridcell /Friday, June 5, \d+/:
+        - button /New on Friday, June 5, \d+/
+        - text: ""
+      - gridcell /Saturday, June 6, \d+/:
+        - button /New on Saturday, June 6, \d+/
+        - text: ""
+    - row /Sunday, June 7, \d+ Monday, June 8, \d+ Tuesday, June 9, \d+ Wednesday, June \d+, \d+ Thursday, June \d+, \d+ Friday, June \d+, \d+ Saturday, June \d+, \d+/:
+      - gridcell /Sunday, June 7, \d+/:
+        - button /New on Sunday, June 7, \d+/
+        - text: ""
+      - gridcell /Monday, June 8, \d+/:
+        - button /New on Monday, June 8, \d+/
+        - text: ""
+      - gridcell /Tuesday, June 9, \d+/:
+        - button /New on Tuesday, June 9, \d+/
+        - text: ""
+        - gridcell "Stand-up notes"
+      - gridcell /Wednesday, June \d+, \d+/:
+        - button /New on Wednesday, June \d+, \d+/
+        - text: ""
+      - gridcell /Thursday, June \d+, \d+/:
+        - button /New on Thursday, June \d+, \d+/
+        - text: ""
+      - gridcell /Friday, June \d+, \d+/:
+        - button /New on Friday, June \d+, \d+/
+        - text: ""
+        - gridcell "Hiring loop"
+      - gridcell /Saturday, June \d+, \d+/:
+        - button /New on Saturday, June \d+, \d+/
+        - text: ""
+    - row /Sunday, June \d+, \d+ Monday, June \d+, \d+ Tuesday, June \d+, \d+ Wednesday, June \d+, \d+ Thursday, June \d+, \d+ Friday, June \d+, \d+ Saturday, June \d+, \d+/:
+      - gridcell /Sunday, June \d+, \d+/:
+        - button /New on Sunday, June \d+, \d+/
+        - text: ""
+        - gridcell "Hiring loop"
+        - gridcell /9:\d+ AM Stand-up/
+      - gridcell /Monday, June \d+, \d+/:
+        - button /New on Monday, June \d+, \d+/
+        - text: ""
+        - gridcell "Design review"
+        - gridcell /\d+:\d+ AM 1:1 with Sam/
+      - gridcell /Tuesday, June \d+, \d+/:
+        - button /New on Tuesday, June \d+, \d+/
+        - text: ""
+        - gridcell /1:\d+ PM Sprint planning/
+        - gridcell /1:\d+ PM Interview/
+      - gridcell /Wednesday, June \d+, \d+/:
+        - button /New on Wednesday, June \d+, \d+/
+        - text: ""
+        - gridcell "Offsite"
+      - gridcell /Thursday, June \d+, \d+/:
+        - button /New on Thursday, June \d+, \d+/
+        - text: ""
+      - gridcell /Friday, June \d+, \d+/:
+        - button /New on Friday, June \d+, \d+/
+        - text: ""
+      - gridcell /Saturday, June \d+, \d+/:
+        - button /New on Saturday, June \d+, \d+/
+        - text: ""
+        - gridcell "Ship 2.4"
+        - gridcell "Write release notes"
+        - button "+2 more"
+    - row /Sunday, June \d+, \d+ Monday, June \d+, \d+ Tuesday, June \d+, \d+ Wednesday, June \d+, \d+ Thursday, June \d+, \d+ Friday, June \d+, \d+ Saturday, June \d+, \d+/:
+      - gridcell /Sunday, June \d+, \d+/:
+        - button /New on Sunday, June \d+, \d+/
+        - text: ""
+      - gridcell /Monday, June \d+, \d+/:
+        - button /New on Monday, June \d+, \d+/
+        - text: ""
+      - gridcell /Tuesday, June \d+, \d+/:
+        - button /New on Tuesday, June \d+, \d+/
+        - text: ""
+      - gridcell /Wednesday, June \d+, \d+/:
+        - button /New on Wednesday, June \d+, \d+/
+        - text: ""
+        - gridcell "Demo day"
+      - gridcell /Thursday, June \d+, \d+/:
+        - button /New on Thursday, June \d+, \d+/
+        - text: ""
+      - gridcell /Friday, June \d+, \d+/:
+        - button /New on Friday, June \d+, \d+/
+        - text: ""
+      - gridcell /Saturday, June \d+, \d+/:
+        - button /New on Saturday, June \d+, \d+/
+        - text: ""
+    - row /Sunday, June \d+, \d+ Monday, June \d+, \d+ Tuesday, June \d+, \d+ Wednesday, July 1, \d+ Thursday, July 2, \d+ Friday, July 3, \d+ Saturday, July 4, \d+/:
+      - gridcell /Sunday, June \d+, \d+/:
+        - button /New on Sunday, June \d+, \d+/
+        - text: ""
+      - gridcell /Monday, June \d+, \d+/:
+        - button /New on Monday, June \d+, \d+/
+        - text: ""
+      - gridcell /Tuesday, June \d+, \d+/:
+        - button /New on Tuesday, June \d+, \d+/
+        - text: ""
+      - gridcell /Wednesday, July 1, \d+/:
+        - button /New on Wednesday, July 1, \d+/
+        - text: Jul 1
+      - gridcell /Thursday, July 2, \d+/:
+        - button /New on Thursday, July 2, \d+/
+        - text: ""
+      - gridcell /Friday, July 3, \d+/:
+        - button /New on Friday, July 3, \d+/
+        - text: ""
+      - gridcell /Saturday, July 4, \d+/:
+        - button /New on Saturday, July 4, \d+/
+        - text: ""
+  - separator "Page width"

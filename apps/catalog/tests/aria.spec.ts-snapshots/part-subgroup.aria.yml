@@ -1,0 +1,190 @@
+- main:
+  - toolbar "View":
+    - radiogroup "Views":
+      - radio "By team" [checked]
+    - button "By team options"
+    - button "Properties"
+    - button "Filter"
+    - button "Sort"
+    - button "Group"
+    - button "Search this view"
+    - button "Settings"
+    - button "More"
+  - grid "Board":
+    - row "To do 7 cards Collapse To do Doing 3 cards Collapse Doing Done 3 cards Collapse Done":
+      - columnheader "To do 7 cards Collapse To do":
+        - text: ""
+        - button "Collapse To do"
+      - columnheader "Doing 3 cards Collapse Doing":
+        - text: ""
+        - button "Collapse Doing"
+      - columnheader "Done 3 cards Collapse Done":
+        - text: ""
+        - button "Collapse Done"
+    - rowgroup "Design":
+      - row "Design 7 0 1 2 3 4 5 6 7 8 9 cards":
+        - gridcell "Design 7 0 1 2 3 4 5 6 7 8 9 cards":
+          - button "Design 7 0 1 2 3 4 5 6 7 8 9 cards" [expanded]
+      - 'row "Draw the logo Status: To do Team: Design Hours: 6"':
+        - 'gridcell "Draw the logo Status: To do Team: Design Hours: 6"'
+      - 'row "Pick the photos Status: To do Team: Design Hours: 2"':
+        - 'gridcell "Pick the photos Status: To do Team: Design Hours: 2"'
+      - 'row "Choose the type Status: To do Team: Design Hours: 3"':
+        - 'gridcell "Choose the type Status: To do Team: Design Hours: 3"'
+      - row "Load more":
+        - gridcell "Load more":
+          - button "Load more"
+      - row "New in To do, Design":
+        - gridcell "New in To do, Design":
+          - button "New in To do, Design"
+      - 'row "Home page layout Status: Doing Team: Design Hours: 4"':
+        - 'gridcell "Home page layout Status: Doing Team: Design Hours: 4"'
+      - row "New in Doing, Design":
+        - gridcell "New in Doing, Design":
+          - button "New in Doing, Design"
+      - 'row "Colour tokens Status: Done Team: Design Hours: 3"':
+        - 'gridcell "Colour tokens Status: Done Team: Design Hours: 3"'
+      - row "New in Done, Design":
+        - gridcell "New in Done, Design":
+          - button "New in Done, Design"
+    - rowgroup "Build":
+      - row "Build 4 0 1 2 3 4 5 6 7 8 9 cards":
+        - gridcell "Build 4 0 1 2 3 4 5 6 7 8 9 cards":
+          - button "Build 4 0 1 2 3 4 5 6 7 8 9 cards" [expanded]
+      - 'row "Sign in Status: To do Team: Build Hours: 8"':
+        - 'gridcell "Sign in Status: To do Team: Build Hours: 8"'
+      - row "New in To do, Build":
+        - gridcell "New in To do, Build":
+          - button "New in To do, Build"
+      - 'row "Search Status: Doing Team: Build Hours: 5"':
+        - 'gridcell "Search Status: Doing Team: Build Hours: 5"'
+      - 'row "Exports Status: Doing Team: Build Hours: 3"':
+        - 'gridcell "Exports Status: Doing Team: Build Hours: 3"'
+      - row "New in Doing, Build":
+        - gridcell "New in Doing, Build":
+          - button "New in Doing, Build"
+      - 'row "Backups Status: Done Team: Build Hours: 2"':
+        - 'gridcell "Backups Status: Done Team: Build Hours: 2"'
+      - row "New in Done, Build":
+        - gridcell "New in Done, Build":
+          - button "New in Done, Build"
+    - rowgroup "Sales":
+      - row "Sales 0 0 1 2 3 4 5 6 7 8 9 cards":
+        - gridcell "Sales 0 0 1 2 3 4 5 6 7 8 9 cards":
+          - button "Sales 0 0 1 2 3 4 5 6 7 8 9 cards" [expanded]
+      - row "New in To do, Sales":
+        - gridcell "New in To do, Sales":
+          - button "New in To do, Sales"
+      - row "New in Doing, Sales":
+        - gridcell "New in Doing, Sales":
+          - button "New in Doing, Sales"
+      - row "New in Done, Sales":
+        - gridcell "New in Done, Sales":
+          - button "New in Done, Sales"
+    - rowgroup "No Team":
+      - row "No Team 2 0 1 2 3 4 5 6 7 8 9 cards":
+        - gridcell "No Team 2 0 1 2 3 4 5 6 7 8 9 cards":
+          - button "No Team 2 0 1 2 3 4 5 6 7 8 9 cards" [expanded]
+      - 'row "Book the venue Status: To do Hours: 1"':
+        - 'gridcell "Book the venue Status: To do Hours: 1"'
+      - row "New in To do, No Team":
+        - gridcell "New in To do, No Team":
+          - button "New in To do, No Team"
+      - row "New in Doing, No Team":
+        - gridcell "New in Doing, No Team":
+          - button "New in Doing, No Team"
+      - 'row "Order the cake Status: Done Hours: 1"':
+        - 'gridcell "Order the cake Status: Done Hours: 1"'
+      - row "New in Done, No Team":
+        - gridcell "New in Done, No Team":
+          - button "New in Done, No Team"
+  - separator "Page width"
+  - 'heading "Its own rule: empty sub-groups hidden, \"No Team\" first" [level=3]'
+  - toolbar "View":
+    - radiogroup "Views":
+      - radio "No team first" [checked]
+    - button "No team first options"
+    - button "Properties"
+    - button "Filter"
+    - button "Sort"
+    - button "Group"
+    - button "Search this view"
+    - button "Settings"
+    - button "More"
+  - grid "Board":
+    - row "To do 7 cards Collapse To do Doing 3 cards Collapse Doing Done 3 cards Collapse Done":
+      - columnheader "To do 7 cards Collapse To do":
+        - text: ""
+        - button "Collapse To do"
+      - columnheader "Doing 3 cards Collapse Doing":
+        - text: ""
+        - button "Collapse Doing"
+      - columnheader "Done 3 cards Collapse Done":
+        - text: ""
+        - button "Collapse Done"
+    - rowgroup "No Team":
+      - row "No Team 2 0 1 2 3 4 5 6 7 8 9 cards":
+        - gridcell "No Team 2 0 1 2 3 4 5 6 7 8 9 cards":
+          - button "No Team 2 0 1 2 3 4 5 6 7 8 9 cards" [expanded]
+      - 'row "Book the venue Status: To do Hours: 1"':
+        - 'gridcell "Book the venue Status: To do Hours: 1"'
+      - row "New in To do, No Team":
+        - gridcell "New in To do, No Team":
+          - button "New in To do, No Team"
+      - row "New in Doing, No Team":
+        - gridcell "New in Doing, No Team":
+          - button "New in Doing, No Team"
+      - 'row "Order the cake Status: Done Hours: 1"':
+        - 'gridcell "Order the cake Status: Done Hours: 1"'
+      - row "New in Done, No Team":
+        - gridcell "New in Done, No Team":
+          - button "New in Done, No Team"
+    - rowgroup "Design":
+      - row "Design 7 0 1 2 3 4 5 6 7 8 9 cards":
+        - gridcell "Design 7 0 1 2 3 4 5 6 7 8 9 cards":
+          - button "Design 7 0 1 2 3 4 5 6 7 8 9 cards" [expanded]
+      - 'row "Draw the logo Status: To do Team: Design Hours: 6"':
+        - 'gridcell "Draw the logo Status: To do Team: Design Hours: 6"'
+      - 'row "Pick the photos Status: To do Team: Design Hours: 2"':
+        - 'gridcell "Pick the photos Status: To do Team: Design Hours: 2"'
+      - 'row "Choose the type Status: To do Team: Design Hours: 3"':
+        - 'gridcell "Choose the type Status: To do Team: Design Hours: 3"'
+      - 'row "Pricing table Status: To do Team: Design Hours: 5"':
+        - 'gridcell "Pricing table Status: To do Team: Design Hours: 5"'
+      - 'row "Empty states Status: To do Team: Design Hours: 2"':
+        - 'gridcell "Empty states Status: To do Team: Design Hours: 2"'
+      - row "New in To do, Design":
+        - gridcell "New in To do, Design":
+          - button "New in To do, Design"
+      - 'row "Home page layout Status: Doing Team: Design Hours: 4"':
+        - 'gridcell "Home page layout Status: Doing Team: Design Hours: 4"'
+      - row "New in Doing, Design":
+        - gridcell "New in Doing, Design":
+          - button "New in Doing, Design"
+      - 'row "Colour tokens Status: Done Team: Design Hours: 3"':
+        - 'gridcell "Colour tokens Status: Done Team: Design Hours: 3"'
+      - row "New in Done, Design":
+        - gridcell "New in Done, Design":
+          - button "New in Done, Design"
+    - rowgroup "Build":
+      - row "Build 4 0 1 2 3 4 5 6 7 8 9 cards":
+        - gridcell "Build 4 0 1 2 3 4 5 6 7 8 9 cards":
+          - button "Build 4 0 1 2 3 4 5 6 7 8 9 cards" [expanded]
+      - 'row "Sign in Status: To do Team: Build Hours: 8"':
+        - 'gridcell "Sign in Status: To do Team: Build Hours: 8"'
+      - row "New in To do, Build":
+        - gridcell "New in To do, Build":
+          - button "New in To do, Build"
+      - 'row "Search Status: Doing Team: Build Hours: 5"':
+        - 'gridcell "Search Status: Doing Team: Build Hours: 5"'
+      - 'row "Exports Status: Doing Team: Build Hours: 3"':
+        - 'gridcell "Exports Status: Doing Team: Build Hours: 3"'
+      - row "New in Doing, Build":
+        - gridcell "New in Doing, Build":
+          - button "New in Doing, Build"
+      - 'row "Backups Status: Done Team: Build Hours: 2"':
+        - 'gridcell "Backups Status: Done Team: Build Hours: 2"'
+      - row "New in Done, Build":
+        - gridcell "New in Done, Build":
+          - button "New in Done, Build"
+  - separator "Page width"

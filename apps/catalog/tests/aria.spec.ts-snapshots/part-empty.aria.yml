@@ -1,0 +1,11 @@
+- main:
+  - status:
+    - paragraph: No highlights yet
+    - paragraph: Select text on a page and press Highlight.
+    - button "Add a note"
+  - status:
+    - paragraph: No matching pages
+  - paragraph:
+    - text: "Left: the default size with an icon, a title, help and an action. Right:"
+    - code: size="sm"
+    - text: ", a bare line for a list’s width."

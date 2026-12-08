@@ -1,0 +1,6 @@
+- listbox:
+  - option "To do"
+  - option "In progress" [selected]
+  - option "In review"
+  - option "Done"
+  - option "Archived (owners only)" [disabled]

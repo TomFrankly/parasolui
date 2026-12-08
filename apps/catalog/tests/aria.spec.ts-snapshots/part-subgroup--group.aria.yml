@@ -1,0 +1,9 @@
+- dialog "Group":
+  - text: Group by
+  - 'button "Group by: Status"'
+  - text: Order
+  - 'button "Order groups by: Option order"'
+  - text: Hide empty groups
+  - switch "Hide empty groups"
+  - button "Expand all"
+  - button "Collapse all"

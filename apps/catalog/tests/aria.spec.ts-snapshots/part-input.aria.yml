@@ -1,0 +1,11 @@
+- main:
+  - text: Name
+  - textbox "Name":
+    - /placeholder: What should we call you?
+    - text: Mocha
+  - text: Email
+  - textbox "Email":
+    - /placeholder: you@example.com
+  - text: Plan
+  - textbox "Plan" [disabled]: Free
+  - paragraph: "Name: Mocha. Email: empty. Type in the first two fields; the third is disabled."

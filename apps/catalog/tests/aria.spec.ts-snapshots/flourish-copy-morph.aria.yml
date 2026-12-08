@@ -1,0 +1,9 @@
+- main:
+  - switch "Copy to check" [checked]
+  - text: Copy → check
+  - code: npm install @parasolui/ui
+  - button "Copy the command"
+  - paragraph:
+    - text: Click the copy button. On, the copy icon shrinks away and a check draws itself in its place, then it turns back after 1.5 seconds (a red x draws if the browser refuses the copy). Off, the icon stays as it is. The kit ships this flag off. The switch sets the real
+    - code: copy-morph
+    - text: flag, for the whole page, while this example is open.

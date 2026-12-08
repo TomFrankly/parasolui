@@ -1,0 +1,19 @@
+- main:
+  - text: Room
+  - combobox "Room": Wide
+  - listbox "Notes":
+    - option "Trip plan Mar 4" [selected]
+    - option "Groceries Mar 3"
+    - option /Book list Feb \d+/
+    - option /Ideas Feb \d+/
+  - separator "Notes list width"
+  - region "Trip plan":
+    - button "Previous" [disabled]
+    - button "Next"
+    - heading "Trip plan" [level=2]
+    - text: Mar 4
+    - paragraph: /Train on Friday at 9:\d+\. Back on Sunday evening\./
+  - paragraph:
+    - text: "Side by side: drag the divider, pick a note. Choose Narrow to see it stack. It follows its own width ("
+    - code: stackBelow
+    - text: ), not the window’s.

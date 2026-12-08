@@ -1,0 +1,21 @@
+- main:
+  - switch "Glide the ring" [checked]
+  - text: Glide the ring (
+  - code: enabled
+  - text: )
+  - toolbar "Formatting":
+    - button "Bold"
+    - button "Italic"
+    - button "Underline"
+    - button "Align left"
+    - button "List"
+    - button "Link"
+  - button "Back"
+  - button "Skip"
+  - button "Next"
+  - paragraph: "Click the switch’s label, then press Tab several times. Inside the toolbar the ring slides from button to button, and again inside the second group, but it jumps between the two: a glide never leaves its region. Turn the switch off and every move is a jump. Reduced motion also makes it jump."
+  - code: "// Once, in the page's entry, after installFocusFit: import { installFocusGlide } from '@parasolui/ui/focus-glide' installFocusGlide(document, { enabled: () => settings.animations }) <!-- The ring glides inside a region: a toolbar, tab list, radio group, menu or listbox, or --> <div data-focus-glide>…</div>"
+  - button "Copy the code"
+  - paragraph:
+    - text: "GLIDE_REGION:"
+    - code: "[data-focus-glide], [data-slot=\"toggle-group\"], [data-slot=\"tabs-list\"], [role=\"tablist\"], [role=\"radiogroup\"], [role=\"toolbar\"], [role=\"menu\"], [role=\"listbox\"]"

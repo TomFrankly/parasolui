@@ -1,0 +1,10 @@
+- menu "Image details":
+  - menuitem "Name Lindesnes fyr at dusk , copy"
+  - menuitem "Author Jane Doe , copy"
+  - menuitem "Licence CC BY-SA 4.0 , copy"
+  - menuitem "Source Wikimedia Commons , copy"
+  - menuitem /Dimensions \d+ × \d+ , copy/
+  - menuitem "Type JPEG , copy"
+  - menuitem "Size 2.4 MB , copy"
+  - separator
+  - menuitem "Open on Wikimedia Commons"

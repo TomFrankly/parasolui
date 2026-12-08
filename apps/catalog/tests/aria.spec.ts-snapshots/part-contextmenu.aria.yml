@@ -1,0 +1,13 @@
+- main:
+  - list "Page blocks":
+    - listitem:
+      - button "Block menu"
+      - text: Trip to the coast
+    - listitem:
+      - button "Block menu"
+      - text: Leave early to miss the traffic on the bridge.
+    - listitem:
+      - button "Block menu"
+      - text: ☐ Pack the folding chairs
+  - text: "Last action: nothing yet."
+  - paragraph: Right-click a block, or focus its grip and press ↵ or ⇧F10. ↑ ↓ walk the rows, → opens Turn into, Esc closes and puts focus back.

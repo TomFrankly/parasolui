@@ -1,0 +1,101 @@
+<!--
+  A view's frame over its view model: the toolbar, the layout, the status line, and the settings
+  panel (ViewSettings) docked at their end while it's open. ViewHost draws it; an app that keeps its
+  own view model (the catalog's task lists, a project page's Tasks tab) draws it too, so every view
+  has the same toolbar, settings and keys. Place it in a flex column that gives it the height.
+
+    <div class="my-view"><ViewBody {vm} /></div>
+
+  `children` replaces the layout (ViewHost's empty, loading and error states); `lead` is drawn at the
+  toolbar's start, `end` at its end, and `onnew` adds its New button.
+-->
+<script lang="ts">
+	import type { Snippet } from 'svelte'
+	import type { ViewModel } from './view-model.svelte'
+	import type { SavedViews } from './saved-views'
+	import { layoutOf } from './layouts'
+	import Toolbar from './toolbar/Toolbar.svelte'
+	import StatusBar from './StatusBar.svelte'
+	import ViewSettings from './toolbar/ViewSettings.svelte'
+
+	let {
+		vm,
+		views,
+		lead,
+		end,
+		onnew,
+		newLabel,
+		toolbar = 'full',
+		tabs = true,
+		busy = false,
+		settingsDocked = true,
+		children,
+	}: {
+		vm: ViewModel
+		/** The source's saved views, for the toolbar's tabs and the settings panel. */
+		views?: SavedViews
+		/** Drawn at the toolbar's start. */
+		lead?: Snippet
+		/** Drawn at the toolbar's end, after ⋯. */
+		end?: Snippet
+		/** The toolbar's New button (last in it), and its label ('New'). */
+		onnew?: () => void
+		newLabel?: string
+		/** The toolbar's form: `full`, or `compact` (lead, search and Settings only). */
+		toolbar?: 'full' | 'compact'
+		/** The views as the toolbar's tabs; false when the app's sidebar lists them. */
+		tabs?: boolean
+		/** The rows are on their way (aria-busy on the layout). */
+		busy?: boolean
+		/** The settings panel docks beside the layout while it's open (`vm.settings`); false when the host shows it elsewhere (a page tab's popover). */
+		settingsDocked?: boolean
+		/** Drawn in place of the layout. */
+		children?: Snippet
+	} = $props()
+
+	const Layout = $derived(layoutOf(vm.view.kind).component)
+</script>
+
+<Toolbar {vm} {views} {lead} {end} {onnew} {newLabel} {toolbar} {tabs} />
+<div class="dv-body">
+	<div class="dv-main">
+		<div class="dv-layout" aria-busy={busy || undefined}>
+			{#if children}{@render children()}{:else}{#key vm}<Layout {vm} />{/key}{/if}
+		</div>
+		<StatusBar {vm} />
+	</div>
+	{#if vm.settings && settingsDocked}<ViewSettings {vm} {views} />{/if}
+</div>
+
+<style>
+	/* The layout and its status line, with the settings panel docked at their end. */
+	.dv-body {
+		position: relative;
+		display: flex;
+		flex: 1;
+		min-height: 0;
+	}
+	.dv-main {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		min-width: 0;
+	}
+	/* On a phone the settings panel takes the view's place under the toolbar. */
+	:global([data-stacked]) .dv-body > :global(.dv-settings) {
+		position: absolute;
+		inset: 0;
+		z-index: 6;
+		width: auto;
+		border-inline-start: 0;
+		/* The list's edges (ListPane: a 16px gutter and 12px in each row), so the panel lines up with the rows it covers. */
+		--dv-settings-gutter: var(--parasol-space-4);
+		--dv-settings-pad: var(--parasol-space-3);
+		--dv-settings-field-inset: var(--parasol-space-4);
+	}
+	.dv-layout {
+		position: relative;
+		flex: 1;
+		min-height: 0;
+	}
+</style>

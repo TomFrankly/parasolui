@@ -1,0 +1,3 @@
+- dialog "Sort":
+  - paragraph: Rows show in the source's order.
+  - button "Add a sort"

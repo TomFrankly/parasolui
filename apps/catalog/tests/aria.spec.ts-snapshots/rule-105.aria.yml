@@ -1,0 +1,15 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - button "Table" [pressed]
+    - button "Gallery"
+    - button "List"
+    - button "3 more"
+    - paragraph: "Pick Board from “3 more”: it’s the current view, but no tab is selected, so the bar doesn’t say where you are."
+  - figure "Do":
+    - text: ""
+    - button "Table" [pressed]
+    - button "Gallery"
+    - button "List"
+    - button "3 more"
+    - paragraph: "Pick Board from “3 more”: it takes List’s place as the last tab, selected, and List goes into the menu."

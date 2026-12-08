@@ -1,0 +1,16 @@
+- main:
+  - switch "Sliding tab pill" [checked]
+  - text: Sliding tab pill
+  - radiogroup "Layout":
+    - radio "List" [checked]
+    - radio "Table"
+    - radio "Board"
+  - radiogroup "Range":
+    - radio "Day"
+    - radio "Week" [checked]
+    - radio "Month"
+    - radio "Year"
+  - paragraph:
+    - text: Pick another option, or press ← and → on one. On, one pill slides from the old choice to the new one. Off, the fill blinks across. The kit ships this flag on. The switch sets the real
+    - code: sliding-tabs
+    - text: flag, for the whole page, while this example is open.

@@ -1,0 +1,18 @@
+- main:
+  - combobox "Search messages" [expanded]
+  - listbox "Messages":
+    - option /Ada Okafor Nov \d+ Work Quarterly report/ [selected]
+    - option /Farid Haddad Nov \d+ Travel Notes from the review/
+    - option /Chloe Tran Nov \d+ Money New sign-in to your account/
+    - option /Hugo Martin Nov \d+ Work Invoice \d+/
+    - option /Elena Rossi Nov \d+ Travel Your flight is booked/
+    - option /Ben Lindqvist Nov \d+ Money Lunch on Friday\?/
+    - option "Grace Kim Nov 9 Work Draft of the launch post"
+    - option "Dev Malhotra Nov 9 Travel Quarterly report"
+    - option "Ada Okafor Nov 9 Money Notes from the review"
+    - option "Farid Haddad Nov 8 Work New sign-in to your account"
+    - option /Chloe Tran Nov 8 Travel Invoice \d+/
+    - option "Hugo Martin Nov 8 Money Your flight is booked"
+    - option "Elena Rossi Nov 7 Work Lunch on Friday?"
+    - option "Ben Lindqvist Nov 7 Travel Draft of the launch post"
+  - paragraph: "/\\d+ messages, \\d+ rows in the page\\. Click the list, then press ↑ ↓, Page Down, Home and End: the next row always peeks\\. ↵ opens a row\\./"

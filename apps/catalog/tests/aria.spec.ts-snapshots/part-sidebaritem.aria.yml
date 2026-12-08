@@ -1,0 +1,23 @@
+- main:
+  - navigation "Example rows":
+    - text: Rows
+    - group:
+      - list:
+        - listitem:
+          - button "An icon"
+        - listitem:
+          - button /An icon and a count \d+/
+        - listitem:
+          - button /A hue dot \d+,\d+/
+        - listitem:
+          - button "A trailing badge 2 failed"
+        - listitem:
+          - button "A trailing icon"
+        - listitem:
+          - button "No icon"
+  - paragraph:
+    - text: "Click a row: the active one takes the tint fill and"
+    - code: aria-current="page"
+    - text: . Rest on “A trailing icon” for its
+    - code: title
+    - text: tooltip.

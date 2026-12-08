@@ -1,0 +1,32 @@
+{
+	"name": "catalog",
+	"private": true,
+	"version": "0.1.0",
+	"description": "Parasol UI's catalog: every component, rule, theme and flourish in the repo, in an app built with the kit.",
+	"type": "module",
+	"scripts": {
+		"dev": "vite",
+		"build": "vite build",
+		"data": "node scripts/build-data.mjs",
+		"test:e2e": "playwright test",
+		"test:smoke": "playwright test tests/smoke.spec.ts",
+		"test:a11y": "playwright test tests/a11y.spec.ts",
+		"test:aria": "playwright test tests/aria.spec.ts",
+		"test:leaks": "playwright test tests/leaks.spec.ts",
+		"test:patterns": "playwright test tests/patterns.spec.ts"
+	},
+	"dependencies": {
+		"@parasolui/editor": "*",
+		"@parasolui/markup": "*",
+		"@parasolui/sources": "*",
+		"@parasolui/tokens": "*",
+		"@parasolui/tree": "*",
+		"@parasolui/ui": "*",
+		"@parasolui/views": "*"
+	},
+	"devDependencies": {
+		"@axe-core/playwright": "4.14.0",
+		"@iconify-json/lucide": "1.2.154",
+		"@playwright/test": "1.65.0"
+	}
+}

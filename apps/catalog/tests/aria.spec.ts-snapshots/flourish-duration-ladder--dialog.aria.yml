@@ -1,0 +1,4 @@
+- dialog "A bigger thing":
+  - heading "A bigger thing" [level=2]
+  - text: Press Esc to close it.
+  - button "Close"

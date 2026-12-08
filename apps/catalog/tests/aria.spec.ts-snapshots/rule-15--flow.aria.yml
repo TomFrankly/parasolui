@@ -1,0 +1,5 @@
+- menu:
+  - menuitem "Rename"
+  - menuitem "Flow type"
+  - menuitem "Move to"
+  - menuitem "Duplicate"

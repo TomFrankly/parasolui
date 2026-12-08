@@ -1,0 +1,4 @@
+- listbox "Screenshot":
+  - option "Visible area 1" [selected]
+  - option "Full page 2"
+  - option "Selection 3"

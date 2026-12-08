@@ -1,0 +1,5 @@
+- main:
+  - text: What changed in Svelte 5? Runes, snippets and a new event syntax. And the line breaks? Kept as typed.
+  - button "Copy"
+  - button "Rewind to here"
+  - paragraph: Rest on the last bubble for Copy and Rewind.

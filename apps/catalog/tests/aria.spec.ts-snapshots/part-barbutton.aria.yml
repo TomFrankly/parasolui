@@ -1,0 +1,9 @@
+- main:
+  - slider "Width of the bar"
+  - radiogroup "Layout":
+    - radio "Table" [checked]
+    - radio "Board"
+  - button "Filter rows"
+  - button "Copy link"
+  - button "New row"
+  - paragraph: "520px wide: Full labels"

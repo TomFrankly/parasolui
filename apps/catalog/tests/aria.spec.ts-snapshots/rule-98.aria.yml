@@ -1,0 +1,23 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - paragraph: Brew a better mug
+    - paragraph: Properties
+    - term: Status
+    - definition: To do
+    - term: Priority
+    - definition: P2 · Soon
+    - term: Added
+    - definition: /Nov \d+, \d+/
+    - paragraph: "A settings panel’s measures: cramped at the sides, a small title, a footnote-sized Properties heading, rows packed together."
+  - figure "Do":
+    - text: ""
+    - paragraph: Brew a better mug
+    - paragraph: Properties
+    - term: Status
+    - definition: To do
+    - term: Priority
+    - definition: P2 · Soon
+    - term: Added
+    - definition: /Nov \d+, \d+/
+    - paragraph: "/A page’s room: a tenth of the width at each side, a \\d+ bold title, Properties at body size, rows a row tall\\./"

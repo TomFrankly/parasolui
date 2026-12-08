@@ -1,0 +1,3 @@
+- listbox:
+  - option "open" [selected]
+  - option "rail"

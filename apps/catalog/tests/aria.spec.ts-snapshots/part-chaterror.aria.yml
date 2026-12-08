@@ -1,0 +1,3 @@
+- main:
+  - alert: Claude is busy right now. Try again in a moment.
+  - button "Retry"

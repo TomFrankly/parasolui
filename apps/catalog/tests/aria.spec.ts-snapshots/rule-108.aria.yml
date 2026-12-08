@@ -1,0 +1,12 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - textbox "Message (don't)": Two lines of text fit without scrolling.
+    - paragraph: The field shows a scrollbar on two lines, though it has room to grow.
+  - figure "Do":
+    - text: ""
+    - textbox "Message (do)":
+      - /placeholder: Message…
+      - text: Two lines of text fit without scrolling.
+    - button "Send"
+    - paragraph: "Type more lines: it grows to five with no scrollbar, then scrolls."

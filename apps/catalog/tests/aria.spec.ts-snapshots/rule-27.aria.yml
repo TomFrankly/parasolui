@@ -1,0 +1,11 @@
+- main:
+  - figure "Don’t":
+    - text: Don’t Roadmap
+    - button "Rename"
+    - paragraph
+    - paragraph: "Press Rename, then Done. The editor closes and focus falls to the page. Press Tab: you start again from the top."
+  - figure "Do":
+    - text: Do Roadmap
+    - button "Rename"
+    - paragraph
+    - paragraph: Press Rename, then Done. Focus is back on Rename, so Tab carries on from there and Enter opens the editor again.

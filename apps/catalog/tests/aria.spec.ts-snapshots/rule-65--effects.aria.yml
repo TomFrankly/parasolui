@@ -1,0 +1,4 @@
+- listbox:
+  - option "Off"
+  - option "Subtle" [selected]
+  - option "Full"

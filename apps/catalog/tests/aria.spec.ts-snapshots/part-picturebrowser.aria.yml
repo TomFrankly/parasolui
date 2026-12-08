@@ -1,0 +1,20 @@
+- main:
+  - listbox "Paper Background":
+    - group "Colours":
+      - text: ""
+      - option "Sage" [selected]
+      - option "Sky"
+      - option "Rose"
+      - option "Slate"
+    - group "Gradients":
+      - text: ""
+      - option "Dawn"
+      - option "Lagoon"
+      - option "Dusk"
+      - option "Meadow"
+    - group "Desks":
+      - text: ""
+      - option "Ruled paper"
+      - option "No background"
+      - option "Oak (not installed)" [disabled]
+  - paragraph: "Chosen: Sage. Click a picture, or Tab into the grid and use the arrow keys, then Enter. Scroll and watch the fades at the edges."

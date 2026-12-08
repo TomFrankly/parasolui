@@ -1,0 +1,4 @@
+- menu "Actions":
+  - menuitem "Rename"
+  - menuitem "Duplicate"
+  - menuitem "Archive"

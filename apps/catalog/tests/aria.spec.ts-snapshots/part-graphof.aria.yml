@@ -1,0 +1,44 @@
+- main:
+  - switch "Read-only"
+  - text: Read-only
+  - toolbar "View":
+    - radiogroup "Views":
+      - radio "Unlock map" [checked]
+    - button "Unlock map options"
+    - button "Properties"
+    - button "Filter"
+    - button "Sort"
+    - button "Group"
+    - button "Search this view"
+    - button "Settings"
+    - button "More"
+  - grid "Graph":
+    - 'row "Concourse Floors: 6 World: City Draw a link"':
+      - 'gridcell "Concourse Floors: 6 World: City"'
+      - gridcell "Draw a link":
+        - button "Draw a link"
+    - 'row "Motion Floors: 6 World: Works Draw a link"':
+      - 'gridcell "Motion Floors: 6 World: Works"'
+      - gridcell "Draw a link":
+        - button "Draw a link"
+    - 'row "Crates Floors: 3 World: Works Draw a link"':
+      - 'gridcell "Crates Floors: 3 World: Works"'
+      - gridcell "Draw a link":
+        - button "Draw a link"
+    - 'row "Rooftops Floors: 4 World: City Draw a link"':
+      - 'gridcell "Rooftops Floors: 4 World: City"'
+      - gridcell "Draw a link":
+        - button "Draw a link"
+    - 'row "Theatre Floors: 5 World: Stage Draw a link"':
+      - 'gridcell "Theatre Floors: 5 World: Stage"'
+      - gridcell "Draw a link":
+        - button "Draw a link"
+    - 'row "Finale Floors: 1 World: Stage Draw a link"':
+      - 'gridcell "Finale Floors: 1 World: Stage"'
+      - gridcell "Draw a link":
+        - button "Draw a link"
+    - 'row "Sandbox Floors: 2 World: City Draw a link"':
+      - 'gridcell "Sandbox Floors: 2 World: City"'
+      - gridcell "Draw a link":
+        - button "Draw a link"
+  - separator "Page width"

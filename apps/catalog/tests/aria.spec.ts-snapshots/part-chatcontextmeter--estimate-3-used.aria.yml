@@ -1,0 +1,3 @@
+- 'dialog "Estimate: 3% used"':
+  - text: /Estimate ~[\d,.]+[bkmBKM]+ \/ 200k3%/
+  - meter "Estimate"

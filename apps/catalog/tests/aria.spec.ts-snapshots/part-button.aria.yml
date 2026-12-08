@@ -1,0 +1,8 @@
+- main:
+  - button "Save"
+  - button "Cancel"
+  - button "Outline"
+  - button "Ghost"
+  - button "Delete"
+  - button "Disabled" [disabled]
+  - button "Copy"

@@ -1,0 +1,5 @@
+- main:
+  - textbox "Example page":
+    - heading "Packing list" [level=2]
+    - paragraph: Start a drag in the margin to the left of this line, and pull it down.
+    - paragraph: A row takes its sub-rows with it.

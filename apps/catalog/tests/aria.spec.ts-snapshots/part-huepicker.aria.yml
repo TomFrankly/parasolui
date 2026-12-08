@@ -1,0 +1,21 @@
+- main:
+  - text: Design
+  - radiogroup "Colour of Design":
+    - radio "Red"
+    - radio "Orange"
+    - radio "Amber"
+    - radio "Yellow"
+    - radio "Lime"
+    - radio "Green"
+    - radio "Teal" [checked]
+    - radio "Cyan"
+    - radio "Sky"
+    - radio "Blue"
+    - radio "Indigo"
+    - radio "Violet"
+    - radio "Purple"
+    - radio "Pink"
+    - radio "Rose"
+    - radio "Brown"
+    - radio "Slate"
+    - radio "Gray"

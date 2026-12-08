@@ -1,0 +1,124 @@
+- main:
+  - radiogroup "Project":
+    - radio "Website" [checked]
+    - radio "App"
+    - radio "Podcast"
+  - toolbar "View":
+    - radiogroup "Views":
+      - radio "Tasks" [checked]
+    - button "Tasks options"
+    - button "Properties"
+    - button "Filter"
+    - button "Sort"
+    - button "Group"
+    - button "Search this view"
+    - button "Settings"
+    - button "More"
+  - toolbar "Filters":
+    - text: In Website . This view shows the Website project’s tasks
+    - 'button "Property: Status"'
+    - 'button "Test: is"'
+    - 'button "Value: Pick…"'
+    - 'button "Property: Due"'
+    - 'button "Test: is"'
+    - 'button "Value: Pick…"'
+    - button "3 rules"
+    - button "Filter"
+    - button "Clear"
+  - grid "Table":
+    - row "Select all rows Task Status Owner Due Hours Add a property":
+      - columnheader "Select all rows":
+        - checkbox "Select all rows"
+      - columnheader "Task":
+        - button "Task"
+      - columnheader "Status":
+        - button "Status"
+      - columnheader "Owner":
+        - button "Owner"
+      - columnheader "Due":
+        - button "Due"
+      - columnheader "Hours":
+        - button "Hours"
+      - columnheader "Add a property":
+        - button "Add a property"
+    - row /Move or open the menu for row 1 1 Write the home page Open Doing Ana Jun \d+, \d+ 4/:
+      - rowheader "Move or open the menu for row 1 1":
+        - button "Move or open the menu for row 1"
+        - text: ""
+      - gridcell "Write the home page Open":
+        - text: ""
+        - button "Open"
+      - gridcell "Doing"
+      - gridcell "Ana"
+      - gridcell /Jun \d+, \d+/
+      - gridcell "4"
+    - row /Move or open the menu for row 2 2 Pick the photos Open To do Tom Jun \d+, \d+ 2/:
+      - rowheader "Move or open the menu for row 2 2":
+        - button "Move or open the menu for row 2"
+        - text: ""
+      - gridcell "Pick the photos Open":
+        - text: ""
+        - button "Open"
+      - gridcell "To do"
+      - gridcell "Tom"
+      - gridcell /Jun \d+, \d+/
+      - gridcell "2"
+    - row /Move or open the menu for row 3 3 Pricing table Open To do Ana Jun \d+, \d+ 5/:
+      - rowheader "Move or open the menu for row 3 3":
+        - button "Move or open the menu for row 3"
+        - text: ""
+      - gridcell "Pricing table Open":
+        - text: ""
+        - button "Open"
+      - gridcell "To do"
+      - gridcell "Ana"
+      - gridcell /Jun \d+, \d+/
+      - gridcell "5"
+    - row /Move or open the menu for row 4 4 Fix the footer links Open Done Tom Jun \d+, \d+ 1/:
+      - rowheader "Move or open the menu for row 4 4":
+        - button "Move or open the menu for row 4"
+        - text: ""
+      - gridcell "Fix the footer links Open":
+        - text: ""
+        - button "Open"
+      - gridcell "Done"
+      - gridcell "Tom"
+      - gridcell /Jun \d+, \d+/
+      - gridcell "1"
+    - row "New row":
+      - gridcell "New row":
+        - button "New row"
+    - row "Count 4 Calculate Calculate Calculate Calculate":
+      - gridcell
+      - gridcell "Count 4":
+        - button "Count 4"
+      - gridcell "Calculate":
+        - button "Calculate"
+      - gridcell "Calculate":
+        - button "Calculate"
+      - gridcell "Calculate":
+        - button "Calculate"
+      - gridcell "Calculate":
+        - button "Calculate"
+      - gridcell
+  - separator "Page width"
+  - heading "Nothing in scope, and no way to add" [level=3]
+  - toolbar "View":
+    - radiogroup "Views":
+      - radio "Shipped" [checked]
+    - button "Shipped options"
+    - button "Properties"
+    - button "Filter"
+    - button "Sort"
+    - button "Group"
+    - button "Search this view"
+    - button "Settings"
+    - button "More"
+  - toolbar "Filters":
+    - text: In Podcast
+    - button "Filter"
+  - grid "List":
+    - row "Nothing here yet.":
+      - gridcell "Nothing here yet."
+    - rowgroup
+  - separator "Page width"

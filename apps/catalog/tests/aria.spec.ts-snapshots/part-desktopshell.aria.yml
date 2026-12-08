@@ -1,0 +1,21 @@
+- main:
+  - navigation "Sidebar":
+    - text: Acme
+    - group "Workspace":
+      - text: ""
+      - list:
+        - listitem:
+          - button "Mail"
+        - listitem:
+          - button "Files"
+        - listitem:
+          - button "Settings"
+  - heading "Mail" [level=2]
+  - button "Save"
+  - paragraph: The main area is the shell’s children. It takes the room the sidebar leaves.
+  - paragraph:
+    - text: A second shell in a box, with
+    - code: fill="parent"
+    - text: ". Pick a sidebar row, then press Save: the toast sits in the shell’s overlay slot, at the bottom of the box. An app has one shell, with"
+    - code: fill="window"
+    - text: .

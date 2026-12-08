@@ -1,0 +1,5 @@
+- main:
+  - button "Web search “svelte 5 snippets” Done"
+  - text: /Read file src\/routes\/\+page\.svelte, \d+ lines Done/
+  - button "Run tests 2 failed Failed"
+  - button "Run again"

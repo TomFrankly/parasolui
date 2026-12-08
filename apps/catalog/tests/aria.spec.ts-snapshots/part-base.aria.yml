@@ -1,0 +1,16 @@
+- main:
+  - code: "lucide:"
+  - text: /\d+ …/
+  - code: "simple-icons:"
+  - text: /\d+ …/
+  - code: "parasol:"
+  - text: "5"
+  - code: "mdi:"
+  - text: "3"
+  - code: "akar-icons:"
+  - text: "1"
+  - code: "lineicons:"
+  - text: "1"
+  - paragraph: /\d+ icons as Iconify data\. Import the file in your app’s icon module and register the ones you draw, so ParasolIcon never has to fetch one\. The ParasolIcon page lists every name\./
+  - code: "// src/app-icons.ts, named in vite.config.ts: parasol({ icons: 'src/app-icons.ts' }) import { addIcon } from '@iconify/svelte' import base from '@parasolui/ui/icons/base.json' const MINE = ['lucide:search', 'lucide:plus', 'lucide:x'] as const for (const name of MINE) addIcon(name, base[name]) declare global { // Kit props typed IconName now take only these. interface ParasolIconNames extends Record<(typeof MINE)[number], true> {} }"
+  - button "Copy the code"

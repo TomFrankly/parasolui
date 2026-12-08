@@ -1,0 +1,3 @@
+- main:
+  - button "Take a screenshot"
+  - paragraph: "Open the menu and press 2. It picks Full page at once, with no arrowing first. The numbers fit here because the three rows never change while the menu is open. A list you search or filter gets none: there a digit is something you type."

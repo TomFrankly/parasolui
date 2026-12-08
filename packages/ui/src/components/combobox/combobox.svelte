@@ -1,0 +1,435 @@
+<script lang="ts" generics="T">
+	// Parasol UI: not a shadcn-svelte CLI component. shadcn's combobox recipe is Popover + Command;
+	// the kit has no Command, so this is Popover + a listbox (ARIA combobox pattern), drawn
+	// with the shared menu look (menu.variants.ts, [data-parasol-menu] tokens). Used by the
+	// dropdowns that search or pick several (RevDropdownSelect with many options, the legacy
+	// Select's searchable, creatable and multiple modes). Docs: docs/shadcn.md.
+	import { Popover as PopoverPrimitive } from "bits-ui";
+	import type { Snippet } from "svelte";
+	import { tick } from "svelte";
+	import { listFade, revealRow } from "../../list-fade";
+	import { cn } from "../../utils.js";
+	import { kitRoom } from "../../kitRoom.js";
+	import { paperMenu } from "../../paper-menus";
+	import { pointerIntent } from "../../pointer-intent";
+	import { searchScrollsToTop } from "../../search-scroll";
+	import { focusBeside } from "../../restore-focus";
+	import { clickAway } from "../../click-away";
+	import ParasolIcon from "../../icon.svelte";
+	import { Button } from "../button/index.js";
+	import PopoverPortal from "../popover/popover-portal.svelte";
+	import {
+		menuIndicatorClass,
+		menuIndicatorPadClass,
+		menuItemClass,
+		menuLabelClass,
+		menuMotionClass,
+		menuOptionTextClass,
+		menuPartClass,
+		menuScrollClass,
+		menuSplitSurfaceClass,
+		menuSearchClass,
+		menuSurfaceClass,
+	} from "../menu/menu.variants.js";
+	import { listKeyMove, moveIndex } from "../../listbox-combobox";
+	import { nextComboboxIndex, typeaheadIndex } from "./combobox.keys.js";
+
+	type Side = "top" | "right" | "bottom" | "left";
+	type Align = "start" | "center" | "end";
+
+	let {
+		open = $bindable(false),
+		query = $bindable(""),
+		items,
+		key,
+		label,
+		selected = () => false,
+		disabled = () => false,
+		header = () => false,
+		onSelect,
+		closeOnSelect = true,
+		search = false,
+		searchPlaceholder = "Find an option",
+		emptyText = "No options",
+		listLabel,
+		multiple = false,
+		side = "bottom",
+		align = "start",
+		sideOffset = 4,
+		customAnchor,
+		class: className,
+		style,
+		trigger,
+		item: itemSnippet,
+		top,
+		footer,
+		onOpenChange,
+	}: {
+		open?: boolean;
+		/** The search text (bind it to filter `items` yourself). */
+		query?: string;
+		/** The rows to show, already filtered. Headers are rows `header()` marks. */
+		items: T[];
+		key: (item: T) => string;
+		label: (item: T) => string;
+		selected?: (item: T) => boolean;
+		disabled?: (item: T) => boolean;
+		header?: (item: T) => boolean;
+		onSelect: (item: T) => void;
+		closeOnSelect?: boolean;
+		/** Show a search field above the list. */
+		search?: boolean;
+		searchPlaceholder?: string;
+		emptyText?: string;
+		/** Accessible name of the list. */
+		listLabel?: string;
+		multiple?: boolean;
+		side?: Side;
+		align?: Align;
+		sideOffset?: number;
+		/** Anchor the list to this instead of the trigger. */
+		customAnchor?: HTMLElement | null;
+		class?: string;
+		style?: string;
+		/**
+		 * The trigger: spread `props` on your own element. Leave it out to open the list from
+		 * code (`open`) next to `customAnchor`; a click on the anchor then doesn't count as an
+		 * outside click, so the anchor's own toggle works.
+		 */
+		trigger?: Snippet<[{ props: Record<string, unknown> }]>;
+		/** One row's content (default: its label). */
+		item?: Snippet<[T, { selected: boolean; highlighted: boolean }]>;
+		/** Above the search field (a list title). */
+		top?: Snippet;
+		/** Below the list, inside the surface (e.g. a create row the caller handles). */
+		footer?: Snippet;
+		onOpenChange?: (open: boolean) => void;
+	} = $props();
+
+	const uid = $props.id();
+	const listId = `${uid}-list`;
+	const optionId = (index: number) => `${uid}-opt-${index}`;
+
+	let highlighted = $state(-1);
+	let listEl: HTMLElement | null = $state(null);
+	let inputEl: HTMLInputElement | null = $state(null);
+	let typeahead = "";
+	let closedByKeyboard = false;
+	/** Set when Tab (or ⇧Tab) closed the list: focus moves on from the trigger, as Tab would, instead of back to it. */
+	let tabbedFrom: { trigger: HTMLElement; back: boolean; content: HTMLElement | null } | null = null;
+	let typeaheadTimer: ReturnType<typeof setTimeout> | undefined;
+
+	const headerId = (index: number) => `${uid}-hdr-${index}`;
+
+	// A header row opens a section: its rows go in a role=group named by the header, so a screen
+	// reader hears "Recent, group" (the listbox holds only options and groups). Rows before the
+	// first header stay ungrouped.
+	const sections = $derived.by(() => {
+		const out: { header: number; rows: number[] }[] = [];
+		items.forEach((row, index) => {
+			if (header(row)) out.push({ header: index, rows: [] });
+			else if (out.length) out[out.length - 1].rows.push(index);
+			else out.push({ header: -1, rows: [index] });
+		});
+		return out;
+	});
+
+	const selectable = (index: number) => {
+		const row = items[index];
+		return row !== undefined && !header(row) && !disabled(row);
+	};
+
+	function firstHighlight() {
+		const first = nextComboboxIndex(items.length, -1, 1, selectable);
+		// A search starts on the first match (the list is back at its top, design rule 22).
+		if (query.trim()) return first;
+		const chosen = items.findIndex((row, i) => selectable(i) && selected(row));
+		return chosen >= 0 ? chosen : first;
+	}
+
+	// Each time it opens, or the rows or search change while open, start on the chosen row (else
+	// the first; while searching, the first match). Callers often hand over a fresh `items` array
+	// with the same rows (a re-derive, a config reload), and `selected` can change while open
+	// (multiple); neither may pull the list back to the chosen row under a user who is scrolling.
+	let shownRows: string | null = null;
+	$effect(() => {
+		if (!open) {
+			shownRows = null;
+			return;
+		}
+		const rows = items.map(key).join("\u0001") + "\u0002" + query.trim();
+		if (rows === shownRows) return;
+		shownRows = rows;
+		highlighted = firstHighlight();
+		void tick().then(scrollToHighlighted);
+	});
+
+	function scrollToHighlighted() {
+		if (highlighted < 0) return;
+		revealRow(listEl, listEl?.querySelector(`#${CSS.escape(optionId(highlighted))}`), '[role="option"]');
+	}
+
+	function choose(index: number) {
+		if (!selectable(index)) return;
+		onSelect(items[index]);
+		if (closeOnSelect && !multiple) setOpen(false);
+	}
+
+	function setOpen(next: boolean) {
+		if (open === next) return;
+		// The search clears as it opens, not as it closes, so the list doesn't jump back to every
+		// row while it fades out.
+		if (next) query = "";
+		open = next;
+		onOpenChange?.(next);
+	}
+
+	function move(delta: number) {
+		highlighted = nextComboboxIndex(items.length, highlighted, delta, selectable);
+		void tick().then(scrollToHighlighted);
+	}
+
+	function onKeydown(event: KeyboardEvent) {
+		closedByKeyboard = true;
+		// Escape in a search with text clears it and nothing else; on an empty field it closes (rule 76).
+		if (event.key === "Escape" && event.currentTarget === inputEl && query && !event.isComposing) {
+			event.preventDefault();
+			event.stopPropagation();
+			query = "";
+			return;
+		}
+		// Keys used in the list stay in it (an Enter that picks must not reach the app);
+		// Escape goes on to Bits UI's escape layer.
+		if (event.key !== "Escape" && event.key !== "Tab") event.stopPropagation();
+		switch (event.key) {
+			case "ArrowDown":
+				event.preventDefault();
+				move(1);
+				return;
+			case "ArrowUp":
+				event.preventDefault();
+				move(-1);
+				return;
+			case "Home":
+			case "End":
+				// In the search field Home/End move the caret.
+				if (event.currentTarget === inputEl) return;
+				event.preventDefault();
+				highlighted =
+					event.key === "Home" ?
+						nextComboboxIndex(items.length, -1, 1, selectable)
+					:	nextComboboxIndex(items.length, items.length, -1, selectable);
+				void tick().then(scrollToHighlighted);
+				return;
+			case "Enter":
+				event.preventDefault();
+				choose(highlighted);
+				return;
+			case "Tab": {
+				const content = listEl?.closest<HTMLElement>("[data-popover-content]") ?? null;
+				const trigger = content?.id ? document.querySelector<HTMLElement>(`[aria-controls="${CSS.escape(content.id)}"]`) : null;
+				if (trigger) {
+					event.preventDefault();
+					tabbedFrom = { trigger, back: event.shiftKey, content };
+				}
+				setOpen(false);
+				return;
+			}
+		}
+		// PageUp / PageDown page through the list (listbox-combobox.ts); in the search field too.
+		const page = listKeyMove(event);
+		if (page === "pageUp" || page === "pageDown") {
+			event.preventDefault();
+			highlighted = moveIndex(highlighted, page, items.length, { isSelectable: selectable });
+			void tick().then(scrollToHighlighted);
+			return;
+		}
+		// Typeahead on the list when there is no search field.
+		if (event.currentTarget === listEl && event.key.length === 1 && !event.metaKey && !event.ctrlKey && !event.altKey) {
+			clearTimeout(typeaheadTimer);
+			typeahead += event.key.toLowerCase();
+			typeaheadTimer = setTimeout(() => (typeahead = ""), 700);
+			const found = typeaheadIndex(items.map(label), typeahead, highlighted, selectable);
+			if (found >= 0) {
+				highlighted = found;
+				void tick().then(scrollToHighlighted);
+			}
+		}
+	}
+</script>
+
+<PopoverPrimitive.Root bind:open={() => open, (next) => setOpen(next)}>
+	{#if trigger}
+		<PopoverPrimitive.Trigger>
+			{#snippet child({ props })}
+				{@render trigger({ props })}
+			{/snippet}
+		</PopoverPrimitive.Trigger>
+	{/if}
+	<PopoverPortal>
+		<PopoverPrimitive.Content
+			data-slot="combobox-content"
+			data-parasol-menu=""
+			{side}
+			{align}
+			{sideOffset}
+			{customAnchor}
+			{style}
+			collisionPadding={8}
+			onInteractOutside={(event) => {
+				if (!trigger && customAnchor && event.target instanceof Node && customAnchor.contains(event.target))
+					event.preventDefault();
+			}}
+			onCloseAutoFocus={(event) => {
+				// Tab closed it: focus moves on from the trigger (Bits would put it back on the trigger).
+				const tabbed = tabbedFrom;
+				tabbedFrom = null;
+				if (tabbed) {
+					event.preventDefault();
+					if (!focusBeside(tabbed.trigger, tabbed.back, tabbed.content)) tabbed.trigger.focus();
+					return;
+				}
+				// Without a trigger, a keyboard close returns focus to the anchor.
+				if (trigger) return;
+				event.preventDefault();
+				if (closedByKeyboard) customAnchor?.focus({ preventScroll: true });
+			}}
+			onpointerdown={(event) => {
+				closedByKeyboard = false;
+				// With a search field, a press on anything in the surface that isn't a control (a heading,
+				// a disabled row, the padding) keeps focus in the field rather than moving it to the list.
+				if (inputEl && event.target instanceof Element && !event.target.closest("input, textarea, select, button, a, [contenteditable='true']"))
+					event.preventDefault();
+			}}
+			onOpenAutoFocus={(event) => {
+				event.preventDefault();
+				(inputEl ?? listEl)?.focus({ preventScroll: true });
+			}}
+			class={cn(
+				menuMotionClass,
+				"z-[var(--parasol-z-menu,70)] flex max-h-[min(calc(var(--parasol-menu-max-height)+var(--parasol-menu-padding)*2+3rem),calc(var(--bits-popover-content-available-height)/var(--parasol-ui-scale,1)))] min-w-[calc(var(--bits-popover-anchor-width)/var(--parasol-ui-scale,1))] flex-col origin-(--bits-popover-content-transform-origin)",
+				menuSurfaceClass,
+				menuSplitSurfaceClass,
+				className
+			)}
+			{@attach kitRoom(() => ({ side, align, sideOffset, anchor: customAnchor }))}
+			{@attach paperMenu(() => customAnchor)}
+			{@attach clickAway(() => setOpen(false))}
+		>
+			{#if top}<div class={menuPartClass}>{@render top()}</div>{/if}
+			{#if search}
+				<div class={cn(menuPartClass, "relative pb-(--parasol-menu-padding)")}>
+					<!-- Rule 76: a magnifier, the text, and an × once there is text. -->
+					<span class="pointer-events-none absolute inset-y-0 start-[calc(var(--parasol-menu-item-inset)+var(--parasol-menu-item-px))] flex items-center pb-(--parasol-menu-padding) text-subtle-foreground">
+						<ParasolIcon name="lucide:search" class="size-3.5" />
+					</span>
+					<input
+						bind:this={inputEl}
+						bind:value={query}
+						type="search"
+						autocomplete="off"
+						spellcheck="false"
+						role="combobox"
+						aria-expanded="true"
+						aria-controls={listId}
+						aria-autocomplete="list"
+						aria-label={listLabel ?? searchPlaceholder}
+						aria-activedescendant={highlighted >= 0 ? optionId(highlighted) : undefined}
+						placeholder={searchPlaceholder}
+						class={cn(menuSearchClass, "ps-[calc(var(--parasol-menu-item-px)+1.375rem)] pe-8 [&::-webkit-search-cancel-button]:hidden")}
+						onkeydown={onKeydown}
+					/>
+					{#if query}
+						<span class="absolute inset-y-0 end-[calc(var(--parasol-menu-item-inset)+0.25rem)] flex items-center pb-(--parasol-menu-padding)">
+							<Button
+								variant="ghost"
+								size="icon-xs"
+								class="text-muted-foreground"
+								aria-label="Clear search"
+								tabindex={-1}
+								onpointerdown={(event: PointerEvent) => event.preventDefault()}
+								onclick={() => {
+									query = "";
+									inputEl?.focus();
+								}}
+							>
+								<ParasolIcon name="lucide:x" class="size-3.5" />
+							</Button>
+						</span>
+					{/if}
+				</div>
+			{/if}
+			<!-- focus-ok: the highlighted option is the cursor (aria-activedescendant); it carries the ring in keyboard mode (twglobal.css) -->
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+			<div
+				bind:this={listEl}
+				id={listId}
+				role="listbox"
+				aria-label={listLabel}
+				aria-multiselectable={multiple || undefined}
+				aria-activedescendant={!search && highlighted >= 0 ? optionId(highlighted) : undefined}
+				tabindex={search ? -1 : 0}
+				class={cn(menuScrollClass, "max-h-(--parasol-menu-max-height) outline-none")}
+				onkeydown={onKeydown}
+				{@attach pointerIntent()}
+				{@attach searchScrollsToTop(query)}
+				{@attach listFade()}
+			>
+				{#snippet optionRow(index: number)}
+					{@const row = items[index]}
+					{@const isSelected = selected(row)}
+					{@const isHighlighted = index === highlighted}
+					<!-- Keys are handled on the list (aria-activedescendant); rows take the pointer. -->
+					<!-- svelte-ignore a11y_click_events_have_key_events -->
+					<div
+						id={optionId(index)}
+						role="option"
+						tabindex="-1"
+						aria-selected={isSelected}
+						aria-disabled={disabled(row) || undefined}
+						data-slot="combobox-item"
+						data-highlighted={isHighlighted ? "" : undefined}
+						data-disabled={disabled(row) ? "" : undefined}
+						data-selected={isSelected ? "" : undefined}
+						class={cn(menuItemClass, menuOptionTextClass, menuIndicatorPadClass)}
+						onpointermove={() => {
+							if (selectable(index)) highlighted = index;
+						}}
+						onpointerdown={(event) => event.preventDefault()}
+						onclick={() => choose(index)}
+					>
+						<span class={menuIndicatorClass}>
+							{#if isSelected}<ParasolIcon name="lucide:check" />{/if}
+						</span>
+						<span class="flex min-w-0 flex-1 items-center gap-(--parasol-menu-item-gap)">
+							{#if itemSnippet}
+								{@render itemSnippet(row, { selected: isSelected, highlighted: isHighlighted })}
+							{:else}
+								<span class="truncate">{label(row)}</span>
+							{/if}
+						</span>
+					</div>
+				{/snippet}
+				{#each sections as section (section.header < 0 ? "" : key(items[section.header]))}
+					{#if section.header < 0}
+						{#each section.rows as index (key(items[index]))}
+							{@render optionRow(index)}
+						{/each}
+					{:else}
+						<div role="group" aria-labelledby={headerId(section.header)}>
+							<div id={headerId(section.header)} role="presentation" class={menuLabelClass}>{label(items[section.header])}</div>
+							{#each section.rows as index (key(items[index]))}
+								{@render optionRow(index)}
+							{/each}
+						</div>
+					{/if}
+				{:else}
+					<div class="px-(--parasol-menu-item-px) py-(--parasol-menu-item-py) text-(length:--parasol-menu-text) leading-(--parasol-menu-line) text-subtle-foreground">
+						{emptyText}
+					</div>
+				{/each}
+			</div>
+			{#if footer}<div class={menuPartClass}>{@render footer()}</div>{/if}
+		</PopoverPrimitive.Content>
+	</PopoverPortal>
+</PopoverPrimitive.Root>

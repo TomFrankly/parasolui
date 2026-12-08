@@ -1,0 +1,3 @@
+- listbox:
+  - option "Inset" [selected]
+  - option "Bleed"

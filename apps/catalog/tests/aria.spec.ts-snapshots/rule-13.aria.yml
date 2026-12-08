@@ -1,0 +1,9 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - region "Notes, with scrollbar-width set": Call the printer about the proofs. Send the invoice for March. Book the room for Thursday. Reply to the venue. Order more labels. Back up the photo library. Renew the domain. Draft the agenda. Pick up the keys.
+    - paragraph: This scroller sets scrollbar-width to thin. In Chrome that switches the app scrollbar off and the browser draws its own, track and all.
+  - figure "Do":
+    - text: ""
+    - region "Notes, with the app scrollbar": Call the printer about the proofs. Send the invoice for March. Book the room for Thursday. Reply to the venue. Order more labels. Back up the photo library. Renew the domain. Draft the agenda. Pick up the keys.
+    - paragraph: "Nothing is set on this scroller. It gets the app scrollbar: a thin thumb and no strip behind it. Scroll both and compare."

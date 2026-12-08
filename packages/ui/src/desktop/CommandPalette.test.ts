@@ -1,0 +1,235 @@
+// The command palette's fuzzy search, bold matched letters and quiet loading row (flourish 108).
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/svelte'
+import { tick } from 'svelte'
+import CommandPalette from './CommandPalette.svelte'
+import { ActionRegistry, type Item } from '../actions'
+import { setKitHost } from '../host'
+
+setKitHost({ os: () => 'mac', animationDuration: () => 0 })
+
+afterEach(() => {
+	cleanup()
+	vi.useRealTimers()
+})
+
+const noop = () => {}
+const registry = () =>
+	new ActionRegistry().register(
+		{ id: 'flow.move', label: 'Move to flow', group: 'Flow', run: noop },
+		{ id: 'view.captions', label: 'Hide captions', group: 'View', run: noop },
+		{ id: 'view.history', label: 'Show history', group: 'View', run: noop },
+	)
+
+async function type(text: string) {
+	const field = screen.getByRole('combobox')
+	await fireEvent.input(field, { target: { value: text } })
+	await tick()
+}
+
+describe('CommandPalette search', () => {
+	it('finds a command by its letters in order and bolds them', async () => {
+		render(CommandPalette, { open: true, actions: registry() })
+		await tick()
+		await type('mvf')
+		const options = screen.getAllByRole('option')
+		expect(options.map((o) => o.querySelector('.parasol-palette-label')?.textContent)).toEqual(['Move to flow'])
+		expect([...options[0].querySelectorAll('b')].map((b) => b.textContent)).toEqual(['M', 'v', 'f'])
+		// The option is still named by its whole label.
+		expect(options[0].querySelector('.parasol-palette-label')?.textContent).toBe('Move to flow')
+	})
+	it('bolds a plain match too', async () => {
+		render(CommandPalette, { open: true, actions: registry() })
+		await tick()
+		await type('his')
+		const options = screen.getAllByRole('option')
+		expect(options).toHaveLength(1)
+		expect(options[0].querySelector('b')?.textContent).toBe('his')
+	})
+})
+
+describe('CommandPalette ranking', () => {
+	const rows = () =>
+		new ActionRegistry().register(
+			{ id: 'settings.writing', label: 'Writing settings', group: 'Settings', searchLast: true, run: noop },
+			{ id: 'doc.new', label: 'New document', group: 'Document', run: noop },
+			{ id: 'doc.newProject', label: 'New project', group: 'Document', run: noop },
+			{ id: 'view.words', label: 'Word count', group: 'View', run: noop },
+		)
+	const shown = () => screen.getAllByRole('option').map((o) => o.querySelector('.parasol-palette-label')?.textContent)
+	afterEach(() => localStorage.clear())
+	it('puts rows that match as well in order of use, from the counts it remembers', async () => {
+		localStorage.setItem('test:palette:uses', JSON.stringify({ 'doc.newProject': 4 }))
+		render(CommandPalette, { open: true, actions: rows(), remember: 'test:palette' })
+		await tick()
+		await type('new')
+		expect(shown()).toEqual(['New project', 'New document'])
+	})
+	it('puts a Settings page after the things you can run', async () => {
+		render(CommandPalette, { open: true, actions: rows() })
+		await tick()
+		await type('w')
+		expect(shown()).toEqual(['Word count', 'Writing settings'])
+	})
+})
+
+describe('CommandPalette loading row', () => {
+	it('says Searching… while a slow search page answers, not "Nothing matches"', async () => {
+		vi.useFakeTimers()
+		let answer: (items: Item[]) => void = noop
+		const actions = new ActionRegistry().register({
+			id: 'doc.search',
+			label: 'Search documents',
+			run: noop,
+			search: () => new Promise<Item[]>((resolve) => (answer = resolve)),
+		})
+		render(CommandPalette, { open: true, actions, at: 'doc.search' })
+		await vi.runAllTimersAsync()
+		await type('onb')
+		await vi.advanceTimersByTimeAsync(100)
+		expect(screen.queryByRole('status')).toBeNull()
+		expect(screen.queryByText(/Nothing matches/)).toBeNull()
+		await vi.advanceTimersByTimeAsync(300)
+		expect(screen.getByRole('status').textContent).toContain('Searching…')
+		answer([{ id: 'a', label: 'Onboarding notes', run: noop }])
+		await vi.advanceTimersByTimeAsync(0)
+		await tick()
+		expect(screen.queryByRole('status')).toBeNull()
+		expect(screen.getAllByRole('option').map((o) => o.textContent?.trim())).toEqual(['Onboarding notes'])
+	})
+	it('says Loading… while a provided list is slow, and nothing for a quick one', async () => {
+		vi.useFakeTimers()
+		let give: (items: Item[]) => void = noop
+		const actions = registry()
+		actions.provide('tasks', () => new Promise<Item[]>((resolve) => (give = resolve)))
+		render(CommandPalette, { open: true, actions })
+		await vi.advanceTimersByTimeAsync(350)
+		expect(screen.getByRole('status').textContent).toContain('Loading…')
+		give([{ id: 't1', label: 'Write the docs', run: noop }])
+		await vi.advanceTimersByTimeAsync(0)
+		await tick()
+		expect(screen.queryByRole('status')).toBeNull()
+		expect(screen.getByText('Write the docs')).toBeTruthy()
+	})
+})
+
+describe('CommandPalette Frequently used', () => {
+	const KEY = 'test:palette'
+	afterEach(() => {
+		localStorage.removeItem(KEY)
+		localStorage.removeItem(`${KEY}:uses`)
+	})
+	const leadRows = () => {
+		const heading = screen.getByText(/^(Frequently used|Recent)$/)
+		return { heading: heading.textContent, rows: screen.getAllByRole('option').slice(0, 3).map((o) => o.querySelector('.parasol-palette-label')?.textContent) }
+	}
+
+	it('leads with the ones run most often, a tie going to the later one', async () => {
+		localStorage.setItem(KEY, JSON.stringify(['view.captions', 'view.history', 'flow.move']))
+		localStorage.setItem(`${KEY}:uses`, JSON.stringify({ 'flow.move': 5, 'view.captions': 2, 'view.history': 2 }))
+		render(CommandPalette, { open: true, actions: registry(), remember: KEY, leadWith: 'used' })
+		await tick()
+		expect(leadRows()).toEqual({ heading: 'Frequently used', rows: ['Move to flow', 'Hide captions', 'Show history'] })
+	})
+
+	it('Recent stays the default, and a run counts toward both', async () => {
+		localStorage.setItem(`${KEY}:uses`, JSON.stringify({ 'flow.move': 5 }))
+		render(CommandPalette, { open: true, actions: registry(), remember: KEY })
+		await tick()
+		expect(screen.queryByText('Frequently used')).toBeNull()
+		await fireEvent.click(screen.getAllByRole('option').find((o) => o.textContent?.includes('Show history'))!)
+		expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual(['view.history'])
+		expect(JSON.parse(localStorage.getItem(`${KEY}:uses`)!)).toEqual({ 'flow.move': 5, 'view.history': 1 })
+	})
+})
+
+describe('CommandPalette focus', () => {
+	it('focuses its field in the same turn it opens, so a key typed straight after ⌘K lands in it', async () => {
+		const { rerender } = render(CommandPalette, { open: false, actions: registry() })
+		await rerender({ open: true, actions: registry() })
+		// After the update's own flush, before any timer or frame has run.
+		await tick()
+		expect(document.activeElement).toBe(screen.getByRole('combobox'))
+	})
+})
+
+describe('CommandPalette query', () => {
+	const field = () => screen.getByRole('combobox') as HTMLInputElement
+	it('opens with the handed text in the field, searched as if typed', async () => {
+		render(CommandPalette, { open: false, actions: registry(), query: 'hist' })
+		await tick()
+		await tick()
+		expect(field().value).toBe('hist')
+		expect(screen.getAllByRole('option').map((o) => o.querySelector('.parasol-palette-label')?.textContent)).toEqual(['Show history'])
+	})
+	it('with `at`, puts the text in that page’s field once it is showing, and the page searches it', async () => {
+		vi.useFakeTimers()
+		const asked: string[] = []
+		const actions = new ActionRegistry().register({
+			id: 'doc.search',
+			label: 'Go to document…',
+			run: noop,
+			page: async () => [{ id: 'r', label: 'Recent one', run: noop }],
+			search: async (q) => (asked.push(q), [{ id: 'a', label: `Found ${q}`, run: noop }]),
+		})
+		render(CommandPalette, { open: false, actions, at: 'doc.search', query: 'onboarding' })
+		await vi.runAllTimersAsync()
+		await tick()
+		expect(field().placeholder).toBe('Go to document…')
+		expect(field().value).toBe('onboarding')
+		expect(asked).toEqual(['onboarding'])
+		expect(screen.getAllByRole('option').map((o) => o.textContent?.trim())).toEqual(['Found onboarding'])
+	})
+	it('without it, opens empty as before', async () => {
+		render(CommandPalette, { open: true, actions: registry() })
+		await tick()
+		expect(field().value).toBe('')
+	})
+})
+
+describe('CommandPalette preview pane', () => {
+	it('shows when a search page’s answer has previews, though its first rows have none', async () => {
+		vi.useFakeTimers()
+		const actions = new ActionRegistry().register({
+			id: 'doc.search',
+			label: 'Go to document…',
+			run: noop,
+			page: async () => [{ id: 'r', label: 'Recent one', run: noop }],
+			search: async () => [{ id: 'a', label: 'Found', run: noop, preview: { title: 'Found', text: 'The body' } }],
+		})
+		render(CommandPalette, { open: true, actions, at: 'doc.search' })
+		await vi.runAllTimersAsync()
+		await tick()
+		expect(document.querySelector('.parasol-palette-preview')).toBeNull()
+		await type('fo')
+		await vi.runAllTimersAsync()
+		await tick()
+		expect(document.querySelector('.parasol-palette-preview')).not.toBeNull()
+	})
+})
+
+describe('CommandPalette prepare', () => {
+	it('tells an action when the highlight comes to it, once each time', async () => {
+		const prepared: string[] = []
+		const actions = new ActionRegistry().register(
+			{ id: 'a.one', label: 'Alpha', run: noop, prepare: () => prepared.push('one') },
+			{ id: 'a.two', label: 'Beta', run: noop },
+			{ id: 'a.three', label: 'Gamma', run: noop, prepare: () => prepared.push('three') },
+		)
+		render(CommandPalette, { open: true, actions })
+		await tick()
+		expect(prepared).toEqual(['one'])
+		const field = screen.getByRole('combobox')
+		await fireEvent.keyDown(field, { key: 'ArrowDown' })
+		await tick()
+		expect(prepared).toEqual(['one'])
+		await fireEvent.keyDown(field, { key: 'ArrowDown' })
+		await tick()
+		expect(prepared).toEqual(['one', 'three'])
+		// Typing that keeps the same row highlighted doesn't ask again; coming back to it does.
+		await type('gam')
+		expect(prepared).toEqual(['one', 'three'])
+		await type('alp')
+		expect(prepared).toEqual(['one', 'three', 'one'])
+	})
+})

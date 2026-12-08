@@ -1,0 +1,4 @@
+- dialog "Filter":
+  - paragraph: No filters. Every row shows.
+  - button "Add a rule"
+  - button "Add a group"

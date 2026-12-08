@@ -1,0 +1,5 @@
+- main:
+  - text: /Start pane 180px wide min \d+, max \d+/
+  - separator "Start pane width"
+  - text: /End pane 1049px wide keeps \d+/
+  - paragraph: /Drag the line between the panes, or Tab to it and press ← →, Shift with an arrow, Home or End\. Double-click it to go back to \d+\./

@@ -1,0 +1,27 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - dialog "Search":
+      - radiogroup "Scope":
+        - radio "All" [checked]
+        - radio "Levels"
+        - radio "Pieces"
+        - radio "Sound"
+      - listbox "Results":
+        - option "Mocha · Demo" [selected]
+        - option "Editing · Tech playground"
+        - option "Ice · Demo"
+    - paragraph: The picked scope and the highlighted row use the page's fills, which in a dark theme sit darker than the popover.
+  - figure "Do":
+    - text: ""
+    - dialog "Search":
+      - radiogroup "Scope":
+        - radio "All" [checked]
+        - radio "Levels"
+        - radio "Pieces"
+        - radio "Sound"
+      - listbox "Results":
+        - option "Mocha · Demo" [selected]
+        - option "Editing · Tech playground"
+        - option "Ice · Demo"
+    - paragraph: The picked scope and highlighted row are tints laid over the popover, so they sit lighter than it.

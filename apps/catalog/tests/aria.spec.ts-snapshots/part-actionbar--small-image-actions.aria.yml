@@ -1,0 +1,4 @@
+- menu:
+  - menuitem "Expand Space"
+  - menuitem "Download ⇧ ⌘ S"
+  - menuitem "Copy image ⌘ C"

@@ -1,0 +1,58 @@
+// The List, Gallery and Board scrollers fade their clipped ends (@parasolui/ui's listFade), like
+// the kit's own lists. jsdom doesn't lay out, so each test gives the scroller a height to scroll.
+import '@testing-library/jest-dom/vitest'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/svelte'
+import ViewHost from './ViewHost.svelte'
+import { MemorySource } from './sources/memory.svelte'
+import { makeView, type Field } from './core'
+import { loadAll } from './load-all'
+
+// The layouts, the page's editor and the rich text field load on first use; these tests draw them at once.
+beforeAll(loadAll)
+
+afterEach(cleanup)
+
+const FIELDS: Field[] = [
+	{ id: 'name', name: 'Name', type: 'text', primary: true },
+	{ id: 'status', name: 'Status', type: 'choice', options: [{ id: 'todo', label: 'To do', hue: 'blue' }] },
+]
+const ROWS = Array.from({ length: 6 }, (_, i) => ({ id: `r${i}`, values: { name: `Row ${i}`, status: 'todo' } }))
+
+function host(kind: 'list' | 'gallery' | 'board') {
+	const s = new MemorySource(structuredClone(FIELDS), structuredClone(ROWS))
+	const view = $state(makeView(s.fields, { kind }))
+	if (kind === 'board') view.group = { field: 'status', collapsed: [] }
+	render(ViewHost, { source: s, view })
+}
+
+/** Makes `el` 100px tall with 1000px of rows, scrolled to `top`, and tells it it scrolled. */
+async function scrollTo(el: HTMLElement, top: number) {
+	Object.defineProperty(el, 'scrollHeight', { configurable: true, value: 1000 })
+	Object.defineProperty(el, 'clientHeight', { configurable: true, value: 100 })
+	el.scrollTop = top
+	await fireEvent.scroll(el)
+}
+
+describe('views fade their clipped ends', () => {
+	const scrollers = {
+		list: () => screen.getByTestId('list'),
+		gallery: () => screen.getByTestId('gallery'),
+		board: () => document.querySelector<HTMLElement>('.dv-cards')!,
+	}
+	for (const [kind, scroller] of Object.entries(scrollers) as [keyof typeof scrollers, () => HTMLElement][]) {
+		it(`${kind}: the bottom fades at the top, both in the middle, the top at the end`, async () => {
+			host(kind)
+			const el = scroller()
+			await scrollTo(el, 0)
+			expect(el).toHaveAttribute('data-fade-bottom')
+			expect(el).not.toHaveAttribute('data-fade-top')
+			await scrollTo(el, 400)
+			expect(el).toHaveAttribute('data-fade-top')
+			expect(el).toHaveAttribute('data-fade-bottom')
+			await scrollTo(el, 900)
+			expect(el).toHaveAttribute('data-fade-top')
+			expect(el).not.toHaveAttribute('data-fade-bottom')
+		})
+	}
+})

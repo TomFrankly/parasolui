@@ -1,0 +1,16 @@
+- main:
+  - radiogroup "App font":
+    - radio "Geist" [checked]
+    - radio "Wide mono"
+  - figure "Don’t":
+    - text: Don’t Capture shortcut
+    - button "Change"
+    - text: Save folder
+    - button "Choose folder"
+    - paragraph: "Every width here is a pixel count that fits its text in Geist. Switch to the wide font: the names end in an ellipsis and the buttons’ labels are cut off."
+  - figure "Do":
+    - text: Do Capture shortcut
+    - button "Change"
+    - text: Save folder
+    - button "Choose folder"
+    - paragraph: "No width is set. The name takes the room that is left and may wrap, and the button keeps its whole label. Switch the font: boxes grow and move, nothing is cut."

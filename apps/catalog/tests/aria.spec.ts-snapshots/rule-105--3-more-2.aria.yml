@@ -1,0 +1,4 @@
+- menu:
+  - menuitem "Board"
+  - menuitem "Favorites"
+  - menuitem "By department"

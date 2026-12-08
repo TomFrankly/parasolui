@@ -1,0 +1,15 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - paragraph: Sync is paused
+    - paragraph: Changes stay on this computer until you sync.
+    - button "Sync now"
+    - button "Later"
+    - paragraph: "Raw px, a weight and a line height of its own, and a hand-made button. Compare Sync now with the kit’s Later beside it: another height, another text size, its own hover and focus ring."
+  - figure "Do":
+    - text: ""
+    - paragraph: Sync is paused
+    - paragraph: Changes stay on this computer until you sync.
+    - button "Sync now"
+    - button "Later"
+    - paragraph: Sizes, type and spacing are tokens and both buttons are the kit’s. They share a height and a text size. Point at each, then Tab to them.

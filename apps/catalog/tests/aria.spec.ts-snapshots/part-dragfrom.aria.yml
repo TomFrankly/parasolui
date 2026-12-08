@@ -1,0 +1,8 @@
+- main:
+  - list "Lists":
+    - listitem: Inbox
+    - listitem: Today
+    - listitem: Upcoming
+    - listitem: Someday
+    - listitem: Archive
+  - paragraph: "Drag a row to move it; click one to pick it. With the keys: the arrows walk the rows, Alt and an arrow moves one."

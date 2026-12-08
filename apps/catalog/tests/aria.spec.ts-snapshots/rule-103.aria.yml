@@ -1,0 +1,43 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - button "Card 1"
+    - button "Card 2"
+    - button "Card 3"
+    - button "Card 4"
+    - button "Card 5"
+    - button "Card 6"
+    - button "Card 7"
+    - button "Card 8"
+    - button "Card 9"
+    - button /Card \d+/
+    - button /Card \d+/
+    - button /Card \d+/
+    - button /Card \d+/
+    - button /Card \d+/
+    - button /Card \d+/
+    - button /Card \d+/
+    - button /Card \d+/
+    - button /Card \d+/
+    - paragraph: "Scroll down and open a card in the bottom row: the columns drop and the card slides down, often out of view."
+  - figure "Do":
+    - text: ""
+    - button "Card 1"
+    - button "Card 2"
+    - button "Card 3"
+    - button "Card 4"
+    - button "Card 5"
+    - button "Card 6"
+    - button "Card 7"
+    - button "Card 8"
+    - button "Card 9"
+    - button /Card \d+/
+    - button /Card \d+/
+    - button /Card \d+/
+    - button /Card \d+/
+    - button /Card \d+/
+    - button /Card \d+/
+    - button /Card \d+/
+    - button /Card \d+/
+    - button /Card \d+/
+    - paragraph: "The same gallery with keepInPlace: the card you opened stays where you clicked it when the page opens, and when it closes."

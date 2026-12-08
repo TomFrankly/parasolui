@@ -1,0 +1,13 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - grid "Mugs":
+      - row "Mocha Stoneware":
+        - gridcell "Mocha Stoneware"
+    - paragraph: "The card’s image opens large: a double-click on it never reaches the card, so its page doesn’t open."
+  - figure "Do":
+    - text: ""
+    - grid "Mugs":
+      - row "Mocha Stoneware":
+        - gridcell "Mocha Stoneware"
+    - paragraph: "A double-click on the card, image included, opens its page. There the header image is the thing itself: double-click it to open it large."

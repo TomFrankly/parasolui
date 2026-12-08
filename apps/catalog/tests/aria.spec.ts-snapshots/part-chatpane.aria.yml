@@ -1,0 +1,10 @@
+- main:
+  - log "Chat":
+    - status: Ask about Svelte
+    - group "Suggestions":
+      - button "What are runes?"
+      - button "Search the docs for $effect"
+      - button "Explain it like I’m new to this"
+  - textbox "Message":
+    - /placeholder: Ask about Svelte…
+  - button "Send" [disabled]

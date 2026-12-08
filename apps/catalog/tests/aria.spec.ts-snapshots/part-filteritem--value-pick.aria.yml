@@ -1,0 +1,5 @@
+- combobox "Options" [expanded]
+- listbox "Options":
+  - option "To do"
+  - option "Doing"
+  - option "Done"

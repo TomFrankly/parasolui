@@ -1,0 +1,23 @@
+- main:
+  - text: Saved width
+  - slider "Saved width"
+  - text: 520px Split width (total)
+  - slider "Split width"
+  - text: 700px
+  - code: maxSize(limits)
+  - text: /\d+/
+  - code: /clampSize\(\d+, limits\)/
+  - text: /\d+/
+  - code: /keySize\('ArrowRight', false, \d+, limits\)/
+  - text: /\d+/
+  - code: /keySize\('ArrowLeft', true, \d+, limits\)/
+  - text: /\d+/
+  - code: /keySize\('Home', false, \d+, limits\)/
+  - text: /\d+/
+  - code: /keySize\('Enter', false, \d+, limits\)/
+  - text: "null"
+  - code: sizedKey('ArrowLeft', 'end')
+  - text: ArrowRight
+  - paragraph: "/Move the sliders\\. The limits are min \\d+, max \\d+ and endMin \\d+: the start pane never goes past max, and never takes the 320px the end pane keeps\\./"
+  - code: "/import \\{ clampSize, type SplitLimits \\} from '@parasolui\\/ui\\/desktop' const limits: SplitLimits = \\{ min: \\d+, max: \\d+, total: innerWidth, endMin: \\d+ \\} const width = clampSize\\(savedWidth, limits\\)/"
+  - button "Copy the code"

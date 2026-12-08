@@ -1,0 +1,5 @@
+- main:
+  - text: Tone
+  - combobox "Tone": Default
+  - paragraph: A ceramic mug with a wide handle. It keeps a drink warm for about an hour, and it is happiest on a desk near a window. Left alone overnight, it grows a ring that only a good scrub removes.
+  - paragraph: "Switch the tone: default is for the main text, muted for a note beside it. In a wide pane the line stops at a readable length."

@@ -1,0 +1,7 @@
+- main:
+  - button "top"
+  - button "right"
+  - button "bottom"
+  - button "left"
+  - button "With a shortcut"
+  - paragraph: "/Rest on a button for \\d+[hmsp]+, or Tab to it\\. Then move along the row: the next one shows at once, for \\d+[hmsp]+ after one closes\\. One Provider around the buttons shares that timing\\./"

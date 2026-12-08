@@ -1,0 +1,12 @@
+- dialog "Ana's color":
+  - 'group "Ana''s color: presets"':
+    - button "#FFFFFF"
+    - button "#FFD400" [pressed]
+    - button "#00E5FF"
+    - button "#7CFF6B"
+    - button "#FF5CA8"
+    - button "#FF8A3D"
+  - 'slider "Ana''s color: saturation and brightness"'
+  - 'slider "Ana''s color: hue"'
+  - button "Pick from Screen"
+  - 'textbox "Ana''s color: hex code"': FFD400

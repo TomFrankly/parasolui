@@ -1,0 +1,14 @@
+- main:
+  - group "Ana":
+    - text: ""
+    - 'button "Ana''s color: #FFD400"'
+  - group "Ben":
+    - text: ""
+    - 'button "Ben''s color: #00E5FF"'
+  - group "Cleo":
+    - text: ""
+    - 'button "Cleo''s color: #FF5CA8"'
+  - group "Accent":
+    - text: ""
+    - 'button "Accent color: #2563EB"'
+  - paragraph: "Changes so far: 0. A drag, a burst of arrow keys, a typed code or a swatch counts as one, from onpickstart to onpickend, so an app can make one undo step of it. In the field, the arrows move saturation and brightness; in the hue bar, the hue (Shift for bigger steps)."

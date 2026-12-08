@@ -1,0 +1,8 @@
+- main:
+  - text: Status
+  - combobox "Status": In progress
+  - text: Small
+  - combobox "Small": In progress
+  - text: Locked
+  - combobox "Locked" [disabled]: In progress
+  - paragraph: "Status: In progress. Open a menu and pick, with the pointer or with the arrow keys and Enter. All three show the same value; the third is disabled."

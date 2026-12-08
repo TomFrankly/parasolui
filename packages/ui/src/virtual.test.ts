@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest'
+import { pageRows, revealOffset, revealSpan, windowOf, windowOfTops, WINDOW_FROM } from './virtual'
+
+describe('windowOf', () => {
+	it('renders every row of a short list', () => {
+		expect(windowOf(500, 400, 50, WINDOW_FROM)).toEqual({ start: 0, end: WINDOW_FROM })
+	})
+	it('renders the rows in view plus the overscan', () => {
+		// 1000 / 50 = row 20 at the top, 400 / 50 + 1 = 9 rows in view.
+		expect(windowOf(1000, 400, 50, 1500, 8)).toEqual({ start: 12, end: 37 })
+	})
+	it('stops at the ends', () => {
+		expect(windowOf(0, 400, 50, 1500, 8)).toEqual({ start: 0, end: 17 })
+		expect(windowOf(1500 * 50, 400, 50, 1500, 8).end).toBe(1500)
+	})
+})
+
+describe('revealOffset', () => {
+	const list = { viewport: 400, rowHeight: 50, count: 1500 }
+	it('leaves a row that shows with its neighbors where it is', () => {
+		expect(revealOffset(4, { ...list, scrollTop: 0 })).toBeNull()
+	})
+	it('scrolls down so the next row peeks', () => {
+		// Row 7 ends at 400, exactly the bottom edge: the row after it must peek.
+		const top = revealOffset(7, { ...list, scrollTop: 0 })!
+		expect(top).toBeGreaterThan(0)
+		expect(top + 400).toBeGreaterThanOrEqual(8 * 50 + 25)
+	})
+	it('scrolls up so the previous row peeks', () => {
+		const top = revealOffset(10, { ...list, scrollTop: 520 })!
+		expect(top).toBeLessThanOrEqual(10 * 50 - 25)
+	})
+	it('puts the first row at the very top and the last at the very end', () => {
+		expect(revealOffset(0, { ...list, scrollTop: 300 })).toBe(0)
+		expect(revealOffset(1499, { ...list, scrollTop: 0 })).toBe(1500 * 50 - 400)
+	})
+	it('jumps far away rows into view', () => {
+		const top = revealOffset(900, { ...list, scrollTop: 0 })!
+		expect(top).toBeLessThanOrEqual(900 * 50)
+		expect(top + 400).toBeGreaterThanOrEqual(901 * 50)
+	})
+})
+
+it('pages by a viewport less one row', () => {
+	expect(pageRows(400, 50)).toBe(7)
+})
+
+describe('windowOfTops', () => {
+	// Every tenth row a 20px header, the rest 30px rows.
+	const tops = [0]
+	for (let i = 0; i < 1000; i++) tops.push(tops[i] + (i % 10 ? 30 : 20))
+	it('renders every row of a short list', () => {
+		expect(windowOfTops(500, 300, tops.slice(0, WINDOW_FROM + 1))).toEqual({ start: 0, end: WINDOW_FROM })
+	})
+	it('renders the rows in view plus overscan', () => {
+		const w = windowOfTops(tops[400], 300, tops, 2)
+		expect(w.start).toBe(398)
+		// 300px from row 400's top reaches into row 410 (rows 400..409 are 20 + 9 × 30 = 290px).
+		expect(w.end).toBe(410 + 1 + 2)
+	})
+	it('clamps at both ends', () => {
+		expect(windowOfTops(0, 300, tops).start).toBe(0)
+		expect(windowOfTops(tops[1000], 300, tops).end).toBe(1000)
+	})
+})
+
+describe('revealSpan', () => {
+	const view = { viewport: 300, fade: 20 }
+	it('leaves a row that shows with its neighbors', () => {
+		expect(revealSpan({ top: 100, bottom: 130, before: 70, after: 160, scrollTop: 0, ...view })).toBeNull()
+	})
+	it('scrolls down so the next row peeks', () => {
+		const top = revealSpan({ top: 300, bottom: 330, before: 270, after: 360, scrollTop: 0, ...view })!
+		expect(top + 300).toBeGreaterThanOrEqual(360)
+	})
+	it('scrolls up so the previous row peeks', () => {
+		const top = revealSpan({ top: 500, bottom: 530, before: 470, after: 560, scrollTop: 520, ...view })!
+		expect(top).toBeLessThanOrEqual(470)
+	})
+})

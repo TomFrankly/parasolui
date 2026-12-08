@@ -1,0 +1,13 @@
+- 'dialog "Record look: Splatter"':
+  - combobox "Search looks" [expanded]
+  - listbox "Record look":
+    - group "Vinyl":
+      - text: ""
+      - option "Black"
+      - option "Splatter" [selected]
+      - option "Clear"
+    - group "Shellac":
+      - text: ""
+      - option "Brown"
+      - option "Gold, locked"
+  - text: Locked looks come with Pro.

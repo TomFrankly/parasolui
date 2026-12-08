@@ -1,0 +1,29 @@
+# Publishes the packages to npm when a release is published on GitHub, with provenance: each
+# package's npm page links back to this workflow run and commit. There is no npm token: each
+# package trusts this workflow as its publisher on npmjs.com (trusted publishing, OIDC), and the
+# `npm` environment requires a maintainer's approval before the job runs.
+name: Release
+on:
+  release:
+    types: [published]
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          registry-url: https://registry.npmjs.org
+      - run: npm ci --ignore-scripts --no-fund
+      - run: npm audit signatures
+      - run: npm test
+      - run: npm publish --workspaces --provenance --access public

@@ -1,0 +1,22 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - term: Name
+    - definition: How to build a second brain that you will still be using a year from now
+    - term: URL
+    - definition: https://example.com/articles/a-second-brain-that-lasts
+    - term: Type
+    - definition: Article
+    - paragraph: The Name and the URL end in an ellipsis. The rest can’t be read without opening the value.
+  - figure "Do":
+    - text: ""
+    - radiogroup "Layout":
+      - radio "Side by side" [checked]
+      - radio "Stacked"
+    - term: Name
+    - definition: How to build a second brain that you will still be using a year from now
+    - term: URL
+    - definition: https://example.com/articles/a-second-brain-that-lasts
+    - term: Type
+    - definition: Article
+    - paragraph: "Every value wraps to as many lines as it needs. Switch to Stacked: the name keeps its own line and the value gets the full width. In a real app that switch would be Layout in each property name’s menu."

@@ -1,0 +1,5 @@
+- listbox:
+  - option "Whole page" [selected]
+  - option "The voyage"
+  - option "Provisions"
+  - option "The crew"

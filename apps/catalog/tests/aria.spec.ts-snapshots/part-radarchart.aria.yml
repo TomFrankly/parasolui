@@ -1,0 +1,8 @@
+- main:
+  - region "Works by century":
+    - heading "Works by century" [level=3]
+    - button "Show as table"
+    - toolbar "Legend":
+      - button "Paintings" [pressed]
+      - button "Prints" [pressed]
+    - 'img /Radar chart of \d+[hmsp]+, \d+[hmsp]+, \d+[hmsp]+, \d+[hmsp]+, \d+[hmsp]+, \d+[hmsp]+: Paintings, Prints/': /\d+[hmsp]+ \d+[hmsp]+ \d+[hmsp]+ \d+[hmsp]+ \d+[hmsp]+ \d+[hmsp]+/

@@ -1,0 +1,10 @@
+- main:
+  - group "Spawn delay":
+    - text: ""
+    - spinbutton "Spawn delay, lowest": "1"
+    - spinbutton "Spawn delay, highest": "3"
+  - group "Random spread":
+    - text: ""
+    - spinbutton "Random spread, lowest": /-\d+/
+    - spinbutton "Random spread, highest": /\d+/
+  - paragraph: "Spawn delay: 1 to 3 s. Type, step or drag either end; the low end stops at the high end and the other way round."

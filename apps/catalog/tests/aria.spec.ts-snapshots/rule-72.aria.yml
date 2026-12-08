@@ -1,0 +1,17 @@
+- main:
+  - radiogroup "Theme":
+    - radio "Everforest" [checked]
+    - radio "Everforest Dark"
+    - radio "High Contrast"
+  - listbox "Folders":
+    - option /Inbox \d+/
+    - option "Drafts 3" [selected]
+    - option /Sent \d+/
+  - button "Archive"
+  - text: /⌘ E Synced Selected row, its name \d+\.\d+ ≥ 4\.5 Selected row, its count \d+\.\d+ ≥ 4\.5 Hovered row \d+\.\d+ ≥ 4\.5 Secondary button \d+\.\d+ ≥ 4\.5 Key chip \d+\.\d+ ≥ 4\.5 Status pill \d+\.\d+ ≥ 4\.5/
+  - paragraph:
+    - text: "/Point at a row and select one: the text sits on a wash, not on the page\\. Each ratio is measured on that fill, with its floor\\. Of \\d+ text-on-fill pairs in Everforest Light, the tightest is/"
+    - code: status.warn
+    - text: "on"
+    - code: /self\*\d+\.\d+@surface\.tint-active@surface\.bg-1/
+    - text: "/: \\d+\\.\\d+ to 1, floor 4\\.5\\./"

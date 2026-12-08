@@ -1,0 +1,8 @@
+- combobox "Properties" [expanded]
+- listbox "Properties":
+  - option "Title"
+  - option "Status"
+  - option "Rating"
+  - option "Due back"
+  - option "Renew"
+  - option "Pages"

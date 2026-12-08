@@ -1,0 +1,15 @@
+- main:
+  - combobox "Search styles" [expanded]
+  - listbox "Card style":
+    - group "Pages":
+      - text: ""
+      - option "Note"
+      - option "Task" [selected]
+    - group "People":
+      - text: ""
+      - option "Person"
+      - option "Team"
+    - group "Plans":
+      - text: ""
+      - option "Event"
+      - option "Trip"

@@ -1,0 +1,6 @@
+- main:
+  - radiogroup "Spacing":
+    - radio "One number"
+    - radio "Inside out" [checked]
+  - text: This week Plan Notes Budget Later Offsite Hiring
+  - paragraph: Switch between the two. Gap, inset, section gap and page pad, each its own token. Cards sit closer to each other than to the next section, and the page has the most room.

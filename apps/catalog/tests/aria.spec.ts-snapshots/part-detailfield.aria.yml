@@ -1,0 +1,15 @@
+- main:
+  - code: "/import \\{ DetailFields, type DetailField \\} from '@parasolui\\/ui\\/desktop' const fields: DetailField\\[\\] = \\[ \\{ label: 'Name', value: 'Mocha' \\}, \\/\\/ slug: the value is shown as words \\{ label: 'Move', value: 'special-attack', slug: true \\}, \\/\\/ key: tells two rows with one label apart \\{ label: 'Size', value: '\\d+ ml', key: 'size-metric' \\}, \\{ label: 'Size', value: '\\d+ oz', key: 'size-us' \\}, \\/\\/ no value: the row shows a dash \\{ label: 'Due' \\}, \\] <DetailFields \\{fields\\} title=\"Properties\" \\/>/"
+  - button "Copy the code"
+  - heading "Properties" [level=3]
+  - term: Name
+  - definition: Mocha
+  - term: Move
+  - definition: Special Attack
+  - term: Size
+  - definition: /\d+ ml/
+  - term: Size
+  - definition: /\d+ oz/
+  - term: Due
+  - definition: —
+  - paragraph: "The five fields above, drawn by DetailFields. Rows are keyed by `key`, or by `label` when there is none."

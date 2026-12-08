@@ -1,0 +1,23 @@
+- main:
+  - region "About":
+    - heading "About" [level=3]
+    - paragraph: A ceramic mug with a wide handle. It keeps a drink warm for about an hour.
+  - region "Labels":
+    - heading "Labels" [level=3]
+    - text: Stoneware In stock Gift
+  - region "Storage":
+    - heading "Storage" [level=3]
+    - term: Photos
+    - definition:
+      - text: /\d+/
+      - meter "Photos"
+    - term: Notes
+    - definition:
+      - text: /\d+/
+      - meter "Notes"
+  - heading "Properties" [level=3]
+  - term: Holds
+  - definition: /\d+ ml/
+  - term: Made in
+  - definition: Portugal
+  - paragraph: "Three DetailSections and one DetailFields. Compare the headings and the space above each: they match."

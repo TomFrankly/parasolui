@@ -1,0 +1,33 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - listbox "Months, scrolled with scrollIntoView":
+      - option "January" [selected]
+      - option "February"
+      - option "March"
+      - option "April"
+      - option "May"
+      - option "June"
+      - option "July"
+      - option "August"
+      - option "September"
+      - option "October"
+      - option "November"
+      - option "December"
+    - paragraph: Click the list, then hold ↓. From May on, the selected month sits on the bottom edge. Nothing says whether there is more below.
+  - figure "Do":
+    - text: ""
+    - listbox "Months, in a ListPane":
+      - option "January" [selected]
+      - option "February"
+      - option "March"
+      - option "April"
+      - option "May"
+      - option "June"
+      - option "July"
+      - option "August"
+      - option "September"
+      - option "October"
+      - option "November"
+      - option "December"
+    - paragraph: "Click the list, then hold ↓. The next month always shows under the selection, faded at the edge. At December the fade goes: that is the end. ↑ does the same at the top."

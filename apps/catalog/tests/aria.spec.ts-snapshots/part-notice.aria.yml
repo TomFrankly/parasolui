@@ -1,0 +1,8 @@
+- main:
+  - status: /Showing the \d+ newest entries\./
+  - status: A new version is ready. It installs when you quit.
+  - status: Offline. Showing what’s loaded.
+  - status:
+    - text: Couldn’t sync 3 notes. They are saved on this Mac.
+    - button "Retry"
+  - paragraph: "The four tones: neutral, info, warn, error. Press Retry on the last one."

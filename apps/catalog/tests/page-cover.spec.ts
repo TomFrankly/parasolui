@@ -1,0 +1,108 @@
+// A row page's cover is the row's own (the source's pageCover field), not the cards' picture: Add
+// cover over the title, Change, Reposition and Remove, whatever Cards → Cover shows. As a property
+// it's a column hidden until shown, and not listed again on the page. Shown on cards (Cards → Cover
+// → Page cover) it's cropped on the same focal point. The picker's Upload tab takes a file, so
+// Commons isn't called.
+import { expect, test, type Page } from '@playwright/test'
+import { STARTER } from './views-helpers'
+
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
+
+async function fresh(page: Page) {
+	await page.goto('/#/views')
+	await page.evaluate(() => localStorage.removeItem('parasol-catalog:views'))
+	await page.reload()
+}
+
+test('the page cover is a property hidden until shown, and not listed on the page', async ({ page }) => {
+	await fresh(page)
+	await expect(page.locator('[data-field="pageCover"]')).toHaveCount(0)
+	const title = page.locator('[data-cell][data-row="f1"][data-field="feature"]')
+	await title.hover()
+	await title.getByTestId('open-row').click()
+	const pane = page.getByTestId('item-page')
+	await expect(pane.getByTestId('page-prop-pageCover')).toHaveCount(0)
+	// No cover yet, whatever the cards show (the calculated Picture).
+	await expect(pane.getByTestId('page-hero')).toHaveCount(0)
+})
+
+test('Add cover, Reposition (a card showing it crops it the same) and Remove', async ({ page }) => {
+	await fresh(page)
+	await page.locator('.parasol-desktop').getByText(STARTER.Gallery, { exact: true }).first().click()
+	const card = page.getByTestId('card').first()
+	await card.click()
+	const pane = page.getByTestId('item-page')
+	await expect(pane.getByTestId('page-hero')).toHaveCount(0)
+
+	await pane.hover()
+	const add = pane.getByTestId('page-add-cover')
+	await expect(add).toBeVisible()
+	await add.click()
+	await page.getByTestId('page-hero-picker-body-tab-upload').click()
+	await page.getByTestId('page-hero-picker-body-file').setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: PNG })
+	const hero = pane.getByTestId('page-hero')
+	await expect(hero).toBeVisible()
+	await expect(add).toHaveCount(0)
+
+	await hero.hover()
+	await pane.getByTestId('page-hero-bar-reposition').click()
+	const editor = pane.getByTestId('page-hero-editor')
+	await expect(editor).toBeFocused()
+	const b = (await editor.boundingBox())!
+	await page.mouse.click(b.x + b.width * 0.1, b.y + b.height * 0.5)
+	// Dragging the picture moves it; the page's box select doesn't start under it.
+	await page.mouse.move(b.x + b.width * 0.5, b.y + b.height * 0.5)
+	await page.mouse.down()
+	await page.mouse.move(b.x + b.width * 0.3, b.y + b.height * 0.3, { steps: 6 })
+	await expect(page.getByTestId('editor-select-box')).toHaveCount(0)
+	await page.mouse.up()
+	await expect(editor.locator('.parasol-cover-hint')).toHaveText('Drag to move · Click to set anchor')
+	await page.mouse.wheel(0, -200)
+	await editor.focus()
+	await page.keyboard.press('Enter')
+	await expect(editor).toHaveCount(0)
+	await expect(pane.getByTestId('page-hero-img')).toHaveAttribute('style', /transform: scale/)
+
+	// Cards → Cover → Page cover: the card crops it on the same focal point.
+	await page.getByTestId('panel-cards').click()
+	await page.getByTestId('cards-cover').click()
+	await page.getByTestId('cards-cover-pageCover').click()
+	await page.keyboard.press('Escape')
+	await expect(card.locator('img').first()).toHaveAttribute('style', /transform: scale/)
+
+	await hero.hover()
+	await pane.getByTestId('page-hero-bar-more').click()
+	await page.getByTestId('page-hero-bar-remove').click()
+	await expect(hero).toHaveCount(0)
+	await pane.hover()
+	await expect(add).toBeVisible()
+})
+
+test('a page cover and its framing are still there after a reload', async ({ page }) => {
+	await fresh(page)
+	await page.locator('.parasol-desktop').getByText(STARTER.Gallery, { exact: true }).first().click()
+	await page.getByTestId('card').first().click()
+	const pane = page.getByTestId('item-page')
+	await pane.hover()
+	await pane.getByTestId('page-add-cover').click()
+	await page.getByTestId('page-hero-picker-body-tab-upload').click()
+	await page.getByTestId('page-hero-picker-body-file').setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: PNG })
+	const hero = pane.getByTestId('page-hero')
+	await hero.hover()
+	await pane.getByTestId('page-hero-bar-reposition').click()
+	const editor = pane.getByTestId('page-hero-editor')
+	const b = (await editor.boundingBox())!
+	await page.mouse.click(b.x + b.width * 0.1, b.y + b.height * 0.5)
+	await page.mouse.move(b.x + b.width * 0.5, b.y + b.height * 0.5)
+	await page.mouse.wheel(0, -200)
+	await editor.focus()
+	await page.keyboard.press('Enter')
+	const style = await pane.getByTestId('page-hero-img').getAttribute('style')
+	// Saved a moment after the change.
+	await page.waitForTimeout(600)
+
+	await page.reload()
+	await page.locator('.parasol-desktop').getByText(STARTER.Gallery, { exact: true }).first().click()
+	await page.getByTestId('card').first().click()
+	await expect(page.getByTestId('item-page').getByTestId('page-hero-img')).toHaveAttribute('style', style!)
+})

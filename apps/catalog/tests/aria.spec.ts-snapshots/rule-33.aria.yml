@@ -1,0 +1,18 @@
+- main:
+  - figure "Don’t":
+    - text: Don’t Glow
+    - slider /Glow, 0 to \d+/
+    - text: /\d+/
+    - paragraph: Capture saved
+    - paragraph: 3 highlights, 2 notes
+    - paragraph: Drag the slider. Any value is allowed, so the text can be blurred and faded until it can’t be read, and no check can cover every point.
+  - figure "Do":
+    - text: ""
+    - radiogroup "Effects":
+      - radio "Off"
+      - radio "Subtle" [checked]
+      - radio "Full"
+    - paragraph: Capture saved
+    - paragraph: 3 highlights, 2 notes
+    - paragraph: "Customize: Glow Subtle · CRT screen Subtle · Phosphor Off · Terminal font On · Editor uses terminal font Off · Outlined bubbles On · Monochrome images Off"
+    - paragraph: Pick a level. Each one is a fixed set of values the build has measured, and the text stays sharp at all three.

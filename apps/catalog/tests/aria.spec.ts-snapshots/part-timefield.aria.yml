@@ -1,0 +1,28 @@
+- main:
+  - group "Start":
+    - text: ""
+    - spinbutton "Start": /\d+:\d+\.\d+/
+  - group "End":
+    - text: ""
+    - spinbutton "End": /\d+:\d+\.\d+/
+  - group "Length":
+    - text: ""
+    - spinbutton "Length": /\d+[hmsp]+ [\d,.]+[bkmBKM]+ \d+[hmsp]+/
+  - group "Total": /Total [\d,.]+[hmsp]+/
+  - group "Delay":
+    - text: ""
+    - spinbutton "Delay": "1.5"
+  - list:
+    - listitem:
+      - spinbutton "Cue 1 start": /\d+:\d+\.\d+/
+      - spinbutton "Cue 1 end": /\d+:\d+\.\d+/
+      - text: Where were you last night?
+    - listitem:
+      - spinbutton "Cue 2 start": /\d+:\d+\.\d+/
+      - spinbutton "Cue 2 end": /\d+:\d+\.\d+/
+      - text: Out. Why does it matter?
+    - listitem:
+      - spinbutton "Cue 3 start": /\d+:\d+\.\d+/
+      - spinbutton "Cue 3 end": /\d+:\d+\.\d+/
+      - text: Because the door was open.
+  - paragraph: "/Press and drag a time left or right to scrub it: Shift lands on round values, ⌘ goes at a quarter of the speed\\. Click without dragging to type, with the time selected: \\d+\\.\\d+, 1:\\d+\\.\\d+, \\d+:\\d+:\\d+\\.\\d+, \\d+[hmsp]+, 1m30s and \\d+[hmsp]+ [\\d,.]+[bkmBKM]+ all work\\. Up and Down step \\(Shift for ten steps, ⌘ for finer ones\\), Escape drops what was typed, and Start double-clicks back to zero\\. The cue list uses the quiet look, which reads as text until you point at it\\./"

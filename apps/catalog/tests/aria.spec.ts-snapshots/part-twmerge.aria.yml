@@ -1,0 +1,20 @@
+- main:
+  - button "Size and colour"
+  - button "Two sizes"
+  - button "Two paddings"
+  - button "Side beats axis"
+  - button "Axis clears side"
+  - text: In
+  - textbox "Classes": text-label text-foreground
+  - text: Out
+  - code: text-label text-foreground
+  - text: Dropped
+  - code: nothing
+  - paragraph:
+    - text: Pick a preset or type classes.
+    - code: text-label
+    - text: is a size and
+    - code: text-foreground
+    - text: a colour, so both stay; plain tailwind-merge doesn’t know the kit’s five size steps and reads
+    - code: text-label
+    - text: "as a colour. Two size steps are a real clash: the later one wins."

@@ -1,0 +1,23 @@
+- main:
+  - switch "Tabular numbers" [checked]
+  - text: Tabular numbers
+  - time: /\d+:\d+\.\d+/
+  - text: recording
+  - table:
+    - rowgroup:
+      - row /Hosting \d+,\d+\.\d+/:
+        - rowheader "Hosting"
+        - cell /\d+,\d+\.\d+/
+      - row /Design tools \d+\.\d+/:
+        - rowheader "Design tools"
+        - cell /\d+\.\d+/
+      - row /Domains \d+\.\d+/:
+        - rowheader "Domains"
+        - cell /\d+\.\d+/
+      - row /Fonts \d+\.\d+/:
+        - rowheader "Fonts"
+        - cell /\d+\.\d+/
+  - paragraph:
+    - text: "Watch the word after the clock, and the right-hand column. On, every digit is the same width: the word stays still and the figures line up digit under digit. Off, a 1 is narrower than a 0, so the word jitters and the columns drift. Off is the catalog as it loads: this stylesheet is not part of it, so the switch adds the real"
+    - code: tabular.css
+    - text: for this box only.

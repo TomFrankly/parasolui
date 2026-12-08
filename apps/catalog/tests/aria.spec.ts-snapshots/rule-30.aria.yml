@@ -1,0 +1,19 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - button "Before"
+    - group "Align (separate buttons)":
+      - button "Left" [pressed]
+      - button "Center"
+      - button "Right"
+    - button "After"
+    - paragraph: Click Before, then Tab through. One choice costs three Tab stops, and the arrow keys do nothing.
+  - figure "Do":
+    - text: ""
+    - button "Before"
+    - group "Align":
+      - radio "Left" [checked]
+      - radio "Center"
+      - radio "Right"
+    - button "After"
+    - paragraph: "Click Before, then Tab. The group is one stop: ← → move inside it, Home and End jump to the ends, and the next Tab lands on After."

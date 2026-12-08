@@ -1,0 +1,6 @@
+- main:
+  - paragraph: Runes are compiler signals you write as functions.
+  - button "Copy"
+  - button "Ask again"
+  - button "Add to page"
+  - paragraph

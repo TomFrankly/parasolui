@@ -1,0 +1,8 @@
+- main:
+  - switch "Pointer intent" [checked]
+  - text: Pointer intent
+  - button "Open the menu"
+  - paragraph:
+    - text: Click the button and keep the mouse still. The menu opens under the pointer. On, Rename stays the active row until you really move the mouse, and ↓ carries on from wherever the pointer left it. Off, the row under the still pointer takes over at once. Kit menus and lists always attach
+    - code: pointerIntent
+    - text: . Here the switch swaps a list that attaches the real one for a plain list without it.

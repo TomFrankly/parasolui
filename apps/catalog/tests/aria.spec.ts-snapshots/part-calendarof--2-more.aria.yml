@@ -1,0 +1,6 @@
+- dialog /Saturday, June \d+, \d+/:
+  - paragraph: /Saturday, June \d+, \d+/
+  - button "Ship 2.4"
+  - button "Write release notes"
+  - button "Fix the sync bug"
+  - button "Plan Q1"

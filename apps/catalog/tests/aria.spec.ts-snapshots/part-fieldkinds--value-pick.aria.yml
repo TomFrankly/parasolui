@@ -1,0 +1,5 @@
+- listbox "Values":
+  - option "Today"
+  - option "Tomorrow"
+  - option "Yesterday"
+  - option "Custom date"

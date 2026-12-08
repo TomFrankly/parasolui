@@ -1,0 +1,8 @@
+- main:
+  - code: connection.online
+  - text: "true"
+  - switch "Show the notice anyway"
+  - text: Show the notice anyway Invoice for March Lunch on Friday? Your order has shipped
+  - paragraph: "Turn Wi-Fi off, or pick Offline in the browser’s network tools. The badge flips and the notice shows. The switch shows the notice without going offline. True is only a hint: a failed fetch is the real signal."
+  - code: "import { connection } from '@parasolui/ui/connection.svelte' import { Notice } from '@parasolui/ui/notice' {#if !connection.online} <Notice tone=\"warn\" icon=\"lucide:wifi-off\">Offline. Showing what's loaded.</Notice> {/if}"
+  - button "Copy the code"

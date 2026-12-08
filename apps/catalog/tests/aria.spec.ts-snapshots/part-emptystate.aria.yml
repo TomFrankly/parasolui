@@ -1,0 +1,13 @@
+- main:
+  - status:
+    - text: No results
+    - paragraph: Nothing matches “quartz”.
+    - button "Clear search"
+  - status:
+    - text: Couldn’t load notes
+    - paragraph: Check the connection and try again.
+    - button "Retry"
+  - paragraph:
+    - text: "Left: centred, for a pane. Right:"
+    - code: align="start"
+    - text: ", for a list or a drawer. Press a button in either pane."

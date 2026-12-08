@@ -1,0 +1,11 @@
+- main:
+  - button "Planned 2 items" [expanded]
+  - list:
+    - listitem: Write the brief
+    - listitem: Book the room
+  - button "In progress 3 items" [expanded]
+  - list:
+    - listitem: Draft the slides
+    - listitem: Collect the numbers
+    - listitem: Review the copy
+  - button "No status 0 items"

@@ -1,0 +1,65 @@
+- main:
+  - textbox "Markdown": "Svelte 5 replaces stores and `$:` with **runes**: small compiler signals you write as functions. ## The three you'll use most 1. `$state` makes a value reactive. 2. `$derived` computes from other state, and stays current. 3. `$effect` runs side effects after the DOM updates. ```svelte <script> let count = $state(0) const double = $derived(count * 2) </script> ``` | Rune | Replaces | |:--|:--| | `$state` | `let` at the top level | | `$derived` | `$: x = …` | | `$props` | `export let` | > Effects are an escape hatch: reach for `$derived` first. See the [Svelte docs](https://svelte.dev/docs/svelte/what-are-runes) for the rest. - Nested - lists *work* - <b>HTML</b> stays text, and [this](javascript:alert(1)) isn't a link."
+  - paragraph:
+    - text: Svelte 5 replaces stores and
+    - code: "$:"
+    - text: with
+    - strong: runes
+    - text: ": small compiler signals you write as functions."
+  - heading "The three you'll use most" [level=3]
+  - list:
+    - listitem:
+      - code: $state
+      - text: makes a value reactive.
+    - listitem:
+      - code: $derived
+      - text: computes from other state, and stays current.
+    - listitem:
+      - code: $effect
+      - text: runs side effects after the DOM updates.
+  - text: svelte
+  - code: 1 <script> 2 let count = $state(0) 3 const double = $derived(count * 2) 4 </script>
+  - toolbar "svelte code":
+    - button "Copy code"
+    - button "Unwrap lines"
+  - table:
+    - rowgroup:
+      - row "Rune Replaces":
+        - columnheader "Rune"
+        - columnheader "Replaces"
+    - rowgroup:
+      - row "$state let at the top level":
+        - cell "$state":
+          - code: $state
+        - cell "let at the top level":
+          - code: let
+          - text: ""
+      - 'row "$derived $: x = …"':
+        - cell "$derived":
+          - code: $derived
+        - 'cell "$: x = …"':
+          - code: "$: x = …"
+      - row "$props export let":
+        - cell "$props":
+          - code: $props
+        - cell "export let":
+          - code: export let
+  - button "Copy table as Markdown": Copy as Markdown
+  - blockquote:
+    - paragraph:
+      - text: "Effects are an escape hatch: reach for"
+      - code: $derived
+      - text: first.
+  - paragraph:
+    - text: See the
+    - link "Svelte docs":
+      - /url: https://svelte.dev/docs/svelte/what-are-runes
+    - text: for the rest.
+  - list:
+    - listitem:
+      - text: Nested
+      - list:
+        - listitem:
+          - text: lists
+          - emphasis: work
+    - listitem: <b>HTML</b> stays text, and this) isn't a link.

@@ -1,0 +1,33 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - heading "Inbox" [level=2]
+    - text: "4"
+    - listbox "Messages":
+      - option "Ada" [selected]
+      - option "Grace"
+      - option "Linus"
+      - option "Mary"
+    - separator "List width"
+    - region "Quarterly plan":
+      - button "Previous" [disabled]
+      - button "Next"
+      - heading "Quarterly plan" [level=2]
+      - paragraph: The plan for next quarter is attached. Tell me what is missing.
+    - paragraph: The top bar holds the list’s name and count, and runs over the detail too. The detail’s own ‹ › bar starts one row lower, so the message has less room.
+  - figure "Do":
+    - text: ""
+    - heading "Inbox" [level=1]
+    - text: "4"
+    - listbox "Messages":
+      - option "Ada" [selected]
+      - option "Grace"
+      - option "Linus"
+      - option "Mary"
+    - separator "List width"
+    - region "Quarterly plan":
+      - button "Previous" [disabled]
+      - button "Next"
+      - heading "Quarterly plan" [level=2]
+      - paragraph: The plan for next quarter is attached. Tell me what is missing.
+    - paragraph: "The list’s header sits over the list only. The detail’s bar is the same height, so the two bottom lines meet, and the message starts a row higher. Drag the divider: each bar follows its pane."

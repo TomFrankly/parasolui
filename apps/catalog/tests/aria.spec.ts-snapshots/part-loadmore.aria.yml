@@ -1,0 +1,277 @@
+- main:
+  - toolbar "View":
+    - radiogroup "Views":
+      - radio "Orders" [checked]
+    - button "Orders options"
+    - button "Properties"
+    - button "Filter"
+    - button "Sort"
+    - button "Group"
+    - button "Search this view"
+    - button "Settings"
+    - button "More"
+  - grid "Table":
+    - row "Select all rows Order Status Customer Total Add a property":
+      - columnheader "Select all rows":
+        - checkbox "Select all rows"
+      - columnheader "Order":
+        - button "Order"
+      - columnheader "Status":
+        - button "Status"
+      - columnheader "Customer":
+        - button "Customer"
+      - columnheader "Total":
+        - button "Total"
+      - columnheader "Add a property":
+        - button "Add a property"
+    - row /Move or open the menu for row 1 1 Order \d+ Open New Ana Ruiz \$\d+/:
+      - rowheader "Move or open the menu for row 1 1":
+        - button "Move or open the menu for row 1"
+        - text: ""
+      - gridcell /Order \d+ Open/:
+        - text: ""
+        - button "Open"
+      - gridcell "New"
+      - gridcell "Ana Ruiz"
+      - gridcell /\$\d+/
+    - row /Move or open the menu for row 2 2 Order \d+ Open Packed Ivy Park \$\d+/:
+      - rowheader "Move or open the menu for row 2 2":
+        - button "Move or open the menu for row 2"
+        - text: ""
+      - gridcell /Order \d+ Open/:
+        - text: ""
+        - button "Open"
+      - gridcell "Packed"
+      - gridcell "Ivy Park"
+      - gridcell /\$\d+/
+    - row /Move or open the menu for row 3 3 Order \d+ Open Sent Leo Novak \$\d+/:
+      - rowheader "Move or open the menu for row 3 3":
+        - button "Move or open the menu for row 3"
+        - text: ""
+      - gridcell /Order \d+ Open/:
+        - text: ""
+        - button "Open"
+      - gridcell "Sent"
+      - gridcell "Leo Novak"
+      - gridcell /\$\d+/
+    - row /Move or open the menu for row 4 4 Order \d+ Open Sent Mia Chen \$\d+/:
+      - rowheader "Move or open the menu for row 4 4":
+        - button "Move or open the menu for row 4"
+        - text: ""
+      - gridcell /Order \d+ Open/:
+        - text: ""
+        - button "Open"
+      - gridcell "Sent"
+      - gridcell "Mia Chen"
+      - gridcell /\$\d+/
+    - row /Move or open the menu for row 5 5 Order \d+ Open New Jun Sato \$\d+/:
+      - rowheader "Move or open the menu for row 5 5":
+        - button "Move or open the menu for row 5"
+        - text: ""
+      - gridcell /Order \d+ Open/:
+        - text: ""
+        - button "Open"
+      - gridcell "New"
+      - gridcell "Jun Sato"
+      - gridcell /\$\d+/
+    - row /Move or open the menu for row 6 6 Order \d+ Open Sent Tom Baker \$\d+/:
+      - rowheader "Move or open the menu for row 6 6":
+        - button "Move or open the menu for row 6"
+        - text: ""
+      - gridcell /Order \d+ Open/:
+        - text: ""
+        - button "Open"
+      - gridcell "Sent"
+      - gridcell "Tom Baker"
+      - gridcell /\$\d+/
+    - row /Move or open the menu for row 7 7 Order \d+ Open Packed Ana Ruiz \$\d+/:
+      - rowheader "Move or open the menu for row 7 7":
+        - button "Move or open the menu for row 7"
+        - text: ""
+      - gridcell /Order \d+ Open/:
+        - text: ""
+        - button "Open"
+      - gridcell "Packed"
+      - gridcell "Ana Ruiz"
+      - gridcell /\$\d+/
+    - row /Move or open the menu for row 8 8 Order \d+ Open New Ivy Park \$\d+/:
+      - rowheader "Move or open the menu for row 8 8":
+        - button "Move or open the menu for row 8"
+        - text: ""
+      - gridcell /Order \d+ Open/:
+        - text: ""
+        - button "Open"
+      - gridcell "New"
+      - gridcell "Ivy Park"
+      - gridcell /\$\d+/
+    - row /Move or open the menu for row 9 9 Order \d+ Open Packed Leo Novak \$\d+/:
+      - rowheader "Move or open the menu for row 9 9":
+        - button "Move or open the menu for row 9"
+        - text: ""
+      - gridcell /Order \d+ Open/:
+        - text: ""
+        - button "Open"
+      - gridcell "Packed"
+      - gridcell "Leo Novak"
+      - gridcell /\$\d+/
+    - row /Move or open the menu for row \d+ \d+ Order \d+ Open Sent Mia Chen \$\d+/:
+      - rowheader /Move or open the menu for row \d+ \d+/:
+        - button /Move or open the menu for row \d+/
+        - text: ""
+      - gridcell /Order \d+ Open/:
+        - text: ""
+        - button "Open"
+      - gridcell "Sent"
+      - gridcell "Mia Chen"
+      - gridcell /\$\d+/
+    - row "Load more":
+      - gridcell "Load more":
+        - button "Load more"
+    - row "New row":
+      - gridcell "New row":
+        - button "New row"
+    - row /Count \d+ Calculate Calculate Sum \d+,\d+/:
+      - gridcell
+      - gridcell /Count \d+/:
+        - button /Count \d+/
+      - gridcell "Calculate":
+        - button "Calculate"
+      - gridcell "Calculate":
+        - button "Calculate"
+      - gridcell /Sum \d+,\d+/:
+        - button /Sum \d+,\d+/
+      - gridcell
+  - separator "Page width"
+  - 'heading "Grouped: Load more under each group" [level=3]'
+  - toolbar "View":
+    - radiogroup "Views":
+      - radio "By status" [checked]
+    - button "By status options"
+    - button "Properties"
+    - button "Filter"
+    - button "Sort"
+    - button "Group"
+    - button "Search this view"
+    - button "Settings"
+    - button "More"
+  - grid "List":
+    - row "New 1 0 1 2 3 4 5 6 7 8 9 7 0 1 2 3 4 5 6 7 8 9 items New in New":
+      - gridcell "New 1 0 1 2 3 4 5 6 7 8 9 7 0 1 2 3 4 5 6 7 8 9 items New in New":
+        - button "New 1 0 1 2 3 4 5 6 7 8 9 7 0 1 2 3 4 5 6 7 8 9 items" [expanded]
+        - button "New in New"
+    - rowgroup:
+      - 'row /Order \d+ Status: New Customer: Ana Ruiz Total: \$\d+/':
+        - 'gridcell /Order \d+ Status: New Customer: Ana Ruiz Total: \$\d+/'
+      - 'row /Order \d+ Status: New Customer: Jun Sato Total: \$\d+/':
+        - 'gridcell /Order \d+ Status: New Customer: Jun Sato Total: \$\d+/'
+      - 'row /Order \d+ Status: New Customer: Ivy Park Total: \$\d+/':
+        - 'gridcell /Order \d+ Status: New Customer: Ivy Park Total: \$\d+/'
+      - row "Load more":
+        - gridcell "Load more":
+          - button "Load more"
+      - row "New":
+        - gridcell "New":
+          - button "New"
+    - row "Packed 1 0 1 2 3 4 5 6 7 8 9 7 0 1 2 3 4 5 6 7 8 9 items New in Packed":
+      - gridcell "Packed 1 0 1 2 3 4 5 6 7 8 9 7 0 1 2 3 4 5 6 7 8 9 items New in Packed":
+        - button "Packed 1 0 1 2 3 4 5 6 7 8 9 7 0 1 2 3 4 5 6 7 8 9 items" [expanded]
+        - button "New in Packed"
+    - rowgroup:
+      - 'row /Order \d+ Status: Packed Customer: Ivy Park Total: \$\d+/':
+        - 'gridcell /Order \d+ Status: Packed Customer: Ivy Park Total: \$\d+/'
+      - 'row /Order \d+ Status: Packed Customer: Ana Ruiz Total: \$\d+/':
+        - 'gridcell /Order \d+ Status: Packed Customer: Ana Ruiz Total: \$\d+/'
+      - 'row /Order \d+ Status: Packed Customer: Leo Novak Total: \$\d+/':
+        - 'gridcell /Order \d+ Status: Packed Customer: Leo Novak Total: \$\d+/'
+      - row "Load more":
+        - gridcell "Load more":
+          - button "Load more"
+      - row "New":
+        - gridcell "New":
+          - button "New"
+    - row "Sent 2 0 1 2 3 4 5 6 7 8 9 6 0 1 2 3 4 5 6 7 8 9 items New in Sent":
+      - gridcell "Sent 2 0 1 2 3 4 5 6 7 8 9 6 0 1 2 3 4 5 6 7 8 9 items New in Sent":
+        - button "Sent 2 0 1 2 3 4 5 6 7 8 9 6 0 1 2 3 4 5 6 7 8 9 items" [expanded]
+        - button "New in Sent"
+    - rowgroup:
+      - 'row /Order \d+ Status: Sent Customer: Leo Novak Total: \$\d+/':
+        - 'gridcell /Order \d+ Status: Sent Customer: Leo Novak Total: \$\d+/'
+      - 'row /Order \d+ Status: Sent Customer: Mia Chen Total: \$\d+/':
+        - 'gridcell /Order \d+ Status: Sent Customer: Mia Chen Total: \$\d+/'
+      - 'row /Order \d+ Status: Sent Customer: Tom Baker Total: \$\d+/':
+        - 'gridcell /Order \d+ Status: Sent Customer: Tom Baker Total: \$\d+/'
+      - row "Load more":
+        - gridcell "Load more":
+          - button "Load more"
+      - row "New":
+        - gridcell "New":
+          - button "New"
+  - separator "Page width"
+  - 'heading "On a board: Load more at the foot of each column" [level=3]'
+  - toolbar "View":
+    - radiogroup "Views":
+      - radio "Board" [checked]
+    - button "Board options"
+    - button "Properties"
+    - button "Filter"
+    - button "Sort"
+    - button "Group"
+    - button "Search this view"
+    - button "Settings"
+    - button "More"
+  - grid "Board":
+    - rowgroup "New":
+      - row /New \d+ cards Collapse New New in New/:
+        - gridcell /New \d+ cards Collapse New New in New/:
+          - text: ""
+          - button "Collapse New"
+          - button "New in New"
+      - 'row /Order \d+ Status: New Customer: Ana Ruiz Total: \$\d+/':
+        - 'gridcell /Order \d+ Status: New Customer: Ana Ruiz Total: \$\d+/'
+      - 'row /Order \d+ Status: New Customer: Jun Sato Total: \$\d+/':
+        - 'gridcell /Order \d+ Status: New Customer: Jun Sato Total: \$\d+/'
+      - 'row /Order \d+ Status: New Customer: Ivy Park Total: \$\d+/':
+        - 'gridcell /Order \d+ Status: New Customer: Ivy Park Total: \$\d+/'
+      - row "Load more":
+        - gridcell "Load more":
+          - button "Load more"
+      - row "New":
+        - gridcell "New":
+          - button "New"
+    - rowgroup "Packed":
+      - row /Packed \d+ cards Collapse Packed New in Packed/:
+        - gridcell /Packed \d+ cards Collapse Packed New in Packed/:
+          - text: ""
+          - button "Collapse Packed"
+          - button "New in Packed"
+      - 'row /Order \d+ Status: Packed Customer: Ivy Park Total: \$\d+/':
+        - 'gridcell /Order \d+ Status: Packed Customer: Ivy Park Total: \$\d+/'
+      - 'row /Order \d+ Status: Packed Customer: Ana Ruiz Total: \$\d+/':
+        - 'gridcell /Order \d+ Status: Packed Customer: Ana Ruiz Total: \$\d+/'
+      - 'row /Order \d+ Status: Packed Customer: Leo Novak Total: \$\d+/':
+        - 'gridcell /Order \d+ Status: Packed Customer: Leo Novak Total: \$\d+/'
+      - row "Load more":
+        - gridcell "Load more":
+          - button "Load more"
+      - row "New":
+        - gridcell "New":
+          - button "New"
+    - rowgroup "Sent":
+      - row /Sent \d+ cards Collapse Sent New in Sent/:
+        - gridcell /Sent \d+ cards Collapse Sent New in Sent/:
+          - text: ""
+          - button "Collapse Sent"
+          - button "New in Sent"
+      - 'row /Order \d+ Status: Sent Customer: Leo Novak Total: \$\d+/':
+        - 'gridcell /Order \d+ Status: Sent Customer: Leo Novak Total: \$\d+/'
+      - 'row /Order \d+ Status: Sent Customer: Mia Chen Total: \$\d+/':
+        - 'gridcell /Order \d+ Status: Sent Customer: Mia Chen Total: \$\d+/'
+      - 'row /Order \d+ Status: Sent Customer: Tom Baker Total: \$\d+/':
+        - 'gridcell /Order \d+ Status: Sent Customer: Tom Baker Total: \$\d+/'
+      - row "Load more":
+        - gridcell "Load more":
+          - button "Load more"
+      - row "New":
+        - gridcell "New":
+          - button "New"
+  - separator "Page width"

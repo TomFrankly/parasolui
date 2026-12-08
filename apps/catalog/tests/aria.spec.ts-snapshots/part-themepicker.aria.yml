@@ -1,0 +1,46 @@
+- main:
+  - button "Theme"
+  - combobox "Search themes" [expanded]
+  - listbox "Theme":
+    - group "Standard":
+      - text: ""
+      - option "System" [selected]
+      - option "Light"
+      - option "Dark"
+      - option "Sepia"
+    - group "High contrast":
+      - text: ""
+      - option "High Contrast Light"
+      - option "High Contrast Dark"
+    - group "Community":
+      - text: ""
+      - option "Solarized Light"
+      - option "Solarized Dark"
+      - option "Everforest Light, Everforest by sainnhe (MIT)"
+      - option "Everforest Dark, Everforest by sainnhe (MIT)"
+      - option "Catppuccin Latte, Catppuccin (MIT)"
+      - option "Catppuccin Mocha, Catppuccin (MIT)"
+      - option "Nord Light, Nord by Sven Greb (MIT)"
+      - option "Nord Dark, Nord by Arctic Ice Studio (MIT)"
+      - option "Gruvbox Light, Gruvbox by Pavel Pertsev (MIT)"
+      - option "Gruvbox Dark, Gruvbox by Pavel Pertsev (MIT)"
+      - option "Rosé Pine Dawn, Rosé Pine (MIT)"
+      - option "Rosé Pine, Rosé Pine (MIT)"
+      - option "Tokyo Night, Tokyo Night by Enkia (MIT)"
+      - option "Yin, Based on Vesper by Rauno Freiberg (MIT)"
+      - option "Yang"
+    - group "Playful":
+      - text: ""
+      - option /Synthwave, Inspired by Synthwave '\d+ by Robb Owen \(MIT\)/
+      - option "Hacker Green"
+      - option "Hacker Amber"
+      - option "Lo-fi Cassette Side A"
+      - option "Lo-fi Cassette Side B"
+      - option "Matcha"
+      - option "Hojicha"
+      - option "Deep Sea Shallows"
+      - option "Deep Sea Abyss"
+      - option "Neo-Brutal Light"
+      - option "Neo-Brutal Dark"
+      - option "Aqua Light"
+      - option "Aqua Dark"

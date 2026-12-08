@@ -1,0 +1,7 @@
+- main:
+  - switch "Exaggerate" [checked]
+  - text: Exaggerate
+  - button "Below, from the left"
+  - button "Above"
+  - button "More"
+  - paragraph: "/Open each menu and watch which part of it stays still: the corner or edge nearest its button\\. This is on in the catalog and can’t be switched off: every kit menu sets its transform origin from Bits UI, and no flag reads it\\. Exaggerate only makes it easier to see, by slowing these menus and starting them at \\d+% in place of the kit’s \\d+%\\./"

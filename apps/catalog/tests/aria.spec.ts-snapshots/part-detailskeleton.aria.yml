@@ -1,0 +1,5 @@
+- main:
+  - switch "Loading" [checked]
+  - text: Loading
+  - heading "Mocha" [level=4]
+  - paragraph: Turn Loading off and on. The name shows at once. The skeleton has the lines, rows and bars the loaded body has, so nothing jumps.

@@ -1,0 +1,20 @@
+[
+	{
+		"id": "floors",
+		"name": "Text roles keep their contrast floor",
+		"rules": [2, 60],
+		"about": "A token that declares a contrast floor keeps it on every background the floor names, at the theme's contrast level."
+	},
+	{
+		"id": "on-fill",
+		"name": "Text is readable on every fill it sits on",
+		"rules": [72],
+		"about": "Every pair in the text-on-fill map keeps its floor: rows, buttons, key chips, tooltips, controls, tags."
+	},
+	{
+		"id": "code",
+		"name": "Dark code blocks sit above the page",
+		"rules": [71],
+		"about": "In a dark theme code is never darker than the page, and its edge shows on its fill."
+	}
+]

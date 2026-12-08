@@ -1,0 +1,5 @@
+- menu:
+  - group:
+    - menuitemradio "Claude Opus 5.5"
+    - menuitemradio "Claude Sonnet 5.5" [checked]
+    - menuitemradio "Claude Haiku 5.5"

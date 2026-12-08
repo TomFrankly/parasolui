@@ -1,0 +1,7 @@
+- main:
+  - group "Suggestions":
+    - button "Summarize this page"
+    - button "What are the key claims?"
+    - button "Explain it like I’m new to this"
+    - button "What’s disputed or missing?"
+  - paragraph: Pick a starter.

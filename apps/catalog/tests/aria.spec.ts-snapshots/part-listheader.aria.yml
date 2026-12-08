@@ -1,0 +1,11 @@
+- main:
+  - heading "Notes" [level=1]
+  - text: "2"
+  - button "New note"
+  - listbox "Notes":
+    - option "Trip plan" [selected]
+    - option "Groceries"
+  - group "On a phone (onmenu)":
+    - text: ""
+    - switch "On a phone"
+  - paragraph: Press + and watch the count. The title starts on the same edge as the rows under it. The switch shows the sidebar button a phone gets.

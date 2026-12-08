@@ -1,0 +1,12 @@
+- dialog "Cleo's color":
+  - 'group "Cleo''s color: presets"':
+    - button "#FFFFFF"
+    - button "#FFD400"
+    - button "#00E5FF"
+    - button "#7CFF6B"
+    - button "#FF5CA8" [pressed]
+    - button "#FF8A3D"
+  - 'slider "Cleo''s color: saturation and brightness"'
+  - 'slider "Cleo''s color: hue"'
+  - button "Pick from Screen"
+  - 'textbox "Cleo''s color: hex code"': FF5CA8

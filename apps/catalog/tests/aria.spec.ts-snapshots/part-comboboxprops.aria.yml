@@ -1,0 +1,23 @@
+- main:
+  - combobox "Find a fruit" [expanded]
+  - listbox "Fruit":
+    - option "Apple" [selected]
+    - option "Apricot"
+    - option "Banana"
+    - option "Blackberry"
+    - option "Cherry Out of season" [disabled]
+    - option "Fig"
+    - option "Grape"
+    - option "Kiwi"
+    - option "Lemon"
+    - option "Mango Out of season" [disabled]
+    - option "Melon"
+    - option "Orange"
+    - option "Peach"
+    - option "Pear"
+    - option "Plum"
+  - text: Focus Stays in the field
+  - code: aria-activedescendant
+  - code: c1-fruit-option-0
+  - text: /Active row Apple, 1 of \d+ Picked Nothing yet/
+  - paragraph: Click the field, then press ↓, ↑, Page Down and Enter, or type to filter. The arrows wrap at the ends and step over the two rows that can’t be chosen. Page Down moves four rows and stops at the end.

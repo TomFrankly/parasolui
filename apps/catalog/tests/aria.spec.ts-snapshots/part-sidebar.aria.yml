@@ -1,0 +1,34 @@
+- main:
+  - navigation "Example sidebar":
+    - text: Mail
+    - button "Collapse sidebar" [expanded]
+    - group "Library":
+      - text: ""
+      - list:
+        - listitem:
+          - button /All mail \d+/
+        - listitem:
+          - button "Sent"
+        - listitem:
+          - button /Archive \d+/
+    - group "Labels":
+      - text: ""
+      - list:
+        - listitem:
+          - button "Work"
+        - listitem:
+          - button "Family"
+    - group "Drafts":
+      - text: ""
+      - list:
+        - listitem:
+          - button "Trip plan"
+  - text: mode
+  - combobox "Sidebar mode": open
+  - text: "Showing: All mail"
+  - paragraph:
+    - text: Press the button in the sidebar’s head, or pick a mode. In a rail each section label turns into a divider, a row’s label becomes its tooltip, and the Drafts section (no icons,
+    - code: hideInRail
+    - text: ) goes.
+  - code: "/import \\{ Sidebar, SidebarSection, SidebarItem, type SidebarMode \\} from '@parasolui\\/ui\\/desktop' let mode = \\$state<SidebarMode>\\('open'\\) \\/\\/ or 'rail' <Sidebar title=\"Mail\" bind:mode> <SidebarSection label=\"Library\"> <SidebarItem icon=\"lucide:mail\" label=\"All mail\" count=\\{\\d+\\} active \\/> <\\/SidebarSection> <\\/Sidebar>/"
+  - button "Copy the code"

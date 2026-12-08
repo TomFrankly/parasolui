@@ -1,0 +1,17 @@
+- main:
+  - paragraph: "Launch plan is open in both groups: type in one and the other follows. Right-click a tab to split or move it, drag it onto a group's edge to split there, or press ⌘\\ to split right."
+  - region "Group 1":
+    - tablist "Open notes":
+      - tab "Launch plan" [selected]
+      - tab "Meeting notes"
+    - tabpanel "Launch plan":
+      - text: ""
+      - textbox "Launch plan": Ship the beta on Friday.
+  - separator "Resize the groups beside it"
+  - region "Group 2":
+    - tablist "Open notes":
+      - tab "Launch plan" [selected]
+      - tab "Reading list"
+    - tabpanel "Launch plan":
+      - text: ""
+      - textbox "Launch plan": Ship the beta on Friday.

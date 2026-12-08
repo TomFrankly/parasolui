@@ -1,0 +1,16 @@
+- main:
+  - figure "Don’t":
+    - text: Don’t Tint
+    - radiogroup "Tint, as segments":
+      - radio "None"
+      - radio "Sepia" [checked]
+      - radio "Paper"
+      - radio "Night"
+      - radio "Solarized"
+    - paragraph: Five options with long names don’t fit the menu’s width, so the row breaks onto a second line.
+  - figure "Do":
+    - text: Do Width
+    - combobox "Width": Narrow
+    - text: Tint
+    - combobox "Tint": Sepia
+    - paragraph: "/Both are dropdowns: one line at any width, whatever the options \\(rule \\d+\\)\\. Open one\\./"

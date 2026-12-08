@@ -1,0 +1,51 @@
+- main:
+  - code: "--background"
+  - text: Page surface; outline button and input fill, switch thumb
+  - code: "--foreground"
+  - text: Body text (text role); tooltip fill
+  - code: "--card"
+  - text: Card surface
+  - code: "--card-foreground"
+  - text: Card text
+  - code: "--popover"
+  - text: Popover, select, menu and dialog surface
+  - code: "--popover-foreground"
+  - text: Text in popovers and menus
+  - code: "--primary"
+  - text: Default button, badge, checked checkbox/switch/radio, slider range
+  - code: "--primary-foreground"
+  - text: Text and icons on --primary
+  - code: "--secondary"
+  - text: Secondary button and badge fill
+  - code: "--secondary-foreground"
+  - text: Text on --secondary
+  - code: "--muted"
+  - text: Hover wash (ghost, outline, toggle), tab list, slider track
+  - code: "--muted-foreground"
+  - text: "Secondary text (text role): descriptions, placeholders, inactive tabs"
+  - code: "--accent"
+  - text: Focused menu item and select option
+  - code: "--accent-foreground"
+  - text: Text on --accent
+  - code: "--destructive"
+  - text: /Destructive tints \(fill at \d+-\d+%\) and invalid outlines/
+  - code: "--border"
+  - text: Card, separator, menu separator and outline borders
+  - code: "--input"
+  - text: Input, select, checkbox and radio outlines; unchecked switch
+  - code: "--input-hover"
+  - text: Text field border on hover (neutral)
+  - code: "--input-focus"
+  - text: Text field border on focus (neutral, never the accent)
+  - code: "--input-ring"
+  - text: Soft neutral halo around a focused text field
+  - code: "--ring"
+  - text: Keyboard focus ring (the strong foreground; text fields use --input-focus) 0.5rem
+  - code: "--radius"
+  - text: "Corner radius: rounded-lg on kit elements; sm/md/xl derive from it"
+  - paragraph:
+    - text: /The \d+ variables, each with what it paints\. Scroll the table; change the theme and the swatches follow\. Reach for the list when you build a tool that shows or overrides them, such as a theme editor\. In a component you just write/
+    - code: var(--primary)
+    - text: .
+  - code: "import { SHADCN_TOKENS } from '@parasolui/ui/tokens' for (const { name, use, kind } of SHADCN_TOKENS) { // '--primary', 'Default button, badge, …', 'color' }"
+  - button "Copy the code"

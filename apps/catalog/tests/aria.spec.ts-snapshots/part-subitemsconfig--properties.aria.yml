@@ -1,0 +1,15 @@
+- dialog "Properties":
+  - searchbox "Find a property"
+  - text: Shown
+  - button "Hide all"
+  - text: Task Status
+  - button "Hide Status" [pressed]
+  - text: Owner
+  - button "Hide Owner" [pressed]
+  - text: Hours
+  - button "Hide Hours" [pressed]
+  - text: Hidden
+  - button "Show all"
+  - text: Parent
+  - button "Show Parent"
+  - button "New property"

@@ -1,0 +1,5 @@
+- main:
+  - text: Shipping
+  - button "Show the details"
+  - text: /Total \$\d+\.\d+/
+  - paragraph: "Press the button. The details are uncovered from their top edge, and the Total line slides down with them. Nothing changes height frame by frame: the block is laid out once at full size."

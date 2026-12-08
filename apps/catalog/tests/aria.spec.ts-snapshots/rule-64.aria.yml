@@ -1,0 +1,26 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - button "Back"
+    - radiogroup "View (mixed sizes)":
+      - radio "List" [checked]
+      - radio "Board"
+    - button "Search"
+    - button "Filter"
+    - text: Pinned
+    - button "Edit"
+    - button "Delete"
+    - paragraph: /Four icon buttons at \d+, \d+, \d+ and \d+\. None lines up with the switcher, and Back is a different size on every screen\./
+  - figure "Do":
+    - text: ""
+    - button "Back"
+    - radiogroup "View":
+      - radio "List" [checked]
+      - radio "Board"
+    - button "Search"
+    - button "Filter"
+    - text: Pinned
+    - switch "Pinned" [checked]
+    - button "Edit"
+    - button "Delete"
+    - paragraph: "/The bar: Back and the tools are \\d+, like the switcher beside them\\. The dense row: \\d+\\. The Switch has one size\\./"

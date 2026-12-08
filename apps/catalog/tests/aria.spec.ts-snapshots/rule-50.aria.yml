@@ -1,0 +1,23 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - button "Menu"
+    - heading "Settings" [level=2]
+    - text: Line numbers
+    - switch "Line numbers" [checked]
+    - button "Light" [pressed]
+    - button "Dark"
+    - button "System"
+    - paragraph: "Point at the header button: it has its own icon and name, and no tooltip. “Line numbers” is a span, so nothing ties it to its switch. The themes are buttons in a row."
+  - figure "Do":
+    - text: ""
+    - button "Open sidebar"
+    - heading "Settings" [level=2]
+    - group "Line numbers":
+      - text: ""
+      - switch "Line numbers" [checked]
+    - group "Theme":
+      - button "Light"
+      - button "Dark"
+      - button "System"
+    - paragraph: onmenu draws the kit’s sidebar button, with its “Sidebar” tooltip and name. SettingRow names its control and keeps one row height. Each theme is a Tile, and the chosen one keeps its fill.

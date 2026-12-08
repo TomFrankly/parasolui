@@ -1,0 +1,13 @@
+- main:
+  - button "Save"
+  - button "Cancel"
+  - switch "Notify me" [checked]
+  - textbox "A text field"
+  - listbox "Folders":
+    - option "Inbox" [selected]
+    - option "Drafts"
+    - option "Archive"
+  - paragraph:
+    - text: Click Save, then press Tab to walk through. The buttons and the switch draw the ring outside, with a gap. The rows sit flush in a box that clips, so they draw it inside. Here the ring is 2px wide, 2px out, or -2px when inside. It is the kit’s stock look, from the
+    - code: "--parasol-focus-ring"
+    - text: "tokens: on in this catalog, with nothing to switch."

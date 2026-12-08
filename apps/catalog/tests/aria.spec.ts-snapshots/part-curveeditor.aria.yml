@@ -1,0 +1,17 @@
+- main:
+  - group "Door glide":
+    - text: ""
+    - group "Door glide":
+      - slider "Door glide, start handle"
+      - slider "Door glide, end handle"
+      - combobox "Door glide preset": Back out
+      - code: /\(\d+\.\d+, \d+\.\d+, \d+\.\d+, 1\)/
+  - group "Spring snap":
+    - text: ""
+    - group "Spring snap":
+      - slider "Spring snap, start handle"
+      - slider "Spring snap, end handle"
+      - combobox "Spring snap preset": Custom
+      - code: (0.5, -0.8, 0.3, 1.9)
+  - text: "As CSS:"
+  - paragraph: "Drag a handle, or pick a preset. Focus a handle: Left and Right move its time, Up and Down its progress, Shift takes ten steps. The shaded 0–1 square keeps its size: Back out's overshoot draws in the room above it. Only a handle past that room rescales the view, once you let go, as Spring snap's has. Double-click a graph to go back to its reset curve."

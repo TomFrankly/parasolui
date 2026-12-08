@@ -1,0 +1,33 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - heading "Inbox" [level=1]
+    - text: "4"
+    - listbox "Messages":
+      - option "Ada"
+      - option "Grace"
+      - option "Linus"
+      - option "Mary"
+    - separator "List width"
+    - status: No message selected
+    - paragraph: "The page opens with a full list and an empty pane. Click a row: the pane swaps to a centred “Loading”, then to the message, so its layout changes twice."
+  - figure "Do":
+    - text: ""
+    - heading "Inbox" [level=1]
+    - text: "4"
+    - listbox "Messages":
+      - option "Ada" [selected]
+      - option "Grace"
+      - option "Linus"
+      - option "Mary"
+    - separator "List width"
+    - region "Quarterly plan":
+      - button "Previous" [disabled]
+      - button "Next"
+      - heading "Quarterly plan" [level=2]
+      - text: Ada
+      - region "Mar 4":
+        - heading "Mar 4" [level=3]
+        - paragraph: The plan for next quarter is attached.
+    - paragraph: "The first row is selected on load, so the detail is never empty. Click another row: the pane keeps its bar and place, and shows its skeleton until the message arrives."
+  - button "Open the page again"

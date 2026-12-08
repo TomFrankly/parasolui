@@ -1,0 +1,17 @@
+- main:
+  - listbox "Documents":
+    - option "Quarterly Report 2.4 MB PDF" [selected]
+    - option /Launch Checklist \d+ KB Notes/
+    - option /Budget \d+ \d+ KB Sheet/
+    - option /Interview Notes \d+ KB Notes/
+    - option "Brand Guidelines 8.1 MB PDF"
+  - button "Rename"
+  - group "Show the slug as words":
+    - text: ""
+    - switch "Show the slug as words" [checked]
+  - paragraph:
+    - text: "Star a row with the star at its end, or press S on the selected row: a row is an option in a listbox, so its actions are ListPane's"
+    - code: actions
+    - text: ", not buttons inside it. The star appears after the title and nothing shifts: its room is kept on every row. Rename turns the selected row's title into a field ("
+    - code: titleContent
+    - text: "): Enter keeps the name, Esc drops it."

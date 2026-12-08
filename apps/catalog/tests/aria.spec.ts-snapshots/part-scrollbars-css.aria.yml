@@ -1,0 +1,31 @@
+- main:
+  - code: Any scroller
+  - listbox "Any scroller":
+    - option "Inbox"
+    - option "Drafts"
+    - option "Sent" [selected]
+    - option "Archive"
+    - option "Receipts"
+    - option "Travel"
+    - option "Reading list"
+    - option "Recipes"
+    - option "Taxes"
+    - option "Trash"
+  - code: .parasol-scroll-inset
+  - listbox ".parasol-scroll-inset":
+    - option "Inbox"
+    - option "Drafts"
+    - option "Sent" [selected]
+    - option "Archive"
+    - option "Receipts"
+    - option "Travel"
+    - option "Reading list"
+    - option "Recipes"
+    - option "Taxes"
+    - option "Trash"
+  - paragraph:
+    - text: "Scroll both lists. Left: the thin thumb with no track, flush against the selected row. Right:"
+    - code: .parasol-scroll-inset
+    - text: gives the thumb a gutter, so it never touches a highlight.
+  - code: "/* parasol.css imports it for you. On its own, after kit.css: */ @import '@parasolui/ui/styles/kit.css'; @import '@parasolui/ui/styles/scrollbars.css'; <div class=\"parasol-scroll-inset overflow-y-auto\">…rows…</div>"
+  - button "Copy the code"

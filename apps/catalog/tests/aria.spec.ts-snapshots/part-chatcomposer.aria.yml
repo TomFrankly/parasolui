@@ -1,0 +1,7 @@
+- main:
+  - textbox "Message":
+    - /placeholder: Ask anything…
+  - button "Send" [disabled]
+  - 'button "Model: Claude Sonnet 5.5"'
+  - button "Attach a file"
+  - paragraph: Type and press Enter.

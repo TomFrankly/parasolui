@@ -1,0 +1,16 @@
+- main:
+  - switch "Image bar" [checked]
+  - text: Image bar
+  - textbox "Page":
+    - paragraph: Images keep their space before they load, so this text never moves.
+    - img "A red boat in a harbour"
+    - toolbar "Image":
+      - button "Caption"
+      - button "Edit alt text"
+      - button "Download"
+    - paragraph: "This one has no alt text yet: point at it and pick Add alt text."
+    - toolbar "Image":
+      - button "Add alt text"
+      - button "Download"
+    - textbox "Caption"
+  - text: "Images keep their space before they load, so this text never moves. ![A red boat in a harbour](harbour) This one has no alt text yet: point at it and pick Add alt text. ![](lighthouse \"A lighthouse at dusk\")"

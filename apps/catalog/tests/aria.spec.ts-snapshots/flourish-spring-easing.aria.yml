@@ -1,0 +1,16 @@
+- main:
+  - switch "Spring easing" [checked]
+  - text: Spring easing
+  - group "Wi-Fi":
+    - text: ""
+    - switch "Wi-Fi" [checked]
+  - group "Sync in the background":
+    - text: ""
+    - switch "Sync in the background"
+  - group "Sort by":
+    - text: ""
+    - button "Name"
+  - paragraph:
+    - text: "Flip the two switches in the box and open the menu. On, the knob and the opening menu move on the spring curve over its settle time: a quick start and a long, soft landing. Off is the catalog as it loads, which doesn’t include this piece. The switch adds the real"
+    - code: spring-easing.css
+    - text: and the piece’s token values for this box and its menu only.

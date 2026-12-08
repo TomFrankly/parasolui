@@ -1,0 +1,5 @@
+- main:
+  - listbox "Records":
+    - option "Spring campaign Due Mar 4"
+    - option "Write the brief In progress" [selected]
+    - option "Launch checklist Urgent Work Website"

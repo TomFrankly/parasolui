@@ -1,0 +1,6 @@
+- main:
+  - button "Bean Level 1"
+  - button /Espresso Level \d+/
+  - button /Mocha Level \d+/
+  - button "Affogato Locked" [disabled]
+  - paragraph: "Pick a tile, then rest the pointer on it: the chosen fill stays. The last one is disabled."

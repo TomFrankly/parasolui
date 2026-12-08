@@ -1,0 +1,13 @@
+- main:
+  - code: ok
+  - text: Synced Synced
+  - code: warn
+  - text: Out of date Out of date
+  - code: error
+  - text: Failed Failed
+  - code: info
+  - text: Syncing Syncing
+  - code: neutral
+  - text: Draft Draft Backup Synced
+  - button "Next status"
+  - paragraph: The five tones, with and without the dot. Press Next status to step one badge through them.

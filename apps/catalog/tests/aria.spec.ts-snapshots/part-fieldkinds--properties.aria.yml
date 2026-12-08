@@ -1,0 +1,15 @@
+- dialog "Properties":
+  - searchbox "Find a property"
+  - text: Shown
+  - button "Hide all"
+  - text: Title Status
+  - button "Hide Status" [pressed]
+  - text: Rating
+  - button "Hide Rating" [pressed]
+  - text: Due back
+  - button "Hide Due back" [pressed]
+  - text: Renew
+  - button "Hide Renew" [pressed]
+  - text: Pages
+  - button "Hide Pages" [pressed]
+  - button "New property"

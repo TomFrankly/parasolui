@@ -1,0 +1,19 @@
+- main:
+  - button "Shuffle"
+  - button "Sort A to Z"
+  - button "By distance"
+  - text: Mercury Venus Earth Mars Jupiter Saturn Uranus Neptune
+  - paragraph:
+    - text: Press Shuffle. The order changes in one step, then each chip slides from its old place with a transform.
+    - code: playFlip
+    - text: ","
+    - code: playResize
+    - text: and
+    - code: revealFromTop
+    - text: are the pieces
+    - code: reveal
+    - text: and
+    - code: disclose
+    - text: are built from.
+  - code: "/import \\{ flip \\} from '@parasolui\\/ui\\/motion\\/flip' import \\{ tick \\} from 'svelte' flip\\(chips, async \\(\\) => \\{ order = next await tick\\(\\) \\}, \\{ duration: \\d+ \\}\\)/"
+  - button "Copy the code"

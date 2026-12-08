@@ -1,0 +1,10 @@
+- main:
+  - text: Weekly summary
+  - button "Share"
+  - button "Settings"
+  - paragraph: Every Monday you get a short email with what changed in your projects last week.
+  - button "Not now"
+  - button "Turn on"
+  - button "Turn On Markup Mode"
+  - text: ⌥ ⇧ M
+  - paragraph: "Turn it on, pick a tool and click the card: Text types over its words, Inspect shows every word it carries with its source line, Tooltips shows the two icon tooltips at once, Note pins a note, Style tries a font or colour. Copy for Claude puts every mark on the clipboard as one note."

@@ -1,0 +1,7 @@
+- menu:
+  - menuitem "Sort ascending"
+  - menuitem "Sort descending"
+  - menuitem "Filter"
+  - separator
+  - menuitem "Unfreeze columns"
+  - menuitemcheckbox "Wrap text" [checked]

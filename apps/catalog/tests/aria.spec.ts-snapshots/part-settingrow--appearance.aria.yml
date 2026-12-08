@@ -1,0 +1,4 @@
+- listbox:
+  - option "Light"
+  - option "Dark"
+  - option "Auto" [selected]

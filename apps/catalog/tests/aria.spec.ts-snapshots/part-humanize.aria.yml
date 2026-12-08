@@ -1,0 +1,16 @@
+- main:
+  - code: humanize
+  - textbox "A slug":
+    - /placeholder: special_attack
+    - text: mr-mime
+  - text: Mr Mime
+  - code: formatCount
+  - spinbutton "A count": /\d+/
+  - text: /\d+,\d+/
+  - code: formatOf
+  - spinbutton "A position": "4"
+  - text: /4 of \d+,\d+/
+  - paragraph:
+    - text: Type a slug with hyphens or underscores, such as
+    - code: special_attack
+    - text: ", and change the numbers. The separators follow your browser’s language. Every list, tag and count goes through these, so they all read the same."

@@ -1,0 +1,9 @@
+- main:
+  - text: Title
+  - textbox "Title":
+    - /placeholder: Untitled
+  - checkbox "Pin to the top"
+  - text: Pin to the top
+  - checkbox "Share with the team" [disabled]
+  - text: Share with the team
+  - paragraph: "Title: empty. Pinned: no. Click a label: its field takes the focus, its box gets ticked. The label after a disabled box dims with it."

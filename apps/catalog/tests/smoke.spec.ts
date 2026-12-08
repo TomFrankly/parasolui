@@ -1,0 +1,45 @@
+import { expect, test, type Page } from '@playwright/test'
+import { eachOpened, exampleIds, opened } from './examples'
+
+// Every example, alone (#/solo/<entry id>): it draws, anything in it that opens opens on screen
+// and closes again, and nothing reaches the console as an error.
+
+function watchConsole(page: Page) {
+	const errors: string[] = []
+	page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+	page.on('pageerror', (e) => errors.push(e.message))
+	return errors
+}
+
+async function offScreen(page: Page) {
+	const size = page.viewportSize()!
+	return opened(page).evaluateAll(
+		(els, { width, height }) =>
+			els
+				.map((el) => ({ el, r: el.getBoundingClientRect() }))
+				.filter(({ r }) => r.width > 0 && (r.left < -1 || r.top < -1 || r.right > width + 1 || r.bottom > height + 1))
+				.map(({ el, r }) => `${el.getAttribute('role')} "${el.getAttribute('aria-label') ?? el.textContent?.trim().slice(0, 40)}" at ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}×${Math.round(r.height)}`),
+		size,
+	)
+}
+
+for (const id of exampleIds) {
+	test(`${id} draws, opens and closes with no console error`, async ({ page }) => {
+		const errors = watchConsole(page)
+		await page.goto(`/#/solo/${id}`)
+		const solo = page.getByTestId('solo')
+		await expect(solo).toHaveAttribute('data-entry', id)
+		await expect(page.getByTestId('solo-error')).toHaveCount(0)
+		await expect(page.getByTestId('solo-missing')).toHaveCount(0)
+		await expect(solo).not.toBeEmpty()
+
+		const problems: string[] = []
+		const stuck = await eachOpened(page, async (name) => {
+			for (const p of await offScreen(page)) problems.push(`"${name}" opened ${p}, past the window's edge`)
+		})
+		for (const name of stuck) problems.push(`"${name}" opened something Escape doesn't close`)
+
+		expect(problems, problems.join('\n')).toEqual([])
+		expect(errors, errors.join('\n')).toEqual([])
+	})
+}

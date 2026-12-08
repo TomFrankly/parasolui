@@ -1,0 +1,10 @@
+- main:
+  - slider "Width of the bar"
+  - radiogroup "Layout":
+    - radio "Table" [checked]
+    - radio "List"
+    - radio "Board"
+  - button "Filter"
+  - button "Sort"
+  - button "New"
+  - paragraph: "520px wide: Full labels"

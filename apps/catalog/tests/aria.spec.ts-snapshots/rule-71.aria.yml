@@ -1,0 +1,23 @@
+- main:
+  - radiogroup "Theme":
+    - radio "Dark" [checked]
+    - radio "Nord Dark"
+    - radio "Hacker"
+  - figure "Don’t":
+    - text: ""
+    - paragraph:
+      - text: Run
+      - code: npm test
+      - text: first.
+    - text: const saved = await capture(page) if (!saved) retry()
+    - paragraph: "/Page \\d+\\.\\d+, block \\d+\\.\\d+: darker than the page/"
+    - paragraph: Painted with bg-2, the step under the page. The code sinks into a darker hole. Try each theme.
+  - figure "Do":
+    - text: ""
+    - paragraph:
+      - text: Run
+      - code: npm test
+      - text: first.
+    - text: const saved = await capture(page) if (!saved) retry()
+    - paragraph: "/Page \\d+\\.\\d+, block \\d+\\.\\d+: lighter than the page/"
+    - paragraph: Painted with the code tokens. The block sits one step above the page. In Hacker, a near-black page, it keeps the page colour and its edge shows it.

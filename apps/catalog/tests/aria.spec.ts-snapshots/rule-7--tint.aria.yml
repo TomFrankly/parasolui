@@ -1,0 +1,6 @@
+- listbox:
+  - option "None"
+  - option "Sepia" [selected]
+  - option "Paper"
+  - option "Night"
+  - option "Solarized"

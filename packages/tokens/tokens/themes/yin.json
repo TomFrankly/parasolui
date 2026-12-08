@@ -1,0 +1,151 @@
+{
+	"$description": "Yin: black and white, Yang's dark half. Built on Vesper by Rauno Freiberg (github.com/raunofreiberg/vesper, MIT, commit 9043f38): its near-black page (#040404), white ink, grays and #161616 raised surfaces, with the peach accent swapped for white (2026-11-04). Primary buttons and the focus ring are white; hover and pressed step down to gray. Vesper's mint stays for success and its red for danger; warnings are a pale yellow. Code blocks, inline code and table rows sit on the page and read by their hairline borders, not a darker well. The blue, purple, pink, yellow and cyan tag hues are pastels at Vesper's lightness.",
+	"id": "yin",
+	"scheme": "dark",
+	"colors": {
+		"background": "#040404",
+		"foreground": "#ffffff",
+		"accent": "#ffffff",
+		"danger": "#ff8080",
+		"warning": "#ffe699",
+		"success": "#99ffe4",
+		"info": "#99c7ff",
+		"hues": {
+			"red": "#ff8080",
+			"orange": "#ffc799",
+			"yellow": "#ffe699",
+			"green": "#99ffe4",
+			"cyan": "#99e6ff",
+			"blue": "#99c7ff",
+			"purple": "#c7b3ff",
+			"pink": "#ffb3d9",
+			"gray": "#a0a0a0"
+		}
+	},
+	"syntax": {
+		"keyword": "gray",
+		"string": "green",
+		"number": "orange",
+		"title": "orange",
+		"attr": "gray",
+		"comment": "gray"
+	},
+	"overrides": {
+		"focus.ring": {
+			"value": "#ffffff",
+			"why": "White focus ring: Yin is monochrome, so its ring has no hue (2026-11-24)."
+		},
+		"focus.field-ring": {
+			"value": "rgba(255, 255, 255, 0.14)",
+			"why": "A gray wash of the ink round a focused field, the same as the generated halo but written out so the theme states it has no hue."
+		},
+		"text.foreground-strong": {
+			"value": "#ffffff",
+			"why": "Vesper's ink is pure white (editor.foreground #FFF); the solver stops at 12.6:1 (#dbdadb), which reads gray on #101010."
+		},
+		"text.foreground": {
+			"value": "#e0e0e0",
+			"why": "Body text at Dark's and High Contrast Dark's #e0e0e0 (14:1) instead of the 10:1 floor (#c4c4c4), so Vesper reads crisp like its white-on-black editor."
+		},
+		"text.subtle-foreground": {
+			"value": "#9a9a9a",
+			"why": "Dark's subtle gray. The generated #828282 is 4.6:1 on the page but 3.4:1 on a secondary button (#313131), where a dropdown's placeholder sits (theme check, story.dropdown-select)."
+		},
+		"text.muted-foreground": {
+			"value": "#b0b0b0",
+			"why": "One step over subtle (1.25x, the ladder test) and near Vesper's own #A0A0A0 secondary gray."
+		},
+		"text.primary-text": {
+			"value": "#ffffff",
+			"why": "White, like the strongest text: Yin has no color accent."
+		},
+		"text.warning-text": {
+			"value": "#ffe699",
+			"why": "A pale yellow, so warnings still read apart from white text without the old peach."
+		},
+		"text.success-text": {
+			"value": "#99ffe4",
+			"why": "Vesper's mint (strings, inserted lines #99FFE4, 16:1), not the desaturated #7eb7a7."
+		},
+		"text.destructive-text": {
+			"value": "#ff8080",
+			"why": "Vesper's red (editorError #FF8080, 7.8:1 on the page)."
+		},
+		"surface.tint-hover": {
+			"value": "color-mix(in srgb, var(--color-parasol-text-1) 9%, transparent)",
+			"why": "The row and menu hover wash at 9% of the ink, not the kit's 7%: on a near-black page 7% is 1.10:1 and can't be seen. 9% is 1.15:1, where the other dark themes' hover sits (1.14 to 1.20:1 on their pages); the open row's fill steps up with it (views.css) so it stays the stronger of the two."
+		},
+		"menu.bg": {
+			"value": "#161616",
+			"why": "Raised, not outlined: on a near-black page a shadow can't show, so menus step up to Vesper's hover-widget gray #161616."
+		},
+		"dialog.bg": {
+			"value": "#161616",
+			"why": "Dialogs sit a step above the page (Vesper's widget gray) instead of Dark's step below, which is invisible on #101010."
+		},
+		"dialog.modal-bg": {
+			"value": "#161616",
+			"why": "As dialog.bg."
+		},
+		"dialog.confirm-bg": {
+			"value": "#161616",
+			"why": "As dialog.bg."
+		},
+		"surface.card-bg": {
+			"value": "#161616",
+			"why": "Tools-list cards step up to the widget gray; a card darker than #101010 doesn't read."
+		},
+		"border.1": {
+			"value": "#292929",
+			"why": "Hairlines keep the gray they had on the #0b0b0b page. The generator's step off #040404 lands at #1f1f1f (1.24:1), too faint now that code blocks and table rows are drawn by their border alone; #292929 is 1.41:1."
+		},
+		"border.2": {
+			"value": "#1b1b1b",
+			"why": "As border.1: the quieter hairline keeps its old gray (the generated #121212 is 1.09:1 on #040404)."
+		},
+		"code.bg": {
+			"value": "{surface.bg-0}",
+			"why": "Code blocks are the page with a hairline (code.edge), not a well: a fill below #040404 can't show."
+		},
+		"code.well": {
+			"value": "{surface.bg-0}",
+			"why": "Reader code and inline code sit on the page too, never darker than it."
+		},
+		"code.well-edge": {
+			"value": "{code.edge}",
+			"why": "A Reader code block on the page reads by the main hairline (border.1), not the quieter tone.edge."
+		},
+		"code.inline-edge": {
+			"value": "{code.edge}",
+			"why": "Inline code on the page gets a hairline in place of the fill."
+		},
+		"editor.table-stripe": {
+			"value": "{surface.bg-0}",
+			"why": "Reader table rows aren't striped: every body row is the page, split by its border."
+		},
+		"editor.table-head-reader": {
+			"value": "{editor.table-head}",
+			"why": "Header cells step up from the page as in the editor (menu.panel-bg, OKLCH L +0.074 over the page) instead of the sunken fill, which can't show below #040404."
+		},
+		"editor.table-head-preview": {
+			"value": "{editor.table-head}",
+			"why": "As editor.table-head-reader, for chat and Learn answers."
+		},
+		"fill.primary-solid-hover": {
+			"value": "#e0e0e0",
+			"why": "A white fill can only darken: hover and pressed step down to gray so the state shows."
+		},
+		"fill.primary-solid-pressed": {
+			"value": "#c8c8c8",
+			"why": "A white fill can only darken: hover and pressed step down to gray so the state shows."
+		},
+		"accent.hover": {
+			"value": "#e0e0e0",
+			"why": "A white fill can only darken: hover and pressed step down to gray so the state shows."
+		},
+		"accent.pressed": {
+			"value": "#c8c8c8",
+			"why": "A white fill can only darken: hover and pressed step down to gray so the state shows."
+		}
+	}
+}

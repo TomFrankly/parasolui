@@ -1,0 +1,252 @@
+<!--
+  Layout settings: the view's layout, then that layout's own options, each a SettingRow with a
+  dropdown or a Switch (rule 83), saved in the view. A table: Row height and Vertical lines. A list:
+  Picture, Picture side, Initials (with the picture at the start: the property whose first letter a
+  row with no picture shows), Fit, Beside title (a property at the end of the title line, e.g. a date),
+  Lines (Auto, 1, 2, 3) and Preview (the third line: page content or a text property), Unread (a
+  checkbox property that marks a row unread), Property
+  names, and Click to rename (a click on a title types in it; Open shows beside the title on hover). A gallery and a board: Card preview (None, Page content, First image in page,
+  or a picture property; the page ones when rows have pages), Preview height for a page, Fit, Card size, Masonry and Property names. Every
+  layout then has Show page icon (when the rows have page icons) and ends with Open pages in (Side peek, Center peek, Full page: Notion's), when the host shows
+  pages itself. Which properties show is the Properties page's job; each layout keeps its own (rememberLayout).
+-->
+<script lang="ts">
+	import PanelPick from './PanelPick.svelte'
+	import { Switch } from '@parasolui/ui/switch'
+	import { Button } from '@parasolui/ui/button'
+	import { SettingRow } from '@parasolui/ui/desktop'
+	import { OPEN_IN, PREVIEW_LENGTHS, calendarOf, graphOf, cardPreview, listRows, openIn, showsPageIcons, type ListRows, type OpenIn, type PreviewLength, type ViewKind } from '../core/view'
+	import { LAYOUTS } from '../layouts'
+	import * as RadioGroup from '@parasolui/ui/radio-group'
+	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import type { ViewModel } from '../view-model.svelte'
+	import { switchKind } from './switch-kind'
+	import { iconField } from '../core/commands'
+	import type { IconName } from '@parasolui/ui/icons'
+
+	let { vm }: { vm: ViewModel } = $props()
+
+	const kind = $derived(vm.view.kind)
+	type Height = { value: 'compact' | 'roomy'; label: string }
+	const HEIGHTS: Height[] = [{ value: 'compact', label: 'Compact' }, { value: 'roomy', label: 'Roomy' }]
+
+	const g = $derived(vm.view.gallery)
+	// Small settings are dropdowns, not segmented switchers (rule 83).
+	type Size = { value: 's' | 'm' | 'l'; label: string }
+	type Fit = { value: 'cover' | 'contain'; label: string }
+	const SIZES: Size[] = [{ value: 's', label: 'Small' }, { value: 'm', label: 'Medium' }, { value: 'l', label: 'Large' }]
+	const FITS: Fit[] = [{ value: 'cover', label: 'Fill' }, { value: 'contain', label: 'Fit' }]
+	const pictures = $derived(vm.source.fields.filter((f) => f.type === 'image'))
+
+	// A list's row options (ListRows).
+	const rows = $derived(listRows(vm.view))
+	const setRows = (patch: Partial<ListRows>) => (vm.view.list = { ...vm.view.list, ...patch })
+	type Pick = { id: string; name: string; icon: IconName }
+	const NO_FIELD: Pick = { id: '', name: 'None', icon: 'lucide:circle-off' }
+	const SIDES: Pick[] = [{ id: 'start', name: 'Left', icon: 'lucide:panel-left' }, { id: 'end', name: 'Right', icon: 'lucide:panel-right' }]
+	const LINES: Pick[] = [{ id: '', name: 'Auto', icon: 'lucide:wrap-text' }, { id: '1', name: '1 line', icon: 'lucide:minus' }, { id: '2', name: '2 lines', icon: 'lucide:rows-2' }, { id: '3', name: '3 lines', icon: 'lucide:menu' }]
+	const asides = $derived([NO_FIELD, ...vm.source.fields.filter((f) => !f.primary && f.type !== 'image').map((f): Pick => ({ id: f.id, name: f.name, icon: vm.icon(f) as IconName }))])
+	const asideNow = $derived(asides.find((o) => o.id === (rows.aside ?? '')) ?? NO_FIELD)
+	const previews = $derived([NO_FIELD, ...(vm.source.body ? [{ id: 'content', name: 'Page content', icon: 'lucide:file-text' } as Pick] : []), ...vm.source.fields.filter((f) => !f.primary && f.type === 'text').map((f): Pick => ({ id: f.id, name: f.name, icon: vm.icon(f) as IconName }))])
+	const previewNow = $derived(previews.find((o) => o.id === (rows.preview ?? '')) ?? NO_FIELD)
+	const unreads = $derived([NO_FIELD, ...vm.source.fields.filter((f) => f.type === 'checkbox').map((f): Pick => ({ id: f.id, name: f.name, icon: vm.icon(f) as IconName }))])
+	const unreadNow = $derived(unreads.find((o) => o.id === (rows.unread ?? '')) ?? NO_FIELD)
+	const initialsFrom = $derived([NO_FIELD, ...vm.source.fields.filter((f) => f.type === 'text').map((f): Pick => ({ id: f.id, name: f.name, icon: vm.icon(f) as IconName }))])
+	const initialsNow = $derived(initialsFrom.find((o) => o.id === (rows.initials ?? '')) ?? NO_FIELD)
+	const linesNow = $derived(LINES.find((o) => o.id === String(rows.lines ?? '')) ?? LINES[0])
+	type Cover = { id: string; name: string; icon: IconName; field: string | null; preview?: 'content' | 'image' }
+	const fieldCovers = $derived(pictures.map((f): Cover => ({ id: f.id, name: f.name, icon: 'lucide:image', field: f.id })))
+	const NONE: Cover = { id: 'none', name: 'None', icon: 'lucide:image-off', field: null }
+	/** A list's Picture: none, or a picture property. A card's preview can also be the row's page: its content, or the first picture in it. */
+	const covers = $derived(kind === 'list' || !vm.source.body ? [NONE, ...fieldCovers] : [NONE, { id: 'content', name: 'Page content', icon: 'lucide:file-text', field: null, preview: 'content' } as Cover, { id: 'image', name: 'First image in page', icon: 'lucide:image', field: null, preview: 'image' } as Cover, ...fieldCovers])
+	const preview = $derived(kind === 'list' ? (g.cover ? { kind: 'field' as const, field: g.cover } : { kind: 'none' as const }) : cardPreview(vm.view))
+	const coverNow = $derived(covers.find((c) => (preview.kind === 'field' ? c.field === preview.field : c.id === preview.kind)) ?? NONE)
+	function pickCover(c: Cover) {
+		vm.view.gallery.cover = c.field
+		vm.view.gallery.preview = c.preview
+	}
+	type Len = { value: PreviewLength; label: string }
+	const lenNow = $derived(PREVIEW_LENGTHS.find((l) => l.value === (g.length ?? 'm')) ?? PREVIEW_LENGTHS[1])
+	type Open = { value: OpenIn; label: string; icon: IconName }
+	const OPEN_ICON: Record<OpenIn, IconName> = { side: 'lucide:panel-right', center: 'lucide:square', page: 'lucide:maximize-2' }
+	const OPENS: Open[] = OPEN_IN.map((o) => ({ ...o, icon: OPEN_ICON[o.value] }))
+	const openNow = $derived(OPENS.find((o) => o.value === openIn(vm.view)) ?? OPENS[0])
+	// A calendar: the date it shows rows by, an optional End date property, and the week's first day.
+	type DateProp = { id: string; name: string }
+	const cal = $derived(calendarOf(vm.view, vm.source.fields))
+	const dates = $derived(vm.source.fields.filter((f) => f.type === 'date').map((f): DateProp => ({ id: f.id, name: f.name })))
+	const NO_END: DateProp = { id: '', name: 'None' }
+	const ends = $derived([NO_END, ...dates.filter((d) => d.id !== cal.field?.id)])
+	type ColorProp = { id: string; name: string }
+	const NO_COLOR: ColorProp = { id: '', name: 'None' }
+	const colorBys = $derived([NO_COLOR, ...vm.source.fields.filter((f) => f.type === 'choice' || f.type === 'multi').map((f): ColorProp => ({ id: f.id, name: f.name }))])
+	const setCal = (p: Partial<NonNullable<typeof vm.view.calendar>>) => (vm.view.calendar = { ...(vm.view.calendar ?? {}), ...p })
+	// A graph: the ref property its arrows come from.
+	type RefProp = { id: string; name: string }
+	const graph = $derived(graphOf(vm.view, vm.source.fields))
+	const refProps = $derived(vm.source.fields.filter((f) => f.type === 'ref').map((f): RefProp => ({ id: f.id, name: f.name })))
+	const moved = $derived(Object.keys(graph.positions).length > 0)
+	/** Open pages in: only where the views draw the page (not a host's modal or its own place for it), and rows open at all. */
+	const opens = $derived(vm.rowIn === 'pane' && vm.canOpen)
+</script>
+
+<div class="dvp-panel" data-testid="layout-options">
+	<div class="dvp-panel-body">
+		<!-- The layouts as tiles, two to a row (Notion's Layout page): the one in use is picked. -->
+		<RadioGroup.Root value={kind} onValueChange={(v) => switchKind(vm, v as ViewKind)} class="dv-kinds" aria-label="Layout" data-testid="layout-kind">
+			{#each LAYOUTS as l (l.id)}
+				<RadioGroup.Item bare value={l.id} class="dv-kind" disabled={!vm.canShowAs(l.id)} data-testid="layout-kind-{l.id}" onpointerenter={l.preload} onfocus={l.preload}>
+					<ParasolIcon name={l.icon} class="size-5" />
+					<span>{l.label}</span>
+				</RadioGroup.Item>
+			{/each}
+		</RadioGroup.Root>
+		{#if vm.paged && !vm.canGroup}<p class="dv-kinds-note" data-testid="layout-paged-note">Board, gallery, calendar and graph need every row. This list loads its rows as you scroll.</p>{/if}
+		{#if kind === 'table'}
+			<SettingRow size="sm" label="Row height">
+				<PanelPick items={HEIGHTS} key={(o: Height) => o.value} label={(o: Height) => o.label} selected={(o: Height) => o.value === vm.view.density} onSelect={(o: Height) => (vm.view.density = o.value)} search={false} listLabel="Row height" align="end" listClass="w-36" name="Row height" value={HEIGHTS.find((o) => o.value === vm.view.density)?.label ?? 'Compact'} testid="layout-density" itemTestid={(o: Height) => `layout-density-${o.value}`} />
+			</SettingRow>
+			<SettingRow size="sm" label="Vertical lines">
+				<Switch checked={vm.view.lines !== false} onCheckedChange={(v) => (vm.view.lines = v ? undefined : false)} aria-label="Vertical lines" data-testid="layout-lines" />
+			</SettingRow>
+		{:else if kind === 'calendar'}
+			<SettingRow size="sm" label="Show calendar by">
+				<PanelPick items={dates} key={(d: DateProp) => d.id} label={(d: DateProp) => d.name} icon={() => 'lucide:calendar'} selected={(d: DateProp) => d.id === cal.field?.id} onSelect={(d: DateProp) => setCal({ field: d.id, end: vm.view.calendar?.end === d.id ? null : vm.view.calendar?.end })} placeholder="Find a date property" listLabel="Show calendar by" align="end" listClass="w-44" name="Show calendar by" value={cal.field?.name ?? 'None'} valueIcon="lucide:calendar" testid="calendar-field" itemTestid={(d: DateProp) => `calendar-field-${d.id}`} />
+			</SettingRow>
+			{#if cal.field}
+				<SettingRow size="sm" label="End date">
+					<PanelPick items={ends} key={(d: DateProp) => d.id} label={(d: DateProp) => d.name} selected={(d: DateProp) => d.id === (cal.end?.id ?? '')} onSelect={(d: DateProp) => setCal({ end: d.id || null })} search={false} listLabel="End date" align="end" listClass="w-44" name="End date" value={cal.end?.name ?? 'None'} testid="calendar-end" itemTestid={(d: DateProp) => `calendar-end-${d.id || 'none'}`} />
+				</SettingRow>
+			{/if}
+			<SettingRow size="sm" label="Color by">
+				<PanelPick items={colorBys} key={(d: ColorProp) => d.id} label={(d: ColorProp) => d.name} selected={(d: ColorProp) => d.id === (cal.color?.id ?? '')} onSelect={(d: ColorProp) => setCal({ color: d.id || null })} search={colorBys.length > 8} placeholder="Find a choice property" listLabel="Color by" align="end" listClass="w-44" name="Color by" value={cal.color?.name ?? 'None'} testid="calendar-color" itemTestid={(d: ColorProp) => `calendar-color-${d.id || 'none'}`} />
+			</SettingRow>
+			<SettingRow size="sm" label="Start week on Monday">
+				<Switch checked={cal.weekStart === 1} onCheckedChange={(v) => setCal({ mondays: v || undefined })} aria-label="Start week on Monday" data-testid="calendar-mondays" />
+			</SettingRow>
+			<SettingRow size="sm" label="Show weekends">
+				<Switch checked={cal.weekends} onCheckedChange={(v) => setCal({ weekends: v ? undefined : false })} aria-label="Show weekends" data-testid="calendar-weekends" />
+			</SettingRow>
+		{:else if kind === 'graph'}
+			<SettingRow size="sm" label="Arrows from">
+				<PanelPick items={refProps} key={(d: RefProp) => d.id} label={(d: RefProp) => d.name} icon={() => 'lucide:arrow-up-right'} selected={(d: RefProp) => d.id === graph.field?.id} onSelect={(d: RefProp) => (vm.view.graph = { ...(vm.view.graph ?? {}), field: d.id })} search={refProps.length > 8} placeholder="Find a relation property" listLabel="Arrows from" align="end" listClass="w-44" name="Arrows from" value={graph.field?.name ?? 'None'} testid="graph-field" itemTestid={(d: RefProp) => `graph-field-${d.id}`} />
+			</SettingRow>
+			<SettingRow size="sm" label="Card positions">
+				<Button variant="ghost" size="sm" disabled={!moved} onclick={() => vm.tidyGraph()} data-testid="graph-tidy">Tidy up</Button>
+			</SettingRow>
+		{:else}
+			<SettingRow size="sm" label={kind === 'list' ? 'Image' : 'Card preview'}>
+				<PanelPick items={covers} key={(c: Cover) => c.id} label={(c: Cover) => c.name} icon={(c: Cover) => c.icon} selected={(c: Cover) => c.id === coverNow.id} onSelect={pickCover} placeholder="Find an image property" listLabel={kind === 'list' ? 'Image' : 'Card preview'} align="end" listClass="w-44" name={kind === 'list' ? 'Image' : 'Card preview'} value={coverNow.name} valueIcon={coverNow.icon} testid="cards-cover" itemTestid={(c: Cover) => `cards-cover-${c.id}`} />
+			</SettingRow>
+			{#if preview.kind === 'content'}
+				<SettingRow size="sm" label="Preview height">
+					<PanelPick items={PREVIEW_LENGTHS} key={(o: Len) => o.value} label={(o: Len) => o.label} selected={(o: Len) => o.value === lenNow.value} onSelect={(o: Len) => (vm.view.gallery.length = o.value)} search={false} listLabel="Preview height" align="end" listClass="w-36" name="Preview height" value={lenNow.label} testid="cards-length" itemTestid={(o: Len) => `cards-length-${o.value}`} />
+				</SettingRow>
+			{/if}
+			{#if (preview.kind === 'field' || preview.kind === 'image') && !(kind !== 'list' && g.masonry)}
+				<SettingRow size="sm" label="Fit">
+					<PanelPick items={FITS} key={(o: Fit) => o.value} label={(o: Fit) => o.label} selected={(o: Fit) => o.value === g.fit} onSelect={(o: Fit) => (vm.view.gallery.fit = o.value)} search={false} listLabel="Cover fit" align="end" listClass="w-36" name="Cover fit" value={FITS.find((o) => o.value === g.fit)?.label ?? 'Fill'} testid="cards-fit" itemTestid={(o: Fit) => `cards-fit-${o.value}`} />
+				</SettingRow>
+			{/if}
+			{#if kind === 'list'}
+				{#if g.cover}
+					<SettingRow size="sm" label="Image side">
+						<PanelPick items={SIDES} key={(o: Pick) => o.id} label={(o: Pick) => o.name} icon={(o: Pick) => o.icon} selected={(o: Pick) => o.id === rows.picture} onSelect={(o: Pick) => setRows({ picture: o.id === 'start' ? 'start' : undefined })} search={false} listLabel="Image side" align="end" listClass="w-36" name="Image side" value={rows.picture === 'start' ? 'Left' : 'Right'} testid="list-picture-side" itemTestid={(o: Pick) => `list-picture-side-${o.id}`} />
+					</SettingRow>
+					{#if rows.picture === 'start'}
+						<SettingRow size="sm" label="Initials">
+							<PanelPick items={initialsFrom} key={(o: Pick) => o.id} label={(o: Pick) => o.name} icon={(o: Pick) => o.icon} selected={(o: Pick) => o.id === initialsNow.id} onSelect={(o: Pick) => setRows({ initials: o.id || undefined })} placeholder="Find a text property" listLabel="Initials" align="end" listClass="w-44" name="Initials" value={initialsNow.name} valueIcon={initialsNow.icon} testid="list-initials" itemTestid={(o: Pick) => `list-initials-${o.id || 'none'}`} />
+						</SettingRow>
+					{/if}
+				{/if}
+				<SettingRow size="sm" label="Beside title">
+					<PanelPick items={asides} key={(o: Pick) => o.id} label={(o: Pick) => o.name} icon={(o: Pick) => o.icon} selected={(o: Pick) => o.id === asideNow.id} onSelect={(o: Pick) => setRows({ aside: o.id || undefined })} placeholder="Find a property" listLabel="Beside title" align="end" listClass="w-44" name="Beside title" value={asideNow.name} valueIcon={asideNow.icon} testid="list-aside" itemTestid={(o: Pick) => `list-aside-${o.id || 'none'}`} />
+				</SettingRow>
+				<SettingRow size="sm" label="Lines">
+					<PanelPick items={LINES} key={(o: Pick) => o.id} label={(o: Pick) => o.name} selected={(o: Pick) => o.id === linesNow.id} onSelect={(o: Pick) => setRows({ lines: o.id ? (Number(o.id) as 1 | 2 | 3) : undefined })} search={false} listLabel="Lines" align="end" listClass="w-36" name="Lines" value={linesNow.name} testid="list-lines" itemTestid={(o: Pick) => `list-lines-${o.id || 'auto'}`} />
+				</SettingRow>
+				{#if rows.lines === 3}
+					<SettingRow size="sm" label="Preview">
+						<PanelPick items={previews} key={(o: Pick) => o.id} label={(o: Pick) => o.name} icon={(o: Pick) => o.icon} selected={(o: Pick) => o.id === previewNow.id} onSelect={(o: Pick) => setRows({ preview: o.id || undefined })} placeholder="Find a text property" listLabel="Preview" align="end" listClass="w-44" name="Preview" value={previewNow.name} valueIcon={previewNow.icon} testid="list-preview-source" itemTestid={(o: Pick) => `list-preview-source-${o.id || 'none'}`} />
+					</SettingRow>
+				{/if}
+				{#if unreads.length > 1}
+					<SettingRow size="sm" label="Unread">
+						<PanelPick items={unreads} key={(o: Pick) => o.id} label={(o: Pick) => o.name} icon={(o: Pick) => o.icon} selected={(o: Pick) => o.id === unreadNow.id} onSelect={(o: Pick) => setRows({ unread: o.id || undefined })} placeholder="Find a checkbox property" listLabel="Unread" align="end" listClass="w-44" name="Unread" value={unreadNow.name} valueIcon={unreadNow.icon} testid="list-unread" itemTestid={(o: Pick) => `list-unread-${o.id || 'none'}`} />
+					</SettingRow>
+				{/if}
+			{/if}
+			{#if kind !== 'list'}
+				<SettingRow size="sm" label="Card size">
+					<PanelPick items={SIZES} key={(o: Size) => o.value} label={(o: Size) => o.label} selected={(o: Size) => o.value === g.size} onSelect={(o: Size) => (vm.view.gallery.size = o.value)} search={false} listLabel="Card size" align="end" listClass="w-36" name="Card size" value={SIZES.find((o) => o.value === g.size)?.label ?? 'Medium'} testid="cards-size" itemTestid={(o: Size) => `cards-size-${o.value}`} />
+				</SettingRow>
+				<SettingRow size="sm" label="Masonry">
+					<Switch checked={!!g.masonry} onCheckedChange={(v) => (vm.view.gallery.masonry = v || undefined)} aria-label="Masonry" data-testid="cards-masonry" />
+				</SettingRow>
+			{/if}
+			<SettingRow size="sm" label="Property names">
+				<Switch checked={g.showNames} onCheckedChange={(v) => (vm.view.gallery.showNames = v)} aria-label="Property names" data-testid="cards-names" />
+			</SettingRow>
+			{#if kind === 'list'}
+				<SettingRow size="sm" label="Click a title to rename it">
+					<Switch checked={!!vm.view.titleRenames} onCheckedChange={(v) => (vm.view.titleRenames = v || undefined)} aria-label="Click a title to rename it" data-testid="layout-title-renames" />
+				</SettingRow>
+			{/if}
+		{/if}
+		{#if iconField(vm.source)}
+			<SettingRow size="sm" label="Show page icon">
+				<Switch checked={showsPageIcons(vm.view)} onCheckedChange={(v) => (vm.view.pageIcons = v ? undefined : false)} aria-label="Show page icon" data-testid="layout-page-icons" />
+			</SettingRow>
+		{/if}
+		{#if opens}
+			<SettingRow size="sm" label="Open pages in">
+				<PanelPick items={OPENS} key={(o: Open) => o.value} label={(o: Open) => o.label} icon={(o: Open) => o.icon} selected={(o: Open) => o.value === openNow.value} onSelect={(o: Open) => (vm.view.openIn = o.value)} search={false} listLabel="Open pages in" align="end" listClass="w-40" name="Open pages in" value={openNow.label} valueIcon={openNow.icon} testid="layout-open-in" itemTestid={(o: Open) => `layout-open-in-${o.value}`} />
+			</SettingRow>
+		{/if}
+	</div>
+</div>
+
+<style>
+	/* The rows sit on the panel's own padding; SettingRow keeps them one height. */
+	.dvp-panel-body {
+		gap: 0;
+		padding: var(--parasol-space-1) var(--parasol-space-3) var(--parasol-space-2);
+	}
+	.dvp-panel-body :global(.dv-kinds) {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--parasol-space-2);
+		margin-bottom: var(--parasol-space-2);
+	}
+	.dvp-panel-body :global(.dv-kind) {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: var(--parasol-space-1-5);
+		height: calc(2 * var(--parasol-space-8));
+		border: 1px solid var(--border);
+		border-radius: var(--parasol-radius-8);
+		color: var(--muted-foreground);
+		font-size: var(--parasol-type-label);
+	}
+	.dvp-panel-body :global(.dv-kind:hover:not([data-state='checked'])) {
+		background: var(--accent);
+		color: var(--foreground);
+	}
+	/* A layout a paged source can't draw: faded, and the note under the tiles says why. */
+	.dvp-panel-body :global(.dv-kind[data-disabled]) {
+		opacity: 0.45;
+		pointer-events: none;
+	}
+	.dv-kinds-note {
+		margin: 0 0 var(--parasol-space-2);
+		color: var(--muted-foreground);
+		font-size: var(--parasol-type-label);
+	}
+	.dvp-panel-body :global(.dv-kind[data-state='checked']) {
+		border-color: var(--primary);
+		box-shadow: inset 0 0 0 1px var(--primary);
+		color: var(--primary);
+	}
+</style>

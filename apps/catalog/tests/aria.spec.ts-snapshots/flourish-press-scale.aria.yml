@@ -1,0 +1,12 @@
+- main:
+  - switch "Press feedback" [checked]
+  - text: Press feedback
+  - button "Save changes"
+  - button "Cancel"
+  - button "Export"
+  - button "Copy"
+  - button "Delete"
+  - paragraph:
+    - text: "/Press and hold a button\\. On, it dips to \\d+% \\(the two small icon buttons to \\d+%\\) and springs back when you let go\\. Off is the catalog as it loads: this stylesheet is not part of it, so the switch adds the real/"
+    - code: press-scale.css
+    - text: for this box only.

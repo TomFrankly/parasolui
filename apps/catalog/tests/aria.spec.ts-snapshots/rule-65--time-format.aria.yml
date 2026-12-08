@@ -1,0 +1,3 @@
+- listbox:
+  - option /\d+-hour/ [selected]
+  - option /\d+-hour/

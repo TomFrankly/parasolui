@@ -1,0 +1,42 @@
+- main:
+  - switch "Search scrolls to the top" [checked]
+  - text: Search scrolls to the top
+  - textbox "Search fruit"
+  - list "Fruit":
+    - listitem: Apple
+    - listitem: Apricot
+    - listitem: Avocado
+    - listitem: Banana
+    - listitem: Blackberry
+    - listitem: Blackcurrant
+    - listitem: Blood orange
+    - listitem: Cantaloupe
+    - listitem: Cranberry
+    - listitem: Date
+    - listitem: Dragon fruit
+    - listitem: Grape
+    - listitem: Grapefruit
+    - listitem: Guava
+    - listitem: Jackfruit
+    - listitem: Kumquat
+    - listitem: Mandarin
+    - listitem: Mango
+    - listitem: Nectarine
+    - listitem: Orange
+    - listitem: Papaya
+    - listitem: Passion fruit
+    - listitem: Peach
+    - listitem: Pear
+    - listitem: Pineapple
+    - listitem: Pomegranate
+    - listitem: Raspberry
+    - listitem: Satsuma
+    - listitem: Starfruit
+    - listitem: Strawberry
+    - listitem: Tamarind
+    - listitem: Tangerine
+    - listitem: Watermelon
+  - paragraph:
+    - text: Scroll the list to its end, then type “a” in the field. On, the list jumps back to the top, where the first match is. Off, it stays scrolled and the first match is somewhere above. Kit lists with a search always do this. This list attaches the real
+    - code: searchScrollsToTop
+    - text: only while the switch is on.

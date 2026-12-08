@@ -1,0 +1,17 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - list:
+      - listitem: Books
+      - listitem: Films
+      - listitem: Notes
+      - listitem: People
+    - paragraph: "Cover the words and guess: a zap, a star, a hash, a circle. None of them says what the row holds."
+  - figure "Do":
+    - text: ""
+    - list:
+      - listitem: Books
+      - listitem: Films
+      - listitem: Notes
+      - listitem: People
+    - paragraph: "Cover the words again. A book, a film strip, a page and people: each icon is the object."

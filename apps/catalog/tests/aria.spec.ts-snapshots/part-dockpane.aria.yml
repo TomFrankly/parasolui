@@ -1,0 +1,3 @@
+- main:
+  - paragraph: "You're looking at one: this entry pane. Drag its left edge, double-click the edge to reset it, or drag it shut."
+  - button "Hide this pane"

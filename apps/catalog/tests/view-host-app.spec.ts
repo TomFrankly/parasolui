@@ -1,0 +1,75 @@
+import { expect, test } from '@playwright/test'
+
+// ViewHost's row shown by the app (rowIn="app"), the app's items in the row menu, and an
+// app's Rename starting the view's own rename in place.
+const open = async (page: import('@playwright/test').Page) => {
+	await page.goto('/#/solo/part:viewhost')
+	const demo = page.getByTestId('example-app-row')
+	await expect(demo.getByText('Groceries')).toBeVisible()
+	return demo
+}
+
+test('rowIn="app": opening a row draws no page; the app shows it and hears which', async ({ page }) => {
+	const demo = await open(page)
+	await demo.getByText('Lisbon in spring').dblclick()
+	const pane = demo.getByTestId('writing-pane')
+	await expect(pane.getByRole('heading', { name: 'Trip ideas' })).toBeVisible()
+	await expect(pane.getByTestId('opened-by')).toHaveText('The view opened Trip ideas (side)')
+	// No row page, pane or dialog of the view's own.
+	await expect(page.locator('[data-parasol-dock]', { has: page.getByText('Lisbon') })).toHaveCount(0)
+	await expect(page.getByTestId('item-dialog')).toHaveCount(0)
+	await expect(demo.locator('.dv-full')).toHaveCount(0)
+	// The menu leaves out Open as a page.
+	await demo.getByText('Groceries').click({ button: 'right' })
+	const menu = page.getByTestId('context-menu')
+	await expect(menu.getByRole('menuitem', { name: /^Open/ })).toHaveCount(1)
+	await expect(menu.getByRole('menuitem', { name: 'Open as a page' })).toHaveCount(0)
+	await menu.getByRole('menuitem', { name: /^Open/ }).click()
+	await expect(pane.getByRole('heading', { name: 'Groceries' })).toBeVisible()
+})
+
+test('the app’s items show in the row menu, above Delete, and act on the row', async ({ page }) => {
+	const demo = await open(page)
+	// (A double-click on a title renames it; on the rest of the row it opens.)
+	await demo.getByText('Reading list').click({ button: 'right' })
+	const menu = page.getByTestId('context-menu')
+	const items = await menu.getByRole('menuitem').allInnerTexts()
+	const pin = items.findIndex((t) => t.includes('Pin'))
+	const del = items.findIndex((t) => t.includes('Delete'))
+	expect(pin).toBeGreaterThan(-1)
+	expect(pin).toBeLessThan(del)
+	await menu.getByTestId('menu-pin').click()
+	await demo.getByText('Two novels').dblclick()
+	await expect(demo.getByTestId('writing-pane').locator('.lucide-pin, [data-icon="lucide:pin"], svg')).not.toHaveCount(0)
+	// ⌘/ opens the same menu from the keyboard, with Unpin now.
+	await page.keyboard.press('ControlOrMeta+/')
+	await expect(menu.getByTestId('menu-pin')).toHaveText(/Unpin/)
+})
+
+test('host.rename(id) starts the view’s rename in place from an app command', async ({ page }) => {
+	const demo = await open(page)
+	await demo.getByText('Oats, coffee').dblclick()
+	await demo.getByTestId('app-rename').click()
+	const field = demo.getByRole('textbox')
+	await expect(field).toBeFocused()
+	await field.fill('Shopping')
+	await page.keyboard.press('Enter')
+	await expect(demo.getByTestId('writing-pane').getByRole('heading', { name: 'Shopping' })).toBeVisible()
+})
+
+// A row's values are the values alone, never a type's glyph; a ticked box is its property's
+// icon (a pin for Pinned), named for it, and an unticked one shows nothing.
+test('row meta: values without type glyphs, a ticked box as its property icon', async ({ page }) => {
+	const demo = await open(page)
+	const row = demo.getByTestId('list-item').filter({ hasText: 'Groceries' })
+	const fields = row.getByTestId('item-fields')
+	await expect(fields).toContainText('Oats, coffee')
+	await expect(fields.locator('svg')).toHaveCount(0)
+	await expect(fields.locator('[data-field="pinned"]')).toHaveCount(0)
+	await row.getByText('Groceries').click({ button: 'right' })
+	await page.getByTestId('context-menu').getByTestId('menu-pin').click()
+	const pin = fields.locator('[data-field="pinned"]')
+	await expect(pin.getByRole('img', { name: 'Pinned' })).toBeVisible()
+	await expect(pin).not.toContainText('Pinned')
+	await expect(fields.locator('svg')).toHaveCount(1)
+})

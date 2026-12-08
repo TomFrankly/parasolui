@@ -1,0 +1,31 @@
+- main:
+  - figure "Don’t":
+    - text: Don’t Notes Library
+    - button "All notes" [pressed]
+    - button "Starred"
+    - text: Tags
+    - button "Work"
+    - button "Home"
+    - text: Sam
+    - paragraph: "Follow the left edge down: the title, the section labels, the icons and the avatar each start somewhere else. The highlight touches the right border, and rows sit as far apart as sections."
+  - figure "Do":
+    - text: ""
+    - navigation "Notes sidebar":
+      - text: ""
+      - group "Library":
+        - text: ""
+        - list:
+          - listitem:
+            - button "All notes"
+          - listitem:
+            - button "Starred"
+      - group "Tags":
+        - text: ""
+        - list:
+          - listitem:
+            - button "Work"
+          - listitem:
+            - button "Home"
+      - text: Sam
+      - separator "Sidebar width"
+    - paragraph: Click a row. The title, labels, icons and avatar start at one x, and the highlight keeps the same inset on both sides. Rows sit closer than sections.

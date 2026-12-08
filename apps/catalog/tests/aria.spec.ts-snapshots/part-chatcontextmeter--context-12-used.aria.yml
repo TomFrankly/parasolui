@@ -1,0 +1,3 @@
+- 'dialog /Context: \d+% used/':
+  - text: /Context [\d,.]+[bkmBKM]+ \/ 200k12%/
+  - meter "Context"

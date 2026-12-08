@@ -1,0 +1,15 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - textbox "Search options (tinted)":
+      - /placeholder: Search options…
+    - textbox "Note (tinted)":
+      - /placeholder: Add a note
+    - paragraph: "A grey fill at rest. Click in: the border and the ring turn the accent blue."
+  - figure "Do":
+    - text: ""
+    - textbox "Search options":
+      - /placeholder: Search options…
+    - textbox "Note":
+      - /placeholder: Add a note
+    - paragraph: "No fill: the field shows the surface under it. Point at it, then click in: the border gets a little stronger and a soft neutral halo appears."

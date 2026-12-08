@@ -1,0 +1,11 @@
+- main:
+  - text: Tokens
+  - slider "Tokens used"
+  - 'button /Context: \d+% used/'
+  - 'button "Estimate: 3% used"'
+  - paragraph:
+    - text: "/Drag the slider: the ring fills and turns yellow past \\d+% and red past \\d+%\\. The second is/"
+    - code: approximate
+    - text: "(“~” before the count: worked out from the text with"
+    - code: estimateTokens
+    - text: until the API reports one).

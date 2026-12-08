@@ -1,0 +1,16 @@
+- main:
+  - code: icons
+  - text: drawn from this app’s icon module, with no request
+  - code: flourishes
+  - code: flag('copy-morph')
+  - text: "off"
+  - paragraph:
+    - text: The catalog’s own config, plus one override.
+    - code: icons
+    - text: is the module ParasolIcon imports as
+    - code: "#app-icons"
+    - text: .
+    - code: flourishes
+    - text: changes a flag’s default for this app.
+  - code: "// vite.config.ts import { defineConfig } from 'vite' import { svelte } from '@sveltejs/vite-plugin-svelte' import tailwindcss from '@tailwindcss/vite' import { parasol } from '@parasolui/ui/vite' export default defineConfig({ plugins: [ svelte(), tailwindcss(), parasol({ icons: 'src/app-icons.ts', flourishes: { 'copy-morph': true } }), ], })"
+  - button "Copy the code"

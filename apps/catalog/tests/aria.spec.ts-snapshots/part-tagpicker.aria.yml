@@ -1,0 +1,11 @@
+- main:
+  - text: Design Urgent
+  - combobox "Labels" [expanded]
+  - listbox "Labels":
+    - option "Design" [selected]
+    - option "Bug"
+    - option "Docs"
+    - option "Urgent" [selected]
+    - option "Idea"
+    - option "Later"
+  - text: Design Urgent

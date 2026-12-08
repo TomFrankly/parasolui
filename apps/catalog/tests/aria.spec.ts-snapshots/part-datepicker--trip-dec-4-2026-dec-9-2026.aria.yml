@@ -1,0 +1,120 @@
+- dialog "Trip":
+  - group "Trip":
+    - textbox "Start date":
+      - /placeholder: Empty
+      - text: /Dec 4, \d+/
+    - textbox "End date": /Dec 9, \d+/
+    - application /Trip December \d+/:
+      - heading /Trip December \d+/ [level=2]
+      - button /December \d+, pick a month/
+      - button "Previous month"
+      - button "Today" [disabled]
+      - button "Next month"
+      - button "Expand"
+      - grid:
+        - rowgroup:
+          - row "Su Mo Tu We Th Fr Sa":
+            - columnheader "Su"
+            - columnheader "Mo"
+            - columnheader "Tu"
+            - columnheader "We"
+            - columnheader "Th"
+            - columnheader "Fr"
+            - columnheader "Sa"
+        - rowgroup:
+          - row /Sunday, November \d+, \d+ Monday, November \d+, \d+ Tuesday, December 1, \d+ Wednesday, December 2, \d+ Thursday, December 3, \d+ Friday, December 4, \d+ Saturday, December 5, \d+/:
+            - gridcell /Sunday, November \d+, \d+/ [disabled]:
+              - button /Sunday, November \d+, \d+/ [disabled]
+            - gridcell /Monday, November \d+, \d+/ [disabled]:
+              - button /Monday, November \d+, \d+/ [disabled]
+            - gridcell /Tuesday, December 1, \d+/:
+              - button /Tuesday, December 1, \d+/
+            - gridcell /Wednesday, December 2, \d+/:
+              - button /Wednesday, December 2, \d+/
+            - gridcell /Thursday, December 3, \d+/:
+              - button /Thursday, December 3, \d+/
+            - gridcell /Friday, December 4, \d+/ [selected]:
+              - button /Friday, December 4, \d+/
+            - gridcell /Saturday, December 5, \d+/:
+              - button /Saturday, December 5, \d+/
+          - row /Sunday, December 6, \d+ Monday, December 7, \d+ Tuesday, December 8, \d+ Wednesday, December 9, \d+ Thursday, December \d+, \d+ Friday, December \d+, \d+ Saturday, December \d+, \d+/:
+            - gridcell /Sunday, December 6, \d+/:
+              - button /Sunday, December 6, \d+/
+            - gridcell /Monday, December 7, \d+/:
+              - button /Monday, December 7, \d+/
+            - gridcell /Tuesday, December 8, \d+/:
+              - button /Tuesday, December 8, \d+/
+            - gridcell /Wednesday, December 9, \d+/:
+              - button /Wednesday, December 9, \d+/
+            - gridcell /Thursday, December \d+, \d+/:
+              - button /Thursday, December \d+, \d+/
+            - gridcell /Friday, December \d+, \d+/:
+              - button /Friday, December \d+, \d+/
+            - gridcell /Saturday, December \d+, \d+/:
+              - button /Saturday, December \d+, \d+/
+          - row /Sunday, December \d+, \d+ Monday, December \d+, \d+ Tuesday, December \d+, \d+ Wednesday, December \d+, \d+ Thursday, December \d+, \d+ Friday, December \d+, \d+ Saturday, December \d+, \d+/:
+            - gridcell /Sunday, December \d+, \d+/:
+              - button /Sunday, December \d+, \d+/
+            - gridcell /Monday, December \d+, \d+/:
+              - button /Monday, December \d+, \d+/
+            - gridcell /Tuesday, December \d+, \d+/:
+              - button /Tuesday, December \d+, \d+/
+            - gridcell /Wednesday, December \d+, \d+/:
+              - button /Wednesday, December \d+, \d+/
+            - gridcell /Thursday, December \d+, \d+/:
+              - button /Thursday, December \d+, \d+/
+            - gridcell /Friday, December \d+, \d+/:
+              - button /Friday, December \d+, \d+/
+            - gridcell /Saturday, December \d+, \d+/:
+              - button /Saturday, December \d+, \d+/
+          - row /Sunday, December \d+, \d+ Monday, December \d+, \d+ Tuesday, December \d+, \d+ Wednesday, December \d+, \d+ Thursday, December \d+, \d+ Friday, December \d+, \d+ Saturday, December \d+, \d+/:
+            - gridcell /Sunday, December \d+, \d+/:
+              - button /Sunday, December \d+, \d+/
+            - gridcell /Monday, December \d+, \d+/:
+              - button /Monday, December \d+, \d+/
+            - gridcell /Tuesday, December \d+, \d+/:
+              - button /Tuesday, December \d+, \d+/
+            - gridcell /Wednesday, December \d+, \d+/:
+              - button /Wednesday, December \d+, \d+/
+            - gridcell /Thursday, December \d+, \d+/:
+              - button /Thursday, December \d+, \d+/
+            - gridcell /Friday, December \d+, \d+/:
+              - button /Friday, December \d+, \d+/
+            - gridcell /Saturday, December \d+, \d+/:
+              - button /Saturday, December \d+, \d+/
+          - row /Sunday, December \d+, \d+ Monday, December \d+, \d+ Tuesday, December \d+, \d+ Wednesday, December \d+, \d+ Thursday, December \d+, \d+ Friday, January 1, \d+ Saturday, January 2, \d+/:
+            - gridcell /Sunday, December \d+, \d+/:
+              - button /Sunday, December \d+, \d+/
+            - gridcell /Monday, December \d+, \d+/:
+              - button /Monday, December \d+, \d+/
+            - gridcell /Tuesday, December \d+, \d+/:
+              - button /Tuesday, December \d+, \d+/
+            - gridcell /Wednesday, December \d+, \d+/:
+              - button /Wednesday, December \d+, \d+/
+            - gridcell /Thursday, December \d+, \d+/:
+              - button /Thursday, December \d+, \d+/
+            - gridcell /Friday, January 1, \d+/ [disabled]:
+              - button /Friday, January 1, \d+/ [disabled]
+            - gridcell /Saturday, January 2, \d+/ [disabled]:
+              - button /Saturday, January 2, \d+/ [disabled]
+          - row /Sunday, January 3, \d+ Monday, January 4, \d+ Tuesday, January 5, \d+ Wednesday, January 6, \d+ Thursday, January 7, \d+ Friday, January 8, \d+ Saturday, January 9, \d+/:
+            - gridcell /Sunday, January 3, \d+/ [disabled]:
+              - button /Sunday, January 3, \d+/ [disabled]
+            - gridcell /Monday, January 4, \d+/ [disabled]:
+              - button /Monday, January 4, \d+/ [disabled]
+            - gridcell /Tuesday, January 5, \d+/ [disabled]:
+              - button /Tuesday, January 5, \d+/ [disabled]
+            - gridcell /Wednesday, January 6, \d+/ [disabled]:
+              - button /Wednesday, January 6, \d+/ [disabled]
+            - gridcell /Thursday, January 7, \d+/ [disabled]:
+              - button /Thursday, January 7, \d+/ [disabled]
+            - gridcell /Friday, January 8, \d+/ [disabled]:
+              - button /Friday, January 8, \d+/ [disabled]
+            - gridcell /Saturday, January 9, \d+/ [disabled]:
+              - button /Saturday, January 9, \d+/ [disabled]
+    - text: End date
+    - switch "End date" [checked]
+    - text: Include time
+    - switch "Include time"
+    - button "Date format Short date"
+    - button "Clear"

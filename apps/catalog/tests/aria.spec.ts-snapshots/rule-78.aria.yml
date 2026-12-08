@@ -1,0 +1,56 @@
+- main:
+  - text: Pane width
+  - slider "Pane width"
+  - text: 720px
+  - grid "Table":
+    - row "Select all rows Task Status Notes Add a property":
+      - columnheader "Select all rows":
+        - checkbox "Select all rows"
+      - columnheader "Task":
+        - button "Task"
+      - columnheader "Status":
+        - button "Status"
+      - columnheader "Notes":
+        - button "Notes"
+      - columnheader "Add a property":
+        - button "Add a property"
+    - row "Move or open the menu for row 1 1 Spike hitboxes half height Open Done Shorter than the art":
+      - rowheader "Move or open the menu for row 1 1":
+        - button "Move or open the menu for row 1"
+        - text: ""
+      - gridcell "Spike hitboxes half height Open":
+        - text: ""
+        - button "Open"
+      - gridcell "Done"
+      - gridcell "Shorter than the art"
+    - row "Move or open the menu for row 2 2 Pause menu with a controller Open To do Unpause works; moving through it does not":
+      - rowheader "Move or open the menu for row 2 2":
+        - button "Move or open the menu for row 2"
+        - text: ""
+      - gridcell "Pause menu with a controller Open":
+        - text: ""
+        - button "Open"
+      - gridcell "To do"
+      - gridcell "Unpause works; moving through it does not"
+    - row "Move or open the menu for row 3 3 Easing everywhere Open To do":
+      - rowheader "Move or open the menu for row 3 3":
+        - button "Move or open the menu for row 3"
+        - text: ""
+      - gridcell "Easing everywhere Open":
+        - text: ""
+        - button "Open"
+      - gridcell "To do"
+      - gridcell
+    - row "New row":
+      - gridcell "New row":
+        - button "New row"
+    - row "Count 3 Calculate Calculate":
+      - gridcell
+      - gridcell "Count 3":
+        - button "Count 3"
+      - gridcell "Calculate":
+        - button "Calculate"
+      - gridcell "Calculate":
+        - button "Calculate"
+      - gridcell
+  - paragraph: "Widen the pane: Task and Notes grow, Status keeps its width. Drag a column's edge and it stays at that width."

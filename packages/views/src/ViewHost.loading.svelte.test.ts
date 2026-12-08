@@ -1,0 +1,135 @@
+// ViewHost's loading state: each layout draws a skeleton of itself while the rows are on
+// their way (design rule 12), and a load that runs long says so in a passing line, not a lasting banner.
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { cleanup, render, screen } from '@testing-library/svelte'
+import { flushSync } from 'svelte'
+import ViewHost from './ViewHost.svelte'
+import { MemorySource } from './sources/memory.svelte'
+import { groupBy, makeView, type ViewKind } from './core'
+import { FIELDS, sampleRows } from './sample/features'
+import { loadAll } from './load-all'
+
+// The layouts, the page's editor and the rich text field load on first use; these tests draw them at once.
+beforeAll(loadAll)
+
+afterEach(() => {
+	cleanup()
+	vi.useRealTimers()
+})
+
+const viewOf = (kind: ViewKind) => {
+	// Reactive, as an app's view is (the toolbar binds to it).
+	const v = $state(makeView(FIELDS, { kind }))
+	if (kind === 'board') groupBy(v, FIELDS.find((f) => f.id === 'status') ?? null)
+	return v
+}
+
+describe('ViewHost loading', () => {
+	for (const kind of ['table', 'list', 'gallery', 'board', 'calendar'] as const) {
+		it(`draws the ${kind}'s own skeleton while a source has no rows yet`, () => {
+			render(ViewHost, { source: new MemorySource(FIELDS, []), view: viewOf(kind), loading: true })
+			const sk = screen.getByTestId('view-skeleton')
+			expect(sk.dataset.kind).toBe(kind)
+			expect(sk).toHaveAttribute('aria-hidden', 'true')
+			expect(sk.closest('[aria-busy="true"]')).not.toBeNull()
+			expect(screen.queryByTestId(kind)).toBeNull()
+			expect(screen.queryByText('Add row')).toBeNull()
+		})
+	}
+
+	it("puts the table's real column names over its skeleton rows", () => {
+		render(ViewHost, { source: new MemorySource(FIELDS, []), view: viewOf('table'), loading: true })
+		const sk = screen.getByTestId('view-skeleton')
+		expect(sk.textContent).toContain(FIELDS.find((f) => f.primary)!.name)
+		expect(sk.querySelectorAll('[data-testid="skeleton-row"]').length).toBeGreaterThan(5)
+	})
+
+	it("draws the board's real columns", () => {
+		render(ViewHost, { source: new MemorySource(FIELDS, []), view: viewOf('board'), loading: true })
+		const status = FIELDS.find((f) => f.id === 'status')!
+		const columns = screen.getAllByTestId('skeleton-column')
+		expect(columns.length).toBe(status.options!.length)
+		expect(columns[0].textContent).toContain(status.options![0].label)
+	})
+
+	it('keeps the rows it has on a reload', () => {
+		render(ViewHost, { source: new MemorySource(FIELDS, sampleRows()), view: viewOf('list'), loading: true })
+		expect(screen.queryByTestId('view-skeleton')).toBeNull()
+		expect(screen.getByTestId('list').closest('[aria-busy="true"]')).not.toBeNull()
+	})
+
+	it('says it is taking longer than usual after slowAfter, and the line goes with the load', async () => {
+		vi.useFakeTimers()
+		const props = $state({ source: new MemorySource(FIELDS, []), view: viewOf('table'), loading: true, slowAfter: 3000 })
+		render(ViewHost, props)
+		expect(screen.getByTestId('view-slow')).toHaveAttribute('role', 'status')
+		expect(screen.queryByTestId('view-slow-line')).toBeNull()
+		vi.advanceTimersByTime(3100)
+		flushSync()
+		expect(screen.getByTestId('view-slow-line').textContent).toMatch(/taking longer than usual/i)
+		props.loading = false
+		flushSync()
+		expect(screen.queryByTestId('view-slow')).toBeNull()
+		expect(screen.queryByTestId('view-skeleton')).toBeNull()
+	})
+
+	it('keeps the spinner timing rules: drawn only after 300ms, then held at least 500ms (#29)', async () => {
+		vi.useFakeTimers()
+		const props = $state({ source: new MemorySource(FIELDS, []), view: viewOf('list'), loading: true })
+		render(ViewHost, props)
+		const sk = screen.getByTestId('view-skeleton')
+		expect(sk).not.toHaveAttribute('data-shown')
+		vi.advanceTimersByTime(300)
+		flushSync()
+		expect(sk).toHaveAttribute('data-shown')
+		vi.advanceTimersByTime(100)
+		props.source.data = sampleRows()
+		props.loading = false
+		flushSync()
+		// The rows came 100ms after the skeleton showed: it stays the rest of its 500ms.
+		expect(screen.getByTestId('view-skeleton')).toBeInTheDocument()
+		vi.advanceTimersByTime(400)
+		flushSync()
+		expect(screen.queryByTestId('view-skeleton')).toBeNull()
+		expect(screen.getByTestId('list')).toBeInTheDocument()
+	})
+
+	// The rows take the skeleton's place, so a list can let them in after a short hold.
+	it('holds the skeleton only `skeletonHold` ms once the rows are in', () => {
+		vi.useFakeTimers()
+		const props = $state({ source: new MemorySource(FIELDS, []), view: viewOf('list'), loading: true, skeletonHold: 150 })
+		render(ViewHost, props)
+		vi.advanceTimersByTime(310)
+		props.source.data = sampleRows()
+		props.loading = false
+		flushSync()
+		expect(screen.getByTestId('view-skeleton')).toBeInTheDocument()
+		vi.advanceTimersByTime(140)
+		flushSync()
+		expect(screen.queryByTestId('view-skeleton')).toBeNull()
+		expect(screen.getByTestId('list')).toBeInTheDocument()
+	})
+
+	it('a quick load never draws the skeleton', () => {
+		vi.useFakeTimers()
+		const props = $state({ source: new MemorySource(FIELDS, []), view: viewOf('list'), loading: true })
+		render(ViewHost, props)
+		vi.advanceTimersByTime(200)
+		flushSync()
+		expect(screen.getByTestId('view-skeleton')).not.toHaveAttribute('data-shown')
+		props.loading = false
+		flushSync()
+		expect(screen.queryByTestId('view-skeleton')).toBeNull()
+	})
+
+	it('shows the slow line at once when the app says so', () => {
+		render(ViewHost, { source: new MemorySource(FIELDS, []), view: viewOf('gallery'), loading: true, slow: true })
+		expect(screen.getByTestId('view-slow-line')).toBeInTheDocument()
+	})
+
+	it('draws nothing of the kind when not loading', () => {
+		render(ViewHost, { source: new MemorySource(FIELDS, []), view: viewOf('table') })
+		expect(screen.queryByTestId('view-skeleton')).toBeNull()
+		expect(screen.queryByTestId('view-slow')).toBeNull()
+	})
+})

@@ -1,0 +1,11 @@
+- main:
+  - figure "Don’t":
+    - text: ""
+    - button "Discard draft…"
+    - paragraph: Open it with ↵. Focus stays on the button behind the card, Esc does nothing and no button shows a key. Only Tab or the mouse gets you to Cancel.
+  - figure "Do":
+    - text: ""
+    - button "Discard draft…"
+    - button "Delete forever…"
+    - text: "Last answer: Nothing yet"
+    - paragraph: Open each with ↵. Discard opens on its primary and ↵ confirms. Delete opens on Cancel and takes ⌘↵ (Ctrl+↵) only. In both, Esc cancels, ← → move between the buttons, and focus returns to the button you opened it from.

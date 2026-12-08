@@ -1,0 +1,5 @@
+- combobox "Properties" [expanded]
+- listbox "Properties":
+  - option "Artwork"
+  - option "Department"
+  - option "Seen"
