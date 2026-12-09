@@ -168,7 +168,7 @@
 {/snippet}
 
 {#snippet opPick(f: Field, op: FilterOp)}
-	<PanelPick items={vm.typeOf(f).ops} key={(o) => o.id} label={(o) => o.label} search={false} selected={(o) => o.id === op.id} onSelect={(o) => setOp(f, o.id)} listLabel="Tests" listClass="w-44">
+	<PanelPick items={vm.typeOf(f).ops} key={(o) => o.id} label={(o) => o.label} search={false} selected={(o) => o.id === op.id} onSelect={(o) => setOp(f, o.id)} listLabel="Tests">
 		{#snippet button({ props })}
 			<Button {...props} variant="ghost" size="xs" class="dvp-part dvp-part-op" aria-label="Test: {op.label}" data-testid="filter-op">{op.label}{#if editor}<ParasolIcon name="lucide:chevron-down" class="size-3 opacity-60" />{/if}</Button>
 		{/snippet}
@@ -181,7 +181,7 @@
 	{@const named = op.argChoices!.find((c) => c.value === rule.value) ?? (other ? { value: String(rule.value), label: other } : undefined)}
 	{@const typed = op.argTyped !== false && !named && (typing || !isEmpty(rule.value ?? null))}
 	{@const own = op.argLabel ?? 'Custom'}
-	<PanelPick bind:open={valueOpen} items={op.argTyped === false ? op.argChoices! : [...op.argChoices!, { value: TYPED, label: own }]} key={(c) => c.value} label={(c) => c.label} search={false} selected={(c) => (c.value === TYPED ? typed : c.value === named?.value)} onSelect={(c) => pickValue(c.value)} listLabel="Values" listClass="w-44" itemTestid={(c) => `filter-value-${c.value === TYPED ? 'typed' : c.value}`}>
+	<PanelPick bind:open={valueOpen} items={op.argTyped === false ? op.argChoices! : [...op.argChoices!, { value: TYPED, label: own }]} key={(c) => c.value} label={(c) => c.label} search={false} selected={(c) => (c.value === TYPED ? typed : c.value === named?.value)} onSelect={(c) => pickValue(c.value)} listLabel="Values" itemTestid={(c) => `filter-value-${c.value === TYPED ? 'typed' : c.value}`}>
 		{#snippet button({ props })}
 			<Button {...props} variant={editor ? 'outline' : 'ghost'} size={editor ? 'sm' : 'xs'} class={editor ? `rounded-lg ${pick} w-full` : 'dvp-part'} aria-label="Value: {named?.label ?? (typed ? own : 'Pick…')}" data-testid="filter-value-choice">
 				{#if named}{named.label}{:else if typed}{own}{:else}<span class="text-muted-foreground">Pick…</span>{/if}
@@ -205,7 +205,7 @@
 						<Button {...props} variant="ghost" size="icon-xs" class="{quietIcon} ms-auto" aria-label="{f.name} filter options" data-testid="filter-chip-menu"><ParasolIcon name="lucide:ellipsis" class="size-3.5" /></Button>
 					{/snippet}
 				</DropdownMenu.Trigger>
-				<DropdownMenu.Content align="end" class="w-56">
+				<DropdownMenu.Content align="end" class="min-w-56">
 					{#if quick}
 						<DropdownMenu.Item disabled={isEmpty(rule.value ?? null)} onSelect={clearValue} data-testid="filter-chip-clear"><ParasolIcon name="lucide:x" />Clear filter</DropdownMenu.Item>
 					{:else}
@@ -233,7 +233,7 @@
 			{#if rows}
 				{@const ids = pickedIds(rule.value ?? null)}
 				{@const picked = ids.map((id) => rows.find((r) => r.id === id)).filter((r) => !!r)}
-				<PanelPick bind:open={valueOpen} multiple items={rows} key={(o) => o.id} label={(o) => o.label} selected={(o) => ids.includes(o.id)} onSelect={(o) => toggle(o.id)} placeholder={op.arg === 'ref' ? 'Find an item' : 'Find an option'} listLabel={op.arg === 'ref' ? 'Items' : 'Options'} listClass="w-52">
+				<PanelPick bind:open={valueOpen} multiple items={rows} key={(o) => o.id} label={(o) => o.label} selected={(o) => ids.includes(o.id)} onSelect={(o) => toggle(o.id)} placeholder={op.arg === 'ref' ? 'Find an item' : 'Find an option'} listLabel={op.arg === 'ref' ? 'Items' : 'Options'}>
 					{#snippet button({ props })}
 						<Button {...props} variant="ghost" size="xs" class="dvp-part" aria-label="Value: {picked.map((r) => r.label).join(', ') || 'Pick…'}" data-testid="filter-choice">
 							{#each picked.slice(0, 2) as r (r.id)}<Tag hue={(r.hue ?? 'gray') as Hue} label={r.label} size="sm" />{/each}
@@ -257,7 +257,7 @@
 					<Button {...props} variant="ghost" size="icon-xs" class={quietIcon} aria-label="Rule options" data-testid="filter-rule-menu"><ParasolIcon name="lucide:ellipsis" class="size-3.5" /></Button>
 				{/snippet}
 			</DropdownMenu.Trigger>
-			<DropdownMenu.Content align="end" class="w-48">
+			<DropdownMenu.Content align="end" class="min-w-48">
 				<DropdownMenu.Item onSelect={() => duplicateFilter(vm.view, rule.id)}><ParasolIcon name="lucide:copy" />Duplicate</DropdownMenu.Item>
 				{#if !grouped}<DropdownMenu.Item onSelect={() => groupFilter(vm.view, rule.id)} data-testid="filter-make-group"><ParasolIcon name="lucide:group" />Turn into a group</DropdownMenu.Item>{/if}
 				<DropdownMenu.Item variant="destructive" onSelect={() => removeFilter(vm.view, rule.id)} data-testid="filter-remove"><ParasolIcon name="lucide:trash-2" />Remove</DropdownMenu.Item>

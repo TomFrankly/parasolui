@@ -121,7 +121,7 @@
 		{#if vm.view.group}
 			<div class="dvp-rule" data-testid="group-order">
 				<span class="dv-by w-14">Order</span>
-				<PanelPick items={orders} key={(o) => o.id} label={(o) => o.label} search={false} selected={(o) => o === picked} onSelect={pickOrder} listLabel="Order groups by" listClass="w-52" itemTestid={(o) => `group-order-${o.id}`} name="Order groups by" value={orderLabel} class="flex-1" testid="group-order-by" />
+				<PanelPick items={orders} key={(o) => o.id} label={(o) => o.label} search={false} selected={(o) => o === picked} onSelect={pickOrder} listLabel="Order groups by" itemTestid={(o) => `group-order-${o.id}`} name="Order groups by" value={orderLabel} class="flex-1" testid="group-order-by" />
 			</div>
 			{#if order.by === 'manual' && groups.length}
 				<div class="flex flex-col gap-0.5" class:cursor-grabbing={drag} bind:this={box} role="list" aria-label="Group order" data-testid="group-order-list">

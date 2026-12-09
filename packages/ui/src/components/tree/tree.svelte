@@ -539,7 +539,7 @@
 		{/if}
 	</div>
 
-	<ContextMenu.Content class="w-60" data-testid="tree-menu">
+	<ContextMenu.Content class="min-w-60" data-testid="tree-menu">
 		{@const r = menuRow}
 		{#if r?.kind === 'node'}
 			{@const others = headed.filter((s) => s.id !== r.section.id || r.parent)}
@@ -553,9 +553,9 @@
 			{#if headed.length > 1}
 				<ContextMenu.Sub>
 					<ContextMenu.SubTrigger><ParasolIcon name="lucide:folder-input" />Move to</ContextMenu.SubTrigger>
-					<ContextMenu.SubContent class="w-48">
+					<ContextMenu.SubContent class="min-w-48">
 						{#each headed as s (s.id)}
-							<ContextMenu.Item disabled={!others.includes(s)} onSelect={() => move(r, { section: s.id })}>{s.label}</ContextMenu.Item>
+							<ContextMenu.Item disabled={!others.includes(s)} onSelect={() => move(r, { section: s.id })}><ContextMenu.ItemText text={s.label} /></ContextMenu.Item>
 						{/each}
 					</ContextMenu.SubContent>
 				</ContextMenu.Sub>

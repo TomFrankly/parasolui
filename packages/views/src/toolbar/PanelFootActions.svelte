@@ -54,12 +54,12 @@
 					<Button {...props} variant="ghost" size="icon-sm" class={quietIcon} aria-label="More {what} options" data-testid="{testid}-menu" {@attach shellTooltip({ text: 'More' })}><ParasolIcon name="lucide:ellipsis" class="size-3.5" /></Button>
 				{/snippet}
 			</DropdownMenu.Trigger>
-			<DropdownMenu.Content align="end" class="w-52">
+			<DropdownMenu.Content align="end" class="min-w-52">
 				<DropdownMenu.Sub>
 					<DropdownMenu.SubTrigger data-testid="{testid}-copy"><ParasolIcon name="lucide:copy" />Copy {what} from</DropdownMenu.SubTrigger>
-					<DropdownMenu.SubContent class="w-52">
+					<DropdownMenu.SubContent class="min-w-52">
 						{#each others as v (v.id)}
-							<DropdownMenu.Item disabled={!count(v)} onSelect={() => copy(v)} data-testid="{testid}-copy-{v.id}"><ParasolIcon name={layoutOf(v.kind).icon} /><span class="min-w-0 flex-1 truncate">{nameOf(v)}</span><span class="ms-auto text-caption text-muted-foreground">{counted(v)}</span></DropdownMenu.Item>
+							<DropdownMenu.Item disabled={!count(v)} onSelect={() => copy(v)} data-testid="{testid}-copy-{v.id}"><ParasolIcon name={layoutOf(v.kind).icon} /><DropdownMenu.ItemText text={nameOf(v)} class="flex-1" /><span class="ms-auto text-caption text-muted-foreground">{counted(v)}</span></DropdownMenu.Item>
 						{/each}
 					</DropdownMenu.SubContent>
 				</DropdownMenu.Sub>

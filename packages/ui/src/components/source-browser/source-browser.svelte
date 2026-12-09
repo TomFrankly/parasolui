@@ -386,7 +386,7 @@
 
 <ContextMenu.Root bind:value={menuFor} onOpenChange={(open) => !open && (menuAt = null)}>
 	<ContextMenu.Open at={menuAt} />
-	<ContextMenu.Content class="w-56" data-testid="{testid}-menu" onCloseAutoFocus={(e: Event) => lookedAway && e.preventDefault()}>
+	<ContextMenu.Content class="min-w-56" data-testid="{testid}-menu" onCloseAutoFocus={(e: Event) => lookedAway && e.preventDefault()}>
 		{#each rows as row, i (('action' in row ? row.action.id : '-') + i)}
 			{#if 'action' in row}
 				<ContextMenu.Item data-action={row.action.id} variant={row.action.danger ? 'destructive' : 'default'} onSelect={() => runRow(row.action)}>

@@ -95,10 +95,10 @@
 					<Button {...props} size="sm" variant="secondary"><ParasolIcon name="lucide:settings-2" />Caption options</Button>
 				{/snippet}
 			</DropdownMenu.Trigger>
-			<DropdownMenu.Content class="w-64">
+			<DropdownMenu.Content class="min-w-64">
 				<DropdownMenu.Sub>
 					<DropdownMenu.SubTrigger value={whenLabel}>Speaker names</DropdownMenu.SubTrigger>
-					<DropdownMenu.SubContent class="w-56">
+					<DropdownMenu.SubContent class="min-w-56">
 						<DropdownMenu.RadioGroup bind:value={names}>
 							{#each whens as w (w.value)}
 								<DropdownMenu.RadioItem value={w.value}>{w.label}</DropdownMenu.RadioItem>

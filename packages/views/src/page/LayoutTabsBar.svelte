@@ -257,13 +257,13 @@
 					<Button {...props} variant="ghost" size="icon-sm" class={quietIcon} aria-label="Add a tab" disabled={full} data-testid="layout-add-tab" {@attach shellTooltip({ text: full ? `A page has at most ${MAX_TABS} tabs` : 'Add a tab' })}><ParasolIcon name="lucide:plus" /></Button>
 				{/snippet}
 			</DropdownMenu.Trigger>
-			<DropdownMenu.Content align="start" class="w-64" onCloseAutoFocus={closed}>
+			<DropdownMenu.Content align="start" class="min-w-64" onCloseAutoFocus={closed}>
 				<DropdownMenu.Label>Add a tab</DropdownMenu.Label>
 				{#each candidates as f (f.id)}
-					<DropdownMenu.Item onSelect={() => add(f)} data-testid="layout-add-{f.id}"><Icon value={iconOf?.(f) ?? 'lucide:arrow-up-right'} size="1rem" />{f.name}</DropdownMenu.Item>
+					<DropdownMenu.Item onSelect={() => add(f)} data-testid="layout-add-{f.id}"><Icon value={iconOf?.(f) ?? 'lucide:arrow-up-right'} size="1rem" /><DropdownMenu.ItemText text={f.name} /></DropdownMenu.Item>
 				{/each}
 				{#each hidden as t (t.id)}
-					<DropdownMenu.Item onSelect={() => edit(t.id, { hidden: false })} data-testid="layout-show-{t.id}"><ParasolIcon name="lucide:eye" />Show {t.name || (t.kind === 'content' ? 'Content' : (fields.find((f) => f.id === t.field)?.name ?? 'tab'))}</DropdownMenu.Item>
+					<DropdownMenu.Item onSelect={() => edit(t.id, { hidden: false })} data-testid="layout-show-{t.id}"><ParasolIcon name="lucide:eye" /><DropdownMenu.ItemText before="Show " text={t.name || (t.kind === 'content' ? 'Content' : (fields.find((f) => f.id === t.field)?.name ?? 'tab'))} /></DropdownMenu.Item>
 				{/each}
 				{#if !candidates.length && !hidden.length}
 					<p class="dv-ltabs-note">Every relation already has a tab.</p>

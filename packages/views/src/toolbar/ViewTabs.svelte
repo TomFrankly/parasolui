@@ -196,9 +196,9 @@
 					<Button {...props} variant="ghost" size="sm" class={quiet} aria-label="{hidden.length} more views" data-testid="view-tabs-more" {@attach shellTooltip({ text: 'Views that don’t fit' })}>{hidden.length} more<ParasolIcon name="lucide:chevron-down" class="size-3 opacity-60" /></Button>
 				{/snippet}
 			</DropdownMenu.Trigger>
-			<DropdownMenu.Content align="start" class="w-56">
+			<DropdownMenu.Content align="start" class="min-w-56">
 				{#each hidden as v (v.id)}
-					<DropdownMenu.Item onSelect={() => pickHidden(v.id)}><ParasolIcon name={iconOf(v)} />{nameOf(v)}</DropdownMenu.Item>
+					<DropdownMenu.Item onSelect={() => pickHidden(v.id)}><ParasolIcon name={iconOf(v)} /><DropdownMenu.ItemText text={nameOf(v)} /></DropdownMenu.Item>
 				{/each}
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>
@@ -217,23 +217,23 @@
 			{/snippet}
 		</DropdownMenu.Trigger>
 		{/if}
-		<DropdownMenu.Content align="start" class="w-56" customAnchor={fromTabs ? anchor : undefined} onCloseAutoFocus={menuClosed} data-testid="view-menu">
+		<DropdownMenu.Content align="start" class="min-w-56" customAnchor={fromTabs ? anchor : undefined} onCloseAutoFocus={menuClosed} data-testid="view-menu">
 			{#if unsaved && views?.saveAsNew}<DropdownMenu.Item onSelect={saveAsNew} data-testid="view-save-as-new"><ParasolIcon name="lucide:copy-plus" />Save as new view</DropdownMenu.Item>{/if}
-			<DropdownMenu.Item onSelect={rename} data-testid="view-rename"><ParasolIcon name="lucide:pencil" />Rename “{nameOf(vm.view)}”</DropdownMenu.Item>
+			<DropdownMenu.Item onSelect={rename} data-testid="view-rename"><ParasolIcon name="lucide:pencil" /><DropdownMenu.ItemText before="Rename “" text={nameOf(vm.view)} after="”" /></DropdownMenu.Item>
 			{#if views?.copyLink}<DropdownMenu.Item onSelect={() => views.copyLink?.(vm.view)} data-testid="view-copy-link"><ParasolIcon name="lucide:link" />Copy link to view</DropdownMenu.Item>{/if}
-			{#if views?.duplicate}<DropdownMenu.Item onSelect={() => views.duplicate?.(vm.view)} data-testid="view-duplicate"><ParasolIcon name="lucide:copy" />Duplicate “{nameOf(vm.view)}”</DropdownMenu.Item>{/if}
+			{#if views?.duplicate}<DropdownMenu.Item onSelect={() => views.duplicate?.(vm.view)} data-testid="view-duplicate"><ParasolIcon name="lucide:copy" /><DropdownMenu.ItemText before="Duplicate “" text={nameOf(vm.view)} after="”" /></DropdownMenu.Item>{/if}
 			{#if views?.duplicateAs}
 				<DropdownMenu.Sub>
 					<DropdownMenu.SubTrigger data-testid="view-duplicate-as"><ParasolIcon name="lucide:copy-plus" />Duplicate as</DropdownMenu.SubTrigger>
-					<DropdownMenu.SubContent class="w-44">
+					<DropdownMenu.SubContent class="min-w-44">
 						{#each LAYOUTS as l (l.id)}
 							<DropdownMenu.Item disabled={!vm.canShowAs(l.id)} onSelect={() => views.duplicateAs?.(vm.view, l.id)} onpointerenter={l.preload} onfocus={l.preload} data-testid="view-duplicate-as-{l.id}"><ParasolIcon name={l.icon} />{l.label}</DropdownMenu.Item>
 						{/each}
 					</DropdownMenu.SubContent>
 				</DropdownMenu.Sub>
 			{/if}
-			{#each views?.menu?.(vm.view) ?? [] as item (item.id)}<DropdownMenu.Item disabled={item.disabled} onSelect={item.run} data-testid="view-menu-{item.id}">{#if item.icon}<ParasolIcon name={item.icon as IconName} />{/if}{item.label}</DropdownMenu.Item>{/each}
-			{#if views?.remove}<DropdownMenu.Item variant="destructive" disabled={!can.remove} onSelect={() => views.remove?.(vm.view)} data-testid="view-delete"><ParasolIcon name="lucide:trash-2" />Delete “{nameOf(vm.view)}”</DropdownMenu.Item>{/if}
+			{#each views?.menu?.(vm.view) ?? [] as item (item.id)}<DropdownMenu.Item disabled={item.disabled} onSelect={item.run} data-testid="view-menu-{item.id}">{#if item.icon}<ParasolIcon name={item.icon as IconName} />{/if}<DropdownMenu.ItemText text={item.label} /></DropdownMenu.Item>{/each}
+			{#if views?.remove}<DropdownMenu.Item variant="destructive" disabled={!can.remove} onSelect={() => views.remove?.(vm.view)} data-testid="view-delete"><ParasolIcon name="lucide:trash-2" /><DropdownMenu.ItemText before="Delete “" text={nameOf(vm.view)} after="”" /></DropdownMenu.Item>{/if}
 		</DropdownMenu.Content>
 	</DropdownMenu.Root>
 	{#if tabs && views?.add}
@@ -243,7 +243,7 @@
 					<Button {...props} variant="ghost" size="icon-sm" class={quietIcon} aria-label="New view" data-testid="view-add" {@attach shellTooltip({ text: 'New view' })}><ParasolIcon name="lucide:plus" class="size-4" /></Button>
 				{/snippet}
 			</DropdownMenu.Trigger>
-			<DropdownMenu.Content align="start" class="w-48">
+			<DropdownMenu.Content align="start" class="min-w-48">
 				<DropdownMenu.Label>New view</DropdownMenu.Label>
 				{#each LAYOUTS as l (l.id)}
 					<DropdownMenu.Item disabled={!vm.canShowAs(l.id)} onSelect={() => views.add?.(l.id)} onpointerenter={l.preload} onfocus={l.preload}><ParasolIcon name={l.icon} />{l.label}</DropdownMenu.Item>

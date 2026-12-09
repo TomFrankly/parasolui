@@ -27,7 +27,7 @@
 
 <ContextMenu.Sub>
 	<ContextMenu.SubTrigger data-testid="block-color"><ParasolIcon name="lucide:palette" />Color</ContextMenu.SubTrigger>
-	<ContextMenu.SubContent class="w-52" data-testid="block-color-menu">
+	<ContextMenu.SubContent class="min-w-52" data-testid="block-color-menu">
 		<!-- One color from the list: the kit's radio rows, so a pick closes the whole menu. Both
 		     Default rows mean no color; only the Text one shows as current. -->
 		<ContextMenu.RadioGroup value={current ?? 'text-default'}>

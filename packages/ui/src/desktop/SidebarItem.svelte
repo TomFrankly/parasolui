@@ -59,6 +59,7 @@
 	import SidebarModeScope from './SidebarModeScope.svelte'
 	import Self from './SidebarItem.svelte'
 	import { prefetchIntent } from '../hover-intent'
+	import { menuMaxWidthClass } from '../components/menu/menu.variants'
 
 	let {
 		icon,
@@ -190,7 +191,7 @@
 			<Popover.Trigger>
 				{#snippet child({ props })}{@render row(props)}{/snippet}
 			</Popover.Trigger>
-			<Popover.Content side="right" align="start" sideOffset={10} class="parasol-sidebar-flyout w-56 gap-0 p-1.5" aria-label={label}>
+			<Popover.Content side="right" align="start" sideOffset={10} class={["parasol-sidebar-flyout w-max min-w-56 gap-0 p-1.5", menuMaxWidthClass]} aria-label={label}>
 				<div class="parasol-sidebar-flyout-title" aria-hidden="true">{label}</div>
 				<!-- Picking a row (not a folder inside) closes the menu. -->
 				<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->

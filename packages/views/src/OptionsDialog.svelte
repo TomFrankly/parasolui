@@ -127,7 +127,7 @@
 		<Input class="{panelField} min-w-0 flex-1" bind:value={o.label} placeholder="Name" aria-label="Name of option {n + 1}" data-testid="option-name" onkeydown={(e) => e.key === 'Enter' && (e.preventDefault(), at === of - 1 ? add(groupOf(o)) : save())} />
 		{#if o.id === defaultOption}<span class="dv-badge" data-testid="option-default-badge">Default</span>{/if}
 		{#if groups.length}
-			<PanelPick items={[NO_GROUP, ...groups]} key={(x) => x.id} label={(x) => x.label || 'Untitled group'} search={false} selected={(x) => x.id === (groupOf(o) ?? '')} onSelect={(x) => setGroup(o, x.id)} listLabel="Groups" listClass="w-44" align="end">
+			<PanelPick items={[NO_GROUP, ...groups]} key={(x) => x.id} label={(x) => x.label || 'Untitled group'} search={false} selected={(x) => x.id === (groupOf(o) ?? '')} onSelect={(x) => setGroup(o, x.id)} listLabel="Groups" align="end">
 				{#snippet button({ props })}
 					<Button {...props} variant="ghost" size="icon-sm" class={quietIcon} aria-label="Group of {o.label || 'this option'}: {g?.label || 'No group'}" data-testid="option-group" {@attach shellTooltip('Move to group')}><ParasolIcon name="lucide:folder-input" class="size-4" /></Button>
 				{/snippet}
@@ -150,7 +150,7 @@
 			<Dialog.Body>
 				<div class="dv-default">
 					<span class="text-label text-muted-foreground">Default option</span>
-					<PanelPick items={[NO_DEFAULT, ...options.filter((o) => o.label.trim())]} key={(o) => o.id} label={(o) => o.label} search={false} selected={(o) => o.id === (defaultOption ?? '')} onSelect={(o) => (defaultOption = o.id || null)} listLabel="Default option" listClass="w-48" name="Default option" value={def?.label.trim() || 'None'} testid="options-default" />
+					<PanelPick items={[NO_DEFAULT, ...options.filter((o) => o.label.trim())]} key={(o) => o.id} label={(o) => o.label} search={false} selected={(o) => o.id === (defaultOption ?? '')} onSelect={(o) => (defaultOption = o.id || null)} listLabel="Default option" name="Default option" value={def?.label.trim() || 'None'} testid="options-default" />
 				</div>
 				<div bind:this={list}>
 					{#each sections as s (s.group?.id ?? '')}

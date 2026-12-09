@@ -6,7 +6,7 @@
 	import { blockBehindMenu } from "../../openMenu.js";
 	import { pointerIntent } from "../../pointer-intent";
 	import type { WithoutChildrenOrChild } from "../../utils.js";
-	import { menuMotionClass, menuSurfaceClass } from "../menu/menu.variants.js";
+	import { type MenuWidthProps, menuMaxWidthClass, menuMotionClass, menuSurfaceClass, menuWideMaxWidthClass } from "../menu/menu.variants.js";
 	import { listFade, revealRow } from "../../list-fade";
 	import SelectPortal from "./select-portal.svelte";
 	import { selectIds } from "./ids.svelte.js";
@@ -23,10 +23,11 @@
 		children,
 		preventScroll = true,
 		customAnchor,
+		wide = false,
 		...restProps
 	}: WithoutChild<SelectPrimitive.ContentProps> & {
 		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof SelectPortal>>;
-	} = $props();
+	} & MenuWidthProps = $props();
 
 	// Parasol UI: the list is named by its trigger (ids.svelte.ts).
 	const ids = selectIds();
@@ -67,6 +68,7 @@
 		class={cn(
 			menuMotionClass,
 			"min-w-[max(9rem,calc(var(--bits-select-anchor-width)/var(--parasol-ui-scale,1)))] relative z-[var(--parasol-z-menu,70)] max-h-[min(var(--parasol-menu-max-height),calc(var(--bits-select-content-available-height)/var(--parasol-ui-scale,1)))] origin-(--bits-select-content-transform-origin) overflow-x-hidden overflow-y-auto",
+			wide ? menuWideMaxWidthClass : menuMaxWidthClass,
 			menuSurfaceClass,
 			className
 		)}

@@ -57,7 +57,7 @@
 		<DropdownMenu.SubTrigger disabled={off} data-testid="page-font-size"
 			><span class="parasol-text-menu-icon" aria-hidden="true">Aa</span><span class="whitespace-nowrap">Font Size</span><span class="parasol-text-menu-value">{sizeName(shown.size)}</span></DropdownMenu.SubTrigger
 		>
-		<DropdownMenu.SubContent class="w-48" data-testid="page-font-sizes">
+		<DropdownMenu.SubContent class="min-w-48" data-testid="page-font-sizes">
 			<DropdownMenu.RadioGroup value={sizeValue} onValueChange={(v) => v && pickSize(v)}>
 				<DropdownMenu.RadioItem value={DEFAULT} data-testid="page-font-size-default">Default<span class="parasol-text-menu-value">{sizeName(app.size)}</span></DropdownMenu.RadioItem>
 				<DropdownMenu.Separator />
@@ -73,7 +73,7 @@
 		<DropdownMenu.SubTrigger disabled={off} data-testid="page-font-style"
 			><span class="parasol-text-menu-icon parasol-text-menu-icon-italic" aria-hidden="true">Ff</span><span class="whitespace-nowrap">Font Style</span><span class="parasol-text-menu-value">{fontName(shown.font)}</span></DropdownMenu.SubTrigger
 		>
-		<DropdownMenu.SubContent class="w-60" data-testid="page-font-styles">
+		<DropdownMenu.SubContent class="min-w-60" data-testid="page-font-styles">
 			<DropdownMenu.RadioGroup value={fontValue} onValueChange={(v) => v && pickFont(v)}>
 				<DropdownMenu.RadioItem value={DEFAULT} livePreview={COMPARE_FONTS} data-testid="page-font-style-default">Default<span class="parasol-text-menu-value">{fontName(app.font)}</span></DropdownMenu.RadioItem>
 				<DropdownMenu.Separator />
@@ -89,7 +89,7 @@
 		<DropdownMenu.SubTrigger disabled={off} data-testid="page-text-width"
 			><ParasolIcon name="lucide:move-horizontal" /><span class="whitespace-nowrap">Text Width</span><span class="parasol-text-menu-value">{textWidthLabel(shown.width)}</span></DropdownMenu.SubTrigger
 		>
-		<DropdownMenu.SubContent class="w-48" data-testid="page-text-widths">
+		<DropdownMenu.SubContent class="min-w-48" data-testid="page-text-widths">
 			<DropdownMenu.RadioGroup value={widthValue} onValueChange={(v) => v && pickWidth(v)}>
 				<DropdownMenu.RadioItem value={DEFAULT} data-testid="page-text-width-default">Default<span class="parasol-text-menu-value">{textWidthLabel(app.width)}</span></DropdownMenu.RadioItem>
 				<DropdownMenu.Separator />

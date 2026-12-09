@@ -35,6 +35,14 @@ Run `npm test`, `npm run check` and `npm run check:design`. All three must pass.
   run to pass. Fix the code. A real exception gets a `<lint>-ok: <reason>` comment on the line
   (`spelling-ok:`, `name-ok:`, `label-ok:` and the others listed in
   `packages/checks/src/lints.mjs`). Judgment.
+- **Menus are as wide as their widest option**, up to 20rem (or the window less 1rem), and never
+  narrower than their search placeholder: a menu's list gets `min-w-*`, never a fixed `w-*` or its
+  own `max-w-*` (`wide` lets the rare one grow to the window). Kit labels fit whole; user-created
+  text in a row (a view's or property's name) goes in `DropdownMenu.ItemText`, which ends in "…"
+  with the whole text in a tooltip only while cut (design rule 115). Checked by: `parasol-check`
+  (`menu-width`). The Playwright check `apps/catalog/tests/menu-fit.spec.ts` also catches a cut row
+  or placeholder, a menu over 20rem and a long name without its tooltip, but doesn't run in
+  CI yet.
 - **Design tokens are built, not hand-edited.** Change the source and run `npm run tokens`.
   Checked by: `npm run tokens:check`.
 - **UI text uses US spelling.** Warned by: `parasol-check` (`us-spelling`). Docs and Markdown:

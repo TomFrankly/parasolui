@@ -153,7 +153,7 @@
 					</Button>
 				{/snippet}
 			</DropdownMenu.Trigger>
-			<DropdownMenu.Content align="start" class="w-60">
+			<DropdownMenu.Content align="start" class="min-w-60">
 				{#if !vm.paged || vm.canSortBy(f)}
 				<DropdownMenu.Item onSelect={() => sortBy(vm.view, f.id, 'asc')}><ParasolIcon name="lucide:arrow-up-narrow-wide" />Sort ascending</DropdownMenu.Item>
 				<DropdownMenu.Item onSelect={() => sortBy(vm.view, f.id, 'desc')}><ParasolIcon name="lucide:arrow-down-wide-narrow" />Sort descending</DropdownMenu.Item>
@@ -203,7 +203,7 @@
 					{#if !f.readOnly && !f.primary}
 						<DropdownMenu.Sub>
 							<DropdownMenu.SubTrigger data-testid="type-menu-{f.id}"><ParasolIcon name={typeIcon} />Type: {vm.typeOf(f).label}</DropdownMenu.SubTrigger>
-							<DropdownMenu.SubContent class="w-44">
+							<DropdownMenu.SubContent class="min-w-44">
 								<!-- The same list as the add menus: Parasol UI's types, then the app's addable kinds. -->
 								{#each vm.addChoices as c (c.key)}
 									<DropdownMenu.Item onSelect={() => vm.setType(f.id, c)} data-testid="type-{c.kind ? `kind-${c.kind.id}` : c.type}"><ParasolIcon name={c.icon} />{c.label}{#if isChoice(c, f, vm.kinds)}<span class="ms-auto">✓</span>{/if}</DropdownMenu.Item>
@@ -214,7 +214,7 @@
 					{#if f.type === 'number'}
 						<DropdownMenu.Sub>
 							<DropdownMenu.SubTrigger data-testid="unit-menu-{f.id}"><ParasolIcon name="lucide:ruler" />Unit: {f.unit ?? 'None'}</DropdownMenu.SubTrigger>
-							<DropdownMenu.SubContent class="w-44">
+							<DropdownMenu.SubContent class="min-w-44">
 								<DropdownMenu.Item onSelect={() => setUnit(undefined)} data-testid="unit-none">None{#if !f.unit}<span class="ms-auto">✓</span>{/if}</DropdownMenu.Item>
 								{#each UNIT_GROUPS as g (g.label)}
 									<DropdownMenu.Separator />
@@ -224,13 +224,13 @@
 									{/each}
 								{/each}
 								<DropdownMenu.Separator />
-								<DropdownMenu.Item onSelect={() => (typingUnit = true)} data-testid="unit-custom">Custom…{#if f.unit && !isPresetUnit(f.unit)}<span class="ms-auto text-muted-foreground">{f.unit}</span>{/if}</DropdownMenu.Item>
+								<DropdownMenu.Item onSelect={() => (typingUnit = true)} data-testid="unit-custom">Custom…{#if f.unit && !isPresetUnit(f.unit)}<DropdownMenu.ItemText text={f.unit} class="ms-auto text-muted-foreground" />{/if}</DropdownMenu.Item>
 							</DropdownMenu.SubContent>
 						</DropdownMenu.Sub>
 					{/if}
 					<DropdownMenu.Sub>
 						<DropdownMenu.SubTrigger><ParasolIcon name="lucide:plus" />Insert</DropdownMenu.SubTrigger>
-						<DropdownMenu.SubContent class="w-48">
+						<DropdownMenu.SubContent class="min-w-48">
 							{#each ['left', 'right'] as const as side (side)}
 								<DropdownMenu.Label>{side === 'left' ? 'To the left' : 'To the right'}</DropdownMenu.Label>
 								{#each vm.addChoices as c (c.key)}

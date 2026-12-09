@@ -13,7 +13,7 @@
 
 <ContextMenu.Root open={!!vm.menu} onOpenChange={(o) => !o && (vm.menu = null)}>
 	<ContextMenu.Open {at} />
-	<ContextMenu.Content class="w-56" data-testid="context-menu">
+	<ContextMenu.Content class="min-w-56" data-testid="context-menu">
 		{#if vm.menu}<RowActions {vm} row={vm.menu.row} field={vm.menu.field} />{/if}
 	</ContextMenu.Content>
 </ContextMenu.Root>

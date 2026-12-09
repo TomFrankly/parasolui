@@ -9,6 +9,7 @@ import Content from './context-menu-content.svelte'
 import Open from './context-menu-open.svelte'
 import Actions from './context-menu-actions.svelte'
 import Item from '../dropdown-menu/dropdown-menu-item.svelte'
+import ItemText from '../dropdown-menu/dropdown-menu-item-text.svelte'
 import CheckboxItem from '../dropdown-menu/dropdown-menu-checkbox-item.svelte'
 import RadioGroup from '../dropdown-menu/dropdown-menu-radio-group.svelte'
 import RadioItem from '../dropdown-menu/dropdown-menu-radio-item.svelte'
@@ -38,6 +39,7 @@ export {
 	Open,
 	Actions,
 	Item,
+	ItemText,
 	CheckboxItem,
 	RadioGroup,
 	RadioItem,

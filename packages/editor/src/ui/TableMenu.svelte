@@ -49,7 +49,7 @@
 <ContextMenu.Root open={!!menu} onOpenChange={(open) => !open && close()}>
 	<ContextMenu.Open {at} />
 	<ContextMenu.Content
-		class="w-56"
+		class="min-w-56"
 		onCloseAutoFocus={(e) => {
 			e.preventDefault()
 			view.focus()

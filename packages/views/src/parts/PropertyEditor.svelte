@@ -237,7 +237,7 @@
 
 		{#if canType}
 			<SettingRow size="sm" label="Type">
-				<PanelPick items={vm.addChoices} key={(c: AddChoice) => c.key} label={(c: AddChoice) => c.label} icon={(c: AddChoice) => c.icon} selected={typeIs} onSelect={pickType} search={false} listLabel="Property types" align="end" listClass="w-44" name="Type" value={typeLabel} valueIcon={typeIcon} testid="prop-type" itemTestid={(c: AddChoice) => `prop-type-${c.kind ? `kind-${c.kind.id}` : c.type}`} />
+				<PanelPick items={vm.addChoices} key={(c: AddChoice) => c.key} label={(c: AddChoice) => c.label} icon={(c: AddChoice) => c.icon} selected={typeIs} onSelect={pickType} search={false} listLabel="Property types" align="end" name="Type" value={typeLabel} valueIcon={typeIcon} testid="prop-type" itemTestid={(c: AddChoice) => `prop-type-${c.kind ? `kind-${c.kind.id}` : c.type}`} />
 			</SettingRow>
 		{:else}
 			<SettingRow size="sm" label="Type"><span class="dvpe-value"><ParasolIcon name={typeIcon} class="size-3.5" />{typeLabel}</span></SettingRow>
@@ -293,13 +293,13 @@
 
 		{#if can && f.type === 'number' && !isFormula}
 			<SettingRow size="sm" label="Number format">
-				<PanelPick items={NUMBER_FORMATS} key={(o: Pick<NumberFormat>) => o.id} label={(o: Pick<NumberFormat>) => o.label} selected={(o: Pick<NumberFormat>) => o.id === (f.numberFormat ?? 'commas')} onSelect={(o: Pick<NumberFormat>) => s.updateField?.(f.id, { numberFormat: o.id === 'commas' ? undefined : o.id })} search={false} listLabel="Number format" align="end" listClass="w-48" name="Number format" value={NUMBER_FORMATS.find((o) => o.id === (f.numberFormat ?? 'commas'))!.label} testid="prop-number-format" itemTestid={(o: Pick<NumberFormat>) => `prop-number-format-${o.id}`} />
+				<PanelPick items={NUMBER_FORMATS} key={(o: Pick<NumberFormat>) => o.id} label={(o: Pick<NumberFormat>) => o.label} selected={(o: Pick<NumberFormat>) => o.id === (f.numberFormat ?? 'commas')} onSelect={(o: Pick<NumberFormat>) => s.updateField?.(f.id, { numberFormat: o.id === 'commas' ? undefined : o.id })} search={false} listLabel="Number format" align="end" name="Number format" value={NUMBER_FORMATS.find((o) => o.id === (f.numberFormat ?? 'commas'))!.label} testid="prop-number-format" itemTestid={(o: Pick<NumberFormat>) => `prop-number-format-${o.id}`} />
 			</SettingRow>
 			<SettingRow size="sm" label="Decimal places">
-				<PanelPick items={DECIMALS} key={(o: Pick<string>) => o.id} label={(o: Pick<string>) => o.label} selected={(o: Pick<string>) => o.id === (f.decimals === undefined ? '' : String(f.decimals))} onSelect={(o: Pick<string>) => s.updateField?.(f.id, { decimals: o.id === '' ? undefined : Number(o.id) })} search={false} listLabel="Decimal places" align="end" listClass="w-40" name="Decimal places" value={f.decimals === undefined ? 'Default' : String(f.decimals)} testid="prop-decimals" itemTestid={(o: Pick<string>) => `prop-decimals-${o.id || 'default'}`} />
+				<PanelPick items={DECIMALS} key={(o: Pick<string>) => o.id} label={(o: Pick<string>) => o.label} selected={(o: Pick<string>) => o.id === (f.decimals === undefined ? '' : String(f.decimals))} onSelect={(o: Pick<string>) => s.updateField?.(f.id, { decimals: o.id === '' ? undefined : Number(o.id) })} search={false} listLabel="Decimal places" align="end" name="Decimal places" value={f.decimals === undefined ? 'Default' : String(f.decimals)} testid="prop-decimals" itemTestid={(o: Pick<string>) => `prop-decimals-${o.id || 'default'}`} />
 			</SettingRow>
 			<SettingRow size="sm" label="Unit">
-				<PanelPick items={UNITS} key={(o: Pick<string>) => o.id} label={(o: Pick<string>) => o.label} selected={(o: Pick<string>) => o.id === (f.unit ?? '')} onSelect={(o: Pick<string>) => s.updateField?.(f.id, unitPatch(o.id || undefined))} listLabel="Unit" placeholder="Find a unit" align="end" listClass="w-40" name="Unit" value={f.unit ?? 'None'} testid="prop-unit" itemTestid={(o: Pick<string>) => `prop-unit-${o.id || 'none'}`} />
+				<PanelPick items={UNITS} key={(o: Pick<string>) => o.id} label={(o: Pick<string>) => o.label} selected={(o: Pick<string>) => o.id === (f.unit ?? '')} onSelect={(o: Pick<string>) => s.updateField?.(f.id, unitPatch(o.id || undefined))} listLabel="Unit" placeholder="Find a unit" align="end" name="Unit" value={f.unit ?? 'None'} testid="prop-unit" itemTestid={(o: Pick<string>) => `prop-unit-${o.id || 'none'}`} />
 			</SettingRow>
 			<SettingRow size="sm" label="Custom unit">
 				<Input bind:value={customUnit} class="{panelField} w-24" placeholder="km, pts" aria-label="Custom unit" onchange={() => s.updateField?.(f.id, unitPatch(customUnit || undefined))} data-testid="prop-unit-custom" />
@@ -308,17 +308,17 @@
 
 		{#if can && f.type === 'date' && !isFormula}
 			<SettingRow size="sm" label="Date format">
-				<PanelPick items={DATE_FORMATS} key={(o: Pick<DateFormat>) => o.id} label={(o: Pick<DateFormat>) => o.label} selected={(o: Pick<DateFormat>) => o.id === (f.dateFormat ?? 'full')} onSelect={(o: Pick<DateFormat>) => s.updateField?.(f.id, { dateFormat: o.id === 'full' ? undefined : o.id })} search={false} listLabel="Date format" align="end" listClass="w-44" name="Date format" value={DATE_FORMATS.find((o) => o.id === (f.dateFormat ?? 'full'))!.label} testid="prop-date-format" itemTestid={(o: Pick<DateFormat>) => `prop-date-format-${o.id}`} />
+				<PanelPick items={DATE_FORMATS} key={(o: Pick<DateFormat>) => o.id} label={(o: Pick<DateFormat>) => o.label} selected={(o: Pick<DateFormat>) => o.id === (f.dateFormat ?? 'full')} onSelect={(o: Pick<DateFormat>) => s.updateField?.(f.id, { dateFormat: o.id === 'full' ? undefined : o.id })} search={false} listLabel="Date format" align="end" name="Date format" value={DATE_FORMATS.find((o) => o.id === (f.dateFormat ?? 'full'))!.label} testid="prop-date-format" itemTestid={(o: Pick<DateFormat>) => `prop-date-format-${o.id}`} />
 			</SettingRow>
 			<SettingRow size="sm" label="Time format">
-				<PanelPick items={TIME_FORMATS} key={(o: Pick<'' | TimeFormat>) => o.id} label={(o: Pick<'' | TimeFormat>) => o.label} selected={(o: Pick<'' | TimeFormat>) => o.id === (f.timeFormat ?? '')} onSelect={(o: Pick<'' | TimeFormat>) => s.updateField?.(f.id, { timeFormat: o.id || undefined })} search={false} listLabel="Time format" align="end" listClass="w-36" name="Time format" value={TIME_FORMATS.find((o) => o.id === (f.timeFormat ?? ''))!.label} testid="prop-time-format" itemTestid={(o: Pick<'' | TimeFormat>) => `prop-time-format-${o.id || 'default'}`} />
+				<PanelPick items={TIME_FORMATS} key={(o: Pick<'' | TimeFormat>) => o.id} label={(o: Pick<'' | TimeFormat>) => o.label} selected={(o: Pick<'' | TimeFormat>) => o.id === (f.timeFormat ?? '')} onSelect={(o: Pick<'' | TimeFormat>) => s.updateField?.(f.id, { timeFormat: o.id || undefined })} search={false} listLabel="Time format" align="end" name="Time format" value={TIME_FORMATS.find((o) => o.id === (f.timeFormat ?? ''))!.label} testid="prop-time-format" itemTestid={(o: Pick<'' | TimeFormat>) => `prop-time-format-${o.id || 'default'}`} />
 			</SettingRow>
 		{/if}
 
 		{#if can && isRelation}
 			<SettingRow size="sm" label="Related to">
 				{#if s.relationTargets && targets.length}
-					<PanelPick items={targets} key={(t: RelationTarget) => t.kind} label={(t: RelationTarget) => t.name} icon={(t: RelationTarget) => (t.icon as IconName | undefined) ?? 'lucide:database'} selected={(t: RelationTarget) => t.kind === target?.kind} onSelect={pickTarget} placeholder="Find a database" search={targets.length > 8} listLabel="Related to" align="end" listClass="w-48" name="Related to" value={target?.name ?? 'Any'} testid="prop-related" itemTestid={(t: RelationTarget) => `prop-related-${t.kind}`} />
+					<PanelPick items={targets} key={(t: RelationTarget) => t.kind} label={(t: RelationTarget) => t.name} icon={(t: RelationTarget) => (t.icon as IconName | undefined) ?? 'lucide:database'} selected={(t: RelationTarget) => t.kind === target?.kind} onSelect={pickTarget} placeholder="Find a database" search={targets.length > 8} listLabel="Related to" align="end" name="Related to" value={target?.name ?? 'Any'} testid="prop-related" itemTestid={(t: RelationTarget) => `prop-related-${t.kind}`} />
 				{:else}
 					<span class="dvpe-value">{target?.name ?? f.refKinds?.join(', ') ?? 'Any'}</span>
 				{/if}
@@ -326,7 +326,7 @@
 		{/if}
 		{#if can && f.type === 'ref'}
 			<SettingRow size="sm" label="Limit">
-				<PanelPick items={LIMITS} key={(o: Pick<'one' | 'many'>) => o.id} label={(o: Pick<'one' | 'many'>) => o.label} selected={(o: Pick<'one' | 'many'>) => o.id === (f.many ? 'many' : 'one')} onSelect={(o: Pick<'one' | 'many'>) => !!f.many !== (o.id === 'many') && s.updateField?.(f.id, { many: o.id === 'many' })} search={false} listLabel="Limit" align="end" listClass="w-36" name="Limit" value={f.many ? 'No limit' : LIMITS[0].label} testid="prop-limit" itemTestid={(o: Pick<'one' | 'many'>) => `prop-limit-${o.id}`} />
+				<PanelPick items={LIMITS} key={(o: Pick<'one' | 'many'>) => o.id} label={(o: Pick<'one' | 'many'>) => o.label} selected={(o: Pick<'one' | 'many'>) => o.id === (f.many ? 'many' : 'one')} onSelect={(o: Pick<'one' | 'many'>) => !!f.many !== (o.id === 'many') && s.updateField?.(f.id, { many: o.id === 'many' })} search={false} listLabel="Limit" align="end" name="Limit" value={f.many ? 'No limit' : LIMITS[0].label} testid="prop-limit" itemTestid={(o: Pick<'one' | 'many'>) => `prop-limit-${o.id}`} />
 			</SettingRow>
 		{/if}
 		{#if can && isRelation && s.setReverse && (target || f.reverse)}

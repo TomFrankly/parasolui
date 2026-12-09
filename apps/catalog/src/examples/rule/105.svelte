@@ -36,7 +36,7 @@
 					<Button {...props} variant="ghost" size="sm" class="gap-1 px-2 font-normal text-muted-foreground" data-testid="rule105-{side}-more">{VIEWS.length - ROOM} more<ParasolIcon name="lucide:chevron-down" class="size-3 opacity-60" /></Button>
 				{/snippet}
 			</DropdownMenu.Trigger>
-			<DropdownMenu.Content align="start" class="w-40">
+			<DropdownMenu.Content align="start" class="min-w-40">
 				<DropdownMenu.RadioGroup value={s.on}>
 					{#each s.order.slice(ROOM) as v (v)}
 						<DropdownMenu.RadioItem value={v} onSelect={() => pick(side, v)}>{v}</DropdownMenu.RadioItem>

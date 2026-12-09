@@ -44,7 +44,7 @@
 			{/snippet}
 		</DropdownMenu.Trigger>
 		<DropdownMenu.Content
-			class="w-44"
+			class="min-w-44"
 			align="start"
 			onCloseAutoFocus={(e) => {
 				e.preventDefault()
