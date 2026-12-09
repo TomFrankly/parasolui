@@ -66,7 +66,7 @@
 		aria-labelledby={ids?.trigger}
 		class={cn(
 			menuMotionClass,
-			"min-w-[max(9rem,calc(var(--bits-select-anchor-width)/var(--parasol-ui-scale,1)))] relative z-[var(--parasol-z-menu,70)] max-h-[min(var(--parasol-menu-max-height),calc(var(--bits-select-content-available-height)/var(--parasol-ui-scale,1)))] origin-(--bits-select-content-transform-origin) overflow-x-hidden overflow-y-auto",
+			"min-w-[max(9rem,calc(var(--bits-select-anchor-width)/var(--parasol-ui-scale,1)))] max-w-[calc(100vw/var(--parasol-ui-scale,1)-1rem)] relative z-[var(--parasol-z-menu,70)] max-h-[min(var(--parasol-menu-max-height),calc(var(--bits-select-content-available-height)/var(--parasol-ui-scale,1)))] origin-(--bits-select-content-transform-origin) overflow-x-hidden overflow-y-auto",
 			menuSurfaceClass,
 			className
 		)}

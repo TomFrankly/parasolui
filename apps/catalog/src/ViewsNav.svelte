@@ -59,7 +59,7 @@
 						<Button {...props} variant="ghost" size="sm" class={quiet} data-testid="new-view"><ParasolIcon name="lucide:plus" class="size-4" />New view</Button>
 					{/snippet}
 				</DropdownMenu.Trigger>
-				<DropdownMenu.Content align="start" class="w-48">
+				<DropdownMenu.Content align="start" class="min-w-48">
 					{#each LAYOUTS as l (l.id)}
 						<DropdownMenu.Item onSelect={() => go(views.add(l.id).id)} onpointerenter={l.preload} onfocus={l.preload}><ParasolIcon name={l.icon} />{l.label}</DropdownMenu.Item>
 					{/each}
@@ -72,7 +72,7 @@
 					{/snippet}
 				</DropdownMenu.Trigger>
 				<!-- Rename puts the caret in the view's name: the menu doesn't take the focus back to its button. -->
-				<DropdownMenu.Content align="end" class="w-56" onCloseAutoFocus={(e) => renaming && e.preventDefault()}>
+				<DropdownMenu.Content align="end" class="min-w-56" onCloseAutoFocus={(e) => renaming && e.preventDefault()}>
 					<DropdownMenu.Item onSelect={() => (ongo(), (renaming = view.id))} data-testid="view-rename"><ParasolIcon name="lucide:pencil" />Rename “{view.name}”</DropdownMenu.Item>
 					<DropdownMenu.Item onSelect={() => (views.duplicate(view), ongo())}><ParasolIcon name="lucide:copy" />Duplicate “{view.name}”</DropdownMenu.Item>
 					<DropdownMenu.Item variant="destructive" disabled={views.all.length < 2} onSelect={() => views.remove(view)}><ParasolIcon name="lucide:trash-2" />Delete “{view.name}”</DropdownMenu.Item>

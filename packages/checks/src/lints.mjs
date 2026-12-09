@@ -23,6 +23,7 @@
  *   history-ok:    comment-history (on the line, or the three lines above)
  *   long-comment-ok: long-comment (in the comment)
  *   size-ok:       css-size-in-js (on the line, or the three lines above)
+ *   width-ok:      menu-width (in the tag, or the three lines above it)
  *   palette-data:  color-literal (in a file's first five lines: the whole file is data colours)
  */
 
@@ -94,6 +95,7 @@ export const LINTS = [
 	{ id: 'comment-history', rule: 116, level: 'error', title: 'Code says what is true, not how it got there', fix: "State the invariant, not the mistake: drop the issue or PR number and the old wrong value from the comment or test name, and keep the one-line why. The history belongs in the issue, the PR and the commit message, where `git blame` finds it. A real exception (quoting an outside spec's numbering) takes a `history-ok: <reason>` comment." },
 	{ id: 'long-comment', rule: 116, level: 'warn', diff: true, title: 'A comment is one line of why', fix: "Say the non-obvious why in a line; don't restate the code or tell its story. A longer block is for a module's or an API's doc. Reported only for what a change adds (`--changed`). A real exception takes `long-comment-ok: <reason>` in the comment." },
 	{ id: 'css-size-in-js', rule: 116, level: 'warn', diff: true, title: 'Sizes live in CSS, not in script', fix: "Don't write a px size into a script string: read it from the layout (getBoundingClientRect, getComputedStyle) or a custom property, or set a class and size it in CSS. Reported only for what a change adds (`--changed`). A real exception takes a `size-ok: <reason>` comment." },
+	{ id: 'menu-width', rule: 115, level: 'error', kit: true, title: 'A menu is as wide as its widest option', fix: "Give a menu a minimum width (`min-w-56`), not a fixed one (`w-56`): it grows to its widest row, and the kit caps it at the window's width. A menu with a search field is never narrower than its placeholder. A real exception takes a `width-ok: <reason>` comment." },
 	{ id: 'raw-button', rule: 70, level: 'error', kit: true, title: 'Buttons are the kit Button', fix: "Use `import { Button } from '@parasolui/ui/button'`. A list row, tab or radio gets its role; a deliberate exception gets a `button-ok: <reason>` comment." },
 ]
 export const lintById = new Map(LINTS.map((l) => [l.id, l]))
@@ -1018,6 +1020,32 @@ export function singleChoiceMenus(rel, text) {
 	}
 	return found
 }
+
+// ── Menus are as wide as their widest option (rule 115) ───────────────────────────────────────
+const WIDTH_OK = /(?:\/\*|<!--|\/\/)\s*width-ok:\s*\S/
+const MENU_LIST = /^<(?:(?:DropdownMenu|ContextMenu|Menubar)\.(?:Sub)?Content|Select\.Content|Combobox)\b/
+/** A fixed width class (`w-56`, `w-[14rem]`), not a minimum or maximum one (`min-w-56`, `max-w-80`) or `w-max`/`w-auto`. */
+const FIXED_WIDTH = /(?<![\w-])w-(?:\d+(?:\.\d+)?|\[[^\]]+\])(?![\w-])/
+
+/**
+ * Rule 115: a menu's list given a fixed width, which cuts off a row or a search placeholder longer
+ * than it (issue #28: the Card preview picker's "First image in pa…"), `{ line, what }`.
+ */
+export function menuWidths(rel, text) {
+	if (!rel.endsWith('.svelte')) return []
+	const markup = text.replace(/<!--[\s\S]*?-->/g, (c) => (WIDTH_OK.test(c) ? c : blank(c))).replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/g, blank)
+	const lines = text.split('\n')
+	const found = []
+	for (const { tag, line } of openingTags(markup)) {
+		if (!MENU_LIST.test(tag)) continue
+		const cls = /\bclass=(?:"([^"]*)"|'([^']*)'|\{([^}]*)\})/.exec(tag)
+		const width = cls && FIXED_WIDTH.exec(cls[1] ?? cls[2] ?? cls[3])
+		if (!width) continue
+		if (WIDTH_OK.test(tag) || [1, 2, 3].some((back) => WIDTH_OK.test(lines[line - 1 - back] ?? ''))) continue
+		found.push({ line, what: `${tag.split(/[\s>]/)[0].slice(1)} class ${width[0]}` })
+	}
+	return found
+}
 // ── Links from data go through the guard (rule 75) ────────────────────────────────────────────
 const LINK_EXEMPT = [/\.(?:test|spec)\.(?:svelte|ts|js)$/, /(?:^|\/)(?:__tests__|fixtures?|tests|e2e)\//]
 const LINK_OK = /(?:\/\*|<!--|\/\/)\s*link-ok:\s*\S/
@@ -1240,6 +1268,7 @@ export function analyze(rel, text, options = {}) {
 		add('field-ring', fieldRings(rel, text).map((r) => ({ line: r.line, what: r.selector })))
 		add('own-menu-row', ownMenuRows(rel, text))
 		add('single-choice-menu', singleChoiceMenus(rel, text))
+		add('menu-width', menuWidths(rel, text))
 		if (app) {
 			const tokens = appTokens(rel, text)
 			add('app-raw-value', tokens.raw)

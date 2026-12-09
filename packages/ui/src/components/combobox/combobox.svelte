@@ -307,7 +307,7 @@
 			}}
 			class={cn(
 				menuMotionClass,
-				"z-[var(--parasol-z-menu,70)] flex max-h-[min(calc(var(--parasol-menu-max-height)+var(--parasol-menu-padding)*2+3rem),calc(var(--bits-popover-content-available-height)/var(--parasol-ui-scale,1)))] min-w-[calc(var(--bits-popover-anchor-width)/var(--parasol-ui-scale,1))] flex-col origin-(--bits-popover-content-transform-origin)",
+				"z-[var(--parasol-z-menu,70)] flex max-h-[min(calc(var(--parasol-menu-max-height)+var(--parasol-menu-padding)*2+3rem),calc(var(--bits-popover-content-available-height)/var(--parasol-ui-scale,1)))] w-max min-w-[max(8rem,calc(var(--bits-popover-anchor-width)/var(--parasol-ui-scale,1)))] max-w-[calc(100vw/var(--parasol-ui-scale,1)-1rem)] flex-col origin-(--bits-popover-content-transform-origin)",
 				menuSurfaceClass,
 				menuSplitSurfaceClass,
 				className
@@ -336,9 +336,12 @@
 						aria-label={listLabel ?? searchPlaceholder}
 						aria-activedescendant={highlighted >= 0 ? optionId(highlighted) : undefined}
 						placeholder={searchPlaceholder}
+						size={1}
 						class={cn(menuSearchClass, "ps-[calc(var(--parasol-menu-item-px)+1.375rem)] pe-8 [&::-webkit-search-cancel-button]:hidden")}
 						onkeydown={onKeydown}
 					/>
+					<!-- The field is size 1, so it doesn't widen the menu; this holds the placeholder's width instead. -->
+					<span aria-hidden="true" class={cn(menuSearchClass, "ps-[calc(var(--parasol-menu-item-px)+1.375rem)] pe-8 invisible block h-0 overflow-hidden whitespace-nowrap border-y-0 py-0")}>{searchPlaceholder}</span>
 					{#if query}
 						<span class="absolute inset-y-0 end-[calc(var(--parasol-menu-item-inset)+0.25rem)] flex items-center pb-(--parasol-menu-padding)">
 							<Button

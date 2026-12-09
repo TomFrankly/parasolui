@@ -35,6 +35,11 @@ Run `npm test`, `npm run check` and `npm run check:design`. All three must pass.
   run to pass. Fix the code. A real exception gets a `<lint>-ok: <reason>` comment on the line
   (`spelling-ok:`, `name-ok:`, `label-ok:` and the others listed in
   `packages/checks/src/lints.mjs`). Judgment.
+- **Menus are as wide as their widest option** (capped at the window's width), and never
+  narrower than their search placeholder: a menu's list gets `min-w-*`, never a fixed `w-*`
+  (design rule 115). Checked by: `parasol-check` (`menu-width`). The Playwright check
+  `apps/catalog/tests/menu-fit.spec.ts` also catches a cut row or placeholder, but doesn't run in
+  CI yet.
 - **Design tokens are built, not hand-edited.** Change the source and run `npm run tokens`.
   Checked by: `npm run tokens:check`.
 - **UI text uses US spelling.** Warned by: `parasol-check` (`us-spelling`). Docs and Markdown:

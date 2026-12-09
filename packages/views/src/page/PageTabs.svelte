@@ -66,7 +66,7 @@
 					<Button {...props} variant="ghost" size="sm" class={quiet} aria-label="{hidden.length} more tabs" data-testid="page-tabs-more" {@attach shellTooltip({ text: 'Tabs that don’t fit' })}>{hidden.length} more<ParasolIcon name="lucide:chevron-down" class="size-3 opacity-60" /></Button>
 				{/snippet}
 			</DropdownMenu.Trigger>
-			<DropdownMenu.Content align="start" class="w-56">
+			<DropdownMenu.Content align="start" class="min-w-56">
 				{#each hidden as t (t.id)}
 					<DropdownMenu.Item onSelect={() => onchange(t.id)} data-testid="page-tabs-more-{t.id}"><Icon value={t.icon} size="1rem" />{t.name}</DropdownMenu.Item>
 				{/each}

@@ -5968,6 +5968,17 @@
 			"origin": "Parasol UI"
 		},
 		{
+			"id": "rule:115",
+			"kind": "rule",
+			"number": 115,
+			"name": "A menu is as wide as its widest option",
+			"group": "Checked by a script",
+			"summary": "A menu or picker (DropdownMenu, ContextMenu, Select, Combobox, PanelPick) is as wide as its widest row, never a fixed width that cuts a row short, and never narrower than its search placeholder. It stops at the window's width; only there does a row end in \"…\".",
+			"date": "2026-12-09",
+			"body": "A menu or picker (DropdownMenu, ContextMenu, Select, Combobox, PanelPick) is as wide as its\nwidest row, never a fixed width that cuts a row short, and never narrower than its search\nplaceholder. It stops at the window's width; only there does a row end in \"…\". *(2026-12-09, issue\n#28: the Card preview picker cut \"First image in page\" to \"First image in pa…\" and its\nplaceholder \"Find an image property\" mid-word.)*\n\n**Why:** a menu of fixed choices that cuts one off hides the very word that tells them apart, and\na cut placeholder reads as a bug.\n\n**Do instead:** give a menu a minimum width (`min-w-56`) if it should not look thin, never `w-56`.\nPanelPick has no width prop. The kit's menus grow to their content and cap at the window's width;\nthe Combobox also keeps room for its placeholder. Keep placeholders short (\"Find a property\"):\nthe menu grows to fit one, so a long one makes a wide menu.\n\n**Enforced by:** parasol-check's `menu-width` (a fixed `w-*` class on a menu's list), and\n`apps/catalog/tests/menu-fit.spec.ts` (no row or placeholder in the Layout settings' pickers is\ncut). A real exception takes a `width-ok: <reason>` comment.",
+			"origin": "Parasol UI"
+		},
+		{
 			"id": "rule:116",
 			"kind": "rule",
 			"number": 116,
@@ -8536,6 +8547,28 @@
 				"file": "peek.ts",
 				"bad": "export function openPeek(pane: HTMLElement) {\n\tpane.style.width = '360px'\n}",
 				"good": "export function openPeek(pane: HTMLElement) {\n\tpane.classList.add('peek-open')\n}"
+			},
+			"origin": "Parasol UI"
+		},
+		{
+			"id": "check:menu-width",
+			"kind": "check",
+			"name": "A menu is as wide as its widest option",
+			"group": "In the code",
+			"summary": "Give a menu a minimum width (`min-w-56`), not a fixed one (`w-56`): it grows to its widest row, and the kit caps it at the window's width. A menu with a search field is never narrower than its placeholder. A real exception takes a `width-ok: <reason>` comment.",
+			"rules": [
+				115
+			],
+			"check": {
+				"source": "code",
+				"id": "menu-width",
+				"level": "error",
+				"kit": true
+			},
+			"sample": {
+				"file": "RowMenu.svelte",
+				"bad": "<DropdownMenu.Content align=\"end\" class=\"w-44\">\n\t<DropdownMenu.Item>Open in new tab</DropdownMenu.Item>\n</DropdownMenu.Content>",
+				"good": "<DropdownMenu.Content align=\"end\" class=\"min-w-44\">\n\t<DropdownMenu.Item>Open in new tab</DropdownMenu.Item>\n</DropdownMenu.Content>"
 			},
 			"origin": "Parasol UI"
 		},

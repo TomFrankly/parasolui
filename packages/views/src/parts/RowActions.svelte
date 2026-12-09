@@ -92,7 +92,7 @@
 {#if settable.length && !range}
 	<DropdownMenu.Sub>
 		<DropdownMenu.SubTrigger bind:ref={sub} disabled={partial} data-testid="menu-edit-property"><ParasolIcon name="lucide:list" />Edit property</DropdownMenu.SubTrigger>
-		<DropdownMenu.SubContent class="w-52">
+		<DropdownMenu.SubContent class="min-w-52">
 			{#each settable as p (p.id)}
 				<DropdownMenu.Item onSelect={() => setLater(p.id)} data-testid="menu-edit-{p.id}"><ParasolIcon name={vm.icon(p)} />{p.name}</DropdownMenu.Item>
 			{/each}

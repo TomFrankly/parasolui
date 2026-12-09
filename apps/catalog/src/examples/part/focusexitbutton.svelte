@@ -41,7 +41,7 @@
 							<Button {...props} variant="ghost" size="icon-sm" class="text-muted-foreground" aria-label="Page menu" data-testid="focus-demo-menu" {@attach shellTooltip('Page menu')}><ParasolIcon name="lucide:ellipsis" class="size-4" /></Button>
 						{/snippet}
 					</DropdownMenu.Trigger>
-					<DropdownMenu.Content align="end" class="w-56">
+					<DropdownMenu.Content align="end" class="min-w-56">
 						<DropdownMenu.CheckboxItem bind:checked={focus}>Focus mode</DropdownMenu.CheckboxItem>
 						<DropdownMenu.CheckboxItem bind:checked={paper}>Paper mode</DropdownMenu.CheckboxItem>
 						<DropdownMenu.Separator />

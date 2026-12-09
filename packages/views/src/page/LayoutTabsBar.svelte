@@ -257,7 +257,7 @@
 					<Button {...props} variant="ghost" size="icon-sm" class={quietIcon} aria-label="Add a tab" disabled={full} data-testid="layout-add-tab" {@attach shellTooltip({ text: full ? `A page has at most ${MAX_TABS} tabs` : 'Add a tab' })}><ParasolIcon name="lucide:plus" /></Button>
 				{/snippet}
 			</DropdownMenu.Trigger>
-			<DropdownMenu.Content align="start" class="w-64" onCloseAutoFocus={closed}>
+			<DropdownMenu.Content align="start" class="min-w-64" onCloseAutoFocus={closed}>
 				<DropdownMenu.Label>Add a tab</DropdownMenu.Label>
 				{#each candidates as f (f.id)}
 					<DropdownMenu.Item onSelect={() => add(f)} data-testid="layout-add-{f.id}"><Icon value={iconOf?.(f) ?? 'lucide:arrow-up-right'} size="1rem" />{f.name}</DropdownMenu.Item>

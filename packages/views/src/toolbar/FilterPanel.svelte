@@ -39,7 +39,7 @@
 </script>
 
 {#snippet matchPick(current: Match, set: (m: Match) => void, testid: string)}
-	<PanelPick items={MATCHES} key={(m) => m.id} label={(m) => m.label} search={false} selected={(m) => m.id === current} onSelect={(m) => set(m.id)} listLabel="Match" listClass="w-28">
+	<PanelPick items={MATCHES} key={(m) => m.id} label={(m) => m.label} search={false} selected={(m) => m.id === current} onSelect={(m) => set(m.id)} listLabel="Match">
 		{#snippet button({ props })}
 			<Button {...props} variant="outline" size="xs" class="dvp-match-pick rounded-lg" aria-label="Match: {current}" data-testid={testid}>{current}<ParasolIcon name="lucide:chevron-down" class="size-3 opacity-60" /></Button>
 		{/snippet}
@@ -57,7 +57,7 @@
 						<Button {...props} variant="ghost" size="icon-xs" class="{quietIcon} ms-auto" aria-label="Group options" data-testid="group-menu"><ParasolIcon name="lucide:ellipsis" class="size-3.5" /></Button>
 					{/snippet}
 				</DropdownMenu.Trigger>
-				<DropdownMenu.Content align="end" class="w-48">
+				<DropdownMenu.Content align="end" class="min-w-48">
 					{#if x.rules.length === 1}<DropdownMenu.Item onSelect={() => ungroupFilter(vm.view, x.id)} data-testid="group-make-rule"><ParasolIcon name="lucide:ungroup" />{isFilterGroup(x.rules[0]) ? 'Ungroup' : 'Turn into a rule'}</DropdownMenu.Item>{/if}
 					<DropdownMenu.Item variant="destructive" onSelect={() => removeFilter(vm.view, x.id)} data-testid="group-remove"><ParasolIcon name="lucide:trash-2" />Remove group</DropdownMenu.Item>
 				</DropdownMenu.Content>

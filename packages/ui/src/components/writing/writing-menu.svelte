@@ -50,7 +50,7 @@
 
 <DropdownMenu.Sub bind:open>
 	<DropdownMenu.SubTrigger data-testid="writing-menu"><ParasolIcon name="lucide:pen-line" />Writing</DropdownMenu.SubTrigger>
-	<DropdownMenu.SubContent class="w-72">
+	<DropdownMenu.SubContent class="min-w-72">
 		<DropdownMenu.CheckboxItem bind:checked={() => writingModes.focus, (v) => (writingModes.focus = v)} data-testid="writing-focus">
 			<ParasolIcon name="lucide:scan" />Focus Mode
 			{#if keys('focus')}<DropdownMenu.Shortcut keys={keys('focus')} />{/if}

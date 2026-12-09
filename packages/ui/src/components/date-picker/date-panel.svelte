@@ -716,7 +716,7 @@
 						<span>Date format</span>
 						<span class="parasol-date-option-value">{DATE_FORMATS.find((f) => f.id === format)?.label}<ParasolIcon name="lucide:chevron-right" class="size-3.5" /></span>
 					</DropdownMenu.Trigger>
-					<DropdownMenu.Content side={wide ? 'top' : 'right'} align="start" class="w-56" data-testid="date-format-menu">
+					<DropdownMenu.Content side={wide ? 'top' : 'right'} align="start" class="min-w-56" data-testid="date-format-menu">
 						<DropdownMenu.RadioGroup value={format} onValueChange={(v) => (format = v as DateFormat)}>
 							{#each DATE_FORMATS as f (f.id)}
 								<DropdownMenu.RadioItem value={f.id} data-testid="date-format-{f.id}">

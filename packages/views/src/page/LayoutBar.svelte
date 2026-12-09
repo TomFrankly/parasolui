@@ -76,7 +76,7 @@
 				<Button {...props} variant="ghost" size="icon-sm" class={quietIcon} aria-label="More layout options" data-testid="layout-more" {@attach shellTooltip({ text: 'More' })}><ParasolIcon name="lucide:ellipsis" /></Button>
 			{/snippet}
 		</DropdownMenu.Trigger>
-		<DropdownMenu.Content align="end" class="w-72">
+		<DropdownMenu.Content align="end" class="min-w-72">
 			<DropdownMenu.Item onSelect={onreset} data-testid="layout-reset"><ParasolIcon name="lucide:rotate-ccw" />Reset to original layout</DropdownMenu.Item>
 			<p class="dv-lbar-menu-note">Puts every property back in one list and leaves only Content. Nothing changes for anyone until you apply.</p>
 		</DropdownMenu.Content>

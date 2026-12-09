@@ -211,7 +211,7 @@
 		}}
 		class={cn(
 			menuMotionClass,
-			"z-[var(--parasol-z-menu,70)] max-h-[calc(var(--bits-dropdown-menu-content-available-height)/var(--parasol-ui-scale,1))] min-w-[max(8rem,calc(var(--bits-dropdown-menu-anchor-width)/var(--parasol-ui-scale,1)))] origin-(--bits-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto data-closed:overflow-hidden",
+			"z-[var(--parasol-z-menu,70)] max-h-[calc(var(--bits-dropdown-menu-content-available-height)/var(--parasol-ui-scale,1))] min-w-[max(8rem,calc(var(--bits-dropdown-menu-anchor-width)/var(--parasol-ui-scale,1)))] max-w-[calc(100vw/var(--parasol-ui-scale,1)-1rem)] origin-(--bits-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto data-closed:overflow-hidden",
 			menuSurfaceClass,
 			className
 		)}

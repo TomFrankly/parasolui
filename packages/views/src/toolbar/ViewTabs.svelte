@@ -196,7 +196,7 @@
 					<Button {...props} variant="ghost" size="sm" class={quiet} aria-label="{hidden.length} more views" data-testid="view-tabs-more" {@attach shellTooltip({ text: 'Views that don’t fit' })}>{hidden.length} more<ParasolIcon name="lucide:chevron-down" class="size-3 opacity-60" /></Button>
 				{/snippet}
 			</DropdownMenu.Trigger>
-			<DropdownMenu.Content align="start" class="w-56">
+			<DropdownMenu.Content align="start" class="min-w-56">
 				{#each hidden as v (v.id)}
 					<DropdownMenu.Item onSelect={() => pickHidden(v.id)}><ParasolIcon name={iconOf(v)} />{nameOf(v)}</DropdownMenu.Item>
 				{/each}
@@ -217,7 +217,7 @@
 			{/snippet}
 		</DropdownMenu.Trigger>
 		{/if}
-		<DropdownMenu.Content align="start" class="w-56" customAnchor={fromTabs ? anchor : undefined} onCloseAutoFocus={menuClosed} data-testid="view-menu">
+		<DropdownMenu.Content align="start" class="min-w-56" customAnchor={fromTabs ? anchor : undefined} onCloseAutoFocus={menuClosed} data-testid="view-menu">
 			{#if unsaved && views?.saveAsNew}<DropdownMenu.Item onSelect={saveAsNew} data-testid="view-save-as-new"><ParasolIcon name="lucide:copy-plus" />Save as new view</DropdownMenu.Item>{/if}
 			<DropdownMenu.Item onSelect={rename} data-testid="view-rename"><ParasolIcon name="lucide:pencil" />Rename “{nameOf(vm.view)}”</DropdownMenu.Item>
 			{#if views?.copyLink}<DropdownMenu.Item onSelect={() => views.copyLink?.(vm.view)} data-testid="view-copy-link"><ParasolIcon name="lucide:link" />Copy link to view</DropdownMenu.Item>{/if}
@@ -225,7 +225,7 @@
 			{#if views?.duplicateAs}
 				<DropdownMenu.Sub>
 					<DropdownMenu.SubTrigger data-testid="view-duplicate-as"><ParasolIcon name="lucide:copy-plus" />Duplicate as</DropdownMenu.SubTrigger>
-					<DropdownMenu.SubContent class="w-44">
+					<DropdownMenu.SubContent class="min-w-44">
 						{#each LAYOUTS as l (l.id)}
 							<DropdownMenu.Item disabled={!vm.canShowAs(l.id)} onSelect={() => views.duplicateAs?.(vm.view, l.id)} onpointerenter={l.preload} onfocus={l.preload} data-testid="view-duplicate-as-{l.id}"><ParasolIcon name={l.icon} />{l.label}</DropdownMenu.Item>
 						{/each}
@@ -243,7 +243,7 @@
 					<Button {...props} variant="ghost" size="icon-sm" class={quietIcon} aria-label="New view" data-testid="view-add" {@attach shellTooltip({ text: 'New view' })}><ParasolIcon name="lucide:plus" class="size-4" /></Button>
 				{/snippet}
 			</DropdownMenu.Trigger>
-			<DropdownMenu.Content align="start" class="w-48">
+			<DropdownMenu.Content align="start" class="min-w-48">
 				<DropdownMenu.Label>New view</DropdownMenu.Label>
 				{#each LAYOUTS as l (l.id)}
 					<DropdownMenu.Item disabled={!vm.canShowAs(l.id)} onSelect={() => views.add?.(l.id)} onpointerenter={l.preload} onfocus={l.preload}><ParasolIcon name={l.icon} />{l.label}</DropdownMenu.Item>

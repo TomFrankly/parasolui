@@ -883,3 +883,21 @@ describe('long-comment (rule 116)', async () => {
 		rmSync(root, { recursive: true, force: true })
 	})
 })
+
+describe('menu-width (rule 115)', async () => {
+	const { analyze } = await import('./src/lints.mjs')
+	const hits = (text: string) => analyze('src/Menu.svelte', text, { kit: true }).filter((f: { lint: string }) => f.lint === 'menu-width')
+
+	it("flags a menu's list with a fixed width", () => {
+		expect(hits('<DropdownMenu.Content align="end" class="w-56">')).toHaveLength(1)
+		expect(hits('<ContextMenu.SubContent class="w-[14rem] p-1">')).toHaveLength(1)
+		expect(hits('<Combobox\n\tbind:open\n\titems={rows}\n\tclass="w-64"\n>')).toMatchObject([{ line: 1 }])
+	})
+
+	it('leaves minimum, maximum and content widths alone, and a written exception', () => {
+		expect(hits('<DropdownMenu.Content class="min-w-56 max-w-80">')).toEqual([])
+		expect(hits('<DropdownMenu.Content class="w-max min-w-56">')).toEqual([])
+		expect(hits('<Popover.Content class="w-72">')).toEqual([])
+		expect(hits('<!-- width-ok: a grid of swatches -->\n<DropdownMenu.Content class="w-56">')).toEqual([])
+	})
+})

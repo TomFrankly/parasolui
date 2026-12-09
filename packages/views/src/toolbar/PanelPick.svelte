@@ -30,7 +30,6 @@
 		placeholder = 'Find a property',
 		listLabel,
 		align = 'start',
-		listClass = 'w-52',
 		itemTestid,
 		name,
 		value = '',
@@ -59,8 +58,6 @@
 		/** The list's accessible name ("Properties"). */
 		listLabel: string
 		align?: 'start' | 'center' | 'end'
-		/** The list's width. */
-		listClass?: string
 		itemTestid?: (item: T) => string | undefined
 		/** What the closed picker picks ("Property"); with `value` it names the button. */
 		name?: string
@@ -98,7 +95,6 @@
 	{selected}
 	{onSelect}
 	{align}
-	class={listClass}
 >
 	{#snippet trigger({ props })}
 		{#if button}

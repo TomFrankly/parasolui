@@ -170,7 +170,7 @@
 	<ContextMenu.Open at={menuAt} />
 	<ContextMenu.Content
 		bind:ref={list}
-		class="w-56"
+		class="min-w-56"
 		onCloseAutoFocus={(e) => {
 			e.preventDefault()
 			view.focus()
@@ -209,7 +209,7 @@
 			{#if edit && !m.empty && !m.code && m.items.length}
 				<ContextMenu.Sub>
 					<ContextMenu.SubTrigger data-testid="editor-menu-format"><ParasolIcon name="lucide:type" />Format</ContextMenu.SubTrigger>
-					<ContextMenu.SubContent class="w-52" data-testid="editor-menu-format-menu">
+					<ContextMenu.SubContent class="min-w-52" data-testid="editor-menu-format-menu">
 						{#each m.items as item (item.id)}
 							<!-- choice-ok: not one choice from a list: each row turns a mark on or off (Bold, Italic), and the check says it's on, as in the macOS Format menu. -->
 							<ContextMenu.Item onSelect={format(item)} data-testid="editor-menu-{item.id}">

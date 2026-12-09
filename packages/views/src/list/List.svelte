@@ -287,7 +287,7 @@
 											<Button {...props} variant="ghost" size="icon-sm" class="text-muted-foreground" aria-label="More for {g.label}" data-testid="group-menu" {@attach shellTooltip({ text: 'More' })}><ParasolIcon name="lucide:ellipsis" class="size-4" /></Button>
 										{/snippet}
 									</DropdownMenu.Trigger>
-									<DropdownMenu.Content align="start" class="w-52">
+									<DropdownMenu.Content align="start" class="min-w-52">
 										<SortOnceItems {vm} scope={{ group: g.key }} label="Sort items" testid="group-sort" />
 									</DropdownMenu.Content>
 								</DropdownMenu.Root>

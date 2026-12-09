@@ -114,7 +114,7 @@
 		interactOutsideBehavior="close"
 		class={cn(
 			menuMotionClass,
-			"z-[var(--parasol-z-menu,70)] min-w-[96px] max-h-[calc(var(--bits-menu-content-available-height)/var(--parasol-ui-scale,1))] origin-(--bits-menu-content-transform-origin) overflow-x-hidden overflow-y-auto",
+			"z-[var(--parasol-z-menu,70)] min-w-[96px] max-w-[calc(100vw/var(--parasol-ui-scale,1)-1rem)] max-h-[calc(var(--bits-menu-content-available-height)/var(--parasol-ui-scale,1))] origin-(--bits-menu-content-transform-origin) overflow-x-hidden overflow-y-auto",
 			below && "max-w-[calc(var(--bits-menu-content-available-width)/var(--parasol-ui-scale,1))]",
 			menuSurfaceClass,
 			className

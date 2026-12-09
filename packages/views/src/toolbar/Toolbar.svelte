@@ -302,7 +302,7 @@
 						<Button {...props} variant="ghost" size="sm" class={[quiet, counted > 0 && 'text-primary hover:text-primary']} aria-label="Filter and sort" data-testid="view-settings" {@attach shellTooltip({ text: 'Filter and sort' })}><ParasolIcon name="lucide:list-filter" class="size-4" />{#if counted}<span class="font-semibold tabular-nums"><NumberRoll value={counted} /></span>{/if}</Button>
 					{/snippet}
 				</DropdownMenu.Trigger>
-				<DropdownMenu.Content align="end" class="w-52">
+				<DropdownMenu.Content align="end" class="min-w-52">
 					<DropdownMenu.Item onSelect={() => later('filter')}><ParasolIcon name="lucide:list-filter" />Filter{#if ruleCount}<DropdownMenu.Shortcut>{ruleCount}</DropdownMenu.Shortcut>{/if}</DropdownMenu.Item>
 					<DropdownMenu.Item onSelect={() => later('sort')}><ParasolIcon name="lucide:arrow-down-up" />Sort{#if vm.view.sorts.length}<DropdownMenu.Shortcut>{vm.view.sorts.length}</DropdownMenu.Shortcut>{/if}</DropdownMenu.Item>
 					{#if hiddenRows}
@@ -347,7 +347,7 @@
 					<Button {...props} variant="ghost" size="icon-sm" class={quietIcon} aria-label="More" data-testid="view-more" {@attach shellTooltip({ text: 'More' })}><ParasolIcon name="lucide:ellipsis" class="size-4" /></Button>
 				{/snippet}
 			</DropdownMenu.Trigger>
-			<DropdownMenu.Content align="end" class="w-56">
+			<DropdownMenu.Content align="end" class="min-w-56">
 				<DropdownMenu.Item disabled={!vm.canUndo} onSelect={() => vm.undo()}><ParasolIcon name="lucide:undo-2" />Undo<DropdownMenu.Shortcut>⌘Z</DropdownMenu.Shortcut></DropdownMenu.Item>
 				<DropdownMenu.Item disabled={!vm.canRedo} onSelect={() => vm.redo()}><ParasolIcon name="lucide:redo-2" />Redo<DropdownMenu.Shortcut>⇧⌘Z</DropdownMenu.Shortcut></DropdownMenu.Item>
 					<DropdownMenu.Separator />

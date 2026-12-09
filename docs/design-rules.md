@@ -2643,6 +2643,26 @@ nothing. Notion's pages have no such line.
 whatever is above it; `PageTabsBody`'s tabs mark the picked one with its fill, with no underline
 under the row, and the Content tab's text starts the same gap under them.
 
+## 115. A menu is as wide as its widest option
+
+A menu or picker (DropdownMenu, ContextMenu, Select, Combobox, PanelPick) is as wide as its
+widest row, never a fixed width that cuts a row short, and never narrower than its search
+placeholder. It stops at the window's width; only there does a row end in "…". *(2026-12-09, issue
+#28: the Card preview picker cut "First image in page" to "First image in pa…" and its
+placeholder "Find an image property" mid-word.)*
+
+**Why:** a menu of fixed choices that cuts one off hides the very word that tells them apart, and
+a cut placeholder reads as a bug.
+
+**Do instead:** give a menu a minimum width (`min-w-56`) if it should not look thin, never `w-56`.
+PanelPick has no width prop. The kit's menus grow to their content and cap at the window's width;
+the Combobox also keeps room for its placeholder. Keep placeholders short ("Find a property"):
+the menu grows to fit one, so a long one makes a wide menu.
+
+**Enforced by:** parasol-check's `menu-width` (a fixed `w-*` class on a menu's list), and
+`apps/catalog/tests/menu-fit.spec.ts` (no row or placeholder in the Layout settings' pickers is
+cut). A real exception takes a `width-ok: <reason>` comment.
+
 ## 116. Code says what is true, not how it got there
 
 A fix states and enforces an invariant ("a group heading never covers the row below it"), not

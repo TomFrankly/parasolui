@@ -84,7 +84,7 @@
 					<Button {...props} variant="ghost" size="icon-sm" class="text-muted-foreground" aria-label="Page menu" data-testid="pages-menu" {@attach shellTooltip('Page menu')}><ParasolIcon name="lucide:ellipsis" class="size-4" /></Button>
 				{/snippet}
 			</DropdownMenu.Trigger>
-			<DropdownMenu.Content align="end" class="w-56">
+			<DropdownMenu.Content align="end" class="min-w-56">
 				{#if node}
 					<DropdownMenu.Item onSelect={() => pages.add(node.id)}><ParasolIcon name="lucide:plus" />Add a page inside</DropdownMenu.Item>
 				{/if}

@@ -110,11 +110,11 @@
 
 {#if op.argKind === 'span'}
 	<div class="dvp-editor-row" data-testid="filter-span">
-		<PanelPick items={[...DIRS]} key={(d) => d.id} label={(d) => d.label} search={false} selected={(d) => d.id === span?.dir} onSelect={(d) => setSpan(d.id, count, span?.unit ?? 'week')} listLabel="Direction" listClass="w-32" name="Direction" value={DIRS.find((d) => d.id === span?.dir)?.label ?? 'Pick…'} class="min-w-20 flex-1" testid="filter-span-dir" itemTestid={(d) => `filter-span-dir-${d.id}`} />
+		<PanelPick items={[...DIRS]} key={(d) => d.id} label={(d) => d.label} search={false} selected={(d) => d.id === span?.dir} onSelect={(d) => setSpan(d.id, count, span?.unit ?? 'week')} listLabel="Direction" name="Direction" value={DIRS.find((d) => d.id === span?.dir)?.label ?? 'Pick…'} class="min-w-20 flex-1" testid="filter-span-dir" itemTestid={(d) => `filter-span-dir-${d.id}`} />
 		{#if span && span.dir !== 'this'}
 			<Input class="dvp-part-input dvp-editor-count" type="number" min="1" max={MAX_SPAN_COUNT} step="1" inputmode="numeric" aria-label="How many" value={count} oninput={(e) => typeCount(e.currentTarget.value)} onblur={(e) => (e.currentTarget.value = String(count))} data-testid="filter-span-count" />
 		{/if}
-		<PanelPick items={UNITS} key={(u) => u} label={unitLabel} search={false} selected={(u) => u === span?.unit} onSelect={(u) => setSpan(span?.dir ?? 'this', count, u)} listLabel="Unit" listClass="w-32" name="Unit" value={span ? unitLabel(span.unit) : 'Pick…'} class="min-w-20 flex-1" testid="filter-span-unit" itemTestid={(u) => `filter-span-unit-${u}`} />
+		<PanelPick items={UNITS} key={(u) => u} label={unitLabel} search={false} selected={(u) => u === span?.unit} onSelect={(u) => setSpan(span?.dir ?? 'this', count, u)} listLabel="Unit" name="Unit" value={span ? unitLabel(span.unit) : 'Pick…'} class="min-w-20 flex-1" testid="filter-span-unit" itemTestid={(u) => `filter-span-unit-${u}`} />
 	</div>
 	<div class="dvp-editor-date" data-testid="filter-date" data-value={spanDays?.[0] ?? ''} data-end={spanDays?.[1] ?? ''}>
 		{#key panelKey}
@@ -142,7 +142,7 @@
 			if (!o) query = ''
 		}}
 		align="start"
-		class="w-64"
+		class="min-w-64"
 	>
 		{#snippet trigger({ props })}
 			<Button {...props} variant="outline" size="sm" class="rounded-lg {pick} w-full" aria-label="Value: {valueText || 'Select or type a date…'}" data-testid="filter-value-choice">
