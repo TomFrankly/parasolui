@@ -1,15 +1,15 @@
 # Parasol Bench
 
 Public-domain collections on Parasol UI's data views: a reference app, and a test bench for
-speed at size. It replaces FlyUI's PokéBench with data anyone may host.
+speed at size, on data anyone may host.
 
 | Sidebar section | Pages |
 |---|---|
-| Artworks | Artworks (Art Institute of Chicago, CC0), Artists, Styles, Subjects, Places, Centuries |
-| Books | Books (Project Gutenberg), Authors, Subjects, Centuries |
+| Artworks | Artworks (Art Institute of Chicago, CC0), Artists, Styles, Subjects, Techniques and materials, Places, Centuries |
+| Books | Books (Project Gutenberg, each with its full text), Authors, Subjects, Places, Centuries |
 | YouTube | Videos (embeds that load only on play), Channels, Playlists, Playlist items |
 | Videos | Films (public-domain shorts as files), Cast and crew |
-| Earthquakes | Earthquakes (USGS, about 500,000 rows) |
+| Earthquakes | Earthquakes (USGS, about 500,000 rows), Places |
 
 Each page has saved views (table, gallery, board, list, and calendar for dated ones), a page per
 row with its links shown both ways, search, sort, filter and group. Pages share collections: People
@@ -22,18 +22,19 @@ their starting views are in `src/lib/schema.ts`.
 npm run dev -w bench
 ```
 
-It opens on http://localhost:5870. In Dev Hub it's `parasol-bench`.
+It opens on http://localhost:5870. `npm test -w bench` runs its tests.
 
 ## The data
 
 None of the data is in the repo. The app reads it from `BENCH_DATA_URL`:
 
-- unset: the folder `~/Documents/Dev/test-data/bench/app`
+- unset: the folder `apps/bench/data`, which git ignores. Put the data there, or link to a copy
+  elsewhere: `ln -s /path/to/bench-data apps/bench/data`
 - a folder (absolute, or relative to where you run npm): the dev server serves it at `/data`
   without copying it
 - an `https://` address: the app fetches from there
 
-The folder is in PokéBench's format: `manifest.json` lists every file, `index.json` lists the
+The folder holds `manifest.json` lists every file, `index.json` lists the
 collections, and each collection is one file or several parts:
 
 ```jsonc

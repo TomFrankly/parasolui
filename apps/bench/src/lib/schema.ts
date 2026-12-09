@@ -1,15 +1,3 @@
-/**
- * Parasol Bench's shape, in two parts.
- *
- * Collections are the bench data (index.json's), with the fields the app shows (ids as the data
- * writes them) and their ref kind. A link is a `ref` field whose values are `<kind>:<id>`; the data
- * stores both sides. People, Places, Subjects and Centuries are shared. Join tables other than
- * Playlist items aren't shown: their links are on both ends already.
- *
- * Pages are what the sidebar lists, in sections by the kind of thing they show (Artworks, Books,
- * YouTube, Videos, Earthquakes). Each page shows one collection, or the part of it a section is
- * about (Artists: the people with artworks), with its own saved views.
- */
 import type { Choice, Field, ViewConfig } from '@parasolui/views/core'
 import { groupBy, makeView } from '@parasolui/views/core'
 import type { IconName } from '@parasolui/ui/icons'
@@ -19,8 +7,8 @@ export type BenchField = Field
 export type Collection = {
 	/** Its file's key in manifest.json. */
 	key: string
-	/** One row, in a sentence ("an artwork"). */
-	one: string
+	/** What one row is ("Artwork"), for search groups and hover cards. */
+	label: string
 	icon: IconName
 	/** A ref to one of its rows is `<kind>:<row id>`. */
 	kind: string
@@ -56,12 +44,10 @@ export type Page = {
 	starters: (fields: Field[]) => ViewConfig[]
 }
 
-// Field makers. Everything is read-only: it comes from the bench data.
 const ro = <F extends BenchField>(f: F): F => ({ ...f, readOnly: true })
 const text = (id: string, name: string, extra: Partial<Field> = {}): BenchField => ro({ id, name, type: 'text', plain: true, ...extra })
 const title = (name = 'Name'): BenchField => text('name', name, { primary: true })
 const number = (id: string, name: string, extra: Partial<Field> = {}): BenchField => ro({ id, name, type: 'number', ...extra })
-/** A year, written without a thousands separator. */
 const year = (id: string, name: string): BenchField => number(id, name, { numberFormat: 'plain' })
 const date = (id: string, name: string): BenchField => ro({ id, name, type: 'date' })
 const choice = (id: string, name: string): BenchField => ro({ id, name, type: 'choice' })
@@ -69,9 +55,11 @@ const multi = (id: string, name: string): BenchField => ro({ id, name, type: 'mu
 const check = (id: string, name: string): BenchField => ro({ id, name, type: 'checkbox' })
 const image = (id: string, name: string, extra: Partial<Field> = {}): BenchField => ro({ id, name, type: 'image', ...extra })
 const url = (id: string, name: string): BenchField => ro({ id, name, type: 'url' })
-/** A link to `kind`'s rows. */
 const ref = (id: string, name: string, kind: string, o: { one?: boolean } = {}): BenchField => ro({ id, name, type: 'ref', refKinds: [kind], ...(o.one ? {} : { many: true }) })
-/** Text without its HTML tags (the Art Institute writes descriptions as HTML). */
+/** Seconds as minutes, to a tenth. */
+export const minutes = (seconds: number) => Math.round(seconds / 6) / 10
+
+/** The Art Institute writes descriptions as HTML. */
 const plainText = (v: unknown) =>
 	typeof v === 'string'
 		? v
@@ -85,7 +73,7 @@ const plainText = (v: unknown) =>
 export const COLLECTIONS: Collection[] = [
 	{
 		key: 'artworks',
-		one: 'an artwork',
+		label: 'Artwork',
 		icon: 'lucide:frame',
 		kind: 'artwork',
 		peek: ['artists', 'dateDisplay', 'mediumDisplay'],
@@ -118,7 +106,7 @@ export const COLLECTIONS: Collection[] = [
 	},
 	{
 		key: 'books',
-		one: 'a book',
+		label: 'Book',
 		icon: 'lucide:book-open',
 		kind: 'book',
 		peek: ['authors', 'issued', 'readingLevel'],
@@ -146,14 +134,14 @@ export const COLLECTIONS: Collection[] = [
 	},
 	{
 		key: 'videos',
-		one: 'a video',
+		label: 'Video',
 		icon: 'lucide:youtube',
 		kind: 'video',
 		peek: ['channel', 'published', 'minutes'],
 		about: 'description',
 		paths: ['video'],
 		prepare: (v) => {
-			if (typeof v.durationSeconds === 'number') v.minutes = Math.round(v.durationSeconds / 6) / 10
+			if (typeof v.durationSeconds === 'number') v.minutes = minutes(v.durationSeconds)
 		},
 		fields: [
 			title('Title'),
@@ -182,7 +170,7 @@ export const COLLECTIONS: Collection[] = [
 	},
 	{
 		key: 'channels',
-		one: 'a channel',
+		label: 'Channel',
 		icon: 'lucide:tv',
 		kind: 'channel',
 		peek: ['handle', 'subscribers', 'videoCount'],
@@ -205,7 +193,7 @@ export const COLLECTIONS: Collection[] = [
 	},
 	{
 		key: 'playlists',
-		one: 'a playlist',
+		label: 'Playlist',
 		icon: 'lucide:list-video',
 		kind: 'playlist',
 		peek: ['channel', 'itemCount'],
@@ -224,7 +212,7 @@ export const COLLECTIONS: Collection[] = [
 	},
 	{
 		key: 'playlistItems',
-		one: 'a playlist item',
+		label: 'Playlist item',
 		icon: 'lucide:list-ordered',
 		kind: 'playlist-item',
 		join: true,
@@ -233,7 +221,7 @@ export const COLLECTIONS: Collection[] = [
 	},
 	{
 		key: 'earthquakes',
-		one: 'an earthquake',
+		label: 'Earthquake',
 		icon: 'lucide:activity',
 		kind: 'earthquake',
 		big: true,
@@ -256,7 +244,7 @@ export const COLLECTIONS: Collection[] = [
 	},
 	{
 		key: 'people',
-		one: 'a person',
+		label: 'Person',
 		icon: 'lucide:users',
 		kind: 'person',
 		peek: ['roles', 'birthYear', 'nationality'],
@@ -287,10 +275,10 @@ export const COLLECTIONS: Collection[] = [
 			text('wikidata', 'Wikidata ID'),
 		],
 	},
-	{ key: 'roles', one: 'a role', icon: 'lucide:id-card', kind: 'role', peek: ['count'], fields: [title(), number('count', 'People'), ref('people', 'People', 'person')] },
+	{ key: 'roles', label: 'Role', icon: 'lucide:id-card', kind: 'role', peek: ['count'], fields: [title(), number('count', 'People'), ref('people', 'People', 'person')] },
 	{
 		key: 'places',
-		one: 'a place',
+		label: 'Place',
 		icon: 'lucide:map-pin',
 		kind: 'place',
 		peek: ['kind', 'country', 'population'],
@@ -311,16 +299,16 @@ export const COLLECTIONS: Collection[] = [
 	},
 	{
 		key: 'styles',
-		one: 'a style',
+		label: 'Style',
 		icon: 'lucide:palette',
 		kind: 'style',
 		peek: ['artworks', 'people'],
 		fields: [title(), ref('artworks', 'Artworks', 'artwork'), ref('people', 'Artists', 'person'), multi('sources', 'Sources'), text('wikidata', 'Wikidata ID')],
 	},
-	{ key: 'subjects', one: 'a subject', icon: 'lucide:tag', kind: 'subject', peek: ['artworks', 'books'], fields: [title(), ref('artworks', 'Artworks', 'artwork'), ref('books', 'Books', 'book'), multi('sources', 'Sources')] },
+	{ key: 'subjects', label: 'Subject', icon: 'lucide:tag', kind: 'subject', peek: ['artworks', 'books'], fields: [title(), ref('artworks', 'Artworks', 'artwork'), ref('books', 'Books', 'book'), multi('sources', 'Sources')] },
 	{
 		key: 'terms',
-		one: 'a technique or material',
+		label: 'Technique or material',
 		icon: 'lucide:brush',
 		kind: 'term',
 		peek: ['kind'],
@@ -334,7 +322,7 @@ export const COLLECTIONS: Collection[] = [
 	},
 	{
 		key: 'centuries',
-		one: 'a century',
+		label: 'Century',
 		icon: 'lucide:hourglass',
 		kind: 'century',
 		peek: ['artworks', 'books'],

@@ -1,10 +1,3 @@
-<!--
-  Parasol Bench: public-domain collections (artworks, books, YouTube videos, films, earthquakes and
-  the people, places and subjects they share) on Parasol UI's data views. A reference app and a test
-  bench for speed at size. The sidebar lists pages in sections by the kind of thing they show, with
-  their counts; the address says which page, its view and the open row (`#/artworks/gallery/123`);
-  ⌘K searches every named row.
--->
 <script lang="ts">
 	import { DesktopShell, Sidebar, SidebarItem, SidebarSection, SidebarDrawer, CommandPalette, EmptyState } from '@parasolui/ui/desktop'
 	import { Notice } from '@parasolui/ui/notice'
@@ -29,7 +22,6 @@
 	let paletteOpen = $state(false)
 	let paletteAt = $state<string | null>(null)
 
-	/** The page the address names (`#/<slug>/…`), the first the data has when it names none. */
 	const slugOf = () => location.hash.replace(/^#\/?/, '').split(/[/?]/)[0]
 	let slug = $state(slugOf())
 	const page = $derived<Page>(bySlug.get(slug) ?? store.present[0] ?? PAGES[0])
@@ -46,7 +38,6 @@
 		return () => removeEventListener('hashchange', on)
 	})
 
-	/** Goes to a page (its current view), and puts the keys in it. */
 	async function go(to: Page, after?: () => void) {
 		after?.()
 		if (to.slug === page.slug) return view?.focus()

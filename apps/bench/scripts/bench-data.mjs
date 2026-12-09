@@ -1,15 +1,12 @@
-/**
- * Where Parasol Bench reads its data, as a Vite plugin.
- *
- * `BENCH_DATA_URL` is either an address (`https://…`, R2 later), which the app fetches from
- * directly, or a folder on this computer, which the dev server serves at `/data/` without copying
- * it. Unset, it's `~/Documents/Dev/test-data/bench/app`. On start the plugin checks the folder
- * against its manifest.json (every file there, with the size it lists) and prints what's missing or
- * the wrong size; the app checks each collection's hash again as it loads it.
- */
+// BENCH_DATA_URL is an address the app fetches from, or a folder the dev server serves at /data.
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { join, normalize, resolve, sep } from 'node:path'
+import { dirname, join, normalize, resolve, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const DEFAULT_DIR = join(dirname(fileURLToPath(import.meta.url)), '../data')
+/** The most problems the dev server lists; past that the folder is plainly not the data. */
+const MAX_PROBLEMS = 20
 
 const TYPES = {
 	'.json': 'application/json',
@@ -24,16 +21,14 @@ const TYPES = {
 	'.txt': 'text/plain; charset=utf-8',
 }
 
-/** Where the data is: `{ url }` for an address the app fetches, `{ dir }` for a folder served at /data. */
 export function benchData(env = process.env) {
 	const given = env.BENCH_DATA_URL?.trim()
 	if (given && /^https?:\/\//i.test(given)) return { url: given.replace(/\/$/, '') }
 	// A relative folder is from where npm was run (INIT_CWD), not the app's folder npm runs Vite in.
-	const dir = given ? resolve(env.INIT_CWD ?? process.cwd(), given.replace(/^~(?=$|\/)/, homedir())) : join(homedir(), 'Documents/Dev/test-data/bench/app')
+	const dir = given ? resolve(env.INIT_CWD ?? process.cwd(), given.replace(/^~(?=$|\/)/, homedir())) : DEFAULT_DIR
 	return { dir }
 }
 
-/** What's wrong with a data folder, by its manifest: the problems, empty when it matches. */
 export function checkFolder(dir) {
 	const at = join(dir, 'manifest.json')
 	if (!existsSync(at)) return [`no manifest.json in ${dir}`]
@@ -49,7 +44,7 @@ export function checkFolder(dir) {
 		const p = join(dir, f.path)
 		if (!existsSync(p)) out.push(`missing: ${f.path}`)
 		else if (f.size != null && statSync(p).size !== f.size) out.push(`wrong size: ${f.path} (${statSync(p).size}, manifest ${f.size})`)
-		if (out.length >= 20) {
+		if (out.length >= MAX_PROBLEMS) {
 			out.push('…')
 			break
 		}
@@ -57,7 +52,6 @@ export function checkFolder(dir) {
 	return out
 }
 
-/** Sends one file, with Range support so videos seek. */
 function send(req, res, file) {
 	const size = statSync(file).size
 	const ext = file.slice(file.lastIndexOf('.')).toLowerCase()
@@ -83,18 +77,26 @@ function send(req, res, file) {
 	createReadStream(file).pipe(res)
 }
 
-/** The plugin: tells the app where the data is (`__BENCH_DATA__`) and serves a local folder at /data. */
+export function serveFolder(dir) {
+	const root = normalize(dir + sep)
+	return (req, res, next) => {
+		let path
+		try {
+			path = decodeURIComponent((req.url ?? '/').split('?')[0])
+		} catch {
+			return next()
+		}
+		const file = normalize(join(root, path))
+		if (!file.startsWith(root) || !existsSync(file) || !statSync(file).isFile()) return next()
+		send(req, res, file)
+	}
+}
+
 export function benchDataPlugin() {
 	const where = benchData()
 	const serve = (server) => {
 		if (!where.dir) return
-		const root = normalize(where.dir + sep)
-		server.middlewares.use('/data', (req, res, next) => {
-			const path = decodeURIComponent((req.url ?? '/').split('?')[0])
-			const file = normalize(join(root, path))
-			if (!file.startsWith(root) || !existsSync(file) || !statSync(file).isFile()) return next()
-			send(req, res, file)
-		})
+		server.middlewares.use('/data', serveFolder(where.dir))
 	}
 	return {
 		name: 'parasol-bench-data',

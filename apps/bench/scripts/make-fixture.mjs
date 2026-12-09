@@ -1,8 +1,4 @@
-/**
- * Writes the tiny test dataset in fixture/: a few rows per collection in the bench data's format
- * (index.json, manifest.json with sizes and SHA-256, artworks in two parts, earthquakes in columns),
- * with every link stored on both sides. Run it after changing a row here: `node apps/bench/scripts/make-fixture.mjs`.
- */
+// Writes fixture/; run it after changing a row here.
 import { createHash } from 'node:crypto'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -24,13 +20,13 @@ const books = [
 	row(84, { name: 'Frankenstein', cover: null, authors: [], century: 'century:18', subjects: ['subject:lcsh-courtship'], places: [], bookshelves: [], languages: ['en', 'fr'], issued: '1993-10-01', downloads: 50000, words: 75000, readingLevel: 'High school', readingEase: 60 }),
 ]
 const yt = (id, name, channel, published, extra = {}) =>
-	row(id, { name, source: 'YouTube', channel: 'channel:UC1', channelName: channel, channelHandle: '@example', published, durationSeconds: 600, views: 1000, likes: 50, comments: 5, tags: ['notion'], category: 'Education', isShort: false, hasCaptions: true, thumbnail: pic('videos', id), youtubeId: id, link: `https://www.youtube.com/watch?v=${id}`, century: 'century:20', creator: 'person:yt-thomas', playlists: [], ...extra })
+	row(id, { name, source: 'YouTube', channel: 'channel:UC1', channelName: channel, channelHandle: '@example', published, durationSeconds: 600, views: 1000, likes: 50, comments: 5, tags: ['example'], category: 'Education', isShort: false, hasCaptions: true, thumbnail: pic('videos', id), youtubeId: id, link: `https://www.youtube.com/watch?v=${id}`, century: 'century:20', creator: 'person:creator-1', playlists: [], ...extra })
 const videos = [
 	yt('jNQXAC9IVRw', 'Me at the zoo', 'Example Channel', '2005-04-23T00:00:00Z', { playlists: ['playlist:PL1'] }),
 	yt('dQw4w9WgXcQ', 'A second video', 'Example Channel', '2009-10-25T00:00:00Z', { views: 2000, playlists: ['playlist:PL1'] }),
 	row('disorder_in_the_court', { name: 'Disorder in the Court', source: 'Internet Archive', published: '1936-01-01', durationSeconds: 997, category: 'Film', isShort: false, thumbnail: pic('videos', 'disorder_in_the_court'), video: { src: './data/media/videos/file/disorder_in_the_court.mp4', poster: './data/media/videos/large/disorder_in_the_court.webp' }, cast: ['person:Q924567'], directors: [], century: 'century:19', link: 'https://archive.org/details/disorder_in_the_court' }),
 ]
-const channels = [row('UC1', { name: 'Example Channel', handle: '@example', avatar: 'https://yt3.ggpht.com/example.jpg', subscribers: 1000, videoCount: 2, views: 3000, started: '2005-04-01T00:00:00Z', country: 'US', creator: 'person:yt-thomas', videos: ['video:jNQXAC9IVRw', 'video:dQw4w9WgXcQ'], playlists: ['playlist:PL1'], link: 'https://www.youtube.com/@example' })]
+const channels = [row('UC1', { name: 'Example Channel', handle: '@example', avatar: 'https://yt3.ggpht.com/example.jpg', subscribers: 1000, videoCount: 2, views: 3000, started: '2005-04-01T00:00:00Z', country: 'US', creator: 'person:creator-1', videos: ['video:jNQXAC9IVRw', 'video:dQw4w9WgXcQ'], playlists: ['playlist:PL1'], link: 'https://www.youtube.com/@example' })]
 const playlists = [row('PL1', { name: 'Firsts', channel: 'channel:UC1', published: '2010-01-01T00:00:00Z', itemCount: 2, videos: ['video:jNQXAC9IVRw', 'video:dQw4w9WgXcQ'], playlistItems: ['playlist-item:PL1-0', 'playlist-item:PL1-1'] })]
 const playlistItems = [
 	row('PL1-0', { name: 'Firsts · #1', playlist: 'playlist:PL1', video: 'video:jNQXAC9IVRw', position: 0, addedAt: '2010-01-01T00:00:00Z' }),
@@ -43,13 +39,13 @@ const people = [
 	row('Q36322', { name: 'Jane Austen', roles: ['role:author'], birthYear: 1775, deathYear: 1817, century: 'century:17', booksWritten: ['book:1342'] }),
 	row('Q4985', { name: 'Herman Melville', roles: ['role:author'], birthYear: 1819, deathYear: 1891, century: 'century:18', nationality: ['place:Q30'], booksWritten: ['book:2701'] }),
 	row('Q924567', { name: 'Larry Fine', roles: ['role:actor'], birthYear: 1902, deathYear: 1975, century: 'century:19', videosActed: ['video:disorder_in_the_court'] }),
-	row('yt-thomas', { name: 'Example Creator', roles: ['role:creator'], channels: ['channel:UC1'], videosCreated: ['video:jNQXAC9IVRw', 'video:dQw4w9WgXcQ'] }),
+	row('creator-1', { name: 'Example Creator', roles: ['role:creator'], channels: ['channel:UC1'], videosCreated: ['video:jNQXAC9IVRw', 'video:dQw4w9WgXcQ'] }),
 ]
 const roles = [
 	row('artist', { name: 'Artist', count: 3, people: ['person:Q34013', 'person:Q5582', 'person:Q203401'] }),
 	row('author', { name: 'Author', count: 2, people: ['person:Q36322', 'person:Q4985'] }),
 	row('actor', { name: 'Actor', count: 1, people: ['person:Q924567'] }),
-	row('creator', { name: 'Creator', count: 1, people: ['person:yt-thomas'] }),
+	row('creator', { name: 'Creator', count: 1, people: ['person:creator-1'] }),
 ]
 const places = [
 	row('Q90', { name: 'Paris', kind: 'city', country: 'place:Q142', population: 2100000, artworks: ['artwork:27992', 'artwork:80607', 'artwork:28560'], peopleBorn: ['person:Q34013'], earthquakeCount: 0 }),

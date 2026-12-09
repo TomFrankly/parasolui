@@ -18,13 +18,13 @@
 		},
 		{
 			"path": "videos.json",
-			"size": 2424,
-			"sha256": "8c42f0b37a5649f7f8c5d71125419fd8922bb38ed932eacdced2096975484ed1"
+			"size": 2426,
+			"sha256": "2f5efc050b5a890e8edc4d9f738ad14afd442714f2ff7c21b7afa34457725432"
 		},
 		{
 			"path": "channels.json",
 			"size": 497,
-			"sha256": "7d0f10f0c4246f999ea32263199e8c66745648fb646967cfc4d272f132fda2d5"
+			"sha256": "1e5823a2cf92127c18d5522de0d601c90566bfac3a428ddf0f188c70d1694f53"
 		},
 		{
 			"path": "playlists.json",
@@ -34,7 +34,7 @@
 		{
 			"path": "roles.json",
 			"size": 602,
-			"sha256": "89b9331ca2a573f2e5edcd35aaaddf90e0c792dabe32adf9a4c55550f0bd216f"
+			"sha256": "958cc72837fe44707658b004bd7b1687b8bf6ef546e7f328d7be45ac93f64f06"
 		},
 		{
 			"path": "playlistItems.json",
@@ -44,7 +44,7 @@
 		{
 			"path": "people.json",
 			"size": 2059,
-			"sha256": "57843b87c82b799063a5cc65bd1a2326c2edfa0a8bb4e6fcc2d291c8668def11"
+			"sha256": "44e5650e93a1e62d36f376d264c1e0aac10673c65bb6e13d4c89fc9bbc94a8cd"
 		},
 		{
 			"path": "places.json",

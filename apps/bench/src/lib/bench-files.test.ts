@@ -1,11 +1,11 @@
+// @vitest-environment node
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { COLLECTIONS, PAGES, byKey } from './schema'
-import { bookParagraphs, dataProblem, fileProblems, filesOf, parseRows, playlistCovers, resolvePictures, sha256, under, type Index, type Manifest } from './links'
+import { bookParagraphs, dataProblem, fileProblems, filesOf, parseRows, playlistCovers, resolvePictures, sha256, dataUrl, type Index, type Manifest } from './bench-files'
 import type { MemoryRow } from '@parasolui/views'
 
-/** The tiny dataset in apps/bench/fixture (vitest runs from the repo's root); scripts/make-fixture.mjs writes it. */
-const read = (f: string) => readFileSync(join(process.cwd(), 'apps/bench/fixture', f))
+const read = (f: string) => readFileSync(fileURLToPath(new URL(`../../fixture/${f}`, import.meta.url)))
 const manifest = JSON.parse(read('manifest.json').toString()) as Manifest
 const index = JSON.parse(read('index.json').toString()) as Index
 const load = () => new Map(Object.keys(index.files).map((k) => [k, filesOf(index, k).flatMap((f) => parseRows(f, read(f).toString()))]))
@@ -54,10 +54,10 @@ describe('data checks', () => {
 
 describe('paths', () => {
 	it('makes the data’s ./data/ paths into addresses under where it is served', () => {
-		expect(under('/data', './data/media/a.webp')).toBe('/data/media/a.webp')
-		expect(under('https://cdn.example/bench/', 'media/a.webp')).toBe('https://cdn.example/bench/media/a.webp')
-		expect(under('/data', 'https://x.test/a.jpg')).toBe('https://x.test/a.jpg')
-		expect(under('/data', { src: './data/a.webp', thumb: './data/t.webp', width: 1 })).toEqual({ src: '/data/a.webp', thumb: '/data/t.webp', width: 1 })
+		expect(dataUrl('/data', './data/media/a.webp')).toBe('/data/media/a.webp')
+		expect(dataUrl('https://cdn.example/bench/', 'media/a.webp')).toBe('https://cdn.example/bench/media/a.webp')
+		expect(dataUrl('/data', 'https://x.test/a.jpg')).toBe('https://x.test/a.jpg')
+		expect(dataUrl('/data', { src: './data/a.webp', thumb: './data/t.webp', width: 1 })).toEqual({ src: '/data/a.webp', thumb: '/data/t.webp', width: 1 })
 	})
 	it('resolves a film’s file and its thumbnail', () => {
 		const videos = byKey.get('videos')!
