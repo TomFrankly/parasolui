@@ -185,7 +185,7 @@
 			<!-- A group is a row group: its header a row of its own, then its lines. -->
 			<div class="dv-group" role="rowgroup" data-testid="gallery-group">
 				<div class="dv-head" role="row" data-flip-key="group:{g.key}" aria-rowindex={masonry ? undefined : flat.row.get(`h\u0000${g.key}`)} {@attach win.on && win.measure(`h\u0000${g.key}`, 28)}>
-					<div role="gridcell">
+					<div class="min-w-0" role="gridcell">
 						<GroupHeader label={g.label} hue={g.hue as Hue | undefined} count={rowCount(g)} measure={g.measure} collapsed={g.collapsed} ontoggle={() => vm.toggleGroup(g.key)} data-testid="group-{g.key}" />
 					</div>
 				</div>

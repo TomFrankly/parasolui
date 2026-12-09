@@ -106,8 +106,8 @@
 			<div class="dv-column" role="rowgroup" aria-label={g.label} style:width="{width}px" data-testid="board-column" data-key={g.key} data-flip-key="column:{g.key}">
 				<div class="dv-head-row" role="row" aria-rowindex={rows.first.get(g.key)}>
 					<div class="dv-head" role="gridcell">
-						{#if g.hue}<Tag hue={choiceHue(g.hue)} label={g.label} size="sm" />{:else}<span class="dv-label font-medium">{g.label}</span>{/if}
-						<span class="dv-count">{vm.said(rowCount(g), true)}</span>{#if g.measure}<span class="dv-count">{g.measure}</span>{/if}
+						{#if g.hue}<Tag hue={choiceHue(g.hue)} label={g.label} size="sm" />{:else}<span class="dv-label font-medium" {@attach shellTooltip({ text: g.label, truncated: true })}>{g.label}</span>{/if}
+						<span class="dv-count">{rowCount(g).toLocaleString()}</span>{#if g.measure}<span class="dv-count">{g.measure}</span>{/if}
 						<span class="flex-1"></span>
 						{#if vm.result.groups}
 							<Button variant="ghost" size="icon-sm" class="size-6" aria-label="Collapse {g.label}" onclick={() => vm.toggleGroup(g.key)} {@attach shellTooltip({ text: 'Collapse' })}><ParasolIcon name="lucide:chevrons-right-left" class="size-3.5" /></Button>
@@ -170,6 +170,11 @@
 		gap: var(--parasol-space-2);
 		min-height: var(--parasol-space-10);
 		padding: 0 var(--parasol-space-1) 0 var(--parasol-space-3);
+		white-space: nowrap;
+	}
+	/* A Tag keeps its width elsewhere (flex: none); here the name is what gives way. */
+	.dv-head > :global(.parasol-tag) {
+		flex-shrink: 1;
 	}
 	.dv-label {
 		overflow: hidden;

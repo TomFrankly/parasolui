@@ -38,7 +38,6 @@
 	} = $props()
 
 	const rows = $derived(subgroupRows(subgroups, !!vm.source.addRow))
-	const noun = $derived<[string, string]>([vm.noun, `${vm.noun}s`])
 
 	// Each sub-group's columns scroll an undrawn card into view on their own (design rule 86); the
 	// board asks them all through the one entry here.
@@ -78,8 +77,8 @@
 				</div>
 			{:else}
 				<div class="dv-sub-head" role="columnheader" style:width="{width}px" data-testid="board-column-head" data-key={g.key} data-flip-key="column:{g.key}">
-					{#if g.hue}<Tag hue={choiceHue(g.hue)} label={g.label} size="sm" />{:else}<span class="dv-sub-label font-medium">{g.label}</span>{/if}
-					<span class="dv-sub-count">{vm.said(rowCount(g), true)}</span>{#if g.measure}<span class="dv-sub-count">{g.measure}</span>{/if}
+					{#if g.hue}<Tag hue={choiceHue(g.hue)} label={g.label} size="sm" />{:else}<span class="dv-sub-label font-medium" {@attach shellTooltip({ text: g.label, truncated: true })}>{g.label}</span>{/if}
+					<span class="dv-sub-count">{rowCount(g).toLocaleString()}</span>{#if g.measure}<span class="dv-sub-count">{g.measure}</span>{/if}
 					<span class="flex-1"></span>
 					<Button variant="ghost" size="icon-sm" class="size-6" aria-label="Collapse {g.label}" onclick={() => vm.toggleGroup(g.key)} {@attach shellTooltip({ text: 'Collapse' })}><ParasolIcon name="lucide:chevrons-right-left" class="size-3.5" /></Button>
 				</div>
@@ -90,7 +89,7 @@
 		<div class="dv-subgroup" role="rowgroup" aria-label={s.label} data-testid="board-subgroup" data-key={s.key} data-flip-key="subgroup:{s.key}">
 			<div class="dv-sub-title" role="row" aria-rowindex={rows.heading.get(s.key)}>
 				<div class="dv-sub-title-cell" role="gridcell">
-					<GroupHeader label={s.label} hue={s.hue as Hue | undefined} count={rowCount(s)} {noun} measure={s.measure} collapsed={s.collapsed} ontoggle={() => vm.toggleSubgroup(s.key)} data-testid="board-subgroup-toggle" />
+					<GroupHeader label={s.label} hue={s.hue as Hue | undefined} count={rowCount(s)} measure={s.measure} collapsed={s.collapsed} ontoggle={() => vm.toggleSubgroup(s.key)} data-testid="board-subgroup-toggle" />
 				</div>
 			</div>
 			{#if !s.collapsed}
@@ -154,6 +153,11 @@
 		gap: var(--parasol-space-2);
 		min-height: var(--parasol-space-10);
 		padding: 0 var(--parasol-space-1) 0 var(--parasol-space-3);
+		white-space: nowrap;
+	}
+	/* A Tag keeps its width elsewhere (flex: none); here the name is what gives way. */
+	.dv-sub-head > :global(.parasol-tag) {
+		flex-shrink: 1;
 	}
 	.dv-sub-label {
 		overflow: hidden;

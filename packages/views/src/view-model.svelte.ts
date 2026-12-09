@@ -914,7 +914,7 @@ export class ViewModel {
 		return rowNoun(this.view.kind)
 	}
 	/** `n` rows in this layout's word: "a card", "3 items". */
-	said = (n: number, counted = false) => rowsSaid(this.view.kind, n, counted)
+	said = (n: number) => rowsSaid(this.view.kind, n)
 	cell = (row: string, field: string) => this.source.cell(row, field)
 
 	#saying = false

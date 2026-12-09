@@ -24,9 +24,9 @@ describe('GroupHeader', () => {
 	it('shows the name and the count, and no count when there is none', async () => {
 		const { container, rerender } = render(GroupHeader, { label: 'Planned', count: 4, ontoggle: () => {} })
 		expect(screen.getByRole('button').textContent).toContain('Planned')
-		expect(container.querySelector('.parasol-group-count')!.textContent).toBe('4 items')
+		expect(container.querySelector('.parasol-group-count')!.textContent).toBe('4')
 		await rerender({ label: 'Planned', count: 0, ontoggle: () => {} })
-		expect(container.querySelector('.parasol-group-count')!.textContent).toBe('0 items')
+		expect(container.querySelector('.parasol-group-count')!.textContent).toBe('0')
 		await rerender({ label: 'Planned', count: undefined, ontoggle: () => {} })
 		expect(container.querySelector('.parasol-group-count')).toBeNull()
 	})
