@@ -46,8 +46,8 @@ checked, warned or judged, are in [AGENTS.md](../AGENTS.md#fixes-are-invariants)
   `apps/catalog/tests/bar-sweep.spec.ts`) checks a bar stays one line with nothing cut off or
   overlapping at every width. The failing test a bug needs is usually one more case in a sweep.
   Catalog view helpers live in `apps/catalog/tests/views-helpers.ts`.
-- **Tests that count run in CI.** CI runs `npm test` and the checks, not the Playwright specs; a
-  PR that relies on a spec says so and pastes the run.
+- **Tests that count run in CI** (the jobs in `.github/workflows`). If a test the PR relies on
+  doesn't, the PR says so and pastes the local run.
 - **One issue per PR.** Unrelated tuning gets its own issue.
 - **Names grow with scope.** A single letter (`i`, `el`, `r`) only in a scope a few lines long;
   a name read far from where it's set says what it holds.

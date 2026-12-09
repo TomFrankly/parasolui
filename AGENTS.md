@@ -84,13 +84,12 @@ issue, the PR and the commit message, never in the code. Details and the review 
   Playwright helpers for the catalog's views live in `apps/catalog/tests/views-helpers.ts`; add
   to it rather than copying a helper into a spec. A new single-purpose test needs a sentence in
   the PR on why no general check covers it. Judgment.
-- **A test a PR relies on runs in CI.** CI runs `npm test`, `npm run check` and `npm run
-  check:design`; Playwright specs don't run there yet, so a PR whose evidence is a spec says so in
-  its body and pastes the local run. Judgment.
+- **A test a PR relies on runs in CI** (the jobs in `.github/workflows`). If it doesn't, the PR
+  says so and pastes the local run. Judgment.
 - **A PR does only what its issue asks.** Tuning or cleanup you notice along the way gets its own
   issue. Judgment.
 - **Names grow with scope.** Single letters (`i`, `el`, `r`) only in a scope a few lines long.
-  Judgment until ESLint lands; then checked by ESLint's `id-length` with those exceptions.
+  Judgment.
 - **Fix at the lowest rung** of the fix ladder: the code's shape or a component, then a type, then
   a lint or a shared test, then a written rule. See
   [docs/process.md](docs/process.md#the-fix-ladder). Judgment.
