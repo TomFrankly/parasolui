@@ -152,7 +152,7 @@
 	const rowEstimate = () => (rows.inline ? 36 : oneLine ? 40 : rows.lines === 3 ? 86 : vm.fields.length > 1 ? 58 : 40)
 	const win = new RowWindow(
 		() => flat.items,
-		// A group heading is 34px in the layout (its 28px button and the 6px under it, .dv-ghead).
+		// 34: a group heading's layout height (.dv-ghead).
 		(it) => (it.kind === 'row' ? rowEstimate() : it.kind === 'head' ? 34 : 36),
 		{ positional: () => (positional ? { count: vm.order.length, at: itemAt, indexOf: (key: string) => vm.order.indexOf(key.slice(1)), estimate: rowEstimate() } : null) },
 	)
@@ -339,9 +339,7 @@
 		position: sticky;
 		top: calc(-1 * var(--parasol-space-3));
 		z-index: 2;
-		/* A little of the background around it, so rows scrolling under it don't touch its text. Above,
-		   it's pulled back over the space before it; below, it takes its own room, since pulled back
-		   there it would draw over the top of the row under it (its hover fill, issue #29). */
+		/* Background around it keeps scrolled rows off its text; it takes its own room below so it never covers the row under it. */
 		padding-block: var(--parasol-space-1-5);
 		margin-block-start: calc(-1 * var(--parasol-space-1-5));
 		background: var(--background);
