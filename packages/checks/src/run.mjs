@@ -239,6 +239,7 @@ export function check(root, opts = {}) {
 	options.inputsEllipsis = [...texts].some(([rel, text]) => givesInputsEllipsis(rel, text)) || all.some((rel) => !texts.has(rel) && givesInputsEllipsis(rel, readFileSync(join(config.root, rel), 'utf8')))
 	let findings = lintTexts(config, texts, options)
 	if (opts.only) findings = findings.filter((f) => opts.only.includes(f.lint))
+	if (!diff) findings = findings.filter((f) => !lintById.get(f.lint).diff)
 
 	const baseline = loadBaseline(config)
 	let failing

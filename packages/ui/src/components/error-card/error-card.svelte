@@ -1,5 +1,5 @@
 <!--
-  Something failed and the person's work is safe (#132, Errors that keep your work): what happened,
+  Something failed and the person's work is safe: what happened,
   that it will try again on its own ("Trying again in 4s", backing off 2, 4, 8, 16, 30 seconds),
   Retry to try now, and Copy details (the error, its ID and when) for a bug report. For a failed
   load in a pane, a dialog's failed step, a view's error. While a try runs it says "Trying again…".

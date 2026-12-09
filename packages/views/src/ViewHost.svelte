@@ -583,7 +583,7 @@
 		return () => clearTimeout(t)
 	})
 	const isSlow = $derived(busy && (slow ?? late))
-	// The skeleton keeps the spinner timing rules (flourish #29): it shows only once a first load has
+	// The skeleton keeps the spinner timing rules (the `delay-spinner` flourish): it shows only once a first load has
 	// lasted 300ms, and once shown it stays at least 500ms, so a quick load never flashes it.
 	const firstLoad = $derived(busy && !vm.source.rows.length)
 	// svelte-ignore state_referenced_locally

@@ -1,0 +1,31 @@
+name: Task
+description: A change or an addition. Say what will be true when it's done, and what keeps it true.
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What
+      description: The change, and why it's wanted.
+    validations:
+      required: true
+  - type: input
+    id: invariant
+    attributes:
+      label: Invariant
+      description: What must always be true once it's done, in one sentence.
+      placeholder: Every menu is as wide as its widest option.
+    validations:
+      required: true
+  - type: textarea
+    id: enforced
+    attributes:
+      label: Where it's enforced
+      description: What will keep it true, at the lowest rung of the fix ladder (docs/process.md) that works.
+      placeholder: "The component's shape / a type / a parasol-check lint / a shared sweep / a written rule"
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: What a reviewer checks to call it done.

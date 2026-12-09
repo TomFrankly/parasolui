@@ -246,13 +246,8 @@
 	--parasol-segment-padding-y: calc(var(--spacing) * (1 + var(--parasol-control-shift) / 2));
 }
 
-/*
- * Hold to confirm (flourish #22, src/hold-confirm.ts; Button's and DropdownMenu.Item's
- * `holdToConfirm`): a fill sweeps across the control while it is held, over the hold's own time
- * (--parasol-hold-ms, not a motion token: under reduced motion the fill still runs, since it is the
- * information), and drains back when let go early. The fill is a background image over the
- * control's own colour, so it needs no extra element.
- */
+/* Hold to confirm (src/hold-confirm.ts): the fill runs on --parasol-hold-ms, not a motion token,
+   so it still runs under reduced motion, since it is the information. */
 [data-slot][data-parasol-hold] {
 	--parasol-hold-fill: color-mix(in oklch, currentColor 22%, transparent);
 	background-image: linear-gradient(var(--parasol-hold-fill), var(--parasol-hold-fill));

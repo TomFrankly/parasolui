@@ -33,15 +33,15 @@
 	);
 	// Parasol UI: data-variant and data-size let design-system layers (tact.css) find a kind of button.
 
-	// Parasol UI: `status` (flourish #20, button-states). The spinner keeps the spinner timing rules
-	// (#29, useDelayedBusy): nothing for a quick wait, at least 500ms once shown. A pending button
+	// Parasol UI: `status` (the `button-states` flourish). The spinner keeps the spinner timing rules
+	// (useDelayedBusy): nothing for a quick wait, at least 500ms once shown. A pending button
 	// is aria-disabled and aria-busy from the first moment, drawn or not.
 	const pending = $derived(status === "pending");
 	const busy = useDelayedBusy(() => pending);
 	const shown = $derived(busy.current ? "pending" : status === "pending" ? "idle" : (status ?? "idle"));
 	const iconOnly = $derived(typeof size === "string" && size.startsWith("icon"));
 
-	// Parasol UI: `disabledReason` (#127): the button stays focusable and hoverable, so its tooltip can
+	// Parasol UI: `disabledReason`: the button stays focusable and hoverable, so its tooltip can
 	// say why. aria-disabled instead of `disabled`, and its clicks don't run.
 	const blocked = $derived(!!disabledReason || pending);
 	/** An icon button's tooltip names it, so the reason goes under its name. */
@@ -140,7 +140,7 @@
 {/if}
 
 <style>
-	/* Button states (flourish #20). The shown label fades and rises in; the others are hidden
+	/* Button states (the `button-states` flourish). The shown label fades and rises in; the others are hidden
 	   (visibility), so they take their room but aren't read. */
 	.parasol-button-states {
 		display: inline-grid;

@@ -295,7 +295,6 @@ describe('the lints any repo gets', () => {
 	})
 
 	it('count every kit stylesheet that brings scrollbars or the input ellipsis, parasol-one-theme.css too', () => {
-		// An app may load parasol-one-theme.css; the check knew only parasol.css and flagged every scroller.
 		expect(stylesScrollbars("@import '@parasolui/ui/styles/parasol-one-theme.css';")).toBe(true)
 		expect(givesInputsEllipsis('src/main.ts', "import '@parasolui/ui/styles/parasol-one-theme.css'")).toBe(true)
 		expect(stylesScrollbars("@import '@parasolui/ui/styles/kit.css';")).toBe(false)
@@ -791,5 +790,62 @@ describe('field-height', async () => {
 		expect(lines(`<Button class="h-6">x</Button>`)).toEqual([])
 		expect(lines(`/* field-ok: a time code that edits in place in a 24px caption row */\n.tc :global(.parasol-time-field) { height: var(--parasol-control-h-sm); }`, 'src/a.css')).toEqual([])
 		expect(lines(`<Input class="h-6" />`, 'src/Settings.test.svelte')).toEqual([])
+	})
+})
+
+describe('comment-history (rule 116)', async () => {
+	const { historyComments } = await import('./src/comments.mjs')
+	const whats = (rel: string, text: string) => historyComments(rel, text).map((f: { line: number; what: string }) => `${f.line} ${f.what}`)
+	it('flags an issue or PR number in a comment, in every kind of file the lints read', () => {
+		expect(whats('src/a.ts', '// Keeps the heading off the row below (#32).\nconst a = 1')).toEqual(['1 "#32" in a comment'])
+		expect(whats('src/a.ts', 'const a = 1\n/**\n * Fixes issue 12: the menu closed.\n */')).toEqual(['3 "issue 12" in a comment'])
+		expect(whats('src/a.css', '/* See https://github.com/o/r/pull/40 */\n.a { color: red; }')).toEqual(['1 "/pull/40" in a comment'])
+		expect(whats('src/A.svelte', '<script>\n\t// PR 33\n</script>\n<!-- #7 -->\n<style>\n\t/* #8 */\n</style>')).toEqual(['2 "PR 33" in a comment', '4 "#7" in a comment', '6 "#8" in a comment'])
+	})
+	it('flags the wrong value kept beside the right one', () => {
+		expect(whats('src/a.css', '.h {\n\t/* 10px, not 12, so it clears the row */\n\theight: 10px;\n}')).toEqual(['2 ", not 12" in a comment'])
+		expect(whats('src/a.ts', '// The pill sits flush (it used to be indented).')).toEqual(['1 "used to be" in a comment'])
+	})
+	it('flags an issue number in a test name, in tests only', () => {
+		expect(whats('src/a.test.ts', "it('keeps the heading off the row (#32)', () => {})")).toEqual(['1 "#32" in a test name'])
+		expect(whats('src/a.ts', "const label = 'Issue #32'")).toEqual([])
+		expect(whats('src/a.test.ts', "const cases = [\n\t['test(\"Order #1234\")', 'true'],\n]")).toEqual([])
+	})
+	it('passes rule numbers, colors, strings, contrasts that are not corrections, and history-ok', () => {
+		expect(whats('src/a.css', '/* Rule 24: dark mode is #242424, not #333; #000 */\n.a {}')).toEqual([])
+		expect(whats('src/a.ts', "// Checked by shape, not `instanceof`.\nconst s = '// #12'\nconst r = /#12/")).toEqual([])
+		expect(whats('src/a.ts', '// history-ok: quotes the spec, whose section is #4\n// Section #4 of the spec.')).toEqual([])
+	})
+	it('is part of every run, kit or not, and fails it', () => {
+		expect(ids('src/a.ts', '// #32')).toContain('comment-history')
+		expect(LINTS.find((l: { id: string }) => l.id === 'comment-history').level).toBe('error')
+	})
+})
+
+describe('long-comment (rule 116)', async () => {
+	const { comments, longComments, LONG_COMMENT_LINES } = await import('./src/comments.mjs')
+	const lines = (n: number, start = '// ') => Array.from({ length: n }, () => `${start}why`).join('\n')
+	const block = (n: number) => `// The module.\nexport const a = 1\n${lines(n)}\nexport const b = 2`
+	it('counts the lines of text in a block, line comments on following lines as one', () => {
+		expect(comments('src/a.ts', '// one\n// two\nconst a = 1 // three\n// four').map((c: { line: number; lines: number }) => `${c.line}:${c.lines}`)).toEqual(['1:2', '3:1', '4:1'])
+		expect(longComments('src/a.ts', block(LONG_COMMENT_LINES))).toEqual([])
+		expect(longComments('src/a.ts', block(LONG_COMMENT_LINES + 1))).toEqual([{ line: 3, what: 'long comment: "why"' }])
+	})
+	it("leaves a module's or an API's doc alone", () => {
+		expect(longComments('src/a.ts', `${lines(LONG_COMMENT_LINES + 1)}\nexport const a = 1\n/**\n${lines(LONG_COMMENT_LINES + 1, ' * ')}\n */\nexport const b = 2`)).toEqual([])
+	})
+	it('warns only on a comment a change adds, never over the whole tree', () => {
+		const root = mkdtempSync(join(tmpdir(), 'parasol-check-long-'))
+		const git = (...args: string[]) => execFileSync('git', ['-c', 'user.email=t@example.com', '-c', 'user.name=t', ...args], { cwd: root, stdio: 'pipe' })
+		mkdirSync(join(root, 'src'))
+		writeFileSync(join(root, 'src/a.ts'), block(LONG_COMMENT_LINES + 2))
+		git('init', '-q')
+		git('add', '-A')
+		git('commit', '-qm', 'start')
+		expect(check(root).warnings).toEqual([])
+		writeFileSync(join(root, 'src/b.ts'), block(LONG_COMMENT_LINES + 1))
+		writeFileSync(join(root, 'src/a.ts'), block(LONG_COMMENT_LINES + 1))
+		expect(check(root, { changed: 'HEAD' }).warnings.map((f: { file: string; lint: string }) => `${f.file} ${f.lint}`)).toEqual(['src/b.ts long-comment'])
+		rmSync(root, { recursive: true, force: true })
 	})
 })

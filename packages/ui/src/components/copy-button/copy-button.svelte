@@ -1,6 +1,6 @@
 <script lang="ts">
 	/**
-	 * Parasol UI: one copy button for the kit (polish gallery #19). An icon button that copies `text`,
+	 * Parasol UI: one copy button for the kit. An icon button that copies `text`,
 	 * confirms with the app's "Copied" tooltip (confirmTooltip) and tells the caller (`oncopy`).
 	 *
 	 * With the `copy-morph` flourish on (src/design-system/flourishes/copy-morph.json, off by
@@ -119,7 +119,7 @@
 {/if}
 
 <style>
-	/* Copy → check (flourish #19). The three icons share one grid cell, so nothing reflows. */
+	/* Copy → check (the `copy-morph` flourish). The three icons share one grid cell, so nothing reflows. */
 	.copy-morph {
 		display: grid;
 		place-items: center;

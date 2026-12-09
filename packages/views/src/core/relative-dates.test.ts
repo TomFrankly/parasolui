@@ -1,7 +1,7 @@
 // Relative dates in date filters: "is before One month ago", "is within
 // Past week". Worked out on the viewer's own calendar with an injected clock, around midnight and
 // across a change to and from summer time, in a zone west of UTC (where a day read as UTC midnight
-// falls on the day before: the bug the Ultimate Brain spike hit).
+// falls on the day before).
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import type { Field, FilterItem, FilterRule } from '.'
 import { dateRange, dateRangeName, dayOf, fixedDates, isRelativeDate, makeView, MAX_SPAN_COUNT, pageQueryOf, readSpan, relativeDay, relativeSpan, relativeSpanLabel, relativeSpanName, ruleApplies, runQuery, spanName, TYPES, RELATIVE_DAYS, RELATIVE_SPANS } from '.'

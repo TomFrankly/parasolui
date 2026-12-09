@@ -63,7 +63,7 @@ export interface MenuState {
 }
 
 /**
- * A mark is on when all of the selection has it (Bifocal #89): text it could go on but doesn't have
+ * A mark is on when all of the selection has it: text it could go on but doesn't have
  * it turns it off, as in Notion and Google Docs. Spaces alone don't count, the same as `toggle`
  * (prosemirror-commands' toggleMark), so the button says what pressing it would do.
  */

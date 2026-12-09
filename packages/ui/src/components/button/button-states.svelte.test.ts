@@ -1,5 +1,4 @@
-// Button `status` (#20), `disabledReason` (#127), `holdToConfirm` (#22) and the spinner
-// timing rules it keeps (#29, useDelayedBusy).
+// Button `status`, `disabledReason`, `holdToConfirm` and the spinner timing it keeps (useDelayedBusy).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte'
 import { flushSync, tick } from 'svelte'

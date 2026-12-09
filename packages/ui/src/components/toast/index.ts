@@ -1,6 +1,5 @@
-// Parasol UI: our own component, not shadcn-svelte CLI output (shadcn's toast is Sonner). Built from the
-// Polish gallery's #133 Toasts that stack, #23 Undo instead of confirm and #132 Errors that keep
-// your work: a neutral card with a coloured status icon. See docs/shadcn.md (Toasts).
+// Parasol UI: our own component, not shadcn-svelte CLI output (shadcn's toast is Sonner). A toast stack
+// with Undo in place of a confirm and errors that keep your work: a neutral card with a coloured status icon. See docs/shadcn.md (Toasts).
 import Toaster from "./toaster.svelte";
 import Toast from "./toast.svelte";
 

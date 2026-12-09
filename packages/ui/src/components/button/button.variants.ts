@@ -74,7 +74,7 @@ export type ButtonProps = WithElementRef<HTMLButtonAttributes> &
 		/** Parasol UI: "parasol" drops the kit classes; the caller passes the whole look as `class`. */
 		look?: "kit" | "parasol";
 		/**
-		 * Parasol UI: what the button's action is doing (flourish #20). The button keeps its width in every
+		 * Parasol UI: what the button's action is doing (the `button-states` flourish). The button keeps its width in every
 		 * state. `pending` shows a spinner after 300ms (and keeps it at least 500ms) and blocks
 		 * clicks; `done` draws a check; `error` shows Retry with a shake, and a click runs `onclick`
 		 * again. Pass `"idle"` rather than leaving it out while the button can change state.
@@ -87,14 +87,14 @@ export type ButtonProps = WithElementRef<HTMLButtonAttributes> &
 		/** Parasol UI: the error state's text. Default "Retry". */
 		errorLabel?: string;
 		/**
-		 * Parasol UI: why the button can't be used now (#127, design rule 57). It greys out but stays
+		 * Parasol UI: why the button can't be used now (design rule 57). It greys out but stays
 		 * focusable, with aria-disabled, the reason as its tooltip and its accessible description,
 		 * and clicks that don't run.
 		 */
 		disabledReason?: string;
 		/**
 		 * Parasol UI: run `onclick` only after the button is held for 1s (or this many ms), instead of
-		 * asking in a dialog (#22). For destructive actions; label it "Hold to delete".
+		 * asking in a dialog. For destructive actions; label it "Hold to delete".
 		 */
 		holdToConfirm?: boolean | number;
 	};

@@ -73,7 +73,7 @@ describe('ViewHost loading', () => {
 		expect(screen.queryByTestId('view-skeleton')).toBeNull()
 	})
 
-	it('keeps the spinner timing rules: drawn only after 300ms, then held at least 500ms (#29)', async () => {
+	it('keeps the spinner timing rules: drawn only after 300ms, then held at least 500ms', async () => {
 		vi.useFakeTimers()
 		const props = $state({ source: new MemorySource(FIELDS, []), view: viewOf('list'), loading: true })
 		render(ViewHost, props)

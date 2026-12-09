@@ -8,10 +8,18 @@
 
 <!-- The problem it solves, or the issue it closes. -->
 
+**Invariant:** <!-- What must always be true now, in one sentence: "a group heading never covers the row below it". -->
+
 ## Evidence
 
 <!-- Test output. For anything visible, a screenshot from a check that ran the app.
 For a bug: the test that fails without the fix, with its output before and after. -->
+
+## Checklist
+
+- [ ] No history in code: no issue or PR number, old value or old behavior in code, comments, test names or UI text.
+- [ ] Comments say a non-obvious why, in one line.
+- [ ] Tests extend a shared sweep or a lint, or the Evidence says why no general check covers this.
 
 ## Risk
 

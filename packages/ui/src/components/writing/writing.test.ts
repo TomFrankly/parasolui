@@ -161,7 +161,7 @@ describe('writing settings', () => {
 	it('Paper Color and Paper Background line up with the other rows, and their choices have the rows’ color', async () => {
 		render(MenuFixture, { paper: true })
 		const tone = await screen.findByTestId('writing-paper-tone')
-		// No inset: they sit at the same left edge as Paper Mode (they used to be indented).
+		// No inset: they sit at the same left edge as Paper Mode.
 		expect(tone.hasAttribute('data-inset')).toBe(false)
 		expect(screen.getByTestId('writing-paper-desk').hasAttribute('data-inset')).toBe(false)
 		await fireEvent.click(tone)

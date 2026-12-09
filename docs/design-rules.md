@@ -2642,3 +2642,25 @@ nothing. Notion's pages have no such line.
 **Do instead:** let space do it. `ItemPage`'s text sits one column gap (`--parasol-space-5`) under
 whatever is above it; `PageTabsBody`'s tabs mark the picked one with its fill, with no underline
 under the row, and the Content tab's text starts the same gap under them.
+
+## 116. Code says what is true, not how it got there
+
+A fix states and enforces an invariant ("a group heading never covers the row below it"), not
+the mistake it corrects. No code, comment, test name or UI text mentions the wrong value, the old
+behavior, or an issue or PR number. A comment says a non-obvious why in one line; a longer block
+is for a module's or an API's doc. *(2026-12-09, from a review of a two-line fix that shipped
+with comments retelling the bug and its issue number.)*
+
+**Why:** a comment that tells the story of a bug ("was 12px, now 10") is out of date the moment
+it lands, and every reader pays for it. The history is kept where it belongs: the issue, the PR
+and the commit message, which `git blame` reaches from any line.
+
+**Do:** write what must stay true and why, in a line: "One row tall, so it never covers the row
+below." Leave out "Fixes #32", "not 12", "used to be". Name the thing a reference points at
+(the `delay-spinner` flourish, design rule 57) rather than a number that needs a lookup.
+
+**Enforced by:** parasol-check's `comment-history` (error), which flags an issue or PR number or
+link, "…, not <number>" and "used to be" in a comment or a test name; a real exception (an
+outside spec's own numbering) takes a `history-ok: <reason>` comment. `long-comment` (warning,
+only in a `--changed` run) flags a new comment of more than three lines that isn't a module's or
+an API's doc; a real exception takes `long-comment-ok: <reason>` in the comment.

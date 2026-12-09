@@ -1,4 +1,4 @@
-// Spinner timing (flourish #29): nothing before 300ms; once shown, at least 500ms.
+// Spinner timing: nothing before 300ms; once shown, at least 500ms.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BUSY_DELAY_MS, BUSY_MIN_VISIBLE_MS, DelayedBusy } from './delayed-busy.svelte'
 

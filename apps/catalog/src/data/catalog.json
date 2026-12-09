@@ -5968,6 +5968,17 @@
 			"origin": "Parasol UI"
 		},
 		{
+			"id": "rule:116",
+			"kind": "rule",
+			"number": 116,
+			"name": "Code says what is true, not how it got there",
+			"group": "Checked by a script",
+			"summary": "A fix states and enforces an invariant (\"a group heading never covers the row below it\"), not the mistake it corrects. No code, comment, test name or UI text mentions the wrong value, the old behavior, or an issue or PR number. A comment says a non-obvious why in one line; a longer block is for a module's or an API's doc.",
+			"date": "2026-12-09",
+			"body": "A fix states and enforces an invariant (\"a group heading never covers the row below it\"), not\nthe mistake it corrects. No code, comment, test name or UI text mentions the wrong value, the old\nbehavior, or an issue or PR number. A comment says a non-obvious why in one line; a longer block\nis for a module's or an API's doc. *(2026-12-09, from a review of a two-line fix that shipped\nwith comments retelling the bug and its issue number.)*\n\n**Why:** a comment that tells the story of a bug (\"was 12px, now 10\") is out of date the moment\nit lands, and every reader pays for it. The history is kept where it belongs: the issue, the PR\nand the commit message, which `git blame` reaches from any line.\n\n**Do:** write what must stay true and why, in a line: \"One row tall, so it never covers the row\nbelow.\" Leave out \"Fixes #32\", \"not 12\", \"used to be\". Name the thing a reference points at\n(the `delay-spinner` flourish, design rule 57) rather than a number that needs a lookup.\n\n**Enforced by:** parasol-check's `comment-history` (error), which flags an issue or PR number or\nlink, \"…, not <number>\" and \"used to be\" in a comment or a test name; a real exception (an\noutside spec's own numbering) takes a `history-ok: <reason>` comment. `long-comment` (warning,\nonly in a `--changed` run) flags a new comment of more than three lines that isn't a module's or\nan API's doc; a real exception takes `long-comment-ok: <reason>` in the comment.",
+			"origin": "Parasol UI"
+		},
+		{
 			"id": "theme:light",
 			"kind": "theme",
 			"theme": "light",
@@ -8459,6 +8470,50 @@
 				"file": "StatusBar.svelte",
 				"bad": "<footer class=\"status\">…</footer>\n\n<style>\n\t.status {\n\t\tdisplay: flex;\n\t\talign-items: center;\n\t\tmin-height: calc(var(--parasol-control-h-md) + var(--parasol-inset) / 2);\n\t}\n</style>",
 				"good": "<footer class=\"status\">…</footer>\n\n<style>\n\t.status {\n\t\tdisplay: flex;\n\t\talign-items: center;\n\t\theight: var(--parasol-pane-foot-h);\n\t}\n</style>"
+			},
+			"origin": "Parasol UI"
+		},
+		{
+			"id": "check:comment-history",
+			"kind": "check",
+			"name": "Code says what is true, not how it got there",
+			"group": "In the code",
+			"summary": "State the invariant, not the mistake: drop the issue or PR number and the old wrong value from the comment or test name, and keep the one-line why. The history belongs in the issue, the PR and the commit message, where `git blame` finds it. A real exception (quoting an outside spec's numbering) takes a `history-ok: <reason>` comment.",
+			"rules": [
+				116
+			],
+			"check": {
+				"source": "code",
+				"id": "comment-history",
+				"level": "error",
+				"kit": false
+			},
+			"sample": {
+				"file": "GroupHeading.svelte",
+				"bad": "<style>\n\t/* Fixes #32: the heading was 12px too tall and covered the next row, so it's 28px, not 40. */\n\t.heading {\n\t\theight: 28px;\n\t}\n</style>",
+				"good": "<style>\n\t/* One row tall, so it never covers the row below. */\n\t.heading {\n\t\theight: var(--row-h);\n\t}\n</style>"
+			},
+			"origin": "Parasol UI"
+		},
+		{
+			"id": "check:long-comment",
+			"kind": "check",
+			"name": "A comment is one line of why",
+			"group": "In the code",
+			"summary": "Say the non-obvious why in a line; don't restate the code or tell its story. A longer block is for a module's or an API's doc. Reported only for what a change adds (`--changed`). A real exception takes `long-comment-ok: <reason>` in the comment.",
+			"rules": [
+				116
+			],
+			"check": {
+				"source": "code",
+				"id": "long-comment",
+				"level": "warn",
+				"kit": false
+			},
+			"sample": {
+				"file": "list.ts",
+				"bad": "import { rowHeight } from './rows'\n\n// The heading used to sit over the first row when the list scrolled.\n// We tried z-index first, but the hover fill still bled through.\n// Then we measured the row, which was slow on long lists.\n// Now the heading takes the row's height, which fixes it.\nexport const headingHeight = rowHeight",
+				"good": "import { rowHeight } from './rows'\n\n// One row tall, so it never covers the row below.\nexport const headingHeight = rowHeight"
 			},
 			"origin": "Parasol UI"
 		},

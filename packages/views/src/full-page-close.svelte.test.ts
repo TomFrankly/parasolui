@@ -1,6 +1,4 @@
-// A row opened as a full page closes: Back cleared the opened row, and the page's
-// block read the id of a row that was no longer there before it was torn down, so closing threw
-// and the page stayed open.
+// A row opened as a full page closes, even though Back clears the row before the page is torn down.
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/svelte'
 import { createRawSnippet, flushSync, tick } from 'svelte'

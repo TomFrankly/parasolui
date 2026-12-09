@@ -56,3 +56,26 @@ Run `npm test`, `npm run check` and `npm run check:design`. All three must pass.
 - **Svelte 5 runes, TypeScript, tabs.** Judgment.
 - **Write plainly**, without the patterns in Wikipedia's "Signs of AI writing". Judgment.
 - **One PR per issue; the agent that wrote a PR doesn't review it.** Judgment.
+
+## Fixes are invariants
+
+A fix states what must always be true and makes it true. The story of the mistake goes in the
+issue, the PR and the commit message, never in the code. Details and the review checklist:
+[docs/process.md](docs/process.md#fixes-are-invariants).
+
+- **Corrections become invariants.** No code, comment, test name or UI text mentions the wrong
+  value, the old behavior, or an issue or PR number. Checked by: `parasol-check`
+  (`comment-history`, design rule 116) for issue and PR numbers, "…, not <number>" and "used to
+  be" in comments and test names. Other ways of telling the history, and UI text: judgment.
+- **Comments say a non-obvious why, in one line.** No restating the code, no history. Warned by:
+  `parasol-check --changed` (`long-comment`) for a new comment over three lines that isn't a
+  module's or an API's doc. Judgment otherwise.
+- **Tests check classes, not incidents.** Extend a shared invariant sweep ("nothing covers a
+  hovered row", "no menu text overflows") or add a lint before writing a new spec file. A new
+  single-purpose test needs a sentence in the PR on why no general check covers it. Shared
+  Playwright helpers live in one place. Judgment (the reviewer checklist).
+- **Names grow with scope.** Single letters (`i`, `el`, `r`) only in a scope a few lines long.
+  Judgment until ESLint lands (#19); then checked by ESLint's `id-length` with those exceptions.
+- **Fix at the lowest rung** of the fix ladder: the code's shape or a component, then a type, then
+  a lint or a shared test, then a written rule. See
+  [docs/process.md](docs/process.md#the-fix-ladder). Judgment.

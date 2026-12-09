@@ -14,7 +14,8 @@ repo's own rules are in [AGENTS.md](../AGENTS.md).
 4. **Evidence.** Fill in What, Why, Evidence and Risk in the PR template. Evidence is test
    output, and for anything visible, a screenshot from a check that actually ran the app.
 5. **CI, then a review by someone who didn't write it.** The agent that wrote a PR never reviews
-   it. The reviewer reads the diff without being told what to conclude.
+   it. The reviewer reads the diff without being told what to conclude, and checks what
+   [Review](#review) lists.
 6. **The maintainer reviews by risk and squash-merges.** Dependencies, workflows, publishing and
    anything that runs with secrets get a close read. UI changes get a lighter one.
 7. **No auto-merge.** It's off for the repo. It may be turned on later for one kind of change at
@@ -24,6 +25,28 @@ repo's own rules are in [AGENTS.md](../AGENTS.md).
 
 Every bug fix adds a test that fails without the fix and passes with it. The PR shows both runs.
 If a test truly can't be written (a timing issue no test can reproduce), the PR says why.
+
+## Fixes are invariants
+
+A fix states an invariant ("a group heading never covers the row below it") and makes it true.
+It doesn't describe the mistake. Write the issue that way from the start: the templates ask for
+the **Invariant** (what must always be true) and **Where it's enforced**.
+
+- **No history in code.** No code, comment, test name or UI text mentions the wrong value, the
+  old behavior, or an issue or PR number. The history lives in the issue, the PR and the commit
+  message, and `git blame` leads there from any line.
+- **One-line comments.** A comment says a non-obvious why. It doesn't restate the code or tell
+  how the code got there. A longer block is only for a module's or an API's doc.
+- **Tests check classes, not incidents.** Prefer extending a shared invariant sweep ("nothing
+  covers a hovered row" across the catalog's views, "no menu text overflows") or a lint over a
+  new spec file. The failing test a bug needs is usually one more case in a sweep. A new
+  single-purpose test needs a sentence in the PR on why no general check covers it. Shared
+  Playwright helpers live in one place.
+- **Names grow with scope.** A single letter (`i`, `el`, `r`) only in a scope a few lines long;
+  a name read far from where it's set says what it holds.
+
+`parasol-check` checks the first two (`comment-history` fails a run; `long-comment` warns in a
+`--changed` run). The rest are for the reviewer.
 
 ## The fix ladder
 
@@ -40,6 +63,19 @@ at the highest step that works:
 The PR that fixes it says which step it used under **Prevention**. Steps 1 to 3 leave nothing to
 remember: the mistake can't be written, or CI fails on it. Steps 4 and 5 rely on judgment, so a
 written rule should later get an eval that shows it changes what agents do.
+
+## Review
+
+The reviewer reads the diff cold and checks, besides whether it works:
+
+- **The invariant.** The PR names what must always be true, and the change makes it true at the
+  lowest rung of the fix ladder that works.
+- **No history in code.** No issue or PR number, old value or old behavior in code, comments,
+  test names or UI text.
+- **Comments** say a non-obvious why in a line, or are deleted.
+- **Tests** extend a shared sweep or a lint; a new single-purpose test comes with the PR's reason
+  why no general check covers it.
+- **Names** fit their scope: no single letters outside a few lines.
 
 ## Rules are checked or judged
 

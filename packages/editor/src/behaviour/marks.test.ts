@@ -9,7 +9,7 @@ describe('mark keys', () => {
 	const cases: Case[] = [
 		['Mod+B makes the selection bold', doc(p('a<a>bc<b>d')), 'Mod-b', doc(p('a<a>', strong('bc'), '<b>d'))],
 		['Mod+B again takes it off', doc(p('a<a>', strong('bc'), '<b>d')), 'Mod-b', doc(p('a<a>bc<b>d'))],
-		// Notion and Google Docs make it all bold; bold comes off only when all of it is bold (Bifocal #89).
+		// Notion and Google Docs make it all bold; bold comes off only when all of it is bold.
 		['Mod+B on part-bold text makes it all bold', doc(p('<a>a', strong('b'), 'c<b>')), 'Mod-b', doc(p('<a>', strong('abc'), '<b>'))],
 		['Mod+B on part-bold text across blocks makes it all bold', doc(p('<a>a'), p(strong('b<b>'))), 'Mod-b', doc(p('<a>', strong('a')), p(strong('b<b>')))],
 		['Mod+Shift+X strikethrough too (Slack’s and Bear’s key)', doc(p('<a>ab<b>')), 'Mod-Shift-x', doc(p('<a>', strike('ab'), '<b>'))],
