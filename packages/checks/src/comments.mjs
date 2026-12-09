@@ -44,7 +44,7 @@ export function comments(rel, text) {
 
 /** An issue or PR number, or a link to one; `#0…`, `#333` and six digits are colors. */
 const REFERENCE = /(?<![\w&#/])#(?!(?<d>\d)\k<d>{2,3}(?![\w-]))[1-9]\d{0,4}(?![\w-])|\b(?:[Ii]ssue|PR|[Pp]ull request)s?\s+#?\d+\b|\/(?:issues|pull)\/\d+/g
-/** The wrong value or the old behavior, kept beside the right one: "12px, not 10", "used to be". */
+/** The wrong value or the old behavior, kept beside the right one. */
 const OLD_VALUE = /[,(;—–]\s*not\s+(?:the\s+)?\d[\d.]*(?:px|rem|em|ms|s|%|:1)?(?![\w.])|\b(?:used to be|was previously|formerly)\b/gi
 const HISTORY_OK = /history-ok:\s*\S/
 const TEST_FILE = /\.(?:test|spec)\.(?:svelte\.)?[cm]?[tj]s$/

@@ -41,8 +41,8 @@
 	});
 </script>
 
-<!-- Parasol UI: a checkbox or switch row keeps the menu open, since people flip several at a time
-	(issue #30); a radio row closes it. -->
+<!-- Parasol UI: a checkbox or switch row keeps the menu open, since people flip several at a time;
+	a radio row closes it. -->
 <DropdownMenuPrimitive.CheckboxItem
 	bind:ref
 	bind:checked
