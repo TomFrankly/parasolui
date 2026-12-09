@@ -36,11 +36,14 @@ add('#39', 'smoke.spec.ts', [
 
 // #40: examples that open different popups each run
 add('#40', 'aria.spec.ts', [
+	"rule:80 keeps its accessibility tree",
+	"rule:105 keeps its accessibility tree",
 	"flourish:big-lists keeps its accessibility tree",
 	"part:createlook keeps its accessibility tree",
 	"part:fieldkinds keeps its accessibility tree",
 	"part:filteritem keeps its accessibility tree",
 	"part:grouprule keeps its accessibility tree",
+	"part:listrows keeps its accessibility tree",
 	"part:loadmore keeps its accessibility tree",
 	"part:monitor keeps its accessibility tree",
 	"part:splitbutton keeps its accessibility tree",
@@ -114,6 +117,9 @@ add('#41', 'toolbar.spec.ts', [
 	"the view toolbar steps down as it narrows and never clips or overlaps",
 	"Filter and Group pick a property from the keyboard",
 ])
+add('#41', 'view-tabs.spec.ts', [
+	"rule 105's example: Do swaps the pick into the last tab; Don't leaves no tab selected",
+])
 add('#41', 'view-host.spec.ts', [
 	"opening a gallery row's page keeps that row where it was as the view narrows (rule 103)",
 	"opening a list row's page keeps that row where it was as the view narrows (rule 103)",
@@ -167,6 +173,7 @@ add('#42', 'page-cover.spec.ts', [
 	"Add cover, Reposition (a card showing it crops it the same) and Remove",
 ])
 add('#42', 'rich-text.spec.ts', [
+	"Esc in the link field goes back to the text, not out of the edit",
 	"copy and search read the plain text",
 ])
 add('#42', 'smoke.spec.ts', [

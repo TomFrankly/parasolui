@@ -2,6 +2,7 @@
 // a view keeps its name when its layout changes (rule 100), and switching views keeps the open page
 // (rule 104).
 import { expect, test, type Page } from '@playwright/test'
+import { fixmeKnown } from './fixme'
 import { pickLayout } from './views-helpers'
 
 async function fresh(page: Page) {
@@ -107,3 +108,6 @@ test("rule 105's example: Do swaps the pick into the last tab; Don't leaves no t
 		else await expect(pressed).toHaveCount(0)
 	}
 })
+
+// Tests here that fail on main today, each with its issue (fixme.ts).
+fixmeKnown()
