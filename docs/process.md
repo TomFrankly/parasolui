@@ -1,0 +1,61 @@
+# How we work
+
+How every change to Parasol UI gets made, by the maintainer, a contributor or an agent. The
+repo's own rules are in [AGENTS.md](../AGENTS.md).
+
+## The loop
+
+1. **An issue.** It says what's wrong or wanted and what "done" looks like. A small fix whose
+   test or screenshot proves it can skip the issue and go straight to a PR.
+2. **A branch.** Name it for its issue (`fix/12-gate-matcher`, `docs/15-process`). Agents work
+   in their own git worktree so changes never mix.
+3. **One PR per issue, and small issues.** If a change touches several unrelated things, split
+   the issue first.
+4. **Evidence.** Fill in What, Why, Evidence and Risk in the PR template. Evidence is test
+   output, and for anything visible, a screenshot from a check that actually ran the app.
+5. **CI, then a review by someone who didn't write it.** The agent that wrote a PR never reviews
+   it. The reviewer reads the diff without being told what to conclude.
+6. **The maintainer reviews by risk and squash-merges.** Dependencies, workflows, publishing and
+   anything that runs with secrets get a close read. UI changes get a lighter one.
+7. **No auto-merge.** It's off for the repo. It may be turned on later for one kind of change at
+   a time.
+
+## Bugs come with a failing test
+
+Every bug fix adds a test that fails without the fix and passes with it. The PR shows both runs.
+If a test truly can't be written (a timing issue no test can reproduce), the PR says why.
+
+## The fix ladder
+
+When a review comment or an agent mistake comes up a second time, stop fixing it by hand. Fix it
+at the highest step that works:
+
+1. **Change the code's shape** so the mistake can't be written: a narrower API, one component
+   instead of two that drift apart, deleting the old way.
+2. **A type** that makes the wrong thing fail to compile.
+3. **A check:** a `parasol-check` rule, a test, or a CI gate.
+4. **A written rule:** a line in `AGENTS.md`, or a skill.
+5. **Human review**, as the last resort.
+
+The PR that fixes it says which step it used under **Prevention**. Steps 1 to 3 leave nothing to
+remember: the mistake can't be written, or CI fails on it. Steps 4 and 5 rely on judgment, so a
+written rule should later get an eval that shows it changes what agents do.
+
+## Rules are checked or judged
+
+Every rule in `AGENTS.md` says how it's enforced: **checked by** a tool that fails CI, **warned
+by** a tool that only reports, or **judgment**. A warned or judged rule is a candidate for the fix
+ladder: if a tool could decide it, it should move up.
+
+## Dependencies
+
+Direct dependencies are pinned to exact versions, and nothing installs with scripts (`.npmrc`).
+New versions arrive only as Renovate PRs, merged by a person, at least 7 days after release.
+Security fixes skip the 7-day wait. Adding a dependency is a big ask: say why in the PR, and
+prefer packages that are widely used, maintained and have no install scripts.
+
+## Releases
+
+Releases run from `release.yml` when a GitHub release is published. The `npm` environment waits
+for the maintainer's approval, and packages publish with provenance through trusted publishing;
+there is no npm token.
