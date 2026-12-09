@@ -119,3 +119,18 @@ export function playlistCovers(playlists: MemoryRow[], videos: MemoryRow[]) {
 		if (first && p.values.cover == null) p.values.cover = thumbs.get(first) ?? null
 	}
 }
+
+/**
+ * A Project Gutenberg text as paragraphs: the part between its START and END lines (all of it when
+ * it has none), split at blank lines, each paragraph's hard-wrapped lines joined.
+ */
+export function bookParagraphs(text: string): string[] {
+	const lines = text.replace(/\r\n?/g, '\n').split('\n')
+	const start = lines.findIndex((l) => /^\*\*\* ?START OF (THE|THIS) PROJECT GUTENBERG/i.test(l))
+	const end = lines.findIndex((l) => /^\*\*\* ?END OF (THE|THIS) PROJECT GUTENBERG/i.test(l))
+	const body = lines.slice(start + 1, end > start ? end : lines.length).join('\n')
+	return body
+		.split(/\n[ \t]*\n+/)
+		.map((p) => p.replace(/\s*\n\s*/g, ' ').trim())
+		.filter(Boolean)
+}

@@ -14,13 +14,15 @@ import { formatValue, setRefResolver, type Field, type RefPeek } from '@parasolu
 import { knownEmbedUrl, setEmbeds, setMentionSource, setPlayback, type MentionHit } from '@parasolui/editor'
 import type { Item } from '@parasolui/ui/actions'
 import { choicesOf, COLLECTIONS, PAGES, byKey, byKind, type Collection, type Page, type Section } from './schema'
-import { dataProblem, fileProblems, filesOf, parseRows, playlistCovers, resolvePictures, type Index, type Manifest } from './links'
+import { bookParagraphs, dataProblem, fileProblems, filesOf, parseRows, playlistCovers, resolvePictures, type Index, type Manifest } from './links'
 
 /** Where the bench data is: the dev server's `/data`, or `BENCH_DATA_URL` when it's an address. */
 export const DATA: string = typeof __BENCH_DATA__ === 'string' ? __BENCH_DATA__ : './data'
 
 type Node = { type: string; attrs?: Record<string, unknown>; content?: Node[]; text?: string }
 const para = (text: unknown): Node[] => (typeof text === 'string' && text.trim() ? [{ type: 'paragraph', content: [{ type: 'text', text }] }] : [])
+
+const LOADING_TEXT = 'Loading the full text…'
 
 /** A row's page: a video's player (YouTube's loads only on play, a film's is a file) and the row's text, else none. */
 export function bodyOf(c: Collection, v: (field: string) => unknown): Node | null {
@@ -33,6 +35,7 @@ export function bodyOf(c: Collection, v: (field: string) => unknown): Node | nul
 		else if (file?.src) blocks.push({ type: 'video', attrs: { src: file.src, poster: file.poster ?? null, title: name } })
 	}
 	if (c.about) blocks.push(...para(v(c.about)))
+	if (c.key === 'books' && (v('text') as { src?: string } | null)?.src) blocks.push(...para(LOADING_TEXT))
 	return blocks.length ? { type: 'doc', content: [...blocks, { type: 'paragraph' }] } : null
 }
 
@@ -46,11 +49,33 @@ export class BenchSource extends MemorySource {
 		Object.defineProperty(this, 'removeRows', { value: undefined })
 	}
 	#byId: Map<string, MemoryRow> | null = null
+	#texts = new Set<string>()
 	override body(row: string) {
+		const own = super.body(row)
+		if (own) return own
 		// The row's data, not its cells: a film's `video` isn't a field it shows.
 		this.#byId ??= new Map(this.data.map((r) => [r.id, r]))
 		const values = this.#byId.get(row)?.values ?? {}
-		return super.body(row) ?? bodyOf(this.collection, (f) => values[f])
+		const doc = bodyOf(this.collection, (f) => values[f])
+		const text = (values.text as { src?: string } | null)?.src
+		if (doc && text && this.collection.key === 'books') void this.#loadText(row, text, doc)
+		return doc
+	}
+	/** A book's full text, fetched when its page first opens, put in place of the loading line. */
+	async #loadText(row: string, src: string, doc: Node) {
+		if (this.#texts.has(row)) return
+		this.#texts.add(row)
+		const before = (doc.content ?? []).filter((n) => n.content?.[0]?.text !== LOADING_TEXT && n.content?.length)
+		let rest: Node[]
+		try {
+			const res = await fetch(src)
+			if (!res.ok) throw new Error(String(res.status))
+			const paras = bookParagraphs(await res.text())
+			rest = [{ type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'Full text' }] }, ...paras.flatMap(para)]
+		} catch (e) {
+			rest = para(`Couldn’t load the full text (${(e as Error).message}).`)
+		}
+		this.setBody(row, { type: 'doc', content: [...before, ...rest] })
 	}
 }
 

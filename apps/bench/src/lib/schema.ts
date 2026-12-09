@@ -33,7 +33,7 @@ export type Collection = {
 	join?: boolean
 	/** Too big to fetch with the rest at start: loaded when a page showing it first opens. */
 	big?: boolean
-	/** Fields holding a file in the data (a film's video), made into addresses like pictures. */
+	/** Fields holding a file in the data (a film's video, a book's text), made into addresses like pictures. */
 	paths?: string[]
 	/** Values the app works out from each row's data as it loads (a video's length in minutes). */
 	prepare?: (values: Record<string, unknown>) => void
@@ -123,6 +123,7 @@ export const COLLECTIONS: Collection[] = [
 		kind: 'book',
 		peek: ['authors', 'issued', 'readingLevel'],
 		about: 'summary',
+		paths: ['text'],
 		fields: [
 			title('Title'),
 			image('cover', 'Cover', { pageCover: true }),
@@ -540,6 +541,8 @@ export const PAGES: Page[] = [
 		icon: 'lucide:list-video',
 		section: 'YouTube',
 		collection: 'playlists',
+		// The ones whose videos the data has: the rest (other people's videos) have nothing to show.
+		only: linked('videos'),
 		starters: (f) => [
 			cards(view(f, ['name', 'cover', 'channel', 'itemCount'], { name: 'Gallery', kind: 'gallery', sorts: desc('published') }), 'cover'),
 			view(f, ['name', 'cover', 'channel', 'itemCount', 'published', 'videos'], { name: 'All playlists', sorts: desc('published') }),

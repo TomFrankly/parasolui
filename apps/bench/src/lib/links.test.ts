@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { COLLECTIONS, PAGES, byKey } from './schema'
-import { dataProblem, fileProblems, filesOf, parseRows, playlistCovers, resolvePictures, sha256, under, type Index, type Manifest } from './links'
+import { bookParagraphs, dataProblem, fileProblems, filesOf, parseRows, playlistCovers, resolvePictures, sha256, under, type Index, type Manifest } from './links'
 import type { MemoryRow } from '@parasolui/views'
 
 /** The tiny dataset in apps/bench/fixture (vitest runs from the repo's root); scripts/make-fixture.mjs writes it. */
@@ -124,5 +124,13 @@ describe('pages', () => {
 				if (v.gallery?.cover) expect(ids.has(v.gallery.cover), `${p.slug}: ${v.name} covers with ${v.gallery.cover}`).toBe(true)
 			}
 		}
+	})
+})
+
+describe('book text', () => {
+	it('keeps the book between Gutenberg’s START and END lines, as paragraphs', () => {
+		const text = 'Header\r\n*** START OF THE PROJECT GUTENBERG EBOOK X ***\r\n\r\nCHAPTER 1\r\n\r\nIt is a truth\r\nuniversally acknowledged.\r\n\r\n\r\nThe end.\r\n*** END OF THE PROJECT GUTENBERG EBOOK X ***\r\nLicense'
+		expect(bookParagraphs(text)).toEqual(['CHAPTER 1', 'It is a truth universally acknowledged.', 'The end.'])
+		expect(bookParagraphs('One\n\nTwo\nlines')).toEqual(['One', 'Two lines'])
 	})
 })
