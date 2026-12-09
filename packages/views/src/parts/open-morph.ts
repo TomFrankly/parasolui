@@ -1,20 +1,18 @@
 /**
- * A row opening as a page grows out of its row, and the page shrinks back into the row when it
+ * A row opening in the modal grows out of its row, and the modal shrinks back into the row when it
  * closes (flourish 5, `view-transition`): the open and close run through @parasolui/ui's `swapLayout`,
- * with the row and the page (the full page, the center peek or the modal) named as one part, so
- * the view transition carries the one box into the other and crossfades the rest.
+ * with the row and the page (the modal) named as one part, so the view transition carries the one
+ * box into the other and crossfades the rest.
  *
- *   vm.swapOpen = openMorph(vm, () => document.querySelector('[data-dv-page="…"]'), { when: (as) => as !== 'side' })
+ *   vm.swapOpen = openMorph(vm, () => document.querySelector('[data-dv-page="…"]'), { when: () => rowIn === 'modal' })
  *
  * The page surfaces carry `data-dv-page` (ViewHost's and an app's own composition, as the
  * task board's WorkView, @parasolui/tasks). Its CSS comes with it.
  *
- * - Only from a row on screen: a row scrolled away, a side peek (the pane slides in on its own)
- *   or the flourish off, and the change just happens.
+ * - Only from a row on screen: a row scrolled away, a page `when` turns down or the flourish
+ *   off, and the change just happens.
  * - A part is named only while it is in the swap (`MORPH_ATTR`, and the name only applies under
  *   `SWAP_CLASS`), so two views never clash.
- * - `ready`: what the page needs before it's drawn (ViewHost's: the page's editor, loaded on first
- *   use), waited for at most READY_WAIT before the page grows in.
  * - Reduced motion: swapLayout's crossfade. No view transitions (older engines, jsdom): the open
  *   or close happens at once, as before.
  */
@@ -45,9 +43,6 @@ function adoptStyles(doc: Document) {
 	styled.add(doc)
 }
 
-/** How long an opening waits for the page's code before it grows in anyway (ms). */
-const READY_WAIT = 300
-
 function onScreen(el: Element | null | undefined): el is HTMLElement {
 	if (!(el instanceof HTMLElement) || !el.isConnected) return false
 	const r = el.getBoundingClientRect()
@@ -66,7 +61,7 @@ function spot(el: Element | null | undefined): number {
 export function openMorph(
 	vm: ViewModel,
 	page: () => Element | null | undefined,
-	{ when = () => true, ready }: { when?: (as: OpenAs) => boolean; ready?: (as: OpenAs) => Promise<unknown> | undefined } = {},
+	{ when = () => true }: { when?: (as: OpenAs) => boolean } = {},
 ): NonNullable<ViewModel['swapOpen']> {
 	return (update, id, as, opening) => {
 		const rowEl = () => vm.root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`)
@@ -81,10 +76,6 @@ export function openMorph(
 				// The old picture is taken: the page that closes goes now, so only the swap shows it.
 				named?.removeAttribute(MORPH_ATTR)
 				if (!opening) from.setAttribute(LEAVING_ATTR, '')
-				// What the page draws with that loads on first use (its editor), so it grows in whole:
-				// waited for a moment at most, else the page grows in without it.
-				const wait = opening ? ready?.(as) : undefined
-				if (wait) await Promise.race([wait.catch(() => {}), new Promise((r) => setTimeout(r, READY_WAIT))])
 				update()
 				await tick()
 				// A dialog draws its page a moment after it opens (its portal): wait a few turns for it.

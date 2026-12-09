@@ -235,12 +235,12 @@
 	const propCount = $derived(rowProps.length + calcProps.length)
 	// Drawn in steps as it opens (staged.svelte.ts): the shell and about a screenful of properties at
 	// once, the rest a frame at a time, then the page's text, so a side peek's opening ease keeps its
-	// frames. Beside the view the text waits for the ease to end. A short page is drawn at once.
+	// frames. A short page is drawn whole in its first frame.
 	const refsIn = (v: unknown) => 1 + (Array.isArray(v) ? v.length : 0)
 	const staged = new Staged(
 		() => id,
 		() => (propsOpen ? [...rowProps.map((p) => refsIn(p.data.value)), ...(calcOpen ? calcProps.map((p) => refsIn(p.data.value)) : [])] : []),
-		{ wait: () => paneEasing.on, textWaits: () => as === 'side' },
+		{ wait: () => paneEasing.on },
 	)
 	const shownProps = $derived(staged.count >= rowProps.length ? rowProps : rowProps.slice(0, staged.count))
 	const shownCalc = $derived(staged.count <= rowProps.length ? [] : staged.count >= rowProps.length + calcProps.length ? calcProps : calcProps.slice(0, staged.count - rowProps.length))

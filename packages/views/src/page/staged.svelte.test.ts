@@ -16,13 +16,13 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
-function make(weights: number[], o: { easing?: boolean; textWaits?: boolean; first?: number } = {}) {
+function make(weights: number[], o: { easing?: boolean; first?: number } = {}) {
 	let key = $state('a')
 	let list = $state(weights)
 	let easing = $state(!!o.easing)
 	let staged!: Staged
 	const stop = $effect.root(() => {
-		staged = new Staged(() => key, () => list, { first: o.first ?? 60, lead: 10, wait: () => easing, textWaits: () => !!o.textWaits })
+		staged = new Staged(() => key, () => list, { first: o.first ?? 60, lead: 10, wait: () => easing })
 	})
 	flushSync()
 	return {
@@ -53,7 +53,7 @@ describe('Staged', () => {
 	})
 
 	it('finish() draws everything at once, mid-ease too (Enter in the title needs the text there)', () => {
-		const s = make([3, 3, 3, 50, 50, 50], { easing: true, textWaits: true })
+		const s = make([3, 3, 3, 50, 50, 50], { easing: true })
 		expect(s.staged.done).toBe(false)
 		s.staged.finish()
 		expect(s.staged.count).toBe(6)
@@ -61,15 +61,9 @@ describe('Staged', () => {
 		s.stop()
 	})
 
-	it('takes no step while the pane eases, and holds the text that waits for it', async () => {
-		const s = make([1, 1, 1], { easing: true, textWaits: true })
+	it('draws a short page whole while the pane eases', () => {
+		const s = make([1, 1, 1], { easing: true })
 		expect(s.staged.count).toBe(3)
-		expect(s.staged.done).toBe(false)
-		await frame()
-		await frame()
-		expect(s.staged.done).toBe(false)
-		s.setEasing(false)
-		await until(() => s.staged.done)
 		expect(s.staged.done).toBe(true)
 		s.stop()
 	})
@@ -83,21 +77,6 @@ describe('Staged', () => {
 		s.setEasing(false)
 		await until(() => s.staged.done)
 		expect(s.staged.count).toBe(4)
-		s.stop()
-	})
-
-	it('a switch to another page in a pane already open draws text that waits at once, unless the pane eases', async () => {
-		const s = make([1, 1, 1], { textWaits: true })
-		// Opening: the text waits a step (the pane's ease may start).
-		expect(s.staged.done).toBe(false)
-		await until(() => s.staged.done)
-		// Next page: no empty frame between the two pages' text.
-		s.setKey('b')
-		expect(s.staged.done).toBe(true)
-		// While the pane eases, it waits as before.
-		s.setEasing(true)
-		s.setKey('c')
-		expect(s.staged.done).toBe(false)
 		s.stop()
 	})
 

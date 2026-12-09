@@ -113,23 +113,101 @@ export async function groupHeadProblems(page: Page) {
 	)
 }
 
+/** What a probe saw on one frame, and whether the frame came after the first input event since sampling began. */
+export type Sample<T> = { after: boolean; value: T }
+
+/**
+ * Runs `probe(arg)` in the page on every frame (requestAnimationFrame) from now on. Like
+ * `page.evaluate`'s function, the probe can use only its argument. `read()` returns the samples so
+ * far, `stop()` ends sampling and returns them all.
+ */
+export async function sampleFrames<T, A>(page: Page, probe: (arg: A) => T, arg: A) {
+	await page.evaluate(
+		([source, arg]) => {
+			const probe = new Function(`return (${source})`)() as (arg: unknown) => unknown
+			const run = { samples: [] as { after: boolean; value: unknown }[], on: true, after: false }
+			;(window as unknown as { frameSampler: typeof run }).frameSampler = run
+			for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => (run.after = true), { capture: true, once: true })
+			const frame = () => {
+				if (!run.on) return
+				run.samples.push({ after: run.after, value: probe(arg) })
+				requestAnimationFrame(frame)
+			}
+			requestAnimationFrame(frame)
+		},
+		[probe.toString(), arg] as const,
+	)
+	const read = (stop: boolean) =>
+		page.evaluate((stop) => {
+			const run = (window as unknown as { frameSampler: { samples: Sample<T>[]; on: boolean } }).frameSampler
+			if (stop) run.on = false
+			return run.samples
+		}, stop)
+	return { read: () => read(false), stop: () => read(true) }
+}
+
+/** One frame of an element, as `framesUntilSettled` samples it. */
+export type Frame = {
+	/** Whether the frame came after the action's input event. */
+	after: boolean
+	/** The element's box (x, y, width, height), or null while there is none. */
+	box: number[] | null
+	/** Which element it is: a new number when it was mounted again. */
+	node: number
+	/** How much it draws: its laid-out elements and its text. */
+	drawn: string
+	/** Its opacity, its ancestors' included. */
+	opacity: number
+	/** A view transition was drawing the page in place of the DOM. */
+	transition: boolean
+}
+
+/** Frames in a row that look the same before a sample counts as settled. */
+const SETTLED_FRAMES = 20
+
+/** `selector`'s element on one frame (runs in the page). */
+function frameOf(selector: string): Omit<Frame, 'after'> {
+	const w = window as unknown as { frameNodes?: WeakMap<Element, number>; frameMounts?: number }
+	const nodes = (w.frameNodes ??= new WeakMap())
+	const el = document.querySelector(selector)
+	if (el && !nodes.has(el)) nodes.set(el, (w.frameMounts = (w.frameMounts ?? 0) + 1))
+	const r = el?.getBoundingClientRect()
+	let opacity = 1
+	for (let e = el; e; e = e.parentElement) opacity *= Number(getComputedStyle(e).opacity)
+	return {
+		box: r ? [r.x, r.y, r.width, r.height].map(Math.round) : null,
+		node: el ? nodes.get(el)! : 0,
+		drawn: el ? `${[...el.querySelectorAll('*')].filter((e) => e.getClientRects().length).length} ${el.textContent?.length}` : '',
+		opacity: Math.round(opacity * 100) / 100,
+		transition: document.getAnimations().some((a) => (a.effect as KeyframeEffect | null)?.pseudoElement?.startsWith('::view-transition')),
+	}
+}
+
+/**
+ * Samples `selector` on every frame while `act` runs and after, until it has stayed the same for
+ * SETTLED_FRAMES with no view transition running. The last frame is the settled one.
+ */
+export async function framesUntilSettled(page: Page, selector: string, act: () => Promise<unknown>): Promise<Frame[]> {
+	const sampler = await sampleFrames(page, frameOf, selector)
+	await act()
+	const settled = (frames: Frame[]) => {
+		const tail = frames.slice(-SETTLED_FRAMES - 1)
+		return tail.length > SETTLED_FRAMES && tail.every((f) => f.after && !f.transition && JSON.stringify(f) === JSON.stringify(tail[0]))
+	}
+	const frames = async () => (await sampler.read()).map((s) => ({ after: s.after, ...s.value }))
+	await expect.poll(async () => settled(await frames())).toBe(true)
+	return (await sampler.stop()).map((s) => ({ after: s.after, ...s.value }))
+}
+
 /** Counts the frames, until the returned stop(), in which no picture matching `selector` is painted. */
 export async function countBlankFrames(page: Page, selector: string) {
-	await page.evaluate((pictures) => {
-		const tally = { all: 0, blank: 0, on: true }
-		;(window as unknown as { blankFrames: typeof tally }).blankFrames = tally
-		const frame = () => {
-			const shown = [...document.querySelectorAll<HTMLImageElement>(pictures)]
-			tally.all++
-			if (!shown.some((img) => img.complete && img.naturalWidth > 0)) tally.blank++
-			if (tally.on) requestAnimationFrame(frame)
-		}
-		requestAnimationFrame(frame)
-	}, selector)
-	return () =>
-		page.evaluate(() => {
-			const tally = (window as unknown as { blankFrames: { all: number; blank: number; on: boolean } }).blankFrames
-			tally.on = false
-			return { all: tally.all, blank: tally.blank }
-		})
+	const sampler = await sampleFrames(
+		page,
+		(pictures: string) => ![...document.querySelectorAll<HTMLImageElement>(pictures)].some((img) => img.complete && img.naturalWidth > 0),
+		selector,
+	)
+	return async () => {
+		const blank = (await sampler.stop()).map((sample) => sample.value)
+		return { all: blank.length, blank: blank.filter(Boolean).length }
+	}
 }

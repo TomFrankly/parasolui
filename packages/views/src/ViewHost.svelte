@@ -303,11 +303,11 @@
 	import ItemPage from './page/ItemPage.svelte'
 	import type { PageWriting } from './page/writing'
 	import type { PageParts } from './page/page-parts'
-	import { pageEditor } from './page/page-editor'
 	import ItemDialog from './ItemDialog.svelte'
 	import { innerEscape } from './parts/inner-escape'
 	import CenterPeek from './page/CenterPeek.svelte'
 	import { openMorph } from './parts/open-morph'
+	import { pageEditor } from './page/page-editor'
 	import { watchPageEdits } from './parts/hold-rows'
 	import LayoutSkeleton from './parts/LayoutSkeleton.svelte'
 	import { rowIntent } from './parts/row-intent'
@@ -683,21 +683,20 @@
 		})
 	})
 
-	// A row opening as a center peek or the modal grows out of its row, and shrinks back into it
-	// (open-morph). A full page opens and closes at once, however it came to be one: asked for, or
-	// a side peek or the modal with no room for it (a phone, a narrow window), drawn full page in
-	// the view's place. The side peek's pane slides in on its own, so it doesn't morph either.
+	// Only the modal grows out of its row (open-morph): a full page and a center peek open and close at once, and the side peek's pane slides.
 	const pageKey = $props.id()
 	/** Whether a row opening (or closing) `as` this is drawn as a full page, as `asPage` decides. */
 	const drawnFull = (as: OpenAs) => rowIn !== 'app' && (as === 'page' || (stacked && as !== 'center'))
+	// With the view, not the first page: a page drawn before its editor is in gets its text a moment later.
+	$effect(() => {
+		if (!page && rowIn === 'pane' && vm.canOpen) pageEditor.preload()
+	})
 	// holdRows: whether the open row's page is being edited (its title, a property, its text).
 	$effect(() => (holdRows && hostEl ? watchPageEdits(vm, hostEl, pageKey) : undefined))
 	$effect(() => {
 		const m = vm
 		m.swapOpen = openMorph(m, () => document.querySelector(`[data-dv-page="${pageKey}"]`), {
-			when: (as) => !drawnFull(as) && (rowIn === 'modal' || (rowIn === 'pane' && as === 'center') || (peeks && rowIn === 'app' && as === 'center')),
-			// ViewHost's own page has the editor; the modal's ItemDialog and an app's `page` may not.
-			ready: () => (page || rowIn === 'modal' ? undefined : pageEditor.load()),
+			when: (as) => rowIn === 'modal' && !drawnFull(as),
 		})
 		return () => {
 			m.swapOpen = null

@@ -3,8 +3,8 @@
  * opened at a low frame rate). The page's shell (bar, cover, title) and
  * as much of its list as costs about a screenful are drawn at once; the rest of the list follows a
  * frame at a time once the pane's width has eased, each step only as much as fits a frame, and
- * then the page's text. At rest everything is drawn, as before: only the order in
- * time changes. A short page (its whole list under `first`) is drawn at once, exactly as before.
+ * then the page's text. A short page is drawn whole, text and all, in its first frame. At rest everything is drawn, as before: only the order in
+ * time changes.
  *
  * Each item has a weight (a property's: 1 plus the refs it shows). The cost of a weight is learnt as
  * it goes (each step is timed), so a slow machine or 4x throttling takes smaller steps.
@@ -23,8 +23,6 @@ export type StagedOptions = {
 	wait?: () => boolean
 	/** A step's budget (ms). */
 	budget?: number
-	/** The text (`done`) waits for `wait()` too; false, it comes as soon as the list is in. */
-	textWaits?: () => boolean
 }
 
 /** What a weight costs (ms): a guess until a step has been timed, then learnt (and kept for the next page). */
@@ -33,16 +31,9 @@ let rate = 0.3
 export class Staged {
 	#key: () => unknown
 	#weights: () => number[]
-	#o: Required<Omit<StagedOptions, 'textWaits'>> & Pick<StagedOptions, 'textWaits'>
+	#o: Required<StagedOptions>
 	/** The key the steps so far were for, how many items are drawn, and whether the text is. */
 	#at = $state<{ key: unknown; count: number; text: boolean }>({ key: undefined, count: 0, text: false })
-	/**
-	 * A page's text has been drawn here before: another key now is a switch to another page in a pane
-	 * already open (Next, a click on another row), not the pane opening, so text that waits for the
-	 * ease comes at once when nothing eases. Drawing it a frame later left the page empty for that
-	 * frame, its scrollbar gone and back (Flybase nitpick: switching pages flashed).
-	 */
-	#shown = false
 
 	constructor(key: () => unknown, weights: () => number[], options: StagedOptions = {}) {
 		this.#key = key
@@ -88,17 +79,13 @@ export class Staged {
 	finish(): void {
 		if (this.done) return
 		this.#at = { key: this.#key(), count: Infinity, text: true }
-		this.#shown = true
 		flushSync()
 	}
 
-	/** A short page is drawn whole at once, text and all (as before steps), unless its text waits. */
+	/** A short page is drawn whole at once, text and all. */
 	#textAtOnce(): boolean {
 		const weights = this.#weights()
-		return this.#firstCount(weights) >= weights.length && (!this.#o.textWaits?.() || (this.#shown && !this.#o.wait()))
-	}
-	#holdText(): boolean {
-		return !!this.#o.textWaits?.() && this.#o.wait()
+		return this.#firstCount(weights) >= weights.length
 	}
 
 	#run(key: unknown): () => void {
@@ -118,13 +105,8 @@ export class Staged {
 			let count = Math.min(at.count, weights.length)
 			if (count >= weights.length) {
 				// All drawn: so are any items added later (Infinity), and the text once nothing waits.
-				if (at.text) {
-					this.#shown = true
-					return void (at.count !== Infinity && (this.#at = { key, count: Infinity, text: true }))
-				}
-				if (this.#holdText()) return next()
+				if (at.text) return void (at.count !== Infinity && (this.#at = { key, count: Infinity, text: true }))
 				this.#at = { key, count: Infinity, text: true }
-				this.#shown = true
 				return
 			}
 			// No step while a pane's width eases: its frames are the ease's alone.
