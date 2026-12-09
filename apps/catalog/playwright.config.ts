@@ -29,7 +29,8 @@ export default defineConfig({
 	},
 	projects: [
 		// One test per example, each on a fresh page, so they spread over workers and shards one by one.
-		{ name: 'a11y', testMatch: files(A11Y), fullyParallel: true },
+		// An a11y test runs axe once per popup its example opens, so a big example takes longer.
+		{ name: 'a11y', testMatch: files(A11Y), fullyParallel: true, timeout: ci ? 90_000 : 40_000 },
 		{ name: 'smoke', testMatch: files(SMOKE), fullyParallel: true },
 		{ name: 'rest', testIgnore: files([...A11Y, ...SMOKE, ...SLOW]) },
 		{ name: 'slow', testMatch: files(SLOW), fullyParallel: true },
