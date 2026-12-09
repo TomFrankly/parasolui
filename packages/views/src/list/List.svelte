@@ -152,8 +152,7 @@
 	const rowEstimate = () => (rows.inline ? 36 : oneLine ? 40 : rows.lines === 3 ? 86 : vm.fields.length > 1 ? 58 : 40)
 	const win = new RowWindow(
 		() => flat.items,
-		// 34: a group heading's layout height (.dv-ghead).
-		(it) => (it.kind === 'row' ? rowEstimate() : it.kind === 'head' ? 34 : 36),
+		(it) => (it.kind === 'row' ? rowEstimate() : 36),
 		{ positional: () => (positional ? { count: vm.order.length, at: itemAt, indexOf: (key: string) => vm.order.indexOf(key.slice(1)), estimate: rowEstimate() } : null) },
 	)
 	// A server-paged source (sources/paged) fetches the rows near the screen. It never groups, so
@@ -339,7 +338,7 @@
 		position: sticky;
 		top: calc(-1 * var(--parasol-space-3));
 		z-index: 2;
-		/* Background around it keeps scrolled rows off its text; it takes its own room below so it never covers the row under it. */
+		/* Sticky: its padded background hides rows scrolling under it. */
 		padding-block: var(--parasol-space-1-5);
 		margin-block-start: calc(-1 * var(--parasol-space-1-5));
 		background: var(--background);
