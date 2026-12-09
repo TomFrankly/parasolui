@@ -1,0 +1,136 @@
+// @vitest-environment node
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { COLLECTIONS, PAGES, byKey } from './schema'
+import { bookParagraphs, dataProblem, fileProblems, filesOf, parseRows, playlistCovers, resolvePictures, sha256, dataUrl, type Index, type Manifest } from './bench-files'
+import type { MemoryRow } from '@parasolui/views'
+
+const read = (f: string) => readFileSync(fileURLToPath(new URL(`../../fixture/${f}`, import.meta.url)))
+const manifest = JSON.parse(read('manifest.json').toString()) as Manifest
+const index = JSON.parse(read('index.json').toString()) as Index
+const load = () => new Map(Object.keys(index.files).map((k) => [k, filesOf(index, k).flatMap((f) => parseRows(f, read(f).toString()))]))
+const row = (all: Map<string, MemoryRow[]>, key: string, id: string) => all.get(key)!.find((r) => r.id === id)!
+const buf = (b: Buffer) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer
+
+describe('the fixture', () => {
+	it('matches its manifest and index', async () => {
+		expect(dataProblem(manifest, index)).toBeNull()
+		const entries = new Map(manifest.entries.map((e) => [e.path, e]))
+		for (const key of Object.keys(index.files)) for (const f of filesOf(index, key)) expect(await fileProblems(f, entries.get(f), buf(read(f)))).toEqual([])
+		for (const [key, rows] of load()) expect(rows.length, key).toBe(index.counts[key])
+	})
+	it('has a collection in the schema for every file, of the same kind', () => {
+		for (const key of Object.keys(index.files)) expect(byKey.get(key)?.kind, key).toBe(index.kinds?.[key])
+	})
+	it('reads earthquakes from columns, across parts', () => {
+		const quakes = load().get('earthquakes')!
+		expect(quakes.map((r) => r.id)).toEqual(['eq1', 'eq2', 'eq3', 'eq4', 'eq5'])
+		expect(quakes[4].values).toMatchObject({ name: 'M 8.2 · Chile', magnitude: 8.2, region: 'Chile' })
+		expect('id' in quakes[0].values).toBe(false)
+	})
+})
+
+describe('data checks', () => {
+	it('says what manifest.json or index.json lacks', () => {
+		expect(dataProblem(null, index)).toMatch(/isn’t an object/)
+		expect(dataProblem({ entries: [] }, index)).toMatch(/no version/)
+		expect(dataProblem({ version: 'v1' }, index)).toMatch(/lists no files/)
+		expect(dataProblem(manifest, {})).toMatch(/lists no collections/)
+		expect(dataProblem(manifest, { counts: {}, files: { a: { format: 'rows' } } })).toMatch(/a has no files/)
+		expect(dataProblem(manifest, { counts: {}, files: { a: { format: 'rows', path: 'a.json' } } })).toMatch(/a has no row count/)
+	})
+	it('finds a file that is missing from the manifest, or of the wrong size or hash', async () => {
+		const bytes = new TextEncoder().encode('{"rows":[]}').buffer as ArrayBuffer
+		const good = await sha256(bytes)
+		expect(await fileProblems('a.json', { path: 'a.json', size: bytes.byteLength, sha256: good }, bytes)).toEqual([])
+		expect(await fileProblems('a.json', undefined, bytes)).toEqual(['a.json isn’t in the manifest'])
+		expect(await fileProblems('a.json', { path: 'a.json', size: 5 }, bytes)).toHaveLength(1)
+		expect(await fileProblems('a.json', { path: 'a.json', size: bytes.byteLength, sha256: '00' }, bytes)).toEqual(['a.json: its SHA-256 isn’t the manifest’s'])
+	})
+	it('reads a file of one row per line', () => {
+		expect(parseRows('a.ndjson', '{"id":"1","values":{}}\n\n{"id":"2","values":{}}\n').map((r) => r.id)).toEqual(['1', '2'])
+	})
+})
+
+describe('paths', () => {
+	it('makes the data’s ./data/ paths into addresses under where it is served', () => {
+		expect(dataUrl('/data', './data/media/a.webp')).toBe('/data/media/a.webp')
+		expect(dataUrl('https://cdn.example/bench/', 'media/a.webp')).toBe('https://cdn.example/bench/media/a.webp')
+		expect(dataUrl('/data', 'https://x.test/a.jpg')).toBe('https://x.test/a.jpg')
+		expect(dataUrl('/data', { src: './data/a.webp', thumb: './data/t.webp', width: 1 })).toEqual({ src: '/data/a.webp', thumb: '/data/t.webp', width: 1 })
+	})
+	it('resolves a film’s file and its thumbnail', () => {
+		const videos = byKey.get('videos')!
+		const rows = load().get('videos')!
+		resolvePictures(videos, rows, '/data')
+		expect(row(new Map([['videos', rows]]), 'videos', 'disorder_in_the_court').values).toMatchObject({
+			video: { src: '/data/media/videos/file/disorder_in_the_court.mp4', poster: '/data/media/videos/large/disorder_in_the_court.webp' },
+			thumbnail: { src: '/data/media/videos/large/disorder_in_the_court.webp' },
+		})
+	})
+})
+
+describe('playlists', () => {
+	it('get their first video’s thumbnail', () => {
+		const all = load()
+		playlistCovers(all.get('playlists')!, all.get('videos')!)
+		expect(row(all, 'playlists', 'PL1').values.cover).toMatchObject({ src: './data/media/videos/large/jNQXAC9IVRw.webp' })
+	})
+})
+
+describe('collections', () => {
+	it('work out values as they load', () => {
+		const all = load()
+		const art = row(all, 'artworks', '27992').values
+		byKey.get('artworks')!.prepare!(art)
+		expect(art.description).toBe('Seurat’s best-known work.')
+		const film = row(all, 'videos', 'disorder_in_the_court').values
+		byKey.get('videos')!.prepare!(film)
+		expect(film.minutes).toBe(16.6)
+	})
+	it('link only to kinds the schema has', () => {
+		const kinds = new Set(COLLECTIONS.map((c) => c.kind))
+		for (const c of COLLECTIONS) for (const f of c.fields) if (f.type === 'ref') expect(kinds.has(f.refKinds![0]), `${c.key}.${f.id}`).toBe(true)
+	})
+})
+
+describe('pages', () => {
+	it('each show a collection, with a unique address', () => {
+		for (const p of PAGES) expect(byKey.has(p.collection), p.slug).toBe(true)
+		expect(new Set(PAGES.map((p) => p.slug)).size).toBe(PAGES.length)
+	})
+	it('show only the part of a shared collection their section is about', () => {
+		const all = load()
+		const page = (slug: string) => PAGES.find((p) => p.slug === slug)!
+		const names = (slug: string) => all.get(page(slug).collection)!.filter((r) => page(slug).only!(r.values)).map((r) => r.values.name)
+		expect(names('artists')).toEqual(['Georges Seurat', 'Vincent van Gogh', 'Edward Hopper'])
+		expect(names('authors')).toEqual(['Jane Austen', 'Herman Melville'])
+		expect(names('film-people')).toEqual(['Larry Fine'])
+		expect(names('youtube')).toEqual(['Me at the zoo', 'A second video'])
+		expect(names('films')).toEqual(['Disorder in the Court'])
+		expect(names('styles')).toEqual(['Pointillism', 'Post-Impressionism'])
+		expect(names('book-subjects')).toEqual(['people', 'Courtship -- Fiction', 'Whaling -- Fiction'])
+		expect(names('quake-places')).toEqual(['Costa Rica'])
+	})
+	it('name only their collection’s fields in their views', () => {
+		for (const p of PAGES) {
+			const fields = byKey.get(p.collection)!.fields
+			const ids = new Set(fields.map((f) => f.id))
+			for (const v of p.starters(fields)) {
+				for (const s of v.sorts) expect(ids.has(s.field), `${p.slug}: ${v.name} sorts by ${s.field}`).toBe(true)
+				for (const f of v.filters) if ('field' in f) expect(ids.has(f.field), `${p.slug}: ${v.name} filters ${f.field}`).toBe(true)
+				if (v.group) expect(ids.has(v.group.field), `${p.slug}: ${v.name} groups by ${v.group.field}`).toBe(true)
+				if (v.calendar) expect(ids.has(v.calendar.field), `${p.slug}: ${v.name} dates by ${v.calendar.field}`).toBe(true)
+				if (v.gallery?.cover) expect(ids.has(v.gallery.cover), `${p.slug}: ${v.name} covers with ${v.gallery.cover}`).toBe(true)
+			}
+		}
+	})
+})
+
+describe('book text', () => {
+	it('keeps the book between Gutenberg’s START and END lines, as paragraphs', () => {
+		const text = 'Header\r\n*** START OF THE PROJECT GUTENBERG EBOOK X ***\r\n\r\nCHAPTER 1\r\n\r\nIt is a truth\r\nuniversally acknowledged.\r\n\r\n\r\nThe end.\r\n*** END OF THE PROJECT GUTENBERG EBOOK X ***\r\nLicense'
+		expect(bookParagraphs(text)).toEqual(['CHAPTER 1', 'It is a truth universally acknowledged.', 'The end.'])
+		expect(bookParagraphs('One\n\nTwo\nlines')).toEqual(['One', 'Two lines'])
+	})
+})

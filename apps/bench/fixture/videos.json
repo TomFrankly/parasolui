@@ -1,0 +1,99 @@
+{
+	"rows": [
+		{
+			"id": "jNQXAC9IVRw",
+			"values": {
+				"name": "Me at the zoo",
+				"source": "YouTube",
+				"channel": "channel:UC1",
+				"channelName": "Example Channel",
+				"channelHandle": "@example",
+				"published": "2005-04-23T00:00:00Z",
+				"durationSeconds": 600,
+				"views": 1000,
+				"likes": 50,
+				"comments": 5,
+				"tags": [
+					"example"
+				],
+				"category": "Education",
+				"isShort": false,
+				"hasCaptions": true,
+				"thumbnail": {
+					"src": "./data/media/videos/large/jNQXAC9IVRw.webp",
+					"thumb": "./data/media/videos/thumb/jNQXAC9IVRw.webp",
+					"width": 800,
+					"height": 600
+				},
+				"youtubeId": "jNQXAC9IVRw",
+				"link": "https://www.youtube.com/watch?v=jNQXAC9IVRw",
+				"century": "century:20",
+				"creator": "person:creator-1",
+				"playlists": [
+					"playlist:PL1"
+				]
+			}
+		},
+		{
+			"id": "dQw4w9WgXcQ",
+			"values": {
+				"name": "A second video",
+				"source": "YouTube",
+				"channel": "channel:UC1",
+				"channelName": "Example Channel",
+				"channelHandle": "@example",
+				"published": "2009-10-25T00:00:00Z",
+				"durationSeconds": 600,
+				"views": 2000,
+				"likes": 50,
+				"comments": 5,
+				"tags": [
+					"example"
+				],
+				"category": "Education",
+				"isShort": false,
+				"hasCaptions": true,
+				"thumbnail": {
+					"src": "./data/media/videos/large/dQw4w9WgXcQ.webp",
+					"thumb": "./data/media/videos/thumb/dQw4w9WgXcQ.webp",
+					"width": 800,
+					"height": 600
+				},
+				"youtubeId": "dQw4w9WgXcQ",
+				"link": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+				"century": "century:20",
+				"creator": "person:creator-1",
+				"playlists": [
+					"playlist:PL1"
+				]
+			}
+		},
+		{
+			"id": "disorder_in_the_court",
+			"values": {
+				"name": "Disorder in the Court",
+				"source": "Internet Archive",
+				"published": "1936-01-01",
+				"durationSeconds": 997,
+				"category": "Film",
+				"isShort": false,
+				"thumbnail": {
+					"src": "./data/media/videos/large/disorder_in_the_court.webp",
+					"thumb": "./data/media/videos/thumb/disorder_in_the_court.webp",
+					"width": 800,
+					"height": 600
+				},
+				"video": {
+					"src": "./data/media/videos/file/disorder_in_the_court.mp4",
+					"poster": "./data/media/videos/large/disorder_in_the_court.webp"
+				},
+				"cast": [
+					"person:Q924567"
+				],
+				"directors": [],
+				"century": "century:19",
+				"link": "https://archive.org/details/disorder_in_the_court"
+			}
+		}
+	]
+}

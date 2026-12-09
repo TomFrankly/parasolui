@@ -1,0 +1,99 @@
+{
+	"version": "bench fixture",
+	"counts": {
+		"artworks": 4,
+		"books": 3,
+		"videos": 3,
+		"channels": 1,
+		"playlists": 1,
+		"roles": 4,
+		"playlistItems": 2,
+		"people": 7,
+		"places": 5,
+		"styles": 3,
+		"subjects": 4,
+		"terms": 2,
+		"centuries": 4,
+		"earthquakes": 5
+	},
+	"kinds": {
+		"artworks": "artwork",
+		"books": "book",
+		"videos": "video",
+		"channels": "channel",
+		"playlists": "playlist",
+		"roles": "role",
+		"playlistItems": "playlist-item",
+		"people": "person",
+		"places": "place",
+		"styles": "style",
+		"subjects": "subject",
+		"terms": "term",
+		"centuries": "century",
+		"earthquakes": "earthquake"
+	},
+	"files": {
+		"artworks": {
+			"format": "rows",
+			"parts": [
+				"artworks/part-000.json",
+				"artworks/part-001.json"
+			]
+		},
+		"books": {
+			"format": "rows",
+			"path": "books.json"
+		},
+		"videos": {
+			"format": "rows",
+			"path": "videos.json"
+		},
+		"channels": {
+			"format": "rows",
+			"path": "channels.json"
+		},
+		"playlists": {
+			"format": "rows",
+			"path": "playlists.json"
+		},
+		"roles": {
+			"format": "rows",
+			"path": "roles.json"
+		},
+		"playlistItems": {
+			"format": "rows",
+			"path": "playlistItems.json"
+		},
+		"people": {
+			"format": "rows",
+			"path": "people.json"
+		},
+		"places": {
+			"format": "rows",
+			"path": "places.json"
+		},
+		"styles": {
+			"format": "rows",
+			"path": "styles.json"
+		},
+		"subjects": {
+			"format": "rows",
+			"path": "subjects.json"
+		},
+		"terms": {
+			"format": "rows",
+			"path": "terms.json"
+		},
+		"centuries": {
+			"format": "rows",
+			"path": "centuries.json"
+		},
+		"earthquakes": {
+			"format": "columns",
+			"parts": [
+				"earthquakes/part-000.json",
+				"earthquakes/part-001.json"
+			]
+		}
+	}
+}
