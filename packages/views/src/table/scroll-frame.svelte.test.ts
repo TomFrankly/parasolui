@@ -39,6 +39,8 @@ const settle = async () => {
 	flushSync()
 }
 const rowsDrawn = (table: HTMLElement) => [...table.querySelectorAll<HTMLElement>('[role="row"][data-row-id]')]
+/** The most rows a scroll's own frame may draw full. */
+const FEW = 3
 const isLight = (row: HTMLElement) => row.dataset.testid === 'light-row'
 const isPending = (row: HTMLElement) => row.dataset.testid === 'pending-row'
 
@@ -56,7 +58,7 @@ const allFull = (table: HTMLElement) =>
 		const rows = rowsDrawn(table)
 		expect(rows.length).toBeGreaterThan(0)
 		expect(rows.filter((r) => isLight(r) || isPending(r))).toHaveLength(0)
-	})
+	}, { timeout: 10_000 })
 
 describe('a fast scroll in a table', () => {
 	for (const { name, make, group } of SOURCES) {
@@ -80,7 +82,18 @@ describe('a fast scroll in a table', () => {
 				expect(isPending(row)).toBe(false)
 				expect(row.querySelector('[data-field="name"]')).toHaveTextContent(/^row \d+$/)
 			}
-			expect(fresh.filter((r) => !isLight(r)).length).toBeLessThanOrEqual(3)
+			const drawnFull = () => rowsDrawn(table).filter((r) => !before.has(r.dataset.rowId) && !isLight(r)).length
+			expect(drawnFull()).toBeLessThanOrEqual(FEW)
+			// Something else changing before they're filled in (a light row's cell focused) draws only that row full.
+			const light = fresh.filter(isLight)
+			const target = light[light.length >> 1]
+			const cell = target.querySelector<HTMLElement>('[data-field="name"]')!
+			// jsdom has no hit testing: the press lands on this cell.
+			document.elementFromPoint = () => cell
+			cell.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }))
+			flushSync()
+			expect(isLight(table.querySelector<HTMLElement>(`[role="row"][data-row-id="${target.dataset.rowId}"]`)!)).toBe(false)
+			expect(drawnFull()).toBeLessThanOrEqual(FEW + 1)
 			// The rest are drawn full over the next frames.
 			await allFull(table)
 		})

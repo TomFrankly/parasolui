@@ -208,6 +208,7 @@
 	let fullFrame = 0
 	let fullSeen = 0
 	let fullTop = 0
+	let fullLeft = false
 	const full = $derived.by((): Set<string> | null => {
 		// Every row is drawn already (no window): a scroll brings none in.
 		if (!positional && !win.on) return null
@@ -216,7 +217,8 @@
 		const must = new Set([vm.sel.focus?.row, vm.sel.editing?.row, vm.opened])
 		const want: { id: string; d: number }[] = []
 		const top = win.scrollTop
-		const scrolled = top !== fullTop
+		// Any source fills in what a scroll brought in a batch at a time, till none is left light.
+		const filling = top !== fullTop || fullLeft
 		fullTop = top
 		const mid = win.indexAt(top + win.viewH / 2)
 		const first = win.range.start
@@ -230,8 +232,9 @@
 		// two coming in, so a frame never pays for two batches.
 		const tick = fullTick !== fullSeen
 		fullSeen = fullTick
-		const budget = tick ? Math.max(2, Math.floor(FULL_MS / perRow)) : want.length <= 3 || !(positional || scrolled) ? want.length : 0
+		const budget = tick ? Math.max(2, Math.floor(FULL_MS / perRow)) : want.length <= 3 || !(positional || filling) ? want.length : 0
 		for (const w of want.slice(0, budget)) keep.add(w.id)
+		fullLeft = want.length > budget
 		// The same set while nothing changes, so a scroll inside the drawn rows wakes no row.
 		if (keep.size === fullNow.size && [...keep].every((id) => fullNow.has(id))) return fullNow
 		return (fullNow = keep)
