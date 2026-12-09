@@ -120,7 +120,6 @@
 				{#snippet children({ checked })}<ParasolIcon name="lucide:columns-3" /><span class="flex-1">{groupName(r)}</span>{#if checked}<ParasolIcon name="lucide:check" />{/if}{/snippet}
 			</DropdownMenu.RadioItem>
 		{/each}
-		<DropdownMenu.Item disabled={groups.length >= MAX_GROUPS} onSelect={() => change(dropProperty(layout, f.id, { to: 'new-group' }))} data-testid="layout-prop-new-group"><ParasolIcon name="lucide:plus" />New group</DropdownMenu.Item>
 		<DropdownMenu.RadioItem value={SECTION} indicator="none" disabled={g?.kind === 'module' || groups.length >= MAX_GROUPS} onSelect={() => change(dropProperty(layout, f.id, { to: 'section' }))} data-testid="layout-prop-split">
 			{#snippet children({ checked })}<ParasolIcon name="lucide:square" /><span class="flex-1">{checked ? 'Section' : 'Show as section'}</span>{#if checked}<ParasolIcon name="lucide:check" />{/if}{/snippet}
 		</DropdownMenu.RadioItem>
@@ -128,6 +127,7 @@
 			{#snippet children({ checked })}<ParasolIcon name="lucide:list" /><span class="flex-1">Properties list</span>{#if checked}<ParasolIcon name="lucide:check" />{/if}{/snippet}
 		</DropdownMenu.RadioItem>
 	</DropdownMenu.RadioGroup>
+	<DropdownMenu.Item disabled={groups.length >= MAX_GROUPS} onSelect={() => change(dropProperty(layout, f.id, { to: 'new-group' }))} data-testid="layout-prop-new-group"><ParasolIcon name="lucide:plus" />New group</DropdownMenu.Item>
 	{#if g?.kind === 'row' && g.fields.length > 1}
 		{@const i = g.fields.indexOf(f.id)}
 		<DropdownMenu.Separator />

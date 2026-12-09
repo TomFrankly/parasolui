@@ -8422,7 +8422,7 @@
 			"kind": "check",
 			"name": "Picking one option closes the menu",
 			"group": "In the code",
-			"summary": "A menu row that picks one option from a list is the kit's `DropdownMenu.RadioItem` (or `ContextMenu.RadioItem`) in a `RadioGroup`: a pick closes the whole menu, submenu and parent, and focus goes back to the button that opened it. Don't draw the current choice's check on a plain Item, give a row role=\"menuitemradio\" by hand, or pass `closeOnSelect`; a choice that previews in place while the menu stays open takes `livePreview=\"<reason>\"`. A real exception takes a `choice-ok: <reason>` comment.",
+			"summary": "A menu row that picks one option from a list is the kit's `DropdownMenu.RadioItem` (or `ContextMenu.RadioItem`) in a `RadioGroup`: a pick closes the whole menu, submenu and parent, and focus goes back to the button that opened it. Don't draw the current choice's check on a plain Item, give a row role=\"menuitemradio\" by hand, or pass `closeOnSelect`. An on/off row with a check is a `CheckboxItem`, which stays open. A choice that previews in place while the menu stays open takes `livePreview=\"<reason>\"`. A real exception takes a `choice-ok: <reason>` comment.",
 			"rules": [
 				80
 			],

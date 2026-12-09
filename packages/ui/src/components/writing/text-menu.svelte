@@ -23,6 +23,8 @@
 
 	/** The Default row's value (it follows the app's setting). */
 	const DEFAULT = '@default'
+	/** Font Style stays open on a pick, to compare typefaces on the page (design rule 80's one exception). */
+	const COMPARE_FONTS = 'the page’s text changes typeface as you pick, to compare'
 	const own = $derived(store.of(id))
 	const shown = $derived(store.text(id))
 	const off = $derived(store.can?.(id) === false)
@@ -73,10 +75,10 @@
 		>
 		<DropdownMenu.SubContent class="w-60" data-testid="page-font-styles">
 			<DropdownMenu.RadioGroup value={fontValue} onValueChange={(v) => v && pickFont(v)}>
-				<DropdownMenu.RadioItem value={DEFAULT} data-testid="page-font-style-default">Default<span class="parasol-text-menu-value">{fontName(app.font)}</span></DropdownMenu.RadioItem>
+				<DropdownMenu.RadioItem value={DEFAULT} livePreview={COMPARE_FONTS} data-testid="page-font-style-default">Default<span class="parasol-text-menu-value">{fontName(app.font)}</span></DropdownMenu.RadioItem>
 				<DropdownMenu.Separator />
 				{#each fonts as f (f.id)}
-					<DropdownMenu.RadioItem value={f.id} data-testid="page-font-style-{f.id === 'default' ? 'ui-font' : f.id}"><span class="truncate" style:font-family={f.stack || null}>{f.label}</span></DropdownMenu.RadioItem>
+					<DropdownMenu.RadioItem value={f.id} livePreview={COMPARE_FONTS} data-testid="page-font-style-{f.id === 'default' ? 'ui-font' : f.id}"><span class="truncate" style:font-family={f.stack || null}>{f.label}</span></DropdownMenu.RadioItem>
 				{/each}
 			</DropdownMenu.RadioGroup>
 		</DropdownMenu.SubContent>

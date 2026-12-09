@@ -63,8 +63,11 @@
 			// Tab or ⇧Tab closed it: move on from where it was opened, as Tab would.
 			if (tabbed && back && focusBeside(back, tabbed.back, ref)) return;
 			// A row that put focus somewhere on purpose (Rename's field, an editor) keeps it there.
+			// Focus on a row of a submenu is still in the menu: submenus are portaled outside `ref`,
+			// so they are found by their surface (issue #30: a pick there left focus on <body>).
 			const now = document.activeElement;
-			if (now instanceof HTMLElement && now !== document.body && now.isConnected && !ref?.contains(now)) return;
+			const inMenu = (el: HTMLElement) => ref?.contains(el) || !!el.closest("[data-parasol-menu]");
+			if (now instanceof HTMLElement && now !== document.body && now.isConnected && !inMenu(now)) return;
 			if (back?.isConnected) focusWithFallback(back);
 		}}
 		onInteractOutside={(event: PointerEvent) => {
