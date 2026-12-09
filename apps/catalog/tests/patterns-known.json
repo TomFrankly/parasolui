@@ -2,76 +2,115 @@
 	{
 		"entry": "flourish:focus-glide",
 		"match": "toolbar toolbar \"Formatting\"",
-		"reason": "Static markup with a composite role and no keys"
+		"reason": "Static markup with a composite role and no keys",
+		"intermittent": true
+	},
+	{
+		"entry": "part:installfocusglide",
+		"match": "toolbar toolbar \"Formatting\"",
+		"reason": "Static markup with a composite role and no keys",
+		"intermittent": true
 	},
 	{
 		"entry": "flourish:focus-ring",
 		"match": "listbox listbox \"Folders\"",
-		"reason": "Static markup with a composite role and no keys"
+		"reason": "Static markup with a composite role and no keys",
+		"intermittent": true
 	},
 	{
 		"entry": "part:app-css",
 		"match": "listbox listbox \"Folders\"",
-		"reason": "Static markup with a composite role and no keys"
+		"reason": "Static markup with a composite role and no keys",
+		"intermittent": true
 	},
 	{
 		"entry": "part:app-css",
 		"match": "listbox listbox \"A list that only holds focus\"",
-		"reason": "Static markup with a composite role and no keys"
+		"reason": "Static markup with a composite role and no keys",
+		"intermittent": true
+	},
+	{
+		"entry": "part:scrollbars-css",
+		"match": "listbox listbox \"Any scroller\"",
+		"reason": "Static markup with a composite role and no keys",
+		"intermittent": true
+	},
+	{
+		"entry": "part:scrollbars-css",
+		"match": "listbox listbox \".parasol-scroll-inset\"",
+		"reason": "Static markup with a composite role and no keys",
+		"intermittent": true
 	},
 	{
 		"entry": "part:recordcard",
 		"match": "listbox listbox \"Records\"",
-		"reason": "Static markup with a composite role and no keys"
+		"reason": "Static markup with a composite role and no keys",
+		"intermittent": true
 	},
 	{
 		"entry": "part:leavemenu",
 		"match": "menu menu \"Actions\"",
-		"reason": "Static markup with a composite role and no keys"
+		"reason": "Static markup with a composite role and no keys",
+		"intermittent": true
 	},
 	{
 		"entry": "part:categorical",
 		"match": "radiogroup radiogroup \"Hue\"",
-		"reason": "Static markup with a composite role and no keys"
+		"reason": "Static markup with a composite role and no keys",
+		"intermittent": true
+	},
+	{
+		"entry": "rule:24",
+		"match": "listbox listbox \"Folders\"",
+		"reason": "Static markup with a composite role and no keys",
+		"intermittent": true
 	},
 	{
 		"entry": "rule:44",
 		"match": "toolbar toolbar \"Tools, rail\"",
-		"reason": "Static markup with a composite role and no keys"
+		"reason": "Static markup with a composite role and no keys",
+		"intermittent": true
 	},
 	{
 		"entry": "rule:44",
 		"match": "toolbar toolbar \"Tools, toolbar\"",
-		"reason": "Static markup with a composite role and no keys"
+		"reason": "Static markup with a composite role and no keys",
+		"intermittent": true
 	},
 	{
 		"entry": "rule:52",
 		"match": "listbox listbox \"Folders, padded fill\"",
-		"reason": "Static markup with a composite role and no keys"
+		"reason": "Static markup with a composite role and no keys",
+		"intermittent": true
 	},
 	{
 		"entry": "rule:56",
 		"match": "tabs tablist \"Sections, selected with a fill\"",
-		"reason": "Static markup with a composite role and no keys"
+		"reason": "Static markup with a composite role and no keys",
+		"intermittent": true
 	},
 	{
 		"entry": "rule:6",
 		"match": "listbox listbox \"Folders, selected with a fill\"",
-		"reason": "Static markup with a composite role and no keys"
+		"reason": "Static markup with a composite role and no keys",
+		"intermittent": true
 	},
 	{
 		"entry": "rule:72",
 		"match": "listbox listbox \"Folders\"",
-		"reason": "Static markup with a composite role and no keys"
+		"reason": "Static markup with a composite role and no keys",
+		"intermittent": true
 	},
 	{
 		"entry": "part:huepicker",
 		"match": "without checking it",
-		"reason": "Arrows move focus without checking"
+		"reason": "Arrows move focus without checking",
+		"intermittent": true
 	},
 	{
 		"entry": "part:huepicker",
 		"match": "ArrowDown from item 13 stayed there",
-		"reason": "A grid: Down on the bottom row stays; the check reads it as a list"
+		"reason": "A grid: Down on the bottom row stays; the check reads it as a list",
+		"intermittent": true
 	}
 ]

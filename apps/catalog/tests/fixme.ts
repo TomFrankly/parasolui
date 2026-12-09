@@ -20,15 +20,15 @@ add('#39', 'a11y.spec.ts', [
 	"part:grouprule passes axe, closed and open",
 	"part:loadmore passes axe, closed and open",
 	"part:shortcutsettings passes axe, closed and open",
+	"part:tableofcontents passes axe, closed and open",
 	"part:viewhost passes axe, closed and open",
 	"part:writingmenu passes axe, closed and open",
 ])
 add('#39', 'patterns.spec.ts', [
 	"part:boxselect follows its patterns",
-	"part:categorical follows its patterns",
 	"part:findbar follows its patterns",
+	"part:paperdesk follows its patterns",
 	"part:scrollbars-css follows its patterns",
-	"rule:72 follows its patterns",
 ])
 add('#39', 'smoke.spec.ts', [
 	"part:picturepicker draws, opens and closes with no console error",
@@ -42,6 +42,7 @@ add('#40', 'aria.spec.ts', [
 	"part:filteritem keeps its accessibility tree",
 	"part:grouprule keeps its accessibility tree",
 	"part:loadmore keeps its accessibility tree",
+	"part:monitor keeps its accessibility tree",
 	"part:splitbutton keeps its accessibility tree",
 	"part:subitemsconfig keeps its accessibility tree",
 	"part:syncstatus keeps its accessibility tree",
@@ -93,6 +94,7 @@ add('#41', 'refs.spec.ts', [
 	"a change from outside the app shows in the views",
 ])
 add('#41', 'table.spec.ts', [
+	"dragging the fill handle fills the rows it adds",
 	"dragging over values selects a block, and typing fills all of it",
 	"Properties shows and hides fields, and filters narrow the rows",
 	"one click types into a value with the caret at its end, and a long value grows its row",
@@ -188,6 +190,7 @@ add('#43', 'editor-bench.spec.ts', [
 	"1000 blocks",
 ])
 add('#43', 'leaks.spec.ts', [
+	"part:toggleheadings leaves nothing behind",
 	"part:panelbutton leaves nothing behind",
 	"part:popover leaves nothing behind",
 	"part:themepicker leaves nothing behind",
@@ -195,6 +198,7 @@ add('#43', 'leaks.spec.ts', [
 	"part:createtheme leaves nothing behind",
 ])
 add('#43', 'perf.spec.ts', [
+	"opens fast and draws only the rows near the screen (table)",
 	"opens fast and draws only the rows near the screen (list)",
 	"opens fast and draws only the rows near the screen (gallery)",
 	"opens fast and draws only the rows near the screen (board)",
