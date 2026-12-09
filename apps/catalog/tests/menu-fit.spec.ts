@@ -139,3 +139,14 @@ test('A menu stops at 20rem; a long user-created name ends in "…" on one line 
 	await page.waitForTimeout(1000)
 	await expect(page.getByRole('tooltip')).toHaveCount(0)
 })
+
+test("A menu of radio rows (a column's summary) fits its options, under 20rem", async ({ page }) => {
+	await page.goto('/#/views')
+	await page.evaluate(() => localStorage.removeItem('parasol-catalog:views'))
+	await page.reload()
+	await expect(page.getByTestId('table')).toBeVisible()
+	const menu = await openMenu(page, page.locator('[data-testid^="summary-"]').first())
+	await expect(menu.getByRole('menuitemradio').first()).toBeVisible()
+	expect(await cut(menu)).toEqual([])
+	expect((await menu.boundingBox())!.width).toBeLessThanOrEqual(MAX + 1)
+})
