@@ -83,7 +83,7 @@
 					<DropdownMenu.Label>Reading speed</DropdownMenu.Label>
 					<DropdownMenu.RadioGroup value={String(speed)} onValueChange={(v) => (wpm = Number(v))}>
 						{#each speeds as s (s)}
-							<DropdownMenu.RadioItem value={String(s)} closeOnSelect data-testid="reading-speed-{s}">
+							<DropdownMenu.RadioItem value={String(s)} data-testid="reading-speed-{s}">
 								{s} wpm
 								{#if speedNames[s]}<span class="ml-auto text-subtle-foreground">{speedNames[s]}</span>{/if}
 							</DropdownMenu.RadioItem>

@@ -15,6 +15,9 @@
 	import { PAPER_DESK_COLORS, paperBackground, paperBackgrounds } from '../paper/backgrounds.svelte'
 	import { preloadPaper } from '../paper/preload'
 
+	/** Paper Color and Background stay open on a pick (design rule 80's one exception). */
+	const TRY = 'the paper behind the menu changes as you pick, to compare'
+
 	const TONES: { value: PaperTone; label: string }[] = [
 		{ value: 'white', label: 'White' },
 		{ value: 'sepia', label: 'Sepia' },
@@ -53,7 +56,7 @@
 	<DropdownMenu.SubContent class="w-40">
 		<DropdownMenu.RadioGroup value={desk.tone} onValueChange={(v) => v && (desk.tone = v as PaperTone)}>
 			{#each TONES as t (t.value)}
-				<DropdownMenu.RadioItem value={t.value} data-testid="writing-paper-tone-{t.value}">{t.label}</DropdownMenu.RadioItem>
+				<DropdownMenu.RadioItem value={t.value} livePreview={TRY} data-testid="writing-paper-tone-{t.value}">{t.label}</DropdownMenu.RadioItem>
 			{/each}
 		</DropdownMenu.RadioGroup>
 	</DropdownMenu.SubContent>
@@ -67,7 +70,7 @@
 			{#each COLOR_GROUPS as g (g.group)}
 				<DropdownMenu.Label>{g.group}</DropdownMenu.Label>
 				{#each g.colors as c (c.value)}
-					<DropdownMenu.RadioItem value="color:{c.value.toLowerCase()}" data-testid="writing-paper-desk-color">
+					<DropdownMenu.RadioItem value="color:{c.value.toLowerCase()}" livePreview={TRY} data-testid="writing-paper-desk-color">
 						<span class="parasol-writing-menu-swatch" style:background={c.value} aria-hidden="true"></span>{c.label}
 					</DropdownMenu.RadioItem>
 				{/each}
@@ -76,7 +79,7 @@
 				<DropdownMenu.Separator />
 				<DropdownMenu.Label>{g.group}</DropdownMenu.Label>
 				{#each g.backgrounds as bg (bg.id)}
-					<DropdownMenu.RadioItem value={bg.id} onpointerenter={() => preloadPaper(bg)} onfocus={() => preloadPaper(bg)} data-testid="writing-paper-desk-image">
+					<DropdownMenu.RadioItem value={bg.id} livePreview={TRY} onpointerenter={() => preloadPaper(bg)} onfocus={() => preloadPaper(bg)} data-testid="writing-paper-desk-image">
 						<img class="parasol-writing-menu-thumb" src={bg.thumb} alt="" loading="lazy" decoding="async" />{bg.label}
 					</DropdownMenu.RadioItem>
 				{/each}

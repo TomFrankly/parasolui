@@ -211,6 +211,7 @@
 					<ContextMenu.SubTrigger data-testid="editor-menu-format"><ParasolIcon name="lucide:type" />Format</ContextMenu.SubTrigger>
 					<ContextMenu.SubContent class="w-52" data-testid="editor-menu-format-menu">
 						{#each m.items as item (item.id)}
+							<!-- choice-ok: not one choice from a list: each row turns a mark on or off (Bold, Italic), and the check says it's on, as in the macOS Format menu. -->
 							<ContextMenu.Item onSelect={format(item)} data-testid="editor-menu-{item.id}">
 								<ParasolIcon name={item.icon ?? 'lucide:square'} />{item.label}
 								{#if on(item)}<ParasolIcon name="lucide:check" class="ml-auto" aria-label="On" />{/if}
