@@ -1,89 +1,90 @@
 {
 	"version": "bench fixture",
-	"collections": {
-		"artworks": {
-			"file": "artworks.json",
-			"rows": 4,
-			"bytes": 1578,
-			"sha256": "15eb68a15af459525d59888f4850a98f58d984955ad409c41e697de9d14f27ad"
+	"entries": [
+		{
+			"path": "artworks/part-000.json",
+			"size": 1711,
+			"sha256": "8870d6d9f635646fccd87f9e25dd013d921a886bdb67234275dcd055b48bf30e"
 		},
-		"books": {
-			"file": "books.json",
-			"rows": 3,
-			"bytes": 837,
-			"sha256": "d82020606f6236930a875521b851d9a8e06edae4f93915789af85b334f9c1394"
+		{
+			"path": "artworks/part-001.json",
+			"size": 1204,
+			"sha256": "639b9b4ca802ba2c22849c6e4865f66f8acb8e365d1379b0daa4d8dabd591a8e"
 		},
-		"centuries": {
-			"file": "centuries.json",
-			"rows": 3,
-			"bytes": 287,
-			"sha256": "66df0b52d751c1c7a3a5f0feacaedb602652fcb4c64bdbb35c4e20faa2a5c095"
+		{
+			"path": "books.json",
+			"size": 1590,
+			"sha256": "a64640b2ad22e9004b42d5a067042a7211dfcc03ff6c42e1b2436fafd9ec75c8"
 		},
-		"channels": {
-			"file": "channels.json",
-			"rows": 1,
-			"bytes": 163,
-			"sha256": "df8b35ba1033213abeb719f75d03e795151f4ff097d549154e88b503b0e6c675"
+		{
+			"path": "videos.json",
+			"size": 2424,
+			"sha256": "8c42f0b37a5649f7f8c5d71125419fd8922bb38ed932eacdced2096975484ed1"
 		},
-		"earthquakes": {
-			"file": "earthquakes.json",
-			"rows": 5,
-			"bytes": 1308,
-			"sha256": "1861f27081ae9000a44b8307ae05cc3caaf2b6cc7902b3c475cc9168bed6f0df"
+		{
+			"path": "channels.json",
+			"size": 497,
+			"sha256": "7d0f10f0c4246f999ea32263199e8c66745648fb646967cfc4d272f132fda2d5"
 		},
-		"films": {
-			"file": "films.json",
-			"rows": 1,
-			"bytes": 239,
-			"sha256": "28f0263a2465906b5be24542dd7a698c6843b6b417eea28842386f01a078e43d"
+		{
+			"path": "playlists.json",
+			"size": 333,
+			"sha256": "883e93212370f2fc777cebc64a7e44a13c37c247f665bbb451d017889920cd29"
 		},
-		"people": {
-			"file": "people.json",
-			"rows": 6,
-			"bytes": 1160,
-			"sha256": "bb9da4f30e89ed307939478e1873456daa92d74f0480428a6374360abf52caf8"
+		{
+			"path": "roles.json",
+			"size": 602,
+			"sha256": "89b9331ca2a573f2e5edcd35aaaddf90e0c792dabe32adf9a4c55550f0bd216f"
 		},
-		"places": {
-			"file": "places.json",
-			"rows": 2,
-			"bytes": 200,
-			"sha256": "b166b8a170ac6ae35e29a1d3753e573edcd18548548d664c24a9ce6509d13f85"
+		{
+			"path": "playlistItems.json",
+			"size": 413,
+			"sha256": "7ed5338c90b9e565f7b3885b91385754872c150798f71359a25d37e780942ab0"
 		},
-		"playlistItems": {
-			"file": "playlistItems.json",
-			"rows": 1,
-			"bytes": 173,
-			"sha256": "9e3eec211edc6c3a4f7ec84dbc57cc053a27d406919f68b93a0990b486cd577b"
+		{
+			"path": "people.json",
+			"size": 2059,
+			"sha256": "57843b87c82b799063a5cc65bd1a2326c2edfa0a8bb4e6fcc2d291c8668def11"
 		},
-		"playlists": {
-			"file": "playlists.json",
-			"rows": 1,
-			"bytes": 208,
-			"sha256": "3efba001026ed6286631ac8a72c637f219d1eadb7375af36e136202e0c2d2504"
+		{
+			"path": "places.json",
+			"size": 1071,
+			"sha256": "847508349265fbd4d457c87709600a0f1ceee89a96a9e53f51ba079680628b91"
 		},
-		"roles": {
-			"file": "roles.json",
-			"rows": 3,
-			"bytes": 211,
-			"sha256": "74258ad5e7d9a01241f4f8970f86c350f616f7fc849bdcc01ab6805a55e1d113"
+		{
+			"path": "styles.json",
+			"size": 496,
+			"sha256": "8c5c78f02adf528c37358932755e279ac44668183b83c805f888cb47e1974d27"
 		},
-		"styles": {
-			"file": "styles.json",
-			"rows": 2,
-			"bytes": 167,
-			"sha256": "52c621b417a8acb3fa7710d3d6442b3ce5fc49fa7d411a3757f3c5149e77ebb5"
+		{
+			"path": "subjects.json",
+			"size": 660,
+			"sha256": "7893e259bdd83bb48ab2190c5f38076104ab271d06e8c6216d001f7fecf15e0f"
 		},
-		"subjects": {
-			"file": "subjects.json",
-			"rows": 3,
-			"bytes": 217,
-			"sha256": "097b1b2b34b9e0b9ea855434f52ce8ade90ecdd732f3f8b28fb69735e047ab9b"
+		{
+			"path": "terms.json",
+			"size": 422,
+			"sha256": "2b0481ad5777bfd79d40fa120c0f9c8a4adde8002900f62755d9faa5916484a7"
 		},
-		"youtube": {
-			"file": "youtube.json",
-			"rows": 1,
-			"bytes": 431,
-			"sha256": "b68809a6deca88e36bbcbd8b527f168a51843e7b7cdcef2bfcd6710273b4482c"
+		{
+			"path": "centuries.json",
+			"size": 1148,
+			"sha256": "0baba26f163e3a5f7e8f0802be271cd9815955be57969c1147fca5fc085370ec"
+		},
+		{
+			"path": "earthquakes/part-000.json",
+			"size": 553,
+			"sha256": "db93465d10d1078d892d74c2e4b460b27f113b2f370c0429defdb529dd28afd1"
+		},
+		{
+			"path": "earthquakes/part-001.json",
+			"size": 411,
+			"sha256": "9d3ad27cfd3ff939944a93f55c047cb4faf316c6ecc9d39af3d11c4dd8712119"
+		},
+		{
+			"path": "index.json",
+			"size": 1706,
+			"sha256": "5638da56f50bd48f9de9732cc35eab746104f66e5d8720235e002d79abc2f354"
 		}
-	}
+	]
 }

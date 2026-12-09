@@ -1,17 +1,70 @@
 {
 	"rows": [
 		{
-			"id": "1",
+			"id": "Q90",
 			"values": {
 				"name": "Paris",
-				"country": "France"
+				"kind": "city",
+				"country": "place:Q142",
+				"population": 2100000,
+				"artworks": [
+					"artwork:27992",
+					"artwork:80607",
+					"artwork:28560"
+				],
+				"peopleBorn": [
+					"person:Q34013"
+				],
+				"earthquakeCount": 0
 			}
 		},
 		{
-			"id": "2",
+			"id": "Q142",
 			"values": {
-				"name": "Nyack",
-				"country": "United States"
+				"name": "France",
+				"kind": "country",
+				"nationals": [
+					"person:Q34013"
+				],
+				"earthquakeCount": 0
+			}
+		},
+		{
+			"id": "Q30",
+			"values": {
+				"name": "United States",
+				"kind": "country",
+				"artworks": [
+					"artwork:111628"
+				],
+				"nationals": [
+					"person:Q203401",
+					"person:Q4985"
+				],
+				"earthquakeCount": 0
+			}
+		},
+		{
+			"id": "Q21",
+			"values": {
+				"name": "England",
+				"kind": "country",
+				"books": [
+					"book:1342"
+				],
+				"earthquakeCount": 0
+			}
+		},
+		{
+			"id": "Q800",
+			"values": {
+				"name": "Costa Rica",
+				"kind": "country",
+				"earthquakes": [
+					"earthquake:eq1",
+					"earthquake:eq3"
+				],
+				"earthquakeCount": 2
 			}
 		}
 	]

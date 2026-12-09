@@ -1,0 +1,58 @@
+{
+	"rows": [
+		{
+			"id": "111628",
+			"values": {
+				"name": "Nighthawks",
+				"image": {
+					"src": "./data/media/artworks/large/111628.webp",
+					"thumb": "./data/media/artworks/thumb/111628.webp",
+					"width": 800,
+					"height": 600
+				},
+				"artists": [
+					"person:Q203401"
+				],
+				"dateDisplay": "1942",
+				"dateStart": 1942,
+				"century": "century:19",
+				"place": "place:Q30",
+				"styles": [],
+				"subjects": [
+					"subject:TM-1"
+				],
+				"techniques": [
+					"term:TM-10"
+				],
+				"materials": [
+					"term:TM-11"
+				],
+				"artworkTypeTitle": "Painting",
+				"departmentTitle": "Arts of the Americas",
+				"mediumDisplay": "Oil on canvas",
+				"isOnView": true,
+				"link": "https://www.artic.edu/artworks/111628"
+			}
+		},
+		{
+			"id": "28560",
+			"values": {
+				"name": "The Bay of Marseille",
+				"image": null,
+				"artists": [],
+				"dateDisplay": "1885",
+				"dateStart": 1885,
+				"century": "century:18",
+				"place": "place:Q90",
+				"styles": [],
+				"subjects": [],
+				"techniques": [],
+				"materials": [],
+				"artworkTypeTitle": "Print",
+				"departmentTitle": "Prints and Drawings",
+				"mediumDisplay": "Lithograph",
+				"isOnView": false
+			}
+		}
+	]
+}

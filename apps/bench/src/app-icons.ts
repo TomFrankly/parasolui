@@ -28,6 +28,7 @@ const EXTRA = [
 	'list-ordered',
 	'film',
 	'feather',
+	'brush',
 	'users',
 	'id-card',
 	'map-pin',

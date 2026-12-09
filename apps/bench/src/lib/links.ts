@@ -1,29 +1,50 @@
 /**
- * The bench data's plain parts, kept apart from the store so tests run them on a fixture: what
- * manifest.json says, checking a collection's file against it, a file's paths made into addresses,
- * and links filled in both ways.
+ * The bench data's plain parts, kept apart from the store so tests run them on a fixture: reading
+ * manifest.json and index.json, checking a file against the manifest, a file's rows (as rows or in
+ * columns), paths made into addresses, and a playlist's picture.
+ *
+ * The data (PokéBench's format): manifest.json lists every file with its size and SHA-256;
+ * index.json says each collection's kind, row count and files (one `path`, or `parts`). A file is
+ * `{ rows: [{ id, values }] }`, or `{ offset, count, columns: { field: [...] } }` for a big one.
+ * Links are `<kind>:<id>` and the data stores both sides.
  */
 import type { MemoryRow } from '@parasolui/views'
 import type { Collection } from './schema'
 
-/** manifest.json: the frozen dataset's version, and each collection's file with its size and hash. */
+/** manifest.json: the dataset's version, and every file with its size and hash. */
 export type Manifest = {
 	version: string
 	built?: string
-	collections: Record<string, { file: string; rows: number; bytes?: number; sha256?: string }>
-	files?: { path: string; bytes: number; sha256?: string }[]
+	entries: { path: string; size: number; sha256?: string }[]
 }
 
-/** What's wrong with a manifest, or null when it can be read. */
-export function manifestProblem(m: unknown): string | null {
-	if (!m || typeof m !== 'object') return 'manifest.json isn’t an object'
-	const o = m as Partial<Manifest>
-	if (typeof o.version !== 'string') return 'manifest.json has no version'
-	if (!o.collections || typeof o.collections !== 'object') return 'manifest.json lists no collections'
-	for (const [key, c] of Object.entries(o.collections)) {
-		if (!c || typeof c.file !== 'string' || typeof c.rows !== 'number') return `manifest.json: ${key} needs a file and a row count`
+/** index.json: each collection's kind, row count and files. */
+export type Index = {
+	version?: string
+	counts: Record<string, number>
+	kinds?: Record<string, string>
+	files: Record<string, { format: 'rows' | 'columns'; path?: string; parts?: string[] }>
+}
+
+/** What's wrong with manifest.json and index.json, or null when they can be read. */
+export function dataProblem(m: unknown, i: unknown): string | null {
+	const mo = m as Partial<Manifest> | null
+	if (!mo || typeof mo !== 'object') return 'manifest.json isn’t an object'
+	if (typeof mo.version !== 'string') return 'manifest.json has no version'
+	if (!Array.isArray(mo.entries)) return 'manifest.json lists no files'
+	const io = i as Partial<Index> | null
+	if (!io || typeof io !== 'object' || !io.files || typeof io.files !== 'object') return 'index.json lists no collections'
+	for (const [key, f] of Object.entries(io.files)) {
+		if (!f || (!f.path && !f.parts?.length)) return `index.json: ${key} has no files`
+		if (typeof io.counts?.[key] !== 'number') return `index.json: ${key} has no row count`
 	}
 	return null
+}
+
+/** A collection's files, in order. */
+export const filesOf = (i: Index, key: string): string[] => {
+	const f = i.files[key]
+	return f ? (f.parts ?? (f.path ? [f.path] : [])) : []
 }
 
 /** The SHA-256 of some bytes, as hex. */
@@ -32,35 +53,48 @@ export async function sha256(bytes: ArrayBuffer): Promise<string> {
 	return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
-/** How a collection's file differs from what the manifest says (empty when it matches). */
-export async function fileProblems(key: string, entry: Manifest['collections'][string], bytes: ArrayBuffer, rows: number): Promise<string[]> {
-	const out: string[] = []
-	if (entry.bytes != null && entry.bytes !== bytes.byteLength) out.push(`${key}: ${bytes.byteLength.toLocaleString()} bytes, the manifest says ${entry.bytes.toLocaleString()}`)
-	if (entry.rows !== rows) out.push(`${key}: ${rows.toLocaleString()} rows, the manifest says ${entry.rows.toLocaleString()}`)
-	if (entry.sha256 && (await sha256(bytes)) !== entry.sha256.toLowerCase()) out.push(`${key}: its SHA-256 isn’t the manifest’s`)
-	return out
+/** How a file differs from what the manifest says (empty when it matches). */
+export async function fileProblems(path: string, entry: Manifest['entries'][number] | undefined, bytes: ArrayBuffer): Promise<string[]> {
+	if (!entry) return [`${path} isn’t in the manifest`]
+	if (entry.size !== bytes.byteLength) return [`${path}: ${bytes.byteLength.toLocaleString()} bytes, the manifest says ${entry.size.toLocaleString()}`]
+	if (entry.sha256 && (await sha256(bytes)) !== entry.sha256.toLowerCase()) return [`${path}: its SHA-256 isn’t the manifest’s`]
+	return []
 }
 
-/** A collection file's rows: `{ rows: [...] }` JSON, or one row per line (`.ndjson`). */
+/** A file's rows: `{ rows }`, a bare array, `{ columns }` (the row id is `columns.id[i]`), or `.ndjson`. */
 export function parseRows(file: string, text: string): MemoryRow[] {
 	if (file.endsWith('.ndjson')) {
 		const out: MemoryRow[] = []
 		for (const line of text.split('\n')) if (line.trim()) out.push(JSON.parse(line))
 		return out
 	}
-	const data = JSON.parse(text) as { rows?: MemoryRow[] } | MemoryRow[]
-	return Array.isArray(data) ? data : (data.rows ?? [])
+	const data = JSON.parse(text) as { rows?: MemoryRow[]; count?: number; columns?: Record<string, unknown[]> } | MemoryRow[]
+	if (Array.isArray(data)) return data
+	if (data.columns) {
+		const cols = Object.entries(data.columns).filter(([f]) => f !== 'id')
+		const ids = data.columns.id ?? []
+		const n = data.count ?? ids.length
+		const out: MemoryRow[] = new Array(n)
+		for (let i = 0; i < n; i++) {
+			const values: Record<string, unknown> = {}
+			for (const [f, col] of cols) values[f] = col[i]
+			out[i] = { id: String(ids[i] ?? i), values }
+		}
+		return out
+	}
+	return data.rows ?? []
 }
 
 /** Whether a path is already an address (`https://…`, `/…`, `data:`). */
 const absolute = (s: string) => /^([a-z][a-z0-9+.-]*:|\/)/i.test(s)
 
 /**
- * A picture value with its paths made into addresses under `base` (the data's folder): a path
- * string, or a Picture whose `src`, `thumb` and `poster` are paths.
+ * A file value with its paths made into addresses under `base` (where the data is served): a path
+ * string, or a Picture whose `src`, `thumb` and `poster` are paths. The data writes paths as
+ * `./data/…`, for the data served at `/data`.
  */
 export function under(base: string, value: unknown): unknown {
-	const at = (s: string) => (absolute(s) ? s : `${base.replace(/\/$/, '')}/${s.replace(/^\.\//, '')}`)
+	const at = (s: string) => (absolute(s) ? s : `${base.replace(/\/$/, '')}/${s.replace(/^\.\/(data\/)?/, '')}`)
 	if (typeof value === 'string') return value ? at(value) : value
 	if (value && typeof value === 'object' && typeof (value as { src?: unknown }).src === 'string') {
 		const p = { ...(value as Record<string, unknown>) }
@@ -77,40 +111,11 @@ export function resolvePictures(c: Collection, rows: MemoryRow[], base: string) 
 	for (const r of rows) for (const id of pics) if (r.values[id] != null) r.values[id] = under(base, r.values[id])
 }
 
-const ids = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : typeof v === 'string' && v ? [v] : [])
-
-/**
- * Fills in each link's other side: for every ref field with `back`, each row it points at gets this
- * row in its `back` field (added to what the data already has there, no repeats). `rows` holds the
- * collections loaded so far, by key; a link to one that isn't there is left alone. Changes the rows.
- */
-export function linkBothWays(collections: Collection[], rows: Map<string, MemoryRow[]>) {
-	const byKind = new Map(collections.map((c) => [c.kind, c]))
-	for (const c of collections) {
-		const from = rows.get(c.key)
-		if (!from) continue
-		for (const f of c.fields) {
-			if (f.type !== 'ref' || !f.back) continue
-			const target = byKind.get(f.refKinds?.[0] ?? '')
-			const to = target && rows.get(target.key)
-			if (!target || !to) continue
-			const many = target.fields.find((x) => x.id === f.back)?.many !== false
-			const index = new Map(to.map((r) => [r.id, r]))
-			// What the target rows hold already, so a link the data has both ways isn't added twice.
-			const have = new Map<string, Set<string>>()
-			for (const r of from) {
-				for (const id of ids(r.values[f.id])) {
-					const t = index.get(id.slice(id.indexOf(':') + 1))
-					if (!t) continue
-					let set = have.get(t.id)
-					if (!set) have.set(t.id, (set = new Set(ids(t.values[f.back]))))
-					set.add(`${c.kind}:${r.id}`)
-				}
-			}
-			for (const [id, set] of have) {
-				const list = [...set]
-				index.get(id)!.values[f.back] = many ? list : (list[0] ?? null)
-			}
-		}
+/** Gives each playlist without a picture its first video's thumbnail. Changes the rows. */
+export function playlistCovers(playlists: MemoryRow[], videos: MemoryRow[]) {
+	const thumbs = new Map(videos.map((v) => [`video:${v.id}`, v.values.thumbnail]))
+	for (const p of playlists) {
+		const first = (p.values.videos as string[] | undefined)?.[0]
+		if (first && p.values.cover == null) p.values.cover = thumbs.get(first) ?? null
 	}
 }

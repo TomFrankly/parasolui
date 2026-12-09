@@ -1,0 +1,79 @@
+{
+	"rows": [
+		{
+			"id": "27992",
+			"values": {
+				"name": "A Sunday on La Grande Jatte — 1884",
+				"image": {
+					"src": "./data/media/artworks/large/27992.webp",
+					"thumb": "./data/media/artworks/thumb/27992.webp",
+					"width": 800,
+					"height": 600
+				},
+				"artists": [
+					"person:Q34013"
+				],
+				"dateDisplay": "1884–86",
+				"dateStart": 1884,
+				"century": "century:18",
+				"place": "place:Q90",
+				"styles": [
+					"style:Q178459",
+					"style:Q166713"
+				],
+				"subjects": [
+					"subject:TM-1",
+					"subject:TM-3"
+				],
+				"techniques": [
+					"term:TM-10"
+				],
+				"materials": [
+					"term:TM-11"
+				],
+				"artworkTypeTitle": "Painting",
+				"departmentTitle": "Painting and Sculpture of Europe",
+				"mediumDisplay": "Oil on canvas",
+				"isOnView": true,
+				"description": "<p>Seurat’s <em>best-known</em> work.</p>",
+				"link": "https://www.artic.edu/artworks/27992"
+			}
+		},
+		{
+			"id": "80607",
+			"values": {
+				"name": "The Bedroom",
+				"image": {
+					"src": "./data/media/artworks/large/80607.webp",
+					"thumb": "./data/media/artworks/thumb/80607.webp",
+					"width": 800,
+					"height": 600
+				},
+				"artists": [
+					"person:Q5582"
+				],
+				"dateDisplay": "1889",
+				"dateStart": 1889,
+				"century": "century:18",
+				"place": "place:Q90",
+				"styles": [
+					"style:Q166713"
+				],
+				"subjects": [
+					"subject:TM-3"
+				],
+				"techniques": [
+					"term:TM-10"
+				],
+				"materials": [
+					"term:TM-11"
+				],
+				"artworkTypeTitle": "Painting",
+				"departmentTitle": "Painting and Sculpture of Europe",
+				"mediumDisplay": "Oil on canvas",
+				"isOnView": true,
+				"link": "https://www.artic.edu/artworks/80607"
+			}
+		}
+	]
+}

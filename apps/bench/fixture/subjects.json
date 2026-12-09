@@ -1,21 +1,48 @@
 {
 	"rows": [
 		{
-			"id": "1",
+			"id": "TM-1",
 			"values": {
-				"name": "Leisure"
+				"name": "cityscapes",
+				"artworks": [
+					"artwork:27992",
+					"artwork:111628"
+				],
+				"books": []
 			}
 		},
 		{
-			"id": "2",
+			"id": "TM-3",
 			"values": {
-				"name": "Cities"
+				"name": "people",
+				"artworks": [
+					"artwork:27992",
+					"artwork:80607"
+				],
+				"books": [
+					"book:1342"
+				]
 			}
 		},
 		{
-			"id": "3",
+			"id": "lcsh-courtship",
 			"values": {
-				"name": "Domestic life"
+				"name": "Courtship -- Fiction",
+				"artworks": [],
+				"books": [
+					"book:1342",
+					"book:84"
+				]
+			}
+		},
+		{
+			"id": "lcsh-whaling",
+			"values": {
+				"name": "Whaling -- Fiction",
+				"artworks": [],
+				"books": [
+					"book:2701"
+				]
 			}
 		}
 	]

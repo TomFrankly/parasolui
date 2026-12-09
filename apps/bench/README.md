@@ -33,27 +33,37 @@ None of the data is in the repo. The app reads it from `BENCH_DATA_URL`:
   without copying it
 - an `https://` address: the app fetches from there
 
-The folder holds `manifest.json` and one file per collection:
+The folder is in PokéBench's format: `manifest.json` lists every file, `index.json` lists the
+collections, and each collection is one file or several parts:
 
 ```jsonc
 // manifest.json
+{ "version": "bench v1", "entries": [{ "path": "books.json", "size": 123, "sha256": "…" }] }
+// index.json
 {
-	"version": "bench v1",
-	"collections": { "artworks": { "file": "artworks.json", "rows": 5000, "bytes": 123, "sha256": "…" } },
-	"files": [{ "path": "media/artworks/thumb/1.webp", "bytes": 456 }]
+	"counts": { "artworks": 5000, "earthquakes": 501818 },
+	"kinds": { "artworks": "artwork" },
+	"files": {
+		"artworks": { "format": "rows", "parts": ["artworks/part-000.json", "artworks/part-001.json"] },
+		"books": { "format": "rows", "path": "books.json" },
+		"earthquakes": { "format": "columns", "parts": ["earthquakes/part-000.json"] }
+	}
 }
-// artworks.json ({ "rows": [...] }, or one row per line in a .ndjson file)
-{ "rows": [{ "id": "1", "values": { "name": "…", "artists": ["person:7"], "image": "media/…webp" } }] }
+// a "rows" file
+{ "rows": [{ "id": "1", "values": { "name": "…", "artists": ["person:7"], "image": { "src": "./data/media/…webp" } } }] }
+// a "columns" file (the row id is columns.id[i])
+{ "offset": 0, "count": 100000, "columns": { "id": ["a", "b"], "name": ["…", "…"] } }
 ```
 
-A link is `<kind>:<id>` (`person:7`). The data needs only one side of a link: the app fills in the
-other (`back` in `schema.ts`). Picture and file paths are relative to the data's folder.
+A link is `<kind>:<id>` (`person:7`), stored on both sides. File paths start with `./data/`, for
+the folder served at `/data`.
 
 On start the dev server checks the folder against its manifest (every file there, at the size it
-lists), and the app checks each collection's size, row count and SHA-256 as it loads it. Either
-one says what doesn't match.
+lists), and the app checks each file's size and SHA-256, and each collection's row count, as it
+loads it. Either one says what doesn't match.
 
-To try it without the full data, use the tiny fixture the tests use:
+To try it without the full data, use the tiny fixture the tests use (`scripts/make-fixture.mjs`
+writes it):
 
 ```bash
 BENCH_DATA_URL=apps/bench/fixture npm run dev -w bench

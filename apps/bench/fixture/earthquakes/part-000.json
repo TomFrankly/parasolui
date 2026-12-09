@@ -1,0 +1,46 @@
+{
+	"offset": 0,
+	"count": 3,
+	"columns": {
+		"id": [
+			"eq1",
+			"eq2",
+			"eq3"
+		],
+		"name": [
+			"M 7.6 · Costa Rica",
+			"M 5.1 · Alaska",
+			"M 6.2 · Costa Rica"
+		],
+		"time": [
+			"2012-09-05T14:42:00Z",
+			"2020-01-01T00:00:00Z",
+			"2021-03-03T00:00:00Z"
+		],
+		"magnitude": [
+			7.6,
+			5.1,
+			6.2
+		],
+		"depth": [
+			40,
+			10,
+			20
+		],
+		"region": [
+			"Costa Rica",
+			"Alaska",
+			"Costa Rica"
+		],
+		"place": [
+			"place:Q800",
+			null,
+			"place:Q800"
+		],
+		"type": [
+			"earthquake",
+			"earthquake",
+			"earthquake"
+		]
+	}
+}

@@ -1,15 +1,36 @@
 {
 	"rows": [
 		{
-			"id": "1",
+			"id": "Q178459",
 			"values": {
-				"name": "Post-Impressionism"
+				"name": "Pointillism",
+				"artworks": [
+					"artwork:27992"
+				],
+				"people": [
+					"person:Q34013"
+				]
 			}
 		},
 		{
-			"id": "2",
+			"id": "Q166713",
 			"values": {
-				"name": "American realism"
+				"name": "Post-Impressionism",
+				"artworks": [
+					"artwork:27992",
+					"artwork:80607"
+				],
+				"people": [
+					"person:Q5582"
+				]
+			}
+		},
+		{
+			"id": "Q1",
+			"values": {
+				"name": "A style with no artworks",
+				"artworks": [],
+				"people": []
 			}
 		}
 	]

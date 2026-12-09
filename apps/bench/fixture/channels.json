@@ -1,12 +1,25 @@
 {
 	"rows": [
 		{
-			"id": "c1",
+			"id": "UC1",
 			"values": {
-				"name": "Example channel",
+				"name": "Example Channel",
 				"handle": "@example",
+				"avatar": "https://yt3.ggpht.com/example.jpg",
 				"subscribers": 1000,
-				"videoCount": 1
+				"videoCount": 2,
+				"views": 3000,
+				"started": "2005-04-01T00:00:00Z",
+				"country": "US",
+				"creator": "person:yt-thomas",
+				"videos": [
+					"video:jNQXAC9IVRw",
+					"video:dQw4w9WgXcQ"
+				],
+				"playlists": [
+					"playlist:PL1"
+				],
+				"link": "https://www.youtube.com/@example"
 			}
 		}
 	]

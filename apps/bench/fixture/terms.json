@@ -1,0 +1,28 @@
+{
+	"rows": [
+		{
+			"id": "TM-10",
+			"values": {
+				"name": "oil painting",
+				"kind": "Technique",
+				"artworksByTechnique": [
+					"artwork:27992",
+					"artwork:80607",
+					"artwork:111628"
+				]
+			}
+		},
+		{
+			"id": "TM-11",
+			"values": {
+				"name": "oil paint (paint)",
+				"kind": "Material",
+				"artworksByMaterial": [
+					"artwork:27992",
+					"artwork:80607",
+					"artwork:111628"
+				]
+			}
+		}
+	]
+}

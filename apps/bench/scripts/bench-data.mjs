@@ -44,11 +44,11 @@ export function checkFolder(dir) {
 		return [`manifest.json: ${e.message}`]
 	}
 	const out = []
-	const want = [...Object.values(m.collections ?? {}).map((c) => ({ path: c.file, bytes: c.bytes })), ...(m.files ?? [])]
-	for (const f of want) {
+	if (!existsSync(join(dir, 'index.json'))) out.push(`no index.json in ${dir}`)
+	for (const f of m.entries ?? []) {
 		const p = join(dir, f.path)
 		if (!existsSync(p)) out.push(`missing: ${f.path}`)
-		else if (f.bytes != null && statSync(p).size !== f.bytes) out.push(`wrong size: ${f.path} (${statSync(p).size}, manifest ${f.bytes})`)
+		else if (f.size != null && statSync(p).size !== f.size) out.push(`wrong size: ${f.path} (${statSync(p).size}, manifest ${f.size})`)
 		if (out.length >= 20) {
 			out.push('…')
 			break

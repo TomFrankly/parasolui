@@ -1,10 +1,10 @@
 /**
  * Parasol Bench's shape, in two parts.
  *
- * Collections are the bench data: one file each, with its fields (ids as the data writes them) and
- * its ref kind. A link is a `ref` field whose values are `<kind>:<id>`; one with `back` names the
- * field on the other collection that lists the rows pointing at it (the data holds one side,
- * links.ts fills in the other). People, Places, Subjects and Centuries are shared.
+ * Collections are the bench data (index.json's), with the fields the app shows (ids as the data
+ * writes them) and their ref kind. A link is a `ref` field whose values are `<kind>:<id>`; the data
+ * stores both sides. People, Places, Subjects and Centuries are shared. Join tables other than
+ * Playlist items aren't shown: their links are on both ends already.
  *
  * Pages are what the sidebar lists, in sections by the kind of thing they show (Artworks, Books,
  * YouTube, Videos, Earthquakes). Each page shows one collection, or the part of it a section is
@@ -14,8 +14,7 @@ import type { Choice, Field, ViewConfig } from '@parasolui/views/core'
 import { groupBy, makeView } from '@parasolui/views/core'
 import type { IconName } from '@parasolui/ui/icons'
 
-/** A ref field, and the field on its collection that links back. */
-export type BenchField = Field & { back?: string }
+export type BenchField = Field
 
 export type Collection = {
 	/** Its file's key in manifest.json. */
@@ -34,8 +33,10 @@ export type Collection = {
 	join?: boolean
 	/** Too big to fetch with the rest at start: loaded when a page showing it first opens. */
 	big?: boolean
-	/** Text fields holding a file's path in the data (a film), made into addresses like pictures. */
+	/** Fields holding a file in the data (a film's video), made into addresses like pictures. */
 	paths?: string[]
+	/** Values the app works out from each row's data as it loads (a video's length in minutes). */
+	prepare?: (values: Record<string, unknown>) => void
 }
 
 export type Section = 'Artworks' | 'Books' | 'YouTube' | 'Videos' | 'Earthquakes'
@@ -60,15 +61,26 @@ const ro = <F extends BenchField>(f: F): F => ({ ...f, readOnly: true })
 const text = (id: string, name: string, extra: Partial<Field> = {}): BenchField => ro({ id, name, type: 'text', plain: true, ...extra })
 const title = (name = 'Name'): BenchField => text('name', name, { primary: true })
 const number = (id: string, name: string, extra: Partial<Field> = {}): BenchField => ro({ id, name, type: 'number', ...extra })
+/** A year, written without a thousands separator. */
+const year = (id: string, name: string): BenchField => number(id, name, { numberFormat: 'plain' })
 const date = (id: string, name: string): BenchField => ro({ id, name, type: 'date' })
 const choice = (id: string, name: string): BenchField => ro({ id, name, type: 'choice' })
 const multi = (id: string, name: string): BenchField => ro({ id, name, type: 'multi' })
 const check = (id: string, name: string): BenchField => ro({ id, name, type: 'checkbox' })
 const image = (id: string, name: string, extra: Partial<Field> = {}): BenchField => ro({ id, name, type: 'image', ...extra })
 const url = (id: string, name: string): BenchField => ro({ id, name, type: 'url' })
-/** A link to `kind`'s rows; `back` is the field there that lists this collection's rows. */
-const ref = (id: string, name: string, kind: string, o: { one?: boolean; back?: string } = {}): BenchField =>
-	ro({ id, name, type: 'ref', refKinds: [kind], ...(o.one ? {} : { many: true }), ...(o.back ? { back: o.back } : {}) })
+/** A link to `kind`'s rows. */
+const ref = (id: string, name: string, kind: string, o: { one?: boolean } = {}): BenchField => ro({ id, name, type: 'ref', refKinds: [kind], ...(o.one ? {} : { many: true }) })
+/** Text without its HTML tags (the Art Institute writes descriptions as HTML). */
+const plainText = (v: unknown) =>
+	typeof v === 'string'
+		? v
+				.replace(/<\/p>\s*<p>/g, '\n\n')
+				.replace(/<[^>]+>/g, '')
+				.replace(/&nbsp;/g, ' ')
+				.replace(/&amp;/g, '&')
+				.trim()
+		: v
 
 export const COLLECTIONS: Collection[] = [
 	{
@@ -76,24 +88,30 @@ export const COLLECTIONS: Collection[] = [
 		one: 'an artwork',
 		icon: 'lucide:frame',
 		kind: 'artwork',
-		peek: ['artists', 'dateText', 'medium'],
+		peek: ['artists', 'dateDisplay', 'mediumDisplay'],
 		about: 'description',
+		prepare: (v) => {
+			v.description = plainText(v.description)
+		},
 		fields: [
 			title('Title'),
-			image('image', 'Image'),
-			image('imageLarge', 'Large image', { pageCover: true }),
-			ref('artists', 'Artists', 'person', { back: 'artworks' }),
-			text('dateText', 'Date'),
-			date('date', 'Date started'),
-			ref('century', 'Century', 'century', { one: true, back: 'artworks' }),
-			ref('place', 'Place of origin', 'place', { one: true, back: 'artworks' }),
-			ref('styles', 'Styles', 'style', { back: 'artworks' }),
-			ref('subjects', 'Subjects', 'subject', { back: 'artworks' }),
-			choice('type', 'Type'),
-			choice('department', 'Department'),
-			text('medium', 'Medium'),
+			image('image', 'Image', { pageCover: true }),
+			ref('artists', 'Artists', 'person'),
+			text('dateDisplay', 'Date'),
+			year('dateStart', 'Year'),
+			ref('century', 'Century', 'century', { one: true }),
+			ref('place', 'Place of origin', 'place', { one: true }),
+			ref('styles', 'Styles', 'style'),
+			ref('subjects', 'Subjects', 'subject'),
+			ref('techniques', 'Techniques', 'term'),
+			ref('materials', 'Materials', 'term'),
+			ref('classifications', 'Classifications', 'term'),
+			choice('artworkTypeTitle', 'Type'),
+			choice('departmentTitle', 'Department'),
+			text('mediumDisplay', 'Medium'),
 			text('dimensions', 'Dimensions'),
-			text('credit', 'Credit line'),
+			check('isOnView', 'On view'),
+			text('creditLine', 'Credit line'),
 			text('description', 'Description'),
 			url('link', 'Art Institute of Chicago'),
 		],
@@ -103,47 +121,62 @@ export const COLLECTIONS: Collection[] = [
 		one: 'a book',
 		icon: 'lucide:book-open',
 		kind: 'book',
-		peek: ['authors', 'issued', 'language'],
+		peek: ['authors', 'issued', 'readingLevel'],
 		about: 'summary',
 		fields: [
 			title('Title'),
 			image('cover', 'Cover', { pageCover: true }),
-			ref('authors', 'Authors', 'person', { back: 'books' }),
-			date('issued', 'Released'),
-			ref('century', 'Century', 'century', { one: true, back: 'books' }),
-			ref('subjects', 'Subjects', 'subject', { back: 'books' }),
-			multi('shelves', 'Bookshelves'),
-			choice('language', 'Language'),
+			ref('authors', 'Authors', 'person'),
+			ref('illustrators', 'Illustrators', 'person'),
+			ref('translators', 'Translators', 'person'),
+			ref('century', 'Century', 'century', { one: true }),
+			ref('subjects', 'Subjects', 'subject'),
+			ref('places', 'Places', 'place'),
+			multi('bookshelves', 'Bookshelves'),
+			multi('languages', 'Languages'),
+			date('issued', 'Added to Gutenberg'),
 			number('downloads', 'Downloads'),
 			number('words', 'Words'),
+			choice('readingLevel', 'Reading level'),
+			number('readingEase', 'Reading ease'),
 			text('summary', 'Summary'),
 			url('link', 'Project Gutenberg'),
 		],
 	},
 	{
-		key: 'youtube',
-		one: 'a YouTube video',
+		key: 'videos',
+		one: 'a video',
 		icon: 'lucide:youtube',
-		kind: 'youtube',
-		peek: ['channel', 'published', 'views'],
+		kind: 'video',
+		peek: ['channel', 'published', 'minutes'],
 		about: 'description',
+		paths: ['video'],
+		prepare: (v) => {
+			if (typeof v.durationSeconds === 'number') v.minutes = Math.round(v.durationSeconds / 6) / 10
+		},
 		fields: [
 			title('Title'),
-			image('thumb', 'Thumbnail'),
-			ref('channel', 'Channel', 'channel', { one: true, back: 'videos' }),
+			image('thumbnail', 'Thumbnail'),
+			ref('channel', 'Channel', 'channel', { one: true }),
+			choice('source', 'Source'),
 			date('published', 'Published'),
-			number('duration', 'Length', { unit: 'min' }),
+			number('minutes', 'Length', { unit: 'min' }),
 			number('views', 'Views'),
 			number('likes', 'Likes'),
 			number('comments', 'Comments'),
 			choice('category', 'Category'),
 			multi('tags', 'Tags'),
-			check('short', 'Short'),
-			check('captions', 'Captions'),
+			check('isShort', 'Short'),
+			check('hasCaptions', 'Captions'),
 			ref('playlists', 'Playlists', 'playlist'),
-			text('youtube', 'YouTube ID'),
+			ref('directors', 'Directors', 'person'),
+			ref('cast', 'Cast', 'person'),
+			ref('writers', 'Writers', 'person'),
+			ref('producers', 'Producers', 'person'),
+			ref('century', 'Century', 'century', { one: true }),
+			text('youtubeId', 'YouTube ID'),
 			text('description', 'Description'),
-			url('link', 'YouTube'),
+			url('link', 'Link'),
 		],
 	},
 	{
@@ -161,7 +194,9 @@ export const COLLECTIONS: Collection[] = [
 			number('videoCount', 'Videos on YouTube'),
 			number('views', 'Views'),
 			date('started', 'Started'),
-			ref('videos', 'Videos', 'youtube'),
+			choice('country', 'Country'),
+			ref('creator', 'Creator', 'person', { one: true }),
+			ref('videos', 'Videos here', 'video'),
 			ref('playlists', 'Playlists', 'playlist'),
 			text('description', 'Description'),
 			url('link', 'YouTube'),
@@ -172,16 +207,16 @@ export const COLLECTIONS: Collection[] = [
 		one: 'a playlist',
 		icon: 'lucide:list-video',
 		kind: 'playlist',
-		peek: ['channel', 'count'],
+		peek: ['channel', 'itemCount'],
 		about: 'description',
 		fields: [
 			title(),
-			image('thumb', 'Thumbnail'),
-			ref('channel', 'Channel', 'channel', { one: true, back: 'playlists' }),
-			ref('videos', 'Videos', 'youtube', { back: 'playlists' }),
-			number('count', 'Videos on YouTube'),
+			image('cover', 'Thumbnail'),
+			ref('channel', 'Channel', 'channel', { one: true }),
+			number('itemCount', 'Videos'),
 			date('published', 'Created'),
-			ref('items', 'Items', 'item'),
+			ref('videos', 'Videos', 'video'),
+			ref('playlistItems', 'Items', 'playlist-item'),
 			text('description', 'Description'),
 			url('link', 'YouTube'),
 		],
@@ -190,35 +225,10 @@ export const COLLECTIONS: Collection[] = [
 		key: 'playlistItems',
 		one: 'a playlist item',
 		icon: 'lucide:list-ordered',
-		kind: 'item',
+		kind: 'playlist-item',
 		join: true,
 		peek: ['playlist', 'video', 'position'],
-		fields: [
-			title('Item'),
-			ref('playlist', 'Playlist', 'playlist', { one: true, back: 'items' }),
-			ref('video', 'Video', 'youtube', { one: true }),
-			number('position', 'Position'),
-			date('added', 'Added'),
-		],
-	},
-	{
-		key: 'films',
-		one: 'a film',
-		icon: 'lucide:film',
-		kind: 'film',
-		peek: ['released', 'duration', 'people'],
-		about: 'description',
-		paths: ['file'],
-		fields: [
-			title('Title'),
-			image('poster', 'Poster'),
-			date('released', 'Released'),
-			number('duration', 'Length', { unit: 'min' }),
-			ref('people', 'People', 'person', { back: 'films' }),
-			text('file', 'File'),
-			text('description', 'Description'),
-			url('link', 'Link'),
-		],
+		fields: [title('Item'), ref('playlist', 'Playlist', 'playlist', { one: true }), ref('video', 'Video', 'video', { one: true }), number('position', 'Position'), date('addedAt', 'Added')],
 	},
 	{
 		key: 'earthquakes',
@@ -228,18 +238,19 @@ export const COLLECTIONS: Collection[] = [
 		big: true,
 		peek: ['time', 'magnitude', 'depth'],
 		fields: [
-			title('Place'),
+			title('Earthquake'),
 			date('time', 'Time'),
 			number('magnitude', 'Magnitude'),
 			choice('magType', 'Magnitude type'),
 			number('depth', 'Depth', { unit: 'km' }),
-			number('lat', 'Latitude'),
-			number('lon', 'Longitude'),
+			choice('region', 'Region'),
+			ref('place', 'Place', 'place', { one: true }),
+			number('latitude', 'Latitude'),
+			number('longitude', 'Longitude'),
 			choice('type', 'Type'),
-			choice('alert', 'Alert'),
-			check('tsunami', 'Tsunami'),
-			number('felt', 'Felt reports'),
-			url('link', 'USGS'),
+			choice('network', 'Network'),
+			choice('status', 'Status'),
+			year('year', 'Year'),
 		],
 	},
 	{
@@ -247,42 +258,86 @@ export const COLLECTIONS: Collection[] = [
 		one: 'a person',
 		icon: 'lucide:users',
 		kind: 'person',
-		peek: ['roles', 'lifespan', 'nationality'],
+		peek: ['roles', 'birthYear', 'nationality'],
 		about: 'description',
 		fields: [
 			title(),
-			image('portrait', 'Portrait', { pageCover: true }),
-			ref('roles', 'Roles', 'role', { back: 'people' }),
-			text('lifespan', 'Lived'),
-			date('born', 'Born'),
-			date('died', 'Died'),
-			ref('birthplace', 'Birthplace', 'place', { one: true, back: 'people' }),
-			text('nationality', 'Nationality'),
+			image('portraitUrl', 'Portrait', { pageCover: true }),
+			ref('roles', 'Roles', 'role'),
+			multi('occupations', 'Occupations'),
+			year('birthYear', 'Born'),
+			year('deathYear', 'Died'),
+			ref('century', 'Century', 'century', { one: true }),
+			choice('gender', 'Gender'),
+			ref('birthPlace', 'Birthplace', 'place', { one: true }),
+			ref('deathPlace', 'Place of death', 'place', { one: true }),
+			ref('nationality', 'Nationality', 'place'),
+			ref('movements', 'Movements', 'style'),
 			ref('artworks', 'Artworks', 'artwork'),
-			ref('books', 'Books', 'book'),
-			ref('films', 'Films', 'film'),
+			ref('booksWritten', 'Books written', 'book'),
+			ref('booksIllustrated', 'Books illustrated', 'book'),
+			ref('booksTranslated', 'Books translated', 'book'),
+			ref('videosCreated', 'Videos', 'video'),
+			ref('videosActed', 'Acted in', 'video'),
+			ref('videosDirected', 'Directed', 'video'),
+			ref('videosWritten', 'Wrote', 'video'),
+			ref('videosProduced', 'Produced', 'video'),
 			text('description', 'Description'),
-			url('link', 'Wikidata'),
+			text('wikidata', 'Wikidata ID'),
 		],
 	},
-	{ key: 'roles', one: 'a role', icon: 'lucide:id-card', kind: 'role', peek: ['people'], fields: [title(), ref('people', 'People', 'person')] },
+	{ key: 'roles', one: 'a role', icon: 'lucide:id-card', kind: 'role', peek: ['count'], fields: [title(), number('count', 'People'), ref('people', 'People', 'person')] },
 	{
 		key: 'places',
 		one: 'a place',
 		icon: 'lucide:map-pin',
 		kind: 'place',
-		peek: ['country', 'artworks'],
-		fields: [title(), choice('country', 'Country'), number('lat', 'Latitude'), number('lon', 'Longitude'), ref('artworks', 'Artworks', 'artwork'), ref('people', 'People born here', 'person'), url('link', 'Wikidata')],
+		peek: ['kind', 'country', 'population'],
+		fields: [
+			title(),
+			choice('kind', 'Type'),
+			ref('country', 'Country', 'place', { one: true }),
+			number('population', 'Population'),
+			number('latitude', 'Latitude'),
+			number('longitude', 'Longitude'),
+			ref('artworks', 'Artworks', 'artwork'),
+			ref('books', 'Books', 'book'),
+			ref('peopleBorn', 'People born here', 'person'),
+			ref('peopleDied', 'People who died here', 'person'),
+			number('earthquakeCount', 'Earthquakes'),
+			text('wikidata', 'Wikidata ID'),
+		],
 	},
-	{ key: 'styles', one: 'a style', icon: 'lucide:palette', kind: 'style', peek: ['artworks'], fields: [title(), ref('artworks', 'Artworks', 'artwork'), url('link', 'Link')] },
-	{ key: 'subjects', one: 'a subject', icon: 'lucide:tag', kind: 'subject', peek: ['artworks', 'books'], fields: [title(), ref('artworks', 'Artworks', 'artwork'), ref('books', 'Books', 'book')] },
+	{
+		key: 'styles',
+		one: 'a style',
+		icon: 'lucide:palette',
+		kind: 'style',
+		peek: ['artworks', 'people'],
+		fields: [title(), ref('artworks', 'Artworks', 'artwork'), ref('people', 'Artists', 'person'), multi('sources', 'Sources'), text('wikidata', 'Wikidata ID')],
+	},
+	{ key: 'subjects', one: 'a subject', icon: 'lucide:tag', kind: 'subject', peek: ['artworks', 'books'], fields: [title(), ref('artworks', 'Artworks', 'artwork'), ref('books', 'Books', 'book'), multi('sources', 'Sources')] },
+	{
+		key: 'terms',
+		one: 'a technique or material',
+		icon: 'lucide:brush',
+		kind: 'term',
+		peek: ['kind'],
+		fields: [
+			title(),
+			choice('kind', 'Kind'),
+			ref('artworksByTechnique', 'Artworks (technique)', 'artwork'),
+			ref('artworksByMaterial', 'Artworks (material)', 'artwork'),
+			ref('artworksByClassification', 'Artworks (classification)', 'artwork'),
+		],
+	},
 	{
 		key: 'centuries',
 		one: 'a century',
 		icon: 'lucide:hourglass',
 		kind: 'century',
 		peek: ['artworks', 'books'],
-		fields: [title(), number('start', 'Starts'), ref('artworks', 'Artworks', 'artwork'), ref('books', 'Books', 'book')],
+		fields: [title(), year('start', 'Starts'), year('end', 'Ends'), ref('artworks', 'Artworks', 'artwork'), ref('books', 'Books', 'book'), ref('videos', 'Videos', 'video'), ref('people', 'People', 'person')],
 	},
 ]
 
@@ -328,10 +383,10 @@ export const PAGES: Page[] = [
 		section: 'Artworks',
 		collection: 'artworks',
 		starters: (f) => [
-			cards(view(f, ['name', 'image', 'artists', 'dateText'], { name: 'Gallery', kind: 'gallery', sorts: asc('date') }), 'image'),
-			view(f, ['name', 'image', 'artists', 'dateText', 'century', 'place', 'styles', 'type', 'medium', 'department'], { name: 'All artworks', sorts: asc('date') }),
-			cards(grouped(f, 'department', ['name', 'image', 'artists'], { name: 'By department', kind: 'board', sorts: asc('date') }), 'image', 'cover', 's'),
-			cards(grouped(f, 'century', ['name', 'image', 'artists', 'dateText'], { name: 'By century', kind: 'list', sorts: asc('date') }), 'image'),
+			cards(view(f, ['name', 'image', 'artists', 'dateDisplay'], { name: 'Gallery', kind: 'gallery', sorts: asc('dateStart'), filters: [{ id: 'f1', field: 'image', op: 'filled' }] }), 'image'),
+			view(f, ['name', 'image', 'artists', 'dateDisplay', 'century', 'place', 'styles', 'artworkTypeTitle', 'mediumDisplay', 'departmentTitle'], { name: 'All artworks', sorts: asc('dateStart') }),
+			cards(grouped(f, 'departmentTitle', ['name', 'image', 'artists'], { name: 'By department', kind: 'board', sorts: asc('dateStart') }), 'image', 'cover', 's'),
+			cards(grouped(f, 'century', ['name', 'image', 'artists', 'dateDisplay'], { name: 'By century', kind: 'list', sorts: asc('dateStart') }), 'image'),
 		],
 	},
 	{
@@ -342,9 +397,9 @@ export const PAGES: Page[] = [
 		collection: 'people',
 		only: linked('artworks'),
 		starters: (f) => [
-			view(f, ['name', 'portrait', 'lifespan', 'nationality', 'birthplace', 'artworks'], { name: 'All artists', sorts: asc('name') }),
-			cards(view(f, ['name', 'portrait', 'lifespan'], { name: 'Portraits', kind: 'gallery', sorts: asc('name'), filters: [{ id: 'f1', field: 'portrait', op: 'filled' }] }), 'portrait'),
-			grouped(f, 'nationality', ['name', 'lifespan', 'artworks'], { name: 'By nationality', kind: 'list', sorts: asc('name') }),
+			view(f, ['name', 'portraitUrl', 'birthYear', 'deathYear', 'nationality', 'movements', 'artworks'], { name: 'All artists', sorts: asc('name') }),
+			cards(view(f, ['name', 'portraitUrl', 'birthYear', 'deathYear'], { name: 'Portraits', kind: 'gallery', sorts: asc('birthYear'), filters: [{ id: 'f1', field: 'portraitUrl', op: 'filled' }] }), 'portraitUrl'),
+			grouped(f, 'century', ['name', 'birthYear', 'artworks'], { name: 'By century', kind: 'list', sorts: asc('birthYear') }),
 		],
 	},
 	{
@@ -353,7 +408,8 @@ export const PAGES: Page[] = [
 		icon: 'lucide:palette',
 		section: 'Artworks',
 		collection: 'styles',
-		starters: (f) => [view(f, ['name', 'artworks'], { name: 'All styles', sorts: asc('name') })],
+		only: linked('artworks'),
+		starters: (f) => [view(f, ['name', 'artworks', 'people'], { name: 'All styles', sorts: asc('name') })],
 	},
 	{
 		slug: 'art-subjects',
@@ -365,14 +421,25 @@ export const PAGES: Page[] = [
 		starters: (f) => [view(f, ['name', 'artworks'], { name: 'All subjects', sorts: asc('name') })],
 	},
 	{
-		slug: 'places',
+		slug: 'techniques',
+		label: 'Techniques and materials',
+		icon: 'lucide:brush',
+		section: 'Artworks',
+		collection: 'terms',
+		starters: (f) => [
+			view(f, ['name', 'kind', 'artworksByTechnique', 'artworksByMaterial', 'artworksByClassification'], { name: 'All', sorts: asc('name') }),
+			grouped(f, 'kind', ['name'], { name: 'By kind', kind: 'board', sorts: asc('name') }),
+		],
+	},
+	{
+		slug: 'art-places',
 		label: 'Places',
 		icon: 'lucide:map-pin',
 		section: 'Artworks',
 		collection: 'places',
 		only: linked('artworks'),
 		starters: (f) => [
-			view(f, ['name', 'country', 'artworks', 'people'], { name: 'All places', sorts: asc('name') }),
+			view(f, ['name', 'kind', 'country', 'artworks', 'peopleBorn'], { name: 'All places', sorts: asc('name') }),
 			grouped(f, 'country', ['name', 'artworks'], { name: 'By country', kind: 'list', sorts: asc('name') }),
 		],
 	},
@@ -383,7 +450,7 @@ export const PAGES: Page[] = [
 		section: 'Artworks',
 		collection: 'centuries',
 		only: linked('artworks'),
-		starters: (f) => [view(f, ['name', 'start', 'artworks'], { name: 'All centuries', sorts: asc('start') })],
+		starters: (f) => [view(f, ['name', 'start', 'artworks', 'people'], { name: 'All centuries', sorts: asc('start') })],
 	},
 	// Books
 	{
@@ -393,10 +460,11 @@ export const PAGES: Page[] = [
 		section: 'Books',
 		collection: 'books',
 		starters: (f) => [
-			view(f, ['name', 'cover', 'authors', 'issued', 'language', 'subjects', 'downloads'], { name: 'All books', sorts: desc('downloads') }),
-			cards(view(f, ['name', 'cover', 'authors'], { name: 'Covers', kind: 'gallery', sorts: desc('downloads') }), 'cover', 'contain'),
-			cards(grouped(f, 'language', ['name', 'cover', 'authors'], { name: 'By language', kind: 'board', sorts: desc('downloads') }), 'cover', 'contain', 's'),
+			view(f, ['name', 'cover', 'authors', 'century', 'languages', 'subjects', 'readingLevel', 'downloads'], { name: 'All books', sorts: desc('downloads') }),
+			cards(view(f, ['name', 'cover', 'authors'], { name: 'Covers', kind: 'gallery', sorts: desc('downloads'), filters: [{ id: 'f1', field: 'cover', op: 'filled' }] }), 'cover', 'contain'),
+			cards(grouped(f, 'readingLevel', ['name', 'cover', 'authors'], { name: 'By reading level', kind: 'board', sorts: desc('downloads') }), 'cover', 'contain', 's'),
 			grouped(f, 'century', ['name', 'authors', 'downloads'], { name: 'By century', kind: 'list', sorts: desc('downloads') }),
+			calendar(view(f, ['name'], { name: 'Added to Gutenberg', kind: 'calendar', sorts: desc('downloads') }), 'issued', 'readingLevel'),
 		],
 	},
 	{
@@ -405,11 +473,11 @@ export const PAGES: Page[] = [
 		icon: 'lucide:feather',
 		section: 'Books',
 		collection: 'people',
-		only: linked('books'),
+		only: linked('booksWritten'),
 		starters: (f) => [
-			view(f, ['name', 'portrait', 'lifespan', 'nationality', 'books'], { name: 'All authors', sorts: asc('name') }),
-			cards(view(f, ['name', 'portrait', 'lifespan'], { name: 'Portraits', kind: 'gallery', sorts: asc('name'), filters: [{ id: 'f1', field: 'portrait', op: 'filled' }] }), 'portrait'),
-			grouped(f, 'nationality', ['name', 'lifespan', 'books'], { name: 'By nationality', kind: 'list', sorts: asc('name') }),
+			view(f, ['name', 'portraitUrl', 'birthYear', 'deathYear', 'nationality', 'booksWritten'], { name: 'All authors', sorts: asc('name') }),
+			cards(view(f, ['name', 'portraitUrl', 'birthYear', 'deathYear'], { name: 'Portraits', kind: 'gallery', sorts: asc('birthYear'), filters: [{ id: 'f1', field: 'portraitUrl', op: 'filled' }] }), 'portraitUrl'),
+			grouped(f, 'century', ['name', 'birthYear', 'booksWritten'], { name: 'By century', kind: 'list', sorts: asc('birthYear') }),
 		],
 	},
 	{
@@ -420,6 +488,15 @@ export const PAGES: Page[] = [
 		collection: 'subjects',
 		only: linked('books'),
 		starters: (f) => [view(f, ['name', 'books'], { name: 'All subjects', sorts: asc('name') })],
+	},
+	{
+		slug: 'book-places',
+		label: 'Places',
+		icon: 'lucide:map-pin',
+		section: 'Books',
+		collection: 'places',
+		only: linked('books'),
+		starters: (f) => [view(f, ['name', 'kind', 'country', 'books'], { name: 'All places', sorts: asc('name') })],
 	},
 	{
 		slug: 'book-centuries',
@@ -436,13 +513,14 @@ export const PAGES: Page[] = [
 		label: 'Videos',
 		icon: 'lucide:youtube',
 		section: 'YouTube',
-		collection: 'youtube',
+		collection: 'videos',
+		only: (v) => v.source === 'YouTube',
 		starters: (f) => [
-			cards(view(f, ['name', 'thumb', 'channel', 'published'], { name: 'Gallery', kind: 'gallery', sorts: desc('published') }), 'thumb'),
-			view(f, ['name', 'thumb', 'channel', 'published', 'duration', 'views', 'likes', 'category', 'short'], { name: 'All videos', sorts: desc('published') }),
-			cards(grouped(f, 'channel', ['name', 'thumb', 'published'], { name: 'By channel', kind: 'board', sorts: desc('published') }), 'thumb', 'cover', 's'),
-			calendar(view(f, ['name', 'category'], { name: 'Calendar', kind: 'calendar', sorts: asc('published') }), 'published', 'category'),
-			view(f, ['name', 'thumb', 'channel', 'views', 'likes', 'comments'], { name: 'Most viewed', sorts: desc('views') }),
+			cards(view(f, ['name', 'thumbnail', 'channel', 'published'], { name: 'Gallery', kind: 'gallery', sorts: desc('published') }), 'thumbnail'),
+			view(f, ['name', 'thumbnail', 'channel', 'published', 'minutes', 'views', 'likes', 'category', 'isShort'], { name: 'All videos', sorts: desc('published') }),
+			cards(grouped(f, 'channel', ['name', 'thumbnail', 'published'], { name: 'By channel', kind: 'board', sorts: desc('published') }), 'thumbnail', 'cover', 's'),
+			calendar(view(f, ['name'], { name: 'Calendar', kind: 'calendar', sorts: asc('published') }), 'published', 'channel'),
+			view(f, ['name', 'thumbnail', 'channel', 'views', 'likes', 'comments'], { name: 'Most viewed', sorts: desc('views') }),
 		],
 	},
 	{
@@ -453,7 +531,7 @@ export const PAGES: Page[] = [
 		collection: 'channels',
 		starters: (f) => [
 			cards(view(f, ['name', 'avatar', 'handle', 'subscribers'], { name: 'Gallery', kind: 'gallery', sorts: desc('subscribers') }), 'avatar', 'contain'),
-			view(f, ['name', 'avatar', 'handle', 'subscribers', 'views', 'started', 'videos', 'playlists'], { name: 'All channels', sorts: desc('subscribers') }),
+			view(f, ['name', 'avatar', 'handle', 'subscribers', 'videoCount', 'views', 'started', 'videos', 'playlists'], { name: 'All channels', sorts: desc('subscribers') }),
 		],
 	},
 	{
@@ -463,9 +541,9 @@ export const PAGES: Page[] = [
 		section: 'YouTube',
 		collection: 'playlists',
 		starters: (f) => [
-			view(f, ['name', 'thumb', 'channel', 'count', 'published', 'videos'], { name: 'All playlists', sorts: desc('published') }),
-			cards(view(f, ['name', 'thumb', 'channel', 'count'], { name: 'Gallery', kind: 'gallery', sorts: desc('published') }), 'thumb'),
-			grouped(f, 'channel', ['name', 'count'], { name: 'By channel', kind: 'board', sorts: desc('count') }),
+			cards(view(f, ['name', 'cover', 'channel', 'itemCount'], { name: 'Gallery', kind: 'gallery', sorts: desc('published') }), 'cover'),
+			view(f, ['name', 'cover', 'channel', 'itemCount', 'published', 'videos'], { name: 'All playlists', sorts: desc('published') }),
+			grouped(f, 'channel', ['name', 'itemCount'], { name: 'By channel', kind: 'board', sorts: desc('itemCount') }),
 		],
 	},
 	{
@@ -475,7 +553,7 @@ export const PAGES: Page[] = [
 		section: 'YouTube',
 		collection: 'playlistItems',
 		starters: (f) => [
-			view(f, ['name', 'playlist', 'video', 'position', 'added'], { name: 'All items', sorts: asc('position') }),
+			view(f, ['name', 'playlist', 'video', 'position', 'addedAt'], { name: 'All items', sorts: asc('position') }),
 			grouped(f, 'playlist', ['video', 'position'], { name: 'By playlist', kind: 'list', sorts: asc('position') }),
 		],
 	},
@@ -485,10 +563,11 @@ export const PAGES: Page[] = [
 		label: 'Films',
 		icon: 'lucide:film',
 		section: 'Videos',
-		collection: 'films',
+		collection: 'videos',
+		only: (v) => v.source !== 'YouTube',
 		starters: (f) => [
-			cards(view(f, ['name', 'poster', 'released', 'duration'], { name: 'Gallery', kind: 'gallery', sorts: asc('released') }), 'poster'),
-			view(f, ['name', 'poster', 'released', 'duration', 'people'], { name: 'All films', sorts: asc('released') }),
+			cards(view(f, ['name', 'thumbnail', 'published', 'minutes'], { name: 'Gallery', kind: 'gallery', sorts: asc('published') }), 'thumbnail'),
+			view(f, ['name', 'thumbnail', 'published', 'minutes', 'directors', 'cast', 'source'], { name: 'All films', sorts: asc('published') }),
 		],
 	},
 	{
@@ -497,10 +576,11 @@ export const PAGES: Page[] = [
 		icon: 'lucide:users',
 		section: 'Videos',
 		collection: 'people',
-		only: linked('films'),
+		only: (v) => ['videosActed', 'videosDirected', 'videosWritten', 'videosProduced'].some((k) => linked(k)(v)),
 		starters: (f) => [
-			view(f, ['name', 'portrait', 'roles', 'lifespan', 'films'], { name: 'Everyone', sorts: asc('name') }),
-			grouped(f, 'roles', ['name', 'films'], { name: 'By role', kind: 'board', sorts: asc('name') }),
+			view(f, ['name', 'portraitUrl', 'roles', 'birthYear', 'deathYear', 'videosActed', 'videosDirected', 'videosWritten', 'videosProduced'], { name: 'Everyone', sorts: asc('name') }),
+			grouped(f, 'roles', ['name', 'portraitUrl'], { name: 'By role', kind: 'board', sorts: asc('name') }),
+			cards(view(f, ['name', 'portraitUrl', 'birthYear'], { name: 'Portraits', kind: 'gallery', sorts: asc('name'), filters: [{ id: 'f1', field: 'portraitUrl', op: 'filled' }] }), 'portraitUrl'),
 		],
 	},
 	// Earthquakes
@@ -511,11 +591,20 @@ export const PAGES: Page[] = [
 		section: 'Earthquakes',
 		collection: 'earthquakes',
 		starters: (f) => [
-			view(f, ['name', 'time', 'magnitude', 'depth', 'magType', 'type', 'alert', 'tsunami', 'felt'], { name: 'All earthquakes', sorts: desc('time') }),
-			view(f, ['name', 'time', 'magnitude', 'depth', 'tsunami', 'felt'], { name: 'Strongest', sorts: desc('magnitude'), filters: [{ id: 'f1', field: 'magnitude', op: '≥', value: 7 }] }),
-			calendar(view(f, ['name', 'magnitude'], { name: 'Calendar', kind: 'calendar', sorts: desc('magnitude'), filters: [{ id: 'f1', field: 'magnitude', op: '≥', value: 5 }] }), 'time', 'alert'),
-			grouped(f, 'alert', ['name', 'time', 'magnitude'], { name: 'By alert', kind: 'board', sorts: desc('magnitude'), filters: [{ id: 'f1', field: 'alert', op: 'filled' }] }),
+			view(f, ['name', 'time', 'magnitude', 'depth', 'region', 'magType', 'type', 'status'], { name: 'All earthquakes', sorts: desc('time') }),
+			view(f, ['name', 'time', 'magnitude', 'depth', 'region'], { name: 'Strongest', sorts: desc('magnitude'), filters: [{ id: 'f1', field: 'magnitude', op: '≥', value: 7 }] }),
+			calendar(view(f, ['name', 'magnitude'], { name: 'Calendar', kind: 'calendar', sorts: desc('magnitude'), filters: [{ id: 'f1', field: 'magnitude', op: '≥', value: 6 }] }), 'time', 'magType'),
+			grouped(f, 'type', ['name', 'time', 'magnitude'], { name: 'By type', kind: 'board', sorts: desc('magnitude'), filters: [{ id: 'f1', field: 'magnitude', op: '≥', value: 6 }] }),
 		],
+	},
+	{
+		slug: 'quake-places',
+		label: 'Places',
+		icon: 'lucide:map-pin',
+		section: 'Earthquakes',
+		collection: 'places',
+		only: (v) => typeof v.earthquakeCount === 'number' && v.earthquakeCount > 0,
+		starters: (f) => [view(f, ['name', 'kind', 'country', 'earthquakeCount', 'population'], { name: 'All places', sorts: desc('earthquakeCount') })],
 	},
 ]
 

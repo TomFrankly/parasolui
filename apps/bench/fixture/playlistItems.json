@@ -1,12 +1,23 @@
 {
 	"rows": [
 		{
-			"id": "p1-1",
+			"id": "PL1-0",
 			"values": {
-				"name": "Firsts #1",
-				"playlist": "playlist:p1",
-				"video": "youtube:jNQXAC9IVRw",
-				"position": 1
+				"name": "Firsts · #1",
+				"playlist": "playlist:PL1",
+				"video": "video:jNQXAC9IVRw",
+				"position": 0,
+				"addedAt": "2010-01-01T00:00:00Z"
+			}
+		},
+		{
+			"id": "PL1-1",
+			"values": {
+				"name": "Firsts · #2",
+				"playlist": "playlist:PL1",
+				"video": "video:dQw4w9WgXcQ",
+				"position": 1,
+				"addedAt": "2010-01-02T00:00:00Z"
 			}
 		}
 	]

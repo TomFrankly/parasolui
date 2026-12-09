@@ -3,10 +3,10 @@
  * (the dev server serves `BENCH_DATA_URL` there, scripts/bench-data.mjs), plus the one ref resolver
  * and mention source that name, peek and open a row of any collection.
  *
- * At start it reads manifest.json, then every collection but the big ones (Earthquakes) at once, and
- * makes their sources together so each link shows on both sides (links.ts). A big one loads when a
- * page showing it first opens. A page that shows part of a collection (Artists) gets a source of
- * just those rows. Each file is checked against the manifest as it arrives: a mismatch is listed in
+ * At start it reads manifest.json and index.json, then every collection but the big ones
+ * (Earthquakes) at once, and makes their sources together, so a link names its row on both sides.
+ * A big one loads when a page showing it first opens. A page that shows part of a collection
+ * (Artists) gets a source of just those rows. Each file is checked against the manifest (size and SHA-256) as it arrives: a mismatch is listed in
  * `problems`, and the app says so.
  */
 import { MemorySource, persistedViews, ViewAddress, type MemoryRow, type PersistedViews } from '@parasolui/views'
@@ -14,7 +14,7 @@ import { formatValue, setRefResolver, type Field, type RefPeek } from '@parasolu
 import { knownEmbedUrl, setEmbeds, setMentionSource, setPlayback, type MentionHit } from '@parasolui/editor'
 import type { Item } from '@parasolui/ui/actions'
 import { choicesOf, COLLECTIONS, PAGES, byKey, byKind, type Collection, type Page, type Section } from './schema'
-import { fileProblems, linkBothWays, manifestProblem, parseRows, resolvePictures, type Manifest } from './links'
+import { dataProblem, fileProblems, filesOf, parseRows, playlistCovers, resolvePictures, type Index, type Manifest } from './links'
 
 /** Where the bench data is: the dev server's `/data`, or `BENCH_DATA_URL` when it's an address. */
 export const DATA: string = typeof __BENCH_DATA__ === 'string' ? __BENCH_DATA__ : './data'
@@ -26,15 +26,11 @@ const para = (text: unknown): Node[] => (typeof text === 'string' && text.trim()
 export function bodyOf(c: Collection, v: (field: string) => unknown): Node | null {
 	const blocks: Node[] = []
 	const name = String(v('name') ?? '')
-	if (c.key === 'youtube') {
-		const yt = v('youtube')
+	if (c.key === 'videos') {
+		const yt = v('youtubeId')
+		const file = v('video') as { src?: string; poster?: string } | null
 		if (typeof yt === 'string' && yt) blocks.push({ type: 'embed', attrs: { href: `https://www.youtube.com/watch?v=${yt}`, title: name } })
-	}
-	if (c.key === 'films') {
-		const file = v('file')
-		const poster = v('poster')
-		const still = typeof poster === 'string' ? poster : (poster as { src?: string } | null)?.src
-		if (typeof file === 'string' && file) blocks.push({ type: 'video', attrs: { src: file, poster: still ?? null, title: name } })
+		else if (file?.src) blocks.push({ type: 'video', attrs: { src: file.src, poster: file.poster ?? null, title: name } })
 	}
 	if (c.about) blocks.push(...para(v(c.about)))
 	return blocks.length ? { type: 'doc', content: [...blocks, { type: 'paragraph' }] } : null
@@ -49,14 +45,18 @@ export class BenchSource extends MemorySource {
 		this.can = { edit: false, moveRows: false, editFields: false, undo: false, addRow: false }
 		Object.defineProperty(this, 'removeRows', { value: undefined })
 	}
+	#byId: Map<string, MemoryRow> | null = null
 	override body(row: string) {
-		return super.body(row) ?? bodyOf(this.collection, (f) => this.cell(row, f).value)
+		// The row's data, not its cells: a film's `video` isn't a field it shows.
+		this.#byId ??= new Map(this.data.map((r) => [r.id, r]))
+		const values = this.#byId.get(row)?.values ?? {}
+		return super.body(row) ?? bodyOf(this.collection, (f) => values[f])
 	}
 }
 
 /** A collection's fields with its choices' options read from its rows. */
 function fieldsFor(c: Collection, rows: MemoryRow[]): Field[] {
-	return c.fields.map(({ back: _, ...f }) => (f.type === 'choice' || f.type === 'multi' ? { ...f, options: choicesOf(rows, f) } : f))
+	return c.fields.map((f) => (f.type === 'choice' || f.type === 'multi' ? { ...f, options: choicesOf(rows, f) } : f))
 }
 
 const kindOf = (id: string) => id.slice(0, id.indexOf(':'))
@@ -66,6 +66,7 @@ export type Timing = { key: string; fetched: number; ready: number; rows: number
 
 class Store {
 	manifest = $state.raw<Manifest | null>(null)
+	index = $state.raw<Index | null>(null)
 	/** Each collection's source once its file is in, by collection key. */
 	sources = $state.raw<Record<string, BenchSource>>({})
 	/** Each page's source: its collection's, or the part of it the page shows. By page slug. */
@@ -87,25 +88,25 @@ class Store {
 	/** YouTube ids' thumbnails, for the embeds' cards. */
 	thumbs = new Map<string, string>()
 	#loading = new Map<string, Promise<void>>()
+	#entries = new Map<string, Manifest['entries'][number]>()
 	#started = false
 
 	constructor() {
 		for (const p of PAGES) {
 			const c = byKey.get(p.collection)!
-			this.views[p.slug] = persistedViews(`parasol-bench:views:${p.slug}`, () => this.pages[p.slug]?.fields ?? c.fields, () => p.starters(c.fields))
+			this.views[p.slug] = persistedViews(`parasol-bench:v2:views:${p.slug}`, () => this.pages[p.slug]?.fields ?? c.fields, () => p.starters(c.fields))
 			this.addresses[p.slug] = new ViewAddress(`#/${p.slug}`, this.views[p.slug])
 		}
 	}
 
 	/** The pages whose collection the data has, in the schema's order. */
 	get present(): Page[] {
-		const m = this.manifest
-		return m ? PAGES.filter((p) => p.collection in m.collections) : []
+		return this.index ? PAGES.filter((p) => p.collection in this.index!.files) : []
 	}
 
-	/** A page's row count: its source's once in, else the manifest's (for a page showing all its collection). */
+	/** A page's row count: its source's once in, else index.json's (for a page showing all its collection). */
 	count(p: Page): number | undefined {
-		return this.pages[p.slug]?.rows.length ?? (p.only ? undefined : this.manifest?.collections[p.collection]?.rows)
+		return this.pages[p.slug]?.rows.length ?? (p.only ? undefined : this.index?.counts[p.collection])
 	}
 
 	/** Reads the manifest, then every collection but the big ones, and makes their sources together. */
@@ -113,17 +114,22 @@ class Store {
 		if (this.#started) return
 		this.#started = true
 		try {
-			const res = await fetch(`${DATA}/manifest.json`)
-			if (!res.ok) throw new Error(`manifest.json: ${res.status}`)
-			const m = (await res.json()) as Manifest
-			const problem = manifestProblem(m)
+			const json = async (file: string) => {
+				const res = await fetch(`${DATA}/${file}`)
+				if (!res.ok) throw new Error(`${file}: ${res.status}`)
+				return res.json()
+			}
+			const [m, i] = await Promise.all([json('manifest.json'), json('index.json')])
+			const problem = dataProblem(m, i)
 			if (problem) throw new Error(problem)
-			this.manifest = m
+			this.#entries = new Map((m as Manifest).entries.map((e) => [e.path, e]))
+			this.index = i as Index
+			this.manifest = m as Manifest
 		} catch (e) {
 			this.failed = `Couldn’t read the bench data at ${DATA}: ${(e as Error).message}`
 			return
 		}
-		const small = COLLECTIONS.filter((c) => !c.big && c.key in this.manifest!.collections)
+		const small = COLLECTIONS.filter((c) => !c.big && c.key in this.index!.files)
 		const all = new Map<string, MemoryRow[]>()
 		await Promise.all(
 			small.map(async (c) => {
@@ -131,7 +137,8 @@ class Store {
 				if (rows) all.set(c.key, rows)
 			}),
 		)
-		linkBothWays(COLLECTIONS, all)
+		const [videos, playlists] = [all.get('videos'), all.get('playlists')]
+		if (videos && playlists) playlistCovers(playlists, videos)
 		this.#add([...all].map(([key, rows]) => [byKey.get(key)!, rows]))
 		this.ready = true
 	}
@@ -139,7 +146,7 @@ class Store {
 	/** Loads a page's big collection now (the others are in once `ready`). */
 	need(p: Page): Promise<void> {
 		const c = byKey.get(p.collection)
-		if (!c?.big || !this.manifest || !(c.key in this.manifest.collections)) return Promise.resolve()
+		if (!c?.big || !this.index || !(c.key in this.index.files)) return Promise.resolve()
 		let wait = this.#loading.get(c.key)
 		if (!wait) {
 			wait = this.#fetch(c).then((rows) => {
@@ -167,19 +174,31 @@ class Store {
 		this.loaded++
 	}
 
-	/** A collection's file, checked against the manifest, with its pictures' paths made into addresses. */
+	/**
+	 * A collection's files (all its parts at once), each checked against the manifest, its rows
+	 * counted against index.json's, worked out (`prepare`) and its pictures' paths made into addresses.
+	 */
 	async #fetch(c: Collection): Promise<MemoryRow[] | null> {
-		const entry = this.manifest!.collections[c.key]
 		const t0 = performance.now()
 		try {
-			const res = await fetch(`${DATA}/${entry.file}`)
-			if (!res.ok) throw new Error(`${entry.file}: ${res.status}`)
-			const bytes = await res.arrayBuffer()
-			const rows = parseRows(entry.file, new TextDecoder().decode(bytes))
-			const wrong = await fileProblems(c.key, entry, bytes, rows.length)
-			if (wrong.length) this.problems = [...this.problems, ...wrong]
+			let size = 0
+			const parts = await Promise.all(
+				filesOf(this.index!, c.key).map(async (file) => {
+					const res = await fetch(`${DATA}/${file}`)
+					if (!res.ok) throw new Error(`${file}: ${res.status}`)
+					const bytes = await res.arrayBuffer()
+					size += bytes.byteLength
+					const wrong = await fileProblems(file, this.#entries.get(file), bytes)
+					if (wrong.length) this.problems = [...this.problems, ...wrong]
+					return parseRows(file, new TextDecoder().decode(bytes))
+				}),
+			)
+			const rows = parts.length === 1 ? parts[0] : parts.flat()
+			const want = this.index!.counts[c.key]
+			if (want !== rows.length) this.problems = [...this.problems, `${c.key}: ${rows.length.toLocaleString()} rows, index.json says ${want.toLocaleString()}`]
+			if (c.prepare) for (const r of rows) c.prepare(r.values)
 			resolvePictures(c, rows, DATA)
-			this.timings.push({ key: c.key, fetched: t0, ready: performance.now(), rows: rows.length, bytes: bytes.byteLength })
+			this.timings.push({ key: c.key, fetched: t0, ready: performance.now(), rows: rows.length, bytes: size })
 			return rows
 		} catch (e) {
 			this.problems = [...this.problems, `Couldn’t load ${c.key}: ${(e as Error).message}`]
@@ -191,11 +210,11 @@ class Store {
 		const names = new Map<string, string>()
 		for (const r of rows) names.set(r.id, String(r.values.name ?? r.id))
 		this.names.set(c.kind, names)
-		if (c.key === 'youtube') {
+		if (c.key === 'videos') {
 			for (const r of rows) {
-				const yt = r.values.youtube
-				const thumb = r.values.thumb
-				const src = typeof thumb === 'string' ? thumb : (thumb as { src?: string } | null)?.src
+				const yt = r.values.youtubeId
+				const pic = r.values.thumbnail as { src?: string; thumb?: string } | null
+				const src = pic?.src
 				if (typeof yt === 'string' && src) this.thumbs.set(yt, src)
 			}
 		}
