@@ -152,7 +152,8 @@
 	const rowEstimate = () => (rows.inline ? 36 : oneLine ? 40 : rows.lines === 3 ? 86 : vm.fields.length > 1 ? 58 : 40)
 	const win = new RowWindow(
 		() => flat.items,
-		(it) => (it.kind === 'row' ? rowEstimate() : 36),
+		// A group heading is 34px in the layout (its 28px button and the 6px under it, .dv-ghead).
+		(it) => (it.kind === 'row' ? rowEstimate() : it.kind === 'head' ? 34 : 36),
 		{ positional: () => (positional ? { count: vm.order.length, at: itemAt, indexOf: (key: string) => vm.order.indexOf(key.slice(1)), estimate: rowEstimate() } : null) },
 	)
 	// A server-paged source (sources/paged) fetches the rows near the screen. It never groups, so

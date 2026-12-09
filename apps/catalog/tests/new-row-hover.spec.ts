@@ -53,8 +53,24 @@ test('the list New row isn’t covered, ungrouped or under a group heading', asy
 	await expect(page.getByTestId('list-group').first()).toBeVisible()
 	// Status has empty groups, whose New row sits right under the heading.
 	expect(await covered(page, page.getByTestId('list-new'))).toEqual([])
-	// A group's first item is under its heading too.
-	expect(await covered(page, page.locator('[data-testid="list-group"] [data-testid="list-item"]:first-of-type'))).toEqual([])
+	// A group's first item is under its heading too. Each group's own first item (not a CSS
+	// :first-of-type, which a spacer or pending row before it would leave matching nothing).
+	const groups = page.getByTestId('list-group')
+	const firsts: string[] = []
+	let checked = 0
+	for (let i = 0; i < (await groups.count()); i++) {
+		const g = groups.nth(i)
+		const items = g.locator('.dv-items > [data-testid="list-item"]')
+		const count = parseInt((await g.locator('.parasol-group-count').textContent()) ?? '', 10)
+		expect(count, `group ${i}'s count`).not.toBeNaN()
+		if (!count) continue
+		checked++
+		// A group with items draws at least its first one; finding none is a failure, not a pass.
+		await expect(items.first(), `group ${i} has ${count} items`).toBeAttached()
+		firsts.push(...(await covered(page, items.first())).map((f) => `group ${i} ${f}`))
+	}
+	expect(checked).toBeGreaterThan(0)
+	expect(firsts).toEqual([])
 })
 
 test('the board New rows aren’t covered', async ({ page }) => {
