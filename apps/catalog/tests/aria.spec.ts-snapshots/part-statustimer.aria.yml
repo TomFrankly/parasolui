@@ -1,0 +1,7 @@
+- main:
+  - text: /The page's text would be here\. \d+,\d+ words/
+  - button /~8:\d+ at \d+ wpm/
+  - button /Timer, \d+:\d+/
+  - button "Start"
+  - button "Reload" [disabled]
+  - text: No sessions yet

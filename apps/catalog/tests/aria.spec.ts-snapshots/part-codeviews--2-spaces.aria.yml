@@ -1,0 +1,3 @@
+- listbox:
+  - option "2 spaces" [selected]
+  - option "4 spaces"

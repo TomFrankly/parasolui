@@ -1,0 +1,10 @@
+- main:
+  - switch "Read-only"
+  - text: Read-only
+  - slider "Timer length"
+  - textbox "Minutes": /\d+/
+  - textbox "Seconds": /\d+/
+  - button "Start"
+  - button "Cancel"
+  - switch "Play sounds"
+  - text: /Play sounds \d+ seconds/

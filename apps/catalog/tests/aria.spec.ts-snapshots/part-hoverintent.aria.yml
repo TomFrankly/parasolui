@@ -1,0 +1,19 @@
+- main:
+  - list:
+    - listitem:
+      - link "Inbox":
+        - /url: "#inbox"
+    - listitem:
+      - link "Today":
+        - /url: "#today"
+    - listitem:
+      - link "Upcoming":
+        - /url: "#upcoming"
+    - listitem:
+      - link "Projects":
+        - /url: "#projects"
+    - listitem:
+      - link "Archive":
+        - /url: "#archive"
+  - list:
+    - listitem: Nothing loaded yet.

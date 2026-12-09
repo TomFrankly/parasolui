@@ -1,0 +1,12 @@
+- main:
+  - region "Visitors by channel":
+    - heading "Visitors by channel" [level=3]
+    - paragraph: Jun – Nov
+    - button "Show as table"
+    - text: /\d+,\d+ 6\.2%/
+    - toolbar "Legend":
+      - button "Organic" [pressed]
+      - button "Direct" [pressed]
+      - button "Referral" [pressed]
+      - button "Social" [pressed]
+    - 'img "Stacked area chart: Organic, Direct, Referral, Social, Jun to Nov"': /0 [\d,.]+[bkmBKM]+ Jun Jul Aug Sep Oct Nov/

@@ -1,0 +1,8 @@
+- main:
+  - button "Sort A to Z"
+  - button "By distance"
+  - button "Short names"
+  - button "All"
+  - button "Draw again"
+  - text: Mercury Venus Earth Mars Jupiter Saturn Uranus Neptune
+  - paragraph: "/Sort, filter and bring them back: the rows that stay slide from their old places, the ones that go fade where they were, the ones that come back fade in\\. Draw again shows the first-render cascade, at most \\d+[hmsp]+ from the first row to the last\\./"

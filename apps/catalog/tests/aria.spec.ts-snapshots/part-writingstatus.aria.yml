@@ -1,0 +1,12 @@
+- main:
+  - radiogroup "Target":
+    - radio /\d+ words/ [checked]
+    - radio /0:\d+/
+    - radio "None"
+  - text: Target pressed 0×
+  - textbox "Page":
+    - paragraph: Call me Ishmael. Some years ago, never mind how long precisely, having little or no money in my purse, and nothing particular to interest me on shore, I thought I would sail about a little and see the watery part of the world.
+    - paragraph: It is a way I have of driving off the spleen and regulating the circulation.
+  - text: /\d+ words/
+  - button /~0:\d+ at \d+ wpm/
+  - button /Target \d+ words · 2 under/

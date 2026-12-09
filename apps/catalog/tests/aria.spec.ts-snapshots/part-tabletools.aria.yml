@@ -1,0 +1,40 @@
+- main:
+  - textbox "Page":
+    - table:
+      - rowgroup:
+        - row "Fruit Price Stock":
+          - columnheader "Fruit":
+            - paragraph: Fruit
+          - columnheader "Price":
+            - paragraph: Price
+          - columnheader "Stock":
+            - paragraph: Stock
+        - row /Pear \d+\.\d+ \d+/:
+          - cell "Pear":
+            - paragraph: Pear
+          - cell /\d+\.\d+/:
+            - paragraph: /\d+\.\d+/
+          - cell /\d+/:
+            - paragraph: /\d+/
+        - row /Apple \d+\.\d+ 2/:
+          - cell "Apple":
+            - paragraph: Apple
+          - cell /\d+\.\d+/:
+            - paragraph: /\d+\.\d+/
+          - cell "2":
+            - paragraph: "2"
+        - row /Cherry \d+\.\d+/:
+          - cell "Cherry":
+            - paragraph: Cherry
+          - cell /\d+\.\d+/:
+            - paragraph: /\d+\.\d+/
+          - cell:
+            - paragraph
+        - row /Banana \d+\.\d+ \d+/:
+          - cell "Banana":
+            - paragraph: Banana
+          - cell /\d+\.\d+/:
+            - paragraph: /\d+\.\d+/
+          - cell /\d+/:
+            - paragraph: /\d+/
+    - paragraph: The + strips never cover this line.

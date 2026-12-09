@@ -1,0 +1,10 @@
+- main:
+  - paragraph: Collections and docs
+  - button "Theme"
+  - button "Command bar"
+  - button "Settings"
+  - separator "Navigator width"
+  - paragraph: The writing surface
+  - text: /\d+,\d+ words/
+  - button /~5:\d+ at \d+ wpm/
+  - button /\d+:\d+/

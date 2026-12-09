@@ -1,0 +1,26 @@
+- main:
+  - region "Top pages":
+    - heading "Top pages" [level=3]
+    - paragraph: /Views, last \d+ days/
+    - list "Top pages":
+      - listitem:
+        - button /\/ \d+,\d+/
+      - listitem:
+        - button /\/pricing \d+,\d+/
+      - listitem:
+        - button /\/docs\/getting-started \d+,\d+/
+      - listitem:
+        - button /\/blog\/notion-databases-for-students \d+,\d+/
+      - listitem:
+        - button /\/changelog \d+,\d+/
+      - listitem:
+        - button /\/about \d+/
+  - region "Countries":
+    - heading "Countries" [level=3]
+    - paragraph: Visitors
+    - list "Countries":
+      - listitem: /United States \d+,\d+/
+      - listitem: /United Kingdom \d+,\d+/
+      - listitem: /Germany \d+,\d+/
+      - listitem: /India \d+,\d+/
+      - listitem: /Canada \d+,\d+/

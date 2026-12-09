@@ -1,0 +1,3 @@
+- main:
+  - slider "Mark position"
+  - text: /Nov \d+ This period \d+,\d+ Previous period \d+,\d+/

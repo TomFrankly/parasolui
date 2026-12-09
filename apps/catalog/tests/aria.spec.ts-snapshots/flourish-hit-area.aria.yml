@@ -1,0 +1,9 @@
+- main:
+  - switch "Show the hit areas" [checked]
+  - text: Show the hit areas
+  - button "Try me"
+  - button "Try me"
+  - button "Try me"
+  - button "Try me"
+  - text: 0 clicks
+  - paragraph: /Each button is drawn at 18px, but its target is \d+ × \d+ px around its center, so a click just outside the icon still counts\. A button that is 24px or bigger already gets nothing extra\./

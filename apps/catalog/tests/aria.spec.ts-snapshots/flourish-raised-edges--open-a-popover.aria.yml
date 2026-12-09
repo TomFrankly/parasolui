@@ -1,0 +1,2 @@
+- dialog "Open a popover":
+  - paragraph: A popover takes the same edge as a menu.

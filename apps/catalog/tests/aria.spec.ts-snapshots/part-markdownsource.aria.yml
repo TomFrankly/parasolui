@@ -1,0 +1,8 @@
+- main:
+  - switch "Wrap lines" [checked]
+  - text: Wrap lines
+  - switch "Monospaced" [checked]
+  - text: Monospaced
+  - button "Find…"
+  - textbox "Example page, Markdown"
+  - paragraph: /\d+ characters, \d+ lines/

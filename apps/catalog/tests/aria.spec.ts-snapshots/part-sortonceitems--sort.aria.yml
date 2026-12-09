@@ -1,0 +1,6 @@
+- combobox "Properties" [expanded]
+- listbox "Properties":
+  - option "Title"
+  - option "Parent"
+  - option "Section"
+  - option "Updated"

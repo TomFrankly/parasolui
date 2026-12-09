@@ -1,0 +1,51 @@
+- main:
+  - paragraph: These change the whole catalog, on every theme. They’re saved, like the theme. The same page is in Settings › Appearance (⌘,).
+  - region "Theme":
+    - group "Theme":
+      - text: ""
+      - combobox "Theme": System
+      - paragraph: System follows your computer’s light or dark mode.
+  - region "Look":
+    - heading "Look" [level=2]
+    - paragraph: The look applies to every theme. A theme that can’t keep text readable with a setting turns that setting down.
+    - group "Preset":
+      - text: ""
+      - 'button "Preset: Today"'
+      - paragraph: A starting point. Change any setting below and it becomes Custom.
+    - group "Layout":
+      - text: ""
+      - combobox "Layout": Flush
+      - paragraph: Flush panes meet at a line. Floating makes the main area a card with a gap all round; Inset leaves a gap at the top and start; Islands makes the sidebar, the main area and an open page each a card on a darker frame.
+    - group "Window":
+      - text: ""
+      - combobox "Window": Theme
+      - paragraph: The color behind the panes.
+    - group "Sidebar":
+      - text: ""
+      - combobox "Sidebar": Theme
+      - paragraph: The sidebar’s fill. Window drops it, so the sidebar sits on the window.
+    - group "Main area":
+      - text: ""
+      - combobox "Main area": Theme
+      - paragraph: The main area is always solid, for reading.
+    - group "Pattern":
+      - text: ""
+      - combobox "Pattern": None
+      - paragraph: "A band rising from the bottom of the sidebar or the window: Dither’s dots, or small icons dissolved the same way."
+    - group "Backdrop":
+      - text: ""
+      - combobox "Backdrop": None
+      - paragraph: A gradient on the window from the theme’s accent and colors.
+    - group "Panels":
+      - text: ""
+      - combobox "Panels": Solid
+      - paragraph: "Solid, or panels that let the window through: Tint, Glass (blurred) or Frost (more blur)."
+    - group "Grain":
+      - text: ""
+      - switch "Grain"
+      - paragraph: A fine film grain over the window.
+    - button "Reset look" [disabled]
+  - region "Sample":
+    - button "Popover"
+    - button "Menu"
+    - paragraph: "Open either one: it lands on these swatches, so you can see how much of them comes through the panel and whether its text still reads."

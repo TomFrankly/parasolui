@@ -1,0 +1,21 @@
+- menu:
+  - text: Reading speed
+  - group:
+    - menuitemradio /\d+ wpm Slow/
+    - menuitemradio /\d+ wpm/
+    - menuitemradio /\d+ wpm/
+    - menuitemradio /\d+ wpm/
+    - menuitemradio /\d+ wpm/ [checked]
+    - menuitemradio /\d+ wpm/
+    - menuitemradio /\d+ wpm/
+    - menuitemradio /\d+ wpm/
+    - menuitemradio /\d+ wpm/
+    - menuitemradio /\d+ wpm/
+    - menuitemradio /\d+ wpm/
+    - menuitemradio /\d+ wpm/
+    - menuitemradio /\d+ wpm/
+    - menuitemradio /\d+ wpm/
+    - menuitemradio /\d+ wpm/
+    - menuitemradio /\d+ wpm/
+    - menuitemradio /\d+ wpm/
+    - menuitemradio /\d+ wpm Skim/

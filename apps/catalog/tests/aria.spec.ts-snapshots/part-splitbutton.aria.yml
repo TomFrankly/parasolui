@@ -1,0 +1,50 @@
+- main:
+  - group:
+    - button "Download"
+    - button "Other formats"
+  - group:
+    - button "Download"
+    - button "Other formats"
+  - group:
+    - button "Download"
+    - button "Other formats"
+  - group:
+    - button "Download"
+    - button "Other formats"
+  - group:
+    - button "Download"
+    - button "Other formats"
+  - group:
+    - button "Download"
+    - button "Other formats"
+  - group:
+    - button "Download"
+    - button "Other formats"
+  - group:
+    - button "Download"
+    - button "Other formats"
+  - group:
+    - button "Download"
+    - button "Other formats"
+  - group:
+    - button "Download"
+    - button "Other formats"
+  - group:
+    - button "Download"
+    - button "Other formats"
+  - group:
+    - button "Download"
+    - button "Other formats"
+  - group:
+    - button "Delete"
+    - button "Other formats"
+  - group:
+    - button "Delete"
+    - button "Other formats"
+  - group:
+    - button "Delete"
+    - button "Other formats"
+  - group:
+    - button "Delete"
+    - button "Other formats"
+  - paragraph: Nothing saved yet.

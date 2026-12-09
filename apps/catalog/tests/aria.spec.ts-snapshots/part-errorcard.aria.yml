@@ -1,0 +1,10 @@
+- main:
+  - switch "Let it work"
+  - text: Let it work
+  - button "Start again"
+  - alert:
+    - paragraph: Couldn’t load your flows
+    - paragraph: Your flows are safe. This only failed to show them.
+    - button "Retry now"
+    - button "Copy details"
+    - text: /Trying again in \d+[hmsp]+/

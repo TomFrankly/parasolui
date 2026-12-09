@@ -1,0 +1,16 @@
+- main:
+  - button "Print…"
+  - text: Printed 0×
+  - heading "The Whale" [level=2]
+  - paragraph: Paragraph 1. Call me Ishmael. Some years ago, never mind how long precisely, having little or no money in my purse, I thought I would sail about a little and see the watery part of the world.
+  - paragraph: Paragraph 2. Call me Ishmael. Some years ago, never mind how long precisely, having little or no money in my purse, I thought I would sail about a little and see the watery part of the world.
+  - paragraph: Paragraph 3. Call me Ishmael. Some years ago, never mind how long precisely, having little or no money in my purse, I thought I would sail about a little and see the watery part of the world.
+  - paragraph: Paragraph 4. Call me Ishmael. Some years ago, never mind how long precisely, having little or no money in my purse, I thought I would sail about a little and see the watery part of the world.
+  - paragraph: Paragraph 5. Call me Ishmael. Some years ago, never mind how long precisely, having little or no money in my purse, I thought I would sail about a little and see the watery part of the world.
+  - paragraph: Paragraph 6. Call me Ishmael. Some years ago, never mind how long precisely, having little or no money in my purse, I thought I would sail about a little and see the watery part of the world.
+  - group: More (closed on screen, open on paper)
+  - paragraph:
+    - text: Read more at
+    - link "Wikipedia":
+      - /url: https://en.wikipedia.org/wiki/Moby-Dick
+    - text: .

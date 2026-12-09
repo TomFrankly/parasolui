@@ -1,0 +1,31 @@
+- main:
+  - term: Opened this page
+  - definition:
+    - time: Just now
+  - term: /\d+ seconds before/
+  - definition:
+    - time: 1 minute ago
+  - term: /\d+ minutes before/
+  - definition:
+    - time: /\d+ minutes ago/
+  - term: A day and an hour before
+  - definition:
+    - time: /Yesterday \d+:\d+ AM/
+  - term: Four days before
+  - definition:
+    - time: /Thursday \d+:\d+ PM/
+  - term: Two months before
+  - definition:
+    - time: /Apr \d+/
+  - term: In 3 hours
+  - definition:
+    - time: In 3 hours
+  - term: Today, as a day
+  - definition:
+    - time: Today
+  - term: Yesterday, as a day
+  - definition:
+    - time: Yesterday
+  - term: In 3 days, as a day
+  - definition:
+    - time: In 3 days

@@ -1,0 +1,15 @@
+- main:
+  - switch "Hemingway mode" [checked]
+  - text: Hemingway mode
+  - switch "Allow backspace" [checked]
+  - text: Allow backspace
+  - switch "Allow navigation" [checked]
+  - text: Allow navigation
+  - switch "Dim other paragraphs" [checked]
+  - text: Dim other paragraphs
+  - switch "Keep the line in place" [checked]
+  - text: Keep the line in place
+  - textbox "Page":
+    - paragraph: Call me Ishmael. Some years ago, never mind how long precisely, I thought I would sail about a little.
+    - paragraph: Whenever I find myself growing grim about the mouth, I account it high time to get to sea.
+    - paragraph: Click in a paragraph and type.

@@ -1,0 +1,8 @@
+- main:
+  - textbox "Markdown file": "--- title: How to Study tags: [learning, focus] author: name: Tom draft: false --- A short guide. # Plan Decide what to study first. ## Each day Thirty minutes, no phone. # Review Test yourself at the end of the week."
+  - radiogroup "Split":
+    - radio "None" [checked]
+    - radio "Heading 1"
+    - radio "Heading 2"
+  - list:
+    - listitem: "How to Study {\"title\":\"How to Study\",\"tags\":[\"learning\",\"focus\"],\"author\":{\"name\":\"Tom\"},\"draft\":false} A short guide. # Plan Decide what to study first. ## Each day Thirty minutes, no phone. # Review Test yourself at the end of the week."

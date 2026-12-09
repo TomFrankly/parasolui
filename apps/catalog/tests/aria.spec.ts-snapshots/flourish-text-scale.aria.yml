@@ -1,0 +1,23 @@
+- main:
+  - radiogroup "Text size":
+    - radio /\d+%/ [checked]
+    - radio /\d+%/
+    - radio /\d+%/
+  - text: Quarterly planning notes Mar 4 Work Shared
+  - heading "Properties" [level=3]
+  - term: Owner
+  - definition:
+    - text: Priya Shah
+    - button "Copy Owner"
+  - term: Last edited
+  - definition:
+    - text: /Yesterday at \d+:\d+/
+    - button "Copy Last edited"
+  - term: Location
+  - definition:
+    - text: /Team space \/ Planning \/ \d+/
+    - button "Copy Location"
+  - group "Sync this page":
+    - text: ""
+    - switch "Sync this page" [checked]
+  - paragraph: "/Pick \\d+%: the row's title wraps and its date drops under it, each property's value moves under its name, and the switch moves under its label, so nothing is cut off and no lines run into each other\\. At \\d+% the pane looks as it always has\\./"

@@ -1,0 +1,6 @@
+- combobox "Properties" [expanded]
+- listbox "Properties":
+  - option "Task"
+  - option "Team"
+  - option "Effort"
+  - option "Add advanced filter"

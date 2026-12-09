@@ -1,0 +1,7 @@
+- main:
+  - switch "Compare with the previous period" [checked]
+  - text: Compare with the previous period
+  - list "Legend":
+    - listitem: This period
+    - listitem: Previous period
+  - 'img /Line chart: This period, Previous period, Nov 1 to Nov \d+/': /0 \d+,\d+ Nov 1 Nov 5 Nov 9 Nov \d+ Nov \d+ Nov \d+ Nov \d+ Nov \d+/

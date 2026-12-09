@@ -1,0 +1,30 @@
+- main:
+  - listbox "Rows":
+    - option "Row 1"
+    - option "Row 2"
+    - option "Row 3"
+    - option "Row 4"
+    - option "Row 5"
+    - option "Row 6"
+    - option "Row 7"
+    - option "Row 8"
+    - option "Row 9"
+    - option /Row \d+/
+    - option /Row \d+/
+    - option /Row \d+/
+    - option /Row \d+/
+    - option /Row \d+/
+    - option /Row \d+/
+    - option /Row \d+/
+    - option /Row \d+/
+    - option /Row \d+/
+    - option /Row \d+/
+    - option /Row \d+/
+    - option /Row \d+/
+    - option /Row \d+/
+    - option /Row \d+/
+    - option /Row \d+/
+    - option /Row \d+/
+    - option /Row \d+/
+    - option /Row \d+/
+  - paragraph: /0 of \d+,\d+ rows selected\./

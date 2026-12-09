@@ -1,0 +1,6 @@
+- main:
+  - button "Export"
+  - button "Sync"
+  - paragraph: The page
+  - text: /\d+,\d+ words/
+  - paragraph: "The status shows only while something runs: one job’s label and percent, or how many are running. Its popover lists each job with its progress and a Cancel button when the job can be stopped."

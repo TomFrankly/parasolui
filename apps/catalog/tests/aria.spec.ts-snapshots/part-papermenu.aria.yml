@@ -1,0 +1,9 @@
+- main:
+  - switch "Paper menus" [checked]
+  - text: Paper menus
+  - switch "Sepia"
+  - text: Sepia
+  - textbox "Page":
+    - heading "Loomings" [level=2]
+    - paragraph: Call me Ishmael. Some years ago, never mind how long precisely, I thought I would sail about a little and see the watery part of the world.
+    - paragraph

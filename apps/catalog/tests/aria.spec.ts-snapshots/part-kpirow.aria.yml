@@ -1,0 +1,14 @@
+- main:
+  - list "Key numbers":
+    - listitem: /Visitors \d+,\d+ 8\.4%/
+    - listitem: /Revenue \$\d+,\d+ 3\.1%/
+    - listitem: Conversion 3.8% 0.6%
+    - listitem: /Avg\. visit [\d,.]+[bkmBKM]+ \d+[hmsp]+ 5%/
+  - list "Key numbers":
+    - listitem:
+      - button /Broken \d+/ [pressed]
+    - listitem:
+      - button /Redirected \d+/
+    - listitem:
+      - button /OK \d+,\d+/
+  - paragraph: "Showing Broken. With `onselect` each tile is a button and `current` marks the one in view; with `href` a tile is a link."

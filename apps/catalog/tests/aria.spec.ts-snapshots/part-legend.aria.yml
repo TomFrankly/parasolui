@@ -1,0 +1,13 @@
+- main:
+  - list "Legend":
+    - listitem: Organic
+    - listitem: Direct
+    - listitem: Referral
+    - listitem: Social
+    - listitem: Email
+    - listitem: Paid
+    - listitem: Partners
+    - listitem: Other
+  - list "Legend":
+    - listitem: This period
+    - listitem: Previous period

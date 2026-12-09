@@ -1,0 +1,9 @@
+- main:
+  - region "Pages":
+    - heading "Pages" [level=3]
+    - paragraph: /Visits and conversion, last \d+ days/
+    - button "Show as table"
+    - toolbar "Legend":
+      - button "Blog" [pressed]
+      - button "Product" [pressed]
+    - 'img "Scatter chart of Conversion against Visits: Blog, Product"': /0% 6% 0 Visits [\d,.]+[bkmBKM]+/

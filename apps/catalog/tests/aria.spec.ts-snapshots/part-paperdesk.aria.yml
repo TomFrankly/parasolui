@@ -1,0 +1,36 @@
+- main:
+  - heading "Loomings" [level=2]
+  - paragraph: Call me Ishmael. Some years ago, never mind how long precisely, I thought I would sail about a little and see the watery part of the world.
+  - switch "Motion" [checked]
+  - text: Motion
+  - switch "Sepia"
+  - text: Sepia
+  - switch "Hacker theme"
+  - text: Hacker theme Intensity
+  - slider "Intensity"
+  - radiogroup "Desk color":
+    - radio "Warm gray"
+    - radio "Soft rose"
+    - radio "Peach"
+    - radio "Soft yellow"
+    - radio "Sage"
+    - radio "Sky"
+    - radio "Lavender"
+    - radio "Teal"
+    - radio "Charcoal"
+    - radio "Dark rose"
+    - radio "Dark peach"
+    - radio "Dark olive"
+    - radio "Dark sage"
+    - radio "Slate"
+    - radio "Dark lavender"
+    - radio "Dark teal"
+  - radiogroup "Paintings":
+    - text: ""
+    - radio "A Marine" [checked]
+    - radio "Im Karwendelgebiet"
+    - radio "Coastal Scene with Criccieth Castle"
+    - radio "Landscape with Sunset"
+    - radio "Little Devil's Bridge"
+    - radio "Starry Night"
+    - radio "View near Jessup's Landing"

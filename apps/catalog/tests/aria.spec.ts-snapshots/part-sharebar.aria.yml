@@ -1,0 +1,14 @@
+- main:
+  - text: Devices
+  - img /Desktop \d+%, Mobile \d+%, Tablet 7%/
+  - list:
+    - listitem: /Desktop \d+%/
+    - listitem: /Mobile \d+%/
+    - listitem: Tablet 7%
+  - text: /Storage, \d+ GB/
+  - img /Photos \d+%, Video \d+%, Documents 9%, Free \d+%/
+  - list:
+    - listitem: /Photos \d+%/
+    - listitem: /Video \d+%/
+    - listitem: Documents 9%
+    - listitem: /Free \d+%/

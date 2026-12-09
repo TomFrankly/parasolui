@@ -1,0 +1,7 @@
+- main:
+  - switch "Lift and settle" [checked]
+  - text: Lift and settle Plan the launch Write the post Record the video Ship it
+  - paragraph:
+    - text: Drag a card. On, it grows a touch and tilts as you pick it up, and springs into its new place when you let go (Esc sends it back). Off, the ghost appears and goes at once. Under reduced motion it never moves. The kit loads
+    - code: drag-lift.css
+    - text: ", so this is on for every drag; the switch turns it off for the whole page while this example is open."
