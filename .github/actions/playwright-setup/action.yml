@@ -17,7 +17,8 @@ runs:
       with:
         path: ~/.cache/ms-playwright
         key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
-    # Downloads Chromium only when the cache missed; the system libraries it needs are installed every time.
-    - run: npx playwright install --with-deps chromium
+    # Downloads Chromium only when the cache missed; the system libraries it needs are installed every
+    # time, and apt's mirrors sometimes fail once.
+    - run: npx playwright install --with-deps chromium || { sleep 15; npx playwright install --with-deps chromium; }
       shell: bash
       working-directory: apps/catalog

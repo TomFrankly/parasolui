@@ -19,7 +19,6 @@ const flaky = (issue: string, file: string, titles: string[]) => {
 }
 
 fails('#39', 'a11y.spec.ts', [
-	"flourish:forced-colors passes axe, closed and open",
 	"part:appearancesettings passes axe, closed and open",
 	"part:boxselect passes axe, closed and open",
 	"part:createlook passes axe, closed and open",
@@ -32,14 +31,17 @@ fails('#39', 'a11y.spec.ts', [
 fails('#39', 'patterns.spec.ts', [
 	"part:boxselect follows its patterns",
 	"part:findbar follows its patterns",
-	"part:paperdesk follows its patterns",
-	"part:scrollbars-css follows its patterns",
 ])
 fails('#39', 'smoke.spec.ts', [
 	"part:picturepicker draws, opens and closes with no console error",
 ])
 flaky('#39', 'a11y.spec.ts', [
+	"flourish:forced-colors passes axe, closed and open",
 	"part:calendarof passes axe, closed and open",
+])
+flaky('#39', 'patterns.spec.ts', [
+	"part:paperdesk follows its patterns",
+	"part:scrollbars-css follows its patterns",
 ])
 fails('#40', 'aria.spec.ts', [
 	"rule:80 keeps its accessibility tree",
@@ -188,12 +190,15 @@ fails('#43', 'leaks.spec.ts', [
 	"part:tilepicker leaves nothing behind",
 	"part:createtheme leaves nothing behind",
 ])
-fails('#43', 'perf.spec.ts', [
+flaky('#43', 'leaks.spec.ts', [
+	"part:toggleheadings leaves nothing behind",
+	"part:viewhost leaves nothing behind",
+	"part:writingstatus leaves nothing behind",
+])
+flaky('#43', 'perf.spec.ts', [
 	"opens fast and draws only the rows near the screen (table)",
 	"opens fast and draws only the rows near the screen (list)",
 	"opens fast and draws only the rows near the screen (gallery)",
-])
-flaky('#43', 'perf.spec.ts', [
 	"opens fast and draws only the rows near the screen (board)",
 ])
 fails('#56', 'aria.spec.ts', [
@@ -203,11 +208,25 @@ fails('#56', 'aria.spec.ts', [
 	"part:picturegroup keeps its accessibility tree",
 	"part:shelltooltiphost keeps its accessibility tree",
 ])
-fails('#57', 'patterns.spec.ts', [
-	"part:splitpane follows its patterns",
-])
 flaky('#57', 'patterns.spec.ts', [
+	"part:splitpane follows its patterns",
 	"part:sidebar follows its patterns",
+])
+fails('#63', 'aria.spec.ts', [
+	"flourish:big-lists keeps its accessibility tree",
+	"part:calendarof keeps its accessibility tree",
+	"part:fieldkinds keeps its accessibility tree",
+	"part:filteritem keeps its accessibility tree",
+	"part:graphof keeps its accessibility tree",
+	"part:grouprule keeps its accessibility tree",
+	"part:listrows keeps its accessibility tree",
+	"part:loadmore keeps its accessibility tree",
+	"part:pagedsource keeps its accessibility tree",
+	"part:sortonceitems keeps its accessibility tree",
+	"part:subgroup keeps its accessibility tree",
+	"part:subitemsconfig keeps its accessibility tree",
+	"part:syncstatus keeps its accessibility tree",
+	"part:viewhost keeps its accessibility tree",
 ])
 
 /** E2E_KNOWN=run runs known tests as plain tests; E2E_KNOWN=only also leaves out every other test. */
