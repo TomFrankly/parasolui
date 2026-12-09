@@ -338,9 +338,11 @@
 		position: sticky;
 		top: calc(-1 * var(--parasol-space-3));
 		z-index: 2;
-		/* A little of the background around it, held, without moving it from where it sits. */
+		/* A little of the background around it, so rows scrolling under it don't touch its text. Above,
+		   it's pulled back over the space before it; below, it takes its own room, since pulled back
+		   there it would draw over the top of the row under it (its hover fill, issue #29). */
 		padding-block: var(--parasol-space-1-5);
-		margin-block: calc(-1 * var(--parasol-space-1-5));
+		margin-block-start: calc(-1 * var(--parasol-space-1-5));
 		background: var(--background);
 	}
 	/* Items are set apart by space, not rules (as Bifocal's list): a little air between
