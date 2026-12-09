@@ -74,10 +74,11 @@ export type ButtonProps = WithElementRef<HTMLButtonAttributes> &
 		/** Parasol UI: "parasol" drops the kit classes; the caller passes the whole look as `class`. */
 		look?: "kit" | "parasol";
 		/**
-		 * Parasol UI: what the button's action is doing (the `button-states` flourish). The button keeps its width in every
-		 * state. `pending` shows a spinner after 300ms (and keeps it at least 500ms) and blocks
-		 * clicks; `done` draws a check; `error` shows Retry with a shake, and a click runs `onclick`
-		 * again. Pass `"idle"` rather than leaving it out while the button can change state.
+		 * Parasol UI: what the button's action is doing (the `button-states` flourish). The button
+		 * keeps its width in every state. `pending` shows a spinner after 300ms (and keeps it at
+		 * least 500ms) and blocks clicks; `done` draws a check; `error` shows Retry with a shake, and
+		 * a click runs `onclick` again. Pass `"idle"` rather than leaving it out while the button can
+		 * change state.
 		 */
 		status?: ButtonStatus;
 		/** Parasol UI: text beside the spinner ("Saving…"). Icon buttons show the spinner alone. */

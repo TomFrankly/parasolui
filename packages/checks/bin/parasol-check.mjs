@@ -9,6 +9,7 @@
  *     --files <path…>                  only these files
  *     --lint <id,id>                   only these lints
  *     --warnings                       list the warnings too
+ *     --annotate                       also print each finding as a GitHub Actions annotation
  *     --no-contrast                    skip the colour pairs
  *     --config <file> --baseline <file>   use these instead of the repo's own
  *     --update-baseline [--allow-raise]   record today's findings as the starting point
@@ -117,7 +118,7 @@ function main(argv) {
 	const { flags, rest } = parse(argv)
 	const cmd = ['init', 'lints', 'rules', 'explain', 'help'].includes(rest[0]) ? rest.shift() : 'check'
 	if (cmd === 'help' || flags['--help']) {
-		console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(2, 22).map((l) => l.replace(/^ \* ?/, '')).join('\n'))
+		console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(2, 23).map((l) => l.replace(/^ \* ?/, '')).join('\n'))
 		return 0
 	}
 	if (cmd === 'lints') {
@@ -194,6 +195,7 @@ function main(argv) {
 	const report = check(root, { ...opts, files: flags['--files'], changed: flags['--changed'], only, contrast: !flags['--no-contrast'] })
 	if (flags['--json']) console.log(JSON.stringify(jsonReport(report), null, 2))
 	else printReport(report, flags)
+	if (flags['--annotate']) for (const f of [...report.errors, ...report.warnings]) console.log(`::${f.level === 'warn' ? 'warning' : 'error'} file=${f.file},line=${f.line},title=${f.lint} (rule ${f.rule})::${f.what.replace(/[\r\n%]/g, ' ')}. ${fixOf(lintById.get(f.lint), report.kit)}`)
 	return report.ok ? 0 : 1
 }
 

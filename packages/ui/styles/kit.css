@@ -246,8 +246,8 @@
 	--parasol-segment-padding-y: calc(var(--spacing) * (1 + var(--parasol-control-shift) / 2));
 }
 
-/* Hold to confirm (src/hold-confirm.ts): the fill runs on --parasol-hold-ms, not a motion token,
-   so it still runs under reduced motion, since it is the information. */
+/* Hold to confirm (src/hold-confirm.ts): a background image over the control's own color, so no
+   extra element; it runs on --parasol-hold-ms, not a motion token, as it is the information. */
 [data-slot][data-parasol-hold] {
 	--parasol-hold-fill: color-mix(in oklch, currentColor 22%, transparent);
 	background-image: linear-gradient(var(--parasol-hold-fill), var(--parasol-hold-fill));

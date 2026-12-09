@@ -1,5 +1,6 @@
 name: Task
 description: A change or an addition. Say what will be true when it's done, and what keeps it true.
+labels: [enhancement]
 body:
   - type: textarea
     id: what

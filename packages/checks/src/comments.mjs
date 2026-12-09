@@ -17,7 +17,7 @@ function scanCode(code, at, css) {
 /** Every comment as `{ line, lines, text, top }`: `lines` with words, `top` if it opens the file; adjacent `//` lines are one block. */
 export function comments(rel, text) {
 	let raw = []
-	if (/\.(?:css|scss)$/.test(rel)) raw = scanCode(text, 0, true)
+	if (/\.css$/.test(rel)) raw = scanCode(text, 0, true)
 	else if (/\.(?:svelte|html)$/.test(rel)) {
 		let markup = text
 		for (const tag of ['script', 'style'])
@@ -26,7 +26,7 @@ export function comments(rel, text) {
 				return blank(m)
 			})
 		for (const m of markup.matchAll(/<!--[\s\S]*?-->/g)) raw.push({ at: m.index, text: m[0] })
-	} else if (/\.(?:[cm]?[tj]s)$/.test(rel)) raw = scanCode(text, 0, false)
+	} else if (/\.(?:[cm]?[tj]s|scss)$/.test(rel)) raw = scanCode(text, 0, false)
 	raw.sort((a, b) => a.at - b.at)
 	const blocks = []
 	for (const c of raw) {
@@ -42,25 +42,53 @@ export function comments(rel, text) {
 	return blocks.map(({ line, text, top }) => ({ line, lines: text.split('\n').filter((l) => /\w/.test(l)).length, text, top }))
 }
 
-/** An issue or PR number, or a link to one; `#0…`, `#333` and six digits are colors. */
-const REFERENCE = /(?<![\w&#/])#(?!(?<d>\d)\k<d>{2,3}(?![\w-]))[1-9]\d{0,4}(?![\w-])|\b(?:[Ii]ssue|PR|[Pp]ull request)s?\s+#?\d+\b|\/(?:issues|pull)\/\d+/g
-/** The wrong value or the old behavior, kept beside the right one. */
-const OLD_VALUE = /[,(;—–]\s*not\s+(?:the\s+)?\d[\d.]*(?:px|rem|em|ms|s|%|:1)?(?![\w.])|\b(?:used to be|was previously|formerly)\b/gi
+/** A bare `#N`: not a URL fragment, a selector, a version or a section number (`#1.4.3`). */
+const HASH_NUMBER = /(?<![\w&#/])#(\d+)(?![\w-]|\.\d)/g
+/** Words that make `#N` a count or a place in a list ("Step #2", "the #1 cause", "SC #1.4.3"). */
+const ORDINAL_BEFORE = /\b(?:step|steps|the|no|number|rank|item|page|line|option|rule|sc|wcag|level|round|part|phase)\s*$/i
+/** Words that make a 3- or 4-digit `#N` an issue rather than a color. */
+const ISSUE_BEFORE = /(?:\b(?:issues?|prs?|pull|fix(?:es|ed)?|close[sd]?|resolve[sd]?|see|in|from|per)\s*|\(\s*)$/i
+const ISSUE_WORD = /\b(?:[Ii]ssue|PR|[Pp]ull request)s?\s+#?\d+\b|\bGH-\d+\b/g
+/** A link to an issue or PR, or `owner/repo#N`: flagged when it is the checked repo's own. */
+const LINK = /\bgithub\.com\/([\w.-]+\/[\w.-]+)\/(?:issues|pull)\/\d+|(?<![\w/])([\w.-]+\/[\w.-]+)#\d+\b/g
+/** A history cue: "…, not N" is a correction only beside one of these. */
+const HISTORY_CUE = /\b(?:was|were|used to|previously|formerly|fix(?:e[sd])?|changed|regress\w*|bug)\b/i
+const NOT_NUMBER = /[,(;—–]\s*not\s+(?:the\s+)?\d+(?:\.\d+)?(?:px|rem|em|ms|s|%|:1)?(?![\w-]|\.\d)/gi
+const OLD_BEHAVIOR = /\b(?:used to be|was previously|formerly)\b/gi
+
+/** Every reference to an issue or PR in `said`, and every old value kept beside the new one. */
+function historyHits(said, repo) {
+	const hits = []
+	for (const m of said.matchAll(HASH_NUMBER)) {
+		const before = said.slice(0, m.index)
+		const digits = m[1]
+		if (ORDINAL_BEFORE.test(before) || digits.startsWith('0') || digits.length > 5) continue
+		if (digits.length >= 3 && digits.length <= 4 && !ISSUE_BEFORE.test(before)) continue
+		hits.push(m)
+	}
+	hits.push(...said.matchAll(ISSUE_WORD), ...said.matchAll(OLD_BEHAVIOR))
+	for (const m of said.matchAll(LINK)) if (repo && (m[1] ?? m[2]).toLowerCase() === repo.toLowerCase()) hits.push(m)
+	if (HISTORY_CUE.test(said)) hits.push(...said.matchAll(NOT_NUMBER))
+	return hits.sort((a, b) => a.index - b.index)
+}
 const HISTORY_OK = /history-ok:\s*\S/
 const TEST_FILE = /\.(?:test|spec)\.(?:svelte\.)?[cm]?[tj]s$/
 const TEST_NAME = /^[\t ]*(?:it|test|describe)(?:\.\w+)?\(\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1/gm
 
 const escaped = (lines, line) => [0, 1, 2, 3].some((back) => HISTORY_OK.test(lines[line - 1 - back] ?? ''))
 
-/** Rule 116: a comment or a test name that cites an issue or PR, or keeps the old wrong value. */
-export function historyComments(rel, text) {
+/**
+ * Rule 116: a comment or a test name that cites an issue or PR, or keeps the old wrong value.
+ * `repo` (`owner/name`) also flags links and `owner/name#N` that point at the repo itself.
+ */
+export function historyComments(rel, text, { repo } = {}) {
 	const lines = text.split('\n')
 	const found = []
 	const look = (line, said) => {
 		if (HISTORY_OK.test(said)) return
 		const kind = said.startsWith('/') || said.startsWith('<!--') ? 'comment' : 'test name'
 		const byLine = new Map()
-		for (const hit of [...said.matchAll(REFERENCE), ...said.matchAll(OLD_VALUE)]) {
+		for (const hit of historyHits(said, repo)) {
 			const at = line + said.slice(0, hit.index).split('\n').length - 1
 			if (!escaped(lines, at)) byLine.set(at, [...(byLine.get(at) ?? []), `"${hit[0].trim()}"`])
 		}

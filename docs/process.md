@@ -30,23 +30,33 @@ If a test truly can't be written (a timing issue no test can reproduce), the PR 
 
 A fix states an invariant ("a group heading never covers the row below it") and makes it true.
 It doesn't describe the mistake. Write the issue that way from the start: the templates ask for
-the **Invariant** (what must always be true) and **Where it's enforced**.
+the **Invariant** (what must always be true) and **Where it's enforced**. The rules, each marked
+checked, warned or judged, are in [AGENTS.md](../AGENTS.md#fixes-are-invariants); in short:
 
 - **No history in code.** No code, comment, test name or UI text mentions the wrong value, the
   old behavior, or an issue or PR number. The history lives in the issue, the PR and the commit
-  message, and `git blame` leads there from any line.
-- **One-line comments.** A comment says a non-obvious why. It doesn't restate the code or tell
-  how the code got there. A longer block is only for a module's or an API's doc.
-- **Tests check classes, not incidents.** Prefer extending a shared invariant sweep ("nothing
-  covers a hovered row" across the catalog's views, "no menu text overflows") or a lint over a
-  new spec file. The failing test a bug needs is usually one more case in a sweep. A new
-  single-purpose test needs a sentence in the PR on why no general check covers it. Shared
-  Playwright helpers live in one place.
+  message, and `git blame` leads there from any line. Another project's issue (an upstream bug
+  the code works around) is linked in full, `https://github.com/owner/repo/issues/N`.
+- **One-line comments.** A comment says a non-obvious why. It doesn't restate the code or a test,
+  or tell how the code got there. A longer block is only for a module's or an API's doc.
+- **No magic numbers.** A number gets a name, is read from its source of truth (a size from the
+  layout or the CSS), or goes. A comment explaining it isn't a fix.
+- **Tests check classes, not incidents.** Prefer extending a shared sweep or a lint over a new
+  spec file: `sweepBar` (`packages/checks/src/bar-sweep.mjs`, run on the catalog's toolbars by
+  `apps/catalog/tests/bar-sweep.spec.ts`) checks a bar stays one line with nothing cut off or
+  overlapping at every width. The failing test a bug needs is usually one more case in a sweep.
+  Catalog view helpers live in `apps/catalog/tests/views-helpers.ts`.
+- **Tests that count run in CI.** CI runs `npm test` and the checks, not the Playwright specs; a
+  PR that relies on a spec says so and pastes the run.
+- **One issue per PR.** Unrelated tuning gets its own issue.
 - **Names grow with scope.** A single letter (`i`, `el`, `r`) only in a scope a few lines long;
   a name read far from where it's set says what it holds.
 
-`parasol-check` checks the first two (`comment-history` fails a run; `long-comment` warns in a
-`--changed` run). The rest are for the reviewer.
+`parasol-check` fails a run on `comment-history`, and warns about `long-comment` and
+`css-size-in-js` in what a change adds: the Claude Code edit hook shows them after each edit, and
+CI's "Warnings in what this pull request adds" step annotates them on the pull request without
+failing it (`parasol-check . --changed origin/main --warnings` shows the same locally). The rest
+is for the reviewer.
 
 ## The fix ladder
 
@@ -66,16 +76,25 @@ written rule should later get an eval that shows it changes what agents do.
 
 ## Review
 
-The reviewer reads the diff cold and checks, besides whether it works:
+The reviewer reads the diff cold and checks, besides whether it works. Flag the PR when:
 
-- **The invariant.** The PR names what must always be true, and the change makes it true at the
-  lowest rung of the fix ladder that works.
-- **No history in code.** No issue or PR number, old value or old behavior in code, comments,
-  test names or UI text.
-- **Comments** say a non-obvious why in a line, or are deleted.
-- **Tests** extend a shared sweep or a lint; a new single-purpose test comes with the PR's reason
-  why no general check covers it.
-- **Names** fit their scope: no single letters outside a few lines.
+- **Scope.** The diff changes anything its issue didn't ask for (a retuned constant, a renamed
+  helper, a drive-by cleanup). Ask for its own issue.
+- **The invariant.** The PR's **Invariant** line is missing, or describes the bug rather than
+  what must stay true, or the change patches one case when a component, type or lint lower on
+  the fix ladder would cover the class.
+- **History in code.** A comment, test name or UI text names an issue or PR, an old value or old
+  behavior ("was", "used to", "before the fix", "no longer"). CI catches the numbers and "used
+  to be"; the reviewer catches the rest.
+- **Comments.** A comment is more than a line, restates the code, or restates what a test
+  enforces. The CI warnings step lists the long ones.
+- **Magic numbers.** A literal size or timing in script, or a number a comment has to explain.
+  It should be named, read from the layout or the CSS, or deleted. CI warns about px in script.
+- **Tests.** A new spec file that could have been a case in `sweepBar`
+  (`packages/checks/src/bar-sweep.mjs`) or a lint, without the PR's reason; a helper copied into
+  a spec instead of `apps/catalog/tests/views-helpers.ts`; a test the PR relies on that CI
+  doesn't run, without the PR saying so.
+- **Names.** A single letter, or a vague name, read outside a few lines.
 
 ## Rules are checked or judged
 

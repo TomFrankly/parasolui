@@ -30,7 +30,7 @@ export function surfaceMotionMs(
 }
 
 /**
- * How much friction a destructive action gets : friction matches the damage.
+ * How much friction a destructive action gets: friction matches the damage.
  * - `undo`: it just happens, with Undo in a toast (archive, remove from a list).
  * - `confirm`: a confirm dialog that says what goes; can't be undone, so ⌘↵ and focus on Cancel.
  * - `type`: the confirm lists what goes with real counts and what stays, and arms only once the

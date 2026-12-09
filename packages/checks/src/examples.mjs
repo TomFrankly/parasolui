@@ -197,6 +197,11 @@ export const EXAMPLES = {
 		bad: `import { rowHeight } from './rows'\n\n// The heading used to sit over the first row when the list scrolled.\n// We tried z-index first, but the hover fill still bled through.\n// Then we measured the row, which was slow on long lists.\n// Now the heading takes the row's height, which fixes it.\nexport const headingHeight = rowHeight`,
 		good: `import { rowHeight } from './rows'\n\n// One row tall, so it never covers the row below.\nexport const headingHeight = rowHeight`,
 	},
+	'css-size-in-js': {
+		file: 'peek.ts',
+		bad: `export function openPeek(pane: HTMLElement) {\n\tpane.style.width = '360px'\n}`,
+		good: `export function openPeek(pane: HTMLElement) {\n\tpane.classList.add('peek-open')\n}`,
+	},
 	'raw-button': {
 		file: 'Toolbar.svelte',
 		bad: `<button type="button" class="save" onclick={save}>Save</button>`,

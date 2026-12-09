@@ -18,7 +18,7 @@
 	} = $props();
 
 	// Parasol UI: tabs that change width when chosen (a `[data-tab-label]` open only on the chosen tab) move
-	// as one motion, and under the `sliding-tabs` flourish a sliding pill marks the choice (toggle-group/slide.ts).
+	// as one motion, and under the `sliding-tabs` flourish a pill slides to the choice (slide.ts).
 	$effect(() => {
 		if (!ref) return;
 		return slidePill(ref, TABS_PILL, { pill: flag("sliding-tabs") });

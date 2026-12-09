@@ -140,8 +140,8 @@
 {/if}
 
 <style>
-	/* Button states (the `button-states` flourish). The shown label fades and rises in; the others are hidden
-	   (visibility), so they take their room but aren't read. */
+	/* Button states (the `button-states` flourish). The shown label fades and rises in; the others
+	   are hidden (visibility), so they take their room but aren't read. */
 	.parasol-button-states {
 		display: inline-grid;
 		gap: inherit;

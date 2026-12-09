@@ -2657,10 +2657,20 @@ and the commit message, which `git blame` reaches from any line.
 
 **Do:** write what must stay true and why, in a line: "One row tall, so it never covers the row
 below." Leave out "Fixes #32", "not 12", "used to be". Name the thing a reference points at
-(the `delay-spinner` flourish, design rule 57) rather than a number that needs a lookup.
+(the `delay-spinner` flourish, design rule 57) rather than a number that needs a lookup. Give a
+number a name or read it from its source of truth (a size from the layout or the CSS) rather than
+explain it. One form for references, everywhere: this repo's own issues and PRs never appear (bare
+`#N`, `owner/repo#N` or a link); another project's issue, when code works around it, is linked in
+full (`https://github.com/owner/repo/issues/N`).
 
-**Enforced by:** parasol-check's `comment-history` (error), which flags an issue or PR number or
-link, "…, not <number>" and "used to be" in a comment or a test name; a real exception (an
-outside spec's own numbering) takes a `history-ok: <reason>` comment. `long-comment` (warning,
-only in a `--changed` run) flags a new comment of more than three lines that isn't a module's or
-an API's doc; a real exception takes `long-comment-ok: <reason>` in the comment.
+**Enforced by:** parasol-check's `comment-history` (error), which flags in a comment or a test
+name: `#N` (a 3- or 4-digit one only beside "fixes", "see", "issue" or in parentheses, since
+`#333` is a color; never "Step #2", "the #1 cause" or "SC #1.4.3"), "issue N", "PR N", a link or
+`owner/repo#N` to this repo's own issues, "used to be", and "…, not <number>" when the comment
+also says "was", "fixed", "bug" or "changed" (so "a 1-based index, not 0" passes). A real
+exception (an outside spec's own numbering) takes a `history-ok: <reason>` comment.
+`long-comment` (warning, only in a `--changed` run) flags a new comment of more than three lines
+that isn't a module's or an API's doc; a real exception takes `long-comment-ok: <reason>` in the
+comment. `css-size-in-js` (warning, only in a `--changed` run) flags a px size written into a
+script string; a real exception (a library that takes only values) takes `size-ok: <reason>`.
+The edit hook shows the warnings after each edit, and CI annotates them on a pull request.

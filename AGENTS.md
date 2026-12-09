@@ -65,17 +65,32 @@ issue, the PR and the commit message, never in the code. Details and the review 
 
 - **Corrections become invariants.** No code, comment, test name or UI text mentions the wrong
   value, the old behavior, or an issue or PR number. Checked by: `parasol-check`
-  (`comment-history`, design rule 116) for issue and PR numbers, "…, not <number>" and "used to
-  be" in comments and test names. Other ways of telling the history, and UI text: judgment.
+  (`comment-history`, design rule 116) for `#N`, "issue N", "PR N", this repo's issue and PR
+  links, "used to be", and "…, not <number>" beside a history word ("was", "fixed", "bug").
+  Other ways of telling the history, and UI text: judgment.
 - **Comments say a non-obvious why, in one line.** No restating the code, no history. Warned by:
   `parasol-check --changed` (`long-comment`) for a new comment over three lines that isn't a
-  module's or an API's doc. Judgment otherwise.
-- **Tests check classes, not incidents.** Extend a shared invariant sweep ("nothing covers a
-  hovered row", "no menu text overflows") or add a lint before writing a new spec file. A new
-  single-purpose test needs a sentence in the PR on why no general check covers it. Shared
-  Playwright helpers live in one place. Judgment (the reviewer checklist).
+  module's or an API's doc; the edit hook and the pull request's CI run show it. Judgment
+  otherwise.
+- **A comment never restates what a test enforces.** If a test or a lint keeps it true, the
+  comment goes. Judgment.
+- **A magic number gets a name, is read from its source of truth, or goes.** A size comes from
+  the layout or the CSS (`getBoundingClientRect`, a custom property, a class), never a px value
+  written into script; a comment explaining the number is not a fix. Warned by: `parasol-check
+  --changed` (`css-size-in-js`) for a px size in a script string. Other numbers: judgment.
+- **Tests check classes, not incidents.** Before a new spec file, extend a shared sweep or add a
+  lint: `sweepBar` (`packages/checks/src/bar-sweep.mjs`, used by
+  `apps/catalog/tests/bar-sweep.spec.ts`) for anything in a toolbar, or a `parasol-check` lint.
+  Playwright helpers for the catalog's views live in `apps/catalog/tests/views-helpers.ts`; add
+  to it rather than copying a helper into a spec. A new single-purpose test needs a sentence in
+  the PR on why no general check covers it. Judgment.
+- **A test a PR relies on runs in CI.** CI runs `npm test`, `npm run check` and `npm run
+  check:design`; Playwright specs don't run there yet, so a PR whose evidence is a spec says so in
+  its body and pastes the local run. Judgment.
+- **A PR does only what its issue asks.** Tuning or cleanup you notice along the way gets its own
+  issue. Judgment.
 - **Names grow with scope.** Single letters (`i`, `el`, `r`) only in a scope a few lines long.
-  Judgment until ESLint lands (#19); then checked by ESLint's `id-length` with those exceptions.
+  Judgment until ESLint lands; then checked by ESLint's `id-length` with those exceptions.
 - **Fix at the lowest rung** of the fix ladder: the code's shape or a component, then a type, then
   a lint or a shared test, then a written rule. See
   [docs/process.md](docs/process.md#the-fix-ladder). Judgment.

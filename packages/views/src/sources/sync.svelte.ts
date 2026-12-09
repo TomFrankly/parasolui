@@ -1,6 +1,6 @@
 /**
  * Sends a MemorySource's value changes to where they're kept (a server, a file), through a
- * SyncTracker (`@parasolui/ui/sync.svelte`), and marks the cells while they save (an optimistic update).
+ * SyncTracker (`@parasolui/ui/sync.svelte`), and marks the cells while they save (optimistic).
  *
  *   const sync = new SyncTracker({ toaster })
  *   const { source } = syncWrites(new MemorySource(FIELDS, rows), { sync, save: (edits) => api.patch(edits) })

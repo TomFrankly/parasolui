@@ -3,7 +3,7 @@
 	 * Parasol UI: one copy button for the kit. An icon button that copies `text`,
 	 * confirms with the app's "Copied" tooltip (confirmTooltip) and tells the caller (`oncopy`).
 	 *
-	 * With the `copy-morph` flourish on (src/design-system/flourishes/copy-morph.json, off by
+	 * With the `copy-morph` flourish on (packages/ui/flourishes/copy-morph.json, off by
 	 * default) the button itself answers: the copy icon shrinks away, a check draws itself in its
 	 * place (a red x if the copy failed), a polite live region says so, and after 1.5s it turns
 	 * back; a second click restarts the timer. The button keeps its size throughout. Motion reads
@@ -119,7 +119,7 @@
 {/if}
 
 <style>
-	/* Copy → check (the `copy-morph` flourish). The three icons share one grid cell, so nothing reflows. */
+	/* Copy → check (`copy-morph` flourish): the icons share one grid cell, so nothing reflows. */
 	.copy-morph {
 		display: grid;
 		place-items: center;

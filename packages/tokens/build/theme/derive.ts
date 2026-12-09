@@ -27,7 +27,7 @@ export const LEVEL_FLOORS: Record<Exclude<ContrastLevel, 'standard'>, Record<str
 	faithful: { 12: 4.5, 10: 4.5, 7: 4.5, 4.5: 4.5, 3: 3 },
 	high: { 12: 18, 10: 14, 7: 10, 4.5: 7, 3: 4.5 },
 }
-/** Per-token exceptions to LEVEL_FLOORS: faithful's focus ring is a non-text indicator, so 3:1 is enough. */
+/** Per-token exceptions to LEVEL_FLOORS: faithful's focus ring is a non-text indicator (3:1), not 12:1 text. */
 export const LEVEL_PATH_FLOORS: Partial<Record<ContrastLevel, Record<string, number>>> = { faithful: { ring: 3 } }
 /**
  * Floors a level adds where the reference has none: high contrast's borders and edges hold 4.5:1

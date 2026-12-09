@@ -55,7 +55,7 @@
 		},
 	});
 
-	// Parasol UI: the `sliding-tabs` flourish, a sliding pill for single-choice groups (off by default; slide.ts).
+	// Parasol UI: the `sliding-tabs` flourish, a pill that slides in single-choice groups (slide.ts).
 	$effect(() => {
 		if (!flag('sliding-tabs') || restProps.type !== "single" || !ref) return;
 		return slidePill(ref);

@@ -1,5 +1,5 @@
 /**
- * Sliding tab pill (the `sliding-tabs` flourish, src/design-system/flourishes/sliding-tabs.json),
+ * Sliding tab pill (the `sliding-tabs` flourish, packages/ui/flourishes/sliding-tabs.json),
  * and the motion of tabs that change width when chosen (only the open tab shows its name).
  * toggle-group.svelte calls `slidePill` while `flag('sliding-tabs')` is on; tabs-list.svelte always
  * calls it, with the pill only under the flag.

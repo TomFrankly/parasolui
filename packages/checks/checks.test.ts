@@ -484,7 +484,7 @@ describe('only what is new', () => {
 		expect(r.errors.map((f: { file: string; line: number; lint: string }) => `${f.file}:${f.line} ${f.lint}`)).toEqual(['src/A.svelte:3 no-dead-key-handler', 'src/B.svelte:1 outline-none'])
 	})
 
-	it('the edit hook hands the agent what its edit added, and is silent otherwise', () => {
+	it('the edit hook hands the agent what its edit added, warnings as advice, and is silent otherwise', () => {
 		const hook = join(__dirname, 'hooks/claude-edit.mjs')
 		const run = (file: string) => {
 			try {
@@ -501,6 +501,9 @@ describe('only what is new', () => {
 		expect(edited.err).not.toContain('native-tooltip')
 		expect(run(join(root, 'README.md'))).toEqual({ code: 0, err: '' })
 		expect(run('/nowhere/at/all.svelte')).toEqual({ code: 0, err: '' })
+		writeFileSync(join(root, 'src/c.ts'), "export const a = 1\n// one\n// two\n// three\n// four\nexport const b = 2\n")
+		const advice = JSON.parse(execFileSync('node', [hook], { input: JSON.stringify({ tool_name: 'Edit', tool_input: { file_path: join(root, 'src/c.ts') } }), encoding: 'utf8' }))
+		expect(advice.hookSpecificOutput.additionalContext).toContain('warn  long-comment (rule 116)')
 	})
 })
 
@@ -795,30 +798,61 @@ describe('field-height', async () => {
 
 describe('comment-history (rule 116)', async () => {
 	const { historyComments } = await import('./src/comments.mjs')
-	const whats = (rel: string, text: string) => historyComments(rel, text).map((f: { line: number; what: string }) => `${f.line} ${f.what}`)
+	const whats = (rel: string, text: string, repo?: string) => historyComments(rel, text, { repo }).map((f: { line: number; what: string }) => `${f.line} ${f.what}`)
 	it('flags an issue or PR number in a comment, in every kind of file the lints read', () => {
 		expect(whats('src/a.ts', '// Keeps the heading off the row below (#32).\nconst a = 1')).toEqual(['1 "#32" in a comment'])
 		expect(whats('src/a.ts', 'const a = 1\n/**\n * Fixes issue 12: the menu closed.\n */')).toEqual(['3 "issue 12" in a comment'])
-		expect(whats('src/a.css', '/* See https://github.com/o/r/pull/40 */\n.a { color: red; }')).toEqual(['1 "/pull/40" in a comment'])
 		expect(whats('src/A.svelte', '<script>\n\t// PR 33\n</script>\n<!-- #7 -->\n<style>\n\t/* #8 */\n</style>')).toEqual(['2 "PR 33" in a comment', '4 "#7" in a comment', '6 "#8" in a comment'])
+		expect(whats('src/a.scss', '// see #9\n.a { b: c; }')).toEqual(['1 "#9" in a comment'])
 	})
-	it('flags the wrong value kept beside the right one', () => {
-		expect(whats('src/a.css', '.h {\n\t/* 10px, not 12, so it clears the row */\n\theight: 10px;\n}')).toEqual(['2 ", not 12" in a comment'])
+	it("flags links and owner/name#N to the repo's own issues, not another project's", () => {
+		const text = '// github.com/o/r/pull/40\n// o/r#41\n// Works around sveltejs/svelte#1234 (github.com/sveltejs/svelte/issues/99)'
+		expect(whats('src/a.ts', text, 'o/r')).toEqual(['1 "github.com/o/r/pull/40" in a comment', '2 "o/r#41" in a comment'])
+		expect(whats('src/a.ts', text)).toEqual([])
+	})
+	it('reads a 3- or 4-digit #N as a color unless it reads as an issue', () => {
+		expect(whats('src/a.css', '/* Border #123, fill #1234, dark #242424 */\n.a {}')).toEqual([])
+		expect(whats('src/a.ts', '// Fixes #123, see #1234 and (#456).')).toEqual(['1 "#123", "#1234", "#456" in a comment'])
+	})
+	it('passes numbering that is not an issue', () => {
+		expect(whats('src/a.ts', '// Step #2: measure. The #1 cause of jank. WCAG SC #1.4.3. https://example.com/page#12')).toEqual([])
+	})
+	it('flags the old behavior, and "…, not N" only beside a history cue', () => {
 		expect(whats('src/a.ts', '// The pill sits flush (it used to be indented).')).toEqual(['1 "used to be" in a comment'])
+		expect(whats('src/a.css', '/* The gap was too wide: 10px, not 12. */\n.a {}')).toEqual(['1 ", not 12" in a comment'])
+		expect(whats('src/a.ts', '// A 1-based index, not 0.\n// Zero-based (not 1-based).\n// A non-text indicator (3:1), not 12:1 text.')).toEqual([])
 	})
 	it('flags an issue number in a test name, in tests only', () => {
 		expect(whats('src/a.test.ts', "it('keeps the heading off the row (#32)', () => {})")).toEqual(['1 "#32" in a test name'])
 		expect(whats('src/a.ts', "const label = 'Issue #32'")).toEqual([])
 		expect(whats('src/a.test.ts', "const cases = [\n\t['test(\"Order #1234\")', 'true'],\n]")).toEqual([])
 	})
-	it('passes rule numbers, colors, strings, contrasts that are not corrections, and history-ok', () => {
-		expect(whats('src/a.css', '/* Rule 24: dark mode is #242424, not #333; #000 */\n.a {}')).toEqual([])
+	it('passes strings, regexes and history-ok', () => {
 		expect(whats('src/a.ts', "// Checked by shape, not `instanceof`.\nconst s = '// #12'\nconst r = /#12/")).toEqual([])
 		expect(whats('src/a.ts', '// history-ok: quotes the spec, whose section is #4\n// Section #4 of the spec.')).toEqual([])
 	})
 	it('is part of every run, kit or not, and fails it', () => {
 		expect(ids('src/a.ts', '// #32')).toContain('comment-history')
 		expect(LINTS.find((l: { id: string }) => l.id === 'comment-history').level).toBe('error')
+	})
+})
+
+describe('css-size-in-js (rule 116)', async () => {
+	const { cssSizesInJs } = await import('./src/sizes.mjs')
+	const whats = (rel: string, text: string) => cssSizesInJs(rel, text).map((f: { line: number; what: string }) => `${f.line} ${f.what}`)
+	it('flags a px size written into a script string', () => {
+		expect(whats('src/a.ts', "el.style.height = '26px'\nconst pad = '0 8px'")).toEqual(["1 26px in '26px'", "2 8px in '0 8px'"])
+		expect(whats('src/A.svelte', '<script>\n\tconst h = "28px"\n</script>\n<div style="height: 28px"></div>')).toEqual(['2 28px in "28px"'])
+	})
+	it('passes worked-out sizes, zero, fallbacks, comments, Tailwind values, tests, generated CSS and size-ok', () => {
+		expect(whats('src/a.ts', "const a = { z: '0px', w: `${d}px`, c: `calc(${m} + ${d}px)`, r: 'var(--radius, 6px)' } // 12px")).toEqual([])
+		expect(whats('src/a.test.ts', "const h = '28px'")).toEqual([])
+		expect(whats('src/a.ts', "const c = 'rounded-[min(var(--radius-md),10px)] p-[3px]'")).toEqual([])
+		expect(whats('packages/tokens/generated/tokens.ts', "export const pill = '9999px'")).toEqual([])
+		expect(whats('src/a.ts', "// size-ok: CodeMirror's theme takes only values\nconst h = '28px'")).toEqual([])
+	})
+	it('is a warning, only for what a change adds', () => {
+		expect(LINTS.find((l: { id: string }) => l.id === 'css-size-in-js')).toMatchObject({ level: 'warn', diff: true })
 	})
 })
 
