@@ -30,6 +30,7 @@
 </script>
 
 <script lang="ts">
+	import { untrack } from 'svelte'
 	import * as DropdownMenu from '../dropdown-menu'
 	import { ActionBar, type BarAction } from '../action-bar'
 	import * as Popover from '../popover'
@@ -42,12 +43,15 @@
 	import { clickAway } from '../../click-away'
 	import { shellTooltip } from '../../desktop/shellTooltip.svelte'
 	import { clampZoom, frameStyle, MAX_ZOOM, MIN_ZOOM, pictureOf, type Picture } from '../../picture/picture'
+	import { decodedPictures } from '../../picture/decoded'
 	import { pictureSources, type Source } from '../../picture/sources'
 	import { playResize, snapshotResize, tokenMs, type ResizeSnapshot } from '../../motion/flip'
 	import { followers } from '../../motion/reveal'
 
 	let {
 		picture,
+		previous,
+		onshown,
 		onchange,
 		sources = pictureSources(),
 		onupload,
@@ -65,6 +69,10 @@
 	}: {
 		/** The cover: a Picture or a URL; nothing shows no cover. */
 		picture: Picture | string | null | undefined
+		/** Shown until `picture` is decoded: the cover of the page stepped from. */
+		previous?: Picture | string | null
+		/** The picture on screen, as it changes. */
+		onshown?: (picture: Picture | null) => void
 		/** A new picture, a new framing, or null when removed. */
 		onchange?: (picture: Picture | null) => void
 		/** Where Change finds pictures. */
@@ -94,6 +102,21 @@
 	} = $props()
 
 	const pic = $derived(pictureOf(picture))
+	let shown = $state.raw(untrack(() => (!pic || decodedPictures.has(pic.src) ? pic : (pictureOf(previous) ?? pic))))
+	$effect.pre(() => {
+		const want = pic
+		const now = untrack(() => shown)
+		if (!want || !now || now.src === want.src || decodedPictures.has(want.src)) {
+			shown = want
+			return
+		}
+		let live = true
+		// A picture that fails shows anyway, for its placeholder.
+		const swap = () => live && (shown = want)
+		decodedPictures.decode(want.src).then(swap, swap)
+		return () => (live = false)
+	})
+	$effect(() => onshown?.(shown))
 	let root = $state<HTMLElement | null>(null)
 	let img = $state<HTMLImageElement | null>(null)
 	/**
@@ -114,7 +137,7 @@
 
 	// A picture the browser already has is measured before it paints, not a frame later.
 	$effect(() => {
-		void pic?.src
+		void shown?.src
 		if (img?.complete) measure(img)
 	})
 	// A bar button anchors only what it opened.
@@ -219,7 +242,7 @@
 	let draft = $state<{ focus: [number, number]; zoom: number }>({ focus: [0.5, 0.5], zoom: 1 })
 	/** A click glides the picture to its new focal point; a drag follows the pointer. */
 	let glide = $state(false)
-	const frame = $derived(repositioning ? draft : pic)
+	const frame = $derived(repositioning ? draft : shown)
 	const pct = $derived(Math.round(draft.zoom * 100))
 
 	function start() {
@@ -390,7 +413,7 @@
 	</DropdownMenu.RadioGroup>
 {/snippet}
 
-{#if pic}
+{#if shown}
 	<div
 		bind:this={root}
 		bind:clientHeight={shownH}
@@ -406,18 +429,17 @@
 		data-no-box-select
 		data-no-marquee
 		{@attach repositioning ? clickAway(save) : undefined}>
-		<!-- A new <img> per picture: the old one never shows while the next decodes. -->
-		{#if failed === pic.src}<span class="parasol-cover-failed" data-testid="{testid}-failed"><ParasolIcon name="lucide:image-off" /></span>{:else}{#key pic.src}<img
+		{#if failed === shown.src}<span class="parasol-cover-failed" data-testid="{testid}-failed"><ParasolIcon name="lucide:image-off" /></span>{:else}{#key shown.src}<img
 			bind:this={img}
 			class="parasol-cover-img"
 			class:glide
-			src={pic.src}
-			alt={pic.title ?? ''}
+			src={shown.src}
+			alt={shown.title ?? ''}
 			style={frameStyle(frame)}
 			referrerpolicy="no-referrer"
 			draggable="false"
 			onload={(e) => measure(e.currentTarget as HTMLImageElement)}
-			onerror={() => (failed = pic.src)}
+			onerror={() => (failed = shown?.src ?? null)}
 			data-testid="{testid}-img"
 			{@attach lightbox()} />{/key}{/if}
 
@@ -489,7 +511,7 @@
 		{/if}
 	</div>
 
-	{#if showInfo}
+	{#if showInfo && pic}
 		<PictureInfo picture={pic} {anchor} measured={measuredFor === pic.src ? (natural ?? undefined) : undefined} onclose={() => (showInfo = false)} data-testid="{testid}-info" />
 	{/if}
 {/if}

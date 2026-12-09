@@ -25,8 +25,12 @@
   too); this fills its bar and puts the properties and the page's text under the title.
 -->
 <script lang="ts" module>
+	import type { Picture } from '@parasolui/ui/picture'
+	import type { ViewModel } from '../view-model.svelte'
 	/** How the page was open before Focus mode gave it the window (kept across the page being made anew). */
 	const focusFrom: { was: 'side' | 'center' | null } = { was: null }
+	/** The cover each view's page last showed: kept here since a step makes the page anew. */
+	const coverShown = new WeakMap<ViewModel, Picture>()
 </script>
 
 <script lang="ts">
@@ -36,12 +40,11 @@
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
 	import { TableOfContentsMenu } from '@parasolui/ui/table-of-contents'
 	import type { CoverHeight } from '@parasolui/ui/cover'
-	import { pictureOf, srcOf, type Picture } from '@parasolui/ui/picture'
+	import { COVER_NEIGHBORS, decodedPictures, pictureOf, srcOf } from '@parasolui/ui/picture'
 	import { DetailFields, PrevNext, formatOf, shellTooltip, type DetailField } from '@parasolui/ui/desktop'
 	import type PageEditor from '@parasolui/editor/PageEditor.svelte'
 	import { pageEditor } from './page-editor'
-	import { isOverride, isUnlisted, type Field, type Value } from '../core/model'
-	import type { ViewModel } from '../view-model.svelte'
+	import { isOverride, isUnlisted, orderAt, type Field, type Value } from '../core/model'
 	import { openIn } from '../core/view'
 	import { copyValueText, iconField, rowIconUpload, setRowIcon, writable } from '../core/commands'
 	import { isIconCell } from '../core/model'
@@ -151,6 +154,24 @@
 	const coverField = $derived(coverOn && vm.source.putImage ? coverOn : null)
 	const pic = $derived(coverOn ? pictureOf(vm.cell(id, coverOn.id).value) : null)
 	const putCover = (p: Blob | Picture | null) => coverField && vm.source.putImage?.(id, coverField.id, p)
+	const coverPrevious = untrack(() => coverShown.get(vm) ?? null)
+	const onCoverShown = (p: Picture | null) => (p ? coverShown.set(vm, p) : coverShown.delete(vm))
+	// A page opened afresh starts with its own cover, not the last one shown.
+	$effect(() => () => {
+		if (!vm.opened) coverShown.delete(vm)
+	})
+	$effect(() => {
+		if (!pic) coverShown.delete(vm)
+	})
+	$effect(() => {
+		if (!coverOn || at < 0) return
+		for (let distance = 1; distance <= COVER_NEIGHBORS; distance++) {
+			for (const row of [orderAt(vm.order, at + distance), orderAt(vm.order, at - distance)]) {
+				const neighbor = row ? pictureOf(vm.cell(row, coverOn.id).value) : null
+				if (neighbor) decodedPictures.decode(neighbor.src).catch(() => {})
+			}
+		}
+	})
 	/** The row's page icon: the source's `pageIcon` field, over the title; Add icon and a click on it change it when it's writable. */
 	const iconOn = $derived(iconField(vm.source))
 	const iconValue = $derived.by(() => {
@@ -330,6 +351,8 @@
 <PageShell
 	full={as === 'page'}
 	cover={pic}
+	{coverPrevious}
+	oncovershown={onCoverShown}
 	coverEditable={!!coverField}
 	oncover={putCover}
 	oncoverupload={putCover}
