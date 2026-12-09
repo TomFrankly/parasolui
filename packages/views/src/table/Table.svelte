@@ -193,13 +193,13 @@
 		},
 	)
 	/**
-	 * Over a positional source, rows coming into view in bulk (a window arriving, a fast scroll, a
-	 * jump of the thumb, a new sort) are drawn full a few at a time, nearest the screen first: the
-	 * rest show their values as plain text (`light`) for the frames until their turn. Each frame
-	 * draws as many full rows as fit in FULL_MS, from what the last batch cost, so a frame never
-	 * waits for 60 rows of chips and buttons; at rest, and while a scroll brings in a row or two a
-	 * frame, every row is drawn full at once, as it is over any other source. A row with the focus,
-	 * being typed into or open is always full.
+	 * Rows a scroll brings into view in bulk (a fast scroll, a jump of the thumb), over any source,
+	 * are drawn full a few at a time, nearest the screen first: the rest show their values as plain
+	 * text (`light`) for the frames until their turn. Over a positional source, so are rows arriving
+	 * without a scroll (a window coming in, a new sort). Each frame draws as many full rows as fit in
+	 * FULL_MS, from what the last batch cost, so a frame never waits for 60 rows of chips and
+	 * buttons; while a scroll brings in a row or two a frame, they're drawn full at once. A row with
+	 * the focus, being typed into or open is always full.
 	 */
 	const FULL_MS = 5
 	let fullTick = $state(0)
@@ -207,14 +207,19 @@
 	let perRow = 1.5
 	let fullFrame = 0
 	let fullSeen = 0
+	let fullTop = 0
 	const full = $derived.by((): Set<string> | null => {
-		if (!positional) return null
+		// Every row is drawn already (no window): a scroll brings none in.
+		if (!positional && !win.on) return null
 		const vis = win.visible
 		const keep = new Set<string>()
 		const must = new Set([vm.sel.focus?.row, vm.sel.editing?.row, vm.opened])
 		const want: { id: string; d: number }[] = []
-		const mid = win.indexAt(win.scrollTop + win.viewH / 2)
-		const first = vis.length ? vm.order.indexOf(vis[0].key) : 0
+		const top = win.scrollTop
+		const scrolled = top !== fullTop
+		fullTop = top
+		const mid = win.indexAt(top + win.viewH / 2)
+		const first = win.range.start
 		vis.forEach((it, k) => {
 			if (it.kind !== 'row' || vm.isPending(it.id)) return
 			if (fullNow.has(it.id) || must.has(it.id)) keep.add(it.id)
@@ -225,7 +230,7 @@
 		// two coming in, so a frame never pays for two batches.
 		const tick = fullTick !== fullSeen
 		fullSeen = fullTick
-		const budget = tick ? Math.max(2, Math.floor(FULL_MS / perRow)) : want.length <= 3 ? want.length : 0
+		const budget = tick ? Math.max(2, Math.floor(FULL_MS / perRow)) : want.length <= 3 || !(positional || scrolled) ? want.length : 0
 		for (const w of want.slice(0, budget)) keep.add(w.id)
 		// The same set while nothing changes, so a scroll inside the drawn rows wakes no row.
 		if (keep.size === fullNow.size && [...keep].every((id) => fullNow.has(id))) return fullNow
@@ -638,13 +643,13 @@
 {/snippet}
 
 {#snippet row(id: string, gkey: string, key: string)}
-	{#if vm.isPending(id)}{@render pendingRow(id, key)}{:else if full && !full.has(id)}{@render lightRow(id)}{:else}{@render shownRow(id, gkey, key)}{/if}
+	{#if vm.isPending(id)}{@render pendingRow(id, key)}{:else if full && !full.has(id)}{@render lightRow(id, gkey)}{:else}{@render shownRow(id, gkey, key)}{/if}
 {/snippet}
 
-<!-- A positional table's row waiting its turn to draw full (`full`): its values as text, in the same cells. -->
-{#snippet lightRow(id: string)}
+<!-- A row waiting its turn to draw full (`full`): its values as text, in the same cells. -->
+{#snippet lightRow(id: string, gkey: string)}
 	{@const i = indexOf(id)}
-	<div class="dv-row dv-light" role="row" aria-rowindex={ariaRow(i)} aria-selected={vm.sel.isRow(id) ? 'true' : 'false'} class:selected={vm.showsSelected(id)} data-row-id={id} data-testid="light-row" {@attach lightFill(id)}>
+	<div class="dv-row dv-light" role="row" aria-rowindex={ariaRow(i)} aria-selected={vm.sel.isRow(id) ? 'true' : 'false'} class:selected={vm.showsSelected(id)} data-row-id={id} data-group={gkey} data-testid="light-row" {@attach lightFill(id)}>
 	</div>
 {/snippet}
 
@@ -826,16 +831,14 @@
 					<div></div>
 				</div>
 			{/if}
-			{#if positional}
-				<!-- The light row each light row copies (lightFill): drawn here once so its cells carry the table's style. -->
-				<div class="dv-row dv-light" style:display="none" aria-hidden="true" bind:this={lightProto}>
-					<div class="dv-sticky dv-gut" role="rowheader"></div>
-					{#each shape as c, j (c.field.id)}
-						<div class={lightClass[j]} style:left={c.frozen ? `${lefts[j]}px` : undefined}></div>
-					{/each}
-					<div></div>
-				</div>
-			{/if}
+			<!-- The light row each light row copies (lightFill): drawn here once so its cells carry the table's style. -->
+			<div class="dv-row dv-light" style:display="none" aria-hidden="true" bind:this={lightProto}>
+				<div class="dv-sticky dv-gut" role="rowheader"></div>
+				{#each shape as c, j (c.field.id)}
+					<div class={lightClass[j]} style:left={c.frozen ? `${lefts[j]}px` : undefined}></div>
+				{/each}
+				<div></div>
+			</div>
 			{#if vm.source.addRow}
 				<!-- A row of the grid of its own, so the button sits in a cell (a grid holds only rows). -->
 				<!-- A button of its own size (its fill on hover, not the row's), its + under the rows' boxes. -->
@@ -1056,7 +1059,7 @@
 		padding: 0 var(--parasol-space-2);
 		border-inline-end: 1px solid var(--border-subtle);
 	}
-	/* A light row's value (a positional table's row waiting its turn to draw full): one line of text. */
+	/* A light row's value (a row waiting its turn to draw full): one line of text. */
 	.dv-light-cell {
 		display: block;
 		height: var(--rowh);
