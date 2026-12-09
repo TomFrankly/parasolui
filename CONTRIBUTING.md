@@ -1,7 +1,8 @@
 # Contributing
 
 Thanks for helping. Parasol UI is early and its APIs still move, so for anything bigger than a
-fix, open an issue first and say what you want to change.
+fix, open an issue first and say what you want to change. How changes get made and reviewed is
+in [docs/process.md](docs/process.md); the repo's rules are in [AGENTS.md](AGENTS.md).
 
 ## Setup
 
@@ -19,6 +20,7 @@ npm run check:design
 ```
 
 All three must pass. A change to a component needs its catalog example to still show it working.
+A bug fix needs a test that fails without it.
 
 ## Dependencies
 
