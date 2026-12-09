@@ -1,0 +1,22 @@
+{
+	"rows": [
+		{
+			"id": "1",
+			"values": {
+				"name": "Leisure"
+			}
+		},
+		{
+			"id": "2",
+			"values": {
+				"name": "Cities"
+			}
+		},
+		{
+			"id": "3",
+			"values": {
+				"name": "Domestic life"
+			}
+		}
+	]
+}

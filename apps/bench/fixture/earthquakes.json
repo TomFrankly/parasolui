@@ -1,0 +1,74 @@
+{
+	"rows": [
+		{
+			"id": "us1",
+			"values": {
+				"name": "10 km N of Ridgecrest, CA",
+				"time": "2024-01-11T01:15:00Z",
+				"magnitude": 4.2,
+				"depth": 8,
+				"magType": "mw",
+				"type": "earthquake",
+				"alert": null,
+				"tsunami": false,
+				"felt": 10
+			}
+		},
+		{
+			"id": "us2",
+			"values": {
+				"name": "Off the coast of Japan",
+				"time": "2024-02-12T02:15:00Z",
+				"magnitude": 7.1,
+				"depth": 30,
+				"magType": "ml",
+				"type": "earthquake",
+				"alert": "yellow",
+				"tsunami": true,
+				"felt": 20
+			}
+		},
+		{
+			"id": "us3",
+			"values": {
+				"name": "120 km S of Fiji",
+				"time": "2024-03-13T03:15:00Z",
+				"magnitude": 6.3,
+				"depth": 550,
+				"magType": "mw",
+				"type": "earthquake",
+				"alert": null,
+				"tsunami": false,
+				"felt": 30
+			}
+		},
+		{
+			"id": "us4",
+			"values": {
+				"name": "Central Alaska",
+				"time": "2024-04-14T04:15:00Z",
+				"magnitude": 5,
+				"depth": 12,
+				"magType": "ml",
+				"type": "earthquake",
+				"alert": null,
+				"tsunami": false,
+				"felt": 40
+			}
+		},
+		{
+			"id": "us5",
+			"values": {
+				"name": "Northern Chile",
+				"time": "2024-05-15T05:15:00Z",
+				"magnitude": 7.8,
+				"depth": 40,
+				"magType": "mw",
+				"type": "earthquake",
+				"alert": "orange",
+				"tsunami": false,
+				"felt": 50
+			}
+		}
+	]
+}

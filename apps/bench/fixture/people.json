@@ -1,0 +1,75 @@
+{
+	"rows": [
+		{
+			"id": "1",
+			"values": {
+				"name": "Georges Seurat",
+				"roles": [
+					"role:1"
+				],
+				"lifespan": "1859–1891",
+				"born": "1859-12-02",
+				"died": "1891-03-29",
+				"birthplace": "place:1",
+				"nationality": "French"
+			}
+		},
+		{
+			"id": "2",
+			"values": {
+				"name": "Vincent van Gogh",
+				"roles": [
+					"role:1"
+				],
+				"lifespan": "1853–1890",
+				"born": "1853-03-30",
+				"died": "1890-07-29",
+				"nationality": "Dutch"
+			}
+		},
+		{
+			"id": "3",
+			"values": {
+				"name": "Edward Hopper",
+				"roles": [
+					"role:1"
+				],
+				"lifespan": "1882–1967",
+				"nationality": "American",
+				"birthplace": "place:2"
+			}
+		},
+		{
+			"id": "4",
+			"values": {
+				"name": "Jane Austen",
+				"roles": [
+					"role:2"
+				],
+				"lifespan": "1775–1817",
+				"nationality": "English"
+			}
+		},
+		{
+			"id": "5",
+			"values": {
+				"name": "Herman Melville",
+				"roles": [
+					"role:2"
+				],
+				"lifespan": "1819–1891",
+				"nationality": "American"
+			}
+		},
+		{
+			"id": "6",
+			"values": {
+				"name": "Preston Black",
+				"roles": [
+					"role:3"
+				],
+				"lifespan": "1893–1962"
+			}
+		}
+	]
+}

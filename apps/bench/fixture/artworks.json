@@ -1,0 +1,85 @@
+{
+	"rows": [
+		{
+			"id": "1",
+			"values": {
+				"name": "A Sunday on La Grande Jatte",
+				"artists": [
+					"person:1"
+				],
+				"dateText": "1884–86",
+				"date": "1884-01-01",
+				"century": "century:19",
+				"place": "place:1",
+				"styles": [
+					"style:1"
+				],
+				"subjects": [
+					"subject:1",
+					"subject:2"
+				],
+				"type": "Painting",
+				"department": "Painting and Sculpture of Europe",
+				"medium": "Oil on canvas",
+				"description": "People relax in a park on an island in the Seine."
+			}
+		},
+		{
+			"id": "2",
+			"values": {
+				"name": "The Bedroom",
+				"artists": [
+					"person:2"
+				],
+				"dateText": "1889",
+				"date": "1889-01-01",
+				"century": "century:19",
+				"place": "place:1",
+				"styles": [
+					"style:1"
+				],
+				"subjects": [
+					"subject:3"
+				],
+				"type": "Painting",
+				"department": "Painting and Sculpture of Europe",
+				"medium": "Oil on canvas"
+			}
+		},
+		{
+			"id": "3",
+			"values": {
+				"name": "Nighthawks",
+				"artists": [
+					"person:3"
+				],
+				"dateText": "1942",
+				"date": "1942-01-01",
+				"century": "century:20",
+				"place": "place:2",
+				"styles": [
+					"style:2"
+				],
+				"subjects": [
+					"subject:2"
+				],
+				"type": "Painting",
+				"department": "Arts of the Americas",
+				"medium": "Oil on canvas"
+			}
+		},
+		{
+			"id": "4",
+			"values": {
+				"name": "Untitled print",
+				"artists": [],
+				"dateText": "c. 1750",
+				"date": "1750-01-01",
+				"century": "century:18",
+				"type": "Print",
+				"department": "Prints and Drawings",
+				"medium": "Etching"
+			}
+		}
+	]
+}

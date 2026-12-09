@@ -1,0 +1,65 @@
+{
+	"version": "bench fixture",
+	"collections": {
+		"artworks": {
+			"file": "artworks.json",
+			"rows": 4,
+			"bytes": 1578,
+			"sha256": "15eb68a15af459525d59888f4850a98f58d984955ad409c41e697de9d14f27ad"
+		},
+		"books": {
+			"file": "books.json",
+			"rows": 3,
+			"bytes": 837,
+			"sha256": "d82020606f6236930a875521b851d9a8e06edae4f93915789af85b334f9c1394"
+		},
+		"centuries": {
+			"file": "centuries.json",
+			"rows": 3,
+			"bytes": 287,
+			"sha256": "66df0b52d751c1c7a3a5f0feacaedb602652fcb4c64bdbb35c4e20faa2a5c095"
+		},
+		"earthquakes": {
+			"file": "earthquakes.json",
+			"rows": 5,
+			"bytes": 1308,
+			"sha256": "1861f27081ae9000a44b8307ae05cc3caaf2b6cc7902b3c475cc9168bed6f0df"
+		},
+		"people": {
+			"file": "people.json",
+			"rows": 6,
+			"bytes": 1160,
+			"sha256": "bb9da4f30e89ed307939478e1873456daa92d74f0480428a6374360abf52caf8"
+		},
+		"places": {
+			"file": "places.json",
+			"rows": 2,
+			"bytes": 200,
+			"sha256": "b166b8a170ac6ae35e29a1d3753e573edcd18548548d664c24a9ce6509d13f85"
+		},
+		"roles": {
+			"file": "roles.json",
+			"rows": 3,
+			"bytes": 211,
+			"sha256": "74258ad5e7d9a01241f4f8970f86c350f616f7fc849bdcc01ab6805a55e1d113"
+		},
+		"styles": {
+			"file": "styles.json",
+			"rows": 2,
+			"bytes": 167,
+			"sha256": "52c621b417a8acb3fa7710d3d6442b3ce5fc49fa7d411a3757f3c5149e77ebb5"
+		},
+		"subjects": {
+			"file": "subjects.json",
+			"rows": 3,
+			"bytes": 217,
+			"sha256": "097b1b2b34b9e0b9ea855434f52ce8ade90ecdd732f3f8b28fb69735e047ab9b"
+		},
+		"videos": {
+			"file": "videos.json",
+			"rows": 2,
+			"bytes": 543,
+			"sha256": "5fcb63b19ee8d7d61a3446112f63eb414d9a401935d9a83015696568cf3e5400"
+		}
+	}
+}

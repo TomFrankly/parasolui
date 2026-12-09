@@ -1,0 +1,29 @@
+{
+	"rows": [
+		{
+			"id": "yt1",
+			"values": {
+				"name": "Me at the zoo",
+				"youtube": "jNQXAC9IVRw",
+				"thumb": "https://i.ytimg.com/vi/jNQXAC9IVRw/hqdefault.jpg",
+				"channel": "Example channel",
+				"published": "2005-04-23",
+				"duration": 0.3,
+				"people": []
+			}
+		},
+		{
+			"id": "st1",
+			"values": {
+				"name": "Disorder in the Court",
+				"file": "video/disorder-in-the-court.mp4",
+				"channel": "The Three Stooges",
+				"published": "1936-05-30",
+				"duration": 17,
+				"people": [
+					"person:6"
+				]
+			}
+		}
+	]
+}

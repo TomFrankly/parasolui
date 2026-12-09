@@ -1,0 +1,16 @@
+{
+	"rows": [
+		{
+			"id": "1",
+			"values": {
+				"name": "Post-Impressionism"
+			}
+		},
+		{
+			"id": "2",
+			"values": {
+				"name": "American realism"
+			}
+		}
+	]
+}

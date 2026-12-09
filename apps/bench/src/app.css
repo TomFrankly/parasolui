@@ -1,0 +1,20 @@
+/* Tailwind, then everything the kit needs (tokens, kit rules, scrollbars, the focus ring, Geist). */
+@import 'tailwindcss' source('.');
+@import '@parasolui/ui/styles/parasol.css';
+@import '@parasolui/views/styles/views.css';
+@source not './**/*.test.ts';
+
+* {
+	box-sizing: border-box;
+}
+html,
+body {
+	margin: 0;
+	height: 100%;
+	overflow: hidden;
+	overscroll-behavior: none;
+	font-family: var(--font-family), sans-serif;
+	-webkit-font-smoothing: antialiased;
+	background: var(--background);
+	color: var(--foreground);
+}

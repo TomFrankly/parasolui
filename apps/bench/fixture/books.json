@@ -1,0 +1,51 @@
+{
+	"rows": [
+		{
+			"id": "11",
+			"values": {
+				"name": "Pride and Prejudice",
+				"authors": [
+					"person:4"
+				],
+				"issued": "1998-06-01",
+				"century": "century:19",
+				"subjects": [
+					"subject:3"
+				],
+				"shelves": [
+					"Best Books Ever Listings"
+				],
+				"language": "English",
+				"downloads": 52000,
+				"summary": "A novel of manners."
+			}
+		},
+		{
+			"id": "1342",
+			"values": {
+				"name": "Moby Dick",
+				"authors": [
+					"person:5"
+				],
+				"issued": "2001-07-01",
+				"century": "century:19",
+				"subjects": [
+					"subject:2"
+				],
+				"language": "English",
+				"downloads": 31000
+			}
+		},
+		{
+			"id": "84",
+			"values": {
+				"name": "Frankenstein",
+				"authors": [],
+				"issued": "1993-10-01",
+				"century": "century:19",
+				"language": "English",
+				"downloads": 40000
+			}
+		}
+	]
+}
