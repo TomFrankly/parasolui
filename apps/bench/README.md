@@ -3,15 +3,18 @@
 Public-domain collections on Parasol UI's data views: a reference app, and a test bench for
 speed at size. It replaces FlyUI's PokéBench with data anyone may host.
 
-| Section | Collections |
+| Sidebar section | Pages |
 |---|---|
-| Collections | Artworks (Art Institute of Chicago, CC0), Books (Project Gutenberg), Earthquakes (USGS, about 500,000 rows) |
-| Reference | People, Roles, Places, Styles, Subjects, Centuries |
-| Media | Videos (YouTube embeds that load only on play, and public-domain shorts as files) |
+| Artworks | Artworks (Art Institute of Chicago, CC0), Artists, Styles, Subjects, Places, Centuries |
+| Books | Books (Project Gutenberg), Authors, Subjects, Centuries |
+| YouTube | Videos (embeds that load only on play), Channels, Playlists, Playlist items |
+| Videos | Films (public-domain shorts as files), Cast and crew |
+| Earthquakes | Earthquakes (USGS, about 500,000 rows) |
 
-Each collection has saved views (table, gallery, board, list, and calendar for dated ones), a page
-per row with its links shown both ways, search, sort, filter and group. Its fields and starting
-views are in `src/lib/schema.ts`.
+Each page has saved views (table, gallery, board, list, and calendar for dated ones), a page per
+row with its links shown both ways, search, sort, filter and group. Pages share collections: People
+is one collection, shown as Artists, Authors, and Cast and crew. The collections, the pages and
+their starting views are in `src/lib/schema.ts`.
 
 ## Run it
 

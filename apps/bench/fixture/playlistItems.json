@@ -1,0 +1,13 @@
+{
+	"rows": [
+		{
+			"id": "p1-1",
+			"values": {
+				"name": "Firsts #1",
+				"playlist": "playlist:p1",
+				"video": "youtube:jNQXAC9IVRw",
+				"position": 1
+			}
+		}
+	]
+}

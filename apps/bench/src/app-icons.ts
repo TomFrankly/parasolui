@@ -22,7 +22,12 @@ const EXTRA = [
 	'frame',
 	'book-open',
 	'activity',
-	'clapperboard',
+	'youtube',
+	'tv',
+	'list-video',
+	'list-ordered',
+	'film',
+	'feather',
 	'users',
 	'id-card',
 	'map-pin',
@@ -32,7 +37,8 @@ const EXTRA = [
 	'triangle-alert',
 ] as const
 for (const name of EXTRA) {
-	const data = lucide.icons[name]
+	// A renamed icon is an alias of its new name's data (`triangle-alert`).
+	const data = lucide.icons[name] ?? lucide.icons[lucide.aliases?.[name]?.parent ?? '']
 	if (data) addIcon(`lucide:${name}`, { ...data, width: lucide.width ?? 24, height: lucide.height ?? 24 })
 }
 

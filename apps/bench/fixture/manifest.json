@@ -19,11 +19,23 @@
 			"bytes": 287,
 			"sha256": "66df0b52d751c1c7a3a5f0feacaedb602652fcb4c64bdbb35c4e20faa2a5c095"
 		},
+		"channels": {
+			"file": "channels.json",
+			"rows": 1,
+			"bytes": 163,
+			"sha256": "df8b35ba1033213abeb719f75d03e795151f4ff097d549154e88b503b0e6c675"
+		},
 		"earthquakes": {
 			"file": "earthquakes.json",
 			"rows": 5,
 			"bytes": 1308,
 			"sha256": "1861f27081ae9000a44b8307ae05cc3caaf2b6cc7902b3c475cc9168bed6f0df"
+		},
+		"films": {
+			"file": "films.json",
+			"rows": 1,
+			"bytes": 239,
+			"sha256": "28f0263a2465906b5be24542dd7a698c6843b6b417eea28842386f01a078e43d"
 		},
 		"people": {
 			"file": "people.json",
@@ -36,6 +48,18 @@
 			"rows": 2,
 			"bytes": 200,
 			"sha256": "b166b8a170ac6ae35e29a1d3753e573edcd18548548d664c24a9ce6509d13f85"
+		},
+		"playlistItems": {
+			"file": "playlistItems.json",
+			"rows": 1,
+			"bytes": 173,
+			"sha256": "9e3eec211edc6c3a4f7ec84dbc57cc053a27d406919f68b93a0990b486cd577b"
+		},
+		"playlists": {
+			"file": "playlists.json",
+			"rows": 1,
+			"bytes": 208,
+			"sha256": "3efba001026ed6286631ac8a72c637f219d1eadb7375af36e136202e0c2d2504"
 		},
 		"roles": {
 			"file": "roles.json",
@@ -55,11 +79,11 @@
 			"bytes": 217,
 			"sha256": "097b1b2b34b9e0b9ea855434f52ce8ade90ecdd732f3f8b28fb69735e047ab9b"
 		},
-		"videos": {
-			"file": "videos.json",
-			"rows": 2,
-			"bytes": 543,
-			"sha256": "5fcb63b19ee8d7d61a3446112f63eb414d9a401935d9a83015696568cf3e5400"
+		"youtube": {
+			"file": "youtube.json",
+			"rows": 1,
+			"bytes": 431,
+			"sha256": "b68809a6deca88e36bbcbd8b527f168a51843e7b7cdcef2bfcd6710273b4482c"
 		}
 	}
 }

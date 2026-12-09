@@ -1,0 +1,16 @@
+{
+	"rows": [
+		{
+			"id": "p1",
+			"values": {
+				"name": "Firsts",
+				"channel": "channel:c1",
+				"videos": [
+					"youtube:jNQXAC9IVRw"
+				],
+				"count": 1,
+				"published": "2010-01-01"
+			}
+		}
+	]
+}

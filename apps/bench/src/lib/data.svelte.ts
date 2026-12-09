@@ -4,15 +4,16 @@
  * and mention source that name, peek and open a row of any collection.
  *
  * At start it reads manifest.json, then every collection but the big ones (Earthquakes) at once, and
- * makes their sources together so each link shows on both sides (links.ts). A big one loads when it's
- * first opened. Each file is checked against the manifest as it arrives: a mismatch is listed in
+ * makes their sources together so each link shows on both sides (links.ts). A big one loads when a
+ * page showing it first opens. A page that shows part of a collection (Artists) gets a source of
+ * just those rows. Each file is checked against the manifest as it arrives: a mismatch is listed in
  * `problems`, and the app says so.
  */
 import { MemorySource, persistedViews, ViewAddress, type MemoryRow, type PersistedViews } from '@parasolui/views'
 import { formatValue, setRefResolver, type Field, type RefPeek } from '@parasolui/views/core'
 import { knownEmbedUrl, setEmbeds, setMentionSource, setPlayback, type MentionHit } from '@parasolui/editor'
 import type { Item } from '@parasolui/ui/actions'
-import { choicesOf, COLLECTIONS, byKey, byKind, type Collection } from './schema'
+import { choicesOf, COLLECTIONS, PAGES, byKey, byKind, type Collection, type Page, type Section } from './schema'
 import { fileProblems, linkBothWays, manifestProblem, parseRows, resolvePictures, type Manifest } from './links'
 
 /** Where the bench data is: the dev server's `/data`, or `BENCH_DATA_URL` when it's an address. */
@@ -21,16 +22,19 @@ export const DATA: string = typeof __BENCH_DATA__ === 'string' ? __BENCH_DATA__ 
 type Node = { type: string; attrs?: Record<string, unknown>; content?: Node[]; text?: string }
 const para = (text: unknown): Node[] => (typeof text === 'string' && text.trim() ? [{ type: 'paragraph', content: [{ type: 'text', text }] }] : [])
 
-/** A row's page: a video's player (YouTube's loads only on play) and the row's text, else none. */
+/** A row's page: a video's player (YouTube's loads only on play, a film's is a file) and the row's text, else none. */
 export function bodyOf(c: Collection, v: (field: string) => unknown): Node | null {
 	const blocks: Node[] = []
-	if (c.key === 'videos') {
+	const name = String(v('name') ?? '')
+	if (c.key === 'youtube') {
 		const yt = v('youtube')
+		if (typeof yt === 'string' && yt) blocks.push({ type: 'embed', attrs: { href: `https://www.youtube.com/watch?v=${yt}`, title: name } })
+	}
+	if (c.key === 'films') {
 		const file = v('file')
-		const thumb = v('thumb')
-		const poster = typeof thumb === 'string' ? thumb : (thumb as { src?: string } | null)?.src
-		if (typeof yt === 'string' && yt) blocks.push({ type: 'embed', attrs: { href: `https://www.youtube.com/watch?v=${yt}`, title: String(v('name') ?? '') } })
-		else if (typeof file === 'string' && file) blocks.push({ type: 'video', attrs: { src: file, poster: poster ?? null, title: String(v('name') ?? '') } })
+		const poster = v('poster')
+		const still = typeof poster === 'string' ? poster : (poster as { src?: string } | null)?.src
+		if (typeof file === 'string' && file) blocks.push({ type: 'video', attrs: { src: file, poster: still ?? null, title: name } })
 	}
 	if (c.about) blocks.push(...para(v(c.about)))
 	return blocks.length ? { type: 'doc', content: [...blocks, { type: 'paragraph' }] } : null
@@ -62,8 +66,10 @@ export type Timing = { key: string; fetched: number; ready: number; rows: number
 
 class Store {
 	manifest = $state.raw<Manifest | null>(null)
-	/** Each collection's source once its file is in. */
+	/** Each collection's source once its file is in, by collection key. */
 	sources = $state.raw<Record<string, BenchSource>>({})
+	/** Each page's source: its collection's, or the part of it the page shows. By page slug. */
+	pages = $state.raw<Record<string, BenchSource>>({})
 	/** Bumps as collections arrive, so refs to them get their names. */
 	loaded = $state(0)
 	/** Why the data can't be read at all. */
@@ -72,6 +78,8 @@ class Store {
 	problems = $state<string[]>([])
 	/** Whether the collections fetched at start are all in. */
 	ready = $state(false)
+	/** The section on screen: a link opens in its pages when one there has the row. */
+	section: Section | null = null
 	timings: Timing[] = []
 	names = new Map<string, Map<string, string>>()
 	views = {} as Record<string, PersistedViews>
@@ -82,21 +90,22 @@ class Store {
 	#started = false
 
 	constructor() {
-		for (const c of COLLECTIONS) {
-			this.views[c.key] = persistedViews(`parasol-bench:views:${c.key}`, () => this.sources[c.key]?.fields ?? c.fields, () => c.starters(c.fields))
-			this.addresses[c.key] = new ViewAddress(`#/${c.slug}`, this.views[c.key])
+		for (const p of PAGES) {
+			const c = byKey.get(p.collection)!
+			this.views[p.slug] = persistedViews(`parasol-bench:views:${p.slug}`, () => this.pages[p.slug]?.fields ?? c.fields, () => p.starters(c.fields))
+			this.addresses[p.slug] = new ViewAddress(`#/${p.slug}`, this.views[p.slug])
 		}
 	}
 
-	/** The collections the data has, in the schema's order. */
-	get present(): Collection[] {
+	/** The pages whose collection the data has, in the schema's order. */
+	get present(): Page[] {
 		const m = this.manifest
-		return m ? COLLECTIONS.filter((c) => c.key in m.collections) : []
+		return m ? PAGES.filter((p) => p.collection in m.collections) : []
 	}
 
-	/** Its row count: the source's once in, else the manifest's. */
-	count(c: Collection): number | undefined {
-		return this.sources[c.key]?.rows.length ?? this.manifest?.collections[c.key]?.rows
+	/** A page's row count: its source's once in, else the manifest's (for a page showing all its collection). */
+	count(p: Page): number | undefined {
+		return this.pages[p.slug]?.rows.length ?? (p.only ? undefined : this.manifest?.collections[p.collection]?.rows)
 	}
 
 	/** Reads the manifest, then every collection but the big ones, and makes their sources together. */
@@ -114,7 +123,7 @@ class Store {
 			this.failed = `Couldn’t read the bench data at ${DATA}: ${(e as Error).message}`
 			return
 		}
-		const small = this.present.filter((c) => !c.big)
+		const small = COLLECTIONS.filter((c) => !c.big && c.key in this.manifest!.collections)
 		const all = new Map<string, MemoryRow[]>()
 		await Promise.all(
 			small.map(async (c) => {
@@ -123,27 +132,39 @@ class Store {
 			}),
 		)
 		linkBothWays(COLLECTIONS, all)
-		const made: Record<string, BenchSource> = {}
-		for (const [key, rows] of all) made[key] = this.#make(byKey.get(key)!, rows)
-		this.sources = { ...this.sources, ...made }
-		this.loaded++
+		this.#add([...all].map(([key, rows]) => [byKey.get(key)!, rows]))
 		this.ready = true
 	}
 
-	/** Loads a big collection now (the others are in once `ready`). */
-	need(key: string): Promise<void> {
-		const c = byKey.get(key)
-		if (!c?.big || !this.manifest || !(key in this.manifest.collections)) return Promise.resolve()
-		let p = this.#loading.get(key)
-		if (!p) {
-			p = this.#fetch(c).then((rows) => {
-				if (!rows) return
-				this.sources = { ...this.sources, [key]: this.#make(c, rows) }
-				this.loaded++
+	/** Loads a page's big collection now (the others are in once `ready`). */
+	need(p: Page): Promise<void> {
+		const c = byKey.get(p.collection)
+		if (!c?.big || !this.manifest || !(c.key in this.manifest.collections)) return Promise.resolve()
+		let wait = this.#loading.get(c.key)
+		if (!wait) {
+			wait = this.#fetch(c).then((rows) => {
+				if (rows) this.#add([[c, rows]])
 			})
-			this.#loading.set(key, p)
+			this.#loading.set(c.key, wait)
 		}
-		return p
+		return wait
+	}
+
+	/** Makes these collections' sources, and their pages'. */
+	#add(list: [Collection, MemoryRow[]][]) {
+		const sources = { ...this.sources }
+		const pages = { ...this.pages }
+		for (const [c, rows] of list) {
+			const fields = fieldsFor(c, rows)
+			sources[c.key] = this.#make(c, fields, rows)
+			for (const p of PAGES) {
+				if (p.collection !== c.key) continue
+				pages[p.slug] = p.only ? new BenchSource(c, fields, rows.filter((r) => p.only!(r.values))) : sources[c.key]
+			}
+		}
+		this.sources = sources
+		this.pages = pages
+		this.loaded++
 	}
 
 	/** A collection's file, checked against the manifest, with its pictures' paths made into addresses. */
@@ -161,16 +182,16 @@ class Store {
 			this.timings.push({ key: c.key, fetched: t0, ready: performance.now(), rows: rows.length, bytes: bytes.byteLength })
 			return rows
 		} catch (e) {
-			this.problems = [...this.problems, `Couldn’t load ${c.label}: ${(e as Error).message}`]
+			this.problems = [...this.problems, `Couldn’t load ${c.key}: ${(e as Error).message}`]
 			return null
 		}
 	}
 
-	#make(c: Collection, rows: MemoryRow[]): BenchSource {
+	#make(c: Collection, fields: Field[], rows: MemoryRow[]): BenchSource {
 		const names = new Map<string, string>()
 		for (const r of rows) names.set(r.id, String(r.values.name ?? r.id))
 		this.names.set(c.kind, names)
-		if (c.key === 'videos') {
+		if (c.key === 'youtube') {
 			for (const r of rows) {
 				const yt = r.values.youtube
 				const thumb = r.values.thumb
@@ -178,18 +199,30 @@ class Store {
 				if (typeof yt === 'string' && src) this.thumbs.set(yt, src)
 			}
 		}
-		return new BenchSource(c, fieldsFor(c, rows), rows)
+		return new BenchSource(c, fields, rows)
 	}
 
 	nameOf(id: string): string | null {
 		return this.names.get(kindOf(id))?.get(rowOf(id)) ?? null
 	}
 
-	/** Where a row is: its collection's current view with the row open. */
-	hrefOf(id: string): string | null {
+	/**
+	 * The page a row opens on: one in the section on screen that shows it (Seurat opens in Artists
+	 * from an artwork), else any page that shows it, else its collection's first page.
+	 */
+	pageOf(id: string): Page | null {
 		const c = byKind.get(kindOf(id))
 		if (!c) return null
-		return this.addresses[c.key].hrefOf(this.views[c.key].current, rowOf(id))
+		const row = rowOf(id)
+		const list = PAGES.filter((p) => p.collection === c.key)
+		const has = (p: Page) => !p.only || !!this.pages[p.slug]?.rows.includes(row)
+		return list.find((p) => p.section === this.section && has(p)) ?? list.find(has) ?? list[0] ?? null
+	}
+
+	/** Where a row is: its page's current view with the row open. */
+	hrefOf(id: string): string | null {
+		const p = this.pageOf(id)
+		return p ? this.addresses[p.slug].hrefOf(this.views[p.slug].current, rowOf(id)) : null
 	}
 	open = (id: string) => {
 		const href = this.hrefOf(id)
@@ -202,7 +235,8 @@ class Store {
 		const out: Item[] = []
 		for (const c of COLLECTIONS) {
 			if (c.join) continue
-			for (const [row, label] of this.names.get(c.kind) ?? []) out.push({ id: `${c.kind}:${row}`, label, group: c.label, icon: c.icon, run: () => this.open(`${c.kind}:${row}`) })
+			const group = c.one.replace(/^an? /, '').replace(/^./, (x) => x.toUpperCase())
+			for (const [row, label] of this.names.get(c.kind) ?? []) out.push({ id: `${c.kind}:${row}`, label, group, icon: c.icon, run: () => this.open(`${c.kind}:${row}`) })
 		}
 		return out
 	}
@@ -256,7 +290,7 @@ setRefResolver({
 			return text ? [{ name: f.name, value: text.length > 80 ? `${text.slice(0, 80)}…` : text }] : []
 		})
 		const about = c.about ? s.cell(row, c.about).value : null
-		return { kind: c.label, lines, text: typeof about === 'string' ? (about.length > 240 ? `${about.slice(0, 240)}…` : about) : undefined }
+		return { kind: c.one.replace(/^an? /, '').replace(/^./, (x) => x.toUpperCase()), lines, text: typeof about === 'string' ? (about.length > 240 ? `${about.slice(0, 240)}…` : about) : undefined }
 	},
 })
 
@@ -268,7 +302,7 @@ setMentionSource({
 			if (c.join) continue
 			for (const [row, name] of store.names.get(c.kind) ?? []) {
 				if (q && !name.toLowerCase().includes(q)) continue
-				out.push({ id: `${c.kind}:${row}`, label: name, group: c.label, icon: c.icon })
+				out.push({ id: `${c.kind}:${row}`, label: name, group: c.one.replace(/^an? /, ''), icon: c.icon })
 				if (out.length >= 30) return out
 			}
 		}
@@ -277,7 +311,7 @@ setMentionSource({
 	get(id) {
 		const c = byKind.get(kindOf(id))
 		const name = store.nameOf(id)
-		return c && name != null ? { label: name, icon: c.icon, tip: c.label } : null
+		return c && name != null ? { label: name, icon: c.icon, tip: c.one.replace(/^an? /, '') } : null
 	},
 	open: (id) => store.open(id),
 })

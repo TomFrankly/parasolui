@@ -1,8 +1,9 @@
 <!--
-  Parasol Bench: public-domain collections (artworks, books, earthquakes, videos and the people,
-  places and subjects they share) on Parasol UI's data views. A reference app and a test bench for
-  speed at size. The sidebar lists the collections with their counts; the address says which one,
-  its view and the open row (`#/artworks/gallery/123`); ⌘K searches every named row.
+  Parasol Bench: public-domain collections (artworks, books, YouTube videos, films, earthquakes and
+  the people, places and subjects they share) on Parasol UI's data views. A reference app and a test
+  bench for speed at size. The sidebar lists pages in sections by the kind of thing they show, with
+  their counts; the address says which page, its view and the open row (`#/artworks/gallery/123`);
+  ⌘K searches every named row.
 -->
 <script lang="ts">
 	import { DesktopShell, Sidebar, SidebarItem, SidebarSection, SidebarDrawer, CommandPalette, EmptyState } from '@parasolui/ui/desktop'
@@ -14,9 +15,9 @@
 	import { viewport } from '@parasolui/ui/viewport.svelte'
 	import { tick } from 'svelte'
 	import { toaster } from './toaster'
-	import { COLLECTIONS, SECTIONS, bySlug, type Collection } from './lib/schema'
+	import { PAGES, SECTIONS, bySlug, type Page } from './lib/schema'
 	import { store, DATA } from './lib/data.svelte'
-	import CollectionView from './CollectionView.svelte'
+	import PageView from './PageView.svelte'
 
 	const theme = createTheme({ key: 'parasol-bench:theme', darkClass: true })
 
@@ -28,14 +29,15 @@
 	let paletteOpen = $state(false)
 	let paletteAt = $state<string | null>(null)
 
-	/** The collection the address names (`#/<slug>/…`), the first the data has when it names none. */
+	/** The page the address names (`#/<slug>/…`), the first the data has when it names none. */
 	const slugOf = () => location.hash.replace(/^#\/?/, '').split(/[/?]/)[0]
 	let slug = $state(slugOf())
-	const collection = $derived<Collection>(bySlug.get(slug) ?? store.present[0] ?? COLLECTIONS[0])
-	let view = $state<ReturnType<typeof CollectionView>>()
+	const page = $derived<Page>(bySlug.get(slug) ?? store.present[0] ?? PAGES[0])
+	let view = $state<ReturnType<typeof PageView>>()
 	void store.load()
 	$effect(() => {
-		if (store.manifest) void store.need(collection.key)
+		store.section = page.section
+		if (store.manifest) void store.need(page)
 	})
 
 	$effect(() => {
@@ -44,11 +46,11 @@
 		return () => removeEventListener('hashchange', on)
 	})
 
-	/** Goes to a collection (its current view), and puts the keys in it. */
-	async function go(to: Collection, after?: () => void) {
+	/** Goes to a page (its current view), and puts the keys in it. */
+	async function go(to: Page, after?: () => void) {
 		after?.()
-		if (to.key === collection.key) return view?.focus()
-		location.hash = store.addresses[to.key].hrefOf(store.views[to.key].current)
+		if (to.slug === page.slug) return view?.focus()
+		location.hash = store.addresses[to.slug].hrefOf(store.views[to.slug].current)
 		slug = to.slug
 		await tick()
 		view?.focus()
@@ -79,7 +81,7 @@
 				else mode = mode === 'open' ? 'rail' : 'open'
 			},
 		},
-		...COLLECTIONS.map((c) => ({ id: `go.${c.key}`, label: `Go to ${c.label}`, group: 'Go to', icon: c.icon, run: () => go(c) })),
+		...PAGES.map((p) => ({ id: `go.${p.slug}`, label: `Go to ${p.section}: ${p.label}`, group: 'Go to', icon: p.icon, run: () => go(p) })),
 		themeAction(theme, () => {
 			paletteAt = 'theme.set'
 			paletteOpen = true
@@ -98,11 +100,11 @@
 
 {#snippet nav(after?: () => void)}
 	{#each SECTIONS as section (section)}
-		{@const list = store.present.filter((c) => c.section === section)}
+		{@const list = store.present.filter((p) => p.section === section)}
 		{#if list.length}
 			<SidebarSection label={section}>
-				{#each list as c (c.key)}
-					<SidebarItem icon={c.icon} label={c.label} count={store.count(c)?.toLocaleString()} active={c.key === collection.key} onclick={() => go(c, after)} />
+				{#each list as p (p.slug)}
+					<SidebarItem icon={p.icon} label={p.label} count={store.count(p)?.toLocaleString()} active={p.slug === page.slug} onclick={() => go(p, after)} />
 				{/each}
 			</SidebarSection>
 		{/if}
@@ -140,8 +142,8 @@
 					The data doesn’t match its manifest ({DATA}/manifest.json): {store.problems.join('; ')}
 				</Notice>
 			{/if}
-			{#key collection.key}
-				<CollectionView bind:this={view} {collection} onmenu={phone ? openDrawer : undefined} />
+			{#key page.slug}
+				<PageView bind:this={view} {page} onmenu={phone ? openDrawer : undefined} />
 			{/key}
 		{/if}
 	</main>

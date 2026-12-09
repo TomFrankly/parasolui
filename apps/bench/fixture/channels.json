@@ -1,0 +1,13 @@
+{
+	"rows": [
+		{
+			"id": "c1",
+			"values": {
+				"name": "Example channel",
+				"handle": "@example",
+				"subscribers": 1000,
+				"videoCount": 1
+			}
+		}
+	]
+}

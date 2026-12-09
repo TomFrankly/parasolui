@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { COLLECTIONS } from './schema'
+import { COLLECTIONS, PAGES, byKey } from './schema'
 import { fileProblems, linkBothWays, manifestProblem, parseRows, resolvePictures, sha256, under, type Manifest } from './links'
 import type { MemoryRow } from '@parasolui/views'
 
@@ -52,7 +52,10 @@ describe('links both ways', () => {
 		expect(row(all, 'centuries', '19').values.books).toEqual(['book:11', 'book:1342', 'book:84'])
 		expect(row(all, 'places', '1').values.artworks).toEqual(['artwork:1', 'artwork:2'])
 		expect(row(all, 'roles', '2').values.people).toEqual(['person:4', 'person:5'])
-		expect(row(all, 'people', '6').values.videos).toEqual(['video:st1'])
+		expect(row(all, 'people', '6').values.films).toEqual(['film:disorder'])
+		expect(row(all, 'channels', 'c1').values.videos).toEqual(['youtube:jNQXAC9IVRw'])
+		expect(row(all, 'youtube', 'jNQXAC9IVRw').values.playlists).toEqual(['playlist:p1'])
+		expect(row(all, 'playlists', 'p1').values.items).toEqual(['item:p1-1'])
 	})
 	it('adds nothing twice when the data has both sides', () => {
 		const all = load()
@@ -76,10 +79,36 @@ describe('paths', () => {
 		expect(under('./data', 'https://i.ytimg.com/x.jpg')).toBe('https://i.ytimg.com/x.jpg')
 		expect(under('./data', { src: 'v.mp4', poster: 'p.jpg' })).toEqual({ src: './data/v.mp4', poster: './data/p.jpg' })
 	})
-	it('resolves a video’s file', () => {
-		const videos = COLLECTIONS.find((c) => c.key === 'videos')!
-		const rows: MemoryRow[] = [{ id: '1', values: { file: 'video/a.mp4', thumb: 'img/a.webp' } }]
-		resolvePictures(videos, rows, './data')
-		expect(rows[0].values).toEqual({ file: './data/video/a.mp4', thumb: './data/img/a.webp' })
+	it('resolves a film’s file', () => {
+		const films = COLLECTIONS.find((c) => c.key === 'films')!
+		const rows: MemoryRow[] = [{ id: '1', values: { file: 'video/a.mp4', poster: 'img/a.webp' } }]
+		resolvePictures(films, rows, './data')
+		expect(rows[0].values).toEqual({ file: './data/video/a.mp4', poster: './data/img/a.webp' })
+	})
+})
+
+describe('pages', () => {
+	it('each show a collection, with a unique address', () => {
+		for (const p of PAGES) expect(byKey.has(p.collection), p.slug).toBe(true)
+		expect(new Set(PAGES.map((p) => p.slug)).size).toBe(PAGES.length)
+	})
+	it('show only the part of a shared collection their section is about', () => {
+		const all = load()
+		linkBothWays(COLLECTIONS, all)
+		const people = all.get('people')!
+		const names = (slug: string) => people.filter((r) => PAGES.find((p) => p.slug === slug)!.only!(r.values)).map((r) => r.values.name)
+		expect(names('artists')).toEqual(['Georges Seurat', 'Vincent van Gogh', 'Edward Hopper'])
+		expect(names('authors')).toEqual(['Jane Austen', 'Herman Melville'])
+		expect(names('film-people')).toEqual(['Preston Black'])
+	})
+	it('name every field their views show', () => {
+		for (const p of PAGES) {
+			const fields = byKey.get(p.collection)!.fields
+			const ids = new Set(fields.map((f) => f.id))
+			for (const v of p.starters(fields)) {
+				for (const s of v.sorts) expect(ids.has(s.field), `${p.slug}: ${v.name} sorts by ${s.field}`).toBe(true)
+				for (const f of v.filters) if ('field' in f) expect(ids.has(f.field), `${p.slug}: ${v.name} filters ${f.field}`).toBe(true)
+			}
+		}
 	})
 })
