@@ -28,7 +28,7 @@
 							</SidebarItem>
 						{/snippet}
 					</ContextMenu.Trigger>
-					<ContextMenu.Content class="w-48">
+					<ContextMenu.Content class="min-w-48">
 						<ContextMenu.Item><ParasolIcon name="lucide:pencil" />Rename</ContextMenu.Item>
 						<ContextMenu.Separator />
 						<ContextMenu.Item variant="destructive"><ParasolIcon name="lucide:trash-2" />Delete</ContextMenu.Item>

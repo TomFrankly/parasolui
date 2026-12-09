@@ -14,7 +14,7 @@
 				<Button {...props} variant="ghost" size="icon-sm" aria-label="More" {@attach shellTooltip({ text: 'More' })}><ParasolIcon name="lucide:ellipsis" /></Button>
 			{/snippet}
 		</DropdownMenu.Trigger>
-		<DropdownMenu.Content align="start" class="w-56">
+		<DropdownMenu.Content align="start" class="min-w-56">
 			<DropdownMenu.Item><ParasolIcon name="lucide:copy-plus" />Duplicate</DropdownMenu.Item>
 			<DropdownMenu.Separator />
 			<TableOfContentsMenu />

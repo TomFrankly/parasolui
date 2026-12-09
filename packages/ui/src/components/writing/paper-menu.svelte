@@ -53,7 +53,7 @@
 	<DropdownMenu.SubTrigger data-testid="writing-paper-tone"
 		><ParasolIcon name="lucide:palette" /><span class="whitespace-nowrap">Paper Color</span><span class="parasol-writing-menu-value">{toneName}</span></DropdownMenu.SubTrigger
 	>
-	<DropdownMenu.SubContent class="w-40">
+	<DropdownMenu.SubContent class="min-w-40">
 		<DropdownMenu.RadioGroup value={desk.tone} onValueChange={(v) => v && (desk.tone = v as PaperTone)}>
 			{#each TONES as t (t.value)}
 				<DropdownMenu.RadioItem value={t.value} livePreview={TRY} data-testid="writing-paper-tone-{t.value}">{t.label}</DropdownMenu.RadioItem>
@@ -65,7 +65,7 @@
 	<DropdownMenu.SubTrigger data-testid="writing-paper-desk"
 		><ParasolIcon name="lucide:image" /><span class="whitespace-nowrap">Paper Background</span><span class="parasol-writing-menu-value">{deskName}</span></DropdownMenu.SubTrigger
 	>
-	<DropdownMenu.SubContent class="w-80" data-testid="writing-paper-desks">
+	<DropdownMenu.SubContent class="min-w-80" data-testid="writing-paper-desks">
 		<DropdownMenu.RadioGroup value={deskValue} onValueChange={(v) => v && pickDesk(v)}>
 			{#each COLOR_GROUPS as g (g.group)}
 				<DropdownMenu.Label>{g.group}</DropdownMenu.Label>

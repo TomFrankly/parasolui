@@ -122,7 +122,7 @@
 					<Button {...props} variant="ghost" size="icon-sm" class={quietIcon} aria-label="More actions" data-testid="bulk-more" {@attach shellTooltip({ text: 'More actions', keys: '⌘/' })}><ParasolIcon name="lucide:ellipsis" class="size-4" /></Button>
 				{/snippet}
 			</DropdownMenu.Trigger>
-			<DropdownMenu.Content align="start" class="w-56" data-testid="bulk-menu">
+			<DropdownMenu.Content align="start" class="min-w-56" data-testid="bulk-menu">
 				{#if rows[0]}<RowActions {vm} row={rows[0]} />{/if}
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>

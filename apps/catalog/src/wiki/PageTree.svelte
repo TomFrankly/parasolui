@@ -39,7 +39,7 @@
 			<SidebarItem icon="lucide:book-open" label="Art Library" active={ui.view === 'pages' && pages.current === 'wiki'} onclick={ongo} />
 		{/if}
 	</SidebarSection>
-	<ContextMenu.Content class="w-52" data-testid="page-menu">
+	<ContextMenu.Content class="min-w-52" data-testid="page-menu">
 		<ContextMenu.Item onSelect={() => menuFor && (pages.go(menuFor), ongo())}><ParasolIcon name="lucide:file-text" />Open</ContextMenu.Item>
 		<ContextMenu.Item onSelect={() => menuFor && (pages.add(menuFor), ongo())}><ParasolIcon name="lucide:plus" />Add a page inside</ContextMenu.Item>
 		<ContextMenu.Item onSelect={() => menuFor && (renaming = menuFor)} data-testid="page-menu-rename"><ParasolIcon name="lucide:pencil" />Rename</ContextMenu.Item>

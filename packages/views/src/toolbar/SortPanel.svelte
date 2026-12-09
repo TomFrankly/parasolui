@@ -70,7 +70,7 @@
 								<Button {...props} variant="ghost" size="xs" class="dvp-part dvp-part-prop" aria-label="Sort by: {f.name}" data-testid="sort-field"><ParasolIcon name={vm.icon(f)} class="size-3.5 opacity-60" />{f.name}</Button>
 							{/snippet}
 						</PanelPick>
-						<PanelPick items={[...DIRS]} key={(d) => d} label={(d) => dirLabel(f, d)} search={false} selected={(d) => d === s.dir} onSelect={(d) => (s.dir = d)} listLabel="Direction" listClass="w-44">
+						<PanelPick items={[...DIRS]} key={(d) => d} label={(d) => dirLabel(f, d)} search={false} selected={(d) => d === s.dir} onSelect={(d) => (s.dir = d)} listLabel="Direction">
 							{#snippet button({ props })}
 								<Button {...props} variant="ghost" size="xs" class="dvp-part dvp-part-op" aria-label="Direction: {dirLabel(f, s.dir)}" data-testid="sort-dir">{dirLabel(f, s.dir)}</Button>
 							{/snippet}

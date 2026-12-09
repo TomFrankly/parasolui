@@ -767,7 +767,7 @@
 									<Button {...props} variant="ghost" size="icon-sm" class={quietIcon} aria-label="Add a property" data-testid="add-property" {@attach shellTooltip({ text: 'Add a property' })}><ParasolIcon name="lucide:plus" class="size-4" /></Button>
 								{/snippet}
 							</DropdownMenu.Trigger>
-							<DropdownMenu.Content align="end" class="w-44">
+							<DropdownMenu.Content align="end" class="min-w-44">
 								<!-- Parasol UI's types, then the app's addable kinds (vm.addChoices). The new property's header opens its name, ready to type. -->
 								{#each vm.addChoices as c (c.key)}
 									<DropdownMenu.Item onSelect={() => (vm.naming = vm.addProperty(c) ?? null)} data-testid="add-{c.kind ? `kind-${c.kind.id}` : c.type}"><ParasolIcon name={c.icon} />{c.label}</DropdownMenu.Item>

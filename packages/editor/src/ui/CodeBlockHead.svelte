@@ -86,7 +86,7 @@
 		selected={(r) => r.value === current}
 		onSelect={(r) => onlanguage(r.value)}
 		onOpenChange={onmenu}
-		class="w-52"
+		class="min-w-52"
 	>
 		{#snippet trigger({ props })}
 			<button {...props} type="button" class="pm-code-language" aria-label="Language: {name}" data-testid="code-language" {@attach shellTooltip({ text: 'Change language' })}>

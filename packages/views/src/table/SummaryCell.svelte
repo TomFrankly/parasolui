@@ -30,7 +30,7 @@
 			</Button>
 		{/snippet}
 	</DropdownMenu.Trigger>
-	<DropdownMenu.Content align="start" class="w-48">
+	<DropdownMenu.Content align="start" class="min-w-48">
 		<DropdownMenu.RadioGroup value={kind ?? ''} onValueChange={(v) => set(v || null)}>
 			<DropdownMenu.RadioItem value="">None</DropdownMenu.RadioItem>
 			{#each summariesFor(field, vm.kinds) as s (s.id)}

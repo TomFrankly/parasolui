@@ -10,6 +10,7 @@
 <script lang="ts">
 	import type { Hue } from '@parasolui/tokens/hues'
 	import { humanize } from '../../humanize'
+	import { shellTooltip } from '../../desktop/shellTooltip.svelte'
 
 	let {
 		label,
@@ -26,13 +27,13 @@
 	} = $props()
 </script>
 
-<span class="parasol-tag" data-size={size} style:--tag-text="var(--parasol-hue-{hue}-text)" style:--tag-tint="var(--parasol-hue-{hue}-tint)">
+<span class="parasol-tag" data-size={size} style:--tag-text="var(--parasol-hue-{hue}-text)" style:--tag-tint="var(--parasol-hue-{hue}-tint)" {@attach shellTooltip({ text: slug ? humanize(label) : label, truncated: true })}>
 	{slug ? humanize(label) : label}
 </span>
 
 <style>
 	/* A tag never outgrows what holds it: a long label ends in an ellipsis rather than spilling
-	   out of a card or a narrow column. Sized along its text (logical sides), so it keeps its shape
+	   out of a card or a narrow column, and shows whole in a tooltip. Sized along its text (logical sides), so it keeps its shape
 	   when it runs down the page (writing-mode: vertical-rl, a board's collapsed column). */
 	.parasol-tag {
 		--tag-h: var(--parasol-control-h-xs);

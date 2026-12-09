@@ -138,7 +138,7 @@
 		{#if !found.length}<p class="dvp-panel-empty">No property matches.</p>{/if}
 	</div>
 	{#if vm.source.addField}<div class="dvp-panel-foot">
-			<PanelPick items={vm.addChoices} key={(c) => c.key} label={(c) => c.label} icon={(c) => c.icon} search={false} onSelect={addNew} listLabel="Property types" align="end" listClass="w-44" itemTestid={(c) => `field-new-${c.kind ? `kind-${c.kind.id}` : c.type}`}>
+			<PanelPick items={vm.addChoices} key={(c) => c.key} label={(c) => c.label} icon={(c) => c.icon} search={false} onSelect={addNew} listLabel="Property types" align="end" itemTestid={(c) => `field-new-${c.kind ? `kind-${c.kind.id}` : c.type}`}>
 				{#snippet button({ props })}
 					<Button {...props} variant="ghost" size="sm" class={quiet} data-testid="field-new"><ParasolIcon name="lucide:plus" class="size-3.5" />New property</Button>
 				{/snippet}

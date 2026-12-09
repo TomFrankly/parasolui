@@ -2643,6 +2643,39 @@ nothing. Notion's pages have no such line.
 whatever is above it; `PageTabsBody`'s tabs mark the picked one with its fill, with no underline
 under the row, and the Content tab's text starts the same gap under them.
 
+## 115. A menu is as wide as its widest option
+
+A menu or picker (DropdownMenu, ContextMenu, Select, Combobox, PanelPick) is as wide as its
+widest row, never a fixed width that cuts a row short, and never narrower than its search
+placeholder. It stops at 20rem (320px), or the window less 1rem when that's narrower, so no menu
+gets very wide or runs off a small window (an extension's popup). The kit's own labels are short
+enough to fit whole. Text the person wrote (a view's, property's, option's or page's name) ends in
+"…" on one line at that width and shows whole in a tooltip, only while it's cut. *(2026-12-09,
+issue #28: the Card preview picker cut "First image in page" to "First image in pa…" and its
+placeholder "Find an image property" mid-word. The 20rem cap and the tooltip for long names follow
+Notion's menus.)*
+
+**Why:** a menu of fixed choices that cuts one off hides the very word that tells them apart, and
+a cut placeholder reads as a bug. A menu as wide as a long name pushes off a narrow window, and
+the name can be read whole in its tooltip.
+
+**Do instead:** give a menu a minimum width (`min-w-56`) if it should not look thin, never `w-56`.
+PanelPick has no width prop. The kit's menus grow to their content and cap at 20rem; the rare menu
+whose rows must show long text whole (Image details) takes `wide`, which lets it grow to the
+window, never its own `max-w-*`. Put user-created text in a row through `DropdownMenu.ItemText`
+(`ContextMenu.ItemText`), with the row's own words in `before` and `after` so they touch the name:
+`<DropdownMenu.ItemText before="Rename “" text={view.name} after="”" />`. It truncates and shows
+the kit tooltip (700ms, then instant) only while cut, on hover or when the keys highlight the row;
+Select's, Combobox's and PanelPick's own labels and a cut `Tag` already do. The Combobox also keeps room for its placeholder, and keeps its opening
+width while you filter, so an end-aligned picker's left edge stays put. A note in a menu (a `<p>`
+after the rows) wraps to the rows' width and never widens the menu. Keep kit labels and
+placeholders short ("Find a property").
+
+**Enforced by:** parasol-check's `menu-width` (a fixed `w-*` class, or a `max-w-*` without `wide`,
+on a menu's list), and `apps/catalog/tests/menu-fit.spec.ts` (no row or placeholder in the Layout
+settings' pickers is cut, no menu is wider than 20rem, and a long view name ends in "…" with its
+tooltip). A real exception takes a `width-ok: <reason>` comment.
+
 ## 116. Code says what is true, not how it got there
 
 A fix states and enforces an invariant ("a group heading never covers the row below it"), not

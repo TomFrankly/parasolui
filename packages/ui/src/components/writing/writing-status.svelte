@@ -79,7 +79,7 @@
 						</Button>
 					{/snippet}
 				</DropdownMenu.Trigger>
-				<DropdownMenu.Content align="start" class="w-52">
+				<DropdownMenu.Content align="start" class="min-w-52">
 					<DropdownMenu.Label>Reading speed</DropdownMenu.Label>
 					<DropdownMenu.RadioGroup value={String(speed)} onValueChange={(v) => (wpm = Number(v))}>
 						{#each speeds as s (s)}

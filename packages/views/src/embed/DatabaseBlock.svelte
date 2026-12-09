@@ -144,7 +144,7 @@
 				<ContextMenu.Trigger value={props.blockId}>
 					{#snippet child({ props: tp })}{@render titleRow(tp)}{/snippet}
 				</ContextMenu.Trigger>
-				<ContextMenu.Content class="w-56" data-testid="database-block-menu">
+				<ContextMenu.Content class="min-w-56" data-testid="database-block-menu">
 					{#if menuOpen}
 						{@const b = ref()}
 						<ContextMenu.Actions actions={menu.actions} ids={menu.ids(b)} danger={menu.danger} within={menu.within(b)} />

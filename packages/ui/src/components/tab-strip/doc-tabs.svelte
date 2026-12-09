@@ -392,7 +392,7 @@
 				<span>{dragged.label}</span>
 			</div>
 		{/if}
-		<ContextMenu.Content class="w-52" data-testid="doc-tabs-menu">
+		<ContextMenu.Content class="min-w-52" data-testid="doc-tabs-menu">
 			{#if menuTab}
 				{#if onclose}
 					<ContextMenu.Item onSelect={() => close([menuTab.id])}><ParasolIcon name="lucide:x" />Close</ContextMenu.Item>

@@ -16,10 +16,14 @@
 	import { focusBeside } from "../../restore-focus";
 	import { clickAway } from "../../click-away";
 	import ParasolIcon from "../../icon.svelte";
+	import { shellTooltip } from "../../desktop/shellTooltip.svelte";
 	import { Button } from "../button/index.js";
 	import PopoverPortal from "../popover/popover-portal.svelte";
 	import {
 		menuIndicatorClass,
+		type MenuWidthProps,
+		menuMaxWidthClass,
+		menuWideMaxWidthClass,
 		menuIndicatorPadClass,
 		menuItemClass,
 		menuLabelClass,
@@ -58,6 +62,7 @@
 		sideOffset = 4,
 		customAnchor,
 		class: className,
+		wide = false,
 		style,
 		trigger,
 		item: itemSnippet,
@@ -104,7 +109,7 @@
 		/** Below the list, inside the surface (e.g. a create row the caller handles). */
 		footer?: Snippet;
 		onOpenChange?: (open: boolean) => void;
-	} = $props();
+	} & MenuWidthProps = $props();
 
 	const uid = $props.id();
 	const listId = `${uid}-list`;
@@ -173,6 +178,17 @@
 		if (!selectable(index)) return;
 		onSelect(items[index]);
 		if (closeOnSelect && !multiple) setOpen(false);
+	}
+
+	/**
+	 * Once open, the list keeps its opening width as a minimum until it closes: filtering can
+	 * widen it but never narrows it, so an end-aligned list's left edge stays put as you type.
+	 */
+	function holdWidth(el: HTMLElement) {
+		el.style.minWidth = "";
+		if (!open) return;
+		const frame = requestAnimationFrame(() => (el.style.minWidth = getComputedStyle(el).width));
+		return () => cancelAnimationFrame(frame);
 	}
 
 	function setOpen(next: boolean) {
@@ -307,7 +323,8 @@
 			}}
 			class={cn(
 				menuMotionClass,
-				"z-[var(--parasol-z-menu,70)] flex max-h-[min(calc(var(--parasol-menu-max-height)+var(--parasol-menu-padding)*2+3rem),calc(var(--bits-popover-content-available-height)/var(--parasol-ui-scale,1)))] min-w-[calc(var(--bits-popover-anchor-width)/var(--parasol-ui-scale,1))] flex-col origin-(--bits-popover-content-transform-origin)",
+				"z-[var(--parasol-z-menu,70)] flex max-h-[min(calc(var(--parasol-menu-max-height)+var(--parasol-menu-padding)*2+3rem),calc(var(--bits-popover-content-available-height)/var(--parasol-ui-scale,1)))] w-max min-w-[max(8rem,calc(var(--bits-popover-anchor-width)/var(--parasol-ui-scale,1)))] flex-col origin-(--bits-popover-content-transform-origin)",
+				wide ? menuWideMaxWidthClass : menuMaxWidthClass,
 				menuSurfaceClass,
 				menuSplitSurfaceClass,
 				className
@@ -315,6 +332,7 @@
 			{@attach kitRoom(() => ({ side, align, sideOffset, anchor: customAnchor }))}
 			{@attach paperMenu(() => customAnchor)}
 			{@attach clickAway(() => setOpen(false))}
+			{@attach holdWidth}
 		>
 			{#if top}<div class={menuPartClass}>{@render top()}</div>{/if}
 			{#if search}
@@ -336,9 +354,12 @@
 						aria-label={listLabel ?? searchPlaceholder}
 						aria-activedescendant={highlighted >= 0 ? optionId(highlighted) : undefined}
 						placeholder={searchPlaceholder}
+						size={1}
 						class={cn(menuSearchClass, "ps-[calc(var(--parasol-menu-item-px)+1.375rem)] pe-8 [&::-webkit-search-cancel-button]:hidden")}
 						onkeydown={onKeydown}
 					/>
+					<!-- The field is size 1, so it doesn't widen the menu; this holds the placeholder's width instead. -->
+					<span aria-hidden="true" class={cn(menuSearchClass, "ps-[calc(var(--parasol-menu-item-px)+1.375rem)] pe-8 invisible block h-0 overflow-hidden whitespace-nowrap border-y-0 py-0")}>{searchPlaceholder}</span>
 					{#if query}
 						<span class="absolute inset-y-0 end-[calc(var(--parasol-menu-item-inset)+0.25rem)] flex items-center pb-(--parasol-menu-padding)">
 							<Button
@@ -405,7 +426,7 @@
 							{#if itemSnippet}
 								{@render itemSnippet(row, { selected: isSelected, highlighted: isHighlighted })}
 							{:else}
-								<span class="truncate">{label(row)}</span>
+								<span class="truncate" data-slot="menu-item-text" {@attach shellTooltip({ text: label(row), truncated: true })}>{label(row)}</span>
 							{/if}
 						</span>
 					</div>

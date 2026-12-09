@@ -16,6 +16,7 @@
 	import ParasolIcon from '@parasolui/ui/icon.svelte'
 	import type { IconName } from '@parasolui/ui/icons'
 	import { pick } from '../parts/button-looks'
+	import { shellTooltip } from '@parasolui/ui/desktop'
 
 	let {
 		open = $bindable(false),
@@ -30,7 +31,6 @@
 		placeholder = 'Find a property',
 		listLabel,
 		align = 'start',
-		listClass = 'w-52',
 		itemTestid,
 		name,
 		value = '',
@@ -59,8 +59,6 @@
 		/** The list's accessible name ("Properties"). */
 		listLabel: string
 		align?: 'start' | 'center' | 'end'
-		/** The list's width. */
-		listClass?: string
 		itemTestid?: (item: T) => string | undefined
 		/** What the closed picker picks ("Property"); with `value` it names the button. */
 		name?: string
@@ -98,7 +96,6 @@
 	{selected}
 	{onSelect}
 	{align}
-	class={listClass}
 >
 	{#snippet trigger({ props })}
 		{#if button}
@@ -117,7 +114,7 @@
 		{#if row}{@render row(it)}{:else}
 			{@const i = icon?.(it)}
 			{#if i}<ParasolIcon name={i} class="text-muted-foreground" />{/if}
-			<span class="truncate" data-testid={itemTestid?.(it)}>{label(it)}</span>
+			<span class="truncate" data-slot="menu-item-text" data-testid={itemTestid?.(it)} {@attach shellTooltip({ text: label(it), truncated: true })}>{label(it)}</span>
 		{/if}
 	{/snippet}
 </Combobox>

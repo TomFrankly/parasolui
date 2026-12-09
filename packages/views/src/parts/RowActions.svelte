@@ -84,17 +84,17 @@
 {/if}
 {#if f && !f.primary && !f.readOnly && !range}
 	{#if targets.length > 1}
-		<DropdownMenu.Item onSelect={() => setLater(f.id)} data-testid="menu-edit-field"><ParasolIcon name="lucide:text-cursor-input" />Edit {f.name}{many}</DropdownMenu.Item>
+		<DropdownMenu.Item onSelect={() => setLater(f.id)} data-testid="menu-edit-field"><ParasolIcon name="lucide:text-cursor-input" /><DropdownMenu.ItemText before="Edit " text={f.name} after={many} /></DropdownMenu.Item>
 	{:else}
-		<DropdownMenu.Item onSelect={() => vm.sel.edit({ row, field: f.id })}><ParasolIcon name="lucide:text-cursor-input" />Edit {f.name}</DropdownMenu.Item>
+		<DropdownMenu.Item onSelect={() => vm.sel.edit({ row, field: f.id })}><ParasolIcon name="lucide:text-cursor-input" /><DropdownMenu.ItemText before="Edit " text={f.name} /></DropdownMenu.Item>
 	{/if}
 {/if}
 {#if settable.length && !range}
 	<DropdownMenu.Sub>
 		<DropdownMenu.SubTrigger bind:ref={sub} disabled={partial} data-testid="menu-edit-property"><ParasolIcon name="lucide:list" />Edit property</DropdownMenu.SubTrigger>
-		<DropdownMenu.SubContent class="w-52">
+		<DropdownMenu.SubContent class="min-w-52">
 			{#each settable as p (p.id)}
-				<DropdownMenu.Item onSelect={() => setLater(p.id)} data-testid="menu-edit-{p.id}"><ParasolIcon name={vm.icon(p)} />{p.name}</DropdownMenu.Item>
+				<DropdownMenu.Item onSelect={() => setLater(p.id)} data-testid="menu-edit-{p.id}"><ParasolIcon name={vm.icon(p)} /><DropdownMenu.ItemText text={p.name} /></DropdownMenu.Item>
 			{/each}
 		</DropdownMenu.SubContent>
 	</DropdownMenu.Sub>

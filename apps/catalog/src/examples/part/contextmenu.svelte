@@ -76,7 +76,7 @@
 				</ContextMenu.Trigger>
 			{/each}
 		</div>
-		<ContextMenu.Content class="w-56" data-testid="block-menu">
+		<ContextMenu.Content class="min-w-56" data-testid="block-menu">
 			<ContextMenu.Actions {actions} ids={['block.duplicate', 'block.moveUp']} />
 			<ContextMenu.Sub>
 				<ContextMenu.SubTrigger><ParasolIcon name="lucide:repeat-2" />Turn into</ContextMenu.SubTrigger>

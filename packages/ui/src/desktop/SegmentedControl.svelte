@@ -156,10 +156,10 @@
 				</Button>
 			{/snippet}
 		</DropdownMenu.Trigger>
-		<DropdownMenu.Content align="start" class="w-44">
+		<DropdownMenu.Content align="start" class="min-w-44">
 			<DropdownMenu.RadioGroup {value} onValueChange={(v) => pick(v as T)}>
 				{#each options as o (o.value)}
-					<DropdownMenu.RadioItem value={o.value} disabled={o.disabled} data-value={o.value}>{#if o.icon}<ParasolIcon name={o.icon} />{/if}{o.label}</DropdownMenu.RadioItem>
+					<DropdownMenu.RadioItem value={o.value} disabled={o.disabled} data-value={o.value}>{#if o.icon}<ParasolIcon name={o.icon} />{/if}<DropdownMenu.ItemText text={o.label} /></DropdownMenu.RadioItem>
 				{/each}
 			</DropdownMenu.RadioGroup>
 		</DropdownMenu.Content>

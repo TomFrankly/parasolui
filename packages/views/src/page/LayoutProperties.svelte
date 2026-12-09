@@ -112,12 +112,12 @@
 {#snippet propMenu(f: Field)}
 	{@const place = placeOf(layout, f.id)}
 	{@const g = groups.find((x) => x.id === place)}
-	<DropdownMenu.Label>{f.name} · Move to</DropdownMenu.Label>
+	<DropdownMenu.Label><DropdownMenu.ItemText text={f.name} after=" · Move to" /></DropdownMenu.Label>
 	<!-- Where the property is: one place from the list, the kit's radio rows (a pick closes the menu). -->
 	<DropdownMenu.RadioGroup value={g?.kind === 'module' ? SECTION : place}>
 		{#each rows as r (r.id)}
 			<DropdownMenu.RadioItem value={r.id} indicator="none" disabled={place === r.id} onSelect={() => change(dropProperty(layout, f.id, { to: 'group', group: r.id }))} data-testid="layout-prop-to-{r.id}">
-				{#snippet children({ checked })}<ParasolIcon name="lucide:columns-3" /><span class="flex-1">{groupName(r)}</span>{#if checked}<ParasolIcon name="lucide:check" />{/if}{/snippet}
+				{#snippet children({ checked })}<ParasolIcon name="lucide:columns-3" /><DropdownMenu.ItemText text={groupName(r)} class="flex-1" />{#if checked}<ParasolIcon name="lucide:check" />{/if}{/snippet}
 			</DropdownMenu.RadioItem>
 		{/each}
 		<DropdownMenu.RadioItem value={SECTION} indicator="none" disabled={g?.kind === 'module' || groups.length >= MAX_GROUPS} onSelect={() => change(dropProperty(layout, f.id, { to: 'section' }))} data-testid="layout-prop-split">
@@ -171,7 +171,7 @@
 				</button>
 			{/snippet}
 		</DropdownMenu.Trigger>
-		<DropdownMenu.Content align="start" class="w-60">{@render propMenu(f)}</DropdownMenu.Content>
+		<DropdownMenu.Content align="start" class="min-w-60">{@render propMenu(f)}</DropdownMenu.Content>
 	</DropdownMenu.Root>
 {/snippet}
 
@@ -199,7 +199,7 @@
 									<Button {...props} variant="ghost" size="icon-xs" class={quietIcon} aria-label="{groupName(g)} options" data-testid="layout-group-menu-{g.id}" {@attach shellTooltip({ text: 'Group options' })}><ParasolIcon name="lucide:ellipsis" /></Button>
 								{/snippet}
 							</DropdownMenu.Trigger>
-							<DropdownMenu.Content align="end" class="w-60">
+							<DropdownMenu.Content align="end" class="min-w-60">
 								<DropdownMenu.Item onSelect={() => setTimeout(() => rename(g))}><ParasolIcon name="lucide:pencil" />Rename</DropdownMenu.Item>
 								<DropdownMenu.Item disabled={gi === 0} onSelect={() => change(moveGroup(layout, g.id, gi - 1))} data-testid="layout-group-up"><ParasolIcon name="lucide:arrow-up" />Move up</DropdownMenu.Item>
 								<DropdownMenu.Item disabled={gi === groups.length - 1} onSelect={() => change(moveGroup(layout, g.id, gi + 1))} data-testid="layout-group-down"><ParasolIcon name="lucide:arrow-down" />Move down</DropdownMenu.Item>

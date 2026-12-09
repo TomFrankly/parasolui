@@ -5,7 +5,7 @@
 	import { paperMenu } from "../../paper-menus";
 	import { blockBehindMenu, onlyOwnPresses } from "../../openMenu.js";
 	import { pointerIntent } from "../../pointer-intent";
-	import { menuMotionClass, menuSurfaceClass } from "../menu/menu.variants.js";
+	import { type MenuWidthProps, menuMaxWidthClass, menuMotionClass, menuSurfaceClass, menuWideMaxWidthClass } from "../menu/menu.variants.js";
 	import DropdownMenuPortal from "./dropdown-menu-portal.svelte";
 	import { focusBeside, restoreFocusTo } from "../../restore-focus";
 	import { getMenuRoot } from "./submenu.js";
@@ -28,6 +28,7 @@
 		filterable = false,
 		quickPick = false,
 		filterPlaceholder = "Search",
+		wide = false,
 		children,
 		...restProps
 	}: DropdownMenuPrimitive.ContentProps & {
@@ -41,7 +42,7 @@
 		quickPick?: boolean;
 		/** The search line's placeholder (rule 43): what it finds. */
 		filterPlaceholder?: string;
-	} = $props();
+	} & MenuWidthProps = $props();
 
 	// The ring follows the keyboard in a menu even in a page without DesktopShell (design rule 87):
 	// it needs data-focus-source. Installing twice does nothing; it stays for the page's life.
@@ -177,7 +178,8 @@
 
 <!-- Parasol UI: the list look is the shared menu look (menu.variants.ts, [data-parasol-menu] tokens):
 	padded on all sides so every item is an inset pill. Width is at least the trigger's
-	(upstream fixed it to the trigger width). A customAnchor (a point or rect) also anchors the
+	(upstream fixed it to the trigger width) and grows to the widest row, up to the menu cap
+	(`wide`: the window). A note (a <p> in the menu) wraps to the rows' width and never widens it. A customAnchor (a point or rect) also anchors the
 	popup iframe room. -->
 <DropdownMenuPortal {...portalProps}>
 	<DropdownMenuPrimitive.Content
@@ -211,7 +213,8 @@
 		}}
 		class={cn(
 			menuMotionClass,
-			"z-[var(--parasol-z-menu,70)] max-h-[calc(var(--bits-dropdown-menu-content-available-height)/var(--parasol-ui-scale,1))] min-w-[max(8rem,calc(var(--bits-dropdown-menu-anchor-width)/var(--parasol-ui-scale,1)))] origin-(--bits-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto data-closed:overflow-hidden",
+			"z-[var(--parasol-z-menu,70)] max-h-[calc(var(--bits-dropdown-menu-content-available-height)/var(--parasol-ui-scale,1))] min-w-[max(8rem,calc(var(--bits-dropdown-menu-anchor-width)/var(--parasol-ui-scale,1)))] [&>p]:[contain:inline-size] origin-(--bits-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto data-closed:overflow-hidden",
+			wide ? menuWideMaxWidthClass : menuMaxWidthClass,
 			menuSurfaceClass,
 			className
 		)}

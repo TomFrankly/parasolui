@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { shellTooltip } from "../../desktop/shellTooltip.svelte";
 	import ParasolIcon from "../../icon.svelte";
 	import { Select as SelectPrimitive } from "bits-ui";
 	import { cn, type WithoutChild } from "../../utils.js";
@@ -55,7 +56,7 @@
 					{#if childrenProp}
 						{@render childrenProp({ selected, highlighted })}
 					{:else}
-						{label || value}
+						<span class="min-w-0 truncate" data-slot="menu-item-text" {@attach shellTooltip({ text: label || value, truncated: true })}>{label || value}</span>
 					{/if}
 				</span>
 				<span class="text-label text-muted-foreground" data-slot="select-item-description">{description}</span>
@@ -65,7 +66,7 @@
 				{#if childrenProp}
 					{@render childrenProp({ selected, highlighted })}
 				{:else}
-					{label || value}
+					<span class="min-w-0 truncate" data-slot="menu-item-text" {@attach shellTooltip({ text: label || value, truncated: true })}>{label || value}</span>
 				{/if}
 			</span>
 		{/if}
