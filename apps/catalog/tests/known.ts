@@ -22,10 +22,8 @@ fails('#39', 'a11y.spec.ts', [
 	"flourish:forced-colors passes axe, closed and open",
 	"part:appearancesettings passes axe, closed and open",
 	"part:boxselect passes axe, closed and open",
-	"part:calendarof passes axe, closed and open",
 	"part:createlook passes axe, closed and open",
 	"part:grouprule passes axe, closed and open",
-	"part:loadmore passes axe, closed and open",
 	"part:shortcutsettings passes axe, closed and open",
 	"part:tableofcontents passes axe, closed and open",
 	"part:viewhost passes axe, closed and open",
@@ -40,26 +38,14 @@ fails('#39', 'patterns.spec.ts', [
 fails('#39', 'smoke.spec.ts', [
 	"part:picturepicker draws, opens and closes with no console error",
 ])
-
+flaky('#39', 'a11y.spec.ts', [
+	"part:calendarof passes axe, closed and open",
+])
 fails('#40', 'aria.spec.ts', [
 	"rule:80 keeps its accessibility tree",
 	"rule:105 keeps its accessibility tree",
-	"flourish:big-lists keeps its accessibility tree",
-	"part:createlook keeps its accessibility tree",
-	"part:fieldkinds keeps its accessibility tree",
-	"part:filteritem keeps its accessibility tree",
-	"part:grouprule keeps its accessibility tree",
-	"part:listrows keeps its accessibility tree",
-	"part:loadmore keeps its accessibility tree",
 	"part:monitor keeps its accessibility tree",
-	"part:splitbutton keeps its accessibility tree",
-	"part:subitemsconfig keeps its accessibility tree",
-	"part:syncstatus keeps its accessibility tree",
-	"part:viewhost keeps its accessibility tree",
-	"part:writingmenu keeps its accessibility tree",
-	"rule:79 keeps its accessibility tree",
 ])
-
 fails('#41', 'bar-sweep.spec.ts', [
 	"the fitBar example steps down through every width and back",
 	"part:pageheader: the kit bar steps down through every width and back",
@@ -79,8 +65,6 @@ fails('#41', 'card-preview.spec.ts', [
 	"Open pages in: Center peek opens a dialog over the view, Full page in its place",
 ])
 fails('#41', 'commandpalette.spec.ts', [
-	"a page opens in place, searches its own items, previews the highlighted one, and Esc steps back",
-	"passes axe on the commands, a page with its preview, a page of tiles and no-match rows",
 	"draws a window of rows; keys reveal undrawn ones and the active descendant is always drawn",
 	"Set theme… opens on the theme in use, shows the highlighted theme, puts it back on Esc, keeps a pick",
 ])
@@ -97,11 +81,9 @@ fails('#41', 'pages.spec.ts', [
 	"a property edited in the page keeps its place, shows the field look, and opens its options",
 ])
 fails('#41', 'refs.spec.ts', [
-	"a ref is typed as a name the app finds, or as an id",
 	"a change from outside the app shows in the views",
 ])
 fails('#41', 'table.spec.ts', [
-	"dragging the fill handle fills the rows it adds",
 	"dragging over values selects a block, and typing fills all of it",
 	"Properties shows and hides fields, and filters narrow the rows",
 	"one click types into a value with the caret at its end, and a long value grows its row",
@@ -122,7 +104,6 @@ fails('#41', 'toolbar.spec.ts', [
 	"Filter and Group pick a property from the keyboard",
 ])
 fails('#41', 'view-host.spec.ts', [
-	"opening a gallery row's page keeps that row where it was as the view narrows (rule 103)",
 	"opening a list row's page keeps that row where it was as the view narrows (rule 103)",
 ])
 fails('#41', 'view-settings.spec.ts', [
@@ -132,8 +113,6 @@ fails('#41', 'view-settings.spec.ts', [
 ])
 fails('#41', 'views-keyboard.spec.ts', [
 	"↵ never opens: on a value it can’t type into it does nothing, on one it can it edits; ⌘↵ opens",
-	"Delete on a selected value clears it, an edit that says so in a toast with Undo, not a delete; ⌘Z brings it back",
-	"⌘Z undoes a delete once, whether focus is in the view or nowhere (the app’s Toaster has undoKey)",
 	"List: the sidebar puts focus in it, ↓ ⌘↵ opens (↵ doesn’t), Esc closes and ↓ goes on from that row",
 	"Gallery: the sidebar puts focus in it, ↓ ⌘↵ opens (↵ doesn’t), Esc closes and ↓ goes on from that row",
 	"Board: the sidebar puts focus in it, ↓ ⌘↵ opens (↵ doesn’t), Esc closes and ↓ goes on from that row",
@@ -141,7 +120,19 @@ fails('#41', 'views-keyboard.spec.ts', [
 	"two views side by side: the left one takes a key pressed with focus nowhere",
 	"two views stacked: the top one takes a key pressed with focus nowhere",
 ])
-
+flaky('#41', 'refs.spec.ts', [
+	"a ref is typed as a name the app finds, or as an id",
+])
+flaky('#41', 'view-host.spec.ts', [
+	"opening a gallery row's page keeps that row where it was as the view narrows (rule 103)",
+])
+flaky('#41', 'views-keyboard.spec.ts', [
+	"Delete on a selected value clears it, an edit that says so in a toast with Undo, not a delete; ⌘Z brings it back",
+	"⌘Z undoes a delete once, whether focus is in the view or nowhere (the app’s Toaster has undoKey)",
+])
+fails('#42', 'smoke.spec.ts', [
+	"part:sourcebrowser draws, opens and closes with no console error",
+])
 fails('#42', 'cover.spec.ts', [
 	"the bar shows Change and Reposition, with Open large, Info and Remove under ⋯",
 	"Change: the picker searches the chosen source, cards have ⋯ menus, Look closer keeps it open, Select changes the cover",
@@ -173,16 +164,11 @@ fails('#42', 'page-cover.spec.ts', [
 	"Add cover, Reposition (a card showing it crops it the same) and Remove",
 ])
 fails('#42', 'rich-text.spec.ts', [
-	"Esc in the link field goes back to the text, not out of the edit",
 	"copy and search read the plain text",
-])
-fails('#42', 'smoke.spec.ts', [
-	"part:sourcebrowser draws, opens and closes with no console error",
 ])
 fails('#42', 'source-grid-fill.spec.ts', [
 	"part:sourcebrowser: the rows fill the width, with no gap left over after the last column",
 ])
-
 fails('#43', 'counts.spec.ts', [
 	"view-table-move at 10",
 	"view-table-move at 500",
@@ -196,7 +182,6 @@ fails('#43', 'editor-bench.spec.ts', [
 	"1000 blocks",
 ])
 fails('#43', 'leaks.spec.ts', [
-	"part:toggleheadings leaves nothing behind",
 	"part:panelbutton leaves nothing behind",
 	"part:popover leaves nothing behind",
 	"part:themepicker leaves nothing behind",
@@ -207,9 +192,10 @@ fails('#43', 'perf.spec.ts', [
 	"opens fast and draws only the rows near the screen (table)",
 	"opens fast and draws only the rows near the screen (list)",
 	"opens fast and draws only the rows near the screen (gallery)",
+])
+flaky('#43', 'perf.spec.ts', [
 	"opens fast and draws only the rows near the screen (board)",
 ])
-
 fails('#56', 'aria.spec.ts', [
 	"part:badgevariants keeps its accessibility tree",
 	"part:connection keeps its accessibility tree",
@@ -217,9 +203,11 @@ fails('#56', 'aria.spec.ts', [
 	"part:picturegroup keeps its accessibility tree",
 	"part:shelltooltiphost keeps its accessibility tree",
 ])
+fails('#57', 'patterns.spec.ts', [
+	"part:splitpane follows its patterns",
+])
 flaky('#57', 'patterns.spec.ts', [
 	"part:sidebar follows its patterns",
-	"part:splitpane follows its patterns",
 ])
 
 /** E2E_KNOWN=run runs known tests as plain tests; E2E_KNOWN=only also leaves out every other test. */
