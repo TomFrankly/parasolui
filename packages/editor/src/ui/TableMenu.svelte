@@ -61,7 +61,7 @@
 			{@const m = menu}
 			{#if m.axis === 'row'}
 				{#if m.index === 0}
-					<ContextMenu.CheckboxItem closeOnSelect checked={m.header} onCheckedChange={() => run('table.headerRow')} data-testid="table-header-row">Header row</ContextMenu.CheckboxItem>
+					<ContextMenu.CheckboxItem checked={m.header} onCheckedChange={() => run('table.headerRow')} data-testid="table-header-row">Header row</ContextMenu.CheckboxItem>
 					<ContextMenu.Separator />
 				{/if}
 				<ContextMenu.Item onSelect={() => run('table.rowAbove')} data-testid="table-row-above"><ParasolIcon name="lucide:between-horizontal-end" />Insert row above</ContextMenu.Item>
@@ -76,9 +76,9 @@
 				<ContextMenu.Item variant="destructive" disabled={m.count < 2} onSelect={() => run('table.deleteRows')} data-testid="table-row-delete"><ParasolIcon name="lucide:trash-2" />Delete row</ContextMenu.Item>
 			{:else}
 				<ContextMenu.RadioGroup value={m.align} onValueChange={align}>
-					<ContextMenu.RadioItem closeOnSelect value="left" data-testid="table-align-left"><ParasolIcon name="lucide:align-left" />Align left</ContextMenu.RadioItem>
-					<ContextMenu.RadioItem closeOnSelect value="center" data-testid="table-align-center"><ParasolIcon name="lucide:align-center" />Align center</ContextMenu.RadioItem>
-					<ContextMenu.RadioItem closeOnSelect value="right" data-testid="table-align-right"><ParasolIcon name="lucide:align-right" />Align right</ContextMenu.RadioItem>
+					<ContextMenu.RadioItem value="left" data-testid="table-align-left"><ParasolIcon name="lucide:align-left" />Align left</ContextMenu.RadioItem>
+					<ContextMenu.RadioItem value="center" data-testid="table-align-center"><ParasolIcon name="lucide:align-center" />Align center</ContextMenu.RadioItem>
+					<ContextMenu.RadioItem value="right" data-testid="table-align-right"><ParasolIcon name="lucide:align-right" />Align right</ContextMenu.RadioItem>
 				</ContextMenu.RadioGroup>
 				<ContextMenu.Separator />
 				<ContextMenu.Item onSelect={() => run('table.columnLeft')} data-testid="table-column-left"><ParasolIcon name="lucide:between-vertical-end" />Insert column left</ContextMenu.Item>

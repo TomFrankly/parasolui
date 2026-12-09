@@ -101,7 +101,7 @@
 					<DropdownMenu.SubContent class="w-56">
 						<DropdownMenu.RadioGroup bind:value={names}>
 							{#each whens as w (w.value)}
-								<DropdownMenu.RadioItem value={w.value} closeOnSelect={false}>{w.label}</DropdownMenu.RadioItem>
+								<DropdownMenu.RadioItem value={w.value}>{w.label}</DropdownMenu.RadioItem>
 							{/each}
 						</DropdownMenu.RadioGroup>
 					</DropdownMenu.SubContent>
@@ -114,7 +114,7 @@
 					<DropdownMenu.SubContent>
 						<DropdownMenu.RadioGroup bind:value={nameStyle}>
 							{#each styles as st (st.value)}
-								<DropdownMenu.RadioItem value={st.value} closeOnSelect={false}><code class="sample">{st.label}</code></DropdownMenu.RadioItem>
+								<DropdownMenu.RadioItem value={st.value}><code class="sample">{st.label}</code></DropdownMenu.RadioItem>
 							{/each}
 						</DropdownMenu.RadioGroup>
 					</DropdownMenu.SubContent>

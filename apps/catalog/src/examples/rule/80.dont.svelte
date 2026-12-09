@@ -1,7 +1,8 @@
-<!-- Rule 80 broken on purpose: the section picker's menu stays open over the page after the pick. -->
+<!-- Rule 80 broken on purpose: a section picker drawn with plain rows and its own check, set to stay open over the page after the pick. -->
 <script lang="ts">
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
 	import { Button } from '@parasolui/ui/button'
+	import ParasolIcon from '@parasolui/ui/icon.svelte'
 
 	const SECTIONS = [
 		{ id: 'shots', name: 'Shots' },
@@ -20,11 +21,9 @@
 			{/snippet}
 		</DropdownMenu.Trigger>
 		<DropdownMenu.Content align="start">
-			<DropdownMenu.RadioGroup value={section} onValueChange={(v) => v && (section = v)}>
-				{#each SECTIONS as s (s.id)}
-					<DropdownMenu.RadioItem value={s.id}>{s.name}</DropdownMenu.RadioItem>
-				{/each}
-			</DropdownMenu.RadioGroup>
+			{#each SECTIONS as s (s.id)}
+				<DropdownMenu.Item closeOnSelect={false} onSelect={() => (section = s.id)}>{s.name}{#if s.id === section}<ParasolIcon name="lucide:check" class="ml-auto" />{/if}</DropdownMenu.Item>
+			{/each}
 		</DropdownMenu.Content>
 	</DropdownMenu.Root>
 	<p class="page">The {name} page</p>

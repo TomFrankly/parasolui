@@ -12,6 +12,7 @@
  *   button-ok:     raw-button
  *   img-ok:        raw-img (in the tag, or the three lines above it)
  *   menu-ok:       own-menu-row (in the tag, or the three lines above it)
+ *   choice-ok:     single-choice-menu (in the tag, or the three lines above it)
  *   link-ok:       unguarded-link (on the tag or line, or the three lines above)
  *   small-text-ok: min-text-size (on the line, or the three lines above)
  *   ellipsis-ok:   placeholder-ellipsis (in the tag, or the three lines above it)
@@ -82,6 +83,7 @@ export const LINTS = [
 	{ id: 'field-height', rule: 113, level: 'warn', title: 'A text field is a comfortable height', fix: "A field a person types into (a text, password, search or number field, an API key, and the Select or Combobox trigger in the same form) is at least 32px tall: the medium control height, never the small one. Leave the kit's fields at their default size or set `height: var(--parasol-control-h-md)`; give a badge or button on the field's line the same height. A field that edits in place in a dense row (a table cell) takes a `field-ok: <reason>` comment.", kitFix: "Leave the kit's Input, SearchField and Select.Trigger at their default size (32px), or set `height: var(--parasol-control-h-md)` (`-lg` for a page's main search), never `--parasol-control-h-sm`. A Badge or Button on the field's line gets `height: var(--parasol-control-h-md)` too. A field that edits in place in a dense row (a table cell) takes a `field-ok: <reason>` comment." },
 	{ id: 'raw-img', rule: 49, level: 'warn', kit: true, title: 'A picture is the kit Media', fix: "Use `import Media from '@parasolui/ui/media'` (`maxSize`, `maxHeight`, `radius`, `lightbox`): its frame, inset, loading and failed states. A deliberate exception gets an `img-ok: <reason>` comment." },
 	{ id: 'own-menu-row', rule: 102, level: 'error', kit: true, title: 'A menu row is the kit\'s menu row', fix: "A list or menu row that keys move (role option or menuitem) gets its highlight from the kit, not a class picked by hand: give the row `menuItemClass` (@parasolui/ui/components/menu/menu.variants) and `data-highlighted` on the active one, inside a `menuSurfaceClass` surface with `data-slot` and `data-parasol-menu`; or use DropdownMenu, Select or the Combobox. A real exception takes a `menu-ok: <reason>` comment." },
+	{ id: 'single-choice-menu', rule: 80, level: 'error', kit: true, title: 'Picking one option closes the menu', fix: "A menu row that picks one option from a list is the kit's `DropdownMenu.RadioItem` (or `ContextMenu.RadioItem`) in a `RadioGroup`: a pick closes the whole menu, submenu and parent, and focus goes back to the button that opened it. Don't draw the current choice's check on a plain Item, give a row role=\"menuitemradio\" by hand, or pass `closeOnSelect`; a choice that previews in place while the menu stays open takes `livePreview=\"<reason>\"`. A real exception takes a `choice-ok: <reason>` comment." },
 	{ id: 'pane-bar-height', rule: 90, level: 'warn', title: 'Pane bars are one height', fix: "A pane's top or bottom bar (a header, toolbar, footer or status bar) is the one height every pane's bar of that kind shares, set with `height` from one custom property (e.g. --pane-head-h, --pane-foot-h), not its own number, a min-height a control can stretch, or padding round its contents. A bar that sits beside no other pane takes a `bar-ok: <reason>` comment.", kitFix: "Use the kit's bars (PaneFoot for a footer or status bar; PageHeader, ListHeader, DetailPanel, Sidebar for a top bar), or set `height: var(--parasol-pane-head-h)` / `height: var(--parasol-pane-foot-h)` exactly (rule 90). A bar that sits beside no other pane takes a `bar-ok: <reason>` comment." },
 	{ id: 'raw-button', rule: 70, level: 'error', kit: true, title: 'Buttons are the kit Button', fix: "Use `import { Button } from '@parasolui/ui/button'`. A list row, tab or radio gets its role; a deliberate exception gets a `button-ok: <reason>` comment." },
 ]
@@ -951,6 +953,43 @@ export function ownMenuRows(rel, text) {
 	}
 	return found
 }
+// ── Picking one option closes the menu (rule 80) ─────────────────────────────────────────────
+const CHOICE_OK = /(?:\/\*|<!--|\/\/)\s*choice-ok:\s*\S/
+/** A row given the radio role by hand: `role="menuitemradio"`, `role={inMenu ? 'menuitemradio' : 'option'}`. */
+const RADIO_ROLE = /\brole=(?:["'][^"']*\bmenuitemradio\b|\{[^}]*["'`]menuitemradio["'`])/
+/** A kit radio row told whether to close: it always does, unless it says why with `livePreview`. */
+const RADIO_CLOSE = /^<(?:DropdownMenu|ContextMenu)\.RadioItem\b[\s\S]*\bcloseOnSelect\b/
+/** A plain menu row and what's inside it, up to its close. */
+const MENU_ITEM = /<((?:DropdownMenu|ContextMenu)\.Item)\b[\s\S]*?<\/\1>/g
+/** The current choice's check drawn by the row itself: `{#if t.id === kind}<ParasolIcon name="lucide:check" …`. */
+const OWN_CHECK = /\{#if\b[^}]*\}\s*<ParasolIcon\b[^>]*\bname=["']lucide:check["']/
+
+/**
+ * Rule 80: a single-choice menu built without the kit's radio row, `{ line, what }`. The rows the
+ * kit's RadioItem replaces: a plain Item that draws the current choice's check itself (the
+ * editor's Turn into and block Color menus), a row given role="menuitemradio" by hand, and a
+ * RadioItem passed `closeOnSelect` (the menu always closes on a pick unless `livePreview` says why).
+ */
+export function singleChoiceMenus(rel, text) {
+	if (!rel.endsWith('.svelte') || BUTTON_EXEMPT.some((re) => re.test(rel))) return []
+	const markup = text.replace(/<!--[\s\S]*?-->/g, (c) => (CHOICE_OK.test(c) ? c : blank(c))).replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/g, blank)
+	const lines = text.split('\n')
+	const excused = (tag, line) => CHOICE_OK.test(tag) || [1, 2, 3].some((back) => CHOICE_OK.test(lines[line - 1 - back] ?? ''))
+	const found = []
+	for (const { tag, line } of openingTags(markup)) {
+		const what = tag.split('\n')[0].trim().slice(0, 60)
+		if (RADIO_ROLE.test(tag) && !excused(tag, line)) found.push({ line, what: `a radio menu row made by hand (${what})` })
+		else if (RADIO_CLOSE.test(tag) && !excused(tag, line)) found.push({ line, what: `a radio menu row passed closeOnSelect (${what})` })
+	}
+	for (const m of markup.matchAll(MENU_ITEM)) {
+		if (!OWN_CHECK.test(m[0])) continue
+		const line = lineAt(markup, m.index)
+		const tag = m[0].slice(0, m[0].indexOf('>') + 1)
+		if (excused(tag, line)) continue
+		found.push({ line, what: `a menu row that draws the current choice's check itself (${tag.split('\n')[0].trim().slice(0, 60)})` })
+	}
+	return found
+}
 // ── Links from data go through the guard (rule 75) ────────────────────────────────────────────
 const LINK_EXEMPT = [/\.(?:test|spec)\.(?:svelte|ts|js)$/, /(?:^|\/)(?:__tests__|fixtures?|tests|e2e)\//]
 const LINK_OK = /(?:\/\*|<!--|\/\/)\s*link-ok:\s*\S/
@@ -1169,6 +1208,7 @@ export function analyze(rel, text, options = {}) {
 		add('type-scale', typeScale(rel, text))
 		add('field-ring', fieldRings(rel, text).map((r) => ({ line: r.line, what: r.selector })))
 		add('own-menu-row', ownMenuRows(rel, text))
+		add('single-choice-menu', singleChoiceMenus(rel, text))
 		if (app) {
 			const tokens = appTokens(rel, text)
 			add('app-raw-value', tokens.raw)

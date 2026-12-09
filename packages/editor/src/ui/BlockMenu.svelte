@@ -115,20 +115,25 @@
 			<ContextMenu.Sub>
 				<ContextMenu.SubTrigger disabled={!m.turns} data-testid="block-turn-into"><ParasolIcon name="lucide:repeat-2" />Turn into</ContextMenu.SubTrigger>
 				<ContextMenu.SubContent class="w-60" data-testid="block-turn-into-menu">
-					{#each turnIntoFor(view()!.state.schema) as t (t.id)}
-						<ContextMenu.Item onSelect={() => turnMenu(t.id)} data-testid="block-to-{t.id}">
-							<ParasolIcon name={t.icon} />{t.label}
-							<ContextMenu.Shortcut keys={keyLabel(t.key)} />
-							<!-- The check's room is kept on every row, so the keys line up. -->
-							<span class="grid size-4 shrink-0 place-items-center">{#if t.id === m.kind}<ParasolIcon name="lucide:check" aria-label="Now" />{/if}</span>
-						</ContextMenu.Item>
-					{/each}
+					<!-- One kind of block from a list: the kit's radio rows, so a pick closes the whole menu. -->
+					<ContextMenu.RadioGroup value={m.kind}>
+						{#each turnIntoFor(view()!.state.schema) as t (t.id)}
+							<ContextMenu.RadioItem value={t.id} indicator="none" onSelect={() => turnMenu(t.id)} data-testid="block-to-{t.id}">
+								{#snippet children({ checked })}
+									<ParasolIcon name={t.icon} />{t.label}
+									<ContextMenu.Shortcut keys={keyLabel(t.key)} />
+									<!-- The check's room is kept on every row, so the keys line up. -->
+									<span class="grid size-4 shrink-0 place-items-center">{#if checked}<ParasolIcon name="lucide:check" />{/if}</span>
+								{/snippet}
+							</ContextMenu.RadioItem>
+						{/each}
+					</ContextMenu.RadioGroup>
 				</ContextMenu.SubContent>
 			</ContextMenu.Sub>
 			{#if hasColor(m)}<BlockColorMenu current={colorOf(m)} onpick={colorMenu} />{/if}
 			{#if m.callout}
-				<ContextMenu.CheckboxItem closeOnSelect checked={m.callout.icon} onCheckedChange={() => calloutMenu('icon')} data-testid="callout-show-icon">Show icon</ContextMenu.CheckboxItem>
-				<ContextMenu.CheckboxItem closeOnSelect checked={m.callout.kind} onCheckedChange={() => calloutMenu('kind')} data-testid="callout-show-kind">Show kind</ContextMenu.CheckboxItem>
+				<ContextMenu.CheckboxItem checked={m.callout.icon} onCheckedChange={() => calloutMenu('icon')} data-testid="callout-show-icon">Show icon</ContextMenu.CheckboxItem>
+				<ContextMenu.CheckboxItem checked={m.callout.kind} onCheckedChange={() => calloutMenu('kind')} data-testid="callout-show-kind">Show kind</ContextMenu.CheckboxItem>
 			{/if}
 			<ContextMenu.Separator />
 			<ContextMenu.Item disabled={!m.up} onSelect={() => moveMenu('up')} data-testid="block-move-up">

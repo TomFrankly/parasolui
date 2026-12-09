@@ -257,6 +257,7 @@
 					<div class="parasol-picture-browser-grid">
 						{#each group.items as item, i (item.id)}
 							{@const on = item.id === selected}
+							<!-- choice-ok: a grid of picture tiles, not menu rows; the host menu closes on a pick or keeps a look's live preview. -->
 							<button
 								type="button"
 								class="parasol-picture-browser-tile"

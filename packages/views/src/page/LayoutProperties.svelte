@@ -54,6 +54,8 @@
 	const byId = $derived(new Map(fields.map((f) => [f.id, f])))
 	const groups = $derived(layout.groups ?? [])
 	const rows = $derived(groups.filter((g) => g.kind === 'row'))
+	/** The property menu's radio value for "in a section of its own" (never a group's id). */
+	const SECTION = ':section'
 	const listed = $derived(listedFields(layout, fields))
 	const hidden = $derived(hiddenFields(layout, fields))
 	const at = $derived(propertiesAt(layout))
@@ -111,12 +113,21 @@
 	{@const place = placeOf(layout, f.id)}
 	{@const g = groups.find((x) => x.id === place)}
 	<DropdownMenu.Label>{f.name} · Move to</DropdownMenu.Label>
-	{#each rows as r (r.id)}
-		<DropdownMenu.Item disabled={place === r.id} onSelect={() => change(dropProperty(layout, f.id, { to: 'group', group: r.id }))} data-testid="layout-prop-to-{r.id}"><ParasolIcon name="lucide:columns-3" /><span class="flex-1">{groupName(r)}</span>{#if place === r.id}<ParasolIcon name="lucide:check" />{/if}</DropdownMenu.Item>
-	{/each}
-	<DropdownMenu.Item disabled={groups.length >= MAX_GROUPS} onSelect={() => change(dropProperty(layout, f.id, { to: 'new-group' }))} data-testid="layout-prop-new-group"><ParasolIcon name="lucide:plus" />New group</DropdownMenu.Item>
-	<DropdownMenu.Item disabled={g?.kind === 'module' || groups.length >= MAX_GROUPS} onSelect={() => change(dropProperty(layout, f.id, { to: 'section' }))} data-testid="layout-prop-split"><ParasolIcon name="lucide:square" /><span class="flex-1">{g?.kind === 'module' ? 'Section' : 'Show as section'}</span>{#if g?.kind === 'module'}<ParasolIcon name="lucide:check" />{/if}</DropdownMenu.Item>
-	<DropdownMenu.Item disabled={place === 'list'} onSelect={() => change(dropProperty(layout, f.id, { to: 'list' }))} data-testid="layout-prop-ungroup"><ParasolIcon name="lucide:list" /><span class="flex-1">Properties list</span>{#if place === 'list'}<ParasolIcon name="lucide:check" />{/if}</DropdownMenu.Item>
+	<!-- Where the property is: one place from the list, the kit's radio rows (a pick closes the menu). -->
+	<DropdownMenu.RadioGroup value={g?.kind === 'module' ? SECTION : place}>
+		{#each rows as r (r.id)}
+			<DropdownMenu.RadioItem value={r.id} indicator="none" disabled={place === r.id} onSelect={() => change(dropProperty(layout, f.id, { to: 'group', group: r.id }))} data-testid="layout-prop-to-{r.id}">
+				{#snippet children({ checked })}<ParasolIcon name="lucide:columns-3" /><span class="flex-1">{groupName(r)}</span>{#if checked}<ParasolIcon name="lucide:check" />{/if}{/snippet}
+			</DropdownMenu.RadioItem>
+		{/each}
+		<DropdownMenu.Item disabled={groups.length >= MAX_GROUPS} onSelect={() => change(dropProperty(layout, f.id, { to: 'new-group' }))} data-testid="layout-prop-new-group"><ParasolIcon name="lucide:plus" />New group</DropdownMenu.Item>
+		<DropdownMenu.RadioItem value={SECTION} indicator="none" disabled={g?.kind === 'module' || groups.length >= MAX_GROUPS} onSelect={() => change(dropProperty(layout, f.id, { to: 'section' }))} data-testid="layout-prop-split">
+			{#snippet children({ checked })}<ParasolIcon name="lucide:square" /><span class="flex-1">{checked ? 'Section' : 'Show as section'}</span>{#if checked}<ParasolIcon name="lucide:check" />{/if}{/snippet}
+		</DropdownMenu.RadioItem>
+		<DropdownMenu.RadioItem value="list" indicator="none" disabled={place === 'list'} onSelect={() => change(dropProperty(layout, f.id, { to: 'list' }))} data-testid="layout-prop-ungroup">
+			{#snippet children({ checked })}<ParasolIcon name="lucide:list" /><span class="flex-1">Properties list</span>{#if checked}<ParasolIcon name="lucide:check" />{/if}{/snippet}
+		</DropdownMenu.RadioItem>
+	</DropdownMenu.RadioGroup>
 	{#if g?.kind === 'row' && g.fields.length > 1}
 		{@const i = g.fields.indexOf(f.id)}
 		<DropdownMenu.Separator />

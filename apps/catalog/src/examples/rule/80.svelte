@@ -27,7 +27,7 @@
 				<DropdownMenu.Content align="start">
 					<DropdownMenu.RadioGroup value={section} onValueChange={(v) => v && (section = v)}>
 						{#each SECTIONS as s (s.id)}
-							<DropdownMenu.RadioItem value={s.id} closeOnSelect>{s.name}</DropdownMenu.RadioItem>
+							<DropdownMenu.RadioItem value={s.id}>{s.name}</DropdownMenu.RadioItem>
 						{/each}
 					</DropdownMenu.RadioGroup>
 				</DropdownMenu.Content>
