@@ -1,0 +1,9 @@
+- main:
+  - textbox "Page":
+    - button "Open"
+    - heading "Shipping" [level=2]
+    - button "Open"
+    - heading "Returns" [level=2]
+    - button "Open"
+    - heading "Smaller question" [level=3]
+    - paragraph: Type / then Toggle heading 2, or > at the start of a heading.

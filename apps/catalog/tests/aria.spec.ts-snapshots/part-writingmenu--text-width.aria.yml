@@ -1,0 +1,7 @@
+- listbox:
+  - option "Default" [selected]
+  - option /\d+ px/
+  - option /\d+ px/
+  - option /\d+ px/
+  - option /\d+ px/
+  - option "Full width"

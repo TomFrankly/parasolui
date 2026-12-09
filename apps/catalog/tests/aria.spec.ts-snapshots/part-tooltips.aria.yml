@@ -1,0 +1,8 @@
+- main:
+  - group "Show tooltips":
+    - text: ""
+    - switch "Show tooltips" [checked]
+  - button "Copy"
+  - button "Search"
+  - button "More actions"
+  - paragraph: "/Rest on a button for \\d+[hmsp]+; then the others show at once until the pointer has been off them all for \\d+[hmsp]+\\. Open the ⋯ menu: its tip stays away while the menu is open\\. Switch to another tab and back: nothing shows until you move the pointer\\./"

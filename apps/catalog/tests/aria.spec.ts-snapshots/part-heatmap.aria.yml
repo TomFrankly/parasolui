@@ -1,0 +1,6 @@
+- main:
+  - region "When people visit":
+    - heading "When people visit" [level=3]
+    - paragraph: Average visits by hour, last 4 weeks
+    - button "Show as table"
+    - img /Heatmap of 7 rows by \d+ columns, highest \d+/: /Mon Tue Wed Thu Fri Sat Sun \d+ \d+ \d+ \d+ \d+ \d+ \d+ \d+ \d+ \d+ \d+ \d+/

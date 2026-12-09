@@ -1,0 +1,5 @@
+- main:
+  - button "F o l l o w"
+  - button "S a v e"
+  - button "C a p t u r e"
+  - paragraph: Press a button. The letters both words share slide to their new places; the rest fade out or in. The button's width changes at once.

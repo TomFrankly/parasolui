@@ -1,0 +1,5 @@
+- main:
+  - button "Hold to delete"
+  - button "Flow"
+  - text: Nothing deleted yet.
+  - paragraph: "Press and hold for a second: the fill sweeps across, and at the end the action runs. Let go early and it drains away with nothing done. A plain click does nothing. From the keyboard, hold Enter or Space. A screen reader's click arms it (\"Press again to confirm\") and a second one runs it."

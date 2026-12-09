@@ -1,0 +1,19 @@
+- main:
+  - figure "Don’t":
+    - text: Don’t OpenAI
+    - textbox "OpenAI API key":
+      - /placeholder: API key
+    - text: Not set Deepgram
+    - textbox "Deepgram API key":
+      - /placeholder: API key
+    - text: Not set
+    - paragraph: The fields are the small control height, so the text crowds the border, and the badge is shorter than the fields beside it.
+  - figure "Do":
+    - text: Do OpenAI
+    - textbox "OpenAI API key":
+      - /placeholder: API key
+    - text: Not set Deepgram
+    - textbox "Deepgram API key":
+      - /placeholder: API key
+    - text: Not set
+    - paragraph: The fields are the kit's medium height, and the badge beside each one matches it.

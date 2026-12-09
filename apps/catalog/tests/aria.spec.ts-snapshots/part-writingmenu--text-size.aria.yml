@@ -1,0 +1,6 @@
+- listbox:
+  - option /\d+ px/
+  - option /\d+ px/
+  - option /\d+ px \(Default\)/ [selected]
+  - option /\d+ px/
+  - option /\d+ px/

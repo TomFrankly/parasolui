@@ -1,0 +1,57 @@
+- main:
+  - toolbar "View":
+    - tablist "Views":
+      - tab "Sidebar" [selected]
+    - button "Filter"
+    - button "Sort"
+    - button "Search this view"
+    - button "Settings"
+    - button "More"
+  - grid "List":
+    - row "Getting started 5 0 1 2 3 4 5 6 7 8 9 items New in Getting started More for Getting started":
+      - gridcell "Getting started 5 0 1 2 3 4 5 6 7 8 9 items New in Getting started More for Getting started":
+        - button "Getting started 5 0 1 2 3 4 5 6 7 8 9 items" [expanded]
+        - button "New in Getting started"
+        - button "More for Getting started"
+    - rowgroup:
+      - row "Introduction":
+        - gridcell "Introduction"
+      - row "Show 3 sub-items Install":
+        - gridcell "Show 3 sub-items Install":
+          - button "Show 3 sub-items"
+          - text: ""
+      - row "New":
+        - gridcell "New":
+          - button "New"
+    - row "Guides 3 0 1 2 3 4 5 6 7 8 9 items New in Guides More for Guides":
+      - gridcell "Guides 3 0 1 2 3 4 5 6 7 8 9 items New in Guides More for Guides":
+        - button "Guides 3 0 1 2 3 4 5 6 7 8 9 items" [expanded]
+        - button "New in Guides"
+        - button "More for Guides"
+    - rowgroup:
+      - row "Tasks":
+        - gridcell "Tasks"
+      - row "Projects":
+        - gridcell "Projects"
+      - row "Notes":
+        - gridcell "Notes"
+      - row "New":
+        - gridcell "New":
+          - button "New"
+    - row "Reference 2 0 1 2 3 4 5 6 7 8 9 items New in Reference More for Reference":
+      - gridcell "Reference 2 0 1 2 3 4 5 6 7 8 9 items New in Reference More for Reference":
+        - button "Reference 2 0 1 2 3 4 5 6 7 8 9 items" [expanded]
+        - button "New in Reference"
+        - button "More for Reference"
+    - rowgroup:
+      - row "API":
+        - gridcell "API"
+      - row "Keyboard shortcuts":
+        - gridcell "Keyboard shortcuts"
+      - row "New":
+        - gridcell "New":
+          - button "New"
+    - row "New group":
+      - gridcell "New group":
+        - button "New group"
+  - separator "Page width"

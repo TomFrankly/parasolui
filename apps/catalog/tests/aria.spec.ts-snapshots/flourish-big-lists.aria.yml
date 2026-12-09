@@ -1,0 +1,261 @@
+- main:
+  - toolbar "View":
+    - tablist "Views":
+      - tab "Tasks" [selected]
+    - button "Filter"
+    - button "Sort"
+    - button "Search this view"
+    - button "Settings"
+    - button "More"
+  - grid "Table":
+    - row "Select all rows Task Team Effort Add a property":
+      - columnheader "Select all rows":
+        - checkbox "Select all rows"
+      - columnheader "Task":
+        - button "Task"
+      - columnheader "Team":
+        - button "Team"
+      - columnheader "Effort":
+        - button "Effort"
+      - columnheader "Add a property":
+        - button "Add a property"
+    - button "Design 4 0 1 2 3 4 5 6 7 8 9 0 0 1 2 3 4 5 6 7 8 9 0 0 1 2 3 4 5 6 7 8 9 items" [expanded]
+    - button "New row in Design"
+    - row "Move or open the menu for row 1 1 Task 1 Open Design 0 h":
+      - rowheader "Move or open the menu for row 1 1":
+        - button "Move or open the menu for row 1"
+        - text: ""
+      - gridcell "Task 1 Open":
+        - text: ""
+        - button "Open"
+      - gridcell "Design"
+      - gridcell "0 h"
+    - row "Move or open the menu for row 2 2 Task 6 Open Design 9 h":
+      - rowheader "Move or open the menu for row 2 2":
+        - button "Move or open the menu for row 2"
+        - text: ""
+      - gridcell "Task 6 Open":
+        - text: ""
+        - button "Open"
+      - gridcell "Design"
+      - gridcell "9 h"
+    - row /Move or open the menu for row 3 3 Task \d+ Open Design 5 h/:
+      - rowheader "Move or open the menu for row 3 3":
+        - button "Move or open the menu for row 3"
+        - text: ""
+      - gridcell /Task \d+ Open/:
+        - text: ""
+        - button "Open"
+      - gridcell "Design"
+      - gridcell "5 h"
+    - row /Move or open the menu for row 4 4 Task \d+ Open Design 1 h/:
+      - rowheader "Move or open the menu for row 4 4":
+        - button "Move or open the menu for row 4"
+        - text: ""
+      - gridcell /Task \d+ Open/:
+        - text: ""
+        - button "Open"
+      - gridcell "Design"
+      - gridcell "1 h"
+    - row /Move or open the menu for row 5 5 Task \d+ Open Design \d+ h/:
+      - rowheader "Move or open the menu for row 5 5":
+        - button "Move or open the menu for row 5"
+        - text: ""
+      - gridcell /Task \d+ Open/:
+        - text: ""
+        - button "Open"
+      - gridcell "Design"
+      - gridcell /\d+ h/
+    - row /Move or open the menu for row 6 6 Task \d+ Open Design 6 h/:
+      - rowheader "Move or open the menu for row 6 6":
+        - button "Move or open the menu for row 6"
+        - text: ""
+      - gridcell /Task \d+ Open/:
+        - text: ""
+        - button "Open"
+      - gridcell "Design"
+      - gridcell "6 h"
+    - row /Move or open the menu for row 7 7 Task \d+ Open Design 2 h/:
+      - rowheader "Move or open the menu for row 7 7":
+        - button "Move or open the menu for row 7"
+        - text: ""
+      - gridcell /Task \d+ Open/:
+        - text: ""
+        - button "Open"
+      - gridcell "Design"
+      - gridcell "2 h"
+    - row /Move or open the menu for row 8 8 Task \d+ Open Design \d+ h/:
+      - rowheader "Move or open the menu for row 8 8":
+        - button "Move or open the menu for row 8"
+        - text: ""
+      - gridcell /Task \d+ Open/:
+        - text: ""
+        - button "Open"
+      - gridcell "Design"
+      - gridcell /\d+ h/
+    - row /Move or open the menu for row 9 9 Task \d+ Open Design 7 h/:
+      - rowheader "Move or open the menu for row 9 9":
+        - button "Move or open the menu for row 9"
+        - text: ""
+      - gridcell /Task \d+ Open/:
+        - text: ""
+        - button "Open"
+      - gridcell "Design"
+      - gridcell "7 h"
+    - row /Move or open the menu for row \d+ \d+ Task \d+ Open Design 3 h/:
+      - rowheader /Move or open the menu for row \d+ \d+/:
+        - button /Move or open the menu for row \d+/
+        - text: ""
+      - gridcell /Task \d+ Open/:
+        - text: ""
+        - button "Open"
+      - gridcell "Design"
+      - gridcell "3 h"
+    - row /Move or open the menu for row \d+ \d+ Task \d+ Open Design \d+ h/:
+      - rowheader /Move or open the menu for row \d+ \d+/:
+        - button /Move or open the menu for row \d+/
+        - text: ""
+      - gridcell /Task \d+ Open/:
+        - text: ""
+        - button "Open"
+      - gridcell "Design"
+      - gridcell /\d+ h/
+    - row /Move or open the menu for row \d+ \d+ Task \d+ Open Design 8 h/:
+      - rowheader /Move or open the menu for row \d+ \d+/:
+        - button /Move or open the menu for row \d+/
+        - text: ""
+      - gridcell /Task \d+ Open/:
+        - text: ""
+        - button "Open"
+      - gridcell "Design"
+      - gridcell "8 h"
+    - row /Move or open the menu for row \d+ \d+ Task \d+ Open Design 4 h/:
+      - rowheader /Move or open the menu for row \d+ \d+/:
+        - button /Move or open the menu for row \d+/
+        - text: ""
+      - gridcell /Task \d+ Open/:
+        - text: ""
+        - button "Open"
+      - gridcell "Design"
+      - gridcell "4 h"
+    - row /Move or open the menu for row \d+ \d+ Task \d+ Open Design 0 h/:
+      - rowheader /Move or open the menu for row \d+ \d+/:
+        - button /Move or open the menu for row \d+/
+        - text: ""
+      - gridcell /Task \d+ Open/:
+        - text: ""
+        - button "Open"
+      - gridcell "Design"
+      - gridcell "0 h"
+    - row /Move or open the menu for row \d+ \d+ Task \d+ Open Design 9 h/:
+      - rowheader /Move or open the menu for row \d+ \d+/:
+        - button /Move or open the menu for row \d+/
+        - text: ""
+      - gridcell /Task \d+ Open/:
+        - text: ""
+        - button "Open"
+      - gridcell "Design"
+      - gridcell "9 h"
+    - row /Move or open the menu for row \d+ \d+ Task \d+ Open Design 5 h/:
+      - rowheader /Move or open the menu for row \d+ \d+/:
+        - button /Move or open the menu for row \d+/
+        - text: ""
+      - gridcell /Task \d+ Open/:
+        - text: ""
+        - button "Open"
+      - gridcell "Design"
+      - gridcell "5 h"
+    - row /Move or open the menu for row \d+ \d+ Task \d+ Open Design 1 h/:
+      - rowheader /Move or open the menu for row \d+ \d+/:
+        - button /Move or open the menu for row \d+/
+        - text: ""
+      - gridcell /Task \d+ Open/:
+        - text: ""
+        - button "Open"
+      - gridcell "Design"
+      - gridcell "1 h"
+    - row /Move or open the menu for row \d+ \d+ Task \d+ Open Design \d+ h/:
+      - rowheader /Move or open the menu for row \d+ \d+/:
+        - button /Move or open the menu for row \d+/
+        - text: ""
+      - gridcell /Task \d+ Open/:
+        - text: ""
+        - button "Open"
+      - gridcell "Design"
+      - gridcell /\d+ h/
+    - row /Move or open the menu for row \d+ \d+ Task \d+ Open Design 6 h/:
+      - rowheader /Move or open the menu for row \d+ \d+/:
+        - button /Move or open the menu for row \d+/
+        - text: ""
+      - gridcell /Task \d+ Open/:
+        - text: ""
+        - button "Open"
+      - gridcell "Design"
+      - gridcell "6 h"
+    - row /Move or open the menu for row \d+ \d+ Task \d+ Open Design 2 h/:
+      - rowheader /Move or open the menu for row \d+ \d+/:
+        - button /Move or open the menu for row \d+/
+        - text: ""
+      - gridcell /Task \d+ Open/:
+        - text: ""
+        - button "Open"
+      - gridcell "Design"
+      - gridcell "2 h"
+    - row /Move or open the menu for row \d+ \d+ Task \d+ Open Design \d+ h/:
+      - rowheader /Move or open the menu for row \d+ \d+/:
+        - button /Move or open the menu for row \d+/
+        - text: ""
+      - gridcell /Task \d+ Open/:
+        - text: ""
+        - button "Open"
+      - gridcell "Design"
+      - gridcell /\d+ h/
+    - row /Move or open the menu for row \d+ \d+ Task \d+ Open Design 7 h/:
+      - rowheader /Move or open the menu for row \d+ \d+/:
+        - button /Move or open the menu for row \d+/
+        - text: ""
+      - gridcell /Task \d+ Open/:
+        - text: ""
+        - button "Open"
+      - gridcell "Design"
+      - gridcell "7 h"
+    - row /Move or open the menu for row \d+ \d+ Task \d+ Open Design 3 h/:
+      - rowheader /Move or open the menu for row \d+ \d+/:
+        - button /Move or open the menu for row \d+/
+        - text: ""
+      - gridcell /Task \d+ Open/:
+        - text: ""
+        - button "Open"
+      - gridcell "Design"
+      - gridcell "3 h"
+    - row /Move or open the menu for row \d+ \d+ Task \d+ Open Design \d+ h/:
+      - rowheader /Move or open the menu for row \d+ \d+/:
+        - button /Move or open the menu for row \d+/
+        - text: ""
+      - gridcell /Task \d+ Open/:
+        - text: ""
+        - button "Open"
+      - gridcell "Design"
+      - gridcell /\d+ h/
+    - row /Move or open the menu for row \d+ \d+ Task \d+ Open Design 8 h/:
+      - rowheader /Move or open the menu for row \d+ \d+/:
+        - button /Move or open the menu for row \d+/
+        - text: ""
+      - gridcell /Task \d+ Open/:
+        - text: ""
+        - button "Open"
+      - gridcell "Design"
+      - gridcell "8 h"
+    - row "New row":
+      - gridcell "New row":
+        - button "New row"
+    - row /Count \d+,\d+ Calculate Calculate/:
+      - gridcell
+      - gridcell /Count \d+,\d+/:
+        - button /Count \d+,\d+/
+      - gridcell "Calculate":
+        - button "Calculate"
+      - gridcell "Calculate":
+        - button "Calculate"
+      - gridcell
+  - separator "Page width"

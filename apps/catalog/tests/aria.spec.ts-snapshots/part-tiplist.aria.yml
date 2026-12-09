@@ -1,0 +1,7 @@
+- main:
+  - group "Shortcut tips in the command palette":
+    - text: ""
+    - switch "Show Shortcut tips in the command palette" [checked]
+    - paragraph: "After you run a command from the palette that has a shortcut: a toast with its keys, once per command. Not shown yet."
+  - button "Show all again"
+  - button "Open the palette"

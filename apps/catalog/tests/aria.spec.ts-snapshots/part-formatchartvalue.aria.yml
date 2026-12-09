@@ -1,0 +1,23 @@
+- main:
+  - textbox "Value": /\d+\.\d+/
+  - table:
+    - rowgroup:
+      - row /number \d+,\d+/:
+        - cell "number"
+        - cell /\d+,\d+/
+      - row /compact [\d,.]+[bkmBKM]+/:
+        - cell "compact"
+        - cell /[\d,.]+[bkmBKM]+/
+      - row /currency \$\d+,\d+/:
+        - cell "currency"
+        - cell /\$\d+,\d+/
+      - row /percent \d+\.\d+%/:
+        - cell "percent"
+        - cell /\d+\.\d+%/
+      - row /duration [\d,.]+[bkmBKM]+ \d+[hmsp]+/:
+        - cell "duration"
+        - cell /[\d,.]+[bkmBKM]+ \d+[hmsp]+/
+      - row /ticks\(v, 2\) 0 · \d+ · \d+,\d+/:
+        - cell "ticks(v, 2)"
+        - cell /0 · \d+ · \d+,\d+/
+  - text: 1 2 3 4 5 6 7 8

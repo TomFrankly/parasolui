@@ -1,0 +1,18 @@
+- main:
+  - region "Sign-ups":
+    - heading "Sign-ups" [level=3]
+    - paragraph: Last 8 weeks
+    - radiogroup "Bars":
+      - radio "Stacked" [checked]
+      - radio "Grouped"
+    - button "Show as table"
+    - toolbar "Legend":
+      - button "Free" [pressed]
+      - button "Pro" [pressed]
+      - button "Team" [pressed]
+    - 'img /Bar chart: Free, Pro, Team, Oct 6 to Nov \d+/': /0 \d+ Oct 6 Oct \d+ Oct \d+ Oct \d+ Nov 3 Nov \d+ Nov \d+ Nov \d+/
+  - region "Free sign-ups":
+    - heading "Free sign-ups" [level=3]
+    - paragraph: One series
+    - button "Show as table"
+    - 'img /Bar chart: Free, Oct 6 to Nov \d+/': /0 \d+ Oct 6 Oct \d+ Oct \d+ Oct \d+ Nov 3 Nov \d+ Nov \d+ Nov \d+/

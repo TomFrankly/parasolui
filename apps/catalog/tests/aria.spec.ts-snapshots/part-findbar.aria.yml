@@ -1,0 +1,13 @@
+- main:
+  - search "Find and Replace":
+    - button "Show Replace"
+    - textbox "Find": cat
+    - button "Match Case"
+    - text: 1 of 3
+    - button "Previous Match"
+    - button "Next Match"
+    - button "Close"
+  - list:
+    - listitem: The cat sat on the mat.
+    - listitem: A cat is not a dog.
+    - listitem: Cats like warm windows.

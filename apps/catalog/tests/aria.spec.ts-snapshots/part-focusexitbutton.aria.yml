@@ -1,0 +1,24 @@
+- main:
+  - switch "Focus mode"
+  - text: Focus mode
+  - switch "Paper mode"
+  - text: Paper mode
+  - article "Loomings page":
+    - text: Moby-Dick / Loomings
+    - button "Page menu"
+    - textbox "Title":
+      - /placeholder: Untitled
+      - text: Loomings
+    - textbox "Loomings page":
+      - paragraph: Call me Ishmael. Some years ago, never mind how long precisely, having little or no money in my purse, I thought I would sail about a little and see the watery part of the world.
+      - paragraph: Whenever I find myself growing grim about the mouth, I account it high time to get to sea as soon as I can.
+      - paragraph: There now is your insular city of the Manhattoes, belted round by wharves as Indian isles by coral reefs.
+      - paragraph: Circumambulate the city of a dreamy Sabbath afternoon. Go from Corlears Hook to Coenties Slip, and from thence, by Whitehall, northward.
+      - paragraph: Posted like silent sentinels all around the town, stand thousands upon thousands of mortal men fixed in ocean reveries.
+      - paragraph: But look! here come more crowds, pacing straight for the water, and seemingly bound for a dive.
+      - paragraph: Call me Ishmael. Some years ago, never mind how long precisely, having little or no money in my purse, I thought I would sail about a little and see the watery part of the world.
+      - paragraph: Whenever I find myself growing grim about the mouth, I account it high time to get to sea as soon as I can.
+      - paragraph: There now is your insular city of the Manhattoes, belted round by wharves as Indian isles by coral reefs.
+      - paragraph: Circumambulate the city of a dreamy Sabbath afternoon. Go from Corlears Hook to Coenties Slip, and from thence, by Whitehall, northward.
+      - paragraph: Posted like silent sentinels all around the town, stand thousands upon thousands of mortal men fixed in ocean reveries.
+      - paragraph: But look! here come more crowds, pacing straight for the water, and seemingly bound for a dive.

@@ -1,0 +1,9 @@
+- main:
+  - radiogroup "How the save goes":
+    - radio "Quick"
+    - radio "Slow" [checked]
+    - radio "Fails"
+  - button "Cancel"
+  - button "Save to Notion"
+  - button "Sync"
+  - paragraph: /Press Save\. The button keeps its width the whole time\. A quick save shows no spinner at all \(it waits \d+[hmsp]+\); a slow one shows it for at least \d+[hmsp]+, then draws a check\. A failed one shows Retry with a small shake, and pressing it tries again\. An icon button shows only the icons\./

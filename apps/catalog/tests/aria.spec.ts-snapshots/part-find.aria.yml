@@ -1,0 +1,8 @@
+- main:
+  - textbox "Page":
+    - paragraph: The cat sat on the mat. Another cat watched the first cat from the window.
+    - paragraph:
+      - text: "A match can cross marks: half"
+      - strong: cat
+      - text: is found as "halfcat".
+    - paragraph: Select a word and press ⌘F, then try ⌘G, ⇧⌘G and Replace All.

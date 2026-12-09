@@ -1,0 +1,10 @@
+- main:
+  - region "Devices":
+    - heading "Devices" [level=3]
+    - paragraph: /Visitors, last \d+ days/
+    - button "Show as table"
+    - 'img /Donut chart: Desktop [\d,.]+[bkmBKM]+, Mobile [\d,.]+[bkmBKM]+, Tablet [\d,.]+[bkmBKM]+/': /[\d,.]+[bkmBKM]+ Visitors/
+    - list:
+      - listitem: /Desktop [\d,.]+[bkmBKM]+ \d+%/
+      - listitem: /Mobile [\d,.]+[bkmBKM]+ \d+%/
+      - listitem: /Tablet [\d,.]+[bkmBKM]+ 7%/

@@ -1,0 +1,15 @@
+- main:
+  - radiogroup "Edge":
+    - radio "None" [checked]
+    - radio "Hairline"
+    - radio "Lit top"
+    - radio "Rim"
+  - radiogroup "Wells":
+    - radio "None" [checked]
+    - radio "Inner shadow"
+    - radio "Inner glow"
+  - button "Open Settings"
+  - button "Open a menu"
+  - button "Open a popover"
+  - button "Delete…"
+  - paragraph: "Pick an edge, then open each surface. None is today's look: dialogs and sheets are a fill and a shadow, and menus, popovers and toasts have a hairline. Wells are the boxes that sit into a dialog, such as the list of what a delete takes with it."

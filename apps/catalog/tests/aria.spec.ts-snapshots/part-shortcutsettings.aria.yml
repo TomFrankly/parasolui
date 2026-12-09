@@ -1,0 +1,68 @@
+- main:
+  - searchbox "Search shortcuts"
+  - radiogroup "Shortcuts for":
+    - radio "Mac" [checked]
+    - radio "Windows"
+  - button "Reset all Mac shortcuts" [disabled]
+  - table "Keyboard shortcuts for Mac":
+    - row "Action Shortcut Conflicts Reset or clear":
+      - columnheader "Action"
+      - columnheader "Shortcut"
+      - columnheader "Conflicts"
+      - columnheader "Reset or clear"
+    - rowgroup "Text":
+      - row "Text":
+        - rowheader "Text"
+      - 'row "Bold Default Bold: Command B. Change shortcut Clear Bold"':
+        - cell "Bold Default"
+        - 'cell "Bold: Command B. Change shortcut"':
+          - 'button "Bold: Command B. Change shortcut"'
+        - cell
+        - cell "Clear Bold":
+          - button "Clear Bold"
+      - 'row "Italic Default Italic: Command I. Change shortcut Clear Italic"':
+        - cell "Italic Default"
+        - 'cell "Italic: Command I. Change shortcut"':
+          - 'button "Italic: Command I. Change shortcut"'
+        - cell
+        - cell "Clear Italic":
+          - button "Clear Italic"
+      - 'row "Add link Default Add link: Command K or Shift Command L. Change shortcut Clear Add link"':
+        - cell "Add link Default"
+        - 'cell "Add link: Command K or Shift Command L. Change shortcut"':
+          - 'button "Add link: Command K or Shift Command L. Change shortcut"'
+        - cell
+        - cell "Clear Add link":
+          - button "Clear Add link"
+    - rowgroup "Edit":
+      - row "Edit":
+        - rowheader "Edit"
+      - 'row "Find Shared default Find: Command F. Change shortcut Clear Find"':
+        - cell "Find Shared default"
+        - 'cell "Find: Command F. Change shortcut"':
+          - 'button "Find: Command F. Change shortcut"'
+        - cell
+        - cell "Clear Find":
+          - button "Clear Find"
+      - 'row "Paste Set by the app Paste: Command V. Change shortcut"':
+        - cell "Paste Set by the app"
+        - 'cell "Paste: Command V. Change shortcut"':
+          - 'button "Paste: Command V. Change shortcut" [disabled]'
+        - cell
+        - cell
+    - rowgroup "View":
+      - row "View":
+        - rowheader "View"
+      - 'row "Focus mode No shortcut Focus mode: no shortcut. Change shortcut"':
+        - cell "Focus mode No shortcut"
+        - 'cell "Focus mode: no shortcut. Change shortcut"':
+          - 'button "Focus mode: no shortcut. Change shortcut"': None
+        - cell
+        - cell
+      - 'row "Pick an element Default Pick an element: Option Shift I. Change shortcut Clear Pick an element"':
+        - cell "Pick an element Default"
+        - 'cell "Pick an element: Option Shift I. Change shortcut"':
+          - 'button "Pick an element: Option Shift I. Change shortcut"'
+        - cell
+        - cell "Clear Pick an element":
+          - button "Clear Pick an element"

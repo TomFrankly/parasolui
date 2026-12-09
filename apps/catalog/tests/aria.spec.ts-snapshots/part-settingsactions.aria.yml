@@ -1,0 +1,13 @@
+- main:
+  - list:
+    - listitem:
+      - button "Appearance settings"
+      - text: found by Theme, Look, Preset…
+    - listitem:
+      - button "Keyboard shortcuts settings"
+      - text: found by Shortcuts, Keys, Hotkeys…
+    - listitem:
+      - button "Tips settings"
+      - text: found by Show tips again, Shortcut tips…
+  - button "Open the palette"
+  - paragraph: "Type “theme” in the palette: Set theme… comes first, Appearance settings after it."

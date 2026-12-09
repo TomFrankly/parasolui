@@ -1,0 +1,11 @@
+- 'dialog "Preset: Today"':
+  - combobox "Search presets" [expanded]
+  - listbox "Preset":
+    - group "Preset":
+      - 'option "Today, Solid panes that meet at a line: the theme as it comes." [selected]'
+      - option "Floating glass, The main area floats on a mesh of the theme’s hues, the sidebar on the window beside it; glass menus, a lit top edge."
+      - option "Sidebar vibrancy, Only the sidebar is glass, over a mesh, like a macOS sidebar."
+      - option "Gradient edges, The sidebar sits on the window; the gradient shows round the card and in its rim."
+      - option "Pale sidebar, Panes that meet at a line, with a paler sidebar."
+      - option "Islands, The sidebar, the main area and an open page are each a rounded card on a darker frame, with no lines between them."
+      - option "Deep sidebar, Panes that meet at a line, with a deep sidebar and a dither rising up it."

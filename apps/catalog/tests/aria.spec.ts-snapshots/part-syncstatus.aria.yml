@@ -1,0 +1,75 @@
+- main:
+  - switch "Offline"
+  - text: Offline
+  - switch "Fail saves"
+  - text: Fail saves
+  - heading "Tasks" [level=2]
+  - toolbar "Tasks actions"
+  - toolbar "View":
+    - tablist "Views":
+      - tab "Tasks" [selected]
+    - button "Filter"
+    - button "Sort"
+    - button "Search this view"
+    - button "Settings"
+    - button "More"
+  - grid "Table":
+    - row "Select all rows Task Effort Done Add a property":
+      - columnheader "Select all rows":
+        - checkbox "Select all rows"
+      - columnheader "Task":
+        - button "Task"
+      - columnheader "Effort":
+        - button "Effort"
+      - columnheader "Done":
+        - button "Done"
+      - columnheader "Add a property":
+        - button "Add a property"
+    - row "Move or open the menu for row 1 1 Write the release notes Open 2 h Done":
+      - rowheader "Move or open the menu for row 1 1":
+        - button "Move or open the menu for row 1"
+        - text: ""
+      - gridcell "Write the release notes Open":
+        - text: ""
+        - button "Open"
+      - gridcell "2 h"
+      - gridcell "Done":
+        - checkbox "Done"
+    - row "Move or open the menu for row 2 2 Fix the export button Open 1 h Done":
+      - rowheader "Move or open the menu for row 2 2":
+        - button "Move or open the menu for row 2"
+        - text: ""
+      - gridcell "Fix the export button Open":
+        - text: ""
+        - button "Open"
+      - gridcell "1 h"
+      - gridcell "Done":
+        - checkbox "Done"
+    - row "Move or open the menu for row 3 3 Review the sign-up flow Open 3 h Done":
+      - rowheader "Move or open the menu for row 3 3":
+        - button "Move or open the menu for row 3"
+        - text: ""
+      - gridcell "Review the sign-up flow Open":
+        - text: ""
+        - button "Open"
+      - gridcell "3 h"
+      - gridcell "Done":
+        - checkbox "Done"
+    - row "New row":
+      - gridcell "New row":
+        - button "New row"
+    - row "Count 3 Calculate Calculate":
+      - gridcell
+      - gridcell "Count 3":
+        - button "Count 3"
+      - gridcell "Calculate":
+        - button "Calculate"
+      - gridcell "Calculate":
+        - button "Calculate"
+      - gridcell
+  - separator "Page width"
+  - text: 3 tasks
+  - paragraph:
+    - text: "Change a value and watch the pill and the cell's tick. Fail saves leaves the value with a red corner, and the message offers Retry and Revert. Offline holds the saves and sends them when you switch it back. The real app drops the Offline switch: the tracker follows"
+    - code: connection.online
+    - text: .

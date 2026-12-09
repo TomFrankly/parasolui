@@ -1,0 +1,8 @@
+- dialog /Timer, \d+:\d+/:
+  - slider "Timer length"
+  - textbox "Minutes": /\d+/
+  - textbox "Seconds": /\d+/
+  - button "Start"
+  - button "Cancel"
+  - switch "Play sounds"
+  - text: Play sounds

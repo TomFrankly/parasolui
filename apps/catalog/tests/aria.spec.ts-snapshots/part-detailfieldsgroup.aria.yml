@@ -1,0 +1,37 @@
+- main:
+  - paragraph: In a group
+  - term: Status
+  - definition:
+    - text: Published
+    - button "Copy Status"
+  - term: Date
+  - definition:
+    - text: /May 9, \d+/
+    - button "Copy Date"
+  - heading "Summary" [level=3]
+  - term: Excerpt
+  - definition:
+    - text: A short summary of the post.
+    - button "Copy Excerpt"
+  - term: Featured image
+  - definition:
+    - text: cover.jpg
+    - button "Copy Featured image"
+  - paragraph: On their own
+  - term: Status
+  - definition:
+    - text: Published
+    - button "Copy Status"
+  - term: Date
+  - definition:
+    - text: /May 9, \d+/
+    - button "Copy Date"
+  - heading "Summary" [level=3]
+  - term: Excerpt
+  - definition:
+    - text: A short summary of the post.
+    - button "Copy Excerpt"
+  - term: Featured image
+  - definition:
+    - text: cover.jpg
+    - button "Copy Featured image"

@@ -1,0 +1,6 @@
+- main:
+  - text: Projects
+  - button "Launch plan"
+  - button "Sign-up flow"
+  - button "Billing move"
+  - paragraph: Click a chip to open it; the card is only a preview.

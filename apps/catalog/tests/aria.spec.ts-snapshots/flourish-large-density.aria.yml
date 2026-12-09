@@ -1,0 +1,13 @@
+- main:
+  - radiogroup "Density":
+    - radio "Desktop" [checked]
+    - radio "Large"
+  - button "Filter"
+  - button "Sort"
+  - button "Copy link"
+  - button "New page"
+  - text: Quarterly planning notes Mar 4
+  - group "Sync this page":
+    - text: ""
+    - switch "Sync this page" [checked]
+  - paragraph: At Large, controls and rows are a step bigger and the toolbar's icon-only buttons (Filter, Sort) show their labels. They go back to icons only if the bar runs out of room.

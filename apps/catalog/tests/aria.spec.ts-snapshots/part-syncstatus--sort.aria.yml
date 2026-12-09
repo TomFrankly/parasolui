@@ -1,0 +1,5 @@
+- combobox "Properties" [expanded]
+- listbox "Properties":
+  - option "Task"
+  - option "Effort"
+  - option "Done"

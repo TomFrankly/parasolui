@@ -1,0 +1,14 @@
+- main:
+  - region "Visitors":
+    - heading "Visitors" [level=3]
+    - paragraph: /Nov 1 – Nov \d+/
+    - radiogroup "Period":
+      - radio "7D"
+      - radio "14D"
+      - radio "30D" [checked]
+    - button "Show as table"
+    - text: /\d+,\d+ \d+\.\d+%/
+    - toolbar "Legend":
+      - button "This period" [pressed]
+      - button "Previous period" [pressed]
+    - 'img /Line chart: This period, Previous period, Nov 1 to Nov \d+/': /0 \d+,\d+ Nov 1 Nov 6 Nov \d+ Nov \d+ Nov \d+ Nov \d+/

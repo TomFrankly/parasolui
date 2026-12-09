@@ -1,0 +1,50 @@
+- main:
+  - toolbar "View":
+    - tablist "Views":
+      - tab "Inbox" [selected]
+    - button "Filter"
+    - button "Sort"
+    - button "Search this view"
+    - button "Settings"
+    - button "More"
+  - grid "List":
+    - rowgroup:
+      - 'row /Priya Shah Nov \d+ Subject: Notes from Thursday’s review Thanks for walking us through the new views\. Three things came up that I wanted to write down before I forget\./':
+        - 'gridcell /Priya Shah Nov \d+ Subject: Notes from Thursday’s review Thanks for walking us through the new views\. Three things came up that I wanted to write down before I forget\./'
+      - 'row /Marcus Lee Nov \d+ Subject: Invoice \d+ Attached is the invoice for October\. Let me know if the hours look right to you\./':
+        - 'gridcell /Marcus Lee Nov \d+ Subject: Invoice \d+ Attached is the invoice for October\. Let me know if the hours look right to you\./'
+      - 'row /Ana Ruiz Nov \d+ Subject: Lunch on Friday\? Are you around on Friday\? There’s a new place by the station I’ve been meaning to try\./':
+        - 'gridcell /Ana Ruiz Nov \d+ Subject: Lunch on Friday\? Are you around on Friday\? There’s a new place by the station I’ve been meaning to try\./'
+      - 'row /Tom Becker Nov \d+ Subject: Re: list pane widths At 240px the dates still fit, and the subject cuts cleanly\. I think we can ship it\./':
+        - 'gridcell /Tom Becker Nov \d+ Subject: Re: list pane widths At 240px the dates still fit, and the subject cuts cleanly\. I think we can ship it\./'
+      - 'row /Studio Ops Nov \d+ Subject: Your weekly summary Here’s what happened in your workspace this week: \d+ pages edited, 4 new views\./':
+        - 'gridcell /Studio Ops Nov \d+ Subject: Your weekly summary Here’s what happened in your workspace this week: \d+ pages edited, 4 new views\./'
+      - 'row /Jun Park Nov \d+ Subject: Photos from the offsite Finally got through them all\. The ones from the lake came out especially well\./':
+        - 'gridcell /Jun Park Nov \d+ Subject: Photos from the offsite Finally got through them all\. The ones from the lake came out especially well\./'
+      - row "New":
+        - gridcell "New":
+          - button "New"
+  - separator "Page width"
+  - heading "One line" [level=3]
+  - toolbar "View":
+    - tablist "Views":
+      - tab "This week" [selected]
+    - button "Filter"
+    - button "Sort"
+    - button "Search this view"
+    - button "Settings"
+    - button "More"
+  - grid "List":
+    - rowgroup:
+      - 'row /Send the invoice Due: Nov \d+, \d+ Owner: Marcus/':
+        - 'gridcell /Send the invoice Due: Nov \d+, \d+ Owner: Marcus/'
+      - 'row /Book the offsite room Due: Nov \d+, \d+ Owner: Ana/':
+        - 'gridcell /Book the offsite room Due: Nov \d+, \d+ Owner: Ana/'
+      - 'row /Reply to Priya’s notes Due: Nov \d+, \d+ Owner: Tom/':
+        - 'gridcell /Reply to Priya’s notes Due: Nov \d+, \d+ Owner: Tom/'
+      - 'row /Sort the lake photos Due: Nov \d+, \d+ Owner: Jun/':
+        - 'gridcell /Sort the lake photos Due: Nov \d+, \d+ Owner: Jun/'
+      - row "New":
+        - gridcell "New":
+          - button "New"
+  - separator "Page width"

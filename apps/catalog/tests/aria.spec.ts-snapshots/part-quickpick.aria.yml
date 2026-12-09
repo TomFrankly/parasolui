@@ -1,0 +1,6 @@
+- main:
+  - group "A file with that name exists":
+    - button "Keep both 1"
+    - button "Replace 2"
+    - button "Skip 3"
+  - paragraph: "Click in the box and press 1, 2 or 3. Picked: nothing yet."

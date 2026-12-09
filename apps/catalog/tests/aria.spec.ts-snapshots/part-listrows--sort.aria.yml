@@ -1,0 +1,6 @@
+- combobox "Properties" [expanded]
+- listbox "Properties":
+  - option "From"
+  - option "Subject"
+  - option "Received"
+  - option "Message"

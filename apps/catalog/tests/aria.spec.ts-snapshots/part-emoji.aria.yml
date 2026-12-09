@@ -1,0 +1,5 @@
+- main:
+  - textbox "Page":
+    - paragraph: Type :party or :smile after a space.
+    - paragraph: /The meeting is at \d+:\d+, see https:\/\/example\.com\./
+    - paragraph

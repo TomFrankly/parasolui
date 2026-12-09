@@ -1,0 +1,7 @@
+- menu:
+  - menuitemcheckbox "Focus mode"
+  - menuitemcheckbox "Paper mode"
+  - separator
+  - menuitem "Duplicate"
+  - menuitem "Copy link"
+  - menuitem "Move to trash"

@@ -1,0 +1,12 @@
+- main:
+  - term: Number
+  - definition: /\d+,\d+/
+  - term: Compact
+  - definition: /[\d,.]+[bkmBKM]+/
+  - term: Currency
+  - definition: /\$\d+,\d+/
+  - term: Percent
+  - definition: 3.8%
+  - term: Duration
+  - definition: /[\d,.]+[bkmBKM]+ \d+[hmsp]+/
+  - button "Count again"

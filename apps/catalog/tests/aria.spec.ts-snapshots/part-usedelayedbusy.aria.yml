@@ -1,0 +1,6 @@
+- main:
+  - button /Wait \d+[hmsp]+/
+  - button /Wait \d+[hmsp]+/
+  - button /Wait [\d,.]+[hmsp]+/
+  - text: Shown at once useDelayedBusy
+  - paragraph: "/Press a button\\. The first spinner shows for exactly as long as the wait, so a short one blinks\\. The second shows nothing before \\d+[hmsp]+ and then stays at least \\d+[hmsp]+: the \\d+[hmsp]+ wait shows nothing, the \\d+[hmsp]+ one shows a steady half second instead of a flicker\\./"

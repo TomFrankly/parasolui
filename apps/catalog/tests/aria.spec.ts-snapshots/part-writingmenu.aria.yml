@@ -1,0 +1,165 @@
+- main:
+  - button "More"
+  - text: Focus mode off, Hemingway mode off, Paper mode off, Teleprompter opened 0×
+  - region "Text":
+    - heading "Text" [level=2]
+    - group "Text width":
+      - text: ""
+      - combobox "Text width": Default
+    - group "Text size":
+      - text: ""
+      - combobox "Text size": /\d+ px \(Default\)/
+      - paragraph: The page’s text. Headings grow and shrink with it.
+    - group "Font":
+      - text: ""
+      - 'button "Font: Default"'
+    - group "Line spacing":
+      - text: ""
+      - combobox "Line spacing": Default
+      - paragraph: Room between lines, as a multiple of the text size.
+    - group "Weight":
+      - text: ""
+      - combobox "Weight": Regular
+    - group "Text settings":
+      - text: ""
+      - button "Reset" [disabled]
+      - paragraph: Width, size, font, spacing and weight, back to how they started.
+  - region "View":
+    - heading "View" [level=2]
+    - group "Show toolbar":
+      - text: ""
+      - switch "Show toolbar" [checked]
+      - paragraph: Hidden, it comes back while the pointer is at the top of the page.
+    - group "Show status bar":
+      - text: ""
+      - switch "Show status bar" [checked]
+      - paragraph: Hidden, it comes back while the pointer is at the bottom of the window.
+    - group "Indent guides":
+      - text: ""
+      - switch "Indent guides"
+      - paragraph: A faint line down the left of nested blocks, one for each level.
+  - region "Focus Mode":
+    - heading "Focus Mode" [level=2]
+    - group "Full screen":
+      - text: ""
+      - switch "Full screen"
+      - paragraph: Focus Mode also fills the screen.
+    - group "Hemingway Mode too":
+      - text: ""
+      - switch "Hemingway Mode too"
+      - paragraph: Focus Mode also turns Hemingway Mode on.
+    - group "Show properties":
+      - text: ""
+      - switch "Show properties"
+      - paragraph: The page’s properties stay in Focus Mode.
+  - region "Hemingway Mode":
+    - heading "Hemingway Mode" [level=2]
+    - group "Allow navigation":
+      - text: ""
+      - switch "Allow navigation" [checked]
+      - paragraph: "Off, the cursor stays at the end: no arrow keys, clicks or scrolling back."
+    - group "Allow backspace":
+      - text: ""
+      - switch "Allow backspace" [checked]
+      - paragraph: Off, Backspace and Delete do nothing. Write now, edit later.
+    - group "Dim other paragraphs":
+      - text: ""
+      - switch "Dim other paragraphs" [checked]
+      - paragraph: Every paragraph but the one you’re in fades.
+    - group "Typewriter scrolling":
+      - text: ""
+      - switch "Typewriter scrolling" [checked]
+      - paragraph: The line you’re typing stays at one height on the screen.
+  - region "Paper Mode":
+    - heading "Paper Mode" [level=2]
+    - text: ""
+    - group "Paper Background":
+      - text: ""
+      - 'button "Paper Background: Warm gray"'
+      - paragraph: "The desk behind the page: a color or an image."
+    - group "Paper Color":
+      - text: ""
+      - combobox "Paper Color": White
+    - group "Paper Mode on new pages":
+      - text: ""
+      - switch "Paper Mode on new pages"
+      - paragraph: Pages you haven’t turned it on or off for open in Paper Mode.
+    - group "Motion":
+      - text: ""
+      - switch "Motion" [checked] [disabled]
+      - paragraph: The image moves gently behind the page.
+    - group "Intensity":
+      - text: ""
+      - slider "Intensity" [disabled]
+      - text: /\d+%/
+      - paragraph: How strongly the image warps.
+    - group "Speed":
+      - text: ""
+      - slider "Speed" [disabled]
+      - text: /\d+\.\d+×/
+      - paragraph: How fast the warp drifts.
+    - group "Displacement":
+      - text: ""
+      - slider "Displacement" [disabled]
+      - text: 3.2 px
+      - paragraph: How far the warp moves the image.
+    - group "Noise scale":
+      - text: ""
+      - slider "Noise scale" [disabled]
+      - text: /\d+\.\d+/
+      - paragraph: Higher is a finer, busier warp.
+    - group "Vignette":
+      - text: ""
+      - slider "Vignette" [disabled]
+      - text: /\d+%/
+      - paragraph: Darkens the corners.
+    - group "Frame rate limit":
+      - text: ""
+      - slider "Frame rate limit" [disabled]
+      - text: /\d+ fps/
+      - paragraph: Frames a second at most. Lower saves battery.
+    - group "Resolution":
+      - text: ""
+      - slider "Resolution" [disabled]
+      - text: /\d+%/
+      - paragraph: A share of the screen’s resolution. Lower is faster.
+    - group "Motion effects":
+      - text: ""
+      - button "Reset" [disabled]
+      - paragraph: Intensity, speed and the rest, back to how they started.
+  - region "Teleprompter":
+    - heading "Teleprompter" [level=2]
+    - group "Scrolling":
+      - text: ""
+      - combobox "Scrolling": Auto
+      - paragraph: Auto scrolls on its own. Manual steps one part at a time with the arrow keys.
+    - group "Speed":
+      - text: ""
+      - combobox "Speed": /\d+/
+      - paragraph: How fast the text scrolls. ↑ and ↓ change it while it plays.
+    - group "Text size":
+      - text: ""
+      - combobox "Text size": /\d+ px/
+    - group "Split by":
+      - text: ""
+      - combobox "Split by": Block
+      - paragraph: What one step is in Manual, and what dims around it.
+    - group "Text color":
+      - text: ""
+      - combobox "Text color": White
+    - group "Block spacing":
+      - text: ""
+      - combobox "Block spacing": Default
+      - paragraph: Room between one part and the next. Default is half a line.
+    - group "Reading line position":
+      - text: ""
+      - combobox "Reading line position": A third down
+      - paragraph: How far down the window you read. Each part’s first line stops there.
+    - group "Dim other blocks":
+      - text: ""
+      - switch "Dim other blocks" [checked]
+      - paragraph: In Manual, everything but the part you’re on fades.
+    - group "Mirror":
+      - text: ""
+      - switch "Mirror"
+      - paragraph: Flips the text left to right, for a teleprompter’s glass.

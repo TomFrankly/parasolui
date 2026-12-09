@@ -1,0 +1,10 @@
+- main:
+  - button "Archive 3 links"
+  - button "Archive 1 link"
+  - button "Star a link"
+  - button "Undo" [disabled]
+  - button "Redo" [disabled]
+  - paragraph: 0 archived, 0 starred
+  - list "History":
+    - listitem:
+      - button "Start"

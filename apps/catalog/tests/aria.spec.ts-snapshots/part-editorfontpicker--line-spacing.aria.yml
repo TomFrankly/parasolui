@@ -1,0 +1,8 @@
+- listbox:
+  - option "Default" [selected]
+  - option /\d+\.\d+/
+  - option /\d+\.\d+/
+  - option /\d+\.\d+/
+  - option /\d+\.\d+/
+  - option /\d+\.\d+/
+  - option /\d+\.\d+/

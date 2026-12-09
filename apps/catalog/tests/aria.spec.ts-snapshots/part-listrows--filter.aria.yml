@@ -1,0 +1,8 @@
+- combobox "Properties" [expanded]
+- listbox "Properties":
+  - option "From"
+  - option "Subject"
+  - option "Received"
+  - option "Message"
+  - option "Photo"
+  - option "Add advanced filter"

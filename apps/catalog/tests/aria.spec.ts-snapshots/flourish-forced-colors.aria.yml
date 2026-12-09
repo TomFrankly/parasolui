@@ -1,0 +1,17 @@
+- main:
+  - switch "Edges for forced colors" [checked]
+  - text: Edges for forced colors
+  - radiogroup "Layout":
+    - radio "Table"
+    - radio "Board" [checked]
+    - radio "List"
+  - tablist:
+    - tab "Properties"
+    - tab "Content" [selected]
+  - listbox "Pages":
+    - option "Roadmap"
+    - option "Launch plan" [selected]
+    - option "Notes"
+  - option "Write the brief" [selected]
+  - option "Launch checklist"
+  - paragraph: Windows contrast themes repaint every fill in one background color and drop shadows, so a chosen segment, tab, row or card looks like the rest. The kit draws an edge in the system's Highlight color on whatever is selected, a thin one on a hovered or highlighted item, and outlines menus, popovers, dialogs and toasts. The box is painted the way forced colors paint it; off shows it without those edges.

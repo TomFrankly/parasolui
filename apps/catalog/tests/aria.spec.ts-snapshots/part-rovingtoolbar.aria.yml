@@ -1,0 +1,12 @@
+- main:
+  - switch "One Tab stop" [checked]
+  - text: One Tab stop
+  - toolbar "Format":
+    - button "Bold"
+    - button "Italic"
+    - button "Link"
+    - button "Comment"
+    - 'button "Layout: List"'
+    - searchbox "Find in page"
+    - button "Share"
+  - paragraph: Tab in, then use ← → Home End.

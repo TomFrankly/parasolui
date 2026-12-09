@@ -1,0 +1,35 @@
+- main:
+  - list "Lines":
+    - listitem: 1 the over seven the
+    - listitem: 2 fox dog watch tree quick a bright old river jumps while
+    - listitem: 3 a bright old river jumps while from near brown lazy owls oak the over seven the the fox
+    - listitem: 4 while from near brown lazy owls oak the over seven the the fox dog watch tree quick a bright old river jumps while from near
+    - listitem: 5 owls oak the over seven the the fox dog
+    - listitem: 6 the the fox dog watch tree quick a bright old river jumps while from near brown
+    - listitem: 7 tree quick a bright old river jumps while from near brown lazy owls oak the over seven the the fox dog watch tree
+    - listitem: 8 river jumps while from near brown lazy
+    - listitem: 9 brown lazy owls oak the over seven the the fox dog watch tree quick
+    - listitem: /\d+ over seven the the fox dog watch tree quick a bright old river jumps while from near brown lazy owls oak/
+    - listitem: /\d+ dog watch tree quick a/
+    - listitem: /\d+ bright old river jumps while from near brown lazy owls oak the/
+    - listitem: /\d+ from near brown lazy owls oak the over seven the the fox dog watch tree quick a bright old/
+    - listitem: /\d+ oak the over seven the the fox dog watch tree quick a bright old river jumps while from near brown lazy owls oak the over seven/
+    - listitem: /\d+ the fox dog watch tree quick a bright old river/
+    - listitem: /\d+ quick a bright old river jumps while from near brown lazy owls oak the over seven the/
+    - listitem: /\d+ jumps while from near brown lazy owls oak the over seven the the fox dog watch tree quick a bright old river jumps while/
+    - listitem: /\d+ lazy owls oak the over seven the the/
+    - listitem: /\d+ seven the the fox dog watch tree quick a bright old river jumps while from/
+    - listitem: /\d+ watch tree quick a bright old river jumps while from near brown lazy owls oak the over seven the the fox dog/
+    - listitem: /\d+ old river jumps while from near/
+    - listitem: /\d+ near brown lazy owls oak the over seven the the fox dog watch/
+    - listitem: /\d+ the over seven the the fox dog watch tree quick a bright old river jumps while from near brown lazy/
+    - listitem: /\d+ fox dog watch tree/
+    - listitem: /\d+ a bright old river jumps while from near brown lazy owls/
+    - listitem: /\d+ while from near brown lazy owls oak the over seven the the fox dog watch tree quick a/
+    - listitem: /\d+ owls oak the over seven the the fox dog watch tree quick a bright old river jumps while from near brown lazy owls oak the/
+    - listitem: /\d+ the the fox dog watch tree quick a bright/
+    - listitem: /\d+ tree quick a bright old river jumps while from near brown lazy owls oak the over/
+    - listitem: /\d+ river jumps while from near brown lazy owls oak the over seven the the fox dog watch tree quick a bright old river/
+    - listitem: /\d+ brown lazy owls oak the over seven/
+  - button "Find"
+  - paragraph: /\d+ of \d+,\d+ lines are in the page\. Click the list and press ⌘F, or Find\./

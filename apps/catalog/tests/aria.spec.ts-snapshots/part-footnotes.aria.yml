@@ -1,0 +1,10 @@
+- main:
+  - textbox "Page":
+    - paragraph:
+      - text: Grids save as you type.
+      - superscript: "1"
+      - text: Rows can hold pages of their own.
+      - superscript: "2"
+    - paragraph: Put the caret after a word and press ⌘⇧8, or type [^note].
+    - button "Back to reference 1"
+    - button "Back to reference 2"

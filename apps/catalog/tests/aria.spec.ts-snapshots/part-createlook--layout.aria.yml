@@ -1,0 +1,5 @@
+- listbox:
+  - option "Flush" [selected]
+  - option "Floating"
+  - option "Inset"
+  - option "Islands"

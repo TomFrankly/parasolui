@@ -1,0 +1,18 @@
+- main:
+  - table:
+    - rowgroup:
+      - row /Visitors Visitors over the last \d+ days \d+,\d+/:
+        - cell "Visitors"
+        - cell /Visitors over the last \d+ days/:
+          - img /Visitors over the last \d+ days/
+        - cell /\d+,\d+/
+      - row /Returning Returning over the last \d+ days \d+,\d+/:
+        - cell "Returning"
+        - cell /Returning over the last \d+ days/:
+          - img /Returning over the last \d+ days/
+        - cell /\d+,\d+/
+      - row /Errors Errors over the last \d+ days 2/:
+        - cell "Errors"
+        - cell /Errors over the last \d+ days/:
+          - img /Errors over the last \d+ days/
+        - cell "2"

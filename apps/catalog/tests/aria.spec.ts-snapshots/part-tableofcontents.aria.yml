@@ -1,0 +1,55 @@
+- main:
+  - radiogroup "Side":
+    - radio "Left" [checked]
+    - radio "Right"
+  - article:
+    - heading "Goal" [level=2]
+    - paragraph: A paragraph about goal, long enough to give the page some height to scroll through.
+    - heading "Where it stands" [level=2]
+    - paragraph: A paragraph about where it stands, long enough to give the page some height to scroll through.
+    - heading "Built" [level=3]
+    - paragraph: More about built. The rail marks this heading while it's the one being read.
+    - heading "Waiting on a pick" [level=3]
+    - paragraph: More about waiting on a pick. The rail marks this heading while it's the one being read.
+    - heading "Decisions" [level=2]
+    - paragraph: A paragraph about decisions, long enough to give the page some height to scroll through.
+    - heading "Menu check" [level=3]
+    - paragraph: More about menu check. The rail marks this heading while it's the one being read.
+    - heading "Tooltip color" [level=3]
+    - paragraph: More about tooltip color. The rail marks this heading while it's the one being read.
+    - heading "Board card inset" [level=3]
+    - paragraph: More about board card inset. The rail marks this heading while it's the one being read.
+    - heading "Paper cuts" [level=2]
+    - paragraph: A paragraph about paper cuts, long enough to give the page some height to scroll through.
+    - heading "Data views" [level=3]
+    - paragraph: More about data views. The rail marks this heading while it's the one being read.
+    - heading "Page editor" [level=3]
+    - paragraph: More about page editor. The rail marks this heading while it's the one being read.
+    - heading "Done" [level=2]
+    - paragraph: A paragraph about done, long enough to give the page some height to scroll through.
+  - navigation "Table of contents":
+    - list:
+      - listitem:
+        - button "Goal"
+      - listitem:
+        - button "Where it stands"
+      - listitem:
+        - button "Built"
+      - listitem:
+        - button "Waiting on a pick"
+      - listitem:
+        - button "Decisions"
+      - listitem:
+        - button "Menu check"
+      - listitem:
+        - button "Tooltip color"
+      - listitem:
+        - button "Board card inset"
+      - listitem:
+        - button "Paper cuts"
+      - listitem:
+        - button "Data views"
+      - listitem:
+        - button "Page editor"
+      - listitem:
+        - button "Done"

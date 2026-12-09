@@ -1,0 +1,3 @@
+- main:
+  - button "Hide Status Bar"
+  - text: /The page\. Its text gets the status bar’s room while the bar is hidden\. \d+ words Saved/

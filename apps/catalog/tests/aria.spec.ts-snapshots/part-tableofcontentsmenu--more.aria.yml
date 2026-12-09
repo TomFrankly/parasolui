@@ -1,0 +1,4 @@
+- menu:
+  - menuitem "Duplicate"
+  - separator
+  - menuitem "Table of contents"

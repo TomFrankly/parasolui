@@ -1,0 +1,3 @@
+- main:
+  - button "Open the list"
+  - paragraph: "Open it with the keyboard: focus is on Inbox but nothing is lit until you press ↓, which shows the row; the next ↓ moves."
