@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { fixmeKnown } from './fixme'
+import { markKnown } from './known'
 import { appPages } from './app-pages'
 
 /**
@@ -58,5 +58,4 @@ for (const [name, url] of PAGES) {
 	})
 }
 
-// Tests here that fail on main today, each with its issue (fixme.ts).
-fixmeKnown()
+markKnown()

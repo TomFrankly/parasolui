@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { fixmeKnown } from './fixme'
+import { markKnown } from './known'
 import { sweepBar } from '../../../packages/checks/src/bar-sweep.mjs'
 
 // Rule 58 with the reusable sweep (@parasolui/checks/bar-sweep): the fitBar example's bar, from
@@ -38,5 +38,4 @@ for (const k of kitBars) {
 	})
 }
 
-// Tests here that fail on main today, each with its issue (fixme.ts).
-fixmeKnown()
+markKnown()

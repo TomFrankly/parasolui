@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { fixmeKnown } from './fixme'
+import { markKnown } from './known'
 
 // The format bar in a real browser: it waits for the selection to settle (never while the
 // mouse is down, 200ms after it comes up), pressing its buttons keeps the selection, a mark shows
@@ -147,5 +147,4 @@ test('the block menu’s Color gives a block a text color or a background, one r
 	expect(await target.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)')
 })
 
-// Tests here that fail on main today, each with its issue (fixme.ts).
-fixmeKnown()
+markKnown()

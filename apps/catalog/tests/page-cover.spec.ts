@@ -4,7 +4,7 @@
 // → Page cover) it's cropped on the same focal point. The picker's Upload tab takes a file, so
 // Commons isn't called.
 import { expect, test, type Page } from '@playwright/test'
-import { fixmeKnown } from './fixme'
+import { markKnown } from './known'
 import { STARTER } from './views-helpers'
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
@@ -108,5 +108,4 @@ test('a page cover and its framing are still there after a reload', async ({ pag
 	await expect(page.getByTestId('item-page').getByTestId('page-hero-img')).toHaveAttribute('style', style!)
 })
 
-// Tests here that fail on main today, each with its issue (fixme.ts).
-fixmeKnown()
+markKnown()

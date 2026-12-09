@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { fixmeKnown } from './fixme'
+import { markKnown } from './known'
 import { eachOpened, exampleIds, opened } from './examples'
 
 // Every example, alone (#/solo/<entry id>): it draws, anything in it that opens opens on screen
@@ -45,5 +45,4 @@ for (const id of exampleIds) {
 	})
 }
 
-// Tests here that fail on main today, each with its issue (fixme.ts).
-fixmeKnown()
+markKnown()

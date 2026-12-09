@@ -2,7 +2,7 @@
 // with wheel zoom and the scrubbable zoom %, the picture picker (sources, card ⋯ menus, Look
 // closer keeping the picker open) and the Info menu. Commons is mocked: no network.
 import { expect, test, type Page } from '@playwright/test'
-import { fixmeKnown } from './fixme'
+import { markKnown } from './known'
 
 const COMMONS_REPLY = {
 	query: {
@@ -299,5 +299,4 @@ test('Reposition, zoomed in: a click glides the focal point to what was clicked,
 	expect(Math.abs((await focusX(page)) - mid)).toBeLessThan(3)
 })
 
-// Tests here that fail on main today, each with its issue (fixme.ts).
-fixmeKnown()
+markKnown()

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { fixmeKnown } from './fixme'
+import { markKnown } from './known'
 import { STARTER } from './views-helpers'
 
 async function open(page: Page, name?: string) {
@@ -118,5 +118,4 @@ test('All features shows the Screenshot column, and saved views get it once', as
 	await expect(page.getByTestId('header-screenshot')).toHaveCount(0)
 })
 
-// Tests here that fail on main today, each with its issue (fixme.ts).
-fixmeKnown()
+markKnown()

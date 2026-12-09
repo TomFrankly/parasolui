@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { fixmeKnown } from './fixme'
+import { markKnown } from './known'
 
 // The page editor on long pages: opens `#/editor-bench` at 1k blocks (and 5k and 20k with
 // EDITOR_BENCH=1), runs its steps and prints the times (median / 95th percentile, ms). The budgets
@@ -39,5 +39,4 @@ for (const n of SIZES) {
 	})
 }
 
-// Tests here that fail on main today, each with its issue (fixme.ts).
-fixmeKnown()
+markKnown()

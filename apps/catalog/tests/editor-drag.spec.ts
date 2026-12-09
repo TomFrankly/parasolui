@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { fixmeKnown } from './fixme'
+import { markKnown } from './known'
 
 // A grip drag with the real pointer (rule 81's example, alone): the ghost that
 // follows the pointer, the depth picked by moving sideways, Alt to duplicate, a drop into a quote.
@@ -177,5 +177,4 @@ test('a tall drag is cut, its bottom faded, with a count of the blocks below the
 	await expect(ghost(page)).toHaveCount(0)
 })
 
-// Tests here that fail on main today, each with its issue (fixme.ts).
-fixmeKnown()
+markKnown()

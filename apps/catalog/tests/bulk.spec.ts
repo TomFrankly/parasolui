@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { fixmeKnown } from './fixme'
+import { markKnown } from './known'
 import { STARTER } from './views-helpers'
 
 // Several rows at once: the bulk bar over the toolbar, Edit property in every row menu, box selection in every layout.
@@ -106,5 +106,4 @@ for (const [view, item] of [
 	})
 }
 
-// Tests here that fail on main today, each with its issue (fixme.ts).
-fixmeKnown()
+markKnown()

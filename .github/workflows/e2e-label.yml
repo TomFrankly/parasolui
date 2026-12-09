@@ -15,6 +15,6 @@ jobs:
     uses: ./.github/workflows/playwright.yml
     with:
       tier: full
-      projects: smoke rest
-      shards: 8
-      shard-list: '[1,2,3,4,5,6,7,8]'
+      projects: a11y smoke rest
+      shards: 10
+      shard-list: '[1,2,3,4,5,6,7,8,9,10]'

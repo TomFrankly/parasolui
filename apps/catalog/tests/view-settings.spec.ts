@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { fixmeKnown } from './fixme'
+import { markKnown } from './known'
 import { settingsPage } from './views-helpers'
 
 async function openView(page: Page, name: string) {
@@ -196,5 +196,4 @@ test('Manual lets you drag the groups into order', async ({ page }) => {
 	await expect.poll(async () => { const s = await shown(); return want.filter((k) => s.includes(k)) }).toEqual(await shown())
 })
 
-// Tests here that fail on main today, each with its issue (fixme.ts).
-fixmeKnown()
+markKnown()

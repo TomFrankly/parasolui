@@ -1,10 +1,8 @@
-# The catalog's Playwright specs (apps/catalog/tests) in three tiers, so pull requests stay fast:
-#   - every pull request: the smoke tier (every example loads, passes axe, keeps its ARIA
-#     snapshot and follows its keyboard patterns). `e2e-smoke` sums up its shards.
-#   - every push to main, and a pull request labeled `full-e2e`: the full suite (smoke + rest).
-#   - nightly: the slow specs (leaks, perf budgets, the editor bench).
-# The tiers are projects in apps/catalog/playwright.config.ts; playwright.yml runs one of them.
-# Adding the `full-e2e` label to an open pull request runs the full suite at once (e2e-label.yml).
+# The catalog's Playwright specs in tiers, so pull requests stay fast. The tiers are projects in
+# apps/catalog/playwright.config.ts, and playwright.yml runs one across shards.
+#   - every pull request: a11y and smoke; `e2e-smoke` sums them up.
+#   - every push to main, and a pull request labeled `full-e2e`: a11y, smoke and rest.
+#   - nightly: slow (leaks, perf budgets, the editor bench), and every test in tests/known.ts.
 name: E2E
 on:
   pull_request:
@@ -17,37 +15,68 @@ permissions:
   contents: read
 concurrency:
   group: e2e-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
+  known-list:
+    name: known.ts names real tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts --no-fund
+      - name: Every key in tests/known.ts matches a test
+        working-directory: apps/catalog
+        env:
+          E2E_KNOWN_CHECK: '1'
+        run: npx playwright test --list --reporter=./tests/known-reporter.ts
+  a11y:
+    if: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'full-e2e') }}
+    uses: ./.github/workflows/playwright.yml
+    with:
+      tier: a11y
+      projects: a11y
+      shards: 4
+      shard-list: '[1,2,3,4]'
+      timeout: 15
   smoke:
-    if: ${{ github.event_name == 'pull_request' }}
+    if: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'full-e2e') }}
     uses: ./.github/workflows/playwright.yml
     with:
       tier: smoke
       projects: smoke
-      shards: 6
-      shard-list: '[1,2,3,4,5,6]'
+      shards: 5
+      shard-list: '[1,2,3,4,5]'
       timeout: 15
-  e2e-smoke:
-    if: ${{ always() && github.event_name == 'pull_request' }}
-    needs: smoke
-    runs-on: ubuntu-latest
-    timeout-minutes: 2
-    steps:
-      - name: Every smoke shard passed
-        env:
-          RESULT: ${{ needs.smoke.result }}
-        run: |
-          echo "smoke: $RESULT"
-          test "$RESULT" = success
   full:
     if: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'full-e2e')) }}
     uses: ./.github/workflows/playwright.yml
     with:
       tier: full
-      projects: smoke rest
-      shards: 8
-      shard-list: '[1,2,3,4,5,6,7,8]'
+      projects: a11y smoke rest
+      shards: 10
+      shard-list: '[1,2,3,4,5,6,7,8,9,10]'
+  e2e-smoke:
+    if: ${{ always() && github.event_name == 'pull_request' }}
+    needs: [known-list, a11y, smoke, full]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: known-list passed, and a11y and smoke passed (or full did, with the label)
+        env:
+          KNOWN: ${{ needs.known-list.result }}
+          A11Y: ${{ needs.a11y.result }}
+          SMOKE: ${{ needs.smoke.result }}
+          FULL: ${{ needs.full.result }}
+        run: |
+          echo "known-list: $KNOWN, a11y: $A11Y, smoke: $SMOKE, full: $FULL"
+          test "$KNOWN" = success
+          test "$FULL" = success || { test "$A11Y" = success && test "$SMOKE" = success; }
   slow:
     if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
     uses: ./.github/workflows/playwright.yml
@@ -59,3 +88,15 @@ jobs:
       # Leak counts and perf budgets measure the page, so fewer pages share a runner.
       workers: 2
       timeout: 45
+  # Runs only the tests in tests/known.ts, unmarked; the step summary lists the ones that passed.
+  known:
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+    uses: ./.github/workflows/playwright.yml
+    with:
+      tier: known
+      projects: a11y smoke rest slow
+      shards: 3
+      shard-list: '[1,2,3]'
+      workers: 2
+      known: only
+      timeout: 30

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { fixmeKnown } from './fixme'
+import { markKnown } from './known'
 
 // Survives 200% text (flourish 45, WCAG 1.4.4): the parts that hold labels and values, alone
 // (#/solo/<id>) in a 360px box with the page's text at 200%, as Chrome's font size setting makes
@@ -47,5 +47,4 @@ for (const id of PARTS) {
 	})
 }
 
-// Tests here that fail on main today, each with its issue (fixme.ts).
-fixmeKnown()
+markKnown()

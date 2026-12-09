@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { fixmeKnown } from './fixme'
+import { markKnown } from './known'
 import { STARTER } from './views-helpers'
 
 /**
@@ -139,5 +139,4 @@ test('rule 96’s example: the card opens its page, and the page’s picture ope
 	await expect(page.getByTestId('rule96-dont-page')).toHaveCount(0)
 })
 
-// Tests here that fail on main today, each with its issue (fixme.ts).
-fixmeKnown()
+markKnown()

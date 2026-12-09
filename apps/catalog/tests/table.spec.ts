@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { fixmeKnown } from './fixme'
+import { markKnown } from './known'
 import { expect, test, type Page } from '@playwright/test'
 import { pickLayout, settingsPage } from './views-helpers'
 
@@ -423,5 +423,4 @@ test('a panel button with a count passes axe and says what the count means', asy
 	expect(violations.map((v) => v.id)).toEqual([])
 })
 
-// Tests here that fail on main today, each with its issue (fixme.ts).
-fixmeKnown()
+markKnown()

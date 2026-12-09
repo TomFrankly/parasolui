@@ -1,7 +1,5 @@
-# One tier of the catalog's Playwright specs (apps/catalog/tests), split across runners with
-# --shard. Called by e2e.yml and e2e-label.yml; each tier is a project in
-# apps/catalog/playwright.config.ts. The specs run against the catalog's dev server, which the
-# config starts: a production build doesn't draw #/solo/ pages yet (#27).
+# One tier of the catalog's Playwright specs, split across runners with --shard. The specs run
+# against the dev server the config starts, because a production build doesn't draw #/solo/ pages.
 name: Playwright
 on:
   workflow_call:
@@ -30,6 +28,10 @@ on:
         description: Minutes a runner may take
         type: number
         default: 20
+      known:
+        description: E2E_KNOWN for tests/known.ts (empty, run or only)
+        type: string
+        default: ''
 permissions:
   contents: read
 jobs:
@@ -52,8 +54,10 @@ jobs:
           PROJECTS: ${{ inputs.projects }}
           SHARD: ${{ matrix.shard }}/${{ inputs.shards }}
           WORKERS: ${{ inputs.workers }}
+          E2E_KNOWN: ${{ inputs.known }}
         run: npx playwright test $(printf -- '--project=%s ' $PROJECTS) --shard="$SHARD" --workers="$WORKERS"
-      - if: ${{ failure() }}
+      # The report keeps the first attempt's trace, so upload it when a test passed only on retry too.
+      - if: ${{ failure() || hashFiles('apps/catalog/test-results/flaky.txt') != '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-report-${{ inputs.tier }}-${{ matrix.shard }}

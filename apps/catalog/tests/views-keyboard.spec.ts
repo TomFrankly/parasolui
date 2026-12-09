@@ -5,7 +5,7 @@
 // the sidebar puts focus in it, and a key pressed while focus is nowhere goes to the first view in
 // reading order (a source that can't add rows, as the ViewHost example's Journal, too).
 import { expect, test, type Page } from '@playwright/test'
-import { fixmeKnown } from './fixme'
+import { markKnown } from './known'
 import { STARTER } from './views-helpers'
 
 async function fresh(page: Page) {
@@ -378,5 +378,4 @@ test.describe('ViewHost on its own, with no app keys (part:viewhost)', () => {
 	})
 })
 
-// Tests here that fail on main today, each with its issue (fixme.ts).
-fixmeKnown()
+markKnown()

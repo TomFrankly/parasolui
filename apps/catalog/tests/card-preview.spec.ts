@@ -3,7 +3,7 @@
 // Center peek, Full page), Notion's. The sample rows have pages (sampleBodies). Saving to the
 // catalog's data is stopped, so a run leaves nothing behind.
 import { expect, test, type Page } from '@playwright/test'
-import { fixmeKnown } from './fixme'
+import { markKnown } from './known'
 import { STARTER, settingsPage } from './views-helpers'
 
 async function gallery(page: Page) {
@@ -147,5 +147,4 @@ test('Open pages in: Center peek opens a dialog over the view, Full page in its 
 	await expect(page.locator('.dv-full [data-testid="item-page"]')).toBeVisible()
 })
 
-// Tests here that fail on main today, each with its issue (fixme.ts).
-fixmeKnown()
+markKnown()

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { fixmeKnown } from './fixme'
+import { markKnown } from './known'
 // @ts-expect-error plain JS, no types
 import { checkPattern, checkPopup, patternOf } from '../../../packages/checks/src/pattern.mjs'
 import known from './patterns-known.json' with { type: 'json' }
@@ -13,7 +13,7 @@ import { exampleIds, remount } from './examples'
 //
 // patterns-known.json lists problems we know about (`match` is part of the
 // problem's text). One not on it fails; so does a listed one that's gone, unless it's marked
-// `intermittent`: those show up in some runs and not others (#39), so only their presence is allowed.
+// `intermittent`: those show up in some runs and not others, so only their presence is allowed.
 
 const PER_KIND = 3
 const KINDS: { kind: string; selector: string }[] = [
@@ -59,5 +59,4 @@ for (const id of exampleIds.filter((id) => !id.startsWith('theme:'))) {
 	})
 }
 
-// Tests here that fail on main today, each with its issue (fixme.ts).
-fixmeKnown()
+markKnown()

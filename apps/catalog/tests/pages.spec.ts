@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { fixmeKnown } from './fixme'
+import { markKnown } from './known'
 import { pickLayout } from './views-helpers'
 
 async function openView(page: Page, name: string) {
@@ -216,5 +216,4 @@ test('an empty view shows Add row in place of an empty message', async ({ page }
 	await expect(page.getByTestId('new-row')).toContainText('New row')
 })
 
-// Tests here that fail on main today, each with its issue (fixme.ts).
-fixmeKnown()
+markKnown()

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { fixmeKnown } from './fixme'
+import { markKnown } from './known'
 import { eachOpened, exampleIds, opened } from './examples'
 
 // Every example, alone (#/solo/<entry id>): its accessibility tree as it loads, and the tree of
@@ -7,9 +7,7 @@ import { eachOpened, exampleIds, opened } from './examples'
 // or a state shows up as a diff to review; `npm run test:aria -- --update-snapshots` takes it.
 // Theme previews are left out: a theme changes how things look, not the tree. The clock is
 // pinned, so an example that shows today (the calendar) reads the same on any day.
-// The snapshots are recorded on Linux, where CI runs them. A few differ on macOS (key names
-// follow the OS, and example code shows the checkout's absolute path: #40), so record changes
-// on Linux too, for example in Playwright's Docker image.
+// Key names follow the OS, so record snapshots on Linux, as CI runs (Playwright's Docker image).
 
 const DAY = new Date('2026-06-15T12:00:00')
 
@@ -38,5 +36,4 @@ for (const id of exampleIds.filter((id) => !id.startsWith('theme:'))) {
 	})
 }
 
-// Tests here that fail on main today, each with its issue (fixme.ts).
-fixmeKnown()
+markKnown()

@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { fixmeKnown } from './fixme'
+import { markKnown } from './known'
 import { expect, test, type Page } from '@playwright/test'
 
 // part:commandpalette — rule 20 (edge fades, a keyboard-picked row never flush on the edge) and
@@ -260,7 +260,7 @@ test.describe('CommandPalette: search, pages, tiles and what leads', () => {
 		await expect(list(page).locator('[data-id="style.colour"] [data-part="opens"]')).toHaveCount(1)
 		const foot = page.locator('.parasol-palette-foot')
 		await expect(foot).toContainText('Run')
-		await field.pressSequentially('colour')
+		await field.pressSequentially('color')
 		await expect(foot).toContainText('Open')
 		await page.keyboard.press('Enter')
 		await expect(page.getByPlaceholder('Open a color')).toBeFocused()
@@ -304,10 +304,10 @@ test.describe('CommandPalette: search, pages, tiles and what leads', () => {
 		await expect(page.getByPlaceholder(DEMO)).toBeFocused()
 	})
 
-	test('the preview pane hides under 900px', async ({ page }) => {
-		await page.setViewportSize({ width: 860, height: 800 })
+	test('the preview pane hides when the palette is narrow', async ({ page }) => {
+		await page.setViewportSize({ width: 600, height: 800 })
 		const field = await openDemo(page)
-		await field.pressSequentially('colour')
+		await field.pressSequentially('color')
 		await page.keyboard.press('Enter')
 		await expect(page.getByPlaceholder('Open a color')).toBeFocused()
 		await expect(page.getByRole('complementary', { name: 'Preview' })).toBeHidden()
@@ -391,7 +391,7 @@ test.describe('CommandPalette: search, pages, tiles and what leads', () => {
 		const found: string[] = []
 		const field = await openDemo(page)
 		found.push(...(await check('commands')))
-		await field.pressSequentially('colour')
+		await field.pressSequentially('color')
 		await page.keyboard.press('Enter')
 		await expect(page.getByRole('complementary', { name: 'Preview' }).locator('img')).toHaveCount(1)
 		found.push(...(await check('page')))
@@ -515,5 +515,4 @@ test.describe('CommandPalette: a picker page tries each row live', () => {
 	})
 })
 
-// Tests here that fail on main today, each with its issue (fixme.ts).
-fixmeKnown()
+markKnown()

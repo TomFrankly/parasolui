@@ -4,5 +4,5 @@
     - text: "Every hue: its dot, a Tag in it, and its text color. A part with a"
     - code: hue
     - text: prop takes one of these names.
-  - code: "import Tag from \"/home/runner/work/parasolui/parasolui/packages/ui/src/components/tag/tag.svelte\"; import { HUES } from '@parasolui/tokens/hues' let hue: Hue = 'teal' <Tag {hue} label=\"Design\" />"
+  - code: "import { Tag, type Hue } from '@parasolui/ui/tag' import { HUES } from '@parasolui/tokens/hues' let hue: Hue = 'teal' <Tag {hue} label=\"Design\" />"
   - button "Copy the code"

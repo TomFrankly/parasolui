@@ -5,5 +5,5 @@
   - link "v2.4":
     - /url: "#/part/part:badgevariants"
   - paragraph: The “v2.4” link is a plain anchor wearing Badge’s classes. Pick a variant, then hover the link.
-  - code: "import { badgeVariants } from \"/home/runner/work/parasolui/parasolui/packages/ui/src/components/badge/badge.variants.js\"; <a class={badgeVariants({ variant: 'secondary' })} href=\"/releases\">v2.4</a>"
+  - code: "import { badgeVariants } from '@parasolui/ui/badge' <a class={badgeVariants({ variant: 'secondary' })} href=\"/releases\">v2.4</a>"
   - button "Copy the code"

@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { fixmeKnown } from './fixme'
+import { markKnown } from './known'
 import { expect, test, type Page } from '@playwright/test'
 import known from './a11y-known.json' with { type: 'json' }
 import { eachOpened, exampleIds } from './examples'
@@ -37,5 +37,4 @@ for (const id of exampleIds) {
 	})
 }
 
-// Tests here that fail on main today, each with its issue (fixme.ts).
-fixmeKnown()
+markKnown()
