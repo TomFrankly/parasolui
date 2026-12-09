@@ -133,3 +133,50 @@ export async function countBlankFrames(page: Page, selector: string) {
 			return { all: tally.all, blank: tally.blank }
 		})
 }
+
+/** Waits for every animation that ends (a reorder's glide, a chevron's turn) to finish. */
+export async function settled(page: Page) {
+	await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== 'running' || animation.effect?.getComputedTiming().endTime === Infinity))
+}
+
+/** Folds and unfolds each group in turn and lists each heading that didn't stay put or, below a stacked group, didn't move by exactly the height of the rows it shows. */
+export async function headingShifts(headings: Locator) {
+	const page = headings.page()
+	const corners = async () => {
+		await settled(page)
+		return headings.evaluateAll((els) => els.map((el) => ({ left: Math.round(el.getBoundingClientRect().left), top: Math.round(el.getBoundingClientRect().top) })))
+	}
+	// From the first row under a heading to the last, before the next heading: what folding takes away.
+	const shownHeights = () =>
+		headings.evaluateAll((els) =>
+			els.map((head, index) => {
+				const nextHead = els[index + 1]
+				const boxes = [...document.querySelectorAll('[role="row"]')]
+					.filter((row) => !head.contains(row) && head.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING && (!nextHead || nextHead.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_PRECEDING))
+					.map((row) => row.getBoundingClientRect())
+				return boxes.length ? Math.round(Math.max(...boxes.map((box) => box.bottom)) - Math.min(...boxes.map((box) => box.top))) : 0
+			}),
+		)
+	const open = await corners()
+	const shown = await shownHeights()
+	const stacked = open.every((corner, index) => index === 0 || corner.top > open[index - 1].top)
+	const shifts: string[] = []
+	const roundingSlack = 1
+	const compare = async (state: string, group: number, shift: number) => {
+		for (const [index, corner] of (await corners()).entries()) {
+			const below = index > group
+			if (below && !stacked) continue
+			const want = { left: open[index].left, top: open[index].top - (below ? shift : 0) }
+			if (Math.abs(corner.left - want.left) > roundingSlack || Math.abs(corner.top - want.top) > roundingSlack)
+				shifts.push(`group ${group} ${state}: heading ${index} at ${corner.left},${corner.top}, not ${want.left},${want.top}`)
+		}
+	}
+	for (let group = 0; group < open.length; group++) {
+		const toggle = () => headings.nth(group).locator('[aria-expanded], [aria-label^="Collapse"]').first().click()
+		await toggle()
+		await compare('folded', group, shown[group])
+		await toggle()
+		await compare('unfolded', group, 0)
+	}
+	return shifts
+}
