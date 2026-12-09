@@ -3,8 +3,8 @@
  * opened at a low frame rate). The page's shell (bar, cover, title) and
  * as much of its list as costs about a screenful are drawn at once; the rest of the list follows a
  * frame at a time once the pane's width has eased, each step only as much as fits a frame, and
- * then the page's text. A short page is drawn whole, text and all, in its first frame. At rest everything is drawn, as before: only the order in
- * time changes.
+ * then the page's text. A short page is drawn whole, text and all, in its first frame. At rest
+ * everything is drawn, as before: only the order in time changes.
  *
  * Each item has a weight (a property's: 1 plus the refs it shows). The cost of a weight is learnt as
  * it goes (each step is timed), so a slow machine or 4x throttling takes smaller steps.

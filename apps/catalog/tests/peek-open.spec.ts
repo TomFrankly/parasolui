@@ -1,7 +1,3 @@
-// Every way a page opens (side peek, center peek, full page) draws it once: from its first frame to
-// the settled one it is the same element, drawing the same content at full opacity, with no view
-// transition in between. A center peek and a full page open and close on the first frame after
-// the action, already in their final box; a side peek slides in.
 import { expect, test, type Page } from '@playwright/test'
 import { STARTER, framesUntilSettled, type Frame } from './views-helpers'
 
