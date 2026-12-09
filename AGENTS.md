@@ -73,6 +73,10 @@ Run `npm test`, `npm run check` and `npm run check:design`. All three must pass.
 - **Open the PR as a draft at your first push**, with `Fixes #N` in its body, and mark it ready
   when the checks pass. A linked draft PR is how the issue and the project board show the work is
   taken, so two agents never start the same issue. Judgment.
+- **Issues, PRs, comments and the project board are public, like the code.** Write nothing there
+  you wouldn't commit: no secrets, personal data, private names or paths that exist on one
+  machine. The board holds only issues; an idea becomes an issue, never a draft item typed onto the
+  board, since a draft item is public too and nothing reviews it. Judgment.
 
 ## Fixes are invariants
 
