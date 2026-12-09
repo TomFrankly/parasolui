@@ -825,9 +825,9 @@ export const isQueried = (view: ViewConfig) => !!(view.sorts.length || canClearF
 export function rowNoun(kind: ViewKind): 'card' | 'row' | 'item' {
 	return kind === 'board' ? 'card' : kind === 'table' ? 'row' : 'item'
 }
-/** `n` rows in a layout's word: "a card", "an item", "3 rows"; `counted` says one as "1 card" (a column's count). */
-export function rowsSaid(kind: ViewKind, n: number, counted = false): string {
+/** `n` rows in a layout's word: "a card", "an item", "3 rows". */
+export function rowsSaid(kind: ViewKind, n: number): string {
 	const noun = rowNoun(kind)
 	if (n !== 1) return `${n.toLocaleString()} ${noun}s`
-	return counted ? `1 ${noun}` : `${noun === 'item' ? 'an' : 'a'} ${noun}`
+	return `${noun === 'item' ? 'an' : 'a'} ${noun}`
 }

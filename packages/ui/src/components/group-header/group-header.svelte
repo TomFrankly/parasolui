@@ -1,6 +1,7 @@
 <!--
   A group's heading in a grouped list, a board column or a table: a chevron that folds the group,
-  its name (a Tag in the group's hue when it has one, else plain text) and how many items it holds.
+  its name (a Tag in the group's hue when it has one, else plain text) and how many items it holds,
+  as a bare number. One line: a long name ends in "…", with the full name in a tooltip.
   Use it wherever rows sit under a heading that folds; the caller owns the folded state. Buttons
   for the group (a "New" +, a menu) go in `actions`: right beside the count, outside the fold
   button, at its height (use `size="icon-sm"`, the same h-7 as the heading).
@@ -15,12 +16,12 @@
 	import { Tag } from '../tag/index.js'
 	import ParasolIcon from '../../icon.svelte'
 	import { NumberRoll } from '../number-roll/index.js'
+	import { shellTooltip } from '../../desktop/shellTooltip.svelte'
 
 	let {
 		label,
 		hue,
 		count,
-		noun = ['item', 'items'],
 		measure,
 		collapsed = false,
 		ontoggle,
@@ -34,10 +35,8 @@
 		label: string
 		/** The group's hue: the name is drawn as a Tag in it. Plain text when left out. */
 		hue?: Hue
-		/** How many items the group holds ("14 items"); no count when left out. */
+		/** How many items the group holds, shown as the bare number; no count when left out. */
 		count?: number
-		/** What the count counts, singular and plural. Default `['item', 'items']`. */
-		noun?: [string, string]
 		/** A value worked out from the group's items ("Sum 15"), shown muted after the count. */
 		measure?: string
 		/** Whether the group is folded. */
@@ -54,10 +53,10 @@
 {#snippet fold()}
 	<!-- An open group isn't a pressed button: the kit's open (aria-expanded) fill is swapped for its hover fill.
 	     A heading, not a button-shaped control: it doesn't dip or shrink when pressed (data-parasol-row-button). -->
-	<Button variant="ghost" size="sm" class="gap-2 ps-1 pe-2 text-body aria-expanded:bg-transparent aria-expanded:hover:bg-(--parasol-tint-hover)" data-testid={testid} {...rest} data-parasol-row-button aria-expanded={!collapsed} onclick={ontoggle}>
+	<Button variant="ghost" size="sm" class="parasol-group-fold min-w-0 max-w-full shrink gap-2 ps-1 pe-2 text-body aria-expanded:bg-transparent aria-expanded:hover:bg-(--parasol-tint-hover)" data-testid={testid} {...rest} data-parasol-row-button aria-expanded={!collapsed} onclick={ontoggle}>
 		<ParasolIcon name="lucide:chevron-right" class="size-3.5 shrink-0 transition-transform {collapsed ? '' : 'rotate-90'}" />
-		{#if hue}<Tag {hue} {label} size="sm" />{:else}<span class="parasol-group-label">{label}</span>{/if}
-		{#if count !== undefined}<span class="parasol-group-count">{#key label}<NumberRoll value={count} />{/key} {count === 1 ? noun[0] : noun[1]}</span>{/if}
+		{#if hue}<Tag {hue} {label} size="sm" />{:else}<span class="parasol-group-label" {@attach shellTooltip({ text: label, truncated: true })}>{label}</span>{/if}
+		{#if count !== undefined}<span class="parasol-group-count">{#key label}<NumberRoll value={count} />{/key}</span>{/if}
 		{#if measure}<span class="parasol-group-measure">{measure}</span>{/if}
 	</Button>
 {/snippet}
@@ -76,6 +75,18 @@
 		display: flex;
 		align-items: center;
 		gap: var(--parasol-space-0-5);
+		min-width: 0;
+	}
+	/* The name is the only part that gives way; the chevron, count and measure keep their size. */
+	:global(button.parasol-group-fold) > :global(*) {
+		flex-shrink: 0;
+	}
+	:global(button.parasol-group-fold) > :global(.parasol-tag),
+	.parasol-group-label {
+		flex-shrink: 1;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
 	.parasol-group-actions {
 		display: flex;

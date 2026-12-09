@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { STARTER, settingsPage } from './views-helpers'
+import { STARTER, groupBy, groupHeadProblems, settingsPage } from './views-helpers'
 
 async function openView(page: Page, name: string) {
 	await page.goto('/#/views')
@@ -181,3 +181,16 @@ test('an empty list passes axe', async ({ page }) => {
 	const { violations } = await new AxeBuilder({ page }).include('[data-testid="list"]').analyze()
 	expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([])
 })
+
+const grouped = [
+	{ layout: 'board', view: 'By status' },
+	{ layout: 'list', view: 'Feature list', group: 'status' },
+	{ layout: 'gallery', view: 'Pictures', group: 'status' },
+	{ layout: 'table', view: 'All features', group: 'status' },
+]
+for (const { layout, view, group } of grouped)
+	test(`a ${layout}'s group headings stay one line with a bare count, however long the name`, async ({ page }) => {
+		await openView(page, view)
+		if (group) await groupBy(page, group)
+		expect(await groupHeadProblems(page)).toEqual([])
+	})

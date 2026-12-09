@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 
 /** The catalog's starter views that show one layout each, by that layout (rule 100 named them for what they show). */
 export const STARTER: Record<string, string> = { List: 'Feature list', Gallery: 'Pictures', Board: 'By status' }
@@ -68,4 +68,47 @@ export async function covered(targets: Locator[]) {
 		if (over) found.push(`${index}: ${over}`)
 	}
 	return found
+}
+
+/** Every group heading a view draws: a board column's or sub-group's, a gallery's, a list's or table's. */
+const GROUP_HEADS = '.dv-head, .dv-sub-head, .parasol-group-header'
+/** A heading's count: the first of these in it (a measure after it shares the board's class). */
+const GROUP_COUNT = '.parasol-group-count, .dv-count, .dv-sub-count'
+
+/**
+ * Gives every group heading on the page a name far longer than any column, then lists the ones that
+ * break: more than one line, a count that isn't a bare number, or a count cut off or pushed out.
+ */
+export async function groupHeadProblems(page: Page) {
+	await expect(page.locator(GROUP_HEADS).first()).toBeVisible()
+	return page.evaluate(
+		([heads, count]) => {
+			const longName = ' and the rest of a group name long enough to outrun every column'.repeat(3)
+			const found: string[] = []
+			for (const head of document.querySelectorAll<HTMLElement>(heads)) {
+				const counter = head.querySelector<HTMLElement>(count)
+				const walker = document.createTreeWalker(head, NodeFilter.SHOW_TEXT)
+				const texts: Text[] = []
+				while (walker.nextNode()) if (walker.currentNode.textContent!.trim()) texts.push(walker.currentNode as Text)
+				const name = texts.find((text) => !counter?.contains(text))
+				if (name) name.data += longName
+				const lines = texts.flatMap((text) => {
+					const range = document.createRange()
+					range.selectNodeContents(text)
+					return [...range.getClientRects()].filter((rect) => rect.width > 0)
+				})
+				const label = `${head.className.split(' ')[0]} "${name?.data.slice(0, 20)}"`
+				const top = Math.max(...lines.map((rect) => rect.top))
+				if (top >= Math.min(...lines.map((rect) => rect.bottom))) found.push(`${label}: more than one line`)
+				if (!counter) continue
+				const said = counter.textContent!.trim()
+				if (!/^[\d,]+$/.test(said)) found.push(`${label}: count reads "${said}"`)
+				const box = counter.getBoundingClientRect()
+				const edge = Math.min(head.getBoundingClientRect().right, head.parentElement!.getBoundingClientRect().right)
+				if (counter.scrollWidth > counter.clientWidth || box.right > edge || box.width === 0) found.push(`${label}: count cut off`)
+			}
+			return found
+		},
+		[GROUP_HEADS, GROUP_COUNT],
+	)
 }

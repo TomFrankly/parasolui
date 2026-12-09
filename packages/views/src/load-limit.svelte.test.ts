@@ -162,7 +162,7 @@ describe('a load limit, drawn', () => {
 			expect(drawn()).toEqual(['t1', 't2', 'd1', 'd2'])
 			expect(mores().map((b) => b.dataset.group)).toEqual(['todo', 'done'])
 			// The headings count what each group holds, not what is loaded.
-			expect([count('todo'), count('done')]).toEqual(['5 items', '3 items'])
+			expect([count('todo'), count('done')]).toEqual(['5', '3'])
 			await press(mores()[1])
 			expect(drawn()).toEqual(['t1', 't2', 'd1', 'd2', 'd3'])
 			expect(mores().map((b) => b.dataset.group)).toEqual(['todo'])
@@ -170,7 +170,7 @@ describe('a load limit, drawn', () => {
 			expect(mores()[0].compareDocumentPosition(screen.getByTestId('group-done')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 			await press(mores()[0])
 			expect(drawn()).toEqual(['t1', 't2', 't3', 't4', 'd1', 'd2', 'd3'])
-			expect([count('todo'), count('done')]).toEqual(['5 items', '3 items'])
+			expect([count('todo'), count('done')]).toEqual(['5', '3'])
 			// A folded group draws no Load more.
 			await press(screen.getByTestId('group-todo'))
 			expect(mores()).toHaveLength(0)
@@ -189,7 +189,7 @@ describe('a load limit, drawn', () => {
 		expect(drawn()).toEqual(['t1', 't2', 'd1', 'd2'])
 		const columns = screen.getAllByTestId('board-column')
 		expect(columns.map((c) => within(c).getAllByTestId('load-more').length)).toEqual([1, 1])
-		expect(columns.map((c) => c.querySelector('.dv-count')!.textContent)).toEqual(['5 cards', '3 cards'])
+		expect(columns.map((c) => c.querySelector('.dv-count')!.textContent)).toEqual(['5', '3'])
 		await press(within(columns[1]).getByTestId('load-more'))
 		expect(drawn()).toEqual(['t1', 't2', 'd1', 'd2', 'd3'])
 		expect(within(screen.getAllByTestId('board-column')[1]).queryByTestId('load-more')).toBeNull()

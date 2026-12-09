@@ -72,14 +72,14 @@ describe('a board with sub-groups, drawn', () => {
 		const { view } = show({ group: { field: 'stage', collapsed: [], order: { by: 'summary', kind: 'sum', field: 'hours', dir: 'desc' } }, subgroup: { ...SUB } })
 		await screen.findByTestId('board-subgroups')
 		const heads = screen.getAllByTestId('board-column-head')
-		expect(heads.map((h) => h.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['To do 3 cardsSum 13', 'Done 1 cardSum 2'])
+		expect(heads.map((h) => h.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['To do 3Sum 13', 'Done 1Sum 2'])
 		expect(heads.map((h) => h.dataset.flipKey)).toEqual(['column:todo', 'column:done'])
 		const titles = screen.getAllByTestId('board-subgroup-toggle').map((t) => t.textContent?.replace(/\s+/g, ' ').trim())
-		expect(titles).toEqual(['Red 3 cards', 'Blue 1 card'])
+		expect(titles).toEqual(['Red 3', 'Blue 1'])
 		// A sub-group ordered by a summary shows it too.
 		view.subgroup!.order = { by: 'summary', kind: 'sum', field: 'hours', dir: 'asc' }
 		flushSync()
-		expect(screen.getAllByTestId('board-subgroup-toggle').map((t) => t.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['Blue 1 card Sum 4', 'Red 3 cards Sum 11'])
+		expect(screen.getAllByTestId('board-subgroup-toggle').map((t) => t.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['Blue 1 Sum 4', 'Red 3 Sum 11'])
 	})
 
 	it('numbers every grid row once, in order, up to the row count', async () => {
@@ -147,8 +147,8 @@ describe('a board with sub-groups, drawn', () => {
 		expect(within(column('blue', 'todo')).queryByTestId('load-more')).toBeNull()
 		expect(within(column('red', 'done')).queryByTestId('load-more')).toBeNull()
 		// Counts read every card, drawn or not.
-		expect(screen.getAllByTestId('board-column-head')[0]).toHaveTextContent('7 cards')
-		expect(within(sub('red')).getByTestId('board-subgroup-toggle')).toHaveTextContent('5 cards')
+		expect(screen.getAllByTestId('board-column-head')[0]).toHaveTextContent(/ 7$/)
+		expect(within(sub('red')).getByTestId('board-subgroup-toggle')).toHaveTextContent(/ 5$/)
 		await press(within(column('red', 'todo')).getByTestId('load-more'))
 		expect(cards(column('red', 'todo'))).toEqual(['r0', 'r1', 'r2', 'r3'])
 		expect(cards(column('blue', 'todo'))).toEqual(['r5', 'r6'])
