@@ -177,7 +177,8 @@
 
 <!-- Parasol UI: the list look is the shared menu look (menu.variants.ts, [data-parasol-menu] tokens):
 	padded on all sides so every item is an inset pill. Width is at least the trigger's
-	(upstream fixed it to the trigger width). A customAnchor (a point or rect) also anchors the
+	(upstream fixed it to the trigger width) and grows to the widest row, up to the window's
+	width (rule 115). A note (a <p> in the menu) wraps to the rows' width and never widens it. A customAnchor (a point or rect) also anchors the
 	popup iframe room. -->
 <DropdownMenuPortal {...portalProps}>
 	<DropdownMenuPrimitive.Content
@@ -211,7 +212,7 @@
 		}}
 		class={cn(
 			menuMotionClass,
-			"z-[var(--parasol-z-menu,70)] max-h-[calc(var(--bits-dropdown-menu-content-available-height)/var(--parasol-ui-scale,1))] min-w-[max(8rem,calc(var(--bits-dropdown-menu-anchor-width)/var(--parasol-ui-scale,1)))] max-w-[calc(100vw/var(--parasol-ui-scale,1)-1rem)] origin-(--bits-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto data-closed:overflow-hidden",
+			"z-[var(--parasol-z-menu,70)] max-h-[calc(var(--bits-dropdown-menu-content-available-height)/var(--parasol-ui-scale,1))] min-w-[max(8rem,calc(var(--bits-dropdown-menu-anchor-width)/var(--parasol-ui-scale,1)))] max-w-[calc(100vw/var(--parasol-ui-scale,1)-1rem)] [&>p]:[contain:inline-size] origin-(--bits-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto data-closed:overflow-hidden",
 			menuSurfaceClass,
 			className
 		)}

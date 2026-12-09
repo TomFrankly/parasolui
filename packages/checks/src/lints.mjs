@@ -1023,13 +1023,17 @@ export function singleChoiceMenus(rel, text) {
 
 // ── Menus are as wide as their widest option (rule 115) ───────────────────────────────────────
 const WIDTH_OK = /(?:\/\*|<!--|\/\/)\s*width-ok:\s*\S/
-const MENU_LIST = /^<(?:(?:DropdownMenu|ContextMenu|Menubar)\.(?:Sub)?Content|Select\.Content|Combobox)\b/
-/** A fixed width class (`w-56`, `w-[14rem]`), not a minimum or maximum one (`min-w-56`, `max-w-80`) or `w-max`/`w-auto`. */
-const FIXED_WIDTH = /(?<![\w-])w-(?:\d+(?:\.\d+)?|\[[^\]]+\])(?![\w-])/
+/** A menu's list: the kit's (`DropdownMenu.Content`, `Menu.SubContent`, `Select.Content`, `Combobox`) or Bits UI's under any name (`DropdownMenuPrimitive.Content`). */
+const MENU_LIST = /^<(?:(?:DropdownMenu|ContextMenu|Menubar|Menu)(?:Primitive)?\.(?:Sub)?Content|Select(?:Primitive)?\.Content|Combobox)\b/
+/** A prop that passes classes on to a menu's list (SplitButton's `menuClass`, PanelPick's old `listClass`). */
+const MENU_CLASS_PROP = /\b(?:menuClass|listClass|contentClass)=(?:"([^"]*)"|'([^']*)'|\{([^}]*)\})/g
+/** A fixed width class (`w-56`, `w-[14rem]`, `w-(--menu-w)`), not a minimum or maximum one (`min-w-56`, `max-w-80`) or `w-max`/`w-auto`. */
+const FIXED_WIDTH = /(?<![\w-])w-(?:\d+(?:\.\d+)?|\[[^\]]+\]|\([^)]+\))(?![\w-])/
 
 /**
  * Rule 115: a menu's list given a fixed width, which cuts off a row or a search placeholder longer
- * than it (issue #28: the Card preview picker's "First image in pa…"), `{ line, what }`.
+ * than it (issue #28: the Card preview picker's "First image in pa…"), `{ line, what }`. Reads the
+ * list's `class` and `class:w-*` directives, and a class passed on through a menu-class prop.
  */
 export function menuWidths(rel, text) {
 	if (!rel.endsWith('.svelte')) return []
@@ -1037,12 +1041,21 @@ export function menuWidths(rel, text) {
 	const lines = text.split('\n')
 	const found = []
 	for (const { tag, line } of openingTags(markup)) {
-		if (!MENU_LIST.test(tag)) continue
-		const cls = /\bclass=(?:"([^"]*)"|'([^']*)'|\{([^}]*)\})/.exec(tag)
-		const width = cls && FIXED_WIDTH.exec(cls[1] ?? cls[2] ?? cls[3])
-		if (!width) continue
+		const name = tag.split(/[\s>]/)[0].slice(1)
+		const widths = []
+		for (const m of tag.matchAll(MENU_CLASS_PROP)) {
+			const w = FIXED_WIDTH.exec(m[1] ?? m[2] ?? m[3])
+			if (w) widths.push(`${m[0].split('=')[0]} ${w[0]}`)
+		}
+		if (MENU_LIST.test(tag)) {
+			const cls = /\bclass=(?:"([^"]*)"|'([^']*)'|\{([^}]*)\})/.exec(tag)
+			const w = cls && FIXED_WIDTH.exec(cls[1] ?? cls[2] ?? cls[3])
+			if (w) widths.push(`class ${w[0]}`)
+			for (const d of tag.matchAll(/\bclass:([\w[\]().-]+)/g)) if (FIXED_WIDTH.test(d[1])) widths.push(`class:${d[1]}`)
+		}
+		if (!widths.length) continue
 		if (WIDTH_OK.test(tag) || [1, 2, 3].some((back) => WIDTH_OK.test(lines[line - 1 - back] ?? ''))) continue
-		found.push({ line, what: `${tag.split(/[\s>]/)[0].slice(1)} class ${width[0]}` })
+		for (const w of widths) found.push({ line, what: `${name} ${w}` })
 	}
 	return found
 }

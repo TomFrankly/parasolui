@@ -2656,7 +2656,9 @@ a cut placeholder reads as a bug.
 
 **Do instead:** give a menu a minimum width (`min-w-56`) if it should not look thin, never `w-56`.
 PanelPick has no width prop. The kit's menus grow to their content and cap at the window's width;
-the Combobox also keeps room for its placeholder. Keep placeholders short ("Find a property"):
+the Combobox also keeps room for its placeholder, and keeps its opening width while you filter, so
+an end-aligned picker's left edge stays put. A note in a menu (a `<p>` after the rows) wraps to the
+rows' width and never widens the menu. Keep placeholders short ("Find a property"):
 the menu grows to fit one, so a long one makes a wide menu.
 
 **Enforced by:** parasol-check's `menu-width` (a fixed `w-*` class on a menu's list), and

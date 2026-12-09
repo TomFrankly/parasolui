@@ -175,6 +175,17 @@
 		if (closeOnSelect && !multiple) setOpen(false);
 	}
 
+	/**
+	 * Once open, the list keeps its opening width as a minimum until it closes: filtering can
+	 * widen it but never narrows it, so an end-aligned list's left edge stays put as you type.
+	 */
+	function holdWidth(el: HTMLElement) {
+		el.style.minWidth = "";
+		if (!open) return;
+		const frame = requestAnimationFrame(() => (el.style.minWidth = getComputedStyle(el).width));
+		return () => cancelAnimationFrame(frame);
+	}
+
 	function setOpen(next: boolean) {
 		if (open === next) return;
 		// The search clears as it opens, not as it closes, so the list doesn't jump back to every
@@ -315,6 +326,7 @@
 			{@attach kitRoom(() => ({ side, align, sideOffset, anchor: customAnchor }))}
 			{@attach paperMenu(() => customAnchor)}
 			{@attach clickAway(() => setOpen(false))}
+			{@attach holdWidth}
 		>
 			{#if top}<div class={menuPartClass}>{@render top()}</div>{/if}
 			{#if search}

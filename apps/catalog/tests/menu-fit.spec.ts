@@ -71,3 +71,33 @@ for (const layout of ['Gallery', 'List'] as const) {
 		expect(problems).toEqual([])
 	})
 }
+
+test('A picker keeps its opening width while you filter, so an end-aligned one keeps its left edge', async ({ page }) => {
+	await layoutSettings(page, 'Gallery')
+	const menu = await openMenu(page, page.getByTestId('cards-cover'))
+	const box = async () => (await menu.boundingBox())!
+	const opened = await box()
+	for (const typed of ['None', 'zzz', '']) {
+		await page.keyboard.press('ControlOrMeta+a')
+		await page.keyboard.type(typed)
+		await page.waitForTimeout(100)
+		const now = await box()
+		expect(Math.round(now.x), `left edge after "${typed}"`).toBe(Math.round(opened.x))
+		expect(Math.round(now.width), `width after "${typed}"`).toBe(Math.round(opened.width))
+	}
+})
+
+test("A note in a menu wraps to the rows' width; it never widens the menu", async ({ page }) => {
+	await page.goto('/#/views')
+	const menu = await openMenu(page, page.getByTestId('view-more').first())
+	const before = (await menu.boundingBox())!.width
+	// A note like Customize layout's (LayoutBar, LayoutTabsBar): a paragraph after the rows.
+	await menu.evaluate((m) => {
+		const p = document.createElement('p')
+		p.textContent = 'Puts every property back in one list and leaves only Content. Nothing changes for anyone until you apply.'
+		m.append(p)
+	})
+	const after = (await menu.boundingBox())!
+	expect(Math.round(after.width)).toBe(Math.round(before))
+	expect(after.height).toBeGreaterThan(0)
+})
