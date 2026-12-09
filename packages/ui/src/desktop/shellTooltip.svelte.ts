@@ -24,7 +24,11 @@ export type ShellTip = {
 	text: string
 	/** A shortcut shown as key caps after the text: '⇧1', 'Ctrl+K', ['⌘', 'K']. */
 	keys?: string | readonly string[]
-	/** Show only while the element's own text is cut off (fadeTruncate, an ellipsis or a clamp): the full text of a title that doesn't fit. */
+	/**
+	 * Show only while the element's own text is cut off (fadeTruncate, an ellipsis or a clamp): the full
+	 * text of a title that doesn't fit. Inside a menu row or list option it also shows while the keys
+	 * highlight that row, since focus stays on the row or the search field, not on the text.
+	 */
 	truncated?: boolean
 	/** Shows over the element's other tips while it is attached (a disabled Button's reason over its name). */
 	over?: boolean
@@ -186,6 +190,9 @@ export function hideShellTooltip() {
 	if (!under) cool()
 }
 
+/** The last input was a key, not the pointer: a row highlighted now was reached from the keyboard. */
+let byKeys = false
+
 /** Per tipped element: the pointer has moved over it since it came in (a tip opens on a move, not on mouseenter alone). */
 const moved = new WeakSet<HTMLElement>()
 /** The last pointer to come over something was a touch (a tap's emulated mouse events say so too). */
@@ -208,6 +215,7 @@ const tippedTarget = (event: Event): HTMLElement | null => {
 }
 
 function onMouseMove(event: MouseEvent) {
+	byKeys = false
 	if (fromTouch(event)) return
 	for (const element of tippedOn(event)) {
 		under = element
@@ -231,6 +239,7 @@ function onPointerEnter(event: PointerEvent) {
 	touch = event.pointerType === 'touch'
 }
 function onPress(event: Event) {
+	byKeys = false
 	for (const element of tippedOn(event)) hide(element)
 }
 // Keyboard focus only: a click also focuses, and must not bring the tooltip back; nor does focus
@@ -244,6 +253,7 @@ function onBlur(event: FocusEvent) {
 	if (element) hide(element)
 }
 function onKeyDown(event: KeyboardEvent) {
+	byKeys = true
 	if (event.key === 'Enter' || event.key === ' ') for (const element of tippedOn(event)) hide(element)
 }
 
@@ -272,6 +282,18 @@ function listen(doc: Document) {
 	doc.addEventListener('keydown', onKeyDown, capture)
 }
 
+/** Shows `element`'s tip while the keys highlight the menu row or option it sits in (`data-highlighted`). */
+function followRow(element: HTMLElement): (() => void) | undefined {
+	const row = element.closest<HTMLElement>('[role^="menuitem"], [role="option"]')
+	if (!row) return
+	const observer = new MutationObserver(() => {
+		if (!row.hasAttribute('data-highlighted')) hide(element)
+		else if (byKeys) show(element)
+	})
+	observer.observe(row, { attributes: true, attributeFilter: ['data-highlighted'] })
+	return () => observer.disconnect()
+}
+
 export function shellTooltip(input: ShellTipInput): Attachment {
 	return (element) => {
 		const tip = normalize(input)
@@ -279,7 +301,9 @@ export function shellTooltip(input: ShellTipInput): Attachment {
 		options.set(element, [...(options.get(element) ?? []), tip])
 		trackTipped(element)
 		listen(element.ownerDocument)
+		const stopFollowing = tip.truncated ? followRow(element) : undefined
 		return () => {
+			stopFollowing?.()
 			if (under === element) under = null
 			const rest = (options.get(element) ?? []).filter((t) => t !== tip)
 			if (rest.length) options.set(element, rest)

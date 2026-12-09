@@ -52,7 +52,7 @@
 </script>
 
 <DropdownMenu.Root open={true} onOpenChange={(open) => !open && onclose()}>
-	<DropdownMenu.Content customAnchor={anchor} {side} {align} preventScroll={false} wide aria-label="Image details" class="w-max max-w-[min(22rem,calc(100vw-1rem))]" data-testid={testid}>
+	<DropdownMenu.Content customAnchor={anchor} {side} {align} preventScroll={false} wide aria-label="Image details" class="w-max" data-testid={testid}>
 		{#each rows as row (row.label)}
 			<DropdownMenu.Item closeOnSelect={false} onSelect={() => copy(row.label, row.value)} class="items-start" data-testid="{testid}-{row.label.toLowerCase()}">
 				<span class="w-[5.5rem] shrink-0 text-subtle-foreground">{row.label}</span>

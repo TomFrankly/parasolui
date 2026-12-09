@@ -2663,9 +2663,10 @@ the name can be read whole in its tooltip.
 PanelPick has no width prop. The kit's menus grow to their content and cap at 20rem; the rare menu
 whose rows must show long text whole (Image details) takes `wide`, which lets it grow to the
 window, never its own `max-w-*`. Put user-created text in a row through `DropdownMenu.ItemText`
-(`ContextMenu.ItemText`): `Rename “<DropdownMenu.ItemText text={view.name} />”`. It truncates and
-shows the kit tooltip (700ms, then instant) only while cut; Select's, Combobox's and PanelPick's
-own labels already do. The Combobox also keeps room for its placeholder, and keeps its opening
+(`ContextMenu.ItemText`), with the row's own words in `before` and `after` so they touch the name:
+`<DropdownMenu.ItemText before="Rename “" text={view.name} after="”" />`. It truncates and shows
+the kit tooltip (700ms, then instant) only while cut, on hover or when the keys highlight the row;
+Select's, Combobox's and PanelPick's own labels and a cut `Tag` already do. The Combobox also keeps room for its placeholder, and keeps its opening
 width while you filter, so an end-aligned picker's left edge stays put. A note in a menu (a `<p>`
 after the rows) wraps to the rows' width and never widens the menu. Keep kit labels and
 placeholders short ("Find a property").

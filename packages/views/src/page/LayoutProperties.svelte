@@ -112,7 +112,7 @@
 {#snippet propMenu(f: Field)}
 	{@const place = placeOf(layout, f.id)}
 	{@const g = groups.find((x) => x.id === place)}
-	<DropdownMenu.Label>{f.name} · Move to</DropdownMenu.Label>
+	<DropdownMenu.Label><DropdownMenu.ItemText text={f.name} after=" · Move to" /></DropdownMenu.Label>
 	<!-- Where the property is: one place from the list, the kit's radio rows (a pick closes the menu). -->
 	<DropdownMenu.RadioGroup value={g?.kind === 'module' ? SECTION : place}>
 		{#each rows as r (r.id)}

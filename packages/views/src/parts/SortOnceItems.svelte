@@ -22,7 +22,7 @@
 	<DropdownMenu.SubTrigger data-testid={testid}><ParasolIcon name="lucide:arrow-down-up" />{label}</DropdownMenu.SubTrigger>
 	<DropdownMenu.SubContent class="min-w-56" data-testid="{testid}-menu">
 		{#each vm.sortOnceOrders as o (o.key)}
-			<DropdownMenu.Item onSelect={() => vm.sortOnce(o.rules, full())} data-testid="{testid}-{o.key}">{o.label}</DropdownMenu.Item>
+			<DropdownMenu.Item onSelect={() => vm.sortOnce(o.rules, full())} data-testid="{testid}-{o.key}"><DropdownMenu.ItemText text={o.label} /></DropdownMenu.Item>
 		{/each}
 		{#if deepens}
 			<DropdownMenu.Separator />

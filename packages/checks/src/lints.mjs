@@ -1025,16 +1025,12 @@ export function singleChoiceMenus(rel, text) {
 const WIDTH_OK = /(?:\/\*|<!--|\/\/)\s*width-ok:\s*\S/
 /** A menu's list: the kit's (`DropdownMenu.Content`, `Menu.SubContent`, `Select.Content`, `Combobox`) or Bits UI's under any name (`DropdownMenuPrimitive.Content`). */
 const MENU_LIST = /^<(?:(?:DropdownMenu|ContextMenu|Menubar|Menu)(?:Primitive)?\.(?:Sub)?Content|Select(?:Primitive)?\.Content|Combobox)\b/
-/** A prop that passes classes on to a menu's list (SplitButton's `menuClass`, PanelPick's old `listClass`). */
+/** A prop that passes classes on to a menu's list (SplitButton's `menuClass`, `listClass`). */
 const MENU_CLASS_PROP = /\b(?:menuClass|listClass|contentClass)=(?:"([^"]*)"|'([^']*)'|\{([^}]*)\})/g
 /** A fixed width class (`w-56`, `w-[14rem]`, `w-(--menu-w)`), not a minimum or maximum one (`min-w-56`, `max-w-80`) or `w-max`/`w-auto`. */
 const FIXED_WIDTH = /(?<![\w-])w-(?:\d+(?:\.\d+)?|\[[^\]]+\]|\([^)]+\))(?![\w-])/
 
-/**
- * Rule 115: a menu's list given a fixed width, which cuts off a row or a search placeholder longer
- * than it (issue #28: the Card preview picker's "First image in pa…"), `{ line, what }`. Reads the
- * list's `class` and `class:w-*` directives, and a class passed on through a menu-class prop.
- */
+/** Rule 115: a menu's list given a fixed width or its own cap, `{ line, what }`, from its class, `class:w-*` and menu-class props. */
 export function menuWidths(rel, text) {
 	if (!rel.endsWith('.svelte')) return []
 	const markup = text.replace(/<!--[\s\S]*?-->/g, (c) => (WIDTH_OK.test(c) ? c : blank(c))).replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/g, blank)

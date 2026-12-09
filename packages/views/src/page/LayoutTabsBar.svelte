@@ -263,7 +263,7 @@
 					<DropdownMenu.Item onSelect={() => add(f)} data-testid="layout-add-{f.id}"><Icon value={iconOf?.(f) ?? 'lucide:arrow-up-right'} size="1rem" /><DropdownMenu.ItemText text={f.name} /></DropdownMenu.Item>
 				{/each}
 				{#each hidden as t (t.id)}
-					<DropdownMenu.Item onSelect={() => edit(t.id, { hidden: false })} data-testid="layout-show-{t.id}"><ParasolIcon name="lucide:eye" />Show <DropdownMenu.ItemText text={t.name || (t.kind === 'content' ? 'Content' : (fields.find((f) => f.id === t.field)?.name ?? 'tab'))} /></DropdownMenu.Item>
+					<DropdownMenu.Item onSelect={() => edit(t.id, { hidden: false })} data-testid="layout-show-{t.id}"><ParasolIcon name="lucide:eye" /><DropdownMenu.ItemText before="Show " text={t.name || (t.kind === 'content' ? 'Content' : (fields.find((f) => f.id === t.field)?.name ?? 'tab'))} /></DropdownMenu.Item>
 				{/each}
 				{#if !candidates.length && !hidden.length}
 					<p class="dv-ltabs-note">Every relation already has a tab.</p>

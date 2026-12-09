@@ -219,9 +219,9 @@
 		{/if}
 		<DropdownMenu.Content align="start" class="min-w-56" customAnchor={fromTabs ? anchor : undefined} onCloseAutoFocus={menuClosed} data-testid="view-menu">
 			{#if unsaved && views?.saveAsNew}<DropdownMenu.Item onSelect={saveAsNew} data-testid="view-save-as-new"><ParasolIcon name="lucide:copy-plus" />Save as new view</DropdownMenu.Item>{/if}
-			<DropdownMenu.Item onSelect={rename} data-testid="view-rename"><ParasolIcon name="lucide:pencil" />Rename “<DropdownMenu.ItemText text={nameOf(vm.view)} />”</DropdownMenu.Item>
+			<DropdownMenu.Item onSelect={rename} data-testid="view-rename"><ParasolIcon name="lucide:pencil" /><DropdownMenu.ItemText before="Rename “" text={nameOf(vm.view)} after="”" /></DropdownMenu.Item>
 			{#if views?.copyLink}<DropdownMenu.Item onSelect={() => views.copyLink?.(vm.view)} data-testid="view-copy-link"><ParasolIcon name="lucide:link" />Copy link to view</DropdownMenu.Item>{/if}
-			{#if views?.duplicate}<DropdownMenu.Item onSelect={() => views.duplicate?.(vm.view)} data-testid="view-duplicate"><ParasolIcon name="lucide:copy" />Duplicate “<DropdownMenu.ItemText text={nameOf(vm.view)} />”</DropdownMenu.Item>{/if}
+			{#if views?.duplicate}<DropdownMenu.Item onSelect={() => views.duplicate?.(vm.view)} data-testid="view-duplicate"><ParasolIcon name="lucide:copy" /><DropdownMenu.ItemText before="Duplicate “" text={nameOf(vm.view)} after="”" /></DropdownMenu.Item>{/if}
 			{#if views?.duplicateAs}
 				<DropdownMenu.Sub>
 					<DropdownMenu.SubTrigger data-testid="view-duplicate-as"><ParasolIcon name="lucide:copy-plus" />Duplicate as</DropdownMenu.SubTrigger>
@@ -233,7 +233,7 @@
 				</DropdownMenu.Sub>
 			{/if}
 			{#each views?.menu?.(vm.view) ?? [] as item (item.id)}<DropdownMenu.Item disabled={item.disabled} onSelect={item.run} data-testid="view-menu-{item.id}">{#if item.icon}<ParasolIcon name={item.icon as IconName} />{/if}<DropdownMenu.ItemText text={item.label} /></DropdownMenu.Item>{/each}
-			{#if views?.remove}<DropdownMenu.Item variant="destructive" disabled={!can.remove} onSelect={() => views.remove?.(vm.view)} data-testid="view-delete"><ParasolIcon name="lucide:trash-2" />Delete “<DropdownMenu.ItemText text={nameOf(vm.view)} />”</DropdownMenu.Item>{/if}
+			{#if views?.remove}<DropdownMenu.Item variant="destructive" disabled={!can.remove} onSelect={() => views.remove?.(vm.view)} data-testid="view-delete"><ParasolIcon name="lucide:trash-2" /><DropdownMenu.ItemText before="Delete “" text={nameOf(vm.view)} after="”" /></DropdownMenu.Item>{/if}
 		</DropdownMenu.Content>
 	</DropdownMenu.Root>
 	{#if tabs && views?.add}

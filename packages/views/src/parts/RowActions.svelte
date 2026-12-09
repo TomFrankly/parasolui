@@ -84,9 +84,9 @@
 {/if}
 {#if f && !f.primary && !f.readOnly && !range}
 	{#if targets.length > 1}
-		<DropdownMenu.Item onSelect={() => setLater(f.id)} data-testid="menu-edit-field"><ParasolIcon name="lucide:text-cursor-input" />Edit <DropdownMenu.ItemText text={f.name} />{many}</DropdownMenu.Item>
+		<DropdownMenu.Item onSelect={() => setLater(f.id)} data-testid="menu-edit-field"><ParasolIcon name="lucide:text-cursor-input" /><DropdownMenu.ItemText before="Edit " text={f.name} after={many} /></DropdownMenu.Item>
 	{:else}
-		<DropdownMenu.Item onSelect={() => vm.sel.edit({ row, field: f.id })}><ParasolIcon name="lucide:text-cursor-input" />Edit <DropdownMenu.ItemText text={f.name} /></DropdownMenu.Item>
+		<DropdownMenu.Item onSelect={() => vm.sel.edit({ row, field: f.id })}><ParasolIcon name="lucide:text-cursor-input" /><DropdownMenu.ItemText before="Edit " text={f.name} /></DropdownMenu.Item>
 	{/if}
 {/if}
 {#if settable.length && !range}

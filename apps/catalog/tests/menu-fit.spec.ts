@@ -1,7 +1,4 @@
-// A menu is as wide as its widest option, so a fixed list of choices never cuts one off, and its
-// search placeholder fits its field (issue #28: the Card preview picker cut "First image in page"
-// to "First image in pa…" and "Find an image property" mid-word). The sweep opens every picker in
-// a gallery's and a list's Layout settings and checks each row and placeholder.
+// Rule 115: a menu fits its kit labels and placeholder whole, stops at 20rem, and cuts user text with a tooltip.
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { STARTER, pickLayout, settingsPage } from './views-helpers'
 
@@ -113,12 +110,18 @@ test('A menu stops at 20rem; a long user-created name ends in "…" on one line 
 	await page.goto('/#/views')
 	await page.evaluate(() => localStorage.removeItem('parasol-catalog:views'))
 	await page.reload()
-	await page.getByTestId('views-menu').click()
-	await page.getByTestId('view-rename').click()
+	const tooltip = page.getByRole('tooltip')
+
+	// A name that fits shows no tooltip.
+	let menu = await openMenu(page, page.getByTestId('views-menu'))
+	await menu.getByTestId('view-rename').locator('[data-slot="menu-item-text"]').hover()
+	await page.waitForTimeout(1000)
+	await expect(tooltip).toHaveCount(0)
+	await menu.getByTestId('view-rename').click()
 	await page.getByTestId('view-name').fill(long)
 	await page.getByTestId('view-name').press('Enter')
 
-	const menu = await openMenu(page, page.getByTestId('views-menu'))
+	menu = await openMenu(page, page.getByTestId('views-menu'))
 	expect((await menu.boundingBox())!.width).toBeLessThanOrEqual(MAX + 1)
 	const rename = menu.getByTestId('view-rename')
 	const name = rename.locator('[data-slot="menu-item-text"]')
@@ -127,17 +130,28 @@ test('A menu stops at 20rem; a long user-created name ends in "…" on one line 
 	expect(await name.evaluate((el) => el.scrollWidth > el.clientWidth && getComputedStyle(el).textOverflow === 'ellipsis')).toBe(true)
 	const short = (await menu.getByTestId('outside-change').boundingBox())!.height
 	expect(Math.round((await rename.boundingBox())!.height)).toBe(Math.round(short))
-	// The whole name in the kit tooltip, after its delay.
+	// The quote marks touch the name.
+	const gaps = await name.evaluate((el) => {
+		const box = el.getBoundingClientRect()
+		return [box.left - el.previousElementSibling!.getBoundingClientRect().right, el.nextElementSibling!.getBoundingClientRect().left - box.right]
+	})
+	expect(gaps.map(Math.round)).toEqual([0, 0])
 	await name.hover()
-	await expect(page.getByRole('tooltip')).toHaveText(long, { timeout: 3000 })
+	await expect(tooltip).toHaveText(long, { timeout: 3000 })
 	await page.screenshot({ path: 'test-results/menu-fit-long-name.png' })
 
-	// A row that isn't cut shows no tooltip.
-	await page.mouse.move(0, 0)
-	await expect(page.getByRole('tooltip')).toHaveCount(0)
-	await menu.getByTestId('outside-change').hover()
-	await page.waitForTimeout(1000)
-	await expect(page.getByRole('tooltip')).toHaveCount(0)
+	// From the keyboard: the tooltip follows the highlighted row.
+	await page.keyboard.press('Escape')
+	await expect(tooltip).toHaveCount(0)
+	await page.getByTestId('views-menu').focus()
+	await page.keyboard.press('Enter')
+	for (let i = 0; i < 6 && !(await rename.evaluate((el) => el.hasAttribute('data-highlighted'))); i++) await page.keyboard.press('ArrowDown')
+	await expect(rename).toHaveAttribute('data-highlighted', '')
+	await expect(tooltip).toHaveText(long, { timeout: 3000 })
+	// A row that fits: no tip.
+	const fits = menu.getByTestId('outside-change')
+	for (let i = 0; i < 6 && !(await fits.evaluate((el) => el.hasAttribute('data-highlighted'))); i++) await page.keyboard.press('ArrowDown')
+	await expect(tooltip).toHaveCount(0)
 })
 
 test("A menu of radio rows (a column's summary) fits its options, under 20rem", async ({ page }) => {
