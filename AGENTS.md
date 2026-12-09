@@ -59,6 +59,12 @@ Run `npm test`, `npm run check` and `npm run check:design`. All three must pass.
   refuses unpinned actions.
 - **Nothing is pushed to `main` directly.** Checked by: the `main` ruleset (changes only through
   a PR, the `check` job must pass, squash only).
+- **Agents never run `git stash`.** The stash list is shared by every worktree, so parallel
+  agents pop each other's stashes. For a before/after run, use a throwaway worktree
+  (`git worktree add ../scratch <base>`) or `git diff > patch` and `git apply -R`; see
+  [docs/process.md](docs/process.md#bugs-come-with-a-failing-test). Checked by: the Bash hook
+  (`packages/checks/hooks/no-git-stash.mjs`, wired in `.claude/settings.json`), which blocks the
+  command for Claude Code agents. Other agents and people: judgment.
 - **Agents never merge a PR**; the maintainer does. Judgment (the ruleset requires no approval, so
   anyone with write access could merge).
 - **Svelte 5 runes, TypeScript, tabs.** Judgment.
