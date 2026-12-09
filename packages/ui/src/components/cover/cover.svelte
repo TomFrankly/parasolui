@@ -117,6 +117,9 @@
 		return () => (live = false)
 	})
 	$effect(() => onshown?.(shown))
+	/** The bar and the editor act on `picture`, so they wait until it's the one on screen. */
+	const settled = $derived(!!pic && shown?.src === pic.src)
+	const editing = $derived(repositioning && settled)
 	let root = $state<HTMLElement | null>(null)
 	let img = $state<HTMLImageElement | null>(null)
 	/**
@@ -242,17 +245,17 @@
 	let draft = $state<{ focus: [number, number]; zoom: number }>({ focus: [0.5, 0.5], zoom: 1 })
 	/** A click glides the picture to its new focal point; a drag follows the pointer. */
 	let glide = $state(false)
-	const frame = $derived(repositioning ? draft : shown)
+	const frame = $derived(editing ? draft : shown)
 	const pct = $derived(Math.round(draft.zoom * 100))
 
 	function start() {
-		if (!pic) return
+		if (!pic || !settled) return
 		draft = { focus: [...(pic.focus ?? [0.5, 0.5])] as [number, number], zoom: pic.zoom ?? 1 }
 		letGo()
 		repositioning = true
 	}
 	function save() {
-		if (!repositioning || !pic) return
+		if (!editing || !pic) return
 		repositioning = false
 		letGo()
 		const [x, y] = draft.focus
@@ -423,12 +426,12 @@
 		style:aspect-ratio={fits && natural ? `${natural.width} / ${natural.height}` : undefined}
 		class:fits
 		class:resizing={dragH !== null}
-		class:editing={repositioning}
+		class:editing
 		class:busy={picking || showInfo}
 		data-testid={testid}
 		data-no-box-select
 		data-no-marquee
-		{@attach repositioning ? clickAway(save) : undefined}>
+		{@attach editing ? clickAway(save) : undefined}>
 		{#if failed === shown.src}<span class="parasol-cover-failed" data-testid="{testid}-failed"><ParasolIcon name="lucide:image-off" /></span>{:else}{#key shown.src}<img
 			bind:this={img}
 			class="parasol-cover-img"
@@ -443,7 +446,7 @@
 			data-testid="{testid}-img"
 			{@attach lightbox()} />{/key}{/if}
 
-		{#if repositioning}
+		{#if editing}
 			<!-- The editor: drag, click, wheel and keys (one focus stop); the bar below saves. -->
 			<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions (an application region takes its own keys and pointer) -->
 			<div
@@ -485,7 +488,7 @@
 				<button type="button" class="parasol-cover-btn" onclick={cancel} data-testid="{testid}-cancel">Cancel</button>
 				<button type="button" class="parasol-cover-btn primary" onclick={save} data-testid="{testid}-save">Save</button>
 			</div>
-		{:else if editable}
+		{:else if editable && settled}
 			<ActionBar {label} {actions} {more} menuEnd={sizing ? heights : undefined} data-testid="{testid}-bar" />
 			{#if sizing}
 				<!-- The bottom edge: drag for a height, a double-click for Medium. -->
@@ -511,7 +514,7 @@
 		{/if}
 	</div>
 
-	{#if showInfo && pic}
+	{#if showInfo && pic && settled}
 		<PictureInfo picture={pic} {anchor} measured={measuredFor === pic.src ? (natural ?? undefined) : undefined} onclose={() => (showInfo = false)} data-testid="{testid}-info" />
 	{/if}
 {/if}

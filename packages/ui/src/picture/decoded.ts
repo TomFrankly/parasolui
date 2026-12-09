@@ -10,12 +10,8 @@ export class DecodedPictures {
 	constructor(readonly size = DECODED_KEPT) {}
 
 	decode(src: string): Promise<void> {
-		const had = this.#kept.get(src)
-		if (had) {
-			this.#kept.delete(src)
-			this.#kept.set(src, had)
-			return had.done
-		}
+		const had = this.#touch(src)
+		if (had) return had.done
 		const img = new Image()
 		// Matches the cover's <img>, so the browser paints that one from this decode.
 		img.referrerPolicy = 'no-referrer'
@@ -38,8 +34,19 @@ export class DecodedPictures {
 		return done
 	}
 
+	/** Already decoded; asking counts as a use, so the picture on screen is the last to go. */
 	has(src: string): boolean {
+		this.#touch(src)
 		return this.#ready.has(src)
+	}
+
+	#touch(src: string) {
+		const had = this.#kept.get(src)
+		if (had) {
+			this.#kept.delete(src)
+			this.#kept.set(src, had)
+		}
+		return had
 	}
 
 	get count(): number {
@@ -48,3 +55,9 @@ export class DecodedPictures {
 }
 
 export const decodedPictures = new DecodedPictures()
+
+/** The person asked for less data (Save-Data, prefers-reduced-data): nothing is fetched ahead. */
+export function savingData(): boolean {
+	const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
+	return !!connection?.saveData || matchMedia('(prefers-reduced-data: reduce)').matches
+}

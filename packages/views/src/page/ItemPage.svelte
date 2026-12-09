@@ -40,7 +40,7 @@
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
 	import { TableOfContentsMenu } from '@parasolui/ui/table-of-contents'
 	import type { CoverHeight } from '@parasolui/ui/cover'
-	import { COVER_NEIGHBORS, decodedPictures, pictureOf, srcOf } from '@parasolui/ui/picture'
+	import { COVER_NEIGHBORS, decodedPictures, pictureOf, savingData, srcOf } from '@parasolui/ui/picture'
 	import { DetailFields, PrevNext, formatOf, shellTooltip, type DetailField } from '@parasolui/ui/desktop'
 	import type PageEditor from '@parasolui/editor/PageEditor.svelte'
 	import { pageEditor } from './page-editor'
@@ -163,14 +163,30 @@
 	$effect(() => {
 		if (!pic) coverShown.delete(vm)
 	})
-	$effect(() => {
-		if (!coverOn || at < 0) return
+	/** The neighbors' covers, nearest first, as one string so an unrelated change doesn't fetch again. */
+	const neighborCovers = $derived.by(() => {
+		if (!coverOn || at < 0) return ''
+		const found: string[] = []
 		for (let distance = 1; distance <= COVER_NEIGHBORS; distance++) {
 			for (const row of [orderAt(vm.order, at + distance), orderAt(vm.order, at - distance)]) {
 				const neighbor = row ? pictureOf(vm.cell(row, coverOn.id).value) : null
-				if (neighbor) decodedPictures.decode(neighbor.src).catch(() => {})
+				if (neighbor) found.push(neighbor.src)
 			}
 		}
+		return found.join('\n')
+	})
+	const ownCover = $derived(pic?.src ?? null)
+	$effect(() => {
+		const own = ownCover
+		const neighbors = neighborCovers
+		if (!neighbors || savingData()) return
+		let live = true
+		const ahead = () => {
+			if (live) for (const src of neighbors.split('\n')) decodedPictures.decode(src).catch(() => {})
+		}
+		// The page's own cover first, so the neighbors never slow it down.
+		;(own ? decodedPictures.decode(own) : Promise.resolve()).then(ahead, ahead)
+		return () => (live = false)
 	})
 	/** The row's page icon: the source's `pageIcon` field, over the title; Add icon and a click on it change it when it's writable. */
 	const iconOn = $derived(iconField(vm.source))

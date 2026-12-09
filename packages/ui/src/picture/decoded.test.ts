@@ -22,6 +22,16 @@ describe('DecodedPictures', () => {
 		for (const n of ['a', 'c', 'd']) expect(cache.has(`https://x.test/${n}.png`)).toBe(true)
 	})
 
+	it('counts asking whether a picture is decoded as a use', async () => {
+		const cache = new DecodedPictures(2)
+		await cache.decode('https://x.test/a.png')
+		await cache.decode('https://x.test/b.png')
+		expect(cache.has('https://x.test/a.png')).toBe(true)
+		await cache.decode('https://x.test/c.png')
+		expect(cache.has('https://x.test/a.png')).toBe(true)
+		expect(cache.has('https://x.test/b.png')).toBe(false)
+	})
+
 	it('decodes a picture once while it is kept', async () => {
 		const cache = new DecodedPictures(2)
 		await cache.decode('https://x.test/a.png')
