@@ -19,7 +19,7 @@ export type ToastAction = {
 	/** Keep the toast open after the click (Retry that turns the toast into a loading one). */
 	keepOpen?: boolean
 	/** It undoes what the toast reports: ⌘Z (Ctrl+Z) runs it while it's the newest such toast,
-	 *  on a <Toaster undoKey>, and the button shows the key (#23). */
+	 *  on a <Toaster undoKey>, and the button shows the key. */
 	undo?: boolean
 	/** It redoes what was just undone: ⇧⌘Z (Ctrl+Shift+Z) runs it while it's the newest such toast,
 	 *  on a <Toaster undoKey>, and the button shows the key, as Undo's does. */
@@ -76,7 +76,7 @@ export const DEFAULT_DURATION: Record<ToastStatus, number> = {
 	loading: Infinity,
 }
 
-/** A toast with an action stays long enough to reach it (Undo instead of confirm, #23; design rule 19). */
+/** A toast with an action stays long enough to reach it (design rule 19). */
 export const ACTION_MIN_DURATION = 8000
 
 /** Exit time before a closed toast leaves the list; matches the exit transition. */
@@ -187,8 +187,8 @@ export class Toaster {
 	}
 
 	/**
-	 * A loading toast that turns into its result in place (#133). Returns the promise. The loading
-	 * toast keeps the spinner timing rules (#29, DelayedBusy): it appears only once the wait has
+	 * A loading toast that turns into its result in place. Returns the promise. The loading
+	 * toast keeps the spinner timing rules (DelayedBusy): it appears only once the wait has
 	 * lasted 300ms, and once shown it stays at least 500ms before its result replaces it. A quick
 	 * promise shows only its result.
 	 */

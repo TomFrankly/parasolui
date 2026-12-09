@@ -11,7 +11,7 @@
  *                                                          note back to its reference
  *
  * Every jump is the same centred scroll (scroll.ts's `centre`: 120–350ms by distance) with a flash
- * on arrival, started 80ms before the scroll ends so the eye catches it (Bifocal's #62).
+ * on arrival, started 80ms before the scroll ends so the eye catches it.
  *
  * Ported from Bifocal
  * (`insertFootnoteReferenceAtSelection`, `footnoteReferenceInputRule` in src/editor.ts;

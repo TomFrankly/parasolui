@@ -193,7 +193,7 @@ describe('Toaster store', () => {
 			success: (n) => ({ title: 'Scan done', description: `${n} broken links` }),
 			error: 'Scan failed',
 		})
-		// Spinner timing (#29): nothing for the first 300ms.
+		// Spinner timing: nothing for the first 300ms.
 		expect(t.toasts).toHaveLength(0)
 		vi.advanceTimersByTime(300)
 		const id = t.toasts[0].id
@@ -217,7 +217,7 @@ describe('Toaster store', () => {
 		expect(t.toasts[0]).toMatchObject({ status: 'error', title: 'Couldn’t save' })
 	})
 
-	it('promise: a quick one shows only its result, never a loading toast (#29)', async () => {
+	it('promise: a quick one shows only its result, never a loading toast', async () => {
 		const t = createToaster({ clock })
 		let done!: (v: string) => void
 		t.promise(new Promise<string>((r) => (done = r)), { loading: 'Saving…', success: 'Saved', error: 'Couldn’t save' })
@@ -231,7 +231,7 @@ describe('Toaster store', () => {
 		expect(t.toasts.filter((x) => x.status === 'loading')).toHaveLength(0)
 	})
 
-	it('promise: a loading toast, once shown, stays at least 500ms (#29)', async () => {
+	it('promise: a loading toast, once shown, stays at least 500ms', async () => {
 		const t = createToaster({ clock })
 		let done!: (v: string) => void
 		t.promise(new Promise<string>((r) => (done = r)), { loading: 'Saving…', success: 'Saved', error: 'Couldn’t save' })

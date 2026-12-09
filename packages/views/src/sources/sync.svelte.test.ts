@@ -1,4 +1,4 @@
-// syncWrites (#32 optimistic update): each value change shows at once and is sent; its cells
+// syncWrites, an optimistic update: each value change shows at once and is sent; its cells
 // are marked pending while it saves and failed when it didn't, and Revert writes the saved value back.
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/svelte'

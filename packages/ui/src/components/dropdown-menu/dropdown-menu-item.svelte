@@ -19,7 +19,7 @@
 		variant?: "default" | "destructive";
 		/**
 		 * Parasol UI: select only after the row is held for 1s (or this many ms), instead of asking in a
-		 * dialog (flourish #22, src/hold-confirm.ts). For a destructive row: "Hold to delete".
+		 * dialog (src/hold-confirm.ts). For a destructive row: "Hold to delete".
 		 */
 		holdToConfirm?: boolean | number;
 	} = $props();

@@ -21,7 +21,7 @@
 		indicator?: "check" | "none";
 		/**
 		 * Parasol UI: picking one option finishes the task, so a pick closes the whole menu (submenu
-		 * and parent) and focus goes back to the button that opened it (issue #30). The one
+		 * and parent) and focus goes back to the button that opened it. The one
 		 * exception: a choice that previews in place while the menu stays open, to compare (a
 		 * density, a paper color). Give the reason here ("the page's width changes as you pick");
 		 * it's the only way to keep the menu open.

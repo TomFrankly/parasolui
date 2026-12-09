@@ -10,7 +10,7 @@
   `kind="tabs"` makes it a tablist (it switches panes); otherwise it is a radio group. ← → move
   between options. `item` renders an option's inside in place of the icon and label (a count
   badge, or an app's own icon set). The chosen fill slides from the old option to the new one
-  (flourish #36, the same pill the kit's ToggleGroup and Tabs use: toggle-group/slide.ts).
+  (the `sliding-tabs` flourish, the pill ToggleGroup and Tabs use: toggle-group/slide.ts).
   `collapsed` is its smallest form, for a bar with no room left (rule 58): one button showing
   the current choice's icon, which opens the choices as a menu.
   Inside a fitting bar (PageHeader's actions, ListToolbar, or a bar that calls provideBarStep) it

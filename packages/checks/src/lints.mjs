@@ -20,6 +20,9 @@
  *   name-ok:       label-standard (on the line, or the three lines above)
  *   spelling-ok:   us-spelling (on the line, or the three lines above)
  *   field-ok:      field-height (on the line or the selector's, or the three lines above)
+ *   history-ok:    comment-history (on the line, or the three lines above)
+ *   long-comment-ok: long-comment (in the comment)
+ *   size-ok:       css-size-in-js (on the line, or the three lines above)
  *   palette-data:  color-literal (in a file's first five lines: the whole file is data colours)
  */
 
@@ -27,9 +30,11 @@ import { lockedRoot, toolbarFit } from './layout.mjs'
 import { labelNow, labelStandard } from './labels.mjs'
 import { usSpelling } from './spelling.mjs'
 import { thinFields } from './fields.mjs'
+import { historyComments, longComments } from './comments.mjs'
+import { cssSizesInJs } from './sizes.mjs'
 
 /**
- * @typedef {{ kit?: boolean, isApp?: (rel: string) => boolean, isTokens?: (rel: string) => boolean, scrollbarsStyled?: boolean, inputsEllipsis?: boolean }} Options
+ * @typedef {{ kit?: boolean, isApp?: (rel: string) => boolean, isTokens?: (rel: string) => boolean, scrollbarsStyled?: boolean, inputsEllipsis?: boolean, repo?: string }} Options
  *   kit: the repo builds on @parasolui/ui, so the lints that name its parts and tokens apply.
  *   isApp: is this file an app's own code (not the kit's)? Rule 59 and raw-button look only there.
  *   isTokens: is this file where colours are defined? Colour literals are not counted there.
@@ -38,12 +43,13 @@ import { thinFields } from './fields.mjs'
  *   inputsEllipsis: does the repo give every input `text-overflow: ellipsis` in one base rule, or
  *     load the kit's (see stylesInputEllipsis)? true skips placeholder-ellipsis; left out, each
  *     file is checked on its own.
+ *   repo: the repo's GitHub `owner/name`, so comment-history knows its own issue links.
  */
 
 /**
  * Every lint. `rule`: its number in docs/design-rules.md. `level`: `error` fails a run, `warn` is
- * listed. `kit`: only for a repo that builds on @parasolui/ui. `fix`: what to do instead, in any repo;
- * `kitFix`: the same with the kit's own parts.
+ * listed. `kit`: only for a repo that builds on @parasolui/ui. `diff`: only in a `--changed` run.
+ * `fix`: what to do instead, in any repo; `kitFix`: the same with the kit's own parts.
  */
 export const LINTS = [
 	{ id: 'no-dashed-borders', rule: 1, level: 'error', title: 'No dashed or dotted borders', fix: 'Use a solid hairline or a fill.' },
@@ -85,6 +91,9 @@ export const LINTS = [
 	{ id: 'own-menu-row', rule: 102, level: 'error', kit: true, title: 'A menu row is the kit\'s menu row', fix: "A list or menu row that keys move (role option or menuitem) gets its highlight from the kit, not a class picked by hand: give the row `menuItemClass` (@parasolui/ui/components/menu/menu.variants) and `data-highlighted` on the active one, inside a `menuSurfaceClass` surface with `data-slot` and `data-parasol-menu`; or use DropdownMenu, Select or the Combobox. A real exception takes a `menu-ok: <reason>` comment." },
 	{ id: 'single-choice-menu', rule: 80, level: 'error', kit: true, title: 'Picking one option closes the menu', fix: "A menu row that picks one option from a list is the kit's `DropdownMenu.RadioItem` (or `ContextMenu.RadioItem`) in a `RadioGroup`: a pick closes the whole menu, submenu and parent, and focus goes back to the button that opened it. Don't draw the current choice's check on a plain Item, give a row role=\"menuitemradio\" by hand, or pass `closeOnSelect`. An on/off row with a check is a `CheckboxItem`, which stays open. A choice that previews in place while the menu stays open takes `livePreview=\"<reason>\"`. A real exception takes a `choice-ok: <reason>` comment." },
 	{ id: 'pane-bar-height', rule: 90, level: 'warn', title: 'Pane bars are one height', fix: "A pane's top or bottom bar (a header, toolbar, footer or status bar) is the one height every pane's bar of that kind shares, set with `height` from one custom property (e.g. --pane-head-h, --pane-foot-h), not its own number, a min-height a control can stretch, or padding round its contents. A bar that sits beside no other pane takes a `bar-ok: <reason>` comment.", kitFix: "Use the kit's bars (PaneFoot for a footer or status bar; PageHeader, ListHeader, DetailPanel, Sidebar for a top bar), or set `height: var(--parasol-pane-head-h)` / `height: var(--parasol-pane-foot-h)` exactly (rule 90). A bar that sits beside no other pane takes a `bar-ok: <reason>` comment." },
+	{ id: 'comment-history', rule: 116, level: 'error', title: 'Code says what is true, not how it got there', fix: "State the invariant, not the mistake: drop the issue or PR number and the old wrong value from the comment or test name, and keep the one-line why. The history belongs in the issue, the PR and the commit message, where `git blame` finds it. A real exception (quoting an outside spec's numbering) takes a `history-ok: <reason>` comment." },
+	{ id: 'long-comment', rule: 116, level: 'warn', diff: true, title: 'A comment is one line of why', fix: "Say the non-obvious why in a line; don't restate the code or tell its story. A longer block is for a module's or an API's doc. Reported only for what a change adds (`--changed`). A real exception takes `long-comment-ok: <reason>` in the comment." },
+	{ id: 'css-size-in-js', rule: 116, level: 'warn', diff: true, title: 'Sizes live in CSS, not in script', fix: "Don't write a px size into a script string: read it from the layout (getBoundingClientRect, getComputedStyle) or a custom property, or set a class and size it in CSS. Reported only for what a change adds (`--changed`). A real exception takes a `size-ok: <reason>` comment." },
 	{ id: 'raw-button', rule: 70, level: 'error', kit: true, title: 'Buttons are the kit Button', fix: "Use `import { Button } from '@parasolui/ui/button'`. A list row, tab or radio gets its role; a deliberate exception gets a `button-ok: <reason>` comment." },
 ]
 export const lintById = new Map(LINTS.map((l) => [l.id, l]))
@@ -1219,6 +1228,9 @@ export function analyze(rel, text, options = {}) {
 	add('label-standard', labelStandard(rel, text))
 	add('us-spelling', usSpelling(rel, text))
 	add('field-height', thinFields(rel, text))
+	add('comment-history', historyComments(rel, text, { repo: options.repo }))
+	add('long-comment', longComments(rel, text))
+	add('css-size-in-js', cssSizesInJs(rel, text))
 	add('search-clear', searchClears(rel, text))
 	if (options.inputsEllipsis !== true) add('placeholder-ellipsis', placeholderEllipsis(rel, text))
 	if (!options.isTokens?.(rel)) add('color-literal', colorLiterals(rel, text).map((c) => ({ line: c.line, what: c.literal })))

@@ -57,7 +57,7 @@ test('the bar waits: not while the mouse is down, then about 200ms after it come
 	expect(Date.now() - up).toBeGreaterThanOrEqual(150)
 })
 
-test('pressing Bold keeps the selection, and the bar shows it on only when all of it is bold (Bifocal #89)', async ({ page }) => {
+test('pressing Bold keeps the selection, and the bar shows it on only when all of it is bold', async ({ page }) => {
 	await open(page)
 	await pickWord(page, 'margin')
 	await expect(bar(page)).toBeVisible()

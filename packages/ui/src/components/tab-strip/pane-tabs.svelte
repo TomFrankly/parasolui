@@ -3,9 +3,9 @@
   Design gallery: design/tabs-gallery, Pane tabs (2026-11-22).
 
   - `look`: "fill" (default) is the switchers' look: 28px, the chosen tab on the tint-active fill
-    that slides (flourish #36), no track. "underline" is a dock's tabs: names on the bar, the open
-    one in full contrast with a 2px line on the bar's bottom edge; put it in a bar (a pane header)
-    so the line lands on the bar's edge.
+    that slides (the `sliding-tabs` flourish), no track. "underline" is a dock's tabs: names on
+    the bar, the open one in full contrast with a 2px line on the bar's bottom edge; put it in a
+    bar (a pane header) so the line lands on the bar's edge.
   - `icons`: each tab's icon before its name (off by default).
   - `overflow`: "menu" (default) folds the tabs that don't fit into "N more" at the row's end, the
     open tab always showing (rule 105). "scroll" scrolls the row sideways with a fade on each side

@@ -2,7 +2,7 @@
 // (DropdownMenu.CheckboxItem indicator="switch"), which draw the same track and thumb as a static
 // picture of the row's state. Both read Bits UI's data-checked / data-unchecked / data-state.
 
-/** The track: 32×18, the thumb 2px in from each end (critique #28, design rule 64). */
+/** The track: 32×18, the thumb 2px in from each end (design rule 64). */
 export const switchTrackClass =
 	"data-checked:bg-primary data-unchecked:bg-control-border shrink-0 rounded-full border border-transparent h-4.5 w-8 relative inline-flex items-center transition-colors"
 

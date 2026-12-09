@@ -1,4 +1,4 @@
-// Picking one option from a list finishes the task (issue #30): a radio row closes the whole menu,
+// Picking one option from a list finishes the task: a radio row closes the whole menu,
 // submenu and parent, and focus goes back to the button that opened it. Checkbox and switch rows,
 // which people flip several at a time, keep it open. A radio row stays open only with a named
 // `livePreview` reason. The same rows are the ContextMenu's.
