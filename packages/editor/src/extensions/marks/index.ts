@@ -17,7 +17,7 @@ export type MarkName = 'strong' | 'em' | 'underline' | 'strikethrough' | 'code';
 /**
  * Toggles a mark on the selection (the keys and the format bar's buttons). On text that only
  * partly has it, it adds it to all of it; it comes off only when all of it has it, as in Notion
- * and Google Docs (Bifocal #89).
+ * and Google Docs.
  */
 export const toggle =
 	(name: MarkName): Command =>

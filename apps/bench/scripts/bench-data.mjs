@@ -1,0 +1,115 @@
+// BENCH_DATA_URL is an address the app fetches from, or a folder the dev server serves at /data.
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { dirname, join, normalize, resolve, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const DEFAULT_DIR = join(dirname(fileURLToPath(import.meta.url)), '../data')
+/** The most problems the dev server lists; past that the folder is plainly not the data. */
+const MAX_PROBLEMS = 20
+
+const TYPES = {
+	'.json': 'application/json',
+	'.ndjson': 'application/x-ndjson',
+	'.webp': 'image/webp',
+	'.jpg': 'image/jpeg',
+	'.jpeg': 'image/jpeg',
+	'.png': 'image/png',
+	'.mp4': 'video/mp4',
+	'.webm': 'video/webm',
+	'.vtt': 'text/vtt',
+	'.txt': 'text/plain; charset=utf-8',
+}
+
+export function benchData(env = process.env) {
+	const given = env.BENCH_DATA_URL?.trim()
+	if (given && /^https?:\/\//i.test(given)) return { url: given.replace(/\/$/, '') }
+	// A relative folder is from where npm was run (INIT_CWD), not the app's folder npm runs Vite in.
+	const dir = given ? resolve(env.INIT_CWD ?? process.cwd(), given.replace(/^~(?=$|\/)/, homedir())) : DEFAULT_DIR
+	return { dir }
+}
+
+export function checkFolder(dir) {
+	const at = join(dir, 'manifest.json')
+	if (!existsSync(at)) return [`no manifest.json in ${dir}`]
+	let m
+	try {
+		m = JSON.parse(readFileSync(at, 'utf8'))
+	} catch (e) {
+		return [`manifest.json: ${e.message}`]
+	}
+	const out = []
+	if (!existsSync(join(dir, 'index.json'))) out.push(`no index.json in ${dir}`)
+	for (const f of m.entries ?? []) {
+		const p = join(dir, f.path)
+		if (!existsSync(p)) out.push(`missing: ${f.path}`)
+		else if (f.size != null && statSync(p).size !== f.size) out.push(`wrong size: ${f.path} (${statSync(p).size}, manifest ${f.size})`)
+		if (out.length >= MAX_PROBLEMS) {
+			out.push('…')
+			break
+		}
+	}
+	return out
+}
+
+function send(req, res, file) {
+	const size = statSync(file).size
+	const ext = file.slice(file.lastIndexOf('.')).toLowerCase()
+	res.setHeader('Content-Type', TYPES[ext] ?? 'application/octet-stream')
+	res.setHeader('Accept-Ranges', 'bytes')
+	res.setHeader('Cache-Control', 'no-cache')
+	const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? '')
+	if (range) {
+		const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]))
+		const end = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1
+		if (start > end || start >= size) {
+			res.statusCode = 416
+			res.setHeader('Content-Range', `bytes */${size}`)
+			return res.end()
+		}
+		res.statusCode = 206
+		res.setHeader('Content-Range', `bytes ${start}-${end}/${size}`)
+		res.setHeader('Content-Length', String(end - start + 1))
+		return createReadStream(file, { start, end }).pipe(res)
+	}
+	res.setHeader('Content-Length', String(size))
+	if (req.method === 'HEAD') return res.end()
+	createReadStream(file).pipe(res)
+}
+
+export function serveFolder(dir) {
+	const root = normalize(dir + sep)
+	return (req, res, next) => {
+		let path
+		try {
+			path = decodeURIComponent((req.url ?? '/').split('?')[0])
+		} catch {
+			return next()
+		}
+		const file = normalize(join(root, path))
+		if (!file.startsWith(root) || !existsSync(file) || !statSync(file).isFile()) return next()
+		send(req, res, file)
+	}
+}
+
+export function benchDataPlugin() {
+	const where = benchData()
+	const serve = (server) => {
+		if (!where.dir) return
+		server.middlewares.use('/data', serveFolder(where.dir))
+	}
+	return {
+		name: 'parasol-bench-data',
+		config: () => ({ define: { __BENCH_DATA__: JSON.stringify(where.url ?? './data') } }),
+		configureServer(server) {
+			serve(server)
+			if (where.dir) {
+				const problems = checkFolder(where.dir)
+				const log = server.config.logger
+				if (problems.length) log.warn(`[bench] ${where.dir} doesn’t match its manifest:\n  ${problems.join('\n  ')}`)
+				else log.info(`[bench] data: ${where.dir} matches its manifest`)
+			}
+		},
+		configurePreviewServer: serve,
+	}
+}

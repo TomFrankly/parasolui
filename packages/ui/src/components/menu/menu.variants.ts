@@ -35,7 +35,7 @@ export const menuMotionClass = 'parasol-pop'
  * (pointer or keyboard) is the menu highlight colour on the rounded row: a focused row that is
  * highlighted shows that fill and no ring, as macOS menus do (`.parasol-menu-row`, app.css). A row holding the kit
  * Switch (18px, taller than the text line) drops its vertical padding so it stays the menu's row
- * height like every other row (critique #28).
+ * height like every other row.
  */
 export const menuItemClass =
 	"parasol-menu-row relative flex w-full min-w-0 cursor-pointer select-none items-center parasol-focus-inset min-h-(--parasol-menu-item-h) gap-(--parasol-menu-item-gap) rounded-(--parasol-menu-item-radius) px-(--parasol-menu-item-px) py-(--parasol-menu-item-py) has-[[data-slot=switch]]:py-0 text-left text-(length:--parasol-menu-text) leading-(--parasol-menu-line) data-highlighted:bg-parasol-menu-highlight data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-(--parasol-menu-icon)"

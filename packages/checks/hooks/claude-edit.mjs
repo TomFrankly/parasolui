@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
  * A Claude Code hook: after an Edit or Write, check the edited file and tell the agent what the
- * edit added (findings the file didn't have at HEAD). Silent when there is nothing new, when the
- * file isn't one the lints read, or when anything goes wrong: a hook must never get in the way.
+ * edit added (findings the file didn't have at HEAD): errors block, warnings advise. Silent when
+ * there is nothing new, when the file isn't one the lints read, or when anything goes wrong: a
+ * hook must never get in the way.
  *
  * In the repo being worked on, .claude/settings.json:
  *
@@ -29,17 +30,20 @@ process.stdin.on('end', () => {
 		}
 		if (!root) return
 		const r = check(root, { files: [resolve(file)], changed: 'HEAD', contrast: false })
-		if (!r.errors.length) return
-		const lints = [...new Set(r.errors.map((f) => f.lint))]
-		console.error(
-			[
-				`parasol-check: this edit added ${r.errors.length === 1 ? 'a design-rule finding' : `${r.errors.length} design-rule findings`}.`,
-				...r.errors.map((f) => `  ${f.file}:${f.line}  ${f.lint} (rule ${f.rule})  ${f.what}`),
-				...lints.map((id) => `  ${id}: ${(r.kit && lintById.get(id).kitFix) || lintById.get(id).fix}`),
-				'  The rule in full: parasol-check explain <lint>',
-			].join('\n'),
-		)
-		process.exitCode = 2
+		const found = [...r.errors, ...r.warnings]
+		if (!found.length) return
+		const lints = [...new Set(found.map((f) => f.lint))]
+		const text = [
+			`parasol-check: this edit added ${r.errors.length} design-rule error${r.errors.length === 1 ? '' : 's'} and ${r.warnings.length} warning${r.warnings.length === 1 ? '' : 's'}.`,
+			...found.map((f) => `  ${f.file}:${f.line}  ${f.level === 'warn' ? 'warn  ' : ''}${f.lint} (rule ${f.rule})  ${f.what}`),
+			...lints.map((id) => `  ${id}: ${(r.kit && lintById.get(id).kitFix) || lintById.get(id).fix}`),
+			'  The rule in full: parasol-check explain <lint>',
+		].join('\n')
+		// An error blocks (exit 2, on stderr); a warning only advises, as context for the agent.
+		if (r.errors.length) {
+			console.error(text)
+			process.exitCode = 2
+		} else console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: text } }))
 	} catch {
 		// Not a git repo, a file outside it, bad input: say nothing.
 	}

@@ -1,5 +1,5 @@
 /**
- * Gliding focus ring (flourish #40 `focus-glide`, src/design-system/flourishes/focus-glide.json).
+ * Gliding focus ring (the `focus-glide` flourish, packages/ui/flourishes/focus-glide.json).
  * When the keyboard moves focus (Tab, the arrow keys, Home / End, Page Up / Down) between nearby
  * controls, the ring glides from the old control to the new one instead of blinking across.
  * One listener per document, `installFocusGlide(document, { enabled: () => flag('focus-glide') })`

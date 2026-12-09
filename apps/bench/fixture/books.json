@@ -1,0 +1,88 @@
+{
+	"rows": [
+		{
+			"id": "1342",
+			"values": {
+				"name": "Pride and Prejudice",
+				"cover": {
+					"src": "./data/media/books/cover/1342.webp"
+				},
+				"authors": [
+					"person:Q36322"
+				],
+				"century": "century:18",
+				"subjects": [
+					"subject:lcsh-courtship",
+					"subject:TM-3"
+				],
+				"places": [
+					"place:Q21"
+				],
+				"bookshelves": [
+					"Classics"
+				],
+				"languages": [
+					"en"
+				],
+				"issued": "1998-06-01",
+				"downloads": 60000,
+				"words": 120000,
+				"readingLevel": "High school",
+				"readingEase": 70,
+				"summary": "A novel of manners.",
+				"link": "https://www.gutenberg.org/ebooks/1342"
+			}
+		},
+		{
+			"id": "2701",
+			"values": {
+				"name": "Moby Dick",
+				"cover": null,
+				"authors": [
+					"person:Q4985"
+				],
+				"century": "century:18",
+				"subjects": [
+					"subject:lcsh-whaling"
+				],
+				"places": [],
+				"bookshelves": [
+					"Classics",
+					"Sea stories"
+				],
+				"languages": [
+					"en"
+				],
+				"issued": "2001-07-01",
+				"downloads": 40000,
+				"words": 210000,
+				"readingLevel": "College-level",
+				"readingEase": 55,
+				"link": "https://www.gutenberg.org/ebooks/2701"
+			}
+		},
+		{
+			"id": "84",
+			"values": {
+				"name": "Frankenstein",
+				"cover": null,
+				"authors": [],
+				"century": "century:18",
+				"subjects": [
+					"subject:lcsh-courtship"
+				],
+				"places": [],
+				"bookshelves": [],
+				"languages": [
+					"en",
+					"fr"
+				],
+				"issued": "1993-10-01",
+				"downloads": 50000,
+				"words": 75000,
+				"readingLevel": "High school",
+				"readingEase": 60
+			}
+		}
+	]
+}

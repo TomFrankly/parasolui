@@ -15,7 +15,7 @@
  *              the arriving step (rule 61, flourish 4), on the exit curve.
  *   Origin     each content sets `origin-(--bits-…-transform-origin)`, so it grows out of its
  *              trigger (flourish 7). Only opacity, scale and translate transition (rule 12), so the
- *              origin never glides as Bits UI places the surface (critique #17).
+ *              origin never glides as Bits UI places the surface.
  *   Reduced    the OS setting or Disable animations (data-parasol-motion="reduced", rule 74): nothing
  *              scales or slides; the surface crossfades over --parasol-duration-fade, the one step
  *              reduced motion keeps (flourish 41). These rules sit outside every layer so a

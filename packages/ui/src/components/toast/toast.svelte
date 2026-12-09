@@ -173,7 +173,7 @@
 	onkeydown={keydown}>
 	<div class="parasol-toast-body" bind:offsetHeight={height}>
 		{#key `${item.status}`}
-			<!-- The spinner keeps turning under reduced motion: it is the status, not decoration (#41). -->
+			<!-- The spinner keeps turning under reduced motion: it is the status, not decoration. -->
 			<span class="parasol-toast-icon" data-toast-icon={item.status}>
 				<ParasolIcon name={ICONS[item.status]} class={item.status === 'loading' ? 'animate-spin' : ''} />
 			</span>
@@ -362,7 +362,7 @@
 		line-height: 1rem;
 		color: var(--muted-foreground);
 		overflow-wrap: anywhere;
-		/* #58 Balanced & pretty wrap: no lone last word on a two-line message. */
+		/* No lone last word on a two-line message. */
 		text-wrap: pretty;
 	}
 

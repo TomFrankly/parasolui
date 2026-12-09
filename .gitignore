@@ -18,3 +18,6 @@ playwright-report
 .data/
 # The catalog's kept data and pictures (apps/catalog/scripts/kept.mjs): local only.
 apps/catalog/.kept/
+# Parasol Bench's data: never in the repo.
+apps/bench/data
+apps/bench/public/data

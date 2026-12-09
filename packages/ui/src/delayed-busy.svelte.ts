@@ -1,5 +1,5 @@
 /**
- * Spinner timing (flourish #29, delay-spinner): a loader shows only once a wait has lasted
+ * Spinner timing (the `delay-spinner` flourish): a loader shows only once a wait has lasted
  * `delay` (300ms), and once shown it stays at least `minVisible` (500ms). A quick save shows
  * nothing; a medium one never flashes a spinner for a frame.
  *

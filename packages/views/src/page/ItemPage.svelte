@@ -217,7 +217,7 @@
 	const peek = $derived(openIn(vm.view) === 'center' ? 'center' : 'side')
 	const modeLabel = $derived(as !== 'page' ? 'Open as full page' : peek === 'center' ? 'Open in center peek' : 'Open in side peek')
 	let titleEl = $state<HTMLTextAreaElement>()
-	// It opens with the row's title (not '' until an effect runs: a page whose effects were held up showed "Untitled").
+	// It opens with the row's title, so a page whose effects are held up never shows "Untitled".
 	let title = $state(untrack(() => vm.title(id)))
 	/** Typed in since it last followed the row: only then does the field keep its own text. */
 	let typed = false

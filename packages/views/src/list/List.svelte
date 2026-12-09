@@ -338,9 +338,9 @@
 		position: sticky;
 		top: calc(-1 * var(--parasol-space-3));
 		z-index: 2;
-		/* A little of the background around it, held, without moving it from where it sits. */
+		/* Sticky: its padded background hides rows scrolling under it. */
 		padding-block: var(--parasol-space-1-5);
-		margin-block: calc(-1 * var(--parasol-space-1-5));
+		margin-block-start: calc(-1 * var(--parasol-space-1-5));
 		background: var(--background);
 	}
 	/* Items are set apart by space, not rules (as Bifocal's list): a little air between

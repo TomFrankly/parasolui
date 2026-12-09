@@ -1,4 +1,4 @@
-// SyncTracker and SyncStatus (#27 #33 #87 #129): one status for whether changes are saved,
+// SyncTracker and SyncStatus: one status for whether changes are saved,
 // with a queue while offline, marks per value, and a failure that keeps the value with Retry and Revert.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render } from '@testing-library/svelte'

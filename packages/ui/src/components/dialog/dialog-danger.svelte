@@ -1,6 +1,6 @@
 <!--
-  Parasol UI: Dialog.Danger, the confirm for a destructive action that can't be undone (Polish
-  gallery #124 "Dangerous actions slow you down"). Friction matches the damage (dialog-rules.ts
+  Parasol UI: Dialog.Danger, the confirm for a destructive action that can't be undone.
+  Friction matches the damage (dialog-rules.ts
   DangerLevel); an action that can be undone skips this and uses undoToast() instead.
 
   - level="confirm": a small surface Dialog that says what goes. It opens on Cancel and confirms

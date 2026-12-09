@@ -11,7 +11,7 @@
 		thumbClass,
 		...restProps
 	}: WithoutChildrenOrChild<SwitchPrimitive.RootProps> & {
-		// Parasol UI: one switch (critique #28, design rule 64): a 32×18 track with a 14px thumb 2px in
+		// Parasol UI: one switch (design rule 64): a 32×18 track with a 14px thumb 2px in
 		// from each end, in spacing units so Density moves it. There is no size prop.
 		// Parasol UI: classes for the thumb, merged last (wrappers recolor it).
 		thumbClass?: string;

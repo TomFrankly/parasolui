@@ -1,4 +1,4 @@
-// ErrorCard (#132): says what failed, tries again on its own with a countdown that backs
+// ErrorCard: says what failed, tries again on its own with a countdown that backs
 // off, Retry tries now, Copy details copies the message with an error ID.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render } from '@testing-library/svelte'

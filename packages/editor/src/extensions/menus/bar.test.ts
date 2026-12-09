@@ -1,6 +1,6 @@
 // The format bar's state: when it shows (200ms after the selection settles, never while
 // the mouse is down, held after a selection made by code) and which marks it shows as on (only
-// those all of the selection has, Bifocal #89). The browser half is apps/catalog/tests/editor-bar.spec.ts.
+// those all of the selection has). The browser half is apps/catalog/tests/editor-bar.spec.ts.
 import { TextSelection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -120,7 +120,7 @@ describe('which marks the bar shows as on', () => {
 		expect(shown(doc(p('<a>', strong('ab'), '<b>'))).strong).toBe(true);
 	});
 
-	it('not bold when only part of it is (Bifocal #89): pressing Bold makes it all bold', () => {
+	it('not bold when only part of it is: pressing Bold makes it all bold', () => {
 		expect(shown(doc(p('<a>a', strong('b'), 'c<b>'))).strong).toBe(false);
 		expect(shown(doc(p('<a>', strong('a')), p('b<b>'))).strong).toBe(false);
 	});

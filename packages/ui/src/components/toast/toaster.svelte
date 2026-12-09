@@ -1,12 +1,12 @@
 <!--
   The kit's toast stack. Sits at the bottom (or top) of its positioned parent, e.g. the popup
-  card, as a deck that fans out into a column on hover or focus (#133 Toasts that stack).
+  card, as a deck that fans out into a column on hover or focus.
   Timers pause while it's hovered, focused or the page is hidden. Announcements go through the
   shared live regions (announce.ts): polite, and assertive for errors.
 
-  Keys: ⌥T (or F8, design rule 19) moves focus to the newest toast (#133), and Esc there closes it
+  Keys: ⌥T (or F8, design rule 19) moves focus to the newest toast, and Esc there closes it
   and puts focus back where it was; with `undoKey`, ⌘Z (Ctrl+Z) runs the newest
-  Undo action (`action.undo`) unless you're typing (#23). The first Toaster with something to
+  Undo action (`action.undo`) unless you're typing. The first Toaster with something to
   act on takes the key; `hotkeys={false}` leaves them to the page.
 
   In an app with the undo router (`installUndoRouter`, undo-router.ts) a Toaster with `undoKey` is

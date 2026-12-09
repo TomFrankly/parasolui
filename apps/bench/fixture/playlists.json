@@ -1,0 +1,21 @@
+{
+	"rows": [
+		{
+			"id": "PL1",
+			"values": {
+				"name": "Firsts",
+				"channel": "channel:UC1",
+				"published": "2010-01-01T00:00:00Z",
+				"itemCount": 2,
+				"videos": [
+					"video:jNQXAC9IVRw",
+					"video:dQw4w9WgXcQ"
+				],
+				"playlistItems": [
+					"playlist-item:PL1-0",
+					"playlist-item:PL1-1"
+				]
+			}
+		}
+	]
+}

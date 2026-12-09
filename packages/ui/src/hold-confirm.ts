@@ -2,7 +2,7 @@ import type { Attachment } from 'svelte/attachments'
 import { announce } from './announce'
 
 /**
- * Hold to confirm (flourish #22, hold-confirm): a destructive action that runs only after its
+ * Hold to confirm (the `hold-confirm` flourish): a destructive action that runs only after its
  * control has been held for `ms` (1s), instead of opening a confirm dialog. While held, a fill
  * sweeps across the control (kit.css, `[data-parasol-hold]`); let go early and it drains away with
  * nothing done. Button's and DropdownMenu.Item's `holdToConfirm` use it:

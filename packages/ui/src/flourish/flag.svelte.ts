@@ -1,6 +1,6 @@
 /**
  * Flourish flags: `if (flag('sliding-tabs')) …` around a flagged behaviour from the flourish
- * registry (src/design-system/flourishes/<id>.json, kind "behaviour").
+ * registry (packages/ui/flourishes/<id>.json, kind "behaviour").
  *
  * - Public and insider builds never load this file: scripts/vite-plugin-flourish-flags.ts compiles
  *   each `flag('<id>')` call to the piece's `default` (true or false) and drops the import, so a

@@ -1,0 +1,77 @@
+{
+	"rows": [
+		{
+			"id": "17",
+			"values": {
+				"name": "18th century",
+				"number": 18,
+				"start": 1700,
+				"end": 1799,
+				"artworks": [],
+				"books": [],
+				"people": [
+					"person:Q36322"
+				]
+			}
+		},
+		{
+			"id": "18",
+			"values": {
+				"name": "19th century",
+				"number": 19,
+				"start": 1800,
+				"end": 1899,
+				"artworks": [
+					"artwork:27992",
+					"artwork:80607",
+					"artwork:28560"
+				],
+				"books": [
+					"book:1342",
+					"book:2701",
+					"book:84"
+				],
+				"people": [
+					"person:Q34013",
+					"person:Q5582",
+					"person:Q4985"
+				]
+			}
+		},
+		{
+			"id": "19",
+			"values": {
+				"name": "20th century",
+				"number": 20,
+				"start": 1900,
+				"end": 1999,
+				"artworks": [
+					"artwork:111628"
+				],
+				"books": [],
+				"videos": [
+					"video:disorder_in_the_court"
+				],
+				"people": [
+					"person:Q203401",
+					"person:Q924567"
+				]
+			}
+		},
+		{
+			"id": "20",
+			"values": {
+				"name": "21st century",
+				"number": 21,
+				"start": 2000,
+				"end": 2099,
+				"artworks": [],
+				"books": [],
+				"videos": [
+					"video:jNQXAC9IVRw",
+					"video:dQw4w9WgXcQ"
+				]
+			}
+		}
+	]
+}

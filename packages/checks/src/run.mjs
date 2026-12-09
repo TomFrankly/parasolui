@@ -151,7 +151,16 @@ function optionsFor(config, texts) {
 	const named = config.tokens ? matcher(config.tokens) : null
 	const found = named ? [] : [...texts].filter(([rel, text]) => looksLikeTokens(rel, text)).map(([rel]) => rel)
 	const set = new Set(found)
-	return { options: { kit: config.kit, isApp, isTokens: named ?? ((rel) => set.has(rel)) }, tokenFiles: named ? config.tokens : found }
+	return { options: { kit: config.kit, isApp, isTokens: named ?? ((rel) => set.has(rel)), repo: githubRepo(config.root) }, tokenFiles: named ? config.tokens : found }
+}
+
+/** `owner/name` from the origin remote when it is on GitHub, else undefined. */
+function githubRepo(root) {
+	try {
+		return /github\.com[:/]([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/.exec(git(root, ['remote', 'get-url', 'origin']).toString().trim())?.[1]
+	} catch {
+		return undefined
+	}
 }
 
 const levelOf = (config, id) => config.lints[id] ?? lintById.get(id)?.level ?? 'error'
@@ -239,6 +248,7 @@ export function check(root, opts = {}) {
 	options.inputsEllipsis = [...texts].some(([rel, text]) => givesInputsEllipsis(rel, text)) || all.some((rel) => !texts.has(rel) && givesInputsEllipsis(rel, readFileSync(join(config.root, rel), 'utf8')))
 	let findings = lintTexts(config, texts, options)
 	if (opts.only) findings = findings.filter((f) => opts.only.includes(f.lint))
+	if (!diff) findings = findings.filter((f) => !lintById.get(f.lint).diff)
 
 	const baseline = loadBaseline(config)
 	let failing

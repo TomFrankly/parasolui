@@ -1,0 +1,127 @@
+{
+	"rows": [
+		{
+			"id": "Q34013",
+			"values": {
+				"name": "Georges Seurat",
+				"roles": [
+					"role:artist"
+				],
+				"birthYear": 1859,
+				"deathYear": 1891,
+				"century": "century:18",
+				"birthPlace": "place:Q90",
+				"nationality": [
+					"place:Q142"
+				],
+				"movements": [
+					"style:Q178459"
+				],
+				"artworks": [
+					"artwork:27992"
+				]
+			}
+		},
+		{
+			"id": "Q5582",
+			"values": {
+				"name": "Vincent van Gogh",
+				"roles": [
+					"role:artist"
+				],
+				"birthYear": 1853,
+				"deathYear": 1890,
+				"century": "century:18",
+				"movements": [
+					"style:Q166713"
+				],
+				"artworks": [
+					"artwork:80607"
+				],
+				"portraitUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Van_Gogh.jpg"
+			}
+		},
+		{
+			"id": "Q203401",
+			"values": {
+				"name": "Edward Hopper",
+				"roles": [
+					"role:artist"
+				],
+				"birthYear": 1882,
+				"deathYear": 1967,
+				"century": "century:19",
+				"nationality": [
+					"place:Q30"
+				],
+				"artworks": [
+					"artwork:111628"
+				]
+			}
+		},
+		{
+			"id": "Q36322",
+			"values": {
+				"name": "Jane Austen",
+				"roles": [
+					"role:author"
+				],
+				"birthYear": 1775,
+				"deathYear": 1817,
+				"century": "century:17",
+				"booksWritten": [
+					"book:1342"
+				]
+			}
+		},
+		{
+			"id": "Q4985",
+			"values": {
+				"name": "Herman Melville",
+				"roles": [
+					"role:author"
+				],
+				"birthYear": 1819,
+				"deathYear": 1891,
+				"century": "century:18",
+				"nationality": [
+					"place:Q30"
+				],
+				"booksWritten": [
+					"book:2701"
+				]
+			}
+		},
+		{
+			"id": "Q924567",
+			"values": {
+				"name": "Larry Fine",
+				"roles": [
+					"role:actor"
+				],
+				"birthYear": 1902,
+				"deathYear": 1975,
+				"century": "century:19",
+				"videosActed": [
+					"video:disorder_in_the_court"
+				]
+			}
+		},
+		{
+			"id": "creator-1",
+			"values": {
+				"name": "Example Creator",
+				"roles": [
+					"role:creator"
+				],
+				"channels": [
+					"channel:UC1"
+				],
+				"videosCreated": [
+					"video:jNQXAC9IVRw",
+					"video:dQw4w9WgXcQ"
+				]
+			}
+		}
+	]
+}
