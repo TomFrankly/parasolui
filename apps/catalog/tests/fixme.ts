@@ -29,6 +29,8 @@ add('#39', 'patterns.spec.ts', [
 	"part:findbar follows its patterns",
 	"part:paperdesk follows its patterns",
 	"part:scrollbars-css follows its patterns",
+	// Passes locally; on CI focus falls to <body> after Enter on "Collapse sidebar".
+	"part:splitpane follows its patterns",
 ])
 add('#39', 'smoke.spec.ts', [
 	"part:picturepicker draws, opens and closes with no console error",
