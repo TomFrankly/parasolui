@@ -16,7 +16,8 @@ const files = (names: string[]) => names.map((n) => `**/${n}.spec.ts`)
 
 export default defineConfig({
 	testDir: 'tests',
-	timeout: 20_000,
+	// CI runners are two to three times slower than a dev laptop.
+	timeout: ci ? 45_000 : 20_000,
 	forbidOnly: ci,
 	retries: ci ? 1 : 0,
 	reporter: ci ? [['github'], ['line'], ['html', { open: 'never' }]] : 'list',

@@ -1,7 +1,7 @@
 # One tier of the catalog's Playwright specs (apps/catalog/tests), split across runners with
 # --shard. Called by e2e.yml and e2e-label.yml; each tier is a project in
 # apps/catalog/playwright.config.ts. The specs run against the catalog's dev server, which the
-# config starts: a production build doesn't draw #/solo/ pages yet (see the pull request for #16).
+# config starts: a production build doesn't draw #/solo/ pages yet (#27).
 name: Playwright
 on:
   workflow_call:

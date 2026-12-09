@@ -5,11 +5,6 @@
 		"reason": "Static markup with a composite role and no keys"
 	},
 	{
-		"entry": "part:installfocusglide",
-		"match": "toolbar toolbar \"Formatting\"",
-		"reason": "Static markup with a composite role and no keys"
-	},
-	{
 		"entry": "flourish:focus-ring",
 		"match": "listbox listbox \"Folders\"",
 		"reason": "Static markup with a composite role and no keys"
@@ -25,16 +20,6 @@
 		"reason": "Static markup with a composite role and no keys"
 	},
 	{
-		"entry": "part:scrollbars-css",
-		"match": "listbox listbox \"Any scroller\"",
-		"reason": "Static markup with a composite role and no keys"
-	},
-	{
-		"entry": "part:scrollbars-css",
-		"match": "listbox listbox \".parasol-scroll-inset\"",
-		"reason": "Static markup with a composite role and no keys"
-	},
-	{
 		"entry": "part:recordcard",
 		"match": "listbox listbox \"Records\"",
 		"reason": "Static markup with a composite role and no keys"
@@ -47,11 +32,6 @@
 	{
 		"entry": "part:categorical",
 		"match": "radiogroup radiogroup \"Hue\"",
-		"reason": "Static markup with a composite role and no keys"
-	},
-	{
-		"entry": "rule:24",
-		"match": "listbox listbox \"Folders\"",
 		"reason": "Static markup with a composite role and no keys"
 	},
 	{
