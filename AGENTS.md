@@ -70,6 +70,9 @@ Run `npm test`, `npm run check` and `npm run check:design`. All three must pass.
 - **Svelte 5 runes, TypeScript, tabs.** Judgment.
 - **Write plainly**, without the patterns in Wikipedia's "Signs of AI writing". Judgment.
 - **One PR per issue; the agent that wrote a PR doesn't review it.** Judgment.
+- **Open the PR as a draft at your first push**, with `Fixes #N` in its body, and mark it ready
+  when the checks pass. A linked draft PR is how the issue and the project board show the work is
+  taken, so two agents never start the same issue. Judgment.
 
 ## Fixes are invariants
 
