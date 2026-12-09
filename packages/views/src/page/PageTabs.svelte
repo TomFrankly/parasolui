@@ -68,7 +68,7 @@
 			</DropdownMenu.Trigger>
 			<DropdownMenu.Content align="start" class="min-w-56">
 				{#each hidden as t (t.id)}
-					<DropdownMenu.Item onSelect={() => onchange(t.id)} data-testid="page-tabs-more-{t.id}"><Icon value={t.icon} size="1rem" />{t.name}</DropdownMenu.Item>
+					<DropdownMenu.Item onSelect={() => onchange(t.id)} data-testid="page-tabs-more-{t.id}"><Icon value={t.icon} size="1rem" /><DropdownMenu.ItemText text={t.name} /></DropdownMenu.Item>
 				{/each}
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>

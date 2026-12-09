@@ -224,7 +224,7 @@
 									{/each}
 								{/each}
 								<DropdownMenu.Separator />
-								<DropdownMenu.Item onSelect={() => (typingUnit = true)} data-testid="unit-custom">Custom…{#if f.unit && !isPresetUnit(f.unit)}<span class="ms-auto text-muted-foreground">{f.unit}</span>{/if}</DropdownMenu.Item>
+								<DropdownMenu.Item onSelect={() => (typingUnit = true)} data-testid="unit-custom">Custom…{#if f.unit && !isPresetUnit(f.unit)}<DropdownMenu.ItemText text={f.unit} class="ms-auto text-muted-foreground" />{/if}</DropdownMenu.Item>
 							</DropdownMenu.SubContent>
 						</DropdownMenu.Sub>
 					{/if}

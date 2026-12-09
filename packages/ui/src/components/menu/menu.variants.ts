@@ -14,6 +14,16 @@
 export const menuSurfaceClass =
 	'bg-parasol-menu-bg text-foreground border-(length:--parasol-menu-border-width) border-parasol-menu-border rounded-(--parasol-menu-radius) shadow-(--parasol-menu-shadow) py-(--parasol-menu-padding) px-(--parasol-menu-item-inset) outline-none'
 
+/**
+ * A menu's widest (rule 115): 20rem, or the window less 1rem when that's narrower. A menu is as
+ * wide as its widest row up to here; a row of user-created text (`DropdownMenu.ItemText`) ends in
+ * "…" past it and shows the whole text in a tooltip.
+ */
+export const menuMaxWidthClass = 'max-w-[min(20rem,calc(100vw/var(--parasol-ui-scale,1)-1rem))]'
+
+/** A `wide` menu's widest: the window less 1rem. For the rare menu whose rows must show long text whole. */
+export const menuWideMaxWidthClass = 'max-w-[calc(100vw/var(--parasol-ui-scale,1)-1rem)]'
+
 /** How much smaller a menu starts (and ends), from its trigger's side (`origin-(--bits-…-transform-origin)`). */
 export const MENU_SCALE_FROM = 0.96
 
@@ -38,7 +48,7 @@ export const menuMotionClass = 'parasol-pop'
  * height like every other row.
  */
 export const menuItemClass =
-	"parasol-menu-row relative flex w-full min-w-0 cursor-pointer select-none items-center parasol-focus-inset min-h-(--parasol-menu-item-h) gap-(--parasol-menu-item-gap) rounded-(--parasol-menu-item-radius) px-(--parasol-menu-item-px) py-(--parasol-menu-item-py) has-[[data-slot=switch]]:py-0 text-left text-(length:--parasol-menu-text) leading-(--parasol-menu-line) data-highlighted:bg-parasol-menu-highlight data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-(--parasol-menu-icon)"
+	"parasol-menu-row relative flex w-full min-w-0 [&:has(>[data-slot=menu-item-text])]:whitespace-nowrap cursor-pointer select-none items-center parasol-focus-inset min-h-(--parasol-menu-item-h) gap-(--parasol-menu-item-gap) rounded-(--parasol-menu-item-radius) px-(--parasol-menu-item-px) py-(--parasol-menu-item-py) has-[[data-slot=switch]]:py-0 text-left text-(length:--parasol-menu-text) leading-(--parasol-menu-line) data-highlighted:bg-parasol-menu-highlight data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-(--parasol-menu-icon)"
 
 /**
  * A menu's rows (actions, checkbox, radio and submenu rows) are quieter than body text until

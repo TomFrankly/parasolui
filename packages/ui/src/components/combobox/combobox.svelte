@@ -16,10 +16,13 @@
 	import { focusBeside } from "../../restore-focus";
 	import { clickAway } from "../../click-away";
 	import ParasolIcon from "../../icon.svelte";
+	import { shellTooltip } from "../../desktop/shellTooltip.svelte";
 	import { Button } from "../button/index.js";
 	import PopoverPortal from "../popover/popover-portal.svelte";
 	import {
 		menuIndicatorClass,
+		menuMaxWidthClass,
+		menuWideMaxWidthClass,
 		menuIndicatorPadClass,
 		menuItemClass,
 		menuLabelClass,
@@ -58,6 +61,7 @@
 		sideOffset = 4,
 		customAnchor,
 		class: className,
+		wide = false,
 		style,
 		trigger,
 		item: itemSnippet,
@@ -90,6 +94,8 @@
 		/** Anchor the list to this instead of the trigger. */
 		customAnchor?: HTMLElement | null;
 		class?: string;
+		/** Wider than 20rem when a row needs it, up to the window (rule 115). */
+		wide?: boolean;
 		style?: string;
 		/**
 		 * The trigger: spread `props` on your own element. Leave it out to open the list from
@@ -318,7 +324,8 @@
 			}}
 			class={cn(
 				menuMotionClass,
-				"z-[var(--parasol-z-menu,70)] flex max-h-[min(calc(var(--parasol-menu-max-height)+var(--parasol-menu-padding)*2+3rem),calc(var(--bits-popover-content-available-height)/var(--parasol-ui-scale,1)))] w-max min-w-[max(8rem,calc(var(--bits-popover-anchor-width)/var(--parasol-ui-scale,1)))] max-w-[calc(100vw/var(--parasol-ui-scale,1)-1rem)] flex-col origin-(--bits-popover-content-transform-origin)",
+				"z-[var(--parasol-z-menu,70)] flex max-h-[min(calc(var(--parasol-menu-max-height)+var(--parasol-menu-padding)*2+3rem),calc(var(--bits-popover-content-available-height)/var(--parasol-ui-scale,1)))] w-max min-w-[max(8rem,calc(var(--bits-popover-anchor-width)/var(--parasol-ui-scale,1)))] flex-col origin-(--bits-popover-content-transform-origin)",
+				wide ? menuWideMaxWidthClass : menuMaxWidthClass,
 				menuSurfaceClass,
 				menuSplitSurfaceClass,
 				className
@@ -420,7 +427,7 @@
 							{#if itemSnippet}
 								{@render itemSnippet(row, { selected: isSelected, highlighted: isHighlighted })}
 							{:else}
-								<span class="truncate">{label(row)}</span>
+								<span class="truncate" data-slot="menu-item-text" {@attach shellTooltip({ text: label(row), truncated: true })}>{label(row)}</span>
 							{/if}
 						</span>
 					</div>

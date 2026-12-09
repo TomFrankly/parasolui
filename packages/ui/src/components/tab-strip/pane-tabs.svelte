@@ -261,7 +261,7 @@
 			<DropdownMenu.Content align="end" class="min-w-44">
 				{#each folded as t (t.id)}
 					<DropdownMenu.Item disabled={t.disabled} onSelect={() => pick(t.id, true)} data-testid="pane-tabs-more-{t.id}">
-						{#if t.icon}<ParasolIcon name={t.icon} />{/if}{t.label}
+						{#if t.icon}<ParasolIcon name={t.icon} />{/if}<DropdownMenu.ItemText text={t.label} />
 					</DropdownMenu.Item>
 				{/each}
 			</DropdownMenu.Content>

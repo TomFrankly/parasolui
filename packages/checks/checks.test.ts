@@ -897,14 +897,15 @@ describe('menu-width (rule 115)', async () => {
 		expect(hits('<Menu.Content class="w-56">')).toHaveLength(1)
 		expect(hits('<DropdownMenuPrimitive.Content class="w-56">')).toHaveLength(1)
 		expect(hits('<SplitButton label="Save" menuClass="w-56">')).toHaveLength(1)
+		expect(hits('<DropdownMenu.Content class="min-w-56 max-w-[32rem]">')).toHaveLength(1)
 	})
 
 	it('leaves minimum, maximum and content widths alone, and a written exception', () => {
-		expect(hits('<DropdownMenu.Content class="min-w-56 max-w-80">')).toEqual([])
 		expect(hits('<DropdownMenu.Content class="w-max min-w-56">')).toEqual([])
 		expect(hits('<Popover.Content class="w-72">')).toEqual([])
 		expect(hits('<SplitButton label="Save" menuClass="min-w-56">')).toEqual([])
 		expect(hits('<DropdownMenu.Content class:min-w-56={wide}>')).toEqual([])
+		expect(hits('<DropdownMenu.Content wide class="w-max max-w-[min(22rem,calc(100vw-1rem))]">')).toEqual([])
 		expect(hits('<!-- width-ok: a grid of swatches -->\n<DropdownMenu.Content class="w-56">')).toEqual([])
 	})
 })

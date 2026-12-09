@@ -192,7 +192,7 @@
 			{/if}
 			{#if webSearch && m.query && webSearchUrl(webSearch, m.query)}
 				<ContextMenu.Separator />
-				<ContextMenu.Item onSelect={searchWeb(m.query)} data-testid="editor-menu-search-web"><ParasolIcon name="lucide:search" /><span class="truncate">{searchLabel(m.query)}</span></ContextMenu.Item>
+				<ContextMenu.Item onSelect={searchWeb(m.query)} data-testid="editor-menu-search-web"><ParasolIcon name="lucide:search" /><ContextMenu.ItemText text={searchLabel(m.query)} /></ContextMenu.Item>
 			{/if}
 			{#if m.href}
 				<ContextMenu.Separator />

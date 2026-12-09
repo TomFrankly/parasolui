@@ -34,6 +34,9 @@ function cut(menu: Locator) {
 	})
 }
 
+/** A menu's widest (rule 115): 20rem at the catalog's 16px root. */
+const MAX = 320
+
 async function openMenu(page: Page, trigger: Locator) {
 	await trigger.click()
 	const menu = page.locator('[data-parasol-menu]').last()
@@ -65,6 +68,8 @@ for (const layout of ['Gallery', 'List'] as const) {
 			const name = (await trigger.getAttribute('aria-label')) ?? (await trigger.textContent())?.trim()
 			const menu = await openMenu(page, trigger)
 			for (const p of await cut(menu)) problems.push(`${name}: ${p}`)
+			const width = (await menu.boundingBox())!.width
+			if (width > MAX + 1) problems.push(`${name}: ${Math.round(width)}px wide`)
 			await page.keyboard.press('Escape')
 			await expect(menu).toBeHidden()
 		}
@@ -100,4 +105,37 @@ test("A note in a menu wraps to the rows' width; it never widens the menu", asyn
 	const after = (await menu.boundingBox())!
 	expect(Math.round(after.width)).toBe(Math.round(before))
 	expect(after.height).toBeGreaterThan(0)
+})
+
+test('A menu stops at 20rem; a long user-created name ends in "…" on one line and shows whole in a tooltip', async ({ page }) => {
+	const long = 'A view with a name far too long for any menu to show in one line'
+	await page.route('**/__catalog/**', (r) => (r.request().method() === 'POST' ? r.abort() : r.continue()))
+	await page.goto('/#/views')
+	await page.evaluate(() => localStorage.removeItem('parasol-catalog:views'))
+	await page.reload()
+	await page.getByTestId('views-menu').click()
+	await page.getByTestId('view-rename').click()
+	await page.getByTestId('view-name').fill(long)
+	await page.getByTestId('view-name').press('Enter')
+
+	const menu = await openMenu(page, page.getByTestId('views-menu'))
+	expect((await menu.boundingBox())!.width).toBeLessThanOrEqual(MAX + 1)
+	const rename = menu.getByTestId('view-rename')
+	const name = rename.locator('[data-slot="menu-item-text"]')
+	await expect(name).toHaveText(long)
+	// Cut with "…", on one line: as tall as a row of short text.
+	expect(await name.evaluate((el) => el.scrollWidth > el.clientWidth && getComputedStyle(el).textOverflow === 'ellipsis')).toBe(true)
+	const short = (await menu.getByTestId('outside-change').boundingBox())!.height
+	expect(Math.round((await rename.boundingBox())!.height)).toBe(Math.round(short))
+	// The whole name in the kit tooltip, after its delay.
+	await name.hover()
+	await expect(page.getByRole('tooltip')).toHaveText(long, { timeout: 3000 })
+	await page.screenshot({ path: 'test-results/menu-fit-long-name.png' })
+
+	// A row that isn't cut shows no tooltip.
+	await page.mouse.move(0, 0)
+	await expect(page.getByRole('tooltip')).toHaveCount(0)
+	await menu.getByTestId('outside-change').hover()
+	await page.waitForTimeout(1000)
+	await expect(page.getByRole('tooltip')).toHaveCount(0)
 })

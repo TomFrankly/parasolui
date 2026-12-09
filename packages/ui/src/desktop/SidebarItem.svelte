@@ -190,7 +190,7 @@
 			<Popover.Trigger>
 				{#snippet child({ props })}{@render row(props)}{/snippet}
 			</Popover.Trigger>
-			<Popover.Content side="right" align="start" sideOffset={10} class="parasol-sidebar-flyout w-max min-w-56 max-w-[calc(100vw/var(--parasol-ui-scale,1)-1rem)] gap-0 p-1.5" aria-label={label}>
+			<Popover.Content side="right" align="start" sideOffset={10} class="parasol-sidebar-flyout w-max min-w-56 max-w-[min(20rem,calc(100vw/var(--parasol-ui-scale,1)-1rem))] gap-0 p-1.5" aria-label={label}>
 				<div class="parasol-sidebar-flyout-title" aria-hidden="true">{label}</div>
 				<!-- Picking a row (not a folder inside) closes the menu. -->
 				<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->

@@ -16,6 +16,7 @@
 	import ParasolIcon from '@parasolui/ui/icon.svelte'
 	import type { IconName } from '@parasolui/ui/icons'
 	import { pick } from '../parts/button-looks'
+	import { shellTooltip } from '@parasolui/ui/desktop'
 
 	let {
 		open = $bindable(false),
@@ -113,7 +114,7 @@
 		{#if row}{@render row(it)}{:else}
 			{@const i = icon?.(it)}
 			{#if i}<ParasolIcon name={i} class="text-muted-foreground" />{/if}
-			<span class="truncate" data-testid={itemTestid?.(it)}>{label(it)}</span>
+			<span class="truncate" data-slot="menu-item-text" data-testid={itemTestid?.(it)} {@attach shellTooltip({ text: label(it), truncated: true })}>{label(it)}</span>
 		{/if}
 	{/snippet}
 </Combobox>

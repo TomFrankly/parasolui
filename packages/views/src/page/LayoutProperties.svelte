@@ -117,7 +117,7 @@
 	<DropdownMenu.RadioGroup value={g?.kind === 'module' ? SECTION : place}>
 		{#each rows as r (r.id)}
 			<DropdownMenu.RadioItem value={r.id} indicator="none" disabled={place === r.id} onSelect={() => change(dropProperty(layout, f.id, { to: 'group', group: r.id }))} data-testid="layout-prop-to-{r.id}">
-				{#snippet children({ checked })}<ParasolIcon name="lucide:columns-3" /><span class="flex-1">{groupName(r)}</span>{#if checked}<ParasolIcon name="lucide:check" />{/if}{/snippet}
+				{#snippet children({ checked })}<ParasolIcon name="lucide:columns-3" /><DropdownMenu.ItemText text={groupName(r)} class="flex-1" />{#if checked}<ParasolIcon name="lucide:check" />{/if}{/snippet}
 			</DropdownMenu.RadioItem>
 		{/each}
 		<DropdownMenu.RadioItem value={SECTION} indicator="none" disabled={g?.kind === 'module' || groups.length >= MAX_GROUPS} onSelect={() => change(dropProperty(layout, f.id, { to: 'section' }))} data-testid="layout-prop-split">

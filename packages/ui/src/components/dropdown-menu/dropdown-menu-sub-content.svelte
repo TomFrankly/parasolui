@@ -4,7 +4,7 @@
 	import { blockBehindMenu, onlyOwnPresses } from "../../openMenu.js";
 	import { paperMenu } from "../../paper-menus";
 	import { pointerIntent } from "../../pointer-intent";
-	import { menuMotionClass, menuSurfaceClass } from "../menu/menu.variants.js";
+	import { menuMaxWidthClass, menuMotionClass, menuSurfaceClass, menuWideMaxWidthClass } from "../menu/menu.variants.js";
 	import DropdownMenuPortal from "./dropdown-menu-portal.svelte";
 	import { SUBMENU_SCRIM_ATTR, getSubmenu, pointOnMenu, submenuPlacement } from "./submenu.js";
 	import type { ComponentProps } from "svelte";
@@ -21,9 +21,12 @@
 		onkeydown,
 		onEscapeKeydown,
 		onInteractOutside,
+		wide = false,
 		...restProps
 	}: DropdownMenuPrimitive.SubContentProps & {
 		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof DropdownMenuPortal>>;
+		/** Wider than 20rem when a row needs it, up to the window (rule 115). */
+		wide?: boolean;
 	} = $props();
 
 	const submenu = getSubmenu();
@@ -114,7 +117,8 @@
 		interactOutsideBehavior="close"
 		class={cn(
 			menuMotionClass,
-			"z-[var(--parasol-z-menu,70)] min-w-[96px] max-w-[calc(100vw/var(--parasol-ui-scale,1)-1rem)] [&>p]:[contain:inline-size] max-h-[calc(var(--bits-menu-content-available-height)/var(--parasol-ui-scale,1))] origin-(--bits-menu-content-transform-origin) overflow-x-hidden overflow-y-auto",
+			wide ? menuWideMaxWidthClass : menuMaxWidthClass,
+			"z-[var(--parasol-z-menu,70)] min-w-[96px] [&>p]:[contain:inline-size] max-h-[calc(var(--bits-menu-content-available-height)/var(--parasol-ui-scale,1))] origin-(--bits-menu-content-transform-origin) overflow-x-hidden overflow-y-auto",
 			below && "max-w-[calc(var(--bits-menu-content-available-width)/var(--parasol-ui-scale,1))]",
 			menuSurfaceClass,
 			className

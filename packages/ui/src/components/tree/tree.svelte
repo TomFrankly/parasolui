@@ -555,7 +555,7 @@
 					<ContextMenu.SubTrigger><ParasolIcon name="lucide:folder-input" />Move to</ContextMenu.SubTrigger>
 					<ContextMenu.SubContent class="min-w-48">
 						{#each headed as s (s.id)}
-							<ContextMenu.Item disabled={!others.includes(s)} onSelect={() => move(r, { section: s.id })}>{s.label}</ContextMenu.Item>
+							<ContextMenu.Item disabled={!others.includes(s)} onSelect={() => move(r, { section: s.id })}><ContextMenu.ItemText text={s.label} /></ContextMenu.Item>
 						{/each}
 					</ContextMenu.SubContent>
 				</ContextMenu.Sub>

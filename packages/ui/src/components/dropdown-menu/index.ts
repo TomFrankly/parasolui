@@ -4,6 +4,7 @@ import Content from "./dropdown-menu-content.svelte";
 import GroupHeading from "./dropdown-menu-group-heading.svelte";
 import Group from "./dropdown-menu-group.svelte";
 import Item from "./dropdown-menu-item.svelte";
+import ItemText from "./dropdown-menu-item-text.svelte";
 import Label from "./dropdown-menu-label.svelte";
 import Portal from "./dropdown-menu-portal.svelte";
 import RadioGroup from "./dropdown-menu-radio-group.svelte";
@@ -28,6 +29,7 @@ export {
 	Portal as DropdownMenuPortal,
 	Group as DropdownMenuGroup,
 	Item as DropdownMenuItem,
+	ItemText as DropdownMenuItemText,
 	Label as DropdownMenuLabel,
 	RadioGroup as DropdownMenuRadioGroup,
 	RadioItem as DropdownMenuRadioItem,
@@ -41,6 +43,7 @@ export {
 	Group,
 	GroupHeading,
 	Item,
+	ItemText,
 	Label,
 	RadioGroup,
 	RadioItem,

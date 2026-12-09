@@ -95,7 +95,7 @@ export const LINTS = [
 	{ id: 'comment-history', rule: 116, level: 'error', title: 'Code says what is true, not how it got there', fix: "State the invariant, not the mistake: drop the issue or PR number and the old wrong value from the comment or test name, and keep the one-line why. The history belongs in the issue, the PR and the commit message, where `git blame` finds it. A real exception (quoting an outside spec's numbering) takes a `history-ok: <reason>` comment." },
 	{ id: 'long-comment', rule: 116, level: 'warn', diff: true, title: 'A comment is one line of why', fix: "Say the non-obvious why in a line; don't restate the code or tell its story. A longer block is for a module's or an API's doc. Reported only for what a change adds (`--changed`). A real exception takes `long-comment-ok: <reason>` in the comment." },
 	{ id: 'css-size-in-js', rule: 116, level: 'warn', diff: true, title: 'Sizes live in CSS, not in script', fix: "Don't write a px size into a script string: read it from the layout (getBoundingClientRect, getComputedStyle) or a custom property, or set a class and size it in CSS. Reported only for what a change adds (`--changed`). A real exception takes a `size-ok: <reason>` comment." },
-	{ id: 'menu-width', rule: 115, level: 'error', kit: true, title: 'A menu is as wide as its widest option', fix: "Give a menu a minimum width (`min-w-56`), not a fixed one (`w-56`): it grows to its widest row, and the kit caps it at the window's width. A menu with a search field is never narrower than its placeholder. A real exception takes a `width-ok: <reason>` comment." },
+	{ id: 'menu-width', rule: 115, level: 'error', kit: true, title: 'A menu is as wide as its widest option', fix: "Give a menu a minimum width (`min-w-56`), not a fixed one (`w-56`): it grows to its widest row, and the kit caps it at 20rem (or the window's width when that's narrower). A menu that must be wider takes `wide`, not its own `max-w-*`; a row of user-created text uses `DropdownMenu.ItemText`, which ends in \"…\" with the whole text in a tooltip. A menu with a search field is never narrower than its placeholder. A real exception takes a `width-ok: <reason>` comment." },
 	{ id: 'raw-button', rule: 70, level: 'error', kit: true, title: 'Buttons are the kit Button', fix: "Use `import { Button } from '@parasolui/ui/button'`. A list row, tab or radio gets its role; a deliberate exception gets a `button-ok: <reason>` comment." },
 ]
 export const lintById = new Map(LINTS.map((l) => [l.id, l]))
@@ -1051,6 +1051,9 @@ export function menuWidths(rel, text) {
 			const cls = /\bclass=(?:"([^"]*)"|'([^']*)'|\{([^}]*)\})/.exec(tag)
 			const w = cls && FIXED_WIDTH.exec(cls[1] ?? cls[2] ?? cls[3])
 			if (w) widths.push(`class ${w[0]}`)
+			// The kit caps every menu at 20rem (rule 115); a wider one says so with `wide`, not its own max-w.
+			const max = cls && /(?<![\w-])max-w-\S+/.exec(cls[1] ?? cls[2] ?? cls[3])
+			if (max && !/\swide(?:[\s=>/]|$)/.test(tag)) widths.push(`class ${max[0]}`)
 			for (const d of tag.matchAll(/\bclass:([\w[\]().-]+)/g)) if (FIXED_WIDTH.test(d[1])) widths.push(`class:${d[1]}`)
 		}
 		if (!widths.length) continue

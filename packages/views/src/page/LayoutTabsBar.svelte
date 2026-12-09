@@ -260,10 +260,10 @@
 			<DropdownMenu.Content align="start" class="min-w-64" onCloseAutoFocus={closed}>
 				<DropdownMenu.Label>Add a tab</DropdownMenu.Label>
 				{#each candidates as f (f.id)}
-					<DropdownMenu.Item onSelect={() => add(f)} data-testid="layout-add-{f.id}"><Icon value={iconOf?.(f) ?? 'lucide:arrow-up-right'} size="1rem" />{f.name}</DropdownMenu.Item>
+					<DropdownMenu.Item onSelect={() => add(f)} data-testid="layout-add-{f.id}"><Icon value={iconOf?.(f) ?? 'lucide:arrow-up-right'} size="1rem" /><DropdownMenu.ItemText text={f.name} /></DropdownMenu.Item>
 				{/each}
 				{#each hidden as t (t.id)}
-					<DropdownMenu.Item onSelect={() => edit(t.id, { hidden: false })} data-testid="layout-show-{t.id}"><ParasolIcon name="lucide:eye" />Show {t.name || (t.kind === 'content' ? 'Content' : (fields.find((f) => f.id === t.field)?.name ?? 'tab'))}</DropdownMenu.Item>
+					<DropdownMenu.Item onSelect={() => edit(t.id, { hidden: false })} data-testid="layout-show-{t.id}"><ParasolIcon name="lucide:eye" />Show <DropdownMenu.ItemText text={t.name || (t.kind === 'content' ? 'Content' : (fields.find((f) => f.id === t.field)?.name ?? 'tab'))} /></DropdownMenu.Item>
 				{/each}
 				{#if !candidates.length && !hidden.length}
 					<p class="dv-ltabs-note">Every relation already has a tab.</p>

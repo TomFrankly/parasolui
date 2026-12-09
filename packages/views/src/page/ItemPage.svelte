@@ -378,7 +378,7 @@
 			<!-- As wide as its longest row (a label and its shortcut on one line), never narrower than before. -->
 			<DropdownMenu.Content
 				align="end"
-				class="w-max min-w-56 max-w-80"
+				class="w-max min-w-56"
 				onCloseAutoFocus={(e) => {
 					// A hidden bar (Hide Toolbar) would stay out while focus is back on its ⋯: give it to the page's text.
 					if (!writing?.barHidden?.()) return
