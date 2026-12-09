@@ -1,5 +1,3 @@
-// A cut name in a menu row or list option shows its tip while the keys highlight the row: focus
-// stays on the row (menus, Select) or the search field (Combobox, PanelPick), never on the text.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../fade-truncate', async (load) => ({ ...(await load<object>()), isTruncated: (el: Element) => el.hasAttribute('data-cut') }))
