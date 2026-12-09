@@ -898,7 +898,6 @@ describe('menu-width (rule 115)', async () => {
 		expect(hits('<DropdownMenuPrimitive.Content class="w-56">')).toHaveLength(1)
 		expect(hits('<SplitButton label="Save" menuClass="w-56">')).toHaveLength(1)
 		expect(hits('<DropdownMenu.Content class="min-w-56 max-w-[32rem]">')).toHaveLength(1)
-		// A list of radio rows (rule 80) is a menu like any other.
 		expect(hits('<ContextMenu.SubContent class="w-52">\n\t<ContextMenu.RadioGroup value={kind}>\n\t\t<ContextMenu.RadioItem value="a">A</ContextMenu.RadioItem>\n\t</ContextMenu.RadioGroup>\n</ContextMenu.SubContent>')).toHaveLength(1)
 		expect(hits('<ContextMenu.SubContent class="min-w-52">\n\t<ContextMenu.RadioGroup value={kind}>\n\t\t<ContextMenu.RadioItem value="a">A</ContextMenu.RadioItem>\n\t</ContextMenu.RadioGroup>\n</ContextMenu.SubContent>')).toEqual([])
 	})

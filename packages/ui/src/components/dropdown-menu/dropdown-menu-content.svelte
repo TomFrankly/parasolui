@@ -5,7 +5,7 @@
 	import { paperMenu } from "../../paper-menus";
 	import { blockBehindMenu, onlyOwnPresses } from "../../openMenu.js";
 	import { pointerIntent } from "../../pointer-intent";
-	import { menuMaxWidthClass, menuMotionClass, menuSurfaceClass, menuWideMaxWidthClass } from "../menu/menu.variants.js";
+	import { type MenuWidthProps, menuMaxWidthClass, menuMotionClass, menuSurfaceClass, menuWideMaxWidthClass } from "../menu/menu.variants.js";
 	import DropdownMenuPortal from "./dropdown-menu-portal.svelte";
 	import { focusBeside, restoreFocusTo } from "../../restore-focus";
 	import { getMenuRoot } from "./submenu.js";
@@ -42,9 +42,7 @@
 		quickPick?: boolean;
 		/** The search line's placeholder (rule 43): what it finds. */
 		filterPlaceholder?: string;
-		/** Wider than 20rem when a row needs it, up to the window (rule 115): for the rare menu whose rows must show long text whole. */
-		wide?: boolean;
-	} = $props();
+	} & MenuWidthProps = $props();
 
 	// The ring follows the keyboard in a menu even in a page without DesktopShell (design rule 87):
 	// it needs data-focus-source. Installing twice does nothing; it stays for the page's life.
@@ -180,8 +178,8 @@
 
 <!-- Parasol UI: the list look is the shared menu look (menu.variants.ts, [data-parasol-menu] tokens):
 	padded on all sides so every item is an inset pill. Width is at least the trigger's
-	(upstream fixed it to the trigger width) and grows to the widest row, up to 20rem or the
-	window's width (`wide`: the window's) (rule 115). A note (a <p> in the menu) wraps to the rows' width and never widens it. A customAnchor (a point or rect) also anchors the
+	(upstream fixed it to the trigger width) and grows to the widest row, up to the menu cap
+	(`wide`: the window). A note (a <p> in the menu) wraps to the rows' width and never widens it. A customAnchor (a point or rect) also anchors the
 	popup iframe room. -->
 <DropdownMenuPortal {...portalProps}>
 	<DropdownMenuPrimitive.Content

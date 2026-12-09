@@ -1,4 +1,4 @@
-// Rule 115: a menu fits its kit labels and placeholder whole, stops at 20rem, and cuts user text with a tooltip.
+// Rule 115.
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { STARTER, pickLayout, settingsPage } from './views-helpers'
 
@@ -31,15 +31,14 @@ function cut(menu: Locator) {
 	})
 }
 
-/** A menu's widest (rule 115): 20rem at the catalog's 16px root. */
-const MAX = 320
+/** The kit's menu cap in px on this page: 20rem, or the window less 1rem. */
+const menuCap = (page: Page) => page.evaluate(() => Math.min(20 * parseFloat(getComputedStyle(document.documentElement).fontSize), innerWidth - 16))
 
 async function openMenu(page: Page, trigger: Locator) {
 	await trigger.click()
 	const menu = page.locator('[data-parasol-menu]').last()
 	await expect(menu).toBeVisible()
-	// Wait out the open motion (it scales from 0.96), so sizes are the menu's own.
-	await page.waitForTimeout(250)
+	await menu.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)))
 	return menu
 }
 
@@ -59,6 +58,7 @@ for (const layout of ['Gallery', 'List'] as const) {
 		const count = await triggers.count()
 		expect(count).toBeGreaterThan(2)
 		const problems: string[] = []
+		const cap = await menuCap(page)
 		for (let i = 0; i < count; i++) {
 			const trigger = triggers.nth(i)
 			if (!(await trigger.isVisible())) continue
@@ -66,7 +66,7 @@ for (const layout of ['Gallery', 'List'] as const) {
 			const menu = await openMenu(page, trigger)
 			for (const p of await cut(menu)) problems.push(`${name}: ${p}`)
 			const width = (await menu.boundingBox())!.width
-			if (width > MAX + 1) problems.push(`${name}: ${Math.round(width)}px wide`)
+			if (width > cap + 1) problems.push(`${name}: ${Math.round(width)}px wide`)
 			await page.keyboard.press('Escape')
 			await expect(menu).toBeHidden()
 		}
@@ -93,7 +93,6 @@ test("A note in a menu wraps to the rows' width; it never widens the menu", asyn
 	await page.goto('/#/views')
 	const menu = await openMenu(page, page.getByTestId('view-more').first())
 	const before = (await menu.boundingBox())!.width
-	// A note like Customize layout's (LayoutBar, LayoutTabsBar): a paragraph after the rows.
 	await menu.evaluate((m) => {
 		const p = document.createElement('p')
 		p.textContent = 'Puts every property back in one list and leaves only Content. Nothing changes for anyone until you apply.'
@@ -104,7 +103,7 @@ test("A note in a menu wraps to the rows' width; it never widens the menu", asyn
 	expect(after.height).toBeGreaterThan(0)
 })
 
-test('A menu stops at 20rem; a long user-created name ends in "…" on one line and shows whole in a tooltip', async ({ page }) => {
+test('A menu stops at the menu cap; a long user-created name ends in "…" on one line and shows whole in a tooltip', async ({ page }) => {
 	const long = 'A view with a name far too long for any menu to show in one line'
 	await page.route('**/__catalog/**', (r) => (r.request().method() === 'POST' ? r.abort() : r.continue()))
 	await page.goto('/#/views')
@@ -112,49 +111,44 @@ test('A menu stops at 20rem; a long user-created name ends in "…" on one line 
 	await page.reload()
 	const tooltip = page.getByRole('tooltip')
 
-	// A name that fits shows no tooltip.
 	let menu = await openMenu(page, page.getByTestId('views-menu'))
 	await menu.getByTestId('view-rename').locator('[data-slot="menu-item-text"]').hover()
 	await page.waitForTimeout(1000)
-	await expect(tooltip).toHaveCount(0)
+	await expect(tooltip, 'a name that fits has no tooltip').toHaveCount(0)
 	await menu.getByTestId('view-rename').click()
 	await page.getByTestId('view-name').fill(long)
 	await page.getByTestId('view-name').press('Enter')
 
 	menu = await openMenu(page, page.getByTestId('views-menu'))
-	expect((await menu.boundingBox())!.width).toBeLessThanOrEqual(MAX + 1)
+	expect((await menu.boundingBox())!.width).toBeLessThanOrEqual((await menuCap(page)) + 1)
 	const rename = menu.getByTestId('view-rename')
 	const name = rename.locator('[data-slot="menu-item-text"]')
 	await expect(name).toHaveText(long)
-	// Cut with "…", on one line: as tall as a row of short text.
-	expect(await name.evaluate((el) => el.scrollWidth > el.clientWidth && getComputedStyle(el).textOverflow === 'ellipsis')).toBe(true)
+	expect(await name.evaluate((el) => el.scrollWidth > el.clientWidth && getComputedStyle(el).textOverflow === 'ellipsis'), 'cut with "…"').toBe(true)
 	const short = (await menu.getByTestId('outside-change').boundingBox())!.height
-	expect(Math.round((await rename.boundingBox())!.height)).toBe(Math.round(short))
-	// The quote marks touch the name.
+	expect(Math.round((await rename.boundingBox())!.height), 'one line').toBe(Math.round(short))
 	const gaps = await name.evaluate((el) => {
 		const box = el.getBoundingClientRect()
 		return [box.left - el.previousElementSibling!.getBoundingClientRect().right, el.nextElementSibling!.getBoundingClientRect().left - box.right]
 	})
-	expect(gaps.map(Math.round)).toEqual([0, 0])
+	expect(gaps.map(Math.round), 'quote marks touch the name').toEqual([0, 0])
 	await name.hover()
 	await expect(tooltip).toHaveText(long, { timeout: 3000 })
 	await page.screenshot({ path: 'test-results/menu-fit-long-name.png' })
 
-	// From the keyboard: the tooltip follows the highlighted row.
 	await page.keyboard.press('Escape')
 	await expect(tooltip).toHaveCount(0)
 	await page.getByTestId('views-menu').focus()
 	await page.keyboard.press('Enter')
 	for (let i = 0; i < 6 && !(await rename.evaluate((el) => el.hasAttribute('data-highlighted'))); i++) await page.keyboard.press('ArrowDown')
 	await expect(rename).toHaveAttribute('data-highlighted', '')
-	await expect(tooltip).toHaveText(long, { timeout: 3000 })
-	// A row that fits: no tip.
+	await expect(tooltip, 'shows from the keys').toHaveText(long, { timeout: 3000 })
 	const fits = menu.getByTestId('outside-change')
 	for (let i = 0; i < 6 && !(await fits.evaluate((el) => el.hasAttribute('data-highlighted'))); i++) await page.keyboard.press('ArrowDown')
-	await expect(tooltip).toHaveCount(0)
+	await expect(tooltip, 'gone on a row that fits').toHaveCount(0)
 })
 
-test("A menu of radio rows (a column's summary) fits its options, under 20rem", async ({ page }) => {
+test("A menu of radio rows (a column's summary) fits its options, within the menu cap", async ({ page }) => {
 	await page.goto('/#/views')
 	await page.evaluate(() => localStorage.removeItem('parasol-catalog:views'))
 	await page.reload()
@@ -162,5 +156,5 @@ test("A menu of radio rows (a column's summary) fits its options, under 20rem", 
 	const menu = await openMenu(page, page.locator('[data-testid^="summary-"]').first())
 	await expect(menu.getByRole('menuitemradio').first()).toBeVisible()
 	expect(await cut(menu)).toEqual([])
-	expect((await menu.boundingBox())!.width).toBeLessThanOrEqual(MAX + 1)
+	expect((await menu.boundingBox())!.width).toBeLessThanOrEqual((await menuCap(page)) + 1)
 })

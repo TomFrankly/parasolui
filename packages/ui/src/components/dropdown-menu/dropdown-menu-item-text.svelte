@@ -1,6 +1,6 @@
 <!--
   User-created text in a menu row (a view's, property's, option's or page's name): one line that
-  ends in "…" when the menu is at its widest (20rem, rule 115), with the whole text in a tooltip
+  ends in "…" at the menu cap, with the whole text in a tooltip
   only while it's cut, on hover or when the keys highlight the row. Kit labels fit and don't need it.
   `before` and `after` are the row's own words around the name; they stay whole and touch it.
 

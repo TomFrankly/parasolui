@@ -14,13 +14,19 @@
 export const menuSurfaceClass =
 	'bg-parasol-menu-bg text-foreground border-(length:--parasol-menu-border-width) border-parasol-menu-border rounded-(--parasol-menu-radius) shadow-(--parasol-menu-shadow) py-(--parasol-menu-padding) px-(--parasol-menu-item-inset) outline-none'
 
-/** A menu's widest (rule 115): 20rem, or the window less 1rem; user text past it ends in "…" (`ItemText`). */
+/** The `wide` prop of every kit menu list (DropdownMenu, ContextMenu, Select, Combobox). */
+export type MenuWidthProps = {
+	/** Grows past the menu cap, up to the window: for the rare menu whose rows must show long text whole. */
+	wide?: boolean
+}
+
+/** The kit's menu cap (rule 115): user text past it ends in "…" (`ItemText`). */
 export const menuMaxWidthClass = 'max-w-[min(20rem,calc(100vw/var(--parasol-ui-scale,1)-1rem))]'
 
-/** A submenu placed below its row: the same cap, within the room left beside the row. */
+/** A submenu placed below its row: the menu cap, within the room beside the row. */
 export const menuBelowMaxWidthClass = 'max-w-[min(20rem,calc(var(--bits-menu-content-available-width)/var(--parasol-ui-scale,1)))]'
 
-/** A `wide` menu's widest: the window less 1rem. For the rare menu whose rows must show long text whole. */
+/** A `wide` menu's widest: the window less 1rem. */
 export const menuWideMaxWidthClass = 'max-w-[calc(100vw/var(--parasol-ui-scale,1)-1rem)]'
 
 /** How much smaller a menu starts (and ends), from its trigger's side (`origin-(--bits-…-transform-origin)`). */

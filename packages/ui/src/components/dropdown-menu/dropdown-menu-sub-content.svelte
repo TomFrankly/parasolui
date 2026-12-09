@@ -4,7 +4,7 @@
 	import { blockBehindMenu, onlyOwnPresses } from "../../openMenu.js";
 	import { paperMenu } from "../../paper-menus";
 	import { pointerIntent } from "../../pointer-intent";
-	import { menuBelowMaxWidthClass, menuMaxWidthClass, menuMotionClass, menuSurfaceClass, menuWideMaxWidthClass } from "../menu/menu.variants.js";
+	import { type MenuWidthProps, menuBelowMaxWidthClass, menuMaxWidthClass, menuMotionClass, menuSurfaceClass, menuWideMaxWidthClass } from "../menu/menu.variants.js";
 	import DropdownMenuPortal from "./dropdown-menu-portal.svelte";
 	import { SUBMENU_SCRIM_ATTR, getSubmenu, pointOnMenu, submenuPlacement } from "./submenu.js";
 	import type { ComponentProps } from "svelte";
@@ -25,9 +25,7 @@
 		...restProps
 	}: DropdownMenuPrimitive.SubContentProps & {
 		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof DropdownMenuPortal>>;
-		/** Wider than 20rem when a row needs it, up to the window (rule 115). */
-		wide?: boolean;
-	} = $props();
+	} & MenuWidthProps = $props();
 
 	const submenu = getSubmenu();
 	$effect(() => {

@@ -6,7 +6,7 @@
 	import { blockBehindMenu } from "../../openMenu.js";
 	import { pointerIntent } from "../../pointer-intent";
 	import type { WithoutChildrenOrChild } from "../../utils.js";
-	import { menuMaxWidthClass, menuMotionClass, menuSurfaceClass, menuWideMaxWidthClass } from "../menu/menu.variants.js";
+	import { type MenuWidthProps, menuMaxWidthClass, menuMotionClass, menuSurfaceClass, menuWideMaxWidthClass } from "../menu/menu.variants.js";
 	import { listFade, revealRow } from "../../list-fade";
 	import SelectPortal from "./select-portal.svelte";
 	import { selectIds } from "./ids.svelte.js";
@@ -27,9 +27,7 @@
 		...restProps
 	}: WithoutChild<SelectPrimitive.ContentProps> & {
 		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof SelectPortal>>;
-		/** Wider than 20rem when a row needs it, up to the window (rule 115). */
-		wide?: boolean;
-	} = $props();
+	} & MenuWidthProps = $props();
 
 	// Parasol UI: the list is named by its trigger (ids.svelte.ts).
 	const ids = selectIds();

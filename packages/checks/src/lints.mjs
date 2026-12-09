@@ -1047,7 +1047,7 @@ export function menuWidths(rel, text) {
 			const cls = /\bclass=(?:"([^"]*)"|'([^']*)'|\{([^}]*)\})/.exec(tag)
 			const w = cls && FIXED_WIDTH.exec(cls[1] ?? cls[2] ?? cls[3])
 			if (w) widths.push(`class ${w[0]}`)
-			// The kit caps every menu at 20rem (rule 115); a wider one says so with `wide`, not its own max-w.
+			// A menu wider than the kit's cap says so with `wide`, not its own max-w.
 			const max = cls && /(?<![\w-])max-w-\S+/.exec(cls[1] ?? cls[2] ?? cls[3])
 			if (max && !/\swide(?:[\s=>/]|$)/.test(tag)) widths.push(`class ${max[0]}`)
 			for (const d of tag.matchAll(/\bclass:([\w[\]().-]+)/g)) if (FIXED_WIDTH.test(d[1])) widths.push(`class:${d[1]}`)

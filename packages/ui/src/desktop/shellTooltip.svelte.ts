@@ -24,11 +24,7 @@ export type ShellTip = {
 	text: string
 	/** A shortcut shown as key caps after the text: '⇧1', 'Ctrl+K', ['⌘', 'K']. */
 	keys?: string | readonly string[]
-	/**
-	 * Show only while the element's own text is cut off (fadeTruncate, an ellipsis or a clamp): the full
-	 * text of a title that doesn't fit. Inside a menu row or list option it also shows while the keys
-	 * highlight that row, since focus stays on the row or the search field, not on the text.
-	 */
+	/** Show only while the element's own text is cut off (fadeTruncate, an ellipsis or a clamp): the full text of a title that doesn't fit. */
 	truncated?: boolean
 	/** Shows over the element's other tips while it is attached (a disabled Button's reason over its name). */
 	over?: boolean
@@ -282,7 +278,7 @@ function listen(doc: Document) {
 	doc.addEventListener('keydown', onKeyDown, capture)
 }
 
-/** Shows `element`'s tip while the keys highlight the menu row or option it sits in (`data-highlighted`). */
+/** A cut name's tip also shows while the keys highlight its row: focus is on the row or a search field, never the text. */
 function followRow(element: HTMLElement): (() => void) | undefined {
 	const row = element.closest<HTMLElement>('[role^="menuitem"], [role="option"]')
 	if (!row) return

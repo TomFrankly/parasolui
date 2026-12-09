@@ -21,6 +21,7 @@
 	import PopoverPortal from "../popover/popover-portal.svelte";
 	import {
 		menuIndicatorClass,
+		type MenuWidthProps,
 		menuMaxWidthClass,
 		menuWideMaxWidthClass,
 		menuIndicatorPadClass,
@@ -94,8 +95,6 @@
 		/** Anchor the list to this instead of the trigger. */
 		customAnchor?: HTMLElement | null;
 		class?: string;
-		/** Wider than 20rem when a row needs it, up to the window (rule 115). */
-		wide?: boolean;
 		style?: string;
 		/**
 		 * The trigger: spread `props` on your own element. Leave it out to open the list from
@@ -110,7 +109,7 @@
 		/** Below the list, inside the surface (e.g. a create row the caller handles). */
 		footer?: Snippet;
 		onOpenChange?: (open: boolean) => void;
-	} = $props();
+	} & MenuWidthProps = $props();
 
 	const uid = $props.id();
 	const listId = `${uid}-list`;
