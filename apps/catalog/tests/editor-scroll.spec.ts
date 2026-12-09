@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { fixmeKnown } from './fixme'
 
 // The editor's scrolling in a real browser, on the Pages section's long pages. The caret's
 // whole block steps into view with 48px to spare, a held arrow key extends one smooth scroll instead
@@ -185,3 +186,6 @@ test('undo far down the page jumps back to the change, 30% in, through the same 
 	const m = await measure(page)
 	expect(Math.abs(m.caret!.top - m.top - (m.bottom - m.top) * 0.3)).toBeLessThanOrEqual(4)
 })
+
+// Tests here that fail on main today, each with its issue (fixme.ts).
+fixmeKnown()

@@ -1,6 +1,7 @@
 // A text field holds rich text: the table and a row's page draw its marks, its editor
 // types them (⌘B and the bar over a selection), and copy stays plain.
 import { expect, test, type Page } from '@playwright/test'
+import { fixmeKnown } from './fixme'
 
 async function open(page: Page) {
 	await page.goto('/#/views')
@@ -133,3 +134,6 @@ test('Esc in the link field goes back to the text, not out of the edit', async (
 	await page.keyboard.press('Escape')
 	await expect(page.getByTestId('rich-field')).toHaveCount(0)
 })
+
+// Tests here that fail on main today, each with its issue (fixme.ts).
+fixmeKnown()

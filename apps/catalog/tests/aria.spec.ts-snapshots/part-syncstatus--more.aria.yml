@@ -1,0 +1,9 @@
+- menu:
+  - menuitem "Undo ⌘Z" [disabled]
+  - menuitem "Redo ⇧⌘Z" [disabled]
+  - separator
+  - menuitem "Export as CSV"
+  - menuitem "Import a CSV…"
+  - separator
+  - menuitem "Unhide all rows" [disabled]
+  - menuitem "Clear sorts, filters and group"

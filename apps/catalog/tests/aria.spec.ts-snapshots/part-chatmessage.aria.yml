@@ -1,4 +1,13 @@
 - main:
+  - radiogroup "Density":
+    - radio "Compact" [checked]
+    - radio "Roomy"
+  - radiogroup "Width":
+    - radio "Wide" [checked]
+    - radio "Narrow"
+  - radiogroup "Layout":
+    - radio "Chat" [checked]
+    - radio "Support thread"
   - log "Messages with Ana":
     - text: A Ana Reyes
     - time: /\d+:\d+/
@@ -25,6 +34,7 @@
       - text: .
     - button "React"
     - button "Reply in thread"
-  - textbox "Message Ana":
-    - /placeholder: Message Ana…
-  - button "Send" [disabled]
+  - group:
+    - textbox "Message Ana":
+      - /placeholder: Message Ana…
+    - button "Send" [disabled]

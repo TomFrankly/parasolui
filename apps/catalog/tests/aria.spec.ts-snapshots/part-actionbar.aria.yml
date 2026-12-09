@@ -1,13 +1,14 @@
 - main:
+  - paragraph: "Select a few words in this paragraph: a bar shows over them with Quote and Copy, each acting on the text you picked."
   - figure "Dunes":
     - text: ""
     - toolbar "Dunes image":
       - button "Expand"
       - button "Download"
       - button "Copy image"
-  - figure "Harbour":
+  - figure "Harbor":
     - text: ""
-    - toolbar "Harbour image":
+    - toolbar "Harbor image":
       - button "Expand"
       - button "Download"
       - button "Copy image"

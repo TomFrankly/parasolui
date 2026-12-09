@@ -1,0 +1,3 @@
+- listbox:
+  - option "Auto Scrolls on its own" [selected]
+  - option "Manual Steps one chunk at a time"

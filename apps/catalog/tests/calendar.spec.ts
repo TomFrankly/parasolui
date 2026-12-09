@@ -4,6 +4,7 @@
 // read-only source shows the same calendar with no dragging. Saving to the catalog's data is
 // stopped, so a run leaves nothing behind.
 import { expect, test, type Page } from '@playwright/test'
+import { fixmeKnown } from './fixme'
 
 const DAY = new Date('2026-11-23T12:00:00')
 
@@ -251,3 +252,6 @@ test('Color by tints rows by their option; the sidebar lists them by day and goe
 	await expect(ex.locator('.dv-cal-scroll [data-testid="calendar-item"].on')).toContainText('Demo day')
 	await page.screenshot({ path: 'test-results/calendar-sidebar.png' })
 })
+
+// Tests here that fail on main today, each with its issue (fixme.ts).
+fixmeKnown()

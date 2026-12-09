@@ -1,11 +1,11 @@
 - main:
-  - tablist:
+  - tablist "Project":
     - tab "Overview" [selected]
     - tab "Activity"
     - tab "Members"
     - tab "Billing" [disabled]
   - tabpanel "Overview": /\d+ notes, 3 of them pinned\. Last edited today\./
-  - tablist:
+  - tablist "Project, line":
     - tab "Overview" [selected]
     - tab "Activity"
     - tab "Members"

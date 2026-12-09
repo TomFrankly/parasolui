@@ -6,3 +6,37 @@
   - button "Delete"
   - button "Disabled" [disabled]
   - button "Copy"
+  - button "Export" [disabled]
+  - button "Share" [disabled]
+  - button "Saving…" [disabled]
+  - button "Saved"
+  - button "Retry"
+  - button "Hold to delete"
+  - paragraph:
+    - text: "Second row:"
+    - code: disabledReason
+    - text: (hover or Tab to it for the reason),
+    - code: status
+    - text: pending, done and error (the button keeps its width), and
+    - code: holdToConfirm
+    - text: .
+  - button "Approve"
+  - button "Approve"
+  - button "Options"
+  - button "Ghost"
+  - button "Approve"
+  - button "Approve"
+  - button "Options"
+  - button "Ghost"
+  - button "Approve"
+  - button "Approve"
+  - button "Options"
+  - button "Ghost"
+  - button "Approve"
+  - button "Approve"
+  - button "Options"
+  - button "Ghost"
+  - paragraph:
+    - text: Sizes xs, sm, default and lg. On a pill the side with an icon is as wide as the gap above and below the icon, so the icon sits in the middle of the round end; the text side adds back the width the round end takes away (
+    - code: "--parasol-pill-edge"
+    - text: ).

@@ -5,5 +5,5 @@
     - text: "Rest on a button. The tip you see is drawn by the catalog’s one host, which DesktopShell mounted: it stays mounted and moves between triggers. It shows only tips whose trigger is inside its"
     - code: root
     - text: ", so two shells side by side keep their own."
-  - code: "<script lang=\"ts\"> import { ShellTooltipHost, shellTooltip } from '@parasolui/ui/desktop' let root = $state<HTMLElement | null>(null) </script> <!-- Only for a window with no DesktopShell: DesktopShell mounts its own. --> <div bind:this={root}> <Button aria-label=\"Reload\" {@attach shellTooltip({ text: 'Reload', keys: '⌘R' })}>…</Button> <ShellTooltipHost {root} /> </div>"
+  - code: "<script lang=\"ts\"> import ShellTooltipHost from \"/home/runner/work/parasolui/parasolui/packages/ui/src/desktop/ShellTooltipHost.svelte\"; import { shellTooltip } from \"/home/runner/work/parasolui/parasolui/packages/ui/src/desktop/shellTooltip.svelte\"; let root = $state<HTMLElement | null>(null) </script> <!-- Only for a window with no DesktopShell: DesktopShell mounts its own. --> <div bind:this={root}> <Button aria-label=\"Reload\" {@attach shellTooltip({ text: 'Reload', keys: '⌘R' })}>…</Button> <ShellTooltipHost {root} /> </div>"
   - button "Copy the code"

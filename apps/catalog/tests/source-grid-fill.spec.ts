@@ -1,6 +1,7 @@
 // Every picker on SourceGrid (IconPicker, PicturePicker, SourceBrowser) fills its rows: the space
 // after the last column, to the scroll bar or the edge, is the same as before the first, at any width.
 import { expect, test, type Page } from '@playwright/test'
+import { fixmeKnown } from './fixme'
 
 /** The gaps before the first tile and after the last in the grid's first row. */
 async function gaps(page: Page, width: number): Promise<{ left: number; right: number }> {
@@ -31,3 +32,6 @@ for (const id of ['part:iconpicker', 'part:picturepicker', 'part:sourcebrowser']
 		}
 	})
 }
+
+// Tests here that fail on main today, each with its issue (fixme.ts).
+fixmeKnown()

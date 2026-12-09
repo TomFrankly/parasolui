@@ -1,6 +1,6 @@
 - main:
-  - code: Any scroller
-  - listbox "Any scroller":
+  - code: A list
+  - listbox "A list":
     - option "Inbox"
     - option "Drafts"
     - option "Sent" [selected]
@@ -11,8 +11,8 @@
     - option "Recipes"
     - option "Taxes"
     - option "Trash"
-  - code: .parasol-scroll-inset
-  - listbox ".parasol-scroll-inset":
+  - code: A short one
+  - listbox "A short one":
     - option "Inbox"
     - option "Drafts"
     - option "Sent" [selected]
@@ -24,8 +24,12 @@
     - option "Taxes"
     - option "Trash"
   - paragraph:
-    - text: "Scroll both lists. Left: the thin thumb with no track, flush against the selected row. Right:"
-    - code: .parasol-scroll-inset
-    - text: gives the thumb a gutter, so it never touches a highlight.
-  - code: "/* parasol.css imports it for you. On its own, after kit.css: */ @import '@parasolui/ui/styles/kit.css'; @import '@parasolui/ui/styles/scrollbars.css'; <div class=\"parasol-scroll-inset overflow-y-auto\">…rows…</div>"
+    - text: "Scroll both lists. Every scroller gets the same scrollbar with nothing set: an 8px thumb, no track, 3px in from the edge, so it never touches the edge or a highlighted row. The sizes are tokens:"
+    - code: "--parasol-scrollbar-thumb"
+    - text: ","
+    - code: "--parasol-scrollbar-inset"
+    - text: and
+    - code: "--parasol-scrollbar-gutter"
+    - text: .
+  - code: "/* parasol.css imports it for you. On its own, after kit.css: */ @import '@parasolui/ui/styles/kit.css'; @import '@parasolui/ui/styles/scrollbars.css'; /* Nothing on the scroller itself: */ <div class=\"overflow-y-auto\">…rows…</div>"
   - button "Copy the code"

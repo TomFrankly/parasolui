@@ -1,4 +1,7 @@
-- dialog "Filter":
-  - paragraph: No filters. Every row shows.
-  - button "Add a rule"
-  - button "Add a group"
+- combobox "Properties" [expanded]
+- listbox "Properties":
+  - option "Level"
+  - option "After"
+  - option "Floors"
+  - option "World"
+  - option "Add advanced filter"

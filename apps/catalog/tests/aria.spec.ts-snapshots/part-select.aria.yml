@@ -5,4 +5,4 @@
   - combobox "Small": In progress
   - text: Locked
   - combobox "Locked" [disabled]: In progress
-  - paragraph: "Status: In progress. Open a menu and pick, with the pointer or with the arrow keys and Enter. All three show the same value; the third is disabled."
+  - paragraph: "Status: In progress. Open a menu and pick, with the pointer or with the arrow keys and Enter. All three show the same value; the third is disabled. In the first, Archived can't be chosen, and its `description` says why."

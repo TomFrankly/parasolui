@@ -1,0 +1,8 @@
+- menu:
+  - group:
+    - menuitemradio "None"
+    - menuitemradio "Count" [checked]
+    - menuitemradio "Filled"
+    - menuitemradio "Empty"
+    - menuitemradio "Percent filled"
+    - menuitemradio "Unique"

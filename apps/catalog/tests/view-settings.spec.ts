@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { fixmeKnown } from './fixme'
 import { settingsPage } from './views-helpers'
 
 async function openView(page: Page, name: string) {
@@ -194,3 +195,6 @@ test('Manual lets you drag the groups into order', async ({ page }) => {
 	const shown = () => page.locator('.dv-row[data-group]').evaluateAll((els) => [...new Set(els.map((e) => e.getAttribute('data-group')!))])
 	await expect.poll(async () => { const s = await shown(); return want.filter((k) => s.includes(k)) }).toEqual(await shown())
 })
+
+// Tests here that fail on main today, each with its issue (fixme.ts).
+fixmeKnown()

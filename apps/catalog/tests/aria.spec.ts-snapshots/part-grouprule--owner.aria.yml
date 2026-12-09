@@ -10,6 +10,7 @@
   - separator
   - menuitem "Fill from a formula…"
   - separator
+  - menuitem "Edit property"
   - menuitem "Rename"
   - 'menuitem "Type: Reference"'
   - menuitem "Insert"

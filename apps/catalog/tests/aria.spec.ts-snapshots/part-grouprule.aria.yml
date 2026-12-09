@@ -1,13 +1,10 @@
 - main:
   - 'heading "Searched: the groups the search emptied are left out" [level=3]'
   - toolbar "View":
-    - radiogroup "Views":
-      - radio "Search" [checked]
-    - button "Search options"
-    - button "Properties"
+    - tablist "Views":
+      - tab "Search" [selected]
     - button "Filter"
     - button "Sort"
-    - button "Group"
     - searchbox "Search this view": logo
     - button "Clear search"
     - button "Settings"
@@ -34,18 +31,16 @@
         - text: ""
         - button "Open"
       - gridcell "Doing"
-      - gridcell "Jun Sato":
-        - button "Jun Sato"
-    - row "Move or open the menu for row 2 2 Pick the logo colours Open Doing Jun Sato":
+      - gridcell "Jun Sato"
+    - row "Move or open the menu for row 2 2 Pick the logo colors Open Doing Jun Sato":
       - rowheader "Move or open the menu for row 2 2":
         - button "Move or open the menu for row 2"
         - text: ""
-      - gridcell "Pick the logo colours Open":
+      - gridcell "Pick the logo colors Open":
         - text: ""
         - button "Open"
       - gridcell "Doing"
-      - gridcell "Jun Sato":
-        - button "Jun Sato"
+      - gridcell "Jun Sato"
     - row "New row":
       - gridcell "New row":
         - button "New row"
@@ -61,13 +56,10 @@
   - separator "Page width"
   - 'heading "keepEmpty: every group stays, and an empty \"No Status\"" [level=3]'
   - toolbar "View":
-    - radiogroup "Views":
-      - radio "Keep empty" [checked]
-    - button "Keep empty options"
-    - button "Properties"
+    - tablist "Views":
+      - tab "Keep empty" [selected]
     - button "Filter"
     - button "Sort"
-    - button "Group"
     - searchbox "Search this view": logo
     - button "Clear search"
     - button "Settings"
@@ -96,18 +88,16 @@
         - text: ""
         - button "Open"
       - gridcell "Doing"
-      - gridcell "Jun Sato":
-        - button "Jun Sato"
-    - row "Move or open the menu for row 2 2 Pick the logo colours Open Doing Jun Sato":
+      - gridcell "Jun Sato"
+    - row "Move or open the menu for row 2 2 Pick the logo colors Open Doing Jun Sato":
       - rowheader "Move or open the menu for row 2 2":
         - button "Move or open the menu for row 2"
         - text: ""
-      - gridcell "Pick the logo colours Open":
+      - gridcell "Pick the logo colors Open":
         - text: ""
         - button "Open"
       - gridcell "Doing"
-      - gridcell "Jun Sato":
-        - button "Jun Sato"
+      - gridcell "Jun Sato"
     - button "Done 0 0 1 2 3 4 5 6 7 8 9 items" [expanded]
     - button "New row in Done"
     - button "No Status 0 0 1 2 3 4 5 6 7 8 9 items" [expanded]
@@ -127,13 +117,10 @@
   - separator "Page width"
   - 'heading "Grouped by a reference: a column for everyone the app lists" [level=3]'
   - toolbar "View":
-    - radiogroup "Views":
-      - radio "By owner" [checked]
-    - button "By owner options"
-    - button "Properties"
+    - tablist "Views":
+      - tab "By owner" [selected]
     - button "Filter"
     - button "Sort"
-    - button "Group"
     - button "Search this view"
     - button "Settings"
     - button "More"
@@ -156,13 +143,9 @@
           - button "Collapse Ana Ruiz"
           - button "New in Ana Ruiz"
       - 'row "Write the home page Status: Done Owner: Ana Ruiz"':
-        - 'gridcell "Write the home page Status: Done Owner: Ana Ruiz"':
-          - text: ""
-          - button "Ana Ruiz"
+        - 'gridcell "Write the home page Status: Done Owner: Ana Ruiz"'
       - 'row "Pricing table Status: To do Owner: Ana Ruiz"':
-        - 'gridcell "Pricing table Status: To do Owner: Ana Ruiz"':
-          - text: ""
-          - button "Ana Ruiz"
+        - 'gridcell "Pricing table Status: To do Owner: Ana Ruiz"'
       - row "New":
         - gridcell "New":
           - button "New"
@@ -173,13 +156,9 @@
           - button "Collapse Jun Sato"
           - button "New in Jun Sato"
       - 'row "Draw the logo Status: Doing Owner: Jun Sato"':
-        - 'gridcell "Draw the logo Status: Doing Owner: Jun Sato"':
-          - text: ""
-          - button "Jun Sato"
-      - 'row "Pick the logo colours Status: Doing Owner: Jun Sato"':
-        - 'gridcell "Pick the logo colours Status: Doing Owner: Jun Sato"':
-          - text: ""
-          - button "Jun Sato"
+        - 'gridcell "Draw the logo Status: Doing Owner: Jun Sato"'
+      - 'row "Pick the logo colors Status: Doing Owner: Jun Sato"':
+        - 'gridcell "Pick the logo colors Status: Doing Owner: Jun Sato"'
       - row "New":
         - gridcell "New":
           - button "New"

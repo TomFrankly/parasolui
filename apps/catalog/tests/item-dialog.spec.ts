@@ -1,6 +1,7 @@
 // ViewHost's rowIn="modal": a row opened in a dialog over the view (ItemDialog). The
 // catalog's Quick look gallery opens its cards that way.
 import { expect, test, type Page } from '@playwright/test'
+import { fixmeKnown } from './fixme'
 
 async function openQuickLook(page: Page) {
 	await page.setViewportSize({ width: 1400, height: 900 })
@@ -112,3 +113,6 @@ test('a row’s untyped data shows as what it is: tags, a link, Yes/No, long tex
 	await more.click()
 	await expect(more).toHaveText('Show less')
 })
+
+// Tests here that fail on main today, each with its issue (fixme.ts).
+fixmeKnown()

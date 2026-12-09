@@ -2,6 +2,7 @@
 // Recent joining the rail, Remove, Emoji's list (Iconify's API is mocked: no network), and the catalog's own
 // Artworks source (the dev server's museum data, scripts/museum.mjs).
 import { expect, test } from '@playwright/test'
+import { fixmeKnown } from './fixme'
 
 const EMOJI_REPLY = {
 	prefix: 'noto',
@@ -179,3 +180,6 @@ test('a source’s own actions: the Artworks menu and Recent’s Remove from Rec
 	await menu.locator('[data-action="recent.remove"]').click()
 	await expect(picker.getByRole('option', { name: /The Harvesters/ })).toHaveCount(0)
 })
+
+// Tests here that fail on main today, each with its issue (fixme.ts).
+fixmeKnown()

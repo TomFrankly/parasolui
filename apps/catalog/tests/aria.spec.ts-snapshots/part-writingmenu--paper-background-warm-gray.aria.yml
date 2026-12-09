@@ -1,0 +1,32 @@
+- 'dialog "Paper Background: Warm gray"':
+  - combobox "Search backgrounds" [expanded]
+  - listbox "Paper Background":
+    - group "Light colors":
+      - text: ""
+      - option "Warm gray" [selected]
+      - option "Soft rose"
+      - option "Peach"
+      - option "Soft yellow"
+      - option "Sage"
+      - option "Sky"
+      - option "Lavender"
+      - option "Teal"
+    - group "Dark colors":
+      - text: ""
+      - option "Charcoal"
+      - option "Dark rose"
+      - option "Dark peach"
+      - option "Dark olive"
+      - option "Dark sage"
+      - option "Slate"
+      - option "Dark lavender"
+      - option "Dark teal"
+    - group "Paintings":
+      - text: ""
+      - option "A Marine"
+      - option "Im Karwendelgebiet"
+      - option "Coastal Scene with Criccieth Castle"
+      - option "Landscape with Sunset"
+      - option "Little Devil's Bridge"
+      - option "Starry Night"
+      - option "View near Jessup's Landing"

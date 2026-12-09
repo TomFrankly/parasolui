@@ -1,0 +1,6 @@
+- listbox:
+  - option "Theme" [selected]
+  - option "Pale"
+  - option "Tinted"
+  - option "Deep"
+  - option "Darker"

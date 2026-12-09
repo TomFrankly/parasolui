@@ -1,0 +1,6 @@
+- listbox:
+  - option "None" [selected]
+  - option "Soft"
+  - option "Glow"
+  - option "Mesh"
+  - option "Aurora"

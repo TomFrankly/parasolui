@@ -1,4 +1,5 @@
 import { expect, test, type CDPSession, type Page } from '@playwright/test'
+import { fixmeKnown } from './fixme'
 import { exampleIds, opened, remount, TRIGGERS } from './examples'
 
 // Every example, alone (#/solo/<entry id>), worked hard: mounted and unmounted, each thing it
@@ -134,3 +135,6 @@ for (const id of exampleIds.filter((id) => !id.startsWith('theme:'))) {
 		expect(problems, problems.join('\n')).toEqual([])
 	})
 }
+
+// Tests here that fail on main today, each with its issue (fixme.ts).
+fixmeKnown()

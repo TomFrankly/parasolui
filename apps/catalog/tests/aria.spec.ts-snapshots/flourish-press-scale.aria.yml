@@ -7,6 +7,6 @@
   - button "Copy"
   - button "Delete"
   - paragraph:
-    - text: "/Press and hold a button\\. On, it dips to \\d+% \\(the two small icon buttons to \\d+%\\) and springs back when you let go\\. Off is the catalog as it loads: this stylesheet is not part of it, so the switch adds the real/"
+    - text: /Press and hold a button\. On, it dips to \d+% \(the two small icon buttons to \d+%\) and springs back when you let go\. The kit loads/
     - code: press-scale.css
-    - text: for this box only.
+    - text: ", so this is on everywhere; the switch turns it off for the whole page while this example is open."

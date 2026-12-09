@@ -6,3 +6,7 @@
     - menuitemradio "Empty"
     - menuitemradio "Percent filled"
     - menuitemradio "Unique"
+    - menuitemradio "Sum"
+    - menuitemradio "Average"
+    - menuitemradio "Min"
+    - menuitemradio "Max"

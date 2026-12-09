@@ -3,4 +3,4 @@
   - option "In progress" [selected]
   - option "In review"
   - option "Done"
-  - option "Archived (owners only)" [disabled]
+  - option "Archived" [disabled]

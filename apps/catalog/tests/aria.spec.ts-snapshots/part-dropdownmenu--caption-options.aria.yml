@@ -1,0 +1,9 @@
+- menu:
+  - menuitem "Speaker names Always"
+  - menuitem "Name style [NAME]":
+    - text: ""
+    - code: "[NAME]"
+  - menuitemcheckbox "Bold names" [checked]
+  - menuitemcheckbox "Names in the speaker’s color"
+  - separator
+  - menuitemcheckbox "Show captions" [checked]

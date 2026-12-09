@@ -7,7 +7,7 @@
       - option "Heading 2"
       - option "Bulleted list"
       - option "Quote"
-    - paragraph: "Rows drawn by hand: their own fill, padding and corners, unlike every other menu, and they ignore the theme’s menu colours."
+    - paragraph: "Rows drawn by hand: their own fill, padding and corners, unlike every other menu, and they ignore the theme’s menu colors."
   - figure "Do":
     - text: ""
     - listbox "Blocks":

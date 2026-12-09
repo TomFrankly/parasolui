@@ -1,0 +1,4 @@
+- listbox:
+  - option "None" [selected]
+  - option "Dither"
+  - option "Icons"

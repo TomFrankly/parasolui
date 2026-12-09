@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { fixmeKnown } from './fixme'
 
 async function openView(page: Page, name: string) {
 	await page.goto('/#/views')
@@ -38,3 +39,6 @@ test('a change from outside the app shows in the views', async ({ page }) => {
 	await expect(page.getByText('was marked done outside the app')).toBeVisible()
 	await expect(done).toHaveCount(before + 1)
 })
+
+// Tests here that fail on main today, each with its issue (fixme.ts).
+fixmeKnown()

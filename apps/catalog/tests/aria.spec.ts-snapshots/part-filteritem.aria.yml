@@ -4,24 +4,17 @@
     - radio "App"
     - radio "Podcast"
   - toolbar "View":
-    - radiogroup "Views":
-      - radio "Tasks" [checked]
-    - button "Tasks options"
-    - button "Properties"
-    - button "Filter"
-    - button "Sort"
-    - button "Group"
+    - tablist "Views":
+      - tab "Tasks" [selected]
+    - button "Filter" [pressed]
+    - button "Sort" [pressed]
     - button "Search this view"
     - button "Settings"
     - button "More"
-  - toolbar "Filters":
+  - toolbar "Filters and sorts":
     - text: In Website . This view shows the Website project’s tasks
-    - 'button "Property: Status"'
-    - 'button "Test: is"'
-    - 'button "Value: Pick…"'
-    - 'button "Property: Due"'
-    - 'button "Test: is"'
-    - 'button "Value: Pick…"'
+    - button "Status"
+    - button "Due"
     - button "3 rules"
     - button "Filter"
     - button "Clear"
@@ -104,21 +97,46 @@
   - separator "Page width"
   - heading "Nothing in scope, and no way to add" [level=3]
   - toolbar "View":
-    - radiogroup "Views":
-      - radio "Shipped" [checked]
-    - button "Shipped options"
-    - button "Properties"
+    - tablist "Views":
+      - tab "Shipped" [selected]
     - button "Filter"
     - button "Sort"
-    - button "Group"
     - button "Search this view"
     - button "Settings"
     - button "More"
-  - toolbar "Filters":
-    - text: In Podcast
-    - button "Filter"
   - grid "List":
     - row "Nothing here yet.":
       - gridcell "Nothing here yet."
     - rowgroup
+  - separator "Page width"
+  - heading "Due within the next week" [level=3]
+  - toolbar "View":
+    - tablist "Views":
+      - tab "Due soon" [selected]
+    - button "Filter"
+    - button "Sort"
+    - button "Search this view"
+    - button "Settings"
+    - button "More"
+  - grid "List":
+    - rowgroup:
+      - 'row /Write the home page Project: Website Status: Doing Owner: Ana Due: Jun \d+, \d+ Hours: 4/':
+        - 'gridcell /Write the home page Project: Website Status: Doing Owner: Ana Due: Jun \d+, \d+ Hours: 4/'
+      - 'row /Proofread Project: Website Status: To do Owner: Tom Due: Jun \d+, \d+ Hours: 6/':
+        - 'gridcell /Proofread Project: Website Status: To do Owner: Tom Due: Jun \d+, \d+ Hours: 6/'
+      - 'row /Sign-in screen Project: App Status: Doing Owner: Jun Due: Jun \d+, \d+ Hours: 8/':
+        - 'gridcell /Sign-in screen Project: App Status: Doing Owner: Jun Due: Jun \d+, \d+ Hours: 8/'
+      - 'row /Pick the photos Project: Website Status: To do Owner: Tom Due: Jun \d+, \d+ Hours: 2/':
+        - 'gridcell /Pick the photos Project: Website Status: To do Owner: Tom Due: Jun \d+, \d+ Hours: 2/'
+      - 'row /Push notifications Project: App Status: To do Owner: Ana Due: Jun \d+, \d+ Hours: 5/':
+        - 'gridcell /Push notifications Project: App Status: To do Owner: Ana Due: Jun \d+, \d+ Hours: 5/'
+      - 'row /Pricing table Project: Website Status: To do Owner: Ana Due: Jun \d+, \d+ Hours: 5/':
+        - 'gridcell /Pricing table Project: Website Status: To do Owner: Ana Due: Jun \d+, \d+ Hours: 5/'
+      - 'row /Store screenshots Project: App Status: To do Owner: Tom Due: Jun \d+, \d+ Hours: 2/':
+        - 'gridcell /Store screenshots Project: App Status: To do Owner: Tom Due: Jun \d+, \d+ Hours: 2/'
+      - 'row /Redirect the old pages Project: Website Status: To do Owner: Jun Due: Jun \d+, \d+ Hours: 2/':
+        - 'gridcell /Redirect the old pages Project: Website Status: To do Owner: Jun Due: Jun \d+, \d+ Hours: 2/'
+      - row "New":
+        - gridcell "New":
+          - button "New"
   - separator "Page width"

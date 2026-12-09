@@ -4,7 +4,7 @@
     - button "Bold"
     - button "Italic"
     - button "Underline"
-    - paragraph: "Each button was styled where it was written: a blue hover, a hard grey, one too faint to see."
+    - paragraph: "Each button was styled where it was written: a blue hover, a hard gray, one too faint to see."
   - figure "Do":
     - text: ""
     - button "Bold"

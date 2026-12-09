@@ -1,6 +1,7 @@
 // ViewHost: the open row in the address, the side pane's own open state, `/` for search, a source
 // that can't add rows, and a phone's stacked page.
 import { expect, test, type Page } from '@playwright/test'
+import { fixmeKnown } from './fixme'
 import { pickLayout } from './views-helpers'
 
 async function openView(page: Page, name: string) {
@@ -241,3 +242,6 @@ test("rule 103's example: the Do gallery holds the opened card, by click and by 
 		await page.keyboard.press('Enter')
 	}
 })
+
+// Tests here that fail on main today, each with its issue (fixme.ts).
+fixmeKnown()

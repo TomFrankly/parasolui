@@ -1,3 +1,5 @@
 - main:
   - img "Soft shapes on a gradient"
   - paragraph: Double-click the picture. Scroll to zoom, drag to pan, Esc to close.
+  - img "Soft shapes on another gradient"
+  - paragraph: "/On a page that isn't on the kit, `import\\('@parasolui\\/ui\\/lightbox\\/standalone'\\)` on the first click loads the lightbox alone \\(about \\d+ KB gzipped, its CSS with it\\)\\. Click this one\\./"

@@ -9,4 +9,4 @@
     - paragraph: The icons are a fixed 20px. At Small they tower over the words and make their lines taller than the plain one. They never change with the text.
   - figure "Do":
     - text: Do LibraryBooksDune StarredRead last week A line with no icon
-    - paragraph: The icons are 1em, centred on the text. They grow and shrink with it, and all three lines stay the same height.
+    - paragraph: The icons are 1em, centered on the text. They grow and shrink with it, and all three lines stay the same height.

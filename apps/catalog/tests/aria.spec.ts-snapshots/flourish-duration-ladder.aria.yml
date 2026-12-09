@@ -6,6 +6,6 @@
   - button "Dialog"
   - text: – –
   - paragraph:
-    - text: /Open and close each one, then flip the switch and do it again\. The times are read from the element while it animates\. The ladder gives menus and popovers the base step \(\d+[hmsp]+\) and dialogs the slow step \(\d+[hmsp]+\)\. Off is the catalog as it loads, which doesn’t include this piece\. The switch adds the real/
+    - text: "/Open and close each one, then flip the switch and do it again\\. The times are read from the element while it animates\\. The ladder gives menus and popovers the base step \\(\\d+[hmsp]+\\) and dialogs the slow step \\(\\d+[hmsp]+\\), and each closes over \\d+% of its step: \\d+[hmsp]+ and \\d+[hmsp]+\\. Spring easing is on too, so both open over the spring’s settle time \\(\\d+[hmsp]+\\) instead\\. The kit loads/"
     - code: duration-ladder.css
-    - text: and the piece’s token values for this popover and this dialog only.
+    - text: ", so this is on everywhere; the switch turns the stylesheet off for the whole page while this example is open (the duration tokens stay)."

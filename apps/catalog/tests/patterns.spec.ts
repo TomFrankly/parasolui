@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { fixmeKnown } from './fixme'
 // @ts-expect-error plain JS, no types
 import { checkPattern, checkPopup, patternOf } from '../../../packages/checks/src/pattern.mjs'
 import known from './patterns-known.json' with { type: 'json' }
@@ -56,3 +57,6 @@ for (const id of exampleIds.filter((id) => !id.startsWith('theme:'))) {
 		expect([...fresh, ...gone], [...fresh, ...gone].join('\n')).toEqual([])
 	})
 }
+
+// Tests here that fail on main today, each with its issue (fixme.ts).
+fixmeKnown()

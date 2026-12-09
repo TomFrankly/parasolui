@@ -5,7 +5,7 @@
       - /placeholder: Search options…
     - textbox "Note (tinted)":
       - /placeholder: Add a note
-    - paragraph: "A grey fill at rest. Click in: the border and the ring turn the accent blue."
+    - paragraph: "A gray fill at rest. Click in: the border and the ring turn the accent blue."
   - figure "Do":
     - text: ""
     - textbox "Search options":

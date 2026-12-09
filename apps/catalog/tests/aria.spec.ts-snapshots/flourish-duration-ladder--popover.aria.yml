@@ -1,1 +1,2 @@
-- paragraph: A small thing. Click away to close it.
+- dialog "Popover":
+  - paragraph: A small thing. Click away to close it.

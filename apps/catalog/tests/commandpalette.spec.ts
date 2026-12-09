@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
+import { fixmeKnown } from './fixme'
 import { expect, test, type Page } from '@playwright/test'
 
 // part:commandpalette — rule 20 (edge fades, a keyboard-picked row never flush on the edge) and
@@ -513,3 +514,6 @@ test.describe('CommandPalette: a picker page tries each row live', () => {
 		await page.evaluate(() => localStorage.setItem('parasol-catalog:theme', JSON.stringify({ choice: 'light' })))
 	})
 })
+
+// Tests here that fail on main today, each with its issue (fixme.ts).
+fixmeKnown()

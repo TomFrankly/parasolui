@@ -1,6 +1,12 @@
 - main:
-  - paragraph: "Launch plan is open in both groups: type in one and the other follows. Right-click a tab to split or move it, drag it onto a group's edge to split there, or press ⌘\\ to split right."
+  - paragraph:
+    - text: "Launch plan is open in both groups: type in one and the other follows. Right-click a tab to split or move it, drag it onto a group's edge to split there, or press ⌘\\ to split right. Back ("
+    - code: start
+    - text: ) and the inspector's button (
+    - code: end
+    - text: ) show once, at the two ends of the top bars, however the groups are split.
   - region "Group 1":
+    - button "Back"
     - tablist "Open notes":
       - tab "Launch plan" [selected]
       - tab "Meeting notes"
@@ -12,6 +18,13 @@
     - tablist "Open notes":
       - tab "Launch plan" [selected]
       - tab "Reading list"
+    - button "Inspector" [pressed]
     - tabpanel "Launch plan":
       - text: ""
       - textbox "Launch plan": Ship the beta on Friday.
+  - paragraph:
+    - text: With
+    - code: hideSingle
+    - text: one open document has no tab row; open a second and the row comes back.
+  - button "Open Reading list in a new tab"
+  - text: Launch plan

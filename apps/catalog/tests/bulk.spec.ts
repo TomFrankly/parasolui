@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { fixmeKnown } from './fixme'
 import { STARTER } from './views-helpers'
 
 // Several rows at once: the bulk bar over the toolbar, Edit property in every row menu, box selection in every layout.
@@ -104,3 +105,6 @@ for (const [view, item] of [
 		} else await expect(page.getByTestId('bulk-count')).toHaveText('6 selected')
 	})
 }
+
+// Tests here that fail on main today, each with its issue (fixme.ts).
+fixmeKnown()

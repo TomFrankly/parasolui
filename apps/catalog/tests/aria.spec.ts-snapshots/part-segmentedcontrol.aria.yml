@@ -1,9 +1,19 @@
 - main:
+  - text: Full
   - radiogroup "Layout":
     - radio "List" [checked]
     - radio "Table"
     - radio "Board"
+  - text: As tabs
+  - tablist "Layout, as tabs":
+    - tab "List" [selected]
+    - tab "Table"
+    - tab "Board"
+  - text: Icons only
   - radiogroup "Layout, icons only":
     - radio "List" [checked]
     - radio "Table"
     - radio "Board"
+  - text: Collapsed
+  - 'button "Layout, collapsed: List"'
+  - paragraph: "/No track: the chosen option is marked by its own fill\\. A toolbar steps down as it narrows: full, then icons only, then collapsed \\(rule \\d+\\)\\./"

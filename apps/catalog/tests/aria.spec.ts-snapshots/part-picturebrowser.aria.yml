@@ -1,6 +1,6 @@
 - main:
   - listbox "Paper Background":
-    - group "Colours":
+    - group "Colors":
       - text: ""
       - option "Sage" [selected]
       - option "Sky"

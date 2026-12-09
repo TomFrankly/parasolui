@@ -10,12 +10,18 @@
           - button "Files"
         - listitem:
           - button "Settings"
+    - separator "Sidebar width"
   - heading "Mail" [level=2]
-  - button "Save"
+  - toolbar "Mail actions":
+    - button "Save"
   - paragraph: The main area is the shell’s children. It takes the room the sidebar leaves.
+  - switch "Title bar"
+  - text: Title bar
   - paragraph:
     - text: A second shell in a box, with
     - code: fill="parent"
     - text: ". Pick a sidebar row, then press Save: the toast sits in the shell’s overlay slot, at the bottom of the box. An app has one shell, with"
     - code: fill="window"
-    - text: .
+    - text: . Turn on Title bar for an app in its own window with no system title bar (Electron’s
+    - code: "titleBarStyle: 'hiddenInset'"
+    - text: "): the strip drags the window, keeps room at its start for the traffic lights, and goes gray while another window has focus. In an app’s own shell the first Tab shows Skip to content, which moves focus past the sidebar to the main area; this one, inside the catalog’s shell, leaves that to the outer one."

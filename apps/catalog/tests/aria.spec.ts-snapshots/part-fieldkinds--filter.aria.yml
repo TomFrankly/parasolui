@@ -1,4 +1,9 @@
-- dialog "Filter":
-  - paragraph: No filters. Every row shows.
-  - button "Add a rule"
-  - button "Add a group"
+- combobox "Properties" [expanded]
+- listbox "Properties":
+  - option "Title"
+  - option "Status"
+  - option "Rating"
+  - option "Due back"
+  - option "Renew"
+  - option "Pages"
+  - option "Add advanced filter"

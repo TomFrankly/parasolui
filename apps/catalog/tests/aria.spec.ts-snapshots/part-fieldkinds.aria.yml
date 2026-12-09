@@ -1,19 +1,14 @@
 - main:
   - toolbar "View":
-    - radiogroup "Views":
-      - radio "Books" [checked]
-    - button "Books options"
-    - button "Properties"
-    - button "Filter"
-    - button "Sort"
-    - button "Group"
+    - tablist "Views":
+      - tab "Books" [selected]
+    - button "Filter" [pressed]
+    - button "Sort" [pressed]
     - button "Search this view"
     - button "Settings"
     - button "More"
-  - toolbar "Filters":
-    - 'button "Property: Due back"'
-    - 'button "Test: is"'
-    - 'button "Value: Pick…"'
+  - toolbar "Filters and sorts":
+    - button "Due back"
     - button "Filter"
   - grid "Table":
     - row "Select all rows Title Status Rating Due back Renew Pages Add a property":

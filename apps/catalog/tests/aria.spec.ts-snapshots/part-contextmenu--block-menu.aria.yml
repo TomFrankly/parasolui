@@ -1,6 +1,6 @@
 - menu:
-  - menuitem "Duplicate ⌘ D"
-  - menuitem "Move up ⇧ ⌘ ↑" [disabled]
+  - menuitem "Duplicate Ctrl D"
+  - menuitem "Move up Ctrl Shift ↑" [disabled]
   - menuitem "Turn into"
   - menuitemcheckbox "Pinned"
   - separator

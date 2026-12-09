@@ -25,4 +25,4 @@
       - spinbutton "Cue 3 start": /\d+:\d+\.\d+/
       - spinbutton "Cue 3 end": /\d+:\d+\.\d+/
       - text: Because the door was open.
-  - paragraph: "/Press and drag a time left or right to scrub it: Shift lands on round values, ⌘ goes at a quarter of the speed\\. Click without dragging to type, with the time selected: \\d+\\.\\d+, 1:\\d+\\.\\d+, \\d+:\\d+:\\d+\\.\\d+, \\d+[hmsp]+, 1m30s and \\d+[hmsp]+ [\\d,.]+[bkmBKM]+ all work\\. Up and Down step \\(Shift for ten steps, ⌘ for finer ones\\), Escape drops what was typed, and Start double-clicks back to zero\\. The cue list uses the quiet look, which reads as text until you point at it\\./"
+  - paragraph: "/Press and drag a time left or right to scrub it: Shift lands on round values, Ctrl goes at a quarter of the speed\\. Click without dragging to type, with the time selected: \\d+\\.\\d+, 1:\\d+\\.\\d+, \\d+:\\d+:\\d+\\.\\d+, \\d+[hmsp]+, 1m30s and \\d+[hmsp]+ [\\d,.]+[bkmBKM]+ all work\\. Up and Down step \\(Shift for ten steps, Ctrl for finer ones\\), Escape drops what was typed, and Start double-clicks back to zero\\. The cue list uses the quiet look, which reads as text until you point at it\\./"

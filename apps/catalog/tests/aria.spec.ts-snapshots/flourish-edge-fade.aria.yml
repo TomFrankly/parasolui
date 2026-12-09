@@ -21,6 +21,6 @@
     - listitem: Offsite notes
     - listitem: Hiring loop
   - paragraph:
-    - text: "Scroll the left list. On, its bottom edge fades while there is more below, the top fades once you have scrolled, and each fade goes at its end. The right list fits, so it never fades. It needs a browser with scroll timelines; in others the stylesheet does nothing. Off is the catalog as it loads: the switch adds the real"
+    - text: Scroll the left list. On, its bottom edge fades while there is more below, the top fades once you have scrolled, and each fade goes at its end. The right list fits, so it never fades. It needs a browser with scroll timelines; in others the stylesheet does nothing. The kit loads
     - code: edge-fade.css
-    - text: for this box only.
+    - text: ", so this is on everywhere; the switch turns it off for the whole page while this example is open."
