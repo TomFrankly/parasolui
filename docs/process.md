@@ -26,6 +26,15 @@ repo's own rules are in [AGENTS.md](../AGENTS.md).
 Every bug fix adds a test that fails without the fix and passes with it. The PR shows both runs.
 If a test truly can't be written (a timing issue no test can reproduce), the PR says why.
 
+To get the run without the fix, never use `git stash`: the stash list is shared by every worktree
+of the repo, so with several agents at work one agent's `stash pop` can apply another's changes.
+The repo's Claude Code hook blocks it. Instead, either:
+
+- **Run the test in a throwaway worktree of the base.** Copy the new test in and run it there:
+  `git worktree add ../scratch origin/main`, then `git worktree remove ../scratch` when done.
+- **Set the fix aside as a patch.** `git diff -- <fixed files> > /tmp/fix.patch`, then
+  `git apply -R /tmp/fix.patch`, run the test, and `git apply /tmp/fix.patch` to bring it back.
+
 ## Fixes are invariants
 
 A fix states an invariant ("a group heading never covers the row below it") and makes it true.
