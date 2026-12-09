@@ -102,7 +102,8 @@ test("rule 105's example: Do swaps the pick into the last tab; Don't leaves no t
 	for (const side of ['dont', 'ok'] as const) {
 		const bar = page.getByTestId(`rule105-${side}`)
 		await page.getByTestId(`rule105-${side}-more`).click()
-		await page.getByRole('menuitem', { name: 'Board' }).click()
+		// The overflow menu's rows pick one view, so they're radio rows (#34).
+		await page.getByRole('menuitemradio', { name: 'Board' }).click()
 		const pressed = bar.getByRole('button', { pressed: true })
 		if (side === 'ok') await expect(pressed).toHaveText('Board')
 		else await expect(pressed).toHaveCount(0)

@@ -117,9 +117,6 @@ add('#41', 'toolbar.spec.ts', [
 	"the view toolbar steps down as it narrows and never clips or overlaps",
 	"Filter and Group pick a property from the keyboard",
 ])
-add('#41', 'view-tabs.spec.ts', [
-	"rule 105's example: Do swaps the pick into the last tab; Don't leaves no tab selected",
-])
 add('#41', 'view-host.spec.ts', [
 	"opening a gallery row's page keeps that row where it was as the view narrows (rule 103)",
 	"opening a list row's page keeps that row where it was as the view narrows (rule 103)",
