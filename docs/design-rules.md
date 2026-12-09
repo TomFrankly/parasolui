@@ -1844,21 +1844,29 @@ empty state instead of an empty table when there is nothing to calculate from ye
 **Checked by:** review. `CalculatedSource` has no ability on (`calculated.test.ts`), and the
 views hide what it can't do: Open, New row, the add-property button, the fill handle.
 
-## 80. A menu that takes you somewhere closes when you pick
+## 80. Picking one option from a menu closes it
 
-When picking a menu row goes somewhere (a section, a page, a tab, a mode), the menu closes on
-the pick. *(2026-11-19, from an app's Tasks and Reference section menus, which stayed open over the
-page they had just switched to.)*
+Picking one option from a list in a menu (a section, a mode, a sort, a placement, a color) finishes
+the task, so the whole menu closes, submenu and parent, and focus goes back to the button that
+opened it. Checkbox and switch rows, which people flip several at a time, keep the menu open.
+*(2026-11-19, from an app's Tasks and Reference section menus, which stayed open over the page they
+had just switched to; 2026-12-09, issue #30, from the page ⋯ menu's Table of contents submenu.)*
 
-**Why:** The pick is the whole job: once you have chosen, you want to see where you went, and an
-open menu covers it and takes another click or Escape to clear. Only a menu of settings you try
-one after another (a density, a speed, a sort) may stay open so you can compare.
+**Why:** The pick is the whole job: once you have chosen, you want to see what changed, and an open
+menu covers it and takes another click or Escape to clear. Notion, macOS menus and Radix all close
+on a single-choice pick.
 
-**Do:** pass `closeOnSelect` to the kit's `DropdownMenu.RadioItem` (it stays open by default, for
-settings menus) in any section, page or mode picker. The kit's `SegmentedControl` overflow menu
-already does. A plain `DropdownMenu.Item` closes by itself.
+**Do:** build every single-choice menu row with the kit's `DropdownMenu.RadioItem` (or
+`ContextMenu.RadioItem`) in a `RadioGroup`. It closes the whole menu on a pick; it takes no
+`closeOnSelect`. A row with its own layout (a check on the right, a shortcut) uses
+`indicator="none"` and draws from the `checked` its children get. Don't draw the current choice's
+check on a plain `Item`, and don't give a row `role="menuitemradio"` by hand. A choice that previews
+in place while you compare (a density, a paper color) is the one exception, and it's named:
+`livePreview="<why it stays open>"`. `CheckboxItem` (check or switch) always stays open.
 
-**Checked by:** review.
+**Enforced by:** the kit's `RadioItem` and `CheckboxItem` (no `closeOnSelect` prop;
+`packages/ui/src/components/dropdown-menu/choice-rows.test.ts`), and parasol-check
+`single-choice-menu`.
 
 ## 81. A page of blocks selects whole blocks with a box from its margin
 

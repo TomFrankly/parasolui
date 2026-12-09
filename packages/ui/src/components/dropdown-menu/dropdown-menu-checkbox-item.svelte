@@ -19,10 +19,9 @@
 		indeterminate = $bindable(false),
 		class: className,
 		children: childrenProp,
-		closeOnSelect = false,
 		indicator = "check",
 		...restProps
-	}: WithoutChildrenOrChild<DropdownMenuPrimitive.CheckboxItemProps> & {
+	}: Omit<WithoutChildrenOrChild<DropdownMenuPrimitive.CheckboxItemProps>, "closeOnSelect"> & {
 		children?: Snippet;
 		/**
 		 * Parasol UI: "check" (the default) shows a check mark when on. "switch" is for an independent
@@ -42,9 +41,10 @@
 	});
 </script>
 
+<!-- Parasol UI: a checkbox or switch row keeps the menu open, since people flip several at a time
+	(issue #30); a radio row closes it. -->
 <DropdownMenuPrimitive.CheckboxItem
 	bind:ref
-	{closeOnSelect}
 	bind:checked
 	bind:indeterminate
 	data-slot="dropdown-menu-checkbox-item"
@@ -57,6 +57,7 @@
 		className
 	)}
 	{...restProps}
+	closeOnSelect={false}
 >
 	{#snippet children({ checked, indeterminate })}
 		{#if indicator === "check"}

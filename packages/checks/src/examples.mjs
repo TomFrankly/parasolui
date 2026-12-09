@@ -197,6 +197,11 @@ export const EXAMPLES = {
 		bad: `<Button role="option" aria-selected={i === active} class={i === active ? 'bg-muted' : ''}>{item.label}</Button>`,
 		good: `<div role="option" aria-selected={i === active} data-highlighted={i === active ? '' : undefined} class="{menuItemClass} {menuActionTextClass}">{item.label}</div>`,
 	},
+	'single-choice-menu': {
+		file: 'SortMenu.svelte',
+		bad: `<DropdownMenu.Content>\n\t{#each SORTS as s (s.id)}\n\t\t<DropdownMenu.Item onSelect={() => (sort = s.id)}>\n\t\t\t{s.label}\n\t\t\t{#if s.id === sort}<ParasolIcon name="lucide:check" />{/if}\n\t\t</DropdownMenu.Item>\n\t{/each}\n</DropdownMenu.Content>`,
+		good: `<DropdownMenu.Content>\n\t<DropdownMenu.RadioGroup bind:value={sort}>\n\t\t{#each SORTS as s (s.id)}\n\t\t\t<DropdownMenu.RadioItem value={s.id}>{s.label}</DropdownMenu.RadioItem>\n\t\t{/each}\n\t</DropdownMenu.RadioGroup>\n</DropdownMenu.Content>`,
+	},
 	'raw-img': {
 		file: 'EntryHeader.svelte',
 		bad: `<img src={entry.art} alt={entry.name} class="w-full max-w-64 aspect-square" />`,

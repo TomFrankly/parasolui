@@ -37,9 +37,11 @@
 				{/snippet}
 			</DropdownMenu.Trigger>
 			<DropdownMenu.Content align="start" class="w-40">
-				{#each s.order.slice(ROOM) as v (v)}
-					<DropdownMenu.Item onSelect={() => pick(side, v)}>{v}{#if s.on === v}<ParasolIcon name="lucide:check" class="ml-auto" />{/if}</DropdownMenu.Item>
-				{/each}
+				<DropdownMenu.RadioGroup value={s.on}>
+					{#each s.order.slice(ROOM) as v (v)}
+						<DropdownMenu.RadioItem value={v} onSelect={() => pick(side, v)}>{v}</DropdownMenu.RadioItem>
+					{/each}
+				</DropdownMenu.RadioGroup>
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>
 	</div>

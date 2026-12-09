@@ -11,7 +11,7 @@ import { contrast, hex, parseColor } from './src/color.mjs'
 // @ts-expect-error plain JS, no types
 import { checkContrast, customProperties } from './src/contrast.mjs'
 // @ts-expect-error plain JS, no types
-import { LINTS, MIN_TEXT_PX, analyze, colorLiterals, fieldRings, givesInputsEllipsis, ownMenuRows, rawButtons, rawImages, smallText, stylesScrollbars, textPx, unguardedLinks } from './src/lints.mjs'
+import { LINTS, MIN_TEXT_PX, analyze, colorLiterals, fieldRings, givesInputsEllipsis, ownMenuRows, singleChoiceMenus, rawButtons, rawImages, smallText, stylesScrollbars, textPx, unguardedLinks } from './src/lints.mjs'
 // @ts-expect-error plain JS, no types
 import { check, loadConfig, looksLikeTokens, matcher, updateBaseline } from './src/run.mjs'
 
@@ -718,6 +718,47 @@ describe('own-menu-row', () => {
 	it('applies only to a repo on the kit', () => {
 		expect(ids('src/A.svelte', `<div role="option" class={on ? 'bg-muted' : ''}>x</div>`)).toEqual([])
 		expect(ids('src/A.svelte', `<div role="option" class={on ? 'bg-muted' : ''}>x</div>`, { kit: true })).toContain('own-menu-row')
+	})
+})
+
+describe('single-choice-menu', () => {
+	const lines = (text: string, file = 'src/A.svelte') => singleChoiceMenus(file, text).map((b: { line: number }) => b.line)
+	it("flags a plain menu row that draws the current choice's check (the editor's Turn into)", () => {
+		const turnInto = `<ContextMenu.SubContent>\n{#each kinds as t (t.id)}\n<ContextMenu.Item onSelect={() => turn(t.id)}>\n<ParasolIcon name={t.icon} />{t.label}\n<span class="grid size-4">{#if t.id === m.kind}<ParasolIcon name="lucide:check" aria-label="Now" />{/if}</span>\n</ContextMenu.Item>\n{/each}\n</ContextMenu.SubContent>`
+		expect(lines(turnInto)).toEqual([3])
+		expect(lines(`<DropdownMenu.Item onSelect={pick}>{c}{#if now}<ParasolIcon class="ml-auto" name="lucide:check" />{/if}</DropdownMenu.Item>`)).toEqual([1])
+	})
+	it('flags a check in a wrapper, a check hidden by hand, a dot, an aliased menu and aria-checked on a plain row', () => {
+		expect(lines(`<DropdownMenu.Item onSelect={pick}>{c}{#if now}<span class="ml-auto"><ParasolIcon name="lucide:check" /></span>{/if}</DropdownMenu.Item>`)).toEqual([1])
+		expect(lines(`<DropdownMenu.Item onSelect={pick}>{c}<ParasolIcon name="lucide:check" class={now ? '' : 'invisible'} /></DropdownMenu.Item>`)).toEqual([1])
+		expect(lines(`<ContextMenu.Item onSelect={pick}>{c}{#if now}<ParasolIcon name="lucide:circle-dot" />{/if}</ContextMenu.Item>`)).toEqual([1])
+		expect(lines(`<script>\n\timport * as Menu from '@parasolui/ui/dropdown-menu'\n</script>\n<Menu.Item onSelect={pick}>{c}{#if now}<ParasolIcon name="lucide:check" />{/if}</Menu.Item>`)).toEqual([4])
+		expect(lines(`<DropdownMenu.Item aria-checked={now} onSelect={pick}>{c}</DropdownMenu.Item>`)).toEqual([1])
+		// Another kit part's Item is not a menu row.
+		expect(lines(`<Select.Item value="a">A{#if now}<ParasolIcon name="lucide:check" />{/if}</Select.Item>`)).toEqual([])
+	})
+	it('reports the row with the check, not a self-closing row before it, and says an on/off row is a CheckboxItem', () => {
+		const text = `<DropdownMenu.Item onSelect={a} />\n<DropdownMenu.Item onSelect={wrap}>Wrap lines{#if wrap}<ParasolIcon name="lucide:check" />{/if}</DropdownMenu.Item>`
+		expect(lines(text)).toEqual([2])
+		expect(singleChoiceMenus('src/A.svelte', text)[0].what).toContain('an on/off row a CheckboxItem')
+	})
+	it('flags a radio row made by hand and a kit radio row passed closeOnSelect', () => {
+		expect(lines(`<div role="menuitemradio" aria-checked={on}>x</div>`)).toEqual([1])
+		expect(lines(`<button role={inMenu ? 'menuitemradio' : 'option'}>x</button>`)).toEqual([1])
+		expect(lines(`<DropdownMenu.RadioItem value="a" closeOnSelect={false}>A</DropdownMenu.RadioItem>`)).toEqual([1])
+		expect(lines(`<ContextMenu.RadioItem\n\tcloseOnSelect\n\tvalue="left">Left</ContextMenu.RadioItem>`)).toEqual([1])
+	})
+	it('passes the kit radio row, a live preview, rows without a check, other icons, and a marked exception', () => {
+		expect(lines(`<DropdownMenu.RadioGroup bind:value><DropdownMenu.RadioItem value="a">A</DropdownMenu.RadioItem></DropdownMenu.RadioGroup>`)).toEqual([])
+		expect(lines(`<DropdownMenu.RadioItem value="a" livePreview="the page's width changes as you pick">A</DropdownMenu.RadioItem>`)).toEqual([])
+		expect(lines(`<DropdownMenu.Item onSelect={copy}><ParasolIcon name={copied ? 'lucide:check' : 'lucide:copy'} />Copy</DropdownMenu.Item>`)).toEqual([])
+		expect(lines(`<DropdownMenu.Item onSelect={run}>Run</DropdownMenu.Item>\n<DropdownMenu.CheckboxItem bind:checked>Wrap</DropdownMenu.CheckboxItem>`)).toEqual([])
+		expect(lines(`<!-- choice-ok: each row runs a command; the check says it's on -->\n<ContextMenu.Item onSelect={bold}>Bold{#if on}<ParasolIcon name="lucide:check" />{/if}</ContextMenu.Item>`)).toEqual([])
+		expect(lines(`<div role="menuitemradio">x</div>`, 'src/Menu.test.svelte')).toEqual([])
+	})
+	it('applies only to a repo on the kit', () => {
+		expect(ids('src/A.svelte', `<div role="menuitemradio">x</div>`)).toEqual([])
+		expect(ids('src/A.svelte', `<div role="menuitemradio">x</div>`, { kit: true })).toContain('single-choice-menu')
 	})
 })
 

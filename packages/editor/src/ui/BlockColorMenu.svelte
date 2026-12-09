@@ -28,23 +28,28 @@
 <ContextMenu.Sub>
 	<ContextMenu.SubTrigger data-testid="block-color"><ParasolIcon name="lucide:palette" />Color</ContextMenu.SubTrigger>
 	<ContextMenu.SubContent class="w-52" data-testid="block-color-menu">
-		{#each groups as group (group.id)}
-			<ContextMenu.Group>
-				<ContextMenu.GroupHeading>{group.label}</ContextMenu.GroupHeading>
-				{#each swatches as color (color ?? 'default')}
-					{@const value = color ? group.value(color) : null}
-					{@const now = color ? current === value : group.id === 'text' && current === null}
-					<ContextMenu.Item onSelect={() => onpick(value)} data-testid="block-color-{group.id}-{color ?? 'default'}">
-						<span
-							class={['grid size-4 place-items-center rounded-sm text-caption font-semibold', !color && 'border border-parasol-menu-border']}
-							style:color={group.id === 'text' && color ? textColorVar(color) : undefined}
-							style:background-color={group.id === 'background' && color ? tintVar(color) : undefined}
-							aria-hidden="true">A</span
-						>{color ? colorLabel(color) : 'Default'}
-						{#if now}<ParasolIcon name="lucide:check" class="ml-auto" aria-label="Now" />{/if}
-					</ContextMenu.Item>
-				{/each}
-			</ContextMenu.Group>
-		{/each}
+		<!-- One color from the list: the kit's radio rows, so a pick closes the whole menu. Both
+		     Default rows mean no color; only the Text one shows as current. -->
+		<ContextMenu.RadioGroup value={current ?? 'text-default'}>
+			{#each groups as group (group.id)}
+				<ContextMenu.Group>
+					<ContextMenu.GroupHeading>{group.label}</ContextMenu.GroupHeading>
+					{#each swatches as color (color ?? 'default')}
+						{@const value = color ? group.value(color) : null}
+						<ContextMenu.RadioItem value={value ?? `${group.id}-default`} indicator="none" onSelect={() => onpick(value)} data-testid="block-color-{group.id}-{color ?? 'default'}">
+							{#snippet children({ checked })}
+								<span
+									class={['grid size-4 place-items-center rounded-sm text-caption font-semibold', !color && 'border border-parasol-menu-border']}
+									style:color={group.id === 'text' && color ? textColorVar(color) : undefined}
+									style:background-color={group.id === 'background' && color ? tintVar(color) : undefined}
+									aria-hidden="true">A</span
+								>{color ? colorLabel(color) : 'Default'}
+								{#if checked}<ParasolIcon name="lucide:check" class="ml-auto" />{/if}
+							{/snippet}
+						</ContextMenu.RadioItem>
+					{/each}
+				</ContextMenu.Group>
+			{/each}
+		</ContextMenu.RadioGroup>
 	</ContextMenu.SubContent>
 </ContextMenu.Sub>

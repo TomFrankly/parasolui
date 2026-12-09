@@ -1,6 +1,6 @@
 // A page's own font size, font and width (Bifocal's per-document Font Size and Font Style) over the app's Writing defaults.
 import { afterEach, describe, expect, it } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/svelte'
+import { fireEvent, render, screen, waitFor } from '@testing-library/svelte'
 import { pageText, pageTextOver, pageTextValue, withPageText, writingModes, writingSetting, WRITING_PAGE_TEXT_KEY, type PageText, type PageTextStore } from './setting.svelte'
 import TextMenuFixture from './TextMenuFixture.test.svelte'
 import { FONT_SIZES, TEXT_DEFAULTS } from './text'
@@ -100,6 +100,21 @@ describe('a page text store of the app’s own', () => {
 		appText({ size: 18, font: 'nebula' })
 		expect(pageTextOver(undefined)).toEqual(writingSetting.text)
 		expect(pageTextOver({ size: 20 })).toMatchObject({ size: 20, font: 'nebula' })
+	})
+
+	it('TextMenu: Font Style stays open to compare typefaces; Font Size and Text Width close on a pick (rule 80)', async () => {
+		render(TextMenuFixture, { id: 'a' })
+		for (const [sub, row, live] of [
+			['page-font-style', 'page-font-style-default', true],
+			['page-font-size', 'page-font-size-default', false],
+			['page-text-width', 'page-text-width-default', false],
+		] as const) {
+			const trigger = await screen.findByTestId(sub)
+			trigger.focus()
+			await fireEvent.keyDown(trigger, { key: 'ArrowRight' })
+			expect((await screen.findByTestId(row)).hasAttribute('data-live-preview')).toBe(live)
+			await fireEvent.keyDown(await screen.findByTestId(row), { key: 'ArrowLeft' })
+		}
 	})
 
 	it('TextMenu shows and changes the store’s, greyed where the store says no', async () => {

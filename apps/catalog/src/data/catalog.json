@@ -5564,12 +5564,12 @@
 			"id": "rule:80",
 			"kind": "rule",
 			"number": 80,
-			"name": "A menu that takes you somewhere closes when you pick",
-			"group": "Checked by review",
-			"summary": "When picking a menu row goes somewhere (a section, a page, a tab, a mode), the menu closes on the pick.",
+			"name": "Picking one option from a menu closes it",
+			"group": "Checked by a script",
+			"summary": "Picking one option from a list in a menu (a section, a mode, a sort, a placement, a color) finishes the task, so the whole menu closes, submenu and parent, and focus goes back to the button that opened it. Checkbox and switch rows, which people flip several at a time, keep the menu open.",
 			"date": "2026-11-19",
-			"body": "When picking a menu row goes somewhere (a section, a page, a tab, a mode), the menu closes on\nthe pick. *(2026-11-19, from an app's Tasks and Reference section menus, which stayed open over the\npage they had just switched to.)*\n\n**Why:** The pick is the whole job: once you have chosen, you want to see where you went, and an\nopen menu covers it and takes another click or Escape to clear. Only a menu of settings you try\none after another (a density, a speed, a sort) may stay open so you can compare.\n\n**Do:** pass `closeOnSelect` to the kit's `DropdownMenu.RadioItem` (it stays open by default, for\nsettings menus) in any section, page or mode picker. The kit's `SegmentedControl` overflow menu\nalready does. A plain `DropdownMenu.Item` closes by itself.\n\n**Checked by:** review.",
-			"explain": "### What it asks\n\nA menu row that takes you somewhere (another section, a page, a tab, a mode) closes the menu when you pick it, so you see where you went at once.\n\n### Why\n\nThe pick is the whole job of a section menu. Once you have chosen, the menu has nothing left to offer, and leaving it open covers the page you just switched to and costs another click or Escape. It also reads as if the pick didn't take.\n\nA menu of settings is different: when you try a density, a speed or a sort one after another, staying open lets you compare without reopening it each time. That is why the kit's radio rows stay open by default.\n\n### How it should behave\n\n- Section, page, tab and mode pickers close on the pick, by mouse or keyboard (Enter, Space).\n- Picking the row that is already current closes the menu too.\n- Settings menus where you compare options may stay open; the current row shows its dot.\n- Escape and a click outside close any menu, as always.\n\n### How to build one\n\n```svelte\n<DropdownMenu.RadioGroup value={section} onValueChange={openSection}>\n  {#each SECTIONS as s (s.id)}\n    <DropdownMenu.RadioItem value={s.id} closeOnSelect>{s.name}</DropdownMenu.RadioItem>\n  {/each}\n</DropdownMenu.RadioGroup>\n```\n\n`DropdownMenu.RadioItem` and `CheckboxItem` stay open unless given `closeOnSelect`; a plain `DropdownMenu.Item` closes by itself. The kit's `SegmentedControl` overflow menu already closes on the pick.",
+			"body": "Picking one option from a list in a menu (a section, a mode, a sort, a placement, a color) finishes\nthe task, so the whole menu closes, submenu and parent, and focus goes back to the button that\nopened it. Checkbox and switch rows, which people flip several at a time, keep the menu open.\n*(2026-11-19, from an app's Tasks and Reference section menus, which stayed open over the page they\nhad just switched to; 2026-12-09, issue #30, from the page ⋯ menu's Table of contents submenu.)*\n\n**Why:** The pick is the whole job: once you have chosen, you want to see what changed, and an open\nmenu covers it and takes another click or Escape to clear. Notion, macOS menus and Radix all close\non a single-choice pick.\n\n**Do:** build every single-choice menu row with the kit's `DropdownMenu.RadioItem` (or\n`ContextMenu.RadioItem`) in a `RadioGroup`. It closes the whole menu on a pick; it takes no\n`closeOnSelect`. A row with its own layout (a check on the right, a shortcut) uses\n`indicator=\"none\"` and draws from the `checked` its children get. Don't draw the current choice's\ncheck on a plain `Item`, and don't give a row `role=\"menuitemradio\"` by hand. A choice that previews\nin place while you compare (a density, a paper color) is the one exception, and it's named:\n`livePreview=\"<why it stays open>\"`. `CheckboxItem` (check or switch) always stays open.\n\n**Enforced by:** the kit's `RadioItem` and `CheckboxItem` (no `closeOnSelect` prop;\n`packages/ui/src/components/dropdown-menu/choice-rows.test.ts`), and parasol-check\n`single-choice-menu`.",
+			"explain": "### What it asks\n\nPicking one option from a list in a menu (a section, a mode, a sort, a placement, a color) closes the whole menu, submenu and parent, and focus goes back to the button that opened it. Checkbox and switch rows keep the menu open.\n\n### Why\n\nThe pick is the whole job. Once you have chosen, the menu has nothing left to offer, and leaving it open covers what just changed and costs another click or Escape. It also reads as if the pick didn't take. Notion, macOS menus and Radix all close on a single-choice pick.\n\nCheckbox and switch rows are different: people often flip several at a time, so those rows keep the menu open.\n\n### How it should behave\n\n- A single-choice row closes the menu on the pick, by mouse or keyboard (Enter, Space), from a submenu too.\n- Picking the row that is already current closes the menu too.\n- Focus goes back to the button that opened the menu (for a context menu, to where it was opened).\n- Checkbox and switch rows stay open.\n- A choice that previews in place while you compare stays open only when it says so: `livePreview=\"<why>\"`.\n- Escape and a click outside close any menu, as always.\n\n### How to build one\n\n```svelte\n<DropdownMenu.RadioGroup value={section} onValueChange={openSection}>\n  {#each SECTIONS as s (s.id)}\n    <DropdownMenu.RadioItem value={s.id}>{s.name}</DropdownMenu.RadioItem>\n  {/each}\n</DropdownMenu.RadioGroup>\n```\n\n`DropdownMenu.RadioItem` (and `ContextMenu.RadioItem`, the same row) closes the whole menu on a pick and takes no `closeOnSelect`. A row with its own layout uses `indicator=\"none\"` and draws from the `checked` its children get. `CheckboxItem` always stays open. parasol-check's `single-choice-menu` flags a plain `Item` that draws the current choice's check, a hand-made `role=\"menuitemradio\"` row and a `RadioItem` passed `closeOnSelect`.",
 			"origin": "Parasol UI"
 		},
 		{
@@ -8414,6 +8414,28 @@
 				"file": "SlashMenu.svelte",
 				"bad": "<Button role=\"option\" aria-selected={i === active} class={i === active ? 'bg-muted' : ''}>{item.label}</Button>",
 				"good": "<div role=\"option\" aria-selected={i === active} data-highlighted={i === active ? '' : undefined} class=\"{menuItemClass} {menuActionTextClass}\">{item.label}</div>"
+			},
+			"origin": "Parasol UI"
+		},
+		{
+			"id": "check:single-choice-menu",
+			"kind": "check",
+			"name": "Picking one option closes the menu",
+			"group": "In the code",
+			"summary": "A menu row that picks one option from a list is the kit's `DropdownMenu.RadioItem` (or `ContextMenu.RadioItem`) in a `RadioGroup`: a pick closes the whole menu, submenu and parent, and focus goes back to the button that opened it. Don't draw the current choice's check on a plain Item, give a row role=\"menuitemradio\" by hand, or pass `closeOnSelect`. An on/off row with a check is a `CheckboxItem`, which stays open. A choice that previews in place while the menu stays open takes `livePreview=\"<reason>\"`. A real exception takes a `choice-ok: <reason>` comment.",
+			"rules": [
+				80
+			],
+			"check": {
+				"source": "code",
+				"id": "single-choice-menu",
+				"level": "error",
+				"kit": true
+			},
+			"sample": {
+				"file": "SortMenu.svelte",
+				"bad": "<DropdownMenu.Content>\n\t{#each SORTS as s (s.id)}\n\t\t<DropdownMenu.Item onSelect={() => (sort = s.id)}>\n\t\t\t{s.label}\n\t\t\t{#if s.id === sort}<ParasolIcon name=\"lucide:check\" />{/if}\n\t\t</DropdownMenu.Item>\n\t{/each}\n</DropdownMenu.Content>",
+				"good": "<DropdownMenu.Content>\n\t<DropdownMenu.RadioGroup bind:value={sort}>\n\t\t{#each SORTS as s (s.id)}\n\t\t\t<DropdownMenu.RadioItem value={s.id}>{s.label}</DropdownMenu.RadioItem>\n\t\t{/each}\n\t</DropdownMenu.RadioGroup>\n</DropdownMenu.Content>"
 			},
 			"origin": "Parasol UI"
 		},

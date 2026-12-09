@@ -53,7 +53,7 @@
 		>
 			<DropdownMenu.RadioGroup value={kind} onValueChange={(v) => control.pick(v as CalloutKind)}>
 				{#each CALLOUT_KINDS as k (k)}
-					<DropdownMenu.RadioItem value={k} closeOnSelect data-callout-option={k} data-testid="callout-kind-{k}"><ParasolIcon name={CALLOUT_ICONS[k]} />{CALLOUT_LABELS[k]}</DropdownMenu.RadioItem>
+					<DropdownMenu.RadioItem value={k} data-callout-option={k} data-testid="callout-kind-{k}"><ParasolIcon name={CALLOUT_ICONS[k]} />{CALLOUT_LABELS[k]}</DropdownMenu.RadioItem>
 				{/each}
 			</DropdownMenu.RadioGroup>
 		</DropdownMenu.Content>

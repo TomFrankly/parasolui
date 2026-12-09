@@ -26,6 +26,11 @@ Run `npm test`, `npm run check` and `npm run check:design`. All three must pass.
   specs run in CI).
 - **Follow the design rules** in `docs/design-rules.md`. Checked by: `parasol-check` for the
   lints at error level; warned by it for the rest; judgment for rules no lint covers.
+- **Picking one option from a menu closes the whole menu** and returns focus to its button;
+  checkbox and switch rows stay open. Build single-choice rows with `DropdownMenu.RadioItem` /
+  `ContextMenu.RadioItem` (no `closeOnSelect`); the only way to keep one open is a named
+  `livePreview="<reason>"`. Checked by: `parasol-check` (`single-choice-menu`) and the kit's
+  component tests (`choice-rows.test.ts`).
 - **Don't raise the `parasol-check` baseline, turn a lint off or add a file to `allow`** to get a
   run to pass. Fix the code. A real exception gets a `<lint>-ok: <reason>` comment on the line
   (`spelling-ok:`, `name-ok:`, `label-ok:` and the others listed in
