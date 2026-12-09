@@ -1,0 +1,61 @@
+# One tier of the catalog's Playwright specs (apps/catalog/tests), split across runners with
+# --shard. Called by e2e.yml and e2e-label.yml; each tier is a project in
+# apps/catalog/playwright.config.ts. The specs run against the catalog's dev server, which the
+# config starts: a production build doesn't draw #/solo/ pages yet (see the pull request for #16).
+name: Playwright
+on:
+  workflow_call:
+    inputs:
+      projects:
+        description: Playwright projects to run, space-separated (smoke, rest, slow)
+        type: string
+        required: true
+      tier:
+        description: The tier's name, for artifact names
+        type: string
+        required: true
+      shards:
+        description: How many runners to split the tier across
+        type: number
+        required: true
+      shard-list:
+        description: The shard numbers 1 to shards, as a JSON array (GitHub expressions have no range)
+        type: string
+        required: true
+      workers:
+        description: Playwright workers per runner
+        type: number
+        default: 3
+      timeout:
+        description: Minutes a runner may take
+        type: number
+        default: 20
+permissions:
+  contents: read
+jobs:
+  run:
+    name: shard ${{ matrix.shard }}/${{ inputs.shards }}
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.timeout }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(inputs.shard-list) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/playwright-setup
+      - name: Playwright (${{ inputs.projects }})
+        working-directory: apps/catalog
+        env:
+          PROJECTS: ${{ inputs.projects }}
+          SHARD: ${{ matrix.shard }}/${{ inputs.shards }}
+          WORKERS: ${{ inputs.workers }}
+        run: npx playwright test $(printf -- '--project=%s ' $PROJECTS) --shard="$SHARD" --workers="$WORKERS"
+      - if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-${{ inputs.tier }}-${{ matrix.shard }}
+          path: apps/catalog/playwright-report
+          retention-days: 14

@@ -1,0 +1,20 @@
+# Labeling a pull request `full-e2e` runs the full suite on it right away. Later pushes to that
+# pull request run it from e2e.yml while the label stays on.
+name: E2E (full-e2e label)
+on:
+  pull_request:
+    types: [labeled]
+permissions:
+  contents: read
+concurrency:
+  group: e2e-label-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  full:
+    if: ${{ github.event.label.name == 'full-e2e' }}
+    uses: ./.github/workflows/playwright.yml
+    with:
+      tier: full
+      projects: smoke rest
+      shards: 8
+      shard-list: '[1,2,3,4,5,6,7,8]'

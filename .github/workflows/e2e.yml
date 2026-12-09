@@ -1,0 +1,61 @@
+# The catalog's Playwright specs (apps/catalog/tests) in three tiers, so pull requests stay fast:
+#   - every pull request: the smoke tier (every example loads, passes axe, keeps its ARIA
+#     snapshot and follows its keyboard patterns). `e2e-smoke` sums up its shards.
+#   - every push to main, and a pull request labeled `full-e2e`: the full suite (smoke + rest).
+#   - nightly: the slow specs (leaks, perf budgets, the editor bench).
+# The tiers are projects in apps/catalog/playwright.config.ts; playwright.yml runs one of them.
+# Adding the `full-e2e` label to an open pull request runs the full suite at once (e2e-label.yml).
+name: E2E
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: e2e-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  smoke:
+    if: ${{ github.event_name == 'pull_request' }}
+    uses: ./.github/workflows/playwright.yml
+    with:
+      tier: smoke
+      projects: smoke
+      shards: 6
+      shard-list: '[1,2,3,4,5,6]'
+      timeout: 15
+  e2e-smoke:
+    if: ${{ always() && github.event_name == 'pull_request' }}
+    needs: smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Every smoke shard passed
+        env:
+          RESULT: ${{ needs.smoke.result }}
+        run: |
+          echo "smoke: $RESULT"
+          test "$RESULT" = success
+  full:
+    if: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'full-e2e')) }}
+    uses: ./.github/workflows/playwright.yml
+    with:
+      tier: full
+      projects: smoke rest
+      shards: 8
+      shard-list: '[1,2,3,4,5,6,7,8]'
+  slow:
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+    uses: ./.github/workflows/playwright.yml
+    with:
+      tier: slow
+      projects: slow
+      shards: 6
+      shard-list: '[1,2,3,4,5,6]'
+      # Leak counts and perf budgets measure the page, so fewer pages share a runner.
+      workers: 2
+      timeout: 45
