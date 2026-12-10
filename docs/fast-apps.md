@@ -79,17 +79,17 @@ source at once add up, and `loading` ends with the last. A hidden tab draws no f
 go in without waiting for one. The worker needs `worker-src 'self'` under a Content-Security-Policy;
 if it can't start, the rows are read on the page, a batch at a time.
 
-Measured (tests/load-rows.spec.ts, production build, 4x CPU, 100,000 rows of 13 fields, on a
-laptop busy with other work, load average 18 to 48, so the times vary from run to run): with a slow
-network the first rows show in 1.2 to 4.9 s and the last part is in 1.5 to 2.6 s later. Scrolled
-down and sorted by Seen, the test lets the rest of the file in itself, all at once (a part every
-frame) or in pieces 150 ms apart, and the first row seen below the header stays where it is
-either way. Over ten runs, no task passed 50 ms from the first rows until the last part unsorted or
-sorted by Name. Sorted by Seen or searched, two runs each had one task of 52 to 70 ms in the
-frame or two after the first rows (the first rows drawn full, then painted), and with the rest
-arriving at once, one run at load 48 had three of 50 to 63 ms. The tasks before the first rows
-(the app starting and its first drawing, 300 to 420 ms, then 55 to 220 ms) are counted apart, as on
-any first load.
+Measured (tests/load-rows.spec.ts, production build, 4x CPU, 100,000 rows of 13 fields, 14 runs
+on a laptop busy with other work, load average 18 to over 200, so the times vary from run to run):
+with a slow network the first rows show in 1.2 to 1.6 s sorted or searched and 3 to 11 s unsorted
+(the first rows wait for the first part, which is bigger), and the last part is in 0.7 to 2.9 s later.
+Scrolled down and sorted by Seen, the test lets the rest of the file in itself, all at once (a part
+every frame) or in pieces 150 ms apart, and the first row seen below the header stays where it is
+either way. From the first rows until the last part, no task passed 50 ms unsorted or sorted by
+Name in any run, nor searched once the first batch of full rows was cut to one row. The few that
+did (52 to 69 ms sorted by Seen; 53 to 165 ms with the rest arriving in pieces) came at load
+averages of 31 to 96. The tasks before the first rows (the app starting and its first drawing, 300
+to 450 ms, then 55 to 220 ms) are counted apart, as on any first load.
 
 ## 2. One SQLite file, laid out for the views
 

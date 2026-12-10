@@ -135,7 +135,7 @@ for (const [pace, gap] of PACES) {
 		await expect(page.locator('[data-row-id]').first()).toBeVisible()
 		const scroller = page.locator('.dv-scroll')
 		// Every part of the first piece in, so none moves the rows while they're read.
-		await expect(page.getByTestId('view-progress')).toContainText(`${firstPiece.toLocaleString('en-US')} of`, { timeout: 30_000 })
+		await expect(page.getByTestId('view-progress')).toContainText(`${firstPiece.toLocaleString('en-US')} of`, { timeout: 60_000 })
 		await scroller.evaluate((el) => {
 			;(window as any).__wheeled = new Promise((done) => el.addEventListener('scrollend', () => done(true), { once: true }))
 		})
