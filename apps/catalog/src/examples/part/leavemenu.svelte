@@ -1,3 +1,7 @@
+<script lang="ts" module>
+	export const also = ['part:menusurfaceclass']
+</script>
+
 <!--
   leaveMenu: a menu that unmounts (an {#if}, so Bits UI never plays its closing state) still gets
   the kit's menu exit. Pick an item; flip the switch to see it go with no exit.
