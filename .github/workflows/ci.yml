@@ -20,11 +20,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # Two commits: a pull request's merge commit and its base, for the warnings step.
+          # Two commits: a pull request's merge commit and its base, for agent-check and the warnings step.
           fetch-depth: 2
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
+      - name: Process lints on what this pull request adds (agent-loop)
+        if: github.event_name == 'pull_request'
+        uses: TomFrankly/skills/plugins/agent-loop@8780d455ce54e4fe13fc3a18cd5a4452263d2222e388b849f4b22f6e703f8df6 # agent-loop-v0.1.0
       - run: npm ci --ignore-scripts --no-fund
       - name: Registry signatures and provenance of every installed package
         run: npm audit signatures
