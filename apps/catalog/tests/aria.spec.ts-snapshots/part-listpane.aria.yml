@@ -15,4 +15,4 @@
     - option "Hugo Martin Nov 8 Money Your flight is booked"
     - option "Elena Rossi Nov 7 Work Lunch on Friday?"
     - option "Ben Lindqvist Nov 7 Travel Draft of the launch post"
-  - paragraph: "/\\d+ messages, \\d+ rows in the page\\. Click the list, then press ↑ ↓, Page Down, Home and End: the next row always peeks\\. ↵ opens a row\\./"
+  - paragraph: "/\\d+ messages, \\d+ rows in the page\\. Click the list, then press ↑ ↓, Page Down, Home and End: the next row always peeks\\. ↵ or a click opens a row\\./"
