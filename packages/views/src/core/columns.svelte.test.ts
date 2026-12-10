@@ -9,7 +9,7 @@ import { runQuery } from './query'
 import { formatValue, isEmpty, typeOf } from './types'
 import { makeView, groupBy, type SortRule, type FilterRule } from './view'
 import type { DataSource, Field } from './model'
-import { columnOf, dictOf } from './columns'
+import { columnOf, dictGrewFrom, dictOf, grown } from './columns'
 
 let seed = 11
 const rnd = (m: number) => ((seed = (seed * 16807) % 2147483647), seed % m)
@@ -195,6 +195,20 @@ describe('dictOf', () => {
 		const d = dictOf([1, null, 'a', 1, ['x', 'y'], ['x', 'y'], null, { src: 'p' }, { src: 'p' }])
 		expect(d.distinct).toEqual([1, null, 'a', ['x', 'y'], { src: 'p' }])
 		expect([...d.slot]).toEqual([0, 1, 2, 0, 3, 3, 1, 4, 4])
+	})
+
+	it('adds a grown column\'s new values to the dict it grew from, without copying its distinct values', () => {
+		const before = ['a', 'b', 'a']
+		const d0 = dictOf(before)
+		const after = grown(before, [...before, 'c', 'b', 'd'])
+		const d1 = dictOf(after)
+		// A part costs its own values: the list is taken over, not copied per part.
+		expect(d1.distinct).toBe(d0.distinct)
+		expect(d1.distinct).toEqual(['a', 'b', 'c', 'd'])
+		expect([...d1.slot]).toEqual([0, 1, 0, 2, 1, 3])
+		// The dict it grew from still reads its own rows.
+		expect([...d0.slot].map((s) => d0.distinct[s])).toEqual(before)
+		expect(dictGrewFrom(d1)).toBe(d0)
 	})
 
 	it('reads a source without columns by its cells', () => {

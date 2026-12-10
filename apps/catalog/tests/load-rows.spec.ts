@@ -3,7 +3,11 @@
  * production build of a small app (perf/entry-apps/rows) on a 4x slower CPU (perf/first-load.ts SLOW): the file is read and parsed in a
  * worker, and each part goes in and is drawn inside a frame. From the first rows drawn until the
  * last part is in, no main-thread task may pass 50 ms (a long task, which holds up a key press or a
- * scroll). It prints the long tasks, the first rows' time and the whole load's.
+ * scroll): unsorted, sorted by a date (few values) or a name (one a row), searched, and sorted and
+ * scrolled down. It prints the long tasks, the first rows' time and the whole load's. The tasks
+ * before the first rows (the app starting, the first part and its first drawing) are printed
+ * apart and not held to it: they're the page loading, as with any first load (first-load.spec.ts).
+ * The `load` project runs these nightly and with `full-e2e`, not on every PR.
  */
 import { expect, test } from '@playwright/test'
 import { mkdtempSync, writeFileSync } from 'node:fs'
@@ -74,23 +78,31 @@ test.afterAll(async () => {
 	removeBuild(data)
 })
 
-for (const sort of ['', '-seen']) {
-	test(`${ROWS.toLocaleString('en-US')} rows in parts${sort ? `, sorted by ${sort}` : ''}: no long task once the first rows show`, async ({ page }) => {
+/** The view as it loads: as the rows come, sorted by a date (few values) or a name (one a row), and searched. */
+const VIEWS: [string, string][] = [
+	['', ''],
+	['sorted by Seen', 'sort=-seen'],
+	['sorted by Name', 'sort=name'],
+	['searched', `q=${encodeURIComponent('work 1')}`],
+]
+
+for (const [what, query] of VIEWS) {
+	test(`${ROWS.toLocaleString('en-US')} rows in parts${what ? `, ${what}` : ''}: no long task once the first rows show`, async ({ page }) => {
 		test.setTimeout(120_000)
 		await page.addInitScript(probe)
 		await throttle(page)
 		const started = Date.now()
-		await page.goto(`${site.url}rows.html?src=/data/works.ndjson&total=${ROWS}${sort ? `&sort=${sort}` : ''}`)
+		await page.goto(`${site.url}rows.html?src=/data/works.ndjson&total=${ROWS}${query ? `&${query}` : ''}`)
 		// The count is the whole load's from the first part.
 		await expect(page.getByTestId('view-progress')).toContainText(`of ${ROWS.toLocaleString('en-US')} rows loaded`, { timeout: 30_000 })
 		const loaded = await page.evaluate(() => (window as any).__loaded.then((n: number) => ({ n, at: performance.now() })))
 		const at = await page.evaluate(() => (window as any).__load as { firstRows: number; tasks: { start: number; duration: number }[] })
 		const during = at.tasks.filter((t) => t.start >= at.firstRows && t.start <= loaded.at)
-		report(`Loading ${ROWS.toLocaleString('en-US')} rows in parts${sort ? ` sorted by ${sort}` : ''} (4x CPU)`, ['What', 'Took'], [
+		report(`Loading ${ROWS.toLocaleString('en-US')} rows in parts${what ? `, ${what}` : ''} (4x CPU)`, ['What', 'Took'], [
 			['First rows drawn', ms(at.firstRows)],
 			['Last part in', ms(loaded.at)],
 			['Long tasks before the first rows', at.tasks.filter((t) => t.start < at.firstRows).map((t) => ms(t.duration)).join(', ') || 'none'],
-			['Long tasks while the rest came', during.map((t) => ms(t.duration)).join(', ') || 'none'],
+			['Long tasks while the rest came', during.map((t) => `${ms(t.duration)} (${ms(t.start - at.firstRows)} in)`).join(', ') || 'none'],
 			['Test time', ms(Date.now() - started)],
 		])
 		expect(loaded.n).toBe(ROWS)
@@ -99,8 +111,9 @@ for (const sort of ['', '-seen']) {
 	})
 }
 
-test('rows sorted in above the screen leave the rows on it where they are', async ({ page }) => {
+test('rows sorted in above the screen leave the rows on it where they are, with no long task', async ({ page }) => {
 	test.setTimeout(120_000)
+	await page.addInitScript(probe)
 	await throttle(page)
 	await page.goto(`${site.url}rows.html?src=/data/works.ndjson&total=${ROWS}&sort=-seen`)
 	await expect(page.getByTestId('view-progress')).toBeVisible({ timeout: 30_000 })
@@ -113,7 +126,17 @@ test('rows sorted in above the screen leave the rows on it where they are', asyn
 	await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
 	const before = await middle()
 	expect(before).toBeTruthy()
-	await page.evaluate(() => (window as any).__loaded)
+	const scrolled = await page.evaluate(() => performance.now())
+	const loaded = await page.evaluate(() => (window as any).__loaded.then(() => performance.now()))
 	await expect(page.getByTestId('view-progress')).toHaveCount(0)
 	expect(await middle()).toBe(before)
+	const at = await page.evaluate(() => (window as any).__load as { firstRows: number; tasks: { start: number; duration: number }[] })
+	const during = at.tasks.filter((t) => t.start >= scrolled && t.start <= loaded)
+	report(`Loading ${ROWS.toLocaleString('en-US')} rows in parts, sorted by Seen, scrolled down (4x CPU)`, ['What', 'Took'], [
+		['First rows drawn', ms(at.firstRows)],
+		['Scrolled down at', ms(scrolled)],
+		['Last part in', ms(loaded)],
+		['Long tasks once scrolled', during.map((t) => ms(t.duration)).join(', ') || 'none'],
+	])
+	expect(during.filter((t) => t.duration > LONG_MS)).toEqual([])
 })

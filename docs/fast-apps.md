@@ -24,8 +24,10 @@ The pieces:
 
 ## 1. Keep small databases whole, query big ones
 
-Rule: fetch a database of up to about 5,000 rows whole into a MemorySource; make anything bigger a
-QuerySource.
+Rule: fetch a database of up to about 5,000 rows whole into a MemorySource. Past that, when every
+row should still be in the browser (up to a few hundred thousand), fill a MemorySource in parts
+with `loadRows`; when there are more, or the rows live on a server, make it a QuerySource. The
+table below ("Whole, in parts, or by query") sets the three side by side.
 
 - A MemorySource does everything (board, gallery, calendar, graph, group, calculations, select
   all) and its queries cost nothing once loaded. At the benchmark's sizes (Items: 2,223 rows; Machines:
@@ -52,16 +54,40 @@ each sized to take a few milliseconds, so no task on the page runs long. Files a
 JSON (read as they download), a JSON array, `{ rows }` or `{ columns, count }`.
 
 Any source can be filled in parts, not only a MemorySource: set `loading` while rows are on their
-way, `total` to the rows to expect when known, and add each part after the rows in (the contract in
-`core/model.ts`). A stand-in is the same idea as a positional source's row not yet fetched: a place
-in the view's order that a row will fill. A view draws both the same way, counts them, and leaves
-them out of what select all acts on now. While filling, a view adds stand-ins only for a flat table
-or list showing every row; under a filter or search, a group or Load more, it can't say where rows
-to come would go, so it shows the rows in so far and the line at the foot.
+way, `total` to the rows to expect when known, and `error` to a sentence if they stop coming; add
+each part after the rows in, with a new `rows` array (and `column` arrays) made by
+`grown(before, after)` from `@parasolui/views/core`, so each part costs its own rows (the contract
+is in `core/model.ts`, DataSource `loading`). A stand-in is the same idea as a positional source's
+row not yet fetched: a place in the view's order that a row will fill, drawn and counted the same
+way. While filling, a view adds stand-ins only for a flat table or list with no filter or search;
+under a filter or search, a group or Load more, it can't say where rows to come would go, so it
+shows the rows in so far and the line at the foot.
 
-Measured (tests/load-rows.spec.ts, production build, 4x CPU, 100,000 rows of 13 fields): the first
-rows show while the rest load, and no task passes 50 ms from the first rows drawn until the last
-part is in, unsorted or sorted.
+What the user does while rows come:
+
+- Select all selects the rows in so far, and the count says as many; rows that come after aren't
+  selected (as when anything else adds rows), so Delete and Copy act on what the count says.
+- Edits are undo steps as usual: a part that only adds rows keeps the undo history, and an undo
+  leaves the rows that came since. A part that changes rows already in clears it, as `put` does.
+- A screen reader reads the rows in so far (the view is busy only until the first part) and hears
+  "100,000 rows loaded" when the last is in.
+- If a file fails or the load is stopped (`signal`), the rows in so far stay and the view says why
+  at its foot (the source's `error`).
+
+`loadRows` details: it counts the rows already in the source in `total`; two loads into one
+source at once add up, and `loading` ends with the last. A hidden tab draws no frames, so the rows
+go in without waiting for one. The worker needs `worker-src 'self'` under a Content-Security-Policy;
+if it can't start, the rows are read on the page, a batch at a time.
+
+Measured (tests/load-rows.spec.ts, production build, 4x CPU and a slow network, 100,000 rows of 13
+fields, on a laptop busy with other work, so the times vary from run to run): the first rows show
+in 1.1 to 4 s and the last part is in 1.3 to 3 s later. From the first rows drawn until the last part
+is in, no task passed 50 ms unsorted, sorted by a date (Seen) or sorted by text with a value per row
+(Name), nor once scrolled down while rows sort in above. Searched, a task of 50 to 70 ms still comes
+in some runs: the first part's matches are fewer than the 150 rows a table draws without a window,
+so each frame that draws a few of them full repaints the whole short table. The tasks before the
+first rows (the app starting and its first drawing, 300 to 400 ms, then 70 to 180 ms) are counted
+apart, as on any first load.
 
 ## 2. One SQLite file, laid out for the views
 

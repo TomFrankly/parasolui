@@ -369,6 +369,7 @@ Anything else in the package is private and can move.
 - `groupKeysOf`
 - `groupOptions`
 - `groupable`
+- `grown`
 - `guardLink`
 - `hasRow`
 - `hasThisPage`
@@ -385,6 +386,7 @@ Anything else in the package is private and can move.
 - `isEmpty`
 - `isFilling`
 - `isFilterGroup`
+- `isGrown`
 - `isIconCell`
 - `isList`
 - `isOverride`

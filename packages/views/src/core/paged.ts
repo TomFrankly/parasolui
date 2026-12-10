@@ -315,7 +315,8 @@ export function positionalOrder(s: { readonly total?: number | null; rowAt(i: nu
  * A view's rows and then `toCome` stand-ins, for rows still on their way to a source filling in
  * parts (DataSource `loading`, `total`), as a RowOrder: the same stand-ins a positional source
  * draws where it holds no row, so the count and the scrollbar are the whole load's from the start.
- * Marked positional: select all means every row, those still to come too.
+ * Marked positional, for the views to draw it from the count; `held` is its rows, which select all
+ * takes (rows that come after aren't selected, as with any list of rows).
  */
 export function comingOrder(rows: readonly string[], toCome: number) {
 	const n = rows.length
@@ -329,5 +330,6 @@ export function comingOrder(rows: readonly string[], toCome: number) {
 			return p >= n && p < n + toCome ? p : -1
 		},
 		positional: true as const,
+		held: rows,
 	}
 }

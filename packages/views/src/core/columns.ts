@@ -25,14 +25,24 @@ export function columnOf(source: DataSource, field: string): readonly Value[] {
 const bases = new WeakMap<readonly unknown[], WeakRef<readonly unknown[]>>()
 /**
  * Says that `after` is `before` with items added at its end, nothing else changed (rows coming in
- * parts): what's kept for `before` (each id's place, a column's distinct values) is carried over
- * and added to, costing the new items rather than the whole array.
+ * parts): what's kept for `before` (each id's place, a column's distinct values, a sort's ranks) is
+ * carried over and added to, costing the new items rather than the whole array. Returns `after`.
+ *
+ * For a source filling in parts (DataSource `loading`): its `rows`, and each `column`, a new array
+ * per part, each made this way from the one before.
+ *
+ *   const rows = grown(this.rows, [...this.rows, ...part.map((r) => r.id)])
+ *
+ * Nothing checks it: `after` must start with `before`'s items, in place, and neither array may be
+ * changed in place afterwards (make a new one, not `grown`, for any other change).
  */
 export function grown<T>(before: readonly T[], after: readonly T[]): readonly T[] {
 	if (after !== before && after.length >= before.length) bases.set(after, new WeakRef(before))
 	return after
 }
-/** The array `after` grew from (`grown`), if it was made that way. */
+/** Whether `after` was made by adding to the end of another (`grown`). */
+export const isGrown = (after: readonly unknown[]): boolean => bases.has(after)
+/** The array `after` grew from (`grown`), if it was made that way and is still about. */
 export const grownFrom = <T>(after: readonly T[]): readonly T[] | undefined => bases.get(after)?.deref() as readonly T[] | undefined
 /** What `after` grew from (`grown`), if it was made that way and `kept` holds something for it. */
 function grewFrom<K extends readonly unknown[], V>(after: K, kept: WeakMap<K, V>): { before: K; was: V } | null {
@@ -60,7 +70,12 @@ export function positionsOf(rows: readonly string[]): Map<string, number> {
 	return at
 }
 
-/** A column's distinct values (`distinct`) and each row's among them (`slot[i]`). */
+/**
+ * A column's distinct values (`distinct`) and each row's among them (`slot[i]`). A grown column's
+ * dict keeps the values in their slots and adds new ones after, so what was worked out per slot (a
+ * search's lowercased text) still holds; the dict it grew from (dictGrewFrom) shares its
+ * `distinct`, which can run on past the values its own slots use.
+ */
 export type Dict = { slot: Int32Array; distinct: Value[] }
 
 /** Equal values (they're JSON: text, numbers, lists of ids) get one key. */
@@ -68,6 +83,13 @@ export const valueKey = (v: Value): unknown =>
 	v !== null && typeof v === 'object' ? (Array.isArray(v) && v.every((x) => typeof x === 'string') ? `a${v.join('\u0000')}` : `j${JSON.stringify(v)}`) : v
 
 const dicts = new WeakMap<readonly Value[], Dict>()
+/** A grown column's dict and the one it grew from, held weakly (as `bases`). */
+const dictBases = new WeakMap<Dict, WeakRef<Dict>>()
+/**
+ * The dict `d` grew from: its distinct values are the start of `d`'s, in the same slots, so what
+ * was worked out per slot for it (lowercased text, ranks, a search's matches) holds for `d` too.
+ */
+export const dictGrewFrom = (d: Dict): Dict | undefined => dictBases.get(d)?.deref()
 /** Each dict's lookups from a value to its slot, so a column that grew (`grown`) adds to them. */
 const lookups = new WeakMap<Dict, { prim: Map<unknown, number>; obj: Map<unknown, number> }>()
 /** The column's distinct values, made once per column array (a grown one adds its new values to the one it grew from). */
@@ -78,9 +100,8 @@ export function dictOf(values: readonly Value[]): Dict {
 	const slot = new Int32Array(n)
 	const from = grewFrom(values, dicts)
 	const look = from && lookups.get(from.was)
-	// A grown column keeps the distinct values in their slots and adds new ones after, so what was
-	// worked out per slot (a search's lowercased text) still holds.
-	const distinct: Value[] = look ? from.was.distinct.slice() : []
+	// Taken over, not copied (a copy a part costs the whole column); one dict grows from another, as the lookups go with it.
+	const distinct: Value[] = look ? from.was.distinct : []
 	const prim = look ? look.prim : new Map<unknown, number>()
 	const obj = look ? look.obj : new Map<unknown, number>()
 	let i = 0
@@ -104,6 +125,7 @@ export function dictOf(values: readonly Value[]): Dict {
 	}
 	dicts.set(values, (d = { slot, distinct }))
 	lookups.set(d, { prim, obj })
+	if (look) dictBases.set(d, new WeakRef(from.was))
 	return d
 }
 
@@ -125,6 +147,12 @@ const lowered = new WeakMap<Dict, { key: string; text: string[] }>()
 export function lowerTextOf(d: Dict, f: Field, source: DataSource): (s: number) => string {
 	const key = settingsKey(f)
 	let kept = key === null ? undefined : lowered.get(d)
+	if (!kept && key !== null) {
+		// A grown column's text so far is the same, slot for slot: shared, and the new slots added as asked for.
+		const was = dictGrewFrom(d)
+		const prev = was && lowered.get(was)
+		if (prev && prev.key === key) lowered.set(d, (kept = prev))
+	}
 	if (!kept || kept.key !== key) {
 		kept = { key: key ?? '', text: new Array<string>(d.distinct.length) }
 		if (key !== null) lowered.set(d, kept)

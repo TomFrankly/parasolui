@@ -9,15 +9,18 @@ const rows = (n: number, from = 0): MemoryRow[] => Array.from({ length: n }, (_,
 const ndjson = (list: MemoryRow[]) => list.map((r) => JSON.stringify(r)).join('\n')
 
 /** A source that notes what it's told: each part, and whether it was loading as each came. */
-function sink() {
+function sink(had: MemoryRow[] = []) {
 	const parts: MemoryRow[][] = []
-	const s: RowSink & { parts: MemoryRow[][]; seen: { loading: boolean; total: number | null | undefined }[] } = {
+	const s: RowSink & { parts: MemoryRow[][]; rows: string[]; seen: { loading: boolean; total: number | null | undefined }[] } = {
 		loading: false,
 		total: null,
+		error: null,
+		rows: had.map((r) => r.id),
 		parts,
 		seen: [],
 		put(r) {
 			parts.push(r)
+			this.rows = [...this.rows, ...r.map((x) => x.id)]
 			this.seen.push({ loading: this.loading, total: this.total })
 		},
 	}
@@ -70,7 +73,7 @@ describe('loadRows', () => {
 		expect(bad.loading).toBe(false)
 	})
 
-	it('stops when asked, the rows in so far kept', async () => {
+	it('stops when asked, the rows in so far kept, and the source says it stopped', async () => {
 		serve({ '/a.ndjson': ndjson(rows(5000)) })
 		const s = sink()
 		const stop = new AbortController()
@@ -78,10 +81,79 @@ describe('loadRows', () => {
 		await expect(load).rejects.toThrow()
 		expect(s.parts.flat().length).toBeLessThan(5000)
 		expect(s.loading).toBe(false)
+		expect(s.error).toMatch(/^Loading stopped after [\d,]+ rows$/)
 	})
 
-	it('says when a file is missing', async () => {
+	it('starts nothing for a signal stopped already, in a worker as on the page', async () => {
+		serve({ '/a.ndjson': ndjson(rows(10)) })
+		const made = vi.fn()
+		vi.stubGlobal('Worker', class { constructor() { made() } })
+		for (const worker of [true, false]) {
+			const s = sink()
+			const stop = new AbortController()
+			stop.abort(new Error('Not now'))
+			await expect(loadRows(s, '/a.ndjson', { worker, signal: stop.signal })).rejects.toThrow('Not now')
+			expect(s.parts).toEqual([])
+			expect(s.loading).toBe(false)
+		}
+		expect(made).not.toHaveBeenCalled()
+	})
+
+	it('says when a file is missing, in the source for the views to show', async () => {
 		serve({})
-		await expect(loadRows(sink(), '/gone.ndjson', { worker: false })).rejects.toThrow("Couldn't load")
+		const s = sink()
+		await expect(loadRows(s, '/gone.ndjson', { worker: false })).rejects.toThrow("Couldn't load")
+		expect(s.error).toMatch(/^Some rows didn't load: Couldn't load/)
+	})
+
+	it('counts the rows in already in the total', async () => {
+		serve({ '/a.ndjson': ndjson(rows(300, 50)) })
+		const s = sink(rows(50))
+		await loadRows(s, { url: '/a.ndjson', rows: 300 }, { worker: false })
+		expect(s.seen.every((x) => x.total === 350)).toBe(true)
+	})
+
+	it('adds up two loads into one source at once, loading until both are in', async () => {
+		serve({ '/a.ndjson': ndjson(rows(1500)), '/b.ndjson': ndjson(rows(400, 1500)) })
+		const s = sink()
+		const a = loadRows(s, { url: '/a.ndjson', rows: 1500 }, { worker: false })
+		const b = loadRows(s, { url: '/b.ndjson', rows: 400 }, { worker: false })
+		expect(s.total).toBe(1900)
+		const [na, nb] = await Promise.all([a, b])
+		expect(na + nb).toBe(1900)
+		expect(s.parts.flat().length).toBe(1900)
+		// Loading the whole time: one load ending doesn't end the other's.
+		expect(s.seen.every((x) => x.loading && x.total === 1900)).toBe(true)
+		expect(s.loading).toBe(false)
+		expect(s.total).toBeNull()
+	})
+
+	it("reads on the page when the worker doesn't start", async () => {
+		serve({ '/a.ndjson': ndjson(rows(700)) })
+		vi.stubGlobal(
+			'Worker',
+			class {
+				onerror: ((e: Partial<ErrorEvent>) => void) | null = null
+				onmessage: unknown = null
+				postMessage() {
+					// A blocked script: an error and no message.
+					setTimeout(() => this.onerror?.({ message: '' }), 0)
+				}
+				terminate() {}
+			},
+		)
+		const s = sink()
+		expect(await loadRows(s, '/a.ndjson')).toBe(700)
+		expect(s.parts.flat().length).toBe(700)
+		expect(s.error).toBeNull()
+	})
+
+	it('goes on while the tab is hidden, which draws no frames', async () => {
+		serve({ '/a.ndjson': ndjson(rows(3000)) })
+		vi.stubGlobal('requestAnimationFrame', () => 0)
+		vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+		const s = sink()
+		expect(await loadRows(s, '/a.ndjson', { worker: false })).toBe(3000)
+		vi.restoreAllMocks()
 	})
 })

@@ -8,6 +8,8 @@ import { MemorySource } from './sources/memory.svelte'
 import { groupBy, makeView, type ViewKind } from './core'
 import { FIELDS, sampleRows } from './sample/features'
 import { loadAll } from './load-all'
+import { layoutOf } from './layouts'
+import { pageEditor } from './page/page-editor'
 
 // The layouts, the page's editor and the rich text field load on first use; these tests draw them at once.
 beforeAll(loadAll)
@@ -171,11 +173,67 @@ describe('ViewHost loading', () => {
 			expect(screen.getByRole('grid').getAttribute('aria-rowcount')).toBe(String(all.length + 1))
 		})
 
-		it('shows a skeleton until the first part, as any load', () => {
+		it('shows a skeleton until the first part, as any load, and is busy only until then', () => {
 			const source = new MemorySource(FIELDS)
 			source.loading = true
-			render(ViewHost, { source, view: viewOf('table') })
+			source.total = 10
+			const { container } = render(ViewHost, { source, view: viewOf('table') })
 			expect(screen.getByTestId('view-skeleton')).toBeTruthy()
+			expect(container.querySelector('.dv-layout')?.getAttribute('aria-busy')).toBe('true')
+			source.put(sampleRows().slice(0, 3))
+			flushSync()
+			// The rows in can be read while the rest come.
+			expect(container.querySelector('.dv-layout')?.hasAttribute('aria-busy')).toBe(false)
+			expect(screen.getByTestId('view-progress').textContent).toBe('3 of 10 rows loaded')
+		})
+
+		it('says once, politely, when the last part is in', () => {
+			const { source, all } = filling(3, sampleRows().length)
+			render(ViewHost, { source, view: viewOf('table') })
+			const note = screen.getByTestId('view-loaded-note')
+			expect(note.getAttribute('role')).toBe('status')
+			expect(note.textContent).toBe('')
+			source.put(all.slice(3))
+			source.loading = false
+			flushSync()
+			expect(note.textContent).toBe(`${all.length} rows loaded`)
+		})
+
+		it("fetches the code it only wants later (the peek's list, the page's editor) once the rows are in, not while they come", () => {
+			const list = vi.spyOn(layoutOf('list'), 'preload')
+			const editor = vi.spyOn(pageEditor, 'preload')
+			try {
+				// As an app does: the view drawn first, then the load started.
+				const source = new MemorySource(FIELDS)
+				const all = sampleRows()
+				render(ViewHost, { source, view: viewOf('table') })
+				flushSync()
+				source.loading = true
+				source.total = all.length
+				source.put(all.slice(0, 3))
+				flushSync()
+				source.put(all.slice(3))
+				flushSync()
+				expect(list).not.toHaveBeenCalled()
+				expect(editor).not.toHaveBeenCalled()
+				source.loading = false
+				flushSync()
+				expect(list).toHaveBeenCalled()
+				expect(editor).toHaveBeenCalled()
+			} finally {
+				list.mockRestore()
+				editor.mockRestore()
+			}
+		})
+
+		it("shows why the rows stopped coming, under the rows in", () => {
+			const { source } = filling(3, 10)
+			render(ViewHost, { source, view: viewOf('table') })
+			source.error = 'Loading stopped after 3 rows'
+			source.loading = false
+			flushSync()
+			expect(screen.getByTestId('view-error-line').textContent).toContain('Loading stopped after 3 rows')
+			expect(screen.getByTestId('view-loaded-note').textContent).toBe('')
 		})
 	})
 })

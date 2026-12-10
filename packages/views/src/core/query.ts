@@ -10,7 +10,7 @@ import { formatValue, isEmpty, NO_GROUP, typeOf, type GroupKey } from './types'
 import { refResolver } from './refs'
 import { summariesFor, summarize, summaryValue } from './summary'
 import { nestResult, parentId, subitemDisplay, type SubitemCount } from './subitems'
-import { columnOf, dictOf, grownFrom, lowerTextOf, positionsOf, settingsKey, type Dict } from './columns'
+import { columnOf, dictGrewFrom, dictOf, isGrown, lowerTextOf, positionsOf, settingsKey, type Dict } from './columns'
 
 export type RowGroup = {
 	key: string
@@ -403,7 +403,7 @@ function arrange(source: DataSource, asked: ViewConfig): { result: QueryResult; 
 	// Every row of a source filling in parts (its list `grown` from the one before), in its order:
 	// the source's own list, so what's kept for it (each row's place, carried over part to part)
 	// serves the view's rows too. Any other list could be changed in place, so the view gets a copy.
-	const rows = idx === every && grownFrom(ids) ? (ids as string[]) : shown && sameIds(shown, ids, idx) ? shown : idsOf(idx)
+	const rows = idx === every && isGrown(ids) ? (ids as string[]) : shown && sameIds(shown, ids, idx) ? shown : idsOf(idx)
 	lastRows.set(source, rows)
 	if (rows !== ids) picked.set(rows, { ids, idx })
 
@@ -550,21 +550,63 @@ function searchRows(source: DataSource, idx: Int32Array, q: string, dict: (field
 	// A field's settings change its text (a number's decimals): the last search's rows no longer hold.
 	const keys = fields.map(settingsKey)
 	const was = lastSearch.get(source)
-	const narrow = !!was && q.startsWith(was.q) && sameIdx(was.input, idx) && was.dicts.length === dicts.length && was.dicts.every((d, k) => d === dicts[k] && was.keys[k] === keys[k])
-	const from = narrow ? was!.out : idx
+	const like = !!was && was.dicts.length === dicts.length && was.keys.every((k, i) => k === keys[i])
+	let out: Int32Array
+	if (like && was.q === q && was.dicts.every((d, k) => grewTo(d, dicts[k])) && startsWith(idx, was.input)) {
+		// Rows came in after the ones searched last time (a source filling in parts): only they are tested.
+		const more = matchRows(source, fields, dicts, idx.subarray(was.input.length), q)
+		out = new Int32Array(was.out.length + more.length)
+		out.set(was.out)
+		out.set(more, was.out.length)
+	} else {
+		const narrow = like && q.startsWith(was.q) && sameIdx(was.input, idx) && was.dicts.every((d, k) => d === dicts[k])
+		out = matchRows(source, fields, dicts, narrow ? was.out : idx, q)
+	}
+	lastSearch.set(source, { q, input: idx, dicts, keys, out })
+	return out
+}
+/** Whether `after` is `before` or grew from it (a column that came in parts). */
+function grewTo(before: Dict, after: Dict): boolean {
+	for (let d: Dict | undefined = after, steps = 0; d && steps < 8; d = dictGrewFrom(d), steps++) if (d === before) return true
+	return false
+}
+/** Whether `a` starts with `b`'s items. */
+function startsWith(a: Int32Array, b: Int32Array): boolean {
+	if (b.length > a.length) return false
+	for (let k = 0; k < b.length; k++) if (a[k] !== b[k]) return false
+	return true
+}
+/** Whether each distinct value holds the search, per dict: 0 not tested yet, 1 holds it, 2 doesn't. */
+const matchCache = new WeakMap<Dict, { key: string | null; q: string; memo: Uint8Array }>()
+function memoOf(d: Dict, f: Field, q: string): Uint8Array {
+	const key = settingsKey(f)
+	const kept = matchCache.get(d)
+	if (kept && kept.q === q && kept.key === key && key !== null) return kept.memo
+	const memo = new Uint8Array(d.distinct.length)
+	// A grown column's values so far were tested already, slot for slot.
+	const was = key === null ? undefined : dictGrewFrom(d)
+	const prev = was && matchCache.get(was)
+	if (prev && prev.q === q && prev.key === key) memo.set(prev.memo)
+	matchCache.set(d, { key, q, memo })
+	return memo
+}
+/** Which of `from`'s rows hold `q` in any field: a field at a time over the rows no field has matched yet, a tight loop rather than a call per row and field. */
+function matchRows(source: DataSource, fields: Field[], dicts: Dict[], from: Int32Array, q: string): Int32Array {
 	const n = from.length
-	// A field at a time over the rows no field has matched yet: a tight loop, not a call per row and field.
 	const hit = new Uint8Array(n)
 	let left = n
 	for (let k = 0; k < fields.length && left; k++) {
 		const d = dicts[k]
 		const slot = d.slot
 		const text = lowerTextOf(d, fields[k], source)
-		// 0: not tested yet, 1: holds q, 2: doesn't.
-		const memo = new Uint8Array(d.distinct.length)
+		const memo = memoOf(d, fields[k], q)
 		if (d.distinct.length * ROWS_PER_VALUE < left) {
 			let any = false
-			for (let s = 0; s < memo.length; s++) if ((memo[s] = text(s).includes(q) ? 1 : 2) === 1) any = true
+			for (let s = 0; s < memo.length; s++) {
+				let m = memo[s]
+				if (!m) memo[s] = m = text(s).includes(q) ? 1 : 2
+				if (m === 1) any = true
+			}
 			if (!any) continue
 		}
 		for (let j = 0; j < n; j++) {
@@ -575,12 +617,9 @@ function searchRows(source: DataSource, idx: Int32Array, q: string, dict: (field
 			if (m === 1) (hit[j] = 1), left--
 		}
 	}
-	let out = from
-	if (left) {
-		out = new Int32Array(n - left)
-		for (let j = 0, o = 0; j < n; j++) if (hit[j]) out[o++] = from[j]
-	}
-	lastSearch.set(source, { q, input: idx, dicts, keys, out })
+	if (!left) return from
+	const out = new Int32Array(n - left)
+	for (let j = 0, o = 0; j < n; j++) if (hit[j]) out[o++] = from[j]
 	return out
 }
 
@@ -619,8 +658,13 @@ function sortIdx(source: DataSource, idx: Int32Array, rules: SortRule[], dict: (
  * values those rows hold (a search's few matches in a column of a million dates), not every one.
  */
 const FEW_ROWS = 4
-/** Ranks of every distinct value, kept with the column while the field's settings stay the same (core/columns' settingsKey). */
-const rankCache = new WeakMap<Dict, { key: string; rank: Int32Array; blank: Uint8Array; count: number }>()
+/**
+ * Ranks of every distinct value, kept with the column while the field's settings stay the same
+ * (core/columns' settingsKey), with the filled values in order (`order`, `same[j]` when `order[j]`
+ * equals the one before) so a column that grew sorts in only its new values.
+ */
+type Ranks = { key: string; rank: Int32Array; blank: Uint8Array; count: number; order: Int32Array; same: Uint8Array }
+const rankCache = new WeakMap<Dict, Ranks>()
 /**
  * The distinct values' ranks (equal values share one) among the non-empty ones, which are `count`
  * many ranks: of every value, or only of those `idx`'s rows hold when they're few (FEW_ROWS).
@@ -630,7 +674,15 @@ function rankDistinct(source: DataSource, d: Dict, f: Field, idx: Int32Array): {
 	const kept = key === null ? undefined : rankCache.get(d)
 	if (kept && kept.key === key) return kept
 	const t = typeOf(f, source.kinds)
+	const cmp = (a: number, b: number) => t.compare(d.distinct[a], d.distinct[b], f)
 	const n = d.distinct.length
+	const was = key === null ? undefined : dictGrewFrom(d)
+	const prev = was && rankCache.get(was)
+	if (key !== null && prev && prev.key === key) {
+		const ranks = rankGrown(d, prev, cmp)
+		rankCache.set(d, ranks)
+		return ranks
+	}
 	const few = idx.length * FEW_ROWS < n
 	const blank = new Uint8Array(n)
 	const filled: number[] = []
@@ -645,17 +697,59 @@ function rankDistinct(source: DataSource, d: Dict, f: Field, idx: Int32Array): {
 			if (!seen[s]) (seen[s] = 1), take(s)
 		}
 	} else for (let s = 0; s < n; s++) take(s)
-	const cmp = (a: number, b: number) => t.compare(d.distinct[a], d.distinct[b], f)
 	filled.sort(cmp)
-	const rank = new Int32Array(n)
-	let r = 0
-	for (let j = 0; j < filled.length; j++) {
-		if (j && cmp(filled[j - 1], filled[j]) !== 0) r++
-		rank[filled[j]] = r
-	}
-	const out = { rank, blank, count: filled.length ? r + 1 : 0 }
-	if (key !== null && !few) rankCache.set(d, { key, ...out })
+	const order = Int32Array.from(filled)
+	const same = new Uint8Array(order.length)
+	for (let j = 1; j < order.length; j++) same[j] = cmp(order[j - 1], order[j]) === 0 ? 1 : 0
+	const out = { key: key ?? '', blank, order, same, ...ranksOf(order, same, n) }
+	if (key !== null && !few) rankCache.set(d, out)
 	return out
+}
+/** Each value's rank from the values in order. */
+function ranksOf(order: Int32Array, same: Uint8Array, n: number): { rank: Int32Array; count: number } {
+	const rank = new Int32Array(n)
+	let r = -1
+	for (let j = 0; j < order.length; j++) rank[order[j]] = same[j] ? r : ++r
+	return { rank, count: r + 1 }
+}
+/**
+ * A grown dict's ranks from the ones before it: its new values sorted and each placed among the old
+ * by a binary search (after the old ones it equals), then the ranks counted again. The new values
+ * cost their sort; the rest is a pass over whole numbers.
+ */
+function rankGrown(d: Dict, prev: Ranks, cmp: (a: number, b: number) => number): Ranks {
+	const n = d.distinct.length
+	const from = prev.blank.length
+	const blank = new Uint8Array(n)
+	blank.set(prev.blank)
+	const added: number[] = []
+	for (let s = from; s < n; s++) {
+		if (isEmpty(d.distinct[s])) blank[s] = 1
+		else added.push(s)
+	}
+	added.sort(cmp)
+	const old = prev.order
+	const order = new Int32Array(old.length + added.length)
+	const same = new Uint8Array(order.length)
+	let o = 0
+	let j = 0
+	for (const s of added) {
+		// The first old value after s: s goes after every old value it equals.
+		let lo = o
+		let hi = old.length
+		while (lo < hi) {
+			const mid = (lo + hi) >> 1
+			if (cmp(old[mid], s) <= 0) lo = mid + 1
+			else hi = mid
+		}
+		// Old values keep their flags: the one after s was after an equal or lower value, and is higher than s.
+		for (; o < lo; o++, j++) (order[j] = old[o]), (same[j] = prev.same[o])
+		order[j] = s
+		same[j] = j > 0 && cmp(order[j - 1], s) === 0 ? 1 : 0
+		j++
+	}
+	for (; o < old.length; o++, j++) (order[j] = old[o]), (same[j] = prev.same[o])
+	return { key: prev.key, blank, order, same, ...ranksOf(order, same, n) }
 }
 
 /**

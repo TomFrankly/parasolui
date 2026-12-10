@@ -487,8 +487,19 @@ export interface DataSource {
 	 * what's in at once, stand-ins for the rest when `total` says how many, and say that their
 	 * sorts, filters, searches, groups and counts cover the rows in so far. A row that isn't in yet
 	 * may still come (`isFilling`). Left out or false, every row is in.
+	 *
+	 * Each part makes a new `rows` array (and a new `column` array for each field). Made with
+	 * `grown(before, after)` (core/columns, in `@parasolui/views/core`), the views add the part to
+	 * what they kept for the rows before (each id's place, each column's distinct values, a sort's
+	 * ranks, a search's matches) and a part costs its own rows; any other new array costs every row.
 	 */
 	readonly loading?: boolean
+	/**
+	 * Why the rows stopped coming before they were all in (a file that failed, a load that was
+	 * stopped), in a sentence: the views say it under the rows they have. Null or left out, nothing
+	 * went wrong. PagedSource sets it for a page it couldn't fetch.
+	 */
+	readonly error?: string | null
 	/**
 	 * The id of the row at position `i` of the query when it's held, else undefined (the views draw a
 	 * stand-in there). Read in a derived, it wakes that derived when what's held changes.

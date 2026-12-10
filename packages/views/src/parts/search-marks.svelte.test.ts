@@ -86,4 +86,42 @@ describe('searchMarks', () => {
 		stop()
 		expect(registry.has(SEARCH_MATCH_HIGHLIGHT)).toBe(false)
 	})
+
+	it('marks again when the items change, not when the rest of the view does (a count as rows load)', async () => {
+		const el = root()
+		const stop = $effect.root(() => {
+			$effect(() => searchMarks(() => 'glass')(el))
+		})
+		await frame()
+		const set = vi.spyOn(registry, 'set')
+		el.querySelector('.header')!.textContent = 'Height 15'
+		el.insertAdjacentHTML('beforeend', '<div class="foot">40,000 of 100,000 rows loaded</div>')
+		await frame()
+		expect(set).not.toHaveBeenCalled()
+		el.querySelector('[data-row-id="a"] .tag')!.textContent = 'glass'
+		await frame()
+		expect(set).toHaveBeenCalledTimes(1)
+		stop()
+	})
+
+	it('reads again only the items a change touched, and drops the marks of an item taken away', async () => {
+		const el = root()
+		for (let i = 0; i < 20; i++) el.insertAdjacentHTML('beforeend', `<div data-row-id="r${i}"><span>glass ${i}</span></div>`)
+		const stop = $effect.root(() => {
+			$effect(() => searchMarks(() => 'glass')(el))
+		})
+		await frame()
+		expect(texts()).toHaveLength(22)
+		// A table draws a row in full: that row is read, not the twenty others on screen.
+		const read = vi.spyOn(document, 'createTreeWalker')
+		el.querySelector('[data-row-id="r3"] span')!.textContent = 'Glass and glass'
+		await frame()
+		expect(read).toHaveBeenCalledTimes(1)
+		expect(texts()).toHaveLength(23)
+		el.querySelector('[data-row-id="b"]')!.remove()
+		await frame()
+		expect(texts()).toHaveLength(21)
+		read.mockRestore()
+		stop()
+	})
 })

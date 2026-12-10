@@ -7,6 +7,7 @@ import type { CellRef, DataSource, Field, RowOrder, SourceChange, Value } from '
 import { fieldById, isFilling, isPositional, orderAt, primaryField, rowsToCome } from './core/model'
 import { allRows, holdGroupOrder, rowComparator, runQuery, visibleRows, type QueryResult } from './core/query'
 import { pinRows } from './core/hold'
+import { isGrown } from './core/columns'
 import { PAGED_LAYOUTS, comingOrder, isPendingRow, pageQueryOf, positionalOrder } from './core/paged'
 import { isPaged } from './sources/paged.svelte'
 import { queryOfView, groupKeysOf } from './core/remote-query'
@@ -38,6 +39,7 @@ import {
 	type ViewConfig,
 	type ViewKind,
 	calendarOf,
+	filterCount,
 } from './core/view'
 
 /**
@@ -348,25 +350,29 @@ export class ViewModel {
 		return isFilling(this.source)
 	}
 	/**
-	 * Whether the view draws stand-ins after its rows for those still coming: a flat table or list
-	 * (no groups, Load more or sub-items, which place rows the stand-ins can't stand for). A view
-	 * that filled stays this way once every row is in: going over to drawing from a list of every
-	 * row would cost the whole load at once, as the last part came.
+	 * Whether the view draws its rows from a count, with stand-ins after them for those still
+	 * coming: a flat table or list (no groups, Load more or sub-items, which place rows the stand-ins
+	 * can't stand for) over a source filling in parts, or whose rows last came that way (core/columns
+	 * `isGrown`). Once every row is in it stays this way until the rows change otherwise (a delete),
+	 * whether or not the view was open as they came: going over to a list of every row would cost the
+	 * whole load at once, as the last part came.
 	 */
 	fills = $derived.by(() => {
-		if (this.filling) this.#wasFilling = true
-		if (!this.#wasFilling || (this.view.kind !== 'table' && this.view.kind !== 'list')) return false
+		if (this.view.kind !== 'table' && this.view.kind !== 'list') return false
+		if (!this.filling && !isGrown(this.source.rows)) return false
 		const r = this.result
 		return !r.groups && !r.more && !r.depth
 	})
-	/** Whether the source has been filling in parts while this view was open (`fills`). */
-	#wasFilling = false
 	/**
 	 * How many stand-ins follow the rows while they fill: the rows still to come, when the source
-	 * says how many and the view shows every row it has (a filter or search can't say how many of
-	 * those to come it would let in).
+	 * says how many and nothing narrows the view (a filter, scope or search can't say how many of
+	 * the rows to come it would let in).
 	 */
-	toCome = $derived.by(() => (this.fills && this.result.rows.length === this.source.rows.length ? rowsToCome(this.source) : 0))
+	toCome = $derived.by(() => {
+		if (!this.fills || !this.filling) return 0
+		const v = this.view
+		return v.search.trim() || filterCount(v, this.source.fields, this.source.kinds) || v.scope?.length ? 0 : rowsToCome(this.source)
+	})
 	/** The days a calendar shows (its first and last), which a source that arranges is asked for: the calendar sets it. */
 	dateSpan = $state<[string, string] | null>(null)
 	/** The rows Load more adds at a time: the view's load limit, or over a source that arranges its own first count. */

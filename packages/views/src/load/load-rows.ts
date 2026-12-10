@@ -11,7 +11,9 @@
  * is one. While the rows come the source says it's `loading`, and `total` is the rows to expect
  * when the files say (`rows`) or `total` is given; the views draw stand-ins for those not in yet.
  *
- * How to choose between holding every row, filling in parts and paging: see the package's README.
+ * How to choose between holding every row, filling in parts and paging: docs/fast-apps.md, "Whole,
+ * in parts, or by query". A Content-Security-Policy needs `worker-src 'self'` for the worker;
+ * without it the rows are read on the page, a batch at a time.
  */
 import type { MemoryRow } from '../sources/memory.svelte'
 import { readRows, type RowFile } from './read-rows'
@@ -26,30 +28,48 @@ export interface RowSink {
 	loading: boolean
 	/** How many rows there will be, when known (DataSource `total`). */
 	total?: number | null
+	/** Why the rows stopped coming, if they did (DataSource `error`): set when a load fails or is stopped. */
+	error?: string | null
+	/** The rows in already, which `total` counts too. */
+	readonly rows?: readonly unknown[]
 	/** Adds rows after those in. */
 	put(rows: MemoryRow[]): unknown
 }
 
 export interface LoadRowsOptions {
-	/** How many rows to expect in all; by default the files' `rows` added up, when every file says. */
+	/** How many rows the files hold; by default their `rows` added up, when every file says. */
 	total?: number
 	/** Turns each row as read into the row the source holds (on the page, as its part goes in). */
 	prepare?: (row: MemoryRow) => MemoryRow
-	/** Stops the load: the rows in so far stay, and the promise rejects with the signal's reason. */
+	/** Stops the load: the rows in so far stay, the source says it stopped, and the promise rejects with the signal's reason. */
 	signal?: AbortSignal
 	/** Read in a worker (the default where there is one); false reads on the page, a batch at a time. */
 	worker?: boolean
 }
 
-/** How long a part should take to go in and be drawn: well inside a frame, leaving room for the rest. */
+/** How long a part should take to go in, past what any part costs: well inside a frame, leaving room for the rest. */
 const PART_MS = 12
+/** The most a part should take, whatever it costs: well under a long task (50 ms). */
+const PART_MOST_MS = 24
 /** The first part's rows: few, so the view draws something at once. */
 const FIRST_PART = 500
 /** The fewest and most rows a part holds, whatever the last one cost. */
 const MIN_PART = 100
 const MAX_PART = 20_000
+/** The longest a part waits for a frame: a tab hidden meanwhile draws none, and the load goes on without. */
+const FRAME_WAIT_MS = 250
 
-const nextFrame = () => new Promise<void>((r) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(() => r()) : setTimeout(r, 0)))
+const hidden = () => typeof document !== 'undefined' && document.hidden
+/** The next frame, or a moment when the tab is hidden (it draws no frames, and the rows still go in). */
+const nextFrame = () =>
+	new Promise<void>((r) => {
+		if (typeof requestAnimationFrame !== 'function' || hidden()) return void setTimeout(r, 0)
+		const t = setTimeout(r, FRAME_WAIT_MS)
+		requestAnimationFrame(() => {
+			clearTimeout(t)
+			r()
+		})
+	})
 const afterTask = () => new Promise<void>((r) => setTimeout(r, 0))
 
 function workerFor(): Worker | null {
@@ -57,22 +77,38 @@ function workerFor(): Worker | null {
 	try {
 		return new Worker(new URL('./read-rows.worker.ts', import.meta.url), { type: 'module' })
 	} catch {
+		// Not allowed here (a Content-Security-Policy without worker-src 'self'): read on the page.
 		return null
 	}
 }
 
+/** The loads under way into each source, so two at once add up their rows and the last one to end ends `loading`. */
+const underWay = new WeakMap<RowSink, { loads: number }>()
+
 /**
  * Loads the rows in `files` into `into`, in parts, and resolves with how many there were once the
- * last part is in. The source is `loading`, with `total` set, from the start until then, or until
- * a problem, which rejects: the rows in so far stay.
+ * last part is in. The source is `loading` from the start until then, with `total` the rows in
+ * already and those the files hold, when that's known; loads into the same source at once add up.
+ * A problem, or the signal, stops it and rejects: the rows in so far stay, and the source's `error`
+ * says what happened, which the views show.
  */
 export async function loadRows(into: RowSink, files: string | RowFile | (string | RowFile)[], options: LoadRowsOptions = {}): Promise<number> {
+	const signal = options.signal
+	if (signal?.aborted) throw signal.reason
 	const list = (Array.isArray(files) ? files : [files]).map((f): RowFile => {
 		const file = typeof f === 'string' ? { url: f } : f
 		return { ...file, url: typeof location === 'undefined' ? file.url : new URL(file.url, location.href).href }
 	})
 	const counted = list.every((f) => typeof f.rows === 'number') ? list.reduce((n, f) => n + f.rows!, 0) : null
-	into.total = options.total ?? counted
+	const expected = options.total ?? counted
+	let state = underWay.get(into)
+	if (!state) underWay.set(into, (state = { loads: 0 }))
+	const first = state.loads === 0
+	state.loads++
+	// The rows to expect: those in already (or already expected, by a load under way) and these.
+	const before = first ? (into.rows?.length ?? 0) : into.total
+	into.total = expected === null || before === null || before === undefined ? null : before + expected
+	if (first) into.error = null
 	into.loading = true
 
 	const queue: MemoryRow[][] = []
@@ -91,30 +127,41 @@ export async function loadRows(into: RowSink, files: string | RowFile | (string 
 		problem ??= err
 		arrived()
 	}
-	const signal = options.signal
-	const worker = options.worker === false ? null : workerFor()
+	const onPage = () =>
+		readRows(list, take, signal).then(
+			() => ((read = true), arrived()),
+			fail,
+		)
+	let worker = options.worker === false ? null : workerFor()
 	const stop = () => {
 		worker?.terminate()
 		fail(signal?.reason ?? new Error('Stopped'))
 	}
 	signal?.addEventListener('abort', stop, { once: true })
 	if (worker) {
+		let heard = false
 		worker.onmessage = (e: MessageEvent<FromWorker>) => {
+			heard = true
 			const m = e.data
 			if ('rows' in m) take(m.rows as MemoryRow[])
 			else if ('error' in m) fail(new Error(m.error))
 			else (read = true), arrived()
 		}
-		worker.onerror = (e) => fail(new Error(e.message || 'The worker reading the rows failed'))
+		worker.onerror = (e) => {
+			if (heard) return fail(new Error(e.message || 'The worker reading the rows failed'))
+			// The worker didn't start (module workers unsupported, or a policy that blocks its script): read on the page.
+			e.preventDefault?.()
+			worker?.terminate()
+			worker = null
+			void onPage()
+		}
 		worker.postMessage({ files: list } satisfies ToWorker)
-	} else
-		readRows(list, take, signal).then(
-			() => ((read = true), arrived()),
-			fail,
-		)
+	} else void onPage()
 
 	let count = 0
 	let size = FIRST_PART
+	/** What the last few parts cost: the least of them is what a part costs whatever its size (the view's answer over every row, drawing the rows that changed). */
+	const costs: number[] = []
 	try {
 		for (;;) {
 			if (problem) throw problem
@@ -123,29 +170,56 @@ export async function loadRows(into: RowSink, files: string | RowFile | (string 
 				await new Promise<void>((r) => (wake = r))
 				continue
 			}
+			// One part a frame, put in after the frame is drawn, in a task of its own: the part and the
+			// view's answer to it, then the drawing of it in the next frame, rather than both in one.
 			await nextFrame()
+			const frame = performance.now()
+			await afterTask()
+			// Drawing the last part took long (rows sorted in on screen, scrolled down a sorted view):
+			// as long again before the next, so the page draws and answers in between.
+			const drawn = count && !hidden() ? performance.now() - frame : 0
+			if (drawn > PART_MS) await new Promise((r) => setTimeout(r, drawn))
 			if (problem) throw problem
+			// A hidden tab draws nothing: the rows go in as fast as they come.
+			const most = hidden() ? MAX_PART : size
 			const part: MemoryRow[] = []
-			while (queue.length && part.length < size) {
+			while (queue.length && part.length < most) {
 				const head = queue[0]
-				const room = size - part.length
+				const room = most - part.length
 				if (head.length <= room) part.push(...queue.shift()!)
 				else (part.push(...head.slice(0, room)), (queue[0] = head.slice(room)))
 			}
 			const t0 = performance.now()
 			into.put(options.prepare ? part.map(options.prepare) : part)
-			// What the part cost the page, the drawing it set off included.
+			// What the part cost the page: putting it in, and the view working out its answer.
 			await afterTask()
 			const spent = Math.max(1, performance.now() - t0)
 			count += part.length
-			size = Math.round(Math.min(MAX_PART, Math.max(MIN_PART, (part.length / spent) * PART_MS)))
+			if (most === size) {
+				costs.push(spent)
+				if (costs.length > 8) costs.shift()
+				// Aim a part at PART_MS more than what any part costs, so a part that costs more for
+				// its view than for its rows grows rather than shrinking to nothing; never past PART_MOST_MS.
+				const aim = Math.min(PART_MOST_MS, Math.min(...costs) + PART_MS)
+				size = Math.round(Math.min(MAX_PART, Math.max(MIN_PART, Math.min(2 * part.length, (part.length / spent) * aim))))
+			}
 		}
+	} catch (err) {
+		// The rows this load won't bring aren't to come any more.
+		if (typeof into.total === 'number' && expected !== null) into.total = Math.max(0, into.total - Math.max(0, expected - count))
+		const aborted = signal?.aborted && err === signal.reason
+		into.error = aborted ? `Loading stopped after ${count.toLocaleString()} ${count === 1 ? 'row' : 'rows'}` : `Some rows didn't load: ${err instanceof Error ? err.message : String(err)}`
+		throw err
 	} finally {
 		signal?.removeEventListener('abort', stop)
 		worker?.terminate()
-		into.loading = false
-		// Every row is in: the count is the rows' own again, and follows any added or deleted.
-		into.total = null
+		state.loads--
+		if (!state.loads) {
+			underWay.delete(into)
+			into.loading = false
+			// Every row is in: the count is the rows' own again, and follows any added or deleted.
+			into.total = null
+		}
 	}
 	return count
 }

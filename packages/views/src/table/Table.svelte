@@ -247,6 +247,8 @@
 	let fullSeen = 0
 	let fullTop = 0
 	let fullLeft = false
+	/** Light rows left light for now, more than a screen away with every row drawn. */
+	let fullFar = 0
 	const full = $derived.by((): Set<string> | null => {
 		// Every row is drawn already (no window): a scroll brings none in.
 		if (!positional && !win.on) return null
@@ -262,10 +264,17 @@
 		fullTop = top
 		const mid = win.indexAt(top + win.viewH / 2)
 		const first = win.range.start
+		// With every row drawn (fewer than the window's threshold), only those within a screen of it
+		// are drawn full; a scroll brings the rest in as it would in a window. Each batch repaints
+		// the whole table, so a hundred rows off the screen would cost a frame each two rows.
+		const near = win.on ? Infinity : Math.ceil(win.viewH / (rowH + 1)) + 2
+		fullFar = 0
 		vis.forEach((it, k) => {
 			if (it.kind !== 'row' || vm.isPending(it.id)) return
+			const d = Math.abs(first + k - mid)
 			if (fullNow.has(it.id) || must.has(it.id)) keep.add(it.id)
-			else want.push({ id: it.id, d: Math.abs(first + k - mid) })
+			else if (d <= near) want.push({ id: it.id, d })
+			else fullFar++
 		})
 		want.sort((a, b) => a.d - b.d)
 		// A batch is the frame callback's (fullTick); a scroll's own frame draws full only a row or
@@ -283,8 +292,8 @@
 	$effect(() => {
 		const f = full
 		if (!f) return
-		const left = win.visible.filter((it) => it.kind === 'row' && !vm.isPending(it.id) && !f.has(it.id)).length
-		if (!left || fullFrame) return
+		const left = win.visible.filter((it) => it.kind === 'row' && !vm.isPending(it.id) && !f.has(it.id)).length - fullFar
+		if (left <= 0 || fullFrame) return
 		fullFrame = requestAnimationFrame(() => {
 			fullFrame = 0
 			const before = fullNow.size
@@ -676,7 +685,7 @@
 	const hasSummaries = $derived(Object.keys(vm.view.summaries).length > 0)
 	const ariaRows = $derived((positional ? vm.order.length : vm.result.rows.length) + 1)
 	/** Whether every row is selected, for the header's checkbox (over a positional source: every row the query matches). */
-	const allPicked = $derived(vm.sel.all || (vm.sel.rows.length > 0 && vm.sel.rows.length === vm.rows.length && !positional))
+	const allPicked = $derived(vm.sel.all || (vm.sel.rows.length > 0 && vm.sel.rows.length === vm.rows.length && (!positional || vm.fills)))
 </script>
 
 {#snippet groupHeading(g: RowGroup, testid: string)}
