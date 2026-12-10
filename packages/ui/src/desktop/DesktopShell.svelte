@@ -31,6 +31,10 @@
   sits in is a region named "Popups", so menus and lists are inside a landmark too (axe `region`);
   with nothing open it is no landmark at all. A shell inside another adds none of these.
 
+  `embedded`, for an app shown inside a larger page (a demo on a landing page) that has its own
+  `<main>`: the main area is no landmark, there is no skip link, and the parts inside keep nothing
+  in localStorage (a Sidebar's width, a DockPane's size) unless the app passes `remember`.
+
   Not for the popup: these components are laid out in screen pixels and never sit inside the
   popup's scaled card (CLAUDE.md, popup scale).
 -->
@@ -42,6 +46,7 @@
 	import ShellTooltipHost from './ShellTooltipHost.svelte'
 	import { getContext, setContext } from 'svelte'
 	import { provideSidebarLink } from './sidebar-link.svelte'
+	import { provideShellRemember, shellRemembers } from './shell-remember'
 
 	let {
 		sidebar,
@@ -51,6 +56,8 @@
 		titleBar = false,
 		trafficLights = true,
 		skipLink = true,
+		embedded = false,
+		remember,
 		class: className = '',
 		...rest
 	}: HTMLAttributes<HTMLDivElement> & {
@@ -67,6 +74,10 @@
 		trafficLights?: boolean
 		/** The "Skip to content" link, the first Tab stop. Off for an app that draws its own. */
 		skipLink?: boolean
+		/** Inside a larger page with its own main landmark: no main role, no skip link, nothing kept in localStorage unless `remember`. */
+		embedded?: boolean
+		/** Let the parts inside keep their layout in localStorage under their `id` (default: true, false when `embedded`). */
+		remember?: boolean
 	} = $props()
 	const uid = $props.id()
 	const mainId = `parasol-main-${uid}`
@@ -93,6 +104,8 @@
 	const NESTED = 'parasol-desktop-shell-host'
 	const nested = !!getContext(NESTED)
 	setContext(NESTED, true)
+	const outerRemembers = shellRemembers()
+	provideShellRemember(() => remember ?? (!embedded && outerRemembers()))
 
 	let layer = $state<HTMLElement | null>(null)
 	let shell = $state<HTMLElement | null>(null)
@@ -102,7 +115,7 @@
 	// The main landmark: the area, unless the app put its own <main> (or role="main") in it, since a
 	// page has one main and it isn't nested in another (axe landmark-no-duplicate-main).
 	let ownMain = $state(false)
-	$effect(() => (area && !nested ? watchOwnMain(area) : undefined))
+	$effect(() => (area && !nested && !embedded ? watchOwnMain(area) : undefined))
 	function watchOwnMain(el: HTMLElement) {
 		let frame = 0
 		const check = () => {
@@ -179,9 +192,9 @@
 </script>
 
 <div class="parasol-desktop parasol-desktop-shell {className}" data-parasol-desktop-shell data-fill={fill} data-title-bar={titleBar ? '' : undefined} data-inactive={inactive || undefined} bind:this={shell} {...rest}>
-	{#if skipLink && !nested}<a class="parasol-skip-link" href="#{mainId}" data-traffic-lights={(titleBar && trafficLights) || undefined} onclick={skip}>Skip to content</a>{/if}
+	{#if skipLink && !nested && !embedded}<a class="parasol-skip-link" href="#{mainId}" data-traffic-lights={(titleBar && trafficLights) || undefined} onclick={skip}>Skip to content</a>{/if}
 	{#if sidebar}{@render sidebar()}{/if}
-	<div class="parasol-desktop-main" id={nested ? undefined : mainId} role={nested || ownMain ? undefined : 'main'} bind:this={area}>
+	<div class="parasol-desktop-main" id={nested ? undefined : mainId} role={nested || embedded || ownMain ? undefined : 'main'} bind:this={area}>
 		{@render children?.()}
 	</div>
 	{#if titleBar}
