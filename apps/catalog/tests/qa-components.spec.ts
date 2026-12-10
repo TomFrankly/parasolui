@@ -189,6 +189,33 @@ test.describe('Sidebar', () => {
 	})
 })
 
+test.describe('DesktopShell', () => {
+	test('a tooltip in a shell partway down a clipped page stays inside the shell', async ({ page }) => {
+		await page.goto('/#/solo/part:sidebar')
+		const nav = page.getByRole('navigation', { name: 'Example sidebar' })
+		await nav.waitFor()
+		// Room above the shell in the window, none inside it: the tooltip has to flip below.
+		await nav.evaluate((el) => {
+			const shell = el.closest<HTMLElement>('[data-parasol-desktop-shell]')!
+			const box = shell.parentElement!
+			box.style.overflow = 'hidden'
+			box.style.marginTop = `${Math.max(0, 80 - shell.getBoundingClientRect().top)}px`
+		})
+		// Collapsed, so its button has a tooltip (an expanded button's tooltip waits for it to close).
+		const toggle = nav.locator('.parasol-sidebar-toggle')
+		await toggle.click()
+		await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+		await page.mouse.move(0, 0)
+		await toggle.hover()
+		const tip = page.locator('[data-parasol-tooltip]')
+		await expect(tip).toBeVisible()
+		const shell = await nav.evaluate((el) => el.closest('[data-parasol-desktop-shell]')!.getBoundingClientRect().toJSON())
+		const box = (await tip.boundingBox())!
+		expect(box.y).toBeGreaterThanOrEqual(shell.top - 0.5)
+		expect(box.y + box.height).toBeLessThanOrEqual(shell.bottom + 0.5)
+	})
+})
+
 test.describe('ListPane', () => {
 	test('a sidebar starts its rows on the same step as a list column beside it', async ({ page }) => {
 		await page.goto('/#/part/button')

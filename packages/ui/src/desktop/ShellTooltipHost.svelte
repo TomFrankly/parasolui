@@ -8,7 +8,8 @@
   - never while the app's Show tooltips is off, its trigger's menu is open, or right after
     coming back to the window (tooltip-rules.svelte.ts);
   - opens on keyboard focus too; Escape closes it, and only it;
-  - on top of the trigger, centred, with the arrow; the kit flips and shifts it inside the window.
+  - on top of the trigger, centred, with the arrow; the kit flips and shifts it inside the window
+    and inside the shell its trigger is in (a nested shell's, not this host's).
   Only shows tips whose trigger is inside this shell (`root`), so shells side by side in a
   gallery keep their own.
 -->
@@ -149,6 +150,7 @@
 				role="tooltip"
 				data-parasol-shell-tooltip=""
 				customAnchor={shown.anchor}
+				collisionBoundary={shown.anchor.closest('[data-parasol-desktop-shell]') ?? undefined}
 				side="top"
 				escapeKeydownBehavior="defer-otherwise-close"
 				interactOutsideBehavior="defer-otherwise-ignore"

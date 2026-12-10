@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { DropdownMenu as DropdownMenuPrimitive } from "bits-ui";
+	import { popupBoundary } from "../../portal.js";
 	import { cn, type WithoutChildrenOrChild } from "../../utils.js";
 	import { kitRoom } from "../../kitRoom.js";
 	import { paperMenu } from "../../paper-menus";
@@ -43,6 +44,8 @@
 		/** The search line's placeholder (rule 43): what it finds. */
 		filterPlaceholder?: string;
 	} & MenuWidthProps = $props();
+	// Inside a DesktopShell, flip and shift against the shell, not only the window.
+	const shellBoundary = popupBoundary();
 
 	// The ring follows the keyboard in a menu even in a page without DesktopShell (design rule 87):
 	// it needs data-focus-source. Installing twice does nothing; it stays for the page's life.
@@ -185,6 +188,7 @@
 	<DropdownMenuPrimitive.Content
 		bind:ref
 		data-slot="dropdown-menu-content"
+		collisionBoundary={shellBoundary()}
 		data-parasol-menu=""
 		{sideOffset}
 		{side}

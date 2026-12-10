@@ -148,10 +148,11 @@ type Box = { left: number; right: number }
 /**
  * Where a submenu opens: beside its row when it
  * fits on either side of it, else down from its row, over the menu, end-aligned (a narrow window,
- * a phone). `width` is the submenu's own width; `pad` the room kept from the window's edges.
+ * a phone). `width` is the submenu's own width; `pad` the room kept from the window's edges. `start`
+ * is where the room begins (the left of a shell's box; the window's left by default).
  */
-export function submenuPlacement(row: Box, width: number, viewportWidth: number, pad = 8): 'beside' | 'below' {
+export function submenuPlacement(row: Box, width: number, viewportWidth: number, pad = 8, start = 0): 'beside' | 'below' {
 	const right = viewportWidth - row.right - pad
-	const left = row.left - pad
+	const left = row.left - start - pad
 	return width <= right || width <= left ? 'beside' : 'below'
 }
