@@ -122,7 +122,8 @@ describe('block boxes', () => {
 	it('give the grip the block under the pointer, a quote line right of its grip', () => {
 		expect(blockAtPoint(view, 100, 5, 30)).toBe(0);
 		expect(blockAtPoint(view, 100, 25, 30)).toBe(5);
-		expect(blockAtPoint(view, 100, 45, 30)).toBe(11);
+		// A quote's first line is the quote's.
+		expect(blockAtPoint(view, 100, 45, 30)).toBe(10);
 		expect(blockAtPoint(view, 100, 65, 30)).toBe(15);
 		// Left of a quote line's grip: the quote.
 		expect(blockAtPoint(view, -40, 65, 30)).toBe(10);

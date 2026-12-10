@@ -7,8 +7,8 @@
  * Once a press moves past the threshold, the drag itself is drag.ts (ghost, depth by x, quotes, Alt).
  *
  * The drag runs on mouse events (not the browser's drag and drop, which can't show a line between
- * blocks of any kind), with a threshold, first-line placement and auto-scroll. Every block has a grip, a quote's lines too (the
- * pointer right of where a line's grip goes picks the line, left of it the quote; geometry.ts).
+ * blocks of any kind), with a threshold, first-line placement and auto-scroll. Every block has a grip, a quote's later lines too,
+ * in the page's gutter beside the quote's own; the grip beside a quote's first line is the quote's (geometry.ts).
  *
  *   plugins: [..., blockHandlesPlugin({ onmenu: (blocks, anchor) => …, grip: (el) => tooltip(el) })]
  *
@@ -21,7 +21,7 @@ import { blockOf, isEmptyDoc } from '../../model/blocks';
 import { blockPosAt, withGroupsAt } from '../block-commands';
 import { gripSelection, selectBlocks } from '../box-select';
 import { BlockDrag } from './drag';
-import { blockAtPoint, boxedBlocks, firstLineMiddle, scrollerOf } from './geometry';
+import { blockAtPoint, boxedBlocks, firstLineMiddle, gripBlock, gutterBlock, scrollerOf } from './geometry';
 import { dropRects } from '../../core/rects';
 import { blockHandlesKey, sourcesField, sourcesOf } from './sources';
 
@@ -141,7 +141,8 @@ class BlockHandles implements PluginView {
 
 	/** The block the grip goes beside: the held one, else the hovered one, else the one holding the caret. */
 	private target(state: EditorState): number {
-		const caret = this.view.hasFocus() ? blockPosAt(state) : -1;
+		// The caret in a quote's first line: the quote's grip, as the pointer there shows.
+		const caret = this.view.hasFocus() ? gripBlock(state.doc, blockPosAt(state)) : -1;
 		return this.press?.pos ?? (this.held >= 0 ? this.held : this.hovered >= 0 ? this.hovered : caret);
 	}
 	destroy() {
@@ -228,10 +229,14 @@ class BlockHandles implements PluginView {
 		this.dom = dom;
 		const box = this.host.getBoundingClientRect();
 		const rect = dom.getBoundingClientRect();
+		// A quote's lines line their grips up with the quote's, in the page's gutter.
+		const gutter = gutterBlock(state.doc, pos);
+		const edge = gutter === pos ? null : this.view.nodeDOM(gutter);
+		const left = edge instanceof HTMLElement ? edge.getBoundingClientRect().left : rect.left;
 		this.grip.hidden = false;
 		this.grip.classList.toggle('is-open', this.held === pos);
 		this.grip.setAttribute('aria-expanded', String(this.held === pos));
-		this.grip.style.left = `${Math.round(rect.left - box.left - GRIP_W - GRIP_GAP)}px`;
+		this.grip.style.left = `${Math.round(left - box.left - GRIP_W - GRIP_GAP)}px`;
 		const top = rect.top + firstLineMiddle(dom) - GRIP_H / 2;
 		this.grip.style.top = `${Math.round(top - box.top)}px`;
 		// Only fully in view; kept in place (not hidden), so the pointer over it still finds it.
@@ -293,7 +298,7 @@ export function openBlockMenu(view: EditorView): boolean {
 	const h = handles.get(view);
 	if (!h || isEmptyDoc(view.state.doc)) return false;
 	const boxed = boxedBlocks(view);
-	h.open(boxed[0] ?? blockPosAt(view.state), true);
+	h.open(boxed[0] ?? gripBlock(view.state.doc, blockPosAt(view.state)), true);
 	return true;
 }
 

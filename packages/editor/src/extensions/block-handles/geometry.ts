@@ -1,9 +1,16 @@
 /**
  * Measuring for the block grip: which block is under the pointer (in a quote, one of its lines),
  * where a block's first line is, which element scrolls, and which blocks are box-selected.
+ *
+ * A container block whose first line is its first block (a quote, a callout) shows the grip beside
+ * that line as its own, as Notion does: the grip there acts on the whole quote, and its first block
+ * has no grip of its own. Its later blocks get theirs at the same x, in the page's gutter left of
+ * the quote's bar. A toggle's first line is its summary, already the toggle's; a column isn't a
+ * block, so a column's blocks keep their own grips; list rows hold no blocks.
  */
+import type { Node as PMNode } from 'prosemirror-model';
 import type { EditorView } from 'prosemirror-view';
-import { docContainer, isContainer, type Container } from '../../model/blocks';
+import { docContainer, isBlockNode, isContainer, type Container } from '../../model/blocks';
 import { drawnBlocks, firstWhere, type DrawnBlock } from '../../core/rects';
 import { selectedBlocks } from '../box-select';
 
@@ -58,19 +65,51 @@ function containerUnder(inner: { c: Container; rect: DOMRect | null }[], x: numb
 	return where;
 }
 
+/** True for a container block whose first line is its own first block (a quote, a callout; not a toggle, whose summary comes first). */
+export const ownsFirstLine = (node: PMNode | null | undefined): boolean => isBlockNode(node) && isContainer(node) && isBlockNode(node!.firstChild);
+
+/**
+ * The block a grip beside block `pos` acts on: the block, or, when it is the first block of a
+ * container block that owns its first line (a quote), that container (and on outwards: a quote
+ * that opens a quote).
+ */
+export function gripBlock(doc: PMNode, pos: number): number {
+	if (pos < 0) return pos;
+	for (;;) {
+		const $pos = doc.resolve(pos);
+		if ($pos.depth === 0 || $pos.index() !== 0 || !ownsFirstLine($pos.parent)) return pos;
+		pos = $pos.before();
+	}
+}
+
+/** Where the grip of block `pos` lines up: the outermost container block around it that owns its first line (its quote), else the block itself. */
+export function gutterBlock(doc: PMNode, pos: number): number {
+	const $pos = doc.resolve(pos);
+	let out = pos;
+	for (let d = $pos.depth; d > 0 && ownsFirstLine($pos.node(d)); d--) out = $pos.before(d);
+	return out;
+}
+
 /**
  * Where the block under the pointer starts, or -1: the page's block at `y`, and inside a
- * container block (a quote) the line at `y` there, once the pointer is right of where that line's
- * grip would be (`reach` px left of the line); left of it, the container block itself.
+ * container block the line at `y` there, once the pointer is right of where that line's grip would
+ * be (`reach` px left of the line, or of the outermost quote for a quote's lines); left of it, the
+ * container block itself. A quote's first line is the quote's (`gripBlock`).
  */
 export function blockAtPoint(view: EditorView, x: number, y: number, reach: number): number {
-	let hit = byY(drawn(view, docContainer(view.state.doc)), y, 4);
+	const { doc } = view.state;
+	let hit = byY(drawn(view, docContainer(doc)), y, 4);
+	// The left of the outermost quote the pointer is in, where its lines' grips go.
+	let gutter: number | null = null;
 	for (;;) {
 		if (!hit) return -1;
+		const owns = ownsFirstLine(doc.nodeAt(hit.pos));
 		const inner = containersIn(view, hit.pos);
 		const where = containerUnder(inner, x, reach);
 		const line = where && byY(drawn(view, where.c), y, 0);
-		if (!line || x < line.rect.left - reach) return hit.pos;
+		if (owns) gutter ??= hit.rect.left;
+		else gutter = null;
+		if (!line || x < (gutter ?? line.rect.left) - reach) return gripBlock(doc, hit.pos);
 		hit = line;
 	}
 }
