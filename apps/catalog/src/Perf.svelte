@@ -36,6 +36,8 @@
 	// `wrap=1`: names wrap onto one, two or three lines, so rows are of mixed heights; `wrap=half`: only the second half's, unlike the first rows drawn.
 	const wrapFrom = q.get('wrap') === '1' ? 0 : q.get('wrap') === 'half' ? n / 2 : Infinity
 	const withEmpty = q.get('empty') === '1'
+	// `long=1`: every third name is long enough to take a few lines in a wrapped column.
+	const long = q.get('long') === '1'
 
 	const TYPES = ['wood', 'clay', 'glass', 'wool', 'paper', 'silk', 'gold', 'bronze', 'ivory', 'oil', 'ink', 'marble', 'silver', 'porcelain', 'tempera', 'iron', 'steel', 'watercolor']
 	const HUES: Hue[] = ['green', 'orange', 'blue', 'lime', 'gray', 'violet', 'yellow', 'brown', 'pink', 'red', 'purple', 'slate', 'indigo', 'cyan', 'teal', 'gray', 'slate', 'sky']
@@ -55,7 +57,7 @@
 	const rows: MemoryRow[] = Array.from({ length: n }, (_, i) => ({
 		id: `p${i + 1}`,
 		values: {
-			name: i >= wrapFrom ? `Work ${i + 1}${' with a longer title that wraps'.repeat((i % 3) * 2)}` : `Work ${i + 1}`,
+			name: i >= wrapFrom ? `Work ${i + 1}${' with a longer title that wraps'.repeat((i % 3) * 2)}` : long && i % 3 === 0 ? `Work ${i + 1}, ${'with a title long enough to take a few lines '.repeat(2)}` : `Work ${i + 1}`,
 			no: i + 1,
 			type: [TYPES[rnd(18)], ...(rnd(2) ? [TYPES[rnd(18)]] : [])].filter((t, j, a) => a.indexOf(t) === j),
 			gen: `g${1 + Math.floor((i * 5) / n)}`,
