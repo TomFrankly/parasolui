@@ -25,7 +25,7 @@
 	let address = $state(read())
 	const entry = $derived(byId.get(address.id))
 	const has = $derived(hasExampleFile(address.id))
-	/** Loaded when first shown: until then the page stays empty (never "has no example"). */
+	/** Loaded when first shown: until then the page stays empty (never "has no example") and has no data-entry. */
 	const Example = $derived(exampleOf(address.id))
 
 	$effect(() => {
@@ -45,7 +45,8 @@
 <MarkupMode app="Parasol UI catalog" storageKey="parasol-catalog:markup" />
 
 <DesktopShell fill="window">
-	<main class="solo" data-testid="solo" data-entry={address.id}>
+	<!-- data-entry names the entry once it's drawn, not while its example loads, so a test that waits for it finds the example, not an empty page. -->
+	<main class="solo" data-testid="solo" data-entry={has && !Example ? undefined : address.id}>
 		{#if has}
 			{#if Example}
 				{#key address.id}

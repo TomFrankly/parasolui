@@ -16,7 +16,22 @@ const PAGE_RULES = ['region', 'landmark-one-main', 'page-has-heading-one']
 type Known = { entry: string; rule: string; reason: string; task: string }
 const knownFor = (id: string) => (known as Known[]).filter((k) => k.entry === id)
 
+/** Waits for what the example loads on first show (an editor's code) and for every transition that ends, so axe reads the colors the page settles on, not a fade halfway. */
+async function settle(page: Page) {
+	await page.waitForLoadState('networkidle')
+	// Only time-based ones that are playing: a scroll-driven animation ends only when its scroller does.
+	await page.evaluate(() =>
+		Promise.all(
+			document
+				.getAnimations()
+				.filter((a) => a.timeline === document.timeline && a.playState === 'running' && a.effect?.getComputedTiming().endTime !== Infinity)
+				.map((a) => a.finished.catch(() => {})),
+		),
+	)
+}
+
 async function axe(page: Page, state: string) {
+	await settle(page)
 	const { violations } = await new AxeBuilder({ page }).disableRules(PAGE_RULES).exclude('[data-side="dont"]').analyze()
 	return violations.flatMap((v) => v.nodes.map((n) => ({ rule: v.id, text: `${state}: ${v.id} (${v.impact}) ${n.target.join(' ')}: ${v.help}` })))
 }
