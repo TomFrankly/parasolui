@@ -66,8 +66,8 @@ The Worker runs no code. Its Wrangler config (made by `build.mjs`):
 }
 ```
 
-- `custom_domain: true` makes the DNS record and certificate for the host on the first deploy. It
-  fails, rather than replacing anything, if the host already has a DNS record.
+- `custom_domain: true` makes the DNS record and certificate for the host on the first deploy. Use
+  a host that has no DNS record yet.
 - `auto-trailing-slash` sends `/demo` to `/demo/` and `/demo/index.html` to `/demo/`.
 - `404-page` answers any other address with the nearest `404.html` and a 404 status.
 - Free-plan limits: 20,000 files, 25 MiB each. `build.mjs` stops if the site is over either.
@@ -95,7 +95,9 @@ values are joined with a comma, so give each path one `Cache-Control`.
 
 Cloudflare compresses text (HTML, JS, CSS, JSON, plain text) on its way out: brotli for browsers
 that accept it, gzip for the rest. Pictures, video and fonts are already compressed and go as they
-are. Nothing in the config turns this on; check it with a request, not by reading the config:
+are. Nothing in the config turns this on. The edge compresses on the fly, at a lower brotli level
+than a build step would: the bench's main script is 1,440 KB, and 454 KB as the edge sends it. Check
+it with a request, not by reading the config:
 
 ```bash
 curl -sI -H 'Accept-Encoding: br, gzip' https://parasolui.thomasjfrank.com/demo/ | grep -i -e content-encoding -e cache-control
