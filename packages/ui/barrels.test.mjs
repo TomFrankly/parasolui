@@ -3,6 +3,7 @@
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { parseAst } from 'vite'
 import { declaredExports, directImports, readBarrel, splitImports } from './barrels.mjs'
 
 const INDEX = `/** The parts. */
@@ -68,8 +69,18 @@ describe('directImports', () => {
 		writeFileSync(join(dir, 'model.ts'), `export function once() {}\nexport const both = 1\n`)
 		writeFileSync(join(dir, 'more.ts'), `export const both = 2\nexport function find() {}\n`)
 		const plugin = directImports()
-		const context = { resolve: async () => ({ id: join(dir, 'index.ts') }) }
+		const context = { resolve: async () => ({ id: join(dir, 'index.ts') }), parse: parseAst }
 		const out = await plugin.transform.call(context, `import { once, both, find } from '@parasolui/kit'`, '/app/a.ts')
 		expect(out?.code).toBe(`import { once } from "${join(dir, 'model.ts')}"; import { find } from "${join(dir, 'find')}"; import { both } from '@parasolui/kit';`)
+	})
+
+	it('leaves an import inside a string as it is', async () => {
+		const dir = mkdtempSync(join(tmpdir(), 'barrels-'))
+		writeFileSync(join(dir, 'index.ts'), `export { find } from './find'\n`)
+		const plugin = directImports()
+		const context = { resolve: async () => ({ id: join(dir, 'index.ts') }), parse: parseAst }
+		const code = `import { find } from '@parasolui/kit'\nconst sample = \`import { find } from '@parasolui/kit'\``
+		const out = await plugin.transform.call(context, code, '/app/a.ts')
+		expect(out?.code).toBe(`import { find } from "${join(dir, 'find')}";\nconst sample = \`import { find } from '@parasolui/kit'\``)
 	})
 })

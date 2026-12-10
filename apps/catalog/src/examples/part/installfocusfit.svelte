@@ -50,6 +50,7 @@
 	<p class="m-0 text-label text-muted-foreground">Click the text field: the source is pointer. Now press Tab: the source is keyboard, which is what lets a bare text field show its ring after a Tab and not after a click. The Flush button touches a box that clips, so its ring is drawn inside it; the Padded one has room and keeps its ring outside. The catalog’s DesktopShell installed this; the example only reads it.</p>
 	<Code
 		code={`// Only in a page with no DesktopShell (it installs this itself):
+import { installFocusFit } from '@parasolui/ui/a11y'
 
 const uninstall = installFocusFit() // this document; safe to call twice`}
 	/>

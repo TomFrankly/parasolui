@@ -26,6 +26,7 @@
 	<p class="m-0 text-label text-muted-foreground">Turn Wi-Fi off, or pick Offline in the browser’s network tools. The badge flips and the notice shows. The switch shows the notice without going offline. True is only a hint: a failed fetch is the real signal.</p>
 	<Code
 		code={`import { connection } from '@parasolui/ui/sync'
+import { Notice } from '@parasolui/ui/notice'
 
 {#if !connection.online}
 	<Notice tone="warn" icon="lucide:wifi-off">Offline. Showing what's loaded.</Notice>

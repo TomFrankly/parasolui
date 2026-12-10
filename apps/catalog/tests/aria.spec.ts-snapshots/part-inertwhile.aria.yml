@@ -7,5 +7,5 @@
     - text: "Press Export, then try the form behind the card: click “Count a click”, or press Tab. Nothing behind takes it. Cancel gives the form back. The dimming is this example’s own style on"
     - code: "[inert]"
     - text: .
-  - code: "import { inertWhile, pageModal } from '@parasolui/ui/inert' <main {@attach inertWhile(() => dialogOpen)}>…</main> // A frame on someone else's page (a content script): everything on the page but the frame. const undo = pageModal(iframe) undo()"
+  - code: "import { inertWhile, pageModal } from '@parasolui/ui/a11y' <main {@attach inertWhile(() => dialogOpen)}>…</main> // A frame on someone else's page (a content script): everything on the page but the frame. const undo = pageModal(iframe) undo()"
   - button "Copy the code"

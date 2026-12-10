@@ -15,5 +15,5 @@
     - text: and
     - code: disclose
     - text: are built from.
-  - code: "/import \\{ flip \\} from '@parasolui\\/ui\\/motion\\/flip' import \\{ tick \\} from 'svelte' flip\\(chips, async \\(\\) => \\{ order = next await tick\\(\\) \\}, \\{ duration: \\d+ \\}\\)/"
+  - code: "/import \\{ flip \\} from '@parasolui\\/ui\\/motion' import \\{ tick \\} from 'svelte' flip\\(chips, async \\(\\) => \\{ order = next await tick\\(\\) \\}, \\{ duration: \\d+ \\}\\)/"
   - button "Copy the code"

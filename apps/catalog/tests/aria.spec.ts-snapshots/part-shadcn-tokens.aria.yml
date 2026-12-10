@@ -47,5 +47,5 @@
     - text: /The \d+ variables, each with what it paints\. Scroll the table; change the theme and the swatches follow\. Reach for the list when you build a tool that shows or overrides them, such as a theme editor\. In a component you just write/
     - code: var(--primary)
     - text: .
-  - code: "import { SHADCN_TOKENS } from '@parasolui/ui/tokens' for (const { name, use, kind } of SHADCN_TOKENS) { // '--primary', 'Default button, badge, …', 'color' }"
+  - code: "import { SHADCN_TOKENS } from '@parasolui/ui/utils' for (const { name, use, kind } of SHADCN_TOKENS) { // '--primary', 'Default button, badge, …', 'color' }"
   - button "Copy the code"

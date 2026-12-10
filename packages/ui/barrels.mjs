@@ -104,14 +104,16 @@ const IMPORT = /import\s*\{([^}]*)\}\s*from\s*(['"])([^'"]+)\2\s*;?/g
 /**
  * `code` with each `import { … } from '<index>'` split into imports from the files its names come
  * from. `barrelOf(source)` answers, for an import's source, the index's file and what it hands out
- * (readBarrel), or null to leave that import alone.
+ * (readBarrel), or null to leave that import alone. `starts`, when given, holds where the module's
+ * import statements start: text that only looks like one (an example's code in a string) is left alone.
  */
 /**
  * @param {string} code
  * @param {(source: string) => Promise<Barrel | null | undefined>} barrelOf
+ * @param {Set<number>} [starts]
  */
-export async function splitImports(code, barrelOf) {
-	const found = [...code.matchAll(IMPORT)]
+export async function splitImports(code, barrelOf, starts) {
+	const found = [...code.matchAll(IMPORT)].filter((m) => !starts || starts.has(/** @type {number} */ (m.index)))
 	if (!found.length) return null
 	let out = ''
 	let at = 0
@@ -191,6 +193,13 @@ export function directImports() {
 			if (id.includes('/node_modules/.vite/') || !/\.(svelte|[cm]?[jt]sx?)(\?|$)/.test(id) || !code.includes('import')) return null
 			/** @type {Map<string, Barrel | null | undefined>} */
 			const resolveCache = new Map()
+			/** @type {Set<number>} */
+			let starts
+			try {
+				starts = new Set(this.parse(code).body.flatMap((node) => (node.type === 'ImportDeclaration' ? [/** @type {any} */ (node).start] : [])))
+			} catch {
+				return null // not plain JavaScript (yet): left alone
+			}
 			const result = await splitImports(code, async (source) => {
 				if (!source.startsWith('@parasolui/') && !/^\.\.?\/[^.]*$/.test(source)) return null
 				if (!resolveCache.has(source)) {
@@ -198,7 +207,7 @@ export function directImports() {
 					resolveCache.set(source, r && !r.external && /\/(index|entries\/[\w-]+)\.ts$/.test(r.id) ? read(r.id) : null)
 				}
 				return resolveCache.get(source)
-			})
+			}, starts)
 			return result ? { code: result, map: /** @type {null} */ (null) } : null
 		},
 		/** @param {import('vite').HmrContext} context */

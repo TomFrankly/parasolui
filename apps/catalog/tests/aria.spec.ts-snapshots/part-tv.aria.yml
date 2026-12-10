@@ -16,5 +16,5 @@
     - text: merges with the kit’s
     - code: twMerge
     - text: .
-  - code: "import { tv } from '@parasolui/ui/tv' const chip = tv({ base: 'inline-flex items-center rounded-md font-medium', variants: { tone: { plain: 'bg-muted text-foreground', loud: 'bg-primary text-primary-foreground' }, size: { sm: 'h-6 px-2 text-caption', md: 'h-8 px-3 text-label' }, }, defaultVariants: { tone: 'plain', size: 'md' }, }) chip({ tone: 'plain', size: 'md' })"
+  - code: "import { tv } from '@parasolui/ui/utils' const chip = tv({ base: 'inline-flex items-center rounded-md font-medium', variants: { tone: { plain: 'bg-muted text-foreground', loud: 'bg-primary text-primary-foreground' }, size: { sm: 'h-6 px-2 text-caption', md: 'h-8 px-3 text-label' }, }, defaultVariants: { tone: 'plain', size: 'md' }, }) chip({ tone: 'plain', size: 'md' })"
   - button "Copy the code"

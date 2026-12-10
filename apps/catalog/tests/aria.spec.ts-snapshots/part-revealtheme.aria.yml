@@ -5,5 +5,5 @@
   - code: reduced
   - text: )
   - paragraph: Press the button. The new theme grows out from where you clicked. Under reduced motion it crossfades; with the switch on it just changes.
-  - code: "import { revealTheme } from '@parasolui/ui/motion/theme-reveal' <Button onclick={(e) => revealTheme(() => theme.set('dark'), { from: e })}>Dark</Button>"
+  - code: "import { revealTheme } from '@parasolui/ui/motion' <Button onclick={(e) => revealTheme(() => theme.set('dark'), { from: e })}>Dark</Button>"
   - button "Copy the code"

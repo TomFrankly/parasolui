@@ -39,6 +39,7 @@
 sizeClassOf(${width}) // '${size}'
 
 // In an app, read the live one:
+import { viewport } from '@parasolui/ui/viewport'
 viewport.size`}
 	/>
 </div>

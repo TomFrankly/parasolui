@@ -42,6 +42,7 @@
 	<p class="m-0 text-label text-muted-foreground">Click the switch’s label, then press Tab several times. Inside the toolbar the ring slides from button to button, and again inside the second group, but it jumps between the two: a glide never leaves its region. Turn the switch off and every move is a jump. Reduced motion also makes it jump.</p>
 	<Code
 		code={`// Once, in the page's entry, after installFocusFit:
+import { installFocusGlide } from '@parasolui/ui/a11y'
 
 installFocusGlide(document, { enabled: () => settings.animations })
 

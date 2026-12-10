@@ -60,6 +60,7 @@
 	<p class="m-0 text-label text-muted-foreground">You won’t call these in an app: the kit’s own popovers, menus and dialogs do. They are listed so the names mean something when you meet them in the kit’s source. Open the menu to see <code>openMenu()</code> find it.</p>
 	<Code
 		code={`// Inside a kit portal component (dropdown-menu-portal.svelte and its siblings):
+import { parasolPortalTo } from '@parasolui/ui/overlay'
 
 let { to: toProp, ...restProps } = $props()
 const resolveTo = parasolPortalTo(() => toProp)
