@@ -33,6 +33,12 @@
  * scaled: scrolled to y, the window shows the items at y × (height − view) / (MAX_SCROLL − view),
  * so the thumb's place is the list's (a thumb dragged to the middle shows the middle rows) and a
  * wheel moves that many times as far (`scale`, 1 below the cap).
+ *
+ * **Anchoring** (`anchor`), for a layout that draws `range` or `parts`: the window keeps the drawn
+ * items where they are on the screen when heights it hadn't measured come in, by moving the gap
+ * above them, never the scroll position, and turns the browser's scroll anchoring off on the
+ * scroller. The browser's own anchoring can hold a gap still, and holding a gap still while rows
+ * are drawn above it moves the scroll position, which brings in more rows, frame after frame.
  */
 import { tick } from 'svelte'
 
@@ -69,6 +75,7 @@ export class RowWindow<T extends { key: string }> {
 	#estimate: (item: T) => number = () => 0
 	#pins: () => (string | null | undefined)[] = () => []
 	#positional: (() => Positional<T> | null) | null = null
+	#anchor = false
 
 	scrollTop = $state(0)
 	viewH = $state(0)
@@ -81,11 +88,13 @@ export class RowWindow<T extends { key: string }> {
 	#version = $state(0)
 	#scroller: HTMLElement | null = null
 	#bodyEl: HTMLElement | null = null
+	/** Anchored: how far below their offsets the items sit, px, so heights measured after an item was drawn don't move it. */
+	#adjust = $state(0)
 
 	constructor(
 		items: () => T[],
 		estimate: (item: T) => number,
-		opts: { threshold?: number; overscan?: number; pins?: () => (string | null | undefined)[]; /** Positional mode while it gives a list (see above); `items` is then not read. */ positional?: () => Positional<T> | null } = {},
+		opts: { threshold?: number; overscan?: number; pins?: () => (string | null | undefined)[]; /** Positional mode while it gives a list (see above); `items` is then not read. */ positional?: () => Positional<T> | null; /** Keeps the drawn items in place itself (see above). */ anchor?: boolean } = {},
 	) {
 		this.#items = items
 		this.#estimate = estimate
@@ -93,6 +102,7 @@ export class RowWindow<T extends { key: string }> {
 		this.overscan = opts.overscan ?? 600
 		this.#pins = opts.pins ?? (() => [])
 		this.#positional = opts.positional ?? null
+		this.#anchor = opts.anchor ?? false
 	}
 
 	/** The positional list, when in positional mode. */
@@ -263,11 +273,16 @@ export class RowWindow<T extends { key: string }> {
 	})
 	/** The list's height as drawn: its whole height, or MAX_SCROLL past it. */
 	get drawnHeight(): number {
-		return Math.min(this.#geo.total, this.scale === 1 ? Infinity : MAX_SCROLL)
+		return this.scale === 1 ? this.#geo.total + this.#adjust : MAX_SCROLL
 	}
 	/** Where in the list the scroller's content position `s` (past the origin) is. */
 	#virtual(s: number) {
-		return s <= 0 || this.scale === 1 ? s : s * this.scale
+		return (s <= 0 || this.scale === 1 ? s : s * this.scale) - this.#adjust
+	}
+	/** The scroller's content position (past the origin) that shows list position `v`. */
+	#unvirtual(v: number) {
+		const s = v + this.#adjust
+		return s <= 0 || this.scale === 1 ? s : s / this.scale
 	}
 
 	/** The items near the screen, before pins. */
@@ -295,13 +310,10 @@ export class RowWindow<T extends { key: string }> {
 			start = Math.min(start, i)
 			end = Math.max(end, i + 1)
 		}
-		let top = g.off(start)
-		let bottom = g.total - g.off(end)
-		if (this.scale !== 1) {
-			// Scaled: the drawn items sit where the scroll position puts them, the gaps fill the rest.
-			top = Math.max(0, top + shift)
-			bottom = Math.max(0, MAX_SCROLL - top - (g.off(end) - g.off(start)))
-		}
+		// The drawn items sit where the scroll position puts them (scaled, or held in place); the first item, at the top.
+		const top = start === 0 ? 0 : Math.max(0, g.off(start) + shift)
+		// Scaled, the gap below fills the rest of MAX_SCROLL.
+		const bottom = this.scale !== 1 ? Math.max(0, MAX_SCROLL - top - (g.off(end) - g.off(start))) : g.total - g.off(end)
 		// The same object while nothing drawn changes, so a scroll inside the drawn rows wakes
 		// nothing that reads it (`visible`, `span`, a layout's effects).
 		const was = this.#range
@@ -354,12 +366,12 @@ export class RowWindow<T extends { key: string }> {
 		at.sort((a, b) => a - b)
 		const out: Part<T>[] = []
 		let prev = 0
-		// Scaled, the first gap takes the shift (the drawn items sit where the scroll puts them) and the last the rest.
+		// The first gap takes the shift (the drawn items sit where the scroll puts them) and, scaled, the last the rest.
 		let used = 0
 		for (const i of at) {
 			if (i > prev) {
 				let gap = g.off(i) - g.off(prev)
-				if (this.scale !== 1 && prev === 0) gap = Math.max(0, gap + shift)
+				if (prev === 0) gap = Math.max(0, gap + shift)
 				out.push({ key: `gap:${this.at(i).key}`, gap })
 				used += gap
 			}
@@ -422,7 +434,9 @@ export class RowWindow<T extends { key: string }> {
 					el,
 				)
 			}
+			if (this.#anchor) this.#settle()
 		}
+		if (this.#anchor) el.style.overflowAnchor = 'none'
 		read()
 		el.addEventListener('scroll', read, { passive: true })
 		const ro = new ResizeObserver(() => {
@@ -480,11 +494,46 @@ export class RowWindow<T extends { key: string }> {
 					changed = true
 				}
 			}
-			if (changed && !this.#frame) this.#frame = requestAnimationFrame(() => ((this.#frame = 0), this.#version++))
+			if (changed && !this.#frame) this.#frame = requestAnimationFrame(() => this.#remeasured())
 		})
 		this.#keyOf.set(el, { key, extra })
 		this.#ro.observe(el)
 		return () => this.#ro?.unobserve(el)
+	}
+
+	/** Takes in the heights measured since the last frame; anchored, the drawn items stay where they're drawn. */
+	#remeasured() {
+		this.#frame = 0
+		const drawn = this.#anchor && this.on ? this.#range : null
+		this.#version++
+		if (!drawn) return
+		// The first drawn item stays at the top of the gap above it, wherever its offset moved to.
+		const s = this.scrollTop - this.origin
+		const shift = drawn.top - this.#geo.off(drawn.start)
+		this.#adjust += shift - (s - this.#virtual(s))
+		this.#settle()
+	}
+
+	/**
+	 * Anchored: lets go of the adjustment where nothing would see it move. A scroll past every drawn
+	 * item draws all new ones, so they go where their offsets say; at the top of the list the
+	 * first item must sit at the top, so the scroll position takes the adjustment instead.
+	 */
+	#settle() {
+		if (!this.#adjust || !this.on) return
+		const [start, end, shift] = this.#near()
+		const r = this.#range
+		if (r && (end <= r.start || start >= r.end)) {
+			this.#adjust = 0
+			return
+		}
+		if (start > 0 && this.#geo.off(start) + shift >= 0) return
+		const v = this.#virtual(this.scrollTop - this.origin)
+		this.#adjust = 0
+		const sc = this.#scroller
+		const to = Math.max(0, this.origin + this.#unvirtual(v))
+		if (sc) sc.scrollTop = to
+		this.scrollTop = to
 	}
 
 	/**
@@ -496,8 +545,10 @@ export class RowWindow<T extends { key: string }> {
 		const i = this.keyIndex(key)
 		if (this.on && sc && i >= 0 && !find()) {
 			// Its middle on the screen's middle, in the list's own px (scaled back past MAX_SCROLL).
+			// Every drawn item changes: nothing on screen to hold in place.
+			this.#adjust = 0
 			const v = this.#geo.off(i) - sc.clientHeight / 2
-			sc.scrollTop = Math.max(0, this.origin + (v <= 0 ? v : v / this.scale))
+			sc.scrollTop = Math.max(0, this.origin + this.#unvirtual(v))
 			this.scrollTop = sc.scrollTop
 			await tick()
 		}
