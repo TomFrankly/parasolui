@@ -101,6 +101,10 @@
     the address switched the view) goes to the view anyway: ↑ ↓ and Home/End move in it, ← → too
     while no row is open. With several views on screen, the first in reading order takes it (the
     left one, or the top one when stacked).
+  - Embedded in a larger page (a demo in a page that scrolls): `strayKeys={false}` leaves the keys
+    pressed while focus is nowhere to the page, so ↓ scrolls it and `/` and F do nothing; the view
+    takes keys once focus is in it. `paneId=""` keeps the side pane's width for this visit only,
+    out of localStorage.
   - Keys in every layout, Notion's model: the first ↓ selects the first row; ⌘↵ opens the selected
     row (↵ never opens a page: in a table it edits a value you can type into); Delete or ⌫ deletes
     the selected rows (in a table, on selected values it clears them, an edit); ⌘/ opens the row's
@@ -339,6 +343,7 @@
 		paneOpen = $bindable(true),
 		stackBelow = BREAKPOINTS.phone,
 		paneId = 'dv-item',
+		strayKeys = true,
 		pageWidth,
 		viewMin = 420,
 		empty,
@@ -409,8 +414,14 @@
 		paneOpen?: boolean
 		/** Below this width (px, the host's own) the open row is a stacked page with Back. */
 		stackBelow?: number
-		/** The name the side pane's width is remembered under. */
+		/** The name the side pane's width (and whether it's open) is remembered under, in localStorage. '': remembered for this visit only, nothing stored (a view embedded in a larger page). */
 		paneId?: string
+		/**
+		 * Keys pressed while focus is nowhere (on the page's body) go to this view: ↑ ↓ ← → Home End
+		 * move in it, `/` puts the caret in its search and F adds a filter (the default). False leaves
+		 * them to the page (a view embedded in a page that scrolls); keys pressed in the view still work.
+		 */
+		strayKeys?: boolean
 		/** The side pane's widths (px): where it starts, and the least and most it can be dragged to. 420, 320 and 720 unless given. */
 		pageWidth?: { default?: number; min?: number; max?: number }
 		/** The room (px) the view always keeps beside the side pane. 420 unless given; a narrow list can take 240. */
@@ -943,6 +954,8 @@
 
 	const STRAY = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'])
 	function stray(e: KeyboardEvent) {
+		// Keys pressed in the view reach `slash` on the host itself (keysFirst).
+		if (!strayKeys) return
 		slash(e)
 		if (e.defaultPrevented || e.altKey || !STRAY.has(e.key)) return
 		if (e.target !== document.body && e.target !== document.documentElement) return
