@@ -9,6 +9,7 @@
 	"exports": {
 		".": "./src/run.mjs",
 		"./lints": "./src/lints.mjs",
+		"./examples": "./src/examples.mjs",
 		"./contrast": "./src/contrast.mjs",
 		"./color": "./src/color.mjs",
 		"./pattern": "./src/pattern.mjs",

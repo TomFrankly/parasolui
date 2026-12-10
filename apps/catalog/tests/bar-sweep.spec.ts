@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { markKnown } from './known'
-import { sweepBar } from '../../../packages/checks/src/bar-sweep.mjs'
+import { sweepBar } from '@parasolui/checks/bar-sweep'
 
 // Rule 58 with the reusable sweep (@parasolui/checks/bar-sweep): the fitBar example's bar, from
 // its widest to its narrowest and back, is one line with nothing cut off or overlapping, and it

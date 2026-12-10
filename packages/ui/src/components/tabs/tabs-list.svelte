@@ -2,7 +2,7 @@
 	import { tabsListVariants, type TabsListVariant } from "./tabs-list.variants.js";
 	import { Tabs as TabsPrimitive } from "bits-ui";
 	import { cn } from "../../utils.js";
-	import { flag } from "../../flourish/flag.svelte";
+	import { flourishOn } from "../../flourish/flag.svelte";
 	import { slidePill, TABS_PILL } from "../toggle-group/slide";
 
 	let {
@@ -21,7 +21,7 @@
 	// as one motion, and under the `sliding-tabs` flourish a pill slides to the choice (slide.ts).
 	$effect(() => {
 		if (!ref) return;
-		return slidePill(ref, TABS_PILL, { pill: flag("sliding-tabs") });
+		return slidePill(ref, TABS_PILL, { pill: flourishOn("sliding-tabs") });
 	});
 </script>
 

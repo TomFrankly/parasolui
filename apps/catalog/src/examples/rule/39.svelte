@@ -3,7 +3,8 @@
   elements it has in the DOM right now; scroll the ListPane and its count stays small.
 -->
 <script lang="ts">
-	import { formatCount, ListPane, ListRow } from '@parasolui/ui/desktop'
+	import { ListPane, ListRow } from '@parasolui/ui/desktop'
+	import { formatCount } from '@parasolui/ui/text'
 	import { WINDOW_FROM } from '@parasolui/ui/list'
 	import type { Attachment } from 'svelte/attachments'
 	import Compare from '../../example/Compare.svelte'

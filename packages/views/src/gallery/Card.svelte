@@ -24,7 +24,7 @@
 	import RowIcon from '../parts/RowIcon.svelte'
 	import { coverPicture, menuItem, openItem } from '../parts/items'
 	import { cardPreview, previewLength, shownCover } from '../core/view'
-	import PagePreview from '@parasolui/editor/PagePreview.svelte'
+	import PagePreview from '@parasolui/editor/page-preview'
 	import { firstImage, hasContent } from '@parasolui/editor/preview'
 	import type { Snippet } from 'svelte'
 

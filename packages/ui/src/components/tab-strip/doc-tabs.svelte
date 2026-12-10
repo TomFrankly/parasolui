@@ -41,7 +41,7 @@
 	import ParasolIcon from '../../icon.svelte'
 	import * as ContextMenu from '../context-menu'
 	import { shellTooltip } from '../../desktop/shellTooltip.svelte'
-	import { flag } from '../../flourish/flag.svelte'
+	import { flourishOn } from '../../flourish/flag.svelte'
 	import { slidePill, type PillKind } from '../toggle-group/slide'
 	import { afterClose, dropIndex, moveBounds, moveBy, stepTab } from './tabs-logic'
 	import { fadeMask, revealItem, scrollEdges, wheelSideways } from './strip-scroll'
@@ -112,7 +112,7 @@
 	// ---- the sliding fill (fill variant) ----
 	$effect(() => {
 		if (!list || variant !== 'fill') return
-		return slidePill(list, PILL, { pill: flag('sliding-tabs') })
+		return slidePill(list, PILL, { pill: flourishOn('sliding-tabs') })
 	})
 
 	// ---- scroll: the open tab in view, fades at the sides with more ----

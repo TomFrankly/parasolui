@@ -1,6 +1,6 @@
 <!-- Rule 47: type a slug and a count. One side prints them as they arrive; the other sends them through the kit's formatters. -->
 <script lang="ts">
-	import { formatCount, formatOf, humanize } from '@parasolui/ui/desktop'
+	import { formatCount, formatOf, humanize } from '@parasolui/ui/text'
 	import { Input } from '@parasolui/ui/input'
 	import { Tag } from '@parasolui/ui/tag'
 	import Compare from '../../example/Compare.svelte'

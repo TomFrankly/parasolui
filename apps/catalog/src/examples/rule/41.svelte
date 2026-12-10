@@ -1,6 +1,6 @@
 <!-- Rule 41: the same places, named by title-casing the slug and by the name the source gives. -->
 <script lang="ts">
-	import { humanize } from '@parasolui/ui/desktop'
+	import { humanize } from '@parasolui/ui/text'
 	import Compare from '../../example/Compare.svelte'
 
 	/** What an API returns: a slug, and usually a display name beside it. */

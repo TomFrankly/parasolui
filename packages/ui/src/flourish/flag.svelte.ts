@@ -1,9 +1,9 @@
 /**
- * Flourish flags: `if (flag('sliding-tabs')) …` around a flagged behaviour from the flourish
+ * Flourish flags: `if (flourishOn('sliding-tabs')) …` around a flagged behaviour from the flourish
  * registry (packages/ui/flourishes/<id>.json, kind "behaviour").
  *
  * - Public and insider builds never load this file: scripts/vite-plugin-flourish-flags.ts compiles
- *   each `flag('<id>')` call to the piece's `default` (true or false) and drops the import, so a
+ *   each `flourishOn('<id>')` call to the piece's `default` (true or false) and drops the import, so a
  *   piece that is off ships no code at all. Call it with a literal id, by its own name.
  * - Dev builds and tests read the defaults (`__PARASOL_FLOURISH_DEFAULTS__`, from the same JSON) and a
  *   dev override the design system's hosts set while previewing a piece: the UI Lab directly and
@@ -28,7 +28,7 @@ const clean = (next: Record<string, boolean> | undefined) => {
 let overrides = $state<Record<string, boolean>>(clean(typeof window === 'undefined' ? undefined : (window as FlourishWindow).__parasolFlourishFlags))
 
 /** Whether the flagged behaviour `id` is on. Reactive: a component re-renders when a host flips it. */
-export function flag(id: string): boolean {
+export function flourishOn(id: string): boolean {
 	return overrides[id] ?? DEFAULTS[id] ?? false
 }
 

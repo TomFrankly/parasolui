@@ -1164,7 +1164,7 @@
 			"name": "PagePreview",
 			"group": "Page editor",
 			"summary": "A page drawn still and small (a card's preview): `doc` the saved JSON, cut at `blocks` blocks or `maxHeight` px with a fade. It can't be focused or clicked, links go nowhere and videos don't play. `firstImage(doc)` is the page's first picture, `hasContent(doc)` whether it has anything to show. Not for reading a page (PageEditor `readOnly`).",
-			"import": "@parasolui/editor/PagePreview.svelte, @parasolui/editor",
+			"import": "@parasolui/editor/page-preview, @parasolui/editor",
 			"also": [
 				"previewFragment",
 				"firstImage",
@@ -1191,7 +1191,7 @@
 			"name": "hemingway",
 			"group": "Page editor",
 			"summary": "Hemingway mode, for drafting forward without editing. It's in the page preset and does nothing until turned on (`setHemingway(view, options \\| null)`, or PageEditor's `hemingway` prop); options change at runtime, with no undo step. **Allow navigation** off keeps the caret at the end: arrows, clicks and the wheel do nothing, while typing, ⌘A and Home/End still work. **Allow backspace** off refuses Backspace, Delete, their ⌥ and ⌘ combinations, and a soft keyboard's deletes. **Dim** fades every top-level block but the caret's (`pm-hw-dimming` on the editor, `pm-hw-active` on the caret's block: one decoration however long the page). **Anchor** (Keep the line in place) holds the caret's line 40% down the scroller (typewriter scrolling): instantly within a block, smoothly when the caret moves to another; off, a block the caret moves to still comes smoothly to that line, and typing inside it doesn't scroll. While on, the page has room for its first and last lines to reach the line: 40% of the scroller's height above the text and 60% below, measured from the scroller (a side peek, a short pane) and again as it resizes.",
-			"import": "@parasolui/editor, @parasolui/editor/PageEditor.svelte",
+			"import": "@parasolui/editor, @parasolui/editor/page-editor",
 			"also": [
 				"setHemingway",
 				"hemingwayOf",
@@ -1206,7 +1206,7 @@
 			"name": "codeViews",
 			"group": "Page editor",
 			"summary": "Code blocks in the page editor (in its preset). A head over the code: the language on the left, a button that opens the language list with a **Filter language…** field (Plain text, then the languages by name), and in the corner the kit ActionBar, shown on hover: **Copy code** (then Copied), **Collapse** / **Expand** for a block taller than 380px (`COLLAPSED_HEIGHT`: collapsed, it stops there and scrolls inside), **Wrap lines** / **Unwrap lines**, and in its ⋯ menu **Show** / **Hide line numbers**. Highlighted as you type with the kit's highlighter (`@parasolui/ui/code-highlight`) in the theme's `--parasol-code-syntax-*` colors; a token the caret is typing at the end of the block stays plain until the caret leaves. Line numbers are a gutter that is never selected or copied. An empty block says Code on the caret's line. Tab indents the selected lines (or puts spaces at the caret) and Shift+Tab outdents them; pasted tabs become spaces (not in a Makefile or Go). Code blocks and inline code are never spell-checked or autocorrected. The language is the block's `language`, the Markdown fence's info string as written (```` ```ts ````), so it round-trips; the list stores a name every fence reader knows (`typescript`, `python`). `codeBlocks` (PageEditor prop, or `createEditor`'s option) sets the app's defaults, for its Settings: `wrap` (on), `lineNumbers` (off), `collapsed` (off), `tabIndent` (on; off, Tab moves focus on) and `tabSize` (2). A block's own Wrap and Line numbers are null until someone presses them there, so a changed default reaches every block nobody touched; `setCodeDefaults(view, change)` changes them at runtime, with no undo step. On a read-only page the language is a label, and Copy, Wrap and Collapse still work (Wrap then only for the view).",
-			"import": "@parasolui/editor, @parasolui/editor/PageEditor.svelte",
+			"import": "@parasolui/editor, @parasolui/editor/page-editor",
 			"also": [
 				"setCodeDefaults",
 				"codeDefaultsOf",
@@ -1233,7 +1233,7 @@
 			"name": "find",
 			"group": "Page editor",
 			"summary": "Find and replace in a page, as Bifocal's (off by default: ⌘F stays the browser's). With PageEditor's `find`, ⌘F in the page opens a find bar at the top right of the page with the selected text, the caret in its field. Typing searches 80 ms after the last key; **Match Case**; the count (\"2 of 5\", **No results**); Enter and ⇧Enter step, and ⌘G and ⇧⌘G step from anywhere in the window while the bar shows (from the page they also select the match, so typing replaces it); the current match scrolls to the middle when it's out of sight. **Show Replace** opens a second row: **Replace** (Enter) keeps the marks of the text it replaces and goes on to the next, **Replace All** (⌘Enter) is one undo step. A match may cross marks (half-**bold**), never two blocks. The bar's buttons leave the focus where it was; Escape or **Close** gives the page its focus back with the current match selected. For an editor made with `createEditor`, add `findExtensions` after its own.",
-			"import": "@parasolui/editor, @parasolui/editor/PageEditor.svelte",
+			"import": "@parasolui/editor, @parasolui/editor/page-editor",
 			"also": [
 				"findBar",
 				"findExtensions",
@@ -1259,7 +1259,7 @@
 			"name": "tableTools",
 			"group": "Page editor",
 			"summary": "Table tools, from Bifocal's tables (off by default). Drag a row's or column's grip to move it: past a few pixels it's selected and a line shows where it goes; a press without a drag still opens the menu, Escape cancels. A **+** strip down a table's right edge adds a column and one along its bottom adds a row, the caret in the new cells; a table keeps room under it for the strip. The row menu gains **Move up** and **Move down**, the column menu **Move left**, **Move right**, **Sort A → Z** and **Sort Z → A** (a one-time sort of the rows by that column's text: numbers as numbers, empty cells last, the header row stays first). Each change is one undo step, and cells move whole, with their formatting and alignment. A table with merged cells doesn't move or sort. Markdown is the table's GFM pipe table as ever.",
-			"import": "@parasolui/editor, @parasolui/editor/PageEditor.svelte",
+			"import": "@parasolui/editor, @parasolui/editor/page-editor",
 			"also": [
 				"moveAxis",
 				"moveSelected",
@@ -1279,7 +1279,7 @@
 			"name": "toggleHeadings",
 			"group": "Page editor",
 			"summary": "Toggle headings, as Notion's (off by default): a toggle whose title is a Heading 1, 2 or 3, for sections that fold in a long post or an FAQ. **Toggle heading 1**, **2** and **3** in the `/` menu (on a toggle, they make its title that heading), or `> ` at the start of a heading; Backspace at the start of the title turns it back into the heading, its blocks under it. It is a toggle in every other way: the chevron, ⌘Enter, ⌘⌥T, and its open or closed state kept the toggle's way (not in the page; kept through moves, undo and a change of level). Markdown: `<details>` then `<summary><h2>Title</h2></summary>`, which GitHub draws as a heading that folds. Every editor reads, keeps and writes a toggle heading (the summary's `heading`, not saved while 0), with the option or without; the option adds the ways to make one.",
-			"import": "@parasolui/editor, @parasolui/editor/PageEditor.svelte",
+			"import": "@parasolui/editor, @parasolui/editor/page-editor",
 			"also": [
 				"toggleHeading",
 				"toggleHeadingLevel",
@@ -1296,7 +1296,7 @@
 			"name": "footnotes",
 			"group": "Page editor",
 			"summary": "Footnotes in a page (off by default; without it `[^1]` stays text). **Footnote** in the `/` menu and the format bar, or ⌘⇧8, puts a reference after the caret and the caret in its new note at the page's end; typing `[^label]` makes a reference (and an empty note), `[^label]: ` at a line's start makes the line that note. References show numbers in reading order, and number labels are renumbered to match in the same undo step (named labels are kept); a note nothing refers to is dimmed. Click a reference, or Enter on a selected one, to go to its note; the note's number, or ⌘⌥8, goes back. Notes are edited in place. Markdown: `text[^1]` and `[^1]: note`, the notes written last in their order.",
-			"import": "@parasolui/editor, @parasolui/editor/PageEditor.svelte",
+			"import": "@parasolui/editor, @parasolui/editor/page-editor",
 			"also": [
 				"insertFootnote",
 				"jumpFootnote",
@@ -1320,7 +1320,7 @@
 			"name": "emoji",
 			"group": "Page editor",
 			"summary": "The emoji picker on `:`, as Slack's and Notion's (off by default). `:` at a line's start or after a space opens a short list at the caret filtered by what follows (`:party`); never mid-word, so `10:30`, `https://` and `Note:` stay text, and a space straight after the `:` or two spaces close it. ↑ ↓ move, Enter or Tab picks, Escape closes it until the next `:`; the pick replaces `:query` as one undo step. The emoji and their names are the IconPicker's (`@parasolui/ui/icon-value`'s Emoji source, loaded when the browser is idle); `emoji={search}` hands the app's own `EmojiSearch`. For an editor made with `createEditor`, add `emojiExtensions`.",
-			"import": "@parasolui/editor, @parasolui/editor/PageEditor.svelte",
+			"import": "@parasolui/editor, @parasolui/editor/page-editor",
 			"also": [
 				"emojiExtensions",
 				"emojiMenu",
@@ -1348,7 +1348,7 @@
 			"name": "wordCount",
 			"group": "Page editor",
 			"summary": "A page's word count and the selection's (`{ words, selected }`), for `@parasolui/ui/writing`'s WritingStatus or a length target. PageEditor's `onwords` gets it at once and then at most every 100 ms after a change; `onWordCount(view, fn)` does the same for an editor with the `wordCount` extension. It never reads the whole page on a keystroke: each block's count is kept with the block, so only changed blocks are read again. Words are counted as Google Docs and Word count them (don't, well-known and 3.14 are one word each; each Chinese or Japanese character is one).",
-			"import": "@parasolui/editor, @parasolui/editor/PageEditor.svelte",
+			"import": "@parasolui/editor, @parasolui/editor/page-editor",
 			"also": [
 				"countWords",
 				"wordsIn",
@@ -1366,7 +1366,7 @@
 			"name": "PictureView",
 			"group": "Page editor",
 			"summary": "A picture in the page editor (in its preset): centred, resized from its side handles, a caption under it, the lightbox on double-click. It loads lazily and decodes off the main thread, and its space is kept before it loads when its size is known, so the text under it doesn't move: the app's `services.mediaPaths.size(src)` (`{ width, height }` in pixels, from its media library), else a width and height in its attribute block (`{width=800 height=600}`). `mediaPaths.srcset(src)` gives copies at other widths (`a-650.jpg 650w, a-1300.jpg 1300w`) for the browser to pick the one as wide as the picture shows (`sizes=\"auto, 100vw\"`). `pictureBar` (off by default; off, the lone Caption button as before) puts the kit's ActionBar in its corner, shown on hover or focus: **Caption** (while there is none), **Add alt text** / **Edit alt text** and **Download**. Alt text opens a flyout with the picture's alt text: Enter, Done or a click outside keeps it (one undo step, \"Alt text\"; `setPictureAlt(view, pos, alt)` does it in code), Escape leaves it. It's the Markdown's `![alt](src \"caption\")`, read and written with the caption as before. Download saves `mediaPaths.original(src)` when the app gives one (the page may load a smaller copy), else what the page loads. On a read-only page only Download works. A view of one's own is `new PictureView(node, view, getPos, paths, dress)`, `dress` giving the lightbox, tooltips and the bar (`bar(frame, control)`). A picture is resized as a percent of the page, except one whose attribute block gives its width in pixels (an imported page's `{align=right width=300}`): it stays in pixels, its height scaled with it (`setPicturePixels(view, pos, px)`; `withPixelWidth(block, px)` is the sum). A picture inside a line of text or inside a link (`[![alt](src)](href)`, an icon in a sentence) is the inline picture (`inline_image`): shown in the line (at its side with `align`), never resized or captioned, and read and written back as it came, its alt text, title and attribute block with it and the link around it as its link mark; HTML with a picture in a link (`<a href><img></a>`) reads the same way.",
-			"import": "@parasolui/editor, @parasolui/editor/PageEditor.svelte",
+			"import": "@parasolui/editor, @parasolui/editor/page-editor",
 			"also": [
 				"type PictureDress",
 				"type PictureBar",
@@ -1448,7 +1448,7 @@
 			"name": "setBrokenLinks",
 			"group": "Page editor",
 			"summary": "Links the app knows are broken (a post that's gone, a link its checker flagged), marked while writing instead of after publishing. `brokenLinks` (PageEditor, followed) or `setBrokenLinks(view, links)` takes address → why (`{ '/old-post/': 'No post at this address' }` or a Map; `''` says only Broken link), compared with the address as stored on the link. Each link to one gets a dotted underline in the destructive colour and a small icon after it whose tooltip (the kit's, through the `brokenLinkTip` option) says why; with `linkPreview` the card under the link says it too, beside Edit link. Decorations only: the document, its JSON, its Markdown and the undo history don't change, and links typed later to a broken address are marked too. `brokenReason(state, href)` reads it.",
-			"import": "@parasolui/editor, @parasolui/editor/PageEditor.svelte",
+			"import": "@parasolui/editor, @parasolui/editor/page-editor",
 			"also": [
 				"brokenReason",
 				"brokenLinksKey",
@@ -2480,7 +2480,10 @@
 				"ToasterStore",
 				"DEFAULT_DURATION",
 				"ACTION_MIN_DURATION",
+				"EXIT_MS",
 				"type ToastInput",
+				"type ToasterOptions",
+				"type ToastLink",
 				"type ToastItem",
 				"type ToastStatus",
 				"type ToastAction",
@@ -2543,13 +2546,15 @@
 			"import": "@parasolui/ui/code-block, @parasolui/ui/code-highlight",
 			"also": [
 				"COLLAPSE_HEIGHT",
+				"@parasolui/ui/code-block",
 				"highlightCode",
 				"highlightNow",
 				"grammarFor",
 				"codeLines",
 				"codeTokens",
 				"type CodeRun",
-				"type CodeToken"
+				"type CodeToken",
+				"@parasolui/ui/code-highlight"
 			],
 			"origin": "Parasol UI"
 		},
@@ -3060,21 +3065,7 @@
 			"summary": "The kit's number drags: drag a label or unit to change a number (`{@attach scrub(…)}`), Shift for round values, Cmd/Ctrl for a quarter of the speed, log scales.",
 			"import": "@parasolui/ui/pointer",
 			"also": [
-				"dragPoint",
-				"dragTravel",
-				"dragStep",
-				"scaleOf",
-				"logDrag",
-				"logRound",
-				"onStep",
-				"roundStep",
-				"fineStep",
-				"clamp",
-				"fine",
-				"snaps",
 				"modKey",
-				"FINE",
-				"LOG_SPAN_PX",
 				"type ScrubOptions",
 				"type DragKeys",
 				"type Scale",
@@ -3416,7 +3407,7 @@
 			"name": "tooltips",
 			"group": "Overlays and menus",
 			"summary": "The app's Show tooltips switch: `tooltips.enabled = false` turns off every tooltip (shellTooltip's and the Tooltip part's), for a Settings row; the app keeps the value. `tooltipAllowed(trigger)` says whether a tip may show now (the switch, the trigger's open menu, a window just come back to), for an app that draws its own.",
-			"import": "@parasolui/ui/desktop, @parasolui/ui/tooltip",
+			"import": "@parasolui/ui/tooltip",
 			"also": [
 				"tooltipAllowed",
 				"watchTooltipWindow"
@@ -3539,40 +3530,9 @@
 				"shownTone",
 				"toneAvailable",
 				"type Look",
-				"type LookOptions"
-			],
-			"origin": "Parasol UI"
-		},
-		{
-			"id": "part:worstshare",
-			"kind": "part",
-			"name": "worstShare",
-			"group": "Helpers",
-			"summary": "The contrast sums behind the look's backdrop levels: a backdrop's colors over the window, a see-through panel over that, and the least share of its contrast floor any text keeps. Tones: each tone's fill from the accent, the solver that picks its text (the theme's strongest text or its page color) and muted/subtle steps that keep their floors over the backdrop and a selected row, and `relight`, which keeps a backdrop at the tone's lightness. `look-levels.test.ts` runs it for every theme.",
-			"import": "@parasolui/ui/look",
-			"also": [
-				"parseColor",
-				"contrast",
-				"STRENGTHS",
-				"PANELS",
-				"TONES",
-				"toneFill",
-				"solveTone",
-				"relight",
-				"type Tone"
-			],
-			"origin": "Parasol UI"
-		},
-		{
-			"id": "part:lookstrengthcap",
-			"kind": "part",
-			"name": "lookStrengthCap",
-			"group": "Helpers",
-			"summary": "Generated: the strongest backdrop each theme allows behind each panel level, under a sidebar on the window, and on each tone (null: the tone is off in that theme) (`UPDATE_LOOK_LEVELS=1` on `look-levels.test.ts` rewrites it). `createLook` caps to it.",
-			"import": "@parasolui/ui/look",
-			"also": [
-				"lookStrengthCapOpenSidebar",
-				"lookToneCap"
+				"type LookOptions",
+				"type Tone",
+				"type Strength"
 			],
 			"origin": "Parasol UI"
 		},
@@ -3829,23 +3789,14 @@
 			"kind": "part",
 			"name": "ActionRegistry",
 			"group": "Helpers",
-			"summary": "Every command the app can run, described once: id, label, shortcuts (a symbol on its own, like `?`, matches whatever Shift it takes), when it's enabled. `keyWords` reads keys out (\"Command K\"). `handleKey` runs them from the window's keydown (not a key a part already handled, and ⌘Z left to a focused field and to the undo router; a bare key never runs in a field you type into, `inField`, which a checkbox, radio, range or button input isn't). `beforeFocus` gives an action its keys before the focused control hears them, through `handleKeyFirst` in the window's capture phase (`<svelte:window onkeydowncapture={(e) => actions.handleKeyFirst(e)} />`): Space plays from anywhere after a click on a button, tab, switch or track, as in Premiere and YouTube, the keyup taken too so the button doesn't click; never in a text field (unless `inFields`) or a dialog, menu or list, and Enter stays with a focused button and the arrows with a slider or list (`focusKeeps`). focus-fit keeps `data-focus-source` on pointer for a key a shortcut took, so the control clicked last shows no ring; CommandPalette lists them, with `provide` lists, `provideNoMatch` rows and the `aliases` / `context` options. `hue` (a categorical hue) colours its icon tile in the palette. An on/off command adds `labelNow` (\"Hide captions\" while they show) and everything a person reads uses `labelOf` (rule 94). An action on a data view's selected rows reads ViewHost's `selection().targets` (Data views). Rebinding: `macKeys` / `windowsKeys` are a platform's own defaults in place of `keys`; `useOverrides({ current })` says where rebound keys are kept (a `persisted(…, {}, { store: 'changes' })`, or the app's account), and an action's `keys` read back from the registry are the keys in force here, so the palette, menus and tooltips follow. `keysOf(a, platform)`, `defaultKeysOf`, `keySource` (custom, default, fallback, none), `setKeys` (`[]` clears), `resetKeys`, `resetAllKeys`, `hasOverrides`, `conflictsOf`, `actionWithKeys`; the `platform` option picks whose keys run (the host's by default). AltGr (Ctrl+Alt on European layouts) never runs a shortcut, and with Alt held a symbol matches by its physical key only, so a Ctrl+Alt+[ shortcut doesn't fire while someone types [ with AltGr+8.",
+			"summary": "Every command the app can run, described once: id, label, shortcuts (a symbol on its own, like `?`, matches whatever Shift it takes), when it's enabled. `keyWords` reads keys out (\"Command K\"). `handleKey` runs them from the window's keydown (not a key a part already handled, and ⌘Z left to a focused field and to the undo router; a bare key never runs in a field you type into, which a checkbox, radio, range or button input isn't). `beforeFocus` gives an action its keys before the focused control hears them, through `handleKeyFirst` in the window's capture phase (`<svelte:window onkeydowncapture={(e) => actions.handleKeyFirst(e)} />`): Space plays from anywhere after a click on a button, tab, switch or track, as in Premiere and YouTube, the keyup taken too so the button doesn't click; never in a text field (unless `inFields`) or a dialog, menu or list, and Enter stays with a focused button and the arrows with a slider or list. focus-fit keeps `data-focus-source` on pointer for a key a shortcut took, so the control clicked last shows no ring; CommandPalette lists them, with `provide` lists, `provideNoMatch` rows and the `aliases` / `context` options. `hue` (a categorical hue) colours its icon tile in the palette. An on/off command adds `labelNow` (\"Hide captions\" while they show) and everything a person reads uses `labelOf` (rule 94). An action on a data view's selected rows reads ViewHost's `selection().targets` (Data views). Rebinding: `macKeys` / `windowsKeys` are a platform's own defaults in place of `keys`; `useOverrides({ current })` says where rebound keys are kept (a `persisted(…, {}, { store: 'changes' })`, or the app's account), and an action's `keys` read back from the registry are the keys in force here, so the palette, menus and tooltips follow. `keysOf(a, platform)`, `defaultKeysOf`, `keySource` (custom, default, fallback, none), `setKeys` (`[]` clears), `resetKeys`, `resetAllKeys`, `hasOverrides`, `conflictsOf`, `actionWithKeys`; the `platform` option picks whose keys run (the host's by default). AltGr (Ctrl+Alt on European layouts) never runs a shortcut, and with Alt held a symbol matches by its physical key only, so a Ctrl+Alt+[ shortcut doesn't fire while someone types [ with AltGr+8.",
 			"import": "@parasolui/ui/actions",
 			"also": [
 				"matchesKey",
 				"formatKey",
 				"bindingKeys",
 				"keyWords",
-				"keySearchText",
-				"inField",
-				"focusKeeps",
-				"TEXT_FIELD",
-				"ACTIVATES",
-				"ARROW_OWNERS",
-				"OVERLAY",
 				"labelOf",
-				"isAltGr",
-				"normalBinding",
 				"hostPlatform",
 				"type Action",
 				"type Item",
@@ -4083,7 +4034,8 @@
 			"summary": "Fade a list's clipped ends; scroll a row into view with its neighbor peeking (rule 20).",
 			"import": "@parasolui/ui/list",
 			"also": [
-				"revealRow"
+				"revealRow",
+				"LIST_FADE_PX"
 			],
 			"origin": "Parasol UI"
 		},
@@ -4136,6 +4088,7 @@
 			"also": [
 				"listboxProps",
 				"optionProps",
+				"groupProps",
 				"listKeyMove",
 				"moveIndex"
 			],
@@ -4185,6 +4138,7 @@
 			"summary": "Make the rest of the page inert behind an overlay (rule 29).",
 			"import": "@parasolui/ui/a11y",
 			"also": [
+				"inertSiblings",
 				"pageModal"
 			],
 			"origin": "Parasol UI"
@@ -4296,7 +4250,7 @@
 			"name": "humanize",
 			"group": "Helpers",
 			"summary": "A slug as words (`mr-mime` → \"Mr Mime\"); counts and \"4 of 1,351\" positions through one formatter (rule 47).",
-			"import": "@parasolui/ui/text (also @parasolui/ui/desktop)",
+			"import": "@parasolui/ui/text",
 			"also": [
 				"formatCount",
 				"formatOf"
@@ -4349,8 +4303,11 @@
 			"name": "SHADCN_TOKENS",
 			"group": "Helpers",
 			"summary": "The shadcn color names the kit maps to its own tokens.",
-			"import": "@parasolui/ui/utils",
-			"also": [],
+			"import": "@parasolui/ui/shadcn-tokens",
+			"also": [
+				"SHADCN_TOKEN_NAMES",
+				"type ShadcnToken"
+			],
 			"origin": "Parasol UI"
 		},
 		{
@@ -4359,11 +4316,29 @@
 			"name": "parasolPortalTo",
 			"group": "Helpers",
 			"summary": "The kit's own plumbing; you won't need them in an app.",
-			"import": "@parasolui/ui/overlay, @parasolui/ui/overlay, @parasolui/ui/overlay, @parasolui/ui/overlay",
+			"import": "@parasolui/ui/overlay",
 			"also": [
 				"openMenu",
 				"kitRoom",
 				"modalRoom"
+			],
+			"origin": "Parasol UI"
+		},
+		{
+			"id": "part:menusurfaceclass",
+			"kind": "part",
+			"name": "menuSurfaceClass",
+			"group": "Helpers",
+			"summary": "The kit menu's classes, for a menu-like surface an app draws itself. A list that scrolls inside a surface with fixed parts takes `menuScrollClass`, the surface adds `menuSplitSurfaceClass`, and each fixed part takes `menuPartClass` (rule 10).",
+			"import": "@parasolui/ui/overlay",
+			"also": [
+				"menuItemClass",
+				"menuLabelClass",
+				"menuShortcutClass",
+				"menuActionTextClass",
+				"menuScrollClass",
+				"menuSplitSurfaceClass",
+				"menuPartClass"
 			],
 			"origin": "Parasol UI"
 		},
@@ -4429,7 +4404,7 @@
 			"kind": "part",
 			"name": "defineFlag",
 			"group": "Dev tools",
-			"summary": "Feature flags: an app names each flag once (`defineFlag({ id, title, description, default })`) and reads it anywhere with `flag(id)`, which is reactive. A value comes from the address first (`?flags=a,-b`, this page load only), then this browser (`setFlag`, kept in localStorage and shared by the app's open windows), then the default. In a production build a flag is its default unless it is marked `ship: true`. `flagsLink(href)` is a link that carries this browser's overrides. The kit's own flourishes are switched the same way from `@parasolui/ui/flourish`: `flag('<id>')` reads one, `setFlourishFlags` overrides them for a preview.",
+			"summary": "Feature flags: an app names each flag once (`defineFlag({ id, title, description, default })`) and reads it anywhere with `flag(id)`, which is reactive. A value comes from the address first (`?flags=a,-b`, this page load only), then this browser (`setFlag`, kept in localStorage and shared by the app's open windows), then the default. In a production build a flag is its default unless it is marked `ship: true`. `flagsLink(href)` is a link that carries this browser's overrides. The kit's own flourishes are switched the same way from `@parasolui/ui/flourish`: `flourishOn('<id>')` reads one, `setFlourishFlags` overrides them for a preview.",
 			"import": "@parasolui/ui/flags",
 			"also": [
 				"flag",

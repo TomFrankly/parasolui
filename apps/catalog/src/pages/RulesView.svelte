@@ -5,7 +5,7 @@
 -->
 <script lang="ts">
 	import { ViewHost } from '@parasolui/views'
-	import { formatOf } from '@parasolui/ui/desktop'
+	import { formatOf } from '@parasolui/ui/text'
 	import { byId } from '../catalog'
 	import { rulesSource, rulesView } from '../rules-view.svelte'
 	import { ui } from '../ui.svelte'

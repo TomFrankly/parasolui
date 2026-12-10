@@ -1,7 +1,7 @@
 <!-- SHADCN_TOKENS: every CSS variable the shadcn components read, with its value in the theme on screen. -->
 <script lang="ts">
 	import { formatCount } from '@parasolui/ui/text'
-	import { SHADCN_TOKENS } from '@parasolui/ui/utils'
+	import { SHADCN_TOKENS } from '@parasolui/ui/shadcn-tokens'
 	import { scrollStop } from '@parasolui/ui/desktop'
 	import Code from '../../example/Code.svelte'
 
@@ -27,7 +27,7 @@
 	</div>
 	<p class="m-0 text-label text-muted-foreground">The {formatCount(SHADCN_TOKENS.length)} variables, each with what it paints. Scroll the table; change the theme and the swatches follow. Reach for the list when you build a tool that shows or overrides them, such as a theme editor. In a component you just write <code>var(--primary)</code>.</p>
 	<Code
-		code={`import { SHADCN_TOKENS } from '@parasolui/ui/utils'
+		code={`import { SHADCN_TOKENS } from '@parasolui/ui/shadcn-tokens'
 
 for (const { name, use, kind } of SHADCN_TOKENS) {
 	// '--primary', 'Default button, badge, …', 'color'

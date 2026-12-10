@@ -1,6 +1,6 @@
 import { readdirSync } from 'node:fs'
 import { expect, type Page } from '@playwright/test'
-import { themes } from '../../../packages/tokens/generated/themes'
+import { themes } from '@parasolui/tokens/themes'
 
 // What the specs that visit every example alone (#/solo/<id>) share: the ids, and how to find
 // what an example opens.

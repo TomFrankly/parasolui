@@ -5,7 +5,7 @@
 <script lang="ts">
 	import { themeInfo, type Theme } from '@parasolui/tokens/themes'
 	import { SegmentedControl } from '@parasolui/ui/desktop'
-	import { parseColor, toOklch } from '../../../../../packages/tokens/build/theme/color'
+	import { parseColor, toOklch } from '@parasolui/tokens/color'
 	import Compare from '../../example/Compare.svelte'
 	import { hexIn } from '../../checks.svelte'
 

@@ -1,7 +1,8 @@
 <!-- tooltips: the app's Show tooltips switch, and a ⋯ whose tip stays away while its menu is open. -->
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
-	import { SettingRow, shellTooltip, tooltips } from '@parasolui/ui/desktop'
+	import { SettingRow, shellTooltip } from '@parasolui/ui/desktop'
+	import { tooltips } from '@parasolui/ui/tooltip'
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
 	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Switch } from '@parasolui/ui/switch'

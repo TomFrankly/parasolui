@@ -5,7 +5,7 @@ import Fixture from './roving-kit.fixture.test.svelte'
 import { setKitHost } from '../host'
 
 setKitHost({ os: () => 'mac', animationDuration: () => 0 })
-vi.mock('../flourish/flag.svelte', () => ({ flag: () => false }))
+vi.mock('../flourish/flag.svelte', () => ({ flourishOn: () => false }))
 
 afterEach(cleanup)
 

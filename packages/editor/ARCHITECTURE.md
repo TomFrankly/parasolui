@@ -16,7 +16,7 @@ src/
   ui/           Svelte and DOM: PageEditor, PagePreview, the menus and bars, the image and mention views
   presets/      lists of extensions: `page` (the document), `page-editor` (page + ui views), later `field`, `docs`, …
   markdown/     Markdown in and out, run by the extensions' rules; rules for nodes still to come (nodes/)
-  compat/       the old subpath modules (`/schema`, `/markdownPaste`, `/media`), re-exported over the new code
+  compat/       the old subpath modules (`/schema`, `/markdown-paste`, `/media`), re-exported over the new code
   testing/      the test harness (doc builders, keys, paste) shared by every test
   behaviour/    the behaviour spec: tests that cross extensions
   bench/        the long-page benchmark: pages of any size, and the steps it times
@@ -849,8 +849,8 @@ What's left is mostly the browser laying a long page out again after a block is 
 ## Public API
 
 `index.ts` keeps every export it had before the restructure, and these subpaths keep working for
-current apps: `@parasolui/editor/PageEditor.svelte`, `/PagePreview.svelte`, `/styles/editor.css`,
-`/schema`, `/markdownPaste`, `/media`, `/mention-core`, `/preview`, `/markdown` and
+current apps: `@parasolui/editor/page-editor`, `/PagePreview.svelte`, `/styles/editor.css`,
+`/schema`, `/markdown-paste`, `/media`, `/mention-core`, `/preview`, `/markdown` and
 `/bench` (the long-page benchmark). `schema` is the `page`
 preset's schema. The old `./*` wildcard is gone; these are the only subpaths.
 

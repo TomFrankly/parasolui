@@ -8,6 +8,7 @@
 		"./native": "./generated/native.ts",
 		"./themes": "./generated/themes.ts",
 		"./checks": "./build/theme/checks.ts",
+		"./color": "./build/theme/color.ts",
 		"./css": "./generated/tokens.css",
 		"./base.css": "./generated/base.css",
 		"./themes/*.css": "./generated/themes/*.css",

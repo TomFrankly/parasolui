@@ -11,7 +11,7 @@
  * Call it in a layout's script. Reduced motion and no Web Animations: nothing moves.
  */
 import { tick, untrack } from 'svelte'
-import { flag } from '@parasolui/ui/flourish'
+import { flourishOn } from '@parasolui/ui/flourish'
 import { playReorder, snapshotItems, staggerIn } from '@parasolui/ui/motion'
 import type { ViewModel } from '../view-model.svelte'
 
@@ -29,7 +29,7 @@ export function layoutMotion(
 		if (was === null || was === now) return
 		untrack(() => {
 			const el = root()
-			if (!el || !flag('flip-reorder')) return
+			if (!el || !flourishOn('flip-reorder')) return
 			const snap = snapshotItems(el)
 			void tick().then(() => playReorder(el, snap))
 		})
@@ -40,7 +40,7 @@ export function layoutMotion(
 		const el = root()
 		if (!stagger || !el || staggered) return
 		staggered = true
-		if (!untrack(() => flag('stagger'))) return
+		if (!untrack(() => flourishOn('stagger'))) return
 		void tick().then(() => staggerIn(el))
 	})
 }

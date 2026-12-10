@@ -4,7 +4,7 @@
  * them. Read from the source with TypeScript's parser, nothing run. entries.test.ts holds the rules.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { dirname, join, relative, resolve } from 'node:path'
+import { dirname, join, relative, resolve, sep } from 'node:path'
 import ts from 'typescript'
 
 /** @typedef {{ dir: string, name: string, exports: Record<string, string>, sideEffects: unknown }} Pkg */
@@ -17,8 +17,11 @@ export function packagesOf(root) {
 			const pkg = JSON.parse(readFileSync(join(root, 'packages', d, 'package.json'), 'utf8'))
 			return { dir: join(root, 'packages', d), name: pkg.name, exports: typeof pkg.exports === 'string' ? { '.': pkg.exports } : pkg.exports ?? {}, sideEffects: pkg.sideEffects }
 		})
-		.sort((a, b) => a.name.localeCompare(b.name))
+		.sort((a, b) => byCodePoint(a.name, b.name))
 }
+
+/** Sorts by code point, the same on every machine (`localeCompare` follows the OS locale). @param {string} a @param {string} b */
+export const byCodePoint = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
 
 /** The file a relative import names, as Vite resolves it here. @param {string} from @param {string} spec */
 export function resolveRelative(from, spec) {
@@ -95,7 +98,7 @@ export function exportedNames(file, seen = new Set()) {
 			else if ((ts.isFunctionDeclaration(s) || ts.isClassDeclaration(s) || ts.isEnumDeclaration(s) || ts.isModuleDeclaration(s)) && s.name) add(s.name.text, false)
 		}
 	}
-	return [...names].sort((a, b) => a.replace(/^type /, '').localeCompare(b.replace(/^type /, '')) || a.localeCompare(b))
+	return [...names].sort((a, b) => byCodePoint(a.replace(/^type /, ''), b.replace(/^type /, '')) || byCodePoint(a, b))
 }
 
 /** @param {ts.BindingName} name @returns {string[]} */
@@ -224,25 +227,44 @@ export function repoFiles(root) {
 /** A whole quoted `@parasolui/<pkg>/<path>` (with an optional `?query`); a placeholder like `<name>` or `${x}` isn't one. */
 const SPEC = /(?<=['"`])@parasolui\/([a-z-]+)((?:\/[\w.@-]+)*)(?:\?[\w&=.-]*)?(?=['"`])/g
 
+/** A relative module path in an import, a dynamic import or a CSS `@import`. */
+const RELATIVE = /(?:\bfrom\s*|\bimport\s*\(?\s*|@import\s+(?:url\()?)['"](\.{1,2}\/[^'"]+)['"]/g
+const CODE = /\.(ts|js|mjs|svelte|css)$/
+/** What comes before a module name an import loads. */
+const IMPORTED = /(?:\bfrom|\bimport|\bimport\(|\bmock\(|\brequire\(|@import)\s*$/
+
 /**
- * Every `@parasolui/<pkg>/<path>` in the repo that the package's `exports` doesn't name. A line
- * that means one on purpose (a test's made-up entry) carries `entry-ok: <reason>`.
+ * Every import in the repo that reaches past a package's entries: an `@parasolui/<pkg>/<path>` its
+ * `exports` doesn't name, a bare `@parasolui/<pkg>` when it has no `.` entry, and a relative path
+ * from outside a package into it. A line that means one on purpose (a test's made-up entry)
+ * carries `entry-ok: <reason>`.
  * @param {string} root @param {Pkg[]} pkgs @returns {{ file: string, line: number, spec: string }[]}
  */
 export function deepImports(root, pkgs) {
 	const byName = new Map(pkgs.map((p) => [p.name, p]))
+	/** @param {string} path @returns {Pkg | undefined} */
+	const packageOf = (path) => pkgs.find((p) => path === p.dir || path.startsWith(p.dir + sep))
 	/** @type {{ file: string, line: number, spec: string }[]} */
 	const out = []
 	for (const file of repoFiles(root)) {
 		const text = readFileSync(file, 'utf8')
-		if (!text.includes('@parasolui/')) continue
-		const lines = text.split('\n')
-		lines.forEach((line, i) => {
-			if (!line.includes('@parasolui/') || /\bentry-ok:/.test(line)) return
+		const code = CODE.test(file)
+		if (!text.includes('@parasolui/') && !(code && text.includes('../'))) continue
+		const own = packageOf(file)
+		text.split('\n').forEach((line, i) => {
+			if (/\bentry-ok:/.test(line)) return
+			const found = (/** @type {string} */ spec) => out.push({ file: relative(root, file), line: i + 1, spec })
 			for (const m of line.matchAll(SPEC)) {
 				const pkg = byName.get(`@parasolui/${m[1]}`)
-				if (!pkg || !m[2]) continue
-				if (!exportFor(pkg.exports, `.${m[2]}`)) out.push({ file: relative(root, file), line: i + 1, spec: m[0] })
+				if (!pkg) continue
+				// A bare package name is an import only where code loads it, in quotes (a dependency list or prose names it too).
+				if (!m[2] && (line[(m.index ?? 1) - 1] === '`' || !IMPORTED.test(line.slice(0, (m.index ?? 1) - 1)))) continue
+				if (!exportFor(pkg.exports, m[2] ? `.${m[2]}` : '.')) found(m[0])
+			}
+			if (!code) return
+			for (const m of line.matchAll(RELATIVE)) {
+				const into = packageOf(resolve(dirname(file), m[1]))
+				if (into && into !== own) found(m[1])
 			}
 		})
 	}

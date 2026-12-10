@@ -5,7 +5,7 @@
 	import { RowWindow } from '@parasolui/ui/list'
 	import { FindBar } from '@parasolui/ui/find-bar'
 	import { Button } from '@parasolui/ui/button'
-	import { formatCount } from '@parasolui/ui/desktop'
+	import { formatCount } from '@parasolui/ui/text'
 
 	const WORDS = 'the quick brown fox jumps over a lazy dog while seven bright owls watch from the old oak tree near the river'.split(' ')
 	const lines = Array.from({ length: 2000 }, (_, i) => {

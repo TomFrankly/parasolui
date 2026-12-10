@@ -1,6 +1,6 @@
 <!-- Rule 2 broken on purpose: text in raw greys and at an opacity, measured on the theme's page. -->
 <script lang="ts">
-	import { contrast, mix, parseColor } from '../../../../../packages/tokens/build/theme/color'
+	import { contrast, mix, parseColor } from '@parasolui/tokens/color'
 	import { hexIn } from '../../checks.svelte'
 	import { theme } from '../../theme.svelte'
 

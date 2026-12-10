@@ -1,6 +1,7 @@
 <!-- SearchField filtering a page of settings: no list to drive, only a value. -->
 <script lang="ts">
-	import { EmptyState, SearchField, SettingRow, formatOf } from '@parasolui/ui/desktop'
+	import { EmptyState, SearchField, SettingRow } from '@parasolui/ui/desktop'
+	import { formatOf } from '@parasolui/ui/text'
 	import { Switch } from '@parasolui/ui/switch'
 
 	let settings = $state([

@@ -25,8 +25,8 @@ import { transformSync } from 'esbuild'
 import { readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { EXAMPLES } from '../../../packages/checks/src/examples.mjs'
-import { LINTS } from '../../../packages/checks/src/lints.mjs'
+import { EXAMPLES } from '@parasolui/checks/examples'
+import { LINTS } from '@parasolui/checks/lints'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const repo = resolve(here, '../../..')

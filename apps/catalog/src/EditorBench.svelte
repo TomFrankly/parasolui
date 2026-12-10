@@ -13,7 +13,7 @@
 -->
 <script lang="ts">
 	import { tick } from 'svelte'
-	import PageEditor from '@parasolui/editor/PageEditor.svelte'
+	import PageEditor from '@parasolui/editor/page-editor'
 	import { benchDoc, runEditorBench, timing, type Timing } from '@parasolui/editor/bench'
 	import { Button } from '@parasolui/ui/button'
 	import { DesktopShell, SegmentedControl } from '@parasolui/ui/desktop'

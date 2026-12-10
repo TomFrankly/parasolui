@@ -17,7 +17,7 @@
  *   or close happens at once, as before.
  */
 import { tick } from 'svelte'
-import { flag } from '@parasolui/ui/flourish'
+import { flourishOn } from '@parasolui/ui/flourish'
 import { SWAP_CLASS, swapLayout } from '@parasolui/ui/motion'
 import type { OpenAs, ViewModel } from '../view-model.svelte'
 
@@ -66,7 +66,7 @@ export function openMorph(
 	return (update, id, as, opening) => {
 		const rowEl = () => vm.root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`)
 		const from = opening ? rowEl() : page()
-		if (!flag('view-transition') || !when(as) || !onScreen(from) || !from) return update()
+		if (!flourishOn('view-transition') || !when(as) || !onScreen(from) || !from) return update()
 		const doc = from.ownerDocument
 		adoptStyles(doc)
 		let named: Element | null | undefined = from

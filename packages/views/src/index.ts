@@ -62,7 +62,7 @@ export { fieldKinds, kindOf, type FieldCellProps, type FieldEditorMove, type Fie
 export { addChoices, type AddChoice } from './parts/field-ui'
 export { default as DetailValue } from './parts/DetailValue.svelte'
 export { details, detail, hueOf, keyLabel, type Detail, type DetailProperty, type DetailTag } from './parts/details'
-export { ViewModel, type CardCover, type FieldMenuItem, type FormulaEditorFor, type MenuAt, type RowMenuFor, type ScopeChip, type SortOnceScope, type ViewSelection } from './view-model.svelte'
+export { ViewModel, type Arrow, type CardCover, type FillStretch, type OpenAs, type Panel as ViewPanel, type SettingsPage as ViewSettingsPage, type FieldMenuItem, type FormulaEditorFor, type MenuAt, type RowMenuFor, type ScopeChip, type SortOnceScope, type ViewSelection } from './view-model.svelte'
 export { RowAddress, ViewAddress, type AddressHistory, type AddressedViews } from './address.svelte'
 export { Selection } from './selection.svelte'
 export { MemorySource, type MemoryRow, type MemorySourceOptions } from './sources/memory.svelte'

@@ -37,7 +37,7 @@
 	import ParasolIcon from '../../icon.svelte'
 	import * as DropdownMenu from '../dropdown-menu'
 	import { shellTooltip } from '../../desktop/shellTooltip.svelte'
-	import { flag } from '../../flourish/flag.svelte'
+	import { flourishOn } from '../../flourish/flag.svelte'
 	import { slidePill, type PillKind } from '../toggle-group/slide'
 	import { fitTabs, stepTab } from './tabs-logic'
 	import { fadeMask, revealItem, scrollEdges, wheelSideways } from './strip-scroll'
@@ -122,7 +122,7 @@
 	$effect(() => {
 		if (!list) return
 		void look
-		return slidePill(list, PILL, { pill: flag('sliding-tabs') })
+		return slidePill(list, PILL, { pill: flourishOn('sliding-tabs') })
 	})
 
 	// ---- scroll: the open tab in view, fades at the sides with more ----

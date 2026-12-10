@@ -1,6 +1,6 @@
 <!-- Rule 81: a page of blocks. Press in the margin beside or under the text and drag a box: every block it touches is selected. Then try ↑ ↓, ⇧↓, Backspace and ⌘Z. Each block has a grip beside it (on hover, or beside the caret): drag it to move the block (or every selected block), click it or press ⌘/ for the block's menu, ⌥⇧↑ ⌥⇧↓ move it. Hover the edge of the divider for a + line that adds a paragraph there. Copied list rows paste into other apps as nested lists. -->
 <script lang="ts">
-	import PageEditor from '@parasolui/editor/PageEditor.svelte'
+	import PageEditor from '@parasolui/editor/page-editor'
 
 	const p = (text: string) => ({ type: 'paragraph', content: [{ type: 'text', text }] })
 	const row = (text: string, depth = 0) => ({ type: 'flat_list_item', attrs: { kind: 'bullet', depth }, content: [{ type: 'text', text }] })

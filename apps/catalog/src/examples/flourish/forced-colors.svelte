@@ -4,11 +4,11 @@
 	import { RecordCard } from '@parasolui/ui/record-card'
 	import { Switch } from '@parasolui/ui/switch'
 	import { Tabs, TabsList, TabsTrigger } from '@parasolui/ui/tabs'
-	import { forcedColorsCss } from '../../../../../packages/tokens/build/css'
+	import tokensCss from '@parasolui/tokens/css?raw'
 
 	// The block as tokens.css ships it, without its media query (a page can't turn forced colours on), kept to this
 	// box. Forced colours repaint every fill as Canvas and drop shadows; the first rule does that here.
-	const inner = forcedColorsCss().replace(/^[\s\S]*?@media \(forced-colors: active\) \{/, '').replace(/\}\s*$/, '')
+	const inner = /\n@media \(forced-colors: active\) \{\n([\s\S]*?)\n\}\n/.exec(tokensCss)?.[1] ?? ''
 	const REPAINT = `@scope ([data-flourish-scene='forced-colors']) {
 		:scope, :scope * { background: Canvas !important; color: CanvasText !important; border-color: CanvasText !important; box-shadow: none !important; }
 	}`

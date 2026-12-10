@@ -16,7 +16,7 @@
 	import { TableOfContentsMenu } from '@parasolui/ui/table-of-contents'
 	import { EmptyState, MenuButton, SidebarToggle, shellTooltip } from '@parasolui/ui/desktop'
 	import { iconSources } from '@parasolui/ui/icon-value'
-	import PageEditor from '@parasolui/editor/PageEditor.svelte'
+	import PageEditor from '@parasolui/editor/page-editor'
 	import { PageShell } from '@parasolui/views'
 	import { setMentionSource } from '@parasolui/editor'
 	import { pages } from '../wiki/pages.svelte'

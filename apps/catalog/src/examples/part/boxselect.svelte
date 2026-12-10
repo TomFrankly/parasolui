@@ -3,7 +3,7 @@
      list scrolls. ⇧ adds to the selection; a click without a drag clears it. -->
 <script lang="ts">
 	import { RowWindow, boxSelect } from '@parasolui/ui/list'
-	import { formatCount } from '@parasolui/ui/desktop'
+	import { formatCount } from '@parasolui/ui/text'
 
 	const rows = Array.from({ length: 1000 }, (_, i) => ({ key: `r${i}`, n: i + 1 }))
 	const ids = rows.map((r) => r.key)
