@@ -13,7 +13,7 @@
       {#snippet actions()}
         <BarButton icon="lucide:download" label="Download invoices" short="Download" />
         <BarButton icon="lucide:sparkles" label="Upgrade" variant="default" primary />
-        <BarButton icon="lucide:reply" label="Reply" keys="R" />
+        <BarButton icon="lucide:pencil" label="Rename" keys="F2" />
       {/snippet}
     </PageHeader>
 -->
