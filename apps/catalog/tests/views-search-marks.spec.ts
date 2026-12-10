@@ -7,8 +7,8 @@ import { expect, test, type Page } from '@playwright/test'
 /** The text of each marked range, and which row it's in. */
 const marks = (page: Page) =>
 	page.evaluate(() => {
-		const h = (CSS as unknown as { highlights: Map<string, Set<Range>> }).highlights.get('parasol-search-match')
-		return h ? [...h].map((r) => ({ text: r.toString(), row: (r.startContainer.parentElement?.closest('[data-row-id]') as HTMLElement | null)?.dataset.rowId ?? '' })) : []
+		const h = (CSS as unknown as { highlights: Map<string, Set<AbstractRange>> }).highlights.get('parasol-search-match')
+		return h ? [...h].map((r) => ({ text: (r.startContainer.nodeValue ?? '').slice(r.startOffset, r.endOffset), row: (r.startContainer.parentElement?.closest('[data-row-id]') as HTMLElement | null)?.dataset.rowId ?? '', open: !!r.startContainer.parentElement?.closest('[data-testid=open-row], [data-testid=open-item]') })) : []
 	})
 
 for (const kind of ['table', 'list', 'gallery', 'board']) {
@@ -27,6 +27,11 @@ for (const kind of ['table', 'list', 'gallery', 'board']) {
 
 		await page.getByRole('searchbox').fill('silver')
 		await expect.poll(async () => (await marks(page)).map((m) => m.text.toLowerCase())).toContain('silver')
+		// The title's Open button isn't the row's text: "o" is marked in "Work", never in "Open".
+		await page.getByRole('searchbox').fill('o')
+		await expect.poll(async () => (await marks(page)).length).toBeGreaterThan(0)
+		expect((await marks(page)).filter((m) => m.open)).toEqual([])
+		if (kind === 'table') expect(await page.locator('[data-testid=open-row]').count()).toBeGreaterThan(0)
 		await page.getByRole('searchbox').fill('')
 		await expect.poll(async () => (await marks(page)).length).toBe(0)
 	})

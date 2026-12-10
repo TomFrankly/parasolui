@@ -12,15 +12,15 @@
 import type { Attachment } from 'svelte/attachments'
 
 export const SEARCH_MATCH_HIGHLIGHT = 'parasol-search-match'
-/** On an element inside an item whose text isn't the row's (a table row's number): its text is never marked. */
+/** On an element inside an item whose text isn't the row's (a table row's number, the title's Open button): its text is never marked. */
 export const SEARCH_SKIP_ATTR = 'data-search-skip'
 
 type HighlightRegistry = { set(name: string, h: unknown): void; delete(name: string): void }
 const registry = (): HighlightRegistry | undefined => (globalThis.CSS as unknown as { highlights?: HighlightRegistry } | undefined)?.highlights
-const HighlightCtor = (): (new (...ranges: Range[]) => unknown) | undefined => (globalThis as unknown as { Highlight?: new (...ranges: Range[]) => unknown }).Highlight
+const HighlightCtor = (): (new (...ranges: AbstractRange[]) => unknown) | undefined => (globalThis as unknown as { Highlight?: new (...ranges: AbstractRange[]) => unknown }).Highlight
 
 /** Each view's marks: the page has one highlight of this name, so every view on it shares it. */
-const marks = new Map<Element, Range[]>()
+const marks = new Map<Element, AbstractRange[]>()
 function publish() {
 	const highlights = registry()
 	const Ctor = HighlightCtor()
@@ -31,8 +31,8 @@ function publish() {
 }
 
 /** Where `q` (lowercase) is in the text of `root`'s drawn items, any case. */
-export function matchRanges(root: Element, q: string): Range[] {
-	const out: Range[] = []
+export function matchRanges(root: Element, q: string): AbstractRange[] {
+	const out: AbstractRange[] = []
 	if (!q) return out
 	const doc = root.ownerDocument
 	for (const item of root.querySelectorAll('[data-row-id]')) {
@@ -49,10 +49,8 @@ export function matchRanges(root: Element, q: string): Range[] {
 			// A letter whose lowercase is longer (İ) would put the marks off by one: that text goes unmarked.
 			if (text.length !== raw.length) continue
 			for (let at = text.indexOf(q); at >= 0; at = text.indexOf(q, at + q.length)) {
-				const range = doc.createRange()
-				range.setStart(node, at)
-				range.setEnd(node, at + q.length)
-				out.push(range)
+				// A static range: the browser keeps a live one up to date on every change to the page, which made scrolling with a search several times slower.
+				out.push(new StaticRange({ startContainer: node, startOffset: at, endContainer: node, endOffset: at + q.length }))
 			}
 		}
 	}

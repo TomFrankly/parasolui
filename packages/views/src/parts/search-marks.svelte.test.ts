@@ -15,7 +15,8 @@ function root() {
 	document.body.append(el)
 	return el
 }
-const marked = (ranges: Range[]) => ranges.map((r) => `${(r.startContainer.parentElement as HTMLElement).closest('[data-row-id]')!.getAttribute('data-row-id')}:${r.toString()}`)
+const textOf = (r: AbstractRange) => (r.startContainer.nodeValue ?? '').slice(r.startOffset, r.endOffset)
+const marked = (ranges: AbstractRange[]) => ranges.map((r) => `${(r.startContainer.parentElement as HTMLElement).closest('[data-row-id]')!.getAttribute('data-row-id')}:${textOf(r)}`)
 
 afterEach(() => {
 	document.body.innerHTML = ''
@@ -39,15 +40,15 @@ describe('matchRanges', () => {
 })
 
 describe('searchMarks', () => {
-	let registry: Map<string, { ranges: Range[] }>
+	let registry: Map<string, { ranges: AbstractRange[] }>
 	beforeEach(() => {
 		registry = new Map()
 		vi.stubGlobal('CSS', { highlights: registry })
 		vi.stubGlobal(
 			'Highlight',
 			class {
-				ranges: Range[]
-				constructor(...ranges: Range[]) {
+				ranges: AbstractRange[]
+				constructor(...ranges: AbstractRange[]) {
 					this.ranges = ranges
 				}
 			},
@@ -56,7 +57,7 @@ describe('searchMarks', () => {
 		vi.stubGlobal('cancelAnimationFrame', (h: number) => clearTimeout(h))
 	})
 	const frame = () => new Promise((r) => setTimeout(r, 5))
-	const texts = () => registry.get(SEARCH_MATCH_HIGHLIGHT)?.ranges.map((r) => r.toString()) ?? []
+	const texts = () => registry.get(SEARCH_MATCH_HIGHLIGHT)?.ranges.map(textOf) ?? []
 
 	it('marks the search while it is set, follows the items drawn, and lets go when it ends', async () => {
 		const el = root()
