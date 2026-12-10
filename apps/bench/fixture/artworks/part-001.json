@@ -8,7 +8,8 @@
 					"src": "./data/media/artworks/large/111628.webp",
 					"thumb": "./data/media/artworks/thumb/111628.webp",
 					"width": 800,
-					"height": 600
+					"height": 600,
+					"color": "#8a7560"
 				},
 				"artists": [
 					"person:Q203401"

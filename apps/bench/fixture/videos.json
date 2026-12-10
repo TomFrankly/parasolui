@@ -23,7 +23,8 @@
 					"src": "./data/media/videos/large/jNQXAC9IVRw.webp",
 					"thumb": "./data/media/videos/thumb/jNQXAC9IVRw.webp",
 					"width": 800,
-					"height": 600
+					"height": 600,
+					"color": "#8a7560"
 				},
 				"youtubeId": "jNQXAC9IVRw",
 				"link": "https://www.youtube.com/watch?v=jNQXAC9IVRw",
@@ -57,7 +58,8 @@
 					"src": "./data/media/videos/large/dQw4w9WgXcQ.webp",
 					"thumb": "./data/media/videos/thumb/dQw4w9WgXcQ.webp",
 					"width": 800,
-					"height": 600
+					"height": 600,
+					"color": "#8a7560"
 				},
 				"youtubeId": "dQw4w9WgXcQ",
 				"link": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
@@ -81,7 +83,8 @@
 					"src": "./data/media/videos/large/disorder_in_the_court.webp",
 					"thumb": "./data/media/videos/thumb/disorder_in_the_court.webp",
 					"width": 800,
-					"height": 600
+					"height": 600,
+					"color": "#8a7560"
 				},
 				"video": {
 					"src": "./data/media/videos/file/disorder_in_the_court.mp4",

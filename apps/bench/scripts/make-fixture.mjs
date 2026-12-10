@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const out = join(dirname(fileURLToPath(import.meta.url)), '../fixture')
-const pic = (folder, id) => ({ src: `./data/media/${folder}/large/${id}.webp`, thumb: `./data/media/${folder}/thumb/${id}.webp`, width: 800, height: 600 })
+const pic = (folder, id) => ({ src: `./data/media/${folder}/large/${id}.webp`, thumb: `./data/media/${folder}/thumb/${id}.webp`, width: 800, height: 600, color: '#8a7560' })
 const row = (id, values) => ({ id: String(id), values })
 
 const artworks = [
@@ -15,7 +15,7 @@ const artworks = [
 	row(28560, { name: 'The Bay of Marseille', image: null, artists: [], dateDisplay: '1885', dateStart: 1885, century: 'century:18', place: 'place:Q90', styles: [], subjects: [], techniques: [], materials: [], artworkTypeTitle: 'Print', departmentTitle: 'Prints and Drawings', mediumDisplay: 'Lithograph', isOnView: false }),
 ]
 const books = [
-	row(1342, { name: 'Pride and Prejudice', cover: { src: './data/media/books/cover/1342.webp' }, authors: ['person:Q36322'], century: 'century:18', subjects: ['subject:lcsh-courtship', 'subject:TM-3'], places: ['place:Q21'], bookshelves: ['Classics'], languages: ['en'], issued: '1998-06-01', downloads: 60000, words: 120000, readingLevel: 'High school', readingEase: 70, summary: 'A novel of manners.', link: 'https://www.gutenberg.org/ebooks/1342' }),
+	row(1342, { name: 'Pride and Prejudice', cover: { src: './data/media/books/cover/1342.webp', color: '#c9b48f' }, authors: ['person:Q36322'], century: 'century:18', subjects: ['subject:lcsh-courtship', 'subject:TM-3'], places: ['place:Q21'], bookshelves: ['Classics'], languages: ['en'], issued: '1998-06-01', downloads: 60000, words: 120000, readingLevel: 'High school', readingEase: 70, summary: 'A novel of manners.', link: 'https://www.gutenberg.org/ebooks/1342' }),
 	row(2701, { name: 'Moby Dick', cover: null, authors: ['person:Q4985'], century: 'century:18', subjects: ['subject:lcsh-whaling'], places: [], bookshelves: ['Classics', 'Sea stories'], languages: ['en'], issued: '2001-07-01', downloads: 40000, words: 210000, readingLevel: 'College-level', readingEase: 55, link: 'https://www.gutenberg.org/ebooks/2701' }),
 	row(84, { name: 'Frankenstein', cover: null, authors: [], century: 'century:18', subjects: ['subject:lcsh-courtship'], places: [], bookshelves: [], languages: ['en', 'fr'], issued: '1993-10-01', downloads: 50000, words: 75000, readingLevel: 'High school', readingEase: 60 }),
 ]

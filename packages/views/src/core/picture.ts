@@ -6,6 +6,7 @@
 export type PictureValue = {
 	src: string
 	thumb?: string
+	color?: string
 	title?: string
 	focus?: [number, number]
 	zoom?: number

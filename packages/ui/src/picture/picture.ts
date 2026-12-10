@@ -16,6 +16,8 @@ export type Picture = {
 	src: string
 	/** A smaller copy for thumbnails. */
 	thumb?: string
+	/** Its main color (a CSS color), drawn in its place until it has loaded. */
+	color?: string
 	title?: string
 	/** The spot that matters, 0..1 across and down. Default: the middle. */
 	focus?: [number, number]

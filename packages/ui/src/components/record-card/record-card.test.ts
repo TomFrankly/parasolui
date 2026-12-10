@@ -32,6 +32,21 @@ describe('RecordCard', () => {
 		expect(container.querySelector('[data-testid="record-card-failed"]')).toBeNull()
 	})
 
+	it('fills the cover with the placeholder color until the picture is decoded, and again for a new picture', async () => {
+		let decoded = () => {}
+		vi.spyOn(HTMLImageElement.prototype, 'decode').mockImplementation(() => new Promise<void>((done) => (decoded = done)))
+		const { container, rerender } = render(RecordCard, { title: 'A', image: 'a.jpg', placeholder: '#8a7560' })
+		const cover = () => container.querySelector<HTMLElement>('.parasol-record-card-cover')!
+		expect(cover().style.backgroundColor).toBe('rgb(138, 117, 96)')
+		await fireEvent.load(cover().querySelector('img')!)
+		expect(cover().style.backgroundColor).toBe('rgb(138, 117, 96)')
+		decoded()
+		await vi.waitFor(() => expect(cover().style.backgroundColor).toBe(''))
+		await rerender({ image: 'b.jpg', placeholder: '#203040' })
+		expect(cover().style.backgroundColor).toBe('rgb(32, 48, 64)')
+		vi.restoreAllMocks()
+	})
+
 	it('marks the selected, the current and the dimmed card', async () => {
 		const { container, rerender } = render(RecordCard, { title: 'A', role: 'gridcell' })
 		expect(card(container).getAttribute('aria-selected')).toBe('false')

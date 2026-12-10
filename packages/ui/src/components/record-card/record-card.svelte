@@ -22,8 +22,10 @@
     {#snippet cover(picture)}{#if video}<video src={video} controls></video>{:else}{@render picture()}{/if}{/snippet}
 
   The picture loads lazily (`loading`) and, given its `imageWidth` and `imageHeight`, holds its
-  shape before it arrives, so a card that keeps its own height doesn't jump. A title that is more
-  than text (an InlineEdit) is a `title` snippet.
+  shape before it arrives, so a card that keeps its own height doesn't jump. Given a `placeholder`
+  (the picture's main color), the cover box is that color until the picture is decoded, so a card
+  scrolled into view is never an empty box. A title that is more than text (an InlineEdit) is a
+  `title` snippet.
 
   The cover box is 16:10 by default, so cards in a grid line up. `coverHeight="auto"` lets it take
   its content's height (a picture its own shape: a masonry gallery), a number sets its height in px.
@@ -40,6 +42,7 @@
 		image,
 		imageWidth,
 		imageHeight,
+		placeholder,
 		loading = 'lazy',
 		fit = 'cover',
 		frame,
@@ -61,6 +64,8 @@
 		/** The picture's own width and height (px, or any two numbers in its proportions): set on the image, so it holds its shape before it loads. */
 		imageWidth?: number
 		imageHeight?: number
+		/** A CSS color (the picture's main color) that fills the cover box until the picture is decoded. */
+		placeholder?: string
 		/** When the picture loads: once it's near the screen (`lazy`, the default) or straight away (`eager`). */
 		loading?: 'lazy' | 'eager'
 		/** How the picture fills the cover box: cropped to fill it (`cover`) or shown whole (`contain`). */
@@ -84,17 +89,25 @@
 
 	// The picture that didn't load (offline, gone): Media's placeholder, the image-off icon, in its place.
 	let failed = $state<string | null>(null)
+	// The picture that is decoded and drawn: the placeholder shows until then.
+	let shown = $state<string | null>(null)
+	const filled = $derived(placeholder && image && shown !== image && failed !== image ? placeholder : undefined)
+	function loaded(img: HTMLImageElement) {
+		const src = img.getAttribute('src')
+		const done = () => (shown = src)
+		img.decode().then(done, done)
+	}
 
 	// aria-selected only means something on a role that can be selected (gridcell, option, row).
 	// An owner's own aria-selected wins: the views draw the open card as opened while it's still selected.
 	const aria = $derived(rest.role ? { 'aria-selected': rest['aria-selected'] ?? selected } : {})
 </script>
 
-{#snippet picture()}{#if image && failed === image}<span class="parasol-record-card-failed" data-testid="record-card-failed"><ParasolIcon name="lucide:image-off" /></span>{:else if image}<img src={image} alt="" draggable="false" {loading} width={imageWidth} height={imageHeight} style={fit === 'cover' ? frameStyle(frame) : 'object-fit: contain;'} onerror={() => (failed = image)} />{/if}{/snippet}
+{#snippet picture()}{#if image && failed === image}<span class="parasol-record-card-failed" data-testid="record-card-failed"><ParasolIcon name="lucide:image-off" /></span>{:else if image}<img src={image} alt="" draggable="false" {loading} decoding="async" width={imageWidth} height={imageHeight} style={fit === 'cover' ? frameStyle(frame) : 'object-fit: contain;'} onload={(e) => loaded(e.currentTarget as HTMLImageElement)} onerror={() => (failed = image)} />{/if}{/snippet}
 
 <div {...rest} {...aria} class={['parasol-record-card', className]} data-selected={selected || undefined} data-current={current || undefined} data-dimmed={dimmed || undefined}>
 	{#if cover || image !== undefined}
-		<div class="parasol-record-card-cover" data-height={coverHeight === undefined ? undefined : coverHeight === 'auto' ? 'auto' : 'set'} style:height={typeof coverHeight === 'number' ? `${coverHeight}px` : undefined}>
+		<div class="parasol-record-card-cover" data-height={coverHeight === undefined ? undefined : coverHeight === 'auto' ? 'auto' : 'set'} style:height={typeof coverHeight === 'number' ? `${coverHeight}px` : undefined} style:background-color={filled} data-placeholder={filled ? '' : undefined}>
 			{#if cover}
 				{@render cover(picture)}
 			{:else}
