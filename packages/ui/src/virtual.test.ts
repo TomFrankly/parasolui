@@ -34,6 +34,14 @@ describe('revealOffset', () => {
 		expect(revealOffset(0, { ...list, scrollTop: 300 })).toBe(0)
 		expect(revealOffset(1499, { ...list, scrollTop: 0 })).toBe(1500 * 50 - 400)
 	})
+	it('counts the padding before the first row and after the last', () => {
+		const edge = 3
+		expect(revealOffset(1499, { ...list, scrollTop: 0, edge })).toBe(1500 * 50 + 2 * edge - 400)
+		expect(revealOffset(0, { ...list, scrollTop: 300, edge })).toBe(0)
+		// Row 7 starts 3px lower: its next row must still peek.
+		const top = revealOffset(7, { ...list, scrollTop: 0, edge })!
+		expect(top + 400).toBeGreaterThanOrEqual(edge + 8 * 50 + 25)
+	})
 	it('jumps far away rows into view', () => {
 		const top = revealOffset(900, { ...list, scrollTop: 0 })!
 		expect(top).toBeLessThanOrEqual(900 * 50)

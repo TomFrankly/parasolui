@@ -144,6 +144,45 @@ test.describe('DropdownMenu', () => {
 	})
 })
 
+/** The gaps between a list's box and its first and last drawn rows, and the list's own padding, px. */
+const listGaps = (page: Page) =>
+	page.getByTestId('solo').getByRole('listbox').first().evaluate((list) => {
+		const box = list.getBoundingClientRect()
+		const rows = list.querySelectorAll('[role="option"]')
+		const first = rows[0].getBoundingClientRect()
+		const last = rows[rows.length - 1].getBoundingClientRect()
+		return {
+			pad: parseFloat(getComputedStyle(list).paddingTop),
+			above: first.top - box.top,
+			below: box.bottom - last.bottom,
+			atEnd: Math.abs(list.scrollHeight - list.clientHeight - list.scrollTop) < 1,
+			lastRow: Number(rows[rows.length - 1].getAttribute('aria-posinset')),
+			count: Number(rows[0].getAttribute('aria-setsize')),
+		}
+	})
+
+test.describe('ListPane', () => {
+	test('a list under a header keeps a space above its first row', async ({ page }) => {
+		await page.goto('/#/solo/part:listheader')
+		const gaps = await listGaps(page)
+		expect(gaps.pad).toBeGreaterThan(0)
+		expect(gaps.above).toBeGreaterThanOrEqual(gaps.pad - 0.5)
+	})
+	test('End scrolls a windowed list to its last row and the space below it; Home back to the first', async ({ page }) => {
+		await page.goto('/#/solo/part:listpane')
+		const list = page.getByTestId('solo').getByRole('listbox').first()
+		await list.focus()
+		await page.keyboard.press('End')
+		await expect.poll(async () => (await listGaps(page)).atEnd).toBe(true)
+		const end = await listGaps(page)
+		expect(end.lastRow).toBe(end.count)
+		expect(end.below).toBeGreaterThanOrEqual(end.pad - 0.5)
+		expect(end.below).toBeLessThanOrEqual(end.pad + 0.5)
+		await page.keyboard.press('Home')
+		await expect.poll(async () => (await listGaps(page)).above).toBeGreaterThanOrEqual(end.pad - 0.5)
+	})
+})
+
 test('a data view row menu shows its shortcuts as key caps', async ({ page }) => {
 	await page.goto('/#/views')
 	await page.locator('.parasol-desktop').getByText('All features', { exact: true }).first().click()

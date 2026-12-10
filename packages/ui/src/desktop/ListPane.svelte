@@ -22,6 +22,7 @@
 
   It sets `--parasol-list-edge` and `--parasol-list-edge-end`: the inset from the pane's sides to the rows'
   highlight. ListSearch's wrapper and ListHeader use them too, so the column has one edge (rule 37).
+  `--parasol-list-edge-block` is the space above the first row and below the last.
 
     <ListHeader title="Inbox" count="1,204" />
     <div class="search"><ListSearch bind:value={query} list={pane} listId="inbox" activeIndex={i} label="Search mail" /></div>
@@ -103,15 +104,20 @@
 	let probe = $state(0)
 	let viewport = $state(0)
 	let scrollTop = $state(0)
+	/** The list's padding above the first row and below the last, px (--parasol-list-edge-block). */
+	let edge = $state(0)
+	$effect(() => {
+		if (scroller && viewport && probe) edge = parseFloat(getComputedStyle(scroller).paddingTop) || 0
+	})
 
 	const keys = $derived(items.map(key))
 	const index = $derived(selected === null ? -1 : keys.indexOf(selected))
-	const win = $derived(windowOf(scrollTop, viewport, probe, items.length))
+	const win = $derived(windowOf(scrollTop - edge, viewport, probe, items.length))
 	const shown = $derived(items.slice(win.start, win.end))
 
 	function scrollTo(i: number) {
 		if (!scroller || !probe) return
-		const top = revealOffset(i, { scrollTop: scroller.scrollTop, viewport, rowHeight: probe, count: items.length })
+		const top = revealOffset(i, { scrollTop: scroller.scrollTop, viewport, rowHeight: probe, count: items.length, edge })
 		if (top !== null) scroller.scrollTop = scrollTop = top
 	}
 
@@ -295,6 +301,8 @@
 		--parasol-list-edge: var(--parasol-inset);
 		/* The end side: the same, but never so little that the thumb comes within 4px of a row. */
 		--parasol-list-edge-end: max(var(--parasol-list-edge), calc(var(--parasol-scrollbar-gutter) + 0.25rem));
+		/* Above the first row and below the last, so a selected row's fill never meets a header's line: the sidebar's step. */
+		--parasol-list-edge-block: calc(var(--parasol-inset) / 4);
 	}
 	.parasol-list {
 		position: relative;
@@ -308,6 +316,7 @@
 		   sides, the scrollbar's gutter counted in the end side, so the thumb keeps clear of it
 		   (rule 10). A search field or header above uses the same edge (ListSearch, ListHeader). */
 		padding-inline: var(--parasol-list-edge) calc(var(--parasol-list-edge-end) - var(--parasol-scrollbar-gutter));
+		padding-block: var(--parasol-list-edge-block);
 		outline: none; /* focus-ok: the active row draws the ring while the list has focus-visible (rule 24) */
 	}
 	/* The ring goes on the selected row (below); the pane draws it only while no row is selected,
