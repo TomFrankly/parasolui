@@ -29,10 +29,7 @@
 				"youtubeId": "jNQXAC9IVRw",
 				"link": "https://www.youtube.com/watch?v=jNQXAC9IVRw",
 				"century": "century:20",
-				"creator": "person:creator-1",
-				"playlists": [
-					"playlist:PL1"
-				]
+				"creator": "person:creator-1"
 			}
 		},
 		{
@@ -64,10 +61,7 @@
 				"youtubeId": "dQw4w9WgXcQ",
 				"link": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
 				"century": "century:20",
-				"creator": "person:creator-1",
-				"playlists": [
-					"playlist:PL1"
-				]
+				"creator": "person:creator-1"
 			}
 		},
 		{

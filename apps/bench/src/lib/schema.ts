@@ -17,6 +17,8 @@ export type Collection = {
 	peek: string[]
 	/** A field whose text the hover card shows under them, and a row's page starts with. */
 	about?: string
+	/** More long text a row's page shows after `about`, each under its heading. */
+	sections?: { field: string; heading: string }[]
 	/** A join table: left out of the command bar's search. */
 	join?: boolean
 	/** Too big to fetch with the rest at start: loaded when a page showing it first opens. */
@@ -40,6 +42,8 @@ export type Page = {
 	collection: string
 	/** Only the rows whose values pass (Artists: the people with artworks); every row when unset. */
 	only?: (values: Record<string, unknown>) => boolean
+	/** Big collections it fetches in the background when it opens, for its rows' links (a place's earthquakes). */
+	also?: string[]
 	/** Its saved views, made the first time it's shown. */
 	starters: (fields: Field[]) => ViewConfig[]
 }
@@ -78,8 +82,14 @@ export const COLLECTIONS: Collection[] = [
 		kind: 'artwork',
 		peek: ['artists', 'dateDisplay', 'mediumDisplay'],
 		about: 'description',
+		sections: [
+			{ field: 'provenanceText', heading: 'Provenance' },
+			{ field: 'exhibitionHistory', heading: 'Exhibition history' },
+			{ field: 'publicationHistory', heading: 'Publication history' },
+		],
+		// Also run on a page's text as it loads (bench v2 keeps it out of the rows).
 		prepare: (v) => {
-			v.description = plainText(v.description)
+			for (const f of ['description', 'shortDescription', 'provenanceText', 'exhibitionHistory', 'publicationHistory']) if (f in v) v[f] = plainText(v[f])
 		},
 		fields: [
 			title('Title'),
@@ -100,7 +110,6 @@ export const COLLECTIONS: Collection[] = [
 			text('dimensions', 'Dimensions'),
 			check('isOnView', 'On view'),
 			text('creditLine', 'Credit line'),
-			text('description', 'Description'),
 			url('link', 'Art Institute of Chicago'),
 		],
 	},
@@ -128,7 +137,6 @@ export const COLLECTIONS: Collection[] = [
 			number('words', 'Words'),
 			choice('readingLevel', 'Reading level'),
 			number('readingEase', 'Reading ease'),
-			text('summary', 'Summary'),
 			url('link', 'Project Gutenberg'),
 		],
 	},
@@ -164,7 +172,6 @@ export const COLLECTIONS: Collection[] = [
 			ref('producers', 'Producers', 'person'),
 			ref('century', 'Century', 'century', { one: true }),
 			text('youtubeId', 'YouTube ID'),
-			text('description', 'Description'),
 			url('link', 'Link'),
 		],
 	},
@@ -293,7 +300,8 @@ export const COLLECTIONS: Collection[] = [
 			ref('books', 'Books', 'book'),
 			ref('peopleBorn', 'People born here', 'person'),
 			ref('peopleDied', 'People who died here', 'person'),
-			number('earthquakeCount', 'Earthquakes'),
+			number('earthquakeCount', 'Earthquake count'),
+			ref('earthquakes', 'Earthquakes', 'earthquake'),
 			text('wikidata', 'Wikidata ID'),
 		],
 	},
@@ -595,6 +603,7 @@ export const PAGES: Page[] = [
 		section: 'Earthquakes',
 		collection: 'places',
 		only: (v) => typeof v.earthquakeCount === 'number' && v.earthquakeCount > 0,
+		also: ['earthquakes'],
 		starters: (f) => [view(f, ['name', 'kind', 'country', 'earthquakeCount', 'population'], { name: 'All places', sorts: desc('earthquakeCount') })],
 	},
 ]

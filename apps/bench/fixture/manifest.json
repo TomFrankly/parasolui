@@ -3,73 +3,48 @@
 	"entries": [
 		{
 			"path": "artworks/part-000.json",
-			"size": 1761,
-			"sha256": "135def9c724472f406414de400e16fda23d72bc0e997882de78e126f07a36822"
+			"size": 1709,
+			"sha256": "1ec104e495de7a858d9a4ffb55e5799332986dbcdf97d75848c5ae3be33919df"
 		},
 		{
 			"path": "artworks/part-001.json",
-			"size": 1229,
-			"sha256": "ce1b57ed94e165d45042150a022243e461e87e556203e84edea581e459c170bd"
+			"size": 1243,
+			"sha256": "ede5b05009d8c295cd29906dae24674f22f8381be96b8566139ec030b8750054"
+		},
+		{
+			"path": "artworks/text/000.json",
+			"size": 222,
+			"sha256": "13480d8f8752cb181f4b2812cab55460940b42aea52e3b7644fba88afe82f554"
+		},
+		{
+			"path": "artworks/text/001.json",
+			"size": 30,
+			"sha256": "2f106690292ac9662024e3cff6429b9d33ab944c0e1ef65a98b0fd6d8bcfc4b8"
 		},
 		{
 			"path": "books.json",
-			"size": 1615,
-			"sha256": "6d960c2267d87263092602eea50475e81d07180e08e6d4ea345a148f92fcea17"
+			"size": 1577,
+			"sha256": "75025d791fecdf552828aae3e161d49aa5dcf6101bc5c42ceabab9885667213a"
 		},
 		{
-			"path": "videos.json",
-			"size": 2501,
-			"sha256": "5ec17b0847b6910c3b74d4017ed705bc388146e77275b5619ebfaaf37b7d3da4"
+			"path": "books/text/000.json",
+			"size": 84,
+			"sha256": "89088cf696929f79036f401fede279c54f4237cdc8affd6eabe9ec8eb71cf07b"
 		},
 		{
-			"path": "channels.json",
-			"size": 497,
-			"sha256": "1e5823a2cf92127c18d5522de0d601c90566bfac3a428ddf0f188c70d1694f53"
-		},
-		{
-			"path": "playlists.json",
-			"size": 333,
-			"sha256": "883e93212370f2fc777cebc64a7e44a13c37c247f665bbb451d017889920cd29"
-		},
-		{
-			"path": "roles.json",
-			"size": 602,
-			"sha256": "958cc72837fe44707658b004bd7b1687b8bf6ef546e7f328d7be45ac93f64f06"
-		},
-		{
-			"path": "playlistItems.json",
-			"size": 413,
-			"sha256": "7ed5338c90b9e565f7b3885b91385754872c150798f71359a25d37e780942ab0"
-		},
-		{
-			"path": "people.json",
-			"size": 2059,
-			"sha256": "44e5650e93a1e62d36f376d264c1e0aac10673c65bb6e13d4c89fc9bbc94a8cd"
-		},
-		{
-			"path": "places.json",
-			"size": 1071,
-			"sha256": "847508349265fbd4d457c87709600a0f1ceee89a96a9e53f51ba079680628b91"
-		},
-		{
-			"path": "styles.json",
-			"size": 496,
-			"sha256": "8c5c78f02adf528c37358932755e279ac44668183b83c805f888cb47e1974d27"
-		},
-		{
-			"path": "subjects.json",
-			"size": 660,
-			"sha256": "7893e259bdd83bb48ab2190c5f38076104ab271d06e8c6216d001f7fecf15e0f"
-		},
-		{
-			"path": "terms.json",
-			"size": 422,
-			"sha256": "2b0481ad5777bfd79d40fa120c0f9c8a4adde8002900f62755d9faa5916484a7"
+			"path": "books/text/001.json",
+			"size": 30,
+			"sha256": "2f106690292ac9662024e3cff6429b9d33ab944c0e1ef65a98b0fd6d8bcfc4b8"
 		},
 		{
 			"path": "centuries.json",
-			"size": 1148,
-			"sha256": "0baba26f163e3a5f7e8f0802be271cd9815955be57969c1147fca5fc085370ec"
+			"size": 517,
+			"sha256": "b4825e8456a4fd4bd9b2e82673db4654ef52cfdbe7c4f803635b210ebd40ff07"
+		},
+		{
+			"path": "channels.json",
+			"size": 377,
+			"sha256": "4af14e2beb46f7e8c2bba1617987cd354a4dc4235db5a6fbb1dca6f82e46e144"
 		},
 		{
 			"path": "earthquakes/part-000.json",
@@ -83,8 +58,63 @@
 		},
 		{
 			"path": "index.json",
-			"size": 1706,
-			"sha256": "5638da56f50bd48f9de9732cc35eab746104f66e5d8720235e002d79abc2f354"
+			"size": 4910,
+			"sha256": "50c838431f8cd6d9e22fd25824495c06ef37782d2ec91818502f9415714aecab"
+		},
+		{
+			"path": "people.json",
+			"size": 1640,
+			"sha256": "99344c95280c99784710eb52cc0645ef515523edd6df78e6b80841ff9c7b0642"
+		},
+		{
+			"path": "places.json",
+			"size": 658,
+			"sha256": "2f177e17be88c3e38c8568a777cd75087ffef42d84cd3d06ac4ec14c6e63eb44"
+		},
+		{
+			"path": "playlistItems.json",
+			"size": 413,
+			"sha256": "7ed5338c90b9e565f7b3885b91385754872c150798f71359a25d37e780942ab0"
+		},
+		{
+			"path": "playlists.json",
+			"size": 248,
+			"sha256": "8304d4e7c2ff25e33065830ba6c61cd57273b53d14baa855ba568119e4c22214"
+		},
+		{
+			"path": "roles.json",
+			"size": 357,
+			"sha256": "fa98439394f52c755f42f164f5e1af78c4afcf713b2c11fef49df336c80edba7"
+		},
+		{
+			"path": "styles.json",
+			"size": 257,
+			"sha256": "84f42e3cb47014b8d88849ed0db09dcfd55278511c57e9add1db8ab3171ab518"
+		},
+		{
+			"path": "subjects.json",
+			"size": 333,
+			"sha256": "2bcbb5911a367cd1f71b73d963aa12c0f1fa584bea2e9bfcb1348ab4a5b16c01"
+		},
+		{
+			"path": "terms.json",
+			"size": 219,
+			"sha256": "30c5be77ad2a9793eb594515d981640275667f7515188c254ab9c4b593d79d28"
+		},
+		{
+			"path": "videos.json",
+			"size": 2409,
+			"sha256": "0fafdac7f5f72a9163a995f153124e0fea212e5ffe22d7262a15498efac7e576"
+		},
+		{
+			"path": "videos/text/000.json",
+			"size": 103,
+			"sha256": "3fdf096f3ccae5217875ff53b53f3baebb97a4d472a7a6989b28ab1c896a35ce"
+		},
+		{
+			"path": "videos/text/001.json",
+			"size": 30,
+			"sha256": "2f106690292ac9662024e3cff6429b9d33ab944c0e1ef65a98b0fd6d8bcfc4b8"
 		}
 	]
 }

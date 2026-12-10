@@ -3,46 +3,25 @@
 		{
 			"id": "TM-1",
 			"values": {
-				"name": "cityscapes",
-				"artworks": [
-					"artwork:27992",
-					"artwork:111628"
-				],
-				"books": []
+				"name": "cityscapes"
 			}
 		},
 		{
 			"id": "TM-3",
 			"values": {
-				"name": "people",
-				"artworks": [
-					"artwork:27992",
-					"artwork:80607"
-				],
-				"books": [
-					"book:1342"
-				]
+				"name": "people"
 			}
 		},
 		{
 			"id": "lcsh-courtship",
 			"values": {
-				"name": "Courtship -- Fiction",
-				"artworks": [],
-				"books": [
-					"book:1342",
-					"book:84"
-				]
+				"name": "Courtship -- Fiction"
 			}
 		},
 		{
 			"id": "lcsh-whaling",
 			"values": {
-				"name": "Whaling -- Fiction",
-				"artworks": [],
-				"books": [
-					"book:2701"
-				]
+				"name": "Whaling -- Fiction"
 			}
 		}
 	]

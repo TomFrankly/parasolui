@@ -2,13 +2,21 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { COLLECTIONS, PAGES, byKey } from './schema'
-import { bookParagraphs, dataProblem, fileProblems, filesOf, parseRows, playlistCovers, remoteThumb, resolvePictures, sha256, dataUrl, THUMB_WIDTH, type Index, type Manifest } from './bench-files'
+import { bookParagraphs, dataProblem, fileProblems, filesOf, pageTextFile, parseRows, playlistCovers, remoteThumb, resolvePictures, sha256, dataUrl, THUMB_WIDTH, type Index, type Manifest } from './bench-files'
+import { backLinks } from './relations'
+import { bodyOf } from './page'
 import type { MemoryRow } from '@parasolui/views'
 
 const read = (f: string) => readFileSync(fileURLToPath(new URL(`../../fixture/${f}`, import.meta.url)))
 const manifest = JSON.parse(read('manifest.json').toString()) as Manifest
 const index = JSON.parse(read('index.json').toString()) as Index
 const load = () => new Map(Object.keys(index.files).map((k) => [k, filesOf(index, k).flatMap((f) => parseRows(f, read(f).toString()))]))
+/** A row's page text, from the file its place in the collection puts it in. */
+const textOf = (key: string, id: string) => {
+	const at = load().get(key)!.findIndex((r) => r.id === id)
+	const file = pageTextFile(index.files[key].pageText!, at)!
+	return (JSON.parse(read(file).toString()) as { rows: Record<string, Record<string, unknown>> }).rows[id]
+}
 const row = (all: Map<string, MemoryRow[]>, key: string, id: string) => all.get(key)!.find((r) => r.id === id)!
 const buf = (b: Buffer) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer
 
@@ -16,17 +24,72 @@ describe('the fixture', () => {
 	it('matches its manifest and index', async () => {
 		expect(dataProblem(manifest, index)).toBeNull()
 		const entries = new Map(manifest.entries.map((e) => [e.path, e]))
-		for (const key of Object.keys(index.files)) for (const f of filesOf(index, key)) expect(await fileProblems(f, entries.get(f), buf(read(f)))).toEqual([])
+		for (const key of Object.keys(index.files)) for (const f of [...filesOf(index, key), ...(index.files[key].pageText?.parts ?? [])]) expect(await fileProblems(f, entries.get(f), buf(read(f)))).toEqual([])
 		for (const [key, rows] of load()) expect(rows.length, key).toBe(index.counts[key])
 	})
 	it('has a collection in the schema for every file, of the same kind', () => {
 		for (const key of Object.keys(index.files)) expect(byKey.get(key)?.kind, key).toBe(index.kinds?.[key])
+	})
+	it('splits a big collection into parts of a fixed number of rows', () => {
+		for (const [key, f] of Object.entries(index.files)) {
+			if (!f.parts) continue
+			const sizes = f.parts.map((p) => parseRows(p, read(p).toString()).length)
+			expect(sizes.slice(0, -1).every((n) => n === f.partRows), key).toBe(true)
+			expect(sizes.at(-1)! <= f.partRows!, key).toBe(true)
+		}
 	})
 	it('reads earthquakes from columns, across parts', () => {
 		const quakes = load().get('earthquakes')!
 		expect(quakes.map((r) => r.id)).toEqual(['eq1', 'eq2', 'eq3', 'eq4', 'eq5'])
 		expect(quakes[4].values).toMatchObject({ name: 'M 8.2 · Chile', magnitude: 8.2, region: 'Chile' })
 		expect('id' in quakes[0].values).toBe(false)
+	})
+})
+
+describe('links', () => {
+	it('are stored on one side of each relation', () => {
+		const all = load()
+		for (const r of index.relations!) for (const row of all.get(r.b) ?? []) expect(r.bf in row.values, `${r.b}:${row.id}.${r.bf}`).toBe(false)
+	})
+	it('get their other side worked out once both collections have loaded', () => {
+		const all = load()
+		const quakes = all.get('earthquakes')!
+		all.delete('earthquakes')
+		const first = backLinks(all, index.relations!, index.kinds!)
+		expect(first.get('people')!.get('Q34013')).toMatchObject({ artworks: ['artwork:27992'], channels: [] })
+		expect(first.get('places')!.get('Q90')).toMatchObject({ artworks: ['artwork:27992', 'artwork:80607', 'artwork:28560'], peopleBorn: ['person:Q34013'], within: [] })
+		expect(first.get('places')!.get('Q142')!.within).toEqual(['place:Q90'])
+		expect(first.get('videos')!.get('jNQXAC9IVRw')).toMatchObject({ playlists: ['playlist:PL1'], playlistItems: ['playlist-item:PL1-0'] })
+		// Earthquakes load later: until then a place's earthquakes are unknown, not none.
+		expect('earthquakes' in first.get('places')!.get('Q800')!).toBe(false)
+		all.set('earthquakes', quakes)
+		const later = backLinks(all, index.relations!, index.kinds!, new Set(['earthquakes']))
+		expect([...later.keys()]).toEqual(['places'])
+		expect(later.get('places')!.get('Q800')).toEqual({ earthquakes: ['earthquake:eq1', 'earthquake:eq3'] })
+		expect(later.get('places')!.get('Q90')).toEqual({ earthquakes: [] })
+	})
+})
+
+describe('page text', () => {
+	it('is kept out of the rows, in small files a page fetches', () => {
+		const art = load().get('artworks')!.find((r) => r.id === '27992')!.values
+		expect('description' in art).toBe(false)
+		expect(textOf('artworks', '27992')).toEqual({ description: '<p>Seurat’s <em>best-known</em> work.</p>', exhibitionHistory: 'Paris, Eighth Impressionist Exhibition, 1886.\n\nNew York, <em>Seurat</em>, 1958.' })
+		expect(textOf('books', '1342')).toMatchObject({ summary: 'A novel of manners.' })
+		expect(textOf('books', '2701')).toBeUndefined()
+	})
+	it('makes a row’s page, with what is still loading said plainly', () => {
+		const artworks = byKey.get('artworks')!
+		const text = { ...textOf('artworks', '27992') }
+		artworks.prepare!(text)
+		const words = (doc: ReturnType<typeof bodyOf>) => (doc?.content ?? []).map((n) => n.content?.map((t) => t.text).join('') ?? '').filter(Boolean)
+		expect(words(bodyOf(artworks, (f) => (f === 'name' ? 'La Grande Jatte' : undefined), { textPending: true }))).toEqual(['Loading this page’s text…'])
+		expect(words(bodyOf(artworks, (f) => text[f]))).toEqual(['Seurat’s best-known work.', 'Exhibition history', 'Paris, Eighth Impressionist Exhibition, 1886.', 'New York, Seurat, 1958.'])
+		const places = byKey.get('places')!
+		const costaRica = (f: string) => (f === 'earthquakeCount' ? 1234 : undefined)
+		expect(words(bodyOf(places, costaRica, { quakes: 'loading' }))).toEqual(['Loading this place’s 1,234 earthquakes…'])
+		expect(words(bodyOf(places, costaRica, { quakes: 'not loaded' }))[0]).toMatch(/^This place has 1,234 earthquakes\. .*once they have loaded/)
+		expect(bodyOf(places, costaRica)).toBeNull()
 	})
 })
 
@@ -90,7 +153,7 @@ describe('playlists', () => {
 describe('collections', () => {
 	it('work out values as they load', () => {
 		const all = load()
-		const art = row(all, 'artworks', '27992').values
+		const art = { ...textOf('artworks', '27992') }
 		byKey.get('artworks')!.prepare!(art)
 		expect(art.description).toBe('Seurat’s best-known work.')
 		const film = row(all, 'videos', 'disorder_in_the_court').values
@@ -107,19 +170,6 @@ describe('pages', () => {
 	it('each show a collection, with a unique address', () => {
 		for (const p of PAGES) expect(byKey.has(p.collection), p.slug).toBe(true)
 		expect(new Set(PAGES.map((p) => p.slug)).size).toBe(PAGES.length)
-	})
-	it('show only the part of a shared collection their section is about', () => {
-		const all = load()
-		const page = (slug: string) => PAGES.find((p) => p.slug === slug)!
-		const names = (slug: string) => all.get(page(slug).collection)!.filter((r) => page(slug).only!(r.values)).map((r) => r.values.name)
-		expect(names('artists')).toEqual(['Georges Seurat', 'Vincent van Gogh', 'Edward Hopper'])
-		expect(names('authors')).toEqual(['Jane Austen', 'Herman Melville'])
-		expect(names('film-people')).toEqual(['Larry Fine'])
-		expect(names('youtube')).toEqual(['Me at the zoo', 'A second video'])
-		expect(names('films')).toEqual(['Disorder in the Court'])
-		expect(names('styles')).toEqual(['Pointillism', 'Post-Impressionism'])
-		expect(names('book-subjects')).toEqual(['people', 'Courtship -- Fiction', 'Whaling -- Fiction'])
-		expect(names('quake-places')).toEqual(['Costa Rica'])
 	})
 	it('name only their collection’s fields in their views', () => {
 		for (const p of PAGES) {

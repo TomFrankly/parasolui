@@ -12,13 +12,6 @@
 				"started": "2005-04-01T00:00:00Z",
 				"country": "US",
 				"creator": "person:creator-1",
-				"videos": [
-					"video:jNQXAC9IVRw",
-					"video:dQw4w9WgXcQ"
-				],
-				"playlists": [
-					"playlist:PL1"
-				],
 				"link": "https://www.youtube.com/@example"
 			}
 		}

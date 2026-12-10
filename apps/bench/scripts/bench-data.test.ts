@@ -30,6 +30,16 @@ test('a folder is checked against its manifest', () => {
 	expect(checkFolder(top)).toEqual([`no manifest.json in ${top}`])
 })
 
+test('a folder’s media list is checked too', () => {
+	const at = mkdtempSync(join(tmpdir(), 'bench-media-'))
+	writeFileSync(join(at, 'index.json'), '{}')
+	writeFileSync(join(at, 'a.webp'), '0123')
+	const media = JSON.stringify({ entries: [{ path: 'a.webp', size: 4 }, { path: 'b.webp', size: 1 }] })
+	writeFileSync(join(at, 'media.json'), media)
+	writeFileSync(join(at, 'manifest.json'), JSON.stringify({ version: 't', entries: [{ path: 'media.json', size: media.length }], media: { path: 'media.json', files: 2, bytes: 5 } }))
+	expect(checkFolder(at)).toEqual(['missing: b.webp'])
+})
+
 test('BENCH_DATA_URL is an address, or a folder from where npm ran', () => {
 	expect(benchData({ BENCH_DATA_URL: 'https://cdn.example/bench/' })).toEqual({ url: 'https://cdn.example/bench' })
 	expect(benchData({ BENCH_DATA_URL: 'data', INIT_CWD: top })).toEqual({ dir })

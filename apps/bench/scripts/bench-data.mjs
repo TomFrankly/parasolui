@@ -40,7 +40,16 @@ export function checkFolder(dir) {
 	}
 	const out = []
 	if (!existsSync(join(dir, 'index.json'))) out.push(`no index.json in ${dir}`)
-	for (const f of m.entries ?? []) {
+	let entries = m.entries ?? []
+	// bench v2 lists the media in a file of their own (manifest.media), which the app doesn't fetch.
+	if (m.media?.path && existsSync(join(dir, m.media.path))) {
+		try {
+			entries = [...entries, ...(JSON.parse(readFileSync(join(dir, m.media.path), 'utf8')).entries ?? [])]
+		} catch (e) {
+			out.push(`${m.media.path}: ${e.message}`)
+		}
+	}
+	for (const f of entries) {
 		const p = join(dir, f.path)
 		if (!existsSync(p)) out.push(`missing: ${f.path}`)
 		else if (f.size != null && statSync(p).size !== f.size) out.push(`wrong size: ${f.path} (${statSync(p).size}, manifest ${f.size})`)
