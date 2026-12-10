@@ -1,10 +1,11 @@
 # Checks every pull request that isn't a draft and every push to main. A draft runs nothing: its
 # checks start when it's marked ready (ready_for_review) and run on every push after that.
-# Only a run that really checks posts a check named `check`, the one the main ruleset requires: on a
-# draft the job is named "check (not run, draft)", which the ruleset doesn't count, so until a real
-# run passes, the pull request can't merge. If marking it ready starts no run (a ready made with
-# GITHUB_TOKEN, an outage), `check` stays missing and blocks the merge: push again, or run the
-# workflow again from the Actions tab once the pull request is ready.
+# Only a run that really checks posts a check named `check`, which the main ruleset requires (with
+# e2e.yml's `e2e-smoke`). On a draft the job is skipped, and GitHub names a skipped job with its name
+# expression unevaluated, which the ruleset doesn't count, so the pull request can't merge until a
+# real run passes. If marking it ready starts no run (a ready made with GITHUB_TOKEN, an outage),
+# `check` stays missing and blocks the merge: push again, or re-run the workflow from the Actions
+# tab, which reads the pull request's state again.
 # Nothing here updates a dependency: `npm ci` installs exactly what package-lock.json names, with
 # install scripts off (.npmrc), and fails if package.json and the lockfile disagree. Dependency
 # updates come only as Renovate pull requests, at least 7 days after a release, and are merged by
@@ -44,8 +45,8 @@ jobs:
           echo "draft: $draft"
           test "$draft" = true || test "$draft" = false
           echo "draft=$draft" >> "$GITHUB_OUTPUT"
-  # The job id isn't `check` on purpose: however GitHub names a skipped job (this name, the
-  # expression unevaluated, or the job id), it's never the `check` the ruleset requires.
+  # The job id isn't `check` on purpose: however GitHub names a skipped job (today the name
+  # expression unevaluated; the job id or this name otherwise), it's never the required `check`.
   tests:
     needs: gate
     if: ${{ needs.gate.outputs.draft == 'false' }}

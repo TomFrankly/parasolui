@@ -2,7 +2,7 @@
 # apps/catalog/playwright.config.ts, and playwright.yml runs one across shards.
 #   - every pull request that isn't a draft: a11y and smoke; `e2e-smoke` sums them up. A draft runs
 #     nothing until it's marked ready (ready_for_review). `e2e-smoke` is a required check, so as in
-#     ci.yml only a run that really checks posts it: on a draft it's "e2e-smoke (not run, draft)".
+#     ci.yml only a run that really checks posts a check by that name.
 #   - every push to main, and a pull request labeled `full-e2e`: a11y, smoke and rest.
 #   - nightly: slow (leaks, perf budgets, the editor bench), and every test in tests/known.ts.
 name: E2E
