@@ -40,7 +40,9 @@ test('an opened rule shows the catalog’s own entry page, at its address, and s
 	await page.goto('/#/rule/rule:23')
 	await page.reload()
 	await expect(page.getByRole('heading', { name: /Every tooltip is the kit Tooltip/ })).toBeVisible()
-	// A check named in Checked by opens that check, in the checks' own list.
+	// A check named in Checked by opens that check, in the checks' own list. That's in the table,
+	// which shows as a list while a rule is open beside it (ViewConfig.sidePeek), so the rule closes first.
+	await page.getByRole('region', { name: /Every tooltip is the kit Tooltip/ }).getByRole('button', { name: 'Close', exact: true }).click()
 	await cell(page, 'rule:23', 'checks').locator('.dv-ref').first().click()
 	await expect(page).toHaveURL(/#\/check\/check:/)
 })

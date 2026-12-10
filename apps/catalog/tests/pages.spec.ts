@@ -154,8 +154,8 @@ test('the Calculated group folds, and stays folded on every page of the view, af
 	await pane.getByTestId('page-next').click()
 	await expect(pane.getByTestId('page-calculated-toggle')).toHaveAttribute('aria-expanded', 'false')
 	await page.reload()
-	await page.locator('[data-cell][data-row="f2"][data-field="feature"]').hover()
-	await page.locator('[data-cell][data-row="f2"][data-field="feature"]').getByTestId('open-row').click()
+	// The page is still open after the reload, beside the view's list (ViewConfig.sidePeek).
+	await expect(page.getByTestId('item-page')).toBeVisible()
 	await expect(page.getByTestId('page-calculated-toggle')).toHaveAttribute('aria-expanded', 'false')
 	await page.getByTestId('page-calculated-toggle').click()
 	await expect(page.locator('dd[data-field="picture"]')).toBeVisible()
@@ -183,8 +183,8 @@ test('the Properties fold away under their heading, from the keyboard, and stay 
 	await pane.getByTestId('page-next').click()
 	await expect(pane.getByTestId('page-properties-toggle')).toHaveAttribute('aria-expanded', 'false')
 	await page.reload()
-	await page.locator('[data-cell][data-row="f2"][data-field="feature"]').hover()
-	await page.locator('[data-cell][data-row="f2"][data-field="feature"]').getByTestId('open-row').click()
+	// The page is still open after the reload, beside the view's list (ViewConfig.sidePeek).
+	await expect(page.getByTestId('item-page')).toBeVisible()
 	await expect(page.getByTestId('page-properties-toggle')).toHaveAttribute('aria-expanded', 'false')
 	await page.getByTestId('page-properties-toggle').press('Space')
 	await expect(page.getByTestId('page-properties-toggle')).toHaveAttribute('aria-expanded', 'true')

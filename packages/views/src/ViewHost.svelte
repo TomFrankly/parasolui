@@ -286,7 +286,7 @@
 <script lang="ts">
 	import type { DataSource, Field } from './core/model'
 	import { hasRow } from './core/model'
-	import { openIn, type ViewConfig } from './core/view'
+	import { openIn, peekShows, type ViewConfig } from './core/view'
 	import { ViewModel, type CardCover, type FieldMenuItem, type FormulaEditorFor, type OpenAs, type RowMenuFor, type ScopeChip, type ViewSelection } from './view-model.svelte'
 	import { isPaged } from './sources/paged.svelte'
 	import { orderAt } from './core/model'
@@ -573,8 +573,35 @@
 		if (paged) void vm.result
 	})
 	const Layout = $derived(layoutOf(view.kind).component)
+	const Listed = $derived(layoutOf('list').component)
+	/** A table showing as a list beside its side peek (ViewConfig.sidePeek); the table stays drawn behind it. */
+	const listed = $derived(vm.layout !== view.kind)
+	// The table behind the list keeps the width it had, so its rows don't wrap again and it comes back
+	// where it was; it keeps that width until the view is that wide again as the peek eases shut.
+	let ownWidth = $state(0)
+	let areaWidth = $state(0)
+	let frozen = $state<number | null>(null)
+	let own = $state<HTMLElement>()
+	let layouts = $state<HTMLElement>()
+	// Focus waits here, not on the body the inert table would drop it to (where the side peek's page takes it), until the list mounts (vm.focusNext).
+	$effect.pre(() => {
+		if (!listed) return void (vm.focusNext = false)
+		untrack(() => {
+			if (!own?.contains(document.activeElement)) return
+			vm.focusNext = true
+			layouts?.focus({ preventScroll: true })
+		})
+	})
+	$effect.pre(() => {
+		if (listed) frozen ??= untrack(() => ownWidth) || null
+		else if (frozen !== null && areaWidth >= frozen) frozen = null
+	})
 	// The view's layout starts loading as soon as its kind is known, while the rows may still be on their way.
 	$effect.pre(() => layoutOf(view.kind).preload())
+	// And the list a table shows beside its side peek, so the first row opened doesn't wait for it.
+	$effect.pre(() => {
+		if (rowIn === 'pane' && vm.canOpen && peekShows(view) === 'list') layoutOf('list').preload()
+	})
 	// A load that runs past `slowAfter` is slow, unless the app says which it is.
 	let late = $state(false)
 	$effect(() => {
@@ -634,11 +661,20 @@
 	// observers don't stay mounted inside the hidden pane.
 	function letGo() {
 		if (!vm.opened && early?.as !== 'side') shown = null
+		if (!listed) frozen = null
 	}
 	// 'app': the open row is only marked in the view; the app shows it.
 	// A center peek stays one on a phone too; a side peek stacks there.
 	const asPage = $derived(!!vm.opened && rowIn !== 'app' && (vm.openAs === 'page' || (stacked && vm.openAs !== 'center')))
 	const inPane = $derived(!!vm.opened && !asPage && paneOpen && rowIn === 'pane' && vm.openAs === 'side')
+	$effect(() => {
+		vm.peeking = inPane
+	})
+	// A table that shows as a list beside its side peek (ViewConfig.sidePeek) hands the list its open
+	// row, selected, and the focus it had.
+	$effect(() => {
+		if (vm.layout !== view.kind) untrack(() => (vm.selectOpened(), vm.refocus()))
+	})
 	let modalShown = $state<string | null>(null)
 	const inModal = $derived(!!vm.opened && !asPage && rowIn === 'modal')
 	// Center peek (the view's Open pages in): the views' page in a dialog over the view. With
@@ -879,7 +915,7 @@
 		if (nowhere && e.currentTarget !== window) return
 		if (t && (t.isContentEditable || t.closest('input, textarea, select, [contenteditable], [role=menu], [role=dialog], [role=combobox], [role=listbox]'))) return
 		if (nowhere && firstHost() !== hostEl) return
-		if (filter && vm.view.kind === 'table' && vm.sel.focus && vm.canType(vm.sel.focus.field) && vm.field(vm.sel.focus.field)?.type !== 'checkbox') return
+		if (filter && vm.layout === 'table' && vm.sel.focus && vm.canType(vm.sel.focus.field) && vm.field(vm.sel.focus.field)?.type !== 'checkbox') return
 		e.preventDefault()
 		if (filter) vm.askFilter()
 		else vm.focusSearch()
@@ -1046,7 +1082,10 @@
 							{#snippet actions()}{#if retry}<Button variant="outline" size="sm" onclick={retry} data-testid="view-retry">Retry</Button>{/if}{/snippet}
 						</EmptyState>
 					</div>
-				{:else if firstLoad || skeleton.current}<LayoutSkeleton {vm} shown={skeleton.current} />{:else if empty && !vm.source.rows.length && !vm.empty}<div class="dv-empty-state" data-testid="view-empty">{@render empty()}</div>{:else}{#key vm}<Layout {vm} />{/key}{/if}
+				{:else if firstLoad || skeleton.current}<LayoutSkeleton {vm} shown={skeleton.current} />{:else if empty && !vm.source.rows.length && !vm.empty}<div class="dv-empty-state" data-testid="view-empty">{@render empty()}</div>{:else}{#key vm}<div class="dv-layouts" class:listed tabindex="-1" bind:this={layouts} bind:clientWidth={areaWidth}>
+						<div class="dv-own" class:behind={listed} bind:this={own} style:width={frozen === null ? undefined : `${frozen}px`} inert={listed} aria-hidden={listed || undefined} bind:clientWidth={ownWidth}><Layout {vm} /></div>
+						{#if listed}<Listed {vm} />{/if}
+					</div>{/key}{/if}
 				{#if failed && vm.source.rows.length}<ErrorLine error={failed} onretry={retry} />{:else if busy}<SlowLine slow={isSlow} />{/if}
 			</ViewBody>
 		</div>
@@ -1108,6 +1147,24 @@
 	/* The views' own area (toolbar, layout, status line): a step below the page in dark themes, so
 	   the sidebar and an open page beside it read lighter. Its sticky headers and gutters paint
 	   --background, so they take the same colour. */
+	/* The view's own layout, and the side peek's list over a table (ViewConfig.sidePeek). */
+	.dv-layouts {
+		position: relative;
+		height: 100%;
+		overflow: clip;
+		/* focus-ok: it holds focus only until the list takes it, which draws the view's own ring */
+		outline: none;
+	}
+	.dv-own {
+		height: 100%;
+	}
+	/* Out of sight, out of the tab order and the accessibility tree, but laid out and scrolled as it was. */
+	.dv-own.behind {
+		position: absolute;
+		inset-block: 0;
+		inset-inline-start: 0;
+		visibility: hidden;
+	}
 	.dv-view {
 		--background: var(--color-parasol-view-bg);
 		display: flex;

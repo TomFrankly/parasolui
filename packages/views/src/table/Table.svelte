@@ -57,10 +57,14 @@
 	let { vm }: { vm: ViewModel } = $props()
 
 	let root = $state<HTMLDivElement>()
+	// Kept drawn behind its side peek's list (ViewConfig.sidePeek), so it comes back as it was: the
+	// list is the view's root and keys meanwhile.
+	const behind = $derived(vm.layout !== vm.view.kind)
 	// Rows slide when the view re-sorts, filters or groups (no first-render cascade in a table).
 	layoutMotion(() => vm, () => root, { stagger: false })
 	// Where focus goes back to after a menu or the bulk bar acts (vm.refocus).
 	$effect(() => {
+		if (behind) return
 		vm.root = root ?? null
 		// Its keys, for a key pressed while focus was nowhere (ViewHost hands it here).
 		const keys = (e: KeyboardEvent) => (onkeydown(e), e.defaultPrevented)
@@ -339,11 +343,15 @@
 	})
 	// Keys and the bulk bar bring a row that isn't drawn into view (vm.reveal).
 	$effect(() => {
-		vm.reveal = (id) => {
+		if (behind) return
+		const reveal = (id: string) => {
 			const it = positional ? { key: id } : items.find((x) => x.kind === 'row' && x.id === id)
 			if (it) void win.reveal(it.key, () => root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`))
 		}
-		return () => (vm.reveal = null)
+		vm.reveal = reveal
+		return () => {
+			if (vm.reveal === reveal) vm.reveal = null
+		}
 	})
 
 	/** A drag in progress: columns (with where it would drop) or rows. */

@@ -28,7 +28,7 @@
 	const can = $derived(!!field && writable(vm.source, field.id))
 	const change = (i: IconValue | null) => setRowIcon(vm.source, id, i)
 	const upload = $derived(rowIconUpload(vm.source, id))
-	const nests = $derived(!!vm.view.subitems && !!vm.result.subitems && subitemDisplay(vm.view.subitems, vm.view.kind) === 'nested')
+	const nests = $derived(!!vm.view.subitems && !!vm.result.subitems && subitemDisplay(vm.view.subitems, vm.layout) === 'nested')
 </script>
 
 {#if nests && toggle}<SubitemToggle {vm} {id} {place} />{/if}

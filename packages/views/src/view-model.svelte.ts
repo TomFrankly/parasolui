@@ -23,6 +23,8 @@ import {
 	hideRows,
 	openIn,
 	orderMoves,
+	peekListView,
+	peekShows,
 	rowNoun,
 	rowsSaid,
 	newRowValues,
@@ -202,6 +204,8 @@ export class ViewModel {
 	noteOffers = $state<'undo' | 'redo'>('undo')
 	/** The view's own element (each layout sets it), which focus goes back to after a menu or the bulk bar acts. */
 	root: HTMLElement | null = null
+	/** Focus is held for the layout being drawn (a table's side peek list): it takes focus as it sets `root`. */
+	focusNext = false
 	/** ViewHost's element (the view and its row page): closing a page with focus in it puts focus back in the view. */
 	host: HTMLElement | null = null
 	/** Where a delete says what went, with Undo (design rule 97): the app's toaster, or ViewHost's own. */
@@ -230,6 +234,10 @@ export class ViewModel {
 	/** The row open as a page, beside the view ('side') or in place of it ('page'). */
 	opened = $state<string | null>(null)
 	openAs = $state<OpenAs>('side')
+	/** The open row shows in the side pane beside the view (ViewHost sets it): a table may show as a list then (`layout`). */
+	peeking = $state(false)
+	/** The layout drawn: the view's own, or a list while a table's side peek is open and the view says so (ViewConfig.sidePeek). */
+	layout = $derived.by((): ViewKind => (this.view.kind === 'table' && this.peeking && !!this.opened && this.openAs === 'side' && peekShows(this.view) === 'list' ? 'list' : this.view.kind))
 	/** Where the host shows an opened row (ViewHost's `rowIn`): the side pane, a modal over the view, or the app's own place ('app': the host draws no page). */
 	rowIn = $state<'pane' | 'modal' | 'app'>('pane')
 	/** ViewHost's `beside`: the app shows something beside the view (its own pane, with `rowIn="app"`), so a table keeps its column widths and scrolls sideways instead of narrowing them. */
@@ -630,8 +638,11 @@ export class ViewModel {
 	position(id: string): number {
 		return this.order.indexOf(id)
 	}
+	/** The view's own shown properties: what its table draws, copies and exports, whatever layout is drawn on top. */
 	fields = $derived.by(() => shownFields(this.view, this.source.fields))
 	fieldIds = $derived(this.fields.map((f) => f.id))
+	/** The properties the List layout draws: the view's own, or the side peek list's while it shows (ViewConfig.sidePeek). */
+	listFields = $derived.by(() => (this.layout === this.view.kind ? this.fields : shownFields(peekListView(this.view, this.source.fields), this.source.fields)))
 	primary = $derived.by(() => primaryField(this.source))
 	sel: Selection
 
@@ -1352,7 +1363,7 @@ export class ViewModel {
 	/** Starts typing a new row's title: in the table's title column, else in place on its item. */
 	typeTitle(id: string) {
 		if (!this.primary) return
-		if (this.view.kind === 'table') queueMicrotask(() => this.sel.edit({ row: id, field: this.primary!.id }))
+		if (this.layout === 'table') queueMicrotask(() => this.sel.edit({ row: id, field: this.primary!.id }))
 		else this.renaming = id
 	}
 
@@ -1364,6 +1375,7 @@ export class ViewModel {
 	 */
 	open(id: string, as?: OpenAs) {
 		if (!this.canOpen || this.isPending(id)) return
+		if (!this.opened) this.#openedFrom = this.sel.focus?.field
 		this.sel.clearRange()
 		this.#show(id, as)
 	}
@@ -1378,12 +1390,32 @@ export class ViewModel {
 	#show(id: string, as?: OpenAs) {
 		// A row opens as the view says (Open pages in); stepping to another keeps how the open one shows.
 		as ??= this.opened ? this.openAs : openIn(this.view)
+		if (!this.opened) this.handoff = this.#placeOf(id)
 		const set = () => {
 			this.opened = id
 			this.openAs = as
 		}
 		if (this.swapOpen && !this.opened) this.swapOpen(set, id, as, true)
 		else set()
+	}
+	/** Where the row being opened sat in the layout, from the layout's top: a table's side peek list shows it at that height. */
+	handoff: { id: string; y: number } | null = null
+	/** The open row is selected as the side peek's list marks it (`selectOpened`), not ticked by hand: the property of the table's value it was on, if any. */
+	#marked: { field: string | undefined } | null = null
+	/** The property of the table's value a row was opened from, before opening let it go. */
+	#openedFrom: string | undefined
+	#placeOf(id: string): { id: string; y: number } | null {
+		const root = this.root
+		const el = root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`)
+		return root && el ? { id, y: el.getBoundingClientRect().top - root.getBoundingClientRect().top } : null
+	}
+	/** The open row becomes the selection, as a list marks it: a table's selected values give way to it. */
+	selectOpened() {
+		const { sel, opened } = this
+		if (!opened || (sel.rows.length && !sel.size)) return
+		const field = sel.focus?.field ?? this.#openedFrom
+		sel.pickRow(opened)
+		this.#marked = { field }
 	}
 	/** Whether rows open as pages: not in a table of calculated values (Abilities.open). */
 	/**
@@ -1426,9 +1458,14 @@ export class ViewModel {
 	}
 	#close() {
 		const was = this.opened
+		const marked = this.layout !== this.view.kind ? this.#marked : null
+		this.#marked = null
 		this.opened = null
 		if (!was) return this.refocus()
 		const { sel } = this
+		// Back from the side peek's list, the table marks the list's row by the value it was on (else its
+		// first), so it doesn't scroll sideways; a row ticked by hand stays ticked.
+		if (marked && sel.rows.length === 1 && sel.rows[0] === was && !sel.size) sel.pick({ row: was, field: marked.field ?? this.fieldIds[0] })
 		// The row stays marked: selected in a list, gallery or board, its first value in a table.
 		if (sel.rows.length <= 1 && sel.size <= 1 && this.rows.includes(was)) {
 			const field = sel.focus?.field ?? this.fieldIds[0]
@@ -1448,7 +1485,13 @@ export class ViewModel {
 		const at = this.order.indexOf(this.opened)
 		if (at < 0) return
 		const next = orderAt(this.order, at + by)
-		if (next && !this.isPending(next)) this.open(next)
+		if (!next || this.isPending(next)) return
+		// The open row selected on its own (a list's mark) moves with it, as the arrow keys move it.
+		const follows = this.sel.rows.length === 1 && this.sel.rows[0] === this.opened && !this.sel.size
+		this.open(next)
+		if (!follows) return
+		this.sel.pickRow(next)
+		this.reveal?.(next)
 	}
 
 	title(id: string) {

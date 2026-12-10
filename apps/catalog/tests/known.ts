@@ -124,10 +124,8 @@ fails('#41', 'view-settings.spec.ts', [
 ])
 fails('#41', 'views-keyboard.spec.ts', [
 	"↵ never opens: on a value it can’t type into it does nothing, on one it can it edits; ⌘↵ opens",
-	"List: the sidebar puts focus in it, ↓ ⌘↵ opens (↵ doesn’t), Esc closes and ↓ goes on from that row",
 	"Gallery: the sidebar puts focus in it, ↓ ⌘↵ opens (↵ doesn’t), Esc closes and ↓ goes on from that row",
 	"Board: the sidebar puts focus in it, ↓ ⌘↵ opens (↵ doesn’t), Esc closes and ↓ goes on from that row",
-	"List: ⌘/ opens the selected row’s menu with focus in it; Delete deletes it with an Undo toast",
 	"two views side by side: the left one takes a key pressed with focus nowhere",
 	"two views stacked: the top one takes a key pressed with focus nowhere",
 ])
@@ -138,6 +136,8 @@ flaky('#41', 'view-host.spec.ts', [
 	"opening a gallery row's page keeps that row where it was as the view narrows (rule 103)",
 ])
 flaky('#41', 'views-keyboard.spec.ts', [
+	"List: the sidebar puts focus in it, ↓ ⌘↵ opens (↵ doesn’t), Esc closes and ↓ goes on from that row",
+	"List: ⌘/ opens the selected row’s menu with focus in it; Delete deletes it with an Undo toast",
 	"Delete on a selected value clears it, an edit that says so in a toast with Undo, not a delete; ⌘Z brings it back",
 	"⌘Z undoes a delete once, whether focus is in the view or nowhere (the app’s Toaster has undoKey)",
 ])

@@ -53,7 +53,7 @@
 		children?: Snippet
 	} = $props()
 
-	const Layout = $derived(layoutOf(vm.view.kind).component)
+	const Layout = $derived(layoutOf(vm.layout).component)
 </script>
 
 <Toolbar {vm} {views} {lead} {end} {onnew} {newLabel} {toolbar} {tabs} />

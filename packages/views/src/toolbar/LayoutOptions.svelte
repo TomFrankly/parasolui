@@ -8,14 +8,14 @@
   names, and Click to rename (a click on a title types in it; Open shows beside the title on hover). A gallery and a board: Card preview (None, Page content, First image in page,
   or a picture property; the page ones when rows have pages), Preview height for a page, Fit, Card size, Masonry and Property names. Every
   layout then has Show page icon (when the rows have page icons) and ends with Open pages in (Side peek, Center peek, Full page: Notion's), when the host shows
-  pages itself. Which properties show is the Properties page's job; each layout keeps its own (rememberLayout).
+  pages itself; a table in a side peek then has While side peek is open (Keep table, Show as list). Which properties show is the Properties page's job; each layout keeps its own (rememberLayout).
 -->
 <script lang="ts">
 	import PanelPick from './PanelPick.svelte'
 	import { Switch } from '@parasolui/ui/switch'
 	import { Button } from '@parasolui/ui/button'
 	import { SettingRow } from '@parasolui/ui/desktop'
-	import { OPEN_IN, PREVIEW_LENGTHS, ROW_STYLES, rowStyleOf, calendarOf, graphOf, cardPreview, listRows, openIn, showsPageIcons, type ListRows, type OpenIn, type PreviewLength, type ViewKind } from '../core/view'
+	import { OPEN_IN, PEEK_SHOWS, PREVIEW_LENGTHS, ROW_STYLES, rowStyleOf, calendarOf, peekShows, type PeekShows, graphOf, cardPreview, listRows, openIn, showsPageIcons, type ListRows, type OpenIn, type PreviewLength, type ViewKind } from '../core/view'
 	import { LAYOUTS } from '../layouts'
 	import * as RadioGroup from '@parasolui/ui/radio-group'
 	import ParasolIcon from '@parasolui/ui/icon.svelte'
@@ -72,6 +72,10 @@
 	const OPEN_ICON: Record<OpenIn, IconName> = { side: 'lucide:panel-right', center: 'lucide:square', page: 'lucide:maximize-2' }
 	const OPENS: Open[] = OPEN_IN.map((o) => ({ ...o, icon: OPEN_ICON[o.value] }))
 	const openNow = $derived(OPENS.find((o) => o.value === openIn(vm.view)) ?? OPENS[0])
+	type Peek = { value: PeekShows; label: string; icon: IconName }
+	const PEEK_ICON: Record<PeekShows, IconName> = { table: 'lucide:table-2', list: 'lucide:layout-list' }
+	const PEEKS: Peek[] = PEEK_SHOWS.map((o) => ({ ...o, icon: PEEK_ICON[o.value] }))
+	const peekNow = $derived(PEEKS.find((o) => o.value === peekShows(vm.view)) ?? PEEKS[0])
 	// A calendar: the date it shows rows by, an optional End date property, and the week's first day.
 	type DateProp = { id: string; name: string }
 	const cal = $derived(calendarOf(vm.view, vm.source.fields))
@@ -206,6 +210,11 @@
 			<SettingRow size="sm" label="Open pages in">
 				<PanelPick items={OPENS} key={(o: Open) => o.value} label={(o: Open) => o.label} icon={(o: Open) => o.icon} selected={(o: Open) => o.value === openNow.value} onSelect={(o: Open) => (vm.view.openIn = o.value)} search={false} listLabel="Open pages in" align="end" name="Open pages in" value={openNow.label} valueIcon={openNow.icon} testid="layout-open-in" itemTestid={(o: Open) => `layout-open-in-${o.value}`} />
 			</SettingRow>
+			{#if kind === 'table' && openNow.value === 'side'}
+				<SettingRow size="sm" label="While side peek is open">
+					<PanelPick items={PEEKS} key={(o: Peek) => o.value} label={(o: Peek) => o.label} icon={(o: Peek) => o.icon} selected={(o: Peek) => o.value === peekNow.value} onSelect={(o: Peek) => (vm.view.sidePeek = { ...vm.view.sidePeek, show: o.value })} search={false} listLabel="While side peek is open" align="end" name="While side peek is open" value={peekNow.label} valueIcon={peekNow.icon} testid="layout-side-peek" itemTestid={(o: Peek) => `layout-side-peek-${o.value}`} />
+				</SettingRow>
+			{/if}
 		{/if}
 	</div>
 </div>

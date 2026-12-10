@@ -104,7 +104,7 @@
 		<span class="dv-bulk-count" data-testid="bulk-count">{count.toLocaleString()} selected</span>
 		<Button variant="ghost" size="icon-sm" class={quietIcon} aria-label="Clear selection" onclick={() => (vm.sel.clear(), vm.refocus())} data-testid="bulk-clear" {@attach shellTooltip({ text: 'Clear selection' })}><ParasolIcon name="lucide:x" class="size-4" /></Button>
 		{#if count < all}
-			<Button variant="ghost" size="sm" class={quiet} onclick={() => (vm.sel.selectAllRows(), vm.refocus())} data-testid="bulk-all" {@attach shellTooltip({ text: `Select every ${noun} in this view`, keys: vm.view.kind === 'table' ? undefined : '⌘A' })}>Select all {all.toLocaleString()}</Button>
+			<Button variant="ghost" size="sm" class={quiet} onclick={() => (vm.sel.selectAllRows(), vm.refocus())} data-testid="bulk-all" {@attach shellTooltip({ text: `Select every ${noun} in this view`, keys: vm.layout === 'table' ? undefined : '⌘A' })}>Select all {all.toLocaleString()}</Button>
 		{/if}
 		{#if shown.length}<span class="dv-bulk-rule" aria-hidden="true" data-bulk-field></span>{/if}
 		{#each shown as f (f.id)}

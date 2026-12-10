@@ -43,15 +43,21 @@
 	import { previewText } from '@parasolui/editor/preview'
 	import { keepInPlace } from '../parts/anchor'
 	import { layoutMotion } from '../parts/reorder.svelte'
+	import { tick, untrack } from 'svelte'
 
 	let { vm }: { vm: ViewModel } = $props()
 
 	let root = $state<HTMLDivElement>()
-	// Rows slide when the view re-sorts, filters or groups, and cascade in on the first render.
-	layoutMotion(() => vm, () => root)
+	// Rows slide when the view re-sorts, filters or groups, and cascade in on the first render; not
+	// beside a table's side peek, where the list takes the table's place and must show its rows at once.
+	layoutMotion(() => vm, () => root, { stagger: untrack(() => vm.layout === vm.view.kind) })
 	// Where focus goes back to after a menu or the bulk bar acts (vm.refocus).
 	$effect(() => {
 		vm.root = root ?? null
+		if (root && vm.focusNext) {
+			vm.focusNext = false
+			root.focus({ preventScroll: true })
+		}
 		// Its keys, for a key pressed while focus was nowhere (ViewHost hands it here).
 		const keys = (e: KeyboardEvent) => triageKey(e, vm) || itemKey(e, vm)
 		vm.keys = keys
@@ -69,7 +75,7 @@
 	/** A picture slot at the row's start, kept on every row so titles line up, but only when some row has a picture. */
 	const lead = $derived(!!cover && rows.picture === 'start' && anyCover(vm))
 	const own = $derived(listOwnFields(vm.view))
-	const lineFields = $derived(vm.fields.filter((f) => !own.has(f.id)))
+	const lineFields = $derived(vm.listFields.filter((f) => !own.has(f.id)))
 	/**
 	 * The view shows a property on the line under the title: every row keeps that line, a row with
 	 * no value too, so the rows are one height (as Mail's, Notes' and Notion's rows are).
@@ -78,7 +84,7 @@
 	/** One line: title, then the properties at its end (ListRows.inline). */
 	const oneLine = $derived(rows.inline || rows.lines === 1)
 	/** The view nests sub-items: each row starts with its indent and toggle. */
-	const nests = $derived(!!vm.view.subitems && !!vm.result.subitems && subitemDisplay(vm.view.subitems, vm.view.kind) === 'nested')
+	const nests = $derived(!!vm.view.subitems && !!vm.result.subitems && subitemDisplay(vm.view.subitems, vm.layout) === 'nested')
 	const asideField = $derived(rows.aside ? vm.source.fields.find((f) => f.id === rows.aside) : undefined)
 	const previewField = $derived(rows.lines === 3 && rows.preview && rows.preview !== 'content' ? vm.source.fields.find((f) => f.id === rows.preview) : undefined)
 	/** Layout settings' Unread: the checkbox property that marks a row unread while it's checked. */
@@ -149,7 +155,7 @@
 		const items = root?.querySelector('.dv-items')
 		if (items) gap = parseFloat(getComputedStyle(items).rowGap) || 0
 	})
-	const rowEstimate = () => (rows.inline ? 36 : oneLine ? 40 : rows.lines === 3 ? 86 : vm.fields.length > 1 ? 58 : 40)
+	const rowEstimate = () => (rows.inline ? 36 : oneLine ? 40 : rows.lines === 3 ? 86 : vm.listFields.length > 1 ? 58 : 40)
 	const win = new RowWindow(
 		() => flat.items,
 		(it) => (it.kind === 'row' ? rowEstimate() : 36),
@@ -163,6 +169,16 @@
 		const { start, end } = win.range
 		s.want(start, end)
 	})
+	/** A row's element id, for the list's aria-activedescendant. */
+	const itemDomId = (id: string) => `dv-item-${id}`
+	// Focus stays on the list (a grid) as the arrows and clicks move the selection: it names the row
+	// the keys are on (selected, else open), once that row is drawn, so a screen reader reads each row as it's reached.
+	let active = $state<string | undefined>()
+	$effect(() => {
+		const id = vm.cursor
+		void win.range
+		void tick().then(() => (active = id && root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`) ? itemDomId(id) : undefined))
+	})
 	// The opened card stays under the pointer as a page opening beside the view narrows it (rule 103).
 	const hold = {
 		id: () => vm.opened,
@@ -170,12 +186,33 @@
 		reveal: (id: string) => vm.reveal?.(id),
 	}
 	$effect(() => {
-		vm.reveal = (id) => {
+		const reveal = (id: string) => {
 			const it = positional ? { key: `\u0000${id}` } : flat.items.find((x) => x.id === id)
 			if (it) void win.reveal(it.key, () => root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`))
 		}
-		return () => (vm.reveal = null)
+		vm.reveal = reveal
+		return () => {
+			if (vm.reveal === reveal) vm.reveal = null
+		}
 	})
+	// Drawn in place of a table beside its side peek, the open row shows where it sat in the table.
+	$effect(() => {
+		untrack(() => {
+			const id = vm.opened
+			const was = vm.handoff
+			if (id && vm.layout !== vm.view.kind) void placeOpened(id, was?.id === id ? was.y : null)
+		})
+	})
+	async function placeOpened(id: string, y: number | null) {
+		const it = positional ? { key: `\u0000${id}` } : flat.items.find((x) => x.id === id)
+		const find = () => root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`)
+		if (!it || !root) return
+		await win.reveal(it.key, find)
+		// A row the window wasn't drawing comes in with the scroll, a frame later.
+		if (!find()) await new Promise(requestAnimationFrame)
+		const el = find()
+		if (el && y !== null) root.scrollTop += el.getBoundingClientRect().top - root.getBoundingClientRect().top - y
+	}
 </script>
 
 {#snippet items(ids: string[], group: string, more: boolean)}
@@ -193,7 +230,7 @@
 			{@const framed = coverPicture(vm, id)}
 			{@const pic = framed?.src && !failed.has(framed.src) ? framed.src : null}
 			<!-- svelte-ignore a11y_click_events_have_key_events -->
-			<div class="dv-item" class:still={!win.on && !vm.sel.isRow(id) && vm.opened !== id} class:on={vm.showsSelected(id)} class:hiddenrow={hidden.has(id)} class:dimrow={!!vm.result.dim?.[id]} class:opened={vm.opened === id} class:fixed={!!rows.lines || rows.inline} class:inline={rows.inline} class:unread={unread(id)} role="row" tabindex="-1" aria-selected={vm.sel.isRow(id)} data-row-id={id} data-group={group} data-testid="list-item" {@attach win.on && win.measure(`${group}\u0000${id}`, gap)} onpointerdown={(e) => pressItem(e, vm, id, root, 'y')} oncontextmenu={(e) => menuItem(e, vm, id)} ondblclick={(e) => openItem(e, vm, id)}>
+			<div class="dv-item" class:still={!win.on && !vm.sel.isRow(id) && vm.opened !== id} class:on={vm.showsSelected(id)} class:hiddenrow={hidden.has(id)} class:dimrow={!!vm.result.dim?.[id]} class:opened={vm.opened === id} class:fixed={!!rows.lines || rows.inline} class:inline={rows.inline} class:unread={unread(id)} role="row" tabindex="-1" aria-selected={vm.sel.isRow(id)} id={itemDomId(id)} data-row-id={id} data-group={group} data-testid="list-item" {@attach win.on && win.measure(`${group}\u0000${id}`, gap)} onpointerdown={(e) => pressItem(e, vm, id, root, 'y')} oncontextmenu={(e) => menuItem(e, vm, id)} ondblclick={(e) => openItem(e, vm, id)}>
 				<!-- The row's content is the kit's ListRow; this element is only what the view owns: the press, the selection, the rule. -->
 				<div class="dv-main" class:nest={nests} role="gridcell">
 					<!-- A nested row's indent and toggle come before the whole row, so its properties line up under its title. -->
@@ -261,7 +298,7 @@
 {/snippet}
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div bind:this={root} class="dv-list parasol-scroll-inset" role="grid" aria-label="List" aria-multiselectable="true" tabindex="0" data-focus-park onkeydown={(e) => (triageKey(e, vm) || itemKey(e, vm)) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="list" {@attach marquee(vm)} {@attach win.scroller} {@attach keepInPlace(hold)} {@attach listFade()}>
+<div bind:this={root} class="dv-list parasol-scroll-inset" role="grid" aria-label="List" aria-multiselectable="true" aria-activedescendant={active} tabindex="0" data-focus-park onkeydown={(e) => (triageKey(e, vm) || itemKey(e, vm)) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="list" {@attach marquee(vm)} {@attach win.scroller} {@attach keepInPlace(hold)} {@attach listFade()}>
 	<div {@attach win.body}></div>
 	<!-- Why there's nothing, above New (so it's read first). -->
 	<!-- Also when grouped: a view whose groups are all empty (and hidden) would otherwise draw nothing (as Table does). -->
