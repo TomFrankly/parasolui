@@ -6,8 +6,10 @@
  * A failed load sets `error` (a placeholder shows LoadFailed with Try again), and the next load
  * fetches it again (a browser no longer keeps a failed module; a stylesheet that failed with it is
  * fetched anew here, as Vite's preload won't ask for it twice). `reload` says when only reloading
- * the page is left: trying again failed twice more, or the app was updated and the files it was
- * built with are gone (a 404 after Vite's vite:preloadError).
+ * the page is left: the app was updated and the files it was built with are gone (a 404 after
+ * Vite's vite:preloadError). A dropped connection, however often, is only ever tried again, since
+ * a reload loses what isn't saved yet. (Safari doesn't name the file that failed, so there it's
+ * always Try again.)
  * `whenIdle(...)` preloads once the browser has nothing else to do, so what a person opens next is
  * usually in before they ask for it.
  */
@@ -21,11 +23,14 @@ export type Lazy<T> = {
 	readonly error: unknown
 	/** A load is on its way. */
 	readonly loading: boolean
-	/** Reloading the page is the only way left to get it. */
+	/** Reloading the page is the only way left to get it: its file is gone (a new deploy). */
 	readonly reload: boolean
 	load: () => Promise<T>
 	preload: () => void
 }
+
+/** What a failure with `reload` says after "… didn't load.": why, and what a reload costs. */
+export const RELOAD_SAYS = "The app was updated. Reload the page to get it; changes that aren't saved yet will be lost."
 
 export type LazyOptions<M, T> = {
 	/** What the code's module gives (its default export, say); the module itself when left out. */
@@ -119,7 +124,7 @@ export function lazy<M, T = M>(fetch: () => Promise<M>, name: string, { pick, ma
 			return !!pending
 		},
 		get reload() {
-			return updated || (!!error && attempts > 1)
+			return !!error && updated
 		},
 		load,
 		preload: () => void load().catch((err) => console.error(`${name} didn't load`, err)),

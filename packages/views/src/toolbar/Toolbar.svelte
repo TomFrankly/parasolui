@@ -38,6 +38,7 @@
 	import PanelWait from './PanelWait.svelte'
 	import BulkBar from '../parts/BulkBar.svelte'
 	import { toolbarPanels, uploadChecks } from '../host-later'
+	import { RELOAD_SAYS } from '../parts/lazy.svelte'
 	import FilterChips from './FilterChips.svelte'
 	// The kinds alone up front; the checks (take, with DOMPurify) come with the first file picked.
 	import { acceptOf } from '@parasolui/uploads/kinds'
@@ -199,7 +200,7 @@
 		const take = await uploadChecks.load().catch((): null => null)
 		if (!take) {
 			const action = uploadChecks.reload ? { label: 'Reload', onClick: (): void => location.reload() } : { label: 'Try again', onClick: (): void => void importFile(chosen) }
-			vm.toaster?.error(`${chosen.name} wasn't imported`, { description: "The import didn't load.", action })
+			vm.toaster?.error(`${chosen.name} wasn't imported`, { description: uploadChecks.reload ? `The import didn't load. ${RELOAD_SAYS}` : "The import didn't load.", action })
 			return
 		}
 		const { file: f, rejected } = await take.takeFile([chosen], CSV)

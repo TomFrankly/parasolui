@@ -40,8 +40,9 @@
  * it opens, so a page that shows a table pays for the table. ViewHost's menus, dialogs, toolbar
  * panels and row pages come later too: fetched while the browser is idle once the rows have drawn,
  * or at once when asked for first, with a placeholder of their size meanwhile (and, if they don't
- * load, a message with Try again). ViewHost's `preload` prop chooses what it fetches idle (`'use'`
- * for none, or a list of parts); `loadAll()` fetches everything up front (tests do). The loaded
+ * load, a message with Try again, or Reload when a new deploy removed the file). ViewHost's
+ * `preload` prop chooses what it fetches ahead of use (`'use'` for none but the view's own layout,
+ * or a list of parts); `loadAll()` fetches everything up front (tests do). The loaded
  * code is shared module state: on a server (SSR) it's loaded once per process, not per request,
  * which is fine since it holds code, not data.
  */

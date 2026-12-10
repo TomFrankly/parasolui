@@ -1,19 +1,45 @@
 <!--
   What a placeholder (PageWait, PanelWait, SettingsWait) shows when the code it waits for didn't
   load: says so, with Try again, which fetches it anew (parts/lazy). When trying again can't help
-  (it failed again, or the app was updated and its files are gone), the button reloads the page.
+  (the app was updated and its files are gone), it says what a reload loses and the button reloads
+  the page. Focus on Try again moves into what loaded in its place, so the keys stay where they were.
 -->
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
-	import type { Lazy } from './lazy.svelte'
+	import { tick } from 'svelte'
+	import { RELOAD_SAYS, type Lazy } from './lazy.svelte'
 
 	let { code, what }: { code: Lazy<unknown>; what: string } = $props()
+	let root = $state<HTMLElement>()
 
-	const retry = (): void => void code.load().catch(() => {})
+	const TABBABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+	function retry(): void {
+		const had = !!root?.contains(document.activeElement)
+		// This and each of its parents, with what's before each: once the code is in, what took the
+		// place of the outermost one gone (the panel, the page) is right after that.
+		const chain: { el: Element; before: Element | null }[] = []
+		for (let at: Element | null | undefined = root; at; at = at.parentElement) chain.push({ el: at, before: at.previousElementSibling })
+		code.load().then(
+			async () => {
+				await tick()
+				const at = document.activeElement
+				if (!had || (at && at !== document.body && at.isConnected)) return
+				const kept = chain.findIndex((c) => c.el.isConnected)
+				if (kept < 1) return
+				const { before } = chain[kept - 1]
+				const host = chain[kept].el
+				const took = before?.isConnected ? before.nextElementSibling : host.firstElementChild
+				const into = took && (took.matches(TABBABLE) ? took : took.querySelector(TABBABLE))
+				if (into instanceof HTMLElement) into.focus()
+			},
+			() => {},
+		)
+	}
 </script>
 
-<div class="dv-load-failed" role="alert" data-testid="load-failed">
-	<p>{what} didn't load.{#if code.reload} Reload the page to get it.{/if}</p>
+<div class="dv-load-failed" role="alert" data-testid="load-failed" bind:this={root}>
+	<p>{what} didn't load.{#if code.reload} {RELOAD_SAYS}{/if}</p>
 	{#if code.reload}
 		<Button variant="outline" size="sm" onclick={() => location.reload()} data-testid="load-reload">Reload</Button>
 	{:else}

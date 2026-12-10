@@ -36,17 +36,33 @@
 	rowPages.preload()
 
 	// Focus comes here as it would to the page (PageShell): after the first frame, when nothing else
-	// has it; and when it drops to nowhere meanwhile (a full page hides the view that had it).
+	// has it; and when it's dropped to nowhere meanwhile (a full page hides the view that had it).
+	// Focus the person sent nowhere (a click on blank space) stays there.
 	function hold(el: HTMLElement) {
-		const take = () => {
+		const lost = () => {
 			const at = document.activeElement
-			if (el.isConnected && (!at || at === document.body || !at.isConnected)) el.focus({ preventScroll: true })
+			return !at || at === document.body || !at.isConnected
 		}
+		const take = () => el.isConnected && lost() && el.focus({ preventScroll: true })
 		let timer: ReturnType<typeof setTimeout> | undefined
 		const frame = requestAnimationFrame(() => (timer = setTimeout(take)))
-		const dropped = (e: FocusEvent) => !e.relatedTarget && setTimeout(take)
+		// A press moves focus itself (or, on blank space, lets it go): not ours to take.
+		let pressing = false
+		const press = () => (pressing = true)
+		const lift = () => setTimeout(() => (pressing = false))
+		const dropped = (e: FocusEvent) => !e.relatedTarget && !pressing && setTimeout(take)
+		document.addEventListener('pointerdown', press, true)
+		document.addEventListener('pointerup', lift, true)
+		document.addEventListener('pointercancel', lift, true)
 		document.addEventListener('focusout', dropped)
-		return () => (cancelAnimationFrame(frame), clearTimeout(timer), document.removeEventListener('focusout', dropped))
+		return () => {
+			cancelAnimationFrame(frame)
+			clearTimeout(timer)
+			document.removeEventListener('pointerdown', press, true)
+			document.removeEventListener('pointerup', lift, true)
+			document.removeEventListener('pointercancel', lift, true)
+			document.removeEventListener('focusout', dropped)
+		}
 	}
 	function onkeydown(e: KeyboardEvent) {
 		if (e.key === 'Escape' && closes && !e.defaultPrevented) (e.preventDefault(), vm.close())

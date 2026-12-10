@@ -31,12 +31,24 @@ describe('lazy', () => {
 		expect(fetch).toHaveBeenCalledTimes(2)
 	})
 
-	it('asks for reloading the page once trying again keeps failing', async () => {
-		const code = lazy(async () => Promise.reject(new Error('gone')), 'The code')
-		for (let i = 0; i < 2; i++) await code.load().catch(() => {})
+	it('keeps offering Try again however often a dropped connection fails: a reload would lose what isn’t saved', async () => {
+		const code = lazy(async () => Promise.reject(new Error('offline')), 'The code')
+		for (let i = 0; i < 5; i++) await code.load().catch(() => {})
 		expect(code.reload).toBe(false)
+	})
+
+	it('asks for reloading the page only when the file is gone after a deploy (a 404)', async () => {
+		const head = vi.fn(async () => new Response(null, { status: 404 }))
+		vi.stubGlobal('fetch', head)
+		const address = 'http://localhost/assets/gone-abc123.js'
+		const code = lazy(async () => Promise.reject(new TypeError(`Failed to fetch dynamically imported module: ${address}`)), 'The code')
 		await code.load().catch(() => {})
-		expect(code.reload).toBe(true)
+		expect(code.reload).toBe(false)
+		const event = Object.assign(new Event('vite:preloadError'), { payload: new TypeError(`Failed to fetch dynamically imported module: ${address}`) })
+		window.dispatchEvent(event)
+		await vi.waitFor(() => expect(code.reload).toBe(true))
+		expect(head).toHaveBeenCalledWith(address, expect.objectContaining({ method: 'HEAD' }))
+		vi.unstubAllGlobals()
 	})
 
 	it('reports a failed preload instead of throwing', async () => {

@@ -305,7 +305,7 @@
 	import { openMorph } from './parts/open-morph'
 	import { pageEditor } from './page/page-editor'
 	import { hostDialogs, rowPages, toolbarPanels, PRELOAD_PARTS, type Preload, type PreloadPart } from './host-later'
-	import { whenIdle, type Lazy } from './parts/lazy.svelte'
+	import { RELOAD_SAYS, whenIdle, type Lazy } from './parts/lazy.svelte'
 	import PageWait from './page/PageWait.svelte'
 	import { watchPageEdits } from './parts/hold-rows'
 	import LayoutSkeleton from './parts/LayoutSkeleton.svelte'
@@ -444,12 +444,15 @@
 		/** Once the skeleton shows, how long (ms) it stays at least, rows or not. Left out, 500, as a spinner. */
 		skeletonHold?: number
 		/**
-		 * What the view fetches while the browser is idle once its rows have drawn, so it's in before
-		 * it's asked for: `'idle'` (the default) all of it; `'use'` none, each part loading only when
-		 * first asked for (a placeholder shows meanwhile); or a list of the parts to fetch idle:
-		 * `'menus'` (right-click menu, field dialogs, center peek, modal), `'panels'` (Filter, Sort,
-		 * Settings), `'pages'` (a row's page) and `'editor'` (the page's text). To load everything up
-		 * front instead, await `loadAll()` before drawing.
+		 * What the view fetches ahead of use, so it's in before it's asked for: `'idle'` (the default)
+		 * all of it; `'use'` none, each part loading only when first asked for (a placeholder shows
+		 * meanwhile); or a list of the parts to fetch: `'menus'` (right-click menu, field dialogs,
+		 * center peek, modal), `'panels'` (Filter, Sort, Settings), `'pages'` (a row's page, and the
+		 * list a table shows beside its side peek) and `'editor'` (the page's text). They load once the
+		 * rows have drawn and the browser is idle, except the list beside the side peek, which starts with
+		 * the view. Whatever the setting, the view's own layout loads at once: it draws the rows (a List
+		 * or Gallery layout brings the editor's page reader with it, for its text previews). To load
+		 * everything up front instead, await `loadAll()` before drawing.
 		 */
 		preload?: Preload
 		/** The load is taking longer than usual, which a passing line says. Left out, it turns on after `slowAfter`. */
@@ -612,9 +615,11 @@
 	})
 	// The view's layout starts loading as soon as its kind is known, while the rows may still be on their way.
 	$effect.pre(() => layoutOf(view.kind).preload())
-	// And the list a table shows beside its side peek, so the first row opened doesn't wait for it.
+	// And the list a table shows beside its side peek, so the first row opened doesn't wait for it:
+	// part of the row pages, so not with `preload` 'use' or a list without 'pages'.
 	$effect.pre(() => {
-		if (rowIn === 'pane' && vm.canOpen && peekShows(view) === 'list') layoutOf('list').preload()
+		const pages = preload === 'idle' || (preload !== 'use' && preload.includes('pages'))
+		if (pages && rowIn === 'pane' && vm.canOpen && peekShows(view) === 'list') layoutOf('list').preload()
 	})
 	// A load that runs past `slowAfter` is slow, unless the app says which it is.
 	let late = $state(false)
@@ -751,13 +756,20 @@
 		return later.length ? untrack(() => whenIdle(...later)) : undefined
 	})
 	// Asked for before the idle load got to it: fetched now, and drawn as it arrives. If it doesn't
-	// come, what was asked is put back (no menu left open unseen) and a toast says so, with Try again,
-	// which asks again once the code is in.
+	// come, what was asked is put back (no menu left open unseen, no row in a dialog that can't draw)
+	// and a toast says so, with Try again, which asks again (and opens the row again) once the code is in.
 	$effect(() => {
 		const asked = { menu: vm.menu, formulaFor: vm.formulaFor, optionsFor: vm.optionsFor, propertyFor: vm.propertyFor, sortAsk: vm.sortAsk }
-		const opened = (peeks && vm.opened) || inModal
-		if (!Object.values(asked).some(Boolean) && !opened) return
-		untrack(() => want(hostDialogs, () => Object.assign(vm, asked), () => (Object.assign(vm, { menu: null, formulaFor: null, optionsFor: null, propertyFor: null, sortAsk: null }), opened && vm.close())))
+		// A row in the center peek or the modal is drawn by this code; one in the side pane isn't.
+		const row = (inCenter || inModal) && vm.opened ? { id: vm.opened, as: vm.openAs } : null
+		if (!Object.values(asked).some(Boolean) && !row) return
+		untrack(() =>
+			want(
+				hostDialogs,
+				() => (Object.assign(vm, asked), row && !vm.opened && vm.open(row.id, row.as)),
+				() => (Object.assign(vm, { menu: null, formulaFor: null, optionsFor: null, propertyFor: null, sortAsk: null }), row && vm.close()),
+			),
+		)
 	})
 	$effect(() => {
 		if (!page && (vm.opened || early)) rowPages.preload()
@@ -773,7 +785,7 @@
 		failing.add(code)
 		const again = () => (failing.delete(code), code.load().then(redo, () => didntLoad(code, redo, drop)))
 		vm.toaster?.error(`${code.name} didn't load`, {
-			description: code.reload ? 'Reload the page to get it.' : undefined,
+			description: code.reload ? RELOAD_SAYS : undefined,
 			action: code.reload ? { label: 'Reload', onClick: () => location.reload() } : { label: 'Try again', onClick: () => void again() },
 			onDismiss: () => failing.delete(code),
 		})

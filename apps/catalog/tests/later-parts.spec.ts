@@ -3,8 +3,9 @@
  * import's checks), held back or failing, in a production build of the table entry app
  * (perf/entry-apps). Held: the control asked for shows a placeholder of its size, then itself.
  * Failed: it says so, with Try again, and Try again really fetches the code again once the network
- * is back (a browser keeps a failed module, so it goes to a fresh address). A file gone after a
- * deploy (404) asks for a reload instead.
+ * is back (the same module address: the browser doesn't keep a failed import; only a stylesheet
+ * that failed is fetched again under a fresh query). Only a file gone after a deploy (404) asks for
+ * a reload instead.
  */
 import { expect, test, type Page, type Route } from '@playwright/test'
 import { join } from 'node:path'
@@ -46,6 +47,9 @@ async function held(page: Page, name: string, query = '') {
 	await expect(page.locator('[data-row-id]').first()).toBeVisible()
 	return release
 }
+
+/** The entry app's view is as wide as its table (narrow: a phone's, where rows open as pages); this gives it the window. */
+const wide = (page: Page) => page.addStyleTag({ content: '.dv-row { flex: 1 }' })
 
 /** Opens the Sort panel (the app without its filter bar, so Sort is a panel and not a picker). */
 async function openSort(page: Page) {
@@ -99,6 +103,35 @@ test.describe('later parts', () => {
 		await restore()
 		await page.getByTestId('settings-wait').getByRole('button', { name: 'Try again' }).click()
 		await expect(page.getByTestId('settings-panel')).toBeVisible()
+		// The panel that replaced the button takes the focus, so the keys stay where they were.
+		await expect.poll(() => page.getByTestId('settings-panel').evaluate((el) => el.contains(document.activeElement))).toBe(true)
+	})
+
+	test('a panel loaded by Try again takes the focus from the button', async ({ page }) => {
+		const { restore } = await failing(page, 'panels', 'abort', '?panels')
+		const content = await openSort(page)
+		await restore()
+		await content.getByRole('button', { name: 'Try again' }).click()
+		await expect(content.getByTestId('sort-panel')).toBeVisible()
+		await expect.poll(() => content.evaluate((el) => el.contains(document.activeElement))).toBe(true)
+	})
+
+	test('a network error asks to try again however often it fails; Reload is only for a file a deploy removed', async ({ page }) => {
+		await failing(page, 'panels', 'abort', '?panels')
+		const content = await openSort(page)
+		for (let i = 0; i < 3; i++) {
+			const again = content.getByRole('button', { name: 'Try again' })
+			await expect(again).toBeEnabled()
+			await again.click()
+		}
+		await expect(content.getByRole('button', { name: 'Try again' })).toBeEnabled()
+		await expect(content.getByTestId('load-reload')).toHaveCount(0)
+	})
+
+	test('Reload says that what isn’t saved is lost', async ({ page }) => {
+		await failing(page, 'panels', 404, '?panels')
+		const content = await openSort(page)
+		await expect(content.getByTestId('load-failed')).toContainText("changes that aren't saved yet will be lost")
 	})
 
 	test('a right-click menu whose code failed leaves nothing open, says so, and opens on Try again', async ({ page }) => {
@@ -110,6 +143,57 @@ test.describe('later parts', () => {
 		await restore()
 		await page.getByRole('button', { name: 'Try again' }).click()
 		await expect(page.getByTestId('context-menu')).toBeVisible()
+	})
+
+	for (const how of ['modal', 'center'] as const) {
+		test(`a row open in the ${how === 'modal' ? 'modal' : 'center peek'} when the dialogs’ code failed opens again on Try again`, async ({ page }) => {
+			const { restore } = await failing(page, 'host-dialogs', 'abort', `?${how}`)
+			await wide(page)
+			await page.keyboard.press('ArrowDown')
+			await page.keyboard.press('ControlOrMeta+Enter')
+			await expect(page.getByText("The view's menus and dialogs didn't load").first()).toBeVisible()
+			await restore()
+			await page.getByRole('button', { name: 'Try again' }).click()
+			await expect(page.locator('[data-dv-page]').first()).toBeVisible()
+			await expect(page.locator('[data-dv-page]').first()).toContainText('1 of 200')
+		})
+	}
+
+	test('with preload "use" nothing later is fetched ahead of use', async ({ page }) => {
+		const later: string[] = []
+		page.on('request', (r) => /\/assets\/(List|page|PageEditor|host-dialogs|panels|row-pages|take)-/.test(r.url()) && later.push(new URL(r.url()).pathname))
+		await page.goto(`${server!.url}table.html?preload=use`)
+		await expect(page.locator('[data-row-id]').first()).toBeVisible()
+		await page.waitForTimeout(3000)
+		expect(later).toEqual([])
+		// Asked for, each still loads.
+		await page.locator('[data-row-id]').first().click({ button: 'right' })
+		await expect(page.getByTestId('context-menu')).toBeVisible()
+	})
+
+	test('a click elsewhere while the side peek’s page loads keeps the focus where it went', async ({ page }) => {
+		const release = await held(page, 'row-pages')
+		await wide(page)
+		await page.keyboard.press('ArrowDown')
+		await page.keyboard.press('ControlOrMeta+Enter')
+		const wait = page.getByTestId('page-wait')
+		await expect(wait).toBeVisible()
+		// Beside the view, the page leaves the focus on the row.
+		await expect(page.getByRole('grid')).toBeFocused()
+		// A click on blank space (the toolbar's, between its controls) lets the focus go: the placeholder doesn't pull it back.
+		const blank = await page.evaluate(() => {
+			const bar = document.querySelector('.dv-toolbar, [role="toolbar"]')!.getBoundingClientRect()
+			for (let x = bar.right - 2; x > bar.left; x -= 4) {
+				const at = document.elementFromPoint(x, bar.top + bar.height / 2)
+				if (at && !at.closest('button, a, input, select, textarea, [tabindex], [contenteditable]')) return { x, y: bar.top + bar.height / 2 }
+			}
+			return null
+		})
+		expect(blank).not.toBeNull()
+		await page.mouse.click(blank!.x, blank!.y)
+		await page.waitForTimeout(300)
+		expect(await wait.evaluate((el) => el.contains(document.activeElement))).toBe(false)
+		release()
 	})
 
 	test('a row page held is the page’s frame: labeled, focused, and Escape closes it', async ({ page }) => {

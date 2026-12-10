@@ -10,6 +10,12 @@ const fields: Field[] = [
 ]
 const rows = Array.from({ length: 200 }, (_, i) => ({ id: `r${i}`, values: { name: `Row ${i + 1}`, count: i } }))
 const source = new MemorySource(fields, rows)
-// `?panels` turns the filter bar off, so Filter and Sort open their panels (later-parts.spec.ts).
-const filterBar = !new URLSearchParams(location.search).has('panels')
-mount(ViewHost, { target: document.getElementById('app')!, props: { source, view: makeView(fields), filterBar } })
+// For later-parts.spec.ts: `?panels` turns the filter bar off, so Filter and Sort open their panels;
+// `?preload=use` fetches nothing ahead of use; `?modal` opens rows in a modal, `?center` in the
+// center peek.
+const query = new URLSearchParams(location.search)
+const filterBar = !query.has('panels')
+const preload = query.get('preload') === 'use' ? 'use' : 'idle'
+const rowIn = query.has('modal') ? 'modal' : 'pane'
+const view = { ...makeView(fields), ...(query.has('center') ? { openIn: 'center' as const } : {}) }
+mount(ViewHost, { target: document.getElementById('app')!, props: { source, view, filterBar, preload, rowIn } })
