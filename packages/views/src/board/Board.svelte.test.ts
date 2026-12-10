@@ -47,7 +47,6 @@ describe('words', () => {
 	it('a board says card, a table row, a list or gallery item', () => {
 		expect(rowsSaid('board', 1)).toBe('a card')
 		expect(rowsSaid('board', 3)).toBe('3 cards')
-		expect(rowsSaid('board', 1, true)).toBe('1 card')
 		expect(rowsSaid('table', 2)).toBe('2 rows')
 		expect(rowsSaid('list', 1)).toBe('an item')
 		expect(rowsSaid('gallery', 4)).toBe('4 items')
@@ -115,7 +114,7 @@ describe('a new card', () => {
 })
 
 describe('a collapsed column', () => {
-	it('keeps the option’s pill and shows the bare count; the column says cards', () => {
+	it('keeps the option’s pill and shows the bare count, as an open column does', () => {
 		const s = new MemorySource(structuredClone(FIELDS), structuredClone(ROWS))
 		const view = $state(makeView(s.fields, { kind: 'board' }))
 		view.group = { field: 'status', collapsed: ['todo'] }
@@ -125,7 +124,7 @@ describe('a collapsed column', () => {
 		expect(within(strip).getByTestId('board-strip-count')).toHaveTextContent(/^2$/)
 		expect(strip).toHaveAccessibleName('Expand To do, 2 cards')
 		const doing = screen.getAllByTestId('board-column').find((c) => c.dataset.key === 'doing')!
-		expect(doing).toHaveTextContent('1 card')
+		expect(doing.querySelector('.dv-count')).toHaveTextContent(/^1$/)
 		expect(within(doing).getByRole('button', { name: 'Collapse Doing' })).toBeInTheDocument()
 	})
 

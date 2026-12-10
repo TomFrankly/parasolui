@@ -170,11 +170,11 @@ describe('sub-items, drawn', () => {
 		const count = (key: string) => screen.getByTestId(`group-${key}`).querySelector('.parasol-group-count')!.textContent
 		expect(drawn()).toEqual(['b', 'a'])
 		// To do holds Beta; Done holds Alpha and both its sub-items, open or not.
-		expect([count('todo'), count('done')]).toEqual(['1 item', '3 items'])
+		expect([count('todo'), count('done')]).toEqual(['1', '3'])
 		await press(toggleOf('a'))
 		expect(drawn()).toEqual(['b', 'a', 'a1', 'a2'])
 		expect([...document.querySelectorAll<HTMLElement>('[data-row-id]')].map((el) => el.dataset.group)).toEqual(['todo', 'done', 'done', 'done'])
-		expect([count('todo'), count('done')]).toEqual(['1 item', '3 items'])
+		expect([count('todo'), count('done')]).toEqual(['1', '3'])
 		expect(document.querySelector('.dimrow')).toBeNull()
 		await press(toggleOf('a'))
 		expect(drawn()).toEqual(['b', 'a'])

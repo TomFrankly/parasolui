@@ -23,6 +23,11 @@ if (typeof Element !== 'undefined' && !Element.prototype.scrollIntoView) {
   Element.prototype.scrollIntoView = function () {};
 }
 
+// jsdom has no img.decode; pages decode covers ahead.
+if (typeof HTMLImageElement !== 'undefined' && !HTMLImageElement.prototype.decode) {
+  HTMLImageElement.prototype.decode = function () { return Promise.resolve(); };
+}
+
 // Mock IntersectionObserver
 global.IntersectionObserver = vi.fn(function () {
   // A function (not an arrow) so `new IntersectionObserver()` works: Vitest 4+ mocks are only

@@ -86,6 +86,8 @@
 		bar,
 		subbar,
 		cover = null,
+		coverPrevious,
+		oncovershown,
 		coverEditable = false,
 		oncover,
 		oncoverupload,
@@ -126,6 +128,10 @@
 		subbar?: Snippet
 		/** The cover's picture; none shows no cover (and Add cover, when `coverEditable`). */
 		cover?: Picture | string | null
+		/** Shown until `cover` is decoded: the cover of the page stepped from. */
+		coverPrevious?: Picture | string | null
+		/** The cover on screen, as it changes. */
+		oncovershown?: (picture: Picture | null) => void
 		/** The cover can be changed here: Change, Reposition, Remove, and Add cover when there's none. */
 		coverEditable?: boolean
 		/** A new cover, a new framing, or null when removed. */
@@ -293,7 +299,7 @@
 			<!-- The cover spans the scroll area edge to edge (stopping at its scrollbar) at a fixed height,
 			     cropped to fit. A double-click opens it large (rule 96). -->
 			{#if covered}
-				<Cover class="dv-hero" picture={cover} editable={coverEditable} bind:picking={pickingCover} bind:repositioning pickerAnchor={addCover} onchange={oncover} onupload={oncoverupload} label="Cover" height={coverHeight} onheight={oncoverheight} heightLabel={coverHeightLabel} data-testid="page-hero" />
+				<Cover class="dv-hero" picture={cover} previous={coverPrevious} onshown={oncovershown} editable={coverEditable} bind:picking={pickingCover} bind:repositioning pickerAnchor={addCover} onchange={oncover} onupload={oncoverupload} label="Cover" height={coverHeight} onheight={oncoverheight} heightLabel={coverHeightLabel} data-testid="page-hero" />
 			{/if}
 			<div class="dv-inner" class:iconed={hasIcon && !!cover} bind:this={column} data-parasol-paper-sheet={paperOn ? '' : undefined} data-parasol-paper-tone={paperOn ? desk.tone : undefined} data-parasol-paper-menus={paperOn ? paperMenus : undefined}>
 				{#if adds}

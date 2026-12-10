@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 
 /** The catalog's starter views that show one layout each, by that layout (rule 100 named them for what they show). */
 export const STARTER: Record<string, string> = { List: 'Feature list', Gallery: 'Pictures', Board: 'By status' }
@@ -68,4 +68,194 @@ export async function covered(targets: Locator[]) {
 		if (over) found.push(`${index}: ${over}`)
 	}
 	return found
+}
+
+/** Every group heading a view draws: a board column's or sub-group's, a gallery's, a list's or table's. */
+const GROUP_HEADS = '.dv-head, .dv-sub-head, .parasol-group-header'
+/** A heading's count: the first of these in it (a measure after it shares the board's class). */
+const GROUP_COUNT = '.parasol-group-count, .dv-count, .dv-sub-count'
+
+/**
+ * Gives every group heading on the page a name far longer than any column, then lists the ones that
+ * break: more than one line, a count that isn't a bare number, or a count cut off or pushed out.
+ */
+export async function groupHeadProblems(page: Page) {
+	await expect(page.locator(GROUP_HEADS).first()).toBeVisible()
+	return page.evaluate(
+		([heads, count]) => {
+			const longName = ' and the rest of a group name long enough to outrun every column'.repeat(3)
+			const found: string[] = []
+			for (const head of document.querySelectorAll<HTMLElement>(heads)) {
+				const counter = head.querySelector<HTMLElement>(count)
+				const walker = document.createTreeWalker(head, NodeFilter.SHOW_TEXT)
+				const texts: Text[] = []
+				while (walker.nextNode()) if (walker.currentNode.textContent!.trim()) texts.push(walker.currentNode as Text)
+				const name = texts.find((text) => !counter?.contains(text))
+				if (name) name.data += longName
+				const lines = texts.flatMap((text) => {
+					const range = document.createRange()
+					range.selectNodeContents(text)
+					return [...range.getClientRects()].filter((rect) => rect.width > 0)
+				})
+				const label = `${head.className.split(' ')[0]} "${name?.data.slice(0, 20)}"`
+				const top = Math.max(...lines.map((rect) => rect.top))
+				if (top >= Math.min(...lines.map((rect) => rect.bottom))) found.push(`${label}: more than one line`)
+				if (!counter) continue
+				const said = counter.textContent!.trim()
+				if (!/^[\d,]+$/.test(said)) found.push(`${label}: count reads "${said}"`)
+				const box = counter.getBoundingClientRect()
+				const edge = Math.min(head.getBoundingClientRect().right, head.parentElement!.getBoundingClientRect().right)
+				if (counter.scrollWidth > counter.clientWidth || box.right > edge || box.width === 0) found.push(`${label}: count cut off`)
+			}
+			return found
+		},
+		[GROUP_HEADS, GROUP_COUNT],
+	)
+}
+
+/** What a probe saw on one frame, and whether the frame came after the first click or key since sampling began. */
+export type Sample<T> = { after: boolean; value: T }
+
+/**
+ * Runs `probe(arg)` in the page on every frame (requestAnimationFrame) from now on. Like
+ * `page.evaluate`'s function, the probe can use only its argument. `read()` returns the samples so
+ * far, `stop()` ends sampling and returns them all.
+ */
+export async function sampleFrames<T, A>(page: Page, probe: (arg: A) => T, arg: A) {
+	await page.evaluate(
+		([source, arg]) => {
+			const probe = new Function(`return (${source})`)() as (arg: unknown) => unknown
+			const run = { samples: [] as { after: boolean; value: unknown }[], on: true, after: false }
+			;(window as unknown as { frameSampler: typeof run }).frameSampler = run
+			for (const type of ['click', 'keydown']) addEventListener(type, () => (run.after = true), { capture: true, once: true })
+			const frame = () => {
+				if (!run.on) return
+				run.samples.push({ after: run.after, value: probe(arg) })
+				requestAnimationFrame(frame)
+			}
+			requestAnimationFrame(frame)
+		},
+		[probe.toString(), arg] as const,
+	)
+	const read = (stop: boolean) =>
+		page.evaluate((stop) => {
+			const run = (window as unknown as { frameSampler: { samples: Sample<T>[]; on: boolean } }).frameSampler
+			if (stop) run.on = false
+			return run.samples
+		}, stop)
+	return { read: () => read(false), stop: () => read(true) }
+}
+
+/** One frame of an element, as `framesUntilSettled` samples it. */
+export type Frame = {
+	/** Whether the frame came after the action's click or key. */
+	after: boolean
+	/** The element's box (x, y, width, height), or null while there is none. */
+	box: number[] | null
+	/** Which element it is: a new number when it was mounted again. */
+	node: number
+	/** How much it draws: its laid-out elements and its text. */
+	drawn: string
+	/** Its opacity, its ancestors' included. */
+	opacity: number
+	/** A view transition was drawing the page in place of the DOM. */
+	transition: boolean
+}
+
+/** Frames in a row that look the same before a sample counts as settled. */
+const SETTLED_FRAMES = 20
+
+/** `selector`'s element on one frame (runs in the page). */
+function frameOf(selector: string): Omit<Frame, 'after'> {
+	const w = window as unknown as { frameNodes?: WeakMap<Element, number>; frameMounts?: number }
+	const nodes = (w.frameNodes ??= new WeakMap())
+	const el = document.querySelector(selector)
+	if (el && !nodes.has(el)) nodes.set(el, (w.frameMounts = (w.frameMounts ?? 0) + 1))
+	const r = el?.getBoundingClientRect()
+	let opacity = 1
+	for (let e = el; e; e = e.parentElement) opacity *= Number(getComputedStyle(e).opacity)
+	return {
+		box: r ? [r.x, r.y, r.width, r.height].map(Math.round) : null,
+		node: el ? nodes.get(el)! : 0,
+		drawn: el ? `${[...el.querySelectorAll('*')].filter((e) => e.getClientRects().length).length} ${el.textContent?.length}` : '',
+		opacity: Math.round(opacity * 100) / 100,
+		transition: document.getAnimations().some((a) => (a.effect as KeyframeEffect | null)?.pseudoElement?.startsWith('::view-transition')),
+	}
+}
+
+/**
+ * Samples `selector` on every frame while `act` runs and after, until it has stayed the same for
+ * SETTLED_FRAMES with no view transition running, however long that takes within the test's time.
+ * The last frame is the settled one.
+ */
+export async function framesUntilSettled(page: Page, selector: string, act: () => Promise<unknown>): Promise<Frame[]> {
+	const sampler = await sampleFrames(page, frameOf, selector)
+	await act()
+	const settled = (frames: Frame[]) => {
+		const tail = frames.slice(-SETTLED_FRAMES - 1)
+		return tail.length > SETTLED_FRAMES && tail.every((f) => f.after && !f.transition && JSON.stringify(f) === JSON.stringify(tail[0]))
+	}
+	const frames = async () => (await sampler.read()).map((s) => ({ after: s.after, ...s.value }))
+	await expect.poll(async () => settled(await frames()), { timeout: 0 }).toBe(true)
+	return (await sampler.stop()).map((s) => ({ after: s.after, ...s.value }))
+}
+
+/** Counts the frames, until the returned stop(), in which no picture matching `selector` is painted. */
+export async function countBlankFrames(page: Page, selector: string) {
+	const sampler = await sampleFrames(
+		page,
+		(pictures: string) => ![...document.querySelectorAll<HTMLImageElement>(pictures)].some((img) => img.complete && img.naturalWidth > 0),
+		selector,
+	)
+	return async () => {
+		const blank = (await sampler.stop()).map((sample) => sample.value)
+		return { all: blank.length, blank: blank.filter(Boolean).length }
+	}
+}
+
+/** Waits for every animation that ends (a reorder's glide, a chevron's turn) to finish. */
+export async function settled(page: Page) {
+	await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== 'running' || animation.effect?.getComputedTiming().endTime === Infinity))
+}
+
+/** Folds and unfolds each group in turn and lists each heading that didn't stay put or, below a stacked group, didn't move by exactly the height of the rows it shows. */
+export async function headingShifts(headings: Locator) {
+	const page = headings.page()
+	const corners = async () => {
+		await settled(page)
+		return headings.evaluateAll((els) => els.map((el) => ({ left: Math.round(el.getBoundingClientRect().left), top: Math.round(el.getBoundingClientRect().top) })))
+	}
+	// From the first row under a heading to the last, before the next heading: what folding takes away.
+	const shownHeights = () =>
+		headings.evaluateAll((els) =>
+			els.map((head, index) => {
+				const nextHead = els[index + 1]
+				const boxes = [...document.querySelectorAll('[role="row"]')]
+					.filter((row) => !head.contains(row) && head.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING && (!nextHead || nextHead.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_PRECEDING))
+					.map((row) => row.getBoundingClientRect())
+				return boxes.length ? Math.round(Math.max(...boxes.map((box) => box.bottom)) - Math.min(...boxes.map((box) => box.top))) : 0
+			}),
+		)
+	const open = await corners()
+	const shown = await shownHeights()
+	const stacked = open.every((corner, index) => index === 0 || corner.top > open[index - 1].top)
+	const shifts: string[] = []
+	const roundingSlack = 1
+	const compare = async (state: string, group: number, shift: number) => {
+		for (const [index, corner] of (await corners()).entries()) {
+			const below = index > group
+			if (below && !stacked) continue
+			const want = { left: open[index].left, top: open[index].top - (below ? shift : 0) }
+			if (Math.abs(corner.left - want.left) > roundingSlack || Math.abs(corner.top - want.top) > roundingSlack)
+				shifts.push(`group ${group} ${state}: heading ${index} at ${corner.left},${corner.top}, not ${want.left},${want.top}`)
+		}
+	}
+	for (let group = 0; group < open.length; group++) {
+		const toggle = () => headings.nth(group).locator('[aria-expanded], [aria-label^="Collapse"]').first().click()
+		await toggle()
+		await compare('folded', group, shown[group])
+		await toggle()
+		await compare('unfolded', group, 0)
+	}
+	return shifts
 }

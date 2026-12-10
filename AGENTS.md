@@ -1,7 +1,11 @@
 # Parasol UI: agent instructions
 
-How changes get made is in [docs/process.md](docs/process.md): the PR loop, the fix ladder, and
-failing tests for bugs. This file lists only this repo's rules.
+This repo follows the agent loop: the issue → PR → review → merge loop, fixes as invariants, the
+fix ladder and where a lesson goes. Read the `agent-loop` skill before starting an issue (the
+plugin is turned on in `.claude/settings.json`), or
+[its text](https://github.com/TomFrankly/skills/blob/main/plugins/agent-loop/skills/agent-loop/SKILL.md).
+This file lists only Parasol UI's own rules, and wins where the two disagree. A rule that isn't
+specific to Parasol UI goes to the shared home, not here.
 
 Each rule says how it's enforced:
 
@@ -12,9 +16,15 @@ Each rule says how it's enforced:
 ## Before a PR
 
 Run `npm test`, `npm run check` and `npm run check:design`. All three must pass. CI also runs
-`npm audit signatures` and `npm audit --audit-level=high --omit=dev`.
+`npm audit signatures` and `npm audit --audit-level=high --omit=dev`, and the shared
+`agent-check` on what the PR adds (`node <agent-loop plugin>/check/bin/agent-check.mjs --changed
+origin/main` locally).
 
 ## Rules
+
+- **Never `git stash`.** Checked by: this repo's own hook in `.claude/settings.json`
+  (`packages/checks/hooks/no-git-stash.mjs`), kept beside the plugin's until every machine that
+  works here has the plugin installed.
 
 - **Every part has a unit test, a catalog example and an ARIA snapshot** (the snapshot once it
   has an example), or an exemption with a reason in `apps/catalog/tests/coverage-known.json`.
@@ -59,39 +69,10 @@ Run `npm test`, `npm run check` and `npm run check:design`. All three must pass.
   refuses unpinned actions.
 - **Nothing is pushed to `main` directly.** Checked by: the `main` ruleset (changes only through
   a PR, the `check` job must pass, squash only).
-- **Agents never run `git stash`.** The stash list is shared by every worktree, so parallel
-  agents pop each other's stashes. For a before/after run, use a throwaway worktree
-  (`git worktree add ../scratch <base>`) or `git diff > patch` and `git apply -R`; see
-  [docs/process.md](docs/process.md#bugs-come-with-a-failing-test). Checked by: the Bash hook
-  (`packages/checks/hooks/no-git-stash.mjs`, wired in `.claude/settings.json`), which blocks the
-  command for Claude Code agents. Other agents and people: judgment.
-- **Agents never merge a PR**; the maintainer does. Judgment (the ruleset requires no approval, so
-  anyone with write access could merge).
 - **Svelte 5 runes, TypeScript, tabs.** Judgment.
-- **Write plainly**, without the patterns in Wikipedia's "Signs of AI writing". Judgment.
-- **One PR per issue; the agent that wrote a PR doesn't review it.** Judgment.
 
-## Fixes are invariants
+## Tests
 
-A fix states what must always be true and makes it true. The story of the mistake goes in the
-issue, the PR and the commit message, never in the code. Details and the review checklist:
-[docs/process.md](docs/process.md#fixes-are-invariants).
-
-- **Corrections become invariants.** No code, comment, test name or UI text mentions the wrong
-  value, the old behavior, or an issue or PR number. Checked by: `parasol-check`
-  (`comment-history`, design rule 116) for `#N`, "issue N", "PR N", this repo's issue and PR
-  links, "used to be", and "…, not <number>" beside a history word ("was", "fixed", "bug").
-  Other ways of telling the history, and UI text: judgment.
-- **Comments say a non-obvious why, in one line.** No restating the code, no history. Warned by:
-  `parasol-check --changed` (`long-comment`) for a new comment over three lines that isn't a
-  module's or an API's doc; the edit hook and the pull request's CI run show it. Judgment
-  otherwise.
-- **A comment never restates what a test enforces.** If a test or a lint keeps it true, the
-  comment goes. Judgment.
-- **A magic number gets a name, is read from its source of truth, or goes.** A size comes from
-  the layout or the CSS (`getBoundingClientRect`, a custom property, a class), never a px value
-  written into script; a comment explaining the number is not a fix. Warned by: `parasol-check
-  --changed` (`css-size-in-js`) for a px size in a script string. Other numbers: judgment.
 - **Tests check classes, not incidents.** Before a new spec file, extend a shared sweep or add a
   lint: `sweepBar` (`packages/checks/src/bar-sweep.mjs`, used by
   `apps/catalog/tests/bar-sweep.spec.ts`) for anything in a toolbar, or a `parasol-check` lint.
@@ -100,10 +81,9 @@ issue, the PR and the commit message, never in the code. Details and the review 
   the PR on why no general check covers it. Judgment.
 - **A test a PR relies on runs in CI** (the jobs in `.github/workflows`). If it doesn't, the PR
   says so and pastes the local run. Judgment.
-- **A PR does only what its issue asks.** Tuning or cleanup you notice along the way gets its own
-  issue. Judgment.
-- **Names grow with scope.** Single letters (`i`, `el`, `r`) only in a scope a few lines long.
-  Judgment.
-- **Fix at the lowest rung** of the fix ladder: the code's shape or a component, then a type, then
-  a lint or a shared test, then a written rule. See
-  [docs/process.md](docs/process.md#the-fix-ladder). Judgment.
+
+## Releases
+
+Releases run from `release.yml` when a GitHub release is published. The `npm` environment waits
+for the maintainer's approval, and packages publish with provenance through trusted publishing;
+there is no npm token.
