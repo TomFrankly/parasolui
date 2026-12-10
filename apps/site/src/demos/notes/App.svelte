@@ -60,6 +60,7 @@
 
 	const toaster = createToaster()
 
+	// workaround: the kit picks the phone layout by the window's width; the demo measures its own.
 	// The demo's own width, not the window's: on the landing page it sits in a frame on a wide page.
 	let width = $state(0)
 	const phone = $derived(width > 0 && width < BREAKPOINTS.phone)
@@ -125,6 +126,7 @@
 		return out
 	})
 
+	// workaround: IconPicker opens only from its own button, so a folder's menu anchors one in a Popover.
 	// The icon picker, from the header's icon or a folder's menu (beside its row).
 	let headerIconOpen = $state(false)
 	let pickingFor = $state<string | null>(null)
@@ -257,6 +259,7 @@
 
 	const paperOn = $derived(!!note && writingModes.on(note.id, 'paper'))
 	const hemingwayOn = $derived(!!note && writingModes.on(note.id, 'hemingway'))
+	// workaround: the writing modes' default keys aren't exported, so they're repeated here.
 	const MODE_KEYS = { focus: 'Mod+Shift+M', hemingway: 'Mod+Alt+E', paper: 'Mod+Alt+P' }
 	function setMode(mode: 'focus' | 'hemingway' | 'paper', on: boolean) {
 		if (mode === 'focus') writingModes.focus = on
@@ -613,6 +616,7 @@
 			commands.run(id)
 		}
 
+	// workaround: ActionRegistry has no element to scope its keys to, so the demo routes them itself.
 	// The demo sits on a page, so its shortcuts are its own: they run for keys pressed inside it
 	// (the root's onkeydown below, which popups portaled into the shell reach too), or on the bare
 	// page right after a click or a focus inside it. Never for keys meant for the page around it.
@@ -647,8 +651,8 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="flex min-h-0 min-w-0 flex-1" bind:this={root} bind:clientWidth={width} onkeydown={demoKey} data-notes-demo>
-	<DesktopShell skipLink={false}>
+<div class="relative flex min-h-0 min-w-0 flex-1" bind:this={root} bind:clientWidth={width} onkeydown={demoKey} data-notes-demo>
+	<DesktopShell embedded>
 		{#snippet sidebar()}
 			{#if width && phone}
 				<SidebarDrawer bind:open={drawer} title="Notes" footer={sidebarFoot}>{@render nav()}</SidebarDrawer>
@@ -657,10 +661,9 @@
 			{/if}
 		{/snippet}
 		{#snippet overlay()}
-			<CommandPalette bind:open={paletteOpen} bind:at={paletteAt} actions={commands} hues={groupHue} placeholder="Search commands and notes" remember="parasolui-site:notes-palette" />
+			<CommandPalette container={root} bind:open={paletteOpen} bind:at={paletteAt} actions={commands} hues={groupHue} placeholder="Search commands and notes" remember="parasolui-site:notes-palette" />
 			<Settings bind:open={settingsOpen} bind:page={settingsPage} headings={headingsOpen} {phone} onheadings={setHeadings} onexport={exportData} onreset={resetData} />
-			<!-- workaround: Toaster's keys aren't scoped to the shell yet, so its own hotkeys stay off. -->
-			<Toaster {toaster} hotkeys={false} />
+			<Toaster {toaster} hotkeysWithin={root} />
 		{/snippet}
 		<div class="notes-row relative flex min-h-0 min-w-0 flex-1">
 			{#if !width}
@@ -915,6 +918,7 @@
 			<!-- The pane's one tab, as a writing app's side pane: its icon, chosen. -->
 			<Tabs value="headings">
 				<TabsList aria-label="Side pane">
+					<!-- workaround: PaneTab has no icon-only form, so the trigger is sized to the bar's icon buttons. -->
 					<TabsTrigger value="headings" class="size-7 flex-none px-0" aria-label="Headings" data-testid="notes-headings-tab" {@attach shellTooltip('Headings')}>
 						<ParasolIcon name="lucide:list" class="size-4" />
 					</TabsTrigger>
@@ -942,6 +946,7 @@
 		font-size: var(--parasol-type-caption);
 		color: var(--subtle-foreground);
 	}
+	/* workaround: the kit has no pane-bar part (ListHeader needs a title), so the demo draws its bars. */
 	/* A pane's bar, the height of the list's header beside it. */
 	.notes-pane-bar {
 		display: flex;
@@ -967,6 +972,7 @@
 		min-width: 0;
 		align-items: center;
 	}
+	/* workaround: the kit has no icon tile outside the palette, so this draws one on its icon's classes. */
 	/* A folder's icon on a tile of its color's tint, in the hue's text color (the command palette's
 	   tiles, which hold 4.5:1 in every theme). The row keeps its 1rem icon box; the tile is drawn round
 	   it, so labels line up with the rows that have none. An emoji or an image has no tile. */
@@ -981,6 +987,7 @@
 	:global([data-notes-demo] .notes-folder-row > .parasol-sidebar-icon[data-icon-type='icon']) {
 		margin-inline: var(--parasol-space-1);
 	}
+	/* workaround: EditableIcon can't be given its shape, so its fill hides under the tile. */
 	/* The header's icon is a button exactly the icon's size, so its own hover fill sits under the
 	   tile; pointed at or focused, the tile itself deepens: one shape. */
 	.notes-header-icon {
@@ -994,6 +1001,7 @@
 		background: var(--notes-tile-hover);
 		box-shadow: 0 0 0 var(--parasol-space-1) var(--notes-tile-hover);
 	}
+	/* workaround: SidebarSection has no actions slot, so New Folder is placed over its heading. */
 	/* New Folder sits on the Folders heading's line, at the end. */
 	.notes-folders {
 		position: relative;
@@ -1020,13 +1028,6 @@
 		overflow-y: auto;
 		scrollbar-gutter: stable;
 		padding: var(--parasol-space-2) var(--parasol-space-1) var(--parasol-space-2) var(--parasol-space-2);
-	}
-	/* workaround: the palette sizes itself by the window (vh, vw); in the landing page's frame, which
-	   holds it (contain), it sizes by the frame instead, so its foot isn't cut off. In a whole window
-	   the frame is the window and nothing changes. */
-	:global([data-notes-demo] .parasol-palette) {
-		max-width: calc(100% - 2 * var(--parasol-gutter));
-		max-height: 70%;
 	}
 	.notes-loading {
 		display: flex;

@@ -6,7 +6,8 @@
 import { paperBackground } from '@parasolui/ui/paper'
 import { setPaper, writingSetting } from '@parasolui/ui/writing'
 
-/** The kit's painting, by its id in the Paintings group (the kit names no constant for it). */
+// workaround: the kit exports no constant for a built-in background's id.
+/** The kit's painting, by its id in the Paintings group. */
 const DESK = 'painting-criccieth-castle'
 
 /** Paper mode on or off for a note: on, the painting is the desk unless a picture was picked. */

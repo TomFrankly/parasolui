@@ -36,34 +36,11 @@
 	} = $props()
 
 	const services = { uploads: { upload: keepPicture } }
-
-	// PageShell puts focus on its page when it is drawn and nothing else has focus. On a page this
-	// demo is embedded in, that would take the keyboard on load, so a focus that arrives without a
-	// press is handed back.
-	let box = $state<HTMLElement>()
-	$effect(() => {
-		const el = box
-		if (!el) return
-		let pressed = false
-		const press = () => (pressed = true)
-		const focused = (e: FocusEvent) => {
-			if (!pressed && (e.target as HTMLElement).matches('.dv-page')) (e.target as HTMLElement).blur()
-		}
-		el.addEventListener('pointerdown', press, true)
-		el.addEventListener('keydown', press, true)
-		el.addEventListener('focusin', focused)
-		const done = setTimeout(() => el.removeEventListener('focusin', focused), 1000)
-		return () => {
-			clearTimeout(done)
-			el.removeEventListener('pointerdown', press, true)
-			el.removeEventListener('keydown', press, true)
-			el.removeEventListener('focusin', focused)
-		}
-	})
 </script>
 
-<div class="flex min-h-0 min-w-0 flex-1 flex-col" bind:this={box}>
+<div class="flex min-h-0 min-w-0 flex-1 flex-col">
 	<PageShell
+		focusOnMount={false}
 		title={note?.title ?? ''}
 		ontitleinput={(e) => note && store.setTitle(note.id, e.currentTarget.value)}
 		toc={false}
