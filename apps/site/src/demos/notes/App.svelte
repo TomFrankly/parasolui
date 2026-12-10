@@ -135,7 +135,7 @@
 			return
 		}
 		if (phone) drawer = true
-		else sidebarMode = 'open'
+		else openSidebar()
 		// After the menu has closed and put focus back on its row, so the picker's search keeps it.
 		requestAnimationFrame(() => requestAnimationFrame(() => (pickingFor = id)))
 	}
@@ -219,27 +219,33 @@
 			}
 		},
 	})
-	// The left panes. Expand Note (Evernote's) puts both away and brings back the ones that showed;
-	// each pane also hides from its own header, and ⌘1–3 pick a layout (Ulysses').
-	const sidebarShown = $derived(sidebarMode === 'open')
-	const expanded = $derived(!sidebarShown && !notesOpen)
-	const layout = $derived(sidebarShown && notesOpen ? 3 : notesOpen ? 2 : sidebarShown ? 0 : 1)
-	let leftWas: { sidebar: boolean; notes: boolean } | null = null
-	function setLayout(sidebar: boolean, notes: boolean) {
-		sidebarMode = sidebar ? 'open' : 'hidden'
-		notesOpen = notes
-		leftWas = null
-	}
-	function toggleExpand() {
-		if (expanded) {
-			const was = leftWas ?? { sidebar: true, notes: true }
-			setLayout(was.sidebar, was.notes)
+	// The left panes, outside in (Ulysses' three layouts): the sidebar open, then a rail of icons,
+	// then the editor alone. The sidebar shows only beside the notes list, so the notes list's button
+	// (first in the note's bar) puts both away, and brings the sidebar back as it was.
+	let sidebarWas: SidebarMode = 'open'
+	const layout = $derived(!notesOpen ? 1 : sidebarMode === 'open' ? 3 : 2)
+	function setLayout(to: 1 | 2 | 3) {
+		if (to === 1) {
+			if (sidebarMode !== 'hidden') sidebarWas = sidebarMode
+			sidebarMode = 'hidden'
+			notesOpen = false
 		} else {
-			const was = { sidebar: sidebarShown, notes: notesOpen }
-			setLayout(false, false)
-			leftWas = was
+			sidebarMode = to === 3 ? 'open' : 'rail'
+			notesOpen = true
 		}
 	}
+	/** Shows the notes list and the sidebar as it was. */
+	function showNotes() {
+		setLayout(sidebarWas === 'rail' ? 2 : 3)
+	}
+	/** The sidebar open with its labels (to rename a folder in it, or anchor its icon picker). */
+	function openSidebar() {
+		setLayout(3)
+	}
+	// Each pane keeps the other in step: the notes list dragged shut takes the sidebar with it.
+	$effect(() => {
+		if (!notesOpen && sidebarMode !== 'hidden' && !writingModes.focus) setLayout(1)
+	})
 	const LAYOUT_KEYS = ['Mod+1', 'Mod+2', 'Mod+3']
 	/** ⌘1–3 stay the demo's while their layout is already showing (its command is off), not the browser's tabs. */
 	function layoutKey(e: KeyboardEvent) {
@@ -269,7 +275,7 @@
 			return
 		}
 		for (const f of store.pathTo(id).slice(0, -1)) store.setOpen(f.id, true)
-		sidebarMode = 'open'
+		if (sidebarMode === 'hidden') showNotes()
 		void tick().then(() => folderRow(id)?.focus())
 	}
 	const counts = $derived(Object.fromEntries(store.folders.map((f) => [f.id, store.notes.filter((n) => n.folder === f.id).length])))
@@ -379,7 +385,7 @@
 		renaming = f.id
 		// The name is typed in the sidebar: on a phone, the drawer.
 		if (phone) drawer = true
-		else sidebarMode = 'open'
+		else openSidebar()
 	}
 	function deleteFolder(id: string) {
 		const done = store.deleteFolder(id)
@@ -405,7 +411,7 @@
 		if (e.key === 'ArrowRight' && note) {
 			e.preventDefault()
 			openNote(true)
-		} else if (e.key === 'ArrowLeft' && !phone && sidebarMode === 'open') {
+		} else if (e.key === 'ArrowLeft' && !phone && sidebarMode !== 'hidden') {
 			e.preventDefault()
 			folderRow(store.folder)?.focus()
 		} else if ((e.key === 'Backspace' || e.key === 'Delete') && note) {
@@ -550,7 +556,7 @@
 			page: (): Item[] => allFolders.map((f) => ({ id: f.id, label: nameOf(f), icon: plainIcon(f), hue: hueFor(f), hint: placeOf(f), current: f.id === store.folder, run: () => goToFolder(f.id) })),
 			run: () => (paletteAt = 'folder.go'),
 		},
-		{ id: 'folder.rename', label: 'Rename Folder', group: 'Folders', icon: 'lucide:pencil', enabled: () => !!folder, run: () => folder && ((renaming = folder.id), phone ? (drawer = true) : (sidebarMode = 'open')) },
+		{ id: 'folder.rename', label: 'Rename Folder', group: 'Folders', icon: 'lucide:pencil', enabled: () => !!folder, run: () => folder && ((renaming = folder.id), phone ? (drawer = true) : openSidebar()) },
 		{ id: 'folder.delete', label: 'Delete Folder', group: 'Folders', icon: 'lucide:trash-2', noRecent: true, enabled: () => !!folder, run: () => folder && deleteFolder(folder.id) },
 		{
 			id: 'view.headings',
@@ -564,14 +570,15 @@
 		},
 		{
 			id: 'view.sidebar',
-			label: 'Show or Hide Sidebar',
-			labelNow: () => (sidebarMode === 'open' ? 'Hide Sidebar' : 'Show Sidebar'),
+			label: 'Collapse or Expand Sidebar',
+			labelNow: () => (sidebarMode === 'open' ? 'Collapse Sidebar' : 'Expand Sidebar'),
 			group: 'View',
 			icon: 'lucide:panel-left',
 			keys: ['Mod+\\'],
 			inFields: true,
 			enabled: () => !phone,
-			run: () => (sidebarMode = sidebarMode === 'open' ? 'hidden' : 'open'),
+			// From the editor alone, it brings back the notes list and the sidebar as they were.
+			run: () => (layout === 1 ? showNotes() : setLayout(layout === 3 ? 2 : 3)),
 		},
 		{
 			id: 'view.notes',
@@ -582,22 +589,11 @@
 			keys: ['Mod+Alt+\\'],
 			inFields: true,
 			enabled: () => !phone,
-			run: () => (notesOpen = !notesOpen),
+			run: () => (notesOpen ? setLayout(1) : showNotes()),
 		},
-		{
-			id: 'view.expand',
-			label: 'Expand or Collapse Note',
-			labelNow: () => (expanded ? 'Collapse Note' : 'Expand Note'),
-			group: 'View',
-			icon: 'lucide:expand',
-			keys: ['Mod+Alt+Shift+\\'],
-			inFields: true,
-			enabled: () => !phone,
-			run: toggleExpand,
-		},
-		{ id: 'view.layout3', label: 'Show Sidebar, Notes List and Editor', group: 'View', icon: 'lucide:columns-3', keys: [LAYOUT_KEYS[0]], inFields: true, enabled: () => !phone && layout !== 3, run: () => setLayout(true, true) },
-		{ id: 'view.layout2', label: 'Show Notes List and Editor', group: 'View', icon: 'lucide:columns-2', keys: [LAYOUT_KEYS[1]], inFields: true, enabled: () => !phone && layout !== 2, run: () => setLayout(false, true) },
-		{ id: 'view.layout1', label: 'Show Editor Only', group: 'View', icon: 'lucide:square', keys: [LAYOUT_KEYS[2]], inFields: true, enabled: () => !phone && layout !== 1, run: () => setLayout(false, false) },
+		{ id: 'view.layout3', label: 'Show Folders, Notes List and Editor', group: 'View', icon: 'lucide:columns-3', keys: [LAYOUT_KEYS[0]], inFields: true, enabled: () => !phone && layout !== 3, run: () => setLayout(3) },
+		{ id: 'view.layout2', label: 'Show Notes List and Editor', group: 'View', icon: 'lucide:columns-2', keys: [LAYOUT_KEYS[1]], inFields: true, enabled: () => !phone && layout !== 2, run: () => setLayout(2) },
+		{ id: 'view.layout1', label: 'Show Editor Only', group: 'View', icon: 'lucide:square', keys: [LAYOUT_KEYS[2]], inFields: true, enabled: () => !phone && layout !== 1, run: () => setLayout(1) },
 		themeAction(theme, () => (paletteAt = 'theme.set')),
 		{ id: 'app.settings', label: 'Settings', group: 'App', icon: 'lucide:settings', keys: ['Mod+,'], inFields: true, run: () => (settingsOpen = true) },
 		...settingsActions(SETTINGS_PAGES, (id) => ((settingsPage = id), (settingsOpen = true))),
@@ -657,7 +653,7 @@
 			{#if width && phone}
 				<SidebarDrawer bind:open={drawer} title="Notes" footer={sidebarFoot}>{@render nav()}</SidebarDrawer>
 			{:else if width}
-				<Sidebar title="Notes" bind:mode={sidebarMode} bind:width={sidebarWidth} collapse="hidden" flyout={false} minWidth={160} maxWidth={320} footer={sidebarFoot}>{@render nav()}</Sidebar>
+				<Sidebar title="Notes" bind:mode={sidebarMode} bind:width={sidebarWidth} flyout={false} minWidth={160} maxWidth={320} footer={sidebarFoot}>{@render nav()}</Sidebar>
 			{/if}
 		{/snippet}
 		{#snippet overlay()}
@@ -753,9 +749,9 @@
 				{#each store.foldersIn(null) as f (f.id)}{@render folderTree(f)}{/each}
 			</SidebarSection>
 			<!-- In line with the heading, shown while the section is pointed at or holds focus (Notion's "Add a page"). -->
-			<Button variant="ghost" size="icon-xs" class="notes-section-add" aria-label="New Folder" onclick={run('folder.new')} data-testid="notes-new-folder" {@attach shellTooltip(tip('folder.new'))}>
+			{#if sidebarMode === 'open' || phone}<Button variant="ghost" size="icon-xs" class="notes-section-add" aria-label="New Folder" onclick={run('folder.new')} data-testid="notes-new-folder" {@attach shellTooltip(tip('folder.new'))}>
 				<ParasolIcon name="lucide:folder-plus" class="size-3.5" />
-			</Button>
+			</Button>{/if}
 		</div>
 		<ContextMenu.Content class="min-w-48" data-testid="notes-folder-menu">
 			<ContextMenu.Item disabled={!target} onSelect={() => target && (renaming = target.id)}><ParasolIcon name="lucide:pencil" />Rename<ContextMenu.Shortcut keys="F2" /></ContextMenu.Item>
@@ -810,21 +806,15 @@
 	<section class="flex h-full min-h-0 min-w-0 flex-1 flex-col" aria-label="Notes">
 		<ListHeader title={folder?.name || 'Notes'} count={folder ? String(notes.length) : undefined} onmenu={phone ? () => (drawer = true) : undefined}>
 			{#snippet leading()}
-				<span class="notes-lead">
-					{@render showSidebar()}
-					{#if folder}
-						<span class="notes-header-icon" style={tileStyle(folder)}>
-							<EditableIcon value={iconFor(folder)} bind:open={headerIconOpen} label="Folder icon" tip="Change Icon" onchange={(icon) => folder && store.setIcon(folder.id, icon)} data-testid="notes-header-icon" />
-						</span>
-					{/if}
-				</span>
+				{#if folder}
+					<span class="notes-header-icon" style={tileStyle(folder)}>
+						<EditableIcon value={iconFor(folder)} bind:open={headerIconOpen} label="Folder icon" tip="Change Icon" onchange={(icon) => folder && store.setIcon(folder.id, icon)} data-testid="notes-header-icon" />
+					</span>
+				{/if}
 			{/snippet}
 			{#snippet actions()}
 				<Button variant="ghost" size="icon-sm" aria-label="New Note" disabled={!folder} onclick={run('note.new')} data-testid="notes-new-note" {@attach shellTooltip(tip('note.new'))}>
 					<ParasolIcon name="lucide:file-plus" class="size-4" />
-				</Button>
-				<Button variant="ghost" size="icon-sm" aria-label="Hide Notes List" onclick={run('view.notes')} data-testid="notes-list-hide" {@attach shellTooltip(tip('view.notes'))}>
-					<ParasolIcon name="lucide:panel-left-close" class="size-4" />
 				</Button>
 			{/snippet}
 		</ListHeader>
@@ -856,20 +846,11 @@
 	</section>
 {/snippet}
 
-<!-- Show Sidebar while it's hidden: the bars' own icon button (the kit's SidebarToggle is a size larger). -->
-{#snippet showSidebar()}
-	{#if !phone && sidebarMode !== 'open' && !writingModes.focus}
-		<Button variant="ghost" size="icon-sm" aria-label="Show Sidebar" onclick={run('view.sidebar')} data-testid="notes-show-sidebar" {@attach shellTooltip(tip('view.sidebar'))}>
-			<ParasolIcon name="lucide:panel-left" class="size-4" />
-		</Button>
-	{/if}
-{/snippet}
-
 {#snippet pageBar()}
 	{#if !phone && !writingModes.focus}
-		<!-- The one left-pane control here: the panes' own buttons are in their headers. -->
-		<Button variant="ghost" size="icon-sm" aria-label={commands.labelOf('view.expand')} onclick={run('view.expand')} data-testid="notes-expand" {@attach shellTooltip(tip('view.expand'))}>
-			<ParasolIcon name={expanded ? 'lucide:minimize-2' : 'lucide:expand'} class="size-4" />
+		<!-- Always here, the one left-pane control in this bar: the sidebar's own is in the sidebar. -->
+		<Button variant="ghost" size="icon-sm" aria-label={commands.labelOf('view.notes')} onclick={run('view.notes')} data-testid="notes-list-toggle" {@attach shellTooltip(tip('view.notes'))}>
+			<ParasolIcon name="lucide:panel-left" class="size-4" />
 		</Button>
 	{/if}
 	{#if phone}{@render back(folder?.name || 'Notes', 'notes')}{/if}
@@ -1002,11 +983,6 @@
 	}
 	/* The header's icon is a button exactly the icon's size, so its own hover fill sits under the
 	   tile; pointed at or focused, the tile itself deepens: one shape. */
-	.notes-lead {
-		display: flex;
-		align-items: center;
-		gap: var(--parasol-space-1);
-	}
 	.notes-header-icon {
 		display: flex;
 		flex: none;
