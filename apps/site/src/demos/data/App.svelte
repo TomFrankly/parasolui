@@ -1,20 +1,123 @@
+<!--
+  The Database demo: a small Parasol Bench. Ninety-odd artworks from the Art Institute of Chicago's
+  public-domain collection (artworks.json, made by make-data.mjs), in the bench's four saved views,
+  each row a page that opens in a side peek. Department, Type and Century are colored choices.
+-->
 <script lang="ts">
-	import { ViewHost, MemorySource, type SavedViews } from '@parasolui/views'
-	import { makeView } from '@parasolui/views/core'
-	import { FIELDS, sampleRows } from '@parasolui/views/sample'
+	import { ViewHost, MemorySource, hueOf, type MemoryRow, type SavedViews } from '@parasolui/views'
+	import { canWrap, groupBy, makeView, setWidth, setWrap, type Choice, type Field, type ViewConfig } from '@parasolui/views/core'
+	import data from './artworks.json'
+	import { holdStrayKeys } from './stray-keys'
 
-	const source = new MemorySource(FIELDS, sampleRows())
-	const shown = (ids: string[]) => FIELDS.map((f) => ({ id: f.id, hidden: !ids.includes(f.id) || undefined }))
-	const VIEWS = $state([
-		makeView(FIELDS, { id: 'table', name: 'Table', kind: 'table', fields: shown(['feature', 'area', 'status', 'priority', 'effort', 'added', 'tested']) }),
-		makeView(FIELDS, { id: 'board', name: 'Board', kind: 'board', group: { field: 'status', collapsed: [] }, fields: shown(['feature', 'picture', 'area', 'priority']) }),
-		makeView(FIELDS, { id: 'gallery', name: 'Gallery', kind: 'gallery', fields: shown(['feature', 'picture', 'area', 'status']) }),
-		makeView(FIELDS, { id: 'list', name: 'List', kind: 'list', fields: shown(['feature', 'area', 'status', 'added']) }),
+	/** An artwork as artworks.json keeps it (make-data.mjs). */
+	type Artwork = {
+		name: string
+		image: { w: number; h: number; color?: string; alt?: string }
+		artist?: string
+		dateDisplay?: string
+		year: number
+		century: string
+		department: string
+		type: string
+		medium?: string
+		place?: string
+		dimensions?: string
+		onView: boolean
+		creditLine?: string
+		about?: string
+	}
+
+	const pictures = `${import.meta.env.BASE_URL}demos/data/`
+	const rows = data.rows as unknown as { id: string; values: Artwork }[]
+
+	/** Every value a field's rows hold, in `order`, each in the hue its name always gets (the bench's way). */
+	function options(field: keyof Artwork, order: (a: Artwork, b: Artwork) => number = (a, b) => String(a[field]).localeCompare(String(b[field]))): Choice[] {
+		const seen = new Map<string, Artwork>()
+		for (const { values } of [...rows].sort((a, b) => order(a.values, b.values))) {
+			const v = values[field]
+			if (typeof v === 'string' && !seen.has(v)) seen.set(v, values)
+		}
+		return [...seen.keys()].map((id) => ({ id, label: id, hue: hueOf(id) }))
+	}
+
+	const FIELDS: Field[] = [
+		{ id: 'name', name: 'Title', type: 'text', primary: true },
+		{ id: 'image', name: 'Image', type: 'image', pageCover: true, readOnly: true },
+		{ id: 'artist', name: 'Artist', type: 'text' },
+		{ id: 'dateDisplay', name: 'Date', type: 'text' },
+		{ id: 'year', name: 'Year', type: 'number', numberFormat: 'plain' },
+		{ id: 'century', name: 'Century', type: 'choice', options: options('century', (a, b) => a.year - b.year) },
+		{ id: 'department', name: 'Department', type: 'choice', options: options('department') },
+		{ id: 'type', name: 'Type', type: 'choice', options: options('type') },
+		{ id: 'medium', name: 'Medium', type: 'text' },
+		{ id: 'place', name: 'Place of origin', type: 'text' },
+		{ id: 'dimensions', name: 'Dimensions', type: 'text' },
+		{ id: 'onView', name: 'On view', type: 'checkbox' },
+		{ id: 'creditLine', name: 'Credit line', type: 'text' },
+		{ id: 'link', name: 'Art Institute of Chicago', type: 'url', readOnly: true },
+	]
+
+	const source = new MemorySource(
+		FIELDS,
+		rows.map(({ id, values: { image, about: _about, ...v } }): MemoryRow => ({
+			id,
+			values: {
+				...v,
+				image: { src: `${pictures}${id}.webp`, width: image.w, height: image.h, color: image.color, title: image.alt ?? v.name },
+				link: `https://www.artic.edu/artworks/${id}`,
+			},
+		})),
+	)
+	// An artwork's page starts with what the museum says about it, as the bench's does.
+	for (const { id, values } of rows) if (values.about) source.setBody(id, { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: values.about }] }, { type: 'paragraph' }] })
+
+	/** A view showing these properties in this order, the rest hidden (the bench's `view`). */
+	function view(show: string[], patch: Partial<ViewConfig>): ViewConfig {
+		const v = makeView(FIELDS, patch)
+		v.fields = [...show.map((id) => ({ id, hidden: false })), ...FIELDS.filter((f) => !show.includes(f.id)).map((f) => ({ id: f.id, hidden: true }))]
+		return v
+	}
+	function grouped(by: string, show: string[], patch: Partial<ViewConfig>): ViewConfig {
+		const v = view(show, patch)
+		groupBy(v, FIELDS.find((f) => f.id === by) ?? null)
+		if (v.kind === 'board' && v.group) v.group.hideEmpty = true
+		return v
+	}
+	const cards = (v: ViewConfig, size: 's' | 'm' | 'l' = 'm'): ViewConfig => ((v.gallery = { ...v.gallery, cover: 'image', fit: 'cover', size }), v)
+	/** A table whose text stays on one line, at these widths. */
+	function table(v: ViewConfig, widths: Record<string, number>): ViewConfig {
+		for (const f of FIELDS) if (canWrap(f) && !f.primary) setWrap(v, f.id, false)
+		for (const [id, w] of Object.entries(widths)) setWidth(v, id, w)
+		return v
+	}
+	const NARROW = 600
+	const byYear = [{ field: 'year', dir: 'asc' as const }]
+
+	const all = $state<ViewConfig[]>([
+		// The museum's highlights first (artworks.json's order); each value on one line, so rows stay even.
+		table(view(['name', 'image', 'artist', 'dateDisplay', 'department', 'type', 'century', 'medium', 'place'], { id: 'table', name: 'All artworks', kind: 'table' }), { name: 260, image: 88, artist: 180, dateDisplay: 140, department: 220, type: 170, century: 150, medium: 220, place: 150 }),
+		cards(view(['name', 'image', 'artist', 'type'], { id: 'gallery', name: 'Gallery', kind: 'gallery' })),
+		cards(grouped('department', ['name', 'image', 'artist', 'type'], { id: 'board', name: 'By department', kind: 'board', sorts: byYear }), 's'),
+		cards(grouped('century', ['name', 'image', 'artist', 'dateDisplay', 'department'], { id: 'list', name: 'By century', kind: 'list', sorts: byYear })),
 	])
 	let current = $state('table')
-	const views: SavedViews = { all: VIEWS, select: (id) => (current = id) }
+	// A narrow box (a phone) starts on the Gallery: a table's columns don't fit there.
+	let width = $state(0)
+	let started = $state(false)
+	$effect(() => {
+		if (started || !width) return
+		if (width < NARROW) current = 'gallery'
+		started = true
+	})
+	const views: SavedViews = { all, select: (id) => (current = id) }
+	const shown = $derived(all.find((v) => v.id === current) ?? all[0])
+
+	// On a landing page, ↓ with focus nowhere scrolls the page; the view only takes it once it has focus.
+	$effect(() => holdStrayKeys())
 </script>
 
-<div class="flex min-h-0 min-w-0 flex-1 flex-col">
-	<ViewHost {source} view={VIEWS.find((v) => v.id === current)!} {views} history="none" />
+<div class="flex min-h-0 min-w-0 flex-1 flex-col" bind:clientWidth={width} data-demo-data>
+	{#if started}
+		<ViewHost {source} view={shown} {views} history="none" />
+	{/if}
 </div>
