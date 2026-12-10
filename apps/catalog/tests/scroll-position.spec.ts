@@ -93,3 +93,80 @@ test.describe(`a ${ROWS.toLocaleString('en-US')}-row table`, () => {
 		expect(await watch(scroller)).toEqual(Array(WATCH_FRAMES).fill(top))
 	})
 })
+
+test.describe('a table of rows that wrap onto one to three lines', () => {
+	test.describe.configure({ timeout: 60_000 })
+	/** Into the rows that wrap, when only the second half's do. */
+	const JUMP = 120_000
+	const TICK = 100
+
+	async function openWrapped(page: Page, wrap: '1' | 'half') {
+		await page.goto(`/#/perf?rows=5000&kind=table&wrap=${wrap}`)
+		await expect(page.locator('.dv-scroll [data-row-id]').first()).toBeVisible({ timeout: 30_000 })
+		return page.locator('.dv-scroll')
+	}
+
+	/** Waits until the scroll position and every drawn row have held still for a few frames, and returns the scroll position. */
+	async function settled(scroller: Locator) {
+		let last = -1
+		await expect
+			.poll(async () => {
+				last = await scroller.evaluate(async (el) => {
+					const at = () => el.scrollTop + [...el.querySelectorAll('.dv-row[data-row-id]')].map((r) => r.getBoundingClientRect().top).join()
+					const a = at()
+					for (let i = 0; i < 5; i++) await new Promise((r) => requestAnimationFrame(r))
+					return a === at() ? el.scrollTop : -1
+				})
+				return last >= 0
+			})
+			.toBe(true)
+		return last
+	}
+
+	/** Jumps, then wheels up `ticks` times; with `check`, each tick, checks the rows on the screen moved by the tick. */
+	async function jumpAndWheelUp(page: Page, scroller: Locator, ticks: number, check: boolean) {
+		await scroller.evaluate((el, to) => (el.scrollTop = to), JUMP)
+		const from = await settled(scroller)
+		const box = (await scroller.boundingBox())!
+		const x = box.x + box.width / 2
+		const y = box.y + box.height / 2
+		await page.mouse.move(x, y)
+		const under = () =>
+			page.evaluate(([x, y]) => {
+				const row = document.elementFromPoint(x, y)?.closest<HTMLElement>('.dv-row[data-row-id]')
+				return { id: row?.dataset.rowId ?? '', top: row?.getBoundingClientRect().top ?? NaN }
+			}, [x, y])
+		const topOf = (id: string) => page.evaluate((id) => document.querySelector(`.dv-scroll .dv-row[data-row-id="${id}"]`)?.getBoundingClientRect().top ?? NaN, id)
+		for (let i = 1; i <= ticks; i++) {
+			const before = await under()
+			await page.mouse.wheel(0, -TICK)
+			expect(await settled(scroller), `tick ${i}`).toBe(from - i * TICK)
+			if (check) expect(Math.abs((await topOf(before.id)) - (before.top + TICK)), `tick ${i}: ${before.id} moved by the tick`).toBeLessThan(1)
+		}
+	}
+
+	test('after a jump, each wheel tick up moves the rows on the screen by the tick', async ({ page }) => {
+		await jumpAndWheelUp(page, await openWrapped(page, '1'), 20, true)
+	})
+
+	test('searched down to one row and cleared, the table starts at its first row', async ({ page }) => {
+		// The first rows drawn are one line: the wrapped rows jumped to count taller than the rows above them, which are held.
+		const scroller = await openWrapped(page, 'half')
+		await jumpAndWheelUp(page, scroller, 15, false)
+		await page.getByRole('button', { name: 'Search this view' }).click()
+		const search = page.getByRole('searchbox')
+		await search.fill('Work 4321')
+		await expect(page.locator('.dv-scroll [data-row-id]')).toHaveCount(1)
+		// The browser takes the scroll position to the top, or as near as the one row leaves it.
+		const top = await stillAt(scroller)
+		expect(top).toBeLessThanOrEqual(1)
+		await search.fill('')
+		await expect(page.locator('.dv-scroll [data-row-id="p1"]')).toBeVisible()
+		expect(await watch(scroller)).toEqual(Array(WATCH_FRAMES).fill(top))
+		const first = await page.evaluate(() => {
+			const sc = document.querySelector('.dv-scroll')!.getBoundingClientRect()
+			return [...document.querySelectorAll<HTMLElement>('.dv-scroll .dv-row[data-row-id]')].find((r) => r.getBoundingClientRect().bottom > sc.top + 40)?.dataset.rowId
+		})
+		expect(first).toBe('p1')
+	})
+})

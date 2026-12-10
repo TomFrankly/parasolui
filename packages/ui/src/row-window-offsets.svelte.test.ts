@@ -92,74 +92,100 @@ describe('RowWindow offsets', () => {
 	}
 
 	const positional = (n: number) => ({ count: n, at: (i: number) => ({ key: `k${i}` }), indexOf: (k: string) => Number(k.slice(1)), estimate: 30 })
+	/** An anchored window over a scroller, the rows the browser would lay out, and their measuring. */
+	const anchored = (list: () => { key: string }[], heightOf: (key: string) => number, pos?: () => ReturnType<typeof positional> | null) => {
+		setup()
+		const win = new RowWindow(list, () => 30, { overscan: 200, anchor: true, positional: pos })
+		const sc = scroller(600)
+		win.scroller(sc.el)
+		const els = new Map<string, HTMLElement>()
+		/** Measures the rows drawn for the first time, and those they bring in, until none are new. */
+		const measure = () => {
+			for (let fresh = win.visible.map((it) => it.key).filter((k) => !els.has(k)); fresh.length; fresh = win.visible.map((it) => it.key).filter((k) => !els.has(k))) {
+				for (const k of fresh) els.set(k, el()), win.measure(k)(els.get(k)!)
+				fire(fresh.map((k) => ({ el: els.get(k)!, h: heightOf(k) })))
+			}
+		}
+		const top = () => (sc.el as { scrollTop: number }).scrollTop
+		/** Where each drawn row is on the screen, as the browser lays it out. */
+		const onScreen = () => {
+			const at = new Map<string, number>()
+			let y = win.range.top - top()
+			for (const it of win.visible) at.set(it.key, y), (y += heightOf(it.key))
+			return at
+		}
+		/** Scrolls by `by` and measures what comes in: how far each row on the screen before and after is from where the scroll alone puts it. */
+		const scrollBy = (by: number) => {
+			const before = onScreen()
+			const was = top()
+			sc.scrollTo(Math.max(0, was + by))
+			const moved = (top() - was) * win.scale
+			measure()
+			const after = onScreen()
+			const off: [string, number][] = []
+			// Every row on the screen before and after.
+			for (const [k, y] of before) if (y + heightOf(k) > 0 && y < 600 && y - moved + heightOf(k) > 0 && y - moved < 600) off.push([k, after.has(k) ? after.get(k)! - (y - moved) : Infinity])
+			return off
+		}
+		return { win, sc, measure, onScreen, scrollBy, top }
+	}
+	// Rows wrap onto one to three lines.
+	const mixed = (key: string) => [30, 52, 74][Number(key.slice(1)) % 3]
+
 	it.each([
 		['a list', 3000, 45_000, false],
 		['a positional list', 3000, 45_000, true],
 		['a positional list taller than MAX_SCROLL', 1_000_000, 4_000_000, true],
-	] as const)('anchored over %s: after a jump the drawn rows stay put as they are measured, and the scroll position is never set', (_, n, jump, isPositional) => {
-		setup()
+	] as const)('anchored over %s: after a jump, a scroll up over rows of mixed heights moves the rows on the screen by the scroll alone, and the scroll position is never set', (_, n, jump, isPositional) => {
 		const list = items(n)
-		const win = new RowWindow(() => (isPositional ? [] : list), () => 30, { overscan: 200, anchor: true, positional: () => (isPositional ? positional(n) : null) })
-		const view = 600
-		const sc = scroller(view)
-		win.scroller(sc.el)
-		expect(sc.el.style.overflowAnchor).toBe('none')
-		// Rows wrap onto one to three lines: every one is taller than the estimate or as tall.
-		const heightOf = (key: string) => [30, 52, 74][Number(key.slice(1)) % 3]
-		/** Where each drawn row sits in the scroller's content, as the browser lays it out. */
-		const placed = () => {
-			const r = win.range
-			const at = new Map<string, number>()
-			let y = r.top
-			for (const it of win.visible) at.set(it.key, y), (y += heightOf(it.key))
-			return at
-		}
-		sc.scrollTo(jump)
-		const els = new Map<string, HTMLElement>()
-		for (let round = 0; round < 6; round++) {
-			const before = placed()
-			const drawn = win.visible.map((it) => it.key)
-			for (const k of drawn) {
-				if (!els.has(k)) els.set(k, el())
-				win.measure(k)(els.get(k)!)
-			}
-			fire(drawn.map((k) => ({ el: els.get(k)!, h: heightOf(k) })))
-			const after = placed()
-			// The row in the middle of the screen is still drawn, where it was, and so is every other row still drawn.
-			const middle = [...before].find(([k, y]) => y <= jump + view / 2 && y + heightOf(k) > jump + view / 2)![0]
-			expect(after.has(middle), `round ${round}: ${middle} still drawn`).toBe(true)
-			for (const [k, y] of before) if (after.has(k)) expect(after.get(k), `round ${round}, ${k}`).toBeCloseTo(y, 6)
-		}
-		expect(sc.writes).toEqual([])
+		const t = anchored(() => (isPositional ? [] : list), mixed, () => (isPositional ? positional(n) : null))
+		expect(t.sc.el.style.overflowAnchor).toBe('none')
+		t.sc.scrollTo(jump)
+		t.measure()
+		for (let step = 0; step < 40; step++) for (const [k, off] of t.scrollBy(-40)) expect(Math.abs(off), `step ${step}, ${k}`).toBeLessThan(0.5)
+		expect(t.sc.writes).toEqual([])
 	})
 
-	it('anchored: scrolled back to the top past rows held in place, the rows move by the scroll alone and the first row starts the list', () => {
-		setup()
-		const win = new RowWindow(() => items(3000), () => 30, { overscan: 200, anchor: true })
-		const sc = scroller(600)
-		win.scroller(sc.el)
-		// Every row the same height, so rows drawn for the first time at the top come in at the height counted for them.
-		const heightOf = () => 52
-		/** Where each drawn row is on the screen. */
-		const onScreen = () => {
-			const at = new Map<string, number>()
-			let y = win.range.top - (sc.el as { scrollTop: number }).scrollTop
-			for (const it of win.visible) at.set(it.key, y), (y += heightOf())
-			return at
-		}
-		sc.scrollTo(450)
-		// Taller than counted: the rows above the drawn ones count taller, and the drawn ones are held.
-		const els = new Map<string, HTMLElement>()
-		for (let fresh = win.visible.map((it) => it.key); fresh.length; fresh = win.visible.map((it) => it.key).filter((k) => !els.has(k))) {
-			for (const k of fresh) els.set(k, el()), win.measure(k)(els.get(k)!)
-			fire(fresh.map((k) => ({ el: els.get(k)!, h: heightOf() })))
-		}
-		const before = onScreen()
-		const by = 450
-		sc.scrollTo(0)
-		const after = onScreen()
-		expect(win.range.start).toBe(0)
-		expect(win.range.top).toBe(0)
-		for (const [k, y] of before) if (after.has(k)) expect(after.get(k), k).toBeCloseTo(y + by, 6)
+	it.each([
+		['the same height, taller than counted', () => 52, 0.5],
+		// The rows above count as tall as those measured when the rows were first held, a little short of these: the scroll back takes up the difference.
+		['mixed heights', mixed, 600 * 0.1],
+	] as const)('anchored: scrolled back to the top after a jump, over rows of %s, the rows move by the scroll and the first row starts the list', (_, heightOf, most) => {
+		const t = anchored(() => items(3000), heightOf)
+		t.sc.scrollTo(45_000)
+		t.measure()
+		let worst = 0
+		while (t.top() > 0) for (const [, off] of t.scrollBy(-600)) worst = Math.max(worst, Math.abs(off))
+		expect(worst).toBeLessThan(most)
+		expect(t.win.range.start).toBe(0)
+		expect(t.win.range.top).toBe(0)
+		expect(t.onScreen().get('k0')).toBe(0)
+		expect(t.sc.writes).toEqual([])
+	})
+
+	it('anchored: a list that changes while rows are held draws the new list where its offsets say, and never sets the scroll position', () => {
+		let list = $state.raw(items(3000))
+		// Every row taller than counted, so the rows held after a jump sit far from their offsets.
+		const t = anchored(() => list, () => 52)
+		const firstOnScreen = () => Number([...t.onScreen()].find(([, y]) => y + 52 > 0)![0].slice(1))
+		t.sc.scrollTo(20_000)
+		t.measure()
+		// A filter leaves 100 rows (all drawn): the browser takes the scroll to the top. Cleared, the list starts at the top.
+		list = items(100)
+		t.sc.scrollTo(0)
+		t.measure()
+		list = items(3000)
+		t.measure()
+		expect(t.win.range.start).toBe(0)
+		t.sc.scrollTo(20_000)
+		t.measure()
+		t.scrollBy(-300)
+		// A filter leaves 1,000 rows, and the scroll position fits them.
+		list = items(1000)
+		t.measure()
+		const i = firstOnScreen()
+		expect(t.win.offsets[i]).toBeLessThanOrEqual(t.top())
+		expect(t.win.offsets[i + 1]).toBeGreaterThan(t.top())
+		expect(t.sc.writes).toEqual([])
 	})
 })
