@@ -116,9 +116,10 @@ export const BUDGETS: Record<string, Budget> = {
 /**
  * First-load budgets for the bench (first-load.spec.ts): a production build, brotli, an empty
  * cache, 10 Mbps down with a 40 ms round trip and the CPU 4x slower. One set per dataset, keyed by
- * its manifest's `version`, since the bytes depend on the data. Each started at what the bench did
- * when the spec landed (#118, the medians in its pull request, with room for a CI runner's noise on
- * the times); the "Instant first load" issues lower them.
+ * its manifest's `version`, since the bytes depend on the data. A budget is what the bench does
+ * today with room for noise: bytes a little over today's size, times over the median a CI runner
+ * (for the fixture) or a laptop (for the full dataset) measures. Lower one whenever first load
+ * gets faster, so it can't slip back.
  */
 export type FirstLoad = {
 	/** Navigation to the frame that first shows rows. */
