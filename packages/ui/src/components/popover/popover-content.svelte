@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Popover as PopoverPrimitive } from "bits-ui";
+	import { popupBoundary } from "../../portal.js";
 	import { cn, type WithoutChildrenOrChild } from "../../utils.js";
 	import { kitRoom } from "../../kitRoom.js";
 	import { paperMenu } from "../../paper-menus";
@@ -28,6 +29,8 @@
 	}: PopoverPrimitive.ContentProps & {
 		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof PopoverPortal>>;
 	} = $props();
+	// Inside a DesktopShell, flip and shift against the shell, not only the window.
+	const shellBoundary = popupBoundary();
 
 	// A press outside only closes it (design rule 89); it doesn't also press what's under it.
 	const close = getPopoverClose();
@@ -39,6 +42,7 @@
 	<PopoverPrimitive.Content
 		bind:ref
 		data-slot="popover-content"
+		collisionBoundary={shellBoundary()}
 		role="dialog"
 		{sideOffset}
 		{side}

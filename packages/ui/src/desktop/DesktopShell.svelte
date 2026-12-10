@@ -42,7 +42,7 @@
 	import type { Snippet } from 'svelte'
 	import type { HTMLAttributes } from 'svelte/elements'
 	import { installFocusFit } from '../focus-fit'
-	import { setShadcnPortalTarget } from '../portal'
+	import { setPopupBoundary, setShadcnPortalTarget } from '../portal'
 	import ShellTooltipHost from './ShellTooltipHost.svelte'
 	import { getContext, setContext } from 'svelte'
 	import { provideSidebarLink } from './sidebar-link.svelte'
@@ -111,6 +111,7 @@
 	let shell = $state<HTMLElement | null>(null)
 	let area = $state<HTMLElement | null>(null)
 	setShadcnPortalTarget(() => layer)
+	setPopupBoundary(() => shell)
 
 	// The main landmark: the area, unless the app put its own <main> (or role="main") in it, since a
 	// page has one main and it isn't nested in another (axe landmark-no-duplicate-main).

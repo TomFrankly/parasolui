@@ -45,3 +45,24 @@ export function parasolPortalTo(getProp: () => PortalTarget): () => Element | st
 		return floatingLayer() ?? undefined
 	}
 }
+
+const BOUNDARY = Symbol('parasol-popup-boundary')
+
+/**
+ * Keep floating content opened below this component inside `element`: it flips and shifts
+ * against that element's box (and the window) instead of the window alone. DesktopShell sets
+ * its own element, so a shell that sits partway down a page, or inside a clipped frame, keeps
+ * its tooltips and menus inside it. Call during init.
+ */
+export function setPopupBoundary(element: () => Element | null | undefined) {
+	setContext(BOUNDARY, element)
+}
+
+/**
+ * The boundary set above this component, as a getter for a content's `collisionBoundary`
+ * (undefined, Bits UI's default, outside one). Call during component init.
+ */
+export function popupBoundary(): () => Element | undefined {
+	const fromContext = getContext<(() => Element | null | undefined) | undefined>(BOUNDARY)
+	return () => fromContext?.() ?? undefined
+}

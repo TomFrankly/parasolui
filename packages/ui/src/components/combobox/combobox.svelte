@@ -5,6 +5,7 @@
 	// dropdowns that search or pick several (RevDropdownSelect with many options, the legacy
 	// Select's searchable, creatable and multiple modes). Docs: docs/shadcn.md.
 	import { Popover as PopoverPrimitive } from "bits-ui";
+	import { popupBoundary } from "../../portal.js";
 	import type { Snippet } from "svelte";
 	import { tick } from "svelte";
 	import { listFade, revealRow } from "../../list-fade";
@@ -110,6 +111,8 @@
 		footer?: Snippet;
 		onOpenChange?: (open: boolean) => void;
 	} & MenuWidthProps = $props();
+	// Inside a DesktopShell, flip and shift against the shell, not only the window.
+	const shellBoundary = popupBoundary();
 
 	const uid = $props.id();
 	const listId = `${uid}-list`;
@@ -285,6 +288,7 @@
 	<PopoverPortal>
 		<PopoverPrimitive.Content
 			data-slot="combobox-content"
+			collisionBoundary={shellBoundary()}
 			data-parasol-menu=""
 			{side}
 			{align}
