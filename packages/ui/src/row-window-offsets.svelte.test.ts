@@ -163,6 +163,24 @@ describe('RowWindow offsets', () => {
 		expect(t.sc.writes).toEqual([])
 	})
 
+	it.each([
+		['a list', false],
+		['a positional list', true],
+	] as const)('anchored over %s: the same rows worked out again while rows are held stay where they are', (_, isPositional) => {
+		let list = $state.raw(items(3000))
+		// Each result change makes a new array, or a new positional object, of the same rows.
+		const t = anchored(() => (isPositional ? [] : list), mixed, () => (isPositional ? { ...positional(list.length) } : null))
+		t.sc.scrollTo(20_000)
+		t.measure()
+		for (let step = 0; step < 40; step++) t.scrollBy(-100)
+		const before = t.onScreen()
+		list = [...list]
+		t.measure()
+		const after = t.onScreen()
+		for (const [k, y] of before) if (y + mixed(k) > 0 && y < 600) expect(after.get(k), k).toBeCloseTo(y, 1)
+		expect(t.sc.writes).toEqual([])
+	})
+
 	it('anchored: a list that changes while rows are held draws the new list where its offsets say, and never sets the scroll position', () => {
 		let list = $state.raw(items(3000))
 		// Every row taller than counted, so the rows held after a jump sit far from their offsets.

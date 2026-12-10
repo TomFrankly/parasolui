@@ -149,6 +149,75 @@ test.describe('a table of rows that wrap onto one to three lines', () => {
 		await jumpAndWheelUp(page, await openWrapped(page, '1'), 20, true)
 	})
 
+	/** In the page: after each frame is painted (a task after the frame's callbacks), `sample` runs, until `stop` is set on window. */
+	const everyPaint = (page: Page) =>
+		page.evaluate(() => {
+			const w = window as unknown as { __painted: () => Promise<void> }
+			w.__painted = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)))
+		})
+
+	test('after a jump, the row in the middle of the screen stays still in every frame while the rows around it are drawn', async ({ page }) => {
+		const scroller = await openWrapped(page, '1')
+		await everyPaint(page)
+		for (const to of [30_000, JUMP, 250_000]) {
+			const moves = await scroller.evaluate(async (el, to) => {
+				const painted = (window as unknown as { __painted: () => Promise<void> }).__painted
+				el.scrollTop = to
+				await painted()
+				const box = el.getBoundingClientRect()
+				const mid = box.top + box.height / 2
+				const row = [...el.querySelectorAll<HTMLElement>('.dv-row[data-row-id]')].find((r) => r.getBoundingClientRect().top <= mid && r.getBoundingClientRect().bottom > mid)!
+				const top = () => el.querySelector(`.dv-row[data-row-id="${row.dataset.rowId}"]`)?.getBoundingClientRect().top ?? NaN
+				const first = top()
+				const moved: number[] = []
+				for (let i = 0; i < 30; i++) {
+					await painted()
+					if (Math.abs(top() - first) > 0.5) moved.push(Math.round(top() - first))
+				}
+				return moved
+			}, to)
+			expect(moves, `after a jump to ${to}`).toEqual([])
+		}
+	})
+
+	test('a wheel scroll up never paints a frame with the rows moved back down the screen', async ({ page }) => {
+		const scroller = await openWrapped(page, '1')
+		await everyPaint(page)
+		await scroller.evaluate((el, to) => (el.scrollTop = to), JUMP)
+		await settled(scroller)
+		const box = (await scroller.boundingBox())!
+		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+		// Each painted frame, the row in the middle of the last one: scrolling up, it may only move down the screen.
+		await scroller.evaluate((el) => {
+			const w = window as unknown as { __painted: () => Promise<void>; __back: number[]; __stop: boolean }
+			w.__back = []
+			w.__stop = false
+			const box = el.getBoundingClientRect()
+			const mid = box.top + box.height / 2
+			const middle = () => {
+				const row = [...el.querySelectorAll<HTMLElement>('.dv-row[data-row-id]')].find((r) => r.getBoundingClientRect().top <= mid && r.getBoundingClientRect().bottom > mid)
+				return row && { id: row.dataset.rowId!, top: row.getBoundingClientRect().top }
+			}
+			void (async () => {
+				for (let last = middle(); !w.__stop; await w.__painted()) {
+					const now = el.querySelector(`.dv-row[data-row-id="${last?.id}"]`)?.getBoundingClientRect().top
+					if (last && now !== undefined && now < last.top - 0.5) w.__back.push(Math.round(now - last.top))
+					last = middle()
+				}
+			})()
+		})
+		for (let i = 0; i < 20; i++) {
+			await page.mouse.wheel(0, -TICK)
+			await page.waitForTimeout(120)
+		}
+		const back = await page.evaluate(() => {
+			const w = window as unknown as { __back: number[]; __stop: boolean }
+			w.__stop = true
+			return w.__back
+		})
+		expect(back).toEqual([])
+	})
+
 	test('searched down to one row and cleared, the table starts at its first row', async ({ page }) => {
 		// The first rows drawn are one line: the wrapped rows jumped to count taller than the rows above them, which are held.
 		const scroller = await openWrapped(page, 'half')

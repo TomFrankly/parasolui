@@ -94,16 +94,18 @@ export class RowWindow<T extends { key: string }> {
 	#scroller: HTMLElement | null = null
 	#bodyEl: HTMLElement | null = null
 	/**
-	 * Anchored: how far below their offsets the items sit (`by`, px) from scroll position `at` down,
-	 * for the list it was taken for, so heights measured after an item was drawn don't move it.
+	 * Anchored: the row held in place (`key`, at `index`) and how far below their offsets the items
+	 * sit (`by`, px) from scroll position `at` down, so heights measured after an item was drawn
+	 * don't move it. The items above the held one that aren't measured count as tall as they did
+	 * when the hold began (`avg`, by estimate), so averages taken again as rows come in move only
+	 * what's below, never the scroll room above the held row.
 	 */
-	#held = $state.raw<{ by: number; at: number; list: unknown } | null>(null)
-	/**
-	 * Anchored: while rows are held, the items above the held one that aren't measured count as tall
-	 * as they did when the hold began (`avg`, by estimate), so averages taken again as rows come in
-	 * move only what's below, never the scroll room above the held row.
-	 */
-	#above = $state.raw<{ key: string; avg: Map<number, number>; list: unknown } | null>(null)
+	#held = $state.raw<{ by: number; at: number; key: string; index: number; avg: Map<number, number> } | null>(null)
+	/** The hold while its row is where it was in the list: a list worked out again the same keeps it, one changed above it doesn't. */
+	#hold = $derived.by(() => {
+		const h = this.#held
+		return h && this.on && this.keyIndex(h.key) === h.index ? h : null
+	})
 	/** Items measured for the first time since the last frame: where they were drawn was a guess. */
 	#fresh = new Set<string>()
 
@@ -197,8 +199,8 @@ export class RowWindow<T extends { key: string }> {
 			// Settle again when twice as many are drawn, or when far fewer are (another list).
 			if (!was || count >= was.count * 2 || count * 2 < was.count) this.#settled.set(e, { avg: sum / count, count })
 		}
-		const above = this.#above
-		const split = above && above.list === list ? (this.index.get(above.key) ?? 0) : 0
+		const above = this.#hold
+		const split = above?.index ?? 0
 		// Estimates repeat (a row's, a group header's): look the last one's height up once.
 		let lastEst = NaN
 		let lastH = 0
@@ -228,8 +230,8 @@ export class RowWindow<T extends { key: string }> {
 		const was = this.#settled.get(pos.estimate)
 		if (count && (!was || count >= was.count * 2 || count * 2 < was.count)) this.#settled.set(pos.estimate, { avg: sum / count, count })
 		const h = this.#settled.get(pos.estimate)?.avg ?? pos.estimate
-		const above = this.#above
-		const split = above && above.list === pos ? Math.max(0, pos.indexOf(above.key)) : 0
+		const above = this.#hold
+		const split = above?.index ?? 0
 		const hAbove = (split && above!.avg.get(pos.estimate)) || h
 		/** Where item i starts before the measured ones: those above the split count as they did. */
 		const base = (i: number) => (i <= split ? i * hAbove : split * hAbove + (i - split) * h)
@@ -308,8 +310,8 @@ export class RowWindow<T extends { key: string }> {
 	 * where it was taken down, none within the overscan of the top (where the first item is drawn).
 	 */
 	#adjust(s: number) {
-		const h = this.#held
-		if (!h || !this.on || h.list !== (this.#pos ?? this.items) || s <= this.overscan) return 0
+		const h = this.#hold
+		if (!h || s <= this.overscan) return 0
 		return s >= h.at ? h.by : (h.by * (s - this.overscan)) / (h.at - this.overscan)
 	}
 	/** Where in the list the scroller's content position `s` (past the origin) is. */
@@ -319,7 +321,7 @@ export class RowWindow<T extends { key: string }> {
 	/** The scroller's content position (past the origin) that shows list position `v`. */
 	#unvirtual(v: number) {
 		const unbase = (b: number) => (b <= 0 || this.scale === 1 ? b : b / this.scale)
-		const h = this.#held
+		const h = this.#hold
 		const o = this.overscan
 		if (!h || !this.#adjust(h.at) || v <= this.#virtual(o)) return unbase(v)
 		if (v >= this.#virtual(h.at)) return unbase(v + h.by)
@@ -537,7 +539,9 @@ export class RowWindow<T extends { key: string }> {
 					changed = true
 				}
 			}
-			if (changed && !this.#frame) this.#frame = requestAnimationFrame(() => this.#remeasured())
+			// Anchored, at once: the observer runs after layout and before paint, so rows drawn above at their estimate are never painted there.
+			if (changed && this.#anchor) this.#remeasured()
+			else if (changed && !this.#frame) this.#frame = requestAnimationFrame(() => this.#remeasured())
 		})
 		this.#keyOf.set(el, { key, extra })
 		this.#ro.observe(el)
@@ -558,33 +562,48 @@ export class RowWindow<T extends { key: string }> {
 		const was = i < 0 ? 0 : this.#geo.off(i) + s - this.#virtual(s)
 		this.#version++
 		if (i < 0) {
-			// Every row on the screen was just drawn (a jump), or it's the top: nothing to hold.
+			// At the top the first item starts the list: nothing to hold.
 			if (r) this.#release()
 			return
 		}
-		const list = this.#pos ?? this.items
-		const a = this.#above
-		if (!a || a.list !== list) this.#above = { key: this.at(i).key, avg: avgs, list }
-		else if (a.key !== this.at(i).key) this.#above = { ...a, key: this.at(i).key }
+		const key = this.at(i).key
+		const held = this.#hold
+		// Every row on the screen just drawn (a jump): none was painted yet, so the rows stay where these heights put them, held from here on.
+		const landed = fresh.has(key)
+		const settled = () => new Map([...this.#settled].map(([e, { avg }]) => [e, avg]))
+		// Held at this row first, so its offset below counts the rows above it as the hold does.
+		this.#held = { by: held?.by ?? 0, at: held?.at ?? s, key, index: i, avg: held?.avg ?? (landed ? settled() : avgs) }
+		if (landed) return
 		const by = was - this.#geo.off(i) - s + this.#base(s)
 		// More than the scroll above it can take would turn the scroll back up into rows moving down.
 		const most = this.#base(s) - this.#base(this.overscan) - 1
-		this.#held = { by: Math.min(by, most), at: s, list }
+		// Never more of the list above the screen than the list has.
+		const least = this.#base(s) - this.#geo.total
+		this.#held = { ...this.#held, by: Math.max(least, Math.min(by, most)), at: s }
 	}
 
 	/** Anchored: lets go of the rows held, so every item goes where its offset says. */
 	#release() {
 		this.#held = null
-		this.#above = null
 	}
 
-	/** Anchored: the first drawn row on the screen whose height was known when it was drawn, or -1. */
+	/**
+	 * Anchored: the drawn row nearest the middle of the screen whose height was known when it was
+	 * drawn (where it was painted, the rest went in at a guess), else the one at the middle; -1 if none is drawn there.
+	 */
 	#onScreen(r: Span, fresh: Set<string>, s: number) {
 		const g = this.#geo
 		const v = this.#virtual(s)
-		const bottom = v + (this.viewH || 800)
-		for (let i = Math.max(r.start, g.find(v) - 1); i < r.end && g.off(i) < bottom; i++) if (!fresh.has(this.at(i).key)) return i
-		return -1
+		const view = this.viewH || 800
+		const first = Math.max(r.start, g.find(v) - 1)
+		const last = Math.min(r.end, g.find(v + view))
+		const mid = Math.min(last - 1, Math.max(first, g.find(v + view / 2) - 1))
+		if (mid < first) return -1
+		for (let d = 0; mid - d >= first || mid + d < last; d++) {
+			if (mid - d >= first && !fresh.has(this.at(mid - d).key)) return mid - d
+			if (mid + d < last && !fresh.has(this.at(mid + d).key)) return mid + d
+		}
+		return mid
 	}
 
 	/** Anchored: a scroll past every drawn item draws all new ones, so they go where their offsets say. */
