@@ -9,6 +9,13 @@
  *     { id: 'view.palette', label: 'Command palette', group: 'View', keys: ['Mod+K'], run: () => (palette = true) },
  *   )
  *   <svelte:window onkeydown={(e) => actions.handleKey(e)} />
+ *
+ * A part that comes and goes (an open conversation, an open page) adds its commands while it shows:
+ *
+ *   $effect(() => {
+ *     actions.register(...mine)
+ *     return () => actions.unregister(...mine)
+ *   })
  */
 
 import type { Snippet } from 'svelte'
@@ -444,6 +451,20 @@ export class ActionRegistry {
 				})
 			}
 			this.byId.set(a.id, stored)
+		}
+		return this
+	}
+
+	/**
+	 * Takes actions out again, by action or id, so they can be registered anew (a part that mounts and
+	 * unmounts adds them in an `$effect` and removes them in its cleanup). An id that isn't registered
+	 * is ignored. Their rebound keys stay kept, for when they come back. Returns the registry.
+	 */
+	unregister(...actions: (Action | string)[]) {
+		for (const a of actions) {
+			const id = typeof a === 'string' ? a : a.id
+			this.byId.delete(id)
+			this.originals.delete(id)
 		}
 		return this
 	}
