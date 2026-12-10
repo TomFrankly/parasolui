@@ -731,7 +731,8 @@
 	// What the view opens later (its menus and dialogs, a row's page and its editor) loads once the
 	// view has drawn and the browser is idle, so it's in before it's asked for without slowing the rows.
 	$effect(() => {
-		if (firstLoad || !layoutOf(view.kind).loaded()) return
+		// Not while the skeleton is held (a quick load keeps it a moment): the rows haven't shown yet.
+		if (firstLoad || skeleton.current || !layoutOf(view.kind).loaded()) return
 		// Only a view that draws its own pages (not the app's `page`, not rowIn 'app') wants their code; the editor only where pages open (a modal has none).
 		const ownPages = !page && rowIn !== 'app' && vm.canOpen
 		const later = [hostDialogs, toolbarPanels, ...(ownPages ? [rowPages] : []), ...(ownPages && rowIn === 'pane' ? [pageEditor] : [])]

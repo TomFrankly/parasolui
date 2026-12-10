@@ -26,6 +26,7 @@
   (FilterChips), which shows while there are unsaved changes, so they never crowd a narrow bar.
 -->
 <script lang="ts">
+	import { toolbarPanels } from '../host-later'
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
 	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
@@ -150,7 +151,8 @@
 		}
 		renaming = false
 		e.preventDefault()
-		void tick().then(() => {
+		// Once the settings panel's code is in and drawn (it may still be on its way).
+		void toolbarPanels.load().then(() => tick(), () => tick()).then(() => {
 			const name = document.querySelector<HTMLInputElement>('[data-testid="settings-name"]')
 			name?.focus()
 			name?.select()

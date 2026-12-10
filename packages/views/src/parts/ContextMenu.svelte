@@ -8,10 +8,16 @@
 	import type { ViewModel } from '../view-model.svelte'
 	import RowActions from './RowActions.svelte'
 	let { vm }: { vm: ViewModel } = $props()
-	const at = $derived(vm.menu && { at: { x: vm.menu.x, y: vm.menu.y }, value: vm.menu, keyboard: vm.menu.keyboard })
+	// Mounted with vm.menu already set (its code came after the right-click), the menu opens a frame
+	// later: opened as it mounts, the kit menu stays open but draws nothing.
+	let mounted = $state(false)
+	$effect(() => {
+		mounted = true
+	})
+	const at = $derived(mounted && vm.menu ? { at: { x: vm.menu.x, y: vm.menu.y }, value: vm.menu, keyboard: vm.menu.keyboard } : null)
 </script>
 
-<ContextMenu.Root open={!!vm.menu} onOpenChange={(o) => !o && (vm.menu = null)}>
+<ContextMenu.Root open={mounted && !!vm.menu} onOpenChange={(o) => !o && (vm.menu = null)}>
 	<ContextMenu.Open {at} />
 	<ContextMenu.Content class="min-w-56" data-testid="context-menu">
 		{#if vm.menu}<RowActions {vm} row={vm.menu.row} field={vm.menu.field} />{/if}

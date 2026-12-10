@@ -107,6 +107,8 @@
 	 */
 	const bulk = $derived(!!bar && BULK.has(vm.view.kind) && vm.sel.rows.length > 1 && !vm.sel.size)
 	const panels = $derived(toolbarPanels.current)
+	/** Settles once the settings panel's code is in and it has drawn. */
+	const settingsDrawn = () => toolbarPanels.load().then(() => tick(), () => tick())
 	// The selection bar has no placeholder (it covers the tools): wanted before the idle load got to it, it's fetched now.
 	$effect(() => {
 		if (bulk) toolbarPanels.preload()
@@ -209,7 +211,7 @@
 		untrack(() => {
 			vm.panel = null
 			vm.settings = p === 'group' && !vm.canGroup ? 'root' : p
-			void tick().then(() => document.querySelector<HTMLElement>('[data-testid="settings-panel"] .dv-settings-body :is(button, input, [tabindex="0"])')?.focus())
+			void settingsDrawn().then(() => document.querySelector<HTMLElement>('[data-testid="settings-panel"] .dv-settings-body :is(button, input, [tabindex="0"])')?.focus())
 		})
 	})
 
@@ -280,7 +282,8 @@
 	function toggleSettings() {
 		vm.panel = null
 		vm.settings = vm.settings ? null : 'root'
-		if (vm.settings) void tick().then(() => document.querySelector<HTMLElement>('[data-testid="settings-panel"] [data-settings-row]')?.focus())
+		// Focus goes in once the panel's code is in and drawn (the placeholder has nothing to focus).
+		if (vm.settings) void settingsDrawn().then(() => document.querySelector<HTMLElement>('[data-testid="settings-panel"] [data-settings-row]')?.focus())
 	}
 </script>
 
