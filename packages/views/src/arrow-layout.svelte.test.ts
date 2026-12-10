@@ -158,3 +158,44 @@ describe('Shift+arrow', () => {
 		expect(vm.sel.rows).toEqual(['r0', 'r1'])
 	})
 })
+
+describe('a plain arrow', () => {
+	const key = (k: string) => new KeyboardEvent('keydown', { key: k })
+	const model = (n = ROWS.length) => {
+		const rows = Array.from({ length: n }, (_, i) => ({ id: `r${i}`, values: { name: `Card ${i}`, status: 'todo' } }))
+		const s = new MemorySource(structuredClone(FIELDS), rows)
+		return new ViewModel(s, makeView(s.fields, { kind: 'list' }))
+	}
+
+	it('steps out past the selection’s end in the view’s order, however the rows were picked', () => {
+		const vm = model()
+		vm.sel.pickRow('r4')
+		vm.sel.pickRow('r1', 'toggle')
+		itemKey(key('ArrowDown'), vm)
+		expect(vm.sel.rows).toEqual(['r5'])
+		vm.sel.pickRow('r4')
+		vm.sel.pickRow('r1', 'toggle')
+		itemKey(key('ArrowUp'), vm)
+		expect(vm.sel.rows).toEqual(['r0'])
+	})
+
+	it('does the same with more selected than it looks up one by one', () => {
+		const vm = model(30)
+		vm.sel.rows = ['r20', 'r3', 'r11', 'r5', 'r7', 'r9', 'r13', 'r15', 'r17', 'r2']
+		itemKey(key('ArrowDown'), vm)
+		expect(vm.sel.rows).toEqual(['r21'])
+		vm.sel.rows = ['r20', 'r3', 'r11', 'r5', 'r7', 'r9', 'r13', 'r15', 'r17', 'r2']
+		itemKey(key('ArrowUp'), vm)
+		expect(vm.sel.rows).toEqual(['r1'])
+	})
+
+	// A step costs the selection, not the source: `isRow` is a reactive read, too slow to ask of every row.
+	it('reads the selection, not every row of the view', () => {
+		const vm = model(5000)
+		vm.sel.pickRow('r10')
+		const isRow = vi.spyOn(vm.sel, 'isRow')
+		for (let i = 0; i < 5; i++) itemKey(key('ArrowDown'), vm)
+		expect(vm.sel.rows).toEqual(['r15'])
+		expect(isRow.mock.calls.length).toBeLessThan(100)
+	})
+})
