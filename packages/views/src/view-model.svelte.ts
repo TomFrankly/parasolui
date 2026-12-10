@@ -1557,11 +1557,16 @@ export class ViewModel {
 
 	/** The row just made by New (its title not yet typed), and after how many source steps: Esc on it drops it. */
 	#fresh: { id: string; at: number } | null = null
-	/** After New made `id`: selects it and starts typing its title; Esc keeps what was typed, and with nothing typed drops it (escapeTitle). */
+	/**
+	 * After New made `id`: selects it, brings it into view (drawing it first in a layout that leaves
+	 * rows off the screen undrawn, as rename does) and starts typing its title, in every layout; Esc
+	 * keeps what was typed, and with nothing typed drops it (escapeTitle).
+	 */
 	startNew(id: string) {
 		this.#fresh = id ? { id, at: this.#srcSteps } : null
 		if (!id) return
 		this.sel.pickRow(id, 'only')
+		this.reveal?.(id)
 		this.typeTitle(id)
 	}
 	/**

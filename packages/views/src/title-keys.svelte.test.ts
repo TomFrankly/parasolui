@@ -1,5 +1,6 @@
 // Keys that end typing a title: Enter keeps it and moves down; Shift+Enter keeps it and starts a
-// new row below, in the same group, title ready; ⌘Enter keeps it and opens the row's page.
+// new row below, in the same group, title ready; ⌘Enter keeps it and opens the row's page. A new
+// row from any New is brought into view with its title ready to type, in every layout.
 import '@testing-library/jest-dom/vitest'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte'
@@ -63,4 +64,29 @@ describe('title keys', () => {
 		vm.commitEdit('B', 'open')
 		expect(vm.opened).toBe('b')
 	})
+})
+
+describe('a new row', () => {
+	const LAYOUTS = ['table', 'list', 'gallery', 'board'] as const
+	const NEWS = {
+		'New (addRow)': (vm: ViewModel) => vm.addRow(),
+		'New in a group (addRowIn)': (vm: ViewModel) => vm.addRowIn('x'),
+		'Shift+Enter (insertBeside)': (vm: ViewModel) => vm.insertBeside('a', 'below'),
+	}
+	for (const layout of LAYOUTS)
+		for (const [how, add] of Object.entries(NEWS))
+			it(`${how} in a ${layout}: is selected, brought into view and its title is ready to type`, async () => {
+				const { vm } = make()
+				vm.view.kind = layout
+				const reveal = vi.fn()
+				vm.reveal = reveal
+				const id = add(vm)!
+				expect(id).toBeTruthy()
+				expect(vm.sel.rows).toEqual([id])
+				expect(reveal).toHaveBeenCalledWith(id)
+				if (layout === 'table') {
+					await Promise.resolve()
+					expect(vm.sel.editing).toEqual({ row: id, field: 'name' })
+				} else expect(vm.renaming).toBe(id)
+			})
 })

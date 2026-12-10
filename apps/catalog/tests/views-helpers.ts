@@ -30,6 +30,20 @@ export async function openView(page: Page, name: string) {
 	await page.locator('.parasol-desktop').getByText(name, { exact: true }).first().click()
 }
 
+/**
+ * Clicks the view's New (the toolbar's) and hands back the new row's id once it is in view with the
+ * caret in its title: a table's title cell, the title on a card or a list row. Every layout.
+ */
+export async function newRowInEdit(page: Page, within?: Locator) {
+	const scope = within ?? page
+	await scope.getByTestId('view-new').first().click()
+	const row = scope.locator('[data-row-id]:focus-within')
+	await expect(row).toHaveCount(1)
+	await expect(row).toBeInViewport()
+	await expect(page.locator(':focus')).toBeEditable()
+	return (await row.getAttribute('data-row-id'))!
+}
+
 /** Groups the current view by a field, in its settings. */
 export async function groupBy(page: Page, field: string) {
 	await settingsPage(page, 'group')
