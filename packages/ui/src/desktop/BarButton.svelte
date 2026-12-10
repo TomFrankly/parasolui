@@ -6,11 +6,14 @@
   longer (until the bar's switcher has become a menu). Outside a bar it is a plain labelled button.
   Inside Large density (`data-parasol-density="large"`, flourish 88) every BarButton keeps its label as
   a primary one does, `labels="hide"` included, so the toolbar reads as words, not just icons.
+  With `keys` its tooltip shows the shortcut as key caps after the label (rule 16), whether or not
+  the label shows, as SidebarItem's `title={{ text, keys }}` and PrevNext's `keys` do.
 
     <PageHeader title="Billing">
       {#snippet actions()}
         <BarButton icon="lucide:download" label="Download invoices" short="Download" />
         <BarButton icon="lucide:sparkles" label="Upgrade" variant="default" primary />
+        <BarButton icon="lucide:reply" label="Reply" keys="R" />
       {/snippet}
     </PageHeader>
 -->
@@ -28,6 +31,7 @@
 		variant = 'ghost',
 		primary = false,
 		labels,
+		keys,
 		ref = $bindable(null),
 		class: cls = '',
 		...rest
@@ -42,6 +46,8 @@
 		primary?: boolean
 		/** Set to override the bar: `hide` is always icon-only, `show` always labelled. */
 		labels?: 'show' | 'hide'
+		/** Its shortcut, shown as key caps in its tooltip after the label: 'R', '⌘⇧F', ['⌘', 'K']. */
+		keys?: string | readonly string[]
 		ref?: HTMLButtonElement | null
 		class?: string
 	} = $props()
@@ -64,7 +70,7 @@
 	aria-label={iconOnly ? label : undefined}
 	data-icon-only={iconOnly || undefined}
 	{@attach (node: HTMLElement) => watchLargeDensity(node, (v) => (large = v))}
-	{@attach shellTooltip(iconOnly || text !== label ? label : undefined)}
+	{@attach shellTooltip(keys ? { text: label, keys } : iconOnly || text !== label ? label : undefined)}
 	{...rest}
 >
 	<ParasolIcon name={icon} class="size-4" />
