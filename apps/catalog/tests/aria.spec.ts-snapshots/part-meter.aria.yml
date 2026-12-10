@@ -6,4 +6,4 @@
   - text: /\d+ of \d+ GB Battery/
   - meter "Battery"
   - text: /\d+%/
-  - paragraph: "Drag the slider. Each bar is a Meter with its own `hue` and `max`, and the number sits beside it, so colour is never the only signal."
+  - paragraph: "Drag the slider. Each bar is a Meter with its own `hue` and `max`, and the number sits beside it, so color is never the only signal."

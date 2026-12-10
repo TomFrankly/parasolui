@@ -2,6 +2,7 @@
 // with wheel zoom and the scrubbable zoom %, the picture picker (sources, card ⋯ menus, Look
 // closer keeping the picker open) and the Info menu. Commons is mocked: no network.
 import { expect, test, type Page } from '@playwright/test'
+import { markKnown } from './known'
 
 const COMMONS_REPLY = {
 	query: {
@@ -297,3 +298,5 @@ test('Reposition, zoomed in: a click glides the focal point to what was clicked,
 	await page.mouse.up()
 	expect(Math.abs((await focusX(page)) - mid)).toBeLessThan(3)
 })
+
+markKnown()

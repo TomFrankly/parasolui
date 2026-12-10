@@ -1,0 +1,15 @@
+- menu "Block":
+  - menuitem "Cut ⌘ X"
+  - menuitem "Copy ⌘ C"
+  - menuitem "Duplicate ⌘ D"
+  - separator
+  - menuitem "Turn into"
+  - menuitem "Color"
+  - separator
+  - menuitem "Move up ⌘ ⇧ ↑"
+  - menuitem "Move down ⌘ ⇧ ↓" [disabled]
+  - separator
+  - menuitem "Insert above"
+  - menuitem "Insert below"
+  - separator
+  - menuitem "Delete"

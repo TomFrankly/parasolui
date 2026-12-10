@@ -4,5 +4,5 @@
     - spinbutton "Run speed": /\d+/
   - group "Speed now":
     - text: ""
-    - status: /\d+ ?px\/s/
+    - status: 129px/s
   - paragraph: "Change Run speed and watch the line follow: the monitor shows the last three seconds, fitted to what it has seen."

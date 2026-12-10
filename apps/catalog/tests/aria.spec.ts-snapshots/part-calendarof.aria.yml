@@ -1,16 +1,14 @@
 - main:
   - switch "Read-only"
   - text: Read-only
-  - radiogroup "Views":
-    - radio "Team plans" [checked]
-  - button "Team plans options"
-  - button "Properties"
-  - button "Filter"
-  - button "Sort"
-  - button "Group"
-  - button "Search this view"
-  - button "Settings"
-  - button "More"
+  - toolbar "View":
+    - tablist "Views":
+      - tab "Team plans" [selected]
+    - button "Filter"
+    - button "Sort"
+    - button "Search this view"
+    - button "Settings"
+    - button "More"
   - button "Show sidebar"
   - heading /June \d+/ [level=2]
   - radiogroup "Calendar span":

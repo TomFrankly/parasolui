@@ -72,4 +72,26 @@
       - /url: https://example.com
     - button "Copy Site"
     - button "Edit Site"
+  - paragraph: "Narrow, the values stack under their labels, Notion's way: a value's text, tag or switch starts where its label's icon does, and its hover and focus face reaches out into the gutter."
+  - heading "Narrow" [level=3]
+  - term: Stage
+  - definition:
+    - text: Basic
+    - button "Copy Stage"
+  - term: Types
+  - definition:
+    - text: Grass Poison
+    - button "Copy Types"
+  - term: Drink
+  - definition:
+    - button "Mocha"
+    - button "Copy Drink"
+  - term: Pinned
+  - definition:
+    - switch "Pinned" [checked]
+  - term: Site
+  - definition:
+    - text: example.com
+    - button "Copy Site"
+    - button "Edit Site"
   - paragraph: "Click Drink to type it; Enter or a click away keeps it, Esc leaves it. After Enter or Esc the focus is back on Drink, so Enter edits it again and Tab goes on to the next value; a click somewhere else keeps the focus it chose. With Drink focused, ⌘C copies it through the copy button, so an editable row stays one Tab stop. Pinned and Site have controls of their own, so they are never inside a button: point at Site for its Edit button. The amber dot marks a site that isn't the default, and a cleared value shows Empty."

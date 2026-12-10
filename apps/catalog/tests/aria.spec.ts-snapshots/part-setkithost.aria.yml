@@ -12,6 +12,8 @@
   - text: 0 turns dialog motion off The tokens’ durations
   - code: confirmTooltip(el, text)
   - text: CopyButton’s “Copied” tooltip No tooltip
+  - code: copyButtons()
+  - text: False turns off the copy button on property values and table cells On
   - paragraph: "Call it once, before anything mounts, in an app that has to tell the kit something about where it runs: a browser extension’s popup that grows to fit a menu, say. Every slot is optional and a later call adds to an earlier one. A desktop tool doesn’t need it. This catalog has set none of them."
   - code: "import { setKitHost } from '@parasolui/ui/host' setKitHost({ os: () => 'mac', // 0 means animations are off. animationDuration: () => (settings.animations ? undefined : 0), })"
   - button "Copy the code"

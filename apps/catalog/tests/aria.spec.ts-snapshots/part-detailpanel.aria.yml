@@ -8,6 +8,7 @@
     - button "Next"
     - text: 1 of 3
     - button "Pin"
+    - img "Mocha, in its glaze"
     - heading "Mocha" [level=2]
     - text: Kiln & Co. Stoneware
     - region "About":
@@ -15,9 +16,13 @@
       - paragraph: A ceramic mug with a wide handle. It keeps a drink warm for about an hour.
     - heading "Properties" [level=3]
     - term: Holds
-    - definition: /\d+ ml/
+    - definition:
+      - text: /\d+ ml/
+      - button "Copy Holds"
     - term: Glaze
-    - definition: Matte Brown
+    - definition:
+      - text: Matte Brown
+      - button "Copy Glaze"
     - term: Dishwasher
     - definition: —
     - region "Scores":

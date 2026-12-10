@@ -11,6 +11,6 @@
     - text: ""
     - button "Name"
   - paragraph:
-    - text: "Flip the two switches in the box and open the menu. On, the knob and the opening menu move on the spring curve over its settle time: a quick start and a long, soft landing. Off is the catalog as it loads, which doesn’t include this piece. The switch adds the real"
+    - text: "Flip the two switches in the box and open the menu. On, the knob and the opening menu move on the spring curve over its settle time: a quick start and a long, soft landing. The kit loads"
     - code: spring-easing.css
-    - text: and the piece’s token values for this box and its menu only.
+    - text: ", so this is on everywhere; the switch turns it off for the whole page while this example is open."

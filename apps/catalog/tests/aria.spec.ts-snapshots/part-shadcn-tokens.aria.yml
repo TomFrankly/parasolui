@@ -38,9 +38,9 @@
   - code: "--input-focus"
   - text: Text field border on focus (neutral, never the accent)
   - code: "--input-ring"
-  - text: Soft neutral halo around a focused text field
+  - text: Soft neutral halo around a focused text field (older name for --parasol-focus-field-ring, set by each theme)
   - code: "--ring"
-  - text: Keyboard focus ring (the strong foreground; text fields use --input-focus) 0.5rem
+  - text: The shadcn ring color (the strong foreground), for drop lines and selection marks. Focus rings read --parasol-focus-ring-color, set by each theme 0.5rem
   - code: "--radius"
   - text: "Corner radius: rounded-lg on kit elements; sm/md/xl derive from it"
   - paragraph:

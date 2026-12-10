@@ -1,0 +1,6 @@
+- menu:
+  - group:
+    - menuitemradio "None" [checked]
+    - menuitemradio "Count"
+    - menuitemradio "Checked"
+    - menuitemradio "Percent checked"

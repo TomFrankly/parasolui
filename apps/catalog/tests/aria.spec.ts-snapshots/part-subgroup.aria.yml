@@ -1,12 +1,9 @@
 - main:
   - toolbar "View":
-    - radiogroup "Views":
-      - radio "By team" [checked]
-    - button "By team options"
-    - button "Properties"
+    - tablist "Views":
+      - tab "By team" [selected]
     - button "Filter"
     - button "Sort"
-    - button "Group"
     - button "Search this view"
     - button "Settings"
     - button "More"
@@ -42,8 +39,8 @@
       - row "New in Doing, Design":
         - gridcell "New in Doing, Design":
           - button "New in Doing, Design"
-      - 'row "Colour tokens Status: Done Team: Design Hours: 3"':
-        - 'gridcell "Colour tokens Status: Done Team: Design Hours: 3"'
+      - 'row "Color tokens Status: Done Team: Design Hours: 3"':
+        - 'gridcell "Color tokens Status: Done Team: Design Hours: 3"'
       - row "New in Done, Design":
         - gridcell "New in Done, Design":
           - button "New in Done, Design"
@@ -101,13 +98,10 @@
   - separator "Page width"
   - 'heading "Its own rule: empty sub-groups hidden, \"No Team\" first" [level=3]'
   - toolbar "View":
-    - radiogroup "Views":
-      - radio "No team first" [checked]
-    - button "No team first options"
-    - button "Properties"
+    - tablist "Views":
+      - tab "No team first" [selected]
     - button "Filter"
     - button "Sort"
-    - button "Group"
     - button "Search this view"
     - button "Settings"
     - button "More"
@@ -161,8 +155,8 @@
       - row "New in Doing, Design":
         - gridcell "New in Doing, Design":
           - button "New in Doing, Design"
-      - 'row "Colour tokens Status: Done Team: Design Hours: 3"':
-        - 'gridcell "Colour tokens Status: Done Team: Design Hours: 3"'
+      - 'row "Color tokens Status: Done Team: Design Hours: 3"':
+        - 'gridcell "Color tokens Status: Done Team: Design Hours: 3"'
       - row "New in Done, Design":
         - gridcell "New in Done, Design":
           - button "New in Done, Design"

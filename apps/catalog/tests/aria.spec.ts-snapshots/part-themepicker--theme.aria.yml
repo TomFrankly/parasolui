@@ -7,6 +7,8 @@
       - option "Light"
       - option "Dark"
       - option "Sepia"
+      - option "Warm Studio Light"
+      - option "Warm Studio Dark"
     - group "High contrast":
       - text: ""
       - option "High Contrast Light"

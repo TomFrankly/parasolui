@@ -6,7 +6,7 @@
         - listitem:
           - button "An icon"
         - listitem:
-          - button /An icon and a count \d+/
+          - button "An icon and a count 3 0 1 2 3 4 5 6 7 8 9 1 0 1 2 3 4 5 6 7 8 9 2 0 1 2 3 4 5 6 7 8 9"
         - listitem:
           - button /A hue dot \d+,\d+/
         - listitem:
@@ -15,9 +15,15 @@
           - button "A trailing icon"
         - listitem:
           - button "No icon"
+        - listitem:
+          - button "A row menu"
+          - button "Row menu"
+    - separator "Sidebar width"
   - paragraph:
     - text: "Click a row: the active one takes the tint fill and"
     - code: aria-current="page"
     - text: . Rest on “A trailing icon” for its
     - code: title
-    - text: tooltip.
+    - text: tooltip. “A row menu” shows its ⋯ on hover (the
+    - code: menu
+    - text: snippet), and right-click opens the same menu.

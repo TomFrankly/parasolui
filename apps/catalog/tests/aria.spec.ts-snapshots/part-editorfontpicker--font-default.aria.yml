@@ -1,9 +1,9 @@
 - combobox "Fonts" [expanded]
 - listbox "Fonts":
   - option "Default" [selected]
-  - option "System (SF Pro)"
+  - option "System (Roboto)"
   - option "Nebula Sans"
-  - option "Helvetica"
+  - option "Arial"
   - option "Georgia"
   - option "Palatino"
   - option "IM Fell English"

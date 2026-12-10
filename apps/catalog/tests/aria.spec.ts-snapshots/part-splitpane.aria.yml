@@ -1,5 +1,14 @@
 - main:
-  - text: /Start pane 180px wide min \d+, max \d+/
+  - navigation "Start pane":
+    - text: Mail
+    - button "Collapse sidebar" [expanded]
+    - group "Library":
+      - text: ""
+      - list:
+        - listitem:
+          - button "Inbox"
+        - listitem:
+          - button "Sent"
   - separator "Start pane width"
-  - text: /End pane 1049px wide keeps \d+/
-  - paragraph: /Drag the line between the panes, or Tab to it and press ← →, Shift with an arrow, Home or End\. Double-click it to go back to \d+\./
+  - text: /End pane Start pane 180px wide \(min \d+, max \d+\) 1049px wide keeps \d+/
+  - paragraph: /Drag the line between the panes, or Tab to it and press ← →, Shift with an arrow, Home or End\. Double-click it to go back to \d+\. A drag that ends near \d+ lands on it\. Drag it far to the left to hide the start pane; drag it out, double-click it or press Enter to bring the pane back\./

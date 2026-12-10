@@ -1,5 +1,5 @@
 - main:
-  - text: Colour
+  - text: Color
   - img "--background"
   - img "--card"
   - img "--border"

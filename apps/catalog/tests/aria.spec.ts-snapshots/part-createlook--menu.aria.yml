@@ -1,0 +1,5 @@
+- menu:
+  - menuitem "Rename"
+  - menuitem "Duplicate"
+  - separator
+  - menuitem "Delete"

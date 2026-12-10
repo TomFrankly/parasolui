@@ -11,4 +11,4 @@
     - button "Cancel"
     - button "Disabled" [disabled]
     - button "Copy"
-    - paragraph: The kit Button with a variant and a size. Tab shows the focus ring, a press sinks, disabled is greyed. Clicked 0 times.
+    - paragraph: The kit Button with a variant and a size. Tab shows the focus ring, a press sinks, disabled is grayed. Clicked 0 times.

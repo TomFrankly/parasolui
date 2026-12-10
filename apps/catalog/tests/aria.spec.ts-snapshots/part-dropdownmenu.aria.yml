@@ -1,4 +1,12 @@
 - main:
   - button "Flow"
+  - button "Font"
+  - button "Export"
+  - button "Caption options"
   - text: "Last action: nothing yet. Not pinned, sorted by date."
-  - paragraph: Open it and pick a row, with the pointer or ↑ ↓ and ↵. An action closes the menu; the checkbox and the sort rows keep it open so you can set several.
+  - paragraph:
+    - text: /Open it and pick a row, with the pointer or ↑ ↓ and ↵\. An action closes the menu; the checkbox and the sort rows keep it open so you can set several\. In Font, type to filter its \d+ rows; in Export, press 1, 2 or 3\. A submenu with no room beside its row opens below it\. In Caption options, each submenu row shows its current value before the chevron \(/
+    - code: SubTrigger value
+    - text: ", text or a snippet), and the on/off settings are switch rows ("
+    - code: CheckboxItem indicator="switch"
+    - text: ) that flip without closing the menu.

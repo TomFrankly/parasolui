@@ -1,7 +1,7 @@
 - main:
   - figure "Don’t":
     - text: Don’t Command palette ⌘K Capture this page ⌃⇧P Open in a new tab Cmd+Enter
-    - paragraph: "Bare glyphs, one grey chip for the whole combo, and words: three looks for the same thing."
+    - paragraph: "Bare glyphs, one gray chip for the whole combo, and words: three looks for the same thing."
   - figure "Do":
     - text: Do Command palette ⌘ K Capture this page ⌃ ⇧ P Open in a new tab ⌘ ↵
     - paragraph: ShortcutKeys splits a combo into its keys and draws each as a chip, everywhere.

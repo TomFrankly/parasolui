@@ -1,3 +1,4 @@
 - main:
   - text: Launch plan
   - button "Rename"
+  - text: Click anywhere in this title to type in it

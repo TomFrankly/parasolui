@@ -1,12 +1,9 @@
 - main:
   - toolbar "View":
-    - radiogroup "Views":
-      - radio "Orders" [checked]
-    - button "Orders options"
-    - button "Properties"
+    - tablist "Views":
+      - tab "Orders" [selected]
     - button "Filter"
     - button "Sort"
-    - button "Group"
     - button "Search this view"
     - button "Settings"
     - button "More"
@@ -144,21 +141,19 @@
   - separator "Page width"
   - 'heading "Grouped: Load more under each group" [level=3]'
   - toolbar "View":
-    - radiogroup "Views":
-      - radio "By status" [checked]
-    - button "By status options"
-    - button "Properties"
+    - tablist "Views":
+      - tab "By status" [selected]
     - button "Filter"
     - button "Sort"
-    - button "Group"
     - button "Search this view"
     - button "Settings"
     - button "More"
   - grid "List":
-    - row "New 1 0 1 2 3 4 5 6 7 8 9 7 0 1 2 3 4 5 6 7 8 9 items New in New":
-      - gridcell "New 1 0 1 2 3 4 5 6 7 8 9 7 0 1 2 3 4 5 6 7 8 9 items New in New":
+    - row "New 1 0 1 2 3 4 5 6 7 8 9 7 0 1 2 3 4 5 6 7 8 9 items New in New More for New":
+      - gridcell "New 1 0 1 2 3 4 5 6 7 8 9 7 0 1 2 3 4 5 6 7 8 9 items New in New More for New":
         - button "New 1 0 1 2 3 4 5 6 7 8 9 7 0 1 2 3 4 5 6 7 8 9 items" [expanded]
         - button "New in New"
+        - button "More for New"
     - rowgroup:
       - 'row /Order \d+ Status: New Customer: Ana Ruiz Total: \$\d+/':
         - 'gridcell /Order \d+ Status: New Customer: Ana Ruiz Total: \$\d+/'
@@ -172,10 +167,11 @@
       - row "New":
         - gridcell "New":
           - button "New"
-    - row "Packed 1 0 1 2 3 4 5 6 7 8 9 7 0 1 2 3 4 5 6 7 8 9 items New in Packed":
-      - gridcell "Packed 1 0 1 2 3 4 5 6 7 8 9 7 0 1 2 3 4 5 6 7 8 9 items New in Packed":
+    - row "Packed 1 0 1 2 3 4 5 6 7 8 9 7 0 1 2 3 4 5 6 7 8 9 items New in Packed More for Packed":
+      - gridcell "Packed 1 0 1 2 3 4 5 6 7 8 9 7 0 1 2 3 4 5 6 7 8 9 items New in Packed More for Packed":
         - button "Packed 1 0 1 2 3 4 5 6 7 8 9 7 0 1 2 3 4 5 6 7 8 9 items" [expanded]
         - button "New in Packed"
+        - button "More for Packed"
     - rowgroup:
       - 'row /Order \d+ Status: Packed Customer: Ivy Park Total: \$\d+/':
         - 'gridcell /Order \d+ Status: Packed Customer: Ivy Park Total: \$\d+/'
@@ -189,10 +185,11 @@
       - row "New":
         - gridcell "New":
           - button "New"
-    - row "Sent 2 0 1 2 3 4 5 6 7 8 9 6 0 1 2 3 4 5 6 7 8 9 items New in Sent":
-      - gridcell "Sent 2 0 1 2 3 4 5 6 7 8 9 6 0 1 2 3 4 5 6 7 8 9 items New in Sent":
+    - row "Sent 2 0 1 2 3 4 5 6 7 8 9 6 0 1 2 3 4 5 6 7 8 9 items New in Sent More for Sent":
+      - gridcell "Sent 2 0 1 2 3 4 5 6 7 8 9 6 0 1 2 3 4 5 6 7 8 9 items New in Sent More for Sent":
         - button "Sent 2 0 1 2 3 4 5 6 7 8 9 6 0 1 2 3 4 5 6 7 8 9 items" [expanded]
         - button "New in Sent"
+        - button "More for Sent"
     - rowgroup:
       - 'row /Order \d+ Status: Sent Customer: Leo Novak Total: \$\d+/':
         - 'gridcell /Order \d+ Status: Sent Customer: Leo Novak Total: \$\d+/'
@@ -206,16 +203,16 @@
       - row "New":
         - gridcell "New":
           - button "New"
+    - row "New group":
+      - gridcell "New group":
+        - button "New group"
   - separator "Page width"
   - 'heading "On a board: Load more at the foot of each column" [level=3]'
   - toolbar "View":
-    - radiogroup "Views":
-      - radio "Board" [checked]
-    - button "Board options"
-    - button "Properties"
+    - tablist "Views":
+      - tab "Board" [selected]
     - button "Filter"
     - button "Sort"
-    - button "Group"
     - button "Search this view"
     - button "Settings"
     - button "More"

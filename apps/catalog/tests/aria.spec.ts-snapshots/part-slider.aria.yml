@@ -8,4 +8,4 @@
   - slider "Ease time (log scale)"
   - text: Brightness (set by the system)
   - slider "Brightness (set by the system)" [disabled]
-  - paragraph: "/Volume: \\d+%, in steps of 5\\. Price: \\d+ to \\d+; its thumbs stop at each other, and Home and End on one go as far as the other\\. Ease: \\d+\\.\\d+ s on a log scale, so \\d+\\.\\d+ to 0\\.1 gets as much track as 1 to \\d+\\. Drag a thumb \\(Shift for round values, ⌘ for a quarter of the speed\\), or focus it and use the arrows \\(Shift or Page Up\\/Down for ten steps\\)\\. The last slider is disabled\\./"
+  - paragraph: "/Volume: \\d+%, in steps of 5\\. Price: \\d+ to \\d+; its thumbs stop at each other, and Home and End on one go as far as the other\\. Ease: \\d+\\.\\d+ s on a log scale, so \\d+\\.\\d+ to 0\\.1 gets as much track as 1 to \\d+\\. Drag a thumb \\(Shift for round values, Ctrl for a quarter of the speed\\), or focus it and use the arrows \\(Shift or Page Up\\/Down for ten steps\\)\\. The last slider is disabled\\./"

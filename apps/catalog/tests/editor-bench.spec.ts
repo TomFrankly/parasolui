@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { markKnown } from './known'
 
 // The page editor on long pages: opens `#/editor-bench` at 1k blocks (and 5k and 20k with
 // EDITOR_BENCH=1), runs its steps and prints the times (median / 95th percentile, ms). The budgets
@@ -37,3 +38,5 @@ for (const n of SIZES) {
 		for (const [step, ms] of Object.entries(BUDGET_1K)) if (steps[step]) expect(steps[step].median, step).toBeLessThan(ms * Math.max(1, GROWS_WITH_PAGE.has(step) ? scale : scale / 4))
 	})
 }
+
+markKnown()

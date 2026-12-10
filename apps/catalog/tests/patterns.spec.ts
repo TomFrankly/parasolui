@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { markKnown } from './known'
 // @ts-expect-error plain JS, no types
 import { checkPattern, checkPopup, patternOf } from '../../../packages/checks/src/pattern.mjs'
 import known from './patterns-known.json' with { type: 'json' }
@@ -11,7 +12,8 @@ import { exampleIds, remount } from './examples'
 // widget gets a fresh mount, so one's keys don't leave the next in another state.
 //
 // patterns-known.json lists problems we know about (`match` is part of the
-// problem's text). One not on it fails; so does a listed one that's gone.
+// problem's text). One not on it fails; so does a listed one that's gone, unless it's marked
+// `intermittent`: those show up in some runs and not others, so only their presence is allowed.
 
 const PER_KIND = 3
 const KINDS: { kind: string; selector: string }[] = [
@@ -21,7 +23,7 @@ const KINDS: { kind: string; selector: string }[] = [
 	{ kind: 'popup', selector: '[aria-haspopup]:not([aria-haspopup="false"]):not([role="combobox"])' },
 ]
 
-type Known = { entry: string; match: string; reason: string; task: string }
+type Known = { entry: string; match: string; reason: string; task: string; intermittent?: boolean }
 const knownFor = (id: string) => (known as Known[]).filter((k) => k.entry === id)
 
 const scope = (page: Page, selector: string) => page.getByTestId('solo').locator(`:is(${selector}):not([data-side="dont"] *):visible`)
@@ -52,7 +54,9 @@ for (const id of exampleIds.filter((id) => !id.startsWith('theme:'))) {
 
 		const allowed = knownFor(id)
 		const fresh = [...new Set(found.filter((f) => !allowed.some((k) => f.includes(k.match))))]
-		const gone = allowed.filter((k) => !found.some((f) => f.includes(k.match))).map((k) => `"${k.match}" is fixed: take it off patterns-known.json`)
+		const gone = allowed.filter((k) => !k.intermittent && !found.some((f) => f.includes(k.match))).map((k) => `"${k.match}" is fixed: take it off patterns-known.json`)
 		expect([...fresh, ...gone], [...fresh, ...gone].join('\n')).toEqual([])
 	})
 }
+
+markKnown()

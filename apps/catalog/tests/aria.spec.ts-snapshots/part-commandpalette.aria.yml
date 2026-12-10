@@ -1,21 +1,28 @@
 - main:
   - button "Open the palette"
   - list:
-    - listitem: Command palette ⌘ K
-    - listitem: Show or hide the entry pane ⌘ \
+    - listitem: Settings Ctrl ,
+    - listitem: Command palette Ctrl K
+    - listitem: Keyboard shortcuts ?
+    - listitem: Show or hide the entry pane Ctrl \
     - listitem: Search this view /
-    - listitem: Show or hide the sidebar ⌘ B
-    - listitem: Everything ⌥ 1
-    - listitem: Parts ⌥ 2
-    - listitem: Rules ⌥ 3
-    - listitem: Themes ⌥ 4
-    - listitem: Flourishes ⌥ 5
-    - listitem: Tokens ⌥ 6
-    - listitem: Checks ⌥ 7
-    - listitem: New task N
+    - listitem: Show or hide the sidebar Ctrl B
+    - listitem: Everything Alt 1
+    - listitem: Parts Alt 2
+    - listitem: Rules Alt 3
+    - listitem: Themes Alt 4
+    - listitem: Flourishes Alt 5
+    - listitem: Tokens Alt 6
+    - listitem: Checks Alt 7
   - button "Open the demo palette"
+  - button "Search documents"
   - radiogroup "Selected":
     - radio "Nothing" [checked]
     - radio "Cell 5"
     - radio "3 cells"
-  - paragraph: Try “Open a colour”, “Pick a pattern”, “random” or “zebra”.
+  - radiogroup "Lead with":
+    - radio "Recent" [checked]
+    - radio "Frequently used"
+  - text: Category colors
+  - switch "Category colors" [checked]
+  - paragraph: Try “Open a color”, “Pick a pattern”, “random”, “zebra”, or Search documents for “onboarding”. In the catalog’s own palette, Set theme… tries each theme as you move.

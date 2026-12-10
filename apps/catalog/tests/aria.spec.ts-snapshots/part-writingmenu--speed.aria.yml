@@ -1,0 +1,10 @@
+- listbox:
+  - option /\d+/
+  - option /\d+/
+  - option /\d+/
+  - option /\d+/ [selected]
+  - option /\d+/
+  - option /\d+/
+  - option /\d+/
+  - option /\d+/
+  - option /\d+/

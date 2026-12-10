@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { markKnown } from './known'
 import { eachOpened, exampleIds, opened } from './examples'
 
 // Every example, alone (#/solo/<entry id>): it draws, anything in it that opens opens on screen
@@ -43,3 +44,5 @@ for (const id of exampleIds) {
 		expect(errors, errors.join('\n')).toEqual([])
 	})
 }
+
+markKnown()

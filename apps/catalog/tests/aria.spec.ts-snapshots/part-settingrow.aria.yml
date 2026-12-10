@@ -6,6 +6,13 @@
     - text: ""
     - combobox "Density": Regular
   - group "Play sounds":
-    - text: ""
+    - text: Play sounds New
     - switch "Play sounds" [checked]
-  - paragraph: Change each setting. Every row is one row tall, whatever its control, and the labels line up at the start.
+  - group "Sound for alerts":
+    - text: ""
+    - switch "Sound for alerts"
+  - group "Sync over cellular" [disabled]:
+    - text: ""
+    - switch "Sync over cellular" [checked] [disabled]
+    - paragraph: Your admin turned this off
+  - paragraph: "Change each setting. Every row is one row tall, whatever its control, and the labels line up at the start. Turn off Play sounds: Sound for alerts, which depends on it, grays out."

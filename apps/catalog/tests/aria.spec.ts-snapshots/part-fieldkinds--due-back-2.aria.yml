@@ -1,0 +1,16 @@
+- menu:
+  - menuitem "Sort ascending"
+  - menuitem "Sort descending"
+  - menuitem "Filter"
+  - menuitem "Group by this"
+  - separator
+  - menuitem "Freeze up to here"
+  - menuitem "Hide in this view"
+  - separator
+  - menuitem "Fill from a formula…"
+  - separator
+  - menuitem "Edit property"
+  - menuitem "Rename"
+  - 'menuitem "Type: Due date"'
+  - menuitem "Insert"
+  - menuitem "Delete property"

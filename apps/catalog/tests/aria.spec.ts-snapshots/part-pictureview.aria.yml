@@ -3,7 +3,7 @@
   - text: Image bar
   - textbox "Page":
     - paragraph: Images keep their space before they load, so this text never moves.
-    - img "A red boat in a harbour"
+    - img "A red boat in a harbor"
     - toolbar "Image":
       - button "Caption"
       - button "Edit alt text"
@@ -13,4 +13,4 @@
       - button "Add alt text"
       - button "Download"
     - textbox "Caption"
-  - text: "Images keep their space before they load, so this text never moves. ![A red boat in a harbour](harbour) This one has no alt text yet: point at it and pick Add alt text. ![](lighthouse \"A lighthouse at dusk\")"
+  - text: "Images keep their space before they load, so this text never moves. ![A red boat in a harbor](harbour) This one has no alt text yet: point at it and pick Add alt text. ![](lighthouse \"A lighthouse at dusk\")"

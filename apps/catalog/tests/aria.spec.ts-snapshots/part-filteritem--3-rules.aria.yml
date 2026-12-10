@@ -1,0 +1,24 @@
+- dialog "3 rules":
+  - text: Show items that match
+  - 'button "Match: any"'
+  - text: of these rules
+  - 'button "Property: Owner"'
+  - 'button "Test: is"'
+  - textbox "Value": Ana
+  - button "Rule options"
+  - text: Match
+  - 'button "Match: all"'
+  - text: of these
+  - button "Group options"
+  - 'button "Property: Owner"'
+  - 'button "Test: is"'
+  - textbox "Value": Tom
+  - button "Rule options"
+  - 'button "Property: Hours"'
+  - 'button "Test: <"'
+  - spinbutton "Value": "3"
+  - button "Rule options"
+  - button "Add a rule"
+  - button "Add a rule"
+  - button "Add a group"
+  - button "Delete filter"

@@ -6,3 +6,11 @@
   - text: notes .md 2 KB
   - button "Remove notes.md"
   - text: /sent-diagram \.svg \d+ KB/
+  - img "screenshot.png"
+  - button "Remove screenshot.png"
+  - text: Quarterly report.pdf PDF
+  - button "Remove Quarterly report.pdf"
+  - text: It stopped syncing after I moved the tasks database into the archive. From Sam
+  - button "Remove From Sam"
+  - img "uploading.png"
+  - text: Uploading
