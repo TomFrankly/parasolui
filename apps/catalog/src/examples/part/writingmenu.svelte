@@ -1,6 +1,6 @@
 <!-- WritingMenu: the writing modes in a page's ⋯ menu, and WritingSettings, their Settings page. Paper and Hemingway are bound here as one page's; Focus mode is the window's (writingModes.focus). Tick Paper Mode and Paper Color and Paper Background appear under it, the menu staying open; the Settings page previews the sheet on its desk and tunes the motion effects. -->
 <script lang="ts">
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
 	import { WritingMenu, WritingSettings, writingModes } from '@parasolui/ui/writing'

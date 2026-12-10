@@ -16,20 +16,22 @@ UI rules: [docs/design-rules.md](../../docs/design-rules.md).
   SplitPane, MasterDetail, ListPane (virtualized past 120 rows), ListRow, ListHeader, ListSearch,
   DataTable, DetailPanel, DetailSection, PageHeader, SearchField, SegmentedControl, EmptyState,
   ShellTooltipHost.
-- `src/*.ts`: helpers the kit and the app share (`@parasolui/ui/<file>`): `utils` (`cn`), `tv`, `tokens`
-  (`SHADCN_TOKENS`), `portal`, `openMenu`, `kitRoom`, `modalRoom`, `pointer-intent`,
-  `search-scroll`, `restore-focus`, `announce`, `listbox-combobox`, `inert`, `list-fade`,
-  `shortcut-keys`, `virtual`; `viewport.svelte` (size classes) and `connection.svelte` (online);
-  `icon.svelte` (ParasolIcon) and `ShortcutKeys.svelte`; `flourish/flag.svelte`.
+- Helpers the kit and the app share, one entry per capability (`src/entries/` groups the files):
+  `icon` (ParasolIcon), `utils` (`cn`, `tv`), `host`, `actions`, `undo`, `shortcut-keys`, `a11y`
+  (focus, announce, listbox wiring), `overlay` (portals, menus, Esc layers), `pointer`, `list`
+  (row windowing, list fade, list keys), `toolbar`, `drag`, `motion`, `text`, `theme`, `look`,
+  `viewport`, `sync`, `persisted`, `delayed-busy`, `tips`, `flags`, `flourish`, `log`, `print`.
 - `styles/kit.css` (`@parasolui/ui/styles/kit.css`): the shadcn color mapping and every `[data-slot]`
   rule. Import it after `@parasolui/tokens`' CSS and Tailwind, and add
   `@source` for `src/`. The categorical hues are `@parasolui/tokens/hues.css`
   and the app scrollbars (rule 13) `styles/scrollbars.css`; an app imports both (the extension
   keeps its own scrollbars).
 
-Exports: a key per component and `./desktop`; `./*.svelte` and `./*` (`.ts`) reach any other file
-under `src/`. `.svelte.ts` modules and CSS are listed one by one. Each import of `@parasolui/ui/…` in
-the repo must resolve through them (checked by `src/design-system/boundary.test.ts`).
+Exports: every entry is named in `package.json` (no `./*`); a file that isn't behind one is private
+and can move. The list, and the names each entry exports, are in this package's `ENTRIES.md`
+(`node_modules/@parasolui/ui/ENTRIES.md` in an app; each package has one).
+`apps/catalog/scripts/entries.test.ts` writes it and fails on an import of `@parasolui/…` anywhere in
+the repo that isn't an entry.
 
 ## Plugging in an app
 

@@ -10,11 +10,11 @@ or from one SQLite file (`?store=sqlite`). Times are Chrome under 4x CPU throttl
 
 The pieces:
 
-- `@parasolui/views/core/sql`: the view's query as parameterized SQL (filters with nested groups and
+- `@parasolui/views/sql`: the view's query as parameterized SQL (filters with nested groups and
   relations, search, multi-key sort, groups with counts, summaries, windows, labels), plus the
   table layout and writes. Plain TypeScript; it runs anywhere a `SqlConn` (`all`, `get`, `run`,
   `exec`) does.
-- `@parasolui/views/core/remote-query`: the request and answer (`QueryRequest`, `QueryAnswer`,
+- `@parasolui/views/core`: the request and answer (`QueryRequest`, `QueryAnswer`,
   `RecordRequest`, `WriteRequest`, `BodyWrite`), and `answerFromSource`, the same answers from a
   MemorySource (the reference the SQL is tested against).
 - `QuerySource` (`@parasolui/views`, `sources/query.svelte.ts`): a DataSource that asks for windows as
@@ -354,7 +354,7 @@ sent the two once and stood at the head.
 
 **What the kit already has.**
 
-- `syncWrites` and `SyncTracker` (`sources/sync.svelte.ts`, `@parasolui/ui/sync.svelte`): per-cell
+- `syncWrites` and `SyncTracker` (`sources/sync.svelte.ts`, `@parasolui/ui/sync`): per-cell
   pending, failed and saved marks, Retry and Revert in a toast, saves held while offline.
   The benchmark app feeds them from its engine, for MemorySources and QuerySources alike.
 - `PagedSource` and `QuerySource`: windows by query, stand-ins, a true count and scrollbar; with

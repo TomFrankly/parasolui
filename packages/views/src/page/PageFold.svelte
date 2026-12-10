@@ -9,7 +9,7 @@
     {#if !closed}<div {id}>…</div>{/if}
 -->
 <script lang="ts">
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 
 	let {
 		label,

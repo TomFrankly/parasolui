@@ -1,6 +1,7 @@
 <!-- ListToolbar: drag the slider to narrow the list. The filter row fits itself (rule 58): short labels, icons only, then the switcher as a menu. It never wraps or clips. -->
 <script lang="ts">
-	import { BarButton, ListHeader, ListPane, ListRow, ListToolbar, SegmentedControl, formatCount } from '@parasolui/ui/desktop'
+	import { BarButton, ListHeader, ListPane, ListRow, ListToolbar, SegmentedControl } from '@parasolui/ui/desktop'
+	import { formatCount } from '@parasolui/ui/text'
 	import { Slider } from '@parasolui/ui/slider'
 
 	const TASKS = [

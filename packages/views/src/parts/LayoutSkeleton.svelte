@@ -11,7 +11,7 @@
 <script lang="ts">
 	import { Skeleton } from '@parasolui/ui/desktop'
 	import { Tag } from '@parasolui/ui/tag'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { choiceHue } from '../hue'
 	import type { ViewModel } from '../view-model.svelte'
 	import { columns, template } from '../table/layout'

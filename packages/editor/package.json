@@ -5,15 +5,15 @@
 	"type": "module",
 	"sideEffects": [
 		"*.css",
-		"*.svelte"
+		"./src/extensions/media/paths.ts"
 	],
 	"exports": {
 		".": "./src/index.ts",
-		"./PageEditor.svelte": "./src/ui/PageEditor.svelte",
-		"./PagePreview.svelte": "./src/ui/PagePreview.svelte",
+		"./page-editor": "./src/ui/PageEditor.svelte",
+		"./page-preview": "./src/ui/PagePreview.svelte",
 		"./styles/editor.css": "./styles/editor.css",
 		"./schema": "./src/compat/schema.ts",
-		"./markdownPaste": "./src/compat/markdown-paste.ts",
+		"./markdown-paste": "./src/compat/markdown-paste.ts",
 		"./markdown": "./src/markdown/index.ts",
 		"./import": "./src/import/index.ts",
 		"./media": "./src/compat/media.ts",

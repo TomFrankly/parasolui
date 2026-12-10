@@ -1,9 +1,8 @@
 <!-- DocGroups: documents in split groups. One copy of each note, so a note open in two groups updates in both. -->
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
-	import { Prose } from '@parasolui/ui/desktop'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
-	import { shellTooltip } from '@parasolui/ui/desktop'
+	import { Prose, shellTooltip } from '@parasolui/ui/desktop'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { DocGroups, DocLayout } from '@parasolui/ui/tab-strip'
 	import { Textarea } from '@parasolui/ui/textarea'
 

@@ -3,7 +3,7 @@
 	import { BREAKPOINTS, sizeClassOf, type SizeClass } from '@parasolui/tokens/viewport'
 	import { StatusBadge } from '@parasolui/ui/desktop'
 	import { Slider } from '@parasolui/ui/slider'
-	import { viewport } from '@parasolui/ui/viewport.svelte'
+	import { viewport } from '@parasolui/ui/viewport'
 	import Code from '../../example/Code.svelte'
 
 	let width = $state(900)
@@ -39,7 +39,7 @@
 sizeClassOf(${width}) // '${size}'
 
 // In an app, read the live one:
-import { viewport } from '@parasolui/ui/viewport.svelte'
+import { viewport } from '@parasolui/ui/viewport'
 viewport.size`}
 	/>
 </div>

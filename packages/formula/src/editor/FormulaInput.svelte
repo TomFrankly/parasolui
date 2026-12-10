@@ -8,7 +8,7 @@
 	import { baseKeymap } from 'prosemirror-commands'
 	import { history, redo, undo } from 'prosemirror-history'
 	import { keymap } from 'prosemirror-keymap'
-	import { announce } from '@parasolui/ui/announce'
+	import { announce } from '@parasolui/ui/a11y'
 	import { formulaHighlightPlugin } from './formulaHighlight'
 	import {
 		backspaceIndent,

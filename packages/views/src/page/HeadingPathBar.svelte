@@ -10,7 +10,7 @@
   hides it on its own).
 -->
 <script lang="ts">
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import { Icon } from '@parasolui/ui/icon-picker'
 	import { iconOf, type IconLike } from '@parasolui/ui/icon-value'

@@ -1,8 +1,8 @@
 <!-- quickPick: a dialog's short list of choices, each with its number; press 1, 2 or 3 (rule 31). -->
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
-	import { quickPick, quickPickKeys } from '@parasolui/ui/quick-pick'
-	import ShortcutKeys from '@parasolui/ui/ShortcutKeys.svelte'
+	import { quickPick, quickPickKeys } from '@parasolui/ui/list'
+	import { ShortcutKeys } from '@parasolui/ui/shortcut-keys'
 
 	const choices = ['Keep both', 'Replace', 'Skip']
 	const keys = quickPickKeys(choices.map(() => true))

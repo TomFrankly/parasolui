@@ -2,7 +2,7 @@
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
 	import { SettingRow } from '@parasolui/ui/desktop'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import * as Popover from '@parasolui/ui/popover'
 	import { Switch } from '@parasolui/ui/switch'
 

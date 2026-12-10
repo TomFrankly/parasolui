@@ -23,7 +23,7 @@
  * (`clickAway` from @parasolui/ui/click-away; design rule 89).
  */
 import type { Component, Snippet } from 'svelte'
-import type { IconName } from '@parasolui/ui/icons'
+import type { IconName } from '@parasolui/ui/icon'
 import type { Field, Value } from '../core/model'
 import { FieldKinds, type FieldKindSpec, type FieldKindsOptions } from '../core/kinds'
 

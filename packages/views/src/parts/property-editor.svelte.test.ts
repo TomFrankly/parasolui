@@ -5,7 +5,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte'
 import { flushSync, tick } from 'svelte'
 
-vi.mock('@parasolui/ui/icon.svelte', async () => ({ default: (await import('./IconNameFixture.test.svelte')).default }))
+vi.mock('@parasolui/ui/icon', async (real) => ({ ...(await real<object>()), ParasolIcon: (await import('./IconNameFixture.test.svelte')).default }))
 
 import PropertyEditor from './PropertyEditor.svelte'
 import PropertyPopover from './PropertyPopover.svelte'

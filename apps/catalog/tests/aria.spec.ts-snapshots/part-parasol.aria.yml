@@ -2,7 +2,7 @@
   - code: icons
   - text: drawn from this app’s icon module, with no request
   - code: flourishes
-  - code: flag('copy-morph')
+  - code: flourishOn('copy-morph')
   - text: "on"
   - paragraph:
     - text: The catalog’s own config, plus one override.

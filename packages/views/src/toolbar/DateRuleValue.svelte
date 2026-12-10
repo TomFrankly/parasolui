@@ -32,7 +32,7 @@
 	import { Combobox } from '@parasolui/ui/combobox'
 	import { Button } from '@parasolui/ui/button'
 	import { Input } from '@parasolui/ui/input'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import type { Field } from '../core/model'
 	import type { KindDefs } from '../core/kinds'
 	import { dayOf, type FilterOp } from '../core/types'

@@ -3,12 +3,13 @@
   docked beside it (DockPane: resize it, hide it with ⌘\). On a phone the entry takes the page.
 -->
 <script lang="ts">
-	import { DockPane, EmptyState, ListHeader, ListPane, ListRow, ListSearch, formatCount, formatOf, shellTooltip } from '@parasolui/ui/desktop'
+	import { DockPane, EmptyState, ListHeader, ListPane, ListRow, ListSearch, shellTooltip } from '@parasolui/ui/desktop'
+	import { formatCount, formatOf } from '@parasolui/ui/text'
 	import { Button } from '@parasolui/ui/button'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Tag } from '@parasolui/ui/tag'
-	import { announce } from '@parasolui/ui/announce'
-	import { viewport } from '@parasolui/ui/viewport.svelte'
+	import { announce } from '@parasolui/ui/a11y'
+	import { viewport } from '@parasolui/ui/viewport'
 	import { untrack } from 'svelte'
 	import { KIT_ORIGIN, entries, familyOf, haystack, isFamily, kindOf, type Entry } from '../catalog'
 	import { line } from '../checks'

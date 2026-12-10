@@ -1,9 +1,9 @@
 <!-- searchScrollsToTop: scroll the list down, then type. The list goes back to its top, where the first match is. -->
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
-	import { formatOf } from '@parasolui/ui/humanize'
+	import { formatOf } from '@parasolui/ui/text'
 	import { Input } from '@parasolui/ui/input'
-	import { scrollListToTop, searchScrollsToTop } from '@parasolui/ui/search-scroll'
+	import { scrollListToTop, searchScrollsToTop } from '@parasolui/ui/list'
 	import { scrollStop } from '@parasolui/ui/desktop'
 	import { Switch } from '@parasolui/ui/switch'
 

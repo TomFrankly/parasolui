@@ -6,7 +6,7 @@
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 
 	let deleted = $state<string[]>([])
 	const note = (what: string) => (deleted = [`${what} at ${new Date().toLocaleTimeString()}`, ...deleted].slice(0, 3))

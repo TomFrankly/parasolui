@@ -1,5 +1,5 @@
 - main:
-  - code: "/import MeterList from \"\\/home\\/runner\\/work\\/parasolui\\/parasolui\\/packages\\/ui\\/src\\/components\\/meter\\/meter-list\\.svelte\"; import \\{ gradedHue \\} from \"\\/home\\/runner\\/work\\/parasolui\\/parasolui\\/packages\\/ui\\/src\\/components\\/meter\\/meter-list\\.svelte\"; const items: MeterItem\\[\\] = \\[ \\{ key: 'grip', label: 'Grip', value: \\d+ \\}, \\{ key: 'warmth', label: 'Warmth', value: \\d+ \\}, \\] gradedHue\\(\\d+, \\d+\\) \\/\\/ 'yellow' <MeterList \\{items\\} max=\\{\\d+\\} graded label=\"Scores\" \\/>/"
+  - code: "/import \\{ MeterList, gradedHue, type MeterItem \\} from '@parasolui\\/ui\\/meter' const items: MeterItem\\[\\] = \\[ \\{ key: 'grip', label: 'Grip', value: \\d+ \\}, \\{ key: 'warmth', label: 'Warmth', value: \\d+ \\}, \\] gradedHue\\(\\d+, \\d+\\) \\/\\/ 'yellow' <MeterList \\{items\\} max=\\{\\d+\\} graded label=\"Scores\" \\/>/"
   - button "Copy the code"
   - text: Grip
   - slider "Grip"

@@ -15,11 +15,11 @@
     on the scrim closes it; a click anywhere in it doesn't (design rule 89, the kit Dialog).
 -->
 <script lang="ts">
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import * as Dialog from '@parasolui/ui/dialog'
 	import { webHref } from '@parasolui/ui/value'
-	import { announce } from '@parasolui/ui/announce'
+	import { announce } from '@parasolui/ui/a11y'
 	import { DetailFields, shellTooltip, type DetailField } from '@parasolui/ui/desktop'
 	import { isOverride, type Field, type Value } from './core/model'
 	import { copyValueText } from './core/commands'

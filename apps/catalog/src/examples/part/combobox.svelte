@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
 	import { Combobox } from '@parasolui/ui/combobox'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Label } from '@parasolui/ui/label'
 	import { shellTooltip } from '@parasolui/ui/desktop'
 

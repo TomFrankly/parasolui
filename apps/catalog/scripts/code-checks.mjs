@@ -3,7 +3,7 @@
  * them as they were when the dev server started (or the build ran), and in dev
  * GET /__catalog/code-checks runs the lints again, so the Checks entries follow the code.
  */
-import { check } from '../../../packages/checks/src/run.mjs'
+import { check } from '@parasolui/checks'
 
 /** Per lint: the findings that fail a run, and the ones the baseline holds. */
 export function snapshot(repo) {

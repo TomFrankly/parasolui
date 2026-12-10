@@ -7,12 +7,12 @@
 -->
 <script lang="ts">
 	import { tick } from 'svelte';
-	import ParasolIcon from '@parasolui/ui/icon.svelte';
+	import { ParasolIcon } from '@parasolui/ui/icon';
 	import { Button } from '@parasolui/ui/button';
-	import { comboboxProps, listboxProps, listKeyMove, moveIndex, optionProps } from '@parasolui/ui/listbox-combobox';
+	import { comboboxProps, listboxProps, listKeyMove, moveIndex, optionProps } from '@parasolui/ui/a11y';
 	import { fontCatalog, loadFontName, type FontEntry } from './fonts';
-	import { listFade, revealRow } from '@parasolui/ui/list-fade';
-	import { pointerIntent } from '@parasolui/ui/pointer-intent';
+	import { listFade, revealRow } from '@parasolui/ui/list';
+	import { pointerIntent } from '@parasolui/ui/pointer';
 
 	let {
 		value,

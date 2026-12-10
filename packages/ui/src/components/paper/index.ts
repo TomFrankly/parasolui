@@ -15,4 +15,3 @@ export {
 } from './backgrounds.svelte'
 export { PAPER_MOTION_DEFAULTS, paperMotionSettings, coverScale, type PaperMotionSettings } from './paper-motion'
 export { preloadPaper, paperReady, PAPER_READY_TIMEOUT, type PaperReady } from './preload'
-export { paperMenu, markPaperMenu, paperScopeOf, PAPER_MENU_SCOPE } from '../../paper-menus'

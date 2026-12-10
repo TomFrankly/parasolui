@@ -15,12 +15,12 @@
 -->
 <script lang="ts">
 	import { tick, type Snippet } from 'svelte'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
-	import type { IconName } from '@parasolui/ui/icons'
+	import { ParasolIcon } from '@parasolui/ui/icon'
+	import type { IconName } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import { Input } from '@parasolui/ui/input'
 	import { settingRows, shellTooltip } from '@parasolui/ui/desktop'
-	import { listFade } from '@parasolui/ui/list-fade'
+	import { listFade } from '@parasolui/ui/list'
 	import { filterCount } from '../core/view'
 	import { layoutOf } from '../layouts'
 	import type { SettingsPage, ViewModel } from '../view-model.svelte'

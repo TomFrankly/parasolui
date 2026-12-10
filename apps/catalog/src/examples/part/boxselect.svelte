@@ -2,9 +2,8 @@
      row's own empty space) and the rows the box touches are selected; near the top or bottom the
      list scrolls. ⇧ adds to the selection; a click without a drag clears it. -->
 <script lang="ts">
-	import { RowWindow } from '@parasolui/ui/row-window.svelte'
-	import { boxSelect } from '@parasolui/ui/box-select'
-	import { formatCount } from '@parasolui/ui/desktop'
+	import { RowWindow, boxSelect } from '@parasolui/ui/list'
+	import { formatCount } from '@parasolui/ui/text'
 
 	const rows = Array.from({ length: 1000 }, (_, i) => ({ key: `r${i}`, n: i + 1 }))
 	const ids = rows.map((r) => r.key)

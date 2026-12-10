@@ -1,6 +1,6 @@
 <!-- scrub: drag a label to change its number, as in design apps. -->
 <script lang="ts">
-	import { scrub, modKey } from '@parasolui/ui/scrub'
+	import { scrub, modKey } from '@parasolui/ui/pointer'
 
 	let size = $state(16)
 	let cutoff = $state(2000)

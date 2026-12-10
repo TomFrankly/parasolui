@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Label } from '@parasolui/ui/label'
 	import { Slider } from '@parasolui/ui/slider'
-	import { modKey } from '@parasolui/ui/scrub'
+	import { modKey } from '@parasolui/ui/pointer'
 
 	const uid = $props.id()
 	let volume = $state(40)

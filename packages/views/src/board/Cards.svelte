@@ -9,8 +9,7 @@
 	import type { ViewModel } from '../view-model.svelte'
 	import Card from '../gallery/Card.svelte'
 	import { pressItem } from '../parts/items'
-	import { RowWindow } from '@parasolui/ui/row-window.svelte'
-	import { listFade } from '@parasolui/ui/list-fade'
+	import { RowWindow, listFade } from '@parasolui/ui/list'
 
 	let {
 		vm,

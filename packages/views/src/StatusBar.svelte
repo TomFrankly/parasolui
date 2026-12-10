@@ -2,7 +2,7 @@
      and the last change with Undo. No row count and no divider: a count belongs in a column calculation under the table.
      Its height is the pane bottom bar's (--parasol-pane-foot-h, rule 90), which any footer beside it uses too (PaneFoot), so bottom bars line up across panes. -->
 <script lang="ts">
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import { fieldById, isOverride, type CellRef } from './core/model'
 		import { unitAt, unitSpaced } from './core/units'

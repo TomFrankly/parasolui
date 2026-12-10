@@ -2,7 +2,7 @@
 // must not read the flags it writes, or that effect loops (effect_update_depth_exceeded).
 import { flushSync } from 'svelte'
 import { afterEach, describe, expect, it } from 'vitest'
-import { flag, setFlourishFlags } from './flag.svelte'
+import { flourishOn, setFlourishFlags } from './flag.svelte'
 
 afterEach(() => setFlourishFlags({}))
 
@@ -23,7 +23,7 @@ describe('setFlourishFlags in an effect', () => {
 		on = false
 		flushSync()
 		expect(runs).toBe(2)
-		expect(flag('press-scale')).toBe(false)
+		expect(flourishOn('press-scale')).toBe(false)
 		expect(document.documentElement.getAttribute('data-parasol-flourish-off')).toBe('press-scale')
 		stop()
 		expect(document.documentElement.hasAttribute('data-parasol-flourish-off')).toBe(false)

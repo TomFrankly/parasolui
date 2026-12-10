@@ -1,7 +1,7 @@
 <!-- Tabular numbers: on in the kit (tabular.css). The switch turns it off page-wide. A running clock and a column of figures. -->
 <script lang="ts">
 	import { Switch } from '@parasolui/ui/switch'
-	import { setFlourishFlags } from '@parasolui/ui/flourish/flag.svelte'
+	import { setFlourishFlags } from '@parasolui/ui/flourish'
 
 	let on = $state(true)
 	// Page-wide while this example is open, like a host's preview: off lists the piece in

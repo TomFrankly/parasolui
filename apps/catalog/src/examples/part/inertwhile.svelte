@@ -1,9 +1,8 @@
 <!-- inertWhile: a form behind an overlay. While the overlay is open the form takes no click, no Tab and no screen reader. -->
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
-	import { inertWhile } from '@parasolui/ui/inert'
+	import { inertWhile, rememberFocus } from '@parasolui/ui/a11y'
 	import { Input } from '@parasolui/ui/input'
-	import { rememberFocus } from '@parasolui/ui/restore-focus'
 	import { tick } from 'svelte'
 	import Code from '../../example/Code.svelte'
 
@@ -46,7 +45,7 @@
 	</div>
 	<p class="m-0 text-label text-muted-foreground">Press Export, then try the form behind the card: click “Count a click”, or press Tab. Nothing behind takes it. Cancel gives the form back. The dimming is this example’s own style on <code>[inert]</code>.</p>
 	<Code
-		code={`import { inertWhile, pageModal } from '@parasolui/ui/inert'
+		code={`import { inertWhile, pageModal } from '@parasolui/ui/a11y'
 
 <main {@attach inertWhile(() => dialogOpen)}>…</main>
 

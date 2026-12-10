@@ -1,5 +1,5 @@
 /**
- * The window's size class, kept up to date (`@parasolui/ui/viewport.svelte`). The breakpoints are
+ * The window's size class, kept up to date (`@parasolui/ui/viewport`). The breakpoints are
  * @parasolui/tokens' (`@parasolui/tokens/viewport`), so "phone" means the same width in every app:
  *
  *   phone    one pane at a time (MasterDetail stacks), the sidebar is a drawer (SidebarDrawer)

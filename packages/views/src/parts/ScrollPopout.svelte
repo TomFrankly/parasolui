@@ -16,7 +16,7 @@
 
 <script lang="ts" generics="T extends { key: string }">
 	import { untrack } from 'svelte'
-	import type { RowWindow } from '@parasolui/ui/row-window.svelte'
+	import type { RowWindow } from '@parasolui/ui/list'
 	import type { ViewModel } from '../view-model.svelte'
 
 	let { win, vm, rowOf }: { win: RowWindow<T>; vm: ViewModel; /** The row an item is (or starts with); none for a heading. */ rowOf: (item: T) => string | undefined } = $props()

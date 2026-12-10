@@ -7,7 +7,7 @@
   On the kit's DropdownMenu, IconPicker and tooltips.
 -->
 <script lang="ts">
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
 	import { EditableIcon } from '@parasolui/ui/icon-picker'
 	import { shellTooltip } from '@parasolui/ui/desktop'

@@ -4,19 +4,16 @@
 	"description": "Data views: a table, list, gallery, board and calendar over one data source, with filters, sorts, groups, a selection model, undo and pages for rows. The core (@parasolui/views/core) is plain TypeScript with no Svelte.",
 	"type": "module",
 	"sideEffects": [
-		"*.css",
-		"*.svelte"
+		"*.css"
 	],
 	"exports": {
 		".": "./src/index.ts",
 		"./core": "./src/core/index.ts",
-		"./sample": "./src/sample/features.ts",
-		"./memory": "./src/sources/memory.svelte.ts",
-		"./persisted-views": "./src/persisted-views.svelte.ts",
-		"./view-model": "./src/view-model.svelte.ts",
-		"./styles/views.css": "./styles/views.css",
-		"./*.svelte": "./src/*.svelte",
-		"./*": "./src/*.ts"
+		"./sql": "./src/core/sql.ts",
+		"./embed": "./src/embed.ts",
+		"./icons": "./src/icons.ts",
+		"./sample": "./src/sample/index.ts",
+		"./styles/views.css": "./styles/views.css"
 	},
 	"dependencies": {
 		"prosemirror-commands": "1.7.2",

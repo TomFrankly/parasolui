@@ -22,7 +22,7 @@
 <script lang="ts">
 	import { ToggleGroup as ToggleGroupPrimitive } from "bits-ui";
 	import { cn } from "../../utils.js";
-	import { flag } from "../../flourish/flag.svelte";
+	import { flourishOn } from "../../flourish/flag.svelte";
 	import { slidePill } from "./slide";
 
 	let {
@@ -57,7 +57,7 @@
 
 	// Parasol UI: the `sliding-tabs` flourish, a pill that slides in single-choice groups (slide.ts).
 	$effect(() => {
-		if (!flag('sliding-tabs') || restProps.type !== "single" || !ref) return;
+		if (!flourishOn('sliding-tabs') || restProps.type !== "single" || !ref) return;
 		return slidePill(ref);
 	});
 </script>

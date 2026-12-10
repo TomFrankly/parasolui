@@ -4,7 +4,7 @@
   the toolbar's tabs are the same views; a view's layout is set from its menu.
 -->
 <script lang="ts">
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import Compare from '../../example/Compare.svelte'
 
 	const LAYOUTS = [

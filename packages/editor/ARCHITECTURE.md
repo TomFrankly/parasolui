@@ -16,7 +16,7 @@ src/
   ui/           Svelte and DOM: PageEditor, PagePreview, the menus and bars, the image and mention views
   presets/      lists of extensions: `page` (the document), `page-editor` (page + ui views), later `field`, `docs`, …
   markdown/     Markdown in and out, run by the extensions' rules; rules for nodes still to come (nodes/)
-  compat/       the old subpath modules (`/schema`, `/markdownPaste`, `/media`), re-exported over the new code
+  compat/       the old subpath modules (`/schema`, `/markdown-paste`, `/media`), re-exported over the new code
   testing/      the test harness (doc builders, keys, paste) shared by every test
   behaviour/    the behaviour spec: tests that cross extensions
   bench/        the long-page benchmark: pages of any size, and the steps it times
@@ -327,7 +327,7 @@ What an app can add without forking:
   title field, the first PageEditor under it joins as the body, and the field gets Enter (the text
   after the caret starts a new first paragraph), Down (the first line at the same x), Tab, Escape
   and one-line paste. A host's own `ontitlekeydown` runs first and keeps a key with preventDefault.
-- **Undo from outside the editor**: PageEditor registers with `@parasolui/ui/undo-router`
+- **Undo from outside the editor**: PageEditor registers with `@parasolui/ui/undo`
   (ui/undo-surface.ts). In an app that calls `installUndoRouter()` at its shell, ⌘Z and ⇧⌘Z
   with focus outside any field undo the page when it was the last thing changed (a change that is
   an undo step), and put the caret at the change, as Notion; from inside a menu or dialog, focus stays.
@@ -849,8 +849,8 @@ What's left is mostly the browser laying a long page out again after a block is 
 ## Public API
 
 `index.ts` keeps every export it had before the restructure, and these subpaths keep working for
-current apps: `@parasolui/editor/PageEditor.svelte`, `/PagePreview.svelte`, `/styles/editor.css`,
-`/schema`, `/markdownPaste`, `/media`, `/mention-core`, `/preview`, `/markdown` and
+current apps: `@parasolui/editor/page-editor`, `/PagePreview.svelte`, `/styles/editor.css`,
+`/schema`, `/markdown-paste`, `/media`, `/mention-core`, `/preview`, `/markdown` and
 `/bench` (the long-page benchmark). `schema` is the `page`
 preset's schema. The old `./*` wildcard is gone; these are the only subpaths.
 

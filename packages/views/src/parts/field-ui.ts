@@ -1,5 +1,5 @@
 /** How field types look in the UI: an icon each, and what the add menus list. */
-import type { IconName } from '@parasolui/ui/icons'
+import type { IconName } from '@parasolui/ui/icon'
 import type { FieldType } from '../core/model'
 import type { FieldKinds, FieldKindSpec } from '../core/kinds'
 import { TYPES } from '../core/types'

@@ -208,10 +208,7 @@ flaky('#43', 'perf.spec.ts', [
 	"opens fast and draws only the rows near the screen (board)",
 ])
 fails('#56', 'aria.spec.ts', [
-	"part:badgevariants keeps its accessibility tree",
 	"part:connection keeps its accessibility tree",
-	"part:hue keeps its accessibility tree",
-	"part:picturegroup keeps its accessibility tree",
 	"part:shelltooltiphost keeps its accessibility tree",
 ])
 flaky('#57', 'patterns.spec.ts', [

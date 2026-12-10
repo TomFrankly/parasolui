@@ -4,7 +4,7 @@
 -->
 <script lang="ts">
 	import { StatusBadge } from '@parasolui/ui/desktop'
-	import { POINTER_IDLE_ATTR, pointerIntent } from '@parasolui/ui/pointer-intent'
+	import { POINTER_IDLE_ATTR, pointerIntent } from '@parasolui/ui/pointer'
 	import type { Attachment } from 'svelte/attachments'
 
 	const ITEMS = ['Rename', 'Duplicate', 'Move to…', 'Share', 'Export', 'Archive', 'Delete']

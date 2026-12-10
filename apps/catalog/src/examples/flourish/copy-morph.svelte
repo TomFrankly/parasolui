@@ -1,7 +1,7 @@
 <!-- Copy → check: the kit CopyButton, with the copy-morph flag switched for the page while this example is open. -->
 <script lang="ts">
 	import { CopyButton } from '@parasolui/ui/copy-button'
-	import { setFlourishFlags } from '@parasolui/ui/flourish/flag.svelte'
+	import { setFlourishFlags } from '@parasolui/ui/flourish'
 	import { Switch } from '@parasolui/ui/switch'
 
 	const COMMAND = 'npm install @parasolui/ui'

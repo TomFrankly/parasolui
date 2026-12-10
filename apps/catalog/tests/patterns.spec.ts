@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { markKnown } from './known'
 // @ts-expect-error plain JS, no types
-import { checkPattern, checkPopup, patternOf } from '../../../packages/checks/src/pattern.mjs'
+import { checkPattern, checkPopup, patternOf } from '@parasolui/checks/pattern'
 import known from './patterns-known.json' with { type: 'json' }
 import { exampleIds, remount } from './examples'
 

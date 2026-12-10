@@ -5,12 +5,12 @@
   source", in the page's flow.
 -->
 <script lang="ts">
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import { Input } from '@parasolui/ui/input'
 	import { SearchField } from '@parasolui/ui/desktop'
 	import { Checkbox } from '@parasolui/ui/checkbox'
-	import type { IconName } from '@parasolui/ui/icons'
+	import type { IconName } from '@parasolui/ui/icon'
 	import type { ViewKind } from '../core/view'
 	import { layoutOf } from '../layouts'
 	import type { DatabaseBlockHost, DatabaseHandle, DatabaseInfo } from './host'

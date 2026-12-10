@@ -7,7 +7,7 @@
 	import { themeInfo, type Theme } from '@parasolui/tokens/themes'
 	import { Button } from '@parasolui/ui/button'
 	import { StatusBadge } from '@parasolui/ui/desktop'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Switch } from '@parasolui/ui/switch'
 	import { Tag } from '@parasolui/ui/tag'
 	import { press } from '../press'

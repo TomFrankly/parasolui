@@ -10,7 +10,7 @@
 -->
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
-	import { CommandStack } from '@parasolui/ui/command-stack.svelte'
+	import { CommandStack } from '@parasolui/ui/undo'
 	import { HistoryPanel } from '@parasolui/ui/desktop'
 	import { toaster } from '../../toaster'
 

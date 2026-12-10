@@ -1,35 +1,35 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { flag, setFlourishFlags, type FlourishFlagHandle } from './flag.svelte'
+import { flourishOn, setFlourishFlags, type FlourishFlagHandle } from './flag.svelte'
 
 afterEach(() => setFlourishFlags({}))
 
-describe('flag', () => {
+describe('flourishOn', () => {
 	it('is the registry default without an override', () => {
 		expect(typeof __PARASOL_FLOURISH_DEFAULTS__).toBe('object')
-		for (const id of Object.keys(__PARASOL_FLOURISH_DEFAULTS__)) expect(flag(id)).toBe(__PARASOL_FLOURISH_DEFAULTS__[id])
-		expect(flag('not-a-piece')).toBe(false)
+		for (const id of Object.keys(__PARASOL_FLOURISH_DEFAULTS__)) expect(flourishOn(id)).toBe(__PARASOL_FLOURISH_DEFAULTS__[id])
+		expect(flourishOn('not-a-piece')).toBe(false)
 	})
 
 	it('follows the dev override, and goes back to the default when it is cleared', () => {
 		// sliding-tabs and copy-morph are on by default (2026-10-24, 2026-11-24).
 		setFlourishFlags({ 'sliding-tabs': false, 'copy-morph': false })
-		expect(flag('sliding-tabs')).toBe(false)
-		expect(flag('copy-morph')).toBe(false)
+		expect(flourishOn('sliding-tabs')).toBe(false)
+		expect(flourishOn('copy-morph')).toBe(false)
 		setFlourishFlags({})
-		expect(flag('sliding-tabs')).toBe(true)
-		expect(flag('copy-morph')).toBe(true)
+		expect(flourishOn('sliding-tabs')).toBe(true)
+		expect(flourishOn('copy-morph')).toBe(true)
 	})
 
 	it('keeps only true/false values', () => {
 		setFlourishFlags({ a: true, b: 'yes' as unknown as boolean })
-		expect(flag('a')).toBe(true)
-		expect(flag('b')).toBe(false)
+		expect(flourishOn('a')).toBe(true)
+		expect(flourishOn('b')).toBe(false)
 	})
 
 	it('gives the Canvas stage a handle on the window', () => {
 		const handle = (window as { __parasolFlourish?: FlourishFlagHandle }).__parasolFlourish
 		handle?.set({ x: true })
-		expect(flag('x')).toBe(true)
+		expect(flourishOn('x')).toBe(true)
 	})
 })
 

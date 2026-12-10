@@ -31,7 +31,7 @@
 	import type { Snippet } from 'svelte'
 	import ParasolIcon from '../icon.svelte'
 	import type { IconName } from '../icons'
-	import { flag } from '../flourish/flag.svelte'
+	import { flourishOn } from '../flourish/flag.svelte'
 	import { slidePill, SEGMENTED_PILL } from '../components/toggle-group/slide'
 	import * as DropdownMenu from '../components/dropdown-menu'
 	import { Button } from '../components/button'
@@ -92,7 +92,7 @@
 	// and on a resize; a fade under reduced motion).
 	$effect(() => {
 		if (!ref || menu) return
-		return slidePill(ref, SEGMENTED_PILL, { pill: flag('sliding-tabs') })
+		return slidePill(ref, SEGMENTED_PILL, { pill: flourishOn('sliding-tabs') })
 	})
 
 	/**

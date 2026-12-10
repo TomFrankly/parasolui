@@ -1,5 +1,5 @@
 /**
- * Whether the app's changes have reached where they're kept (`@parasolui/ui/sync.svelte`), for the
+ * Whether the app's changes have reached where they're kept (`@parasolui/ui/sync`), for the
  * SyncStatus pill (Saving…, Saved, Offline · 3 queued, Couldn't save · Retry) and for marks on the
  * values still saving or that failed. Built on `connection`: a save made
  * while offline waits in a queue and goes when the browser is back online.

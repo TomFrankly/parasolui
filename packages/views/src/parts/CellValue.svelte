@@ -10,7 +10,7 @@
   values with it instead, given the row's id and this drawing as a snippet to fall back on.
 -->
 <script lang="ts">
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Icon } from '@parasolui/ui/icon-picker'
 	import { checkedIcon } from './field-ui'
 	import { BreakText, CheckMark, HoverPeek, LinkValue, RefChip, RelativeTime, RichText, TagList } from '@parasolui/ui/value'

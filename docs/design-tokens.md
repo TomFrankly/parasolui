@@ -88,7 +88,7 @@ Pass a `hue` to the kit parts that take one: Tag, Meter, MeterList (`hueOf`), Me
 SidebarItem. A status is never a hue: use StatusBadge or the status text roles (design rule 40).
 
 **Size classes.** `@parasolui/tokens/viewport` has the window breakpoints, `BREAKPOINTS`
-(`phone`, `compact`), `SizeClass` and `sizeClassOf(width)`; `@parasolui/ui/viewport.svelte` keeps the
+(`phone`, `compact`), `SizeClass` and `sizeClassOf(width)`; `@parasolui/ui/viewport` keeps the
 current class reactive (design rule 42).
 
 ## Formula editor and AI surfaces
@@ -390,7 +390,7 @@ Design rules 63 and 64; `e2e/tests/scale-tokens.test.mjs` measures them on the r
 Five steps, the only font sizes the popup's interface uses (design rule 62). The popup and the
 desktop density read the same ramp (`semantic/type.json`, `type.desktop.json`). Each step has a
 whole-pixel line height. In CSS use the variables, in markup the Tailwind utilities
-(`twglobal.css`); `cn` and `tv` know the utilities are sizes (`@parasolui/ui/merge`), so a caller's
+(`twglobal.css`); `cn` and `tv` know the utilities are sizes (`@parasolui/ui/utils`), so a caller's
 `text-foreground` no longer drops them.
 
 | Step | CSS | Tailwind | Size / line | For |

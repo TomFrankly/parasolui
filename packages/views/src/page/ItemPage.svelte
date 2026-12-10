@@ -35,14 +35,15 @@
 
 <script lang="ts">
 	import { untrack, type ComponentProps, type Snippet } from 'svelte'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
 	import { TableOfContentsMenu } from '@parasolui/ui/table-of-contents'
 	import type { CoverHeight } from '@parasolui/ui/cover'
 	import { COVER_NEIGHBORS, decodedPictures, pictureOf, savingData, srcOf } from '@parasolui/ui/picture'
-	import { DetailFields, PrevNext, formatOf, shellTooltip, type DetailField } from '@parasolui/ui/desktop'
-	import type PageEditor from '@parasolui/editor/PageEditor.svelte'
+	import { DetailFields, PrevNext, shellTooltip, type DetailField } from '@parasolui/ui/desktop'
+	import { formatOf } from '@parasolui/ui/text'
+	import type PageEditor from '@parasolui/editor/page-editor'
 	import { pageEditor } from './page-editor'
 	import { isOverride, isUnlisted, orderAt, type Field, type Value } from '../core/model'
 	import { openIn } from '../core/view'
@@ -56,7 +57,7 @@
 	import HeadingPathBar from './HeadingPathBar.svelte'
 	import type { SectionStep } from '@parasolui/editor'
 	import { Staged } from './staged.svelte'
-	import { paneEasing } from '@parasolui/ui/motion/easing.svelte'
+	import { paneEasing } from '@parasolui/ui/motion'
 	import type { PageWriting } from './writing'
 
 	type EditorProps = ComponentProps<typeof PageEditor>

@@ -1,7 +1,7 @@
 <!-- viewport: the window's size class and its two flags, live. Resize the window to see them change. -->
 <script lang="ts">
 	import { StatusBadge } from '@parasolui/ui/desktop'
-	import { BREAKPOINTS, viewport, type SizeClass } from '@parasolui/ui/viewport.svelte'
+	import { BREAKPOINTS, viewport, type SizeClass } from '@parasolui/ui/viewport'
 
 	let width = $state(window.innerWidth)
 	const CLASSES: { size: SizeClass; range: string; means: string }[] = [

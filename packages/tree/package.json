@@ -6,8 +6,7 @@
 	"sideEffects": false,
 	"exports": {
 		".": "./src/index.ts",
-		"./svelte": "./src/tree.svelte.ts",
-		"./*": "./src/*.ts"
+		"./svelte": "./src/tree.svelte.ts"
 	},
 	"peerDependencies": {
 		"svelte": "^5.33.0"

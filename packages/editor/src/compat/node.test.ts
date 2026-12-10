@@ -6,13 +6,13 @@
 import { describe, expect, it } from 'vitest';
 import { toMarkdown } from '../markdown/write';
 import { listOrdinals } from '../model/flat';
-import { markdownToNodes, standaloneUrl } from './markdown-paste';
+import { markdownToNodes, standaloneUrl } from '../markdown';
 import { schema, safeHref } from './schema';
 
 describe('in Node', () => {
 	it('reads and writes Markdown over the page schema', () => {
 		expect(typeof document).toBe('undefined');
-		const nodes = markdownToNodes('# Title\n\n- one\n  - two\n\n**bold** [link](https://example.com)')!;
+		const nodes = markdownToNodes('# Title\n\n- one\n  - two\n\n**bold** [link](https://example.com)', schema)!;
 		const doc = schema.nodes.doc.create(null, nodes);
 		expect(toMarkdown(doc)).toBe('# Title\n\n- one\n  - two\n\n**bold** [link](https://example.com)');
 		expect(standaloneUrl(' https://example.com ')).toBe('https://example.com');

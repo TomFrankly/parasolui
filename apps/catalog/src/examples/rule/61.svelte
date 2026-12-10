@@ -6,9 +6,7 @@
 	import { motion } from '@parasolui/tokens/native'
 	import { Button } from '@parasolui/ui/button'
 	import { SegmentedControl } from '@parasolui/ui/desktop'
-	import { motionEnabled } from '@parasolui/ui/motion/flip'
-	import { riseDuration, sheetRise } from '@parasolui/ui/motion/rise'
-	import { bezier, travelDuration } from '@parasolui/ui/motion/travel'
+	import { motionEnabled, riseDuration, sheetRise, bezier, travelDuration } from '@parasolui/ui/motion'
 
 	type Reach = 'narrow' | 'half' | 'full'
 	const SHARE: Record<Reach, number> = { narrow: 0.25, half: 0.5, full: 1 }

@@ -2,7 +2,7 @@
 	import { shellTooltip } from './host'
 	import type { FormulaValue } from '../types'
 	import { Button } from './host'
-	import Icon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon as Icon } from '@parasolui/ui/icon'
 	import { confirmCopied, copyFormulaValue, copyTip } from './kit/copy'
 	import FormulaValueText from './FormulaValueText.svelte'
 	import { listItemKind } from './previewText'

@@ -1,5 +1,5 @@
 /**
- * Windowing for a long list of same-height rows (desktop/ListPane.svelte; `@parasolui/ui/virtual`), kept apart so it
+ * Windowing for a long list of same-height rows (desktop/ListPane.svelte; `@parasolui/ui/list`), kept apart so it
  * can be tested without a DOM. Two rules:
  *
  * - `windowOf`: which rows to render for a scroll position, with some rows of overscan each side so

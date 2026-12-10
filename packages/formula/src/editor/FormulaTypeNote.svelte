@@ -2,7 +2,7 @@
 	import { Popover } from './host'
 	import { sheetAnchor } from './sheetAnchor'
 	import { Button } from './host'
-	import Icon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon as Icon } from '@parasolui/ui/icon'
 
 	type Props = {
 		type: string

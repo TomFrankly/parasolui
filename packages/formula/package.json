@@ -5,8 +5,7 @@
 	"type": "module",
 	"sideEffects": [
 		"./src/index.ts",
-		"*.css",
-		"*.svelte"
+		"*.css"
 	],
 	"exports": {
 		".": "./src/index.ts",
@@ -14,8 +13,7 @@
 		"./re2": "./src/re2.ts",
 		"./compute": "./src/compute.ts",
 		"./editor": "./src/editor/index.ts",
-		"./views": "./src/views/index.ts",
-		"./*.svelte": "./src/*.svelte"
+		"./views": "./src/views/index.ts"
 	},
 	"dependencies": {
 		"re2js": "2.10.0"

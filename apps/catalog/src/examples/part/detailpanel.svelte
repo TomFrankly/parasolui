@@ -6,8 +6,8 @@
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
 	import { DetailFields, DetailPanel, DetailSection, Prose, shellTooltip, type DetailField } from '@parasolui/ui/desktop'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
-	import { formatOf } from '@parasolui/ui/humanize'
+	import { ParasolIcon } from '@parasolui/ui/icon'
+	import { formatOf } from '@parasolui/ui/text'
 	import { Media } from '@parasolui/ui/media'
 	import { MeterList, type MeterItem } from '@parasolui/ui/meter'
 	import { Switch } from '@parasolui/ui/switch'

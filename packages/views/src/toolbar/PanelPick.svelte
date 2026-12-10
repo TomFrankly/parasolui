@@ -13,8 +13,8 @@
 	import type { Snippet } from 'svelte'
 	import { Combobox } from '@parasolui/ui/combobox'
 	import { Button } from '@parasolui/ui/button'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
-	import type { IconName } from '@parasolui/ui/icons'
+	import { ParasolIcon } from '@parasolui/ui/icon'
+	import type { IconName } from '@parasolui/ui/icon'
 	import { pick } from '../parts/button-looks'
 	import { shellTooltip } from '@parasolui/ui/desktop'
 

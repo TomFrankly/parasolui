@@ -50,8 +50,8 @@ describe('rich text in a text field', () => {
 
 describe('the core’s copies of the kit’s guard and clean-up', () => {
 	it('answer as webHref and cleanRich do', async () => {
-		const ui = await import('@parasolui/ui/components/value/rich')
-		const { webHref } = await import('@parasolui/ui/components/value/fit')
+		const ui = await import('@parasolui/ui/value')
+		const { webHref } = await import('@parasolui/ui/value')
 		const { guardLink, cleanRich } = await import('./rich')
 		for (const url of ['https://a.b/c', 'HTTP://X.y', 'mailto:a@b.c', 'javascript:alert(1)', 'java\tscript:x', 'data:text/html,x', '/path', '#hash', 'example.com', '', ' https://ok.io '])
 			expect(guardLink(url), url).toBe(webHref(url))

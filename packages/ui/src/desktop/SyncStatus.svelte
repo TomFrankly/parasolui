@@ -1,6 +1,6 @@
 <!--
   Whether the app's changes are saved: one small pill for a PageHeader's
-  actions or a PaneFoot, over a SyncTracker (`@parasolui/ui/sync.svelte`). It says, plainly:
+  actions or a PaneFoot, over a SyncTracker (`@parasolui/ui/sync`). It says, plainly:
 
     Editing · Saving… · Saved · just now · Offline · 3 queued · Couldn't save  Retry
 
@@ -15,7 +15,7 @@
 -->
 <script lang="ts">
 	import ParasolIcon from '../icon.svelte'
-	import { flag } from '../flourish/flag.svelte'
+	import { flourishOn } from '../flourish/flag.svelte'
 	import { errorText, type SyncState, type SyncTracker } from '../sync.svelte'
 	import { BAR_STEP, barStep } from './barStep'
 	import { shellTooltip } from './shellTooltip.svelte'
@@ -67,7 +67,7 @@
 </script>
 
 {#if status !== 'idle'}
-	<span class="parasol-sync" class:icon-only={iconOnly} class:morph={flag('sync-pill')} data-state={status} data-testid="sync-status">
+	<span class="parasol-sync" class:icon-only={iconOnly} class:morph={flourishOn('sync-pill')} data-state={status} data-testid="sync-status">
 		{#key status}<span class="parasol-sync-inner">
 		<span class="parasol-sync-status" role="status" aria-live="polite" {@attach shellTooltip(tip)}>
 			<ParasolIcon name={ICON[status]} class="parasol-sync-icon {status === 'saving' ? 'animate-spin' : ''}" />

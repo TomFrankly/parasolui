@@ -1,6 +1,6 @@
 <!-- The PictureGroup and PictureItem types: one group that uses each way an item can draw its picture. -->
 <script lang="ts">
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { PictureBrowser, type PictureGroup, type PictureItem } from '@parasolui/ui/picture-browser'
 	import Code from '../../example/Code.svelte'
 

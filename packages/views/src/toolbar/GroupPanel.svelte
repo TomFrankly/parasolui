@@ -5,7 +5,7 @@
   or by count. Orders the rows can change hold still while you work (ViewModel.result, the Re-sort toast).
 -->
 <script lang="ts">
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import { Switch } from '@parasolui/ui/switch'
 	import { dragRow, draggedOrder, rowSlide, swallowClick } from '@parasolui/ui/drag'
@@ -17,7 +17,7 @@
 	import { groupBy, type GroupOrder } from '../core/view'
 	import type { ViewModel } from '../view-model.svelte'
 	import type { Field } from '../core/model'
-	import type { IconName } from '@parasolui/ui/icons'
+	import type { IconName } from '@parasolui/ui/icon'
 	import { quiet } from '../parts/button-looks'
 	import PanelPick from './PanelPick.svelte'
 	import NewGroup from '../parts/NewGroup.svelte'

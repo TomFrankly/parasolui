@@ -5,8 +5,8 @@
 
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
-	import { useDelayedBusy } from '@parasolui/ui/delayed-busy.svelte'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { useDelayedBusy } from '@parasolui/ui/delayed-busy'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 
 	let waiting = $state(false)
 	let lastWait = $state(0)

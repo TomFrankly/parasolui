@@ -5,13 +5,12 @@
 
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
-	import { shellTooltip } from '@parasolui/ui/desktop'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { shellTooltip, ShellTooltipHost } from '@parasolui/ui/desktop'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import Code from '../../example/Code.svelte'
 
 	const close = '</' + 'script>'
 	const code = `<script lang="ts">
-	import { ShellTooltipHost, shellTooltip } from '@parasolui/ui/desktop'
 	let root = $state<HTMLElement | null>(null)
 ${close}
 

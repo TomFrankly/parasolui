@@ -2,8 +2,9 @@
 <script lang="ts">
 	import * as Select from '@parasolui/ui/select'
 	import { Button } from '@parasolui/ui/button'
-	import { formatCount, scrollStop } from '@parasolui/ui/desktop'
-	import { WINDOW_FROM, pageRows, revealOffset, windowOf } from '@parasolui/ui/virtual'
+	import { scrollStop } from '@parasolui/ui/desktop'
+	import { formatCount } from '@parasolui/ui/text'
+	import { WINDOW_FROM, pageRows, revealOffset, windowOf } from '@parasolui/ui/list'
 
 	const OPTIONS = [
 		{ value: '100', label: '100 rows' },

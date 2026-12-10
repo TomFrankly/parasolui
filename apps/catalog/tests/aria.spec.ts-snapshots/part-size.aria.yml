@@ -9,5 +9,5 @@
   - code: viewport.size
   - text: "wide: this window, right now"
   - paragraph: "/Drag the slider across \\d+ and \\d+ and watch the class change\\. The last line follows the real window: resize it\\./"
-  - code: "/import \\{ BREAKPOINTS, sizeClassOf \\} from '@parasolui\\/tokens\\/viewport' sizeClassOf\\(\\d+\\) \\/\\/ 'compact' \\/\\/ In an app, read the live one: import \\{ viewport \\} from '@parasolui\\/ui\\/viewport\\.svelte' viewport\\.size/"
+  - code: "/import \\{ BREAKPOINTS, sizeClassOf \\} from '@parasolui\\/tokens\\/viewport' sizeClassOf\\(\\d+\\) \\/\\/ 'compact' \\/\\/ In an app, read the live one: import \\{ viewport \\} from '@parasolui\\/ui\\/viewport' viewport\\.size/"
   - button "Copy the code"

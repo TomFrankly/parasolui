@@ -18,12 +18,11 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
-	import ParasolIcon from '@parasolui/ui/icon.svelte';
+	import { ParasolIcon } from '@parasolui/ui/icon';
 	import { Button } from '@parasolui/ui/button';
 	import { NumberField } from '@parasolui/ui/number-field';
-	import { shellTooltip, shellTipped } from '@parasolui/ui/desktop/shellTooltip.svelte';
-	import ShellTooltipHost from '@parasolui/ui/desktop/ShellTooltipHost.svelte';
-	import { announce } from '@parasolui/ui/announce';
+	import { shellTooltip, shellTipped, ShellTooltipHost } from '@parasolui/ui/desktop';
+	import { announce } from '@parasolui/ui/a11y';
 	import FontPicker from './FontPicker.svelte';
 	import { loadFont } from './fonts';
 	import { declaredProps, hasText, pxOf, renderedFamily, rgbToHex, stepNumber } from './computed';

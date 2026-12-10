@@ -2,5 +2,5 @@
   - slider "Level"
   - text: /Released Level \d+\. Ended 0 times\./
   - paragraph: "Drag the knob. Then try to lose the release: let go outside the window, or switch apps while you hold it. The badge always goes back to Released, so the knob never follows a pointer with no button down."
-  - code: "import { watchPointerEnd } from '@parasolui/ui/pointer-end' function onpointerdown() { dragging = true watchPointerEnd(window, () => (dragging = false)) }"
+  - code: "import { watchPointerEnd } from '@parasolui/ui/pointer' function onpointerdown() { dragging = true watchPointerEnd(window, () => (dragging = false)) }"
   - button "Copy the code"

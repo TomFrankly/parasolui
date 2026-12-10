@@ -18,7 +18,7 @@
 <script lang="ts">
 	import type { EditorView } from 'prosemirror-view'
 	import { TextSelection, type Selection } from 'prosemirror-state'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import * as ContextMenu from '@parasolui/ui/context-menu'
 	import { isContextMenuKey } from '@parasolui/ui/context-menu'
 	import type { BarItem } from '../core/extension'

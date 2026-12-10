@@ -514,18 +514,6 @@
 		"task": "#7"
 	},
 	{
-		"part": "part:worstshare",
-		"kind": "example",
-		"reason": "todo",
-		"task": "#7"
-	},
-	{
-		"part": "part:lookstrengthcap",
-		"kind": "example",
-		"reason": "todo",
-		"task": "#7"
-	},
-	{
 		"part": "part:perfmeter",
 		"kind": "example",
 		"reason": "todo",

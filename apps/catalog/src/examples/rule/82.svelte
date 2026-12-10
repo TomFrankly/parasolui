@@ -1,7 +1,7 @@
 <!-- Rule 82: a search popover whose picked scope and highlighted row are tints laid over it, so in a dark theme they sit lighter than the popover, never darker. The scopes are the kit SegmentedControl (no track). -->
 <script lang="ts">
 	import { SegmentedControl } from '@parasolui/ui/desktop'
-	import { pointerIntent } from '@parasolui/ui/pointer-intent'
+	import { pointerIntent } from '@parasolui/ui/pointer'
 	const SCOPES = ['All', 'Levels', 'Pieces', 'Sound'].map((s) => ({ value: s, label: s }))
 	const ROWS = ['Mocha · Demo', 'Editing · Tech playground', 'Ice · Demo']
 	let scope = $state('All')

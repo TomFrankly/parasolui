@@ -5,7 +5,7 @@
 	import { DetailFields, DetailPanel, DetailSection, Prose, shellTooltip, type DetailField } from '@parasolui/ui/desktop'
 	import { Button } from '@parasolui/ui/button'
 	import { CopyButton } from '@parasolui/ui/copy-button'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Tag } from '@parasolui/ui/tag'
 	import { KIT_ORIGIN, entries, familyOf, kindOf, type Entry } from '../catalog'
 	import CheckSummary from '../CheckSummary.svelte'

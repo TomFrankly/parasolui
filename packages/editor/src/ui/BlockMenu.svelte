@@ -8,7 +8,7 @@
 <script lang="ts">
 	import type { EditorView } from 'prosemirror-view'
 	import { nodesAt } from '../model/blocks'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import * as ContextMenu from '@parasolui/ui/context-menu'
 	import { blockKind, deleteBlocks, duplicateBlocks, insertParagraph, moveBlocks, stepTargetAt, turnIntoFor, withGroupsAt, type BlockKind, type MoveDirection } from '../extensions/block-commands'
 	import { keepBoxed, releaseBlockMenu } from '../extensions/block-handles'

@@ -60,7 +60,7 @@ function bootChunk() {
 
 export default defineConfig({
 	base: './',
-	plugins: [svelte(), tailwindcss(), parasol({ icons: 'src/app-icons.ts' }), markup({ paths: ['apps', 'packages', ':!apps/catalog/src/data'] }), saveTokensPlugin(repo), codeChecksPlugin(repo), ...privatePlugins, relayPlugin(), keptPlugin(new URL('.', import.meta.url).pathname), museumPlugin(), exampleAlsoPlugin(repo)],
+	plugins: [svelte(), tailwindcss(), parasol({ icons: 'src/app-icons.ts', directImports: 'always' }), markup({ paths: ['apps', 'packages', ':!apps/catalog/src/data'] }), saveTokensPlugin(repo), codeChecksPlugin(repo), ...privatePlugins, relayPlugin(), keptPlugin(new URL('.', import.meta.url).pathname), museumPlugin(), exampleAlsoPlugin(repo)],
 	server: { port: Number(process.env.PORT) || 5330, strictPort: true },
 	build: { target: 'esnext', modulePreload: { polyfill: false }, chunkSizeWarningLimit: 4000, rollupOptions: { output: { manualChunks: bootChunk() } } },
 })

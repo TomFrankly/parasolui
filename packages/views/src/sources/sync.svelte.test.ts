@@ -3,7 +3,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/svelte'
 import { flushSync, tick } from 'svelte'
-import { SAVED_MARK_MS, SyncTracker } from '@parasolui/ui/sync.svelte'
+import { SAVED_MARK_MS, SyncTracker } from '@parasolui/ui/sync'
 import ViewHost from '../ViewHost.svelte'
 import { MemorySource } from './memory.svelte'
 import { syncWrites } from './sync.svelte'

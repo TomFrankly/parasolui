@@ -1,7 +1,7 @@
 <!-- SegmentedControl: every form, labelled. A toolbar steps down through them as it narrows (rule 58). -->
 <script lang="ts">
 	import { SegmentedControl } from '@parasolui/ui/desktop'
-	import type { IconName } from '@parasolui/ui/icons'
+	import type { IconName } from '@parasolui/ui/icon'
 	let layout = $state('list')
 	const options: { value: string; label: string; icon: IconName; title: string }[] = [
 		{ value: 'list', label: 'List', icon: 'lucide:list', title: 'List' },

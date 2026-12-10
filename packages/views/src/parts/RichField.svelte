@@ -29,13 +29,13 @@
 	import { schema as pageSchema } from '@parasolui/editor/schema'
 	import { Button } from '@parasolui/ui/button'
 	import { Input } from '@parasolui/ui/input'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { shellTooltip } from '@parasolui/ui/desktop'
-	import { clickAway } from '@parasolui/ui/click-away'
+	import { clickAway } from '@parasolui/ui/pointer'
 	import { cleanRich, richFromPlain, webHref, type RichParas, type RichRun, type RichMark } from '@parasolui/ui/value'
 	import type { Value } from '../core/model'
 	import { isRich, plainText, richText } from '../core/rich'
-	import type { IconName } from '@parasolui/ui/icons'
+	import type { IconName } from '@parasolui/ui/icon'
 
 	type Move = 'down' | 'up' | 'right' | 'left' | null
 

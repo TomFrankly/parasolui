@@ -1,6 +1,6 @@
 <!-- Rule 16: one shortcut drawn three ways, and the one way: a chip per key. -->
 <script lang="ts">
-	import ShortcutKeys from '@parasolui/ui/ShortcutKeys.svelte'
+	import { ShortcutKeys } from '@parasolui/ui/shortcut-keys'
 	import Compare from '../../example/Compare.svelte'
 
 	const ROWS = [

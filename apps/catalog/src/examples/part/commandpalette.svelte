@@ -13,10 +13,9 @@
 -->
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
-	import ShortcutKeys from '@parasolui/ui/ShortcutKeys.svelte'
+	import { ShortcutKeys, isMacOs } from '@parasolui/ui/shortcut-keys'
 	import { bindingKeys } from '@parasolui/ui/actions'
 	import { CommandPalette, SegmentedControl } from '@parasolui/ui/desktop'
-	import { isMacOs } from '@parasolui/ui/shortcut-keys'
 	import { Switch } from '@parasolui/ui/switch'
 	import type { Hue } from '@parasolui/tokens/hues'
 	import { actions, ui } from '../../ui.svelte'

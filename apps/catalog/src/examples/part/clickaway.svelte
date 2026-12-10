@@ -1,7 +1,7 @@
 <!-- clickAway: a note's editor. While it is open, the first press outside only closes it (keeping the text); it doesn't also press “Count a click”. The next press is an ordinary one. -->
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
-	import { clickAway } from '@parasolui/ui/click-away'
+	import { clickAway } from '@parasolui/ui/pointer'
 	import { Input } from '@parasolui/ui/input'
 	import Code from '../../example/Code.svelte'
 
@@ -49,7 +49,7 @@
 	</div>
 	<p class="m-0 text-label text-muted-foreground">Press Edit, change the note, then press “Count a click”: the editor closes and keeps the text, and the count stays. Press it again and it counts.</p>
 	<Code
-		code={`import { clickAway } from '@parasolui/ui/click-away'
+		code={`import { clickAway } from '@parasolui/ui/pointer'
 
 <input {@attach clickAway(() => commit())} />
 <div role="dialog" {@attach clickAway(() => (open = false))}>…</div>`} />

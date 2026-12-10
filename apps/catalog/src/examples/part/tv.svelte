@@ -2,7 +2,7 @@
 <script lang="ts">
 	import * as Select from '@parasolui/ui/select'
 	import { Input } from '@parasolui/ui/input'
-	import { tv } from '@parasolui/ui/tv'
+	import { tv } from '@parasolui/ui/utils'
 	import Code from '../../example/Code.svelte'
 
 	const chip = tv({
@@ -62,7 +62,7 @@
 	</div>
 	<p class="m-0 text-label text-muted-foreground">Pick a tone and a size and read the classes. Then type <code>px-6</code> in the field: it replaces the size’s own padding, because this <code>tv</code> merges with the kit’s <code>twMerge</code>.</p>
 	<Code
-		code={`import { tv } from '@parasolui/ui/tv'
+		code={`import { tv } from '@parasolui/ui/utils'
 
 const chip = tv({
 	base: 'inline-flex items-center rounded-md font-medium',

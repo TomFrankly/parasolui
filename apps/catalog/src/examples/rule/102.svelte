@@ -4,7 +4,7 @@
   so it wears the menu highlight every menu shares. ↑ ↓ move it in both.
 -->
 <script lang="ts">
-	import { menuActionTextClass, menuItemClass, menuSurfaceClass } from '@parasolui/ui/components/menu/menu.variants'
+	import { menuActionTextClass, menuItemClass, menuSurfaceClass } from '@parasolui/ui/overlay'
 	import Compare from '../../example/Compare.svelte'
 
 	const items = ['Text', 'Heading 1', 'Heading 2', 'Bulleted list', 'Quote']

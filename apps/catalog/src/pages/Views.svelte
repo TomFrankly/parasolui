@@ -3,8 +3,8 @@
   view's own toolbar is the page's header; on a phone its first button opens the sidebar (`onmenu`).
 -->
 <script lang="ts">
-	import ViewHost from '@parasolui/views/ViewHost.svelte'
-	import type { SavedViews } from '@parasolui/views/saved-views'
+	import { ViewHost } from '@parasolui/views'
+	import type { SavedViews } from '@parasolui/views'
 	import { QUICK_LOOK, quickLookData, views } from '../views.svelte'
 	import { ui } from '../ui.svelte'
 	import { toaster } from '../toaster'

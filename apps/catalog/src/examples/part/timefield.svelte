@@ -6,7 +6,7 @@
 <script lang="ts">
 	import { SettingRow } from '@parasolui/ui/desktop'
 	import { NumberField } from '@parasolui/ui/number-field'
-	import { modKey } from '@parasolui/ui/scrub'
+	import { modKey } from '@parasolui/ui/pointer'
 	import { formatSeconds, TimeField } from '@parasolui/ui/time-field'
 
 	let start = $state(62.5)

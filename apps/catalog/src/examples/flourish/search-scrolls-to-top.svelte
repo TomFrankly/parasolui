@@ -1,7 +1,7 @@
 <!-- Search scrolls to the top: a searchable list. The switch attaches the kit's real searchScrollsToTop to it, or leaves it off. -->
 <script lang="ts">
 	import { Input } from '@parasolui/ui/input'
-	import { searchScrollsToTop } from '@parasolui/ui/search-scroll'
+	import { searchScrollsToTop } from '@parasolui/ui/list'
 	import { scrollStop } from '@parasolui/ui/desktop'
 	import { Switch } from '@parasolui/ui/switch'
 

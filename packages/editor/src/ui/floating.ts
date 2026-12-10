@@ -5,7 +5,7 @@
  * Split out of PageEditor.svelte in the restructure.
  */
 
-import { markPaperMenu } from '@parasolui/ui/paper-menus'
+import { markPaperMenu } from '@parasolui/ui/overlay'
 
 /**
  * Draws a floating menu at the shell's root (the `.parasol-desktop` around `near`), so no pane clips it.

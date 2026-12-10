@@ -18,11 +18,11 @@
 	import { OPEN_IN, PEEK_SHOWS, PREVIEW_LENGTHS, ROW_STYLES, rowStyleOf, calendarOf, peekShows, type PeekShows, graphOf, cardPreview, listRows, openIn, showsPageIcons, type ListRows, type OpenIn, type PreviewLength, type ViewKind } from '../core/view'
 	import { LAYOUTS } from '../layouts'
 	import * as RadioGroup from '@parasolui/ui/radio-group'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import type { ViewModel } from '../view-model.svelte'
 	import { switchKind } from './switch-kind'
 	import { iconField } from '../core/commands'
-	import type { IconName } from '@parasolui/ui/icons'
+	import type { IconName } from '@parasolui/ui/icon'
 
 	let { vm }: { vm: ViewModel } = $props()
 

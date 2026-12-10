@@ -15,7 +15,7 @@
 -->
 <script lang="ts">
 	import { tick, untrack } from 'svelte'
-	import { flag } from '../../flourish/flag.svelte'
+	import { flourishOn } from '../../flourish/flag.svelte'
 	import { playReorder, snapshotItems } from '../../motion/reorder'
 
 	let { text, class: className }: { text: string; class?: string } = $props()
@@ -29,7 +29,7 @@
 			return { c, key: `${c}\u0000${n}` }
 		})
 	})
-	const morphs = $derived(flag('text-morph'))
+	const morphs = $derived(flourishOn('text-morph'))
 
 	let el = $state<HTMLElement>()
 	let last: string | null = null

@@ -12,7 +12,7 @@
 import type { Node } from 'prosemirror-model';
 import type { NodeView } from 'prosemirror-view';
 import { mount, unmount } from 'svelte';
-import ParasolIcon from '@parasolui/ui/icon.svelte';
+import { ParasolIcon } from '@parasolui/ui/icon';
 import { iconOf, isPixelArt } from '@parasolui/ui/icon-value';
 import type { NodeIcon } from '@parasolui/tree';
 import type { PageInfo, PagesService } from '../core/services';

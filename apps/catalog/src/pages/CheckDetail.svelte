@@ -10,7 +10,7 @@
 	import { themeInfo, type Theme } from '@parasolui/tokens/themes'
 	import type { Entry } from '../catalog'
 	import { checks, hexIn, statusLine, statusOf, themesOf } from '../checks.svelte'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import EntryLink from '../EntryLink.svelte'
 	import { theme } from '../theme.svelte'
 

@@ -16,7 +16,7 @@
 -->
 <script lang="ts">
 	import { untrack } from 'svelte'
-	import { flag } from '../../flourish/flag.svelte'
+	import { flourishOn } from '../../flourish/flag.svelte'
 
 	let {
 		value,
@@ -32,7 +32,7 @@
 	const text = $derived(format(value))
 	/** Each character with its place counted from the end, so the ones digit stays the ones digit. */
 	const chars = $derived([...text].map((c, i, all) => ({ c, at: all.length - i, digit: c >= '0' && c <= '9' })))
-	const rolls = $derived(flag('number-roll'))
+	const rolls = $derived(flourishOn('number-roll'))
 
 	// A place that turns up after the first draw (9 → 10) fades in; the first draw doesn't.
 	let drawn = $state(false)

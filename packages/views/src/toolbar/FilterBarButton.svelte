@@ -7,11 +7,11 @@
 -->
 <script lang="ts" generics="T">
 	import type { Snippet } from 'svelte'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import { NumberRoll } from '@parasolui/ui/number-roll'
 	import { shellTooltip } from '@parasolui/ui/desktop'
-	import type { IconName } from '@parasolui/ui/icons'
+	import type { IconName } from '@parasolui/ui/icon'
 	import type { ViewModel } from '../view-model.svelte'
 	import PanelPick from './PanelPick.svelte'
 

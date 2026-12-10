@@ -10,7 +10,7 @@
   - `module`: one property on its own (Notion's module), label over a value at full width.
 -->
 <script lang="ts">
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { DetailFields, shellTooltip, type DetailField } from '@parasolui/ui/desktop'
 	import { stripFadeMask, scrollEdges, wheelSideways } from '@parasolui/ui/tab-strip'
 	import { srcOf } from '@parasolui/ui/picture'

@@ -4,7 +4,7 @@
 -->
 <script lang="ts">
 	import { Prose } from '@parasolui/ui/desktop'
-	import { BREAKPOINTS, viewport, type SizeClass } from '@parasolui/ui/viewport.svelte'
+	import { BREAKPOINTS, viewport, type SizeClass } from '@parasolui/ui/viewport'
 
 	const CLASSES: { id: SizeClass; name: string; range: string; layout: string }[] = [
 		{ id: 'phone', name: 'phone', range: `below ${BREAKPOINTS.phone}px`, layout: 'One pane at a time. The sidebar is a drawer.' },

@@ -1,12 +1,16 @@
+<script lang="ts" module>
+	export const also = ['part:menusurfaceclass']
+</script>
+
 <!--
   leaveMenu: a menu that unmounts (an {#if}, so Bits UI never plays its closing state) still gets
   the kit's menu exit. Pick an item; flip the switch to see it go with no exit.
 -->
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
-	import { menuActionTextClass, menuItemClass, menuSurfaceClass } from '@parasolui/ui/components/menu/menu.variants'
-	import { leaveMenu, menuLeaveMs } from '@parasolui/ui/motion/leave'
-	import { pointerIntent } from '@parasolui/ui/pointer-intent'
+	import { menuActionTextClass, menuItemClass, menuSurfaceClass } from '@parasolui/ui/overlay'
+	import { leaveMenu, menuLeaveMs } from '@parasolui/ui/motion'
+	import { pointerIntent } from '@parasolui/ui/pointer'
 	import { Switch } from '@parasolui/ui/switch'
 
 	const ITEMS = ['Rename', 'Duplicate', 'Archive']

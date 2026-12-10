@@ -4,7 +4,7 @@
 -->
 <script lang="ts">
 	import { SearchField } from '@parasolui/ui/desktop'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import Compare from '../../example/Compare.svelte'
 
 	let a = $state('')

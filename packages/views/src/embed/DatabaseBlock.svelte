@@ -18,9 +18,9 @@
     on the block's name row selects the block, as a click on any atom block does.
 -->
 <script lang="ts">
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import * as ContextMenu from '@parasolui/ui/context-menu'
-	import type { IconName } from '@parasolui/ui/icons'
+	import type { IconName } from '@parasolui/ui/icon'
 	import type { DatabaseBlockProps } from '@parasolui/editor'
 	import { shellTooltip } from '@parasolui/ui/desktop'
 	import { appHref } from '@parasolui/ui/value'

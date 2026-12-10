@@ -5,7 +5,7 @@
  * catalog.ts, which loads with the first page that shows entries: its data is 2.6 MB.
  */
 import type { Hue } from '@parasolui/tokens/hues'
-import type { IconName } from '@parasolui/ui/icons'
+import type { IconName } from '@parasolui/ui/icon'
 import data from './data/catalog-index.json'
 
 export type Kind = 'part' | 'rule' | 'theme' | 'flourish' | 'token' | 'check'

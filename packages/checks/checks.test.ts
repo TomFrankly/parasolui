@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
-import { contrast as tokenContrast, fromOklch as tokenOklch } from '../tokens/build/theme/color'
+import { contrast as tokenContrast, fromOklch as tokenOklch } from '@parasolui/tokens/color'
 // @ts-expect-error plain JS, no types
 import { contrast, hex, parseColor } from './src/color.mjs'
 // @ts-expect-error plain JS, no types

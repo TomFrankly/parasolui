@@ -2,7 +2,7 @@
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
 	import { Input } from '@parasolui/ui/input'
-	import { twMerge } from '@parasolui/ui/merge'
+	import { twMerge } from '@parasolui/ui/utils'
 
 	const PRESETS = [
 		{ label: 'Size and color', classes: 'text-label text-foreground' },

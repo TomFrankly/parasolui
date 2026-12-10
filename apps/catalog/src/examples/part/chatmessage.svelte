@@ -9,7 +9,7 @@
 <script lang="ts">
 	import { ChatComposer, ChatMessage, ChatPane, ChatStatus } from '@parasolui/ui/chat'
 	import { Button } from '@parasolui/ui/button'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { SegmentedControl, shellTooltip } from '@parasolui/ui/desktop'
 
 	type Msg = { id: number; author: string; time: string; text: string }

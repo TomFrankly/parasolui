@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { doubleLines } from '../../../packages/checks/src/pane-lines.mjs'
+import { doubleLines } from '@parasolui/checks/pane-lines'
 import { appPages } from './app-pages'
 
 /**

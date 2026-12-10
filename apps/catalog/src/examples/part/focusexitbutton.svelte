@@ -1,6 +1,6 @@
 <!-- FocusExitButton and PageShell's Focus mode: turn Focus mode on and the bar slides up without moving the text, and a fade takes its place. Point at the top edge to bring the bar back; it stays while ⋯'s menu is open. The button left of ⋯ leaves Focus mode. -->
 <script lang="ts">
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
 	import { Switch } from '@parasolui/ui/switch'
@@ -8,7 +8,7 @@
 	import { shellTooltip } from '@parasolui/ui/desktop'
 	import { FocusExitButton } from '@parasolui/ui/writing'
 	import { PageEditor } from '@parasolui/editor'
-	import PageShell from '@parasolui/views/page/PageShell.svelte'
+	import { PageShell } from '@parasolui/views'
 
 	const p = (text: string) => ({ type: 'paragraph', content: [{ type: 'text', text }] })
 	const lines = [

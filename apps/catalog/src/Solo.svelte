@@ -13,7 +13,7 @@
 	import { exampleOf, hasExampleFile } from './examples'
 	import { theme } from './theme.svelte'
 	import { toaster } from './toaster'
-	import { installUndoRouter } from '@parasolui/ui/undo-router'
+	import { installUndoRouter } from '@parasolui/ui/undo'
 
 	function read() {
 		const m = /^#\/solo\/([^?]+)(?:\?(.*))?$/.exec(location.hash)

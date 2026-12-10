@@ -1,6 +1,6 @@
 <!-- TableOfContentsMenu: a page's ⋯ menu with the Table of contents choice. It changes the catalog's own setting, so pages follow it. -->
 <script lang="ts">
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
 	import { TableOfContentsMenu, tocSetting } from '@parasolui/ui/table-of-contents'

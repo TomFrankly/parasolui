@@ -8,7 +8,7 @@
   loads once, and again only after the pointer leaves and comes back.
 -->
 <script lang="ts">
-	import { prefetchIntent } from '@parasolui/ui/hover-intent'
+	import { prefetchIntent } from '@parasolui/ui/pointer'
 
 	const pages = ['Inbox', 'Today', 'Upcoming', 'Projects', 'Archive']
 	let log = $state<string[]>([])

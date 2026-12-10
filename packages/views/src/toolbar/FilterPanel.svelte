@@ -9,7 +9,7 @@
   that advanced filter (its chip's popover in the filter bar): its rules, and Delete filter.
 -->
 <script lang="ts">
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
 	import { addFilter, addFilterGroup, clearFilters, copyFilters, filterCount, isFilterGroup, MAX_FILTER_DEPTH, removeFilter, ungroupFilter, type FilterGroup, type FilterItem } from '../core/view'

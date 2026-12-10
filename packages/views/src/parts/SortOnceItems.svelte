@@ -7,7 +7,7 @@
 -->
 <script lang="ts">
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import type { SortOnceScope, ViewModel } from '../view-model.svelte'
 
 	let { vm, scope, label, testid = 'sort-once' }: { vm: ViewModel; scope: Omit<SortOnceScope, 'subitems'>; label: string; testid?: string } = $props()

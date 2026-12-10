@@ -1,11 +1,11 @@
 <!-- ParasolIcon: one icon at the usual sizes, then every icon in the kit's base set, searchable. -->
 <script lang="ts">
-	import { formatCount, formatOf } from '@parasolui/ui/humanize'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
-	import type { IconName } from '@parasolui/ui/icons'
+	import { formatCount, formatOf } from '@parasolui/ui/text'
+	import { ParasolIcon } from '@parasolui/ui/icon'
+	import type { IconName } from '@parasolui/ui/icon'
 	import base from '@parasolui/ui/icons/base.json'
 	import { Input } from '@parasolui/ui/input'
-	import { searchScrollsToTop } from '@parasolui/ui/search-scroll'
+	import { searchScrollsToTop } from '@parasolui/ui/list'
 	import { scrollStop } from '@parasolui/ui/desktop'
 
 	const NAMES = Object.keys(base) as IconName[]

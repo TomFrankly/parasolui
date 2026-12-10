@@ -1,6 +1,6 @@
 <!-- connection: whether the browser thinks it is online, live, and the Notice it is for. -->
 <script lang="ts">
-	import { connection } from '@parasolui/ui/connection.svelte'
+	import { connection } from '@parasolui/ui/sync'
 	import { StatusBadge } from '@parasolui/ui/desktop'
 	import { Notice } from '@parasolui/ui/notice'
 	import { Switch } from '@parasolui/ui/switch'
@@ -25,7 +25,7 @@
 	</div>
 	<p class="m-0 text-label text-muted-foreground">Turn Wi-Fi off, or pick Offline in the browser’s network tools. The badge flips and the notice shows. The switch shows the notice without going offline. True is only a hint: a failed fetch is the real signal.</p>
 	<Code
-		code={`import { connection } from '@parasolui/ui/connection.svelte'
+		code={`import { connection } from '@parasolui/ui/sync'
 import { Notice } from '@parasolui/ui/notice'
 
 {#if !connection.online}

@@ -24,9 +24,9 @@ function repo(rows: string[], known: object[] = []) {
 
 afterEach(() => rmSync(root, { recursive: true, force: true }))
 
-const LIST = '| `Lister`, `listerHelp` | `@parasolui/ui/lister` | A list. |'
-const TYPE = '| `type ListerRow` | `@parasolui/ui/lister` | One row. |'
-const LATER = '| `Newcomer` | `@parasolui/ui/newcomer` | Added by another change. |'
+const LIST = '| `Lister`, `listerHelp` | `@parasolui/ui/lister` | A list. |' // entry-ok: a made-up part for the test
+const TYPE = '| `type ListerRow` | `@parasolui/ui/lister` | One row. |' // entry-ok: a made-up part for the test
+const LATER = '| `Newcomer` | `@parasolui/ui/newcomer` | Added by another change. |' // entry-ok: a made-up part for the test
 
 describe('coverage', () => {
 	it('finds each kind: a unit test that names the part, its example, and the example’s ARIA snapshot', () => {

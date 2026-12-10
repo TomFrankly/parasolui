@@ -3,8 +3,8 @@
 	import { SegmentedControl } from '@parasolui/ui/desktop'
 	import { Button } from '@parasolui/ui/button'
 	import { Slider } from '@parasolui/ui/slider'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
-	import { fitBar } from '@parasolui/ui/fit-bar'
+	import { ParasolIcon } from '@parasolui/ui/icon'
+	import { fitBar } from '@parasolui/ui/toolbar'
 
 	let step = $state(0)
 	let width = $state(520)

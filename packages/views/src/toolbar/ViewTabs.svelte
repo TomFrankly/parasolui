@@ -27,12 +27,12 @@
 -->
 <script lang="ts">
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import { SegmentedControl, shellTooltip } from '@parasolui/ui/desktop'
 	import { tick, untrack } from 'svelte'
 	import type { ViewKind } from '../core/view'
-	import type { IconName } from '@parasolui/ui/icons'
+	import type { IconName } from '@parasolui/ui/icon'
 	import { LAYOUTS, layoutOf } from '../layouts'
 	import type { SavedViews } from '../saved-views'
 	import type { ViewModel } from '../view-model.svelte'

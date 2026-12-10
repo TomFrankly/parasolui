@@ -12,7 +12,9 @@
  * - Markup mode lives in its own package now: `@parasolui/markup`, with its own plugin (`@parasolui/markup/vite`).
  * - Direct imports (./barrels.mjs): on the dev server, `import { A } from '@parasolui/ui/desktop'` (or any
  *   index that only re-exports) is served as an import of A's own file, so a page doesn't wait for
- *   every module the index names. A build is unchanged. `directImports: false` turns it off.
+ *   every module the index names. A build is unchanged. `directImports: false` turns it off;
+ *   `directImports: 'always'` does it in a build too, for an app that puts modules in chunks by hand
+ *   (`manualChunks`): there an index import takes every module the index names into the chunk.
  */
 import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
@@ -39,7 +41,7 @@ export function parasol({ icons, flourishes = {}, directImports: direct = true }
 		name: 'parasol',
 		config(config, { command }) {
 			// Vitest serves too, but a test that mocks an index needs its imports left as they are.
-			serving = command === 'serve' && !process.env.VITEST
+			serving = (command === 'serve' || direct === 'always') && !process.env.VITEST
 			const root = resolve(config.root ?? process.cwd())
 			return {
 				define: {

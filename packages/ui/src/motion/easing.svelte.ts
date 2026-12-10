@@ -4,7 +4,7 @@
  * table's columns filling their pane, rule 78) waits for the ease to end and lays out once, so
  * the frames stay smooth (rule 12).
  *
- *   import { paneEasing } from '@parasolui/ui/motion/easing.svelte'
+ *   import { paneEasing } from '@parasolui/ui/motion'
  *   $effect(() => { const w = measured; if (!paneEasing.on) room = w })
  *
  * `change` says how much narrower the panes leave what's beside them once they're done, so a part

@@ -19,13 +19,12 @@
 -->
 <script lang="ts">
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { NumberRoll } from '@parasolui/ui/number-roll'
 	import { Button } from '@parasolui/ui/button'
 	import { SearchField, SidebarToggle, shellTooltip } from '@parasolui/ui/desktop'
 	import { onMount, tick, untrack, type Snippet } from 'svelte'
-	import { fitBar, refitBar } from '@parasolui/ui/fit-bar'
-	import { rovingToolbar } from '@parasolui/ui/roving-toolbar'
+	import { fitBar, refitBar, rovingToolbar } from '@parasolui/ui/toolbar'
 	import { addAdvancedFilter, addFilter, clearFilters, filterCount, type ViewKind } from '../core/view'
 	import type { Field } from '../core/model'
 	import FilterBarButton from './FilterBarButton.svelte'

@@ -2,7 +2,7 @@
 <script lang="ts">
 	import { SettingRow } from '@parasolui/ui/desktop'
 	import { NumberField } from '@parasolui/ui/number-field'
-	import { modKey } from '@parasolui/ui/scrub'
+	import { modKey } from '@parasolui/ui/pointer'
 
 	let speed = $state(240)
 	let accel = $state(0.08)

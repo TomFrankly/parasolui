@@ -2,7 +2,7 @@
 <script lang="ts">
 	import { motion } from '@parasolui/tokens/native'
 	import { Button } from '@parasolui/ui/button'
-	import { EXIT_FACTOR, TRAVEL_MS_PER_PX, travelDuration } from '@parasolui/ui/motion/travel'
+	import { EXIT_FACTOR, TRAVEL_MS_PER_PX, travelDuration } from '@parasolui/ui/motion'
 	import { Slider } from '@parasolui/ui/slider'
 	import { Switch } from '@parasolui/ui/switch'
 

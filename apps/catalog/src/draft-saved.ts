@@ -3,7 +3,7 @@
  * reads the whole token list. The sidebar counts them at start; the draft loads when it's shown, or
  * before the window draws when there are edits to preview (main.ts).
  */
-import { persisted } from '@parasolui/ui/persisted.svelte'
+import { persisted } from '@parasolui/ui/persisted'
 
 export type Edit = { path: string; file: string; value: string }
 

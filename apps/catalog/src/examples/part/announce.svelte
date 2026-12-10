@@ -8,7 +8,7 @@
 </script>
 
 <script lang="ts">
-	import { announce } from '@parasolui/ui/announce'
+	import { announce } from '@parasolui/ui/a11y'
 	import { Button } from '@parasolui/ui/button'
 	import { StatusBadge } from '@parasolui/ui/desktop'
 

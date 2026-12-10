@@ -3,7 +3,7 @@
 // step doesn't count as used; a read-only or destroyed editor is never reached.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { EditorView } from 'prosemirror-view'
-import { installUndoRouter, resetUndoRouter } from '@parasolui/ui/undo-router'
+import { installUndoRouter, resetUndoRouter } from '@parasolui/ui/undo'
 import { setBlockColor } from '../extensions/color'
 import { doc, editorWith, p } from '../testing'
 import { editorUndoSurface, type EditorUndoSurface } from './undo-surface'

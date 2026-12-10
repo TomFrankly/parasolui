@@ -7,7 +7,7 @@
 <script lang="ts">
 	import { SettingsDialog, ShortcutSettings, TipList } from '@parasolui/ui/desktop'
 	import { AppearanceSettings } from '@parasolui/ui/appearance-settings'
-	import { viewport } from '@parasolui/ui/viewport.svelte'
+	import { viewport } from '@parasolui/ui/viewport'
 	import { look } from './look.svelte'
 	import { theme } from './theme.svelte'
 	import { actions, settingsPages as pages, tips, ui } from './ui.svelte'

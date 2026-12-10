@@ -7,7 +7,7 @@
 -->
 <script lang="ts">
 	import { shellTooltip } from '@parasolui/ui/desktop'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import type { DataSource } from '../core/model'
 
 	let { source, row, field }: { source: DataSource; row: string; field: string } = $props()

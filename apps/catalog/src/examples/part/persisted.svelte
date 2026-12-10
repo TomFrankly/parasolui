@@ -1,6 +1,6 @@
 <!-- persisted: a small form that survives a reload. Reset puts the defaults back. -->
 <script lang="ts" module>
-	import { persisted, readPersisted } from '@parasolui/ui/persisted.svelte'
+	import { persisted, readPersisted } from '@parasolui/ui/persisted'
 
 	const KEY = 'parasol-catalog:example:persisted'
 	const DEFAULTS = { name: 'Mocha', sidebar: 'open' as 'open' | 'rail', pinned: false }
@@ -53,7 +53,7 @@
 	</div>
 	<p class="m-0 text-label text-muted-foreground">Change the three controls, then reload. They come back as you left them. A change deep inside the object saves too. Reset puts the defaults back.</p>
 	<Code
-		code={`import { persisted } from '@parasolui/ui/persisted.svelte'
+		code={`import { persisted } from '@parasolui/ui/persisted'
 
 const layout = persisted('myapp:layout', { name: 'Mocha', sidebar: 'open', pinned: false })
 

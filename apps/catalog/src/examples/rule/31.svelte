@@ -5,8 +5,8 @@
 -->
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
-	import { rememberFocus } from '@parasolui/ui/restore-focus'
-	import ShortcutKeys from '@parasolui/ui/ShortcutKeys.svelte'
+	import { rememberFocus } from '@parasolui/ui/a11y'
+	import { ShortcutKeys } from '@parasolui/ui/shortcut-keys'
 	import { tick } from 'svelte'
 	import type { Attachment } from 'svelte/attachments'
 	import { press } from '../../press'

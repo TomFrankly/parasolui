@@ -10,8 +10,7 @@
 -->
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
-	import { setMotion } from '@parasolui/ui/motion/reduced'
-	import { reveal } from '@parasolui/ui/motion/reveal'
+	import { setMotion, reveal } from '@parasolui/ui/motion'
 	import { Switch } from '@parasolui/ui/switch'
 
 	let open = $state(false)

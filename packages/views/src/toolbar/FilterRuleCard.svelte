@@ -24,7 +24,7 @@
   false) lists them alone.
 -->
 <script lang="ts">
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Tag } from '@parasolui/ui/tag'
 	import { TagPicker } from '@parasolui/ui/tag-picker'
 	import { Button } from '@parasolui/ui/button'

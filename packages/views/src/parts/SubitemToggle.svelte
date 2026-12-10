@@ -12,7 +12,7 @@
   it. The row's menu (⌘/) has the same action as "Show sub-items" / "Hide sub-items".
 -->
 <script lang="ts">
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import { shellTooltip } from '@parasolui/ui/desktop'
 	import type { ViewModel } from '../view-model.svelte'

@@ -5,5 +5,5 @@
   - text: 0 clicks
   - paragraph
   - paragraph: "Press Edit, change the note, then press “Count a click”: the editor closes and keeps the text, and the count stays. Press it again and it counts."
-  - code: "import { clickAway } from '@parasolui/ui/click-away' <input {@attach clickAway(() => commit())} /> <div role=\"dialog\" {@attach clickAway(() => (open = false))}>…</div>"
+  - code: "import { clickAway } from '@parasolui/ui/pointer' <input {@attach clickAway(() => commit())} /> <div role=\"dialog\" {@attach clickAway(() => (open = false))}>…</div>"
   - button "Copy the code"

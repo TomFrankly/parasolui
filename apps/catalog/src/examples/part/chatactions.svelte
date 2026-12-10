@@ -2,7 +2,7 @@
 <script lang="ts">
 	import { ChatActions } from '@parasolui/ui/chat'
 	import { Button } from '@parasolui/ui/button'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 
 	let said = $state('')
 </script>

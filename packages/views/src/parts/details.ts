@@ -11,7 +11,7 @@
  *   // → Types: tags Grass, Poison · Url: link · Base xp: 64 · Legendary: No
  */
 import { HUES, type Hue } from '@parasolui/tokens/hues'
-import { humanize } from '@parasolui/ui/desktop'
+import { humanize } from '@parasolui/ui/text'
 import { webHref } from '@parasolui/ui/value'
 
 export type DetailTag = { label: string; hue: Hue }

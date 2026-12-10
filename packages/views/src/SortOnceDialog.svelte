@@ -6,7 +6,7 @@
 -->
 <script lang="ts">
 	import * as Dialog from '@parasolui/ui/dialog'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import { Checkbox } from '@parasolui/ui/checkbox'
 	import { shellTooltip } from '@parasolui/ui/desktop'

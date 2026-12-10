@@ -1,9 +1,9 @@
 <!-- Press feedback: on in the kit (press-scale.css). The switch turns it off page-wide. Press and hold a button. -->
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Switch } from '@parasolui/ui/switch'
-	import { setFlourishFlags } from '@parasolui/ui/flourish/flag.svelte'
+	import { setFlourishFlags } from '@parasolui/ui/flourish'
 
 	let on = $state(true)
 	// Page-wide while this example is open, like a host's preview: off lists the piece in

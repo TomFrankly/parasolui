@@ -6,11 +6,11 @@
 -->
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { lightbox } from '@parasolui/ui/lightbox'
 	import { RecordCard } from '@parasolui/ui/record-card'
 	import { shellTooltip } from '@parasolui/ui/desktop'
-	import { art } from '@parasolui/views/sample/art'
+	import { art } from '@parasolui/views/sample'
 	import Compare from '../../example/Compare.svelte'
 
 	const PIC = art('Mocha', 480, 320)

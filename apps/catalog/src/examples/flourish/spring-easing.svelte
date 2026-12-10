@@ -4,7 +4,7 @@
 	import { SettingRow } from '@parasolui/ui/desktop'
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
 	import { Switch } from '@parasolui/ui/switch'
-	import { setFlourishFlags } from '@parasolui/ui/flourish/flag.svelte'
+	import { setFlourishFlags } from '@parasolui/ui/flourish'
 
 	let on = $state(true)
 	// Page-wide while this example is open, like a host's preview: off lists the piece in

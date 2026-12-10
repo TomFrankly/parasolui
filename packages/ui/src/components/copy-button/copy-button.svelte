@@ -16,7 +16,7 @@
 	import ParasolIcon from "../../icon.svelte";
 	import { cn } from "../../utils.js";
 	import { kitHost } from "../../host";
-	import { flag } from "../../flourish/flag.svelte";
+	import { flourishOn } from "../../flourish/flag.svelte";
 	import { shellTooltip } from "../../desktop/shellTooltip.svelte";
 
 	type Props = Omit<ButtonProps, "onclick" | "children" | "href" | "look"> & {
@@ -66,7 +66,7 @@
 		const button = event.currentTarget as HTMLElement;
 		const ok = await write();
 		if (ok) kitHost().confirmTooltip?.(button, copiedLabel);
-		if (flag('copy-morph')) {
+		if (flourishOn('copy-morph')) {
 			phase = ok ? "copied" : "failed";
 			said = ok ? copiedLabel : failedLabel;
 			clearTimeout(timer);
@@ -79,7 +79,7 @@
 	}
 </script>
 
-{#if flag('copy-morph')}
+{#if flourishOn('copy-morph')}
 	<Button
 		bind:ref
 		{variant}

@@ -286,11 +286,11 @@ plus transforms on what it pushes. *(2026-10-16, the options list, design galler
   share it; on by default since 2026-10-24);
 - `menuMotionClass` (menu.variants.ts, the `.parasol-pop` transitions in `styles/motion.css`, which
   turn around mid-way when closed while opening) for every kit menu and popover, and `leaveMenu`
-  (`@parasolui/ui/motion/leave`) for a menu that unmounts instead of closing (the app context menu);
-- `swapLayout` (`@parasolui/ui/motion/swap`) for a layout that switches arrangement (one column to
+  (`@parasolui/ui/motion`) for a menu that unmounts instead of closing (the app context menu);
+- `swapLayout` (`@parasolui/ui/motion`) for a layout that switches arrangement (one column to
   two): a view transition, so the browser animates snapshots and nothing is laid out per frame;
 - the `flip.ts` helpers (`playFlip`, `revealFromTop`, …) for anything else.
-- `travelDuration` (`@parasolui/ui/motion/travel`) for a move whose distance varies (rule 61).
+- `travelDuration` (`@parasolui/ui/motion`) for a move whose distance varies (rule 61).
 Durations and curves are `--parasol-duration-reveal`, `--parasol-ease-in` and `--parasol-ease-out`.
 Bars grow with `scaleX`, not `width`. Corners of a pill or card never stretch: slide a pill of the
 final size and crossfade a ghost of the old one.
@@ -1115,12 +1115,12 @@ can hold more than 120. *(2026-10-22, a desktop tool rendered all 1,300+ rows of
 selection change slow, and the scroll janks.
 
 **Do instead:** use `ListPane` (`@parasolui/ui/desktop`): it windows past 120 rows (`WINDOW_FROM` in
-`@parasolui/ui/virtual`) with same-height rows, and keeps the keyboard, the pointer intent and the
+`@parasolui/ui/list`) with same-height rows, and keeps the keyboard, the pointer intent and the
 peek reveal working on rows that aren't in the DOM yet. A table of values is `DataTable`; a long
 one pages or filters.
 
 **Enforced by:** `npm run check:design-rules` warns (`virtualize`) about a `role="listbox"` in a
-desktop tool that renders an `{#each}` in a file that doesn't use ListPane or `@parasolui/ui/virtual`.
+desktop tool that renders an `{#each}` in a file that doesn't use ListPane or `@parasolui/ui/list`.
 
 ## 40. A category gets a hue; a status gets StatusBadge
 
@@ -1156,7 +1156,7 @@ beside the `slug`), and fall back to the slug only when there is none.
 
 ## 42. One set of breakpoints
 
-Lay out by the window's size class from `@parasolui/ui/viewport.svelte`: `phone` (one pane at a time,
+Lay out by the window's size class from `@parasolui/ui/viewport`: `phone` (one pane at a time,
 the sidebar is a drawer), `compact` (side by side, the sidebar starts as a rail) and `wide` (the
 sidebar starts open). The widths are `@parasolui/tokens/viewport`'s `BREAKPOINTS`. *(2026-10-22)*
 
@@ -1347,7 +1347,7 @@ SegmentedControl and BarButton inside them step down on their own: `short` label
 (the label moves to the tooltip), then the switcher as a menu and a `primary` button icon-only
 (`BAR_STEP`). Most pages need no snippet and no step of their own. *(2026-11-20.)*
 
-**Do instead** (a bar of your own): put `fitBar` (`@parasolui/ui/fit-bar`) on the bar, and
+**Do instead** (a bar of your own): put `fitBar` (`@parasolui/ui/toolbar`) on the bar, and
 `provideBarStep(() => step)` so kit parts in it follow. It measures the bar and picks the
 largest form that fits, with no breakpoints to guess: the bar steps down exactly when its content
 stops fitting and back up when it fits again. Each part reads the step: SegmentedControl's
@@ -1398,7 +1398,7 @@ theme that can't be read is not a theme.
 
 Small fixed-size things (a chevron, a popover, a row) keep their ladder step. A move whose full
 travel is drawn and varies with the layout (a drawer, a long scroll glide) takes its duration
-from `travelDuration(distance)` in `@parasolui/ui/motion/travel` and never from ms numbers of its own:
+from `travelDuration(distance)` in `@parasolui/ui/motion` and never from ms numbers of its own:
 `fast + 0.3 ms per px`, clamped to `slow`-`page`. Exits run at 70% of the entrance. Under reduced
 motion or Disable animations the duration is 0. *(2026-10-23, the Settings sheet made up its own
 version.)*
@@ -1406,7 +1406,7 @@ version.)*
 A sheet that covers the card does not draw its whole travel: it rises 40% of its own height
 while it fades in, over the `page` step (300ms) on the `sheet` ease
 (`cubic-bezier(0.32, 0.72, 0, 1)`), and leaves the same way backwards at 70% on `exit`. The
-Scratchpad (`pad-up`) and the Settings sheet (`sheetRise` in `@parasolui/ui/motion/rise`) both do this,
+Scratchpad (`pad-up`) and the Settings sheet (`sheetRise` in `@parasolui/ui/motion`) both do this,
 from one definition, and a scrim behind a sheet fades over the same duration. There is no
 longer, slower "sheet" duration. *(2026-10-23, a full-height slide on the front-loaded `sheet`
 curve jumped hundreds of px in the first frames and read as fast and overshooting; the
@@ -1709,7 +1709,7 @@ script, which can't read settings and gets the flag from the popup.
 *(2026-11-01, settings audit D5: Disable animations reached almost nothing.)*
 
 **Do:** an app's Disable animations calls the kit's one switch, `setMotion('reduced')` from
-`@parasolui/ui/motion/reduced`, which puts `data-parasol-motion="reduced"` on the root. In script, read one
+`@parasolui/ui/motion`, which puts `data-parasol-motion="reduced"` on the root. In script, read one
 helper (`motionReduced()`, or `getAnimationDuration()` in the extension), never
 `matchMedia('(prefers-reduced-motion…)')` alone, and never a fixed duration or a static
 `motion.duration` token in a Svelte transition. In CSS, use the `--parasol-duration-*` tokens, which go
@@ -1941,7 +1941,7 @@ dropdown.
 The control that opens the theme picker is labeled **Theme** (with the palette icon), not the
 name of the theme in use. It opens the kit's `ThemePicker`, the two-column gallery with a preview
 of each theme, through `ThemeMenu` (`@parasolui/ui/theme-picker`), over the app's one `createTheme` state
-(`@parasolui/ui/theme.svelte`). *(2026-11-20, from the catalog's sidebar, which read "System",
+(`@parasolui/ui/theme`). *(2026-11-20, from the catalog's sidebar, which read "System",
 then "Nord Dark", then "Sepia".)*
 
 **Why:** The theme's name keeps changing, so the control never has the same label twice, and a
@@ -2055,7 +2055,7 @@ pointer. When it also acts, a click away from a choice list ticks a row, starts 
 second editor, and the user has to undo something they never meant. Notion, Linear and Figma all
 spend that first press on closing.
 
-**Do:** put the kit's `clickAway(onAway)` (`@parasolui/ui/click-away`) on the element that's open; it
+**Do:** put the kit's `clickAway(onAway)` (`@parasolui/ui/pointer`) on the element that's open; it
 takes the press (and its click), calls `onAway`, and stacks, so a list opened from a popover closes
 first. The kit's Popover content, Combobox list and InlineEdit, the data views' CellEditor and the
 page editor's link field already use it. A press inside another layer above the page (a menu or
@@ -2409,7 +2409,7 @@ and follow the theme's menu colors. A menu that outlives its field shows a highl
 longer move.
 
 **Do:** build a pop-up list from DropdownMenu, Select or Combobox; when the caret has to stay in a
-field (an editor's `/` menu), use the menu classes from `@parasolui/ui/components/menu/menu.variants` and
+field (an editor's `/` menu), use the menu classes from `@parasolui/ui/overlay` and
 move `data-highlighted`. Don't pick the active row's fill by hand (`i === at ? 'bg-muted' : ''`).
 
 **Enforced by:** parasol-check `own-menu-row`, and `apps/catalog/tests/editor.spec.ts` (the `/` menu's
@@ -2432,7 +2432,7 @@ the view just as its page appears, and the highlight that ties the two together 
 on the screen, or nowhere.
 
 **Do:** a layout whose rows move when its width changes attaches `keepInPlace` from
-`@parasolui/views/parts/anchor` to its scroller, with the opened row's id, a `find` for its element and,
+`@parasolui/views` to its scroller, with the opened row's id, a `find` for its element and,
 if it's windowed, `reveal`. Gallery and List do. A layout of fixed-height rows (Table) or fixed-width
 columns (Board) doesn't reflow and needs nothing.
 

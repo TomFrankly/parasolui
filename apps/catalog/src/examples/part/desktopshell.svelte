@@ -6,7 +6,7 @@
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
 	import { DesktopShell, PageHeader, Prose, Sidebar, SidebarItem, SidebarSection } from '@parasolui/ui/desktop'
-	import type { IconName } from '@parasolui/ui/icons'
+	import type { IconName } from '@parasolui/ui/icon'
 	import { Toaster, createToaster } from '@parasolui/ui/toast'
 	import { Switch } from '@parasolui/ui/switch'
 

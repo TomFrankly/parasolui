@@ -1,6 +1,6 @@
 <!-- Rule 14: star a row in each list. Without a reserved slot the date jumps; with one nothing moves. -->
 <script lang="ts">
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import Compare from '../../example/Compare.svelte'
 	import { press } from '../../press'
 

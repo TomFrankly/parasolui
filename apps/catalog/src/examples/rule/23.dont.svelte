@@ -1,7 +1,7 @@
 <!-- Rule 23 broken on purpose: native title tooltips. -->
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 </script>
 
 <div class="bar">

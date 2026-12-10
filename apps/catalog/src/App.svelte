@@ -9,13 +9,13 @@
 	import { MarkupMode } from '@parasolui/markup'
 	import { Toaster } from '@parasolui/ui/toast'
 	import { ThemeMenu } from '@parasolui/ui/theme-picker'
-	import { viewport } from '@parasolui/ui/viewport.svelte'
+	import { viewport } from '@parasolui/ui/viewport'
 	import { FAMILIES, KINDS, index, kindOf } from './catalog-index'
 	import { draftCount } from './draft-saved'
 	import { extras } from './extras.svelte'
 	import PageTree from './wiki/PageTree.svelte'
 	import { afterRows, lazy, whenIdle } from './lazy.svelte'
-	import { pageEditor } from '@parasolui/views/page/page-editor'
+	import { pageEditor } from '@parasolui/views'
 	import type { Component } from 'svelte'
 	import ViewsNav from './ViewsNav.svelte'
 	import Settings from './Settings.svelte'
@@ -23,7 +23,7 @@
 	import { look } from './look.svelte'
 	import { toaster } from './toaster'
 	import { actions, tips, ui } from './ui.svelte'
-	import { installUndoRouter } from '@parasolui/ui/undo-router'
+	import { installUndoRouter } from '@parasolui/ui/undo'
 
 	// Pages a copy of the catalog adds from src/private/, a folder the kit doesn't ship
 	// (extras.svelte.ts); without the folder this matches nothing.

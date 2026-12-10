@@ -1,7 +1,7 @@
 <!-- Rule 55: the same four collections with borrowed icons, and with icons that are the thing. -->
 <script lang="ts">
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
-	import type { IconName } from '@parasolui/ui/icons'
+	import { ParasolIcon } from '@parasolui/ui/icon'
+	import type { IconName } from '@parasolui/ui/icon'
 	import Compare from '../../example/Compare.svelte'
 
 	const THINGS: { label: string; wrong: IconName; right: IconName }[] = [
