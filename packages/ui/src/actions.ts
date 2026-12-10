@@ -463,6 +463,11 @@ export class ActionRegistry {
 	unregister(...actions: (Action | string)[]) {
 		for (const a of actions) {
 			const id = typeof a === 'string' ? a : a.id
+			const stored = this.byId.get(id)
+			const original = this.originals.get(id)
+			// The action object reads its keys from the registry while registered: give it back its own,
+			// so the same object can be registered again.
+			if (stored && original) Object.defineProperty(stored, 'keys', { value: original.keys, enumerable: true, configurable: true, writable: true })
 			this.byId.delete(id)
 			this.originals.delete(id)
 		}
