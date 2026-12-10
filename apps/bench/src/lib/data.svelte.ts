@@ -19,10 +19,15 @@ const PEEK_TEXT = 240
 
 const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max)}…` : text)
 
+/** A page-text file that failed is fetched again when its page opens this long after: drawing the failure doesn't refetch it. */
+const TEXT_RETRY_MS = 2000
+
 export class BenchSource extends MemorySource {
 	readonly collection: Collection
-	constructor(c: Collection, fields: Field[], rows: MemoryRow[]) {
+	readonly store: Store
+	constructor(store: Store, c: Collection, fields: Field[], rows: MemoryRow[]) {
 		super(fields, rows)
+		this.store = store
 		this.collection = c
 		this.can = { edit: false, moveRows: false, editFields: false, undo: false, addRow: false }
 		this.removeRows = undefined as never
@@ -31,10 +36,10 @@ export class BenchSource extends MemorySource {
 	#byIdOf: MemoryRow[] | null = null
 	#texts = new Set<string>()
 	#pages = new Set<string>()
-	/** Rows whose page said their earthquakes hadn't loaded: their page is made again once they have. */
+	/** Rows whose page said what it links to hadn't loaded: their page is made again once it has. */
 	waiting = new Set<string>()
 	/** The row's data, not its cells: a film's `video` isn't a field it shows. */
-	#values(row: string): Record<string, unknown> {
+	values(row: string): Record<string, unknown> {
 		if (this.#byIdOf !== this.data) {
 			this.#byId = new Map(this.data.map((r) => [r.id, r]))
 			this.#byIdOf = this.data
@@ -44,31 +49,39 @@ export class BenchSource extends MemorySource {
 	/** The row's page as it stands now: its values, its page text when in, and what is still loading. */
 	page(row: string): Node | null {
 		const c = this.collection
-		const values = this.#values(row)
+		const store = this.store
+		const values = this.values(row)
 		const text = store.textOf(c, row)
-		const state: PageState = { textPending: text === undefined && store.hasPageText(c), textFailed: store.textProblem(c, row) }
-		if (c.key === 'places' && values.earthquakes === undefined) state.quakes = store.isLoading('earthquakes') ? 'loading' : 'not loaded'
-		if (state.quakes) this.waiting.add(row)
+		const state: PageState = { textPending: text === undefined && store.hasPageText(c), textFailed: store.textProblem(c, row), ...store.linkState(c, values) }
+		if (state.quakes || state.unloaded) this.waiting.add(row)
 		return bodyOf(c, (f) => values[f] ?? text?.[f], state)
 	}
 	override body(row: string) {
+		const c = this.collection
+		if (this.store.textRetryable(c, row)) void this.#loadPage(row, true)
 		const own = super.body(row)
 		if (own) return own
 		const doc = this.page(row)
-		if (store.hasPageText(this.collection) && store.textOf(this.collection, row) === undefined) void this.#loadPage(row)
+		if (this.store.hasPageText(c) && this.store.textOf(c, row) === undefined) void this.#loadPage(row)
 		else this.#loadBook(row, doc)
 		return doc
 	}
-	async #loadPage(row: string) {
-		if (this.#pages.has(row)) return
+	async #loadPage(row: string, again = false) {
+		if (this.#pages.has(row) && !again) return
 		this.#pages.add(row)
-		await store.pageText(this.collection, row)
+		const wait = this.store.pageText(this.collection, row, again)
+		if (again) {
+			// Not while the page is being drawn: say it's loading once this call has returned.
+			await Promise.resolve()
+			this.setBody(row, this.page(row))
+		}
+		await wait
 		const doc = this.page(row)
 		if (doc) this.setBody(row, doc)
 		this.#loadBook(row, doc)
 	}
 	#loadBook(row: string, doc: Node | null) {
-		const text = (this.#values(row).text as { src?: string } | null)?.src
+		const text = (this.values(row).text as { src?: string } | null)?.src
 		if (doc && text && this.collection.key === 'books') void this.#loadText(row, text, doc)
 	}
 	async #loadText(row: string, src: string, doc: Node) {
@@ -97,7 +110,7 @@ const rowOf = (id: string) => id.slice(id.indexOf(':') + 1)
 
 export type Timing = { key: string; fetched: number; ready: number; rows: number; bytes: number }
 
-class Store {
+export class Store {
 	manifest = $state.raw<Manifest | null>(null)
 	index = $state.raw<Index | null>(null)
 	sources = $state.raw<Record<string, BenchSource>>({})
@@ -105,6 +118,8 @@ class Store {
 	loaded = $state(0)
 	failed = $state<string | null>(null)
 	problems = $state<string[]>([])
+	/** Collections that couldn't be loaded, with why: `retry` tries them again. */
+	unavailable = $state.raw<Record<string, string>>({})
 	ready = $state(false)
 	section: Section | null = null
 	timings: Timing[] = []
@@ -124,7 +139,7 @@ class Store {
 	#settled = new Set<string>()
 	#textFiles = new Map<string, Promise<void>>()
 	#textIn = new Set<string>()
-	#textFailed = new Map<string, string>()
+	#textFailed = new Map<string, { message: string; at: number }>()
 	#text = new Map<string, Record<string, unknown>>()
 
 	constructor() {
@@ -171,12 +186,39 @@ class Store {
 				if (rows) all.set(c.key, rows)
 			}),
 		)
+		this.#arrived(all)
+		this.ready = true
+	}
+
+	/** Collections just fetched: their links worked out both ways, then shown. */
+	#arrived(all: Map<string, MemoryRow[]>) {
+		if (!all.size) return
 		for (const [key, rows] of all) this.#rows.set(key, rows)
 		this.#relink(new Set(all.keys()))
-		const [videos, playlists] = [all.get('videos'), all.get('playlists')]
-		if (videos && playlists) playlistCovers(playlists, videos)
+		const [videos, playlists] = [this.#rows.get('videos'), this.#rows.get('playlists')]
+		if (videos && playlists && (all.has('videos') || all.has('playlists'))) playlistCovers(playlists, videos)
 		this.#add([...all].map(([key, rows]) => [byKey.get(key)!, rows]))
-		this.ready = true
+	}
+
+	/** Fetches again each collection that couldn't be loaded. */
+	async retry() {
+		const keys = Object.keys(this.unavailable)
+		this.unavailable = {}
+		const small = new Map<string, MemoryRow[]>()
+		await Promise.all(
+			keys.map(async (key) => {
+				const c = byKey.get(key)!
+				if (c.big) {
+					this.#loading.delete(key)
+					this.#settled.delete(key)
+					return this.#need(key)
+				}
+				const rows = await this.#fetch(c)
+				if (rows) small.set(key, rows)
+			}),
+		)
+		this.#arrived(small)
+		this.#unwait()
 	}
 
 	/** Fetches a page's big collection, and the ones it links to (`also`), when it first opens. */
@@ -191,11 +233,7 @@ class Store {
 		let wait = this.#loading.get(c.key)
 		if (!wait) {
 			wait = this.#fetch(c).then((rows) => {
-				if (rows) {
-					this.#rows.set(c.key, rows)
-					this.#relink(new Set([c.key]))
-					this.#add([[c, rows]])
-				}
+				if (rows) this.#arrived(new Map([[c.key, rows]]))
 				this.#settled.add(c.key)
 				this.#unwait()
 			})
@@ -208,6 +246,17 @@ class Store {
 	/** Whether a big collection is on its way (asked for, not in yet). */
 	isLoading(key: string): boolean {
 		return this.#loading.has(key) && !this.#settled.has(key)
+	}
+
+	/** What a row's page can't show yet because what links to it hasn't loaded, or couldn't be. */
+	linkState(c: Collection, values: Record<string, unknown>): Pick<PageState, 'quakes' | 'unloaded'> {
+		const state: Pick<PageState, 'quakes' | 'unloaded'> = {}
+		if (c.key === 'places' && values.earthquakes === undefined && this.index?.files.earthquakes) {
+			state.quakes = 'earthquakes' in this.unavailable ? 'failed' : this.isLoading('earthquakes') ? 'loading' : 'not loaded'
+		}
+		const from = new Set((this.index?.relations ?? []).filter((r) => r.b === c.key && r.a in this.unavailable && r.a !== 'earthquakes').map((r) => r.a))
+		if (from.size) state.unloaded = [...from]
+		return state
 	}
 
 	/**
@@ -272,13 +321,25 @@ class Store {
 
 	textProblem(c: Collection, row: string): string | undefined {
 		const file = this.#textFile(c, row)
-		return file ? this.#textFailed.get(file) : undefined
+		return file ? this.#textFailed.get(file)?.message : undefined
 	}
 
-	/** Fetches the file holding a row's page text, once, with the rows it shares the file with. */
-	pageText(c: Collection, row: string): Promise<void> {
+	/** Whether a row's page text failed long enough ago to fetch it again as the page opens. */
+	textRetryable(c: Collection, row: string): boolean {
+		const file = this.#textFile(c, row)
+		const failed = file ? this.#textFailed.get(file) : undefined
+		return !!failed && performance.now() - failed.at >= TEXT_RETRY_MS
+	}
+
+	/** Fetches the file holding a row's page text, once (`again`: once more, if it failed), with the rows it shares the file with. */
+	pageText(c: Collection, row: string, again = false): Promise<void> {
 		const file = this.#textFile(c, row)
 		if (!file) return Promise.resolve()
+		if (again && this.#textFailed.has(file)) {
+			this.#textFailed.delete(file)
+			this.#textIn.delete(file)
+			this.#textFiles.delete(file)
+		}
 		let wait = this.#textFiles.get(file)
 		if (!wait) this.#textFiles.set(file, (wait = this.#fetchText(c, file)))
 		return wait
@@ -297,7 +358,7 @@ class Store {
 				this.#text.set(`${c.key}\u0000${id}`, values)
 			}
 		} catch (e) {
-			this.#textFailed.set(file, (e as Error).message)
+			this.#textFailed.set(file, { message: (e as Error).message, at: performance.now() })
 		}
 		this.#textIn.add(file)
 		this.textLoaded++
@@ -311,7 +372,7 @@ class Store {
 			sources[c.key] = this.#make(c, fields, rows)
 			for (const p of PAGES) {
 				if (p.collection !== c.key) continue
-				pages[p.slug] = p.only ? new BenchSource(c, fields, rows.filter((r) => p.only!(r.values))) : sources[c.key]
+				pages[p.slug] = p.only ? new BenchSource(this, c, fields, rows.filter((r) => p.only!(r.values))) : sources[c.key]
 			}
 		}
 		this.sources = sources
@@ -343,7 +404,7 @@ class Store {
 			this.timings.push({ key: c.key, fetched: t0, ready: performance.now(), rows: rows.length, bytes: size })
 			return rows
 		} catch (e) {
-			this.problems = [...this.problems, `Couldn’t load ${c.key}: ${(e as Error).message}`]
+			this.unavailable = { ...this.unavailable, [c.key]: (e as Error).message }
 			return null
 		}
 	}
@@ -360,7 +421,29 @@ class Store {
 				if (typeof yt === 'string' && src) this.thumbs.set(yt, src)
 			}
 		}
-		return new BenchSource(c, fields, rows)
+		return new BenchSource(this, c, fields, rows)
+	}
+
+	/** A link's hover card: a few of its fields, and its text (fetched first when it's page text). */
+	peek(id: string): RefPeek | null {
+		const c = byKind.get(kindOf(id))
+		const s = c && this.sources[c.key]
+		if (!c || !s) return null
+		const row = rowOf(id)
+		const byId = new Map(s.fields.map((f) => [f.id, f]))
+		const lines = c.peek.flatMap((fid) => {
+			const f = byId.get(fid)
+			if (!f) return []
+			const text = formatValue(s.cell(row, fid).value, f, s.kinds)
+			return text ? [{ name: f.name, value: clip(text, PEEK_LINE) }] : []
+		})
+		let about: unknown = c.about ? s.values(row)[c.about] : undefined
+		if (c.about && about == null && this.hasPageText(c)) {
+			const text = this.textOf(c, row)
+			if (text === undefined) void this.pageText(c, row)
+			about = text?.[c.about]
+		}
+		return { kind: c.label, lines, text: typeof about === 'string' ? clip(about, PEEK_TEXT) : undefined }
 	}
 
 	nameOf(id: string): string | null {
@@ -432,24 +515,7 @@ setRefResolver({
 		const c = byKind.get(kind)
 		return c ? { label: c.label, icon: c.icon } : null
 	},
-	peek(id): RefPeek | null {
-		const c = byKind.get(kindOf(id))
-		const s = c && store.sources[c.key]
-		if (!c || !s) return null
-		const row = rowOf(id)
-		const byId = new Map(s.fields.map((f) => [f.id, f]))
-		const lines = c.peek.flatMap((fid) => {
-			const f = byId.get(fid)
-			if (!f) return []
-			const text = formatValue(s.cell(row, fid).value, f, s.kinds)
-			return text ? [{ name: f.name, value: clip(text, PEEK_LINE) }] : []
-		})
-		// bench v2 keeps the text out of the rows: the card asks for it, and shows it once it's in.
-		const text = byId.has(c.about ?? '') ? null : store.textOf(c, row)
-		if (c.about && text === undefined) void store.pageText(c, row)
-		const about = !c.about ? null : byId.has(c.about) ? s.cell(row, c.about).value : text?.[c.about]
-		return { kind: c.label, lines, text: typeof about === 'string' ? clip(about, PEEK_TEXT) : undefined }
-	},
+	peek: (id) => store.peek(id),
 })
 
 setMentionSource({

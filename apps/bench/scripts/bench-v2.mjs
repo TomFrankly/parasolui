@@ -5,6 +5,7 @@
 // What v2 changes, so a first view fetches only what it shows:
 // - Each relation is stored on one side (index.json `relations`, side `a`); the app works out side `b`
 //   (backLinks in src/lib/relations.ts) once both collections have loaded.
+// - Fields nothing shows (UNSHOWN) are left out.
 // - Long text shown only on a row's page (`pageText`) goes into files of TEXT_ROWS rows each, which
 //   the app fetches when a page opens.
 // - A collection over PART_BYTES is split into parts of a fixed number of rows (`partRows`).
@@ -24,9 +25,15 @@ export const TEXT_ROWS = 50
 
 /** The long text each collection shows only on a row's page. */
 export const PAGE_TEXT = {
-	artworks: ['description', 'shortDescription', 'provenanceText', 'exhibitionHistory', 'publicationHistory'],
-	books: ['summary', 'excerpt'],
+	artworks: ['description', 'provenanceText', 'exhibitionHistory', 'publicationHistory'],
+	books: ['summary'],
 	videos: ['description'],
+}
+
+/** Fields no table, page or hover card shows: left out of v2 (v1 still has them). */
+export const UNSHOWN = {
+	artworks: ['shortDescription'],
+	books: ['excerpt'],
 }
 
 const pad = (n) => String(n).padStart(3, '0')
@@ -47,9 +54,10 @@ const toColumns = (rows, fields, offset) => {
 
 /**
  * Writes `collections` ({ key: { format: 'rows' | 'columns', rows, fields? } }) to `out` in the v2
- * layout. Changes the rows: drops each relation's `b` side and moves `pageText` into its own files.
+ * layout. Changes the rows: drops each relation's `b` side and the `drop` fields, and moves `pageText`
+ * into its own files.
  */
-export function writeBench(out, { version = VERSION, built, kinds, relations, collections, pageText = {}, partRows = {}, textRows = TEXT_ROWS, index = {}, media, pretty = false }) {
+export function writeBench(out, { version = VERSION, built, kinds, relations, collections, pageText = {}, drop = {}, partRows = {}, textRows = TEXT_ROWS, index = {}, media, pretty = false }) {
 	const written = []
 	const write = (path, data) => {
 		const bytes = Buffer.from(pretty ? JSON.stringify(data, null, '\t') + '\n' : JSON.stringify(data))
@@ -60,6 +68,7 @@ export function writeBench(out, { version = VERSION, built, kinds, relations, co
 	}
 	const rowsOf = (key) => collections[key]?.rows
 	for (const r of relations) for (const row of rowsOf(r.b) ?? []) delete row.values[r.bf]
+	for (const [key, fields] of Object.entries(drop)) for (const row of rowsOf(key) ?? []) for (const f of fields) delete row.values[f]
 
 	const files = {}
 	const counts = {}
@@ -171,6 +180,7 @@ function main([from, to]) {
 		relations: index.relations,
 		collections,
 		pageText: PAGE_TEXT,
+		drop: UNSHOWN,
 		media,
 		index: {
 			from: { version: index.version, built: index.built },

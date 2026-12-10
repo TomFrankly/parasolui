@@ -16,9 +16,14 @@ export type PageState = {
 	textPending?: boolean
 	/** Its page text couldn't be fetched. */
 	textFailed?: string
-	/** The earthquakes aren't in yet: loading now, or not asked for. */
-	quakes?: 'loading' | 'not loaded'
+	/** The earthquakes aren't in yet: loading now, not asked for, or failed to load. */
+	quakes?: 'loading' | 'not loaded' | 'failed'
+	/** Collections (their keys) that failed to load, whose links to this row it can't list. */
+	unloaded?: string[]
 }
+
+/** Where a failed load is tried again (App's bar). */
+const TRY_AGAIN = 'Choose Try again in the bar above to load them.'
 
 export function bodyOf(c: Collection, v: (field: string) => unknown, state: PageState = {}): Node | null {
 	const blocks: Node[] = []
@@ -32,10 +37,16 @@ export function bodyOf(c: Collection, v: (field: string) => unknown, state: Page
 	const quakes = v('earthquakeCount')
 	if (c.key === 'places' && state.quakes && typeof quakes === 'number' && quakes > 0) {
 		const n = quakes.toLocaleString()
-		blocks.push(...para(state.quakes === 'loading' ? `Loading this place’s ${n} earthquakes…` : `This place has ${n} earthquakes. Earthquakes lists them once they have loaded: open the Earthquakes section to load them.`))
+		const says = {
+			loading: `Loading this place’s ${n} earthquakes…`,
+			'not loaded': `This place has ${n} earthquakes. Earthquakes lists them once they have loaded: open the Earthquakes section to load them.`,
+			failed: `This place has ${n} earthquakes, but they couldn’t be loaded. ${TRY_AGAIN}`,
+		}
+		blocks.push(...para(says[state.quakes]))
 	}
+	if (state.unloaded?.length) blocks.push(...para(`Couldn’t load ${state.unloaded.join(', ')}, so this page doesn’t list its links from them. ${TRY_AGAIN}`))
 	if (state.textPending) blocks.push(...para(LOADING_PAGE))
-	else if (state.textFailed) blocks.push(...para(`Couldn’t load this page’s text (${state.textFailed}).`))
+	else if (state.textFailed) blocks.push(...para(`Couldn’t load this page’s text (${state.textFailed}). Open the page again to try again.`))
 	if (c.about) blocks.push(...para(v(c.about)))
 	for (const s of c.sections ?? []) {
 		const body = paras(v(s.field))

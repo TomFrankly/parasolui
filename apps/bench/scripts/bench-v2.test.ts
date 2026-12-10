@@ -15,10 +15,10 @@ test('a stored back-link that its other side doesnâ€™t give is caught before itâ
 	expect(checkBackLinks({ books: { rows: [row('a', { authors: ['person:2'] })] }, people: { rows: people } }, relations, kinds)).toEqual(['people:1.books', 'people:2.books'])
 })
 
-test('writes one side of each relation, page text in its own files, and parts of a fixed number of rows', () => {
+test('writes one side of each relation, no unshown fields, page text in its own files, and parts of a fixed number of rows', () => {
 	const out = mkdtempSync(join(tmpdir(), 'bench-v2-'))
-	const books = Array.from({ length: 5 }, (_, i) => row(String(i), { name: `Book ${i}`, authors: ['person:1'], summary: i % 2 ? `Summary ${i}` : null }))
-	writeBench(out, { version: 'test', kinds, relations, collections: { books: { format: 'rows', rows: books }, people: { format: 'rows', rows: [row('1', { name: 'Austen', books: ['book:0'] })] } }, pageText: { books: ['summary'] }, partRows: { books: 2 }, textRows: 3, media: [{ path: 'media/a.webp', size: 4, sha256: 'x' }] })
+	const books = Array.from({ length: 5 }, (_, i) => row(String(i), { name: `Book ${i}`, authors: ['person:1'], summary: i % 2 ? `Summary ${i}` : null, excerpt: 'Unshown' }))
+	writeBench(out, { version: 'test', kinds, relations, collections: { books: { format: 'rows', rows: books }, people: { format: 'rows', rows: [row('1', { name: 'Austen', books: ['book:0'] })] } }, pageText: { books: ['summary'] }, drop: { books: ['excerpt'] }, partRows: { books: 2 }, textRows: 3, media: [{ path: 'media/a.webp', size: 4, sha256: 'x' }] })
 	const json = (f: string) => JSON.parse(readFileSync(join(out, f), 'utf8'))
 	const index = json('index.json')
 	expect(index.files.books).toMatchObject({ partRows: 2, parts: ['books/part-000.json', 'books/part-001.json', 'books/part-002.json'], pageText: { fields: ['summary'], rows: 3, parts: ['books/text/000.json', 'books/text/001.json'] } })
@@ -36,3 +36,4 @@ test('a part holds a round number of rows near the size asked for', () => {
 	expect(rowsPerPart(5000, 18_000_000, 2 * 1024 * 1024)).toBe(500)
 	expect(rowsPerPart(3, 10, 2)).toBe(1)
 })
+

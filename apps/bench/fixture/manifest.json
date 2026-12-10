@@ -28,8 +28,8 @@
 		},
 		{
 			"path": "books/text/000.json",
-			"size": 143,
-			"sha256": "2d375b7ec292d60f90277e2b80e65f933b9d9e25483d1aba7d76103220c42325"
+			"size": 84,
+			"sha256": "89088cf696929f79036f401fede279c54f4237cdc8affd6eabe9ec8eb71cf07b"
 		},
 		{
 			"path": "books/text/001.json",
@@ -58,8 +58,8 @@
 		},
 		{
 			"path": "index.json",
-			"size": 4951,
-			"sha256": "0264673b229df329e56093646d1b86f0a2eaa024857fd53a40b5bbda33ed2a77"
+			"size": 4910,
+			"sha256": "50c838431f8cd6d9e22fd25824495c06ef37782d2ec91818502f9415714aecab"
 		},
 		{
 			"path": "people.json",

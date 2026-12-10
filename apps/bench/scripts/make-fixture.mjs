@@ -3,7 +3,7 @@
 import { rmSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { PAGE_TEXT, writeBench } from './bench-v2.mjs'
+import { PAGE_TEXT, UNSHOWN, writeBench } from './bench-v2.mjs'
 
 const out = join(dirname(fileURLToPath(import.meta.url)), '../fixture')
 const pic = (folder, id) => ({ src: `./data/media/${folder}/large/${id}.webp`, thumb: `./data/media/${folder}/thumb/${id}.webp`, width: 800, height: 600, color: '#8a7560' })
@@ -106,4 +106,4 @@ collections.earthquakes = { format: 'columns', rows: quakes, fields: ['id', 'nam
 
 rmSync(out, { recursive: true, force: true })
 // Small parts and page-text files, so the fixture has more than one of each.
-writeBench(out, { version: 'bench fixture', kinds, relations: RELATIONS, collections, pageText: PAGE_TEXT, partRows: { artworks: 2, earthquakes: 3 }, textRows: 2, pretty: true })
+writeBench(out, { version: 'bench fixture', kinds, relations: RELATIONS, collections, pageText: PAGE_TEXT, drop: UNSHOWN, partRows: { artworks: 2, earthquakes: 3 }, textRows: 2, pretty: true })

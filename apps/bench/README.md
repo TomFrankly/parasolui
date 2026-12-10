@@ -64,14 +64,17 @@ A link is `<kind>:<id>` (`person:7`), stored on one side of its relation: `relat
 (`artworks.artists`), and the app works out the other side (`people.artworks`) once both
 collections have loaded (`src/lib/relations.ts`). Earthquakes load when a page in their section opens,
 so until then a place has only its `earthquakeCount`, and its page says its earthquakes haven't
-loaded. Long text shown only on a row's page (an artwork's description and histories, a book's
-summary, a video's description) is fetched when that page opens, one small file at a time. File
+loaded. If a collection can't be loaded, a bar says so with Try again, and the pages it links to say
+which of their links they can't list. Long text shown only on a row's page (an artwork's description
+and histories, a book's summary, a video's description) is fetched when that page or its hover card
+opens, one small file at a time; a file that failed is fetched again when its page is opened again. File
 paths start with `./data/`, for the folder served at `/data`. `media.json` lists the media files;
 the app doesn't fetch it.
 
 `scripts/bench-v2.mjs` makes this layout from a bench v1 folder (`node apps/bench/scripts/bench-v2.mjs
 <v1 folder> <new folder>`): it checks that every link it drops is one the other side gives back, and
-links the v1 folder's media rather than copying it. The app still reads v1, which stores both sides
+links the v1 folder's media rather than copying it. Fields nothing shows (an artwork's
+`shortDescription`, a book's `excerpt`) are left out of v2. The app still reads v1, which stores both sides
 and keeps the long text in the rows.
 
 A picture's `thumb` is its small copy (400 px wide) for cards and cells, and `color` its main color,

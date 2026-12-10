@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { DesktopShell, Sidebar, SidebarItem, SidebarSection, SidebarDrawer, CommandPalette, EmptyState } from '@parasolui/ui/desktop'
 	import { Notice } from '@parasolui/ui/notice'
+	import { Button } from '@parasolui/ui/button'
 	import { Toaster } from '@parasolui/ui/toast'
 	import { ActionRegistry } from '@parasolui/ui/actions'
 	import { createTheme, themeAction } from '@parasolui/ui/theme.svelte'
@@ -131,6 +132,14 @@
 			{#if store.problems.length}
 				<Notice tone="warn" variant="bar" icon="lucide:triangle-alert">
 					The data doesn’t match its manifest ({DATA}/manifest.json): {store.problems.join('; ')}
+				</Notice>
+			{/if}
+			{#if Object.keys(store.unavailable).length}
+				<Notice tone="warn" variant="bar" icon="lucide:triangle-alert">
+					Couldn’t load {Object.entries(store.unavailable)
+						.map(([key, why]) => `${key} (${why})`)
+						.join('; ')}.
+					{#snippet action()}<Button size="sm" variant="outline" onclick={() => store.retry()}>Try again</Button>{/snippet}
 				</Notice>
 			{/if}
 			{#key page.slug}

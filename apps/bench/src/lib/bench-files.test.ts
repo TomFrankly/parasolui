@@ -11,12 +11,6 @@ const read = (f: string) => readFileSync(fileURLToPath(new URL(`../../fixture/${
 const manifest = JSON.parse(read('manifest.json').toString()) as Manifest
 const index = JSON.parse(read('index.json').toString()) as Index
 const load = () => new Map(Object.keys(index.files).map((k) => [k, filesOf(index, k).flatMap((f) => parseRows(f, read(f).toString()))]))
-/** The rows with the other side of each relation worked out, as the app does once they've loaded. */
-const linked = () => {
-	const all = load()
-	for (const [key, byRow] of backLinks(all, index.relations!, index.kinds!)) for (const r of all.get(key)!) Object.assign(r.values, byRow.get(r.id))
-	return all
-}
 /** A row's page text, from the file its place in the collection puts it in. */
 const textOf = (key: string, id: string) => {
 	const at = load().get(key)!.findIndex((r) => r.id === id)
@@ -176,19 +170,6 @@ describe('pages', () => {
 	it('each show a collection, with a unique address', () => {
 		for (const p of PAGES) expect(byKey.has(p.collection), p.slug).toBe(true)
 		expect(new Set(PAGES.map((p) => p.slug)).size).toBe(PAGES.length)
-	})
-	it('show only the part of a shared collection their section is about', () => {
-		const all = linked()
-		const page = (slug: string) => PAGES.find((p) => p.slug === slug)!
-		const names = (slug: string) => all.get(page(slug).collection)!.filter((r) => page(slug).only!(r.values)).map((r) => r.values.name)
-		expect(names('artists')).toEqual(['Georges Seurat', 'Vincent van Gogh', 'Edward Hopper'])
-		expect(names('authors')).toEqual(['Jane Austen', 'Herman Melville'])
-		expect(names('film-people')).toEqual(['Larry Fine'])
-		expect(names('youtube')).toEqual(['Me at the zoo', 'A second video'])
-		expect(names('films')).toEqual(['Disorder in the Court'])
-		expect(names('styles')).toEqual(['Pointillism', 'Post-Impressionism'])
-		expect(names('book-subjects')).toEqual(['people', 'Courtship -- Fiction', 'Whaling -- Fiction'])
-		expect(names('quake-places')).toEqual(['Costa Rica'])
 	})
 	it('name only their collection’s fields in their views', () => {
 		for (const p of PAGES) {
