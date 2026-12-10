@@ -50,6 +50,7 @@
 	import { bindingKeys, inField, matchesKey } from '../actions'
 	import { isMacOs } from '../shortcut-keys'
 	import { shellRemembers } from './shell-remember'
+	import { fixedFrameOf, toFixedFrame } from '../fixedFrame'
 
 	let {
 		mode = $bindable('open'),
@@ -269,7 +270,12 @@
 			playFlip(before.places, { duration, easing: EASE_IN, axis: 'x', hold })
 		} else {
 			const ghost = before.ghost
-			ghost.style.cssText = `position:fixed;z-index:50;margin:0;pointer-events:none;left:${before.left}px;top:${before.top}px;width:${before.width}px;height:${before.height}px;`
+			// The rect is in viewport pixels; an embedder's transform or containment moves what a fixed
+			// element is placed against, so the copy goes where the nav was within that frame.
+			const frame = fixedFrameOf(nav.parentElement)
+			const at = toFixedFrame(frame, { left: before.left, top: before.top })
+			const k = frame.scale
+			ghost.style.cssText = `position:fixed;z-index:50;margin:0;pointer-events:none;left:${at.left}px;top:${at.top}px;width:${before.width / k}px;height:${before.height / k}px;`
 			// Before the nav, so the nav stays the main area's neighbour (look.css reads `.parasol-sidebar + main`).
 			nav.before(ghost)
 			// A clone starts scrolled to the top: put it where the list was.
@@ -280,7 +286,7 @@
 			// Window, glass) shows the rail's icons through the copy's labels.
 			const shown = nav
 			shown.style.visibility = 'hidden'
-			const hide = ghost.animate([{ clipPath: 'inset(0 0 0 0)' }, { clipPath: `inset(0 ${-delta}px 0 0)` }], { duration, easing: resolveEasing(nav, EASE_OUT) })
+			const hide = ghost.animate([{ clipPath: 'inset(0 0 0 0)' }, { clipPath: `inset(0 ${-delta / k}px 0 0)` }], { duration, easing: resolveEasing(nav, EASE_OUT) })
 			const done = () => {
 				ghost.remove()
 				shown.style.visibility = ''

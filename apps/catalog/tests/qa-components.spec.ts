@@ -161,6 +161,34 @@ const listGaps = (page: Page) =>
 		}
 	})
 
+test.describe('Sidebar', () => {
+	test('collapsing inside an offset contain: strict box draws its closing copy over the sidebar', async ({ page }) => {
+		await page.goto('/#/solo/part:sidebar')
+		const nav = page.getByRole('navigation', { name: 'Example sidebar' })
+		await nav.waitFor()
+		const { open, ghost } = await nav.evaluate(async (el) => {
+			// An embedder's box: offset on the page and a containing block for fixed elements.
+			const box = el.parentElement!
+			const r = box.getBoundingClientRect()
+			Object.assign(box.style, { contain: 'strict', width: `${r.width}px`, height: `${r.height}px`, marginLeft: '120px', marginTop: '80px' })
+			const open = el.getBoundingClientRect().toJSON()
+			const seen = new Promise<DOMRect>((resolve) => {
+				new MutationObserver((records, mo) => {
+					for (const node of records.flatMap((m) => [...m.addedNodes])) {
+						if (node instanceof HTMLElement && node.matches('.parasol-sidebar[inert]')) {
+							mo.disconnect()
+							resolve(node.getBoundingClientRect())
+						}
+					}
+				}).observe(box, { childList: true })
+			})
+			el.querySelector<HTMLElement>('.parasol-sidebar-toggle')!.click()
+			return { open, ghost: (await seen).toJSON() }
+		})
+		for (const k of ['left', 'top', 'width', 'height'] as const) expect(ghost[k]).toBeCloseTo(open[k], 0)
+	})
+})
+
 test.describe('ListPane', () => {
 	test('a sidebar starts its rows on the same step as a list column beside it', async ({ page }) => {
 		await page.goto('/#/part/button')
