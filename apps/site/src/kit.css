@@ -1,0 +1,6 @@
+/* The kit's styles, for the demo apps. Loaded with the first demo, never with the page's text. */
+@import 'tailwindcss' source('.');
+@import '@parasolui/ui/styles/parasol.css';
+@import '@parasolui/views/styles/views.css';
+@import '@parasolui/editor/styles/editor.css';
+@source not './**/*.test.ts';

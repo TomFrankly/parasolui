@@ -1,0 +1,16 @@
+{
+	"name": "site",
+	"private": true,
+	"version": "0.1.0",
+	"description": "Parasol UI's landing page: what the kit is, with a working app in the hero.",
+	"type": "module",
+	"scripts": {
+		"dev": "vite",
+		"build": "vite build"
+	},
+	"dependencies": {
+		"@parasolui/tokens": "*",
+		"@parasolui/ui": "*",
+		"@parasolui/views": "*"
+	}
+}

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Parasol UI</title>
+		<style>
+			body { margin: 0; font-family: system-ui, sans-serif; background: #fafaf9; color: #1c1917; }
+			main { max-width: 1120px; margin: 0 auto; padding: 64px 24px; }
+			h1 { font-size: 56px; line-height: 1.05; margin: 0 0 16px; letter-spacing: -0.02em; }
+			p { font-size: 20px; max-width: 40em; color: #57534e; }
+			.frame { margin-top: 40px; height: 640px; border: 1px solid #e7e5e4; border-radius: 12px; overflow: hidden; position: relative; background: #fff; display: flex; }
+			@media (max-width: 640px) { h1 { font-size: 36px } .frame { height: 520px } }
+		</style>
+	</head>
+	<body>
+		<main>
+			<h1>Build Notion-style apps on your own data</h1>
+			<p>Parasol UI is a front end for tables, boards, galleries and pages over static files, an API, SQLite or a sync engine.</p>
+			<div class="frame" id="hero"></div>
+		</main>
+		<script type="module" src="./src/main.ts"></script>
+	</body>
+</html>
