@@ -126,6 +126,7 @@
 		"./styles/app.css": "./styles/app.css",
 		"./styles/scrollbars.css": "./styles/scrollbars.css",
 		"./styles/print.css": "./styles/print.css",
+		"./styles/font.css": "./styles/font.css",
 		"./icons/base.json": "./assets/icons/base.json"
 	},
 	"imports": {
