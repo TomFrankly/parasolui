@@ -112,3 +112,24 @@ export async function groupHeadProblems(page: Page) {
 		[GROUP_HEADS, GROUP_COUNT],
 	)
 }
+
+/** Counts the frames, until the returned stop(), in which no picture matching `selector` is painted. */
+export async function countBlankFrames(page: Page, selector: string) {
+	await page.evaluate((pictures) => {
+		const tally = { all: 0, blank: 0, on: true }
+		;(window as unknown as { blankFrames: typeof tally }).blankFrames = tally
+		const frame = () => {
+			const shown = [...document.querySelectorAll<HTMLImageElement>(pictures)]
+			tally.all++
+			if (!shown.some((img) => img.complete && img.naturalWidth > 0)) tally.blank++
+			if (tally.on) requestAnimationFrame(frame)
+		}
+		requestAnimationFrame(frame)
+	}, selector)
+	return () =>
+		page.evaluate(() => {
+			const tally = (window as unknown as { blankFrames: { all: number; blank: number; on: boolean } }).blankFrames
+			tally.on = false
+			return { all: tally.all, blank: tally.blank }
+		})
+}
