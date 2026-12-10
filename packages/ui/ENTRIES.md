@@ -1698,4 +1698,6 @@ Anything else in the package is private and can move.
 
 ## `@parasolui/ui/styles/print.css` (file)
 
+## `@parasolui/ui/styles/font.css` (file)
+
 ## `@parasolui/ui/icons/base.json` (file)
