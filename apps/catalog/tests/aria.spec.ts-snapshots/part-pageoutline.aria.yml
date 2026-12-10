@@ -1,0 +1,34 @@
+- main:
+  - region "With sections":
+    - paragraph: With sections
+    - list:
+      - listitem:
+        - button "Getting started"
+        - button "Drill into Getting started"
+      - listitem:
+        - button "Install"
+        - button "Drill into Install"
+      - listitem:
+        - button "First page"
+        - button "Drill into First page"
+      - listitem:
+        - button "Writing"
+        - button "Drill into Writing"
+      - listitem:
+        - button "Headings"
+        - button "Drill into Headings"
+    - paragraph: "Showing: Whole page"
+  - region "Without sections":
+    - paragraph: Without sections
+    - list:
+      - listitem:
+        - button "Getting started"
+      - listitem:
+        - button "Install"
+      - listitem:
+        - button "First page"
+      - listitem:
+        - button "Writing"
+      - listitem:
+        - button "Headings"
+  - paragraph: "Went to: nothing yet"

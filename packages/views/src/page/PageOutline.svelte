@@ -5,6 +5,9 @@
   drill-in button (Bifocal's: an expand icon at the row's end, 12 px in a 20 px button); on the
   shown section's own heading it stays, as a collapse icon that shows the whole page again.
 
+  Sections are the host's to offer: without `ondrill` the outline is a plain list of headings, each
+  going there on a click, with no drill-in button (and ⌘-click going there too).
+
   It's only the list: the host reads the page's headings (@parasolui/editor's pageHeadings, from the
   editor's document, so a heading a section hides is still listed) and keeps which one is shown.
 -->
@@ -27,8 +30,8 @@
 		active?: number
 		/** Go to heading `index` (the whole page shows). */
 		onjump: (index: number) => void
-		/** Show heading `index`'s section, or the whole page (-1). */
-		ondrill: (index: number) => void
+		/** Show heading `index`'s section, or the whole page (-1). Without it there are no sections: no drill-in button. */
+		ondrill?: (index: number) => void
 		/** Shown when the page has no headings. */
 		empty?: string
 		'data-testid'?: string
@@ -37,31 +40,34 @@
 	const top = $derived(headings.reduce((m, h) => Math.min(m, h.level), Infinity))
 
 	function pick(i: number, e: MouseEvent) {
-		if (e.metaKey || e.ctrlKey) ondrill(i === active ? -1 : i)
+		if (!ondrill) onjump(i)
+		else if (e.metaKey || e.ctrlKey) ondrill(i === active ? -1 : i)
 		else if (active >= 0) ondrill(i)
 		else onjump(i)
 	}
 </script>
 
 {#if headings.length}
-	<ol class="dv-outline" data-testid={testid}>
+	<ol class="dv-outline" class:drills={!!ondrill} data-testid={testid}>
 		{#each headings as h, i (i)}
 			{@const here = i === active}
 			<li class="dv-outline-row" class:here style:--dv-outline-depth={h.level - top}>
 				<Button variant="ghost" size="sm" class="dv-outline-go" aria-current={here ? 'location' : undefined} onclick={(e: MouseEvent) => pick(i, e)} data-testid="page-outline-item">
 					<span class="dv-outline-text">{h.text || 'Untitled'}</span>
 				</Button>
-				<Button
-					variant="ghost"
-					size="icon-xs"
-					class="dv-outline-drill"
-					aria-label={here ? 'Show whole page' : `Drill into ${h.text || 'heading'}`}
-					onclick={() => ondrill(here ? -1 : i)}
-					data-testid="page-outline-drill"
-					{@attach shellTooltip({ text: here ? 'Show whole page' : 'Drill into heading' })}
-				>
-					<ParasolIcon name={here ? 'lucide:minimize-2' : 'lucide:maximize-2'} />
-				</Button>
+				{#if ondrill}
+					<Button
+						variant="ghost"
+						size="icon-xs"
+						class="dv-outline-drill"
+						aria-label={here ? 'Show whole page' : `Drill into ${h.text || 'heading'}`}
+						onclick={() => ondrill(here ? -1 : i)}
+						data-testid="page-outline-drill"
+						{@attach shellTooltip({ text: here ? 'Show whole page' : 'Drill into heading' })}
+					>
+						<ParasolIcon name={here ? 'lucide:minimize-2' : 'lucide:maximize-2'} />
+					</Button>
+				{/if}
 			</li>
 		{/each}
 	</ol>
@@ -85,9 +91,13 @@
 		min-width: 0;
 		justify-content: flex-start;
 		/* 12 px a level, as the table of contents. */
-		padding-inline: calc(var(--dv-outline-depth) * var(--parasol-space-3) + var(--parasol-space-2)) var(--parasol-space-6);
+		padding-inline: calc(var(--dv-outline-depth) * var(--parasol-space-3) + var(--parasol-space-2)) var(--parasol-space-2);
 		font-weight: 400;
 		color: var(--muted-foreground);
+	}
+	/* Room at the row's end for the drill-in button, when there is one. */
+	.drills .dv-outline-row :global(.dv-outline-go) {
+		padding-inline-end: var(--parasol-space-6);
 	}
 	.dv-outline-row :global(.dv-outline-go:hover),
 	.dv-outline-row.here :global(.dv-outline-go) {

@@ -162,11 +162,31 @@ const listGaps = (page: Page) =>
 	})
 
 test.describe('ListPane', () => {
+	test('a sidebar starts its rows on the same step as a list column beside it', async ({ page }) => {
+		await page.goto('/#/part/button')
+		await page.locator('.parasol-sidebar-body').first().waitFor()
+		await page.locator('.parasol-list').first().waitFor()
+		const [sidebar, list] = await page.evaluate(() => ['.parasol-sidebar-body', '.parasol-list'].map((s) => getComputedStyle(document.querySelector(s)!).paddingTop))
+		expect(parseFloat(list)).toBeGreaterThan(0)
+		expect(sidebar).toBe(list)
+	})
 	test('a list under a header keeps a space above its first row', async ({ page }) => {
 		await page.goto('/#/solo/part:listheader')
 		const gaps = await listGaps(page)
 		expect(gaps.pad).toBeGreaterThan(0)
 		expect(gaps.above).toBeGreaterThanOrEqual(gaps.pad - 0.5)
+	})
+	test('a search field over a list is as far from the first row as from the top of its row', async ({ page }) => {
+		await page.goto('/#/solo/part:listpane')
+		const solo = page.getByTestId('solo')
+		await solo.getByRole('option').first().waitFor()
+		const { gap, above } = await solo.evaluate((root) => {
+			const row = root.querySelector('.parasol-search-row')!
+			const field = row.querySelector('.parasol-search')!.getBoundingClientRect()
+			const first = root.querySelector('[role="option"]')!.getBoundingClientRect()
+			return { gap: first.top - field.bottom, above: field.top - row.getBoundingClientRect().top }
+		})
+		expect(gap).toBeCloseTo(above, 0)
 	})
 	test('End scrolls a windowed list to its last row and the space below it; Home back to the first', async ({ page }) => {
 		await page.goto('/#/solo/part:listpane')

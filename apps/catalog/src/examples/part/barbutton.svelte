@@ -1,4 +1,4 @@
-<!-- BarButton in a bar of your own: fitBar measures the bar and provideBarStep hands its step to the kit parts in it, which step down on their own (rule 58). -->
+<!-- BarButton in a bar of your own: fitBar measures the bar and provideBarStep hands its step to the kit parts in it, which step down on their own (rule 58). New row's `keys` show as key caps in its tooltip. -->
 <script module lang="ts">
 	export const also = ['part:bar-step']
 </script>
@@ -7,6 +7,8 @@
 	import { BAR_STEPS, BarButton, SegmentedControl, provideBarStep } from '@parasolui/ui/desktop'
 	import { fitBar } from '@parasolui/ui/toolbar'
 	import { Slider } from '@parasolui/ui/slider'
+	import { bindingKeys } from '@parasolui/ui/actions'
+	import { isMacOs } from '@parasolui/ui/shortcut-keys'
 
 	let width = $state(520)
 	let step = $state(0)
@@ -25,7 +27,7 @@
 		<SegmentedControl label="Layout" bind:value={mode} options={MODES} />
 		<BarButton icon="lucide:list-filter" label="Filter rows" short="Filter" />
 		<BarButton icon="lucide:link" label="Copy link" short="Link" />
-		<BarButton icon="lucide:plus" label="New row" short="New" variant="default" primary class="ms-auto" />
+		<BarButton icon="lucide:plus" label="New row" short="New" keys={bindingKeys('Mod+Alt+N', isMacOs())} variant="default" primary class="ms-auto" />
 	</div>
 	<p class="text-label text-muted-foreground">{width}px wide: {FORMS[step]}</p>
 </div>
