@@ -1,6 +1,7 @@
 import type { Choice, Field, ViewConfig } from '@parasolui/views/core'
 import { groupBy, makeView } from '@parasolui/views/core'
 import type { IconName } from '@parasolui/ui/icon'
+import { HUES, type Hue } from '@parasolui/tokens/hues'
 
 export type BenchField = Field
 
@@ -610,12 +611,25 @@ export const PAGES: Page[] = [
 
 export const bySlug = new Map(PAGES.map((p) => [p.slug, p]))
 
-/** A choice field's options: every value its rows hold, in order. */
+/** The hues an option can take: every one but gray and the near-grays, which read as no color. */
+const OPTION_HUES: Hue[] = HUES.filter((h) => h !== 'gray' && h !== 'slate' && h !== 'brown')
+/**
+ * An option's hue, worked out from its id alone, so it is the same in every dataset and on every
+ * load. The same sum as `hueOf` in @parasolui/views (a tag's color on a row's page), which this file
+ * can't import: it runs in Node too, where that entry point's components don't load.
+ */
+export function optionHue(id: string): Hue {
+	let h = 0
+	for (const c of id.toLowerCase()) h = (h * 31 + c.charCodeAt(0)) >>> 0
+	return OPTION_HUES[h % OPTION_HUES.length]
+}
+
+/** A choice field's options: every value its rows hold, in order, each in its own hue (`optionHue`). */
 export function choicesOf(rows: { values: Record<string, unknown> }[], f: Field): Choice[] {
 	const seen = new Set<string>()
 	for (const r of rows) {
 		const v = r.values[f.id]
 		for (const x of Array.isArray(v) ? v : v == null || v === '' ? [] : [v]) seen.add(String(x))
 	}
-	return [...seen].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).map((id) => ({ id, label: id }))
+	return [...seen].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).map((id) => ({ id, label: id, hue: optionHue(id) }))
 }
