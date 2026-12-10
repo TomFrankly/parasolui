@@ -16,6 +16,9 @@ opens a command bar with every command, every folder and every note. Its content
 - **Tabs.** A click on a note opens it in the open tab; Open in New Tab (the note's right-click
   menu, ⌘K), ⌘-click or a middle-click opens another. The tab bar shows from two tabs on. Closing
   the last tab leaves no note open.
+- **The left panes.** Expand Note, first in the note's bar, puts the sidebar and the notes list away
+  and Collapse Note brings back the ones that showed. Each pane also hides from its own header, and
+  ⌘1, ⌘2 and ⌘3 show all three columns, the notes list and the editor, or the editor only.
 - **The note's bar.** Where the note sits (each folder from the top, then the note; a folder in it
   is a link to that folder), then the ⋯ menu and, while the headings pane is shut, the button that
   opens it.
@@ -118,7 +121,8 @@ folder icon, so older saved copies and seeds load as they are):
 
 They work only while the demo has focus or was the last thing clicked, so they never take keys
 from the rest of the page. ⌘K command bar, ⌥⌘N New Note, ⌥⇧⌘N New Folder, ⇧⌘\ Show or Hide
-Headings, ⌘\ Show or Hide Sidebar, ⌘, Settings, ⇧⌘M Focus Mode, ⌥⌘E Hemingway Mode, ⌥⌘P Paper
+Headings, ⌘\ Show or Hide Sidebar, ⌥⌘\ Show or Hide Notes List, ⌥⇧⌘\ Expand or Collapse Note, ⌘1 ⌘2 ⌘3
+the layouts, ⌘, Settings, ⇧⌘M Focus Mode, ⌥⌘E Hemingway Mode, ⌥⌘P Paper
 Mode. In the sidebar, ↑ ↓ move between folders, → opens a closed folder that holds others and
 otherwise goes to the notes (as Enter does), ← closes an open folder or goes up to its parent, F2
 renames; ← in the notes goes back to the folder.

@@ -29,7 +29,7 @@
 		type ShellTip,
 		type SidebarMode,
 	} from '@parasolui/ui/desktop'
-	import { ActionRegistry, bindingKeys, type Item } from '@parasolui/ui/actions'
+	import { ActionRegistry, bindingKeys, matchesKey, type Item } from '@parasolui/ui/actions'
 	import { isMacOs } from '@parasolui/ui/shortcut-keys'
 	import { themeAction } from '@parasolui/ui/theme'
 	import { ThemeMenu } from '@parasolui/ui/theme-picker'
@@ -219,6 +219,36 @@
 			}
 		},
 	})
+	// The left panes. Expand Note (Evernote's) puts both away and brings back the ones that showed;
+	// each pane also hides from its own header, and ⌘1–3 pick a layout (Ulysses').
+	const sidebarShown = $derived(sidebarMode === 'open')
+	const expanded = $derived(!sidebarShown && !notesOpen)
+	const layout = $derived(sidebarShown && notesOpen ? 3 : notesOpen ? 2 : sidebarShown ? 0 : 1)
+	let leftWas: { sidebar: boolean; notes: boolean } | null = null
+	function setLayout(sidebar: boolean, notes: boolean) {
+		sidebarMode = sidebar ? 'open' : 'hidden'
+		notesOpen = notes
+		leftWas = null
+	}
+	function toggleExpand() {
+		if (expanded) {
+			const was = leftWas ?? { sidebar: true, notes: true }
+			setLayout(was.sidebar, was.notes)
+		} else {
+			const was = { sidebar: sidebarShown, notes: notesOpen }
+			setLayout(false, false)
+			leftWas = was
+		}
+	}
+	const LAYOUT_KEYS = ['Mod+1', 'Mod+2', 'Mod+3']
+	/** ⌘1–3 stay the demo's while their layout is already showing (its command is off), not the browser's tabs. */
+	function layoutKey(e: KeyboardEvent) {
+		if (!phone && LAYOUT_KEYS.some((k) => matchesKey(k, e))) e.preventDefault()
+	}
+	function demoKey(e: KeyboardEvent) {
+		if (!commands.handleKey(e)) layoutKey(e)
+	}
+
 	const paperOn = $derived(!!note && writingModes.on(note.id, 'paper'))
 	const hemingwayOn = $derived(!!note && writingModes.on(note.id, 'hemingway'))
 	const MODE_KEYS = { focus: 'Mod+Shift+M', hemingway: 'Mod+Alt+E', paper: 'Mod+Alt+P' }
@@ -554,6 +584,20 @@
 			enabled: () => !phone,
 			run: () => (notesOpen = !notesOpen),
 		},
+		{
+			id: 'view.expand',
+			label: 'Expand or Collapse Note',
+			labelNow: () => (expanded ? 'Collapse Note' : 'Expand Note'),
+			group: 'View',
+			icon: 'lucide:expand',
+			keys: ['Mod+Alt+Shift+\\'],
+			inFields: true,
+			enabled: () => !phone,
+			run: toggleExpand,
+		},
+		{ id: 'view.layout3', label: 'Show Sidebar, Notes List and Editor', group: 'View', icon: 'lucide:columns-3', keys: [LAYOUT_KEYS[0]], inFields: true, enabled: () => !phone && layout !== 3, run: () => setLayout(true, true) },
+		{ id: 'view.layout2', label: 'Show Notes List and Editor', group: 'View', icon: 'lucide:columns-2', keys: [LAYOUT_KEYS[1]], inFields: true, enabled: () => !phone && layout !== 2, run: () => setLayout(false, true) },
+		{ id: 'view.layout1', label: 'Show Editor Only', group: 'View', icon: 'lucide:square', keys: [LAYOUT_KEYS[2]], inFields: true, enabled: () => !phone && layout !== 1, run: () => setLayout(false, false) },
 		themeAction(theme, () => (paletteAt = 'theme.set')),
 		{ id: 'app.settings', label: 'Settings', group: 'App', icon: 'lucide:settings', keys: ['Mod+,'], inFields: true, run: () => (settingsOpen = true) },
 		...settingsActions(SETTINGS_PAGES, (id) => ((settingsPage = id), (settingsOpen = true))),
@@ -582,7 +626,7 @@
 		if (!el) return
 		const touched = (e: Event) => (mine = el.contains(e.target as Node))
 		const pageKey = (e: KeyboardEvent) => {
-			if (mine && (e.target === document.body || e.target === document.documentElement)) commands.handleKey(e)
+			if (mine && (e.target === document.body || e.target === document.documentElement)) demoKey(e)
 		}
 		window.addEventListener('pointerdown', touched, true)
 		window.addEventListener('focusin', touched, true)
@@ -607,7 +651,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="flex min-h-0 min-w-0 flex-1" bind:this={root} bind:clientWidth={width} onkeydown={(e) => commands.handleKey(e)} data-notes-demo>
+<div class="flex min-h-0 min-w-0 flex-1" bind:this={root} bind:clientWidth={width} onkeydown={demoKey} data-notes-demo>
 	<DesktopShell skipLink={false}>
 		{#snippet sidebar()}
 			{#if width && phone}
@@ -767,7 +811,7 @@
 		<ListHeader title={folder?.name || 'Notes'} count={folder ? String(notes.length) : undefined} onmenu={phone ? () => (drawer = true) : undefined}>
 			{#snippet leading()}
 				<span class="notes-lead">
-					{#if notesOpen}{@render showSidebar()}{/if}
+					{@render showSidebar()}
 					{#if folder}
 						<span class="notes-header-icon" style={tileStyle(folder)}>
 							<EditableIcon value={iconFor(folder)} bind:open={headerIconOpen} label="Folder icon" tip="Change Icon" onchange={(icon) => folder && store.setIcon(folder.id, icon)} data-testid="notes-header-icon" />
@@ -778,6 +822,9 @@
 			{#snippet actions()}
 				<Button variant="ghost" size="icon-sm" aria-label="New Note" disabled={!folder} onclick={run('note.new')} data-testid="notes-new-note" {@attach shellTooltip(tip('note.new'))}>
 					<ParasolIcon name="lucide:file-plus" class="size-4" />
+				</Button>
+				<Button variant="ghost" size="icon-sm" aria-label="Hide Notes List" onclick={run('view.notes')} data-testid="notes-list-hide" {@attach shellTooltip(tip('view.notes'))}>
+					<ParasolIcon name="lucide:panel-left-close" class="size-4" />
 				</Button>
 			{/snippet}
 		</ListHeader>
@@ -820,10 +867,9 @@
 
 {#snippet pageBar()}
 	{#if !phone && !writingModes.focus}
-		<!-- With the notes list hidden, the sidebar's button moves here, before the list's. -->
-		{#if !notesOpen}{@render showSidebar()}{/if}
-		<Button variant="ghost" size="icon-sm" aria-label={commands.labelOf('view.notes')} onclick={run('view.notes')} data-testid="notes-list-toggle" {@attach shellTooltip(tip('view.notes'))}>
-			<ParasolIcon name="lucide:panel-left" class="size-4" />
+		<!-- The one left-pane control here: the panes' own buttons are in their headers. -->
+		<Button variant="ghost" size="icon-sm" aria-label={commands.labelOf('view.expand')} onclick={run('view.expand')} data-testid="notes-expand" {@attach shellTooltip(tip('view.expand'))}>
+			<ParasolIcon name={expanded ? 'lucide:minimize-2' : 'lucide:expand'} class="size-4" />
 		</Button>
 	{/if}
 	{#if phone}{@render back(folder?.name || 'Notes', 'notes')}{/if}
