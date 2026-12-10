@@ -119,6 +119,11 @@
 		return el instanceof HTMLElement ? el : null
 	}
 
+	function returnTarget() {
+		const target = returnFocus?.()
+		return target instanceof HTMLElement ? target : null
+	}
+
 	function closeAutoFocus(event: Event) {
 		releaseModalRoom(ref)
 		onCloseAutoFocus?.(event)
@@ -220,7 +225,7 @@
 				{@attach growCard ? kitHost().dialogRoom?.() : undefined}
 				{@attach dialogKeys(mac)}
 				{@attach modalRoom()}
-				{@attach restoreFocusOnClose()}
+				{@attach restoreFocusOnClose({ opener: returnTarget })}
 				onInteractOutside={interactOutside}
 				onCloseAutoFocus={closeAutoFocus}
 				onOpenAutoFocus={openAutoFocus}

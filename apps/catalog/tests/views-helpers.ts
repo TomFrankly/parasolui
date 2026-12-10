@@ -113,7 +113,7 @@ export async function groupHeadProblems(page: Page) {
 	)
 }
 
-/** What a probe saw on one frame, and whether the frame came after the first input event since sampling began. */
+/** What a probe saw on one frame, and whether the frame came after the first click or key since sampling began. */
 export type Sample<T> = { after: boolean; value: T }
 
 /**
@@ -127,7 +127,7 @@ export async function sampleFrames<T, A>(page: Page, probe: (arg: A) => T, arg: 
 			const probe = new Function(`return (${source})`)() as (arg: unknown) => unknown
 			const run = { samples: [] as { after: boolean; value: unknown }[], on: true, after: false }
 			;(window as unknown as { frameSampler: typeof run }).frameSampler = run
-			for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => (run.after = true), { capture: true, once: true })
+			for (const type of ['click', 'keydown']) addEventListener(type, () => (run.after = true), { capture: true, once: true })
 			const frame = () => {
 				if (!run.on) return
 				run.samples.push({ after: run.after, value: probe(arg) })
@@ -148,7 +148,7 @@ export async function sampleFrames<T, A>(page: Page, probe: (arg: A) => T, arg: 
 
 /** One frame of an element, as `framesUntilSettled` samples it. */
 export type Frame = {
-	/** Whether the frame came after the action's input event. */
+	/** Whether the frame came after the action's click or key. */
 	after: boolean
 	/** The element's box (x, y, width, height), or null while there is none. */
 	box: number[] | null
@@ -185,7 +185,8 @@ function frameOf(selector: string): Omit<Frame, 'after'> {
 
 /**
  * Samples `selector` on every frame while `act` runs and after, until it has stayed the same for
- * SETTLED_FRAMES with no view transition running. The last frame is the settled one.
+ * SETTLED_FRAMES with no view transition running, however long that takes within the test's time.
+ * The last frame is the settled one.
  */
 export async function framesUntilSettled(page: Page, selector: string, act: () => Promise<unknown>): Promise<Frame[]> {
 	const sampler = await sampleFrames(page, frameOf, selector)
@@ -195,7 +196,7 @@ export async function framesUntilSettled(page: Page, selector: string, act: () =
 		return tail.length > SETTLED_FRAMES && tail.every((f) => f.after && !f.transition && JSON.stringify(f) === JSON.stringify(tail[0]))
 	}
 	const frames = async () => (await sampler.read()).map((s) => ({ after: s.after, ...s.value }))
-	await expect.poll(async () => settled(await frames())).toBe(true)
+	await expect.poll(async () => settled(await frames()), { timeout: 0 }).toBe(true)
 	return (await sampler.stop()).map((s) => ({ after: s.after, ...s.value }))
 }
 

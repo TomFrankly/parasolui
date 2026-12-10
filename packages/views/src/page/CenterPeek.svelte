@@ -31,7 +31,7 @@
 <!-- Mounted only while open, as the full page is: the dialog's own close waits a frame for its exit animation. -->
 {#if open && vm.opened}{@const id = vm.opened}
 	<Dialog.Root open onOpenChange={(o) => !o && vm.close()}>
-		<Dialog.Content onEscapeKeydown={esc.onEscapeKeydown} look="surface" size="lg" growCard={false} motionMs={0} showCloseButton={false} class="dv-center-peek" data-dv-page={pageKey} aria-label={vm.title(id) || 'Untitled'} data-testid="center-peek">
+		<Dialog.Content onEscapeKeydown={esc.onEscapeKeydown} returnFocus={() => vm.root} look="surface" size="lg" growCard={false} motionMs={0} showCloseButton={false} class="dv-center-peek" data-dv-page={pageKey} aria-label={vm.title(id) || 'Untitled'} data-testid="center-peek">
 			<!-- The page inside hears an Escape first; this box tells the dialog whether it took one (parts/inner-escape). -->
 			<div style="display: contents" {@attach esc.attach}>
 				{#key id}{@render children(id)}{/key}
