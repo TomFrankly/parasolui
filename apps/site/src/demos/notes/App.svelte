@@ -543,6 +543,17 @@
 			enabled: () => !phone,
 			run: () => (sidebarMode = sidebarMode === 'open' ? 'hidden' : 'open'),
 		},
+		{
+			id: 'view.notes',
+			label: 'Show or Hide Notes List',
+			labelNow: () => (notesOpen ? 'Hide Notes List' : 'Show Notes List'),
+			group: 'View',
+			icon: 'lucide:columns-2',
+			keys: ['Mod+Alt+\\'],
+			inFields: true,
+			enabled: () => !phone,
+			run: () => (notesOpen = !notesOpen),
+		},
 		themeAction(theme, () => (paletteAt = 'theme.set')),
 		{ id: 'app.settings', label: 'Settings', group: 'App', icon: 'lucide:settings', keys: ['Mod+,'], inFields: true, run: () => (settingsOpen = true) },
 		...settingsActions(SETTINGS_PAGES, (id) => ((settingsPage = id), (settingsOpen = true))),
@@ -753,13 +764,16 @@
 
 {#snippet notesPane()}
 	<section class="flex h-full min-h-0 min-w-0 flex-1 flex-col" aria-label="Notes">
-		<ListHeader title={folder?.name || 'Notes'} count={folder ? String(notes.length) : undefined} sidebarToggle={!phone} onmenu={phone ? () => (drawer = true) : undefined}>
+		<ListHeader title={folder?.name || 'Notes'} count={folder ? String(notes.length) : undefined} onmenu={phone ? () => (drawer = true) : undefined}>
 			{#snippet leading()}
-				{#if folder}
-					<span class="notes-header-icon" style={tileStyle(folder)}>
-						<EditableIcon value={iconFor(folder)} bind:open={headerIconOpen} label="Folder icon" tip="Change Icon" onchange={(icon) => folder && store.setIcon(folder.id, icon)} data-testid="notes-header-icon" />
-					</span>
-				{/if}
+				<span class="notes-lead">
+					{#if notesOpen}{@render showSidebar()}{/if}
+					{#if folder}
+						<span class="notes-header-icon" style={tileStyle(folder)}>
+							<EditableIcon value={iconFor(folder)} bind:open={headerIconOpen} label="Folder icon" tip="Change Icon" onchange={(icon) => folder && store.setIcon(folder.id, icon)} data-testid="notes-header-icon" />
+						</span>
+					{/if}
+				</span>
 			{/snippet}
 			{#snippet actions()}
 				<Button variant="ghost" size="icon-sm" aria-label="New Note" disabled={!folder} onclick={run('note.new')} data-testid="notes-new-note" {@attach shellTooltip(tip('note.new'))}>
@@ -795,7 +809,23 @@
 	</section>
 {/snippet}
 
+<!-- Show Sidebar while it's hidden: the bars' own icon button (the kit's SidebarToggle is a size larger). -->
+{#snippet showSidebar()}
+	{#if !phone && sidebarMode !== 'open' && !writingModes.focus}
+		<Button variant="ghost" size="icon-sm" aria-label="Show Sidebar" onclick={run('view.sidebar')} data-testid="notes-show-sidebar" {@attach shellTooltip(tip('view.sidebar'))}>
+			<ParasolIcon name="lucide:panel-left" class="size-4" />
+		</Button>
+	{/if}
+{/snippet}
+
 {#snippet pageBar()}
+	{#if !phone && !writingModes.focus}
+		<!-- With the notes list hidden, the sidebar's button moves here, before the list's. -->
+		{#if !notesOpen}{@render showSidebar()}{/if}
+		<Button variant="ghost" size="icon-sm" aria-label={commands.labelOf('view.notes')} onclick={run('view.notes')} data-testid="notes-list-toggle" {@attach shellTooltip(tip('view.notes'))}>
+			<ParasolIcon name="lucide:columns-2" class="size-4" />
+		</Button>
+	{/if}
 	{#if phone}{@render back(folder?.name || 'Notes', 'notes')}{/if}
 	<div class="notes-crumbs">
 		{#if note}<Breadcrumbs items={crumbs} onnavigate={crumbTo} label="Note's place" testid="notes-crumbs" />{/if}
@@ -858,7 +888,7 @@
 			<!-- The pane's one tab, as a writing app's side pane: its icon, chosen. -->
 			<Tabs value="headings">
 				<TabsList aria-label="Side pane">
-					<TabsTrigger value="headings" aria-label="Headings" data-testid="notes-headings-tab" {@attach shellTooltip('Headings')}>
+					<TabsTrigger value="headings" class="size-7 flex-none px-0" aria-label="Headings" data-testid="notes-headings-tab" {@attach shellTooltip('Headings')}>
 						<ParasolIcon name="lucide:list" class="size-4" />
 					</TabsTrigger>
 				</TabsList>
@@ -916,18 +946,31 @@
 	:global([data-notes-demo] .notes-folder-row > .parasol-sidebar-icon[data-icon-type='icon']),
 	.notes-header-icon :global(.parasol-icon-value[data-icon-type='icon']) {
 		/* The icon at its full 1rem, the tile 0.25rem round it: the palette tile's size and corner. */
-		margin-inline: var(--parasol-space-1);
 		border-radius: var(--parasol-radius-2);
 		background: var(--notes-tile);
 		color: var(--notes-tile-ink);
 		box-shadow: 0 0 0 var(--parasol-space-1) var(--notes-tile);
 	}
+	:global([data-notes-demo] .notes-folder-row > .parasol-sidebar-icon[data-icon-type='icon']) {
+		margin-inline: var(--parasol-space-1);
+	}
+	/* The header's icon is a button exactly the icon's size, so its own hover fill sits under the
+	   tile; pointed at or focused, the tile itself deepens: one shape. */
+	.notes-lead {
+		display: flex;
+		align-items: center;
+		gap: var(--parasol-space-1);
+	}
 	.notes-header-icon {
 		display: flex;
 		flex: none;
+		align-items: center;
+		padding-inline: var(--parasol-space-1);
 	}
-	.notes-header-icon :global(.parasol-editable-icon) {
-		padding: var(--parasol-space-1);
+	.notes-header-icon :global(.parasol-editable-icon:is(:hover, :focus-visible, [aria-expanded='true']) .parasol-icon-value[data-icon-type='icon']) {
+		--notes-tile-hover: color-mix(in oklch, var(--notes-tile), var(--notes-tile-ink) 18%);
+		background: var(--notes-tile-hover);
+		box-shadow: 0 0 0 var(--parasol-space-1) var(--notes-tile-hover);
 	}
 	/* New Folder sits on the Folders heading's line, at the end. */
 	.notes-folders {
