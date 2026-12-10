@@ -4,13 +4,17 @@
   place in the view's order, so showing it again puts it back where it was. Hide all and Show all
   sit on the section headings; a search narrows both. The primary field always shows, except on a
   gallery's or a board's cards, where hiding everything leaves a card that is only its preview.
+  A table that shows as a list beside its side peek (ViewConfig.sidePeek) has two tabs on top,
+  Table and List, as Notion's timeline has Timeline and Table: each keeps its own shown, hidden and
+  order, and the List tab's are the list's.
 -->
 <script lang="ts">
 	import ParasolIcon from '@parasolui/ui/icon.svelte'
 	import { Button } from '@parasolui/ui/button'
-	import { SearchField, shellTooltip } from '@parasolui/ui/desktop'
+	import { SearchField, SegmentedControl, shellTooltip } from '@parasolui/ui/desktop'
 	import type { Field } from '../core/model'
-	import { hidesTitle, moveFieldBefore, orderedFields, setAllHidden, setHidden } from '../core/view'
+	import type { IconName } from '@parasolui/ui/icons'
+	import { hidesTitle, moveFieldBefore, orderedFields, peekListView, peekShows, setAllHidden, setHidden } from '../core/view'
 	import type { ViewModel } from '../view-model.svelte'
 	import { quiet, quietIcon } from '../parts/button-looks'
 	import { dragFrom, dropIndex } from '@parasolui/ui/drag'
@@ -20,10 +24,25 @@
 	let { vm, fill = false }: { vm: ViewModel; /** In the view's settings panel: the list takes the panel's height instead of its own cap. */ fill?: boolean } = $props()
 
 	let query = $state('')
-	const list = $derived(orderedFields(vm.view, vm.source.fields))
+	type Tab = 'table' | 'list'
+	const TABS: { value: Tab; label: string; icon: IconName; title: string }[] = [
+		{ value: 'table', label: 'Table', icon: 'lucide:table-2', title: 'Properties the table shows' },
+		{ value: 'list', label: 'List', icon: 'lucide:layout-list', title: 'Properties the list shows while side peek is open' },
+	]
+	const tabbed = $derived(peekShows(vm.view) === 'list')
+	// Opened while the list shows, the panel starts on its tab.
+	// svelte-ignore state_referenced_locally
+	let picked = $state<Tab>(vm.layout === 'list' && vm.view.kind === 'table' ? 'list' : 'table')
+	const tab = $derived<Tab>(tabbed ? picked : 'table')
+	/** The view whose properties the panel shows: the table's, or the side peek list's (`peekListView`). */
+	const target = $derived(tab === 'list' ? peekListView(vm.view, vm.source.fields) : vm.view)
+	/** The same, to change: the list's properties are written into the view as they're first changed. */
+	const changing = () => (tab === 'list' ? peekListView(vm.view, vm.source.fields, true) : vm.view)
+	const list = $derived(orderedFields(target, vm.source.fields))
+	const panelId = $props.id()
 	const found = $derived(list.filter((x) => query.trim() === '' || x.field.name.toLowerCase().includes(query.trim().toLowerCase())))
 	/** Whether the primary field can be hidden too: on cards (a gallery's, a board's). */
-	const titleHides = $derived(hidesTitle(vm.view))
+	const titleHides = $derived(hidesTitle(target))
 	const locked = (f: { primary?: boolean }) => !!f.primary && !titleHides
 	const isHidden = (x: { field: { primary?: boolean }; hidden: boolean }) => x.hidden && !locked(x.field)
 	const shown = $derived(found.filter((x) => !isHidden(x)))
@@ -70,9 +89,9 @@
 				const before = d && d.at >= 0 && !cancelled ? (shown[d.at]?.field.id ?? null) : id
 				if (before === id) return ghost?.drop('start')
 				ghost?.drop(() => box?.querySelector(`[data-field-row="${CSS.escape(id)}"]`))
-				moveFieldBefore(vm.view, id, before)
+				moveFieldBefore(changing(), id, before)
 				// The database's own order follows, so a new view starts in the order you set here.
-				vm.source.moveField?.(id, before)
+				if (tab === 'table') vm.source.moveField?.(id, before)
 			},
 		})
 	}
@@ -93,20 +112,25 @@
 	{/if}
 {/snippet}
 {#snippet eye(f: Field, hidden: boolean)}
-	<Button variant="ghost" size="icon-xs" class={quietIcon} aria-label={hidden ? `Show ${f.name}` : `Hide ${f.name}`} aria-pressed={!hidden} onclick={() => setHidden(vm.view, f.id, !hidden)} data-testid="eye-{f.id}" {@attach shellTooltip({ text: hidden ? 'Show' : 'Hide' })}>
+	<Button variant="ghost" size="icon-xs" class={quietIcon} aria-label={hidden ? `Show ${f.name}` : `Hide ${f.name}`} aria-pressed={!hidden} onclick={() => setHidden(changing(), f.id, !hidden)} data-testid="eye-{f.id}" {@attach shellTooltip({ text: hidden ? 'Show' : 'Hide' })}>
 		<ParasolIcon name={hidden ? 'lucide:eye-off' : 'lucide:eye'} class="size-3.5" />
 	</Button>
 {/snippet}
 
 <div class="dvp-panel" class:fill data-testid="fields-panel">
+	{#if tabbed}
+		<div class="dv-tabs">
+			<SegmentedControl kind="tabs" label="Properties for" bind:value={picked} options={TABS} fit={false} optionProps={() => ({ 'aria-controls': panelId })} />
+		</div>
+	{/if}
 	<div class="dvp-panel-head">
 		<SearchField bind:value={query} placeholder="Find a property" />
 	</div>
-	<div class="dv-fields" class:max-h-88={!fill} bind:this={box} data-testid="fields-list">
+	<div class="dv-fields" class:max-h-88={!fill} bind:this={box} id={panelId} role={tabbed ? 'tabpanel' : undefined} aria-label={tabbed ? `${tab === 'list' ? 'List' : 'Table'} properties` : undefined} data-testid="fields-list">
 		{#if shown.length}
 			<div class="dv-head" data-testid="fields-shown">
 				<span>Shown</span>
-				{#if canHide && !query.trim()}<Button variant="ghost" size="xs" class={quiet} onclick={() => setAllHidden(vm.view, vm.source.fields, true)} data-testid="hide-all-fields">Hide all</Button>{/if}
+				{#if canHide && !query.trim()}<Button variant="ghost" size="xs" class={quiet} onclick={() => setAllHidden(changing(), vm.source.fields, true)} data-testid="hide-all-fields">Hide all</Button>{/if}
 			</div>
 		{/if}
 		{#each shown as { field: f } (f.id)}
@@ -125,7 +149,7 @@
 		{#if hidden.length}
 			<div class="dv-head" data-testid="fields-hidden">
 				<span>Hidden</span>
-				{#if !query.trim()}<Button variant="ghost" size="xs" class={quiet} onclick={() => setAllHidden(vm.view, vm.source.fields, false)} data-testid="show-all-fields">Show all</Button>{/if}
+				{#if !query.trim()}<Button variant="ghost" size="xs" class={quiet} onclick={() => setAllHidden(changing(), vm.source.fields, false)} data-testid="show-all-fields">Show all</Button>{/if}
 			</div>
 			{#each hidden as { field: f } (f.id)}
 				<div class="dv-field off" data-hidden-row={f.id}>
@@ -147,6 +171,10 @@
 </div>
 
 <style>
+	.dv-tabs {
+		display: flex;
+		padding: var(--parasol-space-2) var(--parasol-space-2) 0;
+	}
 	.dv-fields {
 		position: relative;
 		overflow: auto;

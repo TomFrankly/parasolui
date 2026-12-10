@@ -58,7 +58,7 @@ const template = () => (document.querySelector('.dv-headrow') as HTMLElement).st
 
 function host() {
 	const s = new MemorySource(structuredClone(FIELDS), ['a', 'b', 'c'].map((id) => ({ id, values: { title: `A long title for ${id}`, n: 1 } })))
-	const view = $state(makeView(s.fields, { kind: 'table' }))
+	const view = $state(makeView(s.fields, { kind: 'table', sidePeek: { show: 'table' } }))
 	let opened = $state<string | null>(null)
 	render(ViewHost, {
 		props: {

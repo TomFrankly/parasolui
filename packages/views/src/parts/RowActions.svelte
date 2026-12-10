@@ -30,7 +30,7 @@
 	/** Sort sub-items (Sort once) is offered for a parent with more than one. */
 	const sortsKids = $derived((vm.result.subitems?.[row]?.total ?? 0) > 1)
 	/** Several items picked outside a table (no selection bar there): Select all N is here, as the bar has it. */
-	const selectAll = $derived(targets.length > 1 && vm.view.kind !== 'table' && !vm.sel.all && targets.length < vm.rowCount)
+	const selectAll = $derived(targets.length > 1 && vm.layout !== 'table' && !vm.sel.all && targets.length < vm.rowCount)
 	/** Select all over a query source picks rows not loaded here: changes to them wait, as the bar's do. */
 	const partial = $derived(vm.sel.isRow(row) && vm.sel.all && vm.sel.count > targets.length)
 	// Edit property's editor hangs where the menu was: from its item, else the point it opened at.
@@ -73,7 +73,7 @@
 	{#if vm.rowIn !== 'app'}<DropdownMenu.Item onSelect={() => vm.open(row, 'page')}><ParasolIcon name="lucide:maximize-2" />Open as a page</DropdownMenu.Item>{/if}
 	{/if}
 	{#if vm.primary && !vm.primary.readOnly}
-		<DropdownMenu.Item onSelect={() => (vm.view.kind === 'table' ? vm.sel.edit({ row, field: vm.primary!.id }) : (vm.renaming = row))} data-testid="menu-rename"><ParasolIcon name="lucide:pencil" />Rename<DropdownMenu.Shortcut keys="F2" /></DropdownMenu.Item>
+		<DropdownMenu.Item onSelect={() => (vm.layout === 'table' ? vm.sel.edit({ row, field: vm.primary!.id }) : (vm.renaming = row))} data-testid="menu-rename"><ParasolIcon name="lucide:pencil" />Rename<DropdownMenu.Shortcut keys="F2" /></DropdownMenu.Item>
 	{/if}
 	<DropdownMenu.Separator />
 {/if}

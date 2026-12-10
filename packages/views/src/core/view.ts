@@ -4,7 +4,7 @@
  * Plain data, saved with the document. Each helper changes a view in place,
  * so it works on a Svelte $state proxy and on a plain object in a test alike.
  */
-import { isUnlisted, type Field, type Value } from './model'
+import { isUnlisted, type Field, type FieldType, type Value } from './model'
 import type { KindDefs } from './kinds'
 import type { SubitemsConfig } from './subitems'
 import { dayOf, GROUP_ARG, groupable, hasTime, isEmpty, typeOf } from './types'
@@ -150,6 +150,8 @@ export type ViewConfig = {
 	graph?: GraphPrefs
 	/** How a row's page opens: beside the view (`side`, the default), in a dialog over it (`center`), or in its place (`page`). Notion's "Open pages in". */
 	openIn?: OpenIn
+	/** A table's side peek (Layout settings' "While side peek is open"); see `SidePeek`. */
+	sidePeek?: SidePeek
 	/** A table's lines between columns (Layout settings). On unless set false. */
 	lines?: boolean
 	/**
@@ -313,6 +315,60 @@ export const openIn = (view: ViewConfig): OpenIn => view.openIn ?? 'side'
 export const openTip = (view: ViewConfig) => ({ side: 'Open in side peek', center: 'Open in center peek', page: 'Open as full page' })[openIn(view)]
 
 /**
+ * What a table shows while a row is open in the side peek: the table, or the view as a list beside
+ * the page (`show: 'list'`, the "row to details" pattern), its rows in the same groups, sorts and
+ * filters. The list has its own properties (`fields`: the Property visibility panel's List tab),
+ * shown, hidden and ordered apart from the table's; unset, `peekListFields` picks them.
+ */
+export type SidePeek = { show?: PeekShows; fields?: FieldPref[] }
+export type PeekShows = 'table' | 'list'
+export const PEEK_SHOWS: { value: PeekShows; label: string }[] = [
+	{ value: 'table', label: 'Keep table' },
+	{ value: 'list', label: 'Show as list' },
+]
+/** What a table shows beside an open side peek when the view hasn't said. */
+export const PEEK_SHOWS_DEFAULT: PeekShows = 'list'
+/** What the view shows while a row is open in the side peek; only a table can show a list. */
+export const peekShows = (view: ViewConfig): PeekShows => (view.kind === 'table' ? (view.sidePeek?.show ?? PEEK_SHOWS_DEFAULT) : 'table')
+/** How many properties the side peek's list shows under the title until its own are set. */
+const PEEK_LIST_SHOWS = 2
+/** The types whose values read in a list row's one line: short ones, not long text, links or pictures. */
+const PEEK_LIST_TYPES = new Set<FieldType>(['choice', 'multi', 'date', 'ref', 'number', 'checkbox'])
+
+/**
+ * The side peek's list's properties, in order, with which are hidden: its own once set, else the
+ * table's order with the title and the table's first few short-valued shown properties showing.
+ */
+export function peekListFields(view: ViewConfig, fields: Field[]): FieldPref[] {
+	const own = view.sidePeek?.fields
+	if (own) return own
+	const shown = new Set(
+		shownFields(view, fields)
+			.filter((f) => !f.primary && PEEK_LIST_TYPES.has(f.type))
+			.slice(0, PEEK_LIST_SHOWS)
+			.map((f) => f.id),
+	)
+	return orderedFields(view, fields).map(({ field }) => ({ id: field.id, hidden: (!field.primary && !shown.has(field.id)) || undefined }))
+}
+
+/**
+ * The view as the side peek's list draws it: a list whose properties are `peekListFields`, and the
+ * view itself for everything else, so the field helpers (setHidden, moveFieldBefore) work on the
+ * list's own. `keep` writes the list's properties into the view first, for a change to land there.
+ */
+export function peekListView(view: ViewConfig, fields: Field[], keep = false): ViewConfig {
+	if (keep && !view.sidePeek?.fields) view.sidePeek = { ...view.sidePeek, fields: peekListFields(view, fields) }
+	return new Proxy(view, {
+		get: (target, prop) => (prop === 'kind' ? 'list' : prop === 'fields' ? peekListFields(target, fields) : Reflect.get(target, prop)),
+		set: (target, prop, value) => {
+			if (prop !== 'fields') return Reflect.set(target, prop, value)
+			target.sidePeek = { ...target.sidePeek, fields: value }
+			return true
+		},
+	})
+}
+
+/**
  * How much of a page's content a card shows: a height (px), a number of blocks, or all of it.
  * In a gallery of one card height the content fills the cover's box, cut at the same place.
  */
@@ -405,6 +461,13 @@ export function syncFields(view: ViewConfig, fields: Field[]) {
 	if (view.group?.order?.field && !known.has(view.group.order.field)) view.group.order = undefined
 	if (view.subgroup && !known.has(view.subgroup.field)) delete view.subgroup
 	if (view.subgroup?.order?.field && !known.has(view.subgroup.order.field)) view.subgroup.order = undefined
+	// The side peek's list keeps to the properties there are; a new one joins it hidden.
+	const peek = view.sidePeek?.fields
+	if (peek) {
+		if (peek.some((p) => !known.has(p.id))) view.sidePeek!.fields = peek.filter((p) => known.has(p.id))
+		const inPeek = new Set(peek.map((p) => p.id))
+		for (const f of fields) if (!inPeek.has(f.id)) view.sidePeek!.fields!.push({ id: f.id, hidden: !f.primary || undefined })
+	}
 	// A layout put away (rememberLayout) forgets a property that's gone; new ones join it when it comes back.
 	for (const p of Object.values(view.layouts ?? {})) {
 		if (!p) continue

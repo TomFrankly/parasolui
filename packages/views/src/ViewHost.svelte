@@ -286,7 +286,7 @@
 <script lang="ts">
 	import type { DataSource, Field } from './core/model'
 	import { hasRow } from './core/model'
-	import { openIn, type ViewConfig } from './core/view'
+	import { openIn, peekShows, type ViewConfig } from './core/view'
 	import { ViewModel, type CardCover, type FieldMenuItem, type FormulaEditorFor, type OpenAs, type RowMenuFor, type ScopeChip, type ViewSelection } from './view-model.svelte'
 	import { isPaged } from './sources/paged.svelte'
 	import { orderAt } from './core/model'
@@ -571,9 +571,13 @@
 	$effect(() => {
 		if (paged) void vm.result
 	})
-	const Layout = $derived(layoutOf(view.kind).component)
+	const Layout = $derived(layoutOf(vm.layout).component)
 	// The view's layout starts loading as soon as its kind is known, while the rows may still be on their way.
 	$effect.pre(() => layoutOf(view.kind).preload())
+	// And the list a table shows beside its side peek, so the first row opened doesn't wait for it.
+	$effect.pre(() => {
+		if (rowIn === 'pane' && vm.canOpen && peekShows(view) === 'list') layoutOf('list').preload()
+	})
 	// A load that runs past `slowAfter` is slow, unless the app says which it is.
 	let late = $state(false)
 	$effect(() => {
@@ -638,6 +642,13 @@
 	// A center peek stays one on a phone too; a side peek stacks there.
 	const asPage = $derived(!!vm.opened && rowIn !== 'app' && (vm.openAs === 'page' || (stacked && vm.openAs !== 'center')))
 	const inPane = $derived(!!vm.opened && !asPage && paneOpen && rowIn === 'pane' && vm.openAs === 'side')
+	$effect(() => {
+		vm.peeking = inPane
+	})
+	// A table that shows as a list beside its side peek (ViewConfig.sidePeek) hands the list its open row, selected.
+	$effect(() => {
+		if (vm.layout !== view.kind) untrack(() => vm.selectOpened())
+	})
 	let modalShown = $state<string | null>(null)
 	const inModal = $derived(!!vm.opened && !asPage && rowIn === 'modal')
 	// Center peek (the view's Open pages in): the views' page in a dialog over the view. With
@@ -878,7 +889,7 @@
 		if (nowhere && e.currentTarget !== window) return
 		if (t && (t.isContentEditable || t.closest('input, textarea, select, [contenteditable], [role=menu], [role=dialog], [role=combobox], [role=listbox]'))) return
 		if (nowhere && firstHost() !== hostEl) return
-		if (filter && vm.view.kind === 'table' && vm.sel.focus && vm.canType(vm.sel.focus.field) && vm.field(vm.sel.focus.field)?.type !== 'checkbox') return
+		if (filter && vm.layout === 'table' && vm.sel.focus && vm.canType(vm.sel.focus.field) && vm.field(vm.sel.focus.field)?.type !== 'checkbox') return
 		e.preventDefault()
 		if (filter) vm.askFilter()
 		else vm.focusSearch()

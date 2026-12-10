@@ -43,6 +43,7 @@
 	import { previewText } from '@parasolui/editor/preview'
 	import { keepInPlace } from '../parts/anchor'
 	import { layoutMotion } from '../parts/reorder.svelte'
+	import { untrack } from 'svelte'
 
 	let { vm }: { vm: ViewModel } = $props()
 
@@ -78,7 +79,7 @@
 	/** One line: title, then the properties at its end (ListRows.inline). */
 	const oneLine = $derived(rows.inline || rows.lines === 1)
 	/** The view nests sub-items: each row starts with its indent and toggle. */
-	const nests = $derived(!!vm.view.subitems && !!vm.result.subitems && subitemDisplay(vm.view.subitems, vm.view.kind) === 'nested')
+	const nests = $derived(!!vm.view.subitems && !!vm.result.subitems && subitemDisplay(vm.view.subitems, vm.layout) === 'nested')
 	const asideField = $derived(rows.aside ? vm.source.fields.find((f) => f.id === rows.aside) : undefined)
 	const previewField = $derived(rows.lines === 3 && rows.preview && rows.preview !== 'content' ? vm.source.fields.find((f) => f.id === rows.preview) : undefined)
 	/** Layout settings' Unread: the checkbox property that marks a row unread while it's checked. */
@@ -176,6 +177,24 @@
 		}
 		return () => (vm.reveal = null)
 	})
+	// Drawn in place of a table beside its side peek, the open row shows where it sat in the table.
+	$effect(() => {
+		untrack(() => {
+			const id = vm.opened
+			const was = vm.handoff
+			if (id && vm.layout !== vm.view.kind) void placeOpened(id, was?.id === id ? was.y : null)
+		})
+	})
+	async function placeOpened(id: string, y: number | null) {
+		const it = positional ? { key: `\u0000${id}` } : flat.items.find((x) => x.id === id)
+		const find = () => root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`)
+		if (!it || !root) return
+		await win.reveal(it.key, find)
+		// A row the window wasn't drawing comes in with the scroll, a frame later.
+		if (!find()) await new Promise(requestAnimationFrame)
+		const el = find()
+		if (el && y !== null) root.scrollTop += el.getBoundingClientRect().top - root.getBoundingClientRect().top - y
+	}
 </script>
 
 {#snippet items(ids: string[], group: string, more: boolean)}

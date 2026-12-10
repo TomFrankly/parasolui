@@ -67,13 +67,13 @@ const REMOUNTS = 3
  * flush wrote. After it they hold the other source's view. A function of its own (not the test's
  * body) so nothing of a mount is still on the test's stack when garbage is collected.
  */
-function remount(source: Counted, kind: ViewKind, props: { opened?: string } = {}) {
+function remount(source: Counted, kind: ViewKind, props: { opened?: string } = {}, drawn: ViewKind = kind) {
 	const other = new Counted(FIELDS, sampleRows())
 	for (let i = 0; i <= REMOUNTS; i++) {
 		const over = i < REMOUNTS ? source : other
 		const { unmount, container } = render(ViewHost, { source: over, view: viewOf(kind), ...props })
 		flushSync()
-		expect(container.innerHTML).toContain(`data-testid="${kind}"`)
+		expect(container.innerHTML).toContain(`data-testid="${drawn}"`)
 		expect(over.listening).toBeGreaterThan(0)
 		unmount()
 	}
@@ -91,7 +91,8 @@ describe('a view remounted over a long-lived source', { timeout: 30_000 }, () =>
 
 	it('leaves none behind with a row open in the pane', async () => {
 		const source = new Counted(FIELDS, sampleRows())
-		remount(source, 'table', { opened: source.rows[0] })
+		// A table shows as a list beside its side peek (ViewConfig.sidePeek).
+		remount(source, 'table', { opened: source.rows[0] }, 'list')
 		await collect(() => source.listening === 0)
 		expect(source.listening).toBe(0)
 	})

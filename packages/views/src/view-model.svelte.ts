@@ -23,6 +23,8 @@ import {
 	hideRows,
 	openIn,
 	orderMoves,
+	peekListView,
+	peekShows,
 	rowNoun,
 	rowsSaid,
 	newRowValues,
@@ -224,6 +226,10 @@ export class ViewModel {
 	/** The row open as a page, beside the view ('side') or in place of it ('page'). */
 	opened = $state<string | null>(null)
 	openAs = $state<OpenAs>('side')
+	/** The open row shows in the side pane beside the view (ViewHost sets it): a table may show as a list then (`layout`). */
+	peeking = $state(false)
+	/** The layout drawn: the view's own, or a list while a table's side peek is open and the view says so (ViewConfig.sidePeek). */
+	layout = $derived.by((): ViewKind => (this.view.kind === 'table' && this.peeking && !!this.opened && this.openAs === 'side' && peekShows(this.view) === 'list' ? 'list' : this.view.kind))
 	/** Where the host shows an opened row (ViewHost's `rowIn`): the side pane, a modal over the view, or the app's own place ('app': the host draws no page). */
 	rowIn = $state<'pane' | 'modal' | 'app'>('pane')
 	/** ViewHost's `beside`: the app shows something beside the view (its own pane, with `rowIn="app"`), so a table keeps its column widths and scrolls sideways instead of narrowing them. */
@@ -611,7 +617,7 @@ export class ViewModel {
 	position(id: string): number {
 		return this.order.indexOf(id)
 	}
-	fields = $derived.by(() => shownFields(this.view, this.source.fields))
+	fields = $derived.by(() => shownFields(this.layout === this.view.kind ? this.view : peekListView(this.view, this.source.fields), this.source.fields))
 	fieldIds = $derived(this.fields.map((f) => f.id))
 	primary = $derived.by(() => primaryField(this.source))
 	sel: Selection
@@ -1320,7 +1326,7 @@ export class ViewModel {
 	/** Starts typing a new row's title: in the table's title column, else in place on its item. */
 	typeTitle(id: string) {
 		if (!this.primary) return
-		if (this.view.kind === 'table') queueMicrotask(() => this.sel.edit({ row: id, field: this.primary!.id }))
+		if (this.layout === 'table') queueMicrotask(() => this.sel.edit({ row: id, field: this.primary!.id }))
 		else this.renaming = id
 	}
 
@@ -1346,12 +1352,31 @@ export class ViewModel {
 	#show(id: string, as?: OpenAs) {
 		// A row opens as the view says (Open pages in); stepping to another keeps how the open one shows.
 		as ??= this.opened ? this.openAs : openIn(this.view)
+		if (!this.opened) this.handoff = this.#placeOf(id)
 		const set = () => {
 			this.opened = id
 			this.openAs = as
 		}
 		if (this.swapOpen && !this.opened) this.swapOpen(set, id, as, true)
 		else set()
+	}
+	/**
+	 * Where the row being opened sat in the layout, from the layout's top: a table's side peek list
+	 * shows it at that height, and the table puts its marked row back there when the peek closes.
+	 */
+	handoff: { id: string; y: number } | null = null
+	/** How far a table was scrolled sideways when its side peek's list took its place, to scroll back to when the peek closes. */
+	tableLeft: number | null = null
+	#placeOf(id: string): { id: string; y: number } | null {
+		const root = this.root
+		const el = root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`)
+		return root && el ? { id, y: el.getBoundingClientRect().top - root.getBoundingClientRect().top } : null
+	}
+	/** The open row becomes the selection, as a list marks it: a table's selected values give way to it. */
+	selectOpened() {
+		const { sel, opened } = this
+		if (!opened || (sel.rows.length && !sel.size)) return
+		sel.pickRow(opened)
 	}
 	/** Whether rows open as pages: not in a table of calculated values (Abilities.open). */
 	/**
@@ -1394,9 +1419,12 @@ export class ViewModel {
 	}
 	#close() {
 		const was = this.opened
+		const listed = this.layout !== this.view.kind
 		this.opened = null
 		if (!was) return this.refocus()
 		const { sel } = this
+		// Back from the side peek's list, the table marks the list's row by its first value.
+		if (listed && sel.rows.length === 1 && !sel.size) sel.pick({ row: sel.rows[0], field: this.fieldIds[0] })
 		// The row stays marked: selected in a list, gallery or board, its first value in a table.
 		if (sel.rows.length <= 1 && sel.size <= 1 && this.rows.includes(was)) {
 			const field = sel.focus?.field ?? this.fieldIds[0]
