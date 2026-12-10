@@ -51,6 +51,20 @@ describe('Dialog.Content placement="card" look="parasol"', () => {
 		back.remove()
 	})
 
+	it('unmounted while open, it puts focus on returnFocus() even when what opened it is gone', async () => {
+		const [first, opener, back] = ['button', 'button', 'button'].map((tag) => document.createElement(tag))
+		document.body.append(first, opener, back)
+		opener.focus()
+		const { unmount } = render(Fixture, { returnTo: back })
+		await settle()
+		opener.remove()
+		unmount()
+		await settle()
+		expect(document.activeElement).toBe(back)
+		first.remove()
+		back.remove()
+	})
+
 	it('a click in the floating layer (an app menu) is not an outside click', async () => {
 		const onOpenChange = vi.fn()
 		render(Fixture, { onOpenChange })
