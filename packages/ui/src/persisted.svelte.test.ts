@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushSync } from 'svelte'
 import { persisted } from './persisted.svelte'
 
@@ -17,6 +17,28 @@ describe('persisted', () => {
 		flushSync()
 		expect(stored('t:all')).toEqual({ a: 5, b: 2 })
 		p.dispose()
+	})
+
+	it('tells onerror when a save throws, and is silent without it', () => {
+		const full = new DOMException('The quota has been exceeded.', 'QuotaExceededError')
+		const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+			throw full
+		})
+		try {
+			const onerror = vi.fn()
+			const told = persisted('t:full', { text: '' }, { onerror })
+			const quiet = persisted('t:quiet', { text: '' })
+			flushSync()
+			expect(onerror).toHaveBeenCalledWith(full)
+			told.current.text = 'A long note'
+			quiet.current.text = 'A long note'
+			expect(() => flushSync()).not.toThrow()
+			expect(onerror).toHaveBeenCalledTimes(2)
+			told.dispose()
+			quiet.dispose()
+		} finally {
+			setItem.mockRestore()
+		}
 	})
 
 	it('takes a validator as the third argument, as before', () => {

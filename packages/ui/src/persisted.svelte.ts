@@ -9,6 +9,7 @@
  * - A saved value is merged over the default when both are plain objects, so a field added in a
  *   later version gets its default. `valid` can reject what was saved.
  * - Storage that throws (private windows, a full quota) is ignored: remembering is a convenience.
+ *   Where it isn't (text a person wrote), `onerror` hears each save that failed, to tell them.
  * - It saves for as long as the value is held; `dispose()` stops it (and its `sync`) sooner.
  *
  * Options (the third argument, in place of `valid`):
@@ -19,6 +20,7 @@
  *   out, `'all'`: the whole value, defaults included.
  * - `sync: true` takes a change made in another tab (the `storage` event), so a setting changed in
  *   one tab shows in every open one without a reload.
+ * - `onerror(error)` runs when a save throws (a full quota). Left out, a failed save is silent.
  */
 export type Persisted<T> = { current: T; dispose(): void }
 
@@ -29,6 +31,8 @@ export type PersistedOptions = {
 	store?: 'all' | 'changes'
 	/** Take changes made in other tabs. Left out, off. */
 	sync?: boolean
+	/** A save that failed, with what the storage threw. Left out, failures are silent. */
+	onerror?: (error: unknown) => void
 }
 
 const plain = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -85,7 +89,7 @@ function listen(key: string, taker: WeakRef<{ take(raw: string | null): void }>)
 }
 
 export function persisted<T>(key: string, initial: T, options?: PersistedOptions | ((value: unknown) => boolean)): Persisted<T> {
-	const { valid, store = 'all', sync = false } = typeof options === 'function' ? { valid: options } : (options ?? {})
+	const { valid, store = 'all', sync = false, onerror } = typeof options === 'function' ? { valid: options } : (options ?? {})
 	// A copy: the default stays as it was, to compare against and to start from again.
 	const base = $state.snapshot(initial) as T
 	let saved = read(key)
@@ -102,8 +106,8 @@ export function persisted<T>(key: string, initial: T, options?: PersistedOptions
 			try {
 				if (next === null) localStorage.removeItem(key)
 				else localStorage.setItem(key, next)
-			} catch {
-				// Remembering is a convenience.
+			} catch (error) {
+				onerror?.(error)
 			}
 		})
 	})

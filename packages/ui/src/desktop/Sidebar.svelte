@@ -522,7 +522,8 @@
 	}
 	.parasol-sidebar-toolbar {
 		flex: none;
-		padding: 0 var(--parasol-sidebar-pad) calc(var(--parasol-inset) / 4);
+		/* The body below adds --parasol-list-edge-block, so a search field is inset / 2 from the first row, as ListSearch's. */
+		padding: 0 var(--parasol-sidebar-pad) max(0px, calc(var(--parasol-inset) / 2 - var(--parasol-list-edge-block)));
 	}
 	.parasol-sidebar-body {
 		display: flex;
@@ -532,9 +533,9 @@
 		min-height: 0;
 		overflow-y: auto;
 		overflow-x: hidden;
-		/* The same inset at both edges (design rule 35). No reserved gutter: with no scrollbar the right
+		/* The same inset at both edges (design rule 35), and a list's step above the first row. No reserved gutter: with no scrollbar the right
 		   inset is the left one, and a scrollbar, when the list overflows, sits outside the pad. */
-		padding: calc(var(--parasol-inset) / 4) var(--parasol-sidebar-pad) var(--parasol-inset);
+		padding: var(--parasol-list-edge-block) var(--parasol-sidebar-pad) var(--parasol-inset);
 	}
 	/* A rail scrolls with no scrollbar: in 3rem one would squeeze the icons off centre. The edge
 	   fades (list-fade.ts) show there's more, as in Slack's and Discord's rails. */

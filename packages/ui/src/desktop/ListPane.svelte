@@ -22,7 +22,7 @@
 
   It sets `--parasol-list-edge` and `--parasol-list-edge-end`: the inset from the pane's sides to the rows'
   highlight. ListSearch's wrapper and ListHeader use them too, so the column has one edge (rule 37).
-  `--parasol-list-edge-block` is the space above the first row and below the last.
+  `--parasol-list-edge-block` (app.css) is the space above the first row and below the last.
 
     <ListHeader title="Inbox" count="1,204" />
     <div class="search"><ListSearch bind:value={query} list={pane} listId="inbox" activeIndex={i} label="Search mail" /></div>
@@ -301,8 +301,6 @@
 		--parasol-list-edge: var(--parasol-inset);
 		/* The end side: the same, but never so little that the thumb comes within 4px of a row. */
 		--parasol-list-edge-end: max(var(--parasol-list-edge), calc(var(--parasol-scrollbar-gutter) + 0.25rem));
-		/* Above the first row and below the last, so a selected row's fill never meets a header's line: the sidebar's step. */
-		--parasol-list-edge-block: calc(var(--parasol-inset) / 4);
 	}
 	.parasol-list {
 		position: relative;
