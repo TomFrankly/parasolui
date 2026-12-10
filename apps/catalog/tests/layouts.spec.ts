@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { STARTER, groupBy, groupHeadProblems, settingsPage } from './views-helpers'
+import { STARTER, groupBy, groupHeadProblems, newRowInEdit, settingsPage } from './views-helpers'
 
 async function openView(page: Page, name: string) {
 	await page.goto('/#/views')
@@ -15,6 +15,17 @@ async function hold(page: Page, from: { x: number; y: number }, to: { x: number;
 	await page.mouse.down()
 	await page.mouse.move(to.x, to.y, { steps: 10 })
 }
+
+// An app's New (`host.addRow()`): the new row lands past the end of a long view, where the layout
+// hasn't drawn it, and still comes into view with the caret in its title, in every layout.
+for (const kind of ['table', 'list', 'gallery', 'board'])
+	test(`${kind}: the app's New brings the new row into view with the caret in its title`, async ({ page }) => {
+		await page.goto(`/#/perf?rows=600&kind=${kind}`)
+		const id = await newRowInEdit(page)
+		await page.keyboard.type('Fresh row')
+		await page.keyboard.press('Enter')
+		await expect(page.locator(`[data-row-id="${id}"]`).first()).toContainText('Fresh row')
+	})
 
 test('the list shows each item with its values underneath, and drags to reorder', async ({ page }) => {
 	await openView(page, 'Feature list')

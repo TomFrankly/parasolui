@@ -26,7 +26,7 @@
 		subgroup?: string
 		root: HTMLElement | undefined
 		/** Where the board finds this column's reveal, for keyboard moves to an undrawn card. */
-		reveals: Map<string, (id: string) => boolean>
+		reveals: Map<string, (id: string) => Promise<void> | false>
 		/** The board row (aria-rowindex) of this column's first card. */
 		first?: number
 		children?: Snippet
@@ -42,15 +42,15 @@
 	const win = new RowWindow(
 		() => group.rows.map((id) => ({ key: id })),
 		() => 120,
-		{ threshold: 60 },
+		// The card being renamed stays drawn while the column scrolls, so its title keeps the text.
+		{ threshold: 60, pins: () => [vm.renaming] },
 	)
 
 	$effect(() => {
 		const key = group.key
 		reveals.set(key, (id) => {
 			if (!group.rows.includes(id)) return false
-			void win.reveal(id, () => el?.querySelector(`[data-row-id="${CSS.escape(id)}"]`))
-			return true
+			return win.reveal(id, () => el?.querySelector(`[data-row-id="${CSS.escape(id)}"]`))
 		})
 		return () => reveals.delete(key)
 	})

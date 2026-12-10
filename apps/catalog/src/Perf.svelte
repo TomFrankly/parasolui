@@ -11,6 +11,8 @@
   `part=mount&what=tag|button|checkbox|icon|badge` draws nothing until `__perf.mount(true)`, then `rows` of that kit part at
   once (a Button with a shellTooltip), and `__perf.mount(false)` takes them away: what a screenful of a part costs to mount
   and unmount (tests/perf/kit-mount.mjs).
+  `__perf.addRow()` is the app's own New (ViewHost's `addRow`), for the new row's reveal in every layout
+  (tests/layouts.spec.ts).
 -->
 <script lang="ts">
 	import { flushSync } from 'svelte'
@@ -84,7 +86,8 @@
 		flushSync()
 		return performance.now() - t
 	}
-	;(window as unknown as { __perf: unknown }).__perf = { source, mount }
+		let host = $state<ReturnType<typeof ViewHost>>()
+	;(window as unknown as { __perf: unknown }).__perf = { source, mount, addRow: () => host?.addRow() }
 
 	// The kit's own list and table over the same rows.
 	type Row = MemoryRow
@@ -170,7 +173,7 @@
 			{/each}
 		</div>
 	{:else}
-		<ViewHost {source} {view} paneId="catalog-perf" empty={withEmpty ? nothingYet : undefined} />
+		<ViewHost bind:this={host} {source} {view} paneId="catalog-perf" empty={withEmpty ? nothingYet : undefined} />
 	{/if}
 </div>
 

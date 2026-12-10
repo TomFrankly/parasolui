@@ -29,7 +29,7 @@
 		vm: ViewModel
 		root: HTMLElement | undefined
 		/** The board's reveals: this adds one that looks through every sub-group's columns. */
-		reveals: Map<string, (id: string) => boolean>
+		reveals: Map<string, (id: string) => Promise<void> | false>
 		/** The board's columns: their heads are drawn once, above the sub-groups. */
 		groups: RowGroup[]
 		subgroups: Subgroup[]
@@ -41,7 +41,7 @@
 
 	// Each sub-group's columns scroll an undrawn card into view on their own (design rule 86); the
 	// board asks them all through the one entry here.
-	const inner = new Map<string, Map<string, (id: string) => boolean>>()
+	const inner = new Map<string, Map<string, (id: string) => Promise<void> | false>>()
 	const revealsOf = (key: string) => {
 		let m = inner.get(key)
 		if (!m) inner.set(key, (m = new Map()))
@@ -49,8 +49,12 @@
 	}
 	$effect(() => {
 		const all = (id: string) => {
-			for (const m of inner.values()) for (const r of m.values()) if (r(id)) return true
-			return false
+			for (const m of inner.values())
+				for (const r of m.values()) {
+					const shown = r(id)
+					if (shown) return shown
+				}
+			return false as const
 		}
 		reveals.set('', all)
 		return () => {
