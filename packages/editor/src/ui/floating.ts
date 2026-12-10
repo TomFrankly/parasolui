@@ -5,7 +5,7 @@
  * Split out of PageEditor.svelte in the restructure.
  */
 
-import { markPaperMenu } from '@parasolui/ui/overlay'
+import { fixedFrameOf, markPaperMenu, toFixedFrame } from '@parasolui/ui/overlay'
 
 /**
  * Draws a floating menu at the shell's root (the `.parasol-desktop` around `near`), so no pane clips it.
@@ -13,7 +13,7 @@ import { markPaperMenu } from '@parasolui/ui/overlay'
  * to take the paper's look (@parasolui/ui/paper-menus).
  */
 export function floating(node: HTMLElement, near: HTMLElement) {
-	;(near.closest('.parasol-desktop') ?? document.body).append(node)
+	floatingHost(near).append(node)
 	let unmark = markPaperMenu(node, near)
 	return {
 		update(next: HTMLElement) {
@@ -27,6 +27,21 @@ export function floating(node: HTMLElement, near: HTMLElement) {
 	}
 }
 
+/** Where `floating` draws a menu for `near`: the shell's root around it, or the page. */
+export function floatingHost(near: Element): HTMLElement {
+	return near.closest<HTMLElement>('.parasol-desktop') ?? document.body
+}
+
+/**
+ * `left`/`top` for a menu `floating` draws for `near`, from window pixels. The menus are
+ * `position: fixed`, and an embedder's transform or containment (a demo in a frame) is what they
+ * are placed against then, so window pixels are moved into that frame (fixedFrameOf).
+ */
+export function fixedAt(near: Element, left: number, top: number): string {
+	const at = toFixedFrame(fixedFrameOf(floatingHost(near)), { left, top })
+	return `left:${Math.round(at.left)}px;top:${Math.round(at.top)}px`
+}
+
 export const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(Math.max(lo, hi), v))
 
 /** A rectangle in window pixels. */
@@ -38,12 +53,24 @@ export interface Area {
 }
 
 /**
- * The part of the window where `el` can be seen: the window, less every ancestor (and `el`) that
+ * The window, less what is outside the DesktopShell around `el`: a shell partway down a page, or
+ * in a clipped frame, keeps the editor's menus inside it, as the kit's own popups are.
+ */
+export function windowArea(el: Element | null): Area {
+	const area: Area = { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight }
+	const shell = el?.closest('[data-parasol-desktop-shell]')
+	if (!shell) return area
+	const r = shell.getBoundingClientRect()
+	return { left: Math.max(area.left, r.left), top: Math.max(area.top, r.top), right: Math.min(area.right, r.right), bottom: Math.min(area.bottom, r.bottom) }
+}
+
+/**
+ * The part of the window where `el` can be seen: the window (inside its shell), less every ancestor (and `el`) that
  * clips its content. An ancestor clips only in a direction its content overflows, so a code block
  * that only scrolls sideways doesn't box a bar in from above and below.
  */
 export function paneArea(el: Element | null): Area {
-	const area: Area = { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight }
+	const area = windowArea(el)
 	for (let a = el; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
 		const style = getComputedStyle(a)
 		const clipsY = style.overflowY !== 'visible' && a.scrollHeight > a.clientHeight

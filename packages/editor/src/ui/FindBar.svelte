@@ -21,7 +21,7 @@
 	import { FindBar } from '@parasolui/ui/find-bar'
 	import { clearSearch, findState, onFindChange, registerFindBar, replaceAll, replaceCurrent, setSearch, stepMatch } from '../extensions/find'
 	import { scrollerOf } from '../extensions/scroll'
-	import { floating } from './floating'
+	import { fixedAt, floating, windowArea } from './floating'
 
 	let { view }: { view: EditorView } = $props()
 
@@ -48,11 +48,12 @@
 		const box = view.dom.getBoundingClientRect()
 		const scroller = scrollerOf(view.dom.parentElement)
 		const page = scroller === document.scrollingElement || scroller === document.documentElement
-		const area = page ? { top: 0, left: 0, right: window.innerWidth } : scroller.getBoundingClientRect()
-		const right = Math.min(box.right, area.right, window.innerWidth) - 8
+		const room = windowArea(view.dom)
+		const area = page ? room : scroller.getBoundingClientRect()
+		const right = Math.min(box.right, area.right, room.right) - 8
 		// The pane's top while it scrolls (over its padding, clear of the first line); the page's top otherwise.
-		const top = Math.max(page ? box.top : area.top, 0) + 8
-		place = `left:${Math.round(Math.max(area.left + 8, right - barWidth))}px;top:${Math.round(top)}px`
+		const top = Math.max(page ? box.top : area.top, room.top) + 8
+		place = fixedAt(view.dom, Math.max(area.left + 8, right - barWidth), top)
 	}
 	$effect(() => {
 		void barWidth
