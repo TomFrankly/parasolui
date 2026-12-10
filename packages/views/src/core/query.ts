@@ -399,8 +399,8 @@ function arrange(source: DataSource, asked: ViewConfig): { result: QueryResult; 
 	const nests = !!view.subitems
 	const inView = nests ? idsOf(inViewIdx) : []
 	const shown = lastRows.get(source)
-	const rows = shown && shown.ids === ids && sameIdx(shown.idx, idx) ? shown.rows : idsOf(idx)
-	lastRows.set(source, { ids, idx, rows })
+	const rows = shown && sameIds(shown, ids, idx) ? shown : idsOf(idx)
+	lastRows.set(source, rows)
 
 	// A calendar places rows on their dates and a graph by its arrows, so neither groups them.
 	const gf = view.group && view.kind !== 'calendar' && view.kind !== 'graph' ? byId.get(view.group.field) : undefined
@@ -483,14 +483,21 @@ function throughTest(source: DataSource, f: Field, rule: FilterRule, d: Dict): (
 
 /**
  * The last search, per source: a keystroke that adds to the query looks only among the rows the
- * shorter one found, when nothing else changed (the same rows in, the same columns).
+ * shorter one found, when nothing else changed (the same rows in, the same columns, the same field settings).
  */
-const lastSearch = new WeakMap<DataSource, { q: string; input: Int32Array; dicts: Dict[]; out: Int32Array }>()
+const lastSearch = new WeakMap<DataSource, { q: string; input: Int32Array; dicts: Dict[]; keys: (string | null)[]; out: Int32Array }>()
 /**
  * The rows the source's last query showed: the same rows in the same order come back as the same
  * list, so what's worked out from it (the table's places by id, the totals) isn't worked out again.
+ * Checked id by id, so a source that reorders its rows in place still gets a new list.
  */
-const lastRows = new WeakMap<DataSource, { ids: readonly string[]; idx: Int32Array; rows: string[] }>()
+const lastRows = new WeakMap<DataSource, string[]>()
+/** Whether `shown` is `idx`'s rows' ids, in order. */
+const sameIds = (shown: string[], ids: readonly string[], idx: Int32Array) => {
+	if (shown.length !== idx.length) return false
+	for (let k = 0; k < idx.length; k++) if (shown[k] !== ids[idx[k]]) return false
+	return true
+}
 const sameIdx = (a: Int32Array, b: Int32Array) => {
 	if (a === b) return true
 	if (a.length !== b.length) return false
@@ -505,8 +512,10 @@ const ROWS_PER_VALUE = 4
 function searchRows(source: DataSource, idx: Int32Array, q: string, dict: (field: string) => Dict): Int32Array {
 	const fields = source.fields.filter((f) => f.type !== 'image')
 	const dicts = fields.map((f) => dict(f.id))
+	// A field's settings change its text (a number's decimals): the last search's rows no longer hold.
+	const keys = fields.map(settingsKey)
 	const was = lastSearch.get(source)
-	const narrow = !!was && q.startsWith(was.q) && sameIdx(was.input, idx) && was.dicts.length === dicts.length && was.dicts.every((d, k) => d === dicts[k])
+	const narrow = !!was && q.startsWith(was.q) && sameIdx(was.input, idx) && was.dicts.length === dicts.length && was.dicts.every((d, k) => d === dicts[k] && was.keys[k] === keys[k])
 	const from = narrow ? was!.out : idx
 	const n = from.length
 	// A field at a time over the rows no field has matched yet: a tight loop, not a call per row and field.
@@ -536,7 +545,7 @@ function searchRows(source: DataSource, idx: Int32Array, q: string, dict: (field
 		out = new Int32Array(n - left)
 		for (let j = 0, o = 0; j < n; j++) if (hit[j]) out[o++] = from[j]
 	}
-	lastSearch.set(source, { q, input: idx, dicts, out })
+	lastSearch.set(source, { q, input: idx, dicts, keys, out })
 	return out
 }
 

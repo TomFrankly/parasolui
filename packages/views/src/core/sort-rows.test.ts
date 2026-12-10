@@ -92,23 +92,26 @@ describe('sortRows', () => {
 		expect(['nope', s.rows[0]].sort(cmp)).toEqual([s.rows[0], 'nope'])
 	})
 
-	it('orders a few rows of a column of many values as it orders them all', () => {
+	// Through runQuery, which ranks each column's values once and keeps the ranks with it.
+	it('orders a search\'s few rows of a column of many values as it orders them all', () => {
 		const s = source()
-		const rules: SortRule[] = [{ field: 'seen', dir: 'desc' }, { field: 'no', dir: 'asc' }]
-		const few = s.rows.filter((_, i) => i % 37 === 3)
-		expect(sortRows(s, few, rules)).toEqual(pairwise(s, few, rules))
-		// Ranking only the few's values first leaves the whole column's order right.
-		expect(sortRows(s, s.rows, rules)).toEqual(pairwise(s, s.rows, rules))
-		expect(sortRows(s, few, rules)).toEqual(pairwise(s, few, rules))
+		const sorts: SortRule[] = [{ field: 'seen', dir: 'desc' }, { field: 'no', dir: 'asc' }]
+		const few = (q: string) => runQuery(s, makeView(s.fields, { search: q, sorts })).rows
+		const matched = (q: string) => s.rows.filter((r) => String(s.cell(r, 'name').value).toLowerCase().includes(q))
+		expect(few('mon 33')).toEqual(pairwise(s, matched('mon 33'), sorts))
+		expect(matched('mon 33').length * 4).toBeLessThan(new Set(s.rows.map((r) => s.cell(r, 'seen').value)).size)
+		// Ranking only the few's values first leaves the whole column's order right, and the other way round.
+		expect(runQuery(s, makeView(s.fields, { sorts })).rows).toEqual(pairwise(s, s.rows, sorts))
+		expect(few('mon 22')).toEqual(pairwise(s, matched('mon 22'), sorts))
 	})
 
 	it("orders by a field's new settings once they change", () => {
 		const s = source()
-		const rules: SortRule[] = [{ field: 'gen', dir: 'asc' }]
-		expect(sortRows(s, s.rows, rules)).toEqual(pairwise(s, s.rows, rules))
+		const sorts: SortRule[] = [{ field: 'gen', dir: 'asc' }]
+		expect(runQuery(s, makeView(s.fields, { sorts })).rows).toEqual(pairwise(s, s.rows, sorts))
 		const gen = s.fields.find((f) => f.id === 'gen')!
 		gen.options = [...gen.options!].reverse()
-		expect(sortRows(s, s.rows, rules)).toEqual(pairwise(s, s.rows, rules))
+		expect(runQuery(s, makeView(s.fields, { sorts })).rows).toEqual(pairwise(s, s.rows, sorts))
 	})
 
 	it('reads each value once', () => {

@@ -85,4 +85,23 @@ describe('search', () => {
 		const after = runQuery(s, makeView(s.fields, { search: 'mon', sorts })).rows
 		expect(after).toEqual(first.slice(1))
 	})
+
+	it("searches a field's new text when its settings change, with the same search typed again", () => {
+		const s = source()
+		const no = s.fields.find((f) => f.id === 'no')!
+		expect(runQuery(s, makeView(s.fields, { search: '.00' })).rows).toEqual(reference(s, '.00'))
+		no.decimals = 2
+		const rows = runQuery(s, makeView(s.fields, { search: '.00' })).rows
+		expect(rows).toEqual(reference(s, '.00'))
+		expect(rows).toHaveLength(s.rows.length)
+	})
+
+	it('gives a new list when the source reorders its rows in place', () => {
+		const s = source(50)
+		const first = runQuery(s, makeView(s.fields, { search: 'mon' })).rows
+		;(s.rows as string[]).reverse()
+		const again = runQuery(s, makeView(s.fields, { search: 'mon' })).rows
+		expect(again).not.toBe(first)
+		expect(again).toEqual([...first].reverse())
+	})
 })
