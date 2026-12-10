@@ -22,7 +22,7 @@
 	import { copyValueText, writable } from '../core/commands'
 	import { CopyButton } from '@parasolui/ui/copy-button'
 	import { kitHost } from '@parasolui/ui/host'
-	import { moveFieldBefore, openTip, setWidth, showsLines, wraps } from '../core/view'
+	import { moveFieldBefore, openTip, setWidth, rowStyleOf, showsLines, wraps } from '../core/view'
 	import type { ViewModel } from '../view-model.svelte'
 	import CellEditor from '../parts/CellEditor.svelte'
 	import CellValue from '../parts/CellValue.svelte'
@@ -147,6 +147,17 @@
 	 * column shows it, and only when some row has one: a column of empty slots looks broken.
 	 */
 	const thumbs = $derived(!!vm.view.gallery.cover && !cols.some((c) => c.field.id === vm.view.gallery.cover) && anyCover(vm))
+
+	const striped = $derived(rowStyleOf(vm.view) === 'stripes')
+	/** The rows Alternating colors tints: every other one as drawn, so group headings, a collapsed group's rows and the summary row don't count. */
+	const odd = $derived.by(() => {
+		const out = new Set<string>()
+		if (!striped || positional) return out
+		let n = 0
+		for (const it of items) if (it.kind === 'row' && n++ % 2) out.add(it.key)
+		return out
+	})
+	const isOdd = (key: string, i: number) => striped && (positional ? i % 2 === 1 : odd.has(key))
 
 	/** The body in order: group headers and the rows under them (a row in two groups shows twice). */
 	type Item = { key: string; kind: 'group'; g: RowGroup } | { key: string; kind: 'row'; id: string; gkey: string } | { key: string; kind: 'more'; group?: string }
@@ -676,14 +687,14 @@
 {#snippet lightRow(id: string, gkey: string, key: string)}
 	{@const i = indexOf(id)}
 	{@const h = win.heightOf(key)}
-	<div class="dv-row dv-light" role="row" aria-rowindex={ariaRow(i)} aria-selected={vm.sel.isRow(id) ? 'true' : 'false'} class:selected={vm.showsSelected(id)} class:hiddenrow={hiddenSet.has(id)} class:dimrow={!!vm.result.dim?.[id]} style:height={h ? `${h}px` : undefined} data-row-id={id} data-group={gkey} data-testid="light-row" {@attach win.on && win.measure(key)} {@attach lightFill(id)}>
+	<div class="dv-row dv-light" class:odd={isOdd(key, i)} role="row" aria-rowindex={ariaRow(i)} aria-selected={vm.sel.isRow(id) ? 'true' : 'false'} class:selected={vm.showsSelected(id)} class:hiddenrow={hiddenSet.has(id)} class:dimrow={!!vm.result.dim?.[id]} style:height={h ? `${h}px` : undefined} data-row-id={id} data-group={gkey} data-testid="light-row" {@attach win.on && win.measure(key)} {@attach lightFill(id)}>
 	</div>
 {/snippet}
 
 <!-- A row a server-paged source hasn't fetched yet (sources/paged): a grey bar in each cell until it comes. -->
 {#snippet pendingRow(id: string, key: string)}
 	{@const i = indexOf(id)}
-	<div class="dv-row dv-pending" role="row" aria-rowindex={ariaRow(i)} aria-busy="true" data-row-id={id} data-testid="pending-row" {@attach win.on && win.measure(key)} {@attach pendingFill(i)}></div>
+	<div class="dv-row dv-pending" class:odd={isOdd(key, i)} role="row" aria-rowindex={ariaRow(i)} aria-busy="true" data-row-id={id} data-testid="pending-row" {@attach win.on && win.measure(key)} {@attach pendingFill(i)}></div>
 {/snippet}
 
 {#snippet shownRow(id: string, gkey: string, key: string)}
@@ -692,7 +703,7 @@
 	<!-- A row with nothing reaching past its edges (no selection frame, fill handle or editor near
 	     it) is `still`: off screen, the browser skips its style and layout (1,000 rows). -->
 	{@const still = !win.on && !(rect && i >= rect.r0 - 1 && i <= rect.r1 + 1) && vm.sel.editing?.row !== id && !vm.sel.isRow(id) && vm.opened !== id && !movingRows?.has(id)}
-	<div class="dv-row" class:still role="row" aria-rowindex={ariaRow(i)} aria-selected={vm.sel.isRow(id) ? 'true' : 'false'} class:selected={vm.showsSelected(id)} class:opened={vm.opened === id} class:hiddenrow={hidden} class:dimrow={!!vm.result.dim?.[id]} class:moving={movingRows?.has(id)} data-row-id={id} data-group={gkey} {@attach win.on && win.measure(key)}
+	<div class="dv-row" class:still class:odd={isOdd(key, i)} role="row" aria-rowindex={ariaRow(i)} aria-selected={vm.sel.isRow(id) ? 'true' : 'false'} class:selected={vm.showsSelected(id)} class:opened={vm.opened === id} class:hiddenrow={hidden} class:dimrow={!!vm.result.dim?.[id]} class:moving={movingRows?.has(id)} data-row-id={id} data-group={gkey} {@attach win.on && win.measure(key)}
 		><div class="dv-sticky dv-gut" role="rowheader"
 			><RowGutter {vm} {id} n={i + 1} {hidden} {noGrip} {numbered} onselectdown={(e) => rowDown(e, id)} ongripdown={(e, open) => gripDown(e, id, open)} /></div
 		><!-- A cell is drawn with as little as it can be: no space between its parts, and what most cells
@@ -759,6 +770,8 @@
 	bind:this={root}
 	class="dv-table"
 	class:nolines={!showsLines(vm.view)}
+	class:striped
+	class:norules={rowStyleOf(vm.view) !== 'lines'}
 	role="grid"
 	aria-label="Table"
 	aria-rowcount={ariaRows}
@@ -953,6 +966,14 @@
 	}
 	.dv-body .dv-row > * {
 		border-bottom: 1px solid var(--border-subtle);
+	}
+	/* Row style other than Lines keeps the rule's room, drawn clear, so rows are as tall as with lines. */
+	.dv-table.norules .dv-body .dv-row > * {
+		border-bottom-color: transparent;
+	}
+	/* Alternating colors: every other row is tinted, frozen cells and gutter too (they're opaque). A selected or open row keeps its own tint. */
+	.dv-table.striped .dv-body .dv-row.odd:not(.selected):not(.opened) > :global(*) {
+		background: color-mix(in oklab, var(--foreground) var(--parasol-stripe-mix, 4%), var(--background));
 	}
 	/* The frozen columns' edge: at rest just the column's own rule, as any other. Scrolled sideways,
 	   a soft shade falls from it over the values passing under. Each cell draws its slice as a flat
