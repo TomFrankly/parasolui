@@ -79,6 +79,9 @@ function memorySource(rows: { id: string; values: Record<string, Value> }[], fie
 	}
 }
 
+/** Rows every `all` has read back: the random views' measure of work (see SLICE). */
+let rowsRead = 0
+
 function nodeConn(db: DatabaseSync): SqlConn {
 	const cache = new Map<string, StatementSync>()
 	const st = (sql: string) => {
@@ -87,7 +90,11 @@ function nodeConn(db: DatabaseSync): SqlConn {
 		return s
 	}
 	return {
-		all: (sql, p = []) => st(sql).all(...(p as SqlValue[] as never[])) as never,
+		all: (sql, p = []) => {
+			const rows = st(sql).all(...(p as SqlValue[] as never[]))
+			rowsRead += rows.length
+			return rows as never
+		},
 		get: (sql, p = []) => st(sql).get(...(p as never[])) as never,
 		run: (sql, p = []) => st(sql).run(...(p as never[])),
 		exec: (sql) => db.exec(sql),
@@ -195,18 +202,37 @@ function randomSearch(r: () => number): string {
 
 const ids = (rows: { id: string }[]) => rows.map((x) => x.id)
 
+/** The 400 random views, drawn up front from one seed, so each test below checks its own slice of them. */
+const RANDOM_VIEWS = (() => {
+	const r = rng(42)
+	return Array.from({ length: 400 }, () => {
+		const view = makeView(FIELDS, { filters: randomFilters(r), match: r() < 0.5 ? 'all' : 'any', sorts: randomSorts(r), search: randomSearch(r), kind: r() < 0.2 ? 'board' : 'table' })
+		const grouped = r() < 0.5
+		if (grouped) {
+			const gs = FIELDS.filter(groupable)
+			const gf = gs[Math.floor(r() * gs.length)]
+			view.group = { field: gf.id, collapsed: [], hideEmpty: r() < 0.3, keepEmpty: r() < 0.3, noValue: r() < 0.3 ? 'first' : undefined, order: r() < 0.5 ? { by: (['default', 'name', 'count', 'summary'] as const)[Math.floor(r() * 4)], dir: r() < 0.5 ? 'desc' : 'asc', field: 'n', kind: (['sum', 'avg', 'min', 'max', 'count', 'filled'] as const)[Math.floor(r() * 6)] } : undefined }
+		}
+		return view
+	})
+})()
+
+/**
+ * Views per test. Each test stays far under the 5 s timeout on a busy CI runner, which runs this work
+ * two to four times slower than a laptop. A slice of 50 reads back 15,000 to 24,000 rows, about 0.2 s
+ * on a laptop. WORK_BUDGET caps the rows one slice may read, so a change that makes the views cost
+ * more (more rows, more groups, more checks per view) fails here by count, on every run, before it
+ * nears the timeout. If it does, make SLICE smaller rather than the budget bigger.
+ */
+const SLICE = 50
+const WORK_BUDGET = 25_000
+
 describe('core/sql answers as runQuery does', () => {
-	it('random views: totals, order and groups', () => {
-		const r = rng(42)
+	for (let from = 0; from < RANDOM_VIEWS.length; from += SLICE) it(`random views ${from + 1}–${from + SLICE}: totals, order and groups`, () => {
 		const now = new Date('2026-04-10T12:00:00')
-		for (let n = 0; n < 400; n++) {
-			const view = makeView(FIELDS, { filters: randomFilters(r), match: r() < 0.5 ? 'all' : 'any', sorts: randomSorts(r), search: randomSearch(r), kind: r() < 0.2 ? 'board' : 'table' })
-			const grouped = r() < 0.5
-			if (grouped) {
-				const gs = FIELDS.filter(groupable)
-				const gf = gs[Math.floor(r() * gs.length)]
-				view.group = { field: gf.id, collapsed: [], hideEmpty: r() < 0.3, keepEmpty: r() < 0.3, noValue: r() < 0.3 ? 'first' : undefined, order: r() < 0.5 ? { by: (['default', 'name', 'count', 'summary'] as const)[Math.floor(r() * 4)], dir: r() < 0.5 ? 'desc' : 'asc', field: 'n', kind: (['sum', 'avg', 'min', 'max', 'count', 'filled'] as const)[Math.floor(r() * 6)] } : undefined }
-			}
+		const before = rowsRead
+		for (let n = from; n < from + SLICE; n++) {
+			const view = RANDOM_VIEWS[n]
 			const { query, group } = queryOfView(view, FIELDS, {}, undefined, now)
 			const req: QueryRequest = { db: 'things', query, group, now: now.toISOString(), windows: [{ offset: 0, limit: 1000 }] }
 			const want = answerFromSource(mem, req)
@@ -226,6 +252,7 @@ describe('core/sql answers as runQuery does', () => {
 				expect(rowsOf(answerQuery(conn, T, at)), ctx).toEqual(rowsOf(answerFromSource(mem, at)))
 			}
 		}
+		expect(rowsRead - before, 'rows this slice read back: see SLICE').toBeLessThanOrEqual(WORK_BUDGET)
 	})
 
 	it('values, labels and caps come back as the source holds them', () => {

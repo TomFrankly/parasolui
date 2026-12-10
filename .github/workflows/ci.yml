@@ -27,7 +27,7 @@ jobs:
           node-version-file: .nvmrc
       - name: Process lints on what this pull request adds (agent-loop)
         if: github.event_name == 'pull_request'
-        uses: TomFrankly/skills/plugins/agent-loop@8780d455ce54e4fe13fc3a18cd5a4452263d2222e388b849f4b22f6e703f8df6 # agent-loop-v0.1.0
+        uses: TomFrankly/skills/plugins/agent-loop@3927e8ea070b397d68dfced3950f91ee6b6b8e1116a655c2a173d5e13d379811 # agent-loop-v0.1.1
       - run: npm ci --ignore-scripts --no-fund
       - name: Registry signatures and provenance of every installed package
         run: npm audit signatures
