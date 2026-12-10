@@ -16,6 +16,7 @@
 	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { databaseCommands } from './commands'
 	import { demoKeys } from '../shared/demo-keys'
+	import { paletteHue } from '../shared/palette-hues'
 
 	/** An artwork as artworks.json keeps it (make-data.mjs). */
 	type Artwork = {
@@ -132,7 +133,7 @@
 		registered = true
 		const h = host
 		actions.register(
-			{ id: 'app.palette', label: 'Search commands', keys: ['Mod+K'], inFields: true, hidden: true, run: () => (palette = true) },
+			{ id: 'app.palette', label: 'Search commands', group: 'App', keys: ['Mod+K'], inFields: true, hidden: true, run: () => (palette = true) },
 			...databaseCommands({ fields: FIELDS, all, shown: () => shown, go: (id) => ((current = id), h.focus()), host: h }),
 			...h.actions(),
 		)
@@ -153,5 +154,5 @@
 			{/snippet}
 		</ViewHost>
 	{/if}
-	<CommandPalette bind:open={palette} {actions} />
+	<CommandPalette bind:open={palette} {actions} hues={paletteHue} />
 </div>

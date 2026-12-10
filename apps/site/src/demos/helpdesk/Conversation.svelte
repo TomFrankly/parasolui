@@ -2,10 +2,12 @@
   One conversation, the view's page for a row: its bar (Back or Close, Close conversation or Reopen,
   Assign to me, Snooze, Details, ‹ ›), the thread with the reply box floating at its foot, and the
   details pane beside it (the customer, then the row's properties, edited in place as on any page
-  of the views). A narrow page shows the details in place of the thread instead.
+  of the views). A narrow page shows the details in place of the thread instead. While it shows,
+  it hands its commands to the app's registry (`opened.page`), and its bar runs them from there.
 -->
 <script lang="ts">
 	import { tick } from 'svelte'
+	import { formatKey, hostPlatform, type ActionRegistry } from '@parasolui/ui/actions'
 	import type { OpenedRow, ViewModel } from '@parasolui/views'
 	import { PageProperties } from '@parasolui/views'
 	import { orderAt, type Edit } from '@parasolui/views/core'
@@ -17,9 +19,10 @@
 	import { SegmentedControl } from '@parasolui/ui/desktop'
 	import { formatOf } from '@parasolui/ui/text'
 	import type { ToasterStore } from '@parasolui/ui/toast'
-	import { ME, nameOf, post, source, stamp, threads, FIELDS } from './desk.svelte'
+	import { ME, post, source, stamp, threads, FIELDS } from './desk.svelte'
+	import { opened, snoozeTimes, type ConversationCommands } from './commands.svelte'
 
-	let { p, model, toaster }: { p: OpenedRow; model: () => ViewModel | undefined; toaster: ToasterStore } = $props()
+	let { p, model, toaster, actions }: { p: OpenedRow; model: () => ViewModel | undefined; toaster: ToasterStore; actions: ActionRegistry } = $props()
 
 	const id = $derived(p.id)
 	const value = (field: string) => source.cell(id, field).value
@@ -87,23 +90,47 @@
 	const reopen = () => change([{ row: id, field: 'status', value: 'open' }, { row: id, field: 'snoozed', value: null }], 'Reopen', `Reopened “${subject}”`)
 	const assign = () => change([{ row: id, field: 'assignee', value: ME }], 'Assign to me', `Assigned “${subject}” to you`)
 
-	/** Snooze times: a few hours from now, tomorrow morning, next Monday morning. */
-	function snoozeTimes() {
-		const now = new Date()
-		const later = new Date(now.getTime() + 3 * 3_600_000)
-		later.setMinutes(0, 0, 0)
-		const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 8)
-		const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (((8 - now.getDay()) % 7) || 7), 8)
-		const time = (d: Date) => d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
-		const day = (d: Date) => d.toLocaleDateString(undefined, { weekday: 'short' })
-		return [
-			{ id: 'later', label: 'Later today', when: later, hint: time(later) },
-			{ id: 'tomorrow', label: 'Tomorrow', when: tomorrow, hint: `${day(tomorrow)} ${time(tomorrow)}` },
-			{ id: 'week', label: 'Next week', when: monday, hint: `${day(monday)} ${time(monday)}` },
-		]
-	}
 	const snooze = (when: Date, hint: string) => change([{ row: id, field: 'snoozed', value: stamp(when.getTime()) }], 'Snooze', `Snoozed until ${hint}`)
 	const unsnooze = () => change([{ row: id, field: 'snoozed', value: null }], 'Unsnooze', `Unsnoozed “${subject}”`)
+
+	let replyBox = $state<ReturnType<typeof ChatComposer>>()
+	/** Reply or Add note: the box in that mode, the caret in it (in place of the details on a narrow page). */
+	async function write(kind: 'agent' | 'note') {
+		modes[id] = kind
+		if (alone) wanted = false
+		await tick()
+		replyBox?.focus()
+	}
+
+	// What the app's commands do to this conversation, while it shows.
+	const commands: ConversationCommands = {
+		get id() {
+			return id
+		},
+		closed: () => status === 'closed',
+		snoozed: () => snoozed,
+		details: () => details,
+		close: closeIt,
+		reopen,
+		assign,
+		snooze,
+		unsnooze,
+		toggleDetails: () => (wanted = !details),
+		write,
+	}
+	$effect(() => {
+		opened.page = commands
+		return () => {
+			if (opened.page === commands) opened.page = null
+		}
+	})
+	const mac = hostPlatform() === 'mac'
+	/** A command's shortcut for a tooltip. */
+	const keyOf = (action: string) => {
+		const k = actions.get(action)?.keys?.[0]
+		return k ? formatKey(k, mac) : undefined
+	}
+	const run = (action: string) => () => actions.run(action)
 </script>
 
 <div class="hd-page" bind:clientWidth={width} data-testid="conversation">
@@ -117,14 +144,14 @@
 				{/snippet}
 				{#snippet actions()}
 					{#if status === 'closed'}
-						<BarButton icon="lucide:rotate-ccw" label="Reopen" onclick={reopen} />
+						<BarButton icon="lucide:rotate-ccw" label="Reopen" onclick={run('conversation.close')} {@attach shellTooltip({ text: 'Reopen conversation', keys: keyOf('conversation.close'), over: true })} />
 					{:else}
-						<BarButton icon="lucide:circle-check" label="Close conversation" short="Close" onclick={closeIt} />
+						<BarButton icon="lucide:circle-check" label="Close conversation" short="Close" onclick={run('conversation.close')} {@attach shellTooltip({ text: 'Close conversation', keys: keyOf('conversation.close'), over: true })} />
 					{/if}
-					{#if value('assignee') !== ME}<BarButton icon="lucide:circle-user" label="Assign to me" short="Assign" onclick={assign} />{/if}
+					{#if value('assignee') !== ME}<BarButton icon="lucide:circle-user" label="Assign to me" short="Assign" onclick={run('conversation.assign')} {@attach shellTooltip({ text: 'Assign to me', keys: keyOf('conversation.assign'), over: true })} />{/if}
 					<DropdownMenu.Root>
 						<DropdownMenu.Trigger>
-							{#snippet child({ props })}<BarButton {...props} icon="lucide:calendar-clock" label="Snooze" />{/snippet}
+							{#snippet child({ props })}<BarButton {...props} icon="lucide:calendar-clock" label="Snooze" {@attach shellTooltip({ text: 'Snooze', keys: keyOf('conversation.snooze'), over: true })} />{/snippet}
 						</DropdownMenu.Trigger>
 						<DropdownMenu.Content align="end" class="min-w-48">
 							{#each snoozeTimes() as s (s.id)}
@@ -132,13 +159,13 @@
 							{/each}
 							{#if snoozed}
 								<DropdownMenu.Separator />
-								<DropdownMenu.Item onSelect={unsnooze}>Unsnooze</DropdownMenu.Item>
+								<DropdownMenu.Item onSelect={run('conversation.unsnooze')}>Unsnooze</DropdownMenu.Item>
 							{/if}
 						</DropdownMenu.Content>
 					</DropdownMenu.Root>
-					<BarButton icon="lucide:panel-right" label={details ? 'Hide details' : 'Show details'} labels="hide" aria-pressed={details} onclick={() => (wanted = !details)} />
+					<BarButton icon="lucide:panel-right" label={details ? 'Hide details' : 'Show details'} labels="hide" aria-pressed={details} onclick={run('conversation.details')} />
 					<!-- A phone's bar has no room for ‹ ›: Back returns to the list. -->
-					{#if !p.stacked}<PrevNext position={p.index < 0 ? undefined : formatOf(p.index + 1, p.count)} onprev={p.prev} onnext={p.next} />{/if}
+					{#if !p.stacked}<PrevNext position={p.index < 0 ? undefined : formatOf(p.index + 1, p.count)} onprev={p.prev && run('conversation.previous')} onnext={p.next && run('conversation.next')} keys={[keyOf('conversation.previous') ?? '', keyOf('conversation.next') ?? '']} />{/if}
 				{/snippet}
 			</PageHeader>
 			<div class="hd-thread">
@@ -154,6 +181,7 @@
 					{#snippet composer()}
 						<div class={['hd-composer', mode === 'note' && 'hd-note']}>
 							<ChatComposer
+								bind:this={replyBox}
 								bind:value={() => drafts[id] ?? '', (v) => (drafts[id] = v)}
 								onsubmit={send}
 								label={mode === 'note' ? 'Internal note' : 'Reply'}
