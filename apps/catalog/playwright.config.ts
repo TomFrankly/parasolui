@@ -10,6 +10,8 @@ const ci = !!process.env.CI
 const A11Y = ['a11y']
 const SMOKE = ['smoke', 'aria', 'patterns', 'landmarks', 'solo', 'layouts', 'tab-strip', 'qa-components', 'hover-uncovered']
 const SLOW = ['leaks', 'perf', 'counts', 'editor-bench']
+// Production builds measured on a slow network and CPU, one page at a time: nightly and `full-e2e`.
+const LOAD = ['first-load', 'entry-js']
 const files = (names: string[]) => names.map((n) => `**/${n}.spec.ts`)
 
 export default defineConfig({
@@ -32,8 +34,9 @@ export default defineConfig({
 		// An a11y test runs axe once per popup its example opens, so a big example takes longer.
 		{ name: 'a11y', testMatch: files(A11Y), fullyParallel: true, timeout: ci ? 90_000 : 40_000 },
 		{ name: 'smoke', testMatch: files(SMOKE), fullyParallel: true },
-		{ name: 'rest', testIgnore: files([...A11Y, ...SMOKE, ...SLOW]) },
+		{ name: 'rest', testIgnore: files([...A11Y, ...SMOKE, ...SLOW, ...LOAD]) },
 		{ name: 'slow', testMatch: files(SLOW), fullyParallel: true },
+		{ name: 'load', testMatch: files(LOAD) },
 	],
 	webServer: { command: 'npm run dev', url: base, reuseExistingServer: !ci },
 })
