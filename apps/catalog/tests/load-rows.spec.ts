@@ -121,8 +121,14 @@ test('rows sorted in above the screen leave the rows on it where they are, with 
 	// Scrolled a little way down the rows in so far (at the very top, rows sorted in above show).
 	await expect(page.locator('[data-row-id]').first()).toBeVisible()
 	const scroller = page.locator('.dv-scroll')
+	// The wheel scrolls smoothly, toward a place counted before the parts that come meanwhile: the
+	// rows are read once it ends, from when only the parts could move them.
+	await scroller.evaluate((el) => {
+		;(window as any).__wheeled = new Promise((done) => el.addEventListener('scrollend', () => done(true), { once: true }))
+	})
 	await page.mouse.move(640, 400)
 	await page.mouse.wheel(0, 3000)
+	await page.evaluate(() => (window as any).__wheeled)
 	await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
 	const before = await middle()
 	expect(before).toBeTruthy()

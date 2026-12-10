@@ -83,8 +83,10 @@ Measured (tests/load-rows.spec.ts, production build, 4x CPU and a slow network, 
 fields, on a laptop busy with other work, so the times vary from run to run): the first rows show
 in 1.1 to 4 s and the last part is in 1.3 to 3 s later. From the first rows drawn until the last part
 is in, no task passed 50 ms unsorted, sorted by a date (Seen) or sorted by text with a value per row
-(Name), nor once scrolled down while rows sort in above. Searched, a task of 50 to 70 ms still comes
-in some runs: the first part's matches are fewer than the 150 rows a table draws without a window,
+(Name), nor once scrolled down while rows sort in above. Two gaps are left. Scrolled down, the rows
+on the screen stay put while parts come at a first visit's pace, but when they come faster (the
+browser warm from a load before) a part sorted in above still moves them. Searched, a task of 50 to
+70 ms still comes in some runs: the first part's matches are fewer than the 150 rows a table draws without a window,
 so each frame that draws a few of them full repaints the whole short table. The tasks before the
 first rows (the app starting and its first drawing, 300 to 400 ms, then 70 to 180 ms) are counted
 apart, as on any first load.
