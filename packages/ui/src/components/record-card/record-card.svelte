@@ -23,8 +23,9 @@
 
   The picture loads lazily (`loading`) and, given its `imageWidth` and `imageHeight`, holds its
   shape before it arrives, so a card that keeps its own height doesn't jump. Given a `placeholder`
-  (the picture's main color), the cover box is that color until the picture is decoded, so a card
-  scrolled into view is never an empty box. A title that is more than text (an InlineEdit) is a
+  (the picture's main color), the cover box is that color while it draws the picture and the picture
+  isn't decoded yet, so a card scrolled into view is never an empty box. Once it's decoded, a
+  contained picture's bands are the cover's usual fill. A title that is more than text (an InlineEdit) is a
   `title` snippet.
 
   The cover box is 16:10 by default, so cards in a grid line up. `coverHeight="auto"` lets it take
@@ -89,13 +90,23 @@
 
 	// The picture that didn't load (offline, gone): Media's placeholder, the image-off icon, in its place.
 	let failed = $state<string | null>(null)
-	// The picture that is decoded and drawn: the placeholder shows until then.
-	let shown = $state<string | null>(null)
-	const filled = $derived(placeholder && image && shown !== image && failed !== image ? placeholder : undefined)
-	function loaded(img: HTMLImageElement) {
-		const src = img.getAttribute('src')
-		const done = () => (shown = src)
-		img.decode().then(done, done)
+	// The picture whose <img> is on the card, and whether it's decoded: the placeholder fills only in between.
+	let drawn = $state<{ src: string; decoded: boolean } | null>(null)
+	const filled = $derived(placeholder && drawn && drawn.src === image && !drawn.decoded ? placeholder : undefined)
+	const paint = (src: string) => (img: HTMLImageElement) => {
+		let live = true
+		drawn = { src, decoded: false }
+		const done = () => {
+			if (live) drawn = { src, decoded: true }
+		}
+		const decode = () => img.decode().then(done, done)
+		if (img.complete && img.naturalWidth) decode()
+		else img.addEventListener('load', decode, { once: true })
+		return () => {
+			live = false
+			img.removeEventListener('load', decode)
+			if (drawn?.src === src) drawn = null
+		}
 	}
 
 	// aria-selected only means something on a role that can be selected (gridcell, option, row).
@@ -103,7 +114,7 @@
 	const aria = $derived(rest.role ? { 'aria-selected': rest['aria-selected'] ?? selected } : {})
 </script>
 
-{#snippet picture()}{#if image && failed === image}<span class="parasol-record-card-failed" data-testid="record-card-failed"><ParasolIcon name="lucide:image-off" /></span>{:else if image}<img src={image} alt="" draggable="false" {loading} decoding="async" width={imageWidth} height={imageHeight} style={fit === 'cover' ? frameStyle(frame) : 'object-fit: contain;'} onload={(e) => loaded(e.currentTarget as HTMLImageElement)} onerror={() => (failed = image)} />{/if}{/snippet}
+{#snippet picture()}{#if image && failed === image}<span class="parasol-record-card-failed" data-testid="record-card-failed"><ParasolIcon name="lucide:image-off" /></span>{:else if image}<img src={image} alt="" draggable="false" {loading} decoding="async" width={imageWidth} height={imageHeight} style={fit === 'cover' ? frameStyle(frame) : 'object-fit: contain;'} {@attach paint(image)} onerror={() => (failed = image)} />{/if}{/snippet}
 
 <div {...rest} {...aria} class={['parasol-record-card', className]} data-selected={selected || undefined} data-current={current || undefined} data-dimmed={dimmed || undefined}>
 	{#if cover || image !== undefined}

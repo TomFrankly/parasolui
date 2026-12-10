@@ -64,6 +64,8 @@ describe('paths', () => {
 		expect(dataUrl('/data', portrait)).toEqual({ src: portrait, thumb: `https://commons.wikimedia.org/wiki/Special:FilePath/Van%20Gogh.jpg?width=${THUMB_WIDTH}` })
 		expect(remoteThumb('https://yt3.ggpht.com/ytc/abc=s800-c-k-c0x00ffffff-no-rj')).toBe(`https://yt3.ggpht.com/ytc/abc=s${THUMB_WIDTH}-c-k-c0x00ffffff-no-rj`)
 		expect(dataUrl('/data', { src: 'https://yt3.ggpht.com/a=s88', thumb: 'https://x.test/t.jpg' })).toEqual({ src: 'https://yt3.ggpht.com/a=s88', thumb: 'https://x.test/t.jpg' })
+		expect(remoteThumb('https://yt3.ggpht.com/a=s88')).toBeNull()
+		expect(remoteThumb('https://commons.wikimedia.org/wiki/Special:FilePath/A.jpg#top')).toBe(`https://commons.wikimedia.org/wiki/Special:FilePath/A.jpg?width=${THUMB_WIDTH}#top`)
 		expect(dataUrl('/data', 'https://x.test/a.jpg')).toBe('https://x.test/a.jpg')
 	})
 	it('resolves a film’s file and its thumbnail', () => {

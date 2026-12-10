@@ -8,7 +8,10 @@ import CoverFixture from './CoverFixture.test.svelte'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-afterEach(cleanup)
+afterEach(() => {
+	cleanup()
+	vi.restoreAllMocks()
+})
 
 const card = (container: HTMLElement) => container.querySelector<HTMLElement>('.parasol-record-card')!
 
@@ -44,7 +47,21 @@ describe('RecordCard', () => {
 		await vi.waitFor(() => expect(cover().style.backgroundColor).toBe(''))
 		await rerender({ image: 'b.jpg', placeholder: '#203040' })
 		expect(cover().style.backgroundColor).toBe('rgb(32, 48, 64)')
-		vi.restoreAllMocks()
+	})
+
+	it('fills the cover only while it draws the picture: not under a cover that draws something else, and again when the picture comes back', async () => {
+		const shown = render(CoverFixture, { video: true, placeholder: '#8a7560' })
+		const cover = () => shown.container.querySelector<HTMLElement>('.parasol-record-card-cover')!
+		expect(cover().querySelector('img')).toBeNull()
+		expect(cover().style.backgroundColor).toBe('')
+		expect(cover().hasAttribute('data-placeholder')).toBe(false)
+		await shown.rerender({ video: false })
+		expect(cover().style.backgroundColor).toBe('rgb(138, 117, 96)')
+		await fireEvent.load(cover().querySelector('img')!)
+		await vi.waitFor(() => expect(cover().style.backgroundColor).toBe(''))
+		await shown.rerender({ video: true })
+		await shown.rerender({ video: false })
+		expect(cover().style.backgroundColor).toBe('rgb(138, 117, 96)')
 	})
 
 	it('marks the selected, the current and the dimmed card', async () => {

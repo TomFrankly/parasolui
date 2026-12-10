@@ -74,16 +74,18 @@ const absolute = (s: string) => /^([a-z][a-z0-9+.-]*:|\/)/i.test(s)
 /** How wide the data's own thumbnails are (its build makes them), and so what a remote picture's thumbnail is asked for at. */
 export const THUMB_WIDTH = 400
 const WIKIMEDIA_FILE = /^https?:\/\/commons\.wikimedia\.org\/wiki\/Special:FilePath\//i
-const GOOGLE_SIZED = /^(https:\/\/yt3\.(?:ggpht|googleusercontent)\.com\/.*=s)\d+/i
+const GOOGLE_SIZED = /^(https:\/\/yt3\.(?:ggpht|googleusercontent)\.com\/.*=s)(\d+)/i
 
 /**
  * A remote picture's thumbnail, made by its own server on request: Wikimedia Commons sends the file
- * at a width (rounded up to one of its standard sizes), YouTube an avatar at a size. Null for others.
+ * at a width (rounded up to one of its standard sizes), YouTube an avatar at a size
+ * (never larger than it already is). Null for others.
  */
 export function remoteThumb(src: string): string | null {
-	if (WIKIMEDIA_FILE.test(src)) return `${src.replace(/^http:/i, 'https:')}${src.includes('?') ? '&' : '?'}width=${THUMB_WIDTH}`
+	const [url, fragment] = src.split(/(?=#)/)
+	if (WIKIMEDIA_FILE.test(url)) return `${url.replace(/^http:/i, 'https:')}${url.includes('?') ? '&' : '?'}width=${THUMB_WIDTH}${fragment ?? ''}`
 	const sized = GOOGLE_SIZED.exec(src)
-	return sized ? src.replace(GOOGLE_SIZED, `$1${THUMB_WIDTH}`) : null
+	return sized && Number(sized[2]) > THUMB_WIDTH ? src.replace(GOOGLE_SIZED, `$1${THUMB_WIDTH}`) : null
 }
 
 /** The data writes paths as `./data/…`; `base` is where it is actually served. A remote picture gets its `remoteThumb`. */

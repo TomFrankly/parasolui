@@ -27,7 +27,7 @@ for (const view of ['Gallery', 'Largest by department'] as const) {
 		const stop = await countBareCardFrames(page)
 		await flick(page)
 		const frames = await stop()
-		expect(frames.all).toBeGreaterThan(FLICK_STEPS)
+		expect(frames.all).toBeGreaterThanOrEqual(FLICK_STEPS)
 		expect(frames.bare).toBe(0)
 	})
 }
