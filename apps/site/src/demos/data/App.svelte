@@ -9,10 +9,9 @@
 	import { ViewHost, MemorySource, hueOf, type MemoryRow, type SavedViews } from '@parasolui/views'
 	import { canWrap, groupBy, makeView, setWidth, setWrap, type Choice, type Field, type ViewConfig } from '@parasolui/views/core'
 	import data from './artworks.json'
-	import { holdStrayKeys } from './stray-keys'
 	import { ActionRegistry, formatKey, hostPlatform } from '@parasolui/ui/actions'
 	import { Button } from '@parasolui/ui/button'
-	import { CommandPalette, shellTooltip } from '@parasolui/ui/desktop'
+	import { CommandPalette, DesktopShell, shellTooltip } from '@parasolui/ui/desktop'
 	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { databaseCommands } from './commands'
 	import { demoKeys } from '../shared/demo-keys'
@@ -121,9 +120,6 @@
 	const views: SavedViews = { all, select: (id) => (current = id) }
 	const shown = $derived(all.find((v) => v.id === current) ?? all[0])
 
-	// On a landing page, ↓ with focus nowhere scrolls the page; the view only takes it once it has focus.
-	$effect(() => holdStrayKeys())
-
 	let host = $state<ReturnType<typeof ViewHost>>()
 	let palette = $state(false)
 	const actions = new ActionRegistry()
@@ -144,22 +140,19 @@
 	const paletteKeys = formatKey('Mod+K', hostPlatform() === 'mac')
 </script>
 
-<!-- The desktop density the other demos get from their shell, so the three read at one size. -->
-<div
-	class="parasol-desktop flex min-h-0 min-w-0 flex-1 flex-col"
-	data-parasol-density="desktop"
-	bind:clientWidth={width}
-	bind:this={root}
-	data-demo-data
->
-	{#if started}
-		<ViewHost bind:this={host} {source} view={shown} {views} history="none">
-			{#snippet end()}
-				<Button variant="ghost" size="icon-sm" aria-label="Search commands" onclick={() => (palette = true)} data-testid="palette-button" {@attach shellTooltip({ text: 'Search commands', keys: paletteKeys })}>
-					<ParasolIcon name="lucide:command" />
-				</Button>
-			{/snippet}
-		</ViewHost>
-	{/if}
-	<CommandPalette bind:open={palette} {actions} hues={paletteHue} />
+<!-- A shell with no sidebar: the desktop density, a tooltip host and popups kept inside the frame.
+     It paints no background of its own: the frame already does, and a second layer shifts its rounded corners. -->
+<div class="parasol-desktop relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden" data-parasol-density="desktop" bind:clientWidth={width} bind:this={root} data-demo-data>
+	<DesktopShell fill="parent" embedded style="background: none">
+		{#if started}
+			<ViewHost bind:this={host} {source} view={shown} {views} history="none" strayKeys={false} paneId="">
+				{#snippet end()}
+					<Button variant="ghost" size="icon-sm" aria-label="Search commands" onclick={() => (palette = true)} data-testid="palette-button" {@attach shellTooltip({ text: 'Search commands', keys: paletteKeys })}>
+						<ParasolIcon name="lucide:command" />
+					</Button>
+				{/snippet}
+			</ViewHost>
+		{/if}
+	</DesktopShell>
+	<CommandPalette bind:open={palette} {actions} hues={paletteHue} container="parent" />
 </div>

@@ -12,7 +12,7 @@ export type DatabaseApp = {
 	all: ViewConfig[]
 	shown: () => ViewConfig
 	go: (id: string) => void
-	host: { addRow: () => string | undefined; rename: (id: string) => boolean }
+	host: { addRow: () => string | undefined }
 }
 
 const KIND_ICON: Record<string, string> = { table: 'lucide:table', gallery: 'lucide:layout-grid', board: 'lucide:columns-3', list: 'lucide:list' }
@@ -50,11 +50,7 @@ export function databaseCommands(app: DatabaseApp): Action[] {
 			group: 'Rows',
 			icon: 'lucide:plus',
 			aliases: ['add', 'create'],
-			run: () => {
-				// Where the new row lands may be off screen (a gallery's end): bring it into view, the caret in its title.
-				const id = app.host.addRow()
-				if (id) app.host.rename(id)
-			},
+			run: () => app.host.addRow(),
 		},
 		...SORTS.map(
 			(s): Action => ({

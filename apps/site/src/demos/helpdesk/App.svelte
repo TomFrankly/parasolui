@@ -52,19 +52,6 @@
 		host?.focus()
 	}
 
-	// ViewHost moves its list with ↑ ↓ Home End, and / and F, while focus is nowhere on the page.
-	// On a landing page those keys belong to the page (they scroll it), so they stop at the body
-	// unless focus is inside the demo; once it is, the view takes its keys as usual.
-	const STRAY = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', '/', 'f', 'F'])
-	$effect(() => {
-		const body = document.body
-		const guard = (e: KeyboardEvent) => {
-			if (e.target === body && STRAY.has(e.key)) e.stopPropagation()
-		}
-		body.addEventListener('keydown', guard)
-		return () => body.removeEventListener('keydown', guard)
-	})
-
 	let palette = $state(false)
 	let paletteAt = $state<string | null>(null)
 	const actions = new ActionRegistry()
@@ -115,15 +102,15 @@
 	</SidebarSection>
 {/snippet}
 
-<div class="hd flex min-h-0 min-w-0 flex-1" bind:clientWidth={width} bind:this={root} data-testid="helpdesk">
-	<DesktopShell fill="parent">
+<div class="hd relative flex min-h-0 min-w-0 flex-1 overflow-hidden" bind:clientWidth={width} bind:this={root} data-testid="helpdesk">
+	<DesktopShell fill="parent" embedded>
 		{#snippet sidebar()}
 			{#if !phone}
 				<Sidebar title="Bramblewood" label="Views" width={SIDEBAR}>{@render nav()}</Sidebar>
 			{/if}
 		{/snippet}
 		{#snippet overlay()}
-			<Toaster {toaster} undoKey />
+			<Toaster {toaster} undoKey hotkeysWithin={root} />
 		{/snippet}
 		{#if width}
 		<ViewHost
@@ -136,6 +123,7 @@
 			toolbar="compact"
 			history="none"
 			paneId=""
+			strayKeys={false}
 			triage
 			viewMin={280}
 			pageWidth={{ default: Math.max(360, width - SIDEBAR - LIST), min: 360, max: 4000 }}
@@ -153,7 +141,7 @@
 	{#if phone}
 		<SidebarDrawer bind:open={drawer} title="Bramblewood">{@render nav()}</SidebarDrawer>
 	{/if}
-	<CommandPalette bind:open={palette} bind:at={paletteAt} {actions} hues={paletteHue} placeholder="Search commands and conversations" />
+	<CommandPalette bind:open={palette} bind:at={paletteAt} {actions} hues={paletteHue} placeholder="Search commands and conversations" container="parent" />
 </div>
 
 <style>

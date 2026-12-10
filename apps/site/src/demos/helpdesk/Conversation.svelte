@@ -144,14 +144,14 @@
 				{/snippet}
 				{#snippet actions()}
 					{#if status === 'closed'}
-						<BarButton icon="lucide:rotate-ccw" label="Reopen" onclick={run('conversation.close')} {@attach shellTooltip({ text: 'Reopen conversation', keys: keyOf('conversation.close'), over: true })} />
+						<BarButton icon="lucide:rotate-ccw" label="Reopen" onclick={run('conversation.close')} keys={keyOf('conversation.close')} />
 					{:else}
-						<BarButton icon="lucide:circle-check" label="Close conversation" short="Close" onclick={run('conversation.close')} {@attach shellTooltip({ text: 'Close conversation', keys: keyOf('conversation.close'), over: true })} />
+						<BarButton icon="lucide:circle-check" label="Close conversation" short="Close" onclick={run('conversation.close')} keys={keyOf('conversation.close')} />
 					{/if}
-					{#if value('assignee') !== ME}<BarButton icon="lucide:circle-user" label="Assign to me" short="Assign" onclick={run('conversation.assign')} {@attach shellTooltip({ text: 'Assign to me', keys: keyOf('conversation.assign'), over: true })} />{/if}
+					{#if value('assignee') !== ME}<BarButton icon="lucide:circle-user" label="Assign to me" short="Assign" onclick={run('conversation.assign')} keys={keyOf('conversation.assign')} />{/if}
 					<DropdownMenu.Root>
 						<DropdownMenu.Trigger>
-							{#snippet child({ props })}<BarButton {...props} icon="lucide:calendar-clock" label="Snooze" {@attach shellTooltip({ text: 'Snooze', keys: keyOf('conversation.snooze'), over: true })} />{/snippet}
+							{#snippet child({ props })}<BarButton {...props} icon="lucide:calendar-clock" label="Snooze" keys={keyOf('conversation.snooze')} />{/snippet}
 						</DropdownMenu.Trigger>
 						<DropdownMenu.Content align="end" class="min-w-48">
 							{#each snoozeTimes() as s (s.id)}
