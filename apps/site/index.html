@@ -3,22 +3,70 @@
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<title>Parasol UI</title>
-		<style>
-			body { margin: 0; font-family: system-ui, sans-serif; background: #fafaf9; color: #1c1917; }
-			main { max-width: 1120px; margin: 0 auto; padding: 64px 24px; }
-			h1 { font-size: 56px; line-height: 1.05; margin: 0 0 16px; letter-spacing: -0.02em; }
-			p { font-size: 20px; max-width: 40em; color: #57534e; }
-			.frame { margin-top: 40px; height: 640px; border: 1px solid #e7e5e4; border-radius: 12px; overflow: hidden; position: relative; background: #fff; display: flex; }
-			@media (max-width: 640px) { h1 { font-size: 36px } .frame { height: 520px } }
-		</style>
+		<title>Parasol UI: build data-driven apps and sites fast</title>
+		<meta name="description" content="Parasol UI is an open-source kit of tools for building apps that need tables, board views, rich text editors, and more." />
+		<script>
+			// The kit's dark theme is a class; set it before first paint so nothing flashes.
+			if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.classList.add('dark')
+		</script>
+		<link rel="stylesheet" href="./src/page.css" />
 	</head>
 	<body>
-		<main>
-			<h1>Build Notion-style apps on your own data</h1>
-			<p>Parasol UI is a front end for tables, boards, galleries and pages over static files, an API, SQLite or a sync engine.</p>
-			<div class="frame" id="hero"></div>
-		</main>
+		<div class="lp">
+			<header class="lp-nav">
+				<a class="lp-mark" href="./">
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 18 0Z" /><path d="M12 3v1M12 12v7a2 2 0 0 0 4 0" /><path d="M8 12a4 9 0 0 1 4-8 4 9 0 0 1 4 8" /></svg>
+					Parasol UI
+				</a>
+				<a class="lp-navlink" href="%DEMO_URL%">Demo</a>
+				<a class="lp-navlink" href="%DOCS_URL%">Docs</a>
+				<a class="lp-btn lp-btn-sm" href="%REPO_URL%">GitHub</a>
+			</header>
+			<main>
+				<section class="lp-hero">
+					<h1>Build data-driven apps and sites fast.</h1>
+					<p class="lp-sub">Parasol UI is an open-source kit of tools for building apps that need tables, board views, rich text editors, and more.</p>
+					<div class="lp-cta">
+						<a class="lp-btn lp-btn-primary" href="%DEMO_URL%">Open the demo</a>
+						<a class="lp-btn" href="%REPO_URL%">GitHub</a>
+						<a class="lp-link" href="%DOCS_URL%">Read the docs</a>
+					</div>
+				</section>
+				<section class="lp-stage" aria-label="Demo apps">
+					<div class="lp-frame">
+						<div class="lp-chrome">
+							<i></i><i></i><i></i>
+							<span class="lp-title" id="hero-title">Database</span>
+							<a class="lp-full" href="%DEMO_URL%">Open full demo ↗</a>
+						</div>
+						<div class="lp-app" id="hero">
+							<picture class="lp-still" id="hero-still"></picture>
+							<div class="lp-live" id="hero-app"></div>
+						</div>
+					</div>
+					<div class="lp-under">
+						<p class="lp-hint"><span class="lp-dot"></span>These are real apps built on the kit. Sort, switch layouts or open a row.</p>
+						<div class="lp-switch" id="hero-switch"></div>
+					</div>
+				</section>
+				<section class="lp-below">
+					<h2>Your data stays where it is</h2>
+					<p>The views read and write through one small interface. Four kinds of source ship with the kit, and you can write your own.</p>
+					<div class="lp-cards">
+						<div class="lp-card"><h3>Static files</h3><p>JSON on any static host, loaded in parts. The demo runs this way.</p></div>
+						<div class="lp-card"><h3>An API</h3><p>Rows page in from your server as the view scrolls.</p></div>
+						<div class="lp-card"><h3>SQLite</h3><p>A view’s filters, sorts and groups become one SQL query.</p></div>
+						<div class="lp-card"><h3>A sync engine</h3><p>Writes go to your sync engine as they happen, and rows changed elsewhere redraw in place.</p></div>
+					</div>
+				</section>
+			</main>
+			<footer class="lp-foot">
+				<span>MIT license · Made by Thomas Frank</span>
+				<a href="%DEMO_URL%">Demo</a>
+				<a href="%DOCS_URL%">Docs</a>
+				<a href="%REPO_URL%">GitHub</a>
+			</footer>
+		</div>
 		<script type="module" src="./src/main.ts"></script>
 	</body>
 </html>
