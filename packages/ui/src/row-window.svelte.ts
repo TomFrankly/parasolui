@@ -33,6 +33,11 @@
  * scaled: scrolled to y, the window shows the items at y × (height − view) / (MAX_SCROLL − view),
  * so the thumb's place is the list's (a thumb dragged to the middle shows the middle rows) and a
  * wheel moves that many times as far (`scale`, 1 below the cap).
+ *
+ * **Fixed heights** (`fixed`), while every item is known to be exactly its estimate (a table with no
+ * wrapped column): an item's offset is the sum of the estimates before it (index × the height in a
+ * positional list), nothing is measured, so no gap ever changes under a drawn item, and the browser's
+ * scroll anchoring is off on the scroller, as there is nothing above the screen for it to hold.
  */
 import { tick } from 'svelte'
 
@@ -69,6 +74,7 @@ export class RowWindow<T extends { key: string }> {
 	#estimate: (item: T) => number = () => 0
 	#pins: () => (string | null | undefined)[] = () => []
 	#positional: (() => Positional<T> | null) | null = null
+	#fixed: () => boolean = () => false
 
 	scrollTop = $state(0)
 	viewH = $state(0)
@@ -85,7 +91,7 @@ export class RowWindow<T extends { key: string }> {
 	constructor(
 		items: () => T[],
 		estimate: (item: T) => number,
-		opts: { threshold?: number; overscan?: number; pins?: () => (string | null | undefined)[]; /** Positional mode while it gives a list (see above); `items` is then not read. */ positional?: () => Positional<T> | null } = {},
+		opts: { threshold?: number; overscan?: number; pins?: () => (string | null | undefined)[]; /** Positional mode while it gives a list (see above); `items` is then not read. */ positional?: () => Positional<T> | null; /** Fixed heights while it gives true (see above). */ fixed?: () => boolean } = {},
 	) {
 		this.#items = items
 		this.#estimate = estimate
@@ -93,7 +99,11 @@ export class RowWindow<T extends { key: string }> {
 		this.overscan = opts.overscan ?? 600
 		this.#pins = opts.pins ?? (() => [])
 		this.#positional = opts.positional ?? null
+		this.#fixed = opts.fixed ?? (() => false)
 	}
+
+	/** Whether every item is exactly its estimate, so nothing is measured (see above). */
+	fixed = $derived.by(() => this.#fixed())
 
 	/** The positional list, when in positional mode. */
 	#pos = $derived.by(() => this.#positional?.() ?? null)
@@ -139,10 +149,15 @@ export class RowWindow<T extends { key: string }> {
 	/** Where each item starts: offsets[i], and the whole height at offsets[n]. */
 	offsets = $derived.by(() => {
 		if (this.#pos) return new Float64Array(1)
-		void this.#version
 		const list = this.items
 		const n = list.length
 		const est = this.#est
+		if (this.fixed) {
+			const off = new Float64Array(n + 1)
+			for (let i = 0; i < n; i++) off[i + 1] = off[i] + est[i]
+			return off
+		}
+		void this.#version
 		const heights = this.#heights
 		const off = new Float64Array(n + 1)
 		const h = new Float64Array(n).fill(-1)
@@ -192,8 +207,13 @@ export class RowWindow<T extends { key: string }> {
 	#posGeo = $derived.by((): Geo | null => {
 		const pos = this.#pos
 		if (!pos) return null
-		void this.#version
 		const n = Math.max(0, pos.count)
+		if (this.fixed) {
+			const h = pos.estimate
+			// The first index whose offset is past y.
+			return { n, total: n * h, off: (i) => i * h, find: (y) => Math.min(n + 1, Math.max(0, Math.floor(y / h) + 1)) }
+		}
+		void this.#version
 		let sum = 0
 		let count = 0
 		for (const m of this.#heights.values()) (sum += m), count++
@@ -387,9 +407,12 @@ export class RowWindow<T extends { key: string }> {
 		return { start, end, top: g.off(start) - g.off(a), bottom: g.off(b) - g.off(end) }
 	}
 
-	/** An item's height as last measured, if it has been drawn (not reactive). */
+	/** An item's height: its estimate with fixed heights, else as last measured if it has been drawn (not reactive). */
 	heightOf(key: string): number | undefined {
-		return this.#heights.get(key)
+		if (!this.fixed) return this.#heights.get(key)
+		const i = this.keyIndex(key)
+		if (i < 0) return undefined
+		return this.#pos ? this.#pos.estimate : this.#est[i]
 	}
 
 	/** The element that scrolls, once attached. */
@@ -424,6 +447,7 @@ export class RowWindow<T extends { key: string }> {
 			}
 		}
 		read()
+		el.style.overflowAnchor = this.fixed ? 'none' : ''
 		el.addEventListener('scroll', read, { passive: true })
 		const ro = new ResizeObserver(() => {
 			read()
@@ -466,6 +490,7 @@ export class RowWindow<T extends { key: string }> {
 	 * item that its box doesn't hold (a flex or grid gap), so the gaps stay the right height.
 	 */
 	measure = (key: string, extra = 0) => (el: HTMLElement) => {
+		if (this.fixed) return
 		this.#ro ??= new ResizeObserver((entries) => {
 			let changed = false
 			for (const e of entries) {

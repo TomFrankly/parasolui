@@ -180,3 +180,72 @@ describe('a table with every row held', () => {
 		})
 	}
 })
+
+describe('a table with no wrapped column', () => {
+	beforeEach(() => vi.stubGlobal('ResizeObserver', LinesObserver))
+	afterEach(() => (vi.unstubAllGlobals(), watched.clear()))
+
+	/** The row and group heights the table counts with no wrapped column: one line and its rule, and a heading. */
+	const ROW = LINE
+	const HEAD = 40
+	const items = (table: HTMLElement) => [...table.querySelectorAll<HTMLElement>('.dv-body [role="row"][data-row-id], .dv-body [data-group-head]')]
+	const measured = () => [...watched.keys()].filter((el) => el instanceof HTMLElement && (el.matches('[role="row"]') || el.hasAttribute('data-group-head')))
+	/** Where the first drawn row starts, from the rows and headings before it (rows of kind a, then b). */
+	const expectedTop = (row: HTMLElement, group?: string) => {
+		const i = Number(row.getAttribute('aria-rowindex')) - 2
+		return i * ROW + (group ? (i < 1000 ? 1 : 2) * HEAD : 0)
+	}
+	const topGap = (table: HTMLElement) => {
+		const gap = table.querySelector<HTMLElement>('.dv-body > .dv-gap:first-child')
+		return gap ? parseFloat(gap.style.height) : 0
+	}
+	const wrapNone = (view: { fields: { id: string; wrap?: boolean }[] }, on: boolean) => {
+		for (const id of ['name', 'kind']) {
+			let p = view.fields.find((f) => f.id === id)
+			if (!p) view.fields.push((p = { id }))
+			p.wrap = on ? undefined : false
+		}
+	}
+
+	for (const { name, make, group } of SOURCES) {
+		it(`over ${name} puts every row where its place says on the first frame of a jump, measuring none, and measures again once a column wraps`, async () => {
+			const source = make()
+			const view = $state(makeView(source.fields, { kind: 'table' }))
+			if (group) view.group = { field: group, collapsed: [] }
+			wrapNone(view, false)
+			render(ViewHost, { source, view })
+			const table = await screen.findByTestId('table')
+			await allFull(table)
+			for (const to of [6000, 41_234, 23_000]) {
+				scrollTo(table, to)
+				// The first frame: the rows drawn cover the screen and sit where their places put them.
+				const first = items(table).find((el) => el.matches('[role="row"]'))!
+				const before = items(table).indexOf(first)
+				expect(topGap(table) + before * HEAD).toBe(expectedTop(first, group))
+				await allFull(table)
+				measureRows()
+				await frame()
+				expect(measured()).toHaveLength(0)
+				expect(topGap(table) + before * HEAD).toBe(expectedTop(first, group))
+			}
+			// A column that wraps: the rows are measured again, and their wrapped heights count.
+			wrapNone(view, true)
+			flushSync()
+			expect(measured().length).toBeGreaterThan(10)
+			scrollTo(table, 6000)
+			await allFull(table)
+			measureRows()
+			await frame()
+			await settle()
+			const first = items(table).find((el) => el.matches('[role="row"]'))!
+			expect(topGap(table)).not.toBe(expectedTop(first, group) - items(table).indexOf(first) * HEAD)
+			// Wrapping off again: nothing is measured, and every row is back at its place.
+			wrapNone(view, false)
+			flushSync()
+			expect(measured()).toHaveLength(0)
+			scrollTo(table, 6000)
+			const again = items(table).find((el) => el.matches('[role="row"]'))!
+			expect(topGap(table) + items(table).indexOf(again) * HEAD).toBe(expectedTop(again, group))
+		})
+	}
+})
