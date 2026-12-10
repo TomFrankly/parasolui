@@ -165,9 +165,6 @@ fails('#42', 'lightbox.spec.ts', [
 fails('#42', 'page-cover.spec.ts', [
 	"Add cover, Reposition (a card showing it crops it the same) and Remove",
 ])
-fails('#42', 'rich-text.spec.ts', [
-	"copy and search read the plain text",
-])
 fails('#42', 'source-grid-fill.spec.ts', [
 	"part:sourcebrowser: the rows fill the width, with no gap left over after the last column",
 ])

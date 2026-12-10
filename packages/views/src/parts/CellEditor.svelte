@@ -125,6 +125,14 @@
 		}
 	}
 
+	/** While the rich field's or date panel's code loads, keys pressed go nowhere (not to the view, where ⌘A or Delete would act on the cells), and Esc drops the edit as the editor's own Esc would. */
+	function waitKey(e: KeyboardEvent) {
+		e.stopPropagation()
+		if (e.isComposing || ['Meta', 'Control', 'Alt', 'Shift'].includes(e.key)) return
+		e.preventDefault()
+		if (e.key === 'Escape') cancel()
+	}
+
 	// A number's unit stays beside what's typed, where the value shows it ("1 h" edits as 1, then h),
 	// so editing never seems to drop it; the number alone is typed.
 	const unit = $derived(field.type === 'number' && field.unit ? { text: field.unit, before: unitAt(field) === 'before', gap: unitSpaced(field) } : null)
@@ -177,6 +185,11 @@
 	}
 </script>
 
+{#snippet waiting()}
+	<!-- The editor is still loading: this holds the focus until it's drawn and takes its place (waitKey). The value shows beneath, so it draws nothing. -->
+	<span class="sr-only" role="textbox" tabindex="-1" aria-label={field.name} aria-readonly="true" aria-busy="true" data-testid="editor-loading" {@attach (el: HTMLElement) => el.focus()} onkeydown={waitKey}></span>
+{/snippet}
+
 {#if RefEditor}
 	<!-- The app's editor (a kind's, or the ref editor) brings its own list; a kit Popover or Combobox in it takes the click away (design rule 89).
 	     It floats over the value as Parasol UI's own pickers do, so opening it never changes the cell's size. -->
@@ -184,7 +197,7 @@
 {:else if field.type === 'date'}
 	<!-- A press outside keeps what's picked (design rule 89); Esc drops it. -->
 	<div class="dv-choose" {@attach clickAway(() => keepDate(null))} data-testid="date-editor">
-		{#if DatePanel}<DatePanel value={dateOpened || null} label={field.name} seed={seed ?? ''} autofocus={seed ? 'field' : 'grid'} onchange={(c) => (dateNow = c.value)} onclose={dateClosed} />{/if}
+		{#if DatePanel}<DatePanel value={dateOpened || null} label={field.name} seed={seed ?? ''} autofocus={seed ? 'field' : 'grid'} onchange={(c) => (dateNow = c.value)} onclose={dateClosed} />{:else}{@render waiting()}{/if}
 		{#if count > 1}<p class="dv-count dv-date-count">Sets {count} values</p>{/if}
 	</div>
 {:else if isChoice}
@@ -199,7 +212,7 @@
 	{/snippet}
 {:else if rich}
 	<!-- A text field holds rich text: its own small field, handing back text like the rest. The title stays plain, as the page's title field and InlineEdit type it. -->
-	{#if RichField}<RichField {value} {seed} label={field.name} {wrap} {oncommit} {oncancel} {onlive} />{/if}
+	{#if RichField}<RichField {value} {seed} label={field.name} {wrap} {oncommit} {oncancel} {onlive} />{:else}{@render waiting()}{/if}
 {:else if wrap || field.type === 'text'}
 	<textarea class="dv-edit parasol-field-focus leading-snug" rows="1" bind:value={text} {@attach focus} {onkeydown} oninput={() => onlive?.(text)} onblur={() => commit(null)} {@attach clickAway(() => commit(null))} aria-label={field.name}></textarea>
 {:else if unit}

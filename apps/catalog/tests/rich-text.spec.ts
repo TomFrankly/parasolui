@@ -125,6 +125,7 @@ test('Esc in the link field goes back to the text, not out of the edit', async (
 	const notes = cell(page, 'f1', 'notes')
 	await notes.scrollIntoViewIfNeeded()
 	await notes.click()
+	await expect(page.getByTestId('rich-field')).toBeFocused()
 	await page.keyboard.press('ControlOrMeta+a')
 	await page.keyboard.press('ControlOrMeta+k')
 	await expect(page.getByTestId('rich-link-input')).toBeFocused()
