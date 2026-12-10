@@ -1,0 +1,191 @@
+// Writes bench data in the v2 layout, and makes bench v2 from a bench v1 folder:
+//
+//   node apps/bench/scripts/bench-v2.mjs <bench v1 folder> <new folder>
+//
+// What v2 changes, so a first view fetches only what it shows:
+// - Each relation is stored on one side (index.json `relations`, side `a`); the app works out side `b`
+//   (backLinks in src/lib/relations.ts) once both collections have loaded.
+// - Long text shown only on a row's page (`pageText`) goes into files of TEXT_ROWS rows each, which
+//   the app fetches when a page opens.
+// - A collection over PART_BYTES is split into parts of a fixed number of rows (`partRows`).
+// - manifest.json lists the data files (path, size, SHA-256); media.json, listed in it, the media.
+// v1 is only read. Its media folder is linked, not copied.
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { dirname, join, relative, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { backLinks } from '../src/lib/relations.ts'
+
+export const VERSION = 'bench v2'
+/** The most a collection's file holds before it's split into parts. */
+export const PART_BYTES = 2 * 1024 * 1024
+/** Rows per page-text file: a page fetches one small file, not the whole column. */
+export const TEXT_ROWS = 50
+
+/** The long text each collection shows only on a row's page. */
+export const PAGE_TEXT = {
+	artworks: ['description', 'shortDescription', 'provenanceText', 'exhibitionHistory', 'publicationHistory'],
+	books: ['summary', 'excerpt'],
+	videos: ['description'],
+}
+
+const pad = (n) => String(n).padStart(3, '0')
+const sha = (bytes) => createHash('sha256').update(bytes).digest('hex')
+
+/** Rows per part: a round number that keeps a part near `bytes`. */
+export function rowsPerPart(rows, size, bytes = PART_BYTES) {
+	const per = Math.max(1, Math.floor((rows * bytes) / size))
+	const step = per >= 1000 ? 1000 : per >= 100 ? 100 : 1
+	return Math.max(1, Math.floor(per / step) * step)
+}
+
+const toColumns = (rows, fields, offset) => {
+	const columns = Object.fromEntries(fields.map((f) => [f, []]))
+	for (const r of rows) for (const f of fields) columns[f].push(f === 'id' ? r.id : (r.values[f] ?? null))
+	return { offset, count: rows.length, columns }
+}
+
+/**
+ * Writes `collections` ({ key: { format: 'rows' | 'columns', rows, fields? } }) to `out` in the v2
+ * layout. Changes the rows: drops each relation's `b` side and moves `pageText` into its own files.
+ */
+export function writeBench(out, { version = VERSION, built, kinds, relations, collections, pageText = {}, partRows = {}, textRows = TEXT_ROWS, index = {}, media, pretty = false }) {
+	const written = []
+	const write = (path, data) => {
+		const bytes = Buffer.from(pretty ? JSON.stringify(data, null, '\t') + '\n' : JSON.stringify(data))
+		mkdirSync(dirname(join(out, path)), { recursive: true })
+		writeFileSync(join(out, path), bytes)
+		written.push({ path, size: bytes.length, sha256: sha(bytes) })
+		return bytes.length
+	}
+	const rowsOf = (key) => collections[key]?.rows
+	for (const r of relations) for (const row of rowsOf(r.b) ?? []) delete row.values[r.bf]
+
+	const files = {}
+	const counts = {}
+	for (const [key, c] of Object.entries(collections)) {
+		const f = (files[key] = { format: c.format })
+		counts[key] = c.rows.length
+		const text = pageText[key]
+		if (text?.length) {
+			f.pageText = { fields: text, rows: textRows, parts: [] }
+			for (let i = 0; i < c.rows.length; i += textRows) {
+				const chunk = {}
+				for (const row of c.rows.slice(i, i + textRows)) {
+					const own = {}
+					for (const field of text) {
+						if (row.values[field] != null && row.values[field] !== '') own[field] = row.values[field]
+						delete row.values[field]
+					}
+					if (Object.keys(own).length) chunk[row.id] = own
+				}
+				const path = `${key}/text/${pad(i / textRows)}.json`
+				write(path, { offset: i, rows: chunk })
+				f.pageText.parts.push(path)
+			}
+		}
+		const fields = c.format === 'columns' ? (c.fields ?? ['id', ...new Set(c.rows.flatMap((r) => Object.keys(r.values)))]) : null
+		if (fields) f.fields = fields
+		const whole = c.format === 'columns' ? toColumns(c.rows, fields, 0) : { rows: c.rows }
+		const size = Buffer.byteLength(JSON.stringify(whole))
+		if (!partRows[key] && size <= PART_BYTES) {
+			write(`${key}.json`, whole)
+			f.path = `${key}.json`
+			continue
+		}
+		const per = partRows[key] ?? rowsPerPart(c.rows.length, size)
+		f.partRows = per
+		f.parts = []
+		for (let i = 0; i < c.rows.length; i += per) {
+			const slice = c.rows.slice(i, i + per)
+			const path = `${key}/part-${pad(i / per)}.json`
+			write(path, c.format === 'columns' ? toColumns(slice, fields, i) : { offset: i, rows: slice })
+			f.parts.push(path)
+		}
+	}
+	write('index.json', { version, ...(built ? { built } : {}), counts, kinds, files, relations, ...index })
+	const manifest = { version, ...(built ? { built } : {}), entries: written.sort((a, b) => (a.path < b.path ? -1 : 1)) }
+	if (media) {
+		const list = { version, entries: media }
+		const bytes = Buffer.from(JSON.stringify(list))
+		writeFileSync(join(out, 'media.json'), bytes)
+		manifest.entries.push({ path: 'media.json', size: bytes.length, sha256: sha(bytes) })
+		manifest.media = { path: 'media.json', files: media.length, bytes: media.reduce((n, e) => n + e.size, 0) }
+	}
+	writeFileSync(join(out, 'manifest.json'), pretty ? JSON.stringify(manifest, null, '\t') + '\n' : JSON.stringify(manifest))
+	return { counts, files, written }
+}
+
+/** A v1 collection's rows, from one file or parts, by row or by column. */
+function readV1(dir, f) {
+	const rows = []
+	for (const path of f.parts ?? [f.path]) {
+		const data = JSON.parse(readFileSync(join(dir, path), 'utf8'))
+		if (data.columns) {
+			const names = Object.keys(data.columns).filter((k) => k !== 'id')
+			for (let i = 0; i < data.count; i++) rows.push({ id: String(data.columns.id[i]), values: Object.fromEntries(names.map((k) => [k, data.columns[k][i]])) })
+		} else rows.push(...data.rows)
+	}
+	return rows
+}
+
+/** Every relation's stored b side matches what its a side gives: nothing is lost by dropping it. */
+export function checkBackLinks(collections, relations, kinds) {
+	const loaded = new Map(Object.entries(collections).map(([k, c]) => [k, c.rows]))
+	const derived = backLinks(loaded, relations, kinds)
+	const wrong = []
+	for (const r of relations) {
+		const got = derived.get(r.b)
+		if (!loaded.has(r.a) || !loaded.has(r.b)) continue
+		for (const row of loaded.get(r.b)) {
+			const stored = JSON.stringify(row.values[r.bf] ?? [])
+			if (stored !== JSON.stringify(got?.get(row.id)?.[r.bf] ?? [])) wrong.push(`${r.b}:${row.id}.${r.bf}`)
+		}
+	}
+	return wrong
+}
+
+function main([from, to]) {
+	if (!from || !to) throw new Error('usage: node apps/bench/scripts/bench-v2.mjs <bench v1 folder> <new folder>')
+	const v1 = resolve(from)
+	const out = resolve(to)
+	if (out === v1 || out.startsWith(v1 + '/')) throw new Error('write v2 next to v1, not in it')
+	const index = JSON.parse(readFileSync(join(v1, 'index.json'), 'utf8'))
+	const manifest = JSON.parse(readFileSync(join(v1, 'manifest.json'), 'utf8'))
+	if (existsSync(out) && readdirSync(out).length) {
+		const was = existsSync(join(out, 'index.json')) ? JSON.parse(readFileSync(join(out, 'index.json'), 'utf8')).version : null
+		if (was !== VERSION) throw new Error(`${out} isn’t empty and isn’t ${VERSION}: not writing over it`)
+		for (const e of readdirSync(out)) if (e !== 'media') rmSync(join(out, e), { recursive: true, force: true })
+	}
+	mkdirSync(out, { recursive: true })
+	const collections = {}
+	for (const [key, f] of Object.entries(index.files)) collections[key] = { format: f.format, rows: readV1(v1, f), ...(f.fields ? { fields: f.fields } : {}) }
+	const wrong = checkBackLinks(collections, index.relations, index.kinds)
+	if (wrong.length) throw new Error(`${wrong.length} stored links aren’t what their other side gives, e.g. ${wrong.slice(0, 5).join(', ')}`)
+	if (!existsSync(join(out, 'media'))) symlinkSync(relative(out, join(v1, 'media')), join(out, 'media'))
+	const media = manifest.entries.filter((e) => e.path.startsWith('media/')).map(({ path, size, sha256 }) => ({ path, size, sha256 }))
+	const { notes = {}, sources, links } = index
+	writeBench(out, {
+		built: new Date().toISOString(),
+		kinds: index.kinds,
+		relations: index.relations,
+		collections,
+		pageText: PAGE_TEXT,
+		media,
+		index: {
+			from: { version: index.version, built: index.built },
+			links,
+			sources,
+			notes: {
+				...notes,
+				links: 'Links are "<kind>:<id>" strings. Each relation in `relations` is stored on its `a` side only; its `b` side is worked out when both collections have loaded. Counts kept as plain numbers (places.earthquakeCount, roles.count) are stored.',
+				pageText: `A collection's pageText holds long text a row's page shows: files of ${TEXT_ROWS} rows each in the collection's order ({ offset, rows: { id: { field: text } } }).`,
+				parts: `A collection over ${PART_BYTES / 1024 / 1024} MiB is split into parts of partRows rows each (the last may hold fewer), by row ({ offset, rows }) or by column ({ offset, count, columns }).`,
+				media: 'media.json lists the media files (path, size, SHA-256); manifest.json lists the data files and media.json.',
+			},
+		},
+	})
+	console.log(`${VERSION} written to ${out}`)
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) main(process.argv.slice(2))

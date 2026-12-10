@@ -1,4 +1,5 @@
 {
+	"offset": 0,
 	"rows": [
 		{
 			"id": "27992",
@@ -36,7 +37,6 @@
 				"departmentTitle": "Painting and Sculpture of Europe",
 				"mediumDisplay": "Oil on canvas",
 				"isOnView": true,
-				"description": "<p>Seurat’s <em>best-known</em> work.</p>",
 				"link": "https://www.artic.edu/artworks/27992"
 			}
 		},

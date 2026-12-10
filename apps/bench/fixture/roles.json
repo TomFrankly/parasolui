@@ -4,43 +4,28 @@
 			"id": "artist",
 			"values": {
 				"name": "Artist",
-				"count": 3,
-				"people": [
-					"person:Q34013",
-					"person:Q5582",
-					"person:Q203401"
-				]
+				"count": 3
 			}
 		},
 		{
 			"id": "author",
 			"values": {
 				"name": "Author",
-				"count": 2,
-				"people": [
-					"person:Q36322",
-					"person:Q4985"
-				]
+				"count": 2
 			}
 		},
 		{
 			"id": "actor",
 			"values": {
 				"name": "Actor",
-				"count": 1,
-				"people": [
-					"person:Q924567"
-				]
+				"count": 1
 			}
 		},
 		{
 			"id": "creator",
 			"values": {
 				"name": "Creator",
-				"count": 1,
-				"people": [
-					"person:creator-1"
-				]
+				"count": 1
 			}
 		}
 	]

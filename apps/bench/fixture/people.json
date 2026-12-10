@@ -16,9 +16,6 @@
 				],
 				"movements": [
 					"style:Q178459"
-				],
-				"artworks": [
-					"artwork:27992"
 				]
 			}
 		},
@@ -35,9 +32,6 @@
 				"movements": [
 					"style:Q166713"
 				],
-				"artworks": [
-					"artwork:80607"
-				],
 				"portraitUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Van_Gogh.jpg"
 			}
 		},
@@ -53,9 +47,6 @@
 				"century": "century:19",
 				"nationality": [
 					"place:Q30"
-				],
-				"artworks": [
-					"artwork:111628"
 				]
 			}
 		},
@@ -68,10 +59,7 @@
 				],
 				"birthYear": 1775,
 				"deathYear": 1817,
-				"century": "century:17",
-				"booksWritten": [
-					"book:1342"
-				]
+				"century": "century:17"
 			}
 		},
 		{
@@ -86,9 +74,6 @@
 				"century": "century:18",
 				"nationality": [
 					"place:Q30"
-				],
-				"booksWritten": [
-					"book:2701"
 				]
 			}
 		},
@@ -101,10 +86,7 @@
 				],
 				"birthYear": 1902,
 				"deathYear": 1975,
-				"century": "century:19",
-				"videosActed": [
-					"video:disorder_in_the_court"
-				]
+				"century": "century:19"
 			}
 		},
 		{
@@ -113,13 +95,6 @@
 				"name": "Example Creator",
 				"roles": [
 					"role:creator"
-				],
-				"channels": [
-					"channel:UC1"
-				],
-				"videosCreated": [
-					"video:jNQXAC9IVRw",
-					"video:dQw4w9WgXcQ"
 				]
 			}
 		}

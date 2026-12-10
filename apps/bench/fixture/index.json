@@ -35,6 +35,21 @@
 	"files": {
 		"artworks": {
 			"format": "rows",
+			"pageText": {
+				"fields": [
+					"description",
+					"shortDescription",
+					"provenanceText",
+					"exhibitionHistory",
+					"publicationHistory"
+				],
+				"rows": 2,
+				"parts": [
+					"artworks/text/000.json",
+					"artworks/text/001.json"
+				]
+			},
+			"partRows": 2,
 			"parts": [
 				"artworks/part-000.json",
 				"artworks/part-001.json"
@@ -42,10 +57,31 @@
 		},
 		"books": {
 			"format": "rows",
+			"pageText": {
+				"fields": [
+					"summary",
+					"excerpt"
+				],
+				"rows": 2,
+				"parts": [
+					"books/text/000.json",
+					"books/text/001.json"
+				]
+			},
 			"path": "books.json"
 		},
 		"videos": {
 			"format": "rows",
+			"pageText": {
+				"fields": [
+					"description"
+				],
+				"rows": 2,
+				"parts": [
+					"videos/text/000.json",
+					"videos/text/001.json"
+				]
+			},
 			"path": "videos.json"
 		},
 		"channels": {
@@ -90,10 +126,191 @@
 		},
 		"earthquakes": {
 			"format": "columns",
+			"fields": [
+				"id",
+				"name",
+				"time",
+				"magnitude",
+				"depth",
+				"region",
+				"place",
+				"type"
+			],
+			"partRows": 3,
 			"parts": [
 				"earthquakes/part-000.json",
 				"earthquakes/part-001.json"
 			]
 		}
-	}
+	},
+	"relations": [
+		{
+			"a": "artworks",
+			"af": "artists",
+			"b": "people",
+			"bf": "artworks"
+		},
+		{
+			"a": "artworks",
+			"af": "styles",
+			"b": "styles",
+			"bf": "artworks"
+		},
+		{
+			"a": "artworks",
+			"af": "subjects",
+			"b": "subjects",
+			"bf": "artworks"
+		},
+		{
+			"a": "artworks",
+			"af": "techniques",
+			"b": "terms",
+			"bf": "artworksByTechnique"
+		},
+		{
+			"a": "artworks",
+			"af": "materials",
+			"b": "terms",
+			"bf": "artworksByMaterial"
+		},
+		{
+			"a": "artworks",
+			"af": "place",
+			"b": "places",
+			"bf": "artworks"
+		},
+		{
+			"a": "artworks",
+			"af": "century",
+			"b": "centuries",
+			"bf": "artworks"
+		},
+		{
+			"a": "books",
+			"af": "authors",
+			"b": "people",
+			"bf": "booksWritten"
+		},
+		{
+			"a": "books",
+			"af": "subjects",
+			"b": "subjects",
+			"bf": "books"
+		},
+		{
+			"a": "books",
+			"af": "places",
+			"b": "places",
+			"bf": "books"
+		},
+		{
+			"a": "books",
+			"af": "century",
+			"b": "centuries",
+			"bf": "books"
+		},
+		{
+			"a": "videos",
+			"af": "creator",
+			"b": "people",
+			"bf": "videosCreated"
+		},
+		{
+			"a": "videos",
+			"af": "cast",
+			"b": "people",
+			"bf": "videosActed"
+		},
+		{
+			"a": "videos",
+			"af": "directors",
+			"b": "people",
+			"bf": "videosDirected"
+		},
+		{
+			"a": "videos",
+			"af": "century",
+			"b": "centuries",
+			"bf": "videos"
+		},
+		{
+			"a": "playlists",
+			"af": "videos",
+			"b": "videos",
+			"bf": "playlists"
+		},
+		{
+			"a": "videos",
+			"af": "channel",
+			"b": "channels",
+			"bf": "videos"
+		},
+		{
+			"a": "playlists",
+			"af": "channel",
+			"b": "channels",
+			"bf": "playlists"
+		},
+		{
+			"a": "channels",
+			"af": "creator",
+			"b": "people",
+			"bf": "channels"
+		},
+		{
+			"a": "people",
+			"af": "roles",
+			"b": "roles",
+			"bf": "people"
+		},
+		{
+			"a": "people",
+			"af": "birthPlace",
+			"b": "places",
+			"bf": "peopleBorn"
+		},
+		{
+			"a": "people",
+			"af": "nationality",
+			"b": "places",
+			"bf": "nationals"
+		},
+		{
+			"a": "people",
+			"af": "movements",
+			"b": "styles",
+			"bf": "people"
+		},
+		{
+			"a": "people",
+			"af": "century",
+			"b": "centuries",
+			"bf": "people"
+		},
+		{
+			"a": "places",
+			"af": "country",
+			"b": "places",
+			"bf": "within"
+		},
+		{
+			"a": "playlistItems",
+			"af": "playlist",
+			"b": "playlists",
+			"bf": "playlistItems"
+		},
+		{
+			"a": "playlistItems",
+			"af": "video",
+			"b": "videos",
+			"bf": "playlistItems"
+		},
+		{
+			"a": "earthquakes",
+			"af": "place",
+			"b": "places",
+			"bf": "earthquakes"
+		}
+	]
 }

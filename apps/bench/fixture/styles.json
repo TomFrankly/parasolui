@@ -3,34 +3,19 @@
 		{
 			"id": "Q178459",
 			"values": {
-				"name": "Pointillism",
-				"artworks": [
-					"artwork:27992"
-				],
-				"people": [
-					"person:Q34013"
-				]
+				"name": "Pointillism"
 			}
 		},
 		{
 			"id": "Q166713",
 			"values": {
-				"name": "Post-Impressionism",
-				"artworks": [
-					"artwork:27992",
-					"artwork:80607"
-				],
-				"people": [
-					"person:Q5582"
-				]
+				"name": "Post-Impressionism"
 			}
 		},
 		{
 			"id": "Q1",
 			"values": {
-				"name": "A style with no artworks",
-				"artworks": [],
-				"people": []
+				"name": "A style with no artworks"
 			}
 		}
 	]

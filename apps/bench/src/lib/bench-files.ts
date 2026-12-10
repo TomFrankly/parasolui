@@ -1,17 +1,26 @@
 import type { MemoryRow } from '@parasolui/views'
 import type { Collection } from './schema'
+import type { Relation } from './relations'
 
 export type Manifest = {
 	version: string
 	built?: string
 	entries: { path: string; size: number; sha256?: string }[]
+	/** bench v2: the media files are listed in a file of their own, which a first view doesn't need. */
+	media?: { path: string; files: number; bytes: number }
 }
+
+/** Long text a row's page shows, in files of `rows` rows each, in the collection's order. */
+export type PageText = { fields: string[]; rows: number; parts: string[] }
 
 export type Index = {
 	version?: string
 	counts: Record<string, number>
 	kinds?: Record<string, string>
-	files: Record<string, { format: 'rows' | 'columns'; path?: string; parts?: string[] }>
+	/** A collection is one file (`path`) or parts of `partRows` rows each (`parts`). */
+	files: Record<string, { format: 'rows' | 'columns'; path?: string; parts?: string[]; partRows?: number; pageText?: PageText }>
+	/** bench v2 stores each relation on its `a` side; the app works out the `b` side (relations.ts). */
+	relations?: Relation[]
 }
 
 export function dataProblem(m: unknown, i: unknown): string | null {
@@ -24,6 +33,7 @@ export function dataProblem(m: unknown, i: unknown): string | null {
 	for (const [key, f] of Object.entries(io.files)) {
 		if (!f || (!f.path && !f.parts?.length)) return `index.json: ${key} has no files`
 		if (typeof io.counts?.[key] !== 'number') return `index.json: ${key} has no row count`
+		if (f.pageText && (!f.pageText.parts?.length || !(f.pageText.rows > 0))) return `index.json: ${key}’s page text has no files`
 	}
 	return null
 }
@@ -32,6 +42,9 @@ export const filesOf = (i: Index, key: string): string[] => {
 	const f = i.files[key]
 	return f ? (f.parts ?? (f.path ? [f.path] : [])) : []
 }
+
+/** The file holding a row's page text, from the row's place in its collection. */
+export const pageTextFile = (t: PageText, at: number): string | undefined => t.parts[Math.floor(at / t.rows)]
 
 export async function sha256(bytes: ArrayBuffer): Promise<string> {
 	const hash = await crypto.subtle.digest('SHA-256', bytes)
