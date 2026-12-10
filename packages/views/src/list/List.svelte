@@ -271,7 +271,7 @@
 									<RowIcon {vm} {id} class="dv-list-icon" place="list" toggle={false} />
 									<ItemTitle {vm} {id} look="quiet" class="dv-title-field" lines={rows.lines || rows.inline ? 1 : undefined} />
 									{#if vm.canOpen && vm.renaming !== id}
-										<Button variant="outline" size="xs" class="dv-open h-6 gap-1.5 bg-background px-2 text-label font-medium text-muted-foreground" onclick={() => vm.open(id)} data-testid="open-item" {@attach shellTooltip({ text: openTip(vm.view), keys: '⌘↵' })}><ParasolIcon name="lucide:panel-right-open" class="size-3.5" />Open</Button>
+										<Button variant="outline" size="xs" class="dv-open h-6 gap-1.5 bg-background px-2 text-label font-medium text-muted-foreground" onclick={() => vm.open(id)} data-testid="open-item" data-search-skip {@attach shellTooltip({ text: openTip(vm.view), keys: '⌘↵' })}><ParasolIcon name="lucide:panel-right-open" class="size-3.5" />Open</Button>
 									{/if}
 								</span>
 							{:else}<span class="dv-title-line"><RowIcon {vm} {id} class="dv-list-icon" place="list" toggle={false} /><ItemTitle {vm} {id} lines={rows.lines || rows.inline ? 1 : undefined} /></span>{/if}

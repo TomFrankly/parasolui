@@ -1,6 +1,6 @@
 <!--
   Layout settings: the view's layout, then that layout's own options, each a SettingRow with a
-  dropdown or a Switch (rule 83), saved in the view. A table: Row height and Vertical lines. A list:
+  dropdown or a Switch (rule 83), saved in the view. A table: Row height, Row style (Lines, Alternating colors, None) and Vertical lines. A list:
   Picture, Picture side, Initials (with the picture at the start: the property whose first letter a
   row with no picture shows), Fit, Beside title (a property at the end of the title line, e.g. a date),
   Lines (Auto, 1, 2, 3) and Preview (the third line: page content or a text property), Unread (a
@@ -15,7 +15,7 @@
 	import { Switch } from '@parasolui/ui/switch'
 	import { Button } from '@parasolui/ui/button'
 	import { SettingRow } from '@parasolui/ui/desktop'
-	import { OPEN_IN, PEEK_SHOWS, PREVIEW_LENGTHS, calendarOf, peekShows, type PeekShows, graphOf, cardPreview, listRows, openIn, showsPageIcons, type ListRows, type OpenIn, type PreviewLength, type ViewKind } from '../core/view'
+	import { OPEN_IN, PEEK_SHOWS, PREVIEW_LENGTHS, ROW_STYLES, rowStyleOf, calendarOf, peekShows, type PeekShows, graphOf, cardPreview, listRows, openIn, showsPageIcons, type ListRows, type OpenIn, type PreviewLength, type ViewKind } from '../core/view'
 	import { LAYOUTS } from '../layouts'
 	import * as RadioGroup from '@parasolui/ui/radio-group'
 	import ParasolIcon from '@parasolui/ui/icon.svelte'
@@ -28,6 +28,7 @@
 
 	const kind = $derived(vm.view.kind)
 	type Height = { value: 'compact' | 'roomy'; label: string }
+	type RowStyleOption = (typeof ROW_STYLES)[number]
 	const HEIGHTS: Height[] = [{ value: 'compact', label: 'Compact' }, { value: 'roomy', label: 'Roomy' }]
 
 	const g = $derived(vm.view.gallery)
@@ -109,6 +110,9 @@
 		{#if kind === 'table'}
 			<SettingRow size="sm" label="Row height">
 				<PanelPick items={HEIGHTS} key={(o: Height) => o.value} label={(o: Height) => o.label} selected={(o: Height) => o.value === vm.view.density} onSelect={(o: Height) => (vm.view.density = o.value)} search={false} listLabel="Row height" align="end" name="Row height" value={HEIGHTS.find((o) => o.value === vm.view.density)?.label ?? 'Compact'} testid="layout-density" itemTestid={(o: Height) => `layout-density-${o.value}`} />
+			</SettingRow>
+			<SettingRow size="sm" label="Row style">
+				<PanelPick items={ROW_STYLES} key={(o: RowStyleOption) => o.value} label={(o: RowStyleOption) => o.label} selected={(o: RowStyleOption) => o.value === rowStyleOf(vm.view)} onSelect={(o: RowStyleOption) => (vm.view.rowStyle = o.value === 'lines' ? undefined : o.value)} search={false} listLabel="Row style" align="end" name="Row style" value={ROW_STYLES.find((o) => o.value === rowStyleOf(vm.view))?.label ?? 'Lines'} testid="layout-row-style" itemTestid={(o: RowStyleOption) => `layout-row-style-${o.value}`} />
 			</SettingRow>
 			<SettingRow size="sm" label="Vertical lines">
 				<Switch checked={vm.view.lines !== false} onCheckedChange={(v) => (vm.view.lines = v ? undefined : false)} aria-label="Vertical lines" data-testid="layout-lines" />

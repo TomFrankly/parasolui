@@ -323,6 +323,7 @@
 	import type { Action } from '@parasolui/ui/actions'
 	import { BREAKPOINTS } from '@parasolui/tokens/viewport'
 	import { tick, untrack, type Snippet } from 'svelte'
+	import { searchMarks } from './parts/search-marks.svelte'
 
 	let {
 		source,
@@ -1073,7 +1074,7 @@
 <div class="dv-row" bind:this={hostEl} {@attach keysFirst} {@attach onrowintent && rowIntent(onrowintent)} data-view-host-root data-view-covered={covered || undefined} onfocusin={() => (lastHost = hostEl)} bind:clientWidth={width} data-stacked={stacked || undefined}>
 	<div class="dv-host" data-testid="view-host">
 		<!-- A page in place of the view hides the view rather than closing it, so it comes back as it was. -->
-		<div class="dv-view" class:away={covered} inert={covered}>
+		<div class="dv-view" class:away={covered} inert={covered} {@attach searchMarks(() => vm.view.search)}>
 			{#if header}<div class="dv-header" data-testid="view-header">{@render header()}</div>{/if}
 			<ViewBody {vm} {views} lead={(onmenu && viewport.phone) || lead ? start : undefined} {end} {onnew} {newLabel} {toolbar} {tabs} {busy} {settingsDocked}>
 				{#if failed && !vm.source.rows.length}<div class="dv-empty-state" data-testid="view-error">
@@ -1189,6 +1190,11 @@
 		background: var(--background);
 	}
 	/* The dialog's parts lay themselves out (ItemDialog's columns), edge to edge. */
+	/* The view's search, marked where its items show it (parts/search-marks): tinted as the editor's Find and a browser's find tint a match. */
+	:global(::highlight(parasol-search-match)) {
+		background-color: color-mix(in oklab, var(--parasol-hue-yellow) 30%, transparent);
+		color: inherit;
+	}
 	:global([data-slot='dialog-content'].dv-item-dialog) {
 		gap: 0;
 	}

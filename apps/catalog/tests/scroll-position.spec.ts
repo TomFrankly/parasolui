@@ -218,6 +218,41 @@ test.describe('a table of rows that wrap onto one to three lines', () => {
 		expect(back).toEqual([])
 	})
 
+	test('typing a search key by key never paints a frame with rows drawn over each other', async ({ page }) => {
+		const scroller = await openWrapped(page, 'half')
+		await everyPaint(page)
+		await page.getByRole('button', { name: 'Search this view' }).click()
+		// Each painted frame, the drawn rows in order: one starting above where the one before it ends is drawn over it.
+		await scroller.evaluate((el) => {
+			const w = window as unknown as { __painted: () => Promise<void>; __over: string[]; __stop: boolean }
+			w.__over = []
+			w.__stop = false
+			void (async () => {
+				while (!w.__stop) {
+					let prev: DOMRect | null = null
+					for (const r of el.querySelectorAll<HTMLElement>('.dv-body .dv-row[data-row-id]')) {
+						const b = r.getBoundingClientRect()
+						if (prev && b.top < prev.bottom - 1) w.__over.push(`${r.dataset.rowId} by ${Math.round(prev.bottom - b.top)}px`)
+						prev = b
+					}
+					await w.__painted()
+				}
+			})()
+		})
+		// Each key keeps some of the rows on the screen and moves them up past others.
+		for (const key of '4321') {
+			await page.keyboard.press(key === ' ' ? 'Space' : key)
+			await page.waitForTimeout(150)
+		}
+		await settled(scroller)
+		const over = await page.evaluate(() => {
+			const w = window as unknown as { __over: string[]; __stop: boolean }
+			w.__stop = true
+			return w.__over
+		})
+		expect(over).toEqual([])
+	})
+
 	test('searched down to one row and cleared, the table starts at its first row', async ({ page }) => {
 		// The first rows drawn are one line: the wrapped rows jumped to count taller than the rows above them, which are held.
 		const scroller = await openWrapped(page, 'half')

@@ -1,7 +1,7 @@
 /**
  * The item layouts' motion (List, Table, Board, Gallery), from @parasolui/ui's motion/reorder:
- * - when the view's rows are rearranged (`vm.motion`: sort, filter, search, group, hidden
- *   rows, and a row let go after its edit under `holdRows`), the items slide from their old places and the ones that leave fade (flourish 8,
+ * - when the view's rows are rearranged (`vm.motion`: sort, filter, group, hidden rows, and a
+ *   row let go after its edit under `holdRows`; not search), the items slide from their old places and the ones that leave fade (flourish 8,
  *   `flip-reorder`);
  * - on the layout's first render, the rows on screen come in as a short cascade (flourish 6,
  *   `stagger`).

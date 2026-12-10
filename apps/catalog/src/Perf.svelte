@@ -1,5 +1,5 @@
 <!--
-  The views at size, for timing (`#/perf?rows=1000&kind=table`, `add=0` for a source that can't add rows, `wrap=1` or `wrap=half` for names that wrap): one ViewHost over a made-up source
+  The views at size, for timing (`#/perf?rows=1000&kind=table`, `add=0` for a source that can't add rows, `wrap=1` or `wrap=half` for names that wrap, `sort=-seen` sorted): one ViewHost over a made-up source
   shaped like a museum's catalog (a name, a number, two choice fields, six measures, a date, a box).
   tests/perf.spec.ts drops rows here and holds each interaction to a budget.
   `part=listpane` or `part=datatable` draws the kit's ListPane or DataTable over the same rows instead, for the count budgets
@@ -38,6 +38,8 @@
 	const withEmpty = q.get('empty') === '1'
 	// `long=1`: every third name is long enough to take a few lines in a wrapped column.
 	const long = q.get('long') === '1'
+	// `sort=seen` or `sort=-seen`: the view sorted by that field, up or down.
+	const sortBy = q.get('sort')
 
 	const TYPES = ['wood', 'clay', 'glass', 'wool', 'paper', 'silk', 'gold', 'bronze', 'ivory', 'oil', 'ink', 'marble', 'silver', 'porcelain', 'tempera', 'iron', 'steel', 'watercolor']
 	const HUES: Hue[] = ['green', 'orange', 'blue', 'lime', 'gray', 'violet', 'yellow', 'brown', 'pink', 'red', 'purple', 'slate', 'indigo', 'cyan', 'teal', 'gray', 'slate', 'sky']
@@ -73,7 +75,7 @@
 	const twins = part === 'two' ? (['a', 'b'] as const).map((k) => ({ k, source: twin(k), view: makeView(fields, { name: k, kind: 'list' }) })) : []
 	// `add=0`: rows written by code, which the views don't offer to add (Abilities.addRow).
 	if (q.get('add') === '0') source.can = { ...source.can, addRow: false }
-	const view = $state(makeView(fields, { name: 'All', kind }))
+	const view = $state(makeView(fields, { name: 'All', kind, sorts: sortBy ? [{ field: sortBy.replace(/^-/, ''), dir: sortBy.startsWith('-') ? 'desc' : 'asc' }] : [] }))
 	// part=mount: one kit part, `rows` times, drawn and taken away on demand.
 	const what = q.get('what') ?? 'tag'
 	let mounted = $state(false)

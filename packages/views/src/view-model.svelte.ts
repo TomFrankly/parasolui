@@ -61,7 +61,7 @@ const ARRANGE_LIMIT: Record<ViewKind, number> = { board: 25, table: 50, list: 50
 export type OpenAs = OpenIn
 import { blankCells, clearCells, copyBlock, exportCSV, fillDown, fillSeries, importCSV, overridesInField, pasteText, setAll, writable, type ImportResult } from './core/commands'
 import { isBlock } from './core/clipboard'
-import { formatValue, NO_GROUP, typeOf } from './core/types'
+import { formatValue, givesNumber, isEmpty, NO_GROUP, typeOf } from './core/types'
 import { isRich, plainText, richText } from './core/rich'
 import type { ToasterStore } from '@parasolui/ui/toast'
 import { addChoices, fieldIcon, type AddChoice } from './parts/field-ui'
@@ -186,6 +186,12 @@ function withoutAdding<S extends DataSource>(source: S): S {
 
 /** No rows (ViewModel.editingRows when nothing is being edited). */
 const NONE: ReadonlySet<string> = new Set()
+
+/** Whether two results show the same: each of their parts the same list or count. */
+const sameResult = (a: QueryResult, b: QueryResult) => {
+	const ka = Object.keys(a) as (keyof QueryResult)[]
+	return ka.length === Object.keys(b).length && ka.every((k) => a[k] === b[k])
+}
 
 export class ViewModel {
 	/** The toolbar panel that's open, so a column's menu can open Filter for it. */
@@ -500,7 +506,16 @@ export class ViewModel {
 	 * (`groupsStale`, the "Re-sort" toast) until you re-sort or change the view (its order, filters,
 	 * search, or open another view and come back).
 	 */
-	result = $derived.by(() => this.#holdEdited(this.#grouped))
+	result = $derived.by(() => {
+		const r = this.#holdEdited(this.#grouped)
+		// The same rows as before (a search key that keeps every row): the same result, so nothing
+		// worked out from it over every row (the table's places, the totals) is worked out again.
+		const was = this.#shown
+		if (was && sameResult(was, r)) return was
+		return (this.#shown = r)
+	})
+	/** What `result` last gave. */
+	#shown: QueryResult | null = null
 	/** `fresh` with its groups held in order (`result`, before rows being edited are held). */
 	#grouped = $derived.by(() => {
 		const fresh = this.fresh
@@ -578,20 +593,24 @@ export class ViewModel {
 	/**
 	 * What decides which rows show and in what order: sorts, filters, search, grouping, hidden rows
 	 * and Re-sort. It changes when the rows are rearranged, not when a row's values or the view's
-	 * look change, nor when a group folds; the layouts slide their items when it does (flourish 8).
+	 * look change, nor when a group folds.
 	 */
-	arrangement = $derived.by(() => {
+	arrangement = $derived.by(() => `${this.#ordered}\u0000${this.view.search}`)
+	/** The arrangement but its search: what the layouts slide their items for (flourish 8). */
+	#ordered = $derived.by(() => {
 		const v = this.view
 		const g = v.group
 		// A board's sub-groups rearrange its cards too; unset, the arrangement reads as it did.
 		const sub = v.subgroup && v.kind === 'board' ? [[v.subgroup.field, v.subgroup.order, v.subgroup.hideEmpty, v.subgroup.keepEmpty]] : []
-		return JSON.stringify([v.sorts, v.filters, v.match, v.search, g && [g.field, g.order, g.hideEmpty, g.keepEmpty], v.hiddenRows, v.showHidden, this.#resorts, v.scope, v.quickFilters, v.page, ...sub])
+		return JSON.stringify([v.sorts, v.filters, v.match, g && [g.field, g.order, g.hideEmpty, g.keepEmpty], v.hiddenRows, v.showHidden, this.#resorts, v.scope, v.quickFilters, v.page, ...sub])
 	})
 	/**
-	 * When the layouts slide their items (flourish 8): the view's `arrangement`, and a row being let go
-	 * after its edit (`holdRows`), so it slides to its new place rather than jumping.
+	 * When the layouts slide their items (flourish 8): the view's arrangement, and a row being let go
+	 * after its edit (`holdRows`), so it slides to its new place rather than jumping. Not its search:
+	 * each key typed shows its rows at once, as a search does in Notion and Finder, since rows sliding
+	 * at every key pass over each other.
 	 */
-	motion = $derived(`${this.arrangement}\u0000${this.editingRows.size ? 1 : 0}`)
+	motion = $derived(`${this.#ordered}\u0000${this.editingRows.size ? 1 : 0}`)
 	/**
 	 * The rows in order, leaving out collapsed groups. Over a positional source (a paged or query
 	 * source: DataSource's `total`, `rowAt`, `positionOf`) only the rows it holds: `order` is then
@@ -879,6 +898,19 @@ export class ViewModel {
 	kind = (f: { kind?: string }): FieldKind | undefined => kindOf(this.source.kinds, f)
 	/** What a field's values mean here: its stored type's definition with its kind's parts over it. */
 	typeOf = (f: Field) => typeOf(f, this.source.kinds)
+	/**
+	 * Values aligned to the end of their column: a Number's, a kind's that says so, and a formula's
+	 * when it gives numbers (its first values say, for a property that isn't a Number).
+	 */
+	endAligned = (f: Field): boolean => {
+		if (this.typeOf(f).align === 'end') return true
+		if (f.formula === undefined) return false
+		for (const id of this.rows.slice(0, 20)) {
+			const v = this.cell(id, f.id).value
+			if (!isEmpty(v)) return givesNumber(v, f)
+		}
+		return false
+	}
 	/** A value as one line of text, as its field's kind (or stored type) writes it. */
 	format = (v: Value, f: Field) => formatValue(v, f, this.source.kinds)
 	/** A field's icon: its kind's, else Σ for a calculated one, else its type's. */
