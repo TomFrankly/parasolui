@@ -185,10 +185,11 @@
 	})
 	// Opening or shutting: the width starts to ease on the next frame. Said at once, so work started
 	// in the same task (a table scrolling to the row a page closed on) can wait for the ease.
+	// It says how much narrower it leaves what's beside it: none while it floats or fills, as it lies over it then.
 	let easeFrom = untrack(() => !!open)
 	$effect.pre(() => {
 		const now = !!open
-		if (now !== easeFrom && ease && untrack(() => settled)) paneEasing.expect()
+		if (now !== easeFrom && ease && untrack(() => settled)) paneEasing.expect(untrack(() => (place?.floating || spread || !clip ? 0 : (now ? shown : 0) - clip.getBoundingClientRect().width)))
 		easeFrom = now
 	})
 	// Shut as it mounts (`collapse` with no room, a row too narrow) it was never seen open: it

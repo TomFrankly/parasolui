@@ -1,11 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
-import { STARTER, framesUntilSettled, type Frame } from './views-helpers'
+import { STARTER, framesUntilSettled, sampleFrames, type Frame } from './views-helpers'
 
 const SURFACE = { side: '[data-testid="item-page"]', center: '[data-testid="center-peek"]', page: '.dv-full' } as const
 type OpenIn = keyof typeof SURFACE
 
-/** The starter gallery, opening its pages in `openIn`. */
-async function gallery(page: Page, openIn: OpenIn) {
+/** The starter gallery, opening its pages in `openIn`, its cards in masonry columns with `masonry`. */
+async function gallery(page: Page, openIn: OpenIn, masonry = false) {
 	await page.route('**/__catalog/**', (r) => (r.request().method() === 'POST' ? r.abort() : r.continue()))
 	await page.goto('/#/views')
 	await page.evaluate(() => localStorage.clear())
@@ -15,6 +15,7 @@ async function gallery(page: Page, openIn: OpenIn) {
 	await page.getByTestId('settings-layout').click()
 	await page.getByTestId('layout-open-in').click()
 	await page.getByTestId(`layout-open-in-${openIn}`).click()
+	if (masonry) await page.getByTestId('cards-masonry').click()
 	await page.getByTestId('settings-toggle').click()
 }
 
@@ -93,5 +94,69 @@ for (const [how, openIn, close] of closings) {
 		await close(page)
 		await expect(page.locator(SURFACE[openIn])).toHaveCount(0)
 		await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('.dv-view'))).toBe(true)
+	})
+}
+
+/** One frame of the gallery beside its side peek: the cards' widths, the gallery's width, and whether the opened card shows. */
+type CardsFrame = { widths: string; room: number; shows: boolean }
+
+function cardsFrame(row: string): CardsFrame {
+	const gallery = document.querySelector('[data-testid="gallery"]')!.getBoundingClientRect()
+	const cards = [...document.querySelectorAll('[data-testid="card"]')].map((el) => el.getBoundingClientRect())
+	const opened = document.querySelector(`[data-testid="card"][data-row-id="${row}"]`)?.getBoundingClientRect()
+	return {
+		widths: [...new Set(cards.map((r) => Math.round(r.width)))].join(' '),
+		room: Math.round(gallery.width),
+		shows: !!opened && opened.bottom > gallery.top && opened.top < gallery.bottom && opened.right > gallery.left && opened.left < gallery.right,
+	}
+}
+
+/** Frames sampled after a peek opens or closes: its ease and the layout after it are done well within them. */
+const FRAMES_TO_SETTLE = 40
+
+/** How many times the cards' widths change from one frame to the next. */
+const reflows = (frames: CardsFrame[]) => frames.filter((f, i) => i > 0 && f.widths !== frames[i - 1].widths).length
+
+const peekCases: [string, { masonry: boolean; reduced: boolean }][] = [
+	['', { masonry: false, reduced: false }],
+	[', in masonry', { masonry: true, reduced: false }],
+	[', with reduced motion', { masonry: false, reduced: true }],
+]
+
+for (const [name, { masonry, reduced }] of peekCases) {
+	test(`a gallery lays its cards out once as the side peek opens and once as it closes${name}`, async ({ page }) => {
+		if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' })
+		await gallery(page, 'side', masonry)
+		// The editor's code comes in with the first page opened; open and close one first, so the one measured doesn't wait for it.
+		await card(page, 'f2').click()
+		await expect(page.getByTestId('page-editor')).toBeVisible()
+		await escape(page)
+		await expect(page.locator(SURFACE.side)).toHaveCount(0)
+		// A card further down, which a reflow anchored on the top row would move.
+		const row = 'f9'
+		await expect(() => card(page, row).scrollIntoViewIfNeeded()).toPass()
+		for (const [act, phase] of [
+			[() => card(page, row).click(), 'opens'],
+			[() => escape(page), 'closes'],
+		] as const) {
+			// Every frame from just before the act: the card opens on the pointer's release, which can
+			// lay the cards out before the click event that marks a sample `after`.
+			const sampler = await sampleFrames(page, cardsFrame, row)
+			await expect.poll(async () => (await sampler.read()).length, 'a frame before the act').toBeGreaterThan(0)
+			const start = (await sampler.read()).length
+			await act()
+			await expect.poll(async () => (await sampler.read()).length - start, `frames as the side peek ${phase}`).toBeGreaterThan(FRAMES_TO_SETTLE)
+			const frames = (await sampler.stop()).map((f) => f.value)
+			const rooms = new Set(frames.map((f) => f.room))
+			if (reduced) expect(rooms.size, `the side peek ${phase} at once`).toBe(2)
+			else expect(rooms.size, `the side peek slides as it ${phase}`).toBeGreaterThan(2)
+			expect(reflows(frames), `the cards change width once as the side peek ${phase}: ${frames.map((f) => f.widths).join(' | ')}`).toBeLessThanOrEqual(1)
+			expect(frames.at(-1)!.widths, `the cards change width as the side peek ${phase}`).not.toBe(frames[0].widths)
+			expect(frames.filter((f) => !f.shows).length, `the opened card stays in view as the side peek ${phase}`).toBe(0)
+		}
+		// With no pane easing, the cards follow the window's width as it changes.
+		const before = await page.evaluate(cardsFrame, row)
+		await page.setViewportSize({ width: 1000, height: 800 })
+		expect((await page.evaluate(cardsFrame, row)).widths, 'the cards follow a window resize').not.toBe(before.widths)
 	})
 }

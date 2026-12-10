@@ -20,7 +20,12 @@ export type KeepInPlace = {
 	id: () => string | null | undefined
 	find: (id: string) => Element | null | undefined
 	reveal?: (id: string) => unknown
+	/** Takes a call to make when the rows are laid out at a new width the scroller's own doesn't show (a gallery holding its cards' width while a pane eases); null once the scroller goes. */
+	relaid?: (changed: (() => void) | null) => void
 }
+
+/** How long the width stays still before the row's place is taken from where it is again. */
+const SETTLE_MS = 250
 
 export function keepInPlace(opts: KeepInPlace) {
 	return (sc: HTMLElement) => {
@@ -29,16 +34,17 @@ export function keepInPlace(opts: KeepInPlace) {
 		let width = sc.clientWidth
 		let frame = 0
 
-		const pick = () => {
-			const id = opts.id()
+		/** The row to hold: `first` (the one just pressed, which the press opens or selects) wins over an earlier selection. */
+		const pick = (first?: string | null) => {
+			const id = opts.id() ?? first
 			if (id) return id
 			const sel = sc.querySelector('[data-row-id][aria-selected="true"]')
 			return sel?.getAttribute('data-row-id') ?? pressed
 		}
 		const yOf = (el: Element) => el.getBoundingClientRect().top - sc.getBoundingClientRect().top
 		/** Notes where the row is now, if it's on the screen. */
-		const note = (): void => {
-			const id = pick()
+		const note = (first?: string | null): void => {
+			const id = pick(first)
 			const el = id ? opts.find(id) : null
 			if (!id || !el) return void (held = null)
 			const y = yOf(el)
@@ -61,6 +67,12 @@ export function keepInPlace(opts: KeepInPlace) {
 			restore()
 			frame = performance.now() < settleUntil ? requestAnimationFrame(settle) : 0
 		}
+		/** The rows moved to a new width: put the row back now, and through the frames that follow. */
+		const moved = () => {
+			settleUntil = performance.now() + SETTLE_MS
+			cancelAnimationFrame(frame)
+			settle()
+		}
 		const onScroll = () => {
 			if (!frame) note()
 		}
@@ -73,9 +85,11 @@ export function keepInPlace(opts: KeepInPlace) {
 		}
 		/** The row an event happened in: the one pressed, or the one focused when a key goes down. */
 		const rowOf = (e: Event) => (e.target as Element | null)?.closest?.('[data-row-id]')?.getAttribute('data-row-id')
+		// A press notes the row pressed even while the rows settle: it's where you see it now.
 		const onDown = (e: PointerEvent) => {
-			pressed = rowOf(e) ?? pressed
-			if (!frame) note()
+			const row = rowOf(e)
+			pressed = row ?? pressed
+			if (row || !frame) note(row)
 		}
 		// A key can open the selected row (↵) or move the selection (arrows). Note the row now, before
 		// an open narrows the view, and again next frame for a moved selection, unless the width has
@@ -89,12 +103,13 @@ export function keepInPlace(opts: KeepInPlace) {
 			const w = sc.clientWidth
 			if (w === width) return void (frame || note())
 			width = w
-			settleUntil = performance.now() + 250
+			settleUntil = performance.now() + SETTLE_MS
 			if (!frame) settle()
 		})
 		// Untracked: reading the opened row here would make Svelte rebuild the attachment every time a
 		// row opens, and the rebuilt one would start at the narrowed width and never see the change.
 		untrack(note)
+		opts.relaid?.(moved)
 		sc.addEventListener('scroll', onScroll, { passive: true })
 		sc.addEventListener('pointerdown', onDown, true)
 		sc.addEventListener('keydown', onKey, true)
@@ -109,6 +124,7 @@ export function keepInPlace(opts: KeepInPlace) {
 			sc.removeEventListener('wheel', onUserScroll)
 			sc.removeEventListener('touchmove', onUserScroll)
 			ro.disconnect()
+			opts.relaid?.(null)
 		}
 	}
 }

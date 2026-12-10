@@ -1,5 +1,5 @@
 // paneEasing: on while a tracked element's width transition runs, off once it ends or is cancelled,
-// so parts that fit themselves to their width (the table's columns, the gallery's count) lay out once.
+// so parts that fit themselves to their width (the table's columns, the gallery's cards) lay out once.
 import { describe, expect, it, vi } from 'vitest'
 import { paneEasing } from './easing.svelte'
 
@@ -71,6 +71,40 @@ describe('paneEasing', () => {
 		frame()
 		frame()
 		expect(cancelled).not.toHaveBeenCalled()
+		stop()
+		vi.unstubAllGlobals()
+	})
+	// A gallery lays its cards out once, at the narrower of the widths before and after the ease.
+	it('says how much narrower the easing panes leave what is beside them, until the last ease ends', () => {
+		let frames: FrameRequestCallback[] = []
+		vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => frames.push(f))
+		const frame = () => {
+			const due = frames
+			frames = []
+			due.forEach((f) => f(0))
+		}
+		const el = document.createElement('div')
+		const stop = paneEasing.track(el)
+		expect(paneEasing.change).toBeNull()
+		paneEasing.expect(420)
+		expect(paneEasing.change).toBe(420)
+		fire(el, 'transitionrun')
+		frame()
+		frame()
+		expect(paneEasing.change).toBe(420)
+		fire(el, 'transitionend')
+		expect(paneEasing.change).toBeNull()
+
+		// Reduced motion: no transition runs, and it holds for the two frames a transition would take to start.
+		paneEasing.expect(-420)
+		frame()
+		expect(paneEasing.change).toBe(-420)
+		frame()
+		expect(paneEasing.change).toBeNull()
+		paneEasing.expect(100)
+		expect(paneEasing.change, 'the next ease starts from 0').toBe(100)
+		frame()
+		frame()
 		stop()
 		vi.unstubAllGlobals()
 	})
