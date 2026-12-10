@@ -178,6 +178,9 @@
 		keep(multi ? [...labels(picked), name].join(', ') : name, null)
 	}
 	function onclose(reason: TagPickerClose) {
+		// Already kept: the picker's focusout as the editor leaves the page comes after its state is
+		// torn down, so it reads none of it.
+		if (done) return
 		const kept = labels(picked).join(multi ? ', ' : '')
 		if (reason === 'tab' || reason === 'shift-tab') keep(kept, reason === 'tab' ? 'right' : 'left')
 		else if (!multi) cancel()
