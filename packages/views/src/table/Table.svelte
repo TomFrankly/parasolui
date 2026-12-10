@@ -133,6 +133,11 @@
 	/** The fill handle only shows where values can be written. */
 	const canFill = $derived(!!vm.source.can.edit)
 	const rowH = $derived(vm.view.density === 'roomy' ? 44 : 34)
+	/** The root font size, px, as the table opens: a heading's text grows with it, so its line does. */
+	const rem = (typeof document !== 'undefined' && parseFloat(getComputedStyle(document.documentElement).fontSize)) || 16
+	/** A group heading's and a Load more line's heights, px: the CSS draws them this tall (--grouph, --moreh), as rows are --rowh and their rule. */
+	const GROUP_H = Math.round(2.5 * rem)
+	const MORE_H = Math.round(2.125 * rem)
 	// For every row's gutter (RowGutter), worked out once: sorted rows have no grip; a property that
 	// numbers the rows (Field.numbersRows) stands in for the gutter's numbers.
 	const noGrip = $derived(vm.view.sorts.length > 0 && !vm.canDragRows)
@@ -186,12 +191,27 @@
 	}
 	const win = new RowWindow(
 		() => items,
-		(it) => (it.kind === 'row' ? rowH + 1 : it.kind === 'more' ? 34 : 45),
+		(it) => (it.kind === 'row' ? rowH + 1 : it.kind === 'more' ? MORE_H : GROUP_H),
 		{
+			// With no wrapped column every item is exactly as tall as counted: nothing to measure.
+			fixed: () => !shape.some((c) => c.wrap),
 			pins: () => (!vm.sel.editing ? [] : positional ? [vm.sel.editing.row] : items.flatMap((it) => (it.kind === 'row' && it.id === vm.sel.editing?.row ? [it.key] : []))),
 			positional: () => (positional ? { count: vm.order.length, at: itemAt, indexOf: (key: string) => vm.order.indexOf(key), estimate: rowH + 1 } : null),
 		},
 	)
+	/**
+	 * With fixed heights the drawn rows' edges are known, so they hold still (sticky) once a scroll
+	 * has moved them HOLD_SLACK past where they were drawn, until the frame that draws the rows for
+	 * the new place: a scroll faster than the page draws shows the last rows drawn, never the gap
+	 * past them, as the browser paints only a little past the screen ahead of time.
+	 */
+	const HOLD_SLACK = 150
+	const hold = $derived.by(() => {
+		if (!win.fixed || !win.on) return null
+		const top = win.origin + win.range.top - win.scrollTop
+		const bottom = win.scrollTop + win.viewH - (win.origin + win.drawnHeight - win.range.bottom)
+		return { top: top - HOLD_SLACK, bottom: bottom - HOLD_SLACK }
+	})
 	/**
 	 * Rows a scroll brings into view in bulk (a fast scroll, a jump of the thumb), over any source,
 	 * are drawn full a few at a time, nearest the screen first: the rest show their values as plain
@@ -755,7 +775,7 @@
 >
 	<!-- Pointer only: which cell is under the pointer, for its copy button (the focused cell has its own). -->
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
-	<div class="dv-scroll parasol-scroll-inset" class:scrolledx={scrolledX} bind:this={scroller} onpointerover={pointerOver} onpointerleave={() => hover(null)} {@attach win.scroller} onscroll={() => ((scrolledX = (scroller?.scrollLeft ?? 0) > 0), holdGroup())} style:scroll-padding-left="{frozenWidth}px" style:--rowh="{rowH}px">
+	<div class="dv-scroll parasol-scroll-inset" class:scrolledx={scrolledX} bind:this={scroller} onpointerover={pointerOver} onpointerleave={() => hover(null)} {@attach win.scroller} onscroll={() => ((scrolledX = (scroller?.scrollLeft ?? 0) > 0), holdGroup())} style:scroll-padding-left="{frozenWidth}px" style:--rowh="{rowH}px" style:--grouph="{GROUP_H}px" style:--moreh="{MORE_H}px">
 		<div class="dv-inner" style:width="{Math.max(width, room)}px" style:--dv-cols={tpl}>
 			<!-- svelte-ignore a11y_interactive_supports_focus -->
 			<div class="dv-row dv-headrow" role="row" aria-rowindex="1" style:grid-template-columns={tpl} bind:this={headRow}>
@@ -806,21 +826,23 @@
 			<!-- svelte-ignore a11y_no_static_element_interactions -->
 			<div class="dv-body" bind:this={bodyEl} {@attach win.body} onpointerdown={cellDown} ondblclick={cellDouble} oncontextmenu={cellMenu}>
 				{#if win.range.top}<div class="dv-gap" style:height="{win.range.top}px" aria-hidden="true"></div>{/if}
-				{#each win.visible as it (it.key)}
-					{#if it.kind === 'group'}
-						{@const g = it.g}
-						<div class="dv-grouprow" data-testid="group-row" data-group-head={g.key} data-flip-key="group:{g.key}" {@attach win.on && win.measure(it.key)}>
-							<div class="dv-sticky dv-grouplabel" style:left="0px" style:min-width="{frozenWidth}px">
-								{@render groupHeading(g, `group-${g.key}`)}
+				<div class="dv-drawn" class:holds={!!hold} style:top={hold ? `${hold.top}px` : undefined} style:bottom={hold ? `${hold.bottom}px` : undefined}>
+					{#each win.visible as it (it.key)}
+						{#if it.kind === 'group'}
+							{@const g = it.g}
+							<div class="dv-grouprow" data-testid="group-row" data-group-head={g.key} data-flip-key="group:{g.key}" {@attach win.on && win.measure(it.key)}>
+								<div class="dv-sticky dv-grouplabel" style:left="0px" style:min-width="{frozenWidth}px">
+									{@render groupHeading(g, `group-${g.key}`)}
+								</div>
 							</div>
-						</div>
-					{:else if it.kind === 'more'}
-						<!-- A row of the grid of its own, as New row is. -->
-						<div class="dv-newline dv-moreline" role="row" data-testid="load-more-row" {@attach win.on && win.measure(it.key)}><div role="gridcell" class="dv-newcell"><span class="dv-sticky dv-newstick" style:left="0px"><LoadMore {vm} group={it.group} class="dv-newrow px-1.5" /></span></div></div>
-					{:else}
-						{@render row(it.id, it.gkey, it.key)}
-					{/if}
-				{/each}
+						{:else if it.kind === 'more'}
+							<!-- A row of the grid of its own, as New row is. -->
+							<div class="dv-newline dv-moreline" role="row" data-testid="load-more-row" {@attach win.on && win.measure(it.key)}><div role="gridcell" class="dv-newcell"><span class="dv-sticky dv-newstick" style:left="0px"><LoadMore {vm} group={it.group} class="dv-newrow px-1.5" /></span></div></div>
+						{:else}
+							{@render row(it.id, it.gkey, it.key)}
+						{/if}
+					{/each}
+				</div>
 				{#if win.range.bottom}<div class="dv-gap" style:height="{win.range.bottom}px" aria-hidden="true"></div>{/if}
 				{#if !(positional ? vm.order.length : vm.result.rows.length) && !vm.empty}
 					<p class="dv-empty dv-sticky" style:left="0px"><NoMatches {vm} /></p>
@@ -917,10 +939,10 @@
 	   frame that has scrolled under it. */
 	.dv-body .dv-row {
 		border-bottom: 0;
-		/* The grid's columns and a row's least height, from the table (--dv-cols, --rowh): one value
-		   for every row, not an inline style on each one. */
+		/* The grid's columns and a row's least height (a line and its rule), from the table (--dv-cols,
+		   --rowh): one value for every row, not an inline style on each one. */
 		grid-template-columns: var(--dv-cols);
-		min-height: var(--rowh);
+		min-height: calc(var(--rowh) + 1px);
 	}
 	/* Off screen, a still row's cells aren't styled or laid out until it scrolls near: a change to
 	   the whole page (the drag cursor on <html>) or a moved row costs the rows on screen, not all. */
@@ -1040,6 +1062,9 @@
 	.dv-body {
 		user-select: none;
 	}
+	.dv-drawn.holds {
+		position: sticky;
+	}
 	.dv-row.selected > :global(*) {
 		background: color-mix(in oklab, var(--primary) var(--parasol-selected-mix, 9%), var(--background));
 	}
@@ -1070,7 +1095,8 @@
 	/* A light row's value (a row waiting its turn to draw full): plain text, one line unless its column wraps. */
 	.dv-light-cell {
 		display: block;
-		height: var(--rowh);
+		/* As tall as a full cell: the value's box and the rule under it. */
+		height: calc(var(--rowh) + 1px);
 		line-height: var(--rowh);
 		overflow: hidden;
 		white-space: nowrap;
@@ -1307,7 +1333,7 @@
 		background: var(--parasol-sticky-fill, var(--background));
 	}
 	.dv-grouprow {
-		height: var(--parasol-space-10);
+		height: var(--grouph);
 		display: flex;
 		align-items: flex-end;
 		padding-bottom: var(--parasol-space-1);
@@ -1337,6 +1363,9 @@
 		align-items: center;
 		/* 34px, the compact row's height, as the calculations row. */
 		height: calc(var(--parasol-space-8) + var(--parasol-space-0-5));
+	}
+	.dv-moreline > .dv-newcell {
+		height: var(--moreh);
 	}
 	/* The + is centred where the rows' boxes are (RowGutter: the grip's 18px, then the box centred
 	   in the rest of the 56px gutter, so at 37px): 37 − 7 (half the icon) − 6 (the button's padding). */
