@@ -24,6 +24,7 @@
 	import { keepInPlace } from '../parts/anchor'
 	import { masonryOrder } from '../parts/item-drag'
 	import { layoutMotion } from '../parts/reorder.svelte'
+	import { tick, untrack } from 'svelte'
 
 	let { vm }: { vm: ViewModel } = $props()
 
@@ -43,19 +44,26 @@
 	})
 	const min = $derived({ s: 180, m: 240, l: 320 }[vm.view.gallery.size])
 
-	// How many cards fit across, as the grid's auto-fill works it out, so the window (design rule 86)
-	// can go by lines of cards.
-	// While a pane beside it eases its width, the count holds (the cards narrow with the room) and
-	// the cards reflow once it's done: a count that changed mid-ease moved every card to another
-	// line, twice or three times an open, and each move drew the card again (a flash).
+	// The width the cards are laid out at. While a pane beside it eases open or shut, it's the width
+	// after the ease, from its start: the cards lay out once, as the pane starts to move. Opening, the
+	// pane slides into the room that frees; shutting, it slides off the cards beyond the gallery's edge.
 	let inner = $state(0)
-	let held = $state(0)
+	let laid = $state(0)
+	/** The width laid out at when the ease began, while a pane eases. */
+	let from = 0
 	let gap = $state(12)
 	$effect(() => {
 		const w = inner
-		if (!paneEasing.on || !held) held = w
+		const change = paneEasing.change
+		if (change === null || !w) return void ((from = 0), (laid = w))
+		from ||= untrack(() => laid) || w
+		laid = Math.max(1, from - change)
 	})
-	const cols = $derived(Math.max(1, Math.floor((held + gap) / (min + gap))))
+	/** The cards' width while a pane eases, set in the same frame the pane's width is; wider than the gallery, the rest is clipped under the pane. */
+	const pinned = $derived(paneEasing.change !== null && laid ? `${laid}px` : null)
+	// How many cards fit across, as the grid's auto-fill works it out, so the window (design rule 86)
+	// can go by lines of cards.
+	const cols = $derived(Math.max(1, Math.floor((laid + gap) / (min + gap))))
 	// The same count the grid's auto-fill would find, written out so it holds with `cols`.
 	const columns = $derived(`repeat(${cols}, minmax(0, 1fr))`)
 	const masonry = $derived(!!vm.view.gallery.masonry)
@@ -113,7 +121,17 @@
 		id: () => vm.opened,
 		find: (id: string) => root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`),
 		reveal: (id: string) => vm.reveal?.(id),
+		relaid: (changed: (() => void) | null) => (relaid = changed),
 	}
+	let relaid: (() => void) | null = null
+	let wasPinned: string | null = null
+	// The cards just took a width the gallery's own doesn't show (or let it go): the opened card stays put through it.
+	$effect(() => {
+		const now = pinned
+		// Once the cards are drawn at it: `laid` is set in an effect too, so the template may not have caught up yet.
+		if (now !== wasPinned) void tick().then(() => relaid?.())
+		wasPinned = now
+	})
 	$effect(() => {
 		vm.reveal = (id) => {
 			if (masonry) {
@@ -178,7 +196,7 @@
 {/snippet}
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div bind:this={root} class="dv-gallery parasol-scroll-inset" role="grid" aria-label="Gallery" aria-multiselectable="true" aria-rowcount={masonry ? -1 : flat.items.length + (vm.empty || !vm.result.rows.length ? 1 : 0)} tabindex="0" data-focus-park onkeydown={(e) => (quickLook(e) || itemKey(e, vm)) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="gallery" {@attach marquee(vm)} {@attach fit} {@attach win.scroller} {@attach keepInPlace(hold)} {@attach listFade()}>
+<div bind:this={root} class="dv-gallery parasol-scroll-inset" style:--dv-laid={pinned} data-pinned={pinned ? '' : undefined} role="grid" aria-label="Gallery" aria-multiselectable="true" aria-rowcount={masonry ? -1 : flat.items.length + (vm.empty || !vm.result.rows.length ? 1 : 0)} tabindex="0" data-focus-park onkeydown={(e) => (quickLook(e) || itemKey(e, vm)) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="gallery" {@attach marquee(vm)} {@attach fit} {@attach win.scroller} {@attach keepInPlace(hold)} {@attach listFade()}>
 	<div {@attach win.body}></div>
 	{#if vm.result.groups}
 		{#each vm.result.groups as g (g.key)}
@@ -239,6 +257,16 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--parasol-space-3);
+	}
+	.dv-grid,
+	.dv-masonry {
+		width: var(--dv-laid, auto);
+	}
+	/* Cards laid out wider than the gallery while a pane shuts: no sideways scrollbar for the moment.
+	   The opened card holds the scroll through the reflow (keepInPlace), so the browser's anchor doesn't move it too. */
+	.dv-gallery[data-pinned] {
+		overflow-x: hidden;
+		overflow-anchor: none;
 	}
 	/* Masonry: the columns side by side, each stacking its cards at their own heights. */
 	.dv-masonry {

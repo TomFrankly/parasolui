@@ -185,12 +185,22 @@
 	})
 	// Opening or shutting: the width starts to ease on the next frame. Said at once, so work started
 	// in the same task (a table scrolling to the row a page closed on) can wait for the ease.
+	// It says how much narrower it leaves what's beside it: none while it floats or fills, as it lies over it then.
 	let easeFrom = untrack(() => !!open)
+	/** The width it last said it eases to; turned around mid-ease, it says the change from there. */
+	let aimed = 0
 	$effect.pre(() => {
 		const now = !!open
-		if (now !== easeFrom && ease && untrack(() => settled)) paneEasing.expect()
+		if (now !== easeFrom && ease && untrack(() => settled)) paneEasing.expect(untrack(() => widthChange(now)))
 		easeFrom = now
 	})
+	function widthChange(opening: boolean) {
+		if (place?.floating || spread || !clip) return 0
+		const to = opening ? shown : 0
+		const change = to - (paneEasing.change === null ? clip.getBoundingClientRect().width : aimed)
+		aimed = to
+		return change
+	}
 	// Shut as it mounts (`collapse` with no room, a row too narrow) it was never seen open: it
 	// starts shut, without easing shut from its saved width and squeezing what's beside it for the
 	// length of the ease (a page opening full page in a narrow window grew sideways as its right
