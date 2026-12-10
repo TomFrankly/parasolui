@@ -1,0 +1,1 @@
+{ "title": "Landing page", "project": "site", "date": "2026-12-10", "desc": "The landing page at the site's root, with a working app in the hero.", "pages": [{ "href": "index.html#gallery", "title": "Hero and page", "desc": "How the hero and the page are laid out.", "reco": "1 · Window, text left", "pick": "" }] }
