@@ -70,6 +70,29 @@ describe('ActionRegistry', () => {
 		expect(run).toHaveBeenCalledOnce()
 		expect(reg.run('missing')).toBe(false)
 	})
+	it('takes actions out by action or id, so they can be registered again', () => {
+		const run = vi.fn()
+		const a = { id: 'a', label: 'A', keys: ['Mod+K'], run }
+		const reg = new ActionRegistry().register(a, { id: 'b', label: 'B', run })
+		expect(reg.unregister(a, 'b', 'missing')).toBe(reg)
+		expect(reg.list()).toEqual([])
+		expect(reg.get('a')).toBeUndefined()
+		expect(reg.run('a')).toBe(false)
+		const e = { ...ev({ code: 'KeyK', key: 'k', metaKey: true }), preventDefault: vi.fn(), target: null } as unknown as KeyboardEvent
+		expect(reg.handleKey(e)).toBe(false)
+		// Back again (the part mounted once more): no "registered twice", and its keys work.
+		reg.register(a)
+		expect(reg.get('a')?.keys).toEqual(['Mod+K'])
+		expect(reg.handleKey(e)).toBe(true)
+		expect(run).toHaveBeenCalledOnce()
+	})
+	it('keeps an action’s rebound keys while it is out', () => {
+		const reg = new ActionRegistry({ platform: () => 'mac' }).register({ id: 'a', label: 'A', keys: ['Mod+K'], run: () => {} })
+		reg.setKeys('a', 'mac', ['Mod+J'])
+		reg.unregister('a')
+		reg.register({ id: 'a', label: 'A', keys: ['Mod+K'], run: () => {} })
+		expect(reg.get('a')?.keys).toEqual(['Mod+J'])
+	})
 	it('leaves a bare key alone while a field has focus', () => {
 		const run = vi.fn()
 		const reg = new ActionRegistry().register({ id: 'r', label: 'R', keys: ['R'], run })
