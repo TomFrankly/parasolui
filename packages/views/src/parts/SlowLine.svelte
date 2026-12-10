@@ -2,13 +2,17 @@
   While a view loads (ViewHost's `loading`): a live region that says it's loading to a screen
   reader, and once the load is slow, a short line at the view's foot, "Taking longer than usual".
   It passes with the load: a line over the skeleton, not a Notice (a banner that lasts).
+  While rows come in parts (`progress`, once the first are drawn) the line says how many are in
+  ("40,000 of 100,000 rows loaded"), so a sort, filter, count or group reads as so far.
 -->
 <script lang="ts">
-	let { slow = false }: { slow?: boolean } = $props()
+	let { slow = false, progress = null }: { slow?: boolean; progress?: { loaded: number; total: number | null } | null } = $props()
+	const loaded = $derived(progress ? (progress.total !== null && progress.total >= progress.loaded ? `${progress.loaded.toLocaleString()} of ${progress.total.toLocaleString()} rows loaded` : `${progress.loaded.toLocaleString()} rows loaded so far`) : '')
 </script>
 
 <div class="dv-slow" role="status" data-testid="view-slow">
-	{#if slow}<span class="dv-slow-line" data-testid="view-slow-line">Taking longer than usual…</span>{:else}<span class="sr-only">Loading rows</span>{/if}
+	<!-- The count changes with every part: a screen reader hears "Loading rows" once, not each number. -->
+	{#if progress}<span class="dv-slow-line" aria-hidden="true" data-testid="view-progress">{loaded}</span><span class="sr-only">Loading rows</span>{:else if slow}<span class="dv-slow-line" data-testid="view-slow-line">Taking longer than usual…</span>{:else}<span class="sr-only">Loading rows</span>{/if}
 </div>
 
 <style>

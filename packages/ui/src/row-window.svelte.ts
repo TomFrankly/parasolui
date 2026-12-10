@@ -504,6 +504,29 @@ export class RowWindow<T extends { key: string }> {
 		return Math.min(this.count - 1, Math.max(0, this.#geo.find(this.#virtual(y - this.origin)) - 1))
 	}
 
+	/**
+	 * The item at the top of the screen, by key, and how far into it the screen starts: what
+	 * `toKey` puts back once the list has changed under it (rows sorted in above the screen).
+	 * Null at the very top, where new rows above should show.
+	 */
+	topKey(): { key: string; into: number } | null {
+		const s = this.scrollTop - this.origin
+		if (s <= 0 || !this.count) return null
+		const i = this.indexAt(this.scrollTop)
+		return { key: this.at(i).key, into: this.#virtual(s) - this.#geo.off(i) }
+	}
+
+	/** Scrolls so the item `key` is where `topKey` found it, if it's moved; the list's own scroll otherwise stays. */
+	toKey(key: string, into: number) {
+		const sc = this.#scroller
+		const i = this.keyIndex(key)
+		if (!sc || i < 0) return
+		const top = this.origin + this.#unvirtual(this.#geo.off(i) + into)
+		if (Math.abs(top - sc.scrollTop) <= 0.5) return
+		sc.scrollTop = top
+		this.scrollTop = sc.scrollTop
+	}
+
 	/** On the element that scrolls. */
 	scroller = (el: HTMLElement) => {
 		this.#scroller = el

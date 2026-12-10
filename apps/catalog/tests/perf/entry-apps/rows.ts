@@ -1,0 +1,26 @@
+// A table filled from a file of rows in parts (loadRows), as an app with a big collection would:
+// `?src=<url>&total=<rows>`, and `sort=-seen` to sort it. tests/load-rows.spec.ts times it;
+// `window.__loaded` resolves with the rows' count when the last part is in.
+import { mount } from 'svelte'
+import { ViewHost, MemorySource } from '@parasolui/views'
+import { makeView, type Field } from '@parasolui/views/core'
+import { loadRows } from '@parasolui/views/load-rows'
+import './table.css'
+
+const q = new URLSearchParams(location.search)
+const TYPES = ['wood', 'clay', 'glass', 'wool', 'paper', 'silk', 'gold', 'bronze']
+const fields: Field[] = [
+	{ id: 'name', name: 'Name', type: 'text', primary: true },
+	{ id: 'no', name: 'No.', type: 'number' },
+	{ id: 'type', name: 'Medium', type: 'multi', options: TYPES.map((t) => ({ id: t, label: t[0].toUpperCase() + t.slice(1) })) },
+	{ id: 'gen', name: 'Century', type: 'choice', options: [1, 2, 3, 4, 5].map((g) => ({ id: `g${g}`, label: `${13 + g}00s` })) },
+	...['Height', 'Width', 'Depth', 'Weight', 'Views', 'Loans'].map((name, i): Field => ({ id: `s${i}`, name, type: 'number' })),
+	{ id: 'seen', name: 'Seen', type: 'date' },
+	{ id: 'favorite', name: 'Favorite', type: 'checkbox' },
+]
+const source = new MemorySource(fields)
+source.can = { ...source.can, addRow: false }
+const sort = q.get('sort')
+const view = makeView(fields, { name: 'All', sorts: sort ? [{ field: sort.replace(/^-/, ''), dir: sort.startsWith('-') ? 'desc' : 'asc' }] : [] })
+mount(ViewHost, { target: document.getElementById('app')!, props: { source, view } })
+;(window as unknown as { __loaded: Promise<number> }).__loaded = loadRows(source, { url: q.get('src') ?? 'rows.ndjson', rows: Number(q.get('total')) || undefined })

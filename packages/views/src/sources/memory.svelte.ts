@@ -14,6 +14,7 @@ import type { FieldKinds } from '../core/kinds'
 import { isRich, joinRich, plainText, richText } from '../core/rich'
 import { newId } from '../core/view'
 import { isPicture, type PictureValue } from '../core/picture'
+import { grown, grownFrom } from '../core/columns'
 
 export type MemoryRow = { id: string; values: Record<string, Value> }
 
@@ -99,6 +100,21 @@ export class MemorySource implements DataSource {
 	can: Abilities = { edit: true, moveRows: true, editFields: true, undo: true }
 	/** Its data is Svelte state: views redraw only what a change touched. */
 	readonly reactive = true
+	/**
+	 * Rows are still on their way (DataSource.loading): set it while the app adds them in parts with
+	 * `put`, and clear it once the last part is in. The views draw what's in, stand-ins for the
+	 * rest when `total` says how many, and say what they show is so far.
+	 *
+	 *   source.loading = true
+	 *   source.total = 100_000
+	 *   for await (const part of parts) source.put(part)
+	 *   source.loading = false
+	 *
+	 * `@parasolui/views/load-rows` does this for a file of rows, parsing it off the main thread.
+	 */
+	loading = $state(false)
+	/** While `loading`: how many rows there will be once every part is in, when the app knows (DataSource.total). */
+	total = $state<number | null>(null)
 	// Raw: the steps are replaced whole, never changed in place, so their snapshots needn't be proxied.
 	past = $state.raw<Step[]>([])
 	future = $state.raw<Step[]>([])
@@ -113,17 +129,29 @@ export class MemorySource implements DataSource {
 	 * added, removed or moved.
 	 */
 	rows = $derived.by(() => {
-		const ids = this.#data.map((r) => r.id)
+		const data = this.#data
 		const was = this.#lastRows
+		// Rows added at the end (`put`): the ids before and the new ones, costing the new ones.
+		const base = grownFrom(data)
+		if (was && base && base === this.#lastRowsOf) {
+			const ids = was.slice()
+			for (let i = base.length; i < data.length; i++) ids.push(data[i].id)
+			this.#lastRowsOf = data
+			return (this.#lastRows = grown(was, ids) as string[])
+		}
+		const ids = data.map((r) => r.id)
+		this.#lastRowsOf = data
 		if (was && was.length === ids.length && ids.every((id, i) => id === was[i])) return was
 		return (this.#lastRows = ids)
 	})
 	#lastRows: string[] | null = null
+	/** The data `#lastRows` was read from. */
+	#lastRowsOf: MemoryRow[] | null = null
 	/**
 	 * The rows by id, made again only when the rows are (a new array, or one that grew or shrank in
 	 * place). Plain, not a $derived: a $derived read with untrack, as every value's read does, has
 	 * nothing reading it and was worked out afresh on each read, so a sort or a filter cost rows × rows.
-	 * A new map each time, never changed, so one taken before a change still says what was there.
+	 * Rows added at the end (`put`) are added to it in place; any other change makes a new one.
 	 */
 	#index = new Map<string, MemoryRow>()
 	/** Each row's place in the data, made with #index. */
@@ -162,7 +190,7 @@ export class MemorySource implements DataSource {
 	 */
 	kinds?: FieldKinds
 
-	constructor(fields: Field[], rows: MemoryRow[], options: MemorySourceOptions = {}) {
+	constructor(fields: Field[], rows: MemoryRow[] = [], options: MemorySourceOptions = {}) {
 		this.raw = options.raw ?? true
 		this.fields = fields
 		this.data = rows
@@ -306,16 +334,40 @@ export class MemorySource implements DataSource {
 		if (added.length) {
 			const fresh = added.map((r) => adding.get(r.id)!)
 			for (const r of fresh) {
-				this.#touch(r.id, 'add')
-				for (const k of Object.keys(r.values)) this.#touch(r.id, 'update', k)
+				this.#snapCache.delete(r.id)
+				// New to the source: an add with the fields it was given (what #touch would note, a row at a time).
+				if (!this.#pending.has(r.id)) this.#pending.set(r.id, { kind: 'add', fields: new Set(Object.keys(r.values)) })
+				else {
+					this.#touch(r.id, 'add')
+					for (const k of Object.keys(r.values)) this.#touch(r.id, 'update', k)
+				}
 			}
+			this.#lastSnap = null
 			const data = untrack(() => this.#data)
 			const at = Math.max(0, Math.min(options.at ?? data.length, data.length))
-			this.#data = [...data.slice(0, at), ...fresh, ...data.slice(at)]
+			if (at === data.length && this.raw) this.#append(data, fresh)
+			else this.#data = [...data.slice(0, at), ...fresh, ...data.slice(at)]
 		}
 		this.past = []
 		this.future = []
 		this.#emit({ outside: true })
+	}
+
+	/**
+	 * Raw: rows added after the last one (a part of a load). The rows' ids, the index by id and each
+	 * column carry over what they had and add the new rows (`grown`), so a part costs its own rows,
+	 * not the whole source.
+	 */
+	#append(data: MemoryRow[], fresh: MemoryRow[]) {
+		const index = this.#byId()
+		const next = grown(data, data.concat(fresh)) as MemoryRow[]
+		this.#data = next
+		for (let i = data.length; i < next.length; i++) {
+			index.set(next[i].id, next[i])
+			this.#pos.set(next[i].id, i)
+		}
+		this.#indexOf = next
+		this.#indexLength = next.length
 	}
 
 	/**
@@ -433,9 +485,22 @@ export class MemorySource implements DataSource {
 		const ver = (formula ? this.#colVer['\u0000'] : this.#colVer[field]) ?? 0
 		return untrack((): readonly Value[] => {
 			const c = this.#columns.get(field)
-			if (c && c.rows === rows && c.epoch === epoch && c.all === all && c.formula === formula && c.type === type && c.ver === ver) return c.values
+			const kept = c && c.epoch === epoch && c.all === all && c.formula === formula && c.type === type && c.ver === ver
+			if (kept && c.rows === rows) return c.values
 			// While a step is under way its rows are elsewhere (raw copies): read each, keep nothing.
 			if (this.#copies.size) return rows.map((id) => this.cell(id, field).value)
+			// Rows added at the end: the column before, and the new rows' values.
+			if (kept && grownFrom(rows) === c.rows) {
+				const data = this.#data
+				const values = c.values.slice()
+				for (let i = c.rows.length; i < data.length; i++) {
+					const r = data[i]
+					values.push(Object.hasOwn(r.values, field) ? r.values[field] : formula ? this.#run(r, f, 0) : emptyOf(f))
+				}
+				grown(c.values, values)
+				this.#columns.set(field, { rows, epoch, all, formula, type, ver, values })
+				return values
+			}
 			const data = this.#data
 			const values: Value[] = new Array(data.length)
 			for (let i = 0; i < data.length; i++) {

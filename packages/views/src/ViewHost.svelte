@@ -603,7 +603,9 @@
 	})
 	// A server-paged source (sources/paged) says itself when its rows are on their way or failed to come.
 	const paged = $derived(isPaged(vm.source) ? vm.source : null)
-	const busy = $derived(loading || (!!paged && (vm.arranges ? vm.arranging : paged.total === null || paged.stale) && !paged.error))
+	const busy = $derived(loading || vm.filling || (!!paged && (vm.arranges ? vm.arranging : paged.total === null || paged.stale) && !paged.error))
+	// Rows coming in parts (DataSource `loading`): once the first are drawn, how many are in, as the view's answer is so far.
+	const progress = $derived(vm.filling && vm.source.rows.length ? { loaded: vm.source.rows.length, total: vm.source.total ?? null } : null)
 	const failed = $derived(error ?? paged?.error ?? null)
 	const retry = $derived(onretry ?? (paged ? () => paged.refresh() : undefined))
 	// Its first rows are asked for when the view works out its query, which the skeleton doesn't read.
@@ -1176,7 +1178,7 @@
 						<div class="dv-own" class:behind={listed} bind:this={own} style:width={frozen === null ? undefined : `${frozen}px`} inert={listed} aria-hidden={listed || undefined} bind:clientWidth={ownWidth}><Layout {vm} /></div>
 						{#if listed}<Listed {vm} />{/if}
 					</div>{/key}{/if}
-				{#if failed && vm.source.rows.length}<ErrorLine error={failed} onretry={retry} />{:else if busy}<SlowLine slow={isSlow} />{/if}
+				{#if failed && vm.source.rows.length}<ErrorLine error={failed} onretry={retry} />{:else if busy}<SlowLine slow={isSlow} {progress} />{/if}
 			</ViewBody>
 		</div>
 		<!-- Not lazy: a delete's Undo (and ⌘Z) must never wait on a chunk. -->

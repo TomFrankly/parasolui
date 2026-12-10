@@ -10,7 +10,7 @@ import { formatValue, isEmpty, NO_GROUP, typeOf, type GroupKey } from './types'
 import { refResolver } from './refs'
 import { summariesFor, summarize, summaryValue } from './summary'
 import { nestResult, parentId, subitemDisplay, type SubitemCount } from './subitems'
-import { columnOf, dictOf, lowerTextOf, positionsOf, settingsKey, type Dict } from './columns'
+import { columnOf, dictOf, grownFrom, lowerTextOf, positionsOf, settingsKey, type Dict } from './columns'
 
 export type RowGroup = {
 	key: string
@@ -368,6 +368,7 @@ function arrange(source: DataSource, asked: ViewConfig): { result: QueryResult; 
 	// counted as hidden or filtered out.
 	let idx: Int32Array = new Int32Array(ids.length)
 	for (let i = 0; i < idx.length; i++) idx[i] = i
+	const every = idx
 	const scope = view.scope?.length ? reading(view.scope, scopeRules(view)) : null
 	if (scope?.items.length) idx = keep(idx, (i) => scope.items.every((x) => scope.test(x, i)))
 	// The reader's This Page rules (thisPageRules) leave rows out as filters do, but a page with none
@@ -399,8 +400,12 @@ function arrange(source: DataSource, asked: ViewConfig): { result: QueryResult; 
 	const nests = !!view.subitems
 	const inView = nests ? idsOf(inViewIdx) : []
 	const shown = lastRows.get(source)
-	const rows = shown && sameIds(shown, ids, idx) ? shown : idsOf(idx)
+	// Every row of a source filling in parts (its list `grown` from the one before), in its order:
+	// the source's own list, so what's kept for it (each row's place, carried over part to part)
+	// serves the view's rows too. Any other list could be changed in place, so the view gets a copy.
+	const rows = idx === every && grownFrom(ids) ? (ids as string[]) : shown && sameIds(shown, ids, idx) ? shown : idsOf(idx)
 	lastRows.set(source, rows)
+	if (rows !== ids) picked.set(rows, { ids, idx })
 
 	// A calendar places rows on their dates and a graph by its arrows, so neither groups them.
 	const gf = view.group && view.kind !== 'calendar' && view.kind !== 'graph' ? byId.get(view.group.field) : undefined
@@ -492,6 +497,36 @@ const lastSearch = new WeakMap<DataSource, { q: string; input: Int32Array; dicts
  * Checked id by id, so a source that reorders its rows in place still gets a new list.
  */
 const lastRows = new WeakMap<DataSource, string[]>()
+/** A view's rows that are some of its source's (filtered, sorted): the source's ids and where each row is in them. */
+const picked = new WeakMap<readonly string[], { ids: readonly string[]; idx: Int32Array; at?: Int32Array }>()
+/**
+ * Where an id is in `rows` (-1 if it isn't), as `rows.indexOf` would say but at once. For a view's
+ * rows from `arrange`, it's worked out from the source's own index of ids, which carries over as
+ * rows come in parts (`grown`), and a typed array of places, so a new order (another part sorted
+ * in) costs a pass over numbers, not a map of every id.
+ */
+export function placeOf(rows: readonly string[]): (id: string) => number {
+	const p = picked.get(rows)
+	if (!p) {
+		// The map can be carried on to a longer array (`grown`): a place past these rows isn't in them.
+		const at = positionsOf(rows)
+		const n = rows.length
+		return (id) => {
+			const i = at.get(id)
+			return i === undefined || i >= n ? -1 : i
+		}
+	}
+	if (!p.at) {
+		p.at = new Int32Array(p.ids.length).fill(-1)
+		for (let k = 0; k < p.idx.length; k++) p.at[p.idx[k]] = k
+	}
+	const at = p.at
+	const of = positionsOf(p.ids)
+	return (id) => {
+		const i = of.get(id)
+		return i === undefined || i >= at.length ? -1 : at[i]
+	}
+}
 /** Whether `shown` is `idx`'s rows' ids, in order. */
 const sameIds = (shown: string[], ids: readonly string[], idx: Int32Array) => {
 	if (shown.length !== idx.length) return false

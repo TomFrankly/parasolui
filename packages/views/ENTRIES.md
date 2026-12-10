@@ -337,6 +337,7 @@ Anything else in the package is private and can move.
 - `cleanRich`
 - `clearCells`
 - `clearFilters`
+- `comingOrder`
 - `copyBlock`
 - `copyFilters`
 - `copySorts`
@@ -382,6 +383,7 @@ Anything else in the package is private and can move.
 - `initialOf`
 - `isBlock`
 - `isEmpty`
+- `isFilling`
 - `isFilterGroup`
 - `isIconCell`
 - `isList`
@@ -436,6 +438,7 @@ Anything else in the package is private and can move.
 - `peekShows`
 - `pendingRowAt`
 - `pendingRowId`
+- `placeOf`
 - `plainText`
 - `positionalOrder`
 - `previewLength`
@@ -463,6 +466,7 @@ Anything else in the package is private and can move.
 - `rowNoun`
 - `rowStyleOf`
 - `rowsSaid`
+- `rowsToCome`
 - `ruleApplies`
 - `runQuery`
 - `scopeFixes`
@@ -579,5 +583,16 @@ Anything else in the package is private and can move.
 - `art`
 - `sampleBodies`
 - `sampleRows`
+
+## `@parasolui/views/load-rows`
+
+- `type LoadRowsOptions`
+- `type RowFile`
+- `type RowSink`
+- `loadRows`
+- `parseJsonRows`
+- `parseNdjsonLines`
+- `readRows`
+- `sha256Hex`
 
 ## `@parasolui/views/styles/views.css` (file)

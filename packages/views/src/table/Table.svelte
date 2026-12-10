@@ -46,6 +46,7 @@
 	/** A column as its cells draw it: worked out once a column, not once a cell. */
 	type Shape = Pick<Column, 'field' | 'frozen' | 'lastFrozen'> & { wrap: boolean; end: boolean }
 	import { RowWindow } from '@parasolui/ui/list'
+	import { holdTopWhileFilling } from '../parts/hold-top.svelte'
 	import { isPaged } from '../sources/paged.svelte'
 	import ScrollPopout from '../parts/ScrollPopout.svelte'
 	import { readDrawn, stuckGroup } from '../parts/stuck-group'
@@ -215,6 +216,7 @@
 			anchor: true,
 		},
 	)
+	holdTopWhileFilling(() => vm, win)
 	/**
 	 * With fixed heights the drawn rows' edges are known, so they hold still (sticky) once a scroll
 	 * has moved them HOLD_SLACK past where they were drawn, until the frame that draws the rows for

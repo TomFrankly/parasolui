@@ -28,6 +28,7 @@
 	import BulkEditor from '../parts/BulkEditor.svelte'
 	import { marquee } from '../parts/marquee'
 	import { listFade, RowWindow } from '@parasolui/ui/list'
+	import { holdTopWhileFilling } from '../parts/hold-top.svelte'
 	import { anyCover, coverPicture, itemCopy, itemKey, menuItem, openItem, pressItem, triageKey } from '../parts/items'
 	import { isPaged } from '../sources/paged.svelte'
 	import ScrollPopout from '../parts/ScrollPopout.svelte'
@@ -159,6 +160,7 @@
 		(it) => (it.kind === 'row' ? rowEstimate() : 36),
 		{ positional: () => (positional ? { count: vm.order.length, at: itemAt, indexOf: (key: string) => vm.order.indexOf(key.slice(1)), estimate: rowEstimate() } : null) },
 	)
+	holdTopWhileFilling(() => vm, win)
 	// A server-paged source (sources/paged) fetches the rows near the screen. It never groups, so
 	// each item is a row, at the same place as in vm.rows.
 	$effect(() => {

@@ -17,15 +17,46 @@ export function columnOf(source: DataSource, field: string): readonly Value[] {
 	return source.column?.(field) ?? source.rows.map((r) => source.cell(r, field).value)
 }
 
+/**
+ * Arrays made by adding to the end of another (`grown`): the new one, and the one it grew from,
+ * held weakly. Held strongly, each array would keep every one before it, a whole load's worth of
+ * copies, and the collector would walk the chain one link at a time.
+ */
+const bases = new WeakMap<readonly unknown[], WeakRef<readonly unknown[]>>()
+/**
+ * Says that `after` is `before` with items added at its end, nothing else changed (rows coming in
+ * parts): what's kept for `before` (each id's place, a column's distinct values) is carried over
+ * and added to, costing the new items rather than the whole array.
+ */
+export function grown<T>(before: readonly T[], after: readonly T[]): readonly T[] {
+	if (after !== before && after.length >= before.length) bases.set(after, new WeakRef(before))
+	return after
+}
+/** The array `after` grew from (`grown`), if it was made that way. */
+export const grownFrom = <T>(after: readonly T[]): readonly T[] | undefined => bases.get(after)?.deref() as readonly T[] | undefined
+/** What `after` grew from (`grown`), if it was made that way and `kept` holds something for it. */
+function grewFrom<K extends readonly unknown[], V>(after: K, kept: WeakMap<K, V>): { before: K; was: V } | null {
+	const before = bases.get(after)?.deref() as K | undefined
+	const was = before && kept.get(before)
+	return before && was ? { before, was } : null
+}
+
 const positions = new WeakMap<readonly string[], Map<string, number>>()
 /** Each id's place in `rows` (the first, should one repeat), made once per array. */
 export function positionsOf(rows: readonly string[]): Map<string, number> {
 	let at = positions.get(rows)
-	if (!at) {
+	if (at) return at
+	const from = grewFrom(rows, positions)
+	if (from) {
+		// Taken over, not copied: the array it grew from is read again from scratch if it's ever asked for.
+		at = from.was
+		positions.delete(from.before)
+		for (let i = from.before.length; i < rows.length; i++) if (!at.has(rows[i])) at.set(rows[i], i)
+	} else {
 		at = new Map()
 		for (let i = rows.length - 1; i >= 0; i--) at.set(rows[i], i)
-		positions.set(rows, at)
 	}
+	positions.set(rows, at)
 	return at
 }
 
@@ -37,16 +68,28 @@ export const valueKey = (v: Value): unknown =>
 	v !== null && typeof v === 'object' ? (Array.isArray(v) && v.every((x) => typeof x === 'string') ? `a${v.join('\u0000')}` : `j${JSON.stringify(v)}`) : v
 
 const dicts = new WeakMap<readonly Value[], Dict>()
-/** The column's distinct values, made once per column array. */
+/** Each dict's lookups from a value to its slot, so a column that grew (`grown`) adds to them. */
+const lookups = new WeakMap<Dict, { prim: Map<unknown, number>; obj: Map<unknown, number> }>()
+/** The column's distinct values, made once per column array (a grown one adds its new values to the one it grew from). */
 export function dictOf(values: readonly Value[]): Dict {
 	let d = dicts.get(values)
 	if (d) return d
 	const n = values.length
 	const slot = new Int32Array(n)
-	const distinct: Value[] = []
-	const prim = new Map<unknown, number>()
-	const obj = new Map<unknown, number>()
-	for (let i = 0; i < n; i++) {
+	const from = grewFrom(values, dicts)
+	const look = from && lookups.get(from.was)
+	// A grown column keeps the distinct values in their slots and adds new ones after, so what was
+	// worked out per slot (a search's lowercased text) still holds.
+	const distinct: Value[] = look ? from.was.distinct.slice() : []
+	const prim = look ? look.prim : new Map<unknown, number>()
+	const obj = look ? look.obj : new Map<unknown, number>()
+	let i = 0
+	if (look) {
+		slot.set(from.was.slot)
+		i = from.was.slot.length
+		lookups.delete(from.was)
+	}
+	for (; i < n; i++) {
 		const v = values[i]
 		let s: number | undefined
 		if (v !== null && typeof v === 'object') {
@@ -60,6 +103,7 @@ export function dictOf(values: readonly Value[]): Dict {
 		slot[i] = s
 	}
 	dicts.set(values, (d = { slot, distinct }))
+	lookups.set(d, { prim, obj })
 	return d
 }
 

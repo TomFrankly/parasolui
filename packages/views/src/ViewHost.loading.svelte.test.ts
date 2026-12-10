@@ -132,4 +132,50 @@ describe('ViewHost loading', () => {
 		expect(screen.queryByTestId('view-skeleton')).toBeNull()
 		expect(screen.queryByTestId('view-slow')).toBeNull()
 	})
+	describe('rows in parts (DataSource loading)', () => {
+		const filling = (n: number, total: number | null) => {
+			const all = sampleRows()
+			const source = new MemorySource(FIELDS)
+			source.loading = true
+			source.total = total
+			source.put(all.slice(0, n))
+			return { source, all }
+		}
+
+		it('draws the rows in, a stand-in for each still to come, and counts the whole load', () => {
+			const { source } = filling(3, 10)
+			render(ViewHost, { source, view: viewOf('table') })
+			expect(screen.queryByTestId('view-skeleton')).toBeNull()
+			expect(document.querySelectorAll('[data-row-id]:not([data-testid="pending-row"])').length).toBeGreaterThanOrEqual(3)
+			expect(screen.getAllByTestId('pending-row').length).toBe(7)
+			expect(screen.getByRole('grid').getAttribute('aria-rowcount')).toBe('11')
+			expect(screen.getByTestId('view-progress').textContent).toBe('3 of 10 rows loaded')
+		})
+
+		it("says how many are in when the total isn't known", () => {
+			const { source } = filling(3, null)
+			render(ViewHost, { source, view: viewOf('list') })
+			expect(screen.queryAllByTestId('pending-row').length).toBe(0)
+			expect(screen.getByTestId('view-progress').textContent).toBe('3 rows loaded so far')
+		})
+
+		it('takes each part in, and the stand-ins and the line go once the last is', () => {
+			const { source, all } = filling(3, sampleRows().length)
+			render(ViewHost, { source, view: viewOf('table') })
+			source.put(all.slice(3))
+			flushSync()
+			expect(screen.queryAllByTestId('pending-row').length).toBe(0)
+			source.loading = false
+			flushSync()
+			expect(screen.queryByTestId('view-progress')).toBeNull()
+			expect(screen.getByRole('grid').getAttribute('aria-rowcount')).toBe(String(all.length + 1))
+		})
+
+		it('shows a skeleton until the first part, as any load', () => {
+			const source = new MemorySource(FIELDS)
+			source.loading = true
+			render(ViewHost, { source, view: viewOf('table') })
+			expect(screen.getByTestId('view-skeleton')).toBeTruthy()
+		})
+	})
 })

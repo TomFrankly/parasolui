@@ -34,6 +34,35 @@ QuerySource.
   on the table's size. It can't yet do what the kit needs every row for (see "Limits").
 - `?local=<n>` moves the line, so it can be measured per app.
 
+### Whole, in parts, or by query
+
+Three ways to get rows into a view, by how many there are and where they live:
+
+| | Whole (MemorySource) | In parts (MemorySource + `loadRows`) | By query (QuerySource, PagedSource) |
+| --- | --- | --- | --- |
+| Use for | Up to a few thousand rows | Every row in the browser, too many to parse in one go (10,000 to a few hundred thousand) | More rows than the browser should hold, or rows that live on a server |
+| First rows | Once the whole file is parsed | Once the first part is in | Once the first window comes back |
+| While loading | A skeleton | The rows in so far; a grey stand-in for each still to come, so the count and the scrollbar are the whole load's; a line at the foot, "40,000 of 100,000 rows loaded" | Stand-ins for rows not fetched yet |
+| What works | Everything | Everything, on the rows in so far: a sort, filter, search, group or calculation covers them, and says so until the last part | What the server answers; no board, gallery or calendar over every row (see "Limits") |
+| Memory | Every row | Every row | What's near the screen |
+
+In parts, `loadRows(source, files, { total })` from `@parasolui/views/load-rows` fetches each file,
+checks its SHA-256 when one is given, parses it in a worker, and puts its rows in a part at a time,
+each sized to take a few milliseconds, so no task on the page runs long. Files are newline-delimited
+JSON (read as they download), a JSON array, `{ rows }` or `{ columns, count }`.
+
+Any source can be filled in parts, not only a MemorySource: set `loading` while rows are on their
+way, `total` to the rows to expect when known, and add each part after the rows in (the contract in
+`core/model.ts`). A stand-in is the same idea as a positional source's row not yet fetched: a place
+in the view's order that a row will fill. A view draws both the same way, counts them, and leaves
+them out of what select all acts on now. While filling, a view adds stand-ins only for a flat table
+or list showing every row; under a filter or search, a group or Load more, it can't say where rows
+to come would go, so it shows the rows in so far and the line at the foot.
+
+Measured (tests/load-rows.spec.ts, production build, 4x CPU, 100,000 rows of 13 fields): the first
+rows show while the rest load, and no task passes 50 ms from the first rows drawn until the last
+part is in, unsorted or sorted.
+
 ## 2. One SQLite file, laid out for the views
 
 `scripts/build-sqlite.mjs` makes it in about 20 s: 486.6 MB with 79 indexes and 4,869 page bodies
