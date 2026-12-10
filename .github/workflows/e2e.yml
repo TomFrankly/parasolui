@@ -1,11 +1,14 @@
 # The catalog's Playwright specs in tiers, so pull requests stay fast. The tiers are projects in
 # apps/catalog/playwright.config.ts, and playwright.yml runs one across shards.
-#   - every pull request: a11y and smoke; `e2e-smoke` sums them up.
+#   - every pull request that isn't a draft: a11y and smoke; `e2e-smoke` sums them up. A draft runs
+#     nothing until it's marked ready (ready_for_review). `e2e-smoke` is a required check, so as in
+#     ci.yml only a run that really checks posts a check by that name.
 #   - every push to main, and a pull request labeled `full-e2e`: a11y, smoke and rest.
 #   - nightly: slow (leaks, perf budgets, the editor bench), and every test in tests/known.ts.
 name: E2E
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
   schedule:
@@ -14,11 +17,34 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: e2e-${{ github.event_name }}-${{ github.ref }}
+  # Draft runs and ready runs never cancel each other (see ci.yml).
+  group: e2e-${{ github.event_name }}-${{ github.ref }}-${{ github.event.pull_request.draft && 'draft' || 'ready' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
+  # The pull request's state now, not the event's; the same step as ci.yml's gate.
+  gate:
+    name: draft?
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      pull-requests: read
+    outputs:
+      draft: ${{ steps.pr.outputs.draft }}
+    steps:
+      - id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          if [ -z "$NUMBER" ]; then draft=false; else draft=$(gh api "repos/$REPO/pulls/$NUMBER" --jq .draft); fi
+          echo "draft: $draft"
+          test "$draft" = true || test "$draft" = false
+          echo "draft=$draft" >> "$GITHUB_OUTPUT"
   known-list:
     name: known.ts names real tests
+    needs: gate
+    if: ${{ needs.gate.outputs.draft == 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -36,7 +62,8 @@ jobs:
           E2E_KNOWN_CHECK: '1'
         run: npx playwright test --list --reporter=./tests/known-reporter.ts
   a11y:
-    if: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'full-e2e') }}
+    needs: gate
+    if: ${{ github.event_name == 'pull_request' && needs.gate.outputs.draft == 'false' && !contains(github.event.pull_request.labels.*.name, 'full-e2e') }}
     uses: ./.github/workflows/playwright.yml
     with:
       tier: a11y
@@ -45,7 +72,8 @@ jobs:
       shard-list: '[1,2,3,4]'
       timeout: 15
   smoke:
-    if: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'full-e2e') }}
+    needs: gate
+    if: ${{ github.event_name == 'pull_request' && needs.gate.outputs.draft == 'false' && !contains(github.event.pull_request.labels.*.name, 'full-e2e') }}
     uses: ./.github/workflows/playwright.yml
     with:
       tier: smoke
@@ -54,16 +82,20 @@ jobs:
       shard-list: '[1,2,3,4,5]'
       timeout: 15
   full:
-    if: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'full-e2e')) }}
+    needs: gate
+    if: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && needs.gate.outputs.draft == 'false' && contains(github.event.pull_request.labels.*.name, 'full-e2e')) }}
     uses: ./.github/workflows/playwright.yml
     with:
       tier: full
       projects: a11y smoke rest
       shards: 10
       shard-list: '[1,2,3,4,5,6,7,8,9,10]'
-  e2e-smoke:
-    if: ${{ always() && github.event_name == 'pull_request' }}
-    needs: [known-list, a11y, smoke, full]
+  # The job id isn't `e2e-smoke` on purpose: however GitHub names a skipped job, it's never the
+  # required `e2e-smoke` (see ci.yml).
+  smoke-sum:
+    needs: [gate, known-list, a11y, smoke, full]
+    if: ${{ always() && github.event_name == 'pull_request' && needs.gate.outputs.draft == 'false' }}
+    name: ${{ needs.gate.outputs.draft == 'false' && 'e2e-smoke' || 'e2e-smoke (not run, draft)' }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
