@@ -27,6 +27,10 @@ class Stage {
 	setTheme(id: ThemeChoice) {
 		theme.set(id)
 	}
+	/** The theme on screen (System resolved to Light or Dark). */
+	get shownTheme() {
+		return theme.shown
+	}
 }
 
 export const stage = new Stage()

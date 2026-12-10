@@ -61,48 +61,137 @@
 							<div class="lp-live" id="hero-app"></div>
 						</div>
 					</div>
-					<div class="lp-under">
-						<p class="lp-hint"><span class="lp-dot"></span>Three real apps built on the kit. Pick one, then sort, switch layouts or open a row.</p>
-						<!-- Static, so they paint with the page; main.ts makes them switch the demo above. -->
-						<div class="lp-demos" id="hero-switch" role="group" aria-label="Demo app">
-							<button type="button" class="lp-demo" data-demo="data" aria-pressed="true">
-								<picture class="lp-thumb">
-									<source media="(prefers-color-scheme: dark)" srcset="./hero/thumb-data-dark.webp 1x, ./hero/thumb-data-dark@2x.webp 2x" width="128" height="72" type="image/webp" />
-									<img src="./hero/thumb-data-light.webp" srcset="./hero/thumb-data-light.webp 1x, ./hero/thumb-data-light@2x.webp 2x" width="128" height="72" alt="" loading="lazy" decoding="async" />
-								</picture>
-								<span class="lp-demo-name">Database</span>
-								<span class="lp-demo-line">Tables, boards and galleries of 95 artworks</span>
-							</button>
-							<button type="button" class="lp-demo" data-demo="notes" aria-pressed="false">
-								<picture class="lp-thumb">
-									<source media="(prefers-color-scheme: dark)" srcset="./hero/thumb-notes-dark.webp 1x, ./hero/thumb-notes-dark@2x.webp 2x" width="128" height="72" type="image/webp" />
-									<img src="./hero/thumb-notes-light.webp" srcset="./hero/thumb-notes-light.webp 1x, ./hero/thumb-notes-light@2x.webp 2x" width="128" height="72" alt="" loading="lazy" decoding="async" />
-								</picture>
-								<span class="lp-demo-name">Notes</span>
-								<span class="lp-demo-line">A notes app on the block editor</span>
-							</button>
-							<button type="button" class="lp-demo" data-demo="helpdesk" aria-pressed="false">
-								<picture class="lp-thumb">
-									<source media="(prefers-color-scheme: dark)" srcset="./hero/thumb-helpdesk-dark.webp 1x, ./hero/thumb-helpdesk-dark@2x.webp 2x" width="128" height="72" type="image/webp" />
-									<img src="./hero/thumb-helpdesk-light.webp" srcset="./hero/thumb-helpdesk-light.webp 1x, ./hero/thumb-helpdesk-light@2x.webp 2x" width="128" height="72" alt="" loading="lazy" decoding="async" />
-								</picture>
-								<span class="lp-demo-name">Help desk</span>
-								<span class="lp-demo-line">A support inbox with a command bar</span>
-							</button>
+					<!-- Static, so they paint with the page; main.ts makes them switch the demo above. -->
+					<div class="lp-demos" id="hero-switch" role="group" aria-label="Demo app">
+						<button type="button" class="lp-demo" data-demo="data" aria-pressed="true">
+							<picture class="lp-thumb">
+								<source media="(prefers-color-scheme: dark)" srcset="./hero/thumb-data-dark.webp 1x, ./hero/thumb-data-dark@2x.webp 2x" width="384" height="240" type="image/webp" />
+								<img src="./hero/thumb-data-light.webp" srcset="./hero/thumb-data-light.webp 1x, ./hero/thumb-data-light@2x.webp 2x" width="384" height="240" alt="" loading="lazy" decoding="async" />
+							</picture>
+							<span class="lp-demo-name">Database</span>
+							<span class="lp-demo-line">Tables, boards and galleries of 95 artworks</span>
+						</button>
+						<button type="button" class="lp-demo" data-demo="notes" aria-pressed="false">
+							<picture class="lp-thumb">
+								<source media="(prefers-color-scheme: dark)" srcset="./hero/thumb-notes-dark.webp 1x, ./hero/thumb-notes-dark@2x.webp 2x" width="384" height="240" type="image/webp" />
+								<img src="./hero/thumb-notes-light.webp" srcset="./hero/thumb-notes-light.webp 1x, ./hero/thumb-notes-light@2x.webp 2x" width="384" height="240" alt="" loading="lazy" decoding="async" />
+							</picture>
+							<span class="lp-demo-name">Notes</span>
+							<span class="lp-demo-line">A notes app on the block editor</span>
+						</button>
+						<button type="button" class="lp-demo" data-demo="helpdesk" aria-pressed="false">
+							<picture class="lp-thumb">
+								<source media="(prefers-color-scheme: dark)" srcset="./hero/thumb-helpdesk-dark.webp 1x, ./hero/thumb-helpdesk-dark@2x.webp 2x" width="384" height="240" type="image/webp" />
+								<img src="./hero/thumb-helpdesk-light.webp" srcset="./hero/thumb-helpdesk-light.webp 1x, ./hero/thumb-helpdesk-light@2x.webp 2x" width="384" height="240" alt="" loading="lazy" decoding="async" />
+							</picture>
+							<span class="lp-demo-name">Help desk</span>
+							<span class="lp-demo-line">A support inbox with a command bar</span>
+						</button>
+					</div>
+				</section>
+				<section class="lp-sec" id="data-views" aria-labelledby="data-views-title">
+					<p class="lp-eb"><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>Data views</p>
+					<h2 id="data-views-title">Five views of the same rows</h2>
+					<p class="lp-lede">Table, board, gallery, list and calendar, each with its own filters, sorts and groups, saved as views. Every row opens as a page.</p>
+					<div class="lp-media" data-section="data-views">
+						<p class="lp-ph">Data views: a live example, loaded as you scroll to it.</p>
+					</div>
+				</section>
+				<section class="lp-sec" id="editor" aria-labelledby="editor-title">
+					<p class="lp-eb"><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Block editor</p>
+					<h2 id="editor-title">A block editor in every page</h2>
+					<p class="lp-lede">Type / to add headings, lists, to-dos, quotes and more. Focus Mode, Hemingway Mode and Paper Mode come with it.</p>
+					<div class="lp-media" data-section="editor">
+						<p class="lp-ph">Block editor: a live example, loaded as you scroll to it.</p>
+					</div>
+				</section>
+				<section class="lp-sec" id="shell" aria-labelledby="shell-title">
+					<p class="lp-eb"><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></svg>Desktop shell</p>
+					<h2 id="shell-title">Laid out like a desktop app</h2>
+					<p class="lp-lede">A resizable sidebar, docked panes and a command bar, in four looks: Flush, Floating, Inset and Islands. Change the look and every pane follows.</p>
+					<div class="lp-media" data-section="shell">
+						<p class="lp-ph">Desktop shell: a live example, loaded as you scroll to it.</p>
+					</div>
+				</section>
+				<section class="lp-sec" id="command" aria-labelledby="command-title">
+					<p class="lp-eb"><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"/></svg>Command bar</p>
+					<h2 id="command-title">Every command in one place</h2>
+					<p class="lp-lede">Register an action once, with its name, shortcut and when it applies. ⌘K, menus, tooltips and the shortcut sheet all read the same list, and people can change the keys.</p>
+					<div class="lp-media" data-section="command">
+						<p class="lp-ph">Command bar: a live example, loaded as you scroll to it.</p>
+					</div>
+				</section>
+				<section class="lp-sec" id="themes" aria-labelledby="themes-title">
+					<p class="lp-eb"><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2a10 10 0 0 0 0 20c.9 0 1.7-.8 1.7-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1a1.7 1.7 0 0 1 1.7-1.7h2A5.6 5.6 0 0 0 22 10.8C22 6 17.5 2 12 2Z"/></svg>Themes</p>
+					<h2 id="themes-title">Pick a theme. This page follows.</h2>
+					<p class="lp-lede">A theme is a set of CSS variables, so it restyles everything at once: the demos, the examples and this page.</p>
+					<!-- The kit's themes, filled in from its tokens at build time (vite.config.ts); main.ts makes them switch the page. -->
+					<div class="lp-swatches" role="group" aria-label="Theme">
+						%THEME_SWATCHES%
+					</div>
+				</section>
+				<section class="lp-sec lp-also" aria-labelledby="also-title">
+					<h2 id="also-title">Also in the kit</h2>
+					<p class="lp-lede">Smaller parts, each with a page and a working example in the docs.</p>
+					<div class="lp-bento lp-bento-top">
+						<div class="lp-cell lp-cell-wide">
+							<h3><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 7V4H6l6 8-6 8h12v-3"/></svg>Formulas</h3>
+							<p>A typed formula language for computed properties: text, numbers, dates, lists and logic. The editor shows each function’s docs as you type.</p>
+							<div class="lp-media" data-section="formula">
+								<p class="lp-ph">Formulas: a live example, loaded as you scroll to it.</p>
+							</div>
+						</div>
+						<div class="lp-cell lp-cell-icons">
+							<h3><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg>Icons and colors</h3>
+							<p>An icon picker with Lucide, Tabler, Iconify and emoji, or an image of your own.</p>
+							<div class="lp-media" data-section="icons">
+								<p class="lp-ph">Icons: a live example, loaded as you scroll to it.</p>
+							</div>
+						</div>
+					</div>
+					<div class="lp-bento lp-bento-3">
+						<div class="lp-cell">
+							<h3><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5M3 12a9 3 0 0 0 18 0"/></svg>Your data</h3>
+							<p>The views read and write through one small interface. Four kinds of source ship with the kit, and you can write your own.</p>
+							<ul class="lp-sources">
+								<li><b>Static files</b>JSON on any static host, loaded in parts. The demo runs this way.</li>
+								<li><b>An API</b>Rows page in from your server as the view scrolls.</li>
+								<li><b>SQLite</b>A view’s filters, sorts and groups become one SQL query.</li>
+								<li><b>A sync engine</b>Writes go to your sync engine as they happen, and rows changed elsewhere redraw in place.</li>
+							</ul>
+						</div>
+						<div class="lp-cell">
+							<h3><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1M16 21h1a2 2 0 0 0 2-2v-5a2 2 0 0 1 2-2 2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/></svg>Design tokens</h3>
+							<p>Colors, type, spacing, radii, shadows and motion live in DTCG JSON. One command writes the CSS and TypeScript, and every text color has a contrast floor that is checked in every theme.</p>
+							<pre class="lp-code">"foreground-strong": {
+  "$value": "#161616",
+  "contrast": { "min": 12 }
+}</pre>
+						</div>
+						<div class="lp-cell">
+							<h3><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>Keyboard and accessibility</h3>
+							<p>Menus, lists, grids and dialogs move with the arrow keys and show where focus is. Every example in the docs goes through axe and an ARIA snapshot on every pull request.</p>
+							<p class="lp-keys"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd><kbd>↵</kbd><kbd>esc</kbd><kbd>⌘K</kbd></p>
 						</div>
 					</div>
 				</section>
-				<section class="lp-below">
-					<h2>Your data stays where it is</h2>
-					<p>The views read and write through one small interface. Four kinds of source ship with the kit, and you can write your own.</p>
-					<div class="lp-cards">
-						<div class="lp-card"><h3>Static files</h3><p>JSON on any static host, loaded in parts. The demo runs this way.</p></div>
-						<div class="lp-card"><h3>An API</h3><p>Rows page in from your server as the view scrolls.</p></div>
-						<div class="lp-card"><h3>SQLite</h3><p>A view’s filters, sorts and groups become one SQL query.</p></div>
-						<div class="lp-card"><h3>A sync engine</h3><p>Writes go to your sync engine as they happen, and rows changed elsewhere redraw in place.</p></div>
-					</div>
-				</section>
 			</main>
+			<section class="lp-hood" aria-labelledby="hood-title">
+				<div>
+					<h2 id="hood-title">Under the hood</h2>
+					<p>Built on parts you know. Themes are plain CSS variables.</p>
+				</div>
+				<ul class="lp-chips">
+					<li>Svelte 5</li>
+					<li>TypeScript</li>
+					<li>Bits UI</li>
+					<li>shadcn-svelte conventions</li>
+					<li>Tailwind CSS 4</li>
+					<li>ProseMirror</li>
+					<li>CodeMirror 6</li>
+					<li>Iconify + Lucide</li>
+				</ul>
+			</section>
 			<footer class="lp-foot">
 				<span>MIT license · Made by Thomas Frank</span>
 				<a href="%DEMO_URL%">Demo</a>

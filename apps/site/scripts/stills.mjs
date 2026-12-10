@@ -8,8 +8,10 @@
  *
  *   npm run stills -w site
  *
- * It also takes the demo cards' thumbnails (public/hero/thumb-*.webp): each demo's top-left corner,
- * switched to by its card at the desktop size, scaled down to the card's 128×72 box and twice that.
+ * It also takes the demo cards' thumbnails (public/hero/thumb-<demo>-<theme>.webp): each demo's
+ * left part, switched to by its card at the desktop size and scaled down to the card's 384×240 box
+ * and twice that, in every theme the Themes section offers (main.ts swaps them when the theme
+ * changes). `--thumbs` retakes only those.
  *
  * Rerun it whenever a demo or the frame's size changes, and check the sizes it prints.
  */
@@ -34,8 +36,8 @@ const THEMES = /** @type {const} */ (['light', 'dark'])
 const SCALES = [1, 2]
 /** WebP quality per density, set to keep a 1x desktop still near 35 KB and a 2x one under 90 KB. It shows for a second or two before the live app replaces it. */
 const QUALITY = { 1: 40, 2: 50 }
-/** The part of the app's box a thumbnail shows (CSS pixels from its top-left), its size at 1x, and its WebP quality (about 5 KB at 1x). */
-const THUMB = { width: 640, height: 360, out: 128, quality: 60 }
+/** The part of the app's box a thumbnail shows (CSS pixels from its top-left, 16:10), its width at 1x, and its WebP quality per density. */
+const THUMB = { width: 960, height: 600, out: 384, quality: { 1: 55, 2: 45 } }
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2' }
 
@@ -71,7 +73,9 @@ const settled = () =>
 
 /** Opens the site at the desktop size and saves a thumbnail of each demo, picked by its card. */
 async function thumbnails(browser, url, theme, png) {
-	const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2, colorScheme: theme, reducedMotion: 'reduce' })
+	// Tall enough that the whole box is in the window; Light and Dark follow the computer, the rest are picked.
+	const context = await browser.newContext({ viewport: { width: 1280, height: 1200 }, deviceScaleFactor: 2, colorScheme: theme === 'dark' ? 'dark' : 'light', reducedMotion: 'reduce' })
+	if (theme !== 'light' && theme !== 'dark') await context.addInitScript((t) => localStorage.setItem('parasolui-site:theme', JSON.stringify({ choice: t })), theme)
 	const page = await context.newPage()
 	await page.goto(url)
 	await page.mouse.move(0, 0)
@@ -91,7 +95,7 @@ async function thumbnails(browser, url, theme, png) {
 		for (const scale of SCALES) {
 			const name = `thumb-${id}-${theme}${scale > 1 ? `@${scale}x` : ''}`
 			const to = join(OUT, `${name}.webp`)
-			execFileSync('magick', [shot, '-strip', '-filter', 'Lanczos', '-resize', `${THUMB.out * scale}x`, '-define', 'webp:method=6', '-quality', String(THUMB.quality), to])
+			execFileSync('magick', [shot, '-strip', '-filter', 'Lanczos', '-resize', `${THUMB.out * scale}x`, '-define', 'webp:method=6', '-quality', String(THUMB.quality[scale]), to])
 			console.log(`${name}.webp  ${(statSync(to).size / 1024).toFixed(1)} KB`)
 		}
 	}
@@ -107,7 +111,8 @@ async function main() {
 	mkdirSync(OUT, { recursive: true })
 	const png = mkdtempSync(join(tmpdir(), 'parasol-stills-'))
 	try {
-		for (const size of SIZES)
+		const thumbsOnly = process.argv.includes('--thumbs')
+		for (const size of thumbsOnly ? [] : SIZES)
 			for (const theme of THEMES)
 				for (const scale of SCALES) {
 					const context = await browser.newContext({ viewport: { width: size.width, height: size.height }, deviceScaleFactor: scale, colorScheme: theme, reducedMotion: 'reduce' })
@@ -128,7 +133,14 @@ async function main() {
 					console.log(`${name}.webp  ${w}×${h}  ${(statSync(to).size / 1024).toFixed(1)} KB`)
 					await context.close()
 				}
-		for (const theme of THEMES) await thumbnails(browser, server.url, theme, png)
+		// The themes the page's Themes section offers, as the built page lists them.
+		const offered = await browser.newPage().then(async (page) => {
+			await page.goto(server.url)
+			const ids = await page.locator('.lp-swatch[data-theme]').evaluateAll((all) => all.map((b) => b.dataset.theme))
+			await page.close()
+			return ids
+		})
+		for (const theme of offered) await thumbnails(browser, server.url, theme, png)
 	} finally {
 		await browser.close()
 		await server.close()

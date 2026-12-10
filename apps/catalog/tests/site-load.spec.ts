@@ -6,13 +6,15 @@
  * so this checks that order holds: the headline paints before any of the demo's files is requested,
  * paints and the live takeover are within budget, nothing moves from navigation until 2 s after the
  * takeover, and the page's own bytes and the demo's JS and CSS don't grow. A second test turns
- * scripts off and checks the page still shows its text, its links and the still.
- * Budgets: SITE_LOAD in perf/budgets.ts. SITE_LOAD_RUNS sets the measured runs (median; default 3).
+ * scripts off and checks the page still shows its text, its links and the still. A third reads the
+ * page to the end: each live section's code is asked for only once its box nears the window, every
+ * one mounts without moving the page, and the whole page's weight stays within budget.
+ * Budgets: SITE_LOAD and SITE_SCROLL in perf/budgets.ts. SITE_LOAD_RUNS sets the measured runs (median; default 3).
  */
 import { expect, test, type Browser } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { SITE_LOAD, type SiteLoad } from './perf/budgets'
+import { SITE_LOAD, SITE_SCROLL, type SiteLoad } from './perf/budgets'
 import { REPO, SLOW, WINDOWS, buildApp, fetched, kb, median, ms, removeBuild, report, resources, serve, settler, throttle, vitals, type Vitals } from './perf/first-load'
 
 const RUNS = Number(process.env.SITE_LOAD_RUNS ?? 3)
@@ -135,6 +137,67 @@ test.describe('the landing page’s first load', () => {
 		})
 	}
 
+	for (const size of Object.keys(WINDOWS) as (keyof typeof WINDOWS)[]) {
+		test(`${size}: each live section loads only as it nears the window, mounts without moving the page, and the whole page stays within budget`, async ({ browser }) => {
+			const context = await browser.newContext(WINDOWS[size])
+			const page = await context.newPage()
+			try {
+				await page.addInitScript(vitals)
+				await page.goto(server!.url)
+				await page.locator('#hero[data-live]').waitFor({ timeout: 60_000 })
+				await page.waitForTimeout(1500)
+				/** Each box's state and how far below the window's bottom it is. */
+				const boxes = () =>
+					page.locator('.lp-media[data-section]').evaluateAll((all) =>
+						all.map((box) => ({
+							id: (box as HTMLElement).dataset.section!,
+							below: Math.round(box.getBoundingClientRect().top - innerHeight),
+							asked: box.hasAttribute('data-loading') || box.hasAttribute('data-mounted'),
+							done: box.hasAttribute('data-mounted') || box.hasAttribute('data-missing'),
+						})),
+					)
+				// Unscrolled, only a box within the 600px margin may have asked for its code.
+				for (const b of await boxes()) expect.soft(b.asked && b.below > 600, `${b.id} loaded ${b.below}px below the window before any scrolling`).toBe(false)
+				// Read to the end a little at a time; whatever asks for its code must be near.
+				const height = await page.evaluate(() => document.documentElement.scrollHeight)
+				for (let y = 0; y <= height; y += 300) {
+					const before = await boxes()
+					await page.evaluate((top) => window.scrollTo(0, top), y)
+					await page.waitForTimeout(120)
+					for (const b of await boxes()) {
+						const was = before.find((x) => x.id === b.id)!
+						if (b.asked && !was.asked) expect.soft(was.below - 300, `${b.id} asked for its code while still far below the window`).toBeLessThanOrEqual(600)
+					}
+				}
+				await expect.poll(async () => (await boxes()).every((b) => b.done), { message: 'every section mounted or reported missing', timeout: 60_000 }).toBe(true)
+				await page.waitForTimeout(1500)
+				const all = await boxes()
+				const load = await page.evaluate(() => ({ ...(window as any).__load, marks: performance.getEntriesByType('mark').filter((m) => m.name.startsWith('section:')).map((m) => ({ id: m.name.slice(8), at: m.startTime })) }))
+				const entries = await resources(page)
+				const htmlBytes = await page.evaluate(() => (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming).encodedBodySize)
+				const total = (htmlBytes + fetched(entries, () => true).bytes) / 1024
+				// What each section adds: the JS and CSS first asked for after its mark and before the next one.
+				const marks = [...load.marks].sort((a: { at: number }, b: { at: number }) => a.at - b.at) as { id: string; at: number }[]
+				const rows = marks.map((mark, i) => {
+					const end = marks[i + 1]?.at ?? Infinity
+					const own = fetched(entries.filter((e) => (e.startTime ?? 0) >= mark.at && (e.startTime ?? 0) < end), isCode)
+					return [mark.id, kb(own.bytes), `${own.files} files, ${kb(own.raw)} unpacked`]
+				})
+				const missing = all.filter((b) => !marks.some((m) => m.id === b.id)).map((b) => b.id)
+				const budget = SITE_SCROLL[size]
+				report(
+					`Landing page read to the end, ${size} (${WINDOWS[size].viewport.width}×${WINDOWS[size].viewport.height}), unthrottled`,
+					['Section', 'JS and CSS it adds (brotli)', 'Detail'],
+					[...rows, ...missing.map((id) => [id, '–', 'no section yet: its box keeps the placeholder']), ['Whole page', kb(total * 1024), `budget ${kb(budget.totalKB * 1024)}; layout shift ${load.shift.toFixed(4)} (budget ${budget.shift})${load.shifts.length ? `: ${load.shifts.map((s: { value: number; nodes: string[] }) => `${s.value.toFixed(4)} (${s.nodes.join(', ')})`).join('; ')}` : ''}`]],
+				)
+				expect.soft(load.shift, 'layout shift over the whole scroll').toBeLessThanOrEqual(budget.shift)
+				expect.soft(total, 'the whole page once every section has loaded (KB, as sent)').toBeLessThanOrEqual(budget.totalKB)
+			} finally {
+				await context.close()
+			}
+		})
+	}
+
 	test('with scripts off, the page shows its text, its links and the still, in either theme', async ({ browser }) => {
 		const backgrounds: Record<string, Set<string>> = { light: new Set(), dark: new Set() }
 		for (const size of Object.keys(WINDOWS) as (keyof typeof WINDOWS)[])
@@ -154,6 +217,8 @@ test.describe('the landing page’s first load', () => {
 					const [hero, img, src] = await Promise.all([page.locator('#hero').boundingBox(), still.boundingBox(), still.evaluate((img: HTMLImageElement) => img.currentSrc)])
 					expect(img, `${what}: the still fills the app's box`).toEqual(hero)
 					expect(src, `${what}: the still for this window and theme`).toContain(`/hero/${size}-${colorScheme}`)
+					await expect(page.locator('.lp-media[data-section] .lp-ph').first(), `${what}: the live sections' placeholders`).toBeVisible()
+					expect(await page.locator('.lp-sec h2').count(), `${what}: the sections' headings`).toBeGreaterThanOrEqual(6)
 					backgrounds[colorScheme].add(await page.evaluate(() => getComputedStyle(document.body).backgroundColor))
 				} finally {
 					await context.close()

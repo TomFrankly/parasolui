@@ -2,8 +2,9 @@ import { defineConfig, type Plugin } from 'vite'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import tailwindcss from '@tailwindcss/vite'
 import { parasol } from '@parasolui/ui/vite'
-import { dark, light } from '@parasolui/tokens/native'
-import { themes as kitThemes } from '@parasolui/tokens/themes'
+import { dark, light, theme as native } from '@parasolui/tokens/native'
+import { themeInfo, themes as kitThemes } from '@parasolui/tokens/themes'
+import { OFFERED } from './src/page/themes'
 import { fileURLToPath } from 'node:url'
 import { site } from './site.config.mjs'
 
@@ -12,7 +13,7 @@ import { site } from './site.config.mjs'
  * its own. Dark is the `dark` class the page's first script sets; with scripts off, it follows the
  * system's setting directly, as the hero's still picture does.
  */
-const colors = (t: typeof light) => `--lp-bg:${t.background};--lp-ink:${t.foregroundStrong};--lp-soft:${t.mutedForeground};--lp-line:${t.border};--lp-live:${t.successText}`
+const colors = (t: typeof light) => `--lp-bg:${t.background};--lp-ink:${t.foregroundStrong};--lp-soft:${t.mutedForeground};--lp-line:${t.border};--lp-live:${t.successText};--lp-accent:${t.primaryText}`
 const themes = `:root{${colors(light)}}:root.dark{${colors(dark)}}@media (scripting:none) and (prefers-color-scheme:dark){:root{${colors(dark)}}}`
 /**
  * The hero's still exists in Light and Dark only, picked by the computer's setting. Once the kit puts
@@ -21,7 +22,12 @@ const themes = `:root{${colors(light)}}:root.dark{${colors(dark)}}@media (script
  */
 const others = kitThemes.filter((t) => t !== 'light' && t !== 'dark').map((t) => `.parasol-${t}`)
 const stills = `:root:is(${others.join(',')}) .lp-still{visibility:hidden}@media (prefers-color-scheme:dark){:root.light-mode .lp-still{visibility:hidden}}@media not (prefers-color-scheme:dark){:root.dark-mode .lp-still{visibility:hidden}}`
-const fills: Record<string, string> = { ...site, THEME_COLORS: themes + stills }
+/** The Themes section's swatches: each theme's background, text and accent from its tokens, as a small chip. */
+const swatches = OFFERED.map((t) => {
+	const c = native[t]
+	return `<button type="button" class="lp-swatch" data-theme="${t}" aria-pressed="false"><span class="lp-chip" style="--chip-bg:${c.background};--chip-ink:${c.foregroundStrong};--chip-accent:${c.primarySolid}"><i></i><i></i></span><span class="lp-swatch-name">${themeInfo[t].label}</span></button>`
+}).join('')
+const fills: Record<string, string> = { ...site, THEME_COLORS: themes + stills, THEME_SWATCHES: swatches }
 
 /** Fills `%DEMO_URL%` and the like in the HTML from site.config.mjs, and `%THEME_COLORS%` from the kit's tokens. */
 const siteLinks = (): Plugin => ({

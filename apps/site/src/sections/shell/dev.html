@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Desktop shell section</title>
+		<style>
+			body { margin: 0; padding: 24px; }
+			#box { width: min(1120px, 100%); height: 560px; margin: 0 auto; box-sizing: border-box; display: flex; overflow: hidden; border: 1px solid var(--parasol-edge-hair); border-radius: 12px; }
+			/* The page's box (.lp-media) draws the frame; this stands in for it. */
+			@media (width < 640px) { body { padding: 12px; } #box { height: 440px; } }
+		</style>
+	</head>
+	<body class="bg-background text-foreground">
+		<div id="box"></div>
+		<script type="module" src="./dev.ts"></script>
+	</body>
+</html>

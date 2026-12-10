@@ -50,6 +50,42 @@ for (const card of cards) {
 	})
 }
 
+// The Themes section's swatches. Until the kit is here, a pick starts it and then applies.
+const swatches = [...document.querySelectorAll<HTMLButtonElement>('.lp-swatch[data-theme]')]
+let setTheme: ((id: string) => void) | undefined
+function markTheme(id: string) {
+	for (const s of swatches) s.setAttribute('aria-pressed', String(s.dataset.theme === id))
+}
+markTheme(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+for (const swatch of swatches) {
+	swatch.addEventListener('click', () => {
+		const id = swatch.dataset.theme!
+		markTheme(id)
+		if (setTheme) return setTheme(id)
+		void start().then(() => setTheme?.(id))
+	})
+}
+
+/**
+ * The cards' thumbnails exist for every offered theme (scripts/stills.mjs). In Light and Dark the HTML's
+ * own pictures follow the computer's setting; once the kit shows a theme, every card shows that theme's.
+ */
+function thumbsFor(shown: string) {
+	// A theme the page doesn't offer (a demo's own picker lists more) gets its scheme's pictures.
+	const offered = swatches.some((s) => s.dataset.theme === shown)
+	const theme = offered ? shown : document.documentElement.classList.contains('dark-mode') ? 'dark' : 'light'
+	for (const card of cards) {
+		const at = (x: number) => `./hero/thumb-${card.dataset.demo}-${theme}${x > 1 ? '@2x' : ''}.webp`
+		const set = `${at(1)} 1x, ${at(2)} 2x`
+		const img = card.querySelector('img')!
+		for (const source of card.querySelectorAll('source')) source.srcset = set
+		if (img.srcset !== set) {
+			img.srcset = set
+			img.src = at(1)
+		}
+	}
+}
+
 let started: Promise<void> | undefined
 function start() {
 	started ??= (async () => {
@@ -62,6 +98,16 @@ function start() {
 		// The cards and the window's title follow the demo on show.
 		const { follow } = await import('./follow.svelte')
 		follow(() => mark(stage.current))
+		// The swatches and thumbnails follow the theme on screen, whoever picked it.
+		setTheme = (id) => stage.setTheme(id as Parameters<typeof stage.setTheme>[0])
+		follow(() => {
+			const shown = stage.shownTheme
+			markTheme(shown)
+			thumbsFor(shown)
+		})
+		// The live sections further down, each as it nears the window.
+		const { mountSections } = await import('./sections/mount')
+		mountSections()
 	})()
 	return started
 }

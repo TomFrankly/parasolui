@@ -1,0 +1,121 @@
+/*
+ * The kit's four shell layouts (Flush, Floating, Inset, Islands), scoped to this section's frame.
+ *
+ * workaround: @parasolui/ui/styles/look.css keys every layout rule on <html>
+ * (`:root[data-parasol-layout]`), so a layout can only be set for the whole page. These are the
+ * same rules with the frame's `data-look` in place of <html>'s attribute, for the layout, the
+ * card's soft shadow (the kit's default) and its hairline edge only. Tones, backdrops, panels and
+ * edges other than the hairline are left to the kit. Each value is the kit's own token.
+ */
+.lp-shell-look {
+	--parasol-pane-gap: 0px;
+	--parasol-pane-radius: 0px;
+	--parasol-look-window: var(--sidebar);
+	--parasol-look-edge: inset 0 0 0 1px var(--border-subtle);
+}
+.lp-shell-look:is([data-look='float'], [data-look='inset'], [data-look='islands']) {
+	--parasol-pane-gap: 0.5rem;
+	--parasol-pane-radius: var(--parasol-radius-12);
+}
+.lp-shell-look:is([data-look='float'], [data-look='inset']) {
+	--parasol-look-shadow: var(--parasol-elevation-card);
+}
+.lp-shell-look[data-look='islands'] {
+	--parasol-look-window: var(--color-parasol-island-frame);
+}
+
+@media screen and (forced-colors: none) {
+	/* The window behind the cards, and the main area's own fill. */
+	.lp-shell-look:not([data-look='flush']) .parasol-desktop-shell {
+		background-color: var(--parasol-look-window);
+	}
+	.lp-shell-look:not([data-look='flush']) .parasol-desktop-main {
+		background-color: var(--background);
+		border-radius: var(--parasol-pane-radius);
+		box-shadow: var(--parasol-look-shadow, none);
+		overflow: clip;
+	}
+	.lp-shell-look:is([data-look='float'], [data-look='islands']) .parasol-desktop-main {
+		margin: var(--parasol-pane-gap);
+	}
+	.lp-shell-look[data-look='inset'] .parasol-desktop-main {
+		margin: var(--parasol-pane-gap) 0 0;
+		margin-inline-start: var(--parasol-pane-gap);
+		border-start-end-radius: 0;
+		border-end-start-radius: 0;
+		border-end-end-radius: 0;
+	}
+
+	/* Floating and Inset: the sidebar sits on the window (Sidebar: Window), with no line of its own. */
+	.lp-shell-look:is([data-look='float'], [data-look='inset']) .parasol-desktop-shell > .parasol-sidebar {
+		background: none;
+		backdrop-filter: none;
+		box-shadow: none;
+	}
+	.lp-shell-look:is([data-look='float'], [data-look='inset']) .parasol-desktop-shell > .parasol-sidebar:not([data-mode='hidden']) + .parasol-desktop-main {
+		margin-inline-start: 0;
+	}
+
+	/* Islands: the sidebar is a card too, and a docked pane is split off by a seam of the frame. */
+	.lp-shell-look[data-look='islands'] .parasol-desktop-shell > .parasol-sidebar:not([data-mode='hidden']) {
+		margin: var(--parasol-pane-gap) 0 var(--parasol-pane-gap) var(--parasol-pane-gap);
+		border-radius: var(--parasol-pane-radius);
+		box-shadow: var(--parasol-look-edge);
+		overflow: clip;
+	}
+	.lp-shell-look[data-look='islands'] .parasol-desktop-main .parasol-dock:not([data-floating], [data-fill]) {
+		--parasol-island-seam: var(--parasol-pane-gap);
+		--parasol-island-r: var(--parasol-pane-radius);
+		--parasol-island-line: var(--border-subtle);
+	}
+	.lp-shell-look[data-look='islands'] .parasol-desktop-main .parasol-dock[data-side='end']:not([data-floating], [data-fill]) .parasol-dock-body {
+		border-inline-start: var(--parasol-island-seam) solid var(--parasol-look-window);
+	}
+	.lp-shell-look[data-look='islands'] .parasol-desktop-main .parasol-dock[data-side='start']:not([data-floating], [data-fill]) .parasol-dock-body {
+		border-inline-end: var(--parasol-island-seam) solid var(--parasol-look-window);
+	}
+	/* The kit draws each corner's edge with half-pixel stops; here the edge runs from 1px inside the
+	   curve out to the frame, so it stays on the tokens (rule 59) and looks the same at 1x and 2x. */
+	.lp-shell-look[data-look='islands'] .parasol-desktop-main .parasol-dock[data-open]:not([data-floating], [data-fill])::before {
+		--c: var(--parasol-look-window);
+		--l: var(--parasol-island-line);
+		--r: var(--parasol-island-r);
+		--s: var(--parasol-island-seam);
+		content: '';
+		position: absolute;
+		inset-block: 0;
+		inline-size: calc(var(--s) + 2 * var(--r));
+		z-index: 11;
+		pointer-events: none;
+		background:
+			linear-gradient(var(--l), var(--l)) calc(var(--r) - 1px) var(--r) / 1px calc(100% - 2 * var(--r)) no-repeat,
+			linear-gradient(var(--l), var(--l)) calc(var(--r) + var(--s)) var(--r) / 1px calc(100% - 2 * var(--r)) no-repeat,
+			linear-gradient(var(--c), var(--c)) var(--r) 0 / var(--s) 100% no-repeat,
+			radial-gradient(circle at 0 100%, transparent calc(var(--r) - 1px), var(--l) calc(var(--r) - 1px), var(--c) var(--r)) 0 0 / var(--r) var(--r) no-repeat,
+			radial-gradient(circle at 0 0, transparent calc(var(--r) - 1px), var(--l) calc(var(--r) - 1px), var(--c) var(--r)) 0 100% / var(--r) var(--r) no-repeat,
+			radial-gradient(circle at 100% 100%, transparent calc(var(--r) - 1px), var(--l) calc(var(--r) - 1px), var(--c) var(--r)) 100% 0 / var(--r) var(--r) no-repeat,
+			radial-gradient(circle at 100% 0, transparent calc(var(--r) - 1px), var(--l) calc(var(--r) - 1px), var(--c) var(--r)) 100% 100% / var(--r) var(--r) no-repeat;
+	}
+	.lp-shell-look[data-look='islands'] .parasol-desktop-main .parasol-dock[data-side='end'][data-open]:not([data-floating], [data-fill])::before {
+		left: calc(-1 * var(--r));
+	}
+	.lp-shell-look[data-look='islands'] .parasol-desktop-main .parasol-dock[data-side='start'][data-open]:not([data-floating], [data-fill])::before {
+		right: calc(-1 * var(--r));
+	}
+
+	/* The card's edge, on a layer above its content. Inset's end and bottom edges run off the
+	   window, so its layer reaches past them and they're clipped. */
+	.lp-shell-look:not([data-look='flush']) .parasol-desktop-main::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: 10;
+		border-radius: inherit;
+		box-shadow: var(--parasol-look-edge);
+		pointer-events: none;
+	}
+	.lp-shell-look[data-look='inset'] .parasol-desktop-main::after {
+		inset-inline-end: -1px;
+		inset-block-end: -1px;
+	}
+}

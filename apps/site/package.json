@@ -11,6 +11,7 @@
 	},
 	"dependencies": {
 		"@parasolui/editor": "*",
+		"@parasolui/formula": "*",
 		"@parasolui/tokens": "*",
 		"@parasolui/ui": "*",
 		"@parasolui/views": "*"

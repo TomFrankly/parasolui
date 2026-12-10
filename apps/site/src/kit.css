@@ -19,6 +19,7 @@
 	/* The kit's hairline (the same see-through line as the build-time value); --border is a solid gray. */
 	--lp-line: var(--parasol-edge-hair);
 	--lp-live: var(--success-text);
+	--lp-accent: var(--primary-text);
 	--lp-round: var(--parasol-shape-round);
 	--lp-ring: var(--parasol-shape-ring-sm);
 	--lp-drop: var(--parasol-shape-drop-sm);
