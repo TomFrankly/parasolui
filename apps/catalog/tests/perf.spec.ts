@@ -9,9 +9,11 @@ import { markKnown } from './known'
 
 const ROWS = Number(process.env.PERF_ROWS ?? 1000)
 /** Milliseconds from the change to the frame that shows it. */
-const BUDGET = { drop: 100, move: 100, undo: 100, redo: 100, edit: 50, search: 100 }
+const BUDGET = { drop: 100, move: 100, undo: 100, redo: 100, edit: 50, search: 100, scroll: 50 }
 /** The rows a search is timed over: a big library's, with timestamps sorted newest first. */
 const SEARCH_ROWS = 1_000_000
+/** A fast wheel flick: this many wheel events of this many px. */
+const SCROLL = { ticks: 120, by: 600 }
 /** Milliseconds from going to the view to its first row on the screen, and the most elements it may draw (rule 86). */
 const LOAD = { ms: 1500, elements: 8000 }
 
@@ -141,6 +143,40 @@ test.describe(`a search over ${SEARCH_ROWS.toLocaleString('en-US')} rows`, () =>
 		const median = [...keys].sort((a, b) => a - b)[keys.length >> 1]
 		if (process.env.PERF_REPORT) console.log(`search key by key  median ${median.toFixed(0)}ms  [${times.map((x) => x.toFixed(0)).join(' ')}]`)
 		expect(median).toBeLessThan(BUDGET.search)
+	})
+
+	test('scrolling fast with a search on paints its frames within budget', async ({ page }) => {
+		await page.goto(`/#/perf?rows=${SEARCH_ROWS}&kind=table&time=1&sort=-seen`)
+		await expect(page.locator('[data-row-id]').first()).toBeVisible({ timeout: 60_000 })
+		await page.getByRole('button', { name: 'Search this view' }).click()
+		// Most rows hold a 1, so every row drawn has text marked.
+		await page.getByRole('searchbox').fill('1')
+		await expect(page.locator('[data-row-id]').first()).toBeVisible()
+		const box = (await page.locator('.dv-scroll').boundingBox())!
+		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+		// The time between painted frames while the wheel turns, as a fast flick sends it.
+		await page.evaluate(() => {
+			const w = window as unknown as { __gaps: number[]; __stop: boolean }
+			w.__gaps = []
+			w.__stop = false
+			let last = performance.now()
+			const tick = (t: number) => {
+				w.__gaps.push(t - last)
+				last = t
+				if (!w.__stop) requestAnimationFrame(tick)
+			}
+			requestAnimationFrame(tick)
+		})
+		for (let i = 0; i < SCROLL.ticks; i++) await page.mouse.wheel(0, SCROLL.by)
+		const gaps = await page.evaluate(() => {
+			const w = window as unknown as { __gaps: number[]; __stop: boolean }
+			w.__stop = true
+			return w.__gaps.slice(1)
+		})
+		const sorted = [...gaps].sort((a, b) => a - b)
+		const median = sorted[sorted.length >> 1]
+		if (process.env.PERF_REPORT) console.log(`scroll with a search  median frame ${median.toFixed(0)}ms  p95 ${sorted[Math.floor(sorted.length * 0.95)].toFixed(0)}ms over ${gaps.length} frames`)
+		expect(median).toBeLessThan(BUDGET.scroll)
 	})
 })
 

@@ -44,7 +44,7 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <!-- No space between its parts: every drawn row has one, and each space is a node to make. -->
-<div class="dv-gutter" class:on class:nogrip={noGrip} oncontextmenu={(e) => (e.preventDefault(), vm.sel.isRow(id) || vm.sel.pickRow(id, 'only'), (vm.menu = { x: e.clientX, y: e.clientY, row: id }))}
+<div class="dv-gutter" data-search-skip class:on class:nogrip={noGrip} oncontextmenu={(e) => (e.preventDefault(), vm.sel.isRow(id) || vm.sel.pickRow(id, 'only'), (vm.menu = { x: e.clientX, y: e.clientY, row: id }))}
 	><Button
 		variant="ghost"
 		size="xs"
