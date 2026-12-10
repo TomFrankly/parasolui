@@ -10,7 +10,7 @@ import { formatValue, isEmpty, NO_GROUP, typeOf, type GroupKey } from './types'
 import { refResolver } from './refs'
 import { summariesFor, summarize, summaryValue } from './summary'
 import { nestResult, parentId, subitemDisplay, type SubitemCount } from './subitems'
-import { columnOf, dictOf, lowerTextOf, plainText, positionsOf, type Dict } from './columns'
+import { columnOf, dictOf, lowerTextOf, positionsOf, settingsKey, type Dict } from './columns'
 
 export type RowGroup = {
 	key: string
@@ -398,7 +398,9 @@ function arrange(source: DataSource, asked: ViewConfig): { result: QueryResult; 
 	// What sub-items need (the rows before and after the filters), as ids only when the view nests them.
 	const nests = !!view.subitems
 	const inView = nests ? idsOf(inViewIdx) : []
-	const rows = idsOf(idx)
+	const shown = lastRows.get(source)
+	const rows = shown && shown.ids === ids && sameIdx(shown.idx, idx) ? shown.rows : idsOf(idx)
+	lastRows.set(source, { ids, idx, rows })
 
 	// A calendar places rows on their dates and a graph by its arrows, so neither groups them.
 	const gf = view.group && view.kind !== 'calendar' && view.kind !== 'graph' ? byId.get(view.group.field) : undefined
@@ -484,12 +486,20 @@ function throughTest(source: DataSource, f: Field, rule: FilterRule, d: Dict): (
  * shorter one found, when nothing else changed (the same rows in, the same columns).
  */
 const lastSearch = new WeakMap<DataSource, { q: string; input: Int32Array; dicts: Dict[]; out: Int32Array }>()
+/**
+ * The rows the source's last query showed: the same rows in the same order come back as the same
+ * list, so what's worked out from it (the table's places by id, the totals) isn't worked out again.
+ */
+const lastRows = new WeakMap<DataSource, { ids: readonly string[]; idx: Int32Array; rows: string[] }>()
 const sameIdx = (a: Int32Array, b: Int32Array) => {
 	if (a === b) return true
 	if (a.length !== b.length) return false
 	for (let k = 0; k < a.length; k++) if (a[k] !== b[k]) return false
 	return true
 }
+
+/** A field with fewer distinct values than one per this many rows left to test has them all tested first, and is passed over when none holds the search. */
+const ROWS_PER_VALUE = 4
 
 /** The rows any of whose values (as text, any case) holds `q`. Each field's distinct values are formatted once. */
 function searchRows(source: DataSource, idx: Int32Array, q: string, dict: (field: string) => Dict): Int32Array {
@@ -498,21 +508,34 @@ function searchRows(source: DataSource, idx: Int32Array, q: string, dict: (field
 	const was = lastSearch.get(source)
 	const narrow = !!was && q.startsWith(was.q) && sameIdx(was.input, idx) && was.dicts.length === dicts.length && was.dicts.every((d, k) => d === dicts[k])
 	const from = narrow ? was!.out : idx
-	const tests = fields.map((f, k) => {
+	const n = from.length
+	// A field at a time over the rows no field has matched yet: a tight loop, not a call per row and field.
+	const hit = new Uint8Array(n)
+	let left = n
+	for (let k = 0; k < fields.length && left; k++) {
 		const d = dicts[k]
-		const text = lowerTextOf(d, f, source)
+		const slot = d.slot
+		const text = lowerTextOf(d, fields[k], source)
+		// 0: not tested yet, 1: holds q, 2: doesn't.
 		const memo = new Uint8Array(d.distinct.length)
-		return (i: number) => {
-			const s = d.slot[i]
+		if (d.distinct.length * ROWS_PER_VALUE < left) {
+			let any = false
+			for (let s = 0; s < memo.length; s++) if ((memo[s] = text(s).includes(q) ? 1 : 2) === 1) any = true
+			if (!any) continue
+		}
+		for (let j = 0; j < n; j++) {
+			if (hit[j]) continue
+			const s = slot[from[j]]
 			let m = memo[s]
 			if (!m) memo[s] = m = text(s).includes(q) ? 1 : 2
-			return m === 1
+			if (m === 1) (hit[j] = 1), left--
 		}
-	})
-	const out = keep(from, (i) => {
-		for (let k = 0; k < tests.length; k++) if (tests[k](i)) return true
-		return false
-	})
+	}
+	let out = from
+	if (left) {
+		out = new Int32Array(n - left)
+		for (let j = 0, o = 0; j < n; j++) if (hit[j]) out[o++] = from[j]
+	}
 	lastSearch.set(source, { q, input: idx, dicts, out })
 	return out
 }
@@ -530,7 +553,7 @@ function sortIdx(source: DataSource, idx: Int32Array, rules: SortRule[], dict: (
 	for (let r = sorts.length - 1; r >= 0; r--) {
 		const { f, dir } = sorts[r]
 		const d = dict(f.id)
-		const { rank, blank, count } = rankDistinct(source, d, f)
+		const { rank, blank, count } = rankDistinct(source, d, f, out)
 		// Each distinct value's place: its rank (turned round for descending), empty values after all.
 		const key = new Int32Array(d.distinct.length)
 		for (let s = 0; s < key.length; s++) key[s] = blank[s] ? count : dir > 0 ? rank[s] : count - 1 - rank[s]
@@ -547,21 +570,37 @@ function sortIdx(source: DataSource, idx: Int32Array, rules: SortRule[], dict: (
 	return out
 }
 
-/** Ranks of distinct values kept with the column, for the types whose order is their values' alone (core/columns' plainText, and numbers). */
-const rankCache = new WeakMap<Dict, { rank: Int32Array; blank: Uint8Array; count: number }>()
-/** The distinct values' ranks (equal values share one) among the non-empty ones, which are `count` many ranks. */
-function rankDistinct(source: DataSource, d: Dict, f: Field): { rank: Int32Array; blank: Uint8Array; count: number } {
-	const keepIt = (plainText(f) || f.type === 'number') && f.kind === undefined
-	const kept = keepIt ? rankCache.get(d) : undefined
-	if (kept) return kept
+/**
+ * Rows to distinct values: under this many distinct values per row sorted, a sort ranks only the
+ * values those rows hold (a search's few matches in a column of a million dates), not every one.
+ */
+const FEW_ROWS = 4
+/** Ranks of every distinct value, kept with the column while the field's settings stay the same (core/columns' settingsKey). */
+const rankCache = new WeakMap<Dict, { key: string; rank: Int32Array; blank: Uint8Array; count: number }>()
+/**
+ * The distinct values' ranks (equal values share one) among the non-empty ones, which are `count`
+ * many ranks: of every value, or only of those `idx`'s rows hold when they're few (FEW_ROWS).
+ */
+function rankDistinct(source: DataSource, d: Dict, f: Field, idx: Int32Array): { rank: Int32Array; blank: Uint8Array; count: number } {
+	const key = settingsKey(f)
+	const kept = key === null ? undefined : rankCache.get(d)
+	if (kept && kept.key === key) return kept
 	const t = typeOf(f, source.kinds)
 	const n = d.distinct.length
+	const few = idx.length * FEW_ROWS < n
 	const blank = new Uint8Array(n)
 	const filled: number[] = []
-	for (let s = 0; s < n; s++) {
+	const take = (s: number) => {
 		if (isEmpty(d.distinct[s])) blank[s] = 1
 		else filled.push(s)
 	}
+	if (few) {
+		const seen = new Uint8Array(n)
+		for (let k = 0; k < idx.length; k++) {
+			const s = d.slot[idx[k]]
+			if (!seen[s]) (seen[s] = 1), take(s)
+		}
+	} else for (let s = 0; s < n; s++) take(s)
 	const cmp = (a: number, b: number) => t.compare(d.distinct[a], d.distinct[b], f)
 	filled.sort(cmp)
 	const rank = new Int32Array(n)
@@ -571,7 +610,7 @@ function rankDistinct(source: DataSource, d: Dict, f: Field): { rank: Int32Array
 		rank[filled[j]] = r
 	}
 	const out = { rank, blank, count: filled.length ? r + 1 : 0 }
-	if (keepIt) rankCache.set(d, out)
+	if (key !== null && !few) rankCache.set(d, { key, ...out })
 	return out
 }
 

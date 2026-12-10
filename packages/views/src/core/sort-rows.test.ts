@@ -92,6 +92,25 @@ describe('sortRows', () => {
 		expect(['nope', s.rows[0]].sort(cmp)).toEqual([s.rows[0], 'nope'])
 	})
 
+	it('orders a few rows of a column of many values as it orders them all', () => {
+		const s = source()
+		const rules: SortRule[] = [{ field: 'seen', dir: 'desc' }, { field: 'no', dir: 'asc' }]
+		const few = s.rows.filter((_, i) => i % 37 === 3)
+		expect(sortRows(s, few, rules)).toEqual(pairwise(s, few, rules))
+		// Ranking only the few's values first leaves the whole column's order right.
+		expect(sortRows(s, s.rows, rules)).toEqual(pairwise(s, s.rows, rules))
+		expect(sortRows(s, few, rules)).toEqual(pairwise(s, few, rules))
+	})
+
+	it("orders by a field's new settings once they change", () => {
+		const s = source()
+		const rules: SortRule[] = [{ field: 'gen', dir: 'asc' }]
+		expect(sortRows(s, s.rows, rules)).toEqual(pairwise(s, s.rows, rules))
+		const gen = s.fields.find((f) => f.id === 'gen')!
+		gen.options = [...gen.options!].reverse()
+		expect(sortRows(s, s.rows, rules)).toEqual(pairwise(s, s.rows, rules))
+	})
+
 	it('reads each value once', () => {
 		const s = source(300)
 		let reads = 0

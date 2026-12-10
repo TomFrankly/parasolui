@@ -54,4 +54,35 @@ describe('search', () => {
 		expect(spy.mock.calls.length).toBe(distinct.size)
 		expect(spy.mock.calls.length).toBeLessThan((s.rows.length * 7) / 2)
 	})
+
+	it('formats each distinct date once over a search typed key by key', () => {
+		const s = source()
+		const keys = ['j', 'ja', 'jan', 'jan ', 'ja']
+		const want = keys.map((q) => reference(s, q))
+		const spy = vi.spyOn(TYPES.date, 'format')
+		keys.forEach((q, k) => expect(runQuery(s, makeView(s.fields, { search: q })).rows, q).toEqual(want[k]))
+		const days = new Set(s.rows.map((r) => s.cell(r, 'seen').value))
+		expect(spy.mock.calls.length).toBe(days.size)
+	})
+
+	it("finds rows by a field's new settings once they change", () => {
+		const s = source()
+		const gen = s.fields.find((f) => f.id === 'gen')!
+		expect(runQuery(s, makeView(s.fields, { search: 'gen 3' })).rows).toEqual(reference(s, 'gen 3'))
+		gen.options = gen.options!.map((o) => ({ ...o, label: o.label.replace('Gen', 'Wave') }))
+		expect(runQuery(s, makeView(s.fields, { search: 'gen 3' })).rows).toEqual(reference(s, 'gen 3'))
+		expect(runQuery(s, makeView(s.fields, { search: 'wave 3' })).rows).toEqual(reference(s, 'wave 3'))
+	})
+
+	it('gives the same list of rows when a key keeps the same rows, and a new one when they change', () => {
+		const s = source()
+		const sorts = [{ field: 'seen', dir: 'desc' as const }]
+		// Every row's name starts "Mon ".
+		const first = runQuery(s, makeView(s.fields, { search: 'm', sorts })).rows
+		const again = runQuery(s, makeView(s.fields, { search: 'mon', sorts })).rows
+		expect(again).toBe(first)
+		s.removeRows!([first[0]])
+		const after = runQuery(s, makeView(s.fields, { search: 'mon', sorts })).rows
+		expect(after).toEqual(first.slice(1))
+	})
 })

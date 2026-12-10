@@ -64,6 +64,17 @@ describe('ViewHost selection()', () => {
 		vm.sync()
 		expect(vm.selection.rows).toEqual(['a'])
 	})
+
+	it('lets go of rows that leave the view from a large selection', () => {
+		const ids = Array.from({ length: 20 }, (_, i) => `r${i}`)
+		const s = new MemorySource(structuredClone(FIELDS), ids.map((id, i) => ({ id, values: { name: id, n: i } })))
+		const view = $state(makeView(s.fields))
+		const vm = new ViewModel(s, view)
+		vm.sel.selectAllRows()
+		s.removeRows!(['r1', 'r7'])
+		vm.sync()
+		expect(vm.selection.rows).toEqual(ids.filter((id) => id !== 'r1' && id !== 'r7'))
+	})
 })
 
 // Select all over a big list: `isRow` is asked for every row a layout draws and the bulk bar counts

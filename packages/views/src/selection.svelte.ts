@@ -17,6 +17,8 @@ import { isPendingRow, pendingRowAt } from './core/paged'
 
 /** Whether an order is a positional source's (core/paged positionalOrder): its rows aren't all held. */
 const isPositionalOrder = (o: RowOrder) => (o as { positional?: boolean }).positional === true
+/** Up to this many selected rows, `prune` looks each one up in the order rather than making a set of the whole order. */
+const FEW_ASKED = 8
 
 export type Rect = { r0: number; r1: number; c0: number; c1: number }
 
@@ -311,9 +313,13 @@ export class Selection {
 			if (gone(this.anchor) || gone(this.focus)) this.clearRange()
 			return
 		}
-		const o = new Set(order as string[])
-		if (this.#rows.some((r) => !o.has(r))) this.#rows = this.#rows.filter((r) => o.has(r))
-		const gone = (x: CellRef | null) => !!x && (!o.has(x.row) || !c.has(x.field))
+		const rows = order as string[]
+		const asked = this.#rows.length + (this.anchor ? 1 : 0) + (this.focus ? 1 : 0)
+		if (!asked) return
+		let all: Set<string> | null = null
+		const has = (id: string) => (asked <= FEW_ASKED ? rows.includes(id) : (all ??= new Set(rows)).has(id))
+		if (this.#rows.some((r) => !has(r))) this.#rows = this.#rows.filter(has)
+		const gone = (x: CellRef | null) => !!x && (!has(x.row) || !c.has(x.field))
 		if (gone(this.anchor) || gone(this.focus)) this.clearRange()
 	}
 }

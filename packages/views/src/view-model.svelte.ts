@@ -185,6 +185,12 @@ function withoutAdding<S extends DataSource>(source: S): S {
 /** No rows (ViewModel.editingRows when nothing is being edited). */
 const NONE: ReadonlySet<string> = new Set()
 
+/** Whether two results show the same: each of their parts the same list or count. */
+const sameResult = (a: QueryResult, b: QueryResult) => {
+	const ka = Object.keys(a) as (keyof QueryResult)[]
+	return ka.length === Object.keys(b).length && ka.every((k) => a[k] === b[k])
+}
+
 export class ViewModel {
 	/** The toolbar panel that's open, so a column's menu can open Filter for it. */
 	panel = $state<Panel>(null)
@@ -492,7 +498,16 @@ export class ViewModel {
 	 * (`groupsStale`, the "Re-sort" toast) until you re-sort or change the view (its order, filters,
 	 * search, or open another view and come back).
 	 */
-	result = $derived.by(() => this.#holdEdited(this.#grouped))
+	result = $derived.by(() => {
+		const r = this.#holdEdited(this.#grouped)
+		// The same rows as before (a search key that keeps every row): the same result, so nothing
+		// worked out from it over every row (the table's places, the totals) is worked out again.
+		const was = this.#shown
+		if (was && sameResult(was, r)) return was
+		return (this.#shown = r)
+	})
+	/** What `result` last gave. */
+	#shown: QueryResult | null = null
 	/** `fresh` with its groups held in order (`result`, before rows being edited are held). */
 	#grouped = $derived.by(() => {
 		const fresh = this.fresh
