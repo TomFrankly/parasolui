@@ -86,7 +86,8 @@ test.describe('the table', () => {
 		await expect(pane(page)).not.toBeInViewport()
 		await page.keyboard.press('ControlOrMeta+Enter')
 		await expect(pane(page)).toBeInViewport()
-		await expect(page.locator('.dv-row.opened')).toHaveAttribute('data-row-id', 'f5')
+		// Beside its side peek the table shows as a list (ViewConfig.sidePeek).
+		await expect(page.getByTestId('list-item').and(page.locator('.opened'))).toHaveAttribute('data-row-id', 'f5')
 	})
 
 	test('after the Open button’s page closes, ↓ goes on from its row', async ({ page }) => {

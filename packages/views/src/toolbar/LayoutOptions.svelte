@@ -8,7 +8,7 @@
   names, and Click to rename (a click on a title types in it; Open shows beside the title on hover). A gallery and a board: Card preview (None, Page content, First image in page,
   or a picture property; the page ones when rows have pages), Preview height for a page, Fit, Card size, Masonry and Property names. Every
   layout then has Show page icon (when the rows have page icons) and ends with Open pages in (Side peek, Center peek, Full page: Notion's), when the host shows
-  pages itself. Which properties show is the Properties page's job; each layout keeps its own (rememberLayout).
+  pages itself; a table in a side peek then has While side peek is open (Keep table, Show as list). Which properties show is the Properties page's job; each layout keeps its own (rememberLayout).
 -->
 <script lang="ts">
 	import PanelPick from './PanelPick.svelte'

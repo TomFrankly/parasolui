@@ -645,9 +645,10 @@
 	$effect(() => {
 		vm.peeking = inPane
 	})
-	// A table that shows as a list beside its side peek (ViewConfig.sidePeek) hands the list its open row, selected.
+	// A table that shows as a list beside its side peek (ViewConfig.sidePeek) hands the list its open
+	// row, selected, and the focus it had.
 	$effect(() => {
-		if (vm.layout !== view.kind) untrack(() => vm.selectOpened())
+		if (vm.layout !== view.kind) untrack(() => (vm.selectOpened(), vm.refocus()))
 	})
 	let modalShown = $state<string | null>(null)
 	const inModal = $derived(!!vm.opened && !asPage && rowIn === 'modal')

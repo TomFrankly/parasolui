@@ -327,19 +327,22 @@
 		s.want(start, end)
 	})
 	// Its side peek's list takes the table's place (ViewConfig.sidePeek): the table comes back scrolled
-	// as it was, its marked row where the open row sat (vm.handoff).
+	// as it was, the first row opened where it sat (vm.handoff), and its marked row in view.
 	let scrolledLeft = 0
 	$effect(() => {
 		const el = scroller
 		if (!el) return
 		const left = untrack(() => vm.tableLeft)
 		if (left !== null) {
-			const y = untrack(() => vm.handoff?.y) ?? null
+			const was = untrack(() => vm.handoff)
 			vm.tableLeft = vm.handoff = null
 			el.scrollLeft = left
 			const row = untrack(() => vm.cursor)
 			// Once the window has drawn its first rows and knows its scroller.
-			if (row) requestAnimationFrame(() => void placeRow(row, y))
+			requestAnimationFrame(async () => {
+				if (was) await placeRow(was.id, was.y)
+				if (row && row !== was?.id) await placeRow(row, null)
+			})
 		}
 		return () => {
 			if (vm.layout !== vm.view.kind) vm.tableLeft = scrolledLeft

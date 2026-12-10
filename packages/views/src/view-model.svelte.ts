@@ -1444,7 +1444,13 @@ export class ViewModel {
 		const at = this.order.indexOf(this.opened)
 		if (at < 0) return
 		const next = orderAt(this.order, at + by)
-		if (next && !this.isPending(next)) this.open(next)
+		if (!next || this.isPending(next)) return
+		// The open row selected on its own (a list's mark) moves with it, as the arrow keys move it.
+		const follows = this.sel.rows.length === 1 && this.sel.rows[0] === this.opened && !this.sel.size
+		this.open(next)
+		if (!follows) return
+		this.sel.pickRow(next)
+		this.reveal?.(next)
 	}
 
 	title(id: string) {
