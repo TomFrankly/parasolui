@@ -915,12 +915,12 @@
 	   it, so labels line up with the rows that have none. An emoji or an image has no tile. */
 	:global([data-notes-demo] .notes-folder-row > .parasol-sidebar-icon[data-icon-type='icon']),
 	.notes-header-icon :global(.parasol-icon-value[data-icon-type='icon']) {
-		box-sizing: border-box;
-		padding: var(--parasol-space-0-5);
-		border-radius: var(--parasol-radius-4);
+		/* The icon at its full 1rem, the tile 0.25rem round it: the palette tile's size and corner. */
+		margin-inline: var(--parasol-space-1);
+		border-radius: var(--parasol-radius-2);
 		background: var(--notes-tile);
 		color: var(--notes-tile-ink);
-		box-shadow: 0 0 0 var(--parasol-space-0-5) var(--notes-tile);
+		box-shadow: 0 0 0 var(--parasol-space-1) var(--notes-tile);
 	}
 	.notes-header-icon {
 		display: flex;
