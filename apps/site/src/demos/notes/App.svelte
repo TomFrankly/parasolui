@@ -548,7 +548,7 @@
 			label: 'Show or Hide Notes List',
 			labelNow: () => (notesOpen ? 'Hide Notes List' : 'Show Notes List'),
 			group: 'View',
-			icon: 'lucide:layout-list',
+			icon: 'lucide:panel-left',
 			keys: ['Mod+Alt+\\'],
 			inFields: true,
 			enabled: () => !phone,
@@ -823,7 +823,7 @@
 		<!-- With the notes list hidden, the sidebar's button moves here, before the list's. -->
 		{#if !notesOpen}{@render showSidebar()}{/if}
 		<Button variant="ghost" size="icon-sm" aria-label={commands.labelOf('view.notes')} onclick={run('view.notes')} data-testid="notes-list-toggle" {@attach shellTooltip(tip('view.notes'))}>
-			<ParasolIcon name="lucide:layout-list" class="size-4" />
+			<ParasolIcon name="lucide:panel-left" class="size-4" />
 		</Button>
 	{/if}
 	{#if phone}{@render back(folder?.name || 'Notes', 'notes')}{/if}
