@@ -1,0 +1,9 @@
+- dialog "Status":
+  - 'button "Property: Status"'
+  - 'button "Test: is"'
+  - button "Status filter options"
+  - combobox "Status options" [expanded]
+  - listbox "Status options":
+    - option "To do"
+    - option "Doing"
+    - option "Done"

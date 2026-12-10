@@ -6,11 +6,11 @@
       - text: ""
       - list:
         - listitem:
-          - button /All mail \d+/
+          - button "All mail 4 0 1 2 3 4 5 6 7 8 9 8 0 1 2 3 4 5 6 7 8 9"
         - listitem:
           - button "Sent"
         - listitem:
-          - button /Archive \d+/
+          - button "Archive 3 0 1 2 3 4 5 6 7 8 9 1 0 1 2 3 4 5 6 7 8 9 2 0 1 2 3 4 5 6 7 8 9"
     - group "Labels":
       - text: ""
       - list:
@@ -23,12 +23,21 @@
       - list:
         - listitem:
           - button "Trip plan"
-  - text: mode
-  - combobox "Sidebar mode": open
-  - text: "Showing: All mail"
+    - separator "Sidebar width"
+  - heading "All mail" [level=1]
+  - combobox "Collapses to": "Collapses to: Icon rail"
+  - paragraph: "Press the button in the sidebar’s head. Pick what it collapses to: an icon rail, or hidden, where its button moves into this header."
   - paragraph:
-    - text: Press the button in the sidebar’s head, or pick a mode. In a rail each section label turns into a divider, a row’s label becomes its tooltip, and the Drafts section (no icons,
+    - text: In a rail each section label turns into a divider, a row’s label becomes its tooltip, and the Drafts section (no icons,
     - code: hideInRail
-    - text: ) goes.
-  - code: "/import \\{ Sidebar, SidebarSection, SidebarItem, type SidebarMode \\} from '@parasolui\\/ui\\/desktop' let mode = \\$state<SidebarMode>\\('open'\\) \\/\\/ or 'rail' <Sidebar title=\"Mail\" bind:mode> <SidebarSection label=\"Library\"> <SidebarItem icon=\"lucide:mail\" label=\"All mail\" count=\\{\\d+\\} active \\/> <\\/SidebarSection> <\\/Sidebar>/"
+    - text: ) goes. Hidden, the button slides into the main area’s header as the sidebar closes (a header’s
+    - code: sidebarToggle
+    - text: ", or"
+    - code: SidebarToggle
+    - text: ), and with Floating or Inset the card takes the room. While it’s hidden, point at the window’s left edge or the header’s button and it flies out over the page; it goes again when the pointer leaves, and its own button keeps it open (
+    - code: "flyout={false}"
+    - text: "turns that off: only the button, the shortcut or a command brings it back). Drag the sidebar’s edge to resize it (arrow keys on the focused edge, double-click to reset); with an"
+    - code: id
+    - text: the width is remembered.
+  - code: "/import DesktopShell from \"\\/home\\/runner\\/work\\/parasolui\\/parasolui\\/packages\\/ui\\/src\\/desktop\\/DesktopShell\\.svelte\"; import ListHeader from \"\\/home\\/runner\\/work\\/parasolui\\/parasolui\\/packages\\/ui\\/src\\/desktop\\/ListHeader\\.svelte\"; import Sidebar from \"\\/home\\/runner\\/work\\/parasolui\\/parasolui\\/packages\\/ui\\/src\\/desktop\\/Sidebar\\.svelte\"; import SidebarSection from \"\\/home\\/runner\\/work\\/parasolui\\/parasolui\\/packages\\/ui\\/src\\/desktop\\/SidebarSection\\.svelte\"; import SidebarItem from \"\\/home\\/runner\\/work\\/parasolui\\/parasolui\\/packages\\/ui\\/src\\/desktop\\/SidebarItem\\.svelte\"; let mode = \\$state<SidebarMode>\\('open'\\) \\/\\/ 'rail' or 'hidden' when collapsed <DesktopShell> \\{#snippet sidebar\\(\\)\\} <Sidebar title=\"Mail\" collapse=\"hidden\" bind:mode> <!-- collapse=\"rail\" \\(default\\): an icon rail --> <!-- keys=\\{\\['Mod\\+\\\\'\\]\\}: a shortcut that hides and shows it; flyout=\\{false\\}: no parasol-out while hidden --> <SidebarSection label=\"Library\"> <SidebarItem icon=\"lucide:mail\" label=\"All mail\" count=\\{\\d+\\} active \\/> <\\/SidebarSection> <\\/Sidebar> \\{\\/snippet\\} <ListHeader title=\"All mail\" sidebarToggle \\/> <!-- the hidden sidebar's button --> <\\/DesktopShell>/"
   - button "Copy the code"

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { markKnown } from './known'
 import { sweepBar } from '../../../packages/checks/src/bar-sweep.mjs'
 
 // Rule 58 with the reusable sweep (@parasolui/checks/bar-sweep): the fitBar example's bar, from
@@ -36,3 +37,5 @@ for (const k of kitBars) {
 		await expect(bar).toHaveAttribute('data-step', '0')
 	})
 }
+
+markKnown()

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { markKnown } from './known'
 import { settingsPage } from './views-helpers'
 
 /** The toolbar's parts in order, and whether any is cut off or sits over its neighbour. */
@@ -186,3 +187,5 @@ for (const width of [560, 700, 820]) {
 		expect(await page.evaluate(() => (window as unknown as { overflowed: string[] }).overflowed)).toEqual([])
 	})
 }
+
+markKnown()

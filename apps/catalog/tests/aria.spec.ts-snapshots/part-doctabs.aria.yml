@@ -1,5 +1,5 @@
 - main:
-  - paragraph: "Fill (default): the switchers’ fill in the bar. Drag or ⌥⇧← → to move, right-click for Close others and Pin, Delete to close."
+  - paragraph: "Fill (default): the switchers’ fill in the bar. Drag or ⌥⇧← → to move, right-click for Close other tabs and Pin, Delete to close."
   - tablist "Open documents":
     - tab "Inbox"
     - tab "Launch plan" [selected]
@@ -7,7 +7,7 @@
     - tab "Reading list"
   - button "New tab"
   - tabpanel "Launch plan"
-  - paragraph: "Joined: the open tab rises out of a bar of its own as the document’s surface. Drag or ⌥⇧← → to move, right-click for Close others and Pin, Delete to close."
+  - paragraph: "Joined: the open tab rises out of a bar of its own as the document’s surface. Drag or ⌥⇧← → to move, right-click for Close other tabs and Pin, Delete to close."
   - tablist "Open documents":
     - tab "Inbox"
     - tab "Launch plan" [selected]

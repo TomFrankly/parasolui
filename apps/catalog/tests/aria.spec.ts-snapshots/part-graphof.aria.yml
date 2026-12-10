@@ -2,13 +2,10 @@
   - switch "Read-only"
   - text: Read-only
   - toolbar "View":
-    - radiogroup "Views":
-      - radio "Unlock map" [checked]
-    - button "Unlock map options"
-    - button "Properties"
+    - tablist "Views":
+      - tab "Unlock map" [selected]
     - button "Filter"
     - button "Sort"
-    - button "Group"
     - button "Search this view"
     - button "Settings"
     - button "More"
@@ -29,8 +26,8 @@
       - 'gridcell "Rooftops Floors: 4 World: City"'
       - gridcell "Draw a link":
         - button "Draw a link"
-    - 'row "Theatre Floors: 5 World: Stage Draw a link"':
-      - 'gridcell "Theatre Floors: 5 World: Stage"'
+    - 'row "Theater Floors: 5 World: Stage Draw a link"':
+      - 'gridcell "Theater Floors: 5 World: Stage"'
       - gridcell "Draw a link":
         - button "Draw a link"
     - 'row "Finale Floors: 1 World: Stage Draw a link"':

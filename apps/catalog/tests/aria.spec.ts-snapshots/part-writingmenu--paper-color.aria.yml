@@ -1,0 +1,3 @@
+- listbox:
+  - option "White" [selected]
+  - option "Sepia"

@@ -10,6 +10,7 @@
  * task: one not on it fails, and so does a listed one that is now within budget.
  */
 import { expect, test, type CDPSession, type Page } from '@playwright/test'
+import { markKnown } from './known'
 import { BUDGETS } from './perf/budgets'
 import { COUNT_KEYS, installCounters, type Counts } from './perf/counters'
 import known from './counts-known.json' with { type: 'json' }
@@ -186,3 +187,5 @@ for (const [name, budget] of Object.entries(BUDGETS)) {
 		})
 	}
 }
+
+markKnown()

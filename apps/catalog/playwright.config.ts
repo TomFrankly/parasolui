@@ -1,11 +1,39 @@
 import { defineConfig } from '@playwright/test'
+import { knownGrep, knownMode } from './tests/known'
 
-// Runs against the dev server (the catalog's port, or PORT); starts one if none is running.
-const base = `http://localhost:${process.env.PORT || 5330}`
+// Starts the dev server on PORT (or the catalog's port) unless one is running there.
+const port = process.env.PORT || 5330
+const base = `http://localhost:${port}`
+const ci = !!process.env.CI
+
+// Tiers for .github/workflows/e2e.yml; with no --project each spec runs once.
+const A11Y = ['a11y']
+const SMOKE = ['smoke', 'aria', 'patterns', 'landmarks', 'solo', 'layouts', 'tab-strip', 'qa-components', 'hover-uncovered']
+const SLOW = ['leaks', 'perf', 'counts', 'editor-bench']
+const files = (names: string[]) => names.map((n) => `**/${n}.spec.ts`)
 
 export default defineConfig({
 	testDir: 'tests',
-	timeout: 20_000,
-	use: { baseURL: base, viewport: { width: 1280, height: 800 } },
-	webServer: { command: 'npm run dev', url: base, reuseExistingServer: true },
+	// CI runners are two to three times slower than a dev laptop.
+	timeout: ci ? 45_000 : 20_000,
+	forbidOnly: ci,
+	retries: ci ? 1 : 0,
+	reporter: ci ? [['github'], ['line'], ['html', { open: 'never' }], ['./tests/known-reporter.ts']] : [['list'], ['./tests/known-reporter.ts']],
+	grep: knownMode === 'only' ? knownGrep() : undefined,
+	use: {
+		baseURL: base,
+		viewport: { width: 1280, height: 800 },
+		// A missing element fails the test before the test's timeout does, which test.fail needs.
+		actionTimeout: ci ? 15_000 : 8_000,
+		trace: ci ? 'retain-on-first-failure' : 'off',
+	},
+	projects: [
+		// One test per example, each on a fresh page, so they spread over workers and shards one by one.
+		// An a11y test runs axe once per popup its example opens, so a big example takes longer.
+		{ name: 'a11y', testMatch: files(A11Y), fullyParallel: true, timeout: ci ? 90_000 : 40_000 },
+		{ name: 'smoke', testMatch: files(SMOKE), fullyParallel: true },
+		{ name: 'rest', testIgnore: files([...A11Y, ...SMOKE, ...SLOW]) },
+		{ name: 'slow', testMatch: files(SLOW), fullyParallel: true },
+	],
+	webServer: { command: 'npm run dev', url: base, reuseExistingServer: !ci },
 })

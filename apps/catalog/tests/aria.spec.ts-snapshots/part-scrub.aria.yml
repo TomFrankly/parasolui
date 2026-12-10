@@ -3,4 +3,4 @@
   - status "Size": /\d+ px/
   - text: Cutoff
   - status "Cutoff": /\d+ Hz/
-  - paragraph: Drag Size or Cutoff left and right. Shift lands on round values, ⌘ goes at a quarter of the speed, and Cutoff drags on a log scale. Double-click a label to go back to its default.
+  - paragraph: Drag Size or Cutoff left and right. Shift lands on round values, Ctrl goes at a quarter of the speed, and Cutoff drags on a log scale. Double-click a label to go back to its default.

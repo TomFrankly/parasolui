@@ -2,5 +2,9 @@
   - button "Rename flow"
   - button "Clear history"
   - button "Delete workspace"
+  - button "Run log"
   - paragraph: Nothing yet.
-  - paragraph: The form opens in its field, and ↵ saves. “Clear history” can’t be undone, so it opens on Cancel and only ⌘↵ confirms. “Delete workspace” arms once you type the name. Esc or a click on the scrim closes any of them.
+  - paragraph:
+    - text: The form opens in its field, and ↵ saves. “Clear history” can’t be undone, so it opens on Cancel and only ⌘↵ confirms. “Delete workspace” arms once you type the name. “Run log” is
+    - code: solid
+    - text: ": it stays a solid card when the look’s panels are Glass or Frost, as a dialog holding a table should. Esc or a click on the scrim closes any of them."

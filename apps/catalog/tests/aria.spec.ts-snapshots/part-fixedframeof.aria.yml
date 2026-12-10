@@ -7,7 +7,7 @@
   - code: toFixedFrame
   - text: A scaled card Under the dot
   - code: fixedFrameOf(card)
-  - text: /left 24px, top 54px, scale \d+\.\d+ The dot on screen left \d+px, top \d+px/
+  - text: /left 24px, top 54px, scale \d+\.\d+ The dot on screen left 149px, top 89px/
   - code: toFixedFrame(frame, …)
-  - text: /left \d+px, top \d+px/
+  - text: left 100px, top 28px
   - paragraph: "Turn the switch off: the label is given the dot’s screen position, but inside a transformed card those numbers are measured from the card and scaled, so it lands far away (the scene clips it, so it may be out of sight). Turn it on and it sits under the dot at any scale."

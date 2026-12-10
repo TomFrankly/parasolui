@@ -3,3 +3,6 @@
     - heading "Packing list" [level=2]
     - paragraph: Start a drag in the margin to the left of this line, and pull it down.
     - paragraph: A row takes its sub-rows with it.
+    - paragraph: Drag the grip beside a block to move it, or click the grip for its menu.
+    - separator
+    - paragraph: "Hover the edge of the divider above: a + line adds a paragraph there."

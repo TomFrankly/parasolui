@@ -6,6 +6,6 @@
   - list:
     - listitem: Anyone with a link to one of its pages will see that the page is gone.
   - paragraph:
-    - text: "Drag the box’s bottom right corner to change its width, and flip the switch at each width. On, the heading splits into lines of about the same length, and the paragraph and the list item avoid ending on one short word. Off is the catalog as it loads: this stylesheet is not part of it, so the switch adds the real"
+    - text: Drag the box’s bottom right corner to change its width, and flip the switch at each width. On, the heading splits into lines of about the same length, and the paragraph and the list item avoid ending on one short word. The kit loads
     - code: text-wrap.css
-    - text: for this box only.
+    - text: ", so this is on everywhere; the switch turns it off for the whole page while this example is open."

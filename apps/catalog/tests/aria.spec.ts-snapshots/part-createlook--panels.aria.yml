@@ -1,0 +1,5 @@
+- listbox:
+  - option "Solid" [selected]
+  - option "Tint"
+  - option "Glass"
+  - option "Frost"

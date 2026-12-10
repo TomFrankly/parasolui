@@ -1,10 +1,11 @@
-- text: View options What each row of the list shows.
-- group "Thumbnails":
-  - text: ""
-  - switch "Thumbnails" [checked]
-- group "Tags":
-  - text: ""
-  - switch "Tags" [checked]
-- group "Dates":
-  - text: ""
-  - switch "Dates"
+- dialog "View options":
+  - text: View options What each row of the list shows.
+  - group "Thumbnails":
+    - text: ""
+    - switch "Thumbnails" [checked]
+  - group "Tags":
+    - text: ""
+    - switch "Tags" [checked]
+  - group "Dates":
+    - text: ""
+    - switch "Dates"

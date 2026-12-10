@@ -1,0 +1,6 @@
+- listbox:
+  - option "Light"
+  - option "Regular" [selected]
+  - option "Medium"
+  - option "Semibold"
+  - option "Bold"

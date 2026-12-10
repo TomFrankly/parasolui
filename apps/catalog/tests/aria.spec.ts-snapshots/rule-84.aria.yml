@@ -12,7 +12,8 @@
         - list:
           - listitem:
             - button "System"
-    - paragraph: The row is labelled with the theme in use, so it never says what it does.
+      - separator "Sidebar width"
+    - paragraph: The row is labeled with the theme in use, so it never says what it does.
   - figure "Do":
     - text: ""
     - navigation "Sidebar":
@@ -26,4 +27,5 @@
         - list:
           - listitem:
             - button "Theme"
+      - separator "Sidebar width"
     - paragraph: The row says “Theme” and opens the picker; the theme in use shows as the chosen card inside.

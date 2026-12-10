@@ -1,0 +1,14 @@
+- menu:
+  - menuitem "Sort ascending"
+  - menuitem "Sort descending"
+  - menuitem "Filter"
+  - menuitem "Group by this"
+  - separator
+  - menuitem "Freeze up to here"
+  - menuitemcheckbox "Wrap text" [checked]
+  - menuitem "Hide in this view"
+  - separator
+  - menuitem "Edit property"
+  - menuitem "Rename"
+  - menuitem "Insert"
+  - menuitem "Delete property"

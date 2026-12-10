@@ -1,7 +1,8 @@
 - main:
-  - textbox "Message":
-    - /placeholder: Ask anything…
-  - button "Send" [disabled]
-  - 'button "Model: Claude Sonnet 5.5"'
-  - button "Attach a file"
-  - paragraph: Type and press Enter.
+  - group:
+    - textbox "Message":
+      - /placeholder: Ask anything…
+    - button "Send" [disabled]
+    - button "Add files"
+    - 'button "Model: Claude Sonnet 5.5"'
+  - paragraph: Type and press Enter, or paste an image.

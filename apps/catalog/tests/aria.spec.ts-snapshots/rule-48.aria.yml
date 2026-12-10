@@ -10,7 +10,7 @@
       - option "Mary"
     - separator "List width"
     - status: No message selected
-    - paragraph: "The page opens with a full list and an empty pane. Click a row: the pane swaps to a centred “Loading”, then to the message, so its layout changes twice."
+    - paragraph: "The page opens with a full list and an empty pane. Click a row: the pane swaps to a centered “Loading”, then to the message, so its layout changes twice."
   - figure "Do":
     - text: ""
     - heading "Inbox" [level=1]

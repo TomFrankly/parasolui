@@ -1,10 +1,10 @@
 - main:
   - searchbox "Search shortcuts"
   - radiogroup "Shortcuts for":
-    - radio "Mac" [checked]
-    - radio "Windows"
-  - button "Reset all Mac shortcuts" [disabled]
-  - table "Keyboard shortcuts for Mac":
+    - radio "Mac"
+    - radio "Windows" [checked]
+  - button "Reset all Windows shortcuts"
+  - table "Keyboard shortcuts for Windows":
     - row "Action Shortcut Conflicts Reset or clear":
       - columnheader "Action"
       - columnheader "Shortcut"
@@ -13,41 +13,42 @@
     - rowgroup "Text":
       - row "Text":
         - rowheader "Text"
-      - 'row "Bold Default Bold: Command B. Change shortcut Clear Bold"':
+      - 'row "Bold Default Bold: Ctrl B. Change shortcut Ctrl B: also Italic Clear Bold"':
         - cell "Bold Default"
-        - 'cell "Bold: Command B. Change shortcut"':
-          - 'button "Bold: Command B. Change shortcut"'
-        - cell
+        - 'cell "Bold: Ctrl B. Change shortcut"':
+          - 'button "Bold: Ctrl B. Change shortcut"'
+        - 'cell "Ctrl B: also Italic"'
         - cell "Clear Bold":
           - button "Clear Bold"
-      - 'row "Italic Default Italic: Command I. Change shortcut Clear Italic"':
-        - cell "Italic Default"
-        - 'cell "Italic: Command I. Change shortcut"':
-          - 'button "Italic: Command I. Change shortcut"'
-        - cell
-        - cell "Clear Italic":
+      - 'row "Italic Custom Italic: Ctrl B. Change shortcut Ctrl B: also Bold Reset Italic Clear Italic"':
+        - cell "Italic Custom"
+        - 'cell "Italic: Ctrl B. Change shortcut"':
+          - 'button "Italic: Ctrl B. Change shortcut"'
+        - 'cell "Ctrl B: also Bold"'
+        - cell "Reset Italic Clear Italic":
+          - button "Reset Italic"
           - button "Clear Italic"
-      - 'row "Add link Default Add link: Command K or Shift Command L. Change shortcut Clear Add link"':
+      - 'row "Add link Default Add link: Ctrl K or Ctrl Shift L. Change shortcut Clear Add link"':
         - cell "Add link Default"
-        - 'cell "Add link: Command K or Shift Command L. Change shortcut"':
-          - 'button "Add link: Command K or Shift Command L. Change shortcut"'
+        - 'cell "Add link: Ctrl K or Ctrl Shift L. Change shortcut"':
+          - 'button "Add link: Ctrl K or Ctrl Shift L. Change shortcut"'
         - cell
         - cell "Clear Add link":
           - button "Clear Add link"
     - rowgroup "Edit":
       - row "Edit":
         - rowheader "Edit"
-      - 'row "Find Shared default Find: Command F. Change shortcut Clear Find"':
-        - cell "Find Shared default"
-        - 'cell "Find: Command F. Change shortcut"':
-          - 'button "Find: Command F. Change shortcut"'
+      - 'row "Find Default Find: Ctrl Shift F. Change shortcut Clear Find"':
+        - cell "Find Default"
+        - 'cell "Find: Ctrl Shift F. Change shortcut"':
+          - 'button "Find: Ctrl Shift F. Change shortcut"'
         - cell
         - cell "Clear Find":
           - button "Clear Find"
-      - 'row "Paste Set by the app Paste: Command V. Change shortcut"':
+      - 'row "Paste Set by the app Paste: Ctrl V. Change shortcut"':
         - cell "Paste Set by the app"
-        - 'cell "Paste: Command V. Change shortcut"':
-          - 'button "Paste: Command V. Change shortcut" [disabled]'
+        - 'cell "Paste: Ctrl V. Change shortcut"':
+          - 'button "Paste: Ctrl V. Change shortcut" [disabled]'
         - cell
         - cell
     - rowgroup "View":
@@ -59,10 +60,10 @@
           - 'button "Focus mode: no shortcut. Change shortcut"': None
         - cell
         - cell
-      - 'row "Pick an element Default Pick an element: Option Shift I. Change shortcut Clear Pick an element"':
+      - 'row "Pick an element Default Pick an element: Alt Shift I. Change shortcut Alt Shift I: Chrome on Windows uses it to send feedback Clear Pick an element"':
         - cell "Pick an element Default"
-        - 'cell "Pick an element: Option Shift I. Change shortcut"':
-          - 'button "Pick an element: Option Shift I. Change shortcut"'
-        - cell
+        - 'cell "Pick an element: Alt Shift I. Change shortcut"':
+          - 'button "Pick an element: Alt Shift I. Change shortcut"'
+        - 'cell "Alt Shift I: Chrome on Windows uses it to send feedback"'
         - cell "Clear Pick an element":
           - button "Clear Pick an element"

@@ -19,5 +19,5 @@
   - code: sizedKey('ArrowLeft', 'end')
   - text: ArrowRight
   - paragraph: "/Move the sliders\\. The limits are min \\d+, max \\d+ and endMin \\d+: the start pane never goes past max, and never takes the 320px the end pane keeps\\./"
-  - code: "/import \\{ clampSize, type SplitLimits \\} from '@parasolui\\/ui\\/desktop' const limits: SplitLimits = \\{ min: \\d+, max: \\d+, total: innerWidth, endMin: \\d+ \\} const width = clampSize\\(savedWidth, limits\\)/"
+  - code: "/import \\{ clampSize \\} from \"\\/home\\/runner\\/work\\/parasolui\\/parasolui\\/packages\\/ui\\/src\\/desktop\\/splitPane\"; const limits: SplitLimits = \\{ min: \\d+, max: \\d+, total: innerWidth, endMin: \\d+ \\} const width = clampSize\\(savedWidth, limits\\)/"
   - button "Copy the code"

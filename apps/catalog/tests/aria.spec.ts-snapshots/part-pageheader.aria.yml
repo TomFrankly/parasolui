@@ -3,11 +3,12 @@
   - heading "Billing" [level=2]
   - text: Paid
   - paragraph: Plan, invoices and payment
-  - radiogroup "Billing period":
-    - radio "Monthly" [checked]
-    - radio "Yearly"
-  - button "Download invoices"
-  - button "Upgrade"
+  - toolbar "Billing actions":
+    - radiogroup "Billing period":
+      - radio "Monthly" [checked]
+      - radio "Yearly"
+    - button "Download invoices"
+    - button "Upgrade"
   - paragraph: The page’s content goes under the bar.
   - paragraph: "640px wide: Full labels"
   - group "On a phone (onmenu)":

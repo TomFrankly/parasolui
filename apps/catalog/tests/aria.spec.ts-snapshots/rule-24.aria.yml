@@ -5,7 +5,7 @@
     - button "Share"
     - button "Inbox"
     - button "Drafts"
-    - paragraph: Click Save, then press Tab, and ⇧Tab to come back. On Save nothing shows where focus is. Share draws its own thick halo in another colour. The rows’ ring is drawn outside them, so the box cuts it off.
+    - paragraph: Click Save, then press Tab, and ⇧Tab to come back. On Save nothing shows where focus is. Share draws its own thick halo in another color. The rows’ ring is drawn outside them, so the box cuts it off.
   - figure "Do":
     - text: ""
     - button "Save"
@@ -18,4 +18,4 @@
     - listbox "Folders":
       - option "Inbox" [selected]
       - option "Drafts"
-    - paragraph: "Click Save, then keep pressing Tab, and ⇧Tab to come back. The same ring, one colour and one width, lands on the button, the switch, the segment and each row: outside a control that has room, inside the segment and the rows, where a box would clip it. The text field shows its halo instead (rule 8), on a click too."
+    - paragraph: "Click Save, then keep pressing Tab, and ⇧Tab to come back. The same ring, one color and one width, lands on the button, the switch, the segment and each row: outside a control that has room, inside the segment and the rows, where a box would clip it. The text field shows its halo instead (rule 8), on a click too."

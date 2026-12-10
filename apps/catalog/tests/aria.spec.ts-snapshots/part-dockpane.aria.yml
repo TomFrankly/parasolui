@@ -1,3 +1,26 @@
 - main:
   - paragraph: "You're looking at one: this entry pane. Drag its left edge, double-click the edge to reset it, or drag it shut."
   - button "Hide this pane"
+  - paragraph:
+    - text: Center first, and
+    - code: float
+    - text: "when narrow: the inspector below gives up its width before the main area drops under its room (240px). Narrower than that, it lies over the main area's edge with a shadow, leaves a 48px strip uncovered, and Escape closes it. Widen the row and it docks again."
+  - slider "Width of the row"
+  - text: "Main area 640px row Inspector A transient pane: opened from a pick."
+  - button "Close"
+  - separator "Inspector width"
+  - paragraph: "Two panes share the row: the one you opened or dragged last keeps its width, and the other gives way, down to its minimum, before the main area drops under its room. Widen the navigator, then show the inspector: the navigator narrows for it, and widens again when the inspector closes. If even both minimums don't fit, the inspector stays shut and says so."
+  - slider "Width of the two-pane row"
+  - text: Navigator wants 360px
+  - separator "Navigator width"
+  - text: /Main area 720px row, keeps \d+/
+  - button "Hide navigator"
+  - button "Show inspector"
+  - text: Inspector
+  - separator "Inspector width"
+  - paragraph:
+    - code: fill
+    - text: ": a document opened as a full page grows its pane over the list beside it, and shrinks back when it goes back to a side peek. The list keeps its place underneath."
+  - text: List Stays where it is Document
+  - button "Full page"
+  - separator "Document width"

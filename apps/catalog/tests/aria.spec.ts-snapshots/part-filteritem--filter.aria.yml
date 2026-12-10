@@ -1,0 +1,8 @@
+- combobox "Properties" [expanded]
+- listbox "Properties":
+  - option "Task"
+  - option "Project"
+  - option "Status"
+  - option "Owner"
+  - option "Due"
+  - option "Hours"

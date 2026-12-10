@@ -30,11 +30,17 @@
     - button "Filter"
     - heading "About" [level=3]
     - term: Height
-    - definition: 1.7 m
+    - definition:
+      - text: 1.7 m
+      - button "Copy Height"
     - term: Weight
-    - definition: /\d+\.\d+ kg/
+    - definition:
+      - text: /\d+\.\d+ kg/
+      - button "Copy Weight"
     - term: Habitat
-    - definition: Mountain
+    - definition:
+      - text: Mountain
+      - button "Copy Habitat"
     - region "Stats":
       - heading "Stats" [level=3]
       - term: HP

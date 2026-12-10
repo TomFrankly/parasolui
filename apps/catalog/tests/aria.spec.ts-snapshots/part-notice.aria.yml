@@ -5,4 +5,9 @@
   - status:
     - text: Couldn’t sync 3 notes. They are saved on this Mac.
     - button "Retry"
-  - paragraph: "The four tones: neutral, info, warn, error. Press Retry on the last one."
+  - text: Invoice and export for my refund
+  - status:
+    - text: One attachment is a file type that can run code.
+    - button "Details"
+  - paragraph: The thread’s messages start here.
+  - paragraph: "The four tones: neutral, info, warn, error, then a warn bar over a thread. Press Retry on the last one."

@@ -1,0 +1,5 @@
+- menu:
+  - menuitem "Markdown 1"
+  - menuitem "PDF 2"
+  - menuitem "HTML 3"
+  - menuitem "More formats"

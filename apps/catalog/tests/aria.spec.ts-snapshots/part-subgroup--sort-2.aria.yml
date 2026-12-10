@@ -1,3 +1,6 @@
-- dialog "Sort":
-  - paragraph: Rows show in the source's order.
-  - button "Add a sort"
+- combobox "Properties" [expanded]
+- listbox "Properties":
+  - option "Task"
+  - option "Status"
+  - option "Team"
+  - option "Hours"

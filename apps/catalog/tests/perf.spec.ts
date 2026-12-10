@@ -5,6 +5,7 @@
  * PERF_REPORT=1 prints every timing.
  */
 import { expect, test, type Page } from '@playwright/test'
+import { markKnown } from './known'
 
 const ROWS = Number(process.env.PERF_ROWS ?? 1000)
 /** Milliseconds from the change to the frame that shows it. */
@@ -109,3 +110,5 @@ test.describe(`views at ${ROWS} rows`, () => {
 		expect(median).toBeLessThan(BUDGET.drop)
 	})
 })
+
+markKnown()

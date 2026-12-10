@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { markKnown } from './known'
 
 // Undo steps that need a real browser and real time: a pause ends a typing step, the / menu's
 // pick is one step with its /query, Markdown marks typed for real, and where undo leaves the page.
@@ -145,3 +146,5 @@ test('⌘Z after picking a theme undoes the block color, from outside the page',
 	await page.keyboard.press('ControlOrMeta+Shift+z')
 	await expect(target).toHaveAttribute('data-block-color', 'red_background')
 })
+
+markKnown()

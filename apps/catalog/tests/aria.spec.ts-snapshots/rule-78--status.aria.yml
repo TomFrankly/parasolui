@@ -9,6 +9,7 @@
   - separator
   - menuitem "Fill from a formula…"
   - separator
+  - menuitem "Edit property"
   - menuitem "Rename"
   - menuitem "Edit options…"
   - 'menuitem "Type: Choice"'

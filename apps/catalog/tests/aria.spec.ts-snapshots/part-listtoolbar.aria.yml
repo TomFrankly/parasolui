@@ -2,11 +2,11 @@
   - slider "Width of the list"
   - heading "Tasks" [level=1]
   - text: "2"
-  - group "Task filters":
+  - toolbar "Task filters":
     - radiogroup "Show":
-      - radio "Open" [checked]
-      - radio "Done"
-      - radio "All"
+      - radio "Open tasks" [checked]
+      - radio "Done tasks"
+      - radio "All tasks"
     - button "Filters"
     - button "Group"
     - button "Date"

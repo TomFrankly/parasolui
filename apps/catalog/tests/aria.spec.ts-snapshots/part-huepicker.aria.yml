@@ -1,6 +1,6 @@
 - main:
   - text: Design
-  - radiogroup "Colour of Design":
+  - radiogroup "Color of Design":
     - radio "Red"
     - radio "Orange"
     - radio "Amber"

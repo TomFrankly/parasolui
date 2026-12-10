@@ -1,0 +1,5 @@
+- listbox:
+  - option "Row Each of the page’s rows, a quote or callout whole"
+  - option "Block Each paragraph, heading or list item" [selected]
+  - option "Sentence One sentence at a time"
+  - option "Smart As many sentences as fit on screen"

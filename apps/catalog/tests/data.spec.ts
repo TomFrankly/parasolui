@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { markKnown } from './known'
 import { STARTER } from './views-helpers'
 
 async function open(page: Page, name?: string) {
@@ -116,3 +117,5 @@ test('All features shows the Screenshot column, and saved views get it once', as
 	await page.locator('.parasol-desktop').getByText('All features', { exact: true }).first().click()
 	await expect(page.getByTestId('header-screenshot')).toHaveCount(0)
 })
+
+markKnown()

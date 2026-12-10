@@ -1,5 +1,5 @@
 - main:
-  - button "Size and colour"
+  - button "Size and color"
   - button "Two sizes"
   - button "Two paddings"
   - button "Side beats axis"
@@ -15,6 +15,6 @@
     - code: text-label
     - text: is a size and
     - code: text-foreground
-    - text: a colour, so both stay; plain tailwind-merge doesn’t know the kit’s five size steps and reads
+    - text: a color, so both stay; plain tailwind-merge doesn’t know the kit’s five size steps and reads
     - code: text-label
-    - text: "as a colour. Two size steps are a real clash: the later one wins."
+    - text: "as a color. Two size steps are a real clash: the later one wins."

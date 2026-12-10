@@ -1,4 +1,7 @@
-- dialog "Filter":
-  - paragraph: No filters. Every row shows.
-  - button "Add a rule"
-  - button "Add a group"
+- combobox "Properties" [expanded]
+- listbox "Properties":
+  - option "Plan"
+  - option "Start"
+  - option "End"
+  - option "Team"
+  - option "Add advanced filter"

@@ -1,0 +1,7 @@
+- listbox:
+  - option "Default" [selected]
+  - option "Narrow"
+  - option "Standard"
+  - option "Wide"
+  - option "Extra wide"
+  - option "Full width"

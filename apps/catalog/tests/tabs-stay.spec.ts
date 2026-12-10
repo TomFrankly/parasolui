@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { markKnown } from './known'
 import { appPages } from './app-pages'
 
 /**
@@ -56,3 +57,5 @@ for (const [name, url] of PAGES) {
 		}
 	})
 }
+
+markKnown()

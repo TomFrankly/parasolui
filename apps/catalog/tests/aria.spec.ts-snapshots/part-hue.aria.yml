@@ -1,7 +1,7 @@
 - main:
   - text: red Aa orange Aa amber Aa yellow Aa lime Aa green Aa teal Aa cyan Aa sky Aa blue Aa indigo Aa violet Aa purple Aa pink Aa rose Aa brown Aa slate Aa gray Aa
   - paragraph:
-    - text: "Every hue: its dot, a Tag in it, and its text colour. A part with a"
+    - text: "Every hue: its dot, a Tag in it, and its text color. A part with a"
     - code: hue
     - text: prop takes one of these names.
   - code: "import { Tag, type Hue } from '@parasolui/ui/tag' import { HUES } from '@parasolui/tokens/hues' let hue: Hue = 'teal' <Tag {hue} label=\"Design\" />"

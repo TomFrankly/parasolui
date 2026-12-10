@@ -25,6 +25,6 @@
   - text: the words and icons
   - code: "--parasol-hue-violet-tint"
   - text: the soft backdrop
-  - paragraph: Pick a hue. The card takes its three colours from that hue’s variables. Hues are for kinds of thing, never for a status.
+  - paragraph: Pick a hue. The card takes its three colors from that hue’s variables. Hues are for kinds of thing, never for a status.
   - code: "/* CSS (parasol.css already imports it) */ @import '@parasolui/tokens/hues.css'; import { HUES, hueVars, type Hue } from '@parasolui/tokens/hues' const { solid, text, tint } = hueVars('violet') <div style:background={tint} style:color={text}>Design review</div>"
   - button "Copy the code"

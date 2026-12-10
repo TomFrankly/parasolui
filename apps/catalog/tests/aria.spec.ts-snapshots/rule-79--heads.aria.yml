@@ -9,7 +9,9 @@
   - separator
   - menuitem "Fill from a formula…"
   - separator
+  - menuitem "Edit property"
   - menuitem "Rename"
   - 'menuitem "Type: Number"'
+  - 'menuitem "Unit: None"'
   - menuitem "Insert"
   - menuitem "Delete property"

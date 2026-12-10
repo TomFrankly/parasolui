@@ -1,1 +1,2 @@
-- paragraph: Nothing is sorted yet.
+- dialog "Sort":
+  - paragraph: Nothing is sorted yet.

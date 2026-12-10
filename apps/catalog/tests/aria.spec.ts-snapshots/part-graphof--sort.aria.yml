@@ -1,3 +1,6 @@
-- dialog "Sort":
-  - paragraph: Rows show in the source's order.
-  - button "Add a sort"
+- combobox "Properties" [expanded]
+- listbox "Properties":
+  - option "Level"
+  - option "After"
+  - option "Floors"
+  - option "World"

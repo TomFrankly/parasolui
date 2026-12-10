@@ -14,4 +14,4 @@
     - button "Copy"
     - button "Delete"
     - button "Settings"
-    - paragraph: Copy and Delete stay in place, greyed, and their tooltips say what they are waiting for.
+    - paragraph: Copy and Delete stay in place, grayed, and their tooltips say what they are waiting for.

@@ -1,0 +1,7 @@
+- dialog "Filter":
+  - 'button "Property: Done"'
+  - 'button "Test: is not checked"'
+  - button "Rule options"
+  - button "Add a rule"
+  - button "Add a group"
+  - button "Clear all filters"
