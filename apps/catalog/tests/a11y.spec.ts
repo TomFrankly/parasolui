@@ -19,7 +19,15 @@ const knownFor = (id: string) => (known as Known[]).filter((k) => k.entry === id
 /** Waits for what the example loads on first show (an editor's code) and for every transition that ends, so axe reads the colors the page settles on, not a fade halfway. */
 async function settle(page: Page) {
 	await page.waitForLoadState('networkidle')
-	await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished.catch(() => {}))))
+	// Only time-based ones that are playing: a scroll-driven animation ends only when its scroller does.
+	await page.evaluate(() =>
+		Promise.all(
+			document
+				.getAnimations()
+				.filter((a) => a.timeline === document.timeline && a.playState === 'running' && a.effect?.getComputedTiming().endTime !== Infinity)
+				.map((a) => a.finished.catch(() => {})),
+		),
+	)
 }
 
 async function axe(page: Page, state: string) {

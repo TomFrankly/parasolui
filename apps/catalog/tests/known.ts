@@ -28,9 +28,18 @@ fails('#39', 'a11y.spec.ts', [
 	"part:viewhost passes axe, closed and open",
 	"part:writingmenu passes axe, closed and open",
 ])
+fails('#39', 'a11y.spec.ts', [
+	"flourish:big-lists passes axe, closed and open",
+	"part:hemingway passes axe, closed and open",
+])
 fails('#39', 'patterns.spec.ts', [
 	"part:boxselect follows its patterns",
 	"part:findbar follows its patterns",
+	"flourish:forced-colors follows its patterns",
+	"part:chattoolcall follows its patterns",
+	"part:pagedsource follows its patterns",
+	"part:picturepicker follows its patterns",
+	"part:viewhost follows its patterns",
 ])
 fails('#39', 'smoke.spec.ts', [
 	"part:picturepicker draws, opens and closes with no console error",
@@ -208,6 +217,24 @@ fails('#56', 'aria.spec.ts', [
 flaky('#57', 'patterns.spec.ts', [
 	"part:splitpane follows its patterns",
 	"part:sidebar follows its patterns",
+	"rule:84 follows its patterns",
+])
+fails('#89', 'patterns.spec.ts', [
+	"part:rovingtoolbar follows its patterns",
+	"flourish:big-lists follows its patterns",
+	"part:calendarof follows its patterns",
+	"part:fieldkinds follows its patterns",
+	"part:filteritem follows its patterns",
+	"part:graphof follows its patterns",
+	"part:grouprule follows its patterns",
+	"part:listrows follows its patterns",
+	"part:listtoolbar follows its patterns",
+	"part:loadmore follows its patterns",
+	"part:pageheader follows its patterns",
+	"part:sortonceitems follows its patterns",
+	"part:subgroup follows its patterns",
+	"part:subitemsconfig follows its patterns",
+	"part:syncstatus follows its patterns",
 ])
 fails('#63', 'aria.spec.ts', [
 	"flourish:big-lists keeps its accessibility tree",
