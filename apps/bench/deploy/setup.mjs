@@ -1,23 +1,32 @@
-// One-time setup of the data host, from site.json: makes the R2 bucket (if it isn't there), sets its
-// CORS rules to the app's origin, and connects the data host to it. Run it again after changing
-// site.json's host or data host. It never deletes anything.
+// One-time setup of the data host, from site.json: makes the R2 bucket, sets its CORS rules to the
+// app's origin (replacing any rules the bucket had), and connects the data host to it, which makes
+// the bucket's contents public at that host. Run it again with --existing after changing site.json's
+// host.
 //
-//   CLOUDFLARE_ZONE_ID=<the zone's id> node apps/bench/deploy/setup.mjs [--dry-run]
+//   CLOUDFLARE_ZONE_ID=<the zone's id> node apps/bench/deploy/setup.mjs [--dry-run] [--existing]
 //
-// The zone id is on the zone's Overview page in the Cloudflare dashboard. Keep it out of the repo.
+// If the bucket already exists, it stops and shows the bucket's CORS rules and domains: a typo or
+// a copied site.json could name a private bucket. Pass --existing to set up that bucket anyway.
+// It deletes no bucket and no object. The zone id is on the zone's Overview page in the Cloudflare
+// dashboard. Keep it out of the repo.
 import { spawn } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { HERE, corsRules, readSite, redact } from './site.mjs'
 
 const site = readSite()
 const dryRun = process.argv.includes('--dry-run')
+const existing = process.argv.includes('--existing')
 const bin = join(HERE, 'node_modules/.bin/wrangler')
+if (!existsSync(bin)) {
+	console.error('Wrangler isn’t installed here: run `npm ci --ignore-scripts` in apps/bench/deploy')
+	process.exit(2)
+}
 
-/** Runs Wrangler where you can answer it: it asks before it connects a domain. */
-function wrangler(args, { quiet = false } = {}) {
-	if (dryRun && !quiet) {
+/** Runs Wrangler where you can answer it: it asks before it connects a domain. `read` runs even in a dry run. */
+function wrangler(args, { quiet = false, read = false } = {}) {
+	if (dryRun && !read) {
 		console.log(`would run: wrangler ${args.join(' ').replace(/--zone-id \S+/, '--zone-id <zone>')}`)
 		return Promise.resolve(0)
 	}
@@ -35,7 +44,15 @@ if (!zone && !dryRun) {
 }
 
 const bucket = site.data.bucket
-const exists = (await wrangler(['r2', 'bucket', 'info', bucket], { quiet: true })) === 0
+const exists = (await wrangler(['r2', 'bucket', 'info', bucket], { quiet: true, read: true })) === 0
+if (exists && !existing) {
+	console.error(`The bucket ${bucket} already exists. Its CORS rules and custom domains now:`)
+	await wrangler(['r2', 'bucket', 'cors', 'list', bucket], { read: true })
+	await wrangler(['r2', 'bucket', 'domain', 'list', bucket], { read: true })
+	console.error(`\nSetting it up would replace those CORS rules and make its contents public at https://${site.data.host}/.`)
+	console.error('If that is the bucket you mean, run again with --existing. Otherwise fix data.bucket in site.json.')
+	process.exit(1)
+}
 if (!exists && (await wrangler(['r2', 'bucket', 'create', bucket])) !== 0) process.exit(1)
 
 const dir = mkdtempSync(join(tmpdir(), 'bench-cors-'))

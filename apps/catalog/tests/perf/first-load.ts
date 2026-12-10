@@ -166,7 +166,8 @@ export const resources = (page: Page) =>
 		}),
 	)
 
-type Entry = { name: string; responseEnd: number; encodedBodySize: number; decodedBodySize: number }
+/** `withHeaders`: the size came from sizer(), so it counts the response's headers too. */
+type Entry = { name: string; responseEnd: number; encodedBodySize: number; decodedBodySize: number; withHeaders?: boolean }
 
 /**
  * Resource Timing gives no sizes for a file from another host unless it sends Timing-Allow-Origin
@@ -188,14 +189,14 @@ export function sizer(cdp: CDPSession) {
 	return (entries: Entry[]): Entry[] =>
 		entries.map((e) => {
 			const seen = got.get(e.name)
-			return e.encodedBodySize || !seen ? e : { ...e, encodedBodySize: seen.sent, decodedBodySize: seen.unpacked }
+			return e.encodedBodySize || !seen ? e : { ...e, encodedBodySize: seen.sent, decodedBodySize: seen.unpacked, withHeaders: true }
 		})
 }
 
 /** Files the page fetched whose path (or whole address) passes `test`, and their bytes (as sent, and unpacked), from the Resource Timing entries that finished by `by` ms. */
 export function fetched(entries: Entry[], test: (path: string, url: string) => boolean, by = Infinity) {
 	const hits = entries.filter((e) => e.responseEnd <= by && test(new URL(e.name).pathname, e.name))
-	return { files: hits.length, bytes: hits.reduce((n, e) => n + e.encodedBodySize, 0), raw: hits.reduce((n, e) => n + e.decodedBodySize, 0) }
+	return { files: hits.length, bytes: hits.reduce((n, e) => n + e.encodedBodySize, 0), raw: hits.reduce((n, e) => n + e.decodedBodySize, 0), withHeaders: hits.filter((e) => e.withHeaders).length }
 }
 
 export const median = (all: number[]) => [...all].sort((a, b) => a - b)[all.length >> 1]

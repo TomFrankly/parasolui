@@ -4,7 +4,8 @@ How to put an app built on Parasol UI on the web as static files on Cloudflare: 
 and CSS as a Worker's static assets, its data and media in an R2 bucket on a host of its own, each
 file cached as long as it safely can be, text sent brotli-compressed, and deploys from CI that wait
 for your approval. Parasol Bench (`apps/bench`) is deployed this way, and its deploy folder,
-`apps/bench/deploy`, is the worked example: copy it and change `site.json`.
+`apps/bench/deploy`, is the worked example. To use it for another app, see
+[What to change for your app](#what-to-change-for-your-app).
 
 Static assets cost nothing on Workers' free plan. R2 storage is free up to 10 GB per account (all
 buckets together), and so are the first 1 million writes and 10 million reads each month; past that
@@ -87,8 +88,12 @@ file in the site's root says so:
   Cache-Control: no-cache
 ```
 
-`no-cache` means "ask each time": the browser sends the ETag it has and gets a 304 when nothing
-changed, so a deploy shows on the next visit. If two rules set the same header on a path, the
+`no-cache` means the browser may keep the page but must ask before it uses it again, so a deploy
+shows on the next visit. The pages are sent without an `ETag` or `Last-Modified`, though, so the
+browser has nothing to ask with: it downloads the page again on each visit (a few KB). Only the
+hashed files carry an ETag, and those are never asked about again anyway. A miss gets the 404 page
+with the host's own `public, max-age=0, must-revalidate`. Rules for `/index.html` or `/404.html`
+would never apply: those addresses redirect to the folder, so `_headers` names only the folders. If two rules set the same header on a path, the
 values are joined with a comma, so give each path one `Cache-Control`.
 
 ## 5. Compression
@@ -122,8 +127,10 @@ doesn't count against the asset limits, a deploy never re-sends it, and its cach
 - **CORS.** The app fetches from another host, so the bucket allows the app's origin to `GET` and
   `HEAD` (and send `Range`, for video). Pictures in `<img>` don't need it; `fetch` does.
 
-For the bench, once (`setup.mjs` makes the bucket if it's missing, sets its CORS rules and connects
-the data host; Wrangler asks before it connects the domain):
+For the bench, once (`setup.mjs` makes the bucket, sets its CORS rules, replacing any it had, and
+connects the data host, which makes the bucket public there; Wrangler asks before it connects the
+domain). If the bucket already exists, `setup.mjs` stops and shows its CORS rules and domains, so a
+typo can't publish a private bucket; run it again with `--existing` if it is the one you mean:
 
 ```bash
 cd apps/bench/deploy
@@ -134,7 +141,9 @@ node upload-data.mjs <dataset folder>
 ```
 
 Each run of `upload-data.mjs` sends only what's missing, so an interrupted upload is finished by
-running it again.
+running it again. Its "already there" checks read through the data host, so before it sends
+anything it checks that the data host is connected to the bucket it writes to, and stops if not.
+Run one upload at a time.
 
 By default Cloudflare's edge doesn't cache `.json` and `.txt` files; the browser still does, by
 their `Cache-Control`. To cache them at the edge as well, add a Cache Rule for the data host in the
@@ -143,15 +152,21 @@ zone's Caching settings.
 ## 7. Deploy from CI, with approval
 
 `.github/workflows/deploy-bench.yml` runs on a push to `main` that changes the app or the packages,
-and on demand. It builds the site, deploys it with Wrangler, and runs `check.mjs`. It never uploads
-data. The job runs in a GitHub environment that waits for a maintainer's approval and holds the
-secrets, so a workflow on any other branch can't read them.
+and on demand, on `main` only. A `build` job with no secrets runs the tests, builds the site and
+passes it on as an artifact. A `deploy` job then installs only the deploy folder's lockfile
+(Wrangler, no install scripts), audits it, deploys the built site and runs `check.mjs`, so the
+token never shares a job with the rest of the toolchain. Neither uploads data. The deploy job runs
+in a GitHub environment that waits for a maintainer's approval and holds the secrets, so a workflow
+on any other branch can't read them.
 
 Set it up once:
 
-1. **An API token.** In the Cloudflare dashboard: My Profile, API Tokens, Create Token, the "Edit
-   Cloudflare Workers" template. Under Account Resources pick the account; under Zone Resources,
-   only the zone the host is in. Copy the token when it's shown.
+1. **An API token that can only deploy the Worker.** In the Cloudflare dashboard: My Profile, API
+   Tokens, Create Token, "Create Custom Token". Give it two permissions: Account · Workers Scripts
+   · Edit, and Zone · Workers Routes · Edit. Under Account Resources pick the account; under Zone
+   Resources, "Specific zone" and only the zone the host is in. Don't use the "Edit Cloudflare
+   Workers" template: it also lets the token edit R2, KV and Pages across the account, and CI never
+   touches them, so a leaked token could change or delete the data. Copy the token when it's shown.
 2. **The account id.** On the dashboard's Workers & Pages overview, or from `npx wrangler whoami`.
 3. **The environment.** In the repo on GitHub: Settings, Environments, New environment, named
    `bench-deploy`. Tick "Required reviewers" and add yourself. Under "Deployment branches and
@@ -163,6 +178,15 @@ Set it up once:
    gh secret set CLOUDFLARE_API_TOKEN --env bench-deploy --repo <owner>/<repo>
    gh secret set CLOUDFLARE_ACCOUNT_ID --env bench-deploy --repo <owner>/<repo>
    ```
+
+5. **Turn it on.** Only once the environment, its reviewers and its secrets exist, set the repo
+   variable that lets the deploy job run: `gh variable set BENCH_DEPLOY_READY --body true --repo
+   <owner>/<repo>`. Until then the workflow builds and skips the deploy. This order matters: a job
+   that names an environment that doesn't exist makes it, with no reviewers and no branch rule.
+
+The deploy folder's `package.json` overrides two of Wrangler's dependencies to versions without
+known advisories; the workflow's header says when each can go. The deploy job runs
+`npm audit --audit-level=high` on that lockfile and stops if one comes back.
 
 Never put a token or an account id in the repo, a workflow file or a log. Wrangler's error messages
 can include the account id; GitHub hides it in the job's log because it's a secret, and the upload
@@ -179,3 +203,21 @@ FIRST_LOAD_URL=https://parasolui.thomasjfrank.com/demo/ PORT=5391 npx playwright
 
 It builds and serves nothing then: it opens the address, and reads the data's sizes from what the
 browser received, from whatever host.
+
+## What to change for your app
+
+The deploy folder is written for the bench. To use it for another app:
+
+- **`site.json`:** the Worker's name, the host, the base path, the repo link, and the bucket, data
+  host and dataset folder (or drop `data` if the app has none).
+- **`build.mjs`:** it builds the folder above it (`APP`) and passes the base and data address in
+  `BENCH_BASE` and `BENCH_DATA_URL`. Point `APP` at your app and use the variables your app's Vite
+  config reads (step 1).
+- **`root/`:** the pages at the host's root (a placeholder and the 404 page) are Parasol's. Write
+  your own, or drop them if the app lives at `/`.
+- **`upload-data.mjs` and `check.mjs`:** they know the bench's data layout, a `manifest.json` that
+  lists each file with its path, size and SHA-256, plus `index.json` and the media list the
+  manifest names. Change `datasetFiles()` and `ENTRY_FILES` (in `site.mjs`) to your layout, and the
+  data checks in `check.mjs` to a file your app really fetches.
+- **The workflow:** copy `deploy-bench.yml`, and change its paths, its environment's name and its
+  readiness variable.

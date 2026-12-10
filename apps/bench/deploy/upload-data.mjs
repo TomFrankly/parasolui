@@ -2,7 +2,9 @@
 // (and its media list) before anything is sent; a file already on the data host at the same size
 // and content is skipped, and one that differs stops the upload, since a version never changes
 // once it's published (make a new version instead). The manifest and index go last, so a half-done
-// upload is never one the app can open. Nothing is ever deleted.
+// upload is never one the app can open. Nothing is ever deleted. It first checks that the data host
+// is connected to the bucket it writes to, since its checks read through that host. Run one upload
+// at a time: two at once could both find a file missing and both write it.
 //
 //   node apps/bench/deploy/upload-data.mjs <dataset folder> [--dry-run] [--jobs 8]
 //
@@ -10,6 +12,7 @@
 // bucket and its host. Wrangler must be logged in (`npx wrangler login`) or have
 // CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID set.
 import { spawn } from 'node:child_process'
+import { stripVTControlCharacters } from 'node:util'
 import { createHash, randomUUID } from 'node:crypto'
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -107,7 +110,7 @@ async function head(url) {
 
 function wrangler(args) {
 	const bin = join(HERE, 'node_modules/.bin/wrangler')
-	if (!existsSync(bin)) throw new Error('Wrangler isn’t installed here: run `npm ci` in apps/bench/deploy')
+	if (!existsSync(bin)) throw new Error('Wrangler isn’t installed here: run `npm ci --ignore-scripts` in apps/bench/deploy')
 	return new Promise((done, fail) => {
 		const child = spawn(bin, args, { cwd: HERE, stdio: ['ignore', 'pipe', 'pipe'] })
 		let out = ''
@@ -130,6 +133,17 @@ async function put(site, dir, path) {
 	}
 }
 
+/**
+ * Whether `wrangler r2 bucket domain list <bucket>`'s output has `host` connected and turned on.
+ * Each domain is a block of `label: value` lines, blocks separated by a blank line.
+ */
+export function servesHost(listing, host) {
+	return stripVTControlCharacters(String(listing))
+		.split(/\n\s*\n/)
+		.map((block) => Object.fromEntries([...block.matchAll(/^\s*([a-z_]+):\s*(.*?)\s*$/gm)].map((m) => [m[1], m[2]])))
+		.some((d) => d.domain === host && d.enabled === 'Yes')
+}
+
 const mib = (n) => `${(n / 1024 / 1024).toLocaleString('en-US', { maximumFractionDigits: 1 })} MiB`
 
 export async function upload(dir, { site = readSite(), dryRun = false, jobs = 8, log = console.log } = {}) {
@@ -150,7 +164,13 @@ export async function upload(dir, { site = readSite(), dryRun = false, jobs = 8,
 	if (problems.length) throw new Error(`${dir} doesn’t match its manifest:\n  ${problems.sort().slice(0, 20).join('\n  ')}${problems.length > 20 ? `\n  … ${problems.length - 20} more` : ''}`)
 	log(`Checked ${entries.length} files against the manifest`)
 
-	// 2. What the data host has already.
+	// 2. The data host serves this bucket: what it says is "already there" is then what the bucket has.
+	// Without this, a host serving another bucket (or none) would answer 404 for every file, and the
+	// upload would write over whatever the named bucket holds at those keys.
+	const listing = await wrangler(['r2', 'bucket', 'domain', 'list', site.data.bucket])
+	if (!servesHost(listing, site.data.host)) throw new Error(`${site.data.host} isn’t connected to the bucket ${site.data.bucket} (or isn’t turned on), so the upload can’t tell what the bucket already holds. Run setup.mjs, or fix site.json.`)
+
+	// 3. What the data host has already.
 	const todo = []
 	const conflicts = []
 	await pool(entries, 32, async (e) => {
@@ -163,7 +183,7 @@ export async function upload(dir, { site = readSite(), dryRun = false, jobs = 8,
 	log(`${entries.length - todo.length} already there; ${todo.length} to upload (${mib(bytes)})`)
 	if (dryRun || !todo.length) return { uploaded: dryRun ? [] : todo, skipped: entries.length - todo.length, bytes: dryRun ? 0 : bytes }
 
-	// 3. Upload: the manifest and index last.
+	// 4. Upload: the manifest and index last.
 	const last = todo.filter((p) => ENTRY_FILES.includes(p)).sort((a, b) => (a === 'manifest.json') - (b === 'manifest.json'))
 	const first = todo.filter((p) => !ENTRY_FILES.includes(p))
 	let done = 0
@@ -174,7 +194,7 @@ export async function upload(dir, { site = readSite(), dryRun = false, jobs = 8,
 	await pool(first, jobs, each)
 	for (const p of last) await each(p)
 
-	// 4. Every file sent is on the data host, whole.
+	// 5. Every file sent is on the data host, whole.
 	const wrong = []
 	await pool(todo, 32, async (p) => {
 		if (plan(local.get(p), await head(`${base}/${p}`)) !== 'skip') wrong.push(p)

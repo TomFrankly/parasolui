@@ -71,7 +71,10 @@ export function wranglerConfig(site) {
  * deploy shows on the next visit. Each path gets one Cache-Control (two would be joined).
  */
 export function headersFile(site) {
-	const pages = [...new Set(['/', '/index.html', '/404.html', site.base, `${site.base}index.html`])]
+	// Only the folder addresses: auto-trailing-slash answers `/index.html`, `/404.html` and the like
+	// with a redirect, so a rule for them would never apply. The 404 page keeps the host's default
+	// (max-age=0, must-revalidate).
+	const pages = [...new Set(['/', site.base])]
 	// The root pages' own hashed files, when the app isn't at the root.
 	const hashed = [...new Set([`${site.base}assets/*`, '/assets/*'])]
 	return [

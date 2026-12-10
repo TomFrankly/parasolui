@@ -1,11 +1,11 @@
 // @vitest-environment node
 import { createHash } from 'node:crypto'
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import { expect, test } from 'vitest'
 import { IMMUTABLE, REVALIDATE, appUrl, checkSite, corsRules, dataCacheControl, dataUrl, headersFile, readSite, redact, wranglerConfig } from './site.mjs'
-import { datasetFiles, digests, localProblem, plan, pool } from './upload-data.mjs'
+import { datasetFiles, digests, localProblem, plan, pool, servesHost } from './upload-data.mjs'
 
 const site = checkSite({ worker: 'app', host: 'kit.example.com', base: '/demo/', repo: 'https://example.com/repo', data: { bucket: 'app-data', host: 'data.kit.example.com', dataset: 'v2' } })
 
@@ -44,7 +44,9 @@ test('hashed files are cached for good, pages revalidate, and no path gets two C
 		else rules.get(path)!.push(line.trim())
 	}
 	expect(rules.get('/demo/assets/*')).toEqual([`Cache-Control: ${IMMUTABLE}`])
-	for (const page of ['/', '/demo/', '/demo/index.html']) expect(rules.get(page)).toEqual([`Cache-Control: ${REVALIDATE}`])
+	for (const page of ['/', '/demo/']) expect(rules.get(page)).toEqual([`Cache-Control: ${REVALIDATE}`])
+	// The host redirects these, so a rule for them would never apply.
+	for (const never of ['/index.html', '/404.html', '/demo/index.html']) expect(rules.has(never)).toBe(false)
 	expect(rules.get('/*')!.some((h) => h.startsWith('Cache-Control'))).toBe(false)
 	// The app at the root: its pages and assets, once each.
 	const root = headersFile(checkSite({ ...site, base: '/' }))
@@ -125,4 +127,48 @@ test('the pool runs every item, a few at a time, and reports the first failure',
 
 test('ids are taken out of Wrangler’s output before it’s printed', () => {
 	expect(redact('/accounts/0123456789abcdef0123456789abcdef/workers')).toBe('/accounts/<id>/workers')
+})
+
+test('the upload goes ahead only when the data host is connected to the bucket, and turned on', () => {
+	const listing = `Listing custom domains connected to bucket 'app-data'...
+domain:           other.example.com
+enabled:          Yes
+ownership_status: active
+
+domain:           data.kit.example.com
+enabled:          Yes
+ownership_status: active
+ssl_status:       active`
+	expect(servesHost(listing, 'data.kit.example.com')).toBe(true)
+	expect(servesHost(listing, 'kit.example.com')).toBe(false)
+	expect(servesHost(listing.replace(/(kit\.example\.com\nenabled:\s+)Yes/, '$1No'), 'data.kit.example.com')).toBe(false)
+	expect(servesHost(`domain:\x1b[37m\x1b[39m   \x1b[90mdata.kit.example.com\x1b[39m\nenabled:  \x1b[90mYes\x1b[39m`, 'data.kit.example.com')).toBe(true)
+	expect(servesHost('There are no custom domains connected to this bucket.', 'data.kit.example.com')).toBe(false)
+})
+
+/** Every package.json in the repo outside node_modules, as paths from the repo's root. */
+function packageFiles(dir: string, root = dir): string[] {
+	return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+		if (e.isDirectory()) return ['node_modules', '.git', '.claude', 'dist', 'out'].includes(e.name) ? [] : packageFiles(join(dir, e.name), root)
+		return e.name === 'package.json' ? [relative(root, join(dir, e.name))] : []
+	})
+}
+
+test('every npm project in the repo pins exact versions and runs no install scripts', () => {
+	const root = join(import.meta.dirname, '../../..')
+	const workspaces: string[] = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).workspaces
+	const inWorkspace = (dir: string) => workspaces.some((w) => new RegExp(`^${w.replace('*', '[^/]+')}$`).test(dir))
+	// A package.json outside the root's workspaces is its own project: the root .npmrc doesn't reach it.
+	const projects = packageFiles(root)
+		.map((p) => p.replace(/\/?package\.json$/, ''))
+		.filter((dir) => dir === '' || !inWorkspace(dir))
+		// Test fixtures that are data, not projects anyone installs.
+		.filter((dir) => !/(^|\/)(fixtures?|__fixtures__)(\/|$)/.test(dir))
+	expect(projects).toContain('apps/bench/deploy')
+	for (const dir of projects) {
+		const npmrc = join(root, dir, '.npmrc')
+		expect(existsSync(npmrc), `${dir || '.'}/.npmrc`).toBe(true)
+		const settings = readFileSync(npmrc, 'utf8')
+		for (const line of ['save-exact=true', 'ignore-scripts=true', 'engine-strict=true']) expect(settings, `${dir || '.'}/.npmrc: ${line}`).toMatch(new RegExp(`^${line}$`, 'm'))
+	}
 })

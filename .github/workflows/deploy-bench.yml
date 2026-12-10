@@ -1,12 +1,24 @@
 # Deploys Parasol Bench (apps/bench) to Cloudflare on a push to main that changes it or the packages
-# it's built from, and on demand from the Actions tab. The job runs in the `bench-deploy`
-# environment, which waits for a maintainer's approval and holds the two secrets it needs:
-# CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (docs/deploy-static-app.md says how to make them).
-# There is no token in the repo.
-# It builds the site from apps/bench/deploy/site.json (the app under its base path, and the root
-# pages) and uploads it as static assets; Wrangler sends only files the Worker doesn't have yet. It
-# never uploads data: a dataset version goes to R2 once, by hand (apps/bench/deploy/upload-data.mjs).
-# Then it checks the live site with real requests (apps/bench/deploy/check.mjs).
+# it's built from, and on demand from the Actions tab (main only). Two jobs:
+#   - build: no secrets. Installs the repo, runs the bench's tests, builds the site from
+#     apps/bench/deploy/site.json (the app under its base path, and the root pages) and passes it on
+#     as an artifact.
+#   - deploy: in the `bench-deploy` environment, which waits for a maintainer's approval and holds
+#     the two secrets, CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID. It installs only the deploy
+#     folder's lockfile (pinned Wrangler, no install scripts), audits it, uploads the built site with
+#     Wrangler and checks the live site with real requests.
+#     It runs only on main, and only once the repo variable BENCH_DEPLOY_READY is `true`: set it
+#     after the environment, its reviewers and its secrets exist (docs/deploy-static-app.md). Until
+#     then it's skipped, so GitHub never makes the environment on its own, without reviewers.
+# Neither job uploads data: a dataset version goes to R2 once, by hand
+# (apps/bench/deploy/upload-data.mjs). There is no token in the repo.
+#
+# The deploy folder's package.json overrides two of Wrangler's dependencies, for advisories:
+#   - ws 8.23.1: miniflare pins ws 8.21.0 (GHSA-37g9-w4hg-h9qr). Drop it once the pinned Wrangler's
+#     miniflare depends on ws 8.23.0 or later.
+#   - form-data 4.0.6: drop it once Wrangler's tree resolves a patched form-data (4.0.6 or later)
+#     without the override, from a release at least 7 days old.
+# `npm audit --audit-level=high` below fails the deploy if either comes back.
 name: Deploy bench
 on:
   push:
@@ -24,11 +36,11 @@ concurrency:
   group: deploy-bench
   cancel-in-progress: false
 jobs:
-  deploy:
+  build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    environment:
-      name: bench-deploy
+    outputs:
       url: ${{ steps.build.outputs.url }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -39,11 +51,6 @@ jobs:
           node-version-file: .nvmrc
       - run: npm ci --ignore-scripts --no-fund
       - run: npm audit signatures
-      - name: Wrangler (apps/bench/deploy has its own lockfile)
-        working-directory: apps/bench/deploy
-        run: |
-          npm ci --ignore-scripts --no-fund
-          npm audit signatures
       - name: The bench's and the deploy's tests
         run: npx vitest run apps/bench
       - id: build
@@ -52,13 +59,48 @@ jobs:
         run: |
           node build.mjs
           echo "url=$(node --input-type=module -e "import { appUrl, readSite } from './site.mjs'; console.log(appUrl(readSite()))")" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bench-site
+          path: apps/bench/deploy/out
+          if-no-files-found: error
+          retention-days: 7
+      - name: Say why there's no deploy
+        if: vars.BENCH_DEPLOY_READY != 'true'
+        run: echo "::notice::Built, not deployed. Set the repo variable BENCH_DEPLOY_READY to true once the bench-deploy environment, its reviewers and its secrets exist (docs/deploy-static-app.md)."
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main' && vars.BENCH_DEPLOY_READY == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: bench-deploy
+      url: ${{ needs.build.outputs.url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: apps/bench/deploy
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Wrangler only (the deploy folder's own lockfile and .npmrc)
+        working-directory: apps/bench/deploy
+        run: |
+          npm ci --ignore-scripts --no-fund
+          npm audit signatures
+          npm audit --audit-level=high
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bench-site
+          path: apps/bench/deploy/out
       - name: Deploy
         working-directory: apps/bench/deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           WRANGLER_SEND_METRICS: 'false'
-        run: npx wrangler deploy --config out/wrangler.json
+        run: npx --no-install wrangler deploy --config out/wrangler.json
       - name: Check the live site (caching, compression, CORS)
         working-directory: apps/bench/deploy
         run: node check.mjs

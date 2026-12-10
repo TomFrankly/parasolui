@@ -142,7 +142,7 @@ test.describe('the bench’s first load', () => {
 		}
 		const budget = FIRST_LOAD[dataset]
 		const each = (f: (r: Run) => number) => `runs: ${runs.map((r) => ms(f(r))).join(', ')}`
-		const files = (f: ReturnType<typeof fetched>) => `${f.files} files, ${kb(f.raw)} unpacked`
+		const files = (f: ReturnType<typeof fetched>) => `${f.files} files, ${kb(f.raw)} unpacked${f.withHeaders ? `; ${f.withHeaders} from another host counted with their response headers` : ''}`
 		const limit = (n: number | undefined, as: (n: number) => string) => (n === undefined ? '–' : as(n))
 		report(
 			`Bench first load${LIVE ? ` at ${LIVE}` : ''}: ${dataset}, ${SLOW.downMbps} Mbps, ${SLOW.rttMs} ms RTT, CPU ${SLOW.cpu}x slower (median of ${RUNS})`,
