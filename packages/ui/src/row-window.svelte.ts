@@ -3,7 +3,9 @@
  * (rows, and group headers between them), each with a key; the window says which of them to draw
  * and how tall the gaps above and below are, from each item's measured height (an estimate until
  * it has been drawn once). Under `threshold` items every item draws, so a short view is plain DOM
- * (find-in-page, no spacers).
+ * (find-in-page, no spacers), except while `windowed` gives true: a list still filling in parts
+ * draws only what's near the screen whatever its count, as each part would otherwise draw (and
+ * repaint) every item.
  *
  *   const win = new RowWindow(() => items, (it) => (it.kind === 'row' ? rowH : 40))
  *   <div {@attach win.scroller}> … <div {@attach win.body}>
@@ -89,6 +91,7 @@ export class RowWindow<T extends { key: string }> {
 	#positional: (() => Positional<T> | null) | null = null
 	#anchor = false
 	#fixed: () => boolean = () => false
+	#windowed: () => boolean = () => false
 
 	scrollTop = $state(0)
 	viewH = $state(0)
@@ -120,7 +123,7 @@ export class RowWindow<T extends { key: string }> {
 	constructor(
 		items: () => T[],
 		estimate: (item: T) => number,
-		opts: { threshold?: number; overscan?: number; pins?: () => (string | null | undefined)[]; /** Positional mode while it gives a list (see above); `items` is then not read. */ positional?: () => Positional<T> | null; /** Keeps the drawn items in place itself (see above). */ anchor?: boolean; /** Fixed heights while it gives true (see above). */ fixed?: () => boolean } = {},
+		opts: { threshold?: number; overscan?: number; pins?: () => (string | null | undefined)[]; /** Positional mode while it gives a list (see above); `items` is then not read. */ positional?: () => Positional<T> | null; /** Keeps the drawn items in place itself (see above). */ anchor?: boolean; /** Fixed heights while it gives true (see above). */ fixed?: () => boolean; /** Only the items near the screen, whatever their count, while it gives true (see above). */ windowed?: () => boolean } = {},
 	) {
 		this.#items = items
 		this.#estimate = estimate
@@ -130,6 +133,7 @@ export class RowWindow<T extends { key: string }> {
 		this.#positional = opts.positional ?? null
 		this.#anchor = opts.anchor ?? false
 		this.#fixed = opts.fixed ?? (() => false)
+		this.#windowed = opts.windowed ?? (() => false)
 	}
 
 	/** Whether every item is exactly its estimate, so nothing is measured (see above). */
@@ -155,7 +159,7 @@ export class RowWindow<T extends { key: string }> {
 	keyIndex(key: string): number {
 		return this.#pos ? this.#pos.indexOf(key) : (this.index.get(key) ?? -1)
 	}
-	on = $derived(this.count > this.threshold)
+	on = $derived(this.count > this.threshold || this.#windowed())
 
 	/** Each item's estimate, worked out again only when the items (or what the estimate reads) change. */
 	#est = $derived.by(() => {
@@ -507,13 +511,16 @@ export class RowWindow<T extends { key: string }> {
 	/**
 	 * The item at the top of the screen, by key, and how far into it the screen starts: what
 	 * `toKey` puts back once the list has changed under it (rows sorted in above the screen).
-	 * Null at the very top, where new rows above should show.
+	 * `under` is how much of the top the layout covers (a sticky header): the item is the first
+	 * one seen below it, and `into` is negative when the screen starts above that item. Null at the
+	 * very top, where new rows above should show.
 	 */
-	topKey(): { key: string; into: number } | null {
+	topKey(under = 0): { key: string; into: number } | null {
 		const s = this.scrollTop - this.origin
 		if (s <= 0 || !this.count) return null
-		const i = this.indexAt(this.scrollTop)
-		return { key: this.at(i).key, into: this.#virtual(s) - this.#geo.off(i) }
+		const v = this.#virtual(s)
+		const i = Math.min(this.count - 1, Math.max(0, this.#geo.find(v + under) - 1))
+		return { key: this.at(i).key, into: v - this.#geo.off(i) }
 	}
 
 	/** Scrolls so the item `key` is where `topKey` found it, if it's moved; the list's own scroll otherwise stays. */
@@ -552,7 +559,8 @@ export class RowWindow<T extends { key: string }> {
 			}
 			if (this.#anchor) this.#scrolledPast()
 		}
-		read()
+		// Untracked: what it reads changes with every scroll and part, and this runs again only when `fixed` changes.
+		untrack(read)
 		// Read here, so this runs again when `fixed` changes.
 		const fixed = this.fixed
 		el.style.overflowAnchor = this.#anchor || fixed ? 'none' : ''

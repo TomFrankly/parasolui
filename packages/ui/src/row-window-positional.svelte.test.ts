@@ -1,6 +1,7 @@
 // RowWindow's positional mode (a list known by count, `at(i)` and `indexOf`, never as an array):
 // the same items drawn, at the same heights, as the itemized mode over the same list; and a list
 // taller than MAX_SCROLL drawn MAX_SCROLL tall, its scroll position scaled to the whole.
+import { flushSync } from 'svelte'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MAX_SCROLL, RowWindow } from './row-window.svelte'
 
@@ -108,5 +109,53 @@ describe('RowWindow positional mode', () => {
 			return w.visible.length
 		}
 		expect(at(5_000_000)).toBe(at(5_000))
+	})
+
+	it('holds the first row seen below a header, not the one behind it, as rows are sorted in just after that one', () => {
+		setup()
+		let order = $state(Array.from({ length: 1000 }, (_, i) => `k${i}`))
+		const w = new RowWindow<It>(() => [], () => 20, { positional: () => ({ count: order.length, at: (i) => ({ key: order[i] }), indexOf: (k) => order.indexOf(k), estimate: 20 }) })
+		const el = document.createElement('div')
+		w.scroller(el)
+		// A 40 px header over the top: the body starts 40 px into the scroller's content.
+		w.origin = 40
+		el.scrollTop = w.scrollTop = 40 + 2000
+		// Item 100 is behind the header; 102 is the first seen.
+		const top = w.topKey(40)!
+		expect(top).toEqual({ key: 'k102', into: -40 })
+		// Five rows sorted in after item 100, out of sight: put back, 102 is still the first seen.
+		order = [...order.slice(0, 101), 'n0', 'n1', 'n2', 'n3', 'n4', ...order.slice(101)]
+		w.toKey(top.key, top.into)
+		expect(el.scrollTop).toBe(40 + 107 * 20 - 40)
+		expect(w.topKey(40)!.key).toBe('k102')
+	})
+
+	it('attaches to the scroller once, however often the list scrolls or grows', () => {
+		setup()
+		let n = $state(1000)
+		const w = new RowWindow<It>(() => [], () => 20, { positional: () => positional(n), anchor: true })
+		const el = document.createElement('div')
+		const listen = vi.spyOn(el, 'addEventListener')
+		const stop = $effect.root(() => {
+			$effect(() => w.scroller(el))
+		})
+		flushSync()
+		// Rows on the screen measured taller than their estimate: the window holds them in place.
+		w.viewH = 600
+		el.scrollTop = 6000
+		el.dispatchEvent(new Event('scroll'))
+		const { start, end } = w.range
+		const drawn = Array.from({ length: end - start }, (_, k) => ({ el: document.createElement('div'), key: `k${start + k}` }))
+		for (const d of drawn) w.measure(d.key)(d.el)
+		fire(drawn.map((d) => ({ el: d.el, h: 30 })))
+		flushSync()
+		for (let k = 1; k <= 5; k++) {
+			el.scrollTop = 6000 + k * 50
+			el.dispatchEvent(new Event('scroll'))
+			n += 500
+			flushSync()
+		}
+		expect(listen).toHaveBeenCalledTimes(1)
+		stop()
 	})
 })

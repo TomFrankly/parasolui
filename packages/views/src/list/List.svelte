@@ -158,7 +158,7 @@
 	const win = new RowWindow(
 		() => flat.items,
 		(it) => (it.kind === 'row' ? rowEstimate() : 36),
-		{ positional: () => (positional ? { count: vm.order.length, at: itemAt, indexOf: (key: string) => vm.order.indexOf(key.slice(1)), estimate: rowEstimate() } : null) },
+		{ positional: () => (positional ? { count: vm.order.length, at: itemAt, indexOf: (key: string) => vm.order.indexOf(key.slice(1)), estimate: rowEstimate() } : null), windowed: () => vm.filling },
 	)
 	holdTopWhileFilling(() => vm, win)
 	// A server-paged source (sources/paged) fetches the rows near the screen. It never groups, so

@@ -214,9 +214,12 @@
 			pins: () => (!vm.sel.editing ? [] : positional ? [vm.sel.editing.row] : items.flatMap((it) => (it.kind === 'row' && it.id === vm.sel.editing?.row ? [it.key] : []))),
 			positional: () => (positional ? { count: vm.order.length, at: itemAt, indexOf: (key: string) => vm.order.indexOf(key), estimate: rowH + 1 } : null),
 			anchor: true,
+			// Each part would otherwise draw and repaint every row of a short table (a search's first matches).
+			windowed: () => vm.filling,
 		},
 	)
-	holdTopWhileFilling(() => vm, win)
+	// Everything above the body (the header) stays stuck over the top of the screen.
+	holdTopWhileFilling(() => vm, win, () => win.origin)
 	/**
 	 * With fixed heights the drawn rows' edges are known, so they hold still (sticky) once a scroll
 	 * has moved them HOLD_SLACK past where they were drawn, until the frame that draws the rows for
@@ -242,7 +245,8 @@
 	const FULL_MS = 5
 	let fullTick = $state(0)
 	let fullNow = new Set<string>()
-	let perRow = 1.5
+	// The first batch is one row: the full row's code runs for the first time, and costs the most.
+	let perRow = FULL_MS
 	let fullFrame = 0
 	let fullSeen = 0
 	let fullTop = 0
@@ -281,7 +285,7 @@
 		// two coming in, so a frame never pays for two batches.
 		const tick = fullTick !== fullSeen
 		fullSeen = fullTick
-		const budget = tick ? Math.max(2, Math.floor(FULL_MS / perRow)) : want.length <= 3 || !(positional || filling) ? want.length : 0
+		const budget = tick ? Math.max(fullNow.size ? 2 : 1, Math.floor(FULL_MS / perRow)) : want.length <= 3 || !(positional || filling) ? want.length : 0
 		for (const w of want.slice(0, budget)) keep.add(w.id)
 		fullLeft = want.length > budget
 		// The same set while nothing changes, so a scroll inside the drawn rows wakes no row.
@@ -294,7 +298,13 @@
 		if (!f) return
 		const left = win.visible.filter((it) => it.kind === 'row' && !vm.isPending(it.id) && !f.has(it.id)).length - fullFar
 		if (left <= 0 || fullFrame) return
-		fullFrame = requestAnimationFrame(() => {
+		fullFrame = requestAnimationFrame(function up() {
+			// A part went in since the last frame: drawing it is this frame's work, the rest wait for one without.
+			if (vm.filling && parted) {
+				parted = false
+				fullFrame = requestAnimationFrame(up)
+				return
+			}
 			fullFrame = 0
 			const before = fullNow.size
 			const t0 = performance.now()
@@ -305,6 +315,11 @@
 		})
 	})
 	$effect(() => () => cancelAnimationFrame(fullFrame))
+	let parted = false
+	$effect.pre(() => {
+		void vm.order
+		parted = true
+	})
 	/** A light row's cells' classes, one string a column (a class directive each costs an effect a cell). */
 	const lightClass = $derived(shape.map((c) => ['dv-cell dv-light-cell', c.frozen && 'dv-sticky', c.lastFrozen && 'lastfrozen', c.end && 'end', c.wrap && 'wrap', c.field.primary && 'primary'].filter(Boolean).join(' ')))
 	/** A light row drawn once, hidden, in Svelte (so its cells carry the table's style); each light

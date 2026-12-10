@@ -1,13 +1,14 @@
 /**
  * 100,000 rows loaded in parts (loadRows from @parasolui/views/load-rows) into a table, in a
- * production build of a small app (perf/entry-apps/rows) on a 4x slower CPU (perf/first-load.ts SLOW): the file is read and parsed in a
- * worker, and each part goes in and is drawn inside a frame. From the first rows drawn until the
- * last part is in, no main-thread task may pass 50 ms (a long task, which holds up a key press or a
- * scroll): unsorted, sorted by a date (few values) or a name (one a row), searched, and sorted and
- * scrolled down. It prints the long tasks, the first rows' time and the whole load's. The tasks
- * before the first rows (the app starting, the first part and its first drawing) are printed
- * apart and not held to it: they're the page loading, as with any first load (first-load.spec.ts).
- * The `load` project runs these nightly and with `full-e2e`, not on every PR.
+ * production build of a small app (perf/entry-apps/rows) on a 4x slower CPU (perf/first-load.ts
+ * SLOW): the file is read and parsed in a worker, and each part goes in and is drawn inside a
+ * frame. From the first rows drawn until the last part is in, no main-thread task may pass 50 ms (a
+ * long task, which holds up a key press or a scroll): unsorted, sorted by a date (few values) or a
+ * name (one a row), searched, and sorted and scrolled down, with the rest arriving all together or
+ * slowly once the test lets them in. It prints the long tasks, the first rows' time and the whole
+ * load's. The tasks before the first rows (the app starting, the first part and its first drawing)
+ * are printed apart and not held to it: they're the page loading, as with any first load
+ * (first-load.spec.ts). The `load` project runs these nightly and with `full-e2e`, not on every PR.
  */
 import { expect, test } from '@playwright/test'
 import { mkdtempSync, writeFileSync } from 'node:fs'
@@ -64,12 +65,16 @@ test.describe.configure({ mode: 'serial' })
 
 let dist = ''
 let data = ''
+/** The whole rows in the first of the paced file's 40 pieces: those in before the test lets the rest in. */
+let firstPiece = 0
 let site: Awaited<ReturnType<typeof serve>>
 test.beforeAll(async () => {
 	test.setTimeout(240_000)
 	dist = await buildApp(APPS, 'rows.html')
 	data = mkdtempSync(join(tmpdir(), 'parasol-rows-'))
-	writeFileSync(join(data, 'works.ndjson'), ndjson(ROWS))
+	const file = Buffer.from(ndjson(ROWS))
+	writeFileSync(join(data, 'works.ndjson'), file)
+	firstPiece = file.subarray(0, Math.ceil(file.length / 40)).toString().split('\n').length - 1
 	site = await serve(dist, data)
 })
 test.afterAll(async () => {
@@ -111,38 +116,53 @@ for (const [what, query] of VIEWS) {
 	})
 }
 
-test('rows sorted in above the screen leave the rows on it where they are, with no long task', async ({ page }) => {
-	test.setTimeout(120_000)
-	await page.addInitScript(probe)
-	await throttle(page)
-	await page.goto(`${site.url}rows.html?src=/data/works.ndjson&total=${ROWS}&sort=-seen`)
-	await expect(page.getByTestId('view-progress')).toBeVisible({ timeout: 30_000 })
-	const middle = () => page.evaluate(() => document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('[data-row-id]')?.getAttribute('data-row-id'))
-	// Scrolled a little way down the rows in so far (at the very top, rows sorted in above show).
-	await expect(page.locator('[data-row-id]').first()).toBeVisible()
-	const scroller = page.locator('.dv-scroll')
-	// The wheel scrolls smoothly, toward a place counted before the parts that come meanwhile: the
-	// rows are read once it ends, from when only the parts could move them.
-	await scroller.evaluate((el) => {
-		;(window as any).__wheeled = new Promise((done) => el.addEventListener('scrollend', () => done(true), { once: true }))
+/** How the rest of the rows arrive once the view is scrolled: all together (a part every frame), or in pieces 150 ms apart. */
+const PACES: [string, number][] = [
+	['fast', 0],
+	['slow', 150],
+]
+
+for (const [pace, gap] of PACES) {
+	test(`rows sorted in above the screen leave the first row seen where it is, with no long task: parts arriving ${pace}`, async ({ page }) => {
+		test.setTimeout(120_000)
+		await page.addInitScript(probe)
+		// The CPU slowed, the network not: the server paces the file itself, the first piece (2,500 rows) at once and the rest once scrolled.
+		const cdp = await throttle(page, false)
+		await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
+		const src = encodeURIComponent(`/data/works.ndjson?pieces=40&gap=${gap}`)
+		await page.goto(`${site.url}rows.html?src=${src}&total=${ROWS}&sort=-seen`)
+		await expect(page.getByTestId('view-progress')).toBeVisible({ timeout: 30_000 })
+		await expect(page.locator('[data-row-id]').first()).toBeVisible()
+		const scroller = page.locator('.dv-scroll')
+		// Every part of the first piece in, so none moves the rows while they're read.
+		await expect(page.getByTestId('view-progress')).toContainText(`${firstPiece.toLocaleString('en-US')} of`, { timeout: 30_000 })
+		await scroller.evaluate((el) => {
+			;(window as any).__wheeled = new Promise((done) => el.addEventListener('scrollend', () => done(true), { once: true }))
+		})
+		await page.mouse.move(640, 400)
+		await page.mouse.wheel(0, 3000)
+		await page.evaluate(() => (window as any).__wheeled)
+		// The first row seen below the header, and where it is. (Rows sorted in on the screen, below
+		// it, push the rest down, as they would anywhere: only those above are held off.)
+		const seen = () =>
+			scroller.evaluate((el) => {
+				const row = document.elementFromPoint(innerWidth / 2, el.querySelector('[role=row]')!.getBoundingClientRect().bottom + 2)?.closest('[data-row-id]')
+				return row ? `${row.getAttribute('data-row-id')} at ${Math.round(row.getBoundingClientRect().top)}` : null
+			})
+		const before = await seen()
+		expect(before).toBeTruthy()
+		const scrolled = await page.evaluate(() => performance.now())
+		site.release()
+		const loaded = await page.evaluate(() => (window as any).__loaded.then(() => performance.now()))
+		await expect(page.getByTestId('view-progress')).toHaveCount(0)
+		expect(await seen()).toBe(before)
+		const at = await page.evaluate(() => (window as any).__load as { firstRows: number; tasks: { start: number; duration: number }[] })
+		const during = at.tasks.filter((t) => t.start >= scrolled && t.start <= loaded)
+		report(`Loading ${ROWS.toLocaleString('en-US')} rows in parts, sorted by Seen, scrolled down, parts arriving ${pace} (4x CPU)`, ['What', 'Took'], [
+			['Rows let in at', ms(scrolled)],
+			['Last part in', ms(loaded)],
+			['Long tasks once scrolled', during.map((t) => ms(t.duration)).join(', ') || 'none'],
+		])
+		expect(during.filter((t) => t.duration > LONG_MS)).toEqual([])
 	})
-	await page.mouse.move(640, 400)
-	await page.mouse.wheel(0, 3000)
-	await page.evaluate(() => (window as any).__wheeled)
-	await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
-	const before = await middle()
-	expect(before).toBeTruthy()
-	const scrolled = await page.evaluate(() => performance.now())
-	const loaded = await page.evaluate(() => (window as any).__loaded.then(() => performance.now()))
-	await expect(page.getByTestId('view-progress')).toHaveCount(0)
-	expect(await middle()).toBe(before)
-	const at = await page.evaluate(() => (window as any).__load as { firstRows: number; tasks: { start: number; duration: number }[] })
-	const during = at.tasks.filter((t) => t.start >= scrolled && t.start <= loaded)
-	report(`Loading ${ROWS.toLocaleString('en-US')} rows in parts, sorted by Seen, scrolled down (4x CPU)`, ['What', 'Took'], [
-		['First rows drawn', ms(at.firstRows)],
-		['Scrolled down at', ms(scrolled)],
-		['Last part in', ms(loaded)],
-		['Long tasks once scrolled', during.map((t) => ms(t.duration)).join(', ') || 'none'],
-	])
-	expect(during.filter((t) => t.duration > LONG_MS)).toEqual([])
-})
+}
