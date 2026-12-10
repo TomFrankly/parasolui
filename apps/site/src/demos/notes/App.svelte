@@ -46,6 +46,7 @@
 	import { Tabs, TabsList, TabsTrigger } from '@parasolui/ui/tabs'
 	import { FocusExitButton, focusWindow, writingModes } from '@parasolui/ui/writing'
 	import { EditableIcon, Icon, IconPicker } from '@parasolui/ui/icon-picker'
+	import { emoji, lucideIcons, recentIcons, setIconSources } from '@parasolui/ui/icon-value'
 	import type { IconValue } from '@parasolui/ui/icon-value'
 	import * as Popover from '@parasolui/ui/popover'
 	import type { Hue } from '@parasolui/tokens/hues'
@@ -581,6 +582,17 @@
 			window.removeEventListener('keydown', pageKey)
 		}
 	})
+
+	// The picker's icons come from the site's own copy of Lucide (its own chunk, loaded when the
+	// picker first shows), so searching doesn't depend on a third-party API.
+	setIconSources([
+		recentIcons,
+		lucideIcons(
+			() => import('@iconify-json/lucide/icons.json'),
+			() => import('@iconify-json/lucide/info.json'),
+		),
+		emoji(),
+	])
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->

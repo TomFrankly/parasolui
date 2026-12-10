@@ -9,8 +9,12 @@
 		"build": "vite build"
 	},
 	"dependencies": {
+		"@parasolui/editor": "*",
 		"@parasolui/tokens": "*",
 		"@parasolui/ui": "*",
 		"@parasolui/views": "*"
+	},
+	"devDependencies": {
+		"@iconify-json/lucide": "1.2.154"
 	}
 }
