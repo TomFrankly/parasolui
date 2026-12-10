@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { AddressInfo } from 'node:net'
 import { afterAll, beforeAll, expect, test } from 'vitest'
-import { benchData, checkFolder, serveFolder } from './bench-data.mjs'
+import { benchBase, benchData, benchDataPlugin, checkFolder, dataAddress, serveFolder } from './bench-data.mjs'
 
 const top = mkdtempSync(join(tmpdir(), 'bench-data-'))
 const dir = join(top, 'data')
@@ -44,6 +44,21 @@ test('BENCH_DATA_URL is an address, or a folder from where npm ran', () => {
 	expect(benchData({ BENCH_DATA_URL: 'https://cdn.example/bench/' })).toEqual({ url: 'https://cdn.example/bench' })
 	expect(benchData({ BENCH_DATA_URL: 'data', INIT_CWD: top })).toEqual({ dir })
 	expect(benchData({}).dir).toMatch(/apps[/\\]bench[/\\]data$/)
+})
+
+test('BENCH_BASE is the path the app is served under; unset, the build works from any folder', () => {
+	expect(benchBase({})).toBe('./')
+	expect(benchBase({ BENCH_BASE: '/demo/' })).toBe('/demo/')
+	expect(benchBase({ BENCH_BASE: '/a/b' })).toBe('/a/b/')
+	for (const bad of ['demo/', 'https://x.example/demo/', '/a/../b/', '/demo/?x', '/demo/#x']) expect(() => benchBase({ BENCH_BASE: bad })).toThrow(/BENCH_BASE/)
+})
+
+test('the data is fetched from BENCH_DATA_URL, else from the data folder under the base path', () => {
+	expect(dataAddress({})).toBe('./data')
+	expect(dataAddress({ BENCH_BASE: '/demo/' })).toBe('/demo/data')
+	expect(dataAddress({ BENCH_BASE: '/demo/', BENCH_DATA_URL: 'https://data.example/bench-v2/' })).toBe('https://data.example/bench-v2')
+	const plugin = benchDataPlugin({ BENCH_BASE: '/demo/', BENCH_DATA_URL: 'https://data.example/v2' })
+	expect(plugin.config()).toEqual({ base: '/demo/', define: { __BENCH_DATA__: '"https://data.example/v2"' } })
 })
 
 test('serves files in the folder, with ranges, and nothing outside it', async () => {

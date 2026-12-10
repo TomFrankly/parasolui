@@ -1,0 +1,119 @@
+// The deploy's one config, site.json, and everything made from it: the app's and the data's
+// addresses, the Wrangler config, the cache headers and the data host's CORS rules. Nothing else in
+// the deploy names a host or a path.
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+export const HERE = dirname(fileURLToPath(import.meta.url))
+
+/** Hashed build files and a frozen dataset's files never change at their address. */
+export const IMMUTABLE = 'public, max-age=31536000, immutable'
+/** index.html and a dataset's manifest and index: the browser asks each time whether they changed. */
+export const REVALIDATE = 'no-cache'
+/** The data files a browser always revalidates: what names every other file. */
+export const ENTRY_FILES = ['manifest.json', 'index.json']
+
+/** The Workers runtime version the site is deployed against (it runs no code of its own). */
+const COMPATIBILITY_DATE = '2026-11-24'
+
+const HOST = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/
+const NAME = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/
+const DATASET = /^[a-z0-9][a-z0-9.-]{0,62}$/
+
+/** site.json (or `file`), checked. */
+export function readSite(file = join(HERE, 'site.json')) {
+	return checkSite(JSON.parse(readFileSync(file, 'utf8')))
+}
+
+/** Throws on the first field that's wrong, naming it; returns the site with its base path ending in `/`. */
+export function checkSite(site) {
+	const bad = (field, want) => {
+		throw new Error(`site.json: ${field} must be ${want}`)
+	}
+	if (!NAME.test(site?.worker ?? '')) bad('worker', 'a Worker name (lowercase letters, digits and -)')
+	if (!HOST.test(site.host ?? '')) bad('host', 'a host name, like example.com (no https://, no path)')
+	if (typeof site.base !== 'string' || !site.base.startsWith('/') || /[?#\\]|\/\.{1,2}(\/|$)|\/\//.test(site.base)) bad('base', 'a path starting with /, like /demo/ or /')
+	if (site.repo != null && !/^https:\/\/\S+$/.test(site.repo)) bad('repo', 'an https:// address')
+	if (!NAME.test(site.data?.bucket ?? '') || site.data.bucket.length < 3) bad('data.bucket', 'an R2 bucket name')
+	if (!HOST.test(site.data.host ?? '')) bad('data.host', 'a host name for the bucket')
+	if (site.data.host === site.host) bad('data.host', 'a host of its own, not the app’s')
+	if (!DATASET.test(site.data.dataset ?? '')) bad('data.dataset', 'a folder name for the dataset version, like bench-v2')
+	return { ...site, base: site.base.endsWith('/') ? site.base : `${site.base}/` }
+}
+
+export const origin = (site) => `https://${site.host}`
+export const appUrl = (site) => `https://${site.host}${site.base}`
+/** The dataset version's folder on the data host: the app's BENCH_DATA_URL. */
+export const dataUrl = (site) => `https://${site.data.host}/${site.data.dataset}`
+
+/** The Worker: static assets only, on the site's host. The account comes from CLOUDFLARE_ACCOUNT_ID or the login, never from here. */
+export function wranglerConfig(site) {
+	return {
+		name: site.worker,
+		compatibility_date: COMPATIBILITY_DATE,
+		assets: {
+			directory: './public',
+			// /demo is sent to /demo/, and /demo/index.html to /demo/.
+			html_handling: 'auto-trailing-slash',
+			// Any other address gets the nearest 404.html, with a 404 status.
+			not_found_handling: '404-page',
+		},
+		routes: [{ pattern: site.host, custom_domain: true }],
+		workers_dev: false,
+		preview_urls: false,
+	}
+}
+
+/**
+ * The `_headers` file. Vite names every file under assets/ by its content's hash, so a new build
+ * never reuses an address: those are cached for a year. The pages themselves revalidate, so a
+ * deploy shows on the next visit. Each path gets one Cache-Control (two would be joined).
+ */
+export function headersFile(site) {
+	const pages = [...new Set(['/', '/index.html', '/404.html', site.base, `${site.base}index.html`])]
+	// The root pages' own hashed files, when the app isn't at the root.
+	const hashed = [...new Set([`${site.base}assets/*`, '/assets/*'])]
+	return [
+		'# Made by apps/bench/deploy/build.mjs from site.json.',
+		...hashed.flatMap((p) => [p, `  Cache-Control: ${IMMUTABLE}`]),
+		...pages.flatMap((p) => [p, `  Cache-Control: ${REVALIDATE}`]),
+		'/*',
+		'  X-Content-Type-Options: nosniff',
+		'  Referrer-Policy: strict-origin-when-cross-origin',
+		'',
+	].join('\n')
+}
+
+/** The bucket's CORS rules (the R2 API's shape): the app's origin may fetch and range-read, nothing else. */
+export function corsRules(site) {
+	return {
+		rules: [
+			{
+				allowed: { origins: [origin(site)], methods: ['GET', 'HEAD'], headers: ['Range'] },
+				exposeHeaders: ['Content-Length', 'Content-Range', 'ETag'],
+				maxAgeSeconds: 86400,
+			},
+		],
+	}
+}
+
+/** The Cache-Control a dataset file is stored with. */
+export const dataCacheControl = (path) => (ENTRY_FILES.includes(path) ? REVALIDATE : IMMUTABLE)
+
+const TYPES = {
+	'.json': 'application/json',
+	'.ndjson': 'application/x-ndjson',
+	'.webp': 'image/webp',
+	'.jpg': 'image/jpeg',
+	'.jpeg': 'image/jpeg',
+	'.png': 'image/png',
+	'.mp4': 'video/mp4',
+	'.webm': 'video/webm',
+	'.vtt': 'text/vtt; charset=utf-8',
+	'.txt': 'text/plain; charset=utf-8',
+}
+export const contentType = (path) => TYPES[path.slice(path.lastIndexOf('.')).toLowerCase()] ?? 'application/octet-stream'
+
+/** Wrangler's output with anything that looks like an account or zone id taken out, for logs. */
+export const redact = (text) => String(text).replace(/\b[0-9a-f]{32}\b/gi, '<id>')

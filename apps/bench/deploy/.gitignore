@@ -1,0 +1,3 @@
+node_modules
+# What build.mjs writes: the site's files and the Wrangler config made from site.json.
+out

@@ -1,0 +1,201 @@
+// Uploads a bench dataset version to R2, once. Every file is checked against the version's manifest
+// (and its media list) before anything is sent; a file already on the data host at the same size
+// and content is skipped, and one that differs stops the upload, since a version never changes
+// once it's published (make a new version instead). The manifest and index go last, so a half-done
+// upload is never one the app can open. Nothing is ever deleted.
+//
+//   node apps/bench/deploy/upload-data.mjs <dataset folder> [--dry-run] [--jobs 8]
+//
+// The bucket, the data host and the version's folder come from site.json; setup.mjs makes the
+// bucket and its host. Wrangler must be logged in (`npx wrangler login`) or have
+// CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID set.
+import { spawn } from 'node:child_process'
+import { createHash, randomUUID } from 'node:crypto'
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { ENTRY_FILES, HERE, contentType, dataCacheControl, dataUrl, readSite, redact } from './site.mjs'
+
+/** Every file a dataset version holds: its manifest's entries, its media list's, and the manifest itself. */
+export function datasetFiles(dir) {
+	const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'))
+	if (typeof manifest.version !== 'string' || !Array.isArray(manifest.entries)) throw new Error(`${dir}/manifest.json has no version or no entries`)
+	let entries = manifest.entries
+	if (manifest.media?.path) {
+		const media = JSON.parse(readFileSync(join(dir, manifest.media.path), 'utf8'))
+		entries = [...entries, ...(media.entries ?? [])]
+	}
+	const seen = new Set()
+	for (const e of entries) {
+		if (typeof e.path !== 'string' || !/^[\w.-]+(\/[\w.-]+)*$/.test(e.path) || e.path.split('/').some((s) => s === '..' || s === '.')) throw new Error(`manifest: bad path ${JSON.stringify(e.path)}`)
+		if (seen.has(e.path)) throw new Error(`manifest: ${e.path} is listed twice`)
+		seen.add(e.path)
+	}
+	// The manifest itself has no entry of its own; it's checked by being parsed.
+	const self = { path: 'manifest.json', size: statSync(join(dir, 'manifest.json')).size }
+	return { version: manifest.version, entries: [...entries.filter((e) => e.path !== 'manifest.json'), self] }
+}
+
+/** Reads a file once for its SHA-256 (the manifest's check) and MD5 (what R2 gives as its ETag). */
+export function digests(file) {
+	return new Promise((done, fail) => {
+		const sha = createHash('sha256')
+		const md5 = createHash('md5')
+		let size = 0
+		createReadStream(file)
+			.on('data', (b) => {
+				sha.update(b)
+				md5.update(b)
+				size += b.length
+			})
+			.on('error', fail)
+			.on('end', () => done({ size, sha256: sha.digest('hex'), md5: md5.digest('hex') }))
+	})
+}
+
+/** What doesn't match the manifest: a missing file, a size or a SHA-256. */
+export function localProblem(entry, got) {
+	if (!got) return `missing: ${entry.path}`
+	if (entry.size != null && got.size !== entry.size) return `wrong size: ${entry.path} (${got.size}, manifest ${entry.size})`
+	if (entry.sha256 && got.sha256 !== entry.sha256) return `wrong SHA-256: ${entry.path}`
+	return null
+}
+
+/**
+ * What to do with a file, given what the data host has at its address: `upload` when it has
+ * nothing, `skip` when it has the same bytes, and a conflict (a string) when it has something else.
+ */
+export function plan(local, remote) {
+	if (!remote) return 'upload'
+	const etag = remote.etag?.replace(/^W\//, '').replaceAll('"', '')
+	if (remote.size === local.size && etag === local.md5) return 'skip'
+	return `already on the data host, different (${remote.size} bytes, ETag ${remote.etag ?? 'none'}; here ${local.size} bytes, MD5 ${local.md5})`
+}
+
+/** Runs `run(item)` for each item, `jobs` at a time; resolves once all have finished, rejecting with the first failure. */
+export async function pool(items, jobs, run) {
+	let next = 0
+	let failed = null
+	const worker = async () => {
+		while (next < items.length && !failed) {
+			const item = items[next++]
+			try {
+				await run(item)
+			} catch (e) {
+				failed ??= e
+			}
+		}
+	}
+	await Promise.all(Array.from({ length: Math.min(jobs, items.length) }, worker))
+	if (failed) throw failed
+}
+
+/** The data host's size and ETag for a file, or null when it has none. A query string keeps the edge's cache out of it. */
+async function head(url) {
+	for (let tries = 1; ; tries++) {
+		try {
+			const res = await fetch(`${url}?check=${randomUUID()}`, { method: 'HEAD', headers: { 'accept-encoding': 'identity' } })
+			if (res.status === 404) return null
+			if (!res.ok) throw new Error(`HEAD ${url}: ${res.status}`)
+			return { size: Number(res.headers.get('content-length')), etag: res.headers.get('etag') }
+		} catch (e) {
+			if (tries >= 3) throw new Error(`Couldn’t reach ${url} (${e.cause?.code ?? e.message}). Is the data host set up? See setup.mjs.`)
+			await new Promise((r) => setTimeout(r, 500 * tries))
+		}
+	}
+}
+
+function wrangler(args) {
+	const bin = join(HERE, 'node_modules/.bin/wrangler')
+	if (!existsSync(bin)) throw new Error('Wrangler isn’t installed here: run `npm ci` in apps/bench/deploy')
+	return new Promise((done, fail) => {
+		const child = spawn(bin, args, { cwd: HERE, stdio: ['ignore', 'pipe', 'pipe'] })
+		let out = ''
+		child.stdout.on('data', (b) => (out += b))
+		child.stderr.on('data', (b) => (out += b))
+		child.on('error', fail)
+		child.on('exit', (code) => (code === 0 ? done(out) : fail(new Error(`wrangler ${args.slice(0, 4).join(' ')} failed:\n${redact(out)}`))))
+	})
+}
+
+async function put(site, dir, path) {
+	const key = `${site.data.bucket}/${site.data.dataset}/${path}`
+	for (let tries = 1; ; tries++) {
+		try {
+			return await wrangler(['r2', 'object', 'put', key, '--remote', '--file', join(dir, path), '--content-type', contentType(path), '--cache-control', dataCacheControl(path)])
+		} catch (e) {
+			if (tries >= 3) throw e
+			await new Promise((r) => setTimeout(r, 2000 * tries))
+		}
+	}
+}
+
+const mib = (n) => `${(n / 1024 / 1024).toLocaleString('en-US', { maximumFractionDigits: 1 })} MiB`
+
+export async function upload(dir, { site = readSite(), dryRun = false, jobs = 8, log = console.log } = {}) {
+	const base = dataUrl(site)
+	const { version, entries } = datasetFiles(dir)
+	log(`${version}: ${entries.length} files, ${mib(entries.reduce((n, e) => n + (e.size ?? 0), 0))}, to ${base}/`)
+
+	// 1. Every file matches the manifest, or nothing is sent.
+	const local = new Map()
+	const problems = []
+	await pool(entries, 8, async (e) => {
+		const file = join(dir, e.path)
+		const got = existsSync(file) ? await digests(file) : null
+		const problem = localProblem(e, got)
+		if (problem) problems.push(problem)
+		else local.set(e.path, got)
+	})
+	if (problems.length) throw new Error(`${dir} doesn’t match its manifest:\n  ${problems.sort().slice(0, 20).join('\n  ')}${problems.length > 20 ? `\n  … ${problems.length - 20} more` : ''}`)
+	log(`Checked ${entries.length} files against the manifest`)
+
+	// 2. What the data host has already.
+	const todo = []
+	const conflicts = []
+	await pool(entries, 32, async (e) => {
+		const did = plan(local.get(e.path), await head(`${base}/${e.path}`))
+		if (did === 'upload') todo.push(e.path)
+		else if (did !== 'skip') conflicts.push(`${e.path}: ${did}`)
+	})
+	if (conflicts.length) throw new Error(`A published version never changes; make a new version (site.json's data.dataset) instead:\n  ${conflicts.sort().slice(0, 20).join('\n  ')}`)
+	const bytes = todo.reduce((n, p) => n + local.get(p).size, 0)
+	log(`${entries.length - todo.length} already there; ${todo.length} to upload (${mib(bytes)})`)
+	if (dryRun || !todo.length) return { uploaded: dryRun ? [] : todo, skipped: entries.length - todo.length, bytes: dryRun ? 0 : bytes }
+
+	// 3. Upload: the manifest and index last.
+	const last = todo.filter((p) => ENTRY_FILES.includes(p)).sort((a, b) => (a === 'manifest.json') - (b === 'manifest.json'))
+	const first = todo.filter((p) => !ENTRY_FILES.includes(p))
+	let done = 0
+	const each = async (p) => {
+		await put(site, dir, p)
+		if (++done % 250 === 0 || done === todo.length) log(`  ${done} / ${todo.length}`)
+	}
+	await pool(first, jobs, each)
+	for (const p of last) await each(p)
+
+	// 4. Every file sent is on the data host, whole.
+	const wrong = []
+	await pool(todo, 32, async (p) => {
+		if (plan(local.get(p), await head(`${base}/${p}`)) !== 'skip') wrong.push(p)
+	})
+	if (wrong.length) throw new Error(`Uploaded, but the data host doesn’t serve these whole yet:\n  ${wrong.slice(0, 20).join('\n  ')}`)
+	log(`Uploaded ${todo.length} files (${mib(bytes)}); every one checked on the data host`)
+	return { uploaded: todo, skipped: entries.length - todo.length, bytes }
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+	const args = process.argv.slice(2)
+	const dir = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--jobs')
+	if (!dir) {
+		console.error('Usage: node apps/bench/deploy/upload-data.mjs <dataset folder> [--dry-run] [--jobs 8]')
+		process.exit(2)
+	}
+	const jobs = Number(args[args.indexOf('--jobs') + 1]) || 8
+	try {
+		await upload(resolve(dir), { dryRun: args.includes('--dry-run'), jobs })
+	} catch (e) {
+		console.error(redact(e.message))
+		process.exit(1)
+	}
+}

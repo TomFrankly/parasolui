@@ -1,0 +1,64 @@
+# Deploys Parasol Bench (apps/bench) to Cloudflare on a push to main that changes it or the packages
+# it's built from, and on demand from the Actions tab. The job runs in the `bench-deploy`
+# environment, which waits for a maintainer's approval and holds the two secrets it needs:
+# CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (docs/deploy-static-app.md says how to make them).
+# There is no token in the repo.
+# It builds the site from apps/bench/deploy/site.json (the app under its base path, and the root
+# pages) and uploads it as static assets; Wrangler sends only files the Worker doesn't have yet. It
+# never uploads data: a dataset version goes to R2 once, by hand (apps/bench/deploy/upload-data.mjs).
+# Then it checks the live site with real requests (apps/bench/deploy/check.mjs).
+name: Deploy bench
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/bench/**'
+      - 'packages/**'
+      - 'package-lock.json'
+      - '.github/workflows/deploy-bench.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  # One deploy at a time, in order; a newer one waits rather than cancelling one mid-upload.
+  group: deploy-bench
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: bench-deploy
+      url: ${{ steps.build.outputs.url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --ignore-scripts --no-fund
+      - run: npm audit signatures
+      - name: Wrangler (apps/bench/deploy has its own lockfile)
+        working-directory: apps/bench/deploy
+        run: |
+          npm ci --ignore-scripts --no-fund
+          npm audit signatures
+      - name: The bench's and the deploy's tests
+        run: npx vitest run apps/bench
+      - id: build
+        name: Build the site
+        working-directory: apps/bench/deploy
+        run: |
+          node build.mjs
+          echo "url=$(node --input-type=module -e "import { appUrl, readSite } from './site.mjs'; console.log(appUrl(readSite()))")" >> "$GITHUB_OUTPUT"
+      - name: Deploy
+        working-directory: apps/bench/deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: npx wrangler deploy --config out/wrangler.json
+      - name: Check the live site (caching, compression, CORS)
+        working-directory: apps/bench/deploy
+        run: node check.mjs

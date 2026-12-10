@@ -53,31 +53,50 @@ const PACKED = new Set(['.webp', '.jpg', '.png', '.woff2', '.mp4'])
 const brotli = promisify(brotliCompress)
 
 /**
- * Serves a build, and `data` at /data, brotli-compressed when the browser accepts it. The build's
- * files get the strongest setting, as a build step would precompress them; data files a lighter
- * one, as a server compressing them once would. Each file is compressed once and kept, so a
- * warm-up visit keeps compression time out of the measured ones.
+ * Serves a build, and `data` at `dataAt` (/data/), brotli-compressed when the browser accepts it, as
+ * a static host would: a folder's index.html, a folder's address without its `/` sent to it with
+ * one, and anything else a 404 (with the nearest 404.html, if the build has one). The build's files
+ * get the strongest setting, as a build step would precompress them; data files a lighter one, as a
+ * server compressing them once would. Each file is compressed once and kept, so a warm-up visit
+ * keeps compression time out of the measured ones.
  */
-export async function serve(dist: string, data?: string) {
+export async function serve(dist: string, data?: string, { dataAt = '/data/' } = {}) {
 	const packed = new Map<string, Promise<Buffer>>()
-	const fileFor = (url: string) => {
-		const path = decodeURIComponent(url.split('?')[0])
-		const [dir, rest] = data && path.startsWith('/data/') ? [data, path.slice('/data'.length)] : [dist, path === '/' ? '/index.html' : path]
+	const inside = (dir: string, rest: string) => {
 		const root = normalize(dir + sep)
 		const file = normalize(join(root, rest))
-		return file.startsWith(root) && existsSync(file) && statSync(file).isFile() ? file : null
+		return file.startsWith(root) ? file : null
+	}
+	const isFile = (file: string | null) => !!file && existsSync(file) && statSync(file).isFile()
+	/** The file for an address, a redirect to add its `/`, or the 404 page. */
+	const resolveUrl = (url: string): { file: string | null; status: number; location?: string } => {
+		const path = decodeURIComponent(url.split('?')[0])
+		if (data && path.startsWith(dataAt)) {
+			const file = inside(data, path.slice(dataAt.length))
+			return isFile(file) ? { file, status: 200 } : { file: null, status: 404 }
+		}
+		const file = inside(dist, path.endsWith('/') ? `${path}index.html` : path)
+		if (isFile(file)) return { file, status: 200 }
+		if (!path.endsWith('/') && isFile(inside(dist, `${path}/index.html`))) return { file: null, status: 307, location: `${path}/` }
+		// The nearest 404.html: in the address's folder, then each folder above it.
+		const dirs = path.split('/').slice(0, -1)
+		for (let n = dirs.length; n > 0; n--) {
+			const page = inside(dist, `${dirs.slice(0, n).join('/')}/404.html`)
+			if (isFile(page)) return { file: page, status: 404 }
+		}
+		return { file: null, status: 404 }
 	}
 	const handle = async (req: IncomingMessage, res: ServerResponse) => {
-		let file: string | null = null
+		let at: ReturnType<typeof resolveUrl> = { file: null, status: 404 }
 		try {
-			file = fileFor(req.url ?? '/')
+			at = resolveUrl(req.url ?? '/')
 		} catch {
 			// A malformed address is a 404 like any other.
 		}
-		if (!file) {
-			res.statusCode = 404
-			return res.end()
-		}
+		res.statusCode = at.status
+		if (at.location) res.setHeader('Location', at.location)
+		const file = at.file
+		if (!file) return res.end()
 		const ext = extname(file).toLowerCase()
 		res.setHeader('Content-Type', TYPES[ext] ?? 'application/octet-stream')
 		res.setHeader('Cache-Control', 'no-cache')
@@ -147,9 +166,35 @@ export const resources = (page: Page) =>
 		}),
 	)
 
-/** Files the page fetched whose path passes `test`, and their bytes (as sent, and unpacked), from the Resource Timing entries that finished by `by` ms. */
-export function fetched(entries: { name: string; responseEnd: number; encodedBodySize: number; decodedBodySize: number }[], test: (path: string) => boolean, by = Infinity) {
-	const hits = entries.filter((e) => e.responseEnd <= by && test(new URL(e.name).pathname))
+type Entry = { name: string; responseEnd: number; encodedBodySize: number; decodedBodySize: number }
+
+/**
+ * Resource Timing gives no sizes for a file from another host unless it sends Timing-Allow-Origin
+ * (a data host may not): this fills them in from what `cdp` (from throttle()) saw arrive. The bytes
+ * as sent then include the response's headers.
+ */
+export function sizer(cdp: CDPSession) {
+	const urls = new Map<string, string>()
+	const got = new Map<string, { sent: number; unpacked: number }>()
+	cdp.on('Network.requestWillBeSent', (e) => urls.set(e.requestId, e.request.url))
+	cdp.on('Network.dataReceived', (e) => {
+		const url = urls.get(e.requestId)
+		if (url) got.set(url, { sent: got.get(url)?.sent ?? 0, unpacked: (got.get(url)?.unpacked ?? 0) + e.dataLength })
+	})
+	cdp.on('Network.loadingFinished', (e) => {
+		const url = urls.get(e.requestId)
+		if (url) got.set(url, { sent: e.encodedDataLength, unpacked: got.get(url)?.unpacked ?? 0 })
+	})
+	return (entries: Entry[]): Entry[] =>
+		entries.map((e) => {
+			const seen = got.get(e.name)
+			return e.encodedBodySize || !seen ? e : { ...e, encodedBodySize: seen.sent, decodedBodySize: seen.unpacked }
+		})
+}
+
+/** Files the page fetched whose path (or whole address) passes `test`, and their bytes (as sent, and unpacked), from the Resource Timing entries that finished by `by` ms. */
+export function fetched(entries: Entry[], test: (path: string, url: string) => boolean, by = Infinity) {
+	const hits = entries.filter((e) => e.responseEnd <= by && test(new URL(e.name).pathname, e.name))
 	return { files: hits.length, bytes: hits.reduce((n, e) => n + e.encodedBodySize, 0), raw: hits.reduce((n, e) => n + e.decodedBodySize, 0) }
 }
 
