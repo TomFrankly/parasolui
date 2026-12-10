@@ -152,6 +152,8 @@ export type ViewConfig = {
 	openIn?: OpenIn
 	/** A table's lines between columns (Layout settings). On unless set false. */
 	lines?: boolean
+	/** A table's rows (Layout settings): a rule between them (`lines`, the default), every other row tinted (`stripes`), or neither (`none`). */
+	rowStyle?: RowStyle
 	/**
 	 * Show page icon (Layout settings, Notion's): each row's page icon before its title, and the
 	 * default page icon on a row with none of its own, so titles line up. Every layout. On unless set
@@ -372,6 +374,15 @@ export function makeView(fields: Field[], patch: Partial<ViewConfig> = {}): View
 	}
 }
 
+export type RowStyle = 'lines' | 'stripes' | 'none'
+/** Row style's choices, in the words Google Sheets and macOS use. */
+export const ROW_STYLES: { value: RowStyle; label: string }[] = [
+	{ value: 'lines', label: 'Lines' },
+	{ value: 'stripes', label: 'Alternating colors' },
+	{ value: 'none', label: 'None' },
+]
+/** How a table's rows are told apart (ViewConfig.rowStyle): lines unless set. */
+export const rowStyleOf = (view: ViewConfig): RowStyle => view.rowStyle ?? 'lines'
 /** Whether a table draws lines between its columns (on unless turned off). */
 export const showsLines = (view: ViewConfig) => view.lines !== false
 /** Whether a click on an item's title renames it: a list's option only. */
