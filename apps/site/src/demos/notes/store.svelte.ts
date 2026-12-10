@@ -6,9 +6,23 @@
  * The saved copy and the seed file have the same shape (`NotesData`), so Export writes a file that
  * can replace `seed.json` as it is.
  */
+import type { IconValue } from '@parasolui/ui/icon-value'
 import seedFile from './seed.json'
 
-export type Folder = { id: string; name: string }
+/**
+ * A folder. The fields after `name` came later and are optional, so saved data and seeds without
+ * them load as they are: a folder with none is a plain top-level folder, closed.
+ */
+export type Folder = {
+	id: string
+	name: string
+	/** Its icon, the kit's icon value: a set's icon (with its `color`, a hue), an emoji or an image. The folder icon when left out. */
+	icon?: IconValue
+	/** The folder it sits in; top level when left out. */
+	parent?: string
+	/** Its subfolders show in the sidebar. */
+	open?: boolean
+}
 export type Note = {
 	id: string
 	folder: string
@@ -142,9 +156,36 @@ class NotesStore {
 		this.note = this.notesIn(id)[0]?.id ?? null
 	}
 
-	addFolder(name = 'New Folder'): Folder {
-		const f = { id: newId('f'), name }
-		this.folders = [...this.folders, f]
+	/** The folders inside `id` (top level for null), in order. */
+	foldersIn(id: string | null): Folder[] {
+		return this.folders.filter((f) => (f.parent ?? null) === id)
+	}
+
+	/** The folder and every folder inside it, at any depth. */
+	#within(id: string): Set<string> {
+		const ids = new Set([id])
+		for (let grew = true; grew; ) {
+			grew = false
+			for (const f of this.folders) if (f.parent && ids.has(f.parent) && !ids.has(f.id)) (ids.add(f.id), (grew = true))
+		}
+		return ids
+	}
+
+	/** The folders from the top down to `id`, itself last. */
+	pathTo(id: string | null): Folder[] {
+		const path: Folder[] = []
+		for (let f = this.folders.find((x) => x.id === id); f && !path.includes(f); f = this.folders.find((x) => x.id === f!.parent)) path.unshift(f)
+		return path
+	}
+
+	addFolder(name = 'New Folder', parent: string | null = null): Folder {
+		const f: Folder = parent ? { id: newId('f'), name, parent } : { id: newId('f'), name }
+		const list = this.folders.map((x) => (x.id === parent ? { ...x, open: true } : x))
+		// After the parent's last folder (anywhere inside it), else at the end.
+		const inside = parent ? this.#within(parent) : null
+		const at = inside ? list.findLastIndex((x) => inside.has(x.id)) + 1 : list.length
+		list.splice(at, 0, f)
+		this.folders = list
 		this.folder = f.id
 		this.note = null
 		return f
@@ -154,21 +195,38 @@ class NotesStore {
 		this.folders = this.folders.map((f) => (f.id === id ? { ...f, name } : f))
 	}
 
-	/** Deletes a folder and its notes; returns what Undo needs. */
+	/** A new icon, or none (back to the folder icon). */
+	setIcon(id: string, icon: IconValue | null) {
+		this.folders = this.folders.map((f) => {
+			if (f.id !== id) return f
+			const { icon: _, ...rest } = f
+			return icon ? { ...rest, icon } : rest
+		})
+	}
+
+	/** Shows or hides a folder's subfolders. */
+	setOpen(id: string, open: boolean) {
+		this.folders = this.folders.map((f) => (f.id === id && !!f.open !== open ? { ...f, open } : f))
+	}
+
+	/** Deletes a folder, the folders inside it and all their notes, as Apple Notes does; returns what Undo needs. */
 	deleteFolder(id: string) {
-		const at = this.folders.findIndex((f) => f.id === id)
-		const folder = this.folders[at]
-		const notes = this.notes.filter((n) => n.folder === id)
+		const ids = this.#within(id)
+		const gone = this.folders.flatMap((f, at) => (ids.has(f.id) ? [{ f, at }] : []))
+		const folder = gone[0].f
+		const at = gone[0].at
+		const notes = this.notes.filter((n) => ids.has(n.folder))
 		const selected = { folder: this.folder, note: this.note }
-		this.folders = this.folders.filter((f) => f.id !== id)
-		this.notes = this.notes.filter((n) => n.folder !== id)
-		if (this.folder === id) this.pickFolder(this.folders[Math.min(at, this.folders.length - 1)]?.id ?? null)
+		this.folders = this.folders.filter((f) => !ids.has(f.id))
+		this.notes = this.notes.filter((n) => !ids.has(n.folder))
+		if (this.folder && ids.has(this.folder)) this.pickFolder(folder.parent ?? this.folders[Math.min(at, this.folders.length - 1)]?.id ?? null)
 		return {
 			folder,
 			count: notes.length,
+			folders: gone.length - 1,
 			undo: () => {
 				const list = [...this.folders]
-				list.splice(at, 0, folder)
+				for (const g of gone) list.splice(Math.min(g.at, list.length), 0, g.f)
 				this.folders = list
 				this.notes = [...this.notes, ...notes]
 				this.folder = selected.folder

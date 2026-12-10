@@ -1,6 +1,6 @@
 /**
- * The demos' command palettes color each command's icon tile by its group (CommandPalette's `hues`,
- * Bifocal's command bar): going somewhere one hue, acting on a row or conversation another, changing
+ * The demos' command palettes color each command's icon tile by its group (CommandPalette's `hues`):
+ * going somewhere one hue, acting on a row or conversation another, changing
  * the view (sort, group, its own keys) a third, the app's own commands a fourth. The palette draws
  * the colors from the hue tokens (`--parasol-hue-<hue>-text` on `--parasol-hue-<hue>-tint`).
  *
@@ -17,11 +17,14 @@ const KINDS: Record<string, Hue> = {
 	Conversation: 'green',
 	Note: 'green',
 	Notes: 'green',
+	Folders: 'blue',
 	// Changing what the view shows
 	Sort: 'violet',
 	Group: 'violet',
 	View: 'violet',
 	List: 'violet',
+	Tabs: 'violet',
+	Writing: 'violet',
 	// The app itself
 	App: 'amber',
 }

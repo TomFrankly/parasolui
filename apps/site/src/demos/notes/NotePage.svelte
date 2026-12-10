@@ -1,6 +1,6 @@
 <!--
   The open note: its title and page (PageShell with PageEditor under the title), and the path bar
-  while one heading's section is shown. Loaded after the lists, so they show first.
+  while one heading's section is shown. Paper, Focus and Hemingway mode are the kit's. Loaded after the lists, so they show first.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte'
@@ -8,6 +8,7 @@
 	import PageEditor from '@parasolui/editor/page-editor'
 	import type { PageEditorHandle, SectionStep } from '@parasolui/editor'
 	import { EmptyState } from '@parasolui/ui/desktop'
+	import { writingSetting } from '@parasolui/ui/writing'
 	import { store, type Note } from './store.svelte'
 	import { keepPicture } from './pictures'
 
@@ -17,6 +18,9 @@
 		section,
 		onsection,
 		onready,
+		paper = false,
+		focus = false,
+		hemingway = false,
 	}: {
 		note: Note | null
 		/** The top bar's contents. */
@@ -25,6 +29,10 @@
 		section: SectionStep[]
 		onsection: (path: SectionStep[]) => void
 		onready: (editor: PageEditorHandle) => void
+		/** The writing modes (the kit's: PageShell draws Paper and Focus, PageEditor Hemingway). */
+		paper?: boolean
+		focus?: boolean
+		hemingway?: boolean
 	} = $props()
 
 	const services = { uploads: { upload: keepPicture } }
@@ -63,6 +71,8 @@
 		empty={note ? undefined : none}
 		subbar={section.length ? path : undefined}
 		{bar}
+		{paper}
+		{focus}
 		data-testid="notes-page"
 	>
 		{#if note}
@@ -76,6 +86,7 @@
 						onsectiongone={() => onsection([])}
 						{onsection}
 						{services}
+						hemingway={hemingway ? writingSetting.hemingway : null}
 						onchange={(doc, id) => store.setDoc(id, doc)}
 						{onready}
 					/>

@@ -1,13 +1,38 @@
 <!--
-  Notes: a plain note-taking app built on the kit. Folders, the notes in the picked folder (newest
-  first), the open note's page, and its headings. Side by side when there's room; one pane at a
-  time, with Back, when the demo's own box is phone-narrow. The data starts from seed.json and is
-  kept in this browser (store.svelte.ts; README.md says how the shipped notes are written).
+  Notes: a plain note-taking app built on the kit. The sidebar lists the folders (with Search,
+  Settings and Theme at its foot), then the notes in the picked folder (newest first), the open
+  note's page, and its headings. Side by side when there's room; one pane at a time, with Back and
+  the sidebar as a drawer, when the demo's own box is phone-narrow. Every command is an action in
+  the kit's registry, so the keys, the command palette (⌘K), the menus and the buttons run the same
+  thing. The data starts from seed.json and is kept in this browser (store.svelte.ts; README.md
+  says how the shipped notes are written).
 -->
 <script lang="ts">
-	import { onMount, tick, type Component } from 'svelte'
+	import { onMount, tick, untrack, type Component } from 'svelte'
 	import type { PageEditorHandle, SectionStep } from '@parasolui/editor'
-	import { DesktopShell, DockPane, EmptyState, ListHeader, ListPane, ListRow, Skeleton, shellTooltip } from '@parasolui/ui/desktop'
+	import {
+		CommandPalette,
+		DesktopShell,
+		DockPane,
+		EmptyState,
+		ListHeader,
+		ListPane,
+		ListRow,
+		Sidebar,
+		SidebarDrawer,
+		SidebarItem,
+		SidebarSection,
+		Skeleton,
+		settingsActions,
+		shellTooltip,
+		treeKeyTarget,
+		type ShellTip,
+		type SidebarMode,
+	} from '@parasolui/ui/desktop'
+	import { ActionRegistry, bindingKeys, type Item } from '@parasolui/ui/actions'
+	import { isMacOs } from '@parasolui/ui/shortcut-keys'
+	import { themeAction } from '@parasolui/ui/theme'
+	import { ThemeMenu } from '@parasolui/ui/theme-picker'
 	import { Button } from '@parasolui/ui/button'
 	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { InlineEdit } from '@parasolui/ui/inline-edit'
@@ -16,9 +41,21 @@
 	import { Toaster, createToaster } from '@parasolui/ui/toast'
 	import { BREAKPOINTS } from '@parasolui/ui/viewport'
 	import { PageOutline } from '@parasolui/views'
+	import { Breadcrumbs, type Crumb } from '@parasolui/ui/desktop'
+	import { DocTabs, TabSet, type DocTab } from '@parasolui/ui/tab-strip'
+	import { Tabs, TabsList, TabsTrigger } from '@parasolui/ui/tabs'
+	import { FocusExitButton, focusWindow, writingModes } from '@parasolui/ui/writing'
+	import { EditableIcon, Icon, IconPicker } from '@parasolui/ui/icon-picker'
+	import type { IconValue } from '@parasolui/ui/icon-value'
+	import * as Popover from '@parasolui/ui/popover'
+	import type { Hue } from '@parasolui/tokens/hues'
+	import { paletteHue } from '../shared/palette-hues'
 	import { headingsOf, shortDate, snippet, store, type Folder, type Note } from './store.svelte'
+	import { theme } from './theme.svelte'
+	import { paperMode } from './paper'
+	import Settings, { SETTINGS_PAGES } from './Settings.svelte'
 
-	type Screen = 'folders' | 'notes' | 'page' | 'headings'
+	type Screen = 'notes' | 'page' | 'headings'
 
 	const toaster = createToaster()
 
@@ -34,6 +71,15 @@
 	})
 	let screen = $state<Screen>('notes')
 
+	// The shell: the sidebar (a drawer on a phone), the palette and Settings.
+	let sidebarMode = $state<SidebarMode>('open')
+	let sidebarWidth = $state(200)
+	let drawer = $state(false)
+	let paletteOpen = $state(false)
+	let paletteAt = $state<string | null>(null)
+	let settingsOpen = $state(false)
+	let settingsPage = $state<string | null>(null)
+
 	// The editor loads after the panes.
 	let NotePage = $state<Component<any> | null>(null)
 	onMount(() => {
@@ -42,7 +88,159 @@
 
 	const folder = $derived(store.folders.find((f) => f.id === store.folder) ?? null)
 	const notes = $derived(store.notesIn(store.folder))
-	const note = $derived(store.notes.find((n) => n.id === store.note) ?? null)
+	const nameOf = (f: Folder | null | undefined) => f?.name || 'Untitled'
+
+	// Folder icons: the kit's icon value, drawn on a tile of its color's tint (the palette's look).
+	const FOLDER_ICON: IconValue = { type: 'icon', name: 'lucide:folder' }
+	const iconFor = (f: Folder | null | undefined): IconValue => f?.icon ?? FOLDER_ICON
+	/** The tile's hue: the icon's color, gray for an uncolored one; none for an emoji or an image. */
+	const hueFor = (f: Folder | null | undefined): Hue | undefined => {
+		const i = iconFor(f)
+		return i.type === 'icon' ? (i.color ?? 'gray') : undefined
+	}
+	/** The icon in the tile's text color, where no tile is drawn round it (the breadcrumb, menus). */
+	const tiledIcon = (f: Folder | null | undefined): IconValue => {
+		const i = iconFor(f)
+		const hue = hueFor(f)
+		return i.type === 'icon' && hue ? { ...i, color: hue } : i
+	}
+	/** A row's or header's tile, as the custom properties the CSS below draws it from: the tint, and the ink for an uncolored icon. */
+	const tileStyle = (f: Folder | null | undefined) => {
+		const hue = hueFor(f)
+		return hue ? `--notes-tile: var(--parasol-hue-${hue}-tint); --notes-tile-ink: var(--parasol-hue-${hue}-text)` : undefined
+	}
+	/** For the palette's own tile: the icon without its color (the palette colors it from `hue`). */
+	const plainIcon = (f: Folder): IconValue => {
+		const i = iconFor(f)
+		return i.type === 'icon' ? { type: 'icon', name: i.name } : i
+	}
+	/** A folder's place, for a list of every folder: its parents' names. */
+	const placeOf = (f: Folder) => store.pathTo(f.parent ?? null).map(nameOf).join(' › ') || undefined
+	/** Every folder in sidebar order (a parent, then what's inside it). */
+	const allFolders = $derived.by(() => {
+		const out: Folder[] = []
+		const walk = (parent: string | null) => store.foldersIn(parent).forEach((f) => (out.push(f), walk(f.id)))
+		walk(null)
+		return out
+	})
+
+	// The icon picker, from the header's icon or a folder's menu (beside its row).
+	let headerIconOpen = $state(false)
+	let pickingFor = $state<string | null>(null)
+	const picking = $derived(store.folders.find((f) => f.id === pickingFor) ?? null)
+	function changeIcon(id: string) {
+		if (id === store.folder && !phone) {
+			headerIconOpen = true
+			return
+		}
+		if (phone) drawer = true
+		else sidebarMode = 'open'
+		// After the menu has closed and put focus back on its row, so the picker's search keeps it.
+		requestAnimationFrame(() => requestAnimationFrame(() => (pickingFor = id)))
+	}
+	function pickedIcon(icon: IconValue | null) {
+		const id = pickingFor
+		if (id) store.setIcon(id, icon)
+		pickingFor = null
+	}
+	/** The picker opened from a menu: its search takes focus (not the popover's first button, the rail's). */
+	function pickerFocus(e: Event) {
+		e.preventDefault()
+		requestAnimationFrame(() => root?.ownerDocument.querySelector<HTMLInputElement>('[data-testid="notes-icon-picker"] input')?.focus())
+	}
+	const groupHue = paletteHue
+
+	// Tabs: each open note is a tab. A note picked in the list (or the palette, or after a delete)
+	// shows in the open tab; Open in New Tab, ⌘-click and middle-click make a tab. The page shows the
+	// open tab's note, so a folder with no notes leaves it where it was, and closing the last tab
+	// leaves none.
+	const tabs = new TabSet<string>()
+	if (store.note) tabs.open(store.note)
+	const note = $derived(store.notes.find((n) => n.id === tabs.doc) ?? null)
+	$effect(() => {
+		const id = store.note
+		const ids = new Set(store.notes.map((n) => n.id))
+		untrack(() => {
+			if (id && tabs.doc !== id) tabs.open(id)
+			const before = tabs.tabs.length
+			tabs.keep((d) => ids.has(d))
+			// The open tab's note went (deleted, Reset) with nothing picked in its place: its neighbor shows.
+			if (tabs.tabs.length !== before && !id) fromTab()
+		})
+	})
+	/** The list follows the open tab: its folder, and its note selected. */
+	function fromTab() {
+		const n = store.notes.find((x) => x.id === tabs.doc)
+		if (!n) {
+			store.note = null
+			return
+		}
+		store.pickFolder(n.folder)
+		store.note = n.id
+	}
+	function pickTab(id: string) {
+		tabs.select(id)
+		fromTab()
+	}
+	function closeTabs(ids: string[]) {
+		tabs.close(ids)
+		fromTab()
+	}
+	/** Opens a note in a tab of its own, after the open one. */
+	function openInNewTab(id: string) {
+		tabs.open(id, 'new')
+		fromTab()
+		if (phone) screen = 'page'
+	}
+	const tabItems = $derived(tabs.tabs.map((t): DocTab => ({ id: t.id, label: store.notes.find((n) => n.id === t.doc)?.title || 'Untitled', icon: 'lucide:file-text' })))
+	/** ⌘-click or a middle-click on a note opens it in a new tab, as a browser's link. */
+	function newTabClick(e: MouseEvent, id: string) {
+		if (phone || !(e.metaKey || e.ctrlKey || e.button === 1)) return
+		e.preventDefault()
+		e.stopPropagation()
+		openInNewTab(id)
+	}
+
+	// The writing modes, the kit's: Focus for the window (the sidebar and the side panes step away,
+	// and come back as they were), Paper and Hemingway for each note.
+	let notesOpen = $state(true)
+	let paneWas: { notes: boolean; headings: boolean } | null = null
+	focusWindow({
+		sidebar: { get: () => sidebarMode, set: (m) => (sidebarMode = m) },
+		onchange: (on) => {
+			if (on) {
+				paneWas = { notes: notesOpen, headings: headingsOpen }
+				notesOpen = headingsOpen = false
+			} else if (paneWas) {
+				notesOpen = paneWas.notes
+				headingsOpen = paneWas.headings
+				paneWas = null
+			}
+		},
+	})
+	const paperOn = $derived(!!note && writingModes.on(note.id, 'paper'))
+	const hemingwayOn = $derived(!!note && writingModes.on(note.id, 'hemingway'))
+	const MODE_KEYS = { focus: 'Mod+Shift+M', hemingway: 'Mod+Alt+E', paper: 'Mod+Alt+P' }
+	function setMode(mode: 'focus' | 'hemingway' | 'paper', on: boolean) {
+		if (mode === 'focus') writingModes.focus = on
+		else if (note && mode === 'paper') void paperMode(note.id, on)
+		else if (note) writingModes.set(note.id, mode, on)
+	}
+
+	// The open note's place: its folders from the top, then itself.
+	const crumbs = $derived<Crumb[]>(note ? [...store.pathTo(note.folder).map((f) => ({ id: f.id, label: nameOf(f), icon: tiledIcon(f) })), { id: note.id, label: note.title || 'Untitled', icon: 'lucide:file-text' }] : [])
+	/** A breadcrumb's folder: picked in the sidebar, which shows (its parents open). Its own folder keeps the note. */
+	function crumbTo(id: string) {
+		if (id === note?.folder) fromTab()
+		else store.pickFolder(id)
+		if (phone) {
+			screen = 'notes'
+			return
+		}
+		for (const f of store.pathTo(id).slice(0, -1)) store.setOpen(f.id, true)
+		sidebarMode = 'open'
+		void tick().then(() => folderRow(id)?.focus())
+	}
 	const counts = $derived(Object.fromEntries(store.folders.map((f) => [f.id, store.notes.filter((n) => n.folder === f.id).length])))
 
 	// The open note's headings, and the one whose section is shown.
@@ -84,7 +282,7 @@
 	})
 
 	// Lists and keys.
-	let folderList = $state<ListPane<Folder> | null>(null)
+	let root = $state<HTMLElement | null>(null)
 	let noteList = $state<ListPane<Note> | null>(null)
 	/** Enter is being handled: ListPane's `onopen` runs on a click too, and side by side a click only selects. */
 	let entering = false
@@ -93,67 +291,104 @@
 		entering = true
 		setTimeout(() => (entering = false))
 	}
+	function inField(e: KeyboardEvent) {
+		return !!(e.target as HTMLElement).closest('input, textarea, [contenteditable="true"]')
+	}
+	/** A folder's row in the sidebar. */
+	const folderRow = (id: string | null) => (id ? root?.querySelector<HTMLElement>(`[data-tree-node="${CSS.escape(id)}"]`) : null)
 
-	function openFolder(fromKeys = entering) {
+	// Folders.
+	/** Picks a folder. From the keys (↵, →) the keyboard goes on to its notes, side by side. */
+	function pickFolder(id: string, fromKeys = false) {
+		store.pickFolder(id)
+		drawer = false
 		if (phone) screen = 'notes'
 		else if (fromKeys) void tick().then(() => noteList?.focus())
 	}
+	const hasKids = (f: Folder) => store.folders.some((x) => x.parent === f.id)
+	/** Picks a folder from anywhere (the palette): its parents open, so its row shows. */
+	function goToFolder(id: string) {
+		for (const f of store.pathTo(id).slice(0, -1)) store.setOpen(f.id, true)
+		pickFolder(id)
+	}
+	function folderKeys(e: KeyboardEvent, f: Folder) {
+		if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return
+		const to = treeKeyTarget([...(root?.querySelectorAll<HTMLElement>('[data-tree-node]') ?? [])], e.currentTarget as HTMLElement, e.key)
+		if (to) {
+			e.preventDefault()
+			to.focus()
+			to.scrollIntoView({ block: 'nearest' })
+		} else if (e.key === 'ArrowRight' && hasKids(f) && !f.open) {
+			// The row opens (SidebarItem's own →).
+		} else if (e.key === 'ArrowRight' && !phone) {
+			e.preventDefault()
+			pickFolder(f.id, true)
+		} else if (e.key === 'ArrowLeft' && !(hasKids(f) && f.open) && f.parent) {
+			// A closed folder's ←: up to the folder it's in (Finder's, Notion's).
+			e.preventDefault()
+			folderRow(f.parent)?.focus()
+		} else if (e.key === 'F2') {
+			e.preventDefault()
+			renaming = f.id
+		}
+	}
+
+	let renaming = $state<string | null>(null)
+	/** What the folders' right-click menu was opened for. */
+	let folderMenuFor = $state<unknown>()
+	let noteMenuFor = $state<unknown>()
+
+	function renamed(id: string, text: string | null) {
+		if (text) store.renameFolder(id, text)
+		renaming = null
+		void tick().then(() => folderRow(id)?.focus())
+	}
+	function newFolder(parent: string | null = null) {
+		const f = store.addFolder('New Folder', parent)
+		renaming = f.id
+		// The name is typed in the sidebar: on a phone, the drawer.
+		if (phone) drawer = true
+		else sidebarMode = 'open'
+	}
+	function deleteFolder(id: string) {
+		const done = store.deleteFolder(id)
+		const also = [done.folders && (done.folders === 1 ? '1 folder' : `${done.folders} folders`), done.count && (done.count === 1 ? '1 note' : `${done.count} notes`)].filter(Boolean)
+		toaster.success(`Deleted ${nameOf(done.folder)}${also.length ? ` and ${also.join(' and ')} inside` : ''}`, { action: { label: 'Undo', undo: true, onClick: done.undo } })
+	}
+
+	// Notes.
 	function openNote(fromKeys = entering) {
 		if (phone) screen = 'page'
 		else if (fromKeys) editor?.view.focus()
 	}
-	function inField(e: KeyboardEvent) {
-		return !!(e.target as HTMLElement).closest('input, textarea, [contenteditable="true"]')
-	}
-	function folderKeys(e: KeyboardEvent) {
-		if (inField(e) || e.metaKey || e.ctrlKey || e.altKey) return
-		if (e.key === 'ArrowRight' && store.folder) {
-			e.preventDefault()
-			openFolder(true)
-		} else if (e.key === 'F2' && folder) {
-			e.preventDefault()
-			renaming = folder.id
-		}
+	/** Opens a note from anywhere (the palette): its folder, then the note. */
+	function goToNote(id: string) {
+		const n = store.notes.find((x) => x.id === id)
+		if (!n) return
+		store.pickFolder(n.folder)
+		store.note = n.id
+		if (phone) screen = 'page'
 	}
 	function noteKeys(e: KeyboardEvent) {
 		if (inField(e) || e.metaKey || e.ctrlKey || e.altKey) return
 		if (e.key === 'ArrowRight' && note) {
 			e.preventDefault()
 			openNote(true)
-		} else if (e.key === 'ArrowLeft' && !phone) {
+		} else if (e.key === 'ArrowLeft' && !phone && sidebarMode === 'open') {
 			e.preventDefault()
-			folderList?.focus()
+			folderRow(store.folder)?.focus()
 		} else if ((e.key === 'Backspace' || e.key === 'Delete') && note) {
 			e.preventDefault()
 			deleteNote(note.id)
 		}
 	}
-
-	/** What each right-click menu was opened for. */
-	let folderMenuFor = $state<unknown>()
-	let noteMenuFor = $state<unknown>()
-
-	// Folders.
-	let renaming = $state<string | null>(null)
-	function newFolder() {
-		const f = store.addFolder()
-		renaming = f.id
-		if (phone) screen = 'folders'
-	}
-	function deleteFolder(id: string) {
-		const done = store.deleteFolder(id)
-		const name = done.folder.name || 'Untitled'
-		toaster.success(done.count ? `Deleted ${name} and ${done.count === 1 ? '1 note' : `${done.count} notes`}` : `Deleted ${name}`, { action: { label: 'Undo', undo: true, onClick: done.undo } })
-	}
-
-	// Notes.
 	async function newNote() {
 		const n = store.addNote()
 		if (!n) return
 		if (phone) screen = 'page'
 		// The new note's title, once its page is drawn.
 		await tick()
-		requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('[data-notes-demo] [data-testid="notes-page"] textarea')?.focus())
+		requestAnimationFrame(() => root?.querySelector<HTMLTextAreaElement>('[data-testid="notes-page"] textarea')?.focus())
 	}
 	function deleteNote(id: string) {
 		const done = store.deleteNote(id)
@@ -163,10 +398,10 @@
 	}
 	function moveNote(id: string, to: Folder) {
 		store.moveNote(id, to.id)
-		toaster.success(`Moved to ${to.name || 'Untitled'}`)
+		toaster.success(`Moved to ${nameOf(to)}`)
 	}
 
-	// The app's ⋯ menu.
+	// The data.
 	function exportData() {
 		const url = URL.createObjectURL(new Blob([store.exportFile()], { type: 'application/json' }))
 		const a = document.createElement('a')
@@ -176,12 +411,17 @@
 		setTimeout(() => URL.revokeObjectURL(url), 1000)
 	}
 	function resetData() {
+		settingsOpen = false
 		const before = store.reset()
 		section = []
 		toaster.success('Reset to sample data', { action: { label: 'Undo', undo: true, onClick: () => store.restore(before) } })
 	}
 
 	// Headings.
+	function setHeadings(show: boolean) {
+		headingsPicked = true
+		headingsOpen = show
+	}
 	async function jump(i: number) {
 		if (phone) screen = 'page'
 		await tick()
@@ -191,19 +431,180 @@
 		section = i < 0 ? [] : pathTo(i)
 		if (phone) screen = 'page'
 	}
+
+	// Every command, once: the keys, the palette, the menus and the buttons run these.
+	const commands = new ActionRegistry().register(
+		{ id: 'app.palette', label: 'Search commands', group: 'App', keys: ['Mod+K'], hidden: true, inFields: true, run: () => (paletteOpen = !paletteOpen) },
+		{ id: 'note.new', label: 'New Note', group: 'Notes', icon: 'lucide:file-plus', keys: ['Mod+Alt+N'], inFields: true, enabled: () => !!store.folder, run: () => void newNote() },
+		{
+			id: 'note.open',
+			label: 'Open Note…',
+			group: 'Notes',
+			icon: 'lucide:file-text',
+			aliases: ['search notes', 'find note', 'go to note'],
+			page: (): Item[] =>
+				[...store.notes]
+					.sort((a, b) => (a.edited < b.edited ? 1 : -1))
+					.map((n) => ({ id: n.id, label: n.title || 'Untitled', icon: 'lucide:file-text', hint: nameOf(store.folders.find((f) => f.id === n.folder)), current: n.id === store.note, run: () => goToNote(n.id) })),
+			run: () => (paletteAt = 'note.open'),
+		},
+		{
+			id: 'note.move',
+			label: 'Move to…',
+			group: 'Notes',
+			icon: 'lucide:folder-input',
+			aliases: ['move note'],
+			enabled: () => !!note && store.folders.length > 1,
+			page: (): Item[] => allFolders.filter((f) => f.id !== note?.folder).map((f) => ({ id: f.id, label: nameOf(f), icon: plainIcon(f), hue: hueFor(f), hint: placeOf(f), run: () => note && moveNote(note.id, f) })),
+			pageSearched: false,
+			run: () => (paletteAt = 'note.move'),
+		},
+		{ id: 'note.delete', label: 'Delete Note', group: 'Notes', icon: 'lucide:trash-2', noRecent: true, enabled: () => !!note, run: () => note && deleteNote(note.id) },
+		{
+			id: 'tab.new',
+			label: 'Open in New Tab…',
+			group: 'Tabs',
+			icon: 'lucide:arrow-up-right',
+			aliases: ['new tab', 'open note in new tab'],
+			enabled: () => !phone,
+			page: (): Item[] =>
+				[...store.notes]
+					.sort((a, b) => (a.edited < b.edited ? 1 : -1))
+					.map((n) => ({ id: n.id, label: n.title || 'Untitled', icon: 'lucide:file-text', hint: nameOf(store.folders.find((f) => f.id === n.folder)), run: () => openInNewTab(n.id) })),
+			pageSearched: false,
+			run: () => (paletteAt = 'tab.new'),
+		},
+		{ id: 'tab.close', label: 'Close Tab', group: 'Tabs', icon: 'lucide:x', enabled: () => !phone && !!tabs.active, run: () => tabs.active && closeTabs([tabs.active]) },
+		{
+			id: 'mode.focus',
+			label: 'Focus Mode',
+			labelNow: () => (writingModes.focus ? 'Exit Focus Mode' : 'Focus Mode'),
+			group: 'Writing',
+			icon: 'lucide:scan',
+			keys: [MODE_KEYS.focus],
+			inFields: true,
+			run: () => setMode('focus', !writingModes.focus),
+		},
+		{
+			id: 'mode.hemingway',
+			label: 'Hemingway Mode',
+			labelNow: () => (hemingwayOn ? 'Turn Off Hemingway Mode' : 'Hemingway Mode'),
+			group: 'Writing',
+			icon: 'lucide:feather',
+			keys: [MODE_KEYS.hemingway],
+			inFields: true,
+			enabled: () => !!note,
+			run: () => setMode('hemingway', !hemingwayOn),
+		},
+		{
+			id: 'mode.paper',
+			label: 'Paper Mode',
+			labelNow: () => (paperOn ? 'Turn Off Paper Mode' : 'Paper Mode'),
+			group: 'Writing',
+			icon: 'lucide:file-text',
+			keys: [MODE_KEYS.paper],
+			inFields: true,
+			enabled: () => !!note,
+			run: () => setMode('paper', !paperOn),
+		},
+		{ id: 'folder.new', label: 'New Folder', group: 'Folders', icon: 'lucide:folder-plus', keys: ['Mod+Alt+Shift+N'], inFields: true, run: () => newFolder() },
+		{ id: 'folder.newSub', label: 'New Subfolder', group: 'Folders', icon: 'lucide:folder-plus', enabled: () => !!folder, run: () => folder && newFolder(folder.id) },
+		{ id: 'folder.icon', label: 'Change Folder Icon', group: 'Folders', icon: 'lucide:smile', aliases: ['folder color', 'icon'], enabled: () => !!folder, run: () => folder && changeIcon(folder.id) },
+		{
+			id: 'folder.go',
+			label: 'Go to Folder…',
+			group: 'Folders',
+			icon: 'lucide:folder',
+			aliases: ['open folder'],
+			page: (): Item[] => allFolders.map((f) => ({ id: f.id, label: nameOf(f), icon: plainIcon(f), hue: hueFor(f), hint: placeOf(f), current: f.id === store.folder, run: () => goToFolder(f.id) })),
+			run: () => (paletteAt = 'folder.go'),
+		},
+		{ id: 'folder.rename', label: 'Rename Folder', group: 'Folders', icon: 'lucide:pencil', enabled: () => !!folder, run: () => folder && ((renaming = folder.id), phone ? (drawer = true) : (sidebarMode = 'open')) },
+		{ id: 'folder.delete', label: 'Delete Folder', group: 'Folders', icon: 'lucide:trash-2', noRecent: true, enabled: () => !!folder, run: () => folder && deleteFolder(folder.id) },
+		{
+			id: 'view.headings',
+			label: 'Show or Hide Headings',
+			labelNow: () => ((phone ? screen === 'headings' : headingsOpen) ? 'Hide Headings' : 'Show Headings'),
+			group: 'View',
+			icon: 'lucide:panel-right',
+			keys: ['Mod+Shift+\\'],
+			inFields: true,
+			run: () => (phone ? (screen = screen === 'headings' ? 'page' : 'headings') : setHeadings(!headingsOpen)),
+		},
+		{
+			id: 'view.sidebar',
+			label: 'Show or Hide Sidebar',
+			labelNow: () => (sidebarMode === 'open' ? 'Hide Sidebar' : 'Show Sidebar'),
+			group: 'View',
+			icon: 'lucide:panel-left',
+			keys: ['Mod+\\'],
+			inFields: true,
+			enabled: () => !phone,
+			run: () => (sidebarMode = sidebarMode === 'open' ? 'hidden' : 'open'),
+		},
+		themeAction(theme, () => (paletteAt = 'theme.set')),
+		{ id: 'app.settings', label: 'Settings', group: 'App', icon: 'lucide:settings', keys: ['Mod+,'], inFields: true, run: () => (settingsOpen = true) },
+		...settingsActions(SETTINGS_PAGES, (id) => ((settingsPage = id), (settingsOpen = true))),
+		{ id: 'data.export', label: 'Export data', group: 'App', icon: 'lucide:download', aliases: ['download', 'seed.json'], run: exportData },
+		{ id: 'data.reset', label: 'Reset to sample data', group: 'App', icon: 'lucide:rotate-ccw', noRecent: true, run: resetData },
+	)
+
+	const mac = isMacOs()
+	/** An action's tooltip: what it does now, and its shortcut as key caps. */
+	function tip(id: string, text = commands.labelOf(id)): ShellTip {
+		const key = commands.get(id)?.keys?.[0]
+		return { text, keys: key ? bindingKeys(key, mac) : undefined }
+	}
+	const run =
+		(id: string) =>
+		(): void => {
+			commands.run(id)
+		}
+
+	// The demo sits on a page, so its shortcuts are its own: they run for keys pressed inside it
+	// (the root's onkeydown below, which popups portaled into the shell reach too), or on the bare
+	// page right after a click or a focus inside it. Never for keys meant for the page around it.
+	let mine = false
+	$effect(() => {
+		const el = root
+		if (!el) return
+		const touched = (e: Event) => (mine = el.contains(e.target as Node))
+		const pageKey = (e: KeyboardEvent) => {
+			if (mine && (e.target === document.body || e.target === document.documentElement)) commands.handleKey(e)
+		}
+		window.addEventListener('pointerdown', touched, true)
+		window.addEventListener('focusin', touched, true)
+		window.addEventListener('keydown', pageKey)
+		return () => {
+			window.removeEventListener('pointerdown', touched, true)
+			window.removeEventListener('focusin', touched, true)
+			window.removeEventListener('keydown', pageKey)
+		}
+	})
 </script>
 
-<div class="flex min-h-0 min-w-0 flex-1" bind:clientWidth={width} data-notes-demo>
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<div class="flex min-h-0 min-w-0 flex-1" bind:this={root} bind:clientWidth={width} onkeydown={(e) => commands.handleKey(e)} data-notes-demo>
 	<DesktopShell skipLink={false}>
-		{#snippet overlay()}<Toaster {toaster} hotkeys={false} />{/snippet}
+		{#snippet sidebar()}
+			{#if width && phone}
+				<SidebarDrawer bind:open={drawer} title="Notes" footer={sidebarFoot}>{@render nav()}</SidebarDrawer>
+			{:else if width}
+				<Sidebar title="Notes" bind:mode={sidebarMode} bind:width={sidebarWidth} collapse="hidden" flyout={false} minWidth={160} maxWidth={320} footer={sidebarFoot}>{@render nav()}</Sidebar>
+			{/if}
+		{/snippet}
+		{#snippet overlay()}
+			<CommandPalette bind:open={paletteOpen} bind:at={paletteAt} actions={commands} hues={groupHue} placeholder="Search commands and notes" remember="parasolui-site:notes-palette" />
+			<Settings bind:open={settingsOpen} bind:page={settingsPage} headings={headingsOpen} {phone} onheadings={setHeadings} onexport={exportData} onreset={resetData} />
+			<!-- workaround: Toaster's keys aren't scoped to the shell yet, so its own hotkeys stay off. -->
+			<Toaster {toaster} hotkeys={false} />
+		{/snippet}
 		<div class="notes-row relative flex min-h-0 min-w-0 flex-1">
 			{#if !width}
 				<!-- Not measured yet: nothing, rather than the wrong layout for a frame. -->
 			{:else if phone}
 				<div class="flex min-h-0 min-w-0 flex-1 flex-col">
-					{#if screen === 'folders'}
-						{@render foldersPane()}
-					{:else if screen === 'notes'}
+					{#if screen === 'notes'}
 						{@render notesPane()}
 					{:else if screen === 'page'}
 						{@render pagePane()}
@@ -212,13 +613,18 @@
 					{/if}
 				</div>
 			{:else}
-				<DockPane side="start" defaultSize={188} min={140} max={280} room={320} label="Folders width">
-					{@render foldersPane()}
-				</DockPane>
-				<DockPane side="start" defaultSize={248} min={200} max={400} room={320} label="Notes width">
+				<DockPane side="start" bind:open={notesOpen} defaultSize={248} min={200} max={400} room={320} label="Notes width">
 					{@render notesPane()}
 				</DockPane>
-				<div class="flex min-h-0 min-w-0 flex-1 flex-col">{@render pagePane()}</div>
+				<div class="flex min-h-0 min-w-0 flex-1 flex-col">
+					{#if tabs.tabs.length > 1 && tabs.active && !writingModes.focus}
+						<!-- One tab needs no bar: the note's own bar is the top bar then. -->
+						<div class="notes-tabs">
+							<DocTabs id="notes-tabs" items={tabItems} bind:value={() => tabs.active ?? '', pickTab} label="Open notes" onclose={closeTabs} onmove={(id, at) => tabs.move(id, at)} testid="notes-tabs" />
+						</div>
+					{/if}
+					{@render pagePane()}
+				</div>
 				<DockPane side="end" bind:open={headingsOpen} defaultSize={200} min={150} max={320} room={320} label="Headings width">
 					{@render headingsPane()}
 				</DockPane>
@@ -233,71 +639,100 @@
 	</Button>
 {/snippet}
 
-{#snippet appMenu()}
-	<DropdownMenu.Root>
-		<DropdownMenu.Trigger>
+<!-- One folder's row, and the folders inside it under it (shown while it's open). -->
+{#snippet folderTree(f: Folder)}
+	{#if renaming === f.id}
+		<li>
+			<InlineEdit editing value={f.name} label="Folder name" placeholder="New Folder" fieldClass="m-0 h-7 w-full px-2 py-0" oncommit={(text) => renamed(f.id, text)} oncancel={() => renamed(f.id, null)} data-testid="notes-folder-rename" />
+		</li>
+	{:else}
+		{@const kids = store.foldersIn(f.id)}
+		<ContextMenu.Trigger value={f.id}>
 			{#snippet child({ props })}
-				<Button {...props} variant="ghost" size="icon-sm" aria-label="More" data-testid="notes-app-menu" {@attach shellTooltip('More')}>
-					<ParasolIcon name="lucide:ellipsis" class="size-4" />
-				</Button>
+				{@const row = {
+					...props,
+					icon: iconFor(f),
+					label: nameOf(f),
+					count: counts[f.id] ?? 0,
+					active: store.folder === f.id,
+					class: 'notes-folder-row',
+					style: tileStyle(f),
+					onclick: (e: MouseEvent) => pickFolder(f.id, e.detail === 0),
+					onkeydown: (e: KeyboardEvent) => (props.onkeydown(e), folderKeys(e, f)),
+					'data-tree-node': f.id,
+					'data-testid': 'notes-folder',
+				}}
+				{#if kids.length}
+					<SidebarItem {...row} bind:expanded={() => !!f.open, (v) => store.setOpen(f.id, v)}>
+						{#snippet menu()}<ContextMenu.Grip label="Folder menu" icon="lucide:ellipsis" value={f.id} />{/snippet}
+						{#each kids as k (k.id)}{@render folderTree(k)}{/each}
+					</SidebarItem>
+				{:else}
+					<SidebarItem {...row}>
+						{#snippet menu()}<ContextMenu.Grip label="Folder menu" icon="lucide:ellipsis" value={f.id} />{/snippet}
+					</SidebarItem>
+				{/if}
 			{/snippet}
-		</DropdownMenu.Trigger>
-		<DropdownMenu.Content align="start" class="min-w-48">
-			<DropdownMenu.Item onSelect={exportData} data-testid="notes-export"><ParasolIcon name="lucide:download" />Export data</DropdownMenu.Item>
-			<DropdownMenu.Item onSelect={resetData} data-testid="notes-reset"><ParasolIcon name="lucide:rotate-ccw" />Reset to sample data</DropdownMenu.Item>
-		</DropdownMenu.Content>
-	</DropdownMenu.Root>
+		</ContextMenu.Trigger>
+	{/if}
 {/snippet}
 
-{#snippet foldersPane()}
-	<section class="flex h-full min-h-0 min-w-0 flex-1 flex-col" aria-label="Folders">
-		<ListHeader title="Folders">
-			{#snippet actions()}
-				<Button variant="ghost" size="icon-sm" aria-label="New Folder" onclick={newFolder} data-testid="notes-new-folder" {@attach shellTooltip('New Folder')}>
-					<ParasolIcon name="lucide:folder-plus" class="size-4" />
-				</Button>
-				{@render appMenu()}
-			{/snippet}
-		</ListHeader>
-		<ContextMenu.Root bind:value={folderMenuFor}>
-			{@const target = store.folders.find((f) => f.id === folderMenuFor)}
-				<!-- svelte-ignore a11y_no_static_element_interactions -->
-				<div class="flex min-h-0 flex-1 flex-col" onkeydowncapture={enterKey} onkeydown={folderKeys}>
-					<ListPane bind:this={folderList} items={store.folders} key={(f) => f.id} bind:selected={() => store.folder, (id) => store.pickFolder(id)} label="Folders" rowHeight="2rem" autoSelect={!phone} onopen={() => openFolder()}>
-						{#snippet row(f)}
-							<ContextMenu.Trigger value={f.id}>
-								{#snippet child({ props })}
-									<div {...props} class="flex h-full w-full min-w-0 flex-1 items-center" data-testid="notes-folder">
-										<ListRow title={f.name || 'Untitled'} meta={String(counts[f.id] ?? 0)} titleContent={renaming === f.id ? rename : undefined}>
-											{#snippet leading()}<ParasolIcon name="lucide:folder" class="size-4 text-muted-foreground" />{/snippet}
-										</ListRow>
-									</div>
-								{/snippet}
-							</ContextMenu.Trigger>
-							{#snippet rename()}
-								<InlineEdit editing value={f.name} label="Folder name" placeholder="New Folder" oncommit={(text) => (text && store.renameFolder(f.id, text), (renaming = null))} oncancel={() => (renaming = null)} />
-							{/snippet}
-						{/snippet}
-						{#snippet empty()}
-							<EmptyState icon="lucide:folder" title="No folders" />
-						{/snippet}
-					</ListPane>
-				</div>
-				<ContextMenu.Content class="min-w-40">
-					<ContextMenu.Item disabled={!target} onSelect={() => target && (renaming = target.id)}><ParasolIcon name="lucide:pencil" />Rename</ContextMenu.Item>
-					<ContextMenu.Item disabled={!target} onSelect={() => target && deleteFolder(target.id)}><ParasolIcon name="lucide:trash-2" />Delete</ContextMenu.Item>
-				</ContextMenu.Content>
-		</ContextMenu.Root>
-	</section>
+<!-- The sidebar's rows: the folders, as a tree, with New Folder beside their heading. The same in the sidebar and the phone's drawer. -->
+{#snippet nav()}
+	<ContextMenu.Root bind:value={folderMenuFor}>
+		{@const target = store.folders.find((f) => f.id === folderMenuFor)}
+		<div class="notes-folders">
+			<SidebarSection label="Folders">
+				{#each store.foldersIn(null) as f (f.id)}{@render folderTree(f)}{/each}
+			</SidebarSection>
+			<!-- In line with the heading, shown while the section is pointed at or holds focus (Notion's "Add a page"). -->
+			<Button variant="ghost" size="icon-xs" class="notes-section-add" aria-label="New Folder" onclick={run('folder.new')} data-testid="notes-new-folder" {@attach shellTooltip(tip('folder.new'))}>
+				<ParasolIcon name="lucide:folder-plus" class="size-3.5" />
+			</Button>
+		</div>
+		<ContextMenu.Content class="min-w-48" data-testid="notes-folder-menu">
+			<ContextMenu.Item disabled={!target} onSelect={() => target && (renaming = target.id)}><ParasolIcon name="lucide:pencil" />Rename<ContextMenu.Shortcut keys="F2" /></ContextMenu.Item>
+			<ContextMenu.Item disabled={!target} onSelect={() => target && changeIcon(target.id)} data-testid="notes-folder-change-icon"><ParasolIcon name="lucide:smile" />Change Icon</ContextMenu.Item>
+			<ContextMenu.Item disabled={!target} onSelect={() => target && newFolder(target.id)} data-testid="notes-folder-new-sub"><ParasolIcon name="lucide:folder-plus" />New Subfolder</ContextMenu.Item>
+			<ContextMenu.Separator />
+			<ContextMenu.Item disabled={!target} onSelect={() => target && deleteFolder(target.id)}><ParasolIcon name="lucide:trash-2" />Delete</ContextMenu.Item>
+		</ContextMenu.Content>
+	</ContextMenu.Root>
+	<!-- Change Icon from a folder's menu: the picker beside its row. -->
+	<Popover.Root bind:open={() => !!picking, (v) => !v && (pickingFor = null)}>
+		<Popover.Content customAnchor={pickingFor ? folderRow(pickingFor) : null} side="right" align="start" class="h-[min(26rem,70vh)] w-[min(24rem,calc(100vw-1rem))] p-0" trapFocus={false} onOpenAutoFocus={pickerFocus} aria-label="Change the folder icon" data-testid="notes-icon-picker">
+			{#if picking}
+				<IconPicker value={iconFor(picking)} label="Folder icon" onpick={(icon) => pickedIcon(icon)} onremove={() => pickedIcon(null)} />
+			{/if}
+		</Popover.Content>
+	</Popover.Root>
+{/snippet}
+
+<!-- The sidebar's foot: the command palette, Settings and the theme, as a desktop app's. -->
+{#snippet sidebarFoot()}
+	<SidebarSection>
+		<SidebarItem icon="lucide:search" label="Search" title={tip('app.palette', 'Search commands and notes')} onclick={() => ((drawer = false), commands.run('app.palette'))} data-testid="notes-search" />
+		<SidebarItem icon="lucide:settings" label="Settings" title={tip('app.settings')} onclick={() => ((drawer = false), commands.run('app.settings'))} data-testid="notes-settings" />
+		{#if !phone}
+			<!-- On a phone the theme is in Settings › Appearance: a popover beside a drawer has no room. -->
+			<ThemeMenu {theme} side="right" align="end">
+				{#snippet trigger(props)}<SidebarItem {...props} icon="lucide:palette" label="Theme" data-testid="notes-theme" />{/snippet}
+			</ThemeMenu>
+		{/if}
+	</SidebarSection>
 {/snippet}
 
 <!-- A note's rows, in its right-click menu and the page's ⋯ menu (a ContextMenu's rows are the DropdownMenu's). -->
 {#snippet noteMenuItems(n: Note)}
+	{#if !phone}
+		<DropdownMenu.Item onSelect={() => openInNewTab(n.id)} data-testid="notes-open-new-tab"><ParasolIcon name="lucide:arrow-up-right" />Open in New Tab</DropdownMenu.Item>
+		<DropdownMenu.Separator />
+	{/if}
 	<DropdownMenu.Sub>
 		<DropdownMenu.SubTrigger disabled={store.folders.length < 2}><ParasolIcon name="lucide:folder-input" />Move to</DropdownMenu.SubTrigger>
 		<DropdownMenu.SubContent class="min-w-40">
-			{#each store.folders.filter((f) => f.id !== n.folder) as f (f.id)}
-				<DropdownMenu.Item onSelect={() => moveNote(n.id, f)}><ParasolIcon name="lucide:folder" /><DropdownMenu.ItemText text={f.name || 'Untitled'} /></DropdownMenu.Item>
+			{#each allFolders.filter((f) => f.id !== n.folder) as f (f.id)}
+				<DropdownMenu.Item onSelect={() => moveNote(n.id, f)}><Icon value={tiledIcon(f)} /><DropdownMenu.ItemText text={nameOf(f)} /></DropdownMenu.Item>
 			{/each}
 		</DropdownMenu.SubContent>
 	</DropdownMenu.Sub>
@@ -306,12 +741,16 @@
 
 {#snippet notesPane()}
 	<section class="flex h-full min-h-0 min-w-0 flex-1 flex-col" aria-label="Notes">
-		<ListHeader title={folder?.name || 'Notes'} count={folder ? String(notes.length) : undefined}>
+		<ListHeader title={folder?.name || 'Notes'} count={folder ? String(notes.length) : undefined} sidebarToggle={!phone} onmenu={phone ? () => (drawer = true) : undefined}>
 			{#snippet leading()}
-				{#if phone}{@render back('Folders', 'folders')}{/if}
+				{#if folder}
+					<span class="notes-header-icon" style={tileStyle(folder)}>
+						<EditableIcon value={iconFor(folder)} bind:open={headerIconOpen} label="Folder icon" tip="Change Icon" onchange={(icon) => folder && store.setIcon(folder.id, icon)} data-testid="notes-header-icon" />
+					</span>
+				{/if}
 			{/snippet}
 			{#snippet actions()}
-				<Button variant="ghost" size="icon-sm" aria-label="New Note" disabled={!folder} onclick={newNote} data-testid="notes-new-note" {@attach shellTooltip('New Note')}>
+				<Button variant="ghost" size="icon-sm" aria-label="New Note" disabled={!folder} onclick={run('note.new')} data-testid="notes-new-note" {@attach shellTooltip(tip('note.new'))}>
 					<ParasolIcon name="lucide:file-plus" class="size-4" />
 				</Button>
 			{/snippet}
@@ -320,11 +759,11 @@
 			{@const target = store.notes.find((n) => n.id === noteMenuFor)}
 				<!-- svelte-ignore a11y_no_static_element_interactions -->
 				<div class="flex min-h-0 flex-1 flex-col" onkeydowncapture={enterKey} onkeydown={noteKeys}>
-					<ListPane bind:this={noteList} items={notes} key={(n) => n.id} bind:selected={() => store.note, (id) => (store.note = id)} label="Notes" rowHeight="3.5rem" autoSelect={!phone} onopen={() => openNote()}>
+					<ListPane bind:this={noteList} items={notes} key={(n) => n.id} bind:selected={() => store.note, (id) => (store.note = id)} label="Notes" rowHeight="3.5rem" autoSelect={!phone && tabs.tabs.length > 0} onopen={() => openNote()}>
 						{#snippet row(n)}
 							<ContextMenu.Trigger value={n.id}>
 								{#snippet child({ props })}
-									<div {...props} class="flex h-full w-full min-w-0 flex-1 items-center" data-testid="notes-note">
+									<div {...props} class="flex h-full w-full min-w-0 flex-1 items-center" onclick={(e) => newTabClick(e, n.id)} onauxclick={(e) => newTabClick(e, n.id)} data-testid="notes-note">
 										<ListRow title={n.title || 'Untitled'} meta={shortDate(n.edited)}>
 											{#snippet sub()}<span class="notes-snippet">{snippet(n.doc) || 'No additional text'}</span>{/snippet}
 										</ListRow>
@@ -346,14 +785,13 @@
 
 {#snippet pageBar()}
 	{#if phone}{@render back(folder?.name || 'Notes', 'notes')}{/if}
-	<span class="flex-1"></span>
+	<div class="notes-crumbs">
+		{#if note}<Breadcrumbs items={crumbs} onnavigate={crumbTo} label="Note's place" testid="notes-crumbs" />{/if}
+	</div>
+	<FocusExitButton shortcut={MODE_KEYS.focus} />
 	{#if phone}
-		<Button variant="ghost" size="icon-sm" aria-label="Headings" onclick={() => (screen = 'headings')} {@attach shellTooltip('Headings')}>
-			<ParasolIcon name="lucide:list-tree" class="size-4" />
-		</Button>
-	{:else}
-		<Button variant="ghost" size="icon-sm" aria-label={headingsOpen ? 'Hide Headings' : 'Show Headings'} aria-pressed={headingsOpen} onclick={() => ((headingsPicked = true), (headingsOpen = !headingsOpen))} data-testid="notes-headings-toggle" {@attach shellTooltip(headingsOpen ? 'Hide Headings' : 'Show Headings')}>
-			<ParasolIcon name="lucide:panel-right" class="size-4" />
+		<Button variant="ghost" size="icon-sm" aria-label="Headings" onclick={run('view.headings')} {@attach shellTooltip('Headings')}>
+			<ParasolIcon name="lucide:list" class="size-4" />
 		</Button>
 	{/if}
 	{#if note}
@@ -366,16 +804,32 @@
 					</Button>
 				{/snippet}
 			</DropdownMenu.Trigger>
-			<DropdownMenu.Content align="end" class="min-w-40">
+			<DropdownMenu.Content align="end" class="min-w-56">
+				<DropdownMenu.CheckboxItem bind:checked={() => writingModes.focus, (v) => setMode('focus', v)} data-testid="notes-mode-focus">
+					<ParasolIcon name="lucide:scan" />Focus Mode<DropdownMenu.Shortcut keys={bindingKeys(MODE_KEYS.focus, mac)} />
+				</DropdownMenu.CheckboxItem>
+				<DropdownMenu.CheckboxItem bind:checked={() => hemingwayOn, (v) => setMode('hemingway', v)} data-testid="notes-mode-hemingway">
+					<ParasolIcon name="lucide:feather" />Hemingway Mode<DropdownMenu.Shortcut keys={bindingKeys(MODE_KEYS.hemingway, mac)} />
+				</DropdownMenu.CheckboxItem>
+				<DropdownMenu.CheckboxItem bind:checked={() => paperOn, (v) => setMode('paper', v)} data-testid="notes-mode-paper">
+					<ParasolIcon name="lucide:file-text" />Paper Mode<DropdownMenu.Shortcut keys={bindingKeys(MODE_KEYS.paper, mac)} />
+				</DropdownMenu.CheckboxItem>
+				<DropdownMenu.Separator />
 				{@render noteMenuItems(n)}
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>
+	{/if}
+	<!-- Rightmost, where the pane's own Hide button sits while it's open. -->
+	{#if !phone && !headingsOpen && !writingModes.focus}
+		<Button variant="ghost" size="icon-sm" aria-label="Show Headings" onclick={run('view.headings')} data-testid="notes-headings-open" {@attach shellTooltip(tip('view.headings'))}>
+			<ParasolIcon name="lucide:panel-right" class="size-4" />
+		</Button>
 	{/if}
 {/snippet}
 
 {#snippet pagePane()}
 	{#if NotePage}
-		<NotePage {note} bar={pageBar} {section} onsection={(p: SectionStep[]) => (section = p)} onready={(e: PageEditorHandle) => (editor = e)} />
+		<NotePage {note} bar={pageBar} paper={paperOn} focus={writingModes.focus} hemingway={hemingwayOn} {section} onsection={(p: SectionStep[]) => (section = p)} onready={(e: PageEditorHandle) => (editor = e)} />
 	{:else}
 		<div class="notes-loading" aria-busy="true">
 			<Skeleton class="h-8 w-2/3" />
@@ -387,11 +841,23 @@
 
 {#snippet headingsPane()}
 	<section class="flex h-full min-h-0 min-w-0 flex-1 flex-col" aria-label="Headings">
-		<ListHeader title="Headings">
-			{#snippet leading()}
-				{#if phone}{@render back('Note', 'page')}{/if}
-			{/snippet}
-		</ListHeader>
+		<div class="notes-pane-bar">
+			{#if phone}{@render back('Note', 'page')}{/if}
+			<!-- The pane's one tab, as a writing app's side pane: its icon, chosen. -->
+			<Tabs value="headings">
+				<TabsList aria-label="Side pane">
+					<TabsTrigger value="headings" aria-label="Headings" data-testid="notes-headings-tab" {@attach shellTooltip('Headings')}>
+						<ParasolIcon name="lucide:list" class="size-4" />
+					</TabsTrigger>
+				</TabsList>
+			</Tabs>
+			<span class="flex-1"></span>
+			{#if !phone}
+				<Button variant="ghost" size="icon-sm" aria-label="Hide Headings" onclick={run('view.headings')} data-testid="notes-headings-close" {@attach shellTooltip(tip('view.headings'))}>
+					<ParasolIcon name="lucide:panel-right" class="size-4" />
+				</Button>
+			{/if}
+		</div>
 		<div class="notes-outline parasol-scroll-inset" data-testid="notes-headings">
 			<PageOutline headings={heads} active={shownSection} onjump={jump} ondrill={drill} empty="Headings in this note show here." />
 		</div>
@@ -407,12 +873,83 @@
 		font-size: var(--parasol-type-caption);
 		color: var(--subtle-foreground);
 	}
+	/* A pane's bar, the height of the list's header beside it. */
+	.notes-pane-bar {
+		display: flex;
+		flex: none;
+		align-items: center;
+		gap: var(--parasol-space-2);
+		min-height: calc(var(--parasol-control-h-md) + var(--parasol-inset));
+		padding-inline: var(--parasol-inset);
+		box-shadow: inset 0 -1px 0 var(--border-subtle);
+	}
+	.notes-tabs {
+		display: flex;
+		flex: none;
+		min-width: 0;
+		align-items: center;
+		height: calc(var(--parasol-control-h-md) + var(--parasol-inset));
+		padding-inline: var(--parasol-space-2);
+		box-shadow: inset 0 -1px 0 var(--border-subtle);
+	}
+	.notes-crumbs {
+		display: flex;
+		flex: 1;
+		min-width: 0;
+		align-items: center;
+	}
+	/* A folder's icon on a tile of its color's tint, in the hue's text color (the command palette's
+	   tiles, which hold 4.5:1 in every theme). The row keeps its 1rem icon box; the tile is drawn round
+	   it, so labels line up with the rows that have none. An emoji or an image has no tile. */
+	:global([data-notes-demo] .notes-folder-row > .parasol-sidebar-icon[data-icon-type='icon']),
+	.notes-header-icon :global(.parasol-icon-value[data-icon-type='icon']) {
+		box-sizing: border-box;
+		padding: var(--parasol-space-0-5);
+		border-radius: var(--parasol-radius-4);
+		background: var(--notes-tile);
+		color: var(--notes-tile-ink);
+		box-shadow: 0 0 0 var(--parasol-space-0-5) var(--notes-tile);
+	}
+	.notes-header-icon {
+		display: flex;
+		flex: none;
+	}
+	.notes-header-icon :global(.parasol-editable-icon) {
+		padding: var(--parasol-space-1);
+	}
+	/* New Folder sits on the Folders heading's line, at the end. */
+	.notes-folders {
+		position: relative;
+	}
+	.notes-folders > :global(.notes-section-add) {
+		position: absolute;
+		inset-block-start: 0;
+		inset-inline-end: var(--parasol-space-1);
+		opacity: 0;
+	}
+	/* What pointing at the section shows, focus in it shows too; on touch it always shows. */
+	.notes-folders:hover > :global(.notes-section-add),
+	.notes-folders:focus-within > :global(.notes-section-add) {
+		opacity: 1;
+	}
+	@media (hover: none) {
+		.notes-folders > :global(.notes-section-add) {
+			opacity: 1;
+		}
+	}
 	.notes-outline {
 		flex: 1;
 		min-height: 0;
 		overflow-y: auto;
 		scrollbar-gutter: stable;
 		padding: var(--parasol-space-2) var(--parasol-space-1) var(--parasol-space-2) var(--parasol-space-2);
+	}
+	/* workaround: the palette sizes itself by the window (vh, vw); in the landing page's frame, which
+	   holds it (contain), it sizes by the frame instead, so its foot isn't cut off. In a whole window
+	   the frame is the window and nothing changes. */
+	:global([data-notes-demo] .parasol-palette) {
+		max-width: calc(100% - 2 * var(--parasol-gutter));
+		max-height: 70%;
 	}
 	.notes-loading {
 		display: flex;
