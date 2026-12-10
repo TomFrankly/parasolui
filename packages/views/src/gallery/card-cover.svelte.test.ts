@@ -1,10 +1,11 @@
 // The app's own card cover (ViewHost's `cardCover`): it takes the picture's place on gallery and
 // board cards while the view shows a picture preview, gets the card's own picture to draw for the
 // rest (lazy, with its width and height), and isn't drawn when the preview is off. Without it the
-// card's picture is still lazy and holds its shape when the value says its size.
+// card's picture is still lazy and holds its shape when the value says its size, and its cover is
+// the picture's main color until it loads.
 import '@testing-library/jest-dom/vitest'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/svelte'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/svelte'
 import ViewHost from '../ViewHost.svelte'
 import CardCoverFixture from './CardCoverFixture.test.svelte'
 import { MemorySource } from '../sources/memory.svelte'
@@ -47,6 +48,28 @@ describe('card cover', () => {
 		s.source.write([{ row: 'a', field: 'pic', value: { src: PNG, thumb: `${PNG}#thumb`, width: 640, height: 480 } }])
 		render(ViewHost, s)
 		expect(card('a').querySelector('img')).toHaveAttribute('src', `${PNG}#thumb`)
+	})
+
+	it('fills a card’s cover with its picture’s color until the picture loads, on a gallery and a board', async () => {
+		for (const kind of ['gallery', 'board'] as const) {
+			const s = setup(kind)
+			s.source.write([{ row: 'a', field: 'pic', value: { src: PNG, width: 640, height: 480, color: '#8a7560' } }])
+			render(ViewHost, s)
+			const cover = card('a').querySelector<HTMLElement>('.parasol-record-card-cover')!
+			expect(cover.style.backgroundColor).toBe('rgb(138, 117, 96)')
+			await fireEvent.load(cover.querySelector('img')!)
+			await vi.waitFor(() => expect(cover.style.backgroundColor).toBe(''))
+			cleanup()
+		}
+	})
+
+	it('leaves the color off a card whose app cover draws something else', () => {
+		const s = setup()
+		s.source.write([{ row: 'b', field: 'pic', value: { src: PNG, color: '#8a7560' } }])
+		render(CardCoverFixture, { ...s, players: ['b'] })
+		const cover = card('b').querySelector<HTMLElement>('.parasol-record-card-cover')!
+		expect(cover.style.backgroundColor).toBe('')
+		expect(cover.hasAttribute('data-placeholder')).toBe(false)
 	})
 
 	it('puts the app’s player in place of the picture, and the picture on the other cards', () => {

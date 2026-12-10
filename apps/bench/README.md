@@ -51,13 +51,17 @@ collections, and each collection is one file or several parts:
 	}
 }
 // a "rows" file
-{ "rows": [{ "id": "1", "values": { "name": "…", "artists": ["person:7"], "image": { "src": "./data/media/…webp" } } }] }
+{ "rows": [{ "id": "1", "values": { "name": "…", "artists": ["person:7"], "image": { "src": "./data/media/…webp", "thumb": "./data/media/…webp", "color": "#8a7560" } } }] }
 // a "columns" file (the row id is columns.id[i])
 { "offset": 0, "count": 100000, "columns": { "id": ["a", "b"], "name": ["…", "…"] } }
 ```
 
 A link is `<kind>:<id>` (`person:7`), stored on both sides. File paths start with `./data/`, for
 the folder served at `/data`.
+
+A picture's `thumb` is its small copy (400 px wide) for cards and cells, and `color` its main color,
+which a card shows until the picture has loaded. Pictures from elsewhere (Wikimedia Commons
+portraits, YouTube avatars) get their thumbnail from their own server, at the same width.
 
 On start the dev server checks the folder against its manifest (every file there, at the size it
 lists), and the app checks each file's size and SHA-256, and each collection's row count, as it

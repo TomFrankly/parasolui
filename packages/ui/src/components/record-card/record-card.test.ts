@@ -8,7 +8,10 @@ import CoverFixture from './CoverFixture.test.svelte'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-afterEach(cleanup)
+afterEach(() => {
+	cleanup()
+	vi.restoreAllMocks()
+})
 
 const card = (container: HTMLElement) => container.querySelector<HTMLElement>('.parasol-record-card')!
 
@@ -30,6 +33,35 @@ describe('RecordCard', () => {
 		await rerender({ image: 'https://example.invalid/b.jpg' })
 		expect(container.querySelector('.parasol-record-card-cover img')).not.toBeNull()
 		expect(container.querySelector('[data-testid="record-card-failed"]')).toBeNull()
+	})
+
+	it('fills the cover with the placeholder color until the picture is decoded, and again for a new picture', async () => {
+		let decoded = () => {}
+		vi.spyOn(HTMLImageElement.prototype, 'decode').mockImplementation(() => new Promise<void>((done) => (decoded = done)))
+		const { container, rerender } = render(RecordCard, { title: 'A', image: 'a.jpg', placeholder: '#8a7560' })
+		const cover = () => container.querySelector<HTMLElement>('.parasol-record-card-cover')!
+		expect(cover().style.backgroundColor).toBe('rgb(138, 117, 96)')
+		await fireEvent.load(cover().querySelector('img')!)
+		expect(cover().style.backgroundColor).toBe('rgb(138, 117, 96)')
+		decoded()
+		await vi.waitFor(() => expect(cover().style.backgroundColor).toBe(''))
+		await rerender({ image: 'b.jpg', placeholder: '#203040' })
+		expect(cover().style.backgroundColor).toBe('rgb(32, 48, 64)')
+	})
+
+	it('fills the cover only while it draws the picture: not under a cover that draws something else, and again when the picture comes back', async () => {
+		const shown = render(CoverFixture, { video: true, placeholder: '#8a7560' })
+		const cover = () => shown.container.querySelector<HTMLElement>('.parasol-record-card-cover')!
+		expect(cover().querySelector('img')).toBeNull()
+		expect(cover().style.backgroundColor).toBe('')
+		expect(cover().hasAttribute('data-placeholder')).toBe(false)
+		await shown.rerender({ video: false })
+		expect(cover().style.backgroundColor).toBe('rgb(138, 117, 96)')
+		await fireEvent.load(cover().querySelector('img')!)
+		await vi.waitFor(() => expect(cover().style.backgroundColor).toBe(''))
+		await shown.rerender({ video: true })
+		await shown.rerender({ video: false })
+		expect(cover().style.backgroundColor).toBe('rgb(138, 117, 96)')
 	})
 
 	it('marks the selected, the current and the dimmed card', async () => {

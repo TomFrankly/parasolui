@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { COLLECTIONS, PAGES, byKey } from './schema'
-import { bookParagraphs, dataProblem, fileProblems, filesOf, parseRows, playlistCovers, resolvePictures, sha256, dataUrl, type Index, type Manifest } from './bench-files'
+import { bookParagraphs, dataProblem, fileProblems, filesOf, parseRows, playlistCovers, remoteThumb, resolvePictures, sha256, dataUrl, THUMB_WIDTH, type Index, type Manifest } from './bench-files'
 import type { MemoryRow } from '@parasolui/views'
 
 const read = (f: string) => readFileSync(fileURLToPath(new URL(`../../fixture/${f}`, import.meta.url)))
@@ -58,6 +58,15 @@ describe('paths', () => {
 		expect(dataUrl('https://cdn.example/bench/', 'media/a.webp')).toBe('https://cdn.example/bench/media/a.webp')
 		expect(dataUrl('/data', 'https://x.test/a.jpg')).toBe('https://x.test/a.jpg')
 		expect(dataUrl('/data', { src: './data/a.webp', thumb: './data/t.webp', width: 1 })).toEqual({ src: '/data/a.webp', thumb: '/data/t.webp', width: 1 })
+	})
+	it('gives a remote picture a thumbnail its server makes at the data’s thumbnail width', () => {
+		const portrait = 'http://commons.wikimedia.org/wiki/Special:FilePath/Van%20Gogh.jpg'
+		expect(dataUrl('/data', portrait)).toEqual({ src: portrait, thumb: `https://commons.wikimedia.org/wiki/Special:FilePath/Van%20Gogh.jpg?width=${THUMB_WIDTH}` })
+		expect(remoteThumb('https://yt3.ggpht.com/ytc/abc=s800-c-k-c0x00ffffff-no-rj')).toBe(`https://yt3.ggpht.com/ytc/abc=s${THUMB_WIDTH}-c-k-c0x00ffffff-no-rj`)
+		expect(dataUrl('/data', { src: 'https://yt3.ggpht.com/a=s88', thumb: 'https://x.test/t.jpg' })).toEqual({ src: 'https://yt3.ggpht.com/a=s88', thumb: 'https://x.test/t.jpg' })
+		expect(remoteThumb('https://yt3.ggpht.com/a=s88')).toBeNull()
+		expect(remoteThumb('https://commons.wikimedia.org/wiki/Special:FilePath/A.jpg#top')).toBe(`https://commons.wikimedia.org/wiki/Special:FilePath/A.jpg?width=${THUMB_WIDTH}#top`)
+		expect(dataUrl('/data', 'https://x.test/a.jpg')).toBe('https://x.test/a.jpg')
 	})
 	it('resolves a film’s file and its thumbnail', () => {
 		const videos = byKey.get('videos')!
