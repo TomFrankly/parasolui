@@ -151,16 +151,7 @@ function optionsFor(config, texts) {
 	const named = config.tokens ? matcher(config.tokens) : null
 	const found = named ? [] : [...texts].filter(([rel, text]) => looksLikeTokens(rel, text)).map(([rel]) => rel)
 	const set = new Set(found)
-	return { options: { kit: config.kit, isApp, isTokens: named ?? ((rel) => set.has(rel)), repo: githubRepo(config.root) }, tokenFiles: named ? config.tokens : found }
-}
-
-/** `owner/name` from the origin remote when it is on GitHub, else undefined. */
-function githubRepo(root) {
-	try {
-		return /github\.com[:/]([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/.exec(git(root, ['remote', 'get-url', 'origin']).toString().trim())?.[1]
-	} catch {
-		return undefined
-	}
+	return { options: { kit: config.kit, isApp, isTokens: named ?? ((rel) => set.has(rel)) }, tokenFiles: named ? config.tokens : found }
 }
 
 const levelOf = (config, id) => config.lints[id] ?? lintById.get(id)?.level ?? 'error'

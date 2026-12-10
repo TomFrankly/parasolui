@@ -187,21 +187,6 @@ export const EXAMPLES = {
 		bad: `<script>\n\tconst groups = [{ id: 'colour', label: 'Text colour' }]\n</script>\n\n<Button aria-label="Colour">Customise</Button>`,
 		good: `<script>\n\t// The id is a stored key: it keeps its spelling.\n\tconst groups = [{ id: 'colour', label: 'Text color' }]\n</script>\n\n<Button aria-label="Color">Customize</Button>`,
 	},
-	'comment-history': {
-		file: 'GroupHeading.svelte',
-		bad: `<style>\n\t/* Fixes #32: the heading was 12px too tall and covered the next row, so it's 28px, not 40. */\n\t.heading {\n\t\theight: 28px;\n\t}\n</style>`,
-		good: `<style>\n\t/* One row tall, so it never covers the row below. */\n\t.heading {\n\t\theight: var(--row-h);\n\t}\n</style>`,
-	},
-	'long-comment': {
-		file: 'list.ts',
-		bad: `import { rowHeight } from './rows'\n\n// The heading used to sit over the first row when the list scrolled.\n// We tried z-index first, but the hover fill still bled through.\n// Then we measured the row, which was slow on long lists.\n// Now the heading takes the row's height, which fixes it.\nexport const headingHeight = rowHeight`,
-		good: `import { rowHeight } from './rows'\n\n// One row tall, so it never covers the row below.\nexport const headingHeight = rowHeight`,
-	},
-	'css-size-in-js': {
-		file: 'peek.ts',
-		bad: `export function openPeek(pane: HTMLElement) {\n\tpane.style.width = '360px'\n}`,
-		good: `export function openPeek(pane: HTMLElement) {\n\tpane.classList.add('peek-open')\n}`,
-	},
 	'raw-button': {
 		file: 'Toolbar.svelte',
 		bad: `<button type="button" class="save" onclick={save}>Save</button>`,
