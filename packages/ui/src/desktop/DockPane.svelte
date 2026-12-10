@@ -26,7 +26,7 @@
     width back when it closes. The main area keeps the largest `room` of the open panes. When even
     the others' minimums leave no room, a `float` pane floats; any other stays shut, the kit
     announces it, and `onrefuse` lets the app show a toast.
-  - `id` remembers its width and whether it's open across visits.
+  - `id` remembers its width and whether it's open across visits (not in an `embedded` DesktopShell).
   - `onclosed` runs once the pane has finished shutting (its width has eased to 0), so an app can
     unmount what it drew there for the closing ease (ViewHost lets go of a closed row's page).
   - Opening, closing and resetting ease the width while the content keeps its own width, so
@@ -52,6 +52,7 @@
 	import { dockKey, dockRow, dockStamp, type DockRow } from './dockRow.svelte'
 	import { announce } from '../announce'
 	import { readPersisted } from '../persisted.svelte'
+	import { shellRemembers } from './shell-remember'
 	import { watchPointerEnd } from '../pointer-end'
 	import { escClosedLayer, watchEscLayers } from '../esc-layer'
 
@@ -115,10 +116,11 @@
 		children: Snippet
 	} = $props()
 
-	const key = $derived(id ? `parasol:dock:${id}` : null)
+	const remembers = shellRemembers()
+	const key = $derived(id && remembers() ? `parasol:dock:${id}` : null)
 	// What was saved wins over the defaults, once, as the pane is made.
 	untrack(() => {
-		const saved = id ? readPersisted<Saved>(`parasol:dock:${id}`, { size: size ?? defaultSize, open: open ?? true }) : null
+		const saved = key ? readPersisted<Saved>(key, { size: size ?? defaultSize, open: open ?? true }) : null
 		if (size === undefined) size = saved?.size ?? defaultSize
 		if (open === undefined) open = saved?.open ?? true
 	})
