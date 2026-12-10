@@ -118,7 +118,7 @@
 	.parasol-search-row {
 		flex: none;
 		/* The list below adds its own --parasol-list-edge-block, so the field is inset / 2 from the first row. */
-		padding: calc(var(--parasol-inset) / 2) var(--parasol-list-edge-end) calc(var(--parasol-inset) / 2 - var(--parasol-list-edge-block, 0px)) var(--parasol-list-edge);
+		padding: calc(var(--parasol-inset) / 2) var(--parasol-list-edge-end) max(0px, calc(var(--parasol-inset) / 2 - var(--parasol-list-edge-block, 0px))) var(--parasol-list-edge);
 	}
 	.parasol-search {
 		display: flex;
