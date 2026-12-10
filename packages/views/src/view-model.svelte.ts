@@ -570,20 +570,24 @@ export class ViewModel {
 	/**
 	 * What decides which rows show and in what order: sorts, filters, search, grouping, hidden rows
 	 * and Re-sort. It changes when the rows are rearranged, not when a row's values or the view's
-	 * look change, nor when a group folds; the layouts slide their items when it does (flourish 8).
+	 * look change, nor when a group folds.
 	 */
-	arrangement = $derived.by(() => {
+	arrangement = $derived.by(() => `${this.#ordered}\u0000${this.view.search}`)
+	/** The arrangement but its search: what the layouts slide their items for (flourish 8). */
+	#ordered = $derived.by(() => {
 		const v = this.view
 		const g = v.group
 		// A board's sub-groups rearrange its cards too; unset, the arrangement reads as it did.
 		const sub = v.subgroup && v.kind === 'board' ? [[v.subgroup.field, v.subgroup.order, v.subgroup.hideEmpty, v.subgroup.keepEmpty]] : []
-		return JSON.stringify([v.sorts, v.filters, v.match, v.search, g && [g.field, g.order, g.hideEmpty, g.keepEmpty], v.hiddenRows, v.showHidden, this.#resorts, v.scope, v.quickFilters, v.page, ...sub])
+		return JSON.stringify([v.sorts, v.filters, v.match, g && [g.field, g.order, g.hideEmpty, g.keepEmpty], v.hiddenRows, v.showHidden, this.#resorts, v.scope, v.quickFilters, v.page, ...sub])
 	})
 	/**
-	 * When the layouts slide their items (flourish 8): the view's `arrangement`, and a row being let go
-	 * after its edit (`holdRows`), so it slides to its new place rather than jumping.
+	 * When the layouts slide their items (flourish 8): the view's arrangement, and a row being let go
+	 * after its edit (`holdRows`), so it slides to its new place rather than jumping. Not its search:
+	 * each key typed shows its rows at once, as a search does in Notion and Finder, since rows sliding
+	 * at every key pass over each other.
 	 */
-	motion = $derived(`${this.arrangement}\u0000${this.editingRows.size ? 1 : 0}`)
+	motion = $derived(`${this.#ordered}\u0000${this.editingRows.size ? 1 : 0}`)
 	/**
 	 * The rows in order, leaving out collapsed groups. Over a positional source (a paged or query
 	 * source: DataSource's `total`, `rowAt`, `positionOf`) only the rows it holds: `order` is then
