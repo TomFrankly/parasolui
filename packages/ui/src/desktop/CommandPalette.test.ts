@@ -153,6 +153,41 @@ describe('CommandPalette focus', () => {
 	})
 })
 
+describe('CommandPalette container', () => {
+	const frame = () => {
+		const el = document.createElement('div')
+		document.body.append(el)
+		return el
+	}
+	afterEach(() => document.body.replaceChildren())
+	it('covers the window by default', async () => {
+		const el = frame()
+		render(CommandPalette, { open: true, actions: registry() })
+		await tick()
+		const dialog = screen.getByRole('dialog')
+		expect(el.contains(dialog)).toBe(false)
+		expect(dialog.hasAttribute('data-contained')).toBe(false)
+	})
+	it('draws its scrim and panel inside the element it is given', async () => {
+		const el = frame()
+		render(CommandPalette, { open: true, actions: registry(), container: el })
+		await tick()
+		const dialog = screen.getByRole('dialog')
+		expect(el.contains(dialog)).toBe(true)
+		expect(dialog.hasAttribute('data-contained')).toBe(true)
+		expect(el.querySelector('.parasol-palette-scrim[data-contained]')).not.toBeNull()
+		expect(document.activeElement).toBe(screen.getByRole('combobox'))
+	})
+	it("with 'parent', inside the element it is placed in", async () => {
+		const el = frame()
+		render(CommandPalette, { target: el, props: { open: true, actions: registry(), container: 'parent' } })
+		await tick()
+		const dialog = screen.getByRole('dialog')
+		expect(el.contains(dialog)).toBe(true)
+		expect(dialog.hasAttribute('data-contained')).toBe(true)
+	})
+})
+
 describe('CommandPalette query', () => {
 	const field = () => screen.getByRole('combobox') as HTMLInputElement
 	it('opens with the handed text in the field, searched as if typed', async () => {

@@ -26,3 +26,5 @@
   - text: Category colors
   - switch "Category colors" [checked]
   - paragraph: Try “Open a color”, “Pick a pattern”, “random”, “zebra”, or Search documents for “onboarding”. In the catalog’s own palette, Set theme… tries each theme as you move.
+  - paragraph: In a frame, the palette opens over the app in the frame, not over the page.
+  - button "Open the palette in the frame"
