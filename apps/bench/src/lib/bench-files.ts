@@ -71,13 +71,37 @@ export function parseRows(file: string, text: string): MemoryRow[] {
 
 const absolute = (s: string) => /^([a-z][a-z0-9+.-]*:|\/)/i.test(s)
 
-/** The data writes paths as `./data/…`; `base` is where it is actually served. */
+/** How wide the data's own thumbnails are (its build makes them), and so what a remote picture's thumbnail is asked for at. */
+export const THUMB_WIDTH = 400
+const WIKIMEDIA_FILE = /^https?:\/\/commons\.wikimedia\.org\/wiki\/Special:FilePath\//i
+const GOOGLE_SIZED = /^(https:\/\/yt3\.(?:ggpht|googleusercontent)\.com\/.*=s)(\d+)/i
+
+/**
+ * A remote picture's thumbnail, made by its own server on request: Wikimedia Commons sends the file
+ * at a width (rounded up to one of its standard sizes), YouTube an avatar at a size
+ * (never larger than it already is). Null for others.
+ */
+export function remoteThumb(src: string): string | null {
+	const [url, fragment] = src.split(/(?=#)/)
+	if (WIKIMEDIA_FILE.test(url)) return `${url.replace(/^http:/i, 'https:')}${url.includes('?') ? '&' : '?'}width=${THUMB_WIDTH}${fragment ?? ''}`
+	const sized = GOOGLE_SIZED.exec(src)
+	return sized && Number(sized[2]) > THUMB_WIDTH ? src.replace(GOOGLE_SIZED, `$1${THUMB_WIDTH}`) : null
+}
+
+/** The data writes paths as `./data/…`; `base` is where it is actually served. A remote picture gets its `remoteThumb`. */
 export function dataUrl(base: string, value: unknown): unknown {
 	const at = (s: string) => (absolute(s) ? s : `${base.replace(/\/$/, '')}/${s.replace(/^\.\/(data\/)?/, '')}`)
-	if (typeof value === 'string') return value ? at(value) : value
+	if (typeof value === 'string') {
+		const thumb = value && remoteThumb(value)
+		return thumb ? { src: value, thumb } : value ? at(value) : value
+	}
 	if (value && typeof value === 'object' && typeof (value as { src?: unknown }).src === 'string') {
 		const p = { ...(value as Record<string, unknown>) }
 		for (const k of ['src', 'thumb', 'poster']) if (typeof p[k] === 'string' && p[k]) p[k] = at(p[k] as string)
+		if (!p.thumb) {
+			const thumb = remoteThumb(p.src as string)
+			if (thumb) p.thumb = thumb
+		}
 		return p
 	}
 	return value

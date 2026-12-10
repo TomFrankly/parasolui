@@ -5,7 +5,8 @@
 			"values": {
 				"name": "Pride and Prejudice",
 				"cover": {
-					"src": "./data/media/books/cover/1342.webp"
+					"src": "./data/media/books/cover/1342.webp",
+					"color": "#c9b48f"
 				},
 				"authors": [
 					"person:Q36322"

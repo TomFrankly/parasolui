@@ -15,7 +15,8 @@ Each rule says how it's enforced:
 
 ## Before a PR
 
-Run `npm test`, `npm run check` and `npm run check:design`. All three must pass. CI also runs
+Run `npm test`, `npm run check` and `npm run check:design`. All three must pass before you mark
+a draft PR ready: CI skips drafts and starts only once a PR is ready. CI also runs
 `npm audit signatures` and `npm audit --audit-level=high --omit=dev`, and the shared
 `agent-check` on what the PR adds (`node <agent-loop plugin>/check/bin/agent-check.mjs --changed
 origin/main` locally).

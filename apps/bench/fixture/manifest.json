@@ -3,23 +3,23 @@
 	"entries": [
 		{
 			"path": "artworks/part-000.json",
-			"size": 1711,
-			"sha256": "8870d6d9f635646fccd87f9e25dd013d921a886bdb67234275dcd055b48bf30e"
+			"size": 1761,
+			"sha256": "135def9c724472f406414de400e16fda23d72bc0e997882de78e126f07a36822"
 		},
 		{
 			"path": "artworks/part-001.json",
-			"size": 1204,
-			"sha256": "639b9b4ca802ba2c22849c6e4865f66f8acb8e365d1379b0daa4d8dabd591a8e"
+			"size": 1229,
+			"sha256": "ce1b57ed94e165d45042150a022243e461e87e556203e84edea581e459c170bd"
 		},
 		{
 			"path": "books.json",
-			"size": 1590,
-			"sha256": "a64640b2ad22e9004b42d5a067042a7211dfcc03ff6c42e1b2436fafd9ec75c8"
+			"size": 1615,
+			"sha256": "6d960c2267d87263092602eea50475e81d07180e08e6d4ea345a148f92fcea17"
 		},
 		{
 			"path": "videos.json",
-			"size": 2426,
-			"sha256": "2f5efc050b5a890e8edc4d9f738ad14afd442714f2ff7c21b7afa34457725432"
+			"size": 2501,
+			"sha256": "5ec17b0847b6910c3b74d4017ed705bc388146e77275b5619ebfaaf37b7d3da4"
 		},
 		{
 			"path": "channels.json",

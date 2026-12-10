@@ -88,6 +88,7 @@
 	image={appCover ? (cover ?? null) : image}
 	imageWidth={pic?.width}
 	imageHeight={pic?.height}
+	placeholder={pic?.color}
 	cover={showsContent ? content : appCover ? custom : undefined}
 	{coverHeight}
 	fit={own ? 'contain' : g.fit}

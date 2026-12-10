@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test'
+import { WORK_COLOR } from './museum-mock.palette'
 
 /** The catalog's starter views that show one layout each, by that layout (rule 100 named them for what they show). */
 export const STARTER: Record<string, string> = { List: 'Feature list', Gallery: 'Pictures', Board: 'By status' }
@@ -210,6 +211,53 @@ export async function countBlankFrames(page: Page, selector: string) {
 	return async () => {
 		const blank = (await sampler.stop()).map((sample) => sample.value)
 		return { all: blank.length, blank: blank.filter(Boolean).length }
+	}
+}
+
+/** The museum data's pictures, as the Collection page asks for them. */
+export const MUSEUM_MEDIA = '/__catalog/museum/media'
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
+const DEPARTMENTS = ['paintings', 'prints']
+
+function work(index: number) {
+	const image = { src: `${MUSEUM_MEDIA}/w${index}.png`, thumb: `${MUSEUM_MEDIA}/w${index}-thumb.png`, color: WORK_COLOR, width: 1, height: 1, title: `Work ${index}`, page: '', source: '', credit: { name: '', license: 'CC0' } }
+	const values = { name: `Work ${index}`, image, artist: null, department: `department:${DEPARTMENTS[index % DEPARTMENTS.length]}`, tags: [], date: null, year: 1800 + index, medium: null, classification: null, culture: null, dimensions: null, creditLine: null, accession: null, link: '', pictures: 1 }
+	return { id: `w${index}`, values }
+}
+
+/** The catalog's Collection page over `works` works whose pictures arrive `delay` ms after they're asked for. */
+export async function slowCollection(page: Page, works: number, delay: number) {
+	await page.route('**/__catalog/museum/artworks.json', (route) => route.fulfill({ json: { rows: Array.from({ length: works }, (_, index) => work(index)) } }))
+	await page.route('**/__catalog/museum/departments.json', (route) => route.fulfill({ json: { rows: DEPARTMENTS.map((id) => ({ id, values: { name: id } })) } }))
+	await page.route(/__catalog\/museum\/(artists|tags)\.json/, (route) => route.fulfill({ json: { rows: [] } }))
+	await page.route(`**${MUSEUM_MEDIA}/**`, async (route) => {
+		await new Promise((done) => setTimeout(done, delay))
+		await route.fulfill({ body: PNG, contentType: 'image/png' })
+	})
+	await page.goto('/#/collection')
+	await page.evaluate(() => localStorage.removeItem('parasol-catalog:museum-views'))
+	await page.reload()
+}
+
+/**
+ * Counts the frames, until the returned stop(), in which a card in view shows neither its picture
+ * nor its placeholder color: an empty cover box.
+ */
+export async function countBareCardFrames(page: Page) {
+	const sampler = await sampleFrames(
+		page,
+		() =>
+			[...document.querySelectorAll<HTMLElement>('[data-testid="card"] .parasol-record-card-cover')].filter((cover) => {
+				const box = cover.getBoundingClientRect()
+				if (box.bottom <= 0 || box.top >= innerHeight || box.right <= 0 || box.left >= innerWidth) return false
+				const img = cover.querySelector('img')
+				return !(img?.complete && img.naturalWidth > 0) && !cover.hasAttribute('data-placeholder')
+			}).length,
+		null,
+	)
+	return async () => {
+		const bare = (await sampler.stop()).map((sample) => sample.value)
+		return { all: bare.length, bare: bare.filter(Boolean).length }
 	}
 }
 

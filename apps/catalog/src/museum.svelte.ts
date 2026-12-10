@@ -15,7 +15,7 @@ import type { Hue } from '@parasolui/tokens/hues'
 import { groupBy, makeView, type Choice, type Field, type ViewConfig } from '@parasolui/views/core'
 
 /** A work's main picture, as the build writes it (its addresses already this dev server's). */
-export type MuseumImage = { src: string; thumb: string; width: number; height: number; title: string; page: string; source: string; credit: { name: string; license: string } }
+export type MuseumImage = { src: string; thumb: string; color?: string; width: number; height: number; title: string; page: string; source: string; credit: { name: string; license: string } }
 
 export type Artwork = {
 	name: string
@@ -109,7 +109,7 @@ function rowOf(id: string, a: Artwork, favorite: boolean, artists: Map<string, s
 			name: a.name,
 			year: a.year,
 			// Cards and table cells draw the small copy (640px); a page's cover and the lightbox the large one.
-			thumb: { src: a.image.thumb, title: a.name },
+			thumb: { src: a.image.thumb, color: a.image.color, title: a.name },
 			image: a.image,
 			department: after(a.department),
 			century: centuryOf(a.year),

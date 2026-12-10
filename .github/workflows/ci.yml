@@ -1,19 +1,56 @@
-# Checks every pull request and every push to main. Nothing here updates a dependency: `npm ci`
-# installs exactly what package-lock.json names, with install scripts off (.npmrc), and fails if
-# package.json and the lockfile disagree. Dependency updates come only as Renovate pull requests,
-# at least 7 days after a release, and are merged by a person.
+# Checks every pull request that isn't a draft and every push to main. A draft runs nothing: its
+# checks start when it's marked ready (ready_for_review) and run on every push after that.
+# Only a run that really checks posts a check named `check`, which the main ruleset requires (with
+# e2e.yml's `e2e-smoke`). On a draft the job is skipped, and GitHub names a skipped job with its name
+# expression unevaluated, which the ruleset doesn't count, so the pull request can't merge until a
+# real run passes. If marking it ready starts no run (a ready made with GITHUB_TOKEN, an outage),
+# `check` stays missing and blocks the merge: push again, or re-run the workflow from the Actions
+# tab, which reads the pull request's state again.
+# Nothing here updates a dependency: `npm ci` installs exactly what package-lock.json names, with
+# install scripts off (.npmrc), and fails if package.json and the lockfile disagree. Dependency
+# updates come only as Renovate pull requests, at least 7 days after a release, and are merged by
+# a person.
 name: CI
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 permissions:
   contents: read
 concurrency:
-  group: ci-${{ github.ref }}
+  # Draft runs and ready runs never cancel each other: a draft push's run queued after the ready run
+  # for the same commit would otherwise cancel the one that checks.
+  group: ci-${{ github.ref }}-${{ github.event.pull_request.draft && 'draft' || 'ready' }}
   cancel-in-progress: true
 jobs:
-  check:
+  gate:
+    name: draft?
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      pull-requests: read
+    outputs:
+      draft: ${{ steps.pr.outputs.draft }}
+    steps:
+      # The pull request's state now, not the event's: a run queued while it was a draft that starts
+      # after it's marked ready checks it.
+      - id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          if [ -z "$NUMBER" ]; then draft=false; else draft=$(gh api "repos/$REPO/pulls/$NUMBER" --jq .draft); fi
+          echo "draft: $draft"
+          test "$draft" = true || test "$draft" = false
+          echo "draft=$draft" >> "$GITHUB_OUTPUT"
+  # The job id isn't `check` on purpose: however GitHub names a skipped job (today the name
+  # expression unevaluated; the job id or this name otherwise), it's never the required `check`.
+  tests:
+    needs: gate
+    if: ${{ needs.gate.outputs.draft == 'false' }}
+    name: ${{ needs.gate.outputs.draft == 'false' && 'check' || 'check (not run, draft)' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -27,7 +64,7 @@ jobs:
           node-version-file: .nvmrc
       - name: Process lints on what this pull request adds (agent-loop)
         if: github.event_name == 'pull_request'
-        uses: TomFrankly/skills/plugins/agent-loop@3927e8ea070b397d68dfced3950f91ee6b6b8e1116a655c2a173d5e13d379811 # agent-loop-v0.1.1
+        uses: TomFrankly/skills/plugins/agent-loop@eaf1931f93e4085041de0e87d7a83eac4ea7f8432536eb6211f8a0c42a213388 # agent-loop-v0.1.2
       - run: npm ci --ignore-scripts --no-fund
       - name: Registry signatures and provenance of every installed package
         run: npm audit signatures
