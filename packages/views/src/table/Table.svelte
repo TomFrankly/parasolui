@@ -57,10 +57,14 @@
 	let { vm }: { vm: ViewModel } = $props()
 
 	let root = $state<HTMLDivElement>()
+	// Kept drawn behind its side peek's list (ViewConfig.sidePeek), so it comes back as it was: the
+	// list is the view's root and keys meanwhile.
+	const behind = $derived(vm.layout !== vm.view.kind)
 	// Rows slide when the view re-sorts, filters or groups (no first-render cascade in a table).
 	layoutMotion(() => vm, () => root, { stagger: false })
 	// Where focus goes back to after a menu or the bulk bar acts (vm.refocus).
 	$effect(() => {
+		if (behind) return
 		vm.root = root ?? null
 		// Its keys, for a key pressed while focus was nowhere (ViewHost hands it here).
 		const keys = (e: KeyboardEvent) => (onkeydown(e), e.defaultPrevented)
@@ -326,46 +330,17 @@
 		const { start, end } = win.range
 		s.want(start, end)
 	})
-	// Its side peek's list takes the table's place (ViewConfig.sidePeek): the table comes back scrolled
-	// as it was, the first row opened where it sat (vm.handoff), and its marked row in view.
-	let scrolledLeft = 0
-	$effect(() => {
-		const el = scroller
-		if (!el) return
-		const left = untrack(() => vm.tableLeft)
-		if (left !== null) {
-			const was = untrack(() => vm.handoff)
-			vm.tableLeft = vm.handoff = null
-			el.scrollLeft = left
-			const row = untrack(() => vm.cursor)
-			// Once the window has drawn its first rows and knows its scroller.
-			requestAnimationFrame(async () => {
-				if (was) await placeRow(was.id, was.y)
-				if (row && row !== was?.id) await placeRow(row, null)
-			})
-		}
-		return () => {
-			if (vm.layout !== vm.view.kind) vm.tableLeft = scrolledLeft
-		}
-	})
-	/** Brings a row into view at `y` from the table's top (where it sat before), or just into view. */
-	async function placeRow(id: string, y: number | null) {
-		const it = positional ? { key: id } : items.find((x) => x.kind === 'row' && x.id === id)
-		const find = () => root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`)
-		if (!it || !root || !scroller) return
-		await win.reveal(it.key, find)
-		// A row the window wasn't drawing comes in with the scroll, a frame later.
-		if (!find()) await new Promise(requestAnimationFrame)
-		const el = find()
-		if (el && y !== null) scroller.scrollTop += el.getBoundingClientRect().top - root.getBoundingClientRect().top - y
-	}
 	// Keys and the bulk bar bring a row that isn't drawn into view (vm.reveal).
 	$effect(() => {
-		vm.reveal = (id) => {
+		if (behind) return
+		const reveal = (id: string) => {
 			const it = positional ? { key: id } : items.find((x) => x.kind === 'row' && x.id === id)
 			if (it) void win.reveal(it.key, () => root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`))
 		}
-		return () => (vm.reveal = null)
+		vm.reveal = reveal
+		return () => {
+			if (vm.reveal === reveal) vm.reveal = null
+		}
 	})
 
 	/** A drag in progress: columns (with where it would drop) or rows. */
@@ -809,7 +784,7 @@
 >
 	<!-- Pointer only: which cell is under the pointer, for its copy button (the focused cell has its own). -->
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
-	<div class="dv-scroll parasol-scroll-inset" class:scrolledx={scrolledX} bind:this={scroller} onpointerover={pointerOver} onpointerleave={() => hover(null)} {@attach win.scroller} onscroll={() => ((scrolledX = (scroller?.scrollLeft ?? 0) > 0), (scrolledLeft = scroller?.scrollLeft ?? 0), holdGroup())} style:scroll-padding-left="{frozenWidth}px" style:--rowh="{rowH}px" style:--grouph="{GROUP_H}px" style:--moreh="{MORE_H}px">
+	<div class="dv-scroll parasol-scroll-inset" class:scrolledx={scrolledX} bind:this={scroller} onpointerover={pointerOver} onpointerleave={() => hover(null)} {@attach win.scroller} onscroll={() => ((scrolledX = (scroller?.scrollLeft ?? 0) > 0), holdGroup())} style:scroll-padding-left="{frozenWidth}px" style:--rowh="{rowH}px" style:--grouph="{GROUP_H}px" style:--moreh="{MORE_H}px">
 		<div class="dv-inner" style:width="{Math.max(width, room)}px" style:--dv-cols={tpl}>
 			<!-- svelte-ignore a11y_interactive_supports_focus -->
 			<div class="dv-row dv-headrow" role="row" aria-rowindex="1" style:grid-template-columns={tpl} bind:this={headRow}>

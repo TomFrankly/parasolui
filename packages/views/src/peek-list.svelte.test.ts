@@ -85,16 +85,64 @@ describe('a table beside its side peek', () => {
 		h.open('r2')
 		await tick()
 		flushSync()
-		expect(screen.queryByTestId('table')).toBeNull()
+		// The table stays drawn behind the list, out of reach, to come back as it was.
+		expect(screen.getByTestId('table').closest('.dv-own')?.getAttribute('aria-hidden')).toBe('true')
 		expect(listed()).toEqual(['r0', 'r1', 'r2', 'r3'])
 		expect(selected()).toEqual(['r2'])
-		expect(h.vm.fieldIds).toEqual(['name', 'status', 'due'])
+		expect(h.vm.listFields.map((f) => f.id)).toEqual(['name', 'status', 'due'])
+		// The view's own properties stay the table's: what Export and copying read.
+		expect(h.vm.fieldIds).toEqual(FIELDS.map((f) => f.id))
 		h.open(null)
 		await tick()
 		flushSync()
-		expect(screen.getByTestId('table')).toBeTruthy()
-		expect(h.vm.fieldIds).toEqual(FIELDS.map((f) => f.id))
+		expect(screen.getByTestId('table').closest('.dv-own')?.getAttribute('aria-hidden')).toBeNull()
+		expect(screen.queryByTestId('list')).toBeNull()
 		expect(h.vm.sel.focus).toEqual({ row: 'r2', field: 'name' })
+	})
+
+	it('exports and copies the view’s own properties, not the list’s', async () => {
+		const h = host()
+		h.open('r2')
+		await tick()
+		flushSync()
+		expect(h.vm.exportCSV().split('\n')[0]).toBe(FIELDS.map((f) => f.name).join(','))
+	})
+
+	it('comes back on the value it was opened from, and leaves a row ticked by hand ticked', async () => {
+		const h = host()
+		h.vm.sel.pick({ row: 'r1', field: 'status' })
+		h.vm.open('r1')
+		await tick()
+		flushSync()
+		h.vm.close()
+		await tick()
+		flushSync()
+		expect(h.vm.sel.focus).toEqual({ row: 'r1', field: 'status' })
+		h.vm.sel.clear()
+		h.vm.sel.pickRow('r3')
+		h.vm.open('r3')
+		await tick()
+		flushSync()
+		h.vm.close()
+		await tick()
+		flushSync()
+		expect(h.vm.sel.rows).toEqual(['r3'])
+		expect(h.vm.sel.focus).toBeNull()
+	})
+
+	it('names the selected row to a screen reader (aria-activedescendant) as the arrows move it', async () => {
+		host().open('r0')
+		await tick()
+		flushSync()
+		const list = screen.getByTestId('list')
+		for (const id of ['r1', 'r2']) {
+			await fireEvent.keyDown(list, { key: 'ArrowDown' })
+			flushSync()
+			await tick()
+			const active = document.getElementById(list.getAttribute('aria-activedescendant') ?? '')
+			expect(active?.getAttribute('data-row-id')).toBe(id)
+			expect(active?.getAttribute('aria-selected')).toBe('true')
+		}
 	})
 
 	it('moves the list’s selection with the open row: the arrow keys and Next', async () => {

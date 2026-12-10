@@ -21,7 +21,7 @@
 	import { Input } from '@parasolui/ui/input'
 	import { settingRows, shellTooltip } from '@parasolui/ui/desktop'
 	import { listFade } from '@parasolui/ui/list-fade'
-	import { filterCount, shownFields } from '../core/view'
+	import { filterCount } from '../core/view'
 	import { layoutOf } from '../layouts'
 	import type { SettingsPage, ViewModel } from '../view-model.svelte'
 	import type { SavedViews } from '../saved-views'
@@ -53,8 +53,7 @@
 
 	const page = $derived(vm.settings ?? 'root')
 	const layout = $derived(layoutOf(vm.view.kind))
-	// The view's own properties, not the side peek list's while it shows.
-	const shownCount = $derived(vm.layout === vm.view.kind ? vm.fields.length : shownFields(vm.view, vm.source.fields).length)
+	const shownCount = $derived(vm.fields.length)
 	const sortText = $derived.by(() => {
 		const [first, ...rest] = vm.view.sorts
 		const f = first && vm.field(first.field)

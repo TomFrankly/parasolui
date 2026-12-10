@@ -571,7 +571,19 @@
 	$effect(() => {
 		if (paged) void vm.result
 	})
-	const Layout = $derived(layoutOf(vm.layout).component)
+	const Layout = $derived(layoutOf(view.kind).component)
+	const Listed = $derived(layoutOf('list').component)
+	/** A table showing as a list beside its side peek (ViewConfig.sidePeek); the table stays drawn behind it. */
+	const listed = $derived(vm.layout !== view.kind)
+	// The table behind the list keeps the width it had, so its rows don't wrap again and it comes back
+	// where it was; it keeps that width until the view is that wide again as the peek eases shut.
+	let ownWidth = $state(0)
+	let areaWidth = $state(0)
+	let frozen = $state<number | null>(null)
+	$effect.pre(() => {
+		if (listed) frozen ??= untrack(() => ownWidth) || null
+		else if (frozen !== null && areaWidth >= frozen) frozen = null
+	})
 	// The view's layout starts loading as soon as its kind is known, while the rows may still be on their way.
 	$effect.pre(() => layoutOf(view.kind).preload())
 	// And the list a table shows beside its side peek, so the first row opened doesn't wait for it.
@@ -637,6 +649,7 @@
 	// observers don't stay mounted inside the hidden pane.
 	function letGo() {
 		if (!vm.opened && early?.as !== 'side') shown = null
+		if (!listed) frozen = null
 	}
 	// 'app': the open row is only marked in the view; the app shows it.
 	// A center peek stays one on a phone too; a side peek stacks there.
@@ -1057,7 +1070,10 @@
 							{#snippet actions()}{#if retry}<Button variant="outline" size="sm" onclick={retry} data-testid="view-retry">Retry</Button>{/if}{/snippet}
 						</EmptyState>
 					</div>
-				{:else if firstLoad || skeleton.current}<LayoutSkeleton {vm} shown={skeleton.current} />{:else if empty && !vm.source.rows.length && !vm.empty}<div class="dv-empty-state" data-testid="view-empty">{@render empty()}</div>{:else}{#key vm}<Layout {vm} />{/key}{/if}
+				{:else if firstLoad || skeleton.current}<LayoutSkeleton {vm} shown={skeleton.current} />{:else if empty && !vm.source.rows.length && !vm.empty}<div class="dv-empty-state" data-testid="view-empty">{@render empty()}</div>{:else}{#key vm}<div class="dv-layouts" class:listed bind:clientWidth={areaWidth}>
+						<div class="dv-own" class:behind={listed} style:width={frozen === null ? undefined : `${frozen}px`} inert={listed} aria-hidden={listed || undefined} bind:clientWidth={ownWidth}><Layout {vm} /></div>
+						{#if listed}<Listed {vm} />{/if}
+					</div>{/key}{/if}
 				{#if failed && vm.source.rows.length}<ErrorLine error={failed} onretry={retry} />{:else if busy}<SlowLine slow={isSlow} />{/if}
 			</ViewBody>
 		</div>
@@ -1119,6 +1135,22 @@
 	/* The views' own area (toolbar, layout, status line): a step below the page in dark themes, so
 	   the sidebar and an open page beside it read lighter. Its sticky headers and gutters paint
 	   --background, so they take the same colour. */
+	/* The view's own layout, and the side peek's list over a table (ViewConfig.sidePeek). */
+	.dv-layouts {
+		position: relative;
+		height: 100%;
+		overflow: clip;
+	}
+	.dv-own {
+		height: 100%;
+	}
+	/* Out of sight, out of the tab order and the accessibility tree, but laid out and scrolled as it was. */
+	.dv-own.behind {
+		position: absolute;
+		inset-block: 0;
+		inset-inline-start: 0;
+		visibility: hidden;
+	}
 	.dv-view {
 		--background: var(--color-parasol-view-bg);
 		display: flex;
