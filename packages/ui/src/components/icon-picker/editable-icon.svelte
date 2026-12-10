@@ -16,7 +16,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte'
 	import * as Popover from '../popover'
-	import IconPicker from './icon-picker.svelte'
+	import { picker } from './picker-code.svelte'
 	import Icon from './icon.svelte'
 	import { shellTooltip } from '../../desktop/shellTooltip.svelte'
 	import { iconOf, sameIcon, type IconLike, type IconValue } from '../../icon-value/value'
@@ -61,6 +61,11 @@
 	} = $props()
 
 	const icon = $derived(iconOf(value))
+	const Picker = $derived(picker.current)
+	// Opened from code (Add icon) before it was pointed at: fetched now; the popover has its size already.
+	$effect(() => {
+		if (open) picker.preload()
+	})
 	let button = $state<HTMLElement | null>(null)
 
 	function pick(next: IconValue) {
@@ -84,7 +89,14 @@
 		}
 		const kinds = ['click', 'pointerdown', 'mousedown', 'dblclick', 'keydown'] as const
 		for (const k of kinds) node.addEventListener(k, stop)
-		return () => kinds.forEach((k) => node.removeEventListener(k, stop))
+		// The picker's code is fetched as the pointer or focus comes to the icon, so it opens at once.
+		node.addEventListener('pointerenter', picker.preload, { once: true })
+		node.addEventListener('focus', picker.preload, { once: true })
+		return () => {
+			kinds.forEach((k) => node.removeEventListener(k, stop))
+			node.removeEventListener('pointerenter', picker.preload)
+			node.removeEventListener('focus', picker.preload)
+		}
 	}
 </script>
 
@@ -111,7 +123,7 @@
 			trapFocus={false}
 			aria-label="Change the {label.toLowerCase()}"
 			data-testid="{testid}-picker">
-			<IconPicker {sources} value={icon} {label} onpick={pick} onremove={remove} {onupload} />
+			{#if Picker}<Picker {sources} value={icon} {label} onpick={pick} onremove={remove} {onupload} />{/if}
 		</Popover.Content>
 	</Popover.Root>
 {:else}

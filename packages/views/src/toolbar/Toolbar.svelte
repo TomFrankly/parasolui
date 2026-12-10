@@ -34,12 +34,11 @@
 	import ViewTabs from './ViewTabs.svelte'
 	import type { Panel, ViewModel } from '../view-model.svelte'
 	import { quiet, quietIcon } from '../parts/button-looks'
-	import FilterPanel from './FilterPanel.svelte'
 	import PanelButton from './PanelButton.svelte'
-	import SortPanel from './SortPanel.svelte'
-	import BulkBar from '../parts/BulkBar.svelte'
+	import PanelWait from './PanelWait.svelte'
+	import { toolbarPanels } from '../host-later'
 	import FilterChips from './FilterChips.svelte'
-	import { acceptOf, rejectionMessage, takeFile, type UploadRule } from '@parasolui/uploads'
+	import { acceptOf, type UploadRule } from '@parasolui/uploads'
 
 	/**
 	 * The layouts the selection bar shows over: only a table. Every other layout acts
@@ -107,6 +106,11 @@
 	 * and the bar coming up on every click was noise.
 	 */
 	const bulk = $derived(!!bar && BULK.has(vm.view.kind) && vm.sel.rows.length > 1 && !vm.sel.size)
+	const panels = $derived(toolbarPanels.current)
+	// The selection bar has no placeholder (it covers the tools): wanted before the idle load got to it, it's fetched now.
+	$effect(() => {
+		if (bulk) toolbarPanels.preload()
+	})
 	let search = $state<SearchField>()
 	let searchOpen = $state(false)
 	/**
@@ -184,6 +188,8 @@
 	/** A CSV to import, checked by @parasolui/uploads. */
 	const CSV: UploadRule = { kinds: [{ id: 'csv', label: 'CSV files', types: ['text/plain'], extensions: ['csv', 'tsv', 'txt'], maxBytes: 50 * 1024 * 1024, accept: ['.csv', 'text/csv'] }], maxFiles: 1 }
 	async function picked() {
+		// The checks load with the first file picked: a view that never imports one never fetches them.
+		const { takeFile, rejectionMessage } = await import('@parasolui/uploads')
 		const { file: f, rejected } = await takeFile(file, CSV)
 		const message = rejectionMessage(rejected)
 		if (message) vm.tell(message, null)
@@ -316,8 +322,8 @@
 			<FilterBarButton {vm} icon="lucide:list-filter" label="Filter" count={ruleCount} keys="F" testid="panel-filter" has={barHas} bind:open={filterPick} items={filterChoices(vm, true)} key={(c) => (c === ADVANCED ? c : c.id)} name={(c) => (c === ADVANCED ? 'Add advanced filter' : c.name)} itemIcon={(c) => (c === ADVANCED ? 'lucide:plus' : vm.icon(c))} onSelect={addFirstFilter} itemTestid={(c) => (c === ADVANCED ? 'filter-pick-advanced' : `filter-pick-${c.id}`)} />
 			<FilterBarButton {vm} icon="lucide:arrow-down-up" label="Sort" count={vm.view.sorts.length} testid="panel-sort" has={barHas} bind:open={sortPick} items={sortable} key={(f) => f.id} name={(f) => f.name} itemIcon={vm.icon} onSelect={addFirstSort} itemTestid={(f) => `sort-pick-${f.id}`} />
 		{:else}
-			<PanelButton {vm} id="filter" icon="lucide:list-filter" label="Filter" count={ruleCount} keys="F" width="w-96"><FilterPanel {vm} {views} /></PanelButton>
-			<PanelButton {vm} id="sort" icon="lucide:arrow-down-up" label="Sort" count={vm.view.sorts.length} width="w-80"><SortPanel {vm} {views} /></PanelButton>
+			<PanelButton {vm} id="filter" icon="lucide:list-filter" label="Filter" count={ruleCount} keys="F" width="w-96">{#if panels}<panels.FilterPanel {vm} {views} />{:else}<PanelWait />{/if}</PanelButton>
+			<PanelButton {vm} id="sort" icon="lucide:arrow-down-up" label="Sort" count={vm.view.sorts.length} width="w-80">{#if panels}<panels.SortPanel {vm} {views} />{:else}<PanelWait />{/if}</PanelButton>
 		{/if}
 		{#if hiddenRows}
 			<Button variant="ghost" size="sm" class={[quiet, vm.view.showHidden && 'text-primary hover:text-primary']} aria-pressed={vm.view.showHidden} onclick={() => (vm.view.showHidden = !vm.view.showHidden)} data-testid="show-hidden" aria-label="{hiddenRows} hidden rows" {@attach shellTooltip({ text: vm.view.showHidden ? 'Stop showing hidden rows' : 'Show the rows hidden in this view' })}>
@@ -390,7 +396,7 @@
 <!-- The view's sorts and filters as chips, in a row of their own under the bar (it never wraps). -->
 {#if barShows}<FilterChips {vm} {views} {unsaved} />{/if}
 <!-- Only in a table (every other layout acts on selected items from their right-click menu). Outside the toolbar, so the toolbar's own fitting never measures it. -->
-{#if bulk && bar}<BulkBar {vm} toolbar={bar} />{/if}
+{#if bulk && bar && panels}<panels.BulkBar {vm} toolbar={bar} />{/if}
 
 <style>
 	.dv-lead {

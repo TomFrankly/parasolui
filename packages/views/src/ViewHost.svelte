@@ -298,20 +298,15 @@
 	import { applyViewQuery, viewQuery } from './core/view-query'
 	import { layoutOf } from './layouts'
 	import type { SavedViews } from './saved-views'
-	import FormulaDialog from './FormulaDialog.svelte'
-	import OptionsDialog from './OptionsDialog.svelte'
-	import PropertyPopover from './parts/PropertyPopover.svelte'
-	import SortOnceDialog from './SortOnceDialog.svelte'
-	import ContextMenu from './parts/ContextMenu.svelte'
 	import ViewBody from './ViewBody.svelte'
-	import ItemPage from './page/ItemPage.svelte'
 	import type { PageWriting } from './page/writing'
 	import type { PageParts } from './page/page-parts'
-	import ItemDialog from './ItemDialog.svelte'
 	import { innerEscape } from './parts/inner-escape'
-	import CenterPeek from './page/CenterPeek.svelte'
 	import { openMorph } from './parts/open-morph'
 	import { pageEditor } from './page/page-editor'
+	import { hostDialogs, rowPages, toolbarPanels } from './host-later'
+	import { whenIdle } from './parts/lazy.svelte'
+	import PageWait from './page/PageWait.svelte'
 	import { watchPageEdits } from './parts/hold-rows'
 	import LayoutSkeleton from './parts/LayoutSkeleton.svelte'
 	import { rowIntent } from './parts/row-intent'
@@ -321,8 +316,7 @@
 	import { viewport } from '@parasolui/ui/viewport'
 	import { BUSY_MIN_VISIBLE_MS, useDelayedBusy } from '@parasolui/ui/delayed-busy'
 	import { Button } from '@parasolui/ui/button'
-	import * as Dialog from '@parasolui/ui/dialog'
-	import { Toaster, createToaster, type ToasterStore } from '@parasolui/ui/toast'
+	import { createToaster, type ToasterStore } from '@parasolui/ui/toast'
 	import type { Action } from '@parasolui/ui/actions'
 	import { BREAKPOINTS } from '@parasolui/tokens/viewport'
 	import { tick, untrack, type Snippet } from 'svelte'
@@ -734,10 +728,23 @@
 	const pageKey = $props.id()
 	/** Whether a row opening (or closing) `as` this is drawn as a full page, as `asPage` decides. */
 	const drawnFull = (as: OpenAs) => rowIn !== 'app' && (as === 'page' || (stacked && as !== 'center'))
-	// With the view, not the first page: a page drawn before its editor is in gets its text a moment later.
+	// What the view opens later (its menus and dialogs, a row's page and its editor) loads once the
+	// view has drawn and the browser is idle, so it's in before it's asked for without slowing the rows.
 	$effect(() => {
-		if (!page && rowIn === 'pane' && vm.canOpen) pageEditor.preload()
+		if (firstLoad || !layoutOf(view.kind).loaded()) return
+		// Only a view that draws its own pages (not the app's `page`, not rowIn 'app') wants their code; the editor only where pages open (a modal has none).
+		const ownPages = !page && rowIn !== 'app' && vm.canOpen
+		const later = [hostDialogs, toolbarPanels, ...(ownPages ? [rowPages] : []), ...(ownPages && rowIn === 'pane' ? [pageEditor] : [])]
+		return untrack(() => whenIdle(...later))
 	})
+	// Asked for before the idle load got to it: fetched now, and drawn as it arrives.
+	$effect(() => {
+		if (vm.menu || vm.formulaFor || vm.optionsFor || vm.propertyFor || vm.sortAsk || (peeks && vm.opened) || inModal || (!toaster && ownToasts.toasts.length)) hostDialogs.preload()
+	})
+	$effect(() => {
+		if (!page && (vm.opened || early)) rowPages.preload()
+	})
+	const dialogs = $derived(hostDialogs.current)
 	// holdRows: whether the open row's page is being edited (its title, a property, its text).
 	$effect(() => (holdRows && hostEl ? watchPageEdits(vm, hostEl, pageKey) : undefined))
 	$effect(() => {
@@ -1064,6 +1071,8 @@
 		{#snippet partTop()}{@render pageParts?.top?.(id)}{/snippet}
 		{#snippet partBar()}{@render pageParts?.bar?.(id)}{/snippet}
 		{#snippet partCrumbs()}{@render pageParts?.crumbs?.(id)}{/snippet}
+		{@const ItemPage = rowPages.current?.ItemPage}
+		{#if !ItemPage}<PageWait />{:else}
 		<ItemPage
 			{vm}
 			{id}
@@ -1080,6 +1089,7 @@
 			barOver={pageParts?.bar ? partBar : undefined}
 			crumbs={pageParts?.crumbs ? partCrumbs : undefined}
 		/>
+		{/if}
 	{/if}
 {/snippet}
 
@@ -1101,7 +1111,7 @@
 				{#if failed && vm.source.rows.length}<ErrorLine error={failed} onretry={retry} />{:else if busy}<SlowLine slow={isSlow} />{/if}
 			</ViewBody>
 		</div>
-		{#if !toaster}<Toaster toaster={ownToasts} undoKey label="View notifications" />{/if}
+		{#if !toaster && dialogs}<dialogs.Toaster toaster={ownToasts} undoKey label="View notifications" />{/if}
 		<!-- The id is read again as the page closes, before this block is taken down: with the row gone
 		     and nothing drawn early there is none, and reading one threw, so Back left the page open. -->
 		{#if (asPage && vm.opened) || early?.as === 'page'}{@const id = vm.opened ?? early?.id}{#if id}<div class="dv-full" data-dv-page={pageKey}>{#key id}{@render rowPage(id, 'page')}{/key}</div>{/if}{/if}
@@ -1113,27 +1123,30 @@
 			{#if paneRow}{@render rowPage(paneRow, 'side')}{/if}
 		</DockPane>
 	{/if}
-	{#if peeks}
-		<CenterPeek {vm} open={inCenter} {pageKey}>
+	{#if peeks && dialogs}
+		<dialogs.CenterPeek {vm} open={inCenter} {pageKey}>
 			{#snippet children(id)}{@render rowPage(id, 'center')}{/snippet}
-		</CenterPeek>
+		</dialogs.CenterPeek>
 	{/if}
-	<ContextMenu {vm} />
+	{#if dialogs}<dialogs.ContextMenu {vm} />{/if}
 	{#if formulaEditor}
 		{@const editing = vm.formulaFor ? vm.field(vm.formulaFor) : undefined}
 		{#if editing}{@render formulaEditor({ field: editing, close: () => (vm.formulaFor = null) })}{/if}
-	{:else}
-		<FormulaDialog {vm} />
+	{:else if dialogs}
+		<dialogs.FormulaDialog {vm} />
 	{/if}
-	<OptionsDialog {vm} />
-	<PropertyPopover {vm} />
-	<SortOnceDialog {vm} />
-	{#if rowIn === 'modal'}
+	{#if dialogs}
+		<dialogs.OptionsDialog {vm} />
+		<dialogs.PropertyPopover {vm} />
+		<dialogs.SortOnceDialog {vm} />
+	{/if}
+	{#if rowIn === 'modal' && dialogs}
+		{@const Dialog = dialogs.Dialog}
 		<Dialog.Root open={inModal} onOpenChange={(o) => !o && vm.close()}>
 			<Dialog.Content onEscapeKeydown={modalEsc.onEscapeKeydown} look="surface" size="lg" growCard={false} class="dv-item-dialog" data-dv-page={pageKey} aria-label={modalShown ? vm.title(modalShown) || 'Untitled' : 'Row'} data-testid="item-dialog">
 				<!-- The page inside hears an Escape first; this box tells the dialog whether it took one (parts/inner-escape). -->
 				<div style="display: contents" {@attach modalEsc.attach}>
-					{#if modalShown}{#if page}{@render page(row(modalShown, 'modal'))}{:else}<ItemDialog {vm} id={modalShown} data={rowData?.(modalShown)} />{/if}{/if}
+					{#if modalShown}{#if page}{@render page(row(modalShown, 'modal'))}{:else if rowPages.current}<rowPages.current.ItemDialog {vm} id={modalShown} data={rowData?.(modalShown)} />{:else}<PageWait />{/if}{/if}
 				</div>
 			</Dialog.Content>
 		</Dialog.Root>

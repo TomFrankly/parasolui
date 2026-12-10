@@ -38,7 +38,7 @@
 	import PictureInfo from '../picture-info/picture-info.svelte'
 	import { lightbox } from '../../lightbox/attach'
 	import ParasolIcon from '../../icon.svelte'
-	import { openLightbox } from '../../lightbox/lightbox'
+	import { openLightbox } from '../../lightbox/open'
 	import { scrub, dragTravel, fine, snaps, modKey } from '../../scrub'
 	import { clickAway } from '../../click-away'
 	import { shellTooltip } from '../../desktop/shellTooltip.svelte'

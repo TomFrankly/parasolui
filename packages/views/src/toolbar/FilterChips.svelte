@@ -30,8 +30,8 @@
 	import { chip, quiet, quietIcon } from '../parts/button-looks'
 	import PanelPick from './PanelPick.svelte'
 	import FilterChip from './FilterChip.svelte'
-	import FilterPanel from './FilterPanel.svelte'
-	import SortPanel from './SortPanel.svelte'
+	import PanelWait from './PanelWait.svelte'
+	import { toolbarPanels } from '../host-later'
 	import { ADVANCED, filterChoices, type FilterChoice } from './bar-choices'
 
 
@@ -101,7 +101,7 @@
 		</Popover.Trigger>
 		<Popover.Content align="start" class="w-[28rem] p-0" data-testid="{testid}-content">
 			{@const g = vm.view.filters.find((x) => x.id === id)}
-			<FilterPanel {vm} {views} group={g && isFilterGroup(g) ? g : undefined} />
+			{#if toolbarPanels.current}<toolbarPanels.current.FilterPanel {vm} {views} group={g && isFilterGroup(g) ? g : undefined} />{:else}<PanelWait />{/if}
 		</Popover.Content>
 	</Popover.Root>
 {/snippet}
@@ -125,7 +125,7 @@
 						</Button>
 					{/snippet}
 				</Popover.Trigger>
-				<Popover.Content align="start" class="w-80 p-0" data-testid="sort-chip-content"><SortPanel {vm} {views} /></Popover.Content>
+				<Popover.Content align="start" class="w-80 p-0" data-testid="sort-chip-content">{#if toolbarPanels.current}<toolbarPanels.current.SortPanel {vm} {views} />{:else}<PanelWait />{/if}</Popover.Content>
 			</Popover.Root>
 			<span class="dv-chips-divider" aria-hidden="true"></span>
 		{/if}

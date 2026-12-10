@@ -136,21 +136,23 @@ export type FirstLoad = {
 
 export const FIRST_LOAD: Record<string, FirstLoad> = {
 	/** apps/bench/fixture, as CI runs it. */
-	'bench fixture': { firstRowsMs: 3000, keyAnsweredMs: 3000, jsKB: 580, dataKB: 6, longestTaskMs: 1000 },
+	'bench fixture': { firstRowsMs: 3000, keyAnsweredMs: 3000, jsKB: 450, dataKB: 6, longestTaskMs: 1000 },
 	/** The full dataset (BENCH_DATA_URL), measured on a laptop. */
-	'bench v1-draft': { firstRowsMs: 11_000, keyAnsweredMs: 11_000, jsKB: 580, dataKB: 9600, longestTaskMs: 800 },
+	'bench v1-draft': { firstRowsMs: 11_000, keyAnsweredMs: 11_000, jsKB: 450, dataKB: 9600, longestTaskMs: 800 },
 }
 
 /**
  * The most JS (KB as sent, brotli) a small app on the kit fetches for each entry point on its own
- * (entry-js.spec.ts, perf/entry-apps). Bytes don't vary between runs, so each budget is today's
- * size with a little room; a package that starts pulling in another fails it.
+ * (entry-js.spec.ts, perf/entry-apps): `first` by the frame that first shows its result, `settled`
+ * once the page has settled, with what loads later while the browser is idle. Each is today's
+ * size with a little room (`first` moves a few KB with when the browser goes idle); a package that
+ * starts pulling in another fails it.
  */
-export const ENTRY_JS: Record<string, number> = {
+export const ENTRY_JS: Record<string, { first: number; settled: number }> = {
 	/** ViewHost showing a table over a MemorySource. */
-	table: 530,
-	/** The same table with a row's page open (the editor loads then). */
-	'table with a page': 565,
+	table: { first: 235, settled: 545 },
+	/** The same table with a row's page open. */
+	'table with a page': { first: 545, settled: 580 },
 	/** PageEditor alone. */
-	editor: 360,
+	editor: { first: 285, settled: 320 },
 }

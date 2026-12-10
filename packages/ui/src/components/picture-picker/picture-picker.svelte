@@ -30,7 +30,7 @@
 	import ParasolIcon from '../../icon.svelte'
 	import { Button } from '../button'
 	import SourceBrowser from '../source-browser/source-browser.svelte'
-	import { openLightbox } from '../../lightbox/lightbox'
+	import { openLightbox } from '../../lightbox/open'
 	import { announce } from '../../announce'
 	import type { Picture } from '../../picture/picture'
 	import { KeyError, saveSourceKey } from '@parasolui/sources'
