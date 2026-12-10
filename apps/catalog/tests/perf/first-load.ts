@@ -1,7 +1,8 @@
 /**
- * What first-load.spec.ts and entry-js.spec.ts share: a production build made with Vite's API, a
- * static server that compresses as a host would, the slow network and CPU a first visit is measured
- * under, and the table each spec prints (and adds to the GitHub job summary).
+ * What first-load.spec.ts, site-load.spec.ts and entry-js.spec.ts share: a production build made
+ * with Vite's API, a static server that compresses as a host would, the slow network and CPU a first
+ * visit is measured under, the windows it is measured in, the paint and layout-shift probe, and the
+ * table each spec prints (and adds to the GitHub job summary).
  */
 import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
@@ -11,12 +12,18 @@ import { extname, join, normalize, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { brotliCompress, constants } from 'node:zlib'
-import type { CDPSession, Page } from '@playwright/test'
+import type { BrowserContextOptions, CDPSession, Page } from '@playwright/test'
 
 export const REPO = resolve(fileURLToPath(new URL('.', import.meta.url)), '../../../..')
 
 /** The network a first visit is measured on (about a slow home connection) and how much slower the CPU is. */
 export const SLOW = { downMbps: 10, upMbps: 5, rttMs: 40, cpu: 4 }
+
+/** The windows a first visit is measured in: a laptop's, and a phone's (a 3x screen, touch). */
+export const WINDOWS = {
+	desktop: { viewport: { width: 1280, height: 800 } },
+	phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true },
+} satisfies Record<string, BrowserContextOptions>
 
 /** Builds the Vite app in `root` (its own vite.config) into a new temporary folder and returns it. */
 export async function buildApp(root: string, input?: string): Promise<string> {
@@ -133,10 +140,68 @@ export async function throttle(page: Page, slow = true) {
 	return cdp
 }
 
+/** What vitals() keeps in the page's `window.__load`. Times are ms from navigation. */
+export type Vitals = {
+	/** First contentful paint. */
+	fcp: number
+	/** The latest largest-contentful-paint candidate, and what it is. */
+	lcp: number
+	lcpOf: string
+	/** Every layout shift not caused by input, summed (stricter than CLS's worst five-second window), and the biggest ones' elements. */
+	shift: number
+	shifts: { at: number; value: number; nodes: string[] }[]
+	/** When each element with an `elementtiming` attribute painted, by its value. */
+	painted: Record<string, number>
+	longest: number
+	longTasks: number
+	lastLongTask: number
+}
+
+/**
+ * An init script (page.addInitScript) that keeps the page's paints, layout shifts and long tasks in
+ * `window.__load` (Vitals) from navigation on. A spec's own probe adds its fields to the same object.
+ */
+export function vitals() {
+	const at = { fcp: 0, lcp: 0, lcpOf: '', shift: 0, shifts: [] as { at: number; value: number; nodes: string[] }[], painted: {} as Record<string, number>, longest: 0, longTasks: 0, lastLongTask: 0 }
+	;(window as any).__load = at
+	/** An element as `tag#id.first-class`, a text node as its element's name and ` text`. */
+	const name = (n: Node | null | undefined): string => {
+		if (n instanceof Element) return `${n.localName}${n.id ? `#${n.id}` : ''}${n.classList.length ? `.${n.classList[0]}` : ''}`
+		return n?.parentElement ? `${name(n.parentElement)} text` : String(n?.nodeName ?? '?')
+	}
+	const watch = (type: string, each: (e: any) => void) => {
+		try {
+			new PerformanceObserver((list) => list.getEntries().forEach(each)).observe({ type, buffered: true })
+		} catch {
+			// A browser without this entry type measures the rest.
+		}
+	}
+	watch('paint', (e) => {
+		if (e.name === 'first-contentful-paint') at.fcp = e.startTime
+	})
+	watch('largest-contentful-paint', (e) => {
+		at.lcp = e.startTime
+		at.lcpOf = name(e.element)
+	})
+	watch('layout-shift', (e) => {
+		if (e.hadRecentInput) return
+		at.shift += e.value
+		at.shifts.push({ at: e.startTime, value: e.value, nodes: (e.sources ?? []).map((s: any) => name(s.node)) })
+	})
+	watch('element', (e) => {
+		if (e.identifier) at.painted[e.identifier] = e.renderTime || e.loadTime
+	})
+	watch('longtask', (e) => {
+		at.longest = Math.max(at.longest, e.duration)
+		at.longTasks++
+		at.lastLongTask = e.startTime + e.duration
+	})
+}
+
 /**
  * Waits until the page settles: no request in flight (as `cdp`, from throttle(), sees them), and no
  * request finished and no long task for `quietMs`, or `maxMs` has passed. Long tasks are read from
- * the page's `__load.lastLongTask`, which the spec's probe keeps.
+ * the page's `__load.lastLongTask`, which vitals() keeps.
  */
 export function settler(cdp: CDPSession) {
 	let inFlight = 0
@@ -162,12 +227,12 @@ export const resources = (page: Page) =>
 	page.evaluate(() =>
 		performance.getEntriesByType('resource').map((e) => {
 			const r = e as PerformanceResourceTiming
-			return { name: r.name, responseEnd: r.responseEnd, encodedBodySize: r.encodedBodySize, decodedBodySize: r.decodedBodySize }
+			return { name: r.name, startTime: r.startTime, responseEnd: r.responseEnd, encodedBodySize: r.encodedBodySize, decodedBodySize: r.decodedBodySize }
 		}),
 	)
 
 /** `withHeaders`: the size came from sizer(), so it counts the response's headers too. */
-type Entry = { name: string; responseEnd: number; encodedBodySize: number; decodedBodySize: number; withHeaders?: boolean }
+type Entry = { name: string; startTime?: number; responseEnd: number; encodedBodySize: number; decodedBodySize: number; withHeaders?: boolean }
 
 /**
  * Resource Timing gives no sizes for a file from another host unless it sends Timing-Allow-Origin

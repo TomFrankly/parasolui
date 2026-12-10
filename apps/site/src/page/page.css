@@ -11,7 +11,10 @@
  * Its colors come from the kit's tokens at build time (vite.config.ts fills them into the HTML).
  *
  * The page's text is the kit's font under a name of its own: `optional` never swaps a font in
- * after the text has painted, and the kit's own `Geist` face can't swap it later either.
+ * after the text has painted, and the kit's own `Geist` face can't swap it later either. The kit's
+ * font.css entry declares `Geist` with `swap`, which reflows the text whenever the font misses the
+ * first paint (on a slow link), so the page doesn't use it. index.html preloads the file, so it is
+ * there for the first paint on any ordinary connection.
  */
 @font-face {
 	font-family: 'Parasol Page';
@@ -96,7 +99,8 @@ body {
 	margin: 0 0 18px;
 	max-width: 15em;
 	font-size: 60px;
-	line-height: 1.04;
+	/* Whole pixels, here and in .lp-sub, so the app's box below starts on a pixel and its still lines up with it exactly. */
+	line-height: 62px;
 	font-weight: 600;
 	letter-spacing: -0.03em;
 	text-wrap: balance;
@@ -105,7 +109,7 @@ body {
 	margin: 0 0 28px;
 	max-width: 34em;
 	font-size: 20px;
-	line-height: 1.45;
+	line-height: 29px;
 	color: var(--lp-soft);
 	text-wrap: pretty;
 }
@@ -207,11 +211,16 @@ body {
 	position: absolute;
 	inset: 0;
 }
+/*
+ * The still is the app's box at a 1280px window (desktop) or a 390px one (phone), so at those
+ * widths it is the live app pixel for pixel. It is never scaled: in a narrower box it is cut at the
+ * right and bottom, and in a wider one the frame's background shows past its right edge.
+ */
 .lp-still img {
 	display: block;
 	width: 100%;
 	height: 100%;
-	object-fit: cover;
+	object-fit: none;
 	object-position: 0 0;
 }
 .lp-live {
@@ -336,10 +345,12 @@ body {
 	}
 	.lp-hero h1 {
 		font-size: 36px;
+		line-height: 38px;
 	}
 	.lp-sub {
 		margin-bottom: 20px;
 		font-size: 17px;
+		line-height: 25px;
 	}
 	.lp-stage {
 		margin-top: 28px;

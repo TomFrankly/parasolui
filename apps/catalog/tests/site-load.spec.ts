@@ -1,0 +1,166 @@
+/**
+ * A first-time visit to the landing page (apps/site), measured as first-load.spec.ts measures the
+ * bench: a production build, served brotli-compressed, opened with an empty cache on a slow network
+ * and a 4x slower CPU (perf/first-load.ts SLOW), in a laptop's window and a phone's. The page's text
+ * and the hero's still picture are plain HTML and CSS, and the demo app loads after the first paint,
+ * so this checks that order holds: the headline paints before any of the demo's files is requested,
+ * paints and the live takeover are within budget, nothing moves from navigation until 2 s after the
+ * takeover, and the page's own bytes and the demo's JS and CSS don't grow. A second test turns
+ * scripts off and checks the page still shows its text, its links and the still.
+ * Budgets: SITE_LOAD in perf/budgets.ts. SITE_LOAD_RUNS sets the measured runs (median; default 3).
+ */
+import { expect, test, type Browser } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { SITE_LOAD, type SiteLoad } from './perf/budgets'
+import { REPO, SLOW, WINDOWS, buildApp, fetched, kb, median, ms, removeBuild, report, resources, serve, settler, throttle, vitals, type Vitals } from './perf/first-load'
+
+const RUNS = Number(process.env.SITE_LOAD_RUNS ?? 3)
+/** How long after the takeover layout shifts still count. */
+const AFTER_LIVE_MS = 2000
+
+/** Runs in the page after vitals(): when the live demo has replaced the still. */
+function probe() {
+	const at = Object.assign((window as any).__load, { live: 0 })
+	const seen = new MutationObserver(() => {
+		if (!document.querySelector('#hero[data-live]')) return
+		seen.disconnect()
+		requestAnimationFrame(() => setTimeout(() => (at.live = performance.now()), 0))
+	})
+	seen.observe(document, { attributes: true, attributeFilter: ['data-live'], subtree: true })
+}
+
+type Run = Vitals & {
+	live: number
+	/** When the demo's first file was requested. */
+	appStart: number
+	page: ReturnType<typeof fetched>
+	app: ReturnType<typeof fetched>
+	htmlBytes: number
+	/** The files fetched before the demo's first, as `name size`. */
+	pageFiles: string[]
+}
+
+const isCode = (path: string) => /\.(js|css)$/.test(path)
+
+async function visit(browser: Browser, url: string, size: keyof typeof WINDOWS, ownFiles: Set<string>, slow: boolean): Promise<Run> {
+	const context = await browser.newContext(WINDOWS[size])
+	const page = await context.newPage()
+	try {
+		await page.addInitScript(vitals)
+		await page.addInitScript(probe)
+		const cdp = await throttle(page, slow)
+		const settle = settler(cdp)
+		await page.goto(url)
+		await page.waitForFunction(() => (window as any).__load.live > 0, null, { timeout: 120_000 })
+		await page.waitForTimeout(AFTER_LIVE_MS)
+		await settle(page, 1000)
+		const at = await page.evaluate(() => ({ ...(window as any).__load, htmlBytes: (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming).encodedBodySize }))
+		const entries = await resources(page)
+		// The demo's files are the JS and CSS the page's HTML doesn't name: they load from main.ts.
+		const isApp = (path: string) => isCode(path) && !ownFiles.has(path.slice(path.lastIndexOf('/assets/') + 1))
+		const appStart = Math.min(...entries.filter((e) => isApp(new URL(e.name).pathname)).map((e) => e.startTime ?? Infinity))
+		const before = entries.filter((e) => (e.startTime ?? 0) < appStart)
+		return {
+			...at,
+			appStart,
+			page: fetched(before, () => true),
+			pageFiles: before.map((e) => `${new URL(e.name).pathname.split('/').pop()} ${kb(e.encodedBodySize)}`),
+			app: fetched(entries, isApp),
+		}
+	} finally {
+		await context.close()
+	}
+}
+
+test.describe('the landing page’s first load', () => {
+	test.describe.configure({ timeout: 10 * 60_000 })
+
+	let dist = ''
+	let server: Awaited<ReturnType<typeof serve>> | undefined
+	/** The files the built index.html names itself (`assets/…`): the page's own CSS and script. */
+	let ownFiles = new Set<string>()
+	test.beforeAll(async () => {
+		test.setTimeout(5 * 60_000)
+		dist = await buildApp(join(REPO, 'apps/site'))
+		server = await serve(dist)
+		ownFiles = new Set([...readFileSync(join(dist, 'index.html'), 'utf8').matchAll(/(?:src|href)="\.\/(assets\/[^"]+)"/g)].map((m) => m[1]))
+	})
+	test.afterAll(async () => {
+		await server?.close()
+		if (dist) removeBuild(dist)
+	})
+
+	for (const size of Object.keys(WINDOWS) as (keyof typeof WINDOWS)[]) {
+		test(`${size}: on a slow network and CPU, the text paints before the demo loads, and paints, takeover, layout shift and bytes stay within budget`, async ({ browser }) => {
+			// Unthrottled, not measured: the server compresses each file once, here.
+			await visit(browser, server!.url, size, ownFiles, false)
+			const runs: Run[] = []
+			for (let i = 0; i < RUNS; i++) runs.push(await visit(browser, server!.url, size, ownFiles, true))
+
+			const m = (f: (r: Run) => number) => median(runs.map(f))
+			const got: SiteLoad = {
+				headlineMs: m((r) => r.painted.headline ?? Infinity),
+				fcpMs: m((r) => r.fcp),
+				lcpMs: m((r) => r.lcp),
+				liveMs: m((r) => r.live),
+				shift: Math.max(...runs.map((r) => r.shift)),
+				pageKB: m((r) => r.htmlBytes + r.page.bytes) / 1024,
+				appKB: m((r) => r.app.bytes) / 1024,
+			}
+			const budget = SITE_LOAD[size]
+			const each = (f: (r: Run) => number) => `runs: ${runs.map((r) => ms(f(r))).join(', ')}`
+			const worst = runs.reduce((a, b) => (b.shift > a.shift ? b : a))
+			report(
+				`Landing page first load, ${size} (${WINDOWS[size].viewport.width}×${WINDOWS[size].viewport.height}): ${SLOW.downMbps} Mbps, ${SLOW.rttMs} ms RTT, CPU ${SLOW.cpu}x slower (median of ${RUNS})`,
+				['Measure', 'Median', 'Budget', 'Detail'],
+				[
+					['Headline painted', ms(got.headlineMs), ms(budget.headlineMs), `${each((r) => r.painted.headline ?? NaN)}; the demo's first file requested at ${ms(m((r) => r.appStart))}`],
+					['First contentful paint', ms(got.fcpMs), ms(budget.fcpMs), each((r) => r.fcp)],
+					['Largest contentful paint', ms(got.lcpMs), ms(budget.lcpMs), `${each((r) => r.lcp)}; ${runs[0].lcpOf}`],
+					['Live demo took over', ms(got.liveMs), ms(budget.liveMs), each((r) => r.live)],
+					['Layout shift (worst run)', got.shift.toFixed(4), budget.shift.toFixed(2), worst.shifts.map((s) => `${s.value.toFixed(4)} at ${ms(s.at)} (${s.nodes.join(', ')})`).join('; ') || 'none'],
+					['Page before the demo (as sent)', kb(got.pageKB * 1024), kb(budget.pageKB * 1024), `HTML ${kb(runs[0].htmlBytes)}, ${runs[0].pageFiles.join(', ')}; ${kb(runs[0].htmlBytes + runs[0].page.raw)} unpacked`],
+					['Demo JS and CSS (brotli)', kb(got.appKB * 1024), kb(budget.appKB * 1024), `${runs[0].app.files} files, ${kb(runs[0].app.raw)} unpacked; ${m((r) => r.longTasks)} long tasks, longest ${ms(m((r) => r.longest))}`],
+				],
+			)
+			for (const r of runs) expect.soft(r.painted.headline, 'the headline painted before the demo’s first file was requested (ms)').toBeLessThan(r.appStart)
+			expect.soft(got.headlineMs, 'headline painted (ms)').toBeLessThanOrEqual(budget.headlineMs)
+			expect.soft(got.fcpMs, 'first contentful paint (ms)').toBeLessThanOrEqual(budget.fcpMs)
+			expect.soft(got.lcpMs, 'largest contentful paint (ms)').toBeLessThanOrEqual(budget.lcpMs)
+			expect.soft(got.liveMs, 'live demo took over (ms)').toBeLessThanOrEqual(budget.liveMs)
+			expect.soft(got.shift, 'layout shift until 2 s after the takeover').toBeLessThanOrEqual(budget.shift)
+			expect.soft(got.pageKB, 'page before the demo (KB, as sent)').toBeLessThanOrEqual(budget.pageKB)
+			expect.soft(got.appKB, 'demo JS and CSS (KB, brotli)').toBeLessThanOrEqual(budget.appKB)
+		})
+	}
+
+	test('with scripts off, the page shows its text, its links and the still, in either theme', async ({ browser }) => {
+		const backgrounds: Record<string, Set<string>> = { light: new Set(), dark: new Set() }
+		for (const size of Object.keys(WINDOWS) as (keyof typeof WINDOWS)[])
+			for (const colorScheme of ['light', 'dark'] as const) {
+				const context = await browser.newContext({ ...WINDOWS[size], colorScheme, javaScriptEnabled: false })
+				const page = await context.newPage()
+				const what = `${size}, ${colorScheme}`
+				try {
+					await page.goto(server!.url)
+					await expect(page.locator('h1'), what).toBeVisible()
+					const links = await page.locator('a[href]:visible').evaluateAll((all) => all.map((a) => a.getAttribute('href')!))
+					expect(links.length, `${what}: visible links`).toBeGreaterThan(3)
+					expect(links.filter((href) => !href || href.includes('%')), `${what}: links with no address or an unfilled one`).toEqual([])
+					const still = page.locator('#hero-still img')
+					await expect(still, what).toBeVisible()
+					await expect.poll(() => still.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0), `${what}: the still loaded`).toBe(true)
+					const [hero, img, src] = await Promise.all([page.locator('#hero').boundingBox(), still.boundingBox(), still.evaluate((img: HTMLImageElement) => img.currentSrc)])
+					expect(img, `${what}: the still fills the app's box`).toEqual(hero)
+					expect(src, `${what}: the still for this window and theme`).toContain(`/hero/${size}-${colorScheme}`)
+					backgrounds[colorScheme].add(await page.evaluate(() => getComputedStyle(document.body).backgroundColor))
+				} finally {
+					await context.close()
+				}
+			}
+		// The page's own colors follow the system's theme too, so a dark still never sits on a light page.
+		expect([backgrounds.light.size, backgrounds.dark.size], 'one background per theme, whatever the window').toEqual([1, 1])
+		expect([...backgrounds.dark][0], 'the dark page’s background').not.toBe([...backgrounds.light][0])
+	})
+})

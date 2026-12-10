@@ -12,6 +12,8 @@
 		<style>
 			%THEME_COLORS%
 		</style>
+		<!-- The page font (page.css), fetched beside the CSS so the first paint can use it. -->
+		<link rel="preload" href="../../packages/ui/assets/fonts/geist/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin />
 		<link rel="stylesheet" href="./src/page/page.css" />
 	</head>
 	<body>
@@ -27,7 +29,7 @@
 			</header>
 			<main>
 				<section class="lp-hero">
-					<h1>Build data-driven apps and sites fast.</h1>
+					<h1 elementtiming="headline">Build data-driven apps and sites fast.</h1>
 					<p class="lp-sub">Parasol UI is an open-source kit of tools for building apps that need tables, board views, rich text editors, and more.</p>
 					<div class="lp-cta">
 						<a class="lp-btn lp-btn-primary" href="%DEMO_URL%">Open the demo</a>
@@ -43,7 +45,13 @@
 							<a class="lp-full" href="%DEMO_URL%">Open full demo ↗</a>
 						</div>
 						<div class="lp-app" id="hero">
-							<picture class="lp-still" id="hero-still"></picture>
+							<!-- The first demo as it looks once loaded (scripts/stills.mjs), until the live app replaces it. -->
+							<picture class="lp-still" id="hero-still" aria-hidden="true">
+								<source media="(max-width: 480px) and (prefers-color-scheme: dark)" srcset="./hero/phone-dark.webp 1x, ./hero/phone-dark@2x.webp 2x" width="348" height="520" type="image/webp" />
+								<source media="(max-width: 480px)" srcset="./hero/phone-light.webp 1x, ./hero/phone-light@2x.webp 2x" width="348" height="520" type="image/webp" />
+								<source media="(prefers-color-scheme: dark)" srcset="./hero/desktop-dark.webp 1x, ./hero/desktop-dark@2x.webp 2x" width="1118" height="600" type="image/webp" />
+								<img src="./hero/desktop-light.webp" srcset="./hero/desktop-light.webp 1x, ./hero/desktop-light@2x.webp 2x" width="1118" height="600" alt="" decoding="async" fetchpriority="high" />
+							</picture>
 							<div class="lp-live" id="hero-app"></div>
 						</div>
 					</div>

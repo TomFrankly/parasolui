@@ -154,3 +154,33 @@ export const ENTRY_JS: Record<string, number> = {
 	/** PageEditor alone. */
 	editor: 360,
 }
+
+/**
+ * First-load budgets for the landing page (apps/site, site-load.spec.ts), measured as the bench's
+ * are (production build, brotli, empty cache, 10 Mbps, 40 ms, CPU 4x slower), once per window
+ * (perf/first-load.ts WINDOWS). Times are about twice the median a laptop measures, for a slower
+ * CI runner; bytes are today's with a little room, so growth fails. Layout shift is CLS's "good"
+ * line divided by ten. Lower one whenever the page gets faster or smaller.
+ */
+export type SiteLoad = {
+	/** Navigation to the headline's paint (Element Timing), and to first contentful paint. */
+	headlineMs: number
+	fcpMs: number
+	/** Navigation to the largest contentful paint (the hero's still picture). */
+	lcpMs: number
+	/** Navigation to the frame where the live demo has replaced the still (`#hero[data-live]`). */
+	liveMs: number
+	/** Layout shift from navigation until 2 s after the live demo took over, every shift summed. */
+	shift: number
+	/** Everything fetched before the demo's first file is requested (HTML, page CSS, still, the page's script, the font), as sent. */
+	pageKB: number
+	/** The demo's JS and CSS, as sent (brotli). */
+	appKB: number
+}
+
+export const SITE_LOAD: Record<'desktop' | 'phone', SiteLoad> = {
+	/** A laptop measures 232 ms to the headline and LCP (the still), 1.7 s to live, no shift, 107 KB before the demo, 697 KB of demo code. */
+	desktop: { headlineMs: 450, fcpMs: 450, lcpMs: 500, liveMs: 3500, shift: 0.01, pageKB: 115, appKB: 720 },
+	/** A laptop measures 220 ms to the headline and LCP, 1.4 s to live, no shift, 86 KB before the demo, 681 KB of demo code. */
+	phone: { headlineMs: 450, fcpMs: 450, lcpMs: 500, liveMs: 3000, shift: 0.01, pageKB: 92, appKB: 705 },
+}
