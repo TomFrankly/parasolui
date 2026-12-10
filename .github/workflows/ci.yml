@@ -1,5 +1,10 @@
 # Checks every pull request that isn't a draft and every push to main. A draft runs nothing: its
 # checks start when it's marked ready (ready_for_review) and run on every push after that.
+# Only a run that really checks posts a check named `check`, the one the main ruleset requires: on a
+# draft the job is named "check (not run, draft)", which the ruleset doesn't count, so until a real
+# run passes, the pull request can't merge. If marking it ready starts no run (a ready made with
+# GITHUB_TOKEN, an outage), `check` stays missing and blocks the merge: push again, or run the
+# workflow again from the Actions tab once the pull request is ready.
 # Nothing here updates a dependency: `npm ci` installs exactly what package-lock.json names, with
 # install scripts off (.npmrc), and fails if package.json and the lockfile disagree. Dependency
 # updates come only as Renovate pull requests, at least 7 days after a release, and are merged by
@@ -13,12 +18,38 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ci-${{ github.ref }}
+  # Draft runs and ready runs never cancel each other: a draft push's run queued after the ready run
+  # for the same commit would otherwise cancel the one that checks.
+  group: ci-${{ github.ref }}-${{ github.event.pull_request.draft && 'draft' || 'ready' }}
   cancel-in-progress: true
 jobs:
-  check:
-    # Skipped, not failed, on a draft: a skipped required check doesn't block the pull request.
-    if: ${{ !github.event.pull_request.draft }}
+  gate:
+    name: draft?
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      pull-requests: read
+    outputs:
+      draft: ${{ steps.pr.outputs.draft }}
+    steps:
+      # The pull request's state now, not the event's: a run queued while it was a draft that starts
+      # after it's marked ready checks it.
+      - id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          if [ -z "$NUMBER" ]; then draft=false; else draft=$(gh api "repos/$REPO/pulls/$NUMBER" --jq .draft); fi
+          echo "draft: $draft"
+          test "$draft" = true || test "$draft" = false
+          echo "draft=$draft" >> "$GITHUB_OUTPUT"
+  # The job id isn't `check` on purpose: however GitHub names a skipped job (this name, the
+  # expression unevaluated, or the job id), it's never the `check` the ruleset requires.
+  tests:
+    needs: gate
+    if: ${{ needs.gate.outputs.draft == 'false' }}
+    name: ${{ needs.gate.outputs.draft == 'false' && 'check' || 'check (not run, draft)' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
