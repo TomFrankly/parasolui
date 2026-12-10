@@ -198,6 +198,8 @@ export class ViewModel {
 	noteOffers = $state<'undo' | 'redo'>('undo')
 	/** The view's own element (each layout sets it), which focus goes back to after a menu or the bulk bar acts. */
 	root: HTMLElement | null = null
+	/** Focus is held for the layout being drawn (a table's side peek list): it takes focus as it sets `root`. */
+	focusNext = false
 	/** ViewHost's element (the view and its row page): closing a page with focus in it puts focus back in the view. */
 	host: HTMLElement | null = null
 	/** Where a delete says what went, with Undo (design rule 97): the app's toaster, or ViewHost's own. */

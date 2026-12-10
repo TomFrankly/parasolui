@@ -54,6 +54,10 @@
 	// Where focus goes back to after a menu or the bulk bar acts (vm.refocus).
 	$effect(() => {
 		vm.root = root ?? null
+		if (root && vm.focusNext) {
+			vm.focusNext = false
+			root.focus({ preventScroll: true })
+		}
 		// Its keys, for a key pressed while focus was nowhere (ViewHost hands it here).
 		const keys = (e: KeyboardEvent) => triageKey(e, vm) || itemKey(e, vm)
 		vm.keys = keys

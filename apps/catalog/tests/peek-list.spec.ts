@@ -5,6 +5,8 @@ import { expect, test, type Page } from '@playwright/test'
 import { framesUntilSettled } from './views-helpers'
 
 const TABLE = '[data-testid="table"]'
+/** How many times slower the CPU runs for the focus hand-off's slowed cases. */
+const CPU_SLOWED = 4
 const scroller = (page: Page) => page.locator(`${TABLE} .dv-scroll`)
 
 /** The catalog's All features table, on fresh sample data. */
@@ -110,8 +112,10 @@ test('the arrows in the list say which row they reach (aria-activedescendant), a
 })
 
 test.describe('the keys stay in the view as the list takes the table’s place', () => {
-	for (const how of ['⌘↵', 'the Open button'] as const) {
-		test(`opened with ${how}, ↓ steps the open row`, async ({ page }) => {
+	// Slowed 4×, too: the list's code and the side peek's page arrive in either order.
+	for (const [how, slowed] of [['⌘↵', 1], ['the Open button', 1], ['⌘↵', CPU_SLOWED], ['the Open button', CPU_SLOWED]] as const) {
+		test(`opened with ${how}${slowed > 1 ? `, CPU ${slowed}× slower` : ''}, ↓ steps the open row`, async ({ page }) => {
+			if (slowed > 1) await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: slowed })
 			await features(page)
 			const title = page.locator(`${TABLE} [data-cell][data-row="f3"]:has([data-testid="open-row"])`)
 			if (how === '⌘↵') {
