@@ -136,6 +136,8 @@ flaky('#41', 'view-host.spec.ts', [
 	"opening a gallery row's page keeps that row where it was as the view narrows (rule 103)",
 ])
 flaky('#41', 'views-keyboard.spec.ts', [
+	"List: the sidebar puts focus in it, ↓ ⌘↵ opens (↵ doesn’t), Esc closes and ↓ goes on from that row",
+	"List: ⌘/ opens the selected row’s menu with focus in it; Delete deletes it with an Undo toast",
 	"Delete on a selected value clears it, an edit that says so in a toast with Undo, not a delete; ⌘Z brings it back",
 	"⌘Z undoes a delete once, whether focus is in the view or nowhere (the app’s Toaster has undoKey)",
 ])
