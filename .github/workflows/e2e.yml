@@ -5,6 +5,8 @@
 #     ci.yml only a run that really checks posts a check by that name.
 #   - every push to main, and a pull request labeled `full-e2e`: a11y, smoke and rest.
 #   - nightly: slow (leaks, perf budgets, the editor bench), and every test in tests/known.ts.
+#   - nightly, and a pull request labeled `full-e2e`: load (the bench's first load and the JS per
+#     entry point, on production builds), on one runner with one worker so nothing shares its CPU.
 name: E2E
 on:
   pull_request:
@@ -120,6 +122,17 @@ jobs:
       # Leak counts and perf budgets measure the page, so fewer pages share a runner.
       workers: 2
       timeout: 45
+  load:
+    needs: gate
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && needs.gate.outputs.draft == 'false' && contains(github.event.pull_request.labels.*.name, 'full-e2e')) }}
+    uses: ./.github/workflows/playwright.yml
+    with:
+      tier: load
+      projects: load
+      shards: 1
+      shard-list: '[1]'
+      workers: 1
+      timeout: 30
   # Runs only the tests in tests/known.ts, unmarked; the step summary lists the ones that passed.
   known:
     if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}

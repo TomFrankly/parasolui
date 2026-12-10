@@ -112,3 +112,44 @@ export const BUDGETS: Record<string, Budget> = {
 		max: { rects: 4, styles: 4, sizes: 24, attrReads: 200, attrWrites: 80, nodes: 200, text: 8, frames: 4, restyled: 200 },
 	},
 }
+
+/**
+ * First-load budgets for the bench (first-load.spec.ts): a production build, brotli, an empty
+ * cache, 10 Mbps down with a 40 ms round trip and the CPU 4x slower. One set per dataset, keyed by
+ * its manifest's `version`, since the bytes depend on the data. Each started at what the bench did
+ * when the spec landed (#118, the medians in its pull request, with room for a CI runner's noise on
+ * the times); the "Instant first load" issues lower them.
+ */
+export type FirstLoad = {
+	/** Navigation to the frame that first shows rows. */
+	firstRowsMs: number
+	/** Navigation to the frame that shows the view's answer to ↓, pressed as the first rows show. */
+	keyAnsweredMs: number
+	/** JS fetched before the first rows, as sent (brotli). */
+	jsKB: number
+	/** Data files fetched before the first rows, as sent (brotli). */
+	dataKB: number
+	/** The longest main-thread task from navigation until the page settles. */
+	longestTaskMs: number
+}
+
+export const FIRST_LOAD: Record<string, FirstLoad> = {
+	/** apps/bench/fixture, as CI runs it. */
+	'bench fixture': { firstRowsMs: 3000, keyAnsweredMs: 3000, jsKB: 580, dataKB: 6, longestTaskMs: 1000 },
+	/** The full dataset (BENCH_DATA_URL), measured on a laptop. */
+	'bench v1-draft': { firstRowsMs: 11_000, keyAnsweredMs: 11_000, jsKB: 580, dataKB: 9600, longestTaskMs: 800 },
+}
+
+/**
+ * The most JS (KB as sent, brotli) a small app on the kit fetches for each entry point on its own
+ * (entry-js.spec.ts, perf/entry-apps). Bytes don't vary between runs, so each budget is today's
+ * size with a little room; a package that starts pulling in another fails it.
+ */
+export const ENTRY_JS: Record<string, number> = {
+	/** ViewHost showing a table over a MemorySource. */
+	table: 530,
+	/** The same table with a row's page open (the editor loads then). */
+	'table with a page': 565,
+	/** PageEditor alone. */
+	editor: 360,
+}

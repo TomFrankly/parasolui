@@ -19,3 +19,13 @@ jobs:
       projects: a11y smoke rest
       shards: 10
       shard-list: '[1,2,3,4,5,6,7,8,9,10]'
+  load:
+    if: ${{ github.event.label.name == 'full-e2e' && !github.event.pull_request.draft }}
+    uses: ./.github/workflows/playwright.yml
+    with:
+      tier: load
+      projects: load
+      shards: 1
+      shard-list: '[1]'
+      workers: 1
+      timeout: 30
