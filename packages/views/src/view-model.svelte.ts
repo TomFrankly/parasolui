@@ -59,7 +59,7 @@ const ARRANGE_LIMIT: Record<ViewKind, number> = { board: 25, table: 50, list: 50
 export type OpenAs = OpenIn
 import { blankCells, clearCells, copyBlock, exportCSV, fillDown, fillSeries, importCSV, overridesInField, pasteText, setAll, writable, type ImportResult } from './core/commands'
 import { isBlock } from './core/clipboard'
-import { formatValue, NO_GROUP, typeOf } from './core/types'
+import { formatValue, givesNumber, isEmpty, NO_GROUP, typeOf } from './core/types'
 import { isRich, plainText, richText } from './core/rich'
 import type { ToasterStore } from '@parasolui/ui/toast'
 import { addChoices, fieldIcon, type AddChoice } from './parts/field-ui'
@@ -868,6 +868,19 @@ export class ViewModel {
 	kind = (f: { kind?: string }): FieldKind | undefined => kindOf(this.source.kinds, f)
 	/** What a field's values mean here: its stored type's definition with its kind's parts over it. */
 	typeOf = (f: Field) => typeOf(f, this.source.kinds)
+	/**
+	 * Values aligned to the end of their column: a Number's, a kind's that says so, and a formula's
+	 * when it gives numbers (its first values say, for a property that isn't a Number).
+	 */
+	endAligned = (f: Field): boolean => {
+		if (this.typeOf(f).align === 'end') return true
+		if (f.formula === undefined) return false
+		for (const id of this.rows.slice(0, 20)) {
+			const v = this.cell(id, f.id).value
+			if (!isEmpty(v)) return givesNumber(v, f)
+		}
+		return false
+	}
 	/** A value as one line of text, as its field's kind (or stored type) writes it. */
 	format = (v: Value, f: Field) => formatValue(v, f, this.source.kinds)
 	/** A field's icon: its kind's, else Σ for a calculated one, else its type's. */

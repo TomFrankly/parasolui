@@ -466,7 +466,12 @@ export const TYPES: Record<FieldType, TypeDef> = {
  */
 export const typeOf = (f: Field, kinds?: KindDefs): TypeDef => (f.kind !== undefined && kinds?.def(f)) || TYPES[f.type]
 /** A value as one line of text, as its field's kind (or stored type) writes it. */
-export const formatValue = (v: Value, f: Field, kinds?: KindDefs) => typeOf(f, kinds).format(v, f)
+export const formatValue = (v: Value, f: Field, kinds?: KindDefs) => (givesNumber(v, f) ? TYPES.number.format(v, f) : typeOf(f, kinds).format(v, f))
+/**
+ * A formula's number in a property that isn't a Number (its runner gives a number to a text
+ * property): it reads, aligns and lines up its digits as a Number's value does.
+ */
+export const givesNumber = (v: Value, f: Field): v is number => typeof v === 'number' && f.formula !== undefined && f.type !== 'number'
 /**
  * Fields a view can group by. Not a picture or a link, and not the title: every row has its own,
  * so it would make a group per row (as in Notion, which offers no grouping by title). This also
