@@ -96,6 +96,26 @@ export function itemKey(e: KeyboardEvent, vm: ViewModel): boolean {
 	return true
 }
 
+/** Up to this many selected rows, `pickedInOrder` finds each one's place in the order. */
+const FEW_PICKED = 8
+
+/**
+ * The selected rows, in the view's order. A step reads them on every key, so it never asks
+ * `isRow` (a reactive read) of every row in the view: a few are found by their place, more are
+ * read against a plain set of them. Only select all (`sel.all`), which has no list of ids, walks
+ * every row.
+ */
+function pickedInOrder(vm: ViewModel, rows: string[]): string[] {
+	if (vm.sel.all) return rows.filter((r) => vm.sel.isRow(r))
+	const ids = vm.sel.rows
+	if (ids.length <= FEW_PICKED) {
+		const at = ids.map((id) => [rows.indexOf(id), id] as const).filter(([i]) => i >= 0)
+		return at.sort((a, b) => a[0] - b[0]).map(([, id]) => id)
+	}
+	const set = new Set(ids)
+	return rows.filter((r) => set.has(r))
+}
+
 /**
  * Steps the selection one item down (1) or up (-1), as ↓ ↑ do; `extend` (Shift) grows it. With the
  * arrow pressed, the layout says where it goes (`vm.arrow`: the card below in a gallery);
@@ -107,7 +127,7 @@ export function stepItem(vm: ViewModel, step: 1 | -1, extend = false, key?: Arro
 	// From the anchor; a plain arrow with several selected (a box) steps out past the selection's
 	// end, and with nothing selected from the open item. Shift goes on from the end that moves (the
 	// one away from the anchor), so each Shift+arrow grows the selection one more.
-	const picked = rows.filter((r) => vm.sel.isRow(r))
+	const picked = pickedInOrder(vm, rows)
 	const anchor = vm.sel.rowAnchor
 	const lead = picked.length > 1 && anchor && vm.sel.isRow(anchor) ? (picked[0] === anchor ? picked.at(-1) : picked[0]) : null
 	const from = extend ? (lead ?? anchor ?? (picked.length ? null : vm.opened)) : picked.length > 1 ? (step > 0 ? picked.at(-1) : picked[0]) : (anchor ?? (picked.length ? null : vm.opened))
