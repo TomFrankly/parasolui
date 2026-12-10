@@ -1,8 +1,16 @@
 {
 	"extraKnownMarketplaces": {
-		"tomfrankly": { "source": { "source": "github", "repo": "TomFrankly/skills" } }
+		"tomfrankly": { "source": { "source": "github", "repo": "TomFrankly/skills", "ref": "agent-loop-v0.1.0" } }
 	},
 	"enabledPlugins": {
 		"agent-loop@tomfrankly": true
+	},
+	"hooks": {
+		"PreToolUse": [
+			{
+				"matcher": "Bash",
+				"hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/packages/checks/hooks/no-git-stash.mjs\"" }]
+			}
+		]
 	}
 }

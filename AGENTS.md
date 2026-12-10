@@ -22,6 +22,10 @@ origin/main` locally).
 
 ## Rules
 
+- **Never `git stash`.** Checked by: this repo's own hook in `.claude/settings.json`
+  (`packages/checks/hooks/no-git-stash.mjs`), kept beside the plugin's until every machine that
+  works here has the plugin installed.
+
 - **Every part has a unit test, a catalog example and an ARIA snapshot** (the snapshot once it
   has an example), or an exemption with a reason in `apps/catalog/tests/coverage-known.json`.
   Checked by: `npm run check:coverage`. Giving each exemption an issue in its `task` field:
