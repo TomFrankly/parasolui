@@ -1,10 +1,13 @@
-# Checks every pull request and every push to main. Nothing here updates a dependency: `npm ci`
-# installs exactly what package-lock.json names, with install scripts off (.npmrc), and fails if
-# package.json and the lockfile disagree. Dependency updates come only as Renovate pull requests,
-# at least 7 days after a release, and are merged by a person.
+# Checks every pull request that isn't a draft and every push to main. A draft runs nothing: its
+# checks start when it's marked ready (ready_for_review) and run on every push after that.
+# Nothing here updates a dependency: `npm ci` installs exactly what package-lock.json names, with
+# install scripts off (.npmrc), and fails if package.json and the lockfile disagree. Dependency
+# updates come only as Renovate pull requests, at least 7 days after a release, and are merged by
+# a person.
 name: CI
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 permissions:
@@ -14,6 +17,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   check:
+    # Skipped, not failed, on a draft: a skipped required check doesn't block the pull request.
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

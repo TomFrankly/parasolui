@@ -1,5 +1,6 @@
 # Labeling a pull request `full-e2e` runs the full suite on it right away. Later pushes to that
-# pull request run it from e2e.yml while the label stays on.
+# pull request run it from e2e.yml while the label stays on. On a draft it waits: e2e.yml runs it
+# when the pull request is marked ready.
 name: E2E (full-e2e label)
 on:
   pull_request:
@@ -11,7 +12,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   full:
-    if: ${{ github.event.label.name == 'full-e2e' }}
+    if: ${{ github.event.label.name == 'full-e2e' && !github.event.pull_request.draft }}
     uses: ./.github/workflows/playwright.yml
     with:
       tier: full
