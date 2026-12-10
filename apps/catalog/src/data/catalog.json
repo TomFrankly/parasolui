@@ -886,6 +886,18 @@
 			"origin": "Parasol UI"
 		},
 		{
+			"id": "part:straykeys",
+			"kind": "part",
+			"name": "strayKeys",
+			"group": "Data views",
+			"summary": "ViewHost props for a view embedded in a page that scrolls (a demo on a product page). `strayKeys={false}`: keys pressed while focus is nowhere (on the page's body) stay with the page, so ↓ scrolls it, where by default ↑ ↓ ← → Home End move in the view and `/` and F go to its search and filter; keys pressed in the view work as always. `paneId=\"\"`: the side pane's width is kept for this visit only, nothing in localStorage (by default it's remembered under `dv-item`, or the `paneId` given).",
+			"import": "@parasolui/views",
+			"also": [
+				"paneId"
+			],
+			"origin": "Parasol UI"
+		},
+		{
 			"id": "part:field-pagecover",
 			"kind": "part",
 			"name": "Field.pageCover",
@@ -2831,7 +2843,7 @@
 			"kind": "part",
 			"name": "BarButton",
 			"group": "Inputs",
-			"summary": "A toolbar button with an icon and a label for a fitting bar (rule 58): in PageHeader's actions or a ListToolbar it shows its `short` label, then only its icon (the label becomes its name and tooltip) as the bar narrows; `primary` keeps its label one step longer.",
+			"summary": "A toolbar button with an icon and a label for a fitting bar (rule 58): in PageHeader's actions or a ListToolbar it shows its `short` label, then only its icon (the label becomes its name and tooltip) as the bar narrows; `primary` keeps its label one step longer. `keys` (`'R'`, `['⌘', 'K']`) shows its shortcut as key caps in its tooltip after the label, labelled or icon-only, as SidebarItem's `title={{ text, keys }}` does.",
 			"import": "@parasolui/ui/desktop",
 			"also": [],
 			"origin": "Parasol UI"
@@ -3861,7 +3873,7 @@
 			"kind": "part",
 			"name": "persisted",
 			"group": "Helpers",
-			"summary": "A value remembered in localStorage as deep reactive state (`layout.current.sidebar = 'rail'` saves). The third argument is `valid`, or options: `store: 'changes'` saves only what differs from the default, so a default changed later reaches everyone who never picked it (a value an earlier version saved whole is read as before and slimmed on the next save); `sync: true` takes a change made in another tab. `dispose()` stops it. Use it instead of hand-written read / try / `$effect`.",
+			"summary": "A value remembered in localStorage as deep reactive state (`layout.current.sidebar = 'rail'` saves). The third argument is `valid`, or options: `store: 'changes'` saves only what differs from the default, so a default changed later reaches everyone who never picked it (a value an earlier version saved whole is read as before and slimmed on the next save); `sync: true` takes a change made in another tab; `onerror(error)` hears a save that failed (a full quota), for text a person wrote, where silence would lose it (left out, failures are silent). `dispose()` stops it. Use it instead of hand-written read / try / `$effect`.",
 			"import": "@parasolui/ui/persisted",
 			"also": [
 				"readPersisted",
