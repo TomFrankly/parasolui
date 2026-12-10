@@ -26,6 +26,9 @@
 	[data-parasol-density] {
 		--parasol-pane-head-h: calc(var(--parasol-control-h-md) + var(--parasol-inset));
 		--parasol-pane-foot-h: calc(var(--parasol-control-h-sm) + var(--parasol-inset));
+		/* Above a list's first row and below its last (ListPane, the Sidebar's body), so a selected
+		   row's fill stands clear of a header's line, and a sidebar and a list column line up. */
+		--parasol-list-edge-block: calc(var(--parasol-inset) / 2);
 	}
 	/* UI text is never selectable: a drag across a heading, a row or a bar
 	   selects nothing. Content stays selectable: text fields, editors (editable or read-only), prose (.parasol-prose),
