@@ -6,9 +6,9 @@
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
 	import { shellTooltip } from '@parasolui/ui/desktop'
-	import { GLIDE_REGION, installFocusGlide } from '@parasolui/ui/focus-glide'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
-	import type { IconName } from '@parasolui/ui/icons'
+	import { GLIDE_REGION, installFocusGlide } from '@parasolui/ui/a11y'
+	import { ParasolIcon } from '@parasolui/ui/icon'
+	import type { IconName } from '@parasolui/ui/icon'
 	import { Switch } from '@parasolui/ui/switch'
 	import Code from '../../example/Code.svelte'
 
@@ -42,7 +42,6 @@
 	<p class="m-0 text-label text-muted-foreground">Click the switch’s label, then press Tab several times. Inside the toolbar the ring slides from button to button, and again inside the second group, but it jumps between the two: a glide never leaves its region. Turn the switch off and every move is a jump. Reduced motion also makes it jump.</p>
 	<Code
 		code={`// Once, in the page's entry, after installFocusFit:
-import { installFocusGlide } from '@parasolui/ui/focus-glide'
 
 installFocusGlide(document, { enabled: () => settings.animations })
 

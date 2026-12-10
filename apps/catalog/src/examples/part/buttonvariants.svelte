@@ -1,7 +1,7 @@
 <!-- buttonVariants: the classes behind Button, for an element that isn't one (here, a link). -->
 <script lang="ts">
 	import { Button, buttonVariants, type ButtonSize, type ButtonVariant } from '@parasolui/ui/button'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import Code from '../../example/Code.svelte'
 
 	type Variant = NonNullable<ButtonVariant>

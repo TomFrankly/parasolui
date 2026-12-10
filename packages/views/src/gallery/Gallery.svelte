@@ -5,7 +5,7 @@
   each group's cards are dealt across columns (MasonryColumn) and keep their own heights.
 -->
 <script lang="ts">
-	import { paneEasing } from '@parasolui/ui/motion/easing.svelte'
+	import { paneEasing } from '@parasolui/ui/motion'
 	import NoMatches from '../parts/NoMatches.svelte'
 	import type { ViewModel } from '../view-model.svelte'
 	import { GroupHeader, type Hue } from '@parasolui/ui/group-header'
@@ -15,11 +15,10 @@
 	import { rowCount } from '../core/query'
 	import MasonryColumn from './MasonryColumn.svelte'
 	import { Button } from '@parasolui/ui/button'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import BulkEditor from '../parts/BulkEditor.svelte'
 	import { marquee } from '../parts/marquee'
-	import { listFade } from '@parasolui/ui/list-fade'
-	import { RowWindow } from '@parasolui/ui/row-window.svelte'
+	import { listFade, RowWindow } from '@parasolui/ui/list'
 	import ScrollPopout from '../parts/ScrollPopout.svelte'
 	import { keepInPlace } from '../parts/anchor'
 	import { masonryOrder } from '../parts/item-drag'

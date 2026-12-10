@@ -5,7 +5,7 @@
   it had in one step (setBlockColor). The current one has a check.
 -->
 <script lang="ts">
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import * as ContextMenu from '@parasolui/ui/context-menu'
 	import { COLORS, colorLabel, textColorVar, tintVar, type BlockColor, type ColorName } from '../extensions/color'
 

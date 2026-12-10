@@ -4,7 +4,7 @@
   out of view. Do: keepInPlace holds the opened card where you clicked it.
 -->
 <script lang="ts">
-	import { keepInPlace } from '@parasolui/views/parts/anchor'
+	import { keepInPlace } from '@parasolui/views'
 	import Compare from '../../example/Compare.svelte'
 
 	const cards = Array.from({ length: 18 }, (_, i) => `Card ${i + 1}`)

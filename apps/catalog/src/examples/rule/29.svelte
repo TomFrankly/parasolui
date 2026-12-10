@@ -4,8 +4,7 @@
 -->
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
-	import { inertWhile } from '@parasolui/ui/inert'
-	import { rememberFocus } from '@parasolui/ui/restore-focus'
+	import { inertWhile, rememberFocus } from '@parasolui/ui/a11y'
 	import { tick } from 'svelte'
 	import type { Attachment } from 'svelte/attachments'
 	import Compare from '../../example/Compare.svelte'

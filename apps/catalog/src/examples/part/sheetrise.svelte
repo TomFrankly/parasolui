@@ -1,8 +1,8 @@
 <!-- sheetRise: a sheet that covers a card. It rises 40% of its own height with a fade, and leaves quicker. -->
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
-	import { RISE_FROM, riseDuration, sheetRise } from '@parasolui/ui/motion/rise'
-	import { rememberFocus } from '@parasolui/ui/restore-focus'
+	import { RISE_FROM, riseDuration, sheetRise } from '@parasolui/ui/motion'
+	import { rememberFocus } from '@parasolui/ui/a11y'
 	import { Switch } from '@parasolui/ui/switch'
 	import { tick } from 'svelte'
 	import { fade } from 'svelte/transition'

@@ -5,7 +5,7 @@
 -->
 <script lang="ts">
 	import { ListPane, ListRow, ListSearch } from '@parasolui/ui/desktop'
-	import { listboxProps, optionProps } from '@parasolui/ui/listbox-combobox'
+	import { listboxProps, optionProps } from '@parasolui/ui/a11y'
 	import Compare from '../../example/Compare.svelte'
 
 	const PLACES = [

@@ -7,10 +7,10 @@
 -->
 <script lang="ts">
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import { SegmentedControl, shellTooltip } from '@parasolui/ui/desktop'
-	import { fitBar } from '@parasolui/ui/fit-bar'
+	import { fitBar } from '@parasolui/ui/toolbar'
 	import { Icon } from '@parasolui/ui/icon-picker'
 	import type { Snippet } from 'svelte'
 	import type { ShownTab } from './layout'

@@ -1,6 +1,6 @@
 <!-- Rule 45 broken on purpose: icon buttons that each bring their own hover colour. -->
 <script lang="ts">
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 </script>
 
 <div class="bar">

@@ -11,8 +11,8 @@
  * Call it in a layout's script. Reduced motion and no Web Animations: nothing moves.
  */
 import { tick, untrack } from 'svelte'
-import { flag } from '@parasolui/ui/flourish/flag.svelte'
-import { playReorder, snapshotItems, staggerIn } from '@parasolui/ui/motion/reorder'
+import { flag } from '@parasolui/ui/flourish'
+import { playReorder, snapshotItems, staggerIn } from '@parasolui/ui/motion'
 import type { ViewModel } from '../view-model.svelte'
 
 export function layoutMotion(

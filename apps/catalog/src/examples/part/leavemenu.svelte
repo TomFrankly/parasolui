@@ -4,9 +4,9 @@
 -->
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
-	import { menuActionTextClass, menuItemClass, menuSurfaceClass } from '@parasolui/ui/components/menu/menu.variants'
-	import { leaveMenu, menuLeaveMs } from '@parasolui/ui/motion/leave'
-	import { pointerIntent } from '@parasolui/ui/pointer-intent'
+	import { menuActionTextClass, menuItemClass, menuSurfaceClass } from '@parasolui/ui/overlay'
+	import { leaveMenu, menuLeaveMs } from '@parasolui/ui/motion'
+	import { pointerIntent } from '@parasolui/ui/pointer'
 	import { Switch } from '@parasolui/ui/switch'
 
 	const ITEMS = ['Rename', 'Duplicate', 'Archive']

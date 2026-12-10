@@ -65,3 +65,4 @@ export { sidebarTree, treeDropSpot, treeKeyTarget, type SidebarTreeOptions, type
 export { humanize, formatCount, formatOf } from '../humanize'
 export { default as ShortcutSettings, SHORTCUT_SETTINGS_PAGE } from './ShortcutSettings.svelte'
 export { default as TipList } from './TipList.svelte'
+export { search, fuzzyMatch, initialsMatch, TIER, markRuns, recentIds, noteRecent, useCounts, noteUse, mostUsedIds, type Searchable, type Found, type SearchOptions, type Tier } from '../palette-search'

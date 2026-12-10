@@ -4,7 +4,7 @@
 -->
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
-	import ShortcutKeys from '@parasolui/ui/ShortcutKeys.svelte'
+	import { ShortcutKeys } from '@parasolui/ui/shortcut-keys'
 	import { ShortcutSheet } from '@parasolui/ui/desktop'
 	import { ui } from '../../ui.svelte'
 	import { paletteDemo } from '../../palette-demo.svelte'

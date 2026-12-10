@@ -1,5 +1,5 @@
 /**
- * The editor as a surface of the app's undo router (`@parasolui/ui/undo-router`): with focus
+ * The editor as a surface of the app's undo router (`@parasolui/ui/undo`): with focus
  * outside it (the theme switcher, the sidebar, the body), ⌘Z and ⇧⌘Z still undo and redo the page
  * when it was the last thing changed. Inside the editor its own keymap undoes, as before.
  *
@@ -14,7 +14,7 @@
 import { undoDepth } from 'prosemirror-history'
 import type { Transaction } from 'prosemirror-state'
 import type { EditorView } from 'prosemirror-view'
-import { registerUndo, type UndoOptions, type UndoRegistration } from '@parasolui/ui/undo-router'
+import { registerUndo, type UndoOptions, type UndoRegistration } from '@parasolui/ui/undo'
 import { redo, undo } from '../extensions/history'
 
 export type EditorUndoSurface = UndoRegistration & {

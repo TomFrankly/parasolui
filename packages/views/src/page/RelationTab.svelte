@@ -6,7 +6,7 @@
   A row opened in it shows where the app shows rows (`onopen`), as a database view block's do.
 -->
 <script lang="ts">
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import { Combobox } from '@parasolui/ui/combobox'
 	import { shellTooltip } from '@parasolui/ui/desktop'

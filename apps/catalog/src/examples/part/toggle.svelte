@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { shellTooltip } from '@parasolui/ui/desktop'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Toggle } from '@parasolui/ui/toggle'
 
 	let bold = $state(true)

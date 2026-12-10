@@ -6,15 +6,14 @@
 	import { Button } from '@parasolui/ui/button'
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
 	import { StatusBadge } from '@parasolui/ui/desktop'
-	import { openMenu } from '@parasolui/ui/openMenu'
-	import { parasolPortalTo } from '@parasolui/ui/portal'
+	import { openMenu, parasolPortalTo } from '@parasolui/ui/overlay'
 	import Code from '../../example/Code.svelte'
 
 	const PARTS = [
-		{ name: 'parasolPortalTo', from: '@parasolui/ui/portal', does: 'Where a popover, menu, tooltip or dialog is portaled to. Every kit portal calls it, so you never pass a target.' },
-		{ name: 'openMenu', from: '@parasolui/ui/openMenu', does: 'The open kit menu in the document, if there is one. The kit uses it to hold back hover and tooltips behind a menu.' },
-		{ name: 'kitRoom', from: '@parasolui/ui/kitRoom', does: 'Attaches the host’s floatingRoom (setKitHost) to floating content. Does nothing without a host.' },
-		{ name: 'modalRoom', from: '@parasolui/ui/modalRoom', does: 'Makes everything outside a modal dialog or sheet inert while it is open.' },
+		{ name: 'parasolPortalTo', from: '@parasolui/ui/overlay', does: 'Where a popover, menu, tooltip or dialog is portaled to. Every kit portal calls it, so you never pass a target.' },
+		{ name: 'openMenu', from: '@parasolui/ui/overlay', does: 'The open kit menu in the document, if there is one. The kit uses it to hold back hover and tooltips behind a menu.' },
+		{ name: 'kitRoom', from: '@parasolui/ui/overlay', does: 'Attaches the host’s floatingRoom (setKitHost) to floating content. Does nothing without a host.' },
+		{ name: 'modalRoom', from: '@parasolui/ui/overlay', does: 'Makes everything outside a modal dialog or sheet inert while it is open.' },
 	]
 
 	// Called during init, as a kit portal does; the getter is read when the portal renders.
@@ -61,7 +60,6 @@
 	<p class="m-0 text-label text-muted-foreground">You won’t call these in an app: the kit’s own popovers, menus and dialogs do. They are listed so the names mean something when you meet them in the kit’s source. Open the menu to see <code>openMenu()</code> find it.</p>
 	<Code
 		code={`// Inside a kit portal component (dropdown-menu-portal.svelte and its siblings):
-import { parasolPortalTo } from '@parasolui/ui/portal'
 
 let { to: toProp, ...restProps } = $props()
 const resolveTo = parasolPortalTo(() => toProp)

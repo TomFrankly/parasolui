@@ -33,7 +33,7 @@
  * A typed search is never kept, here or in the store (savedCopy): a view opens with no search,
  * as in Notion and Google Sheets, even one kept with a search before this.
  */
-import { persisted } from '@parasolui/ui/persisted.svelte'
+import { persisted } from '@parasolui/ui/persisted'
 import type { Field } from './core/model'
 import { groupBy, makeView, newId, type ViewConfig, type ViewKind } from './core/view'
 import { layoutOf } from './layouts'

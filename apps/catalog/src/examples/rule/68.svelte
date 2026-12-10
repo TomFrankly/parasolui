@@ -6,7 +6,7 @@
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
 	import { Prose, shellTooltip } from '@parasolui/ui/desktop'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import Compare from '../../example/Compare.svelte'
 
 	type Mode = { focus: boolean }

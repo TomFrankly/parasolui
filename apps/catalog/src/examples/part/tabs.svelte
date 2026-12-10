@@ -1,5 +1,5 @@
 <script lang="ts">
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Tabs, TabsContent, TabsList, TabsTrigger } from '@parasolui/ui/tabs'
 
 	let tab = $state('overview')

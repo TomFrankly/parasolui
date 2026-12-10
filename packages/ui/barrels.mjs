@@ -5,9 +5,10 @@
  * such an import to the file the name comes from (`import SidebarItem from '…/SidebarItem.svelte'`),
  * which is the same module the index would have handed over.
  *
- * Only an index that does nothing but re-export (`export { a } from './a'`, `export { default as
- * B } from './B.svelte'`, or names it imported and exports again) is read this way. A name it
- * doesn't say where it got (`export *`, something it declares) stays an import from the index.
+ * Only an index (or a grouped entry under src/entries/) that does nothing but re-export
+ * (`export { a } from './a'`, `export { default as B } from './B.svelte'`, or names it imported and
+ * exports again) is read this way. A name it doesn't say where it got (`export *`, something it
+ * declares) stays an import from the index.
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
@@ -194,7 +195,7 @@ export function directImports() {
 				if (!source.startsWith('@parasolui/') && !/^\.\.?\/[^.]*$/.test(source)) return null
 				if (!resolveCache.has(source)) {
 					const r = await this.resolve(source, id, { skipSelf: true })
-					resolveCache.set(source, r && !r.external && /\/index\.ts$/.test(r.id) ? read(r.id) : null)
+					resolveCache.set(source, r && !r.external && /\/(index|entries\/[\w-]+)\.ts$/.test(r.id) ? read(r.id) : null)
 				}
 				return resolveCache.get(source)
 			})

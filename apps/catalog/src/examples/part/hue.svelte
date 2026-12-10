@@ -21,7 +21,6 @@
 	<p class="m-0 text-(length:--parasol-type-label) text-muted-foreground">Every hue: its dot, a Tag in it, and its text color. A part with a <code>hue</code> prop takes one of these names.</p>
 	<Code
 		code={`import { Tag, type Hue } from '@parasolui/ui/tag'
-import { HUES } from '@parasolui/tokens/hues'
 
 let hue: Hue = '${picked}'
 <Tag {hue} label="Design" />`}

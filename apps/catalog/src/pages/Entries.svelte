@@ -5,10 +5,10 @@
 <script lang="ts">
 	import { DockPane, EmptyState, ListHeader, ListPane, ListRow, ListSearch, formatCount, formatOf, shellTooltip } from '@parasolui/ui/desktop'
 	import { Button } from '@parasolui/ui/button'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Tag } from '@parasolui/ui/tag'
-	import { announce } from '@parasolui/ui/announce'
-	import { viewport } from '@parasolui/ui/viewport.svelte'
+	import { announce } from '@parasolui/ui/a11y'
+	import { viewport } from '@parasolui/ui/viewport'
 	import { untrack } from 'svelte'
 	import { KIT_ORIGIN, entries, familyOf, haystack, isFamily, kindOf, type Entry } from '../catalog'
 	import { line } from '../checks'

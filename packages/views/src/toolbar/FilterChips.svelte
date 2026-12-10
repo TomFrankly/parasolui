@@ -18,7 +18,7 @@
   chip whose × and Clear empty its value and leave the chip.
 -->
 <script lang="ts">
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import * as Popover from '@parasolui/ui/popover'
 	import { shellTooltip } from '@parasolui/ui/desktop'

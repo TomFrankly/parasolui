@@ -7,10 +7,10 @@
 -->
 <script lang="ts">
 	import type { EditorView } from 'prosemirror-view'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { shellTooltip } from '@parasolui/ui/desktop'
-	import { pointerIntent } from '@parasolui/ui/pointer-intent'
-	import { menuActionTextClass, menuItemClass, menuLabelClass, menuSurfaceClass } from '@parasolui/ui/components/menu/menu.variants'
+	import { pointerIntent } from '@parasolui/ui/pointer'
+	import { menuActionTextClass, menuItemClass, menuLabelClass, menuSurfaceClass } from '@parasolui/ui/overlay'
 	import type { UrlMenuState } from '../extensions/menus'
 	import { highlightUrlForm, pickUrlForm, URL_FORMS } from '../extensions/paste'
 	import { clamp, floating } from './floating'

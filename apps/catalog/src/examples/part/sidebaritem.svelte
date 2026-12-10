@@ -1,5 +1,5 @@
 <script lang="ts">
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Sidebar, SidebarItem, SidebarSection, StatusBadge } from '@parasolui/ui/desktop'
 	import * as ContextMenu from '@parasolui/ui/context-menu'
 

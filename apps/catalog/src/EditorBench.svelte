@@ -17,7 +17,7 @@
 	import { benchDoc, runEditorBench, timing, type Timing } from '@parasolui/editor/bench'
 	import { Button } from '@parasolui/ui/button'
 	import { DesktopShell, SegmentedControl } from '@parasolui/ui/desktop'
-	import PageShell from '@parasolui/views/page/PageShell.svelte'
+	import { PageShell } from '@parasolui/views'
 
 	type Row = Record<string, Timing>
 	const w = window as unknown as { __editorBench?: Record<number, Row>; __editorBenchState?: string }

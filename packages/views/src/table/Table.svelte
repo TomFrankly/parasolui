@@ -13,7 +13,7 @@
 <script lang="ts">
 	import NoMatches from '../parts/NoMatches.svelte'
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { openLightbox } from '@parasolui/ui/lightbox'
 	import { Button } from '@parasolui/ui/button'
 	import { Skeleton, shellTooltip } from '@parasolui/ui/desktop'
@@ -41,11 +41,11 @@
 	import { anyCover, coverPicture, isRowMenuKey } from '../parts/items'
 	import { frameStyle, stillOf } from '@parasolui/ui/picture'
 	type Ghost = ReturnType<typeof liftGhost>
-	import { paneEasing } from '@parasolui/ui/motion/easing.svelte'
+	import { paneEasing } from '@parasolui/ui/motion'
 	import { columns, GUTTER, tableWidth, template, type Column } from './layout'
 	/** A column as its cells draw it: worked out once a column, not once a cell. */
 	type Shape = Pick<Column, 'field' | 'frozen' | 'lastFrozen'> & { wrap: boolean; end: boolean }
-	import { RowWindow } from '@parasolui/ui/row-window.svelte'
+	import { RowWindow } from '@parasolui/ui/list'
 	import { isPaged } from '../sources/paged.svelte'
 	import ScrollPopout from '../parts/ScrollPopout.svelte'
 	import { readDrawn, stuckGroup } from '../parts/stuck-group'

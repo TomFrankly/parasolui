@@ -1,6 +1,6 @@
 <!-- PictureBrowser in a menu-like box with no padding: groups of CSS backgrounds, one drawn by a `picture` snippet, one disabled. -->
 <script lang="ts">
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { PictureBrowser, type PictureGroup } from '@parasolui/ui/picture-browser'
 
 	let desk = $state('sage')

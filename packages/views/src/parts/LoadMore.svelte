@@ -6,7 +6,7 @@
   board with sub-groups, at the foot of each sub-group's column: `subgroup` is its key).
 -->
 <script lang="ts">
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import type { ViewModel } from '../view-model.svelte'
 

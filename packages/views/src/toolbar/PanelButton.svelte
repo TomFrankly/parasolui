@@ -7,7 +7,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte'
 	import { PanelButton } from '@parasolui/ui/panel-button'
-	import type { IconName } from '@parasolui/ui/icons'
+	import type { IconName } from '@parasolui/ui/icon'
 	import type { Panel, ViewModel } from '../view-model.svelte'
 
 	let { vm, id, icon, label, count = 0, countText, active = false, width = 'w-80', keys, children }: { vm: ViewModel; id: Exclude<Panel, null>; icon: IconName; label: string; count?: number; countText?: (n: number) => string; /** On, with nothing to count (Group). */ active?: boolean; width?: string; /** The key that opens it, for its tooltip. */ keys?: string; children: Snippet } = $props()

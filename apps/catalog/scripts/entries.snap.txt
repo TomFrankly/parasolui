@@ -1,0 +1,3291 @@
+@parasolui/checks
+  .
+    BASELINE_FILE
+    check
+    CONFIG_FILE
+    inScope
+    lintById
+    LINTS
+    lintTexts
+    listFiles
+    loadBaseline
+    loadConfig
+    looksLikeTokens
+    matcher
+    pairKey
+    updateBaseline
+  ./lints
+    analyze
+    colorLiterals
+    EXT
+    fieldRings
+    givesInputsEllipsis
+    lintById
+    LINTS
+    menuWidths
+    MIN_TEXT_PX
+    ownMenuRows
+    rawButtons
+    rawImages
+    singleChoiceMenus
+    smallText
+    stylesInputEllipsis
+    stylesScrollbars
+    textPx
+    unguardedLinks
+  ./contrast
+    checkContrast
+    customProperties
+    guessThemes
+    PRESETS
+  ./color
+    contrast
+    fromHsl
+    fromOklab
+    fromOklch
+    hex
+    luminance
+    over
+    parseColor
+    splitTop
+  ./pattern
+    assertPattern
+    checkPattern
+    checkPopup
+    patternOf
+  ./bar-sweep
+    sweepBar
+  ./pane-lines
+    doubleLines
+@parasolui/editor
+  .
+    ACCEPT
+    addColumnAtEnd
+    addDatabaseTab
+    addLineAtEnd
+    addRowAtEnd
+    announcePlugin
+    atomic
+    backspaceToTitle
+    type BarItem
+    barItemsOf
+    beginStep
+    type BlockColor
+    blockCommands
+    blockHandles
+    type BlockHandlesOptions
+    blockHandlesPlugin
+    blockIdAt
+    blockIds
+    blockKind
+    type BlockKind
+    type BlockMenuOpen
+    BLOCKS_TYPE
+    blockSelect
+    blocksToClipboard
+    bodyBounds
+    boxSelect
+    boxSelectPlugin
+    BROKEN_LINK
+    type BrokenLinks
+    brokenLinksKey
+    brokenLinksPlugin
+    brokenReason
+    buildClipboardPlugin
+    buildEditor
+    buildExternalHtmlPlugin
+    buildImagePastePlugin
+    buildPasteFitPlugin
+    buildSchema
+    callout
+    CALLOUT_ICONS
+    CALLOUT_KINDS
+    CALLOUT_LABELS
+    calloutAt
+    type CalloutControl
+    type CalloutHead
+    type CalloutKind
+    calloutMarkdown
+    CalloutView
+    caretFirst
+    chooseMedia
+    type ChosenMedia
+    cleanExternalHtml
+    clearSearch
+    clipboard
+    type ClipboardHTML
+    type ClipboardPayload
+    code
+    CODE_DEFAULTS
+    CODE_LANGUAGES
+    type CodeBlockDefaults
+    codeBlockLook
+    CodeBlockView
+    codeDecorationsPlugin
+    codeDefaultsOf
+    type CodeLanguage
+    codeLanguageLabel
+    codeViews
+    COLLAPSED_HEIGHT
+    color
+    type ColorName
+    COLORS
+    colorsAt
+    commandsOf
+    type CommandSpec
+    commentMarker
+    type CommentStore
+    connectEmojiMenu
+    copySelection
+    countWords
+    createEditor
+    cursors
+    database
+    DATABASE
+    DATABASE_TAB
+    type DatabaseAttrs
+    type DatabaseBlockProps
+    DatabaseBlockView
+    databaseLine
+    type DatabasePending
+    databaseSlashItems
+    type DatabaseTab
+    databaseTabsOf
+    databaseViewPaste
+    databaseViews
+    deleteBlocks
+    describeChange
+    directive
+    DIRECTIVE
+    type DirectiveInsert
+    type DirectiveLine
+    type DirectiveOptions
+    type DirectiveProps
+    type DirectiveSpec
+    directiveTitle
+    DirectiveView
+    directiveViews
+    type DirectiveViews
+    dismissEmoji
+    divider
+    docFrom
+    docHeadings
+    docJSON
+    dropAt
+    duplicateBlocks
+    type EditorContext
+    EditorHistory
+    editorIn
+    type EditorOptions
+    editorPlugins
+    type EmbedCard
+    type Embeds
+    embedUrl
+    emoji
+    EMOJI_MAX
+    EMOJI_TRIGGER
+    emojiExtensions
+    type EmojiHit
+    emojiKey
+    emojiMenu
+    type EmojiMenuHost
+    type EmojiMenuState
+    emojiOpen
+    emojiQuery
+    type EmojiQuery
+    type EmojiSearch
+    emptyDoc
+    endStep
+    enterFromTitle
+    type Extension
+    fillClipboard
+    find
+    findBar
+    findBlockById
+    findCodeLanguage
+    findExtensions
+    findKey
+    findMatches
+    findNote
+    findReference
+    findSection
+    findState
+    type FindState
+    findTarget
+    firstImage
+    firstLineAt
+    fittedPasteTransaction
+    FOOTNOTE
+    FOOTNOTE_REF
+    footnoteMarkdown
+    footnoteNumbersKey
+    footnotes
+    fromMarkdown
+    getTitleFlow
+    goToFootnote
+    goToReference
+    gripSelection
+    hardBreak
+    hasBlockSelection
+    hasContent
+    heading
+    headingAtCaret
+    headingOnBackspace
+    headingPath
+    hemingway
+    HEMINGWAY_DEFAULTS
+    hemingwayOf
+    type HemingwayOptions
+    highlightUrlForm
+    history
+    type HistoryStep
+    HTML_COMMENT
+    htmlComment
+    idBlocks
+    indentCode
+    initBoxSelect
+    inlineMarkdown
+    INSERT_FOOTNOTE_KEY
+    insertDatabase
+    insertEmoji
+    insertFootnote
+    insertLine
+    type InsertLineOptions
+    insertLinePlugin
+    insertMention
+    insertMentionLink
+    insertParagraph
+    insertPositions
+    inStep
+    isBlockId
+    isEmptyDoc
+    isNode
+    joinStep
+    JUMP_FOOTNOTE_KEY
+    jumpFootnote
+    type KeyBinding
+    keyChains
+    kitEmoji
+    knownEmbedUrl
+    link
+    type LinkOpener
+    type LinkSearch
+    type LinkSuggestion
+    type LinkTip
+    list
+    loadDoc
+    looksLikeAddress
+    looksLikeMarkdown
+    makeDatabase
+    type MarkdownBlockRule
+    type MarkdownInlineReader
+    type MarkdownInlineRule
+    type MarkdownMarkWriter
+    type MarkdownNodeWriter
+    type MarkdownReader
+    type MarkdownRules
+    markdownSyntax
+    markdownToNodes
+    type MarkdownWriter
+    markNextPastePlain
+    marks
+    type Match
+    media
+    type MediaKind
+    type MediaPaths
+    mention
+    MENTION_ICONS
+    type MentionHit
+    mentionHits
+    type MentionInfo
+    type MentionSource
+    menus
+    mountEditor
+    moveAxis
+    moveBlocks
+    moveBlocksTo
+    moveDatabaseTab
+    moveSelected
+    moveSelectedBlocks
+    moveTo
+    newBlockId
+    normalize
+    normalizeDoc
+    nudge
+    onFindChange
+    onPageLeave
+    onWordCount
+    openBlockMenu
+    openFind
+    openInNewTab
+    orderPlugins
+    outdentCode
+    pageAnnouncements
+    PageEditor
+    pageEditorExtensions
+    type PageEditorHandle
+    pageExtensions
+    pageExtensionsWith
+    type PageExtras
+    type PageHeading
+    pageHeadings
+    type PageInfo
+    type PageLeaveReason
+    PagePreview
+    pageSchemaWith
+    type PageSource
+    type PagesService
+    pageText
+    pageTitle
+    type PageTitle
+    pageViews
+    paragraph
+    paste
+    pasteAsPlainText
+    type PastedDatabase
+    pasteFitted
+    pasteFromClipboard
+    type PasteHandler
+    pastePlainText
+    pasteTrace
+    type PasteTrace
+    pickUrlForm
+    type PictureBar
+    type PictureControl
+    type PictureDress
+    type PictureLook
+    pictureSize
+    type PictureSize
+    PictureView
+    placeholder
+    PLAIN_TEXT
+    plainGrid
+    type Playback
+    type PluginEntry
+    previewFragment
+    quote
+    readDatabase
+    readDirective
+    readDoc
+    readNode
+    readPage
+    type ReadPastedDatabase
+    type ReadResult
+    redrawMentions
+    refreshDatabaseNames
+    relabelling
+    releaseBlockMenu
+    reloadDoc
+    removeDatabaseTab
+    renameSection
+    replaceAll
+    replaceCurrent
+    reveal
+    revealIn
+    revealingChange
+    type RevealTarget
+    type RuleEntry
+    ruleRefused
+    samePath
+    schema
+    scroll
+    scrollerOf
+    type ScrollMode
+    type ScrollOptions
+    scrollToCaret
+    scrollToElement
+    scrollToPos
+    section
+    sectionBlocks
+    sectionPlugin
+    type SectionRange
+    type SectionStep
+    selectBlocks
+    selectedBlocks
+    type Services
+    servicesOf
+    setBlockColor
+    setBrokenLinks
+    setCalloutKind
+    setCodeDefaults
+    setColor
+    setDatabaseBlock
+    setDefaultDatabaseTab
+    setDirective
+    setEmbeds
+    setHemingway
+    setHostBarItems
+    setHostSlashItems
+    setMediaPaths
+    setMentionSource
+    setPictureAlt
+    setPicturePixels
+    setPlayback
+    setPreviewExtensions
+    setSearch
+    setTitleFlow
+    setUploader
+    shownSection
+    showSection
+    type SlashItem
+    slashItemsOf
+    smartInput
+    softKeyboard
+    sortByColumn
+    startEmptySection
+    startOfPage
+    stepMatch
+    stopScroll
+    summaryLevel
+    tableMarkdown
+    tableTools
+    type TitleBody
+    TitleFlow
+    toggleHeading
+    toggleHeadingLevel
+    toggleHeadingRule
+    toggleHeadings
+    toggleMarkdown
+    toMarkdown
+    TURN_INTO
+    turnBlocksInto
+    type UIComponent
+    unsupported
+    type Uploader
+    type Uploads
+    upToTitle
+    URL_FORMS
+    type UrlForm
+    urlForms
+    type UrlPaste
+    urlPasteOf
+    WEB_SEARCH_ENGINES
+    WEB_SEARCH_URL
+    type WebSearchEngine
+    webSearchUrl
+    wholeMatch
+    withoutScrolling
+    withPixelWidth
+    WORD_COUNT_WAIT
+    wordCount
+    type WordCount
+    wordCountOf
+    wordsIn
+    wrapInCallout
+    writeClipboard
+    writeDatabase
+    writeDirective
+    writeMarkdown
+  ./PageEditor.svelte
+    default
+  ./PagePreview.svelte
+    default
+  ./styles/editor.css  (file)
+  ./schema
+    docJSON
+    embedUrl
+    emptyDoc
+    isClipUrl
+    isEmptyDoc
+    isNode
+    isPictureUrl
+    mediaPath
+    type MediaPaths
+    mediaUrl
+    type PageExtras
+    pageSchemaWith
+    pageText
+    readDoc
+    readNode
+    type ReadResult
+    safeHref
+    schema
+    setMediaPaths
+  ./markdownPaste
+    buildMarkdownPastePlugin
+    insertBlocks
+    looksLikeMarkdown
+    markdownToNodes
+    standaloneUrl
+  ./markdown
+    type Attribute
+    attributeOf
+    attributesAt
+    attributeWords
+    CALLOUT_HEAD
+    CALLOUT_KINDS
+    calloutKind
+    type CalloutKind
+    calloutKindOrNone
+    calloutMarkdown
+    type CellAlign
+    createTable
+    DETAILS_CLOSE
+    DETAILS_OPEN
+    type DirectiveLine
+    directiveMarkdown
+    FOOTNOTE_DEF
+    footnoteMarkdown
+    footnoteOrder
+    footnoteRefAt
+    footnotesLast
+    fromMarkdown
+    htmlCommentMarkdown
+    inlineMarkdown
+    isTableStart
+    keptAttributes
+    kindIcon
+    labelText
+    looksLikeMarkdown
+    type MarkdownBlockRule
+    type MarkdownInlineReader
+    type MarkdownInlineRule
+    type MarkdownMarkWriter
+    type MarkdownNodeWriter
+    type MarkdownReader
+    type MarkdownRules
+    markdownSyntax
+    markdownToNodes
+    type MarkdownWriter
+    mergeRules
+    readAttributes
+    readDetails
+    readDirective
+    rulesOf
+    standaloneUrl
+    tableMarkdown
+    toggleMarkdown
+    toMarkdown
+    withAttribute
+    withAttributeWord
+    writeDirective
+    writeMarkdown
+    writeMarkdownCached
+    writeTable
+  ./import
+    cleanImportedHtml
+    type ConvertToHtml
+    type DocxImportOptions
+    type FrontMatterFields
+    type FrontMatterValue
+    htmlToDoc
+    importDocx
+    type ImportedDocx
+    type ImportedMarkdown
+    importMarkdown
+    type MarkdownImportOptions
+    type MarkdownPart
+    parseYaml
+    plainHeading
+    readFrontMatter
+    splitDoc
+    splitMarkdown
+    yamlScalar
+  ./media
+    ACCEPT
+    buildMediaPlugins
+    insertBlocks
+    insertFiles
+    mediaType
+    setUploader
+    upload
+    type Uploader
+  ./mention-core
+    dateHits
+    dateInfo
+    dayOf
+    loadNaturalDates
+    MENTION_ICONS
+    type MentionHit
+    mentionHits
+    mentionInfo
+    type MentionInfo
+    type MentionSource
+    mentionSpec
+    onMentionSource
+    openMention
+    redrawMentions
+    setMentionSource
+    typedDate
+  ./preview
+    firstImage
+    hasContent
+    previewFragment
+    previewText
+    setPreviewExtensions
+  ./title-flow
+    getTitleFlow
+    setTitleFlow
+    type TitleBody
+    TitleFlow
+  ./bench
+    benchDoc
+    type BenchDocOptions
+    benchHTML
+    type BenchOptions
+    type BenchResult
+    runEditorBench
+    timing
+    type Timing
+  ./source
+    MarkdownSource
+    type MarkdownSourceHandle
+    type MarkdownSourceOptions
+@parasolui/formula
+  .
+    BROKEN_IMAGE
+    builtinFormulaFunctions
+    builtinFormulaRegistry
+    createFormulaRegistry
+    EMPTY
+    evaluateFormula
+    formatFormulaValue
+    FORMULA_CATEGORIES
+    FORMULA_IMAGE_TOKENS
+    FORMULA_LIMITS
+    FORMULA_TOKEN_EXAMPLES
+    type FormulaArg
+    type FormulaAsyncOptions
+    type FormulaAsyncRun
+    type FormulaCallableSpec
+    type FormulaCallContext
+    type FormulaDocExample
+    type FormulaDocument
+    type FormulaEachSpec
+    type FormulaError
+    type FormulaEvalOptions
+    FormulaFailure
+    type FormulaFunctionBase
+    type FormulaFunctionSpec
+    type FormulaImage
+    type FormulaImageFormat
+    type FormulaImageInfo
+    type FormulaImageLoad
+    FormulaImagePending
+    type FormulaImageSource
+    type FormulaLetSpec
+    formulaLiteral
+    type FormulaMatcher
+    type FormulaNode
+    type FormulaOptionTag
+    type FormulaParam
+    type FormulaPattern
+    type FormulaRef
+    type FormulaRegexEngine
+    type FormulaRegistry
+    type FormulaRun
+    type FormulaSpan
+    type FormulaTextRun
+    type FormulaThunk
+    type FormulaToken
+    type FormulaValue
+    type FormulaValueType
+    graphemes
+    imageKey
+    imageName
+    lexFormula
+    makeBoolean
+    makeDate
+    makeImage
+    makeList
+    makeNumber
+    makeRichText
+    makeText
+    type ParsedFormula
+    parseFormula
+    parseISODate
+    prepareFormula
+    re2Regex
+    rgbaHasTransparency
+    runFormula
+    runFormulaAsync
+    runParsedFormula
+    setDefaultRegexEngine
+    sniffDataUrl
+    sniffImageBytes
+    sniffSvg
+    textLength
+    textOf
+    textRuns
+    tokenDocExamples
+    typeLabel
+    valuesEqual
+  ./core
+    BROKEN_IMAGE
+    builtinFormulaFunctions
+    builtinFormulaRegistry
+    createFormulaRegistry
+    EMPTY
+    evaluateFormula
+    formatFormulaValue
+    FORMULA_CATEGORIES
+    FORMULA_IMAGE_TOKENS
+    FORMULA_LIMITS
+    FORMULA_TOKEN_EXAMPLES
+    type FormulaArg
+    type FormulaAsyncOptions
+    type FormulaAsyncRun
+    type FormulaCallableSpec
+    type FormulaCallContext
+    type FormulaDocExample
+    type FormulaDocument
+    type FormulaEachSpec
+    type FormulaError
+    type FormulaEvalOptions
+    FormulaFailure
+    type FormulaFunctionBase
+    type FormulaFunctionSpec
+    type FormulaImage
+    type FormulaImageFormat
+    type FormulaImageInfo
+    type FormulaImageLoad
+    FormulaImagePending
+    type FormulaImageSource
+    type FormulaLetSpec
+    formulaLiteral
+    type FormulaMatcher
+    type FormulaNode
+    type FormulaOptionTag
+    type FormulaParam
+    type FormulaPattern
+    type FormulaRef
+    type FormulaRegexEngine
+    type FormulaRegistry
+    type FormulaRun
+    type FormulaSpan
+    type FormulaTextRun
+    type FormulaThunk
+    type FormulaToken
+    type FormulaValue
+    type FormulaValueType
+    graphemes
+    imageKey
+    imageName
+    lexFormula
+    makeBoolean
+    makeDate
+    makeImage
+    makeList
+    makeNumber
+    makeRichText
+    makeText
+    type ParsedFormula
+    parseFormula
+    parseISODate
+    prepareFormula
+    rgbaHasTransparency
+    runFormula
+    runFormulaAsync
+    runParsedFormula
+    setDefaultRegexEngine
+    sniffDataUrl
+    sniffImageBytes
+    sniffSvg
+    textLength
+    textOf
+    textRuns
+    tokenDocExamples
+    typeLabel
+    valuesEqual
+  ./re2
+    re2Regex
+  ./compute
+    type Computed
+    type ComputeOptions
+    fieldTypeOf
+    type FormulaProperty
+    formulaReferences
+    formulaSet
+    type FormulaSet
+    formulaValueOf
+    storedValue
+    valueTypeOf
+  ./editor
+    formatFormula
+    type FormulaChoices
+    FormulaDocs
+    FormulaEditor
+    type FormulaEditorOptions
+    type FormulaRefStatus
+    FormulaValueText
+    type FormulaVariableOption
+  ./views
+    FormulaPropertyEditor
+    formulaRunner
+    type FormulaRunnerOptions
+    formulaValueOfCell
+@parasolui/markup
+  .
+    type AgentState
+    blobToDataUrl
+    chainLabel
+    checkAgent
+    clearSent
+    componentName
+    configureMarkup
+    cropOf
+    describe
+    followAgent
+    followMarkup
+    getShot
+    type Mark
+    markup
+    markupConfig
+    MarkupMode
+    type MarkupOptions
+    type MarkupSend
+    MarkupSendSettings
+    mountMarkup
+    notePayload
+    type Pick
+    pickNote
+    pickOf
+    report
+    saveMarkup
+    selectorOf
+    sendMarks
+    type SendNote
+    type SendOption
+    type SendResult
+    sendSettings
+    type SendSettingValues
+    type SentMark
+    setMarkup
+    shortPath
+    snapshot
+    snapshotOf
+    type Source
+    sourceOf
+    STATE_LABEL
+    type StyleChange
+    summary
+    titleOf
+    type Tool
+    waiting
+  ./vite
+    markup
+    markupFind
+@parasolui/sources
+  .
+    ALL
+    allSources
+    type ApiKey
+    cleanItem
+    type CleanOptions
+    cleanPage
+    cleanRaw
+    type Collection
+    type Credit
+    defineSource
+    type Field
+    type FieldValue
+    type FileInfo
+    type Gives
+    hostAllowed
+    HostError
+    type ItemProperty
+    ITEMS_MAX
+    KeyError
+    type KeyLink
+    keysAt
+    type KeyStore
+    linkHref
+    type ListResult
+    listSource
+    memoryKeyStore
+    onSourcesChange
+    PAGE
+    pictureHref
+    type PictureStyle
+    plainText
+    propertyText
+    type Query
+    RAW_MAX
+    type RelayRequest
+    REPLY_MAX
+    saveSourceKey
+    scrubbed
+    type SearchPage
+    setSourceHost
+    setSources
+    type SortOption
+    type Source
+    sourceById
+    type SourceContext
+    type SourceHost
+    type SourceItem
+    type SourcePlugin
+    sourcesThatGive
+    type StylePicture
+    TEXT_MAX
+    textQuery
+    TIMEOUT
+    titleCase
+    URL_MAX
+    vaultKeyStore
+    withStyle
+  ./commons
+    commons
+    commonsFileTitle
+    commonsFromLink
+    commonsItems
+    type CommonsReply
+    commonsUrl
+    thumbAt
+  ./cleveland
+    cleveland
+    type CmaArtwork
+    cmaAsks
+    cmaItem
+  ./unsplash
+    sized
+    unsplash
+    unsplashItem
+    type UnsplashSearch
+    unsplashSource
+    withUtm
+@parasolui/tokens
+  .
+    aliases
+    defaultTheme
+    scopes
+    type Theme
+    themeCategories
+    themeInfo
+    themes
+    type TokenEntry
+    tokenFile
+    tokenList
+    type TokenPath
+    tokens
+    type Tokens
+  ./native
+    aquaDark
+    aquaLight
+    catppuccinDark
+    catppuccinLight
+    type Colors
+    dark
+    deepSeaDark
+    deepSeaLight
+    everforestDark
+    everforestLight
+    gruvboxDark
+    gruvboxLight
+    hacker
+    highContrastDark
+    highContrastLight
+    light
+    lofiDark
+    lofiLight
+    matchaDark
+    matchaLight
+    motion
+    type Motion
+    neoBrutalDark
+    neoBrutalLight
+    nordDark
+    nordLight
+    reducedMotion
+    rosePineDark
+    rosePineLight
+    sepia
+    solarizedDark
+    solarizedLight
+    synthwave
+    terminalAmber
+    theme
+    type Theme
+    tokyoNight
+    warmStudioDark
+    warmStudioLight
+    yang
+    yin
+  ./themes
+    defaultTheme
+    type Theme
+    themeCategories
+    themeInfo
+    themes
+  ./checks
+    type CheckId
+    CHECKS
+    checkTheme
+    type Finding
+    type Floor
+    floorAt
+    readColor
+    specPaths
+    type ThemeInput
+  ./css  (file)
+  ./base.css  (file)
+  ./themes/*.css  (generated: ./generated/themes/*.css)
+  ./theme-sheets
+    themeSheets
+  ./shadcn  (file)
+  ./effects
+    effectAttr
+    effectControlsAttr
+    type EffectId
+    effectLayerAttr
+    effectRules
+    effects
+    type EffectValue
+    type EffectValues
+    themeEffects
+    type ThemeEffects
+  ./effects.css  (file)
+  ./hues
+    CHART_SERIES
+    chartColor
+    type Hue
+    HUES
+    hueSchemes
+    hueSources
+    hueVars
+  ./hues.css  (file)
+  ./viewport
+    below
+    BREAKPOINTS
+    type SizeClass
+    sizeClassOf
+@parasolui/tree
+  .
+    BUILT_IN
+    DIGITS
+    isKey
+    keyBetween
+    keysBetween
+    Kinds
+    type KindSpec
+    type Loaded
+    longestRun
+    type NodeIcon
+    numberKey
+    type PageInfo
+    type PagesOptions
+    pagesService
+    type PagesService
+    type Patch
+    type Place
+    type SearchOptions
+    titleMatch
+    Tree
+    type TreeEvent
+    type TreeNode
+    type TreeOptions
+  ./svelte
+    ReactiveTree
+@parasolui/ui
+  ./action-bar
+    ActionBar
+    type BarAction
+    Root
+    type SelectedText
+    SelectionBar
+  ./appearance-settings
+    AppearanceSettings
+    LookSettings
+    type TextSize
+  ./badge
+    Badge
+    type BadgeVariant
+    badgeVariants
+  ./button
+    Button
+    type ButtonProps
+    type ButtonSize
+    type ButtonStatus
+    type ButtonVariant
+    buttonVariants
+    parasolButtonVariants
+    type Props
+    Root
+  ./calendar
+    Calendar
+    CalendarRoot
+    Caption
+    Cell
+    Day
+    Grid
+    GridBody
+    GridHead
+    GridRow
+    HeadCell
+    Header
+    Heading
+    Month
+    Months
+    MonthSelect
+    Nav
+    NextButton
+    PrevButton
+    YearSelect
+  ./card
+    Action
+    Card
+    CardAction
+    CardContent
+    CardDescription
+    CardFooter
+    CardHeader
+    CardTitle
+    Content
+    Description
+    Footer
+    Header
+    Root
+    Title
+  ./chart
+    AreaChart
+    BarChart
+    BarList
+    type BarListItem
+    ChartCard
+    chartFocus
+    ChartFocus
+    type ChartFormat
+    type ChartPart
+    type ChartPoint
+    type ChartSeries
+    type ChartTable
+    ChartTooltip
+    type ChartTooltipRow
+    Delta
+    DonutChart
+    exactChartValue
+    formatChartValue
+    Heatmap
+    type KpiItem
+    KpiRow
+    Legend
+    LineChart
+    Metric
+    RadarChart
+    ScatterChart
+    seriesColor
+    ShareBar
+    Sparkline
+    ticks
+  ./checkbox
+    Checkbox
+    parasolCheckClass
+    Root
+  ./code-block
+    CodeBlock
+    codeLines
+    type CodeRun
+    type CodeToken
+    codeTokens
+    COLLAPSE_HEIGHT
+    grammarFor
+    highlightCode
+    highlightNow
+  ./code-highlight
+    codeLines
+    type CodeRun
+    type CodeToken
+    codeTokens
+    grammarFor
+    highlightCode
+    highlightNow
+  ./color-picker
+    ColorPicker
+    hexToHsv
+    type Hsv
+    hsvToHex
+    parseHex
+  ./combobox
+    Combobox
+    nextComboboxIndex
+    Root
+    typeaheadIndex
+  ./content-table
+    ContentTable
+    tableToMarkdown
+  ./context-menu
+    type ActionRow
+    actionRows
+    Actions
+    CheckboxItem
+    Content
+    ContextMenu
+    ContextMenuActions
+    type ContextMenuAnchor
+    ContextMenuContent
+    ContextMenuGrip
+    type ContextMenuOpen
+    ContextMenuOpener
+    ContextMenuTrigger
+    Grip
+    Group
+    GroupHeading
+    isContextMenuKey
+    Item
+    ItemText
+    Label
+    Open
+    RadioGroup
+    RadioItem
+    Root
+    runRow
+    Separator
+    Shortcut
+    Sub
+    SubContent
+    SubTrigger
+    Trigger
+    type Within
+  ./copy-button
+    CopyButton
+    Root
+  ./cover
+    Cover
+    type CoverHeight
+  ./curve-editor
+    type Bezier
+    cssBezier
+    cubicBezier
+    CURVE_PRESETS
+    CurveEditor
+    curveView
+    presetOf
+  ./date-picker
+    addDays
+    DATE_FORMATS
+    type DateFormat
+    DatePanel
+    type DatePanelClose
+    type DatePanelFocus
+    DatePicker
+    DAY_PRESETS
+    dayDate
+    dayKey
+    daysBetween
+    formatDate
+    formatDay
+    formatTime
+    inBounds
+    isDay
+    joinDate
+    loadDateParser
+    parseTime
+    parseTypedDate
+    RANGE_PRESETS
+    type RangePreset
+    splitDate
+    TIME_FORMATS
+    type TimeFormat
+    todayKey
+  ./dialog
+    Action
+    Body
+    Cancel
+    CardContent
+    Close
+    confirmTextMatches
+    Content
+    Danger
+    DangerDialog
+    DangerHeader
+    type DangerLevel
+    Description
+    Dialog
+    DialogAction
+    DialogBody
+    DialogCancel
+    DialogCardContent
+    DialogClose
+    DialogContent
+    DialogDescription
+    DialogFooter
+    DialogHeader
+    type DialogLook
+    DialogOverlay
+    DialogPanel
+    DialogPortal
+    DialogScrim
+    type DialogSize
+    DialogTitle
+    DialogTrigger
+    Footer
+    Header
+    Overlay
+    Panel
+    type ParasolDialogVariant
+    Portal
+    Root
+    Scrim
+    type SheetSide
+    surfaceDismisses
+    Title
+    Trigger
+  ./dropdown-menu
+    CheckboxGroup
+    CheckboxItem
+    Content
+    DropdownMenu
+    DropdownMenuCheckboxGroup
+    DropdownMenuCheckboxItem
+    DropdownMenuContent
+    DropdownMenuGroup
+    DropdownMenuGroupHeading
+    DropdownMenuItem
+    DropdownMenuItemText
+    DropdownMenuLabel
+    DropdownMenuPortal
+    DropdownMenuRadioGroup
+    DropdownMenuRadioItem
+    DropdownMenuSeparator
+    DropdownMenuShortcut
+    DropdownMenuSub
+    DropdownMenuSubContent
+    DropdownMenuSubTrigger
+    DropdownMenuTrigger
+    Group
+    GroupHeading
+    Item
+    ItemText
+    Label
+    Portal
+    RadioGroup
+    RadioItem
+    Root
+    Separator
+    Shortcut
+    Sub
+    SubContent
+    SubTrigger
+    Trigger
+  ./empty
+    Empty
+  ./error-card
+    ErrorCard
+    errorId
+    RETRY_DELAYS
+  ./find-bar
+    FindBar
+    Root
+  ./gallery-picker
+    GalleryPicker
+  ./group-header
+    GroupHeader
+    type Hue
+  ./hue-picker
+    type Hue
+    HuePicker
+  ./icon-picker
+    EditableIcon
+    Icon
+    IconPicker
+  ./icon-value
+    appIconActions
+    clearRecentIcons
+    emoji
+    emojiFromCodes
+    iconActions
+    type IconGroup
+    ICONIFY_API
+    type IconifyInfo
+    iconifyPage
+    iconifySearch
+    iconifySet
+    type IconifySet
+    type IconItem
+    iconKey
+    iconLabel
+    type IconLike
+    iconOf
+    type IconSource
+    iconSourceFor
+    iconSources
+    iconSvg
+    iconText
+    type IconValue
+    isEmoji
+    isHue
+    isPixelArt
+    lucideIcons
+    type Named
+    nameLabel
+    noteRecentIcon
+    noteShownIconSources
+    onRecentIcons
+    recentIconList
+    recentIcons
+    removeRecentIcon
+    sameIcon
+    searchNames
+    setIconActions
+    setIconSources
+    tablerIcons
+  ./inline-edit
+    InlineEdit
+  ./input
+    Input
+    Root
+  ./label
+    Label
+    Root
+  ./lightbox
+    createMediaLightbox
+    getSharedMediaLightbox
+    lightbox
+    LIGHTBOX_TIP
+    type LightboxImageData
+    type LightboxOptions
+    type MediaLightbox
+    openLightbox
+  ./lightbox/standalone
+    createMediaLightbox
+    getSharedMediaLightbox
+    type LightboxImageData
+    type MediaLightbox
+    openLightbox
+  ./look-tile
+    LookTile
+  ./media
+    Media
+  ./meter
+    gradedHue
+    Meter
+    type MeterItem
+    MeterList
+    usageHue
+  ./monitor
+    Monitor
+  ./notice
+    Notice
+  ./number-field
+    NumberField
+    NumberRange
+  ./number-roll
+    NumberRoll
+  ./panel-button
+    PanelButton
+  ./paper
+    addPaperBackgrounds
+    coverScale
+    markPaperMenu
+    PAPER_DESK_COLORS
+    PAPER_DESK_DEFAULT_COLOR
+    PAPER_MENU_SCOPE
+    PAPER_MOTION_DEFAULTS
+    PAPER_PAINTINGS
+    PAPER_READY_TIMEOUT
+    paperBackground
+    type PaperBackground
+    type PaperBackgroundGroup
+    paperBackgrounds
+    PaperDesk
+    type PaperDeskColor
+    paperMenu
+    paperMotionSettings
+    type PaperMotionSettings
+    paperReady
+    type PaperReady
+    paperScopeOf
+    preloadPaper
+  ./picture
+    browsePictures
+    clampZoom
+    clipLength
+    copyPicture
+    copyPictureAddress
+    COVER_NEIGHBORS
+    type Credit
+    DECODED_KEPT
+    decodedPictures
+    DecodedPictures
+    downloadPicture
+    fileName
+    formatBytes
+    frameStyle
+    GRADIENT_KIND
+    gradientPicture
+    gradients
+    GRADIENTS
+    gradientSource
+    type InfoRow
+    infoRows
+    isClip
+    MAX_ZOOM
+    MIN_ZOOM
+    type NamedGradient
+    openPicture
+    openPicturePage
+    pageLabel
+    type Picture
+    type PictureBrowseSource
+    pictureFromLink
+    pictureItem
+    pictureOf
+    pictureSources
+    sameFrame
+    savingData
+    searchPictures
+    type Source
+    srcOf
+    stillOf
+    toPicture
+    typeLabel
+    usePicture
+  ./picture-browser
+    PictureBrowser
+    type PictureGroup
+    type PictureItem
+  ./picture-info
+    PictureInfo
+  ./picture-picker
+    PicturePicker
+  ./popover
+    Close
+    Content
+    ContentStatic
+    Description
+    Header
+    Popover
+    PopoverClose
+    PopoverContent
+    PopoverContentStatic
+    PopoverDescription
+    PopoverHeader
+    PopoverPortal
+    PopoverTitle
+    PopoverTrigger
+    Portal
+    Root
+    Title
+    Trigger
+  ./radio-group
+    Item
+    RadioGroup
+    RadioGroupItem
+    Root
+  ./record-card
+    RecordCard
+  ./scroll-area
+    Root
+    ScrollArea
+    ScrollAreaScrollbar
+    Scrollbar
+  ./select
+    Content
+    Group
+    GroupHeading
+    Item
+    Label
+    Portal
+    Root
+    Select
+    SelectContent
+    SelectGroup
+    SelectGroupHeading
+    SelectItem
+    SelectLabel
+    SelectPortal
+    SelectSeparator
+    SelectTrigger
+    SelectValue
+    Separator
+    Trigger
+    Value
+  ./separator
+    Root
+    Separator
+  ./sheet
+    Action
+    Body
+    Cancel
+    Close
+    Content
+    Description
+    Footer
+    Header
+    Root
+    Sheet
+    SheetAction
+    SheetBody
+    SheetCancel
+    SheetClose
+    SheetContent
+    SheetDescription
+    SheetFooter
+    SheetHeader
+    type SheetSide
+    SheetTitle
+    SheetTrigger
+    Title
+    Trigger
+  ./skeleton
+    Skeleton
+  ./slider
+    Root
+    Slider
+  ./source-browser
+    ACTION_SECTIONS
+    type ActionRow
+    actionRows
+    type ActionSection
+    addPage
+    attribution
+    browse
+    type Browse
+    BROWSE_PAGE
+    type BrowseGroup
+    type BrowsePage
+    type BrowseSource
+    copyText
+    fuzzyCost
+    type ItemAction
+    type ItemActionContext
+    type ItemCredit
+    localPages
+    type Named
+    once
+    openLink
+    pageOfGroups
+    searchNames
+    SourceBrowser
+    SourceGrid
+    sourceList
+    stem
+    wordsOf
+  ./split-button
+    SplitButton
+  ./switch
+    Root
+    Switch
+  ./tab-strip
+    afterClose
+    ContentTabs
+    type ContentTabsOptions
+    type DocGroup
+    DocGroups
+    DocLayout
+    type DocNode
+    type DocSplit
+    type DocTab
+    DocTabs
+    dropIndex
+    fitTabs
+    keepTabs
+    keptTabs
+    type LayoutOpenHow
+    leaves
+    minSize
+    moveBounds
+    moveBy
+    type OpenHow
+    type OpenTab
+    type PaneTab
+    PaneTabs
+    reorder
+    resizePair
+    revealItem
+    type SavedContentTabs
+    type SavedDocLayout
+    type SavedDocNode
+    type SavedTabSet
+    scrollEdges
+    type SplitSide
+    stepTab
+    stripFadeMask
+    TabPanel
+    TabSet
+    tabStamp
+    wheelSideways
+  ./table-of-contents
+    currentHeading
+    focusHeading
+    headingElements
+    pageHeadings
+    PageTableOfContents
+    sameHeadings
+    scrollToSettled
+    type SettleOptions
+    TableOfContents
+    TableOfContentsMenu
+    TOC_HEADINGS
+    TOC_PLACEMENTS
+    TOC_SETTING_KEY
+    TOC_SKIP
+    type TocHeading
+    type TocPlacement
+    tocSetting
+  ./tabs
+    Content
+    List
+    parasolTabsIconVariants
+    parasolTabsLabelVariants
+    parasolTabsListVariants
+    parasolTabsTriggerVariants
+    Root
+    Tabs
+    TabsContent
+    TabsList
+    type TabsListVariant
+    tabsListVariants
+    TabsTrigger
+    Trigger
+  ./tag
+    type Hue
+    Tag
+  ./tag-picker
+    type Hue
+    type TagOption
+    TagPicker
+    type TagPickerClose
+  ./teleprompter
+    chunks
+    dimLabel
+    MODES
+    READING_LINE_RANGE
+    Root
+    SIZE_RANGE
+    SPACING_RANGE
+    spacingLabel
+    SPEED_RANGE
+    SPLITS
+    Teleprompter
+    TELEPROMPTER_COLORS
+    TELEPROMPTER_DEFAULTS
+    TELEPROMPTER_SHORTCUT
+    teleprompterColor
+    type TeleprompterColor
+    type TeleprompterMode
+    teleprompterSettings
+    type TeleprompterSettings
+    type TeleprompterSplit
+  ./text-morph
+    TextMorph
+  ./textarea
+    Root
+    Textarea
+  ./theme-picker
+    themeCard
+    ThemeMenu
+    ThemePicker
+    type ThemePickerPage
+    ThemeSwatch
+  ./tile-picker
+    TilePicker
+  ./time-field
+    formatSeconds
+    parseSeconds
+    type SecondsFormat
+    type SecondsFormatOptions
+    spokenSeconds
+    TimeField
+  ./toast
+    ACTION_MIN_DURATION
+    createToaster
+    DEFAULT_DURATION
+    stackHeight
+    stackLayout
+    swipeDismisses
+    Toast
+    type ToastAction
+    Toaster
+    ToasterStore
+    type ToastInput
+    type ToastItem
+    type ToastStatus
+    ToastTimer
+  ./toggle
+    Root
+    Toggle
+    type ToggleSize
+    type ToggleVariant
+    toggleVariants
+    type ToggleVariants
+  ./toggle-group
+    Item
+    Root
+    ToggleGroup
+    ToggleGroupItem
+  ./tooltip
+    Content
+    Portal
+    Provider
+    Root
+    Tooltip
+    TOOLTIP_COLLISION_PADDING
+    TOOLTIP_DELAY_MS
+    TOOLTIP_SIDE_OFFSET
+    TOOLTIP_SKIP_DELAY_MS
+    tooltipAllowed
+    tooltipArrowClass
+    tooltipArrowSideClass
+    tooltipArrowStyle
+    TooltipContent
+    tooltipIconClass
+    tooltipImageClass
+    tooltipImageSurfaceClass
+    tooltipKeysClass
+    tooltipMotionClass
+    TooltipPortal
+    TooltipProvider
+    tooltips
+    tooltipSurfaceClass
+    TooltipTrigger
+    Trigger
+    watchTooltipWindow
+  ./tree
+    applyTreeOp
+    findNode
+    newTreeId
+    Root
+    Tree
+    type TreeNode
+    type TreeOp
+    type TreeSection
+  ./value
+    appHref
+    breakRuns
+    BreakText
+    CheckMark
+    cleanRich
+    exactTime
+    fitCount
+    HoverPeek
+    linkLabel
+    LinkValue
+    LONG_RUN
+    PEEK_DELAY_MS
+    PEEK_LEAVE_MS
+    RefChip
+    RELATIVE_TICK_MS
+    relativeClock
+    type RelativeInput
+    relativeMoment
+    relativeText
+    RelativeTime
+    RICH_MARKS
+    richFromPlain
+    richHasMarks
+    type RichMark
+    type RichParas
+    richPlain
+    type RichRun
+    RichText
+    type TagItem
+    TagList
+    webHref
+  ./writing
+    columnVars
+    createPageTimer
+    createWritingTimer
+    editorFont
+    type EditorFont
+    EditorFontPicker
+    editorFonts
+    editorTextVars
+    FloatingTimer
+    FocusExitButton
+    type FocusOptions
+    focusWindow
+    type FocusWindowOptions
+    FONT_SIZES
+    formatDuration
+    FULLSCREEN_DELAY
+    type HemingwayOptions
+    type LengthTarget
+    lengthTargets
+    type LengthTargets
+    LINE_HEIGHT_BASE
+    LINE_HEIGHT_RANGE
+    localSessionLog
+    type LocalSessionLog
+    type PageMode
+    pageText
+    type PageText
+    pageTextOver
+    type PageTextStore
+    pageTextValue
+    type PageTimerOptions
+    PAPER_DEFAULT_WIDTH
+    PAPER_MARGIN
+    PAPER_WIDTH
+    PaperMenu
+    type PaperOptions
+    PaperPicker
+    type PaperTone
+    platform
+    type Platform
+    preloadDesk
+    READING_SPEED
+    READING_SPEEDS
+    readingSeconds
+    readingSpeed
+    readingText
+    sessionDuration
+    type SessionLog
+    sessionsSummary
+    sessionText
+    setPaper
+    sheetWidth
+    sidebarAfterFocus
+    snapLineHeight
+    StatusTimer
+    styleText
+    TARGET_MAX
+    targetStatus
+    type TargetStatus
+    type TargetTone
+    TELEPROMPTER_SIZE
+    TELEPROMPTER_SPEED
+    type TeleprompterOptions
+    TEXT_DEFAULTS
+    TEXT_SIZE_BASE
+    TEXT_SIZE_RANGE
+    TEXT_SIZES
+    TEXT_WEIGHTS
+    TEXT_WIDTH_RANGE
+    TEXT_WIDTHS
+    TextMenu
+    textOptions
+    type TextOptions
+    type TextWidth
+    textWidthForSheet
+    textWidthLabel
+    TIMER_DEFAULT_MINUTES
+    TIMER_END_LEAD
+    TIMER_MAX_MINUTES
+    TIMER_MIN_MINUTES
+    TimerDial
+    type TimerOptions
+    type TimerPlayer
+    TimerPrompt
+    timerSeconds
+    type TimerSession
+    type TimerSounds
+    type TimerState
+    togglePaper
+    type ViewOptions
+    withPageText
+    wordsText
+    WRITING_DEFAULTS
+    WRITING_PAGE_TEXT_KEY
+    WRITING_PAGES_KEY
+    WRITING_SETTING_KEY
+    WRITING_SETTINGS_PAGE
+    WritingMenu
+    writingModes
+    type WritingOptions
+    writingSetting
+    WritingSettings
+    WritingStatus
+    WritingTimer
+  ./xy-pad
+    type XYAxis
+    XYPad
+  ./a11y
+    announce
+    ANNOUNCE_CLEAR_MS
+    ANNOUNCE_DELAY_MS
+    type AnnounceOptions
+    type AriaAttrs
+    type Box
+    clearAnnouncements
+    clearQuietFocus
+    clippingAncestors
+    comboboxProps
+    cornerOf
+    cuts
+    deepActiveElement
+    easesRing
+    ENTRY_TAKE_FROM
+    type EntryFocusOptions
+    FILLED_ROW
+    fitFocusRing
+    FOCUS_FIT_ATTR
+    FOCUS_SOURCE_ATTR
+    focusAfterRemoval
+    focusBeside
+    focusFromKeyboard
+    type FocusGlideOptions
+    focusIsLost
+    focusOnEntry
+    type FocusReturnOptions
+    focusWithFallback
+    gapBetween
+    GLIDE_LAYER_ATTR
+    GLIDE_REGION
+    GLIDING_ATTR
+    groupProps
+    inertSiblings
+    inertWhile
+    initialFocus
+    type InitialFocusOptions
+    installFocusFit
+    installFocusGlide
+    isExtensionHost
+    isQuietFocus
+    KEY_WINDOW_MS
+    layoutIsMoving
+    listboxProps
+    listKeyMove
+    type ListMove
+    moveIndex
+    type MoveOptions
+    NEAR_PX
+    optionId
+    optionProps
+    pageModal
+    pieceTransforms
+    QUIET_FOCUS_ATTR
+    rememberFocus
+    restoreFocusOnClose
+    restoreFocusTo
+    ringElement
+    ringHost
+    type RingLook
+    ringReach
+    ringRect
+    ringStyleOf
+    scrollerOf
+    SR_ONLY_STYLE
+    takeQuietFocus
+    toBox
+    watchFocusKeys
+  ./actions
+    type Action
+    ActionRegistry
+    ACTIVATES
+    ARROW_OWNERS
+    bindingKeys
+    type Context
+    focusKeeps
+    formatKey
+    hostPlatform
+    inField
+    isAltGr
+    type Item
+    type KeyEventLike
+    type KeyOverrides
+    keySearchText
+    type KeySource
+    keyWarning
+    keyWords
+    labelOf
+    matchesKey
+    normalBinding
+    OVERLAY
+    type Page
+    type Platform
+    type Preview
+    type PreviewMore
+    type Recorded
+    recordedKey
+    recordKey
+    type RecordOptions
+    type RegistryOptions
+    RESERVED_KEYS
+    type ReservedKey
+    reservedReason
+    TEXT_FIELD
+    WARN_KEYS
+  ./chat
+    ChatActions
+    ChatAnswer
+    ChatAttachment
+    type ChatBlock
+    ChatBubble
+    ChatComposer
+    ChatContextMeter
+    ChatError
+    type ChatList
+    ChatMarkdown
+    ChatMessage
+    ChatPane
+    type ChatStarter
+    ChatStarters
+    ChatStatus
+    ChatToolCall
+    type ChatToolStatus
+    ChatTurn
+    estimateTokens
+    formatTokens
+    FRESH_MS
+    FreshClock
+    freshHtml
+    inlineHtml
+    markdownSafeEnd
+    parseMarkdown
+    revealEnd
+    StreamReveal
+  ./delayed-busy
+    BUSY_DELAY_MS
+    BUSY_MIN_VISIBLE_MS
+    type BusyClock
+    DelayedBusy
+    type DelayedBusyOptions
+    useDelayedBusy
+  ./desktop
+    BAR_STEP
+    BAR_STEPS
+    BarButton
+    barStep
+    Breadcrumbs
+    clampSize
+    CommandPalette
+    createJobs
+    type Crumb
+    DataTable
+    DesktopShell
+    type DetailField
+    DetailFields
+    DetailFieldsGroup
+    DetailPanel
+    DetailSection
+    DetailSkeleton
+    DockPane
+    dockRowWidth
+    dragSize
+    EDGE_REVEAL
+    edgeBar
+    type EdgeBarOptions
+    EmptyState
+    focusSettingRow
+    formatCount
+    formatOf
+    type Found
+    fuzzyMatch
+    HistoryPanel
+    humanize
+    initialsMatch
+    type Job
+    type JobHandle
+    type JobInput
+    JobList
+    jobsSummary
+    JobStatus
+    keySize
+    LARGE_DENSITY
+    ListHeader
+    ListPane
+    ListRow
+    ListSearch
+    ListToolbar
+    markRuns
+    MasterDetail
+    maxSize
+    MenuButton
+    mostUsedIds
+    moveSelection
+    needsStop
+    nextSort
+    noteRecent
+    noteUse
+    overrideShellTip
+    PageHeader
+    PaneFoot
+    PrevNext
+    Prose
+    provideBarStep
+    quietShellTooltips
+    recentIds
+    type RowAction
+    rowActionForKey
+    rowActionsDescription
+    scrolls
+    scrollStop
+    search
+    type Searchable
+    SearchField
+    type SearchOptions
+    SegmentedControl
+    SettingRow
+    settingRows
+    type SettingRowsOptions
+    settingRowToFocus
+    SETTINGS_SPLIT_AT
+    settingsActions
+    type SettingsActionsOptions
+    SettingsDialog
+    type SettingsPage
+    settingsSplitFor
+    type ShellTip
+    shellTipOf
+    shellTipped
+    shellTooltip
+    ShellTooltipHost
+    SHORTCUT_SETTINGS_PAGE
+    ShortcutSettings
+    ShortcutSheet
+    showHideLabel
+    Sidebar
+    type SidebarButton
+    type SidebarCollapse
+    SidebarDrawer
+    SidebarItem
+    type SidebarMode
+    SidebarModeScope
+    SidebarSection
+    SidebarToggle
+    sidebarTree
+    type SidebarTreeOptions
+    SidePane
+    sizedKey
+    Skeleton
+    snapSize
+    type SortDir
+    sortRows
+    type SplitLimits
+    SplitPane
+    StatusBadge
+    type StatusTone
+    SyncStatus
+    type TableColumn
+    type TableSort
+    type Tier
+    TIER
+    Tile
+    TipList
+    tooltips
+    treeDropSpot
+    type TreeDropZone
+    treeKeyTarget
+    useCounts
+    watchLargeDensity
+  ./dev-tools
+    append
+    blockingOf
+    buckets
+    DEV_TOOLS_LIST
+    DEV_TOOLS_SPLIT_AT
+    devMark
+    DevToolbar
+    DevToolsDialog
+    type DevToolsEntry
+    type DevToolsGroup
+    devToolsMemory
+    DevToolsShell
+    frameLevel
+    GOOD_FRAME_MS
+    groupTools
+    LONG_TASK_MS
+    MARK_PREFIX
+    type PerfBatch
+    type PerfEvent
+    type PerfHeap
+    type PerfMark
+    PerfMeter
+    type PerfReadout
+    type PerfRecording
+    type PerfSample
+    type PerfSamples
+    type PerfShift
+    type PerfSummary
+    readoutLines
+    report
+    SLOW_FRAME_MS
+    slowFrames
+    startPerfReadout
+    summarize
+    toolMatches
+    trimBefore
+    worst
+  ./drag
+    dragFrom
+    draggedOrder
+    type DragOptions
+    dragRow
+    dropIndex
+    dropLine
+    type DropLine
+    dropLook
+    type DropLook
+    type Ghost
+    type GhostOptions
+    type Landing
+    LIFTED
+    liftGhost
+    rowSlide
+    setDropLook
+    swallowClick
+  ./flags
+    configureFlags
+    defineFlag
+    flag
+    type FlagDef
+    flagList
+    flagOverrides
+    flagParam
+    flagsLink
+    flagSource
+    type FlagSource
+    parseFlagParam
+    resetFlags
+    setFlag
+  ./flourish
+    flag
+    FLOURISH_OFF_ATTR
+    type FlourishFlagHandle
+    setFlourishFlags
+  ./host
+    type FloatingAlign
+    type FloatingPlacement
+    type FloatingSide
+    kitHost
+    type KitHost
+    resetKitHost
+    setKitHost
+  ./icon
+    type IconName
+    type IconNames
+    ParasolIcon
+  ./list
+    boxSelect
+    type BoxSelectOptions
+    clippedEnds
+    type GridKey
+    isTyping
+    LIST_FADE_PX
+    listFade
+    listKey
+    type ListKey
+    type ListKeyEvent
+    listMask
+    type ListState
+    MAX_SCROLL
+    pageRows
+    type Part
+    type Positional
+    QUICK_PICK_MAX
+    QUICK_PICK_MIN
+    quickPick
+    quickPickIndex
+    quickPickKeys
+    type QuickPickOptions
+    type RevealAxis
+    revealOffset
+    revealRow
+    revealSpan
+    rowsPerPage
+    RowWindow
+    scrollListToTop
+    searchScrollsToTop
+    type Span
+    type Window
+    WINDOW_FROM
+    windowOf
+    windowOfTops
+  ./log
+    cleanLogSettings
+    DEFAULT_LOG_SETTINGS
+    log
+    LOG_LEVELS
+    type LogEvent
+    Logger
+    type LogLevel
+    type LogSettings
+    MAX_LOG_SIZE
+    MIN_LOG_SIZE
+    redact
+    redactString
+  ./look
+    applyLook
+    contrast
+    createLook
+    type Effect
+    fitLook
+    iconTile
+    type IconTileOptions
+    type Look
+    LOOK_DEFAULT
+    LOOK_ICONS
+    LOOK_LEVELS
+    LOOK_PRESETS
+    lookAttrs
+    lookColours
+    type LookOptions
+    LookState
+    lookStrengthCap
+    lookStrengthCapOpenSidebar
+    lookToneCap
+    matchingPreset
+    mix
+    MUTED_STEPS
+    oklch
+    OPEN
+    OVERLAP
+    type PanelLevel
+    PANELS
+    type PanelText
+    parseColor
+    presetLook
+    relight
+    type Rgb
+    ROW_TINTS
+    saturate
+    shownStrength
+    shownTone
+    sidebarFills
+    solveTone
+    type Strength
+    STRENGTH_ORDER
+    strengthCap
+    STRENGTHS
+    SUBTLE_STEPS
+    svgUrl
+    type Tone
+    toneAvailable
+    toneFill
+    TONES
+    type ToneText
+    toOklch
+    worstShare
+  ./motion
+    appMotionReduced
+    bezier
+    disclose
+    discloseAttach
+    EASE_IN
+    EASE_OUT
+    EXIT_FACTOR
+    flip
+    followers
+    ITEM_SELECTOR
+    type ItemSnapshot
+    layoutScale
+    leaveMenu
+    menuLeaveMs
+    MOTION_ATTR
+    motionEnabled
+    type MotionMode
+    motionReduced
+    osMotionReduced
+    paneEasing
+    type Place
+    placesOf
+    playFlip
+    playReorder
+    playResize
+    REFLOW
+    reorderKey
+    type ResizeSnapshot
+    resolveEasing
+    reveal
+    REVEAL_CLASS
+    type RevealFrom
+    revealFromTop
+    revealMs
+    revealOrigin
+    type RevealParams
+    revealRadius
+    revealTheme
+    RISE_FROM
+    RISE_STEP
+    riseDuration
+    setMotion
+    sheetRise
+    snapshotItems
+    snapshotResize
+    STAGGER_CAP_MS
+    STAGGER_RISE_PX
+    STAGGER_STEP_MS
+    staggerIn
+    type Step
+    stopReorder
+    SWAP_CLASS
+    swapLayout
+    tokenMs
+    TRAVEL_MS_PER_PX
+    travelDuration
+  ./overlay
+    anchorOf
+    behindOpenMenu
+    blockBehindMenu
+    ESC_LAYER
+    escClosedLayer
+    escLayerOpen
+    type FixedFrame
+    fixedFrameOf
+    floatingLayer
+    inMenu
+    kitRoom
+    markPaperMenu
+    MENU_OPEN_ATTR
+    MENU_SCALE_FROM
+    menuActionTextClass
+    menuBelowMaxWidthClass
+    menuDangerTextClass
+    menuIndicatorClass
+    menuIndicatorPadClass
+    menuItemClass
+    menuLabelClass
+    menuMaxWidthClass
+    menuMotionClass
+    menuOptionTextClass
+    menuPartClass
+    menuRowNameClass
+    menuRowValueClass
+    menuScrollClass
+    menuSearchClass
+    menuSeparatorClass
+    menuShortcutClass
+    menuSplitSurfaceClass
+    menuSurfaceClass
+    menuWideMaxWidthClass
+    type MenuWidthProps
+    modalRoom
+    noteEscLayer
+    onlyOwnPresses
+    OPEN_MENU_SELECTOR
+    openMenu
+    PAPER_MENU_SCOPE
+    paperMenu
+    paperScopeOf
+    parasolPortalTo
+    releaseModalRoom
+    roomAnchor
+    type RoomAnchor
+    setShadcnPortalTarget
+    toFixedFrame
+    VIEWPORT_FRAME
+    watchEscLayers
+  ./persisted
+    persisted
+    type Persisted
+    type PersistedOptions
+    readPersisted
+  ./pointer
+    clamp
+    clickAway
+    type DragKeys
+    dragPoint
+    dragStep
+    dragTravel
+    fine
+    FINE
+    fineStep
+    HOLD_ARMED_MS
+    HOLD_MS
+    type HoldOptions
+    holdToConfirm
+    hoverIntent
+    type HoverIntentOptions
+    isRealPointerMove
+    isReleased
+    LOG_SPAN_PX
+    logDrag
+    logRound
+    modKey
+    onStep
+    type PointAxis
+    POINTER_IDLE_ATTR
+    POINTER_IDLE_SCROLL
+    POINTER_INTENT_ROWS
+    pointerIntent
+    type PointerIntentHandle
+    type PointerIntentOptions
+    PREFETCH_DELAY_MS
+    prefetchIntent
+    roundStep
+    type Scale
+    scaleOf
+    scrub
+    type ScrubOptions
+    snaps
+    trackPointer
+    watchPointerEnd
+    watchPointerIntent
+  ./print
+    PRINT_MARGIN
+    type PrintFooter
+    printFooterText
+    printHost
+    PRINTING_CLASS
+    type PrintOptions
+    printPage
+  ./shortcut-keys
+    chordKeys
+    isMacOs
+    keyCap
+    matchesShortcut
+    shortcutKeys
+    ShortcutKeys
+  ./sync
+    connection
+    errorText
+    SAVED_MARK_MS
+    SYNC_TOAST
+    type SyncJob
+    type SyncMark
+    type SyncOptions
+    type SyncState
+    SyncTracker
+  ./text
+    FADE_TRUNCATE_PX
+    fadeMask
+    fadeTruncate
+    formatCount
+    formatOf
+    humanize
+    isTruncated
+  ./theme
+    createTheme
+    loadThemeSheet
+    resetThemeSheets
+    themeAction
+    type ThemeActionOptions
+    type ThemeChoice
+    themeGroups
+    themeLabel
+    type ThemeOptions
+    themeSheetLoaded
+    themeSheetsOn
+    ThemeState
+    useThemeSheets
+  ./tips
+    PALETTE_KEY_TIP
+    type TipInfo
+    type TipRecord
+    Tips
+    type TipsOptions
+    type TipStore
+  ./toolbar
+    fitBar
+    type FitBar
+    refitBar
+    rovingToolbar
+    type RovingToolbarOptions
+    toolbarItems
+  ./undo
+    type Command
+    CommandStack
+    type CommandStackOptions
+    type Done
+    installUndoRouter
+    registerUndo
+    resetUndoRouter
+    routeUndo
+    stepText
+    surfaceFor
+    typingIn
+    undoKeyOf
+    type UndoOptions
+    type UndoRegistration
+    undoRouterInstalled
+    type UndoSurface
+  ./utils
+    cn
+    SHADCN_TOKEN_NAMES
+    SHADCN_TOKENS
+    type ShadcnToken
+    tv
+    twMerge
+    type WithElementRef
+    type WithoutChild
+    type WithoutChildren
+    type WithoutChildrenOrChild
+  ./viewport
+    BREAKPOINTS
+    fullscreen
+    fullscreenElement
+    fullscreenLabel
+    type SizeClass
+    viewport
+  ./vite
+    flourishDefaults
+    parasol
+  ./styles/parasol.css  (file)
+  ./styles/parasol-one-theme.css  (file)
+  ./styles/kit.css  (file)
+  ./styles/motion.css  (file)
+  ./styles/look.css  (file)
+  ./styles/raised-edges.css  (file)
+  ./styles/look-tones.css  (file)
+  ./styles/look-icons.css  (file)
+  ./styles/app.css  (file)
+  ./styles/scrollbars.css  (file)
+  ./styles/print.css  (file)
+  ./icons/base.json  (file)
+@parasolui/uploads
+  .
+    acceptOf
+    cleanCss
+    cleanFile
+    dragHasFiles
+    EXTENSION
+    extensionOf
+    type FileSource
+    formatBytes
+    type KindName
+    kindOf
+    KINDS
+    looksLikeSvg
+    matchKind
+    type MetadataLevel
+    pasteHasFiles
+    type Rejection
+    rejectionMessage
+    type RejectReason
+    removeGps
+    safeName
+    sanitizeSvg
+    setSvgWindow
+    SNIFF_BYTES
+    type SniffedType
+    sniffType
+    stripJpeg
+    stripMetadata
+    stripPng
+    stripWebp
+    type SvgWindow
+    takeFile
+    takeFiles
+    type Upload
+    type UploadKind
+    type UploadRule
+@parasolui/views
+  .
+    type AddChoice
+    addChoices
+    addGroup
+    type AddressedViews
+    type AddressHistory
+    addTab
+    applyDraft
+    asHue
+    CalculatedSource
+    canBeTab
+    type CardCover
+    cellKey
+    CellValue
+    choiceHue
+    CONTENT_TAB
+    copyAs
+    copyViewClip
+    currentTab
+    decodeViewClip
+    defaultTab
+    detail
+    type Detail
+    type DetailProperty
+    details
+    type DetailTag
+    DetailValue
+    draftOf
+    dropOf
+    dropProperty
+    editTab
+    encodeViewClip
+    type FieldCellProps
+    type FieldEditorMove
+    type FieldEditorProps
+    fieldIcon
+    type FieldKind
+    fieldKinds
+    type FieldMenuItem
+    firstTabView
+    type FollowOptions
+    followWrites
+    type FormulaEditorFor
+    groupedIds
+    hasTabs
+    HeadingPathBar
+    hiddenFields
+    hiddenIds
+    hiddenTabs
+    hideField
+    type Hue
+    hueOf
+    isHue
+    isOriginal
+    isPaged
+    ItemDialog
+    keepInPlace
+    type KeepInPlace
+    keptLayout
+    keptView
+    keyLabel
+    kindOf
+    type Layout
+    LayoutBar
+    layoutOf
+    LayoutProperties
+    LAYOUTS
+    LayoutTabsBar
+    listedFields
+    loadAll
+    loadLayouts
+    LoadMore
+    makeViewClip
+    MAX_GROUP_FIELDS
+    MAX_GROUPS
+    MAX_HIDDEN
+    MAX_TABS
+    type MemoryRow
+    MemorySource
+    type MemorySourceOptions
+    type MenuAt
+    moveField
+    moveGroup
+    moveTab
+    moveTabBefore
+    NewGroup
+    newViewName
+    type OpenedRow
+    originalLayout
+    type OutsideChange
+    PAGE_COMMAND
+    PAGE_FILTER
+    type PageCommand
+    type PageCommandDetail
+    PAGED_OFF
+    PagedSource
+    type PagedSourceOptions
+    pageEditor
+    pageElement
+    type PageFetcher
+    PageFold
+    type PageLayout
+    PageOutline
+    type PageParts
+    PageProperties
+    pageRelation
+    PageShell
+    type PageTab
+    PageTabs
+    PageTabsBody
+    type PageWriting
+    pastedView
+    type PersistedSource
+    persistedViews
+    type PersistedViews
+    type PersistedViewsOptions
+    type PersistOptions
+    persistSource
+    placeOf
+    propertiesAt
+    type PropertiesAt
+    PropertyDrag
+    type PropertyDrop
+    type PropertyGroup
+    QuerySource
+    type QuerySourceOptions
+    type QueryTransport
+    quiet
+    quietIcon
+    readViewClip
+    RelationTab
+    removeGroup
+    removeTab
+    renameGroup
+    RowAddress
+    type RowCache
+    type RowMenuFor
+    RowWindow
+    sameDraft
+    savedCopy
+    type SavedSource
+    type SavedViewItem
+    type SavedViews
+    type ScopeChip
+    Selection
+    sendPageCommand
+    setDefaultTab
+    setPropertiesAt
+    type ShownGroup
+    shownGroups
+    type ShownTab
+    shownTabs
+    SortOnceDialog
+    SortOnceItems
+    type SortOnceScope
+    type Span
+    splitOut
+    type StorageLike
+    subgroupArrow
+    subgroupRows
+    syncWrites
+    type SyncWritesOptions
+    tabCandidates
+    TabView
+    type TabViewOptions
+    tabViewSettings
+    thisPageRule
+    transactAll
+    VIEW_ICONS
+    VIEW_TYPE
+    ViewAddress
+    ViewBody
+    type ViewClip
+    viewClipHtml
+    viewClipLabel
+    type ViewDraft
+    ViewHost
+    ViewModel
+    type ViewSelection
+    type ViewStore
+    withoutMissing
+    type Written
+  ./core
+    type Abilities
+    addAdvancedFilter
+    addDays
+    addFilter
+    addFilterGroup
+    allRows
+    answerFromSource
+    answerPage
+    applyOrder
+    applyViewQuery
+    blankCells
+    type BodyWrite
+    calendarOf
+    type CalendarPrefs
+    canClearFilters
+    canWrap
+    cardPreview
+    type CardPreview
+    type CellData
+    type CellRef
+    type CellSync
+    type Choice
+    choiceArgs
+    type ChoiceGroup
+    cleanRich
+    clearCells
+    clearFilters
+    copyBlock
+    copyFilters
+    copySorts
+    copyValueText
+    type DataSource
+    type DateFormat
+    dateInputText
+    dateRange
+    dateRangeName
+    type DateUnit
+    dayOf
+    DEFAULT_PAGE_ICON
+    defaultValues
+    duplicateFilter
+    type Edit
+    exportCSV
+    type Field
+    fieldById
+    FieldKinds
+    type FieldKindsOptions
+    type FieldKindSpec
+    type FieldPref
+    type FieldReverse
+    type FieldType
+    fillDown
+    fillSeries
+    filterCount
+    type FilterGroup
+    type FilterItem
+    type FilterOp
+    type FilterRule
+    filterRules
+    filterValues
+    fixedDates
+    flatRules
+    formatValue
+    type FormulaRunner
+    freezeThrough
+    freshRules
+    fromEditorText
+    givesNumber
+    graphOf
+    type GraphPrefs
+    GROUP_ARG
+    groupable
+    groupArg
+    groupBy
+    groupFilter
+    type GroupKey
+    groupKeysOf
+    groupOptions
+    type GroupOrder
+    type GroupRule
+    guardLink
+    hasRow
+    hasThisPage
+    hasTime
+    HeldIndex
+    hideRows
+    hidesTitle
+    holdGroupOrder
+    iconCellText
+    type IconCellValue
+    iconField
+    importCSV
+    type ImportResult
+    initialOf
+    isBlock
+    isEmpty
+    isFilterGroup
+    isIconCell
+    isList
+    isOverride
+    isPendingRow
+    isPicture
+    isPositional
+    isPresetUnit
+    isQueried
+    isRefId
+    isRelativeDate
+    isRich
+    isUnlisted
+    isWritable
+    joinRich
+    type KindDefs
+    type LayoutPrefs
+    limitRows
+    limitsRows
+    LINE_REFS
+    listOwnFields
+    listRows
+    type ListRows
+    makeView
+    MAX_FILTER_DEPTH
+    MAX_SPAN_COUNT
+    MIN_WIDTH
+    moveField
+    moveFieldBefore
+    moveGroupBefore
+    moveSortBefore
+    type Nesting
+    nestResult
+    newId
+    newRowValues
+    newRule
+    NO_GROUP
+    type NumberFormat
+    onePerRule
+    OPEN_IN
+    openIn
+    type OpenIn
+    openRef
+    openTip
+    optionOf
+    orderAt
+    orderedFields
+    orderMoves
+    orderSlice
+    type Origin
+    overridesIn
+    overridesInField
+    type PageAnswer
+    PAGED_LAYOUTS
+    type PagedSupports
+    pageParams
+    type PageQuery
+    pageQueryKey
+    pageQueryOf
+    type PageRequest
+    type PageRow
+    type PageTextCellValue
+    parentId
+    parseCSV
+    parseDate
+    parseDelimited
+    parseRef
+    parseTSV
+    pasteText
+    PEEK_SHOWS
+    PEEK_SHOWS_DEFAULT
+    peekListFields
+    peekListView
+    peekShows
+    type PeekShows
+    PENDING_ROW
+    pendingRowAt
+    pendingRowId
+    type PictureValue
+    plainText
+    positionalOrder
+    PREVIEW_LENGTHS
+    previewLength
+    type PreviewLength
+    primaryField
+    type QueryAnswer
+    type QueryGroupHead
+    type QueryGroupRule
+    queryOfView
+    type QueryOptions
+    type QueryRequest
+    type QueryResult
+    type QueryWindow
+    readPageParams
+    readSpan
+    type RecordAnswer
+    type RecordRequest
+    type RefHit
+    refInfo
+    type RefInfo
+    refKind
+    type RefKindInfo
+    refLimit
+    type RefPeek
+    refResolver
+    type RefResolver
+    type RelatedLookup
+    type RelatedRows
+    type RelationTarget
+    RELATIVE_DAYS
+    RELATIVE_SPANS
+    relativeDay
+    relativeSpan
+    type RelativeSpan
+    relativeSpanLabel
+    relativeSpanName
+    rememberLayout
+    removeFilter
+    requestKey
+    type RichParas
+    richPlain
+    type RichRun
+    richText
+    richValue
+    type RichValue
+    ROW_STYLES
+    type RowChange
+    rowComparator
+    rowCount
+    type RowGroup
+    rowIconUpload
+    rowNoun
+    type RowOrder
+    rowsSaid
+    type RowStyle
+    rowStyleOf
+    ruleApplies
+    runQuery
+    scopeFixes
+    scopeRules
+    scopeValues
+    setAll
+    setAllHidden
+    setHidden
+    setRefLimit
+    setRefResolver
+    setRowIcon
+    setWidth
+    setWrap
+    shortWhen
+    shownCover
+    shownFields
+    showsLines
+    showsPageIcons
+    type SidePeek
+    sortBy
+    sortIntoPlace
+    sortRows
+    type SortRule
+    type SourceChange
+    spanName
+    type StepLink
+    type Subgroup
+    type SubitemCount
+    subitemDisplay
+    type SubitemDisplay
+    type SubitemsConfig
+    SUMMARIES
+    summariesFor
+    summarize
+    type SummaryKind
+    summaryValue
+    syncFields
+    type TextEdit
+    THIS_PAGE
+    THIS_PAGE_LABEL
+    thisPageRules
+    throughField
+    type TimeFormat
+    titleRenames
+    toCSV
+    toDelimited
+    toggleGroup
+    toggleSubgroup
+    toTSV
+    type TypeDef
+    typeOf
+    TYPES
+    ungroupFilter
+    unhideRows
+    UNIT_GROUPS
+    unitAt
+    type UnitGroup
+    unitPatch
+    unitSpaced
+    type Value
+    type ViewConfig
+    viewForPage
+    type ViewKind
+    viewQuery
+    visibleRows
+    widthOf
+    WINDOW_MAX
+    withThisPage
+    wraps
+    writable
+    type WriteAnswer
+    type WriteRequest
+  ./sql
+    addField
+    answerQuery
+    answerRecords
+    createTable
+    decodeValue
+    dropField
+    encodeValue
+    explainQuery
+    fillField
+    filterSql
+    insertRow
+    insertRows
+    labelsOf
+    linkName
+    namesResolver
+    planWants
+    rankIndex
+    rankValues
+    rebuildSearch
+    refIndex
+    refreshSearch
+    sameSearch
+    searchedFields
+    searchSlots
+    searchSql
+    searchText
+    SHARED_TABLES
+    slotFields
+    sortIndex
+    type SqlConn
+    type SqlRow
+    type SqlTable
+    type SqlValue
+    tableName
+    valueIndex
+    writeBody
+    writeEdits
+  ./embed
+    BLOCK_MAX
+    blockHeight
+    type BlockTabsDb
+    type BlockTabsOf
+    BlockViews
+    DatabaseBlock
+    type DatabaseBlockHost
+    type DatabaseBlockMenu
+    type DatabaseBlockRef
+    databaseBlocks
+    type DatabaseHandle
+    type DatabaseInfo
+  ./icons
+    VIEW_ICONS
+  ./sample
+    AREAS
+    art
+    FIELDS
+    SAMPLE_PARTS
+    sampleBodies
+    sampleRows
+  ./styles/views.css  (file)

@@ -15,6 +15,7 @@
 		"./bar-sweep": "./src/bar-sweep.mjs",
 		"./pane-lines": "./src/pane-lines.mjs"
 	},
+	"sideEffects": false,
 	"license": "MIT",
 	"repository": {
 		"type": "git",

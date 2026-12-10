@@ -5,7 +5,7 @@
 -->
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
-	import { pointerIntent } from '@parasolui/ui/pointer-intent'
+	import { pointerIntent } from '@parasolui/ui/pointer'
 	import Compare from '../../example/Compare.svelte'
 	import Eager from './21.dont.svelte'
 

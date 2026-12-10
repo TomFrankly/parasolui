@@ -6,7 +6,7 @@
   Board.svelte draws this in place of its columns; the board's pointer, keys and motion are its own.
 -->
 <script lang="ts">
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import { Tag } from '@parasolui/ui/tag'
 	import { GroupHeader, type Hue } from '@parasolui/ui/group-header'

@@ -9,7 +9,7 @@
 -->
 <script lang="ts">
 	import type { EditorView } from 'prosemirror-view'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import * as ContextMenu from '@parasolui/ui/context-menu'
 	import { shellTooltip } from '@parasolui/ui/desktop'
 	import { commandsOf } from '../core/runtime'

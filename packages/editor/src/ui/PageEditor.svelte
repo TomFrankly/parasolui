@@ -30,7 +30,7 @@
     command palette's Insert link. Both are also the component's exports, as `pick` and `focus`.
   - `services.uploads.choose(kind)`: the app's media chooser, asked before the file picker by the
     `/` menu's Image and Video and by `pick()` (extensions/media/choose.ts).
-  - Undo from outside: the editor registers with `@parasolui/ui/undo-router`, so in an app that installs
+  - Undo from outside: the editor registers with `@parasolui/ui/undo`, so in an app that installs
     the router ⌘Z with focus outside any field (the sidebar, a theme menu) undoes the page when it
     was the last thing changed, and puts the caret at the change (undo-surface.ts).
   - `section`: show one heading's section ([{ level, text }, …], outermost heading first; section.ts).
@@ -61,10 +61,10 @@
 	import { CODE_DEFAULTS, setCodeDefaults, type CodeBlockDefaults } from '../extensions/code'
 	import { setBrokenLinks, type BrokenLinks, type LinkOpener } from '../extensions/link'
 	import { JUST_LEFT, keepCaret, restoreCaret } from './caret-keep'
-	import { announce } from '@parasolui/ui/announce'
+	import { announce } from '@parasolui/ui/a11y'
 	import { shellTooltip } from '@parasolui/ui/desktop'
 	import { keyLabel } from './keys'
-	import { revealRow } from '@parasolui/ui/list-fade'
+	import { revealRow } from '@parasolui/ui/list'
 	import type { Extension, SlashItem } from '../core/extension'
 	import { runtimeOf, servicesOf, uiOf } from '../core/runtime'
 	import type { MentionHit, Services } from '../core/services'

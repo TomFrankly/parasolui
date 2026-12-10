@@ -9,7 +9,7 @@
  * sidebar row opens, for a page and its parents when one is opened by its address or a link, and
  * for matches when `@` searches. So it proves @parasolui/tree's loader the way a server-backed app uses it.
  */
-import { persisted } from '@parasolui/ui/persisted.svelte'
+import { persisted } from '@parasolui/ui/persisted'
 import type { Picture } from '@parasolui/ui/picture'
 import type { CoverHeight } from '@parasolui/ui/cover'
 import { isKey, keyBetween, pagesService, type PagesService, type Place } from '@parasolui/tree'

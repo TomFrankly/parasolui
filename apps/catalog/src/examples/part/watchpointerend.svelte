@@ -4,7 +4,7 @@
 -->
 <script lang="ts">
 	import { StatusBadge } from '@parasolui/ui/desktop'
-	import { isReleased, watchPointerEnd } from '@parasolui/ui/pointer-end'
+	import { isReleased, watchPointerEnd } from '@parasolui/ui/pointer'
 	import Code from '../../example/Code.svelte'
 
 	let value = $state(40)
@@ -57,7 +57,7 @@
 	</div>
 	<p class="m-0 text-label text-muted-foreground">Drag the knob. Then try to lose the release: let go outside the window, or switch apps while you hold it. The badge always goes back to Released, so the knob never follows a pointer with no button down.</p>
 	<Code
-		code={`import { watchPointerEnd } from '@parasolui/ui/pointer-end'
+		code={`import { watchPointerEnd } from '@parasolui/ui/pointer'
 
 function onpointerdown() {
 	dragging = true

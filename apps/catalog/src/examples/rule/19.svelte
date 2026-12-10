@@ -4,9 +4,8 @@
 -->
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
-	import ShortcutKeys from '@parasolui/ui/ShortcutKeys.svelte'
-	import { isMacOs } from '@parasolui/ui/shortcut-keys'
+	import { ParasolIcon } from '@parasolui/ui/icon'
+	import { ShortcutKeys, isMacOs } from '@parasolui/ui/shortcut-keys'
 	import { toaster } from '../../toaster'
 
 	const mac = isMacOs()

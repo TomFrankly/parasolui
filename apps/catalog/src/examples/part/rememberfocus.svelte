@@ -8,9 +8,9 @@
 
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Input } from '@parasolui/ui/input'
-	import { focusAfterRemoval, rememberFocus } from '@parasolui/ui/restore-focus'
+	import { focusAfterRemoval, rememberFocus } from '@parasolui/ui/a11y'
 	import { Switch } from '@parasolui/ui/switch'
 	import { tick } from 'svelte'
 	import Code from '../../example/Code.svelte'
@@ -68,7 +68,7 @@
 	</div>
 	<p class="m-0 text-label text-muted-foreground">Use the keyboard. Tab to an Edit button, press Enter, then Enter again in the field: focus is back on the button you came from. With the switch off it is lost and Tab starts from the top of the page. Then Tab to a chip’s ✕ and press Enter: focus lands on the next chip, and on “Put them back” when none are left.</p>
 	<Code
-		code={`import { focusAfterRemoval, rememberFocus, restoreFocusOnClose } from '@parasolui/ui/restore-focus'
+		code={`import { focusAfterRemoval, rememberFocus, restoreFocusOnClose } from '@parasolui/ui/a11y'
 
 const restore = rememberFocus() // before opening
 restore({ fallback: headerButton }) // after closing

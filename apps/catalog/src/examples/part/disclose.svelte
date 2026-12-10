@@ -4,9 +4,8 @@
 -->
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
-	import { disclose, discloseAttach } from '@parasolui/ui/motion/disclose.svelte'
-	import { tokenMs } from '@parasolui/ui/motion/flip'
+	import { ParasolIcon } from '@parasolui/ui/icon'
+	import { disclose, discloseAttach, tokenMs } from '@parasolui/ui/motion'
 	import Code from '../../example/Code.svelte'
 
 	const ms = () => tokenMs(document.documentElement, '--parasol-duration-slow')
@@ -48,7 +47,7 @@
 	</div>
 	<p class="m-0 text-label text-muted-foreground">Open and close a row. The answer is clipped open or shut and the rows below slide. The first two use <code>discloseAttach</code> (they are in an each block), the last one <code>disclose</code>.</p>
 	<Code
-		code={`import { disclose, discloseAttach } from '@parasolui/ui/motion/disclose.svelte'
+		code={`import { disclose, discloseAttach } from '@parasolui/ui/motion'
 
 let pane = $state<HTMLElement | null>(null)
 disclose(() => pane, () => open, () => 200)

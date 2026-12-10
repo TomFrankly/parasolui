@@ -3,7 +3,6 @@
  * before building a part of its own, so a part missing from it is a part that gets rebuilt by hand.
  * Read as text, like boundary.test.ts. Fails when:
  * - an entry point in package.json `exports` isn't named as `@parasolui/ui/<path>`;
- * - a helper module under src/ (`@parasolui/ui/<file>` through the `./*` export) isn't named;
  * - a value or type exported from `@parasolui/ui/desktop` isn't listed as `Name` / `type Name`;
  * - a component's own export (`default as X`, `Root as X`, a named helper) isn't listed.
  */
@@ -35,21 +34,9 @@ const listed = (name: string) => new RegExp('`(?:type )?' + name + '`').test(doc
 describe('COMPONENTS.md, the kit index', () => {
 	it('names every entry point in package.json', () => {
 		const pkg = JSON.parse(read('package.json'))
-		const internal = ['./*.svelte', './*', './components/toast/toast-store.svelte', './desktop/shellTooltip.svelte', './flourish/flag.svelte']
 		const missing = Object.keys(pkg.exports)
-			.filter((k) => !internal.includes(k))
 			.filter((k) => !doc.includes(`@parasolui/ui/${k.slice(2)}`))
 		expect(missing, 'add a line for each to packages/ui/COMPONENTS.md').toEqual([])
-	})
-
-	it('names every helper module under src/', () => {
-		const skip = ['app-icons.ts', 'icon.svelte']
-		const helpers = readdirSync(join(PKG, 'src'))
-			.filter((f) => /\.(ts|svelte)$/.test(f) && !/\.test\.|fixture/.test(f) && !skip.includes(f))
-			.map((f) => f.replace(/\.ts$/, ''))
-		const missing = helpers.filter((h) => !doc.includes(`@parasolui/ui/${h}`))
-		expect(missing).toEqual([])
-		expect(doc).toContain('@parasolui/ui/icon.svelte')
 	})
 
 	it('lists every export of @parasolui/ui/desktop', () => {

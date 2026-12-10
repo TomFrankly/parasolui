@@ -24,7 +24,7 @@
 <script lang="ts">
 	import { ActionBar, type BarAction } from '@parasolui/ui/action-bar'
 	import { Combobox } from '@parasolui/ui/combobox'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { shellTooltip } from '@parasolui/ui/desktop'
 	import { CODE_LANGUAGES, PLAIN_TEXT, codeLanguageLabel, findCodeLanguage } from '../extensions/code'
 

@@ -19,7 +19,7 @@
 	import { InlineEdit } from '@parasolui/ui/inline-edit'
 	import { BreakText } from '@parasolui/ui/value'
 	import { shellTooltip } from '@parasolui/ui/desktop'
-	import { fadeTruncate } from '@parasolui/ui/fade-truncate'
+	import { fadeTruncate } from '@parasolui/ui/text'
 	import type { ViewModel } from '../view-model.svelte'
 
 	let { vm, id, lines, look = 'field', class: cls = '' }: { vm: ViewModel; id: string; lines?: number; /** 'quiet': the title is typed in where a click lands, with no field edge or fill (a list set to rename on click). */ look?: 'field' | 'quiet'; class?: string } = $props()

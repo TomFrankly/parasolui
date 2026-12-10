@@ -1,7 +1,7 @@
 <!-- Icon draws any icon value at the size of the text beside it: an icon from a set in its colour, an emoji, a picture. The same renderer for a page's title, the sidebar, breadcrumbs and a table's rows. -->
 <script lang="ts">
 	import { Icon } from '@parasolui/ui/icon-picker'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import type { IconValue } from '@parasolui/ui/icon-value'
 	import { HARBOUR } from '../../sample-pictures'
 

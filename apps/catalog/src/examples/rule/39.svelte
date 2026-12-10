@@ -4,7 +4,7 @@
 -->
 <script lang="ts">
 	import { formatCount, ListPane, ListRow } from '@parasolui/ui/desktop'
-	import { WINDOW_FROM } from '@parasolui/ui/virtual'
+	import { WINDOW_FROM } from '@parasolui/ui/list'
 	import type { Attachment } from 'svelte/attachments'
 	import Compare from '../../example/Compare.svelte'
 	import Every from './39.dont.svelte'

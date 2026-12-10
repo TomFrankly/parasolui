@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
 	import { ListHeader, ListPane, ListRow, SettingRow, formatCount, shellTooltip } from '@parasolui/ui/desktop'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Switch } from '@parasolui/ui/switch'
 
 	let phone = $state(false)

@@ -9,7 +9,7 @@
 
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
-	import { swapLayout } from '@parasolui/ui/motion/swap'
+	import { swapLayout } from '@parasolui/ui/motion'
 	import { Switch } from '@parasolui/ui/switch'
 	import { tick } from 'svelte'
 	import Code from '../../example/Code.svelte'
@@ -59,7 +59,7 @@
 		{#if !supported}This browser has no view transitions, so the layout just changes here.{/if}
 	</p>
 	<Code
-		code={`import { swapLayout } from '@parasolui/ui/motion/swap'
+		code={`import { swapLayout } from '@parasolui/ui/motion'
 import { tick } from 'svelte'
 
 swapLayout(async () => {

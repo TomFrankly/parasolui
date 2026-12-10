@@ -5,9 +5,9 @@
   keys, and a row's press picks it.
 -->
 <script lang="ts">
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
-	import { pointerIntent } from '@parasolui/ui/pointer-intent'
-	import { menuActionTextClass, menuItemClass, menuLabelClass, menuShortcutClass, menuSurfaceClass } from '@parasolui/ui/components/menu/menu.variants'
+	import { ParasolIcon } from '@parasolui/ui/icon'
+	import { pointerIntent } from '@parasolui/ui/pointer'
+	import { menuActionTextClass, menuItemClass, menuLabelClass, menuShortcutClass, menuSurfaceClass } from '@parasolui/ui/overlay'
 	import type { SlashItem } from '../core/extension'
 	import type { MentionHit } from '../core/services'
 	import type { SlashState } from '../extensions/menus'

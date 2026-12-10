@@ -16,7 +16,7 @@
 -->
 <script lang="ts">
 	import { tick, untrack, type Snippet } from 'svelte'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import { Input } from '@parasolui/ui/input'
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'

@@ -8,7 +8,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/sve
 import { flushSync, tick } from 'svelte'
 
 // Icons by name in the DOM, so a test can say which one a header or a menu drew.
-vi.mock('@parasolui/ui/icon.svelte', async () => ({ default: (await import('./parts/IconNameFixture.test.svelte')).default }))
+vi.mock('@parasolui/ui/icon', async (real) => ({ ...(await real<object>()), ParasolIcon: (await import('./parts/IconNameFixture.test.svelte')).default }))
 
 import ViewHost from './ViewHost.svelte'
 import Table from './table/Table.svelte'

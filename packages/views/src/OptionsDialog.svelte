@@ -13,7 +13,7 @@
 	import * as Dialog from '@parasolui/ui/dialog'
 	import * as Popover from '@parasolui/ui/popover'
 	import { HuePicker } from '@parasolui/ui/hue-picker'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import { Input } from '@parasolui/ui/input'
 	import { shellTooltip } from '@parasolui/ui/desktop'

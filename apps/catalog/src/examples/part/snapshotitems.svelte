@@ -5,7 +5,7 @@
 
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
-	import { playReorder, snapshotItems, staggerIn } from '@parasolui/ui/motion/reorder'
+	import { playReorder, snapshotItems, staggerIn } from '@parasolui/ui/motion'
 	import { tick } from 'svelte'
 
 	const ALL = ['Mercury', 'Venus', 'Earth', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune']

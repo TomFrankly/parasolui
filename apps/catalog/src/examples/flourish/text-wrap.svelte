@@ -1,7 +1,7 @@
 <!-- Balanced & pretty wrap: on in the kit (text-wrap.css). The switch turns it off page-wide. Drag the box narrower. -->
 <script lang="ts">
 	import { Switch } from '@parasolui/ui/switch'
-	import { setFlourishFlags } from '@parasolui/ui/flourish/flag.svelte'
+	import { setFlourishFlags } from '@parasolui/ui/flourish'
 
 	let on = $state(true)
 	// Page-wide while this example is open, like a host's preview: off lists the piece in

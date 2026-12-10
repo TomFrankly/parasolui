@@ -2,8 +2,8 @@
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
 	import { shellTooltip } from '@parasolui/ui/desktop'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
-	import type { IconName } from '@parasolui/ui/icons'
+	import { ParasolIcon } from '@parasolui/ui/icon'
+	import type { IconName } from '@parasolui/ui/icon'
 	import { Switch } from '@parasolui/ui/switch'
 	import Compare from '../../example/Compare.svelte'
 

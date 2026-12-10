@@ -2,7 +2,7 @@
 <script lang="ts">
 	import { SettingRow } from '@parasolui/ui/desktop'
 	import { XYPad } from '@parasolui/ui/xy-pad'
-	import { modKey } from '@parasolui/ui/scrub'
+	import { modKey } from '@parasolui/ui/pointer'
 
 	let offset = $state<[number, number]>([12, -8])
 	let launch = $state<[number, number]>([300, 450])

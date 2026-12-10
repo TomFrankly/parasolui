@@ -19,12 +19,12 @@
 -->
 <script lang="ts">
 	import { tick, untrack } from 'svelte'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
-	import { comboboxProps, listboxProps, listKeyMove, moveIndex, optionId, optionProps } from '@parasolui/ui/listbox-combobox'
-	import { useDelayedBusy } from '@parasolui/ui/delayed-busy.svelte'
-	import { revealRow } from '@parasolui/ui/list-fade'
-	import { pointerIntent } from '@parasolui/ui/pointer-intent'
-	import { menuActionTextClass, menuItemClass, menuLabelClass, menuShortcutClass, menuSurfaceClass } from '@parasolui/ui/components/menu/menu.variants'
+	import { ParasolIcon } from '@parasolui/ui/icon'
+	import { comboboxProps, listboxProps, listKeyMove, moveIndex, optionId, optionProps } from '@parasolui/ui/a11y'
+	import { useDelayedBusy } from '@parasolui/ui/delayed-busy'
+	import { revealRow } from '@parasolui/ui/list'
+	import { pointerIntent } from '@parasolui/ui/pointer'
+	import { menuActionTextClass, menuItemClass, menuLabelClass, menuShortcutClass, menuSurfaceClass } from '@parasolui/ui/overlay'
 	import { addressIcon, groupSuggestions, looksLikeAddress, matchFor, type LinkSearch, type LinkSuggestion } from '../extensions/link/search'
 
 	let {

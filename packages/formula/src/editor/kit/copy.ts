@@ -1,6 +1,6 @@
 /** Copying a value, and saying so on the button that did it. */
 import type { FormulaValue } from '../../types'
-import { announce } from '@parasolui/ui/announce'
+import { announce } from '@parasolui/ui/a11y'
 import { formatFormulaValue } from '../../values'
 import { copiedState } from './copied.svelte'
 

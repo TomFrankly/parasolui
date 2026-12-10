@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { shellTooltip } from '@parasolui/ui/desktop'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Label } from '@parasolui/ui/label'
 	import { ToggleGroup, ToggleGroupItem } from '@parasolui/ui/toggle-group'
 

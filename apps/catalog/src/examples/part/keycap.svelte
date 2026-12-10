@@ -3,8 +3,7 @@
 	import { Button } from '@parasolui/ui/button'
 	import { StatusBadge } from '@parasolui/ui/desktop'
 	import { Input } from '@parasolui/ui/input'
-	import { chordKeys, isMacOs, keyCap, matchesShortcut, shortcutKeys } from '@parasolui/ui/shortcut-keys'
-	import ShortcutKeys from '@parasolui/ui/ShortcutKeys.svelte'
+	import { chordKeys, isMacOs, keyCap, matchesShortcut, shortcutKeys, ShortcutKeys } from '@parasolui/ui/shortcut-keys'
 
 	const PRESETS = ['⌥R', 'Ctrl+Alt+D', '⌘↵', 'esc', 'shift+space']
 	let combo = $state('⌥R')

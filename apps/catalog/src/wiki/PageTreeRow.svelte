@@ -6,7 +6,7 @@
   loads a level when it's shown; until then the store says whether there are any (the chevron).
 -->
 <script lang="ts">
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import * as ContextMenu from '@parasolui/ui/context-menu'
 	import { InlineEdit } from '@parasolui/ui/inline-edit'

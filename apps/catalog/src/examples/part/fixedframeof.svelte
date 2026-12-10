@@ -4,7 +4,7 @@
   somewhere else; converted to the card's frame it lands right.
 -->
 <script lang="ts">
-	import { fixedFrameOf, toFixedFrame } from '@parasolui/ui/fixedFrame'
+	import { fixedFrameOf, toFixedFrame } from '@parasolui/ui/overlay'
 	import { Slider } from '@parasolui/ui/slider'
 	import { Switch } from '@parasolui/ui/switch'
 

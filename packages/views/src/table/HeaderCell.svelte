@@ -5,11 +5,11 @@
 -->
 <script lang="ts">
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import { InlineEdit } from '@parasolui/ui/inline-edit'
 	import { shellTooltip } from '@parasolui/ui/desktop'
-	import { watchPointerEnd } from '@parasolui/ui/pointer-end'
+	import { watchPointerEnd } from '@parasolui/ui/pointer'
 	import { isContextMenuKey } from '@parasolui/ui/context-menu'
 	import { UNIT_GROUPS, isPresetUnit, unitPatch } from '../core/units'
 	import { addFilter, canWrap, freezeThrough, groupBy, setHidden, setWidth, setWrap, sortBy, wraps } from '../core/view'

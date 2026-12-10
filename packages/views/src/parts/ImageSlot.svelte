@@ -7,12 +7,12 @@
   (`Source.putImage`), so this part never knows where pictures live.
 -->
 <script lang="ts">
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import { lightbox, openLightbox } from '@parasolui/ui/lightbox'
 	import { shellTooltip } from '@parasolui/ui/desktop'
 	import { ActionBar, type BarAction } from '@parasolui/ui/action-bar'
-	import { announce } from '@parasolui/ui/announce'
+	import { announce } from '@parasolui/ui/a11y'
 	import { acceptOf, dragHasFiles, pasteHasFiles, rejectionMessage, takeFile, type FileSource, type UploadRule } from '@parasolui/uploads'
 
 	let { value, label, onput, testid }: { value: string | null; label: string; onput: (file: Blob | null) => void | Promise<void>; testid?: string } = $props()

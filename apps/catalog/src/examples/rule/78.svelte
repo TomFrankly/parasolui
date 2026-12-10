@@ -1,9 +1,10 @@
 <!-- Rule 78: a data view's table in a pane you can widen. Its text columns grow until the table meets the pane's edge; drag a column's edge and it keeps its width. -->
 <script lang="ts">
-	import { MemorySource, ViewModel } from '@parasolui/views'
+	import { MemorySource, ViewModel, layoutOf } from '@parasolui/views'
 	import { makeView, type Field } from '@parasolui/views/core'
-	import Table from '@parasolui/views/table/Table.svelte'
 	import { Slider } from '@parasolui/ui/slider'
+
+	const Table = layoutOf('table').component
 
 	const FIELDS: Field[] = [
 		{ id: 'title', name: 'Task', type: 'text', primary: true },

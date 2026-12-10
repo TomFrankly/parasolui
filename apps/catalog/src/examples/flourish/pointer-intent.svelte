@@ -1,7 +1,7 @@
 <!-- Pointer intent: a list that opens under a still pointer. On, it attaches the kit's real pointerIntent; off, it is the plain list in pointer-intent.dont.svelte. -->
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
-	import { pointerIntent } from '@parasolui/ui/pointer-intent'
+	import { pointerIntent } from '@parasolui/ui/pointer'
 	import { Switch } from '@parasolui/ui/switch'
 	import Eager from './pointer-intent.dont.svelte'
 

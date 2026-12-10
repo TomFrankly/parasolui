@@ -2,7 +2,7 @@
 <script lang="ts">
 	import * as ContextMenu from '@parasolui/ui/context-menu'
 	import { ActionRegistry } from '@parasolui/ui/actions'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 
 	type Block = { id: number; kind: 'Text' | 'Heading' | 'To-do'; text: string }
 	let blocks = $state<Block[]>([

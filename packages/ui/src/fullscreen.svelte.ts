@@ -2,7 +2,7 @@
  * Full Screen, the browser's real one (the Fullscreen API), as Bifocal's Full Screen command has
  * it: the whole window fills the screen, and the command reads "Exit Full Screen" while it does.
  *
- *   import { fullscreen } from '@parasolui/ui/fullscreen.svelte'
+ *   import { fullscreen } from '@parasolui/ui/viewport'
  *   fullscreen.on            // reactive: true while the document is full screen
  *   await fullscreen.toggle()
  *

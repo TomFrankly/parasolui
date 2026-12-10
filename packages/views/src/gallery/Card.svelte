@@ -11,7 +11,7 @@
 <script lang="ts">
 	import { RecordCard } from '@parasolui/ui/record-card'
 	import { clipLength, isClip, stillOf } from '@parasolui/ui/picture'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { shellTooltip } from '@parasolui/ui/desktop'
 	import SyncMark from '../parts/SyncMark.svelte'
 	import { checkedIcon } from '../parts/field-ui'

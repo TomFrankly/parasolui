@@ -5,7 +5,7 @@
   out; a value typed over its formula gets the amber mark.
 -->
 <script lang="ts">
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { hoverTip } from './hover-tip'
 	import SyncMark from './SyncMark.svelte'
 	import { isOverride, type CellData, type Field } from '../core/model'

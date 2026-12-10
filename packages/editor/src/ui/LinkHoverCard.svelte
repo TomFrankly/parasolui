@@ -12,10 +12,10 @@
 <script lang="ts">
 	import type { EditorView } from 'prosemirror-view'
 	import { TextSelection } from 'prosemirror-state'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import { shellTooltip } from '@parasolui/ui/desktop'
-	import { announce } from '@parasolui/ui/announce'
+	import { announce } from '@parasolui/ui/a11y'
 	import { brokenReason, keptHref, type LinkOpener } from '../extensions/link'
 	import { floating, paneArea, placeBelow } from './floating'
 	import { keyLabel } from './keys'

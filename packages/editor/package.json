@@ -5,7 +5,7 @@
 	"type": "module",
 	"sideEffects": [
 		"*.css",
-		"*.svelte"
+		"./src/extensions/media/paths.ts"
 	],
 	"exports": {
 		".": "./src/index.ts",

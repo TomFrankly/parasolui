@@ -3,7 +3,7 @@
  * its text, its tooltip (a `shellTooltip` tip, a `data-tip`, a `title`, or a Bits UI tooltip while
  * it's open), its label for screen readers, its placeholder and its alt text.
  */
-import { overrideShellTip, shellTipOf } from '@parasolui/ui/desktop/shellTooltip.svelte';
+import { overrideShellTip, shellTipOf } from '@parasolui/ui/desktop';
 import { describe, sourceOf, type Source } from './source';
 
 export type Kind = 'text' | 'tooltip' | 'label' | 'placeholder' | 'alt';

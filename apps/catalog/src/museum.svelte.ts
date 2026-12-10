@@ -7,10 +7,9 @@
  *
  * It's where read-only views get tuned.
  */
-import { persisted } from '@parasolui/ui/persisted.svelte'
+import { persisted } from '@parasolui/ui/persisted'
 import { museumJson, type MuseumTable } from './museum-json'
-import { MemorySource, type MemoryRow } from '@parasolui/views/memory'
-import { persistedViews } from '@parasolui/views/persisted-views'
+import { MemorySource, type MemoryRow, persistedViews } from '@parasolui/views'
 import type { Hue } from '@parasolui/tokens/hues'
 import { groupBy, makeView, type Choice, type Field, type ViewConfig } from '@parasolui/views/core'
 

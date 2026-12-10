@@ -1,7 +1,7 @@
 /**
  * What a screen reader hears when the page changes without the caret saying so: a block
  * moved or duplicated, blocks turned into another kind, a to-do checked from the keyboard, blocks
- * selected. Said through the kit's one polite live region (`@parasolui/ui/announce`), as Google Docs
+ * selected. Said through the kit's one polite live region (`@parasolui/ui/a11y`), as Google Docs
  * says "Moved" or "Checked". Undo and redo are PageEditor's (it knows each step's summary).
  *
  * `describeChange` is the pure part, unit tested in announce.test.ts; the `pageAnnouncements`
@@ -13,7 +13,7 @@ import type { Node as PMNode } from 'prosemirror-model';
 import { isHistoryTransaction } from 'prosemirror-history';
 import { Plugin, PluginKey, type EditorState, type Transaction } from 'prosemirror-state';
 import { AttrStep, ReplaceAroundStep } from 'prosemirror-transform';
-import { announce } from '@parasolui/ui/announce';
+import { announce } from '@parasolui/ui/a11y';
 import type { Extension } from '../core/extension';
 import { containerAt } from '../model/blocks';
 import { blocksInSpan, changedSpan } from '../model/changes';

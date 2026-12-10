@@ -155,7 +155,7 @@ export const EXAMPLES = {
 	'toolbar-fit': {
 		file: 'ViewBar.svelte',
 		bad: `<div class="bar flex items-center gap-2">\n\t<SegmentedControl options={layouts} bind:value={layout} />\n\t<Button variant="ghost">Filter</Button>\n\t<Button variant="ghost">Sort</Button>\n</div>`,
-		good: `<script>\n\timport { fitBar } from '@parasolui/ui/fit-bar'\n\tlet step = $state(0)\n</script>\n\n<div class="bar flex items-center gap-2" {@attach fitBar({ steps: 2, step: () => step, set: (n) => (step = n) })}>\n\t<SegmentedControl options={layouts} bind:value={layout} labels={step >= 1 ? 'hide' : 'show'} collapsed={step >= 2} />\n\t<Button variant="ghost">Filter</Button>\n\t<Button variant="ghost">Sort</Button>\n</div>`,
+		good: `<script>\n\timport { fitBar } from '@parasolui/ui/toolbar'\n\tlet step = $state(0)\n</script>\n\n<div class="bar flex items-center gap-2" {@attach fitBar({ steps: 2, step: () => step, set: (n) => (step = n) })}>\n\t<SegmentedControl options={layouts} bind:value={layout} labels={step >= 1 ? 'hide' : 'show'} collapsed={step >= 2} />\n\t<Button variant="ghost">Filter</Button>\n\t<Button variant="ghost">Sort</Button>\n</div>`,
 	},
 	'locked-root': {
 		file: 'app.css',

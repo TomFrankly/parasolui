@@ -1,8 +1,8 @@
 <!-- Sliding tab pill: the desktop SegmentedControl, with the sliding-tabs flag switched for the page while this example is open. -->
 <script lang="ts">
 	import { SegmentedControl } from '@parasolui/ui/desktop'
-	import { setFlourishFlags } from '@parasolui/ui/flourish/flag.svelte'
-	import type { IconName } from '@parasolui/ui/icons'
+	import { setFlourishFlags } from '@parasolui/ui/flourish'
+	import type { IconName } from '@parasolui/ui/icon'
 	import { Switch } from '@parasolui/ui/switch'
 
 	let on = $state(true)

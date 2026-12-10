@@ -6,7 +6,7 @@
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
 	import { ListPane, ListRow, SettingRow, type RowAction } from '@parasolui/ui/desktop'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { InlineEdit } from '@parasolui/ui/inline-edit'
 	import { Switch } from '@parasolui/ui/switch'
 	import { Tag } from '@parasolui/ui/tag'

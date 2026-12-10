@@ -6,7 +6,7 @@
 	import { themeInfo, type Theme } from '@parasolui/tokens/themes'
 	import { Button } from '@parasolui/ui/button'
 	import { SegmentedControl, StatusBadge } from '@parasolui/ui/desktop'
-	import ShortcutKeys from '@parasolui/ui/ShortcutKeys.svelte'
+	import { ShortcutKeys } from '@parasolui/ui/shortcut-keys'
 	import { checks } from '../../checks.svelte'
 	import { press } from '../../press'
 

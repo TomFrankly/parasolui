@@ -11,7 +11,7 @@
 	import { AppearanceSettings } from '@parasolui/ui/appearance-settings'
 	import { Button } from '@parasolui/ui/button'
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import * as Popover from '@parasolui/ui/popover'
 	import { look } from '../../look.svelte'
 	import { theme } from '../../theme.svelte'

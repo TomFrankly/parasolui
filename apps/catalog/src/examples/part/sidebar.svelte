@@ -10,7 +10,7 @@
 <script lang="ts">
 	import { DesktopShell, ListHeader, Prose, Sidebar, SidebarItem, SidebarSection, type SidebarCollapse, type SidebarMode } from '@parasolui/ui/desktop'
 	import * as Select from '@parasolui/ui/select'
-	import type { IconName } from '@parasolui/ui/icons'
+	import type { IconName } from '@parasolui/ui/icon'
 	import type { Hue } from '@parasolui/ui/tag'
 	import Code from '../../example/Code.svelte'
 

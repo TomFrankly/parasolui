@@ -10,7 +10,7 @@
  * Items are found by `data-row-id`, which every layout's items carry. The box itself is the kit's
  * (@parasolui/ui/box-select); this ties it to the view's selection.
  */
-import { boxSelect } from '@parasolui/ui/box-select'
+import { boxSelect } from '@parasolui/ui/list'
 import type { ViewModel } from '../view-model.svelte'
 
 /** Presses that are someone else's here besides items and controls: a table's header row. */

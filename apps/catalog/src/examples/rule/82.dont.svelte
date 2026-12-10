@@ -1,6 +1,6 @@
 <!-- Rule 82 broken on purpose: the picked tab and the highlighted row use the page's fills (--background, --accent), which in a dark theme sit darker than the popover. -->
 <script lang="ts">
-	import { pointerIntent } from '@parasolui/ui/pointer-intent'
+	import { pointerIntent } from '@parasolui/ui/pointer'
 	const SCOPES = ['All', 'Levels', 'Pieces', 'Sound']
 	const ROWS = ['Mocha · Demo', 'Editing · Tech playground', 'Ice · Demo']
 	let scope = $state('All')

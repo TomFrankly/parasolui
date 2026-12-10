@@ -1,8 +1,8 @@
 <!-- Base icons: what is in the set (by Iconify prefix), and how an app registers the ones it uses. -->
 <script lang="ts">
-	import { formatCount } from '@parasolui/ui/humanize'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
-	import type { IconName } from '@parasolui/ui/icons'
+	import { formatCount } from '@parasolui/ui/text'
+	import { ParasolIcon } from '@parasolui/ui/icon'
+	import type { IconName } from '@parasolui/ui/icon'
 	import base from '@parasolui/ui/icons/base.json'
 	import Code from '../../example/Code.svelte'
 

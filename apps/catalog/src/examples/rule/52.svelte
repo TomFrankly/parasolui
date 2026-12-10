@@ -1,6 +1,6 @@
 <!-- Rule 52: the same selected row with a fill that hugs its label, and one that has the row's padding. -->
 <script lang="ts">
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import Compare from '../../example/Compare.svelte'
 	import { press } from '../../press'
 

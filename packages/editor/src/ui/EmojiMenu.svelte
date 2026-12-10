@@ -8,9 +8,9 @@
 <script lang="ts">
 	import { untrack } from 'svelte'
 	import type { EditorView } from 'prosemirror-view'
-	import { pointerIntent } from '@parasolui/ui/pointer-intent'
-	import { revealRow } from '@parasolui/ui/list-fade'
-	import { menuActionTextClass, menuItemClass, menuSurfaceClass } from '@parasolui/ui/components/menu/menu.variants'
+	import { pointerIntent } from '@parasolui/ui/pointer'
+	import { revealRow } from '@parasolui/ui/list'
+	import { menuActionTextClass, menuItemClass, menuSurfaceClass } from '@parasolui/ui/overlay'
 	import { runtimeOf } from '../core/runtime'
 	import { connectEmojiMenu, insertEmoji, type EmojiMenuState } from '../extensions/emoji'
 	import { kitEmoji, preloadKitEmoji, type EmojiHit } from './emoji-ui'

@@ -25,7 +25,7 @@
  * column rewraps): the line nearest 40% down the scroll is kept where it was for a few frames
  * after each switch, until it has been still for three (Bifocal's), or the reader scrolls.
  */
-import { motionReduced } from '@parasolui/ui/motion/reduced'
+import { motionReduced } from '@parasolui/ui/motion'
 
 /** Bifocal's reveal bands, px from the page's top. */
 export const REVEAL_PX = 24

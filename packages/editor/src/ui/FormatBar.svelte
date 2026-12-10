@@ -17,11 +17,11 @@
 -->
 <script lang="ts">
 	import type { EditorView } from 'prosemirror-view'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Badge } from '@parasolui/ui/badge'
 	import { Button } from '@parasolui/ui/button'
 	import { shellTooltip } from '@parasolui/ui/desktop'
-	import { clickAway } from '@parasolui/ui/click-away'
+	import { clickAway } from '@parasolui/ui/pointer'
 	import { barItemsOf } from '../core/runtime'
 	import type { BarItem } from '../core/extension'
 	import { colorsAt, setColor, textColorVar, type ColorMark, type ColorName } from '../extensions/color'

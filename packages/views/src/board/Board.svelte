@@ -6,7 +6,7 @@
   them in place of the columns (./Subgroups.svelte).
 -->
 <script lang="ts">
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import { Tag } from '@parasolui/ui/tag'
 	import { shellTooltip } from '@parasolui/ui/desktop'

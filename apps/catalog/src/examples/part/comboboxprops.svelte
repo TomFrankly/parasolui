@@ -4,10 +4,9 @@
 -->
 <script lang="ts">
 	import { Input } from '@parasolui/ui/input'
-	import { revealRow } from '@parasolui/ui/list-fade'
-	import { comboboxProps, listKeyMove, listboxProps, moveIndex, optionId, optionProps } from '@parasolui/ui/listbox-combobox'
-	import { pointerIntent } from '@parasolui/ui/pointer-intent'
-	import { searchScrollsToTop } from '@parasolui/ui/search-scroll'
+	import { revealRow, searchScrollsToTop } from '@parasolui/ui/list'
+	import { comboboxProps, listKeyMove, listboxProps, moveIndex, optionId, optionProps } from '@parasolui/ui/a11y'
+	import { pointerIntent } from '@parasolui/ui/pointer'
 	import { tick } from 'svelte'
 
 	const uid = $props.id()

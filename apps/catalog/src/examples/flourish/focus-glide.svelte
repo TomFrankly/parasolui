@@ -2,10 +2,10 @@
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
 	import { shellTooltip } from '@parasolui/ui/desktop'
-	import { flag, setFlourishFlags } from '@parasolui/ui/flourish/flag.svelte'
-	import { installFocusGlide } from '@parasolui/ui/focus-glide'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
-	import type { IconName } from '@parasolui/ui/icons'
+	import { flag, setFlourishFlags } from '@parasolui/ui/flourish'
+	import { installFocusGlide } from '@parasolui/ui/a11y'
+	import { ParasolIcon } from '@parasolui/ui/icon'
+	import type { IconName } from '@parasolui/ui/icon'
 	import { Switch } from '@parasolui/ui/switch'
 
 	let on = $state(true)

@@ -2,7 +2,7 @@
      lines near the screen are in the page, so ⌘F would miss the rest. -->
 <script lang="ts">
 	import { tick } from 'svelte'
-	import { RowWindow } from '@parasolui/ui/row-window.svelte'
+	import { RowWindow } from '@parasolui/ui/list'
 	import { FindBar } from '@parasolui/ui/find-bar'
 	import { Button } from '@parasolui/ui/button'
 	import { formatCount } from '@parasolui/ui/desktop'

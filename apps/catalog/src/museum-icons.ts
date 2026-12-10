@@ -19,9 +19,7 @@
  */
 import type { IconItem, IconSource } from '@parasolui/ui/icon-value'
 // From their own files, not the source-browser index, which brings the browser's components into the window's chunk.
-import { copyText } from '@parasolui/ui/source-browser/actions'
-import { searchNames } from '@parasolui/ui/source-browser/find'
-import { localPages, once, type BrowseGroup } from '@parasolui/ui/source-browser/model'
+import { copyText, searchNames, localPages, once, type BrowseGroup } from '@parasolui/ui/source-browser'
 import { MUSEUM, museumJson, type MuseumTable } from './museum-json'
 import type { Artwork } from './museum.svelte'
 

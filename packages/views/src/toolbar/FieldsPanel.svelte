@@ -9,11 +9,11 @@
   order, and the List tab's are the list's.
 -->
 <script lang="ts">
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import { SearchField, SegmentedControl, shellTooltip } from '@parasolui/ui/desktop'
 	import type { Field } from '../core/model'
-	import type { IconName } from '@parasolui/ui/icons'
+	import type { IconName } from '@parasolui/ui/icon'
 	import { hidesTitle, moveFieldBefore, orderedFields, peekListView, peekShows, setAllHidden, setHidden } from '../core/view'
 	import type { ViewModel } from '../view-model.svelte'
 	import { quiet, quietIcon } from '../parts/button-looks'

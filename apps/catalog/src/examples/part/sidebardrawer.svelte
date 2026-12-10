@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { ListHeader, Prose, SidebarDrawer, SidebarItem, SidebarSection } from '@parasolui/ui/desktop'
-	import type { IconName } from '@parasolui/ui/icons'
+	import type { IconName } from '@parasolui/ui/icon'
 
 	let open = $state(false)
 	let view = $state('All mail')

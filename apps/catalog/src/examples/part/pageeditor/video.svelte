@@ -1,7 +1,7 @@
 <!-- The PageEditor example's `youtube` directive: what an app's own component gets, drawn plainly. -->
 <script lang="ts">
 	import type { DirectiveProps } from '@parasolui/editor'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Input } from '@parasolui/ui/input'
 
 	let { label, attributes, readOnly, update }: DirectiveProps = $props()

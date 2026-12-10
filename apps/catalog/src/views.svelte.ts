@@ -4,9 +4,7 @@
  * pictures such as page covers) on disk through the dev server, so every browser sees it (kept.ts).
  * Reset the sample data starts it afresh.
  */
-import { MemorySource, type MemoryRow } from '@parasolui/views/memory'
-import { layoutOf } from '@parasolui/views/layouts'
-import { copyAs, newViewName } from '@parasolui/views/view-names'
+import { MemorySource, type MemoryRow, layoutOf, copyAs, newViewName } from '@parasolui/views'
 import { groupBy, makeView, newId, setRefResolver, type Field, type Value, type ViewConfig } from '@parasolui/views/core'
 import { FIELDS, SAMPLE_PARTS, sampleBodies, sampleRows } from '@parasolui/views/sample'
 import { indexById as byId, kindOf } from './catalog-index'

@@ -1,6 +1,6 @@
 import type { Choice, Field, ViewConfig } from '@parasolui/views/core'
 import { groupBy, makeView } from '@parasolui/views/core'
-import type { IconName } from '@parasolui/ui/icons'
+import type { IconName } from '@parasolui/ui/icon'
 
 export type BenchField = Field
 

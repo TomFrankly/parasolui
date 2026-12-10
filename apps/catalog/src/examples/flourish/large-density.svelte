@@ -1,7 +1,7 @@
 <!-- Large density: the same toolbar and rows at Desktop and at Large, where icon-only toolbar buttons show their labels. -->
 <script lang="ts">
 	import { BAR_STEPS, BarButton, ListRow, SegmentedControl, SettingRow, provideBarStep } from '@parasolui/ui/desktop'
-	import { fitBar } from '@parasolui/ui/fit-bar'
+	import { fitBar } from '@parasolui/ui/toolbar'
 	import { Switch } from '@parasolui/ui/switch'
 
 	let density = $state('desktop')

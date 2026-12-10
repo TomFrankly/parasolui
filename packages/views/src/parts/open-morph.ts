@@ -17,8 +17,8 @@
  *   or close happens at once, as before.
  */
 import { tick } from 'svelte'
-import { flag } from '@parasolui/ui/flourish/flag.svelte'
-import { SWAP_CLASS, swapLayout } from '@parasolui/ui/motion/swap'
+import { flag } from '@parasolui/ui/flourish'
+import { SWAP_CLASS, swapLayout } from '@parasolui/ui/motion'
 import type { OpenAs, ViewModel } from '../view-model.svelte'
 
 /** Marks the one part (the row, then the page) the swap carries; the CSS below names it. */

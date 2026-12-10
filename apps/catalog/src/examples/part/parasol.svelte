@@ -1,7 +1,7 @@
 <!-- parasol(): the Vite plugin. Its two jobs seen live: an icon from the app's icon module, and a flourish flag's default. -->
 <script lang="ts">
-	import { flag } from '@parasolui/ui/flourish/flag.svelte'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { flag } from '@parasolui/ui/flourish'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { StatusBadge } from '@parasolui/ui/desktop'
 	import Code from '../../example/Code.svelte'
 

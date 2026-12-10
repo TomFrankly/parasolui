@@ -13,7 +13,7 @@
 	import { MemorySource, ViewHost, syncWrites } from '@parasolui/views'
 	import { makeView, type Field } from '@parasolui/views/core'
 	import { PageHeader, PaneFoot, SyncStatus } from '@parasolui/ui/desktop'
-	import { SyncTracker } from '@parasolui/ui/sync.svelte'
+	import { SyncTracker } from '@parasolui/ui/sync'
 	import { Switch } from '@parasolui/ui/switch'
 	import { toaster } from '../../toaster'
 

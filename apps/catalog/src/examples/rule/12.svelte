@@ -4,8 +4,7 @@
 -->
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
-	import { tokenMs } from '@parasolui/ui/motion/flip'
-	import { reveal } from '@parasolui/ui/motion/reveal'
+	import { tokenMs, reveal } from '@parasolui/ui/motion'
 	import Compare from '../../example/Compare.svelte'
 	import Widened from './12.dont.svelte'
 

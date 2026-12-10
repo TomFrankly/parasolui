@@ -4,7 +4,7 @@
   opened rule shows the catalog's own entry page beside it.
 -->
 <script lang="ts">
-	import ViewHost from '@parasolui/views/ViewHost.svelte'
+	import { ViewHost } from '@parasolui/views'
 	import { formatOf } from '@parasolui/ui/desktop'
 	import { byId } from '../catalog'
 	import { rulesSource, rulesView } from '../rules-view.svelte'

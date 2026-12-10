@@ -6,12 +6,11 @@
 -->
 <script lang="ts">
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import { InlineEdit } from '@parasolui/ui/inline-edit'
 	import { SidebarItem, SidebarSection, shellTooltip } from '@parasolui/ui/desktop'
-	import { LAYOUTS, layoutOf } from '@parasolui/views/layouts'
-	import { quiet, quietIcon } from '@parasolui/views/parts/button-looks'
+	import { LAYOUTS, layoutOf, quiet, quietIcon } from '@parasolui/views'
 	import { ui } from './ui.svelte'
 	import { views } from './views.svelte'
 	import { collection } from './museum.svelte'

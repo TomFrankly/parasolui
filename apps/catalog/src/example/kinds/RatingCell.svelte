@@ -3,7 +3,7 @@
   the value draws as any empty number does.
 -->
 <script lang="ts">
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import type { FieldCellProps } from '@parasolui/views'
 
 	let { value, builtin }: FieldCellProps = $props()

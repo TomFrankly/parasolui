@@ -2,9 +2,9 @@
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
 	import { shellTooltip } from '@parasolui/ui/desktop'
-	import { formatCount } from '@parasolui/ui/humanize'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
-	import type { IconName } from '@parasolui/ui/icons'
+	import { formatCount } from '@parasolui/ui/text'
+	import { ParasolIcon } from '@parasolui/ui/icon'
+	import type { IconName } from '@parasolui/ui/icon'
 	import base from '@parasolui/ui/icons/base.json'
 	import Code from '../../example/Code.svelte'
 
@@ -29,7 +29,7 @@
 	</div>
 	<p class="m-0 text-label text-muted-foreground">Press a tool to see the name it was given. In this catalog <code>IconName</code> is one of {formatCount(count)} names, so a typo such as <code>'lucide:serach'</code> fails the type check. In an app that lists no names it is any string.</p>
 	<Code
-		code={`import type { IconName } from '@parasolui/ui/icons'
+		code={`import type { IconName } from '@parasolui/ui/icon'
 
 const TOOLS: { label: string; icon: IconName }[] = [
 	{ label: 'New', icon: 'lucide:plus' },

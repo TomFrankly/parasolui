@@ -16,7 +16,7 @@
 -->
 <script lang="ts">
 	import { tick } from 'svelte'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
 	import { SegmentedControl, shellTooltip } from '@parasolui/ui/desktop'

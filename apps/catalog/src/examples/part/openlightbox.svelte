@@ -5,7 +5,7 @@
 
 <script lang="ts">
 	import { lightbox } from '@parasolui/ui/lightbox'
-	import { art } from '@parasolui/views/sample/art'
+	import { art } from '@parasolui/views/sample'
 
 	// A page that isn't on the kit loads the lightbox on its first click: @parasolui/ui/lightbox/standalone.
 	async function openAlone(e: MouseEvent) {

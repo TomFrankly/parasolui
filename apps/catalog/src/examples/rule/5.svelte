@@ -4,8 +4,8 @@
   as an empty slot on purpose (ParasolIcon draws nothing for a name its app never registered).
 -->
 <script lang="ts">
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
-	import type { IconName } from '@parasolui/ui/icons'
+	import { ParasolIcon } from '@parasolui/ui/icon'
+	import type { IconName } from '@parasolui/ui/icon'
 	import Compare from '../../example/Compare.svelte'
 
 	const TOOLS: { label: string; icon: IconName }[] = [

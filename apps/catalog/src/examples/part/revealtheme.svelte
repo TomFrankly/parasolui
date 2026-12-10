@@ -8,7 +8,7 @@
 
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
-	import { revealTheme } from '@parasolui/ui/motion/theme-reveal'
+	import { revealTheme } from '@parasolui/ui/motion'
 	import { Switch } from '@parasolui/ui/switch'
 	import Code from '../../example/Code.svelte'
 	import { theme } from '../../theme.svelte'
@@ -32,7 +32,7 @@
 		{#if !supported}This browser has no view transitions, so the theme just changes here.{/if}
 	</p>
 	<Code
-		code={`import { revealTheme } from '@parasolui/ui/motion/theme-reveal'
+		code={`import { revealTheme } from '@parasolui/ui/motion'
 
 <Button onclick={(e) => revealTheme(() => theme.set('dark'), { from: e })}>Dark</Button>`}
 	/>

@@ -10,14 +10,14 @@
 -->
 <script lang="ts">
 	import { onDestroy } from 'svelte'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
 	import { TableOfContentsMenu } from '@parasolui/ui/table-of-contents'
 	import { EmptyState, MenuButton, SidebarToggle, shellTooltip } from '@parasolui/ui/desktop'
 	import { iconSources } from '@parasolui/ui/icon-value'
 	import PageEditor from '@parasolui/editor/PageEditor.svelte'
-	import PageShell from '@parasolui/views/page/PageShell.svelte'
+	import { PageShell } from '@parasolui/views'
 	import { setMentionSource } from '@parasolui/editor'
 	import { pages } from '../wiki/pages.svelte'
 	import Breadcrumbs from '../wiki/Breadcrumbs.svelte'

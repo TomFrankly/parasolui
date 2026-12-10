@@ -6,7 +6,7 @@
 	import { theme } from '../../theme.svelte'
 
 	const code = `// src/theme.svelte.ts
-import { createTheme } from '@parasolui/ui/theme.svelte'
+import { createTheme } from '@parasolui/ui/theme'
 export const theme = createTheme({ key: 'my-app:theme' })
 
 // anywhere

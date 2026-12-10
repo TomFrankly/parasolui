@@ -32,7 +32,6 @@
 		code={`/* CSS (parasol.css already imports it) */
 @import '@parasolui/tokens/hues.css';
 
-import { HUES, hueVars, type Hue } from '@parasolui/tokens/hues'
 const { solid, text, tint } = hueVars('${hue}')
 <div style:background={tint} style:color={text}>Design review</div>`}
 	/>

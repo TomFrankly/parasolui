@@ -6,7 +6,7 @@
 <script lang="ts">
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
 	import { Button } from '@parasolui/ui/button'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import Compare from '../../example/Compare.svelte'
 
 	const VIEWS = ['Table', 'Gallery', 'List', 'Board', 'Favorites', 'By department']

@@ -1,7 +1,7 @@
 <!-- Rule 53: change the text size. Icons at a fixed size stay put and push the lines apart; icons at 1em follow the text. -->
 <script lang="ts">
 	import { SegmentedControl } from '@parasolui/ui/desktop'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import Compare from '../../example/Compare.svelte'
 
 	type Step = 'caption' | 'body' | 'heading'

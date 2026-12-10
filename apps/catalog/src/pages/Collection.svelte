@@ -5,10 +5,10 @@
 -->
 <script lang="ts">
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { EmptyState } from '@parasolui/ui/desktop'
-	import ViewHost from '@parasolui/views/ViewHost.svelte'
-	import type { RowMenuFor } from '@parasolui/views/view-model'
+	import { ViewHost } from '@parasolui/views'
+	import type { RowMenuFor } from '@parasolui/views'
 	import { collection } from '../museum.svelte'
 	import { ui } from '../ui.svelte'
 	import { toaster } from '../toaster'

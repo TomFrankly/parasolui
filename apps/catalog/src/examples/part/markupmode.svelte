@@ -8,9 +8,9 @@
 
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { shellTooltip } from '@parasolui/ui/desktop'
-	import ShortcutKeys from '@parasolui/ui/ShortcutKeys.svelte'
+	import { ShortcutKeys } from '@parasolui/ui/shortcut-keys'
 	import { markup, setMarkup } from '@parasolui/markup'
 </script>
 

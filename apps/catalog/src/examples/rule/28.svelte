@@ -3,7 +3,7 @@
   once you stop typing. The box shows what the kit's live regions hold: what a screen reader hears.
 -->
 <script lang="ts">
-	import { announce } from '@parasolui/ui/announce'
+	import { announce } from '@parasolui/ui/a11y'
 	import { Button } from '@parasolui/ui/button'
 	import { Input } from '@parasolui/ui/input'
 

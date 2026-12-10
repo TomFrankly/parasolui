@@ -1,8 +1,8 @@
 <!-- Tile: a short row to pick one of. The chosen tile keeps its fill under the pointer; one is disabled. -->
 <script lang="ts">
 	import { Tile } from '@parasolui/ui/desktop'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
-	import type { IconName } from '@parasolui/ui/icons'
+	import { ParasolIcon } from '@parasolui/ui/icon'
+	import type { IconName } from '@parasolui/ui/icon'
 	import type { Hue } from '@parasolui/tokens/hues'
 
 	type Stage = { id: string; name: string; caption: string; icon: IconName; hue: Hue; locked?: boolean }

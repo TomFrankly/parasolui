@@ -10,7 +10,7 @@
  *       interface ParasolIconNames extends Record<'lucide:x' | 'lucide:check', true> {}
  *     }
  *
- *   A global, not `declare module '@parasolui/ui/icons'`: svelte-check reaches the package through the
+ *   A global, not `declare module '@parasolui/ui/icon'`: svelte-check reaches the package through the
  *   node_modules link and this file through relative imports, so a module augmentation lands on a
  *   second copy and ParasolIcon never sees it.
  *

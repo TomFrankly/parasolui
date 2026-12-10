@@ -5,7 +5,7 @@
 
 <script lang="ts">
 	import { BAR_STEPS, BarButton, SegmentedControl, provideBarStep } from '@parasolui/ui/desktop'
-	import { fitBar } from '@parasolui/ui/fit-bar'
+	import { fitBar } from '@parasolui/ui/toolbar'
 	import { Slider } from '@parasolui/ui/slider'
 
 	let width = $state(520)

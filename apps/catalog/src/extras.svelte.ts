@@ -5,7 +5,7 @@
  * the window too. Without the folder the catalog is the same, less those rows.
  */
 import type { Component } from 'svelte'
-import type { IconName } from '@parasolui/ui/icons'
+import type { IconName } from '@parasolui/ui/icon'
 import type { Entry } from './catalog'
 
 export type ExtraPage = {

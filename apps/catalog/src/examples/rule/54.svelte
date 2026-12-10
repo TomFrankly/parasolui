@@ -2,7 +2,7 @@
 <script lang="ts">
 	import type { Hue } from '@parasolui/tokens/hues'
 	import { Button } from '@parasolui/ui/button'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Tag } from '@parasolui/ui/tag'
 	import Compare from '../../example/Compare.svelte'
 

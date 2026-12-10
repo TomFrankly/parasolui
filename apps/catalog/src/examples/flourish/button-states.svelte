@@ -2,7 +2,7 @@
 <script lang="ts">
 	import { Button, type ButtonStatus } from '@parasolui/ui/button'
 	import { SegmentedControl } from '@parasolui/ui/desktop'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 
 	const WAITS = [
 		{ value: '150', label: 'Quick' },

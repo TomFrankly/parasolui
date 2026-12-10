@@ -8,7 +8,7 @@
 import type { Node } from 'prosemirror-model';
 import type { NodeView } from 'prosemirror-view';
 import { mount, unmount } from 'svelte';
-import ParasolIcon from '@parasolui/ui/icon.svelte';
+import { ParasolIcon } from '@parasolui/ui/icon';
 import { Icon } from '@parasolui/ui/icon-picker';
 import type { MentionSource } from '../core/services';
 import { mentionInfo, onMentionSource } from '../extensions/mention/core';

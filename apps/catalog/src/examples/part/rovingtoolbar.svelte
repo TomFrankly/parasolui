@@ -4,11 +4,10 @@
   Tab back in and you land on the button you used last. Turn it off to count the Tab stops before.
 -->
 <script lang="ts">
-	import { fitBar } from '@parasolui/ui/fit-bar'
+	import { fitBar, rovingToolbar } from '@parasolui/ui/toolbar'
 	import { Button } from '@parasolui/ui/button'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { SearchField, SegmentedControl, shellTooltip } from '@parasolui/ui/desktop'
-	import { rovingToolbar } from '@parasolui/ui/roving-toolbar'
 	import { Switch } from '@parasolui/ui/switch'
 
 	let on = $state(true)

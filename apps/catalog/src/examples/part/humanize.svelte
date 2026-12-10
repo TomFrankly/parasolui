@@ -1,6 +1,6 @@
 <!-- humanize, formatCount, formatOf: type a slug and two numbers, read what a list would show. -->
 <script lang="ts">
-	import { formatCount, formatOf, humanize } from '@parasolui/ui/humanize'
+	import { formatCount, formatOf, humanize } from '@parasolui/ui/text'
 	import { Input } from '@parasolui/ui/input'
 
 	let slug = $state('mr-mime')

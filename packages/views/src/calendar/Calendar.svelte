@@ -14,12 +14,12 @@
 -->
 <script lang="ts">
 	import { tick } from 'svelte'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import * as Popover from '@parasolui/ui/popover'
 	import { SegmentedControl, shellTooltip } from '@parasolui/ui/desktop'
 	import { dragFrom, LIFTED } from '@parasolui/ui/drag'
-	import { fitBar } from '@parasolui/ui/fit-bar'
+	import { fitBar } from '@parasolui/ui/toolbar'
 	import { addDays, dayDate, daysBetween, formatTime, todayKey } from '@parasolui/ui/date-picker'
 	import type { ViewModel } from '../view-model.svelte'
 	import { calendarOf } from '../core/view'

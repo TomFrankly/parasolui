@@ -2,7 +2,7 @@
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 
 	const TYPES = ['Capture', 'Highlight', 'Bookmark']
 	let type = $state('Capture')

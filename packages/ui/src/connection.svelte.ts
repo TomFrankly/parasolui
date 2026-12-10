@@ -1,5 +1,5 @@
 /**
- * Whether the browser thinks it's online, kept up to date (`@parasolui/ui/connection.svelte`).
+ * Whether the browser thinks it's online, kept up to date (`@parasolui/ui/sync`).
  * `navigator.onLine` is a hint (true can still mean a dead network), so treat a failed fetch as
  * the real signal and this as the reason to show: "Offline" beats "Couldn't load".
  *

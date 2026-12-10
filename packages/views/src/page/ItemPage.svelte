@@ -35,7 +35,7 @@
 
 <script lang="ts">
 	import { untrack, type ComponentProps, type Snippet } from 'svelte'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
 	import { TableOfContentsMenu } from '@parasolui/ui/table-of-contents'
@@ -56,7 +56,7 @@
 	import HeadingPathBar from './HeadingPathBar.svelte'
 	import type { SectionStep } from '@parasolui/editor'
 	import { Staged } from './staged.svelte'
-	import { paneEasing } from '@parasolui/ui/motion/easing.svelte'
+	import { paneEasing } from '@parasolui/ui/motion'
 	import type { PageWriting } from './writing'
 
 	type EditorProps = ComponentProps<typeof PageEditor>

@@ -1,7 +1,7 @@
 <!-- focusOnEntry: a list just opened has focus on its first row with no ring; the first key shows it (rule 32). -->
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
-	import { focusOnEntry, takeQuietFocus } from '@parasolui/ui/initial-focus'
+	import { focusOnEntry, takeQuietFocus } from '@parasolui/ui/a11y'
 	import { tick } from 'svelte'
 
 	const rows = ['Inbox', 'Drafts', 'Archive', 'Trash']

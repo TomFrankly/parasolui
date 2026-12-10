@@ -1,6 +1,6 @@
 <!-- Hit area beyond the icon: kit icon Buttons, with a switch that paints each one's invisible 24px target. -->
 <script lang="ts">
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import { Switch } from '@parasolui/ui/switch'
 	import { shellTooltip } from '@parasolui/ui/desktop'

@@ -1,7 +1,7 @@
 <!-- Rule 11: sparkles on things no AI does, and the wand for what is filled in from the page. -->
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import Compare from '../../example/Compare.svelte'
 </script>
 

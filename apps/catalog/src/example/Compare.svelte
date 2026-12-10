@@ -3,7 +3,7 @@
   with an icon, not by colour alone, and can carry a line saying what to look at.
 -->
 <script lang="ts">
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import type { Snippet } from 'svelte'
 
 	let {

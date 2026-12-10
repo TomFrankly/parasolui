@@ -3,8 +3,8 @@
   next row peeking under the fade.
 -->
 <script lang="ts">
-	import { listFade, revealRow } from '@parasolui/ui/list-fade'
-	import { pointerIntent } from '@parasolui/ui/pointer-intent'
+	import { listFade, revealRow } from '@parasolui/ui/list'
+	import { pointerIntent } from '@parasolui/ui/pointer'
 	import { tick } from 'svelte'
 	import type { Attachment } from 'svelte/attachments'
 

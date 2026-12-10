@@ -19,6 +19,9 @@
 		"./hues.css": "./generated/hues.css",
 		"./viewport": "./generated/viewport.ts"
 	},
+	"sideEffects": [
+		"*.css"
+	],
 	"license": "MIT",
 	"repository": {
 		"type": "git",

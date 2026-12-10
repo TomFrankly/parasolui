@@ -12,7 +12,7 @@
 -->
 <script lang="ts">
 	import { EditableIcon } from '@parasolui/ui/icon-picker'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { iconOf, type IconValue } from '@parasolui/ui/icon-value'
 	import type { ViewModel } from '../view-model.svelte'
 	import { DEFAULT_PAGE_ICON, iconField, rowIconUpload, setRowIcon, writable } from '../core/commands'

@@ -6,8 +6,8 @@
 <script lang="ts">
 	import { untrack } from 'svelte'
 	import { Button } from '@parasolui/ui/button'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
-	import { clickAway } from '@parasolui/ui/click-away'
+	import { ParasolIcon } from '@parasolui/ui/icon'
+	import { clickAway } from '@parasolui/ui/pointer'
 	import type { FieldEditorMove, FieldEditorProps } from '@parasolui/views'
 
 	let { field, value, seed = null, count = 1, oncommit, oncancel }: FieldEditorProps = $props()

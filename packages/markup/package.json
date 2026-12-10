@@ -4,14 +4,11 @@
 	"description": "Markup mode, for an app's dev build: change the app's words in place, try styles, pin notes with screenshots and send them to the app's tasks or an agent. Its Vite plugin tags each element with the file and line that wrote it and serves the source search.",
 	"type": "module",
 	"sideEffects": [
-		"*.css",
-		"*.svelte"
+		"*.css"
 	],
 	"exports": {
 		".": "./src/index.ts",
-		"./vite": "./vite.mjs",
-		"./*.svelte": "./src/*.svelte",
-		"./*": "./src/*.ts"
+		"./vite": "./vite.mjs"
 	},
 	"peerDependencies": {
 		"@parasolui/ui": "*",

@@ -6,7 +6,7 @@
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
 	import { StatusBadge } from '@parasolui/ui/desktop'
-	import { FOCUS_FIT_ATTR, FOCUS_SOURCE_ATTR } from '@parasolui/ui/focus-fit'
+	import { FOCUS_FIT_ATTR, FOCUS_SOURCE_ATTR, installFocusFit } from '@parasolui/ui/a11y'
 	import { Input } from '@parasolui/ui/input'
 	import type { Attachment } from 'svelte/attachments'
 	import Code from '../../example/Code.svelte'
@@ -50,7 +50,6 @@
 	<p class="m-0 text-label text-muted-foreground">Click the text field: the source is pointer. Now press Tab: the source is keyboard, which is what lets a bare text field show its ring after a Tab and not after a click. The Flush button touches a box that clips, so its ring is drawn inside it; the Padded one has room and keeps its ring outside. The catalog’s DesktopShell installed this; the example only reads it.</p>
 	<Code
 		code={`// Only in a page with no DesktopShell (it installs this itself):
-import { installFocusFit } from '@parasolui/ui/focus-fit'
 
 const uninstall = installFocusFit() // this document; safe to call twice`}
 	/>

@@ -10,10 +10,10 @@
 -->
 <script lang="ts">
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import { shellTooltip } from '@parasolui/ui/desktop'
-	import { fitBar } from '@parasolui/ui/fit-bar'
+	import { fitBar } from '@parasolui/ui/toolbar'
 	import type { ViewModel } from '../view-model.svelte'
 	import RowActions from './RowActions.svelte'
 	import { quiet, quietIcon } from './button-looks'

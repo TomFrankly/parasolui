@@ -66,7 +66,7 @@
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import { Cover, type CoverHeight } from '@parasolui/ui/cover'
 	import { EditableIcon } from '@parasolui/ui/icon-picker'

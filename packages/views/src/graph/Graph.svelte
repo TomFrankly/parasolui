@@ -9,7 +9,7 @@
 <script lang="ts">
 	import { SvelteMap } from 'svelte/reactivity'
 	import { Button } from '@parasolui/ui/button'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import type { ViewModel } from '../view-model.svelte'
 	import NoMatches from '../parts/NoMatches.svelte'
 	import BulkEditor from '../parts/BulkEditor.svelte'

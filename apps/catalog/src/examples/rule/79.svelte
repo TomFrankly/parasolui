@@ -1,9 +1,9 @@
 <!-- Rule 79: a table of typed records, and under it a read-only table of values calculated from them (CalculatedSource). Change a number above and the totals follow; nothing below can be typed into, added or opened. -->
 <script lang="ts">
 	import { untrack } from 'svelte'
-	import { CalculatedSource, MemorySource, ViewModel } from '@parasolui/views'
+	import { CalculatedSource, MemorySource, ViewModel, layoutOf } from '@parasolui/views'
 	import { makeView, type Choice, type Field } from '@parasolui/views/core'
-	import Table from '@parasolui/views/table/Table.svelte'
+	const Table = layoutOf('table').component
 
 	const KINDS: Choice[] = [
 		{ id: 'explore', label: 'Explore', hue: 'blue' },

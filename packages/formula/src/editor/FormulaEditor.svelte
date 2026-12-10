@@ -5,7 +5,7 @@
 	import { Button } from './host'
 	import { untrack, type Snippet } from 'svelte'
 	import type { Attachment } from 'svelte/attachments'
-	import Icon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon as Icon } from '@parasolui/ui/icon'
 	import { Button as KitButton } from './host'
 	import { confirmCopied, copyFormulaValue, copyTip } from './kit/copy'
 	import './theme.css'
@@ -36,7 +36,7 @@
 	import { functionInsert } from './indent'
 	import { signatureHint } from './signatureHint'
 	import { useFormulaClock } from './formulaLiveClock.svelte'
-	import { optionId } from '@parasolui/ui/listbox-combobox'
+	import { optionId } from '@parasolui/ui/a11y'
 
 	/** The sheet starts at this height and grows with the formula, up to FORMULA_SHEET_LIMIT.
 	 *  Never taller than the card less the dialog's margin. */

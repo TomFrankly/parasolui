@@ -4,7 +4,7 @@
   In a rail the rows are the kit's flyout tree.
 -->
 <script lang="ts">
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import * as ContextMenu from '@parasolui/ui/context-menu'
 	import { SidebarItem, SidebarSection } from '@parasolui/ui/desktop'
 	import { pages } from './pages.svelte'

@@ -12,10 +12,9 @@
 -->
 <script lang="ts">
 	import NoMatches from '../parts/NoMatches.svelte'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
-	import { shellTooltip } from '@parasolui/ui/desktop'
-	import { ListRow, Skeleton } from '@parasolui/ui/desktop'
+	import { shellTooltip, ListRow, Skeleton } from '@parasolui/ui/desktop'
 	import type { ViewModel } from '../view-model.svelte'
 	import { GroupHeader, type Hue } from '@parasolui/ui/group-header'
 	import ItemFields from '../parts/ItemFields.svelte'
@@ -28,9 +27,8 @@
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
 	import BulkEditor from '../parts/BulkEditor.svelte'
 	import { marquee } from '../parts/marquee'
-	import { listFade } from '@parasolui/ui/list-fade'
+	import { listFade, RowWindow } from '@parasolui/ui/list'
 	import { anyCover, coverPicture, itemCopy, itemKey, menuItem, openItem, pressItem, triageKey } from '../parts/items'
-	import { RowWindow } from '@parasolui/ui/row-window.svelte'
 	import { isPaged } from '../sources/paged.svelte'
 	import ScrollPopout from '../parts/ScrollPopout.svelte'
 	import { frameStyle } from '@parasolui/ui/picture'

@@ -1,7 +1,7 @@
 <!-- flip: reorder a row of chips in one layout change, then slide each from where it was. -->
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
-	import { flip, tokenMs } from '@parasolui/ui/motion/flip'
+	import { flip, tokenMs } from '@parasolui/ui/motion'
 	import { tick } from 'svelte'
 	import Code from '../../example/Code.svelte'
 
@@ -44,7 +44,7 @@
 	</div>
 	<p class="m-0 text-label text-muted-foreground">Press Shuffle. The order changes in one step, then each chip slides from its old place with a transform. <code>playFlip</code>, <code>playResize</code> and <code>revealFromTop</code> are the pieces <code>reveal</code> and <code>disclose</code> are built from.</p>
 	<Code
-		code={`import { flip } from '@parasolui/ui/motion/flip'
+		code={`import { flip } from '@parasolui/ui/motion'
 import { tick } from 'svelte'
 
 flip(chips, async () => {

@@ -1,6 +1,6 @@
 <!--
   Whether the app's changes are saved: one small pill for a PageHeader's
-  actions or a PaneFoot, over a SyncTracker (`@parasolui/ui/sync.svelte`). It says, plainly:
+  actions or a PaneFoot, over a SyncTracker (`@parasolui/ui/sync`). It says, plainly:
 
     Editing · Saving… · Saved · just now · Offline · 3 queued · Couldn't save  Retry
 

@@ -3,7 +3,7 @@
  * scripts/build-data.mjs (`npm run catalog:data`). Never edited by hand.
  */
 import type { Theme } from '@parasolui/tokens/themes'
-import type { IconName } from '@parasolui/ui/icons'
+import type { IconName } from '@parasolui/ui/icon'
 import type { Family, Kind } from './catalog-index'
 import data from './data/catalog.json'
 import tokenData from './data/tokens.json'

@@ -3,8 +3,7 @@
 // view undoes once even with the router and a CommandStack's ⌘Z action on as well.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { ActionRegistry } from '@parasolui/ui/actions'
-import { CommandStack } from '@parasolui/ui/command-stack.svelte'
-import { installUndoRouter, resetUndoRouter, routeUndo } from '@parasolui/ui/undo-router'
+import { CommandStack, installUndoRouter, resetUndoRouter, routeUndo } from '@parasolui/ui/undo'
 import { MemorySource } from './sources/memory.svelte'
 import { ViewModel } from './view-model.svelte'
 import { makeView } from './core/view'

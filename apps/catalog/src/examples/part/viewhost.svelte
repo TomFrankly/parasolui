@@ -20,11 +20,11 @@
 	import { ActionRegistry } from '@parasolui/ui/actions'
 	import { Button } from '@parasolui/ui/button'
 	import { EmptyState } from '@parasolui/ui/desktop'
-	import { announce } from '@parasolui/ui/announce'
+	import { announce } from '@parasolui/ui/a11y'
 	import { Switch } from '@parasolui/ui/switch'
 	import { FIELDS, sampleRows } from '@parasolui/views/sample'
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { HARBOUR, LIGHTHOUSE } from '../../sample-pictures'
 
 	const WORK: Field[] = [

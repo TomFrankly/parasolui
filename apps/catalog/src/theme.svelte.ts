@@ -3,7 +3,7 @@
  * catalog's key. It applies the saved theme as soon as it's made. The sidebar's Theme item opens
  * the kit's ThemePicker over it.
  */
-import { createTheme, type ThemeChoice } from '@parasolui/ui/theme.svelte'
+import { createTheme, type ThemeChoice } from '@parasolui/ui/theme'
 
 export type Choice = ThemeChoice
 

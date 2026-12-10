@@ -5,7 +5,7 @@
 -->
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
-	import { reveal } from '@parasolui/ui/motion/reveal'
+	import { reveal } from '@parasolui/ui/motion'
 
 	let open = $state(false)
 </script>

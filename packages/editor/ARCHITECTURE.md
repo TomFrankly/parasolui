@@ -327,7 +327,7 @@ What an app can add without forking:
   title field, the first PageEditor under it joins as the body, and the field gets Enter (the text
   after the caret starts a new first paragraph), Down (the first line at the same x), Tab, Escape
   and one-line paste. A host's own `ontitlekeydown` runs first and keeps a key with preventDefault.
-- **Undo from outside the editor**: PageEditor registers with `@parasolui/ui/undo-router`
+- **Undo from outside the editor**: PageEditor registers with `@parasolui/ui/undo`
   (ui/undo-surface.ts). In an app that calls `installUndoRouter()` at its shell, ⌘Z and ⇧⌘Z
   with focus outside any field undo the page when it was the last thing changed (a change that is
   an undo step), and put the caret at the change, as Notion; from inside a menu or dialog, focus stays.

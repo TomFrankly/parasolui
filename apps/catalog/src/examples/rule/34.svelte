@@ -7,7 +7,7 @@
 	import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@parasolui/ui/card'
 	import { shellTooltip } from '@parasolui/ui/desktop'
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
-	import ParasolIcon from '@parasolui/ui/icon.svelte'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import Compare from '../../example/Compare.svelte'
 
 	const OPTIONS = [
