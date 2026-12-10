@@ -8,30 +8,48 @@
  * spacing) have no step in the kit's type and space scales, so parasol-check.json leaves the two
  * size lints off for it. The demo apps beside it follow every rule.
  *
- * Its colors come from the kit's tokens at build time (vite.config.ts fills them into the HTML).
+ * Its colors and shapes are the `--lp-*` variables vite.config.ts fills into the HTML: the kit's
+ * light and dark values until the kit's stylesheet loads, then the live theme's own variables, so
+ * any kit theme restyles the page as well as the demos.
  *
- * The page's text is the kit's font under a name of its own: `optional` never swaps a font in
- * after the text has painted, and the kit's own `Geist` face can't swap it later either. The kit's
- * font.css entry declares `Geist` with `swap`, which reflows the text whenever the font misses the
- * first paint (on a slow link), so the page doesn't use it. index.html preloads the file, so it is
- * there for the first paint on any ordinary connection.
+ * The page's text is its own font, two static weights (fonts/, OFL), under a name of its own:
+ * `optional` never swaps a font in after the text has painted, and index.html preloads both files,
+ * so they are there for the first paint on any ordinary connection. The demos keep the kit's font.
  */
 @font-face {
 	font-family: 'Parasol Page';
 	font-style: normal;
-	font-weight: 100 900;
+	font-weight: 400;
 	font-display: optional;
-	src: url('../../../../packages/ui/assets/fonts/geist/Geist-Variable.woff2') format('woff2');
+	src: url('./fonts/NebulaSans-Book.woff2') format('woff2');
+}
+@font-face {
+	font-family: 'Parasol Page';
+	font-style: normal;
+	font-weight: 600;
+	font-display: optional;
+	src: url('./fonts/NebulaSans-Semibold.woff2') format('woff2');
 }
 
 :root {
 	--lp-gut: 80px;
 	--lp-app-h: 600px;
+	/* A shaped theme's extra rounding, edge and offset shadow (kit.css); none before the kit loads. */
+	--lp-round: 0px;
+	--lp-ring: inset 0 0 0 0 var(--lp-ink);
+	--lp-drop: 0 0 0 0 var(--lp-ink);
+	/* The header once the page has scrolled: the page's background, see-through. */
+	--lp-glass: color-mix(in srgb, var(--lp-bg) 76%, transparent);
 }
 @media (max-width: 720px) {
 	:root {
 		--lp-gut: 20px;
 		--lp-app-h: 520px;
+	}
+}
+@media (prefers-reduced-transparency: reduce) {
+	:root {
+		--lp-glass: var(--lp-bg);
 	}
 }
 
@@ -53,16 +71,46 @@ body {
 	box-sizing: border-box;
 }
 .lp {
-	max-width: 1280px;
-	margin: 0 auto;
 	font-size: 16px;
 	line-height: 1.5;
+}
+/* The header's bar spans the window; everything else sits in the 1280px column. */
+.lp-nav,
+.lp > main,
+.lp-foot {
+	max-width: 1280px;
+	margin: 0 auto;
 }
 .lp a {
 	color: inherit;
 	text-decoration: none;
 }
 
+/* Clear at the top, glass once scrolled: a scroll-driven animation, so no script and no size change. Kit popovers (z-50) stay above. */
+.lp-top {
+	position: sticky;
+	top: 0;
+	z-index: 10;
+	border-bottom: 1px solid var(--lp-line);
+	background: var(--lp-glass);
+	-webkit-backdrop-filter: blur(14px) saturate(1.5);
+	backdrop-filter: blur(14px) saturate(1.5);
+}
+@keyframes lp-glass {
+	from {
+		border-bottom-color: transparent;
+		background-color: transparent;
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+	}
+}
+@supports (animation-timeline: scroll()) {
+	.lp-top {
+		animation: lp-glass linear both;
+		animation-timeline: scroll(root block);
+		animation-range: 0 24px;
+	}
+}
 .lp-nav {
 	display: flex;
 	align-items: center;
@@ -91,6 +139,25 @@ body {
 .lp-foot a:hover {
 	color: var(--lp-ink);
 }
+/* The GitHub mark: an icon link as big as a small button. */
+.lp-icon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 34px;
+	height: 34px;
+	margin: 0 -7px 0 -14px;
+	border-radius: calc(8px + var(--lp-round));
+	color: var(--lp-ink) !important;
+}
+.lp-icon:hover {
+	background: color-mix(in srgb, var(--lp-ink) 8%, transparent);
+}
+.lp-icon svg {
+	display: block;
+	width: 20px;
+	height: 20px;
+}
 
 .lp-hero {
 	padding: 56px var(--lp-gut) 0;
@@ -102,7 +169,7 @@ body {
 	/* Whole pixels, here and in .lp-sub, so the app's box below starts on a pixel and its still lines up with it exactly. */
 	line-height: 62px;
 	font-weight: 600;
-	letter-spacing: -0.03em;
+	letter-spacing: -0.025em;
 	text-wrap: balance;
 }
 .lp-sub {
@@ -123,20 +190,16 @@ body {
 	display: inline-block;
 	padding: 11px 18px;
 	border: 1px solid var(--lp-line);
-	border-radius: 10px;
+	border-radius: calc(10px + var(--lp-round));
 	background: var(--lp-bg);
+	box-shadow: var(--lp-ring), var(--lp-drop);
 	font-size: 16px;
 	line-height: 20px;
-	font-weight: 500;
+	font-weight: 600;
 	color: var(--lp-ink) !important;
 }
 .lp-btn:hover {
 	border-color: var(--lp-soft);
-}
-.lp-btn-sm {
-	padding: 6px 12px;
-	border-radius: 8px;
-	font-size: 15px;
 }
 .lp-btn-primary {
 	border-color: var(--lp-ink);
@@ -163,9 +226,11 @@ body {
 .lp-frame {
 	overflow: hidden;
 	border: 1px solid var(--lp-line);
-	border-radius: 12px;
+	border-radius: calc(12px + var(--lp-round));
 	background: var(--lp-bg);
 	box-shadow:
+		var(--lp-ring),
+		var(--lp-drop),
 		0 1px 2px color-mix(in srgb, var(--lp-ink) 5%, transparent),
 		0 18px 50px -18px color-mix(in srgb, var(--lp-ink) 22%, transparent);
 }
@@ -181,21 +246,30 @@ body {
 	line-height: 16px;
 	color: var(--lp-soft);
 }
+/* The window's close, minimize and zoom buttons, in macOS's colors in every theme. */
 .lp-chrome i {
 	display: block;
-	width: 11px;
-	height: 11px;
+	width: 12px;
+	height: 12px;
 	border-radius: 50%;
-	background: var(--lp-line);
+}
+.lp-chrome i:nth-child(1) {
+	background: #ff5f57; /* palette-data: macOS window buttons */
+}
+.lp-chrome i:nth-child(2) {
+	background: #febc2e; /* palette-data: macOS window buttons */
+}
+.lp-chrome i:nth-child(3) {
+	background: #28c840; /* palette-data: macOS window buttons */
 }
 .lp-title {
 	margin-left: 10px;
-	font-weight: 500;
+	font-weight: 600;
 	color: var(--lp-ink);
 }
 .lp-full {
 	margin-left: auto;
-	font-weight: 500;
+	font-weight: 600;
 	white-space: nowrap;
 	color: var(--lp-ink) !important;
 }
@@ -216,6 +290,7 @@ body {
  * widths it is the live app pixel for pixel. It is never scaled: in a narrower box it is cut at the
  * right and bottom, and in a wider one the frame's background shows past its right edge.
  */
+/* Light and Dark only: vite.config.ts hides it in other themes, where the app fades in over the background. */
 .lp-still img {
 	display: block;
 	width: 100%;
@@ -235,25 +310,23 @@ body {
 	visibility: hidden;
 	transition: visibility 0s 0.18s;
 }
+/* Another demo picked before the live app is here: the still (the first demo) would be wrong. */
+.lp-app[data-other] .lp-still {
+	visibility: hidden;
+}
 @media (prefers-reduced-motion: reduce) {
 	.lp-live {
 		transition: none;
 	}
 }
 .lp-under {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: space-between;
-	gap: 8px 16px;
-	min-height: 36px;
-	margin-top: 14px;
+	margin-top: 16px;
 }
 .lp-hint {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	margin: 0;
+	margin: 0 0 12px;
 	font-size: 14px;
 	line-height: 20px;
 	color: var(--lp-soft);
@@ -265,13 +338,75 @@ body {
 	border-radius: 50%;
 	background: var(--lp-live);
 }
-.lp-switch {
-	display: flex;
-	height: 36px;
-	align-items: center;
-	contain: size layout;
-	width: 320px;
-	justify-content: flex-end;
+
+/*
+ * The demo switcher: a card per demo with its picture, name and what it shows. Every size is fixed,
+ * so nothing moves when the script makes them live. Narrower than 1080px they scroll sideways.
+ */
+.lp-demos {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 12px;
+}
+.lp-demo {
+	display: grid;
+	grid-template-columns: 128px minmax(0, 1fr);
+	grid-template-rows: 20px 36px;
+	align-content: center;
+	gap: 2px 14px;
+	height: 90px;
+	margin: 0;
+	padding: 8px 12px 8px 8px;
+	border: 1px solid var(--lp-line);
+	border-radius: calc(12px + var(--lp-round));
+	background: var(--lp-bg);
+	box-shadow: var(--lp-ring), var(--lp-drop);
+	font: inherit;
+	text-align: left;
+	color: var(--lp-ink);
+	cursor: pointer;
+}
+.lp-demo:hover {
+	border-color: var(--lp-soft);
+}
+/* The demo on show: an outline in the text color, drawn as a shadow so the card keeps its size. */
+.lp-demo[aria-pressed='true'] {
+	border-color: var(--lp-ink);
+	box-shadow:
+		0 0 0 1px var(--lp-ink),
+		var(--lp-drop);
+}
+.lp-thumb {
+	grid-row: span 2;
+	overflow: hidden;
+	width: 128px;
+	height: 72px;
+	border: 1px solid var(--lp-line);
+	border-radius: calc(6px + var(--lp-round));
+	background: var(--lp-line);
+}
+.lp-thumb img {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+.lp-demo-name {
+	align-self: end;
+	overflow: hidden;
+	font-size: 15px;
+	line-height: 20px;
+	font-weight: 600;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+.lp-demo-line {
+	display: -webkit-box;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	font-size: 13px;
+	line-height: 18px;
+	color: var(--lp-soft);
 }
 
 .lp-below {
@@ -299,8 +434,9 @@ body {
 .lp-card {
 	padding: 18px;
 	border: 1px solid var(--lp-line);
-	border-radius: 12px;
+	border-radius: calc(12px + var(--lp-round));
 	background: var(--lp-bg);
+	box-shadow: var(--lp-ring), var(--lp-drop);
 }
 .lp-card h3 {
 	margin: 0 0 6px;
@@ -327,6 +463,21 @@ body {
 	margin-right: auto;
 }
 
+@media (max-width: 1080px) {
+	.lp-demos {
+		display: flex;
+		overflow-x: auto;
+		margin: -4px calc(-1 * var(--lp-gut));
+		padding: 4px var(--lp-gut);
+		scroll-padding: 0 var(--lp-gut);
+		scroll-snap-type: x mandatory;
+		scrollbar-width: none;
+	}
+	.lp-demo {
+		flex: 0 0 340px;
+		scroll-snap-align: start;
+	}
+}
 @media (max-width: 960px) {
 	.lp-cards {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -358,9 +509,20 @@ body {
 	.lp-full {
 		display: none;
 	}
-	.lp-switch {
-		width: 100%;
-		justify-content: flex-start;
+	/* On its own line under the buttons, it lines up with them. */
+	.lp-link {
+		margin-left: 0;
+	}
+	/* A smaller picture on a phone, so two lines of text fit beside it. */
+	.lp-demo {
+		flex-basis: 300px;
+		grid-template-columns: 96px minmax(0, 1fr);
+		gap: 2px 12px;
+	}
+	.lp-thumb {
+		width: 96px;
+		height: 54px;
+		align-self: center;
 	}
 	.lp-below {
 		padding: 44px var(--lp-gut) 40px;

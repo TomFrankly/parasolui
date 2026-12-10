@@ -28,22 +28,42 @@ async function drawn(box: HTMLElement, maxMs = 3000) {
 	await frame()
 }
 
-async function start() {
-	const [{ mount }, { stage }, { default: DemoFrame }, { default: DemoSwitcher }] = await Promise.all([
-		import('svelte'),
-		import('./stage.svelte'),
-		import('./DemoFrame.svelte'),
-		import('./DemoSwitcher.svelte'),
-		import('./kit.css'),
-	])
-	const title = document.getElementById('hero-title')!
-	await stage.show(DEMOS[0].id)
-	const box = document.getElementById('hero-app')!
-	mount(DemoFrame, { target: box, props: { onready: () => void drawn(box).then(() => hero.setAttribute('data-live', '')) } })
-	mount(DemoSwitcher, { target: document.getElementById('hero-switch')! })
-	// The window's title names the demo it shows.
-	const { follow } = await import('./follow.svelte')
-	follow(() => (title.textContent = stage.demo?.name ?? ''))
+// The demo cards under the frame are in the HTML; until the demos' code is here, a click only
+// marks the card and names the demo, and the app starts with it.
+const cards = [...document.querySelectorAll<HTMLButtonElement>('#hero-switch [data-demo]')]
+const title = document.getElementById('hero-title')!
+let picked = DEMOS[0].id
+let show: ((id: string) => void) | undefined
+function mark(id: string) {
+	for (const card of cards) card.setAttribute('aria-pressed', String(card.dataset.demo === id))
+	title.textContent = DEMOS.find((d) => d.id === id)?.name ?? ''
+}
+for (const card of cards) {
+	card.addEventListener('click', () => {
+		const id = card.dataset.demo!
+		mark(id)
+		if (show) return show(id)
+		// The still shows the first demo; for another, the frame stays blank until that one has drawn.
+		picked = id
+		hero.toggleAttribute('data-other', id !== DEMOS[0].id)
+		void start()
+	})
+}
+
+let started: Promise<void> | undefined
+function start() {
+	started ??= (async () => {
+		const [{ mount }, { stage }, { default: DemoFrame }] = await Promise.all([import('svelte'), import('./stage.svelte'), import('./DemoFrame.svelte'), import('./kit.css')])
+		await stage.show(picked)
+		const box = document.getElementById('hero-app')!
+		mount(DemoFrame, { target: box, props: { onready: () => void drawn(box).then(() => hero.setAttribute('data-live', '')) } })
+		show = (id) => void stage.show(id)
+		if (stage.current !== picked) show(picked)
+		// The cards and the window's title follow the demo on show.
+		const { follow } = await import('./follow.svelte')
+		follow(() => mark(stage.current))
+	})()
+	return started
 }
 
 // After the first paint is on screen, and off the critical path: the text and the still are readable

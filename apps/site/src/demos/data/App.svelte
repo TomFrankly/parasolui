@@ -144,7 +144,14 @@
 	const paletteKeys = formatKey('Mod+K', hostPlatform() === 'mac')
 </script>
 
-<div class="flex min-h-0 min-w-0 flex-1 flex-col" bind:clientWidth={width} bind:this={root} data-demo-data>
+<!-- The desktop density the other demos get from their shell, so the three read at one size. -->
+<div
+	class="parasol-desktop flex min-h-0 min-w-0 flex-1 flex-col"
+	data-parasol-density="desktop"
+	bind:clientWidth={width}
+	bind:this={root}
+	data-demo-data
+>
 	{#if started}
 		<ViewHost bind:this={host} {source} view={shown} {views} history="none">
 			{#snippet end()}

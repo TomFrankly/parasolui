@@ -12,21 +12,27 @@
 		<style>
 			%THEME_COLORS%
 		</style>
-		<!-- The page font (page.css), fetched beside the CSS so the first paint can use it. -->
-		<link rel="preload" href="../../packages/ui/assets/fonts/geist/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin />
+		<!-- The page's two font files (page.css), fetched beside the CSS so the first paint can use them. -->
+		<link rel="preload" href="./src/page/fonts/NebulaSans-Book.woff2" as="font" type="font/woff2" crossorigin />
+		<link rel="preload" href="./src/page/fonts/NebulaSans-Semibold.woff2" as="font" type="font/woff2" crossorigin />
 		<link rel="stylesheet" href="./src/page/page.css" />
 	</head>
 	<body>
 		<div class="lp">
-			<header class="lp-nav">
-				<a class="lp-mark" href="./">
-					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 18 0Z" /><path d="M12 3v1M12 12v7a2 2 0 0 0 4 0" /><path d="M8 12a4 9 0 0 1 4-8 4 9 0 0 1 4 8" /></svg>
-					Parasol UI
-				</a>
-				<a class="lp-navlink" href="%DEMO_URL%">Demo</a>
-				<a class="lp-navlink" href="%DOCS_URL%">Docs</a>
-				<a class="lp-btn lp-btn-sm" href="%REPO_URL%">GitHub</a>
-			</header>
+			<div class="lp-top">
+				<!-- Sticks to the top; turns to glass once the page scrolls (page.css). -->
+				<header class="lp-nav">
+					<a class="lp-mark" href="./">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 18 0Z" /><path d="M12 3v1M12 12v7a2 2 0 0 0 4 0" /><path d="M8 12a4 9 0 0 1 4-8 4 9 0 0 1 4 8" /></svg>
+						Parasol UI
+					</a>
+					<a class="lp-navlink" href="%DEMO_URL%">Demo</a>
+					<a class="lp-navlink" href="%DOCS_URL%">Docs</a>
+					<a class="lp-icon" href="%REPO_URL%" aria-label="Parasol UI on GitHub">
+						<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z" /></svg>
+					</a>
+				</header>
+			</div>
 			<main>
 				<section class="lp-hero">
 					<h1 elementtiming="headline">Build data-driven apps and sites fast.</h1>
@@ -56,8 +62,34 @@
 						</div>
 					</div>
 					<div class="lp-under">
-						<p class="lp-hint"><span class="lp-dot"></span>These are real apps built on the kit. Sort, switch layouts or open a row.</p>
-						<div class="lp-switch" id="hero-switch"></div>
+						<p class="lp-hint"><span class="lp-dot"></span>Three real apps built on the kit. Pick one, then sort, switch layouts or open a row.</p>
+						<!-- Static, so they paint with the page; main.ts makes them switch the demo above. -->
+						<div class="lp-demos" id="hero-switch" role="group" aria-label="Demo app">
+							<button type="button" class="lp-demo" data-demo="data" aria-pressed="true">
+								<picture class="lp-thumb">
+									<source media="(prefers-color-scheme: dark)" srcset="./hero/thumb-data-dark.webp 1x, ./hero/thumb-data-dark@2x.webp 2x" width="128" height="72" type="image/webp" />
+									<img src="./hero/thumb-data-light.webp" srcset="./hero/thumb-data-light.webp 1x, ./hero/thumb-data-light@2x.webp 2x" width="128" height="72" alt="" loading="lazy" decoding="async" />
+								</picture>
+								<span class="lp-demo-name">Database</span>
+								<span class="lp-demo-line">Tables, boards and galleries of 95 artworks</span>
+							</button>
+							<button type="button" class="lp-demo" data-demo="notes" aria-pressed="false">
+								<picture class="lp-thumb">
+									<source media="(prefers-color-scheme: dark)" srcset="./hero/thumb-notes-dark.webp 1x, ./hero/thumb-notes-dark@2x.webp 2x" width="128" height="72" type="image/webp" />
+									<img src="./hero/thumb-notes-light.webp" srcset="./hero/thumb-notes-light.webp 1x, ./hero/thumb-notes-light@2x.webp 2x" width="128" height="72" alt="" loading="lazy" decoding="async" />
+								</picture>
+								<span class="lp-demo-name">Notes</span>
+								<span class="lp-demo-line">A notes app on the block editor</span>
+							</button>
+							<button type="button" class="lp-demo" data-demo="helpdesk" aria-pressed="false">
+								<picture class="lp-thumb">
+									<source media="(prefers-color-scheme: dark)" srcset="./hero/thumb-helpdesk-dark.webp 1x, ./hero/thumb-helpdesk-dark@2x.webp 2x" width="128" height="72" type="image/webp" />
+									<img src="./hero/thumb-helpdesk-light.webp" srcset="./hero/thumb-helpdesk-light.webp 1x, ./hero/thumb-helpdesk-light@2x.webp 2x" width="128" height="72" alt="" loading="lazy" decoding="async" />
+								</picture>
+								<span class="lp-demo-name">Help desk</span>
+								<span class="lp-demo-line">A support inbox with a command bar</span>
+							</button>
+						</div>
 					</div>
 				</section>
 				<section class="lp-below">

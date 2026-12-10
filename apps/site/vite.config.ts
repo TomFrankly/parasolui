@@ -3,6 +3,7 @@ import { svelte } from '@sveltejs/vite-plugin-svelte'
 import tailwindcss from '@tailwindcss/vite'
 import { parasol } from '@parasolui/ui/vite'
 import { dark, light } from '@parasolui/tokens/native'
+import { themes as kitThemes } from '@parasolui/tokens/themes'
 import { fileURLToPath } from 'node:url'
 import { site } from './site.config.mjs'
 
@@ -13,7 +14,14 @@ import { site } from './site.config.mjs'
  */
 const colors = (t: typeof light) => `--lp-bg:${t.background};--lp-ink:${t.foregroundStrong};--lp-soft:${t.mutedForeground};--lp-line:${t.border};--lp-live:${t.successText}`
 const themes = `:root{${colors(light)}}:root.dark{${colors(dark)}}@media (scripting:none) and (prefers-color-scheme:dark){:root{${colors(dark)}}}`
-const fills: Record<string, string> = { ...site, THEME_COLORS: themes }
+/**
+ * The hero's still exists in Light and Dark only, picked by the computer's setting. Once the kit puts
+ * any other theme on the page (or the other of the two), the still is hidden and the frame shows the
+ * theme's background until the live app fades in over it.
+ */
+const others = kitThemes.filter((t) => t !== 'light' && t !== 'dark').map((t) => `.parasol-${t}`)
+const stills = `:root:is(${others.join(',')}) .lp-still{visibility:hidden}@media (prefers-color-scheme:dark){:root.light-mode .lp-still{visibility:hidden}}@media not (prefers-color-scheme:dark){:root.dark-mode .lp-still{visibility:hidden}}`
+const fills: Record<string, string> = { ...site, THEME_COLORS: themes + stills }
 
 /** Fills `%DEMO_URL%` and the like in the HTML from site.config.mjs, and `%THEME_COLORS%` from the kit's tokens. */
 const siteLinks = (): Plugin => ({

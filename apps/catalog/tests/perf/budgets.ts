@@ -172,15 +172,18 @@ export type SiteLoad = {
 	liveMs: number
 	/** Layout shift from navigation until 2 s after the live demo took over, every shift summed. */
 	shift: number
-	/** Everything fetched before the demo's first file is requested (HTML, page CSS, still, the page's script, the font), as sent. */
+	/** Everything fetched before the demo's first file is requested (HTML, page CSS, still, the demo cards' thumbnails, the page's script, its two font files), as sent. */
 	pageKB: number
 	/** The demo's JS and CSS, as sent (brotli). */
 	appKB: number
 }
 
 export const SITE_LOAD: Record<'desktop' | 'phone', SiteLoad> = {
-	/** A laptop measures 232 ms to the headline and LCP (the still), 1.7 s to live, no shift, 107 KB before the demo, 697 KB of demo code. */
-	desktop: { headlineMs: 450, fcpMs: 450, lcpMs: 500, liveMs: 3500, shift: 0.01, pageKB: 115, appKB: 720 },
-	/** A laptop measures 220 ms to the headline and LCP, 1.4 s to live, no shift, 86 KB before the demo, 681 KB of demo code. */
-	phone: { headlineMs: 450, fcpMs: 450, lcpMs: 500, liveMs: 3000, shift: 0.01, pageKB: 92, appKB: 705 },
+	/**
+	 * A laptop measures 268 ms to the headline and LCP (the still), 1.7 s to live, no shift, 179 KB before the demo, 701 KB
+	 * of demo code. Of the 179 KB, the page's two font files are 139 KB and the cards' thumbnails 3 KB.
+	 */
+	desktop: { headlineMs: 450, fcpMs: 450, lcpMs: 500, liveMs: 3500, shift: 0.01, pageKB: 186, appKB: 720 },
+	/** A laptop measures 272 ms to the headline and LCP, 1.4 s to live, no shift, 168 KB before the demo (fonts 139 KB, thumbnails 10 KB), 684 KB of demo code. */
+	phone: { headlineMs: 450, fcpMs: 450, lcpMs: 500, liveMs: 3000, shift: 0.01, pageKB: 175, appKB: 705 },
 }

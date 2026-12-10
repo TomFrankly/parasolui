@@ -4,3 +4,22 @@
 @import '@parasolui/views/styles/views.css';
 @import '@parasolui/editor/styles/editor.css';
 @source not './**/*.test.ts';
+
+/*
+ * The landing page's colors and shapes (page.css) from here on follow the kit's live theme, so a
+ * theme picked in a demo restyles the page as well. Until this file loads they are the kit's light
+ * and dark values, filled in at build time, which match these exactly in Light and Dark.
+ * `:root.dark` outranks the build-time dark rule; the shapes are 0 except in the shaped themes.
+ */
+:root,
+:root.dark {
+	--lp-bg: var(--background);
+	--lp-ink: var(--foreground-strong);
+	--lp-soft: var(--muted-foreground);
+	/* The kit's hairline (the same see-through line as the build-time value); --border is a solid gray. */
+	--lp-line: var(--parasol-edge-hair);
+	--lp-live: var(--success-text);
+	--lp-round: var(--parasol-shape-round);
+	--lp-ring: var(--parasol-shape-ring-sm);
+	--lp-drop: var(--parasol-shape-drop-sm);
+}

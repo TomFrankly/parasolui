@@ -1,0 +1,153 @@
+/*
+  Parasol UI landing page sections gallery: shared styles for every page in this folder.
+  The page font is Nebula Sans (fonts/, SIL OFL, see fonts/OFL.txt). Gallery chrome colors are the
+  kit's Light and Dark tokens (packages/tokens/generated/native.ts: background, foregroundStrong,
+  mutedForeground, subtleForeground, border).
+*/
+@font-face { font-family: "Nebula Sans"; font-weight: 400; font-style: normal; font-display: swap; src: url("fonts/NebulaSans-Book.woff2") format("woff2"); }
+@font-face { font-family: "Nebula Sans"; font-weight: 500; font-style: normal; font-display: swap; src: url("fonts/NebulaSans-Medium.woff2") format("woff2"); }
+@font-face { font-family: "Nebula Sans"; font-weight: 600; font-style: normal; font-display: swap; src: url("fonts/NebulaSans-Semibold.woff2") format("woff2"); }
+
+:root {
+  --font: "Nebula Sans", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --bg0: #ffffff; --bg1: #f6f6f6; --fg-strong: #161616; --fg: #2e2e2e; --muted: #4a4a4a; --subtle: #666666; --ui: #e2e2e2;
+  --raised: #ffffff; --chip: #ededed; --primary: #161616; --primary-fg: #ffffff;
+  --rec: #161616; --rec-fg: #ffffff; --alt: #447047;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg0: #1f1f1f; --bg1: #262626; --fg-strong: #fafafa; --fg: #e0e0e0; --muted: #c4c4c4; --subtle: #a2a2a2; --ui: #3a3a3a;
+    --raised: #2a2a2a; --chip: #353535; --primary: #fafafa; --primary-fg: #1f1f1f;
+    --rec: #fafafa; --rec-fg: #1f1f1f; --alt: #93c79a;
+  }
+}
+:root[data-theme="dark"] {
+  --bg0: #1f1f1f; --bg1: #262626; --fg-strong: #fafafa; --fg: #e0e0e0; --muted: #c4c4c4; --subtle: #a2a2a2; --ui: #3a3a3a;
+    --raised: #2a2a2a; --chip: #353535; --primary: #fafafa; --primary-fg: #1f1f1f;
+    --rec: #fafafa; --rec-fg: #1f1f1f; --alt: #93c79a;
+}
+
+* { box-sizing: border-box; }
+/* clip, not hidden: overflow hidden on body makes it the scroller and breaks the sticky bar */
+html, body { margin: 0; overflow-x: clip; }
+body { font-family: var(--font); background: var(--bg0); color: var(--fg); -webkit-font-smoothing: antialiased; }
+button { font: inherit; }
+
+/* ---------- Top bar: sticky, always one line (gallery.js fitBar turns switchers into dropdowns) ---------- */
+header.top {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; flex-wrap: nowrap; align-items: center; gap: 16px;
+  padding: 10px 24px; background: var(--bg0); border-bottom: 1px solid var(--ui);
+  white-space: nowrap; overflow: hidden;
+}
+.appname { font-size: 15px; font-weight: 600; margin: 0; color: var(--fg-strong); flex: 0 1 auto; min-width: 48px; overflow: hidden; text-overflow: ellipsis; }
+.bar-ctls { display: flex; align-items: center; gap: 14px; flex: 1 0 auto; }
+.ctl { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); flex-shrink: 0; }
+.ctl.end { margin-left: auto; }
+.bar-ctls.tight { gap: 8px; }
+.seg { display: inline-flex; border: 1px solid var(--ui); border-radius: 6px; padding: 2px; gap: 2px; flex-shrink: 0; }
+.seg button, .seg a {
+  border: 0; background: transparent; color: var(--muted); font-size: 12px; font-weight: 500; height: 24px;
+  padding: 0 10px; border-radius: 4px; cursor: pointer; text-decoration: none; white-space: nowrap;
+}
+.seg button:hover, .seg a:hover { color: var(--fg); }
+.seg button.on, .seg a.on { background: var(--chip); color: var(--fg-strong); }
+.seg button:focus-visible, .dd:focus-visible, .btn:focus-visible, .ddsearch:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+
+/* Dropdown trigger: FlyUI Select (rounded-lg border, h-7 at size sm, chevron), the same 30px as a switcher. */
+.dd {
+  display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 6px 0 10px; flex-shrink: 0;
+  border: 1px solid var(--ui); border-radius: 8px; background: transparent; color: var(--fg-strong);
+  font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap; max-width: 100%;
+}
+.dd:hover { background: color-mix(in srgb, var(--chip) 60%, transparent); }
+.dd[aria-expanded="true"] { background: var(--chip); }
+.ddlab { color: var(--muted); font-weight: 400; }
+.ddval { overflow: hidden; text-overflow: ellipsis; }
+.ddchev { width: 14px; height: 14px; flex-shrink: 0; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.row .dd { align-self: flex-start; }
+
+/* The open menu: FlyUI menu (raised, radius, padding, item with a check at the end). */
+.ddpop {
+  position: fixed; z-index: 100; display: flex; flex-direction: column; max-height: min(360px, 70vh); max-width: calc(100vw - 16px);
+  padding: 4px; border: 1px solid var(--ui); border-radius: 10px; background: var(--raised); color: var(--fg);
+  box-shadow: 0 10px 30px rgba(0,0,0,.28); font-size: 13px; outline: none;
+}
+.ddsearch { margin: 0 0 4px; height: 30px; padding: 0 8px; border: 1px solid var(--ui); border-radius: 6px; background: transparent; color: var(--fg); font: inherit; font-size: 13px; }
+.ddlist { overflow-y: auto; }
+.dditem { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 6px 8px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+.dditem.act { background: var(--chip); color: var(--fg-strong); }
+.dditem[aria-selected="true"] { font-weight: 500; color: var(--fg-strong); }
+.ddcheck { width: 14px; height: 14px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ddnone { padding: 6px 8px; color: var(--subtle); }
+
+.btn {
+  border: 1px solid var(--ui); background: transparent; color: var(--fg); font-size: 12px; font-weight: 500;
+  padding: 6px 12px; border-radius: 6px; cursor: pointer;
+}
+.btn:hover { background: var(--chip); }
+.btn.primary { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+
+/* ---------- Gallery tab ---------- */
+.intro { max-width: 820px; padding: 20px 24px 0; font-size: 14px; line-height: 1.55; }
+.intro h2 { font-size: 15px; margin: 0 0 6px; color: var(--fg-strong); }
+.intro p { margin: 0 0 8px; color: var(--muted); }
+.intro ol { margin: 6px 0 0; padding-left: 20px; color: var(--muted); }
+.intro ol b, .intro p b { color: var(--fg); }
+
+main.grid {
+  display: grid; grid-template-columns: repeat(var(--per-row, 2), minmax(0, 1fr));
+  gap: 32px 24px; padding: 24px 24px 64px;
+}
+.gcard { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ghead { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.gnum { font-family: var(--mono); font-size: 20px; color: var(--fg-strong); }
+.gname { font-size: 15px; font-weight: 600; color: var(--fg-strong); }
+.gnote { font-size: 13px; line-height: 1.45; color: var(--muted); margin: 0; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 999px; background: var(--chip); color: var(--fg); }
+.chip.rec { background: var(--rec); color: var(--rec-fg); }
+.chip.alt { background: var(--alt); color: var(--bg0); }
+.chip.cur { border: 1px solid var(--fg); background: transparent; }
+
+/* A preview's step switcher: ‹ Cycle · steps ›. While cycling, the playing step gets a dot. */
+.stepper { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.stepper .seg { min-width: 0; }
+.stepper .dd { min-width: 0; }
+.stepbtn {
+  width: 28px; height: 28px; flex-shrink: 0; display: inline-grid; place-items: center;
+  border: 1px solid var(--ui); border-radius: 6px; background: transparent; color: var(--fg); cursor: pointer; padding: 0;
+}
+.stepbtn:hover { background: var(--chip); }
+.stepbtn:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.stepbtn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.seg button.playing { box-shadow: inset 0 -2px 0 var(--fg-strong); color: var(--fg); }
+.custmain { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+
+/* ---------- Customizer tab ---------- */
+.cust { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 32px; padding: 24px; align-items: start; }
+.panel { display: flex; flex-direction: column; gap: 16px; max-width: 560px; }
+#controls { display: flex; flex-direction: column; gap: 18px; }
+.row { display: flex; flex-direction: column; gap: 6px; }
+.row label { font-size: 12px; font-weight: 500; color: var(--muted); }
+.row .seg { align-self: flex-start; }
+.rownote { margin: 0; font-size: 12px; line-height: 1.45; color: var(--subtle); }
+.matchline { font-size: 14px; }
+.matchline b { font-family: var(--mono); }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+pre.json { font-family: var(--mono); font-size: 12px; background: var(--bg1); border: 1px solid var(--ui); padding: 10px 12px; border-radius: 6px; white-space: pre-wrap; word-break: break-all; margin: 0; }
+
+[hidden] { display: none !important; }
+
+@media (max-width: 720px) {
+  header.top { padding: 10px 16px; }
+  main.grid { grid-template-columns: minmax(0, 1fr); padding: 16px 16px 48px; }
+  .intro { padding: 16px 16px 0; }
+  .cust { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+  .panel { max-width: 100%; }
+}
+.dd.icon { padding: 0 6px 0 8px; }
+.panel-pop { gap: 12px; padding: 12px; min-width: 220px; }
+.panel-pop .row label { font-size: 12px; color: var(--muted); }
+.ctl.end + .ctl.end { margin-left: 0; }
