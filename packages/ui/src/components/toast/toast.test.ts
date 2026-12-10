@@ -416,6 +416,36 @@ describe('<Toaster>', () => {
 		field.remove()
 	})
 
+	it('with hotkeysWithin, ⌘Z, ⌥T and F8 work only from inside that element', async () => {
+		const app = document.createElement('div')
+		const inside = document.createElement('button')
+		const outside = document.createElement('button')
+		app.append(inside)
+		document.body.append(app, outside)
+		try {
+			const t = createToaster({ clock })
+			const undo = vi.fn()
+			render(Toaster, { toaster: t, undoKey: true, os: 'mac', hotkeysWithin: app })
+			t.success('Note deleted', { action: { label: 'Undo', onClick: undo, undo: true } })
+			flushSync()
+			for (const key of [{ code: 'KeyZ', key: 'z', metaKey: true }, { code: 'KeyT', key: '†', altKey: true }, { key: 'F8', code: 'F8' }]) {
+				outside.focus()
+				await fireEvent.keyDown(outside, key)
+				expect(document.activeElement).toBe(outside)
+			}
+			expect(undo).not.toHaveBeenCalled()
+			inside.focus()
+			await fireEvent.keyDown(inside, { key: 'F8', code: 'F8' })
+			expect((document.activeElement as HTMLElement).matches('[data-toast-action]')).toBe(true)
+			inside.focus()
+			await fireEvent.keyDown(inside, { code: 'KeyZ', key: 'z', metaKey: true })
+			expect(undo).toHaveBeenCalledOnce()
+		} finally {
+			app.remove()
+			outside.remove()
+		}
+	})
+
 	it('a link in the description opens its page and closes the toast; update can clear it', async () => {
 		const t = createToaster({ clock })
 		const open = vi.fn()
