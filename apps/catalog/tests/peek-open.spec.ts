@@ -111,8 +111,11 @@ function cardsFrame(row: string): CardsFrame {
 	}
 }
 
-/** Frames sampled after a peek opens or closes: its ease and the layout after it are done well within them. */
-const FRAMES_TO_SETTLE = 40
+/** Frames in a row that look the same, with the pane shut or fully open, before the sampling stops. */
+const SETTLED_FRAMES = 20
+
+/** How fast the side peek's ease plays while the frames are sampled. */
+const EASE_RATE = 0.2
 
 /** How many times the cards' widths change from one frame to the next. */
 const reflows = (frames: CardsFrame[]) => frames.filter((f, i) => i > 0 && f.widths !== frames[i - 1].widths).length
@@ -132,6 +135,12 @@ for (const [name, { masonry, reduced }] of peekCases) {
 		await expect(page.getByTestId('page-editor')).toBeVisible()
 		await escape(page)
 		await expect(page.locator(SURFACE.side)).toHaveCount(0)
+		// The ease at a fifth of its speed, so a slow runner still draws frames in the middle of it.
+		if (!reduced) {
+			const cdp = await page.context().newCDPSession(page)
+			await cdp.send('Animation.enable')
+			await cdp.send('Animation.setPlaybackRate', { playbackRate: EASE_RATE })
+		}
 		// A card further down, which a reflow anchored on the top row would move.
 		const row = 'f9'
 		await expect(() => card(page, row).scrollIntoViewIfNeeded()).toPass()
@@ -145,7 +154,11 @@ for (const [name, { masonry, reduced }] of peekCases) {
 			await expect.poll(async () => (await sampler.read()).length, 'a frame before the act').toBeGreaterThan(0)
 			const start = (await sampler.read()).length
 			await act()
-			await expect.poll(async () => (await sampler.read()).length - start, `frames as the side peek ${phase}`).toBeGreaterThan(FRAMES_TO_SETTLE)
+			const settled = (samples: { value: CardsFrame }[]) => {
+				const tail = samples.slice(start).slice(-SETTLED_FRAMES).map((f) => JSON.stringify(f.value))
+				return tail.length === SETTLED_FRAMES && tail.every((f) => f === tail[0]) && JSON.stringify(samples[start - 1].value) !== tail[0]
+			}
+			await expect.poll(async () => settled(await sampler.read()), { message: `the side peek ${phase} and the cards settle`, timeout: 10_000 }).toBe(true)
 			const frames = (await sampler.stop()).map((f) => f.value)
 			const rooms = new Set(frames.map((f) => f.room))
 			if (reduced) expect(rooms.size, `the side peek ${phase} at once`).toBe(2)
