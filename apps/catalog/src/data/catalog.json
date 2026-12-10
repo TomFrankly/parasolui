@@ -4545,6 +4545,16 @@
 			"origin": "Parasol UI"
 		},
 		{
+			"id": "part:font-css",
+			"kind": "part",
+			"name": "font.css",
+			"group": "Styles and tokens",
+			"summary": "The kit's text font (Geist) on its own: its `@font-face` rules and files. `parasol.css` loads it; import it first where a page's own text should be in the kit's font before the kit's stylesheet loads (a landing page). Both name the same files, so each downloads once.",
+			"import": "@parasolui/ui/styles/font.css",
+			"also": [],
+			"origin": "Parasol UI"
+		},
+		{
 			"id": "part:printpage",
 			"kind": "part",
 			"name": "printPage",

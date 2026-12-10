@@ -1,0 +1,37 @@
+/* The root pages until the kit's landing page exists: the kit's tokens, and nothing of their own. */
+@import '@parasolui/tokens/base.css';
+@import '@parasolui/tokens/themes/dark.css';
+
+body {
+	margin: 0;
+	font-family: var(--font-family), sans-serif;
+	font-size: var(--parasol-type-body);
+	-webkit-font-smoothing: antialiased;
+	background: var(--background);
+	color: var(--foreground);
+}
+main {
+	/* A line of text a reader can follow. */
+	max-width: 65ch;
+	margin: 0 auto;
+	padding: var(--parasol-space-12) var(--parasol-space-6);
+}
+h1 {
+	font-size: var(--parasol-type-heading);
+	margin: 0 0 var(--parasol-space-2);
+}
+p {
+	margin: 0 0 var(--parasol-space-4);
+	color: var(--muted-foreground);
+}
+ul {
+	display: flex;
+	flex-direction: column;
+	gap: var(--parasol-space-2);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+a {
+	color: var(--primary-text);
+}

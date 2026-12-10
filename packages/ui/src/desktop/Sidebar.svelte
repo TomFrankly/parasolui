@@ -17,7 +17,7 @@
 
   Open, its end edge resizes it (`resizable`, on by default): drag it, or focus it and use ← →
   (Shift: 48px), Home / End; a double-click resets to 13rem. `id` remembers the width across
-  visits. Inside a DockPane or SplitPane the pane sets the width, so the sidebar has no edge of its own.
+  visits (not in an `embedded` DesktopShell). Inside a DockPane or SplitPane the pane sets the width, so the sidebar has no edge of its own.
 
     <Sidebar title="Links" bind:mode>
       <SidebarSection label="Library">
@@ -49,6 +49,7 @@
 	import { clampSize, keySize, maxSize, type SplitLimits } from './splitPane'
 	import { bindingKeys, inField, matchesKey } from '../actions'
 	import { isMacOs } from '../shortcut-keys'
+	import { shellRemembers } from './shell-remember'
 
 	let {
 		mode = $bindable('open'),
@@ -98,7 +99,7 @@
 		width?: number
 		minWidth?: number
 		maxWidth?: number
-		/** Remembers the width across visits (localStorage). */
+		/** Remembers the width across visits (localStorage), unless its DesktopShell is `embedded`. */
 		id?: string
 		/** Shortcuts that hide and show it from anywhere in the window (`Mod+\\`, as the ActionRegistry writes them). */
 		keys?: string[]
@@ -107,7 +108,8 @@
 	} = $props()
 
 	// The width, remembered by `id`.
-	const storeKey = $derived(id ? `parasol-sidebar:${id}:width` : null)
+	const remembers = shellRemembers()
+	const storeKey = $derived(id && remembers() ? `parasol-sidebar:${id}:width` : null)
 	$effect.pre(() => {
 		if (!storeKey) return
 		try {

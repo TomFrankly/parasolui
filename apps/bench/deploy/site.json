@@ -1,0 +1,12 @@
+{
+	"$comment": "Where Parasol Bench is deployed. Moving it to another host or path is a change here only; see docs/deploy-static-app.md.",
+	"worker": "parasol-bench",
+	"host": "parasolui.thomasjfrank.com",
+	"base": "/demo/",
+	"repo": "https://github.com/TomFrankly/parasolui",
+	"data": {
+		"bucket": "parasol-bench-data",
+		"host": "data.parasolui.thomasjfrank.com",
+		"dataset": "bench-v2"
+	}
+}

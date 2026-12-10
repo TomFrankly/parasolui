@@ -24,6 +24,16 @@ npm run dev -w bench
 
 It opens on http://localhost:5870. `npm test -w bench` runs its tests.
 
+`BENCH_BASE` sets the path the app is served under (`BENCH_BASE=/demo/`); unset, the build works
+from any folder.
+
+## Deploy
+
+The bench is deployed to Cloudflare from `deploy/`: the app as static assets under the path in
+`deploy/site.json`, its data on R2 on a host of its own. `deploy/upload-data.mjs` uploads a dataset
+version once; `.github/workflows/deploy-bench.yml` deploys the app on a merge to `main`, after
+approval. [Deploy a static app](../../docs/deploy-static-app.md) has the whole recipe.
+
 ## The data
 
 None of the data is in the repo. The app reads it from `BENCH_DATA_URL`:

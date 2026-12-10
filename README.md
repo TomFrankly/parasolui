@@ -66,6 +66,9 @@ export default defineConfig({ plugins: [svelte(), tailwindcss(), parasol({ icons
 </DesktopShell>
 ```
 
+To put it on the web as static files, with its data on a host of its own, see
+[Deploy a static app](docs/deploy-static-app.md).
+
 ## Design rules
 
 [docs/design-rules.md](docs/design-rules.md) lists the numbered rules, with a page for each in
