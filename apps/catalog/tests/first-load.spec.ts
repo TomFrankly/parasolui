@@ -8,22 +8,31 @@
  * The data is BENCH_DATA_URL's folder (relative to the repo), or apps/bench/fixture when it's unset,
  * as in CI. A dataset is known by its manifest's `version`; one without budgets is measured and
  * printed, not checked. FIRST_LOAD_RUNS sets the measured runs (median; default 3).
+ *
+ * FIRST_LOAD_URL measures a deployed bench instead (its address, like https://example.com/demo/):
+ * nothing is built or served, the data is whatever that app fetches, and the network between here
+ * and the host adds to the throttled one.
  */
 import { expect, test, type Browser } from '@playwright/test'
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { FIRST_LOAD, type FirstLoad } from './perf/budgets'
-import { REPO, SLOW, buildApp, fetched, kb, median, ms, removeBuild, report, resources, serve, settler, throttle } from './perf/first-load'
+import { REPO, SLOW, buildApp, fetched, kb, median, ms, removeBuild, report, resources, serve, settler, sizer, throttle } from './perf/first-load'
 
+const LIVE = process.env.FIRST_LOAD_URL?.trim()
 const given = process.env.BENCH_DATA_URL?.trim()
-const remote = !!given && /^https?:\/\//i.test(given)
-const DATA = remote ? '' : resolve(REPO, given || 'apps/bench/fixture')
+const remote = !LIVE && !!given && /^https?:\/\//i.test(given)
+const DATA = LIVE || remote ? '' : resolve(REPO, given || 'apps/bench/fixture')
 const RUNS = Number(process.env.FIRST_LOAD_RUNS ?? 3)
 /** No request in flight and no long task for this long: the page has settled. */
 const QUIET_MS = 2000
 
 const isJs = (path: string) => path.endsWith('.js')
-const isData = (path: string) => path.startsWith('/data/') && /\.(nd)?json$/.test(path)
+/** Data is the JSON in the folder the app fetched its manifest from, on whatever host. */
+const dataIn = (manifest: string) => {
+	const folder = manifest.slice(0, manifest.lastIndexOf('/') + 1)
+	return (path: string, url: string) => !!manifest && url.startsWith(folder) && /\.(nd)?json$/.test(path)
+}
 
 /** Runs in the page before its own scripts: when the first rows paint, when ↓ is answered, and every long task. */
 function probe() {
@@ -55,14 +64,16 @@ function probe() {
 	)
 }
 
-type Run = { firstRows: number; keyAnswered: number; keyDelay: number; longest: number; longTasks: number; js: ReturnType<typeof fetched>; data: ReturnType<typeof fetched> }
+type Run = { firstRows: number; keyAnswered: number; keyDelay: number; longest: number; longTasks: number; js: ReturnType<typeof fetched>; data: ReturnType<typeof fetched>; manifest: string }
 
 async function visit(browser: Browser, url: string, slow: boolean): Promise<Run> {
 	const context = await browser.newContext({ viewport: { width: 1280, height: 800 } })
 	const page = await context.newPage()
 	try {
 		await page.addInitScript(probe)
-		const settle = settler(await throttle(page, slow))
+		const cdp = await throttle(page, slow)
+		const settle = settler(cdp)
+		const sized = sizer(cdp)
 		await page.goto(url)
 		await page.waitForFunction(() => (window as any).__load.firstRows > 0, null, { timeout: 120_000 })
 		await page.keyboard.press('ArrowDown')
@@ -70,15 +81,17 @@ async function visit(browser: Browser, url: string, slow: boolean): Promise<Run>
 		// Long tasks until the page settles.
 		await settle(page, QUIET_MS)
 		const at = await page.evaluate(() => (window as any).__load)
-		const entries = await resources(page)
+		const entries = sized(await resources(page))
+		const manifest = entries.find((e) => new URL(e.name).pathname.endsWith('/manifest.json'))?.name ?? ''
 		return {
+			manifest,
 			firstRows: at.firstRows,
 			keyAnswered: at.keyAnswered,
 			keyDelay: at.keyAnswered - at.keySent,
 			longest: at.longest,
 			longTasks: at.longTasks,
 			js: fetched(entries, isJs, at.firstRows),
-			data: fetched(entries, isData, at.firstRows),
+			data: fetched(entries, dataIn(manifest), at.firstRows),
 		}
 	} finally {
 		await context.close()
@@ -87,14 +100,17 @@ async function visit(browser: Browser, url: string, slow: boolean): Promise<Run>
 
 test.describe('the bench’s first load', () => {
 	test.describe.configure({ timeout: 20 * 60_000 })
-	test.skip(remote, 'BENCH_DATA_URL is an address; this spec serves a folder itself')
+	test.skip(remote, 'BENCH_DATA_URL is an address: set FIRST_LOAD_URL to the app that reads it, or BENCH_DATA_URL to a folder')
 
 	let dist = ''
 	let server: Awaited<ReturnType<typeof serve>> | undefined
+	let url = LIVE ?? ''
 	test.beforeAll(async () => {
+		if (LIVE) return
 		test.setTimeout(5 * 60_000)
 		dist = await buildApp(join(REPO, 'apps/bench'))
 		server = await serve(dist, DATA)
+		url = server.url
 	})
 	test.afterAll(async () => {
 		await server?.close()
@@ -102,14 +118,19 @@ test.describe('the bench’s first load', () => {
 	})
 
 	test('on a slow network and CPU, first rows, the first key press, bytes and long tasks stay within budget', async ({ browser }) => {
-		const manifest = join(DATA, 'manifest.json')
-		expect(existsSync(manifest), `${manifest} (BENCH_DATA_URL)`).toBe(true)
-		const dataset = String(JSON.parse(readFileSync(manifest, 'utf8')).version)
-
-		// Unthrottled, not measured: the server compresses each file once, here.
-		await visit(browser, server!.url, false)
+		// Unthrottled, not measured: the server compresses each file once, here (a host's edge caches them).
+		const warm = await visit(browser, url, false)
+		let dataset: string
+		if (LIVE) {
+			expect(warm.manifest, `the app at ${LIVE} fetched no manifest.json`).not.toBe('')
+			dataset = String((await (await fetch(warm.manifest)).json()).version)
+		} else {
+			const manifest = join(DATA, 'manifest.json')
+			expect(existsSync(manifest), `${manifest} (BENCH_DATA_URL)`).toBe(true)
+			dataset = String(JSON.parse(readFileSync(manifest, 'utf8')).version)
+		}
 		const runs: Run[] = []
-		for (let i = 0; i < RUNS; i++) runs.push(await visit(browser, server!.url, true))
+		for (let i = 0; i < RUNS; i++) runs.push(await visit(browser, url, true))
 
 		const m = (f: (r: Run) => number) => median(runs.map(f))
 		const got: FirstLoad = {
@@ -121,10 +142,10 @@ test.describe('the bench’s first load', () => {
 		}
 		const budget = FIRST_LOAD[dataset]
 		const each = (f: (r: Run) => number) => `runs: ${runs.map((r) => ms(f(r))).join(', ')}`
-		const files = (f: ReturnType<typeof fetched>) => `${f.files} files, ${kb(f.raw)} unpacked`
+		const files = (f: ReturnType<typeof fetched>) => `${f.files} files, ${kb(f.raw)} unpacked${f.withHeaders ? `; ${f.withHeaders} from another host counted with their response headers` : ''}`
 		const limit = (n: number | undefined, as: (n: number) => string) => (n === undefined ? '–' : as(n))
 		report(
-			`Bench first load: ${dataset}, ${SLOW.downMbps} Mbps, ${SLOW.rttMs} ms RTT, CPU ${SLOW.cpu}x slower (median of ${RUNS})`,
+			`Bench first load${LIVE ? ` at ${LIVE}` : ''}: ${dataset}, ${SLOW.downMbps} Mbps, ${SLOW.rttMs} ms RTT, CPU ${SLOW.cpu}x slower (median of ${RUNS})`,
 			['Measure', 'Median', 'Budget', 'Detail'],
 			[
 				['First rows', ms(got.firstRowsMs), limit(budget?.firstRowsMs, ms), each((r) => r.firstRows)],

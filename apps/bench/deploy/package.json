@@ -1,0 +1,22 @@
+{
+	"name": "parasol-bench-deploy",
+	"private": true,
+	"description": "Deploys Parasol Bench to Cloudflare: the app as static assets, its data on R2. Not a workspace, so the repo's own install doesn't fetch Wrangler.",
+	"type": "module",
+	"scripts": {
+		"build": "node build.mjs",
+		"deploy": "node build.mjs && wrangler deploy --config out/wrangler.json",
+		"setup": "node setup.mjs",
+		"upload": "node upload-data.mjs"
+	},
+	"devDependencies": {
+		"wrangler": "4.170.0"
+	},
+	"engines": {
+		"node": ">=24"
+	},
+	"overrides": {
+		"form-data": "4.0.6",
+		"ws": "8.23.1"
+	}
+}
