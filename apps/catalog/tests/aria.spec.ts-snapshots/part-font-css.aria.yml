@@ -1,0 +1,6 @@
+- main:
+  - paragraph: Plan the quarter in one place
+  - paragraph: Geist, upright and italic, from one variable file each.
+  - paragraph: A landing page imports it first, so its headline paints in the kit's font before the rest of the kit loads. parasol.css loads the same files, so each downloads once.
+  - code: /* src/page.css */ @import '@parasolui/ui/styles/font.css'; @import 'tailwindcss'; @import '@parasolui/ui/styles/parasol.css';
+  - button "Copy the code"
