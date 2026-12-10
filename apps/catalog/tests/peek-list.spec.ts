@@ -112,11 +112,12 @@ test('the arrows in the list say which row they reach (aria-activedescendant), a
 })
 
 test.describe('the keys stay in the view as the list takes the table’s place', () => {
-	// Slowed 4×, too: the list's code and the side peek's page arrive in either order.
+	// Slowed 4×, too, so the list's code and the side peek's page can arrive in either order.
 	for (const [how, slowed] of [['⌘↵', 1], ['the Open button', 1], ['⌘↵', CPU_SLOWED], ['the Open button', CPU_SLOWED]] as const) {
 		test(`opened with ${how}${slowed > 1 ? `, CPU ${slowed}× slower` : ''}, ↓ steps the open row`, async ({ page }) => {
-			if (slowed > 1) await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: slowed })
 			await features(page)
+			// Slowed once the page is up: the open is what races, and a slowed first load outlasts the waits.
+			if (slowed > 1) await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: slowed })
 			const title = page.locator(`${TABLE} [data-cell][data-row="f3"]:has([data-testid="open-row"])`)
 			if (how === '⌘↵') {
 				await title.click()
