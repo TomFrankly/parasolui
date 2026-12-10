@@ -11,7 +11,7 @@
 	import type { SlashItem } from '../core/extension'
 	import type { MentionHit } from '../core/services'
 	import type { SlashState } from '../extensions/menus'
-	import { clamp, floating } from './floating'
+	import { clamp, fixedAt, floating, windowArea } from './floating'
 
 	let {
 		slash,
@@ -64,9 +64,11 @@
 	})
 	const style = $derived.by(() => {
 		if (!slash) return ''
+		// Below the caret, above it when there's no room; inside the window and the shell around it.
+		const area = windowArea(near)
 		const below = slash.box.bottom + 6
-		const top = below + menuHeight > window.innerHeight - 8 ? Math.max(8, slash.box.top - menuHeight - 6) : below
-		return `left:${Math.round(clamp(slash.box.left, 8, window.innerWidth - (slash.kind === 'mention' ? 296 : 232)))}px;top:${Math.round(top)}px`
+		const top = below + menuHeight > area.bottom - 8 ? Math.max(area.top + 8, slash.box.top - menuHeight - 6) : below
+		return fixedAt(near, clamp(slash.box.left, area.left + 8, area.right - (slash.kind === 'mention' ? 296 : 232)), top)
 	})
 </script>
 

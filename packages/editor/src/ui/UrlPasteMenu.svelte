@@ -13,16 +13,18 @@
 	import { menuActionTextClass, menuItemClass, menuLabelClass, menuSurfaceClass } from '@parasolui/ui/overlay'
 	import type { UrlMenuState } from '../extensions/menus'
 	import { highlightUrlForm, pickUrlForm, URL_FORMS } from '../extensions/paste'
-	import { clamp, floating } from './floating'
+	import { clamp, fixedAt, floating, windowArea } from './floating'
 
 	let { url, view, near }: { url: UrlMenuState | null; view: EditorView; near: HTMLElement } = $props()
 
 	let menuHeight = $state(0)
 	const style = $derived.by(() => {
 		if (!url) return ''
+		// Below the caret, above it when there's no room; inside the window and the shell around it.
+		const area = windowArea(near)
 		const below = url.box.bottom + 6
-		const top = below + menuHeight > window.innerHeight - 8 ? Math.max(8, url.box.top - menuHeight - 6) : below
-		return `left:${Math.round(clamp(url.box.left, 8, window.innerWidth - 200))}px;top:${Math.round(top)}px`
+		const top = below + menuHeight > area.bottom - 8 ? Math.max(area.top + 8, url.box.top - menuHeight - 6) : below
+		return fixedAt(near, clamp(url.box.left, area.left + 8, area.right - 200), top)
 	})
 </script>
 

@@ -14,7 +14,7 @@
 	import { runtimeOf } from '../core/runtime'
 	import { connectEmojiMenu, insertEmoji, type EmojiMenuState } from '../extensions/emoji'
 	import { kitEmoji, preloadKitEmoji, type EmojiHit } from './emoji-ui'
-	import { clamp, floating } from './floating'
+	import { clamp, fixedAt, floating, windowArea } from './floating'
 
 	let { view }: { /** The editor. */ view: EditorView } = $props()
 
@@ -94,9 +94,11 @@
 
 	const style = $derived.by(() => {
 		if (!open) return ''
+		// Below the caret, above it when there's no room; inside the window and the shell around it.
+		const area = windowArea(view.dom)
 		const below = open.box.bottom + 6
-		const top = below + menuHeight > window.innerHeight - 8 ? Math.max(8, open.box.top - menuHeight - 6) : below
-		return `left:${Math.round(clamp(open.box.left, 8, window.innerWidth - 264))}px;top:${Math.round(top)}px`
+		const top = below + menuHeight > area.bottom - 8 ? Math.max(area.top + 8, open.box.top - menuHeight - 6) : below
+		return fixedAt(view.dom, clamp(open.box.left, area.left + 8, area.right - 264), top)
 	})
 </script>
 
