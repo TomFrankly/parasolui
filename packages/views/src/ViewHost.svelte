@@ -580,6 +580,20 @@
 	let ownWidth = $state(0)
 	let areaWidth = $state(0)
 	let frozen = $state<number | null>(null)
+	let own = $state<HTMLElement>()
+	// Focus in the table goes to the list as it takes over: the table turns inert, which drops focus to
+	// the page's body, where the side peek's page would take it and the arrows would stop stepping rows.
+	let handFocus = false
+	$effect.pre(() => {
+		if (listed) untrack(() => (handFocus ||= !!own?.contains(document.activeElement)))
+		else handFocus = false
+	})
+	$effect(() => {
+		const r = vm.root
+		if (!listed || !handFocus || !r?.isConnected || own?.contains(r)) return
+		handFocus = false
+		r.focus({ preventScroll: true })
+	})
 	$effect.pre(() => {
 		if (listed) frozen ??= untrack(() => ownWidth) || null
 		else if (frozen !== null && areaWidth >= frozen) frozen = null
@@ -1071,7 +1085,7 @@
 						</EmptyState>
 					</div>
 				{:else if firstLoad || skeleton.current}<LayoutSkeleton {vm} shown={skeleton.current} />{:else if empty && !vm.source.rows.length && !vm.empty}<div class="dv-empty-state" data-testid="view-empty">{@render empty()}</div>{:else}{#key vm}<div class="dv-layouts" class:listed bind:clientWidth={areaWidth}>
-						<div class="dv-own" class:behind={listed} style:width={frozen === null ? undefined : `${frozen}px`} inert={listed} aria-hidden={listed || undefined} bind:clientWidth={ownWidth}><Layout {vm} /></div>
+						<div class="dv-own" class:behind={listed} bind:this={own} style:width={frozen === null ? undefined : `${frozen}px`} inert={listed} aria-hidden={listed || undefined} bind:clientWidth={ownWidth}><Layout {vm} /></div>
 						{#if listed}<Listed {vm} />{/if}
 					</div>{/key}{/if}
 				{#if failed && vm.source.rows.length}<ErrorLine error={failed} onretry={retry} />{:else if busy}<SlowLine slow={isSlow} />{/if}

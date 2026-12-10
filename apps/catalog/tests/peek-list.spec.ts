@@ -21,6 +21,12 @@ async function paged(page: Page) {
 	await expect(page.locator(`${TABLE} [data-row-id]:not([data-testid="pending-row"])`).first()).toBeVisible()
 }
 
+/** 20,000 in-memory rows whose names wrap onto one to three lines, so the rows' heights differ. */
+async function wrapped(page: Page) {
+	await page.goto('/#/perf?rows=20000&kind=table&wrap=1')
+	await expect(page.locator(`${TABLE} [data-row-id]`).first()).toBeVisible()
+}
+
 /** Where a row and the table's scroller are: the row's top on the screen, and the scroll offsets. */
 const placeOf = (page: Page, id: string) =>
 	page.evaluate(
@@ -62,6 +68,10 @@ test.describe('closing the side peek gives the table back where it was', () => {
 		await features(page)
 		await openAndClose(page, 300)
 	})
+	test('in-memory, rows of mixed heights, deep', async ({ page }) => {
+		await wrapped(page)
+		await openAndClose(page, 600_000)
+	})
 	test('server-paged, near the top', async ({ page }) => {
 		await paged(page)
 		await openAndClose(page, 0)
@@ -97,4 +107,42 @@ test('the arrows in the list say which row they reach (aria-activedescendant), a
 		await expect(row).toHaveAttribute('data-row-id', id)
 		await expect(row).toHaveAttribute('aria-selected', 'true')
 	}
+})
+
+test.describe('the keys stay in the view as the list takes the table’s place', () => {
+	for (const how of ['⌘↵', 'the Open button'] as const) {
+		test(`opened with ${how}, ↓ steps the open row`, async ({ page }) => {
+			await features(page)
+			const title = page.locator(`${TABLE} [data-cell][data-row="f3"]:has([data-testid="open-row"])`)
+			if (how === '⌘↵') {
+				await title.click()
+				await page.keyboard.press('Escape')
+				await page.keyboard.press('ControlOrMeta+Enter')
+			} else {
+				await title.hover()
+				await title.getByTestId('open-row').click()
+			}
+			const list = page.getByTestId('list')
+			await expect(list).toBeFocused()
+			const order = await list.getByTestId('list-item').evaluateAll((items) => items.map((el) => el.getAttribute('data-row-id')))
+			const from = order.indexOf('f3')
+			await page.keyboard.press('ArrowDown')
+			await page.keyboard.press('ArrowDown')
+			await expect(list.locator('[data-testid="list-item"][aria-selected="true"]')).toHaveAttribute('data-row-id', order[from + 2]!)
+			await expect(list).toBeFocused()
+		})
+	}
+})
+
+test('a click on a list row names it to a screen reader (aria-activedescendant)', async ({ page }) => {
+	await page.goto('/#/views')
+	await page.evaluate(() => localStorage.removeItem('parasol-catalog:views'))
+	await page.reload()
+	await page.locator('.parasol-desktop').getByText('Feature list', { exact: true }).first().click()
+	const list = page.getByTestId('list')
+	const row = list.getByTestId('list-item').nth(2)
+	await row.click()
+	const id = await row.getAttribute('id')
+	expect(id).toBeTruthy()
+	await expect(list).toHaveAttribute('aria-activedescendant', id!)
 })

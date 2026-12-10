@@ -167,12 +167,11 @@
 	})
 	/** A row's element id, for the list's aria-activedescendant. */
 	const itemDomId = (id: string) => `dv-item-${id}`
-	// Focus stays on the list (a grid) as the arrows move the selection: it names the selected row
-	// the keys are on, once that row is drawn, so a screen reader reads each row as it's reached.
+	// Focus stays on the list (a grid) as the arrows and clicks move the selection: it names the row
+	// the keys are on (selected, else open), once that row is drawn, so a screen reader reads each row as it's reached.
 	let active = $state<string | undefined>()
 	$effect(() => {
-		const { rows, rowAnchor } = vm.sel
-		const id = rowAnchor && rows.includes(rowAnchor) ? rowAnchor : rows.at(-1)
+		const id = vm.cursor
 		void win.range
 		void tick().then(() => (active = id && root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`) ? itemDomId(id) : undefined))
 	})
