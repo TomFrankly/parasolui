@@ -46,7 +46,7 @@
 <div class="flex flex-col gap-2">
 	<div class="frame flex h-72 flex-col" bind:this={frame} onscrollcapture={count}>
 		<ListSearch bind:value={query} {list} listId={LIST_ID} activeIndex={index} placeholder="Search by sender or subject" label="Search messages" shortcut={null} />
-		<ListPane bind:this={list} items={shown} key={(m) => m.id} bind:selected label="Messages" listId={LIST_ID} autoSelect {query} onopen={(m) => (opened = `${m.from}: ${m.subject}`)}>
+		<ListPane bind:this={list} items={shown} key={(m) => m.id} bind:selected label="Messages" listId={LIST_ID} autoSelect {query} onopen={(m, via) => (opened = `${m.from}: ${m.subject}, by ${via === 'key' ? '↵' : 'a click'}`)}>
 			{#snippet row(m)}
 				<ListRow title={m.from} meta={m.date}>
 					{#snippet sub()}
@@ -61,7 +61,7 @@
 		</ListPane>
 	</div>
 	<p class="caption">
-		{shown.length} messages, {drawn} rows in the page. Click the list, then press ↑ ↓, Page Down, Home and End: the next row always peeks. ↵ opens a row{opened ? ` (last opened: ${opened})` : ''}.
+		{shown.length} messages, {drawn} rows in the page. Click the list, then press ↑ ↓, Page Down, Home and End: the next row always peeks. ↵ or a click opens a row{opened ? ` (last opened: ${opened})` : ''}.
 	</p>
 </div>
 

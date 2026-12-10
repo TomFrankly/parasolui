@@ -1,4 +1,5 @@
 // BENCH_DATA_URL is an address the app fetches from, or a folder the dev server serves at /data.
+// BENCH_BASE is the path the app is served under (`/demo/`); unset, the build works from any folder.
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, normalize, resolve, sep } from 'node:path'
@@ -27,6 +28,24 @@ export function benchData(env = process.env) {
 	// A relative folder is from where npm was run (INIT_CWD), not the app's folder npm runs Vite in.
 	const dir = given ? resolve(env.INIT_CWD ?? process.cwd(), given.replace(/^~(?=$|\/)/, homedir())) : DEFAULT_DIR
 	return { dir }
+}
+
+/**
+ * The path the app is served under: `./` (unset) makes a build that works from any folder, a path
+ * (`/demo/`) one that works at any address under it. Always ends in `/`.
+ */
+export function benchBase(env = process.env) {
+	const given = env.BENCH_BASE?.trim()
+	if (!given || given === '.' || given === './') return './'
+	if (!given.startsWith('/') || /[?#\\]|\/\.{1,2}(\/|$)/.test(given)) throw new Error(`BENCH_BASE must be a path starting with /, like /demo/ (got ${given})`)
+	return given.endsWith('/') ? given : `${given}/`
+}
+
+/** Where the app fetches its data: BENCH_DATA_URL's address, else the folder served at `data` beside the app. */
+export function dataAddress(env = process.env) {
+	const where = benchData(env)
+	const base = benchBase(env)
+	return where.url ?? `${base}data`
 }
 
 export function checkFolder(dir) {
@@ -101,15 +120,16 @@ export function serveFolder(dir) {
 	}
 }
 
-export function benchDataPlugin() {
-	const where = benchData()
+export function benchDataPlugin(env = process.env) {
+	const where = benchData(env)
+	const base = benchBase(env)
 	const serve = (server) => {
 		if (!where.dir) return
-		server.middlewares.use('/data', serveFolder(where.dir))
+		server.middlewares.use(base === './' ? '/data' : `${base}data`, serveFolder(where.dir))
 	}
 	return {
 		name: 'parasol-bench-data',
-		config: () => ({ define: { __BENCH_DATA__: JSON.stringify(where.url ?? './data') } }),
+		config: () => ({ base, define: { __BENCH_DATA__: JSON.stringify(dataAddress(env)) } }),
 		configureServer(server) {
 			serve(server)
 			if (where.dir) {

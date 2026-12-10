@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render } from '@testing-library/svelte'
 import { createRawSnippet, flushSync, tick } from 'svelte'
 import DesktopShell from './DesktopShell.svelte'
+import RememberFixture from './ShellRememberFixture.test.svelte'
 
 const html = (h: string) => createRawSnippet(() => ({ render: () => h }))
 const frame = () => new Promise((r) => requestAnimationFrame(() => r(null)))
@@ -82,5 +83,39 @@ describe('DesktopShell landmarks', () => {
 		await frame()
 		flushSync()
 		expect(layer().hasAttribute('role')).toBe(false)
+	})
+
+	it('adds no main landmark and no skip link when embedded, even with nothing of its own inside', () => {
+		render(DesktopShell, { embedded: true, children: html('<p>page</p>') })
+		flushSync()
+		expect(area().hasAttribute('role')).toBe(false)
+		expect(skipLink()).toBeNull()
+	})
+})
+
+describe('DesktopShell remember', () => {
+	const sidebarWidth = () => document.querySelector<HTMLElement>('.parasol-sidebar')?.style.getPropertyValue('--parasol-sidebar-w')
+	const stored = () => Object.keys(localStorage).filter((k) => k.includes('fixture')).sort()
+	afterEach(() => localStorage.clear())
+
+	it('lets a Sidebar and a DockPane keep their layout by id', () => {
+		localStorage.setItem('parasol-sidebar:fixture:width', '300')
+		render(RememberFixture)
+		flushSync()
+		expect(sidebarWidth()).toBe('300px')
+		expect(stored()).toEqual(['parasol-sidebar:fixture:width', 'parasol:dock:fixture'])
+	})
+	it('keeps nothing when embedded', () => {
+		localStorage.setItem('parasol-sidebar:fixture:width', '300')
+		render(RememberFixture, { embedded: true })
+		flushSync()
+		expect(stored()).toEqual(['parasol-sidebar:fixture:width'])
+		// Nor reads what a full-window copy of the app saved.
+		expect(sidebarWidth()).toBe('240px')
+	})
+	it('keeps it when embedded and asked to remember', () => {
+		render(RememberFixture, { embedded: true, remember: true })
+		flushSync()
+		expect(stored()).toEqual(['parasol-sidebar:fixture:width', 'parasol:dock:fixture'])
 	})
 })

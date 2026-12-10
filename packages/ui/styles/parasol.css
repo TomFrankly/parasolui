@@ -1,7 +1,7 @@
 /*
   Everything an app on the kit needs, in the order it has to load: tokens (colour, size, type,
   density, the categorical hues, effects), then the kit's [data-slot] rules, the floating motion (motion.css), scrollbars, the app
-  base with the one focus ring, the print rules, and the text font. An app's stylesheet is two lines:
+  base with the one focus ring, the print rules, and the text font (font.css, also its own entry). An app's stylesheet is two lines:
 
     @import 'tailwindcss';
     @import '@parasolui/ui/styles/parasol.css';
@@ -25,23 +25,9 @@
 @import './app.css';
 @import './flourishes.css';
 @import './print.css';
+@import './font.css';
 @source '../src';
 @source not '../src/**/*.test.ts';
 @source not '../src/**/*.test.svelte';
 
 @custom-variant dark (&:where(.dark, .dark-mode, .dark *, .dark-mode *));
-
-@font-face {
-	font-family: 'Geist';
-	font-style: normal;
-	font-weight: 100 900;
-	font-display: swap;
-	src: url('../assets/fonts/geist/Geist-Variable.woff2') format('woff2');
-}
-@font-face {
-	font-family: 'Geist';
-	font-style: italic;
-	font-weight: 100 900;
-	font-display: swap;
-	src: url('../assets/fonts/geist/Geist-Italic-Variable.woff2') format('woff2');
-}
