@@ -132,27 +132,34 @@ export type FirstLoad = {
 	dataKB: number
 	/** The longest main-thread task from navigation until the page settles. */
 	longestTaskMs: number
+	/**
+	 * Navigation to the moment the last of the view's later parts is in (fetched while idle after
+	 * the first rows): its menus and dialogs, toolbar panels, row pages and page editor (the
+	 * `parasol:*` User Timing marks). The toasts, ⌘Z undo and the selection bar come with the rows.
+	 */
+	laterReadyMs: number
 }
 
 export const FIRST_LOAD: Record<string, FirstLoad> = {
 	/** apps/bench/fixture, as CI runs it. */
-	'bench fixture': { firstRowsMs: 3000, keyAnsweredMs: 3000, jsKB: 450, dataKB: 6, longestTaskMs: 1000 },
+	'bench fixture': { firstRowsMs: 3000, keyAnsweredMs: 3000, jsKB: 450, dataKB: 6, longestTaskMs: 1000, laterReadyMs: 3500 },
 	/** The full dataset (BENCH_DATA_URL), measured on a laptop. */
-	'bench v1-draft': { firstRowsMs: 11_000, keyAnsweredMs: 11_000, jsKB: 450, dataKB: 9600, longestTaskMs: 800 },
+	'bench v1-draft': { firstRowsMs: 11_000, keyAnsweredMs: 11_000, jsKB: 450, dataKB: 9600, longestTaskMs: 800, laterReadyMs: 12_000 },
 }
 
 /**
  * The most JS (KB as sent, brotli) a small app on the kit fetches for each entry point on its own
  * (entry-js.spec.ts, perf/entry-apps): `first` by the frame that first shows its result, `settled`
- * once the page has settled, with what loads later while the browser is idle. Each is today's
- * size with a little room (`first` moves a few KB with when the browser goes idle); a package that
+ * once the page has settled, with what loads later while the browser is idle. `first` is today's
+ * size with a little room (it moves a few KB with when the browser goes idle); `settled` is no more
+ * than before the later parts were split off, so splitting never costs more in all. A package that
  * starts pulling in another fails it.
  */
 export const ENTRY_JS: Record<string, { first: number; settled: number }> = {
 	/** ViewHost showing a table over a MemorySource. */
-	table: { first: 235, settled: 545 },
+	table: { first: 235, settled: 523 },
 	/** The same table with a row's page open. */
-	'table with a page': { first: 545, settled: 580 },
-	/** PageEditor alone. */
-	editor: { first: 285, settled: 320 },
+	'table with a page': { first: 523, settled: 556 },
+	/** PageEditor alone, with a code block (so the highlighter and one grammar count). */
+	editor: { first: 285, settled: 330 },
 }

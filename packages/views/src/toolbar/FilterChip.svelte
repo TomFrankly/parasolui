@@ -43,7 +43,7 @@
 			{/snippet}
 		</Popover.Trigger>
 		<Popover.Content align="start" class="w-auto min-w-64 p-0" data-testid="filter-chip-content">
-			{#if toolbarPanels.current}<toolbarPanels.current.FilterRuleCard {vm} {rule} editor {quick} onclose={() => (open = false)} />{:else}<PanelWait />{/if}
+			{#if toolbarPanels.current}<toolbarPanels.current.FilterRuleCard {vm} {rule} editor {quick} onclose={() => (open = false)} />{:else}<PanelWait label="Filter rule" />{/if}
 		</Popover.Content>
 	</Popover.Root>
 {/if}

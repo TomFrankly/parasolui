@@ -75,7 +75,7 @@ type Lowlight = ReturnType<typeof createLowlight>
 let lowlight: Lowlight | undefined
 let core: Promise<Lowlight> | undefined
 const engine = (): Promise<Lowlight> =>
-	(core ??= import('lowlight').then(
+	(core ??= import('./lowlight-core').then(
 		(m) => (lowlight = m.createLowlight()),
 		(err) => {
 			core = undefined

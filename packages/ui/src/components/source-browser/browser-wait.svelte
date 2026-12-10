@@ -1,0 +1,117 @@
+<!--
+  A picker built on the source browser (the icon picker, the picture picker) while its code is on
+  its way (`code`, a loadLater): its search field and grid at their place in the popover, so
+  nothing moves when it arrives. What's typed meanwhile is kept (`typed`, for the picker's own
+  search), the grid's tiles show only once the wait has lasted 300ms (the spinner timing), and if
+  the code doesn't load it says so, with Try again.
+-->
+<script lang="ts">
+	import type { LoadLater } from '../../load-later.svelte'
+	import { Button } from '../button'
+	import ParasolIcon from '../../icon.svelte'
+	import Skeleton from '../../desktop/Skeleton.svelte'
+	import { useDelayedBusy } from '../../delayed-busy.svelte'
+
+	let {
+		code,
+		typed = $bindable(''),
+		label,
+		'data-testid': testid = 'picker-wait',
+	}: {
+		/** The picker's code. */
+		code: LoadLater<unknown>
+		/** What's typed before the picker arrives. */
+		typed?: string
+		/** What's picked ("Icon", "Cover"): the search's name. */
+		label: string
+		'data-testid'?: string
+	} = $props()
+
+	let input = $state<HTMLInputElement>()
+	const busy = useDelayedBusy(() => !code.error)
+	$effect(() => code.preload())
+</script>
+
+<div class="parasol-picker-wait" aria-busy={!code.error} data-testid={testid}>
+	<label class="parasol-picker-wait-field">
+		<ParasolIcon name="lucide:search" class="size-3.5 shrink-0 text-muted-foreground" />
+		<!-- focus-ok: the field's own border shows focus (the label's focus-within), as the picker's search -->
+		<!-- svelte-ignore a11y_autofocus -->
+		<input bind:this={input} type="search" autocomplete="off" spellcheck="false" placeholder="Search {label.toLowerCase()}s" bind:value={typed} autofocus data-testid="{testid}-search" />
+		{#if typed}
+			<button type="button" class="parasol-picker-wait-clear parasol-focus" aria-label="Clear the search" onclick={() => ((typed = ''), input?.focus())}><ParasolIcon name="lucide:x" class="size-3.5" /></button>
+		{/if}
+	</label>
+	{#if code.error}
+		<div class="parasol-picker-wait-failed" role="alert">
+			<p>{code.name} didn't load.</p>
+			<Button variant="outline" size="sm" onclick={() => void code.load()} disabled={code.loading} data-testid="{testid}-retry">Try again</Button>
+		</div>
+	{:else if busy.current}
+		<div class="parasol-picker-wait-grid" aria-hidden="true">
+			{#each { length: 24 }, i (i)}<Skeleton width="2rem" height="2rem" />{/each}
+		</div>
+	{/if}
+</div>
+
+<style>
+	.parasol-picker-wait {
+		display: flex;
+		flex-direction: column;
+		gap: var(--parasol-space-3);
+		height: 100%;
+		padding: var(--parasol-space-2);
+	}
+	/* The picker's search field (source-grid's .parasol-source-field), so it doesn't move when the picker arrives. */
+	.parasol-picker-wait-field {
+		display: flex;
+		align-items: center;
+		gap: var(--parasol-space-2);
+		height: 2rem;
+		padding: 0 var(--parasol-space-2);
+		border: 1px solid var(--border-subtle);
+		border-radius: var(--parasol-radius-6);
+		&:focus-within {
+			border-color: var(--input-focus);
+			box-shadow: inset 0 0 0 1px var(--input-focus);
+		}
+		input {
+			flex: 1;
+			min-width: 0;
+			background: transparent;
+			outline: none;
+			font-size: var(--parasol-type-body);
+			&::placeholder {
+				color: var(--muted-foreground);
+			}
+		}
+	}
+	/* The picker's clear button (source-grid's .parasol-source-clear). */
+	.parasol-picker-wait-clear {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 1.5rem;
+		height: 1.5rem;
+		margin-inline-end: calc(-1 * var(--parasol-space-1));
+		border-radius: var(--parasol-radius-4);
+		color: var(--muted-foreground);
+		&:hover {
+			color: var(--foreground);
+			background: var(--parasol-tint-hover);
+		}
+	}
+	.parasol-picker-wait-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, 2rem);
+		gap: var(--parasol-space-2);
+	}
+	.parasol-picker-wait-failed {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--parasol-space-2);
+		color: var(--muted-foreground);
+		font-size: var(--parasol-type-caption);
+	}
+</style>

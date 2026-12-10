@@ -47,7 +47,7 @@ const ENTRIES: Entry[] = [
 ]
 
 function layoutFrom({ code, ...entry }: Entry): Layout {
-	const c: Lazy<LayoutComponent> = lazy(() => code().then((m) => m.default), `The ${entry.label} layout`)
+	const c: Lazy<LayoutComponent> = lazy(code, `The ${entry.label} layout`, { pick: (m) => m.default })
 	const layout: Layout = {
 		...entry,
 		load: c.load,

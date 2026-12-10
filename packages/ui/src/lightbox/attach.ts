@@ -45,8 +45,9 @@ export function lightbox(o: LightboxOptions = {}): Attachment<HTMLElement> {
 			if (e.target !== el || (e.key !== 'Enter' && e.key !== ' ') || e.metaKey || e.ctrlKey || e.altKey) return
 			if (open()) e.preventDefault()
 		}
-		// Fetched ahead as the pointer comes near, so a double-click opens it at once.
+		// Fetched ahead as the pointer or focus comes to it, so a double-click or ↵ opens it at once.
 		el.addEventListener('pointerenter', preloadLightbox, { once: true })
+		el.addEventListener('focusin', preloadLightbox, { once: true })
 		el.classList.add('parasol-lightbox-trigger')
 		el.addEventListener('dblclick', onDouble)
 		el.addEventListener('keydown', onKey)
@@ -57,6 +58,7 @@ export function lightbox(o: LightboxOptions = {}): Attachment<HTMLElement> {
 			el.removeEventListener('dblclick', onDouble)
 			el.removeEventListener('keydown', onKey)
 			el.removeEventListener('pointerenter', preloadLightbox)
+			el.removeEventListener('focusin', preloadLightbox)
 			if (typeof untip === 'function') untip()
 		}
 	}

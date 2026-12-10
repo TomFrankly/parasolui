@@ -1,24 +1,8 @@
 /**
  * The icon picker's code (its icon sets and the Upload and Link browsers), fetched the first time
- * an EditableIcon is pointed at or opened, so a page of editable icons carries only the icons.
- * `picker.current` is the component once it's in (reactive).
+ * an EditableIcon is pointed at, focused or opened, so a page of editable icons carries only the
+ * icons.
  */
-import type IconPicker from './icon-picker.svelte'
+import { loadLater } from '../../load-later.svelte'
 
-let current = $state.raw<typeof IconPicker>()
-let loading: Promise<unknown> | undefined
-
-export const picker = {
-	get current() {
-		return current
-	},
-	preload() {
-		loading ??= import('./icon-picker.svelte').then(
-			(m) => (current = m.default),
-			(err) => {
-				loading = undefined
-				console.error("The icon picker didn't load", err)
-			},
-		)
-	},
-}
+export const picker = loadLater(() => import('./icon-picker.svelte'), 'The icon picker', (m) => m.default)

@@ -10,4 +10,6 @@ const fields: Field[] = [
 ]
 const rows = Array.from({ length: 200 }, (_, i) => ({ id: `r${i}`, values: { name: `Row ${i + 1}`, count: i } }))
 const source = new MemorySource(fields, rows)
-mount(ViewHost, { target: document.getElementById('app')!, props: { source, view: makeView(fields) } })
+// `?panels` turns the filter bar off, so Filter and Sort open their panels (later-parts.spec.ts).
+const filterBar = !new URLSearchParams(location.search).has('panels')
+mount(ViewHost, { target: document.getElementById('app')!, props: { source, view: makeView(fields), filterBar } })

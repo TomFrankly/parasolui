@@ -20,10 +20,11 @@ const FIXTURE = join(REPO, 'apps/bench/fixture')
 /** The fixture has no media files: a picture is asked for at the right address and isn't there. */
 const isMedia = (path: string) => path.startsWith(`${BASE}data/media/`)
 
-/** Records every request that failed or wasn't under the base path (but the address without its `/`, which the host redirects). */
+/** Records every request that failed (but those a navigation cancels) or wasn't under the base path (but the address without its `/`, which the host redirects). */
 function watch(page: Page, origin: string) {
 	const wrong: string[] = []
-	page.on('requestfailed', (r) => wrong.push(`failed: ${r.url()}`))
+	// A navigation cancels what the last page was still fetching while idle (its later parts): not a wrong address.
+	page.on('requestfailed', (r) => r.failure()?.errorText !== 'net::ERR_ABORTED' && wrong.push(`failed: ${r.url()}`))
 	page.on('response', (r) => {
 		if (r.status() >= 400 && !isMedia(new URL(r.url()).pathname)) wrong.push(`${r.status()}: ${r.url()}`)
 	})

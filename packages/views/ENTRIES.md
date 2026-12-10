@@ -70,6 +70,8 @@ Anything else in the package is private and can move.
 - `type PersistedSource`
 - `type PersistedViews`
 - `type PersistedViewsOptions`
+- `type Preload`
+- `type PreloadPart`
 - `type PropertiesAt`
 - `PropertyDrag`
 - `type PropertyDrop`

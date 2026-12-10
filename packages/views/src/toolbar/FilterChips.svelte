@@ -101,7 +101,7 @@
 		</Popover.Trigger>
 		<Popover.Content align="start" class="w-[28rem] p-0" data-testid="{testid}-content">
 			{@const g = vm.view.filters.find((x) => x.id === id)}
-			{#if toolbarPanels.current}<toolbarPanels.current.FilterPanel {vm} {views} group={g && isFilterGroup(g) ? g : undefined} />{:else}<PanelWait />{/if}
+			{#if toolbarPanels.current}<toolbarPanels.current.FilterPanel {vm} {views} group={g && isFilterGroup(g) ? g : undefined} />{:else}<PanelWait label="Filter" />{/if}
 		</Popover.Content>
 	</Popover.Root>
 {/snippet}
@@ -125,7 +125,7 @@
 						</Button>
 					{/snippet}
 				</Popover.Trigger>
-				<Popover.Content align="start" class="w-80 p-0" data-testid="sort-chip-content">{#if toolbarPanels.current}<toolbarPanels.current.SortPanel {vm} {views} />{:else}<PanelWait />{/if}</Popover.Content>
+				<Popover.Content align="start" class="w-80 p-0" data-testid="sort-chip-content">{#if toolbarPanels.current}<toolbarPanels.current.SortPanel {vm} {views} />{:else}<PanelWait label="Sort" />{/if}</Popover.Content>
 			</Popover.Root>
 			<span class="dv-chips-divider" aria-hidden="true"></span>
 		{/if}
