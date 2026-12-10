@@ -7,7 +7,8 @@
   Keys: ⌥T (or F8, design rule 19) moves focus to the newest toast, and Esc there closes it
   and puts focus back where it was; with `undoKey`, ⌘Z (Ctrl+Z) runs the newest
   Undo action (`action.undo`) unless you're typing. The first Toaster with something to
-  act on takes the key; `hotkeys={false}` leaves them to the page.
+  act on takes the key; `hotkeys={false}` leaves them to the page. `hotkeysWithin` limits them to
+  an element (an app embedded in a larger page): they work while focus is inside it or in a toast.
 
   In an app with the undo router (`installUndoRouter`, undo-router.ts) a Toaster with `undoKey` is
   one of its surfaces instead: a new toast with Undo is the last thing used, so ⌘Z runs it, and
@@ -32,6 +33,7 @@
 		label = 'Notifications',
 		undoKey = false,
 		hotkeys = true,
+		hotkeysWithin,
 		os,
 		class: className,
 	}: {
@@ -49,6 +51,8 @@
 		undoKey?: boolean
 		/** Listen for ⌥T and ⌘Z. Off for static copies (stories) so they don't take the keys. */
 		hotkeys?: boolean
+		/** Take the keys only while focus is inside this element (or a toast); unset, they work anywhere in the window. */
+		hotkeysWithin?: HTMLElement | null
 		/** The popup's OS (from the host), for ⌘ or Ctrl; else the browser's platform. */
 		os?: string
 		class?: string
@@ -172,8 +176,11 @@
 
 	$effect(() => {
 		if (!hotkeys) return
+		const within = hotkeysWithin
 		const keydown = (e: KeyboardEvent) => {
 			if (e.defaultPrevented || e.repeat) return
+			const target = e.target instanceof Node ? e.target : null
+			if (within && !within.contains(target) && !section?.contains(target)) return
 			const mod = mac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey
 			if (mod && !e.altKey && e.code === 'KeyZ') {
 				const t = e.shiftKey ? redoable : undoable
