@@ -26,6 +26,11 @@
   the sheet.
   `empty` stands in for the page when there's none to show (the bar stays).
 
+  Once drawn, the page takes focus when nothing else has it (focus fell to the document), so
+  Escape and the page's keys work at once. A page embedded in a larger page (a demo in a frame on
+  a page that scrolls) passes `focusOnMount={false}`: focus stays where it is until the reader
+  clicks or tabs into the page.
+
   The page's table of contents (the kit's PageTableOfContents) sits on the scroll area's left or
   right edge, as the app's setting says (tocSetting, changed from the ⋯ menu's TableOfContentsMenu),
   listing the h1–h3 under the title; a page with fewer than two shows none. `toc={false}` leaves it out.
@@ -117,6 +122,7 @@
 		barHidden = false,
 		text,
 		label = 'Page',
+		focusOnMount = true,
 		page,
 		'data-testid': testid = 'item-page',
 	}: {
@@ -186,6 +192,8 @@
 		/** The page's text (width, size, font, spacing, weight): a page's own (pageText.text(id)). Default the app's, writingSetting.text. */
 		text?: TextOptions
 		label?: string
+		/** Take focus once drawn when nothing else has it (default). False leaves focus where it is: a page embedded in a larger page. */
+		focusOnMount?: boolean
 		/** What the page is (a row's id): an app's commands find it by this (`sendPageCommand`). */
 		page?: string
 		'data-testid'?: string
@@ -260,7 +268,7 @@
 	})
 	$effect(() => {
 		const el = article
-		if (!el) return
+		if (!el || !focusOnMount) return
 		// After the first frame is drawn: focusing lays the page out, and a long one laid out
 		// before its first frame holds that frame back.
 		let timer: ReturnType<typeof setTimeout> | undefined
