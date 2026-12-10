@@ -174,7 +174,7 @@ describe('a table with every row held', () => {
 			await allFull(table)
 			view.filters = [{ id: 'f', field: 'n', op: '<', value: 160 }]
 			flushSync()
-			// The browser moves the scroll position back inside the shorter list (jsdom doesn't: as it would).
+			// The browser moves the scroll position back inside the shorter list; jsdom doesn't, so the test does.
 			scrollTo(table, 160 * LINE - 400)
 			expect(lightRows(table)).toHaveLength(0)
 		})

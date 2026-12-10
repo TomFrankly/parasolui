@@ -1067,7 +1067,7 @@
 		padding: 0 var(--parasol-space-2);
 		border-inline-end: 1px solid var(--border-subtle);
 	}
-	/* A light row's value (a row waiting its turn to draw full): one line of text. */
+	/* A light row's value (a row waiting its turn to draw full): plain text, one line unless its column wraps. */
 	.dv-light-cell {
 		display: block;
 		height: var(--rowh);
