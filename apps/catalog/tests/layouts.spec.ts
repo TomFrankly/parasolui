@@ -16,9 +16,11 @@ async function hold(page: Page, from: { x: number; y: number }, to: { x: number;
 	await page.mouse.move(to.x, to.y, { steps: 10 })
 }
 
-for (const [layout, name] of Object.entries({ Table: 'All features', ...STARTER }))
-	test(`${layout}: New brings the new row into view with the caret in its title`, async ({ page }) => {
-		await openView(page, name)
+// An app's New (`host.addRow()`): the new row lands past the end of a long view, where the layout
+// hasn't drawn it, and still comes into view with the caret in its title, in every layout.
+for (const kind of ['table', 'list', 'gallery', 'board'])
+	test(`${kind}: the app's New brings the new row into view with the caret in its title`, async ({ page }) => {
+		await page.goto(`/#/perf?rows=600&kind=${kind}`)
 		const id = await newRowInEdit(page)
 		await page.keyboard.type('Fresh row')
 		await page.keyboard.press('Enter')

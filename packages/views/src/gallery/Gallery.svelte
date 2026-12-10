@@ -138,7 +138,7 @@
 				return
 			}
 			const it = flat.items.find((x) => x.ids.includes(id))
-			if (it) void win.reveal(it.key, () => root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`))
+			if (it) return win.reveal(it.key, () => root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`))
 		}
 		return () => (vm.reveal = null)
 	})

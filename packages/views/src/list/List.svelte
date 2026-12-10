@@ -186,7 +186,7 @@
 	$effect(() => {
 		const reveal = (id: string) => {
 			const it = positional ? { key: `\u0000${id}` } : flat.items.find((x) => x.id === id)
-			if (it) void win.reveal(it.key, () => root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`))
+			if (it) return win.reveal(it.key, () => root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`))
 		}
 		vm.reveal = reveal
 		return () => {

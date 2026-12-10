@@ -31,17 +31,18 @@ export async function openView(page: Page, name: string) {
 }
 
 /**
- * Clicks the view's New (the toolbar's) and hands back the new row's id once it is in view with the
- * caret in its title: a table's title cell, the title on a card or a list row. Every layout.
+ * The app's own New (ViewHost's `addRow`, as a toolbar button or a command calls it) on the perf
+ * page's view (`#/perf?rows=…&kind=…`); hands back the new row's id once it is in view with the caret
+ * in its title: a table's title cell, the title on a card or a list row. Every layout.
  */
-export async function newRowInEdit(page: Page, within?: Locator) {
-	const scope = within ?? page
-	await scope.getByTestId('view-new').first().click()
-	const row = scope.locator('[data-row-id]:focus-within')
-	await expect(row).toHaveCount(1)
+export async function newRowInEdit(page: Page) {
+	await expect(page.locator('[data-row-id]').first()).toBeVisible()
+	const id = await page.evaluate(() => (window as unknown as { __perf: { addRow: () => string | undefined } }).__perf.addRow())
+	const row = page.locator(`[data-row-id="${id}"]`).first()
 	await expect(row).toBeInViewport()
 	await expect(page.locator(':focus')).toBeEditable()
-	return (await row.getAttribute('data-row-id'))!
+	await expect(row.locator(':focus')).toHaveCount(1)
+	return id!
 }
 
 /** Groups the current view by a field, in its settings. */

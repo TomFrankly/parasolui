@@ -4,6 +4,7 @@
 import '@testing-library/jest-dom/vitest'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte'
+import { tick } from 'svelte'
 import { MemorySource } from './sources/memory.svelte'
 import { ViewModel } from './view-model.svelte'
 import { makeView } from './core/view'
@@ -83,10 +84,23 @@ describe('a new row', () => {
 				const id = add(vm)!
 				expect(id).toBeTruthy()
 				expect(vm.sel.rows).toEqual([id])
+				// Once the layout has drawn its update (tick), as the CSV import's new rows are.
+				await tick()
 				expect(reveal).toHaveBeenCalledWith(id)
-				if (layout === 'table') {
-					await Promise.resolve()
-					expect(vm.sel.editing).toEqual({ row: id, field: 'name' })
-				} else expect(vm.renaming).toBe(id)
+				if (layout === 'table') expect(vm.sel.editing).toEqual({ row: id, field: 'name' })
+				else expect(vm.renaming).toBe(id)
 			})
+
+	it('waits for a layout that scrolls to draw the row before opening its title', async () => {
+		const { vm } = make()
+		vm.view.kind = 'board'
+		let drawn!: () => void
+		vm.reveal = () => new Promise<void>((r) => (drawn = r))
+		const id = vm.addRow()!
+		await tick()
+		expect(vm.renaming).toBeNull()
+		drawn()
+		await tick()
+		expect(vm.renaming).toBe(id)
+	})
 })
