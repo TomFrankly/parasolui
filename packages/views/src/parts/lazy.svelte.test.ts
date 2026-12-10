@@ -31,7 +31,7 @@ describe('lazy', () => {
 		expect(fetch).toHaveBeenCalledTimes(2)
 	})
 
-	it('keeps offering Try again however often a dropped connection fails: a reload would lose what isn’t saved', async () => {
+	it('keeps offering Try again however often the network fails: a reload would lose what isn’t saved', async () => {
 		const code = lazy(async () => Promise.reject(new Error('offline')), 'The code')
 		for (let i = 0; i < 5; i++) await code.load().catch(() => {})
 		expect(code.reload).toBe(false)
