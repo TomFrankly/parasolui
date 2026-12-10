@@ -133,9 +133,11 @@
 	/** The fill handle only shows where values can be written. */
 	const canFill = $derived(!!vm.source.can.edit)
 	const rowH = $derived(vm.view.density === 'roomy' ? 44 : 34)
+	/** The root font size, px, as the table opens: a heading's text grows with it, so its line does. */
+	const rem = (typeof document !== 'undefined' && parseFloat(getComputedStyle(document.documentElement).fontSize)) || 16
 	/** A group heading's and a Load more line's heights, px: the CSS draws them this tall (--grouph, --moreh), as rows are --rowh and their rule. */
-	const GROUP_H = 40
-	const MORE_H = 34
+	const GROUP_H = Math.round(2.5 * rem)
+	const MORE_H = Math.round(2.125 * rem)
 	// For every row's gutter (RowGutter), worked out once: sorted rows have no grip; a property that
 	// numbers the rows (Field.numbersRows) stands in for the gutter's numbers.
 	const noGrip = $derived(vm.view.sorts.length > 0 && !vm.canDragRows)

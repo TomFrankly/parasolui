@@ -3,7 +3,7 @@
  * first frame after a jump every row is where its number says, and under a real wheel flick and a
  * drag of the scroll bar's thumb the scroll position stays where the input put it and no frame the
  * browser shows has a blank band where rows should be. Turning a column's wrapping on measures rows
- * again. The table is taller than Chrome lets an element be (about 33.5 million px headless).
+ * again, and turning it on or off keeps the row at the top of the screen there. The table is taller than Chrome lets an element be (about 33.5 million px headless).
  */
 import { expect, test, type CDPSession, type Locator, type Page } from '@playwright/test'
 
@@ -27,8 +27,8 @@ async function setWrap(page: Page, column: string, on: boolean) {
 	await expect(item).toBeHidden()
 }
 
-async function open(page: Page) {
-	await page.goto(`/#/perf?rows=${ROWS}&kind=table`)
+async function open(page: Page, more = '') {
+	await page.goto(`/#/perf?rows=${ROWS}&kind=table${more}`)
 	await expect(page.locator('.dv-scroll [data-row-id]').first()).toBeVisible({ timeout: 30_000 })
 	for (const column of ['Name', 'Medium']) await setWrap(page, column, false)
 	return page.locator('.dv-scroll')
@@ -82,6 +82,16 @@ function misplaced(scroller: Locator) {
 			),
 		ROW_H,
 	)
+}
+
+/** The number of the row at the top of the table's body, under the header. */
+function topRow(scroller: Locator) {
+	return scroller.evaluate((el) => {
+		const head = el.querySelector('[role="row"][aria-rowindex="1"]')!.getBoundingClientRect().bottom
+		const rows = [...el.querySelectorAll('.dv-body [role="row"][data-row-id]')]
+		const row = rows.find((r) => r.getBoundingClientRect().bottom > head + 1)
+		return Number(row?.getAttribute('aria-rowindex') ?? -1) - 2
+	})
 }
 
 /**
@@ -192,6 +202,30 @@ test.describe(`a ${ROWS.toLocaleString('en-US')}-row table with no wrapped colum
 		expect(bands.filter((b) => b > MAX_BLANK), `blank bands, px, of ${bands.length} frames`).toEqual([])
 		expect(await watch(scroller)).toEqual(Array(WATCH_FRAMES).fill(top))
 		expect(await misplaced(scroller)).toEqual([])
+	})
+
+	test('the row at the top of the screen stays there as wrapping turns on and off, far down the list', async ({ page }) => {
+		const scroller = await open(page, '&long=1')
+		for (const [at, on] of [
+			[3_000_000, true],
+			[6_000_000, false],
+			[20_000, true],
+			[20_000, false],
+		] as const) {
+			await scroller.evaluate((el, y) => (el.scrollTop = y), at)
+			await stillAt(scroller)
+			// Read with the column's menu open: opening and closing it focus the header, which scrolls on its own.
+			await page.getByRole('columnheader', { name: 'Name' }).click()
+			const item = page.getByRole('menuitemcheckbox', { name: 'Wrap text' })
+			await expect(item).toHaveAttribute('aria-checked', String(!on))
+			const before = await topRow(scroller)
+			await item.click()
+			await expect(item).toHaveAttribute('aria-checked', String(on))
+			await stillAt(scroller)
+			expect(await topRow(scroller), `wrapping ${on ? 'on' : 'off'} at ${at}`).toBe(before)
+			await page.keyboard.press('Escape')
+			await expect(item).toBeHidden()
+		}
 	})
 
 	test('a long value grows its row once its column wraps, and the rows go back to their places when it stops', async ({ page }) => {

@@ -39,7 +39,7 @@
  * positional list), nothing is measured, so no gap ever changes under a drawn item, and the browser's
  * scroll anchoring is off on the scroller, as there is nothing above the screen for it to hold.
  */
-import { tick } from 'svelte'
+import { tick, untrack } from 'svelte'
 
 export type Span = { start: number; end: number; top: number; bottom: number }
 
@@ -153,6 +153,7 @@ export class RowWindow<T extends { key: string }> {
 		const n = list.length
 		const est = this.#est
 		if (this.fixed) {
+			this.#forget()
 			const off = new Float64Array(n + 1)
 			for (let i = 0; i < n; i++) off[i + 1] = off[i] + est[i]
 			return off
@@ -209,6 +210,7 @@ export class RowWindow<T extends { key: string }> {
 		if (!pos) return null
 		const n = Math.max(0, pos.count)
 		if (this.fixed) {
+			this.#forget()
 			const h = pos.estimate
 			// The first index whose offset is past y.
 			return { n, total: n * h, off: (i) => i * h, find: (y) => Math.min(n + 1, Math.max(0, Math.floor(y / h) + 1)) }
@@ -262,25 +264,42 @@ export class RowWindow<T extends { key: string }> {
 		}
 	})
 
+	/** Forgets the heights measured before the heights were fixed: they may be out of date when measuring starts again. */
+	#forget() {
+		this.#heights.clear()
+		this.#settled.clear()
+	}
+
+	/** The layout last worked out, and the last one with the other `fixed`, for the scroller to keep its place by. */
+	#seen: { fixed: boolean; geo: Geo } | null = null
+	#before: Geo | null = null
+
 	/** How the window lays out, in either mode. */
 	#geo = $derived.by((): Geo => {
+		const fixed = this.fixed
 		const pg = this.#posGeo
-		if (pg) return pg
-		const off = this.offsets
-		const n = this.items.length
-		return { n, total: off[n], off: (i) => off[i], find: (y) => upper(off, y) }
+		let g: Geo
+		if (pg) g = pg
+		else {
+			const off = this.offsets
+			const n = this.items.length
+			g = { n, total: off[n], off: (i) => off[i], find: (y) => upper(off, y) }
+		}
+		if (this.#seen && this.#seen.fixed !== fixed) this.#before = this.#seen.geo
+		this.#seen = { fixed, geo: g }
+		return g
 	})
 
 	/**
 	 * How many px of the list one px of scroll stands for: 1, unless a positional list is taller than
 	 * MAX_SCROLL (then drawn MAX_SCROLL tall, its scroll position scaled to the whole).
 	 */
-	scale = $derived.by(() => {
-		const g = this.#geo
+	scale = $derived.by(() => this.#scaleOf(this.#geo))
+	#scaleOf(g: Geo): number {
 		if (!this.#pos || g.total <= MAX_SCROLL) return 1
 		const view = this.viewH || 800
 		return (g.total - view) / Math.max(1, MAX_SCROLL - view)
-	})
+	}
 	/** The list's height as drawn: its whole height, or MAX_SCROLL past it. */
 	get drawnHeight(): number {
 		return Math.min(this.#geo.total, this.scale === 1 ? Infinity : MAX_SCROLL)
@@ -410,9 +429,9 @@ export class RowWindow<T extends { key: string }> {
 	/** An item's height: its estimate with fixed heights, else as last measured if it has been drawn (not reactive). */
 	heightOf(key: string): number | undefined {
 		if (!this.fixed) return this.#heights.get(key)
+		if (this.#pos) return this.#pos.estimate
 		const i = this.keyIndex(key)
-		if (i < 0) return undefined
-		return this.#pos ? this.#pos.estimate : this.#est[i]
+		return i < 0 ? undefined : this.#est[i]
 	}
 
 	/** The element that scrolls, once attached. */
@@ -435,6 +454,9 @@ export class RowWindow<T extends { key: string }> {
 			this.scrollHeight = el.scrollHeight
 			this.clientHeight = el.clientHeight
 			this.scrollTop = el.scrollTop
+			// Scrolled anywhere but where it was kept: let it go.
+			const k = this.#kept
+			if (k && Math.abs(el.scrollTop - k.top) > 1 && Math.abs(el.scrollTop - k.set) > 1) this.#letGo()
 			// Never more than the window: a scroller its parents let grow to the whole list (a flex
 			// column without min-height: 0) would otherwise draw every row (haiku-11's Pokédex).
 			this.viewH = Math.min(this.clientHeight, window.innerHeight || this.clientHeight)
@@ -447,7 +469,11 @@ export class RowWindow<T extends { key: string }> {
 			}
 		}
 		read()
-		el.style.overflowAnchor = this.fixed ? 'none' : ''
+		// Read here, so this runs again when `fixed` changes.
+		const fixed = this.fixed
+		el.style.overflowAnchor = fixed ? 'none' : ''
+		if (this.#fixedAt !== undefined && this.#fixedAt !== fixed) untrack(() => this.#keepTop())
+		this.#fixedAt = fixed
 		el.addEventListener('scroll', read, { passive: true })
 		const ro = new ResizeObserver(() => {
 			read()
@@ -459,6 +485,53 @@ export class RowWindow<T extends { key: string }> {
 			ro.disconnect()
 			if (this.#scroller === el) this.#scroller = null
 		}
+	}
+
+	#fixedAt: boolean | undefined
+	/** The item kept at the top of the screen, how far into it (a share of its height), and the scroll positions last set to put it there. */
+	#kept: { i: number; into: number; top: number; set: number } | null = null
+
+	/**
+	 * Keeps the item at the top of the screen, and how far into it, where it was as `fixed` changes:
+	 * the two count the items above it differently, so the same scroll position is another item.
+	 * Measured again, the items' heights move it on, so it stays kept (the browser's own anchoring
+	 * off meanwhile) until anything else scrolls the list.
+	 */
+	#keepTop() {
+		const was = this.#before
+		this.#before = null
+		this.#kept = null
+		const s = this.scrollTop - this.origin
+		if (!was || s <= 0) return
+		const v = s * this.#scaleOf(was)
+		const i = Math.min(was.n - 1, Math.max(0, was.find(v) - 1))
+		const h = was.off(i + 1) - was.off(i)
+		this.#kept = { i, into: h > 0 ? (v - was.off(i)) / h : 0, top: this.scrollTop, set: this.scrollTop }
+		if (this.#scroller) this.#scroller.style.overflowAnchor = 'none'
+		this.#toKept()
+	}
+
+	#letGo() {
+		this.#kept = null
+		if (this.#scroller) this.#scroller.style.overflowAnchor = this.fixed ? 'none' : ''
+	}
+
+	/** Scrolls to the kept item, where the heights now put it. */
+	#toKept() {
+		const sc = this.#scroller
+		const k = this.#kept
+		if (!sc || !k) return
+		const g = this.#geo
+		const top = this.origin + (g.off(k.i) + k.into * (g.off(k.i + 1) - g.off(k.i))) / this.scale
+		k.top = top
+		if (Math.abs(top - this.scrollTop) <= 0.5) return
+		this.scrollTop = top
+		// Once the gaps for the new place are drawn, so the scroller is tall enough to go there.
+		void tick().then(() => {
+			sc.scrollTop = top
+			k.set = sc.scrollTop
+			this.scrollTop = sc.scrollTop
+		})
 	}
 
 	/** On the element the items (and the top gap) start in. */
@@ -505,7 +578,12 @@ export class RowWindow<T extends { key: string }> {
 					changed = true
 				}
 			}
-			if (changed && !this.#frame) this.#frame = requestAnimationFrame(() => ((this.#frame = 0), this.#version++))
+			if (changed && !this.#frame)
+				this.#frame = requestAnimationFrame(() => {
+					this.#frame = 0
+					this.#version++
+					this.#toKept()
+				})
 		})
 		this.#keyOf.set(el, { key, extra })
 		this.#ro.observe(el)
