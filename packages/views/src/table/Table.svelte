@@ -106,7 +106,7 @@
 		const out = cols.map((c) => {
 			const was = shapes.get(c.field.id)
 			const wrap = wraps(vm.view, c.field)
-			const end = vm.typeOf(c.field).align === 'end'
+			const end = vm.endAligned(c.field)
 			const s = was && was.field === c.field && was.frozen === c.frozen && was.lastFrozen === c.lastFrozen && was.wrap === wrap && was.end === end ? was : { field: c.field, frozen: c.frozen, lastFrozen: c.lastFrozen, wrap, end }
 			next.set(c.field.id, s)
 			return s
@@ -735,7 +735,7 @@
 						{@const text = copyOf(id, c.field)}
 						{#if text}
 							<!-- A press here leaves the selection and the grid's focus where they are. -->
-							<span class="dv-copy" class:focus><CopyButton {text} variant="outline" size="icon-xs" class="dv-copy-button rounded-lg" aria-label="Copy {c.field.name}" tabindex={-1} onpointerdown={(e: PointerEvent) => (e.stopPropagation(), e.preventDefault())} ondblclick={(e: MouseEvent) => e.stopPropagation()} data-testid="copy-cell" /></span>
+							<span class="dv-copy" class:focus class:end={c.end}><CopyButton {text} variant="outline" size="icon-xs" class="dv-copy-button rounded-lg" aria-label="Copy {c.field.name}" tabindex={-1} onpointerdown={(e: PointerEvent) => (e.stopPropagation(), e.preventDefault())} ondblclick={(e: MouseEvent) => e.stopPropagation()} data-testid="copy-cell" /></span>
 						{/if}
 					{/if}
 					{#if isOverride(d)}
@@ -1105,6 +1105,7 @@
 	}
 	.dv-light-cell.end {
 		text-align: end;
+		font-variant-numeric: tabular-nums;
 	}
 	/* A wrapped column's light value wraps as the full one does, so the row is as tall as it will be. */
 	.dv-light-cell.wrap {
@@ -1263,6 +1264,12 @@
 		translate: 0 -50%;
 		z-index: 3;
 		display: flex;
+	}
+	/* On a value aligned to the end (a number) the button sits at the start side, so it doesn't cover the value. */
+	.dv-copy.end,
+	.dv-cell.end :global(.dv-open) {
+		right: auto;
+		left: var(--parasol-space-1-5);
 	}
 	.dv-copy.focus {
 		opacity: 0;
