@@ -97,16 +97,18 @@ for (const [how, openIn, close] of closings) {
 	})
 }
 
-/** One frame of the gallery beside its side peek: the cards' widths, the gallery's width, and whether the opened card shows. */
-type CardsFrame = { widths: string; room: number; shows: boolean }
+/** One frame of the gallery beside its side peek: the cards' widths, the gallery's width and the height inside it (less a sideways scrollbar), and whether the opened card shows. */
+type CardsFrame = { widths: string; room: number; height: number; shows: boolean }
 
 function cardsFrame(row: string): CardsFrame {
-	const gallery = document.querySelector('[data-testid="gallery"]')!.getBoundingClientRect()
+	const scroller = document.querySelector('[data-testid="gallery"]')!
+	const gallery = scroller.getBoundingClientRect()
 	const cards = [...document.querySelectorAll('[data-testid="card"]')].map((el) => el.getBoundingClientRect())
 	const opened = document.querySelector(`[data-testid="card"][data-row-id="${row}"]`)?.getBoundingClientRect()
 	return {
 		widths: [...new Set(cards.map((r) => Math.round(r.width)))].join(' '),
 		room: Math.round(gallery.width),
+		height: scroller.clientHeight,
 		shows: !!opened && opened.bottom > gallery.top && opened.top < gallery.bottom && opened.right > gallery.left && opened.left < gallery.right,
 	}
 }
@@ -165,6 +167,10 @@ for (const [name, { masonry, reduced }] of peekCases) {
 			else expect(rooms.size, `the side peek slides as it ${phase}`).toBeGreaterThan(2)
 			expect(reflows(frames), `the cards change width once as the side peek ${phase}: ${frames.map((f) => f.widths).join(' | ')}`).toBeLessThanOrEqual(1)
 			expect(frames.at(-1)!.widths, `the cards change width as the side peek ${phase}`).not.toBe(frames[0].widths)
+			const relaid = frames.findIndex((f, i) => i > 0 && f.widths !== frames[i - 1].widths)
+			// With reduced motion the pane moves in the same frame.
+			if (!reduced) expect(frames[relaid].room, `the cards change width as the side peek starts to ${phase === 'opens' ? 'open' : 'close'}`).toBe(frames[0].room)
+			expect(new Set(frames.map((f) => f.height)).size, `no sideways scrollbar shows as the side peek ${phase}`).toBe(1)
 			expect(frames.filter((f) => !f.shows).length, `the opened card stays in view as the side peek ${phase}`).toBe(0)
 		}
 		// With no pane easing, the cards follow the window's width as it changes.
@@ -173,3 +179,30 @@ for (const [name, { masonry, reduced }] of peekCases) {
 		expect((await page.evaluate(cardsFrame, row)).widths, 'the cards follow a window resize').not.toBe(before.widths)
 	})
 }
+
+test('a side peek closed while it still opens lays the gallery out once more, at the full width', async ({ page }) => {
+	await gallery(page, 'side')
+	await card(page, 'f2').click()
+	await expect(page.getByTestId('page-editor')).toBeVisible()
+	await escape(page)
+	await expect(page.locator(SURFACE.side)).toHaveCount(0)
+	const cdp = await page.context().newCDPSession(page)
+	await cdp.send('Animation.enable')
+	await cdp.send('Animation.setPlaybackRate', { playbackRate: EASE_RATE })
+	const row = 'f9'
+	await expect(() => card(page, row).scrollIntoViewIfNeeded()).toPass()
+	const sampler = await sampleFrames(page, cardsFrame, row)
+	await expect.poll(async () => (await sampler.read()).length, 'a frame before the click').toBeGreaterThan(0)
+	const start = (await sampler.read()).length
+	const full = (await sampler.read()).at(-1)!.value
+	await card(page, row).click()
+	// Shut it once the pane has started to slide, and before it's all the way open.
+	await expect.poll(async () => new Set((await sampler.read()).slice(start).map((f) => f.value.room)).size, 'the side peek starts to slide').toBeGreaterThan(2)
+	await escape(page)
+	await expect.poll(async () => (await sampler.read()).at(-1)!.value.room, { message: 'the side peek shuts', timeout: 10_000 }).toBe(full.room)
+	await expect.poll(async () => (await sampler.read()).slice(-SETTLED_FRAMES).every((f) => f.value.widths === full.widths), 'the cards settle').toBe(true)
+	const frames = (await sampler.stop()).map((f) => f.value)
+	// Once narrower as it opens, and once back as it shuts: never a width in between.
+	expect(reflows(frames), `the cards change width once each way: ${frames.map((f) => f.widths).join(' | ')}`).toBe(2)
+	expect(frames.filter((f) => !f.shows).length, 'the opened card stays in view').toBe(0)
+})

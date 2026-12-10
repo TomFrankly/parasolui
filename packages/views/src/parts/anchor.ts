@@ -103,8 +103,8 @@ export function keepInPlace(opts: KeepInPlace) {
 			const w = sc.clientWidth
 			if (w === width) return void (frame || note())
 			width = w
-			settleUntil = performance.now() + SETTLE_MS
-			if (!frame) settle()
+			// After layout and before paint: put the row back now, not a frame late.
+			moved()
 		})
 		// Untracked: reading the opened row here would make Svelte rebuild the attachment every time a
 		// row opens, and the rebuilt one would start at the narrowed width and never see the change.
