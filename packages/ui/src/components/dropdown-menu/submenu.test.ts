@@ -102,4 +102,10 @@ describe('submenuPlacement', () => {
 		expect(submenuPlacement({ left: 40, right: 340 }, 220, 375, 0)).toBe('below')
 		expect(submenuPlacement({ left: 0, right: 150 }, 220, 375, 0)).toBe('beside')
 	})
+	it("measures the room inside a shell's box, not the whole window", async () => {
+		const { submenuPlacement } = await import('./submenu')
+		// A shell from x=600 to x=1000 in a 1440px window: a row from 650 to 900 has no room either side.
+		expect(submenuPlacement({ left: 650, right: 900 }, 200, 1440)).toBe('beside')
+		expect(submenuPlacement({ left: 650, right: 900 }, 200, 1000, 8, 600)).toBe('below')
+	})
 })

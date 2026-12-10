@@ -267,9 +267,10 @@ export class ViewModel {
 	naming = $state<string | null>(null)
 	/**
 	 * Brings a row into view, drawing it first when the layout leaves rows off the screen undrawn
-	 * (design rule 86). The layout sets it; null while it draws every row.
+	 * (design rule 86). The layout sets it; null while it draws every row. A promise when it scrolls
+	 * first: it settles once the row is drawn.
 	 */
-	reveal: ((row: string) => void) | null = null
+	reveal: ((row: string) => void | Promise<void>) | null = null
 	/**
 	 * Where an arrow key goes from an item, as the layout draws it: the card below in a
 	 * gallery, the next column on a board, the same weekday next week in a calendar month. The layout
@@ -1345,8 +1346,7 @@ export class ViewModel {
 	rename(id: string): boolean {
 		if (!this.primary || this.primary.readOnly || !this.rows.includes(id)) return false
 		this.sel.pickRow(id, 'only')
-		this.reveal?.(id)
-		this.typeTitle(id)
+		this.#revealThenType(id)
 		return true
 	}
 
@@ -1557,13 +1557,29 @@ export class ViewModel {
 
 	/** The row just made by New (its title not yet typed), and after how many source steps: Esc on it drops it. */
 	#fresh: { id: string; at: number } | null = null
-	/** After New made `id`: selects it and starts typing its title; Esc keeps what was typed, and with nothing typed drops it (escapeTitle). */
+	/**
+	 * After New made `id`: selects it, brings it into view (drawing it first in a layout that leaves
+	 * rows off the screen undrawn, as rename does) and starts typing its title, in every layout; Esc
+	 * keeps what was typed, and with nothing typed drops it (escapeTitle).
+	 */
 	startNew(id: string) {
 		this.#fresh = id ? { id, at: this.#srcSteps } : null
 		if (!id) return
 		this.sel.pickRow(id, 'only')
-		this.typeTitle(id)
+		this.#revealThenType(id)
 	}
+
+	/**
+	 * Brings a row into view, then puts the caret in its title. A layout that scrolls to draw the
+	 * row redraws what it shows, so the title waits for the row to be drawn, or its field would go
+	 * with the redraw.
+	 */
+	#revealThenType(id: string) {
+		const shown = this.reveal?.(id)
+		if (shown) void shown.then(() => this.typeTitle(id))
+		else this.typeTitle(id)
+	}
+
 	/**
 	 * Esc in a new row's title: a row just made by New, with nothing typed in its title, goes again,
 	 * as Linear and Notion drop an empty new card. Its New is taken back (undone, when it is still

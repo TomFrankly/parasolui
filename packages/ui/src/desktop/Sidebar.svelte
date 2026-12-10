@@ -17,7 +17,7 @@
 
   Open, its end edge resizes it (`resizable`, on by default): drag it, or focus it and use ← →
   (Shift: 48px), Home / End; a double-click resets to 13rem. `id` remembers the width across
-  visits. Inside a DockPane or SplitPane the pane sets the width, so the sidebar has no edge of its own.
+  visits (not in an `embedded` DesktopShell). Inside a DockPane or SplitPane the pane sets the width, so the sidebar has no edge of its own.
 
     <Sidebar title="Links" bind:mode>
       <SidebarSection label="Library">
@@ -49,6 +49,8 @@
 	import { clampSize, keySize, maxSize, type SplitLimits } from './splitPane'
 	import { bindingKeys, inField, matchesKey } from '../actions'
 	import { isMacOs } from '../shortcut-keys'
+	import { shellRemembers } from './shell-remember'
+	import { fixedFrameOf, toFixedFrame } from '../fixedFrame'
 
 	let {
 		mode = $bindable('open'),
@@ -98,7 +100,7 @@
 		width?: number
 		minWidth?: number
 		maxWidth?: number
-		/** Remembers the width across visits (localStorage). */
+		/** Remembers the width across visits (localStorage), unless its DesktopShell is `embedded`. */
 		id?: string
 		/** Shortcuts that hide and show it from anywhere in the window (`Mod+\\`, as the ActionRegistry writes them). */
 		keys?: string[]
@@ -107,7 +109,8 @@
 	} = $props()
 
 	// The width, remembered by `id`.
-	const storeKey = $derived(id ? `parasol-sidebar:${id}:width` : null)
+	const remembers = shellRemembers()
+	const storeKey = $derived(id && remembers() ? `parasol-sidebar:${id}:width` : null)
 	$effect.pre(() => {
 		if (!storeKey) return
 		try {
@@ -267,7 +270,12 @@
 			playFlip(before.places, { duration, easing: EASE_IN, axis: 'x', hold })
 		} else {
 			const ghost = before.ghost
-			ghost.style.cssText = `position:fixed;z-index:50;margin:0;pointer-events:none;left:${before.left}px;top:${before.top}px;width:${before.width}px;height:${before.height}px;`
+			// The rect is in viewport pixels; an embedder's transform or containment moves what a fixed
+			// element is placed against, so the copy goes where the nav was within that frame.
+			const frame = fixedFrameOf(nav.parentElement)
+			const at = toFixedFrame(frame, { left: before.left, top: before.top })
+			const k = frame.scale
+			ghost.style.cssText = `position:fixed;z-index:50;margin:0;pointer-events:none;left:${at.left}px;top:${at.top}px;width:${before.width / k}px;height:${before.height / k}px;`
 			// Before the nav, so the nav stays the main area's neighbour (look.css reads `.parasol-sidebar + main`).
 			nav.before(ghost)
 			// A clone starts scrolled to the top: put it where the list was.
@@ -278,7 +286,7 @@
 			// Window, glass) shows the rail's icons through the copy's labels.
 			const shown = nav
 			shown.style.visibility = 'hidden'
-			const hide = ghost.animate([{ clipPath: 'inset(0 0 0 0)' }, { clipPath: `inset(0 ${-delta}px 0 0)` }], { duration, easing: resolveEasing(nav, EASE_OUT) })
+			const hide = ghost.animate([{ clipPath: 'inset(0 0 0 0)' }, { clipPath: `inset(0 ${-delta / k}px 0 0)` }], { duration, easing: resolveEasing(nav, EASE_OUT) })
 			const done = () => {
 				ghost.remove()
 				shown.style.visibility = ''
@@ -520,7 +528,8 @@
 	}
 	.parasol-sidebar-toolbar {
 		flex: none;
-		padding: 0 var(--parasol-sidebar-pad) calc(var(--parasol-inset) / 4);
+		/* The body below adds --parasol-list-edge-block, so a search field is inset / 2 from the first row, as ListSearch's. */
+		padding: 0 var(--parasol-sidebar-pad) max(0px, calc(var(--parasol-inset) / 2 - var(--parasol-list-edge-block)));
 	}
 	.parasol-sidebar-body {
 		display: flex;
@@ -530,9 +539,9 @@
 		min-height: 0;
 		overflow-y: auto;
 		overflow-x: hidden;
-		/* The same inset at both edges (design rule 35). No reserved gutter: with no scrollbar the right
+		/* The same inset at both edges (design rule 35), and a list's step above the first row. No reserved gutter: with no scrollbar the right
 		   inset is the left one, and a scrollbar, when the list overflows, sits outside the pad. */
-		padding: calc(var(--parasol-inset) / 4) var(--parasol-sidebar-pad) var(--parasol-inset);
+		padding: var(--parasol-list-edge-block) var(--parasol-sidebar-pad) var(--parasol-inset);
 	}
 	/* A rail scrolls with no scrollbar: in 3rem one would squeeze the icons off centre. The edge
 	   fades (list-fade.ts) show there's more, as in Slack's and Discord's rails. */

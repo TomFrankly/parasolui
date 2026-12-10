@@ -346,7 +346,7 @@
 		if (behind) return
 		const reveal = (id: string) => {
 			const it = positional ? { key: id } : items.find((x) => x.kind === 'row' && x.id === id)
-			if (it) void win.reveal(it.key, () => root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`))
+			if (it) return win.reveal(it.key, () => root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`))
 		}
 		vm.reveal = reveal
 		return () => {

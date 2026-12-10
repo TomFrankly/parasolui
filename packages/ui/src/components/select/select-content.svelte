@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Select as SelectPrimitive } from "bits-ui";
+	import { popupBoundary } from "../../portal.js";
 	import { cn, type WithoutChild } from "../../utils.js";
 	import { kitRoom } from "../../kitRoom.js";
 	import { paperMenu } from "../../paper-menus";
@@ -28,6 +29,8 @@
 	}: WithoutChild<SelectPrimitive.ContentProps> & {
 		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof SelectPortal>>;
 	} & MenuWidthProps = $props();
+	// Inside a DesktopShell, flip and shift against the shell, not only the window.
+	const shellBoundary = popupBoundary();
 
 	// Parasol UI: the list is named by its trigger (ids.svelte.ts).
 	const ids = selectIds();
@@ -62,6 +65,7 @@
 		{preventScroll}
 		{customAnchor}
 		data-slot="select-content"
+		collisionBoundary={shellBoundary()}
 		data-parasol-menu=""
 		id={ids?.content}
 		aria-labelledby={ids?.trigger}

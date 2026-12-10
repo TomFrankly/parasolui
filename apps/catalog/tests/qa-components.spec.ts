@@ -161,12 +161,87 @@ const listGaps = (page: Page) =>
 		}
 	})
 
+test.describe('Sidebar', () => {
+	test('collapsing inside an offset contain: strict box draws its closing copy over the sidebar', async ({ page }) => {
+		await page.goto('/#/solo/part:sidebar')
+		const nav = page.getByRole('navigation', { name: 'Example sidebar' })
+		await nav.waitFor()
+		const { open, ghost } = await nav.evaluate(async (el) => {
+			// An embedder's box: offset on the page and a containing block for fixed elements.
+			const box = el.parentElement!
+			const r = box.getBoundingClientRect()
+			Object.assign(box.style, { contain: 'strict', width: `${r.width}px`, height: `${r.height}px`, marginLeft: '120px', marginTop: '80px' })
+			const open = el.getBoundingClientRect().toJSON()
+			const seen = new Promise<DOMRect>((resolve) => {
+				new MutationObserver((records, mo) => {
+					for (const node of records.flatMap((m) => [...m.addedNodes])) {
+						if (node instanceof HTMLElement && node.matches('.parasol-sidebar[inert]')) {
+							mo.disconnect()
+							resolve(node.getBoundingClientRect())
+						}
+					}
+				}).observe(box, { childList: true })
+			})
+			el.querySelector<HTMLElement>('.parasol-sidebar-toggle')!.click()
+			return { open, ghost: (await seen).toJSON() }
+		})
+		for (const k of ['left', 'top', 'width', 'height'] as const) expect(ghost[k]).toBeCloseTo(open[k], 0)
+	})
+})
+
+test.describe('DesktopShell', () => {
+	test('a tooltip in a shell partway down a clipped page stays inside the shell', async ({ page }) => {
+		await page.goto('/#/solo/part:sidebar')
+		const nav = page.getByRole('navigation', { name: 'Example sidebar' })
+		await nav.waitFor()
+		// Room above the shell in the window, none inside it: the tooltip has to flip below.
+		await nav.evaluate((el) => {
+			const shell = el.closest<HTMLElement>('[data-parasol-desktop-shell]')!
+			const box = shell.parentElement!
+			box.style.overflow = 'hidden'
+			box.style.marginTop = `${Math.max(0, 80 - shell.getBoundingClientRect().top)}px`
+		})
+		// Collapsed, so its button has a tooltip (an expanded button's tooltip waits for it to close).
+		const toggle = nav.locator('.parasol-sidebar-toggle')
+		await toggle.click()
+		await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+		await page.mouse.move(0, 0)
+		await toggle.hover()
+		const tip = page.locator('[data-parasol-tooltip]')
+		await expect(tip).toBeVisible()
+		const shell = await nav.evaluate((el) => el.closest('[data-parasol-desktop-shell]')!.getBoundingClientRect().toJSON())
+		const box = (await tip.boundingBox())!
+		expect(box.y).toBeGreaterThanOrEqual(shell.top - 0.5)
+		expect(box.y + box.height).toBeLessThanOrEqual(shell.bottom + 0.5)
+	})
+})
+
 test.describe('ListPane', () => {
+	test('a sidebar starts its rows on the same step as a list column beside it', async ({ page }) => {
+		await page.goto('/#/part/button')
+		await page.locator('.parasol-sidebar-body').first().waitFor()
+		await page.locator('.parasol-list').first().waitFor()
+		const [sidebar, list] = await page.evaluate(() => ['.parasol-sidebar-body', '.parasol-list'].map((s) => getComputedStyle(document.querySelector(s)!).paddingTop))
+		expect(parseFloat(list)).toBeGreaterThan(0)
+		expect(sidebar).toBe(list)
+	})
 	test('a list under a header keeps a space above its first row', async ({ page }) => {
 		await page.goto('/#/solo/part:listheader')
 		const gaps = await listGaps(page)
 		expect(gaps.pad).toBeGreaterThan(0)
 		expect(gaps.above).toBeGreaterThanOrEqual(gaps.pad - 0.5)
+	})
+	test('a search field over a list is as far from the first row as from the top of its row', async ({ page }) => {
+		await page.goto('/#/solo/part:listpane')
+		const solo = page.getByTestId('solo')
+		await solo.getByRole('option').first().waitFor()
+		const { gap, above } = await solo.evaluate((root) => {
+			const row = root.querySelector('.parasol-search-row')!
+			const field = row.querySelector('.parasol-search')!.getBoundingClientRect()
+			const first = root.querySelector('[role="option"]')!.getBoundingClientRect()
+			return { gap: first.top - field.bottom, above: field.top - row.getBoundingClientRect().top }
+		})
+		expect(gap).toBeCloseTo(above, 0)
 	})
 	test('End scrolls a windowed list to its last row and the space below it; Home back to the first', async ({ page }) => {
 		await page.goto('/#/solo/part:listpane')

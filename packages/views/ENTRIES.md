@@ -364,6 +364,7 @@ Anything else in the package is private and can move.
 - `hideRows`
 - `hidesTitle`
 - `holdGroupOrder`
+- `hueOf`
 - `iconCellText`
 - `iconField`
 - `importCSV`

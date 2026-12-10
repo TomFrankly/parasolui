@@ -10,7 +10,8 @@
  *   details({ types: ['grass', 'poison'], url: 'https://…', base_xp: 64, legendary: false })
  *   // → Types: tags Grass, Poison · Url: link · Base xp: 64 · Legendary: No
  */
-import { HUES, type Hue } from '@parasolui/tokens/hues'
+import type { Hue } from '@parasolui/tokens/hues'
+import { TAG_HUES, hueOf } from '../core/hue-of'
 import { humanize } from '@parasolui/ui/text'
 import { webHref } from '@parasolui/ui/value'
 
@@ -25,13 +26,7 @@ export type DetailProperty = { id: string; label: string; format?: (v: unknown) 
 
 /** Values longer than this start cut to a few lines (DetailValue's Show all). */
 export const LONG = 140
-/** Tags take a colour by their name, so a name has the same one everywhere; gray and the near-grays are left for nothing. */
-const TAG_HUES: Hue[] = HUES.filter((h) => h !== 'gray' && h !== 'slate' && h !== 'brown')
-export function hueOf(name: string): Hue {
-	let h = 0
-	for (const c of name.toLowerCase()) h = (h * 31 + c.charCodeAt(0)) >>> 0
-	return TAG_HUES[h % TAG_HUES.length]
-}
+export { hueOf } from '../core/hue-of'
 
 /** A slug from data: lowercase words joined by - or _, short enough to be a name. */
 export const isSlug = (v: string) => v.length <= 24 && /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/.test(v) && /[a-z]/.test(v)

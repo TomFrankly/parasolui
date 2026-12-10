@@ -5,7 +5,7 @@
 			"kind": "part",
 			"name": "DesktopShell",
 			"group": "Layout",
-			"summary": "The window: sidebar, main area, overlay slot, desktop density. One per app. Landmarks come with it: the main area is the `main` landmark (left to the app's own `<main>` when it has one), the first Tab stop is a \"Skip to content\" link that moves focus there (`skipLink={false}` for an app with its own), and the popup layer is a \"Popups\" region while a menu or popover is open in it.",
+			"summary": "The window: sidebar, main area, overlay slot, desktop density. One per app. Landmarks come with it: the main area is the `main` landmark (left to the app's own `<main>` when it has one), the first Tab stop is a \"Skip to content\" link that moves focus there (`skipLink={false}` for an app with its own), and the popup layer is a \"Popups\" region while a menu or popover is open in it. `embedded` is for an app shown inside a larger page with its own `<main>` (a demo on a landing page): no main landmark, no skip link, and the Sidebar and DockPanes inside keep nothing in localStorage under their `id` unless `remember` is set.",
 			"import": "@parasolui/ui/desktop",
 			"also": [],
 			"origin": "Parasol UI"
@@ -697,7 +697,7 @@
 			"kind": "part",
 			"name": "ListPane",
 			"group": "Lists",
-			"summary": "A selectable list of things you open (messages, contacts, files); keyboard, virtualizes past 120 rows (rule 39). `autoSelect` keeps a row selected for a side-by-side detail (rule 48). `triage` (off by default): J / K step the selection and an archived row hands its place to the next (flourish 109).",
+			"summary": "A selectable list of things you open (messages, contacts, files); keyboard, virtualizes past 120 rows (rule 39). `autoSelect` keeps a row selected for a side-by-side detail (rule 48). `onopen(item, via)` runs for ↵ and for a click; `via` is `'key'` or `'click'`, for an app where a click only selects and ↵ moves on (into an editor). `triage` (off by default): J / K step the selection and an archived row hands its place to the next (flourish 109).",
 			"import": "@parasolui/ui/desktop",
 			"also": [],
 			"origin": "Parasol UI"
@@ -720,7 +720,7 @@
 			"kind": "part",
 			"name": "ListRow",
 			"group": "Lists",
-			"summary": "A rich list row's layout: leading thumbnail, title, meta (a date, a number), a `mark` and `trailing` (their room is reserved on every row), and a second line of data. `slug` shows a data slug as words; `titleContent` draws the title in place (an InlineEdit); `wrap` lets the second line run onto more lines outside a ListPane; `fixed` keeps a row of a set number of lines from wrapping its title and dropping its meta when narrow. `prefetch` starts loading what the row opens when the pointer rests on it or it's pressed (prefetchIntent).",
+			"summary": "A rich list row's layout: leading thumbnail, title, meta (a date, a number), a `mark` and `trailing` (their room is reserved on every row), and a second line of data. `slug` shows a data slug as words; `titleContent` draws the title in place (an InlineEdit); `wrap` lets the second line run onto more lines outside a ListPane; `fixed` keeps a row of a set number of lines from wrapping its title and dropping its meta when narrow. `prefetch` starts loading what the row opens when the pointer rests on it or it's pressed (prefetchIntent). For a right-click menu, put it in ContextMenu.Trigger's `child` inside a `w-full flex-1` wrapper: the row sizes itself by its container's width, and without one it collapses.",
 			"import": "@parasolui/ui/desktop",
 			"also": [],
 			"origin": "Parasol UI"
@@ -886,6 +886,18 @@
 			"origin": "Parasol UI"
 		},
 		{
+			"id": "part:straykeys",
+			"kind": "part",
+			"name": "strayKeys",
+			"group": "Data views",
+			"summary": "ViewHost props for a view embedded in a page that scrolls (a demo on a product page). `strayKeys={false}`: keys pressed while focus is nowhere (on the page's body) stay with the page, so ↓ scrolls it, where by default ↑ ↓ ← → Home End move in the view and `/` and F go to its search and filter; keys pressed in the view work as always. `paneId=\"\"`: the side pane's width is kept for this visit only, nothing in localStorage (by default it's remembered under `dv-item`, or the `paneId` given).",
+			"import": "@parasolui/views",
+			"also": [
+				"paneId"
+			],
+			"origin": "Parasol UI"
+		},
+		{
 			"id": "part:field-pagecover",
 			"kind": "part",
 			"name": "Field.pageCover",
@@ -895,6 +907,16 @@
 			"also": [
 				"Field.pageIcon"
 			],
+			"origin": "Parasol UI"
+		},
+		{
+			"id": "part:pageoutline",
+			"kind": "part",
+			"name": "PageOutline",
+			"group": "Data views",
+			"summary": "A page's outline beside it (Bifocal's): its headings, indented by level, a click going to one (`onjump`). The host reads the headings (@parasolui/editor's `pageHeadings`). A host that offers sections passes `ondrill` and `active`: each heading then has a drill-in button that shows only its section (⌘-click does it too), and the shown one's button shows the whole page again. Without `ondrill` there are no sections and no button.",
+			"import": "@parasolui/views",
+			"also": [],
 			"origin": "Parasol UI"
 		},
 		{
@@ -2472,7 +2494,7 @@
 			"kind": "part",
 			"name": "Toaster",
 			"group": "Feedback and labels",
-			"summary": "A moment: \"Saved\", \"Deleted · Undo\". One Toaster per app (the starter has it). `toaster.update(id, patch)` changes a toast in place; its text fades in again only when the words change, so a progress toast updated every tick or one given an action stays still.",
+			"summary": "A moment: \"Saved\", \"Deleted · Undo\". One Toaster per app (the starter has it). `toaster.update(id, patch)` changes a toast in place; its text fades in again only when the words change, so a progress toast updated every tick or one given an action stays still. Its keys (⌥T, F8, ⌘Z with `undoKey`) work anywhere in the window; `hotkeysWithin={el}` limits them to while focus is inside `el` (an app embedded in a larger page), and `hotkeys={false}` turns them off.",
 			"import": "@parasolui/ui/toast",
 			"also": [
 				"Toast",
@@ -2821,7 +2843,7 @@
 			"kind": "part",
 			"name": "BarButton",
 			"group": "Inputs",
-			"summary": "A toolbar button with an icon and a label for a fitting bar (rule 58): in PageHeader's actions or a ListToolbar it shows its `short` label, then only its icon (the label becomes its name and tooltip) as the bar narrows; `primary` keeps its label one step longer.",
+			"summary": "A toolbar button with an icon and a label for a fitting bar (rule 58): in PageHeader's actions or a ListToolbar it shows its `short` label, then only its icon (the label becomes its name and tooltip) as the bar narrows; `primary` keeps its label one step longer. `keys` (`'R'`, `['⌘', 'K']`) shows its shortcut as key caps in its tooltip after the label, labelled or icon-only, as SidebarItem's `title={{ text, keys }}` does.",
 			"import": "@parasolui/ui/desktop",
 			"also": [],
 			"origin": "Parasol UI"
@@ -3851,7 +3873,7 @@
 			"kind": "part",
 			"name": "persisted",
 			"group": "Helpers",
-			"summary": "A value remembered in localStorage as deep reactive state (`layout.current.sidebar = 'rail'` saves). The third argument is `valid`, or options: `store: 'changes'` saves only what differs from the default, so a default changed later reaches everyone who never picked it (a value an earlier version saved whole is read as before and slimmed on the next save); `sync: true` takes a change made in another tab. `dispose()` stops it. Use it instead of hand-written read / try / `$effect`.",
+			"summary": "A value remembered in localStorage as deep reactive state (`layout.current.sidebar = 'rail'` saves). The third argument is `valid`, or options: `store: 'changes'` saves only what differs from the default, so a default changed later reaches everyone who never picked it (a value an earlier version saved whole is read as before and slimmed on the next save); `sync: true` takes a change made in another tab; `onerror(error)` hears a save that failed (a full quota), for text a person wrote, where silence would lose it (left out, failures are silent). `dispose()` stops it. Use it instead of hand-written read / try / `$effect`.",
 			"import": "@parasolui/ui/persisted",
 			"also": [
 				"readPersisted",

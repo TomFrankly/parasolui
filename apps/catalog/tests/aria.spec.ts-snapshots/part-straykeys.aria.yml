@@ -1,0 +1,21 @@
+- main:
+  - article "A page with a view in it":
+    - paragraph: This page scrolls. The view below is one part of it, so the arrow keys scroll the page until you click or tab into the view.
+    - toolbar "View":
+      - button "Search this view"
+      - button "Settings"
+    - grid "List":
+      - rowgroup:
+        - 'row "Write the launch post Status: In progress"':
+          - 'gridcell "Write the launch post Status: In progress"'
+        - 'row "Record the demo video Status: Todo"':
+          - 'gridcell "Record the demo video Status: Todo"'
+        - 'row "Update the pricing page Status: Done"':
+          - 'gridcell "Update the pricing page Status: Done"'
+        - 'row "Answer the beta feedback Status: Todo"':
+          - 'gridcell "Answer the beta feedback Status: Todo"'
+        - row "New":
+          - gridcell "New":
+            - button "New"
+    - paragraph: More of the page under the view.
+    - paragraph: And the end of it.

@@ -11,6 +11,7 @@
 	import { Tag } from '@parasolui/ui/tag'
 	import { shellTooltip } from '@parasolui/ui/desktop'
 	import { choiceHue } from '../hue'
+	import { tick } from 'svelte'
 	import type { ViewModel } from '../view-model.svelte'
 	import Cards from './Cards.svelte'
 	import Subgroups from './Subgroups.svelte'
@@ -63,11 +64,16 @@
 	const rowTotal = $derived(subgroups ? subgroupRows(subgroups, !!vm.source.addRow).count : rows.count)
 
 	/** Each column's way to scroll an undrawn card into view (design rule 86), by group key. */
-	const reveals = new Map<string, (id: string) => boolean>()
+	const reveals = new Map<string, (id: string) => Promise<void> | false>()
 	$effect(() => {
-		vm.reveal = (id) => {
-			for (const r of reveals.values()) if (r(id)) return
+		const claim = (id: string) => {
+			for (const r of reveals.values()) {
+				const shown = r(id)
+				if (shown) return shown
+			}
 		}
+		// A row just added is in no column until the columns' next update: then its column takes it.
+		vm.reveal = (id) => claim(id) ?? tick().then(() => claim(id))
 		return () => (vm.reveal = null)
 	})
 	// ← → go to the card beside in the next column, skipping folded and empty ones; ↓ ↑ walk

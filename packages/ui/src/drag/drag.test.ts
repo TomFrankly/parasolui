@@ -249,6 +249,30 @@ describe('liftGhost and dropLine', () => {
 	})
 })
 
+describe('liftGhost and dropLine: in a shell inside a contained box', () => {
+	it('place the ghost and the line against the box, not the window', async () => {
+		// An embedder's `contain: strict` (or a transform) is what a fixed element is placed
+		// against, so viewport pixels have to be taken from the box's corner.
+		const frame = document.body.appendChild(document.createElement('div'))
+		frame.style.contain = 'strict'
+		at(frame, 200, 400, 800, 600)
+		const shell = frame.appendChild(document.createElement('div'))
+		shell.className = 'parasol-desktop'
+		const row = at(shell.appendChild(document.createElement('div')), 260, 450)
+		const ghost = liftGhost([row], pointer('pointerdown', 270, 460))
+		const el = document.querySelector<HTMLElement>('[data-testid="drag-ghost"]')!
+		expect(el.parentElement).toBe(shell)
+		expect([el.style.left, el.style.top]).toEqual(['60px', '50px'])
+		ghost.drop()
+		const line = dropLine(row)
+		line.show({ x: 260, y: 479, w: 100, h: 2 })
+		const bar = document.querySelector<HTMLElement>('[data-testid="drop-line"]')!
+		expect([bar.style.left, bar.style.top, bar.style.width]).toEqual(['60px', '79px', '100px'])
+		line.remove()
+		frame.remove()
+	})
+})
+
 /** A box at (x, y), for jsdom, which lays nothing out. */
 function at(el: HTMLElement, x: number, y: number, w = 100, h = 30) {
 	el.getBoundingClientRect = () => new DOMRect(x, y, w, h)

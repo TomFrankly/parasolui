@@ -13,6 +13,7 @@
  * the settle takes no time and the ghost goes at once.
  */
 import './drag.css'
+import { fixedFrameOf, toFixedFrame } from '../fixedFrame'
 
 export type GhostOptions = {
 	/** Only follow the pointer along this axis (rows move up and down, columns sideways). */
@@ -94,6 +95,13 @@ export function liftGhost(els: HTMLElement[], start: PointerEvent, opts: GhostOp
 	const top = clip ? Math.max(box.top, clip.top) : box.top
 	const height = clip ? Math.max(0, Math.min(bottom, clip.bottom) - top) : null
 
+	// Rects are viewport pixels; a transformed or contained ancestor of the shell is what a fixed
+	// element is placed against then, so positions and sizes go into that frame's layout pixels.
+	const host = hostOf(first)
+	const frame = fixedFrameOf(host)
+	const k = frame.scale
+	const at = toFixedFrame(frame, { left, top })
+
 	const ghost = document.createElement('div')
 	ghost.className = 'parasol-drag-ghost'
 	ghost.setAttribute('aria-hidden', 'true')
@@ -108,10 +116,10 @@ export function liftGhost(els: HTMLElement[], start: PointerEvent, opts: GhostOp
 		borderRadius: look.borderRadius,
 		background: held.some((el) => see(getComputedStyle(el).backgroundColor)) ? 'var(--background)' : '',
 		position: 'fixed',
-		left: `${left}px`,
-		top: `${top}px`,
-		width: `${width}px`,
-		...(height === null ? {} : { height: `${height}px` }),
+		left: `${at.left}px`,
+		top: `${at.top}px`,
+		width: `${width / k}px`,
+		...(height === null ? {} : { height: `${height / k}px` }),
 		pointerEvents: 'none',
 		zIndex: '1000',
 		overflow: 'hidden',
@@ -119,9 +127,9 @@ export function liftGhost(els: HTMLElement[], start: PointerEvent, opts: GhostOp
 
 	const strip = ['id', 'data-testid', ...(opts.strip ?? [])]
 	const inner = document.createElement('div')
-	inner.style.marginLeft = `${box.left - left}px`
-	inner.style.marginTop = `${box.top - top}px`
-	inner.style.width = `${box.width}px`
+	inner.style.marginLeft = `${(box.left - left) / k}px`
+	inner.style.marginTop = `${(box.top - top) / k}px`
+	inner.style.width = `${box.width / k}px`
 	for (const el of held) inner.appendChild(copyOf(el, strip))
 	ghost.appendChild(inner)
 
@@ -133,7 +141,7 @@ export function liftGhost(els: HTMLElement[], start: PointerEvent, opts: GhostOp
 		ghost.appendChild(badge)
 	}
 
-	hostOf(first).appendChild(ghost)
+	host.appendChild(ghost)
 	keepLook(held, [...inner.children] as HTMLElement[])
 	document.documentElement.classList.add('parasol-dragging')
 
@@ -145,7 +153,7 @@ export function liftGhost(els: HTMLElement[], start: PointerEvent, opts: GhostOp
 		raf = 0
 		const dx = opts.axis === 'y' ? 0 : last.clientX - x0
 		const dy = opts.axis === 'x' ? 0 : last.clientY - y0
-		ghost.style.transform = `translate(${dx}px, ${dy}px)`
+		ghost.style.transform = `translate(${dx / k}px, ${dy / k}px)`
 	}
 
 	return {
@@ -167,7 +175,7 @@ export function liftGhost(els: HTMLElement[], start: PointerEvent, opts: GhostOp
 					const r = el.getBoundingClientRect()
 					const dx = opts.axis === 'y' ? 0 : r.left - box.left
 					const dy = opts.axis === 'x' ? 0 : r.top - box.top
-					ghost.style.transform = `translate(${dx}px, ${dy}px)`
+					ghost.style.transform = `translate(${dx / k}px, ${dy / k}px)`
 					el.classList.add(LANDING)
 				} else ghost.style.opacity = '0'
 				setTimeout(() => {
@@ -190,10 +198,15 @@ export function dropLine(from: HTMLElement): DropLine {
 	line.setAttribute('aria-hidden', 'true')
 	line.dataset.testid = 'drop-line'
 	line.style.display = 'none'
-	hostOf(from).appendChild(line)
+	const host = hostOf(from)
+	host.appendChild(line)
 	return {
 		show(box) {
-			Object.assign(line.style, { display: 'block', left: `${box.x}px`, top: `${box.y}px`, width: `${box.w}px`, height: `${box.h}px` })
+			// Viewport pixels in, the frame's layout pixels out (see liftGhost).
+			const frame = fixedFrameOf(host)
+			const k = frame.scale
+			const at = toFixedFrame(frame, { left: box.x, top: box.y })
+			Object.assign(line.style, { display: 'block', left: `${at.left}px`, top: `${at.top}px`, width: `${box.w / k}px`, height: `${box.h / k}px` })
 		},
 		hide() {
 			line.style.display = 'none'

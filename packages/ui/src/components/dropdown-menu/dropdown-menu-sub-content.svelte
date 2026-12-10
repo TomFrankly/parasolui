@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { DropdownMenu as DropdownMenuPrimitive } from "bits-ui";
+	import { popupBoundary } from "../../portal.js";
 	import { cn, type WithoutChildrenOrChild } from "../../utils.js";
 	import { blockBehindMenu, onlyOwnPresses } from "../../openMenu.js";
 	import { paperMenu } from "../../paper-menus";
@@ -26,6 +27,8 @@
 	}: DropdownMenuPrimitive.SubContentProps & {
 		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof DropdownMenuPortal>>;
 	} & MenuWidthProps = $props();
+	// Inside a DesktopShell, flip and shift against the shell, not only the window.
+	const shellBoundary = popupBoundary();
 
 	const submenu = getSubmenu();
 	$effect(() => {
@@ -44,7 +47,11 @@
 		const row = submenu?.trigger;
 		if (!panel || !row) return void (below = false);
 		const pad = typeof collisionPadding === "number" ? collisionPadding : 8;
-		below = submenuPlacement(row.getBoundingClientRect(), panel.offsetWidth, window.innerWidth, pad) === "below";
+		// The room is the window's, or the part of a shell's box that is in the window.
+		const box = shellBoundary()?.getBoundingClientRect();
+		const start = Math.max(0, box?.left ?? 0);
+		const end = Math.min(window.innerWidth, box?.right ?? Infinity);
+		below = submenuPlacement(row.getBoundingClientRect(), panel.offsetWidth, end, pad, start) === "below";
 	});
 
 	const isScrim = (target: EventTarget | null) =>
@@ -104,6 +111,7 @@
 	<DropdownMenuPrimitive.SubContent
 		bind:ref
 		data-slot="dropdown-menu-sub-content"
+		collisionBoundary={shellBoundary()}
 		data-parasol-menu=""
 		side={below ? "bottom" : side}
 		sideOffset={below ? 2 : sideOffset}

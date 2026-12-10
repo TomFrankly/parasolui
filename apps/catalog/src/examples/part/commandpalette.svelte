@@ -10,6 +10,8 @@
   the selection's actions, aliases, no-match rows and a search page (Search documents) the button
   opens straight to, as ⌘⇧F would. Category colors (`hues`, Bifocal's command bar): each group's
   icons on a tile of its hue; the documents and the pinned row keep their plain icons, lined up.
+  Inside a frame: an app shown in a frame on a larger page opens its palette over the app, not the
+  page (`container="parent"`), the scrim and the palette sized and centered to the frame.
 -->
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
@@ -37,6 +39,7 @@
 	/** Each demo group's hue: Document teal (as Bifocal's Doc), Cells amber, Style violet. */
 	const HUES: Record<string, Hue> = { Document: 'teal', Cells: 'amber', Style: 'violet' }
 	let colored = $state(true)
+	let framed = $state(false)
 	$effect(() => {
 		demo.selected = Number(selected)
 	})
@@ -58,6 +61,13 @@
 			<label class="flex items-center gap-2 text-body">Category colors <Switch bind:checked={colored} /></label>
 		</div>
 		<p class="ran" aria-live="polite">{demo.ran ? `Ran: ${demo.ran}` : 'Try “Open a color”, “Pick a pattern”, “random”, “zebra”, or Search documents for “onboarding”. In the catalog’s own palette, Set theme… tries each theme as you move.'}</p>
+	</div>
+</div>
+<div class="demo">
+	<p class="ran">In a frame, the palette opens over the app in the frame, not over the page.</p>
+	<div class="frame">
+		<Button size="sm" variant="secondary" onclick={() => (framed = true)}>Open the palette in the frame</Button>
+		<CommandPalette bind:open={framed} actions={paletteDemo} container="parent" placeholder="Search the demo commands" label="Palette in a frame" />
 	</div>
 </div>
 <CommandPalette bind:open={demo.open} bind:at={demo.at} actions={paletteDemo} placeholder="Search the demo commands" label="Demo palette" remember="parasol-catalog:palette-demo-recent" {leadWith} hues={colored ? HUES : undefined} />
@@ -84,6 +94,16 @@
 		gap: var(--parasol-space-2);
 		padding-top: var(--parasol-space-3);
 		border-top: 1px solid var(--border);
+	}
+	.frame {
+		position: relative;
+		overflow: hidden;
+		display: flex;
+		align-items: flex-start;
+		height: calc(var(--parasol-space-12) * 9);
+		padding: var(--parasol-space-3);
+		border: 1px solid var(--border);
+		border-radius: var(--parasol-radius-8);
 	}
 	.ran {
 		margin: 0;

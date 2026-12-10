@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Tooltip as TooltipPrimitive } from "bits-ui";
+	import { popupBoundary } from "../../portal.js";
 	import { cn } from "../../utils.js";
 	import { kitRoom } from "../../kitRoom.js";
 	import type { WithoutChildrenOrChild } from "../../utils.js";
@@ -37,12 +38,15 @@
 		arrowClasses?: string;
 		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof TooltipPortal>>;
 	} = $props();
+	// Inside a DesktopShell, flip and shift against the shell, not only the window.
+	const shellBoundary = popupBoundary();
 </script>
 
 <TooltipPortal {...portalProps}>
 	<TooltipPrimitive.Content
 		bind:ref
 		data-slot="tooltip-content"
+		collisionBoundary={shellBoundary()}
 		data-parasol-tooltip=""
 		{sideOffset}
 		{collisionPadding}

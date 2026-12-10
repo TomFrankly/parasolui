@@ -75,9 +75,16 @@ describe('the core', () => {
 		const files = import.meta.glob<string>(['./*.ts', '!./*.test.ts'], { query: '?raw', import: 'default', eager: true })
 		expect(Object.keys(files).length).toBeGreaterThan(5)
 		for (const [file, code] of Object.entries(files)) {
-			// The one import from outside: the hue names' type from the tokens (Choice.hue), types only, no code.
-			const imports = [...code.matchAll(/(import type [^\n]*?)?from '([^']+)'/g)].filter((m) => !(m[1] && m[2] === '@parasolui/tokens/hues')).map((m) => m[2])
+			// The one import from outside: the hue names from the tokens (Choice.hue's type, and hueOf's list),
+			// a generated file of plain data that imports nothing (checked below).
+			const imports = [...code.matchAll(/from '([^']+)'/g)].map((m) => m[1]).filter((i) => i !== '@parasolui/tokens/hues')
 			expect(imports.filter((i) => !i.startsWith('./')), file).toEqual([])
 		}
+	})
+	it('the hue names it takes from the tokens import nothing themselves', () => {
+		const hues = import.meta.glob<string>('../../../tokens/generated/hues.ts', { query: '?raw', import: 'default', eager: true })
+		const code = Object.values(hues)[0]
+		expect(code).toContain('export const HUES')
+		expect(code).not.toMatch(/^import /m)
 	})
 })
