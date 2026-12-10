@@ -87,6 +87,12 @@
   coloured, every row's icon takes the tile's width, so names line up, and a search's group follows
   the name (an alias or hint stays at the right). Without hues, rows look as they always have.
 
+  Inside a container: by default the scrim covers the window and the palette is centered on it.
+  With `container` (an element, or 'parent' for the element the palette is placed in) both are
+  drawn inside that element instead, sized and centered to it, and the page around it keeps
+  scrolling: an app shown in a frame on a larger page gets its palette over the app, not the page.
+  The container must be positioned (`position: relative` or the like) and clip its content.
+
   A row shows its shortcut as key caps, and a second shortcut after a small "or". Key tips:
   with `tips` (a Tips, @parasolui/ui/tips), running a command from here that has a shortcut shows its
   keys once in a toast ("Bold has a shortcut ⌘B"), once per command; the tip is PALETTE_KEY_TIP in
@@ -156,7 +162,14 @@
 		hues,
 		findLimit = FIND_LIMIT,
 		searchIn,
+		container = null,
 	}: {
+		/**
+		 * Draws the scrim and the palette inside this element (sized and centered to it) instead of
+		 * over the whole window; 'parent' is the element the palette is placed in. The element must be
+		 * positioned. Without it (the default) the palette covers the window.
+		 */
+		container?: HTMLElement | 'parent' | null
 		/** At most this many `finds` in a search among the commands (50). */
 		findLimit?: number
 		/**
@@ -198,6 +211,11 @@
 		/** What leads with nothing typed (needs `remember`): the last things run (Recent), or the ones run most often (Frequently used). */
 		leadWith?: 'recent' | 'used'
 	} = $props()
+
+	/** Marks where the palette is placed, for `container="parent"`. */
+	let anchor = $state<HTMLElement | null>(null)
+	/** The element the palette is drawn inside, or null for the whole window. */
+	const inside = $derived(container === 'parent' ? (anchor?.parentElement ?? null) : container)
 
 	let query = $state('')
 	/** Handed-in text (`query`) waiting for `at`'s page to open, which empties the field. */
@@ -810,10 +828,13 @@
 {#snippet glyph(icon: string | IconValue, cls: string)}{#if typeof icon === 'string'}<ParasolIcon name={icon} class={cls} />{:else}<Icon value={icon} size={cls === 'parasol-palette-tile-icon' ? '0.875rem' : '1rem'} class={cls} />{/if}{/snippet}
 {#snippet named(item: Item)}{#each markRuns(item.label, marks.get(item.id) ?? (asked ? wordRanges(item.label, query) : undefined)) as run, i (i)}{#if run.hit}<b class="parasol-palette-mark">{run.text}</b>{:else}{run.text}{/if}{/each}{/snippet}
 
+{#if container === 'parent'}<span bind:this={anchor} hidden></span>{/if}
 <DialogPrimitive.Root bind:open>
-	<DialogPortal>
-		<DialogPrimitive.Overlay class="parasol-palette-scrim" />
-		<DialogPrimitive.Content class="parasol-palette" aria-label={label} {onEscapeKeydown} onOpenAutoFocus={(e) => (e.preventDefault(), field?.focus())}>
+	<!-- A container that isn't there yet (the parent before it mounts) draws nothing, never the window's palette. -->
+	{#if !container || inside}
+	<DialogPortal to={inside ?? undefined}>
+		<DialogPrimitive.Overlay class="parasol-palette-scrim" data-contained={inside ? '' : undefined} />
+		<DialogPrimitive.Content class="parasol-palette" data-contained={inside ? '' : undefined} preventScroll={!inside} aria-label={label} {onEscapeKeydown} onOpenAutoFocus={(e) => (e.preventDefault(), field?.focus())}>
 			<DialogPrimitive.Title class="sr-only">{label}</DialogPrimitive.Title>
 			<div class="parasol-palette-field">
 				{#if page}
@@ -938,6 +959,7 @@
 			</div>
 		</DialogPrimitive.Content>
 	</DialogPortal>
+	{/if}
 </DialogPrimitive.Root>
 
 <style>
@@ -967,6 +989,16 @@
 		overflow: hidden;
 		outline: none;
 		animation: parasol-palette-in var(--parasol-duration-base) var(--parasol-ease-enter, ease-out);
+	}
+	/* Inside a container: the same, measured from the container rather than the window. */
+	:global(.parasol-palette-scrim[data-contained]) {
+		position: absolute;
+	}
+	:global(.parasol-palette[data-contained]) {
+		position: absolute;
+		top: min(20%, 10rem);
+		width: min(42.5rem, calc(100% - 2rem));
+		max-height: min(70%, 38.75rem, calc(100% - 2rem));
 	}
 	/* No exit animation: the palette is gone the moment a command runs. */
 	:global(.parasol-palette[data-state='closed']),
