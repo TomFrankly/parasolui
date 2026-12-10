@@ -1,0 +1,1099 @@
+{
+	"version": 1,
+	"folders": [
+		{
+			"id": "f-start",
+			"name": "Getting Started"
+		},
+		{
+			"id": "f-editor",
+			"name": "The Editor"
+		},
+		{
+			"id": "f-kit",
+			"name": "The Kit"
+		}
+	],
+	"notes": [
+		{
+			"id": "n-1",
+			"folder": "f-start",
+			"title": "Welcome to Notes",
+			"created": "2026-12-10T15:00:00.000Z",
+			"edited": "2026-12-10T15:00:00.000Z",
+			"doc": {
+				"type": "doc",
+				"content": [
+					{
+						"type": "paragraph",
+						"attrs": {
+							"depth": 0,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"text": "This app is built from Parasol UI's parts: the panes, the lists, the page editor and the headings outline."
+							}
+						]
+					},
+					{
+						"type": "heading",
+						"attrs": {
+							"level": 2,
+							"attributes": null,
+							"depth": 0,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"text": "Try it"
+							}
+						]
+					},
+					{
+						"type": "flat_list_item",
+						"attrs": {
+							"kind": "bullet",
+							"depth": 0,
+							"checked": false,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"text": "Pick a folder, then a note."
+							}
+						]
+					},
+					{
+						"type": "flat_list_item",
+						"attrs": {
+							"kind": "bullet",
+							"depth": 0,
+							"checked": false,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"text": "Type in this page. The list's preview and the date follow."
+							}
+						]
+					},
+					{
+						"type": "flat_list_item",
+						"attrs": {
+							"kind": "bullet",
+							"depth": 0,
+							"checked": false,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"text": "Add a heading and watch the outline on the right."
+							}
+						]
+					},
+					{
+						"type": "heading",
+						"attrs": {
+							"level": 2,
+							"attributes": null,
+							"depth": 0,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"text": "Keys"
+							}
+						]
+					},
+					{
+						"type": "flat_list_item",
+						"attrs": {
+							"kind": "bullet",
+							"depth": 0,
+							"checked": false,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"marks": [
+									{
+										"type": "strong"
+									}
+								],
+								"text": "↑ ↓"
+							},
+							{
+								"type": "text",
+								"text": " move through a list."
+							}
+						]
+					},
+					{
+						"type": "flat_list_item",
+						"attrs": {
+							"kind": "bullet",
+							"depth": 0,
+							"checked": false,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"marks": [
+									{
+										"type": "strong"
+									}
+								],
+								"text": "Enter"
+							},
+							{
+								"type": "text",
+								"text": " or "
+							},
+							{
+								"type": "text",
+								"marks": [
+									{
+										"type": "strong"
+									}
+								],
+								"text": "→"
+							},
+							{
+								"type": "text",
+								"text": " goes from a list into the page."
+							}
+						]
+					},
+					{
+						"type": "flat_list_item",
+						"attrs": {
+							"kind": "bullet",
+							"depth": 0,
+							"checked": false,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"text": "Type "
+							},
+							{
+								"type": "text",
+								"marks": [
+									{
+										"type": "strong"
+									}
+								],
+								"text": "/"
+							},
+							{
+								"type": "text",
+								"text": " in the page for blocks to add."
+							}
+						]
+					}
+				]
+			}
+		},
+		{
+			"id": "n-2",
+			"folder": "f-start",
+			"title": "What gets saved",
+			"created": "2026-12-09T14:00:00.000Z",
+			"edited": "2026-12-09T14:00:00.000Z",
+			"doc": {
+				"type": "doc",
+				"content": [
+					{
+						"type": "paragraph",
+						"attrs": {
+							"depth": 0,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"text": "Your notes stay in this browser. Reload the page and they're still here."
+							}
+						]
+					},
+					{
+						"type": "heading",
+						"attrs": {
+							"level": 2,
+							"attributes": null,
+							"depth": 0,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"text": "Start over"
+							}
+						]
+					},
+					{
+						"type": "paragraph",
+						"attrs": {
+							"depth": 0,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"text": "The "
+							},
+							{
+								"type": "text",
+								"marks": [
+									{
+										"type": "strong"
+									}
+								],
+								"text": "⋯"
+							},
+							{
+								"type": "text",
+								"text": " menu above the folders has "
+							},
+							{
+								"type": "text",
+								"marks": [
+									{
+										"type": "strong"
+									}
+								],
+								"text": "Reset to sample data"
+							},
+							{
+								"type": "text",
+								"text": ", which puts these notes back. Undo is offered right after."
+							}
+						]
+					}
+				]
+			}
+		},
+		{
+			"id": "n-3",
+			"folder": "f-editor",
+			"title": "Blocks",
+			"created": "2026-12-08T13:00:00.000Z",
+			"edited": "2026-12-08T13:00:00.000Z",
+			"doc": {
+				"type": "doc",
+				"content": [
+					{
+						"type": "paragraph",
+						"attrs": {
+							"depth": 0,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"text": "A page is a column of blocks. Type "
+							},
+							{
+								"type": "text",
+								"marks": [
+									{
+										"type": "strong"
+									}
+								],
+								"text": "/"
+							},
+							{
+								"type": "text",
+								"text": " for the list."
+							}
+						]
+					},
+					{
+						"type": "heading",
+						"attrs": {
+							"level": 2,
+							"attributes": null,
+							"depth": 0,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"text": "Text"
+							}
+						]
+					},
+					{
+						"type": "paragraph",
+						"attrs": {
+							"depth": 0,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"text": "Paragraphs, three levels of heading, "
+							},
+							{
+								"type": "text",
+								"marks": [
+									{
+										"type": "strong"
+									}
+								],
+								"text": "bold"
+							},
+							{
+								"type": "text",
+								"text": ", "
+							},
+							{
+								"type": "text",
+								"marks": [
+									{
+										"type": "em"
+									}
+								],
+								"text": "italic"
+							},
+							{
+								"type": "text",
+								"text": ", "
+							},
+							{
+								"type": "text",
+								"marks": [
+									{
+										"type": "code"
+									}
+								],
+								"text": "code"
+							},
+							{
+								"type": "text",
+								"text": " and "
+							},
+							{
+								"type": "text",
+								"marks": [
+									{
+										"type": "link",
+										"attrs": {
+											"href": "https://parasolui.com",
+											"attributes": null
+										}
+									}
+								],
+								"text": "links"
+							},
+							{
+								"type": "text",
+								"text": "."
+							}
+						]
+					},
+					{
+						"type": "heading",
+						"attrs": {
+							"level": 2,
+							"attributes": null,
+							"depth": 0,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"text": "Lists"
+							}
+						]
+					},
+					{
+						"type": "flat_list_item",
+						"attrs": {
+							"kind": "ordered",
+							"depth": 0,
+							"checked": false,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"text": "Numbered lists"
+							}
+						]
+					},
+					{
+						"type": "flat_list_item",
+						"attrs": {
+							"kind": "ordered",
+							"depth": 0,
+							"checked": false,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"text": "Bulleted lists"
+							}
+						]
+					},
+					{
+						"type": "flat_list_item",
+						"attrs": {
+							"kind": "ordered",
+							"depth": 0,
+							"checked": false,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"text": "To-do lists"
+							}
+						]
+					},
+					{
+						"type": "flat_list_item",
+						"attrs": {
+							"kind": "todo",
+							"depth": 0,
+							"checked": true,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"text": "Check one off"
+							}
+						]
+					},
+					{
+						"type": "flat_list_item",
+						"attrs": {
+							"kind": "todo",
+							"depth": 0,
+							"checked": false,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"text": "Leave one open"
+							}
+						]
+					},
+					{
+						"type": "heading",
+						"attrs": {
+							"level": 2,
+							"attributes": null,
+							"depth": 0,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"text": "Quotes and callouts"
+							}
+						]
+					},
+					{
+						"type": "blockquote",
+						"attrs": {
+							"depth": 0,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "paragraph",
+								"attrs": {
+									"depth": 0,
+									"color": null,
+									"id": null
+								},
+								"content": [
+									{
+										"type": "text",
+										"text": "A quote stands apart from the text around it."
+									}
+								]
+							}
+						]
+					},
+					{
+						"type": "callout",
+						"attrs": {
+							"kind": "tip",
+							"icon": {
+								"type": "icon",
+								"name": "lucide:lightbulb"
+							},
+							"depth": 0,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "paragraph",
+								"attrs": {
+									"depth": 0,
+									"color": null,
+									"id": null
+								},
+								"content": [
+									{
+										"type": "text",
+										"text": "A callout holds a tip, a warning or a note."
+									}
+								]
+							}
+						]
+					}
+				]
+			}
+		},
+		{
+			"id": "n-4",
+			"folder": "f-editor",
+			"title": "Formatting",
+			"created": "2026-12-06T12:00:00.000Z",
+			"edited": "2026-12-06T12:00:00.000Z",
+			"doc": {
+				"type": "doc",
+				"content": [
+					{
+						"type": "paragraph",
+						"attrs": {
+							"depth": 0,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"text": "Select some words and a bar appears over them."
+							}
+						]
+					},
+					{
+						"type": "heading",
+						"attrs": {
+							"level": 2,
+							"attributes": null,
+							"depth": 0,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"text": "The format bar"
+							}
+						]
+					},
+					{
+						"type": "flat_list_item",
+						"attrs": {
+							"kind": "bullet",
+							"depth": 0,
+							"checked": false,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"text": "Bold, italic, strikethrough and code"
+							}
+						]
+					},
+					{
+						"type": "flat_list_item",
+						"attrs": {
+							"kind": "bullet",
+							"depth": 0,
+							"checked": false,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"text": "Links, with a search for your own pages"
+							}
+						]
+					},
+					{
+						"type": "flat_list_item",
+						"attrs": {
+							"kind": "bullet",
+							"depth": 0,
+							"checked": false,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"text": "Text and background colors"
+							}
+						]
+					},
+					{
+						"type": "heading",
+						"attrs": {
+							"level": 2,
+							"attributes": null,
+							"depth": 0,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"text": "Markdown as you type"
+							}
+						]
+					},
+					{
+						"type": "paragraph",
+						"attrs": {
+							"depth": 0,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"text": "Start a line with "
+							},
+							{
+								"type": "text",
+								"marks": [
+									{
+										"type": "code"
+									}
+								],
+								"text": "#"
+							},
+							{
+								"type": "text",
+								"text": " for a heading, "
+							},
+							{
+								"type": "text",
+								"marks": [
+									{
+										"type": "code"
+									}
+								],
+								"text": "-"
+							},
+							{
+								"type": "text",
+								"text": " for a list or "
+							},
+							{
+								"type": "text",
+								"marks": [
+									{
+										"type": "code"
+									}
+								],
+								"text": ">"
+							},
+							{
+								"type": "text",
+								"text": " for a quote. Wrap words in "
+							},
+							{
+								"type": "text",
+								"marks": [
+									{
+										"type": "code"
+									}
+								],
+								"text": "**"
+							},
+							{
+								"type": "text",
+								"text": " to make them bold."
+							}
+						]
+					}
+				]
+			}
+		},
+		{
+			"id": "n-5",
+			"folder": "f-editor",
+			"title": "Code",
+			"created": "2026-12-04T11:00:00.000Z",
+			"edited": "2026-12-04T11:00:00.000Z",
+			"doc": {
+				"type": "doc",
+				"content": [
+					{
+						"type": "paragraph",
+						"attrs": {
+							"depth": 0,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"text": "Code blocks keep their spacing and highlight the language you pick."
+							}
+						]
+					},
+					{
+						"type": "code_block",
+						"attrs": {
+							"language": "ts",
+							"wrap": null,
+							"lineNumbers": null,
+							"depth": 0,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"text": "import { PageEditor } from '@parasolui/editor'"
+							}
+						]
+					},
+					{
+						"type": "heading",
+						"attrs": {
+							"level": 2,
+							"attributes": null,
+							"depth": 0,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"text": "Moving blocks"
+							}
+						]
+					},
+					{
+						"type": "paragraph",
+						"attrs": {
+							"depth": 0,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"text": "Drag a block by its grip, or select several with a box from the margin and move them together."
+							}
+						]
+					}
+				]
+			}
+		},
+		{
+			"id": "n-6",
+			"folder": "f-kit",
+			"title": "Parts in this app",
+			"created": "2026-12-01T10:00:00.000Z",
+			"edited": "2026-12-01T10:00:00.000Z",
+			"doc": {
+				"type": "doc",
+				"content": [
+					{
+						"type": "heading",
+						"attrs": {
+							"level": 2,
+							"attributes": null,
+							"depth": 0,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"text": "Panes"
+							}
+						]
+					},
+					{
+						"type": "flat_list_item",
+						"attrs": {
+							"kind": "bullet",
+							"depth": 0,
+							"checked": false,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"marks": [
+									{
+										"type": "strong"
+									}
+								],
+								"text": "DockPane"
+							},
+							{
+								"type": "text",
+								"text": " for the resizable columns"
+							}
+						]
+					},
+					{
+						"type": "flat_list_item",
+						"attrs": {
+							"kind": "bullet",
+							"depth": 0,
+							"checked": false,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"marks": [
+									{
+										"type": "strong"
+									}
+								],
+								"text": "ListPane"
+							},
+							{
+								"type": "text",
+								"text": " and "
+							},
+							{
+								"type": "text",
+								"marks": [
+									{
+										"type": "strong"
+									}
+								],
+								"text": "ListRow"
+							},
+							{
+								"type": "text",
+								"text": " for the folders and the notes"
+							}
+						]
+					},
+					{
+						"type": "heading",
+						"attrs": {
+							"level": 2,
+							"attributes": null,
+							"depth": 0,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"text": "The page"
+							}
+						]
+					},
+					{
+						"type": "flat_list_item",
+						"attrs": {
+							"kind": "bullet",
+							"depth": 0,
+							"checked": false,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"marks": [
+									{
+										"type": "strong"
+									}
+								],
+								"text": "PageShell"
+							},
+							{
+								"type": "text",
+								"text": " for the title and the page's room"
+							}
+						]
+					},
+					{
+						"type": "flat_list_item",
+						"attrs": {
+							"kind": "bullet",
+							"depth": 0,
+							"checked": false,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"marks": [
+									{
+										"type": "strong"
+									}
+								],
+								"text": "PageEditor"
+							},
+							{
+								"type": "text",
+								"text": " for the text"
+							}
+						]
+					},
+					{
+						"type": "flat_list_item",
+						"attrs": {
+							"kind": "bullet",
+							"depth": 0,
+							"checked": false,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"marks": [
+									{
+										"type": "strong"
+									}
+								],
+								"text": "PageOutline"
+							},
+							{
+								"type": "text",
+								"text": " for the headings on the right"
+							}
+						]
+					},
+					{
+						"type": "heading",
+						"attrs": {
+							"level": 2,
+							"attributes": null,
+							"depth": 0,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"text": "Menus and toasts"
+							}
+						]
+					},
+					{
+						"type": "flat_list_item",
+						"attrs": {
+							"kind": "bullet",
+							"depth": 0,
+							"checked": false,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"marks": [
+									{
+										"type": "strong"
+									}
+								],
+								"text": "DropdownMenu"
+							},
+							{
+								"type": "text",
+								"text": " and "
+							},
+							{
+								"type": "text",
+								"marks": [
+									{
+										"type": "strong"
+									}
+								],
+								"text": "ContextMenu"
+							}
+						]
+					},
+					{
+						"type": "flat_list_item",
+						"attrs": {
+							"kind": "bullet",
+							"depth": 0,
+							"checked": false,
+							"color": null,
+							"id": null
+						},
+						"content": [
+							{
+								"type": "text",
+								"text": "A toast with "
+							},
+							{
+								"type": "text",
+								"marks": [
+									{
+										"type": "strong"
+									}
+								],
+								"text": "Undo"
+							},
+							{
+								"type": "text",
+								"text": " after every delete"
+							}
+						]
+					}
+				]
+			}
+		}
+	],
+	"selected": {
+		"folder": "f-start",
+		"note": "n-1"
+	}
+}
