@@ -217,8 +217,10 @@
 		const must = new Set([vm.sel.focus?.row, vm.sel.editing?.row, vm.opened])
 		const want: { id: string; d: number }[] = []
 		const top = win.scrollTop
+		// The list got shorter than where it was scrolled to (a filter): the browser moved it, no one scrolled.
+		const clamped = top < fullTop && fullTop > win.origin + win.drawnHeight - win.viewH
 		// Any source fills in what a scroll brought in a batch at a time, till none is left light.
-		const filling = top !== fullTop || fullLeft
+		const filling = (top !== fullTop && !clamped) || fullLeft
 		fullTop = top
 		const mid = win.indexAt(top + win.viewH / 2)
 		const first = win.range.start
@@ -257,7 +259,7 @@
 	})
 	$effect(() => () => cancelAnimationFrame(fullFrame))
 	/** A light row's cells' classes, one string a column (a class directive each costs an effect a cell). */
-	const lightClass = $derived(shape.map((c) => ['dv-cell dv-light-cell', c.frozen && 'dv-sticky', c.lastFrozen && 'lastfrozen', c.end && 'end', c.field.primary && 'primary'].filter(Boolean).join(' ')))
+	const lightClass = $derived(shape.map((c) => ['dv-cell dv-light-cell', c.frozen && 'dv-sticky', c.lastFrozen && 'lastfrozen', c.end && 'end', c.wrap && 'wrap', c.field.primary && 'primary'].filter(Boolean).join(' ')))
 	/** A light row drawn once, hidden, in Svelte (so its cells carry the table's style); each light
 	 *  row is a copy of it with its texts filled in: no effect a cell, so a fast scroll's thirty new
 	 *  rows cost a copy each rather than three hundred cells' effects. */
@@ -646,13 +648,14 @@
 {/snippet}
 
 {#snippet row(id: string, gkey: string, key: string)}
-	{#if vm.isPending(id)}{@render pendingRow(id, key)}{:else if full && !full.has(id)}{@render lightRow(id, gkey)}{:else}{@render shownRow(id, gkey, key)}{/if}
+	{#if vm.isPending(id)}{@render pendingRow(id, key)}{:else if full && !full.has(id)}{@render lightRow(id, gkey, key)}{:else}{@render shownRow(id, gkey, key)}{/if}
 {/snippet}
 
-<!-- A row waiting its turn to draw full (`full`): its values as text, in the same cells. -->
-{#snippet lightRow(id: string, gkey: string)}
+<!-- A row waiting its turn to draw full (`full`): its values as text, in the same cells, as tall as the full row was when last drawn. -->
+{#snippet lightRow(id: string, gkey: string, key: string)}
 	{@const i = indexOf(id)}
-	<div class="dv-row dv-light" role="row" aria-rowindex={ariaRow(i)} aria-selected={vm.sel.isRow(id) ? 'true' : 'false'} class:selected={vm.showsSelected(id)} data-row-id={id} data-group={gkey} data-testid="light-row" {@attach lightFill(id)}>
+	{@const h = win.heightOf(key)}
+	<div class="dv-row dv-light" role="row" aria-rowindex={ariaRow(i)} aria-selected={vm.sel.isRow(id) ? 'true' : 'false'} class:selected={vm.showsSelected(id)} class:hiddenrow={hiddenSet.has(id)} class:dimrow={!!vm.result.dim?.[id]} style:height={h ? `${h}px` : undefined} data-row-id={id} data-group={gkey} data-testid="light-row" {@attach lightFill(id)}>
 	</div>
 {/snippet}
 
@@ -834,14 +837,16 @@
 					<div></div>
 				</div>
 			{/if}
-			<!-- The light row each light row copies (lightFill): drawn here once so its cells carry the table's style. -->
-			<div class="dv-row dv-light" style:display="none" aria-hidden="true" bind:this={lightProto}>
-				<div class="dv-sticky dv-gut" role="rowheader"></div>
-				{#each shape as c, j (c.field.id)}
-					<div class={lightClass[j]} style:left={c.frozen ? `${lefts[j]}px` : undefined}></div>
-				{/each}
-				<div></div>
-			</div>
+			{#if positional || win.on}
+				<!-- The light row each light row copies (lightFill): drawn here once so its cells carry the table's style. -->
+				<div class="dv-row dv-light" style:display="none" aria-hidden="true" bind:this={lightProto}>
+					<div class="dv-sticky dv-gut" role="rowheader"></div>
+					{#each shape as c, j (c.field.id)}
+						<div class={lightClass[j]} style:left={c.frozen ? `${lefts[j]}px` : undefined}></div>
+					{/each}
+					<div></div>
+				</div>
+			{/if}
 			{#if vm.source.addRow}
 				<!-- A row of the grid of its own, so the button sits in a cell (a grid holds only rows). -->
 				<!-- A button of its own size (its fill on hover, not the row's), its + under the rows' boxes. -->
@@ -1073,6 +1078,20 @@
 	}
 	.dv-light-cell.end {
 		text-align: end;
+	}
+	/* A wrapped column's light value wraps as the full one does, so the row is as tall as it will be. */
+	.dv-light-cell.wrap {
+		height: auto;
+		line-height: var(--parasol-leading-body);
+		padding-block: calc((var(--rowh) - var(--parasol-leading-body)) / 2);
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+	.dv-row.dimrow > .dv-light-cell {
+		color: color-mix(in oklab, currentColor calc(var(--parasol-dim-row-opacity) * 100%), transparent);
+	}
+	.dv-row.hiddenrow > .dv-light-cell {
+		color: color-mix(in oklab, currentColor 55%, transparent);
 	}
 	/* A row a paged source hasn't fetched yet: its bars sit in the middle of the row, as text would. */
 	.dv-pending .dv-cell {

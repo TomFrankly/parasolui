@@ -387,6 +387,11 @@ export class RowWindow<T extends { key: string }> {
 		return { start, end, top: g.off(start) - g.off(a), bottom: g.off(b) - g.off(end) }
 	}
 
+	/** An item's height as last measured, if it has been drawn (not reactive). */
+	heightOf(key: string): number | undefined {
+		return this.#heights.get(key)
+	}
+
 	/** The element that scrolls, once attached. */
 	get element(): HTMLElement | null {
 		return this.#scroller
