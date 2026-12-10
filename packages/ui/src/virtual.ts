@@ -30,17 +30,25 @@ export function windowOf(scrollTop: number, viewport: number, rowHeight: number,
 /**
  * The scrollTop that shows row `index` clear of the edge fade with the next row past it in view,
  * or null when it already shows. The first row scrolls to the very top, the last to the very end.
+ * `edge` is the scroller's padding before the first row and after the last.
  */
 export function revealOffset(
 	index: number,
-	{ scrollTop, viewport, rowHeight, count, fade = 32 }: { scrollTop: number; viewport: number; rowHeight: number; count: number; fade?: number },
+	{
+		scrollTop,
+		viewport,
+		rowHeight,
+		count,
+		fade = 32,
+		edge = 0,
+	}: { scrollTop: number; viewport: number; rowHeight: number; count: number; fade?: number; edge?: number },
 ): number | null {
 	if (index < 0 || index >= count || viewport <= 0) return null
-	const max = Math.max(0, count * rowHeight - viewport)
+	const max = Math.max(0, count * rowHeight + 2 * edge - viewport)
 	if (index === 0) return scrollTop === 0 ? null : 0
 	if (index === count - 1) return scrollTop >= max ? null : max
 	const inset = Math.min(fade, viewport / 4)
-	const top = index * rowHeight
+	const top = edge + index * rowHeight
 	// The neighbours: the row before and the row after should peek (at least partly in view).
 	const before = top - rowHeight
 	const after = top + 2 * rowHeight
