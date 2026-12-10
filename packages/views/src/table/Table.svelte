@@ -197,6 +197,7 @@
 			fixed: () => !shape.some((c) => c.wrap),
 			pins: () => (!vm.sel.editing ? [] : positional ? [vm.sel.editing.row] : items.flatMap((it) => (it.kind === 'row' && it.id === vm.sel.editing?.row ? [it.key] : []))),
 			positional: () => (positional ? { count: vm.order.length, at: itemAt, indexOf: (key: string) => vm.order.indexOf(key), estimate: rowH + 1 } : null),
+			anchor: true,
 		},
 	)
 	/**
@@ -675,7 +676,7 @@
 {#snippet lightRow(id: string, gkey: string, key: string)}
 	{@const i = indexOf(id)}
 	{@const h = win.heightOf(key)}
-	<div class="dv-row dv-light" role="row" aria-rowindex={ariaRow(i)} aria-selected={vm.sel.isRow(id) ? 'true' : 'false'} class:selected={vm.showsSelected(id)} class:hiddenrow={hiddenSet.has(id)} class:dimrow={!!vm.result.dim?.[id]} style:height={h ? `${h}px` : undefined} data-row-id={id} data-group={gkey} data-testid="light-row" {@attach lightFill(id)}>
+	<div class="dv-row dv-light" role="row" aria-rowindex={ariaRow(i)} aria-selected={vm.sel.isRow(id) ? 'true' : 'false'} class:selected={vm.showsSelected(id)} class:hiddenrow={hiddenSet.has(id)} class:dimrow={!!vm.result.dim?.[id]} style:height={h ? `${h}px` : undefined} data-row-id={id} data-group={gkey} data-testid="light-row" {@attach win.on && win.measure(key)} {@attach lightFill(id)}>
 	</div>
 {/snippet}
 

@@ -228,6 +228,24 @@ test.describe(`a ${ROWS.toLocaleString('en-US')}-row table with no wrapped colum
 		}
 	})
 
+	test('rows held in place while wrapped go back to their row number × the row height when wrapping turns off', async ({ page }) => {
+		const scroller = await open(page, '&long=1')
+		for (const at of [2_500, 20_000, 3_000_000]) {
+			await setWrap(page, 'Name', true)
+			await scroller.evaluate((el, y) => (el.scrollTop = y), at)
+			await stillAt(scroller)
+			const box = (await scroller.boundingBox())!
+			await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+			// A scroll up over the wrapped rows: the rows drawn above are measured, and the ones on the screen held.
+			for (let i = 0; i < 15; i++) await page.mouse.wheel(0, -100)
+			await stillAt(scroller)
+			await setWrap(page, 'Name', false)
+			await stillAt(scroller)
+			expect(await misplaced(scroller), `wrapping off at ${at}`).toEqual([])
+			await expect(scroller).toHaveCSS('overflow-anchor', 'none')
+		}
+	})
+
 	test('a long value grows its row once its column wraps, and the rows go back to their places when it stops', async ({ page }) => {
 		const scroller = await open(page)
 		const row = (id: string) => scroller.locator(`.dv-body [role="row"][data-row-id="${id}"]`)
@@ -238,7 +256,8 @@ test.describe(`a ${ROWS.toLocaleString('en-US')}-row table with no wrapped colum
 		await expect(page.locator('.dv-edit')).toHaveCount(0)
 		expect(await misplaced(scroller)).toEqual([])
 		await setWrap(page, 'Name', true)
-		await expect(scroller).not.toHaveCSS('overflow-anchor', 'none')
+		// The table keeps its rows in place itself, wrapped or not, so the browser never anchors on a gap.
+		await expect(scroller).toHaveCSS('overflow-anchor', 'none')
 		await expect.poll(async () => (await row('p3').boundingBox())!.height).toBeGreaterThan(ROW_H * 2)
 		// The rows under it move down by as much, with nothing between them.
 		const [a, b] = [(await row('p3').boundingBox())!, (await row('p4').boundingBox())!]
