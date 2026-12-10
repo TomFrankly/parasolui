@@ -6,8 +6,8 @@
  * - `dictOf`: the column's distinct values, and which one each row has (a slot per row). A filter
  *   tests, a search formats and a sort compares each distinct value once, however many rows share it.
  * - `positionsOf`: each row's place in the source's rows, to read a column for some rows.
- * - `lowerTextOf`: the distinct values as lowercased text, for a search, kept for the types whose
- *   text is their value's alone.
+ * - `lowerTextOf`: the distinct values as lowercased text, for a search, kept while the field's
+ *   settings stay the same (`settingsKey`).
  */
 import type { DataSource, Field, Value } from './model'
 import { formatValue } from './types'
@@ -64,26 +64,28 @@ export function dictOf(values: readonly Value[]): Dict {
 }
 
 /**
- * Types whose text is their value's alone (not a field's options, a resolver's names or a kind's
- * format), so it can be kept with the column between searches.
+ * What a field's values read as and sort by depends on, besides the values: its settings (options,
+ * formats, unit), as one string. Null for a ref, whose text is the names a resolver gives, and an
+ * app's kind, whose format is its own: neither can be kept with the column.
  */
-const PLAIN = new Set(['text', 'url', 'email', 'phone'])
-export const plainText = (f: Field) => PLAIN.has(f.type) && f.kind === undefined
+export function settingsKey(f: Field): string | null {
+	return f.type === 'ref' || f.kind !== undefined ? null : JSON.stringify(f)
+}
 
-const lowered = new WeakMap<Dict, string[]>()
+const lowered = new WeakMap<Dict, { key: string; text: string[] }>()
 /**
- * The distinct values as a search reads them, lowercased. Kept with the column for plain text
- * (`plainText`); worked out afresh for the rest, whose text can change with nothing in the column
- * changing (an option renamed, a ref's thing renamed), so a view reading it in a derived wakes for that.
+ * The distinct values as a search reads them, lowercased. Kept with the column while the field's
+ * settings stay the same (`settingsKey`, which a view reading this in a derived wakes for); worked
+ * out afresh for a ref or a kind, whose text can change with nothing here changing.
  */
 export function lowerTextOf(d: Dict, f: Field, source: DataSource): (s: number) => string {
-	const keep = plainText(f)
-	let list = keep ? lowered.get(d) : undefined
-	if (!list) {
-		list = new Array<string>(d.distinct.length)
-		if (keep) lowered.set(d, list)
+	const key = settingsKey(f)
+	let kept = key === null ? undefined : lowered.get(d)
+	if (!kept || kept.key !== key) {
+		kept = { key: key ?? '', text: new Array<string>(d.distinct.length) }
+		if (key !== null) lowered.set(d, kept)
 	}
-	const out = list
+	const out = kept.text
 	return (s) => {
 		let t = out[s]
 		if (t === undefined) out[s] = t = formatValue(d.distinct[s], f, source.kinds).toLowerCase()

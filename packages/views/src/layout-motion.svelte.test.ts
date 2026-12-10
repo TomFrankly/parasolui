@@ -1,5 +1,5 @@
 // List, Table, Board and Gallery slide their items when the view re-sorts, filters or
-// groups (flourish 8), and only then: not when a value or the view's look changes. jsdom doesn't
+// groups (flourish 8), and only then: not when a value, the view's look or its search changes. jsdom doesn't
 // lay out or animate, so each row is placed by its order and Element.animate is recorded.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/svelte'
@@ -70,9 +70,23 @@ describe('item layouts slide their items when the rows are rearranged', () => {
 		})
 	}
 
+	for (const kind of ['list', 'table', 'gallery', 'board'] as const) {
+		it(`${kind}: each key of a search shows its rows at once, with nothing sliding or fading`, async () => {
+			const { view } = await host(kind)
+			for (const q of ['a', 'ap', 'a', '']) {
+				view.search = q
+				flushSync()
+				await tick()
+				await tick()
+			}
+			expect(moved()).toHaveLength(0)
+			expect(document.querySelectorAll('[data-parasol-leaving]')).toHaveLength(0)
+		})
+	}
+
 	it('a filter fades out the rows that leave, as copies outside the grid', async () => {
 		const { view } = await host('list')
-		view.search = 'apple'
+		view.filters = [{ id: 'f1', field: 'name', op: 'contains', value: 'apple' }]
 		flushSync()
 		await tick()
 		await tick()
