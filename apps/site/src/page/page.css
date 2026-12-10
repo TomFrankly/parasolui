@@ -4,6 +4,10 @@
  * uses is set here outright, and nothing here is in a cascade layer, so the kit's reset (which
  * is layered) changes nothing when it loads and the page doesn't move.
  *
+ * This folder is the marketing page, not app UI: its display sizes (a 60px headline, section
+ * spacing) have no step in the kit's type and space scales, so parasol-check.json leaves the two
+ * size lints off for it. The demo apps beside it follow every rule.
+ *
  * Its colors come from the kit's tokens at build time (vite.config.ts fills them into the HTML).
  *
  * The page's text is the kit's font under a name of its own: `optional` never swaps a font in
@@ -14,7 +18,7 @@
 	font-style: normal;
 	font-weight: 100 900;
 	font-display: optional;
-	src: url('../../../packages/ui/assets/fonts/geist/Geist-Variable.woff2') format('woff2');
+	src: url('../../../../packages/ui/assets/fonts/geist/Geist-Variable.woff2') format('woff2');
 }
 
 :root {

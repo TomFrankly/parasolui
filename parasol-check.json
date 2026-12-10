@@ -17,6 +17,12 @@
 	"allow": {
 		"no-scrollbar-track": [
 			"packages/ui/styles/scrollbars.css"
+		],
+		"app-raw-value": [
+			"apps/site/src/page"
+		],
+		"type-scale": [
+			"apps/site/src/page"
 		]
 	},
 	"exclude": [

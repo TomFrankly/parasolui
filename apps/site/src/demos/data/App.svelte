@@ -2,12 +2,20 @@
   The Database demo: a small Parasol Bench. Ninety-odd artworks from the Art Institute of Chicago's
   public-domain collection (artworks.json, made by make-data.mjs), in the bench's four saved views,
   each row a page that opens in a side peek. Department, Type and Century are colored choices.
+  Its commands (commands.ts) are in an action registry with the view's own, run from the command
+  palette (⌘K, or the button at the toolbar's end) and by their keys while focus is in the demo.
 -->
 <script lang="ts">
 	import { ViewHost, MemorySource, hueOf, type MemoryRow, type SavedViews } from '@parasolui/views'
 	import { canWrap, groupBy, makeView, setWidth, setWrap, type Choice, type Field, type ViewConfig } from '@parasolui/views/core'
 	import data from './artworks.json'
 	import { holdStrayKeys } from './stray-keys'
+	import { ActionRegistry, formatKey, hostPlatform } from '@parasolui/ui/actions'
+	import { Button } from '@parasolui/ui/button'
+	import { CommandPalette, shellTooltip } from '@parasolui/ui/desktop'
+	import { ParasolIcon } from '@parasolui/ui/icon'
+	import { databaseCommands } from './commands'
+	import { demoKeys } from '../shared/demo-keys'
 
 	/** An artwork as artworks.json keeps it (make-data.mjs). */
 	type Artwork = {
@@ -114,10 +122,36 @@
 
 	// On a landing page, ↓ with focus nowhere scrolls the page; the view only takes it once it has focus.
 	$effect(() => holdStrayKeys())
+
+	let host = $state<ReturnType<typeof ViewHost>>()
+	let palette = $state(false)
+	const actions = new ActionRegistry()
+	let registered = false
+	$effect(() => {
+		if (!host || registered) return
+		registered = true
+		const h = host
+		actions.register(
+			{ id: 'app.palette', label: 'Search commands', keys: ['Mod+K'], inFields: true, hidden: true, run: () => (palette = true) },
+			...databaseCommands({ fields: FIELDS, all, shown: () => shown, go: (id) => ((current = id), h.focus()), host: h }),
+			...h.actions(),
+		)
+	})
+	// Its keys only while focus is in the demo (or the last click was): it sits on a page.
+	let root = $state<HTMLElement>()
+	$effect(() => (root ? demoKeys(root, (e) => actions.handleKey(e)) : undefined))
+	const paletteKeys = formatKey('Mod+K', hostPlatform() === 'mac')
 </script>
 
-<div class="flex min-h-0 min-w-0 flex-1 flex-col" bind:clientWidth={width} data-demo-data>
+<div class="flex min-h-0 min-w-0 flex-1 flex-col" bind:clientWidth={width} bind:this={root} data-demo-data>
 	{#if started}
-		<ViewHost {source} view={shown} {views} history="none" />
+		<ViewHost bind:this={host} {source} view={shown} {views} history="none">
+			{#snippet end()}
+				<Button variant="ghost" size="icon-sm" aria-label="Search commands" onclick={() => (palette = true)} data-testid="palette-button" {@attach shellTooltip({ text: 'Search commands', keys: paletteKeys })}>
+					<ParasolIcon name="lucide:command" />
+				</Button>
+			{/snippet}
+		</ViewHost>
 	{/if}
+	<CommandPalette bind:open={palette} {actions} />
 </div>
