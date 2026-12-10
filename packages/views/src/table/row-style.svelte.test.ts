@@ -1,6 +1,8 @@
 // A table's Row style (Lines, Alternating colors, None): the setting is saved with the view, and
 // the stripes follow the rows as drawn, so they hold through scrolling, sorting and folding a group.
 import '@testing-library/jest-dom/vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte'
 import { flushSync } from 'svelte'
@@ -99,5 +101,13 @@ describe('a table by Row style', () => {
 		flushSync()
 		expectStripes(table, (n) => n - 1000)
 		expect(table.querySelector('.dv-foot')?.classList.contains('odd')).toBe(false)
+	})
+
+	// jsdom doesn't lay out or cascade the component's CSS, so this reads the rule: the tint sits on the row (and the frozen cells' fill), never on its cells, where it would outrank a cell's own state such as a selected range.
+	it('tints the row, not its cells, so a selected cell range draws over a stripe', () => {
+		const css = readFileSync(resolve(__dirname, 'Table.svelte'), 'utf8').split('<style>')[1]
+		const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].includes('.striped'))
+		expect(rules.length).toBeGreaterThan(0)
+		for (const [, selector] of rules) expect(selector.trim()).toMatch(/\.odd[^>]*$/)
 	})
 })

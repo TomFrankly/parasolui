@@ -971,9 +971,10 @@
 	.dv-table.norules .dv-body .dv-row > * {
 		border-bottom-color: transparent;
 	}
-	/* Alternating colors: every other row is tinted, frozen cells and gutter too (they're opaque). A selected or open row keeps its own tint. */
-	.dv-table.striped .dv-body .dv-row.odd:not(.selected):not(.opened) > :global(*) {
-		background: color-mix(in oklab, var(--foreground) var(--parasol-stripe-mix, 4%), var(--background));
+	/* Alternating colors: every other row is tinted on the row itself, and its opaque frozen cells and gutter take the same fill, so a cell's own state (a selected range) still draws over it. A selected or open row keeps its own tint. */
+	.dv-table.striped .dv-body .dv-row.odd:not(.selected):not(.opened) {
+		--parasol-sticky-fill: color-mix(in oklab, var(--foreground) var(--parasol-stripe-mix, 4%), var(--background));
+		background: var(--parasol-sticky-fill);
 	}
 	/* The frozen columns' edge: at rest just the column's own rule, as any other. Scrolled sideways,
 	   a soft shade falls from it over the values passing under. Each cell draws its slice as a flat
