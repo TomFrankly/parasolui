@@ -16,6 +16,16 @@
       {#snippet sub()}<Tag hue="blue" label="Work" size="sm" />{/snippet}
     </ListRow>
 
+  A row with a right-click menu goes inside ContextMenu.Trigger's `child`, in a wrapper with
+  `w-full flex-1`: the row sizes its text by its container's width, and a wrapper without one
+  collapses it to nothing.
+
+    {#snippet row(n)}
+      <ContextMenu.Trigger>
+        {#snippet child({ props })}<div {...props} class="w-full flex-1"><ListRow title={n.title} /></div>{/snippet}
+      </ContextMenu.Trigger>
+    {/snippet}
+
     <ListRow title={doc.name}>
       {#snippet titleContent()}<InlineEdit value={doc.name} bind:editing oncommit={rename} label="Name" />{/snippet}
     </ListRow>

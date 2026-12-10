@@ -6,8 +6,8 @@
   Every row is the same height: `rowHeight` is a CSS length, measured once.
 
   Keyboard (rules 20, 25, 26): ↑ ↓ PageUp PageDown Home End move the selection and keep the next
-  row peeking; ↵ opens the row (`onopen`). The list is one Tab stop. A search field drives it as a
-  combobox: ListSearch with the same `listId`, and the ListPane bound as its `list`, so the arrows
+  row peeking; ↵ opens the row (`onopen`, whose `via` is 'key'; a click's is 'click'). The list is
+  one Tab stop. A search field drives it as a combobox: ListSearch with the same `listId`, and the ListPane bound as its `list`, so the arrows
   work while the caret stays in the field. The pointer takes the hover only after a real move
   (rule 21), and a new `query` scrolls back to the top (rule 22).
 
@@ -88,8 +88,8 @@
 		 * screen (a stacked MasterDetail: `autoSelect={!stacked}`), where a selection would open it.
 		 */
 		autoSelect?: boolean
-		/** ↵ on the selected row, or a click on a row. */
-		onopen?: (item: T) => void
+		/** ↵ on the selected row, or a click on a row; `via` says which ('key' or 'click'). */
+		onopen?: (item: T, via: 'click' | 'key') => void
 		/** A row's actions, drawn at its end for the pointer and run on the selected row by their keys. */
 		actions?: (item: T) => RowAction[]
 		/** J / K step the selection, and a row that leaves the list hands its place to the next (flourish 109). */
@@ -137,7 +137,7 @@
 		}
 		if (event.key === 'Enter' && index >= 0 && !event.metaKey && !event.ctrlKey && !event.altKey) {
 			event.preventDefault()
-			onopen?.(items[index])
+			onopen?.(items[index], 'key')
 			return true
 		}
 		const move = listKeyMove(event, { homeEnd }) ?? (triage ? triageMove(event) : null)
@@ -191,7 +191,7 @@
 	function click(k: string, item: T) {
 		clicked = k
 		selected = k
-		onopen?.(item)
+		onopen?.(item, 'click')
 	}
 	/** A click on a row: on one of its actions it runs that action and leaves the row as it was; anywhere else it picks and opens the row. */
 	function press(e: MouseEvent, k: string, item: T, rowActions: RowAction[]) {
