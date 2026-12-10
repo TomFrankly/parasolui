@@ -18,7 +18,7 @@
 	import { lightbox as opensLarge } from '@parasolui/ui/lightbox'
 	import type { Hue } from '@parasolui/tokens/hues'
 	import { isIconCell, type Field, type Value } from '../core/model'
-	import { formatValue, optionOf } from '../core/types'
+	import { formatValue, givesNumber, optionOf, typeOf } from '../core/types'
 	import { LINE_REFS, openRef, refInfo, refLimit, refResolver } from '../core/refs'
 	import { isRich } from '../core/rich'
 	import { clipLength, frameStyle, isClip, pictureOf, stillOf } from '@parasolui/ui/picture'
@@ -82,6 +82,8 @@
 	const refCap = $derived(field.type !== 'ref' ? Infinity : wrap ? (allFor !== undefined && allFor === where ? Infinity : refLimit()) : LINE_REFS)
 	const refIds = $derived(ids.length > refCap ? ids.slice(0, refCap) : ids)
 	const pic = $derived(field.type === 'image' ? pictureOf(value) : null)
+	// Digits of the same width, and the end edge, for a Number, a kind that says so, and a formula's number.
+	const num = $derived(typeOf(field, kinds).align === 'end' || givesNumber(value, field))
 	const unit = $derived(field.unit && typeof value === 'number' ? { before: unitAt(field) === 'before', gap: unitSpaced(field) ? '\u00a0' : '' } : null)
 	// A table draws this tens of thousands of times as it scrolls, so a kind's cell and each type
 	// are branches of one chain, and the common ones (text, a number, a date) are one element with
@@ -151,11 +153,11 @@
 	<RichText class="dv-text" value={value.rich} {wrap} {muted} />
 {:else if typeof value === 'number' && unit}
 	<!-- A number with its unit (Field.unit): a currency before it, anything else after. -->
-	<span class="dv-text" class:wrap class:muted class:num={field.type === 'number'}>{#if unit.before}<span class="dv-unit" data-testid="unit">{field.unit}{unit.gap}</span>{/if}{#if wrap}<BreakText text={formatValue(value, field, kinds)} />{:else}{formatValue(value, field, kinds)}{/if}{#if !unit.before}<span class="dv-unit" data-testid="unit">{unit.gap}{field.unit}</span>{/if}</span>
+	<span class="dv-text" class:wrap class:muted class:num>{#if unit.before}<span class="dv-unit" data-testid="unit">{field.unit}{unit.gap}</span>{/if}{#if wrap}<BreakText text={formatValue(value, field, kinds)} />{:else}{formatValue(value, field, kinds)}{/if}{#if !unit.before}<span class="dv-unit" data-testid="unit">{unit.gap}{field.unit}</span>{/if}</span>
 {:else if wrap}
-	<span class="dv-text wrap" class:muted class:num={field.type === 'number'}><BreakText text={formatValue(value, field, kinds)} /></span>
+	<span class="dv-text wrap" class:muted class:num><BreakText text={formatValue(value, field, kinds)} /></span>
 {:else}
-	<span class="dv-text" class:muted class:num={field.type === 'number'}>{formatValue(value, field, kinds)}</span>
+	<span class="dv-text" class:muted class:num>{formatValue(value, field, kinds)}</span>
 {/if}
 
 <style>
