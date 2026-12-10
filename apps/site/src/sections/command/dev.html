@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Command bar section</title>
+		<style>
+			body {
+				margin: 0;
+				padding: 24px 0 1200px;
+				background: var(--background);
+			}
+			#box {
+				position: relative;
+				width: min(1120px, calc(100vw - 32px));
+				height: 480px;
+				margin: 600px auto 0;
+				border: 1px solid var(--border);
+				border-radius: 12px;
+				overflow: hidden;
+			}
+			@media (max-width: 600px) {
+				#box {
+					height: 420px;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<p><button type="button" id="outside">A button outside the box</button></p>
+		<div id="box"></div>
+		<script type="module" src="./dev.ts"></script>
+	</body>
+</html>
