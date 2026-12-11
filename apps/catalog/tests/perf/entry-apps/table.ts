@@ -18,4 +18,4 @@ const filterBar = !query.has('panels')
 const preload = query.get('preload') === 'use' ? 'use' : 'idle'
 const rowIn = query.has('modal') ? 'modal' : 'pane'
 const view = { ...makeView(fields), ...(query.has('center') ? { openIn: 'center' as const } : {}) }
-mount(ViewHost, { target: document.getElementById('app')!, props: { source, view, filterBar, preload, rowIn } })
+mount(ViewHost, { target: document.getElementById('app')!, props: { source, view, filterBar, preload, rowIn, importCSV: true } })

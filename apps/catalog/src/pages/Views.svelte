@@ -45,7 +45,7 @@
 
 <div class="main">
 	<div class="host">
-		{#key views.source}<ViewHost bind:this={host} viewMin={240} pageWidth={{ max: 4000 }} source={views.source} view={views.view} views={saved} {onmenu} address={() => `#/views/${views.current}`} bind:paneOpen={ui.viewPane} rowIn={views.view.name === QUICK_LOOK ? 'modal' : 'pane'} rowData={views.view.name === QUICK_LOOK ? quickLookData : undefined} {toaster} />{/key}
+		{#key views.source}<ViewHost bind:this={host} viewMin={240} pageWidth={{ max: 4000 }} source={views.source} view={views.view} views={saved} exportCSV importCSV {onmenu} address={() => `#/views/${views.current}`} bind:paneOpen={ui.viewPane} rowIn={views.view.name === QUICK_LOOK ? 'modal' : 'pane'} rowData={views.view.name === QUICK_LOOK ? quickLookData : undefined} {toaster} />{/key}
 	</div>
 </div>
 

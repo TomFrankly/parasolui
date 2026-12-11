@@ -110,7 +110,9 @@ Anything else in the package is private and can move.
 - `type ViewClip`
 - `type ViewDraft`
 - `ViewHost`
+- `type ViewMenuItem`
 - `ViewModel`
+- `type ViewMore`
 - `type ViewPanel`
 - `type ViewSelection`
 - `type ViewSettingsPage`

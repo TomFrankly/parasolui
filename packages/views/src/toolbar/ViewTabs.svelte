@@ -136,6 +136,16 @@
 	}
 	/** Rename was picked: once the menu has closed, the caret goes into the name in Settings (not back to the tab). */
 	let renaming = false
+	/** Copy link to view: the app's own (`views.copyLink`), else the view's address with its sorts, group, filter and search. */
+	function copyLink() {
+		if (views?.copyLink) return views.copyLink(vm.view)
+		const link = vm.linkOf?.()
+		if (!link) return
+		void navigator.clipboard?.writeText(link).then(
+			() => vm.tell('Copied link to view', null),
+			() => vm.tell("Couldn't copy the link", null),
+		)
+	}
 	function rename() {
 		renaming = true
 		vm.panel = null
@@ -222,7 +232,7 @@
 		<DropdownMenu.Content align="start" class="min-w-56" customAnchor={fromTabs ? anchor : undefined} onCloseAutoFocus={menuClosed} data-testid="view-menu">
 			{#if unsaved && views?.saveAsNew}<DropdownMenu.Item onSelect={saveAsNew} data-testid="view-save-as-new"><ParasolIcon name="lucide:copy-plus" />Save as new view</DropdownMenu.Item>{/if}
 			<DropdownMenu.Item onSelect={rename} data-testid="view-rename"><ParasolIcon name="lucide:pencil" /><DropdownMenu.ItemText before="Rename “" text={nameOf(vm.view)} after="”" /></DropdownMenu.Item>
-			{#if views?.copyLink}<DropdownMenu.Item onSelect={() => views.copyLink?.(vm.view)} data-testid="view-copy-link"><ParasolIcon name="lucide:link" />Copy link to view</DropdownMenu.Item>{/if}
+			{#if views?.copyLink || vm.linkOf}<DropdownMenu.Item onSelect={copyLink} data-testid="view-copy-link"><ParasolIcon name="lucide:link" />Copy link to view</DropdownMenu.Item>{/if}
 			{#if views?.duplicate}<DropdownMenu.Item onSelect={() => views.duplicate?.(vm.view)} data-testid="view-duplicate"><ParasolIcon name="lucide:copy" /><DropdownMenu.ItemText before="Duplicate “" text={nameOf(vm.view)} after="”" /></DropdownMenu.Item>{/if}
 			{#if views?.duplicateAs}
 				<DropdownMenu.Sub>

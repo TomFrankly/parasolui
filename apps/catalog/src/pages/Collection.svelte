@@ -65,7 +65,7 @@
 <div class="main">
 	{#if collection.source}
 		<div class="host">
-			<ViewHost bind:this={host} viewMin={240} pageWidth={{ max: 4000 }} source={collection.source} view={views.view} {views} {onmenu} address={() => `#/collection/${views.current}`} bind:paneOpen={ui.viewPane} {toaster} {menu} />
+			<ViewHost bind:this={host} viewMin={240} pageWidth={{ max: 4000 }} source={collection.source} view={views.view} {views} {onmenu} address={() => `#/collection/${views.current}`} bind:paneOpen={ui.viewPane} {toaster} {menu} exportCSV importCSV />
 		</div>
 	{:else if collection.status === 'missing'}
 		<EmptyState icon="lucide:database" title="The museum data isn’t on this computer" description="Run apps/catalog/scripts/museum/fetch.mjs, then build-media.mjs and build-data.mjs beside it: they put The Met’s open-access works in apps/catalog/.data/museum. MUSEUM_DIR points the dev server at another copy." />

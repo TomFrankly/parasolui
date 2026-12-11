@@ -67,6 +67,7 @@ import type { ToasterStore } from '@parasolui/ui/toast'
 import { addChoices, fieldIcon, type AddChoice } from './parts/field-ui'
 import { kindOf, type FieldKind } from './parts/field-kinds'
 import type { IconName } from '@parasolui/ui/icon'
+import type { ViewMore } from './toolbar/more-items'
 import { registerUndo, type UndoRegistration } from '@parasolui/ui/undo'
 import { tick, untrack, type Snippet } from 'svelte'
 import { HUES } from '@parasolui/tokens/hues'
@@ -261,6 +262,8 @@ export class ViewModel {
 	cardCover = $state.raw<Snippet<[CardCover]> | null>(null)
 	/** The app's own items for a property's header menu (ViewHost's `fieldMenu`). */
 	fieldMenu = $state.raw<((field: Field) => FieldMenuItem[]) | null>(null)
+	/** What the app puts in the toolbar's ⋯ menu (ViewHost's `exportCSV`, `importCSV` and `moreMenu`). */
+	more = $state.raw<ViewMore>({})
 	/** The app's formula editor (ViewHost's `formulaEditor`), in place of the kit's dialog. */
 	formulaEditor = $state.raw<Snippet<[FormulaEditorFor]> | null>(null)
 	/** A property just added from a table's "+" or Insert: its header opens its name, ready to type (as Notion and Sheets do). */

@@ -33,7 +33,8 @@ function show(kind: ViewKind = 'table', supports?: PagedSupports) {
 	const log: PageRequest[] = []
 	const source = new PagedSource(structuredClone(FIELDS), (req) => (log.push(req), Promise.resolve(answerPage(data, req))), { pageSize: 50, supports })
 	const view = $state(makeView(source.fields, { kind }))
-	render(ViewHost, { source, view })
+	// The app asks for Export: the view still leaves it out over a paged source.
+	render(ViewHost, { source, view, exportCSV: true })
 	return { source, view, log }
 }
 
@@ -75,8 +76,8 @@ describe('a table over a paged source', () => {
 		await fireEvent.click(screen.getByTestId('settings-close'))
 		// No calculations row under the rows.
 		expect(screen.queryByTestId('summary-url')).toBeNull()
-		await fireEvent.click(screen.getByTestId('view-more'))
-		expect(screen.queryByTestId('export-csv')).toBeNull()
+		// Export is never offered on a paged source, so a ⋯ with only Export isn't drawn.
+		expect(screen.queryByTestId('view-more')).toBeNull()
 	})
 
 	it('hides the search when the server doesn’t search, and keeps it when it does', async () => {
