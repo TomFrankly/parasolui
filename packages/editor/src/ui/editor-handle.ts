@@ -1,3 +1,4 @@
+/** The handle PageEditor's `onready` gives an app: the view, its history, `reveal`, `flush`, and the link field. */
 import type { PageEditorHandle as HistoryHandle } from './history.svelte'
 
 /**

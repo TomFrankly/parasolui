@@ -16,7 +16,7 @@ export { attributesAt, attributeOf, attributeWords, keptAttributes, readAttribut
 export { tableMarkdown, createTable, isTableStart, writeTable, type CellAlign } from './nodes/table';
 export { toggleMarkdown, readDetails, DETAILS_OPEN, DETAILS_CLOSE } from './nodes/toggle';
 export { calloutMarkdown, calloutKind, calloutKindOrNone, kindIcon, CALLOUT_KINDS, CALLOUT_HEAD, type CalloutKind } from './nodes/callout';
-export { directiveMarkdown, readDirective, writeDirective, labelText, type DirectiveLine } from '../extensions/directive/markdown';
-export { htmlCommentMarkdown } from '../extensions/html-comment';
+export { directiveMarkdown, readDirective, writeDirective, labelText, type DirectiveLine } from './nodes/directive';
+export { htmlCommentMarkdown } from './nodes/html-comment';
 export { footnoteMarkdown, footnoteOrder, footnotesLast, footnoteRefAt, FOOTNOTE_DEF } from './nodes/footnote';
 export type { MarkdownRules, MarkdownBlockRule, MarkdownInlineRule, MarkdownMarkWriter, MarkdownNodeWriter, MarkdownReader, MarkdownInlineReader, MarkdownWriter } from '../core/markdown';
