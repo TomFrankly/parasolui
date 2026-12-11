@@ -47,12 +47,13 @@
 	type Box = { left: number; top: number; width: number; height: number };
 	type IconName = string;
 
-	const TOOLS: { id: Tool; label: string; key: string; tip: string; icon: IconName }[] = [
-		{ id: 'text', label: 'Text', key: 'T', tip: 'Click any words and type over them', icon: 'lucide:type' },
-		{ id: 'inspect', label: 'Inspect', key: 'I', tip: 'See and change every word a part carries: tooltips, labels, placeholders', icon: 'lucide:scan-search' },
-		{ id: 'tips', label: 'Tooltips', key: 'P', tip: 'Show every tooltip; click one to change it or add a note, or click a control to add one', icon: 'lucide:message-square' },
-		{ id: 'note', label: 'Note', key: 'N', tip: 'Pin a note to a part', icon: 'lucide:sticky-note' },
-		{ id: 'style', label: 'Style', key: 'S', tip: 'Restyle a part: font, size, color or any CSS', icon: 'lucide:paintbrush' }
+	/** The tools show only their icons; a tool's tooltip names it and its key, as a design app's do. */
+	const TOOLS: { id: Tool; label: string; key: string; icon: IconName }[] = [
+		{ id: 'text', label: 'Text', key: 'T', icon: 'lucide:type' },
+		{ id: 'inspect', label: 'Inspect', key: 'I', icon: 'lucide:scan-search' },
+		{ id: 'tips', label: 'Tooltips', key: 'P', icon: 'lucide:message-square' },
+		{ id: 'note', label: 'Note', key: 'N', icon: 'lucide:sticky-note' },
+		{ id: 'style', label: 'Style', key: 'S', icon: 'lucide:paintbrush' }
 	];
 	/** A pressed toggle (the tool in hand, Bold on) shows as the kit's open-menu fill. */
 	const PRESSED = 'aria-pressed:bg-(--parasol-tint-active) aria-pressed:text-foreground';
@@ -1200,7 +1201,7 @@
 	></textarea>
 	{#if editing.from !== editing.value || editing.fresh}
 		<div
-			class="bg-popover text-muted-foreground text-caption pointer-events-none fixed z-[2147483003] max-w-[min(420px,90vw)] truncate rounded border px-1.5 py-0.5 shadow-sm"
+			class="bg-popover text-muted-foreground text-caption pointer-events-none fixed z-[2147483003] max-w-[min(420px,90vw)] truncate rounded border border-border px-1.5 py-0.5 shadow-sm"
 			style="left: {editing.box.left}px; top: {editing.box.top + editing.box.height + 6}px"
 		>
 			{editing.fresh ? 'New copy' : `Was “${editing.from}”`} · Enter keeps, Esc {editing.fresh ? 'removes it' : 'undoes'}
@@ -1213,14 +1214,14 @@
 	{@const box = boxOf(inspecting.el.getBoundingClientRect())}
 	<div class="parasol-markup-hover selected pointer-events-none fixed z-[2147483000] rounded-sm" style="left: {box.left - 2}px; top: {box.top - 2}px; width: {box.width + 4}px; height: {box.height + 4}px"></div>
 	<div
-		class="parasol-markup-panel bg-popover text-popover-foreground pointer-events-auto fixed z-[2147483004] flex max-h-[min(70vh,560px)] flex-col overflow-hidden rounded-xl border"
+		class="parasol-markup-panel bg-popover text-popover-foreground pointer-events-auto fixed z-[2147483004] flex max-h-[min(70vh,560px)] flex-col overflow-hidden rounded-xl border border-parasol-menu-border"
 		style={place(box, Math.min(PANEL_W, vw - 2 * EDGE), inspectPanelH || 360)}
 		bind:offsetHeight={inspectPanelH}
 		role="dialog"
 		aria-label="Inspect"
 		data-testid="markup-inspect"
 	>
-		<div class="flex items-start gap-1 border-b px-3 py-2">
+		<div class="flex items-start gap-1 border-b border-border px-3 py-2">
 			<div class="min-w-0 flex-1">
 				<div class="text-body truncate font-medium">{describe(inspecting.el)}</div>
 				<Button
@@ -1251,7 +1252,7 @@
 						{#if f.attr}<code class="bg-muted text-muted-foreground text-caption rounded px-1">{f.attr}</code>{/if}
 						{#if f.source && f.source.at !== inspecting.source?.at}<span class="text-muted-foreground text-caption ml-auto truncate font-mono font-normal">{f.source.at.replace(/:\d+$/, '')}</span>{/if}
 					</span>
-					<textarea class="parasol-markup-field parasol-focus bg-background text-body w-full resize-none rounded-md border px-2 py-1.5" rows="1" value={inspecting.values[i]} oninput={(e) => typeField(i, e.currentTarget.value)}></textarea>
+					<textarea class="parasol-markup-field parasol-focus bg-background text-body w-full resize-none rounded-md border border-input px-2 py-1.5" rows="1" value={inspecting.values[i]} oninput={(e) => typeField(i, e.currentTarget.value)}></textarea>
 					{#if was != null}<span class="text-muted-foreground text-caption block truncate">Was “{was}”</span>{/if}
 				</label>
 			{:else}
@@ -1290,7 +1291,7 @@
 		<div class="parasol-markup-hover selected pointer-events-none fixed z-[2147483000] rounded-sm" style="left: {noting.box.left - 2}px; top: {noting.box.top - 2}px; width: {noting.box.width + 4}px; height: {noting.box.height + 4}px"></div>
 	{/if}
 	<div
-		class="parasol-markup-panel bg-popover text-popover-foreground pointer-events-auto fixed z-[2147483004] flex flex-col rounded-xl border p-2"
+		class="parasol-markup-panel bg-popover text-popover-foreground pointer-events-auto fixed z-[2147483004] flex flex-col rounded-xl border border-parasol-menu-border p-2"
 		style={place(noting.box, Math.min(320, vw - 2 * EDGE), notePanelH || (noting.pick ? 260 : 140))}
 		bind:offsetHeight={notePanelH}
 		role="dialog"
@@ -1311,11 +1312,11 @@
 				<Button variant="ghost" size="icon-sm" {@attach shellTooltip({ text: 'Pick the Part Around It', keys: ['⌥', '↑'] })} aria-label="Pick the part around it" onclick={() => walkNote(true)}><ParasolIcon name="lucide:arrow-up" /></Button>
 				<Button variant="ghost" size="icon-sm" disabled={!noting.inner?.length} {@attach shellTooltip({ text: 'Back to the Part Inside', keys: ['⌥', '↓'] })} aria-label="Back to the part inside" onclick={() => walkNote(false)}><ParasolIcon name="lucide:arrow-down" /></Button>
 			</div>
-			{#if noting.shotUrl}<img class="parasol-markup-shot mb-1.5 w-full shrink-0 rounded-md border" src={noting.shotUrl} alt="Screenshot around {describe(noting.el ?? document.body)}" data-testid="markup-note-shot" />{/if}
+			{#if noting.shotUrl}<img class="parasol-markup-shot mb-1.5 w-full shrink-0 rounded-md border border-border" src={noting.shotUrl} alt="Screenshot around {describe(noting.el ?? document.body)}" data-testid="markup-note-shot" />{/if}
 		{/if}
 		<textarea
 			data-markup-note
-			class="parasol-markup-field parasol-focus bg-background text-body w-full resize-none rounded-md border px-2 py-1.5"
+			class="parasol-markup-field parasol-focus bg-background text-body w-full resize-none rounded-md border border-input px-2 py-1.5"
 			rows="3"
 			aria-label="Note"
 			placeholder={noting.tip != null ? 'What should this tooltip say or do?' : 'What should change here?'}
@@ -1338,8 +1339,7 @@
 <!-- The toolbar -->
 <div
 	bind:this={toolbar}
-	class="parasol-markup-panel bg-popover text-popover-foreground pointer-events-auto fixed z-[2147483005] flex items-center gap-1 rounded-xl border p-1"
-	class:can-send={canSend}
+	class="parasol-markup-panel bg-popover text-popover-foreground pointer-events-auto fixed z-[2147483005] flex items-center gap-1 rounded-xl border border-parasol-menu-border p-1 whitespace-nowrap"
 	style="left: {tbPos.x}px; top: {tbPos.y}px"
 	role="toolbar"
 	aria-label="Markup"
@@ -1347,7 +1347,7 @@
 >
 	{#if markup.listOpen}
 		<div
-			class="parasol-markup-panel bg-popover absolute right-0 left-0 flex max-h-[50vh] flex-col overflow-hidden rounded-xl border"
+			class="parasol-markup-panel bg-popover absolute right-0 left-0 flex max-h-[50vh] flex-col overflow-hidden rounded-xl border border-parasol-menu-border"
 			style={listBelow ? 'top: calc(100% + 6px)' : 'bottom: calc(100% + 6px)'}
 			data-testid="markup-list"
 		>
@@ -1369,7 +1369,7 @@
 					<p class="text-muted-foreground text-body px-2 py-3">No marks yet. Pick a tool and click the app.</p>
 				{/each}
 				{#if canSend && sentList.length}
-					<div class="text-muted-foreground text-label mt-1 flex items-center border-t px-2 pt-2 pb-0.5 font-medium">
+					<div class="text-muted-foreground text-label mt-1 flex items-center border-t border-border px-2 pt-2 pb-0.5 font-medium">
 						<span class="flex-1">Sent</span>
 						<Button variant="ghost" size="xs" class="text-muted-foreground" onclick={clearSent} data-testid="markup-clear-sent">Clear</Button>
 					</div>
@@ -1379,7 +1379,7 @@
 				{/if}
 			</div>
 			{#if count}
-				<div class="flex justify-end border-t p-1">
+				<div class="flex justify-end border-t border-border p-1">
 					<Button variant="ghost" size="sm" class="text-destructive-text" onclick={clearMarks}>{confirmClear ? 'Click Again to Clear All' : 'Clear All'}</Button>
 				</div>
 			{/if}
@@ -1387,7 +1387,7 @@
 	{/if}
 	{#if markup.settingsOpen && canSend}
 		<div
-			class="parasol-markup-panel bg-popover absolute right-0 w-[min(320px,calc(100vw-16px))] rounded-xl border p-3"
+			class="parasol-markup-panel bg-popover absolute right-0 w-[min(320px,calc(100vw-16px))] rounded-xl border border-parasol-menu-border p-3"
 			style={listBelow ? 'top: calc(100% + 6px)' : 'bottom: calc(100% + 6px)'}
 			role="dialog"
 			aria-label="Send settings"
@@ -1416,15 +1416,15 @@
 		{#each TOOLS as t (t.id)}
 			<Button
 				variant="ghost"
-				size="sm"
-				class="h-8 px-2.5 {PRESSED}"
+				size="icon-sm"
+				class="size-8 {PRESSED}"
 				aria-pressed={markup.tool === t.id}
-				{@attach shellTooltip({ text: `${t.label}: ${t.tip}`, keys: t.key })}
+				{@attach shellTooltip({ text: t.label, keys: t.key })}
 				aria-label={t.label}
 				onclick={() => setTool(t.id)}
 				data-testid="markup-tool-{t.id}"
 			>
-				<ParasolIcon name={t.icon} class="size-4" /><span class="parasol-markup-tool-label">{t.label}</span>
+				<ParasolIcon name={t.icon} class="size-4" />
 			</Button>
 		{/each}
 	</div>
@@ -1581,20 +1581,12 @@
 	.parasol-markup-mark:hover {
 		background: var(--parasol-tint-hover);
 	}
-	/* The tools show their names when the window has room for them (Send's buttons take some). */
+	/* Copy Prompt (or Send) shows its name when the window has room for it; on a phone it's its icon. */
 	.parasol-markup-tool-label {
 		display: none;
 	}
-	@media (min-width: 640px) {
+	@media (min-width: 480px) {
 		.parasol-markup-tool-label {
-			display: inline;
-		}
-		.can-send .parasol-markup-tool-label {
-			display: none;
-		}
-	}
-	@media (min-width: 860px) {
-		.can-send .parasol-markup-tool-label {
 			display: inline;
 		}
 	}

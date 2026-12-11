@@ -261,9 +261,9 @@
 	const otherProps = $derived((found ? found.more : others).map(defOf));
 </script>
 
-<div class="parasol-markup-panel bg-popover text-popover-foreground pointer-events-auto fixed z-[2147483004] flex flex-col overflow-hidden rounded-xl border" {style} bind:offsetHeight={height} role="dialog" aria-label="Style" data-testid="markup-style">
+<div class="parasol-markup-panel bg-popover text-popover-foreground pointer-events-auto fixed z-[2147483004] flex flex-col overflow-hidden rounded-xl border border-parasol-menu-border" {style} bind:offsetHeight={height} role="dialog" aria-label="Style" data-testid="markup-style">
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
-	<div class="flex shrink-0 cursor-grab touch-none items-start gap-1 border-b px-3 py-2 active:cursor-grabbing" onpointerdown={onhandledown} data-testid="markup-style-handle">
+	<div class="flex shrink-0 cursor-grab touch-none items-start gap-1 border-b border-border px-3 py-2 active:cursor-grabbing" onpointerdown={onhandledown} data-testid="markup-style-handle">
 		<div class="min-w-0 flex-1">
 			<div class="text-body truncate font-medium">{describe(styling.el)}</div>
 			<div class="text-muted-foreground text-caption truncate font-mono">{styling.source?.at ?? 'No source: only this part'}</div>
@@ -273,7 +273,7 @@
 		<Button variant="ghost" size="icon-sm" {@attach shellTooltip('Reset All')} aria-label="Reset all" disabled={!changed} onclick={resetAll} data-testid="markup-style-reset"><ParasolIcon name="lucide:rotate-ccw" /></Button>
 		<Button variant="ghost" size="icon-sm" {@attach shellTooltip({ text: 'Close', keys: 'Esc' })} aria-label="Close" onclick={onclose}><ParasolIcon name="lucide:x" /></Button>
 	</div>
-	<div class="relative shrink-0 border-b px-3 py-2">
+	<div class="relative shrink-0 border-b border-border px-3 py-2">
 		<ParasolIcon name="lucide:search" class="text-muted-foreground pointer-events-none absolute start-5 top-1/2 size-3.5 -translate-y-1/2" />
 		<Input
 			class="h-8 ps-7"
@@ -297,7 +297,7 @@
 			{@const props = g.props.filter((p) => found || shows(p, styling.values))}
 			{@const open = found ? true : isOpen(g)}
 			{#if props.length}
-				<section class="border-b px-3 pt-1 pb-1" aria-label={g.label} data-testid="markup-style-group-{g.id}">
+				<section class="border-b border-border px-3 pt-1 pb-1" aria-label={g.label} data-testid="markup-style-group-{g.id}">
 					<button
 						type="button"
 						class="parasol-focus text-muted-foreground hover:text-foreground text-label bg-popover sticky top-0 z-[1] -mx-1 flex h-8 w-[calc(100%+0.5rem)] items-center gap-1 rounded-md px-1 font-medium"
