@@ -341,9 +341,19 @@ export const COLLECTIONS: Collection[] = [
 export const byKey = new Map(COLLECTIONS.map((c) => [c.key, c]))
 export const byKind = new Map(COLLECTIONS.map((c) => [c.kind, c]))
 
+/**
+ * How a starter view opens rows, as defaults a visitor changes in the view's settings: cards read
+ * better in a center peek, and a table stays a table beside a side peek.
+ */
+function openingDefaults(v: ViewConfig) {
+	if (v.kind === 'board' || v.kind === 'gallery') v.openIn ??= 'center'
+	else if (v.kind === 'table') v.sidePeek = { ...v.sidePeek, show: v.sidePeek?.show ?? 'table' }
+}
+
 /** A view showing these fields in this order, the rest hidden. */
 function view(fields: Field[], show: string[], patch: Partial<ViewConfig>): ViewConfig {
 	const v = makeView(fields, patch)
+	openingDefaults(v)
 	const have = new Set(fields.map((f) => f.id))
 	const shown = show.filter((id) => have.has(id))
 	v.fields = [...shown.map((id) => ({ id, hidden: false })), ...fields.filter((f) => !shown.includes(f.id)).map((f) => ({ id: f.id, hidden: true }))]

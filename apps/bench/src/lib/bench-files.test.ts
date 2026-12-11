@@ -6,6 +6,7 @@ import { bookParagraphs, dataProblem, fileProblems, filesOf, pageTextFile, parse
 import { backLinks } from './relations'
 import { bodyOf } from './page'
 import type { MemoryRow } from '@parasolui/views'
+import { openIn, peekShows } from '@parasolui/views/core'
 
 const read = (f: string) => readFileSync(fileURLToPath(new URL(`../../fixture/${f}`, import.meta.url)))
 const manifest = JSON.parse(read('manifest.json').toString()) as Manifest
@@ -183,6 +184,23 @@ describe('pages', () => {
 				if (v.gallery?.cover) expect(ids.has(v.gallery.cover), `${p.slug}: ${v.name} covers with ${v.gallery.cover}`).toBe(true)
 			}
 		}
+	})
+})
+
+describe('how starter views open rows', () => {
+	const views = PAGES.flatMap((p) => p.starters(byKey.get(p.collection)!.fields).map((v) => ({ page: p.slug, v })))
+	it('open a board or gallery row in a center peek', () => {
+		const cards = views.filter(({ v }) => v.kind === 'board' || v.kind === 'gallery')
+		expect(cards.some(({ v }) => v.kind === 'board') && cards.some(({ v }) => v.kind === 'gallery')).toBe(true)
+		for (const { page, v } of cards) expect(openIn(v), `${page}: ${v.name}`).toBe('center')
+	})
+	it('keep a table as a table beside a side peek', () => {
+		const tables = views.filter(({ v }) => v.kind === 'table')
+		expect(tables.length).toBeGreaterThan(0)
+		for (const { page, v } of tables) expect(peekShows(v), `${page}: ${v.name}`).toBe('table')
+	})
+	it('leave other layouts at the kit’s defaults', () => {
+		for (const { page, v } of views.filter(({ v }) => v.kind === 'list')) expect(openIn(v), `${page}: ${v.name}`).toBe('side')
 	})
 })
 
