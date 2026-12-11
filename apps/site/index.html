@@ -201,6 +201,50 @@
 							<p>Everything’s got keyboard support and focus rings.</p>
 							<p class="lp-keys"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd><kbd>↵</kbd><kbd>esc</kbd><kbd>⌘K</kbd></p>
 						</div>
+						<div class="lp-cell lp-cell-markup">
+							<div class="lp-mk-copy">
+								<h3><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.4 3.6a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>Markup mode</h3>
+								<p>Mark up your app right on the page, then hand the whole thing to your coding agent as one prompt.</p>
+								<ul class="lp-mk-tools">
+									<li><b>Text</b> Retype any words, or add a new paragraph above or below one.</li>
+									<li><b>Note</b> Pin a comment to any part.</li>
+									<li><b>Style</b> Restyle a part with design-tool fields. Drag a label to scrub its value.</li>
+									<li><b>Copy Prompt</b> Every change, with the file and line it came from.</li>
+								</ul>
+							</div>
+							<div class="lp-mk-art" aria-hidden="true">
+								<div class="lp-mk-page">
+									<div class="lp-mk-bar">
+										<span class="lp-mk-tool" data-on>Text</span><span class="lp-mk-tool">Note</span><span class="lp-mk-tool">Style</span>
+										<span class="lp-mk-copybtn">Copy Prompt</span>
+									</div>
+									<div class="lp-mk-doc">
+										<span class="lp-mk-line lp-mk-short"></span>
+										<p class="lp-mk-edit">Welcome back, friend<i class="lp-mk-caret"></i></p>
+										<span class="lp-mk-line"></span>
+										<span class="lp-mk-line lp-mk-mid"></span>
+										<span class="lp-mk-pin">3</span>
+										<span class="lp-mk-button">Get started</span>
+									</div>
+									<div class="lp-mk-panel">
+										<p class="lp-mk-head">Style · button</p>
+										<p class="lp-mk-row"><span class="lp-mk-scrub">Radius</span><span class="lp-mk-val">12 <em>px</em></span></p>
+										<p class="lp-mk-row"><span>Padding</span><span class="lp-mk-val">10 <em>px</em></span></p>
+										<p class="lp-mk-row"><span>Weight</span><span class="lp-mk-val">600</span></p>
+									</div>
+								</div>
+<pre class="lp-mk-json"><b># Home markup: 1 copy edit and 1 style change and 1 note</b>
+
+<b>## 1. Text: “Welcome back” → “Welcome back, friend”</b>
+- Source: &lt;p&gt; Home.svelte:14
+
+<b>## 2. Style: button “Get started”</b>
+- `border-radius`: 6px → 12px
+
+<b>## 3. Note: button “Get started”</b>
+- Note: Make this the primary color</pre>
+							</div>
+						</div>
 					</div>
 				</section>
 				<section class="lp-sec" id="start" aria-labelledby="start-title">

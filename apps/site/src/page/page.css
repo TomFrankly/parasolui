@@ -920,6 +920,181 @@ body {
 	min-width: 0;
 	padding: 24px;
 }
+/*
+ * Markup mode: a row across the bento's foot, the words on the left and a still of the tool on the
+ * right (a page being marked up, its Style panel, and the prompt it copies). Drawn, not mounted:
+ * the tool is a dev overlay and has nothing to show without an app under it.
+ */
+.lp-cell-markup {
+	grid-column: 1 / -1;
+	display: grid;
+	grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+	gap: 40px;
+	border-top: 1px solid var(--lp-line);
+}
+.lp-mk-tools {
+	display: grid;
+	gap: 10px;
+	margin: 20px 0 0;
+	padding: 0;
+	list-style: none;
+	font-size: 14px;
+	line-height: 21px;
+	color: var(--lp-soft);
+}
+.lp-mk-tools b {
+	display: block;
+	font-weight: 600;
+	color: var(--lp-ink);
+}
+.lp-mk-art {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	gap: 16px;
+	align-items: start;
+	font-size: 12px;
+	line-height: 16px;
+	color: var(--lp-ink);
+}
+.lp-mk-page {
+	position: relative;
+	overflow: hidden;
+	border-radius: calc(10px + var(--lp-round));
+	background: var(--lp-bg);
+	box-shadow: var(--lp-media-shadow);
+}
+.lp-mk-bar {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	padding: 6px;
+	border-bottom: 1px solid var(--lp-line);
+}
+.lp-mk-tool {
+	padding: 3px 8px;
+	border-radius: calc(6px + var(--lp-round));
+	color: var(--lp-soft);
+}
+.lp-mk-tool[data-on] {
+	background: color-mix(in srgb, var(--lp-ink) 8%, var(--lp-bg));
+	color: var(--lp-ink);
+	font-weight: 600;
+}
+.lp-mk-copybtn {
+	margin-left: auto;
+	padding: 3px 8px;
+	border-radius: calc(6px + var(--lp-round));
+	background: var(--lp-primary);
+	color: var(--lp-primary-ink);
+	font-weight: 600;
+}
+.lp-mk-doc {
+	position: relative;
+	display: grid;
+	gap: 8px;
+	padding: 18px 16px 96px;
+}
+.lp-mk-line {
+	height: 7px;
+	border-radius: 4px;
+	background: color-mix(in srgb, var(--lp-ink) 9%, var(--lp-bg));
+}
+.lp-mk-short {
+	width: 30%;
+}
+.lp-mk-mid {
+	width: 70%;
+}
+/* The words being retyped: ringed in the accent, with the caret at their end. */
+.lp-mk-edit {
+	margin: 2px -4px;
+	padding: 2px 4px;
+	border-radius: calc(4px + var(--lp-round));
+	box-shadow: 0 0 0 1.5px var(--lp-accent);
+	font-size: 15px;
+	line-height: 20px;
+	font-weight: 600;
+}
+.lp-mk-caret {
+	display: inline-block;
+	width: 1.5px;
+	height: 15px;
+	margin-left: 1px;
+	vertical-align: -2px;
+	background: var(--lp-accent);
+}
+.lp-mk-button {
+	justify-self: start;
+	margin-top: 6px;
+	padding: 5px 12px;
+	border-radius: 12px;
+	box-shadow: 0 0 0 3px var(--lp-bg), 0 0 0 4.5px var(--lp-accent);
+	background: var(--lp-ink);
+	color: var(--lp-bg);
+	font-weight: 600;
+}
+.lp-mk-pin {
+	position: absolute;
+	top: 104px;
+	left: 108px;
+	display: grid;
+	place-items: center;
+	width: 20px;
+	height: 20px;
+	border-radius: 10px 10px 10px 2px;
+	background: var(--lp-accent);
+	color: var(--lp-bg);
+	font-size: 12px;
+	font-weight: 700;
+}
+.lp-mk-panel {
+	position: absolute;
+	right: 10px;
+	bottom: 10px;
+	width: 148px;
+	padding: 8px 10px;
+	border: 1px solid var(--lp-line);
+	border-radius: calc(8px + var(--lp-round));
+	background: var(--lp-bg);
+	box-shadow: 0 10px 28px -12px color-mix(in srgb, var(--lp-ink) 30%, transparent);
+}
+.lp-cell .lp-mk-panel p {
+	display: flex;
+	justify-content: space-between;
+	font-size: 12px;
+	line-height: 22px;
+	color: var(--lp-ink);
+}
+.lp-cell .lp-mk-panel .lp-mk-head {
+	margin-bottom: 2px;
+	font-weight: 600;
+	color: var(--lp-soft);
+}
+/* The label being dragged: the scrub's left-right cursor, drawn. */
+.lp-mk-scrub {
+	text-decoration: underline dotted;
+	text-underline-offset: 3px;
+	cursor: ew-resize;
+}
+.lp-mk-val em {
+	font-style: normal;
+	color: var(--lp-soft);
+}
+.lp-mk-json {
+	overflow: hidden;
+	margin: 0;
+	padding: 14px;
+	border-radius: calc(10px + var(--lp-round));
+	background: color-mix(in srgb, var(--lp-ink) 4%, var(--lp-bg));
+	box-shadow: var(--lp-ring);
+	font: 12px/18px ui-monospace, 'SF Mono', Menlo, monospace;
+	white-space: pre-wrap;
+	color: var(--lp-soft);
+}
+.lp-mk-json b {
+	font-weight: 600;
+	color: var(--lp-ink);
+}
 .lp-cell h3 {
 	display: flex;
 	align-items: center;
@@ -1304,6 +1479,10 @@ body {
 	.lp-cell-icons {
 		align-items: center;
 	}
+	.lp-cell-markup {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 24px;
+	}
 	.lp-cell-icons h3,
 	.lp-cell-icons p {
 		align-self: stretch;
@@ -1320,6 +1499,9 @@ body {
 		border-right: 0;
 		border-left: 0;
 		border-radius: 0;
+	}
+	.lp-mk-art {
+		grid-template-columns: minmax(0, 1fr);
 	}
 	.lp-cell {
 		padding: 24px var(--lp-gut);
