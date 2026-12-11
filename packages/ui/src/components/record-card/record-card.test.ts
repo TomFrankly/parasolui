@@ -25,6 +25,18 @@ describe('RecordCard', () => {
 		expect(drawn.container.querySelector('.parasol-record-card-title [data-title]')!.textContent).toBe('Typed in place')
 	})
 
+	it('offers the picture at other widths for the browser to pick by the drawn width and the screen', () => {
+		const { container, rerender } = render(RecordCard, { title: 'A', image: 't.webp', imageSrcset: 't.webp 400w, c.webp 1000w', imageSizes: '336px' })
+		const img = () => container.querySelector('.parasol-record-card-cover img')!
+		expect(img().getAttribute('srcset')).toBe('t.webp 400w, c.webp 1000w')
+		expect(img().getAttribute('sizes')).toBe('336px')
+		rerender({ title: 'A', image: 't.webp', imageSrcset: 't.webp 400w, c.webp 1000w', imageSizes: undefined })
+		expect(img().getAttribute('sizes')).toBe('auto, 300px')
+		rerender({ title: 'A', image: 't.webp', imageSrcset: undefined, imageSizes: undefined })
+		expect(img().hasAttribute('srcset')).toBe(false)
+		expect(img().hasAttribute('sizes')).toBe(false)
+	})
+
 	it('a picture that fails to load (offline, gone) shows the image-off placeholder; a new one tries again', async () => {
 		const { container, rerender } = render(RecordCard, { title: 'A', image: 'https://example.invalid/a.jpg' })
 		await fireEvent.error(container.querySelector('.parasol-record-card-cover img')!)

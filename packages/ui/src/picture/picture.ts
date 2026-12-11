@@ -16,6 +16,12 @@ export type Picture = {
 	src: string
 	/** A smaller copy for thumbnails. */
 	thumb?: string
+	/**
+	 * The same picture at other widths, smallest first (the thumbnail among them), for a small place to
+	 * pick from by its size and the screen's pixel density: a card's cover takes a sharper copy on a
+	 * 2× or 3× screen and the thumbnail on a 1× one. Each `width` is that file's own, in pixels.
+	 */
+	srcset?: { src: string; width: number }[]
 	/** Its main color (a CSS color), drawn in its place until it has loaded. */
 	color?: string
 	title?: string
@@ -54,6 +60,27 @@ export function isClip(p: Pick<Picture, 'src' | 'type'> | null | undefined): boo
 export function stillOf(p: Picture | null | undefined): string | null {
 	if (!p) return null
 	return isClip(p) ? (p.thumb ?? p.poster ?? null) : (p.thumb ?? p.src)
+}
+
+/** An address as one candidate in an `srcset` attribute, where a space or comma would split it. */
+const candidate = (src: string) => src.replace(/ /g, '%20').replace(/,/g, '%2C')
+
+/** A picture's `srcset` attribute (`a.webp 400w, b.webp 1000w`) from its `srcset` list; undefined without one, or for a clip. */
+export function srcsetOf(p: Picture | null | undefined): string | undefined {
+	if (!p?.srcset?.length || isClip(p)) return undefined
+	const list = p.srcset.filter((s) => s.src && s.width > 0)
+	return list.length ? list.map((s) => `${candidate(s.src)} ${Math.round(s.width)}w`).join(', ') : undefined
+}
+
+/**
+ * The `sizes` attribute for a picture drawn `width` CSS px wide: cropped to fill a box of `ratio`
+ * (width ÷ height, a card's 16:10), a picture wider than the box shows its full height, so more of
+ * its width, and a zoomed one more again. `contain` shows it at the box's width.
+ */
+export function coverSizes(p: Pick<Picture, 'width' | 'height' | 'zoom'> | null | undefined, width: number, { ratio = 16 / 10, fit = 'cover' }: { ratio?: number; fit?: 'cover' | 'contain' } = {}): string {
+	const own = p?.width && p.height ? p.width / p.height : ratio
+	const scale = fit === 'contain' ? 1 : Math.max(1, own / ratio) * Math.max(1, p?.zoom ?? 1)
+	return `${Math.ceil(width * scale)}px`
 }
 
 /** A clip's length as players show it: `0:05`, `12:40`, `1:02:03`. */

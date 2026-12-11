@@ -18,6 +18,7 @@
 		scroller,
 		root,
 		reveals,
+		width,
 	}: {
 		vm: ViewModel
 		group: string
@@ -28,6 +29,8 @@
 		root: HTMLElement | undefined
 		/** Where the gallery finds this column's reveal, for keyboard moves to an undrawn card. */
 		reveals: Map<string, (id: string) => boolean>
+		/** A card's width in CSS px (Card's `width`). */
+		width?: number
 	} = $props()
 
 	let el = $state<HTMLDivElement>()
@@ -59,7 +62,7 @@
 	{#if win.range.top}<div style:height="{win.range.top}px" aria-hidden="true"></div>{/if}
 	{#each win.visible as it (it.key)}
 		<div role="row" {@attach win.on && win.measure(it.key, gap)}>
-			<Card {vm} id={it.key} {group} fields={vm.fields} onpick={(e) => pressItem(e, vm, it.key, root, 'masonry')} />
+			<Card {vm} id={it.key} {group} fields={vm.fields} {width} onpick={(e) => pressItem(e, vm, it.key, root, 'masonry')} />
 		</div>
 	{/each}
 	{#if win.range.bottom}<div style:height="{win.range.bottom}px" aria-hidden="true"></div>{/if}
