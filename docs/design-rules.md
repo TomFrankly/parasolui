@@ -365,7 +365,7 @@ cards or in subcomponents." The docs' panels showed Chrome's classic scrollbar w
   `parasol-scroll-inset` used to opt a scroller into the gutter; every scroller has it now and the
   class does nothing more.
 - **A desktop tool** (`desktop-tools/`) or any other app on `@parasolui/ui`: import
-  `@parasolui/ui/styles/scrollbars.css` after kit.css (the starter does). It carries the same scrollbar; `--parasol-scrollbar-gutter` lines other chrome up with a
+  `@parasolui/ui/styles/scrollbars.css` after kit.css (`parasol.css` does, so `apps/starter` has it). It carries the same scrollbar; `--parasol-scrollbar-gutter` lines other chrome up with a
   scroller's rows.
 - **A scroller at a pane's divider** (a data view beside its open page): the whole 14px gutter is
   the scrollbar's to grab, and the kit's dividers lean their grab zone off it. *(2026-11-22: the list's scrollbar sat under the resize cursor.)*
