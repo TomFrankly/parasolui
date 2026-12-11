@@ -19,26 +19,41 @@ export type CalEvent = { id: string; start: string; end: string; time: Date | nu
 /** The calendar's spans: a month, a week, three days, a day. All but a month show the hours. */
 export type CalSpan = 'month' | 'week' | '3day' | 'day'
 
-/** A date value as the calendar reads it: its local day (`''` when it isn't a date), and its moment when it's written with a time. */
-export type DateRead = { day: string; time: Date | null }
+/**
+ * A date value as the calendar reads it: its local day (`''` when it isn't a date), and its moment in
+ * ms when it's written with a time. A number rather than a Date, so a kept read can't be changed
+ * through one event's Date: each event gets its own.
+ */
+export type DateRead = { readonly day: string; readonly ms: number | null }
 
-const NO_DATE: DateRead = { day: '', time: null }
+const NO_DATE: DateRead = { day: '', ms: null }
+
+/** Texts kept beyond two per row (a start and an end), so a small calendar isn't started over every few edits. */
+const KEEP_SPARE = 1024
 
 /**
  * Date values as the calendar reads them, each worked out once and kept by its text (the same text
  * is always the same day and moment), so moving to another month reads nothing it has read before.
- * `parsed` counts the values worked out.
+ * `parsed` counts the values worked out. `fit` bounds it: texts no row holds any more (after edits)
+ * don't pile up past two per row.
  */
 export class DateReads {
 	#kept = new Map<string, DateRead>()
 	parsed = 0
+	get size(): number {
+		return this.#kept.size
+	}
+	/** Starts over once it holds more than two texts per row, and some to spare. */
+	fit(rows: number) {
+		if (this.#kept.size > 2 * rows + KEEP_SPARE) this.#kept.clear()
+	}
 	read(v: Value): DateRead {
 		if (typeof v !== 'string') return NO_DATE
 		let r = this.#kept.get(v)
 		if (!r) {
 			this.parsed++
 			const day = dayOf(v)
-			r = day ? { day, time: v.includes('T') ? new Date(v) : null } : NO_DATE
+			r = day ? { day, ms: v.includes('T') ? new Date(v).getTime() : null } : NO_DATE
 			this.#kept.set(v, r)
 		}
 		return r
@@ -55,32 +70,33 @@ const SLACK = 7
  * The rows that have a date, as events, in the order given (the view's). An end before the start is
  * ignored. With `span` (the first and last day shown), only the events on those days: a row whose
  * date is written well outside them (its text starts with a day more than a week away, and so does
- * its end's) is passed over before its date is read.
+ * its end's) is passed over before its date is read. `value` gets each row's place in `rows` too.
  */
-export function eventsIn(rows: readonly string[], value: (row: string, field: string) => Value, field: string, endField: string | null, span: readonly [string, string] | null, dates: DateReads): CalEvent[] {
+export function eventsIn(rows: readonly string[], value: (row: string, field: string, at: number) => Value, field: string, endField: string | null, span: readonly [string, string] | null, dates: DateReads): CalEvent[] {
 	const out: CalEvent[] = []
 	// Every date value starts with its `YYYY-MM-DD`, so comparing the text with these finds the far ones.
 	const lo = span ? addDays(span[0], -SLACK) : ''
 	const hi = span ? addDays(span[1], SLACK + 1) : ''
-	for (const id of rows) {
-		const v = value(id, field)
+	for (let at = 0; at < rows.length; at++) {
+		const id = rows[at]
+		const v = value(id, field, at)
 		let w: Value | undefined
 		if (span) {
 			if (typeof v !== 'string' || v >= hi) continue
 			if (v < lo) {
 				if (!endField) continue
-				w = value(id, endField)
+				w = value(id, endField, at)
 				if (typeof w !== 'string' || w < lo) continue
 			}
 		}
 		const s = dates.read(v)
 		const start = s.day
 		if (!start) continue
-		if (w === undefined) w = endField ? value(id, endField) : null
+		if (w === undefined) w = endField ? value(id, endField, at) : null
 		const r = dates.read(w)
 		const e = r.day
-		const time = s.time
-		const endTime = typeof w === 'string' && w.includes('T') && e >= start ? r.time : null
+		const time = s.ms === null ? null : new Date(s.ms)
+		const endTime = typeof w === 'string' && w.includes('T') && e >= start && r.ms !== null ? new Date(r.ms) : null
 		const end = e && e > start ? e : start
 		if (span && (start > span[1] || end < span[0])) continue
 		out.push({ id, start, end, time, endTime: endTime && time && endTime > time ? endTime : null })
@@ -94,12 +110,16 @@ export function eventsOf(rows: readonly string[], value: (row: string, field: st
 }
 
 /**
- * Reads a field's values for rows: from the source's column (DataSource.column) when it has one, by
- * each row's place in its rows, else a cell at a time.
+ * Reads a field's values for rows: from the source's column (DataSource.column) by each row's place
+ * in its rows, else a cell at a time. Cells wherever the column could answer otherwise than `cell`:
+ * rows kept as deep state (`raw: false`), which change in place without renewing a column, and rows
+ * that repeat an id (the column holds each, `cell` answers for one).
  */
 export function columnReader(source: DataSource): (row: string, field: string) => Value {
-	if (!source.column) return (row, field) => source.cell(row, field).value
+	const cells = (row: string, field: string) => source.cell(row, field).value
+	if (!source.column || (source as { raw?: boolean }).raw === false) return cells
 	const at = positionsOf(source.rows)
+	if (at.size !== source.rows.length) return cells
 	const cols = new Map<string, readonly Value[]>()
 	return (row, field) => {
 		const i = at.get(row)
@@ -109,6 +129,19 @@ export function columnReader(source: DataSource): (row: string, field: string) =
 		return col[i]
 	}
 }
+
+/** The rows' date and end values, in `rows`' order, read once (an end only where the date is text). */
+export type RowDates = { rows: readonly string[]; field: string; endField: string | null; start: Value[]; end: Value[] | null }
+
+/** Reads the rows' dates once, so moving to another month reads no cell again (eventsIn over `atRow`). */
+export function rowDates(rows: readonly string[], read: (row: string, field: string) => Value, field: string, endField: string | null): RowDates {
+	const start = rows.map((id) => read(id, field))
+	const end = endField ? rows.map((id, i) => (typeof start[i] === 'string' ? read(id, endField) : null)) : null
+	return { rows, field, endField, start, end }
+}
+
+/** A reader over `rowDates`' values, for eventsIn. */
+export const atRow = (d: RowDates) => (_row: string, field: string, at: number): Value => (field === d.field ? d.start[at] : field === d.endField && d.end ? d.end[at] : null)
 
 /** Each week's events (those on its days), in the order given: one pass over the events, not one per week. */
 export function eventsByWeek(weeks: readonly (readonly string[])[], events: readonly CalEvent[]): CalEvent[][] {

@@ -11,7 +11,7 @@ import { makeView, type Field } from '../core'
 import ViewHost from '../ViewHost.svelte'
 import { MemorySource } from '../sources/memory.svelte'
 import { loadAll } from '../load-all'
-import { DateReads, eventsByWeek, eventsIn, eventsOf, isTimed, layDay, layWeek, stepAnchor, weeksFor, type CalEvent, type CalSpan } from './place'
+import { atRow, DateReads, eventsByWeek, eventsIn, eventsOf, isTimed, layDay, layWeek, rowDates, stepAnchor, weeksFor, type CalEvent, type CalSpan } from './place'
 
 // --- The reference: how the calendar placed rows when it read every row's date and laid each week from all of them.
 
@@ -172,7 +172,7 @@ describe('calendar: reading only the days shown', () => {
 					const first = weeks[0][0]
 					const last = weeks.at(-1)!.at(-1)!
 					const all = refEventsOf(rows, value, 'start', endField)
-					const shown = eventsIn(rows, value, 'start', endField, [first, last], dates)
+					const shown = eventsIn(rows, atRow(rowDates(rows, value, 'start', endField)), 'start', endField, [first, last], dates)
 					const label = `${zone} seed ${seed} step ${step} ${span} ${anchor}`
 					expect(drawn(weeks, span, shown, lanes, layWeek, span === 'month' ? eventsByWeek(weeks, shown) : null), label).toEqual(drawn(weeks, span, all, lanes, refLayWeek, null))
 					// The sidebar's list and the undated rows read every row.
@@ -275,6 +275,25 @@ describe('calendar: work to open a month', () => {
 		expect(many.opened).toBe(few.opened)
 		expect(many.opened).toBeLessThanOrEqual(200 * 2)
 		expect(many.back).toBe(0)
+	})
+
+	it('keeps no more than two date texts per row and some to spare, however many edits came before', () => {
+		const dates = new DateReads()
+		const rows = 100
+		for (let i = 0; i < 20_000; i++) {
+			dates.fit(rows)
+			dates.read(addDays('2026-01-01', i))
+			expect(dates.size).toBeLessThanOrEqual(2 * rows + 1024 + 1)
+		}
+	})
+
+	it("hands each event its own Date, so changing one can't move another", () => {
+		const dates = new DateReads()
+		const value = () => '2026-03-05T10:00'
+		const [a, b] = eventsIn(['a', 'b'], value, 'start', null, null, dates)
+		a.time!.setHours(23)
+		expect(b.time!.getHours()).toBe(10)
+		expect(eventsIn(['c'], value, 'start', null, null, dates)[0].time!.getHours()).toBe(10)
 	})
 
 	describe('in a view', () => {

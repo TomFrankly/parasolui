@@ -30,7 +30,7 @@
 	import RowIcon from '../parts/RowIcon.svelte'
 	import { itemCopy, itemKey, menuItem } from '../parts/items'
 	import { liftGhost } from '../parts/ghost'
-	import { atMinutes, calendarArrow, columnReader, DateReads, eventsByWeek, eventsIn, isWeekend, layWeek, shiftDate, shiftMinutes, stepAnchor, weeksFor, type CalEvent, type CalSpan } from './place'
+	import { atMinutes, atRow, calendarArrow, columnReader, DateReads, eventsByWeek, eventsIn, isWeekend, layWeek, rowDates, shiftDate, shiftMinutes, stepAnchor, weeksFor, type CalEvent, type CalSpan } from './place'
 	import TimeGrid from './TimeGrid.svelte'
 
 	let { vm }: { vm: ViewModel } = $props()
@@ -54,11 +54,14 @@
 		vm.dateSpan = shownSpan
 	})
 
-	// Rows with a date as events, in the view's order (its sorts), so a day lists them that way. Only
-	// the days shown are worked out (`events`); every row's (`allEvents`) only for what lists them all,
-	// the sidebar and the arrow keys. Each date value is read once while the calendar is open.
+	// Events in the view's order: the days shown's (`events`), and every row's only for the sidebar and the arrow keys.
 	const dates = new DateReads()
-	const eventsFor = (span: readonly [string, string] | null) => (cal.field ? eventsIn(vm.result.rows, columnReader(vm.source), cal.field.id, cal.end?.id ?? null, span, dates) : [])
+	const values = $derived(cal.field ? rowDates(vm.result.rows, columnReader(vm.source), cal.field.id, cal.end?.id ?? null) : null)
+	function eventsFor(span: readonly [string, string] | null): CalEvent[] {
+		if (!values) return []
+		dates.fit(values.rows.length)
+		return eventsIn(values.rows, atRow(values), values.field, values.endField, span, dates)
+	}
 	const events = $derived(shownSpan ? eventsFor(shownSpan) : [])
 	const allEvents = $derived(eventsFor(null))
 	const byId = $derived(new Map(events.map((e) => [e.id, e])))
@@ -265,10 +268,9 @@
 		return groups
 	})
 	const undated = $derived.by(() => {
-		if (!cal.field) return []
-		const read = columnReader(vm.source)
-		const f = cal.field.id
-		return vm.result.rows.filter((id) => !dates.read(read(id, f)).day)
+		if (!values) return []
+		const { rows, start } = values
+		return rows.filter((_, i) => !dates.read(start[i]).day)
 	})
 	const shown = $derived(new Set(weeks.flat()))
 	const DAY_NAME = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' })

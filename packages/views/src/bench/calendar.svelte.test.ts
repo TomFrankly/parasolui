@@ -1,7 +1,8 @@
 // What opening a calendar view (a month) and moving three months costs at 1,000 and 100,000 rows,
 // drawn in jsdom: ms (median of 7), and the cell reads and date texts parsed per open. Off in the
 // normal run; run it with
-//   BENCH=1 npx vitest run packages/views/src/bench/calendar.svelte.test.ts   (BENCH_N=100000 for one size)
+//   BENCH=1 npx vitest run packages/views/src/bench/calendar.svelte.test.ts   (BENCH_N=100000 for one size,
+//   BENCH_DEEP=1 for a source whose rows are deep state)
 import { afterAll, beforeAll, describe, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte'
 import { flushSync } from 'svelte'
@@ -46,7 +47,7 @@ for (const n of process.env.BENCH_N ? [Number(process.env.BENCH_N)] : [1_000, 10
 		beforeAll(loadAll)
 		afterAll(() => vi.restoreAllMocks())
 		it('opens a month and moves three months', { timeout: 300_000 }, () => {
-			const source = new Counting(FIELDS, rowsOf(n))
+			const source = new Counting(FIELDS, rowsOf(n), process.env.BENCH_DEEP ? { raw: false } : {})
 			const parse = vi.spyOn(Date, 'parse')
 			const open: number[] = []
 			const move: number[] = []
@@ -85,6 +86,57 @@ for (const n of process.env.BENCH_N ? [Number(process.env.BENCH_N)] : [1_000, 10
 				`${n} rows: open median ${median(open).toFixed(1)}ms  [${open.map((x) => x.toFixed(0)).join(' ')}]` +
 					`, three months median ${median(move).toFixed(1)}ms  [${move.map((x) => x.toFixed(0)).join(' ')}]` +
 					`\n   per open: cell reads ${(openCells / runs).toFixed(0)}, Date.parse calls ${(openParses / runs).toFixed(0)}; per three moves: Date.parse calls ${(moveParses / runs).toFixed(0)}`,
+			)
+		})
+
+		it('takes the first and second arrow key, and opens the sidebar', { timeout: 600_000 }, async () => {
+			const source = new MemorySource(FIELDS, rowsOf(n))
+			const first: number[] = []
+			const second: number[] = []
+			const runs = 5
+			for (let i = 0; i <= runs; i++) {
+				const view = $state(makeView(FIELDS, { kind: 'calendar' }))
+				view.calendar = { field: 'start', end: 'end' }
+				render(ViewHost, { source, view })
+				flushSync()
+				// What an idle moment after the calendar draws would run.
+				await new Promise((r) => setTimeout(r, 50))
+				flushSync()
+				const item = screen.getAllByTestId('calendar-item')[0]
+				item.dispatchEvent(Object.assign(new Event('pointerdown', { bubbles: true }), { button: 0, metaKey: true }))
+				flushSync()
+				const press = () => {
+					const t = performance.now()
+					void fireEvent.keyDown(screen.getByTestId('calendar'), { key: 'ArrowRight' })
+					flushSync()
+					return performance.now() - t
+				}
+				const a = press()
+				const b = press()
+				if (i) {
+					first.push(a)
+					second.push(b)
+				}
+				cleanup()
+			}
+			// The sidebar draws every row (jsdom runs out of memory at 100,000), so it's timed up to 10,000.
+			let side = NaN
+			if (n <= 10_000) {
+				const view = $state(makeView(FIELDS, { kind: 'calendar' }))
+				view.calendar = { field: 'start', end: 'end' }
+				render(ViewHost, { source, view })
+				flushSync()
+				await new Promise((r) => setTimeout(r, 50))
+				const t = performance.now()
+				void fireEvent.click(screen.getByTestId('calendar-sidebar-toggle'))
+				flushSync()
+				side = performance.now() - t
+				cleanup()
+			}
+			console.log(
+				`${n} rows: first arrow key median ${median(first).toFixed(1)}ms  [${first.map((x) => x.toFixed(0)).join(' ')}]` +
+					`, second ${median(second).toFixed(1)}ms  [${second.map((x) => x.toFixed(0)).join(' ')}]` +
+					`, sidebar open (once) ${side.toFixed(0)}ms`,
 			)
 		})
 	})
