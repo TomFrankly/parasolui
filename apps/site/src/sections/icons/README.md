@@ -1,7 +1,7 @@
 # Icon cell
 
 The kit's `IconPicker` (`@parasolui/ui/icon-picker`), open in place: no popover, no button to
-open it. Its rail of sources (Recent once something is picked, Lucide, Emoji, Upload), search,
+open it. Its rail of sources (Recent once something is picked, Lucide, Tabler, Iconify, Emoji, Upload), search,
 Color and Remove all work. Above it, a folder row ("Reading list") wears the icon on a tile of the
 icon's color, as the Notes demo's folders do, so a pick or a color change shows at once.
 
@@ -17,9 +17,9 @@ icon's color, as the Notes demo's folders do, so a pick or a color change shows 
 
 ## Sources
 
-The picker gets its sources through its own `sources` prop (Recent, Lucide from the site's copy
-of `@iconify-json/lucide`, Emoji), the same list the Notes demo gives `setIconSources`. The
-app-wide list is never set here, so the demos keep theirs. Recent icons and the last source
+The picker gets the kit's default sources through its own `sources` prop: Recent, Lucide (from the
+site's copy of `@iconify-json/lucide`), Tabler, Iconify (search every set) and Emoji, then Upload.
+The app-wide list (`setIconSources`) is never set here, so the demos keep theirs. Recent icons and the last source
 picked are the kit's own, shared with every picker on the page (the Notes demo's too).
 
 ## Loading
@@ -33,7 +33,19 @@ picked are the kit's own, shared with every picker on the page (the Notes demo's
 
 The Lucide tab is the one shown first, so its data loads as soon as the cell mounts (the page
 mounts the cell only when it nears the viewport). It is the same module the Notes demo imports,
-so the page loads it once. The emoji list comes from Iconify's API when the Emoji tab first shows.
+so the page loads it once. The other tabs load from Iconify's API (`api.iconify.design`), each
+the first time it shows, never with the page:
+
+| Tab | Loads | When |
+| --- | --- | --- |
+| Tabler | its list of names (about 27 kB), then the SVGs on screen in small batches | first shown |
+| Iconify | one search (about 4 kB) and the SVGs it found | only once something is typed |
+| Emoji | the Noto emoji list (about 46 kB), then the SVGs on screen | first shown |
+| Upload | nothing: a file or pasted image stays in the page as a local object URL | never |
+
+The SVGs themselves always come from Iconify's API, Lucide's included, as the kit's `Icon` draws
+them. When the API fails (a rate limit, offline), the tab shows the kit's own message ("The icon
+library answered 429.") with a Try again button, and the other tabs keep working.
 
 ## How it stays inside the cell
 
@@ -43,7 +55,8 @@ the page. Tooltips go through the kit's `shellTooltip`, drawn by a `ShellTooltip
 
 ## Kit gaps
 
-None found: the picker is content only and works in any box with a height.
+- An icon drawn before its set's data arrives (the folder tile's `lucide:book-open`, the rail's
+  icons) is fetched from Iconify's API even though Lucide is bundled; offline it stays blank.
 
 ## Working on it
 

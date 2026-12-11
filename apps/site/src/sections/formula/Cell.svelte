@@ -47,6 +47,11 @@
 		}
 		return parts
 	})
+	/** The list's next sections, as the editor shows them, for the look-alike of a tall cell. */
+	const STILL_LIST = [
+		{ section: 'Built-ins', rows: [['true', 'The boolean true.'], ['false', 'The boolean false.']] },
+		{ section: 'Text', rows: [['concat', 'Joins text together.'], ['contains', 'Whether the text contains a value.'], ['format', 'Converts any value to text.']] },
+	]
 	const stillExample = $derived(EXAMPLES.find((e) => e.source === source) ?? EXAMPLES[0])
 </script>
 
@@ -91,12 +96,21 @@
 						{#each ROW as p, i (p.key)}
 							<span class="fx-still-item" class:hl={i === 0}><span class="fx-still-pill font-medium">{p.name}</span><span class="text-muted-foreground">{String(p.value)}</span></span>
 						{/each}
+						{#each STILL_LIST as block (block.section)}
+							<span class="fx-still-section font-semibold">▾ {block.section}</span>
+							{#each block.rows as [name, about] (name)}
+								<span class="fx-still-item"><span class="fx-still-pill font-medium">{name}</span><span class="truncate text-muted-foreground">{about}</span></span>
+							{/each}
+						{/each}
 					</div>
 					<div class="fx-still-pane min-w-65">
 						<span class="fx-still-caps font-semibold">Fields</span>
 						<span class="fx-still-name font-semibold">{ROW[0].name}</span>
 						<span class="fx-still-caps fx-still-gap font-semibold">Value</span>
 						<span class="fx-still-well">{ROW[0].shown}</span>
+						<span class="fx-still-note text-muted-foreground">These examples use a text value, not this field's.</span>
+						<span class="fx-still-caps fx-still-rule font-semibold">Examples</span>
+						<span class="fx-still-well fx-still-example"><span class="fx-still-input-text"><span class="fx-still-chip">{ROW[0].name}</span>.upper()</span><span class="fx-still-gives text-muted-foreground">The text in uppercase</span></span>
 					</div>
 				</div>
 			</div>
@@ -170,7 +184,9 @@
 	/* The look-alike copies the editor's measures, so nothing moves when it takes over. */
 	.fx-still {
 		display: flex;
+		flex: 1;
 		flex-direction: column;
+		min-height: 0;
 		gap: var(--parasol-space-2);
 		font-family: var(--parasol-font-theme, var(--font-sans));
 		font-size: var(--parasol-type-body);
@@ -222,7 +238,9 @@
 	}
 	.fx-still-lower {
 		display: flex;
+		flex: 1;
 		min-height: 0;
+		overflow: hidden;
 	}
 	.fx-still-list {
 		display: flex;
@@ -244,6 +262,8 @@
 	}
 	.fx-still-item {
 		display: flex;
+		flex: none;
+		min-width: 0;
 		gap: var(--parasol-space-2);
 		height: var(--parasol-space-7);
 		padding: var(--parasol-space-1) var(--parasol-space-2) var(--parasol-space-1) var(--parasol-space-1-5);
@@ -267,7 +287,7 @@
 		padding: var(--parasol-space-4);
 		border-left: 1px solid var(--border);
 	}
-	@container (width >= 626px) {
+	@container (width >= 602px) {
 		.fx-still-pane {
 			display: flex;
 		}
@@ -278,6 +298,30 @@
 	}
 	.fx-still-gap {
 		margin: var(--parasol-space-6) 0 var(--parasol-space-2);
+	}
+	.fx-still-note {
+		margin-top: var(--parasol-space-3-5);
+	}
+	.fx-still-rule {
+		margin-top: var(--parasol-space-4);
+		padding-top: var(--parasol-space-3-5);
+		border-top: 1px solid var(--border);
+		margin-bottom: var(--parasol-space-2);
+	}
+	.fx-still-well.fx-still-example {
+		display: flex;
+		flex-direction: column;
+		padding: 0;
+		overflow: hidden;
+	}
+	.fx-still-input-text {
+		padding: var(--parasol-space-2) var(--parasol-space-2-5);
+		font-family: var(--parasol-font-mono);
+	}
+	.fx-still-gives {
+		padding: var(--parasol-space-1-5) var(--parasol-space-2-5) var(--parasol-space-2);
+		border-top: 1px solid var(--border);
+		background: var(--popover);
 	}
 	.fx-still-well {
 		padding: var(--parasol-space-2) var(--parasol-space-2-5);

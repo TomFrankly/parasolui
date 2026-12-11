@@ -12,7 +12,8 @@ the list when the editor is 600px wide or more; in a popover from Info or ⌘I w
 - Natural: 720 × 400.
 - Width: 320 to about 720. Under 24rem the property list drops its icons and the examples their
   label. At 320 the property list takes two lines, so give a narrow cell 420 or more.
-- Height: 380 at least. The editor's list takes whatever height is left and scrolls.
+- Height: 380 at least. The editor's list and docs pane take whatever height is left and scroll,
+  so a tall cell (636 × 600 on the page) shows more of both; the still look-alike fills it too.
 - It fills its container (`width: 100%; height: 100%`) with the kit's card surface and no border or
   corner radius of its own: the cell draws those and clips.
 

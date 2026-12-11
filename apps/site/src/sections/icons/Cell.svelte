@@ -4,18 +4,21 @@
 -->
 <script lang="ts">
 	import { Icon, IconPicker } from '@parasolui/ui/icon-picker'
-	import { emoji, lucideIcons, recentIcons, type IconSource, type IconValue } from '@parasolui/ui/icon-value'
+	import { emoji, iconifySearch, lucideIcons, recentIcons, tablerIcons, type IconSource, type IconValue } from '@parasolui/ui/icon-value'
 	import { ShellTooltipHost } from '@parasolui/ui/desktop'
 
-	// The same sources as the Notes demo, given to this picker alone (`sources`), so the app-wide
-	// list (`setIconSources`) stays whatever the demos set. Lucide's names and Iconify's emoji list
-	// load when their tab first shows, never with the page.
+	// The kit's default sources (what a picker shows when the app sets none), given to this picker
+	// alone (`sources`), so the app-wide list (`setIconSources`) stays whatever the demos set. Lucide
+	// comes from the site's own copy; Tabler, Iconify and Emoji from Iconify's API. Each loads when
+	// its tab first shows, never with the page; Iconify searches only once something is typed.
 	const sources: IconSource[] = [
 		recentIcons,
 		lucideIcons(
 			() => import('@iconify-json/lucide/icons.json'),
 			() => import('@iconify-json/lucide/info.json'),
 		),
+		tablerIcons(),
+		iconifySearch(),
 		emoji(),
 	]
 
