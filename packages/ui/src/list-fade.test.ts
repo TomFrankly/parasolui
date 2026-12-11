@@ -90,14 +90,14 @@ describe('revealRow', () => {
 	}
 
 	for (const scale of [0.9, 1, 1.25]) {
-		it(`sideways (axis x, scale ${scale}): keeps the next chip peeking past the selected one`, () => {
+		it(`sideways (axis x, scale ${scale}): a strip too short for a chip's whole lead on both sides centers it`, () => {
 			const { el, chips } = strip(scale)
-			// Chip 2 spans 160..240; its neighbour 3 ends at 320, so the strip shows up to 320.
+			// Chip 2 spans 160..240: 60px each side of it in the 200px strip.
 			revealRow(el, chips[2], '[data-chip]', { axis: 'x', fade: 24 })
-			expect(el.scrollLeft).toBe(120)
-			// Back left: chip 1 (80..160) with chip 0 peeking before it, so the strip starts at 0.
+			expect(el.scrollLeft).toBe(100)
+			// Back left: chip 1 (80..160) keeps the same 60px before it.
 			revealRow(el, chips[1], '[data-chip]', { axis: 'x', fade: 24 })
-			expect(el.scrollLeft).toBe(0)
+			expect(el.scrollLeft).toBe(20)
 			// First and last go to the very ends.
 			revealRow(el, chips[4], '[data-chip]', { axis: 'x' })
 			expect(el.scrollLeft).toBe(400)
@@ -107,11 +107,10 @@ describe('revealRow', () => {
 		})
 	}
 
-	it('sideways: leaves the strip alone while the chip and its peek already show', () => {
-		const { el, chips } = strip(1, 120)
-		// View 120..320: chip 2 (160..240) is clear of the fades and chip 3 shows past it.
+	it('sideways: leaves the strip alone while the chip shows its lead', () => {
+		const { el, chips } = strip(1, 100)
 		revealRow(el, chips[2], '[data-chip]', { axis: 'x', fade: 24 })
-		expect(el.scrollLeft).toBe(120)
+		expect(el.scrollLeft).toBe(100)
 		el.remove()
 	})
 
@@ -137,6 +136,68 @@ describe('revealRow', () => {
 		// Row 2 (80..120) moving down: row 3 (to 160) shows under it.
 		revealRow(el, rows[2])
 		expect(el.scrollTop).toBe(40)
+		el.remove()
+	})
+
+	/** A 200px list of 32px options in groups of four, each group under a 24px heading. */
+	function grouped() {
+		const el = document.createElement('div')
+		const rows: HTMLElement[] = []
+		let y = 0
+		for (let group = 0; group < 4; group++) {
+			const heading = document.createElement('div')
+			const at = y
+			heading.getBoundingClientRect = () => new DOMRect(0, at - el.scrollTop, 300, 24)
+			el.append(heading)
+			y += 24
+			for (let i = 0; i < 4; i++) {
+				const row = document.createElement('div')
+				row.setAttribute('role', 'option')
+				const top = y
+				row.getBoundingClientRect = () => new DOMRect(0, top - el.scrollTop, 300, 32)
+				el.append(row)
+				rows.push(row)
+				y += 32
+			}
+		}
+		let top = 0
+		const max = y - 200
+		Object.defineProperties(el, {
+			scrollHeight: { value: y },
+			clientHeight: { value: 200 },
+			offsetHeight: { value: 200 },
+			scrollTop: { get: () => top, set: (v: number) => (top = Math.max(0, Math.min(max, v))) },
+		})
+		el.getBoundingClientRect = () => new DOMRect(0, 0, 300, 200)
+		document.body.append(el)
+		return { el, rows, max }
+	}
+
+	it('walking down, a row before and after a heading ends the same distance from the bottom edge', () => {
+		const { el, rows, max } = grouped()
+		const gaps: number[] = []
+		for (const row of rows) {
+			const before = el.scrollTop
+			revealRow(el, row, '[role="option"]', { fade: 32 })
+			if (el.scrollTop !== before && el.scrollTop < max) gaps.push(200 - row.getBoundingClientRect().bottom)
+		}
+		// Rows 3 and 4 sit either side of the first heading; every scrolled press keeps one distance.
+		expect(gaps.length).toBeGreaterThan(4)
+		expect(new Set(gaps)).toEqual(new Set([32 + 32]))
+		el.remove()
+	})
+
+	it('walking up, a row after and before a heading ends the same distance from the top edge', () => {
+		const { el, rows } = grouped()
+		el.scrollTop = Infinity
+		const gaps: number[] = []
+		for (const row of [...rows].reverse()) {
+			const before = el.scrollTop
+			revealRow(el, row, '[role="option"]', { fade: 32 })
+			if (el.scrollTop !== before && el.scrollTop > 0) gaps.push(row.getBoundingClientRect().top)
+		}
+		expect(gaps.length).toBeGreaterThan(4)
+		expect(new Set(gaps)).toEqual(new Set([32 + 32]))
 		el.remove()
 	})
 
