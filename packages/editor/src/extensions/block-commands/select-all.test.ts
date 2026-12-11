@@ -1,3 +1,4 @@
+/** ⌘A: the block's text first, then the whole page. */
 import { EditorState, TextSelection, AllSelection, NodeSelection } from 'prosemirror-state';
 import { describe, expect, it } from 'vitest';
 import { docFrom } from '../../presets/page';

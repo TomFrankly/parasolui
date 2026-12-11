@@ -1,3 +1,4 @@
+/** The block commands: moving blocks and sets of blocks, and the block menu's Duplicate, Insert, Delete and Turn into. */
 import { describe, expect, it } from 'vitest'
 import type { Node as PMNode } from 'prosemirror-model'
 import { EditorState, TextSelection, type Command } from 'prosemirror-state'

@@ -56,8 +56,10 @@ function activeBlock(state: EditorState): { active: number; at: number; size: nu
 	if (doc.childCount === 0) return { active: -1, at: 0, size: 0 };
 	const $head = selection.$head;
 	// Already resolved by the selection, so these are free; a fresh resolve scans the page.
+	// top-level-ok: Hemingway mode lights the page's own blocks
 	if ($head.depth > 0) return { active: $head.index(0), at: $head.before(1), size: $head.node(1).nodeSize };
 	const $at = selection.$from;
+	// top-level-ok: Hemingway mode lights the page's own blocks
 	if ($at.nodeAfter) return { active: $at.index(0), at: $at.pos, size: $at.nodeAfter.nodeSize };
 	const last = doc.lastChild!;
 	return { active: doc.childCount - 1, at: doc.content.size - last.nodeSize, size: last.nodeSize };
@@ -79,6 +81,7 @@ function reshapes(tr: Transaction): boolean {
 			if (hit) return;
 			const $a = doc.resolve(from);
 			const $b = doc.resolve(to);
+			// top-level-ok: Hemingway mode lights the page's own blocks
 			hit = $a.depth === 0 || $b.depth === 0 || $a.index(0) !== $b.index(0);
 		});
 	});

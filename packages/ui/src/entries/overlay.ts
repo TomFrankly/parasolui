@@ -2,7 +2,7 @@
  * `@parasolui/ui/overlay`: what menus, popovers and dialogs share, for an app that draws its own: where
  * they portal to, Esc for the top layer only, the room a modal leaves reachable, and the menu's classes.
  */
-export { parasolPortalTo } from '../portal'
+export { parasolPortalTo, setShadcnPortalTarget } from '../portal'
 export { kitRoom } from '../kitRoom'
 export type { RoomAnchor } from '../kitRoom'
 export { modalRoom } from '../modalRoom'
