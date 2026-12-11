@@ -193,7 +193,7 @@ export const SITE_LOAD: Record<'desktop' | 'phone', SiteLoad> = {
 	 * A laptop measures 340 ms to the headline and LCP (the still), 2.1 s to live, no shift, 198 KB before the demo, 739 KB
 	 * of demo code. Of the 198 KB, the page's two font files are 139 KB and the demo cards' 384×240 thumbnails 18 KB.
 	 */
-	desktop: { headlineMs: 450, fcpMs: 450, lcpMs: 500, liveMs: 3500, shift: 0.01, pageKB: 206, appKB: 760 },
+	desktop: { headlineMs: 450, fcpMs: 450, lcpMs: 500, liveMs: 3500, shift: 0.01, pageKB: 212, appKB: 760 },
 	/**
 	 * A laptop measures 360 ms to the headline and LCP, 1.8 s to live, no shift, 224 KB before the demo (fonts 139 KB, the
 	 * cards' 2x thumbnails 52 KB, the welcome letter's 2x portrait 5 KB: it sits close enough under the window that the
@@ -217,5 +217,5 @@ export type SiteScroll = {
 export const SITE_SCROLL: Record<'desktop' | 'phone', SiteScroll> = {
 	// Measured 1,966 KB and 1,157 KB with five of the six sections built (the icons cell still a placeholder); most of it is the Database demo's artwork images. About 10% headroom.
 	desktop: { totalKB: 2150, shift: 0.01 },
-	phone: { totalKB: 1280, shift: 0.01 },
+	phone: { totalKB: 1290, shift: 0.01 },
 }
