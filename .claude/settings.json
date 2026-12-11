@@ -1,6 +1,6 @@
 {
 	"extraKnownMarketplaces": {
-		"tomfrankly": { "source": { "source": "github", "repo": "TomFrankly/skills", "ref": "agent-loop-v0.1.2" } }
+		"tomfrankly": { "source": { "source": "github", "repo": "TomFrankly/skills", "ref": "agent-loop-v0.2.0" } }
 	},
 	"enabledPlugins": {
 		"agent-loop@tomfrankly": true
