@@ -152,6 +152,25 @@ describe('RowWindow positional mode', () => {
 		expect(w.topKey(40)!.key).toBe('k102')
 	})
 
+	it("puts a row back without reading the scroller's position when it hasn't moved (a read after a part lays the page out)", () => {
+		setup()
+		const order = $state(Array.from({ length: 1000 }, (_, i) => `k${i}`))
+		const w = new RowWindow<It>(() => [], () => 20, { positional: () => ({ count: order.length, at: (i) => ({ key: order[i] }), indexOf: (k) => order.indexOf(k), estimate: 20 }) })
+		const el = document.createElement('div')
+		let top = 0
+		let reads = 0
+		Object.defineProperty(el, 'scrollTop', { get: () => (reads++, top), set: (v: number) => (top = v) })
+		w.scroller(el)
+		top = w.scrollTop = 2000
+		const at = w.topKey()!
+		reads = 0
+		// Rows came in below: the row seen is where it was.
+		order.push('n0', 'n1')
+		w.toKey(at.key, at.into)
+		expect(reads).toBe(0)
+		expect(top).toBe(2000)
+	})
+
 	it('attaches to the scroller once, however often the list scrolls or grows', () => {
 		setup()
 		let n = $state(1000)

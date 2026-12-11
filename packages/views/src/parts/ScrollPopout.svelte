@@ -19,6 +19,7 @@
 	import type { RowWindow } from '@parasolui/ui/list'
 	import { fixedFrameOf, toFixedFrame, type FixedFrame } from '@parasolui/ui/overlay'
 	import type { ViewModel } from '../view-model.svelte'
+	import { placeInGroup } from '../core/group-places'
 
 	let { win, vm, rowOf }: { win: RowWindow<T>; vm: ViewModel; /** The row an item is (or starts with); none for a heading. */ rowOf: (item: T) => string | undefined } = $props()
 
@@ -38,7 +39,7 @@
 		if (!win.positional) for (const g of vm.result.groups ?? []) for (const id of g.rows) m.set(id, g.label)
 		return m
 	})
-	const labelOf = (id: string) => (win.positional ? vm.result.groups?.find((g) => !g.collapsed && g.rows.includes(id))?.label : groupOf.get(id))
+	const labelOf = (id: string) => (win.positional ? vm.result.groups?.find((g) => !g.collapsed && placeInGroup(g.rows, id) >= 0)?.label : groupOf.get(id))
 
 	/** Where the scroller is on the screen, taken once as a scroll starts (it doesn't move while one goes on). */
 	let box: { top: number; edge: number } | null = null

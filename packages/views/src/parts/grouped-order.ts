@@ -1,4 +1,5 @@
 import type { RowGroup } from '../core'
+import { placeInGroup } from '../core/group-places'
 
 /**
  * A grouped table's or list's items by place, for RowWindow's `positional` while its rows come in
@@ -51,16 +52,16 @@ export class GroupedOrder {
 		return { k: lo, j: i - h[lo] - 1 }
 	}
 
-	/** Where row `id` shows in group k, -1 when it isn't there. */
+	/** Where row `id` shows in group k, -1 when it isn't there. At once, not a look through the group (placeInGroup). */
 	rowIn(k: number, id: string): number {
 		const g = this.groups[k]
-		const j = g ? rowsOf(g).indexOf(id) : -1
+		const j = g && !g.collapsed ? placeInGroup(g.rows, id) : -1
 		return j < 0 ? -1 : this.#heads[k] + 1 + j
 	}
 
 	/** The group row `id` first shows in, -1 when it shows in none. */
 	firstGroupOf(id: string): number {
-		for (let k = 0; k < this.groups.length; k++) if (rowsOf(this.groups[k]).includes(id)) return k
+		for (let k = 0; k < this.groups.length; k++) if (this.rowIn(k, id) >= 0) return k
 		return -1
 	}
 

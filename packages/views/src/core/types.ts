@@ -90,7 +90,6 @@ export const isEmpty = (v: Value) => v === null || v === '' || (Array.isArray(v)
 const text = (v: Value) => (v === null ? '' : Array.isArray(v) ? v.join(', ') : isRich(v) ? plainText(v) : isIconCell(v) ? iconCellText(v) : isPicture(v) ? v.src : String(v))
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
 
-/** Empty values sort last whichever way. */
 /**
  * Values that read as numbers (`x`, `y`: NaN where one doesn't) in order, before those that don't
  * (text in a number property), which go by their text: one order for any mix, so a sort comes out
@@ -103,6 +102,7 @@ function numbersFirst(x: number, y: number, a: Value, b: Value): number {
 	if (nx) return String(a).localeCompare(String(b))
 	return x < y ? -1 : x > y ? 1 : 0
 }
+/** Empty values sort last whichever way. */
 function byEmptyLast(a: Value, b: Value, cmp: () => number) {
 	const ea = isEmpty(a)
 	const eb = isEmpty(b)

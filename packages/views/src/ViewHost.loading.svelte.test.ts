@@ -11,6 +11,7 @@ import { FIELDS as BENCH, makeRows } from './bench/fixture'
 import { loadAll } from './load-all'
 import { layoutOf } from './layouts'
 import { pageEditor } from './page/page-editor'
+import { hostDialogs } from './host-later'
 
 // The layouts, the page's editor and the rich text field load on first use; these tests draw them at once.
 beforeAll(loadAll)
@@ -228,6 +229,17 @@ describe('ViewHost loading', () => {
 			} finally {
 				list.mockRestore()
 				editor.mockRestore()
+			}
+		})
+
+		it('preloads its later parts while idle with no rows at all, as with some', async () => {
+			const menus = vi.spyOn(hostDialogs, 'preload')
+			try {
+				render(ViewHost, { source: new MemorySource(FIELDS, []), view: viewOf('table') })
+				flushSync()
+				await vi.waitFor(() => expect(menus).toHaveBeenCalled(), { timeout: 3000 })
+			} finally {
+				menus.mockRestore()
 			}
 		})
 

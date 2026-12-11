@@ -1,14 +1,17 @@
-// Rows in parts, at random: parts of any size, edits, rows changed and taken away from outside,
-// undo, between the parts, under a dozen arrangements. After every step a view over the rows in
-// parts answers as a fresh source over the same rows does. The values are made to trip the
+// Rows in parts, at random: parts of any size, at the end or in the middle, edits, rows changed and
+// taken away from outside, undo, between the parts, under sixteen arrangements (folded groups,
+// empty ones hidden, grouped by a date's month and by a number among them). After every step a view over the rows in
+// parts answers as a fresh source over the same rows does: its rows, groups, the rows it shows,
+// its count and sum, and where a row is in its group. The values are made to trip the
 // incremental paths: names that tie under the collator (case, accents), empty values, text where a
 // number or a date goes, rows in two groups.
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { MemorySource, type MemoryRow } from './sources/memory.svelte'
 import { ViewModel } from './view-model.svelte'
 import { FIELDS } from './bench/fixture'
 import { addFilter, groupBy, makeView, sortBy, type ViewConfig } from './core/view'
-import { runQuery } from './core/query'
+import { placeInGroup } from './core/group-places'
+import { placeOf, runQuery, visibleRows } from './core/query'
 import type { Value } from './core'
 
 const field = (id: string) => FIELDS.find((f) => f.id === id)!
@@ -42,6 +45,25 @@ const VIEWS: [string, () => ViewConfig][] = [
 		const v = grouped('type')
 		addFilter(v, field('caught')).value = true
 		sortBy(v, 's0', 'desc')
+		return v
+	}],
+	['grouped by a choice, two groups folded, empty ones hidden', () => {
+		const v = grouped('gen')
+		v.group!.collapsed = ['g2', 'g4']
+		v.group!.hideEmpty = true
+		return v
+	}],
+	['grouped by a multi-choice, a group folded', () => {
+		const v = grouped('type')
+		v.group!.collapsed = ['fire']
+		return v
+	}],
+	["grouped by a date's month", () => grouped('seen')],
+	['grouped by a number, a group folded, empty ones hidden, sorted by a name', () => {
+		const v = grouped('s1')
+		v.group!.collapsed = ['3']
+		v.group!.hideEmpty = true
+		sortBy(v, 'name', 'asc')
 		return v
 	}],
 ]
@@ -78,49 +100,78 @@ function run(seed: number, make: () => ViewConfig) {
 	const row = (id: string): MemoryRow => ({ id, values: Object.fromEntries(['name', 's0', 's1', 'seen', 'gen', 'type', 'caught'].map((f) => [f, value(f)])) })
 
 	// What the rows are now, in order: a fresh source over these is the answer.
-	const model = new Map<string, MemoryRow['values']>()
+	let model: MemoryRow[] = []
+	const find = (id: string) => model.find((r) => r.id === id)!
 	const parts = new MemorySource(FIELDS)
 	parts.loading = true
 	const view = make()
 	const vm = new ViewModel(parts, view)
+	let steps = 0
 	const check = (step: string) => {
-		const once = new MemorySource(FIELDS, [...model].map(([id, values]) => ({ id, values: structuredClone(values) })))
+		const once = new MemorySource(FIELDS, structuredClone(model))
 		const got = runQuery(parts, view)
 		const want = runQuery(once, view)
 		expect(got.rows, step).toEqual(want.rows)
-		expect(got.groups?.map((g) => [g.key, g.rows]), step).toEqual(want.groups?.map((g) => [g.key, g.rows]))
-		expect(vm.rows, step).toEqual(new ViewModel(once, view).rows)
+		expect(got.groups?.map((g) => [g.key, g.collapsed, g.rows]), step).toEqual(want.groups?.map((g) => [g.key, g.collapsed, g.rows]))
+		expect(visibleRows(got), step).toEqual(visibleRows(want))
+		const fresh = new ViewModel(once, view)
+		expect(vm.rows, step).toEqual(fresh.rows)
+		// The summaries (the slowest to check) every fifth step and at the end.
+		if (++steps % 5 === 0 || step.endsWith('the last part in'))
+			for (const kind of ['count', 'sum'] as const) expect(vm.summaryOf(field('s1'), kind), `${step}: ${kind}`).toBe(fresh.summaryOf(field('s1'), kind))
+		// A row's place in the view's rows, and in its group, looked up at once, is where it is; a row elsewhere isn't there.
+		const place = placeOf(got.rows)
+		for (let t = 0; t < 5 && model.length; t++) {
+			const id = pick(model).id
+			expect(place(id), step).toBe(got.rows.indexOf(id))
+		}
+		for (const g of got.groups ?? []) {
+			if (!g.rows.length) continue
+			for (let t = 0; t < 3; t++) {
+				const id = pick(g.rows)
+				expect(placeInGroup(g.rows, id), step).toBe(g.rows.indexOf(id))
+				const other = pick(model).id
+				expect(placeInGroup(g.rows, other), step).toBe(g.rows.indexOf(other))
+			}
+		}
 	}
 	for (let i = 0; i < 30; i++) {
-		const what = rnd(10)
-		const ids = [...model.keys()]
+		const what = rnd(11)
+		const ids = model.map((r) => r.id)
 		if (what < 5 || !ids.length) {
 			const part = Array.from({ length: 1 + rnd(80) }, () => row(`r${next++}`))
 			parts.put(structuredClone(part))
-			for (const r of part) model.set(r.id, r.values)
+			model.push(...part)
 			check(`seed ${seed}, step ${i}: a part of ${part.length}`)
+		} else if (what === 10) {
+			// New rows put in the middle, as the next page of a list can be.
+			const part = Array.from({ length: 1 + rnd(20) }, () => row(`r${next++}`))
+			const at = rnd(ids.length + 1)
+			parts.put(structuredClone(part), { at })
+			model.splice(at, 0, ...part)
+			check(`seed ${seed}, step ${i}: ${part.length} put in at ${at}`)
 		} else if (what < 7) {
 			const id = pick(ids)
 			const f = pick(['name', 's0', 'seen', 'gen', 'type', 'caught'])
 			const v = value(f)
 			parts.write([{ row: id, field: f, value: v }])
-			model.get(id)![f] = v
+			find(id).values[f] = v
 			check(`seed ${seed}, step ${i}: ${id}.${f} set`)
 			if (rnd(2)) {
 				parts.undo()
 				// Undone: what the source holds is the answer.
-				model.get(id)![f] = parts.cell(id, f).value ?? null
+				find(id).values[f] = parts.cell(id, f).value ?? null
 				check(`seed ${seed}, step ${i}: ${id}.${f} undone`)
 			}
 		} else if (what < 9) {
 			const changed = Array.from({ length: 1 + rnd(4) }, () => row(pick(ids)))
 			parts.put(structuredClone(changed))
-			for (const r of changed) model.set(r.id, r.values)
+			for (const r of changed) find(r.id).values = r.values
 			check(`seed ${seed}, step ${i}: ${changed.length} changed from outside`)
 		} else {
 			const gone = Array.from({ length: 1 + rnd(5) }, () => pick(ids))
 			parts.drop(gone)
-			for (const id of gone) model.delete(id)
+			model = model.filter((r) => !gone.includes(r.id))
 			check(`seed ${seed}, step ${i}: ${gone.length} taken away`)
 		}
 	}
@@ -129,6 +180,9 @@ function run(seed: number, make: () => ViewConfig) {
 }
 
 describe('rows in parts, at random', () => {
+	// A task between tests: what `grown` notes it holds weakly (a WeakRef), and the engine keeps a
+	// WeakRef's target until the task that made it ends, so the runs' every part would add up.
+	afterEach(() => new Promise((done) => setTimeout(done)))
 	// 40 runs a view, five to a test.
 	for (const [what, make] of VIEWS)
 		for (let from = 1; from <= 40; from += 5)

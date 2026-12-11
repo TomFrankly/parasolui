@@ -11,6 +11,7 @@
 	import { pressItem } from '../parts/items'
 	import { RowWindow, listFade } from '@parasolui/ui/list'
 	import { isGrown } from '../core/columns'
+	import { placeInGroup } from '../core/group-places'
 
 	let {
 		vm,
@@ -64,14 +65,14 @@
 			threshold: 60,
 			// The card being renamed stays drawn while the column scrolls, so its title keeps the text.
 			pins: () => [vm.renaming],
-			positional: () => (placed ? { count: group.rows.length, at: cardAt, indexOf: (key: string) => group.rows.indexOf(key), estimate: 120 } : null),
+			positional: () => (placed ? { count: group.rows.length, at: cardAt, indexOf: (key: string) => placeInGroup(group.rows, key), estimate: 120 } : null),
 		},
 	)
 
 	$effect(() => {
 		const key = group.key
 		reveals.set(key, (id) => {
-			if (!group.rows.includes(id)) return false
+			if (placeInGroup(group.rows, id) < 0) return false
 			return win.reveal(id, () => el?.querySelector(`[data-row-id="${CSS.escape(id)}"]`))
 		})
 		return () => reveals.delete(key)

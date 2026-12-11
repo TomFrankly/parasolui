@@ -551,7 +551,9 @@ export class RowWindow<T extends { key: string }> {
 		const i = this.keyIndex(key)
 		if (!sc || i < 0) return
 		const top = this.origin + this.#unvirtual(this.#geo.off(i) + into)
-		if (Math.abs(top - sc.scrollTop) <= 0.5) return
+		// The scroll position as last read (each scroll's), not the scroller's own: reading that
+		// after a change to the items would lay the page out there and then, once a part.
+		if (Math.abs(top - this.scrollTop) <= 0.5) return
 		sc.scrollTop = top
 		this.scrollTop = sc.scrollTop
 	}

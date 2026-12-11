@@ -53,6 +53,11 @@ checks its SHA-256 when one is given, parses it in a worker, and puts its rows i
 each sized to take a few milliseconds, so no task on the page runs long. Files are newline-delimited
 JSON (read as they download), a JSON array, `{ rows }` or `{ columns, count }`.
 
+A view's host now fills a flex parent (`flex: 1`), as it already filled a block one: in a flex row
+it takes the row's width beside any fixed-width siblings, where it used to shrink to its content,
+and in a flex column with a header and footer it takes the height left between them. A layout that
+relied on the host shrinking in a flex row should give it a width (`flex: none` or a `width`).
+
 Any source can be filled in parts, not only a MemorySource: set `loading` while rows are on their
 way, `total` to the rows to expect when known, and `error` to a sentence if they stop coming; add
 each part after the rows in, with a new `rows` array (and `column` arrays) made by

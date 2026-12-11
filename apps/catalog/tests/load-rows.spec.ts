@@ -6,7 +6,7 @@
  * long task, which holds up a key press or a scroll): unsorted, sorted by a date (few values) or a
  * name (one a row), searched, grouped (a table, a list and a board), sorted and scrolled down with
  * the rest arriving all together or slowly once the test lets them in, and with a row's page open
- * beside the view or full. It prints the long tasks, the first rows' time and the whole
+ * beside the view (a plain or a grouped table) or full. It prints the long tasks, the first rows' time and the whole
  * load's. The tasks before the first rows (the app starting, the first part and its first drawing)
  * are printed apart and not held to it: they're the page loading, as with any first load
  * (first-load.spec.ts). The `load` project runs these nightly and with `full-e2e`, not on every PR.
@@ -172,20 +172,21 @@ for (const [pace, gap] of PACES) {
 	})
 }
 
-/** A row's page open while the rest of the rows come: beside the view, and full. */
-const OPEN: [string, boolean][] = [
-	['beside the view', false],
-	['full', true],
+/** A row's page open while the rest of the rows come: beside the view, full, and beside a grouped table. */
+const OPEN: [string, boolean, string][] = [
+	['beside the view', false, ''],
+	['full', true, ''],
+	['beside a table grouped by Generation', false, '&group=gen'],
 ]
 
-for (const [where, full] of OPEN) {
+for (const [where, full, query] of OPEN) {
 	test(`a row's page open ${where} while the rest of the rows come: no long task`, async ({ page }) => {
 		test.setTimeout(120_000)
 		await page.addInitScript(probe)
 		const cdp = await throttle(page, false)
 		await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
 		const src = encodeURIComponent(`/data/works.ndjson?pieces=40&gap=60`)
-		await page.goto(`${site.url}rows.html?src=${src}&total=${ROWS}`)
+		await page.goto(`${site.url}rows.html?src=${src}&total=${ROWS}${query}`)
 		await expect(page.getByTestId('view-progress')).toContainText(`${firstPiece.toLocaleString('en-US')} of`, { timeout: 60_000 })
 		const name = page.locator('[data-cell][data-field="name"]').nth(3)
 		await name.hover()

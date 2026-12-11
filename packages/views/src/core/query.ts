@@ -12,6 +12,7 @@ import { summariesFor, summarize, summaryValue } from './summary'
 import { nestResult, parentId, subitemDisplay, type SubitemCount } from './subitems'
 import { columnOf, dictGrewFrom, dictOf, isGrown, lowerTextOf, positionsOf, settingsKey, type Dict } from './columns'
 import { onceRows } from './once-rows'
+import { groupedFrom, whereIn, type Where } from './group-places'
 
 export type RowGroup = {
 	key: string
@@ -422,7 +423,13 @@ function arrange(source: DataSource, asked: ViewConfig): { result: QueryResult; 
 	const sf = view.subgroup && view.kind === 'board' ? byId.get(view.subgroup.field) : undefined
 	const subgroups = sf && sf.id !== gf.id ? { subgroups: makeGroups(source, byId, idx, ids, dict(sf.id), sf, view.subgroup!, narrowed, fixes) } : {}
 	const grouped = list.flatMap((g) => g.rows)
-	if (!made.repeats) onceRows.add(grouped)
+	if (!made.repeats) {
+		onceRows.add(grouped)
+		// Each group's first row's place in them, so placeOf finds a row's at once (where makeGroups noted it).
+		let n = 0
+		const where = list.map((g) => whereIn.get(g.rows)).find(Boolean)
+		if (where) groupedFrom.set(grouped, { where, starts: new Map(list.map((g) => ((n += g.rows.length), [g.rows, n - g.rows.length]))) })
+	}
 	return { result: { rows: grouped, groups: list, filteredOut, ...inScope, hidden: hiddenCount }, matched: rows, inView, keepsEmpty: made.keepsEmpty, ...subgroups }
 }
 
@@ -510,6 +517,17 @@ const picked = new WeakMap<readonly string[], { ids: readonly string[]; idx: Int
  */
 export function placeOf(rows: readonly string[]): (id: string) => number {
 	const p = picked.get(rows)
+	const grouped = groupedFrom.get(rows)
+	if (grouped) {
+		const { where: w, starts } = grouped
+		const of = positionsOf(w.ids)
+		return (id) => {
+			const i = of.get(id)
+			const g = i === undefined ? undefined : w.rows[i]
+			const start = g && starts.get(g)
+			return start === undefined ? -1 : start + w.at[i!]
+		}
+	}
 	if (!p) {
 		// The map can be carried on to a longer array (`grown`): a place past these rows isn't in them.
 		const at = positionsOf(rows)
@@ -760,13 +778,18 @@ function rankGrown(d: Dict, prev: Ranks, cmp: (a: number, b: number) => number):
  * `narrowed`: a filter or search is narrowing the rows of a layout that then drops the groups it
  * emptied. `fixes`: the values the view's scope fixes (scopeFixes), which leave no other group to offer.
  */
+
 function makeGroups(source: DataSource, byId: Map<string, Field>, idx: Int32Array, ids: readonly string[], d: Dict, gf: Field, rule: GroupRule, narrowed: boolean, fixes: { field: string; value: Value }[]): { groups: RowGroup[]; keepsEmpty: boolean; repeats: boolean } {
 	const t = typeOf(gf, source.kinds)
 	const groups = new Map<string, RowGroup>()
 	const collapsed = new Set(rule.collapsed)
-	const add = (key: string, label: string, hue: Hue | undefined, row: string) => {
+	// Each row's group and place in it, by its place in `ids`, noted as it goes in (placeInGroup).
+	const where: Where = { ids, rows: new Array(ids.length), at: new Int32Array(ids.length) }
+	const add = (key: string, label: string, hue: Hue | undefined, row: string, i: number) => {
 		let g = groups.get(key)
 		if (!g) groups.set(key, (g = { key, label, hue, rows: [], collapsed: collapsed.has(key) }))
+		where.rows[i] = g.rows
+		where.at[i] = g.rows.length
 		g.rows.push(row)
 	}
 	// The groups a value falls in, worked out once per distinct value: a choice's few options, not every row.
@@ -778,10 +801,12 @@ function makeGroups(source: DataSource, byId: Map<string, Field>, idx: Int32Arra
 		const s = d.slot[i]
 		const keys = (keysOf[s] ??= t.groups(d.distinct[s], gf))
 		const row = ids[i]
-		if (!keys.length) add(NO_GROUP, none, undefined, row)
+		if (!keys.length) add(NO_GROUP, none, undefined, row, i)
 		else if (keys.length > 1) repeats = true
-		for (const key of keys) add(key.key, key.label, key.hue, row)
+		for (const key of keys) add(key.key, key.label, key.hue, row, i)
 	}
+	// A row in two groups is noted in one only: those groups are looked through instead.
+	if (!repeats) for (const g of groups.values()) whereIn.set(g.rows, where)
 	// Groups follow the type's order (a choice's options), and keep empty ones there unless hidden.
 	// A type with no order of its own may still list its groups (a ref's things, RefResolver.groupList).
 	const order = t.groupOrder?.(gf)

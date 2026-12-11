@@ -784,8 +784,9 @@
 	// view has drawn and the browser is idle, so it's in before it's asked for without slowing the rows.
 	$effect(() => {
 		// Not while the skeleton is held (a quick load keeps it a moment): the rows haven't shown yet.
-		// Nor while rows come in parts (`settled`), as above: what's waiting for idle is put off until the last is in.
-		if (firstLoad || skeleton.current || !settled || !layoutOf(view.kind).loaded()) return
+		// Nor while rows come in parts, as above: what's waiting for idle is put off until the last is in.
+		// (An empty view still gets it: its first menu or page shouldn't wait.)
+		if (firstLoad || skeleton.current || vm.filling || !layoutOf(view.kind).loaded()) return
 		// Only a view that draws its own pages (not the app's `page`, not rowIn 'app') wants their code; the editor only where pages open (a modal has none).
 		const ownPages = !page && rowIn !== 'app' && vm.canOpen
 		const parts: Record<PreloadPart, Lazy<unknown> | null> = { menus: hostDialogs, panels: toolbarPanels, pages: ownPages ? rowPages : null, editor: ownPages && rowIn === 'pane' ? pageEditor : null }
