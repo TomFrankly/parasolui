@@ -103,7 +103,8 @@
 
 	const all = $state<ViewConfig[]>([
 		// The museum's highlights first (artworks.json's order); each value on one line, so rows stay even.
-		table(view(['name', 'image', 'artist', 'dateDisplay', 'department', 'type', 'century', 'medium', 'place'], { id: 'table', name: 'All artworks', kind: 'table' }), { name: 260, image: 88, artist: 180, dateDisplay: 140, department: 220, type: 170, century: 150, medium: 220, place: 150 }),
+		// It stays a table beside an open row's side peek (Layout settings' Keep table).
+		table(view(['name', 'image', 'artist', 'dateDisplay', 'department', 'type', 'century', 'medium', 'place'], { id: 'table', name: 'All artworks', kind: 'table', sidePeek: { show: 'table' } }), { name: 260, image: 88, artist: 180, dateDisplay: 140, department: 220, type: 170, century: 150, medium: 220, place: 150 }),
 		cards(view(['name', 'image', 'artist', 'type'], { id: 'gallery', name: 'Gallery', kind: 'gallery' })),
 		cards(grouped('department', ['name', 'image', 'artist', 'type'], { id: 'board', name: 'By department', kind: 'board', sorts: byYear }), 's'),
 		cards(grouped('century', ['name', 'image', 'artist', 'dateDisplay', 'department'], { id: 'list', name: 'By century', kind: 'list', sorts: byYear })),

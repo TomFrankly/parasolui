@@ -80,7 +80,9 @@ export function artworkSource(): MemorySource {
 
 /** A view showing these properties in this order, the rest hidden. */
 function view(kind: ViewKind, show: string[], patch: Partial<ViewConfig> = {}): ViewConfig {
-	const v = makeView(FIELDS, { id: kind, name: kind[0].toUpperCase() + kind.slice(1), kind, ...patch })
+	// A table stays a table beside an open row's side peek (Layout settings' Keep table), whichever
+	// view is switched to Table in Settings.
+	const v = makeView(FIELDS, { id: kind, name: kind[0].toUpperCase() + kind.slice(1), kind, sidePeek: { show: 'table' }, ...patch })
 	v.fields = [...show.map((id) => ({ id, hidden: false })), ...FIELDS.filter((f) => !show.includes(f.id)).map((f) => ({ id: f.id, hidden: true }))]
 	return v
 }
