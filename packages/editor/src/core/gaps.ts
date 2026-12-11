@@ -15,7 +15,7 @@
  * decorations: the editor keeps no set the size of the page to map on every key press, and only
  * the elements the view just put in, took out or restyled (and the one after each) are looked at.
  */
-import { Plugin, PluginKey } from 'prosemirror-state';
+import { Plugin, PluginKey, type EditorState } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 
 type Kind = {
@@ -81,35 +81,51 @@ function drawInside(root: Element): boolean {
 /** The view's DOM observer is internal to ProseMirror; unpaused, it reads a class change on a block as an edit and draws the block again. */
 type Observer = { stop(): void; start(): void };
 
-function observerOf(view: EditorView): Observer {
-	const observer = (view as unknown as { domObserver?: Partial<Observer> }).domObserver;
-	if (typeof observer?.stop !== 'function' || typeof observer.start !== 'function')
-		throw new Error('block gaps: the view has no domObserver.stop/start to pause around its class writes (renamed in a prosemirror-view upgrade?). Writing without them would loop.');
-	return observer as Observer;
-}
+/** Where the plugin finds the view's DOM observer; a test swaps it to act out a ProseMirror that renamed it. */
+export const viewObserver = {
+	of: (view: EditorView): Partial<Observer> | undefined => (view as unknown as { domObserver?: Partial<Observer> }).domObserver,
+};
 
-/** Passes in a row that changed classes before the page got a turn: past this it's a write loop, not edits. */
+/** Passes in a row that no edit asked for, each changing classes, before the page gets a turn: past this it's a write fight. Edits never count, however many. */
 export const GAP_LOOP = 1000;
 
+/** How long drawing waits after a write fight before it tries again, doubled each time it trips, up to the last. */
+const BACKOFF = [50, 100, 200, 400, 800, 1600, 3200, 6400];
+
 class Gaps {
-	private watch: MutationObserver;
-	private observer: Observer;
+	private watch: MutationObserver | null = null;
+	private observer: Observer | null = null;
+	/** Changing passes in a row that no edit asked for (a dispatched change never counts). */
 	private burst = 0;
-	private stopped = false;
+	private trips = 0;
+	private paused: ReturnType<typeof setTimeout> | null = null;
 
 	constructor(private view: EditorView) {
-		this.observer = observerOf(view);
-		this.watch = new MutationObserver((records) => this.redraw(records));
-		this.quietly(() => {
-			for (const el of view.dom.children) drawGap(el);
-			drawInside(view.dom);
-		});
+		const observer = viewObserver.of(view);
+		if (typeof observer?.stop !== 'function' || typeof observer.start !== 'function') {
+			// Never write without the pause: ProseMirror would read each class change as an edit and redraw, forever. The page keeps plain gaps instead.
+			console.error('block gaps: the view has no domObserver.stop/start to pause around class writes (renamed in a prosemirror-view upgrade?), so list, heading and page gaps are off.');
+			return;
+		}
+		this.observer = observer as Observer;
+		this.watch = new MutationObserver((records) => this.redraw(records, true));
+		this.drawAll();
 		this.watch.observe(view.dom, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
 	}
 
+	private drawAll(): boolean {
+		let changed = false;
+		this.quietly(() => {
+			for (const el of this.view.dom.children) changed = drawGap(el) || changed;
+			changed = drawInside(this.view.dom) || changed;
+		});
+		this.watch?.takeRecords();
+		return changed;
+	}
+
 	/** Draws the gaps the view's last changes reach: each element put in or restyled, and the one after it and after each taken out. */
-	private redraw(records: MutationRecord[]): void {
-		if (this.stopped) return;
+	private redraw(records: MutationRecord[], unprompted: boolean): void {
+		if (this.paused) return;
 		const touched = new Set<Element>();
 		const within: Element[] = [];
 		const add = (node: Node | null) => {
@@ -143,36 +159,49 @@ class Gaps {
 			for (const el of within) if (here(el)) changed = drawInside(el) || changed;
 		});
 		// The class changes just made: never read back.
-		this.watch.takeRecords();
-		if (changed) this.guard();
+		this.watch?.takeRecords();
+		if (changed && unprompted) this.guard();
 	}
 
-	/** Stops, and says so, when class changes keep coming back before the page gets a turn (something undoes them as they're made). */
+	/**
+	 * A pass no edit asked for that changed classes means something else changed them (a script, an
+	 * extension). Back to back, past GAP_LOOP, before the page gets a turn, it's undoing
+	 * them as they're made: drawing pauses, says so once, and tries again later, drawing the page whole.
+	 */
 	private guard(): void {
 		if (this.burst++ === 0) setTimeout(() => (this.burst = 0));
 		if (this.burst <= GAP_LOOP) return;
-		this.stopped = true;
-		this.watch.disconnect();
-		console.error(`block gaps: stopped after ${GAP_LOOP} passes in a row that changed classes; something on the page keeps changing them back.`);
+		if (this.trips === 0) console.error(`block gaps: paused after ${GAP_LOOP} passes in a row that changed classes; something on the page keeps changing them back. Trying again shortly.`);
+		const wait = BACKOFF[Math.min(this.trips++, BACKOFF.length - 1)];
+		this.paused = setTimeout(() => {
+			this.paused = null;
+			this.burst = 0;
+			if (this.drawAll()) this.guard();
+		}, wait);
 	}
 
 	private quietly(draw: () => void): void {
-		this.observer.stop();
+		this.observer!.stop();
 		try {
 			draw();
 		} finally {
-			this.observer.start();
+			this.observer!.start();
 		}
 	}
 
-	/** Runs after the view draws a change and before it scrolls, so the gaps are in place when it measures. */
-	update(): void {
-		const records = this.watch.takeRecords();
-		if (records.length) this.redraw(records);
+	/**
+	 * Runs after the view draws a change and before it scrolls, so the gaps are in place when it
+	 * measures. A new state is an edit; the same state is the view redrawing what something else
+	 * changed in its DOM (a class taken off a block), which is how a fight with that something goes.
+	 */
+	update(view: EditorView, before: EditorState): void {
+		const records = this.watch?.takeRecords();
+		if (records?.length) this.redraw(records, view.state === before);
 	}
 
 	destroy(): void {
-		this.watch.disconnect();
+		this.watch?.disconnect();
+		if (this.paused) clearTimeout(this.paused);
 	}
 }
 

@@ -14,7 +14,7 @@ import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
 import { afterEach, describe, expect, it } from 'vitest';
 import { at, bullet, callout, cleanup, code, doc, editorWith, h1, h2, h3, hr, img, numbered, p, page, quote, todo, toggle, type Child } from '../testing';
 import { previewFragment } from '../ui/preview';
-import { blockGapsPlugin, GAP_LOOP, gapWork } from './gaps';
+import { GAP_LOOP, gapWork, viewObserver } from './gaps';
 
 afterEach(cleanup);
 
@@ -110,6 +110,14 @@ const before = (d: Node, i: number) => {
 	return pos;
 };
 
+/** Collects `console.error` calls until `restore()`. */
+const catchErrors = () => {
+	const list: string[] = [];
+	const was = console.error;
+	console.error = (...args: unknown[]) => void list.push(args.join(' '));
+	return { list, restore: () => (console.error = was) };
+};
+
 /** A seeded random number generator, so a failure repeats. */
 const seeded = (seed: number) => () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
 
@@ -183,32 +191,77 @@ describe('gap classes', () => {
 		const observer = (view as unknown as { domObserver?: { stop?: unknown; start?: unknown } }).domObserver;
 		expect(typeof observer?.stop).toBe('function');
 		expect(typeof observer?.start).toBe('function');
-		// Without them, the plugin refuses to start rather than loop.
-		const create = blockGapsPlugin().spec.view!;
-		expect(() => create({ dom: document.createElement('div') } as unknown as EditorView)).toThrow(/domObserver/);
 	});
 
-	it('stop, and say so, when something keeps changing their classes back', async () => {
+	it('without that observer, are left off with one error, and the editor still mounts and takes typing', () => {
+		const errors = catchErrors();
+		const was = viewObserver.of;
+		viewObserver.of = () => undefined;
+		try {
+			const view = editorWith(doc(bullet('a'), bullet('b'), h2('c'), p('d')));
+			view.dispatch(view.state.tr.insertText('xy', 2));
+			view.dispatch(view.state.tr.insert(0, view.state.schema.nodes.flat_list_item.create(null, view.state.schema.text('new'))));
+			expect(view.state.doc.child(1).textContent).toBe('axy');
+			expect(view.dom.textContent).toContain('axy');
+			expect(view.dom.querySelectorAll('[class*="pm-after-"]')).toHaveLength(0);
+		} finally {
+			viewObserver.of = was;
+			errors.restore();
+		}
+		expect(errors.list).toEqual([expect.stringMatching(/domObserver/)]);
+	});
+
+	it('stay right through any number of edits in one task: no write fight, no pause', () => {
+		const errors = catchErrors();
+		try {
+			const view = editorWith(doc(bullet('a'), bullet('b'), h2('c'), p('d')));
+			const { flat_list_item } = view.state.schema.nodes;
+			// 1,200 rows put in at the top, one dispatch each, as an import might.
+			for (let i = 0; i < 1200; i++) view.dispatch(view.state.tr.insert(0, flat_list_item.create(null, view.state.schema.text(`r${i}`))));
+			expect(wrong(view)).toEqual([]);
+			// 10,000 more: a heading put in at the top and taken out again, each changing the next block's class.
+			const top = view.state.schema.nodes.heading.create({ level: 2 }, view.state.schema.text('h'));
+			for (let i = 0; i < 5000; i++) {
+				view.dispatch(view.state.tr.insert(0, top));
+				view.dispatch(view.state.tr.delete(0, top.nodeSize));
+			}
+			expect(wrong(view)).toEqual([]);
+			view.dispatch(view.state.tr.insert(0, top));
+			expect(wrong(view)).toEqual([]);
+		} finally {
+			errors.restore();
+		}
+		expect(errors.list).toEqual([]);
+	}, 120_000);
+
+	it('pause, say so once, and draw the page again later, when something keeps changing their classes back', async () => {
 		const view = editorWith(doc(bullet('a'), bullet('b'), bullet('c')));
-		const errors: unknown[] = [];
-		const was = console.error;
-		console.error = (...args: unknown[]) => void errors.push(args.join(' '));
+		const errors = catchErrors();
 		let fights = 0;
 		const fighter = new MutationObserver(() => {
-			fights++;
+			// Gives up by itself, so the test fails rather than hangs without the guard.
+			if (++fights > GAP_LOOP * 3) return fighter.disconnect();
 			for (const el of view.dom.querySelectorAll('.pm-after-row')) el.classList.remove('pm-after-row');
 		});
 		fighter.observe(view.dom, { subtree: true, attributes: true, attributeFilter: ['class'] });
 		try {
 			view.dom.children[1].classList.remove('pm-after-row');
-			await new Promise((r) => setTimeout(r, 50));
+			await Promise.resolve();
+			await new Promise((r) => setTimeout(r));
+			expect(fights).toBeGreaterThan(GAP_LOOP);
+			expect(fights).toBeLessThan(GAP_LOOP + 10);
+			fighter.disconnect();
+			// Edits while paused are drawn when it tries again.
+			view.dispatch(view.state.tr.insert(0, view.state.schema.nodes.flat_list_item.create(null, view.state.schema.text('new'))));
+			await new Promise((r) => setTimeout(r, 200));
+			expect(wrong(view)).toEqual([]);
+			view.dispatch(view.state.tr.insert(0, view.state.schema.nodes.heading.create({ level: 2 }, view.state.schema.text('h'))));
+			expect(wrong(view)).toEqual([]);
 		} finally {
 			fighter.disconnect();
-			console.error = was;
+			errors.restore();
 		}
-		expect(fights).toBeGreaterThan(GAP_LOOP);
-		expect(fights).toBeLessThan(GAP_LOOP + 10);
-		expect(errors).toEqual([expect.stringMatching(/stopped after/)]);
+		expect(errors.list).toEqual([expect.stringMatching(/paused after/)]);
 	});
 
 	it('follow a widget between two blocks as `+` did: the gap cursor, a placeholder, a “nothing here” line', () => {
@@ -478,7 +531,7 @@ describe('the editor’s stylesheets', () => {
 	}
 
 	/** A box whose children are a page's blocks, by a class or tag of its compound (`.pm-doc[contenteditable]`, `.pm-doc.ProseMirror-focused`). */
-	const BOX = /(?:^|[^\w-])(?:\.pm-doc|\.ProseMirror|\.pm-toggle-content|\.pm-callout-body)(?![\w-])|^(?:td|th|blockquote|body|:root)(?![\w-])/;
+	const BOX = /(?:\.pm-doc|\.ProseMirror|\.pm-toggle-content|\.pm-callout-body)(?![\w-])|^(?:td|th|blockquote|body|:root)(?![\w-])/;
 	/** A left side Chrome checks on every insert anywhere: nothing, `*`, or a bare `:is()`/`:where()`. */
 	const FEATURELESS = /^(?:\*|:is\(.*\)|:where\(.*\))?$/;
 
@@ -511,6 +564,8 @@ describe('the editor’s stylesheets', () => {
 			'.pm-doc > p { & + p { margin: 0 } }',
 			'.pm-doc .pm-toggle-content > .flat-list-item ~ .flat-list-item { margin: 0 }',
 			'td > p + p { margin: 0 }',
+			'div.pm-doc > p + p { margin: 0 }',
+			'section div.ProseMirror > p ~ p { margin: 0 }',
 			'* + * { margin: 0 }',
 			':is(h1, h2) + p { margin: 0 }',
 			'.x, .pm-doc > p + p { margin: 0 }',
