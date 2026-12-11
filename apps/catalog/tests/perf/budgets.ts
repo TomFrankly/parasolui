@@ -152,14 +152,15 @@ export const FIRST_LOAD: Record<string, FirstLoad> = {
  * (entry-js.spec.ts, perf/entry-apps): `first` by the frame that first shows its result, `settled`
  * once the page has settled, with what loads later while the browser is idle. `first` is today's
  * size with a little room (it moves a few KB with when the browser goes idle); `settled` is no more
- * than before the later parts were split off, so splitting never costs more in all. A package that
- * starts pulling in another fails it.
+ * than the same app fetched before the later parts were split off (measured on the kit the split
+ * was rebased on: table 524 KB, with a page 556.8 KB, the editor 353.1 KB with no code block), so
+ * splitting never costs more in all. A package that starts pulling in another fails it.
  */
 export const ENTRY_JS: Record<string, { first: number; settled: number }> = {
 	/** ViewHost showing a table over a MemorySource. */
-	table: { first: 235, settled: 523 },
+	table: { first: 235, settled: 524 },
 	/** The same table with a row's page open. */
-	'table with a page': { first: 523, settled: 556 },
+	'table with a page': { first: 524, settled: 556.8 },
 	/** PageEditor alone, with a code block (so the highlighter and one grammar count). */
 	editor: { first: 285, settled: 330 },
 }

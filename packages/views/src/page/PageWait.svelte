@@ -46,23 +46,13 @@
 		const take = () => el.isConnected && lost() && el.focus({ preventScroll: true })
 		let timer: ReturnType<typeof setTimeout> | undefined
 		const frame = requestAnimationFrame(() => (timer = setTimeout(take)))
-		// A press moves focus itself (or, on blank space, lets it go): not ours to take.
+		// A press moves focus itself (or, on blank space, lets it go) in the same task: not ours to take.
 		let pressing = false
-		const press = () => (pressing = true)
-		const lift = () => setTimeout(() => (pressing = false))
-		const dropped = (e: FocusEvent) => !e.relatedTarget && !pressing && setTimeout(take)
-		document.addEventListener('pointerdown', press, true)
-		document.addEventListener('pointerup', lift, true)
-		document.addEventListener('pointercancel', lift, true)
-		document.addEventListener('focusout', dropped)
-		return () => {
-			cancelAnimationFrame(frame)
-			clearTimeout(timer)
-			document.removeEventListener('pointerdown', press, true)
-			document.removeEventListener('pointerup', lift, true)
-			document.removeEventListener('pointercancel', lift, true)
-			document.removeEventListener('focusout', dropped)
-		}
+		const off = new AbortController()
+		const on = { capture: true, signal: off.signal }
+		document.addEventListener('pointerdown', () => ((pressing = true), setTimeout(() => (pressing = false))), on)
+		document.addEventListener('focusout', (e) => !e.relatedTarget && !pressing && setTimeout(take), on)
+		return () => (cancelAnimationFrame(frame), clearTimeout(timer), off.abort())
 	}
 	function onkeydown(e: KeyboardEvent) {
 		if (e.key === 'Escape' && closes && !e.defaultPrevented) (e.preventDefault(), vm.close())

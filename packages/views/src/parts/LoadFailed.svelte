@@ -12,7 +12,8 @@
 	let { code, what }: { code: Lazy<unknown>; what: string } = $props()
 	let root = $state<HTMLElement>()
 
-	const TABBABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+	/** What can take the focus in what loaded (its first control). */
+	const TABBABLE = 'button:enabled, input:enabled, [href], [tabindex="0"]'
 
 	function retry(): void {
 		const had = !!root?.contains(document.activeElement)

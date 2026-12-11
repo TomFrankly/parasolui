@@ -200,7 +200,7 @@
 		const take = await uploadChecks.load().catch((): null => null)
 		if (!take) {
 			const action = uploadChecks.reload ? { label: 'Reload', onClick: (): void => location.reload() } : { label: 'Try again', onClick: (): void => void importFile(chosen) }
-			vm.toaster?.error(`${chosen.name} wasn't imported`, { description: uploadChecks.reload ? `The import didn't load. ${RELOAD_SAYS}` : "The import didn't load.", action })
+			vm.toaster?.error(`${chosen.name} wasn't imported`, { description: uploadChecks.reload ? RELOAD_SAYS : "The import didn't load.", action })
 			return
 		}
 		const { file: f, rejected } = await take.takeFile([chosen], CSV)
