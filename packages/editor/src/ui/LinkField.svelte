@@ -203,6 +203,7 @@
 		bind:this={panel}
 		class="pm-link-list absolute left-0 flex w-80 max-w-[calc(100vw-1rem)] flex-col {menuSurfaceClass} {above ? 'bottom-full mb-1' : 'top-full mt-1'}"
 		style:translate={shift ? `${shift}px 0` : undefined}
+		data-slot="link-search"
 		data-parasol-menu=""
 		data-testid="link-search"
 	>

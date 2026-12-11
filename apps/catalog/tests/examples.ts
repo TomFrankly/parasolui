@@ -1,5 +1,5 @@
 import { readdirSync } from 'node:fs'
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import { themes } from '@parasolui/tokens/themes'
 
 // What the specs that visit every example alone (#/solo/<id>) share: the ids, and how to find
@@ -45,6 +45,35 @@ export async function eachOpened(page: Page, inspect: (name: string) => Promise<
 		if (await opened(page).count()) stuck.push(name)
 	}
 	return stuck
+}
+
+/**
+ * The popup surfaces on the page drawn with square corners while the theme's --radius isn't 0:
+ * each popup's own box, or the nearest box around it that draws a background, edge or shadow (a
+ * listbox inside a picker's card). A surface against the window's edge (a sheet) may be square.
+ */
+export function squareSurfaces(page: Page, popups: string | Locator = POPUPS) {
+	return (typeof popups === 'string' ? page.locator(popups) : popups).evaluateAll((els) => {
+		// A transparent background computes to a color whose alpha is 0.
+		const drawn = (s: CSSStyleDeclaration) => !/,\s*0\)$/.test(s.backgroundColor) || s.boxShadow !== 'none' || parseFloat(s.borderTopWidth) > 0
+		const found = new Set<string>()
+		for (const popup of els) {
+			let surface: Element | null = popup
+			while (surface && surface !== document.body && !drawn(getComputedStyle(surface))) surface = surface.parentElement
+			if (!surface || surface === document.body || surface.matches('[data-testid="solo"]')) continue
+			const r = surface.getBoundingClientRect()
+			if (r.left <= 1 || r.top <= 1 || r.right >= innerWidth - 1 || r.bottom >= innerHeight - 1) continue
+			const probe = document.createElement('div')
+			probe.style.cssText = 'position: absolute; visibility: hidden; border-radius: var(--radius)'
+			surface.append(probe)
+			const theme = parseFloat(getComputedStyle(probe).borderTopLeftRadius)
+			probe.remove()
+			const s = getComputedStyle(surface)
+			const corners = [s.borderTopLeftRadius, s.borderTopRightRadius, s.borderBottomRightRadius, s.borderBottomLeftRadius].map(parseFloat)
+			if (theme > 0 && corners.every((c) => c === 0)) found.add(`${surface.getAttribute('data-slot') ?? surface.getAttribute('role') ?? surface.className} (${popup.getAttribute('role') ?? popup.getAttribute('data-slot')} "${popup.getAttribute('aria-label') ?? ''}")`)
+		}
+		return [...found]
+	})
 }
 
 /** Unmounts the example (through an entry that doesn't exist) and mounts it again, without a reload. */

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { STARTER } from './views-helpers'
+import { markPopups, opened, squareSurfaces } from './examples'
 
 /**
  * A row opened as a whole page, its picture field changed in place, and long
@@ -120,4 +121,30 @@ test('a long unbroken title wraps at its separators in a card and a list row, sh
 		expect(m.clamp, view).toBe('none')
 	}
 	expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true)
+})
+
+test("every cell and property editor opens with the theme's corners", async ({ page }) => {
+	await fresh(page)
+	const problems: string[] = []
+	/** Opens an editor with `open`, notes a square popup it brings, and closes it. */
+	const check = async (name: string, open: () => Promise<unknown>) => {
+		await markPopups(page)
+		await open()
+		await page.waitForTimeout(200)
+		// The date editor's panel is a group, not a popup role.
+		for (const p of await squareSurfaces(page, opened(page).or(page.locator('[data-testid="date-editor"] > :visible')))) problems.push(`${name}: ${p}`)
+		for (let i = 0; i < 2 && (await opened(page).count()); i++) await page.keyboard.press('Escape')
+	}
+	const cells = page.locator('[data-cell][data-row="f2"]')
+	await expect(cells.first()).toBeVisible()
+	for (const field of await cells.evaluateAll((els) => els.map((el) => el.getAttribute('data-field')!))) {
+		await check(`cell ${field}`, () => page.locator(`[data-cell][data-row="f2"][data-field="${field}"]`).click({ position: { x: 20, y: 10 } }))
+		await page.keyboard.press('Escape')
+	}
+	await openPage(page, 'f2')
+	const values = page.getByTestId('item-page').locator('dd[data-field] [data-parasol-field]')
+	for (const field of await values.evaluateAll((els) => els.map((el) => el.closest('dd')!.getAttribute('data-field')!))) {
+		await check(`property ${field}`, () => page.getByTestId('item-page').locator(`dd[data-field="${field}"] [data-parasol-field]`).click())
+	}
+	expect(problems, problems.join('\n')).toEqual([])
 })
