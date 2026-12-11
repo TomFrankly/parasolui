@@ -66,6 +66,23 @@ for (const swatch of swatches) {
 	})
 }
 
+// The header's Theme button. Until the kit is here, a click starts it and opens the picker as it lands.
+const themeButton = document.getElementById('theme-btn')!
+let themeAsked = false
+themeButton.addEventListener('click', () => {
+	themeAsked = true
+	void start()
+})
+/** Swaps in the kit's version of the button (same look, with a tooltip), which loads the picker on its first click. */
+async function upgradeThemeButton(mount: typeof import('svelte').mount) {
+	const { default: ThemeButton } = await import('./page/ThemeButton.svelte')
+	const old = document.getElementById('theme-btn')!
+	const hadFocus = document.activeElement === old
+	mount(ThemeButton, { target: old.parentElement!, anchor: old, props: { open: themeAsked } })
+	old.remove()
+	if (hadFocus && !themeAsked) document.getElementById('theme-btn')?.focus()
+}
+
 /**
  * The cards' thumbnails exist for every offered theme (scripts/stills.mjs). In Light and Dark the HTML's
  * own pictures follow the computer's setting; once the kit shows a theme, every card shows that theme's.
@@ -105,6 +122,7 @@ function start() {
 			markTheme(shown)
 			thumbsFor(shown)
 		})
+		await upgradeThemeButton(mount)
 		// The live sections further down, each as it nears the window.
 		const { mountSections } = await import('./sections/mount')
 		mountSections()

@@ -8,7 +8,8 @@
  * takeover, and the page's own bytes and the demo's JS and CSS don't grow. A second test turns
  * scripts off and checks the page still shows its text, its links and the still. A third reads the
  * page to the end: each live section's code is asked for only once its box nears the window, every
- * one mounts without moving the page, and the whole page's weight stays within budget.
+ * one mounts without moving the page, and the whole page's weight stays within budget; then the
+ * header's Theme button loads the kit's theme picker on its first click and opens it without a shift.
  * Budgets: SITE_LOAD and SITE_SCROLL in perf/budgets.ts. SITE_LOAD_RUNS sets the measured runs (median; default 3).
  */
 import { expect, test, type Browser } from '@playwright/test'
@@ -190,6 +191,22 @@ test.describe('the landing page’s first load', () => {
 					['Section', 'JS and CSS it adds (brotli)', 'Detail'],
 					[...rows, ...missing.map((id) => [id, '–', 'no section yet: its box keeps the placeholder']), ['Whole page', kb(total * 1024), `budget ${kb(budget.totalKB * 1024)}; layout shift ${load.shift.toFixed(4)} (budget ${budget.shift})${load.shifts.length ? `: ${load.shifts.map((s: { value: number; nodes: string[] }) => `${s.value.toFixed(4)} (${s.nodes.join(', ')})`).join('; ')}` : ''}`]],
 				)
+				// The header's Theme button loads the kit's picker on its first click only, opens it over the page without moving
+				// anything, and Escape gives focus back to the button.
+				const before = (await resources(page)).length
+				await page.evaluate(() => window.scrollTo(0, 0))
+				await page.locator('#theme-btn').click()
+				const menu = page.getByTestId('theme-menu')
+				await expect(menu, 'the theme picker opened').toBeVisible()
+				expect(await menu.locator('[data-theme], [role="option"]').count(), 'the picker lists every theme').toBeGreaterThanOrEqual(35)
+				const picker = fetched((await resources(page)).slice(before), isCode)
+				await page.keyboard.press('Escape')
+				await expect(menu).toBeHidden()
+				await expect(page.locator('#theme-btn'), 'focus back on the Theme button').toBeFocused()
+				const after = await page.evaluate(() => (window as any).__load.shift)
+				rows.push(['theme picker (first click)', kb(picker.bytes), `${picker.files} files, ${kb(picker.raw)} unpacked`])
+				report(`Landing page's Theme button, ${size}`, ['Part', 'JS and CSS it adds (brotli)', 'Detail'], [rows.at(-1)!])
+				expect.soft(after, 'layout shift once the theme picker has opened').toBeLessThanOrEqual(budget.shift)
 				expect.soft(load.shift, 'layout shift over the whole scroll').toBeLessThanOrEqual(budget.shift)
 				expect.soft(total, 'the whole page once every section has loaded (KB, as sent)').toBeLessThanOrEqual(budget.totalKB)
 			} finally {
@@ -217,6 +234,7 @@ test.describe('the landing page’s first load', () => {
 					const [hero, img, src] = await Promise.all([page.locator('#hero').boundingBox(), still.boundingBox(), still.evaluate((img: HTMLImageElement) => img.currentSrc)])
 					expect(img, `${what}: the still fills the app's box`).toEqual(hero)
 					expect(src, `${what}: the still for this window and theme`).toContain(`/hero/${size}-${colorScheme}`)
+					await expect(page.locator('#theme-btn'), `${what}: the Theme button, which needs scripts`).toBeHidden()
 					await expect(page.locator('.lp-media[data-section] .lp-ph').first(), `${what}: the live sections' placeholders`).toBeVisible()
 					expect(await page.locator('.lp-sec h2').count(), `${what}: the sections' headings`).toBeGreaterThanOrEqual(6)
 					backgrounds[colorScheme].add(await page.evaluate(() => getComputedStyle(document.body).backgroundColor))

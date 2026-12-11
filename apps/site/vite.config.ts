@@ -3,8 +3,8 @@ import { svelte } from '@sveltejs/vite-plugin-svelte'
 import tailwindcss from '@tailwindcss/vite'
 import { parasol } from '@parasolui/ui/vite'
 import { dark, light, theme as native } from '@parasolui/tokens/native'
-import { themeInfo, themes as kitThemes } from '@parasolui/tokens/themes'
-import { OFFERED } from './src/page/themes'
+import { themeInfo, themes as kitThemes, type Theme } from '@parasolui/tokens/themes'
+import { GROUPS } from './src/page/themes'
 import { fileURLToPath } from 'node:url'
 import { site } from './site.config.mjs'
 
@@ -22,11 +22,12 @@ const themes = `:root{${colors(light)}}:root.dark{${colors(dark)}}@media (script
  */
 const others = kitThemes.filter((t) => t !== 'light' && t !== 'dark').map((t) => `.parasol-${t}`)
 const stills = `:root:is(${others.join(',')}) .lp-still{visibility:hidden}@media (prefers-color-scheme:dark){:root.light-mode .lp-still{visibility:hidden}}@media not (prefers-color-scheme:dark){:root.dark-mode .lp-still{visibility:hidden}}`
-/** The Themes section's swatches: each theme's background, text and accent from its tokens, as a small chip. */
-const swatches = OFFERED.map((t) => {
+/** The Themes section's swatches, in the kit picker's groups: each theme's background, text and accent from its tokens, as a small chip. */
+const swatch = (t: Theme) => {
 	const c = native[t]
 	return `<button type="button" class="lp-swatch" data-theme="${t}" aria-pressed="false"><span class="lp-chip" style="--chip-bg:${c.background};--chip-ink:${c.foregroundStrong};--chip-accent:${c.primarySolid}"><i></i><i></i></span><span class="lp-swatch-name">${themeInfo[t].label}</span></button>`
-}).join('')
+}
+const swatches = GROUPS.map((g) => `<div class="lp-theme-group" role="group" aria-labelledby="themes-${g.id}"><h3 id="themes-${g.id}">${g.label}</h3><div class="lp-swatches">${g.themes.map(swatch).join('')}</div></div>`).join('')
 const fills: Record<string, string> = { ...site, THEME_COLORS: themes + stills, THEME_SWATCHES: swatches }
 
 /** Fills `%DEMO_URL%` and the like in the HTML from site.config.mjs, and `%THEME_COLORS%` from the kit's tokens. */
