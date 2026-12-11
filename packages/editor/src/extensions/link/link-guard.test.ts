@@ -1,3 +1,4 @@
+/** Links and embeds read from saved JSON and HTML: kept as written, never followed to an unsafe scheme. */
 import { DOMParser as PMDOMParser, type Mark, type Node } from 'prosemirror-model';
 import { describe, expect, it } from 'vitest';
 import { docFrom } from '../../presets/page';

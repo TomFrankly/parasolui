@@ -87,6 +87,35 @@ test.describe('CommandPalette', () => {
 		await expectClear(page)
 	})
 
+	test('↓ and ↑ through the whole list keep the row one distance from the edge, headings or not', async ({ page }) => {
+		await openPalette(page)
+		const { count } = await state(page)
+		expect(await page.locator('#parasol-palette-list .parasol-palette-group').count()).toBeGreaterThan(2)
+		/** Each press that scrolled the list short of its end: how far the row ends up from the edge it moved toward. */
+		const walk = async (key: 'ArrowDown' | 'ArrowUp') => {
+			const gaps: { row: number; gap: number }[] = []
+			let last = await state(page)
+			for (let i = 1; i < count; i++) {
+				await page.keyboard.press(key)
+				const want = key === 'ArrowDown' ? i : count - 1 - i
+				await expect.poll(() => state(page).then((s) => s.active)).toBe(want)
+				await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+				const now = await state(page)
+				const scrolled = Math.abs(now.scrollTop - last.scrollTop) > 0.5
+				const short = key === 'ArrowDown' ? now.scrollTop < now.max - 1 : now.scrollTop > 1
+				if (scrolled && short) gaps.push({ row: want, gap: key === 'ArrowDown' ? now.below : now.above })
+				last = now
+			}
+			return gaps
+		}
+		for (const key of ['ArrowDown', 'ArrowUp'] as const) {
+			const gaps = await walk(key)
+			expect(gaps.length, key).toBeGreaterThan(3)
+			const spread = Math.max(...gaps.map((g) => g.gap)) - Math.min(...gaps.map((g) => g.gap))
+			expect(spread, `${key}: ${gaps.map((g) => `row ${g.row} ${g.gap.toFixed(1)}px`).join(', ')}`).toBeLessThanOrEqual(1)
+		}
+	})
+
 	test('PageDown / PageUp move by the rows that fit less one, stop at the ends, never flush', async ({ page }) => {
 		await openPalette(page, 'e')
 		const { count, perPage } = await state(page)

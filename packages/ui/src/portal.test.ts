@@ -3,8 +3,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 let context: unknown
-vi.mock('svelte', async (real) => ({ ...(await real<typeof import('svelte')>()), getContext: () => context }))
-const { parasolPortalTo, floatingLayer } = await import('./portal')
+vi.mock('svelte', async (real) => ({
+	...(await real<typeof import('svelte')>()),
+	getContext: () => context,
+	setContext: (_key: unknown, value: unknown) => (context = value),
+}))
+const { parasolPortalTo, floatingLayer, setShadcnPortalTarget } = await import('./portal')
 
 afterEach(() => {
 	document.body.innerHTML = ''
@@ -38,5 +42,16 @@ describe('parasolPortalTo', () => {
 		const to = parasolPortalTo(() => undefined)
 		document.body.innerHTML = '<div data-parasol-floating-layer id="late"></div>'
 		expect((to() as HTMLElement).id).toBe('late')
+	})
+})
+
+describe('setShadcnPortalTarget', () => {
+	it('sends the portals below it to its target, read when they render', () => {
+		let host: HTMLElement | null = null
+		setShadcnPortalTarget(() => host)
+		const to = parasolPortalTo(() => undefined)
+		host = document.createElement('div')
+		host.id = 'host'
+		expect((to() as HTMLElement).id).toBe('host')
 	})
 })

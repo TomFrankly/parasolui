@@ -1,4 +1,4 @@
-// RowWindow (@parasolui/ui/row-window): which items to draw and how tall the gaps are, from estimates
+// RowWindow (@parasolui/ui/list): which items to draw and how tall the gaps are, from estimates
 // until items are measured; short lists draw everything; pinned items stay drawn.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { RowWindow } from './row-window.svelte'

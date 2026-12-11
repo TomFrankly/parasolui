@@ -87,6 +87,7 @@ export const revealPlugin = () =>
 export function markPlace(view: EditorView, found: Found, after: number) {
 	if (!markKey.getState(view.state)) return;
 	const $pos = view.state.doc.resolve(found.from);
+	// top-level-ok: a bare position marks the page's block around it, the unit `{ block: n }` counts
 	const place = !found.node && found.from === found.to && $pos.depth ? { from: $pos.before(1), to: $pos.after(1), node: true } : found;
 	const send = (meta: Found | 'clear') => !view.isDestroyed && markKey.getState(view.state) && view.dispatch(view.state.tr.setMeta(markKey, meta).setMeta('addToHistory', false));
 	setTimeout(() => send(place), after);
