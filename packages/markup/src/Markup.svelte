@@ -9,9 +9,10 @@
   - Tips: every tooltip on screen shows at once. Click one to bring it to the front and change its
     words or pin a note to it; click a control without one to add one.
   - Note: click a part and say what should change.
-  - Style: click a part to restyle it as you watch: font (any Google font), size, weight, bold,
-    italic, case, alignment, colour, opacity, corners, and every CSS property its styles set (or a
-    new one). The change shows on every part its tag makes, as a change to that tag would.
+  - Style: click a part to restyle it as you watch, in a design app's property panel (StylePanel):
+    every CSS property in groups (Layout, Size, Spacing, Position, Typography, Fill, Border,
+    Effects, Overflow), any other one by search, a number scrubbed by dragging its name. The
+    change shows on every part its tag makes, as a change to that tag would.
   Duplicate (⌘D, or its button in Inspect and Style) puts a copy of the picked part right after it,
   its words selected to type over: a new element for the source, a mark of its own.
   While a tool is on, clicks pick instead of reaching the app; hold Option (Alt) to use the app, or
@@ -22,16 +23,15 @@
 	import { SvelteMap } from 'svelte/reactivity';
 	import { ParasolIcon } from '@parasolui/ui/icon';
 	import { Button } from '@parasolui/ui/button';
-	import { NumberField } from '@parasolui/ui/number-field';
 	import { shellTooltip, shellTipped, ShellTooltipHost } from '@parasolui/ui/desktop';
 	import { announce } from '@parasolui/ui/a11y';
 	import { isMacOs, matchesShortcut } from '@parasolui/ui/shortcut-keys';
-	import FontPicker from './FontPicker.svelte';
-	import { loadFont } from './fonts';
-	import { declaredProps, hasText, pxOf, renderedFamily, rgbToHex, stepNumber } from './computed';
+	import StylePanel from './StylePanel.svelte';
+	import { declaredProps, hasText, renderedFamily, rgbToHex } from './computed';
+	import { GROUPED, defOf, withChange, type Styling } from './style-props';
 	import { describe, sourceOf, type Source } from './source';
 	import { KIND_LABEL, fieldsOf, hasCopy, isCopyText, isOwnUi, quoteOf, readField, setAttr, textField, tipOf, writeField, type Field } from './fields';
-	import { copyText as copyWords, familyOf, keepEdits } from './live';
+	import { copyText as copyWords, keepEdits } from './live';
 	import { layoutTips } from './tip-layout';
 	import { markKind, report, summary } from './report';
 	import { COPY_ATTR, followMarkup, markup, markupConfig, newId, saveMarkup, sendSettings, setMarkup, withoutMark, type Mark, type SentMark, type Tool } from './state.svelte';
@@ -54,44 +54,8 @@
 		{ id: 'note', label: 'Note', key: 'N', tip: 'Pin a note to a part', icon: 'lucide:sticky-note' },
 		{ id: 'style', label: 'Style', key: 'S', tip: 'Restyle a part: font, size, color or any CSS', icon: 'lucide:paintbrush' }
 	];
-	/** What the Style tool lets you change. */
-	const STYLE_PROPS = [
-		'font-family',
-		'font-size',
-		'font-weight',
-		'font-style',
-		'line-height',
-		'letter-spacing',
-		'text-decoration-line',
-		'text-transform',
-		'text-align',
-		'color',
-		'background-color',
-		'opacity',
-		'border-radius'
-	];
-	const COLOR_PROPS = new Set(['color', 'background-color']);
-	const CASES: { value: string; tip: string; icon: IconName }[] = [
-		{ value: 'none', tip: 'Original Case', icon: 'lucide:case-sensitive' },
-		{ value: 'uppercase', tip: 'Uppercase', icon: 'lucide:case-upper' },
-		{ value: 'lowercase', tip: 'Lowercase', icon: 'lucide:case-lower' }
-	];
-	const ALIGNS: { value: string; tip: string; icon: IconName }[] = [
-		{ value: 'left', tip: 'Align Left', icon: 'lucide:text-align-start' },
-		{ value: 'center', tip: 'Align Center', icon: 'lucide:text-align-center' },
-		{ value: 'right', tip: 'Align Right', icon: 'lucide:text-align-end' },
-		{ value: 'justify', tip: 'Justify', icon: 'lucide:text-align-justify' }
-	];
-	/** Its number fields: each one drags by its unit, steps with the arrow keys and applies as it changes. */
-	const STYLE_NUMBERS: { prop: string; label: string; min: number; max: number; step: number; unit: string }[] = [
-		{ prop: 'font-size', label: 'Size', min: 1, max: 200, step: 1, unit: 'px' },
-		{ prop: 'font-weight', label: 'Weight', min: 100, max: 900, step: 100, unit: '' },
-		{ prop: 'line-height', label: 'Line height', min: 0, max: 400, step: 1, unit: 'px' },
-		{ prop: 'letter-spacing', label: 'Letter spacing', min: -20, max: 50, step: 0.1, unit: 'px' }
-	];
 	/** A pressed toggle (the tool in hand, Bold on) shows as the kit's open-menu fill. */
 	const PRESSED = 'aria-pressed:bg-(--parasol-tint-active) aria-pressed:text-foreground';
-	const WEIGHTS = [100, 200, 300, 400, 500, 600, 700, 800, 900];
 	/** Duplicate's shortcut, as Figma and Notion have it. */
 	const DUPLICATE_KEYS = isMacOs() ? ['⌘', 'D'] : ['Ctrl', 'D'];
 	const PANEL_W = 340;
@@ -115,17 +79,7 @@
 	let inspecting = $state<{ el: Element; fields: Field[]; values: string[]; source: Source | null } | null>(null);
 
 	// Style tool: the part being restyled, what it looked like before, and what it has now.
-	let styling = $state<{
-		el: Element;
-		source: Source | null;
-		base: Record<string, string>;
-		values: Record<string, string>;
-		/** The properties its styles set, for the CSS list. */
-		declared: string[];
-		real: string;
-		text: boolean;
-		size: number;
-	} | null>(null);
+	let styling = $state<Styling | null>(null);
 	/** Where the styled part was when its panel opened (or the page last moved): the panel stays put while the part grows. */
 	let styleAnchor = $state<Box | null>(null);
 	let stylePanelH = $state(0);
@@ -157,9 +111,6 @@
 		handle.addEventListener('pointerup', up);
 		handle.addEventListener('pointercancel', up);
 	}
-	// The CSS list's new-property row.
-	let newProp = $state('');
-	let newValue = $state('');
 
 	// Note tool: the note being written, new or one already pinned.
 	let noting = $state<{ el: Element | null; id: string | null; text: string; box: Box; tip?: string; pick?: Pick; shot?: Promise<Blob | null>; shotUrl?: string; inner?: Element[] } | null>(null);
@@ -438,45 +389,46 @@
 		return markup.marks.find((m) => m.kind === 'style' && (source ? m.at === source.at : !m.at && live.anchor(m.id) === el));
 	}
 
-	/** A property's value on the part as the browser draws it; colours as hex, no fill as `transparent`. */
+	/** A property's value on the part as the browser draws it; a color as hex, no fill as `transparent`. */
 	function computedOf(el: Element, prop: string) {
 		const now = getComputedStyle(el).getPropertyValue(prop).trim();
-		if (!COLOR_PROPS.has(prop)) return now;
+		// A list of colors (a border's four sides) stays as it is.
+		if (defOf(prop).kind !== 'color' || /\)\s+\S/.test(now)) return now;
 		return /^rgba\([^)]*,\s*0\)$|^transparent$/.test(now) ? 'transparent' : rgbToHex(now);
 	}
 
 	function startStyle(el: Element) {
 		const source = sourceOf(el);
 		const mark = styleMarkOf(el, source);
-		const declared = declaredProps(el).filter((p) => !STYLE_PROPS.includes(p));
+		const declared = declaredProps(el).filter((p) => !GROUPED.has(p));
 		const base: Record<string, string> = {};
 		const values: Record<string, string> = {};
-		for (const prop of new Set([...STYLE_PROPS, ...declared, ...Object.keys(mark?.styles ?? {})])) {
+		for (const prop of new Set([...GROUPED, ...declared, ...Object.keys(mark?.styles ?? {})])) {
 			const now = computedOf(el, prop);
 			base[prop] = mark?.styles?.[prop]?.from ?? now;
 			values[prop] = mark?.styles?.[prop]?.to ?? now;
 		}
-		for (const prop of Object.keys(mark?.styles ?? {})) if (!STYLE_PROPS.includes(prop) && !declared.includes(prop)) declared.push(prop);
+		for (const prop of Object.keys(mark?.styles ?? {})) if (!GROUPED.has(prop) && !declared.includes(prop)) declared.push(prop);
 		const size = Number.parseFloat(getComputedStyle(el).fontSize) || 16;
 		styling = { el, source, base, values, declared, real: renderedFamily(base['font-family']), text: hasText(el), size };
 		styleAnchor = boxOf(el.getBoundingClientRect());
-		newProp = newValue = '';
 		hover = null;
 	}
 
-	/** Tries `value` for `prop` on the part; its value from before (or an empty one) drops the change. */
-	function setStyle(prop: string, value: string) {
+	/**
+	 * Tries `value` for `prop` on the part; its value from before (or an empty one) drops the change.
+	 * `sides` are the longhands a shorthand covers (padding's four): their own changes go.
+	 */
+	function setStyle(prop: string, value: string, sides: readonly string[] = []) {
 		if (!styling) return;
 		const { el, source, base } = styling;
 		// A property first touched now: what it was is what the part draws before the change.
 		if (base[prop] == null) base[prop] = computedOf(el, prop);
 		styling.values[prop] = value;
 		let mark = styleMarkOf(el, source);
-		const v = value.trim();
-		if (!v || v === base[prop]) {
-			if (!mark?.styles?.[prop]) return;
-			delete mark.styles[prop];
-			if (!Object.keys(mark.styles).length) removeMark(mark.id);
+		const styles = withChange(mark?.styles ?? {}, prop, value, base[prop], sides);
+		if (!Object.keys(styles).length) {
+			if (mark) removeMark(mark.id);
 			return;
 		}
 		if (!mark) {
@@ -494,87 +446,7 @@
 			mark = markup.marks.at(-1)!;
 			live.pin(mark.id, el);
 		}
-		mark.styles![prop] = { from: base[prop], to: v };
-	}
-
-	/** Turns a word in a space-separated value (text-decoration-line's) on or off. */
-	function toggleWord(prop: string, word: string) {
-		if (!styling) return;
-		const words = (styling.values[prop] ?? '').split(/\s+/).filter((w) => w && w !== 'none');
-		const next = words.includes(word) ? words.filter((w) => w !== word) : [...words, word];
-		setStyle(prop, next.join(' ') || 'none');
-	}
-	const hasWord = (prop: string, word: string) => (styling?.values[prop] ?? '').split(/\s+/).includes(word);
-	const isBold = () => Number(styling?.values['font-weight']) >= 600;
-	const isItalic = () => /italic|oblique/.test(styling?.values['font-style'] ?? '');
-	/** Gives the part a colour where it has none: the one behind it, so nothing jumps until it's changed. */
-	function addColor(prop: string) {
-		if (!styling) return;
-		let at: Element | null = styling.el.parentElement;
-		while (at && computedOf(at, prop) === 'transparent') at = at.parentElement;
-		const behind = at ? computedOf(at, prop) : 'transparent';
-		setStyle(prop, behind.startsWith('#') ? behind : rgbToHex(getComputedStyle(document.body).color));
-	}
-	/** A corner radius in px, a pill's huge one as the field's top. */
-	const radiusOf = (v: string) => Math.min(200, Number.parseFloat(v) || 0);
-	const alignOf = (v: string) => ({ start: 'left', end: 'right', '-webkit-center': 'center' })[v] ?? v;
-
-	/** The CSS list: arrow keys step its first number, Shift by 10, Option by 0.1. */
-	function stepKey(e: KeyboardEvent, prop: string) {
-		if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
-		const by = (e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 10 : e.altKey ? 0.1 : 1);
-		const next = stepNumber(e.currentTarget instanceof HTMLInputElement ? e.currentTarget.value : '', by);
-		if (next == null) return;
-		e.preventDefault();
-		setStyle(prop, next);
-	}
-
-	/** Adds the new property row's value, once its name is a property the browser knows. */
-	function typeNewValue(value: string) {
-		newValue = value;
-		const prop = newProp.trim().toLowerCase();
-		if (!styling || !prop || !CSS.supports(prop, 'inherit')) return;
-		setStyle(prop, value);
-	}
-	function keepNewProp() {
-		const prop = newProp.trim().toLowerCase();
-		if (!styling || !prop || !CSS.supports(prop, 'inherit')) return;
-		if (!STYLE_PROPS.includes(prop) && !styling.declared.includes(prop)) styling.declared.push(prop);
-		newProp = newValue = '';
-		document.querySelector<HTMLInputElement>('[data-markup-new-prop]')?.focus();
-	}
-
-	/** A number field's value: what it's set to now, in px (or a bare number for weight). */
-	function numberOf(prop: string) {
-		if (!styling) return 0;
-		return pxOf(prop, styling.values[prop], styling.size);
-	}
-
-	// Font list: the highlighted family shows on the part before it's picked.
-	let previewing: { el: HTMLElement; value: string; priority: string } | null = null;
-	function previewFont(family: string | null) {
-		const el = styling?.el;
-		if (!(el instanceof HTMLElement)) return;
-		if (family) {
-			previewing ??= { el, value: el.style.getPropertyValue('font-family'), priority: el.style.getPropertyPriority('font-family') };
-			void loadFont(family, WEIGHTS);
-			el.style.setProperty('font-family', `'${family}'`, 'important');
-		} else if (previewing) {
-			const p = previewing;
-			previewing = null;
-			if (p.value) p.el.style.setProperty('font-family', p.value, p.priority);
-			else p.el.style.removeProperty('font-family');
-		}
-	}
-	// A preview never outlives its panel.
-	$effect(() => {
-		void styling?.el;
-		return () => previewFont(null);
-	});
-	function pickFont(family: string) {
-		previewing = null;
-		void loadFont(family, WEIGHTS);
-		setStyle('font-family', `'${family}'`);
+		mark.styles = styles;
 	}
 
 	function resetStyle() {
@@ -1376,203 +1248,24 @@
 	</div>
 {/if}
 
-<!-- A label and its control, one row, as in design apps. -->
-{#snippet row(label: string, tip: string | undefined, testid: string)}
-	<span class="text-body w-[6.5rem] shrink-0" data-testid={testid} {@attach shellTooltip(tip)}>{label}</span>
-{/snippet}
-
-<!-- A colour row; a part with none (transparent) gets an Add button instead of a swatch. -->
-{#snippet colorRow(prop: string, label: string)}
-	{@const value = styling?.values[prop] ?? ''}
-	{@const was = styling && value !== styling.base[prop] ? `Was ${styling.base[prop]}` : undefined}
-	<div class="flex items-center gap-2.5" data-testid="markup-style-{prop}">
-		{@render row(label, was, `markup-style-${prop}-label`)}
-		{#if value.startsWith('#')}
-			<label class="parasol-markup-swatch relative size-7 shrink-0 overflow-hidden rounded-md border" style:background={value}>
-				<input type="color" class="absolute inset-0 size-full cursor-pointer opacity-0" aria-label={label} value={value.slice(0, 7)} oninput={(e) => setStyle(prop, e.currentTarget.value)} />
-			</label>
-			<input
-				class="parasol-markup-css parasol-focus bg-muted text-label min-w-0 flex-1 rounded px-1.5 py-1 font-mono uppercase"
-				aria-label="{label} hex"
-				spellcheck="false"
-				autocomplete="off"
-				value={value}
-				onchange={(e) => /^#[0-9a-f]{3,8}$/i.test(e.currentTarget.value.trim()) && setStyle(prop, e.currentTarget.value.trim().toLowerCase())}
-			/>
-			<Button variant="ghost" size="icon-sm" {@attach shellTooltip('Remove')} aria-label="Remove {label.toLowerCase()}" onclick={() => setStyle(prop, 'transparent')}><ParasolIcon name="lucide:minus" /></Button>
-		{:else}
-			<span class="text-muted-foreground text-label min-w-0 flex-1 truncate font-mono">{value === 'transparent' ? 'None' : value}</span>
-			<Button variant="ghost" size="icon-sm" {@attach shellTooltip('Add')} aria-label="Add {label.toLowerCase()}" onclick={() => addColor(prop)}><ParasolIcon name="lucide:plus" /></Button>
-		{/if}
-	</div>
-{/snippet}
-
 <!-- Style tool: restyle a part as you watch -->
 {#if styling}
 	{@const box = (void tickN, boxOf(styling.el.getBoundingClientRect()))}
-	{@const changed = !!styleMarkOf(styling.el, styling.source)}
-	{@const was = (prop: string) => (styling && styling.values[prop] !== styling.base[prop] ? `Was ${styling.base[prop]}` : undefined)}
+	{@const width = Math.min(PANEL_W, vw - 2 * EDGE)}
 	<div class="parasol-markup-hover selected pointer-events-none fixed z-[2147483000] rounded-sm" style="left: {box.left - 2}px; top: {box.top - 2}px; width: {box.width + 4}px; height: {box.height + 4}px"></div>
-	<div
-		class="parasol-markup-panel bg-popover text-popover-foreground pointer-events-auto fixed z-[2147483004] flex flex-col overflow-hidden rounded-xl border"
-		style={styleAt ? `left: ${styleAt.x}px; top: ${styleAt.y}px; width: ${Math.min(320, vw - 2 * EDGE)}px; max-height: ${vh - styleAt.y - EDGE}px` : place(styleAnchor ?? box, Math.min(320, vw - 2 * EDGE), stylePanelH || 480)}
-		bind:offsetHeight={stylePanelH}
-		role="dialog"
-		aria-label="Style"
-		data-testid="markup-style"
-	>
-		<!-- svelte-ignore a11y_no_static_element_interactions -->
-		<div class="flex shrink-0 cursor-grab touch-none items-start gap-1 border-b px-3 py-2 active:cursor-grabbing" onpointerdown={dragStyle} data-testid="markup-style-handle">
-			<div class="min-w-0 flex-1">
-				<div class="text-body truncate font-medium">{describe(styling.el)}</div>
-				<div class="text-muted-foreground text-caption truncate font-mono">{styling.source?.at ?? 'No source: only this part'}</div>
-			</div>
-			<Button variant="ghost" size="icon-sm" {@attach shellTooltip('Parent')} aria-label="Style its parent" onclick={() => styling?.el.parentElement && styling.el.parentElement !== document.body && startStyle(styling.el.parentElement)}><ParasolIcon name="lucide:arrow-up" /></Button>
-			<Button variant="ghost" size="icon-sm" {@attach shellTooltip({ text: 'Duplicate', keys: DUPLICATE_KEYS })} aria-label="Duplicate" onclick={() => styling && duplicate(styling.el)} data-testid="markup-style-duplicate"><ParasolIcon name="lucide:copy-plus" /></Button>
-			<Button variant="ghost" size="icon-sm" {@attach shellTooltip('Reset All')} aria-label="Reset all" disabled={!changed} onclick={resetStyle} data-testid="markup-style-reset"><ParasolIcon name="lucide:rotate-ccw" /></Button>
-			<Button variant="ghost" size="icon-sm" {@attach shellTooltip({ text: 'Close', keys: 'Esc' })} aria-label="Close" onclick={() => (styling = null)}><ParasolIcon name="lucide:x" /></Button>
-		</div>
-		<div class="min-h-0 flex-1 overflow-y-auto">
-			{#if styling.text}
-				{@const fontWas = styling.values['font-family'] !== styling.base['font-family'] ? styling.real : null}
-				<section class="flex flex-col gap-2 border-b px-3 py-3" aria-label="Text">
-					<h3 class="text-muted-foreground text-label font-medium">Text</h3>
-					<div class="flex items-start gap-2.5">
-						{@render row('Font', fontWas != null ? `Was ${fontWas}` : undefined, 'markup-style-font-label')}
-						<FontPicker label="Font" value={fontWas != null ? familyOf(styling.values['font-family']) : styling.real} onpick={pickFont} onpreview={previewFont} />
-					</div>
-					{#each STYLE_NUMBERS as n (n.prop)}
-						<div class="flex items-center gap-2.5" data-testid="markup-style-{n.prop}">
-							{@render row(n.label, was(n.prop), `markup-style-${n.prop}-label`)}
-							<NumberField
-								class="min-w-0 flex-1"
-								label={n.label}
-								min={n.min}
-								max={n.max}
-								step={n.step}
-								unit={n.unit}
-								reset={pxOf(n.prop, styling.base[n.prop], styling.size)}
-								bind:value={() => numberOf(n.prop), (v) => setStyle(n.prop, `${v}${n.unit}`)}
-							/>
-						</div>
-					{/each}
-					<div class="flex items-center gap-2.5">
-						{@render row('Format', undefined, 'markup-style-format-label')}
-						<div class="flex gap-0.5" role="group" aria-label="Format">
-							<Button class={PRESSED} variant="ghost" size="icon-sm" aria-pressed={isBold()} aria-label="Bold" {@attach shellTooltip('Bold')} data-testid="markup-style-bold" onclick={() => setStyle('font-weight', isBold() ? '400' : '700')}><ParasolIcon name="lucide:bold" /></Button>
-							<Button class={PRESSED} variant="ghost" size="icon-sm" aria-pressed={isItalic()} aria-label="Italic" {@attach shellTooltip('Italic')} data-testid="markup-style-italic" onclick={() => setStyle('font-style', isItalic() ? 'normal' : 'italic')}><ParasolIcon name="lucide:italic" /></Button>
-							<Button class={PRESSED} variant="ghost" size="icon-sm" aria-pressed={hasWord('text-decoration-line', 'underline')} aria-label="Underline" {@attach shellTooltip('Underline')} onclick={() => toggleWord('text-decoration-line', 'underline')}><ParasolIcon name="lucide:underline" /></Button>
-							<Button class={PRESSED} variant="ghost" size="icon-sm" aria-pressed={hasWord('text-decoration-line', 'line-through')} aria-label="Strikethrough" {@attach shellTooltip('Strikethrough')} onclick={() => toggleWord('text-decoration-line', 'line-through')}><ParasolIcon name="lucide:strikethrough" /></Button>
-						</div>
-					</div>
-					<div class="flex items-center gap-2.5">
-						{@render row('Case', undefined, 'markup-style-case-label')}
-						<div class="flex gap-0.5" role="group" aria-label="Case">
-							{#each CASES as c (c.value)}
-								<Button class={PRESSED} variant="ghost" size="icon-sm" aria-pressed={styling.values['text-transform'] === c.value} aria-label={c.tip} {@attach shellTooltip(c.tip)} onclick={() => setStyle('text-transform', c.value)}><ParasolIcon name={c.icon} /></Button>
-							{/each}
-						</div>
-					</div>
-					<div class="flex items-center gap-2.5">
-						{@render row('Align', undefined, 'markup-style-align-label')}
-						<div class="flex gap-0.5" role="group" aria-label="Align">
-							{#each ALIGNS as a (a.value)}
-								<Button class={PRESSED} variant="ghost" size="icon-sm" aria-pressed={alignOf(styling.values['text-align']) === a.value} aria-label={a.tip} {@attach shellTooltip(a.tip)} onclick={() => setStyle('text-align', a.value)}><ParasolIcon name={a.icon} /></Button>
-							{/each}
-						</div>
-					</div>
-					{@render colorRow('color', 'Color')}
-				</section>
-			{/if}
-			<section class="flex flex-col gap-2 border-b px-3 py-3" aria-label="Fill">
-				<h3 class="text-muted-foreground text-label font-medium">Fill</h3>
-				{#if !styling.text}
-					{@render colorRow('color', 'Color')}
-				{/if}
-				{@render colorRow('background-color', 'Background')}
-				<div class="flex items-center gap-2.5" data-testid="markup-style-opacity">
-					{@render row('Opacity', was('opacity'), 'markup-style-opacity-label')}
-					<NumberField
-						class="min-w-0 flex-1"
-						label="Opacity"
-						min={0}
-						max={100}
-						unit="%"
-						reset={Math.round(Number(styling.base.opacity) * 100)}
-						bind:value={() => Math.round(Number(styling?.values.opacity ?? 1) * 100), (v) => setStyle('opacity', String(v / 100))}
-					/>
-				</div>
-				<div class="flex items-center gap-2.5" data-testid="markup-style-radius">
-					{@render row('Corner radius', was('border-radius'), 'markup-style-radius-label')}
-					<NumberField
-						class="min-w-0 flex-1"
-						label="Corner radius"
-						min={0}
-						max={200}
-						unit="px"
-						reset={radiusOf(styling.base['border-radius'])}
-						bind:value={() => radiusOf(styling?.values['border-radius'] ?? ''), (v) => setStyle('border-radius', `${v}px`)}
-					/>
-				</div>
-			</section>
-			<section class="flex flex-col gap-1 px-3 py-3" aria-label="CSS" data-testid="markup-style-css">
-				<h3 class="text-muted-foreground text-label mb-1 font-medium">CSS</h3>
-				{#each styling.declared as prop (prop)}
-					{@const isChanged = styling.values[prop] !== styling.base[prop]}
-					<div class="flex items-center gap-1.5" {@attach shellTooltip(was(prop))}>
-						<label class="text-muted-foreground text-label w-[8.5rem] shrink-0 truncate font-mono" for="markup-css-{prop}">{prop}</label>
-						<input
-							id="markup-css-{prop}"
-							class="parasol-markup-css parasol-focus bg-muted text-label min-w-0 flex-1 truncate rounded px-1.5 py-1 font-mono"
-							class:changed={isChanged}
-							spellcheck="false"
-							autocomplete="off"
-							value={styling.values[prop] ?? ''}
-							oninput={(e) => setStyle(prop, e.currentTarget.value)}
-							onkeydown={(e) => stepKey(e, prop)}
-						/>
-						<Button variant="ghost" size="icon-xs" class={isChanged ? '' : 'invisible'} {@attach shellTooltip('Reset')} aria-label="Reset {prop}" onclick={() => styling && setStyle(prop, styling.base[prop])}><ParasolIcon name="lucide:rotate-ccw" /></Button>
-					</div>
-				{/each}
-				<div class="flex items-center gap-1.5">
-					<input
-						data-markup-new-prop
-						class="parasol-markup-css parasol-focus bg-muted text-label w-[8.5rem] shrink-0 truncate rounded px-1.5 py-1 font-mono"
-						placeholder="property"
-						aria-label="New property"
-						spellcheck="false"
-						autocomplete="off"
-						bind:value={newProp}
-						onkeydown={(e) => {
-							if (e.key === 'Enter') {
-								e.preventDefault();
-								document.querySelector<HTMLInputElement>('[data-markup-new-value]')?.focus();
-							}
-						}}
-						data-testid="markup-style-new-prop"
-					/>
-					<input
-						data-markup-new-value
-						class="parasol-markup-css parasol-focus bg-muted text-label min-w-0 flex-1 truncate rounded px-1.5 py-1 font-mono"
-						placeholder="value"
-						aria-label="New value"
-						spellcheck="false"
-						autocomplete="off"
-						value={newValue}
-						oninput={(e) => typeNewValue(e.currentTarget.value)}
-						onkeydown={(e) => {
-							if (e.key === 'Enter') {
-								e.preventDefault();
-								keepNewProp();
-							} else if (CSS.supports(newProp.trim(), 'inherit')) stepKey(e, newProp.trim().toLowerCase());
-						}}
-						data-testid="markup-style-new-value"
-					/>
-					<span class="w-6 shrink-0"></span>
-				</div>
-			</section>
-		</div>
-	</div>
+	<StylePanel
+		{host}
+		{styling}
+		changed={!!styleMarkOf(styling.el, styling.source)}
+		style={styleAt ? `left: ${styleAt.x}px; top: ${styleAt.y}px; width: ${width}px; max-height: ${vh - styleAt.y - EDGE}px` : place(styleAnchor ?? box, width, stylePanelH || 480)}
+		bind:height={stylePanelH}
+		{setStyle}
+		resetAll={resetStyle}
+		onparent={() => styling?.el.parentElement && styling.el.parentElement !== document.body && startStyle(styling.el.parentElement)}
+		onduplicate={() => styling && duplicate(styling.el)}
+		onclose={() => (styling = null)}
+		onhandledown={dragStyle}
+	/>
 {/if}
 
 <!-- Note tool -->
@@ -1863,10 +1556,6 @@
 	}
 	.parasol-markup-mark:hover {
 		background: var(--parasol-tint-hover);
-	}
-	.parasol-markup-css.changed {
-		color: var(--foreground);
-		font-weight: 600;
 	}
 	/* The tools show their names when the window has room for them (Send's buttons take some). */
 	.parasol-markup-tool-label {
