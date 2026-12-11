@@ -25,7 +25,7 @@
 	import { revealRow } from '@parasolui/ui/list'
 	import { pointerIntent } from '@parasolui/ui/pointer'
 	import { menuActionTextClass, menuItemClass, menuLabelClass, menuShortcutClass, menuSurfaceClass } from '@parasolui/ui/overlay'
-	import { addressIcon, groupSuggestions, looksLikeAddress, matchFor, type LinkSearch, type LinkSuggestion } from '../extensions/link/search'
+	import { addressIcon, groupSuggestions, looksLikeAddress, matchFor, type LinkSearch, type LinkSuggestion } from '../extensions/link'
 	import { windowArea } from './floating'
 
 	let {

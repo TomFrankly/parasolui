@@ -69,7 +69,7 @@
 	/** A pressed toggle (Bold on) shows as the kit's open-menu fill. */
 	const PRESSED = 'aria-pressed:bg-(--parasol-tint-active) aria-pressed:text-foreground';
 	/** The controls' column: every field the same width, so a column of rows lines up. */
-	const FIELD_W = 'w-36';
+	const FIELD_W = 'w-32';
 
 	let query = $state('');
 	/** Boxes shown side by side (padding's four sides), by shorthand. */
@@ -151,7 +151,10 @@
 	const sideNumber = (side: string) => parseNumber(valueOf(side))?.n ?? 0;
 	/** Sets all four sides at once: the shorthand, over any side set on its own. */
 	function setAll(p: PropDef, n: number) {
-		const v = `${n}px`;
+		setAllTo(p, `${n}px`);
+	}
+	/** Sets all four sides to one typed value. */
+	function setAllTo(p: PropDef, v: string) {
 		for (const s of p.sides!) styling.values[s] = v;
 		set(p.prop, v, p.sides);
 	}
@@ -297,7 +300,7 @@
 				<section class="border-b px-3 pt-1 pb-1" aria-label={g.label} data-testid="markup-style-group-{g.id}">
 					<button
 						type="button"
-						class="parasol-focus text-muted-foreground hover:text-foreground text-label -mx-1 flex h-8 w-[calc(100%+0.5rem)] items-center gap-1 rounded-md px-1 font-medium"
+						class="parasol-focus text-muted-foreground hover:text-foreground text-label bg-popover sticky top-0 z-[1] -mx-1 flex h-8 w-[calc(100%+0.5rem)] items-center gap-1 rounded-md px-1 font-medium"
 						aria-expanded={open}
 						disabled={!!found}
 						onclick={() => (openGroups[g.id] = !open)}
@@ -334,6 +337,11 @@
 	<Button variant="ghost" size="icon-xs" class={defChanged(p) ? '' : 'invisible'} {@attach shellTooltip(`Reset (was ${baseOf(p.prop)})`)} aria-label="Reset {label.toLowerCase()}" onclick={() => reset(p)} data-testid="markup-style-{p.prop}-reset"><ParasolIcon name="lucide:rotate-ccw" /></Button>
 {/snippet}
 
+<!-- A length given as a keyword (auto): typed, with the arrows stepping a number once there is one. -->
+{#snippet keywordField(label: string, prop: string, change: (value: string) => void)}
+	<Input class="h-8 min-w-0 flex-1" aria-label={label} spellcheck="false" autocomplete="off" value={valueOf(prop)} onchange={(e) => change(e.currentTarget.value)} onkeydown={(e) => stepKey(e, prop)} />
+{/snippet}
+
 {#snippet prop(def: PropDef)}
 	{@const value = valueOf(def.prop)}
 	<!-- A property no group lists gets a number field when its value is one (outline-width: 2px). -->
@@ -366,7 +374,11 @@
 			<SettingRow label={p.label} size="sm" scrub={apart ? undefined : sideScrub(p)} changed={!apart && defChanged(p)}>
 				<div class="flex {FIELD_W} items-center justify-end gap-1">
 					{#if !apart}
-						<NumberField class="min-w-0 flex-1" label={p.label} min={p.min} max={p.max} unit="px" reset={sideScrub(p).reset} bind:value={() => sideNumber(p.sides![0]), (n) => setAll(p, n)} />
+						{#if parseNumber(valueOf(p.sides![0]))}
+							<NumberField class="min-w-0 flex-1" label={p.label} min={p.min} max={p.max} unit="px" reset={sideScrub(p).reset} bind:value={() => sideNumber(p.sides![0]), (n) => setAll(p, n)} />
+						{:else}
+							{@render keywordField(p.label, p.sides![0], (v) => setAllTo(p, v))}
+						{/if}
 					{/if}
 					<Button
 						class={PRESSED}
@@ -387,7 +399,12 @@
 					<div data-testid="markup-style-{side}">
 						<SettingRow label={sideLabel} size="sm" sub scrub={sideScrub(p, side)} changed={isChanged(side)}>
 							<div class="flex {FIELD_W} items-center justify-end">
-								<NumberField class="min-w-0 flex-1" label="{p.label} {sideLabel.toLowerCase()}" min={p.min} max={p.max} unit="px" reset={sideScrub(p, side).reset} bind:value={() => sideNumber(side), (n) => set(side, `${n}px`)} />
+								{#if parseNumber(valueOf(side))}
+									<NumberField class="min-w-0 flex-1" label="{p.label} {sideLabel.toLowerCase()}" min={p.min} max={p.max} unit="px" reset={sideScrub(p, side).reset} bind:value={() => sideNumber(side), (n) => set(side, `${n}px`)} />
+								{:else}
+									<!-- A keyword (an auto margin) is shown as the page has it. -->
+									{@render keywordField(`${p.label} ${sideLabel.toLowerCase()}`, side, (v) => set(side, v))}
+								{/if}
 							</div>
 							{@render resetButton({ ...p, prop: side, sides: undefined }, `${p.label} ${sideLabel}`)}
 						</SettingRow>

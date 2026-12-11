@@ -11,7 +11,7 @@ import { mount, unmount } from 'svelte';
 import { ParasolIcon } from '@parasolui/ui/icon';
 import { Icon } from '@parasolui/ui/icon-picker';
 import type { MentionSource } from '../core/services';
-import { mentionInfo, onMentionSource } from '../extensions/mention/core';
+import { mentionInfo, onMentionSource } from '../extensions/mention';
 
 const views = new Set<MentionView>();
 const ICON_NAME = /^[a-z0-9]+(-[a-z0-9]+)*:[a-z0-9]+(-[a-z0-9]+)*$/;

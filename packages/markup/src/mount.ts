@@ -16,6 +16,8 @@ export function mountMarkup(options?: MarkupOptions): () => void {
 	host.setAttribute('data-markup-ui', '');
 	// The kit's desktop density, and tooltips drawn over markup's own layer.
 	host.className = 'parasol-desktop';
+	// Menus, selects and popovers opened from markup's panels portal into the host: above the panels.
+	host.style.setProperty('--parasol-z-menu', '2147483500');
 	document.body.append(host);
 	const root = document.documentElement;
 	const zWas = root.style.getPropertyValue('--parasol-z-tooltip');

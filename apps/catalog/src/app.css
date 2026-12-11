@@ -6,6 +6,7 @@
 @import 'tailwindcss' source('.');
 @import '@parasolui/ui/styles/parasol-all-themes.css';
 @import '@parasolui/views/styles/views.css';
+@import '@parasolui/markup/styles/markup.css';
 /* Test files hold no classes the catalog shows, and a change to a file Tailwind reads reloads the open page. */
 @source not './**/*.test.ts';
 @source not './**/*.test.svelte';
