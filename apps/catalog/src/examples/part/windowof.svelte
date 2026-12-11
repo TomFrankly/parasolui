@@ -1,4 +1,4 @@
-<!-- A virtual list built by hand on @parasolui/ui/virtual: windowOf picks the rows, revealOffset scrolls to one. -->
+<!-- A virtual list built by hand on @parasolui/ui/list: windowOf picks the rows, revealOffset scrolls to one. -->
 <script lang="ts">
 	import * as Select from '@parasolui/ui/select'
 	import { Button } from '@parasolui/ui/button'

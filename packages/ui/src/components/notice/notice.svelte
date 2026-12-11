@@ -9,7 +9,7 @@
       <Notice tone="warn" icon="lucide:wifi-off">Offline. Showing what's loaded.</Notice>
     {/if}
 
-  `connection` is @parasolui/ui/connection.svelte.
+  `connection` is @parasolui/ui/sync.
 -->
 <script lang="ts">
 	import ParasolIcon from '../../icon.svelte'

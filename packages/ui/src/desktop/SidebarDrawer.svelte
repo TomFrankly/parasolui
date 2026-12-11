@@ -10,7 +10,7 @@
     {/if}
 
   The button that opens it goes at the start of the page header (PageHeader's or ListHeader's
-  `leading`), with aria-label "Open sidebar". `viewport` is @parasolui/ui/viewport.svelte.
+  `leading`), with aria-label "Open sidebar". `viewport` is @parasolui/ui/viewport.
 -->
 <script lang="ts">
 	import Sidebar from './Sidebar.svelte'

@@ -1,4 +1,4 @@
-// boxSelect (@parasolui/ui/box-select): a drag from empty space selects the items the box touches, live;
+// boxSelect (@parasolui/ui/list): a drag from empty space selects the items the box touches, live;
 // ⇧ adds to the selection; a click without a drag clears it; presses on items and controls are left
 // alone; an undrawn item between two taken ones is taken too.
 import { afterEach, describe, expect, it, vi } from 'vitest'
