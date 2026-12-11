@@ -231,14 +231,6 @@ body {
 .lp-btn-primary:focus-visible {
 	opacity: 0.88;
 }
-.lp-link {
-	margin-left: 8px;
-	font-size: 16px;
-	line-height: 20px;
-	color: var(--lp-soft) !important;
-	text-decoration: underline !important;
-	text-underline-offset: 3px;
-}
 
 .lp-stage {
 	margin-top: 48px;
@@ -780,13 +772,6 @@ body {
 	}
 	.lp-stage {
 		margin-top: 28px;
-	}
-	.lp-full {
-		display: none;
-	}
-	/* On its own line under the buttons, it lines up with them. */
-	.lp-link {
-		margin-left: 0;
 	}
 	.lp-demo {
 		flex-basis: 260px;
