@@ -693,6 +693,16 @@
 			"origin": "Parasol UI"
 		},
 		{
+			"id": "part:endgutter",
+			"kind": "part",
+			"name": "endGutter",
+			"group": "Layout",
+			"summary": "The scrollbar's room on a scroller's end side, in pixels (half the room with `scrollbar-gutter: stable both-edges`): for laying something over a scroller that stops short of its scrollbar.",
+			"import": "@parasolui/ui/scroll-area",
+			"also": [],
+			"origin": "Parasol UI"
+		},
+		{
 			"id": "part:listpane",
 			"kind": "part",
 			"name": "ListPane",

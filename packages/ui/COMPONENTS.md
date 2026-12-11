@@ -65,6 +65,7 @@ listed here (checked by `src/components.test.ts`).
 | `Card` | `@parasolui/ui/card` | A bordered card with header, content, footer parts. |
 | `Separator` | `@parasolui/ui/separator` | A thin divider line. `variant="rail"` for a divider between groups of icon buttons (a sidebar rail, a toolbar): centered, equal space both sides, inset to the icon column (rule 44). |
 | `ScrollArea` | `@parasolui/ui/scroll-area` | A scroll region with the kit scrollbar (most scrollers just use CSS overflow). |
+| `endGutter` | `@parasolui/ui/scroll-area` | The scrollbar's room on a scroller's end side, in pixels (half the room with `scrollbar-gutter: stable both-edges`): for laying something over a scroller that stops short of its scrollbar. |
 
 ## Lists
 

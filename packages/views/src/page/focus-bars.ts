@@ -26,6 +26,7 @@
  * after each switch, until it has been still for three (Bifocal's), or the reader scrolls.
  */
 import { motionReduced } from '@parasolui/ui/motion'
+import { endGutter } from '@parasolui/ui/scroll-area'
 
 /** Bifocal's reveal bands, px from the page's top. */
 export const REVEAL_PX = 24
@@ -197,7 +198,7 @@ export class FocusBars {
 		this.position.mark()
 		if (!this.lifted) {
 			this.room(bar.offsetHeight)
-			page.style.setProperty('--dv-focus-scrollbar', `${Math.max(0, scroll.offsetWidth - scroll.clientWidth)}px`)
+			page.style.setProperty('--dv-focus-scrollbar', `${endGutter(scroll)}px`)
 			page.setAttribute('data-focus-lifted', '')
 			this.lifted = true
 			// Out of the flow, the scroll grew by the bar's room and is padded by as much: put right anything that still moved.
@@ -335,3 +336,4 @@ export class FocusBars {
 		}
 	}
 }
+

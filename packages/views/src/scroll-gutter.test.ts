@@ -39,6 +39,16 @@ describe('scrollbar gutter (flourish 136)', () => {
 		}
 	})
 
+	// The page's one scroll keeps the same room on both sides, so its column and Paper mode's sheet
+	// sit centered in the pane with classic scrollbars (Board's columns do the same).
+	it('keeps the room on both sides of the page, so the page sits centered', () => {
+		// A path in a variable: a literal `new URL('./…', import.meta.url)` is rewritten by Vite as an asset.
+		const file = './page/PageShell.svelte'
+		const css = readFileSync(new URL(file, import.meta.url), 'utf8')
+		const blocks = [...css.matchAll(/\.dv-scroll\s*\{([^}]*)\}/g)].map((m) => m[1]).join('\n')
+		expect(blocks).toMatch(/scrollbar-gutter:\s*stable both-edges/)
+	})
+
 	// A scroller clips to its padding box, and the gutter is outside it: with no side padding a
 	// selected card's ring (1px past its border) is cut off by the scrollbar. A board column keeps a
 	// ring's width of padding inside its gutter on both sides.
