@@ -31,7 +31,9 @@
 	import { GROUPED, defOf, withChange, type Styling } from './style-props';
 	import { describe, sourceOf, type Source } from './source';
 	import { KIND_LABEL, fieldsOf, hasCopy, isCopyText, isOwnUi, quoteOf, readField, setAttr, textField, tipOf, writeField, type Field } from './fields';
-	import { copyText as copyWords, keepEdits } from './live';
+	import { copyText as copyWords, copyWordsNode, keepEdits, markBlank } from './live';
+	import { insertLine, type InsertLine } from '@parasolui/ui/drag';
+	import { edgeAt, type InsertEdge } from './insert-edge';
 	import { layoutTips } from './tip-layout';
 	import { markKind, report, summary } from './report';
 	import { COPY_ATTR, followMarkup, markup, markupConfig, newId, saveMarkup, sendSettings, setMarkup, withoutMark, type Mark, type SentMark, type Tool } from './state.svelte';
@@ -279,7 +281,10 @@
 	function typeInCopy(node: Text, value: string, mark: Mark) {
 		writeField({ node }, value);
 		const copy = live.copyOf(mark.id);
-		if (copy) mark.to = copyWords(copy);
+		if (copy) {
+			mark.to = copyWords(copy);
+			markBlank(copy);
+		}
 	}
 
 	/** The part the words being typed sit in: the nearest one that isn't inline (a paragraph, an item). */
@@ -298,8 +303,11 @@
 		return null;
 	}
 
-	/** Puts a copy of `target` right after it, its words selected to type over. */
-	function duplicate(target: Element): void {
+	/**
+	 * Puts a copy of `target` right after it, its words selected to type over. `blank`: an empty
+	 * copy to type into (the insert line's); `before`: it goes right before `target` instead.
+	 */
+	function duplicate(target: Element, { blank = false, before = false } = {}): void {
 		closeAll();
 		// A part inside a copy: the copy is what's duplicated, and the new one goes after it.
 		const root = target.closest(`[${COPY_ATTR}]`);
@@ -311,18 +319,21 @@
 			id: newId(),
 			kind: 'duplicate',
 			from: text,
-			to: text,
+			to: blank ? '' : text,
 			element: source?.element ?? describe(el),
 			at: source ? source.at : (s?.at ?? null),
 			usedFrom: source ? [...source.usedFrom] : (s?.usedFrom ?? []),
 			quote: source ? source.quote : text.slice(0, 40),
 			...(source ? { after: source.id } : {}),
+			...(before ? { before: true } : {}),
 			...(source?.pick ? { pick: $state.snapshot(source.pick) } : source ? {} : { pick: pickOf(el) }),
 			created: new Date().toISOString()
 		};
 		const copy = live.copy(mark, el);
 		markup.marks.push(mark);
-		say('Duplicated');
+		say(blank ? (before ? 'Added a part above' : 'Added a part below') : 'Duplicated');
+		const words = blank ? copyWordsNode(copy) : null;
+		if (words) return void startEdit(words, true);
 		const walker = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
 		for (let t = walker.nextNode(); t; t = walker.nextNode()) if (isCopyText(t)) return void startEdit(t, true);
 		inspect(copy);
@@ -335,11 +346,18 @@
 		return [`font: ${cs.font}`, `letter-spacing: ${cs.letterSpacing}`, `text-transform: ${cs.textTransform}`, `text-align: ${cs.textAlign === 'center' ? 'center' : 'left'}`].join('; ');
 	}
 
+	/** Where the words being typed are; an empty copy's are where its block is. */
+	function wordsBox(node: Text): Box {
+		const r = textRect(node);
+		if (r.width || r.height) return boxOf(r);
+		return boxOf((blockOf(node) ?? node.parentElement ?? document.body).getBoundingClientRect());
+	}
+
 	async function startEdit(node: Text, fresh = false) {
 		const field = textField(node);
 		const now = field.value;
 		const copyId = copyMarkOf(node)?.id;
-		editing = { field, value: now, start: now, from: copyId ? now : (markFor(field, now)?.from ?? now), box: boxOf(textRect(node)), style: editorStyle(node), copyId, fresh: !!copyId && fresh };
+		editing = { field, value: now, start: now, from: copyId ? now : (markFor(field, now)?.from ?? now), box: wordsBox(node), style: editorStyle(node), copyId, fresh: !!copyId && fresh };
 		await tick();
 		editor?.focus();
 		editor?.select();
@@ -351,16 +369,68 @@
 		const copyMark = editing.copyId ? markup.marks.find((m) => m.id === editing!.copyId) : undefined;
 		if (copyMark) typeInCopy(editing.field.node as Text, value.trim() ? value : editing.start, copyMark);
 		else setField(editing.field, editing.from, value.trim() ? value : editing.from);
-		editing.box = boxOf(textRect(editing.field.node as Text));
+		editing.box = wordsBox(editing.field.node as Text);
 	}
 
 	function endEdit(keep: boolean) {
 		if (!editing) return;
-		const { copyId, fresh, field, from, start } = editing;
-		if (!keep && copyId && fresh) removeMark(copyId);
+		const { copyId, fresh, field, from, start, value } = editing;
+		// A new copy goes again on Esc, and a blank one (the insert line's) when nothing was typed in it.
+		if (copyId && fresh && (!keep || (!start && !value.trim()))) removeMark(copyId);
 		else if (!keep && copyId) typeEdit(start);
 		else if (!keep) setField(field, from, start);
 		editing = null;
+	}
+
+	// ——— Text tool: the insert line ———
+
+	/** The line with a + on the edge of a block of text, and the edge it's on. */
+	let line: InsertLine | null = null;
+	let lineAt: InsertEdge | null = null;
+	let lineSide: boolean | null = null;
+	let undressLine: (() => void) | void = undefined;
+
+	function lineHost(node: HTMLElement) {
+		const made = insertLine(node, {
+			label: 'Add below',
+			testid: 'markup-insert-line',
+			fixed: true,
+			onclick: () => {
+				const at = lineAt;
+				hideLine();
+				if (at?.el.isConnected) duplicate(at.el, { blank: true, before: at.before });
+			}
+		});
+		made.el.style.zIndex = '2147483001';
+		line = made;
+		return () => {
+			if (undressLine) undressLine();
+			made.remove();
+			line = null;
+			lineSide = null;
+		};
+	}
+
+	function hideLine() {
+		lineAt = null;
+		line?.hide();
+	}
+
+	/** Shows the line on the edge of a block of text near the pointer, with the Text tool on. */
+	function showLine(x: number, y: number, target: EventTarget | null) {
+		if (!line) return;
+		if (target instanceof Node && line.el.contains(target)) return;
+		if (markup.tool !== 'text' || passing || dragging || inspecting || noting || tipEdit || styling || isOwnUi(target as Node)) return hideLine();
+		const edge = edgeAt(x, y);
+		if (!edge) return hideLine();
+		lineAt = edge;
+		line.show(edge);
+		if (lineSide !== edge.before) {
+			lineSide = edge.before;
+			if (undressLine) undressLine();
+			line.button.setAttribute('aria-label', edge.before ? 'Add above' : 'Add below');
+			undressLine = shellTooltip(edge.before ? 'Add Above' : 'Add Below')(line.button);
+		}
 	}
 
 	// ——— Inspect tool ———
@@ -752,6 +822,7 @@
 	}
 
 	function closeAll() {
+		hideLine();
 		endEdit(true);
 		endTip(true);
 		inspecting = null;
@@ -941,6 +1012,7 @@
 			pick(e.clientX, e.clientY);
 		};
 		const move = (e: PointerEvent): void => {
+			showLine(e.clientX, e.clientY, e.target);
 			if (dragging) return;
 			if (isOwnUi(e.target as Node)) {
 				hover = null;
@@ -956,6 +1028,8 @@
 			passing = e.altKey;
 			if (passing) hover = null;
 			if (e.type !== 'keydown') return;
+			// Hidden while typing; the next move shows it again.
+			hideLine();
 			if (e.key === 'Escape') {
 				if (editing) endEdit(false);
 				else if (tipEdit) endTip(false);
@@ -1003,7 +1077,7 @@
 			tickN++;
 			vw = innerWidth;
 			vh = innerHeight;
-			if (editing?.field.node.isConnected) editing.box = boxOf(textRect(editing.field.node as Text));
+			if (editing?.field.node.isConnected) editing.box = wordsBox(editing.field.node as Text);
 		};
 		const blur = () => (passing = false);
 		addEventListener('pointerdown', down, opts);
@@ -1018,6 +1092,7 @@
 		// panel scrolling, or a panel dragged somewhere doesn't.
 		const moved = (e: Event) => {
 			bump();
+			hideLine();
 			if (e.target instanceof Element && isOwnUi(e.target)) return;
 			if (styling && !styleAt) styleAnchor = boxOf(styling.el.getBoundingClientRect());
 		};
@@ -1081,6 +1156,9 @@
 		</span>
 	</div>
 {/snippet}
+
+<!-- The Text tool's insert line (drawn by the kit's insertLine) -->
+<div {@attach lineHost}></div>
 
 <!-- What the pointer is over -->
 {#if hover && !editing}
@@ -1569,6 +1647,10 @@
 	.parasol-markup-pin.note {
 		background: var(--parasol-hue-amber);
 		color: var(--foreground);
+	}
+	/* A part the insert line added keeps a line's height while it has no words yet. */
+	:global([data-markup-blank]) {
+		min-height: 1lh;
 	}
 	/* Grows with its text to a cap, then scrolls inside; in the Note panel it gives way first, so the
 	   panel stays in the window with Save in view. */

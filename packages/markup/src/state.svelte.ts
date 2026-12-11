@@ -42,6 +42,9 @@ export type Mark = {
 	/** For a duplicate of a copy: the id of the duplicate mark whose copy it goes after. Without it, a
 	 * duplicate goes after the element at its Source. */
 	after?: string;
+	/** For a duplicate: it goes before that element (or copy) rather than after it. A part added
+	 * from the Text tool's insert line above a part has it. */
+	before?: boolean;
 	/** The part it's about, as a person would name it. */
 	element: string;
 	/** Its tag in the template (`file:line:column`), and the component call sites above it. */
