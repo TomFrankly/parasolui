@@ -39,7 +39,7 @@
 	import { formatValue, isEmpty } from '../core/types'
 	import { plainText } from '../core/rich'
 	import { previewBodyOf } from '../core/model'
-	import { previewText } from '@parasolui/editor/preview'
+	import { previewText } from '@parasolui/editor/preview-json'
 	import { keepInPlace } from '../parts/anchor'
 	import { layoutMotion } from '../parts/reorder.svelte'
 	import { tick, untrack } from 'svelte'

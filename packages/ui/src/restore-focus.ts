@@ -212,3 +212,10 @@ export function stepFocus(within: HTMLElement, steps: number): boolean {
 	const to = (((from + steps) % all.length) + all.length) % all.length
 	return tryFocus(all[to], { focusVisible: true }, false)
 }
+
+/**
+ * The nearest element around `el` that takes focus (a page, a dialog): a `fallback` for a popover
+ * whose opener goes away with what it picks (Add cover, Add icon), so focus stays in the page whose
+ * keys (⌘Z) should have it, not the document's first link.
+ */
+export const focusableAround = (el: Element | null | undefined): HTMLElement | null => el?.parentElement?.closest<HTMLElement>('[tabindex]') ?? null

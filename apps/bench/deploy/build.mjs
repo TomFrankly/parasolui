@@ -1,5 +1,5 @@
 // Builds the site Wrangler deploys, from site.json: the bench under its base path, the landing page
-// (apps/site) at the root with the 404 page, robots.txt and the sitemap, the `_headers` file and
+// (apps/site) at the root with the 404 page, robots.txt, the sitemap and llms.txt, the `_headers` file and
 // the Wrangler config.
 //
 //   node apps/bench/deploy/build.mjs            # into apps/bench/deploy/out
@@ -10,7 +10,7 @@ import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFi
 import { createRequire } from 'node:module'
 import { dirname, join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { HERE, dataUrl, headersFile, origin, readSite, robotsFile, sitemapFile, wranglerConfig } from './site.mjs'
+import { HERE, dataUrl, headersFile, llmsFile, origin, readSite, robotsFile, sitemapFile, wranglerConfig } from './site.mjs'
 
 const APP = resolve(HERE, '..')
 /** The landing page, built into the host's root. */
@@ -35,8 +35,8 @@ const fill = (html, site) => html.replaceAll('{{base}}', site.base).replaceAll('
  * The root pages into `pub` beside the app's folder: the landing page (apps/site, its links and data
  * address from site.json, see its site.config.mjs) and the 404 page (root/, on the kit's tokens).
  */
-async function buildRoot(pub, site, data) {
-	const env = { SITE_URL: `${origin(site)}/`, SITE_DEMO_URL: site.base, ...(site.repo && { SITE_REPO_URL: site.repo }), ...(data && { SITE_DATA_URL: data }) }
+async function buildRoot(pub, site, data, media) {
+	const env = { SITE_URL: `${origin(site)}/`, SITE_DEMO_URL: site.base, ...(site.repo && { SITE_REPO_URL: site.repo }), ...(data && { SITE_DATA_URL: data }), ...(media && media !== data && { SITE_MEDIA_URL: media }) }
 	await buildApp(pub, env, { dir: LANDING, empty: false })
 	const root = join(HERE, 'root')
 	const { build } = await import('vite')
@@ -50,6 +50,7 @@ async function buildRoot(pub, site, data) {
 	writeFileSync(join(pub, '404.html'), fill(readFileSync(join(pub, '404.html'), 'utf8'), site))
 	writeFileSync(join(pub, 'robots.txt'), robotsFile(site))
 	writeFileSync(join(pub, 'sitemap.xml'), sitemapFile(site))
+	writeFileSync(join(pub, 'llms.txt'), llmsFile(site))
 }
 
 function* files(dir) {
@@ -65,15 +66,15 @@ function* files(dir) {
  * fetches its data from: the site's data host unless given; `null` for the `data` folder beside the
  * app (a test serves one there).
  */
-export async function buildSite(site, { outDir = join(HERE, 'out'), data = dataUrl(site) } = {}) {
+export async function buildSite(site, { outDir = join(HERE, 'out'), data = dataUrl(site), media = data ? mediaUrl(site) : null } = {}) {
 	const pub = join(outDir, 'public')
 	rmSync(outDir, { recursive: true, force: true })
 	mkdirSync(pub, { recursive: true })
 	const appDir = join(pub, site.base)
-	const env = { BENCH_BASE: site.base, BENCH_DATA_URL: data ?? '' }
+	const env = { BENCH_BASE: site.base, BENCH_DATA_URL: data ?? '', ...(media && media !== data && { BENCH_MEDIA_URL: media }) }
 	await buildApp(appDir, env)
 	// The root pages, unless the app itself is at the root.
-	if (site.base !== '/') await buildRoot(pub, site, data)
+	if (site.base !== '/') await buildRoot(pub, site, data, media)
 	else cpSync(join(appDir, 'index.html'), join(pub, '404.html'))
 	writeFileSync(join(pub, '_headers'), headersFile(site))
 	writeFileSync(join(outDir, 'wrangler.json'), `${JSON.stringify(wranglerConfig(site), null, '\t')}\n`)

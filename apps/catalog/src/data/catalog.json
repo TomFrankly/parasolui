@@ -928,7 +928,7 @@
 			"kind": "part",
 			"name": "Field.pageCover",
 			"group": "Data views",
-			"summary": "A row's page has a header picture across its top only when the source names one: an `image` field with `pageCover: true` (and `readOnly`), one per source, Notion's page cover. Its value is the URL (or a Picture); the page draws it with `Cover` (Change, Reposition, Remove, Open large, a double-click for the lightbox) and writes changes through the source's `putImage`. An ordinary `image` field is a property, listed under Properties, never the header. Views list the cover field hidden; Cards → Cover can show it on cards. `pageIcon: true` on a `text` field is the page's icon, drawn before its title everywhere.",
+			"summary": "A row's page has a header picture across its top only when the source names one: an `image` field with `pageCover: true` (and `readOnly`), one per source, Notion's page cover. Its value is the URL (or a Picture); the page draws it with `Cover` (Change, Reposition, Remove, Open large, a double-click for the lightbox) and writes changes through the source's `putImage`. An ordinary `image` field is a property, listed under Properties, never the header. Views list the cover field hidden; Cards → Cover can show it on cards. `pageIcon: true` on a `text` field is the page's icon, drawn before its title everywhere. Every change to the cover (a picture picked or uploaded, Reposition, Remove, its height) and to the icon is one step in the view's undo: ⌘Z and ⇧⌘Z on the page (outside its title, fields and text, which keep their own undo) take it back and put it back, with or without the app's undo router.",
 			"import": "@parasolui/views/core",
 			"also": [
 				"Field.pageIcon"
@@ -3540,7 +3540,7 @@
 			"kind": "part",
 			"name": "Popover",
 			"group": "Overlays and menus",
-			"summary": "Floating content anchored to a button. `ContentStatic` is the content without the floating placement, for a popover that places itself: no portal and none of the kit's classes, and the caller decides when it closes and where focus goes. Each part is also exported as `PopoverContent`, `PopoverTitle`….",
+			"summary": "Floating content anchored to a button. As it closes, focus goes back to what opened it; `focusFallback` on `Content` says where it goes when that has gone (Add cover, once the cover is in) instead of the document's first link. `ContentStatic` is the content without the floating placement, for a popover that places itself: no portal and none of the kit's classes, and the caller decides when it closes and where focus goes. Each part is also exported as `PopoverContent`, `PopoverTitle`….",
 			"import": "@parasolui/ui/popover",
 			"also": [
 				"Popover.Trigger",

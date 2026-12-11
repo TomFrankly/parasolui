@@ -578,6 +578,12 @@ Anything else in the package is private and can move.
 - `previewText`
 - `setPreviewExtensions`
 
+## `@parasolui/editor/preview-json`
+
+- `firstImage`
+- `hasContent`
+- `previewText`
+
 ## `@parasolui/editor/title-flow`
 
 - `type TitleBody`

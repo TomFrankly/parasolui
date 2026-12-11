@@ -26,9 +26,12 @@
 		// edge shifts or flips to stay this far inside it (Bits' default is 0, flush).
 		collisionPadding = 8,
 		portalProps,
+		focusFallback,
 		...restProps
 	}: PopoverPrimitive.ContentProps & {
 		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof PopoverPortal>>;
+		/** Where focus goes as it closes when what opened it is gone or hidden (Add cover, once the cover is in): else the document's first link. */
+		focusFallback?: () => HTMLElement | null | undefined;
 	} = $props();
 	keepScrollGutter();
 	// Inside a DesktopShell, flip and shift against the shell, not only the window.
@@ -62,7 +65,7 @@
 		)}
 		{@attach kitRoom(() => ({ side, align, sideOffset }))}
 		{@attach paperMenu(() => restProps.customAnchor)}
-		{@attach restoreFocusOnClose()}
+		{@attach restoreFocusOnClose({ fallback: () => focusFallback?.() })}
 		{@attach nameDialog()}
 		{@attach clickAway(close ? () => close() : false)}
 		{...restProps}

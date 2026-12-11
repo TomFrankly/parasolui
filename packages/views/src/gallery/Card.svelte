@@ -25,8 +25,8 @@
 	import { coverPicture, menuItem, openItem } from '../parts/items'
 	import { cardPreview, previewLength, shownCover } from '../core/view'
 	import { previewBodyOf } from '../core/model'
-	import PagePreview from '@parasolui/editor/page-preview'
-	import { firstImage, hasContent } from '@parasolui/editor/preview'
+	import { firstImage, hasContent } from '@parasolui/editor/preview-json'
+	import { pagePreview } from './page-preview'
 	import type { Snippet } from 'svelte'
 
 	// A gridcell: the gallery's line of cards, or the board's row around it, is the grid row.
@@ -44,6 +44,11 @@
 	const clip = $derived(isClip(pic))
 	const len = $derived(previewLength(vm.view))
 	const showsContent = $derived(preview.kind === 'content' && (!own || hasContent(body)))
+	/** The page preview's code, fetched the first time a card shows a page (its box holds the card's shape meanwhile). */
+	const PagePreview = $derived(pagePreview.current)
+	$effect.pre(() => {
+		if (showsContent && !PagePreview) pagePreview.preload()
+	})
 	/**
 	 * The cover box: 16:10 in a gallery of one card height (or a set height for a page cut at one);
 	 * its content's own in a card that keeps its height, cut at a set height for a page.
@@ -70,7 +75,7 @@
 </script>
 
 {#snippet custom(picture: Snippet)}{@render appCover?.({ id, src: cover, width: pic?.width, height: pic?.height, own, picture })}{/snippet}
-{#snippet content()}<div class="dv-content" class:own><PagePreview doc={body} blocks={len.blocks} maxHeight={own ? len.px : undefined} /></div>{/snippet}
+{#snippet content()}<div class="dv-content" class:own>{#if PagePreview}<PagePreview doc={body} blocks={len.blocks} maxHeight={own ? len.px : undefined} />{/if}</div>{/snippet}
 {#snippet title()}<span class="dv-card-title"><RowIcon {vm} {id} class="dv-card-icon" place="card" /><ItemTitle {vm} {id} class="dv-title" /></span>{/snippet}
 {#snippet props()}
 	{#if flow}

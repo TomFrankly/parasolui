@@ -96,7 +96,7 @@ export async function loadRows(
 	base: string,
 	index: Index,
 	c: Collection,
-	o: { parts?: number; entries?: ReadonlyMap<string, Manifest['entries'][number]>; problem?: (text: string) => void; progress?: (rows: number) => void; signal?: AbortSignal } = {},
+	o: { parts?: number; media?: string; entries?: ReadonlyMap<string, Manifest['entries'][number]>; problem?: (text: string) => void; progress?: (rows: number) => void; signal?: AbortSignal } = {},
 ): Promise<Loaded> {
 	const all = filesOf(index, c.key)
 	const files = o.parts == null ? all : all.slice(0, Math.max(1, o.parts))
@@ -119,7 +119,7 @@ export async function loadRows(
 	const want = index.counts[c.key]
 	if (o.entries && files.length === all.length && want !== rows.length) o.problem?.(`${c.key}: ${rows.length.toLocaleString()} rows, index.json says ${want.toLocaleString()}`)
 	if (c.prepare) for (const r of rows) c.prepare(r.values)
-	resolvePictures(c, rows, base)
+	resolvePictures(c, rows, base, o.media)
 	return { rows, bytes }
 }
 
@@ -142,9 +142,16 @@ export function remoteThumb(src: string): string | null {
 	return sized && Number(sized[2]) > THUMB_WIDTH ? src.replace(GOOGLE_SIZED, `$1${THUMB_WIDTH}`) : null
 }
 
-/** The data writes paths as `./data/…`; `base` is where it is actually served. A remote picture gets its `remoteThumb`. */
-export function dataUrl(base: string, value: unknown): unknown {
-	const at = (s: string) => (absolute(s) ? s : `${base.replace(/\/$/, '')}/${s.replace(/^\.\/(data\/)?/, '')}`)
+/**
+ * The data writes paths as `./data/…`; `base` is where it is actually served, and `media` where its
+ * `media/…` files are (a version can reuse an earlier one's). A remote picture gets its `remoteThumb`.
+ */
+export function dataUrl(base: string, value: unknown, media = base): unknown {
+	const at = (s: string) => {
+		if (absolute(s)) return s
+		const path = s.replace(/^\.\/(data\/)?/, '')
+		return `${(path.startsWith('media/') ? media : base).replace(/\/$/, '')}/${path}`
+	}
 	if (typeof value === 'string') {
 		const thumb = value && remoteThumb(value)
 		return thumb ? { src: value, thumb } : value ? at(value) : value
@@ -161,10 +168,10 @@ export function dataUrl(base: string, value: unknown): unknown {
 	return value
 }
 
-export function resolvePictures(c: Collection, rows: MemoryRow[], base: string) {
+export function resolvePictures(c: Collection, rows: MemoryRow[], base: string, media = base) {
 	const pics = [...c.fields.filter((f) => f.type === 'image').map((f) => f.id), ...(c.paths ?? [])]
 	if (!pics.length) return
-	for (const r of rows) for (const id of pics) if (r.values[id] != null) r.values[id] = dataUrl(base, r.values[id])
+	for (const r of rows) for (const id of pics) if (r.values[id] != null) r.values[id] = dataUrl(base, r.values[id], media)
 }
 
 /** Most playlists have no picture in the data; their first video's thumbnail stands in. */

@@ -168,6 +168,7 @@ body {
 	align-items: center;
 	gap: 9px;
 	margin-right: auto;
+	white-space: nowrap;
 	font-size: 17px;
 	font-weight: 600;
 	color: var(--lp-ink) !important;
@@ -463,6 +464,9 @@ body {
 	}
 	.lp-tabs {
 		margin-left: 4px;
+	}
+	.lp-frame[data-expanded] > .lp-chrome > i {
+		margin-inline-end: -6px;
 	}
 }
 /* The app's box never changes size: the still picture and the live app share it. */
@@ -944,9 +948,6 @@ body {
 	align-self: center;
 	padding-bottom: 32px;
 }
-.lp-cell .lp-mk-sub {
-	margin-top: 10px;
-}
 /* The toolbar, as Markup.svelte draws it: grip, the five tools (Style on), the mark count, Copy Prompt, close. */
 .lp-mk-bar {
 	display: inline-flex;
@@ -1093,16 +1094,13 @@ body {
 	font-size: 14px;
 	font-weight: 600;
 }
-.lp-mk-link {
-	font-size: 14px;
-}
 .lp-mk-short {
 	width: 60%;
 }
 /* The Style panel (StylePanel.svelte): source line, its four actions, search, then groups of fields.
-   It stands clear of the right edge's fade. */
+   It runs off the card's right edge, into the fade, leaving the app's text room to stay on one line. */
 .lp-mk-app {
-	--lp-mk-panel-x: 44px;
+	--lp-mk-panel-x: -20px;
 }
 .lp-mk-panel {
 	position: absolute;
@@ -1654,50 +1652,18 @@ body {
 }
 
 /* The footer: what the kit is, its links in columns, then who made it and its license. */
+/* The footer: one line, who made it on the left, the repo, license and version on the right. */
 .lp-foot {
-	display: grid;
-	grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
-	gap: 32px;
-	padding: 56px var(--lp-gut) 28px;
-	font-size: 14px;
-	line-height: 20px;
-	color: var(--lp-soft);
-}
-.lp-foot .lp-mark {
-	display: inline-flex;
-}
-.lp-foot-brand p {
-	max-width: 22em;
-	margin: 10px 0 0;
-}
-.lp-foot-col h2 {
-	margin: 0 0 8px;
-	font-size: 13px;
-	line-height: 18px;
-	font-weight: 600;
-	color: var(--lp-ink);
-}
-.lp-foot-col ul {
-	margin: 0;
-	padding: 0;
-	list-style: none;
-}
-.lp-foot-col a {
-	display: inline-block;
-	padding: 4px 0;
-}
-.lp-foot-base {
 	display: flex;
 	flex-wrap: wrap;
+	align-items: center;
 	gap: 8px 20px;
-	grid-column: 1 / -1;
-	margin-top: 16px;
-	padding-top: 18px;
-	border-top: 1px solid var(--lp-line);
+	padding: 24px var(--lp-gut) 28px;
 	font-size: 13px;
 	line-height: 18px;
+	color: var(--lp-soft);
 }
-.lp-foot-base span:first-child {
+.lp-foot-by {
 	margin-right: auto;
 }
 
@@ -1831,11 +1797,8 @@ body {
 		min-height: 480px;
 	}
 	.lp-nav {
-		gap: 16px;
+		gap: 12px;
 		height: 48px;
-	}
-	.lp-navlink {
-		display: none;
 	}
 	/* A finger's size for the header's two icons: their boxes touch, their glyphs 24px apart, the mark's at the gutter. */
 	.lp-icon {
@@ -1873,8 +1836,12 @@ body {
 	.lp-stage {
 		margin-top: 28px;
 	}
+	/* Names only, so two cards and part of a third fit across and the row plainly scrolls. */
 	.lp-demo {
-		flex-basis: 260px;
+		flex-basis: calc((100vw - 2 * var(--lp-gut)) / 2.4);
+	}
+	.lp-demo-line {
+		display: none;
 	}
 	.lp-sec {
 		padding-top: 80px;
@@ -1920,18 +1887,14 @@ body {
 		font-size: 17px;
 		line-height: 27px;
 	}
-	.lp-foot {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 24px 20px;
-		padding-top: 40px;
-	}
-	.lp-foot-brand {
-		grid-column: 1 / -1;
-	}
 	/* A finger's height per link. */
-	.lp-foot-col a {
-		display: block;
-		padding: 12px 0;
+	.lp-foot a {
+		display: inline-block;
+		padding-block: 12px;
+	}
+	.lp-foot-by a {
+		display: inline;
+		padding: 0;
 	}
 }
 
@@ -2452,7 +2415,8 @@ html[data-lp-expanded='gutter'] {
 	max-width: none;
 	height: auto;
 	margin: 0;
-	border: 0;
+	/* Its edge's style stays, so expand.ts can ease its width to nothing and back. */
+	border-width: 0;
 	border-radius: 0;
 	box-shadow: none;
 }
@@ -2465,7 +2429,11 @@ html[data-lp-expanded='gutter'] {
 	height: auto;
 	min-height: 0;
 }
-/* The example's own bar, as tall as Back's row, with room at its start for Back. */
+/*
+ * The example's own bar, as tall as Back's row, with room at its start for Back. This and what
+ * else changes as it fills the window (the hero's window buttons folding away, the editor's margin
+ * and rows) ease with the box: expand.ts animates them from the page's look, and back.
+ */
 :is(.lp-frame, .lp-media)[data-expanded] [data-x-bar] {
 	box-sizing: border-box;
 	height: var(--lp-x-bar);
@@ -2477,9 +2445,11 @@ html[data-lp-expanded='gutter'] {
 		padding-inline-end: var(--lp-x-room);
 	}
 }
-/* The hero's title bar: Back where the window's buttons were. */
+/* The hero's title bar: Back where the window's buttons were, which fold away (their gap with them). */
 .lp-frame[data-expanded] > .lp-chrome > i {
-	display: none;
+	width: 0;
+	margin-inline-end: -8px;
+	opacity: 0;
 }
 .lp-frame[data-expanded] .lp-tabs {
 	margin-left: 0;
@@ -2506,5 +2476,93 @@ html[data-lp-expanded='gutter'] {
 @media (scripting: none) {
 	.lp-mk-try {
 		display: none;
+	}
+}
+
+/*
+ * The marker "Try me" over the hero window's top right corner, its arrow curling down past the
+ * window's edge and ending just outside it, pointed at the Full screen button. It's written on a
+ * moment after the page paints (the words wiped in left to right, then the line, then the arrow's
+ * head); with reduced motion it's simply there. Only where the page has room beside the window and a
+ * pointer to click with. The font is Permanent Marker (Apache License 2.0), cut to these letters.
+ */
+@font-face {
+	font-family: 'Permanent Marker';
+	font-display: block;
+	src: url('/fonts/permanent-marker-try-me.woff2') format('woff2');
+	unicode-range: U+20, U+54, U+65, U+6d, U+72, U+79;
+}
+.lp-stage {
+	position: relative;
+}
+.lp-tryme {
+	display: none;
+	position: absolute;
+	right: calc(var(--lp-gut) - 40px);
+	bottom: calc(100% - 30px);
+	width: 260px;
+	height: 160px;
+	overflow: visible;
+	pointer-events: none;
+	fill: none;
+	stroke: var(--lp-ink);
+	stroke-width: 4;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	opacity: 0.85;
+}
+.lp-tryme-word {
+	font-family: 'Permanent Marker', 'Marker Felt', cursive;
+	font-size: 32px;
+	fill: var(--lp-ink);
+	stroke: none;
+}
+@media (min-width: 1100px) and (hover: hover) and (pointer: fine) {
+	.lp-tryme {
+		display: block;
+	}
+}
+.lp-tryme path {
+	stroke-dasharray: 1;
+	stroke-dashoffset: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+	.lp-tryme-wipe {
+		transform-box: fill-box;
+		transform-origin: left;
+		transform: scaleX(0);
+		animation: lp-wipe-in 0.6s 1.2s steps(12, end) forwards;
+	}
+	.lp-tryme path {
+		stroke-dashoffset: 1;
+		animation: lp-marker-in 0.8s 1.85s ease-in-out forwards;
+	}
+	/* The head only once the line has reached it. */
+	.lp-tryme-head {
+		animation-duration: 0.2s !important;
+		animation-delay: 2.7s !important;
+		animation-timing-function: ease-out !important;
+	}
+}
+@keyframes lp-wipe-in {
+	to {
+		transform: scaleX(1);
+	}
+}
+@keyframes lp-marker-in {
+	to {
+		stroke-dashoffset: 0;
+	}
+}
+
+/* The smallest phones: the header keeps Docs and the Human / Agent switch, and the mark goes without its name (still read out). */
+@media (max-width: 379px) {
+	.lp-nav .lp-mark-name {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 }

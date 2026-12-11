@@ -52,9 +52,8 @@
 				<header class="lp-nav">
 					<a class="lp-mark" href="./">
 						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 18 0Z" /><path d="M12 3v1M12 12v7a2 2 0 0 0 4 0" /><path d="M8 12a4 9 0 0 1 4-8 4 9 0 0 1 4 8" /></svg>
-						Parasol UI
+						<span class="lp-mark-name">Parasol UI</span>
 					</a>
-					<a class="lp-navlink" href="%DEMO_URL%">Demo</a>
 					<a class="lp-navlink" href="%DOCS_URL%">Docs</a>
 					<!-- Who the page is for: Human shows the page, Agent a prompt to paste into a coding agent (page/audience.ts). Hidden with scripts off. -->
 					<div class="lp-for" role="radiogroup" aria-label="Show the page for">
@@ -174,6 +173,23 @@ Before you call a change done, run the checks and fix what they report:
 					</div>
 				</section>
 				<section class="lp-stage" aria-label="Demo apps">
+					<!-- A marker note pointing at the window's Full screen button: written on once the page has painted (page.css), on wide screens only. -->
+					<svg class="lp-tryme" viewBox="0 0 260 160" aria-hidden="true" focusable="false">
+						<defs>
+							<filter id="lp-marker" x="-5%" y="-5%" width="110%" height="110%">
+								<feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="wobble" />
+								<feDisplacementMap in="SourceGraphic" in2="wobble" scale="2.2" xChannelSelector="R" yChannelSelector="G" />
+							</filter>
+							<clipPath id="lp-tryme-wipe"><rect class="lp-tryme-wipe" x="0" y="0" width="140" height="80" /></clipPath>
+						</defs>
+						<g>
+							<g clip-path="url(#lp-tryme-wipe)" filter="url(#lp-marker)">
+								<text class="lp-tryme-word" x="12" y="52" transform="rotate(-18 64 42)">Try me</text>
+							</g>
+							<path class="lp-tryme-line" pathLength="1" d="M70 66 C 90 60, 118 62, 126 80 C 133 96, 118 110, 104 104 C 90 98, 98 80, 116 82 C 136 84, 160 84, 172 92 C 178 96, 183.2 107.8, 189 116" />
+							<path class="lp-tryme-head" pathLength="1" d="M190.2 102 L189 116 L175.4 112.4" />
+						</g>
+					</svg>
 					<div class="lp-frame">
 						<!-- The window's title bar: a tab per demo (main.ts makes them switch the demo, as the cards under the frame do), and its Full screen button (page/expand.ts). A narrow window shows the tabs' icons only (page.css). -->
 						<div class="lp-chrome" data-x-bar>
@@ -331,7 +347,6 @@ Before you call a change done, run the checks and fix what they report:
 							<div class="lp-mk-copy">
 								<h3><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.4 3.6a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>Markup mode</h3>
 								<p>Mark up your app right on the page, then hand the whole thing to your coding agent as one prompt.</p>
-								<p class="lp-mk-sub">Retype text, restyle parts and pin notes. Copy Prompt gives your agent every change, with the file and line it came from.</p>
 								<div class="lp-mk-bar" aria-hidden="true">
 									<span class="lp-mk-grip"><svg class="lp-i" viewBox="0 0 24 24"><circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/></svg></span><span class="lp-mk-tool"><svg class="lp-i" viewBox="0 0 24 24"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg></span><span class="lp-mk-tool"><svg class="lp-i" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/><path d="m16 16-1.9-1.9"/></svg></span><span class="lp-mk-tool"><svg class="lp-i" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><span class="lp-mk-tool"><svg class="lp-i" viewBox="0 0 24 24"><path d="M15.5 3H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z"/><path d="M15 3v4a2 2 0 0 0 2 2h4"/></svg></span><span class="lp-mk-tool" data-on><svg class="lp-i" viewBox="0 0 24 24"><path d="m14.622 17.897-10.68-2.913"/><path d="M18.376 2.622a1 1 0 1 1 3.002 3.002L17.36 9.643a.5.5 0 0 0 0 .707l.944.944a2.41 2.41 0 0 1 0 3.408l-.944.944a.5.5 0 0 1-.707 0L8.354 7.348a.5.5 0 0 1 0-.707l.944-.944a2.41 2.41 0 0 1 3.408 0l.944.944a.5.5 0 0 0 .707 0z"/><path d="M9 8c-1.804 2.71-3.97 3.46-6.583 3.948a.507.507 0 0 0-.302.819l7.32 8.883a1 1 0 0 0 1.185.204C12.735 20.405 16 16.792 16 15"/></svg></span>
 									<span class="lp-mk-sep"></span><span class="lp-mk-count"><svg class="lp-i" viewBox="0 0 24 24"><path d="M3 12h.01M3 18h.01M3 6h.01M8 12h13M8 18h13M8 6h13"/></svg>2</span><span class="lp-mk-copybtn"><svg class="lp-i" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M16 4h2a2 2 0 0 1 2 2v4M21 14H11"/><path d="m15 10-4 4 4 4"/></svg><span class="lp-mk-label">Copy Prompt</span></span><span class="lp-mk-tool"><svg class="lp-i" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></span>
@@ -345,7 +360,7 @@ Before you call a change done, run the checks and fix what they report:
 									<div class="lp-mk-body">
 										<p class="lp-mk-h">Welcome back</p>
 										<p class="lp-mk-p">You have 3 books in progress and 2 due back this week.</p>
-										<p class="lp-mk-actions"><span class="lp-mk-btn">Get started</span><span class="lp-mk-link">See the list</span></p>
+										<p class="lp-mk-actions"><span class="lp-mk-btn">Get started</span></p>
 										<span class="lp-mk-line"></span><span class="lp-mk-line"></span><span class="lp-mk-line lp-mk-short"></span>
 									</div>
 									<div class="lp-mk-panel">
@@ -424,34 +439,10 @@ npm ci</pre><button type="button" class="lp-copy lp-step-copy parasol-focus" dat
 				</ul>
 			</section>
 			<footer class="lp-foot">
-				<div class="lp-foot-brand">
-					<a class="lp-mark" href="./">
-						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 18 0Z" /><path d="M12 3v1M12 12v7a2 2 0 0 0 4 0" /><path d="M8 12a4 9 0 0 1 4-8 4 9 0 0 1 4 8" /></svg>
-						Parasol UI
-					</a>
-					<p>An open-source kit of tools for building slop-free, data-driven apps.</p>
-				</div>
-				<nav class="lp-foot-col" aria-labelledby="foot-product">
-					<h2 id="foot-product">Product</h2>
-					<ul>
-						<li><a href="%DOCS_URL%">Docs</a></li>
-						<li><a href="%REPO_URL%">GitHub</a></li>
-						<li><a href="%REPO_URL%/blob/main/CONTRIBUTING.md">Contributing</a></li>
-						<li><a href="%REPO_URL%/issues">Issues</a></li>
-					</ul>
-				</nav>
-				<nav class="lp-foot-col" aria-labelledby="foot-demos">
-					<h2 id="foot-demos">Demos</h2>
-					<ul>
-						%DEMO_LINKS%
-						<li><a href="%DEMO_URL%">Parasol Bench</a></li>
-					</ul>
-				</nav>
-				<div class="lp-foot-base">
-					<span>Made by Thomas Frank</span>
-					<a href="%REPO_URL%/blob/main/LICENSE">MIT license</a>
-					<span>v%VERSION%</span>
-				</div>
+				<span class="lp-foot-by">Made by <a href="https://thomasjfrank.com">Thomas Frank</a></span>
+				<a href="%REPO_URL%">GitHub</a>
+				<a href="%REPO_URL%/blob/main/LICENSE">MIT license</a>
+				<span>v%VERSION%</span>
 			</footer>
 		</div>
 		<script type="module" src="./src/main.ts"></script>

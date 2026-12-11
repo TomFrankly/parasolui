@@ -4,7 +4,9 @@
 import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render, screen, waitFor } from '@testing-library/svelte'
+import { tick } from 'svelte'
 import Fixture from './Fixture.test.svelte'
+import FallbackFixture from './FallbackFixture.test.svelte'
 
 afterEach(cleanup)
 
@@ -55,5 +57,21 @@ describe('Floating panels in a short window', () => {
 			const src = readFileSync(new URL(file, import.meta.url), 'utf8')
 			expect(src, file).toMatch(new RegExp(`max-h-\\[[^\\]]*var\\(--bits-${bits}-content-available-height\\)`))
 		}
+	})
+})
+
+// A picker whose opener goes away with the pick (Add cover, Add icon) gives focus to its
+// `focusFallback` (the page around it), not the document's first link, so the page's keys
+// (⌘Z) still have it.
+describe('Popover focusFallback', () => {
+	it('takes focus when the opener has gone', async () => {
+		const view = render(FallbackFixture, { open: false })
+		screen.getByTestId('opener').focus()
+		await view.rerender({ open: true })
+		await waitFor(() => expect(screen.getByTestId('pick')).toBeTruthy())
+		screen.getByTestId('pick').focus()
+		await view.rerender({ open: false, opener: false })
+		await tick()
+		await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('page')))
 	})
 })

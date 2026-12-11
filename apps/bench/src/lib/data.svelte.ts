@@ -10,6 +10,8 @@ import { PageSource } from './page-source'
 import { PageTexts } from './page-text.svelte'
 
 export const DATA: string = typeof __BENCH_DATA__ === 'string' ? __BENCH_DATA__ : './data'
+/** Where the data's pictures and texts come from: the data's own folder unless a version reuses an earlier one's media. */
+export const MEDIA: string = typeof __BENCH_MEDIA__ === 'string' ? __BENCH_MEDIA__ : DATA
 
 
 /** The most rows a link search and an @-mention search list. */
@@ -256,7 +258,7 @@ export class Store {
 	async #fetch(c: Collection): Promise<MemoryRow[] | null> {
 		const t0 = performance.now()
 		try {
-			const { rows, bytes: size } = await loadRows(DATA, this.index!, c, { entries: this.#entries, problem: (p) => (this.problems = [...this.problems, p]) })
+			const { rows, bytes: size } = await loadRows(DATA, this.index!, c, { media: MEDIA, entries: this.#entries, problem: (p) => (this.problems = [...this.problems, p]) })
 			this.texts.place(c, rows)
 			this.timings.push({ key: c.key, fetched: t0, ready: performance.now(), rows: rows.length, bytes: size })
 			return rows

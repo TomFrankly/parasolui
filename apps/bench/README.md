@@ -54,7 +54,7 @@ rows (`partRows`) once it's over 2 MiB:
 
 ```jsonc
 // manifest.json
-{ "version": "bench v2", "entries": [{ "path": "books/part-000.json", "size": 123, "sha256": "…" }], "media": { "path": "media.json", "files": 20000, "bytes": 3900000000 } }
+{ "version": "bench v3", "entries": [{ "path": "books/part-000.json", "size": 123, "sha256": "…" }], "media": { "path": "media.json", "files": 20000, "bytes": 3900000000 } }
 // index.json
 {
 	"counts": { "artworks": 5000, "earthquakes": 501818 },
@@ -88,8 +88,11 @@ the app doesn't fetch it.
 `scripts/bench-v2.mjs` makes this layout from a bench v1 folder (`node apps/bench/scripts/bench-v2.mjs
 <v1 folder> <new folder>`): it checks that every link it drops is one the other side gives back, and
 links the v1 folder's media rather than copying it. Fields nothing shows (an artwork's
-`shortDescription`, a book's `excerpt`) are left out of v2. The app still reads v1, which stores both sides
-and keeps the long text in the rows.
+`shortDescription`, a book's `excerpt`) are left out of v2. Rows named in its `FEATURED` list go first in
+their collection, so a first view, which shows the first rows of the first part, includes them. It writes
+the version named in its `VERSION` (bench v3 now): a published version never changes, so a change to
+the data or its order is a new version in a new folder, and a new `data.dataset` in `deploy/site.json`.
+The app still reads v1, which stores both sides and keeps the long text in the rows.
 
 A picture's `thumb` is its small copy (400 px wide) for cards and cells, and `color` its main color,
 which a card shows until the picture has loaded. Pictures from elsewhere (Wikimedia Commons

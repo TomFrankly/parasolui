@@ -6,7 +6,7 @@ import { join, relative } from 'node:path'
 import { expect, test } from 'vitest'
 import { buildSite } from './build.mjs'
 import { IMMUTABLE, REVALIDATE, appUrl, checkSite, corsRules, dataCacheControl, dataUrl, headersFile, readSite, redact, wranglerConfig } from './site.mjs'
-import { datasetFiles, digests, localProblem, plan, pool, servesHost } from './upload-data.mjs'
+import { datasetFiles, digests, folderOf, localProblem, plan, pool, servesHost } from './upload-data.mjs'
 
 const site = checkSite({ worker: 'app', host: 'kit.example.com', base: '/demo/', repo: 'https://example.com/repo', data: { bucket: 'app-data', host: 'data.kit.example.com', dataset: 'v2' } })
 
@@ -88,6 +88,10 @@ function dataset(entries: { path: string; body?: string; size?: number; sha256?:
 test('a dataset is its manifest’s files, its media list’s, and the manifest', () => {
 	const dir = dataset([{ path: 'index.json', body: '{}' }, { path: 'a/part-000.json', body: '[1]' }], [{ path: 'media/x.webp', body: 'xx' }])
 	expect(datasetFiles(dir).entries.map((e) => e.path)).toEqual(['index.json', 'a/part-000.json', 'media.json', 'media/x.webp', 'manifest.json'])
+	// The media list's files go to data.media's version when site.json names one; the rest to the version's own folder.
+	const v3 = { data: { dataset: 'bench-v3', media: 'bench-v2' } }
+	expect(datasetFiles(dir).entries.map((e) => folderOf(v3, e))).toEqual(['bench-v3', 'bench-v3', 'bench-v3', 'bench-v2', 'bench-v3'])
+	expect(folderOf({ data: { dataset: 'bench-v3' } }, { path: 'media/x.webp', media: true })).toBe('bench-v3')
 	expect(() => datasetFiles(dataset([{ path: '../up.json', body: '' }]))).toThrow(/bad path/)
 	expect(() => datasetFiles(dataset([{ path: 'a.json', body: '' }, { path: 'a.json', body: '' }]))).toThrow(/twice/)
 })
@@ -182,10 +186,9 @@ test('builds the site under a base path, with every theme file under it', async 
 		const site = checkSite({ ...readSite(), base: '/nested/demo/' })
 		await buildSite(site, { outDir: out, data: null })
 		const pub = join(out, 'public')
-		for (const page of ['index.html', '404.html', 'robots.txt', 'sitemap.xml', 'nested/demo/index.html']) expect(existsSync(join(pub, page)), page).toBe(true)
-		// The landing page is at the root, pointing at the demo's path and the host's own address.
+		for (const page of ['index.html', '404.html', 'robots.txt', 'sitemap.xml', 'llms.txt', 'nested/demo/index.html']) expect(existsSync(join(pub, page)), page).toBe(true)
+		// The landing page is at the root, with the host's own address.
 		const landing = readFileSync(join(pub, 'index.html'), 'utf8')
-		expect(landing).toContain('href="/nested/demo/"')
 		expect(landing).toContain(`<link rel="canonical" href="https://${site.host}/" />`)
 		expect(readFileSync(join(pub, '_headers'), 'utf8')).toMatch(/^\/nested\/demo\/\*\n  X-Robots-Tag: noindex$/m)
 		const html = readFileSync(join(pub, 'nested/demo/index.html'), 'utf8')

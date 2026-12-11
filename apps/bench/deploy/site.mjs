@@ -38,7 +38,7 @@ export function checkSite(site) {
 	if (!NAME.test(site.data?.bucket ?? '') || site.data.bucket.length < 3) bad('data.bucket', 'an R2 bucket name')
 	if (!HOST.test(site.data.host ?? '')) bad('data.host', 'a host name for the bucket')
 	if (site.data.host === site.host) bad('data.host', 'a host of its own, not the app’s')
-	if (!DATASET.test(site.data.dataset ?? '')) bad('data.dataset', 'a folder name for the dataset version, like bench-v2')
+	if (!DATASET.test(site.data.dataset ?? '')) bad('data.dataset', 'a folder name for the dataset version, like bench-v3')
 	return { ...site, base: site.base.endsWith('/') ? site.base : `${site.base}/` }
 }
 
@@ -46,6 +46,11 @@ export const origin = (site) => `https://${site.host}`
 export const appUrl = (site) => `https://${site.host}${site.base}`
 /** The dataset version's folder on the data host: the app's BENCH_DATA_URL. */
 export const dataUrl = (site) => `https://${site.data.host}/${site.data.dataset}`
+/**
+ * Where the version's `media/…` files are: an earlier version's folder when site.json's data.media
+ * names one (a new version whose pictures and texts are already uploaded reuses them), else its own.
+ */
+export const mediaUrl = (site) => `https://${site.data.host}/${site.data.media ?? site.data.dataset}`
 
 /** The Worker: static assets only, on the site's host. The account comes from CLOUDFLARE_ACCOUNT_ID or the login, never from here. */
 export function wranglerConfig(site) {
@@ -97,8 +102,35 @@ export function headersFile(site) {
  */
 export const robotsFile = (site) => `User-agent: *\nAllow: /\n\nSitemap: ${origin(site)}/sitemap.xml\n`
 
-/** robots.txt for the data host: nothing there is a page for search. */
-export const DATA_ROBOTS = 'User-agent: *\nDisallow: /\n'
+/** The docs llms.txt points agents at, by path in the repo, with what each is for. */
+const LLMS_DOCS = [
+	['README.md', 'What the kit is and its packages'],
+	['docs/getting-started.md', 'Start an app on the kit'],
+	['packages/ui/COMPONENTS.md', 'Every component and what it is for'],
+	['packages/ui/RECIPES.md', 'Whole screens put together from the kit'],
+	['docs/design-rules.md', 'The design rules the kit follows and its linter checks'],
+	['docs/fast-apps.md', 'Keeping an app fast'],
+	['docs/deploy-static-app.md', 'Deploying an app as static files on Cloudflare'],
+]
+
+/** llms.txt (llmstxt.org): what the site is and where its docs are, for agents. The docs are the repo's Markdown. */
+export function llmsFile(site) {
+	const repo = site.repo ?? `${origin(site)}/`
+	const doc = (path) => (site.repo ? `${repo}/blob/main/${path}` : repo)
+	return [
+		'# Parasol UI',
+		'',
+		'> An open-source kit for desktop-style web apps on Svelte 5: design tokens and themes, components on Bits UI and shadcn-svelte, a desktop shell, data views (table, board, gallery, list, calendar), a block editor, a formula language and a command palette.',
+		'',
+		`- Repo: ${repo}`,
+		`- Live demo (an app built on the kit): ${appUrl(site)}`,
+		'',
+		'## Docs',
+		'',
+		...LLMS_DOCS.map(([path, what]) => `- [${path}](${doc(path)}): ${what}`),
+		'',
+	].join('\n')
+}
 
 /** The sitemap: the landing page only. The demo is an app of sample data, kept out of search. */
 export const sitemapFile = (site) =>

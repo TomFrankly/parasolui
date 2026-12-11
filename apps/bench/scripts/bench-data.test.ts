@@ -58,7 +58,9 @@ test('the data is fetched from BENCH_DATA_URL, else from the data folder under t
 	expect(dataAddress({ BENCH_BASE: '/demo/' })).toBe('/demo/data')
 	expect(dataAddress({ BENCH_BASE: '/demo/', BENCH_DATA_URL: 'https://data.example/bench-v2/' })).toBe('https://data.example/bench-v2')
 	const plugin = benchDataPlugin({ BENCH_BASE: '/demo/', BENCH_DATA_URL: 'https://data.example/v2' })
-	expect(plugin.config()).toEqual({ base: '/demo/', define: { __BENCH_DATA__: '"https://data.example/v2"' } })
+	expect(plugin.config()).toEqual({ base: '/demo/', define: { __BENCH_DATA__: '"https://data.example/v2"', __BENCH_MEDIA__: '"https://data.example/v2"' } })
+	// A version that reuses an earlier one's media fetches it from there.
+	expect(benchDataPlugin({ BENCH_DATA_URL: 'https://data.example/v3', BENCH_MEDIA_URL: 'https://data.example/v2/' }).config().define.__BENCH_MEDIA__).toBe('"https://data.example/v2"')
 })
 
 test('serves files in the folder, with ranges, and nothing outside it', async () => {

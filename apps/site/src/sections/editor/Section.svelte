@@ -235,19 +235,26 @@
 		min-height: calc(100% - 2 * var(--ed-desk-gap));
 		margin-block: var(--ed-desk-gap);
 	}
-	/* Back's row, full screen: page.css gives it Back's height and room at its start. */
+	/*
+	 * Back's row, full screen: page.css gives it Back's height and room at its start. On the page it
+	 * folds to nothing, and the modes' row under the frame folds as it opens: page/expand.ts eases
+	 * both with the box, so the frame's size never jumps.
+	 */
 	.ed-bar {
-		display: none;
+		display: flex;
 		flex: none;
 		align-items: center;
 		justify-content: flex-end;
 		gap: var(--parasol-space-1);
+		height: 0;
+		overflow: hidden;
+		visibility: hidden;
+		opacity: 0;
 	}
 	:global(.lp-media[data-expanded]) .ed-bar {
-		display: flex;
-	}
-	:global(.lp-media[data-expanded]) .ed-modes {
-		display: none;
+		overflow: visible;
+		visibility: visible;
+		opacity: 1;
 	}
 	.ed-modes {
 		flex: none;
@@ -256,6 +263,12 @@
 		align-items: flex-end;
 		justify-content: center;
 		gap: var(--parasol-space-4);
+	}
+	:global(.lp-media[data-expanded]) .ed-modes {
+		height: 0;
+		overflow: hidden;
+		visibility: hidden;
+		opacity: 0;
 	}
 	/* Reset page sits on the modes' line, in their text size. */
 	.ed-modes :global(.ed-reset) {

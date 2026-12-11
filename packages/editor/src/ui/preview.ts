@@ -2,7 +2,8 @@
  * A page drawn small and still, for a card's preview (a gallery's "Page content", Notion's): the
  * document's blocks as the editor's own HTML (`.pm-doc`), with nothing that plays or loads a page
  * (a clip shows its first frame, an embed is a box with its address). `firstImage` finds the
- * first picture in a page, for a card whose preview is that picture alone.
+ * first picture in a page, for a card whose preview is that picture alone (it and the other reads
+ * that need no editor are also `@parasolui/editor/preview-json`, without this file's ProseMirror).
  *
  * It needs no Svelte, so the
  * views package's cards and lists can load it on their own (`@parasolui/editor/preview`).
@@ -30,43 +31,8 @@ export function setPreviewExtensions(extensions: readonly Extension[]): void {
 }
 const docFrom = (json: unknown): Node => readDoc(schema, json).doc
 
-type Json = { type?: string; attrs?: Record<string, unknown>; content?: Json[] }
-
-/** The first picture in a stored page (the editor's JSON), as an address to load, or null. */
-export function firstImage(json: unknown): string | null {
-	const walk = (n: Json | undefined): string | null => {
-		if (!n || typeof n !== 'object') return null
-		if (n.type === 'image' && typeof n.attrs?.src === 'string' && n.attrs.src) return mediaUrl(n.attrs.src)
-		for (const c of n.content ?? []) {
-			const hit = walk(c)
-			if (hit) return hit
-		}
-		return null
-	}
-	return walk(json as Json)
-}
-
-/** Whether a stored page has anything in it (more than one empty paragraph). */
-export function hasContent(json: unknown): boolean {
-	const top = (json as Json | null)?.content
-	if (!Array.isArray(top) || !top.length) return false
-	return !(top.length === 1 && top[0].type === 'paragraph' && !top[0].content?.length)
-}
-
-/** A stored page's opening text, for a one-line preview (a mail list's snippet): its words in order, blocks joined by a space, up to `max` characters. */
-export function previewText(json: unknown, max = 240): string {
-	let out = ''
-	const walk = (n: Json & { text?: string }) => {
-		if (out.length >= max || !n || typeof n !== 'object') return
-		if (typeof n.text === 'string') out += n.text
-		else if (n.type === 'hard_break') out += ' '
-		const kids = n.content ?? []
-		for (const c of kids) walk(c)
-		if (kids.length && n.type !== 'doc' && !out.endsWith(' ')) out += ' '
-	}
-	walk(json as Json)
-	return out.replace(/\s+/g, ' ').trim().slice(0, max)
-}
+// The reads that need no editor live in preview-json (the views' lists and cards load them alone).
+export { firstImage, hasContent, previewText } from './preview-json'
 
 let serializer: DOMSerializer | null = null
 function still(): DOMSerializer {

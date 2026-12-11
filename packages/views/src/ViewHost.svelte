@@ -329,6 +329,7 @@
 	import { innerEscape } from './parts/inner-escape'
 	import { openMorph } from './parts/open-morph'
 	import { pageEditor } from './page/page-editor'
+	import { drawsPagePreview, pagePreview } from './gallery/page-preview'
 	import { hostDialogs, rowPages, toolbarPanels, PRELOAD_PARTS, type Preload, type PreloadPart } from './host-later'
 	import { RELOAD_SAYS, whenIdle, type Lazy } from './parts/lazy.svelte'
 	import PageWait from './page/PageWait.svelte'
@@ -478,11 +479,11 @@
 		 * all of it; `'use'` none, each part loading only when first asked for (a placeholder shows
 		 * meanwhile); or a list of the parts to fetch: `'menus'` (right-click menu, field dialogs,
 		 * center peek, modal), `'panels'` (Filter, Sort, Settings), `'pages'` (a row's page, and the
-		 * list a table shows beside its side peek) and `'editor'` (the page's text). They load once the
-		 * rows have drawn and the browser is idle, except the list beside the side peek, which starts with
-		 * the view. Whatever the setting, the view's own layout loads at once: it draws the rows (a List
-		 * or Gallery layout brings the editor's page reader with it, for its text previews). To load
-		 * everything up front instead, await `loadAll()` before drawing.
+		 * list a table shows beside its side peek) and `'editor'` (the page's text; never idle on a phone,
+		 * where it loads as a page opens). They load once the rows have drawn and the browser is idle,
+		 * except the list beside the side peek, which starts with the view. Whatever the setting, the
+		 * view's own layout loads at once: it draws the rows (with the page preview's code when its cards
+		 * show a page). To load everything up front instead, await `loadAll()` before drawing.
 		 */
 		preload?: Preload
 		/** The load is taking longer than usual, which a passing line says. Left out, it turns on after `slowAfter`. */
@@ -664,8 +665,12 @@
 		if (listed) frozen ??= untrack(() => ownWidth) || null
 		else if (frozen !== null && areaWidth >= frozen) frozen = null
 	})
-	// The view's layout starts loading as soon as its kind is known, while the rows may still be on their way.
-	$effect.pre(() => layoutOf(view.kind).preload())
+	// The view's layout starts loading as soon as its kind is known, while the rows may still be on their way,
+	// with the page preview's code when its cards show a page (the layout draws once both are in).
+	$effect.pre(() => {
+		layoutOf(view.kind).preload()
+		if (drawsPagePreview(view)) pagePreview.preload()
+	})
 	// And the list a table shows beside its side peek, so the first row opened doesn't wait for it:
 	// part of the row pages, so not with `preload` 'use' or a list without 'pages'.
 	$effect.pre(() => {
@@ -802,8 +807,9 @@
 		// Not while the skeleton is held (a quick load keeps it a moment): the rows haven't shown yet.
 		if (firstLoad || skeleton.current || !layoutOf(view.kind).loaded()) return
 		// Only a view that draws its own pages (not the app's `page`, not rowIn 'app') wants their code; the editor only where pages open (a modal has none).
+		// Not on a phone: the editor is most of what a page costs, and there it loads when a page opens (ItemPage), not on every visit.
 		const ownPages = !page && rowIn !== 'app' && vm.canOpen
-		const parts: Record<PreloadPart, Lazy<unknown> | null> = { menus: hostDialogs, panels: toolbarPanels, pages: ownPages ? rowPages : null, editor: ownPages && rowIn === 'pane' ? pageEditor : null }
+		const parts: Record<PreloadPart, Lazy<unknown> | null> = { menus: hostDialogs, panels: toolbarPanels, pages: ownPages ? rowPages : null, editor: ownPages && rowIn === 'pane' && !viewport.phone ? pageEditor : null }
 		const wanted: readonly PreloadPart[] = preload === 'idle' ? PRELOAD_PARTS : preload === 'use' ? [] : preload
 		const later = wanted.map((p) => parts[p]).filter((c) => c !== null)
 		return later.length ? untrack(() => whenIdle(...later)) : undefined

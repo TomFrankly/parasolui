@@ -11,9 +11,14 @@
  * (`[data-expanded]`, page.css's "Full-screen examples"), and a placeholder of its size keeps its
  * room in the page, so whatever it holds (the demo on show, a table's scroll) carries over and its
  * views measure the bigger box themselves. The rest of the page is inert and doesn't scroll while
- * it's open. It grows out of its place on the page: laid out at full size from the start, it is
- * drawn where the box was and clipped to the box's size, then both ease to the whole window (and
- * back on close), on the kit's sheet easing; at once under reduced motion.
+ * it's open. It grows out of its place on the page: its own edges ease from the box's to the
+ * window's (and back on close), so what's in it is laid out at each frame's size and its width
+ * limits and container queries move with the box rather than jumping at the start or end. What
+ * else changes inside it full screen (`MORPHS`: its bar's height and room for Back, the hero's
+ * window buttons, the editor's rows) eases from the page's look with it, and back. On the kit's
+ * sheet easing; at once under reduced motion. That's layout each frame, which design rule 12 keeps
+ * out of the kit's motion: here it's the point (the example's own layout is what the box shows
+ * growing), and it's the box's one layout, not one per part.
  *
  * A phone's sections are still (sections/mount.ts): an open one is thawed, and frozen again on close.
  */
@@ -66,8 +71,10 @@ type Opened = {
 	inerted: HTMLElement[]
 	/** The box's own role and names, put back on close. */
 	attrs: [string, string | null][]
-	/** Its corners' radius on the page. */
-	radius: string
+	/** Its corners' radius and edge's width on the page. */
+	look: { radius: string; border: string }
+	/** Its parts' look on the page, to ease back to. */
+	page: Look
 }
 let opened: Opened | undefined
 let busy: Promise<void> | undefined
@@ -88,14 +95,45 @@ function timing(): KeyframeAnimationOptions {
 		easing: root.getPropertyValue('--parasol-ease-sheet').trim() || 'ease-out',
 	}
 }
-/** The box, laid out at `at`, drawn over `rect` instead: moved there and clipped to its size. */
-function drawnAt(rect: DOMRect, at: DOMRect, radius: string): Keyframe {
+/** The box's edges over `rect`, as insets from the window's (`whole`), so it's laid out at that size; with its corners and edge there. */
+function edgesAt(rect: DOMRect, whole: DOMRect, look: { radius: string; border: string }): Keyframe {
 	return {
-		transform: `translate(${rect.left - at.left}px, ${rect.top - at.top}px)`,
-		clipPath: `inset(0 ${Math.max(0, at.width - rect.width)}px ${Math.max(0, at.height - rect.height)}px 0 round ${radius})`,
+		top: `${rect.top - whole.top}px`,
+		right: `${whole.right - rect.right}px`,
+		bottom: `${whole.bottom - rect.bottom}px`,
+		left: `${rect.left - whole.left}px`,
+		borderRadius: look.radius,
+		borderWidth: look.border,
 	}
 }
-const whole: Keyframe = { transform: 'none', clipPath: 'inset(0 0 0 0 round 0px)' }
+const filled: Keyframe = { top: '0px', right: '0px', bottom: '0px', left: '0px', borderRadius: '0px', borderWidth: '0px' }
+
+/**
+ * The parts inside a box whose look changes full screen (page.css, sections/editor), and what
+ * changes. None of these sizes follows the box's, so easing them doesn't fight its layout.
+ */
+const MORPHS: [string, (keyof CSSStyleDeclaration & string)[]][] = [
+	[':scope', ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft']],
+	['[data-x-bar]', ['height', 'paddingLeft', 'paddingRight', 'opacity', 'visibility']],
+	[':scope > .lp-chrome > i', ['width', 'marginRight', 'opacity']],
+	[':scope > .lp-chrome > .lp-tabs', ['marginLeft']],
+	['.ed-modes', ['height', 'opacity', 'visibility']],
+]
+type Look = { el: HTMLElement; frame: Keyframe }[]
+/** The morphing parts' look now. Read where the layout is clean, it costs no layout of its own. */
+function lookOf(box: HTMLElement): Look {
+	const look: Look = []
+	for (const [sel, props] of MORPHS)
+		for (const el of sel === ':scope' ? [box] : box.querySelectorAll<HTMLElement>(sel)) {
+			const style = getComputedStyle(el)
+			look.push({ el, frame: Object.fromEntries(props.map((p) => [p, style[p] as string])) })
+		}
+	return look
+}
+/** Eases each part from one look to the other, or (no `to`) to the look its styles give it now. */
+function morph(from: Look, to: Look | undefined, t: KeyframeAnimationOptions) {
+	return from.map(({ el, frame }, i) => el.animate(to?.[i]?.el === el ? [frame, to[i].frame] : [{ ...frame, offset: 0 }], t))
+}
 
 function chrome() {
 	if (bar && backdrop) return { bar, backdrop }
@@ -140,6 +178,18 @@ function onKey(event: KeyboardEvent) {
 	void collapse()
 }
 
+/**
+ * Waits out the box's animations. Meanwhile the pointer passes through it: the rows it slides
+ * under don't take and drop their hover each frame, which is a restyle a frame.
+ */
+async function moving(box: HTMLElement, anims: Animation[]) {
+	if (!anims.length) return
+	const was = box.style.pointerEvents
+	box.style.pointerEvents = 'none'
+	await Promise.all(anims.map((a) => a.finished)).catch(() => {})
+	box.style.pointerEvents = was
+}
+
 const frame = () => new Promise((done) => requestAnimationFrame(done))
 
 /** Fills the window with that example (scrolling it into place and loading it first if needed). */
@@ -166,9 +216,11 @@ async function open(id: ExpandId, box: HTMLElement) {
 		box.scrollIntoView({ block: 'center', behavior: 'instant' })
 		first = box.getBoundingClientRect()
 	}
+	// Its page look, while the page's layout is still clean.
+	const page = lookOf(box)
 	const { bar, backdrop } = chrome()
 	const style = getComputedStyle(box)
-	const radius = style.borderTopLeftRadius
+	const look = { radius: style.borderTopLeftRadius, border: style.borderTopWidth }
 	// Keeps the box's room on the page while it's out of it.
 	const placeholder = document.createElement('div')
 	placeholder.className = 'lp-x-placeholder'
@@ -179,7 +231,7 @@ async function open(id: ExpandId, box: HTMLElement) {
 	box.before(placeholder)
 
 	const attrs = ['role', 'aria-label', 'aria-labelledby', 'aria-describedby'].map((a): [string, string | null] => [a, box.getAttribute(a)])
-	opened = { id, box, placeholder, from: document.activeElement, inerted: [], attrs, radius }
+	opened = { id, box, placeholder, from: document.activeElement, inerted: [], attrs, look, page }
 	// A phone's still section comes alive while it's open.
 	sections?.freeze(box, false)
 	box.setAttribute('role', 'region')
@@ -189,24 +241,27 @@ async function open(id: ExpandId, box: HTMLElement) {
 	// The page stops scrolling; a scroll bar that takes room keeps it, so the page under doesn't reflow.
 	const root = document.documentElement
 	root.setAttribute('data-lp-expanded', innerWidth > root.clientWidth ? 'gutter' : '')
+	// The window it fills, read before it's out of the page: it's first laid out at its place's size, not the window's.
+	const whole = new DOMRect(0, 0, root.clientWidth, root.clientHeight)
+	const t = timing()
 	box.setAttribute('data-expanded', '')
 	bar.setAttribute('data-open', '')
 	backdrop.setAttribute('data-open', '')
+	const anims = t.duration
+		? [
+				box.animate([edgesAt(first, whole, look), filled], t),
+				...morph(page, undefined, t),
+				bar.animate([{ transform: 'translateY(-100%)', opacity: 0 }, { transform: 'none', opacity: 1 }], t),
+				backdrop.animate([{ opacity: 0 }, { opacity: 1 }], t),
+			]
+		: []
 	opened.inerted = inertAround(box)
 	addEventListener('keydown', onKeyFirst, true)
 	addEventListener('keydown', onKey)
 	bar.querySelector<HTMLElement>('.lp-x-back')!.focus({ preventScroll: true })
+	await moving(box, anims)
 	// Views that size themselves on the window's resize, not their own box's, measure again.
 	dispatchEvent(new Event('resize'))
-
-	const t = timing()
-	if (!t.duration) return
-	const last = box.getBoundingClientRect()
-	await Promise.all([
-		box.animate([drawnAt(first, last, radius), whole], t).finished,
-		bar.animate([{ transform: 'translateY(-100%)', opacity: 0 }, { transform: 'none', opacity: 1 }], t).finished,
-		backdrop.animate([{ opacity: 0 }, { opacity: 1 }], t).finished,
-	]).catch(() => {})
 }
 
 /** Puts the open example back in its place on the page. */
@@ -226,12 +281,13 @@ export async function collapse(): Promise<void> {
 			const to = placeholder.getBoundingClientRect()
 			const run = { ...t, fill: 'forwards' as const }
 			anims = [
-				box.animate([whole, drawnAt(to, from, was.radius)], run),
+				box.animate([filled, edgesAt(to, from, was.look)], run),
+				...morph(lookOf(box), was.page, run),
 				bar!.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-100%)', opacity: 0 }], run),
 				backdrop!.animate([{ opacity: 1 }, { opacity: 0 }], run),
 			]
-			await Promise.all(anims.map((a) => a.finished)).catch(() => {})
 		}
+		await moving(box, anims)
 		// All in one frame: the box back in its place, then its animation's last frame let go.
 		box.removeAttribute('data-expanded')
 		bar!.removeAttribute('data-open')

@@ -8,7 +8,8 @@
  * collection kept in parts (artworks, books, earthquakes) then. The views are the bench's own for
  * that collection where it has one of a layout (its section's starters), plain ones made from its
  * properties where it doesn't. Links to other collections (an artwork's artists) are left out:
- * they'd need those collections too.
+ * they'd need those collections too. The few in NAMED are shown by name instead, as tags: the linked
+ * collection is fetched with the dataset, once.
  *
  * A row's page is the bench's (page-source.ts): its text (an artwork's description, a book's
  * summary) is fetched as the page opens, a book's full text after it, and a video's page shows its
@@ -28,6 +29,7 @@ import { PLAYBACK, videoCard, videoStills, youtubePlayer } from '../../../../ben
 
 /** Where the bench's data is (vite.config.ts): null on a build without it. */
 export const DATA: string | null = typeof __SITE_DATA__ === 'string' ? __SITE_DATA__ : null
+const MEDIA: string | undefined = typeof __SITE_MEDIA__ === 'string' ? __SITE_MEDIA__ : undefined
 
 /** The rows a dataset shows until Load all rows is on. */
 export const FIRST_ROWS = 100
@@ -45,9 +47,39 @@ export const OPTIONS: DatasetOption[] = KEYS.map((key) => {
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
 
-/** The properties the section shows: the collection's own, without its links to other collections. */
+/**
+ * Links shown by the linked rows' names (a multi-select of names), so they show in the views and a
+ * search finds them: a collection's link property, and the collection it links to.
+ */
+const NAMED: Record<string, { field: string; to: string }[]> = {
+	books: [{ field: 'authors', to: 'people' }],
+}
+
+/** The rows with each NAMED link's ids (`person:Q5682`) turned into the linked rows' names. */
+function named(key: string, rows: MemoryRow[], names: Map<string, Map<string, string>>): MemoryRow[] {
+	const links = NAMED[key]
+	if (!links) return rows
+	return rows.map((r) => {
+		const values = { ...r.values }
+		for (const { field, to } of links) {
+			const v = values[field]
+			const byId = names.get(to)
+			values[field] = (Array.isArray(v) ? v : v == null ? [] : [v]).map((x) => {
+				const id = String(x)
+				return byId?.get(id.slice(id.indexOf(':') + 1)) ?? id
+			})
+		}
+		return { ...r, values }
+	})
+}
+
+/** The properties the section shows: the collection's own, without its links to other collections (but NAMED's, as names). */
 function fieldsOf(c: Collection, rows: MemoryRow[]): Field[] {
-	return c.fields.filter((f) => f.type !== 'ref').map((f) => (f.type === 'choice' || f.type === 'multi' ? { ...f, options: choicesOf(rows, f) } : f))
+	const links = new Set((NAMED[c.key] ?? []).map((l) => l.field))
+	return c.fields
+		.filter((f) => f.type !== 'ref' || links.has(f.id))
+		.map((f) => (f.type === 'ref' ? ({ id: f.id, name: f.name, type: 'multi' } as Field) : f))
+		.map((f) => (f.type === 'choice' || f.type === 'multi' ? { ...f, options: choicesOf(rows, f) } : f))
 }
 
 /** Properties with short values, for a card, a list row or a table with few of its own. */
@@ -118,6 +150,8 @@ export class Datasets {
 	#manifest: Manifest | null = null
 	#meta: Promise<void> | null = null
 	#abort: AbortController | null = null
+	/** Linked collections' names by row id (NAMED), fetched once each. */
+	#names = new Map<string, Map<string, string>>()
 	/** The dataset's rows fetched so far, and whether they're all of it. */
 	#fetched: { key: string; rows: MemoryRow[]; whole: boolean } | null = null
 
@@ -168,6 +202,16 @@ export class Datasets {
 		return this.#meta
 	}
 
+	/** Fetches the names NAMED needs for a collection, unless they're in. */
+	async #readNames(key: string, signal: AbortSignal) {
+		for (const { to } of NAMED[key] ?? []) {
+			const c = byKey.get(to)
+			if (!c || this.#names.has(to)) continue
+			const { rows } = await loadRows(DATA!, this.index!, c, { media: MEDIA, signal })
+			this.#names.set(to, new Map(rows.map((r) => [String(r.id), String(r.values.name ?? r.id)])))
+		}
+	}
+
 	async pick(id: string) {
 		if (id === this.id && this.loading == null) return
 		const was = this.id
@@ -213,9 +257,12 @@ export class Datasets {
 				this.total = index.counts[key]
 				// Counted while every row is on its way; a first part (one file) just says it's loading.
 				this.want = whole && parts > 1 ? this.total : 0
-				const { rows } = await loadRows(DATA, index, c, { parts: whole ? undefined : 1, signal: abort.signal, progress: (n) => !abort.signal.aborted && (this.loading = n) })
+				const [{ rows }] = await Promise.all([
+					loadRows(DATA, index, c, { media: MEDIA, parts: whole ? undefined : 1, signal: abort.signal, progress: (n) => !abort.signal.aborted && (this.loading = n) }),
+					this.#readNames(key, abort.signal),
+				])
 				if (abort.signal.aborted) return true
-				got = this.#fetched = { key, rows, whole }
+				got = this.#fetched = { key, rows: named(key, rows, this.#names), whole }
 				this.#texts.place(c, rows)
 			}
 			this.total = this.index!.counts[key]

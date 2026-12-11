@@ -10,7 +10,7 @@ import { PAGE_DEMOS } from './src/page/demos'
 import { fileURLToPath } from 'node:url'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { benchData, serveFolder } from '../bench/scripts/bench-data.mjs'
+import { benchData, mediaAddress, serveFolder } from '../bench/scripts/bench-data.mjs'
 import { published, site } from './site.config.mjs'
 
 /**
@@ -41,7 +41,7 @@ const option = (t: Theme, i: number) => {
 let n = 0
 const themeList = GROUPS.map((g) => `<ul role="group" aria-labelledby="themes-${g.id}"><li role="presentation" class="lp-theme-h" id="themes-${g.id}">${g.label}</li>${g.themes.map((t) => option(t, n++)).join('')}</ul>`).join('')
 /**
- * The demos' tabs, cards and footer links, from src/page/demos.ts: those ready, whose folder has an App.svelte,
+ * The demos' tabs and cards, from src/page/demos.ts: those ready, whose folder has an App.svelte,
  * the first one chosen. A card is the demo's icon on a tile (`.lp-demo-art`, where a picture of the demo could go),
  * its name and its line.
  */
@@ -52,10 +52,9 @@ const demoTabs = demos
 const demoCards = demos
 	.map((d, i) => `<button type="button" class="lp-demo" data-demo="${d.id}" aria-pressed="${i === 0}"><span class="lp-demo-art" aria-hidden="true"><svg class="lp-i" viewBox="0 0 24 24">${d.icon}</svg></span><span class="lp-demo-text"><span class="lp-demo-name">${d.name}</span><span class="lp-demo-line">${d.line}</span></span></button>`)
 	.join('')
-const demoLinks = demos.map((d) => `<li><a href="${site.FULL_DEMO_URL}?demo=${d.id}">${d.name}</a></li>`).join('')
 /** The kit's version, for the footer. */
 const kit = JSON.parse(readFileSync(new URL('../../packages/ui/package.json', import.meta.url), 'utf8')) as { version: string }
-const fills: Record<string, string> = { ...site, THEME_COLORS: themes + stills, THEME_LIST: themeList, DEMO_TABS: demoTabs, DEMO_CARDS: demoCards, DEMO_LINKS: demoLinks, FIRST_DEMO: demos[0].id, VERSION: kit.version }
+const fills: Record<string, string> = { ...site, THEME_COLORS: themes + stills, THEME_LIST: themeList, DEMO_TABS: demoTabs, DEMO_CARDS: demoCards, FIRST_DEMO: demos[0].id, VERSION: kit.version }
 /** `<!-- if:published -->…<!-- end:published -->` (and `unpublished`) in the HTML: kept or left out by site.config.mjs's `published`. */
 const gate = (html: string) =>
 	html.replace(/[ \t]*<!-- if:(published|unpublished)\b[^>]*-->\n?([\s\S]*?)[ \t]*<!-- end:\1 -->\n?/g, (_, when: string, body: string) => ((when === 'published') === published ? body : ''))
@@ -91,7 +90,8 @@ const lab = (): Plugin => ({
 /**
  * The Data views section's Dataset menu: the bench's data (apps/bench/README.md, "The data"), read
  * with the bench's own loader. SITE_DATA_URL (else BENCH_DATA_URL) is an https:// address or a
- * folder; unset, the bench's folder (apps/bench/data). The dev server serves a folder at
+ * folder; unset, the bench's folder (apps/bench/data). SITE_MEDIA_URL (else BENCH_MEDIA_URL) is where
+ * its pictures and texts come from, when a version reuses an earlier one's media. The dev server serves a folder at
  * /bench-data. A build has the data only from an https:// address (the bench's data host, whose CORS
  * lets in the origin the bench is served from, the landing page's own), and with none, the section
  * shows its built-in artworks without a Dataset menu.
@@ -102,7 +102,11 @@ const benchDatasets = (): Plugin => {
 	const local = !!where.dir && existsSync(join(where.dir, 'index.json'))
 	return {
 		name: 'site-bench-data',
-		config: (_, { command }) => ({ define: { __SITE_DATA__: JSON.stringify(where.url ?? (command === 'serve' && local ? '/bench-data' : null)) } }),
+		config: (_, { command }) => {
+			const data = where.url ?? (command === 'serve' && local ? '/bench-data' : null)
+			const media = data && mediaAddress({ BENCH_MEDIA_URL: env.SITE_MEDIA_URL ?? env.BENCH_MEDIA_URL }, data)
+			return { define: { __SITE_DATA__: JSON.stringify(data), __SITE_MEDIA__: JSON.stringify(media) } }
+		},
 		configureServer(server) {
 			if (local) server.middlewares.use('/bench-data', serveFolder(where.dir))
 		},
