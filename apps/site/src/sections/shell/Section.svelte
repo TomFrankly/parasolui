@@ -2,10 +2,8 @@
   The landing page's Desktop shell section: the kit's app shell in its four looks (Flush,
   Floating, Inset, Islands), picked with a switcher above a small, real shell. The shell is a
   projects app: a resizable sidebar that collapses to a rail, a list of tasks, and a details pane
-  docked beside it. It fills the box it's mounted in.
-
-  workaround: the kit's layouts (look.css) are set on <html> for the whole page, so this section
-  draws them itself, scoped to its own frame (shell-look.css), and never touches <html>.
+  docked beside it. It fills the box it's mounted in. The look is put on the shell's own frame (a
+  look root), so the page and its other shells keep theirs.
 -->
 <script lang="ts">
 	import {
@@ -28,17 +26,22 @@
 	import { Button } from '@parasolui/ui/button'
 	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { PROJECTS, TASKS, nameOf, projectOf, tasksIn, type Status, type Task, type ViewId } from './data'
-	import './shell-look.css'
-
-	type Look = 'flush' | 'float' | 'inset' | 'islands'
-	// The kit's names for its layouts (LOOK_LEVELS in @parasolui/ui/look).
-	const LOOKS: { value: Look; label: string }[] = [
+	type Layout = 'flush' | 'float' | 'inset' | 'islands'
+	// The kit's layouts, by the kit's names (LOOK_LEVELS.layout in @parasolui/ui/look).
+	const LOOKS: { value: Layout; label: string }[] = [
 		{ value: 'flush', label: 'Flush' },
 		{ value: 'float', label: 'Floating' },
 		{ value: 'inset', label: 'Inset' },
 		{ value: 'islands', label: 'Islands' },
 	]
-	let look = $state<Look>('float')
+	let layout = $state<Layout>('float')
+	/**
+	 * The attributes the kit's `applyLook` would put on the frame for the default look in that
+	 * layout (Islands as its preset, with no shadow), written here so the section doesn't load the
+	 * look module. `data-parasol-look` makes the frame a look root: this shell takes its look, and
+	 * the page and its other shells keep theirs.
+	 */
+	const card = $derived(layout === 'float' || layout === 'inset')
 
 	// The shell's own width, not the window's: the section sits in a box on a wider page.
 	let width = $state(0)
@@ -79,9 +82,16 @@
 
 <div class="shell-section">
 	<div class="shell-switch">
-		<SegmentedControl bind:value={look} options={LOOKS} label="Shell layout" fit={false} />
+		<SegmentedControl bind:value={layout} options={LOOKS} label="Shell layout" fit={false} />
 	</div>
-	<div class="shell-frame lp-shell-look" data-look={look} bind:clientWidth={width} data-testid="shell-frame">
+	<div
+		class="shell-frame"
+		data-parasol-look=""
+		data-parasol-layout={layout === 'flush' ? undefined : layout}
+		data-parasol-sidebar={card ? 'window' : undefined}
+		data-parasol-pane-shadow={card ? 'soft' : undefined}
+		bind:clientWidth={width}
+		data-testid="shell-frame">
 		<DesktopShell fill="parent" embedded>
 			{#snippet sidebar()}
 				{#if width}

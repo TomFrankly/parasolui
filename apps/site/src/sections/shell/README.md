@@ -15,8 +15,12 @@ The landing page's live example of the kit's app shell. A switcher at the top of
   `StatusBadge`, Project, Owner, Due) and a short note. Resizable, and it shuts by itself when the
   shell is too narrow for it (`collapse`).
 
-Switching looks is a clean cut: only margins, corners and fills inside the shell change, never the
-box's size.
+The look goes on the shell's own frame as the kit's look attributes (`data-parasol-look`,
+`data-parasol-layout`, and for Floating and Inset `data-parasol-sidebar="window"` and
+`data-parasol-pane-shadow="soft"`, what `applyLook` sets there), which makes the frame a look root:
+this shell takes it, and the page and its other shells keep theirs. Floating and Inset are the kit's default look in that layout,
+Islands is the kit's Islands preset. Switching looks is a clean cut: only margins, corners and
+fills inside the shell change, never the box's size.
 
 ## Size
 
@@ -29,21 +33,12 @@ Dev harness: `dev.html` (`?theme=dark`, or any kit theme's id), at
 
 ## Cost
 
-About 17 KB of source (5 KB gzipped) of its own: the component, the sample data and the scoped
-layout CSS. Everything else is `@parasolui/ui/desktop` parts the hero demos already load
-(DesktopShell, Sidebar, ListPane, DockPane, DetailFields, PageHeader, StatusBadge,
+About 11 KB of source (4 KB gzipped) of its own: the component and the sample data. It writes the
+look's attributes itself rather than load `@parasolui/ui/look`. Everything else is
+`@parasolui/ui/desktop` parts the hero demos already load (DesktopShell, Sidebar, ListPane, DockPane, DetailFields, PageHeader, StatusBadge,
 SegmentedControl) and the kit's Button and icons. No editor, no data views.
 
 ## Kit gaps
 
-- **The shell's layout can't be scoped to one shell.** `look.css` keys every layout rule on
-  `<html>` (`:root[data-parasol-layout=…]`), and `applyLook(look, root)` writes the attribute on
-  any element, but the CSS only reads it on the root. So a page can't show one shell in Islands
-  beside another in Flush. Here, `shell-look.css` repeats the layout rules (Floating, Inset and
-  Islands, the default soft shadow and the hairline edge) keyed on this section's frame
-  (`.lp-shell-look[data-look]`) instead; `<html>` is never touched. Tones, backdrops, panels, grain
-  and the Lit and Rim edges aren't copied. The fix in the kit: also match the attribute on an
-  ancestor of the shell (`[data-parasol-layout='islands'] .parasol-desktop-shell`), with the
-  `--parasol-pane-gap` and `--parasol-pane-radius` tokens set on that element.
-- The copy of the Islands seam draws each corner's edge from 1px inside the curve rather than the
-  kit's half-pixel stops, to keep to the tokens (rule 59).
+None open. The layouts used to apply only from `<html>`, and the sidebar's slide moved the whole
+card in card layouts (its edge crossed a docked pane); both are fixed in the kit.
