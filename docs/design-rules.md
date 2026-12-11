@@ -526,15 +526,19 @@ reachable without the mouse (Oct 18 2026):
 ## 20. Keyboard scrolling keeps the next item peeking
 
 When the arrow keys move a selection through a list or strip that scrolls, the selected item
-never sits flush against the edge it's moving toward. The list scrolls far enough that the next
-item beyond it is at least partly in view, unless the selection is the first or last item. This
-applies vertically (menus, dropdowns, pickers) and horizontally (the launcher's property rail).
-Any side that has more content past it shows a gradient edge fade. *(2026-10-20, launcher
-project, from a Dev window note)*
+never sits flush against the edge it's moving toward. It's kept a fixed distance from that edge:
+the fade's height plus its own, so the next item shows past it, unless the selection is the first
+or last item. The distance is the same whether the next thing is an item or a section heading, so
+once the list scrolls each key press moves the selection the same amount on screen. This applies
+vertically (menus, dropdowns, pickers) and horizontally (the launcher's property rail). Any side
+that has more content past it shows a gradient edge fade. *(2026-10-20, launcher project, from a
+Dev window note; the fixed distance 2026-12-11)*
 
 **Why:** from review: "the one that my cursor is currently selected shouldn't be the rightmost one.
 There should be one more still partially in view, if it's not the very last one, and the same
-would apply to the left side… bind this as a UX pattern that we use all the time."
+would apply to the left side… bind this as a UX pattern that we use all the time." Keeping the next
+*row* in view instead made a press that crossed a heading scroll by the heading and a row at once,
+so the selection jumped where the eye didn't expect it.
 
 **Do instead:**
 
@@ -542,7 +546,8 @@ would apply to the left side… bind this as a UX pattern that we use all the ti
   `packages/ui/src/list-fade.ts`, never `scrollIntoView` or hand-rolled scroll
   maths. `axis` is `'y'` (the default) for a list, `'x'` for a strip such as the launcher's
   property rail; `fade` defaults to `LIST_FADE_PX`. The first row scrolls to the very start and
-  the last to the very end; any other keeps its neighbor in view. A row under the pointer is
+  the last to the very end; any other is kept the fade's height plus its own from the edge
+  (`revealSpan` in `virtual.ts`, which a windowed list uses from the numbers). A row under the pointer is
   left where it is: hover never scrolls. Every launcher list, Settings, CaptureHistory and the
   rail use it, and MentionPopover's / and @ menus follow the same rules.
 - The fades: `listFade()` (same file) for a vertical scroller, `edgeFade()` from
