@@ -1160,12 +1160,7 @@
 	.dv-drawn.holds {
 		position: sticky;
 	}
-	/*
-	 * While rows come in parts, the drawn rows are a layer of their own: rows going in above the screen
-	 * move them down (the scroll moves with them), which then moves the layer rather than painting
-	 * every row on the screen again each part. Only then: a layer is a frame for fixed elements in a
-	 * row (fixedFrameOf places them against it).
-	 */
+	/* Rows going in above the screen move the layer, not repaint every row; fixedFrameOf places a row's fixed elements against it. */
 	.dv-drawn.filling {
 		will-change: transform;
 	}

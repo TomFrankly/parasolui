@@ -1919,7 +1919,7 @@
 			"kind": "part",
 			"name": "GroupHeader",
 			"group": "Detail",
-			"summary": "A group's heading in a grouped list, board column or table: a chevron that folds the group, its name (a `Tag` when the group has a hue, else plain text) and a count. Use it wherever rows sit under a heading that folds; the caller owns the folded state, and `actions` puts controls at the row's end. Its button carries `data-parasol-row-button`, so no press shrinks or sinks it (put it on any full-width row drawn as a button); its count rolls when it changes and is drawn fresh when the heading shows another group.",
+			"summary": "A group's heading in a grouped list, board column or table: a chevron that folds the group, its name (a `Tag` when the group has a hue, else plain text) and a count. Use it wherever rows sit under a heading that folds; the caller owns the folded state, and `actions` puts controls at the row's end. Its button carries `data-parasol-row-button`, so no press shrinks or sinks it (put it on any full-width row drawn as a button); its count rolls when it changes and is drawn fresh when the heading shows another group (`roll={false}` shows it plain, for a heading off the screen whose count changes often).",
 			"import": "@parasolui/ui/group-header",
 			"also": [],
 			"origin": "Parasol UI"
