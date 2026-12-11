@@ -7,7 +7,9 @@ Anything else in the package is private and can move.
 ## `@parasolui/markup`
 
 - `type AgentState`
+- `COPY_ATTR`
 - `type Mark`
+- `type MarkKind`
 - `MarkupMode`
 - `type MarkupOptions`
 - `type MarkupSend`
@@ -52,6 +54,7 @@ Anything else in the package is private and can move.
 - `summary`
 - `titleOf`
 - `waiting`
+- `withoutMark`
 
 ## `@parasolui/markup/vite`
 

@@ -8,6 +8,8 @@ Markup mode, for an app's dev build. Turn it on with Option-Shift-M (Alt+Shift+M
 - **Note**: pin a note, with a screenshot, to any part.
 - **Style**: try a font, size, color or any CSS property live.
 
+**Duplicate** (⌘D, or its button in Inspect and Style) puts a copy of the picked part right after it, its words selected to type over, so a new paragraph can be written in place. The copy is a mark of its own: the report names the element it was copied from (Source, Selector), says it goes after it and gives the typed text. Removing the mark takes the copy out of the page, Esc right after Duplicate does too, and a copy of a copy goes after that copy.
+
 **Copy for Claude** puts every mark on the clipboard as one note. **Send** hands the notes to the app (`configureMarkup({ send })`), which can make them tasks or pass them to an agent.
 
 ## Use it
