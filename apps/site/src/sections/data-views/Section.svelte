@@ -46,7 +46,9 @@
 	const preload = (id: string) => LAYOUTS.find((l) => l.id === id)?.preload()
 </script>
 
-<!-- The shell holds the switcher too, so its tooltips and the view's popups share one host kept inside the box. -->
+<!-- The page's box draws the border and corners. The switcher is inside the shell so its tooltips
+     (the names, when only icons fit) draw through the shell's tooltip host, which shows only its own
+     parts'; the view's popups stay inside the shell's box. -->
 <div class="dv-section" bind:clientWidth={width}>
 	<DesktopShell fill="parent" embedded style="background: none">
 		<div class="dv-section-column">
@@ -74,14 +76,21 @@
 		display: flex;
 		flex: 1;
 		flex-direction: column;
-		gap: var(--parasol-space-3);
 		min-width: 0;
 		min-height: 0;
 	}
+	/* The switcher's strip across the top of the box, like a window's toolbar (the Shell section's). */
 	.dv-section-switch {
 		display: flex;
-		justify-content: center;
 		flex: none;
+		justify-content: center;
+		min-width: 0;
+		padding: var(--parasol-space-2);
+		border-bottom: 1px solid var(--border-subtle);
+		/* The page's control height and label size, not the shell's desktop ones, so this switcher is
+		   the Shell section's size (that one sits outside its shell). */
+		--parasol-control-h-md: var(--parasol-space-9);
+		--parasol-type-label: var(--parasol-font-size-12);
 	}
 	.dv-section-frame {
 		position: relative;
@@ -91,8 +100,6 @@
 		min-height: 0;
 		flex-direction: column;
 		overflow: hidden;
-		border: 1px solid var(--parasol-edge-hair);
-		border-radius: var(--parasol-radius-12);
 	}
 	/* The view fills the frame. */
 	.dv-section-frame > :global(*) {
