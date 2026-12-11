@@ -251,7 +251,7 @@ describe('a table with no wrapped column', () => {
 })
 
 describe('a short table filling in parts', () => {
-	it('draws only the rows near the screen while they fill, and every row, full, once they are in', async () => {
+	it('draws only the rows near the screen while they fill, and every row, full, a few a frame once they are in', async () => {
 		const source = new MemorySource(structuredClone(FIELDS), [], { raw: true })
 		source.loading = true
 		source.total = 120
@@ -266,6 +266,18 @@ describe('a short table filling in parts', () => {
 		expect(rows.length).toBeLessThan(120)
 		expect(isLight(rows[0])).toBe(false)
 		source.loading = false
+		await settle()
+		// The rest come a few a frame, not all 120 in the one frame after the last part.
+		const after = rowsDrawn(table).length
+		await frame()
+		await settle()
+		expect(rowsDrawn(table).length).toBeGreaterThan(after)
+		expect(rowsDrawn(table).length).toBeLessThan(after + 40)
+		await vi.waitFor(async () => {
+			await frame()
+			await settle()
+			expect(rowsDrawn(table)).toHaveLength(120)
+		})
 		await allFull(table)
 		expect(rowsDrawn(table)).toHaveLength(120)
 	})

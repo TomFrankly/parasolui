@@ -11,6 +11,7 @@ import { refResolver } from './refs'
 import { summariesFor, summarize, summaryValue } from './summary'
 import { nestResult, parentId, subitemDisplay, type SubitemCount } from './subitems'
 import { columnOf, dictGrewFrom, dictOf, isGrown, lowerTextOf, positionsOf, settingsKey, type Dict } from './columns'
+import { onceRows } from './once-rows'
 
 export type RowGroup = {
 	key: string
@@ -420,7 +421,9 @@ function arrange(source: DataSource, asked: ViewConfig): { result: QueryResult; 
 	// rule. Not for another layout, nor by the property the view already groups by.
 	const sf = view.subgroup && view.kind === 'board' ? byId.get(view.subgroup.field) : undefined
 	const subgroups = sf && sf.id !== gf.id ? { subgroups: makeGroups(source, byId, idx, ids, dict(sf.id), sf, view.subgroup!, narrowed, fixes) } : {}
-	return { result: { rows: list.flatMap((g) => g.rows), groups: list, filteredOut, ...inScope, hidden: hiddenCount }, matched: rows, inView, keepsEmpty: made.keepsEmpty, ...subgroups }
+	const grouped = list.flatMap((g) => g.rows)
+	if (!made.repeats) onceRows.add(grouped)
+	return { result: { rows: grouped, groups: list, filteredOut, ...inScope, hidden: hiddenCount }, matched: rows, inView, keepsEmpty: made.keepsEmpty, ...subgroups }
 }
 
 /** How many places of `idx` pass. */
@@ -757,7 +760,7 @@ function rankGrown(d: Dict, prev: Ranks, cmp: (a: number, b: number) => number):
  * `narrowed`: a filter or search is narrowing the rows of a layout that then drops the groups it
  * emptied. `fixes`: the values the view's scope fixes (scopeFixes), which leave no other group to offer.
  */
-function makeGroups(source: DataSource, byId: Map<string, Field>, idx: Int32Array, ids: readonly string[], d: Dict, gf: Field, rule: GroupRule, narrowed: boolean, fixes: { field: string; value: Value }[]): { groups: RowGroup[]; keepsEmpty: boolean } {
+function makeGroups(source: DataSource, byId: Map<string, Field>, idx: Int32Array, ids: readonly string[], d: Dict, gf: Field, rule: GroupRule, narrowed: boolean, fixes: { field: string; value: Value }[]): { groups: RowGroup[]; keepsEmpty: boolean; repeats: boolean } {
 	const t = typeOf(gf, source.kinds)
 	const groups = new Map<string, RowGroup>()
 	const collapsed = new Set(rule.collapsed)
@@ -769,12 +772,14 @@ function makeGroups(source: DataSource, byId: Map<string, Field>, idx: Int32Arra
 	// The groups a value falls in, worked out once per distinct value: a choice's few options, not every row.
 	const keysOf: (GroupKey[] | undefined)[] = new Array(d.distinct.length)
 	const none = `No ${gf.name}`
+	let repeats = false
 	for (let k = 0; k < idx.length; k++) {
 		const i = idx[k]
 		const s = d.slot[i]
 		const keys = (keysOf[s] ??= t.groups(d.distinct[s], gf))
 		const row = ids[i]
 		if (!keys.length) add(NO_GROUP, none, undefined, row)
+		else if (keys.length > 1) repeats = true
 		for (const key of keys) add(key.key, key.label, key.hue, row)
 	}
 	// Groups follow the type's order (a choice's options), and keep empty ones there unless hidden.
@@ -807,7 +812,7 @@ function makeGroups(source: DataSource, byId: Map<string, Field>, idx: Int32Arra
 	list = orderGroups(list, rule.order, source, byId)
 	if (rule.noValue === 'first') list = [...list.filter((g) => g.key === NO_GROUP), ...list.filter((g) => g.key !== NO_GROUP)]
 	if (rule.hideEmpty) list = list.filter((g) => g.rows.length)
-	return { groups: list, keepsEmpty: !!offered || (keeps && !!rule.keepEmpty) }
+	return { groups: list, keepsEmpty: !!offered || (keeps && !!rule.keepEmpty), repeats }
 }
 
 /** Orders groups (already in the property's own order) by the view's group order; "No …" stays last. */
@@ -854,13 +859,20 @@ export function holdGroupOrder(r: QueryResult, keys: string[]): QueryResult {
 	const groups = held(r.groups)
 	// A board's sub-groups keep their columns in the same order.
 	const subgroups = r.subgroups ? { subgroups: r.subgroups.map((s) => ({ ...s, groups: held(s.groups) })) } : {}
-	return { ...r, groups, ...subgroups, rows: groups.flatMap((g) => g.rows), ...(r.all ? { all: groups.flatMap(allRows) } : {}) }
+	const rows = groups.flatMap((g) => g.rows)
+	if (onceRows.has(r.rows)) onceRows.add(rows)
+	return { ...r, groups, ...subgroups, rows, ...(r.all ? { all: groups.flatMap(allRows) } : {}) }
 }
 
 /**
  * The rows a view shows, in order, leaving out collapsed groups: what keyboard moves and range
  * selection walk. A row in two groups (a multi-choice) counts once, where it first shows. A board
  * with sub-groups is walked sub-group by sub-group, each one column by column, folded ones left out.
+ * Grouped rows known to show each row once (core/once-rows) are taken as they are.
  */
-export const visibleRows = (r: QueryResult) =>
-	r.subgroups ? unique(r.subgroups.flatMap((s) => (s.collapsed ? [] : s.groups.flatMap((g) => (g.collapsed ? [] : g.rows))))) : r.groups ? [...new Set(r.groups.flatMap((g) => (g.collapsed ? [] : g.rows)))] : r.rows
+export const visibleRows = (r: QueryResult) => {
+	if (r.subgroups) return unique(r.subgroups.flatMap((s) => (s.collapsed ? [] : s.groups.flatMap((g) => (g.collapsed ? [] : g.rows)))))
+	if (!r.groups) return r.rows
+	if (!onceRows.has(r.rows)) return [...new Set(r.groups.flatMap((g) => (g.collapsed ? [] : g.rows)))]
+	return r.groups.some((g) => g.collapsed) ? r.groups.flatMap((g) => (g.collapsed ? [] : g.rows)) : r.rows
+}

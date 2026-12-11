@@ -70,6 +70,28 @@ describe('RowWindow positional mode', () => {
 		}
 	})
 
+	it("lays out the few items of another height it's given (a grouped list's headings) as the itemized window does, fixed or measured", () => {
+		setup()
+		const n = 2000
+		// A heading every 400 items, 50 px where a row is 30.
+		const heads = new Set([0, 400, 800, 1200, 1600])
+		const est = (it: It) => (heads.has(Number(it.key.slice(1))) ? 50 : 30)
+		const list = Array.from({ length: n }, (_, i) => item(i))
+		const odd = [...heads].map((i) => [i, 50] as const)
+		for (const fixed of [true, false]) {
+			const a = new RowWindow(() => list, est, { overscan: 100, fixed: () => fixed })
+			const b = new RowWindow<It>(() => [], () => 30, { overscan: 100, fixed: () => fixed, positional: () => ({ ...positional(n), odd }) })
+			expect(b.drawnHeight, `fixed ${fixed}`).toBe(a.drawnHeight)
+			expect(b.drawnHeight).toBe(n * 30 + 5 * 20)
+			for (const top of [0, 400 * 30 + 10, 801 * 30 + 40, 1599 * 30 + 80, n * 30]) {
+				for (const w of [a, b]) (w.viewH = 600), (w.scrollTop = top)
+				expect(b.range, `fixed ${fixed}, scrollTop ${top}`).toEqual(a.range)
+				expect(b.indexAt(top)).toBe(a.indexAt(top))
+			}
+			if (fixed) expect(b.heightOf('k400')).toBe(50)
+		}
+	})
+
 	it('caps a list taller than MAX_SCROLL at MAX_SCROLL, its scroll scaled: top, middle and end land on the right rows', () => {
 		setup()
 		const n = 5_000_000

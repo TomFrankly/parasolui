@@ -74,6 +74,29 @@ describe('rows in parts', () => {
 			}
 		})
 
+	it('sorts a number property holding text, and a date property holding other text, as the same rows loaded at once', () => {
+		// Text where a number or a date goes (an import's "n/a"): it sorts after the numbers and dates, by its text.
+		const odd = ['n/a', 7, 'twelve', 3, null, '?', 7, 'n/a', 1.5, -2, 'zero', '']
+		const days = ['2026-03-01', 'soon', '2025-12-31', 'never', null, '2026-03-01', 'TBD', '2024-02-29']
+		const rows: MemoryRow[] = Array.from({ length: 96 }, (_, i) => ({ id: `m${i}`, values: { ...ROWS[i].values, s0: odd[(i * 5) % odd.length] as Value, seen: days[(i * 3) % days.length] as Value } }))
+		for (const [by, dir] of [['s0', 'asc'], ['s0', 'desc'], ['seen', 'asc'], ['seen', 'desc']] as const) {
+			const view = makeView(FIELDS)
+			sortBy(view, by, dir)
+			const parts = new MemorySource(FIELDS)
+			parts.loading = true
+			for (let n = 8; n <= rows.length; n += 8) {
+				parts.put(rows.slice(n - 8, n))
+				runQuery(parts, view)
+			}
+			const once = runQuery(new MemorySource(FIELDS, rows), view).rows
+			expect(runQuery(parts, view).rows, `${by} ${dir}`).toEqual(once)
+			// Numbers (dates) in order, then the text, then the empty values.
+			const values = once.map((id) => rows.find((r) => r.id === id)!.values[by])
+			const kinds = values.map((v) => (v === null || v === '' ? 2 : typeof v === 'number' || /^\d{4}-/.test(String(v)) ? 0 : 1))
+			if (dir === 'asc') expect(kinds).toEqual([...kinds].sort())
+		}
+	})
+
 	it('sorts and searches only the new values of a part, not every value again', () => {
 		const rows = makeRows(4000)
 		const s = new MemorySource(FIELDS)
@@ -124,6 +147,44 @@ describe('rows in parts', () => {
 		const rows = runQuery(s, v).rows
 		const place = placeOf(rows)
 		for (const id of ['p1', 'p150', 'p300', 'nope']) expect(place(id)).toBe(rows.indexOf(id))
+	})
+
+	it('places a grouped table or list by its groups while the rows fill, and keeps doing so once they are in', () => {
+		for (const kind of ['table', 'list'] as const) {
+			const s = new MemorySource(FIELDS)
+			s.loading = true
+			s.total = ROWS.length
+			s.put(ROWS.slice(0, 600))
+			const v = makeView(FIELDS, { kind })
+			groupBy(v, field('gen'))
+			const vm = new ViewModel(s, v)
+			expect(vm.fills, kind).toBe(true)
+			expect(vm.positional).toBe(true)
+			// Which group a row still to come falls in isn't known: no stand-ins.
+			expect(vm.toCome).toBe(0)
+			expect(vm.order.length).toBe(600)
+			// Grouped by a choice, each row shows once: the view's rows are the groups' rows as they are, not looked through again.
+			expect(vm.rows).toBe(vm.result.rows)
+			s.put(ROWS.slice(600))
+			s.loading = false
+			expect(vm.fills).toBe(true)
+			expect(vm.order.length).toBe(ROWS.length)
+			expect(vm.rows).toEqual(vm.result.groups!.flatMap((g) => g.rows))
+		}
+	})
+
+	it('counts a row in two groups once, grouped by a multi-choice, as the rows fill', () => {
+		const s = new MemorySource(FIELDS)
+		s.loading = true
+		s.put(ROWS.slice(0, 600))
+		const v = makeView(FIELDS, { kind: 'table' })
+		groupBy(v, field('type'))
+		const vm = new ViewModel(s, v)
+		expect(vm.positional).toBe(true)
+		expect(vm.result.rows.length).toBeGreaterThan(600)
+		expect(vm.rows).toHaveLength(600)
+		expect(new Set(vm.rows).size).toBe(600)
+		expect(vm.summaryOf(field('name'), 'count')).toBe('600')
 	})
 
 	it('draws a stand-in for each row to come, counted in the order', () => {

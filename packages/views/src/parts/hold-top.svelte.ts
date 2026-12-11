@@ -26,3 +26,39 @@ export function holdTopWhileFilling(model: () => ViewModel, win: Pick<RowWindow<
 		top = vm.filling ? untrack(() => win.topKey(under())) : null
 	})
 }
+
+/** How many more items a frame a short layout draws as it stops being windowed (`windowWhileFilling`). */
+const LET_OUT = 16
+
+/**
+ * For RowWindow's `windowed`: only the items near the screen while rows come in parts, as each
+ * part would otherwise draw and repaint every row of a short layout (a search's first matches).
+ * Once they're all in, a short layout draws the rest LET_OUT a frame on each side (`spread`)
+ * until every item is drawn, not all of them in one long frame. Call as a layout is made, before
+ * its window.
+ */
+export function windowWhileFilling(model: () => ViewModel, win: () => Pick<RowWindow<{ key: string }>, 'on' | 'range' | 'count' | 'threshold' | 'spread'>): () => boolean {
+	let easing = $state(false)
+	$effect(() => {
+		if (model().filling) {
+			easing = true
+			return
+		}
+		if (!untrack(() => easing)) return
+		const w = win()
+		let frame = 0
+		const step = () => {
+			const r = w.range
+			if (w.count > w.threshold || !w.on || (r.start === 0 && r.end >= w.count)) {
+				w.spread = 0
+				easing = false
+				return
+			}
+			w.spread += LET_OUT
+			frame = requestAnimationFrame(step)
+		}
+		frame = requestAnimationFrame(step)
+		return () => cancelAnimationFrame(frame)
+	})
+	return () => model().filling || easing
+}

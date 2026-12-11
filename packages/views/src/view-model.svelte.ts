@@ -5,6 +5,7 @@
  */
 import type { CellRef, DataSource, Field, RowOrder, SourceChange, Value } from './core/model'
 import { fieldById, isFilling, isPositional, orderAt, primaryField, rowsToCome } from './core/model'
+import { eachOnce } from './core/once-rows'
 import { allRows, holdGroupOrder, rowComparator, runQuery, visibleRows, type QueryResult } from './core/query'
 import { pinRows } from './core/hold'
 import { isGrown } from './core/columns'
@@ -350,26 +351,27 @@ export class ViewModel {
 		return isFilling(this.source)
 	}
 	/**
-	 * Whether the view draws its rows from a count, with stand-ins after them for those still
-	 * coming: a flat table or list (no groups, Load more or sub-items, which place rows the stand-ins
-	 * can't stand for) over a source filling in parts, or whose rows last came that way (core/columns
-	 * `isGrown`). Once every row is in it stays this way until the rows change otherwise (a delete),
-	 * whether or not the view was open as they came: going over to a list of every row would cost the
-	 * whole load at once, as the last part came.
+	 * Whether the view draws its rows by place (`positional`), worked out only for those on the
+	 * screen: a table or list over a source filling in parts, or whose rows last came that way (core/columns
+	 * `isGrown`). Flat, stand-ins follow the rows for those still coming; grouped, each group's
+	 * heading and rows are placed from the groups (parts/grouped-order). Not with Load more or
+	 * sub-items, which place rows neither can stand for. Once every row is in it stays this way until
+	 * the rows change otherwise (a delete), whether or not the view was open as they came: going
+	 * over to a list of every row would cost the whole load at once, as the last part came.
 	 */
 	fills = $derived.by(() => {
 		if (this.view.kind !== 'table' && this.view.kind !== 'list') return false
 		if (!this.filling && !isGrown(this.source.rows)) return false
 		const r = this.result
-		return !r.groups && !r.more && !r.depth
+		return !r.more && !r.depth && !r.subgroups && !r.groups?.some((g) => g.more)
 	})
 	/**
 	 * How many stand-ins follow the rows while they fill: the rows still to come, when the source
 	 * says how many and nothing narrows the view (a filter, scope or search can't say how many of
-	 * the rows to come it would let in).
+	 * the rows to come it would let in). Grouped, none: which group a row still to come falls in isn't known.
 	 */
 	toCome = $derived.by(() => {
-		if (!this.fills || !this.filling) return 0
+		if (!this.fills || !this.filling || this.result.groups) return 0
 		const v = this.view
 		return v.search.trim() || filterCount(v, this.source.fields, this.source.kinds) || v.scope?.length ? 0 : rowsToCome(this.source)
 	})
@@ -466,7 +468,7 @@ export class ViewModel {
 	summaryOf(field: Field, kind: string): string {
 		const s = this.source
 		// A row shows once without groups; in groups (a multi-choice's) it can show in several, and counts once.
-		if (!isPaged(s)) return summarizeRows(s, this.result.groups ? [...new Set(allRows(this.result))] : allRows(this.result), field, kind)
+		if (!isPaged(s)) return summarizeRows(s, this.result.groups ? eachOnce(allRows(this.result)) : allRows(this.result), field, kind)
 		if (!arranging(s)) return ''
 		const key = `${field.id}:${kind}`
 		if (this.arranges) return s.arranged?.summaries[key] ?? ''

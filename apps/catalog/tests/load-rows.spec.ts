@@ -4,8 +4,9 @@
  * SLOW): the file is read and parsed in a worker, and each part goes in and is drawn inside a
  * frame. From the first rows drawn until the last part is in, no main-thread task may pass 50 ms (a
  * long task, which holds up a key press or a scroll): unsorted, sorted by a date (few values) or a
- * name (one a row), searched, and sorted and scrolled down, with the rest arriving all together or
- * slowly once the test lets them in. It prints the long tasks, the first rows' time and the whole
+ * name (one a row), searched, grouped (a table, a list and a board), sorted and scrolled down with
+ * the rest arriving all together or slowly once the test lets them in, and with a row's page open
+ * beside the view or full. It prints the long tasks, the first rows' time and the whole
  * load's. The tasks before the first rows (the app starting, the first part and its first drawing)
  * are printed apart and not held to it: they're the page loading, as with any first load
  * (first-load.spec.ts). The `load` project runs these nightly and with `full-e2e`, not on every PR.
@@ -89,6 +90,10 @@ const VIEWS: [string, string][] = [
 	['sorted by Seen', 'sort=-seen'],
 	['sorted by Name', 'sort=name'],
 	['searched', `q=${encodeURIComponent('work 1')}`],
+	// Grouped: each part goes into its groups, and the layout draws from them by place.
+	['grouped by Generation', 'group=gen'],
+	['in a list, grouped by Generation', 'kind=list&group=gen'],
+	['on a board, grouped by Generation', 'kind=board&group=gen'],
 ]
 
 for (const [what, query] of VIEWS) {
@@ -162,6 +167,47 @@ for (const [pace, gap] of PACES) {
 			['Rows let in at', ms(scrolled)],
 			['Last part in', ms(loaded)],
 			['Long tasks once scrolled', during.map((t) => ms(t.duration)).join(', ') || 'none'],
+		])
+		expect(during.filter((t) => t.duration > LONG_MS)).toEqual([])
+	})
+}
+
+/** A row's page open while the rest of the rows come: beside the view, and full. */
+const OPEN: [string, boolean][] = [
+	['beside the view', false],
+	['full', true],
+]
+
+for (const [where, full] of OPEN) {
+	test(`a row's page open ${where} while the rest of the rows come: no long task`, async ({ page }) => {
+		test.setTimeout(120_000)
+		await page.addInitScript(probe)
+		const cdp = await throttle(page, false)
+		await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
+		const src = encodeURIComponent(`/data/works.ndjson?pieces=40&gap=60`)
+		await page.goto(`${site.url}rows.html?src=${src}&total=${ROWS}`)
+		await expect(page.getByTestId('view-progress')).toContainText(`${firstPiece.toLocaleString('en-US')} of`, { timeout: 60_000 })
+		const name = page.locator('[data-cell][data-field="name"]').nth(3)
+		await name.hover()
+		await name.getByTestId('open-row').click()
+		const item = page.getByTestId('item-page')
+		await expect(item).toBeVisible()
+		if (full) await item.getByTestId('page-mode').click()
+		// Settled: the page's own first drawing isn't the load's.
+		await page.waitForTimeout(1000)
+		const shown = await item.elementHandle()
+		const opened = await page.evaluate(() => performance.now())
+		site.release()
+		const loaded = await page.evaluate(() => (window as any).__loaded.then(() => performance.now()))
+		await expect(page.getByTestId('view-progress')).toHaveCount(0)
+		// The same page, never drawn again for a part.
+		expect(await item.elementHandle().then((h) => h?.evaluate((el, was) => el === was, shown))).toBe(true)
+		const at = await page.evaluate(() => (window as any).__load as { firstRows: number; tasks: { start: number; duration: number }[] })
+		const during = at.tasks.filter((t) => t.start >= opened && t.start <= loaded)
+		report(`Loading ${ROWS.toLocaleString('en-US')} rows in parts, a row's page open ${where} (4x CPU)`, ['What', 'Took'], [
+			['Rows let in at', ms(opened)],
+			['Last part in', ms(loaded)],
+			['Long tasks while the rest came', during.map((t) => ms(t.duration)).join(', ') || 'none'],
 		])
 		expect(during.filter((t) => t.duration > LONG_MS)).toEqual([])
 	})

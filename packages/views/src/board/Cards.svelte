@@ -10,6 +10,7 @@
 	import Card from '../gallery/Card.svelte'
 	import { pressItem } from '../parts/items'
 	import { RowWindow, listFade } from '@parasolui/ui/list'
+	import { isGrown } from '../core/columns'
 
 	let {
 		vm,
@@ -39,11 +40,32 @@
 		if (el) gap = parseFloat(getComputedStyle(el).rowGap) || 0
 	})
 
+	/**
+	 * Over rows coming in parts, or that last came that way (ViewModel.fills), the column's cards
+	 * are placed by position, made only for those drawn: a part costs what's on the screen, not a
+	 * card and a place for every row of the column.
+	 */
+	const placed = $derived(vm.filling || isGrown(vm.source.rows))
+	let made = new Map<string, { key: string }>()
+	function cardAt(i: number) {
+		const id = group.rows[i]
+		let it = made.get(id)
+		if (!it) {
+			// Only ever the cards drawn lately.
+			if (made.size > 4000) made = new Map()
+			made.set(id, (it = { key: id }))
+		}
+		return it
+	}
 	const win = new RowWindow(
 		() => group.rows.map((id) => ({ key: id })),
 		() => 120,
-		// The card being renamed stays drawn while the column scrolls, so its title keeps the text.
-		{ threshold: 60, pins: () => [vm.renaming] },
+		{
+			threshold: 60,
+			// The card being renamed stays drawn while the column scrolls, so its title keeps the text.
+			pins: () => [vm.renaming],
+			positional: () => (placed ? { count: group.rows.length, at: cardAt, indexOf: (key: string) => group.rows.indexOf(key), estimate: 120 } : null),
+		},
 	)
 
 	$effect(() => {
@@ -59,8 +81,8 @@
 <div bind:this={el} class="dv-cards" data-drop-group={group.key} data-drop-subgroup={subgroup} {@attach win.scroller} {@attach listFade()}>
 	<div class="dv-origin" {@attach win.body}></div>
 	{#if win.range.top}<div style:height="{win.range.top}px" aria-hidden="true"></div>{/if}
-	{#each win.visible as it (it.key)}
-		<div role="row" aria-rowindex={first + (win.index.get(it.key) ?? 0)} {@attach win.on && win.measure(it.key, gap)}>
+	{#each win.visible as it, k (it.key)}
+		<div role="row" aria-rowindex={first + win.range.start + k} {@attach win.on && win.measure(it.key, gap)}>
 			<Card {vm} id={it.key} group={group.key} fields={vm.fields} flow onpick={(e) => pressItem(e, vm, it.key, root, 'y')} />
 		</div>
 	{/each}

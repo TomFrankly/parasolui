@@ -46,13 +46,14 @@
 	/** A column as its cells draw it: worked out once a column, not once a cell. */
 	type Shape = Pick<Column, 'field' | 'frozen' | 'lastFrozen'> & { wrap: boolean; end: boolean }
 	import { RowWindow } from '@parasolui/ui/list'
-	import { holdTopWhileFilling } from '../parts/hold-top.svelte'
+	import { holdTopWhileFilling, windowWhileFilling } from '../parts/hold-top.svelte'
 	import { isPaged } from '../sources/paged.svelte'
 	import ScrollPopout from '../parts/ScrollPopout.svelte'
 	import { readDrawn, stuckGroup } from '../parts/stuck-group'
 	import { flushSync, untrack } from 'svelte'
 	import { rowCount, type RowGroup } from '../core/query'
 	import LoadMore from '../parts/LoadMore.svelte'
+	import { GroupedOrder } from '../parts/grouped-order'
 	import { layoutMotion } from '../parts/reorder.svelte'
 
 	let { vm }: { vm: ViewModel } = $props()
@@ -129,6 +130,8 @@
 	 * never the whole query (DataSource's `total`, `rowAt`, `positionOf`). Fixed for the view model.
 	 */
 	const positional = $derived(vm.positional)
+	/** Grouped and drawn by place, as rows come in parts (ViewModel.fills): headings and rows placed from the groups. */
+	const placed = $derived(positional && vm.result.groups ? new GroupedOrder(vm.result.groups) : null)
 	const rowIndex = $derived(positional ? null : new Map(vm.rows.map((r, i) => [r, i])))
 	/** A row's place in the view (its aria-rowindex, number and place in a range). */
 	const indexOf = (id: string) => (rowIndex ? (rowIndex.get(id) ?? -1) : vm.order.indexOf(id))
@@ -196,26 +199,58 @@
 	/** A positional table's drawn items, by id: the same object while its row is drawn, so it isn't drawn again. */
 	let made = new Map<string, Item>()
 	function itemAt(i: number): Item {
-		const id = vm.order.at(i)!
-		let it = made.get(id)
-		if (!it) {
-			// Only ever the rows drawn lately: start again well before it could grow with the query.
-			if (made.size > 4000) made = new Map()
-			made.set(id, (it = { key: id, kind: 'row', id, gkey: '' }))
+		if (placed) {
+			const { k, j } = placed.at(i)
+			const g = placed.groups[k]
+			if (j < 0) {
+				// A heading carries its group as it is now (its count).
+				const key = `g\u0000${g.key}`
+				const was = made.get(key)
+				if (was?.kind === 'group' && was.g === g) return was
+				return remember(key, { key, kind: 'group', g })
+			}
+			const id = g.rows[j]
+			const key = placedKey(g.key, id)
+			return made.get(key) ?? remember(key, { key, kind: 'row', id, gkey: g.key })
 		}
+		const id = vm.order.at(i)!
+		return made.get(id) ?? remember(id, { key: id, kind: 'row', id, gkey: '' })
+	}
+	function remember(key: string, it: Item): Item {
+		// Only ever the rows drawn lately: start again well before it could grow with the query.
+		if (made.size > 4000) made = new Map()
+		made.set(key, it)
 		return it
 	}
+	/** A row's key when drawn by place in a group: the group's and its own, as a row can show in two groups. */
+	const placedKey = (group: string, id: string) => `r\u0000${group}\u0000${id}`
+	/** Where an item is by its key, drawn by place. */
+	function placeOf(key: string): number {
+		if (!placed) return vm.order.indexOf(key)
+		const [a, b, c] = key.split('\u0000')
+		const k = placed.group(b ?? '')
+		if (k < 0) return -1
+		if (c !== undefined && a === 'r') return placed.rowIn(k, c)
+		return a === 'g' && c === undefined ? placed.head(k) : -1
+	}
+	/** The key a row is drawn by, drawn by place: in the first group that shows it. */
+	function keyOfRow(id: string): string {
+		if (!placed) return id
+		const k = placed.firstGroupOf(id)
+		return k < 0 ? id : placedKey(placed.groups[k].key, id)
+	}
+	// Each part would otherwise draw and repaint every row of a short layout (a search's first matches).
+	const windowed = windowWhileFilling(() => vm, () => win)
 	const win = new RowWindow(
 		() => items,
 		(it) => (it.kind === 'row' ? rowH + 1 : it.kind === 'more' ? MORE_H : GROUP_H),
 		{
 			// With no wrapped column every item is exactly as tall as counted: nothing to measure.
 			fixed: () => !shape.some((c) => c.wrap),
-			pins: () => (!vm.sel.editing ? [] : positional ? [vm.sel.editing.row] : items.flatMap((it) => (it.kind === 'row' && it.id === vm.sel.editing?.row ? [it.key] : []))),
-			positional: () => (positional ? { count: vm.order.length, at: itemAt, indexOf: (key: string) => vm.order.indexOf(key), estimate: rowH + 1 } : null),
+			pins: () => (!vm.sel.editing ? [] : positional ? [keyOfRow(vm.sel.editing.row)] : items.flatMap((it) => (it.kind === 'row' && it.id === vm.sel.editing?.row ? [it.key] : []))),
+			positional: () => (positional ? { count: placed ? placed.count : vm.order.length, at: itemAt, indexOf: placeOf, estimate: rowH + 1, odd: placed?.odd(GROUP_H, () => MORE_H) } : null),
 			anchor: true,
-			// Each part would otherwise draw and repaint every row of a short table (a search's first matches).
-			windowed: () => vm.filling,
+			windowed,
 		},
 	)
 	// Everything above the body (the header) stays stuck over the top of the screen.
@@ -371,7 +406,7 @@
 	$effect(() => {
 		if (behind) return
 		const reveal = (id: string) => {
-			const it = positional ? { key: id } : items.find((x) => x.kind === 'row' && x.id === id)
+			const it = positional ? { key: keyOfRow(id) } : items.find((x) => x.kind === 'row' && x.id === id)
 			if (it) return win.reveal(it.key, () => root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`))
 		}
 		vm.reveal = reveal
@@ -649,7 +684,7 @@
 		const editing = !!vm.sel.editing
 		if (!f || !root) return
 		const r = root
-		const it = untrack(() => (positional ? (vm.order.indexOf(f.row) >= 0 ? { key: f.row } : undefined) : items.find((x) => x.kind === 'row' && x.id === f.row)))
+		const it = untrack(() => (positional ? (vm.order.indexOf(f.row) >= 0 ? { key: keyOfRow(f.row) } : undefined) : items.find((x) => x.kind === 'row' && x.id === f.row)))
 		const find = () => r.querySelector<HTMLElement>(`[data-cell][data-row="${CSS.escape(f.row)}"][data-field="${CSS.escape(f.field)}"]`)
 		// An editor wider or taller than its cell (a long text's, a choice list, a date panel) comes
 		// into view whole, once it's drawn.

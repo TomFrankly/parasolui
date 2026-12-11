@@ -7,6 +7,7 @@ import ViewHost from './ViewHost.svelte'
 import { MemorySource } from './sources/memory.svelte'
 import { groupBy, makeView, type ViewKind } from './core'
 import { FIELDS, sampleRows } from './sample/features'
+import { FIELDS as BENCH, makeRows } from './bench/fixture'
 import { loadAll } from './load-all'
 import { layoutOf } from './layouts'
 import { pageEditor } from './page/page-editor'
@@ -223,6 +224,33 @@ describe('ViewHost loading', () => {
 			} finally {
 				list.mockRestore()
 				editor.mockRestore()
+			}
+		})
+
+		it('draws a grouped table and list from their groups as the rows fill: each heading, then its rows, only those near the screen', () => {
+			for (const kind of ['table', 'list'] as const) {
+				const rows = makeRows(1200)
+				const source = new MemorySource(BENCH)
+				source.loading = true
+				source.total = rows.length
+				source.put(rows.slice(0, 600))
+				const view = $state(makeView(BENCH, { kind }))
+				groupBy(view, BENCH.find((f) => f.id === 'gen')!)
+				render(ViewHost, { source, view })
+				flushSync()
+				const drawn = () => [...document.querySelectorAll<HTMLElement>('[data-row-id]')]
+				expect(drawn().length, kind).toBeGreaterThan(0)
+				expect(drawn().length).toBeLessThan(200)
+				// The first group's heading, then its first rows in order.
+				expect(document.querySelector('[data-testid="group-row"], [data-testid="list-group"]')?.textContent).toContain('Gen 1')
+				expect(drawn().slice(0, 5).map((r) => r.dataset.rowId)).toEqual(['p1', 'p2', 'p3', 'p4', 'p5'])
+				expect(drawn().every((r) => r.dataset.group === 'g1')).toBe(true)
+				source.put(rows.slice(600))
+				source.loading = false
+				flushSync()
+				expect(drawn().slice(0, 5).map((r) => r.dataset.rowId)).toEqual(['p1', 'p2', 'p3', 'p4', 'p5'])
+				expect(document.body.textContent).toContain('240')
+				cleanup()
 			}
 		})
 

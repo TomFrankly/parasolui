@@ -1,5 +1,6 @@
 // A table filled from a file of rows in parts (loadRows), as an app with a big collection would:
-// `?src=<url>&total=<rows>`, `sort=-seen` (or `name`) to sort it and `q=<text>` to search it. tests/load-rows.spec.ts times it;
+// `?src=<url>&total=<rows>`, `sort=-seen` (or `name`) to sort it, `q=<text>` to search it, `group=<field>` to group it and
+// `kind=list` (or `board`) for another layout. tests/load-rows.spec.ts times it;
 // `window.__loaded` resolves with the rows' count when the last part is in.
 import { mount } from 'svelte'
 import { ViewHost, MemorySource } from '@parasolui/views'
@@ -21,6 +22,7 @@ const fields: Field[] = [
 const source = new MemorySource(fields)
 source.can = { ...source.can, addRow: false }
 const sort = q.get('sort')
-const view = makeView(fields, { name: 'All', search: q.get('q') ?? '', sorts: sort ? [{ field: sort.replace(/^-/, ''), dir: sort.startsWith('-') ? 'desc' : 'asc' }] : [] })
+const group = q.get('group')
+const view = makeView(fields, { name: 'All', kind: (q.get('kind') as 'list' | 'board' | null) ?? 'table', group: group ? { field: group, collapsed: [] } : null, search: q.get('q') ?? '', sorts: sort ? [{ field: sort.replace(/^-/, ''), dir: sort.startsWith('-') ? 'desc' : 'asc' }] : [] })
 mount(ViewHost, { target: document.getElementById('app')!, props: { source, view } })
 ;(window as unknown as { __loaded: Promise<number> }).__loaded = loadRows(source, { url: q.get('src') ?? 'rows.ndjson', rows: Number(q.get('total')) || undefined })

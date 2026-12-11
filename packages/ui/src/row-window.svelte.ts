@@ -25,9 +25,10 @@
  *
  * **Positional mode** (`positional`), for a list far longer than anything holds (a paged source's
  * 387,803 rows): the window is given a count, the item at a position (made only for the ones
- * drawn), where a key sits (-1 when unknown) and one estimated height. Offsets are arithmetic,
- * count × the height plus the difference of each measured item that isn't that height, so nothing
- * costs the whole list: no Map of every key, no offsets array. `items` and `index` are then empty;
+ * drawn), where a key sits (-1 when unknown), one estimated height and the few items of another
+ * (`odd`: a grouped list's headings). Offsets are arithmetic, count × the height plus the
+ * difference of each odd or measured item that isn't that height, so nothing costs the whole list:
+ * no Map of every key, no offsets array. `items` and `index` are then empty;
  * `count` and `at(i)` work in both modes.
  *
  * A browser caps an element's height (about 33.5 million px in Chrome, 17.9 million in Firefox).
@@ -68,6 +69,11 @@ export type Positional<T> = {
 	indexOf(key: string): number
 	/** The height an item counts as until it's drawn. */
 	estimate: number
+	/**
+	 * The few items known to be another height (a grouped list's headings), as [index, height] in
+	 * index order: they count as that tall until drawn, and with fixed heights always.
+	 */
+	odd?: readonly (readonly [index: number, height: number])[]
 }
 
 /** The tallest a positional list is drawn, px: past it, the scroll position is scaled (Firefox caps an element at about 17.9 million px). */
@@ -80,11 +86,52 @@ type Geo = { n: number; total: number; off(i: number): number; find(y: number): 
 /** One thing `parts` draws: an item, or a gap as tall as the items it stands for. */
 export type Part<T> = { key: string; item: T } | { key: string; gap: number }
 
+/**
+ * A positional layout: item i at `base(i)` plus the differences of the marked items before it
+ * ([index, difference] in index order), so it costs the marks, never the count.
+ */
+function marked(n: number, base: (i: number) => number, marks: [number, number][]): Geo {
+	const at = new Float64Array(marks.length)
+	// pre[k]: the differences of the first k marks.
+	const pre = new Float64Array(marks.length + 1)
+	for (let k = 0; k < marks.length; k++) (at[k] = marks[k][0]), (pre[k + 1] = pre[k] + marks[k][1])
+	/** How many marks sit before index i. */
+	const before = (i: number) => {
+		let lo = 0
+		let hi = at.length
+		while (lo < hi) {
+			const mid = (lo + hi) >> 1
+			if (at[mid] < i) lo = mid + 1
+			else hi = mid
+		}
+		return lo
+	}
+	const off = (i: number) => base(i) + pre[before(i)]
+	return {
+		n,
+		total: off(n),
+		off,
+		// The first index whose offset is past y (as `upper` over an offsets array).
+		find: (y: number) => {
+			let lo = 0
+			let hi = n + 1
+			while (lo < hi) {
+				const mid = Math.floor((lo + hi) / 2)
+				if (off(mid) <= y) lo = mid + 1
+				else hi = mid
+			}
+			return lo
+		},
+	}
+}
+
 export class RowWindow<T extends { key: string }> {
 	/** Above this many items, only those near the screen draw. */
 	threshold = 150
 	/** How far past the screen to draw, in px, so a quick scroll doesn't show the gaps. */
 	overscan = 600
+	/** Items drawn past the near ones on each side: raised a few at a time, a short list stops being windowed over a few frames rather than in one. */
+	spread = $state(0)
 	#items: () => T[] = () => []
 	#estimate: (item: T) => number = () => 0
 	#pins: () => (string | null | undefined)[] = () => []
@@ -245,11 +292,13 @@ export class RowWindow<T extends { key: string }> {
 		const pos = this.#pos
 		if (!pos) return null
 		const n = Math.max(0, pos.count)
+		const odd = pos.odd ?? []
 		if (this.fixed) {
 			this.#forget()
 			const h = pos.estimate
 			// The first index whose offset is past y.
-			return { n, total: n * h, off: (i) => i * h, find: (y) => Math.min(n + 1, Math.max(0, Math.floor(y / h) + 1)) }
+			if (!odd.length) return { n, total: n * h, off: (i) => i * h, find: (y) => Math.min(n + 1, Math.max(0, Math.floor(y / h) + 1)) }
+			return marked(n, (i) => i * h, odd.flatMap(([i, m]) => (i < n && m !== h ? [[i, m - h] as [number, number]] : [])))
 		}
 		void this.#version
 		let sum = 0
@@ -263,47 +312,17 @@ export class RowWindow<T extends { key: string }> {
 		const hAbove = (split && above!.avg.get(pos.estimate)) || h
 		/** Where item i starts before the measured ones: those above the split count as they did. */
 		const base = (i: number) => (i <= split ? i * hAbove : split * hAbove + (i - split) * h)
-		const marks: [number, number][] = []
+		// The odd items as they're given, unless measured: a measured height wins.
+		const diffs = new Map<number, number>()
+		for (const [i, m] of odd) if (i < n) diffs.set(i, m - (i < split ? hAbove : h))
 		for (const [key, m] of this.#heights) {
 			const i = pos.indexOf(key)
-			const d = m - (i < split ? hAbove : h)
-			if (Math.abs(d) <= 0.5) continue
-			if (i >= 0 && i < n) marks.push([i, d])
+			if (i >= 0 && i < n) diffs.set(i, m - (i < split ? hAbove : h))
 		}
+		const marks: [number, number][] = []
+		for (const [i, d] of diffs) if (Math.abs(d) > 0.5) marks.push([i, d])
 		marks.sort((a, b) => a[0] - b[0])
-		const at = new Float64Array(marks.length)
-		// pre[k]: the differences of the first k marks.
-		const pre = new Float64Array(marks.length + 1)
-		for (let k = 0; k < marks.length; k++) (at[k] = marks[k][0]), (pre[k + 1] = pre[k] + marks[k][1])
-		/** How many marks sit before index i. */
-		const before = (i: number) => {
-			let lo = 0
-			let hi = at.length
-			while (lo < hi) {
-				const mid = (lo + hi) >> 1
-				if (at[mid] < i) lo = mid + 1
-				else hi = mid
-			}
-			return lo
-		}
-		const off = (i: number) => base(i) + pre[before(i)]
-		const total = off(n)
-		return {
-			n,
-			total,
-			off,
-			// The first index whose offset is past y (as `upper` over an offsets array).
-			find: (y: number) => {
-				let lo = 0
-				let hi = n + 1
-				while (lo < hi) {
-					const mid = Math.floor((lo + hi) / 2)
-					if (off(mid) <= y) lo = mid + 1
-					else hi = mid
-				}
-				return lo
-			},
-		}
+		return marked(n, base, marks)
 	})
 
 	/** Forgets the heights measured before the heights were fixed: they may be out of date when measuring starts again. */
@@ -383,7 +402,7 @@ export class RowWindow<T extends { key: string }> {
 		const v = this.#virtual(s)
 		const lo = v - this.overscan
 		const hi = v + (this.viewH || 800) + this.overscan
-		return [Math.max(0, g.find(lo) - 1), Math.min(g.n, g.find(hi)), s - v]
+		return [Math.max(0, g.find(lo) - 1 - this.spread), Math.min(g.n, g.find(hi) + this.spread), s - v]
 	}
 
 	/** The items to draw, and the gaps above and below them. */
@@ -493,7 +512,10 @@ export class RowWindow<T extends { key: string }> {
 	/** An item's height: its estimate with fixed heights, else as last measured if it has been drawn (not reactive). */
 	heightOf(key: string): number | undefined {
 		if (!this.fixed) return this.#heights.get(key)
-		if (this.#pos) return this.#pos.estimate
+		if (this.#pos) {
+			const i = this.#pos.odd?.length ? this.#pos.indexOf(key) : -1
+			return this.#pos.odd?.find((o) => o[0] === i)?.[1] ?? this.#pos.estimate
+		}
 		const i = this.keyIndex(key)
 		return i < 0 ? undefined : this.#est[i]
 	}
