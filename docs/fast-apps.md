@@ -92,7 +92,10 @@ part (a new row can land anywhere in a group's order), and so does one with subg
 There, and wherever a part costs the view more than a part should whatever its size, `loadRows`
 takes larger parts rather than smaller. It sizes each part from what the last few cost: what a
 part costs whatever its size (where their costs against their rows meet no rows) and what each
-row adds. A part aims at that fixed cost plus 12 ms, up to 36 ms in all (under a long task, with
+row adds (the middle of the last few parts' per-row cost, and the fixed cost as last read from
+parts of different sizes: parts within a tenth of one size say only their noise, and on a busy
+machine that read as rows costing nothing and doubled the next part into a long task). A part
+aims at that fixed cost plus 12 ms, up to 36 ms in all (under a long task, with
 room for a busy machine), and grows at most twice the last. Once the fixed cost leaves less than
 12 ms for rows under 36 ms (past 24 ms), each part is twice the last until its rows cost 12 ms past
 the fixed cost, so a part then costs up to the fixed cost plus 12 ms (48 ms at a fixed 36 ms), and
@@ -141,12 +144,15 @@ to the same terms while the rest of 100,000 rows come (40 pieces 60 ms apart, 4x
 blocking time (the time each task runs past 50 ms, added up), one stray task's worth, which other
 work on a busy machine can cause where parts running long would each add to it. A view answers a
 part as it answers any edit, over every row, so a part can't cost much less than one edit to the
-same view: the spec times one (the first row moved to the second's group or place, the median of
-three, its task or its frame) once the rows are in, and where that plus 12 ms passes 50 ms, a task
-is long past that instead and a hitch past twice it. On this laptop at 4x most views' edit is 1 to
-40 ms, so the terms are as stated; a multi-choice, relation or number grouping's is 45 to 80 ms
-(a board sub-grouped by a choice 155 ms), and on CI's runners, two to three times slower, more
-views pass it. The rest come in no
+same view: the spec times one (the first row moved to the group or place of the first row with
+another value, the median of three, its task or its frame) once the rows are in, and where that
+plus 12 ms passes 50 ms, a task is long past that instead (never past 100 ms, a freeze anyone
+feels) and a hitch past that and 12 ms (never past 112 ms). An edit that moves nothing costs 2 to
+3 ms whatever the view, so the edit has to move a row. On this laptop at 4x most views' edit is 1
+to 40 ms, so the terms are as stated; a multi-choice, relation or number grouping's is 45 to 80 ms
+(a board sub-grouped by a choice 155 ms, #343), and on CI's runners, two to three times slower,
+more views pass it. The worker hands rows to the page 500 at a time: copying 2,000 in one message
+took up to 50 ms on a slow machine. The rest come in no
 more than twice the time the same layout takes ungrouped, a run that misses getting a second run
 and the better of the two counting. In the last run (load average 9.5 to 10), every one was within
 1.3x of ungrouped (2.4 to 3.2 s); two had one task of 55 to 59 ms (a table by a number or a
@@ -162,7 +168,8 @@ multi-choice and sorted 1.8x to 2.1x, with Load more 1.4x, a list with Load more
 sub-groups 1.0x to 1.1x, a table grouped and sub-grouped 1.5x, ungrouped 1.3x to 1.4x. A
 multi-choice grouping that's also sorted pays for every row's groups again each part (about 25 ms
 at 4x), and parts that double add up to about twice the last, so it sits at the ceiling: 1.8x to
-2.1x with the loader before and after the change above, at the same load.
+2.1x with the loader before and after the change above, at the same load Taking in only each part's new rows (grouping
+and sorting them into what's there) would end that; it's a larger change, #345.
 
 A board with sub-groups scrolls as one, so each column's cards are windowed by the board's scroll;
 the spec steps it top to bottom 40 times while the rows come and again once they're in, and every

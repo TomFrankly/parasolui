@@ -108,10 +108,12 @@ describe('loadRows', () => {
 		const spent: number[] = []
 		const clock = slowClock()
 		s.put = (r) => {
-			const t0 = performance.now()
-			clock.spend(16 + 0.03 * r.length)
+			const cost = 16 + 0.03 * r.length
+			clock.spend(cost)
 			put(r)
-			spent.push(performance.now() - t0)
+			// What the part costs the view, not the real time around it: a busy machine running other
+			// tests stalls it at random, which says nothing about how the part was sized.
+			spent.push(cost)
 		}
 		await loadRows(s, [{ url: '/a.ndjson', rows: 20_000 }], { worker: false }).finally(clock.restore)
 		expect(s.parts.flat()).toHaveLength(20_000)
@@ -127,10 +129,12 @@ describe('loadRows', () => {
 		const spent: number[] = []
 		const clock = slowClock()
 		s.put = (r) => {
-			const t0 = performance.now()
-			clock.spend(22 + 0.0005 * r.length)
+			const cost = 22 + 0.0005 * r.length
+			clock.spend(cost)
 			put(r)
-			spent.push(performance.now() - t0)
+			// What the part costs the view, not the real time around it: a busy machine running other
+			// tests stalls it at random, which says nothing about how the part was sized.
+			spent.push(cost)
 		}
 		await loadRows(s, [{ url: '/a.ndjson', rows: 40_000 }], { worker: false }).finally(clock.restore)
 		expect(s.parts.flat()).toHaveLength(40_000)
@@ -150,10 +154,10 @@ describe('loadRows', () => {
 			let most = 0
 			const clock = slowClock()
 			s.put = (r) => {
-				const t0 = performance.now()
-				clock.spend(fixed + 0.0005 * r.length)
+				const cost = fixed + 0.0005 * r.length
+				clock.spend(cost)
 				put(r)
-				most = Math.max(most, performance.now() - t0)
+				most = Math.max(most, cost)
 			}
 			const t0 = performance.now()
 			try {
