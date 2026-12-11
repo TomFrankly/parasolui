@@ -37,7 +37,7 @@
 	import * as Popover from '../popover'
 	import { picturePicker } from '../picture-picker/picker-code.svelte'
 	import BrowserWait from '../source-browser/browser-wait.svelte'
-	import { handOver } from '../source-browser/hand-over'
+	import { handOver, type WaitCaret } from '../source-browser/hand-over'
 	import PictureInfo from '../picture-info/picture-info.svelte'
 	import { lightbox } from '../../lightbox/attach'
 	import ParasolIcon from '../../icon.svelte'
@@ -115,9 +115,13 @@
 	let pickerContent = $state<HTMLElement | null>(null)
 	/** Typed in the placeholder before the picker arrived: handed to the picker's own search. */
 	let typed = $state('')
+	let caret = $state<WaitCaret | null>(null)
+	/** An input method composing in the wait's search: the picker takes over once the composition ends. */
+	let composing = $state(false)
+	const DrawnPicker = $derived(composing ? undefined : PicturePicker)
 	$effect(() => {
 		if (!picking) typed = ''
-		else if (PicturePicker) untrack((): void => void handOver(pickerContent, typed).then(() => (typed = '')))
+		else if (DrawnPicker) untrack((): void => void handOver(pickerContent, typed, caret).then(() => (typed = '')))
 		else picturePicker.preload()
 	})
 	let shown = $state.raw(untrack(() => (!pic || decodedPictures.has(pic.src) ? pic : (pictureOf(previous) ?? pic))))
@@ -550,7 +554,7 @@
 			data-testid="{testid}-picker"
 			onInteractOutside={(e) => (e.target as Element | null)?.closest?.('.media-lightbox') && e.preventDefault()}
 			onEscapeKeydown={(e) => document.querySelector('.media-lightbox.is-open') && e.preventDefault()}>
-			{#if PicturePicker}<PicturePicker
+			{#if DrawnPicker}<DrawnPicker
 				{sources}
 				{label}
 				chosen={pic?.src ?? null}
@@ -564,7 +568,7 @@
 						onupload(f)
 					})}
 				{onaddsource}
-				data-testid="{testid}-picker-body" />{:else}<BrowserWait code={picturePicker} bind:typed {label} data-testid="{testid}-picker-wait" />{/if}
+				data-testid="{testid}-picker-body" />{:else}<BrowserWait code={picturePicker} bind:typed bind:caret bind:composing {label} data-testid="{testid}-picker-wait" />{/if}
 		</Popover.Content>
 	</Popover.Root>
 {/if}

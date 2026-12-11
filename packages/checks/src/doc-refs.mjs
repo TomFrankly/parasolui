@@ -31,7 +31,7 @@ const OK_REACH = 3
 const EXTENSION = /\.[a-z][a-z0-9]{0,5}$/i
 
 /** Tracked files, as repo paths. */
-function tracked(root) {
+export function tracked(root) {
 	return execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\0').filter(Boolean)
 }
 
@@ -110,7 +110,7 @@ export function npmScripts(text) {
 }
 
 /** The text in each code mark on a line. */
-function codeSpans(line) {
+export function codeSpans(line) {
 	const out = []
 	for (const m of line.matchAll(/(`+)(?!`)(.+?)(?<!`)\1(?!`)/g)) out.push(m[2].trim())
 	return out

@@ -77,7 +77,7 @@
 		cover?: Snippet<[picture: Snippet]>
 		/** The cover box's height: 16:10 when left out, its content's own height (`'auto'`), or this many px. */
 		coverHeight?: number | 'auto'
-		/** The card is drawn as part of the selection: the primary ring and the selected tint. Sets `aria-selected` when the card has a `role`, unless the owner passes its own `aria-selected` (a card selected for the keys but drawn as the open one). */
+		/** The card is drawn as part of the selection: the primary ring and the selected tint. Sets `aria-selected` when the card has a `role`, unless the owner passes its own `aria-selected` (a card drawn as the one the keys are on without being selected: the open card). */
 		selected?: boolean
 		/** The card is the one that is open (in a side pane, say): a primary border and the calm open tint (`--parasol-opened-mix`, as an open row's); a selected card takes the stronger selected tint. */
 		current?: boolean
@@ -110,7 +110,7 @@
 	}
 
 	// aria-selected only means something on a role that can be selected (gridcell, option, row).
-	// An owner's own aria-selected wins: the views draw the open card as opened while it's still selected.
+	// An owner's own aria-selected wins: the views draw the open card as selected while it isn't.
 	const aria = $derived(rest.role ? { 'aria-selected': rest['aria-selected'] ?? selected } : {})
 </script>
 
@@ -160,11 +160,21 @@
 		border-color: color-mix(in oklab, var(--primary) 70%, var(--border));
 		background: color-mix(in oklab, var(--primary) var(--parasol-opened-mix, 5%), var(--card, var(--background)));
 	}
-	/* Selected: a tint and the primary ring, so it can't be mistaken for the open card (a border only). */
+	/* Selected: a tint and the primary ring, so it can't be mistaken for the open card (a border only).
+	   The ring's second pixel is inside the card, over its cover: a shadow outside it was cut off
+	   wherever a list scrolled the card flush against its edge, so one side drew thinner. */
 	.parasol-record-card[data-selected] {
 		border-color: var(--primary);
-		box-shadow: 0 0 0 1px var(--primary);
 		background: color-mix(in oklab, var(--primary) var(--parasol-selected-mix, 9%), var(--card, var(--background)));
+	}
+	.parasol-record-card[data-selected]::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+		border-radius: calc(var(--parasol-radius-part-rem-0-625) - 1px);
+		box-shadow: inset 0 0 0 1px var(--primary);
+		pointer-events: none;
 	}
 	/* focus-ok: a field typed in a selected card (its title, renamed in place) shows no ring of its
 	   own; the card's ring already marks where the focus is, and a second one nested in it read as two. */

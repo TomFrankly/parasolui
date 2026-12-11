@@ -167,9 +167,9 @@ export type FirstLoad = {
 
 export const FIRST_LOAD: Record<string, FirstLoad> = {
 	/** apps/bench/fixture, as CI runs it. */
-	'bench fixture': { firstRowsMs: 3000, keyAnsweredMs: 3000, jsKB: 450, cssKB: 60, styleMs: 110, dataKB: 6, longestTaskMs: 1000, laterReadyMs: 3500 },
+	'bench fixture': { firstRowsMs: 3000, keyAnsweredMs: 3000, jsKB: 437, cssKB: 60, styleMs: 110, dataKB: 6, longestTaskMs: 1000, laterReadyMs: 3500 },
 	/** The full dataset (BENCH_DATA_URL), measured on a laptop. */
-	'bench v1-draft': { firstRowsMs: 11_000, keyAnsweredMs: 11_000, jsKB: 450, cssKB: 60, styleMs: 110, dataKB: 9600, longestTaskMs: 800, laterReadyMs: 12_000 },
+	'bench v1-draft': { firstRowsMs: 11_000, keyAnsweredMs: 11_000, jsKB: 437, cssKB: 60, styleMs: 110, dataKB: 9600, longestTaskMs: 800, laterReadyMs: 12_000 },
 }
 
 /**

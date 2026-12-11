@@ -1375,10 +1375,13 @@ Anything else in the package is private and can move.
 - `type FloatingAlign`
 - `type FloatingPlacement`
 - `type FloatingSide`
+- `HOLD_MAX_MS`
 - `type KitHost`
+- `holdFirstContent`
 - `kitHost`
 - `resetKitHost`
 - `setKitHost`
+- `whenFirstContent`
 
 ## `@parasolui/ui/icon`
 
@@ -1388,8 +1391,10 @@ Anything else in the package is private and can move.
 ## `@parasolui/ui/list`
 
 - `type BoxSelectOptions`
+- `type EdgeFade`
 - `type GridKey`
 - `LIST_FADE_PX`
+- `type ListFadeOptions`
 - `type ListKey`
 - `type ListKeyEvent`
 - `type ListState`
@@ -1404,7 +1409,9 @@ Anything else in the package is private and can move.
 - `WINDOW_FROM`
 - `type Window`
 - `boxSelect`
+- `edgeFadeOptions`
 - `isTyping`
+- `listEdge`
 - `listFade`
 - `listKey`
 - `pageRows`

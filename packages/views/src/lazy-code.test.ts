@@ -1,7 +1,8 @@
 // What `import … from '@parasolui/views'` loads before anything is drawn: not the layouts, ProseMirror
 // (the page's editor, the rich text field), the date panel or chrono-node. Those load on first use
 // (layouts.ts, page/page-editor.ts, parts/CellEditor.svelte, the kit's dates.ts). This follows the
-// static imports from the barrel, as a bundler would, and fails when one of them comes back.
+// static imports from the barrel, as a bundler would, and fails when one of them comes back. The
+// same goes for the kit's ThemeMenu, whose picker loads when its button is pointed at or opened.
 import { describe, expect, it } from 'vitest'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
@@ -59,6 +60,20 @@ function reach(entry: string) {
 	walk(entry)
 	return { files: [...files].map((f) => relative(packages, f)), outside: [...outside] }
 }
+
+describe('ThemeMenu draws its button without the theme picker', () => {
+	const { files } = reach(join(packages, 'ui/src/components/theme-picker/theme-menu.svelte'))
+
+	it('follows the menu into its popover and the picker’s loader (the check itself works)', () => {
+		expect(files).toContain('ui/src/components/popover/index.ts')
+		expect(files).toContain('ui/src/components/theme-picker/picker-code.svelte.ts')
+	})
+
+	it('leaves out the picker, its gallery, swatches and Look settings', () => {
+		const picker = /^ui\/src\/components\/(theme-picker\/theme-(picker|swatch)|gallery-picker\/|tile-picker\/|look-tile\/|appearance-settings\/|select\/)/
+		expect(files.filter((f) => picker.test(f))).toEqual([])
+	})
+})
 
 describe('@parasolui/views loads its heavy parts on first use', () => {
 	const { files, outside } = reach(join(packages, 'views/src/index.ts'))

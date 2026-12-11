@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { LIST_FADE_PX, clippedEnds, listFade, listMask, revealRow } from './list-fade'
+import { LIST_FADE_PX, clippedEnds, edgeFadeOptions, listEdge, listFade, listMask, revealRow } from './list-fade'
 
 describe('clippedEnds', () => {
 	it('is clipped only on the sides with more rows', () => {
@@ -255,4 +255,98 @@ describe('listFade', () => {
 		stop()
 		el.remove()
 	})
+})
+
+describe('listFade options', () => {
+	it('edgeFadeOptions turns a container setting into listFade options', () => {
+		expect(edgeFadeOptions(true)).toEqual({ fade: true })
+		expect(edgeFadeOptions(false)).toEqual({ fade: false })
+		expect(edgeFadeOptions({ fade: false, gap: 8 })).toEqual({ fade: false, gap: 8 })
+	})
+
+	/** A list of 300px rows in a 400px scroller: a row's neighbors don't fit with it, so only the edge clearance decides where it lands. */
+	function tall() {
+		const el = document.createElement('div')
+		const rows: HTMLElement[] = []
+		for (let i = 0; i < 5; i++) {
+			const row = document.createElement('div')
+			row.setAttribute('role', 'option')
+			row.getBoundingClientRect = () => new DOMRect(0, i * 300 - el.scrollTop, 300, 300)
+			el.append(row)
+			rows.push(row)
+		}
+		let top = 0
+		Object.defineProperties(el, {
+			scrollHeight: { value: 1500 },
+			clientHeight: { value: 400 },
+			offsetHeight: { value: 400 },
+			scrollTop: { get: () => top, set: (v: number) => (top = v) },
+		})
+		el.getBoundingClientRect = () => new DOMRect(0, 0, 300, 400)
+		document.body.append(el)
+		return { el, rows }
+	}
+
+	it('fades by default, and with fade off sets no mask or fade marks on a clipped list', () => {
+		for (const [options, fades] of [[undefined, true], [{ fade: false }, false]] as const) {
+			const ro = fakeResizeObserver()
+			const { el } = counted(1000, 100)
+			const stop = listFade(options)(el) as () => void
+			ro.fire()
+			el.scrollTop = 400
+			el.dispatchEvent(new Event('scroll'))
+			expect(el.hasAttribute('data-fade-top'), JSON.stringify(options)).toBe(fades)
+			expect(el.hasAttribute('data-fade-bottom')).toBe(fades)
+			expect(el.style.maskImage !== '').toBe(fades)
+			stop()
+			el.remove()
+			ro.restore()
+		}
+	})
+
+	it('insets the scroller by its gap, in px or a CSS length, and takes it away when detached', () => {
+		const el = document.createElement('div')
+		document.body.append(el)
+		const stop = listFade({ fade: false, gap: 6 })(el) as () => void
+		expect(el.style.marginBlock).toBe('6px')
+		stop()
+		expect(el.style.marginBlock).toBe('')
+		const again = listFade({ gap: 'var(--parasol-space-1-5)' })(el) as () => void
+		expect(el.style.marginBlock).toBe('var(--parasol-space-1-5)')
+		again()
+		expect(el.style.marginBlock).toBe('')
+		el.remove()
+	})
+
+	it("listEdge is the fade's height while fading, the gap without a fade, and the fade's height for a list without listFade", () => {
+		const el = document.createElement('div')
+		expect(listEdge(el)).toBe(LIST_FADE_PX)
+		expect(listEdge(null)).toBe(LIST_FADE_PX)
+		const fading = listFade({ gap: 6 })(el) as () => void
+		expect(listEdge(el)).toBe(LIST_FADE_PX)
+		fading()
+		const flat = listFade({ fade: false, gap: 6 })(el) as () => void
+		expect(listEdge(el)).toBe(6)
+		flat()
+		const bare = listFade({ fade: false })(el) as () => void
+		expect(listEdge(el)).toBe(0)
+		bare()
+		expect(listEdge(el)).toBe(LIST_FADE_PX)
+	})
+
+	// A row 600..900 moving down in a 400px list: it lands with the clearance under it.
+	for (const [what, options, scrollTop] of [
+		['the fade', undefined, 900 + LIST_FADE_PX - 400],
+		['the gap, with the fade off', { fade: false, gap: 6 }, 900 + 6 - 400],
+		['nothing, with the fade off and no gap', { fade: false }, 900 - 400],
+	] as const) {
+		it(`revealRow keeps a picked row clear of ${what}`, () => {
+			const { el, rows } = tall()
+			const stop = listFade(options)(el) as () => void
+			revealRow(el, rows[2])
+			expect(el.scrollTop).toBe(scrollTop)
+			stop()
+			el.remove()
+		})
+	}
 })

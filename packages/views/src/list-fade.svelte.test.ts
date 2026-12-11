@@ -1,8 +1,10 @@
-// The List, Gallery and Board scrollers fade their clipped ends (@parasolui/ui's listFade), like
-// the kit's own lists. jsdom doesn't lay out, so each test gives the scroller a height to scroll.
+// The List, Gallery and Board scrollers fade their clipped ends (@parasolui/ui's listFade) only when
+// the app turns it on (ViewHost's edgeFade): on a wide surface a fade distracts more than it helps.
+// jsdom doesn't lay out, so each test gives the scroller a height to scroll.
 import '@testing-library/jest-dom/vitest'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte'
+import { LIST_FADE_PX, listEdge, type EdgeFade } from '@parasolui/ui/list'
 import ViewHost from './ViewHost.svelte'
 import { MemorySource } from './sources/memory.svelte'
 import { makeView, type Field } from './core'
@@ -19,11 +21,11 @@ const FIELDS: Field[] = [
 ]
 const ROWS = Array.from({ length: 6 }, (_, i) => ({ id: `r${i}`, values: { name: `Row ${i}`, status: 'todo' } }))
 
-function host(kind: 'list' | 'gallery' | 'board') {
+function host(kind: 'list' | 'gallery' | 'board', edgeFade?: EdgeFade) {
 	const s = new MemorySource(structuredClone(FIELDS), structuredClone(ROWS))
 	const view = $state(makeView(s.fields, { kind }))
 	if (kind === 'board') view.group = { field: 'status', collapsed: [] }
-	render(ViewHost, { source: s, view })
+	render(ViewHost, { source: s, view, ...(edgeFade === undefined ? {} : { edgeFade }) })
 }
 
 /** Makes `el` 100px tall with 1000px of rows, scrolled to `top`, and tells it it scrolled. */
@@ -41,8 +43,21 @@ describe('views fade their clipped ends', () => {
 		board: () => document.querySelector<HTMLElement>('.dv-cards')!,
 	}
 	for (const [kind, scroller] of Object.entries(scrollers) as [keyof typeof scrollers, () => HTMLElement][]) {
-		it(`${kind}: the bottom fades at the top, both in the middle, the top at the end`, async () => {
+		it(`${kind}: no fade by default, and a picked row keeps no clearance from the edge`, async () => {
 			host(kind)
+			const el = scroller()
+			for (const top of [0, 400, 900]) {
+				await scrollTo(el, top)
+				expect(el).not.toHaveAttribute('data-fade-top')
+				expect(el).not.toHaveAttribute('data-fade-bottom')
+				expect(el.style.maskImage).toBe('')
+			}
+			expect(listEdge(el)).toBe(0)
+		})
+
+		it(`${kind} with edgeFade: the bottom fades at the top, both in the middle, the top at the end`, async () => {
+			host(kind, true)
+			expect(listEdge(scroller())).toBe(LIST_FADE_PX)
 			const el = scroller()
 			await scrollTo(el, 0)
 			expect(el).toHaveAttribute('data-fade-bottom')
@@ -53,6 +68,16 @@ describe('views fade their clipped ends', () => {
 			await scrollTo(el, 900)
 			expect(el).toHaveAttribute('data-fade-top')
 			expect(el).not.toHaveAttribute('data-fade-bottom')
+		})
+
+		it(`${kind} with edgeFade { fade, gap }: the gap insets the scroller and is the picked row's clearance`, async () => {
+			host(kind, { fade: false, gap: 12 })
+			const el = scroller()
+			expect(el.style.marginBlock).toBe('12px')
+			expect(listEdge(el)).toBe(12)
+			await scrollTo(el, 400)
+			expect(el).not.toHaveAttribute('data-fade-top')
+			expect(el.style.maskImage).toBe('')
 		})
 	}
 })

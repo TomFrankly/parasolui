@@ -19,7 +19,7 @@
 	import { untrack } from 'svelte'
 	import { picker } from './picker-code.svelte'
 	import BrowserWait from '../source-browser/browser-wait.svelte'
-	import { handOver } from '../source-browser/hand-over'
+	import { handOver, type WaitCaret } from '../source-browser/hand-over'
 	import Icon from './icon.svelte'
 	import { shellTooltip } from '../../desktop/shellTooltip.svelte'
 	import { iconOf, sameIcon, type IconLike, type IconValue } from '../../icon-value/value'
@@ -73,9 +73,13 @@
 	let content = $state<HTMLElement | null>(null)
 	/** Typed in the placeholder before the picker arrived: handed to the picker's own search. */
 	let typed = $state('')
+	let caret = $state<WaitCaret | null>(null)
+	/** An input method composing in the wait's search: the picker takes over once the composition ends. */
+	let composing = $state(false)
+	const Drawn = $derived(composing ? undefined : Picker)
 	$effect(() => {
 		if (!open) typed = ''
-		else if (Picker) untrack((): void => void handOver(content, typed).then(() => (typed = '')))
+		else if (Drawn) untrack((): void => void handOver(content, typed, caret).then(() => (typed = '')))
 	})
 	function pick(next: IconValue) {
 		// The same icon again is Colour recolouring it: the picker stays open for another try.
@@ -133,7 +137,7 @@
 			aria-label="Change the {label.toLowerCase()}"
 			bind:ref={content}
 			data-testid="{testid}-picker">
-			{#if Picker}<Picker {sources} value={icon} {label} onpick={pick} onremove={remove} {onupload} />{:else}<BrowserWait code={picker} bind:typed {label} data-testid="{testid}-picker-wait" />{/if}
+			{#if Drawn}<Drawn {sources} value={icon} {label} onpick={pick} onremove={remove} {onupload} />{:else}<BrowserWait code={picker} bind:typed bind:caret bind:composing {label} data-testid="{testid}-picker-wait" />{/if}
 		</Popover.Content>
 	</Popover.Root>
 {:else}
