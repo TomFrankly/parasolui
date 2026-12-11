@@ -1,6 +1,6 @@
 <!-- ColorPicker: any color as hex. Click a color to open its picker; drag in the field or the hue bar, or type a code. -->
 <!-- palette-data: the example's caption and accent colors -->
-<script module>
+<script module lang="ts">
 	export const also = ['part:parsehex']
 </script>
 

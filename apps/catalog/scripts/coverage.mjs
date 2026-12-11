@@ -21,7 +21,7 @@
  *
  * Parts are read from COMPONENTS.md itself (not the generated catalog data), so a part added
  * there is checked straight away, before `npm run data`. An exemption names the part, the kind
- * and a reason (`todo` until someone writes the test), and a task when one exists. An exemption
+ * and a reason; a `todo` one (no test yet) names its issue as `task`. An exemption
  * for something the part now has fails too: remove it in the change that adds the coverage.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
@@ -104,6 +104,8 @@ export function gate(root = repo) {
 	for (const k of known) {
 		if (!KINDS.includes(k.kind)) problems.push(`${k.part}: exemption for an unknown kind "${k.kind}" (kinds: ${KINDS.join(', ')})`)
 		if (!k.reason) problems.push(`${k.part} ${k.kind}: exemption without a reason (write one, or "todo")`)
+		if (k.reason === 'todo' && !k.task) problems.push(`${k.part} ${k.kind}: a "todo" exemption names the issue that will add the test, as "task": "#<number>"`)
+		if (k.task && !/^#\d+$/.test(k.task)) problems.push(`${k.part} ${k.kind}: task "${k.task}" isn't an issue number ("#<number>")`)
 		const row = rows.find((r) => r.id === k.part)
 		if (!row) problems.push(`${k.part} ${k.kind}: exemption for a part that is no longer in COMPONENTS.md; remove it from ${KNOWN}`)
 		else if (row.has[k.kind]) problems.push(`${k.part} ${k.kind}: has it now (${row.has[k.kind]}); remove its exemption from ${KNOWN}`)
