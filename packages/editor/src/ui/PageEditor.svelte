@@ -46,6 +46,12 @@
   In a page shell (PageShell) the editor is the body under the page's title: the keys go between
   them (ui/title-flow.ts). The title stays the host's; it is never part of the document.
 
+  In a scroll of your own (no PageShell), give that scroll `scrollbar-gutter: stable both-edges`,
+  as PageShell's has: the scrollbar's room is kept on both sides, so a centered column stays in the
+  middle with classic scrollbars, and the page doesn't move sideways when it starts to scroll. To
+  lay something over the scroll that stops short of its scrollbar, `endGutter(scroller)`
+  (@parasolui/ui/scroll-area) is the scrollbar's side only.
+
   Moved to ui/ in the restructure and split: the format bar (FormatBar.svelte), the
   `/` and `@` menus (SlashMenu.svelte) and the block menu (BlockMenu.svelte), then the
   right-click menu (EditorMenu.svelte) and the Paste as menu after a pasted address (UrlPasteMenu.svelte). Extensions' own UI

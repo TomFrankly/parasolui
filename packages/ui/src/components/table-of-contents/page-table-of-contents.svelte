@@ -20,6 +20,7 @@
 	import TableOfContents from './table-of-contents.svelte'
 	import { currentHeading, focusHeading, headingElements, pageHeadings, sameHeadings, TOC_HEADINGS, type TocHeading } from './toc'
 	import { scrollToSettled } from './settle-scroll'
+	import { endGutter } from '../scroll-area/end-gutter'
 
 	let {
 		root,
@@ -126,7 +127,7 @@
 	function measure() {
 		if (!root) return
 		const box = scroller ?? document.documentElement
-		scrollbar = scroller ? scroller.offsetWidth - scroller.clientWidth : 0
+		scrollbar = scroller ? endGutter(scroller) : 0
 		const area = box.getBoundingClientRect()
 		const page = root.getBoundingClientRect()
 		const style = getComputedStyle(root)

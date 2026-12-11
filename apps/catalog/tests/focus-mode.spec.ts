@@ -121,3 +121,29 @@ test('under reduced motion the bar goes at once', async ({ page }) => {
 	for (const top of enter.tops) expect(Math.abs(top - enter.tops[0])).toBeLessThan(1)
 	await expect(shell).toHaveAttribute('data-focus-hidden', '')
 })
+
+test('the page sits centered in its pane, with the scrollbar’s room kept on both sides', async ({ page }) => {
+	const shell = await open(page)
+	const scroll = shell.locator('.dv-scroll')
+	/** The column's (or the sheet's) distances to the pane's left and right edges, and the scrollbar's room. */
+	const sides = () =>
+		scroll.evaluate((el) => {
+			const pane = el.getBoundingClientRect()
+			const col = el.querySelector('.dv-inner')!.getBoundingClientRect()
+			return { left: col.left - pane.left, right: pane.right - col.right, bars: el.offsetWidth - el.clientWidth, scrolls: el.scrollHeight > el.clientHeight }
+		})
+	const paper = page.getByRole('switch', { name: 'Paper mode' })
+	for (const tall of [false, true]) {
+		// A pane tall enough that the page doesn't scroll, then the usual one that does.
+		await page.getByTestId('focus-demo').evaluate((el, tall) => (el.style.height = tall ? '4000px' : ''), tall)
+		for (const on of [false, true]) {
+			if ((await paper.getAttribute('aria-checked')) !== String(on)) await paper.click()
+			await expect(shell.locator('.dv-inner[data-parasol-paper-sheet]')).toHaveCount(on ? 1 : 0)
+			const s = await sides()
+			expect(s.scrolls).toBe(!tall)
+			// Classic scrollbars here (the kit styles them), so there is room to keep.
+			expect(s.bars).toBeGreaterThan(0)
+			expect(Math.abs(s.left - s.right)).toBeLessThanOrEqual(1)
+		}
+	}
+})

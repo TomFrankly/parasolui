@@ -5,7 +5,8 @@
   top, the page's column with Add icon and Add cover, the icon (`icon`, over the cover's bottom edge
   as Notion's) and the title typed in place, and whatever the host puts under the title (`children`: properties,
   the editor, sub-pages). Only that body differs between pages; the shell is shared so they never
-  drift apart.
+  drift apart. The scroll keeps the scrollbar's room on both sides (`scrollbar-gutter: stable both-edges`),
+  so the column and Paper mode's sheet sit centered in the pane with classic scrollbars.
 
   The cover is the kit's Cover: pointing at it shows Change and Reposition (its focal point and
   zoom), with `oncoverheight` its height choices and drag edge, and a page with no cover offers
@@ -503,8 +504,9 @@
 		flex-direction: column;
 		overflow: auto;
 		/* The scrollbar's room is kept while the bar is away (flourish 136): switching to a page that
-		   scrolls, or one whose text arrives a moment later, doesn't move the page sideways. */
-		scrollbar-gutter: stable;
+		   scrolls, or one whose text arrives a moment later, doesn't move the page sideways. The same
+		   room on both sides, so the column and Paper mode's sheet sit centered in the pane. */
+		scrollbar-gutter: stable both-edges;
 		container-type: size;
 		/* What's under the properties is swapped whole (a host's tabs): the browser's scroll anchoring
 		   would chase a node that's gone and move the page, and the tabs with it (rule 93). */
