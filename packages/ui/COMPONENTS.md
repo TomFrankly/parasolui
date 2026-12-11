@@ -350,7 +350,7 @@ One pane for an LLM chat (`follow="question"`) or people chatting (`follow="end"
 | `Switch` | `@parasolui/ui/switch` | An on / off setting. |
 | `RadioGroup`, `RadioGroupItem` | `@parasolui/ui/radio-group` | One of a few options, all visible. |
 | `Select` | `@parasolui/ui/select` | One of many options in a menu (`* as Select`). An item's `description` is a muted second line under its label: what the option does, or why a disabled one can't be chosen now (a disabled item's label dims, its description stays readable). |
-| `Combobox`, `nextComboboxIndex`, `typeaheadIndex` | `@parasolui/ui/combobox` | A select you can type into. |
+| `Combobox`, `nextComboboxIndex`, `typeaheadIndex` | `@parasolui/ui/combobox` | A select you can type into. `onHighlight` reports the highlighted row and whether the keys, the pointer or the list moved it (to try a row before it’s picked); `onListEnd` asks for more rows near the end. |
 | `Slider` | `@parasolui/ui/slider` | A value on a track, or a range with two thumbs (`type="multiple"`, `thumbLabels`) that stop at each other. `log` for ranges such as 0.01–10. Drags with Shift for round values and Cmd/Ctrl for a quarter of the speed; Shift+arrows and Page Up/Down take ten steps. |
 | `NumberField` | `@parasolui/ui/number-field` | A number in a SettingRow: type it, step it with Up/Down, or drag its unit (Shift round values, Cmd/Ctrl fine, `log`); double-click the unit for `reset`. |
 | `NumberRange` | `@parasolui/ui/number-field` | A min–max pair as two NumberFields that never pass each other ("Spawn delay 1 – 3 s"). |

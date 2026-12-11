@@ -27,7 +27,7 @@
 	import { announce } from '@parasolui/ui/a11y';
 	import { isMacOs, matchesShortcut } from '@parasolui/ui/shortcut-keys';
 	import StylePanel from './StylePanel.svelte';
-	import { declaredProps, hasText, renderedFamily, rgbToHex } from './computed';
+	import { autoMargin, declaredProps, hasText, renderedFamily, rgbToHex } from './computed';
 	import { GROUPED, defOf, withChange, type Styling } from './style-props';
 	import { describe, sourceOf, type Source } from './source';
 	import { KIND_LABEL, fieldsOf, hasCopy, isCopyText, isOwnUi, quoteOf, readField, setAttr, textField, tipOf, writeField, type Field } from './fields';
@@ -60,6 +60,8 @@
 	const DUPLICATE_KEYS = isMacOs() ? ['⌘', 'D'] : ['Ctrl', 'D'];
 	const PANEL_W = 340;
 	const EDGE = 8;
+	/** The Style panel's own cap, below the window's height less its margins. */
+	const STYLE_MAX_H = 900;
 
 	const live = keepEdits(() => markup.marks);
 
@@ -392,6 +394,8 @@
 	/** A property's value on the part as the browser draws it; a color as hex, no fill as `transparent`. */
 	function computedOf(el: Element, prop: string) {
 		const now = getComputedStyle(el).getPropertyValue(prop).trim();
+		// An auto margin computes to the room it takes: show it as the page has it.
+		if (autoMargin(el, prop)) return 'auto';
 		// A list of colors (a border's four sides) stays as it is.
 		if (defOf(prop).kind !== 'color' || /\)\s+\S/.test(now)) return now;
 		return /^rgba\([^)]*,\s*0\)$|^transparent$/.test(now) ? 'transparent' : rgbToHex(now);
@@ -863,7 +867,7 @@
 	 * (right, left, below, above), inside the window and clear of the toolbar. With room on no side
 	 * it takes the roomiest.
 	 */
-	function place(box: Box, w: number, h: number) {
+	function place(box: Box, w: number, h: number, cap = Infinity) {
 		const GAP = 20;
 		// The toolbar takes a strip off the top or bottom of the window, whichever it's nearer.
 		let top0 = EDGE;
@@ -873,7 +877,7 @@
 			if (tb.top + tb.height / 2 > vh / 2) bottom0 = Math.min(bottom0, tb.top - EDGE);
 			else top0 = Math.max(top0, tb.bottom + EDGE);
 		}
-		const maxH = bottom0 - top0;
+		const maxH = Math.min(bottom0 - top0, cap);
 		h = Math.min(h, maxH);
 		const right = box.left + box.width + GAP;
 		const bottom = box.top + box.height + GAP;
@@ -1257,7 +1261,7 @@
 		{host}
 		{styling}
 		changed={!!styleMarkOf(styling.el, styling.source)}
-		style={styleAt ? `left: ${styleAt.x}px; top: ${styleAt.y}px; width: ${width}px; max-height: ${vh - styleAt.y - EDGE}px` : place(styleAnchor ?? box, width, stylePanelH || 480)}
+		style={styleAt ? `left: ${styleAt.x}px; top: ${styleAt.y}px; width: ${width}px; max-height: ${Math.min(vh - styleAt.y - EDGE, STYLE_MAX_H)}px` : place(styleAnchor ?? box, width, stylePanelH || 480, STYLE_MAX_H)}
 		bind:height={stylePanelH}
 		{setStyle}
 		resetAll={resetStyle}

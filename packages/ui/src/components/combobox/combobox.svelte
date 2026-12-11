@@ -70,6 +70,8 @@
 		top,
 		footer,
 		onOpenChange,
+		onHighlight,
+		onListEnd,
 	}: {
 		open?: boolean;
 		/** The search text (bind it to filter `items` yourself). */
@@ -110,6 +112,13 @@
 		/** Below the list, inside the surface (e.g. a create row the caller handles). */
 		footer?: Snippet;
 		onOpenChange?: (open: boolean) => void;
+		/**
+		 * The highlighted row changed: `how` says whether the keys moved it, the pointer did, or the
+		 * list did (it opened, or its rows or search changed). For trying a row before it's picked.
+		 */
+		onHighlight?: (item: T | null, how: "keys" | "pointer" | "list") => void;
+		/** The list was scrolled (or the keys moved) near its end: for loading more rows. */
+		onListEnd?: () => void;
 	} & MenuWidthProps = $props();
 	// Inside a DesktopShell, flip and shift against the shell, not only the window.
 	const shellBoundary = popupBoundary();
@@ -119,6 +128,17 @@
 	const optionId = (index: number) => `${uid}-opt-${index}`;
 
 	let highlighted = $state(-1);
+
+	function highlight(index: number, how: "keys" | "pointer" | "list") {
+		if (index === highlighted && how !== "list") return;
+		highlighted = index;
+		onHighlight?.(index >= 0 ? (items[index] ?? null) : null, how);
+		if (how === "keys" && index >= items.length - 5) onListEnd?.();
+	}
+
+	function onListScroll() {
+		if (listEl && listEl.scrollTop + listEl.clientHeight > listEl.scrollHeight - 200) onListEnd?.();
+	}
 	let listEl: HTMLElement | null = $state(null);
 	let inputEl: HTMLInputElement | null = $state(null);
 	let typeahead = "";
@@ -168,7 +188,7 @@
 		const rows = items.map(key).join("\u0001") + "\u0002" + query.trim();
 		if (rows === shownRows) return;
 		shownRows = rows;
-		highlighted = firstHighlight();
+		highlight(firstHighlight(), "list");
 		void tick().then(scrollToHighlighted);
 	});
 
@@ -204,7 +224,7 @@
 	}
 
 	function move(delta: number) {
-		highlighted = nextComboboxIndex(items.length, highlighted, delta, selectable);
+		highlight(nextComboboxIndex(items.length, highlighted, delta, selectable), "keys");
 		void tick().then(scrollToHighlighted);
 	}
 
@@ -234,10 +254,12 @@
 				// In the search field Home/End move the caret.
 				if (event.currentTarget === inputEl) return;
 				event.preventDefault();
-				highlighted =
+				highlight(
 					event.key === "Home" ?
 						nextComboboxIndex(items.length, -1, 1, selectable)
-					:	nextComboboxIndex(items.length, items.length, -1, selectable);
+					:	nextComboboxIndex(items.length, items.length, -1, selectable),
+					"keys"
+				);
 				void tick().then(scrollToHighlighted);
 				return;
 			case "Enter":
@@ -259,7 +281,7 @@
 		const page = listKeyMove(event);
 		if (page === "pageUp" || page === "pageDown") {
 			event.preventDefault();
-			highlighted = moveIndex(highlighted, page, items.length, { isSelectable: selectable });
+			highlight(moveIndex(highlighted, page, items.length, { isSelectable: selectable }), "keys");
 			void tick().then(scrollToHighlighted);
 			return;
 		}
@@ -270,7 +292,7 @@
 			typeaheadTimer = setTimeout(() => (typeahead = ""), 700);
 			const found = typeaheadIndex(items.map(label), typeahead, highlighted, selectable);
 			if (found >= 0) {
-				highlighted = found;
+				highlight(found, "keys");
 				void tick().then(scrollToHighlighted);
 			}
 		}
@@ -396,6 +418,7 @@
 				tabindex={search ? -1 : 0}
 				class={cn(menuScrollClass, "max-h-(--parasol-menu-max-height) outline-none")}
 				onkeydown={onKeydown}
+				onscroll={onListScroll}
 				{@attach pointerIntent()}
 				{@attach searchScrollsToTop(query)}
 				{@attach listFade()}
@@ -418,7 +441,7 @@
 						data-selected={isSelected ? "" : undefined}
 						class={cn(menuItemClass, menuOptionTextClass, menuIndicatorPadClass)}
 						onpointermove={() => {
-							if (selectable(index)) highlighted = index;
+							if (selectable(index)) highlight(index, "pointer");
 						}}
 						onpointerdown={(event) => event.preventDefault()}
 						onclick={() => choose(index)}

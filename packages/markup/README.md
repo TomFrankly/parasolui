@@ -21,6 +21,11 @@ import { markup } from '@parasolui/markup/vite'
 export default defineConfig({ plugins: [svelte(), tailwindcss(), parasol(), markup()] })
 ```
 
+```css
+/* the app's stylesheet, after the kit's */
+@import '@parasolui/markup/styles/markup.css';
+```
+
 ```svelte
 <!-- the app's root -->
 <script lang="ts">
