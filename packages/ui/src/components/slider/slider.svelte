@@ -51,7 +51,7 @@
 	//   are its neighbours (the APG's multi-thumb slider), so Home and End go where they say.
 	// - Arrows step, Shift+arrow and Page Up/Down take ten steps, Home and End go to the ends.
 	// - A drag is relative to where it started: Shift lands on round values, Cmd/Ctrl goes at a
-	//   quarter of the speed (@parasolui/ui/scrub), and pressing either mid-drag never makes it jump.
+	//   quarter of the speed (@parasolui/ui/pointer), and pressing either mid-drag never makes it jump.
 	// - `log` puts the track on a log scale; Bits UI then runs on shares of the track.
 
 	// A list of steps (Bits UI's custom steps) keeps Bits UI's own keys and drag.

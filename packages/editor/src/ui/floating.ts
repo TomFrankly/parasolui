@@ -10,7 +10,7 @@ import { fixedFrameOf, markPaperMenu, toFixedFrame } from '@parasolui/ui/overlay
 /**
  * Draws a floating menu at the shell's root (the `.parasol-desktop` around `near`), so no pane clips it.
  * On a paper sheet that asks for paper menus (`data-parasol-paper-menus="paper"`), the menu is marked
- * to take the paper's look (@parasolui/ui/paper-menus).
+ * to take the paper's look (@parasolui/ui/overlay).
  */
 export function floating(node: HTMLElement, near: HTMLElement) {
 	floatingHost(near).append(node)

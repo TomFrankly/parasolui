@@ -149,9 +149,9 @@
     - button "Settings"
     - button "More"
   - grid "List":
-    - row "New 1 0 1 2 3 4 5 6 7 8 9 7 0 1 2 3 4 5 6 7 8 9 items New in New More for New":
-      - gridcell "New 1 0 1 2 3 4 5 6 7 8 9 7 0 1 2 3 4 5 6 7 8 9 items New in New More for New":
-        - button "New 1 0 1 2 3 4 5 6 7 8 9 7 0 1 2 3 4 5 6 7 8 9 items" [expanded]
+    - row "New 17 items New in New More for New":
+      - gridcell "New 17 items New in New More for New":
+        - button "New 17 items" [expanded]
         - button "New in New"
         - button "More for New"
     - rowgroup:
@@ -167,9 +167,9 @@
       - row "New":
         - gridcell "New":
           - button "New"
-    - row "Packed 1 0 1 2 3 4 5 6 7 8 9 7 0 1 2 3 4 5 6 7 8 9 items New in Packed More for Packed":
-      - gridcell "Packed 1 0 1 2 3 4 5 6 7 8 9 7 0 1 2 3 4 5 6 7 8 9 items New in Packed More for Packed":
-        - button "Packed 1 0 1 2 3 4 5 6 7 8 9 7 0 1 2 3 4 5 6 7 8 9 items" [expanded]
+    - row "Packed 17 items New in Packed More for Packed":
+      - gridcell "Packed 17 items New in Packed More for Packed":
+        - button "Packed 17 items" [expanded]
         - button "New in Packed"
         - button "More for Packed"
     - rowgroup:
@@ -185,9 +185,9 @@
       - row "New":
         - gridcell "New":
           - button "New"
-    - row "Sent 2 0 1 2 3 4 5 6 7 8 9 6 0 1 2 3 4 5 6 7 8 9 items New in Sent More for Sent":
-      - gridcell "Sent 2 0 1 2 3 4 5 6 7 8 9 6 0 1 2 3 4 5 6 7 8 9 items New in Sent More for Sent":
-        - button "Sent 2 0 1 2 3 4 5 6 7 8 9 6 0 1 2 3 4 5 6 7 8 9 items" [expanded]
+    - row "Sent 26 items New in Sent More for Sent":
+      - gridcell "Sent 26 items New in Sent More for Sent":
+        - button "Sent 26 items" [expanded]
         - button "New in Sent"
         - button "More for Sent"
     - rowgroup:

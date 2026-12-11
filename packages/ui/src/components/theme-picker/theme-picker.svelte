@@ -13,7 +13,7 @@
   Open it from a control labelled "Theme", never the current theme's name (rule 84), in a Popover
   with a height: ThemeMenu (@parasolui/ui/theme-picker) is that button and popover, ready made.
 
-    <ThemePicker {theme} />          // theme = createTheme({ key: 'my-app:theme' }) (@parasolui/ui/theme.svelte)
+    <ThemePicker {theme} />          // theme = createTheme({ key: 'my-app:theme' }) (@parasolui/ui/theme)
     <ThemePicker {theme} {look} bind:page />
 -->
 <script lang="ts" module>

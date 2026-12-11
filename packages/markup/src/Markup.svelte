@@ -16,7 +16,7 @@
   Duplicate (⌘D, or its button in Inspect and Style) puts a copy of the picked part right after it,
   its words selected to type over: a new element for the source, a mark of its own.
   While a tool is on, clicks pick instead of reaching the app; hold Option (Alt) to use the app, or
-  press Esc to put the tool down. Copy for Claude puts every mark on the clipboard as one note.
+  press Esc to put the tool down. Copy Prompt puts every mark on the clipboard as one prompt.
 -->
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
@@ -31,7 +31,9 @@
 	import { GROUPED, defOf, withChange, type Styling } from './style-props';
 	import { describe, sourceOf, type Source } from './source';
 	import { KIND_LABEL, fieldsOf, hasCopy, isCopyText, isOwnUi, quoteOf, readField, setAttr, textField, tipOf, writeField, type Field } from './fields';
-	import { copyText as copyWords, keepEdits } from './live';
+	import { copyText as copyWords, copyWordsNode, keepEdits, markBlank } from './live';
+	import { insertLine, type InsertLine } from '@parasolui/ui/drag';
+	import { edgeAt, type InsertEdge } from './insert-edge';
 	import { layoutTips } from './tip-layout';
 	import { markKind, report, summary } from './report';
 	import { COPY_ATTR, followMarkup, markup, markupConfig, newId, saveMarkup, sendSettings, setMarkup, withoutMark, type Mark, type SentMark, type Tool } from './state.svelte';
@@ -114,6 +116,9 @@
 
 	// Note tool: the note being written, new or one already pinned.
 	let noting = $state<{ el: Element | null; id: string | null; text: string; box: Box; tip?: string; pick?: Pick; shot?: Promise<Blob | null>; shotUrl?: string; inner?: Element[] } | null>(null);
+	/** The Note and Inspect panels' drawn heights, so they're placed by their real size as their fields grow. */
+	let notePanelH = $state(0);
+	let inspectPanelH = $state(0);
 
 	// Tips tool: the tooltip being written, an existing one or a new one.
 	let tipEdit = $state<{ el: Element; attr: string; from: string; value: string; start: string; markId: string | null } | null>(null);
@@ -273,7 +278,10 @@
 	function typeInCopy(node: Text, value: string, mark: Mark) {
 		writeField({ node }, value);
 		const copy = live.copyOf(mark.id);
-		if (copy) mark.to = copyWords(copy);
+		if (copy) {
+			mark.to = copyWords(copy);
+			markBlank(copy);
+		}
 	}
 
 	/** The part the words being typed sit in: the nearest one that isn't inline (a paragraph, an item). */
@@ -292,8 +300,11 @@
 		return null;
 	}
 
-	/** Puts a copy of `target` right after it, its words selected to type over. */
-	function duplicate(target: Element): void {
+	/**
+	 * Puts a copy of `target` right after it, its words selected to type over. `blank`: an empty
+	 * copy to type into (the insert line's); `before`: it goes right before `target` instead.
+	 */
+	function duplicate(target: Element, { blank = false, before = false } = {}): void {
 		closeAll();
 		// A part inside a copy: the copy is what's duplicated, and the new one goes after it.
 		const root = target.closest(`[${COPY_ATTR}]`);
@@ -305,18 +316,21 @@
 			id: newId(),
 			kind: 'duplicate',
 			from: text,
-			to: text,
+			to: blank ? '' : text,
 			element: source?.element ?? describe(el),
 			at: source ? source.at : (s?.at ?? null),
 			usedFrom: source ? [...source.usedFrom] : (s?.usedFrom ?? []),
 			quote: source ? source.quote : text.slice(0, 40),
 			...(source ? { after: source.id } : {}),
+			...(before ? { before: true } : {}),
 			...(source?.pick ? { pick: $state.snapshot(source.pick) } : source ? {} : { pick: pickOf(el) }),
 			created: new Date().toISOString()
 		};
 		const copy = live.copy(mark, el);
 		markup.marks.push(mark);
-		say('Duplicated');
+		say(blank ? (before ? 'Added a part above' : 'Added a part below') : 'Duplicated');
+		const words = blank ? copyWordsNode(copy) : null;
+		if (words) return void startEdit(words, true);
 		const walker = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
 		for (let t = walker.nextNode(); t; t = walker.nextNode()) if (isCopyText(t)) return void startEdit(t, true);
 		inspect(copy);
@@ -329,11 +343,18 @@
 		return [`font: ${cs.font}`, `letter-spacing: ${cs.letterSpacing}`, `text-transform: ${cs.textTransform}`, `text-align: ${cs.textAlign === 'center' ? 'center' : 'left'}`].join('; ');
 	}
 
+	/** Where the words being typed are; an empty copy's are where its block is. */
+	function wordsBox(node: Text): Box {
+		const r = textRect(node);
+		if (r.width || r.height) return boxOf(r);
+		return boxOf((blockOf(node) ?? node.parentElement ?? document.body).getBoundingClientRect());
+	}
+
 	async function startEdit(node: Text, fresh = false) {
 		const field = textField(node);
 		const now = field.value;
 		const copyId = copyMarkOf(node)?.id;
-		editing = { field, value: now, start: now, from: copyId ? now : (markFor(field, now)?.from ?? now), box: boxOf(textRect(node)), style: editorStyle(node), copyId, fresh: !!copyId && fresh };
+		editing = { field, value: now, start: now, from: copyId ? now : (markFor(field, now)?.from ?? now), box: wordsBox(node), style: editorStyle(node), copyId, fresh: !!copyId && fresh };
 		await tick();
 		editor?.focus();
 		editor?.select();
@@ -345,16 +366,68 @@
 		const copyMark = editing.copyId ? markup.marks.find((m) => m.id === editing!.copyId) : undefined;
 		if (copyMark) typeInCopy(editing.field.node as Text, value.trim() ? value : editing.start, copyMark);
 		else setField(editing.field, editing.from, value.trim() ? value : editing.from);
-		editing.box = boxOf(textRect(editing.field.node as Text));
+		editing.box = wordsBox(editing.field.node as Text);
 	}
 
 	function endEdit(keep: boolean) {
 		if (!editing) return;
-		const { copyId, fresh, field, from, start } = editing;
-		if (!keep && copyId && fresh) removeMark(copyId);
+		const { copyId, fresh, field, from, start, value } = editing;
+		// A new copy goes again on Esc, and a blank one (the insert line's) when nothing was typed in it.
+		if (copyId && fresh && (!keep || (!start && !value.trim()))) removeMark(copyId);
 		else if (!keep && copyId) typeEdit(start);
 		else if (!keep) setField(field, from, start);
 		editing = null;
+	}
+
+	// ——— Text tool: the insert line ———
+
+	/** The line with a + on the edge of a block of text, and the edge it's on. */
+	let line: InsertLine | null = null;
+	let lineAt: InsertEdge | null = null;
+	let lineSide: boolean | null = null;
+	let undressLine: (() => void) | void = undefined;
+
+	function lineHost(node: HTMLElement) {
+		const made = insertLine(node, {
+			label: 'Add below',
+			testid: 'markup-insert-line',
+			fixed: true,
+			onclick: () => {
+				const at = lineAt;
+				hideLine();
+				if (at?.el.isConnected) duplicate(at.el, { blank: true, before: at.before });
+			}
+		});
+		made.el.style.zIndex = '2147483001';
+		line = made;
+		return () => {
+			if (undressLine) undressLine();
+			made.remove();
+			line = null;
+			lineSide = null;
+		};
+	}
+
+	function hideLine() {
+		lineAt = null;
+		line?.hide();
+	}
+
+	/** Shows the line on the edge of a block of text near the pointer, with the Text tool on. */
+	function showLine(x: number, y: number, target: EventTarget | null) {
+		if (!line) return;
+		if (target instanceof Node && line.el.contains(target)) return;
+		if (markup.tool !== 'text' || passing || dragging || inspecting || noting || tipEdit || styling || isOwnUi(target as Node)) return hideLine();
+		const edge = edgeAt(x, y);
+		if (!edge) return hideLine();
+		lineAt = edge;
+		line.show(edge);
+		if (lineSide !== edge.before) {
+			lineSide = edge.before;
+			if (undressLine) undressLine();
+			line.button.setAttribute('aria-label', edge.before ? 'Add above' : 'Add below');
+			undressLine = shellTooltip(edge.before ? 'Add Above' : 'Add Below')(line.button);
+		}
 	}
 
 	// ——— Inspect tool ———
@@ -616,18 +689,26 @@
 	 */
 	function onScreen(box: Box) {
 		return (node: HTMLElement) => {
-			node.style.marginLeft = node.style.marginTop = '0px';
-			const r = node.getBoundingClientRect();
-			const shift = Math.max(0, EDGE - r.left) + Math.min(0, vw - EDGE - r.right);
-			if (shift) node.style.marginLeft = `${shift}px`;
-			const below = box.top + box.height + 4;
-			const above = box.top - 4 - r.height;
-			let top = r.top;
-			// Flipped only when it fits there; a part taller than the window keeps it at the near edge.
-			if (top < EDGE) top = below + r.height <= vh - EDGE ? below : EDGE;
-			else if (r.bottom > vh - EDGE) top = above >= EDGE ? above : vh - EDGE - r.height;
-			if (top !== r.top) node.style.marginTop = `${top - r.top}px`;
+			fitOnScreen(node, box);
+			// Typing grows it, so it's fitted again whenever its size changes (margins don't change it).
+			const ro = new ResizeObserver(() => fitOnScreen(node, box));
+			ro.observe(node);
+			return () => ro.disconnect();
 		};
+	}
+
+	function fitOnScreen(node: HTMLElement, box: Box) {
+		node.style.marginLeft = node.style.marginTop = '0px';
+		const r = node.getBoundingClientRect();
+		const shift = Math.max(0, EDGE - r.left) + Math.min(0, vw - EDGE - r.right);
+		if (shift) node.style.marginLeft = `${shift}px`;
+		const below = box.top + box.height + 4;
+		const above = box.top - 4 - r.height;
+		let top = r.top;
+		// Flipped only when it fits there; a part taller than the window keeps it at the near edge.
+		if (top < EDGE) top = below + r.height <= vh - EDGE ? below : EDGE;
+		else if (r.bottom > vh - EDGE) top = above >= EDGE ? above : vh - EDGE - r.height;
+		if (top !== r.top) node.style.marginTop = `${top - r.top}px`;
 	}
 
 	function toFront(el: Element) {
@@ -736,6 +817,7 @@
 	}
 
 	function closeAll() {
+		hideLine();
 		endEdit(true);
 		endTip(true);
 		inspecting = null;
@@ -769,7 +851,7 @@
 		}
 	}
 
-	async function copyForClaude() {
+	async function copyPrompt() {
 		closeAll();
 		if (!markup.marks.length) return say('Nothing marked yet');
 		const n = markup.marks.length;
@@ -925,6 +1007,7 @@
 			pick(e.clientX, e.clientY);
 		};
 		const move = (e: PointerEvent): void => {
+			showLine(e.clientX, e.clientY, e.target);
 			if (dragging) return;
 			if (isOwnUi(e.target as Node)) {
 				hover = null;
@@ -940,6 +1023,8 @@
 			passing = e.altKey;
 			if (passing) hover = null;
 			if (e.type !== 'keydown') return;
+			// Hidden while typing; the next move shows it again.
+			hideLine();
 			if (e.key === 'Escape') {
 				if (editing) endEdit(false);
 				else if (tipEdit) endTip(false);
@@ -987,7 +1072,7 @@
 			tickN++;
 			vw = innerWidth;
 			vh = innerHeight;
-			if (editing?.field.node.isConnected) editing.box = boxOf(textRect(editing.field.node as Text));
+			if (editing?.field.node.isConnected) editing.box = wordsBox(editing.field.node as Text);
 		};
 		const blur = () => (passing = false);
 		addEventListener('pointerdown', down, opts);
@@ -1002,6 +1087,7 @@
 		// panel scrolling, or a panel dragged somewhere doesn't.
 		const moved = (e: Event) => {
 			bump();
+			hideLine();
 			if (e.target instanceof Element && isOwnUi(e.target)) return;
 			if (styling && !styleAt) styleAnchor = boxOf(styling.el.getBoundingClientRect());
 		};
@@ -1065,6 +1151,9 @@
 		</span>
 	</div>
 {/snippet}
+
+<!-- The Text tool's insert line (drawn by the kit's insertLine) -->
+<div {@attach lineHost}></div>
 
 <!-- What the pointer is over -->
 {#if hover && !editing}
@@ -1167,8 +1256,8 @@
 {#if editing}
 	<textarea
 		bind:this={editor}
-		class="parasol-markup-inline fixed z-[2147483003] resize-none overflow-hidden rounded-sm p-0"
-		style="{editing.style}; left: {editing.box.left - 3}px; top: {editing.box.top - 2}px; min-width: {Math.max(24, editing.box.width + 6)}px; max-width: {vw - editing.box.left - EDGE}px; min-height: {editing.box.height + 4}px; padding: 2px 3px"
+		class="parasol-markup-inline fixed z-[2147483003] resize-none overflow-x-hidden overflow-y-auto rounded-sm p-0"
+		style="{editing.style}; left: {editing.box.left - 3}px; top: {editing.box.top - 2}px; min-width: {Math.max(24, editing.box.width + 6)}px; max-width: {vw - editing.box.left - EDGE}px; min-height: {editing.box.height + 4}px; max-height: {Math.max(editing.box.height + 4, vh - editing.box.top - EDGE)}px; padding: 2px 3px"
 		rows="1"
 		spellcheck="true"
 		aria-label="Text"
@@ -1199,7 +1288,8 @@
 	<div class="parasol-markup-hover selected pointer-events-none fixed z-[2147483000] rounded-sm" style="left: {box.left - 2}px; top: {box.top - 2}px; width: {box.width + 4}px; height: {box.height + 4}px"></div>
 	<div
 		class="parasol-markup-panel bg-popover text-popover-foreground pointer-events-auto fixed z-[2147483004] flex max-h-[min(70vh,560px)] flex-col overflow-hidden rounded-xl border"
-		style={place(box, Math.min(PANEL_W, vw - 2 * EDGE), 360)}
+		style={place(box, Math.min(PANEL_W, vw - 2 * EDGE), inspectPanelH || 360)}
+		bind:offsetHeight={inspectPanelH}
 		role="dialog"
 		aria-label="Inspect"
 		data-testid="markup-inspect"
@@ -1274,18 +1364,19 @@
 		<div class="parasol-markup-hover selected pointer-events-none fixed z-[2147483000] rounded-sm" style="left: {noting.box.left - 2}px; top: {noting.box.top - 2}px; width: {noting.box.width + 4}px; height: {noting.box.height + 4}px"></div>
 	{/if}
 	<div
-		class="parasol-markup-panel bg-popover text-popover-foreground pointer-events-auto fixed z-[2147483004] rounded-xl border p-2"
-		style={place(noting.box, Math.min(320, vw - 2 * EDGE), noting.pick ? 260 : 140)}
+		class="parasol-markup-panel bg-popover text-popover-foreground pointer-events-auto fixed z-[2147483004] flex flex-col rounded-xl border p-2"
+		style={place(noting.box, Math.min(320, vw - 2 * EDGE), notePanelH || (noting.pick ? 260 : 140))}
+		bind:offsetHeight={notePanelH}
 		role="dialog"
 		aria-label="Note"
 		data-testid="markup-note"
 	>
 		{#if noting.tip != null}
-			<div class="text-muted-foreground text-label mb-1 truncate px-1">On the tooltip “{noting.tip}”</div>
-		{:else if noting.el}<div class="text-muted-foreground text-label mb-1 truncate px-1">{describe(noting.el)}</div>{/if}
+			<div class="text-muted-foreground text-label mb-1 shrink-0 truncate px-1">On the tooltip “{noting.tip}”</div>
+		{:else if noting.el}<div class="text-muted-foreground text-label mb-1 shrink-0 truncate px-1">{describe(noting.el)}</div>{/if}
 		{#if noting.pick}
 			{@const p = noting.pick}
-			<div class="mb-1.5 flex items-center gap-1 px-1" data-testid="markup-note-pick">
+			<div class="mb-1.5 flex shrink-0 items-center gap-1 px-1" data-testid="markup-note-pick">
 				<div class="min-w-0 flex-1">
 					<div class="text-caption truncate font-mono" {@attach shellTooltip(p.source ?? 'No source line')} data-testid="markup-note-source">{p.source ?? 'No source line (built by a library)'}</div>
 					{#if p.chain.length > 1}<div class="text-muted-foreground text-caption truncate" {@attach shellTooltip(p.chain.join('\n'))}>in {chainLabel(p.chain.slice(0, -1))}</div>{/if}
@@ -1294,7 +1385,7 @@
 				<Button variant="ghost" size="icon-sm" {@attach shellTooltip({ text: 'Pick the Part Around It', keys: ['⌥', '↑'] })} aria-label="Pick the part around it" onclick={() => walkNote(true)}><ParasolIcon name="lucide:arrow-up" /></Button>
 				<Button variant="ghost" size="icon-sm" disabled={!noting.inner?.length} {@attach shellTooltip({ text: 'Back to the Part Inside', keys: ['⌥', '↓'] })} aria-label="Back to the part inside" onclick={() => walkNote(false)}><ParasolIcon name="lucide:arrow-down" /></Button>
 			</div>
-			{#if noting.shotUrl}<img class="parasol-markup-shot mb-1.5 w-full rounded-md border" src={noting.shotUrl} alt="Screenshot around {describe(noting.el ?? document.body)}" data-testid="markup-note-shot" />{/if}
+			{#if noting.shotUrl}<img class="parasol-markup-shot mb-1.5 w-full shrink-0 rounded-md border" src={noting.shotUrl} alt="Screenshot around {describe(noting.el ?? document.body)}" data-testid="markup-note-shot" />{/if}
 		{/if}
 		<textarea
 			data-markup-note
@@ -1310,7 +1401,7 @@
 				}
 			}}
 		></textarea>
-		<div class="mt-1 flex items-center justify-end gap-1">
+		<div class="mt-1 flex shrink-0 items-center justify-end gap-1">
 			{#if noting.id}<Button variant="ghost" size="sm" class="text-destructive-text" onclick={() => noting?.id && removeMark(noting.id)}>Delete</Button>{/if}
 			<Button variant="ghost" size="sm" onclick={cancelNote}>Cancel</Button>
 			<Button size="sm" onclick={saveNote} data-testid="markup-note-save">Save</Button>
@@ -1428,7 +1519,7 @@
 		<ParasolIcon name="lucide:list" class="size-4" />{count}
 	</Button>
 	{#if canSend}
-		<Button variant="ghost" size="icon-sm" class="size-8" disabled={!count} {@attach shellTooltip('Copy for Claude: every mark as one note')} aria-label="Copy for Claude" onclick={copyForClaude} data-testid="markup-copy">
+		<Button variant="ghost" size="icon-sm" class="size-8" disabled={!count} {@attach shellTooltip('Copy Prompt')} aria-label="Copy Prompt" onclick={copyPrompt} data-testid="markup-copy">
 			<ParasolIcon name="lucide:clipboard-copy" class="size-4" />
 		</Button>
 		<Button size="sm" class="h-8 px-2.5" disabled={!count || markup.sending} {@attach shellTooltip(`${markupConfig.send?.label ?? 'Send'}: ${sendWhat()}`)} aria-label={markupConfig.send?.label ?? 'Send'} onclick={send} data-testid="markup-send">
@@ -1448,8 +1539,8 @@
 			data-testid="markup-send-settings-button"><ParasolIcon name="lucide:settings-2" /></Button
 		>
 	{:else}
-		<Button size="sm" class="h-8 px-2.5" disabled={!count} {@attach shellTooltip('Copy every mark as one note for Claude')} aria-label="Copy for Claude" onclick={copyForClaude} data-testid="markup-copy">
-			<ParasolIcon name="lucide:clipboard-copy" class="size-4" /><span class="parasol-markup-tool-label">Copy for Claude</span>
+		<Button size="sm" class="h-8 px-2.5" disabled={!count} {@attach shellTooltip('Copy every mark as one prompt')} aria-label="Copy Prompt" onclick={copyPrompt} data-testid="markup-copy">
+			<ParasolIcon name="lucide:clipboard-copy" class="size-4" /><span class="parasol-markup-tool-label">Copy Prompt</span>
 		</Button>
 	{/if}
 	<Button variant="ghost" size="icon-sm" class="size-8" {@attach shellTooltip({ text: 'Turn Off Markup (your marks stay)', keys: ['⌥', '⇧', 'M'] })} aria-label="Turn off markup" onclick={() => setMarkup(false)} data-testid="markup-off"><ParasolIcon name="lucide:x" /></Button>
@@ -1514,6 +1605,9 @@
 	.parasol-markup-tip-field {
 		field-sizing: content;
 		max-width: 18rem;
+		/* Grows with its text to this, then scrolls inside. */
+		max-height: min(40vh, 12rem);
+		overflow-y: auto;
 		color: var(--foreground);
 		background: var(--background);
 	}
@@ -1550,9 +1644,17 @@
 		background: var(--parasol-hue-amber);
 		color: var(--foreground);
 	}
+	/* A part the insert line added keeps a line's height while it has no words yet. */
+	:global([data-markup-blank]) {
+		min-height: 1lh;
+	}
+	/* Grows with its text to a cap, then scrolls inside; in the Note panel it gives way first, so the
+	   panel stays in the window with Save in view. */
 	.parasol-markup-field {
 		field-sizing: content;
 		min-height: 2rem;
+		max-height: min(50vh, 24rem);
+		overflow-y: auto;
 	}
 	.parasol-markup-mark:hover {
 		background: var(--parasol-tint-hover);

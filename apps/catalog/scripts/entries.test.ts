@@ -129,13 +129,20 @@ describe('the checks themselves', () => {
 		expect(exportedNames(join(tmp, 'packages/a/src/index.ts'))).toEqual(['type B', 'b'])
 	})
 
+	it('finds a path in prose that is neither an entry nor one of the package\'s files', () => {
+		write('packages/a/README.md', '# a\n')
+		write('apps/p/src/note.ts', ['// Rows come from @parasolui/a/b, see @parasolui/a/README.md.', '/* Or use @parasolui/a/virtual. */', "throw new Error('[@parasolui/a/gone] no')"].join('\n'))
+		const found = deepImports(tmp, packagesOf(tmp)).filter((d: { file: string }) => d.file.startsWith('apps/p/'))
+		expect(found.map((d: { line: number; spec: string }) => `${d.line} ${d.spec}`)).toEqual(['2 @parasolui/a/virtual', '3 @parasolui/a/gone'])
+	})
+
 	it('finds a bare import of a package with no `.` entry, and a relative path into a package', () => {
 		write('packages/n/package.json', JSON.stringify({ name: '@parasolui/n', exports: { './x': './src/x.ts' } }))
 		write('packages/n/src/x.ts', "export { b } from '../../a/src/b'\n")
 		write('apps/y/package.json', JSON.stringify({ dependencies: { '@parasolui/n': '*' } }, null, '\t'))
 		write('apps/y/src/main.ts', ["import { x } from '@parasolui/n'", "import { b } from '../../../packages/a/src/b'", "import { x as y } from '@parasolui/n/x'", "import { a } from '@parasolui/a'", "import './local'"].join('\n'))
 		write('apps/y/README.md', 'Built from `@parasolui/n`, so an app needs it too.\n')
-		const found = deepImports(tmp, packagesOf(tmp)).filter((d: { file: string }) => !d.file.startsWith('apps/x/'))
+		const found = deepImports(tmp, packagesOf(tmp)).filter((d: { file: string }) => !/^apps\/[xp]\//.test(d.file))
 		expect(found).toEqual([
 			{ file: 'apps/y/src/main.ts', line: 1, spec: '@parasolui/n' },
 			{ file: 'apps/y/src/main.ts', line: 2, spec: '../../../packages/a/src/b' },

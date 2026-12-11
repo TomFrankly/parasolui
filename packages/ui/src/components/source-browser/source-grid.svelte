@@ -205,6 +205,8 @@
 	// The active tile (the search field's cursor) and whether keys put it there.
 	let active = $state(-1)
 	let keyboard = $state(false)
+	/** The active tile for the search's aria-activedescendant, only while its row is drawn: it never names a tile that isn't on the page. */
+	const activeShown = $derived(active >= 0 && rowOf[active] >= win.start && rowOf[active] < win.end ? active : -1)
 	const chosenIndex = $derived(chosen == null ? -1 : items.findIndex((it) => key(it) === chosen))
 	// A new list starts at the chosen tile, else the first; scrolled to the top.
 	$effect(() => {
@@ -225,12 +227,14 @@
 		const fade = 24
 		if (r.top - fade < el.scrollTop) el.scrollTop = Math.max(0, r.top - fade)
 		else if (r.top + ROW + fade > el.scrollTop + el.clientHeight) el.scrollTop = r.top + ROW + fade - el.clientHeight
+		// The window follows now, not at the scroll event a frame later, so the tile is drawn at once.
+		scrollTop = el.scrollTop
 	}
 	function moveTo(i: number) {
 		if (i < 0 || i >= items.length) return
 		active = i
 		keyboard = true
-		void tick().then(() => reveal(i))
+		reveal(i)
 		onactive?.(items[i])
 	}
 	// The footer opening (Look closer) makes the list shorter: the active tile stays in view.
@@ -326,7 +330,7 @@
 		<label class="parasol-source-field">
 			<ParasolIcon name="lucide:search" class="size-3.5 shrink-0 text-muted-foreground" />
 			<!-- focus-ok: the field's own border shows focus (the label's focus-within) -->
-			<input bind:this={input} bind:value={query} type="search" autocomplete="off" spellcheck="false" {placeholder} {...comboboxProps({ listId, activeIndex: active, label: searchLabel ?? placeholder })} data-testid="{testid}-search" {onkeydown} onfocus={() => (inSearch = true)} onblur={() => (inSearch = false)} />
+			<input bind:this={input} bind:value={query} type="search" autocomplete="off" spellcheck="false" {placeholder} {...comboboxProps({ listId, activeIndex: activeShown, label: searchLabel ?? placeholder })} data-testid="{testid}-search" {onkeydown} onfocus={() => (inSearch = true)} onblur={() => (inSearch = false)} />
 			{#if query}
 				<button type="button" class="parasol-source-clear parasol-focus" aria-label="Clear the search" onclick={() => ((query = ''), input?.focus())}><ParasolIcon name="lucide:x" class="size-3.5" /></button>
 			{/if}

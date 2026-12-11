@@ -122,6 +122,7 @@
 	import PalettePreview from './PalettePreview.svelte'
 	import { PreviewLoads, wordRanges } from './palette-preview.svelte'
 	import type { Hue } from '@parasolui/tokens/hues'
+	import { keepScrollGutter } from '../scroll-gutter'
 
 	type Item = ListItem &
 		Pick<Action, 'pageView' | 'card' | 'noRecent' | 'search' | 'restore'> & {
@@ -211,6 +212,7 @@
 		/** What leads with nothing typed (needs `remember`): the last things run (Recent), or the ones run most often (Frequently used). */
 		leadWith?: 'recent' | 'used'
 	} = $props()
+	keepScrollGutter()
 
 	/** Marks where the palette is placed, for `container="parent"`. */
 	let anchor = $state<HTMLElement | null>(null)
