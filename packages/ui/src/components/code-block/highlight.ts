@@ -2,7 +2,8 @@
  * Syntax highlighting for CodeBlock, on lowlight (highlight.js's grammars, handed back as a tree
  * of nodes rather than an HTML string, so CodeBlock draws it as Svelte elements and code never
  * goes through {@html}). lowlight itself and each language's grammar load the first time a block
- * asks for them, so a page that shows no code ships none. A block with no language is guessed from a small common
+ * asks for them, after the page's next paint (the code shows plain first), so a page that shows
+ * no code ships none. A block with no language is guessed from a small common
  * set, and kept plain unless the guess is a confident one.
  */
 import type { createLowlight } from 'lowlight'
@@ -84,6 +85,18 @@ const engine = (): Promise<Lowlight> =>
 	))
 const loading = new Map<string, Promise<void>>()
 
+/**
+ * Settles once the page has painted the frame it's drawing, so the code shows plain first and its
+ * colors' code doesn't compete with the page's first frame. At once where nothing paints (a
+ * server, a hidden tab, a test without frames).
+ */
+let painted: Promise<void> | undefined
+const afterPaint = (): Promise<void> =>
+	(painted ??=
+		typeof requestAnimationFrame !== 'function' || typeof document === 'undefined' || document.hidden
+			? Promise.resolve()
+			: new Promise<void>((done) => requestAnimationFrame(() => setTimeout(done))))
+
 /** The grammar a fence names ("ts", "Svelte"), or null when there is none for it. */
 export function grammarFor(language: string): string | null {
 	const key = language.trim().toLowerCase()
@@ -95,9 +108,11 @@ function load(name: string): Promise<void> {
 	let pending: Promise<void> | undefined = loading.get(name)
 	if (!pending) {
 		pending = Promise.all([
-			Promise.all([engine(), GRAMMARS[name]()]).then(([ll, mod]): void => {
-				if (!ll.registered(name)) ll.register(name, mod.default)
-			}),
+			afterPaint()
+				.then(() => Promise.all([engine(), GRAMMARS[name]()]))
+				.then(([ll, mod]): void => {
+					if (!ll.registered(name)) ll.register(name, mod.default)
+				}),
 			...(EMBEDS[name] ?? []).map((embed): Promise<void> => load(embed)),
 		]).then((): void => undefined)
 		loading.set(name, pending)
