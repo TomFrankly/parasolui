@@ -6,6 +6,11 @@
   each time the popover closes. A pick closes it, as a pick-one menu does on macOS and in Notion,
   and focus goes back to the trigger, so ⌘Z right after is the app's, not the search field's.
 
+  The picker's code loads apart from the button (picker-code), as the pointer rests on the button,
+  it's pressed or tabbed to, or it opens: an app that only shows the button doesn't carry the
+  picker. Opened before it's in, the popover shows the picker's search at its place (BrowserWait),
+  and what's typed there carries over; if it doesn't load, it says so with Try again.
+
     <ThemeMenu {theme} />
     <ThemeMenu {theme} {look} bind:open bind:page />    // open = true, page = 'look': straight to the look
     <ThemeMenu {theme} side="right">
@@ -13,11 +18,16 @@
     </ThemeMenu>
 -->
 <script lang="ts">
-	import type { Snippet } from 'svelte'
+	import { tick, untrack, type Snippet } from 'svelte'
+	import { createAttachmentKey } from 'svelte/attachments'
 	import * as Popover from '../popover'
 	import { Button } from '../button'
 	import ParasolIcon from '../../icon.svelte'
-	import ThemePicker, { type ThemePickerPage } from './theme-picker.svelte'
+	import type { ThemePickerPage } from './theme-picker.svelte'
+	import { themePicker } from './picker-code.svelte'
+	import BrowserWait from '../source-browser/browser-wait.svelte'
+	import { handOver } from '../source-browser/hand-over'
+	import { prefetchIntent } from '../../hover-intent'
 	import type { ThemeState } from '../../theme.svelte'
 	import type { LookState } from '../../look.svelte'
 	import { focusSettingRow, settingRowToFocus } from '../../desktop/setting-keys'
@@ -47,24 +57,65 @@
 	$effect(() => {
 		if (!open) page = 'themes'
 	})
+	const Picker = $derived(themePicker.current)
+	/** On the trigger, whichever draws it: fetches the picker's code ahead of the click. */
+	const intent = { [createAttachmentKey()]: prefetchIntent(themePicker.preload) }
+	// Opened from code (an app's Customize…) before the button was pointed at: fetched now.
+	$effect(() => {
+		if (open) themePicker.preload()
+	})
 	let content = $state<HTMLElement | null>(null)
+	/** Typed in the wait's search before the picker arrived: handed to the picker's own search. */
+	let typed = $state('')
+	$effect(() => {
+		if (!open) typed = ''
+		else if (Picker) untrack((): void => void handOver(content, typed).then(() => (typed = '')))
+	})
+	const focusLook = () => focusSettingRow(settingRowToFocus(content?.querySelector('.parasol-theme-look-body')))
+	/** Opened on the look before its code was in: its first setting takes the keyboard once it arrives. */
+	let lookOnArrival = false
 	/** Opened on the look (the palette's Customize look): the keyboard starts on its first setting, not Back. */
 	function onOpenAutoFocus(e: Event) {
 		if (page !== 'look') return
+		if (!Picker) {
+			lookOnArrival = true
+			return
+		}
 		e.preventDefault()
-		focusSettingRow(settingRowToFocus(content?.querySelector('.parasol-theme-look-body')))
+		focusLook()
 	}
+	$effect(() => {
+		if (!Picker || !lookOnArrival) return
+		lookOnArrival = false
+		if (untrack(() => open && page === 'look')) void tick().then(focusLook)
+	})
 </script>
 
 <Popover.Root bind:open>
 	<Popover.Trigger>
 		{#snippet child({ props })}
-			{#if trigger}{@render trigger(props)}{:else}
-				<Button {...props} variant="ghost" size="sm" data-testid="theme-open"><ParasolIcon name="lucide:palette" class="size-4" />Theme</Button>
+			{@const own = { ...props, ...intent }}
+			{#if trigger}{@render trigger(own)}{:else}
+				<Button {...own} variant="ghost" size="sm" data-testid="theme-open"><ParasolIcon name="lucide:palette" class="size-4" />Theme</Button>
 			{/if}
 		{/snippet}
 	</Popover.Trigger>
 	<Popover.Content bind:ref={content} {onOpenAutoFocus} {side} {align} sideOffset={6} collisionPadding={8} class="flex h-[min(34rem,var(--bits-popover-content-available-height))] w-auto flex-col p-0" data-testid="theme-menu">
-		<ThemePicker {theme} {look} bind:page class="h-full" onpick={() => (open = false)} />
+		{#if Picker}
+			<Picker {theme} {look} bind:page class="h-full" onpick={() => (open = false)} />
+		{:else}
+			<div class="parasol-theme-wait">
+				<BrowserWait code={themePicker} bind:typed label="Theme" search={page !== 'look'} data-testid="theme-picker-wait" />
+			</div>
+		{/if}
 	</Popover.Content>
 </Popover.Root>
+
+<style>
+	/* The picker's width (theme-picker.svelte's), so nothing moves when it arrives. */
+	.parasol-theme-wait {
+		width: 20rem;
+		max-width: 100%;
+		height: 100%;
+	}
+</style>
