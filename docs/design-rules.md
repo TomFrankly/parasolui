@@ -70,8 +70,7 @@ had both.
   Convert to Blocks on its grip. Exception: Gmail's Email Body, whose layout tables convert
   badly (#1153).
 
-**Enforced by:** the extension's `src/testing/tests/data-item-card-rules.test.ts`. It walks every <!-- ref-ok: the extension's code -->
-item type `siteData.ts` makes and fails when a new type has no row.
+**Enforced by:** review. Nothing in this repo checks it.
 
 ## 4. Every UI change works at every popup scale
 
@@ -86,9 +85,7 @@ from screen coordinates inside the scaled card.
 the popup (`fixedFrameOf` / `toFixedFrame` for fixed menus, `layoutLength` for other
 lengths).
 
-**Enforced by:** the extension's end-to-end tests (`npm run e2e:test` there) and candidate runs, <!-- ref-ok: the extension's scripts and code -->
-which run every popup test at 90%, 100% and 125% (`POPUP_SCALES` in `e2e/harness.mjs`;
-`@one-scale` opts a test out).
+**Enforced by:** review. Nothing in this repo checks it.
 
 
 ## 5. Every Dev Tool has an icon
@@ -108,8 +105,8 @@ never fetches icons, so it rendered as an empty gap.
   there (copy its body from Iconify's `lucide` set) — the same goes for any `lucide:` icon
   anywhere in the app.
 
-**Enforced by:** `app-icons.test.ts`. It fails when a registered tool's
-icon is missing or unbundled, and when any `lucide:` name in `src/` isn't in the bundle.
+**Enforced by:** review. Nothing in this repo checks it: the Dev Tools panel isn't part of the
+kit.
 
 ## 6. No border lines for selected or regular UI
 
@@ -153,6 +150,9 @@ breadcrumb and the folder headers had a hard square box)*.
   hover tint) and never a font weight (rule 56), so it still reads when the pointer sits on it.
   `parasol-check` flags a `:hover` background rule beside a selected rule that lacks the
   `:not(selected)` guard (`hover-over-selected`).
+
+**Enforced by:** `parasol-check` (`hover-over-selected`) for hover over a selected row; the rest
+is review.
 
 ## 7. A setting that can wrap to two lines is a dropdown
 
@@ -223,8 +223,8 @@ an app's Iconify search had neither.)*
   and clear on Escape. A field built by hand follows rule 76.
 - The × clears only the typed text. A combobox's × clears both the query and the picked value.
 
-**Enforced by:** `parasol-check` (`search-clear`). A search field that really has no × (a find bar
-whose Escape closes it, say) takes a `clear-ok: <reason>` comment.
+**Enforced by:** `parasol-check` (`search-clear`, which warns and never fails a run). A search field
+that really has no × (a find bar whose Escape closes it, say) takes a `clear-ok: <reason>` comment.
 
 ## 10. A menu's scrollbar sits at its edge, clear of the rows
 
@@ -304,7 +304,7 @@ final size and crossfade a ghost of the old one.
 and shifts every row below; the audit (`design/options-list-audit/`) measured 8 height steps, 2
 to 6 iframe resizes and frames where the card was cut off at the frame's edge.
 
-**Checked:** `parasol-check` (`layout-transition`) flags layout properties in a `transition`,
+**Enforced by:** `parasol-check` (`layout-transition`) flags layout properties in a `transition`,
 `transition: all` / `transition-all` / a shorthand with no property (they animate layout too),
 and any `slide` import. Today's deliberate exceptions are in the repo's baseline
 (`parasol-check-baseline.json`); the count may only go down.
@@ -502,8 +502,7 @@ Esc, and none showed its keys.
   `Dialog.Content` in both placements. A dialog body that keeps keys from the app's hotkeys uses
   `keepKeysInDialog`, never a blanket `stopPropagation` (that swallowed Esc in Save Flow).
 
-**Enforced by:** `packages/ui/src/components/dialog/dialog-keys.test.ts`, and in the extension
-`e2e/tests/dialog-keys.test.mjs`. <!-- ref-ok: the extension's code -->
+**Enforced by:** `packages/ui/src/components/dialog/dialog-keys.test.ts`.
 
 ## 19. A toast's action works from the keyboard
 
@@ -522,8 +521,7 @@ reachable without the mouse (Oct 18 2026):
   Toast (`@parasolui/ui/toast`; the extension reaches it through `ui/core/toast/app-toast.ts`) <!-- ref-ok: the extension's code -->
   does the rest.
 
-**Enforced by:** `packages/ui/src/components/toast/toast.test.ts`, and the Undo toast test in the
-extension's `e2e/tests/inbox-drafts-menu.test.mjs`. <!-- ref-ok: the extension's code -->
+**Enforced by:** `packages/ui/src/components/toast/toast.test.ts`.
 
 ## 20. Keyboard scrolling keeps the next item peeking
 
@@ -590,9 +588,7 @@ it.
 **Enforced by:** `parasol-check` (`pointer-intent`) flags a list row (`role` option / menuitem*) with an
 enter/over handler, and a row with a move handler in a file that doesn't use `pointerIntent` (a
 row component inside another file's list says so in a comment naming `pointerIntent`). Tests:
-`packages/ui/src/pointer-intent.test.ts`, and in the extension <!-- ref-ok: the extension's code -->
-`src/testing/tests/mention-popover-pointer-idle.svelte.test.ts` and
-`e2e/tests/pointer-intent.test.mjs` (the launcher, the popup flow list, a kit menu, the / menu).
+`packages/ui/src/pointer-intent.test.ts`.
 
 ## 22. Typing in a list's search scrolls it back to the top
 
@@ -615,7 +611,8 @@ everywhere." A list that keeps its old scroll offset hides the first match above
   @ menus, the data picker's options, the destination picker, the icon picker, Reader's font
   menu, the Display menus' font list (FontPicker) and the Dev Tools list.
 
-**Tests:** `packages/ui/src/search-scroll.test.ts`; the extension's `e2e/tests/launcher-round11.test.mjs`. <!-- ref-ok: the extension's code -->
+**Enforced by:** `packages/ui/src/search-scroll.test.ts` for the helper; whether a list uses it is
+review.
 
 ## 23. Every tooltip is the kit Tooltip, never a native `title`
 
@@ -740,21 +737,19 @@ a square box.
   list itself; say so in a `/* focus-ok: <reason> */` comment (any focus-ok exemption needs its reason).
 - The ring fades in over 80 ms and falls back to the system color in forced-colours mode.
 
-**Enforced by:** `parasol-check` (`outline-none`, `hover-reveal`; `focus-halo`
-warns on a ring utility or box-shadow ring on focus; `field-ring`, against the repo's baseline
+**Enforced by:** `parasol-check` (`outline-none`, `hover-reveal`, `no-dead-key-handler`; `focus-halo`
+warns on a ring utility or box-shadow ring on focus; `icon-button-name` warns on an icon-only
+button with no name; `field-ring`, against the repo's baseline
 (`parasol-check-baseline.json`), counts a text field's ring drawn from a bare
 `:focus-visible` / `:focus-within` with no `data-focus-source` gate or `.parasol-focus-within`),
-`focus-fit.test.ts`, and in the extension `e2e/tests/focus-ring.test.mjs` (one <!-- ref-ok: the extension's code -->
-ring, not clipped, radius above 0, for each place from the review, in dark and light at every
-popup scale) and `e2e/tests/capture-card-focus.test.mjs` (the Capturing card shows no container
-ring, the first focus on its options is not clipped, its countdown ring runs and pauses).
+and `packages/ui/src/focus-fit.test.ts`.
 
 **The ring lives in the kit only.** `@parasolui/ui/styles/app.css` declares `:focus-visible` once (and the
 inset ring for menu rows and options); an app imports it, and its own stylesheet never redeclares it, and app code never writes
 `outline:` for focus. A part that needs a different place for the ring changes
 `outline-offset` or uses the token. *(2026-10-22, both test apps redeclared it.)*
 
-**Enforced by:** `parasol-check` (`app-outline`) flags `outline:` in app code.
+**Enforced by:** `parasol-check`'s `app-outline` (rule 59), which flags `outline:` in app code.
 
 ## 25. A list's keys belong to the focused control first
 
@@ -773,7 +768,7 @@ ST-5, FE-3, LA-19)*
 - Anything a pointer reveals on hover is reachable from the keyboard too: pair every `:hover`
   reveal with `:focus-within` (or the row's keyboard-active state).
 
-**Enforced by:** in the extension, its `list-key-scope.test.ts` and `e2e/tests/popup-lists-keyboard.test.mjs`. <!-- ref-ok: the extension's code -->
+**Enforced by:** review. Nothing in this repo checks it.
 
 ## 26. A searchable list is a real combobox
 
@@ -793,8 +788,8 @@ audit pattern 3)*
 - The kit Combobox, the launcher's lists, the popup flow list, Drafts, the / and @ menus, the theme
   picker and the Display menus' font list (common/display-menu/FontPicker) use it.
 
-**Enforced by:** `parasol-check` (`listbox-button`),
-`packages/ui/src/listbox-combobox.test.ts`; the extension's `e2e/tests/a11y-screens.test.mjs`. <!-- ref-ok: the extension's code -->
+**Enforced by:** `parasol-check` (`listbox-button`) and
+`packages/ui/src/listbox-combobox.test.ts`.
 
 ## 27. Focus never falls to the page
 
@@ -811,7 +806,8 @@ row), focus goes back to what opened it, or to the nearest sensible neighbor. It
   in `packages/ui/src/restore-focus.ts`.
 - Cross-references: rule 18 (dialogs), rule 19 (toasts).
 
-**Enforced by:** `packages/ui/src/restore-focus.test.ts` and the per-area keyboard e2e tests.
+**Enforced by:** `packages/ui/src/restore-focus.test.ts` for the helpers; whether a screen uses
+them is review.
 
 ## 28. Change you can't see from focus is announced
 
@@ -845,8 +841,7 @@ background alone. *(2026-10-21, keyboard-a11y project, audit pattern 7)*
 - Kit Dialog content and the card dialog (so Sheets too) do it already, through `modalRoom()` in
   `packages/ui/src/modalRoom.ts`. It releases before focus returns, so the opener can take it.
 
-**Enforced by:** `packages/ui/src/inert.test.ts`, `packages/ui/src/modalRoom.test.ts`, and the
-extension's `e2e/tests/dialog-keys.test.mjs`. <!-- ref-ok: the extension's code -->
+**Enforced by:** `packages/ui/src/inert.test.ts` and `packages/ui/src/modalRoom.test.ts`.
 
 ## 30. Groups of controls are one Tab stop
 
@@ -868,8 +863,8 @@ project, audit pattern 8)*
   `{@attach tabStops()}` from `tab-stops.ts` on the kit Tabs list does it
   (←/→ still move, Enter/Space choose, focus alone never switches the view).
 
-**Enforced by:** in the extension, its `roving-focus.test.ts`, `tab-stops.test.ts`, `row-cursor.test.ts`, <!-- ref-ok: the extension's code -->
-`e2e/tests/settings-keyboard.test.mjs` and `e2e/tests/flow-view-switch-keyboard.test.mjs`.
+**Enforced by:** `packages/ui/src/roving-toolbar.test.ts` for a toolbar (one Tab stop, arrow keys
+inside); the other groups are review.
 
 ## 31. Number keys pick only from a small fixed set
 
@@ -886,7 +881,7 @@ main action menu, or a long or searchable list.)*
 - Never where digits are input: a search, a number field, a list that filters as you type.
 - In place: the screenshot menu, the Capturing dialog's actions, the DraftChooser.
 
-**Enforced by:** `quick-pick.test.ts`; the extension's `e2e/tests/menu-quick-pick.test.mjs`. <!-- ref-ok: the extension's code -->
+**Enforced by:** `packages/ui/src/quick-pick.test.ts`.
 
 ## 32. Initial focus on entry
 
@@ -941,8 +936,9 @@ past Back to reach the rows.
   *(2026-11-21, from a model-built test app: ↵ didn't open from the table, Esc sent ↓ back
   to the top, and a sidebar click left ↑ ↓ in the sidebar. Notion's keys won.)*
 
-**Enforced by:** `initial-focus.test.ts`; in the data views, `apps/catalog/tests/views-keyboard.spec.ts`;
-in the extension, `e2e/tests/initial-focus.test.mjs`. <!-- ref-ok: the extension's code -->
+**Enforced by:** `packages/ui/src/initial-focus.test.ts`; in the data views,
+`apps/catalog/tests/views-keyboard.spec.ts`, which runs on main and on a pull request labeled
+`full-e2e`.
 
 ## 33. Theme effects are fixed levels that keep the rules
 
@@ -977,13 +973,7 @@ below anything readable. A named level is a point we can check.
   `packages/tokens/build/effects.ts` has the details.
 
 **Enforced by:** `packages/tokens/build/effects.test.ts` (registry, waivers allowlist, glass
-vs text blur and the glass fallback). In the extension, <!-- ref-ok: the extension's code -->
-`src/canvas/app/foundations/effects-contrast.test.ts` and its theme check (`npm run theme:check` <!-- ref-ok: the extension's script -->
-there), which renders a theme at every level it offers and labels each failure with its
-level (`scripts/theme-check/levels.mjs`), and whose glass-fallback check emulates reduced <!-- ref-ok: the extension's code -->
-transparency and forced colors on every screen with glass. It leaves out effect layers by their
-mark (effects.json `layers`) and compares the Effects settings (`controls`) only with a base that
-shows them; `scripts/theme-check/measure.test.ts` covers both. <!-- ref-ok: the extension's code -->
+vs text blur and the glass fallback). Contrast at each level on real screens is review.
 
 ## 34. No descriptor text under titles or menu options
 
@@ -1027,8 +1017,7 @@ it floats 8px off the left, reads as unfinished.
 - The list pads both sides by the pad and reserves no scrollbar gutter. With no scrollbar the
   right inset equals the left; a scrollbar, when the list overflows, sits outside the pad.
 
-**Enforced by:** `packages/ui/src/desktop/desktop.test.ts` ("Sidebar edges"). Measure it on the
-Canvas's "Sidebar nav" tile.
+**Enforced by:** `packages/ui/src/desktop/desktop.test.ts` ("Sidebar edges").
 
 ## 36. Spacing grows from the inside out
 
@@ -1193,7 +1182,8 @@ over what, and which fields it matches.
 "Search fonts" or "Find a property". A placeholder is not a label: the field still needs an
 `aria-label`.
 
-**Enforced by:** ListSearch's dev warning, and `parasol-check` (`bare-search-placeholder`).
+**Enforced by:** ListSearch's dev warning, and `parasol-check` (`bare-search-placeholder`, which
+warns and never fails a run).
 
 ## 44. A divider in a rail or toolbar is the rail Separator
 
@@ -1258,6 +1248,9 @@ readable measure, the body line-height and a text role (rule 2). A hero picture 
 `Media` with `maxHeight`: it fills the width, keeps its ratio, never grows taller than the limit,
 and the artwork sits centered, never stuck to the left. *(2026-10-22, both test apps styled the
 flavor text differently; Haiku-2's 15rem square sat left in a wide pane.)*
+
+**Enforced by:** `parasol-check` (`raw-img`, which warns and never fails a run) for a picture that
+isn't `Media`; running text in `Prose` is review.
 
 ## 50. A page's header and settings come from the kit
 
@@ -1366,12 +1359,13 @@ SearchField or a search button, a button or a ⋯ menu item. `@parasolui/views`'
 without the kit copies `fit-bar.ts` (one file, imports only svelte).
 
 **Enforced by:** `parasol-check` (`toolbar-fit`, a warning: a bar with a switcher and other controls
-that nothing measures), and in a test by `sweepBar` (`@parasolui/checks/bar-sweep`), which sweeps any bar
-from wide to narrow and back.
+that nothing measures), and in a test by `sweepBar` (`@parasolui/checks/bar-sweep`), which sweeps
+any bar from wide to narrow and back.
 
 **Checked by:** a browser test that sweeps the bar from its widest to its narrowest and fails if
 any control is cut off, overlaps its neighbor or the bar grows a second line
-(`apps/catalog/tests/toolbar.spec.ts`). Write the same sweep for a new bar.
+(`apps/catalog/tests/toolbar.spec.ts`, which runs on main and on a pull request labeled
+`full-e2e`). Write the same sweep for a new bar.
 
 ## 59. App CSS uses tokens, not raw values
 
@@ -1402,8 +1396,9 @@ theme that can't be read is not a theme.
 (`faithful`) and `highContrastLight.json` (`high`) do; `CONTRAST_LEVELS` in
 `packages/tokens/build/theme/seed.ts` lists the levels.
 
-**Enforced by:** the generator's solver (`packages/tokens/build/theme/derive.ts`) and
-`packages/tokens/build/theme/theme.test.ts`.
+**Enforced by:** the generator's solver (`packages/tokens/build/theme/derive.ts`),
+`packages/tokens/build/theme/theme.test.ts` and the theme check's `floors`
+(`packages/tokens/build/theme/checks.json`).
 
 ## 61. A move's duration follows its distance; a sheet rises 40% with a fade
 
@@ -1446,7 +1441,8 @@ A Tailwind `transition` class with no duration gets `base` / `standard` (kit.css
 never `transition: all`.
 
 **Enforced by:** `packages/ui/src/motion/travel.test.ts`, `rise.test.ts`, `leave.test.ts` and
-`swap.test.ts` for the helpers; `check:design-rules` for `transition: all`; use is by review.
+`swap.test.ts` for the helpers; `parasol-check`'s `layout-transition` (rule 12) for
+`transition: all`; use is by review.
 
 ## 62. Interface text uses the five-step type scale
 
@@ -1497,9 +1493,7 @@ launcher preview) or `--parasol-glyph-ratio-initial` (0.4: a letter in an avatar
 **Enforced by:** `parasol-check` (`type-scale`, against the repo's baseline
 (`parasol-check-baseline.json`); it reads raw px/rem, Tailwind steps, `var(--text-*)` and
 `var(--parasol-font-size-N)`, size custom properties such as `--parasol-input-text-size`, and
-inline styles), and in the extension `e2e/tests/scale-tokens.test.mjs`, <!-- ref-ok: the extension's code -->
-which reads every visible text's computed size on the flow list, History, Tools, Settings and
-the flow editor at 90, 100 and 125%. Lower the baseline with `parasol-check --update-baseline`.
+inline styles). Lower the baseline with `parasol-check --update-baseline`.
 Sizes: docs/design-tokens.md, "Type scale".
 
 ## 63. Two icon sizes and one stroke
@@ -1512,8 +1506,8 @@ fine. The Notion page and database marks are drawn as Lucide outlines (`lucide:f
 `lucide:database`), not filled glyphs. *(2026-10-24, designer critique #26: icons at eight sizes
 and a 1px-stroke outlier.)*
 
-**Enforced by:** the kit's `app.css` (and the extension's `twglobal.css`) sets the stroke for every `stroke-width="2"` icon;
-the extension's `e2e/tests/scale-tokens.test.mjs` checks the stroke on real screens. <!-- ref-ok: the extension's code -->
+**Enforced by:** the kit's `packages/ui/styles/app.css`, which sets the stroke for every
+`stroke-width="2"` icon. Nothing in this repo checks the sizes; review does.
 
 ## 64. Two icon-button sizes, one Switch, one Back
 
@@ -1529,9 +1523,7 @@ and what follows it starts at x 39. One Switch: 32×18 with a 14px thumb (the ki
 were fixed by hand twice in October and drifted back each time, because nothing measured them.
 2026-10-24, Q2: tool bars' buttons and switchers went from 24 to 28.)*
 
-**Enforced by:** in the extension, `e2e/tests/scale-tokens.test.mjs` measures every visible square icon button, <!-- ref-ok: the extension's code -->
-Back and every Switch, in layout px, at each popup scale, and checks that the destination bar and
-the picker column's tool row are 40 with every tab and icon button in them 28 on one center line.
+**Enforced by:** review. Nothing in this repo checks it.
 
 ## 65. Settings rows pick from options with a dropdown
 
@@ -1542,7 +1534,7 @@ is the 32×18 Switch (rule 64). A `SettingOption` has no `radio` type, so a row 
 *(2026-10-24: "we don't use a switcher component anywhere else in Settings"; the Hacker
 theme's effects alone had six.)*
 
-**Enforced by:** the extension's `e2e/tests/settings-ai-usage.test.mjs` and `e2e/tests/hacker-effects.test.mjs`. <!-- ref-ok: the extension's code -->
+**Enforced by:** review. Nothing in this repo checks it.
 
 ## 66. A property's value is never cut; its row can stack
 
@@ -1556,8 +1548,7 @@ and synced with the flow like Hide / Show. *(2026-10-24, from the Name layout ga
 design/designer-critique/name.html: option 2 is the default for every property, option 6 is the
 Stacked choice; option 5, no label, was rejected.)*
 
-**Enforced by:** the extension's `e2e/tests/property-layout-stacked.test.mjs` (the long Name isn't cut; Stacked <!-- ref-ok: the extension's code -->
-persists across a reload and syncs) and its `property-layout.test.ts`.
+**Enforced by:** review. Nothing in this repo checks it.
 
 ## 67. A theme repaints and reshapes, never re-lays-out
 
@@ -1570,13 +1561,9 @@ inward (inset box-shadow or a negative outline offset) so no box grows, and hard
 where a parent can't clip them (menus, dialogs, filled buttons). *(2026-10-24, Neo-Brutal, the
 first Pro theme that changes shape.)*
 
-**Enforced by:** the extension's theme check (`npm run theme:check` there) renders every Canvas screen in the <!-- ref-ok: the extension's code -->
-theme and its base at 90/100/125% and fails on moved boxes, cut-off text, wrapped switchers,
-contrast misses (on a gradient at its worst point, on glass over its worst backdrop) and clipped
-shadows, and glass without a Solid fallback; its `scripts/theme-check/theme-check.test.ts` requires a <!-- ref-ok: the extension's code -->
-fresh pass for every shaped theme. The effects build (`packages/tokens/build/effects.ts`) refuses
-an effect whose CSS sets a font without `"font": "app"` or `"editor"`, and a font effect that sets
-anything but fonts.
+**Enforced by:** the effects build (`packages/tokens/build/effects.ts`), which refuses an effect
+whose CSS sets a font without `"font": "app"` or `"editor"`, and a font effect that sets anything
+but fonts. Nothing in this repo checks that a theme leaves the layout alone; review does.
 
 ## 68. A mode that hides the chrome shows how to leave it
 
@@ -1588,8 +1575,8 @@ bar still returns on the pointer at the top edge, so the button is seen the same
 that leave every bar in place (Paper, Hemingway) get none: ⋯ is always there to turn them off.
 *(2026-10-24, users were left in Focus with nothing saying how to get out.)*
 
-**Enforced by:** the extension's `e2e/tests/focus-exit-button.test.mjs` (on → button left of ⋯, same size → click <!-- ref-ok: the extension's code -->
-→ off and gone; Paper has none; the search keeps its room), at 90/100/125%.
+**Enforced by:** `apps/catalog/tests/focus-mode.spec.ts` (Focus mode's Exit Focus Mode button,
+left of ⋯, leaves the mode), which runs on main and on a pull request labeled `full-e2e`.
 
 ## 69. No color literals: every color is a token
 
@@ -1655,7 +1642,8 @@ text; inline code adds `box-shadow: inset 0 0 0 1px var(--parasol-code-inline-ed
 or `bg-2`. Details: [design-tokens.md](design-tokens.md#code-blocks-in-dark-themes).
 
 **Enforced by:** `packages/tokens/build/theme/codeWells.test.ts` (every dark theme: never darker
-than the page; one step up, or the page and a visible edge when near-black; code text 4.5:1).
+than the page; one step up, or the page and a visible edge when near-black; code text 4.5:1) and
+the theme check's `code` (`packages/tokens/build/theme/checks.json`).
 
 ## 72. Every text is solved on the fill it sits on
 
@@ -1697,13 +1685,8 @@ URL, a menu row's current value) keeps its whole text a hover away: `fullTextTit
 Never a pixel width tuned to one font, and never a font-specific override.
 *(2026-10-26, J17: Geist Mono as the App font cut off about 10 texts per scale.)*
 
-**Enforced by:** in the extension, its theme check's wide-font run (`npm run theme:check -- --wide-font` there) renders <!-- ref-ok: the extension's code -->
-every theme's screens in its own font and in the widest one offered, at 90/100/125%, and fails on
-text cut off, a box that clips content wider than it, and a switcher, tab list or toolbar on more
-rows. Moved boxes don't fail. Every candidate build there runs it on Light, Dark and the themes with their own shape, font or effects (`e2e/candidate.mjs`) <!-- ref-ok: the extension's code -->
-and its report flags each failure with the theme, screen, element and
-the command that reproduces it. It isn't a merge gate (a UI merge would wait minutes for it);
-check the screens you touched before merging: `npm run theme:check -- light --wide-font --states <screen>`. <!-- ref-ok: the extension's code -->
+**Enforced by:** review. Nothing in this repo checks it: try the screens you touched in the
+widest font offered.
 
 ## 74. Motion stops for reduced motion and for Disable animations
 
@@ -1782,7 +1765,8 @@ any of them.
 one SearchInput part (magnifier, field, ×) and one ClearButton for the fields that can't use it,
 never an × built again in each place.
 
-**Enforced by:** `parasol-check` (`search-clear`, `bare-search-placeholder`).
+**Enforced by:** the lints of two of its parts, `search-clear` (rule 9) and
+`bare-search-placeholder` (rule 43), which warn and never fail a run; the rest is review.
 
 ## 77. A placeholder that doesn't fit ends in "…"
 
@@ -1805,9 +1789,10 @@ narrow pane, not a reason to write a long one.
 overflowing placeholder in "…", and the kit Input, SearchField, ListSearch, Combobox and TagPicker
 all get it.
 
-**Enforced by:** `parasol-check` (`placeholder-ellipsis`). It is skipped in a repo with a base rule
-for every input, or one that loads the kit's stylesheet. A field that must clip takes an
-`ellipsis-ok: <reason>` comment on the tag, or within the three lines above it.
+**Enforced by:** `parasol-check` (`placeholder-ellipsis`, which warns and never fails a run). It is
+skipped in a repo with a base rule for every input, or one that loads the kit's stylesheet. A field
+that must clip takes an `ellipsis-ok: <reason>` comment on the tag, or within the three lines above
+it.
 
 ## 78. A table in a pane fills the pane's width
 
@@ -1828,7 +1813,8 @@ rules still do (that was a choice). Dragging a column's edge pins every column a
 shows first, so only that one moves. Never set the table to a fixed width, or wrap it in a box
 narrower than its pane.
 
-**Enforced by:** the kit's Table (`packages/views/src/table/layout.ts`, tested in `layout.test.ts`). A table of your
+**Enforced by:** the kit's Table (`packages/views/src/table/layout.ts`, tested in
+`packages/views/src/table/layout.test.ts`). A table of your
 own does the same.
 
 ## 79. A table of calculated values is a read-only data view
@@ -1895,7 +1881,8 @@ Delete removes them and ⌘Z brings them back selected, ⌘C and ⌘X copy and c
 row takes its sub-rows along. A ProseMirror editor of its own adds `boxSelectPlugin()` and
 `initBoxSelect(view, area)`.
 
-**Checked by:** review. `boxSelect.test.ts` covers the keys, undo and list rows.
+**Checked by:** review. `packages/editor/src/extensions/box-select/box-select.test.ts` covers the
+keys, undo and list rows.
 
 ## 82. In a dark theme, a fill on a surface sits lighter than it, never darker
 
@@ -2005,9 +1992,10 @@ height, put `win.scroller` on the scrolling element, `win.body` where the rows s
 each row. Keyboard moves call `win.reveal(key, find)` so the focused row is drawn before it
 scrolls into view; a row being typed into is pinned so its editor survives scrolling.
 
-**Checked by:** `apps/catalog/tests/perf.spec.ts` (first load and every change at 1,000 rows,
-within budget); the test apps' screenshot run (they aren't in this repo) warns per shot when an
-app draws over 150 rows or 15,000 elements, or has a view taller than the window that can't scroll; review: an `{#each}` over data that can grow to hundreds of rows without a window.
+**Checked by:** `apps/catalog/tests/perf.spec.ts` (first load and every change at 1,000 rows, within
+budget), which runs nightly; the test apps' screenshot run (they aren't in this repo) warns per shot
+when an app draws over 150 rows or 15,000 elements, or has a view taller than the window that can't
+scroll; review: an `{#each}` over data that can grow to hundreds of rows without a window.
 
 ## 87. The focus ring follows the keyboard, never the pointer
 
@@ -2068,8 +2056,9 @@ first. The kit's Popover content, Combobox list and InlineEdit, the data views' 
 page editor's link field already use it. A press inside another layer above the page (a menu or
 list the element opened, a toast, anything marked `data-parasol-click-through`) is that layer's own.
 
-**Checked by:** `table.spec.ts` (a click away from a cell's editor keeps the text and selects
-nothing) and review: an editor that ends on `blur` alone lets the press through.
+**Checked by:** `apps/catalog/tests/table.spec.ts` (a click away from a cell's editor keeps the text
+and selects nothing), which runs on main and on a pull request labeled `full-e2e`, and review: an
+editor that ends on `blur` alone lets the press through.
 
 ## 90. Pane bars are one height, so their lines run straight
 
@@ -2094,10 +2083,11 @@ status bar and DetailPanel's footer use its height). A hand-built bar sets `heig
 `min-height` or padding round its contents) to `var(--parasol-pane-head-h)` or
 `var(--parasol-pane-foot-h)`, and a hand-built top marks itself `data-pane-head` so the test finds it.
 
-**Checked by:** `pane-heads.spec.ts`, which opens the catalog's paned pages and fails when the top
-bars' bottoms differ (and PaneFoot's example, when the bottom bars' tops do), and parasol-check's
-`pane-bar-height`, which flags a bar that sets its own height, a min-height, or is sized by its
-padding.
+**Checked by:** `apps/catalog/tests/pane-heads.spec.ts`, which opens the catalog's paned pages and
+fails when the top bars' bottoms differ (and PaneFoot's example, when the bottom bars' tops do) and
+runs on main and on a pull request labeled `full-e2e`, and parasol-check's `pane-bar-height`,
+which warns (never failing a run) on a bar that sets its own height, a min-height, or is sized by
+its padding.
 
 ## 91. An empty view offers its first row in place
 
@@ -2114,7 +2104,8 @@ of place. A row-shaped Add row shows where the row will appear and is the one th
 add) and draw it. An app's own empty state (a picture, a first-run hint) goes above the view, not
 in place of Add row.
 
-**Checked by:** `pages.spec.ts` (an empty view shows Add row and no empty message).
+**Checked by:** `apps/catalog/tests/pages.spec.ts` (an empty view shows Add row and no empty
+message), which runs on main and on a pull request labeled `full-e2e`.
 
 ## 92. No text below the floor
 
@@ -2154,7 +2145,8 @@ for a host's tabs and tab bodies. Keep what sits above a switcher the same size 
 (no content above it that only one option shows). Widths of the options themselves don't change
 with the choice (no bold-on-select that widens a label, no count that appears only when chosen).
 
-**Checked by:** `tabs-stay.spec.ts`, which clicks every option of every switcher on the catalog's
+**Checked by:** `apps/catalog/tests/tabs-stay.spec.ts` (on main and on a pull request labeled
+`full-e2e`), which clicks every option of every switcher on the catalog's
 project page, data views, SegmentedControl and Tabs and fails if any option moves, and switches a
 project page's tabs scrolled part way and all the way past its properties. *(The old gap, tall
 properties moving a project's tabs down on Notes, closed 2026-11-20: ItemPage is now one scroll,
@@ -2182,6 +2174,8 @@ Replace / Add for something that may or may not be there ("Replace the image", "
 A Switch in a settings row is the exception: its label names the setting and the thumb shows the
 state.
 
+**Enforced by:** `parasol-check` (`label-now`, which warns and never fails a run).
+
 ## 95. The window never scrolls; only panes do
 
 A web app's page itself never scrolls: not down, not sideways, and it never bounces past its edges
@@ -2201,8 +2195,9 @@ same (`html, body { height: 100%; overflow: hidden; overscroll-behavior: none }`
 paint is right too. DockPane keeps its grip inside the window when shut. A document page meant to
 scroll (a docs site) is not an app root; it says so with a `root-ok: <reason>` comment.
 
-**Enforced by:** `parasol-check` (`locked-root`), in any repo: a root stylesheet that makes html or
-body fill the window without `overflow: hidden` and `overscroll-behavior: none`.
+**Enforced by:** `parasol-check` (`locked-root`, which warns and never fails a run), in any repo: a
+root stylesheet that makes html or body fill the window without `overflow: hidden` and
+`overscroll-behavior: none`.
 
 ## 96. A double-click opens a picture large, unless the picture stands for a row
 
@@ -2252,8 +2247,9 @@ safer when you didn't, because the way back is right there and says what it brin
   in ViewHost's `toaster` (the app's), or in the view's own when the app passes none.
 
 **Enforced by:** `apps/catalog/tests/views-keyboard.spec.ts` (Delete on selected rows, the row
-menu's Delete, the bulk bar's Delete and a page's Delete each show the toast, and Undo restores) and
-review: a confirm in front of an undoable delete, or a silent delete, is the bug this rule names.
+menu's Delete, the bulk bar's Delete and a page's Delete each show the toast, and Undo restores; it
+runs on main and on a pull request labeled `full-e2e`) and review: a confirm in front of an undoable
+delete, or a silent delete, is the bug this rule names.
 
 ## 98. A page has a page's room
 
@@ -2286,8 +2282,8 @@ measures. A host drawing more of the page (tabs under the properties, a tab's ow
 column, or shrink the page's type to match the chrome.
 
 **Enforced by:** `apps/catalog/tests/typography.spec.ts` (title, Properties fold, property row
-height, side room, block and heading spacing on a task's page) and
-`packages/tokens/build/density.test.ts`.
+height, side room, block and heading spacing on a task's page; it runs on main and on a pull
+request labeled `full-e2e`) and `packages/tokens/build/density.test.ts`.
 
 ## 99. A control you click is at least 24px tall
 
@@ -2307,7 +2303,7 @@ A sidebar row's ⋯ is the exception: it sits on the row with no face, and the l
 ellipsis before it (Notion's sidebar; 2026-12-07: a face read as a second box).
 
 **Enforced by:** `apps/catalog/tests/typography.spec.ts` (the Open button and the Properties fold are
-at least 24 tall) and review.
+at least 24 tall), which runs on main and on a pull request labeled `full-e2e`, and review.
 
 ## 100. Saved views live in the sidebar; the toolbar's tabs switch among them, or name the one you're in
 
@@ -2351,7 +2347,7 @@ and sorts; you pick a view, and you change a view's layout inside it.
   layout. *(2026-12-08: renaming "Board" to "Table" on a switch lost the name people
   knew the view by. It replaces the 2026-11-22 rule that such a name follows the layout.)*
 
-**Enforced by:** review, and the test apps' scorecard (one place to switch views).
+**Enforced by:** review. Nothing in this repo checks it.
 
 ### How the rules are enforced
 
@@ -2388,7 +2384,8 @@ control `height: var(--parasol-bar-control-h)`. Don't mix a `size="sm"` button w
 field at its standalone height, in one bar.
 
 **Enforced by:** `apps/catalog/tests/typography.spec.ts` (every control in the view toolbar is one
-height, with even room above and below) and review.
+height, with even room above and below), which runs on main and on a pull request labeled
+`full-e2e`, and review.
 
 ## 102. Every pop-up list is the kit's menu, keys and look
 
@@ -2414,8 +2411,9 @@ longer move.
 field (an editor's `/` menu), use the menu classes from `@parasolui/ui/overlay` and
 move `data-highlighted`. Don't pick the active row's fill by hand (`i === at ? 'bg-muted' : ''`).
 
-**Enforced by:** parasol-check `own-menu-row`, and `apps/catalog/tests/editor.spec.ts` (the `/` menu's
-keys, look, Esc and closing when its editor goes inert).
+**Enforced by:** parasol-check `own-menu-row`, and `apps/catalog/tests/editor.spec.ts` (the `/`
+menu's keys, look, Esc and closing when its editor goes inert), which runs on main and on a pull
+request labeled `full-e2e`.
 
 ## 103. The row you opened stays where you clicked it
 
@@ -2439,7 +2437,8 @@ if it's windowed, `reveal`. Gallery and List do. A layout of fixed-height rows (
 columns (Board) doesn't reflow and needs nothing.
 
 **Enforced by:** `apps/catalog/tests/view-host.spec.ts` (opening a low gallery card and a low,
-wrapping list row leaves each within 3px of where it was).
+wrapping list row leaves each within 3px of where it was), which runs on main and on a pull request
+labeled `full-e2e`.
 
 ## 104. Switching views keeps the open page
 
@@ -2455,7 +2454,8 @@ Changing how you look shouldn't throw away what you're reading or writing.
 moves with it (`#/views/<view>/<row>`). An app whose view address names the view keeps the row on
 the end when it rewrites the address.
 
-**Enforced by:** `apps/catalog/tests/view-tabs.spec.ts`.
+**Enforced by:** `apps/catalog/tests/view-tabs.spec.ts`, which runs on main and on a pull request
+labeled `full-e2e`.
 
 ## 105. A tab picked from "N more" takes the last tab's place
 
@@ -2471,7 +2471,8 @@ no tab is selected, or worse, another one still looks selected.
 58), the current view always has a tab, and a swapped-in tab keeps its place while you pick others.
 Any other overflowing tab bar does the same.
 
-**Enforced by:** `apps/catalog/tests/view-tabs.spec.ts`.
+**Enforced by:** `apps/catalog/tests/view-tabs.spec.ts`, which runs on main and on a pull request
+labeled `full-e2e`.
 
 ## 106. Panes that meet share one line
 
@@ -2487,8 +2488,9 @@ every other seam in the window, and the eye catches on it.
 pane drops its own edge and takes the pane's width. Columns of your own inside one pane (Bifocal's
 docs column beside its Sidebar) draw no edge on the side a kit part already draws one.
 
-**Enforced by:** `apps/catalog/tests/pane-lines.spec.ts`, and an app's own screenshot run can warn
-on any double line in its shots with `doubleLines` (`@parasolui/checks/pane-lines`).
+**Enforced by:** `apps/catalog/tests/pane-lines.spec.ts`, which runs on main and on a pull request
+labeled `full-e2e`, and an app's own screenshot run can warn on any double line in its shots with
+`doubleLines` (`@parasolui/checks/pane-lines`).
 
 ## 107. UI text is never selectable
 
@@ -2504,9 +2506,10 @@ missed drag or a double-click on a row paints its words blue.
 inputs, editable text, ProseMirror, `.parasol-prose`, `pre`, `code` and `[data-selectable]`. Don't turn
 it back on for chrome; mark a value worth copying `data-selectable`, in its own element.
 
-**Enforced by:** parasol-check's `ui-text-selectable`, which flags app CSS (`user-select: text`,
-`all` or `auto`) or a `select-text` class that turns selection back on for chrome, and
-`apps/catalog/tests/ui-text.spec.ts`. A real exception takes a `select-ok: <reason>` comment.
+**Enforced by:** parasol-check's `ui-text-selectable`, which warns (never failing a run) on app CSS
+(`user-select: text`, `all` or `auto`) or a `select-text` class that turns selection back on for
+chrome, and `apps/catalog/tests/ui-text.spec.ts`, which runs on main and on a pull request labeled
+`full-e2e`. A real exception takes a `select-ok: <reason>` comment.
 
 ## 108. A growing field shows its scrollbar only once it's full
 
@@ -2522,7 +2525,7 @@ and turns on `auto` only when `scrollHeight` passes its most height (ChatCompose
 `data-full`).
 
 **Enforced by:** `apps/catalog/tests/chat.spec.ts` (the composer's overflow, short and past its
-lines).
+lines), which runs on main and on a pull request labeled `full-e2e`.
 
 ## 109. A code block has a hover bar and starts expanded
 
@@ -2537,7 +2540,8 @@ when the reader only wants the gist.
 **Do:** use `CodeBlock` from `@parasolui/ui/code-block` (ChatMarkdown already does). Pass `collapsed` for
 places that list many blocks; leave it off in a chat, where the code is the answer.
 
-**Enforced by:** `apps/catalog/tests/chat.spec.ts` (copy, wrap, collapse and Show all).
+**Enforced by:** `apps/catalog/tests/chat.spec.ts` (copy, wrap, collapse and Show all), which runs
+on main and on a pull request labeled `full-e2e`.
 
 ## 110. The sidebar's width can be dragged
 
@@ -2551,7 +2555,8 @@ either wastes room or cuts names off.
 **Do:** `Sidebar` is resizable by default; give it an `id` so the width is kept per app. Inside a
 DockPane or SplitPane the pane's own grip does the job, and the Sidebar's is hidden.
 
-**Enforced by:** `apps/catalog/tests/chat.spec.ts` (drag, keys and reset on the sidebar example).
+**Enforced by:** `apps/catalog/tests/chat.spec.ts` (drag, keys and reset on the sidebar example),
+which runs on main and on a pull request labeled `full-e2e`.
 
 ## 111. A thing has the name people already know
 
@@ -2575,9 +2580,9 @@ catches it from then on. For longer text (docs, help, empty states), Wikipedia's
 writing" lists the patterns to avoid: inflated importance, "not just X but Y", lists of three
 added for rhythm, vague praise.
 
-**Enforced by:** parasol-check's `label-standard`, which flags a name from names.mjs and a short list
-of chatbot words in any string or text in markup (comments are skipped). A real exception takes a
-`name-ok: <reason>` comment.
+**Enforced by:** parasol-check's `label-standard`, which warns (never failing a run) on a name from
+names.mjs and a short list of chatbot words in any string or text in markup (comments are skipped).
+A real exception takes a `name-ok: <reason>` comment.
 
 ## 112. UI text and docs are US English
 
@@ -2594,7 +2599,8 @@ property or class, a token name, an API field, a file name or a URL keeps its sp
 that is both a key and a label changes only as the label. Quoted names and a person's own words
 (their content) stay as written. The corrected labels are in `packages/checks/src/names.mjs`.
 
-**Enforced by:** parasol-check's `us-spelling`, which flags the common British spellings in strings
+**Enforced by:** parasol-check's `us-spelling`, which warns (never failing a run) on the common
+British spellings in strings
 a person reads (words with a space, or one capitalized word) and in markup text, not in comments,
 identifiers or a lone lower-case key. A real exception takes a `spelling-ok: <reason>` comment.
 
@@ -2622,11 +2628,11 @@ Button in that row. A field that edits in place inside a dense row (a table cell
 a caption list) matches its row instead, and says so with a `field-ok: <reason>` comment. A bar's
 search field follows the bar (rule 101).
 
-**Enforced by:** parasol-check's `field-height`, which flags a text field (an `<input>`, `Input`,
-`SearchField`, `TimeField`, `NumberField`, `Select.Trigger`, `Combobox`, or a class that one of
-them carries, or a selector named like a field) whose height is `--parasol-control-h-sm` / `-xs`, a
-raw value under 32px, or a Tailwind `h-5` / `h-6` / `h-7`. A real exception takes a
-`field-ok: <reason>` comment.
+**Enforced by:** parasol-check's `field-height`, which warns (never failing a run) on a text field
+(an `<input>`, `Input`, `SearchField`, `TimeField`, `NumberField`, `Select.Trigger`, `Combobox`, or
+a class that one of them carries, or a selector named like a field) whose height is
+`--parasol-control-h-sm` / `-xs`, a raw value under 32px, or a Tailwind `h-5` / `h-6` / `h-7`. A
+real exception takes a `field-ok: <reason>` comment.
 
 ## 114. No line between a page's title and its text
 
@@ -2676,7 +2682,8 @@ placeholders short ("Find a property").
 **Enforced by:** parasol-check's `menu-width` (a fixed `w-*` class, or a `max-w-*` without `wide`,
 on a menu's list), and `apps/catalog/tests/menu-fit.spec.ts` (no row or placeholder in the Layout
 settings' pickers is cut, no menu is wider than 20rem, and a long view name ends in "…" with its
-tooltip). A real exception takes a `width-ok: <reason>` comment.
+tooltip; it runs on main and on a pull request labeled `full-e2e`). A real exception takes a
+`width-ok: <reason>` comment.
 
 ## 116. Code says what is true, not how it got there
 
