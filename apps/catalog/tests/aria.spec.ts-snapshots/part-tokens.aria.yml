@@ -13,5 +13,5 @@
   - button "Play"
   - text: fast base slow page
   - paragraph: "A sample of each family. Press Play: each word moves over its own duration token. The Tokens section of this catalog lists every one."
-  - code: "/* parasol.css imports it for you. On its own: */ @import '@parasolui/tokens/shadcn'; .card { padding: var(--parasol-space-3); border-radius: var(--parasol-radius-8); background: var(--card); font-size: var(--parasol-type-body); transition: opacity var(--parasol-duration-base) var(--parasol-ease-standard); }"
+  - code: "/* parasol.css brings Light's and Dark's, and loads the rest when chosen. Every theme's, on its own: */ @import '@parasolui/tokens/shadcn'; .card { padding: var(--parasol-space-3); border-radius: var(--parasol-radius-8); background: var(--card); font-size: var(--parasol-type-body); transition: opacity var(--parasol-duration-base) var(--parasol-ease-standard); }"
   - button "Copy the code"

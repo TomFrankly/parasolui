@@ -48,7 +48,7 @@ downloads it; the Collection page says where it goes.
 ```ts
 // vite.config.ts
 import { parasol } from '@parasolui/ui/vite'
-export default defineConfig({ plugins: [svelte(), tailwindcss(), parasol({ icons: 'src/app-icons.ts' })] })
+export default defineConfig({ plugins: [svelte(), tailwindcss(), parasol({ icons: 'src/app-icons.ts', theme: { key: 'my-app:theme' } })] })
 ```
 
 ```css
@@ -56,6 +56,9 @@ export default defineConfig({ plugins: [svelte(), tailwindcss(), parasol({ icons
 @import 'tailwindcss' source('.');
 @import '@parasolui/ui/styles/parasol.css';
 ```
+
+The stylesheet carries Light and Dark; another theme loads when it is chosen, and `theme` puts the saved
+one on the page before anything else loads (see [First paint](docs/fast-apps.md#first-paint-the-css-of-one-theme)).
 
 ```svelte
 <DesktopShell fill="window">

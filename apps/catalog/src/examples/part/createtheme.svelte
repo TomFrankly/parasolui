@@ -1,4 +1,8 @@
 <!-- createTheme: the app's theme state. The saved choice is applied the moment it's made, so a reload keeps the theme. -->
+<script module lang="ts">
+	export const also = ['part:themebootscript']
+</script>
+
 <script lang="ts">
 	import { themeInfo } from '@parasolui/tokens/themes'
 	import { ThemeMenu } from '@parasolui/ui/theme-picker'
@@ -8,6 +12,9 @@
 	const code = `// src/theme.svelte.ts
 import { createTheme } from '@parasolui/ui/theme'
 export const theme = createTheme({ key: 'my-app:theme' })
+
+// vite.config.ts: the saved theme is on the page before anything loads (themeBootScript)
+parasol({ theme: { key: 'my-app:theme' } })
 
 // anywhere
 <ThemeMenu {theme} />`

@@ -29,7 +29,7 @@
 	</div>
 	<p class="m-0 text-(length:--parasol-type-label) text-muted-foreground">Pick a hue. The card takes its three colors from that hue’s variables. Hues are for kinds of thing, never for a status.</p>
 	<Code
-		code={`/* CSS (parasol.css already imports it) */
+		code={`/* CSS (parasol.css already brings each theme's hues). Every theme's, on its own: */
 @import '@parasolui/tokens/hues.css';
 
 import { HUES, hueVars, type Hue } from '@parasolui/tokens/hues'

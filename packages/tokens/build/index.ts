@@ -7,8 +7,8 @@
  * Canvas can run it in the browser on edited JSON and preview exactly what `npm run tokens:build`
  * (cli.mjs, the only file here that touches the disk) writes.
  */
-import { emitAliasesCss, emitCss, emitShadcnCss, emitThemeFiles, parseAliases } from './css'
-import { emitNative } from './native'
+import { baseThemesOf, emitAliasesCss, emitCss, emitShadcnCss, emitThemeFiles, parseAliases } from './css'
+import { emitNative, pageColorsOf } from './native'
 import { resolveTokens, type TokenFiles } from './resolver'
 import { emitIndex, emitThemes, emitTs } from './ts'
 import { HEADER_TEXT } from './shared'
@@ -35,26 +35,39 @@ export interface BuildResult {
 }
 
 /**
- * theme-sheets.ts: each theme's own file (themes/<id>.css) as the URL the app's bundler serves it at, for
- * @parasolui/ui's theme state (`createTheme({ key, sheets: themeSheets })`). The default theme has none: it is in base.css.
- * Vite's `import.meta.glob` with `?url` only puts the URLs in the bundle; no theme's CSS loads until it is shown.
+ * theme-sheets.ts: each theme's own file (themes/<id>.css) as the URL the app's bundler serves it at, for @parasolui/ui's
+ * theme state. The base themes have none: they are in base.css. Vite's `import.meta.glob` with `?url` only puts the URLs
+ * in the bundle; no theme's CSS loads until it is shown.
  */
 export function emitThemeSheetsTs(set: TokenSet): string {
+	const base = baseThemesOf(set)
 	return `/* ${HEADER_TEXT} */
 
 /**
- * Each theme's token file (themes/<id>.css) as a URL, for an app that loads only the theme on screen. Import
- * base.css (\`@parasolui/tokens/base.css\`: the theme-independent tokens and ${set.defaultTheme}, the default) in place
- * of tokens.css and aliases.css, and give these to the theme state:
+ * Each theme's token file (themes/<id>.css) as a URL, for an app that loads only the theme on screen: one that imports
+ * base.css (\`@parasolui/tokens/base.css\`: the theme-independent tokens, ${base.join(' and ')}) in place of tokens.css and
+ * aliases.css. @parasolui/ui's theme state loads them on its own when the page has base.css in place of every theme.
  *
- *   createTheme({ key: 'my-app:theme', sheets: themeSheets })
- *
- * ${set.defaultTheme} has no file: it is in base.css.
+ * ${base.join(' and ')} have no file: they are in base.css.
  */
 const urls = import.meta.glob<string>('./themes/*.css', { query: '?url', import: 'default', eager: true })
 
 export const themeSheets: Record<string, string> = Object.fromEntries(Object.entries(urls).map(([path, url]) => [path.slice('./themes/'.length, -'.css'.length), url]))
 `
+}
+
+/**
+ * theme-boot.json: what a page's first script needs to put the saved theme on <html> before anything else loads
+ * (@parasolui/ui's themeBootScript): every theme, the dark ones, the ones in base.css, and each theme's page colours.
+ */
+export function emitThemeBoot(set: TokenSet, options: BuildOptions = {}): string {
+	const boot = {
+		themes: set.themes,
+		dark: set.themes.filter((t) => set.themeInfo[t]?.scheme === 'dark'),
+		base: baseThemesOf(set),
+		page: pageColorsOf(set, options),
+	}
+	return `${JSON.stringify(boot, null, '\t')}\n`
 }
 
 /** The whole pipeline. Throws a TokenError naming the token and file on any problem. */
@@ -72,13 +85,13 @@ export function buildTokens(sources: TokenSources, options: BuildOptions = {}): 
 			'native.ts': emitNative(set, options),
 			'index.ts': emitIndex(),
 		},
-		themeFiles: { ...emitThemeFiles(set, aliases, options), 'theme-sheets.ts': emitThemeSheetsTs(set) },
+		themeFiles: { ...emitThemeFiles(set, aliases, options), 'theme-sheets.ts': emitThemeSheetsTs(set), 'theme-boot.json': emitThemeBoot(set, options) },
 	}
 }
 
-export { checkAliases, cssValue, emitAliasesCss, emitCss, emitShadcnCss, emitThemeFiles, parseAliases, THEME_BASE_FILE, themeFileOf, type Part } from './css'
+export { checkAliases, cssValue, emitAliasesCss, emitCss, emitShadcnCss, baseThemesOf, emitThemeFiles, parseAliases, THEME_BASE_FILE, THEME_FILES_MARKER, themeFileOf, type Part } from './css'
 export { cssOf, formatCss, nativeOf } from './format'
-export { emitNative } from './native'
+export { emitNative, pageColorsOf } from './native'
 export { parseTokens } from './parse'
 export { refPath, refsIn, resolveRefs } from './refs'
 export { combineThemes, resolveTokens, resolverFiles, themeCategoriesOf, themeInfoOf, type TokenFiles } from './resolver'
@@ -86,6 +99,6 @@ export { DEFAULT_SELECTORS, HEADER_TEXT } from './shared'
 export { springAt, springSettleMs, springStops, springToLinear, toSpring } from './spring'
 export { emitIndex, emitThemes, emitTs } from './ts'
 export { buildEffects, EFFECT_FILES, EFFECT_RULES, effectCssFiles, emitEffectsCss, emitEffectsTs, resolveEffects, type Effect, type EffectFile, type EffectSet, type EffectSources, type EffectsDoc, type ThemeEffects } from './effects'
-export { buildHues, emitHuesCss, emitHuesTs, emitViewportTs, HUE_FILES, VIEWPORT_FILES, type HueScheme, type HuesDoc, type ViewportDoc } from './hues'
+export { buildHues, emitHuesCss, emitHuesThemeParts, emitHuesTs, emitViewportTs, HUE_FILES, VIEWPORT_FILES, type HueScheme, type HuesDoc, type ViewportDoc } from './hues'
 export { generateSeededThemes, REFERENCE_FILES, seedOutputs, type SeededThemes } from './theme'
 export * from './types'

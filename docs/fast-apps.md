@@ -419,6 +419,47 @@ a server (a CMS's API can answer `QueryRequest` from its own database), **deskto
 app ships as one, and **WASM in a worker** only for the local-first app, with sync to a server for
 sharing. All three keep the same `QuerySource` in the browser.
 
+## First paint: the CSS of one theme
+
+An app's first stylesheet carries Light and Dark only. Every other theme is its own file, fetched the
+first time it is shown, and an inline script in `<head>` puts the saved theme on the page before
+anything else loads, so a reload never flashes Light.
+
+- **Stylesheet:** `@import 'tailwindcss'` and `@import '@parasolui/ui/styles/parasol.css'`. It
+  brings `@parasolui/tokens/base.css` (Light's and Dark's tokens and hues) instead of every theme's.
+- **Theme state:** `createTheme({ key })`. Nothing else to set: it sees base.css on the page and
+  loads `@parasolui/tokens/themes/<id>.css` (about 5 KB gzipped) when a theme is chosen, keeping the
+  old theme on screen until the file is in. Pickers load each card's file, so they show every theme.
+- **No flash on reload:** `parasol({ theme: { key } })` in `vite.config.ts`, with the same `key`,
+  `fallback` and `darkClass` as `createTheme`. It inlines `themeBootScript` (`@parasolui/ui/theme-boot`,
+  about 2.4 KB) at the top of `<head>`: it reads the saved choice, sets the same classes on `<html>`
+  as ThemeState, and adds the saved theme's file as a render-blocking `<link>`. Without Vite, put
+  `themeBootScript({ key })` in a `<script>` there yourself. `pageColors: true` also paints the
+  page's background and text in the saved theme's colors until the CSS is in.
+- **A file that fails to load:** the page stays readable. base.css's rules cover every theme's
+  classes, so the theme draws in Light or Dark (whichever it is closest to), `theme.failed` names
+  it, and the file is fetched again the next time the theme is wanted.
+- **Every theme up front:** `@parasolui/ui/styles/parasol-all-themes.css` instead of parasol.css,
+  for a page that shows themes side by side (the catalog). Nothing loads when a theme is chosen.
+
+Measured on the bench (`apps/catalog/tests/first-load.spec.ts`, the fixture, 10 Mbps, 40 ms RTT,
+4x CPU, median of 5, two runs each, load average 6–11):
+
+| | Every theme | Light and Dark |
+| --- | --- | --- |
+| CSS before first rows (brotli) | 94.3 KB | 57.2 KB |
+| CSS before first rows (unpacked) | 1,442.9 KB | 472.2 KB |
+| Stylesheets parsed before first rows | 13–14 ms | 8 ms |
+| Style recalculation before first rows | 86–95 ms | 87–88 ms |
+| First rows | 1,532–1,557 ms | 1,492–1,494 ms |
+| Reload in a saved theme (Nord Dark): first frame | white, then Nord | Nord |
+
+Style recalculation doesn't move: rules for a theme that isn't shown cost little to match (their
+selectors name a class <html> doesn't have), and the time goes on the page's own elements and the
+custom properties every element inherits. What's left in the entry CSS (gzip, of about 64 KB): Light's
+and Dark's tokens about 14 KB, Tailwind's utilities 12 KB, the components' own CSS 11 KB, the kit's
+other rules 10 KB. Budgets: `cssKB` and `styleMs` in `apps/catalog/tests/perf/budgets.ts`.
+
 ## 9. Measured: memory against SQLite
 
 Same dev server, same scenarios (`bench.mjs --store memory|sqlite`, 3 runs, medians; Learnsets'

@@ -3926,7 +3926,7 @@
 			"kind": "part",
 			"name": "createTheme",
 			"group": "Helpers",
-			"summary": "The app's theme: `createTheme({ key })` remembers the choice (a theme or System), applies the saved theme at once (no fallback to light on reload), follows the computer for System, and has `set`, `shown`, `pinned`, and `preview` (shown, not chosen). While the page prints it shows light (`printing`), since paper is white (styles/print.css, loaded by parasol.css, does the rest: headers on every page, rows kept whole, link addresses). `themeAction(theme, open, extra, { customize })` is the palette's Set theme… page: a gallery of the theme cards, a theme applied only on ↵ (never as the highlight moves, which would flash), and with `customize` a Customize look row that opens the app's ThemeMenu on its Look page. Make one per app and hand it to ThemePicker / ThemeMenu; don't copy theme code. `store: 'changes'` saves the choice only when it differs from the fallback, and `sync: true` takes a theme picked in another tab (`persisted`'s options).",
+			"summary": "The app's theme: `createTheme({ key })` remembers the choice (a theme or System), applies the saved theme at once (no fallback to light on reload), follows the computer for System, and has `set`, `shown`, `pinned`, and `preview` (shown, not chosen). While the page prints it shows light (`printing`), since paper is white (styles/print.css, loaded by parasol.css, does the rest: headers on every page, rows kept whole, link addresses). `themeAction(theme, open, extra, { customize })` is the palette's Set theme… page: a gallery of the theme cards, a theme applied only on ↵ (never as the highlight moves, which would flash), and with `customize` a Customize look row that opens the app's ThemeMenu on its Look page. Make one per app and hand it to ThemePicker / ThemeMenu; don't copy theme code. `store: 'changes'` saves the choice only when it differs from the fallback, and `sync: true` takes a theme picked in another tab (`persisted`'s options). It also saves the chosen theme's file address under `<key>:sheet`, for the boot script (`themeBootScript`).",
 			"import": "@parasolui/ui/theme",
 			"also": [
 				"ThemeState",
@@ -3944,12 +3944,13 @@
 			"kind": "part",
 			"name": "useThemeSheets",
 			"group": "Helpers",
-			"summary": "Only the theme on screen: an app imports `@parasolui/tokens/base.css` (or `@parasolui/ui/styles/parasol-one-theme.css`) in place of every theme's tokens, and each other theme's file (`@parasolui/tokens/themes/<id>.css`, ~5 KB gzipped) loads when it is first shown. `createTheme({ key, sheets: themeSheets })` (`themeSheets` from `@parasolui/tokens/theme-sheets`) does it: a theme's classes go on <html> once its file has loaded, so the old theme stays until then; `await theme.ready` before mounting so a reload paints in the saved theme. An app with its own theme state calls `useThemeSheets(themeSheets)` and awaits `loadThemeSheet(id)` before switching. ThemeSwatch loads its theme's file, so pickers show every theme.",
+			"summary": "Only the theme on screen, on by default: `parasol.css` carries Light's and Dark's tokens (`@parasolui/tokens/base.css`), and every other theme is its own file (`@parasolui/tokens/themes/<id>.css`, ~5 KB gzipped) that loads the first time it is shown. ThemeState turns this on by itself when base.css is on the page (it reads `--parasol-theme-files` from <html>); with every theme up front (`parasol-all-themes.css`) or in a unit test nothing loads. A theme's classes go on <html> once its file is in, so the old theme stays until then. A file that fails to load leaves the theme drawn in Light or Dark (whichever it is closest to: base.css's own rules cover every theme's classes), sets `theme.failed`, and is fetched again the next time the theme is wanted. An app with its own theme state calls `loadThemeSheet(id)` (true once loaded) before switching. ThemeSwatch loads its theme's file, so pickers show every theme.",
 			"import": "@parasolui/ui/theme",
 			"also": [
 				"loadThemeSheet",
 				"themeSheetLoaded",
-				"themeSheetsOn"
+				"themeSheetsOn",
+				"themeSheetUrl"
 			],
 			"origin": "Parasol UI"
 		},
@@ -4476,9 +4477,33 @@
 			"kind": "part",
 			"name": "parasol.css",
 			"group": "Styles and tokens",
-			"summary": "Everything an app needs in one import, in the right order: tokens, hues, effects, kit.css, scrollbars.css, app.css and the Geist font. An app's stylesheet is `@import 'tailwindcss'` and this.",
+			"summary": "Everything an app needs in one import, in the right order: Light's and Dark's tokens and hues (`@parasolui/tokens/base.css`), effects, kit.css, scrollbars.css, app.css and the Geist font. Every other theme loads when it is chosen (`useThemeSheets`). An app's stylesheet is `@import 'tailwindcss'` and this, and its Vite config passes `parasol({ theme: { key } })` so a reload paints in the saved theme.",
 			"import": "@parasolui/ui/styles/parasol.css",
 			"also": [],
+			"origin": "Parasol UI"
+		},
+		{
+			"id": "part:parasol-all-themes-css",
+			"kind": "part",
+			"name": "parasol-all-themes.css",
+			"group": "Styles and tokens",
+			"summary": "`parasol.css` with every theme's tokens and hues up front (about 1 MB more CSS, 37 KB more brotli). For a page that shows themes side by side, like this catalog; nothing loads when a theme is chosen. `@parasolui/ui/styles/parasol-one-theme.css` is the old name of `parasol.css`, kept so apps that import it keep working.",
+			"import": "@parasolui/ui/styles/parasol-all-themes.css",
+			"also": [],
+			"origin": "Parasol UI"
+		},
+		{
+			"id": "part:themebootscript",
+			"kind": "part",
+			"name": "themeBootScript",
+			"group": "Styles and tokens",
+			"summary": "The inline script that puts the saved theme on <html> before the page's CSS and JS load, so a reload never flashes Light. It sets the same classes and `color-scheme` as ThemeState, and adds the saved theme's file as a render-blocking `<link>`. The Vite plugin adds it for you: `parasol({ theme: { key, fallback, darkClass } })`, the same options as `createTheme`. Without Vite, put `themeBootScript({ key })` in a `<script>` at the top of `<head>`. `pageColors: true` also paints the page's background and text colors for every theme (from `@parasolui/tokens/theme-boot.json`) until the CSS is in; ThemeState takes them off.",
+			"import": "@parasolui/ui/theme-boot",
+			"also": [
+				"bootTheme",
+				"themePageColors",
+				"type ThemeBootOptions"
+			],
 			"origin": "Parasol UI"
 		},
 		{
