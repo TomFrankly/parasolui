@@ -7,6 +7,12 @@ a formula language, and the design rules that keep them consistent, with a linte
 > **Status: early.** The packages are 0.x and their APIs will change. Issues and discussion are
 > welcome; read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
 
+**Fork or clone it.** The supported way to use the kit is to fork or clone this repo and build your
+app in it. The packages aren't on npm today, and new versions aren't promised on any schedule, so
+an app that depended on them would wait on releases here for updates to the libraries under the
+kit. In your own copy, you take those updates yourself (see
+[Dependencies and supply chain](#dependencies-and-supply-chain)).
+
 ## Packages
 
 | Package | What it is |
@@ -45,6 +51,12 @@ downloads it; the Collection page says where it goes.
 
 ## An app on the kit
 
+Build it in your fork, as a folder in `apps/`. The repo is an npm workspace, so an app that lists
+the packages it uses as `"@parasolui/ui": "*"` (and so on) in its `package.json` gets the copies in
+`packages/`, with your changes to them. `apps/bench` is a small one to start from. After adding
+the app, run `npm install` once to add it to `package-lock.json`, commit the lockfile, and install
+with `npm ci` from then on.
+
 ```ts
 // vite.config.ts
 import { parasol } from '@parasolui/ui/vite'
@@ -80,13 +92,22 @@ other: see [Checking a repo](docs/checking-a-repo.md).
 
 ## Dependencies and supply chain
 
-- Every dependency is pinned to an exact version, and CI installs only what the lockfile names.
+- Direct dependencies are pinned to exact versions. Install with `npm ci`, which installs exactly
+  what `package-lock.json` names; CI does the same.
 - Install scripts are off for every package (`ignore-scripts=true`).
+- Peer dependencies are ranges. In a fork, the lockfile decides what is installed, and a range
+  lets the fork's owner take a security fix in a library by bumping it in the root `package.json`,
+  without waiting for a release here.
 - Updates arrive as Renovate pull requests no sooner than 7 days after a release, and a person
   merges each one. Nothing merges itself.
 - GitHub Actions are pinned by commit SHA, and workflows get read-only tokens.
 - CI checks registry signatures (`npm audit signatures`) and known vulnerabilities on every change.
-- Releases are published from CI with npm provenance; there is no npm token to leak.
+- A release publishes from CI with npm provenance; there is no npm token to leak.
+
+A fork keeps these protections, because `.npmrc` and `renovate.json` come with it: exact pins, no
+install scripts, and updates as pull requests at least 7 days after release, merged by a person.
+Turn on Renovate for the fork to get those pull requests. Taking dependency updates is then up to
+whoever owns the fork.
 
 Found a security problem? Please report it privately: see [SECURITY.md](SECURITY.md).
 
