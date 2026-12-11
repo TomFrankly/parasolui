@@ -6,6 +6,8 @@ import { bookParagraphs, dataProblem, fileProblems, filesOf, pageTextFile, parse
 import { backLinks } from './relations'
 import { bodyOf } from './page'
 import type { MemoryRow } from '@parasolui/views'
+import { openIn, peekShows } from '@parasolui/views/core'
+import { docJSON, readDoc, schema } from '@parasolui/editor/schema'
 
 const read = (f: string) => readFileSync(fileURLToPath(new URL(`../../fixture/${f}`, import.meta.url)))
 const manifest = JSON.parse(read('manifest.json').toString()) as Manifest
@@ -90,6 +92,16 @@ describe('page text', () => {
 		expect(words(bodyOf(places, costaRica, { quakes: 'loading' }))).toEqual(['Loading this place’s 1,234 earthquakes…'])
 		expect(words(bodyOf(places, costaRica, { quakes: 'not loaded' }))[0]).toMatch(/^This place has 1,234 earthquakes\. .*once they have loaded/)
 		expect(bodyOf(places, costaRica)).toBeNull()
+	})
+	it('makes a description’s lines line breaks, in a paragraph per run between blank lines, as the editor reads them', () => {
+		const description = 'Brand new: tab blocks.\n\n🧠 The template:\nhttps://example.com/t/\n\n🐦 Connect with me:\n--------\nTwitter ➔ https://example.com/x\n'
+		const page = bodyOf(byKey.get('videos')!, (f) => (f === 'description' ? description : undefined))!
+		const blocks = page.content!.filter((n) => n.content?.length)
+		expect(blocks.map((b) => b.content!.map((n) => (n.type === 'hard_break' ? '\n' : n.text)).join(''))).toEqual(description.split('\n\n'))
+		expect(JSON.stringify(page)).not.toMatch(/\\n/)
+		// The editor reads it as it is: nothing for it to fix, so a save changes only what was typed.
+		const strip = (j: unknown): unknown => JSON.parse(JSON.stringify(j, (k, v) => (k === 'attrs' && v && typeof v === 'object' && 'id' in v ? undefined : v)))
+		expect(strip(docJSON(readDoc(schema, page).doc))).toEqual(strip(page))
 	})
 })
 
@@ -183,6 +195,23 @@ describe('pages', () => {
 				if (v.gallery?.cover) expect(ids.has(v.gallery.cover), `${p.slug}: ${v.name} covers with ${v.gallery.cover}`).toBe(true)
 			}
 		}
+	})
+})
+
+describe('how starter views open rows', () => {
+	const views = PAGES.flatMap((p) => p.starters(byKey.get(p.collection)!.fields).map((v) => ({ page: p.slug, v })))
+	it('open a board or gallery row in a center peek', () => {
+		const cards = views.filter(({ v }) => v.kind === 'board' || v.kind === 'gallery')
+		expect(cards.some(({ v }) => v.kind === 'board') && cards.some(({ v }) => v.kind === 'gallery')).toBe(true)
+		for (const { page, v } of cards) expect(openIn(v), `${page}: ${v.name}`).toBe('center')
+	})
+	it('keep a table as a table beside a side peek', () => {
+		const tables = views.filter(({ v }) => v.kind === 'table')
+		expect(tables.length).toBeGreaterThan(0)
+		for (const { page, v } of tables) expect(peekShows(v), `${page}: ${v.name}`).toBe('table')
+	})
+	it('leave other layouts at the kit’s defaults', () => {
+		for (const { page, v } of views.filter(({ v }) => v.kind === 'list')) expect(openIn(v), `${page}: ${v.name}`).toBe('side')
 	})
 })
 

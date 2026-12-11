@@ -46,7 +46,7 @@
 	import { sidebarLink } from './sidebar-link.svelte'
 	import { EASE_IN, EASE_OUT, motionEnabled, placesOf, playFlip, resolveEasing, tokenMs, type Place } from '../motion/flip'
 	import { followers } from '../motion/reveal'
-	import { slidersOf } from './card-slide'
+	import { followSidebar, type Edges } from './main-edge'
 	import { clampSize, keySize, maxSize, type SplitLimits } from './splitPane'
 	import { bindingKeys, inField, matchesKey } from '../actions'
 	import { isMacOs } from '../shortcut-keys'
@@ -235,26 +235,37 @@
 	}
 
 	// Open <-> rail: the nav is laid out at its final width at once (no width transition). Opening
-	// uncovers it with a clip-path; closing clips away a copy of the open nav; what sits beside it
-	// slides to its new place with a transform. A pane at the far end of the main area (an end
-	// DockPane: a side peek, a right pane) kept its place, so it's held still while the rest slides:
-	// only the part of the main area between them changes (nitpick fm4qpek36n).
+	// uncovers it with a clip-path; closing clips away a copy of the open nav. The main area is laid
+	// out at its new size at once and its near edge follows the nav's edge (followSidebar), so its
+	// far edge and an end pane against it (a side peek) stay still. Anything else beside the nav
+	// slides to its new place with a transform, an end pane inside it held still (nitpick fm4qpek36n).
 	let nav = $state<HTMLElement | null>(null)
-	let seen: { width: number; left: number; top: number; height: number; scroll: number; places: Map<HTMLElement, Place>; holds: Map<HTMLElement, Place>; ghost: HTMLElement } | null = null
+	let seen: { width: number; left: number; top: number; height: number; scroll: number; places: Map<HTMLElement, Place>; holds: Map<HTMLElement, Place>; mains: Map<HTMLElement, Edges>; ghost: HTMLElement } | null = null
+	/** Ends a main area's motion from the last change at once (before measuring for the next). */
+	let stopMains: (() => void)[] = []
+	const isMain = (el: HTMLElement) => el.classList.contains('parasol-desktop-main')
 	/** The outermost end panes in what slides (not one filling the row: that is the main area then). */
 	const endPanes = (movers: HTMLElement[]) =>
 		movers.flatMap((m) => [...m.querySelectorAll<HTMLElement>(END_PANE)].filter((d) => !d.parentElement?.closest(END_PANE)))
 	$effect.pre(() => {
 		void mode
 		seen = null
+		for (const stop of stopMains) stop()
+		stopMains = []
 		if (!nav || !motionEnabled() || tokenMs(nav, '--parasol-duration-fast') <= 0) return
 		const r = nav.getBoundingClientRect()
 		const ghost = nav.cloneNode(true) as HTMLElement
 		ghost.setAttribute('aria-hidden', 'true')
 		ghost.setAttribute('inert', '')
-		// An end pane straight inside the card kept its place: it isn't one of what slides.
-		const movers = slidersOf(followers(nav)).filter((m) => !m.matches(END_PANE))
-		seen = { width: r.width, left: r.left, top: r.top, height: r.height, scroll: nav.querySelector('.parasol-sidebar-body')?.scrollTop ?? 0, places: placesOf(movers), holds: placesOf(endPanes(movers)), ghost }
+		// The main area doesn't slide: it follows the Sidebar's edge (followSidebar). Anything else
+		// beside the Sidebar slides, holding an end pane inside it still.
+		const pushed = followers(nav)
+		const movers = pushed.filter((m) => !isMain(m) && !m.matches(END_PANE))
+		const mains = new Map(pushed.filter(isMain).map((m) => {
+			const e = m.getBoundingClientRect()
+			return [m, { left: e.left, right: e.right }] as const
+		}))
+		seen = { width: r.width, left: r.left, top: r.top, height: r.height, scroll: nav.querySelector('.parasol-sidebar-body')?.scrollTop ?? 0, places: placesOf(movers), holds: placesOf(endPanes(movers)), mains, ghost }
 	})
 	$effect(() => {
 		void mode
@@ -267,9 +278,13 @@
 		const now = nav.getBoundingClientRect().width
 		const delta = now - before.width
 		if (duration <= 0 || Math.abs(delta) < 1) return
+		// The nav's own corners (a card in Islands), so its moving edge is rounded as its still one is.
+		const ns = getComputedStyle(nav)
+		const round = `round ${[ns.borderTopLeftRadius, ns.borderTopRightRadius, ns.borderBottomRightRadius, ns.borderBottomLeftRadius].map((c) => c || '0px').join(' ')}`
 		if (delta > 0) {
-			nav.animate([{ clipPath: `inset(0 ${delta}px 0 0)` }, { clipPath: 'inset(0 0 0 0)' }], { duration, easing: resolveEasing(nav, EASE_IN) })
+			nav.animate([{ clipPath: `inset(0 ${delta}px 0 0 ${round})` }, { clipPath: `inset(0 0 0 0 ${round})` }], { duration, easing: resolveEasing(nav, EASE_IN) })
 			playFlip(before.places, { duration, easing: EASE_IN, axis: 'x', hold })
+			for (const [m, was] of before.mains) stopMains.push(followSidebar(m, was, { duration, easing: resolveEasing(m, EASE_IN) }))
 		} else {
 			const ghost = before.ghost
 			// The rect is in viewport pixels; an embedder's transform or containment moves what a fixed
@@ -288,13 +303,14 @@
 			// Window, glass) shows the rail's icons through the copy's labels.
 			const shown = nav
 			shown.style.visibility = 'hidden'
-			const hide = ghost.animate([{ clipPath: 'inset(0 0 0 0)' }, { clipPath: `inset(0 ${-delta / k}px 0 0)` }], { duration, easing: resolveEasing(nav, EASE_OUT) })
+			const hide = ghost.animate([{ clipPath: `inset(0 0 0 0 ${round})` }, { clipPath: `inset(0 ${-delta / k}px 0 0 ${round})` }], { duration, easing: resolveEasing(nav, EASE_OUT) })
 			const done = () => {
 				ghost.remove()
 				shown.style.visibility = ''
 			}
 			hide.finished.then(done, done)
 			playFlip(before.places, { duration, easing: EASE_OUT, axis: 'x', hold })
+			for (const [m, was] of before.mains) stopMains.push(followSidebar(m, was, { duration, easing: resolveEasing(m, EASE_OUT) }))
 		}
 	})
 </script>
