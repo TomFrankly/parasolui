@@ -220,47 +220,6 @@ async function upgradeThemeButton(mount: typeof import('svelte').mount) {
 	if (hadFocus && !themeAsked) document.getElementById('theme-btn')?.focus()
 }
 
-/**
- * A demo's thumbnail in a theme: there's a Light and a Dark one (scripts/stills.mjs), and a theme
- * shows the one for its scheme. With no theme yet, the HTML's own pair: Dark for a dark computer,
- * else Light.
- */
-function thumb(picture: HTMLElement, demo: string, scheme?: string) {
-	const at = (t: string, x: number) => `./hero/thumb-${demo}-${t}${x > 1 ? '@2x' : ''}.webp`
-	const set = (t: string) => `${at(t, 1)} 1x, ${at(t, 2)} 2x`
-	for (const source of picture.querySelectorAll('source:not([data-wait])')) if ((source as HTMLSourceElement).srcset !== set(scheme ?? 'dark')) (source as HTMLSourceElement).srcset = set(scheme ?? 'dark')
-	const img = picture.querySelector('img')!
-	if (img.srcset === set(scheme ?? 'light')) return
-	img.srcset = set(scheme ?? 'light')
-	img.src = at(scheme ?? 'light', 1)
-}
-/** Once the kit shows a theme, every card shows the pictures for its scheme. */
-function thumbsFor(shown: string) {
-	// A theme the page doesn't offer (a demo's own picker lists more) goes by the page's dark mode.
-	const scheme = options.find((o) => o.dataset.theme === shown)?.dataset.scheme ?? (document.documentElement.classList.contains('dark-mode') ? 'dark' : 'light')
-	for (const card of cards) {
-		// A new demo's card has no thumbnails until scripts/stills.mjs takes them.
-		const picture = card.querySelector('picture')
-		if (picture) thumb(picture, card.dataset.demo!, scheme)
-	}
-}
-/*
- * The cards a sideways row (a narrow window) starts with out of sight carry an empty picture for
- * those widths (vite.config.ts): each gets its thumbnail as it comes within 100px of the window.
- */
-const waiting = new IntersectionObserver(
-	(entries) => {
-		for (const entry of entries) {
-			if (!entry.isIntersecting) continue
-			waiting.unobserve(entry.target)
-			entry.target.querySelector('source[data-wait]')?.remove()
-		}
-	},
-	// css-size-in-js-ok: how near a card comes before its picture loads, an observer setting.
-	{ rootMargin: '600px 100px' },
-)
-for (const card of cards) if (card.querySelector('source[data-wait]')) waiting.observe(card)
-
 let started: Promise<void> | undefined
 function start() {
 	started ??= (async () => {
@@ -273,13 +232,9 @@ function start() {
 		// The tabs and cards follow the demo on show.
 		const { follow } = await import('./follow.svelte')
 		follow(() => mark(stage.current))
-		// The themes list and the thumbnails follow the theme on screen, whoever picked it.
+		// The themes list follows the theme on screen, whoever picked it.
 		setTheme = (id) => stage.setTheme(id as Parameters<typeof stage.setTheme>[0])
-		follow(() => {
-			const shown = stage.shownTheme
-			markTheme(shown)
-			thumbsFor(shown)
-		})
+		follow(() => markTheme(stage.shownTheme))
 		await upgradeThemeButton(mount)
 		// Names a narrow window hides (the tabs', the full demo link's) and the copy button's, as kit tooltips.
 		const { nameTips } = await import('./page/tips')

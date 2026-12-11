@@ -505,9 +505,8 @@ body {
 	}
 }
 /*
- * The demo switcher under the frame: a card per demo, its picture over its name and what it shows,
- * all in one row however many there are. Sizes are fixed or set by the static text, so nothing
- * moves when the script makes them live.
+ * The demo switcher: a card per demo, its icon beside its name and line, in the page's colors.
+ * Sizes are fixed or set by the static text, so nothing moves when the script makes them live.
  */
 .lp-demos {
 	display: grid;
@@ -518,9 +517,11 @@ body {
 }
 .lp-demo {
 	display: flex;
-	flex-direction: column;
+	align-items: center;
+	gap: 12px;
+	min-height: 76px;
 	margin: 0;
-	padding: 8px 8px 14px;
+	padding: 12px 14px 12px 12px;
 	border: 1px solid var(--lp-line);
 	border-radius: calc(14px + var(--lp-round));
 	background: var(--lp-bg);
@@ -540,31 +541,35 @@ body {
 		0 0 0 1px var(--lp-ink),
 		var(--lp-drop);
 }
-.lp-thumb {
-	display: block;
-	overflow: hidden;
-	aspect-ratio: 16 / 10;
-	border: 1px solid var(--lp-line);
-	border-radius: calc(8px + var(--lp-round));
-	background: var(--lp-line);
+/* The demo's tab icon on a tile tinted with the theme's accent: the card's art, where a picture could go. */
+.lp-demo-art {
+	display: grid;
+	flex-shrink: 0;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	border-radius: calc(9px + var(--lp-round));
+	background: color-mix(in srgb, var(--lp-accent) 12%, transparent);
+	color: var(--lp-accent);
 }
-.lp-thumb img {
-	display: block;
-	width: 100%;
-	height: 100%;
-	object-fit: cover;
-	object-position: 0 0;
+.lp-demo-art .lp-i {
+	width: 20px;
+	height: 20px;
+}
+.lp-demo-text {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
 }
 .lp-demo-name {
-	margin: 12px 6px 0;
 	font-size: 16px;
 	line-height: 22px;
 	font-weight: 600;
 }
 .lp-demo-line {
-	margin: 2px 6px 0;
+	margin-top: 1px;
 	font-size: 14px;
-	line-height: 20px;
+	line-height: 19px;
 	color: var(--lp-soft);
 }
 
@@ -1230,6 +1235,13 @@ body {
 	.lp-demo {
 		flex: 0 0 300px;
 		scroll-snap-align: start;
+	}
+}
+/* Four cards across would wrap their lines to three rows just above that width: two by two instead. */
+@media (max-width: 1240px) and (min-width: 1081px) {
+	.lp-demos:has(> :nth-child(4)) {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-auto-flow: row;
 	}
 }
 @media (max-width: 1080px) and (min-width: 721px) {

@@ -8,11 +8,6 @@
  *
  *   npm run stills -w site
  *
- * It also takes the demo cards' thumbnails (public/hero/thumb-<demo>-<light|dark>.webp): each demo's
- * left part, switched to by its card at the desktop size and scaled down to the card's 384×240 box
- * and twice that, in Light and Dark (any other theme shows the one for its scheme, main.ts).
- * `--thumbs` retakes only those.
- *
  * Rerun it whenever a demo or the frame's size changes, and check the sizes it prints.
  */
 import { execFileSync } from 'node:child_process'
@@ -36,8 +31,6 @@ const THEMES = /** @type {const} */ (['light', 'dark'])
 const SCALES = [1, 2]
 /** WebP quality per density, set to keep a 1x desktop still near 35 KB and a 2x one under 90 KB. It shows for a second or two before the live app replaces it. */
 const QUALITY = { 1: 40, 2: 50 }
-/** The part of the app's box a thumbnail shows (CSS pixels from its top-left, 16:10), its width at 1x, and its WebP quality per density. */
-const THUMB = { width: 960, height: 600, out: 384, quality: { 1: 55, 2: 45 } }
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2' }
 
@@ -71,36 +64,6 @@ const settled = () =>
 		return true
 	})
 
-/** Opens the site at the desktop size and saves a thumbnail of each demo, picked by its card. */
-async function thumbnails(browser, url, theme, png) {
-	// Tall enough that the whole box is in the window; Light and Dark follow the computer.
-	const context = await browser.newContext({ viewport: { width: 1280, height: 1200 }, deviceScaleFactor: 2, colorScheme: theme === 'dark' ? 'dark' : 'light', reducedMotion: 'reduce' })
-	const page = await context.newPage()
-	await page.goto(url)
-	await page.mouse.move(0, 0)
-	await page.locator('#hero[data-live]').waitFor({ timeout: 60_000 })
-	for (const id of await page.locator('#hero-switch [data-demo]').evaluateAll((cards) => cards.map((c) => c.dataset.demo))) {
-		await page.locator(`#hero-switch [data-demo="${id}"]`).click()
-		await page.mouse.move(0, 0)
-		await page.locator(`#hero-app [data-demo="${id}"] > *`).first().waitFor({ timeout: 60_000 })
-		await page.waitForLoadState('networkidle')
-		await page.waitForFunction(settled, null, { timeout: 60_000, polling: 250 })
-		// Back to the top (the click scrolled to the card), where the app's box is whole in the window.
-		await page.evaluate(() => window.scrollTo(0, 0))
-		await page.waitForTimeout(500)
-		const box = await page.locator('#hero-app').boundingBox()
-		const shot = join(png, `thumb-${id}-${theme}.png`)
-		await page.screenshot({ path: shot, clip: { x: box.x, y: box.y, width: THUMB.width, height: THUMB.height }, animations: 'disabled', caret: 'hide', scale: 'device' })
-		for (const scale of SCALES) {
-			const name = `thumb-${id}-${theme}${scale > 1 ? `@${scale}x` : ''}`
-			const to = join(OUT, `${name}.webp`)
-			execFileSync('magick', [shot, '-strip', '-filter', 'Lanczos', '-resize', `${THUMB.out * scale}x`, '-define', 'webp:method=6', '-quality', String(THUMB.quality[scale]), to])
-			console.log(`${name}.webp  ${(statSync(to).size / 1024).toFixed(1)} KB`)
-		}
-	}
-	await context.close()
-}
-
 async function main() {
 	const dist = mkdtempSync(join(tmpdir(), 'parasol-site-'))
 	console.log('Building the site…')
@@ -110,8 +73,7 @@ async function main() {
 	mkdirSync(OUT, { recursive: true })
 	const png = mkdtempSync(join(tmpdir(), 'parasol-stills-'))
 	try {
-		const thumbsOnly = process.argv.includes('--thumbs')
-		for (const size of thumbsOnly ? [] : SIZES)
+		for (const size of SIZES)
 			for (const theme of THEMES)
 				for (const scale of SCALES) {
 					const context = await browser.newContext({ viewport: { width: size.width, height: size.height }, deviceScaleFactor: scale, colorScheme: theme, reducedMotion: 'reduce' })
@@ -132,7 +94,6 @@ async function main() {
 					console.log(`${name}.webp  ${w}×${h}  ${(statSync(to).size / 1024).toFixed(1)} KB`)
 					await context.close()
 				}
-		for (const theme of THEMES) await thumbnails(browser, server.url, theme, png)
 	} finally {
 		await browser.close()
 		await server.close()

@@ -34,30 +34,21 @@ const stills = `:root:is(${others.join(',')}) .lp-still{visibility:hidden}@media
  */
 const option = (t: Theme, i: number) => {
 	const c = native[t]
-	return `<li role="option" class="lp-theme-opt parasol-focus-inset" id="theme-${t}" data-theme="${t}" data-scheme="${themeInfo[t].scheme}" aria-selected="false" tabindex="${i === 0 ? 0 : -1}"><span class="lp-dot" style="--dot-bg:${c.background};--dot-ink:${c.foregroundStrong};--dot-accent:${c.primarySolid}"><i></i><i></i></span><span class="lp-theme-name">${themeInfo[t].label}</span><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></li>`
+	return `<li role="option" class="lp-theme-opt parasol-focus-inset" id="theme-${t}" data-theme="${t}" aria-selected="false" tabindex="${i === 0 ? 0 : -1}"><span class="lp-dot" style="--dot-bg:${c.background};--dot-ink:${c.foregroundStrong};--dot-accent:${c.primarySolid}"><i></i><i></i></span><span class="lp-theme-name">${themeInfo[t].label}</span><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></li>`
 }
 let n = 0
 const themeList = GROUPS.map((g) => `<ul role="group" aria-labelledby="themes-${g.id}"><li role="presentation" class="lp-theme-h" id="themes-${g.id}">${g.label}</li>${g.themes.map((t) => option(t, n++)).join('')}</ul>`).join('')
 /**
  * The demos' tabs, cards and footer links, from src/page/demos.ts: those ready, whose folder has an App.svelte,
- * the first one chosen. A card whose thumbnails aren't taken yet (scripts/stills.mjs) shows an empty frame.
+ * the first one chosen. A card is the demo's icon on a tile (`.lp-demo-art`, where a picture of the demo could go),
+ * its name and its line.
  */
 const demos = PAGE_DEMOS.filter((d) => !d.soon && existsSync(new URL(`./src/demos/${d.id}/App.svelte`, import.meta.url)))
-const has = (file: string) => existsSync(new URL(`./public/hero/${file}`, import.meta.url))
 const demoTabs = demos
 	.map((d, i) => `<button type="button" class="lp-tab parasol-focus-inset" role="tab" id="tab-${d.id}" data-demo="${d.id}" aria-selected="${i === 0}" aria-controls="hero" aria-label="${d.name}"${i ? ' tabindex="-1"' : ''}><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true">${d.icon}</svg><span>${d.name}</span></button>`)
 	.join('')
-/** An empty picture, for the cards a sideways row starts with out of sight: main.ts drops it as each comes near. */
-const blank = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='
-const thumb = (id: string, i: number) => {
-	const at = (t: string, x: string) => `./hero/thumb-${id}-${t}${x}.webp`
-	if (!has(`thumb-${id}-light.webp`)) return '<span class="lp-thumb"></span>'
-	// css-size-in-js-ok: the media query of the HTML's own <source>, where the cards become a sideways row.
-	const wait = i > 1 ? `<source media="(max-width: 1080px)" srcset="${blank}" data-wait />` : ''
-	return `<picture class="lp-thumb">${wait}<source media="(prefers-color-scheme: dark)" srcset="${at('dark', '')} 1x, ${at('dark', '@2x')} 2x" width="384" height="240" type="image/webp" /><img src="${at('light', '')}" srcset="${at('light', '')} 1x, ${at('light', '@2x')} 2x" width="384" height="240" alt="" loading="lazy" decoding="async" /></picture>`
-}
 const demoCards = demos
-	.map((d, i) => `<button type="button" class="lp-demo" data-demo="${d.id}" aria-pressed="${i === 0}">${thumb(d.id, i)}<span class="lp-demo-name">${d.name}</span><span class="lp-demo-line">${d.line}</span></button>`)
+	.map((d, i) => `<button type="button" class="lp-demo" data-demo="${d.id}" aria-pressed="${i === 0}"><span class="lp-demo-art" aria-hidden="true"><svg class="lp-i" viewBox="0 0 24 24">${d.icon}</svg></span><span class="lp-demo-text"><span class="lp-demo-name">${d.name}</span><span class="lp-demo-line">${d.line}</span></span></button>`)
 	.join('')
 const demoLinks = demos.map((d) => `<li><a href="${site.FULL_DEMO_URL}?demo=${d.id}">${d.name}</a></li>`).join('')
 /** The kit's version, for the footer. */
