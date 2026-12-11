@@ -108,7 +108,7 @@ export type SendNote = {
 	theme: 'light' | 'dark';
 	created: string;
 	shot: Blob | null;
-	/** The note as Copy for Claude would give it. */
+	/** The note as Copy Prompt would give it. */
 	report: string;
 };
 

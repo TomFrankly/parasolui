@@ -64,7 +64,9 @@ test('the page editor: 16 on 26, blocks 10 apart, headings with room above by le
 	const m = await page.evaluate(() => {
 		const doc = document.createElement('div')
 		doc.className = 'pm-doc parasol-desktop'
-		doc.innerHTML = '<p>One</p><p>Two</p><h1>H1</h1><p>Under</p><h2>H2</h2><h3>H3</h3><p>Under</p>'
+		// With the class the editor gives a block under a heading (editor/src/core/gaps.ts, `drawGaps`
+		// for markup made without it): no sibling rule keys that gap, as one restyles the whole page on Enter.
+		doc.innerHTML = '<p>One</p><p>Two</p><h1>H1</h1><p class="pm-after-heading">Under</p><h2>H2</h2><h3>H3</h3><p class="pm-after-heading">Under</p>'
 		document.body.append(doc)
 		const [p1, p2, h1, u1, h2, h3] = [...doc.children].map((e) => getComputedStyle(e))
 		const out = {

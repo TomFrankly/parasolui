@@ -2,7 +2,7 @@
 // kinds, with a widget between, the same where blocks are drawn without the editor, still right
 // after any change, and the stylesheets key no gap on a sibling combinator over a page's blocks
 // (which restyles every later block).
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Fragment, Slice, type Node } from 'prosemirror-model';
@@ -14,7 +14,7 @@ import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
 import { afterEach, describe, expect, it } from 'vitest';
 import { at, bullet, callout, cleanup, code, doc, editorWith, h1, h2, h3, hr, img, numbered, p, page, quote, todo, toggle, type Child } from '../testing';
 import { previewFragment } from '../ui/preview';
-import { GAP_LOOP, gapWork, viewObserver } from './gaps';
+import { drawGaps, GAP_LOOP, gapWork, viewObserver } from './gaps';
 
 afterEach(cleanup);
 
@@ -143,6 +143,42 @@ describe('gap classes', () => {
 		const all = [...view.dom.querySelectorAll('[class*="pm-after-"]')];
 		expect(all.filter((el) => el.classList.contains('pm-after-nested') && !el.previousElementSibling?.classList.contains('pm-nested'))).toEqual([]);
 		expect(wrong(view)).toEqual([]);
+	});
+
+	// Markup the editor didn't draw has no classes until something draws them: with `+` rules it took
+	// its gaps from the stylesheet alone, so the tests above (all of the kit's own renderings) and a
+	// comparison that drew the classes by hand passed while hand-made `.pm-doc` markup lost them.
+	it('are drawn by `drawGaps` on a page’s markup made without the editor, as the editor draws them', () => {
+		const view = editorWith(rich());
+		const box = document.createElement('div');
+		box.className = 'pm-doc';
+		box.innerHTML = view.dom.innerHTML.replace(/\s*\bpm-after-[a-z]+/g, '');
+		expect(box.querySelectorAll('[class*="pm-after-"]')).toHaveLength(0);
+		drawGaps(box);
+		const all = (root: Element) => [...root.querySelectorAll('*')].map(gaps);
+		expect(all(box)).toEqual(all(view.dom));
+		// Bare tags, as an app writes them.
+		box.innerHTML = '<p>One</p><p>Two</p><h1>H1</h1><p>Under</p><h2>H2</h2><h3>H3</h3><p>Under</p>';
+		drawGaps(box);
+		expect([...box.children].map(gaps)).toEqual(['', '', '', 'pm-after-heading', '', '', 'pm-after-heading']);
+	});
+
+	it('are drawn wherever the kit or catalog makes a page’s markup itself', () => {
+		const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
+		const sources = (dir: string): string[] =>
+			existsSync(dir)
+				? readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+						e.name === 'node_modules' ? [] : e.isDirectory() ? sources(join(dir, e.name)) : /\.(svelte|ts)$/.test(e.name) && !/\.test\.(svelte\.)?ts$|\.test\.svelte$/.test(e.name) ? [join(dir, e.name)] : [],
+					)
+				: [];
+		const files = ['packages', 'apps'].flatMap((top) => readdirSync(join(root, top)).flatMap((name) => sources(join(root, top, name, 'src'))));
+		// A `.pm-doc` box made here: a class attribute, a className, or the editor's own attributes.
+		const makes = /class(?:Name)?\s*[=:]\s*['"`][^'"`]*\bpm-doc\b/;
+		// What draws the classes: the editor's plugin, the preview (and the ghost's) depth drawing, or `drawGaps`.
+		const draws = /\bblockGapsPlugin\b|\bdrawDepth\b|\bpreviewFragment\b|\bdrawGaps\b/;
+		const found = files.filter((f) => makes.test(readFileSync(f, 'utf8')));
+		expect(found.length).toBeGreaterThanOrEqual(4);
+		expect(found.filter((f) => !draws.test(readFileSync(f, 'utf8'))).map((f) => f.slice(root.length + 1))).toEqual([]);
 	});
 
 	it('are the same in a page preview as in the editor, for every pair of kinds, quotes’ lines too', () => {

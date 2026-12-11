@@ -13,7 +13,7 @@
   Bind `textSize` and `reduceMotion` and an Accessibility section has their rows (macOS keeps both
   there): Text size, Default or Large, and Reduce motion. The app applies them: Large is the shell's
   `density="large"` (@parasolui/tokens' Large density), Reduce motion is `setMotion('reduced')`
-  (@parasolui/ui/motion/reduced), and it remembers both.
+  (@parasolui/ui/motion), and it remembers both.
 
     <AppearanceSettings {theme} {look} />
     <AppearanceSettings {theme} {look} oncustomize={() => ((settingsOpen = false), (themePage = 'look'), (themeOpen = true))} />

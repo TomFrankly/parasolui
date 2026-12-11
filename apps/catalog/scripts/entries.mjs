@@ -227,6 +227,9 @@ export function repoFiles(root) {
 /** A whole quoted `@parasolui/<pkg>/<path>` (with an optional `?query`); a placeholder like `<name>` or `${x}` isn't one. */
 const SPEC = /(?<=['"`])@parasolui\/([a-z-]+)((?:\/[\w.@-]+)*)(?:\?[\w&=.-]*)?(?=['"`])/g
 
+/** An unquoted `@parasolui/<pkg>/<path>` in prose (a comment, a doc, a lint's message), which a reader copies into an import. Trailing dots end the sentence. */
+const PROSE = /(?<![\w'"`/.-])@parasolui\/([a-z-]+)((?:\/[\w@-][\w.@-]*)+)/g
+
 /** A relative module path in an import, a dynamic import or a CSS `@import`. */
 const RELATIVE = /(?:\bfrom\s*|\bimport\s*\(?\s*|@import\s+(?:url\()?)['"](\.{1,2}\/[^'"]+)['"]/g
 const CODE = /\.(ts|js|mjs|svelte|css)$/
@@ -260,6 +263,13 @@ export function deepImports(root, pkgs) {
 				// A bare package name is an import only where code loads it, in quotes (a dependency list or prose names it too).
 				if (!m[2] && (line[(m.index ?? 1) - 1] === '`' || !IMPORTED.test(line.slice(0, (m.index ?? 1) - 1)))) continue
 				if (!exportFor(pkg.exports, m[2] ? `.${m[2]}` : '.')) found(m[0])
+			}
+			// In prose, a path names an entry or one of the package's own files (its README).
+			for (const m of line.matchAll(PROSE)) {
+				const pkg = byName.get(`@parasolui/${m[1]}`)
+				const sub = m[2].replace(/\.+$/, '')
+				if (!pkg || exportFor(pkg.exports, `.${sub}`) || existsSync(join(pkg.dir, sub))) continue
+				found(`@parasolui/${m[1]}${sub}`)
 			}
 			if (!code) return
 			for (const m of line.matchAll(RELATIVE)) {
