@@ -67,6 +67,7 @@ Anything else in the package is private and can move.
 - `FOOTNOTE_REF`
 - `type FindState`
 - `HEMINGWAY_DEFAULTS`
+- `HEMINGWAY_PAGE_ATTR`
 - `HTML_COMMENT`
 - `type HemingwayOptions`
 - `type HistoryStep`
