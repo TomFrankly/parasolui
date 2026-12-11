@@ -30,7 +30,7 @@
 	import RowIcon from '../parts/RowIcon.svelte'
 	import { itemCopy, itemKey, menuItem } from '../parts/items'
 	import { liftGhost } from '../parts/ghost'
-	import { atMinutes, calendarArrow, eventsOf, isWeekend, layWeek, shiftDate, shiftMinutes, stepAnchor, weeksFor, type CalEvent, type CalSpan } from './place'
+	import { atMinutes, calendarArrow, columnReader, DateReads, eventsByWeek, eventsIn, isWeekend, layWeek, shiftDate, shiftMinutes, stepAnchor, weeksFor, type CalEvent, type CalSpan } from './place'
 	import TimeGrid from './TimeGrid.svelte'
 
 	let { vm }: { vm: ViewModel } = $props()
@@ -43,16 +43,29 @@
 	const hours = $derived(span !== 'month')
 	const today = $derived(todayKey())
 	const month = $derived(anchor.slice(0, 7))
-	// The days shown, for a source that arranges: it's asked only for their rows (and the undated ones).
-	$effect(() => {
+	/** The first and last day shown. */
+	const shownSpan = $derived.by((): [string, string] | null => {
 		const first = weeks[0]?.[0]
 		const last = weeks.at(-1)?.at(-1)
-		vm.dateSpan = first && last ? [first, last] : null
+		return first && last ? [first, last] : null
+	})
+	// The days shown, for a source that arranges: it's asked only for their rows (and the undated ones).
+	$effect(() => {
+		vm.dateSpan = shownSpan
 	})
 
-	// Rows with a date as events, in the view's order (its sorts), so a day lists them that way.
-	const events = $derived(cal.field ? eventsOf(vm.result.rows, (r, f) => vm.cell(r, f).value, cal.field.id, cal.end?.id ?? null) : [])
+	// Rows with a date as events, in the view's order (its sorts), so a day lists them that way. Only
+	// the days shown are worked out (`events`); every row's (`allEvents`) only for what lists them all,
+	// the sidebar and the arrow keys. Each date value is read once while the calendar is open.
+	const dates = new DateReads()
+	const eventsFor = (span: readonly [string, string] | null) => (cal.field ? eventsIn(vm.result.rows, columnReader(vm.source), cal.field.id, cal.end?.id ?? null, span, dates) : [])
+	const events = $derived(shownSpan ? eventsFor(shownSpan) : [])
+	const allEvents = $derived(eventsFor(null))
 	const byId = $derived(new Map(events.map((e) => [e.id, e])))
+	/** A row's event, wherever it falls. */
+	const eventOf = (id: string): CalEvent | undefined => byId.get(id) ?? (cal.field ? eventsIn([id], columnReader(vm.source), cal.field.id, cal.end?.id ?? null, null, dates)[0] : undefined)
+	/** Whether a row has a date (is on the calendar somewhere). */
+	const dated = (id: string) => !!cal.field && !!dates.read(vm.cell(id, cal.field.id).value).day
 
 	/** The date can be changed here: the source edits and the date properties take a value. */
 	const editable = $derived(!!vm.source.can.edit && !!cal.field && !cal.field.readOnly && !cal.field.computed && (!cal.end || (!cal.end.readOnly && !cal.end.computed)))
@@ -63,7 +76,8 @@
 	const LANE = 24
 	let weekH = $state(0)
 	const lanes = $derived(Math.max(2, Math.floor((weekH - HEAD - 4) / LANE)))
-	const laid = $derived(weeks.map((w) => ({ days: w, ...layWeek(w, events, lanes) })))
+	const byWeek = $derived(eventsByWeek(weeks, events))
+	const laid = $derived(weeks.map((w, i) => ({ days: w, ...layWeek(w, byWeek[i], lanes) })))
 
 	const LONG = $derived(new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }))
 	// The bar fits itself (rule 58): Month / Week drops its labels, then the month's name shortens.
@@ -95,12 +109,12 @@
 		vm.keys = keys
 		// A row the keys move to shows: the calendar goes to its month (or week).
 		vm.reveal = (id) => {
-			const e = byId.get(id)
+			const e = eventOf(id)
 			if (e && !weeks.flat().includes(e.start)) anchor = e.start
 			queueMicrotask(() => root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' }))
 		}
 		// The arrows follow the calendar: in a month, ↓ is a week on.
-		vm.arrow = (from, key) => calendarArrow(events, from, key, span, cal.weekStart, cal.weekends)
+		vm.arrow = (from, key) => calendarArrow(allEvents, from, key, span, cal.weekStart, cal.weekends)
 		return () => {
 			if (vm.root === root) vm.root = null
 			if (vm.keys === keys) vm.keys = null
@@ -125,10 +139,10 @@
 			vm.sel.rowAnchor = id
 			vm.open(id)
 		}
-		const ev = byId.get(id)
+		const ev = eventOf(id)
 		const grabbed = dayAt(e.clientX, e.clientY)?.dataset.day
 		if (!editable || !ev || !grabbed) return click()
-		const ids = vm.rowsFor(id).filter((r) => byId.has(r))
+		const ids = vm.rowsFor(id).filter(dated)
 		const held = root.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(id)}"]`)
 		let ghost: ReturnType<typeof liftGhost> | null = null
 		let by = 0
@@ -241,7 +255,7 @@
 	// --- The sidebar: every row by day, then the rows with no date.
 	const setSidebar = (open: boolean) => (vm.view.calendar = { ...(vm.view.calendar ?? {}), sidebar: open || undefined })
 	const listed = $derived.by(() => {
-		const sorted = [...events].sort((a, b) => a.start.localeCompare(b.start) || (a.time?.getTime() ?? -1) - (b.time?.getTime() ?? -1))
+		const sorted = [...allEvents].sort((a, b) => a.start.localeCompare(b.start) || (a.time?.getTime() ?? -1) - (b.time?.getTime() ?? -1))
 		const groups: { day: string; events: CalEvent[] }[] = []
 		for (const e of sorted) {
 			const g = groups.at(-1)
@@ -250,7 +264,12 @@
 		}
 		return groups
 	})
-	const undated = $derived(cal.field ? vm.result.rows.filter((id) => !byId.has(id)) : [])
+	const undated = $derived.by(() => {
+		if (!cal.field) return []
+		const read = columnReader(vm.source)
+		const f = cal.field.id
+		return vm.result.rows.filter((id) => !dates.read(read(id, f)).day)
+	})
 	const shown = $derived(new Set(weeks.flat()))
 	const DAY_NAME = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
 	const DAY_YEAR = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
@@ -262,7 +281,7 @@
 	}
 	/** A row picked in the sidebar: the calendar goes to its day (its month, week or day) and selects it. */
 	async function goTo(id: string) {
-		const e = byId.get(id)
+		const e = eventOf(id)
 		vm.sel.pickRow(id, 'only')
 		vm.sel.rowAnchor = id
 		if (!e) return vm.open(id)
@@ -362,7 +381,7 @@
 		<div class="dv-cal-scroll parasol-scroll-inset">
 			{#if hours}
 				<div role="grid" aria-label="{title}, by {cal.field.name}" aria-readonly={!editable} aria-multiselectable="true">
-					<TimeGrid {vm} days={weeks[0]} {events} {editable} {canAdd} resizable={!!cal.end} {bar} {tone} pick={pickTimed} onmove={moveTime} onresize={resize} onadd={addOn} dropDays={inDrop} />
+					<TimeGrid {vm} days={weeks[0]} {events} {dated} {editable} {canAdd} resizable={!!cal.end} {bar} {tone} pick={pickTimed} onmove={moveTime} onresize={resize} onadd={addOn} dropDays={inDrop} />
 				</div>
 			{:else}
 			<div class="dv-cal-grid" role="grid" aria-label="{title}, by {cal.field.name}" aria-readonly={!editable} aria-multiselectable="true">
