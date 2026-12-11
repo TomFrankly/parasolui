@@ -115,7 +115,7 @@
 	import { searchScrollsToTop } from '../search-scroll'
 	import { isMacOs } from '../shortcut-keys'
 	import { kitHost } from '../host'
-	import { markRuns, mostUsedIds, noteRecent, noteUse, recentIds, search, useCounts } from '../palette-search'
+	import { forgetSearch, markRuns, mostUsedIds, noteRecent, noteUse, recentIds, search, useCounts, type SearchOptions } from '../palette-search'
 	import { listKey, rowsPerPage as pageOf, type GridKey } from '../list-keys'
 	import { shellTooltip } from './shellTooltip.svelte'
 	import { PALETTE_KEY_TIP, type Tips } from '../tips.svelte'
@@ -286,13 +286,29 @@
 	/** A search page answers what's typed itself, ranked: the palette doesn't filter it again. */
 	const asked = $derived(!!page?.search && typed)
 	const all: Item[] = $derived(page ? (asked ? (searched ?? []) : page.items) : typed ? [...root, ...deep.filter((i) => !i.unsearched)] : [...root.slice(0, firsts), ...lead, ...root.slice(firsts)])
+	/** The lists searched while open: what the search keeps for them is let go of once the palette closes. */
+	const searchedLists = new Set<readonly Item[]>()
+	function searchList(list: Item[], options: SearchOptions<Item>) {
+		const got = search(list, query, options)
+		// Closed (or closing), nothing is kept: the next key may be days away.
+		if (open) searchedLists.add(list)
+		else forgetSearch(list)
+		return got
+	}
+	function forgetSearched() {
+		for (const list of searchedLists) forgetSearch(list)
+		searchedLists.clear()
+	}
+	$effect(() => {
+		if (open) return forgetSearched
+	})
 	// What's on a page is found by its own name; the page's name finds the page.
 	const hits = $derived.by(() => {
 		if (asked) return all.map((item) => ({ item, via: undefined as string | undefined }))
 		const used = (item: Item) => uses[item.of ?? (page ? `${page.id}/${item.id}` : item.id)] ?? 0
-		const got = search(all, query, { byName: (item) => deepIds.has(item.id), uses: used, after: (item) => !!item.searchLast })
+		const got = searchList(all, { byName: (item) => deepIds.has(item.id), uses: used, after: (item) => !!item.searchLast })
 		if (page || !typed) return got
-		return [...got, ...search(finds, query, { byName: () => true, uses: used }).slice(0, findLimit)]
+		return [...got, ...searchList(finds, { byName: () => true, uses: used, limit: findLimit })]
 	})
 	/** `searchIn`'s row: its page, with what's typed carried in. */
 	const searchRow: Item | null = $derived.by(() => {

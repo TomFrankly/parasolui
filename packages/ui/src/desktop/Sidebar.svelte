@@ -39,7 +39,7 @@
 	import { pointerIntent } from '../pointer-intent'
 	import { watchPointerEnd } from '../pointer-end'
 	import { escClosedLayer, watchEscLayers } from '../esc-layer'
-	import { listFade } from '../list-fade'
+	import { edgeFadeOptions, listFade, type EdgeFade } from '../list-fade'
 	import { searchScrollsToTop } from '../search-scroll'
 	import { tick } from 'svelte'
 	import { setSidebarMode, type SidebarButton, type SidebarCollapse, type SidebarMode } from './sidebar'
@@ -72,6 +72,7 @@
 		id,
 		keys = [],
 		flyout = true,
+		edgeFade = true,
 	}: {
 		mode?: SidebarMode
 		/** The app's name at the top. */
@@ -107,6 +108,8 @@
 		keys?: string[]
 		/** Hidden, it flies out over the page while the pointer is on the window's start edge or the header's button. */
 		flyout?: boolean
+		/** Fade the list's clipped ends (listFade), as Slack's and Discord's rails do. On by default. `{ fade, gap }` also sets a gap between the list and its container's top and bottom (listFade). */
+		edgeFade?: EdgeFade
 	} = $props()
 
 	// The width, remembered by `id`.
@@ -360,7 +363,7 @@
 	{/if}
 	<!-- A clipped end fades out as a mask (list-fade.ts), so the window, a tone, a dither or glass
 	     behind the sidebar shows through it: no fade colour to match. -->
-	<div class="parasol-sidebar-body parasol-scroll-inset" {@attach pointerIntent()} {@attach searchScrollsToTop(query)} {@attach listFade()}>
+	<div class="parasol-sidebar-body parasol-scroll-inset" {@attach pointerIntent()} {@attach searchScrollsToTop(query)} {@attach listFade(edgeFadeOptions(edgeFade))}>
 		{@render children?.()}
 	</div>
 	{#if footer}

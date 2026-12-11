@@ -27,6 +27,8 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { EXAMPLES } from '@parasolui/checks/examples'
 import { LINTS } from '@parasolui/checks/lints'
+import { withoutRefMarks } from '@parasolui/checks/ref-marks'
+import { byReview, rulesOf } from '@parasolui/checks/rules-doc'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const repo = resolve(here, '../../..')
@@ -73,7 +75,8 @@ function parts() {
 }
 
 function rules() {
-	const text = read('docs/design-rules.md')
+	const text = withoutRefMarks(read('docs/design-rules.md'))
+	const enforced = rulesOf(text)
 	const entries = []
 	const chunks = text.split(/^## (?=\d+\. )/m).slice(1)
 	for (const chunk of chunks) {
@@ -89,11 +92,11 @@ function rules() {
 			kind: 'rule',
 			number: Number(m[1]),
 			name: m[2],
-			group: /\*\*Enforced by:?\*\*/.test(body) ? 'Checked by a script' : 'Checked by review',
+			group: byReview(enforced.get(Number(m[1])).paragraphs.map((p) => p.text)) ? 'Checked by review' : 'Checked by a script',
 			summary: firstPara.replace(/\*\(\d{4}-[^)]*\)\*/, '').replace(/[*`]/g, '').trim(),
 			date,
 			body,
-			explain: existsSync(resolve(repo, `docs/rules/${m[1]}.md`)) ? read(`docs/rules/${m[1]}.md`).trim() : undefined,
+			explain: existsSync(resolve(repo, `docs/rules/${m[1]}.md`)) ? withoutRefMarks(read(`docs/rules/${m[1]}.md`)).trim() : undefined,
 			origin: KIT,
 		})
 	}

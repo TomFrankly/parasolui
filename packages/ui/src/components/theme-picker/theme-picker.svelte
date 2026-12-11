@@ -35,7 +35,7 @@
 	import { matchingPreset, type LookState } from '../../look.svelte'
 	import { revealTheme } from '../../motion/theme-reveal'
 
-	type Card = { id: ThemeChoice; label: string; full?: string; icon: string; credit?: string; keywords?: string[] }
+	type Card = { id: ThemeChoice; label: string; full?: string; icon: string; keywords?: string[] }
 
 	let {
 		theme,
@@ -68,7 +68,7 @@
 			...(i === 0 ? [{ id: 'system', label: 'System', icon: 'lucide:monitor', keywords: ['auto', 'computer'] } as Card] : []),
 			...g.themes.map((t): Card => {
 				const label = themeInfo[t].label
-				return { id: t, label: cardName(label, g.label), full: label, icon: themeInfo[t].icon, credit: (themeInfo[t] as { credit?: string }).credit }
+				return { id: t, label: cardName(label, g.label), full: label, icon: themeInfo[t].icon }
 			}),
 		],
 	}))
@@ -145,7 +145,6 @@
 			fullName={(c) => c.full ?? c.label}
 			icon={(c) => c.icon}
 			keywords={(c) => c.keywords}
-			note={(c) => c.credit}
 			onpick={pickTheme}
 			footer={look ? customize : undefined}
 			data-testid="theme-picker">

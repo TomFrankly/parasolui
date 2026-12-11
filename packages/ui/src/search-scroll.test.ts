@@ -47,6 +47,24 @@ describe('searchScrollsToTop', () => {
 		expect(el.scrollTop).toBe(90)
 	})
 
+	it('reads the scroll offset once per query change, and never as it mounts or re-runs unchanged', () => {
+		const el = document.createElement('div')
+		let reads = 0
+		let value = 0
+		Object.defineProperty(el, 'scrollTop', {
+			get: () => (reads++, value),
+			set: (next: number) => (value = next),
+		})
+		attach(el, '')
+		attach(el, '')
+		expect(reads).toBe(0)
+		attach(el, 'a')
+		value = 40
+		attach(el, 'au')
+		expect(reads).toBe(2)
+		expect(value).toBe(0)
+	})
+
 	it('scrolls an outer scroller when given one', () => {
 		const list = scroller()
 		const outer = scroller()

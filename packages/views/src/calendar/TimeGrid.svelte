@@ -21,6 +21,7 @@
 		vm,
 		days,
 		events,
+		dated,
 		editable,
 		canAdd,
 		resizable,
@@ -35,7 +36,10 @@
 		vm: ViewModel
 		/** The days shown, in order. */
 		days: string[]
+		/** The events on the days shown (at least). */
 		events: CalEvent[]
+		/** Whether a row has a date, so it moves with the others dragged (wherever it is on the calendar). */
+		dated: (id: string) => boolean
 		/** Rows drag to another time. */
 		editable: boolean
 		/** An empty slot makes a new row. */
@@ -128,7 +132,7 @@
 			return
 		}
 		const grab = minAt(e.clientY)
-		const ids = vm.rowsFor(s.ev.id).filter((id) => events.some((ev) => ev.id === id))
+		const ids = vm.rowsFor(s.ev.id).filter(dated)
 		dragFrom(e, {
 			scroller: scroller(),
 			move: (m) => {

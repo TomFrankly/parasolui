@@ -1,6 +1,6 @@
-/* The root pages until the kit's landing page exists: the kit's tokens, and nothing of their own. */
+/* The root pages until the kit's landing page exists: the kit's tokens, and nothing of their own.
+   base.css carries Light and Dark, the two the pages use (theme.js picks one). */
 @import '@parasolui/tokens/base.css';
-@import '@parasolui/tokens/themes/dark.css';
 
 body {
 	margin: 0;

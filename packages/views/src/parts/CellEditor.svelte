@@ -35,6 +35,7 @@
 	import { kindOf } from './field-kinds'
 	import { unitAt, unitSpaced } from '../core/units'
 	import type { DatePanelClose } from '@parasolui/ui/date-picker'
+	import { keepEditorKey } from './edit-keys'
 
 	/** Where the edit goes after it's kept: a neighbour, a new row below the title's ('new'), or the row's page ('open'). */
 	export type Move = 'down' | 'up' | 'right' | 'left' | 'new' | 'open' | null
@@ -105,7 +106,11 @@
 	}
 
 	function onkeydown(e: KeyboardEvent) {
-		e.stopPropagation()
+		act(e)
+		// The view mustn't act on the key too (⌘A, Delete, an arrow); a ⌘ key the field doesn't use goes on to the app.
+		keepEditorKey(e)
+	}
+	function act(e: KeyboardEvent) {
 		if (e.isComposing) return
 		if (e.key === 'Escape') {
 			e.preventDefault()
@@ -125,10 +130,9 @@
 		}
 	}
 
-	/** While the rich field's or date panel's code loads, keys pressed go nowhere (not to the view, where ⌘A or Delete would act on the cells), and Esc drops the edit as the editor's own Esc would. */
+	/** While the rich field's or date panel's code loads, keys pressed go nowhere (not to the view, where ⌘A or Delete would act on the cells), and Esc drops the edit as the editor's own Esc would. An app's ⌘ key still reaches it (keepEditorKey). */
 	function waitKey(e: KeyboardEvent) {
-		e.stopPropagation()
-		if (e.isComposing || ['Meta', 'Control', 'Alt', 'Shift'].includes(e.key)) return
+		if (keepEditorKey(e) || e.isComposing || ['Meta', 'Control', 'Alt', 'Shift'].includes(e.key)) return
 		e.preventDefault()
 		if (e.key === 'Escape') cancel()
 	}

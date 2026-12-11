@@ -2,9 +2,11 @@
  * Where a calendar view puts its rows, as plain data: the weeks a month or a week shows, each row as
  * an event on its days (a start date, and an end when the view has an End date property), and each
  * week's events laid in lanes, a bar spanning its days, with "+N more" where a day runs out of room.
+ * Only the rows on the days shown are read as dates: the rest are passed over by their text.
  */
 import { addDays, dayDate, dayKey, daysBetween } from '@parasolui/ui/date-picker'
-import type { Value } from '../core/model'
+import { positionsOf } from '../core/columns'
+import type { DataSource, Value } from '../core/model'
 import { dayOf } from '../core/types'
 import { lineStep } from '../parts/line-step'
 
@@ -17,19 +19,138 @@ export type CalEvent = { id: string; start: string; end: string; time: Date | nu
 /** The calendar's spans: a month, a week, three days, a day. All but a month show the hours. */
 export type CalSpan = 'month' | 'week' | '3day' | 'day'
 
+/**
+ * A date value as the calendar reads it: its local day (`''` when it isn't a date), and its moment in
+ * ms when it's written with a time. A number rather than a Date, so a kept read can't be changed
+ * through one event's Date: each event gets its own.
+ */
+export type DateRead = { readonly day: string; readonly ms: number | null }
+
+const NO_DATE: DateRead = { day: '', ms: null }
+
+/** Texts kept beyond two per row (a start and an end), so a small calendar isn't started over every few edits. */
+const KEEP_SPARE = 1024
+
+/**
+ * Date values as the calendar reads them, each worked out once and kept by its text (the same text
+ * is always the same day and moment), so moving to another month reads nothing it has read before.
+ * `parsed` counts the values worked out. `fit` bounds it: texts no row holds any more (after edits)
+ * don't pile up past two per row.
+ */
+export class DateReads {
+	#kept = new Map<string, DateRead>()
+	parsed = 0
+	get size(): number {
+		return this.#kept.size
+	}
+	/** Starts over once it holds more than two texts per row, and some to spare. A search that narrows the rows can clear it, so clearing the search parses the month's rows once more. */
+	fit(rows: number) {
+		if (this.#kept.size > 2 * rows + KEEP_SPARE) this.#kept.clear()
+	}
+	read(v: Value): DateRead {
+		if (typeof v !== 'string') return NO_DATE
+		let r = this.#kept.get(v)
+		if (!r) {
+			this.parsed++
+			const day = dayOf(v)
+			r = day ? { day, ms: v.includes('T') ? new Date(v).getTime() : null } : NO_DATE
+			this.#kept.set(v, r)
+		}
+		return r
+	}
+}
+
+/**
+ * Days a date value's text can be from the day it falls on: a moment's zone and the viewer's (a day
+ * at most each) and a day past the month's end that rolls over (three at most), with room to spare.
+ */
+const SLACK = 7
+
+/**
+ * The rows that have a date, as events, in the order given (the view's). An end before the start is
+ * ignored. With `span` (the first and last day shown), only the events on those days: a row whose
+ * date is written well outside them (its text starts with a day more than a week away, and so does
+ * its end's) is passed over before its date is read. `value` gets each row's place in `rows` too.
+ */
+export function eventsIn(rows: readonly string[], value: (row: string, field: string, at: number) => Value, field: string, endField: string | null, span: readonly [string, string] | null, dates: DateReads): CalEvent[] {
+	const out: CalEvent[] = []
+	// Every date value starts with its `YYYY-MM-DD`, so comparing the text with these finds the far ones.
+	const lo = span ? addDays(span[0], -SLACK) : ''
+	const hi = span ? addDays(span[1], SLACK + 1) : ''
+	for (let at = 0; at < rows.length; at++) {
+		const id = rows[at]
+		const v = value(id, field, at)
+		let w: Value | undefined
+		if (span) {
+			if (typeof v !== 'string' || v >= hi) continue
+			if (v < lo) {
+				if (!endField) continue
+				w = value(id, endField, at)
+				if (typeof w !== 'string' || w < lo) continue
+			}
+		}
+		const s = dates.read(v)
+		const start = s.day
+		if (!start) continue
+		if (w === undefined) w = endField ? value(id, endField, at) : null
+		const r = dates.read(w)
+		const e = r.day
+		const time = s.ms === null ? null : new Date(s.ms)
+		const endTime = typeof w === 'string' && w.includes('T') && e >= start && r.ms !== null ? new Date(r.ms) : null
+		const end = e && e > start ? e : start
+		if (span && (start > span[1] || end < span[0])) continue
+		out.push({ id, start, end, time, endTime: endTime && time && endTime > time ? endTime : null })
+	}
+	return out
+}
+
 /** The rows that have a date, as events, in the order given (the view's). An end before the start is ignored. */
 export function eventsOf(rows: readonly string[], value: (row: string, field: string) => Value, field: string, endField: string | null): CalEvent[] {
-	const out: CalEvent[] = []
-	for (const id of rows) {
-		const v = value(id, field)
-		const start = dayOf(v)
-		if (!start) continue
-		const w = endField ? value(id, endField) : null
-		const e = dayOf(w) ?? ''
-		const time = typeof v === 'string' && v.includes('T') ? new Date(v) : null
-		const endTime = typeof w === 'string' && w.includes('T') && e >= start ? new Date(w) : null
-		out.push({ id, start, end: e && e > start ? e : start, time, endTime: endTime && time && endTime > time ? endTime : null })
+	return eventsIn(rows, value, field, endField, null, new DateReads())
+}
+
+/**
+ * Reads a field's values for rows: from the source's column (DataSource.column) by each row's place
+ * in its rows, else a cell at a time. Cells wherever the column could answer otherwise than `cell`:
+ * rows kept as deep state (`raw: false`), which change in place without renewing a column, and rows
+ * that repeat an id (the column holds each, `cell` answers for one).
+ */
+export function columnReader(source: DataSource): (row: string, field: string) => Value {
+	const cells = (row: string, field: string) => source.cell(row, field).value
+	if (!source.column || (source as { raw?: boolean }).raw === false) return cells
+	const at = positionsOf(source.rows)
+	if (at.size !== source.rows.length) return cells
+	const cols = new Map<string, readonly Value[]>()
+	return (row, field) => {
+		const i = at.get(row)
+		if (i === undefined) return source.cell(row, field).value
+		let col = cols.get(field)
+		if (!col) cols.set(field, (col = source.column!(field)))
+		return col[i]
 	}
+}
+
+/** The rows' date and end values, in `rows`' order, read once (an end only where the date is text). */
+export type RowDates = { rows: readonly string[]; field: string; endField: string | null; start: Value[]; end: Value[] | null }
+
+/** Reads the rows' dates once, so moving to another month reads no cell again (eventsIn over `atRow`). */
+export function rowDates(rows: readonly string[], read: (row: string, field: string) => Value, field: string, endField: string | null): RowDates {
+	const start = rows.map((id) => read(id, field))
+	const end = endField ? rows.map((id, i) => (typeof start[i] === 'string' ? read(id, endField) : null)) : null
+	return { rows, field, endField, start, end }
+}
+
+/** A reader over `rowDates`' values, for eventsIn. */
+export const atRow = (d: RowDates) => (_row: string, field: string, at: number): Value => (field === d.field ? d.start[at] : field === d.endField && d.end ? d.end[at] : null)
+
+/** Each week's events (those on its days), in the order given: one pass over the events, not one per week. */
+export function eventsByWeek(weeks: readonly (readonly string[])[], events: readonly CalEvent[]): CalEvent[][] {
+	const out = weeks.map((): CalEvent[] => [])
+	for (const e of events)
+		for (let i = 0; i < weeks.length; i++) {
+			const w = weeks[i]
+			if (w.length && e.start <= w[w.length - 1] && e.end >= w[0]) out[i].push(e)
+		}
 	return out
 }
 
@@ -91,19 +212,36 @@ export function layWeek(week: readonly string[], events: readonly CalEvent[], la
 		for (let i = n - 1; i >= 0; i--) if (week[i] <= e.end) { b = i; break }
 		return a < 0 || b < a ? null : [a, b]
 	}
-	const inWeek = events.filter((e) => e.start <= to && e.end >= from && cols(e))
-	const order = inWeek.map((e, i) => ({ e, i })).sort((a, b) => (a.e.start < b.e.start ? -1 : a.e.start > b.e.start ? 1 : daysBetween(b.e.start, b.e.end) - daysBetween(a.e.start, a.e.end) || a.i - b.i))
+	const order: { e: CalEvent; i: number; days: number; at: number[] }[] = []
+	for (const e of events) {
+		if (e.start > to || e.end < from) continue
+		const at = cols(e)
+		// Its length in days, worked out once rather than in every comparison.
+		if (at) order.push({ e, i: order.length, days: e.start === e.end ? 0 : daysBetween(e.start, e.end), at })
+	}
+	order.sort((a, b) => (a.e.start < b.e.start ? -1 : a.e.start > b.e.start ? 1 : b.days - a.days || a.i - b.i))
 	const taken: boolean[][] = []
 	const all: Bar[] = []
-	for (const { e } of order) {
-		const [col, last] = cols(e)!
+	// Lanes past `lanes` are never drawn: an event that finds none free below it only needs to be
+	// known as one that doesn't fit, so the search stops there.
+	let over = false
+	for (const { e, at } of order) {
+		const [col, last] = at
 		let lane = 0
-		while (taken[lane]?.slice(col, last + 1).some(Boolean)) lane++
-		taken[lane] ??= Array(n).fill(false)
-		for (let c = col; c <= last; c++) taken[lane][c] = true
+		const free = (l: number) => {
+			const row = taken[l]
+			if (!row) return true
+			for (let c = col; c <= last; c++) if (row[c]) return false
+			return true
+		}
+		while (lane < lanes && !free(lane)) lane++
+		if (lane < lanes) {
+			taken[lane] ??= Array(n).fill(false)
+			for (let c = col; c <= last; c++) taken[lane][c] = true
+		} else over = true
 		all.push({ ev: e, col, span: last - col + 1, lane, before: e.start < week[col], after: e.end > week[last] })
 	}
-	const used = taken.length
+	const used = over ? lanes + 1 : taken.length
 	const more = Array(n).fill(0)
 	const hidden: CalEvent[][] = Array.from({ length: n }, (): CalEvent[] => [])
 	if (used <= lanes) return { bars: all, more, hidden, used }

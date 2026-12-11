@@ -69,6 +69,12 @@ export const BUDGETS: Record<string, Budget> = {
 		fixture: 'kind=list',
 		max: { rects: 4, styles: 4, sizes: 4, attrReads: 30, attrWrites: 30, nodes: 16, text: 16, frames: 4, restyled: 60 },
 	},
+	'view-table-hover': {
+		entry: 'part:copybutton',
+		what: 'The pointer moved down a table view\'s No. column over ten rows: each cell it enters mounts a copy button and the one it left unmounts. The button\'s icon is drawn by ParasolIcon itself: through Iconify\'s component it would build about six more nodes and read one more attribute per button, over `built` and `attrReads`.',
+		fixture: 'kind=table',
+		max: { rects: 4, styles: 4, sizes: 4, attrReads: 52, attrWrites: 4, nodes: 310, built: 450, text: 4, frames: 4, restyled: 900 },
+	},
 	'view-table-scroll': {
 		entry: 'part:windowof',
 		what: 'A table view scrolled down four times by 600px (RowWindow, rule 86): each step draws the rows that came into the window. About 100 getAttribute reads a step, from the rows drawn (rows take their columns from a CSS variable and aria values are strings, so Svelte skips its setter lookup).',
@@ -110,6 +116,12 @@ export const BUDGETS: Record<string, Budget> = {
 		what: 'Five characters typed into an open CommandPalette that lists every row: each keystroke filters the list and puts the highlight at the top. Set for a windowed list (rule 86); the palette draws every match today.',
 		fixture: 'part=palette',
 		max: { rects: 4, styles: 4, sizes: 24, attrReads: 200, attrWrites: 80, nodes: 200, text: 8, frames: 4, restyled: 200 },
+	},
+	'editor-enter': {
+		entry: 'part:pageeditor',
+		what: 'Enter, then Backspace, at the end of a list row in the middle of a long page: only the blocks beside the new row are restyled. A block’s gap keys on its own classes (editor-doc.css), never on a `+` rule, which restyles every later block on each insert.',
+		fixture: 'part=editor',
+		max: { restyled: 60 },
 	},
 }
 

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte'
 import { tick } from 'svelte'
 import CommandPalette from './CommandPalette.svelte'
+import { searchWork } from '../palette-search'
 import { ActionRegistry, type Item } from '../actions'
 import { setKitHost } from '../host'
 
@@ -45,6 +46,24 @@ describe('CommandPalette search', () => {
 		const options = screen.getAllByRole('option')
 		expect(options).toHaveLength(1)
 		expect(options[0].querySelector('b')?.textContent).toBe('his')
+	})
+	it('lets go of what the search kept for its lists once it closes', async () => {
+		const finds: Item[] = Array.from({ length: 200 }, (_, i) => ({ id: `doc${i}`, label: `Alaska note ${i}`, run: noop }))
+		const actions = registry()
+		const { rerender } = render(CommandPalette, { open: true, actions, finds })
+		await tick()
+		const opened = searchWork.prepared
+		await type('ala')
+		expect(searchWork.prepared - opened).toBeGreaterThanOrEqual(finds.length)
+		const typed = searchWork.prepared
+		await type('alas')
+		expect(searchWork.prepared - typed).toBeLessThan(finds.length)
+		await rerender({ open: false, actions, finds })
+		const closed = searchWork.prepared
+		await rerender({ open: true, actions, finds })
+		await tick()
+		await type('ala')
+		expect(searchWork.prepared - closed).toBeGreaterThanOrEqual(finds.length)
 	})
 })
 

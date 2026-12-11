@@ -4,7 +4,7 @@ Polish pieces from the polish gallery (`design/polish-gallery`), one registry fo
 three kinds. The catalog lists each one under Flourishes (`apps/catalog/scripts/build-data.mjs`)
 with a live example in `apps/catalog/src/examples/flourish/<id>.svelte`.
 A layer the **user** turns up or down on a theme (glow, CRT) isn't a flourish but a theme effect:
-`docs/authoring/theme-effects.md`.
+`packages/tokens/build/effects.ts` says how one is made.
 
 - `<id>.json`: one per piece, checked by `src/flourish/registry.test.ts`:
   - `id` (the file name), `name`, `number` (the polish gallery's; unique, except a piece split
