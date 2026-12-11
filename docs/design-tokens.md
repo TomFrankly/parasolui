@@ -81,7 +81,7 @@ indigo, violet, purple, pink, rose, brown, slate, gray (`HUES` and `type Hue` in
 
 The source is `packages/tokens/tokens/hues.json`: an OKLCH angle and chroma per hue, and one
 lightness rule per color scheme, so a new theme gets them from its `scheme`. The generator writes
-`packages/tokens/generated/hues.css` (import `@parasolui/tokens/hues.css`; the desktop-tool starter does) and
+`packages/tokens/generated/hues.css` (import `@parasolui/tokens/hues.css`; `parasol.css` carries them, so `apps/starter` has them) and
 `packages/tokens/generated/hues.ts` (`HUES`, `Hue`, `hueVars(hue)`). `packages/tokens/build/hues.test.ts` checks the contrast in
 every theme.
 
