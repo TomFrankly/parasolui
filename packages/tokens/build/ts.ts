@@ -2,7 +2,7 @@
  * tokens.ts: every token with its CSS variable and resolved value per theme, for the UI Lab, the
  * Canvas and tests. index.ts re-exports it as `@parasolui/tokens`.
  */
-import { cssValue } from './css'
+import { baseThemesOf, cssValue } from './css'
 import { cssOf } from './format'
 import { HEADER_TEXT, springOf, tsLiteral } from './shared'
 import type { Alias, BuildOptions, TokenSet } from './types'
@@ -116,6 +116,9 @@ export function emitThemes(set: TokenSet): string {
 export const themes = ${tsLiteral(set.themes)} as const
 export type Theme = (typeof themes)[number]
 export const defaultTheme: Theme = ${tsLiteral(set.defaultTheme)}
+
+/** The themes every page has (base.css): the default and the default of the other colour scheme. Every other theme has its own file. */
+export const baseThemes = ${tsLiteral(baseThemesOf(set))} as const satisfies readonly Theme[]
 
 /** Each theme's name in the app and its colour scheme (the theme modifier's \`$extensions\`). */
 export const themeInfo = ${tsLiteral(set.themeInfo)} as const satisfies { readonly [T in Theme]: { readonly label: string; readonly scheme: 'light' | 'dark'; readonly icon?: string; readonly channel?: 'insider' | 'dev'; readonly credit?: string; readonly monochrome?: true; readonly category?: string; readonly tier?: 'free' | 'pro'; readonly contrast?: 'faithful' | 'high' } }

@@ -1,6 +1,6 @@
-<!-- FocusExitButton and PageShell's Focus mode: turn Focus mode on and the bar slides up without moving the text, and a fade takes its place. Point at the top edge to bring the bar back; it stays while ⋯'s menu is open. The button left of ⋯ leaves Focus mode. The page sits centered in its pane, the scrollbar's room kept on both sides; the fade stops at the scrollbar (endGutter). -->
+<!-- FocusExitButton and PageShell's Focus mode: turn Focus mode on and the bar slides up without moving the text, and a fade takes its place. Point at the top edge to bring the bar back; it stays while ⋯'s menu is open. The button left of ⋯ leaves Focus mode. The page sits centered in its pane while its cover runs from the pane's left edge to the scrollbar (gutterVariable); the fade stops at the scrollbar (endGutter). -->
 <script module lang="ts">
-	export const also = ['part:endgutter']
+	export const also = ['part:endgutter', 'part:guttervariable']
 </script>
 
 <script lang="ts">
@@ -13,6 +13,7 @@
 	import { FocusExitButton } from '@parasolui/ui/writing'
 	import { PageEditor } from '@parasolui/editor'
 	import { PageShell } from '@parasolui/views'
+	import { LIGHTHOUSE } from '../../sample-pictures'
 
 	const p = (text: string) => ({ type: 'paragraph', content: [{ type: 'text', text }] })
 	const lines = [
@@ -35,7 +36,7 @@
 		<Label class="flex items-center gap-2"><Switch bind:checked={paper} />Paper mode</Label>
 	</div>
 	<div class="h-96 max-w-2xl overflow-hidden rounded-lg border" data-testid="focus-demo">
-		<PageShell bind:title {focus} {paper} toc={false} label="Loomings page" data-testid="focus-demo-page">
+		<PageShell bind:title {focus} {paper} cover={LIGHTHOUSE} toc={false} label="Loomings page" data-testid="focus-demo-page">
 			{#snippet bar()}
 				<span class="fx-crumb">Moby-Dick / Loomings</span>
 				<FocusExitButton shown={focus} shortcut="mod+shift+m" onclick={() => (focus = false)} />

@@ -42,7 +42,7 @@
 }
 
 :root,
-.light-mode,
+:where(.light-mode),
 :root.parasol-sepia,
 .sepia-mode,
 .ui-lab-sepia,

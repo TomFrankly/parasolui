@@ -128,6 +128,19 @@ export type FirstLoad = {
 	keyAnsweredMs: number
 	/** JS fetched before the first rows, as sent (brotli). */
 	jsKB: number
+	/**
+	 * CSS fetched before the first rows, as sent (brotli): the entry stylesheet, which carries Light's and Dark's tokens
+	 * only (every other theme is its own file, fetched when it is chosen). 57.2 KB today, 94.3 KB with every theme in it.
+	 * The 40 KB aim is out of reach of the themes alone: the Tailwind utilities, the components' CSS and the kit's other
+	 * rules are about 33 KB of what's left.
+	 */
+	cssKB: number
+	/**
+	 * Style recalculation before the first rows, on the slowed CPU (`UpdateLayoutTree` in a Chromium trace). 77–93 ms
+	 * today, with every theme in the entry CSS or without: rules for a theme that isn't shown cost little to match. The
+	 * time goes on computing the custom properties of the page's own elements, not on the themes.
+	 */
+	styleMs: number
 	/** Data files fetched before the first rows, as sent (brotli). */
 	dataKB: number
 	/** The longest main-thread task from navigation until the page settles. */
@@ -142,9 +155,9 @@ export type FirstLoad = {
 
 export const FIRST_LOAD: Record<string, FirstLoad> = {
 	/** apps/bench/fixture, as CI runs it. */
-	'bench fixture': { firstRowsMs: 3000, keyAnsweredMs: 3000, jsKB: 450, dataKB: 6, longestTaskMs: 1000, laterReadyMs: 3500 },
+	'bench fixture': { firstRowsMs: 3000, keyAnsweredMs: 3000, jsKB: 450, cssKB: 60, styleMs: 110, dataKB: 6, longestTaskMs: 1000, laterReadyMs: 3500 },
 	/** The full dataset (BENCH_DATA_URL), measured on a laptop. */
-	'bench v1-draft': { firstRowsMs: 11_000, keyAnsweredMs: 11_000, jsKB: 450, dataKB: 9600, longestTaskMs: 800, laterReadyMs: 12_000 },
+	'bench v1-draft': { firstRowsMs: 11_000, keyAnsweredMs: 11_000, jsKB: 450, cssKB: 60, styleMs: 110, dataKB: 9600, longestTaskMs: 800, laterReadyMs: 12_000 },
 }
 
 /**

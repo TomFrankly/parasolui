@@ -222,6 +222,28 @@ export function settler(cdp: CDPSession) {
 	}
 }
 
+/**
+ * Records a Chromium trace from now, on `cdp` (from throttle()), and returns a function that stops it and sums the style
+ * work on the page's main thread up to the User Timing mark `until`: style recalculation (`UpdateLayoutTree`, DevTools'
+ * "Recalculate style") and stylesheet parsing (`ParseAuthorStyleSheet`). Call it once the mark is set.
+ */
+export async function styleWork(cdp: CDPSession, until: string) {
+	const events: { name: string; ph: string; ts: number; dur?: number; pid: number; tid: number; args?: any }[] = []
+	cdp.on('Tracing.dataCollected', (e) => events.push(...(e.value as typeof events)))
+	await cdp.send('Tracing.start', { categories: 'devtools.timeline,blink.user_timing', transferMode: 'ReportEvents' })
+	return async () => {
+		const done = new Promise<void>((resolve) => cdp.once('Tracing.tracingComplete', () => resolve()))
+		await cdp.send('Tracing.end')
+		await done
+		const mark = events.find((e) => e.name === until && e.ph !== 'e')
+		if (!mark) throw new Error(`the trace has no ${until} mark`)
+		// The page's main thread: where the mark was set.
+		const main = (e: (typeof events)[number]) => e.pid === mark.pid && e.tid === mark.tid && e.ts <= mark.ts && e.ph === 'X'
+		const sum = (name: string) => events.filter((e) => e.name === name && main(e)).reduce((n, e) => n + (e.dur ?? 0) / 1000, 0)
+		return { recalcMs: sum('UpdateLayoutTree'), recalcs: events.filter((e) => e.name === 'UpdateLayoutTree' && main(e)).length, parseMs: sum('ParseAuthorStyleSheet') }
+	}
+}
+
 /** The page's Resource Timing entries, for fetched(). */
 export const resources = (page: Page) =>
 	page.evaluate(() =>

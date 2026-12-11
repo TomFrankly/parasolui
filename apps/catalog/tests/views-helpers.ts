@@ -322,3 +322,47 @@ export async function headingShifts(headings: Locator) {
 	}
 	return shifts
 }
+
+/**
+ * Overlay scrollbars, as macOS draws them by default: the scrollbar takes no room. The kit's
+ * scrollbar (scrollbars.css) is a classic one with a 14px gutter; this gives it none, until `off()`.
+ */
+export async function overlayScrollbars(page: Page) {
+	const tag = await page.addStyleTag({ content: '*::-webkit-scrollbar { width: 0 !important; height: 0 !important; }' })
+	return { off: () => tag.evaluate((el) => el.remove()) }
+}
+
+/**
+ * A page scroll's edges (PageShell's `.dv-scroll`, or any scroll with a centered column and a
+ * full-bleed child): how far the full-bleed child (`bleed`, the cover) starts from the scroll's
+ * start edge, the column's (`column`) distances to the scroll's two sides, and the scrollbar's room.
+ * A full-bleed child touches the start edge (`bleedStart` 0) and the column is centered
+ * (`left` = `right`) whether the scrollbar takes room or not.
+ */
+export async function pageEdges(scroll: Locator, { column = '.dv-inner', bleed = '.dv-hero' } = {}) {
+	return scroll.evaluate(
+		(el, [column, bleed]) => {
+			const pane = el.getBoundingClientRect()
+			const col = el.querySelector(column)!.getBoundingClientRect()
+			const hero = el.querySelector(bleed)?.getBoundingClientRect()
+			return {
+				left: col.left - pane.left,
+				right: pane.right - col.right,
+				bleedStart: hero ? hero.left - pane.left : null,
+				bleedEnd: hero ? pane.right - hero.right : null,
+				bars: el.offsetWidth - el.clientWidth,
+				scrolls: el.scrollHeight > el.clientHeight,
+			}
+		},
+		[column, bleed] as const,
+	)
+}
+
+/** Checks `pageEdges`: the full-bleed child (when there is one) touches the start edge and stops at the scrollbar, and the column is centered within a pixel. */
+export function expectPageCentered(edges: Awaited<ReturnType<typeof pageEdges>>, { bleeds = true } = {}) {
+	expect(Math.abs(edges.left - edges.right), `column ${edges.left}px from the left, ${edges.right}px from the right`).toBeLessThanOrEqual(1)
+	if (bleeds && edges.bleedStart !== null) {
+		expect(edges.bleedStart, 'full-bleed child to the start edge').toBeLessThanOrEqual(0.5)
+		expect(Math.abs(edges.bleedEnd! - edges.bars), 'full-bleed child to the scrollbar').toBeLessThanOrEqual(0.5)
+	}
+}

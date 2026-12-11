@@ -3,6 +3,6 @@
   - button "Save"
   - text: "Synced app.css Press Tab: the ring on Save comes from here. scrollbars.css"
   - region "A short box to scroll": A thin thumb and no track. Scroll this short box to see it. It has a few lines of text so that there is something to scroll past.
-  - paragraph: This catalog’s own stylesheet starts with these two lines. Everything above is styled by them.
+  - paragraph: An app’s stylesheet starts with these two lines. Everything above is styled by them. Light and Dark come with it; every other theme loads when it is chosen. This catalog shows themes side by side, so it imports parasol-all-themes.css instead.
   - code: /* src/app.css */ @import 'tailwindcss'; @import '@parasolui/ui/styles/parasol.css';
   - button "Copy the code"

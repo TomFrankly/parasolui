@@ -5,8 +5,10 @@
   top, the page's column with Add icon and Add cover, the icon (`icon`, over the cover's bottom edge
   as Notion's) and the title typed in place, and whatever the host puts under the title (`children`: properties,
   the editor, sub-pages). Only that body differs between pages; the shell is shared so they never
-  drift apart. The scroll keeps the scrollbar's room on both sides (`scrollbar-gutter: stable both-edges`),
-  so the column and Paper mode's sheet sit centered in the pane with classic scrollbars.
+  drift apart. The scroll keeps the scrollbar's room on its end side (`scrollbar-gutter: stable`) and
+  pads its start side by as much (`gutterVariable`, measured: 0 with overlay scrollbars), so the
+  column and Paper mode's sheet sit centered in the pane with classic scrollbars, while the cover
+  takes that padding back and runs from the pane's start edge to the scrollbar.
 
   The cover is the kit's Cover: pointing at it shows Change and Reposition (its focal point and
   zoom), with `oncoverheight` its height choices and drag edge, and a page with no cover offers
@@ -84,6 +86,7 @@
 	import { PaperDesk, paperBackground } from '@parasolui/ui/paper'
 	import { writingSetting, columnVars, editorTextVars, styleText, type TextOptions } from '@parasolui/ui/writing'
 	import { quietShellTooltips } from '@parasolui/ui/desktop'
+	import { gutterVariable } from '@parasolui/ui/scroll-area'
 	import { FocusBars } from './focus-bars'
 	import { PAGE_COMMAND, type PageCommandDetail } from './page-command'
 
@@ -302,7 +305,7 @@
 	{/if}
 	<!-- The text's variables go on the scroll, not the page: Focus mode's bar sets the page's own inline style.
 	     data-pm-page: Hemingway mode's room above the text goes above the cover and title, not under the title. -->
-	<div class="dv-scroll" data-pm-page data-box-select-area data-print-page bind:this={scroll} data-parasol-paper={paperOn ? '' : undefined} style={textStyle}>
+	<div class="dv-scroll" data-pm-page data-box-select-area data-print-page bind:this={scroll} {@attach gutterVariable('--parasol-end-gutter', article)} data-parasol-paper={paperOn ? '' : undefined} style={textStyle}>
 		{#if empty}
 			{@render empty()}
 		{:else}
@@ -505,8 +508,11 @@
 		overflow: auto;
 		/* The scrollbar's room is kept while the bar is away (flourish 136): switching to a page that
 		   scrolls, or one whose text arrives a moment later, doesn't move the page sideways. The same
-		   room on both sides, so the column and Paper mode's sheet sit centered in the pane. */
-		scrollbar-gutter: stable both-edges;
+		   room as padding on the start side (gutterVariable), so the column and Paper mode's sheet sit
+		   centered in the pane; a gutter on both sides would do that too, but nothing draws in a
+		   gutter, and the cover would stop a scrollbar short of the pane's start edge. */
+		scrollbar-gutter: stable;
+		padding-inline-start: var(--parasol-end-gutter, 0px);
 		container-type: size;
 		/* What's under the properties is swapped whole (a host's tabs): the browser's scroll anchoring
 		   would chase a node that's gone and move the page, and the tabs with it (rule 93). */
@@ -532,9 +538,11 @@
 	}
 	/* A cover is a band across the page, as Notion's: the same height at any width (a wider pane
 	   crops more, never grows it), taller as a whole page than beside the view. */
+	/* It takes back the scroll's start padding, so it runs from the pane's start edge to the scrollbar. */
 	.dv-scroll > :global(.dv-hero) {
 		flex: none;
-		width: 100%;
+		width: calc(100% + var(--parasol-end-gutter, 0px));
+		margin-inline-start: calc(-1 * var(--parasol-end-gutter, 0px));
 		--parasol-cover-height: calc(var(--parasol-space-12) * 4);
 	}
 	.full .dv-scroll > :global(.dv-hero) {

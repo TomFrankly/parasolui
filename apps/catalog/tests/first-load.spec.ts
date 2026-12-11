@@ -2,8 +2,9 @@
  * A first-time visit to the bench (apps/bench): a production build, served brotli-compressed, opened
  * with an empty cache on a slow network and a 4x slower CPU (perf/first-load.ts SLOW). It records
  * how long until the first rows show, until the view answers a key press (↓, sent the moment the
- * rows show), the JS and data fetched before the first rows, and the longest main-thread task
- * until the page goes quiet. Budgets: FIRST_LOAD in perf/budgets.ts, one set per dataset.
+ * rows show), the JS, CSS and data fetched before the first rows, the time spent recalculating
+ * style before them (from a Chromium trace), and the longest main-thread task until the page goes
+ * quiet. Budgets: FIRST_LOAD in perf/budgets.ts, one set per dataset.
  *
  * The data is BENCH_DATA_URL's folder (relative to the repo), or apps/bench/fixture when it's unset,
  * as in CI. A dataset is known by its manifest's `version`; one without budgets is measured and
@@ -17,7 +18,7 @@ import { expect, test, type Browser } from '@playwright/test'
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { FIRST_LOAD, type FirstLoad } from './perf/budgets'
-import { REPO, SLOW, WINDOWS, buildApp, fetched, kb, median, ms, removeBuild, report, resources, serve, settler, sizer, throttle, vitals } from './perf/first-load'
+import { REPO, SLOW, WINDOWS, buildApp, fetched, kb, median, ms, removeBuild, report, resources, serve, settler, sizer, styleWork, throttle, vitals } from './perf/first-load'
 
 const LIVE = process.env.FIRST_LOAD_URL?.trim()
 const given = process.env.BENCH_DATA_URL?.trim()
@@ -28,6 +29,7 @@ const RUNS = Number(process.env.FIRST_LOAD_RUNS ?? 3)
 const QUIET_MS = 2000
 
 const isJs = (path: string) => path.endsWith('.js')
+const isCss = (path: string) => path.endsWith('.css')
 /** Data is the JSON in the folder the app fetched its manifest from, on whatever host. */
 const dataIn = (manifest: string) => {
 	const folder = manifest.slice(0, manifest.lastIndexOf('/') + 1)
@@ -41,7 +43,10 @@ function probe() {
 	const rows = new MutationObserver(() => {
 		if (!document.querySelector('[data-row-id]')) return
 		rows.disconnect()
-		painted(() => (at.firstRows = performance.now()))
+		painted(() => {
+			at.firstRows = performance.now()
+			performance.mark('first-rows')
+		})
 	})
 	rows.observe(document, { childList: true, subtree: true })
 	// ↓ with focus nowhere goes to the page's view: a table marks the cell it moved to, other layouts select the row.
@@ -65,7 +70,20 @@ const LATER = [
 ] as const
 type Later = (typeof LATER)[number][0]
 
-type Run = { ready: Record<Later, number>; firstRows: number; keyAnswered: number; keyDelay: number; longest: number; longTasks: number; js: ReturnType<typeof fetched>; data: ReturnType<typeof fetched>; manifest: string }
+type Run = {
+	ready: Record<Later, number>
+	firstRows: number
+	keyAnswered: number
+	keyDelay: number
+	longest: number
+	longTasks: number
+	js: ReturnType<typeof fetched>
+	css: ReturnType<typeof fetched>
+	data: ReturnType<typeof fetched>
+	/** Style recalculation and stylesheet parsing before the first rows (ms, on the slowed CPU), from the trace. */
+	style: { recalcMs: number; recalcs: number; parseMs: number }
+	manifest: string
+}
 
 async function visit(browser: Browser, url: string, slow: boolean): Promise<Run> {
 	const context = await browser.newContext(WINDOWS.desktop)
@@ -76,8 +94,10 @@ async function visit(browser: Browser, url: string, slow: boolean): Promise<Run>
 		const cdp = await throttle(page, slow)
 		const settle = settler(cdp)
 		const sized = sizer(cdp)
+		const traced = await styleWork(cdp, 'first-rows')
 		await page.goto(url)
 		await page.waitForFunction(() => (window as any).__load.firstRows > 0, null, { timeout: 120_000 })
+		const style = await traced()
 		await page.keyboard.press('ArrowDown')
 		await page.waitForFunction(() => (window as any).__load.keyAnswered > 0, null, { timeout: 60_000 })
 		// Long tasks until the page settles.
@@ -97,7 +117,9 @@ async function visit(browser: Browser, url: string, slow: boolean): Promise<Run>
 			longest: at.longest,
 			longTasks: at.longTasks,
 			js: fetched(entries, isJs, at.firstRows),
+			css: fetched(entries, isCss, at.firstRows),
 			data: fetched(entries, dataIn(manifest), at.firstRows),
+			style,
 		}
 	} finally {
 		await context.close()
@@ -143,6 +165,8 @@ test.describe('the bench’s first load', () => {
 			firstRowsMs: m((r) => r.firstRows),
 			keyAnsweredMs: m((r) => r.keyAnswered),
 			jsKB: m((r) => r.js.bytes) / 1024,
+			cssKB: m((r) => r.css.bytes) / 1024,
+			styleMs: m((r) => r.style.recalcMs),
 			dataKB: m((r) => r.data.bytes) / 1024,
 			longestTaskMs: m((r) => r.longest),
 			laterReadyMs: m((r) => Math.max(...LATER.map(([n]) => r.ready[n] || Infinity))),
@@ -158,6 +182,8 @@ test.describe('the bench’s first load', () => {
 				['First rows', ms(got.firstRowsMs), limit(budget?.firstRowsMs, ms), each((r) => r.firstRows)],
 				['View answers ↓ (pressed at first rows)', ms(got.keyAnsweredMs), limit(budget?.keyAnsweredMs, ms), `${each((r) => r.keyAnswered)}; ${ms(m((r) => r.keyDelay))} after the key`],
 				['JS before first rows (brotli)', kb(got.jsKB * 1024), limit(budget?.jsKB, (n) => kb(n * 1024)), files(runs[0].js)],
+				['CSS before first rows (brotli)', kb(got.cssKB * 1024), limit(budget?.cssKB, (n) => kb(n * 1024)), files(runs[0].css)],
+				['Style recalculation before first rows', ms(got.styleMs), limit(budget?.styleMs, ms), `${each((r) => r.style.recalcMs)}; ${m((r) => r.style.recalcs)} recalcs; stylesheets parsed in ${ms(m((r) => r.style.parseMs))}`],
 				['Data before first rows (brotli)', kb(got.dataKB * 1024), limit(budget?.dataKB, (n) => kb(n * 1024)), files(runs[0].data)],
 				['Longest main-thread task', ms(got.longestTaskMs), limit(budget?.longestTaskMs, ms), `${each((r) => r.longest)}; ${m((r) => r.longTasks)} long tasks`],
 				['Toasts, ⌘Z undo, selection bar ready', ms(got.firstRowsMs), '–', 'with the rows (not loaded later)'],
@@ -172,6 +198,8 @@ test.describe('the bench’s first load', () => {
 		expect.soft(got.firstRowsMs, 'first rows (ms)').toBeLessThanOrEqual(budget.firstRowsMs)
 		expect.soft(got.keyAnsweredMs, 'view answers ↓ (ms)').toBeLessThanOrEqual(budget.keyAnsweredMs)
 		expect.soft(got.jsKB, 'JS before first rows (KB, brotli)').toBeLessThanOrEqual(budget.jsKB)
+		expect.soft(got.cssKB, 'CSS before first rows (KB, brotli)').toBeLessThanOrEqual(budget.cssKB)
+		expect.soft(got.styleMs, 'style recalculation before first rows (ms)').toBeLessThanOrEqual(budget.styleMs)
 		expect.soft(got.dataKB, 'data before first rows (KB, brotli)').toBeLessThanOrEqual(budget.dataKB)
 		expect.soft(got.longestTaskMs, 'longest main-thread task (ms)').toBeLessThanOrEqual(budget.longestTaskMs)
 		expect.soft(got.laterReadyMs, 'all later parts ready (ms)').toBeLessThanOrEqual(budget.laterReadyMs)

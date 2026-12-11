@@ -67,6 +67,7 @@ Anything else in the package is private and can move.
 ## `@parasolui/tokens/themes`
 
 - `type Theme`
+- `baseThemes`
 - `defaultTheme`
 - `themeCategories`
 - `themeInfo`
@@ -110,6 +111,8 @@ Anything else in the package is private and can move.
 ## `@parasolui/tokens/theme-sheets`
 
 - `themeSheets`
+
+## `@parasolui/tokens/theme-boot.json` (file)
 
 ## `@parasolui/tokens/shadcn` (file)
 

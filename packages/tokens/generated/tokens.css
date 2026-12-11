@@ -363,7 +363,7 @@
 }
 
 :root,
-.light-mode {
+:where(.light-mode) {
 	--parasol-edge-lit: inset 0px 0px 0px 1px var(--parasol-edge-hair), inset 0px 2px 0px -1px var(--parasol-edge-hi);
 	--parasol-edge-top: inset 0px 1px 0px 0px var(--parasol-edge-hi);
 	--parasol-elevation-popover-ring: 0px 0px 0px 1px var(--parasol-edge-hair), 0px 1px 1px 0px rgb(0 0 0 / var(--parasol-popover-a1)), 0px 2px 4px 0px rgb(0 0 0 / var(--parasol-popover-a2)), 0px 6px 12px -3px rgb(0 0 0 / var(--parasol-popover-a3)), 0px 12px 24px -6px rgb(0 0 0 / var(--parasol-popover-a4));
@@ -14294,7 +14294,7 @@ html.reader-sepia {
 	}
 
 	:root,
-	.light-mode {
+	:where(.light-mode) {
 		--parasol-glass-panel: var(--color-parasol-menu-bg);
 		--parasol-glass-popover: var(--popover);
 		--parasol-glass-panel-filter: none;

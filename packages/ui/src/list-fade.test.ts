@@ -148,13 +148,90 @@ describe('revealRow', () => {
 	})
 })
 
+/** Replaces ResizeObserver with one the test fires, as the browser does after layout. */
+function fakeResizeObserver() {
+	const seen: Array<() => void> = []
+	const real = globalThis.ResizeObserver
+	globalThis.ResizeObserver = vi.fn(function (this: unknown, callback: () => void) {
+		seen.push(callback)
+		return { observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() }
+	}) as unknown as typeof ResizeObserver
+	return {
+		fire: () => seen.forEach((callback) => callback()),
+		restore: () => (globalThis.ResizeObserver = real),
+	}
+}
+
+/** A scroller whose layout reads are counted. */
+function counted(scrollHeight = 1000, clientHeight = 100) {
+	const el = document.createElement('div')
+	const reads = { scrollHeight: 0, clientHeight: 0, offsetWidth: 0 }
+	const state = { scrollHeight, clientHeight }
+	Object.defineProperty(el, 'scrollHeight', { get: () => (reads.scrollHeight++, state.scrollHeight) })
+	Object.defineProperty(el, 'clientHeight', { get: () => (reads.clientHeight++, state.clientHeight) })
+	Object.defineProperty(el, 'offsetWidth', { get: () => (reads.offsetWidth++, 0) })
+	document.body.append(el)
+	return { el, reads, state }
+}
+
+describe('listFade first measurement', () => {
+	it('reads no layout while it attaches, and fades on the first resize observation', () => {
+		const ro = fakeResizeObserver()
+		const { el, reads } = counted()
+		const stop = listFade()(el) as () => void
+		expect(reads).toEqual({ scrollHeight: 0, clientHeight: 0, offsetWidth: 0 })
+		expect(el.hasAttribute('data-fade-bottom')).toBe(false)
+		// The browser's first observation: after layout, before paint, the same frame.
+		ro.fire()
+		expect(el.hasAttribute('data-fade-bottom')).toBe(true)
+		expect(el.hasAttribute('data-fade-top')).toBe(false)
+		expect(el.style.maskImage).toContain('transparent')
+		stop()
+		el.remove()
+		ro.restore()
+	})
+
+	it('fades the top, the bottom and both, then follows a resize and a change of rows', async () => {
+		const ro = fakeResizeObserver()
+		const { el, state } = counted(1000, 100)
+		const stop = listFade()(el) as () => void
+		const ends = () => [el.hasAttribute('data-fade-top'), el.hasAttribute('data-fade-bottom')]
+		ro.fire()
+		expect(ends()).toEqual([false, true])
+		el.scrollTop = 900
+		el.dispatchEvent(new Event('scroll'))
+		expect(ends()).toEqual([true, false])
+		el.scrollTop = 400
+		el.dispatchEvent(new Event('scroll'))
+		expect(ends()).toEqual([true, true])
+		// Resized so everything fits: no fade.
+		state.clientHeight = 1000
+		ro.fire()
+		expect(ends()).toEqual([false, false])
+		expect(el.style.maskImage).toBe('')
+		// Rows added: the change is picked up in the next frame.
+		state.scrollHeight = 3000
+		el.scrollTop = 0
+		el.append(document.createElement('div'))
+		state.clientHeight = 100
+		await new Promise((resolve) => requestAnimationFrame(() => resolve(null)))
+		expect(ends()).toEqual([false, true])
+		stop()
+		el.remove()
+		ro.restore()
+	})
+})
+
 describe('listFade', () => {
 	it('a scroll that leaves the same ends clipped reads the scroller and writes nothing', () => {
 		const el = document.createElement('div')
 		Object.defineProperty(el, 'scrollHeight', { value: 1000 })
 		Object.defineProperty(el, 'clientHeight', { value: 100 })
 		document.body.append(el)
+		const ro = fakeResizeObserver()
 		const stop = listFade()(el) as () => void
+		ro.fire()
+		ro.restore()
 		expect(el.hasAttribute('data-fade-bottom')).toBe(true)
 		expect(el.hasAttribute('data-fade-top')).toBe(false)
 		const styles = vi.spyOn(window, 'getComputedStyle')

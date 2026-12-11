@@ -1,19 +1,20 @@
 /**
- * The per-theme files (css.ts emitThemeFiles): base.css with one theme's file declares exactly what tokens.css and
- * aliases.css declare for that theme, so an app that loads only the theme on screen draws the same.
+ * The per-theme files (css.ts emitThemeFiles, with each theme's hues after its tokens): base.css with one theme's file
+ * declares exactly what tokens.css, aliases.css and hues.css declare for that theme, so an app that loads only the theme
+ * on screen draws the same.
  */
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { themeInfo, themes } from '../generated/themes'
+import { baseThemes, themeInfo, themes } from '../generated/themes'
 import { cascade, parseCss } from './__fixtures__/cascade.test-helper'
-import { THEME_BASE_FILE, themeFileOf } from './index'
+import { THEME_BASE_FILE, THEME_FILES_MARKER, themeFileOf } from './index'
 
 const generated = (name: string) => readFileSync(resolve(__dirname, '../generated', name), 'utf8')
-const all = generated('tokens.css') + '\n' + generated('aliases.css')
-const base = generated(THEME_BASE_FILE)
-const DEFAULT = 'light'
-const sheetOf = (t: string) => (t === DEFAULT ? '' : generated(themeFileOf(t)))
+const all = generated('tokens.css') + '\n' + generated('aliases.css') + '\n' + generated('hues.css')
+const base = generated(THEME_BASE_FILE).replace(THEME_FILES_MARKER, '')
+const BASE: readonly string[] = baseThemes
+const sheetOf = (t: string) => (BASE.includes(t) ? '' : generated(themeFileOf(t)))
 
 /** Splits a selector list on its top-level commas. */
 function splitTop(list: string): string[] {
@@ -72,8 +73,8 @@ function rootClasses(t: string): string[] {
 }
 
 describe('per-theme token files', () => {
-	it('declare, between them, exactly what tokens.css and aliases.css declare', () => {
-		const split = [base, ...themes.filter((t) => t !== DEFAULT).map(sheetOf)].join('\n')
+	it('declare, between them, exactly what tokens.css, aliases.css and hues.css declare', () => {
+		const split = [base, ...themes.filter((t) => !BASE.includes(t)).map(sheetOf)].join('\n')
 		const plain = (list: string[]) => list.filter((d) => !HIGH_EDGES.test(d))
 		expect(plain(declarations(split))).toEqual(plain(declarations(all)))
 		// The edges: one copy in each high contrast theme's file, scoped to that theme.
@@ -90,12 +91,20 @@ describe('per-theme token files', () => {
 		for (const [name, d] of want) expect(got.get(name)?.value, name).toBe(d.value)
 	})
 
-	it('keep each theme to its own file', () => {
+	it('keep each theme to its own file, and base.css to Light and Dark', () => {
+		expect(BASE).toEqual(['light', 'dark'])
 		for (const t of themes) {
-			if (t === DEFAULT) continue
-			const other = themes.find((o) => o !== t && o !== DEFAULT && o !== 'dark')!
+			if (BASE.includes(t)) continue
+			const other = themes.find((o) => o !== t && !BASE.includes(o))!
 			expect(sheetOf(t)).not.toContain(`.parasol-${other} `)
+			expect(sheetOf(t)).not.toContain(`.parasol-${other},`)
+			expect(base).not.toContain(`.parasol-${t},`)
+			expect(base).not.toContain(`.parasol-${t} `)
+			expect(existsSync(resolve(__dirname, '../generated', themeFileOf(t))), t).toBe(true)
 		}
-		expect(base).not.toContain('.parasol-dark')
+		expect(base).toContain(':root.parasol-dark')
+		expect(generated(THEME_BASE_FILE)).toContain(THEME_FILES_MARKER)
+		expect(all).not.toContain('--parasol-theme-files')
+		for (const t of BASE) expect(existsSync(resolve(__dirname, '../generated', themeFileOf(t))), `${t} has no file of its own`).toBe(false)
 	})
 })
