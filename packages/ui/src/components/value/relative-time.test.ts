@@ -104,8 +104,8 @@ function inZone<T>(zone: string, fn: () => T): T {
 	}
 }
 
-const ZONES = ['UTC', 'America/New_York', 'Europe/Amsterdam', 'Asia/Kolkata', 'Pacific/Chatham', 'America/St_Johns', 'Australia/Lord_Howe', 'Pacific/Kiritimati', 'Africa/Monrovia', 'America/Los_Angeles']
-const LOCALES = [undefined, 'en-US', 'en-GB', 'de-DE', 'fr-FR', 'ja-JP', 'ar-EG', 'th-TH-u-ca-buddhist', 'fa-IR', 'hi-IN', 'zh-Hans-CN', 'en-US-u-hc-h23']
+const ZONES = ['UTC', 'America/New_York', 'Europe/Amsterdam', 'Asia/Kolkata', 'Pacific/Chatham', 'America/St_Johns', 'Australia/Lord_Howe', 'Pacific/Kiritimati', 'Africa/Monrovia', 'America/Los_Angeles', 'Asia/Riyadh', 'Asia/Jakarta', 'Asia/Shanghai', 'Asia/Seoul']
+const LOCALES = [undefined, 'en-US', 'en-GB', 'de-DE', 'fr-FR', 'ja-JP', 'ar-EG', 'th-TH-u-ca-buddhist', 'fa-IR', 'hi-IN', 'zh-Hans-CN', 'en-US-u-hc-h23', 'en-u-ca-islamic', 'ar-u-ca-islamic', 'en-u-ca-islamic-rgsa', 'ar-SA-u-ca-islamic-rgsa']
 const HOUR = 60 * MIN
 const DAY = 24 * HOUR
 /** Moments around clock changes, a new year, local mean time (offsets in seconds) and the Gregorian change. */
@@ -178,7 +178,45 @@ describe('relativeText and exactTime with kept formatters', () => {
 		expect(relativeText(new Date(2026, 1, 2), NOW, 'en-US')).toBe('Feb 2')
 	})
 
-	it('makes no formatter once a locale has its own, and lets go of the least recent past KEPT_LOCALES', () => {
+	it('reads the same under the astronomical Islamic calendars, whose day follows the real moment', () => {
+		const cases: [string, RelativeInput, string][] = [
+			['Asia/Riyadh', new Date(2000, 10, 26, 0, 30).getTime(), 'en-u-ca-islamic'],
+			['Asia/Riyadh', '2014-10-24', 'ar-u-ca-islamic'],
+			['Asia/Riyadh', new Date(2014, 9, 24, 23, 50).getTime(), 'en-u-ca-islamic-rgsa'],
+		]
+		for (const [zone, value, locale] of cases) {
+			inZone(zone, () => {
+				const now = new Date(2014, 9, 30).getTime()
+				expect(exactTime(value, locale)).toBe(reference.exactTime(value, locale))
+				expect(relativeText(value, now, locale)).toBe(reference.relativeText(value, now, locale))
+			})
+		}
+		expect(inZone('Asia/Riyadh', () => exactTime(new Date(2000, 10, 26, 0, 30).getTime(), 'en-u-ca-islamic'))).toBe('Sunday, Shaʻban 30, 1421 AH at 12:30 AM')
+	})
+
+	it('follows a change of the default locale from one task to the next', async () => {
+		const resolvedOptions = Intl.DateTimeFormat.prototype.resolvedOptions
+		const made = countFormatters()
+		try {
+			exactTime(NOW)
+			await Promise.resolve()
+			made.reset()
+			exactTime(NOW)
+			expect(made.count, 'the same default: only the defaults are looked up').toBe(1)
+			Intl.DateTimeFormat.prototype.resolvedOptions = function () {
+				return { ...resolvedOptions.call(this), locale: 'xx-changed' }
+			}
+			await Promise.resolve()
+			made.reset()
+			exactTime(NOW)
+			expect(made.count, 'a new default: the defaults looked up and a formatter made for it').toBe(2)
+		} finally {
+			Intl.DateTimeFormat.prototype.resolvedOptions = resolvedOptions
+			made.restore()
+		}
+	})
+
+	it('makes one formatter a task (the defaults looked up) once a locale has its own, and lets go of the least recent past KEPT_LOCALES', async () => {
 		const made = countFormatters()
 		try {
 			const words = [ago(10_000), ago(5 * MIN), ago(3 * HOUR), ago(DAY), ago(3 * DAY), ago(30 * DAY), ago(400 * DAY), '2026-11-20', '2026-01-02']
@@ -189,9 +227,10 @@ describe('relativeText and exactTime with kept formatters', () => {
 				}
 			}
 			every('en-US')
+			await Promise.resolve()
 			made.reset()
 			for (let i = 0; i < 40; i++) every('en-US')
-			expect(made.count, 'formatters made for 720 calls in a locale already used').toBe(0)
+			expect(made.count, 'formatters made for 720 calls in one task in a locale already used').toBe(1)
 
 			const others = ['af', 'bg', 'ca', 'cs', 'da', 'el', 'es', 'et', 'fi', 'hr', 'hu', 'id', 'it', 'lt', 'lv', 'nb', 'nl', 'pl', 'pt', 'ro']
 			expect(others.length).toBeGreaterThan(KEPT_LOCALES)

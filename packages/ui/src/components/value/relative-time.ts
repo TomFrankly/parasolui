@@ -46,43 +46,45 @@ const DATE_STYLES = {
 } as const satisfies Record<string, Intl.DateTimeFormatOptions>
 type DateStyle = keyof typeof DATE_STYLES
 
-/** Locales whose formatters are kept; past this the least recently used locale's are let go. */
+/** Locales (each under one default locale and time zone) whose formatters are kept; past this the least recently used go. */
 export const KEPT_LOCALES = 16
-type LocaleFormats = { words?: Intl.RelativeTimeFormat; dates: Partial<Record<DateStyle, Intl.DateTimeFormat>> }
-const kept = new Map<string | undefined, LocaleFormats>()
+type Formats = { words?: Intl.RelativeTimeFormat } & Partial<Record<DateStyle, Intl.DateTimeFormat>>
+const kept = new Map<string, Formats>()
 
-/** The formatters made for `locale` so far (a formatter costs far more to make than to use). */
-function formatsFor(locale: string | undefined): LocaleFormats {
-	const formats = kept.get(locale) ?? { dates: {} }
-	kept.delete(locale)
-	if (kept.size >= KEPT_LOCALES) kept.delete(kept.keys().next().value)
-	kept.set(locale, formats)
-	return formats
+/** The default locale and time zone as a key, worked out once a task: a browser changes them only between tasks. */
+let settings: string | null = null
+/** Node's TZ when `settings` was worked out: assigning it changes the zone at once, mid-task. */
+let settingsTZ: string | undefined
+const nodeTZ = () => (typeof process === 'undefined' ? undefined : process.env?.TZ)
+function currentSettings(): string {
+	const tz = nodeTZ()
+	if (settings === null || tz !== settingsTZ) {
+		const resolved = new Intl.DateTimeFormat().resolvedOptions()
+		settings = `${resolved.locale} ${resolved.timeZone}`
+		settingsTZ = tz
+		queueMicrotask(() => (settings = null))
+	}
+	return settings
 }
 
-function wordsFor(locale: string | undefined): Intl.RelativeTimeFormat {
-	const formats = formatsFor(locale)
-	return (formats.words ??= new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }))
+/** The formatter in `slot` for `locale` under the current defaults, made by `make` (exactly as a new one each call) only the first time. */
+function formatterFor<K extends keyof Formats>(locale: string | undefined, slot: K, make: () => NonNullable<Formats[K]>): NonNullable<Formats[K]> {
+	const key = `${locale === undefined ? '' : `=${locale}`}\n${currentSettings()}`
+	const formats = kept.get(key) ?? {}
+	// Made before anything is kept, so a locale that throws leaves the kept ones as they were.
+	const format = formats[slot] ?? make()
+	formats[slot] = format
+	kept.delete(key)
+	if (kept.size >= KEPT_LOCALES) kept.delete(kept.keys().next().value!)
+	kept.set(key, formats)
+	return format
 }
 
-/** The UTC moment that reads as `at` does here: a kept UTC formatter then follows time zone changes. */
-function localWallClock(at: number): number {
-	const local = new Date(at)
-	const wall = new Date(0)
-	wall.setUTCFullYear(local.getFullYear(), local.getMonth(), local.getDate())
-	wall.setUTCHours(local.getHours(), local.getMinutes(), local.getSeconds(), local.getMilliseconds())
-	return wall.getTime()
-}
+const wordsFor = (locale: string | undefined) => formatterFor(locale, 'words', () => new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }))
 
 /** `at` written in `style` in the current time zone. */
-function formatDate(at: number, style: DateStyle, locale: string | undefined): string {
-	const wall = localWallClock(at)
-	// Past the Date range once shifted: a formatter for the current zone, which throws as it would.
-	if (Number.isNaN(wall)) return new Intl.DateTimeFormat(locale, DATE_STYLES[style]).format(at)
-	const formats = formatsFor(locale)
-	const format = (formats.dates[style] ??= new Intl.DateTimeFormat(locale, { ...DATE_STYLES[style], timeZone: 'UTC' }))
-	return format.format(wall)
-}
+const formatDate = (at: number, style: DateStyle, locale: string | undefined) =>
+	formatterFor(locale, style, () => new Intl.DateTimeFormat(locale, DATE_STYLES[style])).format(at)
 
 /**
  * A value as words relative to `now`: "Just now", "5 minutes ago", "In 2 hours", "Yesterday 4:12 PM",
