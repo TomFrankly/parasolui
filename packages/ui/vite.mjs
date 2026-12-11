@@ -21,6 +21,8 @@
  *   every module the index names. A build is unchanged. `directImports: false` turns it off;
  *   `directImports: 'always'` does it in a build too, for an app that puts modules in chunks by hand
  *   (`manualChunks`): there an index import takes every module the index names into the chunk.
+ * - Build defaults (buildDefaults): with no `build.target` of the app's own, class fields, private members, `?.` and
+ *   `??=` stay native (Vite's default target lowers them); no module preload polyfill unless the app asks for one.
  */
 import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync, realpathSync } from 'node:fs'
@@ -51,6 +53,42 @@ export function flourishDefaults(dir = resolve(here, 'flourishes')) {
  */
 export const themeBootHash = (theme) => `'sha256-${createHash('sha256').update(themeBootScript(theme)).digest('base64')}'`
 
+/**
+ * Syntax (esbuild's feature names) a build keeps as written when the app sets no `build.target`. Svelte compiles
+ * `$state` in a class to private fields, and Vite's default target turns each into a WeakMap and helper calls, and
+ * each `a?.b` into a null check. These need Chrome and Edge 91, Firefox 90 and Safari 15, all older than the browsers
+ * the kit's CSS needs (README, "Browsers").
+ */
+export const NATIVE_SYNTAX = [
+	'class-field',
+	'class-static-field',
+	'class-private-field',
+	'class-private-method',
+	'class-private-accessor',
+	'class-private-brand-check',
+	'class-private-static-field',
+	'class-private-static-method',
+	'class-private-static-accessor',
+	'optional-chain',
+	'logical-assignment',
+]
+
+/**
+ * What the plugin adds to an app's config, each only where the app left it unset. With no `build.target`, esbuild is
+ * told the syntax above is supported, so only that changes: the target, and with it the CSS, stay Vite's.
+ * `modulePreload.polyfill` is off, since a browser without `modulepreload` still loads every module, only later.
+ * @param {import('vite').UserConfig} config
+ * @returns {import('vite').UserConfig}
+ */
+export function buildDefaults({ build = {}, esbuild } = {}) {
+	const preload = build.modulePreload
+	const native = build.target === undefined && esbuild !== false
+	return {
+		...((preload === undefined || (typeof preload === 'object' && preload.polyfill === undefined)) && { build: { modulePreload: { polyfill: false } } }),
+		...(native && { esbuild: { supported: { ...Object.fromEntries(NATIVE_SYNTAX.map((name) => [name, true])), ...esbuild?.supported } } }),
+	}
+}
+
 /** The folder of the tokens' per-theme files. */
 const themesDir = () => resolve(dirname(realpathSync(createRequire(import.meta.url).resolve('@parasolui/tokens/theme-boot.json'))), 'themes')
 
@@ -78,6 +116,7 @@ export function parasol({ icons, flourishes = {}, directImports: direct = true, 
 				resolve: {
 					alias: [{ find: '#app-icons', replacement: icons ? resolve(root, icons) : resolve(here, 'src/app-icons.ts') }],
 				},
+				...buildDefaults(config),
 			}
 		},
 		transform(code, id) {
