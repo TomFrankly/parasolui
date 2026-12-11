@@ -200,7 +200,7 @@ describe('ViewHost loading', () => {
 			expect(note.textContent).toBe(`${all.length} rows loaded`)
 		})
 
-		it("fetches the code it only wants later (the peek's list, the page's editor) once the rows are in, not while they come", () => {
+		it("fetches the code it only wants later (the peek's list, the page's editor) once the rows are in, not while they come", async () => {
 			const list = vi.spyOn(layoutOf('list'), 'preload')
 			const editor = vi.spyOn(pageEditor, 'preload')
 			try {
@@ -215,12 +215,16 @@ describe('ViewHost loading', () => {
 				flushSync()
 				source.put(all.slice(3))
 				flushSync()
+				// Past when an idle preload would have run: still nothing while the rows come.
+				await new Promise((done) => setTimeout(done, 500))
+				flushSync()
 				expect(list).not.toHaveBeenCalled()
 				expect(editor).not.toHaveBeenCalled()
 				source.loading = false
 				flushSync()
 				expect(list).toHaveBeenCalled()
-				expect(editor).toHaveBeenCalled()
+				// The editor goes with the rest of what's wanted later, once the browser is idle.
+				await vi.waitFor(() => expect(editor).toHaveBeenCalled())
 			} finally {
 				list.mockRestore()
 				editor.mockRestore()
