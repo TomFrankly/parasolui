@@ -6,11 +6,12 @@
  * A plugin view on the editor's host, not a function the page calls; the app dresses the + (its tooltip, as
  * the block grip's); hidden while a block is dragged by its grip and while blocks are box-selected
  * (and adding a line lets go of them). The line and its + are the kit's (`insertLine` in
- * @parasolui/ui/drag, which Markup's Text tool draws too). Left out: the on/off setting.
+ * @parasolui/ui/drag, which Markup's Text tool draws too), handed in as `line` by the page
+ * editor, since an extension loads no kit code; without it there's no line. Left out: the on/off setting.
  * Moved here from embedBoundaryInsert.ts in the restructure: which blocks hold no
  * text is now the node spec's `holdsNoText` flag, not a list of names.
  *
- *   plugins: [..., insertLinePlugin({ button: (el) => tooltip(el) })]
+ *   plugins: [..., insertLinePlugin({ line: insertLine, button: (el) => tooltip(el) })]
  */
 import type { Node as PMNode } from 'prosemirror-model';
 import { Plugin, TextSelection } from 'prosemirror-state';
@@ -18,9 +19,22 @@ import type { EditorView } from 'prosemirror-view';
 import { containers, type Container } from '../../model/blocks';
 import { drawnBlocks } from '../../core/rects';
 import { hasBlockSelection, withBlockSelection } from '../box-select';
-import { insertLine, nearestEdge, type InsertLine as Line } from '@parasolui/ui/drag';
+
+/** How near (in px) the pointer has to be to an edge: the kit's `INSERT_HIT_PX`. */
+const HIT_PX = 14;
+
+/** The kit's insert line (`insertLine` in @parasolui/ui/drag), as this plugin uses it. */
+type Line = {
+	el: HTMLElement;
+	button: HTMLButtonElement;
+	show(at: { x: number; y: number; width: number }): void;
+	hide(): void;
+	remove(): void;
+};
 
 export interface InsertLineOptions {
+	/** Makes the line and its + in the editor's host: the kit's `insertLine`. Without it the plugin draws nothing. */
+	line?: (parent: HTMLElement, options: { label: string; onclick: () => void }) => Line;
 	/** Dresses the + once it is made (a tooltip); returns its clean-up. */
 	button?: (button: HTMLButtonElement) => (() => void) | void;
 }
@@ -86,10 +100,11 @@ class InsertLine {
 	constructor(
 		private view: EditorView,
 		options: InsertLineOptions,
+		makeLine: NonNullable<InsertLineOptions['line']>,
 	) {
 		this.host = view.dom.parentElement ?? view.dom;
 		this.host.classList.add('pm-has-insert-line');
-		this.line = insertLine(this.host, { label: 'Insert a paragraph', onclick: this.click });
+		this.line = makeLine(this.host, { label: 'Insert a paragraph', onclick: this.click });
 		this.undress = options.button?.(this.line.button);
 		this.host.addEventListener('mousemove', this.move);
 		this.host.addEventListener('mouseleave', this.leave);
@@ -130,12 +145,14 @@ class InsertLine {
 		const target = e.target as Element | null;
 		if (target && this.line.el.contains(target)) return;
 		if (!this.view.editable || hasBlockSelection(this.view.state) || this.host.classList.contains('pm-dragging') || target?.closest('.pm-grip')) return this.hide();
-		const edges: { pos: number; y: number }[] = [];
+		let best: { pos: number; y: number } | null = null;
+		let dist = HIT_PX;
 		for (const edge of edgesOf(this.view.state.doc)) {
 			const y = this.edgeY(edge);
-			if (y !== null) edges.push({ pos: edge.pos, y });
+			if (y === null || Math.abs(e.clientY - y) >= dist) continue;
+			dist = Math.abs(e.clientY - y);
+			best = { pos: edge.pos, y };
 		}
-		const best = edges[nearestEdge(e.clientY, edges.map((x) => x.y))];
 		if (!best) return this.hide();
 		const box = this.host.getBoundingClientRect();
 		const doc = this.view.dom.getBoundingClientRect();
@@ -156,5 +173,6 @@ class InsertLine {
 
 /** The + line on the edges of blocks that hold no text. */
 export function insertLinePlugin(options: InsertLineOptions = {}): Plugin {
-	return new Plugin({ view: (view) => new InsertLine(view, options) });
+	const make = options.line;
+	return new Plugin(make ? { view: (view) => new InsertLine(view, options, make) } : {});
 }
