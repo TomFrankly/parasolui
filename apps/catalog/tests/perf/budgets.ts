@@ -176,10 +176,14 @@ export const FIRST_LOAD: Record<string, FirstLoad> = {
  * splitting never costs more in all. A package that starts pulling in another fails it.
  */
 export const ENTRY_JS: Record<string, { first: number; settled: number }> = {
-	/** ViewHost showing a table over a MemorySource. */
-	table: { first: 235, settled: 524 },
-	/** The same table with a row's page open. */
-	'table with a page': { first: 524, settled: 556.8 },
+	/**
+	 * ViewHost showing a table over a MemorySource. Raised from 235 and 524 for loading rows in parts
+	 * (the loader and the row window that lets rows arrive while the view shows): measured 242 and
+	 * 532.9, with about 1 KB of room.
+	 */
+	table: { first: 243, settled: 534 },
+	/** The same table with a row's page open (was 524 and 556.8; measured 532.9 and 545). */
+	'table with a page': { first: 534, settled: 546 },
 	/** PageEditor alone, with a code block (so the highlighter and one grammar count). */
 	editor: { first: 285, settled: 330 },
 }

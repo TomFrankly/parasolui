@@ -62,7 +62,7 @@ Any source can be filled in parts, not only a MemorySource: set `loading` while 
 way, `total` to the rows to expect when known, and `error` to a sentence if they stop coming; add
 each part after the rows in, with a new `rows` array (and `column` arrays) made by
 `grown(before, after)` from `@parasolui/views/core`, so each part costs its own rows (the contract
-is in `core/model.ts`, DataSource `loading`). A stand-in is the same idea as a positional source's
+is in `packages/views/src/core/model.ts`, DataSource `loading`). A stand-in is the same idea as a positional source's
 row not yet fetched: a place in the view's order that a row will fill, drawn and counted the same
 way. While filling, a view adds stand-ins only for a flat table or list with no filter or search;
 under a filter or search, a group or Load more, it can't say where rows to come would go, so it
