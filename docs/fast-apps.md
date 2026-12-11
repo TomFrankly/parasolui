@@ -8,6 +8,10 @@ databases of a public game dataset (Species, Moves, Items, Learnsets and the res
 or from one SQLite file (`?store=sqlite`). Times are Chrome under 4x CPU throttling unless they say
 "server", which is Node 24's `node:sqlite` on an M4 MacBook Pro, unthrottled.
 
+The app around the data (a ViewHost per page, saved views, links between collections, a big
+collection loaded when its page opens) is in the views package's
+[quick start](../packages/views/README.md#quick-start).
+
 The pieces:
 
 - `@parasolui/views/sql`: the view's query as parameterized SQL (filters with nested groups and

@@ -92,9 +92,9 @@
     - button "Settings"
     - button "More"
   - grid "List":
-    - row "To do 5 0 1 2 3 4 5 6 7 8 9 items New in To do More for To do":
-      - gridcell "To do 5 0 1 2 3 4 5 6 7 8 9 items New in To do More for To do":
-        - button "To do 5 0 1 2 3 4 5 6 7 8 9 items" [expanded]
+    - row "To do 5 items New in To do More for To do":
+      - gridcell "To do 5 items New in To do More for To do":
+        - button "To do 5 items" [expanded]
         - button "New in To do"
         - button "More for To do"
     - rowgroup:
@@ -107,9 +107,9 @@
       - row "New":
         - gridcell "New":
           - button "New"
-    - row "Doing 4 0 1 2 3 4 5 6 7 8 9 items New in Doing":
-      - gridcell "Doing 4 0 1 2 3 4 5 6 7 8 9 items New in Doing":
-        - button "Doing 4 0 1 2 3 4 5 6 7 8 9 items" [expanded]
+    - row "Doing 4 items New in Doing":
+      - gridcell "Doing 4 items New in Doing":
+        - button "Doing 4 items" [expanded]
         - button "New in Doing"
     - rowgroup:
       - 'row "Show 3 sub-items Website Status: Doing Owner: Ana Hours: 2"':
@@ -119,9 +119,9 @@
       - row "New":
         - gridcell "New":
           - button "New"
-    - row "Done 1 0 1 2 3 4 5 6 7 8 9 item New in Done":
-      - gridcell "Done 1 0 1 2 3 4 5 6 7 8 9 item New in Done":
-        - button "Done 1 0 1 2 3 4 5 6 7 8 9 item" [expanded]
+    - row "Done 1 item New in Done":
+      - gridcell "Done 1 item New in Done":
+        - button "Done 1 item" [expanded]
         - button "New in Done"
     - rowgroup:
       - 'row "Press list Status: Done Owner: Tom Hours: 2"':

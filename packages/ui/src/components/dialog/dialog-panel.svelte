@@ -8,6 +8,7 @@
 -->
 <script lang="ts">
 	import { Dialog as DialogPrimitive } from "bits-ui";
+	import { keepScrollGutter } from "../../scroll-gutter";
 
 	let {
 		ref = $bindable(null),
@@ -21,6 +22,7 @@
 		onInteractOutside,
 		...restProps
 	}: DialogPrimitive.ContentProps = $props();
+	keepScrollGutter();
 </script>
 
 <DialogPrimitive.Content
