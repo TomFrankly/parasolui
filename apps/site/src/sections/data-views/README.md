@@ -19,8 +19,11 @@ name (`SegmentedControl` with the icons from `LAYOUTS`): Table, Board, Gallery, 
 The view keeps the compact toolbar (search and Settings, which holds Layout, Properties, Filter,
 Sort and Group), so rows really sort, filter and search; a click opens a row's page in a side peek
 (a stacked page on a phone). A layout picked in Settings moves the switcher too. A box narrower
-than 600px starts on the Gallery; under 480px the switcher shows icons only, each name in its
-tooltip.
+than 600px starts on the Gallery; under 480px (a container query) the switcher is a kit `Select`
+whose button shows the current layout's icon and name, at the same strip height.
+
+The switcher's strip carries `data-section-controls`, apart from the view below it, so a page that
+freezes the view on a phone can keep the switcher working.
 
 Keys act only while focus is in the section (`strayKeys={false}`, `paneId=""`); there is no app
 action registry, so nothing else listens. The whole section sits in an embedded `DesktopShell`, so
@@ -33,7 +36,7 @@ Fills its container. Made for 1120 × 560 (348 × 480 on a phone).
 ## Imports
 
 `@parasolui/views` (`ViewHost`, `MemorySource`, `LAYOUTS`), `@parasolui/views/core` (view
-helpers), `@parasolui/ui/desktop` (`DesktopShell`, `SegmentedControl`) and the Database demo's
+helpers), `@parasolui/ui/desktop` (`DesktopShell`, `SegmentedControl`), `@parasolui/ui/select` and the Database demo's
 `artworks.json` and pictures (read, not copied). The heavy part is the views runtime (about 385 KB
 brotli in a build); the hero's Database demo loads the same chunks first, so on the page this
 section adds about 2.5 KB (its own chunk and CSS). Each layout's code loads when it is first shown

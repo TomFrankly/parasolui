@@ -1,6 +1,7 @@
 <!--
   The landing page's Data views section: the Database demo's artworks in a live view, and above it
-  a switcher of five layouts (Table, Board, Gallery, List, Calendar), each its icon and name. The
+  a switcher of five layouts (Table, Board, Gallery, List, Calendar), each its icon and name (a
+  dropdown under 480px wide). The
   view keeps its own search and Settings (the compact toolbar), so its rows sort, filter, open in a
   side peek and drag on the board as in an app. It fills the box it's given.
   Its keys work only while focus is in it (`strayKeys={false}`), and its popups stay inside the box
@@ -10,6 +11,8 @@
 	import { ViewHost, LAYOUTS } from '@parasolui/views'
 	import type { ViewKind } from '@parasolui/views/core'
 	import { DesktopShell, SegmentedControl } from '@parasolui/ui/desktop'
+	import * as Select from '@parasolui/ui/select'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { artworkSource, artworkViews } from './artworks'
 
 	const ORDER: ViewKind[] = ['table', 'board', 'gallery', 'list', 'calendar']
@@ -40,8 +43,7 @@
 		if (width < 600) current = 'gallery'
 		started = true
 	})
-	/** The width (px) below which the five names don't fit: icons only, each name in its tooltip. */
-	const NAMES_FIT = 480
+	const now = $derived(options.find((o) => o.value === shown.kind) ?? options[0])
 	// Hovering an option starts loading its layout's code, so the switch draws at once.
 	const preload = (id: string) => LAYOUTS.find((l) => l.id === id)?.preload()
 </script>
@@ -52,8 +54,26 @@
 <div class="dv-section" bind:clientWidth={width}>
 	<DesktopShell fill="parent" embedded style="background: none">
 		<div class="dv-section-column">
-			<div class="dv-section-switch" role="presentation" onpointerover={(e) => preload((e.target as Element).closest<HTMLElement>('[data-value]')?.dataset.value ?? '')}>
-				<SegmentedControl value={shown.kind} onchange={go} label="Layout" {options} labels={width && width < NAMES_FIT ? 'hide' : 'show'} fit={false} />
+			<!-- The section's controls, apart from the view below: a page that freezes the view on a phone keeps these working. -->
+			<div class="dv-section-switch" data-section-controls role="presentation" onpointerover={(e) => preload((e.target as Element).closest<HTMLElement>('[data-value]')?.dataset.value ?? '')}>
+				<!-- Wide: the five layouts side by side. Narrow (the container query below): the same choice as a dropdown. -->
+				<div class="dv-switch-wide">
+					<SegmentedControl value={shown.kind} onchange={go} label="Layout" {options} fit={false} />
+				</div>
+				<div class="dv-switch-narrow">
+					<Select.Root type="single" value={shown.kind} onValueChange={(v) => go(v as ViewKind)} onOpenChange={(open) => open && LAYOUTS.forEach((l) => l.preload())}>
+						<Select.Trigger size="sm" aria-label="Layout" data-testid="layout-select">
+							<ParasolIcon name={now.icon} />{now.label}
+						</Select.Trigger>
+						<Select.Content align="center">
+							{#each options as o (o.value)}
+								<Select.Item value={o.value} label={o.label}>
+									{#snippet children()}<ParasolIcon name={o.icon} /><span>{o.label}</span>{/snippet}
+								</Select.Item>
+							{/each}
+						</Select.Content>
+					</Select.Root>
+				</div>
 			</div>
 			<div class="dv-section-frame bg-background text-foreground">
 				{#if started}
@@ -66,6 +86,7 @@
 
 <style>
 	.dv-section {
+		container-type: inline-size;
 		display: flex;
 		width: 100%;
 		height: 100%;
@@ -91,6 +112,25 @@
 		   the Shell section's size (that one sits outside its shell). */
 		--parasol-control-h-md: var(--parasol-space-9);
 		--parasol-type-label: var(--parasol-font-size-12);
+	}
+	/* Both forms are the strip's one height, so swapping them never moves the view. */
+	.dv-switch-wide,
+	.dv-switch-narrow {
+		display: flex;
+		align-items: center;
+		height: var(--parasol-control-h-md);
+	}
+	.dv-switch-narrow {
+		display: none;
+	}
+	/* Too narrow for five names: the dropdown, the chosen layout's icon and name on its button. */
+	@container (width < 30rem) {
+		.dv-switch-wide {
+			display: none;
+		}
+		.dv-switch-narrow {
+			display: flex;
+		}
 	}
 	.dv-section-frame {
 		position: relative;
