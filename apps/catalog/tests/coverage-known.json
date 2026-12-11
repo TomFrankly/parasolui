@@ -610,6 +610,12 @@
 		"task": "#9"
 	},
 	{
+		"part": "part:tact-css",
+		"kind": "example",
+		"reason": "todo",
+		"task": "#9"
+	},
+	{
 		"part": "part:look-tones-css",
 		"kind": "example",
 		"reason": "todo",

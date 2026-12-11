@@ -59,3 +59,26 @@ describe('ChatComposer files', () => {
 		expect(onsubmit).toHaveBeenCalledWith('')
 	})
 })
+
+describe('ChatComposer Send and Stop', () => {
+	const pill = /rounded-\(--parasol-action-radius\)|rounded-full/
+	it('draws Send as a primary button with the rounded rectangle, not a gray circle', () => {
+		const { container } = render(ChatComposer, { onsubmit: () => {} })
+		const send = container.querySelector<HTMLButtonElement>('[data-chat-send]')!
+		expect(send.getAttribute('aria-label')).toBe('Send')
+		expect(send.dataset.variant).toBe('default')
+		expect(send.className).toContain('bg-primary')
+		expect(send.className).not.toMatch(pill)
+		expect(send.className).toContain('rounded-[min(var(--radius-md),12px)]')
+	})
+
+	it('draws Stop with the same fill and shape as Send', () => {
+		const { container } = render(ChatComposer, { onsubmit: () => {}, running: true, onstop: () => {} })
+		const stop = container.querySelector<HTMLButtonElement>('[data-chat-stop]')!
+		expect(stop.getAttribute('aria-label')).toBe('Stop')
+		expect(stop.dataset.variant).toBe('default')
+		expect(stop.dataset.size).toBe('icon-sm')
+		expect(stop.className).not.toMatch(pill)
+		expect(stop.className).toContain('rounded-[min(var(--radius-md),12px)]')
+	})
+})

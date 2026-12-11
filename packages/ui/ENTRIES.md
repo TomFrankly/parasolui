@@ -1689,6 +1689,8 @@ Anything else in the package is private and can move.
 
 ## `@parasolui/ui/styles/raised-edges.css` (file)
 
+## `@parasolui/ui/styles/tact.css` (file)
+
 ## `@parasolui/ui/styles/look-tones.css` (file)
 
 ## `@parasolui/ui/styles/look-icons.css` (file)
