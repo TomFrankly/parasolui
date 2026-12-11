@@ -292,7 +292,7 @@
 		const used = (item: Item) => uses[item.of ?? (page ? `${page.id}/${item.id}` : item.id)] ?? 0
 		const got = search(all, query, { byName: (item) => deepIds.has(item.id), uses: used, after: (item) => !!item.searchLast })
 		if (page || !typed) return got
-		return [...got, ...search(finds, query, { byName: () => true, uses: used }).slice(0, findLimit)]
+		return [...got, ...search(finds, query, { byName: () => true, uses: used, limit: findLimit })]
 	})
 	/** `searchIn`'s row: its page, with what's typed carried in. */
 	const searchRow: Item | null = $derived.by(() => {
