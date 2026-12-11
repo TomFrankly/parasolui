@@ -18,6 +18,8 @@ const fields: Field[] = [
 	...['Height', 'Width', 'Depth', 'Weight', 'Views', 'Loans'].map((name, i): Field => ({ id: `s${i}`, name, type: 'number' })),
 	{ id: 'seen', name: 'Seen', type: 'date' },
 	{ id: 'favorite', name: 'Favorite', type: 'checkbox' },
+	// A relation: each work links to one or two makers (refs by id, named by their ids here).
+	{ id: 'makers', name: 'Makers', type: 'ref', many: true },
 ]
 const source = new MemorySource(fields)
 source.can = { ...source.can, addRow: false }

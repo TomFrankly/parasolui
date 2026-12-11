@@ -509,6 +509,12 @@ export class RowWindow<T extends { key: string }> {
 		return { start, end, top: g.off(start) - g.off(a), bottom: g.off(b) - g.off(end) }
 	}
 
+	/** Where item i starts, as the window counts it (each item its height once drawn, else its estimate): the room undrawn items stand for. */
+	offset(i: number): number {
+		const g = this.#geo
+		return g.off(Math.max(0, Math.min(i, g.n)))
+	}
+
 	/** An item's height: its estimate with fixed heights, else as last measured if it has been drawn (not reactive). */
 	heightOf(key: string): number | undefined {
 		if (!this.fixed) return this.#heights.get(key)

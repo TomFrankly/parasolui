@@ -4,15 +4,15 @@
  * SLOW): the file is read and parsed in a worker, and each part goes in and is drawn inside a
  * frame. From the first rows drawn until the last part is in, no main-thread task may pass 50 ms (a
  * long task, which holds up a key press or a scroll): unsorted, sorted by a date (few values) or a
- * name (one a row), searched, grouped (a table, a list and a board), sorted and scrolled down with
- * the rest arriving all together or slowly once the test lets them in, and with a row's page open
- * beside the view (a plain or a grouped table) or full. It prints the long tasks, the first rows' time and the whole
+ * name (one a row), searched, sorted and scrolled down with the rest arriving all together or
+ * slowly once the test lets them in, with a row's page open full, and a matrix of every grouping ×
+ * layout × page open or not (also held to a total time against the same layout ungrouped). It prints the long tasks, the first rows' time and the whole
  * load's. The tasks before the first rows (the app starting, the first part and its first drawing)
  * are printed apart and not held to it: they're the page loading, as with any first load
  * (first-load.spec.ts). The `load` project runs these nightly and with `full-e2e`, not on every PR.
  */
-import { expect, test } from '@playwright/test'
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { expect, test, type Page } from '@playwright/test'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { REPO, buildApp, ms, removeBuild, report, serve, throttle } from './perf/first-load'
@@ -41,6 +41,7 @@ function ndjson(n: number): string {
 			s5: 20 + ((i * 17) % 130),
 			seen: `2026-${String(1 + (i % 12)).padStart(2, '0')}-${String(1 + (i % 28)).padStart(2, '0')}`,
 			favorite: i % 3 === 0,
+			makers: [`maker:m${i % 40}`, `maker:m${(i * 3) % 40}`].filter((m, j, a) => a.indexOf(m) === j),
 		}
 		lines.push(JSON.stringify({ id: `p${i + 1}`, values }))
 	}
@@ -62,13 +63,21 @@ function probe() {
 	rows.observe(document, { childList: true, subtree: true })
 }
 
-test.describe.configure({ mode: 'serial' })
+// One test after another in one worker (the project runs no file in parallel), the rest still run when one fails.
 
 let dist = ''
 let data = ''
 /** The whole rows in the first of the paced file's 40 pieces: those in before the test lets the rest in. */
 let firstPiece = 0
 let site: Awaited<ReturnType<typeof serve>>
+/**
+ * The first piece in, before the test lets the rest come: as many of its rows as the reader has
+ * handed on. It hands rows on 2,000 or more at a time, so the piece's last few may wait for the next.
+ */
+const firstIn = (tab: Page) =>
+	expect
+		.poll(async () => Number((await tab.getByTestId('view-progress').textContent())?.match(/^([\d,]+) of/)?.[1].replaceAll(',', '') ?? 0), { timeout: 60_000 })
+		.toBeGreaterThanOrEqual(Math.min(firstPiece, 2000))
 test.beforeAll(async () => {
 	test.setTimeout(240_000)
 	dist = await buildApp(APPS, 'rows.html')
@@ -90,10 +99,6 @@ const VIEWS: [string, string][] = [
 	['sorted by Seen', 'sort=-seen'],
 	['sorted by Name', 'sort=name'],
 	['searched', `q=${encodeURIComponent('work 1')}`],
-	// Grouped: each part goes into its groups, and the layout draws from them by place.
-	['grouped by Generation', 'group=gen'],
-	['in a list, grouped by Generation', 'kind=list&group=gen'],
-	['on a board, grouped by Generation', 'kind=board&group=gen'],
 ]
 
 for (const [what, query] of VIEWS) {
@@ -140,7 +145,7 @@ for (const [pace, gap] of PACES) {
 		await expect(page.locator('[data-row-id]').first()).toBeVisible()
 		const scroller = page.locator('.dv-scroll')
 		// Every part of the first piece in, so none moves the rows while they're read.
-		await expect(page.getByTestId('view-progress')).toContainText(`${firstPiece.toLocaleString('en-US')} of`, { timeout: 60_000 })
+		await firstIn(page)
 		await scroller.evaluate((el) => {
 			;(window as any).__wheeled = new Promise((done) => el.addEventListener('scrollend', () => done(true), { once: true }))
 		})
@@ -172,12 +177,90 @@ for (const [pace, gap] of PACES) {
 	})
 }
 
-/** A row's page open while the rest of the rows come: beside the view, full, and beside a grouped table. */
-const OPEN: [string, boolean, string][] = [
-	['beside the view', false, ''],
-	['full', true, ''],
-	['beside a table grouped by Generation', false, '&group=gen'],
+/**
+ * Every way of grouping × every layout that groups × a row's page open or not, each paced the same
+ * (the file in 40 pieces 60 ms apart, the first in before the test lets the rest in), each held to
+ * no long task while the rest come, and to a total no more than CEILING times the same layout's
+ * ungrouped load. Each round of review had found one more combination slow; this covers them all.
+ */
+const GROUPINGS: [string, string][] = [
+	['none', ''],
+	['choice', 'gen'],
+	['multi-choice', 'type'],
+	['date', 'seen'],
+	['number', 's0'],
+	['relation', 'makers'],
 ]
+const LAYOUTS = ['table', 'list', 'board'] as const
+/** How much longer than the ungrouped load a grouped one may take to take the rest in. */
+const CEILING = 2
+/**
+ * What the matrix has measured this run, in the project's output folder rather than in memory: a
+ * failed test starts a new worker, and the cases after it still need the ungrouped times. The
+ * ungrouped cases run first for each layout and page, and the first case starts the file afresh.
+ */
+type Measured = { ungrouped: Record<string, number>; rows: string[][] }
+const measuredAt = () => join(test.info().project.outputDir, 'load-rows-matrix.json')
+const measured = (): Measured => (existsSync(measuredAt()) ? JSON.parse(readFileSync(measuredAt(), 'utf8')) : { ungrouped: {}, rows: [] })
+const note = (m: Measured) => {
+	mkdirSync(test.info().project.outputDir, { recursive: true })
+	writeFileSync(measuredAt(), JSON.stringify(m))
+}
+
+for (const layout of LAYOUTS)
+	for (const page of [false, true])
+		for (const [grouping, field] of GROUPINGS) {
+			// A board always groups: by its first choice when the view names none.
+			const name = `${layout}, grouped by ${grouping === 'none' ? (layout === 'board' ? 'none (its first choice)' : 'nothing') : `a ${grouping}`}${page ? ", a row's page open" : ''}`
+			test(`matrix: ${name}: no long task while the rest come, and not much slower than ungrouped`, async ({ page: tab }) => {
+				test.setTimeout(150_000)
+				await tab.addInitScript(probe)
+				const cdp = await throttle(tab, false)
+				await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
+				const src = encodeURIComponent(`/data/works.ndjson?pieces=40&gap=60`)
+				await tab.goto(`${site.url}rows.html?src=${src}&total=${ROWS}&kind=${layout}${field ? `&group=${field}` : ''}`)
+				await firstIn(tab)
+				const item = tab.getByTestId('item-page')
+				if (page) {
+					if (layout === 'table') {
+						const cell = tab.locator('[data-cell][data-field="name"]').nth(3)
+						await cell.hover()
+						await cell.getByTestId('open-row').click()
+					} else await tab.getByTestId(layout === 'list' ? 'list-item' : 'card').nth(3).click()
+					await expect(item).toBeVisible()
+				}
+				// Settled: the page's own first drawing isn't the load's.
+				await tab.waitForTimeout(1000)
+				const shown = page ? await item.elementHandle() : null
+				const released = await tab.evaluate(() => performance.now())
+				site.release()
+				const loaded = await tab.evaluate(() => (window as any).__loaded.then(() => performance.now()))
+				await expect(tab.getByTestId('view-progress')).toHaveCount(0)
+				const at = await tab.evaluate(() => (window as any).__load as { tasks: { start: number; duration: number }[] })
+				const long = at.tasks.filter((t) => t.start >= released && t.start <= loaded && t.duration > LONG_MS)
+				const took = loaded - released
+				const key = `${layout}${page}`
+				const m = layout === LAYOUTS[0] && !page && !field ? { ungrouped: {}, rows: [] } : measured()
+				if (!field) m.ungrouped[key] = took
+				const base = m.ungrouped[key]
+				const row = [layout, grouping, page ? 'open' : '-', ms(took), base && field ? `${(took / base).toFixed(1)}x` : '', long.map((t) => ms(t.duration)).join(', ') || 'none']
+				m.rows.push(row)
+				note(m)
+				console.log(`| ${row.join(' | ')} |`)
+				// The same page, never drawn again for a part.
+				if (shown) expect(await item.elementHandle().then((h) => h?.evaluate((el, was) => el === was, shown))).toBe(true)
+				expect(long).toEqual([])
+				if (base && field) expect(took, `${ms(took)} against ${ms(base)} ungrouped`).toBeLessThanOrEqual(CEILING * base)
+			})
+		}
+
+test.afterAll(() => {
+	const { rows: matrix } = measured()
+	if (matrix.length) report(`Loading ${ROWS.toLocaleString('en-US')} rows in parts: the matrix (4x CPU, rest of the rows from when they're let in)`, ['Layout', 'Grouped by', 'Page', 'Rest took', 'Against ungrouped', 'Long tasks'], matrix)
+})
+
+/** A row's page open full while the rest of the rows come (open beside the view is in the matrix). */
+const OPEN: [string, boolean, string][] = [['full', true, '']]
 
 for (const [where, full, query] of OPEN) {
 	test(`a row's page open ${where} while the rest of the rows come: no long task`, async ({ page }) => {
@@ -187,7 +270,7 @@ for (const [where, full, query] of OPEN) {
 		await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
 		const src = encodeURIComponent(`/data/works.ndjson?pieces=40&gap=60`)
 		await page.goto(`${site.url}rows.html?src=${src}&total=${ROWS}${query}`)
-		await expect(page.getByTestId('view-progress')).toContainText(`${firstPiece.toLocaleString('en-US')} of`, { timeout: 60_000 })
+		await firstIn(page)
 		const name = page.locator('[data-cell][data-field="name"]').nth(3)
 		await name.hover()
 		await name.getByTestId('open-row').click()

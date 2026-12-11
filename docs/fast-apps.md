@@ -69,12 +69,27 @@ under a filter or search, a group or Load more, it can't say where rows to come 
 shows the rows in so far and the line at the foot.
 
 What a part costs: its own rows, in every layout over a MemorySource, sorted, filtered, searched
-or grouped. A grouped table or list (by any property, one level, without Load more) and a board
-draw by place from the groups, so a part redraws only what's on screen; a row's page open beside
-the view or full stays as it is. A layout over few enough rows to draw them all (a search's first
-matches) draws only those near the screen while the rows come, then the rest a few a frame.
-Not drawn by place: a table or list with subgroups, or grouped with Load more, lists every heading
-and row again each part; gallery, calendar and graph aren't drawn by place and aren't measured
+or grouped. A view's groups are kept from one part to the next: each group takes the part's rows
+that land in it (a row with several values, a multi-choice or a relation, in each of its groups),
+only the groups that took rows become new arrays, and where each row sits in each group grows with
+them (`core/group-places`), so a row's place, the rows once each and a group's summary cost the
+part, not every row. A grouped table, list or board draws by place from the groups, so a part
+redraws only what's on screen: a list draws only the groups near the screen, the rest standing as
+one space above and one below, and a board only the columns near the screen across, the rest as
+empty columns as wide. A row's page open beside the view or full stays as it is. A layout over few
+enough rows to draw them all (a search's first matches, a short column) draws only those near the
+screen while the rows come, then the rest a few a frame.
+
+Not kept from part to part: a grouped view that is also sorted works its groups out again each
+part (a new row can land anywhere in a group's order), and so does one with subgroups or Load more.
+There, and wherever a part costs the view more than a part should whatever its size, `loadRows`
+takes larger parts rather than smaller: once what a part costs whatever its size passes 24 ms
+(where the last few parts' costs against their rows meet no rows), each part is twice the last
+until its own rows cost 12 ms past that, so the groups are worked out again a handful more times,
+not once per hundred rows, the whole load costs about what it would all at once, and no part nears
+a long task. Before, those
+parts shrank to 100 rows each, every one paying for the whole view, and 100,000 rows grouped by a
+multi-choice took 50 to 65 s. Gallery, calendar and graph aren't drawn by place and aren't measured
 in parts here.
 
 What the user does while rows come:
@@ -93,10 +108,13 @@ source at once add up, and `loading` ends with the last. A hidden tab draws no f
 go in without waiting for one. The worker needs `worker-src 'self'` under a Content-Security-Policy;
 if it can't start, the rows are read on the page, a batch at a time.
 
-Grouped by Generation (a table, a list and a board) and with a row's page open beside the view
-or full, no task passed 50 ms once the first rows showed (one run, load average 12 to 17); before,
-a grouped 100,000-row table had tasks growing from 50 to 231 ms as the rows came, and an open
-page 200 to 390 ms a part.
+The load spec holds every way of grouping (none, a choice, a multi-choice, a date, a number, a
+relation) in a table, a list and a board, each with and without a row's page open beside the view,
+to the same terms: no task past 50 ms while the rest of 100,000 rows come (40 pieces 60 ms apart,
+4x CPU), and the rest in no more than twice the time the same layout takes ungrouped. In the last
+run all 36 held, every one within 1.1x of ungrouped (2.4 to 2.6 s). Before, a multi-choice
+grouping took 50 to 65 s, a board by a number (130 columns) 19 s with tasks up to 10 s, and a list
+by a number had a task of 60 to 120 ms every part.
 
 Measured (tests/load-rows.spec.ts, production build, 4x CPU, 100,000 rows of 13 fields, 14 runs
 on a laptop busy with other work, load average 18 to over 200, so the times vary from run to run):

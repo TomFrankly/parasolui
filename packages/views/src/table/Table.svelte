@@ -715,6 +715,8 @@
 	$effect(() => {
 		void win.visible
 		void vm.result.groups
+		// Behind a list (a page open beside it in a narrow space) nothing of it shows: no heading to hold, nor a layout to read each part.
+		if (vm.layout !== vm.view.kind) return
 		holdGroup()
 		return () => (cancelAnimationFrame(holdFrame), (holdFrame = 0))
 	})

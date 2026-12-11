@@ -61,6 +61,45 @@ describe('loadRows', () => {
 		expect(s.total).toBeNull()
 	})
 
+	it('takes larger parts, not smaller, when each costs the view more than a part should whatever its size', async () => {
+		// A view whose answer to each part costs 30 ms however few rows came (one worked out over every
+		// row): smaller parts would only pay it more often, and the load would cost far more than at once.
+		serve({ '/a.ndjson': ndjson(rows(20_000)) })
+		const s = sink()
+		const put = s.put.bind(s)
+		s.put = (r) => {
+			const until = performance.now() + 30
+			while (performance.now() < until);
+			put(r)
+		}
+		await loadRows(s, [{ url: '/a.ndjson', rows: 20_000 }], { worker: false })
+		expect(s.parts.flat()).toHaveLength(20_000)
+		const sizes = s.parts.map((p) => p.length)
+		// One part sized for its rows first, so two sizes tell what a part costs whatever its size; larger from then on.
+		expect(Math.min(...sizes.slice(2, -1)), sizes.join(', ')).toBeGreaterThanOrEqual(500)
+		for (let i = 2; i < sizes.length - 1; i++) expect(sizes[i], sizes.join(', ')).toBeGreaterThan(sizes[i - 1])
+		expect(s.parts.length, sizes.join(', ')).toBeLessThanOrEqual(12)
+	})
+
+	it('keeps parts to a few milliseconds when they cost for their rows, not whatever their size', async () => {
+		// A view whose answer costs 16 ms a part and 0.03 ms a row (sorting the part in): larger parts
+		// only cost more for their rows, so none should near a long task, however much the last ones cost.
+		serve({ '/a.ndjson': ndjson(rows(20_000)) })
+		const s = sink()
+		const put = s.put.bind(s)
+		const spent: number[] = []
+		s.put = (r) => {
+			const t0 = performance.now()
+			const until = t0 + 16 + 0.03 * r.length
+			while (performance.now() < until);
+			put(r)
+			spent.push(performance.now() - t0)
+		}
+		await loadRows(s, [{ url: '/a.ndjson', rows: 20_000 }], { worker: false })
+		expect(s.parts.flat()).toHaveLength(20_000)
+		expect(Math.max(...spent), s.parts.map((p) => p.length).join(', ')).toBeLessThan(45)
+	})
+
 	it('hands on no row from a file whose SHA-256 is not the one given', async () => {
 		const text = ndjson(rows(10))
 		serve({ '/a.ndjson': text })

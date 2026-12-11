@@ -70,6 +70,25 @@ const nextFrame = () =>
 			r()
 		})
 	})
+/**
+ * What a part costs whatever its size: where the parts' costs against their rows meet no rows (a
+ * straight line through them), or the least of them when they were all the fewest rows. Not the least
+ * alone: larger parts cost more for their rows, and that isn't a cost smaller parts would save.
+ */
+function fixedCost(sizes: readonly number[], costs: readonly number[]): number {
+	const n = sizes.length
+	const least = Math.min(...costs)
+	const ms = sizes.reduce((a, b) => a + b, 0) / n
+	const mc = costs.reduce((a, b) => a + b, 0) / n
+	let across = 0
+	let spread = 0
+	for (let i = 0; i < n; i++) (across += (sizes[i] - ms) * (costs[i] - mc)), (spread += (sizes[i] - ms) ** 2)
+	// All one size: what they cost is all for their size only when they can't be smaller; otherwise
+	// nothing says yet, and the parts are sized for their rows until they differ.
+	if (!spread) return sizes.every((s) => s <= MIN_PART) ? least : 0
+	if (across <= 0) return least
+	return Math.max(0, Math.min(least, mc - (across / spread) * ms))
+}
 const afterTask = () => new Promise<void>((r) => setTimeout(r, 0))
 
 function workerFor(): Worker | null {
@@ -160,8 +179,9 @@ export async function loadRows(into: RowSink, files: string | RowFile | (string 
 
 	let count = 0
 	let size = FIRST_PART
-	/** What the last few parts cost: the least of them is what a part costs whatever its size (the view's answer over every row, drawing the rows that changed). */
+	/** What the last few parts cost, and their rows: the least of them is about what a part costs whatever its size (the view's answer over every row, drawing the rows that changed). */
 	const costs: number[] = []
+	const sizes: number[] = []
 	try {
 		for (;;) {
 			if (problem) throw problem
@@ -197,11 +217,19 @@ export async function loadRows(into: RowSink, files: string | RowFile | (string 
 			count += part.length
 			if (most === size) {
 				costs.push(spent)
-				if (costs.length > 8) costs.shift()
+				sizes.push(part.length)
+				if (costs.length > 8) (costs.shift(), sizes.shift())
 				// Aim a part at PART_MS more than what any part costs, so a part that costs more for
 				// its view than for its rows grows rather than shrinking to nothing; never past PART_MOST_MS.
-				const aim = Math.min(PART_MOST_MS, Math.min(...costs) + PART_MS)
-				size = Math.round(Math.min(MAX_PART, Math.max(MIN_PART, Math.min(2 * part.length, (part.length / spent) * aim))))
+				const least = Math.min(...costs)
+				const aim = Math.min(PART_MOST_MS, least + PART_MS)
+				// What any part costs is past that already (a view that works out its answer over every
+				// row, whatever came in): smaller parts would only pay it more often. Fewer, larger parts
+				// instead, twice as many rows each time until the rows themselves cost PART_MS past it, so
+				// the load costs about what it would all at once and no part nears a long task.
+				const fixed = fixedCost(sizes, costs)
+				if (fixed >= PART_MOST_MS) size = Math.round(Math.min(MAX_PART, 2 * part.length, Math.max(part.length, (part.length * PART_MS) / Math.max(1, spent - fixed))))
+				else size = Math.round(Math.min(MAX_PART, Math.max(MIN_PART, Math.min(2 * part.length, (part.length / spent) * aim))))
 			}
 		}
 	} catch (err) {

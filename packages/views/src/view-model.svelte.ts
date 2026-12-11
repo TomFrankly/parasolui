@@ -5,7 +5,7 @@
  */
 import type { CellRef, DataSource, Field, RowOrder, SourceChange, Value } from './core/model'
 import { fieldById, isFilling, isPositional, orderAt, primaryField, rowsToCome } from './core/model'
-import { eachOnce } from './core/once-rows'
+import { eachRowOnce } from './core/once-rows'
 import { allRows, holdGroupOrder, rowComparator, runQuery, visibleRows, type QueryResult } from './core/query'
 import { pinRows } from './core/hold'
 import { isGrown } from './core/columns'
@@ -468,7 +468,7 @@ export class ViewModel {
 	summaryOf(field: Field, kind: string): string {
 		const s = this.source
 		// A row shows once without groups; in groups (a multi-choice's) it can show in several, and counts once.
-		if (!isPaged(s)) return summarizeRows(s, this.result.groups ? eachOnce(allRows(this.result)) : allRows(this.result), field, kind)
+		if (!isPaged(s)) return summarizeRows(s, this.result.groups ? eachRowOnce({ ...this.result, groups: this.result.groups }) : allRows(this.result), field, kind)
 		if (!arranging(s)) return ''
 		const key = `${field.id}:${kind}`
 		if (this.arranges) return s.arranged?.summaries[key] ?? ''

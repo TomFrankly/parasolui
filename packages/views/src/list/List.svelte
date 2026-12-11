@@ -204,6 +204,55 @@
 		},
 	)
 	holdTopWhileFilling(() => vm, win)
+	/**
+	 * Over many groups only those near the screen draw; the rest stand as one space above them and
+	 * one below, as tall as those groups are drawn. A part coming in while the rows load then draws
+	 * a few groups again, not every group's heading and gaps.
+	 */
+	const groupIndex = $derived(new Map((vm.result.groups ?? []).map((g, k) => [g.key, k])))
+	/** Group k's heading's place among the items. */
+	const headOf = (k: number) => (placed ? placed.head(k) : win.keyIndex(`h\u0000${vm.result.groups![k].key}`))
+	/** The group the item at place i is in. */
+	function groupOfItem(i: number): number {
+		if (placed) return placed.at(i).k
+		const it = win.at(i)
+		const cut = it.key.indexOf('\u0000')
+		return groupIndex.get(it.kind === 'row' ? it.key.slice(0, cut) : it.key.slice(cut + 1)) ?? -1
+	}
+	/** What a drawn group takes past what the window counts for its items (its heading's own height, the space after it). */
+	let extra = $state(0)
+	const drawnGroups = $derived.by(() => {
+		const gs = vm.result.groups
+		const n = win.count
+		if (!gs || !win.on || !n || win.scale !== 1) return null
+		const { start, end } = win.range
+		const from = groupOfItem(Math.min(start, n - 1))
+		const last = groupOfItem(Math.max(0, Math.min(end, n) - 1))
+		if (from < 0 || last < from) return null
+		const to = last + 1
+		const below = to < gs.length ? headOf(to) : n
+		return { from, to, above: win.offset(headOf(from)) + from * extra, below: win.offset(n) - win.offset(below) + (gs.length - to) * extra }
+	})
+	// What a drawn group takes past the window's count, from the first drawn one once its rows have
+	// been measured (the next frame), so the spaces are as tall as the groups they stand for.
+	let measuredFor = ''
+	$effect(() => {
+		const d = drawnGroups
+		const gs = vm.result.groups
+		if (!d || !gs || !root) return
+		const key = gs[d.from].key
+		if (key === measuredFor) return
+		const frame = requestAnimationFrame(() => {
+			const el = root?.querySelector<HTMLElement>(`:scope > section[data-flip-key="group:${CSS.escape(key)}"]`)
+			const k = groupIndex.get(key)
+			if (!el || k === undefined) return
+			const counted = win.offset(k + 1 < gs.length ? headOf(k + 1) : win.count) - win.offset(headOf(k))
+			const style = getComputedStyle(el)
+			measuredFor = key
+			extra = Math.max(0, Math.round(el.offsetHeight + parseFloat(style.marginTop) + parseFloat(style.marginBottom) - counted))
+		})
+		return () => cancelAnimationFrame(frame)
+	})
 	// A server-paged source (sources/paged) fetches the rows near the screen. It never groups, so
 	// each item is a row, at the same place as in vm.rows.
 	$effect(() => {
@@ -349,7 +398,8 @@
 		<div role="row"><div class="dv-empty" role="gridcell"><NoMatches {vm} /></div></div>
 	{/if}
 	{#if vm.result.groups}
-		{#each vm.result.groups as g (g.key)}
+		{#if drawnGroups?.above}<div style:height="{drawnGroups.above}px" aria-hidden="true"></div>{/if}
+		{#each drawnGroups ? vm.result.groups.slice(drawnGroups.from, drawnGroups.to) : vm.result.groups as g (g.key)}
 			<!-- The group itself is only layout; its heading is a row of the grid with one cell, so every
 			     child of the grid is a row or a rowgroup (axe aria-required-children). -->
 			<section class="dv-group" role="presentation" data-testid="list-group" data-flip-key="group:{g.key}">
@@ -378,6 +428,7 @@
 				{#if !g.collapsed}{@render items(g.rows, g.key, !!g.more)}{/if}
 			</section>
 		{/each}
+		{#if drawnGroups?.below}<div style:height="{drawnGroups.below}px" aria-hidden="true"></div>{/if}
 		{#if vm.canAddGroup}<div class="dv-new-group" role="row"><div role="gridcell"><NewGroup {vm} class="w-full justify-start" /></div></div>{/if}
 	{:else}
 		{@render items(vm.result.rows, '', !!vm.result.more)}

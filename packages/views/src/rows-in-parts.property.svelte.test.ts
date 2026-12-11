@@ -1,8 +1,10 @@
 // Rows in parts, at random: parts of any size, at the end or in the middle, edits, rows changed and
-// taken away from outside, undo, between the parts, under sixteen arrangements (folded groups,
-// empty ones hidden, grouped by a date's month and by a number among them). After every step a view over the rows in
-// parts answers as a fresh source over the same rows does: its rows, groups, the rows it shows,
-// its count and sum, and where a row is in its group. The values are made to trip the
+// taken away from outside, undo, groups folded and opened, between the parts, under twenty
+// arrangements (folded groups, empty ones hidden, grouped by a date's month and by a number, groups
+// held in order by count and set in order by hand, rows in two groups, among them). After every
+// step a view over the rows in parts answers as a fresh source over the same rows does: its rows,
+// groups, the rows it shows, its count and sum; and where a row is in the view's rows, the rows
+// shown, its group and a grouped table's items is what a look through them would say. The values are made to trip the
 // incremental paths: names that tie under the collator (case, accents), empty values, text where a
 // number or a date goes, rows in two groups.
 import { afterEach, describe, expect, it } from 'vitest'
@@ -12,6 +14,7 @@ import { FIELDS } from './bench/fixture'
 import { addFilter, groupBy, makeView, sortBy, type ViewConfig } from './core/view'
 import { placeInGroup } from './core/group-places'
 import { placeOf, runQuery, visibleRows } from './core/query'
+import { GroupedOrder } from './parts/grouped-order'
 import type { Value } from './core'
 
 const field = (id: string) => FIELDS.find((f) => f.id === id)!
@@ -66,6 +69,29 @@ const VIEWS: [string, () => ViewConfig][] = [
 		sortBy(v, 'name', 'asc')
 		return v
 	}],
+	// Group orders: held still while rows change (by count), set by hand, and a row in two groups.
+	['grouped by a multi-choice, held in order by count', () => {
+		const v = grouped('type')
+		v.group!.order = { by: 'count', dir: 'desc' }
+		return v
+	}],
+	['grouped by a choice, held in order by count, a group folded', () => {
+		const v = grouped('gen')
+		v.group!.order = { by: 'count', dir: 'asc' }
+		v.group!.collapsed = ['g1']
+		return v
+	}],
+	['grouped by a choice in a manual order', () => {
+		const v = grouped('gen')
+		v.group!.order = { by: 'manual', keys: ['g4', 'g1', 'g3'] }
+		return v
+	}],
+	['grouped by a multi-choice in a manual order, sorted by a number', () => {
+		const v = grouped('type')
+		v.group!.order = { by: 'manual', keys: ['water', 'bug', 'grass'] }
+		sortBy(v, 's1', 'asc')
+		return v
+	}],
 ]
 function sortedBy(id: string, dir: 'asc' | 'desc') {
 	const v = makeView(FIELDS)
@@ -104,28 +130,43 @@ function run(seed: number, make: () => ViewConfig) {
 	const find = (id: string) => model.find((r) => r.id === id)!
 	const parts = new MemorySource(FIELDS)
 	parts.loading = true
-	const view = make()
+	// As an app holds it: a group folded changes what the view shows.
+	const view = $state(make())
 	const vm = new ViewModel(parts, view)
+	// Groups held still (an order by count) keep their order while rows change, where a fresh view sorts them anew.
+	const held = !!view.group?.order && view.group.order.by === 'count'
 	let steps = 0
 	const check = (step: string) => {
+		const v = vm.view
 		const once = new MemorySource(FIELDS, structuredClone(model))
-		const got = runQuery(parts, view)
-		const want = runQuery(once, view)
+		const got = runQuery(parts, v)
+		const want = runQuery(once, v)
 		expect(got.rows, step).toEqual(want.rows)
 		expect(got.groups?.map((g) => [g.key, g.collapsed, g.rows]), step).toEqual(want.groups?.map((g) => [g.key, g.collapsed, g.rows]))
 		expect(visibleRows(got), step).toEqual(visibleRows(want))
-		const fresh = new ViewModel(once, view)
-		expect(vm.rows, step).toEqual(fresh.rows)
+		const fresh = new ViewModel(once, v)
+		const r = vm.result
+		if (held) {
+			// The same groups with the same rows, in the order the view holds.
+			const byKey = (gs: typeof r.groups) => Object.fromEntries((gs ?? []).map((g) => [g.key, g.rows]))
+			expect(byKey(r.groups), step).toEqual(byKey(fresh.result.groups))
+		} else expect(vm.rows, step).toEqual(fresh.rows)
+		// The rows shown, each once where it first shows, worked out by brute force from the groups shown.
+		const shown = r.groups ? [...new Set(r.groups.flatMap((g) => (g.collapsed ? [] : g.rows)))] : r.rows
+		expect(vm.rows, step).toEqual(shown)
 		// The summaries (the slowest to check) every fifth step and at the end.
 		if (++steps % 5 === 0 || step.endsWith('the last part in'))
 			for (const kind of ['count', 'sum'] as const) expect(vm.summaryOf(field('s1'), kind), `${step}: ${kind}`).toBe(fresh.summaryOf(field('s1'), kind))
-		// A row's place in the view's rows, and in its group, looked up at once, is where it is; a row elsewhere isn't there.
-		const place = placeOf(got.rows)
-		for (let t = 0; t < 5 && model.length; t++) {
-			const id = pick(model).id
-			expect(place(id), step).toBe(got.rows.indexOf(id))
+		// A row's place in the view's rows, in the rows shown, and in its group, looked up at once, is
+		// where it is; a row elsewhere isn't there.
+		for (const list of [got.rows, r.rows, vm.rows]) {
+			const place = placeOf(list)
+			for (let t = 0; t < 5 && model.length; t++) {
+				const id = pick(model).id
+				expect(place(id), step).toBe(list.indexOf(id))
+			}
 		}
-		for (const g of got.groups ?? []) {
+		for (const g of [...(got.groups ?? []), ...(r.groups ?? [])]) {
 			if (!g.rows.length) continue
 			for (let t = 0; t < 3; t++) {
 				const id = pick(g.rows)
@@ -134,11 +175,31 @@ function run(seed: number, make: () => ViewConfig) {
 				expect(placeInGroup(g.rows, other), step).toBe(g.rows.indexOf(other))
 			}
 		}
+		// A grouped table's items by place: each heading, then its rows unless folded.
+		if (r.groups) {
+			const order = new GroupedOrder(r.groups)
+			expect(order.count, step).toBe(r.groups.reduce((n, g) => n + 1 + (g.collapsed ? 0 : g.rows.length), 0))
+			for (let t = 0; t < 3 && model.length; t++) {
+				const id = pick(model).id
+				let first = -1
+				r.groups.forEach((g, k) => {
+					const j = g.collapsed ? -1 : g.rows.indexOf(id)
+					expect(order.rowIn(k, id), step).toBe(j < 0 ? -1 : order.head(k) + 1 + j)
+					if (j >= 0 && first < 0) first = k
+				})
+				expect(order.firstGroupOf(id), step).toBe(first)
+			}
+		}
 	}
 	for (let i = 0; i < 30; i++) {
-		const what = rnd(11)
+		const what = rnd(12)
 		const ids = model.map((r) => r.id)
-		if (what < 5 || !ids.length) {
+		if (what === 11 && vm.result.groups?.length) {
+			// A group folded or opened.
+			const key = pick(vm.result.groups).key
+			vm.toggleGroup(key)
+			check(`seed ${seed}, step ${i}: ${key} folded or opened`)
+		} else if (what < 5 || what === 11 || !ids.length) {
 			const part = Array.from({ length: 1 + rnd(80) }, () => row(`r${next++}`))
 			parts.put(structuredClone(part))
 			model.push(...part)

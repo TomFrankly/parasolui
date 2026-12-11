@@ -12,6 +12,7 @@
 	import { RowWindow, listFade } from '@parasolui/ui/list'
 	import { isGrown } from '../core/columns'
 	import { placeInGroup } from '../core/group-places'
+	import { windowWhileFilling } from '../parts/hold-top.svelte'
 
 	let {
 		vm,
@@ -58,11 +59,15 @@
 		}
 		return it
 	}
+	// While the rows come in parts, a column draws the cards near its screen however few it holds:
+	// a part would otherwise draw every card of a short column again.
+	const windowed = windowWhileFilling(() => vm, () => win)
 	const win = new RowWindow(
 		() => group.rows.map((id) => ({ key: id })),
 		() => 120,
 		{
 			threshold: 60,
+			windowed,
 			// The card being renamed stays drawn while the column scrolls, so its title keeps the text.
 			pins: () => [vm.renaming],
 			positional: () => (placed ? { count: group.rows.length, at: cardAt, indexOf: (key: string) => placeInGroup(group.rows, key), estimate: 120 } : null),
