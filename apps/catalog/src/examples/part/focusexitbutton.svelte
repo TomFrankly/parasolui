@@ -1,4 +1,8 @@
-<!-- FocusExitButton and PageShell's Focus mode: turn Focus mode on and the bar slides up without moving the text, and a fade takes its place. Point at the top edge to bring the bar back; it stays while ⋯'s menu is open. The button left of ⋯ leaves Focus mode. -->
+<!-- FocusExitButton and PageShell's Focus mode: turn Focus mode on and the bar slides up without moving the text, and a fade takes its place. Point at the top edge to bring the bar back; it stays while ⋯'s menu is open. The button left of ⋯ leaves Focus mode. The page sits centered in its pane, the scrollbar's room kept on both sides; the fade stops at the scrollbar (endGutter). -->
+<script module lang="ts">
+	export const also = ['part:endgutter']
+</script>
+
 <script lang="ts">
 	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
