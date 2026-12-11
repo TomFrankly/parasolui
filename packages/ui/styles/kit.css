@@ -367,6 +367,13 @@
  * don't end in "…" sooner. After the density rules, so it wins in either.
  */
 @media (pointer: coarse) {
+	/* A finger's tap on a control: no gray flash over it (its own :active state shows the press) and
+	   no wait for a double-tap zoom (a quick second tap is a second tap). :where() keeps it at no
+	   specificity, under any control's own rule. */
+	:where(button, a[href], summary, [role='button'], [role='tab'], [role='option'], [role='menuitem'], [role='checkbox'], [role='switch'], [role='radio']) {
+		-webkit-tap-highlight-color: transparent;
+		touch-action: manipulation;
+	}
 	[data-slot][data-parasol-menu] {
 		--parasol-menu-text: calc(var(--parasol-type-title) * var(--parasol-font-scale, 1));
 		--parasol-menu-line: calc(var(--parasol-menu-text) * 5 / 4);
