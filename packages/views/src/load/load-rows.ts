@@ -223,10 +223,8 @@ export async function loadRows(into: RowSink, files: string | RowFile | (string 
 				// its view than for its rows grows rather than shrinking to nothing; never past PART_MOST_MS.
 				const least = Math.min(...costs)
 				const aim = Math.min(PART_MOST_MS, least + PART_MS)
-				// What any part costs is past that already (a view that works out its answer over every
-				// row, whatever came in): smaller parts would only pay it more often. Fewer, larger parts
-				// instead, twice as many rows each time until the rows themselves cost PART_MS past it, so
-				// the load costs about what it would all at once and no part nears a long task.
+				// A part costs past that whatever its size: smaller parts would pay it more often. Twice
+				// the rows each time instead, until the rows cost PART_MS past it (fixedCost).
 				const fixed = fixedCost(sizes, costs)
 				if (fixed >= PART_MOST_MS) size = Math.round(Math.min(MAX_PART, 2 * part.length, Math.max(part.length, (part.length * PART_MS) / Math.max(1, spent - fixed))))
 				else size = Math.round(Math.min(MAX_PART, Math.max(MIN_PART, Math.min(2 * part.length, (part.length / spent) * aim))))
