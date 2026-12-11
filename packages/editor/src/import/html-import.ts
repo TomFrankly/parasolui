@@ -14,8 +14,8 @@
  * Needs a DOM (the browser). After Bifocal's rich-html-sanitization.ts.
  */
 import { DOMParser as PMDOMParser, type Node, type Schema } from 'prosemirror-model';
-import { keptHref } from '../extensions/link/href';
-import { externalHtmlBody } from '../extensions/paste/external-html';
+import { keptHref } from '../extensions/link';
+import { externalHtmlBody } from '../extensions/paste';
 
 const DROP = 'script, style, template, noscript, iframe, frame, frameset, object, embed, applet, form, input, button, select, textarea, svg, math, link, meta, base, audio, source, track, canvas, dialog, portal';
 const DATA_PICTURE = /^data:image\/(png|jpe?g|gif|webp|avif);base64,[a-z0-9+/=\s]+$/i;

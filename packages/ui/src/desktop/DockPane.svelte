@@ -216,6 +216,11 @@
 	// Shut: once the width has eased to 0, say so (`onclosed`). The clip's running transitions are
 	// read after the change is drawn; opening again cancels them, and then it isn't closed.
 	let clip = $state<HTMLElement | null>(null)
+	/** The clip's running animations: none while a drag turns its transition off, known without restyling the page. */
+	function clipAnimations(c: HTMLElement): Animation[] {
+		if (untrack(() => dragging)) return []
+		return typeof c.getAnimations === 'function' ? c.getAnimations() : []
+	}
 	// The body is as wide as the clip and never narrower than `held`. Opening and shutting, `held` is
 	// the pane's width, so the clip uncovers it and nothing in it reflows. An open pane given a wider
 	// width (a neighbor opening, its least width growing) keeps the old `held` while the clip eases
@@ -232,7 +237,7 @@
 		let live = true
 		const done = () => live && (held = w)
 		const frame = requestAnimationFrame(() => {
-			const easing = typeof c.getAnimations === 'function' ? c.getAnimations() : []
+			const easing = clipAnimations(c)
 			if (!easing.length) done()
 			else Promise.all(easing.map((a) => a.finished)).then(done, done)
 		})
@@ -255,7 +260,7 @@
 		const done = () => live && (leaving = false)
 		// Read once the shut width is drawn, as `onclosed` is below.
 		const frame = requestAnimationFrame(() => {
-			const easing = typeof c.getAnimations === 'function' ? c.getAnimations() : []
+			const easing = clipAnimations(c)
 			if (!easing.length) done()
 			else Promise.all(easing.map((a) => a.finished)).then(done, done)
 		})
@@ -269,7 +274,7 @@
 		const c = clip
 		let live = true
 		const done = () => live && !untrack(() => open) && untrack(() => onclosed)?.()
-		const easing = typeof c.getAnimations === 'function' ? c.getAnimations() : []
+		const easing = clipAnimations(c)
 		if (!easing.length) queueMicrotask(done)
 		else Promise.all(easing.map((a) => a.finished)).then(done, () => {})
 		return () => {
@@ -292,7 +297,7 @@
 		// Read after the change is drawn: the clip's width transition, if any (none with reduced motion).
 		requestAnimationFrame(() => {
 			if (!live) return
-			const easing = typeof c.getAnimations === 'function' ? c.getAnimations() : []
+			const easing = clipAnimations(c)
 			const done = () => live && untrack(() => phase) === (on ? 'grow' : 'shrink') && (phase = on ? 'full' : 'off')
 			if (!easing.length) done()
 			else Promise.all(easing.map((a) => a.finished)).then(done, done)

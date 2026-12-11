@@ -1,3 +1,4 @@
+/** Selected blocks in the page editor: keys, undo and redo, and deleting with sub-rows. */
 import { redo, undo } from 'prosemirror-history'
 import { TextSelection } from 'prosemirror-state'
 import { afterEach, describe, expect, it } from 'vitest'

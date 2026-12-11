@@ -1,9 +1,10 @@
 // @vitest-environment node
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
 import { expect, test } from 'vitest'
+import { buildSite } from './build.mjs'
 import { IMMUTABLE, REVALIDATE, appUrl, checkSite, corsRules, dataCacheControl, dataUrl, headersFile, readSite, redact, wranglerConfig } from './site.mjs'
 import { datasetFiles, digests, localProblem, plan, pool, servesHost } from './upload-data.mjs'
 
@@ -172,3 +173,26 @@ test('every npm project in the repo pins exact versions and runs no install scri
 		for (const line of ['save-exact=true', 'ignore-scripts=true', 'engine-strict=true']) expect(settings, `${dir || '.'}/.npmrc: ${line}`).toMatch(new RegExp(`^${line}$`, 'm'))
 	}
 })
+
+// The deploy's build, as CI's deploy job runs it but under another base path, on every pull request: the root pages
+// build (they import the kit's tokens) and the page's theme files are all under the base path and in the build.
+test('builds the site under a base path, with every theme file under it', async () => {
+	const out = mkdtempSync(join(tmpdir(), 'bench-site-'))
+	try {
+		const site = checkSite({ ...readSite(), base: '/nested/demo/' })
+		await buildSite(site, { outDir: out, data: null })
+		const pub = join(out, 'public')
+		for (const page of ['index.html', '404.html', 'nested/demo/index.html']) expect(existsSync(join(pub, page)), page).toBe(true)
+		const html = readFileSync(join(pub, 'nested/demo/index.html'), 'utf8')
+		const map = JSON.parse(/<script type="application\/json" id="parasol-theme-sheets">([^<]*)<\/script>/.exec(html)?.[1] ?? '{}')
+		const sheets = Object.entries((map.sheets ?? {}) as Record<string, string>)
+		const { themes, base } = JSON.parse(readFileSync(join(import.meta.dirname, '../../../packages/tokens/generated/theme-boot.json'), 'utf8'))
+		expect(sheets.map(([id]) => id).sort()).toEqual(themes.filter((t: string) => !base.includes(t)).sort())
+		for (const [id, url] of sheets) {
+			expect(url, id).toMatch(/^\/nested\/demo\/assets\//)
+			expect(existsSync(join(pub, url)), url).toBe(true)
+		}
+	} finally {
+		rmSync(out, { recursive: true, force: true })
+	}
+}, 120_000)

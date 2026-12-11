@@ -10,7 +10,7 @@
   A WAI-ARIA tree, one Tab stop: ↑ ↓ move, → opens or goes in, ← closes or goes out, Home End,
   letters jump, ↵ opens the item (`onopen`) or folds a section. Moves are announced.
 
-  Each change is a TreeOp (@parasolui/ui/tree-ops) applied to `tree` at once. `onchange` hears it with
+  Each change is a TreeOp (@parasolui/ui/tree) applied to `tree` at once. `onchange` hears it with
   the new tree; return false, or reject, and the old tree comes back and `onrefused` gets the
   message (a toast). A section with no `label` has no heading, so one unnamed section is a plain
   tree.

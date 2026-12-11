@@ -1,6 +1,6 @@
 // rememberFocus, restoreFocusOnClose and focusAfterRemoval (restore-focus.ts).
 import { afterEach, describe, expect, it } from 'vitest'
-import { focusAfterRemoval, focusFromKeyboard, rememberFocus, restoreFocusOnClose, restoreFocusTo, watchFocusKeys } from './restore-focus'
+import { focusAfterRemoval, focusFromKeyboard, rememberFocus, restoreFocusOnClose, restoreFocusTo, stepFocus, watchFocusKeys } from './restore-focus'
 
 function mount(markup: string) {
 	const root = document.createElement('div')
@@ -222,5 +222,22 @@ describe('focusFromKeyboard', () => {
 		a.addEventListener('focus', () => (during = focusFromKeyboard(a)), { once: true })
 		restoreFocusTo(a)
 		expect(during).toBe(false)
+	})
+})
+
+describe('stepFocus', () => {
+	it('moves on and back from the focused element, wrapping as Tab does in a trapped popup', () => {
+		const box = document.body.appendChild(document.createElement('div'))
+		box.innerHTML = '<input type="search" /><button>A</button><button disabled>Off</button><button>B</button>'
+		const [search, a, , b] = box.children as unknown as HTMLElement[]
+		search.focus()
+		expect(stepFocus(box, 1)).toBe(true)
+		expect(document.activeElement).toBe(a)
+		search.focus()
+		stepFocus(box, -1)
+		expect(document.activeElement).toBe(b)
+		stepFocus(box, 2)
+		expect(document.activeElement).toBe(a)
+		box.remove()
 	})
 })

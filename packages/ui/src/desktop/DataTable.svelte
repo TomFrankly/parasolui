@@ -4,7 +4,7 @@
   `empty` snippet when there's nothing. It is an ARIA grid: Tab focuses it, ↑ ↓ Home End move the
   selection, ↵ opens the row (`onopen`). Rules in dataTable.ts.
 
-  A table longer than 120 rows draws only the rows near the screen (@parasolui/ui/virtual, rule 86), with
+  A table longer than 120 rows draws only the rows near the screen (@parasolui/ui/list, rule 86), with
   a spacer above and below: every row is --parasol-row-h tall, measured once. The grid keeps
   aria-rowcount and each row its aria-rowindex, so a screen reader still hears where it is.
 

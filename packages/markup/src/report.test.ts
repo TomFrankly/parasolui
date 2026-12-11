@@ -79,6 +79,17 @@ describe('markup report', () => {
 		expect(json[1]).not.toHaveProperty('after');
 	});
 
+	it('reports a part added above another (the insert line’s) as going before it', () => {
+		const marks: Mark[] = [{ ...base, id: 'a', kind: 'duplicate', before: true, from: 'Every Monday you get a short email.', to: 'Here is what’s new.', element: 'p “Every Monday you get a short email.”', at: 'src/App.svelte:12:3', quote: 'Every Monday' }];
+		const text = report(marks, 'Atlas');
+		expect(text).toContain('## 1. Duplicate: “Here is what’s new.”');
+		expect(text).toContain('- Goes before: that element');
+		expect(text).toContain('- Text: “Here is what’s new.”');
+		expect(text).toContain('- Lives in: new; add it before the element at Source');
+		const json = JSON.parse(text.split('```markup-marks\n')[1].split('\n```')[0]);
+		expect(json[0]).toMatchObject({ kind: 'duplicate', before: true, to: 'Here is what’s new.' });
+	});
+
 	it('shortens paths to start at src/ or the package', () => {
 		expect(shortPath('/home/someone/project/src/App.svelte', '')).toBe('src/App.svelte');
 		expect(shortPath('src/lib/x.svelte', '')).toBe('src/lib/x.svelte');

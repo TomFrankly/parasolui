@@ -9,25 +9,8 @@
 import type { Extension } from '../../core/extension';
 import { sectionPlugin } from './section';
 
-export {
-	addLineAtEnd,
-	bodyBounds,
-	docHeadings,
-	findSection,
-	headingAtCaret,
-	headingPath,
-	pageHeadings,
-	renameSection,
-	samePath,
-	sectionBlocks,
-	sectionPlugin,
-	showSection,
-	shownSection,
-	startEmptySection,
-	type PageHeading,
-	type SectionRange,
-	type SectionStep,
-} from './section';
+export { addLineAtEnd, bodyBounds, renameSection, sectionPlugin, showSection, shownSection, startEmptySection } from './section';
+export { docHeadings, findSection, headingAtCaret, headingPath, pageHeadings, samePath, sectionBlocks, type PageHeading, type SectionRange, type SectionStep } from './headings';
 
 export const section: Extension = {
 	name: 'section',

@@ -1,10 +1,11 @@
 // Markdown shortcuts as you type.
 // Typing goes through handleTextInput a character at a time, as the browser's input does,
 // so each rule fires on the character that completes it. `it.fails` rows are targets: flip them to `it` once built.
+import { InputRule } from 'prosemirror-inputrules';
 import { Schema } from 'prosemirror-model';
-import { EditorState, TextSelection } from 'prosemirror-state';
+import { EditorState, TextSelection, type Transaction } from 'prosemirror-state';
 import { describe, expect, it } from 'vitest';
-import { ruleRefused } from '../index';
+import { pageEditorExtensions, ruleRefused, schema, type Extension } from '../index';
 import { storedCodePlugin } from '../extensions/marks/stored-code';
 import { bullet, check, code, doc, dump, editorWith, em, expectDoc, h1, h2, h3, hr, inlineCode, keyTaken, link, numbered, p, press, quote, strike, strong, todo, toggle, type, type Case, type TaggedDoc } from '../testing';
 
@@ -153,6 +154,7 @@ describe('a stored code mark', () => {
 const EVERY_RULE: Array<[name: string, before: TaggedDoc, typed: string, backspaced: TaggedDoc]> = [
 	['# heading', doc(p('<>')), '# ', doc(p('# <>'))],
 	['## heading', doc(p('<>')), '## ', doc(p('## <>'))],
+	['### heading', doc(p('<>')), '### ', doc(p('### <>'))],
 	['- bullet', doc(p('<>')), '- ', doc(p('- <>'))],
 	['+ bullet', doc(p('<>')), '+ ', doc(p('+ <>'))],
 	['1. numbered', doc(p('<>')), '1. ', doc(p('1. <>'))],
@@ -171,13 +173,63 @@ const EVERY_RULE: Array<[name: string, before: TaggedDoc, typed: string, backspa
 	['**bold**', doc(p('<>')), '**b** ', doc(p('**b** <>'))],
 	['*italic*', doc(p('<>')), '*i* ', doc(p('*i* <>'))],
 	['***bold italic***', doc(p('<>')), 'a ***b*** ', doc(p('a ***b*** <>'))],
+	['__bold__', doc(p('<>')), '__b__ ', doc(p('__b__ <>'))],
+	['_italic_', doc(p('<>')), '_i_ ', doc(p('_i_ <>'))],
+	['___bold italic___', doc(p('<>')), 'a ___b___ ', doc(p('a ___b___ <>'))],
 	['~~strikethrough~~', doc(p('<>')), '~~s~~ ', doc(p('~~s~~ <>'))],
 	['`code`', doc(p('<>')), '`c`', doc(p('`c`<>'))],
 	['" quote mark', doc(p('<>')), '"', doc(p('"<>'))],
+	['" closing quote mark', doc(p('<>')), 'a"', doc(p('a"<>'))],
+	["' quote mark", doc(p('<>')), "'", doc(p("'<>"))],
+	["' apostrophe", doc(p('<>')), "it'", doc(p("it'<>"))],
 	['-- dash', doc(p('<>')), 'a --', doc(p('a --<>'))],
 	['... ellipsis', doc(p('<>')), '...', doc(p('...<>'))],
 	['-> arrow', doc(p('<>')), '->', doc(p('-><>'))],
+	['<- arrow', doc(p('<>')), '<-', doc(p('<-<>'))],
+	['>> arrow', doc(p('<>')), '>>', doc(p('>><>'))],
+	['<< arrow', doc(p('<>')), '<<', doc(p('<<<>'))],
+	['^^ arrow', doc(p('<>')), '^^', doc(p('^^<>'))],
+	['^. arrow', doc(p('<>')), '^.', doc(p('^.<>'))],
+	// `<>` is the builders' caret marker, so the typed text goes in as a node of its own.
+	['<> arrow', doc(p('<>')), '<>', doc(p(schema.text('<>'), '<>'))],
 ];
+
+describe('EVERY_RULE', () => {
+	type Handler = (state: EditorState, match: RegExpMatchArray, start: number, end: number) => Transaction | null;
+	type Internals = { match: RegExp; handler: Handler; undoable: boolean };
+
+	it('has a row that fires each of the page editor\'s input rules', () => {
+		const every = new Set<string>();
+		const fired = new Set<string>();
+		// Each rule's handler notes when it acts, on the preset's own extension objects (a copy would make another schema).
+		const own = new Map<Extension, Extension['inputRules']>();
+		for (const e of pageEditorExtensions) {
+			const rules = e.inputRules;
+			if (!rules) continue;
+			own.set(e, rules);
+			e.inputRules = (ctx) =>
+				rules.call(e, ctx).map((entry, i) => {
+					const rule = (entry instanceof InputRule ? entry : entry.rule) as unknown as InputRule & Internals;
+					const id = `${e.name} #${i} ${rule.match}`;
+					every.add(id);
+					const handler: Handler = (...args) => {
+						const tr = rule.handler(...args);
+						if (tr) fired.add(id);
+						return tr;
+					};
+					const counted = new InputRule(rule.match, handler, { undoable: rule.undoable, inCode: rule.inCode, inCodeMark: rule.inCodeMark === true });
+					return entry instanceof InputRule ? counted : { ...entry, rule: counted };
+				});
+		}
+		try {
+			for (const [, before, typed] of EVERY_RULE) type(editorWith(before), typed);
+		} finally {
+			for (const [e, rules] of own) e.inputRules = rules;
+		}
+		expect(every.size).toBeGreaterThan(0);
+		expect([...every].filter((id) => !fired.has(id))).toEqual([]);
+	});
+});
 
 describe('every rule: Backspace right after it takes it back (the divider aside)', () => {
 	it.each(EVERY_RULE)('%s', (_name, before, typed, backspaced) => {

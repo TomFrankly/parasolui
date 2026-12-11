@@ -43,7 +43,8 @@
 		color: var(--foreground);
 		pointer-events: none;
 	}
-	.pm-preview :global(.pm-doc > * + *) {
+	/* Not `* + *`: the page's own gap rule says why (editor-doc.css). */
+	.pm-preview :global(.pm-doc > :where(:not(:first-child))) {
 		margin-top: var(--parasol-space-1-5);
 	}
 	.pm-preview :global(.pm-doc > :is(h1, h2, h3)) {

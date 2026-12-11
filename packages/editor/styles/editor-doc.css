@@ -48,20 +48,21 @@
 	cursor: text;
 	user-select: none;
 }
-.pm-doc > * + * {
+/* Gaps key on the block's own classes (core/gaps.ts), never `+`: Chrome restyles every block a `+` rule could match on each insert. */
+.pm-doc > :where(:not(:first-child)) {
 	margin-top: var(--parasol-space-2-5);
 }
 /* A list's rows sit closer than paragraphs, so a list reads as one block. */
-.pm-doc > .flat-list-item + .flat-list-item {
+.pm-doc > .flat-list-item.pm-after-row {
 	margin-top: var(--parasol-space-0-5);
 }
 /* A block nested under a list row, and the row after it, keep the list's rhythm. */
-.pm-doc > .flat-list-item + .pm-nested,
-.pm-doc > .pm-nested + .flat-list-item {
+.pm-doc > .pm-nested.pm-after-row,
+.pm-doc > .flat-list-item.pm-after-nested {
 	margin-top: var(--parasol-space-1);
 }
 /* Page blocks in a run sit as close as list rows, so the pages inside read as one list (as Notion's). */
-.pm-doc > .pm-page + .pm-page {
+.pm-doc > .pm-page.pm-after-page {
 	margin-top: var(--parasol-space-0-5);
 }
 /* The browser's own block margins go; the gap between blocks above sets them (no weight, so it wins). */
@@ -105,8 +106,8 @@
 	margin-top: var(--parasol-space-6);
 }
 /* The text under a heading belongs to it: closer than the gap above. */
-/* A heading straight after another keeps its own room. */
-.pm-doc > :is(h1, h2, h3) + :not(h1, h2, h3) {
+/* A heading straight after another keeps its own room. The two `:not`s weigh as two tags: it beats `.pm-doc hr` and yields to `.pm-doc .ref-media`. */
+.pm-doc > :where(.pm-after-heading):not(h1, h2):not(h3) {
 	margin-top: var(--parasol-space-1-5);
 }
 .pm-doc > :first-child {
@@ -275,8 +276,8 @@
 	background: var(--muted);
 	font-weight: 600;
 }
-.pm-doc .pm-table td > * + *,
-.pm-doc .pm-table th > * + * {
+.pm-doc .pm-table td > :where(:not(:first-child)),
+.pm-doc .pm-table th > :where(:not(:first-child)) {
 	margin-top: var(--parasol-space-1);
 }
 .pm-doc .pm-table .selectedCell::after {
@@ -329,10 +330,10 @@
 		transition: none;
 	}
 }
-.pm-doc .pm-toggle-content > * + * {
+.pm-doc .pm-toggle-content > :where(:not(:first-child)) {
 	margin-top: var(--parasol-space-2-5);
 }
-.pm-doc .pm-toggle-content > .flat-list-item + .flat-list-item {
+.pm-doc .pm-toggle-content > .flat-list-item.pm-after-row {
 	margin-top: var(--parasol-space-0-5);
 }
 /* On paper a closed toggle prints open: nothing folds on paper. */
@@ -401,12 +402,12 @@
 	color: var(--foreground);
 	font-size: 0.9em;
 }
-.pm-doc > :not(.pm-footnote) + .pm-footnote {
+.pm-doc > .pm-footnote:not(.pm-after-footnote):where(:not(:first-child)) {
 	margin-top: var(--parasol-space-6);
 	padding-top: var(--parasol-space-3);
 	border-top: 1px solid var(--border);
 }
-.pm-doc > .pm-footnote + .pm-footnote {
+.pm-doc > .pm-footnote.pm-after-footnote {
 	margin-top: var(--parasol-space-1);
 }
 .pm-doc .pm-footnote-back {
@@ -562,10 +563,10 @@
 [data-callout-option] svg {
 	color: var(--pm-callout-ink);
 }
-.pm-doc .pm-callout-body > * + * {
+.pm-doc .pm-callout-body > :where(:not(:first-child)) {
 	margin-top: var(--parasol-space-2-5);
 }
-.pm-doc .pm-callout-body > .flat-list-item + .flat-list-item {
+.pm-doc .pm-callout-body > .flat-list-item.pm-after-row {
 	margin-top: var(--parasol-space-0-5);
 }
 .pm-doc pre {
@@ -1617,58 +1618,10 @@
 	display: grid;
 }
 
-/* The insert line (embedBoundaryInsert.ts): on the edge of a picture, clip or divider, a line in
-   the drop line's colour with a + on it that adds a paragraph there. */
+/* The insert line (extensions/insert-line): its line and + are the kit's (@parasolui/ui/drag,
+   insert-line.css); the editor's host is what it's placed in. */
 .pm-has-insert-line {
 	position: relative;
-}
-.pm-insert-line {
-	position: absolute;
-	z-index: 3;
-	height: var(--parasol-space-5);
-	margin-top: calc(var(--parasol-space-5) / -2);
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	pointer-events: none;
-}
-.pm-insert-line[hidden] {
-	display: none;
-}
-.pm-insert-line::before {
-	content: '';
-	position: absolute;
-	inset-inline: 0;
-	top: calc(50% - var(--parasol-space-0-5) / 2);
-	height: var(--parasol-space-0-5);
-	border-radius: var(--parasol-radius-full);
-	background: var(--ring);
-}
-.pm-insert-button {
-	position: relative;
-	display: grid;
-	place-items: center;
-	width: var(--parasol-space-5);
-	height: var(--parasol-space-5);
-	padding: 0;
-	border: 0;
-	border-radius: var(--parasol-radius-full);
-	background: var(--ring);
-	color: var(--background);
-	cursor: pointer;
-	pointer-events: auto;
-}
-.pm-insert-button:hover {
-	background: var(--primary);
-	color: var(--primary-foreground);
-}
-.pm-insert-button svg {
-	width: var(--parasol-space-3);
-	height: var(--parasol-space-3);
-	fill: none;
-	stroke: currentColor;
-	stroke-width: 3;
-	stroke-linecap: round;
 }
 
 /* A block's background colour (the color extension) has Notion's soft corners. */

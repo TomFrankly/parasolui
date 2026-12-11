@@ -66,6 +66,14 @@ test.describe('the bench under a base path', () => {
 		await expect(rows(page)).toBeVisible()
 		expect(page.url()).toBe(at)
 
+		// Every theme but Light and Dark is its own file, loaded when it's shown: each is served from under the base path.
+		const sheets = await page.evaluate(async () => {
+			const map = JSON.parse(document.getElementById('parasol-theme-sheets')?.textContent ?? '{}') as { sheets?: Record<string, string> }
+			return Promise.all(Object.entries(map.sheets ?? {}).map(async ([id, url]) => ({ id, url, status: (await fetch(url)).status })))
+		})
+		expect(sheets.length).toBeGreaterThan(0)
+		for (const { id, url, status } of sheets) expect([id, url.startsWith(`${BASE}assets/`), status]).toEqual([id, true, 200])
+
 		// Without its `/`, the address is sent to the base path.
 		await page.goto(`${origin}${BASE.slice(0, -1)}`)
 		await expect(page).toHaveURL(`${origin}${BASE}`)

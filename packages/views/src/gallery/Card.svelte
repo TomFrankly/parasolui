@@ -58,10 +58,13 @@
 	// The values alone, never a type's glyph, after their names when the view shows names.
 	// With names off a value stays bare, and hovering it shows its name; a screen reader hears the
 	// name before it from a hidden label. A ticked box is its property's icon, named for it.
-	// Selected (for the keys, the actions, aria-selected), and drawn so unless it's the open card
-	// selected on its own: that one takes the calm open fill, as the open row does (vm.showsSelected).
+	// Selected (for the keys, the actions, aria-selected). A card is drawn the same whether its
+	// page is open beside it or not: the selected ring and tint when it's selected, and when it's the
+	// open card with nothing selected (a click opens a card without selecting it), as it is once the
+	// page closes. Unlike a list row (vm.showsSelected), the open card never takes a look of its own
+	// while the keys are on it: a card switching its ring as a peek opens and closes read as two states.
 	const on = $derived(vm.sel.isRow(id))
-	const shows = $derived(vm.showsSelected(id))
+	const shows = $derived(on || (vm.opened === id && !vm.sel.count))
 	const hidden = $derived(vm.view.hiddenRows.includes(id))
 </script>
 

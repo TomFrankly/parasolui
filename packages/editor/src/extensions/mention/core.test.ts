@@ -1,3 +1,4 @@
+/** The `@` menu's hits: dates, typed dates and the app's own source. */
 import { describe, expect, it } from 'vitest';
 import { dateHits, dateInfo, dayOf, loadNaturalDates, mentionHits, mentionInfo, setMentionSource, typedDate, type MentionSource } from './core';
 

@@ -1,3 +1,4 @@
+/** Showing one section of a page (its headings, edits inside it, changes from elsewhere), and the undo list (EditorHistory). */
 import { history, undo } from 'prosemirror-history'
 import { AllSelection, EditorState, TextSelection, type Transaction } from 'prosemirror-state'
 import type { EditorView } from 'prosemirror-view'

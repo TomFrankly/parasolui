@@ -31,7 +31,7 @@
 	import ColorPanel from './ColorPanel.svelte'
 	import LinkField from './LinkField.svelte'
 	import LinkOptionsPanel from './LinkOptionsPanel.svelte'
-	import type { LinkSearch } from '../extensions/link/search'
+	import type { LinkSearch } from '../extensions/link'
 	import { fixedAt, floating, paneArea, placeBar } from './floating'
 	import { keyLabel } from './keys'
 	import { dockAboveKeyboard, touchScreen, visibleArea } from './touch-dock.svelte'

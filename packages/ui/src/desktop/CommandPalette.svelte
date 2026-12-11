@@ -68,9 +68,9 @@
   out of a search among the commands with `pageSearched: false`.
 
   The list follows rule 20: its ends fade while rows are clipped there (listFade), and a row picked
-  with the keys is kept clear of the fade with the next row peeking past it (revealRow; a row of
-  tiles scrolls as one); hover never scrolls. Keys are list-keys.ts: PageUp / PageDown move by the
-  rows that fit less one, ⌘↑ / ⌘↓ (Ctrl on Windows and Linux) go to the first and last row, and so
+  with the keys is kept the fade's height plus a row from the edge it moves toward, headings or not
+  (revealRow; a row of tiles scrolls as one); hover never scrolls. Keys are list-keys.ts: PageUp /
+  PageDown move by the rows that fit less one, ⌘↑ / ⌘↓ (Ctrl on Windows and Linux) go to the first and last row, and so
   do Home / End while the field is empty (or with Ctrl). Typing puts the highlight and the list back
   at the top. A footer of key chips says what ↵ and Esc do now, and ⌘↵ when the highlighted row has
   another way to run (`Item.alt`: a found document's Open in new tab; ⌘-click does the same). A long list draws only the lines
@@ -115,13 +115,14 @@
 	import { searchScrollsToTop } from '../search-scroll'
 	import { isMacOs } from '../shortcut-keys'
 	import { kitHost } from '../host'
-	import { markRuns, mostUsedIds, noteRecent, noteUse, recentIds, search, useCounts } from '../palette-search'
+	import { forgetSearch, markRuns, mostUsedIds, noteRecent, noteUse, recentIds, search, useCounts, type SearchOptions } from '../palette-search'
 	import { listKey, rowsPerPage as pageOf, type GridKey } from '../list-keys'
 	import { shellTooltip } from './shellTooltip.svelte'
 	import { PALETTE_KEY_TIP, type Tips } from '../tips.svelte'
 	import PalettePreview from './PalettePreview.svelte'
 	import { PreviewLoads, wordRanges } from './palette-preview.svelte'
 	import type { Hue } from '@parasolui/tokens/hues'
+	import { keepScrollGutter } from '../scroll-gutter'
 
 	type Item = ListItem &
 		Pick<Action, 'pageView' | 'card' | 'noRecent' | 'search' | 'restore'> & {
@@ -211,6 +212,7 @@
 		/** What leads with nothing typed (needs `remember`): the last things run (Recent), or the ones run most often (Frequently used). */
 		leadWith?: 'recent' | 'used'
 	} = $props()
+	keepScrollGutter()
 
 	/** Marks where the palette is placed, for `container="parent"`. */
 	let anchor = $state<HTMLElement | null>(null)
@@ -286,13 +288,29 @@
 	/** A search page answers what's typed itself, ranked: the palette doesn't filter it again. */
 	const asked = $derived(!!page?.search && typed)
 	const all: Item[] = $derived(page ? (asked ? (searched ?? []) : page.items) : typed ? [...root, ...deep.filter((i) => !i.unsearched)] : [...root.slice(0, firsts), ...lead, ...root.slice(firsts)])
+	/** The lists searched while open: what the search keeps for them is let go of once the palette closes. */
+	const searchedLists = new Set<readonly Item[]>()
+	function searchList(list: Item[], options: SearchOptions<Item>) {
+		const got = search(list, query, options)
+		// Closed (or closing), nothing is kept: the next key may be days away.
+		if (open) searchedLists.add(list)
+		else forgetSearch(list)
+		return got
+	}
+	function forgetSearched() {
+		for (const list of searchedLists) forgetSearch(list)
+		searchedLists.clear()
+	}
+	$effect(() => {
+		if (open) return forgetSearched
+	})
 	// What's on a page is found by its own name; the page's name finds the page.
 	const hits = $derived.by(() => {
 		if (asked) return all.map((item) => ({ item, via: undefined as string | undefined }))
 		const used = (item: Item) => uses[item.of ?? (page ? `${page.id}/${item.id}` : item.id)] ?? 0
-		const got = search(all, query, { byName: (item) => deepIds.has(item.id), uses: used, after: (item) => !!item.searchLast })
+		const got = searchList(all, { byName: (item) => deepIds.has(item.id), uses: used, after: (item) => !!item.searchLast })
 		if (page || !typed) return got
-		return [...got, ...search(finds, query, { byName: () => true, uses: used }).slice(0, findLimit)]
+		return [...got, ...searchList(finds, { byName: () => true, uses: used, limit: findLimit })]
 	})
 	/** `searchIn`'s row: its page, with what's typed carried in. */
 	const searchRow: Item | null = $derived.by(() => {
@@ -426,8 +444,8 @@
 		})
 	})
 	/**
-	 * Scrolls a row of a windowed list clear of the fades with the next line peeking, worked out from
-	 * the line tops because it may not be drawn yet (list-fade.ts's `revealRow` for a drawn list).
+	 * Scrolls a row of a windowed list clear of the fades, its lead from the edge (`revealSpan`), worked
+	 * out from the line tops because it may not be drawn yet (list-fade.ts's `revealRow` for a drawn list).
 	 */
 	function reveal(index: number) {
 		const at = lineOf[index]
@@ -436,14 +454,13 @@
 		while (before >= 0 && !lines[before].rows) before--
 		let after = at + 1
 		while (after < lines.length && !lines[after].rows) after++
-		const top = (i: number) => sizes.pad + tops[i]
-		const bottom = (i: number) => sizes.pad + tops[i + 1] - gapOf
+		const end = Math.max(0, list.scrollHeight - list.clientHeight)
 		const to =
 			before < 0
 				? 0
 				: after >= lines.length
-					? Math.max(0, list.scrollHeight - list.clientHeight)
-					: revealSpan({ top: top(at), bottom: bottom(at), before: top(before), after: bottom(after), scrollTop: list.scrollTop, viewport: list.clientHeight, fade: LIST_FADE_PX })
+					? end
+					: revealSpan({ top: sizes.pad + tops[at], bottom: sizes.pad + tops[at + 1] - gapOf, scrollTop: list.scrollTop, viewport: list.clientHeight, fade: LIST_FADE_PX, max: end })
 		if (to !== null && to !== list.scrollTop) list.scrollTop = scrollTop = to
 	}
 
