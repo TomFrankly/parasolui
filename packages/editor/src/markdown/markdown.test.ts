@@ -2,7 +2,7 @@
  * Markdown in and out. The tests read and write over the docs test schema (the page preset with
  * tables, toggles, callouts, footnotes and a docs host's directives, testing/markdown-nodes.ts); a `{{name}}` mention is the docs host's `variable`.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { withoutIds } from '../testing/editor';
 import type { Node as PMNode } from 'prosemirror-model';
 import { fromMarkdown as read, writeMarkdown as toMarkdown } from '.';
@@ -161,6 +161,16 @@ describe('markdown for the page editor', () => {
 		expect(d.child(0).type.name).toBe('image');
 		expect(d.child(0).attrs.src).toBe(png);
 		roundTrip(`![shot](${png})\n`);
+	});
+
+	it('says in development which picture it left out, and why', () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const svg = 'data:image/svg+xml;base64,PHN2Zz4=';
+		expect(fromMarkdown(`![x](${svg})`).textContent).toBe('');
+		expect(fromMarkdown(`a ![x](${svg}) b`).textContent).toBe('a !x b');
+		fromMarkdown('![shot](media/a.png) ![x](https://example.com/b.png)');
+		expect(warn.mock.calls.map((c) => String(c[0]))).toEqual([expect.stringContaining('data:image/svg+xml;base64'), expect.stringContaining('data:image/svg+xml;base64')]);
+		warn.mockRestore();
 	});
 
 	it('round-trips clips and players as ![video](src)', () => {
