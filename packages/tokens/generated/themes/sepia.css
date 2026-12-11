@@ -439,32 +439,6 @@ html.reader-sepia {
 	--color-parasol-btn-danger: var(--destructive);
 	--color-parasol-btn-danger-hover: var(--destructive-hover);
 	--color-parasol-btn-danger-pressed: var(--destructive-pressed);
-	--text: var(--foreground);
-	--text-active: var(--foreground-strong);
-	--text-secondary: var(--muted-foreground);
-	--text-tertiary: var(--subtle-foreground);
-	--color-mode-text-0: var(--foreground-strong);
-	--color-mode-text-1: var(--foreground);
-	--color-mode-text-2: var(--muted-foreground);
-	--color-mode-text-3: var(--subtle-foreground);
-	--color-mode-text-4: var(--disabled-foreground);
-	--color-mode-red-1: var(--destructive-text);
-	--color-mode-orange-1: var(--warning-text);
-	--color-mode-green-1: var(--success-text);
-	--color-mode-accent-color: var(--primary-text);
-	--color-mode-accent-color-text: var(--primary-text);
-	--color-mode-accent-color-capture: var(--primary-solid);
-	--color-mode-accent-color-capture-hover: var(--primary-solid-hover);
-	--color-mode-button-bg-danger: var(--destructive);
-	--color-mode-button-foreground-danger: var(--destructive-text);
-	--color-mode-button-bg-danger-hover: var(--destructive-hover);
-	--color-mode-button-bg-danger-pressed: var(--destructive-pressed);
-	--color-mode-danger-color: var(--destructive-text);
-}
-
-.sepia-mode,
-.ui-lab-sepia,
-html.reader-sepia {
 	--bg: #fbf6ea;
 	--bg-secondary: rgb(27 26 12 / 0.03);
 	--bg-secondary-blur: rgb(219 227 240 / 0.502);
@@ -477,6 +451,10 @@ html.reader-sepia {
 	--panel-specular: rgb(0 0 0 / 0.1);
 	--outline: rgb(0 0 0 / 0.09);
 	--outline-hover: var(--primary-color);
+	--text: var(--foreground);
+	--text-active: var(--foreground-strong);
+	--text-secondary: var(--muted-foreground);
+	--text-tertiary: var(--subtle-foreground);
 	--text-light: #ffffff;
 	--gray: hsl(0 0% 40%);
 	--gray-light: hsl(0 0% 77%);
@@ -500,6 +478,11 @@ html.reader-sepia {
 	--brown: hsl(36 71% 45%);
 	--brown-light: hsl(36 71% 45% / 0.5);
 	--popup-item-outline: #5398e8;
+	--color-mode-text-0: var(--foreground-strong);
+	--color-mode-text-1: var(--foreground);
+	--color-mode-text-2: var(--muted-foreground);
+	--color-mode-text-3: var(--subtle-foreground);
+	--color-mode-text-4: var(--disabled-foreground);
 	--color-mode-text-shadow: rgb(255 255 255 / 0.6);
 	--color-mode-text-shadow-constant: rgb(0 0 0 / 0.15);
 	--color-mode-bg-0: #fbf6ea;
@@ -509,12 +492,15 @@ html.reader-sepia {
 	--color-mode-border-1: #ddcfb1;
 	--color-mode-border-2: #e6dcc4;
 	--color-mode-hover-color: #efe4cc;
+	--color-mode-red-1: var(--destructive-text);
 	--color-mode-red-2: #fdf3f2;
+	--color-mode-orange-1: var(--warning-text);
 	--color-mode-orange-2: #fcf2ee;
 	--color-mode-brown-1: #805a54;
 	--color-mode-brown-2: #fdf3f2;
 	--color-mode-yellow-1: #756203;
 	--color-mode-yellow-2: #f7f3e5;
+	--color-mode-green-1: var(--success-text);
 	--color-mode-green-2: #effbf1;
 	--color-mode-blue-1: #2c6a84;
 	--color-mode-blue-2: #eef8fc;
@@ -558,12 +544,21 @@ html.reader-sepia {
 	--color-notion-red-circle: #e56458;
 	--color-mode-default-1: #62574a;
 	--color-mode-default-2: #ece1c8;
+	--color-mode-accent-color: var(--primary-text);
+	--color-mode-accent-color-text: var(--primary-text);
 	--color-mode-accent-color-hover: #8c5119;
 	--color-mode-accent-color-pressed: #7f4915;
 	--color-mode-accent-color-light: #ecd9bd;
+	--color-mode-accent-color-capture: var(--primary-solid);
+	--color-mode-accent-color-capture-hover: var(--primary-solid-hover);
 	--color-mode-button-bg-secondary: #e8dcc2;
 	--color-mode-button-bg-secondary-hover: #ddcfb1;
 	--color-mode-button-bg-secondary-pressed: #d2c3a3;
+	--color-mode-button-bg-danger: var(--destructive);
+	--color-mode-button-foreground-danger: var(--destructive-text);
+	--color-mode-button-bg-danger-hover: var(--destructive-hover);
+	--color-mode-button-bg-danger-pressed: var(--destructive-pressed);
+	--color-mode-danger-color: var(--destructive-text);
 	--color-mode-danger-color-light: #fdf3f2;
 	--color-mode-small-shadow: 0px 0.1875rem 2rem 0px rgb(0 0 0 / 0.1);
 	--color-mode-large-shadow: 0px 0.1875rem 3rem 0px rgb(0 0 0 / 0.2);

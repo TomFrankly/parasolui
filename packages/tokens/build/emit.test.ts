@@ -62,7 +62,7 @@ describe('tokens.css', () => {
 }
 
 :root,
-.light-mode {
+:where(.light-mode) {
 	--fg: var(--gray-9);
 }
 
@@ -129,7 +129,7 @@ describe('aliases.css', () => {
 		expect(emitAliasesCss(set, aliases)).toBe(
 			`${CSS_HEADER}
 :root,
-.light-mode,
+:where(.light-mode),
 :root:where(.dark, .dark-mode),
 :root.parasol-dark,
 .ui-lab-dark {
@@ -141,11 +141,13 @@ describe('aliases.css', () => {
 	--primary: var(--primary-solid);
 }
 
-.light-mode {
+:root:where(.light-mode),
+:where(.light-mode) {
 	--color-mode-text-2: #4a4a4a;
 }
 
-.dark-mode {
+:root:where(.dark-mode),
+:where(.dark-mode) {
 	--color-mode-text-2: #c4c4c4;
 }
 `,
@@ -153,7 +155,7 @@ describe('aliases.css', () => {
 		expect(emitAliasesCss(set, aliases.slice(0, 1), { refs: 'resolve' })).toBe(
 			`${CSS_HEADER}
 :root,
-.light-mode {
+:where(.light-mode) {
 	--color-parasol-text-2: #4a4a4a;
 }
 

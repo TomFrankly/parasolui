@@ -436,31 +436,6 @@
 	--color-parasol-btn-danger: var(--destructive);
 	--color-parasol-btn-danger-hover: var(--destructive-hover);
 	--color-parasol-btn-danger-pressed: var(--destructive-pressed);
-	--text: var(--foreground);
-	--text-active: var(--foreground-strong);
-	--text-secondary: var(--muted-foreground);
-	--text-tertiary: var(--subtle-foreground);
-	--color-mode-text-0: var(--foreground-strong);
-	--color-mode-text-1: var(--foreground);
-	--color-mode-text-2: var(--muted-foreground);
-	--color-mode-text-3: var(--subtle-foreground);
-	--color-mode-text-4: var(--disabled-foreground);
-	--color-mode-red-1: var(--destructive-text);
-	--color-mode-orange-1: var(--warning-text);
-	--color-mode-green-1: var(--success-text);
-	--color-mode-accent-color: var(--primary-text);
-	--color-mode-accent-color-text: var(--primary-text);
-	--color-mode-accent-color-capture: var(--primary-solid);
-	--color-mode-accent-color-capture-hover: var(--primary-solid-hover);
-	--color-mode-button-bg-danger: var(--destructive);
-	--color-mode-button-foreground-danger: var(--destructive-text);
-	--color-mode-button-bg-danger-hover: var(--destructive-hover);
-	--color-mode-button-bg-danger-pressed: var(--destructive-pressed);
-	--color-mode-danger-color: var(--destructive-text);
-}
-
-.everforestDark-mode,
-.ui-lab-everforestDark {
 	--bg: #222a30;
 	--bg-secondary: rgba(211, 198, 170, 0.07);
 	--bg-secondary-blur: rgba(45, 53, 59, 0.73);
@@ -473,6 +448,10 @@
 	--panel-specular: rgba(211, 198, 170, 0.01);
 	--outline: rgba(45, 53, 59, 0);
 	--outline-hover: rgba(45, 53, 59, 0);
+	--text: var(--foreground);
+	--text-active: var(--foreground-strong);
+	--text-secondary: var(--muted-foreground);
+	--text-tertiary: var(--subtle-foreground);
 	--text-light: #d3c6aa;
 	--gray: #94a198;
 	--gray-light: #bfb59d;
@@ -496,6 +475,11 @@
 	--brown: #a15e40;
 	--brown-light: #3e3b3c;
 	--popup-item-outline: transparent;
+	--color-mode-text-0: var(--foreground-strong);
+	--color-mode-text-1: var(--foreground);
+	--color-mode-text-2: var(--muted-foreground);
+	--color-mode-text-3: var(--subtle-foreground);
+	--color-mode-text-4: var(--disabled-foreground);
 	--color-mode-text-shadow: rgba(0, 0, 0, 0.15);
 	--color-mode-text-shadow-constant: rgba(45, 53, 59, 0.15);
 	--color-mode-bg-0: #2d353b;
@@ -505,12 +489,15 @@
 	--color-mode-border-1: #40484f;
 	--color-mode-border-2: #40484f;
 	--color-mode-hover-color: #343f44;
+	--color-mode-red-1: var(--destructive-text);
 	--color-mode-red-2: #524449;
+	--color-mode-orange-1: var(--warning-text);
 	--color-mode-orange-2: #494b46;
 	--color-mode-brown-1: #cfa08c;
 	--color-mode-brown-2: #37393b;
 	--color-mode-yellow-1: #bdaa84;
 	--color-mode-yellow-2: #3d4141;
+	--color-mode-green-1: var(--success-text);
 	--color-mode-green-2: #384241;
 	--color-mode-blue-1: #8eb2ad;
 	--color-mode-blue-2: #344146;
@@ -554,12 +541,21 @@
 	--color-notion-red-circle: #e67e80;
 	--color-mode-default-1: #bfb59d;
 	--color-mode-default-2: #353d42;
+	--color-mode-accent-color: var(--primary-text);
+	--color-mode-accent-color-text: var(--primary-text);
 	--color-mode-accent-color-hover: #abbb94;
 	--color-mode-accent-color-pressed: #93ac6d;
 	--color-mode-accent-color-light: #3d4744;
+	--color-mode-accent-color-capture: var(--primary-solid);
+	--color-mode-accent-color-capture-hover: var(--primary-solid-hover);
 	--color-mode-button-bg-secondary: #525b62;
 	--color-mode-button-bg-secondary-hover: #626b72;
 	--color-mode-button-bg-secondary-pressed: #444d53;
+	--color-mode-button-bg-danger: var(--destructive);
+	--color-mode-button-foreground-danger: var(--destructive-text);
+	--color-mode-button-bg-danger-hover: var(--destructive-hover);
+	--color-mode-button-bg-danger-pressed: var(--destructive-pressed);
+	--color-mode-danger-color: var(--destructive-text);
 	--color-mode-danger-color-light: #524449;
 	--color-mode-small-shadow: 0px 0.1875rem 2rem 0px rgb(0 0 0 / 0.1);
 	--color-mode-large-shadow: 0px 0.1875rem 3rem 0px rgb(0 0 0 / 0.2);
