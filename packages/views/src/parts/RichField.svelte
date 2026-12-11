@@ -37,6 +37,7 @@
 	import { isRich, plainText, richText } from '../core/rich'
 	import type { IconName } from '@parasolui/ui/icon'
 	import { fixedAt } from './fixed-place'
+	import { keepEditorKey } from './edit-keys'
 
 	type Move = 'down' | 'up' | 'right' | 'left' | null
 
@@ -287,7 +288,8 @@
 					'Mod-i': toggleMark(schema.marks.italic),
 					'Mod-u': toggleMark(schema.marks.underline),
 					'Mod-Shift-x': toggleMark(schema.marks.strike),
-					'Mod-k': () => startLink(),
+					// ⌘K is the field's link key, so it never goes on to the app's ⌘K (keepEditorKey), even with no text to link.
+					'Mod-k': () => (startLink(), true),
 					Enter: move('down'),
 					'Shift-Enter': wrap ? baseKeymap.Enter : move('up'),
 					Tab: move('right'),
@@ -333,9 +335,10 @@
 	]
 </script>
 
-<!-- Typed in place, its keys are its own: Enter that ends the edit mustn't also reach the view around it. -->
+<!-- Typed in place, its keys are its own: Enter that ends the edit mustn't also reach the view around it. A ⌘ key its keymap
+     didn't take (its ⌘K makes a link) goes on to the app (keepEditorKey). -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div bind:this={box} class="dv-rich parasol-field-focus" class:wrap onkeydown={(e) => e.stopPropagation()} {@attach clickAway(() => commit(null))}>
+<div bind:this={box} class="dv-rich parasol-field-focus" class:wrap onkeydown={keepEditorKey} {@attach clickAway(() => commit(null))}>
 	<div bind:this={host} class="dv-rich-host"></div>
 	{#if bar}
 		<div class="dv-rich-bar" class:below={bar.below} {@attach fixedAt(() => ({ left: bar!.x, top: bar!.y }))} role="toolbar" aria-label="Text formatting" data-testid="format-bar">

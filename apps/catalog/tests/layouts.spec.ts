@@ -27,6 +27,20 @@ for (const kind of ['table', 'list', 'gallery', 'board'])
 		await expect(page.locator(`[data-row-id="${id}"]`).first()).toContainText('Fresh row')
 	})
 
+// An app's ⌘K (the catalog's command palette, an `inFields` action run from the window) still opens
+// while a value is typed into: the editor keeps the view's keys to itself, not the app's.
+for (const field of ['feature', 'effort'])
+	test(`⌘K opens the app's palette while a table's ${field} value is edited`, async ({ page }) => {
+		await openView(page, 'All features')
+		const cell = page.locator(`[data-cell][data-field="${field}"]`).first()
+		await cell.click()
+		// Typing starts an edit (type-to-edit).
+		await page.keyboard.type('7')
+		await expect(cell.locator('textarea, input')).toBeFocused()
+		await page.keyboard.press('ControlOrMeta+k')
+		await expect(page.getByPlaceholder('Search commands, parts, rules and tokens')).toBeFocused()
+	})
+
 test('the list shows each item with its values underneath, and drags to reorder', async ({ page }) => {
 	await openView(page, 'Feature list')
 	const items = page.getByTestId('list-item')
