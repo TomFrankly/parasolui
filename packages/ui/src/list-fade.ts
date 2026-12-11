@@ -91,11 +91,9 @@ function paint(el: HTMLElement, resized = false) {
 export function listFade(): Attachment<HTMLElement> {
 	return (node) => {
 		let frame = 0
-		let resized = false
 		const update = () => {
 			frame = 0
-			paint(node, resized)
-			resized = false
+			paint(node)
 		}
 		const schedule = () => {
 			if (!frame) frame = requestAnimationFrame(update)
@@ -106,14 +104,17 @@ export function listFade(): Attachment<HTMLElement> {
 		const onScroll = () => paint(node)
 		node.addEventListener('scroll', onScroll, { passive: true, capture: true })
 		node.addEventListener('load', schedule, true)
+		// A resize observer's first callback comes in the same frame as the attach, after layout and
+		// before paint, so the first measurement costs no forced layout and the fade is there on the
+		// first paint. It measures at once: layout is clean there, and a mask changes only paint.
 		const resize = new ResizeObserver(() => {
-			resized = true
-			schedule()
+			if (frame) cancelAnimationFrame(frame)
+			frame = 0
+			paint(node, true)
 		})
 		resize.observe(node)
 		const mutations = new MutationObserver(schedule)
 		mutations.observe(node, { childList: true, subtree: true })
-		paint(node, true)
 		return () => {
 			if (frame) cancelAnimationFrame(frame)
 			painted.delete(node)
