@@ -3,6 +3,8 @@
 @import '@parasolui/ui/styles/parasol.css';
 @import '@parasolui/views/styles/views.css';
 @import '@parasolui/editor/styles/editor.css';
+/* Markup's panels (the dev menu's Markup, dev only): their classes, which the kit's own may not include. */
+@import '@parasolui/markup/styles/markup.css';
 @source not './**/*.test.ts';
 
 /*
