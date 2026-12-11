@@ -1,0 +1,238 @@
+/**
+ * The repo's Markdown names only what is in the repo. `docRefs(root)` reads every tracked `.md`
+ * file and reports each reference that doesn't resolve:
+ *
+ *   link     a relative link or image reaches a file or folder, and its `#anchor` a heading there
+ *   script   `npm run <name>` (and `npm test`, `npm start`) names a script in one of the repo's
+ *            package.json files (the one `-w <workspace>` names, when it does)
+ *   path     a repo path in a code mark (`docs/x.md`, `src/*.test.ts`) exists, read from the
+ *            doc's folder, its package's folder, the package's `src` or the repo's root
+ *
+ * A path in a code mark counts when it has a `/` and its first folder is one of the repo's (at
+ * the root, in the doc's package or beside the doc), or it ends in a file extension. A path git
+ * ignores (local data, build output) exists for this check. Fenced code blocks are read only for
+ * `npm run`. A reference to something outside the repo (a file in an app built on the kit,
+ * another project's code) takes a `<!-- ref-ok: <reason> -->` comment on the line or the three
+ * lines above. Files under a `fixtures/` folder are test data, not docs, and aren't read.
+ */
+import { execFileSync } from 'node:child_process'
+import { existsSync, readFileSync } from 'node:fs'
+import { join, normalize, posix } from 'node:path'
+
+const OK = /ref-ok:\s*\S/
+const OK_REACH = 3
+const EXTENSION = /\.[a-z][a-z0-9]{0,5}$/i
+
+/** A doc's text without its `ref-ok` marks, for anything that shows the doc outside GitHub. */
+export const withoutRefMarks = (text) => text.replace(/[ \t]*<!--\s*ref-ok:[^<>]*?-->/g, '')
+
+/** Tracked files, as repo paths. */
+function tracked(root) {
+	return execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\0').filter(Boolean)
+}
+
+/** Whether git ignores a path: a place in the repo that is never committed (local data, build output). */
+function ignored(root, rel) {
+	try {
+		execFileSync('git', ['check-ignore', '-q', '--no-index', rel], { cwd: root, stdio: 'ignore' })
+		return true
+	} catch {
+		return false
+	}
+}
+
+/** GitHub's id for a heading: its text lowercased, punctuation dropped, spaces as hyphens. */
+export function slug(heading) {
+	const text = heading
+		.replace(/`([^`]*)`/g, '$1')
+		.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+		.replace(/<[^>]+>/g, '')
+		.replace(/(\*\*|__|\*|_)(\S(?:.*?\S)?)\1/g, '$2')
+	return text
+		.trim()
+		.toLowerCase()
+		.replace(/[^\p{L}\p{N}\p{M} _-]/gu, '')
+		.replace(/ /g, '-')
+}
+
+/** The anchors a Markdown file has: its headings' ids (repeats get -1, -2, …) and any `id`/`name` in its HTML. */
+export function anchorsOf(text) {
+	const seen = new Map()
+	const out = new Set()
+	for (const line of withoutFences(text)) {
+		const head = /^ {0,3}#{1,6}\s+(.*?)\s*#*\s*$/.exec(line)
+		if (head) {
+			const base = slug(head[1])
+			const n = seen.get(base) ?? 0
+			seen.set(base, n + 1)
+			out.add(n ? `${base}-${n}` : base)
+		}
+		for (const m of line.matchAll(/<[a-z][^>]*\s(?:id|name)="([^"]+)"/gi)) out.add(m[1])
+	}
+	return out
+}
+
+/** The lines of a Markdown file with fenced code blocks blanked, so line numbers still count. */
+function withoutFences(text, keep = false) {
+	let fence = null
+	return text.split('\n').map((line) => {
+		const open = /^ {0,3}(`{3,}|~{3,})/.exec(line)
+		if (fence) {
+			if (open && open[1][0] === fence[0] && open[1].length >= fence.length && !line.slice(open[0].length).trim()) fence = null
+			return keep ? line : ''
+		}
+		if (open) {
+			fence = open[1]
+			return keep ? line : ''
+		}
+		return keep ? '' : line
+	})
+}
+
+const FLAG = String.raw`(?:-w|--workspace)(?:=|\s+)[\w@/.-]+|--?[\w-]+(?:=\S+)?`
+const NPM_RUN = new RegExp(String.raw`\bnpm((?:\s+(?:${FLAG}))*)\s+(run|run-script|test|start)\b((?:\s+(?:${FLAG}))*)(?:\s+([\w:.@/-]+))?`, 'g')
+
+/** Every `npm run <script>` (or `npm test`) in a piece of text: the script and the workspace it names, if any. */
+export function npmScripts(text) {
+	const out = []
+	for (const m of text.matchAll(NPM_RUN)) {
+		const flags = `${m[1]} ${m[3]}`
+		const script = m[2] === 'run' || m[2] === 'run-script' ? m[4] : m[2]
+		if (!script) continue
+		const ws = /(?:-w|--workspace)(?:=|\s+)([\w@/.-]+)/.exec(flags)
+		out.push({ script, workspace: ws?.[1] ?? null })
+	}
+	return out
+}
+
+/** The text in each code mark on a line. */
+function codeSpans(line) {
+	const out = []
+	for (const m of line.matchAll(/(`+)(?!`)(.+?)(?<!`)\1(?!`)/g)) out.push(m[2].trim())
+	return out
+}
+
+/** The targets of the links and images on a line: `[text](target)`, `[id]: target` and HTML `href`/`src`. */
+function links(line) {
+	const out = []
+	const bare = line.replace(/(`+)(?!`).+?(?<!`)\1(?!`)/g, (s) => ' '.repeat(s.length))
+	for (const m of bare.matchAll(/!?\[(?:[^\]\\]|\\.)*\]\(\s*<?([^)\s>]+)>?(?:\s+["'(][^)]*)?\)/g)) out.push(m[1])
+	const def = /^ {0,3}\[[^\]]+\]:\s*<?(\S+?)>?(?:\s|$)/.exec(bare)
+	if (def) out.push(def[1])
+	for (const m of bare.matchAll(/<(?:a|img)\s[^>]*(?:href|src)="([^"]+)"/gi)) out.push(m[1])
+	return out
+}
+
+const isExternal = (target) => /^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith('//')
+
+/** Whether a line, or one of the three above it, says the reference on it is outside the repo. */
+const markedOutside = (lines, i) => lines.slice(Math.max(0, i - OK_REACH), i + 1).some((l) => OK.test(l))
+
+/** A glob (`*` within a name, `**` across folders) as a test on a repo path. */
+const globRe = (glob) =>
+	new RegExp(`^${glob.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*\/?/g, '\u0000').replace(/\*/g, '[^/]*').replace(/\?/g, '[^/]').replace(/\u0000/g, '(?:.*/)?')}(?:/|$)`)
+
+/** Check every tracked Markdown file under `root`. Returns findings `{ file, line, kind, ref, what }`. */
+export function docRefs(root) {
+	const all = tracked(root)
+	const fileSet = new Set(all)
+	const dirSet = new Set(all.flatMap((f) => f.split('/').slice(0, -1).map((_, i, parts) => parts.slice(0, i + 1).join('/'))))
+	const present = (rel) => rel === '' || fileSet.has(rel) || dirSet.has(rel) || existsSync(join(root, rel))
+	const ignoredCache = new Map()
+	const isIgnored = (rel) => {
+		if (!ignoredCache.has(rel)) ignoredCache.set(rel, ignored(root, rel))
+		return ignoredCache.get(rel)
+	}
+	const has = (rel) => present(rel) || isIgnored(rel)
+	const matches = (glob) => {
+		const re = globRe(glob)
+		return all.some((f) => re.test(f))
+	}
+
+	const packages = new Map()
+	for (const f of all.filter((f) => f === 'package.json' || f.endsWith('/package.json'))) {
+		const pkg = JSON.parse(readFileSync(join(root, f), 'utf8'))
+		const dir = posix.dirname(f) === '.' ? '' : posix.dirname(f)
+		packages.set(dir, { name: pkg.name, scripts: new Set(Object.keys(pkg.scripts ?? {})) })
+	}
+	const packageOf = (rel) => {
+		for (let dir = posix.dirname(rel); ; dir = posix.dirname(dir)) {
+			const key = dir === '.' ? '' : dir
+			if (key && packages.has(key)) return key
+			if (dir === '.' || dir === '/') return ''
+		}
+	}
+	const anyScript = (name) => [...packages.values()].some((p) => p.scripts.has(name))
+	const workspaceScript = (ws, name) => {
+		const pkg = [...packages.entries()].find(([dir, p]) => p.name === ws || dir === ws || dir === ws.replace(/^\.\//, '') || posix.basename(dir) === ws)
+		return pkg ? pkg[1].scripts.has(name) : anyScript(name)
+	}
+
+	const anchorCache = new Map()
+	const anchors = (rel) => {
+		if (!anchorCache.has(rel)) anchorCache.set(rel, anchorsOf(readFileSync(join(root, rel), 'utf8')))
+		return anchorCache.get(rel)
+	}
+
+	const docs = all.filter((f) => f.endsWith('.md') && !/(?:^|\/)fixtures\//.test(f))
+	const findings = []
+	for (const doc of docs) {
+		const text = readFileSync(join(root, doc), 'utf8')
+		const lines = text.split('\n')
+		const prose = withoutFences(text)
+		const fenced = withoutFences(text, true)
+		const here = posix.dirname(doc) === '.' ? '' : posix.dirname(doc)
+		const pkgDir = packageOf(doc)
+		const bases = [...new Set([here, pkgDir, ...(pkgDir ? [`${pkgDir}/src`] : []), ''])]
+		const add = (i, kind, ref, what) => {
+			if (!markedOutside(lines, i)) findings.push({ file: doc, line: i + 1, kind, ref, what })
+		}
+		const firstDirs = new Set(bases.flatMap((base) => [...dirSet].filter((d) => posix.dirname(d) === (base || '.')).map((d) => posix.basename(d))))
+
+		for (let i = 0; i < lines.length; i++) {
+			for (const { script, workspace } of npmScripts(prose[i] || fenced[i])) {
+				const ok = workspace ? workspaceScript(workspace, script) : anyScript(script)
+				if (!ok) add(i, 'script', `npm run ${script}`, `no package.json here has a "${script}" script${workspace ? ` (in workspace ${workspace})` : ''}`)
+			}
+			if (!prose[i]) continue
+
+			for (const target of links(prose[i])) {
+				if (isExternal(target)) continue
+				const [pathPart, anchor] = target.split('#')
+				let path
+				try {
+					path = decodeURIComponent(pathPart.split('?')[0])
+				} catch {
+					path = pathPart
+				}
+				const rel = path ? normalize(path.startsWith('/') ? path.slice(1) : join(here, path)).replace(/\\/g, '/').replace(/\/$/, '') : doc
+				const relClean = rel === '.' ? '' : rel
+				if (relClean.startsWith('..')) {
+					add(i, 'link', target, 'leads outside the repo')
+					continue
+				}
+				if (!has(relClean)) {
+					add(i, 'link', target, `${relClean} doesn't exist`)
+					continue
+				}
+				if (anchor && relClean.endsWith('.md') && !anchors(relClean).has(decodeURIComponent(anchor).toLowerCase())) add(i, 'link', target, `${relClean} has no heading #${anchor}`)
+			}
+
+			for (const code of codeSpans(prose[i])) {
+				const ref = code.replace(/:\d+(?::\d+)?$/, '').replace(/#.*$/, '')
+				if (!/^(?:\.{1,2}\/)?[\w.*-][\w./*@-]*$/.test(ref) || !ref.includes('/') || ref.includes('//')) continue
+				if (/^\.?\/?\*\*?$/.test(ref)) continue
+				const first = ref.replace(/^\.\//, '').split('/')[0]
+				const relative = ref.startsWith('./') || ref.startsWith('../')
+				const looksLikePath = relative || firstDirs.has(first) || (EXTENSION.test(ref) && !first.startsWith('.') && ref.split('/').length > 1 && /^[\w-]+$/.test(first) && !/^\d/.test(first))
+				if (!looksLikePath) continue
+				const glob = /[*?]/.test(ref)
+				const candidates = relative ? [here] : bases
+				const rels = candidates.map((base) => normalize(join(base, ref)).replace(/\\/g, '/').replace(/\/$/, '')).filter((rel) => !rel.startsWith('..')).map((rel) => (rel === '.' ? '' : rel))
+				const found = glob ? rels.some(matches) : rels.some(present) || rels.some(isIgnored)
+				if (!found) add(i, 'path', code, `no ${glob ? 'file matches' : 'such file or folder'} in the repo (read from ${[...new Set(candidates.map((b) => b || 'the root'))].join(', ')})`)
+			}
+		}
+	}
+	return findings
+}

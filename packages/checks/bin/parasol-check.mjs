@@ -24,6 +24,7 @@
 import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { withoutRefMarks } from '../src/doc-refs.mjs'
 import { EXAMPLES } from '../src/examples.mjs'
 import { CONFIG_FILE, LINTS, check, lintById, loadConfig, updateBaseline } from '../src/run.mjs'
 
@@ -55,7 +56,7 @@ function parse(argv) {
 
 /** The rules as written: number → { title, body }. */
 function rules() {
-	const text = readFileSync(join(REPO, 'docs/design-rules.md'), 'utf8')
+	const text = withoutRefMarks(readFileSync(join(REPO, 'docs/design-rules.md'), 'utf8'))
 	const out = new Map()
 	const heads = [...text.matchAll(/^## (\d+)\. (.+)$/gm)]
 	heads.forEach((m, i) => out.set(Number(m[1]), { title: m[2].trim(), body: text.slice(m.index + m[0].length, heads[i + 1]?.index ?? text.length).split(/^### /m)[0].trim() }))
@@ -150,7 +151,7 @@ function main(argv) {
 		const mine = LINTS.filter((l) => l.rule === n)
 		console.log(`Rule ${n}. ${rule.title}\n\n${rule.body}\n`)
 		const depth = join(REPO, `docs/rules/${n}.md`)
-		if (existsSync(depth)) console.log(`In depth\n\n${readFileSync(depth, 'utf8').trim()}\n`)
+		if (existsSync(depth)) console.log(`In depth\n\n${withoutRefMarks(readFileSync(depth, 'utf8')).trim()}\n`)
 		if (mine.length) console.log(`Checked by: ${mine.map((l) => `${l.id} (${l.level}${l.kit ? ', kit only' : ''})`).join(', ')}`)
 		const indent = (code) => code.split('\n').map((line) => `      ${line}`).join('\n')
 		for (const l of mine) {

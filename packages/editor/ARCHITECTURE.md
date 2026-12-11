@@ -217,24 +217,24 @@ same names. Keys may also point at a named command.
 ### Services belong to the editor
 
 Uploads (`upload`, `take`, `accept`, and `choose(kind)`, the app's own media chooser that the `/`
-menu's Image and Video and PageEditor's `pick()` ask before the file picker: `media/choose.ts`), media paths, mentions, `pages` (the shape of `@parasolui/tree`'s
+menu's Image and Video and PageEditor's `pick()` ask before the file picker: `extensions/media/choose.ts`), media paths, mentions, `pages` (the shape of `@parasolui/tree`'s
 `PagesService`, a type import only) and the `comments` slot come in through `services` on `createEditor` and reach extensions as `ctx.services` (or
 `servicesOf(state)`). Anything left out falls back to the global defaults, which the old setters
 (`setUploader`, `setMediaPaths`, `setMentionSource`) still set, so current apps keep working.
 A `mediaPaths.blob(src)` that gives a picture's bytes (an app keeping files in IndexedDB or a
 desktop folder) shows it through a shared object URL, counted and revoked after a grace period
-(`media/object-urls.ts`).
+(`extensions/media/object-urls.ts`).
 `embeds` (`setEmbeds`) turns an embed's address into its player URL, and with `card(href)` (a still,
-a title) an embed draws as a card with a Play button until it is clicked (`media/embed-view.ts`),
+a title) an embed draws as a card with a Play button until it is clicked (`extensions/media/embed-view.ts`),
 so a page of fifty embeds loads no player. `playback` (`setPlayback`, all off by default) is how
 media behaves out of view: `pauseOffscreen` pauses a playing clip two screens away,
 `loadEmbedsNearby` loads a card's player once it is a screen away and the page is idle, and
 `unloadEmbedsAfter` (ms) puts a player out of view back to its card (it restarts where it was, from
 the player's `infoDelivery` messages). A clip with a `poster` draws its still and a Play button,
 and becomes a `<video preload="none">` when played (or, with `loadClipsNearby`, near the screen once
-the page is idle; off by default, as making players mid-scroll drops frames) (`media/view.ts`,
-`media/playback.ts`: one IntersectionObserver per margin, with `scrollMargin` so it works inside a
-scrolling pane). Space plays or pauses a selected clip or embed (`media/play-key.ts`).
+the page is idle; off by default, as making players mid-scroll drops frames) (`extensions/media/view.ts`,
+`extensions/media/playback.ts`: one IntersectionObserver per margin, with `scrollMargin` so it works inside a
+scrolling pane). Space plays or pauses a selected clip or embed (`extensions/media/play-key.ts`).
 Not yet per editor: the schema's `toDOM`/`parseDOM` and the clipboard's absolute URLs read the
 global media paths and mention source, because a schema is shared between editors.
 
@@ -379,7 +379,7 @@ Undo steps follow Bifocal's rules on top of prosemirror-history (`extensions/his
   `changeLabel`: "Move block", "Turn into Heading 1"), else the command's, paste's or drop's
   (`STEP_LABEL`), else what the text did ("Typed “…”", "Deleted “…”").
 - **Selection**: prosemirror-history puts the caret or text selection back as it was before the
-  step; `box-select/undo.ts` does the same for selected blocks (by block id), and redo for what the
+  step; `extensions/box-select/undo.ts` does the same for selected blocks (by block id), and redo for what the
   step left selected.
 - **Scrolling**: undo and redo scroll only when the change is off screen, jump, and land 30% in
   (`mode: 'reveal'`, see Scrolling). Loading a document (`loadDoc`, a new `doc`) never scrolls;
@@ -462,7 +462,7 @@ type MarkdownRules = {
   block or changes one in place (`attributeOf`, `withAttribute`, `withAttributeWord`). The link's
   options (`setLinkOption`: `target="_blank"`, and `nofollow` and `sponsored` in `rel`; PageEditor's
   `linkOptions` shows them in the format bar) and a picture's side and width in pixels
-  (`media/align.ts`; a resize writes the picture's own percent into the block) are read from it.
+  (`extensions/media/align.ts`; a resize writes the picture's own percent into the block) are read from it.
   Braces that aren't a block (`{js=d.createElement(s);…}`) stay text, text typed after a link or at
   a heading's end that would read as one is written `\{…}`, and a block one space after a link (an
   importer's slip) is read and written back right after it. A clip keeps no block: its line stays text.
