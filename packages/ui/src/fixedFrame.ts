@@ -16,6 +16,8 @@ export interface FixedFrame {
 	top: number
 	/** Painted size of one layout pixel inside the frame. */
 	scale: number
+	/** The frame's width in its layout pixels, for a `right` inside it; absent for the viewport. */
+	width?: number
 }
 
 export const VIEWPORT_FRAME: FixedFrame = { left: 0, top: 0, scale: 1 }
@@ -48,6 +50,7 @@ export function fixedFrameOf(parent: Element | null | undefined): FixedFrame {
 			left: rect.left + node.clientLeft * scale,
 			top: rect.top + node.clientTop * scale,
 			scale,
+			width: node.clientWidth,
 		}
 	}
 	return VIEWPORT_FRAME

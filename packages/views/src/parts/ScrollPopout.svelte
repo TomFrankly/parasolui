@@ -17,12 +17,14 @@
 <script lang="ts" generics="T extends { key: string }">
 	import { untrack } from 'svelte'
 	import type { RowWindow } from '@parasolui/ui/list'
+	import { fixedFrameOf, toFixedFrame, type FixedFrame } from '@parasolui/ui/overlay'
 	import type { ViewModel } from '../view-model.svelte'
 
 	let { win, vm, rowOf }: { win: RowWindow<T>; vm: ViewModel; /** The row an item is (or starts with); none for a heading. */ rowOf: (item: T) => string | undefined } = $props()
 
 	let shown = $state(false)
-	let place = $state({ top: 0, right: 0 })
+	/** In window pixels: the thumb's middle, and the scroller's inner right edge. */
+	let place = $state({ top: 0, edge: 0 })
 	let words = $state<{ group?: string; at: string } | null>(null)
 	let last: number | null = null
 	let hide: ReturnType<typeof setTimeout> | undefined
@@ -37,7 +39,9 @@
 	})
 
 	/** Where the scroller is on the screen, taken once as a scroll starts (it doesn't move while one goes on). */
-	let box: { top: number; right: number } | null = null
+	let box: { top: number; edge: number } | null = null
+	/** What the popout is placed against: the window, or an embedder's contained frame (taken once a scroll). */
+	let frame: FixedFrame | null = null
 	$effect(() => {
 		const y = win.scrollTop
 		const sc = win.element
@@ -52,14 +56,15 @@
 		if (range <= 0) return
 		if (!box || !untrack(() => shown)) {
 			const r = sc.getBoundingClientRect()
-			box = { top: r.top + sc.clientTop, right: window.innerWidth - (r.left + sc.clientLeft + sc.clientWidth) }
+			box = { top: r.top + sc.clientTop, edge: r.left + sc.clientLeft + sc.clientWidth }
+			frame = null
 		}
 		// Where the thumb's middle is: the bar runs the scroller's height, and the thumb is the share
 		// of the content that's in view.
 		const thumb = Math.max(MIN_THUMB, (client * client) / height)
 		place = {
 			top: box.top + (y / range) * (client - thumb) + thumb / 2,
-			right: box.right,
+			edge: box.edge,
 		}
 		let id: string | undefined
 		let i = win.indexAt(y + 1)
@@ -73,10 +78,21 @@
 		hide = setTimeout(() => (shown = false), SCROLL_POPOUT_MS)
 	})
 	$effect(() => () => clearTimeout(hide))
+
+	/**
+	 * Puts the popout beside the thumb. It's `position: fixed`, so inside an embedder's transform or
+	 * containment (a demo in a frame) it's placed against that frame: window pixels go into it.
+	 */
+	function placed(node: HTMLElement) {
+		frame ??= fixedFrameOf(node.parentElement)
+		const at = toFixedFrame(frame, { left: place.edge, top: place.top })
+		node.style.top = `${at.top}px`
+		node.style.right = `${(frame.width ?? window.innerWidth) - at.left}px`
+	}
 </script>
 
 {#if words}
-	<div class="dv-scroll-pop" class:shown aria-hidden="true" data-testid="scroll-popout" style:top="{place.top}px" style:right="{place.right}px">
+	<div class="dv-scroll-pop" class:shown aria-hidden="true" data-testid="scroll-popout" {@attach placed}>
 		{#if words.group}<span class="dv-scroll-pop-group">{words.group}</span>{/if}
 		<span class="dv-scroll-pop-at">{words.at}</span>
 	</div>

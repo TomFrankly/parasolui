@@ -14,6 +14,7 @@
 	import type { ViewModel } from '../view-model.svelte'
 	import CellEditor from './CellEditor.svelte'
 	import { refEditor } from './ref-editor'
+	import { fixedAt } from './fixed-place'
 
 	let { vm }: { vm: ViewModel } = $props()
 
@@ -56,7 +57,7 @@
 
 {#if s && f && rows.length && ownPopover}
 	{#key s}
-		<div class="dv-bulk-hang" style:left="{s.at.left}px" style:top="{s.at.top}px" style:width="{s.at.width}px" style:height="{s.at.height}px" data-testid="bulk-editor">
+		<div class="dv-bulk-hang" {@attach fixedAt(() => s!.at)} data-testid="bulk-editor">
 			<CellEditor field={f} value={start} count={rows.length} kinds={vm.kinds} {rows} oncommit={(t, m) => set(t, m)} oncancel={close} />
 		</div>
 	{/key}
