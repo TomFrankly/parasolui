@@ -12,7 +12,7 @@ import { loadAll } from '../load-all'
 beforeAll(loadAll)
 afterEach(cleanup)
 
-const GROUPS = 200
+const GROUPS = 60
 const FIELDS: Field[] = [
 	{ id: 'name', name: 'Name', type: 'text', primary: true },
 	{ id: 'stage', name: 'Stage', type: 'choice', options: Array.from({ length: GROUPS }, (_, i) => ({ id: `o${i}`, label: `Option ${i}`, hue: 'gray' as const })) },

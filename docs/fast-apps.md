@@ -117,9 +117,19 @@ The load spec holds every way of grouping (none, a choice, a multi-choice, a dat
 relation) in a table, a list and a board, each with and without a row's page open beside the view,
 to the same terms: no task past 50 ms while the rest of 100,000 rows come (40 pieces 60 ms apart,
 4x CPU), and the rest in no more than twice the time the same layout takes ungrouped. In the last
-run all 36 held, every one within 1.1x of ungrouped (2.4 to 2.6 s). Before, a multi-choice
-grouping took 50 to 65 s, a board by a number (130 columns) 19 s with tasks up to 10 s, and a list
-by a number had a task of 60 to 120 ms every part.
+run (load average 5 to 13), every one was within 1.4x of ungrouped (2.4 to 3.4 s); three had one
+task of 51 to 57 ms (a table by a number or a relation with a row's page open, a board by a
+number). Before, a multi-choice grouping took 50 to 65 s, a board by a number (130 columns) 19 s
+with tasks up to 10 s, and a list by a number had a task of 60 to 120 ms every part.
+
+The views whose parts each go over every row again (sorted and grouped, a load limit, sub-groups)
+are held instead to the same load put in at once, unpaced: no more than twice its time, and no
+task past 50 ms once the first rows show. In the last runs (load average 6 to 13), in parts against
+at once: a table grouped and sorted 1.6x to 1.7x, grouped by a multi-choice and sorted 1.9x to 2.2x,
+with Load more 1.5x to 1.6x, a list with Load more 1.2x, a board with sub-groups 1.4x to 1.6x, a
+table grouped and sub-grouped 1.5x, ungrouped 1.4x. A multi-choice grouping that's also sorted pays
+for every row's groups again each part (about 25 ms at 4x), so it sits at the ceiling, and these
+views show a task of 54 to 66 ms in about one run in two.
 
 Measured (tests/load-rows.spec.ts, production build, 4x CPU, 100,000 rows of 13 fields, 14 runs
 on a laptop busy with other work, load average 18 to over 200, so the times vary from run to run):

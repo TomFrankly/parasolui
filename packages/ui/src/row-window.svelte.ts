@@ -599,7 +599,7 @@ export class RowWindow<T extends { key: string }> {
 		// A list that sits deep in what scrolls (a board's sub-group, below others): what holds it
 		// growing or shrinking moves it, as anything above it in there does.
 		const body = this.#bodyEl
-		for (const c of el.children) if (c !== body && body && c.contains(body)) ro.observe(c)
+		for (const c of el.children ?? []) if (c !== body && body && c.contains(body)) ro.observe(c)
 		return () => {
 			el.removeEventListener('scroll', read)
 			ro.disconnect()

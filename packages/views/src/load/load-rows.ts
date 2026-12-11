@@ -234,10 +234,7 @@ export async function loadRows(into: RowSink, files: string | RowFile | (string 
 				// Twice the rows each time instead, until the rows cost PART_MS past it.
 				if (fixed >= PART_MOST_MS) size = Math.round(Math.min(MAX_PART, 2 * part.length, Math.max(part.length, (part.length * PART_MS) / Math.max(1, spent - fixed))))
 				else {
-					// Aim a part at PART_MS past what any part costs, and its rows at no less than that cost,
-					// so the parts in all cost at most twice what their rows do; never past PART_MOST_MS.
-					// Aimed by the whole part's cost instead, a part that costs more for its view than
-					// for its rows would shrink to the fewest rows, each part paying the view's cost again.
+					// Past the fixed cost, not the whole: else a costly view shrinks parts to the fewest rows.
 					const aim = Math.min(PART_MOST_MS, Math.max(fixed + PART_MS, 2 * fixed))
 					const fits = perRow > 0 ? (aim - fixed) / perRow : Infinity
 					size = Math.round(Math.min(MAX_PART, 2 * part.length, Math.max(MIN_PART, fits)))
