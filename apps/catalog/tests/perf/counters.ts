@@ -11,6 +11,8 @@
  * - attrReads   getAttribute
  * - attrWrites  attribute changes seen by a MutationObserver on the document
  * - nodes       elements and text nodes added or removed (the work a render does to the DOM)
+ * - built       every node in the subtrees added, comments (Svelte's block anchors) included: the
+ *               size of what a render builds, where `nodes` counts only each subtree's root
  * - text        text nodes whose text changed in place (a render that only updates values)
  * - frames      animation frames asked for
  * - restyled    elements whose style Chromium recalculated (UpdateLayoutTree's elementCount in a
@@ -27,18 +29,19 @@ export type Counts = {
 	attrReads: number
 	attrWrites: number
 	nodes: number
+	built: number
 	text: number
 	frames: number
 	restyled: number
 }
 
-export const COUNT_KEYS: (keyof Counts)[] = ['rects', 'styles', 'sizes', 'order', 'attrReads', 'attrWrites', 'nodes', 'text', 'frames', 'restyled']
+export const COUNT_KEYS: (keyof Counts)[] = ['rects', 'styles', 'sizes', 'order', 'attrReads', 'attrWrites', 'nodes', 'built', 'text', 'frames', 'restyled']
 
 export function installCounters() {
 	const c: Record<string, number> = {}
 	const rawFrame = window.requestAnimationFrame.bind(window)
 	const zero = () => {
-		for (const k of ['rects', 'styles', 'sizes', 'order', 'attrReads', 'attrWrites', 'nodes', 'text', 'frames']) c[k] = 0
+		for (const k of ['rects', 'styles', 'sizes', 'order', 'attrReads', 'attrWrites', 'nodes', 'built', 'text', 'frames']) c[k] = 0
 	}
 	zero()
 	const wrap = (proto: object, name: string, key: string) => {
@@ -72,10 +75,23 @@ export function installCounters() {
 		}
 	}
 	new MutationObserver((records) => {
+		const added = new Set<Node>()
 		for (const r of records) {
 			if (r.type === 'attributes') c.attrWrites++
 			else if (r.type === 'characterData') c.text++
-			else c.nodes += r.addedNodes.length + r.removedNodes.length
+			else {
+				c.nodes += r.addedNodes.length + r.removedNodes.length
+				for (const node of r.addedNodes) added.add(node)
+			}
+		}
+		// A node put into a subtree added in the same batch is counted once, with that subtree.
+		for (const root of added) {
+			let parent = root.parentNode
+			while (parent && !added.has(parent)) parent = parent.parentNode
+			if (parent) continue
+			const walker = document.createTreeWalker(root, NodeFilter.SHOW_ALL)
+			do c.built++
+			while (walker.nextNode())
 		}
 	}).observe(document, { subtree: true, childList: true, attributes: true, characterData: true })
 	;(window as unknown as { __counts: unknown }).__counts = {
