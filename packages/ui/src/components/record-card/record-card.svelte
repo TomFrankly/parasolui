@@ -160,11 +160,21 @@
 		border-color: color-mix(in oklab, var(--primary) 70%, var(--border));
 		background: color-mix(in oklab, var(--primary) var(--parasol-opened-mix, 5%), var(--card, var(--background)));
 	}
-	/* Selected: a tint and the primary ring, so it can't be mistaken for the open card (a border only). */
+	/* Selected: a tint and the primary ring, so it can't be mistaken for the open card (a border only).
+	   The ring's second pixel is inside the card, over its cover: a shadow outside it was cut off
+	   wherever a list scrolled the card flush against its edge, so one side drew thinner. */
 	.parasol-record-card[data-selected] {
 		border-color: var(--primary);
-		box-shadow: 0 0 0 1px var(--primary);
 		background: color-mix(in oklab, var(--primary) var(--parasol-selected-mix, 9%), var(--card, var(--background)));
+	}
+	.parasol-record-card[data-selected]::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+		border-radius: calc(var(--parasol-radius-part-rem-0-625) - 1px);
+		box-shadow: inset 0 0 0 1px var(--primary);
+		pointer-events: none;
 	}
 	/* focus-ok: a field typed in a selected card (its title, renamed in place) shows no ring of its
 	   own; the card's ring already marks where the focus is, and a second one nested in it read as two. */

@@ -26,10 +26,34 @@ const look = (page: Page, row: string) =>
  * a few points along it, the sum of how near each pixel is to the ring's color. A side drawn a pixel
  * thicker or thinner (or blurred over two) sums differently.
  */
-async function ringSides(page: Page, row: string) {
+async function ringSides(page: Page, row: string, flush = false) {
 	const el = card(page, row)
-	await el.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }))
-	await el.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+	// In the middle of the list, or scrolled flush against its top edge (as a reveal can leave it).
+	// Scrolled again until it stays put: a view re-anchors its rows as the side peek opens and closes.
+	const placed = await el.evaluate(async (e, flush) => {
+		let list = e.parentElement!
+		while (getComputedStyle(list).overflowY === 'visible') list = list.parentElement!
+		const offset = () => e.getBoundingClientRect().top - list.getBoundingClientRect().top
+		for (let tries = 0; tries < 10; tries++) {
+			e.scrollIntoView({ block: 'center', behavior: 'instant' })
+			if (flush) list.scrollTo({ top: list.scrollTop + offset(), behavior: 'instant' })
+			let last = ''
+			for (let still = 0; still < 3; ) {
+				await new Promise(requestAnimationFrame)
+				const r = JSON.stringify(e.getBoundingClientRect())
+				still = r === last ? still + 1 : 0
+				last = r
+			}
+			const top = offset()
+			const bottom = list.getBoundingClientRect().bottom - e.getBoundingClientRect().bottom
+			// A list that doesn't scroll (a short board column) has no flush place: the middle one stands.
+			if (flush && list.scrollHeight <= list.clientHeight) return top >= 2 && bottom >= 2
+			// Within a pixel: scrollTop is whole device pixels, the card's top often isn't.
+			if (flush ? Math.abs(top) <= 1 : top >= 2 && bottom >= 2) return true
+		}
+		return false
+	}, flush)
+	expect(placed, flush ? 'the card is flush with the list top' : 'the card is in the list, clear of its edges').toBe(true)
 	const box = (await el.boundingBox())!
 	const ring = await el.evaluate((e) => getComputedStyle(e).borderTopColor)
 	const pad = 6
@@ -119,6 +143,7 @@ for (const scale of [1, 2]) {
 					await page.setViewportSize({ width, height: 800 })
 					await page.waitForTimeout(100)
 					even(await ringSides(page, row), `${width}px wide, peek open`)
+					even(await ringSides(page, row, true), `${width}px wide, peek open, flush with the list's top`)
 				}
 				await page.getByTestId('page-title').blur()
 				await page.keyboard.press('Escape')
@@ -127,6 +152,7 @@ for (const scale of [1, 2]) {
 					await page.setViewportSize({ width, height: 800 })
 					await page.waitForTimeout(100)
 					even(await ringSides(page, row), `${width}px wide, peek closed`)
+					even(await ringSides(page, row, true), `${width}px wide, peek closed, flush with the list's top`)
 				}
 			})
 		}
