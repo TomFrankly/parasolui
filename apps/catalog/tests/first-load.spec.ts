@@ -7,6 +7,8 @@
  * quiet. Budgets: FIRST_LOAD in perf/budgets.ts, one set per dataset. The theme picker (behind the
  * sidebar's Theme, imported through the `@parasolui/ui/theme-picker` barrel) must load after the
  * first rows, never with them: a lock on its leaving the first load, whatever the JS budget allows.
+ * What it shares with the view's later parts (Switch, Badge, SettingRow) stays in the first load,
+ * never fetched as files of their own, so the later parts don't wait for more files than they did.
  *
  * The data is BENCH_DATA_URL's folder (relative to the repo), or apps/bench/fixture when it's unset,
  * as in CI. A dataset is known by its manifest's `version`; one without budgets is measured and
@@ -34,6 +36,8 @@ const isJs = (path: string) => path.endsWith('.js')
 const isCss = (path: string) => path.endsWith('.css')
 /** The theme picker's chunk (ThemeMenu loads it once the rows have drawn). */
 const THEME_PICKER = /\/assets\/theme-picker-[\w-]+\.js$/
+/** What the picker shares with the view's later parts, kept in the first load (theme-picker/picker-code): never a file of its own. */
+const KEPT = /\/assets\/(switch|badge|SettingRow)-[\w-]+\.(js|css)$/
 /** Data is the JSON in the folder the app fetched its manifest from, on whatever host. */
 const dataIn = (manifest: string) => {
 	const folder = manifest.slice(0, manifest.lastIndexOf('/') + 1)
@@ -97,6 +101,8 @@ type Run = {
 	manifest: string
 	/** When the theme picker's chunk was asked for (ms; 0: never, by the time the page settled). */
 	themePicker: number
+	/** Files of what must stay in the first load (KEPT) that were fetched on their own. */
+	keptApart: string[]
 }
 
 async function visit(browser: Browser, url: string, slow: boolean): Promise<Run> {
@@ -122,10 +128,12 @@ async function visit(browser: Browser, url: string, slow: boolean): Promise<Run>
 		const entries = sized(await resources(page))
 		const manifest = entries.find((e) => new URL(e.name).pathname.endsWith('/manifest.json'))?.name ?? ''
 		const themePicker = await page.evaluate((source) => performance.getEntriesByType('resource').find((e) => new RegExp(source).test(new URL(e.name).pathname))?.startTime ?? 0, THEME_PICKER.source)
+		const keptApart = entries.map((e) => new URL(e.name).pathname).filter((path) => KEPT.test(path))
 		return {
 			ready: ready as Record<Later, number>,
 			manifest,
 			themePicker,
+			keptApart,
 			firstRows: at.firstRows,
 			keyAnswered: at.keyAnswered,
 			keyDelay: at.keyAnswered - at.keySent,
@@ -211,6 +219,7 @@ test.describe('the bench’s first load', () => {
 		for (const r of runs) {
 			expect(r.themePicker, 'the theme picker’s chunk loads by the time the page settles').toBeGreaterThan(0)
 			expect(r.themePicker, 'the theme picker’s chunk is asked for after the first rows, not with them').toBeGreaterThan(r.firstRows)
+			expect(r.keptApart, 'Switch, Badge and SettingRow stay in the first load, not files the later parts wait for').toEqual([])
 		}
 		if (!budget) {
 			test.info().annotations.push({ type: 'no budget', description: `no FIRST_LOAD budget for dataset “${dataset}”; measured only` })

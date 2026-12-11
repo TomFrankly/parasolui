@@ -11,6 +11,7 @@
  * typing end where they would (`?others` adds a control and a second menu to press).
  */
 import { expect, test, type Page, type Route } from '@playwright/test'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { REPO, buildApp, removeBuild, serve } from './perf/first-load'
 
@@ -74,6 +75,22 @@ test('the page’s first load has none of the picker; it’s fetched on its own 
 	const { loaded, fetchedAt } = await at()
 	expect(loaded).toBeGreaterThan(0)
 	expect(fetchedAt).toBeGreaterThan(loaded)
+})
+
+test('Switch, Badge and SettingRow, which the picker shares with what an app loads next, stay in the first load', async () => {
+	const assets = join(dist, 'assets')
+	const html = readFileSync(join(dist, 'theme.html'), 'utf8')
+	const entry = /assets\/([\w-]+\.js)/.exec(html)![1]
+	const js = readdirSync(assets).filter((f) => f.endsWith('.js'))
+	expect(js.filter((f) => /^(switch|badge|SettingRow)-/.test(f))).toEqual([])
+	// Each one's own markup, as the minified build has it: in the entry, and in no chunk loaded later.
+	const marks = ['"data-slot":"switch"', '"data-slot":"badge"', 'parasol-setting-label']
+	const has = (f: string) => {
+		const text = readFileSync(join(assets, f), 'utf8')
+		return marks.filter((mark) => text.includes(mark))
+	}
+	expect(has(entry), `in the entry, ${entry}`).toEqual(marks)
+	for (const f of js.filter((f) => f !== entry)) expect(has(f), `in ${f}`).toEqual([])
 })
 
 test('with the first content held, nothing is fetched until the button is wanted', async ({ page }) => {
