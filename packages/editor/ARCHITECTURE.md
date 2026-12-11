@@ -11,36 +11,42 @@ behavior covered by a test, and no part that has to know about every other part.
 ```
 src/
   core/         the editor machine: extensions, schema building, keymap merging, commands, services
-  model/        pure helpers over ProseMirror nodes: blocks, containers, flat lists, ids, normalizing
+  model/        helpers over ProseMirror nodes: blocks, containers, flat lists, ids, normalizing, saved JSON
   extensions/   one folder per feature: its nodes and marks, commands, keys, input rules, plugins, views
-  ui/           Svelte and DOM: PageEditor, PagePreview, the menus and bars, the image and mention views
-  presets/      lists of extensions: `page` (the document), `page-editor` (page + ui views), later `field`, `docs`, …
-  markdown/     Markdown in and out, run by the extensions' rules; rules for nodes still to come (nodes/)
-  compat/       the old subpath modules (`/schema`, `/markdown-paste`, `/media`), re-exported over the new code
+  markdown/     Markdown in and out, run by the extensions' rules; the rules for some nodes (nodes/)
+  presets/      lists of extensions: `page` (the document), `page-editor` (page + ui views)
+  ui/           Svelte and DOM: PageEditor, PagePreview, the menus and bars, the node views that use the kit
+  compat/       the older subpath modules (`/schema`, `/markdown-paste`, `/media`), over the code above
+  import/       Markdown, HTML and Word files read into a page (`/import`)
+  source/       a page's Markdown as text to edit, on CodeMirror (`/source`)
   testing/      the test harness (doc builders, keys, paste) shared by every test
-  behaviour/    the behaviour spec: tests that cross extensions
+  behaviour/    the behavior spec: tests that cross extensions
   bench/        the long-page benchmark: pages of any size, and the steps it times
   index.ts      the public API
 ```
 
 `model/`, `core/`, `markdown/` and `presets/page.ts` load in Node with no DOM, so a server can
-build the schema and read or write Markdown (`compat/node.test.ts` checks this).
+build the schema and read or write Markdown (`compat/node.test.ts` loads every one of their modules
+there).
 
-What may import what:
+What may import what (`core/imports.test.ts` checks each, on every file but the tests):
 
-- `model/` imports only ProseMirror. No DOM, no Svelte.
-- `core/` imports `model/` and ProseMirror.
-- `extensions/*` import `core/`, `model/` and ProseMirror. An extension may import another
-  extension's **exported commands or helpers** through that extension's `index.ts` (lists are used
-  by headings and quotes), never its internals. Its Markdown rules (`markdown.ts`) may import
-  `markdown/syntax.ts`, the pure string helpers (and so may the link mark, for `keptHref`).
-- `markdown/` imports `core/`, `model/` and ProseMirror, never an extension: it gets every rule from the schema.
-- `ui/` imports anything; nothing but `ui/` and `presets/` imports Svelte or `@parasolui/ui`.
-- Nothing outside `compat/` and `index.ts` imports `presets/` or `compat/`.
-- `core/imports.test.ts` checks these rules.
-- Nothing imports a module-level `schema`. Code reads node and mark types from `state.schema`
-  (or the `EditorContext`), so an extension works in any preset that includes what it needs.
-  A test enforces this.
+- `model/` imports only ProseMirror.
+- `core/` imports only ProseMirror and `model/` (and `@parasolui/tree`'s types, which are erased).
+- `markdown/` imports only ProseMirror, `core/` and `model/`, never an extension: it gets every
+  rule from the schema. The rules for a node an extension adds (tables, toggles, callouts,
+  footnotes, directives, HTML comments) live in `markdown/nodes/`, so the `/markdown` entry has them
+  with no editor code.
+- `extensions/*` import ProseMirror, the package's own dependencies, `core/`, `model/` and
+  `markdown/`'s modules (their rules in `markdown/nodes/`, the helpers in `syntax.ts`, `parse.ts`,
+  `attributes.ts`), never `markdown/index.ts`, the entry.
+- Code reaches an extension only through its `index.ts`, which exports what others may use (lists
+  are used by headings and quotes), never its internals. An extension's own files import each other.
+- No code in `model/`, `core/`, `markdown/` or `extensions/` imports `presets/` or `compat/`, so
+  none of it reads a module-level `schema`: it reads node and mark types from `state.schema` (or
+  the `EditorContext`), and an extension works in any preset that includes what it needs. `ui/`
+  and `testing/` use the presets.
+- Only `ui/`, `presets/` and `source/` (and `index.ts`) import Svelte or `@parasolui/ui`.
 
 ## Extensions
 
@@ -50,9 +56,13 @@ An extension is a plain object. Every field is optional.
 interface Extension {
   name: string                       // 'list', 'heading', 'clipboard'
   requires?: string[]                // other extensions it needs ('paragraph')
+  replaces?: string[]                // extensions it stands in for, left out wherever they come (core/replaces.ts)
   nodes?: Record<string, NodeSpec>   // added to the schema in preset order
   marks?: Record<string, MarkSpec>
-  // Everything below gets the EditorContext: { schema, options, services, commands }
+  blockAttrs?: Record<string, AttributeSpec>              // added to every node in the `block` group
+  // The hooks with ctx get the EditorContext: { schema, options, services, commands }
+  doc?(ctx): Node | null | undefined                      // the document to open with (a collaborative copy)
+  remote?(tr): boolean                                    // a change from somewhere else (a collaborator's)
   keys?(ctx): Record<string, KeyBinding | KeyBinding[]>   // KeyBinding = { run: Command | 'command.name', priority?: number }
   inputRules?(ctx): Array<InputRule | { rule: InputRule; priority: number }>
   plugins?(ctx): Array<Plugin | { plugin: Plugin; priority: number }>
@@ -61,13 +71,13 @@ interface Extension {
   slashItems?(ctx): SlashItem[]                           // with group, icon and keys
   barItems?(ctx): BarItem[]                               // the selection (format) bar
   paste?(ctx): PasteHandler[]                             // each becomes a plugin at its priority
-  ui?: Component[]                                        // rendered beside the editor by PageEditor
+  ui?: UIComponent[]                                      // rendered beside the editor by PageEditor
   markdown?: MarkdownRules                                // read and written by markdown/, see Markdown
-  blockAttrs?: Record<string, AttributeSpec>              // added to every node in the `block` group
 }
 ```
 
-The types are in `core/extension.ts`. `buildEditor(extensions, options)` (core/create.ts) builds
+The types, with what each field does, are in `core/extension.ts` (`architecture.test.ts` checks
+that this list names the same fields). `buildEditor(extensions, options)` (core/create.ts) builds
 the schema (cached, so the same list gives the same schema instance), runs each hook with the
 context, merges the keys and orders the plugins; `mountEditor` makes the view. The page editor's
 `createEditor(mount, options)` (presets/page-editor.ts) is `mountEditor` with
@@ -80,9 +90,10 @@ lives in a prop-less `editor-runtime` plugin, read with `servicesOf(state)`, `co
 ### Keys are merged, not stacked
 
 Every extension adds its own bindings. For each key, core chains the commands from all
-extensions in priority order (highest first; default 0), so Enter is one chain built from the
-picture, list, heading, quote and code extensions instead of one file that knows them all. The
-base keymap runs last. A binding's priority says why it's where it is, in a comment.
+extensions in priority order (highest first; default 0; equal priorities keep the preset's order),
+so Enter is one chain built from the page, media, table, paragraph, list, nest, toggle, callout,
+heading, quote and code extensions instead of one file that knows them all. ProseMirror's base
+keymap runs last. A binding's priority says why it's where it is, in a comment.
 
 Priority bands (use these, don't invent new numbers without a reason):
 
@@ -96,27 +107,9 @@ Priority bands (use these, don't invent new numbers without a reason):
 | 0 | defaults |
 | -100 | fallbacks (`splitBlock`, base keymap) |
 
-The page preset's chains (highest first; `base` is ProseMirror's baseKeymap):
-
-| Key | Chain |
-|---|---|
-| Enter | page: open a selected page block 110, footnotes: go to a selected reference's note 105 (only with PageEditor's `footnotes`), media: paragraph after a selected node 100, table: the cell below (a new row under the last) 100, paragraph: insert above 60 (at the block's depth), list: split, row above or exit 50, nest: an empty nested line out a level 50, toggle: a summary's text into its toggle (at its start, a line above) 50, toggle: an empty last line in a toggle out of it 50, callout: an empty last line in a callout out of it 50, heading 10, quote 10, code: newline 10, paragraph: `splitKeepingDepth` (a new line at the end of a nested block keeps its depth) -100, base |
-| Mod-Enter | page: open a selected page block 110, code: exit 100, media 100, table: leave for the line under it 100, list: check a to-do 50, toggle: open or close the toggle the caret is in, from its summary or its blocks (closing from inside puts the caret at the summary's end; no undo step) 50 |
-| Shift-Enter | code: exit 100, hard-break 0 |
-| Backspace | history: undo the input rule just applied 1000, toggle-headings: a toggle heading back to its heading from its title's start 55 (only with PageEditor's `toggleHeadings`), table: nothing at a cell's start 100, quote: join the block after a quote 60, list: to text at the same depth 50, list: join (an empty nested row) 50, toggle: unwrap from the summary's start 50, toggle: the line after a closed toggle into its summary 50, heading: unset 10, quote: leave from the first line 10, code: unset 10, callout: unwrap from its first line's start 10, nest: the start of a nested line out a level 5, page-title: an empty first paragraph to the title 0, base |
-| ArrowUp | table: along the column, into a table from the line below it 100, cursors: a selected block to the block above 100, toggle: over a closed toggle's blocks 50, page-title: the first line to the title 0, base |
-| ArrowDown | table: along the column, into a table from the line above it 100, cursors: a selected block to the block below 100, toggle: over a closed toggle's blocks 50 |
-| ArrowLeft / ArrowRight | toggle: over a closed toggle's blocks 50 |
-| Delete (and Mod-, Ctrl-d, Alt- on a Mac) | table: nothing at a cell's end (Delete only) 100, toggle: at the end of a summary, the next block's text into it (open: its first block; closed or empty: the block under it, which stays closed) 50, base |
-| Mod-Backspace, Shift-Backspace (and Ctrl-h, Alt- on a Mac) | toggle: the line after a closed toggle into its summary 50, base |
-| Home / End (and with Shift) | cursors: the caret's block's start or end, on a Mac only (a Mac browser scrolls instead) 0 |
-| Tab / Shift-Tab | table: the next or previous cell (Tab in the last adds a row) 100, list: indent or outdent (one row or a selection of rows) 50, list: swallow 50, nest: indent or outdent any other block (or a selection of blocks; a quote from its first line) 50, nest: swallow in a nested block 50, quote: swallow 50, callout: swallow 50 |
-| Mod-Alt-0…9 | paragraph 0, heading 1–3, list 4–6, toggle 7, code 8, page: the caret's line as a page (an empty line, a new page) 9 (Notion's) |
-| Mod-Alt-t | toggle: open every toggle, or close them all when all are open (no undo step) 0 |
-| Mod-Shift-8 / Mod-Alt-8 | footnotes (Bifocal's keys; ⌘⌥F is the app's Full Screen): insert a footnote / go between a reference and its note 10 (only with `footnotes`; ahead of the bulleted list's ⌘⇧8, and of the code block's ⌘⌥8, which still runs where the caret isn't at a footnote) |
-| Mod-Shift-h | color: the last color picked again 0 |
-| Mod-Shift-s, Mod-Shift-x | marks: strikethrough 0 |
-| Mod-a | block-select: every block, a third press 10, block-commands: the block's text, then the page 0 |
+`presets/page.test.ts` lists the page preset's chains (Enter, Backspace, Tab, the arrows and the
+rest) with why each binding sits where it does, and the bindings PageEditor's options add
+(footnotes, toggle headings, find), so a change to a chain is a deliberate one.
 
 With blocks selected, block-select's plugin (410) takes Tab, Shift-Tab, Mod-d, Mod-a, Mod-Shift-↑ ↓
 and Mod-Alt-0…8 for all of them (7 only where the schema has toggles), and Mod-Enter for the selected
@@ -135,54 +128,15 @@ first key, Link's ⌘K, Color's ⌘⇧H) and the grip's ⌘/. The `/` menu shows
 List commands work on a row's container (any container, model/blocks.ts) through `rowContext` (list/rows.ts),
 so lists in a quote indent, number and turn to text as they do outside.
 
-Plugins use the same bands for their order (stable: equal priorities keep preset order). The page
-preset's:
-
-| Priority | Plugin |
-|---|---|
-| ∞ | editor-runtime (no props) |
-| 1010 | hemingway: Hemingway mode's refused keys, clicks and deletes (inert until `setHemingway`), before anything at 1000 |
-| 1000 | page: notes a paste or drop; caret-first; soft-keyboard (Enter and Backspace from keyboards that send no key); paste: Mod+Shift+V key, start (trace, undo step, plain paste) |
-| 990 | media double-click, page block click, mention click, link click, footnotes: a reference's click and a note's number (only with `footnotes`) |
-| 980 / 975 / 970 | paste: into code, into a table's cells (`table:cells`), the editor's own type |
-| 960 / 955 / 950 | paste: external HTML, app lists (`html-lists`), images |
-| 941 / 940 | media: pending uploads, file drops |
-| 510 | paste: the Paste as menu after a pasted address (its arrows, Enter, Escape) |
-| 500 | menus; emoji: the `:` list's keys (only with PageEditor's `emoji`) |
-| 450 | block-handles (only with `blockMenu`) |
-| 445 | columns: the resize handle between two columns (a view only) |
-| 440 | table: the row and column grips; the sideways scroll to the caret (views only) |
-| 440 | table-tools: dragging a row or column by its grip, the + strips on a table's edges (views only; only with PageEditor's `tableTools`) |
-| 410 | block-select (keys and Shift+clicks while blocks are selected; Escape selects the caret's block) |
-| 400 | box-select |
-| 300 | clipboard |
-| 295 | table: a table in plain text (`table:text-table`: tabs, lined-up columns, pipe rows) |
-| 290 / 280 | paste: Markdown, fit |
-| 200 | mention smart space |
-| 150 | input rules |
-| 105 | link: ⌘K opens the format bar's link field over selected text or a link (`onlinkfield`) and stops the key there (an app's window ⌘K doesn't see it); a bare caret lets it go on to the app |
-| 100 | the merged keymap |
-| 90 | table: prosemirror-tables' `tableEditing` (cell selection, Left and Right across cells, fixing tables) |
-| 50 | list (ordinals, markers) |
-| 40 | insert-line |
-| 36 | footnotes: the numbers in reading order (node decorations, rebuilt only when a change touches a footnote) and the relabelling that follows them (`appendTransaction`, same undo step) |
-| 35 | toggle: which toggles are open (node decorations, mapped through changes; never the document) |
-| 30 | find: the matches and the current one (`extensions/find`, only with PageEditor's `find`) |
-| 30 | link: the text the link field will link, held while the field has focus (`extensions/link/hold.ts`); placeholder; atom-selection (`in-selection` on atoms inside a text selection) |
-| 26 | nest (nested blocks drawn in; a depth kept through a change of type) |
-| 25 | color (block color decorations) |
-| 22 | marks: a stored code mark dropped once the caret is away from code (`extensions/marks/stored-code.ts`), then format mode (`extensions/marks/sticky.ts`) |
-| 20 / 10 | drop cursor, gap cursor |
-| 0 | history: steps (closes undo steps, `extensions/history/steps.ts`), then prosemirror-history |
-| -1 | box-select: undo and redo put the box selection back (`extensions/box-select/undo.ts`) |
-| -100 | scroll: block-step caret scroll (`handleScrollToSelection`, `extensions/scroll`), then the reveal mark (`extensions/scroll/reveal.ts`) |
-| -200 | word-count: reports the word count after a change (`extensions/word-count`, only with PageEditor's `onwords`) |
-| -800 | page: blocks and the tree kept in step (appendTransaction for copies, then reports in its view; extensions/page/sync.ts) |
-| -900 | normalize (appendTransaction: model/normalize.ts) |
-| -950 | block-ids (appendTransaction: model/ids.ts) |
-| -1000 | paste: `prosemirror` (notes in the trace that no handler took it), section |
-
-`presets/page.test.ts` pins both tables, so a change to either is a deliberate one.
+Plugins use the same bands for their order (stable: equal priorities keep the preset's order). In
+the page preset, highest first: the runtime; Hemingway mode, then what must see an event before
+anything else (the start of a paste, keyboards that send no key); clicks on media, page blocks,
+mentions and links; the paste pipeline; the menus; the grip and the column and table handles;
+block selection, then box selection; the clipboard and the last paste handlers; input rules; the
+merged keymap; decorations (list markers, toggles, code, links, nesting, colors, marks, cursors);
+history; scrolling; and last what settles or reads a finished change (the page blocks and the
+tree, normalizing, block ids, the shown section, screen-reader announcements). `presets/page.test.ts`
+lists every plugin with its priority and why, and the ones PageEditor's options add.
 
 ### Dragging blocks
 
@@ -260,7 +214,7 @@ What an app can add without forking:
 
   A block attribute (`blockAttrs`) stays through Turn into, the ⌘⌥ digit keys, the `/` menu's
   Text and headings and Backspace that makes a heading or code block text again
-  (`keptBlockAttrs`, `setBlockKeeping` in model/blocks.ts), as a block's colour and depth do.
+  (`keptBlockAttrs`, `setBlockKeeping` in model/blocks.ts), as a block's color and depth do.
 - **Slash and bar items without an extension**: `setHostSlashItems(items)` and
   `setHostBarItems(items)` add rows after the extensions' own. A `SlashItem` has `group`
   ("Basic", "Media"), `icon` (`lucide:heading-1`) and `keys`; a `BarItem` has `mark` or `run`,
@@ -434,10 +388,13 @@ type MarkdownRules = {
   `:::column` … `:::` per column (`:::column{width=0.67}` when the columns aren't even: its share
   of the row), then `::::`. A column's blocks read as a page's; text between the columns becomes a
   column of its own; a code fence's colons are code.
-- **Block priorities** (higher first): code fence 100, host directives 90, columns 85, divider 80, heading 70,
-  toggle 60, callout 55, quote 50, picture line 40, page block 35 (`[Title](page:<id>)` alone on a
-  line), footnote 30, table 20, list 10. Inline rules
-  at `[`: footnote reference 20, mention 10, link 0.
+- **Block priorities** (higher first), with every option on: `code` 100 (a fence), `database` 95
+  (an inline database's `::database` line, before the directives), `directive` 90, `html-comment` 90,
+  `columns` 85, `divider` 80, `heading` 70, `toggle` 60, `toggle-end` 60 (a stray `</details>` ends
+  the paragraph above it), `callout` 55, `quote` 50, `media` 40 (a picture or clip alone on its line),
+  `page` 35 (`[Title](page:<id>)` alone on a line), `footnote` 30, `table` 20, `list` 10. Inline
+  rules at `[`: `footnote-ref` 20, `mention` 10, `link` 0. `architecture.test.ts` checks these
+  lists against the merged rules.
 - **Tables**: GFM pipe tables with each column's alignment (`markdown/nodes/table.ts`, the
   table extension's `markdown`). A cell's paragraphs are written as one line joined by `<br>`; a
   table without a header row is written with an empty one, which reads back as none.
@@ -448,9 +405,10 @@ type MarkdownRules = {
 - **Callouts**: GitHub's alerts, `> [!TIP]` alone on a quote's first line, then the
   callout's blocks quoted; the kind reads in any case and is written upper case. The callout
   extension sets `calloutMarkdown` as its `markdown`.
-- **Nodes still to come**: `markdown/nodes/` has the rules for footnotes (definitions last), for
-  that extension to set as its `markdown`. The tests run them on test-only nodes
-  (`testing/markdown-nodes.ts`), with a docs host's directives as the example.
+- **Footnotes, directives, HTML comments**: their rules are in `markdown/nodes/` too (footnote
+  definitions go last), set by the footnote, directive and HTML comment extensions as their
+  `markdown`. `testing/markdown-nodes.ts` adds a docs host's directives, written the way a docs
+  app writes its own.
 - **Not written**: block ids (Markdown never holds them). A block the editor can't show
   (`unsupported_block`) is written as its text, a paragraph per block inside it (a table's rows),
   escaped; Markdown is a reading copy of it and only the saved JSON keeps the block itself.
@@ -549,7 +507,8 @@ that ends the same way wins).
   line's start before the space comes, so the quote rule takes `“ ` as well as `" `; a `"` anywhere
   else is only ever a curly quote. Backspace right after either gives back `“ ` or `> `.
 - Tests: `behaviour/input-rules.test.ts`, with every rule listed once in `EVERY_RULE` for its
-  Backspace and undo step; a new rule gets a row there.
+  Backspace and undo step; a new rule gets a row there (a test types every row and fails on a
+  rule of the page editor's that none of them fires).
 
 ## Composition and touch
 
@@ -615,13 +574,19 @@ caret's block, at its depth; not inside a table) or by a paste.
   sight); the header row is muted; selected cells take the selection tint.
 - **Saved JSON**: a cell holding text (an older `inline*` cell) is read with its
   text in a paragraph (model/migrate.ts).
+- **Table tools** (`extensions/table-tools`, off by default, PageEditor's `tableTools`): drag a row
+  or column by its grip to move it, the + strips on the right and bottom edges add a column or a
+  row, and the row and column menus gain Move up / down, Move left / right and Sort A → Z / Z → A
+  (a one-time sort of the rows). Moving and sorting do nothing in a table with merged cells.
 - **Left out**: column widths (`colwidth` is kept, not drawn), a header column, merging cells from
-  the UI (spans read, write and draw), dragging rows and columns, sorting.
+  the UI (spans read, write and draw).
 
 ## Callouts
 
 `extensions/callout`: a `callout` block (`block+`, `container: true`,
-no head, `kind`: note, tip, important, warning or caution, GitHub's alerts; `<div data-callout>`).
+no head, `kind`: none or note, tip, important, warning or caution, GitHub's alerts; `icon`: an icon
+value or none; `<div data-callout>`). A plain callout is just the box; the block menu turns on its
+icon and its kind.
 The page preset's nodes run `… toggle, toggle_summary, callout, table …`.
 
 - **The head** (view.ts): the kind's icon and name above the blocks, out of the text. How it
@@ -635,9 +600,10 @@ The page preset's nodes run `… toggle, toggle_summary, callout, table …`.
 - **Keys**: Enter on an empty last line (not the only one) leaves it; Backspace at the start of
   its first line unwraps it (its blocks take its place at its depth, as Notion turns a callout to
   text); Tab and Shift+Tab stay in the editor, as in a quote.
-- **Look** (editor-doc.css): a box tinted in its kind's categorical hue (`--parasol-hue-<hue>-tint`,
-  its border and name `-text`): Note blue, Tip green, Important purple, Warning yellow, Caution red,
-  so each theme draws its own.
+- **Look** (editor-doc.css): a box in the theme's `--border`. A kind's icon and name take its
+  categorical hue's `-text` (Note blue, Tip green, Important purple, Warning yellow, Caution red),
+  so each theme draws its own. A block background color (the block menu's Color) tints the box and
+  draws its border in the same hue.
 - Not yet: Turn into (the block menu) has no Callout row.
 
 ## Toggles
@@ -645,20 +611,20 @@ The page preset's nodes run `… toggle, toggle_summary, callout, table …`.
 `extensions/toggle`: a `toggle` block (`toggle_summary block*`,
 `container: true`, `<details>`) whose head is its `toggle_summary` (inline only, no group,
 `inputRules: false`, `<summary>`). The page preset's nodes run `… column_list, column, toggle,
-toggle_summary, hard_break …`.
+toggle_summary, callout …`.
 
 - **Open or closed is the editor's, not the page's** (state.ts): a plugin's node decorations,
   mapped through every change. A page opens with its toggles closed; a toggle made here opens (Turn
   into, ⌘⌥7, `/`, a paste, an undo that brings one back); a moved or retyped one keeps its state (by
   block id, else its place, else the same node put back); one opens whenever the caret goes into
   its blocks. Opening and closing (`toggle.flip`, `toggle.all`, the chevron) are never edits or
-  undo steps. `revealAt(state, tr, pos)` opens what hides a position, for find when the editor gets
-  one.
+  undo steps. `revealAt(state, tr, pos)` opens what hides a position; nothing calls it yet (find
+  scrolls to a match but doesn't open a closed toggle around it).
 - **The chevron** (view.ts): a button in the gutter as tall as the summary's first line,
   `aria-expanded`, labeled Open or Close, out of the tab order (⌘↵ in the summary is the
   keyboard's way); `options.toggleChevron` dresses it (PageEditor's tooltip). An open toggle with
   nothing inside says so, and a click there starts its first block.
-- **Keys**: see the key table. Enter in a summary moves the text after the caret into the first
+- **Keys** (the chains are in `presets/page.test.ts`): Enter in a summary moves the text after the caret into the first
   line inside (and opens it); Enter on an empty last line inside leaves the toggle; Backspace at
   the summary's start unwraps it (the blocks nested under the line), and anywhere else in it just
   deletes a character; Backspace on the line after a closed toggle joins it into the summary; the
@@ -678,7 +644,7 @@ toggle_summary, hard_break …`.
   list row is its summary with its blocks nested under it; to a quote, all of it in the quote.
   `turnIntoFor(schema)` leaves Toggle out of a schema without toggles.
 
-
+## Sub-pages
 
 A sub-page is a `page` block (extensions/page): `{ page, title }`, where `page` is a node
 id in the app's tree (`@parasolui/tree`) and `title` only a copy for Markdown and plain text. The tree
@@ -700,7 +666,9 @@ and `options.page` (the page it edits; PageEditor's `id` when it's given `servic
 
 ## Model
 
-`model/` holds the ideas every feature shares, as pure functions with their own tests:
+`model/` holds the ideas every feature shares. Most are pure functions of nodes; `insert.ts`
+dispatches on a view. `flat.ts`, `ids.ts`, `normalize.ts`, `read.ts` and `migrate.ts` have tests of
+their own; the rest are tested through the extensions and `behaviour/` that use them:
 
 - `blocks.ts`: what a block is and where it is. A **container** holds blocks: the
   document, and any node whose spec says `container: true` (a quote, a column, a toggle, a
@@ -718,10 +686,13 @@ and `options.page` (the page it edits; PageEditor's `id` when it's given `servic
   `blockSet(doc, positions)` (one container's indices) and `blockRange($from, $to)` (the
   innermost container holding both ends, first and last index). `deleteBlockRanges` keeps one
   empty paragraph in a container emptied by a delete. All block code goes through these, never
-  `doc.forEach`, `$from.node(1)` or `$pos.index(0)`, so moving, Tab, depth, ordinals, selection,
+  `doc.forEach`, `$from.node(1)`, `$pos.index(0)`, `$pos.before(1)` or `$pos.after(1)`, so moving, Tab, depth, ordinals, selection,
   the grip, the block menu, paste and inserts behave in a quote (and any later container) as
   on the page; `behaviour/containers.test.ts` runs the same operations on the page, in a quote
-  and in a test-only container node. Sections (extensions/section) stay the page's top level.
+  and in a test-only container node. What is the page's own top level on purpose (sections and
+  headings, footnote order, Hemingway mode's anchor, a page title, a Word file's blocks) says so
+  with a `// top-level-ok: <reason>` comment on the line or the one above, and
+  `architecture.test.ts` fails on such a read outside `model/` without one.
   Where each child of a node starts is kept per node (the **block index**): nodes never
   change, so a node's index is made once, the first time something asks, and `posOf`, `blockPos`
   and `childIndexAt` (a binary search) read it instead of counting the blocks before.
@@ -828,14 +799,19 @@ What's left is mostly the browser laying a long page out again after a block is 
 
 ## Files
 
-- One job per file. Aim for under 300 lines; past 400, split it.
+- One job per file. Aim for under 300 lines; past 400, split it. `ui/PageEditor.svelte` is the one
+  file over: it wires every option, service and extension into one editor, and splitting it is
+  work of its own.
 - An extension folder looks like this, keeping only the files it needs:
   `index.ts` (the Extension object and the folder's exports), `schema.ts`, `commands.ts`,
   `rules.ts` (input rules), `plugin.ts`, `view.ts` (NodeViews), `*.test.ts`. A bigger feature
   splits by job instead (box-select: `state.ts`, `box-select.ts`, `draw.ts`).
-- Other code reaches an extension only through its `index.ts`.
-- Each file starts with a short comment: what it does and, if ported, where from
+- Other code reaches an extension only through its `index.ts` (see Layers).
+- Each file, tests too, starts with a short comment: what it does and, if ported, where from
   (Bifocal, for example) with the source file.
+- `architecture.test.ts` checks the length (source files, not tests) and the opening comment,
+  with the block-access rule (Model), the src/ tree (Layers), the Extension fields, the Markdown
+  priorities and the subpaths below against this document.
 
 ## Tests
 
@@ -849,11 +825,12 @@ What's left is mostly the browser laying a long page out again after a block is 
 
 ## Public API
 
-`index.ts` keeps every export it had before the restructure, and these subpaths keep working for
-current apps: `@parasolui/editor/page-editor`, `/PagePreview.svelte`, `/styles/editor.css`,
-`/schema`, `/markdown-paste`, `/media`, `/mention-core`, `/preview`, `/markdown` and
-`/bench` (the long-page benchmark). `schema` is the `page`
-preset's schema. The old `./*` wildcard is gone; these are the only subpaths.
+`index.ts` is the package's main entry; `schema` there is the `page` preset's schema. The
+subpaths, and nothing else: `@parasolui/editor/page-editor`, `/page-preview`, `/styles/editor.css`,
+`/schema`, `/markdown-paste`, `/markdown`, `/import` (Markdown, HTML and Word files read into a
+page), `/media`, `/mention-core`, `/preview`, `/title-flow` (a page title's caret moves into and out
+of the editor), `/bench` (the long-page benchmark) and `/source` (a page's Markdown to edit as
+text).
 
 ## Building on it
 

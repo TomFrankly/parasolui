@@ -17,7 +17,8 @@ import { attributeOf, attributeWords, keptAttributes } from '../../markdown/attr
 
 export { keptHref, safeHref } from './href';
 export { holdSelection } from './hold';
-export { setBrokenLinks, brokenReason, brokenLinksKey, BROKEN_LINK, type BrokenLinks, type LinkTip } from './broken';
+export { setBrokenLinks, brokenReason, brokenLinksKey, brokenLinksPlugin, BROKEN_LINK, type BrokenLinks, type LinkTip } from './broken';
+export { addressIcon, groupSuggestions, looksLikeAddress, matchFor, type LinkSearch, type LinkSuggestion } from './search';
 export { editLink, openLink, openLinkWith, openInNewTab, type LinkOpener, linkAround, linkOptionsOf, setLink, setLinkOption, type LinkOption, type LinkOptions } from './commands';
 
 declare module '../../core/options' {
