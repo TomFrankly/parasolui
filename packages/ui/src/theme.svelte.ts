@@ -15,7 +15,7 @@
  *
  * Only the theme on screen (theme-sheets.ts): parasol.css has Light's and Dark's tokens alone, and the state loads another
  * theme's file when it is shown, putting its classes on <html> once the file has loaded, so the old theme stays until
- * then. For a reload in a saved theme to paint in it from the first frame, add the boot script with the same key (the
+ * then (at start, the theme's Light or Dark mode goes on at once). For a reload in a saved theme to paint in it from the first frame, add the boot script with the same key (the
  * kit's Vite plugin: `parasol({ theme: { key: 'my-app:theme' } })`, theme-boot.mjs). An app on parasol-all-themes.css
  * loads nothing. `ready` resolves once the theme shown at start is on <html>.
  */
@@ -27,8 +27,8 @@ import type { Action, Item } from './actions'
 // snippet this exports, and a named import of it fails the scan (so every dependency was found one
 // page load at a time, each one reloading the page).
 import * as swatch from './components/theme-picker/theme-swatch.svelte'
-import { loadThemeSheet, themeSheetLoaded, themeSheetUrl, useThemeSheets } from './theme-sheets'
-import { PAGE_COLORS_ATTR, THEME_SHEET_SUFFIX } from '../theme-boot.mjs'
+import { loadThemeSheet, onThemeSheetsOn, themeSheetLoaded, useThemeSheets } from './theme-sheets'
+import { PAGE_COLORS_ATTR } from '../theme-boot.mjs'
 
 export type ThemeChoice = Theme | 'system'
 
@@ -90,17 +90,15 @@ export class ThemeState {
 	/** Resolves once the theme shown at start is on <html> (at once, unless its token file has to load). */
 	ready: Promise<void> = Promise.resolve()
 	/**
-	 * A theme whose file didn't load (offline, or gone after a new deploy): it shows in Light or Dark, by its mode, and its
-	 * file is fetched again the next time it's shown. Null once one loads.
+	 * The theme shown whose file didn't load (offline, or gone after a new deploy): it shows in Light or Dark, by its mode,
+	 * and its file is fetched again the next time it's shown. Null while the theme shown has its own colors.
 	 */
 	failed = $state<Theme | null>(null)
-	#key: string
-	/** What the boot script was last told about the saved theme's file (`<key>:sheet`), so it is written only on a change. */
-	#told: string | null | undefined
+	/** Whether a whole theme has been put on <html> yet (before that, only its Light or Dark mode). */
+	#painted = false
 
 	constructor({ key, fallback = 'system', darkClass = false, sheets, store, sync = false }: ThemeOptions) {
 		this.#darkClass = darkClass
-		this.#key = key
 		if (sheets) useThemeSheets(sheets)
 		this.#saved = persisted<{ choice: ThemeChoice }>(key, { choice: fallback }, { valid: (v) => isChoice((v as { choice?: unknown } | null)?.choice), store, sync })
 		if (typeof window === 'undefined') return
@@ -127,6 +125,8 @@ export class ThemeState {
 			this.printing = false
 			this.apply()
 		})
+		// The kit's CSS arrived after this state was made (a page that loads it later): load the theme's file now.
+		onThemeSheetsOn(() => void this.apply())
 		this.ready = this.apply()
 	}
 
@@ -170,12 +170,16 @@ export class ThemeState {
 		const shown = this.shown
 		this.#want = shown
 		if (themeSheetLoaded(shown)) {
+			this.failed = null
 			this.#paint(shown)
 			return Promise.resolve()
 		}
+		// Nothing on <html> yet (no boot script): its Light or Dark mode at once, so a dark theme never starts light.
+		if (!this.#painted) this.#paintMode(shown)
 		return loadThemeSheet(shown).then((ok) => {
+			if (this.#want !== shown) return
 			this.failed = ok ? null : shown
-			if (this.#want === shown) this.#paint(shown)
+			this.#paint(shown)
 		})
 	}
 
@@ -186,7 +190,7 @@ export class ThemeState {
 			root.style.removeProperty('background-color')
 			root.style.removeProperty('color')
 		}
-		if (!this.trying && !this.pinned && !this.printing) this.#tell(shown)
+		this.#painted = true
 		for (const t of themes) {
 			const cls = rootClass(t)
 			if (cls) root.classList.toggle(cls, t === shown)
@@ -198,18 +202,14 @@ export class ThemeState {
 		root.style.colorScheme = dark ? 'dark' : 'light'
 	}
 
-	/** Remembers the address of the chosen theme's file for the boot script (theme-boot.mjs), or that it needs none. */
-	#tell(shown: Theme) {
-		const url = themeSheetUrl(shown)
-		const told = url ? JSON.stringify({ theme: shown, href: new URL(url, document.baseURI).href }) : null
-		if (told === this.#told) return
-		this.#told = told
-		try {
-			if (told) localStorage.setItem(this.#key + THEME_SHEET_SUFFIX, told)
-			else localStorage.removeItem(this.#key + THEME_SHEET_SUFFIX)
-		} catch {
-			// Storage that throws (a private window): the boot script then paints Light or Dark until the file loads.
-		}
+	/** The theme's Light or Dark mode alone, unless something (the boot script) has put a mode on <html> already. */
+	#paintMode(shown: Theme) {
+		const root = document.documentElement
+		if (root.classList.contains('dark-mode') || root.classList.contains('light-mode')) return
+		const dark = themeInfo[shown].scheme === 'dark'
+		root.classList.add(dark ? 'dark-mode' : 'light-mode')
+		if (this.#darkClass && dark) root.classList.add('dark')
+		root.style.colorScheme = dark ? 'dark' : 'light'
 	}
 }
 

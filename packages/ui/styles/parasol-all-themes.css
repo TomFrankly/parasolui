@@ -35,3 +35,8 @@
 @source not '../src/**/*.test.svelte';
 
 @custom-variant dark (&:where(.dark, .dark-mode, .dark *, .dark-mode *));
+
+/* Every theme is here: the theme state loads no theme files (base.css says `on`). */
+:root {
+	--parasol-theme-files: off;
+}

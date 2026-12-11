@@ -427,20 +427,52 @@ anything else loads, so a reload never flashes Light.
 
 - **Stylesheet:** `@import 'tailwindcss'` and `@import '@parasolui/ui/styles/parasol.css'`. It
   brings `@parasolui/tokens/base.css` (Light's and Dark's tokens and hues) instead of every theme's.
-- **Theme state:** `createTheme({ key })`. Nothing else to set: it sees base.css on the page and
-  loads `@parasolui/tokens/themes/<id>.css` (about 5 KB gzipped) when a theme is chosen, keeping the
-  old theme on screen until the file is in. Pickers load each card's file, so they show every theme.
+- **Theme state:** `createTheme({ key })`. Nothing else to set: it sees base.css on the page (also
+  when the kit's CSS arrives after the state is made) and loads `@parasolui/tokens/themes/<id>.css`
+  (about 5 KB gzipped) when a theme is chosen, keeping the old theme on screen until the file is in.
+  At start, the saved theme's Light or Dark mode goes on at once, so a dark theme never starts light.
+- **A theme on part of the page:** `.<id>-mode` or `.ui-lab-<id>` on any element loads that theme's
+  file as the class appears, so the element gets its theme's own tokens.
+- **Pickers:** ThemePicker's cards load each theme's file to show its colors: opening the picker
+  fetches every theme it lists (33 files, about 5.7 KB gzipped each, some 190 KB in all, once).
 - **No flash on reload:** `parasol({ theme: { key } })` in `vite.config.ts`, with the same `key`,
-  `fallback` and `darkClass` as `createTheme`. It inlines `themeBootScript` (`@parasolui/ui/theme-boot`,
-  about 2.4 KB) at the top of `<head>`: it reads the saved choice, sets the same classes on `<html>`
-  as ThemeState, and adds the saved theme's file as a render-blocking `<link>`. Without Vite, put
-  `themeBootScript({ key })` in a `<script>` there yourself. `pageColors: true` also paints the
-  page's background and text in the saved theme's colors until the CSS is in.
+  `fallback` and `darkClass` as `createTheme`. At the top of `<head>` it writes a JSON map of each
+  theme's file as the build named it (`#parasol-theme-sheets`), then `themeBootScript`
+  (`@parasolui/ui/theme-boot`, about 2.8 KB): it reads the saved choice, sets the same classes on
+  `<html>` as ThemeState, and adds the saved theme's file as a render-blocking `<link>` for at most
+  a second. A slow or stalled file never holds the page: after a second it paints in the theme's
+  Light or Dark fallback and takes the theme's colors when the file arrives. Storage holds only the
+  theme's id; the address comes from the page's map and must be on the page's origin (or the
+  build's, for a `base` on another host). `pageColors: true` also paints the page's background and
+  text in the saved theme's colors until the CSS is in.
+- **Content Security Policy:** the script is inline. Allow it by hash, `themeBootHash({ key })` from
+  `@parasolui/ui/vite` in `script-src` (its text depends only on the options), or by nonce with Vite's
+  `html.cspNonce`. The map is `type="application/json"`, which a policy doesn't block. The theme
+  files are stylesheets on the page's origin (`style-src 'self'`).
 - **A file that fails to load:** the page stays readable. base.css's rules cover every theme's
   classes, so the theme draws in Light or Dark (whichever it is closest to), `theme.failed` names
-  it, and the file is fetched again the next time the theme is wanted.
+  it while it is shown, and the file is fetched again the next time the theme is wanted.
 - **Every theme up front:** `@parasolui/ui/styles/parasol-all-themes.css` instead of parasol.css,
   for a page that shows themes side by side (the catalog). Nothing loads when a theme is chosen.
+
+### Changed: what an app that upgrades has to do
+
+parasol.css used to carry every theme. Most apps need nothing: `createTheme`, ThemePicker and a theme
+class on any element load the files they need. These still change:
+
+- **An app with its own theme state** (not `createTheme`): call `watchThemeSheets()` once at start, so
+  the theme it puts on `<html>` (`parasol-<id>`, `<id>-mode`) loads its file, and `await
+  loadThemeSheet(id)` before switching, or the theme shows its Light or Dark fallback until the file
+  is in. Without the boot script, a reload paints Light or Dark first.
+- **A build without Vite** (esbuild, webpack, a plain `<script type="module">`): `@parasolui/ui/theme`
+  imports fine, but the kit's own map of theme files (`@parasolui/tokens/theme-sheets`) needs Vite's
+  `import.meta.glob`. Give the addresses yourself, `useThemeSheets({ nordDark: '/css/nordDark.css' })`
+  or the `#parasol-theme-sheets` JSON in the page, or import `parasol-all-themes.css`. Otherwise a
+  theme other than Light or Dark draws in its fallback and the console says why. Put
+  `themeBootScript({ key })` in a `<script>` at the top of `<head>` yourself.
+- **A page that reads a theme's tokens before showing it** (a canvas or chart reading
+  `getComputedStyle` of `.<id>-mode`): wait for `loadThemeSheet(id)` first.
+- **The old behavior:** import `@parasolui/ui/styles/parasol-all-themes.css` in place of parasol.css.
 
 Measured on the bench (`apps/catalog/tests/first-load.spec.ts`, the fixture, 10 Mbps, 40 ms RTT,
 4x CPU, median of 5, two runs each, load average 6–11):

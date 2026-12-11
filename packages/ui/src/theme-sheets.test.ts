@@ -1,12 +1,12 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushSync } from 'svelte'
 import { themeSheets as kitSheets } from '@parasolui/tokens/theme-sheets'
-import { loadThemeSheet, resetThemeSheets, themeSheetLoaded, themeSheetsOn, themeSheetUrl, useThemeSheets } from './theme-sheets'
+import { THEME_SHEETS_ID, loadThemeSheet, resetThemeSheets, themeSheetLoaded, themeSheetsOn, useThemeSheets, watchThemeSheets } from './theme-sheets'
 import { createTheme } from './theme.svelte'
 
-const SHEETS = { dark: '/t/dark.css', nordDark: '/t/nordDark.css', sepia: '/t/sepia.css' }
+const SHEETS = { nordDark: '/t/nordDark.css', sepia: '/t/sepia.css' }
 const link = (theme: string) => document.head.querySelector<HTMLLinkElement>(`link[data-parasol-theme="${theme}"]`)
 const finish = async (theme: string, event: 'load' | 'error' = 'load') => {
 	link(theme)!.dispatchEvent(new Event(event))
@@ -21,13 +21,24 @@ const baseCss = () => {
 	document.head.append(style)
 }
 const classes = () => [...document.documentElement.classList].sort()
+/** The map the kit's Vite plugin writes into the page. */
+const pageMap = (sheets: Record<string, string>, origins: string[] = []) => {
+	const el = document.createElement('script')
+	el.type = 'application/json'
+	el.id = THEME_SHEETS_ID
+	el.textContent = JSON.stringify({ sheets, origins })
+	document.head.append(el)
+}
+const tick = () => new Promise((r) => setTimeout(r, 0))
 
 afterEach(() => {
 	resetThemeSheets()
 	localStorage.clear()
 	document.documentElement.className = ''
 	document.documentElement.removeAttribute('style')
-	for (const el of document.head.querySelectorAll('style[data-test], link')) el.remove()
+	for (const el of document.head.querySelectorAll(`style[data-test], link, #${THEME_SHEETS_ID}`)) el.remove()
+	for (const el of document.body.querySelectorAll('[data-test]')) el.remove()
+	vi.restoreAllMocks()
 })
 
 describe('theme sheets', () => {
@@ -37,23 +48,76 @@ describe('theme sheets', () => {
 		expect(link('nordDark')).toBeNull()
 	})
 
-	it('turn on by themselves when the page has base.css (parasol.css), with the kit’s own files', () => {
+	it('turn on by themselves when the page has base.css (parasol.css), with the addresses the page lists', async () => {
 		expect(themeSheetsOn()).toBe(false)
 		baseCss()
+		pageMap({ nordDark: '/t/nordDark.css' })
 		expect(themeSheetsOn()).toBe(true)
-		// Vitest serves a `?url` import as an empty address, so here the files themselves can't load (the bench's build does).
-		expect(themeSheetUrl('nordDark')).toBe(kitSheets.nordDark)
-		expect(themeSheetUrl('light')).toBeUndefined()
-		expect(themeSheetUrl('dark')).toBeUndefined()
+		expect(themeSheetLoaded('light')).toBe(true)
+		const p = loadThemeSheet('nordDark')
+		expect(link('nordDark')!.getAttribute('href')).toBe('/t/nordDark.css')
+		await finish('nordDark')
+		expect(await p).toBe(true)
 	})
 
-	it('stay off with every theme on the page (parasol-all-themes.css has no marker)', () => {
+	it('take only addresses on the page’s origin, or one the map names, from the page', async () => {
+		baseCss()
+		pageMap({ sepia: 'https://elsewhere.test/sepia.css', nordDark: 'https://cdn.test/a/nordDark.css' }, ['https://cdn.test'])
+		vi.spyOn(console, 'warn').mockImplementation(() => {})
+		void loadThemeSheet('nordDark')
+		expect(link('nordDark')!.href).toBe('https://cdn.test/a/nordDark.css')
+		// Not on an allowed origin: no address of the page's own, so the kit's (none in a test) and a warning.
+		expect(await loadThemeSheet('sepia')).toBe(false)
+		expect(link('sepia')).toBeNull()
+		expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('"sepia"'))
+	})
+
+	it('stay off with every theme on the page (parasol-all-themes.css says off)', () => {
 		const style = document.createElement('style')
 		style.dataset.test = ''
-		style.textContent = ':root { --background: white; }'
+		style.textContent = ':root { --parasol-theme-files: off; }'
 		document.head.append(style)
 		expect(themeSheetsOn()).toBe(false)
 		expect(themeSheetLoaded('nordDark')).toBe(true)
+	})
+
+	it('turn on when the kit’s CSS arrives after the theme state was made, and load the theme then', async () => {
+		// A stylesheet of the page's own is there first; the kit's CSS comes later (loaded with import()).
+		const own = document.createElement('style')
+		own.dataset.test = ''
+		own.textContent = 'body { margin: 0; }'
+		document.head.append(own)
+		pageMap(SHEETS)
+		localStorage.setItem('t:theme', JSON.stringify({ choice: 'nordDark' }))
+		const theme = createTheme({ key: 't:theme' })
+		expect(themeSheetsOn()).toBe(false)
+		expect(link('nordDark')).toBeNull()
+		baseCss()
+		await vi.waitFor(() => expect(link('nordDark')).not.toBeNull())
+		await finish('nordDark')
+		expect(classes()).toEqual(['dark-mode', 'parasol-nordDark', 'nordDark-mode'].sort())
+		expect(theme.failed).toBeNull()
+	})
+
+	it('load the file of a theme set on any element, as it appears', async () => {
+		baseCss()
+		pageMap(SHEETS)
+		watchThemeSheets()
+		const scoped = document.createElement('div')
+		scoped.dataset.test = ''
+		scoped.innerHTML = '<section class="card ui-lab-sepia"></section>'
+		document.body.append(scoped)
+		await vi.waitFor(() => expect(link('sepia')).not.toBeNull())
+		scoped.className = 'nordDark-mode'
+		await vi.waitFor(() => expect(link('nordDark')).not.toBeNull())
+	})
+
+	it('load the theme an app’s own theme state puts on <html>', async () => {
+		baseCss()
+		pageMap(SHEETS)
+		watchThemeSheets()
+		document.documentElement.classList.add('dark-mode', 'parasol-sepia')
+		await vi.waitFor(() => expect(link('sepia')).not.toBeNull())
 	})
 
 	it('have no file for Light or Dark: both are in base.css', () => {
@@ -93,45 +157,62 @@ describe('theme sheets', () => {
 		expect(themeSheetLoaded('nordDark')).toBe(true)
 	})
 
-	it('take over the boot script’s link, and replace one from an earlier deploy', async () => {
+	it('take over the boot script’s link, and replace one that failed', async () => {
 		useThemeSheets(SHEETS)
-		const early = (href: string, state?: string) => {
+		const early = (state?: string) => {
 			const l = document.createElement('link')
 			l.rel = 'stylesheet'
-			l.href = href
+			l.href = '/t/sepia.css'
 			l.dataset.parasolTheme = 'sepia'
 			if (state) l.dataset.parasolState = state
 			document.head.append(l)
 			return l
 		}
 		// Already loaded before the app's code ran: nothing more to fetch.
-		early('/t/sepia.css', 'loaded')
+		early('loaded')
 		expect(await loadThemeSheet('sepia')).toBe(true)
 		expect(document.head.querySelectorAll('link[data-parasol-theme="sepia"]').length).toBe(1)
 		resetThemeSheets()
 		useThemeSheets(SHEETS)
-		// An old address: the current file loads, and the old link goes once it has.
-		const old = early('/t/sepia-old.css', 'loaded')
+		// Still loading: the same link, no second fetch.
+		const pending = early()
 		const p = loadThemeSheet('sepia')
-		const now = [...document.head.querySelectorAll<HTMLLinkElement>('link[data-parasol-theme="sepia"]')].find((l) => l !== old)!
-		expect(now.getAttribute('href')).toBe('/t/sepia.css')
-		now.dispatchEvent(new Event('load'))
+		expect(document.head.querySelectorAll('link[data-parasol-theme="sepia"]').length).toBe(1)
+		pending.dispatchEvent(new Event('load'))
 		expect(await p).toBe(true)
-		expect(old.isConnected).toBe(false)
+		resetThemeSheets()
+		useThemeSheets(SHEETS)
+		// Failed: a new link, and the failed one goes.
+		const bad = early('failed')
+		const q = loadThemeSheet('sepia')
+		const now = [...document.head.querySelectorAll<HTMLLinkElement>('link[data-parasol-theme="sepia"]')].find((l) => l !== bad)!
+		now.dispatchEvent(new Event('load'))
+		expect(await q).toBe(true)
+		expect(bad.isConnected).toBe(false)
 	})
 
-	it('remember the chosen theme’s file for the boot script, and forget it for Light, Dark and System', async () => {
+	it('keep only the theme’s id in storage, never a file’s address', async () => {
 		const theme = createTheme({ key: 't:theme', fallback: 'light', sheets: SHEETS })
 		theme.set('sepia')
 		await finish('sepia')
-		expect(JSON.parse(localStorage.getItem('t:theme:sheet')!)).toEqual({ theme: 'sepia', href: new URL('/t/sepia.css', document.baseURI).href })
-		// A theme only tried isn't remembered.
+		expect(Object.keys(localStorage)).toEqual(['t:theme'])
+		expect(JSON.parse(localStorage.getItem('t:theme')!)).toEqual({ choice: 'sepia' })
+	})
+
+	it('clear failed once the theme shown no longer needs the file that failed', async () => {
+		const theme = createTheme({ key: 't:theme', fallback: 'light', sheets: SHEETS })
 		theme.preview('nordDark')
-		await finish('nordDark')
-		expect(JSON.parse(localStorage.getItem('t:theme:sheet')!).theme).toBe('sepia')
+		await finish('nordDark', 'error')
+		expect(theme.failed).toBe('nordDark')
 		theme.preview(null)
-		theme.set('system')
-		expect(localStorage.getItem('t:theme:sheet')).toBeNull()
+		expect(theme.failed).toBeNull()
+	})
+
+	it('put the saved theme’s Light or Dark mode on <html> at once, while its file loads (no boot script)', () => {
+		localStorage.setItem('t:theme', JSON.stringify({ choice: 'nordDark' }))
+		createTheme({ key: 't:theme', darkClass: true, sheets: SHEETS })
+		expect(classes()).toEqual(['dark', 'dark-mode'])
+		expect(document.documentElement.style.colorScheme).toBe('dark')
 	})
 
 	it('keep the old theme on <html> until the new one has loaded', async () => {
@@ -154,11 +235,11 @@ describe('theme sheets', () => {
 	it('paint only the latest choice when an older file finishes last', async () => {
 		const theme = createTheme({ key: 't:theme', fallback: 'light', sheets: SHEETS })
 		theme.set('sepia')
-		theme.set('dark')
-		await finish('dark')
-		expect(classes()).toEqual(['dark-mode', 'parasol-dark'].sort())
+		theme.set('nordDark')
+		await finish('nordDark')
+		expect(classes()).toEqual(['dark-mode', 'parasol-nordDark', 'nordDark-mode'].sort())
 		await finish('sepia')
-		expect(classes()).toEqual(['dark-mode', 'parasol-dark'].sort())
+		expect(classes()).toEqual(['dark-mode', 'parasol-nordDark', 'nordDark-mode'].sort())
 	})
 
 	it('make ready wait for the saved theme', async () => {
@@ -180,7 +261,8 @@ describe('parasol.css', () => {
 
 	it('is parasol-all-themes.css with base.css (Light and Dark, with their hues) for every theme', () => {
 		const kept = /\n\/\* Tailwind writes only[\s\S]*?--parasol-tailwind-kept:[^}]*\}\n/
-		expect(body('parasol.css').replace(kept, '')).toBe(body('parasol-all-themes.css').replace("@import '@parasolui/tokens/shadcn';\n@import '@parasolui/tokens/hues.css';", "@import '@parasolui/tokens/base.css';"))
+		const off = /\n\/\* Every theme is here[\s\S]*?--parasol-theme-files: off;\n\}\n/
+		expect(body('parasol.css').replace(kept, '')).toBe(body('parasol-all-themes.css').replace(off, '').replace("@import '@parasolui/tokens/shadcn';\n@import '@parasolui/tokens/hues.css';", "@import '@parasolui/tokens/base.css';"))
 		expect(read('parasol-one-theme.css')).toContain("@import './parasol.css';")
 	})
 
