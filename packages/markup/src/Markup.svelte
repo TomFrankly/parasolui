@@ -899,9 +899,12 @@
 	// ——— Toolbar position ———
 
 	const TB_FALLBACK = { w: 420, h: 44 };
+	// The toolbar's size, tracked: when Copy Prompt's label shows or hides it fits the window again.
+	let tbW = $state(0);
+	let tbH = $state(0);
 	const tbPos = $derived.by(() => {
-		const w = toolbar?.offsetWidth ?? TB_FALLBACK.w;
-		const h = toolbar?.offsetHeight ?? TB_FALLBACK.h;
+		const w = tbW || TB_FALLBACK.w;
+		const h = tbH || TB_FALLBACK.h;
 		const p = markup.pos ?? { x: (vw - w) / 2, y: vh - h - 16 };
 		return { x: Math.min(Math.max(EDGE, p.x), vw - w - EDGE), y: Math.min(Math.max(EDGE, p.y), vh - h - EDGE) };
 	});
@@ -1413,6 +1416,8 @@
 <!-- The toolbar -->
 <div
 	bind:this={toolbar}
+	bind:offsetWidth={tbW}
+	bind:offsetHeight={tbH}
 	class="parasol-markup-panel bg-popover text-popover-foreground pointer-events-auto fixed z-[2147483005] flex items-center gap-1 rounded-xl border border-parasol-menu-border p-1 whitespace-nowrap"
 	style="left: {tbPos.x}px; top: {tbPos.y}px"
 	role="toolbar"
