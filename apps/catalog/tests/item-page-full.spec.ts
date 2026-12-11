@@ -150,5 +150,18 @@ test("every cell and property editor opens whole, with the theme's corners", asy
 	for (const field of await values.evaluateAll((els) => els.map((el) => el.closest('dd')!.getAttribute('data-field')!))) {
 		await check(`property ${field}`, () => page.getByTestId('item-page').locator(`dd[data-field="${field}"] [data-parasol-field]`).click())
 	}
+	// A narrow pane inset from the window's edge (a page that shows the app in a frame), and a
+	// choice with long names: the picker is wider than what's left of the pane to its right.
+	await page.addStyleTag({ content: '.parasol-dock-clip { margin-right: 420px !important }' })
+	const status = page.getByTestId('item-page').locator('dd[data-field="status"] [data-parasol-field]')
+	const find = page.getByPlaceholder('Find or add an option')
+	for (const name of ['A rather long option name that keeps going', 'Another long option, for the ends']) {
+		if (!(await find.isVisible())) await status.click()
+		await find.fill(name)
+		await page.keyboard.press('Enter')
+		await expect(page.getByTestId('item-page').locator('dd[data-field="status"]')).toContainText(name)
+	}
+	if (await find.isVisible()) await page.keyboard.press('Escape')
+	await check('property status, long names in a narrow inset pane', () => status.click())
 	expect(problems, problems.join('\n')).toEqual([])
 })
