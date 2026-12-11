@@ -5,7 +5,7 @@ import { cleanup, render } from '@testing-library/svelte'
 import { flushSync, tick } from 'svelte'
 import RelativeTime from './relative-time.svelte'
 import ChatMessage from '../../chat/ChatMessage.svelte'
-import { exactTime, RELATIVE_TICK_MS, relativeText } from './relative-time'
+import { exactTime, KEPT_LOCALES, RELATIVE_TICK_MS, relativeMoment, relativeText, type RelativeInput } from './relative-time'
 
 afterEach(() => {
 	cleanup()
@@ -45,6 +45,186 @@ describe('relativeText', () => {
 		expect(exactTime('2026-11-24', 'en-US')).toBe('Tuesday, November 24, 2026')
 	})
 })
+
+/** Reference: the same wording with new formatters made on every call, in the current time zone. */
+const reference = {
+	relativeText(value: RelativeInput, now: number, locale?: string): string {
+		const m = relativeMoment(value)
+		if (!m) return ''
+		const capital = (s: string) => s.charAt(0).toLocaleUpperCase() + s.slice(1)
+		const midnight = (ms: number) => {
+			const d = new Date(ms)
+			return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+		}
+		const HOUR = 60 * MIN
+		const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
+		const days = Math.round((midnight(m.at) - midnight(now)) / (24 * HOUR))
+		const date = (withYear: boolean) =>
+			new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', year: withYear ? 'numeric' : undefined }).format(m.at)
+		const otherYear = new Date(m.at).getFullYear() !== new Date(now).getFullYear()
+		if (m.day) {
+			if (Math.abs(days) <= 6) return capital(rtf.format(days, 'day'))
+			return date(otherYear)
+		}
+		const diff = m.at - now
+		const abs = Math.abs(diff)
+		if (abs < 45_000) return 'Just now'
+		if (abs < 45 * MIN) return capital(rtf.format(Math.round(diff / MIN) || Math.sign(diff), 'minute'))
+		if (days === 0) return capital(rtf.format(Math.round(diff / HOUR) || Math.sign(diff), 'hour'))
+		const time = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(m.at)
+		if (Math.abs(days) === 1) return `${capital(rtf.format(days, 'day'))} ${time}`
+		if (days < 0 && days >= -6) return `${new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(m.at)} ${time}`
+		return date(otherYear)
+	},
+	exactTime(value: RelativeInput, locale?: string): string {
+		const m = relativeMoment(value)
+		if (!m) return ''
+		return new Intl.DateTimeFormat(locale, m.day ? { dateStyle: 'full' } : { dateStyle: 'full', timeStyle: 'short' }).format(m.at)
+	},
+}
+
+/** What a call returns, or the kind of error it throws. */
+const outcome = (run: () => string) => {
+	try {
+		return run()
+	} catch (error) {
+		return `throws ${(error as Error).name}`
+	}
+}
+
+/** Runs `fn` with the process in time zone `zone`. */
+function inZone<T>(zone: string, fn: () => T): T {
+	const was = process.env.TZ
+	process.env.TZ = zone
+	try {
+		return fn()
+	} finally {
+		if (was === undefined) delete process.env.TZ
+		else process.env.TZ = was
+	}
+}
+
+const ZONES = ['UTC', 'America/New_York', 'Europe/Amsterdam', 'Asia/Kolkata', 'Pacific/Chatham', 'America/St_Johns', 'Australia/Lord_Howe', 'Pacific/Kiritimati', 'Africa/Monrovia', 'America/Los_Angeles']
+const LOCALES = [undefined, 'en-US', 'en-GB', 'de-DE', 'fr-FR', 'ja-JP', 'ar-EG', 'th-TH-u-ca-buddhist', 'fa-IR', 'hi-IN', 'zh-Hans-CN', 'en-US-u-hc-h23']
+const HOUR = 60 * MIN
+const DAY = 24 * HOUR
+/** Moments around clock changes, a new year, local mean time (offsets in seconds) and the Gregorian change. */
+const NOWS = [
+	Date.UTC(2026, 10, 24, 22, 12),
+	Date.UTC(2026, 2, 8, 9, 30),
+	Date.UTC(2026, 2, 29, 1, 30),
+	Date.UTC(2026, 11, 31, 23, 40),
+	Date.UTC(1900, 0, 1, 12, 34, 56),
+	Date.UTC(1582, 9, 16, 8),
+]
+const STEPS = [0, 10_000, 44_999, 45_000, MIN, 30 * MIN, 44 * MIN, 45 * MIN, 2 * HOUR, 11 * HOUR, 23 * HOUR, DAY, 2 * DAY, 3 * DAY + 7 * HOUR, 6 * DAY, 7 * DAY, 30 * DAY, 200 * DAY, 400 * DAY, 3650 * DAY]
+
+describe('relativeText and exactTime with kept formatters', () => {
+	it('read the same as new formatters for every moment, locale, wording and time zone', () => {
+		let compared = 0
+		const differ: string[] = []
+		for (const zone of ZONES) {
+			inZone(zone, () => {
+				for (const now of NOWS) {
+					const day = (ms: number) => {
+						const d = new Date(ms)
+						return `${String(d.getFullYear()).padStart(4, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+					}
+					const values: RelativeInput[] = [new Date(now - 3 * DAY), new Date(now + HOUR).toISOString()]
+					for (const step of STEPS) for (const at of [now + step, now - step]) values.push(at, day(at))
+					for (const locale of LOCALES) {
+						for (const value of values) {
+							const got = [outcome(() => relativeText(value, now, locale)), outcome(() => exactTime(value, locale))]
+							const want = [outcome(() => reference.relativeText(value, now, locale)), outcome(() => reference.exactTime(value, locale))]
+							compared++
+							if (got[0] !== want[0] || got[1] !== want[1]) differ.push(`${zone} ${locale} ${String(value)} @${now}: ${got} ≠ ${want}`)
+						}
+					}
+				}
+			})
+		}
+		expect(differ.slice(0, 10)).toEqual([])
+		expect(compared).toBeGreaterThan(50_000)
+	}, 60_000)
+
+	it('follows a change of time zone', () => {
+		const at = Date.UTC(2026, 10, 24, 22, 12)
+		const newYork = inZone('America/New_York', () => exactTime(at, 'en-US'))
+		const kolkata = inZone('Asia/Kolkata', () => exactTime(at, 'en-US'))
+		expect(newYork).toBe('Tuesday, November 24, 2026 at 5:12 PM')
+		expect(kolkata).toBe('Wednesday, November 25, 2026 at 3:42 AM')
+	})
+
+	it('reads the same past the ends of the Date range, and throws as before for a moment beyond it', () => {
+		for (const zone of ['Pacific/Kiritimati', 'Pacific/Pago_Pago', 'UTC']) {
+			inZone(zone, () => {
+				for (const at of [8.64e15, -8.64e15, 8.64e15 - HOUR, 1e20]) {
+					expect(outcome(() => exactTime(at, 'en-US'))).toBe(outcome(() => reference.exactTime(at, 'en-US')))
+					expect(outcome(() => relativeText(at, 0, 'en-US'))).toBe(outcome(() => reference.relativeText(at, 0, 'en-US')))
+				}
+			})
+		}
+	})
+
+	it('writes in the locale asked for each time, not one asked for before', () => {
+		const at = NOW - 3 * DAY
+		for (const locale of ['en-US', 'de-DE', 'en-US', 'ja-JP', undefined, 'de-DE']) {
+			expect(relativeText(at, NOW, locale)).toBe(reference.relativeText(at, NOW, locale))
+			expect(exactTime(at, locale)).toBe(reference.exactTime(at, locale))
+		}
+		// The year shown or not: each wording its own formatter.
+		expect(relativeText(new Date(2026, 1, 2), NOW, 'en-US')).toBe('Feb 2')
+		expect(relativeText(new Date(2025, 1, 2), NOW, 'en-US')).toBe('Feb 2, 2025')
+		expect(relativeText(new Date(2026, 1, 2), NOW, 'en-US')).toBe('Feb 2')
+	})
+
+	it('makes no formatter once a locale has its own, and lets go of the least recent past KEPT_LOCALES', () => {
+		const made = countFormatters()
+		try {
+			const words = [ago(10_000), ago(5 * MIN), ago(3 * HOUR), ago(DAY), ago(3 * DAY), ago(30 * DAY), ago(400 * DAY), '2026-11-20', '2026-01-02']
+			const every = (locale: string) => {
+				for (const value of words) {
+					relativeText(value, NOW, locale)
+					exactTime(value, locale)
+				}
+			}
+			every('en-US')
+			made.reset()
+			for (let i = 0; i < 40; i++) every('en-US')
+			expect(made.count, 'formatters made for 720 calls in a locale already used').toBe(0)
+
+			const others = ['af', 'bg', 'ca', 'cs', 'da', 'el', 'es', 'et', 'fi', 'hr', 'hu', 'id', 'it', 'lt', 'lv', 'nb', 'nl', 'pl', 'pt', 'ro']
+			expect(others.length).toBeGreaterThan(KEPT_LOCALES)
+			for (const locale of others) every(locale)
+			made.reset()
+			every(others[others.length - 1])
+			expect(made.count, 'the most recent locale is kept').toBe(0)
+			every('en-US')
+			expect(made.count, 'the least recent is let go, so what is kept stays bounded').toBeGreaterThan(0)
+		} finally {
+			made.restore()
+		}
+	})
+})
+
+/** Counts the Intl date and relative-time formatters made while it's on. */
+function countFormatters() {
+	const { DateTimeFormat, RelativeTimeFormat } = Intl
+	const counter = { count: 0, reset: () => (counter.count = 0), restore: () => Object.assign(Intl, { DateTimeFormat, RelativeTimeFormat }) }
+	const counted = <T extends abstract new (...args: never[]) => object>(Base: T) =>
+		new Proxy(Base, {
+			construct(target, args, newTarget) {
+				counter.count++
+				return Reflect.construct(target, args, newTarget)
+			},
+			apply(target, thisArg, args) {
+				counter.count++
+				return Reflect.apply(target as unknown as (...a: unknown[]) => unknown, thisArg, args)
+			},
+		})
+	Object.assign(Intl, { DateTimeFormat: counted(DateTimeFormat), RelativeTimeFormat: counted(RelativeTimeFormat) })
+	return counter
+}
 
 describe('RelativeTime', () => {
 	it('moves on by itself, keeping the old words fading out under the new ones', async () => {
