@@ -187,7 +187,9 @@
 								label={mode === 'note' ? 'Internal note' : 'Reply'}
 								placeholder={mode === 'note' ? 'Add a note. Only your team sees it.' : `Reply to ${customer}…`}
 								sendLabel={mode === 'note' ? 'Add note' : 'Send'}
-								maxLines={8}>
+								maxLines={8}
+								expandable
+								resizable>
 								{#snippet tools()}
 									<SegmentedControl
 										bind:value={() => mode, (v) => (modes[id] = v)}
