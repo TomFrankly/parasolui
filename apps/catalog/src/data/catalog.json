@@ -2746,7 +2746,7 @@
 			"kind": "part",
 			"name": "ChatComposer",
 			"group": "Chat",
-			"summary": "Where a message is written: a field that grows from one line to five, Send that turns into Stop while `running`, Enter sends and Shift+Enter breaks the line; `attachments` above the text, `tools` on one line under it. With `onfiles`, pasted and dropped files go to the app (the field lights while files are dragged over) and a plus button starts the tools line, opening the file picker (`accept`, `attachLabel`, `pickFiles()`); the app decides what it takes and says why it refused the rest. `hasAttachments` lets Send go with no text. `focus()`, `setText()`, `submit()`.",
+			"summary": "Where a message is written: a field that grows from one line to five, Send that turns into Stop while `running`, Enter sends and Shift+Enter breaks the line; `attachments` above the text, `tools` on one line under it. With `onfiles`, pasted and dropped files go to the app (the field lights while files are dragged over) and a plus button starts the tools line, opening the file picker (`accept`, `attachLabel`, `pickFiles()`); the app decides what it takes and says why it refused the rest. `hasAttachments` lets Send go with no text. `expandable` adds Expand (the composer fills its ChatPane; Collapse or Escape brings it back) and `resizable` a grab handle on its top edge (a separator: ↑ ↓, Home / End); sending returns it to its default height. `focus()`, `setText()`, `submit()`, `toggleExpanded()`.",
 			"import": "@parasolui/ui/chat",
 			"also": [],
 			"origin": "Parasol UI"
@@ -4093,10 +4093,12 @@
 			"kind": "part",
 			"name": "listFade",
 			"group": "Helpers",
-			"summary": "Fade a list's clipped ends; scroll a row into view with its neighbor peeking (rule 20).",
+			"summary": "Fade a list's clipped ends (or not: `{ fade: false }`, and a `gap` from its container; `edgeFadeOptions` reads a container's `edgeFade` setting); scroll a row into view clear of them with its neighbor peeking (rule 20).",
 			"import": "@parasolui/ui/list",
 			"also": [
 				"revealRow",
+				"listEdge",
+				"edgeFadeOptions",
 				"LIST_FADE_PX"
 			],
 			"origin": "Parasol UI"

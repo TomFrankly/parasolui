@@ -48,6 +48,10 @@ origin/main` locally).
   (listed in `packages/checks/src/lints.mjs`). Judgment.
 - **Design tokens are built, not hand-edited.** Change the source and run `npm run tokens`.
   Checked by: `npm run tokens:check`.
+- **The catalog's data is built, not hand-edited.** `apps/catalog/src/data` comes from the docs
+  and code (design rules, `COMPONENTS.md`, themes, lints): after changing any of them, run
+  `npm run catalog:data` and commit what it writes. Checked by: `npm run check:design`
+  (`check:data`).
 - **UI text uses US spelling.** Warned by: `parasol-check` (`us-spelling`). Docs and Markdown:
   judgment.
 - **Use the names other apps use** for controls and settings. Warned by: `parasol-check`

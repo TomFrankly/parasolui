@@ -300,7 +300,7 @@ const counts = Object.entries(Object.groupBy([...data.entries, ...tokenData.entr
 
 if (process.argv.includes('--check')) {
 	if (!existsSync(out) || readFileSync(out, 'utf8') !== json || !existsSync(tokenOut) || readFileSync(tokenOut, 'utf8') !== tokenJson || !existsSync(indexOut) || readFileSync(indexOut, 'utf8') !== indexJson) {
-		console.error('catalog: apps/catalog/src/data is stale. Run npm run catalog:data')
+		console.error('catalog: apps/catalog/src/data is stale. Run `npm run catalog:data` and commit what it writes.')
 		process.exit(1)
 	}
 	console.log(`catalog: up to date (${counts})`)
