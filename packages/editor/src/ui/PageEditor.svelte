@@ -46,11 +46,15 @@
   In a page shell (PageShell) the editor is the body under the page's title: the keys go between
   them (ui/title-flow.ts). The title stays the host's; it is never part of the document.
 
-  In a scroll of your own (no PageShell), give that scroll `scrollbar-gutter: stable both-edges`,
-  as PageShell's has: the scrollbar's room is kept on both sides, so a centered column stays in the
-  middle with classic scrollbars, and the page doesn't move sideways when it starts to scroll. To
-  lay something over the scroll that stops short of its scrollbar, `endGutter(scroller)`
-  (@parasolui/ui/scroll-area) is the scrollbar's side only.
+  In a scroll of your own (no PageShell), do as PageShell's does: give the scroll
+  `scrollbar-gutter: stable` and `padding-inline-start: var(--parasol-end-gutter, 0px)`, with
+  `{@attach gutterVariable()}` (@parasolui/ui/scroll-area) setting that variable to the scrollbar's
+  room (0 with overlay scrollbars). A centered column then stays in the middle with classic
+  scrollbars, the page doesn't move sideways when it starts to scroll, and a full-bleed child (a
+  cover) can take the padding back (`margin-inline-start: calc(-1 * var(--parasol-end-gutter, 0px))`)
+  and reach the scroll's start edge, which `stable both-edges` wouldn't let it: nothing draws in a
+  gutter. To lay something over the scroll that stops short of its scrollbar, `endGutter(scroller)`
+  is the scrollbar's side only.
 
   Moved to ui/ in the restructure and split: the format bar (FormatBar.svelte), the
   `/` and `@` menus (SlashMenu.svelte) and the block menu (BlockMenu.svelte), then the
