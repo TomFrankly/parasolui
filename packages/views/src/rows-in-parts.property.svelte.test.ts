@@ -129,10 +129,10 @@ function run(seed: number, make: () => ViewConfig) {
 }
 
 describe('rows in parts, at random', () => {
-	// 40 runs a view, ten to a test.
+	// 40 runs a view, five to a test.
 	for (const [what, make] of VIEWS)
-		for (let from = 1; from <= 40; from += 10)
-			it(`answers as the same rows loaded at once would: ${what}, runs ${from} to ${from + 9}`, () => {
-				for (let seed = from; seed < from + 10; seed++) run(seed, make)
+		for (let from = 1; from <= 40; from += 5)
+			it(`answers as the same rows loaded at once would: ${what}, runs ${from} to ${from + 4}`, () => {
+				for (let seed = from; seed < from + 5; seed++) run(seed, make)
 			})
 })
