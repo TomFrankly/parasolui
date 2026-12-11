@@ -4,7 +4,7 @@
 import '@testing-library/jest-dom/vitest'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte'
-import { LIST_FADE_PX, listEdge } from '@parasolui/ui/list'
+import { LIST_FADE_PX, listEdge, type EdgeFade } from '@parasolui/ui/list'
 import ViewHost from './ViewHost.svelte'
 import { MemorySource } from './sources/memory.svelte'
 import { makeView, type Field } from './core'
@@ -21,7 +21,7 @@ const FIELDS: Field[] = [
 ]
 const ROWS = Array.from({ length: 6 }, (_, i) => ({ id: `r${i}`, values: { name: `Row ${i}`, status: 'todo' } }))
 
-function host(kind: 'list' | 'gallery' | 'board', edgeFade?: boolean) {
+function host(kind: 'list' | 'gallery' | 'board', edgeFade?: EdgeFade) {
 	const s = new MemorySource(structuredClone(FIELDS), structuredClone(ROWS))
 	const view = $state(makeView(s.fields, { kind }))
 	if (kind === 'board') view.group = { field: 'status', collapsed: [] }
@@ -68,6 +68,16 @@ describe('views fade their clipped ends', () => {
 			await scrollTo(el, 900)
 			expect(el).toHaveAttribute('data-fade-top')
 			expect(el).not.toHaveAttribute('data-fade-bottom')
+		})
+
+		it(`${kind} with edgeFade { fade, gap }: the gap insets the scroller and is the picked row's clearance`, async () => {
+			host(kind, { fade: false, gap: 12 })
+			const el = scroller()
+			expect(el.style.marginBlock).toBe('12px')
+			expect(listEdge(el)).toBe(12)
+			await scrollTo(el, 400)
+			expect(el).not.toHaveAttribute('data-fade-top')
+			expect(el.style.maskImage).toBe('')
 		})
 	}
 })

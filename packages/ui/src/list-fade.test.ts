@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { LIST_FADE_PX, clippedEnds, listEdge, listFade, listMask, revealRow } from './list-fade'
+import { LIST_FADE_PX, clippedEnds, edgeFadeOptions, listEdge, listFade, listMask, revealRow } from './list-fade'
 
 describe('clippedEnds', () => {
 	it('is clipped only on the sides with more rows', () => {
@@ -258,6 +258,12 @@ describe('listFade', () => {
 })
 
 describe('listFade options', () => {
+	it('edgeFadeOptions turns a container setting into listFade options', () => {
+		expect(edgeFadeOptions(true)).toEqual({ fade: true })
+		expect(edgeFadeOptions(false)).toEqual({ fade: false })
+		expect(edgeFadeOptions({ fade: false, gap: 8 })).toEqual({ fade: false, gap: 8 })
+	})
+
 	/** A list of 300px rows in a 400px scroller: a row's neighbors don't fit with it, so only the edge clearance decides where it lands. */
 	function tall() {
 		const el = document.createElement('div')

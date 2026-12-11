@@ -40,7 +40,7 @@
 	import { rowActionForKey, rowActionsDescription, type RowAction } from './row-actions'
 	import { shellTooltip } from './shellTooltip.svelte'
 	import { listKeyMove, moveIndex, optionProps } from '../listbox-combobox'
-	import { listEdge, listFade } from '../list-fade'
+	import { edgeFadeOptions, listEdge, listFade, type EdgeFade } from '../list-fade'
 	import { pointerIntent } from '../pointer-intent'
 	import { searchScrollsToTop } from '../search-scroll'
 	import type { Snippet } from 'svelte'
@@ -96,8 +96,8 @@
 		actions?: (item: T) => RowAction[]
 		/** J / K step the selection, and a row that leaves the list hands its place to the next (flourish 109). */
 		triage?: boolean
-		/** Fade the list's clipped ends (listFade). On by default, as a narrow list's are. */
-		edgeFade?: boolean
+		/** Fade the list's clipped ends (listFade). On by default, as a narrow list's are. `{ fade, gap }` also sets a gap between the list and its container's top and bottom (listFade). */
+		edgeFade?: EdgeFade
 	} = $props()
 
 	const mac = $derived(isMacOs(kitHost().os?.()))
@@ -247,7 +247,7 @@
 		onkeydown={(e) => keydown(e, { homeEnd: true })}
 		{@attach pointerIntent({ resetOn: query })}
 		{@attach searchScrollsToTop(query)}
-		{@attach listFade({ fade: edgeFade })}
+		{@attach listFade(edgeFadeOptions(edgeFade))}
 	>
 		<div class="parasol-list-track" style:height="{items.length * probe}px">
 			<div class="parasol-list-window" style:transform="translateY({win.start * probe}px)">

@@ -3,6 +3,7 @@
  * query), the fields that show, the selection, and the actions every kind of view shares. A table
  * and a gallery over the same model show the same rows and the same selection.
  */
+import type { EdgeFade } from '@parasolui/ui/list'
 import type { CellRef, DataSource, Field, RowOrder, SourceChange, Value } from './core/model'
 import { fieldById, isPositional, orderAt, primaryField } from './core/model'
 import { allRows, holdGroupOrder, rowComparator, runQuery, visibleRows, type QueryResult } from './core/query'
@@ -261,7 +262,7 @@ export class ViewModel {
 	/** The app's own cover for cards (ViewHost's `cardCover`): drawn in a gallery's or board's cover box in place of the picture. */
 	cardCover = $state.raw<Snippet<[CardCover]> | null>(null)
 	/** Fade the clipped ends of the List, the Board's columns and the Gallery (ViewHost's `edgeFade`). Off: on a wide surface a fade distracts more than it helps. */
-	edgeFade = $state(false)
+	edgeFade = $state.raw<EdgeFade>(false)
 	/** The app's own items for a property's header menu (ViewHost's `fieldMenu`). */
 	fieldMenu = $state.raw<((field: Field) => FieldMenuItem[]) | null>(null)
 	/** What the app puts in the toolbar's ⋯ menu (ViewHost's `exportCSV`, `importCSV` and `moreMenu`). */

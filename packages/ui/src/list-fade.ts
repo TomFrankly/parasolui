@@ -71,6 +71,12 @@ export type ListFadeOptions = {
 	gap?: number | string
 }
 
+/** A container's edge-fade setting (ListPane's, Sidebar's, ViewHost's `edgeFade`): on or off, or listFade's options with a gap. */
+export type EdgeFade = boolean | ListFadeOptions
+
+/** listFade's options for an `EdgeFade` setting. */
+export const edgeFadeOptions = (edge: EdgeFade): ListFadeOptions => (typeof edge === 'boolean' ? { fade: edge } : edge)
+
 /** How far from each end a keyboard-picked row is kept, per scroller with `listFade`. */
 const clearance = new WeakMap<HTMLElement, () => number>()
 
