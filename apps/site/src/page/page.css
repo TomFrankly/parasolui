@@ -745,9 +745,10 @@ body {
 	flex-shrink: 0;
 	width: 16px;
 	height: 16px;
-	border: 1px solid color-mix(in srgb, var(--lp-ink) 30%, transparent);
+	/* The ring is a shadow outside the dot: a see-through border would show the two halves under it. */
 	border-radius: 50%;
 	background: linear-gradient(135deg, var(--dot-bg) 50%, var(--dot-accent) 50%);
+	box-shadow: 0 0 0 1px color-mix(in srgb, var(--lp-ink) 30%, transparent);
 }
 
 /* The app in the theme on show: a sidebar, a toolbar and a table of books. */
