@@ -184,12 +184,11 @@ export function docRefs(root) {
 		const here = posix.dirname(doc) === '.' ? '' : posix.dirname(doc)
 		const pkgDir = packageOf(doc)
 		const bases = [...new Set([here, pkgDir, ...(pkgDir ? [`${pkgDir}/src`] : []), ''])]
-		const add = (i, kind, ref, what) => {
-			if (!markedOutside(lines, i)) findings.push({ file: doc, line: i + 1, kind, ref, what })
-		}
+		const add = (i, kind, ref, what) => findings.push({ file: doc, line: i + 1, kind, ref, what })
 		const firstDirs = new Set(bases.flatMap((base) => [...dirSet].filter((d) => posix.dirname(d) === (base || '.')).map((d) => posix.basename(d))))
 
 		for (let i = 0; i < lines.length; i++) {
+			if (markedOutside(lines, i)) continue
 			for (const { script, workspace } of npmScripts(prose[i] || fenced[i])) {
 				const ok = workspace ? workspaceScript(workspace, script) : anyScript(script)
 				if (!ok) add(i, 'script', `npm run ${script}`, `no package.json here has a "${script}" script${workspace ? ` (in workspace ${workspace})` : ''}`)
