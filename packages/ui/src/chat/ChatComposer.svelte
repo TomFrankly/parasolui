@@ -12,6 +12,13 @@
   app decides what it takes (a model may read pictures but not PDFs) and says why it refused the
   rest; `accept` narrows the picker to what it takes. `hasAttachments` lets Send go with no text.
 
+  Room for a long message (both off by default): `expandable` adds an Expand button at the field's
+  top right that makes the composer fill its pane (its ChatPane, or else its parent) and turns into
+  Collapse; Escape collapses it first. `resizable` adds a grab handle on the composer's top edge:
+  drag it to any height between the default and full; from the keyboard it is a separator (↑ ↓
+  step 16px, Shift 48px, Home / End go to the default and full height), and a double-click resets
+  it. Sending a message returns the composer to its default height.
+
     <ChatComposer bind:value placeholder="Ask anything…" running={!!run} onsubmit={ask} onstop={stop}>
       {#snippet tools()}<ModelMenu />{/snippet}
     </ChatComposer>
@@ -21,6 +28,8 @@
 	import { Button } from '../components/button'
 	import ParasolIcon from '../icon.svelte'
 	import { shellTooltip } from '../desktop/shellTooltip.svelte'
+	import { watchPointerEnd } from '../pointer-end'
+	import { clampHeight, composerHeight, fullHeight, hostRoom, keyHeight } from './composer-height'
 
 	let {
 		value = $bindable(''),
@@ -40,6 +49,11 @@
 		accept,
 		attachLabel = 'Add files',
 		hasAttachments = false,
+		expandable = false,
+		resizable = false,
+		expandLabel = 'Expand',
+		collapseLabel = 'Collapse',
+		resizeLabel = 'Resize message field',
 	}: {
 		value?: string
 		placeholder?: string
@@ -65,6 +79,14 @@
 		attachLabel?: string
 		/** Files wait above the text: Send works with no text (onsubmit gets ""). */
 		hasAttachments?: boolean
+		/** An Expand button: the composer fills its pane until collapsed, sent or Escape. */
+		expandable?: boolean
+		/** A grab handle on the top edge: drag or key the composer to any height up to its pane's. */
+		resizable?: boolean
+		expandLabel?: string
+		collapseLabel?: string
+		/** The resize handle's accessible name. */
+		resizeLabel?: string
 	} = $props()
 
 	let field = $state<HTMLTextAreaElement | null>(null)
@@ -81,6 +103,8 @@
 		if ((!text && !hasAttachments) || running || disabled) return
 		onsubmit(text)
 		value = ''
+		expanded = false
+		chosen = null
 	}
 
 	/** Opens the file picker (the plus button does this). */
@@ -140,8 +164,24 @@
 	let full = $state(false)
 	/** The composer holds focus (clicked or tabbed into): it lifts, so you can tell where you're typing. */
 	let active = $state(false)
+
+	// Expanded or resized: the text area's height is set, between its natural height and the one
+	// that fills the host. Heights are the text area's; `chrome` is the rest of the composer.
+	let root = $state<HTMLDivElement | null>(null)
+	let expanded = $state(false)
+	/** A height dragged or keyed on the handle; null is the default (the text's own height). */
+	let chosen = $state<number | null>(null)
+	let heights = $state({ natural: 0, full: 0 })
+	let shown = $state(0)
+	let chrome = $state(0)
+	/** Bumped when the host changes size, so a set height is measured again. */
+	let hostSize = $state(0)
+	const sizable = $derived(expandable || resizable)
+	const host = () => (root?.closest<HTMLElement>('[data-chat-pane]') ?? root?.parentElement) || null
+
 	$effect(() => {
 		void value
+		void hostSize
 		const el = field
 		if (!el) return
 		el.style.height = 'auto'
@@ -150,9 +190,72 @@
 		const pad = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom)
 		const most = line * maxLines + pad
 		// A pixel of slack: line heights are fractional, and a rounding error is not overflow.
-		full = el.scrollHeight > most + 1
-		el.style.height = `${full ? most : el.scrollHeight}px`
+		const natural = el.scrollHeight > most + 1 ? most : el.scrollHeight
+		let height = natural
+		const box = host()
+		if (sizable && root && box) {
+			const rest = root.getBoundingClientRect().height - el.getBoundingClientRect().height
+			const room = hostRoom(box.getBoundingClientRect(), root.getBoundingClientRect())
+			const next = { natural, full: Math.max(0, room - rest) }
+			height = composerHeight(next, { expanded, chosen })
+			heights = next
+			chrome = rest
+		}
+		shown = height
+		full = el.scrollHeight > height + 1
+		el.style.height = `${height}px`
 	})
+
+	// A set height follows its host: a pane made shorter keeps the composer inside it.
+	$effect(() => {
+		const box = host()
+		if (!sizable || !box || (!expanded && chosen === null) || typeof ResizeObserver === 'undefined') return
+		const watch = new ResizeObserver(() => hostSize++)
+		watch.observe(box)
+		return () => watch.disconnect()
+	})
+
+	/** Expands the composer to fill its pane, or collapses it to its default height. */
+	export function toggleExpanded() {
+		expanded = !expanded
+		chosen = null
+		field?.focus()
+	}
+
+	// The handle: a drag moves the top edge, so up is taller.
+	let dragging = $state(false)
+	let from = { y: 0, height: 0 }
+	let stopWatch: (() => void) | null = null
+	$effect(() => () => stopWatch?.())
+	function grab(event: PointerEvent) {
+		if (event.button !== 0 || disabled) return
+		event.preventDefault()
+		;(event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId)
+		from = { y: event.clientY, height: shown }
+		dragging = true
+		stopWatch = watchPointerEnd(window, release)
+	}
+	function drag(event: PointerEvent) {
+		if (!dragging) return
+		expanded = false
+		chosen = clampHeight(from.height + from.y - event.clientY, heights)
+	}
+	function release() {
+		stopWatch?.()
+		stopWatch = null
+		dragging = false
+	}
+	function onhandlekey(event: KeyboardEvent) {
+		const next = keyHeight(event.key, event.shiftKey, shown, heights)
+		if (next === null) return
+		event.preventDefault()
+		expanded = false
+		chosen = next === heights.natural ? null : next
+	}
+	function resetHeight() {
+		expanded = false
+		chosen = null
+	}
 
 	/**
 	 * Pasted text loses the line breaks at its end: a triple-clicked message or line copies with
@@ -185,15 +288,33 @@
 			submit()
 		} else if (event.key === 'Escape') {
 			event.preventDefault()
-			field?.blur()
+			// Expanded: Escape collapses first, and the caret stays.
+			if (expanded) {
+				event.stopPropagation()
+				expanded = false
+			} else field?.blur()
 		}
+	}
+
+	/** Escape from the composer's other controls collapses it too. */
+	function onrootkey(event: KeyboardEvent) {
+		if (event.key !== 'Escape' || !expanded || event.defaultPrevented) return
+		event.preventDefault()
+		event.stopPropagation()
+		expanded = false
 	}
 </script>
 
+<!-- Escape from any of the composer's controls collapses it: the group hears keys its controls let bubble. -->
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <div
+	bind:this={root}
 	class="chat-composer {cls}"
 	data-chat-composer=""
+	data-expanded={expanded || undefined}
+	data-resized={chosen !== null || undefined}
 	role="group"
+	onkeydown={onrootkey}
 	{ondragenter}
 	{ondragover}
 	{ondragleave}
@@ -206,6 +327,26 @@
 		data-dropping={dragDepth > 0 || undefined}
 		onfocusin={() => (active = true)}
 		onfocusout={(e) => (active = (e.currentTarget as HTMLElement).contains(e.relatedTarget as Node | null))}>
+		{#if resizable}
+			<!-- A focusable separator is a widget (WAI-ARIA window splitter), so it takes keys and a tab stop. -->
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+			<div
+				class="chat-grip"
+				role="separator"
+				tabindex="0"
+				aria-orientation="horizontal"
+				aria-label={resizeLabel}
+				aria-valuemin={Math.round(heights.natural + chrome)}
+				aria-valuemax={Math.round(fullHeight(heights) + chrome)}
+				aria-valuenow={Math.round(shown + chrome)}
+				data-chat-resize=""
+				data-dragging={dragging || undefined}
+				{@attach shellTooltip('Drag to resize, double-click to reset')}
+				onpointerdown={grab}
+				onpointermove={drag}
+				ondblclick={resetHeight}
+				onkeydown={onhandlekey}></div>
+		{/if}
 		{#if attachments}
 			<div class="chat-field-files">{@render attachments()}</div>
 		{/if}
@@ -222,6 +363,19 @@
 				data-full={full || undefined}
 				{onkeydown}
 				{onpaste}></textarea>
+			{#if expandable}
+				<Button
+					variant="ghost"
+					size="icon-sm"
+					class="chat-expand shrink-0 text-muted-foreground"
+					aria-label={expanded ? collapseLabel : expandLabel}
+					data-chat-expand=""
+					{disabled}
+					{@attach shellTooltip(expanded ? { text: collapseLabel, keys: 'Esc' } : expandLabel)}
+					onclick={toggleExpanded}>
+					<ParasolIcon name={expanded ? 'lucide:minimize-2' : 'lucide:maximize-2'} />
+				</Button>
+			{/if}
 			{#if running}
 				<Button
 					size="icon-sm"
@@ -277,9 +431,16 @@
 		</div>
 	{/if}
 </div>
+{#if dragging}
+	<!-- Keeps the resize cursor, and what's under the pointer quiet, wherever the drag goes. -->
+	<div
+		class="chat-grip-shield"
+		aria-hidden="true"></div>
+{/if}
 
 <style>
 	.chat-field {
+		position: relative;
 		display: flex;
 		flex-direction: column;
 		gap: var(--parasol-gap);
@@ -354,6 +515,51 @@
 	.chat-field-text::placeholder {
 		color: var(--muted-foreground);
 		text-overflow: ellipsis;
+	}
+	/* Expand sits at the field's top right: level with Send on one line, at the top once it's tall. */
+	.chat-field-row :global(.chat-expand) {
+		align-self: flex-start;
+	}
+	/* The resize handle: a strip across the field's top edge, its line showing on hover or focus. */
+	.chat-grip {
+		position: absolute;
+		inset-inline: var(--radius-lg);
+		top: -5px;
+		height: 9px;
+		cursor: row-resize;
+		touch-action: none;
+		outline: none; /* focus-ok: the handle's line takes the focus ring color (below) */
+		z-index: 1;
+		&::after {
+			content: '';
+			position: absolute;
+			inset-inline: 0;
+			top: 4px;
+			height: 2px;
+			border-radius: 1px;
+			background: var(--parasol-resize-handle);
+			opacity: 0;
+			transition: opacity var(--parasol-duration-fast) var(--parasol-ease-standard);
+		}
+		&:hover::after,
+		&:focus-within::after {
+			opacity: 1;
+			transition-delay: 150ms;
+		}
+		&[data-dragging]::after {
+			opacity: 1;
+			transition-delay: 0ms;
+		}
+		&:focus-visible::after {
+			opacity: 1;
+			background: var(--parasol-focus-ring-color);
+		}
+	}
+	.chat-grip-shield {
+		position: fixed;
+		inset: 0;
+		z-index: 50;
+		cursor: row-resize;
 	}
 	.chat-tools {
 		display: flex;

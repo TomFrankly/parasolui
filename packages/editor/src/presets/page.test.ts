@@ -8,13 +8,22 @@ import { describe, expect, it } from 'vitest';
 import { buildEditor } from '../core/create';
 import { keyChains } from '../core/keys';
 import { buildSchema } from '../core/schema';
+import type { Extension } from '../core/extension';
+import { tableTools } from '../extensions/table-tools';
+import { toggleHeadings } from '../extensions/toggle-heading';
+import { wordCount } from '../extensions/word-count';
+import { directiveViews } from '../ui/directive-view.svelte';
+import { emojiExtensions } from '../ui/emoji-ui';
+import { findExtensions } from '../ui/find-ui';
 import { pageEditorExtensions } from './page-editor';
-import { pageExtensions, schema } from './page';
+import { pageExtensions, pageExtensionsWith, schema } from './page';
 
 /** A command's name in the chains: its registry name, or its function's (splitBlock is made by a factory, so it has none). */
 const nameOf = (run: Command | string) => (typeof run === 'string' ? run : run === splitBlock ? 'splitBlock' : run.name || '?');
 
-const options = { placeholder: '', onchange: () => {}, onmenus: () => {}, onslashkey: () => false, onerror: () => {}, blockMenu: { onmenu: () => {} } };
+const mod = navigator.platform.includes('Mac') ? 'Meta' : 'Ctrl';
+
+const options = { placeholder: '',onchange: () => {}, onmenus: () => {}, onslashkey: () => false, onerror: () => {}, blockMenu: { onmenu: () => {} } };
 
 describe('the page preset', () => {
 	it('builds the old schema, nodes and marks in the old order, then the unsupported nodes', () => {
@@ -132,6 +141,44 @@ describe('the page preset', () => {
 		]);
 	});
 
+	it('adds these plugins and keys with every PageEditor option on', () => {
+		// PageEditor's list with `directives`, `htmlComments`, `footnotes`, `find`, `onwords`, `emoji`, `toggleHeadings` and `tableTools`.
+		const everything = [...pageExtensionsWith({ directives: true, htmlComments: true, footnotes: true }, pageEditorExtensions), directiveViews, ...findExtensions, wordCount, ...emojiExtensions, toggleHeadings, tableTools];
+		const base = buildEditor(pageEditorExtensions, options);
+		const full = buildEditor(everything, options);
+		const added = <T,>(all: T[], some: T[]) => all.filter((x) => !some.includes(x));
+		const named = (built: typeof full) => built.plugins.map((p) => `${p.priority} ${p.from}`);
+		expect(added(named(full), named(base))).toEqual([
+			// A reference's click and a note's number.
+			'990 footnotes',
+			// The `:` list's keys.
+			'500 emoji',
+			// Dragging a row or column by its grip; the + strips on a table's edges.
+			'440 table-tools',
+			'440 table-tools',
+			// The numbers in reading order, and the relabelling that follows them.
+			'36 footnotes',
+			// The matches and the current one.
+			'30 find',
+			// The word count after a change.
+			'-200 word-count',
+		]);
+		const chains = (built: typeof full, list: Extension[]) => keyChains(list, built.ctx).flatMap((k) => k.chain.map((b) => `${k.key}: ${b.from} ${b.priority}`));
+		expect(added(chains(full, everything), chains(base, pageEditorExtensions))).toEqual([
+			// Enter on a selected reference goes to its note.
+			'Enter: footnotes 105',
+			// A toggle heading back to its heading from its title's start.
+			'Backspace: toggle-headings 55',
+			// Insert a footnote (⌘⇧8, ahead of the bulleted list), and go between a reference and its note (⌘⌥8, ahead of the code block).
+			`Shift-${mod}-8: footnotes 10`,
+			`Shift-${mod}-8: footnotes 9`,
+			`${mod}-Alt-8: footnotes 10`,
+			`${mod}-f: find 0`,
+			`${mod}-g: find 0`,
+			`Shift-${mod}-g: find 0`,
+		]);
+	});
+
 	it('leaves the grip out without blockMenu, and keeps its keys', () => {
 		const { blockMenu: _, ...rest } = options;
 		const built = buildEditor(pageEditorExtensions, rest);
@@ -142,7 +189,7 @@ describe('the page preset', () => {
 	it('chains Enter, Backspace, Tab and the rest in the old order', () => {
 		const { ctx } = buildEditor(pageEditorExtensions, options);
 		const chains = Object.fromEntries(keyChains(pageEditorExtensions, ctx).map((k) => [k.key, k.chain.map((b) => `${b.from} ${nameOf(b.run)}`)]));
-		const mod = navigator.platform.includes('Mac') ? 'Meta' : 'Ctrl';
+
 		expect(chains['Enter']).toEqual([
 			'page page.open',
 			'media paragraphAfterSelectedNode',

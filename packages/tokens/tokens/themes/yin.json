@@ -99,6 +99,10 @@
 			"value": "#292929",
 			"why": "Hairlines keep the gray they had on the #0b0b0b page. The generator's step off #040404 lands at #1f1f1f (1.24:1), too faint now that code blocks and table rows are drawn by their border alone; #292929 is 1.41:1."
 		},
+		"border.subtle": {
+			"value": "#242424",
+			"why": "A search field in a menu or popover is drawn by this line alone (no fill, design rule 8), and the generated #1a1a1a was 1.04:1 on the #161616 menu: the theme picker's search read as loose text. #242424 is 1.17:1 there, where Dark's (1.18:1) sits, and 1.32:1 on the page, still a step under border.1 (1.41:1)."
+		},
 		"border.2": {
 			"value": "#1b1b1b",
 			"why": "As border.1: the quieter hairline keeps its old gray (the generated #121212 is 1.09:1 on #040404)."

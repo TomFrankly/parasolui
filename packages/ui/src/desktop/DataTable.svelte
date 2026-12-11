@@ -5,7 +5,7 @@
   selection, ↵ opens the row (`onopen`). Rules in dataTable.ts.
 
   A table longer than 120 rows draws only the rows near the screen, from its first draw
-  (@parasolui/ui/virtual, rule 86), with a spacer above and below: every row is --parasol-row-h
+  (@parasolui/ui/list, rule 86), with a spacer above and below: every row is --parasol-row-h
   tall, measured once. The grid keeps aria-rowcount and each row its aria-rowindex, so a screen
   reader still hears where it is.
   `rows` is the whole list, held in memory (sorting copies it). Rows from a source that filters,

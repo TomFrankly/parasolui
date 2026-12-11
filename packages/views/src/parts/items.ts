@@ -13,6 +13,7 @@ import { titleRenames } from '../core/view'
 import type { SubitemCount } from '../core/subitems'
 import { isContextMenuKey } from '@parasolui/ui/context-menu'
 import { dragItems, type Flow } from './item-drag'
+import { passedByEditor } from './edit-keys'
 export { lineStep } from './line-step'
 
 export function pressItem(e: PointerEvent, vm: ViewModel, id: string, root: HTMLElement | undefined, flow: Flow) {
@@ -69,6 +70,7 @@ export function openItem(e: MouseEvent, vm: ViewModel, id: string) {
 export const isRowMenuKey = (e: KeyboardEvent) => isContextMenuKey(e) || ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && (e.key === '/' || e.code === 'Slash'))
 
 export function itemKey(e: KeyboardEvent, vm: ViewModel): boolean {
+	if (passedByEditor(e)) return false
 	const mod = e.metaKey || e.ctrlKey
 	const k = e.key
 	const one = vm.sel.rows.length === 1 ? vm.sel.rows[0] : vm.sel.rows.length ? null : vm.opened

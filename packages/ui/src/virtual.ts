@@ -4,9 +4,10 @@
  *
  * - `windowOf`: which rows to render for a scroll position, with some rows of overscan each side so
  *   a fast scroll or an arrow key never shows a gap.
- * - `revealOffset`: where to scroll so a row the keyboard moved to is in view with its neighbour
- *   peeking (design rule 20, the same rules as list-fade.ts's `revealRow`, done from the row index
- *   because a windowed row past the edge isn't in the DOM yet).
+ * - `revealOffset`: where to scroll so a row the keyboard moved to is in view, kept the lead
+ *   (`revealSpan`) from the edge it's moving toward (design rule 20, the same rule as
+ *   list-fade.ts's `revealRow`, done from the row index because a windowed row past the edge
+ *   isn't in the DOM yet).
  *
  * - `windowOfTops` / `revealSpan`: the same for rows of different heights (a grouped list's
  *   headers, a grid's rows of tiles; CommandPalette), from each row's top.
@@ -30,9 +31,9 @@ export function windowOf(scrollTop: number, viewport: number, rowHeight: number,
 }
 
 /**
- * The scrollTop that shows row `index` clear of the edge fade with the next row past it in view,
- * or null when it already shows. The first row scrolls to the very top, the last to the very end.
- * `edge` is the scroller's padding before the first row and after the last.
+ * The scrollTop that shows row `index` the lead (`revealSpan`) from the edge it's moving toward,
+ * or null when it already shows so. The first row scrolls to the very top, the last to the very
+ * end. `edge` is the scroller's padding before the first row and after the last.
  */
 export function revealOffset(
 	index: number,
@@ -49,16 +50,8 @@ export function revealOffset(
 	const max = Math.max(0, count * rowHeight + 2 * edge - viewport)
 	if (index === 0) return scrollTop === 0 ? null : 0
 	if (index === count - 1) return scrollTop >= max ? null : max
-	const inset = Math.min(fade, viewport / 4)
 	const top = edge + index * rowHeight
-	// The neighbours: the row before and the row after should peek (at least partly in view).
-	const before = top - rowHeight
-	const after = top + 2 * rowHeight
-	const wantTop = Math.max(before + rowHeight / 2, top - inset)
-	const wantBottom = Math.min(after - rowHeight / 2, top + rowHeight + inset)
-	if (wantTop >= scrollTop && wantBottom <= scrollTop + viewport) return null
-	const next = wantTop < scrollTop ? wantTop : wantBottom - viewport
-	return Math.min(max, Math.max(0, Math.round(next)))
+	return revealSpan({ top, bottom: top + rowHeight, scrollTop, viewport, fade, max })
 }
 
 /** How many rows a PageUp / PageDown moves: one viewport, less one row of overlap. */
@@ -89,47 +82,36 @@ export function windowOfTops(scrollTop: number, viewport: number, tops: readonly
 }
 
 /**
- * Where to scroll so a row spanning [top, bottom) shows clear of the edge fades with its
- * neighbours peeking (`before`: the previous row's top, `after`: the next row's bottom), or null
- * when it already does: list-fade.ts's `revealRow` worked out from numbers, for a row that may not
- * be drawn yet. The first and last rows (to the very start and end) are the caller's.
+ * Where to scroll so a row spanning [top, bottom) shows its lead from the edge it's moving toward,
+ * or null when it already does. The lead is the fade's height plus the row's own: the next row
+ * shows past it whether a heading comes between or not, and each key press moves the row the
+ * same distance on screen once the list scrolls. Near the ends the list stops at 0 or `max` and
+ * the row goes on toward the edge. The first and last rows (to the very start and end) are the
+ * caller's. list-fade.ts's `revealRow` uses it for a drawn list.
  */
 export function revealSpan({
 	top,
 	bottom,
-	before = top,
-	after = bottom,
 	scrollTop,
 	viewport,
 	fade = 32,
+	max = Infinity,
 }: {
 	top: number
 	bottom: number
-	before?: number
-	after?: number
 	scrollTop: number
 	viewport: number
 	fade?: number
+	max?: number
 }): number | null {
 	if (viewport <= 0) return null
-	const inset = Math.min(fade, viewport / 4)
-	let start = top - inset
-	let end = bottom + inset
-	const shows = (from: number, to: number) => from >= scrollTop && to <= scrollTop + viewport
-	if (shows(start, end)) {
-		const both = after - before <= viewport
-		if (both ? shows(before, after) : shows(before, end) || shows(start, after)) return null
-	}
-	// The neighbour in the direction of travel first, and only one that fits with the row.
-	const forward = (start + end) / 2 > scrollTop + viewport / 2
-	for (const side of forward ? ['after', 'before'] : ['before', 'after']) {
-		if (side === 'after') {
-			if (after - start <= viewport) end = Math.max(end, after)
-		} else if (end - before <= viewport) {
-			start = Math.min(start, before)
-		}
-	}
-	if (end > scrollTop + viewport) return Math.max(0, Math.round(end - viewport))
-	if (start < scrollTop) return Math.max(0, Math.round(start))
-	return null
+	const size = bottom - top
+	// Never more than fits on both sides at once, so a short list still settles.
+	const lead = Math.min(Math.min(fade, viewport / 4) + size, Math.max(0, (viewport - size) / 2))
+	let to: number
+	if (bottom + lead > scrollTop + viewport) to = bottom + lead - viewport
+	else if (top - lead < scrollTop) to = top - lead
+	else return null
+	to = Math.max(0, Math.min(max, Math.round(to)))
+	return to === scrollTop ? null : to
 }

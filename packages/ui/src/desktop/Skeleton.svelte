@@ -43,7 +43,7 @@
 			animation: none;
 		}
 	}
-	/* And for the app's Disable animations (rule 74, @parasolui/ui/motion/reduced). */
+	/* And for the app's Disable animations (rule 74, @parasolui/ui/motion). */
 	:global(:root[data-parasol-motion='reduced']) .parasol-skeleton {
 		animation: none;
 	}

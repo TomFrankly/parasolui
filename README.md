@@ -19,7 +19,7 @@ kit. In your own copy, you take those updates yourself (see
 |---|---|
 | [`@parasolui/tokens`](packages/tokens) | Design tokens (DTCG JSON), every theme, and the generator that writes CSS and TS. |
 | [`@parasolui/ui`](packages/ui) | The components (shadcn-svelte on Bits UI), the desktop shell, motion and behavior helpers. Every export is listed in [COMPONENTS.md](packages/ui/COMPONENTS.md). |
-| [`@parasolui/views`](packages/views) | Data views: table, list, gallery, board and calendar over one data source, with filters, sorts, groups, selection, undo and a page for each row. `@parasolui/views/core` is plain TypeScript. |
+| [`@parasolui/views`](packages/views) | Data views: table, list, gallery, board and calendar over one data source, with filters, sorts, groups, selection, undo and a page for each row. `@parasolui/views/core` is plain TypeScript. A database app starts at its [quick start](packages/views/README.md#quick-start). |
 | [`@parasolui/editor`](packages/editor) | A page of rich text on ProseMirror: blocks, flat lists, media, a format bar and a slash menu. |
 | [`@parasolui/formula`](packages/formula) | A formula language (parse, type-check, evaluate) that runs in a browser, Node or a Worker, and its editor. |
 | [`@parasolui/tree`](packages/tree) | One tree of pages, folders, docs and databases: create, move, ordering, trash and restore. |

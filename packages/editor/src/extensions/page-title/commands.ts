@@ -49,6 +49,7 @@ export function backspaceToTitle(title: PageTitle | undefined): Command {
 		const { $from, empty } = state.selection;
 		// The page's first block, or the shown section's.
 		const { from, to } = bodyBounds(state);
+		// top-level-ok: the title is above the page's first block
 		if (!empty || $from.depth !== 1 || $from.before(1) !== from) return false;
 		const block = $from.parent;
 		if (block.type !== state.schema.nodes.paragraph || block.content.size > 0) return false;
