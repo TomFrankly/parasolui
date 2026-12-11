@@ -24,3 +24,56 @@ export function fixedAt(box: () => WindowBox) {
 		if (b.height !== undefined) node.style.height = `${b.height / frame.scale}px`
 	}
 }
+
+/** How far a floating editor keeps from the window's edges (px). */
+export const WINDOW_MARGIN = 8
+
+/**
+ * Where a box `size` big goes when it opens over `over` (both in window pixels): on the value's
+ * top-left corner, moved left and up as far as it takes to stay `margin` inside the window, and
+ * never past its left or top edge.
+ */
+export function placeOver(
+	over: { left: number; top: number },
+	size: { width: number; height: number },
+	view: { width: number; height: number },
+	margin = WINDOW_MARGIN,
+): { left: number; top: number } {
+	return {
+		left: Math.max(margin, Math.min(over.left, view.width - margin - size.width)),
+		top: Math.max(margin, Math.min(over.top, view.height - margin - size.height)),
+	}
+}
+
+/**
+ * An attachment for an editor that opens over the value it edits (a cell's or a property's picker):
+ * `position: fixed` on its parent's box, so the scrolling or clipped pane it opens in never cuts it
+ * off, and moved back inside the window where it would cross an edge (placeOver). It sets
+ * `--dv-over-width` to the box's width, for a picker at least as wide as the value, and follows
+ * the box as the page scrolls or the window or the editor changes size.
+ */
+export function floatOver(node: HTMLElement) {
+	const box = node.parentElement
+	if (!box) return
+	const win = node.ownerDocument.defaultView ?? window
+	const place = () => {
+		const r = box.getBoundingClientRect()
+		const frame = fixedFrameOf(box)
+		node.style.setProperty('--dv-over-width', `${r.width / frame.scale}px`)
+		const size = { width: node.offsetWidth * frame.scale, height: node.offsetHeight * frame.scale }
+		const view = { width: win.document.documentElement.clientWidth, height: win.document.documentElement.clientHeight }
+		const at = toFixedFrame(frame, placeOver(r, size, view))
+		node.style.left = `${at.left}px`
+		node.style.top = `${at.top}px`
+	}
+	place()
+	const sized = new ResizeObserver(place)
+	sized.observe(node)
+	win.addEventListener('scroll', place, { capture: true, passive: true })
+	win.addEventListener('resize', place)
+	return () => {
+		sized.disconnect()
+		win.removeEventListener('scroll', place, { capture: true })
+		win.removeEventListener('resize', place)
+	}
+}

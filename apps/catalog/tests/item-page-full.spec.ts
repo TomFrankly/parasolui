@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { STARTER } from './views-helpers'
-import { markPopups, opened, squareSurfaces } from './examples'
+import { clippedSurfaces, markPopups, opened, squareSurfaces } from './examples'
 
 /**
  * A row opened as a whole page, its picture field changed in place, and long
@@ -123,16 +123,20 @@ test('a long unbroken title wraps at its separators in a card and a list row, sh
 	expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true)
 })
 
-test("every cell and property editor opens with the theme's corners", async ({ page }) => {
+test("every cell and property editor opens whole, with the theme's corners", async ({ page }) => {
+	// Short enough that the lower properties' pickers reach past the pane's bottom.
+	await page.setViewportSize({ width: 1100, height: 560 })
 	await fresh(page)
 	const problems: string[] = []
-	/** Opens an editor with `open`, notes a square popup it brings, and closes it. */
+	/** Opens an editor with `open`, notes a square or clipped popup it brings, and closes it. */
 	const check = async (name: string, open: () => Promise<unknown>) => {
 		await markPopups(page)
 		await open()
 		await page.waitForTimeout(200)
 		// The date editor's panel is a group, not a popup role.
-		for (const p of await squareSurfaces(page, opened(page).or(page.locator('[data-testid="date-editor"] > :visible')))) problems.push(`${name}: ${p}`)
+		const editors = opened(page).or(page.locator('[data-testid="date-editor"] > :visible'))
+		for (const p of await squareSurfaces(page, editors)) problems.push(`${name}: ${p}`)
+		for (const p of await clippedSurfaces(page, editors)) problems.push(`${name}: ${p}`)
 		for (let i = 0; i < 2 && (await opened(page).count()); i++) await page.keyboard.press('Escape')
 	}
 	const cells = page.locator('[data-cell][data-row="f2"]')
