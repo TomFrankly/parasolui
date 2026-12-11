@@ -14,9 +14,13 @@ import { markup } from '@parasolui/markup/vite'
 import { docsPlugin } from './scripts/docs-plugin.mjs'
 import { THEME } from './src/theme-options'
 
+const PORT = Number(process.env.PORT) || 5357
+
 export default defineConfig({
 	plugins: [svelte(), tailwindcss(), parasol({ icons: 'src/app-icons.ts', theme: THEME }), markup({ paths: ['apps', 'packages', 'docs'] }), docsPlugin()],
-	server: { port: Number(process.env.PORT) || 5357, strictPort: true, fs: { allow: ['../..'] } },
+	// hmr.clientPort: the live-reload socket goes straight to this server, so it also works when the
+	// landing page's dev server shows the docs at its /docs/ (apps/site proxies them).
+	server: { port: PORT, strictPort: true, hmr: { clientPort: PORT }, fs: { allow: ['../..'] } },
 	// The prerender's SSR build bundles its packages: bits-ui and the kit ship .svelte files Node can't load.
 	ssr: { noExternal: true },
 	build: { target: 'esnext', modulePreload: { polyfill: false }, chunkSizeWarningLimit: 4000 },

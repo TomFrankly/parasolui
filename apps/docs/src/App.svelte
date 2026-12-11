@@ -109,6 +109,8 @@
 
 {#snippet foot()}
 	<SidebarSection>
+		<SidebarItem icon="lucide:house" label="Home" href={site.homeUrl} />
+		{#if site.catalogUrl}<SidebarItem icon="lucide:layout-grid" label="Catalog" href={site.catalogUrl} />{/if}
 		<SidebarItem icon="lucide:github" label="GitHub" href={site.repoUrl} />
 		<ThemeMenu {theme} bind:open={themeOpen} side={phone ? 'top' : 'right'} align={phone ? 'start' : 'end'}>
 			{#snippet trigger(props)}<SidebarItem {...props} icon="lucide:palette" label="Theme" />{/snippet}

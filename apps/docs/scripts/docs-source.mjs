@@ -17,8 +17,10 @@ export const DOCS = join(REPO, 'docs')
 export const REPO_URL = process.env.DOCS_REPO_URL ?? 'https://github.com/TomFrankly/parasolui'
 /** Where the docs are served, with its trailing slash (`DOCS_BASE=/ npm run build -w docs` for a root). */
 export const BASE = process.env.DOCS_BASE ?? '/docs/'
-/** The catalog's address, for "in the catalog" links (`<url>#/part/button`); none while the catalog isn't deployed. */
-export const CATALOG_URL = process.env.DOCS_CATALOG_URL ?? null
+/** The catalog's address, for "Catalog" links (`<url>#/part/button`): served beside the docs, at the site's /catalog/. */
+export const CATALOG_URL = process.env.DOCS_CATALOG_URL ?? '/catalog/'
+/** The site's home page (the landing page), which the docs sit under. */
+export const HOME_URL = process.env.DOCS_HOME_URL ?? '/'
 /** The site's own address, for llms.txt's absolute links. */
 export const SITE_URL = process.env.DOCS_SITE_URL ?? 'https://parasolui.thomasjfrank.com'
 
@@ -258,10 +260,19 @@ export function partPages(nav = readNav()) {
 	return out
 }
 
+/** The catalog's part entries by name (`DesktopShell` → `part:desktopshell`), from its built data. */
+function catalogParts() {
+	const file = join(REPO, 'apps/catalog/src/data/catalog.json')
+	if (!existsSync(file)) return new Map()
+	const entries = JSON.parse(readFileSync(file, 'utf8')).entries ?? []
+	return new Map(entries.filter((e) => e.kind === 'part').map((e) => [e.name, e.id]))
+}
+
 /** The All components page's body: a table per COMPONENTS.md group, with links to a part's guide page and catalog entry. */
 function componentsBody() {
 	const nav = readNav()
 	const guides = partPages(nav)
+	const inCatalog = catalogParts()
 	const out = [
 		`Every part \`@parasolui/ui\` exports, from [COMPONENTS.md](../../packages/ui/COMPONENTS.md). A part with a page of its own links to it. Look up any part, rule or token in the catalog (\`npm run dev\`, or \`npm run catalog -- find <name>\` in a terminal).`,
 	]
@@ -269,7 +280,9 @@ function componentsBody() {
 		out.push(`## ${group.title}`, '| Part | Import | Use it for |\n|---|---|---|')
 		const rows = group.rows.map((row) => {
 			const guide = row.names.map((n) => guides.get(n)?.[0]).find(Boolean)
-			const more = [guide && `[Guide](${relative('docs/components', pageFile(guide))})`, CATALOG_URL && `[Catalog](${CATALOG_URL}#/part/${row.names[0].toLowerCase()})`].filter(Boolean)
+			const id = row.names.map((n) => inCatalog.get(n)).find(Boolean)
+			const entry = () => CATALOG_URL && id && `[Catalog](${CATALOG_URL}#/${id.replace(':', '/')})`
+			const more = [guide && `[Guide](${relative('docs/components', pageFile(guide))})`, entry()].filter(Boolean)
 			// COMPONENTS.md's own links are relative to packages/ui.
 			return `| ${row.first}${more.length ? ` (${more.join(', ')})` : ''} | ${row.import} | ${row.use.replaceAll('](./', '](../../packages/ui/')} |`
 		})
