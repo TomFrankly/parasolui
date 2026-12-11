@@ -185,8 +185,7 @@ describe('ThemePicker', () => {
 	it('ThemeMenu closes after a pick, as a pick-one menu does', async () => {
 		const theme = createTheme({ key: 'test:theme-picker', fallback: 'light' })
 		render(ThemeMenu, { theme, open: true })
-		await waitFor(() => expect(screen.getByTestId('theme-menu')).toBeInTheDocument())
-		await fireEvent.click(screen.getByRole('option', { name: /^Sepia/ }))
+		await fireEvent.click(await screen.findByRole('option', { name: /^Sepia/ }))
 		expect(theme.choice).toBe('sepia')
 		await waitFor(() => expect(screen.queryByTestId('theme-menu')).toBeNull())
 		theme.set('light')

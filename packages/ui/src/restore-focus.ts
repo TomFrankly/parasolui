@@ -198,3 +198,17 @@ export function focusBeside(from: HTMLElement, back = false, skip?: HTMLElement 
 	const target = all[at + (back ? -1 : 1)]
 	return target ? tryFocus(target, { focusVisible: true }, false) : false
 }
+
+/**
+ * Move focus `steps` tabbable elements on from the focused one inside `within` (back when
+ * negative), wrapping as Tab does in a trapped popup. For Tabs pressed before the popup was there
+ * to take them. Returns whether anything took focus.
+ */
+export function stepFocus(within: HTMLElement, steps: number): boolean {
+	const all = [...within.querySelectorAll<HTMLElement>(TABBABLE)].filter(isUsable)
+	if (!all.length) return false
+	const at = all.indexOf(deepActiveElement(within.ownerDocument) as HTMLElement)
+	const from = at < 0 ? (steps > 0 ? -1 : 0) : at
+	const to = (((from + steps) % all.length) + all.length) % all.length
+	return tryFocus(all[to], { focusVisible: true }, false)
+}
