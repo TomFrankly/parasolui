@@ -299,8 +299,9 @@
 		<!-- Behind the page's scroll: the desk's colour, or its picture (moving gently when Motion is on). -->
 		<div class="dv-desk"><PaperDesk color={desk.color} image={deskImage} motion={desk.motion} motionSettings={desk.effects} /></div>
 	{/if}
-	<!-- The text's variables go on the scroll, not the page: Focus mode's bar sets the page's own inline style. -->
-	<div class="dv-scroll" data-box-select-area data-print-page bind:this={scroll} data-parasol-paper={paperOn ? '' : undefined} style={textStyle}>
+	<!-- The text's variables go on the scroll, not the page: Focus mode's bar sets the page's own inline style.
+	     data-pm-page: Hemingway mode's room above the text goes above the cover and title, not under the title. -->
+	<div class="dv-scroll" data-pm-page data-box-select-area data-print-page bind:this={scroll} data-parasol-paper={paperOn ? '' : undefined} style={textStyle}>
 		{#if empty}
 			{@render empty()}
 		{:else}

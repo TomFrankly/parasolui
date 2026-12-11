@@ -1731,6 +1731,18 @@
 	padding-top: var(--pm-hw-room, 40vh);
 	padding-bottom: var(--pm-hw-room-end, 60vh);
 }
+/* In a page marked data-pm-page (a title above the editor), the room above goes above the whole
+   page, so the title moves down with the text and keeps its usual gap to the first block. */
+.pm-hw-page::before {
+	content: '';
+	display: block;
+	/* In a flex column (PageShell's scroll) it keeps its height. */
+	flex-shrink: 0;
+	height: var(--pm-hw-room, 40vh);
+}
+.pm-hw-page .pm-doc.pm-hw-anchored {
+	padding-top: 0;
+}
 @media (prefers-reduced-motion: reduce) {
 	.pm-doc.pm-hw-dimming > * {
 		transition: none;

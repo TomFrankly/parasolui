@@ -338,3 +338,31 @@ test('the / menu closes when its editor loses focus without a blur (its pane wen
 	await page.keyboard.press('ArrowDown')
 	await expect(menu).toHaveCount(0)
 })
+
+test('Hemingway mode moves a page’s title down with the text: the title-to-text gap stays, the line sits 40% down', async ({ page }) => {
+	await page.goto('/#/solo/part:hemingway')
+	const pane = page.getByTestId('hemingway-pane')
+	const title = page.getByTestId('hemingway-title')
+	const first = pane.locator('.pm-doc > *').first()
+	await expect(first).toBeVisible()
+	const gap = async () => (await first.boundingBox())!.y - ((await title.boundingBox())!.y + (await title.boundingBox())!.height)
+	// Mode off: the usual gap.
+	await page.getByRole('switch', { name: 'Hemingway mode' }).click()
+	await expect(pane.locator('.pm-doc.pm-hw-anchored')).toHaveCount(0)
+	const off = await gap()
+	await page.getByRole('switch', { name: 'Hemingway mode' }).click()
+	await expect(pane.locator('.pm-doc.pm-hw-anchored')).toHaveCount(1)
+	// The caret in the first paragraph: its line comes to the anchor, the title above it at its usual gap.
+	await first.click()
+	await expect.poll(gap).toBeCloseTo(off, 0)
+	const p = (await pane.boundingBox())!
+	await expect
+		.poll(async () => {
+			const caret = await page.evaluate(() => {
+				const r = getSelection()!.getRangeAt(0).getBoundingClientRect()
+				return r.top + r.height / 2
+			})
+			return Math.abs(caret - (p.y + p.height * 0.4))
+		})
+		.toBeLessThan(16)
+})
