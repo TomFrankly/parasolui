@@ -23,22 +23,35 @@ const APPS = resolve(REPO, 'apps/catalog/tests/perf/entry-apps')
 const ROWS = 100_000
 /** A long task: longer than this holds up input enough to notice. */
 const LONG_MS = 50
+/** What a part's rows are sized to cost past what any part costs the view (the loader's PART_MS). */
+const PART_MS = 12
 /**
- * No task while rows come may pass HITCH_MS: a hitch anyone sees, and well past what a part is sized
- * to cost (36 ms, or the view's own cost per part plus 12 ms where that's more), so no part reaches
- * it however busy the machine. Past LONG_MS, the time over it
- * (the total blocking time) may add up to BLOCKING_MS across a whole load: one stray task's worth,
- * which another program on a busy machine can cause, where parts that ran long would each add to it.
+ * The tasks while rows come are held against what one edit to the same view costs on the same
+ * machine (`__oneEdit`, measured once the rows are in, its task or the frame drawing it): a part
+ * can't cost much less, as the view answers it as it answers an edit, and it shouldn't cost more
+ * than that and its rows. A task is long past LONG_MS, or past that edit and PART_MS where the
+ * machine is slow enough for that to be more (on this laptop an edit takes 5 to 25 ms at 4x, so it's
+ * LONG_MS; on CI's runners, two to three times slower, a grouped view's edit can pass it).
+ *
+ * No task may pass twice that (HITCH_MS at least): a hitch anyone sees, and well past what a part
+ * is sized to cost. The time tasks run past long (the total blocking time) may add up to BLOCKING_MS
+ * across a whole load: one stray task's worth, which another program on a busy machine can cause,
+ * where parts that ran long would each add to it.
  */
 const HITCH_MS = 100
 const BLOCKING_MS = 50
-const blockingOf = (tasks: { duration: number }[]) => tasks.reduce((a, t) => a + Math.max(0, t.duration - LONG_MS), 0)
-const withinTasks = (tasks: { duration: number }[]) => tasks.every((t) => t.duration <= HITCH_MS) && blockingOf(tasks) <= BLOCKING_MS
-/** Holds a load's tasks to the terms above. */
-function holdTasks(tasks: { duration: number }[]) {
-	const said = tasks.map((t) => `${Math.round(t.duration)} ms`).join(', ')
-	expect(tasks.filter((t) => t.duration > HITCH_MS), `tasks past ${HITCH_MS} ms: ${said}`).toEqual([])
-	expect(blockingOf(tasks), `total blocking time over ${LONG_MS} ms: ${said}`).toBeLessThanOrEqual(BLOCKING_MS)
+const longFor = (edit: number) => Math.max(LONG_MS, Math.round(edit) + PART_MS)
+const blockingOf = (tasks: { duration: number }[], edit: number) => tasks.reduce((a, t) => a + Math.max(0, t.duration - longFor(edit)), 0)
+const withinTasks = (tasks: { duration: number }[], edit: number) => tasks.every((t) => t.duration <= Math.max(HITCH_MS, 2 * longFor(edit))) && blockingOf(tasks, edit) <= BLOCKING_MS
+/** How long one edit to the view takes on this machine, its rows all in (rows.ts `__oneEdit`). */
+const oneEdit = (tab: Page) => tab.evaluate(() => (window as any).__oneEdit() as Promise<number>)
+/** Holds a load's tasks to the terms above, against one edit to the same view on the same machine. */
+function holdTasks(tasks: { duration: number }[], edit: number) {
+	const long = longFor(edit)
+	const hitch = Math.max(HITCH_MS, 2 * long)
+	const said = `${tasks.map((t) => `${Math.round(t.duration)} ms`).join(', ') || 'none'}; one edit ${Math.round(edit)} ms`
+	expect(tasks.filter((t) => t.duration > hitch), `tasks past ${hitch} ms: ${said}`).toEqual([])
+	expect(blockingOf(tasks, edit), `total blocking time over ${long} ms: ${said}`).toBeLessThanOrEqual(BLOCKING_MS)
 }
 
 /** Rows for the app's fields (a made-up museum catalog), one a line. */
@@ -131,16 +144,18 @@ for (const [what, query] of VIEWS) {
 		const loaded = await page.evaluate(() => (window as any).__loaded.then((n: number) => ({ n, at: performance.now() })))
 		const at = await page.evaluate(() => (window as any).__load as { firstRows: number; tasks: { start: number; duration: number }[] })
 		const during = at.tasks.filter((t) => t.start >= at.firstRows && t.start <= loaded.at)
+		const edit = await oneEdit(page)
 		report(`Loading ${ROWS.toLocaleString('en-US')} rows in parts${what ? `, ${what}` : ''} (4x CPU)`, ['What', 'Took'], [
 			['First rows drawn', ms(at.firstRows)],
 			['Last part in', ms(loaded.at)],
 			['Long tasks before the first rows', at.tasks.filter((t) => t.start < at.firstRows).map((t) => ms(t.duration)).join(', ') || 'none'],
 			['Long tasks while the rest came', during.map((t) => `${ms(t.duration)} (${ms(t.start - at.firstRows)} in)`).join(', ') || 'none'],
+			['One edit, the rows in', ms(edit)],
 			['Test time', ms(Date.now() - started)],
 		])
 		expect(loaded.n).toBe(ROWS)
 		await expect(page.getByTestId('view-progress')).toHaveCount(0)
-		holdTasks(during)
+		holdTasks(during, edit)
 	})
 }
 
@@ -186,12 +201,14 @@ for (const [pace, gap] of PACES) {
 		expect(await seen()).toBe(before)
 		const at = await page.evaluate(() => (window as any).__load as { firstRows: number; tasks: { start: number; duration: number }[] })
 		const during = at.tasks.filter((t) => t.start >= scrolled && t.start <= loaded)
+		const edit = await oneEdit(page)
 		report(`Loading ${ROWS.toLocaleString('en-US')} rows in parts, sorted by Seen, scrolled down, parts arriving ${pace} (4x CPU)`, ['What', 'Took'], [
 			['Rows let in at', ms(scrolled)],
 			['Last part in', ms(loaded)],
 			['Long tasks once scrolled', during.map((t) => ms(t.duration)).join(', ') || 'none'],
+			['One edit, the rows in', ms(edit)],
 		])
-		holdTasks(during)
+		holdTasks(during, edit)
 	})
 }
 
@@ -262,7 +279,7 @@ for (const layout of LAYOUTS)
 						const at = await tab.evaluate(() => (window as any).__load as { tasks: { start: number; duration: number }[] })
 						// The same page, never drawn again for a part.
 						const same = !shown || (await item.elementHandle().then((h) => h?.evaluate((el, was) => el === was, shown))) === true
-						return { took: loaded - released, long: at.tasks.filter((t) => t.start >= released && t.start <= loaded && t.duration > LONG_MS), same }
+						return { took: loaded - released, long: at.tasks.filter((t) => t.start >= released && t.start <= loaded && t.duration > LONG_MS), same, edit: await oneEdit(tab) }
 					} finally {
 						await context.close()
 					}
@@ -274,25 +291,25 @@ for (const layout of LAYOUTS)
 				// of the two counts: the machine's other work lands on one or the other, and a load that is
 				// really slow is slow both times.
 				const base = m.ungrouped[key]
-				if (field && base && (got.took > CEILING * base || !withinTasks(got.long))) {
+				if (field && base && (got.took > CEILING * base || !withinTasks(got.long, got.edit))) {
 					const again = await run()
 					if (again.took < got.took) got = again
 				}
-				const { took, long } = got
+				const { took, long, edit } = got
 				if (!field) m.ungrouped[key] = took
-				const row = [layout, grouping, page ? 'open' : '-', ms(took), base && field ? `${(took / base).toFixed(1)}x` : '', long.map((t) => ms(t.duration)).join(', ') || 'none']
+				const row = [layout, grouping, page ? 'open' : '-', ms(took), base && field ? `${(took / base).toFixed(1)}x` : '', long.map((t) => ms(t.duration)).join(', ') || 'none', ms(edit)]
 				m.rows.push(row)
 				note(m)
 				console.log(`| ${row.join(' | ')} |`)
 				expect(got.same).toBe(true)
-				holdTasks(long)
+				holdTasks(long, edit)
 				if (base && field) expect(took, `${ms(took)} against ${ms(base)} ungrouped`).toBeLessThanOrEqual(CEILING * base)
 			})
 		}
 
 test.afterAll(() => {
 	const { rows: matrix } = measured()
-	if (matrix.length) report(`Loading ${ROWS.toLocaleString('en-US')} rows in parts: the matrix (4x CPU, rest of the rows from when they're let in)`, ['Layout', 'Grouped by', 'Page', 'Rest took', 'Against ungrouped', 'Long tasks'], matrix)
+	if (matrix.length) report(`Loading ${ROWS.toLocaleString('en-US')} rows in parts: the matrix (4x CPU, rest of the rows from when they're let in)`, ['Layout', 'Grouped by', 'Page', 'Rest took', 'Against ungrouped', 'Long tasks', 'One edit'], matrix)
 })
 
 /**
@@ -324,8 +341,9 @@ async function loadOnce(tab: Page, query: string, once: boolean) {
 	await expect(tab.locator('[data-row-id]').first()).toBeVisible()
 	const at = await tab.evaluate(() => (window as any).__load as { firstRows: number; tasks: { start: number; duration: number }[] })
 	const long = at.tasks.filter((t) => t.start >= at.firstRows && t.start <= loaded && t.duration > LONG_MS)
+	const edit = await oneEdit(tab)
 	await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
-	return { took: loaded, long }
+	return { took: loaded, long, edit }
 }
 const againstOnce: string[][] = []
 for (const [what, query] of AT_ONCE) {
@@ -342,15 +360,15 @@ for (const [what, query] of AT_ONCE) {
 		// The better of two each: the machine's other work lands on one load or the other.
 		const one = [await run(true), await run(true)].sort((a, b) => a.took - b.took)[0]
 		const parts = [await run(false), await run(false)].sort((a, b) => a.took - b.took)[0]
-		const row = [what, ms(one.took), ms(parts.took), `${(parts.took / one.took).toFixed(1)}x`, parts.long.map((t) => ms(t.duration)).join(', ') || 'none']
+		const row = [what, ms(one.took), ms(parts.took), `${(parts.took / one.took).toFixed(1)}x`, parts.long.map((t) => ms(t.duration)).join(', ') || 'none', ms(parts.edit)]
 		againstOnce.push(row)
 		console.log(`| ${row.join(' | ')} |`)
-		holdTasks(parts.long)
+		holdTasks(parts.long, parts.edit)
 		expect(parts.took, `${ms(parts.took)} in parts against ${ms(one.took)} at once`).toBeLessThanOrEqual(CEILING * one.took)
 	})
 }
 test.afterAll(() => {
-	if (againstOnce.length) report(`Loading ${ROWS.toLocaleString('en-US')} rows in parts against at once (4x CPU, unpaced, from the page starting)`, ['View', 'At once', 'In parts', 'Against at once', 'Long tasks in parts'], againstOnce)
+	if (againstOnce.length) report(`Loading ${ROWS.toLocaleString('en-US')} rows in parts against at once (4x CPU, unpaced, from the page starting)`, ['View', 'At once', 'In parts', 'Against at once', 'Long tasks in parts', 'One edit'], againstOnce)
 })
 
 /** A row's page open full while the rest of the rows come (open beside the view is in the matrix). */
@@ -382,12 +400,14 @@ for (const [where, full, query] of OPEN) {
 		expect(await item.elementHandle().then((h) => h?.evaluate((el, was) => el === was, shown))).toBe(true)
 		const at = await page.evaluate(() => (window as any).__load as { firstRows: number; tasks: { start: number; duration: number }[] })
 		const during = at.tasks.filter((t) => t.start >= opened && t.start <= loaded)
+		const edit = await oneEdit(page)
 		report(`Loading ${ROWS.toLocaleString('en-US')} rows in parts, a row's page open ${where} (4x CPU)`, ['What', 'Took'], [
 			['Rows let in at', ms(opened)],
 			['Last part in', ms(loaded)],
 			['Long tasks while the rest came', during.map((t) => ms(t.duration)).join(', ') || 'none'],
+			['One edit, the rows in', ms(edit)],
 		])
-		holdTasks(during)
+		holdTasks(during, edit)
 	})
 }
 

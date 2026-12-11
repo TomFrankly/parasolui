@@ -911,7 +911,7 @@
 			<!-- svelte-ignore a11y_no_static_element_interactions -->
 			<div class="dv-body" bind:this={bodyEl} {@attach win.body} onpointerdown={cellDown} ondblclick={cellDouble} oncontextmenu={cellMenu}>
 				{#if win.range.top}<div class="dv-gap" style:height="{win.range.top}px" aria-hidden="true"></div>{/if}
-				<div class="dv-drawn" class:holds={!!hold} style:top={hold ? `${hold.top}px` : undefined} style:bottom={hold ? `${hold.bottom}px` : undefined}>
+				<div class="dv-drawn" class:holds={!!hold} class:filling={vm.filling} style:top={hold ? `${hold.top}px` : undefined} style:bottom={hold ? `${hold.bottom}px` : undefined}>
 					{#each win.visible as it (it.key)}
 						{#if it.kind === 'group'}
 							{@const g = it.g}
@@ -1158,6 +1158,15 @@
 	}
 	.dv-drawn.holds {
 		position: sticky;
+	}
+	/*
+	 * While rows come in parts, the drawn rows are a layer of their own: rows going in above the screen
+	 * move them down (the scroll moves with them), which then moves the layer rather than painting
+	 * every row on the screen again each part. Only then: a layer is a frame for fixed elements in a
+	 * row (fixedFrameOf places them against it).
+	 */
+	.dv-drawn.filling {
+		will-change: transform;
 	}
 	.dv-row.selected > :global(*) {
 		background: color-mix(in oklab, var(--primary) var(--parasol-selected-mix, 9%), var(--background));

@@ -3,7 +3,8 @@
 // `kind=list` (or `board`) for another layout, `sub=<field>` to sub-group a board, `limit=<n>` for a
 // load limit (Load more), `fold=<key>,<key>` to collapse those groups, and `once=1` to put every row
 // in at once, as against in parts.
-// tests/load-rows.spec.ts times it; `window.__loaded` resolves with the rows' count when the last part is in.
+// tests/load-rows.spec.ts times it; `window.__loaded` resolves with the rows' count when the last part is in,
+// and `window.__oneEdit()` with how long one edit to the view takes on this machine once they are.
 import { mount } from 'svelte'
 import { ViewHost, MemorySource } from '@parasolui/views'
 import { makeView, type Field } from '@parasolui/views/core'
@@ -43,3 +44,34 @@ async function once(): Promise<number> {
 	return rows.length
 }
 ;(window as unknown as { __loaded: Promise<number> }).__loaded = q.get('once') ? once() : loadRows(source, { url, rows: Number(q.get('total')) || undefined })
+/**
+ * One edit to the view, as anyone makes: the first row moved to the second row's group or place
+ * (the field the view is grouped or sorted by, else a number), and back. How long it takes, its task
+ * or the frame that draws it, whichever is longer: the median of three. What any change to this view
+ * costs on this machine, which a part of the rows can't cost much less than.
+ */
+async function oneEdit(): Promise<number> {
+	const field = group ?? sort?.replace(/^-/, '') ?? 'no'
+	const was = source.cell('p1', field).value
+	const to = source.cell('p2', field).value
+	const took: number[] = []
+	for (const value of [to, was, to]) {
+		await new Promise((r) => setTimeout(r, 100))
+		const t0 = performance.now()
+		source.write([{ row: 'p1', field, value }])
+		// Its own task (to the next task, or the frame where the page draws first), and the frame that
+		// draws it (from that frame's start to the task after it).
+		let own = 0
+		const draw = await new Promise<number>((r) => {
+			setTimeout(() => (own ||= performance.now() - t0), 0)
+			requestAnimationFrame(() => {
+				const at = performance.now()
+				own ||= at - t0
+				setTimeout(() => r(performance.now() - at), 0)
+			})
+		})
+		took.push(Math.max(own, draw))
+	}
+	return took.sort((a, b) => a - b)[1]
+}
+;(window as unknown as { __oneEdit: () => Promise<number> }).__oneEdit = oneEdit

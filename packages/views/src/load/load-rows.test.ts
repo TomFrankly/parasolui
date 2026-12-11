@@ -125,14 +125,14 @@ describe('loadRows', () => {
 		const s = sink()
 		const put = s.put.bind(s)
 		const spent: number[] = []
+		const clock = slowClock()
 		s.put = (r) => {
 			const t0 = performance.now()
-			const until = t0 + 22 + 0.0005 * r.length
-			while (performance.now() < until);
+			clock.spend(22 + 0.0005 * r.length)
 			put(r)
 			spent.push(performance.now() - t0)
 		}
-		await loadRows(s, [{ url: '/a.ndjson', rows: 40_000 }], { worker: false })
+		await loadRows(s, [{ url: '/a.ndjson', rows: 40_000 }], { worker: false }).finally(clock.restore)
 		expect(s.parts.flat()).toHaveLength(40_000)
 		expect(s.parts.length, s.parts.map((p) => p.length).join(', ')).toBeLessThanOrEqual(20)
 		expect(Math.max(...spent)).toBeLessThan(45)
@@ -177,6 +177,49 @@ describe('loadRows', () => {
 			if (g.fixed <= 34) expect(g.most, said).toBeLessThan(50)
 		}
 	}, 60_000)
+
+	it("sizes parts by their own task, not by the frame that draws them after", async () => {
+		// A slow machine: each part costs 10 ms and 0.003 ms a row, and the frame that draws it 80 ms. The
+		// frame lands before the next timer after every other part (as a browser draws when a frame is
+		// due), so a part measured to the next timer cost 10 ms one time and 90 ms the next.
+		const ROWS = 60_000
+		serve({ '/a.ndjson': ndjson(rows(ROWS)) })
+		const clock = slowClock()
+		const waiting: FrameRequestCallback[] = []
+		let due = false
+		let drawn = false
+		const frame = () => {
+			due = false
+			for (const cb of waiting.splice(0)) cb(performance.now())
+			if (drawn) clock.spend(80)
+			drawn = false
+		}
+		const ask = () => {
+			if (!due) (due = true), setTimeout(frame, 0)
+		}
+		vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => (waiting.push(cb), ask(), 0))
+		const s = sink()
+		const put = s.put.bind(s)
+		const own: number[] = []
+		s.put = (r) => {
+			const t0 = performance.now()
+			clock.spend(10 + 0.003 * r.length)
+			put(r)
+			own.push(performance.now() - t0)
+			drawn = true
+			if (own.length % 2) ask()
+		}
+		try {
+			await loadRows(s, [{ url: '/a.ndjson', rows: ROWS }], { worker: false })
+		} finally {
+			clock.restore()
+		}
+		expect(s.parts.flat()).toHaveLength(ROWS)
+		// Measured with its drawing one time in two, each part looked many times dearer than the one
+		// before: the next was halved, again and again, to the fewest rows, each drawn again.
+		const said = s.parts.map((p, i) => `${p.length}: ${Math.round(own[i])} ms`).join(', ')
+		expect(s.parts.length, said).toBeLessThanOrEqual(30)
+	})
 
 	it('takes the next part half as big, not a few rows, after one part that cost far more than those before', async () => {
 		// A view whose answer costs 16 ms a part and 0.01 ms a row, but 300 ms once (a column drawn afresh).

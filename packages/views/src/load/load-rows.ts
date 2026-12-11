@@ -90,6 +90,22 @@ function fixedCost(sizes: readonly number[], costs: readonly number[]): number {
 	return Math.max(0, Math.min(least, mc - (across / spread) * ms))
 }
 const afterTask = () => new Promise<void>((r) => setTimeout(r, 0))
+/**
+ * When the task that is running ends: the next task's start, or the next frame's where the page
+ * draws first. Not after the frame: drawing the part is a task of its own, and a part sized by the
+ * two together comes out too small on a slow machine, many more parts each drawn again.
+ */
+const taskEnd = () =>
+	new Promise<number>((r) => {
+		let done = false
+		const end = () => {
+			if (done) return
+			done = true
+			r(performance.now())
+		}
+		setTimeout(end, 0)
+		if (typeof requestAnimationFrame === 'function' && !hidden()) requestAnimationFrame(end)
+	})
 
 function workerFor(): Worker | null {
 	if (typeof Worker === 'undefined') return null
@@ -212,8 +228,7 @@ export async function loadRows(into: RowSink, files: string | RowFile | (string 
 			const t0 = performance.now()
 			into.put(options.prepare ? part.map(options.prepare) : part)
 			// What the part cost the page: putting it in, and the view working out its answer.
-			await afterTask()
-			const spent = Math.max(1, performance.now() - t0)
+			const spent = Math.max(1, (await taskEnd()) - t0)
 			count += part.length
 			// One part costing far more than the part before, whatever its size (a column the view draws
 			// afresh, a group's first rows): the next is half as big, not sized by it. Sized by it, the parts

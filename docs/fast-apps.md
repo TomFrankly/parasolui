@@ -100,6 +100,20 @@ next. Before, those parts shrank to 100 rows each, every one paying for the whol
 100,000 rows grouped by a multi-choice took 50 to 65 s. Gallery, calendar and graph aren't drawn by place and aren't measured
 in parts here.
 
+A part's cost is its own task: from putting it in to the next task, or to the next frame where the
+page draws first, not after that frame. On a slow machine (CI's runners, or 4x to 8x CPU here) a
+frame lands between most parts and the next timer; counted in, it made every other part look many
+times dearer, the spike rule halved the next, and the parts fell to the fewest rows: 129 to 358
+parts of a load that takes 48 to 60, each drawn again, 2.6 to 4.4 times the time of the same load
+at once on CI. A unit test draws a frame after every other part and fails on the old count.
+
+While rows come, a table's drawn rows are a layer of their own (`will-change: transform`). Sorted
+and scrolled down, rows going in above the screen move every row on it, and without the layer each
+part painted the whole screen again: at 8x CPU, render tasks of 60 to 80 ms (paint 25, layout and
+pre-paint 13 each), 61 long tasks in a load against 7 with the layer. Fixed elements in a row (a
+cell editor's format bar) are placed against the layer (`fixedFrameOf`), and it goes once the last
+part is in.
+
 What the user does while rows come:
 
 - Select all selects the rows in so far, and the count says as many; rows that come after aren't
@@ -121,7 +135,14 @@ relation) in a table, a list and a board, each with and without a row's page ope
 to the same terms while the rest of 100,000 rows come (40 pieces 60 ms apart, 4x CPU): no task past
 100 ms, a hitch anyone sees and well past what a part is sized to cost; at most 50 ms of total
 blocking time (the time each task runs past 50 ms, added up), one stray task's worth, which other
-work on a busy machine can cause where parts running long would each add to it; and the rest in no
+work on a busy machine can cause where parts running long would each add to it. A view answers a
+part as it answers any edit, over every row, so a part can't cost much less than one edit to the
+same view: the spec times one (the first row moved to the second's group or place, the median of
+three, its task or its frame) once the rows are in, and where that plus 12 ms passes 50 ms, a task
+is long past that instead and a hitch past twice it. On this laptop at 4x most views' edit is 1 to
+40 ms, so the terms are as stated; a multi-choice, relation or number grouping's is 45 to 80 ms
+(a board sub-grouped by a choice 155 ms), and on CI's runners, two to three times slower, more
+views pass it. The rest come in no
 more than twice the time the same layout takes ungrouped, a run that misses getting a second run
 and the better of the two counting. In the last run (load average 9.5 to 10), every one was within
 1.3x of ungrouped (2.4 to 3.2 s); two had one task of 55 to 59 ms (a table by a number or a
@@ -132,11 +153,12 @@ every part.
 The views whose parts each go over every row again (sorted and grouped, a load limit, sub-groups)
 are held instead to the same load put in at once, unpaced, the better of two runs each way: no
 more than twice its time, and the same task terms once the first rows show. In the last run (load
-average 9.5 to 10), in parts against at once: a table grouped and sorted 1.5x, grouped by a
-multi-choice and sorted 1.7x, with Load more 1.6x, a list with Load more 1.2x, a board with
-sub-groups 1.1x to 1.3x, a table grouped and sub-grouped 1.5x, ungrouped 1.4x. A multi-choice
-grouping that's also sorted pays for every row's groups again each part (about 25 ms at 4x), so it
-sits nearest the ceiling.
+average 6 to 8), in parts against at once: a table grouped and sorted 1.5x to 1.8x, grouped by a
+multi-choice and sorted 1.8x to 2.1x, with Load more 1.4x, a list with Load more 1.1x, a board with
+sub-groups 1.0x to 1.1x, a table grouped and sub-grouped 1.5x, ungrouped 1.3x to 1.4x. A
+multi-choice grouping that's also sorted pays for every row's groups again each part (about 25 ms
+at 4x), and parts that double add up to about twice the last, so it sits at the ceiling: 1.8x to
+2.1x with the loader before and after the change above, at the same load.
 
 A board with sub-groups scrolls as one, so each column's cards are windowed by the board's scroll;
 the spec steps it top to bottom 40 times while the rows come and again once they're in, and every
