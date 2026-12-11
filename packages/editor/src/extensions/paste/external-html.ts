@@ -2,7 +2,8 @@
  * HTML from outside the editor (a paste, a drop) is read here before the schema's rules see it:
  * in a document of its own with no window, so its pictures don't load and its scripts don't run,
  * with script-like elements taken out and the text its own markup hides from a reader dropped
- * (a page can put words on the clipboard for an AI or a notes app to find, out of sight).
+ * (a page can put words on the clipboard for an AI or a notes app to find, out of sight), and the
+ * newlines its own style shows as line breaks made `<br>`s.
  *
  * There is no separate parser for the editor's own nodes (this schema has none a page couldn't
  * write anyway) and no removal log.
@@ -89,6 +90,47 @@ export function dropStaticHidden(root: Element): number {
 	return count;
 }
 
+const WHITE_SPACE = /(?:^|[;\s])white-space\s*:\s*([a-z-]+)/i;
+/** `white-space` values that show a text's newlines (an app's text, a YouTube description, copied with its style). */
+const KEEPS_NEWLINES = new Set(['pre', 'pre-wrap', 'pre-line', 'break-spaces']);
+
+/** Whether the nearest `white-space` in the inline styles from `el` up to `root` keeps newlines. */
+function keepsNewlines(el: Element | null, root: Element): boolean {
+	for (; el && el !== root.parentElement; el = el.parentElement) {
+		const m = WHITE_SPACE.exec(el.getAttribute('style') ?? '');
+		if (m) return KEEPS_NEWLINES.has(m[1].toLowerCase());
+	}
+	return false;
+}
+
+const BLOCK = /^(ADDRESS|ARTICLE|ASIDE|BLOCKQUOTE|DD|DIV|DL|DT|FIGURE|FOOTER|H[1-6]|HEADER|HR|LI|MAIN|NAV|OL|P|PRE|SECTION|TABLE|TBODY|TD|TFOOT|TH|THEAD|TR|UL)$/;
+const isBlock = (n: Node | null) => !!n && n.nodeType === 1 && BLOCK.test((n as Element).tagName);
+
+/** Only spaces and newlines, at the edge of a block or next to one: the markup's own indenting, not a line of text. */
+const betweenBlocks = (text: Text) => !text.data.trim() && (isBlock(text.previousSibling) || isBlock(text.nextSibling) || ((!text.previousSibling || !text.nextSibling) && isBlock(text.parentElement)));
+
+/**
+ * The newlines in text that its own style shows as line breaks, as `<br>`s: the schema reads HTML
+ * text with newlines folded into spaces, as a browser does where no style keeps them. `<pre>`
+ * and code are left for the code block, which keeps its newlines as text.
+ */
+export function keepStyledNewlines(root: Element): void {
+	const doc = root.ownerDocument;
+	const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+	const texts: Text[] = [];
+	for (let n = walker.nextNode(); n; n = walker.nextNode()) if (/[\r\n]/.test((n as Text).data)) texts.push(n as Text);
+	for (const text of texts) {
+		if (betweenBlocks(text) || !keepsNewlines(text.parentElement, root) || text.parentElement?.closest('pre, code, textarea')) continue;
+		const parts = text.data.split(/\r\n?|\n/);
+		const out = doc.createDocumentFragment();
+		parts.forEach((part, i) => {
+			if (i) out.append(doc.createElement('br'));
+			if (part) out.append(part);
+		});
+		text.replaceWith(out);
+	}
+}
+
 /** The HTML in the body of a windowless document, cleaned: nothing in it loads or runs, nothing hidden stays. */
 export function externalHtmlBody(html: string): HTMLElement {
 	const doc = document.implementation.createHTMLDocument('');
@@ -96,6 +138,7 @@ export function externalHtmlBody(html: string): HTMLElement {
 	doc.body.innerHTML = html.replace(/<!\[(?:end)?if[^\]]*\]>/gi, '');
 	dropStaticHidden(doc.body);
 	for (const el of doc.body.querySelectorAll(DROP)) el.remove();
+	keepStyledNewlines(doc.body);
 	return doc.body;
 }
 
