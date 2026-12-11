@@ -1619,6 +1619,7 @@ Anything else in the package is private and can move.
 - `themeSheetLoaded`
 - `themeSheetsOn`
 - `useThemeSheets`
+- `watchThemeSheets`
 
 ## `@parasolui/ui/tips`
 
@@ -1676,8 +1677,21 @@ Anything else in the package is private and can move.
 
 - `flourishDefaults`
 - `parasol`
+- `themeBootHash`
+
+## `@parasolui/ui/theme-boot`
+
+- `BOOT_WAIT_MS`
+- `PAGE_COLORS_ATTR`
+- `THEME_SHEETS_ID`
+- `bootTheme`
+- `themeBootScript`
+- `themePageColors`
+- `themeSheetsJson`
 
 ## `@parasolui/ui/styles/parasol.css` (file)
+
+## `@parasolui/ui/styles/parasol-all-themes.css` (file)
 
 ## `@parasolui/ui/styles/parasol-one-theme.css` (file)
 

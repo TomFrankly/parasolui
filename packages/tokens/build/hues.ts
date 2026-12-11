@@ -13,6 +13,7 @@
  * because `var()` resolves where a custom property is declared (a scoped theme column needs its
  * own). Contrast in every theme: hues.test.ts.
  */
+import { baseThemesOf, THEME_BASE_FILE, themeFileOf, type Part } from './css'
 import { themeInfoOf } from './resolver'
 import { HEADER_TEXT, selectorsOf, tsLiteral } from './shared'
 import { TokenError, type BuildOptions, type ResolverDoc } from './types'
@@ -119,13 +120,18 @@ export const LIGHT_SCOPES = ['[data-parasol-paper-sheet]', '[data-parasol-paper-
 
 const block = (selectors: string[], decls: [string, string][]) => `${selectors.join(',\n')} {\n${decls.map(([n, v]) => `\t${n}: ${v};\n`).join('')}}\n`
 
-export function emitHuesCss(doc: HuesDoc, resolver: ResolverDoc, options: BuildOptions = {}): string {
+/**
+ * hues.css, every theme's hues. With `part` (css.ts Part), only that part's: the base part (base.css) the shared angles,
+ * the base themes' roles and the light scopes; a theme's part (themes/<id>.css) its own roles, on its own selectors.
+ */
+export function emitHuesCss(doc: HuesDoc, resolver: ResolverDoc, options: BuildOptions = {}, part?: Part): string {
 	check(doc)
 	const names = Object.keys(doc.hues)
 	const mod = resolver.modifiers?.theme
-	const themes = Object.keys(mod?.contexts ?? {})
-	const info = themeInfoOf(themes, mod?.$extensions)
-	const sel = selectorsOf(options, themes).themes
+	const all = Object.keys(mod?.contexts ?? {})
+	const themes = part ? all.filter((t) => part.themes.includes(t)) : all
+	const info = themeInfoOf(all, mod?.$extensions)
+	const sel = selectorsOf(options, all).themes
 	const of = (scheme: 'light' | 'dark') => [...new Set(themes.filter((t) => info[t].scheme === scheme).flatMap((t) => sel[t] ?? []))]
 	const base: [string, string][] = names.flatMap((n) => [
 		[`--parasol-hue-${n}-h`, String(doc.hues[n].angle)],
@@ -144,15 +150,33 @@ export function emitHuesCss(doc: HuesDoc, resolver: ResolverDoc, options: BuildO
 		const nudge = (own.solidLightness ?? doc.schemes[scheme].solidLightness) - doc.schemes[scheme].solidLightness
 		return [block(sel[t] ?? [], [...roles(names, { ...doc.schemes[scheme], ...own }), ...chartRoles(doc, scheme, nudge)])]
 	})
+	const scheme = (s: 'light' | 'dark') => (of(s).length ? [block(of(s), [...roles(names, doc.schemes[s]), ...chartRoles(doc, s)])] : [])
+	const shared = !part || part.base
 	return [
 		`/* ${HEADER_TEXT} */\n`,
-		'/* Categorical hues (tokens/hues.json): --parasol-hue-<name> (solid), -text, -tint, and the chart series --parasol-chart-<n>, in every theme. */\n',
-		block([':root'], base),
-		block(of('light'), [...roles(names, doc.schemes.light), ...chartRoles(doc, 'light')]),
-		block(of('dark'), [...roles(names, doc.schemes.dark), ...chartRoles(doc, 'dark')]),
+		...(part ? [] : ['/* Categorical hues (tokens/hues.json): --parasol-hue-<name> (solid), -text, -tint, and the chart series --parasol-chart-<n>, in every theme. */\n']),
+		...(shared ? [block([':root'], base)] : []),
+		...scheme('light'),
+		...scheme('dark'),
 		...tuned,
-		block(LIGHT_SCOPES, roles(names, doc.schemes.light)),
+		...(shared ? [block(LIGHT_SCOPES, roles(names, doc.schemes.light))] : []),
 	].join('\n')
+}
+
+/**
+ * The hues cut by theme, to go after the tokens in each per-theme file (css.ts emitThemeFiles): `base.css`'s part and each
+ * other theme's (`themes/<id>.css`), each without the generated-file header.
+ */
+export function emitHuesThemeParts(doc: HuesDoc, resolver: ResolverDoc, options: BuildOptions = {}): Record<string, string> {
+	const mod = resolver.modifiers?.theme
+	const themes = Object.keys(mod?.contexts ?? {})
+	const info = themeInfoOf(themes, mod?.$extensions)
+	const defaultTheme = (mod?.default as string | undefined) ?? themes[0]
+	const base = baseThemesOf({ themes, defaultTheme, themeInfo: info })
+	const strip = (css: string) => `/* Categorical hues (tokens/hues.json). */\n\n${css.replace(`/* ${HEADER_TEXT} */\n\n`, '')}`
+	const out: Record<string, string> = { [THEME_BASE_FILE]: strip(emitHuesCss(doc, resolver, options, { base: true, themes: base })) }
+	for (const t of themes) if (!base.includes(t)) out[themeFileOf(t)] = strip(emitHuesCss(doc, resolver, options, { base: false, themes: [t] }))
+	return out
 }
 
 export function emitHuesTs(doc: HuesDoc): string {

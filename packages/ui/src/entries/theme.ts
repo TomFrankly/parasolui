@@ -4,4 +4,4 @@
  */
 export { createTheme, themeAction, themeGroups, themeLabel, ThemeState } from '../theme.svelte'
 export type { ThemeActionOptions, ThemeChoice, ThemeOptions } from '../theme.svelte'
-export { loadThemeSheet, themeSheetLoaded, themeSheetsOn, useThemeSheets } from '../theme-sheets'
+export { loadThemeSheet, themeSheetLoaded, themeSheetsOn, useThemeSheets, watchThemeSheets } from '../theme-sheets'

@@ -13,13 +13,11 @@
  *
  *   actions.register(themeAction(theme, () => (palette.at = 'theme.set')))
  *
- * Only the theme on screen (theme-sheets.ts): import `@parasolui/tokens/base.css` (or `@parasolui/ui/styles/parasol-one-theme.css`)
- * in place of every theme's tokens and pass the sheets. A theme's file loads when it is first shown, and its classes
- * go on <html> once it has, so the old theme stays until then. Await `ready` before mounting, so a reload in a theme
- * other than Light paints in it from the first frame:
- *
- *   export const theme = createTheme({ key: 'my-app:theme', sheets: themeSheets })   // @parasolui/tokens/theme-sheets
- *   await theme.ready
+ * Only the theme on screen (theme-sheets.ts): parasol.css has Light's and Dark's tokens alone, and the state loads another
+ * theme's file when it is shown, putting its classes on <html> once the file has loaded, so the old theme stays until
+ * then (at start, the theme's Light or Dark mode goes on at once). For a reload in a saved theme to paint in it from the first frame, add the boot script with the same key (the
+ * kit's Vite plugin: `parasol({ theme: { key: 'my-app:theme' } })`, theme-boot.mjs). An app on parasol-all-themes.css
+ * loads nothing. `ready` resolves once the theme shown at start is on <html>.
  */
 import { themeInfo, themes, type Theme } from '@parasolui/tokens/themes'
 import { persisted, type Persisted, type PersistedOptions } from './persisted.svelte'
@@ -29,7 +27,8 @@ import type { Action, Item } from './actions'
 // snippet this exports, and a named import of it fails the scan (so every dependency was found one
 // page load at a time, each one reloading the page).
 import * as swatch from './components/theme-picker/theme-swatch.svelte'
-import { loadThemeSheet, themeSheetLoaded, useThemeSheets } from './theme-sheets'
+import { loadThemeSheet, onThemeSheetsOn, themeSheetLoaded, useThemeSheets, watchThemeSheets } from './theme-sheets'
+import { PAGE_COLORS_ATTR } from '../theme-boot.mjs'
 
 export type ThemeChoice = Theme | 'system'
 
@@ -41,8 +40,9 @@ export type ThemeOptions = {
 	/** Also keep `.dark` on <html> for a dark theme, so Tailwind's `dark:` variants follow. */
 	darkClass?: boolean
 	/**
-	 * Load only the theme on screen: theme id → URL of its token file (`themeSheets` from `@parasolui/tokens/theme-sheets`),
-	 * for an app that imports `@parasolui/tokens/base.css` in place of every theme. Leave it out when the app has them all.
+	 * Theme id → URL of its token file, to load each theme as it's shown whatever the page's CSS is. Left out, the kit's
+	 * own files (`@parasolui/tokens/theme-sheets`) load when the page has parasol.css (base.css), and none with
+	 * parasol-all-themes.css.
 	 */
 	sheets?: Record<string, string>
 	/**
@@ -89,6 +89,13 @@ export class ThemeState {
 	#want: Theme | undefined
 	/** Resolves once the theme shown at start is on <html> (at once, unless its token file has to load). */
 	ready: Promise<void> = Promise.resolve()
+	/**
+	 * The theme shown whose file didn't load (offline, or gone after a new deploy): it shows in Light or Dark, by its mode,
+	 * and its file is fetched again the next time it's shown. Null while the theme shown has its own colors.
+	 */
+	failed = $state<Theme | null>(null)
+	/** Whether a whole theme has been put on <html> yet (before that, only its Light or Dark mode). */
+	#painted = false
 
 	constructor({ key, fallback = 'system', darkClass = false, sheets, store, sync = false }: ThemeOptions) {
 		this.#darkClass = darkClass
@@ -118,6 +125,10 @@ export class ThemeState {
 			this.printing = false
 			this.apply()
 		})
+		// The kit's CSS arrived after this state was made (a page that loads it later): load the theme's file now.
+		onThemeSheetsOn(() => void this.apply())
+		// A theme set on any element loads its file, whatever the page itself shows (Light, Dark and System load none).
+		watchThemeSheets()
 		this.ready = this.apply()
 	}
 
@@ -161,16 +172,27 @@ export class ThemeState {
 		const shown = this.shown
 		this.#want = shown
 		if (themeSheetLoaded(shown)) {
+			this.failed = null
 			this.#paint(shown)
 			return Promise.resolve()
 		}
-		return loadThemeSheet(shown).then(() => {
-			if (this.#want === shown) this.#paint(shown)
+		// Nothing on <html> yet (no boot script): its Light or Dark mode at once, so a dark theme never starts light.
+		if (!this.#painted) this.#paintMode(shown)
+		return loadThemeSheet(shown).then((ok) => {
+			if (this.#want !== shown) return
+			this.failed = ok ? null : shown
+			this.#paint(shown)
 		})
 	}
 
 	#paint(shown: Theme) {
 		const root = document.documentElement
+		if (root.hasAttribute(PAGE_COLORS_ATTR)) {
+			root.removeAttribute(PAGE_COLORS_ATTR)
+			root.style.removeProperty('background-color')
+			root.style.removeProperty('color')
+		}
+		this.#painted = true
 		for (const t of themes) {
 			const cls = rootClass(t)
 			if (cls) root.classList.toggle(cls, t === shown)
@@ -179,6 +201,16 @@ export class ThemeState {
 		root.classList.add(...modeClasses(shown))
 		const dark = themeInfo[shown].scheme === 'dark'
 		if (this.#darkClass) root.classList.toggle('dark', dark)
+		root.style.colorScheme = dark ? 'dark' : 'light'
+	}
+
+	/** The theme's Light or Dark mode alone, unless something (the boot script) has put a mode on <html> already. */
+	#paintMode(shown: Theme) {
+		const root = document.documentElement
+		if (root.classList.contains('dark-mode') || root.classList.contains('light-mode')) return
+		const dark = themeInfo[shown].scheme === 'dark'
+		root.classList.add(dark ? 'dark-mode' : 'light-mode')
+		if (this.#darkClass && dark) root.classList.add('dark')
 		root.style.colorScheme = dark ? 'dark' : 'light'
 	}
 }

@@ -156,12 +156,6 @@
 		"task": "#7"
 	},
 	{
-		"part": "part:parasol",
-		"kind": "unit",
-		"reason": "todo",
-		"task": "#9"
-	},
-	{
 		"part": "part:scrollbars-css",
 		"kind": "unit",
 		"reason": "A stylesheet: no script to unit test; its rules are checked by parasol-check and by the browser specs on its example"

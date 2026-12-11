@@ -325,15 +325,37 @@ export const THEME_BASE_FILE = 'base.css'
 export const themeFileOf = (theme: string) => `themes/${theme}.css`
 
 /**
+ * What base.css says on :root: the page has the base themes only, so @parasolui/ui's theme state loads any other theme's
+ * file when it is shown (an app on every theme's tokens has no such marker, and loads nothing).
+ */
+export const THEME_FILES_MARKER = `/* The page has these themes only: @parasolui/ui's theme state loads another theme's file (themes/<id>.css) when it is shown. */
+:root {
+\t--parasol-theme-files: on;
+}
+`
+
+/**
+ * The themes base.css carries: the default, and the first theme of the other colour scheme (Light and Dark), the two a
+ * new visitor's System choice shows. Every other theme has its own file.
+ */
+export function baseThemesOf(set: { themes: string[]; defaultTheme: string; themeInfo: Record<string, { scheme?: string }> }): string[] {
+	const scheme = set.themeInfo[set.defaultTheme]?.scheme
+	const other = set.themes.find((t) => set.themeInfo[t]?.scheme !== scheme)
+	return other ? [set.defaultTheme, other] : [set.defaultTheme]
+}
+
+/**
  * tokens.css and aliases.css cut by theme, for an app that loads only the theme on screen (@parasolui/ui's theme sheets).
  * `base.css` is what every page needs: the theme-independent tokens, the default theme (it is `:root`, the fallback
- * under every other), the density contexts and the forced-colours rules. `themes/<id>.css` is one other theme: its
- * tokens and aliases, springs, reduced-motion zeroes, solid fallbacks and, for a high contrast theme, its edges.
- * base.css then a theme's file declare exactly what tokens.css then aliases.css declare for that theme, in the same order.
+ * under every other) and the default dark one (baseThemesOf), the density contexts and the forced-colours rules.
+ * `themes/<id>.css` is one other theme: its tokens and aliases, springs, reduced-motion zeroes, solid fallbacks and, for a
+ * high contrast theme, its edges. base.css then a theme's file declare exactly what tokens.css then aliases.css declare
+ * for that theme, in the same order.
  */
 export function emitThemeFiles(set: TokenSet, aliases: Alias[], options: BuildOptions = {}): Record<string, string> {
 	const file = (part: Part) => `${emitCss(set, options, part)}\n${emitAliasesCss(set, aliases, options, part).replace(`/* ${HEADER_TEXT} */\n\n`, '')}`
-	const out: Record<string, string> = { [THEME_BASE_FILE]: file({ base: true, themes: [set.defaultTheme] }) }
-	for (const theme of set.themes) if (theme !== set.defaultTheme) out[themeFileOf(theme)] = file({ base: false, themes: [theme] })
+	const base = baseThemesOf(set)
+	const out: Record<string, string> = { [THEME_BASE_FILE]: `${file({ base: true, themes: base })}\n${THEME_FILES_MARKER}` }
+	for (const theme of set.themes) if (!base.includes(theme)) out[themeFileOf(theme)] = file({ base: false, themes: [theme] })
 	return out
 }

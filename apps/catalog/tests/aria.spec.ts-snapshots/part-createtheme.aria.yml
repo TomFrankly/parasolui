@@ -5,5 +5,5 @@
     - strong: System
     - text: "· shown:"
     - strong: Light
-  - code: "// src/theme.svelte.ts import { createTheme } from '@parasolui/ui/theme' export const theme = createTheme({ key: 'my-app:theme' }) // anywhere <ThemeMenu {theme} />"
+  - code: "// src/theme.svelte.ts import { createTheme } from '@parasolui/ui/theme' export const theme = createTheme({ key: 'my-app:theme' }) // vite.config.ts: the saved theme is on the page before anything loads (themeBootScript) parasol({ theme: { key: 'my-app:theme' } }) // anywhere <ThemeMenu {theme} />"
   - button "Copy the code"

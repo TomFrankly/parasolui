@@ -1,4 +1,8 @@
 <!-- parasol.css: the one stylesheet import. What it brings, each shown by a part that needs it. -->
+<script module lang="ts">
+	export const also = ['part:parasol-all-themes-css']
+</script>
+
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
 	import { StatusBadge } from '@parasolui/ui/desktop'
@@ -21,7 +25,7 @@
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 		<div tabindex="0" role="region" aria-label="A short box to scroll" class="h-10 max-w-60 overflow-y-auto text-(length:--parasol-type-label) text-muted-foreground">A thin thumb and no track. Scroll this short box to see it. It has a few lines of text so that there is something to scroll past.</div>
 	</div>
-	<p class="m-0 text-(length:--parasol-type-label) text-muted-foreground">This catalog’s own stylesheet starts with these two lines. Everything above is styled by them.</p>
+	<p class="m-0 text-(length:--parasol-type-label) text-muted-foreground">An app’s stylesheet starts with these two lines. Everything above is styled by them. Light and Dark come with it; every other theme loads when it is chosen. This catalog shows themes side by side, so it imports parasol-all-themes.css instead.</p>
 	<Code
 		code={`/* src/app.css */
 @import 'tailwindcss';

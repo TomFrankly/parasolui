@@ -16,6 +16,18 @@ import { TokenError, type BuildOptions, type TokenSet } from './types'
 
 const IDENT = /^[A-Za-z_$][A-Za-z0-9_$]*$/
 
+/**
+ * Each theme's page colours (the tokens whose native key is `background` and `foreground`), resolved to plain colours,
+ * for a page that paints before the kit's stylesheet has loaded (theme-boot.json). Empty when the set names neither.
+ */
+export function pageColorsOf(set: TokenSet, options: BuildOptions = {}): Record<string, { background: string; foreground: string }> {
+	const bg = set.tokens.find((t) => t.extras.native === 'background')
+	const fg = set.tokens.find((t) => t.extras.native === 'foreground')
+	if (!bg || !fg) return {}
+	const color = (t: typeof bg, th: string) => String(nativeOf(t.type, t.values[th], `${t.path} (${th})`, options.remPx))
+	return Object.fromEntries(set.themes.map((th) => [th, { background: color(bg, th), foreground: color(fg, th) }]))
+}
+
 export function emitNative(set: TokenSet, options: BuildOptions = {}): string {
 	const themes: Record<string, Record<string, unknown>> = Object.fromEntries(set.themes.map((t) => [t, {}]))
 	const motion = { duration: {} as Record<string, number>, easing: {} as Record<string, unknown>, spring: {} as Record<string, unknown> }

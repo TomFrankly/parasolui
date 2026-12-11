@@ -9,6 +9,12 @@
  * - Flourish flags: each piece in ../flourishes/<id>.json has a `default`; `flag('<id>')` in the
  *   kit reads them from `__PARASOL_FLOURISH_DEFAULTS__`, which this defines. `flourishes: { id: bool }`
  *   overrides a default for one app.
+ * - `theme`: `{ key, fallback?, darkClass?, pageColors? }`, the options the app gives `createTheme`. The saved theme
+ *   goes on <html> from a small script at the top of index.html's <head> (theme-boot.mjs), and a theme that isn't in
+ *   parasol.css has its file fetched before the first frame (for at most a second), so a reload paints in the saved
+ *   theme with no flash of the default. Before it, a JSON map of each theme's file as the build named it
+ *   (`#parasol-theme-sheets`), which the boot script and the theme state read, so storage only ever holds a theme id.
+ *   Under a strict Content Security Policy, allow the script by `themeBootHash(theme)` or set Vite's `html.cspNonce`.
  * - Markup mode lives in its own package now: `@parasolui/markup`, with its own plugin (`@parasolui/markup/vite`).
  * - Direct imports (./barrels.mjs): on the dev server, `import { A } from '@parasolui/ui/desktop'` (or any
  *   index that only re-exports) is served as an import of A's own file, so a page doesn't wait for
@@ -16,15 +22,19 @@
  *   `directImports: 'always'` does it in a build too, for an app that puts modules in chunks by hand
  *   (`manualChunks`): there an index import takes every module the index names into the chunk.
  */
-import { readdirSync, readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { readdirSync, readFileSync, realpathSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { directImports } from './barrels.mjs'
+import { THEME_SHEETS_ID, themeBootScript, themeSheetsJson } from './theme-boot.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 
 /** Each flourish's default, from the registry. */
 export function flourishDefaults(dir = resolve(here, 'flourishes')) {
+	/** @type {Record<string, boolean>} */
 	const out = {}
 	for (const file of readdirSync(dir)) {
 		if (!file.endsWith('.json')) continue
@@ -34,9 +44,27 @@ export function flourishDefaults(dir = resolve(here, 'flourishes')) {
 	return out
 }
 
-export function parasol({ icons, flourishes = {}, directImports: direct = true } = {}) {
+/**
+ * The boot script's hash for a Content Security Policy (`script-src 'sha256-…'`), given the same `theme` options as the
+ * plugin. The script's text depends only on them, so the hash changes only when they (or the kit) do.
+ * @param {import('./theme-boot.mjs').ThemeBootOptions} theme
+ */
+export const themeBootHash = (theme) => `'sha256-${createHash('sha256').update(themeBootScript(theme)).digest('base64')}'`
+
+/** The folder of the tokens' per-theme files. */
+const themesDir = () => resolve(dirname(realpathSync(createRequire(import.meta.url).resolve('@parasolui/tokens/theme-boot.json'))), 'themes')
+
+/** A theme file in a build's bundle (its original path ends in the tokens' generated/themes/<id>.css): its id. */
+const themeOfAsset = (/** @type {string} */ path) => /[\\/]tokens[\\/]generated[\\/]themes[\\/]([\w]+)\.css$/.exec(path)?.[1]
+
+/**
+ * @param {{ icons?: string, flourishes?: Record<string, boolean>, directImports?: boolean | 'always', theme?: import('./theme-boot.mjs').ThemeBootOptions }} [options]
+ * @returns {import('vite').Plugin}
+ */
+export function parasol({ icons, flourishes = {}, directImports: direct = true, theme } = {}) {
 	const imports = direct ? directImports() : null
 	let serving = false
+	let base = '/'
 	return {
 		name: 'parasol',
 		config(config, { command }) {
@@ -55,8 +83,37 @@ export function parasol({ icons, flourishes = {}, directImports: direct = true }
 		transform(code, id) {
 			return serving ? imports?.transform.call(this, code, id) : null
 		},
+		configResolved(config) {
+			base = config.base
+		},
 		handleHotUpdate(ctx) {
 			imports?.handleHotUpdate(ctx)
+		},
+		transformIndexHtml: {
+			// After the build has named its files, so the map has each theme file's final address.
+			order: 'post',
+			handler(_html, ctx) {
+				if (!theme) return []
+				/** @type {Record<string, string>} */
+				const sheets = {}
+				const at = (/** @type {string} */ path) => (base === '' || base === './' ? './' : base) + path
+				if (ctx.bundle) {
+					for (const out of Object.values(ctx.bundle)) {
+						if (out.type !== 'asset') continue
+						const id = (out.originalFileNames ?? []).map(themeOfAsset).find(Boolean)
+						if (id) sheets[id] = at(out.fileName)
+					}
+				} else {
+					// The dev server serves the tokens' own files.
+					const dir = themesDir()
+					for (const f of readdirSync(dir)) if (f.endsWith('.css')) sheets[f.slice(0, -4)] = at(`@fs${dir.split('\\').join('/').replace(/^(?!\/)/, '/')}/${f}`)
+				}
+				const origins = /^https?:\/\//.test(base) ? [new URL(base).origin] : []
+				return [
+					{ tag: 'script', attrs: { type: 'application/json', id: THEME_SHEETS_ID }, children: themeSheetsJson(sheets, origins), injectTo: 'head-prepend' },
+					{ tag: 'script', children: themeBootScript(theme), injectTo: 'head-prepend' },
+				]
+			},
 		},
 	}
 }

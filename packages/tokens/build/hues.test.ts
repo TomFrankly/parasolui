@@ -107,7 +107,7 @@ describe('categorical hues', () => {
 		const tuned = Object.values(resolver.modifiers.theme.$extensions['com.parasolui'].themes as Record<string, { hues?: object }>).filter((t) => t.hues).length
 		expect(blocks).toHaveLength(3 + tuned)
 		for (const b of blocks) for (const hue of HUES) for (const role of ['', '-text', '-tint']) expect(b).toContain(`--parasol-hue-${hue}${role}:`)
-		for (const theme of themes) expect(css, theme).toMatch(theme === 'light' ? /:root,\n\.light-mode/ : new RegExp(`parasol-${theme}|where\\(\\.dark`))
+		for (const theme of themes) expect(css, theme).toMatch(theme === 'light' ? /:root,\n:where\(\.light-mode\)/ : new RegExp(`parasol-${theme}|where\\(\\.dark`))
 	})
 
 	it("Paper mode's sheet and its menus take the light rule last, in every theme", () => {

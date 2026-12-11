@@ -19,7 +19,7 @@
  * core is TS, so this bundles it with esbuild in memory rather than needing a TS loader.
  */
 import { build } from 'esbuild'
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -94,7 +94,12 @@ async function main() {
 	}
 	// Categorical hues and the viewport size classes (hues.ts).
 	const huesPath = join(opts.in, 'hues.json')
-	if (existsSync(huesPath)) outputs = { ...outputs, ...gen.buildHues(readJson(huesPath), resolver) }
+	if (existsSync(huesPath)) {
+		const hues = readJson(huesPath)
+		outputs = { ...outputs, ...gen.buildHues(hues, resolver) }
+		// Each per-theme file carries its theme's hues after its tokens (base.css the base themes').
+		for (const [name, css] of Object.entries(gen.emitHuesThemeParts(hues, resolver))) outputs[name] = `${outputs[name]}\n${css}`
+	}
 	const viewportPath = join(opts.in, 'viewport.json')
 	if (existsSync(viewportPath)) outputs = { ...outputs, 'viewport.ts': gen.emitViewportTs(readJson(viewportPath)) }
 
@@ -107,6 +112,13 @@ async function main() {
 			mkdirSync(dirname(path), { recursive: true })
 			writeFileSync(path, text)
 		}
+	}
+	// A theme file the build no longer writes (a theme now in base.css, or one removed) would still load: take it out.
+	const sheetsDir = join(opts.out, 'themes')
+	for (const f of existsSync(sheetsDir) ? readdirSync(sheetsDir) : []) {
+		if (!f.endsWith('.css') || `themes/${f}` in outputs) continue
+		stale.push(show(join(sheetsDir, f)))
+		if (!opts.check) rmSync(join(sheetsDir, f))
 	}
 	const seededCount = Object.keys(seeded.themes).length
 	const summary = `${set.tokens.length} tokens, ${set.themes.length} themes (${set.themes.join(', ')}${seededCount ? `; ${seededCount} from seeds` : ''})${effectCount ? `, ${effectCount} effects` : ''}`
