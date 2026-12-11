@@ -789,7 +789,7 @@
 		closeAll();
 		if (!markup.marks.length) return say('Nothing marked yet');
 		const n = markup.marks.length;
-		if (await copyText(report(markup.marks))) say(`Copied ${n} mark${n === 1 ? '' : 's'} for Claude`);
+		if (await copyText(report(markup.marks))) say(`Copied ${n} mark${n === 1 ? '' : 's'}`);
 		else say('Couldn’t reach the clipboard');
 	}
 

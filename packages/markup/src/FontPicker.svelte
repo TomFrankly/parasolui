@@ -11,7 +11,7 @@
 	import { Button } from '@parasolui/ui/button';
 	import { Combobox } from '@parasolui/ui/combobox';
 	import { shellTooltip } from '@parasolui/ui/desktop';
-	import { fontCatalog, loadFontName, type FontEntry } from './fonts';
+	import { fontCatalog, loadFontName, previewFamily, type FontEntry } from './fonts';
 
 	let {
 		value,
@@ -104,7 +104,7 @@
 		{#snippet item(f)}
 			<span
 				class="truncate"
-				style:font-family="'{f.family}', system-ui"
+				style:font-family="'{f.family}', '{previewFamily(f.family)}', system-ui"
 				data-testid="markup-font-option"
 				{@attach nameFont(f.family)}
 				{@attach shellTooltip({ text: f.family, truncated: true })}>{f.family}</span

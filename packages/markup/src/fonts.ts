@@ -65,12 +65,24 @@ export function loadFont(family: string, weights: number[] = [400]): Promise<voi
 
 const previewed = new Set<string>();
 
+/**
+ * The name a family's preview loads under. The preview holds only the letters of the name, so it
+ * gets a name of its own: under the real one it would stand in for the whole font on the page.
+ */
+export const previewFamily = (family: string) => `${family} (Markup preview)`;
+
 /** Loads just the letters of a family's name, so a list can show each name in its own typeface. */
 export function loadFontName(family: string) {
 	if (previewed.has(family) || onPage(family)) return;
 	previewed.add(family);
-	const link = document.createElement('link');
-	link.rel = 'stylesheet';
-	link.href = `https://fonts.googleapis.com/css2?family=${fontQuery(family)}&text=${encodeURIComponent(family)}&display=swap`;
-	document.head.append(link);
+	const href = `https://fonts.googleapis.com/css2?family=${fontQuery(family)}&text=${encodeURIComponent(family)}&display=swap`;
+	void fetch(href)
+		.then((r) => (r.ok ? r.text() : ''))
+		.then((css) => {
+			if (!css) return;
+			const style = document.createElement('style');
+			style.textContent = css.replace(/font-family:\s*'[^']*'/g, `font-family: '${previewFamily(family).replace(/'/g, "\\'")}'`);
+			document.head.append(style);
+		})
+		.catch(() => {});
 }
