@@ -397,10 +397,11 @@ test.describe('Views in an embedded shell', () => {
 	})
 })
 
-test.describe('Sidebar in a card layout', () => {
-	// The layout on <html>, or on a frame around the shell (an embedder's: look.css scopes it there).
-	for (const [layout, on] of ['float', 'inset', 'islands'].flatMap((l) => [[l, 'html'], [l, 'frame']])) {
-		test(`${layout} on the ${on}: toggling the sidebar leaves an open end pane and the card's right edge still`, async ({ page }) => {
+test.describe('Sidebar beside an open end pane', () => {
+	// Every layout, on <html> or on a frame around the shell (an embedder's: look.css scopes it there).
+	const LAYOUTS = ['flush', 'float', 'inset', 'islands']
+	for (const [layout, on] of LAYOUTS.flatMap((l) => [[l, 'html'], [l, 'frame']])) {
+		test(`${layout} on the ${on}: the main area's near edge follows the sidebar and its far edge stays still`, async ({ page }) => {
 			await page.goto('/#/views')
 			await page.evaluate(() => localStorage.removeItem('parasol-catalog:views'))
 			await page.reload()
@@ -410,39 +411,66 @@ test.describe('Sidebar in a card layout', () => {
 			await expect(page.locator(END)).toBeVisible()
 			await page.evaluate(([l, on]) => {
 				const shell = document.querySelector<HTMLElement>('.parasol-desktop-shell')!
-				;(on === 'html' ? document.documentElement : shell.parentElement!).dataset.parasolLayout = l
+				const root = on === 'html' ? document.documentElement : shell.parentElement!
+				if (l === 'flush') root.setAttribute('data-parasol-look', '')
+				else root.dataset.parasolLayout = l
 			}, [layout, on])
-			if (on === 'frame') await expect(page.locator('.parasol-desktop-main').first()).toHaveCSS('overflow', 'clip')
+			if (on === 'frame' && layout !== 'flush') await expect(page.locator('.parasol-desktop-main').first()).toHaveCSS('overflow', 'clip')
 			for (const way of ['collapse', 'expand']) {
 				const seen = await page.evaluate(async (END) => {
-					// The pane's own opening and the last toggle's slide are over first.
+					// The pane's own opening and the last toggle's motion are over first.
 					while (document.getAnimations().some((a) => a.playState === 'running')) await new Promise(requestAnimationFrame)
 					const nav = document.querySelector<HTMLElement>('.parasol-sidebar:not([inert])')!
-					// Long enough to sample many frames of the slide.
-					nav.style.setProperty('--parasol-duration-base', '500ms')
+					// Long enough to sample frames on a slow CI runner too.
+					nav.style.setProperty('--parasol-duration-base', '2000ms')
 					const main = document.querySelector<HTMLElement>('.parasol-desktop-main')!
 					const pane = document.querySelector<HTMLElement>(END)!
+					// The far edge's marker: the main content's last button before the pane (the view bar's ⋯).
+					const marker = [...main.querySelectorAll<HTMLElement>('button')]
+						.filter((b) => !pane.contains(b) && b.getBoundingClientRect().width > 0)
+						.reduce((a, b) => (b.getBoundingClientRect().right > a.getBoundingClientRect().right ? b : a))
+					const inset = (el: Element, side: 'left' | 'right') => {
+						const m = /inset\(([^)]*)\)/.exec(getComputedStyle(el).clipPath)
+						if (!m) return 0
+						const [t, r = t, , l = r] = m[1]!.split(' round ')[0]!.trim().split(/\s+/).map(parseFloat)
+						return side === 'left' ? l! : r!
+					}
+					/** The sidebar's visible far edge: the copy of the open nav while it is clipped away, else the nav. */
+					const navEdge = () => {
+						const ghost = document.querySelector<HTMLElement>('.parasol-sidebar[inert]')
+						const el = ghost ?? nav
+						return el.getBoundingClientRect().right - inset(el, 'right')
+					}
+					const nearEdge = () => main.getBoundingClientRect().left + inset(main, 'left')
 					const p0 = pane.getBoundingClientRect()
+					const m0 = marker.getBoundingClientRect()
 					const right0 = main.getBoundingClientRect().right
 					const width0 = nav.getBoundingClientRect().width
 					nav.querySelector<HTMLElement>('.parasol-sidebar-toggle')!.click()
+					const gaps: number[] = []
 					let paneMoved = 0
+					let markerMoved = 0
 					let edgeMoved = 0
-					let mainSlid = false
-					const end = performance.now() + 600
+					const end = performance.now() + 2200
 					while (performance.now() < end) {
 						await new Promise(requestAnimationFrame)
 						const p = pane.getBoundingClientRect()
+						const m = marker.getBoundingClientRect()
 						paneMoved = Math.max(paneMoved, Math.abs(p.left - p0.left), Math.abs(p.right - p0.right))
+						markerMoved = Math.max(markerMoved, Math.abs(m.left - m0.left), Math.abs(m.right - m0.right))
 						edgeMoved = Math.max(edgeMoved, Math.abs(main.getBoundingClientRect().right - right0))
-						mainSlid ||= main.getAnimations().length > 0
+						gaps.push(nearEdge() - navEdge())
 					}
-					return { paneMoved, edgeMoved, mainSlid, changed: Math.abs(nav.getBoundingClientRect().width - width0) }
+					// The gap between the sidebar and the main area once it's settled: the layout's.
+					const gap = nearEdge() - navEdge()
+					return { paneMoved, markerMoved, edgeMoved, gap, worst: Math.max(...gaps.map((g) => Math.abs(g - gap))), frames: gaps.length, changed: Math.abs(nav.getBoundingClientRect().width - width0) }
 				}, END)
 				expect(seen.changed, `${way}: the sidebar changed width`).toBeGreaterThan(20)
-				expect(seen.mainSlid, `${way}: the card itself doesn't slide`).toBe(false)
+				expect(seen.frames, `${way}: frames sampled`).toBeGreaterThan(5)
 				expect(seen.paneMoved, `${way}: the pane stays still`).toBeLessThan(1)
-				expect(seen.edgeMoved, `${way}: the card's right edge stays still`).toBeLessThan(1)
+				expect(seen.markerMoved, `${way}: the content against the far edge stays still`).toBeLessThan(1)
+				expect(seen.edgeMoved, `${way}: the main area's far edge stays still`).toBeLessThan(1)
+				expect(seen.worst, `${way}: the near edge keeps the layout's ${seen.gap}px from the sidebar in every frame`).toBeLessThan(1.5)
 			}
 		})
 	}
