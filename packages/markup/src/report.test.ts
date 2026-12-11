@@ -51,6 +51,34 @@ describe('markup report', () => {
 		expect(text).toContain('- `font-size`: 17px → 29px');
 	});
 
+	it('reports a duplicate as a new element after the one it copies', () => {
+		const pick = { source: 'src/App.svelte:12', chain: ['src/App.svelte:12'], selector: 'main > p:nth-child(2)', box: { x: 0, y: 0, width: 100, height: 20 }, viewport: { width: 800, height: 600, dpr: 1 } };
+		const marks: Mark[] = [
+			{ ...base, id: 'a', kind: 'duplicate', from: 'Every Monday you get a short email.', to: 'It lists what changed.', element: 'p “Every Monday you get a short email.”', at: 'src/App.svelte:12:3', usedFrom: ['src/Page.svelte:4'], quote: 'Every Monday', pick },
+			{ ...base, id: 'b', kind: 'duplicate', after: 'a', from: 'It lists what changed.', to: 'Turn it off any time.', element: 'p “Every Monday you get a short email.”', at: 'src/App.svelte:12:3', quote: 'Every Monday', pick }
+		];
+		const text = report(marks, 'Atlas');
+		expect(text).toMatch(/^# Atlas markup: 2 new elements/);
+		expect(text).toContain('A duplicate is a new element');
+		expect(text).toContain('## 1. Duplicate: “It lists what changed.”');
+		expect(text).toContain('- Copy of: p “Every Monday you get a short email.”');
+		expect(text).toContain('- Goes after: that element');
+		expect(text).toContain('- Text: “It lists what changed.”');
+		expect(text).toContain('- Source: src/App.svelte:12:3');
+		expect(text).toContain('- Inside: src/Page.svelte:4');
+		expect(text).toContain('- Selector: `main > p:nth-child(2)`');
+		expect(text).toContain('- Lives in: new; add it after the element at Source');
+		expect(text).toContain('## 2. Duplicate: “Turn it off any time.”');
+		expect(text).toContain('- Goes after: the copy in mark 1');
+		expect(summary(marks[0])).toBe('+ “It lists what changed.”');
+		const json = JSON.parse(text.split('```markup-marks\n')[1].split('\n```')[0]);
+		expect(json[0]).toMatchObject({ kind: 'duplicate', to: 'It lists what changed.', at: 'src/App.svelte:12:3' });
+		expect(json[0]).not.toHaveProperty('afterMark');
+		// Ids stay out of the JSON, so the copy of a copy names its mark by number.
+		expect(json[1]).toMatchObject({ kind: 'duplicate', afterMark: 1 });
+		expect(json[1]).not.toHaveProperty('after');
+	});
+
 	it('shortens paths to start at src/ or the package', () => {
 		expect(shortPath('/home/someone/project/src/App.svelte', '')).toBe('src/App.svelte');
 		expect(shortPath('src/lib/x.svelte', '')).toBe('src/lib/x.svelte');

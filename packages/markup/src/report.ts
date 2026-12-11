@@ -19,6 +19,7 @@ export const styleLine = (m: Mark) =>
 export function summary(m: Mark): string {
 	if (m.kind === 'note') return m.note ?? '';
 	if (m.kind === 'style') return styleLine(m);
+	if (m.kind === 'duplicate') return `+ ${q(m.to ?? '')}`;
 	if (isNewTip(m)) return `+ ${q(m.to ?? '')}`;
 	return `${q(m.from ?? '')} → ${q(m.to ?? '')}`;
 }
@@ -27,6 +28,7 @@ export function summary(m: Mark): string {
 export function markKind(m: Mark): string {
 	if (m.kind === 'note') return m.on === 'tooltip' ? 'Note on tooltip' : 'Note';
 	if (m.kind === 'style') return 'Style';
+	if (m.kind === 'duplicate') return 'Duplicate';
 	return isNewTip(m) ? 'New tooltip' : KIND_LABEL[m.field ?? 'text'];
 }
 
@@ -34,8 +36,14 @@ export function markKind(m: Mark): string {
 export function report(marks: Mark[], app = markupConfig.app || (typeof document === 'undefined' ? '' : document.title)): string {
 	const edits = marks.filter((m) => m.kind === 'edit').length;
 	const styles = marks.filter((m) => m.kind === 'style').length;
-	const notes = marks.length - edits - styles;
-	const counts = [edits && `${edits} copy edit${edits === 1 ? '' : 's'}`, styles && `${styles} style change${styles === 1 ? '' : 's'}`, notes && `${notes} note${notes === 1 ? '' : 's'}`]
+	const copies = marks.filter((m) => m.kind === 'duplicate').length;
+	const notes = marks.length - edits - styles - copies;
+	const counts = [
+		edits && `${edits} copy edit${edits === 1 ? '' : 's'}`,
+		copies && `${copies} new element${copies === 1 ? '' : 's'}`,
+		styles && `${styles} style change${styles === 1 ? '' : 's'}`,
+		notes && `${notes} note${notes === 1 ? '' : 's'}`
+	]
 		.filter(Boolean)
 		.join(' and ');
 	const lines = [
@@ -54,12 +62,26 @@ export function report(marks: Mark[], app = markupConfig.app || (typeof document
 					'a Tailwind class or token where one fits, a Google font loaded the way the app loads fonts.'
 				]
 			: []),
+		...(copies
+			? [
+					'A duplicate is a new element: a copy of the element at Source (Selector finds it on the page),',
+					'added right after it (or after the copy it names) and saying Text. Add it in the source the way',
+					'that element is written: another tag after it, or another item in the data it comes from.'
+				]
+			: []),
 		''
 	];
 	marks.forEach((m, i) => {
 		const fresh = isNewTip(m);
-		lines.push(`## ${i + 1}. ${markKind(m)}: ${m.kind === 'edit' ? (fresh ? q(m.to ?? '') : summary(m)) : m.element}`);
-		if (m.kind === 'style') {
+		const copy = m.kind === 'duplicate';
+		lines.push(`## ${i + 1}. ${markKind(m)}: ${m.kind === 'edit' ? (fresh ? q(m.to ?? '') : summary(m)) : copy ? q(m.to ?? '') : m.element}`);
+		if (copy) {
+			const after = m.after ? marks.findIndex((x) => x.id === m.after) : -1;
+			lines.push(`- Copy of: ${m.element}`);
+			lines.push(after >= 0 ? `- Goes after: the copy in mark ${after + 1}` : '- Goes after: that element');
+			lines.push(`- Text: ${q(m.to ?? '')}`);
+			if (m.from) lines.push(`- Copied text: ${q(m.from)}`);
+		} else if (m.kind === 'style') {
 			for (const [prop, { from, to }] of Object.entries(m.styles ?? {})) lines.push(`- \`${prop}\`: ${from} → ${to}`);
 			lines.push(`- Element: ${m.element}`);
 		} else if (m.kind === 'note') {
@@ -74,10 +96,15 @@ export function report(marks: Mark[], app = markupConfig.app || (typeof document
 		if (m.pick?.selector) lines.push(`- Selector: \`${m.pick.selector}\``);
 		if (m.lives?.length) lines.push(`- Lives in: ${m.lives.join(', ')}`);
 		else if (fresh) lines.push('- Lives in: new; add it to the tag at Source');
+		else if (copy) lines.push('- Lives in: new; add it after the element at Source');
 		else if (m.kind === 'edit') lines.push('- Lives in: not found as typed in the source');
 		lines.push('');
 	});
-	const data = marks.map(({ id: _id, created: _created, quote: _quote, shot: _shot, ...m }) => m);
+	// Ids stay out of the JSON, so a copy of a copy names the mark it goes after by its number.
+	const data = marks.map(({ id: _id, created: _created, quote: _quote, shot: _shot, after, ...m }) => {
+		const n = after ? marks.findIndex((x) => x.id === after) + 1 : 0;
+		return n ? { ...m, afterMark: n } : m;
+	});
 	lines.push('```' + markupConfig.fence, JSON.stringify(data, null, 2), '```');
 	return lines.join('\n');
 }
