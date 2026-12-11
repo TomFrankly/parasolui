@@ -149,8 +149,8 @@
 		<ParasolIcon name="lucide:chevrons-up-down" class="text-muted-foreground" />
 	</Button>
 	{#if open}
-		<div class="parasol-markup-fonts bg-popover mt-1 overflow-hidden rounded-lg border" data-markup-popover>
-			<div class="flex items-center gap-2 border-b px-2">
+		<div class="parasol-markup-fonts bg-popover mt-1 overflow-hidden rounded-lg border border-parasol-menu-border" data-markup-popover>
+			<div class="flex items-center gap-2 border-b border-border px-2">
 				<ParasolIcon name="lucide:search" class="text-muted-foreground size-4 shrink-0" />
 				<input
 					bind:this={input}
