@@ -132,6 +132,22 @@ describe('calendar rows outside the days shown', () => {
 		expect(document.querySelectorAll('[data-testid="calendar-item"]')).toHaveLength(0)
 	})
 
+	it('follows an edit, its undo and its redo while open', () => {
+		const { source } = setup(mid)
+		const day = addDays(mid, 1)
+		const drawn = () => within(dayCell(day)!).queryByText('Far')
+		expect(drawn()).toBeNull()
+		source.write([{ row: 'far', field: 'start', value: day }])
+		flushSync()
+		expect(drawn()).toBeTruthy()
+		source.undo()
+		flushSync()
+		expect(drawn()).toBeNull()
+		source.redo()
+		flushSync()
+		expect(drawn()).toBeTruthy()
+	})
+
 	it('moves a row changed in place on a deep-state source', () => {
 		const { source } = setup(mid, { raw: false })
 		expect(dayCell(addDays(mid, 1))!.textContent).not.toContain('Far')

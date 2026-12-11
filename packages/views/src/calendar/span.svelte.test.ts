@@ -2,7 +2,7 @@
 // reading every row (checked against the placement it had when it read every row, kept below as
 // the reference), and the work to open a month doesn't grow with the rows outside it.
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { cleanup, render } from '@testing-library/svelte'
+import { cleanup, fireEvent, render, screen } from '@testing-library/svelte'
 import { flushSync } from 'svelte'
 import { addDays, daysBetween, todayKey } from '@parasolui/ui/date-picker'
 import type { Value } from '../core/model'
@@ -307,7 +307,7 @@ describe('calendar: work to open a month', () => {
 			{ id: 'start', name: 'Start', type: 'date' },
 			{ id: 'end', name: 'End', type: 'date' },
 		]
-		/** The cells read and dates parsed to open the month, with `outside` rows away from it. */
+		/** The cells read and dates parsed to open the month, with `outside` rows away from it, and the dates parsed coming back to it from the next. */
 		function open(outside: number) {
 			const { rows, values } = rowsOf(150, outside)
 			cells = 0
@@ -317,7 +317,14 @@ describe('calendar: work to open a month', () => {
 			const parse = vi.spyOn(Date, 'parse')
 			render(ViewHost, { source, view })
 			flushSync()
-			const out = { cells, parses: parse.mock.calls.length, items: document.querySelectorAll('[data-testid="calendar-item"]').length }
+			const parses = parse.mock.calls.length
+			const items = document.querySelectorAll('[data-testid="calendar-item"]').length
+			void fireEvent.click(screen.getByTestId('calendar-next'))
+			flushSync()
+			const next = parse.mock.calls.length
+			void fireEvent.click(screen.getByTestId('calendar-prev'))
+			flushSync()
+			const out = { cells, parses, items, back: parse.mock.calls.length - next }
 			cleanup()
 			vi.restoreAllMocks()
 			return out
@@ -329,6 +336,10 @@ describe('calendar: work to open a month', () => {
 			expect(many.items).toBe(few.items)
 			expect(many.parses).toBe(few.parses)
 			expect(many.cells).toBe(few.cells)
+		})
+
+		it('parses nothing on moving to the next month and back', () => {
+			expect(open(500).back).toBe(0)
 		})
 	})
 })

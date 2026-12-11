@@ -43,7 +43,7 @@ export class DateReads {
 	get size(): number {
 		return this.#kept.size
 	}
-	/** Starts over once it holds more than two texts per row, and some to spare. */
+	/** Starts over once it holds more than two texts per row, and some to spare. A search that narrows the rows can clear it, so clearing the search parses the month's rows once more. */
 	fit(rows: number) {
 		if (this.#kept.size > 2 * rows + KEEP_SPARE) this.#kept.clear()
 	}
