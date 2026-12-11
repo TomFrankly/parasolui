@@ -173,6 +173,29 @@ describe('rows in parts', () => {
 		}
 	})
 
+	it('copies only the groups a part adds rows to, and leaves the groups before as they were', () => {
+		const s = new MemorySource(FIELDS)
+		s.loading = true
+		const v = makeView(FIELDS)
+		groupBy(v, field('gen'))
+		// Rows 0 to 239 are Gen 1, 240 to 479 Gen 2: the second part adds to Gen 2 only.
+		s.put(ROWS.slice(0, 300))
+		const before = runQuery(s, v)
+		const kept = before.groups!.map((g) => ({ key: g.key, rows: g.rows, copy: [...g.rows] }))
+		expect(kept.find((g) => g.key === 'g1')!.rows).toHaveLength(240)
+		s.put(ROWS.slice(300, 400))
+		const after = runQuery(s, v)
+		for (const { key, rows, copy } of kept) {
+			// What the view showed before is as it was: a part never adds to a group's rows in place.
+			expect(rows, key).toEqual(copy)
+			const now = after.groups!.find((g) => g.key === key)!.rows
+			if (key === 'g2') {
+				expect(now).not.toBe(rows)
+				expect(now).toEqual([...copy, ...ROWS.slice(300, 400).map((r) => r.id)])
+			} else if (rows.length) expect(now, key).toBe(rows)
+		}
+	})
+
 	it('counts a row in two groups once, grouped by a multi-choice, as the rows fill', () => {
 		const s = new MemorySource(FIELDS)
 		s.loading = true

@@ -74,22 +74,27 @@ that land in it (a row with several values, a multi-choice or a relation, in eac
 only the groups that took rows become new arrays, and where each row sits in each group grows with
 them (`core/group-places`), so a row's place, the rows once each and a group's summary cost the
 part, not every row. A grouped table, list or board draws by place from the groups, so a part
-redraws only what's on screen: a list draws only the groups near the screen, the rest standing as
-one space above and one below, and a board only the columns near the screen across, the rest as
-empty columns as wide. A row's page open beside the view or full stays as it is. A layout over few
+redraws only what's on screen: a list draws every group's heading and space as it always has (so
+its height and every row's place are the same however the rows came) but only the rows near the
+screen, and only the headings near the screen roll their counts as rows come; a board draws only
+the columns near the screen across, the rest as empty columns as wide, and in a board with
+subgroups each column draws only the cards near the board's scroll. A row's page open beside the
+view or full stays as it is. A layout over few
 enough rows to draw them all (a search's first matches, a short column) draws only those near the
 screen while the rows come, then the rest a few a frame.
 
 Not kept from part to part: a grouped view that is also sorted works its groups out again each
 part (a new row can land anywhere in a group's order), and so does one with subgroups or Load more.
 There, and wherever a part costs the view more than a part should whatever its size, `loadRows`
-takes larger parts rather than smaller: once what a part costs whatever its size passes 24 ms
-(where the last few parts' costs against their rows meet no rows), each part is twice the last
-until its own rows cost 12 ms past that, so the groups are worked out again a handful more times,
-not once per hundred rows, the whole load costs about what it would all at once, and no part nears
-a long task. Before, those
-parts shrank to 100 rows each, every one paying for the whole view, and 100,000 rows grouped by a
-multi-choice took 50 to 65 s. Gallery, calendar and graph aren't drawn by place and aren't measured
+takes larger parts rather than smaller. It sizes each part from what the last few cost: what a
+part costs whatever its size (where their costs against their rows meet no rows) and what each
+row adds. A part aims at that fixed cost plus 12 ms, up to 36 ms in all (under a long task, with
+room for a busy machine), and grows at most twice the last; once the fixed cost alone passes 36 ms,
+each part is twice the last, so the groups are worked out again a handful more times, not once per
+hundred rows. The first part, which pays for the view's first drawing too, doesn't set the size;
+the next is as big. A part that cost far more than the ones before (a spike) doesn't shrink the
+next. Before, those parts shrank to 100 rows each, every one paying for the whole view, and
+100,000 rows grouped by a multi-choice took 50 to 65 s. Gallery, calendar and graph aren't drawn by place and aren't measured
 in parts here.
 
 What the user does while rows come:
@@ -732,5 +737,8 @@ What kept SQLite's 2–30 ms from becoming a fast screen, and what a query sourc
 - **Adding and removing rows** aren't wired (writes are cell edits and page bodies).
 - **A row's page reads its document once**, so ItemPage waits for `bodyLoaded` before drawing the
   editor (a new optional `DataSource.bodyLoaded`).
+- **Find in page** (the browser's ⌘F) reaches only what's drawn: rows, cards, groups' rows and
+  board columns outside the window aren't in the page until scrolled to. The view's own search
+  covers every row.
 - **Rows outside the window** would close an open page: ViewHost checked `rows.includes(id)`. It
   now asks `hasRow` (a new optional `DataSource.has`).

@@ -74,6 +74,14 @@
 		},
 	)
 
+	// In a sub-group the column is as tall as its cards and the board scrolls, not the column: the
+	// cards drawn are those near the board's screen, from where the column sits in it. Without this a
+	// sub-group's column drew only its first cards, wherever the board was scrolled.
+	const boardScrolls = $derived(subgroup !== undefined && root ? root : null)
+	$effect(() => {
+		if (boardScrolls) return win.scroller(boardScrolls)
+	})
+
 	$effect(() => {
 		const key = group.key
 		reveals.set(key, (id) => {
@@ -84,7 +92,7 @@
 	})
 </script>
 
-<div bind:this={el} class="dv-cards" data-drop-group={group.key} data-drop-subgroup={subgroup} {@attach win.scroller} {@attach listFade()}>
+<div bind:this={el} class="dv-cards" data-drop-group={group.key} data-drop-subgroup={subgroup} {@attach subgroup === undefined && win.scroller} {@attach listFade()}>
 	<div class="dv-origin" {@attach win.body}></div>
 	{#if win.range.top}<div style:height="{win.range.top}px" aria-hidden="true"></div>{/if}
 	{#each win.visible as it, k (it.key)}

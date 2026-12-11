@@ -205,53 +205,24 @@
 	)
 	holdTopWhileFilling(() => vm, win)
 	/**
-	 * Over many groups only those near the screen draw; the rest stand as one space above them and
-	 * one below, as tall as those groups are drawn. A part coming in while the rows load then draws
-	 * a few groups again, not every group's heading and gaps.
+	 * The groups near the screen, first to last: only their headings' counts roll as rows come. A
+	 * count off the screen changes unseen, and rolling every heading's count on each part cost the
+	 * page more than the part itself.
 	 */
 	const groupIndex = $derived(new Map((vm.result.groups ?? []).map((g, k) => [g.key, k])))
-	/** Group k's heading's place among the items. */
-	const headOf = (k: number) => (placed ? placed.head(k) : win.keyIndex(`h\u0000${vm.result.groups![k].key}`))
-	/** The group the item at place i is in. */
 	function groupOfItem(i: number): number {
 		if (placed) return placed.at(i).k
 		const it = win.at(i)
 		const cut = it.key.indexOf('\u0000')
 		return groupIndex.get(it.kind === 'row' ? it.key.slice(0, cut) : it.key.slice(cut + 1)) ?? -1
 	}
-	/** What a drawn group takes past what the window counts for its items (its heading's own height, the space after it). */
-	let extra = $state(0)
-	const drawnGroups = $derived.by(() => {
-		const gs = vm.result.groups
+	const nearGroups = $derived.by((): [number, number] | null => {
 		const n = win.count
-		if (!gs || !win.on || !n || win.scale !== 1) return null
+		if (!vm.result.groups || !win.on || !n) return null
 		const { start, end } = win.range
 		const from = groupOfItem(Math.min(start, n - 1))
 		const last = groupOfItem(Math.max(0, Math.min(end, n) - 1))
-		if (from < 0 || last < from) return null
-		const to = last + 1
-		const below = to < gs.length ? headOf(to) : n
-		return { from, to, above: win.offset(headOf(from)) + from * extra, below: win.offset(n) - win.offset(below) + (gs.length - to) * extra }
-	})
-	// What a drawn group takes past the window's count, from the first drawn one once its rows have
-	// been measured (the next frame), so the spaces are as tall as the groups they stand for.
-	let measuredFor = ''
-	$effect(() => {
-		const d = drawnGroups
-		const gs = vm.result.groups
-		if (!d || !gs || !root) return
-		const key = gs[d.from].key
-		if (key === measuredFor) return
-		const frame = requestAnimationFrame(() => {
-			const el = root?.querySelector<HTMLElement>(`:scope > section[data-flip-key="group:${CSS.escape(key)}"]`)
-			const k = groupIndex.get(key)
-			if (!el || k === undefined) return
-			const counted = win.offset(k + 1 < gs.length ? headOf(k + 1) : win.count) - win.offset(headOf(k))
-			const style = getComputedStyle(el)
-			measuredFor = key
-			extra = Math.max(0, Math.round(el.offsetHeight + parseFloat(style.marginTop) + parseFloat(style.marginBottom) - counted))
-		})
-		return () => cancelAnimationFrame(frame)
+		return from < 0 || last < from ? null : [from, last]
 	})
 	// A server-paged source (sources/paged) fetches the rows near the screen. It never groups, so
 	// each item is a row, at the same place as in vm.rows.
@@ -398,37 +369,46 @@
 		<div role="row"><div class="dv-empty" role="gridcell"><NoMatches {vm} /></div></div>
 	{/if}
 	{#if vm.result.groups}
-		{#if drawnGroups?.above}<div style:height="{drawnGroups.above}px" aria-hidden="true"></div>{/if}
-		{#each drawnGroups ? vm.result.groups.slice(drawnGroups.from, drawnGroups.to) : vm.result.groups as g (g.key)}
+		{#each vm.result.groups as g, k (g.key)}
+			<!-- Each part brings a new object for every group; these hold what the heading and rows read,
+			     so a group whose label, count or rows didn't change does no work. -->
+			{@const key = g.key}
+			{@const label = g.label}
+			{@const hue = g.hue as Hue | undefined}
+			{@const count = rowCount(g)}
+			{@const measure = g.measure}
+			{@const collapsed = g.collapsed}
+			{@const groupRows = g.rows}
+			{@const more = !!g.more}
+			{@const many = g.rows.length > 1}
 			<!-- The group itself is only layout; its heading is a row of the grid with one cell, so every
 			     child of the grid is a row or a rowgroup (axe aria-required-children). -->
-			<section class="dv-group" role="presentation" data-testid="list-group" data-flip-key="group:{g.key}">
+			<section class="dv-group" role="presentation" data-testid="list-group" data-flip-key="group:{key}">
 				<div class="dv-ghead" role="row"><div role="gridcell">
-					<GroupHeader label={g.label} hue={g.hue as Hue | undefined} count={rowCount(g)} measure={g.measure} collapsed={g.collapsed} ontoggle={() => vm.toggleGroup(g.key)} data-testid="group-{g.key}">
+					<GroupHeader {label} {hue} {count} {measure} {collapsed} roll={!nearGroups || (k >= nearGroups[0] && k <= nearGroups[1])} ontoggle={() => vm.toggleGroup(key)} data-testid="group-{key}">
 						{#snippet actions()}
 							{#if vm.source.addRow}
-								<Button variant="ghost" size="icon-sm" class="text-muted-foreground" aria-label="New in {g.label}" onclick={() => (g.key ? vm.addRowIn(g.key) : vm.addRow())} data-testid="group-add" {@attach shellTooltip({ text: 'New in this group' })}><ParasolIcon name="lucide:plus" class="size-4" /></Button>
+								<Button variant="ghost" size="icon-sm" class="text-muted-foreground" aria-label="New in {label}" onclick={() => (key ? vm.addRowIn(key) : vm.addRow())} data-testid="group-add" {@attach shellTooltip({ text: 'New in this group' })}><ParasolIcon name="lucide:plus" class="size-4" /></Button>
 							{/if}
-							{#if vm.canSortOnce && g.rows.length > 1}
+							{#if vm.canSortOnce && many}
 								<!-- The group's ⋯ menu: Sort once its items. -->
 								<DropdownMenu.Root>
 									<DropdownMenu.Trigger>
 										{#snippet child({ props })}
-											<Button {...props} variant="ghost" size="icon-sm" class="text-muted-foreground" aria-label="More for {g.label}" data-testid="group-menu" {@attach shellTooltip({ text: 'More' })}><ParasolIcon name="lucide:ellipsis" class="size-4" /></Button>
+											<Button {...props} variant="ghost" size="icon-sm" class="text-muted-foreground" aria-label="More for {label}" data-testid="group-menu" {@attach shellTooltip({ text: 'More' })}><ParasolIcon name="lucide:ellipsis" class="size-4" /></Button>
 										{/snippet}
 									</DropdownMenu.Trigger>
 									<DropdownMenu.Content align="start" class="min-w-52">
-										<SortOnceItems {vm} scope={{ group: g.key }} label="Sort items" testid="group-sort" />
+										<SortOnceItems {vm} scope={{ group: key }} label="Sort items" testid="group-sort" />
 									</DropdownMenu.Content>
 								</DropdownMenu.Root>
 							{/if}
 						{/snippet}
 					</GroupHeader>
 				</div></div>
-				{#if !g.collapsed}{@render items(g.rows, g.key, !!g.more)}{/if}
+				{#if !collapsed}{@render items(groupRows, key, more)}{/if}
 			</section>
 		{/each}
-		{#if drawnGroups?.below}<div style:height="{drawnGroups.below}px" aria-hidden="true"></div>{/if}
 		{#if vm.canAddGroup}<div class="dv-new-group" role="row"><div role="gridcell"><NewGroup {vm} class="w-full justify-start" /></div></div>{/if}
 	{:else}
 		{@render items(vm.result.rows, '', !!vm.result.more)}

@@ -100,6 +100,45 @@ describe('loadRows', () => {
 		expect(Math.max(...spent), s.parts.map((p) => p.length).join(', ')).toBeLessThan(45)
 	})
 
+	it('takes few parts when each costs the view nearly what a part should, whatever its size', async () => {
+		// 22 ms a part and next to nothing a row (the view's answer over every row): smaller parts
+		// would save nothing and pay the 22 ms again each, so the parts grow and stay under a long task.
+		serve({ '/a.ndjson': ndjson(rows(40_000)) })
+		const s = sink()
+		const put = s.put.bind(s)
+		const spent: number[] = []
+		s.put = (r) => {
+			const t0 = performance.now()
+			const until = t0 + 22 + 0.0005 * r.length
+			while (performance.now() < until);
+			put(r)
+			spent.push(performance.now() - t0)
+		}
+		await loadRows(s, [{ url: '/a.ndjson', rows: 40_000 }], { worker: false })
+		expect(s.parts.flat()).toHaveLength(40_000)
+		expect(s.parts.length, s.parts.map((p) => p.length).join(', ')).toBeLessThanOrEqual(20)
+		expect(Math.max(...spent)).toBeLessThan(45)
+	})
+
+	it('takes the next part half as big, not a few rows, after one part that cost far more than those before', async () => {
+		// A view whose answer costs 16 ms a part and 0.01 ms a row, but 300 ms once (a column drawn afresh).
+		serve({ '/a.ndjson': ndjson(rows(40_000)) })
+		const s = sink()
+		const put = s.put.bind(s)
+		let n = 0
+		s.put = (r) => {
+			n += r.length
+			const until = performance.now() + 16 + 0.01 * r.length + (n > 8000 && n - r.length <= 8000 ? 300 : 0)
+			while (performance.now() < until);
+			put(r)
+		}
+		await loadRows(s, [{ url: '/a.ndjson', rows: 40_000 }], { worker: false })
+		const sizes = s.parts.map((p) => p.length)
+		const at = sizes.findIndex((_, k) => sizes.slice(0, k + 1).reduce((a, b) => a + b, 0) > 8000)
+		expect(sizes.flat().length).toBeGreaterThan(at + 1)
+		expect(sizes[at + 1], sizes.join(', ')).toBeGreaterThanOrEqual(Math.floor(sizes[at] / 2))
+	})
+
 	it('hands on no row from a file whose SHA-256 is not the one given', async () => {
 		const text = ndjson(rows(10))
 		serve({ '/a.ndjson': text })

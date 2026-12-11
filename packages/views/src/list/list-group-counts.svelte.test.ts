@@ -1,5 +1,6 @@
-// A list grouped many ways draws only the groups near the screen: the rest stand as a space above
-// and one below. Every group drawn, each part of a load drew every heading and its gaps again.
+// A list grouped many ways draws every group (its height is the same however it loads), and only
+// the headings near the screen roll their counts as rows come: the rest show theirs plain, so a part
+// doesn't set off a roll in every heading of the list.
 import '@testing-library/jest-dom/vitest'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/svelte'
@@ -19,18 +20,15 @@ const FIELDS: Field[] = [
 const ROWS = Array.from({ length: GROUPS * 2 }, (_, i) => ({ id: `r${i}`, values: { name: `Row ${i}`, stage: `o${i % GROUPS}` } }))
 
 describe('a list with many groups', () => {
-	it('draws the groups near the screen, with the rest as space above and below', async () => {
+	it('rolls the counts of the headings near the screen, and shows the rest plain', async () => {
 		const s = new MemorySource(structuredClone(FIELDS), structuredClone(ROWS))
 		render(ViewHost, { source: s, view: { ...makeView(s.fields, { kind: 'list' }), group: { field: 'stage', collapsed: [] } } })
-		const grid = await screen.findByRole('grid', { name: 'List' })
-		const drawn = await screen.findAllByTestId('list-group')
-		expect(drawn.length).toBeGreaterThan(0)
-		expect(drawn.length).toBeLessThan(GROUPS / 4)
-		// The first groups are drawn, and a space below stands for the others.
-		expect(drawn[0]).toHaveAttribute('data-flip-key', 'group:o0')
-		const below = drawn.at(-1)!.nextElementSibling as HTMLElement
-		expect(below).toHaveAttribute('aria-hidden', 'true')
-		expect(parseFloat(below.style.height)).toBeGreaterThan(0)
-		expect(grid.querySelectorAll(':scope > section').length).toBe(drawn.length)
+		await screen.findByRole('grid', { name: 'List' })
+		const groups = await screen.findAllByTestId('list-group')
+		expect(groups).toHaveLength(GROUPS)
+		const rolls = (g: HTMLElement) => g.querySelectorAll('.parasol-roll-digit').length > 0
+		expect(rolls(groups[0])).toBe(true)
+		expect(rolls(groups.at(-1)!)).toBe(false)
+		expect(groups.at(-1)!.querySelector('[data-slot="number-roll"]')).toHaveTextContent('2')
 	})
 })

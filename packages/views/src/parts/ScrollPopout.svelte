@@ -32,14 +32,15 @@
 
 	// A positional window (a paged source's rows, or rows coming in parts) works without a Map of
 	// every row: ungrouped, an item's place is its ordinal; grouped, its headings are items too, so a
-	// row's place is found in the view's order, and its group among the few groups.
+	// row's place is found in the view's rows, and its group among the few groups.
 	const ordinal = $derived(win.positional ? null : new Map(vm.result.rows.map((id, i) => [id, i])))
 	const groupOf = $derived.by(() => {
 		const m = new Map<string, string>()
 		if (!win.positional) for (const g of vm.result.groups ?? []) for (const id of g.rows) m.set(id, g.label)
 		return m
 	})
-	const labelOf = (id: string) => (win.positional ? vm.result.groups?.find((g) => !g.collapsed && placeInGroup(g.rows, id) >= 0)?.label : groupOf.get(id))
+	// The same words either way: a row in several groups (a multi-choice) counts by its last group.
+	const labelOf = (id: string) => (win.positional ? vm.result.groups?.findLast((g) => placeInGroup(g.rows, id) >= 0)?.label : groupOf.get(id))
 
 	/** Where the scroller is on the screen, taken once as a scroll starts (it doesn't move while one goes on). */
 	let box: { top: number; edge: number } | null = null
@@ -73,9 +74,9 @@
 		let i = win.indexAt(y + 1)
 		for (; i < win.count && id === undefined; i++) id = rowOf(win.at(i))
 		const grouped = !!vm.result.groups
-		const n = id === undefined ? undefined : ordinal ? ordinal.get(id) : grouped ? vm.order.indexOf(id) : i - 1
+		const n = id === undefined ? undefined : ordinal ? ordinal.get(id) : grouped ? vm.result.rows.lastIndexOf(id) : i - 1
 		if (n === undefined || n < 0) return
-		const all = ordinal ? vm.result.rows.length : grouped ? vm.order.length : win.count
+		const all = ordinal || grouped ? vm.result.rows.length : win.count
 		words = { group: grouped ? labelOf(id!) : undefined, at: `${(n + 1).toLocaleString()} of ${all.toLocaleString()}` }
 		shown = true
 		clearTimeout(hide)

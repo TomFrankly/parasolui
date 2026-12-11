@@ -1,7 +1,7 @@
 // Rows in parts, at random: parts of any size, at the end or in the middle, edits, rows changed and
 // taken away from outside, undo, groups folded and opened, between the parts, under twenty
 // arrangements (folded groups, empty ones hidden, grouped by a date's month and by a number, groups
-// held in order by count and set in order by hand, rows in two groups, among them). After every
+// held in order by count and set in order by hand, rows in two groups, a load limit, a board's sub-groups, among them). After every
 // step a view over the rows in parts answers as a fresh source over the same rows does: its rows,
 // groups, the rows it shows, its count and sum; and where a row is in the view's rows, the rows
 // shown, its group and a grouped table's items is what a look through them would say. The values are made to trip the
@@ -13,7 +13,8 @@ import { ViewModel } from './view-model.svelte'
 import { FIELDS } from './bench/fixture'
 import { addFilter, groupBy, makeView, sortBy, type ViewConfig } from './core/view'
 import { placeInGroup } from './core/group-places'
-import { placeOf, runQuery, visibleRows } from './core/query'
+import { allRows, placeOf, runQuery, visibleRows } from './core/query'
+import { eachRowOnce } from './core/once-rows'
 import { GroupedOrder } from './parts/grouped-order'
 import type { Value } from './core'
 
@@ -92,7 +93,23 @@ const VIEWS: [string, () => ViewConfig][] = [
 		sortBy(v, 's1', 'asc')
 		return v
 	}],
+	// A load limit: each group cut short, its count and sum still over every row.
+	['grouped by a choice, 3 rows a group then Load more', () => ({ ...grouped('gen'), loadLimit: 3 })],
+	['grouped by a multi-choice, 3 rows a group then Load more', () => ({ ...grouped('type'), loadLimit: 3 })],
+	// A board's sub-groups: each column split by a second property, as each part comes.
+	['a board grouped by a choice, sub-grouped by a multi-choice', () => subgrouped('gen', 'type')],
+	['a board grouped by a multi-choice, sub-grouped by a choice, sorted by a number', () => {
+		const v = subgrouped('type', 'gen')
+		sortBy(v, 's1', 'asc')
+		return v
+	}],
 ]
+function subgrouped(id: string, sub: string) {
+	const v = grouped(id)
+	v.kind = 'board'
+	v.subgroup = { field: sub, collapsed: [] }
+	return v
+}
 function sortedBy(id: string, dir: 'asc' | 'desc') {
 	const v = makeView(FIELDS)
 	sortBy(v, id, dir)
@@ -144,6 +161,8 @@ function run(seed: number, make: () => ViewConfig) {
 		expect(got.rows, step).toEqual(want.rows)
 		expect(got.groups?.map((g) => [g.key, g.collapsed, g.rows]), step).toEqual(want.groups?.map((g) => [g.key, g.collapsed, g.rows]))
 		expect(visibleRows(got), step).toEqual(visibleRows(want))
+		const cells = (q: typeof got) => q.subgroups?.map((x) => [x.key, x.rows, x.all, x.groups.map((g) => [g.key, g.rows])])
+		expect(cells(got), step).toEqual(cells(want))
 		const fresh = new ViewModel(once, v)
 		const r = vm.result
 		if (held) {
@@ -152,8 +171,12 @@ function run(seed: number, make: () => ViewConfig) {
 			expect(byKey(r.groups), step).toEqual(byKey(fresh.result.groups))
 		} else expect(vm.rows, step).toEqual(fresh.rows)
 		// The rows shown, each once where it first shows, worked out by brute force from the groups shown.
-		const shown = r.groups ? [...new Set(r.groups.flatMap((g) => (g.collapsed ? [] : g.rows)))] : r.rows
+		// A board's sub-groups are walked one after the other, each column by column.
+		const columns = r.subgroups ? r.subgroups.flatMap((x) => (x.collapsed ? [] : x.groups)) : r.groups
+		const shown = columns ? [...new Set(columns.flatMap((g) => (g.collapsed ? [] : g.rows)))] : r.rows
 		expect(vm.rows, step).toEqual(shown)
+		// Every row each once, as the calculations count them, groups cut short by a load limit or not.
+		if (r.groups) expect(eachRowOnce({ ...r, groups: r.groups }), step).toEqual([...new Set(r.groups.flatMap(allRows))])
 		// The summaries (the slowest to check) every fifth step and at the end.
 		if (++steps % 5 === 0 || step.endsWith('the last part in'))
 			for (const kind of ['count', 'sum'] as const) expect(vm.summaryOf(field('s1'), kind), `${step}: ${kind}`).toBe(fresh.summaryOf(field('s1'), kind))

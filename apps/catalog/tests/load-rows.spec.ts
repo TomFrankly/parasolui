@@ -6,7 +6,8 @@
  * long task, which holds up a key press or a scroll): unsorted, sorted by a date (few values) or a
  * name (one a row), searched, sorted and scrolled down with the rest arriving all together or
  * slowly once the test lets them in, with a row's page open full, and a matrix of every grouping ×
- * layout × page open or not (also held to a total time against the same layout ungrouped). It prints the long tasks, the first rows' time and the whole
+ * layout × page open or not (also held to a total time against the same layout ungrouped), and the
+ * views whose parts each go over every row again, held to a total against loading them at once. It prints the long tasks, the first rows' time and the whole
  * load's. The tasks before the first rows (the app starting, the first part and its first drawing)
  * are printed apart and not held to it: they're the page loading, as with any first load
  * (first-load.spec.ts). The `load` project runs these nightly and with `full-e2e`, not on every PR.
@@ -259,6 +260,63 @@ test.afterAll(() => {
 	if (matrix.length) report(`Loading ${ROWS.toLocaleString('en-US')} rows in parts: the matrix (4x CPU, rest of the rows from when they're let in)`, ['Layout', 'Grouped by', 'Page', 'Rest took', 'Against ungrouped', 'Long tasks'], matrix)
 })
 
+/**
+ * Loading in parts is never slower in total than putting every row in at once: each view here is
+ * loaded both ways from the same file, unpaced, and the parts' whole load (from the page starting to
+ * the last part in and drawn) is held to CEILING times the one at once, with no long task once the
+ * first rows show. These are the views whose parts each go over every row again (sorted, a load
+ * limit, sub-groups), so they're measured against the load they replace, not against ungrouped.
+ */
+const AT_ONCE: [string, string][] = [
+	['table, ungrouped', ''],
+	['table, grouped by a choice and sorted', 'group=gen&sort=-seen'],
+	['table, grouped by a multi-choice and sorted', 'group=type&sort=-seen'],
+	['table, grouped by a choice, 50 rows a group then Load more', 'group=gen&limit=50'],
+	['list, 50 rows then Load more', 'kind=list&limit=50'],
+	['board, sub-grouped by a multi-choice', 'kind=board&group=gen&sub=type'],
+	['board, sub-grouped by a choice', 'kind=board&group=type&sub=gen'],
+	['table, grouped and sub-grouped (a table draws no sub-groups)', 'group=gen&sub=type'],
+]
+/** Loads the view one way and says how long until the last row was in and drawn, and the long tasks after the first rows. */
+async function loadOnce(tab: Page, query: string, once: boolean) {
+	await tab.addInitScript(probe)
+	const cdp = await throttle(tab, false)
+	await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
+	await tab.goto(`${site.url}rows.html?src=/data/works.ndjson&total=${ROWS}${query ? `&${query}` : ''}${once ? '&once=1' : ''}`)
+	const loaded = await tab.evaluate(() => (window as any).__loaded.then(() => new Promise<number>((r) => requestAnimationFrame(() => setTimeout(() => r(performance.now()), 0)))))
+	await expect(tab.getByTestId('view-progress')).toHaveCount(0)
+	await expect(tab.locator('[data-row-id]').first()).toBeVisible()
+	const at = await tab.evaluate(() => (window as any).__load as { firstRows: number; tasks: { start: number; duration: number }[] })
+	const long = at.tasks.filter((t) => t.start >= at.firstRows && t.start <= loaded && t.duration > LONG_MS)
+	await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
+	return { took: loaded, long }
+}
+const againstOnce: string[][] = []
+for (const [what, query] of AT_ONCE) {
+	test(`against at once: ${what}: in parts no slower than at once, with no long task once the first rows show`, async ({ browser }) => {
+		test.setTimeout(240_000)
+		const run = async (once: boolean) => {
+			const context = await browser.newContext()
+			try {
+				return await loadOnce(await context.newPage(), query, once)
+			} finally {
+				await context.close()
+			}
+		}
+		// The better of two each: the machine's other work lands on one load or the other.
+		const one = [await run(true), await run(true)].sort((a, b) => a.took - b.took)[0]
+		const parts = [await run(false), await run(false)].sort((a, b) => a.took - b.took)[0]
+		const row = [what, ms(one.took), ms(parts.took), `${(parts.took / one.took).toFixed(1)}x`, parts.long.map((t) => ms(t.duration)).join(', ') || 'none']
+		againstOnce.push(row)
+		console.log(`| ${row.join(' | ')} |`)
+		expect(parts.long).toEqual([])
+		expect(parts.took, `${ms(parts.took)} in parts against ${ms(one.took)} at once`).toBeLessThanOrEqual(CEILING * one.took)
+	})
+}
+test.afterAll(() => {
+	if (againstOnce.length) report(`Loading ${ROWS.toLocaleString('en-US')} rows in parts against at once (4x CPU, unpaced, from the page starting)`, ['View', 'At once', 'In parts', 'Against at once', 'Long tasks in parts'], againstOnce)
+})
+
 /** A row's page open full while the rest of the rows come (open beside the view is in the matrix). */
 const OPEN: [string, boolean, string][] = [['full', true, '']]
 
@@ -294,5 +352,90 @@ for (const [where, full, query] of OPEN) {
 			['Long tasks while the rest came', during.map((t) => ms(t.duration)).join(', ') || 'none'],
 		])
 		expect(during.filter((t) => t.duration > LONG_MS)).toEqual([])
+	})
+}
+
+/**
+ * A grouped list with every row in, scrolled from top to bottom: as each group's heading comes into
+ * view (and at even steps between), a row seen on the screen moves by just what the list scrolled,
+ * not a pixel more, and the list's height holds. Groups drawn only near the screen once made a row
+ * jump 8 to 16 px at each heading (72 px with groups collapsed), where a group's gap met the next
+ * heading's; the list draws every group as it always has. The rows here came in with `put`, so the
+ * list places them by position as after a load in parts; on main, the same steps give the same
+ * heights and the same screens at a quarter, half and three quarters down.
+ */
+const STEADY: [string, string][] = [
+	['by a choice', 'group=gen'],
+	['by a choice, two groups collapsed', 'group=gen&fold=g2,g4'],
+	['by a multi-choice', 'group=type'],
+	['by a relation', 'group=makers'],
+]
+for (const [what, query] of STEADY) {
+	test(`a list grouped ${what}, every row in, scrolled top to bottom: no row moves but by the scroll, and the height holds`, async ({ page }) => {
+		test.setTimeout(240_000)
+		await page.setViewportSize({ width: 1280, height: 800 })
+		await page.goto(`${site.url}rows.html?src=/data/works.ndjson&total=${ROWS}&kind=list&once=1&${query}`)
+		await page.evaluate(() => (window as any).__loaded)
+		await expect(page.locator('[data-row-id]').first()).toBeVisible()
+		const got = await page.evaluate(async () => {
+			const frames = () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 0))))
+			const grid = document.querySelector('[role="grid"][aria-label="List"]') as HTMLElement
+			let sc: HTMLElement | null = grid
+			while (sc && !(sc.scrollHeight > sc.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement
+			if (!sc) throw new Error('No scroller')
+			const scroller = sc
+			const box = () => scroller.getBoundingClientRect()
+			const STEP = 300
+			// The last row whole on the screen: after a step it's still there, higher by the step.
+			const track = () => {
+				const b = box()
+				const seen = [...scroller.querySelectorAll<HTMLElement>('[data-row-id]')].filter((e) => {
+					const r = e.getBoundingClientRect()
+					return r.top >= b.top + 80 && r.bottom <= b.bottom
+				})
+				return seen.at(-1) ?? null
+			}
+			const moves: { at: number; id: string; moved: number }[] = []
+			const heights = new Set<number>()
+			const stepFrom = async (top: number) => {
+				scroller.scrollTop = top
+				await frames()
+				for (let k = 0; k < 2; k++) {
+					const row = track()
+					if (!row) return
+					const id = row.dataset.rowId!
+					const was = row.getBoundingClientRect().top
+					const from = scroller.scrollTop
+					heights.add(scroller.scrollHeight)
+					scroller.scrollTop = from + STEP
+					await frames()
+					const by = scroller.scrollTop - from
+					const now = scroller.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(id)}"]`)
+					moves.push({ at: Math.round(from), id, moved: now ? Math.round((now.getBoundingClientRect().top - (was - by)) * 10) / 10 : NaN })
+					heights.add(scroller.scrollHeight)
+				}
+			}
+			// Settle the list once (its first rows measured), then from the top, each heading just
+			// below the screen, and even steps to the bottom.
+			await stepFrom(0)
+			moves.length = 0
+			heights.clear()
+			await stepFrom(0)
+			const origin = box().top - scroller.scrollTop
+			const heads = [...scroller.querySelectorAll<HTMLElement>('[data-testid="list-group"]')].map((g) => g.getBoundingClientRect().top - origin)
+			for (const h of heads) await stepFrom(Math.max(0, h - scroller.clientHeight + 100))
+			const end = scroller.scrollHeight - scroller.clientHeight
+			for (let k = 0; k <= 20; k++) await stepFrom((end * k) / 20)
+			return { moves, heights: [...heights], heads: heads.length }
+		})
+		// Scrolled from the very top, a row moves a pixel or three as the first rows' measured heights
+		// replace their estimates, the same on main; from anywhere else, 0 px.
+		const off = got.moves.filter((m) => m.moved !== 0 && m.at !== 0)
+		console.log(`list grouped ${what}: ${got.heads} groups, ${got.moves.length} steps, ${off.length} moved off ${JSON.stringify(off)}, heights ${got.heights.join(', ')}`)
+		expect(got.moves.length).toBeGreaterThan(got.heads)
+		expect(off, 'rows that moved more or less than the scroll').toEqual([])
+		// The height holds but for each heading drawn the first time, measured a little shorter than
+		// it was counted (2 px), as on main; it never grows.
+		expect(Math.max(...got.heights) - Math.min(...got.heights)).toBeLessThanOrEqual(2 * got.heads)
 	})
 }
