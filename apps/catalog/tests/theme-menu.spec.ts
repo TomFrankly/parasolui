@@ -194,6 +194,87 @@ for (const [name, act, end, by] of ACTIONS) {
 	})
 }
 
+/** Where things stand: whether the outer layer and the Theme menu are open, and where focus is. */
+const where = (page: Page) =>
+	page.evaluate(() => {
+		const at = document.activeElement as HTMLElement | null
+		const menu = document.querySelector('[data-testid="theme-menu"]')
+		return {
+			outer: !!document.querySelector('[data-testid="outer"]'),
+			menu: !!menu,
+			focus: at?.dataset.testid ?? (menu?.contains(at) ? `menu ${at!.tagName.toLowerCase()}` : String(at?.tagName)),
+		}
+	})
+
+// Inside a dialog, a popover or a menu, Esc or a press while the picker is on its way stays with the
+// Theme menu, as it does once the picker is in: the layer it sits in stays open.
+for (const kind of ['dialog', 'popover', 'menu'] as const) {
+	for (const [name, act] of [
+		['Esc', (p: Page) => p.keyboard.press('Escape')],
+		// Its corner: the Theme menu's popover opens below its button and may cover the rest.
+		['a press on something else inside it', (p: Page) => p.getByTestId('outer').click({ position: { x: 3, y: 3 }, force: true })],
+	] as const) {
+		test(`inside a ${kind}, ${name} while the picker is on its way closes only the Theme menu, as once it is in`, async ({ page }) => {
+			const ends: unknown[] = []
+			for (const held of [false, true]) {
+				const release = held ? await hold(page) : () => {}
+				await page.goto(`${server!.url}theme.html?in=${kind}${held ? '&later' : ''}`)
+				// The menu is drawn with the layer: loaded, its picker is fetched once it's there.
+				const fetched = held ? null : page.waitForResponse(PICKER)
+				await page.getByTestId('outer-open').click()
+				await fetched
+				await page.waitForTimeout(held ? 0 : 200)
+				await page.getByTestId('theme-open').click()
+				if (!held) await expect(search(page)).toBeFocused()
+				else expect(await page.getByTestId('theme-menu').count()).toBe(0)
+				await page.waitForTimeout(100)
+				await act(page)
+				await page.waitForTimeout(100)
+				release()
+				await page.waitForTimeout(held ? 600 : 300)
+				ends.push(await where(page))
+				await page.unrouteAll()
+			}
+			expect(ends[0]).toMatchObject({ outer: true, menu: false })
+			expect(ends[1]).toEqual(ends[0])
+		})
+	}
+}
+
+test('a Tab held for the picker is dropped when the wait is drawn first: focus stays on the search', async ({ page }) => {
+	const release = await hold(page)
+	await open(page, '?later')
+	await page.getByTestId('theme-open').click()
+	await page.waitForTimeout(100)
+	await page.keyboard.press('Tab')
+	await expect(page.getByTestId('theme-picker-wait-search')).toBeFocused()
+	await page.waitForTimeout(200)
+	release()
+	await expect(search(page)).toBeFocused()
+	await page.waitForTimeout(300)
+	await expect(search(page)).toBeFocused()
+})
+
+test('a Tab held for the picker is dropped when it fails: after Try again, focus is where it is without the Tab', async ({ page }) => {
+	const ends: unknown[] = []
+	for (const tab of [false, true]) {
+		let fail = true
+		await page.route(PICKER, async (route) => (fail ? (await new Promise((r) => setTimeout(r, 150)), route.abort('internetdisconnected')) : route.continue()))
+		await open(page, '?later')
+		await page.getByTestId('theme-open').click()
+		await page.waitForTimeout(100)
+		if (tab) await page.keyboard.press('Tab')
+		await expect(page.getByTestId('theme-menu').getByRole('alert')).toBeVisible()
+		fail = false
+		await page.getByTestId('theme-picker-wait-retry').click()
+		await expect(page.getByTestId('theme-picker')).toBeVisible()
+		await page.waitForTimeout(300)
+		ends.push(await where(page))
+		await page.unrouteAll()
+	}
+	expect(ends[1]).toEqual(ends[0])
+})
+
 test('opened well before the picker is in: the wait is its size, the search at its place, and what is typed carries over with its selection', async ({ page }) => {
 	const release = await hold(page)
 	await open(page, '?later')

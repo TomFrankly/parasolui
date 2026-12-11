@@ -110,7 +110,6 @@ describe('ThemeMenu', () => {
 		// jsdom has no PointerEvent; a MouseEvent named pointerdown carries what clickAway reads.
 		['a press outside', async () => ['pointerdown', 'mousedown', 'mouseup', 'click'].forEach((type) => document.body.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, button: 0 })))],
 		['a second press of the trigger', () => fireEvent.click(button())],
-		['the focus going elsewhere', async () => screen.getByTestId('elsewhere').focus()],
 	]
 	it.each(closers)('pending, %s closes it, and it stays closed when the picker arrives', async (_, act) => {
 		render(ThemeMenu, { theme: createTheme({ key: 'test:theme-menu' }) })
@@ -126,6 +125,31 @@ describe('ThemeMenu', () => {
 		await pause(BUSY_DELAY_MS + 50)
 		expect(screen.queryByTestId('theme-menu')).toBeNull()
 		expect(button()).toHaveAttribute('aria-expanded', 'false')
+	})
+
+	it('pending, focus moved elsewhere comes back to its button and it stays open, as the popover’s focus trap does', async () => {
+		render(ThemeMenu, { theme: createTheme({ key: 'test:theme-menu' }) })
+		const elsewhere = document.body.appendChild(Object.assign(document.createElement('button'), { textContent: 'Elsewhere' }))
+		onTestFinished(() => elsewhere.remove())
+		button().focus()
+		await fireEvent.click(button())
+		elsewhere.focus()
+		expect(button()).toHaveFocus()
+		expect(button()).toHaveAttribute('aria-expanded', 'true')
+	})
+
+	it('pending, Esc first clears what was typed and keeps it open, as the picker’s search does; the next Esc closes it', async () => {
+		render(ThemeMenu, { theme: createTheme({ key: 'test:theme-menu', fallback: 'light' }) })
+		button().focus()
+		await fireEvent.click(button())
+		for (const key of 'sep') await fireEvent.keyDown(button(), { key })
+		await fireEvent.keyDown(button(), { key: 'Escape' })
+		expect(button()).toHaveAttribute('aria-expanded', 'true')
+		arrive()
+		const search = await pickerSearch()
+		expect(search).toHaveValue('')
+		await fireEvent.keyDown(search, { key: 'Escape' })
+		await waitFor(() => expect(button()).toHaveAttribute('aria-expanded', 'false'))
 	})
 
 	it('pending, what is typed goes to the picker’s search once it is drawn', async () => {

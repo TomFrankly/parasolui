@@ -97,51 +97,69 @@
 	const ready = $derived(!!Picker || waited)
 	/** Open, its popover waiting for the code: drawn once `ready`. */
 	const pending = $derived(open && !ready)
-	/** The trigger while it waits: open, as it would be, and its press or Enter/Space closes it. */
+	/**
+	 * The trigger while it waits: open, as it would be, and a second press or Enter closes it. (Space
+	 * never reaches it: it's typed into the search, below, as it is with the popover there.)
+	 */
 	const waiting = {
 		'aria-expanded': true,
 		'data-state': 'open',
 		onclick: (): void => void (open = false),
 		onkeydown: (e: KeyboardEvent) => {
-			if (e.key !== 'Enter' && e.key !== ' ') return
+			if (e.key !== 'Enter') return
 			e.preventDefault()
 			open = false
 		},
 	}
-	/** Tabs pressed while it waits: taken once the popover is there, as its focus trap would have. */
+	/** Tabs pressed while it waits: taken once the picker is there, as its focus trap would have. */
 	let tabs = 0
 	/**
-	 * While it waits, the keyboard and pointer act as they would with the popover open: Esc closes
-	 * it; a press outside only closes it (clickAway, as the popover's own); a second press is the
+	 * While it waits, the keyboard and pointer act as they would with the popover open, and go no
+	 * further than they would (not to a dialog or menu it sits in). Esc clears what's been typed,
+	 * then goes back from the look, then closes it, as the picker's search and Look page do; a press
+	 * outside only closes it (clickAway, as the popover's own); a second press or Enter is the
 	 * trigger's, above; what's typed goes to its search and Tab moves within it once it's drawn.
-	 * Focus that leaves anyway (the app moves it) closes it, as the popover's would.
+	 * Focus moved elsewhere comes back to it, as the popover's focus trap would bring it back.
 	 */
 	$effect(() => {
 		if (!pending || !button) return
 		const trigger = button
 		const close = (): void => void (open = false)
-		const onkeydown = (e: KeyboardEvent): void => {
-			if (e.key === 'Escape') return void (e.preventDefault(), close())
-			if (e.key === 'Tab') return void (e.preventDefault(), (tabs += e.shiftKey ? -1 : 1))
-			if (e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return
+		const take = (e: KeyboardEvent) => {
 			e.preventDefault()
-			e.stopPropagation()
+			e.stopImmediatePropagation()
+		}
+		const onkeydown = (e: KeyboardEvent): void => {
+			if (e.key === 'Escape') {
+				take(e)
+				if (typed) typed = ''
+				else if (page === 'look') page = 'themes'
+				else close()
+				return
+			}
+			if (e.key === 'Tab') return void (take(e), (tabs += e.shiftKey ? -1 : 1))
+			if (e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return
+			take(e)
 			typed += e.key
 		}
-		const onfocusout = (e: FocusEvent) => {
-			if (e.relatedTarget instanceof Node && !trigger.contains(e.relatedTarget)) close()
+		const onfocusin = (e: FocusEvent) => {
+			if (e.target instanceof Node && !trigger.contains(e.target)) trigger.focus({ preventScroll: true })
 		}
 		const away = clickAway(close)(trigger)
-		document.addEventListener('keydown', onkeydown, true)
-		trigger.addEventListener('focusout', onfocusout)
+		window.addEventListener('keydown', onkeydown, true)
+		document.addEventListener('focusin', onfocusin, true)
 		return () => {
 			if (typeof away === 'function') away()
-			document.removeEventListener('keydown', onkeydown, true)
-			trigger.removeEventListener('focusout', onfocusout)
+			window.removeEventListener('keydown', onkeydown, true)
+			document.removeEventListener('focusin', onfocusin, true)
 		}
 	})
 	$effect(() => {
 		if (!open) tabs = 0
+	})
+	// The wait drawn instead (a slow fetch, a failure): the Tabs held for the picker no longer apply.
+	$effect(() => {
+		if (waited && !Picker) tabs = 0
 	})
 	let content = $state<HTMLElement | null>(null)
 	/** Typed in the wait's search before the picker arrived: handed to the picker's own search, caret and all. */
