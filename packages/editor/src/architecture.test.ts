@@ -1,6 +1,6 @@
 /**
- * ARCHITECTURE.md's claims about the code, checked against it: file length and opening comments
- * (Files), block access outside model/ (Model), and the lists the document repeats from the code
+ * ARCHITECTURE.md's claims about the code, checked against it: block access outside model/
+ * (Model), and the lists the document repeats from the code
  * (the src/ tree, the Extension fields, the Markdown priorities, the package's subpaths). The
  * import rules are core/imports.test.ts's; the key and plugin chains presets/page.test.ts's.
  */
@@ -34,24 +34,6 @@ function section(title: string): string {
 	const end = doc.indexOf('\n## ', at + 1);
 	return doc.slice(at, end === -1 ? undefined : end);
 }
-
-/** Files allowed past 400 lines, with why. */
-const LONG: Record<string, string> = {
-	'ui/PageEditor.svelte': 'wires every option, service and extension into one editor; splitting it is work of its own',
-};
-
-describe('Files', () => {
-	it('keeps source files to 400 lines, but the named exception', () => {
-		const long = all.filter(({ file, text }) => !isTest(file) && text.split('\n').length > 400).map(({ file }) => file);
-		expect(long.sort()).toEqual(Object.keys(LONG).sort());
-		for (const file of Object.keys(LONG)) expect(section('Files')).toContain(`\`${file}\``);
-	});
-
-	it('starts every file with a comment', () => {
-		const bare = all.filter(({ text }) => !/^(\/\*\*|\/\/|<!--)/.test(text.trimStart())).map(({ file }) => file);
-		expect(bare).toEqual([]);
-	});
-});
 
 describe('Model', () => {
 	it('reads the top level outside model/ only with a top-level-ok reason', () => {

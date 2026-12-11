@@ -799,19 +799,16 @@ What's left is mostly the browser laying a long page out again after a block is 
 
 ## Files
 
-- One job per file. Aim for under 300 lines; past 400, split it. `ui/PageEditor.svelte` is the one
-  file over: it wires every option, service and extension into one editor, and splitting it is
-  work of its own.
+- One job per file: split a file when it does more than one job, not to meet a length.
 - An extension folder looks like this, keeping only the files it needs:
   `index.ts` (the Extension object and the folder's exports), `schema.ts`, `commands.ts`,
   `rules.ts` (input rules), `plugin.ts`, `view.ts` (NodeViews), `*.test.ts`. A bigger feature
   splits by job instead (box-select: `state.ts`, `box-select.ts`, `draw.ts`).
 - Other code reaches an extension only through its `index.ts` (see Layers).
-- Each file, tests too, starts with a short comment: what it does and, if ported, where from
-  (Bifocal, for example) with the source file.
-- `architecture.test.ts` checks the length (source files, not tests) and the opening comment,
-  with the block-access rule (Model), the src/ tree (Layers), the Extension fields, the Markdown
-  priorities and the subpaths below against this document.
+- Start a file with a short comment when its purpose isn't obvious from its name: what it does
+  and, if ported, where from (Bifocal, for example) with the source file.
+- `architecture.test.ts` checks the block-access rule (Model), the src/ tree (Layers), the
+  Extension fields, the Markdown priorities and the subpaths below against this document.
 
 ## Tests
 
