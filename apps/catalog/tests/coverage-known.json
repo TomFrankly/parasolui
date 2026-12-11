@@ -144,12 +144,6 @@
 		"task": "#7"
 	},
 	{
-		"part": "part:pointerintent",
-		"kind": "unit",
-		"reason": "todo",
-		"task": "#7"
-	},
-	{
 		"part": "part:humanize",
 		"kind": "unit",
 		"reason": "todo",
