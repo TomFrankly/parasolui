@@ -23,6 +23,13 @@ block menu, undo. Nothing is saved; a reload starts over. The copy is a placehol
     at one height, so the page scrolls to keep it there. The scroll is marked `data-pm-page`
     (`HEMINGWAY_PAGE_ATTR`), as PageShell's is, so the room above the text goes above the title and
     the title keeps its usual gap to the first block.
+- **Full screen.** When the page opens the box full screen (`page/expand.ts`), the row under the
+  frame goes and the modes move up into Back's row, at its end (`.ed-bar`, the section's
+  `[data-x-bar]`): kit `Toggle`s with the kit's own icons for them (`lucide:file-text`,
+  `lucide:feather`, as its Writing menu has), `aria-pressed`, each named by a kit tooltip. They come
+  after Back and before the page in Tab order. It's one state with the checkboxes, so a mode stays
+  on when the box goes back to the page. On the page the checkboxes stay: their words say what the
+  modes are, where a reader meets them first.
 - **Size.** Fills its box (`width: 100%; height: 100%`): the frame is made for 1120 × 480 and
   348 × 420, and works from 320px wide. The text scrolls inside the frame; at its end a swipe goes
   on to scroll the page. Nothing changes size when a mode is turned on or off.

@@ -44,17 +44,6 @@ export const PAGE_DEMOS: PageDemo[] = [
 ]
 
 /**
- * Where each live section's "Open full demo" goes on a phone, where the section is a still
- * miniature (sections/mount.ts): the demo that shows its part best.
- */
-export const SECTION_DEMOS: Record<string, string> = {
-	'data-views': 'data',
-	editor: 'notes',
-	shell: 'helpdesk',
-	command: 'notes',
-}
-
-/**
  * A phone, or a narrow window on a touch screen. Its live sections are miniatures that never take a
  * swipe (sections/mount.ts). page.css repeats this media query for the themes and the letter.
  */

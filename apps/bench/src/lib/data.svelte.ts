@@ -1,11 +1,13 @@
-import { MemorySource, persistedViews, ViewAddress, type MemoryRow, type PersistedViews } from '@parasolui/views'
+import { persistedViews, ViewAddress, type MemoryRow, type PersistedViews } from '@parasolui/views'
 import { formatValue, setRefResolver, type Field, type RefPeek } from '@parasolui/views/core'
 import { knownEmbedUrl, setEmbeds, setMentionSource, setPlayback, type MentionHit } from '@parasolui/editor'
 import type { Item } from '@parasolui/ui/actions'
 import { choicesOf, COLLECTIONS, PAGES, byKey, byKind, type Collection, type Page, type Section } from './schema'
-import { bookParagraphs, dataProblem, fileProblems, filesOf, pageTextFile, parseRows, playlistCovers, resolvePictures, type Index, type Manifest } from './bench-files'
+import { dataProblem, loadRows, playlistCovers, type Index, type Manifest } from './bench-files'
 import { backLinks } from './relations'
-import { bodyOf, heading, LOADING_TEXT, para, type Node, type PageState } from './page'
+import { PLAYBACK, videoCard, videoStills, type PageState } from './page'
+import { PageSource } from './page-source'
+import { PageTexts } from './page-text.svelte'
 
 export const DATA: string = typeof __BENCH_DATA__ === 'string' ? __BENCH_DATA__ : './data'
 
@@ -19,85 +21,12 @@ const PEEK_TEXT = 240
 
 const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max)}…` : text)
 
-/** A page-text file that failed is fetched again when its page opens this long after: drawing the failure doesn't refetch it. */
-const TEXT_RETRY_MS = 2000
-
-export class BenchSource extends MemorySource {
-	readonly collection: Collection
+/** A bench collection's rows, with pages (page-source.ts), read through the Store's page text and links. */
+export class BenchSource extends PageSource {
 	readonly store: Store
 	constructor(store: Store, c: Collection, fields: Field[], rows: MemoryRow[]) {
-		super(fields, rows)
+		super(store.texts, c, fields, rows, (c, values) => store.linkState(c, values))
 		this.store = store
-		this.collection = c
-		this.can = { edit: false, moveRows: false, editFields: false, undo: false, addRow: false }
-		this.removeRows = undefined as never
-	}
-	#byId: Map<string, MemoryRow> | null = null
-	#byIdOf: MemoryRow[] | null = null
-	#texts = new Set<string>()
-	#pages = new Set<string>()
-	/** Rows whose page said what it links to hadn't loaded: their page is made again once it has. */
-	waiting = new Set<string>()
-	/** The row's data, not its cells: a film's `video` isn't a field it shows. */
-	values(row: string): Record<string, unknown> {
-		if (this.#byIdOf !== this.data) {
-			this.#byId = new Map(this.data.map((r) => [r.id, r]))
-			this.#byIdOf = this.data
-		}
-		return this.#byId!.get(row)?.values ?? {}
-	}
-	/** The row's page as it stands now: its values, its page text when in, and what is still loading. */
-	page(row: string): Node | null {
-		const c = this.collection
-		const store = this.store
-		const values = this.values(row)
-		const text = store.textOf(c, row)
-		const state: PageState = { textPending: text === undefined && store.hasPageText(c), textFailed: store.textProblem(c, row), ...store.linkState(c, values) }
-		if (state.quakes || state.unloaded) this.waiting.add(row)
-		return bodyOf(c, (f) => values[f] ?? text?.[f], state)
-	}
-	override body(row: string) {
-		const c = this.collection
-		if (this.store.textRetryable(c, row)) void this.#loadPage(row, true)
-		const own = super.body(row)
-		if (own) return own
-		const doc = this.page(row)
-		if (this.store.hasPageText(c) && this.store.textOf(c, row) === undefined) void this.#loadPage(row)
-		else this.#loadBook(row, doc)
-		return doc
-	}
-	async #loadPage(row: string, again = false) {
-		if (this.#pages.has(row) && !again) return
-		this.#pages.add(row)
-		const wait = this.store.pageText(this.collection, row, again)
-		if (again) {
-			// Not while the page is being drawn: say it's loading once this call has returned.
-			await Promise.resolve()
-			this.setBody(row, this.page(row))
-		}
-		await wait
-		const doc = this.page(row)
-		if (doc) this.setBody(row, doc)
-		this.#loadBook(row, doc)
-	}
-	#loadBook(row: string, doc: Node | null) {
-		const text = (this.values(row).text as { src?: string } | null)?.src
-		if (doc && text && this.collection.key === 'books') void this.#loadText(row, text, doc)
-	}
-	async #loadText(row: string, src: string, doc: Node) {
-		if (this.#texts.has(row)) return
-		this.#texts.add(row)
-		const before = (doc.content ?? []).filter((n) => n.content?.[0]?.text !== LOADING_TEXT && n.content?.length)
-		let rest: Node[]
-		try {
-			const res = await fetch(src)
-			if (!res.ok) throw new Error(String(res.status))
-			const paras = bookParagraphs(await res.text())
-			rest = [heading('Full text'), ...paras.flatMap(para)]
-		} catch (e) {
-			rest = para(`Couldn’t load the full text (${(e as Error).message}).`)
-		}
-		this.setBody(row, { type: 'doc', content: [...before, ...rest] })
 	}
 }
 
@@ -127,20 +56,14 @@ export class Store {
 	views = {} as Record<string, PersistedViews>
 	addresses = {} as Record<string, ViewAddress>
 	thumbs = new Map<string, string>()
-	/** Bumps as page text comes in, so a hover card waiting for its text shows it. */
-	textLoaded = $state(0)
 	#loading = new Map<string, Promise<void>>()
 	#entries = new Map<string, Manifest['entries'][number]>()
 	#started = false
 	/** Each loaded collection's rows, with the links worked out from other collections (relations.ts). */
 	#rows = new Map<string, MemoryRow[]>()
-	/** Each row's place in its collection, for a collection with page text: which file holds its text. */
-	#pos = new Map<string, Map<string, number>>()
 	#settled = new Set<string>()
-	#textFiles = new Map<string, Promise<void>>()
-	#textIn = new Set<string>()
-	#textFailed = new Map<string, { message: string; at: number }>()
-	#text = new Map<string, Record<string, unknown>>()
+	/** Rows' page text, fetched as their pages and hover cards ask. */
+	texts = new PageTexts(DATA, () => this.index, { entries: () => this.#entries, problem: (p) => (this.problems = [...this.problems, p]) })
 
 	constructor() {
 		for (const p of PAGES) {
@@ -301,67 +224,17 @@ export class Store {
 	}
 
 	hasPageText(c: Collection): boolean {
-		return !!this.index?.files[c.key]?.pageText
-	}
-
-	#textFile(c: Collection, row: string): string | undefined {
-		const t = this.index?.files[c.key]?.pageText
-		const at = this.#pos.get(c.key)?.get(row)
-		return t && at != null ? pageTextFile(t, at) : undefined
+		return this.texts.has(c)
 	}
 
 	/** A row's page text: undefined while it isn't in, null when it has none (or none could be fetched). */
 	textOf(c: Collection, row: string): Record<string, unknown> | null | undefined {
-		void this.textLoaded
-		const file = this.#textFile(c, row)
-		if (!file) return null
-		if (!this.#textIn.has(file)) return undefined
-		return this.#text.get(`${c.key}\u0000${row}`) ?? null
+		return this.texts.of(c, row)
 	}
 
-	textProblem(c: Collection, row: string): string | undefined {
-		const file = this.#textFile(c, row)
-		return file ? this.#textFailed.get(file)?.message : undefined
-	}
-
-	/** Whether a row's page text failed long enough ago to fetch it again as the page opens. */
-	textRetryable(c: Collection, row: string): boolean {
-		const file = this.#textFile(c, row)
-		const failed = file ? this.#textFailed.get(file) : undefined
-		return !!failed && performance.now() - failed.at >= TEXT_RETRY_MS
-	}
-
-	/** Fetches the file holding a row's page text, once (`again`: once more, if it failed), with the rows it shares the file with. */
+	/** Fetches the file holding a row's page text (page-text.svelte.ts). */
 	pageText(c: Collection, row: string, again = false): Promise<void> {
-		const file = this.#textFile(c, row)
-		if (!file) return Promise.resolve()
-		if (again && this.#textFailed.has(file)) {
-			this.#textFailed.delete(file)
-			this.#textIn.delete(file)
-			this.#textFiles.delete(file)
-		}
-		let wait = this.#textFiles.get(file)
-		if (!wait) this.#textFiles.set(file, (wait = this.#fetchText(c, file)))
-		return wait
-	}
-
-	async #fetchText(c: Collection, file: string) {
-		try {
-			const res = await fetch(`${DATA}/${file}`)
-			if (!res.ok) throw new Error(String(res.status))
-			const bytes = await res.arrayBuffer()
-			const wrong = await fileProblems(file, this.#entries.get(file), bytes)
-			if (wrong.length) this.problems = [...this.problems, ...wrong]
-			const data = JSON.parse(new TextDecoder().decode(bytes)) as { rows?: Record<string, Record<string, unknown>> }
-			for (const [id, values] of Object.entries(data.rows ?? {})) {
-				c.prepare?.(values)
-				this.#text.set(`${c.key}\u0000${id}`, values)
-			}
-		} catch (e) {
-			this.#textFailed.set(file, { message: (e as Error).message, at: performance.now() })
-		}
-		this.#textIn.add(file)
-		this.textLoaded++
+		return this.texts.fetch(c, row, again)
 	}
 
 	#add(list: [Collection, MemoryRow[]][]) {
@@ -383,24 +256,8 @@ export class Store {
 	async #fetch(c: Collection): Promise<MemoryRow[] | null> {
 		const t0 = performance.now()
 		try {
-			let size = 0
-			const parts = await Promise.all(
-				filesOf(this.index!, c.key).map(async (file) => {
-					const res = await fetch(`${DATA}/${file}`)
-					if (!res.ok) throw new Error(`${file}: ${res.status}`)
-					const bytes = await res.arrayBuffer()
-					size += bytes.byteLength
-					const wrong = await fileProblems(file, this.#entries.get(file), bytes)
-					if (wrong.length) this.problems = [...this.problems, ...wrong]
-					return parseRows(file, new TextDecoder().decode(bytes))
-				}),
-			)
-			const rows = parts.length === 1 ? parts[0] : parts.flat()
-			const want = this.index!.counts[c.key]
-			if (want !== rows.length) this.problems = [...this.problems, `${c.key}: ${rows.length.toLocaleString()} rows, index.json says ${want.toLocaleString()}`]
-			if (c.prepare) for (const r of rows) c.prepare(r.values)
-			resolvePictures(c, rows, DATA)
-			if (this.index!.files[c.key]?.pageText) this.#pos.set(c.key, new Map(rows.map((r, i) => [r.id, i])))
+			const { rows, bytes: size } = await loadRows(DATA, this.index!, c, { entries: this.#entries, problem: (p) => (this.problems = [...this.problems, p]) })
+			this.texts.place(c, rows)
 			this.timings.push({ key: c.key, fetched: t0, ready: performance.now(), rows: rows.length, bytes: size })
 			return rows
 		} catch (e) {
@@ -413,14 +270,7 @@ export class Store {
 		const names = new Map<string, string>()
 		for (const r of rows) names.set(r.id, String(r.values.name ?? r.id))
 		this.names.set(c.kind, names)
-		if (c.key === 'videos') {
-			for (const r of rows) {
-				const yt = r.values.youtubeId
-				const pic = r.values.thumbnail as { src?: string; thumb?: string } | null
-				const src = pic?.src
-				if (typeof yt === 'string' && src) this.thumbs.set(yt, src)
-			}
-		}
+		if (c.key === 'videos') videoStills(rows, this.thumbs)
 		return new BenchSource(this, c, fields, rows)
 	}
 
@@ -541,13 +391,5 @@ setMentionSource({
 })
 
 /** YouTube's player loads only when a video is played: until then its card shows the thumbnail. */
-const youtubeId = (href: string) => /(?:v=|youtu\.be\/|embed\/)([\w-]{11})/.exec(href)?.[1] ?? null
-setEmbeds({
-	player: (href) => knownEmbedUrl(href),
-	card: (href) => {
-		const id = youtubeId(href)
-		return id ? { poster: store.thumbs.get(id) ?? null, provider: 'YouTube' } : null
-	},
-})
-setPlayback({ pauseOffscreen: true, unloadEmbedsAfter: 60_000 })
-
+setEmbeds({ player: (href) => knownEmbedUrl(href), card: videoCard(store.thumbs) })
+setPlayback(PLAYBACK)

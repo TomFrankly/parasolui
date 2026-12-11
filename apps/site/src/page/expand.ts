@@ -2,6 +2,11 @@
  * Opens one of the page's live examples to fill the window (not the browser's full-screen mode),
  * with a Back button that puts it back in its place. The site's command bar lists them under Demos.
  *
+ * There is one top bar: the example's own. Back floats over that bar's start (`.lp-x-bar`), and the
+ * bar, marked `[data-x-bar]` (the hero window's title bar, a section's switcher strip), makes room
+ * for it and drops what only a window on the page needs (the hero's traffic lights). The block
+ * editor has no bar on the page: full screen, its writing modes make one, at Back's row's end.
+ *
  * The example is never moved or remounted: its own box turns `position: fixed` over the page
  * (`[data-expanded]`, page.css's "Full-screen examples"), and a placeholder of its size keeps its
  * room in the page, so whatever it holds (the demo on show, a table's scroll) carries over and its
@@ -32,8 +37,8 @@ const MAXIMIZE = '<svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><path
 const BACK = '<svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7M19 12H5" /></svg>'
 
 /**
- * The example's Full screen button: in the hero window's title bar after "Open full demo", or over a
- * section box's top-right corner. Its name is a kit tooltip.
+ * The example's Full screen button: at the end of the hero window's title bar, or over a section
+ * box's top-right corner. Its name is a kit tooltip.
  */
 export async function addExpandButton(id: ExpandId, box: HTMLElement) {
 	if (box.querySelector('.lp-x-open')) return
@@ -56,11 +61,11 @@ type Opened = {
 	id: ExpandId
 	box: HTMLElement
 	placeholder: HTMLElement
-	/** What had focus before it opened, for when it has no Full screen button. */
+	/** What had focus before it opened: it gets it back if it's in the box (a phone's Try it). */
 	from: Element | null
 	/** The page's parts this made inert, to wake on close. */
 	inerted: HTMLElement[]
-	/** The box's own role and name, put back on close. */
+	/** The box's own role and names, put back on close. */
 	attrs: [string, string | null][]
 	/** Its corners' radius on the page. */
 	radius: string
@@ -99,10 +104,13 @@ function chrome() {
 	backdrop.className = 'lp-x-backdrop'
 	bar = document.createElement('div')
 	bar.className = 'lp-x-bar'
-	bar.innerHTML = `<button type="button" class="lp-x-back parasol-focus">${BACK}<span>Back</span></button><span class="lp-x-name" id="lp-x-name"></span>`
-	bar.querySelector('button')!.addEventListener('click', () => void collapse())
+	bar.innerHTML = `<button type="button" class="lp-x-back parasol-focus" aria-label="Back">${BACK}<span>Back</span></button>`
+	const back = bar.querySelector('button')!
+	back.addEventListener('click', () => void collapse())
 	// First in the page (in its stacking context, which the box can't leave), so Tab goes from Back into the example.
 	;(document.querySelector('.lp') ?? document.body).prepend(backdrop, bar)
+	// A narrow window shows Back's arrow only (page.css), with its name as a kit tooltip.
+	void import('./tips').then(({ nameTips }) => nameTips(bar!, [back]))
 	return { bar, backdrop }
 }
 
@@ -119,9 +127,16 @@ function inertAround(box: HTMLElement) {
 	return done
 }
 
+/** An overlay of the example's own that is open (a dialog, menu, popover or list), which an Escape closes. */
+const OVERLAY = ':is([role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"])[data-state="open"]'
+/** Whether an overlay was open as the Escape went down: by the time it bubbles here, the overlay has closed. */
+let overlayAtKey = false
+function onKeyFirst(event: KeyboardEvent) {
+	if (event.key === 'Escape') overlayAtKey = !!document.querySelector(OVERLAY)
+}
 function onKey(event: KeyboardEvent) {
 	// A menu or dialog of the example's own takes Escape first.
-	if (event.key !== 'Escape' || event.defaultPrevented || !opened) return
+	if (event.key !== 'Escape' || event.defaultPrevented || overlayAtKey || !opened) return
 	event.preventDefault()
 	void collapse()
 }
@@ -164,13 +179,13 @@ async function open(id: ExpandId, box: HTMLElement) {
 	placeholder.style.marginBottom = style.marginBottom
 	box.before(placeholder)
 
-	const attrs = ['role', 'aria-labelledby', 'aria-describedby'].map((a): [string, string | null] => [a, box.getAttribute(a)])
+	const attrs = ['role', 'aria-label', 'aria-labelledby', 'aria-describedby'].map((a): [string, string | null] => [a, box.getAttribute(a)])
 	opened = { id, box, placeholder, from: document.activeElement, inerted: [], attrs, radius }
 	// A phone's still section comes alive while it's open.
 	sections?.freeze(box, false)
-	bar.querySelector('.lp-x-name')!.textContent = label(id)
 	box.setAttribute('role', 'region')
-	box.setAttribute('aria-labelledby', 'lp-x-name')
+	box.setAttribute('aria-label', label(id))
+	box.removeAttribute('aria-labelledby')
 	box.removeAttribute('aria-describedby')
 	// The page stops scrolling; a scroll bar that takes room keeps it, so the page under doesn't reflow.
 	const root = document.documentElement
@@ -179,6 +194,7 @@ async function open(id: ExpandId, box: HTMLElement) {
 	bar.setAttribute('data-open', '')
 	backdrop.setAttribute('data-open', '')
 	opened.inerted = inertAround(box)
+	addEventListener('keydown', onKeyFirst, true)
 	addEventListener('keydown', onKey)
 	bar.querySelector<HTMLElement>('.lp-x-back')!.focus({ preventScroll: true })
 	// Views that size themselves on the window's resize, not their own box's, measure again.
@@ -201,6 +217,7 @@ export async function collapse(): Promise<void> {
 	if (!was || !bar || !backdrop) return
 	opened = undefined
 	removeEventListener('keydown', onKey)
+	removeEventListener('keydown', onKeyFirst, true)
 	const { box, placeholder } = was
 	const t = timing()
 	busy = (async () => {
@@ -232,7 +249,9 @@ export async function collapse(): Promise<void> {
 			freeze(box, matchMedia(PHONE).matches)
 		}
 		dispatchEvent(new Event('resize'))
-		const back = box.querySelector<HTMLElement>('.lp-x-open') ?? (was.from instanceof HTMLElement && was.from.isConnected ? was.from : null)
+		// Focus goes back to what opened it from inside the box (a phone's Try it), else the box's Full screen button.
+		const from = was.from instanceof HTMLElement && was.from.isConnected ? was.from : null
+		const back = (from && box.contains(from) ? from : null) ?? box.querySelector<HTMLElement>('.lp-x-open') ?? from
 		back?.focus({ preventScroll: true })
 	})()
 	await busy

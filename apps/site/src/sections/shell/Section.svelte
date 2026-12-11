@@ -103,7 +103,8 @@
 {/snippet}
 
 <div class="shell-section {appearance.scope?.class ?? ''}" style:color-scheme={appearance.scope?.scheme}>
-	<div class="shell-switch" data-section-controls>
+	<!-- The example's top bar (data-x-bar): full screen, the page's Back button sits at its start (page/expand.ts). -->
+	<div class="shell-switch" data-section-controls data-x-bar>
 		<SegmentedControl bind:value={() => layout, setLayout} options={LOOKS} label="Shell layout" fit={false} />
 	</div>
 	<div

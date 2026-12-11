@@ -1,6 +1,7 @@
 /**
- * The site's command bar, loaded on first use: nothing of it is on the first paint's path. main.ts
- * listens for ⌘K (Ctrl+K off a Mac) and imports this; the Command bar section's button calls
+ * The site's command bar, kept off the first paint's path: main.ts loads and mounts it (closed) once
+ * the page is idle, so the first ⌘K opens it with no wait, or on the first press if that comes
+ * sooner. main.ts listens for ⌘K (Ctrl+K off a Mac); the Command bar section's button calls
  * `openCommandBar`. The first call loads the kit's palette and the site's actions and mounts
  * CommandBar.svelte at the end of the page, once.
  */
@@ -15,6 +16,11 @@ function load(): Promise<Bar> {
 		return mount(CommandBar, { target: host }) as Bar
 	})()
 	return bar
+}
+
+/** Loads and mounts the bar, closed, ahead of its first use. */
+export function warmCommandBar(): void {
+	void load()
 }
 
 /** Opens the command bar (on an action's page, if `page` names one). */

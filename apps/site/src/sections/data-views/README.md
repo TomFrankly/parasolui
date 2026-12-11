@@ -1,20 +1,38 @@
 # Data views section
 
-The landing page's "Tables, boards, lists, and more": the Database demo's 95 artworks in a live
-`ViewHost`, with a centered switcher above it of five layouts, each the kit's own layout icon and
-name (`SegmentedControl` with the icons from `LAYOUTS`): Table, Board, Gallery, List, Calendar.
+The landing page's "Tables, boards, lists, and more": Parasol Bench's data in a live `ViewHost`,
+with a centered switcher above it of five layouts, each the kit's own layout icon and name
+(`SegmentedControl` with the icons from `LAYOUTS`): Table, Board, Gallery, List, Calendar.
 
-- **Table**: title, image, artist, date, department, type, century, medium, place; each value on
-  one line.
-- **Board**: grouped by Department (ten columns, sideways scroll), sorted by year; cards drag
-  between columns.
-- **Gallery**: medium cards with the picture as cover.
-- **List**: the museum's highlights first, a thumbnail on each row.
-- **Calendar**: by a **Visit** date. The artworks carry a year, never a day, so nothing about them
-  can sit on a calendar honestly. Visit is a plan for seeing them, not a fact about them: 13 of the
-  artworks the museum lists as on view get a day from today to 23 days on, at most two a day
-  (`PLAN` in `artworks.ts`). Every other row has no Visit; any row's can be set, or dragged to
-  another day.
+## Data
+
+The toolbar starts with a **Dataset** menu (a kit `Select`) of the bench's collections, named as
+the bench names one of their rows (Artwork, Book, Earthquake, Person, Place, Video, …), then
+**Load all rows** (a kit `Checkbox`) and the row count ("100 of 5,000 rows"): `DatasetBar.svelte`
+and `datasets.svelte.ts`.
+
+- Nothing is fetched until the section mounts (as it nears the window); it starts on Artwork.
+- A dataset shows its first 100 rows. It fetches its first part for them (`partRows` in the
+  bench's index.json: 500 artworks, 1,000 books, 10,000 earthquakes) or its one file.
+- Load all rows shows every row, fetching the other parts then, with a count as they come in. It
+  is hidden in a box under 600px wide (a phone), and turns off when the dataset changes. Turned
+  off, only the first part stays in memory.
+- The rows are read with the bench's own schema and loader (`apps/bench/src/lib/schema.ts`,
+  `loadRows` in `bench-files.ts`, which the bench's Store uses too). Links to other collections
+  are left out. The views are the bench's starters for the collection where it has one of a
+  layout, plain ones where it doesn't; a calendar for a dataset with no date says so (the kit's
+  empty calendar).
+- Where the data is: `SITE_DATA_URL`, else `BENCH_DATA_URL`, else `apps/bench/data`
+  (vite.config.ts, `benchDatasets`). The dev server serves a folder at `/bench-data`. A build
+  needs an `https://` address (the bench's data host, whose CORS lets in only the bench's own
+  origin, so the landing must be served from it). Without one, or when the data can't be fetched,
+  the section shows the Database demo's 95 artworks (`artworks.ts`, loaded only then).
+- A row's page is the bench's (`PageSource` in `apps/bench/src/lib/page-source.ts`, with
+  `PageTexts` and `page.ts`): nothing is fetched for it until it opens. Then its page text comes
+  in (one file per 50 rows: about 155 KB brotli for artworks, 15–20 KB for books and videos), and a
+  book's full text after it (median 380 KB, about 130 KB brotli; the biggest is 10 MB). A video's
+  page shows its still with a play button; YouTube's player (youtube-nocookie.com) loads only
+  when it's clicked, pauses once scrolled far away, and goes back to its card after a minute there.
 
 The view keeps the compact toolbar (search and Settings, which holds Layout, Properties, Filter,
 Sort and Group), so rows really sort, filter and search; a click opens a row's page in a side peek
@@ -36,10 +54,11 @@ Fills its container. Made for 1120 × 560 (348 × 480 on a phone).
 ## Imports
 
 `@parasolui/views` (`ViewHost`, `MemorySource`, `LAYOUTS`), `@parasolui/views/core` (view
-helpers), `@parasolui/ui/desktop` (`DesktopShell`, `SegmentedControl`), `@parasolui/ui/select` and the Database demo's
-`artworks.json` and pictures (read, not copied). The heavy part is the views runtime (about 385 KB
+helpers), `@parasolui/ui/desktop` (`DesktopShell`, `SegmentedControl`), `@parasolui/ui/select`,
+`@parasolui/ui/checkbox`, the bench's `schema.ts` and `bench-files.ts`, and (only as the fallback)
+the Database demo's `artworks.json` and pictures (read, not copied). The heavy part is the views runtime (about 385 KB
 brotli in a build); the hero's Database demo loads the same chunks first, so on the page this
-section adds about 2.5 KB (its own chunk and CSS). Each layout's code loads when it is first shown
+section adds about 10 KB brotli (its own chunk, most of it the bench's schema, and CSS; the fallback artworks are a chunk of their own, fetched only when used). Each layout's code loads when it is first shown
 (hovering a switcher button starts it). The page loads `kit.css`; the section doesn't.
 
 ## Kit gaps found

@@ -25,6 +25,11 @@ export const EXAMPLES = {
 		bad: `<style>\n\t.hint {\n\t\tcolor: #6b7280;\n\t}\n</style>`,
 		good: `<style>\n\t.hint {\n\t\tcolor: var(--muted-foreground);\n\t}\n</style>`,
 	},
+	'hover-text-edge': {
+		file: 'Button.svelte',
+		bad: `<style>\n\t.button:hover {\n\t\tborder-color: var(--muted-foreground);\n\t}\n</style>`,
+		good: `<style>\n\t.button:hover {\n\t\tbackground: var(--parasol-tint-hover);\n\t}\n</style>`,
+	},
 	'hover-over-selected': {
 		file: 'Row.svelte',
 		bad: `<style>\n\t.row[aria-selected='true'] {\n\t\tbackground: var(--parasol-tint-active);\n\t}\n\t.row:hover {\n\t\tbackground: var(--parasol-tint-hover);\n\t}\n</style>`,

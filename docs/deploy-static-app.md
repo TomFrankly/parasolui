@@ -86,7 +86,13 @@ file in the site's root says so:
   Cache-Control: no-cache
 /
   Cache-Control: no-cache
+/demo/*
+  X-Robots-Tag: noindex
 ```
+
+The last rule keeps the demo out of search results: it's an app of sample data, and the landing
+page at `/` is what a search should find (`sitemap.xml` lists only that page). The data host has a
+`robots.txt` of its own, put there by `setup.mjs`, that keeps crawlers out altogether.
 
 `no-cache` means the browser may keep the page but must ask before it uses it again, so a deploy
 shows on the next visit. The pages are sent without an `ETag` or `Last-Modified`, though, so the
@@ -213,8 +219,9 @@ The deploy folder is written for the bench. To use it for another app:
 - **`build.mjs`:** it builds the folder above it (`APP`) and passes the base and data address in
   `BENCH_BASE` and `BENCH_DATA_URL`. Point `APP` at your app and use the variables your app's Vite
   config reads (step 1).
-- **`root/`:** the pages at the host's root (a placeholder and the 404 page) are Parasol's. Write
-  your own, or drop them if the app lives at `/`.
+- **The root:** `buildRoot()` builds Parasol's landing page (`apps/site`) at the host's root, with
+  the 404 page from `root/`, `robots.txt` and `sitemap.xml`. Build your own page there, or drop it
+  if the app lives at `/`.
 - **`upload-data.mjs` and `check.mjs`:** they know the bench's data layout, a `manifest.json` that
   lists each file with its path, size and SHA-256, plus `index.json` and the media list the
   manifest names. Change `datasetFiles()` and `ENTRY_FILES` (in `site.mjs`) to your layout, and the

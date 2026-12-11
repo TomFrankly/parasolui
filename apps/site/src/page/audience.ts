@@ -15,6 +15,9 @@ const still = matchMedia('(prefers-reduced-motion: reduce)')
 
 const current = (): Who => (root.dataset.for === 'agent' ? 'agent' : 'human')
 
+/** The Agent page's script (its prompt and the box that fills it in), asked for only once Agent is shown. */
+const loadAgent = (): void => void import('./agent').then((agent) => agent.showAgent())
+
 function mark(who: Who) {
 	for (const radio of radios) {
 		const on = radio.dataset.who === who
@@ -32,6 +35,7 @@ function choose(who: Who) {
 	if (who === 'agent') url.searchParams.set('for', 'agent')
 	else url.searchParams.delete('for')
 	history.replaceState(history.state, '', url)
+	if (who === 'agent') loadAgent()
 	// The new page fades in from the top; the header (and the switch in it) stays put.
 	window.scrollTo(0, 0)
 	if (still.matches) return
@@ -40,6 +44,7 @@ function choose(who: Who) {
 	root.setAttribute('data-for-fade', '')
 }
 
+if (current() === 'agent') loadAgent()
 if (group) {
 	mark(current())
 	for (const radio of radios) radio.addEventListener('click', () => choose(radio.dataset.who as Who))

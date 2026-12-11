@@ -2,10 +2,11 @@
   The site's command bar: the kit's CommandPalette as an ordinary modal dialog over the whole
   window, on the site's actions (site-actions.ts). command-bar.ts mounts it once, the first time it
   is asked for (⌘K or Ctrl+K anywhere on the page, or the Command bar section's button), and opens
-  and closes it through `show` and `toggle`. Closing returns focus to what had it.
+  and closes it through `show` and `toggle`. The palette hands focus back to what had it as it closes.
 
-  Set theme… is a gallery of the kit's theme cards, wider than the bar's default and up to four
-  across, on the site's one theme state, so a pick restyles the page and every demo on it.
+  Set theme… is the kit's gallery of theme cards, in the bar's own size (the palette keeps one size
+  on every page; the cards scroll inside it), on the site's one theme state, so a pick restyles the
+  page and every demo on it.
 -->
 <script lang="ts">
 	import { tick } from 'svelte'
@@ -24,13 +25,9 @@
 		},
 	})
 
-	/** What had focus before it opened, which gets it back when it closes. */
-	let opener: HTMLElement | null = null
-
 	/** Opens it, on an action's page if `page` names one. */
 	export function show(page?: string) {
 		if (page) at = page
-		if (!open) opener = document.activeElement as HTMLElement | null
 		open = true
 	}
 	export function toggle() {
@@ -41,18 +38,6 @@
 	$effect(() => {
 		if (open) return void tick().then(() => (root = document.querySelector<HTMLElement>('.parasol-palette:not([data-contained])')))
 		root = null
-		// workaround: the kit's palette has no trigger to hand focus back to, so it lands on the page.
-		// Back to what had it, unless a command put it somewhere (an example's Back button).
-		const to = opener
-		if (!to) return
-		let frames = 0
-		const settle = (): void => {
-			// The palette leaves a frame or two after it closes; wait for it, at most a few frames.
-			if (document.querySelector('.parasol-palette:not([data-contained])') && ++frames < 10) return void requestAnimationFrame(settle)
-			const now = document.activeElement
-			if (to.isConnected && (!now || now === document.body || now === document.documentElement)) to.focus({ preventScroll: true })
-		}
-		requestAnimationFrame(settle)
 	})
 </script>
 
@@ -60,23 +45,40 @@
 <ShellTooltipHost {root} />
 
 <style>
-	/* The site's bar is the page's one palette not drawn inside a demo (theirs are `container`ed). Its
-	   theme gallery is wider than a list of commands, so four cards fit across. */
-	:global(.parasol-palette:not([data-contained]):has(.parasol-palette-list[data-view='gallery'])) {
-		width: min(60rem, calc(100vw - 2rem));
-		max-height: min(80vh, 46rem);
+	/* The site's bar (the only palette not held inside a demo): roomier rows in a larger type, on
+	   frosted glass over the page. The palette measures its rows, so the taller row needs no number here. */
+	:global(.parasol-palette:not([data-contained])) {
+		--parasol-row-h: calc(var(--parasol-space-4) * 2.5);
+		background: color-mix(in srgb, var(--popover) 72%, transparent);
+		backdrop-filter: blur(var(--parasol-space-6)) saturate(1.6);
+		/* It appears the moment it's asked for, as Spotlight and Raycast do: no fade in. */
+		animation: none;
 	}
-	:global(.parasol-palette:not([data-contained]) .parasol-palette-list[data-view='gallery']) {
-		grid-template-columns: repeat(4, minmax(0, 1fr));
+	:global(.parasol-palette-scrim:not([data-contained])) {
+		animation: none;
 	}
-	@media (max-width: 760px) {
-		:global(.parasol-palette:not([data-contained]) .parasol-palette-list[data-view='gallery']) {
-			grid-template-columns: repeat(3, minmax(0, 1fr));
-		}
+	:global(.parasol-palette:not([data-contained]) :is(.parasol-palette-row, .parasol-palette-label)) {
+		font-size: var(--parasol-font-size-14, 0.875rem);
 	}
-	@media (max-width: 560px) {
-		:global(.parasol-palette:not([data-contained]) .parasol-palette-list[data-view='gallery']) {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
+	/* The search field reads larger than the rows, as Spotlight's and Raycast's do. */
+	:global(.parasol-palette:not([data-contained]) .parasol-palette-field) {
+		height: calc(var(--parasol-space-7) * 2);
+		padding-inline: var(--parasol-space-4);
+	}
+	:global(.parasol-palette.parasol-palette:not([data-contained]) .parasol-palette-field input) {
+		font-size: var(--parasol-font-size-18, 1.125rem);
+	}
+	:global(.parasol-palette:not([data-contained]) .parasol-palette-field .parasol-palette-glass) {
+		width: 1.25rem;
+		height: 1.25rem;
+	}
+	:global(.parasol-palette:not([data-contained]) .parasol-palette-group) {
+		font-size: var(--parasol-type-label);
+	}
+	/* Each command's icon on a tile of its own hue, as Raycast's app icons sit. */
+	:global(.parasol-palette:not([data-contained]) .parasol-palette-row .parasol-palette-hue) {
+		width: 1.625rem;
+		height: 1.625rem;
+		border-radius: var(--parasol-radius-6);
 	}
 </style>

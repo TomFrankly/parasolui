@@ -24,7 +24,14 @@
 	import { panelField, quiet, quietIcon } from './parts/button-looks'
 	import PanelPick from './toolbar/PanelPick.svelte'
 
-	let { vm }: { vm: ViewModel } = $props()
+	let {
+		vm,
+		container = null,
+	}: {
+		vm: ViewModel
+		/** Draws the dialog inside this element instead of over the window (ViewHost's `container`). */
+		container?: HTMLElement | null
+	} = $props()
 
 	const f = $derived(vm.optionsFor ? vm.field(vm.optionsFor) : undefined)
 	let options = $state<Choice[]>([])
@@ -140,7 +147,7 @@
 {/snippet}
 
 <Dialog.Root open={!!f} onOpenChange={(o) => !o && (vm.optionsFor = null)}>
-	<Dialog.Content look="surface" size="md" growCard={false} data-testid="options-dialog">
+	<Dialog.Content look="surface" size="md" growCard={false} {container} data-testid="options-dialog">
 		{#if f}
 			{@const def = options.find((o) => o.id === defaultOption)}
 			<Dialog.Header>

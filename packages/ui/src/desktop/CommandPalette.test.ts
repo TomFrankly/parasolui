@@ -170,6 +170,66 @@ describe('CommandPalette focus', () => {
 		await tick()
 		expect(document.activeElement).toBe(screen.getByRole('combobox'))
 	})
+	describe('on close', () => {
+		/** A button outside the palette, focused, as the thing that had focus when ⌘K was pressed. */
+		const opener = () => {
+			const button = document.createElement('button')
+			button.textContent = 'Opener'
+			document.body.append(button)
+			button.focus()
+			return button
+		}
+		/** The palette leaves a frame after it closes; focus comes back then. */
+		const settle = async () => {
+			for (let i = 0; i < 4; i++) {
+				await new Promise((r) => requestAnimationFrame(() => r(null)))
+				await tick()
+			}
+		}
+		afterEach(() => document.body.replaceChildren())
+		it('gives focus back to what had it when it opened', async () => {
+			const button = opener()
+			const { rerender } = render(CommandPalette, { open: false, actions: registry() })
+			await rerender({ open: true, actions: registry() })
+			await tick()
+			expect(document.activeElement).toBe(screen.getByRole('combobox'))
+			await rerender({ open: false, actions: registry() })
+			await settle()
+			expect(document.activeElement).toBe(button)
+		})
+		it('after Escape too', async () => {
+			const button = opener()
+			const { rerender } = render(CommandPalette, { open: false, actions: registry() })
+			await rerender({ open: true, actions: registry() })
+			await tick()
+			await fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Escape' })
+			await settle()
+			expect(screen.queryByRole('dialog')).toBeNull()
+			expect(document.activeElement).toBe(button)
+		})
+		it('leaves focus alone when that element has left the page', async () => {
+			const button = opener()
+			const { rerender } = render(CommandPalette, { open: false, actions: registry() })
+			await rerender({ open: true, actions: registry() })
+			await tick()
+			button.remove()
+			await rerender({ open: false, actions: registry() })
+			await settle()
+			expect(document.activeElement === document.body || document.activeElement === null).toBe(true)
+		})
+		it('leaves focus where a command put it', async () => {
+			opener()
+			const elsewhere = document.createElement('input')
+			document.body.append(elsewhere)
+			const actions = new ActionRegistry().register({ id: 'go', label: 'Go somewhere', run: () => elsewhere.focus() })
+			const { rerender } = render(CommandPalette, { open: false, actions })
+			await rerender({ open: true, actions })
+			await tick()
+			await fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' })
+			await settle()
+			expect(document.activeElement).toBe(elsewhere)
+		})
+	})
 })
 
 describe('CommandPalette container', () => {

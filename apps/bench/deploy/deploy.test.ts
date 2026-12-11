@@ -182,7 +182,12 @@ test('builds the site under a base path, with every theme file under it', async 
 		const site = checkSite({ ...readSite(), base: '/nested/demo/' })
 		await buildSite(site, { outDir: out, data: null })
 		const pub = join(out, 'public')
-		for (const page of ['index.html', '404.html', 'nested/demo/index.html']) expect(existsSync(join(pub, page)), page).toBe(true)
+		for (const page of ['index.html', '404.html', 'robots.txt', 'sitemap.xml', 'nested/demo/index.html']) expect(existsSync(join(pub, page)), page).toBe(true)
+		// The landing page is at the root, pointing at the demo's path and the host's own address.
+		const landing = readFileSync(join(pub, 'index.html'), 'utf8')
+		expect(landing).toContain('href="/nested/demo/"')
+		expect(landing).toContain(`<link rel="canonical" href="https://${site.host}/" />`)
+		expect(readFileSync(join(pub, '_headers'), 'utf8')).toMatch(/^\/nested\/demo\/\*\n  X-Robots-Tag: noindex$/m)
 		const html = readFileSync(join(pub, 'nested/demo/index.html'), 'utf8')
 		const map = JSON.parse(/<script type="application\/json" id="parasol-theme-sheets">([^<]*)<\/script>/.exec(html)?.[1] ?? '{}')
 		const sheets = Object.entries((map.sheets ?? {}) as Record<string, string>)

@@ -7,7 +7,8 @@
  * memory only (nothing is saved: with `store: 'changes'` and the defaults never written, nothing
  * reaches localStorage).
  *
- * - The theme follows the page's (the site's one theme state) until one is picked here. Its classes
+ * - The theme follows the page's (the site's one theme state) until one is picked here, and a new
+ *   pick for the page takes over from it again; the look stays as it is. Its classes
  *   are the ones the kit's theme cards scope a theme with (ThemeSwatch: `light-mode`, or
  *   `ui-lab-<id>` once that theme's file has loaded), put on the example's box by the component.
  * - The look starts as Floating, and its attributes go on the shell's frame (applyLook on an
@@ -74,6 +75,18 @@ export function scopedAppearance() {
 		}
 	}
 	const look = new ExampleLook({ key: 'parasolui-site:shell-look', fallback: START_LOOK, store: 'changes', theme })
+
+	// A theme picked for the whole page reaches the example too.
+	let pageChoice = untrack(() => site.choice)
+	$effect(() => {
+		const choice = site.choice
+		if (choice === pageChoice) return
+		pageChoice = choice
+		untrack(() => {
+			own.picked = null
+			void theme.apply()
+		})
+	})
 
 	return {
 		theme,

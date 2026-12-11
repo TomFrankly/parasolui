@@ -13,7 +13,14 @@
 	import type { ViewModel } from '../view-model.svelte'
 	import PropertyEditor from './PropertyEditor.svelte'
 
-	let { vm }: { vm: ViewModel } = $props()
+	let {
+		vm,
+		container = null,
+	}: {
+		vm: ViewModel
+		/** Draws Delete property's question inside this element instead of over the window (ViewHost's `container`). */
+		container?: HTMLElement | null
+	} = $props()
 
 	const at = $derived(vm.propertyFor)
 	function close() {
@@ -51,6 +58,7 @@
 {#if doomed?.reverse}
 	<Dialog.Danger
 		bind:open={asking}
+		{container}
 		title="Delete {doomed.name}?"
 		description="{doomed.reverse.name} on {otherDb} lists the same links. Delete it too, or keep it as a one-way relation."
 		actionLabel="Delete both"
@@ -62,5 +70,5 @@
 		{/snippet}
 	</Dialog.Danger>
 {:else if doomed}
-	<Dialog.Danger bind:open={asking} title="Delete {doomed.name}?" description="Its values in every row go with it. This can’t be undone." actionLabel="Delete property" onconfirm={() => removeNow()} data-testid="prop-delete-confirm" />
+	<Dialog.Danger bind:open={asking} {container} title="Delete {doomed.name}?" description="Its values in every row go with it. This can’t be undone." actionLabel="Delete property" onconfirm={() => removeNow()} data-testid="prop-delete-confirm" />
 {/if}

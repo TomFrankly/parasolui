@@ -227,6 +227,21 @@
       </ViewHost>
       <Doc id={tab.id} row={host.openedRow(tab.id, 'side')} />
 
+  - Inside a container (a demo in a box on a larger page): by default a center peek, the modal and
+    the dialogs a field opens (formula, options, Custom sort, Delete property's question) cover the
+    window. With `container` (an element, or 'parent' for the element the view is placed in) they
+    are drawn inside that element instead: the scrim covers only it, the peek is centered
+    on it with margins scaled to its size, the page around it keeps scrolling and stays usable, and
+    a click outside the element closes the peek as a click on the scrim does. The element must be
+    positioned (`position: relative` or the like) and clip its content. The CommandPalette's
+    `container` works the same way. Menus and popovers (the right-click menu, Edit property, a
+    header's menu) have no scrim and stay on the floating layer over the page, anchored where they
+    opened, so the box's clipping never cuts them off. An app's own `formulaEditor` places itself.
+
+      <div class="demo-box" style="position: relative; overflow: hidden">
+        <ViewHost {source} {view} container="parent" />
+      </div>
+
   - `writing` (page/writing.ts, a document app's page): the row's page gets the writing modes,
     Paper (`paper(id)`), Focus (`focus()`: the bar slides away, the properties step away unless
     `details()`, and a peek opens as a full page until it ends) and Hemingway (`hemingway(id)`), and
@@ -386,6 +401,7 @@
 		opensAs,
 		centerPeek = false,
 		beside = false,
+		container = null,
 	}: {
 		source: DataSource
 		view: ViewConfig
@@ -523,6 +539,13 @@
 		opensAs?: (id: string) => OpenAs | undefined
 		/** With `rowIn="app"` and `page`: a row opened as a center peek shows in the host's center peek, a quick look the app doesn't keep. Side peek and full page stay the app's. */
 		centerPeek?: boolean
+		/**
+		 * Draws a row's center peek and modal, and the dialogs a field opens (formula, options, Custom
+		 * sort, Delete property), inside this element (sized and centered to it, the scrim
+		 * covering only it) instead of over the whole window; 'parent' is the element the view is
+		 * placed in. The element must be positioned. Without it (the default) they cover the window.
+		 */
+		container?: HTMLElement | 'parent' | null
 		/** With `rowIn="app"`: the app has a pane open beside the view (its own document pane, tabs). A table keeps the column widths it had and scrolls sideways while the pane narrows it, as with the host's own side peek; false gives the room back. */
 		beside?: boolean
 	} = $props()
@@ -685,6 +708,8 @@
 	})
 	// Closing a page with focus in it puts focus back in the view (vm.close).
 	let hostEl = $state<HTMLDivElement>()
+	/** The element a center peek and the modal are drawn inside (`container`), or null for the window. */
+	const inside = $derived(container === 'parent' ? (hostEl?.parentElement ?? null) : container)
 	$effect(() => {
 		vm.host = hostEl ?? null
 	})
@@ -1200,7 +1225,7 @@
 		</DockPane>
 	{/if}
 	{#if peeks && dialogs}
-		<dialogs.CenterPeek {vm} open={inCenter} {pageKey}>
+		<dialogs.CenterPeek {vm} open={inCenter} {pageKey} container={inside}>
 			{#snippet children(id)}{@render rowPage(id, 'center')}{/snippet}
 		</dialogs.CenterPeek>
 	{/if}
@@ -1209,17 +1234,17 @@
 		{@const editing = vm.formulaFor ? vm.field(vm.formulaFor) : undefined}
 		{#if editing}{@render formulaEditor({ field: editing, close: () => (vm.formulaFor = null) })}{/if}
 	{:else if dialogs}
-		<dialogs.FormulaDialog {vm} />
+		<dialogs.FormulaDialog {vm} container={inside} />
 	{/if}
 	{#if dialogs}
-		<dialogs.OptionsDialog {vm} />
-		<dialogs.PropertyPopover {vm} />
-		<dialogs.SortOnceDialog {vm} />
+		<dialogs.OptionsDialog {vm} container={inside} />
+		<dialogs.PropertyPopover {vm} container={inside} />
+		<dialogs.SortOnceDialog {vm} container={inside} />
 	{/if}
 	{#if rowIn === 'modal' && dialogs}
 		{@const Dialog = dialogs.Dialog}
 		<Dialog.Root open={inModal} onOpenChange={(o) => !o && vm.close()}>
-			<Dialog.Content onEscapeKeydown={modalEsc.onEscapeKeydown} look="surface" size="lg" growCard={false} class="dv-item-dialog" data-dv-page={pageKey} aria-label={modalShown ? vm.title(modalShown) || 'Untitled' : 'Row'} data-testid="item-dialog">
+			<Dialog.Content onEscapeKeydown={modalEsc.onEscapeKeydown} look="surface" size="lg" growCard={false} container={inside} class="dv-item-dialog" data-dv-page={pageKey} aria-label={modalShown ? vm.title(modalShown) || 'Untitled' : 'Row'} data-testid="item-dialog">
 				<!-- The page inside hears an Escape first; this box tells the dialog whether it took one (parts/inner-escape). -->
 				<div style="display: contents" {@attach modalEsc.attach}>
 					{#if modalShown}{#if page}{@render page(row(modalShown, 'modal'))}{:else if rowPages.current}<rowPages.current.ItemDialog {vm} id={modalShown} data={rowData?.(modalShown)} />{:else}<PageWait {vm} id={modalShown} as="modal" />{/if}{/if}

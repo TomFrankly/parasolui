@@ -9,6 +9,8 @@ import { GROUPS } from './src/page/themes'
 import { PAGE_DEMOS } from './src/page/demos'
 import { fileURLToPath } from 'node:url'
 import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { benchData, serveFolder } from '../bench/scripts/bench-data.mjs'
 import { published, site } from './site.config.mjs'
 
 /**
@@ -86,11 +88,32 @@ const lab = (): Plugin => ({
 	},
 })
 
+/**
+ * The Data views section's Dataset menu: the bench's data (apps/bench/README.md, "The data"), read
+ * with the bench's own loader. SITE_DATA_URL (else BENCH_DATA_URL) is an https:// address or a
+ * folder; unset, the bench's folder (apps/bench/data). The dev server serves a folder at
+ * /bench-data. A build has the data only from an https:// address (the bench's data host, whose CORS
+ * lets in the origin the bench is served from, the landing page's own), and with none, the section
+ * shows its built-in artworks without a Dataset menu.
+ */
+const benchDatasets = (): Plugin => {
+	const env = process.env
+	const where = benchData({ ...env, BENCH_DATA_URL: env.SITE_DATA_URL ?? env.BENCH_DATA_URL }) as { url?: string; dir?: string }
+	const local = !!where.dir && existsSync(join(where.dir, 'index.json'))
+	return {
+		name: 'site-bench-data',
+		config: (_, { command }) => ({ define: { __SITE_DATA__: JSON.stringify(where.url ?? (command === 'serve' && local ? '/bench-data' : null)) } }),
+		configureServer(server) {
+			if (local) server.middlewares.use('/bench-data', serveFolder(where.dir))
+		},
+	}
+}
+
 // The pages by full path, so a build started from another folder (the first-load test's) finds them.
 export default defineConfig({
 	base: './',
 	// markup(): the dev server's source search and source tags for markup mode (DevMenu.svelte); a build carries none of it.
-	plugins: [svelte(), tailwindcss(), parasol(), markup({ paths: ['apps/site'] }), siteLinks(), lab()],
+	plugins: [svelte(), tailwindcss(), parasol(), markup({ paths: ['apps/site'] }), siteLinks(), lab(), benchDatasets()],
 	server: { port: Number(process.env.PORT) || 5880, strictPort: true },
 	build: { target: 'esnext', modulePreload: { polyfill: false }, rollupOptions: { input: ['index.html', 'demos.html'].map((page) => fileURLToPath(new URL(page, import.meta.url))) } },
 })

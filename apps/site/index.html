@@ -5,6 +5,32 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<title>Parasol UI: build data-driven apps fast, cheap, and slop-free</title>
 		<meta name="description" content="Parasol UI is an open-source kit of tools for apps that need tables, board views, rich text editors, and more." />
+		<link rel="canonical" href="%SITE_URL%" />
+		<!-- Link previews (Open Graph, X): the share image is a still of the page's top (public/og.png, 1200×630). -->
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="Parasol UI" />
+		<meta property="og:url" content="%SITE_URL%" />
+		<meta property="og:title" content="Parasol UI: build data-driven apps fast, cheap, and slop-free" />
+		<meta property="og:description" content="An open-source kit of tools for apps that need tables, board views, rich text editors, and more." />
+		<meta property="og:image" content="%SITE_URL%og.png" />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta property="og:image:alt" content="The Parasol UI landing page: a desktop-style app with a table of artworks" />
+		<meta name="twitter:card" content="summary_large_image" />
+		<script type="application/ld+json">
+			{
+				"@context": "https://schema.org",
+				"@type": "SoftwareSourceCode",
+				"name": "Parasol UI",
+				"description": "An open-source kit of tools for building data-driven apps: data views, a block editor, a desktop shell, a command palette and themes, for Svelte 5.",
+				"url": "%SITE_URL%",
+				"codeRepository": "%REPO_URL%",
+				"programmingLanguage": ["TypeScript", "Svelte"],
+				"runtimePlatform": "Web browser",
+				"license": "https://opensource.org/licenses/MIT",
+				"author": { "@type": "Person", "name": "Thomas Frank" }
+			}
+		</script>
 		<script>
 			// The kit's dark theme is a class; set it before first paint so nothing flashes.
 			if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.classList.add('dark')
@@ -59,6 +85,11 @@
 							</button>
 							<span class="lp-sr" role="status"></span>
 						</div>
+						<!-- What the app should do: the kit's block editor, loaded when Agent is shown (page/agent.ts); it fills in the prompt's "The app:" line. Hidden with scripts off. -->
+						<div class="lp-agent-brief">
+							<p class="lp-agent-label" id="agent-brief-label">Describe your app</p>
+							<div class="lp-agent-field" id="agent-brief"><p class="lp-agent-hint" aria-hidden="true">A reading log: books with their author, status and rating, a board by status, and a page of notes for each book.</p></div>
+						</div>
 						<pre class="lp-agent-prompt" id="agent-prompt">
 Build a new Svelte 5 app on Parasol UI, a kit for desktop-style web apps: themes and design tokens, components on Bits UI and shadcn-svelte, a desktop shell, data views, a block editor and a ⌘K command palette. Repo: %REPO_URL%. Docs: %DOCS_URL%. Paths below are in that repo.
 
@@ -68,14 +99,14 @@ The app: [say what it's for, what it stores and the main screens]
 <!-- if:unpublished -->
 The packages aren't on npm. Clone or fork the repo and build the app inside it, as a folder in apps/:
 
-  git clone %REPO_URL%
-  cd parasolui
-  npm ci            # Node 24 (.nvmrc)
+	git clone %REPO_URL%
+	cd parasolui
+	npm ci            # Node 24 (.nvmrc)
 
 Make apps/my-app/ with Vite, Svelte 5 and TypeScript. In its package.json, list the packages it uses as "@parasolui/ui": "*" (and @parasolui/views, @parasolui/editor, @parasolui/tokens as needed); the workspace links the copies in packages/. Run npm install once to add the app to package-lock.json, then npm ci from then on. apps/bench is a small, complete app on the kit: copy its setup (vite.config.ts, src/app.css, src/app-icons.ts, src/App.svelte) rather than guessing.
 <!-- end:unpublished -->
 <!-- if:published -->
-  npm i @parasolui/ui @parasolui/views @parasolui/editor
+	npm i @parasolui/ui @parasolui/views @parasolui/editor
 
 Leave out views or editor if the app has no collections or rich text. apps/bench in the repo is a small, complete app on the kit: copy its setup (vite.config.ts, src/app.css, src/app-icons.ts, src/App.svelte) rather than guessing.
 <!-- end:published -->
@@ -83,16 +114,16 @@ Leave out views or editor if the app has no collections or rich text. apps/bench
 2. Wire in the kit
 vite.config.ts:
 
-  import { parasol } from '@parasolui/ui/vite'
-  plugins: [svelte(), tailwindcss(), parasol({ icons: 'src/app-icons.ts', theme: { key: 'my-app:theme' } })]
+	import { parasol } from '@parasolui/ui/vite'
+	plugins: [svelte(), tailwindcss(), parasol({ icons: 'src/app-icons.ts', theme: { key: 'my-app:theme' } })]
 
 `icons` is the app's icon module, which registers its icons with Iconify. `theme` puts the saved theme on the page before the first paint.
 
 src/app.css:
 
-  @import 'tailwindcss' source('.');
-  @import '@parasolui/ui/styles/parasol.css';
-  @import '@parasolui/views/styles/views.css';   /* with data views; it brings the editor's styles */
+	@import 'tailwindcss' source('.');
+	@import '@parasolui/ui/styles/parasol.css';
+	@import '@parasolui/views/styles/views.css';   /* with data views; it brings the editor's styles */
 
 Every color, size and space comes from the kit's tokens and text roles (docs/design-tokens.md). No hex values, no raw grays.
 
@@ -113,12 +144,12 @@ docs/design-rules.md lists them, numbered. Read the ones that touch what you bui
 Before you call a change done, run the checks and fix what they report:
 
 <!-- if:unpublished -->
-  node packages/checks/bin/parasol-check.mjs --changed
+	node packages/checks/bin/parasol-check.mjs --changed
 <!-- end:unpublished -->
 <!-- if:published -->
-  npx -p @parasolui/checks parasol-check --changed
+	npx -p @parasolui/checks parasol-check --changed
 <!-- end:published -->
-  npx svelte-check
+	npx svelte-check
 
 `parasol-check explain &lt;lint&gt;` gives a finding's rule and fix. Fix the code; don't turn a lint off. Then run the app and use it: every screen, ⌘K, the keyboard alone, a phone-width window, and a light and a dark theme.</pre>
 					</div>
@@ -144,14 +175,13 @@ Before you call a change done, run the checks and fix what they report:
 				</section>
 				<section class="lp-stage" aria-label="Demo apps">
 					<div class="lp-frame">
-						<!-- The window's title bar: a tab per demo (main.ts makes them switch the demo, as the cards under the frame do), and a link to the one on show on a page of its own. A narrow window shows the tabs' icons only (page.css). -->
-						<div class="lp-chrome">
+						<!-- The window's title bar: a tab per demo (main.ts makes them switch the demo, as the cards under the frame do), and its Full screen button (page/expand.ts). A narrow window shows the tabs' icons only (page.css). -->
+						<div class="lp-chrome" data-x-bar>
 							<i></i><i></i><i></i>
 							<div class="lp-tabs" role="tablist" aria-label="Demo apps">
 								<!-- A tab per demo, from src/page/demos.ts (vite.config.ts). -->
 								%DEMO_TABS%
 							</div>
-							<a class="lp-full parasol-focus-inset" id="hero-full" href="%FULL_DEMO_URL%?demo=%FIRST_DEMO%" aria-label="Open full demo"><span>Open full demo</span><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10M7 17 17 7" /></svg></a>
 						</div>
 						<div class="lp-app" id="hero" role="tabpanel" aria-labelledby="tab-%FIRST_DEMO%">
 							<!-- The first demo as it looks once loaded (scripts/stills.mjs), until the live app replaces it. -->
@@ -161,7 +191,7 @@ Before you call a change done, run the checks and fix what they report:
 								<source media="(prefers-color-scheme: dark)" srcset="./hero/desktop-dark.webp 1x, ./hero/desktop-dark@2x.webp 2x" width="1118" height="600" type="image/webp" />
 								<img src="./hero/desktop-light.webp" srcset="./hero/desktop-light.webp 1x, ./hero/desktop-light@2x.webp 2x" width="1118" height="600" alt="" decoding="async" fetchpriority="high" />
 							</picture>
-							<div class="lp-live" id="hero-app"></div>
+							<div class="lp-live" id="hero-app" data-nosnippet></div>
 						</div>
 					</div>
 					<!-- Static, so they paint with the page; main.ts makes them switch the demo above. -->
@@ -196,21 +226,21 @@ Before you call a change done, run the checks and fix what they report:
 				<section class="lp-sec" id="data-views" aria-labelledby="data-views-title">
 					<h2 id="data-views-title">Tables, boards, lists, and more</h2>
 					<p class="lp-lede">Quickly build note-taking apps, task managers, CRMs, image galleries, and more with Parasol UI’s polished, performant data views. You get sorts, filters, virtualization, and page view options out of the box.</p>
-					<div class="lp-media" data-section="data-views">
+					<div class="lp-media" data-nosnippet data-section="data-views">
 						<p class="lp-ph">Data views: a live example, loaded as you scroll to it.</p>
 					</div>
 				</section>
 				<section class="lp-sec" id="editor" aria-labelledby="editor-title">
 					<h2 id="editor-title">A block editor with extra juice</h2>
 					<p class="lp-lede">Markdown support, slash commands, mentions, and a formatting toolbar. Extend it with Hemingway mode, a gorgeous Paper mode with painted backgrounds, and more.</p>
-					<div class="lp-media" data-section="editor">
+					<div class="lp-media" data-nosnippet data-section="editor">
 						<p class="lp-ph">Block editor: a live example, loaded as you scroll to it.</p>
 					</div>
 				</section>
 				<section class="lp-sec" id="shell" aria-labelledby="shell-title">
 					<h2 id="shell-title">Desktop layouts, lickety-split</h2>
 					<p class="lp-lede">When it comes down to it, most apps are a series of resizable, side-by-side panes. Parasol UI’s desktop shell sets them up for you the right way. Customize the look with Flush, Floating, Inset, and Islands presets.</p>
-					<div class="lp-media" data-section="shell">
+					<div class="lp-media" data-nosnippet data-section="shell">
 						<p class="lp-ph">Desktop shell: a live example, loaded as you scroll to it.</p>
 					</div>
 				</section>
@@ -224,7 +254,7 @@ Before you call a change done, run the checks and fix what they report:
 						}
 					</script>
 					<p class="lp-lede">A good, modern app can be driven entirely from the keyboard. Parasol UI’s command bar module will make your app good and modern, and you can use its Action Registry system to ensure each app action shows up.</p>
-					<div class="lp-media" data-section="command">
+					<div class="lp-media" data-nosnippet data-section="command">
 						<p class="lp-ph">Command bar: a live example, loaded as you scroll to it.</p>
 					</div>
 				</section>
@@ -281,14 +311,14 @@ Before you call a change done, run the checks and fix what they report:
 						<div class="lp-cell lp-cell-wide">
 							<h3><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 7V4H6l6 8-6 8h12v-3"/></svg>Formulas</h3>
 							<p>Apps with data tables often need formulas, so I built a typed formula language. Reference properties, then display computed values. If you’ve used Notion’s formula language, you’ll feel at home here.</p>
-							<div class="lp-media" data-section="formula">
+							<div class="lp-media" data-nosnippet data-section="formula">
 								<p class="lp-ph">Formulas: a live example, loaded as you scroll to it.</p>
 							</div>
 						</div>
 						<div class="lp-cell lp-cell-icons">
 							<h3><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg>Icon and emoji picker</h3>
 							<p>A nice ’lil icon picker that lets users choose from multiple sources. Iconify, Tabler, Lucide, and emoji come in the box.</p>
-							<div class="lp-media" data-section="icons">
+							<div class="lp-media" data-nosnippet data-section="icons">
 								<p class="lp-ph">Icons: a live example, loaded as you scroll to it.</p>
 							</div>
 						</div>
@@ -382,14 +412,15 @@ npm ci</pre><button type="button" class="lp-copy lp-step-copy parasol-focus" dat
 					<p>Parasol UI is built on other open-source tools:</p>
 				</div>
 				<ul class="lp-chips">
-					<li data-hue="svelte">Svelte 5</li>
-					<li data-hue="ts">TypeScript</li>
-					<li data-hue="bits">Bits UI</li>
-					<li data-hue="shadcn">shadcn-svelte</li>
-					<li data-hue="tailwind">Tailwind CSS 4</li>
-					<li data-hue="prosemirror">ProseMirror</li>
-					<li data-hue="codemirror">CodeMirror 6</li>
-					<li data-hue="iconify">Iconify + Lucide</li>
+					<li data-hue="svelte"><a href="https://svelte.dev" target="_blank" rel="noopener" class="parasol-focus">Svelte 5</a></li>
+					<li data-hue="ts"><a href="https://www.typescriptlang.org" target="_blank" rel="noopener" class="parasol-focus">TypeScript</a></li>
+					<li data-hue="bits"><a href="https://bits-ui.com" target="_blank" rel="noopener" class="parasol-focus">Bits UI</a></li>
+					<li data-hue="shadcn"><a href="https://www.shadcn-svelte.com" target="_blank" rel="noopener" class="parasol-focus">shadcn-svelte</a></li>
+					<li data-hue="tailwind"><a href="https://tailwindcss.com" target="_blank" rel="noopener" class="parasol-focus">Tailwind CSS 4</a></li>
+					<li data-hue="prosemirror"><a href="https://prosemirror.net" target="_blank" rel="noopener" class="parasol-focus">ProseMirror</a></li>
+					<li data-hue="codemirror"><a href="https://codemirror.net" target="_blank" rel="noopener" class="parasol-focus">CodeMirror 6</a></li>
+					<li data-hue="iconify"><a href="https://iconify.design" target="_blank" rel="noopener" class="parasol-focus">Iconify</a></li>
+					<li data-hue="lucide"><a href="https://lucide.dev" target="_blank" rel="noopener" class="parasol-focus">Lucide</a></li>
 				</ul>
 			</section>
 			<footer class="lp-foot">

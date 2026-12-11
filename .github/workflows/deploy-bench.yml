@@ -1,8 +1,9 @@
-# Deploys Parasol Bench (apps/bench) to Cloudflare on a push to main that changes it or the packages
-# it's built from, and on demand from the Actions tab (main only). Two jobs:
+# Deploys Parasol Bench (apps/bench) and the landing page (apps/site, at the host's root) to
+# Cloudflare on a push to main that changes either or the packages they're built from, and on
+# demand from the Actions tab (main only). Two jobs:
 #   - build: no secrets. Installs the repo, runs the bench's tests, builds the site from
-#     apps/bench/deploy/site.json (the app under its base path, and the root pages) and passes it on
-#     as an artifact.
+#     apps/bench/deploy/site.json (the app under its base path; the landing page and the 404 page
+#     at the root) and passes it on as an artifact.
 #   - deploy: in the `bench-deploy` environment, which waits for a maintainer's approval and holds
 #     the two secrets, CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID. It installs only the deploy
 #     folder's lockfile (pinned Wrangler, no install scripts), audits it, uploads the built site with
@@ -25,6 +26,7 @@ on:
     branches: [main]
     paths:
       - 'apps/bench/**'
+      - 'apps/site/**'
       - 'packages/**'
       - 'package-lock.json'
       - '.github/workflows/deploy-bench.yml'

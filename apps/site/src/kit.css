@@ -28,6 +28,12 @@
 	--lp-primary-ink: var(--primary-solid-foreground);
 	--lp-primary-hover: var(--primary-solid-hover);
 	--lp-primary-pressed: var(--primary-solid-pressed);
+	/* The surfaces a part draws inside an app, for the page's drawn parts (the Markup cell): its solid
+	   edge, its fields' edge, its gray fill and its floating panels. */
+	--lp-edge: var(--border);
+	--lp-field: var(--input);
+	--lp-fill: var(--muted);
+	--lp-pop: var(--popover);
 	--lp-round: var(--parasol-shape-round);
 	--lp-ring: var(--parasol-shape-ring-sm);
 	--lp-drop: var(--parasol-shape-drop-sm);

@@ -82,6 +82,47 @@ export function parseRows(file: string, text: string): MemoryRow[] {
 	return data.rows ?? []
 }
 
+export type Loaded = { rows: MemoryRow[]; bytes: number }
+
+/**
+ * Fetches a collection's rows from the data at `base`, ready to show: each file parsed, `prepare` run
+ * and its pictures' addresses made (`resolvePictures`). `parts` fetches only its first parts (a
+ * collection in one file is always whole). With `entries` (manifest.json's), each file is checked
+ * against them, and a whole collection against index.json's count; `problem` hears what doesn't
+ * match. `progress` hears the rows in so far after each file. Throws on a file that can't be fetched.
+ * The bench's Store and the landing page's Data views section both load through this.
+ */
+export async function loadRows(
+	base: string,
+	index: Index,
+	c: Collection,
+	o: { parts?: number; entries?: ReadonlyMap<string, Manifest['entries'][number]>; problem?: (text: string) => void; progress?: (rows: number) => void; signal?: AbortSignal } = {},
+): Promise<Loaded> {
+	const all = filesOf(index, c.key)
+	const files = o.parts == null ? all : all.slice(0, Math.max(1, o.parts))
+	let bytes = 0
+	let rowsIn = 0
+	const parts = await Promise.all(
+		files.map(async (file) => {
+			const res = await fetch(`${base}/${file}`, { signal: o.signal })
+			if (!res.ok) throw new Error(`${file}: ${res.status}`)
+			const raw = await res.arrayBuffer()
+			bytes += raw.byteLength
+			if (o.entries) for (const p of await fileProblems(file, o.entries.get(file), raw)) o.problem?.(p)
+			const rows = parseRows(file, new TextDecoder().decode(raw))
+			rowsIn += rows.length
+			o.progress?.(rowsIn)
+			return rows
+		}),
+	)
+	const rows = parts.length === 1 ? parts[0] : parts.flat()
+	const want = index.counts[c.key]
+	if (o.entries && files.length === all.length && want !== rows.length) o.problem?.(`${c.key}: ${rows.length.toLocaleString()} rows, index.json says ${want.toLocaleString()}`)
+	if (c.prepare) for (const r of rows) c.prepare(r.values)
+	resolvePictures(c, rows, base)
+	return { rows, bytes }
+}
+
 const absolute = (s: string) => /^([a-z][a-z0-9+.-]*:|\/)/i.test(s)
 
 /** How wide the data's own thumbnails are (its build makes them), and so what a remote picture's thumbnail is asked for at. */

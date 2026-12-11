@@ -52,8 +52,9 @@ export function siteActions(host: SiteHost): ActionRegistry {
 		label: 'Open demo…',
 		group: 'Go',
 		icon: 'lucide:maximize-2',
+		hue: 'green',
 		aliases: ['demos', 'examples', 'full screen', 'try'],
-		page: (): Item[] => EXPANDABLE.map((d) => ({ id: d.id, label: d.label, icon: DEMO_ICONS[d.id] ?? 'lucide:maximize-2', run: () => void expand(d.id) })),
+		page: (): Item[] => EXPANDABLE.map((d) => ({ id: d.id, label: d.label, icon: DEMO_ICONS[d.id] ?? 'lucide:maximize-2', hue: 'green', run: () => void expand(d.id) })),
 		run: () => host.openAt('site.demos'),
 	}
 	const actions: Action[] = [
@@ -62,6 +63,7 @@ export function siteActions(host: SiteHost): ActionRegistry {
 			label: 'Home',
 			group: 'Go',
 			icon: 'lucide:house',
+			hue: 'blue',
 			aliases: ['top', 'start', 'scroll to top'],
 			run: () => {
 				const root = new URL('./', document.baseURI)
@@ -72,9 +74,9 @@ export function siteActions(host: SiteHost): ActionRegistry {
 			},
 		},
 		demos,
-		themeAction(theme, () => host.openAt('theme.set'), { group: 'View' }),
+		{ ...themeAction(theme, () => host.openAt('theme.set'), { group: 'View' }), hue: 'violet' },
 	]
-	if (docs) actions.push({ id: 'site.docs', label: 'Open docs', group: 'Links', icon: 'lucide:book-open', aliases: ['docs', 'documentation', 'help', 'guide'], run: go(docs) })
-	if (repo) actions.push({ id: 'site.repo', label: 'Open GitHub repo', group: 'Links', icon: 'lucide:github', aliases: ['github', 'source', 'code', 'repository'], run: go(repo) })
+	if (docs) actions.push({ id: 'site.docs', label: 'Open docs', group: 'Links', icon: 'lucide:book-open', hue: 'amber', aliases: ['docs', 'documentation', 'help', 'guide'], run: go(docs) })
+	if (repo) actions.push({ id: 'site.repo', label: 'Open GitHub repo', group: 'Links', icon: 'lucide:github', hue: 'gray', aliases: ['github', 'source', 'code', 'repository'], run: go(repo) })
 	return new ActionRegistry().register(...actions)
 }

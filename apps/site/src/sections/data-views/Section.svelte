@@ -1,5 +1,6 @@
 <!--
-  The landing page's Data views section: the Database demo's artworks in a live view, and above it
+  The landing page's Data views section: Parasol Bench's data in a live view (the dataset a visitor
+  picks in the toolbar, artworks first: datasets.svelte.ts), and above it
   a switcher of five layouts (Table, Board, Gallery, List, Calendar), each its icon and name (a
   dropdown under 480px wide). The
   view keeps its own search and Settings (the compact toolbar), so its rows sort, filter, open in a
@@ -13,7 +14,8 @@
 	import { DesktopShell, SegmentedControl } from '@parasolui/ui/desktop'
 	import * as Select from '@parasolui/ui/select'
 	import { ParasolIcon } from '@parasolui/ui/icon'
-	import { artworkSource, artworkViews } from './artworks'
+	import { DATA, Datasets } from './datasets.svelte'
+	import DatasetBar from './DatasetBar.svelte'
 
 	const ORDER: ViewKind[] = ['table', 'board', 'gallery', 'list', 'calendar']
 	const options = ORDER.map((id) => {
@@ -21,8 +23,9 @@
 		return { value: id, label: l.label, icon: l.icon }
 	})
 
-	const source = artworkSource()
-	const all = $state(artworkViews())
+	// The dataset picked in the toolbar's Dataset menu (DatasetBar), fetched as the section mounts.
+	const data = new Datasets()
+	const all = $derived(data.views)
 	// Each layout has a view of its own (its id is the layout's), tuned for it. The switcher shows
 	// the layout on screen, so a layout picked in the view's Settings shows there too; picking a
 	// button goes to that button's view, in that layout.
@@ -54,8 +57,9 @@
 <div class="dv-section" bind:clientWidth={width}>
 	<DesktopShell fill="parent" embedded style="background: none">
 		<div class="dv-section-column">
-			<!-- The section's controls, apart from the view below: a page that freezes the view on a phone keeps these working. -->
-			<div class="dv-section-switch" data-section-controls role="presentation" onpointerover={(e) => preload((e.target as Element).closest<HTMLElement>('[data-value]')?.dataset.value ?? '')}>
+			<!-- The section's controls, apart from the view below: a page that freezes the view on a phone keeps these working.
+			     It's the example's top bar (data-x-bar): full screen, the page's Back button sits at its start (page/expand.ts). -->
+			<div class="dv-section-switch" data-section-controls data-x-bar role="presentation" onpointerover={(e) => preload((e.target as Element).closest<HTMLElement>('[data-value]')?.dataset.value ?? '')}>
 				<!-- Wide: the five layouts side by side. Narrow (the container query below): the same choice as a dropdown. -->
 				<div class="dv-switch-wide">
 					<SegmentedControl value={shown.kind} onchange={go} label="Layout" {options} fit={false} />
@@ -77,8 +81,11 @@
 			</div>
 			<div class="dv-section-frame bg-background text-foreground">
 				{#if started}
-					<ViewHost {source} view={shown} toolbar="compact" history="none" strayKeys={false} paneId="" viewMin={320} />
+					{#key data.source}
+						<ViewHost source={data.source} loading={!data.ready} view={shown} toolbar="compact" history="none" strayKeys={false} paneId="" viewMin={320} container="parent" lead={DATA ? lead : undefined} />
+					{/key}
 				{/if}
+				{#snippet lead()}<DatasetBar {data} narrow={width < 600} />{/snippet}
 			</div>
 		</div>
 	</DesktopShell>

@@ -4,7 +4,9 @@
   a reload starts over.
 
   The section draws the editor's frame (border, background, clipping) and, under it, a centered
-  row with two of the kit's writing modes, off the page so they stay in reach. For this box only:
+  row with two of the kit's writing modes, off the page so they stay in reach. Full screen
+  (page/expand.ts), the modes move up into Back's row, at its end, as icon toggles named by a
+  tooltip; it's one state, so a mode stays on when the box goes back. For this box only:
   - Paper Mode: the column becomes a sheet of paper on a desk, the kit's painting (the
     `[data-parasol-paper]` / `[data-parasol-paper-sheet]` contract and PaperDesk, as PageShell draws
     it). The paper parts and the painting load the first time it's turned on.
@@ -21,11 +23,52 @@
 	import { DesktopShell, shellTooltip } from '@parasolui/ui/desktop'
 	import { Checkbox } from '@parasolui/ui/checkbox'
 	import { Label } from '@parasolui/ui/label'
+	import { Button } from '@parasolui/ui/button'
+	import { Toggle } from '@parasolui/ui/toggle'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import type { PaperBackground } from '@parasolui/ui/paper'
 	import { SAMPLE, TITLE } from './sample'
 
+	// The visitor's changes are kept in this browser (localStorage), so the page is still theirs after a
+	// reload; Reset page goes back to the sample.
+	const DRAFT = 'parasolui-site:editor-draft'
+	const draft = ((): { title?: string; doc?: unknown } | null => {
+		try {
+			return JSON.parse(localStorage.getItem(DRAFT) ?? 'null')
+		} catch {
+			return null
+		}
+	})()
+	let draftDoc: unknown = draft?.doc ?? SAMPLE
+	// What the editor starts from: changes only on Reset page (the editor keeps its own doc as you type).
+	let startDoc: unknown = $state.raw(draftDoc)
+	let edited = $state(!!draft)
+	/** Bumped by Reset page, which opens a fresh editor on the sample. */
+	let fresh = $state(0)
+	function saveDraft(doc?: unknown) {
+		if (doc !== undefined) draftDoc = doc
+		edited = true
+		try {
+			localStorage.setItem(DRAFT, JSON.stringify({ title, doc: draftDoc }))
+		} catch {
+			// Storage full or blocked: the changes just aren't kept.
+		}
+	}
+	function resetPage() {
+		try {
+			localStorage.removeItem(DRAFT)
+		} catch {
+			// Nothing kept to remove.
+		}
+		draftDoc = SAMPLE
+		startDoc = SAMPLE
+		title = TITLE
+		edited = false
+		fresh++
+	}
+
 	let titleEl = $state<HTMLTextAreaElement | null>(null)
-	let title = $state(TITLE)
+	let title = $state(draft?.title ?? TITLE)
 
 	// Enter, Down and Tab go from the title into the page; Up and Backspace come back (as in PageShell).
 	const flow = setTitleFlow(new TitleFlow())
@@ -39,7 +82,10 @@
 		if (e.target === e.currentTarget) editor?.addLineAtEnd()
 	}
 
-	const keep = (e: KeyboardEvent) => e.stopPropagation()
+	// Not the full-screen bar's: Escape there closes full screen, as it does from Back.
+	const keep = (e: KeyboardEvent) => {
+		if (!(e.target instanceof Element && e.target.closest('.ed-bar'))) e.stopPropagation()
+	}
 
 	// Hemingway Mode as the kit has it, with deleting off: the point of it on a page you're trying out.
 	const HEMINGWAY = { ...HEMINGWAY_DEFAULTS, backspace: false }
@@ -68,6 +114,15 @@
 	<!-- One shell round the frame and the row: it draws both's tooltips, and its menus stay in it. -->
 	<DesktopShell fill="parent" embedded style="background: none">
 		<div class="ed-stack">
+			<!-- Full screen only (page.css): the modes in Back's row, at its end, before the page in Tab order. The kit's own icons for them (its Writing menu's). -->
+			<div class="ed-bar" data-x-bar>
+				<Toggle pressed={paper} onPressedChange={(on) => void setPaper(on)} aria-label="Paper Mode" data-testid="editor-bar-paper" {@attach shellTooltip('Paper Mode')}>
+					<ParasolIcon name="lucide:file-text" />
+				</Toggle>
+				<Toggle bind:pressed={hemingway} aria-label="Hemingway Mode" data-testid="editor-bar-hemingway" {@attach shellTooltip('Hemingway Mode')}>
+					<ParasolIcon name="lucide:feather" />
+				</Toggle>
+			</div>
 			<!-- The frame: the editor's box on the page (its border, background and clipping are the section's). -->
 			<div class="ed-frame">
 				<div class="ed-page" class:paper={paperOn}>
@@ -86,8 +141,11 @@
 								aria-label="Title"
 								onkeydown={(e) => flow.keydown(e)}
 								onpaste={(e) => flow.paste(e)}
+								oninput={() => saveDraft()}
 							></textarea>
-							<PageEditor bind:this={editor} initialDoc={SAMPLE} label="Sample page" hemingway={hemingway ? HEMINGWAY : null} onchange={() => {}} />
+							{#key fresh}
+								<PageEditor bind:this={editor} initialDoc={startDoc} label="Sample page" hemingway={hemingway ? HEMINGWAY : null} onchange={(doc) => saveDraft(doc)} />
+							{/key}
 						</div>
 					</div>
 				</div>
@@ -102,6 +160,9 @@
 					<Checkbox bind:checked={hemingway} data-testid="editor-mode-hemingway" />
 					Hemingway Mode
 				</Label>
+				{#if edited}
+					<Button variant="ghost" size="sm" class="ed-reset" onclick={resetPage} data-testid="editor-reset" {@attach shellTooltip('Go back to the sample page; your changes are kept in this browser until then')}>Reset page</Button>
+				{/if}
 			</div>
 		</div>
 	</DesktopShell>
@@ -174,6 +235,20 @@
 		min-height: calc(100% - 2 * var(--ed-desk-gap));
 		margin-block: var(--ed-desk-gap);
 	}
+	/* Back's row, full screen: page.css gives it Back's height and room at its start. */
+	.ed-bar {
+		display: none;
+		flex: none;
+		align-items: center;
+		justify-content: flex-end;
+		gap: var(--parasol-space-1);
+	}
+	:global(.lp-media[data-expanded]) .ed-bar {
+		display: flex;
+	}
+	:global(.lp-media[data-expanded]) .ed-modes {
+		display: none;
+	}
 	.ed-modes {
 		flex: none;
 		height: var(--ed-controls);
@@ -181,6 +256,12 @@
 		align-items: flex-end;
 		justify-content: center;
 		gap: var(--parasol-space-4);
+	}
+	/* Reset page sits on the modes' line, in their text size. */
+	.ed-modes :global(.ed-reset) {
+		height: var(--parasol-space-10);
+		color: var(--muted-foreground);
+		font-size: inherit;
 	}
 	/* Each mode is one label round its checkbox, so the whole of it is the tap target: 44px tall on touch screens. */
 	.ed-modes :global(.ed-mode) {

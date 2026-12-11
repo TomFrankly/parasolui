@@ -24,6 +24,7 @@
 	import RowIcon from '../parts/RowIcon.svelte'
 	import { coverPicture, menuItem, openItem } from '../parts/items'
 	import { cardPreview, previewLength, shownCover } from '../core/view'
+	import { previewBodyOf } from '../core/model'
 	import PagePreview from '@parasolui/editor/page-preview'
 	import { firstImage, hasContent } from '@parasolui/editor/preview'
 	import type { Snippet } from 'svelte'
@@ -35,7 +36,7 @@
 	const preview = $derived(cardPreview(vm.view))
 	/** Masonry: each card keeps its own height (a board's stack anyway; there it's the preview that keeps its shape). */
 	const own = $derived(!!g.masonry)
-	const body = $derived(preview.kind === 'content' || preview.kind === 'image' ? (vm.source.body?.(id) ?? null) : null)
+	const body = $derived(preview.kind === 'content' || preview.kind === 'image' ? previewBodyOf(vm.source, id) : null)
 	const pic = $derived(preview.kind === 'field' ? coverPicture(vm, id) : null)
 	/** A picture's small copy (Picture.thumb) when it has one: a card is a thumbnail, and the full picture can be many times the bytes. */
 	// A thumbnail where there is one; a clip shows its still and length, and no player (t-media).

@@ -464,6 +464,28 @@
 		if (to !== null && to !== list.scrollTop) list.scrollTop = scrollTop = to
 	}
 
+	/** What had focus as the palette opened, which gets it back when it closes (if still in the page). */
+	let opener: HTMLElement | null = null
+	// Before the palette is drawn: its field takes focus the moment it is.
+	$effect.pre(() => {
+		if (!open) return
+		const had = untrack(() => document.activeElement)
+		opener = had instanceof HTMLElement && had !== document.body ? had : null
+	})
+	/**
+	 * Focus back to the opener as the palette leaves, unless something else has it now (a command
+	 * that moved it) or the opener has left the page. Bits UI's own return goes to the field, which
+	 * had focus before its focus scope began, so it is replaced.
+	 */
+	function giveBack(event: Event) {
+		event.preventDefault()
+		const to = opener
+		opener = null
+		const now = document.activeElement
+		const lost = !now || now === document.body || now === document.documentElement || !now.isConnected || !!now.closest('.parasol-palette')
+		if (to?.isConnected && lost) to.focus({ preventScroll: true })
+	}
+
 	$effect(() => {
 		if (!open) return
 		untrack(() => {
@@ -852,7 +874,7 @@
 	{#if !container || inside}
 	<DialogPortal to={inside ?? undefined}>
 		<DialogPrimitive.Overlay class="parasol-palette-scrim" data-contained={inside ? '' : undefined} />
-		<DialogPrimitive.Content class="parasol-palette" data-contained={inside ? '' : undefined} preventScroll={!inside} aria-label={label} {onEscapeKeydown} onOpenAutoFocus={(e) => (e.preventDefault(), field?.focus())}>
+		<DialogPrimitive.Content class="parasol-palette" data-contained={inside ? '' : undefined} preventScroll={!inside} aria-label={label} {onEscapeKeydown} onOpenAutoFocus={(e) => (e.preventDefault(), field?.focus())} onCloseAutoFocus={giveBack}>
 			<DialogPrimitive.Title class="sr-only">{label}</DialogPrimitive.Title>
 			<div class="parasol-palette-field">
 				{#if page}
@@ -988,8 +1010,10 @@
 		background: var(--parasol-dialog-scrim, rgb(0 0 0 / 0.4));
 		animation: parasol-palette-fade var(--parasol-duration-base) var(--parasol-ease-standard);
 	}
-	/* Bifocal's proportions at most; it shrinks to fit fewer results, as Spotlight and
-	   Linear's do. Its top stays put, so only the bottom edge moves while you type. */
+	/* Bifocal's proportions, and one steady size: the same width and height on the commands and on
+	   every page (a gallery of themes, a search), whatever is listed, so it never jumps as you go in
+	   and out of a page or type; what doesn't fit scrolls inside. An app can pick its own size with
+	   --parasol-palette-width and --parasol-palette-height (kept within the window). */
 	:global(.parasol-palette) {
 		position: fixed;
 		top: min(20vh, 10rem);
@@ -997,8 +1021,8 @@
 		z-index: 51;
 		display: flex;
 		flex-direction: column;
-		width: min(42.5rem, calc(100vw - 2rem));
-		max-height: min(70vh, 38.75rem);
+		width: min(var(--parasol-palette-width, 42.5rem), calc(100vw - 2rem));
+		height: min(70vh, var(--parasol-palette-height, 38.75rem));
 		transform: translateX(-50%);
 		border-radius: var(--parasol-dialog-radius, 0.75rem);
 		background: var(--popover);
@@ -1015,8 +1039,8 @@
 	:global(.parasol-palette[data-contained]) {
 		position: absolute;
 		top: min(20%, 10rem);
-		width: min(42.5rem, calc(100% - 2rem));
-		max-height: min(70%, 38.75rem, calc(100% - 2rem));
+		width: min(var(--parasol-palette-width, 42.5rem), calc(100% - 2rem));
+		height: min(70%, var(--parasol-palette-height, 38.75rem), calc(100% - 2rem));
 	}
 	/* No exit animation: the palette is gone the moment a command runs. */
 	:global(.parasol-palette[data-state='closed']),
@@ -1094,10 +1118,6 @@
 		min-height: 0;
 		/* The preview pane hides when this is narrow (PalettePreview's container query). */
 		container-type: inline-size;
-		/* With a preview the palette keeps its height while the results change, and the preview has room. */
-		&[data-previews] {
-			min-height: min(22rem, 50vh);
-		}
 	}
 	.parasol-palette-list {
 		flex: 1;
@@ -1255,6 +1275,11 @@
 		.parasol-palette-tiles {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
+	}
+	/* A gallery's cards: as many across as fit at 9rem or more, from the width the list has (four in
+	   the palette's own width, two on a phone), not from the window. */
+	.parasol-palette-tiles[data-view='gallery'] {
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
 	}
 	.parasol-palette-tile {
 		display: flex;

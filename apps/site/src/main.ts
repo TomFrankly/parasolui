@@ -33,8 +33,6 @@ async function drawn(box: HTMLElement, maxMs = 3000) {
 // Until the demos' code is here, a pick only marks them, and the app starts with it.
 const tabs = [...document.querySelectorAll<HTMLButtonElement>('.lp-tab[data-demo]')]
 const cards = [...document.querySelectorAll<HTMLButtonElement>('#hero-switch [data-demo]')]
-const full = document.getElementById('hero-full') as HTMLAnchorElement
-const fullBase = full.getAttribute('href')!.split('?')[0]
 let picked = DEMOS[0].id
 let show: ((id: string) => void) | undefined
 function mark(id: string) {
@@ -45,8 +43,6 @@ function mark(id: string) {
 		tab.tabIndex = on ? 0 : -1
 		if (on) hero.setAttribute('aria-labelledby', tab.id)
 	}
-	// link-ok: the address is site.config.mjs's, and the id one of the page's own demos.
-	full.href = `${fullBase}?demo=${encodeURIComponent(id)}`
 	const on = tabs.find((t) => t.dataset.demo === id)
 	if (on) slideTo(on, true)
 }
@@ -298,10 +294,10 @@ function start() {
 		setTheme = (id) => stage.setTheme(id as Parameters<typeof stage.setTheme>[0])
 		follow(() => markTheme(stage.shownTheme))
 		await upgradeThemeButton(mount)
-		// Names a narrow window hides (the tabs', the full demo link's) and the copy button's, as kit tooltips.
+		// Names a narrow window hides (the tabs') and the copy button's, as kit tooltips.
 		const { nameTips } = await import('./page/tips')
-		nameTips(hero.parentElement!.querySelector('.lp-chrome')!, [...tabs, full])
-		// The window's Full screen button, beside "Open full demo" (page/expand.ts).
+		nameTips(hero.parentElement!.querySelector('.lp-chrome')!, tabs)
+		// The window's Full screen button, at the title bar's end (page/expand.ts).
 		const { addExpandButton } = await import('./page/expand')
 		void addExpandButton('hero', hero.parentElement!)
 		const copy = document.querySelector<HTMLElement>('.lp-npm')
@@ -332,10 +328,12 @@ function afterFirstPaint(run: () => void) {
 	seen.observe({ type: 'paint', buffered: true })
 }
 afterFirstPaint(() => idle(() => void start()))
+// The command bar gets ready once the page is idle after its first paint, so ⌘K or its button opens it at once.
+afterFirstPaint(() => setTimeout(() => idle(() => void import('./page/command-bar').then((bar) => bar.warmCommandBar())), 1500))
 
 /**
- * The site's command bar: ⌘K on a Mac, Ctrl+K elsewhere, anywhere on the page. Its code loads on the
- * first press (page/command-bar.ts). A key meant for a live demo stays the demo's, which opens its
+ * The site's command bar: ⌘K on a Mac, Ctrl+K elsewhere, anywhere on the page. Its code loads when
+ * the page is idle, or on the first press if that comes sooner (page/command-bar.ts). A key meant for a live demo stays the demo's, which opens its
  * own palette: focus is inside one, or on the bare page right after a click in one.
  */
 const onMac = /mac|iphone|ipad/i.test((navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform || navigator.platform)

@@ -18,7 +18,7 @@ The bar itself isn't in this folder; it belongs to the whole page:
 The heading's ⌘K is two key caps in the HTML, and an inline script swaps them for Ctrl K on a
 computer that isn't a Mac; screen readers read "Command K" or "Control K".
 
-On a phone the button stays live (`data-section-controls`), so the section has no full-demo bar.
+On a phone the button stays live (`data-section-controls`), so the section has no Try it bar.
 
 Natural size: any width from 320px to 1120px; 480px tall (420px on a phone).
 

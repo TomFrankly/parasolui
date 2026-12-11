@@ -4,14 +4,15 @@
  * section that is missing or fails to load leaves its placeholder.
  *
  * On a phone (PHONE in page/demos.ts) a section is the real thing but still: its content is inert,
- * so a swipe over it scrolls the page, and a bar at its bottom opens its full demo instead (or, for
- * the icon picker and the formula editor, opens them in a sheet). A strip marked
- * `[data-section-controls]` stays live: only what sits beside it is frozen.
+ * so a swipe over it scrolls the page, and a Try it bar at its bottom opens it to fill the window
+ * (page/expand.ts), where it comes alive, or, for the icon picker and the formula editor, opens them
+ * in a sheet. A strip marked `[data-section-controls]` stays live: only what sits beside it is
+ * frozen, and a section that keeps its own control live (the command bar's) gets no bar.
  */
 import { mount } from 'svelte'
-import { PHONE, SECTION_DEMOS } from '../page/demos'
+import { PHONE } from '../page/demos'
 import { SECTIONS, type SectionId } from './registry'
-import type { ExpandId } from '../page/expand'
+import { EXPANDABLE, addExpandButton, expand, type ExpandId } from '../page/expand'
 
 const phone = matchMedia(PHONE)
 
@@ -37,12 +38,11 @@ async function load(box: HTMLElement) {
 		box.replaceChildren(view)
 		mount(Section, { target: view })
 		box.setAttribute('data-mounted', '')
-		box.append(bar(box, id))
+		const tryIt = bar(id)
+		if (tryIt) box.append(tryIt)
 		freeze(box, phone.matches)
 		// Its Full screen button, for the examples that have one.
-		void import('../page/expand').then(({ EXPANDABLE, addExpandButton }) => {
-			if (EXPANDABLE.some((e) => e.id === id)) void addExpandButton(id as ExpandId, box)
-		})
+		if (expandable(id)) void addExpandButton(id, box)
 	} catch (error) {
 		box.setAttribute('data-missing', '')
 		console.error(`The ${id} section didn't load`, error)
@@ -57,28 +57,23 @@ export function loadSection(box: HTMLElement): Promise<void> {
 	return done
 }
 
-/** The bar a phone shows over the bottom of a still section: its full demo, or a sheet to try it in. */
-function bar(box: HTMLElement, id: SectionId) {
+const expandable = (id: SectionId): id is SectionId & ExpandId => EXPANDABLE.some((e) => e.id === id)
+
+/**
+ * The Try it bar a phone shows over the bottom of a still section: it opens the section to fill the
+ * window, or in a sheet. A section with neither (its own control stays live) gets none.
+ */
+function bar(id: SectionId) {
+	const sheet = SHEETS[id]
+	if (!sheet && !expandable(id)) return null
 	const bar = document.createElement('div')
 	bar.className = 'lp-open'
-	const arrow = '<svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10M7 17 17 7" /></svg>'
-	const sheet = SHEETS[id]
-	if (sheet) {
-		const button = document.createElement('button')
-		button.type = 'button'
-		button.className = 'lp-btn parasol-focus'
-		button.textContent = 'Try it'
-		button.addEventListener('click', () => void trySheet(button, id, sheet))
-		bar.append(button)
-	} else {
-		const full = document.getElementById('hero-full')!.getAttribute('href')!.split('?')[0]
-		const link = document.createElement('a')
-		link.className = 'lp-btn parasol-focus'
-		// link-ok: the page's own demos page (set at build time) and a demo id from SECTION_DEMOS, not user input.
-		link.href = `${full}?demo=${SECTION_DEMOS[id] ?? 'data'}`
-		link.innerHTML = `Open full demo${arrow}`
-		bar.append(link)
-	}
+	const button = document.createElement('button')
+	button.type = 'button'
+	button.className = 'lp-btn parasol-focus'
+	button.textContent = 'Try it'
+	button.addEventListener('click', () => void (sheet ? trySheet(button, id, sheet) : expand(id as ExpandId)))
+	bar.append(button)
 	return bar
 }
 

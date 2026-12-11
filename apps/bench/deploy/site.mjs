@@ -81,12 +81,28 @@ export function headersFile(site) {
 		'# Made by apps/bench/deploy/build.mjs from site.json.',
 		...hashed.flatMap((p) => [p, `  Cache-Control: ${IMMUTABLE}`]),
 		...pages.flatMap((p) => [p, `  Cache-Control: ${REVALIDATE}`]),
+		// The demo is an app full of sample data (museum records, public-domain books): kept out of
+		// search, so the landing page is what a search finds.
+		...(site.base !== '/' ? [`${site.base}*`, '  X-Robots-Tag: noindex'] : []),
 		'/*',
 		'  X-Content-Type-Options: nosniff',
 		'  Referrer-Policy: strict-origin-when-cross-origin',
 		'',
 	].join('\n')
 }
+
+/**
+ * robots.txt for the app's host: crawl everything (the demo answers with noindex, see headersFile)
+ * and find the pages in the sitemap.
+ */
+export const robotsFile = (site) => `User-agent: *\nAllow: /\n\nSitemap: ${origin(site)}/sitemap.xml\n`
+
+/** robots.txt for the data host: nothing there is a page for search. */
+export const DATA_ROBOTS = 'User-agent: *\nDisallow: /\n'
+
+/** The sitemap: the landing page only. The demo is an app of sample data, kept out of search. */
+export const sitemapFile = (site) =>
+	`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n\t<url><loc>${origin(site)}/</loc></url>\n</urlset>\n`
 
 /** The bucket's CORS rules (the R2 API's shape): the app's origin may fetch and range-read, nothing else. */
 export function corsRules(site) {
