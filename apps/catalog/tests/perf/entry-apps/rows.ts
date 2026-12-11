@@ -45,15 +45,18 @@ async function once(): Promise<number> {
 }
 ;(window as unknown as { __loaded: Promise<number> }).__loaded = q.get('once') ? once() : loadRows(source, { url, rows: Number(q.get('total')) || undefined })
 /**
- * One edit to the view, as anyone makes: the first row moved to the second row's group or place
- * (the field the view is grouped or sorted by, else a number), and back. How long it takes, its task
+ * One edit to the view, as anyone makes: the first row moved to another row's group or place (the
+ * first with another value in the field the view is grouped or sorted by, else a number), and back. How long it takes, its task
  * or the frame that draws it, whichever is longer: the median of three. What any change to this view
  * costs on this machine, which a part of the rows can't cost much less than.
  */
 async function oneEdit(): Promise<number> {
 	const field = group ?? sort?.replace(/^-/, '') ?? 'no'
 	const was = source.cell('p1', field).value
-	const to = source.cell('p2', field).value
+	// The first row after it with another value, so the edit moves it (the second row's is often the same).
+	const same = JSON.stringify(was)
+	const other = source.rows.find((id) => JSON.stringify(source.cell(id, field).value) !== same)
+	const to = other ? source.cell(other, field).value : null
 	const took: number[] = []
 	for (const value of [to, was, to]) {
 		await new Promise((r) => setTimeout(r, 100))

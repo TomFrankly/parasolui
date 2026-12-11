@@ -30,25 +30,30 @@ const PART_MS = 12
  * machine (`__oneEdit`, measured once the rows are in, its task or the frame drawing it): a part
  * can't cost much less, as the view answers it as it answers an edit, and it shouldn't cost more
  * than that and its rows. A task is long past LONG_MS, or past that edit and PART_MS where the
- * machine is slow enough for that to be more (on this laptop an edit takes 5 to 25 ms at 4x, so it's
- * LONG_MS; on CI's runners, two to three times slower, a grouped view's edit can pass it).
+ * machine is slow enough for that to be more, and never past LONG_MOST_MS. The edit moves a row
+ * to another group or place, as a part does (an edit that changes nothing costs next to nothing and
+ * says nothing about the view). On this laptop an edit takes 5 to 40 ms at 4x, so most views are held
+ * to LONG_MS; on CI's runners, two to three times slower, a grouped or sorted view's edit passes it.
  *
- * No task may pass twice that (HITCH_MS at least): a hitch anyone sees, and well past what a part
- * is sized to cost. The time tasks run past long (the total blocking time) may add up to BLOCKING_MS
- * across a whole load: one stray task's worth, which another program on a busy machine can cause,
- * where parts that ran long would each add to it.
+ * No task may pass that and PART_MS (HITCH_MS at least, so at most LONG_MOST_MS and PART_MS): a
+ * hitch anyone sees, and past what a part is sized to cost. The time tasks run past long (the total
+ * blocking time) may add up to BLOCKING_MS across a whole load: one stray task's worth, which
+ * another program on a busy machine can cause, where parts that ran long would each add to it.
  */
 const HITCH_MS = 100
 const BLOCKING_MS = 50
-const longFor = (edit: number) => Math.max(LONG_MS, Math.round(edit) + PART_MS)
+/** The most a task is held to past LONG_MS, however long an edit takes: past it a visitor feels a freeze. */
+const LONG_MOST_MS = 100
+const longFor = (edit: number) => Math.min(LONG_MOST_MS, Math.max(LONG_MS, Math.round(edit) + PART_MS))
+const hitchFor = (edit: number) => Math.max(HITCH_MS, longFor(edit) + PART_MS)
 const blockingOf = (tasks: { duration: number }[], edit: number) => tasks.reduce((a, t) => a + Math.max(0, t.duration - longFor(edit)), 0)
-const withinTasks = (tasks: { duration: number }[], edit: number) => tasks.every((t) => t.duration <= Math.max(HITCH_MS, 2 * longFor(edit))) && blockingOf(tasks, edit) <= BLOCKING_MS
+const withinTasks = (tasks: { duration: number }[], edit: number) => tasks.every((t) => t.duration <= hitchFor(edit)) && blockingOf(tasks, edit) <= BLOCKING_MS
 /** How long one edit to the view takes on this machine, its rows all in (rows.ts `__oneEdit`). */
 const oneEdit = (tab: Page) => tab.evaluate(() => (window as any).__oneEdit() as Promise<number>)
 /** Holds a load's tasks to the terms above, against one edit to the same view on the same machine. */
 function holdTasks(tasks: { duration: number }[], edit: number) {
 	const long = longFor(edit)
-	const hitch = Math.max(HITCH_MS, 2 * long)
+	const hitch = hitchFor(edit)
 	const said = `${tasks.map((t) => `${Math.round(t.duration)} ms`).join(', ') || 'none'}; one edit ${Math.round(edit)} ms`
 	expect(tasks.filter((t) => t.duration > hitch), `tasks past ${hitch} ms: ${said}`).toEqual([])
 	expect(blockingOf(tasks, edit), `total blocking time over ${long} ms: ${said}`).toBeLessThanOrEqual(BLOCKING_MS)

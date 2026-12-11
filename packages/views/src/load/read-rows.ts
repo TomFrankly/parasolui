@@ -22,8 +22,8 @@ export interface RowFile {
 	format?: 'ndjson' | 'json'
 }
 
-/** Rows handed on at a time: small enough that copying them to the page is a short task. */
-export const BATCH_ROWS = 2000
+/** Rows handed on at a time: small enough that copying them to the page is a short task on a slow machine too (2,000 took up to 50 ms at 12x CPU). */
+export const BATCH_ROWS = 500
 
 const isNdjson = (f: RowFile) => f.format === 'ndjson' || (!f.format && /\.(ndjson|jsonl)(\?|#|$)/i.test(f.url))
 
