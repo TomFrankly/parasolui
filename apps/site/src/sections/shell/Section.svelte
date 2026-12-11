@@ -25,7 +25,10 @@
 	} from '@parasolui/ui/desktop'
 	import { Button } from '@parasolui/ui/button'
 	import { ParasolIcon } from '@parasolui/ui/icon'
+	import { ThemeMenu } from '@parasolui/ui/theme-picker'
+	import type { Look } from '@parasolui/ui/look'
 	import { PROJECTS, TASKS, nameOf, projectOf, tasksIn, type Status, type Task, type ViewId } from './data'
+	import { ISLANDS, scopedAppearance } from './scoped.svelte'
 	type Layout = 'flush' | 'float' | 'inset' | 'islands'
 	// The kit's layouts, by the kit's names (LOOK_LEVELS.layout in @parasolui/ui/look).
 	const LOOKS: { value: Layout; label: string }[] = [
@@ -34,14 +37,24 @@
 		{ value: 'inset', label: 'Inset' },
 		{ value: 'islands', label: 'Islands' },
 	]
-	let layout = $state<Layout>('float')
 	/**
-	 * The attributes the kit's `applyLook` would put on the frame for the default look in that
-	 * layout (Islands as its preset, with no shadow), written here so the section doesn't load the
-	 * look module. `data-parasol-look` makes the frame a look root: this shell takes its look, and
-	 * the page and its other shells keep theirs.
+	 * This example's own theme and look (scoped.svelte.ts): the Theme menu at the sidebar's foot
+	 * changes them, and they go on this box and the shell's frame only, never on the page.
 	 */
-	const card = $derived(layout === 'float' || layout === 'inset')
+	const appearance = scopedAppearance()
+	const { theme, look } = appearance
+	/**
+	 * The switcher sets the look's layout, with the sidebar and shadow the kit gives that layout:
+	 * Floating and Inset put the sidebar on the window, Flush and Islands give it back its fill, and
+	 * Islands is the kit's preset, with no shadow. The rest of the look (backdrop, panels) stays.
+	 */
+	const layout = $derived(look.current.layout)
+	function setLayout(next: Layout) {
+		const was = look.current
+		const patch: Partial<Look> = next === 'islands' ? { ...ISLANDS } : { layout: next, shadow: was.shadow === 'none' && was.layout === 'islands' ? 'soft' : was.shadow }
+		if (next === 'flush' || next === 'islands') patch.sidebarTone = was.sidebarTone === 'window' ? 'theme' : was.sidebarTone
+		look.set(patch)
+	}
 
 	// The shell's own width, not the window's: the section sits in a box on a wider page.
 	let width = $state(0)
@@ -80,22 +93,29 @@
 	]
 </script>
 
-<div class="shell-section">
+<!-- The sidebar's foot: the kit's Theme menu, as the demo apps have it, with the look's Options. -->
+{#snippet sidebarFoot()}
+	<SidebarSection>
+		<ThemeMenu {theme} {look} side="right" align="end">
+			{#snippet trigger(props)}<SidebarItem {...props} icon="lucide:palette" label="Theme" data-testid="shell-theme" />{/snippet}
+		</ThemeMenu>
+	</SidebarSection>
+{/snippet}
+
+<div class="shell-section {appearance.scope?.class ?? ''}" style:color-scheme={appearance.scope?.scheme}>
 	<div class="shell-switch" data-section-controls>
-		<SegmentedControl bind:value={layout} options={LOOKS} label="Shell layout" fit={false} />
+		<SegmentedControl bind:value={() => layout, setLayout} options={LOOKS} label="Shell layout" fit={false} />
 	</div>
 	<div
 		class="shell-frame"
 		data-parasol-look=""
-		data-parasol-layout={layout === 'flush' ? undefined : layout}
-		data-parasol-sidebar={card ? 'window' : undefined}
-		data-parasol-pane-shadow={card ? 'soft' : undefined}
+		{@attach appearance.attach}
 		bind:clientWidth={width}
 		data-testid="shell-frame">
 		<DesktopShell fill="parent" embedded>
 			{#snippet sidebar()}
 				{#if width}
-					<Sidebar title="Studio" label="Projects" bind:mode bind:width={sidebarWidth} minWidth={160} maxWidth={280} flyout={false}>
+					<Sidebar title="Studio" label="Projects" bind:mode bind:width={sidebarWidth} minWidth={160} maxWidth={280} flyout={false} footer={sidebarFoot}>
 						<SidebarSection>
 							<SidebarItem icon="lucide:inbox" label="Inbox" count={unread} active={view === 'inbox'} onclick={() => pick('inbox')} />
 							<SidebarItem icon="lucide:circle-check" label="My tasks" active={view === 'mine'} onclick={() => pick('mine')} />

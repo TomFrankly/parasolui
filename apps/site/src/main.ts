@@ -4,6 +4,7 @@
  * still picture of it in the same box, so nothing moves when the live app takes over.
  */
 import { DEMOS } from './demos/registry'
+import './page/audience'
 
 const hero = document.getElementById('hero')!
 const frame = () => new Promise((done) => requestAnimationFrame(done))
@@ -124,11 +125,15 @@ new ResizeObserver(() => pillOn && slideTo(pillOn, false)).observe(tablist)
 for (const tab of tabs) new ResizeObserver(() => pillOn && slideTo(pillOn, false)).observe(tab)
 
 // The hero's install command (only in a build with the packages on npm): copies it, and says so.
-for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
+// A button with `data-copy-from` copies the text of the element with that id instead (the Agent page's prompt).
+for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy], [data-copy-from]')) {
 	let done: ReturnType<typeof setTimeout> | undefined
 	button.addEventListener('click', async () => {
+		const from = button.dataset.copyFrom
+		const text = from ? document.getElementById(from)?.textContent?.trim() : button.dataset.copy
+		if (!text) return
 		try {
-			await navigator.clipboard.writeText(button.dataset.copy!)
+			await navigator.clipboard.writeText(text)
 		} catch {
 			return
 		}
@@ -142,6 +147,63 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')
 		}, 1500)
 	})
 }
+
+/**
+ * The note's Read more and Read less: the rest of the note grows open and shrinks shut on the kit's
+ * gentle spring (its exit curve to close), or at once under reduced motion. Focus goes to the new
+ * text as it opens, and back to Read more as it closes.
+ */
+const more = document.querySelector<HTMLDetailsElement>('.lp-more')
+if (more) {
+	const summary = more.querySelector('summary')!
+	const body = more.querySelector<HTMLElement>('.lp-more-body')!
+	const less = more.querySelector<HTMLButtonElement>('.lp-less')!
+	// Holds focus as it opens, so a screen reader moves to the new text; it isn't a control.
+	body.tabIndex = -1
+	body.setAttribute('data-focus-park', '')
+	const timing = (opening: boolean) => {
+		const root = getComputedStyle(document.documentElement)
+		const ease = root.getPropertyValue(opening ? '--parasol-spring-gentle' : '--parasol-ease-exit').trim()
+		const time = root.getPropertyValue(opening ? '--parasol-spring-gentle-duration' : '--parasol-duration-slow')
+		return { duration: still.matches ? 0 : ms(time, opening ? 420 : 220), easing: ease || (opening ? 'cubic-bezier(0.2, 0, 0, 1)' : 'cubic-bezier(0.3, 0, 1, 1)') }
+	}
+	let running: Animation | undefined
+	summary.addEventListener('click', (e) => {
+		e.preventDefault()
+		if (more.open) return
+		more.open = true
+		body.focus({ preventScroll: true })
+		running?.cancel()
+		running = body.animate([{ height: '0px', opacity: 0 }, { height: `${body.scrollHeight}px`, opacity: 1 }], timing(true))
+	})
+	less.addEventListener('click', () => {
+		running?.cancel()
+		running = body.animate([{ height: `${body.offsetHeight}px`, opacity: 1 }, { height: '0px', opacity: 0 }], { ...timing(false), fill: 'forwards' })
+		running.onfinish = () => {
+			more.open = false
+			running?.cancel()
+			summary.focus({ preventScroll: true })
+		}
+	})
+}
+
+/**
+ * The Markup cell's "Try it on this page": the kit's markup mode over this very page, so a visitor
+ * can retype, restyle and note it and copy the prompt. It loads with the kit; once on,
+ * Option-Shift-M turns it off and on again. The dev server already has it (the dev menu's), so
+ * there the button only turns it on.
+ */
+let markupMounted = false
+document.getElementById('markup-try')?.addEventListener('click', async () => {
+	await start()
+	const kit = await import('@parasolui/markup')
+	if (!import.meta.env.DEV && !markupMounted) {
+		markupMounted = true
+		const { mount } = await import('svelte')
+		mount(kit.MarkupMode, { target: document.body, props: { enabled: true, app: 'Parasol UI' } })
+	}
+	kit.setMarkup(true)
+})
 
 /**
  * The Themes section's list: a listbox, one tab stop, where moving picks (as a settings list does).
@@ -239,6 +301,9 @@ function start() {
 		// Names a narrow window hides (the tabs', the full demo link's) and the copy button's, as kit tooltips.
 		const { nameTips } = await import('./page/tips')
 		nameTips(hero.parentElement!.querySelector('.lp-chrome')!, [...tabs, full])
+		// The window's Full screen button, beside "Open full demo" (page/expand.ts).
+		const { addExpandButton } = await import('./page/expand')
+		void addExpandButton('hero', hero.parentElement!)
 		const copy = document.querySelector<HTMLElement>('.lp-npm')
 		if (copy) nameTips(copy, [copy.querySelector('button')!])
 		// The dev server's menu (markup mode and the like). `import.meta.env.DEV` is false in a build, which drops it whole.
@@ -267,3 +332,24 @@ function afterFirstPaint(run: () => void) {
 	seen.observe({ type: 'paint', buffered: true })
 }
 afterFirstPaint(() => idle(() => void start()))
+
+/**
+ * The site's command bar: ⌘K on a Mac, Ctrl+K elsewhere, anywhere on the page. Its code loads on the
+ * first press (page/command-bar.ts). A key meant for a live demo stays the demo's, which opens its
+ * own palette: focus is inside one, or on the bare page right after a click in one.
+ */
+const onMac = /mac|iphone|ipad/i.test((navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform || navigator.platform)
+const demoBox = (t: EventTarget | null) => !!(t as Element | null)?.closest?.("#hero-app, .lp-media[data-mounted]:not([data-section='command'])")
+let pressed: EventTarget | null = null
+addEventListener('pointerdown', (e) => (pressed = e.target), true)
+addEventListener('keydown', (e) => {
+	const mod = onMac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey
+	if (!mod || e.altKey || e.shiftKey || (e.key.toLowerCase() !== 'k' && e.code !== 'KeyK')) return
+	const t = e.target as Element | null
+	const bare = t === document.body || t === document.documentElement
+	if (demoBox(t) || (bare && demoBox(pressed))) return
+	// Another dialog (a demo's own palette or picker, drawn at the end of the page) keeps its keys.
+	if (t?.closest?.('[role=dialog]') && !t.closest('.parasol-palette:not([data-contained])')) return
+	e.preventDefault()
+	void import('./page/command-bar').then((bar) => bar.toggleCommandBar())
+})

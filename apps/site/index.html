@@ -8,6 +8,8 @@
 		<script>
 			// The kit's dark theme is a class; set it before first paint so nothing flashes.
 			if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.classList.add('dark')
+			// The header's Human / Agent switch (page/audience.ts): `?for=agent` shows the agent's prompt from the first paint.
+			if (new URLSearchParams(location.search).get('for') === 'agent') document.documentElement.dataset.for = 'agent'
 		</script>
 		<style>
 			%THEME_COLORS%
@@ -28,6 +30,11 @@
 					</a>
 					<a class="lp-navlink" href="%DEMO_URL%">Demo</a>
 					<a class="lp-navlink" href="%DOCS_URL%">Docs</a>
+					<!-- Who the page is for: Human shows the page, Agent a prompt to paste into a coding agent (page/audience.ts). Hidden with scripts off. -->
+					<div class="lp-for" role="radiogroup" aria-label="Show the page for">
+						<button type="button" class="lp-for-opt parasol-focus-inset" role="radio" data-who="human" aria-checked="true">Human</button>
+						<button type="button" class="lp-for-opt parasol-focus-inset" role="radio" data-who="agent" aria-checked="false" tabindex="-1">Agent</button>
+					</div>
 					<!-- Opens the kit's theme picker (main.ts); hidden with scripts off, where the Themes section can't switch either. -->
 					<button type="button" class="lp-icon lp-theme-btn" id="theme-btn" aria-label="Theme" aria-haspopup="dialog" aria-expanded="false">
 						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a1 1 0 0 1 0-20a10 9 0 0 1 10 9a5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z" /><circle cx="13.5" cy="6.5" r=".5" fill="currentColor" /><circle cx="17.5" cy="10.5" r=".5" fill="currentColor" /><circle cx="6.5" cy="12.5" r=".5" fill="currentColor" /><circle cx="8.5" cy="7.5" r=".5" fill="currentColor" /></svg>
@@ -38,6 +45,84 @@
 				</header>
 			</div>
 			<main>
+				<!-- The page for a coding agent: shown in place of everything else in <main> when the header's switch is on Agent (page.css). -->
+				<section class="lp-agent" aria-labelledby="agent-title">
+					<div class="lp-agent-card">
+						<div class="lp-agent-head">
+							<div>
+								<h1 id="agent-title">Start a project with Parasol UI</h1>
+								<p>Paste this into your coding agent, then add what your app should do.</p>
+							</div>
+							<button type="button" class="lp-btn lp-btn-primary lp-agent-copy parasol-focus" data-copy-from="agent-prompt">
+								<span class="lp-agent-copy-icon" aria-hidden="true"><svg class="lp-i" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" /><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2" /></svg><svg class="lp-i lp-copied" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg></span>
+								Copy prompt
+							</button>
+							<span class="lp-sr" role="status"></span>
+						</div>
+						<pre class="lp-agent-prompt" id="agent-prompt">
+Build a new Svelte 5 app on Parasol UI, a kit for desktop-style web apps: themes and design tokens, components on Bits UI and shadcn-svelte, a desktop shell, data views, a block editor and a ⌘K command palette. Repo: %REPO_URL%. Docs: %DOCS_URL%. Paths below are in that repo.
+
+The app: [say what it's for, what it stores and the main screens]
+
+1. Set up
+<!-- if:unpublished -->
+The packages aren't on npm. Clone or fork the repo and build the app inside it, as a folder in apps/:
+
+  git clone %REPO_URL%
+  cd parasolui
+  npm ci            # Node 24 (.nvmrc)
+
+Make apps/my-app/ with Vite, Svelte 5 and TypeScript. In its package.json, list the packages it uses as "@parasolui/ui": "*" (and @parasolui/views, @parasolui/editor, @parasolui/tokens as needed); the workspace links the copies in packages/. Run npm install once to add the app to package-lock.json, then npm ci from then on. apps/bench is a small, complete app on the kit: copy its setup (vite.config.ts, src/app.css, src/app-icons.ts, src/App.svelte) rather than guessing.
+<!-- end:unpublished -->
+<!-- if:published -->
+  npm i @parasolui/ui @parasolui/views @parasolui/editor
+
+Leave out views or editor if the app has no collections or rich text. apps/bench in the repo is a small, complete app on the kit: copy its setup (vite.config.ts, src/app.css, src/app-icons.ts, src/App.svelte) rather than guessing.
+<!-- end:published -->
+
+2. Wire in the kit
+vite.config.ts:
+
+  import { parasol } from '@parasolui/ui/vite'
+  plugins: [svelte(), tailwindcss(), parasol({ icons: 'src/app-icons.ts', theme: { key: 'my-app:theme' } })]
+
+`icons` is the app's icon module, which registers its icons with Iconify. `theme` puts the saved theme on the page before the first paint.
+
+src/app.css:
+
+  @import 'tailwindcss' source('.');
+  @import '@parasolui/ui/styles/parasol.css';
+  @import '@parasolui/views/styles/views.css';   /* with data views; it brings the editor's styles */
+
+Every color, size and space comes from the kit's tokens and text roles (docs/design-tokens.md). No hex values, no raw grays.
+
+3. Lay out the window
+One DesktopShell per app (@parasolui/ui/desktop): a Sidebar for navigation, the main area, a DockPane for each pane that resizes and hides, and the overlay snippet for the command palette. On a phone (viewport.size === 'phone', from @parasolui/ui/viewport) the sidebar is a SidebarDrawer.
+
+4. Use the kit's parts
+Read packages/ui/COMPONENTS.md before writing any component. It lists every export, its import path and what it's for. If a row fits, use that part instead of building one.
+- Collections of records: ViewHost from @parasolui/views over a MemorySource or your own source, with persistedViews for saved views. Table, board, list, gallery and calendar come with filters, sorts, groups, undo and a page for each row. Start from the quick start in packages/views/README.md.
+- Rich text: PageEditor from @parasolui/editor.
+- Commands: describe every action once in an ActionRegistry (@parasolui/ui/actions): id, label, shortcut, when it's enabled. CommandPalette (⌘K) and ShortcutSheet (?) read from it, so every action is in both.
+- Themes: createTheme({ key }) from @parasolui/ui/theme, with the same key as the Vite plugin, and ThemeMenu from @parasolui/ui/theme-picker in the Sidebar's footer.
+
+5. Follow the design rules
+docs/design-rules.md lists them, numbered. Read the ones that touch what you build: the kit Button and Tooltip (never a native title), one focus ring, switchers that never wrap their toolbar, no color literals, nothing shown on hover only, US spelling, and the names other apps use for controls.
+
+6. Check your work
+Before you call a change done, run the checks and fix what they report:
+
+<!-- if:unpublished -->
+  node packages/checks/bin/parasol-check.mjs --changed
+<!-- end:unpublished -->
+<!-- if:published -->
+  npx -p @parasolui/checks parasol-check --changed
+<!-- end:published -->
+  npx svelte-check
+
+`parasol-check explain &lt;lint&gt;` gives a finding's rule and fix. Fix the code; don't turn a lint off. Then run the app and use it: every screen, ⌘K, the keyboard alone, a phone-width window, and a light and a dark theme.</pre>
+					</div>
+				</section>
 				<section class="lp-hero">
 					<h1 elementtiming="headline">Build data-driven apps fast, cheap, and slop-free.</h1>
 					<p class="lp-sub">Parasol UI is an open-source kit of tools for apps that need tables, board views, rich text editors, and more.</p>
@@ -97,9 +182,13 @@
 							<p>Parasol UI is all of that stuff. It’s a well-crafted set of components for quickly building polished apps—task managers, CRMs, help desks, wikis, note-taking tools.</p>
 							<details class="lp-more">
 								<summary class="parasol-focus"><span>Read more</span><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary>
-								<p>Think of it as a level above libraries like shadcn and ProseMirror.</p>
-								<p>If I’ve done my job well, your next app’s UI should be “so easy, even Haiku could do it.” Seriously, give your next app prompt to a tiny model like Haiku 5.5 and see how far Parasol UI gets you.</p>
-								<p>Under the hood, Parasol UI builds upon Svelte 5, Bits UI, shadcn-svelte, ProseMirror, and Tailwind CSS.</p>
+								<!-- main.ts opens and closes this with an eased height; without scripts it opens at once and stays open. -->
+								<div class="lp-more-body">
+									<p>Think of it as a level above libraries like shadcn and ProseMirror.</p>
+									<p>If I’ve done my job well, your next app’s UI should be “so easy, even Haiku could do it.” Seriously, give your next app prompt to a tiny model like Haiku 5.5 and see how far Parasol UI gets you.</p>
+									<p>Under the hood, Parasol UI builds upon Svelte 5, Bits UI, shadcn-svelte, ProseMirror, and Tailwind CSS.</p>
+									<button type="button" class="lp-less parasol-focus"><span>Read less</span><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 15-6-6-6 6" /></svg></button>
+								</div>
 							</details>
 						</div>
 					</div>
@@ -126,7 +215,14 @@
 					</div>
 				</section>
 				<section class="lp-sec" id="command" aria-labelledby="command-title">
-					<h2 id="command-title">That ⌘K bar everyone loves.</h2>
+					<!-- The shortcut as key caps; screen readers get its name instead. ⌘K until the script below sees a computer that isn't a Mac. -->
+					<h2 id="command-title">That <span class="lp-sr" id="command-keys-name">Command K</span><span class="lp-h-keys" id="command-keys" aria-hidden="true"><kbd>⌘</kbd><kbd>K</kbd></span> bar everyone loves.</h2>
+					<script>
+						if (!/mac|iphone|ipad/i.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform)) {
+							document.getElementById('command-keys-name').textContent = 'Control K'
+							document.querySelector('#command-keys kbd').textContent = 'Ctrl'
+						}
+					</script>
 					<p class="lp-lede">A good, modern app can be driven entirely from the keyboard. Parasol UI’s command bar module will make your app good and modern, and you can use its Action Registry system to ensure each app action shows up.</p>
 					<div class="lp-media" data-section="command">
 						<p class="lp-ph">Command bar: a live example, loaded as you scroll to it.</p>
@@ -210,6 +306,8 @@
 									<span class="lp-mk-grip"><svg class="lp-i" viewBox="0 0 24 24"><circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/></svg></span><span class="lp-mk-tool"><svg class="lp-i" viewBox="0 0 24 24"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg></span><span class="lp-mk-tool"><svg class="lp-i" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/><path d="m16 16-1.9-1.9"/></svg></span><span class="lp-mk-tool"><svg class="lp-i" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><span class="lp-mk-tool"><svg class="lp-i" viewBox="0 0 24 24"><path d="M15.5 3H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z"/><path d="M15 3v4a2 2 0 0 0 2 2h4"/></svg></span><span class="lp-mk-tool" data-on><svg class="lp-i" viewBox="0 0 24 24"><path d="m14.622 17.897-10.68-2.913"/><path d="M18.376 2.622a1 1 0 1 1 3.002 3.002L17.36 9.643a.5.5 0 0 0 0 .707l.944.944a2.41 2.41 0 0 1 0 3.408l-.944.944a.5.5 0 0 1-.707 0L8.354 7.348a.5.5 0 0 1 0-.707l.944-.944a2.41 2.41 0 0 1 3.408 0l.944.944a.5.5 0 0 0 .707 0z"/><path d="M9 8c-1.804 2.71-3.97 3.46-6.583 3.948a.507.507 0 0 0-.302.819l7.32 8.883a1 1 0 0 0 1.185.204C12.735 20.405 16 16.792 16 15"/></svg></span>
 									<span class="lp-mk-sep"></span><span class="lp-mk-count"><svg class="lp-i" viewBox="0 0 24 24"><path d="M3 12h.01M3 18h.01M3 6h.01M8 12h13M8 18h13M8 6h13"/></svg>2</span><span class="lp-mk-copybtn"><svg class="lp-i" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M16 4h2a2 2 0 0 1 2 2v4M21 14H11"/><path d="m15 10-4 4 4 4"/></svg><span class="lp-mk-label">Copy Prompt</span></span><span class="lp-mk-tool"><svg class="lp-i" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></span>
 								</div>
+								<!-- main.ts turns the kit's markup mode on over this page; without scripts there's nothing to turn on, so it hides (page.css). -->
+								<button type="button" class="lp-btn lp-mk-try parasol-focus" id="markup-try">Try it on this page</button>
 							</div>
 							<div class="lp-mk-art" aria-hidden="true">
 								<div class="lp-mk-app">

@@ -8,19 +8,26 @@ The landing page's live example of the kit's app shell. A switcher at the top of
   own `<main>`.
 - A `Sidebar` ("Studio"): Inbox and My tasks, then a Projects section with a hue dot and an open
   count per project. Drag its edge to resize it (160 to 280px); its button collapses it to the icon
-  rail, where each row's label is its tooltip.
+  rail, where each row's label is its tooltip. At its foot, the kit's Theme menu (`ThemeMenu` with
+  a `SidebarItem` trigger, as the demo apps have it), with its Look page (presets, backdrop,
+  panels, edges, grain).
 - The main area: a `ListHeader` and a `ListPane` of the picked view's tasks (arrow keys, the
   selection follows), with a button that hides and shows the details.
 - A `DockPane` at the end with the selected task: `PageHeader`, `DetailFields` (Status as a
   `StatusBadge`, Project, Owner, Due) and a short note. Resizable, and it shuts by itself when the
   shell is too narrow for it (`collapse`).
 
-The look goes on the shell's own frame as the kit's look attributes (`data-parasol-look`,
-`data-parasol-layout`, and for Floating and Inset `data-parasol-sidebar="window"` and
-`data-parasol-pane-shadow="soft"`, what `applyLook` sets there), which makes the frame a look root:
-this shell takes it, and the page and its other shells keep theirs. Floating and Inset are the kit's default look in that layout,
-Islands is the kit's Islands preset. Switching looks is a clean cut: only margins, corners and
-fills inside the shell change, never the box's size.
+The example has its own theme and look (`scoped.svelte.ts`): the kit's `ThemeState` and
+`LookState` with `apply` aimed at the example instead of `<html>`, kept in memory only. The theme
+follows the page's until one is picked here, then goes on the section's box as the class the
+kit's theme cards scope a theme with (`ui-lab-<id>`, or `light-mode`). The look goes on the
+shell's frame with `applyLook`, which makes the frame a look root: this shell takes it, and the
+page and its other shells keep theirs. A pick in the Theme menu changes only this example.
+
+The switcher sets the look's layout with the sidebar and shadow the kit gives it: Floating and
+Inset put the sidebar on the window, Islands is the kit's Islands preset; the rest of the look
+stays. Switching looks is a clean cut: only margins, corners and fills inside the shell change,
+never the box's size.
 
 ## Size
 
@@ -33,12 +40,21 @@ Dev harness: `dev.html` (`?theme=dark`, or any kit theme's id), at
 
 ## Cost
 
-About 11 KB of source (4 KB gzipped) of its own: the component and the sample data. It writes the
-look's attributes itself rather than load `@parasolui/ui/look`. Everything else is
+About 16 KB of source of its own: the component, the scoped theme and look, and the sample data.
+It loads `@parasolui/ui/look` (for the look state and the Theme menu's Look page) and
+`@parasolui/ui/theme-picker`, whose picker code loads only once the page is idle or the menu is
+reached for. Everything else is
 `@parasolui/ui/desktop` parts the hero demos already load (DesktopShell, Sidebar, ListPane, DockPane, DetailFields, PageHeader, StatusBadge,
 SegmentedControl) and the kit's Button and icons. No editor, no data views.
 
 ## Kit gaps
 
-None open. The layouts used to apply only from `<html>`, and the sidebar's slide moved the whole
+- `createTheme` and `createLook` always paint `<html>` and always save under a key: there is no
+  option to aim them at an element or keep them in memory, so `scoped.svelte.ts` subclasses them.
+  A `root` option (an element) and a memory-only mode would let it use them as they come.
+- A theme scoped to an element (`ui-lab-<id>`) doesn't reach Tailwind's `dark:` variants, which
+  read `.dark` on an ancestor: a light example on a dark page still matches them. The kit's own
+  parts mostly use tokens, so little shows.
+
+Fixed: the layouts used to apply only from `<html>`, and the sidebar's slide moved the whole
 card in card layouts (its edge crossed a docked pane); both are fixed in the kit.

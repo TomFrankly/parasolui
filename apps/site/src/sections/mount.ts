@@ -11,6 +11,7 @@
 import { mount } from 'svelte'
 import { PHONE, SECTION_DEMOS } from '../page/demos'
 import { SECTIONS, type SectionId } from './registry'
+import type { ExpandId } from '../page/expand'
 
 const phone = matchMedia(PHONE)
 
@@ -20,6 +21,7 @@ const SHEETS: Partial<Record<SectionId, string>> = { icons: 'Icon picker', formu
 /**
  * The box's state, for the first-load test: `data-loading` once its code is asked for (with a
  * `section:<id>` performance mark), then `data-mounted`, or `data-missing` if it has no section yet.
+ * Once per box: see loadSection.
  */
 async function load(box: HTMLElement) {
 	const id = box.dataset.section as SectionId
@@ -37,10 +39,22 @@ async function load(box: HTMLElement) {
 		box.setAttribute('data-mounted', '')
 		box.append(bar(box, id))
 		freeze(box, phone.matches)
+		// Its Full screen button, for the examples that have one.
+		void import('../page/expand').then(({ EXPANDABLE, addExpandButton }) => {
+			if (EXPANDABLE.some((e) => e.id === id)) void addExpandButton(id as ExpandId, box)
+		})
 	} catch (error) {
 		box.setAttribute('data-missing', '')
 		console.error(`The ${id} section didn't load`, error)
 	}
+}
+
+const loads = new WeakMap<HTMLElement, Promise<void>>()
+/** Loads the section into its box now (once), wherever the page is: the full-screen examples (page/expand.ts) ask before the box is near. */
+export function loadSection(box: HTMLElement): Promise<void> {
+	let done = loads.get(box)
+	if (!done) loads.set(box, (done = load(box)))
+	return done
 }
 
 /** The bar a phone shows over the bottom of a still section: its full demo, or a sheet to try it in. */
@@ -93,7 +107,7 @@ async function trySheet(button: HTMLElement, id: SectionId, title: string) {
  * the accessibility tree, and not hit by a finger, so a swipe over it scrolls the page. The box says
  * what's in it instead, from the section's own heading and lede.
  */
-function freeze(box: HTMLElement, on: boolean) {
+export function freeze(box: HTMLElement, on: boolean) {
 	const view = box.querySelector<HTMLElement>(':scope > .lp-view')
 	if (!view) return
 	const controls = [...view.querySelectorAll<HTMLElement>('[data-section-controls]')]
@@ -118,7 +132,7 @@ export function mountSections() {
 			for (const entry of entries) {
 				if (!entry.isIntersecting) continue
 				seen.unobserve(entry.target)
-				void load(entry.target as HTMLElement)
+				void loadSection(entry.target as HTMLElement)
 			}
 		},
 		// css-size-in-js-ok: how far ahead to start loading, an observer setting, not a size on the page.
@@ -128,6 +142,6 @@ export function mountSections() {
 	for (const box of boxes) seen.observe(box)
 	// A window that turns into a phone's (or back) freezes the sections already in, or thaws them.
 	phone.addEventListener('change', () => {
-		for (const box of boxes) if (box.hasAttribute('data-mounted')) freeze(box, phone.matches)
+		for (const box of boxes) if (box.hasAttribute('data-mounted') && !box.hasAttribute('data-expanded')) freeze(box, phone.matches)
 	})
 }

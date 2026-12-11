@@ -85,6 +85,39 @@
 
 	// Style tool: the part being restyled, what it looked like before, and what it has now.
 	let styling = $state<Styling | null>(null);
+	/**
+	 * A value in markup's panels is being dragged (a number scrubbed, a color picked on its pad): the
+	 * ring and pins over the page fade out until the pointer lets go, so the part shows as it really
+	 * looks while it changes (a radius, a fill).
+	 */
+	let scrubbing = $state(false);
+	$effect(() => {
+		if (!styling) return;
+		let press: { x: number; y: number; id: number } | null = null;
+		const down = (e: PointerEvent) => {
+			if (e.button === 0 && e.target instanceof Node && host.contains(e.target)) press = { x: e.clientX, y: e.clientY, id: e.pointerId };
+		};
+		const move = (e: PointerEvent) => {
+			if (press && e.pointerId === press.id && !scrubbing && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 3) scrubbing = true;
+		};
+		const up = (e: PointerEvent) => {
+			if (!press || e.pointerId !== press.id) return;
+			press = null;
+			scrubbing = false;
+		};
+		const opts = { capture: true, passive: true };
+		addEventListener('pointerdown', down, opts);
+		addEventListener('pointermove', move, opts);
+		addEventListener('pointerup', up, opts);
+		addEventListener('pointercancel', up, opts);
+		return () => {
+			removeEventListener('pointerdown', down, opts);
+			removeEventListener('pointermove', move, opts);
+			removeEventListener('pointerup', up, opts);
+			removeEventListener('pointercancel', up, opts);
+			scrubbing = false;
+		};
+	});
 	/** Where the styled part was when its panel opened (or the page last moved): the panel stays put while the part grows. */
 	let styleAnchor = $state<Box | null>(null);
 	let stylePanelH = $state(0);
@@ -1252,6 +1285,7 @@
 			type="button"
 			class="parasol-markup-pin text-caption fixed z-[2147483002] flex size-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full font-semibold tabular-nums shadow-md"
 			class:note={p.m.kind === 'note'}
+			class:scrubbing
 			style="left: {Math.max(10, p.at.x)}px; top: {Math.max(10, p.at.y)}px"
 			{@attach shellTooltip(p.m.kind === 'note' ? p.m.note : summary(p.m))}
 			aria-label="Mark {p.n}: {markKind(p.m)}"
@@ -1350,7 +1384,7 @@
 {#if styling}
 	{@const box = (void tickN, boxOf(styling.el.getBoundingClientRect()))}
 	{@const width = Math.min(PANEL_W, vw - 2 * EDGE)}
-	<div class="parasol-markup-hover selected pointer-events-none fixed z-[2147483000] rounded-sm" style="left: {box.left - 2}px; top: {box.top - 2}px; width: {box.width + 4}px; height: {box.height + 4}px"></div>
+	<div class="parasol-markup-hover selected pointer-events-none fixed z-[2147483000] rounded-sm" class:scrubbing style="left: {box.left - 2}px; top: {box.top - 2}px; width: {box.width + 4}px; height: {box.height + 4}px"></div>
 	<StylePanel
 		{host}
 		{styling}
@@ -1568,6 +1602,14 @@
 	.parasol-markup-hover.selected {
 		background: color-mix(in oklab, var(--ring) 10%, transparent);
 		box-shadow: 0 0 0 2px var(--ring);
+	}
+	.parasol-markup-hover.selected,
+	.parasol-markup-pin {
+		transition: opacity var(--parasol-duration-fast) var(--parasol-ease-standard);
+	}
+	.parasol-markup-hover.scrubbing,
+	.parasol-markup-pin.scrubbing {
+		opacity: 0;
 	}
 	.parasol-markup-panel {
 		box-shadow: var(--parasol-shadow-part-tools-list);

@@ -1,24 +1,22 @@
 <!--
-  What the Command bar section's palette floats over: a notes app drawn in a few shapes (a sidebar
-  of folders, a page of lines, a headings panel), in the theme's own surfaces, never a picture of
-  one. It follows the panels the palette's View commands toggle, and Focus Mode hides everything
-  but the page. Decoration only: hidden from assistive tech and not focusable.
+  The Command bar section's calm background: a notes app drawn in a few shapes (a sidebar of
+  folders, a page of lines, a headings panel), in the theme's own surfaces, never a picture of one.
+  A narrow box shows the page alone. Decoration only: hidden from assistive tech and not focusable.
 -->
 <script lang="ts">
-	import { FOLDERS } from './data'
-
-	let { sidebar, headings, focus, narrow }: { sidebar: boolean; headings: boolean; focus: boolean; narrow: boolean } = $props()
+	let { narrow }: { narrow: boolean } = $props()
+	const FOLDERS = ['Inbox', 'Ideas', 'Journal', 'Recipes', 'Travel', 'Work']
 	const LINES = [92, 84, 96, 60, 0, 88, 94, 70, 0, 90, 82, 52]
 </script>
 
 <div class="cmd-app" aria-hidden="true" inert>
-	{#if sidebar && !focus && !narrow}
+	{#if !narrow}
 		<div class="cmd-app-side w-52">
 			<div class="cmd-app-bar" style:width="45%"></div>
-			{#each FOLDERS as f, i (f.id)}
+			{#each FOLDERS as name, i (name)}
 				<div class="cmd-app-folder" data-on={i === 4 || undefined}>
 					<span class="cmd-app-dot"></span>
-					<span class="cmd-app-word">{f.name}</span>
+					<span class="cmd-app-word">{name}</span>
 				</div>
 			{/each}
 		</div>
@@ -29,7 +27,7 @@
 			{#if w}<div class="cmd-app-line" style:width="{w}%"></div>{:else}<div class="cmd-app-gap"></div>{/if}
 		{/each}
 	</div>
-	{#if headings && !focus && !narrow}
+	{#if !narrow}
 		<div class="cmd-app-heads w-44">
 			{#each [70, 55, 62, 48] as w, i (i)}<div class="cmd-app-bar" style:width="{w}%"></div>{/each}
 		</div>
