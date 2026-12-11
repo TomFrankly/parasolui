@@ -35,7 +35,7 @@
 
   - The open row in the address: `address="#/pokedex"` keeps it there both ways (`#/pokedex/25`),
     and what the view shows on the end of it (`#/pokedex/25?sort=-hp&group=type`: sorts, group,
-    filter, search; ./core/view-query), so a link or a reload shows the same rows. The ⋯ menu then
+    filter, search; ./core/view-query), so a link or a reload shows the same rows. The view's menu then
     offers Copy link to view.
     with Back and Forward; `history` says push or replace (RowAddress, ./address.svelte.ts), or
     'none' for a host that isn't the one on screen (a background tab, a split's other half). The
@@ -170,6 +170,14 @@
       {#snippet header()}<KpiRow items={totals} />{/snippet}
     </ViewHost>
 
+  - The toolbar's ⋯ menu holds only what the app turns on, and isn't drawn when that's nothing:
+    `exportCSV` (Export as CSV; never on a paged source), `importCSV` (Import CSV…, while the
+    source can add and edit rows) and `moreMenu`, the app's own items under them. On a phone with
+    an editable source, Undo and Redo lead it (there's no ⌘Z). Hidden rows are shown or unhidden
+    from the eye button's menu; Copy link to view is in the view's menu.
+
+      <ViewHost {source} {view} exportCSV moreMenu={(v) => [{ id: 'sync', label: 'Sync now', icon: 'lucide:refresh-cw', keys: '⌘R', run: sync }]} />
+
   - The app's own row actions: `menu` adds items to the row menu (right-click, ⌘/, the table's
     grip, the bulk bar's …), above Delete, as DropdownMenu items for the rows it gets. `rename(id)`
     starts the view's in-place rename from an app command, as F2 does.
@@ -292,6 +300,7 @@
 	import { hasRow } from './core/model'
 	import { openIn, peekShows, type ViewConfig } from './core/view'
 	import { ViewModel, type CardCover, type FieldMenuItem, type FormulaEditorFor, type OpenAs, type RowMenuFor, type ScopeChip, type ViewSelection } from './view-model.svelte'
+	import type { ViewMenuItem } from './toolbar/more-items'
 	import { isPaged } from './sources/paged.svelte'
 	import { orderAt } from './core/model'
 	import { RowAddress, type AddressHistory } from './address.svelte'
@@ -366,6 +375,9 @@
 		onmenu,
 		menu,
 		fieldMenu,
+		exportCSV = false,
+		importCSV = false,
+		moreMenu,
 		formulaEditor,
 		cardCover,
 		onopen,
@@ -473,7 +485,7 @@
 		onnew?: () => void
 		/** New's label ('New'; "New link"): its word while the toolbar has room, its tooltip once it's an icon. */
 		newLabel?: string
-		/** The toolbar's form. `full` (the default): the views' tabs, Filter and Sort buttons, Settings (Layout, Properties, Group) and ⋯. `compact`, for one fixed view in an app that lists its views elsewhere: only `lead`, search and Settings (which holds those panels and counts the rules and sorts), then `end` and New. */
+		/** The toolbar's form. `full` (the default): the views' tabs, Filter and Sort buttons, Settings (Layout, Properties, Group) and ⋯. `compact`, for one fixed view in an app that lists its views elsewhere: only `lead`, search and Settings (which holds those panels and counts the rules and sorts), then ⋯, `end` and New. */
 		toolbar?: 'full' | 'compact'
 		/** Opens the app's sidebar drawer: shown as the kit's MenuButton at the toolbar's start on a phone. */
 		onmenu?: () => void
@@ -483,6 +495,12 @@
 		cardCover?: Snippet<[CardCover]>
 		/** The app's own items in a property's header menu (a table column's), under Parasol UI's: what to list for the field it gets. */
 		fieldMenu?: (field: Field) => FieldMenuItem[]
+		/** Export as CSV in the toolbar's ⋯ menu (never on a paged source). Off unless the app turns it on. */
+		exportCSV?: boolean
+		/** Import CSV… in the toolbar's ⋯ menu, while the source can add and edit rows. Off unless the app turns it on. */
+		importCSV?: boolean
+		/** The app's own items in the toolbar's ⋯ menu, under Export and Import. The ⋯ button is drawn only when the menu has something in it. */
+		moreMenu?: (view: ViewConfig) => ViewMenuItem[]
 		/**
 		 * The app's formula editor, drawn in place of the kit's `{Field name}` dialog when a
 		 * property's "Edit formula…" is chosen (@parasolui/formula/views has one). It gets the field and
@@ -570,6 +588,9 @@
 	})
 	$effect(() => {
 		vm.fieldMenu = fieldMenu ?? null
+	})
+	$effect(() => {
+		vm.more = { exportCSV, importCSV, menu: moreMenu ?? null }
 	})
 	$effect(() => {
 		vm.formulaEditor = formulaEditor ?? null
@@ -885,7 +906,7 @@
 			if (route.here) route.query = q
 		})
 	})
-	// Copy link (the toolbar's ⋯): the view's address with what it shows, without the open row.
+	// Copy link to view (the view's menu): the view's address with what it shows, without the open row.
 	$effect(() => {
 		const r = route
 		vm.linkOf = r ? () => `${location.origin}${location.pathname}${location.search}${r.hrefOf(null)}${r.query ? `?${r.query}` : ''}` : null

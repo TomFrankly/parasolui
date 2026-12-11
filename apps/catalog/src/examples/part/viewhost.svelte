@@ -205,7 +205,7 @@
 
 	<h3 class="text-title font-medium">The app's own card cover</h3>
 	<div class="border-border h-[22rem] overflow-hidden rounded-lg border" data-testid="example-card-cover">
-		<ViewHost source={files} view={fileView} paneId="example-files" onnew={() => files.addRow()} newLabel="New file">
+		<ViewHost source={files} view={fileView} paneId="example-files" onnew={() => files.addRow()} newLabel="New file" exportCSV moreMenu={() => [{ id: 'download-all', label: 'Download all files', icon: 'lucide:folder-down', run: () => announce('Download would save every file') }]}>
 			{#snippet header()}<p class="files-head" data-testid="files-head">{files.rows.length} files · {files.rows.filter((r) => files.cell(r, 'type').value === 'PDF').length} PDF</p>{/snippet}
 			{#snippet end()}<Button size="sm" variant="secondary" onclick={() => announce('Upload would open the file picker')} data-testid="files-upload"><ParasolIcon name="lucide:upload" />Upload</Button>{/snippet}
 			{#snippet cardCover(c)}
@@ -213,15 +213,15 @@
 			{/snippet}
 		</ViewHost>
 	</div>
-	<p class="text-label text-muted-foreground">`cardCover` draws in a card's cover box in place of the image: here a tile for a PDF; in a media library, a video's or a sound's player. It gets the card's own image (`c.picture`, lazy and holding its width and height) to draw for the rest. Above the view, `header` holds the app's own summary; at the toolbar's end, `end` holds its Upload and `onnew` draws the New button (`newLabel`), which turns into an icon when the toolbar is narrow.</p>
+	<p class="text-label text-muted-foreground">`cardCover` draws in a card's cover box in place of the image: here a tile for a PDF; in a media library, a video's or a sound's player. It gets the card's own image (`c.picture`, lazy and holding its width and height) to draw for the rest. Above the view, `header` holds the app's own summary; at the toolbar's end, `end` holds its Upload and `onnew` draws the New button (`newLabel`), which turns into an icon when the toolbar is narrow. The ⋯ menu holds only what the app turns on: `exportCSV` adds Export as CSV and `moreMenu` the app's Download all files. With neither, as in the views above, there's no ⋯ button.</p>
 
 	<h3 class="text-title font-medium">Compact toolbar</h3>
 	<div class="border-border h-[18rem] max-w-md overflow-hidden rounded-lg border" data-testid="example-compact">
-		<ViewHost source={files} view={inboxView} paneId="example-compact" toolbar="compact">
+		<ViewHost source={files} view={inboxView} paneId="example-compact" toolbar="compact" exportCSV>
 			{#snippet lead()}<span class="compact-name">Files <span class="text-muted-foreground tabular-nums">{files.rows.length}</span></span>{/snippet}
 		</ViewHost>
 	</div>
-	<p class="text-label text-muted-foreground">`toolbar="compact"`, for one fixed view whose app lists its views in a sidebar: the view's name (`lead`), then search and Settings only. Properties, Filter, Sort and Group are in Settings, whose button counts the rules and sorts.</p>
+	<p class="text-label text-muted-foreground">`toolbar="compact"`, for one fixed view whose app lists its views in a sidebar: the view's name (`lead`), then search, Settings and ⋯ (here with Export as CSV, from `exportCSV`). Properties, Filter, Sort and Group are in Settings, whose button counts the rules and sorts.</p>
 
 	<h3 class="text-title font-medium">A narrow pane</h3>
 	<div class="border-border h-[22rem] w-[300px] max-w-full overflow-hidden rounded-lg border" data-testid="example-narrow">
