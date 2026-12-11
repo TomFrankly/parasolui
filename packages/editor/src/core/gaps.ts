@@ -78,6 +78,17 @@ function drawInside(root: Element): boolean {
 	return changed;
 }
 
+/**
+ * Gives a page's blocks drawn without the editor (an app's own `.pm-doc` markup, saved HTML) the
+ * gap classes the editor would: without them, the text under a heading and a run of list rows take
+ * the plain gap between blocks. `root` is the `.pm-doc` box (or a fragment of its blocks). Draw
+ * again after changing its blocks.
+ */
+export function drawGaps(root: Element | DocumentFragment): void {
+	for (const el of root.children) drawGap(el);
+	for (const name of GAP_PARENTS) for (const box of root.querySelectorAll(`.${name}`)) for (const el of box.children) drawGap(el);
+}
+
 /** The view's DOM observer is internal to ProseMirror; unpaused, it reads a class change on a block as an edit and draws the block again. */
 type Observer = { stop(): void; start(): void };
 

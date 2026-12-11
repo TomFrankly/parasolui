@@ -208,6 +208,7 @@ Anything else in the package is private and can move.
 - `docFrom`
 - `docHeadings`
 - `docJSON`
+- `drawGaps`
 - `dropAt`
 - `duplicateBlocks`
 - `editorIn`
