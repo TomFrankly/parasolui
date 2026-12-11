@@ -16,7 +16,8 @@
 	import { layoutOf } from './layouts'
 	import Toolbar from './toolbar/Toolbar.svelte'
 	import StatusBar from './StatusBar.svelte'
-	import ViewSettings from './toolbar/ViewSettings.svelte'
+	import SettingsWait from './toolbar/SettingsWait.svelte'
+	import { toolbarPanels } from './host-later'
 
 	let {
 		vm,
@@ -64,7 +65,7 @@
 		</div>
 		<StatusBar {vm} />
 	</div>
-	{#if vm.settings && settingsDocked}<ViewSettings {vm} {views} />{/if}
+	{#if vm.settings && settingsDocked}{#if toolbarPanels.current}<toolbarPanels.current.ViewSettings {vm} {views} />{:else}<SettingsWait />{/if}{/if}
 </div>
 
 <style>

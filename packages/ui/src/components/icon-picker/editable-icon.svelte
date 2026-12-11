@@ -16,7 +16,10 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte'
 	import * as Popover from '../popover'
-	import IconPicker from './icon-picker.svelte'
+	import { untrack } from 'svelte'
+	import { picker } from './picker-code.svelte'
+	import BrowserWait from '../source-browser/browser-wait.svelte'
+	import { handOver } from '../source-browser/hand-over'
 	import Icon from './icon.svelte'
 	import { shellTooltip } from '../../desktop/shellTooltip.svelte'
 	import { iconOf, sameIcon, type IconLike, type IconValue } from '../../icon-value/value'
@@ -61,8 +64,19 @@
 	} = $props()
 
 	const icon = $derived(iconOf(value))
+	const Picker = $derived(picker.current)
+	// Opened from code (Add icon) before it was pointed at: fetched now; the popover has its size already.
+	$effect(() => {
+		if (open) picker.preload()
+	})
 	let button = $state<HTMLElement | null>(null)
-
+	let content = $state<HTMLElement | null>(null)
+	/** Typed in the placeholder before the picker arrived: handed to the picker's own search. */
+	let typed = $state('')
+	$effect(() => {
+		if (!open) typed = ''
+		else if (Picker) untrack((): void => void handOver(content, typed).then(() => (typed = '')))
+	})
 	function pick(next: IconValue) {
 		// The same icon again is Colour recolouring it: the picker stays open for another try.
 		const recolour = sameIcon(next, icon)
@@ -84,7 +98,14 @@
 		}
 		const kinds = ['click', 'pointerdown', 'mousedown', 'dblclick', 'keydown'] as const
 		for (const k of kinds) node.addEventListener(k, stop)
-		return () => kinds.forEach((k) => node.removeEventListener(k, stop))
+		// The picker's code is fetched as the pointer or focus comes to the icon, so it opens at once.
+		node.addEventListener('pointerenter', picker.preload, { once: true })
+		node.addEventListener('focus', picker.preload, { once: true })
+		return () => {
+			kinds.forEach((k) => node.removeEventListener(k, stop))
+			node.removeEventListener('pointerenter', picker.preload)
+			node.removeEventListener('focus', picker.preload)
+		}
 	}
 </script>
 
@@ -110,8 +131,9 @@
 			class="h-[min(26rem,70vh)] w-[min(24rem,calc(100vw-1rem))] p-0"
 			trapFocus={false}
 			aria-label="Change the {label.toLowerCase()}"
+			bind:ref={content}
 			data-testid="{testid}-picker">
-			<IconPicker {sources} value={icon} {label} onpick={pick} onremove={remove} {onupload} />
+			{#if Picker}<Picker {sources} value={icon} {label} onpick={pick} onremove={remove} {onupload} />{:else}<BrowserWait code={picker} bind:typed {label} data-testid="{testid}-picker-wait" />{/if}
 		</Popover.Content>
 	</Popover.Root>
 {:else}

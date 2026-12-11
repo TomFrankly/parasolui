@@ -15,9 +15,9 @@
 	import { lazy } from './lazy.svelte'
 
 	/** The rich text field (a small ProseMirror) loads the first time a rich text value is typed into. */
-	export const richField = lazy(() => import('./RichField.svelte').then((m) => m.default), 'The rich text field')
+	export const richField = lazy(() => import('./RichField.svelte'), 'The rich text field', { pick: (m) => m.default })
 	/** The kit's date panel (its month grid and the typed date's reader) loads the first time a date is edited. */
-	export const datePanel = lazy(() => import('@parasolui/ui/date-picker').then((m) => m.DatePanel), 'The date panel')
+	export const datePanel = lazy(() => import('@parasolui/ui/date-picker'), 'The date panel', { pick: (m) => m.DatePanel })
 </script>
 
 <script lang="ts">

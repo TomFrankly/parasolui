@@ -41,3 +41,29 @@ Anything else in the package is private and can move.
 - `stripWebp`
 - `takeFile`
 - `takeFiles`
+
+## `@parasolui/uploads/kinds`
+
+- `KINDS`
+- `type KindName`
+- `type UploadKind`
+- `acceptOf`
+- `extensionOf`
+- `formatBytes`
+- `kindOf`
+- `matchKind`
+
+## `@parasolui/uploads/take`
+
+- `type FileSource`
+- `type RejectReason`
+- `type Rejection`
+- `type Upload`
+- `type UploadRule`
+- `cleanFile`
+- `dragHasFiles`
+- `pasteHasFiles`
+- `rejectionMessage`
+- `safeName`
+- `takeFile`
+- `takeFiles`

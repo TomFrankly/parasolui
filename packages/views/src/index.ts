@@ -37,10 +37,17 @@
  *
  * Each layout's code, a row's page's editor (ProseMirror), the rich text field and the date panel
  * load the first time they're drawn, and the date panel's reader for typed phrases (chrono-node) as
- * it opens, so a page that shows a table pays for the table. `loadAll()` fetches them all up front
- * (tests do).
+ * it opens, so a page that shows a table pays for the table. ViewHost's menus, dialogs, toolbar
+ * panels and row pages come later too: fetched while the browser is idle once the rows have drawn,
+ * or at once when asked for first, with a placeholder of their size meanwhile (and, if they don't
+ * load, a message with Try again, or Reload when a new deploy removed the file). ViewHost's
+ * `preload` prop chooses what it fetches ahead of use (`'use'` for none but the view's own layout,
+ * or a list of parts); `loadAll()` fetches everything up front (tests do). The loaded
+ * code is shared module state: on a server (SSR) it's loaded once per process, not per request,
+ * which is fine since it holds code, not data.
  */
 export { default as ViewHost, type OpenedRow } from './ViewHost.svelte'
+export type { Preload, PreloadPart } from './host-later'
 export { default as ViewBody } from './ViewBody.svelte'
 export { default as PageShell } from './page/PageShell.svelte'
 export { default as PageFold } from './page/PageFold.svelte'

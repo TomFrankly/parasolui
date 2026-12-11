@@ -14,7 +14,8 @@
 	import { freshRules, type FilterRule } from '../core/view'
 	import type { ViewModel } from '../view-model.svelte'
 	import { chip } from '../parts/button-looks'
-	import FilterRuleCard from './FilterRuleCard.svelte'
+	import PanelWait from './PanelWait.svelte'
+	import { toolbarPanels } from '../host-later'
 	import { ruleSummary } from './rule-summary'
 
 	let { vm, rule, quick = false }: { vm: ViewModel; rule: FilterRule; quick?: boolean } = $props()
@@ -42,7 +43,7 @@
 			{/snippet}
 		</Popover.Trigger>
 		<Popover.Content align="start" class="w-auto min-w-64 p-0" data-testid="filter-chip-content">
-			<FilterRuleCard {vm} {rule} editor {quick} onclose={() => (open = false)} />
+			{#if toolbarPanels.current}<toolbarPanels.current.FilterRuleCard {vm} {rule} editor {quick} onclose={() => (open = false)} />{:else}<PanelWait label="Filter rule" />{/if}
 		</Popover.Content>
 	</Popover.Root>
 {/if}

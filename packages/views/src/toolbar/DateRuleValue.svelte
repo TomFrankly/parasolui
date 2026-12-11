@@ -16,15 +16,13 @@
 	import { lazy } from '../parts/lazy.svelte'
 
 	/** The kit's reader of typed dates and its day format, with chrono-node in (a date typed in words reads only once it has loaded). */
-	const dateTools = lazy(
-		() =>
-			import('@parasolui/ui/date-picker').then(async (m) => {
-				// Without chrono a date typed as digits still reads.
-				await m.loadDateParser().catch((err) => console.error("The date reader didn't load", err))
-				return { parse: m.parseTypedDate, format: m.formatDay }
-			}),
-		'The date reader',
-	)
+	const dateTools = lazy(() => import('@parasolui/ui/date-picker'), 'The date reader', {
+		pick: async (m) => {
+			// Without chrono a date typed as digits still reads.
+			await m.loadDateParser().catch((err) => console.error("The date reader didn't load", err))
+			return { parse: m.parseTypedDate, format: m.formatDay }
+		},
+	})
 </script>
 
 <script lang="ts">

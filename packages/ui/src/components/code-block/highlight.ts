@@ -1,11 +1,12 @@
 /**
  * Syntax highlighting for CodeBlock, on lowlight (highlight.js's grammars, handed back as a tree
  * of nodes rather than an HTML string, so CodeBlock draws it as Svelte elements and code never
- * goes through {@html}). Each language's grammar loads the first time a block asks for it, so a
- * page that shows no code ships none. A block with no language is guessed from a small common
+ * goes through {@html}). lowlight itself and each language's grammar load the first time a block
+ * asks for them, after the page's next paint (the code shows plain first), so a page that shows
+ * no code ships none. A block with no language is guessed from a small common
  * set, and kept plain unless the guess is a confident one.
  */
-import { createLowlight } from 'lowlight'
+import type { createLowlight } from 'lowlight'
 import type { Root } from 'hast'
 import type { LanguageFn } from 'highlight.js'
 
@@ -69,8 +70,32 @@ const GUESS = ['javascript', 'typescript', 'python', 'bash', 'json', 'xml', 'css
 /** highlight.js's relevance a guess needs before it is shown (short snippets guess badly). */
 const SURE = 6
 
-const lowlight = createLowlight()
+type Lowlight = ReturnType<typeof createLowlight>
+
+/** lowlight (and highlight.js's core under it), once the first grammar has asked for it. */
+let lowlight: Lowlight | undefined
+let core: Promise<Lowlight> | undefined
+const engine = (): Promise<Lowlight> =>
+	(core ??= import('./lowlight-core').then(
+		(m) => (lowlight = m.createLowlight()),
+		(err) => {
+			core = undefined
+			throw err
+		},
+	))
 const loading = new Map<string, Promise<void>>()
+
+/**
+ * Settles once the page has painted the frame it's drawing, so the code shows plain first and its
+ * colors' code doesn't compete with the page's first frame. At once where nothing paints (a
+ * server, a hidden tab, a test without frames).
+ */
+let painted: Promise<void> | undefined
+const afterPaint = (): Promise<void> =>
+	(painted ??=
+		typeof requestAnimationFrame !== 'function' || typeof document === 'undefined' || document.hidden
+			? Promise.resolve()
+			: new Promise<void>((done) => requestAnimationFrame(() => setTimeout(done))))
 
 /** The grammar a fence names ("ts", "Svelte"), or null when there is none for it. */
 export function grammarFor(language: string): string | null {
@@ -83,9 +108,11 @@ function load(name: string): Promise<void> {
 	let pending: Promise<void> | undefined = loading.get(name)
 	if (!pending) {
 		pending = Promise.all([
-			GRAMMARS[name]().then((mod): void => {
-				if (!lowlight.registered(name)) lowlight.register(name, mod.default)
-			}),
+			afterPaint()
+				.then(() => Promise.all([engine(), GRAMMARS[name]()]))
+				.then(([ll, mod]): void => {
+					if (!ll.registered(name)) ll.register(name, mod.default)
+				}),
 			...(EMBEDS[name] ?? []).map((embed): Promise<void> => load(embed)),
 		]).then((): void => undefined)
 		loading.set(name, pending)
@@ -102,13 +129,13 @@ export async function highlightCode(code: string, language: string): Promise<Roo
 	if (PLAIN.has(key) && key !== '') return null
 	if (key === '') {
 		await Promise.all(GUESS.map(load))
-		const tree = lowlight.highlightAuto(code, { subset: GUESS })
+		const tree = lowlight!.highlightAuto(code, { subset: GUESS })
 		return (tree.data?.relevance ?? 0) >= SURE ? tree : null
 	}
 	const name = grammarFor(key)
 	if (!name) return null
 	await load(name)
-	return lowlight.highlight(name, code)
+	return lowlight!.highlight(name, code)
 }
 
 /**
@@ -121,8 +148,9 @@ export function highlightNow(code: string, language: string): Root | null | Prom
 	const name = grammarFor(language)
 	if (!name) return null
 	const pending = load(name)
-	if (!lowlight.registered(name) || (EMBEDS[name] ?? []).some((e) => !lowlight.registered(e))) return pending
-	return lowlight.highlight(name, code)
+	const ll = lowlight
+	if (!ll || !ll.registered(name) || (EMBEDS[name] ?? []).some((e) => !ll.registered(e))) return pending
+	return ll.highlight(name, code)
 }
 
 /** A stretch of the code (offsets into it) with the token classes it is drawn with ('' when plain). */
