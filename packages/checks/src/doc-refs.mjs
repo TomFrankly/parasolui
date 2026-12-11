@@ -9,22 +9,26 @@
  *            doc's folder, its package's folder, the package's `src` or the repo's root
  *
  * A path in a code mark counts when it has a `/` and its first folder is one of the repo's (at
- * the root, in the doc's package or beside the doc), or it ends in a file extension. A path git
- * ignores (local data, build output) exists for this check. Fenced code blocks are read only for
- * `npm run`. A reference to something outside the repo (a file in an app built on the kit,
- * another project's code) takes a `<!-- ref-ok: <reason> -->` comment on the line or the three
- * lines above. Files under a `fixtures/` folder are test data, not docs, and aren't read.
+ * the root, in the doc's package or beside the doc), or it ends in a file extension. Braces list
+ * alternatives (`src/{a,b}/place.ts`), and each must exist. Only what git tracks exists, so an
+ * untracked file fails here as it does in CI. A path git ignores counts when its folder is
+ * tracked (`apps/bench/data`, local data that is never committed). Fenced code blocks are read
+ * only for `npm run`. Files under a `fixtures/` folder are test data, not docs, and aren't read.
+ *
+ * A reference to another project's file (an app built on the kit, the extension the rules came
+ * from) takes a `<!-- ref-ok: <reason> -->` comment. It covers only what can't be this repo's:
+ * a path in a code mark, on its line or the three below, whose first folder isn't one at the
+ * repo's root, and an `npm run` script on its own line. A link, and a path into `packages/`,
+ * `apps/`, `docs/` or another root folder, is always checked, mark or not.
  */
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join, normalize, posix } from 'node:path'
+import { withoutRefMarks } from './ref-marks.mjs'
 
 const OK = /ref-ok:\s*\S/
 const OK_REACH = 3
 const EXTENSION = /\.[a-z][a-z0-9]{0,5}$/i
-
-/** A doc's text without its `ref-ok` marks, for anything that shows the doc outside GitHub. */
-export const withoutRefMarks = (text) => text.replace(/[ \t]*<!--\s*ref-ok:[^<>]*?-->/g, '')
 
 /** Tracked files, as repo paths. */
 function tracked(root) {
@@ -125,8 +129,15 @@ function links(line) {
 
 const isExternal = (target) => /^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith('//')
 
-/** Whether a line, or one of the three above it, says the reference on it is outside the repo. */
+/** Whether a line, or one of the three above it, has a `ref-ok` mark. */
 const markedOutside = (lines, i) => lines.slice(Math.max(0, i - OK_REACH), i + 1).some((l) => OK.test(l))
+
+/** A path with `{a,b}` alternatives, as each path it names. */
+function braces(ref) {
+	const m = /\{([^{}]+)\}/.exec(ref)
+	if (!m) return [ref]
+	return m[1].split(',').flatMap((alt) => braces(ref.slice(0, m.index) + alt + ref.slice(m.index + m[0].length)))
+}
 
 /** A glob (`*` within a name, `**` across folders) as a test on a repo path. */
 const globRe = (glob) =>
@@ -137,9 +148,11 @@ export function docRefs(root) {
 	const all = tracked(root)
 	const fileSet = new Set(all)
 	const dirSet = new Set(all.flatMap((f) => f.split('/').slice(0, -1).map((_, i, parts) => parts.slice(0, i + 1).join('/'))))
-	const present = (rel) => rel === '' || fileSet.has(rel) || dirSet.has(rel) || existsSync(join(root, rel))
+	const present = (rel) => rel === '' || fileSet.has(rel) || dirSet.has(rel)
 	const ignoredCache = new Map()
 	const isIgnored = (rel) => {
+		const parent = posix.dirname(rel)
+		if (parent !== '.' && !dirSet.has(parent)) return false
 		if (!ignoredCache.has(rel)) ignoredCache.set(rel, ignored(root, rel))
 		return ignoredCache.get(rel)
 	}
@@ -168,6 +181,8 @@ export function docRefs(root) {
 		return pkg ? pkg[1].scripts.has(name) : anyScript(name)
 	}
 
+	const topDirs = new Set([...dirSet].filter((d) => !d.includes('/')))
+
 	const anchorCache = new Map()
 	const anchors = (rel) => {
 		if (!anchorCache.has(rel)) anchorCache.set(rel, anchorsOf(readFileSync(join(root, rel), 'utf8')))
@@ -188,10 +203,10 @@ export function docRefs(root) {
 		const firstDirs = new Set(bases.flatMap((base) => [...dirSet].filter((d) => posix.dirname(d) === (base || '.')).map((d) => posix.basename(d))))
 
 		for (let i = 0; i < lines.length; i++) {
-			if (markedOutside(lines, i)) continue
+			const marked = markedOutside(lines, i)
 			for (const { script, workspace } of npmScripts(prose[i] || fenced[i])) {
 				const ok = workspace ? workspaceScript(workspace, script) : anyScript(script)
-				if (!ok) add(i, 'script', `npm run ${script}`, `no package.json here has a "${script}" script${workspace ? ` (in workspace ${workspace})` : ''}`)
+				if (!ok && !OK.test(lines[i])) add(i, 'script', `npm run ${script}`, `no package.json here has a "${script}" script${workspace ? ` (in workspace ${workspace})` : ''}`)
 			}
 			if (!prose[i]) continue
 
@@ -219,7 +234,8 @@ export function docRefs(root) {
 
 			for (const code of codeSpans(prose[i])) {
 				const ref = code.replace(/:\d+(?::\d+)?$/, '').replace(/#.*$/, '')
-				if (!/^(?:\.{1,2}\/)?[\w.*-][\w./*@-]*$/.test(ref) || !ref.includes('/') || ref.includes('//')) continue
+				if (!/^(?:\.{1,2}\/)?[\w.*{-][\w./*@{},-]*$/.test(ref) || !ref.includes('/') || ref.includes('//')) continue
+				if (/[{},]/.test(ref) && !/^[^{},]*(?:\{[^{},]+(?:,[^{},]+)+\}[^{},]*)+$/.test(ref)) continue
 				if (/^\.?\/?\*\*?$/.test(ref)) continue
 				const first = ref.replace(/^\.\//, '').split('/')[0]
 				const relative = ref.startsWith('./') || ref.startsWith('../')
@@ -227,9 +243,12 @@ export function docRefs(root) {
 				if (!looksLikePath) continue
 				const glob = /[*?]/.test(ref)
 				const candidates = relative ? [here] : bases
-				const rels = candidates.map((base) => normalize(join(base, ref)).replace(/\\/g, '/').replace(/\/$/, '')).filter((rel) => !rel.startsWith('..')).map((rel) => (rel === '.' ? '' : rel))
-				const found = glob ? rels.some(matches) : rels.some(present) || rels.some(isIgnored)
-				if (!found) add(i, 'path', code, `no ${glob ? 'file matches' : 'such file or folder'} in the repo (read from ${[...new Set(candidates.map((b) => b || 'the root'))].join(', ')})`)
+				const exists = (one) => {
+					const rels = candidates.map((base) => normalize(join(base, one)).replace(/\\/g, '/').replace(/\/$/, '')).filter((rel) => !rel.startsWith('..')).map((rel) => (rel === '.' ? '' : rel))
+					return glob ? rels.some(matches) : rels.some(present) || rels.some(isIgnored)
+				}
+				const found = braces(ref).every(exists)
+				if (!found && !(marked && !topDirs.has(first))) add(i, 'path', code, `no ${glob ? 'file matches' : 'such file or folder'} in the repo (read from ${[...new Set(candidates.map((b) => b || 'the root'))].join(', ')})`)
 			}
 		}
 	}

@@ -773,7 +773,7 @@ ST-5, FE-3, LA-19)*
 - Anything a pointer reveals on hover is reachable from the keyboard too: pair every `:hover`
   reveal with `:focus-within` (or the row's keyboard-active state).
 
-**Enforced by:** `list-key-scope.test.ts`; the extension's `e2e/tests/popup-lists-keyboard.test.mjs`. <!-- ref-ok: the extension's code -->
+**Enforced by:** in the extension, its `list-key-scope.test.ts` and `e2e/tests/popup-lists-keyboard.test.mjs`. <!-- ref-ok: the extension's code -->
 
 ## 26. A searchable list is a real combobox
 
@@ -868,7 +868,7 @@ project, audit pattern 8)*
   `{@attach tabStops()}` from `tab-stops.ts` on the kit Tabs list does it
   (←/→ still move, Enter/Space choose, focus alone never switches the view).
 
-**Enforced by:** `roving-focus.test.ts`, `tab-stops.test.ts`, `row-cursor.test.ts`; the extension's <!-- ref-ok: the extension's code -->
+**Enforced by:** in the extension, its `roving-focus.test.ts`, `tab-stops.test.ts`, `row-cursor.test.ts`, <!-- ref-ok: the extension's code -->
 `e2e/tests/settings-keyboard.test.mjs` and `e2e/tests/flow-view-switch-keyboard.test.mjs`.
 
 ## 31. Number keys pick only from a small fixed set
@@ -971,11 +971,14 @@ below anything readable. A named level is a point we can check.
 - Moving parts are off under reduced motion (the OS or Disable animations), not slowed. Effects
   are off in print and forced colors, and never run on the host page.
 - The controls show only while the theme on screen offers effects, and the choice is kept per
-  theme. How to add one: the header of `packages/tokens/build/effects.ts`.
+  theme. To add one, register its levels, moving parts and waivers in
+  `packages/tokens/tokens/effects.json`, write its rule in a file in `packages/tokens/tokens/effects/`,
+  and list it in the themes that offer it in `packages/tokens/tokens/resolver.json`. The header of
+  `packages/tokens/build/effects.ts` has the details.
 
 **Enforced by:** `packages/tokens/build/effects.test.ts` (registry, waivers allowlist, glass
 vs text blur and the glass fallback). In the extension, <!-- ref-ok: the extension's code -->
-`src/canvas/app/foundations/effects-contrast.test.ts` and its theme check (`npm run theme:check`
+`src/canvas/app/foundations/effects-contrast.test.ts` and its theme check (`npm run theme:check` <!-- ref-ok: the extension's script -->
 there), which renders a theme at every level it offers and labels each failure with its
 level (`scripts/theme-check/levels.mjs`), and whose glass-fallback check emulates reduced <!-- ref-ok: the extension's code -->
 transparency and forced colors on every screen with glass. It leaves out effect layers by their
@@ -1125,8 +1128,9 @@ selection change slow, and the scroll janks.
 peek reveal working on rows that aren't in the DOM yet. A table of values is `DataTable`; a long
 one pages or filters.
 
-**Enforced by:** `parasol-check` warns (`virtualize`) about a `role="listbox"` in a
-desktop tool that renders an `{#each}` in a file that doesn't use ListPane or `@parasolui/ui/list`.
+**Enforced by:** `parasol-check` warns (`virtualize`) about a `role="listbox"` that renders its
+rows with `{#each}` in an app's `.svelte` file that uses neither `ListPane` nor `windowOf` (from
+`@parasolui/ui/list`).
 
 ## 40. A category gets a hue; a status gets StatusBadge
 
@@ -1393,8 +1397,10 @@ alone). Faithful bends the ladder for the palette but never its floors: meaningf
 theme that can't be read is not a theme.
 
 **Do instead:** a palette that can't make AA even at `faithful` gets a darker or lighter page
-(say why in its `$description`), not an override below the floor. See `CONTRAST_LEVELS` in
-`packages/tokens/build/theme/seed.ts`.
+(say why in its `$description`), not an override below the floor. A seed picks its level with
+`"contrast"` (left out, it is `standard`), as `packages/tokens/tokens/themes/everforestLight.json`
+(`faithful`) and `highContrastLight.json` (`high`) do; `CONTRAST_LEVELS` in
+`packages/tokens/build/theme/seed.ts` lists the levels.
 
 **Enforced by:** the generator's solver (`packages/tokens/build/theme/derive.ts`) and
 `packages/tokens/build/theme/theme.test.ts`.
@@ -1551,7 +1557,7 @@ design/designer-critique/name.html: option 2 is the default for every property, 
 Stacked choice; option 5, no label, was rejected.)*
 
 **Enforced by:** the extension's `e2e/tests/property-layout-stacked.test.mjs` (the long Name isn't cut; Stacked <!-- ref-ok: the extension's code -->
-persists across a reload and syncs) and `property-layout.test.ts`.
+persists across a reload and syncs) and its `property-layout.test.ts`.
 
 ## 67. A theme repaints and reshapes, never re-lays-out
 

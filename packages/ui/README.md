@@ -30,7 +30,7 @@ UI rules: [docs/design-rules.md](../../docs/design-rules.md).
 
 Exports: every entry is named in `package.json` (no `./*`); a file that isn't behind one is private
 and can move. The list, and the names each entry exports, are in this package's `ENTRIES.md`
-(`node_modules/@parasolui/ui/ENTRIES.md` in an app; each package has one).
+(`node_modules/@parasolui/ui/ENTRIES.md` in an app; each package has one). <!-- ref-ok: a path in an app that installs the kit -->
 `apps/catalog/scripts/entries.test.ts` writes it and fails on an import of `@parasolui/…` anywhere in
 the repo that isn't an entry.
 

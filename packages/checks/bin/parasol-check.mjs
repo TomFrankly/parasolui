@@ -24,7 +24,7 @@
 import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { withoutRefMarks } from '../src/doc-refs.mjs'
+import { withoutRefMarks } from '../src/ref-marks.mjs'
 import { EXAMPLES } from '../src/examples.mjs'
 import { CONFIG_FILE, LINTS, check, lintById, loadConfig, updateBaseline } from '../src/run.mjs'
 

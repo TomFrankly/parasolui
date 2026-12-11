@@ -80,10 +80,6 @@ Anything else in the package is private and can move.
 
 - `doubleLines`
 
-## `@parasolui/checks/doc-refs`
+## `@parasolui/checks/ref-marks`
 
-- `anchorsOf`
-- `docRefs`
-- `npmScripts`
-- `slug`
 - `withoutRefMarks`

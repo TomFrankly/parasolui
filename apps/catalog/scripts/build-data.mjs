@@ -27,7 +27,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { EXAMPLES } from '@parasolui/checks/examples'
 import { LINTS } from '@parasolui/checks/lints'
-import { withoutRefMarks } from '@parasolui/checks/doc-refs'
+import { withoutRefMarks } from '@parasolui/checks/ref-marks'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const repo = resolve(here, '../../..')

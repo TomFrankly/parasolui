@@ -6,7 +6,9 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 // @ts-expect-error plain JS, no types
-import { anchorsOf, docRefs, npmScripts, slug, withoutRefMarks } from './src/doc-refs.mjs'
+import { anchorsOf, docRefs, npmScripts, slug } from './src/doc-refs.mjs'
+// @ts-expect-error plain JS, no types
+import { withoutRefMarks } from './src/ref-marks.mjs'
 
 type Finding = { file: string; line: number; kind: string; ref: string; what: string }
 const REPO = resolve(__dirname, '../..')
@@ -52,15 +54,24 @@ describe('docRefs', () => {
 	})
 
 	it('fails on a repo path in a code mark that is not there, read from the doc, its package or the root', () => {
-		const doc = ['`packages/kit/src/button.ts` `docs/guide.md:12` `packages/kit/src/*.ts` `local-data/x.json`', '`scripts/design-rules-baseline.json`', '`src/styles/*.test.ts`', '`docs/checks/ux-review.md`', '`@x/kit/menu` `text/html` `bg-black/10` `a/b` `https://x.dev/a.ts`'].join('\n')
-		expect(run(doc)).toEqual(['README.md:2 path scripts/design-rules-baseline.json', 'README.md:3 path src/styles/*.test.ts', 'README.md:4 path docs/checks/ux-review.md'])
+		const doc = ['`packages/kit/src/button.ts` `docs/guide.md:12` `packages/kit/src/*.ts` `local-data` `packages/kit/src/{button,menu/place}.ts`', '`scripts/design-rules-baseline.json`', '`src/styles/*.test.ts`', '`docs/checks/ux-review.md`', '`@x/kit/menu` `text/html` `bg-black/10` `a/b` `https://x.dev/a.ts` `{a,b}`', '`packages/kit/src/{button,gone}.ts`'].join('\n')
+		expect(run(doc)).toEqual(['README.md:2 path scripts/design-rules-baseline.json', 'README.md:3 path src/styles/*.test.ts', 'README.md:4 path docs/checks/ux-review.md', 'README.md:6 path packages/kit/src/{button,gone}.ts'])
 		const pkg = run('', { 'packages/kit/README.md': '`src/button.ts`, `menu/place.ts` and `menu/gone.ts`\n' })
 		expect(pkg).toEqual(['packages/kit/README.md:1 path menu/gone.ts'])
 	})
 
-	it('leaves a reference marked as outside the repo, on its line or the three above', () => {
+	it('counts only what git tracks, and an ignored path only in a tracked folder', () => {
+		const root = repo({ ...BASE, 'README.md': '`packages/kit/src/draft.ts` `local-data/x.json` `packages/kit/dist/index.js` `docs/local-data`\n', '.gitignore': 'local-data\ndist\n' })
+		roots.push(root)
+		writeFileSync(join(root, 'packages/kit/src/draft.ts'), '')
+		expect((docRefs(root) as Finding[]).map((f) => f.ref)).toEqual(['packages/kit/src/draft.ts', 'local-data/x.json', 'packages/kit/dist/index.js'])
+	})
+
+	it('leaves only the outside reference a mark is about', () => {
 		const doc = ['The benchmark app (not in this repo): <!-- ref-ok: the benchmark\'s code -->', '`server/api.ts`', '', '', '`server/conn.ts`', 'its `npm run serve` <!-- ref-ok: the benchmark\'s script -->'].join('\n')
 		expect(run(doc)).toEqual(['README.md:5 path server/conn.ts'])
+		const mixed = ['`a/b.ts` <!-- ref-ok: another project\'s code -->', '`packages/kit/src/gone.ts`', '[gone](missing.md)', '`npm run nope`'].join('\n')
+		expect(run(mixed)).toEqual(['README.md:2 path packages/kit/src/gone.ts', 'README.md:3 link missing.md', 'README.md:4 script npm run nope'])
 	})
 
 	it('reads paths in prose only, not in fenced code; skips fixtures', () => {

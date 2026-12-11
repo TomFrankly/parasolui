@@ -208,7 +208,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 Yin was Vesper until 2026-11-04, when its peach accent became white. It is built on
 [Vesper](https://github.com/raunofreiberg/vesper) by Rauno Freiberg, palette taken from its
-`themes/Vesper-dark-color-theme.json` at commit <!-- ref-ok: a file in Vesper's repo --> 9043f38 (2026-10-25). Its page, ink, grays, mint and
+`themes/Vesper-dark-color-theme.json` at commit 9043f38 (2026-10-25). Its page, ink, grays, mint and <!-- ref-ok: a file in Vesper's repo -->
 red are Vesper's; the white accent, the pale yellow warnings and the blue, purple, pink, yellow and
 cyan tag pastels are Parasol UI's. Its light half, Yang, is Parasol UI's own.
 

@@ -15,7 +15,7 @@
 		"./pattern": "./src/pattern.mjs",
 		"./bar-sweep": "./src/bar-sweep.mjs",
 		"./pane-lines": "./src/pane-lines.mjs",
-		"./doc-refs": "./src/doc-refs.mjs"
+		"./ref-marks": "./src/ref-marks.mjs"
 	},
 	"sideEffects": false,
 	"license": "MIT",
