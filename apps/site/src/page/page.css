@@ -540,12 +540,12 @@ body {
 	color: var(--lp-ink);
 	cursor: pointer;
 }
-.lp-demo:hover {
-	border-color: var(--lp-soft);
-}
-/* The demo on show: a quiet fill and a hairline a step firmer than the others', as a selected row has. */
+/* Hover takes the hairline of the demo on show, a step firmer than the others'; the fill waits for the pick. */
+.lp-demo:hover,
 .lp-demo[aria-pressed='true'] {
 	border-color: color-mix(in srgb, var(--lp-ink) 12%, var(--lp-line));
+}
+.lp-demo[aria-pressed='true'] {
 	background: color-mix(in srgb, var(--lp-ink) 5%, var(--lp-bg));
 }
 /* The demo's tab icon on a tile tinted with the theme's accent: the card's art, where a picture could go. */
