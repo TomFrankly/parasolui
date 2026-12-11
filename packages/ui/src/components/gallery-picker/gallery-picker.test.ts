@@ -155,6 +155,15 @@ describe('ThemePicker', () => {
 		expect(screen.getByRole('option', { name: 'Dark' })).toHaveAttribute('aria-current', 'true')
 	})
 
+	it('draws no info mark on a credited theme, and names it by its name alone', () => {
+		const theme = createTheme({ key: 'test:theme-picker', fallback: 'dark' })
+		const { container } = render(ThemePicker, { theme, autofocus: false })
+		expect(container.querySelector('.parasol-gallery-note')).toBeNull()
+		// Yin and Catppuccin carry credits (themeInfo's `credit`); the card names only the theme.
+		expect(screen.getByRole('option', { name: 'Yin' })).toBeInTheDocument()
+		expect(screen.getByRole('option', { name: 'Catppuccin Mocha' })).toBeInTheDocument()
+	})
+
 	it('a pick applies the theme at once', async () => {
 		const theme = createTheme({ key: 'test:theme-picker', fallback: 'light' })
 		render(ThemePicker, { theme, autofocus: false })
