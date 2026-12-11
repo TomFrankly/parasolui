@@ -1366,19 +1366,15 @@ body {
 	color: var(--lp-ink);
 }
 
-/* Under the hood: the libraries the kit stands on, on a card above the footer, each in its own brand color. */
+/* Under the hood: the libraries the kit stands on, in a band above the footer, each in its own brand color. */
 .lp-hood {
 	display: grid;
 	grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
 	align-items: center;
 	gap: 48px;
-	width: min(1120px, calc(100% - 2 * var(--lp-gut)));
 	margin-top: 128px;
-	padding: 32px 40px;
-	border: 1px solid var(--lp-line);
-	border-radius: calc(16px + var(--lp-round));
-	background: var(--lp-card);
-	box-shadow: var(--lp-ring), var(--lp-drop);
+	padding: 48px var(--lp-gut);
+	border-top: 1px solid var(--lp-line);
 }
 .lp-hood h2 {
 	margin: 0 0 8px;
@@ -1414,6 +1410,10 @@ body {
 	font-size: 14px;
 	line-height: 20px;
 	font-weight: 600;
+}
+.lp-chips [data-hue='shadcn'] {
+	--hue-tint: var(--parasol-hue-gray-tint, var(--lp-bg));
+	--hue-text: var(--parasol-hue-gray-text, var(--lp-fg));
 }
 .lp-chips [data-hue='svelte'] {
 	--hue-tint: var(--parasol-hue-orange-tint, var(--lp-bg));
@@ -1837,7 +1837,7 @@ body {
 	}
 	.lp-hood {
 		margin-top: 80px;
-		padding: 24px 20px;
+		padding: 36px var(--lp-gut);
 	}
 	.lp-letter {
 		padding: 112px var(--lp-gut) 16px;
