@@ -7,6 +7,7 @@ import { backLinks } from './relations'
 import { bodyOf } from './page'
 import type { MemoryRow } from '@parasolui/views'
 import { openIn, peekShows } from '@parasolui/views/core'
+import { docJSON, readDoc, schema } from '@parasolui/editor/schema'
 
 const read = (f: string) => readFileSync(fileURLToPath(new URL(`../../fixture/${f}`, import.meta.url)))
 const manifest = JSON.parse(read('manifest.json').toString()) as Manifest
@@ -91,6 +92,16 @@ describe('page text', () => {
 		expect(words(bodyOf(places, costaRica, { quakes: 'loading' }))).toEqual(['Loading this place’s 1,234 earthquakes…'])
 		expect(words(bodyOf(places, costaRica, { quakes: 'not loaded' }))[0]).toMatch(/^This place has 1,234 earthquakes\. .*once they have loaded/)
 		expect(bodyOf(places, costaRica)).toBeNull()
+	})
+	it('makes a description’s lines line breaks, in a paragraph per run between blank lines, as the editor reads them', () => {
+		const description = 'Brand new: tab blocks.\n\n🧠 The template:\nhttps://example.com/t/\n\n🐦 Connect with me:\n--------\nTwitter ➔ https://example.com/x\n'
+		const page = bodyOf(byKey.get('videos')!, (f) => (f === 'description' ? description : undefined))!
+		const blocks = page.content!.filter((n) => n.content?.length)
+		expect(blocks.map((b) => b.content!.map((n) => (n.type === 'hard_break' ? '\n' : n.text)).join(''))).toEqual(description.split('\n\n'))
+		expect(JSON.stringify(page)).not.toMatch(/\\n/)
+		// The editor reads it as it is: nothing for it to fix, so a save changes only what was typed.
+		const strip = (j: unknown): unknown => JSON.parse(JSON.stringify(j, (k, v) => (k === 'attrs' && v && typeof v === 'object' && 'id' in v ? undefined : v)))
+		expect(strip(docJSON(readDoc(schema, page).doc))).toEqual(strip(page))
 	})
 })
 

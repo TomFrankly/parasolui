@@ -252,9 +252,19 @@ export function lookAttrs(look: Look, theme?: Theme): Record<string, string | nu
 	}
 }
 
-/** Puts a look's attributes on an element (<html> by default). */
+/** The look root an element takes its look from: its nearest ancestor (or itself) with a look on it, else <html>. */
+export const LOOK_ROOT = '[data-parasol-look], [data-parasol-layout]'
+export function lookRootOf(el: Element): HTMLElement {
+	return el.closest<HTMLElement>(LOOK_ROOT) ?? el.ownerDocument.documentElement
+}
+
+/**
+ * Puts a look's attributes on an element (<html> by default). On any other element it marks a look
+ * root (`data-parasol-look`): the shells inside it take this look, not the page's, even a flush one.
+ */
 export function applyLook(look: Look, root: HTMLElement | undefined = globalThis.document?.documentElement, theme?: Theme) {
 	if (!root) return
+	if (root !== root.ownerDocument.documentElement) root.setAttribute('data-parasol-look', '')
 	for (const [name, value] of Object.entries(lookAttrs(look, theme))) {
 		if (value === null) root.removeAttribute(name)
 		else root.setAttribute(name, value)

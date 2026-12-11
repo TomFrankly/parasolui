@@ -13,6 +13,11 @@
  * (`--pm-hw-room`, `--pm-hw-room-end`, measured here and again whenever the scroller changes size),
  * so it fits a side peek or a short pane as well as the window.
  *
+ * A page with a title above the editor marks the element that holds the whole page with
+ * `data-pm-page` (HEMINGWAY_PAGE_ATTR; PageShell marks its scroll). The room above then goes on that element,
+ * above the title (`pm-hw-page`), instead of between the title and the first block: the page starts
+ * lower as a whole and the title keeps its usual gap to the text.
+ *
  * Ported from Bifocal's Hemingway mode (its behaviour, not its code).
  */
 import type { EditorState } from 'prosemirror-state';
@@ -22,6 +27,11 @@ import type { HemingwayOptions } from './plugin';
 
 /** Where the caret's line sits, as a share of the scroller's height from its top. */
 export const ANCHOR = 0.4;
+
+/** The attribute that marks the element holding a page from its title down: the room above goes above the title. */
+export const HEMINGWAY_PAGE_ATTR = 'data-pm-page';
+/** The class on that element while the room is on it (editor-doc.css). */
+const PAGE_CLASS = 'pm-hw-page';
 
 type Read = (state: EditorState) => { options: HemingwayOptions | null; active: number };
 
@@ -59,6 +69,8 @@ export class AnchorView {
 	private settle = 0;
 	private sized: ResizeObserver | null = null;
 	private sizedOn: Element | null = null;
+	/** Where the room's sizes are set: the page holding the editor (`data-pm-page`), else the editor. */
+	private roomOn: HTMLElement | null = null;
 
 	constructor(
 		private view: EditorView,
@@ -114,7 +126,7 @@ export class AnchorView {
 		const scroller = this.scrollerFor();
 		const height = isPage(scroller) ? window.innerHeight : scroller.clientHeight;
 		if (!height) return;
-		const { style } = this.view.dom as HTMLElement;
+		const { style } = this.roomOn ?? (this.view.dom as HTMLElement);
 		style.setProperty('--pm-hw-room', `${Math.round(height * ANCHOR)}px`);
 		style.setProperty('--pm-hw-room-end', `${Math.round(height * (1 - ANCHOR))}px`);
 	};
@@ -124,6 +136,9 @@ export class AnchorView {
 		if (on) {
 			const scroller = this.scrollerFor();
 			this.sizedOn = scroller;
+			const page = this.view.dom.parentElement?.closest(`[${HEMINGWAY_PAGE_ATTR}]`);
+			this.roomOn = page instanceof HTMLElement ? page : (this.view.dom as HTMLElement);
+			if (this.roomOn !== this.view.dom) this.roomOn.classList.add(PAGE_CLASS);
 			this.measureRoom();
 			if (isPage(scroller)) window.addEventListener('resize', this.measureRoom);
 			else if (typeof ResizeObserver === 'function') {
@@ -135,9 +150,11 @@ export class AnchorView {
 			this.sized?.disconnect();
 			this.sized = null;
 			this.sizedOn = null;
-			const { style } = this.view.dom as HTMLElement;
-			style.removeProperty('--pm-hw-room');
-			style.removeProperty('--pm-hw-room-end');
+			const room = this.roomOn ?? (this.view.dom as HTMLElement);
+			room.classList.remove(PAGE_CLASS);
+			room.style.removeProperty('--pm-hw-room');
+			room.style.removeProperty('--pm-hw-room-end');
+			this.roomOn = null;
 		}
 	}
 

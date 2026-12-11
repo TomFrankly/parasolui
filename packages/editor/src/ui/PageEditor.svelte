@@ -218,7 +218,9 @@
 		htmlComments?: boolean
 		/**
 		 * Hemingway mode (@parasolui/ui/writing): its options while it's on, null when off. Changes take
-		 * effect at once, with no undo step.
+		 * effect at once, with no undo step. With a title of your own above the editor, put
+		 * `data-pm-page` (`HEMINGWAY_PAGE_ATTR`) on an element holding both: the room the mode adds above the
+		 * text goes above the title, so the title moves down with the text (PageShell does this).
 		 */
 		hemingway?: HemingwayOptions | null
 		/**

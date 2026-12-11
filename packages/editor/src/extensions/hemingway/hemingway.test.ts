@@ -6,7 +6,7 @@ import type { EditorView } from 'prosemirror-view';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { pageEditorExtensions } from '../../presets/page-editor';
 import { doc, editorWith, expectDoc, p, press, type } from '../../testing';
-import { HEMINGWAY_DEFAULTS, hemingwayKey, hemingwayOf, setHemingway, type HemingwayOptions } from '.';
+import { HEMINGWAY_DEFAULTS, HEMINGWAY_PAGE_ATTR, hemingwayKey, hemingwayOf, setHemingway, type HemingwayOptions } from '.';
 
 // The page preset has Hemingway mode (inert until turned on).
 const extensions = pageEditorExtensions;
@@ -139,6 +139,26 @@ describe('Hemingway mode', () => {
 		setHemingway(view, null);
 		expect(view.dom.classList.contains('pm-hw-anchored')).toBe(false);
 		expect(view.dom.style.getPropertyValue('--pm-hw-room')).toBe('');
+	});
+
+	it('in a page with its own title (data-pm-page), puts the room above the whole page, not between the title and the text', () => {
+		const page = document.createElement('div');
+		page.setAttribute(HEMINGWAY_PAGE_ATTR, '');
+		const title = document.createElement('h1');
+		title.textContent = 'Title';
+		page.append(title);
+		document.body.append(page);
+		const view = editorWith(doc(p('one<>')), { extensions });
+		page.append(view.dom.parentElement!);
+		on(view);
+		// The page carries the room (editor-doc.css draws it above the title); the editor keeps no room of its own above.
+		expect(page.classList.contains('pm-hw-page')).toBe(true);
+		expect(page.style.getPropertyValue('--pm-hw-room')).toBe(`${Math.round(window.innerHeight * 0.4)}px`);
+		expect(view.dom.style.getPropertyValue('--pm-hw-room')).toBe('');
+		expect(view.dom.classList.contains('pm-hw-anchored')).toBe(true);
+		setHemingway(view, null);
+		expect(page.classList.contains('pm-hw-page')).toBe(false);
+		expect(page.style.getPropertyValue('--pm-hw-room')).toBe('');
 	});
 
 	it('sizes the room to its own scroller, not the window, and again when it resizes', () => {

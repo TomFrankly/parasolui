@@ -12,13 +12,17 @@
  *  - a node is unwrapped (replaced by the blocks it holds) when its spec says so: inside a node of
  *    a type its `unwrapInside` names (a column list in a column), or with fewer children than its
  *    `minChildren` (a column list left with one column becomes that column's blocks);
+ *  - a line break written into text ("\n" in a text node, as a description or a pasted `<pre>` brings
+ *    it) becomes a `hard_break`, outside code. The schema models a line break as that node, and the
+ *    browser's DOM is read back with newlines folded into spaces, so a "\n" left in text shows as a
+ *    line break until the first keystroke in its block, then every one in the block is gone;
  *  - the document is never empty: it gets one empty paragraph.
  * Nested `ul`/`ol`/`li` JSON is flattened to rows before the document is built (migrate.ts).
  *
  * Ported from Bifocal (main at 2004c62): src/core/editor/flat-block-model.ts
  * (normalizeFlatBlockDepths). Pure: ProseMirror only.
  */
-import type { Node } from 'prosemirror-model';
+import { Fragment, type Node } from 'prosemirror-model';
 import { Transform } from 'prosemirror-transform';
 import { childIndexAt } from './blocks';
 import { nests } from './depth';
@@ -69,6 +73,7 @@ export function normalizeTr(tr: Transform, touched?: Touched): boolean {
 	removeEmptyContainers(tr, touched && mapTouched(tr, steps, touched));
 	unwrapNodes(tr, touched && mapTouched(tr, steps, touched));
 	clampLists(tr, touched && mapTouched(tr, steps, touched));
+	breakLines(tr, touched && mapTouched(tr, steps, touched));
 	fillEmptyDoc(tr);
 	return tr.steps.length > steps;
 }
@@ -216,6 +221,33 @@ function clampPage(doc: Node, touched: Touched, fixes: { pos: number; attrs: Rec
 		if (i > last && fixes.length === had) break;
 		if (i <= last && holdsBlocks(child)) visit(child, pos + 1);
 	}
+}
+
+const NEWLINE = /\r\n?|\n/;
+
+/**
+ * Each "\n" (or "\r\n", "\r") in the text of a block that isn't code, as a `hard_break`. A block
+ * that can't hold one (a schema without it, a title) is left as it is.
+ */
+function breakLines(tr: Transform, touched?: Touched) {
+	const br = tr.doc.type.schema.nodes.hard_break;
+	if (!br) return;
+	const found: { pos: number; node: Node; pieces: Fragment }[] = [];
+	const look = (node: Node, pos: number, parent: Node | null, index: number) => {
+		if (!node.isText) return !node.isTextblock || node.type.whitespace !== 'pre';
+		if (!parent || !NEWLINE.test(node.text!)) return false;
+		const parts: Node[] = [];
+		node.text!.split(NEWLINE).forEach((text, i) => {
+			if (i) parts.push(br.create());
+			if (text) parts.push(node.type.schema.text(text, node.marks));
+		});
+		const pieces = Fragment.from(parts);
+		if (parent.canReplace(index, index + 1, pieces)) found.push({ pos, node, pieces });
+		return false;
+	};
+	if (touched) tr.doc.nodesBetween(touched.from, touched.to, look);
+	else tr.doc.descendants(look);
+	for (const { pos, node, pieces } of found.reverse()) tr.replaceWith(pos, pos + node.nodeSize, pieces);
 }
 
 /** A document with no blocks gets one empty paragraph (or its schema's first block type). */

@@ -16,6 +16,10 @@ row with its links shown both ways, search, sort, filter and group. Pages share 
 is one collection, shown as Artists, Authors, and Cast and crew. The collections, the pages and
 their starting views are in `src/lib/schema.ts`.
 
+At the foot of the sidebar, Settings (⌘,) turns Paper Mode, Hemingway Mode and Focus Mode on for
+every row's page and rebinds shortcuts, and Theme opens the theme picker beside it. Both are kept
+in this browser. The Settings dialog's code loads the first time it's opened or pointed at.
+
 ## Run it
 
 ```bash

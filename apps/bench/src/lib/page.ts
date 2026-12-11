@@ -2,13 +2,16 @@ import type { Collection } from './schema'
 
 /** A row's page, as the editor's JSON. */
 export type Node = { type: string; attrs?: Record<string, unknown>; content?: Node[]; text?: string }
-export const para = (text: unknown): Node[] => (typeof text === 'string' && text.trim() ? [{ type: 'paragraph', content: [{ type: 'text', text }] }] : [])
+/** Text as a paragraph, each line break in it a hard break: the editor's schema has no newlines in text (one left there is folded into a space on the first keystroke in the block). */
+export const para = (text: unknown): Node[] => (typeof text === 'string' && text.trim() ? [{ type: 'paragraph', content: lines(text) }] : [])
+const lines = (text: string): Node[] =>
+	text.split(/\r\n?|\n/).flatMap((line, i) => [...(i ? [{ type: 'hard_break' }] : []), ...(line ? [{ type: 'text', text: line }] : [])])
 
 export const LOADING_TEXT = 'Loading the full text…'
 const LOADING_PAGE = 'Loading this page’s text…'
 export const heading = (text: string): Node => ({ type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text }] })
-/** Text with blank lines between its paragraphs, as paragraphs. */
-const paras = (text: unknown): Node[] => (typeof text === 'string' ? text.split(/\n[ \t]*\n+/).flatMap(para) : [])
+/** Text with blank lines between its paragraphs, as paragraphs (a video's description, an artwork's exhibition history). */
+const paras = (text: unknown): Node[] => (typeof text === 'string' ? text.split(/(?:\r?\n[ \t]*){2,}/).flatMap(para) : [])
 
 /** What a row's page says while what it links to hasn't loaded: a place's earthquakes load with their page, not with the place. */
 export type PageState = {
@@ -47,7 +50,7 @@ export function bodyOf(c: Collection, v: (field: string) => unknown, state: Page
 	if (state.unloaded?.length) blocks.push(...para(`Couldn’t load ${state.unloaded.join(', ')}, so this page doesn’t list its links from them. ${TRY_AGAIN}`))
 	if (state.textPending) blocks.push(...para(LOADING_PAGE))
 	else if (state.textFailed) blocks.push(...para(`Couldn’t load this page’s text (${state.textFailed}). Open the page again to try again.`))
-	if (c.about) blocks.push(...para(v(c.about)))
+	if (c.about) blocks.push(...paras(v(c.about)))
 	for (const s of c.sections ?? []) {
 		const body = paras(v(s.field))
 		if (body.length) blocks.push(heading(s.heading), ...body)

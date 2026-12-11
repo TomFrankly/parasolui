@@ -145,6 +145,31 @@ export function type(view: EditorView, text: string) {
 }
 
 /**
+ * Types text the way a browser does for a plain key: it edits the DOM text at the caret, and
+ * ProseMirror reads the changed block back from the DOM (its DOM observer), with no
+ * `handleTextInput` in between. What the schema doesn't model in a block is lost here, as it is
+ * in a real browser (text "\n" read back as a space).
+ */
+export function typeInDom(view: EditorView, text: string) {
+	const { from } = view.state.selection;
+	const { node, offset } = view.domAtPos(from);
+	if (node.nodeType === 3) (node as Text).insertData(offset, text);
+	else node.insertBefore(document.createTextNode(text), node.childNodes[offset] ?? null);
+	flushDom(view);
+}
+
+/** Deletes `count` characters before the caret in the DOM text, as the browser's own Backspace does (ProseMirror leaves it to the browser mid-text). */
+export function deleteInDom(view: EditorView, count = 1) {
+	const { node, offset } = view.domAtPos(view.state.selection.from);
+	if (node.nodeType !== 3 || offset < count) throw new Error('deleteInDom: the caret is not inside a run of text that long');
+	(node as Text).deleteData(offset - count, count);
+	flushDom(view);
+}
+
+/** Has ProseMirror read the DOM's changes now, instead of on its observer's next callback. */
+const flushDom = (view: EditorView) => (view as unknown as { domObserver: { flush(): void } }).domObserver.flush();
+
+/**
  * Pastes through the view's own paste event (every plugin's paste handling, then ProseMirror's
  * parse of the HTML or text), with a clipboard holding the given HTML and text, and any other
  * types by name (`{ 'application/x-parasol-blocks+json': … }`).

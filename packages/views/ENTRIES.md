@@ -35,6 +35,8 @@ Anything else in the package is private and can move.
 - `LayoutBar`
 - `LayoutProperties`
 - `LayoutTabsBar`
+- `type Lazy`
+- `type LazyOptions`
 - `LoadMore`
 - `MAX_GROUPS`
 - `MAX_GROUP_FIELDS`
@@ -46,6 +48,7 @@ Anything else in the package is private and can move.
 - `type MenuAt`
 - `NewGroup`
 - `type OpenAs`
+- `type OpenLaterOptions`
 - `type OpenedRow`
 - `type OutsideChange`
 - `PAGED_OFF`
@@ -79,6 +82,7 @@ Anything else in the package is private and can move.
 - `QuerySource`
 - `type QuerySourceOptions`
 - `type QueryTransport`
+- `RELOAD_SAYS`
 - `RelationTab`
 - `RowAddress`
 - `type RowCache`
@@ -152,6 +156,7 @@ Anything else in the package is private and can move.
 - `keyLabel`
 - `kindOf`
 - `layoutOf`
+- `lazy`
 - `listedFields`
 - `loadAll`
 - `loadLayouts`
@@ -161,6 +166,7 @@ Anything else in the package is private and can move.
 - `moveTab`
 - `moveTabBefore`
 - `newViewName`
+- `openLater`
 - `originalLayout`
 - `pageEditor`
 - `pageElement`
@@ -193,6 +199,7 @@ Anything else in the package is private and can move.
 - `transactAll`
 - `viewClipHtml`
 - `viewClipLabel`
+- `whenIdle`
 - `withoutMissing`
 
 ## `@parasolui/views/core`

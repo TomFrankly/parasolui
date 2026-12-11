@@ -78,7 +78,7 @@ export { color, COLORS, colorsAt, setBlockColor, setColor, type BlockColor, type
 export { placeholder } from './extensions/placeholder'
 export { history, revealingChange, atomic, joinStep, endStep, beginStep, inStep } from './extensions/history'
 export { caretFirst } from './extensions/caret-first'
-export { hemingway, setHemingway, hemingwayOf, HEMINGWAY_DEFAULTS, type HemingwayOptions } from './extensions/hemingway'
+export { hemingway, setHemingway, hemingwayOf, HEMINGWAY_DEFAULTS, HEMINGWAY_PAGE_ATTR, type HemingwayOptions } from './extensions/hemingway'
 export { find, findMatches, findState, findKey, setSearch, stepMatch, replaceCurrent, replaceAll, clearSearch, onFindChange, openFind, type FindState, type Match } from './extensions/find'
 export { findBar, findExtensions } from './ui/find-ui'
 export { tableTools, moveAxis, moveSelected, moveTo, sortByColumn, addRowAtEnd, addColumnAtEnd, plainGrid, dropAt } from './extensions/table-tools'

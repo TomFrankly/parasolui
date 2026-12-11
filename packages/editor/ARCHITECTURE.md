@@ -749,7 +749,8 @@ and `options.page` (the page it edits; PageEditor's `id` when it's given `servic
 - `normalize.ts`: the one normalizer, on load and after every change (the `normalize`
   extension): any block's depth at most one under the block above (0 first in a container), empty
   containers removed, nodes unwrapped by their spec's `minChildren` and `unwrapInside` (a column
-  list of one column, a column list in a column), never an empty page. `normalizeTr(tr, touched)`
+  list of one column, a column list in a column), a newline in text outside code made a
+  `hard_break`, never an empty page. `normalizeTr(tr, touched)`
   checks only the touched blocks of a document that was normal before (and the blocks after them
   whose depth they decide).
 - `read.ts` and `migrate.ts`: saved JSON in and out. `readDoc(schema, json)` never drops
