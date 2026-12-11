@@ -260,6 +260,8 @@ export class ViewModel {
 	rowMenu = $state.raw<Snippet<[RowMenuFor]> | null>(null)
 	/** The app's own cover for cards (ViewHost's `cardCover`): drawn in a gallery's or board's cover box in place of the picture. */
 	cardCover = $state.raw<Snippet<[CardCover]> | null>(null)
+	/** Fade the clipped ends of the List, the Board's columns and the Gallery (ViewHost's `edgeFade`). Off: on a wide surface a fade distracts more than it helps. */
+	edgeFade = $state(false)
 	/** The app's own items for a property's header menu (ViewHost's `fieldMenu`). */
 	fieldMenu = $state.raw<((field: Field) => FieldMenuItem[]) | null>(null)
 	/** What the app puts in the toolbar's ⋯ menu (ViewHost's `exportCSV`, `importCSV` and `moreMenu`). */

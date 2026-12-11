@@ -380,6 +380,7 @@
 		moreMenu,
 		formulaEditor,
 		cardCover,
+		edgeFade = false,
 		onopen,
 		opensAs,
 		centerPeek = false,
@@ -493,6 +494,8 @@
 		menu?: Snippet<[RowMenuFor]>
 		/** The app's own cover for a gallery's and a board's cards (a player for a video, a tile for a PDF), drawn in the cover box in place of the picture while the view shows a picture preview. It gets the row and the card's own picture (`picture`) to draw for the rows it leaves alone. */
 		cardCover?: Snippet<[CardCover]>
+		/** Fade the clipped ends of the List, the Board's columns and the Gallery, as a narrow list's are (listFade). Off by default: on a wide surface the fade distracts, most of all in a light theme. */
+		edgeFade?: boolean
 		/** The app's own items in a property's header menu (a table column's), under Parasol UI's: what to list for the field it gets. */
 		fieldMenu?: (field: Field) => FieldMenuItem[]
 		/** Export as CSV in the toolbar's ⋯ menu (never on a paged source). Off unless the app turns it on. */
@@ -600,6 +603,9 @@
 	})
 	$effect(() => {
 		vm.cardCover = cardCover ?? null
+	})
+	$effect(() => {
+		vm.edgeFade = edgeFade
 	})
 	// A server-paged source (sources/paged) says itself when its rows are on their way or failed to come.
 	const paged = $derived(isPaged(vm.source) ? vm.source : null)

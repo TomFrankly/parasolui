@@ -1390,6 +1390,7 @@ Anything else in the package is private and can move.
 - `type BoxSelectOptions`
 - `type GridKey`
 - `LIST_FADE_PX`
+- `type ListFadeOptions`
 - `type ListKey`
 - `type ListKeyEvent`
 - `type ListState`
@@ -1405,6 +1406,7 @@ Anything else in the package is private and can move.
 - `type Window`
 - `boxSelect`
 - `isTyping`
+- `listEdge`
 - `listFade`
 - `listKey`
 - `pageRows`

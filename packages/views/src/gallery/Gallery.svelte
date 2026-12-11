@@ -195,7 +195,7 @@
 {/snippet}
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div bind:this={root} class="dv-gallery parasol-scroll-inset" style:--dv-laid={pinned} data-pinned={pinned ? '' : undefined} role="grid" aria-label="Gallery" aria-multiselectable="true" aria-rowcount={masonry ? -1 : flat.items.length + (vm.empty || !vm.result.rows.length ? 1 : 0)} tabindex="0" data-focus-park onkeydown={(e) => (quickLook(e) || itemKey(e, vm)) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="gallery" {@attach marquee(vm)} {@attach fit} {@attach win.scroller} {@attach keepInPlace(hold)} {@attach listFade()}>
+<div bind:this={root} class="dv-gallery parasol-scroll-inset" style:--dv-laid={pinned} data-pinned={pinned ? '' : undefined} role="grid" aria-label="Gallery" aria-multiselectable="true" aria-rowcount={masonry ? -1 : flat.items.length + (vm.empty || !vm.result.rows.length ? 1 : 0)} tabindex="0" data-focus-park onkeydown={(e) => (quickLook(e) || itemKey(e, vm)) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="gallery" {@attach marquee(vm)} {@attach fit} {@attach win.scroller} {@attach keepInPlace(hold)} {@attach listFade({ fade: vm.edgeFade })}>
 	<div {@attach win.body}></div>
 	{#if vm.result.groups}
 		{#each vm.result.groups as g (g.key)}

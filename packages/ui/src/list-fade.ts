@@ -59,6 +59,30 @@ function gutterOf(el: HTMLElement): number {
 	return Math.max(0, el.offsetWidth - el.clientWidth - borders)
 }
 
+/** What `listFade` does on a scroller. */
+export type ListFadeOptions = {
+	/** Fade the clipped ends (the default). Off for a wide surface (a view's cards or rows), where a fade distracts more than it helps. */
+	fade?: boolean
+	/**
+	 * Inset the scroller this far (px, or a CSS length such as `var(--parasol-space-1-5)`) from its
+	 * container's top and bottom, so a row the edge cuts off doesn't touch the container's edge.
+	 * The content isn't padded: it still scrolls right up to the scroller's edge. 4 to 8px.
+	 */
+	gap?: number | string
+}
+
+/** How far from each end a keyboard-picked row is kept, per scroller with `listFade`. */
+const clearance = new WeakMap<HTMLElement, () => number>()
+
+/**
+ * How far from an end `revealRow` keeps a picked row in `list`: the fade's height while
+ * `listFade` fades it, its `gap` when it doesn't, and the fade's height for a list without it.
+ */
+export function listEdge(list: HTMLElement | null | undefined): number {
+	const edge = list && clearance.get(list)
+	return edge ? edge() : LIST_FADE_PX
+}
+
 /** Which ends were clipped when the mask was last set, per scroller. */
 const painted = new WeakMap<HTMLElement, number>()
 
@@ -87,9 +111,23 @@ function paint(el: HTMLElement, resized = false) {
 /**
  * Fade the clipped ends of the scroller it's attached to. Repaints on scroll, on a resize and
  * when the rows change. Sets data-fade-top / data-fade-bottom while each fade shows.
+ * `{ fade: false }` leaves the ends unfaded; `gap` insets the scroller from its container (see
+ * ListFadeOptions). Either way `revealRow` keeps a picked row clear of what the list has.
  */
-export function listFade(): Attachment<HTMLElement> {
+export function listFade({ fade = true, gap = 0 }: ListFadeOptions = {}): Attachment<HTMLElement> {
 	return (node) => {
+		const inset = typeof gap === 'number' ? (gap > 0 ? `${gap}px` : '') : gap
+		node.style.marginBlock = inset
+		// A CSS length is read back when a row is revealed, never while the list mounts.
+		const gapPx = () => (typeof gap === 'number' ? Math.max(0, gap) : parseFloat(getComputedStyle(node).marginTop) || 0)
+		if (!fade) {
+			clearance.set(node, gapPx)
+			return () => {
+				clearance.delete(node)
+				node.style.marginBlock = ''
+			}
+		}
+		clearance.set(node, () => LIST_FADE_PX)
 		let frame = 0
 		const update = () => {
 			frame = 0
@@ -118,10 +156,12 @@ export function listFade(): Attachment<HTMLElement> {
 		return () => {
 			if (frame) cancelAnimationFrame(frame)
 			painted.delete(node)
+			clearance.delete(node)
 			node.removeEventListener('scroll', onScroll, { capture: true })
 			node.removeEventListener('load', schedule, true)
 			resize.disconnect()
 			mutations.disconnect()
+			node.style.marginBlock = ''
 			node.style.maskImage = ''
 			node.style.maskSize = ''
 			node.style.maskPosition = ''
@@ -139,7 +179,8 @@ export type RevealAxis = 'x' | 'y'
  * Scroll `list` so the selected `row` shows clear of the edge fades, with a peek of the row past
  * it: the scroll-into-view-with-peek pattern every launcher list (and the rail) uses. The first
  * row (of those matching `rows`) scrolls the list to its very start, the last to its very end;
- * any other row keeps `fade` layout px clear and its neighbours in view (a neighbour may sit
+ * any other row keeps `fade` layout px clear (by default what `listEdge` gives: the fade's height,
+ * or the gap of a list whose fade is off) and its neighbours in view (a neighbour may sit
  * under the fade, so it shows at least partly and says there is more that way). A row under the
  * pointer is left where it is: hover never scrolls.
  *
@@ -149,7 +190,7 @@ export function revealRow(
 	list: HTMLElement | null,
 	row: Element | null | undefined,
 	rows = '[role="option"]',
-	{ axis = 'y', fade = LIST_FADE_PX }: { axis?: RevealAxis; fade?: number } = {},
+	{ axis = 'y', fade = listEdge(list) }: { axis?: RevealAxis; fade?: number } = {},
 ): void {
 	if (!list || !(row instanceof HTMLElement) || !list.contains(row)) return
 	if (row.matches(':hover')) return

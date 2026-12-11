@@ -296,7 +296,7 @@
 {/snippet}
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div bind:this={root} class="dv-list parasol-scroll-inset" role="grid" aria-label="List" aria-multiselectable="true" aria-activedescendant={active} tabindex="0" data-focus-park onkeydown={(e) => (triageKey(e, vm) || itemKey(e, vm)) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="list" {@attach marquee(vm)} {@attach win.scroller} {@attach keepInPlace(hold)} {@attach listFade()}>
+<div bind:this={root} class="dv-list parasol-scroll-inset" role="grid" aria-label="List" aria-multiselectable="true" aria-activedescendant={active} tabindex="0" data-focus-park onkeydown={(e) => (triageKey(e, vm) || itemKey(e, vm)) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="list" {@attach marquee(vm)} {@attach win.scroller} {@attach keepInPlace(hold)} {@attach listFade({ fade: vm.edgeFade })}>
 	<div {@attach win.body}></div>
 	<!-- Why there's nothing, above New (so it's read first). -->
 	<!-- Also when grouped: a view whose groups are all empty (and hidden) would otherwise draw nothing (as Table does). -->
