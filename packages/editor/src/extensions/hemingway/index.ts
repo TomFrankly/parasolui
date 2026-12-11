@@ -13,7 +13,7 @@ import type { Extension } from '../../core/extension';
 import { hemingwayPlugin } from './plugin';
 
 export { HEMINGWAY_DEFAULTS, hemingwayKey, hemingwayOf, hemingwayPlugin, setHemingway, type HemingwayOptions, type HemingwayState } from './plugin';
-export { ANCHOR } from './anchor';
+export { ANCHOR, HEMINGWAY_PAGE_ATTR } from './anchor';
 
 export const hemingway: Extension = {
 	name: 'hemingway',
