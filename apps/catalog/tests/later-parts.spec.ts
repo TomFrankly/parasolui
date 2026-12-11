@@ -48,8 +48,8 @@ async function held(page: Page, name: string, query = '') {
 	return release
 }
 
-/** The entry app's view is as wide as its table (narrow: a phone's, where rows open as pages); this gives it the window. */
-const wide = (page: Page) => page.addStyleTag({ content: '.dv-row { flex: 1 }' })
+/** A phone's window, where a row opens as a full page over the view. */
+const phone = (page: Page) => page.setViewportSize({ width: 390, height: 800 })
 
 /** Opens the Sort panel (the app without its filter bar, so Sort is a panel and not a picker). */
 async function openSort(page: Page) {
@@ -148,7 +148,6 @@ test.describe('later parts', () => {
 	for (const how of ['modal', 'center'] as const) {
 		test(`a row open in the ${how === 'modal' ? 'modal' : 'center peek'} when the dialogs’ code failed opens again on Try again`, async ({ page }) => {
 			const { restore } = await failing(page, 'host-dialogs', 'abort', `?${how}`)
-			await wide(page)
 			await page.keyboard.press('ArrowDown')
 			await page.keyboard.press('ControlOrMeta+Enter')
 			await expect(page.getByText("The view's menus and dialogs didn't load").first()).toBeVisible()
@@ -173,7 +172,6 @@ test.describe('later parts', () => {
 
 	test('a click elsewhere while the side peek’s page loads keeps the focus where it went', async ({ page }) => {
 		const release = await held(page, 'row-pages')
-		await wide(page)
 		await page.keyboard.press('ArrowDown')
 		await page.keyboard.press('ControlOrMeta+Enter')
 		const wait = page.getByTestId('page-wait')
@@ -197,6 +195,7 @@ test.describe('later parts', () => {
 	})
 
 	test('a row page held is the page’s frame: labeled, focused, and Escape closes it', async ({ page }) => {
+		await phone(page)
 		const release = await held(page, 'row-pages')
 		await page.keyboard.press('ArrowDown')
 		await page.keyboard.press('ControlOrMeta+Enter')
@@ -217,6 +216,7 @@ test.describe('later parts', () => {
 	})
 
 	test('a row page whose code failed says so, and Try again opens the page', async ({ page }) => {
+		await phone(page)
 		const { restore } = await failing(page, 'row-pages')
 		await page.keyboard.press('ArrowDown')
 		await page.keyboard.press('ControlOrMeta+Enter')
