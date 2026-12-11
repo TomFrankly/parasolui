@@ -146,7 +146,7 @@
 <div class="parasol-desktop relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden" data-parasol-density="desktop" bind:clientWidth={width} bind:this={root} data-demo-data>
 	<DesktopShell fill="parent" embedded style="background: none">
 		{#if started}
-			<ViewHost bind:this={host} {source} view={shown} {views} history="none" strayKeys={false} paneId="">
+			<ViewHost bind:this={host} {source} view={shown} {views} history="none" exportCSV strayKeys={false} paneId="">
 				{#snippet end()}
 					<Button variant="ghost" size="icon-sm" aria-label="Search commands" onclick={() => (palette = true)} data-testid="palette-button" {@attach shellTooltip({ text: 'Search commands', keys: paletteKeys })}>
 						<ParasolIcon name="lucide:command" />
