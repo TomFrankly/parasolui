@@ -1,14 +1,15 @@
 # Design tokens: color
 
-The design system as a whole (token tiers, adding a token, the write path from knobs to JSON, the
-boundary rules and the hosts) is in [src/design-system/README.md](../src/design-system/README.md).
+The token package as a whole (the source JSON, the generator and what it writes, and the boundary
+rule) is in [packages/tokens/README.md](../packages/tokens/README.md), with the token tiers in
+[packages/tokens/tokens/README.md](../packages/tokens/tokens/README.md).
 This page is the color roles and their contrast rules.
 
 Text color comes from nine **text roles**, named the way shadcn/ui and Tailwind name them.
 Values and contrast floors live in the token JSON (`packages/tokens/tokens/semantic/color.{light,dark}.json`;
-`npm run tokens:build` (or `npm run tokens`) writes `packages/tokens/generated/tokens.css`, which `src/styles/twglobal.css` imports;
+`npm run tokens:build` (or `npm run tokens`) writes the CSS in `packages/tokens/generated/`, which `packages/ui/styles/parasol.css` imports;
 `npm run check:design` fails when the committed output is stale);
-`src/styles/textRoles.ts` reads them from `@parasolui/tokens` and `src/styles/textRoles.test.ts` enforces them.
+the theme check's `floors` (`packages/tokens/build/theme/checks.json`, tested in `packages/tokens/build/theme/theme.test.ts`) enforces them.
 The UI Lab shows it live: Dev → UI Lab → Foundations → **Color roles**. *(2026-10-06)*
 
 | Role | Tailwind | Use it for | Min contrast | Light | Dark |
@@ -39,7 +40,7 @@ The foreground keeps 4.5:1 on the fill **and** its hover and pressed states, in 
 | `--destructive` (`-hover`, `-pressed`) | `bg-destructive text-destructive-foreground` | Solid delete buttons | `#d32f2f` / `#c62828` / `#b52424` | white, 5.0:1 or more |
 
 The fill is called `primary-solid`, not shadcn's `primary`. It was named that while the legacy
-`.bg-primary` surface class in `src/styles/global.css` collided with Tailwind's `bg-primary`.
+`.bg-primary` surface class in the extension's global stylesheet collided with Tailwind's `bg-primary`.
 Those legacy surface and text classes are now `parasol-bg-*` and `parasol-text-*`, so the shadcn
 names (`bg-primary`, `bg-secondary`, `bg-accent`, `text-primary`) are free for the UI kit.
 
@@ -80,8 +81,8 @@ indigo, violet, purple, pink, rose, brown, slate, gray (`HUES` and `type Hue` in
 
 The source is `packages/tokens/tokens/hues.json`: an OKLCH angle and chroma per hue, and one
 lightness rule per color scheme, so a new theme gets them from its `scheme`. The generator writes
-`generated/hues.css` (import `@parasolui/tokens/hues.css`; the desktop-tool starter does) and
-`generated/hues.ts` (`HUES`, `Hue`, `hueVars(hue)`). `build/hues.test.ts` checks the contrast in
+`packages/tokens/generated/hues.css` (import `@parasolui/tokens/hues.css`; the desktop-tool starter does) and
+`packages/tokens/generated/hues.ts` (`HUES`, `Hue`, `hueVars(hue)`). `packages/tokens/build/hues.test.ts` checks the contrast in
 every theme.
 
 Pass a `hue` to the kit parts that take one: Tag, Meter, MeterList (`hueOf`), Media and
@@ -207,9 +208,9 @@ placeholder was 2.97:1 on its select.)* Enforced by
 The switcher's pill works the same way: where no lightness of the strong text reaches its floor
 on `control.raised`, the pill moves toward the page just until it does (`roomForLabel`). Only
 Nord Dark needs it: even white was 4.31:1 on its #727a8c, now #6d7587 (4.62:1). Everforest Dark's
-chosen label moves instead (#e5ddcd 4.02:1 → #f3eada 4.55:1). *(2026-10-26, J10.)* The theme
-check sees the sliding pill behind the chosen label (`underlay` in
-`scripts/theme-check/measure.mjs`), so a pill too close to its label fails there too.
+chosen label moves instead (#e5ddcd 4.02:1 → #f3eada 4.55:1). *(2026-10-26, J10.)* The
+extension's screen-measuring theme check sees the sliding pill behind the chosen label
+(`underlay` in its `scripts/theme-check/measure.mjs`), so a pill too close to its label fails there too. <!-- ref-ok: the extension's code, not this repo -->
 
 ## Text on every fill
 
@@ -276,7 +277,8 @@ hand-made theme that misses it fails `textOnFill.test.ts` with the value to fix.
 
 - **Pick a role, not a gray.** Never use a gray-scale or accent-scale utility
   (`text-parasol-gray-500`, `text-parasol-accent-500`) or a hex value for text.
-  `npm run check:design-rules` fails on both, and a ratchet stops hex text colors from growing.
+  `parasol-check` fails on both (`text-roles`, `hardcoded-text-color`), and its baseline stops
+  hex text colors from growing.
 - **Text on a fill uses the fill's `-foreground`**, never `text-white`.
 - **No opacity on text.** Opacity lowers contrast below the role's floor. If text needs to
   be quieter, use the next role down.
@@ -308,7 +310,7 @@ color with the roles. Prefer the role in new code.
 ## Elevation
 
 The popup card and the surfaces inside it lift off what's behind them with a lit edge and a
-layered shadow (Separation gallery preset 4, `design/surfaces-gallery/separation.html`). Tokens
+layered shadow (preset 4 of the Separation design gallery, which is kept outside the repo). Tokens
 in `packages/tokens/tokens/semantic/elevation.{light,dark}.json`, light and dark:
 
 - `--parasol-edge-lit`: the card's edge, drawn inside it: a hairline ring (`--parasol-edge-hair`) and a
@@ -340,9 +342,9 @@ Surfaces inside the card get the same edge with a smaller shadow:
 ### Shape
 
 A theme can also change shape: outline widths, hard offset shadows, press motion, soft-shadow
-share, icon stroke and font, through `semantic/shape.json` (`--parasol-shape-*`, `--parasol-font-theme`).
-Every default draws nothing. The contract, the tokens and the theme check are in
-[pro-themes.md](pro-themes.md).
+share, icon stroke and font, through `packages/tokens/tokens/semantic/shape.json` (`--parasol-shape-*`, `--parasol-font-theme`).
+Every default draws nothing. The contract and the CSS that reads the tokens are in
+[packages/ui/styles/shape.css](../packages/ui/styles/shape.css).
 ## Spacing roles
 
 Spacing and sizes that change with density. The popup's values are the default; a subtree with
@@ -383,12 +385,12 @@ tool-bar button (14px icon, never smaller on screen below 100%), `size="icon-xs"
 (14px icon). `size="icon"` (32) and `icon-lg` (36) are not used in the popup. A header button that
 must not shrink on screen below 100% popup scale is `icon-sm` with
 `size-[calc(var(--parasol-icon-button-md)/min(var(--parasol-ui-scale,1),1))]`, as Back, ⋯ and X are.
-Design rules 63 and 64; `e2e/tests/scale-tokens.test.mjs` measures them on the real screens.
+Design rules 63 and 64; in the extension, `e2e/tests/scale-tokens.test.mjs` measures them on the real screens. <!-- ref-ok: the extension's test, not this repo -->
 
 ## Type scale
 
 Five steps, the only font sizes the popup's interface uses (design rule 62). The popup and the
-desktop density read the same ramp (`semantic/type.json`, `type.desktop.json`). Each step has a
+desktop density read the same ramp (`packages/tokens/tokens/semantic/type.json`, `type.desktop.json`). Each step has a
 whole-pixel line height. In CSS use the variables, in markup the Tailwind utilities
 (`twglobal.css`); `cn` and `tv` know the utilities are sizes (`@parasolui/ui/utils`), so a caller's
 `text-foreground` no longer drops them.
@@ -436,9 +438,9 @@ values are not used in the popup any more.
 
 ## How it's enforced
 
-`npm run check:design` runs the design rules and these contrast tests. Candidate builds
-(`e2e/candidate.mjs`) refuse to build when it fails, and the axe scan in the screenshot harness
-checks real screens in both themes (`e2e/a11y.mjs`).
+`npm run check:design` runs the design rules and these contrast tests, and CI fails a pull request
+when it fails. The catalog's axe scan checks every example on a real page
+(`apps/catalog/tests/a11y.spec.ts`).
 
 ## Not covered yet
 

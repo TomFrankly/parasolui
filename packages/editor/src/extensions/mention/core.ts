@@ -60,15 +60,16 @@ export function dateInfo(id: string, now = new Date()): MentionInfo | null {
 }
 
 // Phrases ("next friday", "in 2 weeks", "3pm", "dec 1 at 9:30") are read by chrono-node's English
-// parser, loaded on first use so it stays out of an app's first bundle.
-type Chrono = typeof import('chrono-node');
+// parser, loaded on first use so it stays out of an app's first bundle. Taking `en` by
+// destructuring the import lets a bundler leave the other languages out.
+type Chrono = typeof import('chrono-node').en;
 let chrono: Chrono | null = null;
 let loading: Promise<void> | null = null;
 /** Loads the phrase reader; safe to call often. Until it's in, only `YYYY-MM-DD` is read. */
 export function loadNaturalDates(): Promise<void> {
 	loading ??= import('chrono-node').then(
-		(m): void => {
-			chrono = m;
+		({ en }): void => {
+			chrono = en;
 		},
 		(e): never => {
 			loading = null;

@@ -15,9 +15,9 @@ from here.
     (`theme-sheets.ts` lists their addresses). `theme-boot.json`: each theme's classes and page colors,
     for the boot script in `@parasolui/ui/theme-boot`.
   - `effects.ts` / `effects.css` (`@parasolui/tokens/effects`, `@parasolui/tokens/effects.css`): the theme
-    effects registry and its rules, from `tokens/effects.json` (docs/authoring/theme-effects.md).
+    effects registry and its rules, from `tokens/effects.json` (the header of `build/effects.ts` says how an effect is made).
 
-Rule R1 (checked by `src/design-system/boundary.test.ts`): nothing in this folder imports anything
+Rule R1 (no test checks it here yet; review does): nothing in this folder imports anything
 outside it. No DOM globals, no Svelte, no Node built-ins, nothing from `src/` or `@/`.
 
 Resolved through the `@parasolui/tokens` alias in `tsconfig.json` and the Vite configs.

@@ -120,15 +120,15 @@
 
 <!-- With nothing passed through, the attributes are plain strings, the cheapest for a list to redraw. -->
 {#if attrs && fast}
-  <svg {...attrs} class={svgClass(klass, fast)}>{@html fast.body}</svg>
+	<svg {...attrs} class={svgClass(klass, fast)}>{@html fast.body}</svg>
 {:else if fast}
-  <svg xmlns="http://www.w3.org/2000/svg" aria-hidden={label ? undefined : 'true'} aria-label={label} role="img" class={`${klass} ${fast.classes}`.trim()} width={fast.width} height={fast.height} viewBox={fast.viewBox}>{@html fast.body}</svg>
+	<svg xmlns="http://www.w3.org/2000/svg" aria-hidden={label ? undefined : 'true'} aria-label={label} role="img" class={`${klass} ${fast.classes}`.trim()} width={fast.width} height={fast.height} viewBox={fast.viewBox}>{@html fast.body}</svg>
 {:else}
-  <Icon icon={name} class={klass} aria-hidden={label ? false : 'true'} aria-label={label} {...rest} />
+	<Icon icon={name} class={klass} aria-hidden={label ? false : 'true'} aria-label={label} {...rest} />
 {/if}
 
 <style>
-  :global(.parasol-brand-icon) {
-    scale: 0.85;
-  }
+	:global(.parasol-brand-icon) {
+		scale: 0.85;
+	}
 </style>

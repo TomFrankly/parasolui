@@ -4,7 +4,8 @@ The component kit (shadcn-svelte on Bits UI, adapted) and the desktop shell, as 
 package. The catalog, the UI Lab, the UI Canvas and the galleries import it by name; other apps
 (the desktop shells, a browser extension) can too, without copying folders.
 
-How the kit works (components, token bridge, portals, menus, dialogs): [docs/shadcn.md](../../docs/shadcn.md).
+How the kit plugs into an app (the host, icons, scale): [Plugging in an app](#plugging-in-an-app), below.
+The shadcn token bridge: `src/tokens.ts`.
 UI rules: [docs/design-rules.md](../../docs/design-rules.md).
 **Every export, with its import path: [COMPONENTS.md](./COMPONENTS.md)** (kept complete by
 `src/components.test.ts`).
@@ -29,7 +30,7 @@ UI rules: [docs/design-rules.md](../../docs/design-rules.md).
 
 Exports: every entry is named in `package.json` (no `./*`); a file that isn't behind one is private
 and can move. The list, and the names each entry exports, are in this package's `ENTRIES.md`
-(`node_modules/@parasolui/ui/ENTRIES.md` in an app; each package has one).
+(`node_modules/@parasolui/ui/ENTRIES.md` in an app; each package has one). <!-- ref-ok: a path in an app that installs the kit -->
 `apps/catalog/scripts/entries.test.ts` writes it and fails on an import of `@parasolui/…` anywhere in
 the repo that isn't an entry.
 
@@ -67,10 +68,10 @@ With nothing merged, `IconName` is `string`.
 **Scale.** `--parasol-ui-scale` (default 1) is the host's UI scale. The 24px hit areas
 (`--parasol-button-h-sm`, `--parasol-tab-height`) divide by `min(scale, 1)` so they keep 24px on screen.
 Popup-only rules (zooming floating content, stacking over the card dialog, side-panel corners)
-are the extension's, in `src/styles/shadcn-theme.css`.
+are the extension's, in its own `src/styles/shadcn-theme.css`. <!-- ref-ok: the extension's code, not this repo -->
 
 ## Rule R7
 
-Checked by `src/design-system/boundary.test.ts`: nothing in this folder imports `src/`, `@/` or
+No test checks this here yet; review does. Nothing in this folder imports `src/`, `@/` or
 any other repo path. It imports itself, `@parasolui/tokens`, its peer dependencies (`package.json`) and
 `#app-icons`. Something the kit needs from the app goes through `KitHost` or a prop.

@@ -61,8 +61,8 @@ describe('coverage', () => {
 describe('gate', () => {
 	it('names a part added later and each kind it lacks', () => {
 		repo([LIST, LATER], [
-			{ part: 'part:lister', kind: 'unit', reason: 'todo' },
-			{ part: 'part:lister', kind: 'example', reason: 'todo' },
+			{ part: 'part:lister', kind: 'unit', reason: 'todo', task: '#1' },
+			{ part: 'part:lister', kind: 'example', reason: 'todo', task: '#1' },
 		])
 		const { problems } = gate(root)
 		expect(problems).toHaveLength(2)
@@ -71,16 +71,16 @@ describe('gate', () => {
 	})
 
 	it('asks for the ARIA snapshot only once there is an example', () => {
-		repo([LIST], [{ part: 'part:lister', kind: 'unit', reason: 'todo' }])
+		repo([LIST], [{ part: 'part:lister', kind: 'unit', reason: 'todo', task: '#1' }])
 		write('apps/catalog/src/examples/part/lister.svelte', '<p>x</p>')
 		expect(gate(root).problems).toEqual([expect.stringMatching(/^part:lister .*no aria test/)])
 	})
 
 	it('fails an exemption for something the part now has, or for a part that is gone', () => {
 		repo([LIST], [
-			{ part: 'part:lister', kind: 'unit', reason: 'todo' },
-			{ part: 'part:lister', kind: 'example', reason: 'todo' },
-			{ part: 'part:gone', kind: 'unit', reason: 'todo' },
+			{ part: 'part:lister', kind: 'unit', reason: 'todo', task: '#1' },
+			{ part: 'part:lister', kind: 'example', reason: 'todo', task: '#1' },
+			{ part: 'part:gone', kind: 'unit', reason: 'todo', task: '#1' },
 		])
 		write('packages/ui/src/lister.test.ts', 'Lister')
 		const { problems } = gate(root)
@@ -93,11 +93,24 @@ describe('gate', () => {
 	it('wants a reason and a known kind on every exemption', () => {
 		repo([LIST], [
 			{ part: 'part:lister', kind: 'unit', reason: '' },
-			{ part: 'part:lister', kind: 'example', reason: 'todo' },
-			{ part: 'part:lister', kind: 'speed', reason: 'todo' },
+			{ part: 'part:lister', kind: 'example', reason: 'todo', task: '#1' },
+			{ part: 'part:lister', kind: 'speed', reason: 'todo', task: '#1' },
 		])
 		const { problems } = gate(root)
 		expect(problems).toContain('part:lister unit: exemption without a reason (write one, or "todo")')
 		expect(problems.some((p: string) => p.includes('unknown kind "speed"'))).toBe(true)
+	})
+
+	it('wants an issue on every "todo" exemption; a written reason needs none', () => {
+		repo([LIST, TYPE, LATER], [
+			{ part: 'part:lister', kind: 'unit', reason: 'todo' },
+			{ part: 'part:lister', kind: 'example', reason: 'todo', task: 'later' },
+			{ part: 'part:newcomer', kind: 'unit', reason: 'A stylesheet: nothing to unit test' },
+			{ part: 'part:newcomer', kind: 'example', reason: 'todo', task: '#1' },
+		])
+		expect(gate(root).problems).toEqual([
+			'part:lister unit: a "todo" exemption names the issue that will add the test, as "task": "#<number>"',
+			'part:lister example: task "later" isn\'t an issue number ("#<number>")',
+		])
 	})
 })
