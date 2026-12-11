@@ -29,12 +29,12 @@ const settle = async () => {
 }
 
 /** A table of `n` rows whose scroller says it's 400px tall over `n` rows of 33px. */
-async function table(n: number, group = false) {
+async function table(n: number, group = false, target?: HTMLElement) {
 	const rows = Array.from({ length: n }, (_, i) => ({ id: `r${i}`, values: { name: `Row ${i + 1}`, team: i < n / 2 ? 'a' : 'b' } }))
 	const source = new MemorySource(FIELDS, rows)
 	const view = $state(makeView(FIELDS, { kind: 'table' }))
 	if (group) view.group = { field: 'team', collapsed: [] }
-	render(ViewHost, { source, view })
+	render(ViewHost, target ? { target, props: { source, view } } : { source, view })
 	await settle()
 	const sc = document.querySelector('.dv-scroll') as HTMLElement
 	Object.defineProperty(sc, 'clientHeight', { configurable: true, get: () => 400 })
@@ -69,6 +69,27 @@ describe('scroll thumb popout', () => {
 		const sc = await table(300, true)
 		await scrollTo(sc, 250 * 33)
 		expect(pop()?.textContent).toContain('Beta')
+	})
+
+	it('sits beside the thumb inside an embedder\'s contained frame, not one frame offset away', async () => {
+		// A frame at (200, 100), 800 wide, with `contain: strict`: what a fixed element is placed against.
+		const frame = document.body.appendChild(document.createElement('div'))
+		frame.style.contain = 'strict'
+		frame.getBoundingClientRect = () => new DOMRect(200, 100, 800, 600)
+		Object.defineProperty(frame, 'clientWidth', { configurable: true, get: () => 800 })
+		const sc = await table(300, false, frame)
+		sc.getBoundingClientRect = () => new DOMRect(250, 150, 600, 400)
+		Object.defineProperty(sc, 'clientWidth', { configurable: true, get: () => 600 })
+		await scrollTo(sc, 0)
+		await scrollTo(sc, 150 * 33)
+		const p = pop()!
+		// The scroller's right edge is x=850 in the window, 650 in the frame: 150px from its right.
+		expect(p.style.right).toBe('150px')
+		// Its top is y=150 in the window, 50 in the frame; the thumb's middle is within the bar's 400px.
+		const top = parseFloat(p.style.top)
+		expect(top).toBeGreaterThan(50)
+		expect(top).toBeLessThan(450)
+		frame.remove()
 	})
 
 	it('shows none for a list short enough to draw at once', async () => {

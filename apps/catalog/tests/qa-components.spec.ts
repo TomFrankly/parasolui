@@ -364,3 +364,35 @@ test.describe('Editor menus in an embedded shell', () => {
 		expectInside(await rectOf(page, 'link-field'), shell)
 	})
 })
+
+test.describe('Views in an embedded shell', () => {
+	test('the scroll position label sits beside the thumb inside an offset contain: strict frame', async ({ page }) => {
+		await page.goto('/#/perf?rows=2000&kind=table')
+		const sc = page.locator('.dv-scroll').first()
+		await expect(page.locator('[data-row-id]').first()).toBeVisible()
+		// The view's own box becomes an embedder's frame: offset on the page, `contain: strict`.
+		await sc.evaluate((el) => {
+			const frame = el.closest<HTMLElement>('[data-view-host-root]')!.parentElement!
+			const r = frame.getBoundingClientRect()
+			Object.assign(frame.style, { contain: 'strict', width: `${r.width - 240}px`, height: `${r.height - 80}px`, marginLeft: '120px', marginTop: '80px' })
+		})
+		const box = await sc.boundingBox()
+		await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2)
+		await page.mouse.wheel(0, 4000)
+		const pop = page.getByTestId('scroll-popout')
+		await expect(pop).toHaveClass(/shown/)
+		const { label, bar } = await sc.evaluate((el) => {
+			const r = el.getBoundingClientRect()
+			const range = el.scrollHeight - el.clientHeight
+			const thumbMiddle = r.top + el.clientTop + (el.scrollTop / range) * el.clientHeight
+			return {
+				label: document.querySelector('[data-testid="scroll-popout"]')!.getBoundingClientRect().toJSON() as DOMRect,
+				bar: { right: r.left + el.clientLeft + el.clientWidth, thumbMiddle },
+			}
+		})
+		// Just left of the scrollbar, level with the thumb (a thumb's height either way).
+		expect(bar.right - label.right).toBeGreaterThanOrEqual(0)
+		expect(bar.right - label.right).toBeLessThan(24)
+		expect(Math.abs((label.top + label.bottom) / 2 - bar.thumbMiddle)).toBeLessThan(60)
+	})
+})

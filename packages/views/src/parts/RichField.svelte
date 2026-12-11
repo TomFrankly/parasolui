@@ -36,6 +36,7 @@
 	import type { Value } from '../core/model'
 	import { isRich, plainText, richText } from '../core/rich'
 	import type { IconName } from '@parasolui/ui/icon'
+	import { fixedAt } from './fixed-place'
 
 	type Move = 'down' | 'up' | 'right' | 'left' | null
 
@@ -337,7 +338,7 @@
 <div bind:this={box} class="dv-rich parasol-field-focus" class:wrap onkeydown={(e) => e.stopPropagation()} {@attach clickAway(() => commit(null))}>
 	<div bind:this={host} class="dv-rich-host"></div>
 	{#if bar}
-		<div class="dv-rich-bar" class:below={bar.below} style:left="{bar.x}px" style:top="{bar.y}px" role="toolbar" aria-label="Text formatting" data-testid="format-bar">
+		<div class="dv-rich-bar" class:below={bar.below} {@attach fixedAt(() => ({ left: bar!.x, top: bar!.y }))} role="toolbar" aria-label="Text formatting" data-testid="format-bar">
 			{#if linking}
 				<!-- field-ok: the link field in the floating format bar, the bar's control height (rule 101). -->
 				<Input
