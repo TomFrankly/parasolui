@@ -585,6 +585,7 @@ Anything else in the package is private and can move.
 - `ScrollAreaScrollbar`
 - `Scrollbar`
 - `endGutter`
+- `gutterVariable`
 
 ## `@parasolui/ui/select`
 

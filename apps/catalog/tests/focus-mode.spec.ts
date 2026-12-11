@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { expectPageCentered, overlayScrollbars, pageEdges } from './views-helpers'
 
 // PageShell's Focus mode, through FocusExitButton's catalog example. The bar slides
 // away and back without moving the text, a fade sits at the top, the bar stays while its menu is
@@ -122,28 +123,35 @@ test('under reduced motion the bar goes at once', async ({ page }) => {
 	await expect(shell).toHaveAttribute('data-focus-hidden', '')
 })
 
-test('the page sits centered in its pane, with the scrollbar’s room kept on both sides', async ({ page }) => {
+// A cover runs from the pane's start edge to the scrollbar while the column sits centered in the
+// pane, with a classic (space-taking) scrollbar and an overlay one; in Paper mode the cover is on
+// the sheet, and the sheet is centered. Whether the page scrolls or not, and in Focus mode.
+test('the cover reaches the pane’s start edge and the page sits centered, with either kind of scrollbar', async ({ page }) => {
 	const shell = await open(page)
 	const scroll = shell.locator('.dv-scroll')
-	/** The column's (or the sheet's) distances to the pane's left and right edges, and the scrollbar's room. */
-	const sides = () =>
-		scroll.evaluate((el) => {
-			const pane = el.getBoundingClientRect()
-			const col = el.querySelector('.dv-inner')!.getBoundingClientRect()
-			return { left: col.left - pane.left, right: pane.right - col.right, bars: el.offsetWidth - el.clientWidth, scrolls: el.scrollHeight > el.clientHeight }
-		})
+	await expect(shell.getByTestId('page-hero')).toBeVisible()
 	const paper = page.getByRole('switch', { name: 'Paper mode' })
-	for (const tall of [false, true]) {
-		// A pane tall enough that the page doesn't scroll, then the usual one that does.
-		await page.getByTestId('focus-demo').evaluate((el, tall) => (el.style.height = tall ? '4000px' : ''), tall)
-		for (const on of [false, true]) {
-			if ((await paper.getAttribute('aria-checked')) !== String(on)) await paper.click()
-			await expect(shell.locator('.dv-inner[data-parasol-paper-sheet]')).toHaveCount(on ? 1 : 0)
-			const s = await sides()
-			expect(s.scrolls).toBe(!tall)
-			// Classic scrollbars here (the kit styles them), so there is room to keep.
-			expect(s.bars).toBeGreaterThan(0)
-			expect(Math.abs(s.left - s.right)).toBeLessThanOrEqual(1)
+	const focus = page.getByRole('switch', { name: 'Focus mode' })
+	for (const overlay of [false, true]) {
+		const bars = overlay ? await overlayScrollbars(page) : null
+		for (const tall of [false, true]) {
+			// A pane tall enough that the page doesn't scroll, then the usual one that does.
+			await page.getByTestId('focus-demo').evaluate((el, tall) => (el.style.height = tall ? '4000px' : ''), tall)
+			for (const [on, inFocus] of [[false, false], [true, false], [false, true]] as const) {
+				if ((await paper.getAttribute('aria-checked')) !== String(on)) await paper.click()
+				if ((await focus.getAttribute('aria-checked')) !== String(inFocus)) await focus.click()
+				await expect(shell.locator('.dv-inner[data-parasol-paper-sheet]')).toHaveCount(on ? 1 : 0)
+				if (inFocus) await expect(shell).toHaveAttribute('data-focus-hidden', '')
+				else await expect(shell).not.toHaveAttribute('data-focus-lifted')
+				const edges = await pageEdges(scroll)
+				// On paper the sheet is at least a pane tall under the cover, so that page always scrolls.
+				if (!tall || !on) expect(edges.scrolls).toBe(!tall)
+				// The kit's scrollbar takes room; an overlay one takes none.
+				if (overlay) expect(edges.bars).toBe(0)
+				else expect(edges.bars).toBeGreaterThan(0)
+				expectPageCentered(edges, { bleeds: !on })
+			}
 		}
+		await bars?.off()
 	}
 })
