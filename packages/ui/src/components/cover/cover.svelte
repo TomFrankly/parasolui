@@ -31,14 +31,17 @@
 
 <script lang="ts">
 	import { untrack } from 'svelte'
+	import type { Attachment } from 'svelte/attachments'
 	import * as DropdownMenu from '../dropdown-menu'
 	import { ActionBar, type BarAction } from '../action-bar'
 	import * as Popover from '../popover'
-	import PicturePicker from '../picture-picker/picture-picker.svelte'
+	import { picturePicker } from '../picture-picker/picker-code.svelte'
+	import BrowserWait from '../source-browser/browser-wait.svelte'
+	import { handOver } from '../source-browser/hand-over'
 	import PictureInfo from '../picture-info/picture-info.svelte'
 	import { lightbox } from '../../lightbox/attach'
 	import ParasolIcon from '../../icon.svelte'
-	import { openLightbox } from '../../lightbox/lightbox'
+	import { openLightbox } from '../../lightbox/open'
 	import { scrub, dragTravel, fine, snaps, modKey } from '../../scrub'
 	import { clickAway } from '../../click-away'
 	import { shellTooltip } from '../../desktop/shellTooltip.svelte'
@@ -102,6 +105,21 @@
 	} = $props()
 
 	const pic = $derived(pictureOf(picture))
+	// The picture picker's code comes as the pointer or focus comes to the cover, or as it's asked to change.
+	const PicturePicker = $derived(picturePicker.current)
+	const preloadPicker: Attachment<HTMLElement> = (el) => {
+		el.addEventListener('pointerenter', picturePicker.preload, { once: true })
+		el.addEventListener('focusin', picturePicker.preload, { once: true })
+		return () => (el.removeEventListener('pointerenter', picturePicker.preload), el.removeEventListener('focusin', picturePicker.preload))
+	}
+	let pickerContent = $state<HTMLElement | null>(null)
+	/** Typed in the placeholder before the picker arrived: handed to the picker's own search. */
+	let typed = $state('')
+	$effect(() => {
+		if (!picking) typed = ''
+		else if (PicturePicker) untrack((): void => void handOver(pickerContent, typed).then(() => (typed = '')))
+		else picturePicker.preload()
+	})
 	let shown = $state.raw(untrack(() => (!pic || decodedPictures.has(pic.src) ? pic : (pictureOf(previous) ?? pic))))
 	$effect.pre(() => {
 		const want = pic
@@ -431,7 +449,8 @@
 		data-testid={testid}
 		data-no-box-select
 		data-no-marquee
-		{@attach editing ? clickAway(save) : undefined}>
+		{@attach editing ? clickAway(save) : undefined}
+		{@attach editable ? preloadPicker : undefined}>
 		{#if failed === shown.src}<span class="parasol-cover-failed" data-testid="{testid}-failed"><ParasolIcon name="lucide:image-off" /></span>{:else}{#key shown.src}<img
 			bind:this={img}
 			class="parasol-cover-img"
@@ -527,10 +546,11 @@
 			class="parasol-cover-picker h-[min(30rem,70vh)] w-[min(32rem,calc(100vw-1rem))] p-0"
 			trapFocus={false}
 			aria-label="Change the {label.toLowerCase()}"
+			bind:ref={pickerContent}
 			data-testid="{testid}-picker"
 			onInteractOutside={(e) => (e.target as Element | null)?.closest?.('.media-lightbox') && e.preventDefault()}
 			onEscapeKeydown={(e) => document.querySelector('.media-lightbox.is-open') && e.preventDefault()}>
-			<PicturePicker
+			{#if PicturePicker}<PicturePicker
 				{sources}
 				{label}
 				chosen={pic?.src ?? null}
@@ -544,7 +564,7 @@
 						onupload(f)
 					})}
 				{onaddsource}
-				data-testid="{testid}-picker-body" />
+				data-testid="{testid}-picker-body" />{:else}<BrowserWait code={picturePicker} bind:typed {label} data-testid="{testid}-picker-wait" />{/if}
 		</Popover.Content>
 	</Popover.Root>
 {/if}

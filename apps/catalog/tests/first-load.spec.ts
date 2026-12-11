@@ -56,7 +56,16 @@ function probe() {
 	)
 }
 
-type Run = { firstRows: number; keyAnswered: number; keyDelay: number; longest: number; longTasks: number; js: ReturnType<typeof fetched>; data: ReturnType<typeof fetched>; manifest: string }
+/** The view's later parts, by their User Timing mark (`parasol:<mark>`, parts/lazy). */
+const LATER = [
+	['menus', 'Menus and dialogs ready'],
+	['panels', 'Toolbar panels ready'],
+	['pages', 'Row pages ready'],
+	['editor', 'Page editor ready'],
+] as const
+type Later = (typeof LATER)[number][0]
+
+type Run = { ready: Record<Later, number>; firstRows: number; keyAnswered: number; keyDelay: number; longest: number; longTasks: number; js: ReturnType<typeof fetched>; data: ReturnType<typeof fetched>; manifest: string }
 
 async function visit(browser: Browser, url: string, slow: boolean): Promise<Run> {
 	const context = await browser.newContext(WINDOWS.desktop)
@@ -74,9 +83,13 @@ async function visit(browser: Browser, url: string, slow: boolean): Promise<Run>
 		// Long tasks until the page settles.
 		await settle(page, QUIET_MS)
 		const at = await page.evaluate(() => (window as any).__load)
+		// When each later part was in (0: never, by the time the page settled).
+		const ready = await page.evaluate((names) => Object.fromEntries(names.map((n) => [n, performance.getEntriesByName(`parasol:${n}`)[0]?.startTime ?? 0])), LATER.map(([n]) => n))
+
 		const entries = sized(await resources(page))
 		const manifest = entries.find((e) => new URL(e.name).pathname.endsWith('/manifest.json'))?.name ?? ''
 		return {
+			ready: ready as Record<Later, number>,
 			manifest,
 			firstRows: at.firstRows,
 			keyAnswered: at.keyAnswered,
@@ -132,6 +145,7 @@ test.describe('the bench’s first load', () => {
 			jsKB: m((r) => r.js.bytes) / 1024,
 			dataKB: m((r) => r.data.bytes) / 1024,
 			longestTaskMs: m((r) => r.longest),
+			laterReadyMs: m((r) => Math.max(...LATER.map(([n]) => r.ready[n] || Infinity))),
 		}
 		const budget = FIRST_LOAD[dataset]
 		const each = (f: (r: Run) => number) => `runs: ${runs.map((r) => ms(f(r))).join(', ')}`
@@ -146,6 +160,9 @@ test.describe('the bench’s first load', () => {
 				['JS before first rows (brotli)', kb(got.jsKB * 1024), limit(budget?.jsKB, (n) => kb(n * 1024)), files(runs[0].js)],
 				['Data before first rows (brotli)', kb(got.dataKB * 1024), limit(budget?.dataKB, (n) => kb(n * 1024)), files(runs[0].data)],
 				['Longest main-thread task', ms(got.longestTaskMs), limit(budget?.longestTaskMs, ms), `${each((r) => r.longest)}; ${m((r) => r.longTasks)} long tasks`],
+				['Toasts, ⌘Z undo, selection bar ready', ms(got.firstRowsMs), '–', 'with the rows (not loaded later)'],
+				...LATER.map(([n, label]) => [label, runs.every((r) => r.ready[n]) ? ms(m((r) => r.ready[n])) : 'not loaded', '–', `${ms(m((r) => r.ready[n] - r.firstRows))} after first rows`]),
+				['All later parts ready', ms(got.laterReadyMs), limit(budget?.laterReadyMs, ms), each((r) => Math.max(...LATER.map(([n]) => r.ready[n] || Infinity)))],
 			],
 		)
 		if (!budget) {
@@ -157,5 +174,6 @@ test.describe('the bench’s first load', () => {
 		expect.soft(got.jsKB, 'JS before first rows (KB, brotli)').toBeLessThanOrEqual(budget.jsKB)
 		expect.soft(got.dataKB, 'data before first rows (KB, brotli)').toBeLessThanOrEqual(budget.dataKB)
 		expect.soft(got.longestTaskMs, 'longest main-thread task (ms)').toBeLessThanOrEqual(budget.longestTaskMs)
+		expect.soft(got.laterReadyMs, 'all later parts ready (ms)').toBeLessThanOrEqual(budget.laterReadyMs)
 	})
 })

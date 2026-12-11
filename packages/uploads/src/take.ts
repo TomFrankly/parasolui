@@ -13,7 +13,6 @@
 import { extensionOf, formatBytes, kindOf, matchKind, type KindName, type UploadKind } from './kinds';
 import { stripMetadata, type MetadataLevel } from './metadata';
 import { EXTENSION, looksLikeSvg, SNIFF_BYTES, sniffType, type SniffedType } from './sniff';
-import { sanitizeSvg } from './svg';
 
 export type UploadRule = {
 	/** The kinds this upload point takes. */
@@ -144,6 +143,8 @@ export async function cleanFile(blob: Blob, name: string, rule: UploadRule): Pro
 	let body: BlobPart = blob;
 	try {
 		if (type === 'image/svg+xml') {
+			// DOMPurify is fetched with the first SVG, so a page that takes other files never downloads it.
+			const { sanitizeSvg } = await import('./svg');
 			const clean = sanitizeSvg(await textOf(blob));
 			if (!clean) return reject(name, 'unsafe', `${label} couldn’t be read`);
 			body = clean;

@@ -23,7 +23,7 @@ export type RevealParams = {
 
 type Direction = 'in' | 'out' | 'both'
 
-/** Elements that sit after `node` in its container, and after each of its ancestors, to the scroller. */
+/** Elements that sit after `node` in its container, and after each of its ancestors, to the scroller or the desktop shell. */
 export function followers(node: HTMLElement): HTMLElement[] {
 	const out: HTMLElement[] = []
 	let el: HTMLElement | null = node
@@ -37,6 +37,8 @@ export function followers(node: HTMLElement): HTMLElement[] {
 		}
 		const parent: HTMLElement | null = el.parentElement
 		if (parent) {
+			// A desktop shell is the whole app: nothing past it moves (an embedded one sits in a page).
+			if (parent.hasAttribute('data-parasol-desktop-shell')) break
 			const overflow = getComputedStyle(parent).overflowY
 			if (overflow === 'auto' || overflow === 'scroll') break
 		}

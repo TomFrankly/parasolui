@@ -34,12 +34,15 @@
 	import ViewTabs from './ViewTabs.svelte'
 	import type { Panel, ViewModel } from '../view-model.svelte'
 	import { quiet, quietIcon } from '../parts/button-looks'
-	import FilterPanel from './FilterPanel.svelte'
 	import PanelButton from './PanelButton.svelte'
-	import SortPanel from './SortPanel.svelte'
+	import PanelWait from './PanelWait.svelte'
 	import BulkBar from '../parts/BulkBar.svelte'
+	import { toolbarPanels, uploadChecks } from '../host-later'
+	import { RELOAD_SAYS } from '../parts/lazy.svelte'
 	import FilterChips from './FilterChips.svelte'
-	import { acceptOf, rejectionMessage, takeFile, type UploadRule } from '@parasolui/uploads'
+	// The kinds alone up front; the checks (take, with DOMPurify) come with the first file picked.
+	import { acceptOf } from '@parasolui/uploads/kinds'
+	import type { UploadRule } from '@parasolui/uploads/take'
 
 	/**
 	 * The layouts the selection bar shows over: only a table. Every other layout acts
@@ -107,6 +110,9 @@
 	 * and the bar coming up on every click was noise.
 	 */
 	const bulk = $derived(!!bar && BULK.has(vm.view.kind) && vm.sel.rows.length > 1 && !vm.sel.size)
+	const panels = $derived(toolbarPanels.current)
+	/** Settles once the settings panel's code is in and it has drawn. */
+	const settingsDrawn = () => toolbarPanels.load().then(() => tick(), () => tick())
 	let search = $state<SearchField>()
 	let searchOpen = $state(false)
 	/**
@@ -184,8 +190,21 @@
 	/** A CSV to import, checked by @parasolui/uploads. */
 	const CSV: UploadRule = { kinds: [{ id: 'csv', label: 'CSV files', types: ['text/plain'], extensions: ['csv', 'tsv', 'txt'], maxBytes: 50 * 1024 * 1024, accept: ['.csv', 'text/csv'] }], maxFiles: 1 }
 	async function picked() {
-		const { file: f, rejected } = await takeFile(file, CSV)
-		const message = rejectionMessage(rejected)
+		const chosen = file?.files?.[0]
+		// Cleared now, so picking the same file again is a new pick.
+		if (file) file.value = ''
+		if (chosen) await importFile(chosen)
+	}
+	/** Checks `chosen` and imports it. If the checks don't load, a toast keeps the file, with Try again. */
+	async function importFile(chosen: File): Promise<void> {
+		const take = await uploadChecks.load().catch((): null => null)
+		if (!take) {
+			const action = uploadChecks.reload ? { label: 'Reload', onClick: (): void => location.reload() } : { label: 'Try again', onClick: (): void => void importFile(chosen) }
+			vm.toaster?.error(`${chosen.name} wasn't imported`, { description: uploadChecks.reload ? RELOAD_SAYS : "The import didn't load.", action })
+			return
+		}
+		const { file: f, rejected } = await take.takeFile([chosen], CSV)
+		const message = take.rejectionMessage(rejected)
 		if (message) vm.tell(message, null)
 		if (f) vm.importCSV(await f.text())
 	}
@@ -203,7 +222,7 @@
 		untrack(() => {
 			vm.panel = null
 			vm.settings = p === 'group' && !vm.canGroup ? 'root' : p
-			void tick().then(() => document.querySelector<HTMLElement>('[data-testid="settings-panel"] .dv-settings-body :is(button, input, [tabindex="0"])')?.focus())
+			void settingsDrawn().then(() => document.querySelector<HTMLElement>('[data-testid="settings-panel"] .dv-settings-body :is(button, input, [tabindex="0"])')?.focus())
 		})
 	})
 
@@ -274,7 +293,8 @@
 	function toggleSettings() {
 		vm.panel = null
 		vm.settings = vm.settings ? null : 'root'
-		if (vm.settings) void tick().then(() => document.querySelector<HTMLElement>('[data-testid="settings-panel"] [data-settings-row]')?.focus())
+		// Focus goes in once the panel's code is in and drawn (the placeholder has nothing to focus).
+		if (vm.settings) void settingsDrawn().then(() => document.querySelector<HTMLElement>('[data-testid="settings-panel"] [data-settings-row]')?.focus())
 	}
 </script>
 
@@ -316,8 +336,8 @@
 			<FilterBarButton {vm} icon="lucide:list-filter" label="Filter" count={ruleCount} keys="F" testid="panel-filter" has={barHas} bind:open={filterPick} items={filterChoices(vm, true)} key={(c) => (c === ADVANCED ? c : c.id)} name={(c) => (c === ADVANCED ? 'Add advanced filter' : c.name)} itemIcon={(c) => (c === ADVANCED ? 'lucide:plus' : vm.icon(c))} onSelect={addFirstFilter} itemTestid={(c) => (c === ADVANCED ? 'filter-pick-advanced' : `filter-pick-${c.id}`)} />
 			<FilterBarButton {vm} icon="lucide:arrow-down-up" label="Sort" count={vm.view.sorts.length} testid="panel-sort" has={barHas} bind:open={sortPick} items={sortable} key={(f) => f.id} name={(f) => f.name} itemIcon={vm.icon} onSelect={addFirstSort} itemTestid={(f) => `sort-pick-${f.id}`} />
 		{:else}
-			<PanelButton {vm} id="filter" icon="lucide:list-filter" label="Filter" count={ruleCount} keys="F" width="w-96"><FilterPanel {vm} {views} /></PanelButton>
-			<PanelButton {vm} id="sort" icon="lucide:arrow-down-up" label="Sort" count={vm.view.sorts.length} width="w-80"><SortPanel {vm} {views} /></PanelButton>
+			<PanelButton {vm} id="filter" icon="lucide:list-filter" label="Filter" count={ruleCount} keys="F" width="w-96">{#if panels}<panels.FilterPanel {vm} {views} />{:else}<PanelWait label="Filter" />{/if}</PanelButton>
+			<PanelButton {vm} id="sort" icon="lucide:arrow-down-up" label="Sort" count={vm.view.sorts.length} width="w-80">{#if panels}<panels.SortPanel {vm} {views} />{:else}<PanelWait label="Sort" />{/if}</PanelButton>
 		{/if}
 		{#if hiddenRows}
 			<Button variant="ghost" size="sm" class={[quiet, vm.view.showHidden && 'text-primary hover:text-primary']} aria-pressed={vm.view.showHidden} onclick={() => (vm.view.showHidden = !vm.view.showHidden)} data-testid="show-hidden" aria-label="{hiddenRows} hidden rows" {@attach shellTooltip({ text: vm.view.showHidden ? 'Stop showing hidden rows' : 'Show the rows hidden in this view' })}>

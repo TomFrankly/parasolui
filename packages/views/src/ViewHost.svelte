@@ -298,20 +298,15 @@
 	import { applyViewQuery, viewQuery } from './core/view-query'
 	import { layoutOf } from './layouts'
 	import type { SavedViews } from './saved-views'
-	import FormulaDialog from './FormulaDialog.svelte'
-	import OptionsDialog from './OptionsDialog.svelte'
-	import PropertyPopover from './parts/PropertyPopover.svelte'
-	import SortOnceDialog from './SortOnceDialog.svelte'
-	import ContextMenu from './parts/ContextMenu.svelte'
 	import ViewBody from './ViewBody.svelte'
-	import ItemPage from './page/ItemPage.svelte'
 	import type { PageWriting } from './page/writing'
 	import type { PageParts } from './page/page-parts'
-	import ItemDialog from './ItemDialog.svelte'
 	import { innerEscape } from './parts/inner-escape'
-	import CenterPeek from './page/CenterPeek.svelte'
 	import { openMorph } from './parts/open-morph'
 	import { pageEditor } from './page/page-editor'
+	import { hostDialogs, rowPages, toolbarPanels, PRELOAD_PARTS, type Preload, type PreloadPart } from './host-later'
+	import { RELOAD_SAYS, whenIdle, type Lazy } from './parts/lazy.svelte'
+	import PageWait from './page/PageWait.svelte'
 	import { watchPageEdits } from './parts/hold-rows'
 	import LayoutSkeleton from './parts/LayoutSkeleton.svelte'
 	import { rowIntent } from './parts/row-intent'
@@ -321,7 +316,6 @@
 	import { viewport } from '@parasolui/ui/viewport'
 	import { BUSY_MIN_VISIBLE_MS, useDelayedBusy } from '@parasolui/ui/delayed-busy'
 	import { Button } from '@parasolui/ui/button'
-	import * as Dialog from '@parasolui/ui/dialog'
 	import { Toaster, createToaster, type ToasterStore } from '@parasolui/ui/toast'
 	import type { Action } from '@parasolui/ui/actions'
 	import { BREAKPOINTS } from '@parasolui/tokens/viewport'
@@ -357,6 +351,7 @@
 		toaster,
 		loading = false,
 		skeletonHold = BUSY_MIN_VISIBLE_MS,
+		preload = 'idle',
 		slow,
 		slowAfter = 5000,
 		error = null,
@@ -448,6 +443,18 @@
 		loading?: boolean
 		/** Once the skeleton shows, how long (ms) it stays at least, rows or not. Left out, 500, as a spinner. */
 		skeletonHold?: number
+		/**
+		 * What the view fetches ahead of use, so it's in before it's asked for: `'idle'` (the default)
+		 * all of it; `'use'` none, each part loading only when first asked for (a placeholder shows
+		 * meanwhile); or a list of the parts to fetch: `'menus'` (right-click menu, field dialogs,
+		 * center peek, modal), `'panels'` (Filter, Sort, Settings), `'pages'` (a row's page, and the
+		 * list a table shows beside its side peek) and `'editor'` (the page's text). They load once the
+		 * rows have drawn and the browser is idle, except the list beside the side peek, which starts with
+		 * the view. Whatever the setting, the view's own layout loads at once: it draws the rows (a List
+		 * or Gallery layout brings the editor's page reader with it, for its text previews). To load
+		 * everything up front instead, await `loadAll()` before drawing.
+		 */
+		preload?: Preload
 		/** The load is taking longer than usual, which a passing line says. Left out, it turns on after `slowAfter`. */
 		slow?: boolean
 		/** How long (ms) a load runs before the view says it's taking longer than usual, when `slow` isn't given. */
@@ -608,9 +615,11 @@
 	})
 	// The view's layout starts loading as soon as its kind is known, while the rows may still be on their way.
 	$effect.pre(() => layoutOf(view.kind).preload())
-	// And the list a table shows beside its side peek, so the first row opened doesn't wait for it.
+	// And the list a table shows beside its side peek, so the first row opened doesn't wait for it:
+	// part of the row pages, so not with `preload` 'use' or a list without 'pages'.
 	$effect.pre(() => {
-		if (rowIn === 'pane' && vm.canOpen && peekShows(view) === 'list') layoutOf('list').preload()
+		const pages = preload === 'idle' || (preload !== 'use' && preload.includes('pages'))
+		if (pages && rowIn === 'pane' && vm.canOpen && peekShows(view) === 'list') layoutOf('list').preload()
 	})
 	// A load that runs past `slowAfter` is slow, unless the app says which it is.
 	let late = $state(false)
@@ -734,10 +743,55 @@
 	const pageKey = $props.id()
 	/** Whether a row opening (or closing) `as` this is drawn as a full page, as `asPage` decides. */
 	const drawnFull = (as: OpenAs) => rowIn !== 'app' && (as === 'page' || (stacked && as !== 'center'))
-	// With the view, not the first page: a page drawn before its editor is in gets its text a moment later.
+	// What the view opens later (its menus and dialogs, a row's page and its editor) loads once the
+	// view has drawn and the browser is idle, so it's in before it's asked for without slowing the rows.
 	$effect(() => {
-		if (!page && rowIn === 'pane' && vm.canOpen) pageEditor.preload()
+		// Not while the skeleton is held (a quick load keeps it a moment): the rows haven't shown yet.
+		if (firstLoad || skeleton.current || !layoutOf(view.kind).loaded()) return
+		// Only a view that draws its own pages (not the app's `page`, not rowIn 'app') wants their code; the editor only where pages open (a modal has none).
+		const ownPages = !page && rowIn !== 'app' && vm.canOpen
+		const parts: Record<PreloadPart, Lazy<unknown> | null> = { menus: hostDialogs, panels: toolbarPanels, pages: ownPages ? rowPages : null, editor: ownPages && rowIn === 'pane' ? pageEditor : null }
+		const wanted: readonly PreloadPart[] = preload === 'idle' ? PRELOAD_PARTS : preload === 'use' ? [] : preload
+		const later = wanted.map((p) => parts[p]).filter((c) => c !== null)
+		return later.length ? untrack(() => whenIdle(...later)) : undefined
 	})
+	// Asked for before the idle load got to it: fetched now, and drawn as it arrives. If it doesn't
+	// come, what was asked is put back (no menu left open unseen, no row in a dialog that can't draw)
+	// and a toast says so, with Try again, which asks again (and opens the row again) once the code is in.
+	$effect(() => {
+		const asked = { menu: vm.menu, formulaFor: vm.formulaFor, optionsFor: vm.optionsFor, propertyFor: vm.propertyFor, sortAsk: vm.sortAsk }
+		// A row in the center peek or the modal is drawn by this code; one in the side pane isn't.
+		const row = (inCenter || inModal) && vm.opened ? { id: vm.opened, as: vm.openAs } : null
+		if (!Object.values(asked).some(Boolean) && !row) return
+		untrack(() =>
+			want(
+				hostDialogs,
+				() => (Object.assign(vm, asked), row && !vm.opened && vm.open(row.id, row.as)),
+				() => (Object.assign(vm, { menu: null, formulaFor: null, optionsFor: null, propertyFor: null, sortAsk: null }), row && vm.close()),
+			),
+		)
+	})
+	$effect(() => {
+		if (!page && (vm.opened || early)) rowPages.preload()
+	})
+	const dialogs = $derived(hostDialogs.current)
+	/** Loads `code` for something asked for; if it fails, `drop` puts the ask back and a toast offers Try again (`redo` once it's in) or Reload. */
+	function want(code: Lazy<unknown>, redo: () => void, drop: () => void) {
+		if (!code.current) code.load().catch(() => didntLoad(code, redo, drop))
+	}
+	function didntLoad(code: Lazy<unknown>, redo: () => void, drop: () => void) {
+		drop()
+		if (failing.has(code)) return
+		failing.add(code)
+		const again = () => (failing.delete(code), code.load().then(redo, () => didntLoad(code, redo, drop)))
+		vm.toaster?.error(`${code.name} didn't load`, {
+			description: code.reload ? RELOAD_SAYS : undefined,
+			action: code.reload ? { label: 'Reload', onClick: () => location.reload() } : { label: 'Try again', onClick: () => void again() },
+			onDismiss: () => failing.delete(code),
+		})
+	}
+	/** Code whose failure a toast is showing, so a second ask doesn't stack another. */
+	const failing = new Set<Lazy<unknown>>()
 	// holdRows: whether the open row's page is being edited (its title, a property, its text).
 	$effect(() => (holdRows && hostEl ? watchPageEdits(vm, hostEl, pageKey) : undefined))
 	$effect(() => {
@@ -1064,6 +1118,8 @@
 		{#snippet partTop()}{@render pageParts?.top?.(id)}{/snippet}
 		{#snippet partBar()}{@render pageParts?.bar?.(id)}{/snippet}
 		{#snippet partCrumbs()}{@render pageParts?.crumbs?.(id)}{/snippet}
+		{@const ItemPage = rowPages.current?.ItemPage}
+		{#if !ItemPage}<PageWait {vm} {id} {as} stacked={as === 'page' && stacked} />{:else}
 		<ItemPage
 			{vm}
 			{id}
@@ -1080,6 +1136,7 @@
 			barOver={pageParts?.bar ? partBar : undefined}
 			crumbs={pageParts?.crumbs ? partCrumbs : undefined}
 		/>
+		{/if}
 	{/if}
 {/snippet}
 
@@ -1101,6 +1158,7 @@
 				{#if failed && vm.source.rows.length}<ErrorLine error={failed} onretry={retry} />{:else if busy}<SlowLine slow={isSlow} />{/if}
 			</ViewBody>
 		</div>
+		<!-- Not lazy: a delete's Undo (and ⌘Z) must never wait on a chunk. -->
 		{#if !toaster}<Toaster toaster={ownToasts} undoKey label="View notifications" />{/if}
 		<!-- The id is read again as the page closes, before this block is taken down: with the row gone
 		     and nothing drawn early there is none, and reading one threw, so Back left the page open. -->
@@ -1113,27 +1171,30 @@
 			{#if paneRow}{@render rowPage(paneRow, 'side')}{/if}
 		</DockPane>
 	{/if}
-	{#if peeks}
-		<CenterPeek {vm} open={inCenter} {pageKey}>
+	{#if peeks && dialogs}
+		<dialogs.CenterPeek {vm} open={inCenter} {pageKey}>
 			{#snippet children(id)}{@render rowPage(id, 'center')}{/snippet}
-		</CenterPeek>
+		</dialogs.CenterPeek>
 	{/if}
-	<ContextMenu {vm} />
+	{#if dialogs}<dialogs.ContextMenu {vm} />{/if}
 	{#if formulaEditor}
 		{@const editing = vm.formulaFor ? vm.field(vm.formulaFor) : undefined}
 		{#if editing}{@render formulaEditor({ field: editing, close: () => (vm.formulaFor = null) })}{/if}
-	{:else}
-		<FormulaDialog {vm} />
+	{:else if dialogs}
+		<dialogs.FormulaDialog {vm} />
 	{/if}
-	<OptionsDialog {vm} />
-	<PropertyPopover {vm} />
-	<SortOnceDialog {vm} />
-	{#if rowIn === 'modal'}
+	{#if dialogs}
+		<dialogs.OptionsDialog {vm} />
+		<dialogs.PropertyPopover {vm} />
+		<dialogs.SortOnceDialog {vm} />
+	{/if}
+	{#if rowIn === 'modal' && dialogs}
+		{@const Dialog = dialogs.Dialog}
 		<Dialog.Root open={inModal} onOpenChange={(o) => !o && vm.close()}>
 			<Dialog.Content onEscapeKeydown={modalEsc.onEscapeKeydown} look="surface" size="lg" growCard={false} class="dv-item-dialog" data-dv-page={pageKey} aria-label={modalShown ? vm.title(modalShown) || 'Untitled' : 'Row'} data-testid="item-dialog">
 				<!-- The page inside hears an Escape first; this box tells the dialog whether it took one (parts/inner-escape). -->
 				<div style="display: contents" {@attach modalEsc.attach}>
-					{#if modalShown}{#if page}{@render page(row(modalShown, 'modal'))}{:else}<ItemDialog {vm} id={modalShown} data={rowData?.(modalShown)} />{/if}{/if}
+					{#if modalShown}{#if page}{@render page(row(modalShown, 'modal'))}{:else if rowPages.current}<rowPages.current.ItemDialog {vm} id={modalShown} data={rowData?.(modalShown)} />{:else}<PageWait {vm} id={modalShown} as="modal" />{/if}{/if}
 				</div>
 			</Dialog.Content>
 		</Dialog.Root>

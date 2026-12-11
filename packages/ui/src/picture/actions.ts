@@ -3,7 +3,7 @@
  * bar, the lightbox's toolbar): copy it, download it, open it in a new tab, copy its address,
  * open its page at the source. Each returns whether it worked, so the caller can say so.
  */
-import { downloadName, rasterToPng } from '../lightbox/lightbox'
+import { downloadName, rasterToPng } from './files'
 import { webHref } from '../components/value/fit'
 import type { Picture } from './picture'
 

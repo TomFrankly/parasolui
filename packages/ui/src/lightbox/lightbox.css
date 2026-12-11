@@ -314,9 +314,3 @@ body.animations-disabled .media-lightbox-image.is-zoom-animating {
 		transition: none;
 	}
 }
-
-/* A picture that opens in the lightbox on a double-click (the `lightbox` attachment, rule 96). */
-.parasol-lightbox-trigger,
-.parasol-lightbox-trigger img {
-	cursor: zoom-in;
-}

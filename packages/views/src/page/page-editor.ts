@@ -6,4 +6,4 @@
 import type PageEditor from '@parasolui/editor/page-editor'
 import { lazy } from '../parts/lazy.svelte'
 
-export const pageEditor = lazy<typeof PageEditor>(() => import('@parasolui/editor/page-editor').then((m) => m.default), "The page's editor")
+export const pageEditor = lazy(() => import('@parasolui/editor/page-editor'), "The page's editor", { pick: (m): typeof PageEditor => m.default, mark: 'editor' })
