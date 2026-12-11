@@ -25,7 +25,7 @@
 	},
 	"peerDependencies": {
 		"svelte": "^5.33.0",
-		"bits-ui": "2.19.5",
+		"bits-ui": "^2.19.5",
 		"@parasolui/ui": "*",
 		"@parasolui/tokens": "*",
 		"@parasolui/editor": "*",
