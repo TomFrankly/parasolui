@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { slidersOf } from './card-slide'
 import { followers } from '../motion/reveal'
+import { applyLook, LOOK_DEFAULT, lookRootOf } from '../look.svelte'
 
 afterEach(() => {
 	document.body.replaceChildren()
@@ -43,5 +44,37 @@ describe('what the Sidebar slides', () => {
 	it('slides the main area itself when it is flush', () => {
 		const { nav, main } = shell()
 		expect(slidersOf(followers(nav))).toEqual([main])
+	})
+	it('reads the layout from the nearest look root, not only <html>', () => {
+		const { nav, main, inner } = shell()
+		const box = main.closest('[data-parasol-desktop-shell]')!.parentElement!
+		document.documentElement.dataset.parasolLayout = 'float'
+		// A flush look on the shell's own frame wins over the page's card.
+		applyLook(LOOK_DEFAULT, box)
+		expect(lookRootOf(main)).toBe(box)
+		expect(slidersOf(followers(nav))).toEqual([main])
+		applyLook({ ...LOOK_DEFAULT, layout: 'islands' }, box)
+		expect(slidersOf(followers(nav))).toEqual([inner])
+	})
+})
+
+describe('look roots', () => {
+	it('the nearest ancestor with a look wins', () => {
+		const outer = document.body.appendChild(document.createElement('div'))
+		const inner = outer.appendChild(document.createElement('div'))
+		const el = inner.appendChild(document.createElement('span'))
+		expect(lookRootOf(el)).toBe(document.documentElement)
+		outer.dataset.parasolLayout = 'float'
+		expect(lookRootOf(el)).toBe(outer)
+		applyLook(LOOK_DEFAULT, inner)
+		expect(inner.hasAttribute('data-parasol-look')).toBe(true)
+		expect(inner.hasAttribute('data-parasol-layout')).toBe(false)
+		expect(lookRootOf(el)).toBe(inner)
+	})
+	it('marks no look root on <html>', () => {
+		applyLook({ ...LOOK_DEFAULT, layout: 'float' })
+		expect(document.documentElement.hasAttribute('data-parasol-look')).toBe(false)
+		expect(document.documentElement.dataset.parasolLayout).toBe('float')
+		applyLook(LOOK_DEFAULT)
 	})
 })

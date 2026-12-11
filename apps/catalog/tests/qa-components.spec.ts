@@ -398,8 +398,9 @@ test.describe('Views in an embedded shell', () => {
 })
 
 test.describe('Sidebar in a card layout', () => {
-	for (const layout of ['float', 'inset', 'islands']) {
-		test(`${layout}: toggling the sidebar leaves an open end pane and the card's right edge still`, async ({ page }) => {
+	// The layout on <html>, or on a frame around the shell (an embedder's: look.css scopes it there).
+	for (const [layout, on] of ['float', 'inset', 'islands'].flatMap((l) => [[l, 'html'], [l, 'frame']])) {
+		test(`${layout} on the ${on}: toggling the sidebar leaves an open end pane and the card's right edge still`, async ({ page }) => {
 			await page.goto('/#/views')
 			await page.evaluate(() => localStorage.removeItem('parasol-catalog:views'))
 			await page.reload()
@@ -407,7 +408,11 @@ test.describe('Sidebar in a card layout', () => {
 			await page.getByTestId('list-item').first().dblclick()
 			const END = "[data-parasol-dock][data-side='end'][data-open]:not([data-fill])"
 			await expect(page.locator(END)).toBeVisible()
-			await page.evaluate((l) => (document.documentElement.dataset.parasolLayout = l), layout)
+			await page.evaluate(([l, on]) => {
+				const shell = document.querySelector<HTMLElement>('.parasol-desktop-shell')!
+				;(on === 'html' ? document.documentElement : shell.parentElement!).dataset.parasolLayout = l
+			}, [layout, on])
+			if (on === 'frame') await expect(page.locator('.parasol-desktop-main').first()).toHaveCSS('overflow', 'clip')
 			for (const way of ['collapse', 'expand']) {
 				const seen = await page.evaluate(async (END) => {
 					// The pane's own opening and the last toggle's slide are over first.
@@ -441,4 +446,44 @@ test.describe('Sidebar in a card layout', () => {
 			}
 		})
 	}
+})
+
+test.describe('Looks on part of a page', () => {
+	/** The catalog's shell and, inside it, the Desktop shell example's: two shells on one page. */
+	async function looks(page: import('@playwright/test').Page) {
+		return page.evaluate(() =>
+			[...document.querySelectorAll<HTMLElement>('.parasol-desktop-shell')].slice(0, 2).map((shell) => {
+				const main = getComputedStyle(shell.querySelector(':scope > .parasol-desktop-main')!)
+				const nav = shell.querySelector<HTMLElement>(':scope > .parasol-sidebar')
+				return { gap: main.marginTop, radius: main.borderTopLeftRadius, clip: main.overflow, sidebarRadius: nav ? getComputedStyle(nav).borderTopLeftRadius : null }
+			}),
+		)
+	}
+	test('two shells on one page each take the layout of their nearest look root', async ({ page }) => {
+		await page.goto('/#/part:desktopshell')
+		await expect(page.locator('.parasol-desktop-shell')).toHaveCount(2)
+		await page.evaluate(() => {
+			document.documentElement.dataset.parasolLayout = 'float'
+			document.querySelectorAll<HTMLElement>('.parasol-desktop-shell')[1].parentElement!.dataset.parasolLayout = 'islands'
+		})
+		const [outer, inner] = await looks(page)
+		// The page's Floating: a card with a gap, the sidebar on the window.
+		expect(outer).toMatchObject({ gap: '8px', clip: 'clip', sidebarRadius: '0px' })
+		expect(outer.radius).not.toBe('0px')
+		// The frame's Islands: the sidebar is a card too.
+		expect(inner).toMatchObject({ gap: '8px', clip: 'clip' })
+		expect(inner.sidebarRadius).not.toBe('0px')
+	})
+	test('a flush look root inside a card page is flush', async ({ page }) => {
+		await page.goto('/#/part:desktopshell')
+		await expect(page.locator('.parasol-desktop-shell')).toHaveCount(2)
+		await page.evaluate(() => {
+			document.documentElement.dataset.parasolLayout = 'islands'
+			document.querySelectorAll<HTMLElement>('.parasol-desktop-shell')[1].parentElement!.setAttribute('data-parasol-look', '')
+		})
+		const [outer, inner] = await looks(page)
+		expect(outer.gap).toBe('8px')
+		expect(inner).toMatchObject({ gap: '0px', radius: '0px', sidebarRadius: '0px' })
+		expect(inner.clip).not.toBe('clip')
+	})
 })
