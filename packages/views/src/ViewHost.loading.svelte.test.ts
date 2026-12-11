@@ -203,7 +203,7 @@ describe('ViewHost loading', () => {
 
 		it("fetches the code it only wants later (the peek's list, the page's editor) once the rows are in, not while they come", async () => {
 			const list = vi.spyOn(layoutOf('list'), 'preload')
-			const editor = vi.spyOn(pageEditor, 'preload')
+			const editor = vi.spyOn(pageEditor, 'load')
 			try {
 				// As an app does: the view drawn first, then the load started.
 				const source = new MemorySource(FIELDS)
@@ -233,7 +233,7 @@ describe('ViewHost loading', () => {
 		})
 
 		it('preloads its later parts while idle with no rows at all, as with some', async () => {
-			const menus = vi.spyOn(hostDialogs, 'preload')
+			const menus = vi.spyOn(hostDialogs, 'load')
 			try {
 				render(ViewHost, { source: new MemorySource(FIELDS, []), view: viewOf('table') })
 				flushSync()
