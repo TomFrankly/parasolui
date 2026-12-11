@@ -7,6 +7,17 @@ bulleted list, a quote and a callout) that asks the reader to type `/`. Everythi
 app: typing, the `/` menu, Markdown shortcuts, the format bar over a selection, drag handles and the
 block menu, undo. Nothing is saved; a reload starts over. The copy is a placeholder.
 
+- **Writing modes.** A small row over the title has two of the kit's modes, the kit's Checkbox and
+  Label, each with a tooltip, applying to this box only (nothing is saved, and the kit's writing
+  settings are left alone):
+  - **Paper Mode**: the column becomes a sheet of paper on a desk showing the kit's painting
+    (`painting-criccieth-castle`, as in the Notes demo), through the kit's `[data-parasol-paper]` /
+    `[data-parasol-paper-sheet]` attributes and `PaperDesk`, laid out as PageShell lays them out. The
+    paper parts and the painting load the first time it's turned on.
+  - **Hemingway Mode**: PageEditor's own, with the kit's defaults except Backspace and Delete,
+    which are off (write now, edit later). The other blocks dim, and the line being written stays
+    at one height, so the box scrolls to keep it there (the row above the title scrolls away too;
+    scroll back up to turn it off).
 - **Size.** Fills its box (`width: 100%; height: 100%`); made for 1120 × 480 and 348 × 420, and works
   from 320px wide. The text scrolls inside the box; the box never changes size.
 - **Focus.** Mounting takes no focus and scrolls nothing (PageEditor never focuses on its own; there
@@ -24,9 +35,13 @@ theme, `?below=1` to mount it under the fold).
 
 ## Cost
 
-All JavaScript (gzip): about 434 KB on its own: `PageEditor` with ProseMirror and the kit parts
-it uses, `title-flow`, and `DesktopShell`. Nearly all of it is shared with the Notes demo:
-loaded after it, the section adds about 1 KB. The styles are the shared `kit.css`.
+All JavaScript (gzip): about 444 KB on its own: `PageEditor` with ProseMirror and the kit parts
+it uses, `title-flow`, `DesktopShell` and `Checkbox`. Nearly all of it is shared with the Notes
+demo: loaded after it, the section adds about 6 KB. The styles are the shared `kit.css`.
+
+Paper Mode, the first time it's turned on: about 10 KB gzip of JavaScript and CSS (`PaperDesk`,
+the backgrounds list, `paper.css`), shared with the Notes demo when it has loaded, and the
+painting, a 124 KB WebP.
 
 ## Kit gaps
 
