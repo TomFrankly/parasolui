@@ -14,7 +14,7 @@ import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
 import { afterEach, describe, expect, it } from 'vitest';
 import { at, bullet, callout, cleanup, code, doc, editorWith, h1, h2, h3, hr, img, numbered, p, page, quote, todo, toggle, type Child } from '../testing';
 import { previewFragment } from '../ui/preview';
-import { GAP_PARENTS } from './gaps';
+import { blockGapsPlugin, GAP_LOOP, gapWork } from './gaps';
 
 afterEach(cleanup);
 
@@ -71,18 +71,25 @@ const AS_SIBLINGS: [string, string][] = [
 	['pm-after-footnote', '.pm-footnote + .pm-footnote'],
 ];
 
-/** Every element in the page and its boxes whose classes aren't what the `+` rules say, widgets included. */
-function wrong(view: EditorView): string[] {
-	const out: string[] = [];
-	const boxes = [view.dom, ...GAP_PARENTS.flatMap((name) => [...view.dom.getElementsByClassName(name)])];
-	for (const box of boxes)
-		for (const el of box.children) {
-			const want = AS_SIBLINGS.filter(([, sel]) => el.matches(sel))
+/** The boxes whose children the stylesheet's gap rules read (editor-doc.css), listed here rather than taken from the code under test. */
+const BOXES = '.pm-doc, .pm-toggle-content, .pm-callout-body';
+
+/** The classes the `+` rules give `el`: none outside a box the gap rules read (a quote's lines). */
+const wanted = (el: Element) =>
+	el.parentElement?.matches(BOXES)
+		? AS_SIBLINGS.filter(([, sel]) => el.matches(sel))
 				.map(([c]) => c)
 				.sort()
-				.join(' ');
-			if (gaps(el) !== want) out.push(`${el.tagName}.${el.className} after ${el.previousElementSibling?.className ?? 'nothing'}: has "${gaps(el)}", wants "${want}"`);
-		}
+				.join(' ')
+		: '';
+
+/** Every element in the page whose gap classes aren't what the `+` rules say, widgets included. */
+function wrong(view: EditorView): string[] {
+	const out: string[] = [];
+	for (const el of view.dom.querySelectorAll('*')) {
+		const want = wanted(el);
+		if (gaps(el) !== want) out.push(`${el.tagName}.${el.className} after ${el.previousElementSibling?.className ?? 'nothing'}: has "${gaps(el)}", wants "${want}"`);
+	}
 	return out;
 }
 
@@ -130,11 +137,78 @@ describe('gap classes', () => {
 		expect(wrong(view)).toEqual([]);
 	});
 
-	it('are the same in a page preview as in the editor, for every pair of kinds', () => {
+	it('are the same in a page preview as in the editor, for every pair of kinds, quotes’ lines too', () => {
 		const view = editorWith(everyPair());
 		const json = view.state.doc.toJSON();
 		const tops = [...previewFragment(json).children];
 		expect(tops.map(gaps)).toEqual([...view.dom.children].map(gaps));
+		const inQuotes = (root: ParentNode) => [...root.querySelectorAll('blockquote > *')].map(gaps);
+		const box = document.createElement('div');
+		box.className = 'pm-doc';
+		box.append(previewFragment(json));
+		expect(inQuotes(box)).toEqual(inQuotes(view.dom));
+		expect(inQuotes(box).filter(Boolean)).toEqual([]);
+	});
+
+	it('are drawn while the page is out of the document, and stay right once it’s back', () => {
+		const view = editorWith(doc(bullet('a'), bullet('b'), h2('c'), p('d')));
+		const mount = view.dom.parentNode!;
+		view.dom.remove();
+		const row = view.state.schema.nodes.flat_list_item.create(null, view.state.schema.text('new'));
+		view.dispatch(view.state.tr.insert(0, row));
+		expect(wrong(view)).toEqual([]);
+		mount.append(view.dom);
+		expect(gaps(view.dom.children[1])).toBe('pm-after-row');
+		view.dispatch(view.state.tr.insertText('x', 2));
+		expect(wrong(view)).toEqual([]);
+	});
+
+	it('look only at what a change reaches, once: one pass, its own class changes never read back', async () => {
+		const view = editorWith(everyPair());
+		const row = view.state.schema.nodes.flat_list_item.create(null, view.state.schema.text('new'));
+		// The first change gives the test page's blocks their ids, so every block is drawn again.
+		view.dispatch(view.state.tr.insertText('x', 1));
+		await new Promise((r) => setTimeout(r));
+		const { passes, looked } = gapWork;
+		view.dispatch(view.state.tr.insert(before(view.state.doc, 40), row));
+		await new Promise((r) => setTimeout(r));
+		expect(gapWork.passes - passes).toBe(1);
+		// The new row and the block after it.
+		expect(gapWork.looked - looked).toBe(2);
+		expect(wrong(view)).toEqual([]);
+	});
+
+	it('need the view’s DOM observer to pause around their class writes (else ProseMirror reads each as an edit, forever)', () => {
+		const view = editorWith(doc(p('a')));
+		const observer = (view as unknown as { domObserver?: { stop?: unknown; start?: unknown } }).domObserver;
+		expect(typeof observer?.stop).toBe('function');
+		expect(typeof observer?.start).toBe('function');
+		// Without them, the plugin refuses to start rather than loop.
+		const create = blockGapsPlugin().spec.view!;
+		expect(() => create({ dom: document.createElement('div') } as unknown as EditorView)).toThrow(/domObserver/);
+	});
+
+	it('stop, and say so, when something keeps changing their classes back', async () => {
+		const view = editorWith(doc(bullet('a'), bullet('b'), bullet('c')));
+		const errors: unknown[] = [];
+		const was = console.error;
+		console.error = (...args: unknown[]) => void errors.push(args.join(' '));
+		let fights = 0;
+		const fighter = new MutationObserver(() => {
+			fights++;
+			for (const el of view.dom.querySelectorAll('.pm-after-row')) el.classList.remove('pm-after-row');
+		});
+		fighter.observe(view.dom, { subtree: true, attributes: true, attributeFilter: ['class'] });
+		try {
+			view.dom.children[1].classList.remove('pm-after-row');
+			await new Promise((r) => setTimeout(r, 50));
+		} finally {
+			fighter.disconnect();
+			console.error = was;
+		}
+		expect(fights).toBeGreaterThan(GAP_LOOP);
+		expect(fights).toBeLessThan(GAP_LOOP + 10);
+		expect(errors).toEqual([expect.stringMatching(/stopped after/)]);
 	});
 
 	it('follow a widget between two blocks as `+` did: the gap cursor, a placeholder, a “nothing here” line', () => {
@@ -254,6 +328,26 @@ describe('gap classes', () => {
 				view.dispatch(tr);
 				return true;
 			}],
+			['delete the first block', () => {
+				view.dispatch(view.state.tr.delete(0, view.state.doc.child(0).nodeSize));
+				return true;
+			}],
+			['edit in a toggle or callout', () => {
+				const boxes = blocks().filter((b) => /^(toggle|callout)$/.test(b.node.type.name));
+				if (!boxes.length) return false;
+				const box = boxes[pick(boxes.length)];
+				// Its blocks, after a toggle's summary.
+				const kids: { node: Node; pos: number }[] = [];
+				box.node.forEach((node, offset) => node.isBlock && node.type.name !== 'toggle_summary' && kids.push({ node, pos: box.pos + 1 + offset }));
+				if (!kids.length) return false;
+				const k = kids[pick(kids.length)];
+				const { flat_list_item, heading } = view.state.schema.nodes;
+				const tr = view.state.tr;
+				if (pick(3) === 0 && kids.length > 1) tr.delete(k.pos, k.pos + k.node.nodeSize);
+				else tr.insert(k.pos + (pick(2) ? 0 : k.node.nodeSize), pick(2) ? flat_list_item.create(null, view.state.schema.text('in')) : heading.create({ level: 2 }, view.state.schema.text('in')));
+				view.dispatch(tr);
+				return true;
+			}],
 			['undo', () => undo(view.state, view.dispatch)],
 			['redo', () => redo(view.state, view.dispatch)],
 		];
@@ -286,48 +380,154 @@ describe('the editor’s stylesheets', () => {
 	const pkg = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 	const files = (dir: string): string[] =>
 		readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : /\.(css|svelte|ts)$/.test(e.name) && !/\.test\.ts$/.test(e.name) ? [join(dir, e.name)] : []));
-	/** The boxes whose children are a page's blocks. */
-	const BOXES = String.raw`(?:\.pm-doc|\.ProseMirror|\.pm-toggle-content|\.pm-callout-body|\btd|\bth|\bblockquote|:root|\bbody)`;
+
+	/** A file's CSS: a stylesheet, a Svelte file's `<style>`, or TypeScript strings that hold a rule (`'.a > b { … }'`) or key a style object (`'.a + b': { … }`). */
+	function cssOf(file: string): string {
+		const text = readFileSync(file, 'utf8');
+		if (file.endsWith('.ts'))
+			return [
+				...[...text.matchAll(/(["'`])((?:\\.|(?!\1)[^\\])*)\1/g)].map((m) => m[2]).filter((s) => /[^{}]+\{[^{}]*:[^{}]*\}/.test(s)),
+				...[...text.matchAll(/(["'`])([^"'`\n]+)\1\s*:\s*\{/g)].map((m) => `${m[2]} {}`),
+			].join('\n');
+		const css = file.endsWith('.svelte') ? [...text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n') : text;
+		return css.replace(/(["'])(?:\\.|(?!\1).)*\1/g, '""');
+	}
+
+	/** `s` cut at its commas outside brackets and parentheses. */
+	const splitTop = (s: string): string[] => {
+		const out: string[] = [];
+		let depth = 0;
+		let from = 0;
+		for (let i = 0; i < s.length; i++) {
+			if ('(['.includes(s[i])) depth++;
+			else if (')]'.includes(s[i])) depth = Math.max(0, depth - 1);
+			else if (s[i] === ',' && depth === 0) {
+				out.push(s.slice(from, i).trim());
+				from = i + 1;
+			}
+		}
+		return [...out, s.slice(from).trim()].filter(Boolean);
+	};
+
+	/** Svelte's `:global(x)` as plain `x`. */
+	const unglobal = (s: string): string => {
+		const at = s.indexOf(':global(');
+		if (at < 0) return s;
+		let depth = 1;
+		let i = at + ':global('.length;
+		for (; i < s.length && depth; i++) depth += s[i] === '(' ? 1 : s[i] === ')' ? -1 : 0;
+		return unglobal(s.slice(0, at) + s.slice(at + ':global('.length, i - 1) + s.slice(i));
+	};
+
+	/** Every whole selector in some CSS: commas inside `:is()` kept, nested rules joined to their parents (`&`, or as a descendant), at-rules passed through. */
+	function selectorsIn(css: string): string[] {
+		css = css.replace(/\/\*[\s\S]*?\*\//g, '');
+		const out: string[] = [];
+		const stack: (string[] | null)[] = [];
+		let depth = 0;
+		let from = 0;
+		for (let i = 0; i < css.length; i++) {
+			const c = css[i];
+			if (c === '(' || c === '[') depth++;
+			else if (c === ')' || c === ']') depth = Math.max(0, depth - 1);
+			else if (depth) continue;
+			else if (c === '{') {
+				const prelude = css.slice(from, i).trim();
+				from = i + 1;
+				if (prelude.startsWith('@')) {
+					stack.push(null);
+					continue;
+				}
+				const parents = [...stack].reverse().find((s) => s) ?? null;
+				const own = splitTop(unglobal(prelude));
+				const whole = parents ? parents.flatMap((p) => own.map((s) => (s.includes('&') ? s.replaceAll('&', p) : `${p} ${s}`))) : own;
+				out.push(...whole);
+				stack.push(whole);
+			} else if (c === '}' || c === ';') {
+				if (c === '}') stack.pop();
+				from = i + 1;
+			}
+		}
+		return out;
+	}
+
+	/** A selector's compounds and the combinators between them (`' '` for a descendant), brackets and parentheses kept whole. */
+	function parts(sel: string): { compounds: string[]; combinators: string[] } {
+		const compounds = [''];
+		const combinators: string[] = [];
+		let depth = 0;
+		let space = false;
+		for (const c of sel.trim()) {
+			if (depth === 0 && '>+~'.includes(c)) {
+				combinators.push(c);
+				compounds.push('');
+				space = false;
+			} else if (depth === 0 && /\s/.test(c)) space = compounds[compounds.length - 1] !== '';
+			else {
+				if (space) {
+					combinators.push(' ');
+					compounds.push('');
+					space = false;
+				}
+				if ('(['.includes(c)) depth++;
+				else if (')]'.includes(c)) depth = Math.max(0, depth - 1);
+				compounds[compounds.length - 1] += c;
+			}
+		}
+		return { compounds, combinators };
+	}
+
+	/** A box whose children are a page's blocks, by a class or tag of its compound (`.pm-doc[contenteditable]`, `.pm-doc.ProseMirror-focused`). */
+	const BOX = /(?:^|[^\w-])(?:\.pm-doc|\.ProseMirror|\.pm-toggle-content|\.pm-callout-body)(?![\w-])|^(?:td|th|blockquote|body|:root)(?![\w-])/;
+	/** A left side Chrome checks on every insert anywhere: nothing, `*`, or a bare `:is()`/`:where()`. */
+	const FEATURELESS = /^(?:\*|:is\(.*\)|:where\(.*\))?$/;
+
 	/**
 	 * A sibling combinator over a box's blocks: its left side a box's child (`.pm-doc > p + p`), or
 	 * any element (`* + *`, a bare `:is()`, which Chrome checks on every insert). One deep inside a
 	 * block (`.pm-table-bar button + button`) restyles only that block's few children.
 	 */
-	const OVER_BLOCKS = new RegExp(String.raw`${BOXES}\s*>\s*[^\s,>+~]+\s*[+~]|(?:^|[\s,>(])(?:\*|:is\([^)]*\)|:where\([^)]*\))\s*[+~]|^\s*[+~]`);
-
-	/** Every selector in a stylesheet, a Svelte file's `<style>`, or a string in TypeScript that looks like one. */
-	function selectors(file: string): string[] {
-		let text = readFileSync(file, 'utf8');
-		let css: string;
-		// In TypeScript: a string holding a rule (`.a > b { … }`), or a style object's key (`'.a + b': { … }`).
-		if (file.endsWith('.ts'))
-			css = [
-				...[...text.matchAll(/(["'`])((?:\\.|(?!\1)[^\\])*)\1/g)].map((m) => m[2]).filter((s) => /[^{}]+\{[^{}]*:[^{}]*\}/.test(s)),
-				...[...text.matchAll(/(["'`])([^"'`\n]+)\1\s*:\s*\{/g)].map((m) => `${m[2]} {}`),
-			].join('\n');
-		else {
-			if (file.endsWith('.svelte')) text = [...text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
-			css = text.replace(/(["'])(?:\\.|(?!\1).)*\1/g, '""');
-		}
-		css = css.replace(/\/\*[\s\S]*?\*\//g, '');
-		// Selectors: what comes before each `{`, without the `an+b` of :nth-*() and attribute matchers (`~=`).
-		return [...css.matchAll(/([^{};]+)\{/g)]
-			.map((m) => m[1].trim())
-			.filter((sel) => !sel.startsWith('@'))
-			.flatMap((sel) => sel.replace(/:nth-[a-z-]+\([^)]*\)/g, '').replace(/~=/g, '=').split(','));
-	}
+	const overBlocks = (sel: string): boolean => {
+		const { compounds, combinators } = parts(sel);
+		return combinators.some((c, i) => (c === '+' || c === '~') && (FEATURELESS.test(compounds[i]) || (combinators[i - 1] === '>' && BOX.test(compounds[i - 1]))));
+	};
+	const flaggedIn = (css: string) => selectorsIn(css).filter(overBlocks);
 
 	it('use no `+` or `~` combinator over a page’s blocks: on each insert Chrome restyles every block such a rule could match', () => {
 		const found: string[] = [];
-		for (const file of [...files(join(pkg, 'styles')), ...files(join(pkg, 'src'))])
-			for (const sel of selectors(file)) if (OVER_BLOCKS.test(sel)) found.push(`${file.slice(pkg.length + 1)}: ${sel.trim()}`);
+		for (const file of [...files(join(pkg, 'styles')), ...files(join(pkg, 'src'))]) for (const sel of flaggedIn(cssOf(file))) found.push(`${file.slice(pkg.length + 1)}: ${sel}`);
 		expect(found).toEqual([]);
 	});
 
-	it('the check finds such a rule wherever it’s written, and lets one inside a block be', () => {
-		const flagged = ['.pm-doc > * + *', '.pm-doc > p + p', '.pm-doc .pm-toggle-content > .flat-list-item ~ .flat-list-item', '* + *', ':is(h1, h2) + p', '+ p', 'td > p + p'];
-		const fine = ['.pm-table-bar button + button', '.pm-doc .pm-callout-icon + span', 'li:nth-child(2n+1)', '[class~=a]', '.pm-doc > :where(:not(:first-child))'];
-		expect(flagged.filter((s) => !OVER_BLOCKS.test(s))).toEqual([]);
-		expect(fine.filter((s) => OVER_BLOCKS.test(s.replace(/:nth-[a-z-]+\([^)]*\)/g, '').replace(/~=/g, '=')))).toEqual([]);
+	it('the check finds such a rule however it’s written, and lets one inside a block be', () => {
+		const flagged = [
+			'.pm-doc > :is(h1, h2, h3) + :not(h1, h2, h3) { margin-top: 0 }',
+			'.pm-doc > * + * { margin-top: 0 }',
+			'.pm-doc[contenteditable] > p + p { margin: 0 }',
+			'.pm-doc.ProseMirror-focused > .flat-list-item + .flat-list-item { margin: 0 }',
+			'.pm-doc > p:is(.a, .b) + p { margin: 0 }',
+			'.pm-doc { color: red; & > p + p { margin: 0 } }',
+			'.pm-doc { > p ~ p { margin: 0 } }',
+			'.pm-doc > p { & + p { margin: 0 } }',
+			'.pm-doc .pm-toggle-content > .flat-list-item ~ .flat-list-item { margin: 0 }',
+			'td > p + p { margin: 0 }',
+			'* + * { margin: 0 }',
+			':is(h1, h2) + p { margin: 0 }',
+			'.x, .pm-doc > p + p { margin: 0 }',
+			'@media (min-width: 1px) { .pm-doc > p + p { margin: 0 } }',
+			'.pm-preview :global(.pm-doc > * + *) { margin: 0 }',
+		];
+		const fine = [
+			'.pm-table-bar button + button { margin: 0 }',
+			'.pm-doc .pm-callout-icon + span { margin: 0 }',
+			'li:nth-child(2n+1) { margin: 0 }',
+			'[class~=a] { margin: 0 }',
+			'.pm-doc > :where(:not(:first-child)) { margin: 0 }',
+			'.pm-doc { & .a + .b { margin: 0 } }',
+			'.pm-doc > :where(.pm-after-heading):not(h1, h2):not(h3) { margin: 0 }',
+		];
+		expect(flagged.filter((css) => flaggedIn(css).length !== 1)).toEqual([]);
+		expect(fine.filter((css) => flaggedIn(css).length)).toEqual([]);
 	});
 });
+

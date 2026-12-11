@@ -44,30 +44,61 @@ export const GAP_KINDS: readonly Kind[] = [
 	{ after: 'pm-after-footnote', is: (el) => has(el, 'pm-footnote'), on: (el) => has(el, 'pm-footnote') },
 ];
 
-/** The elements whose children have gap rules in the stylesheet (besides the page itself). */
+/** The elements whose children have gap rules in the stylesheet, besides the page (`.pm-doc`). */
 export const GAP_PARENTS = ['pm-toggle-content', 'pm-callout-body'] as const;
 
-/** Gives `el` exactly the gap classes the element drawn before it calls for (and takes off the rest). */
-export function drawGap(el: Element): void {
-	const before = el.previousElementSibling;
+/** True for an element whose children the gap rules read: the page, a toggle's or callout's blocks, or a page drawn apart before it's put in one. */
+const gapBox = (node: Node | null): boolean =>
+	(typeof DocumentFragment !== 'undefined' && node instanceof DocumentFragment) || (node instanceof Element && (has(node, 'pm-doc') || GAP_PARENTS.some((name) => has(node, name))));
+
+/** How much work the gaps did, for tests: passes over the view's changes, and elements looked at. */
+export const gapWork = { passes: 0, looked: 0 };
+
+/**
+ * Gives `el` exactly the gap classes the element drawn before it calls for, and takes off the rest
+ * (all of them outside a box the gap rules read, as in the editor). True when it changed a class.
+ */
+export function drawGap(el: Element): boolean {
+	gapWork.looked++;
+	const before = gapBox(el.parentNode) ? el.previousElementSibling : null;
+	let changed = false;
 	for (const k of GAP_KINDS) {
 		const want = !!before && k.is(before) && k.on(el);
-		if (want !== has(el, k.after)) el.classList.toggle(k.after, want);
+		if (want === has(el, k.after)) continue;
+		el.classList.toggle(k.after, want);
+		changed = true;
 	}
+	return changed;
 }
 
 /** Gives every element in `root`'s boxes (a toggle's, a callout's) its gap classes. */
-function drawInside(root: Element): void {
-	for (const name of GAP_PARENTS) for (const box of root.getElementsByClassName(name)) for (const el of box.children) drawGap(el);
+function drawInside(root: Element): boolean {
+	let changed = false;
+	for (const name of GAP_PARENTS) for (const box of root.getElementsByClassName(name)) for (const el of box.children) changed = drawGap(el) || changed;
+	return changed;
 }
 
-/** The view's DOM observer is internal to ProseMirror; it reads a class change on a block as an edit. */
+/** The view's DOM observer is internal to ProseMirror; unpaused, it reads a class change on a block as an edit and draws the block again. */
 type Observer = { stop(): void; start(): void };
+
+function observerOf(view: EditorView): Observer {
+	const observer = (view as unknown as { domObserver?: Partial<Observer> }).domObserver;
+	if (typeof observer?.stop !== 'function' || typeof observer.start !== 'function')
+		throw new Error('block gaps: the view has no domObserver.stop/start to pause around its class writes (renamed in a prosemirror-view upgrade?). Writing without them would loop.');
+	return observer as Observer;
+}
+
+/** Passes in a row that changed classes before the page got a turn: past this it's a write loop, not edits. */
+export const GAP_LOOP = 1000;
 
 class Gaps {
 	private watch: MutationObserver;
+	private observer: Observer;
+	private burst = 0;
+	private stopped = false;
 
 	constructor(private view: EditorView) {
+		this.observer = observerOf(view);
 		this.watch = new MutationObserver((records) => this.redraw(records));
 		this.quietly(() => {
 			for (const el of view.dom.children) drawGap(el);
@@ -76,13 +107,9 @@ class Gaps {
 		this.watch.observe(view.dom, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
 	}
 
-	private parent(node: Node | null): boolean {
-		if (!(node instanceof Element)) return false;
-		return node === this.view.dom || GAP_PARENTS.some((name) => has(node, name));
-	}
-
 	/** Draws the gaps the view's last changes reach: each element put in or restyled, and the one after it and after each taken out. */
 	private redraw(records: MutationRecord[]): void {
+		if (this.stopped) return;
 		const touched = new Set<Element>();
 		const within: Element[] = [];
 		const add = (node: Node | null) => {
@@ -92,10 +119,10 @@ class Gaps {
 		for (const r of records) {
 			if (r.type === 'attributes') {
 				const el = r.target as Element;
-				if (!this.parent(el.parentNode)) continue;
+				if (!gapBox(el.parentNode)) continue;
 				touched.add(el);
 				add(el.nextSibling);
-			} else if (this.parent(r.target)) {
+			} else if (gapBox(r.target)) {
 				for (const node of r.addedNodes) {
 					if (!(node instanceof Element)) continue;
 					touched.add(node);
@@ -107,21 +134,34 @@ class Gaps {
 			}
 		}
 		if (!touched.size) return;
+		gapWork.passes++;
+		// Still in the page, which may itself be out of the document for now (not `isConnected`).
+		const here = (el: Element) => this.view.dom.contains(el);
+		let changed = false;
 		this.quietly(() => {
-			for (const el of touched) if (el.isConnected) drawGap(el);
-			for (const el of within) if (el.isConnected) drawInside(el);
+			for (const el of touched) if (here(el)) changed = drawGap(el) || changed;
+			for (const el of within) if (here(el)) changed = drawInside(el) || changed;
 		});
-		// The class changes just made.
+		// The class changes just made: never read back.
 		this.watch.takeRecords();
+		if (changed) this.guard();
+	}
+
+	/** Stops, and says so, when class changes keep coming back before the page gets a turn (something undoes them as they're made). */
+	private guard(): void {
+		if (this.burst++ === 0) setTimeout(() => (this.burst = 0));
+		if (this.burst <= GAP_LOOP) return;
+		this.stopped = true;
+		this.watch.disconnect();
+		console.error(`block gaps: stopped after ${GAP_LOOP} passes in a row that changed classes; something on the page keeps changing them back.`);
 	}
 
 	private quietly(draw: () => void): void {
-		const observer = (this.view as unknown as { domObserver?: Observer }).domObserver;
-		observer?.stop();
+		this.observer.stop();
 		try {
 			draw();
 		} finally {
-			observer?.start();
+			this.observer.start();
 		}
 	}
 
