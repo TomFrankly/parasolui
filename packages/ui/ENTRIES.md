@@ -1375,10 +1375,13 @@ Anything else in the package is private and can move.
 - `type FloatingAlign`
 - `type FloatingPlacement`
 - `type FloatingSide`
+- `HOLD_MAX_MS`
 - `type KitHost`
+- `holdFirstContent`
 - `kitHost`
 - `resetKitHost`
 - `setKitHost`
+- `whenFirstContent`
 
 ## `@parasolui/ui/icon`
 
