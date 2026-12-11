@@ -19,9 +19,9 @@
         - text: ""
         - button "Collapse Done"
     - rowgroup "Design":
-      - row "Design 7 0 1 2 3 4 5 6 7 8 9 cards":
-        - gridcell "Design 7 0 1 2 3 4 5 6 7 8 9 cards":
-          - button "Design 7 0 1 2 3 4 5 6 7 8 9 cards" [expanded]
+      - row "Design 7 cards":
+        - gridcell "Design 7 cards":
+          - button "Design 7 cards" [expanded]
       - 'row "Draw the logo Status: To do Team: Design Hours: 6"':
         - 'gridcell "Draw the logo Status: To do Team: Design Hours: 6"'
       - 'row "Pick the photos Status: To do Team: Design Hours: 2"':
@@ -45,9 +45,9 @@
         - gridcell "New in Done, Design":
           - button "New in Done, Design"
     - rowgroup "Build":
-      - row "Build 4 0 1 2 3 4 5 6 7 8 9 cards":
-        - gridcell "Build 4 0 1 2 3 4 5 6 7 8 9 cards":
-          - button "Build 4 0 1 2 3 4 5 6 7 8 9 cards" [expanded]
+      - row "Build 4 cards":
+        - gridcell "Build 4 cards":
+          - button "Build 4 cards" [expanded]
       - 'row "Sign in Status: To do Team: Build Hours: 8"':
         - 'gridcell "Sign in Status: To do Team: Build Hours: 8"'
       - row "New in To do, Build":
@@ -66,9 +66,9 @@
         - gridcell "New in Done, Build":
           - button "New in Done, Build"
     - rowgroup "Sales":
-      - row "Sales 0 0 1 2 3 4 5 6 7 8 9 cards":
-        - gridcell "Sales 0 0 1 2 3 4 5 6 7 8 9 cards":
-          - button "Sales 0 0 1 2 3 4 5 6 7 8 9 cards" [expanded]
+      - row "Sales 0 cards":
+        - gridcell "Sales 0 cards":
+          - button "Sales 0 cards" [expanded]
       - row "New in To do, Sales":
         - gridcell "New in To do, Sales":
           - button "New in To do, Sales"
@@ -79,9 +79,9 @@
         - gridcell "New in Done, Sales":
           - button "New in Done, Sales"
     - rowgroup "No Team":
-      - row "No Team 2 0 1 2 3 4 5 6 7 8 9 cards":
-        - gridcell "No Team 2 0 1 2 3 4 5 6 7 8 9 cards":
-          - button "No Team 2 0 1 2 3 4 5 6 7 8 9 cards" [expanded]
+      - row "No Team 2 cards":
+        - gridcell "No Team 2 cards":
+          - button "No Team 2 cards" [expanded]
       - 'row "Book the venue Status: To do Hours: 1"':
         - 'gridcell "Book the venue Status: To do Hours: 1"'
       - row "New in To do, No Team":
@@ -117,9 +117,9 @@
         - text: ""
         - button "Collapse Done"
     - rowgroup "No Team":
-      - row "No Team 2 0 1 2 3 4 5 6 7 8 9 cards":
-        - gridcell "No Team 2 0 1 2 3 4 5 6 7 8 9 cards":
-          - button "No Team 2 0 1 2 3 4 5 6 7 8 9 cards" [expanded]
+      - row "No Team 2 cards":
+        - gridcell "No Team 2 cards":
+          - button "No Team 2 cards" [expanded]
       - 'row "Book the venue Status: To do Hours: 1"':
         - 'gridcell "Book the venue Status: To do Hours: 1"'
       - row "New in To do, No Team":
@@ -134,9 +134,9 @@
         - gridcell "New in Done, No Team":
           - button "New in Done, No Team"
     - rowgroup "Design":
-      - row "Design 7 0 1 2 3 4 5 6 7 8 9 cards":
-        - gridcell "Design 7 0 1 2 3 4 5 6 7 8 9 cards":
-          - button "Design 7 0 1 2 3 4 5 6 7 8 9 cards" [expanded]
+      - row "Design 7 cards":
+        - gridcell "Design 7 cards":
+          - button "Design 7 cards" [expanded]
       - 'row "Draw the logo Status: To do Team: Design Hours: 6"':
         - 'gridcell "Draw the logo Status: To do Team: Design Hours: 6"'
       - 'row "Pick the photos Status: To do Team: Design Hours: 2"':
@@ -161,9 +161,9 @@
         - gridcell "New in Done, Design":
           - button "New in Done, Design"
     - rowgroup "Build":
-      - row "Build 4 0 1 2 3 4 5 6 7 8 9 cards":
-        - gridcell "Build 4 0 1 2 3 4 5 6 7 8 9 cards":
-          - button "Build 4 0 1 2 3 4 5 6 7 8 9 cards" [expanded]
+      - row "Build 4 cards":
+        - gridcell "Build 4 cards":
+          - button "Build 4 cards" [expanded]
       - 'row "Sign in Status: To do Team: Build Hours: 8"':
         - 'gridcell "Sign in Status: To do Team: Build Hours: 8"'
       - row "New in To do, Build":
