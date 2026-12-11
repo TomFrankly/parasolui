@@ -71,8 +71,9 @@ export class DragGhost {
 			const node = doc.nodeAt(pos);
 			if (!node) continue;
 			const el = serializer.serializeNode(node);
-			if (el instanceof Element) number(node, el, pos, ordinals);
+			// In place first: its gap follows the block drawn before it.
 			this.body.append(el);
+			if (el instanceof Element) number(node, el, pos, ordinals);
 		}
 		this.more = document.createElement('div');
 		this.more.className = 'pm-drag-ghost-more';

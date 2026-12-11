@@ -5,11 +5,13 @@
  *
  * A plugin view on the editor's host, not a function the page calls; the app dresses the + (its tooltip, as
  * the block grip's); hidden while a block is dragged by its grip and while blocks are box-selected
- * (and adding a line lets go of them). Drawn in editor-doc.css. Left out: the on/off setting.
+ * (and adding a line lets go of them). The line and its + are the kit's (`insertLine` in
+ * @parasolui/ui/drag, which Markup's Text tool draws too), handed in as `line` by the page
+ * editor, since an extension loads no kit code; without it there's no line. Left out: the on/off setting.
  * Moved here from embedBoundaryInsert.ts in the restructure: which blocks hold no
  * text is now the node spec's `holdsNoText` flag, not a list of names.
  *
- *   plugins: [..., insertLinePlugin({ button: (el) => tooltip(el) })]
+ *   plugins: [..., insertLinePlugin({ line: insertLine, button: (el) => tooltip(el) })]
  */
 import type { Node as PMNode } from 'prosemirror-model';
 import { Plugin, TextSelection } from 'prosemirror-state';
@@ -18,11 +20,21 @@ import { containers, type Container } from '../../model/blocks';
 import { drawnBlocks } from '../../core/rects';
 import { hasBlockSelection, withBlockSelection } from '../box-select';
 
-/** How near (in px) the pointer has to be to an edge. */
+/** How near (in px) the pointer has to be to an edge: the kit's `INSERT_HIT_PX`. */
 const HIT_PX = 14;
-const PLUS_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+
+/** The kit's insert line (`insertLine` in @parasolui/ui/drag), as this plugin uses it. */
+type Line = {
+	el: HTMLElement;
+	button: HTMLButtonElement;
+	show(at: { x: number; y: number; width: number }): void;
+	hide(): void;
+	remove(): void;
+};
 
 export interface InsertLineOptions {
+	/** Makes the line and its + in the editor's host: the kit's `insertLine`. Without it the plugin draws nothing. */
+	line?: (parent: HTMLElement, options: { label: string; onclick: () => void }) => Line;
 	/** Dresses the + once it is made (a tooltip); returns its clean-up. */
 	button?: (button: HTMLButtonElement) => (() => void) | void;
 }
@@ -80,7 +92,7 @@ export function insertParagraphAt(view: EditorView, pos: number) {
 }
 
 class InsertLine {
-	private zone: HTMLDivElement;
+	private line: Line;
 	private host: HTMLElement;
 	private at: number | null = null;
 	private undress: (() => void) | void;
@@ -88,26 +100,12 @@ class InsertLine {
 	constructor(
 		private view: EditorView,
 		options: InsertLineOptions,
+		makeLine: NonNullable<InsertLineOptions['line']>,
 	) {
 		this.host = view.dom.parentElement ?? view.dom;
 		this.host.classList.add('pm-has-insert-line');
-		this.zone = document.createElement('div');
-		this.zone.className = 'pm-insert-line';
-		this.zone.hidden = true;
-		const button = document.createElement('button');
-		button.type = 'button';
-		button.className = 'pm-insert-button';
-		// Out of the tab order, as the grip is: a pointer's shortcut, not a stop between the page's blocks.
-		button.tabIndex = -1;
-		button.setAttribute('aria-label', 'Insert a paragraph');
-		button.dataset.testid = 'insert-line';
-		button.innerHTML = PLUS_SVG;
-		// The caret and focus stay put until the click lands.
-		button.addEventListener('mousedown', (e) => e.preventDefault());
-		button.addEventListener('click', this.click);
-		this.zone.append(button);
-		this.host.append(this.zone);
-		this.undress = options.button?.(button);
+		this.line = makeLine(this.host, { label: 'Insert a paragraph', onclick: this.click });
+		this.undress = options.button?.(this.line.button);
 		this.host.addEventListener('mousemove', this.move);
 		this.host.addEventListener('mouseleave', this.leave);
 		window.addEventListener('scroll', this.hide, { capture: true, passive: true });
@@ -123,13 +121,13 @@ class InsertLine {
 		this.host.removeEventListener('mouseleave', this.leave);
 		window.removeEventListener('scroll', this.hide, { capture: true });
 		if (this.undress) this.undress();
-		this.zone.remove();
+		this.line.remove();
 		this.host.classList.remove('pm-has-insert-line');
 	}
 
 	private hide = () => {
 		this.at = null;
-		this.zone.hidden = true;
+		this.line.hide();
 	};
 
 	/** Where an edge is drawn: between two blocks of a container (the page, a quote), or at its top or bottom. */
@@ -145,7 +143,7 @@ class InsertLine {
 
 	private move = (e: MouseEvent) => {
 		const target = e.target as Element | null;
-		if (target?.closest('.pm-insert-line')) return;
+		if (target && this.line.el.contains(target)) return;
 		if (!this.view.editable || hasBlockSelection(this.view.state) || this.host.classList.contains('pm-dragging') || target?.closest('.pm-grip')) return this.hide();
 		let best: { pos: number; y: number } | null = null;
 		let dist = HIT_PX;
@@ -159,20 +157,15 @@ class InsertLine {
 		const box = this.host.getBoundingClientRect();
 		const doc = this.view.dom.getBoundingClientRect();
 		this.at = best.pos;
-		this.zone.hidden = false;
-		this.zone.style.top = `${Math.round(best.y - box.top)}px`;
-		this.zone.style.left = `${Math.round(doc.left - box.left)}px`;
-		this.zone.style.width = `${Math.round(doc.width)}px`;
+		this.line.show({ x: doc.left - box.left, y: best.y - box.top, width: doc.width });
 	};
 
 	private leave = (e: MouseEvent) => {
-		if (e.relatedTarget instanceof Node && this.zone.contains(e.relatedTarget)) return;
+		if (e.relatedTarget instanceof Node && this.line.el.contains(e.relatedTarget)) return;
 		this.hide();
 	};
 
-	private click = (e: MouseEvent) => {
-		e.preventDefault();
-		e.stopPropagation();
+	private click = () => {
 		if (this.at !== null) insertParagraphAt(this.view, this.at);
 		this.hide();
 	};
@@ -180,5 +173,6 @@ class InsertLine {
 
 /** The + line on the edges of blocks that hold no text. */
 export function insertLinePlugin(options: InsertLineOptions = {}): Plugin {
-	return new Plugin({ view: (view) => new InsertLine(view, options) });
+	const make = options.line;
+	return new Plugin(make ? { view: (view) => new InsertLine(view, options, make) } : {});
 }

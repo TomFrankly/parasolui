@@ -73,6 +73,7 @@
 	import { JUST_LEFT, keepCaret, restoreCaret } from './caret-keep'
 	import { announce } from '@parasolui/ui/a11y'
 	import { shellTooltip } from '@parasolui/ui/desktop'
+	import { insertLine } from '@parasolui/ui/drag'
 	import { keyLabel } from './keys'
 	import { revealRow } from '@parasolui/ui/list'
 	import type { Extension, SlashItem } from '../core/extension'
@@ -80,7 +81,7 @@
 	import type { MentionHit, Services } from '../core/services'
 	import { initBoxSelect } from '../extensions/box-select'
 	import { ACCEPT, chooseMedia, hasChooser, insertFiles } from '../extensions/media'
-	import { registerRevealable, reveal } from '../extensions/scroll/reveal'
+	import { registerRevealable, reveal } from '../extensions/scroll'
 	import { loadNaturalDates, mentionHits } from '../extensions/mention'
 	import { barState, runMention, sameBar, runSlash, showFormatBar, slashMatches, type BarState, type MenuState, type SlashState, type UrlMenuState } from '../extensions/menus'
 	import { addLineAtEnd as addLine, findSection, renameSection as rename, showSection, type SectionStep } from '../extensions/section'
@@ -104,7 +105,7 @@
 	import UrlPasteMenu from './UrlPasteMenu.svelte'
 	import LinkHoverCard from './LinkHoverCard.svelte'
 	import FormatBar from './FormatBar.svelte'
-	import type { LinkSearch } from '../extensions/link/search'
+	import type { LinkSearch } from '../extensions/link'
 	import SlashMenu from './SlashMenu.svelte'
 	import { findExtensions } from './find-ui'
 	import { emojiExtensions, type EmojiSearch } from './emoji-ui'
@@ -677,7 +678,7 @@
 			title: titled?.title,
 			onsection: (path) => untrack(() => (path ? onsection?.(path) : onsectiongone?.())),
 			blockMenu: { onmenu: (m) => blockMenu.open(m), grip: (el) => shellTooltip({ text: 'Drag to move, click for options', keys: '⌘/' })(el) },
-			insertLine: { button: (el) => shellTooltip({ text: 'Insert a paragraph here' })(el) },
+			insertLine: { line: insertLine, button: (el) => shellTooltip({ text: 'Insert a paragraph here' })(el) },
 			toggleChevron: (el) => {
 				// Open or Close, as the toggle is now; the tip is put back with the new word on each change.
 				let off: (() => void) | undefined

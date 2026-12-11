@@ -11,25 +11,10 @@
  */
 import type { Node, NodeSpec } from 'prosemirror-model';
 import type { Extension } from '../../core/extension';
-import type { MarkdownRules } from '../../core/markdown';
+import { HTML_COMMENT, htmlCommentMarkdown } from '../../markdown/nodes/html-comment';
 import { insertBlock } from '../paragraph';
 
-export const HTML_COMMENT = 'html_comment';
-
-const OPENS = /^ {0,3}<!--/;
-
-/** How many lines the comment starting at line `at` takes: it must end its last line. 0 when none does. */
-export function commentLines(lines: readonly string[], at: number): number {
-	if (!OPENS.test(lines[at] ?? '')) return 0;
-	for (let i = at; i < lines.length; i++) {
-		// The first `-->` ends it (on the first line, after the `<!--`).
-		const from = i === at ? lines[i].indexOf('<!--') + 4 : 0;
-		const end = lines[i].indexOf('-->', from);
-		if (end < 0) continue;
-		return lines[i].slice(end + 3).trim() ? 0 : i - at + 1;
-	}
-	return 0;
-}
+export { commentLines, HTML_COMMENT, htmlCommentMarkdown } from '../../markdown/nodes/html-comment';
 
 /** What is between a comment's `<!--` and `-->`, trimmed. */
 export const commentText = (source: string): string => source.trim().replace(/^<!--/, '').replace(/-->$/, '').trim();
@@ -56,22 +41,6 @@ const spec: NodeSpec = {
 		const shown = commentMarker(String(node.attrs.source));
 		return ['div', { class: 'pm-html-comment', 'data-html-comment': String(node.attrs.source), 'data-kind': shown.kind, contenteditable: 'false' }, ['span', { class: 'pm-html-comment-label' }, shown.label], ...(shown.text ? [['span', { class: 'pm-html-comment-text' }, shown.text]] : [])];
 	},
-};
-
-export const htmlCommentMarkdown: MarkdownRules = {
-	blocks: [
-		{
-			name: 'html-comment',
-			// 90, with the host directives: before anything that could take a comment's inner lines.
-			priority: 90,
-			starts: (lines, at) => commentLines(lines, at) > 0,
-			parse(lines, at, md) {
-				const n = commentLines(lines, at);
-				return n ? { node: md.schema.nodes[HTML_COMMENT].create({ source: lines.slice(at, at + n).join('\n') }), lines: n } : null;
-			},
-		},
-	],
-	write: { [HTML_COMMENT]: (node) => String(node.attrs.source) },
 };
 
 export const htmlComment: Extension = {

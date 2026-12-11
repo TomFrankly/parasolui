@@ -6,16 +6,59 @@
   a plugin's, a user's pick, a tabler: name) is a plain string, so it can't be checked by `tsc`;
   the extension's app-icons.test.ts fails on any quoted 'lucide:*' name missing from its bundle.
   Iconify's width, height, color and style pass through to the <svg>.
+  A bundled icon is drawn here, as the same <svg> Iconify's component would draw from the same
+  props, whatever data-*, aria-* or other attributes it's given: that component costs its own
+  effects and block anchors per icon, and re-spreads its attributes whenever a prop is read again.
+  An icon still to fetch, one whose body has ids, or one given one of Iconify's own settings (flip,
+  rotate, inline, mode) goes to Iconify's component, as does a name not in `prefix:name` form
+  given attributes.
   Brand marks (simple-icons:) fill their whole 24 box, while Lucide strokes keep a 2px margin, so
   a brand mark beside Lucide icons looks too big: it is drawn at 85% to match their weight.
 -->
 <script lang="ts" module>
-	import { buildIcon, getIcon } from '@iconify/svelte'
+	import { buildIcon, getIcon, type IconifyIcon } from '@iconify/svelte'
 
-	/** A bundled icon as ParasolIcon's own <svg> draws it: Iconify's classes, size, viewBox and body. */
-	type BuiltIcon = { classes: string; width: string; height: string; viewBox: string; body: string }
+	/** A bundled icon as ParasolIcon's own <svg> draws it: Iconify's classes, size, viewBox and body, and its data to size it again. */
+	type BuiltIcon = { classes: string; width: string; height: string; viewBox: string; body: string; data: IconifyIcon }
 
 	const built = new Map<string, BuiltIcon>()
+
+	/** Props Iconify's component reads as settings (render mode, flip, rotate, inline, its load callback): an icon given one is left to it. */
+	const ICONIFY_SETTINGS = new Set(['icon', 'mode', 'ssr', 'onLoad', 'inline', 'flip', 'hFlip', 'vFlip', 'rotate'])
+
+	const leftToIconify = (key: string) => ICONIFY_SETTINGS.has(key) || key.startsWith('on:')
+
+	/** A `prefix:name` name, whose classes builtIcon makes as Iconify does; other forms (`prefix-name`, `@provider:…`) are left to Iconify. */
+	const prefixName = (name: string) => !name.startsWith('@') && name.indexOf(':') !== -1 && name.indexOf(':') === name.lastIndexOf(':')
+
+	/** The <svg>'s class as Iconify makes it: the caller's class only if it's a string. */
+	const svgClass = (klass: unknown, icon: BuiltIcon) => (typeof klass === 'string' ? `${klass} ${icon.classes}`.trim() : icon.classes)
+
+	/** A width or height Iconify sizes the icon by (a non-empty string or nonzero number), else null for the icon's own. */
+	const sizeOf = (value: unknown) => (value === null || (value && (typeof value === 'string' || typeof value === 'number')) ? value : null) as string | number | null
+
+	/**
+	 * The <svg>'s attributes for `icon` given the props Iconify's component would get, as its render
+	 * makes them: `color` joins `style`, `width`/`height` size it (the other side follows the icon's
+	 * aspect), `aria-hidden` stays unless it's given as something other than true, and every other
+	 * defined prop is an attribute.
+	 */
+	function svgAttributes(icon: BuiltIcon, props: Record<string, unknown>): Record<string, unknown> {
+		const attrs: Record<string, unknown> = { xmlns: 'http://www.w3.org/2000/svg', 'aria-hidden': true, role: 'img' }
+		let style = typeof props.style === 'string' ? props.style : ''
+		for (const [key, value] of Object.entries(props)) {
+			if (value === undefined || key === 'style' || key === 'width' || key === 'height') continue
+			if (key === 'color') style += `${style.length > 0 && style.trim().slice(-1) !== ';' ? ';' : ''}color: ${value}; `
+			else if (key === 'aria-hidden' || key === 'ariaHidden') {
+				if (value !== true && value !== 'true') delete attrs['aria-hidden']
+			} else attrs[key] = value
+		}
+		const width = sizeOf(props.width)
+		const height = sizeOf(props.height)
+		Object.assign(attrs, width === null && height === null ? { width: icon.width, height: icon.height, viewBox: icon.viewBox } : buildIcon(icon.data, { width, height }).attributes)
+		if (style !== '') attrs.style = style
+		return attrs
+	}
 
 	/**
 	 * The icon `name` ready to draw, once its data is loaded (bundled with the app, or fetched
@@ -36,6 +79,7 @@
 			height: String(out.attributes.height),
 			viewBox: out.attributes.viewBox,
 			body: out.body,
+			data,
 		}
 		built.set(name, icon)
 		return icon
@@ -69,16 +113,15 @@
 	} = $props()
 
 	const klass = $derived(name.startsWith('simple-icons:') ? `${className} parasol-brand-icon`.trim() : className)
-	const fast = $derived(Object.keys(rest).length ? null : builtIcon(name))
+	const passed = $derived(Object.keys(rest))
+	const fast = $derived(passed.length && (passed.some(leftToIconify) || !prefixName(name)) ? null : builtIcon(name))
+	const attrs = $derived(fast && passed.length ? svgAttributes(fast, { class: klass, 'aria-hidden': label ? false : 'true', 'aria-label': label, ...rest }) : null)
 </script>
 
-<!--
-  A bundled icon with nothing passed through is drawn here, as the same <svg> Iconify draws, with
-  plain string attributes: Iconify's component re-spreads its attributes whenever a prop is read
-  again (each one a getAttribute in Svelte), which a list redrawing its rows' type icons paid for
-  per icon. Anything else (an icon still to fetch, width, style, data-*) goes to Iconify.
--->
-{#if fast}
+<!-- With nothing passed through, the attributes are plain strings, the cheapest for a list to redraw. -->
+{#if attrs && fast}
+	<svg {...attrs} class={svgClass(klass, fast)}>{@html fast.body}</svg>
+{:else if fast}
 	<svg xmlns="http://www.w3.org/2000/svg" aria-hidden={label ? undefined : 'true'} aria-label={label} role="img" class={`${klass} ${fast.classes}`.trim()} width={fast.width} height={fast.height} viewBox={fast.viewBox}>{@html fast.body}</svg>
 {:else}
 	<Icon icon={name} class={klass} aria-hidden={label ? false : 'true'} aria-label={label} {...rest} />

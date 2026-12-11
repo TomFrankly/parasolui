@@ -17,9 +17,9 @@ import type { EditorView } from 'prosemirror-view';
 import type { Extension, SlashItem, UIComponent } from '../../core/extension';
 import { keptAttributes } from '../../markdown/attributes';
 import { insertBlock } from '../paragraph';
-import { DIRECTIVE, directiveMarkdown, labelFrom, labelText, writeDirective, type DirectiveLine } from './markdown';
+import { DIRECTIVE, directiveMarkdown, labelFrom, labelText, writeDirective, type DirectiveLine } from '../../markdown/nodes/directive';
 
-export { DIRECTIVE, directiveMarkdown, labelFrom, labelText, readDirective, writeDirective, type DirectiveLine } from './markdown';
+export { DIRECTIVE, directiveMarkdown, labelFrom, labelText, readDirective, writeDirective, type DirectiveLine } from '../../markdown/nodes/directive';
 
 /** How a directive gets into a page from the `/` menu. */
 export type DirectiveInsert = Pick<SlashItem, 'label'> &

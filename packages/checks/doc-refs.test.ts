@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 // @ts-expect-error plain JS, no types
-import { anchorsOf, docRefs, npmScripts, slug } from './src/doc-refs.mjs'
+import { anchorsOf, docRefs, npmScripts, regionOf, slug } from './src/doc-refs.mjs'
 // @ts-expect-error plain JS, no types
 import { withoutRefMarks } from './src/ref-marks.mjs'
 
@@ -74,6 +74,32 @@ describe('docRefs', () => {
 		expect(run(mixed)).toEqual(['README.md:2 path packages/kit/src/gone.ts', 'README.md:3 link missing.md', 'README.md:4 script npm run nope'])
 	})
 
+	it('fails on a snippet that is not its file or region as written', () => {
+		const app = ['<script>', '\t// #region count', '\tlet n = $state(0)', '\t// #endregion', '</script>', '', '<!-- #region button -->', '<button onclick={() => n++}>{n}</button>', '<!-- #endregion -->', ''].join('\n')
+		const fence = (...code: string[]) => ['```svelte', ...code, '```']
+		const doc = [
+			'<!-- snippet: src/App.svelte#count -->',
+			...fence('let n = $state(0)'),
+			'<!-- snippet: packages/kit/src/App.svelte#button -->',
+			...fence('<button onclick={() => n++}>{n}</button>'),
+			'<!-- snippet: src/App.svelte#count -->',
+			...fence('let n = $state(1)'),
+			'<!-- snippet: src/App.svelte#gone -->',
+			...fence('x'),
+			'<!-- snippet: src/Gone.svelte -->',
+			...fence('x'),
+			'<!-- snippet: src/App.svelte -->',
+			'',
+			...fence('x'),
+		].join('\n')
+		expect(run('', { 'packages/kit/src/App.svelte': app, 'packages/kit/README.md': doc })).toEqual([
+			'packages/kit/README.md:9 snippet src/App.svelte#count',
+			'packages/kit/README.md:13 snippet src/App.svelte#gone',
+			'packages/kit/README.md:17 snippet src/Gone.svelte',
+			'packages/kit/README.md:21 snippet src/App.svelte',
+		])
+	})
+
 	it('reads paths in prose only, not in fenced code; skips fixtures', () => {
 		const doc = ['```ts', "import x from './lib/gone.ts'", '```', '`lib/gone.ts`'].join('\n')
 		expect(run(doc, { 'lib/real.ts': '', 'tests/fixtures/sample.md': '[x](nowhere.md)\n' })).toEqual(['README.md:4 path lib/gone.ts'])
@@ -93,6 +119,14 @@ describe('the parts', () => {
 			{ script: 'dev', workspace: 'catalog' },
 			{ script: 'test', workspace: null },
 		])
+	})
+
+	it('takes a region as written, less its indent and the region comments in it', () => {
+		const text = ['a', '\t// #region outer', '\t\tb', '\t\t// #region inner', '\t\tc', '\t\t// #endregion', '\td', '\t// #endregion', ''].join('\n')
+		expect(regionOf(text, 'outer')).toBe('\tb\n\tc\nd')
+		expect(regionOf(text, 'inner')).toBe('c')
+		expect(regionOf(text, null)).toBe('a\n\t\tb\n\t\tc\n\td')
+		expect(regionOf(text, 'gone')).toBeNull()
 	})
 
 	it('drops the marks for a doc shown outside GitHub, and leaves a comment shown as code', () => {

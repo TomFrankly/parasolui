@@ -45,3 +45,5 @@ export { dragFrom, dropIndex, type DragOptions } from './drag/drag'
 export { dropLine, dropLook, liftGhost, LIFTED, setDropLook, type DropLine, type DropLook, type Ghost, type GhostOptions, type Landing } from './drag/ghost'
 /** A short list that reorders live as a row is dragged (the others slide aside with `animate:flip`). */
 export { dragRow, draggedOrder, rowSlide, swallowClick } from './drag/row-drag'
+/** The line with a + on the edge between two blocks that adds one there (the page editor's, Markup's). */
+export { insertLine, nearestEdge, INSERT_HIT_PX, type InsertLine, type InsertLineOptions } from './drag/insert-line'

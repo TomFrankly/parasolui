@@ -174,7 +174,11 @@ export function inlineMarkdown(text: string, schema: Schema): Node[] {
 	return text ? reader(schema, rulesOf(schema)).text(split(text)) : [];
 }
 
-/** A Markdown page as a document of `schema`. Empty Markdown is an empty page (one empty paragraph). */
+/**
+ * A Markdown page as a document of `schema`. Empty Markdown is an empty page (one empty paragraph).
+ * Pictures and links keep only safe addresses: an SVG `data:` picture, a `javascript:` link and the
+ * like are left out (a console warning in development names a picture); see extensions/media/markdown.ts.
+ */
 export function fromMarkdown(text: string, schema: Schema): Node {
 	const blocks = markdownToNodes(text, schema) ?? [schema.nodes.paragraph.create()];
 	return schema.topNodeType.create(null, blocks);
