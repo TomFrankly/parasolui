@@ -1,3 +1,4 @@
+/** The caret kept across a new editor for the same page (caret-keep.ts). */
 import { describe, expect, it } from 'vitest'
 import { TextSelection } from 'prosemirror-state'
 import { doc, editorWith, p } from '../testing'

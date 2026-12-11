@@ -38,6 +38,7 @@ export function footnoteOrder(doc: Node): string[] {
 export function footnotesLast(doc: Node): Node {
 	const rest: Node[] = [];
 	const notes: Node[] = [];
+	// top-level-ok: footnote definitions are the page's own blocks
 	doc.forEach((n) => (n.type.name === 'footnote' ? notes : rest).push(n));
 	if (!notes.length) return doc;
 	const order = footnoteOrder(doc);

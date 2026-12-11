@@ -15,7 +15,7 @@ import { ReplaceStep } from 'prosemirror-transform'
 import type { EditorView } from 'prosemirror-view'
 import { atomicLabel, isJoined, redo, stepLabel, undo } from '../extensions/history'
 import { changeLabel } from './announce'
-import type { RevealTarget } from '../extensions/scroll/reveal'
+import type { RevealTarget } from '../extensions/scroll'
 
 export type HistoryStep = {
 	/** When it was made (the last change merged into it). */

@@ -1,5 +1,9 @@
+<script lang="ts" module>
+	export const also = ['part:setshadcnportaltarget']
+</script>
+
 <!--
-  The kit's plumbing (parasolPortalTo, openMenu, kitRoom, modalRoom). Nothing here to press: what
+  The kit's plumbing (parasolPortalTo, setShadcnPortalTarget, openMenu, kitRoom, modalRoom). Nothing here to press: what
   each one is for, and the two that can be read are read live on this page.
 -->
 <script lang="ts">
@@ -11,6 +15,7 @@
 
 	const PARTS = [
 		{ name: 'parasolPortalTo', from: '@parasolui/ui/overlay', does: 'Where a popover, menu, tooltip or dialog is portaled to. Every kit portal calls it, so you never pass a target.' },
+		{ name: 'setShadcnPortalTarget', from: '@parasolui/ui/overlay', does: 'Sends the portals of everything below a component to one element, such as an overlay that sits above the page.' },
 		{ name: 'openMenu', from: '@parasolui/ui/overlay', does: 'The open kit menu in the document, if there is one. The kit uses it to hold back hover and tooltips behind a menu.' },
 		{ name: 'kitRoom', from: '@parasolui/ui/overlay', does: 'Attaches the host’s floatingRoom (setKitHost) to floating content. Does nothing without a host.' },
 		{ name: 'modalRoom', from: '@parasolui/ui/overlay', does: 'Makes everything outside a modal dialog or sheet inert while it is open.' },

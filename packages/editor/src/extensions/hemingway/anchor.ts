@@ -53,6 +53,7 @@ export const alignsItself = (view: EditorView) => aligning.has(view);
 /** The index of the caret's top-level block (resolved by the selection already, so free). */
 function blockOf(state: EditorState): number {
 	const { $head, $from } = state.selection;
+	// top-level-ok: Hemingway mode lights and scrolls by the page's own blocks
 	return $head.depth > 0 ? $head.index(0) : $from.index(0);
 }
 
@@ -194,6 +195,7 @@ export class AnchorView {
 	private blockBox(): { top: number; bottom: number } {
 		const { view } = this;
 		const { selection } = view.state;
+		// top-level-ok: Hemingway mode lights and scrolls by the page's own blocks
 		const at = selection.$head.depth > 0 ? selection.$head.before(1) : selection.from;
 		const dom = view.nodeDOM(at);
 		if (dom instanceof Element) return dom.getBoundingClientRect();
