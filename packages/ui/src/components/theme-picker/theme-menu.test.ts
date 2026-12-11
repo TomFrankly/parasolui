@@ -4,7 +4,7 @@
 // picker's search at its place that keeps what's typed (caret and composition too), a failure says
 // so with Try again. The picker's code is swapped for one each test holds.
 import '@testing-library/jest-dom/vitest'
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { flushSync } from 'svelte'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte'
 import ThemeMenu from './theme-menu.svelte'
@@ -89,19 +89,54 @@ describe('ThemeMenu', () => {
 		await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1))
 	})
 
-	it('pressed just before the picker is in: opens once it arrives, whole, never on the wait', async () => {
+	it('pressed just before the picker is in: open at once (the trigger says so), drawn once it arrives, whole, never on the wait', async () => {
 		render(ThemeMenu, { theme: createTheme({ key: 'test:theme-menu', fallback: 'light' }) })
 		const watch = watchWait()
 		await fireEvent.click(button())
 		await pause(BUSY_DELAY_MS / 3)
 		expect(screen.queryByTestId('theme-menu')).toBeNull()
-		expect(button()).toHaveAttribute('aria-expanded', 'false')
+		expect(button()).toHaveAttribute('aria-expanded', 'true')
+		expect(button()).toHaveAttribute('data-state', 'open')
 		arrive()
 		await pickerSearch()
-		expect(button()).toHaveAttribute('aria-expanded', 'true')
 		await waitFor(() => expect(screen.getByTestId('theme-menu').contains(document.activeElement)).toBe(true))
 		watch.stop()
 		expect(watch.seen.wait).toBe(false)
+	})
+
+	// What closes the open popover closes it while it waits, as if it had been there since the press.
+	const closers: [string, () => Promise<unknown>][] = [
+		['Esc', () => fireEvent.keyDown(document.body, { key: 'Escape' })],
+		// jsdom has no PointerEvent; a MouseEvent named pointerdown carries what clickAway reads.
+		['a press outside', async () => ['pointerdown', 'mousedown', 'mouseup', 'click'].forEach((type) => document.body.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, button: 0 })))],
+		['a second press of the trigger', () => fireEvent.click(button())],
+		['the focus going elsewhere', async () => screen.getByTestId('elsewhere').focus()],
+	]
+	it.each(closers)('pending, %s closes it, and it stays closed when the picker arrives', async (_, act) => {
+		render(ThemeMenu, { theme: createTheme({ key: 'test:theme-menu' }) })
+		const elsewhere = document.body.appendChild(Object.assign(document.createElement('button'), { textContent: 'Elsewhere' }))
+		elsewhere.dataset.testid = 'elsewhere'
+		onTestFinished(() => elsewhere.remove())
+		button().focus()
+		await fireEvent.click(button())
+		expect(button()).toHaveAttribute('aria-expanded', 'true')
+		await act()
+		await waitFor(() => expect(button()).toHaveAttribute('aria-expanded', 'false'))
+		arrive()
+		await pause(BUSY_DELAY_MS + 50)
+		expect(screen.queryByTestId('theme-menu')).toBeNull()
+		expect(button()).toHaveAttribute('aria-expanded', 'false')
+	})
+
+	it('pending, what is typed goes to the picker’s search once it is drawn', async () => {
+		render(ThemeMenu, { theme: createTheme({ key: 'test:theme-menu', fallback: 'light' }) })
+		button().focus()
+		await fireEvent.click(button())
+		for (const key of 'sep') await fireEvent.keyDown(button(), { key })
+		arrive()
+		const search = await pickerSearch()
+		await waitFor(() => expect(search).toHaveValue('sep'))
+		expect(search).toHaveFocus()
 	})
 
 	it('opened by the pointer well before the picker is in: its search waits at its place and what is typed carries over', async () => {

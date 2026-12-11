@@ -7,7 +7,9 @@
  *   $effect(() => holdFirstContent())                       // while a part draws the first content
  *
  * A part that draws the first content (@parasolui/views' layouts and their skeleton) holds it while
- * it's on its way and lets go once it has drawn. With nothing held (an app without views) the first
+ * it's on its way and lets go once it has drawn; what the view itself loads right after it (its
+ * menus, panels and pages, views' whenIdle) holds it until that's in, so what waits here comes last
+ * and doesn't slow it. With nothing held (an app without views) the first
  * content is the page itself: what waits runs once the page has loaded and the browser is idle. A
  * hold lasts at most HOLD_MAX_MS, so a view that never draws doesn't keep the rest from loading.
  */
@@ -21,14 +23,16 @@ type IdleWindow = Window & { requestIdleCallback?: (run: () => void, o?: { timeo
 
 let holds = 0
 let pending = false
-const waiting = new Set<() => void>()
+/** Each call's own entry, so the same task registered twice (two menus) runs and cancels apart. */
+const waiting = new Set<{ task: () => void }>()
 
 /** Runs `task` once the app's first content has drawn and the browser is idle (soon, if that was long ago). Returns a cancel, for an effect's cleanup. */
 export function whenFirstContent(task: () => void): () => void {
 	if (typeof window === 'undefined') return () => {}
-	waiting.add(task)
+	const entry = { task }
+	waiting.add(entry)
 	schedule()
-	return () => void waiting.delete(task)
+	return () => void waiting.delete(entry)
 }
 
 /** The first content is on its way: what waits for it waits until the returned release (or HOLD_MAX_MS). */
@@ -54,9 +58,9 @@ function schedule() {
 	const run = () => {
 		pending = false
 		if (holds) return
-		const tasks = [...waiting]
+		const entries = [...waiting]
 		waiting.clear()
-		for (const task of tasks) task()
+		for (const { task } of entries) task()
 	}
 	const idle = () => {
 		const w = window as IdleWindow

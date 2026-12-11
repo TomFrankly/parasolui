@@ -46,6 +46,16 @@ describe('whenFirstContent', () => {
 		expect(task).not.toHaveBeenCalled()
 	})
 
+	it('keeps the same task registered twice apart: cancelling one leaves the other', async () => {
+		vi.useFakeTimers()
+		const task = vi.fn()
+		const cancelFirst = whenFirstContent(task)
+		whenFirstContent(task)
+		cancelFirst()
+		await settle()
+		expect(task).toHaveBeenCalledTimes(1)
+	})
+
 	it('stops waiting for a hold after HOLD_MAX_MS', async () => {
 		vi.useFakeTimers()
 		holdFirstContent()

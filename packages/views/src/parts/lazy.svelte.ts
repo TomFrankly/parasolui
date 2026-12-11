@@ -14,6 +14,7 @@
  * usually in before they ask for it.
  */
 import { untrack } from 'svelte'
+import { holdFirstContent } from '@parasolui/ui/host'
 
 export type Lazy<T> = {
 	/** What it is, for a message ("The row's page"). */
@@ -138,16 +139,21 @@ const IDLE_FALLBACK_MS = 200
 
 type IdleWindow = Window & { requestIdleCallback?: (run: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void }
 
-/** Preloads each of `later` once the browser is idle (after the first paint). Returns a cancel, for an effect's cleanup. */
+/**
+ * Preloads each of `later` once the browser is idle (after the first paint). Returns a cancel, for an
+ * effect's cleanup. Until they're in (or failed), they hold the kit's first content, so what an app
+ * loads after it (ui's whenFirstContent: the theme picker) comes after them and doesn't slow them.
+ */
 export function whenIdle(...later: Lazy<unknown>[]): () => void {
 	if (typeof window === 'undefined') return () => {}
 	const w = window as IdleWindow
-	const run = () => later.forEach((l) => l.preload())
+	const release = holdFirstContent()
+	const run = (): void => void Promise.allSettled(later.map((l) => l.load().catch((err) => console.error(`${l.name} didn't load`, err)))).then(release)
 	if (w.requestIdleCallback) {
 		const id = w.requestIdleCallback(run, { timeout: IDLE_TIMEOUT_MS })
-		return () => w.cancelIdleCallback?.(id)
+		return () => (w.cancelIdleCallback?.(id), release())
 	}
 	let timer = 0
 	const frame = requestAnimationFrame(() => (timer = window.setTimeout(run, IDLE_FALLBACK_MS)))
-	return () => (cancelAnimationFrame(frame), clearTimeout(timer))
+	return () => (cancelAnimationFrame(frame), clearTimeout(timer), release())
 }

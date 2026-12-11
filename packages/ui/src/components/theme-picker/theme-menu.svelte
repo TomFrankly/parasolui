@@ -32,6 +32,8 @@
 	import { BUSY_DELAY_MS } from '../../delayed-busy.svelte'
 	import { whenFirstContent } from '../../first-content'
 	import { prefetchIntent } from '../../hover-intent'
+	import { clickAway } from '../../click-away'
+	import { stepFocus } from '../../restore-focus'
 	import type { ThemeState } from '../../theme.svelte'
 	import type { LookState } from '../../look.svelte'
 	import { focusSettingRow, settingRowToFocus } from '../../desktop/setting-keys'
@@ -62,8 +64,15 @@
 		if (!open) page = 'themes'
 	})
 	const Picker = $derived(themePicker.current)
-	/** On the trigger, whichever draws it: fetches the picker's code ahead of the click. */
-	const intent = { [createAttachmentKey()]: prefetchIntent(themePicker.preload) }
+	let button = $state<HTMLElement | null>(null)
+	/** On the trigger, whichever draws it: fetches the picker's code ahead of the click, and keeps the trigger for `pending`. */
+	const intent = {
+		[createAttachmentKey()]: prefetchIntent(themePicker.preload),
+		[createAttachmentKey()]: (node: HTMLElement) => {
+			button = node
+			return (): void => void (button = null)
+		},
+	}
 	// In before anyone can reach for it: once the app's first content has drawn.
 	$effect(() => whenFirstContent(themePicker.preload))
 	// Opened from code (an app's Customize…) before it was in: fetched now. Opened again after it
@@ -72,9 +81,10 @@
 		if (open) untrack(() => (themePicker.error ? void themePicker.load() : themePicker.preload()))
 	})
 	/**
-	 * Asked to open before the code is in, the popover waits for it up to the spinner delay, so a
-	 * quick arrival opens on the whole picker, as if it had always been there (one focus move, no
-	 * placeholder). Only a longer wait, or a failure, opens on the wait.
+	 * Opened before the code is in, the menu is open (the trigger says so, as it would) but its
+	 * popover waits for the code up to the spinner delay, so a quick arrival draws the whole picker,
+	 * as if it had always been there (one focus move, no placeholder). Only a longer wait, or a
+	 * failure, draws the wait.
 	 */
 	let waited = $state(false)
 	$effect(() => {
@@ -84,7 +94,55 @@
 		const timer = setTimeout(() => (waited = true), BUSY_DELAY_MS)
 		return () => clearTimeout(timer)
 	})
-	const shown = $derived(open && (!!Picker || waited))
+	const ready = $derived(!!Picker || waited)
+	/** Open, its popover waiting for the code: drawn once `ready`. */
+	const pending = $derived(open && !ready)
+	/** The trigger while it waits: open, as it would be, and its press or Enter/Space closes it. */
+	const waiting = {
+		'aria-expanded': true,
+		'data-state': 'open',
+		onclick: (): void => void (open = false),
+		onkeydown: (e: KeyboardEvent) => {
+			if (e.key !== 'Enter' && e.key !== ' ') return
+			e.preventDefault()
+			open = false
+		},
+	}
+	/** Tabs pressed while it waits: taken once the popover is there, as its focus trap would have. */
+	let tabs = 0
+	/**
+	 * While it waits, the keyboard and pointer act as they would with the popover open: Esc closes
+	 * it; a press outside only closes it (clickAway, as the popover's own); a second press is the
+	 * trigger's, above; what's typed goes to its search and Tab moves within it once it's drawn.
+	 * Focus that leaves anyway (the app moves it) closes it, as the popover's would.
+	 */
+	$effect(() => {
+		if (!pending || !button) return
+		const trigger = button
+		const close = (): void => void (open = false)
+		const onkeydown = (e: KeyboardEvent): void => {
+			if (e.key === 'Escape') return void (e.preventDefault(), close())
+			if (e.key === 'Tab') return void (e.preventDefault(), (tabs += e.shiftKey ? -1 : 1))
+			if (e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return
+			e.preventDefault()
+			e.stopPropagation()
+			typed += e.key
+		}
+		const onfocusout = (e: FocusEvent) => {
+			if (e.relatedTarget instanceof Node && !trigger.contains(e.relatedTarget)) close()
+		}
+		const away = clickAway(close)(trigger)
+		document.addEventListener('keydown', onkeydown, true)
+		trigger.addEventListener('focusout', onfocusout)
+		return () => {
+			if (typeof away === 'function') away()
+			document.removeEventListener('keydown', onkeydown, true)
+			trigger.removeEventListener('focusout', onfocusout)
+		}
+	})
+	$effect(() => {
+		if (!open) tabs = 0
+	})
 	let content = $state<HTMLElement | null>(null)
 	/** Typed in the wait's search before the picker arrived: handed to the picker's own search, caret and all. */
 	let typed = $state('')
@@ -96,9 +154,15 @@
 		typed = ''
 		caret = null
 	}
+	/** After the popover's own first focus (a frame on): the Tabs it missed. */
+	const takeTabs = () =>
+		requestAnimationFrame(() => {
+			if (content && tabs) stepFocus(content, tabs)
+			tabs = 0
+		})
 	$effect(() => {
 		if (!open) typed = ''
-		else if (Drawn) untrack((): void => void handOver(content, typed, caret).then(handedOver))
+		else if (Drawn && content) untrack((): void => void handOver(content, typed, caret).then(handedOver).then(takeTabs))
 	})
 	const focusLook = () => focusSettingRow(settingRowToFocus(content?.querySelector('.parasol-theme-look-body')))
 	/** Opened on the look before its code was in: its first setting takes the keyboard once it arrives. */
@@ -126,10 +190,10 @@
 	}
 </script>
 
-<Popover.Root bind:open={() => shown, (next) => (open = next)}>
+<Popover.Root bind:open={() => open && ready, (next) => (open = next)}>
 	<Popover.Trigger>
 		{#snippet child({ props })}
-			{@const own = { ...props, ...intent }}
+			{@const own = { ...props, ...intent, ...(pending ? waiting : {}) }}
 			{#if trigger}{@render trigger(own)}{:else}
 				<Button {...own} variant="ghost" size="sm" data-testid="theme-open"><ParasolIcon name="lucide:palette" class="size-4" />Theme</Button>
 			{/if}

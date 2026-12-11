@@ -6,7 +6,9 @@
  * (`?later` holds the first content, so only intent fetches it). Opened before the code is in, it
  * waits for it up to the spinner delay and then shows the wait: the picker's size, its search at
  * the same place, and what's typed there carries over with its caret and any composition. If the
- * code fails, it says so; Try again, or opening it again, fetches it again.
+ * code fails, it says so; Try again, or opening it again, fetches it again. While it waits, the
+ * menu is open as it would be with the picker there: its button says so, and Esc, a press, Tab or
+ * typing end where they would (`?others` adds a control and a second menu to press).
  */
 import { expect, test, type Page, type Route } from '@playwright/test'
 import { join } from 'node:path'
@@ -37,7 +39,7 @@ async function open(page: Page, query = '') {
 		seen.observe(document, { childList: true, subtree: true })
 	})
 	await page.goto(`${server!.url}theme.html${query}`)
-	await expect(page.getByTestId('theme-open')).toBeVisible()
+	await expect(page.getByTestId('theme-open').first()).toBeVisible()
 }
 const waited = (page: Page) => page.evaluate(() => !!(window as unknown as { waited?: boolean }).waited)
 const search = (page: Page) => page.getByTestId('theme-menu').locator('[data-testid="theme-picker"] input[type="search"]')
@@ -118,6 +120,62 @@ test('pressed as the picker is still on its way: it opens once it arrives, whole
 	await expect(search(page)).toBeFocused()
 	expect(await waited(page)).toBe(false)
 })
+
+/**
+ * Pressed while the picker is on its way, the menu is open, as it would be with the picker already
+ * there: each of these, 100ms into the wait, ends where it does then (measured on a build with the
+ * picker in its first load), whatever arrives after.
+ */
+type End = { open: boolean[]; focus: string; search?: string; elsewhere?: number }
+const ACTIONS: [string, (page: Page) => Promise<unknown>, End, 'pointer' | 'Enter' | 'Space'][] = [
+	['Esc closes it, focus on its button', (p) => p.keyboard.press('Escape'), { open: [false, false], focus: 'button 0' }, 'pointer'],
+	['a press on nothing closes it, focus on its button', (p) => p.mouse.click(700, 500), { open: [false, false], focus: 'button 0' }, 'pointer'],
+	['a press on another control only closes it', (p) => p.getByTestId('elsewhere').click(), { open: [false, false], focus: 'button 0', elsewhere: 0 }, 'pointer'],
+	['a press on another popover’s button only closes it', (p) => p.getByTestId('theme-open').nth(1).click(), { open: [false, false], focus: 'button 0' }, 'pointer'],
+	['a second press closes it', (p) => p.getByTestId('theme-open').first().click(), { open: [false, false], focus: 'button 0' }, 'pointer'],
+	['the pointer leaving keeps it', (p) => p.mouse.move(700, 500), { open: [true, false], focus: 'search', search: '' }, 'pointer'],
+	['Tab moves on inside it', (p) => p.keyboard.press('Tab'), { open: [true, false], focus: 'menu button' }, 'pointer'],
+	['Shift-Tab moves back inside it', (p) => p.keyboard.press('Shift+Tab'), { open: [true, false], focus: 'menu button' }, 'pointer'],
+	['typing goes to its search', (p) => p.keyboard.type('sep'), { open: [true, false], focus: 'search', search: 'sep' }, 'pointer'],
+	['a second Enter closes it, focus on its button', (p) => p.keyboard.press('Enter'), { open: [false, false], focus: 'button 0' }, 'Enter'],
+	['a second Space types a space in its search', (p) => p.keyboard.press('Space'), { open: [true, false], focus: 'search', search: ' ' }, 'Space'],
+]
+for (const [name, act, end, by] of ACTIONS) {
+	test(`pressed while on its way: ${name}, as with the picker there`, async ({ page }) => {
+		const release = await hold(page)
+		await open(page, '?later&others')
+		const button = page.getByTestId('theme-open').first()
+		if (by === 'pointer') await button.click()
+		else await (await button.focus(), page.keyboard.press(by))
+		await page.waitForTimeout(100)
+		// Still waiting (no popover yet), and already open: read once, not retried.
+		const waiting = await button.evaluate((el) => [el.getAttribute('aria-expanded'), el.getAttribute('data-state'), document.querySelectorAll('[data-testid="theme-menu"]').length])
+		expect(waiting).toEqual(['true', 'open', 0])
+		await act(page)
+		await page.waitForTimeout(100)
+		release()
+		await page.waitForResponse(PICKER)
+		await page.waitForTimeout(600)
+		const now = await page.evaluate(() => {
+			const buttons = [...document.querySelectorAll('[data-testid="theme-open"]')]
+			const menu = document.querySelector('[data-testid="theme-menu"]')
+			const at = document.activeElement
+			const search = menu?.querySelector<HTMLInputElement>('input[type="search"]')
+			return {
+				open: buttons.map((b) => b.getAttribute('aria-expanded') === 'true' && b.getAttribute('data-state') === 'open'),
+				menus: document.querySelectorAll('[data-testid="theme-menu"]').length,
+				focus: buttons.includes(at!) ? `button ${buttons.indexOf(at!)}` : at === search ? 'search' : menu?.contains(at) ? `menu ${at!.tagName.toLowerCase()}` : String(at?.tagName),
+				search: search?.value,
+				elsewhere: Number(document.querySelector<HTMLElement>('[data-testid="elsewhere"]')!.dataset.presses),
+			}
+		})
+		expect(now.open).toEqual(end.open)
+		expect(now.menus).toBe(end.open.filter(Boolean).length)
+		expect(now.focus).toBe(end.focus)
+		if ('search' in end) expect(now.search).toBe(end.search)
+		if ('elsewhere' in end) expect(now.elsewhere).toBe(end.elsewhere)
+	})
+}
 
 test('opened well before the picker is in: the wait is its size, the search at its place, and what is typed carries over with its selection', async ({ page }) => {
 	const release = await hold(page)

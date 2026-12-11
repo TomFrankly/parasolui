@@ -1,7 +1,8 @@
 // The Theme button and nothing else, for theme-menu.spec.ts: its picker loads apart from it.
 // `?look` opens it on the Customize look page as the page loads, as an app's Customize… does.
 // `?later` holds the app's first content (as a view still loading its rows does), so the picker
-// loads only on intent.
+// loads only on intent. `?others` adds what else a page has: a button after it ("Elsewhere", which
+// counts its presses) and a second Theme menu, another popover.
 import { mount } from 'svelte'
 import { ThemeMenu } from '@parasolui/ui/theme-picker'
 import { createTheme } from '@parasolui/ui/theme'
@@ -14,4 +15,13 @@ const look = createLook({ key: 'entry-theme:look', theme })
 const query = new URLSearchParams(location.search)
 const onLook = query.has('look')
 if (query.has('later')) holdFirstContent()
-mount(ThemeMenu, { target: document.getElementById('app')!, props: { theme, look, align: 'start', ...(onLook ? { open: true, page: 'look' as const } : {}) } })
+const app = document.getElementById('app')!
+mount(ThemeMenu, { target: app, props: { theme, look, align: 'start', ...(onLook ? { open: true, page: 'look' as const } : {}) } })
+if (query.has('others')) {
+	const elsewhere = Object.assign(document.createElement('button'), { textContent: 'Elsewhere' })
+	elsewhere.dataset.testid = 'elsewhere'
+	elsewhere.dataset.presses = '0'
+	elsewhere.onclick = () => (elsewhere.dataset.presses = String(Number(elsewhere.dataset.presses) + 1))
+	app.append(elsewhere)
+	mount(ThemeMenu, { target: app, props: { theme, align: 'start' } })
+}
