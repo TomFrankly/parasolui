@@ -534,12 +534,10 @@ body {
 .lp-demo:hover {
 	border-color: var(--lp-soft);
 }
-/* The demo on show: an outline in the text color, drawn as a shadow so the card keeps its size. */
+/* The demo on show: a quiet fill and a firmer hairline, as a selected row has; no second ring. */
 .lp-demo[aria-pressed='true'] {
-	border-color: var(--lp-ink);
-	box-shadow:
-		0 0 0 1px var(--lp-ink),
-		var(--lp-drop);
+	border-color: color-mix(in srgb, var(--lp-ink) 40%, var(--lp-line));
+	background: color-mix(in srgb, var(--lp-ink) 5%, var(--lp-bg));
 }
 /* The demo's tab icon on a tile tinted with the theme's accent: the card's art, where a picture could go. */
 .lp-demo-art {
