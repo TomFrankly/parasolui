@@ -49,7 +49,7 @@ export interface LoadRowsOptions {
 
 /** How long a part should take to go in, past what any part costs: well inside a frame, leaving room for the rest. */
 const PART_MS = 12
-/** The most a part should take, whatever it costs: under a long task (50 ms), with room for a busy machine. */
+/** The most a part should take while what any part costs leaves PART_MS for rows under it: under a long task (50 ms), with room for a busy machine. */
 const PART_MOST_MS = 36
 /** The first part's rows: few, so the view draws something at once. */
 const FIRST_PART = 500
@@ -230,9 +230,10 @@ export async function loadRows(into: RowSink, files: string | RowFile | (string 
 				// What a part costs whatever its size (fixedCost), and what each of its rows costs past that.
 				const fixed = fixedCost(sizes, costs)
 				const perRow = Math.max(0, spent - fixed) / part.length
-				// A part costs past PART_MOST_MS whatever its size: smaller parts would pay it more often.
-				// Twice the rows each time instead, until the rows cost PART_MS past it.
-				if (fixed >= PART_MOST_MS) size = Math.round(Math.min(MAX_PART, 2 * part.length, Math.max(part.length, (part.length * PART_MS) / Math.max(1, spent - fixed))))
+				// What a part costs whatever its size leaves less than PART_MS for rows under PART_MOST_MS:
+				// smaller parts would pay it more often. Twice the rows each time instead, until the rows
+				// cost PART_MS past it, so a part costs at most that cost and PART_MS.
+				if (fixed + PART_MS > PART_MOST_MS) size = Math.round(Math.min(MAX_PART, 2 * part.length, Math.max(part.length, (part.length * PART_MS) / Math.max(1, spent - fixed))))
 				else {
 					// Past the fixed cost, not the whole: else a costly view shrinks parts to the fewest rows.
 					const aim = Math.min(PART_MOST_MS, Math.max(fixed + PART_MS, 2 * fixed))

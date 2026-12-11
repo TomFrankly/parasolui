@@ -120,6 +120,43 @@ describe('loadRows', () => {
 		expect(Math.max(...spent)).toBeLessThan(45)
 	})
 
+	it('takes fewer parts, never more, as what a part costs whatever its size goes up: no cliff', async () => {
+		// The view's cost per part (its answer over every row) swept from none to past a long task. More
+		// of it should mean fewer, bigger parts and a longer load in step with it, never a sudden
+		// shrink to small parts each paying it again (34 ms a part once took 167 parts, 37 ms 18).
+		const ROWS = 60_000
+		serve({ '/a.ndjson': ndjson(rows(ROWS)) })
+		const got: { fixed: number; parts: number; took: number; most: number }[] = []
+		for (const fixed of [0, 8, 16, 22, 26, 30, 34, 38, 46, 60]) {
+			const s = sink()
+			const put = s.put.bind(s)
+			let most = 0
+			s.put = (r) => {
+				const t0 = performance.now()
+				const until = t0 + fixed + 0.0005 * r.length
+				while (performance.now() < until);
+				put(r)
+				most = Math.max(most, performance.now() - t0)
+			}
+			const t0 = performance.now()
+			await loadRows(s, [{ url: '/a.ndjson', rows: ROWS }], { worker: false })
+			got.push({ fixed, parts: s.parts.length, took: Math.round(performance.now() - t0), most: Math.round(most) })
+		}
+		const said = got.map((g) => `${g.fixed} ms: ${g.parts} parts, ${g.took} ms, largest ${g.most} ms`).join('; ')
+		for (let k = 1; k < got.length; k++) {
+			// A few parts' leeway for the first parts and timing; past that, never more parts for a dearer part.
+			expect(got[k].parts, said).toBeLessThanOrEqual(got[k - 1].parts + 4)
+			// And the load's time goes up with the fixed cost, by about its parts times the step, not a jump.
+			expect(got[k].took, said).toBeLessThanOrEqual(1.5 * got[k - 1].took + 200)
+		}
+		for (const g of got) {
+			// The load costs about its parts' fixed cost plus its rows' (and a frame's wait each): no cliff.
+			expect(g.parts, said).toBeLessThanOrEqual(30)
+			// Under a long task's 50 ms wherever the fixed cost leaves room (it can't past about 38 ms).
+			if (g.fixed <= 34) expect(g.most, said).toBeLessThan(50)
+		}
+	}, 60_000)
+
 	it('takes the next part half as big, not a few rows, after one part that cost far more than those before', async () => {
 		// A view whose answer costs 16 ms a part and 0.01 ms a row, but 300 ms once (a column drawn afresh).
 		serve({ '/a.ndjson': ndjson(rows(40_000)) })

@@ -89,9 +89,12 @@ There, and wherever a part costs the view more than a part should whatever its s
 takes larger parts rather than smaller. It sizes each part from what the last few cost: what a
 part costs whatever its size (where their costs against their rows meet no rows) and what each
 row adds. A part aims at that fixed cost plus 12 ms, up to 36 ms in all (under a long task, with
-room for a busy machine), and grows at most twice the last; once the fixed cost alone passes 36 ms,
-each part is twice the last, so the groups are worked out again a handful more times, not once per
-hundred rows. The first part, which pays for the view's first drawing too, doesn't set the size;
+room for a busy machine), and grows at most twice the last. Once the fixed cost leaves less than
+12 ms for rows under 36 ms (past 24 ms), each part is twice the last until its rows cost 12 ms past
+the fixed cost, so a part then costs up to the fixed cost plus 12 ms (48 ms at a fixed 36 ms), and
+the groups are worked out again a handful more times, not once per hundred rows. A test sweeps the
+fixed cost from none to 60 ms: the parts never grow in number as it goes up (9 to 12 for 60,000
+rows), where before a fixed 34 ms took 50 parts and 2.8 s against 12 parts and 0.76 s at 38 ms. The first part, which pays for the view's first drawing too, doesn't set the size;
 the next is as big. A part that cost far more than the ones before (a spike) doesn't shrink the
 next. Before, those parts shrank to 100 rows each, every one paying for the whole view, and
 100,000 rows grouped by a multi-choice took 50 to 65 s. Gallery, calendar and graph aren't drawn by place and aren't measured
