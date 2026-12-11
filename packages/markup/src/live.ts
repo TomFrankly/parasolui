@@ -6,7 +6,7 @@
 import { getAttr, isCopyText, isOwnUi, quoteOf, readField, setAttr, SHELL_TIP, writeField } from './fields';
 import { loadFont } from './fonts';
 import { sourceOf } from './source';
-import type { Mark } from './state.svelte';
+import { COPY_ATTR, type Mark } from './state.svelte';
 
 const TIP_ATTRS = [SHELL_TIP, 'data-tip', 'title'];
 
@@ -17,6 +17,10 @@ type Live = {
 	refresh(): void;
 	/** A node a mark was just made on, so its pin shows before the next scan. */
 	pin(id: string, node: Node): void;
+	/** Puts a duplicate mark's copy in the page, right after `after`, and returns it. */
+	copy(mark: Mark, after: Element): Element;
+	/** The copy a duplicate mark put in the page, while it's there. */
+	copyOf(id: string): Element | null;
 	stop(): void;
 };
 
@@ -35,12 +39,57 @@ function applyStyle(el: Element, styles: Record<string, { to: string }>, had: st
 	}
 }
 
+/** Whether a node is in a copy Duplicate made: the app's own marks leave it alone. */
+export const inCopy = (node: Node) => !!elOf(node)?.closest(`[${COPY_ATTR}]`);
+
+type WithMeta = Element & { __svelte_meta?: unknown };
+
+/**
+ * A copy of `el` for a duplicate mark: its tags carry the source the original's do (so Inspect
+ * names it), no `id` is repeated, and it says `text`.
+ */
+export function copyElement(el: Element, id: string, text: string): Element {
+	const copy = el.cloneNode(true) as Element;
+	const from = [el, ...el.querySelectorAll('*')];
+	const to = [copy, ...copy.querySelectorAll('*')];
+	from.forEach((orig, i) => {
+		const meta = (orig as WithMeta).__svelte_meta;
+		if (meta && to[i]) (to[i] as WithMeta).__svelte_meta = meta;
+		to[i]?.removeAttribute('id');
+	});
+	copy.setAttribute(COPY_ATTR, id);
+	setCopyText(copy, text);
+	return copy;
+}
+
+/** The words in a copy: the only words it carries take them, else they replace all it says. */
+export function setCopyText(copy: Element, text: string) {
+	const walker = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
+	const words: Text[] = [];
+	for (let t = walker.nextNode(); t; t = walker.nextNode()) if ((t as Text).data.trim()) words.push(t as Text);
+	if (words.length === 1) writeField({ node: words[0] }, text);
+	else copy.textContent = text;
+}
+
+/** The words a copy carries, as one line. */
+export const copyText = (copy: Element) => (copy.textContent ?? '').replace(/\s+/g, ' ').trim();
+
 export function keepEdits(getMarks: () => Mark[]): Live {
 	/** Nodes each mark changed, so a removed mark can be put back. */
 	const applied = new Map<string, { mark: Mark; nodes: Set<Text | Element> }>();
 	/** The properties each style mark last put on the page, so one it drops comes off. */
 	const styled = new Map<string, string[]>();
 	const anchors = new Map<string, Node>();
+	/** The copy each duplicate mark put in the page. */
+	const copies = new Map<string, Element>();
+
+	function placeCopy(m: Mark, after: Element): Element {
+		const copy = copyElement(after, m.id, m.to ?? m.from ?? '');
+		after.after(copy);
+		copies.set(m.id, copy);
+		anchors.set(m.id, copy);
+		return copy;
+	}
 
 	function note(mark: Mark, node: Text | Element) {
 		let entry = applied.get(mark.id);
@@ -59,14 +108,17 @@ export function keepEdits(getMarks: () => Mark[]): Live {
 		const notes = marks.filter((m) => m.kind === 'note' && !anchors.get(m.id)?.isConnected);
 		// A style mark with a source shows on every part that tag makes, as a change to it would.
 		const styles = marks.filter((m) => m.kind === 'style' && m.at && m.styles);
-		if (!edits.length && !notes.length && !styles.length) return;
+		// A duplicate whose copy isn't in the page (a reload, a re-render) goes back after its element.
+		const dups = marks.filter((m) => m.kind === 'duplicate' && !copies.get(m.id)?.isConnected);
+		if (!edits.length && !notes.length && !styles.length && !dups.length) return;
+		const found = new Map<string, Element[]>();
 		const textEdits = edits.filter((m) => !m.attr);
 		const attrEdits = edits.filter((m) => m.attr && m.from);
 		const added = edits.filter((m) => m.attr && !m.from);
 		const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
 		for (let node: Node | null = root; node; node = walker.nextNode()) {
 			if (node instanceof Text) {
-				if (!textEdits.length || !isCopyText(node)) continue;
+				if (!textEdits.length || !isCopyText(node) || inCopy(node)) continue;
 				const value = node.data.trim();
 				for (const m of textEdits) {
 					if (value !== m.from && value !== m.to) continue;
@@ -76,6 +128,16 @@ export function keepEdits(getMarks: () => Mark[]): Live {
 				}
 			} else if (node instanceof Element) {
 				if (isOwnUi(node)) continue;
+				for (const m of styles) {
+					if (sourceOf(node)?.at !== m.at) continue;
+					applyStyle(node, m.styles!, styled.get(m.id) ?? []);
+					note(m, node);
+				}
+				if (inCopy(node)) continue;
+				for (const m of dups) {
+					if (m.after || !m.at || sourceOf(node)?.at !== m.at) continue;
+					found.set(m.id, [...(found.get(m.id) ?? []), node]);
+				}
 				for (const m of attrEdits) {
 					for (const attr of attrsFor(m)) {
 						const value = getAttr(node, attr);
@@ -93,21 +155,41 @@ export function keepEdits(getMarks: () => Mark[]): Live {
 					if (!value) setAttr(node, m.attr!, m.to!);
 					note(m, node);
 				}
-				for (const m of styles) {
-					if (sourceOf(node)?.at !== m.at) continue;
-					applyStyle(node, m.styles!, styled.get(m.id) ?? []);
-					note(m, node);
-				}
 				for (const m of notes) {
 					if (!m.quote || sourceOf(node)?.at !== m.at) continue;
 					if ((node.textContent ?? '').replace(/\s+/g, ' ').trim().startsWith(m.quote)) anchors.set(m.id, node);
 				}
 			}
 		}
+		// After the walk, so the words the edits put back count when finding the original.
+		for (const m of dups) {
+			const after = m.after ? copies.get(m.after) : originalOf(m, found.get(m.id) ?? []);
+			if (after?.isConnected) placeCopy(m, after);
+		}
+	}
+
+	/** The element a duplicate was copied from: its tag at Source that says what it said, else its selector. */
+	function originalOf(m: Mark, candidates: Element[]): Element | null {
+		const quote = (m.quote ?? '').trim();
+		const match = candidates.find((el) => copyText(el).startsWith(quote));
+		if (match) return match;
+		if (m.at || !m.pick?.selector) return null;
+		try {
+			const el = document.querySelector(m.pick.selector);
+			return el && !inCopy(el) && !isOwnUi(el) ? el : null;
+		} catch {
+			return null;
+		}
 	}
 
 	/** Puts the old words back on every node of the marks not in `keep`. */
 	function revert(keep: Set<string>) {
+		for (const [id, copy] of copies) {
+			if (keep.has(id)) continue;
+			copy.remove();
+			copies.delete(id);
+			anchors.delete(id);
+		}
 		for (const [id, { mark, nodes }] of applied) {
 			if (keep.has(id)) continue;
 			for (const node of nodes) {
@@ -181,6 +263,11 @@ export function keepEdits(getMarks: () => Mark[]): Live {
 		refresh,
 		pin(id, node) {
 			anchors.set(id, node);
+		},
+		copy: placeCopy,
+		copyOf(id) {
+			const copy = copies.get(id);
+			return copy?.isConnected ? copy : null;
 		},
 		/** Markup mode is off: the page goes back to its own words. */
 		stop() {

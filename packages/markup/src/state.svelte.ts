@@ -14,11 +14,21 @@ export type Tool = 'text' | 'inspect' | 'tips' | 'note' | 'style';
 /** A CSS property a Style mark changed: its computed value before, and the value tried. */
 export type StyleChange = { from: string; to: string };
 
+/**
+ * What a mark is: new words (`edit`), a note, a style tried, or a new element made by duplicating
+ * one (`duplicate`).
+ */
+export type MarkKind = 'edit' | 'note' | 'style' | 'duplicate';
+
+/** The attribute on a copy Duplicate put in the page, holding its mark's id. */
+export const COPY_ATTR = 'data-markup-copy';
+
 export type Mark = {
 	id: string;
-	kind: 'edit' | 'note' | 'style';
+	kind: MarkKind;
 	/** For an edit: which field, the attribute it lives in, and its words before and after. A new
-	 * tooltip has no words before (`from` is empty). */
+	 * tooltip has no words before (`from` is empty). For a duplicate: the words of the element it
+	 * was copied from (`from`) and the words typed into the copy (`to`). */
 	field?: Kind;
 	attr?: string;
 	from?: string;
@@ -29,6 +39,9 @@ export type Mark = {
 	tip?: string;
 	/** For a style mark: each CSS property tried on the part, by name (`font-family`). */
 	styles?: Record<string, StyleChange>;
+	/** For a duplicate of a copy: the id of the duplicate mark whose copy it goes after. Without it, a
+	 * duplicate goes after the element at its Source. */
+	after?: string;
 	/** The part it's about, as a person would name it. */
 	element: string;
 	/** Its tag in the template (`file:line:column`), and the component call sites above it. */
@@ -252,6 +265,16 @@ export function followMarkup(): () => void {
 	};
 	addEventListener('storage', changed);
 	return () => removeEventListener('storage', changed);
+}
+
+/**
+ * The marks without `id`, and without every copy made from its copy (a copy of a copy goes after
+ * that copy, so it goes when that copy does).
+ */
+export function withoutMark(marks: Mark[], id: string): Mark[] {
+	const gone = new Set([id]);
+	for (const m of marks) if (m.kind === 'duplicate' && m.after && gone.has(m.after)) gone.add(m.id);
+	return marks.filter((m) => !gone.has(m.id));
 }
 
 export const newId = () => Math.random().toString(36).slice(2, 10);

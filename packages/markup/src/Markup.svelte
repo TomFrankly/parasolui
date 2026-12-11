@@ -12,6 +12,8 @@
   - Style: click a part to restyle it as you watch: font (any Google font), size, weight, bold,
     italic, case, alignment, colour, opacity, corners, and every CSS property its styles set (or a
     new one). The change shows on every part its tag makes, as a change to that tag would.
+  Duplicate (⌘D, or its button in Inspect and Style) puts a copy of the picked part right after it,
+  its words selected to type over: a new element for the source, a mark of its own.
   While a tool is on, clicks pick instead of reaching the app; hold Option (Alt) to use the app, or
   press Esc to put the tool down. Copy for Claude puts every mark on the clipboard as one note.
 -->
@@ -23,15 +25,16 @@
 	import { NumberField } from '@parasolui/ui/number-field';
 	import { shellTooltip, shellTipped, ShellTooltipHost } from '@parasolui/ui/desktop';
 	import { announce } from '@parasolui/ui/a11y';
+	import { isMacOs, matchesShortcut } from '@parasolui/ui/shortcut-keys';
 	import FontPicker from './FontPicker.svelte';
 	import { loadFont } from './fonts';
 	import { declaredProps, hasText, pxOf, renderedFamily, rgbToHex, stepNumber } from './computed';
 	import { describe, sourceOf, type Source } from './source';
 	import { KIND_LABEL, fieldsOf, hasCopy, isCopyText, isOwnUi, quoteOf, readField, setAttr, textField, tipOf, writeField, type Field } from './fields';
-	import { familyOf, keepEdits } from './live';
+	import { copyText as copyWords, familyOf, keepEdits } from './live';
 	import { layoutTips } from './tip-layout';
 	import { markKind, report, summary } from './report';
-	import { followMarkup, markup, markupConfig, newId, saveMarkup, sendSettings, setMarkup, type Mark, type SentMark, type Tool } from './state.svelte';
+	import { COPY_ATTR, followMarkup, markup, markupConfig, newId, saveMarkup, sendSettings, setMarkup, withoutMark, type Mark, type SentMark, type Tool } from './state.svelte';
 	import { chainLabel, pickOf, type Pick } from './pick';
 	import { snapshotOf } from './snapshot';
 	import { dropShot, putShot } from './shots';
@@ -89,6 +92,8 @@
 	/** A pressed toggle (the tool in hand, Bold on) shows as the kit's open-menu fill. */
 	const PRESSED = 'aria-pressed:bg-(--parasol-tint-active) aria-pressed:text-foreground';
 	const WEIGHTS = [100, 200, 300, 400, 500, 600, 700, 800, 900];
+	/** Duplicate's shortcut, as Figma and Notion have it. */
+	const DUPLICATE_KEYS = isMacOs() ? ['⌘', 'D'] : ['Ctrl', 'D'];
 	const PANEL_W = 340;
 	const EDGE = 8;
 
@@ -101,7 +106,9 @@
 	let tickN = $state(0);
 
 	// Text tool: the words being typed over, in place.
-	let editing = $state<{ field: Field; value: string; start: string; from: string; box: Box; style: string } | null>(null);
+	// Typing in a copy Duplicate made changes that duplicate mark (`copyId`); in one just made
+	// (`fresh`), Esc takes the copy away again.
+	let editing = $state<{ field: Field; value: string; start: string; from: string; box: Box; style: string; copyId?: string; fresh?: boolean } | null>(null);
 	let editor = $state<HTMLTextAreaElement | null>(null);
 
 	// Inspect tool: the part being looked at and its fields.
@@ -296,10 +303,72 @@
 	}
 
 	function removeMark(id: string) {
-		const i = markup.marks.findIndex((m) => m.id === id);
-		if (i >= 0) markup.marks.splice(i, 1);
+		const next = withoutMark(markup.marks, id);
+		if (next.length !== markup.marks.length) markup.marks = next;
 		if (noting?.id === id) noting = null;
+		if (editing?.copyId && !next.some((m) => m.id === editing!.copyId)) editing = null;
 		void dropShot(id);
+	}
+
+	// ——— Duplicate ———
+
+	/** The duplicate mark whose copy holds `node`, when it's in one. */
+	function copyMarkOf(node: Node): Mark | undefined {
+		const id = (node instanceof Element ? node : node.parentElement)?.closest(`[${COPY_ATTR}]`)?.getAttribute(COPY_ATTR);
+		return id ? markup.marks.find((m) => m.id === id && m.kind === 'duplicate') : undefined;
+	}
+
+	/** New words in a copy: its duplicate mark carries them. */
+	function typeInCopy(node: Text, value: string, mark: Mark) {
+		writeField({ node }, value);
+		const copy = live.copyOf(mark.id);
+		if (copy) mark.to = copyWords(copy);
+	}
+
+	/** The part the words being typed sit in: the nearest one that isn't inline (a paragraph, an item). */
+	function blockOf(node: Node): Element | null {
+		for (let el = node.parentElement; el && el !== document.body; el = el.parentElement) {
+			if (el.hasAttribute(COPY_ATTR) || getComputedStyle(el).display !== 'inline') return el;
+		}
+		return null;
+	}
+
+	/** What Duplicate copies: the part open in Inspect or Style, or the one the words being typed sit in. */
+	function duplicateTarget(): Element | null {
+		if (inspecting) return inspecting.el;
+		if (styling) return styling.el;
+		if (editing) return blockOf(editing.field.node);
+		return null;
+	}
+
+	/** Puts a copy of `target` right after it, its words selected to type over. */
+	function duplicate(target: Element): void {
+		closeAll();
+		// A part inside a copy: the copy is what's duplicated, and the new one goes after it.
+		const root = target.closest(`[${COPY_ATTR}]`);
+		const source = root ? copyMarkOf(root) : undefined;
+		const el = source && root ? root : target;
+		const text = copyWords(el);
+		const s = source ? null : sourceOf(el);
+		const mark: Mark = {
+			id: newId(),
+			kind: 'duplicate',
+			from: text,
+			to: text,
+			element: source?.element ?? describe(el),
+			at: source ? source.at : (s?.at ?? null),
+			usedFrom: source ? [...source.usedFrom] : (s?.usedFrom ?? []),
+			quote: source ? source.quote : text.slice(0, 40),
+			...(source ? { after: source.id } : {}),
+			...(source?.pick ? { pick: $state.snapshot(source.pick) } : source ? {} : { pick: pickOf(el) }),
+			created: new Date().toISOString()
+		};
+		const copy = live.copy(mark, el);
+		markup.marks.push(mark);
+		say('Duplicated');
+		const walker = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
+		for (let t = walker.nextNode(); t; t = walker.nextNode()) if (isCopyText(t)) return void startEdit(t, true);
+		inspect(copy);
 	}
 
 	// ——— Text tool ———
@@ -309,10 +378,11 @@
 		return [`font: ${cs.font}`, `letter-spacing: ${cs.letterSpacing}`, `text-transform: ${cs.textTransform}`, `text-align: ${cs.textAlign === 'center' ? 'center' : 'left'}`].join('; ');
 	}
 
-	async function startEdit(node: Text) {
+	async function startEdit(node: Text, fresh = false) {
 		const field = textField(node);
 		const now = field.value;
-		editing = { field, value: now, start: now, from: markFor(field, now)?.from ?? now, box: boxOf(textRect(node)), style: editorStyle(node) };
+		const copyId = copyMarkOf(node)?.id;
+		editing = { field, value: now, start: now, from: copyId ? now : (markFor(field, now)?.from ?? now), box: boxOf(textRect(node)), style: editorStyle(node), copyId, fresh: !!copyId && fresh };
 		await tick();
 		editor?.focus();
 		editor?.select();
@@ -321,13 +391,18 @@
 	function typeEdit(value: string) {
 		if (!editing) return;
 		editing.value = value;
-		setField(editing.field, editing.from, value.trim() ? value : editing.from);
+		const copyMark = editing.copyId ? markup.marks.find((m) => m.id === editing!.copyId) : undefined;
+		if (copyMark) typeInCopy(editing.field.node as Text, value.trim() ? value : editing.start, copyMark);
+		else setField(editing.field, editing.from, value.trim() ? value : editing.from);
 		editing.box = boxOf(textRect(editing.field.node as Text));
 	}
 
 	function endEdit(keep: boolean) {
 		if (!editing) return;
-		if (!keep) setField(editing.field, editing.from, editing.start);
+		const { copyId, fresh, field, from, start } = editing;
+		if (!keep && copyId && fresh) removeMark(copyId);
+		else if (!keep && copyId) typeEdit(start);
+		else if (!keep) setField(field, from, start);
 		editing = null;
 	}
 
@@ -343,6 +418,11 @@
 		if (!inspecting) return;
 		const f = inspecting.fields[i];
 		const now = readField(f);
+		const copyMark = f.kind === 'text' ? copyMarkOf(f.node) : undefined;
+		if (copyMark) {
+			inspecting.values[i] = value;
+			return typeInCopy(f.node as Text, value.trim() ? value : now, copyMark);
+		}
 		const from = originalOf(f, now) ?? now;
 		inspecting.values[i] = value;
 		setField(f, from, value.trim() ? value : from);
@@ -1008,6 +1088,16 @@
 				walkNote(e.key === 'ArrowUp');
 				return;
 			}
+			// Duplicate (⌘D), even while typing: the part being looked at, styled or typed in.
+			if (matchesShortcut(DUPLICATE_KEYS, e)) {
+				const target = duplicateTarget();
+				if (target) {
+					e.preventDefault();
+					e.stopImmediatePropagation();
+					duplicate(target);
+					return;
+				}
+			}
 			if (inspecting && e.key === 'ArrowUp' && !isTyping(e.target) && inspecting.el.parentElement && inspecting.el.parentElement !== document.body) {
 				e.preventDefault();
 				inspect(inspecting.el.parentElement);
@@ -1221,12 +1311,12 @@
 		onblur={() => endEdit(true)}
 		data-testid="markup-editor"
 	></textarea>
-	{#if editing.from !== editing.value}
+	{#if editing.from !== editing.value || editing.fresh}
 		<div
 			class="bg-popover text-muted-foreground text-caption pointer-events-none fixed z-[2147483003] max-w-[min(420px,90vw)] truncate rounded border px-1.5 py-0.5 shadow-sm"
 			style="left: {editing.box.left}px; top: {editing.box.top + editing.box.height + 6}px"
 		>
-			Was “{editing.from}” · Enter keeps, Esc undoes
+			{editing.fresh ? 'New copy' : `Was “${editing.from}”`} · Enter keeps, Esc {editing.fresh ? 'removes it' : 'undoes'}
 		</div>
 	{/if}
 {/if}
@@ -1260,6 +1350,7 @@
 				{/if}
 			</div>
 			<Button variant="ghost" size="icon-sm" {@attach shellTooltip({ text: 'Parent', keys: '↑' })} aria-label="Inspect its parent" onclick={() => inspecting?.el.parentElement && inspect(inspecting.el.parentElement)}><ParasolIcon name="lucide:arrow-up" /></Button>
+			<Button variant="ghost" size="icon-sm" {@attach shellTooltip({ text: 'Duplicate', keys: DUPLICATE_KEYS })} aria-label="Duplicate" onclick={() => inspecting && duplicate(inspecting.el)} data-testid="markup-duplicate"><ParasolIcon name="lucide:copy-plus" /></Button>
 			<Button variant="ghost" size="icon-sm" {@attach shellTooltip('Add Note')} aria-label="Add a note" onclick={() => inspecting && void startNote(inspecting.el, null)}><ParasolIcon name="lucide:sticky-note" /></Button>
 			<Button variant="ghost" size="icon-sm" {@attach shellTooltip({ text: 'Close', keys: 'Esc' })} aria-label="Close" onclick={() => (inspecting = null)}><ParasolIcon name="lucide:x" /></Button>
 		</div>
@@ -1337,6 +1428,7 @@
 				<div class="text-muted-foreground text-caption truncate font-mono">{styling.source?.at ?? 'No source: only this part'}</div>
 			</div>
 			<Button variant="ghost" size="icon-sm" {@attach shellTooltip('Parent')} aria-label="Style its parent" onclick={() => styling?.el.parentElement && styling.el.parentElement !== document.body && startStyle(styling.el.parentElement)}><ParasolIcon name="lucide:arrow-up" /></Button>
+			<Button variant="ghost" size="icon-sm" {@attach shellTooltip({ text: 'Duplicate', keys: DUPLICATE_KEYS })} aria-label="Duplicate" onclick={() => styling && duplicate(styling.el)} data-testid="markup-style-duplicate"><ParasolIcon name="lucide:copy-plus" /></Button>
 			<Button variant="ghost" size="icon-sm" {@attach shellTooltip('Reset All')} aria-label="Reset all" disabled={!changed} onclick={resetStyle} data-testid="markup-style-reset"><ParasolIcon name="lucide:rotate-ccw" /></Button>
 			<Button variant="ghost" size="icon-sm" {@attach shellTooltip({ text: 'Close', keys: 'Esc' })} aria-label="Close" onclick={() => (styling = null)}><ParasolIcon name="lucide:x" /></Button>
 		</div>
