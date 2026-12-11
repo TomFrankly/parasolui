@@ -62,6 +62,9 @@ describe('previewText', () => {
 	it('is the page’s opening words as one line, blocks joined by a space', () => {
 		expect(previewText({ type: 'doc', content: [p('Thanks for the review.'), p('  Three things   came up.')] })).toBe('Thanks for the review. Three things came up.')
 	})
+	it('reads a line break as a space', () => {
+		expect(previewText({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Intro:' }, { type: 'hard_break' }, { type: 'text', text: 'https://example.com/' }] }] })).toBe('Intro: https://example.com/')
+	})
 	it('stops at max', () => {
 		expect(previewText({ type: 'doc', content: [p('a'.repeat(500))] }, 20)).toHaveLength(20)
 	})

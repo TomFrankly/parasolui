@@ -59,6 +59,7 @@ export function previewText(json: unknown, max = 240): string {
 	const walk = (n: Json & { text?: string }) => {
 		if (out.length >= max || !n || typeof n !== 'object') return
 		if (typeof n.text === 'string') out += n.text
+		else if (n.type === 'hard_break') out += ' '
 		const kids = n.content ?? []
 		for (const c of kids) walk(c)
 		if (kids.length && n.type !== 'doc' && !out.endsWith(' ')) out += ' '

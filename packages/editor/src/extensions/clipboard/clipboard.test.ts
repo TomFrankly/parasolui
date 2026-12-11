@@ -96,6 +96,14 @@ describe('pasted HTML', () => {
 		for (const gone of ['styled away', 'faded', 'for readers', 'alert', '<style']) expect(out).not.toContain(gone);
 		expect(out).toContain('inside');
 	});
+	it('makes the newlines a style shows as line breaks <br>s, and leaves code and the markup’s own indenting', () => {
+		expect(cleanExternalHtml('<span style="color: red; white-space: pre-wrap">a\nb\r\nc</span>')).toBe('<span style="color: red; white-space: pre-wrap">a<br>b<br>c</span>');
+		expect(cleanExternalHtml('<div style="white-space:pre-line"><b>a\nb</b></div>')).toBe('<div style="white-space:pre-line"><b>a<br>b</b></div>');
+		expect(cleanExternalHtml('<div style="white-space:pre-wrap"><span style="white-space: normal">a\nb</span></div>')).toContain('a\nb');
+		expect(cleanExternalHtml('<span>a\nb</span>')).toBe('<span>a\nb</span>');
+		expect(cleanExternalHtml('<div style="white-space:pre-wrap"><pre>a\nb</pre><code>c\nd</code></div>')).not.toContain('<br>');
+		expect(cleanExternalHtml('<div style="white-space:pre-wrap">\n<p>a</p>\n<p>b</p>\n</div>')).not.toContain('<br>');
+	});
 });
 
 // The editor's own copy events: in a real (jsdom) editor, a box selection and a text selection.
