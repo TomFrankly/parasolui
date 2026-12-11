@@ -76,6 +76,7 @@ export function notePlace(doc: Node, label: string): number {
 	const mine = rank(label);
 	let lastEnd = -1;
 	let before = -1;
+	// top-level-ok: footnote definitions are the page's own blocks
 	doc.forEach((n, pos) => {
 		if (!isFootnote(n)) return;
 		lastEnd = pos + n.nodeSize;
@@ -206,6 +207,7 @@ export const noteRule = () =>
 		const tr = state.tr.delete(here + 1, end);
 		tr.setNodeMarkup(here, note, { ...block.attrs, label });
 		let empty = -1;
+		// top-level-ok: footnote definitions are the page's own blocks
 		tr.doc.forEach((n, pos) => {
 			if (pos !== here && isFootnote(n) && String(n.attrs.label) === label && !n.content.size) empty = pos;
 		});

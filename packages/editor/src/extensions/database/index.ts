@@ -24,7 +24,8 @@ import { insertBlock } from '../paragraph';
 import type { Extension } from '../../core/extension';
 import { databaseMarkdown } from './markdown';
 
-export { databaseMarkdown } from './markdown';
+export { databaseMarkdown, readDatabase, writeDatabase } from './markdown';
+export { databaseViewPaste, type PastedDatabase, type ReadPastedDatabase } from './view-paste';
 
 export const DATABASE = 'database';
 export const DATABASE_TAB = 'database_tab';

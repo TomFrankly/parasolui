@@ -1,3 +1,4 @@
+/** The options MarkdownSource takes and the handle its `onready` gives. */
 import type { EditorView } from '@codemirror/view'
 
 /** What MarkdownSource makes its editor with. */

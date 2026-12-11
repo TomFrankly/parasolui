@@ -1,7 +1,8 @@
 <!--
   listFade and revealRow on a plain list: the clipped ends fade, and the arrow keys keep the
-  next row peeking under the fade. The second list has the fade off and a gap, as a view's wide
-  surfaces do: the scroller sits inset in its frame, and a picked row keeps the gap clear.
+  picked row the fade's height plus a row from the edge. The second list has the fade off and a
+  gap, as a view's wide surfaces do: the scroller sits inset in its frame, and a picked row keeps
+  the gap plus a row clear.
 -->
 <script lang="ts">
 	import { listFade, revealRow, type ListFadeOptions } from '@parasolui/ui/list'
@@ -69,7 +70,7 @@
 			</div>
 		{/each}
 	</div>
-	<p class="m-0 text-label text-muted-foreground">Click a list and hold ↓. An end fades only while rows are clipped there, and the next month always peeks under the fade. At December the bottom fade goes: that is the end. Without a fade, the picked month keeps the gap clear instead.</p>
+	<p class="m-0 text-label text-muted-foreground">Click a list and hold ↓. An end fades only while rows are clipped there, and the picked month stays a row clear of the fade. At December the bottom fade goes: that is the end. Without a fade, the picked month keeps the gap plus a row clear instead.</p>
 </div>
 
 <style>

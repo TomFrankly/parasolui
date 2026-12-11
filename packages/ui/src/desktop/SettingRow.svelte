@@ -24,10 +24,21 @@
   The row itself takes focus (tabindex -1) and lights up under the keyboard: put `settingRows()`
   (setting-keys.ts) on the element that holds a page's rows, and ↑ ↓ move between the settings and
   ↵ works the one you're on, as in Bifocal. SettingsDialog's pages and ThemePicker's Look page have it.
+
+  `scrub` makes the name a handle for a number setting, as in design apps: drag it left and right
+  to change the number (Shift for round values, Cmd/Ctrl for fine), double-click it for `reset`
+  (the kit's `scrub()`, the same drag as NumberField's unit). `changed` marks a setting that
+  differs from where it started (a property panel's overridden value): a dot before the name and
+  the name in medium weight.
+
+    <SettingRow label="Size" size="sm" scrub={{ get: () => size, set: (v) => (size = v), min: 1, max: 200, reset: 16 }} changed={size !== 16}>
+      <NumberField bind:value={size} min={1} max={200} unit="px" label="Size" reset={16} />
+    </SettingRow>
 -->
 <script lang="ts">
-	import type { Snippet } from 'svelte'
+	import { untrack, type Snippet } from 'svelte'
 	import { Badge } from '../components/badge'
+	import { scrub as scrubber, type ScrubOptions } from '../scrub'
 
 	let {
 		label,
@@ -37,6 +48,8 @@
 		reason,
 		sub = false,
 		badge,
+		scrub,
+		changed = false,
 		children,
 	}: {
 		label: string
@@ -51,15 +64,37 @@
 		sub?: boolean
 		/** A short tag after the name ("New", "Beta"). */
 		badge?: string
+		/** Drag the name to change the setting's number; double-click it for `reset`. */
+		scrub?: ScrubOptions
+		/** Differs from where it started: a dot before the name. */
+		changed?: boolean
 		children: Snippet
 	} = $props()
 	const id = `parasol-setting-${Math.random().toString(36).slice(2, 8)}`
 	const note = $derived(disabled && reason ? reason : description)
+	// One drag handle for the row's life, reading the options as they are now: a new options object
+	// each time the value changes mustn't end a drag partway.
+	const now = () => scrub as ScrubOptions
+	const drag = scrubber({
+		get: () => now().get(),
+		set: (v) => now().set(v),
+		get min() { return now().min },
+		get max() { return now().max },
+		get step() { return now().step },
+		get fine() { return now().fine },
+		get perPx() { return now().perPx },
+		get log() { return now().log },
+		get reset() { return now().reset },
+		get disabled() { return disabled || now().disabled },
+	})
+	// Untracked: the attachment's effect would otherwise follow the options it reads as it attaches
+	// and start over (ending the drag) each time they change.
+	const dragName = (node: HTMLElement) => untrack(() => drag(node))
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div class="parasol-setting" data-size={size} data-disabled={disabled || undefined} data-sub={sub || undefined} role="group" tabindex="-1" aria-labelledby={id} aria-describedby={note ? `${id}-d` : undefined} aria-disabled={disabled || undefined}>
-	<span class="parasol-setting-label"><span {id}>{label}</span>{#if badge}<Badge variant="secondary" class="parasol-setting-badge">{badge}</Badge>{/if}</span>
+<div class="parasol-setting" data-size={size} data-disabled={disabled || undefined} data-sub={sub || undefined} data-changed={changed || undefined} role="group" tabindex="-1" aria-labelledby={id} aria-describedby={note ? `${id}-d` : undefined} aria-disabled={disabled || undefined}>
+	<span class="parasol-setting-label"><span {id} class="parasol-setting-name" data-scrub={scrub ? '' : undefined} {@attach scrub ? dragName : undefined}>{label}</span>{#if badge}<Badge variant="secondary" class="parasol-setting-badge">{badge}</Badge>{/if}</span>
 	<div class="parasol-setting-control" inert={disabled || undefined}>{@render children()}</div>
 	{#if note}<p class="parasol-setting-description" id="{id}-d" data-reason={disabled && reason ? '' : undefined}>{note}</p>{/if}
 </div>
@@ -118,6 +153,27 @@
 	/* A setting that depends on the one above sits under its name. */
 	.parasol-setting[data-sub] {
 		margin-inline-start: calc(var(--parasol-space-6) - var(--parasol-space-2));
+	}
+	/* A name you drag: no text selection under the drag. */
+	.parasol-setting-name[data-scrub] {
+		user-select: none;
+	}
+	/* Changed from where it started: a dot in the room before the name, as design apps mark an
+	   overridden property, and the name in medium weight. */
+	.parasol-setting[data-changed] .parasol-setting-name {
+		position: relative;
+		font-weight: 500;
+	}
+	.parasol-setting[data-changed] .parasol-setting-name::before {
+		content: '';
+		position: absolute;
+		inset-inline-start: calc(var(--parasol-space-1) * -1.5);
+		top: 50%;
+		width: 4px;
+		height: 4px;
+		margin-top: -2px;
+		border-radius: 50%;
+		background: var(--primary);
 	}
 	.parasol-setting[data-disabled] .parasol-setting-label {
 		color: var(--muted-foreground);
