@@ -222,7 +222,7 @@ body {
 }
 
 .lp-hero {
-	padding: 56px var(--lp-gut) 0;
+	padding: 80px var(--lp-gut) 0;
 }
 .lp-hero h1 {
 	margin: 0 0 18px;
@@ -235,7 +235,7 @@ body {
 	text-wrap: balance;
 }
 .lp-sub {
-	margin: 0 0 28px;
+	margin: 0 0 32px;
 	max-width: 34em;
 	font-size: 20px;
 	line-height: 29px;
@@ -335,7 +335,7 @@ body {
 /* The demo window and its cards: wider than the text's column where the window has the room. */
 .lp-stage {
 	max-width: 1600px;
-	margin-top: 48px;
+	margin-top: 80px;
 	padding: 0 var(--lp-gut);
 }
 .lp-frame {
@@ -524,14 +524,14 @@ body {
 	grid-auto-columns: minmax(0, 1fr);
 	grid-auto-flow: column;
 	gap: 16px;
-	margin-top: 20px;
+	margin-top: 24px;
 }
 /* Under the cards: the whole bench, every dataset with its links and sidebar. */
 .lp-fulldemo {
 	display: inline-flex;
 	align-items: center;
 	gap: 8px;
-	margin-top: 28px;
+	margin-top: 14px;
 	padding-block: 6px;
 	font-size: 16px;
 	font-weight: 600;
@@ -610,6 +610,10 @@ body {
 .lp-sec {
 	padding: 128px var(--lp-gut) 0;
 }
+/* Chapter breaks: the tour, then the extras, then getting started. */
+.lp-sec:is(.lp-also, #start) {
+	padding-top: 176px;
+}
 .lp-i {
 	flex-shrink: 0;
 	width: 18px;
@@ -645,7 +649,7 @@ body {
 	position: relative;
 	display: flex;
 	max-width: 1120px;
-	margin: 44px auto 0;
+	margin: 36px auto 0;
 	overflow: hidden;
 	border: 1px solid var(--lp-line);
 	border-radius: calc(12px + var(--lp-round));
@@ -702,7 +706,7 @@ body {
  */
 .lp-themes {
 	max-width: 1120px;
-	margin: 44px auto 0;
+	margin: 36px auto 0;
 	text-align: left;
 }
 .lp-themes-body {
@@ -934,7 +938,7 @@ body {
 /* The formula editor down the left, tall enough for its function list; the icon picker and the keyboard cell stacked beside it. */
 .lp-bento-top {
 	grid-template-columns: minmax(0, 1fr) 432px;
-	margin-top: 44px;
+	margin-top: 36px;
 }
 .lp-cell-wide {
 	grid-row: span 2;
@@ -1268,10 +1272,10 @@ body {
 	align-items: center;
 	gap: 8px;
 	margin: 0 0 6px;
-	font-size: 13px;
-	line-height: 18px;
+	font-size: 15px;
+	line-height: 20px;
 	font-weight: 600;
-	color: var(--lp-soft);
+	color: var(--lp-ink);
 }
 .lp-cell p {
 	margin: 0;
@@ -1397,7 +1401,7 @@ body {
 	grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
 	align-items: center;
 	gap: 48px;
-	margin-top: 128px;
+	margin-top: 80px;
 	padding: 48px var(--lp-gut);
 }
 .lp-hood h2 {
@@ -1489,7 +1493,7 @@ body {
 	grid-template-columns: repeat(3, minmax(0, 1fr));
 	gap: 16px;
 	max-width: 1120px;
-	margin: 44px auto 0;
+	margin: 36px auto 0;
 	padding: 0;
 	list-style: none;
 	counter-reset: step;
@@ -1534,8 +1538,10 @@ body {
 	border-radius: calc(8px + var(--lp-round));
 	background: var(--lp-bg);
 }
-/* The command scrolls sideways inside the box; the copy button sits beside it, never over it. */
+/* The command wraps inside the box (a long address breaks anywhere); the copy button sits beside it, never over it. */
 .lp-steps .lp-code {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
 	flex: 1;
 	min-width: 0;
 	margin: 0;
@@ -1840,13 +1846,8 @@ body {
 	.lp-npm {
 		padding-right: 0;
 	}
-	/* Commands wrap rather than scroll sideways. */
-	.lp-steps .lp-code {
-		white-space: pre-wrap;
-		overflow-wrap: anywhere;
-	}
 	.lp-hero {
-		padding-top: 28px;
+		padding-top: 40px;
 	}
 	.lp-hero h1 {
 		font-size: 36px;
@@ -1858,7 +1859,7 @@ body {
 		line-height: 25px;
 	}
 	.lp-stage {
-		margin-top: 28px;
+		margin-top: 40px;
 	}
 	/* Names only, so two cards and part of a third fit across and the row plainly scrolls. */
 	.lp-demo {
@@ -1878,7 +1879,8 @@ body {
 		font-size: 16px;
 		line-height: 24px;
 	}
-	.lp-media {
+	/* Lede to content, the same under every section. */
+	:is(.lp-media, .lp-themes, .lp-steps, .lp-bento-top) {
 		margin-top: 32px;
 	}
 	.lp-media[data-section='data-views'] {
@@ -1910,6 +1912,13 @@ body {
 	.lp-letter-text {
 		font-size: 17px;
 		line-height: 27px;
+	}
+	/* One line on a phone: closer together, and "MIT" alone. */
+	.lp-foot {
+		column-gap: 14px;
+	}
+	.lp-foot-long {
+		display: none;
 	}
 	/* A finger's height per link. */
 	.lp-foot a {
@@ -1948,13 +1957,33 @@ body {
 		padding: 0;
 		border: 0;
 	}
+	/* Each group is one row that scrolls sideways, running to the screen's edges, its heading held at the left. */
 	.lp-theme-list ul {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+		grid-template-rows: auto auto;
+		grid-auto-flow: column;
+		grid-auto-columns: 120px;
 		gap: 8px;
+		margin-inline: calc(-1 * var(--lp-gut));
+		padding: 2px var(--lp-gut) 6px;
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scroll-padding-inline: var(--lp-gut);
+		scroll-snap-type: x proximity;
+		scrollbar-width: none;
+	}
+	.lp-theme-list ul::-webkit-scrollbar {
+		display: none;
+	}
+	.lp-themes .lp-theme-opt {
+		grid-row: 2;
+		scroll-snap-align: start;
 	}
 	.lp-themes .lp-theme-h {
-		grid-column: 1 / -1;
+		position: sticky;
+		left: 0;
+		grid-row: 1;
+		grid-column: 1 / span 3;
 		padding: 20px 0 2px;
 		font-size: 13px;
 		line-height: 18px;

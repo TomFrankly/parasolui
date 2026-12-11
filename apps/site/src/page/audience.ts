@@ -16,7 +16,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)')
 const current = (): Who => (root.dataset.for === 'agent' ? 'agent' : 'human')
 
 /** The Agent page's script (its prompt and the box that fills it in), asked for only once Agent is shown. */
-const loadAgent = (): void => void import('./agent').then((agent) => agent.showAgent())
+const loadAgent = (focus = false): void => void import('./agent').then((agent) => agent.showAgent(focus))
 
 function mark(who: Who) {
 	for (const radio of radios) {
@@ -26,8 +26,8 @@ function mark(who: Who) {
 	}
 }
 
-function choose(who: Who) {
-	if (who === current()) return
+function choose(who: Who, focus = false) {
+	if (who === current()) return focus && who === 'agent' ? loadAgent(true) : undefined
 	if (who === 'agent') root.dataset.for = 'agent'
 	else delete root.dataset.for
 	mark(who)
@@ -35,7 +35,7 @@ function choose(who: Who) {
 	if (who === 'agent') url.searchParams.set('for', 'agent')
 	else url.searchParams.delete('for')
 	history.replaceState(history.state, '', url)
-	if (who === 'agent') loadAgent()
+	if (who === 'agent') loadAgent(focus)
 	// The new page fades in from the top; the header (and the switch in it) stays put.
 	window.scrollTo(0, 0)
 	if (still.matches) return
@@ -45,6 +45,14 @@ function choose(who: Who) {
 }
 
 if (current() === 'agent') loadAgent()
+// The hero's Build with an agent: the Agent view, ready to type in.
+for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-show-agent]')) {
+	link.addEventListener('click', (event) => {
+		if (event.metaKey || event.ctrlKey || event.shiftKey || event.button) return
+		event.preventDefault()
+		choose('agent', true)
+	})
+}
 if (group) {
 	mark(current())
 	for (const radio of radios) radio.addEventListener('click', () => choose(radio.dataset.who as Who))

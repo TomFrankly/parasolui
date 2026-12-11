@@ -66,9 +66,15 @@ function split(pre: HTMLElement): { slot: HTMLElement; blank: string } | undefin
 const plain = (markdown: string) => markdown.replace(/\\([!-/:-@[-`{-~])/g, '$1')
 
 let shown = false
-/** Fills in the prompt and loads the box. Once; later calls do nothing. */
-export async function showAgent() {
-	if (shown || !prompt || !box) return
+/** Puts the cursor in the "Describe your app" box, once it's in. */
+function focusBox() {
+	requestAnimationFrame(() => box?.querySelector<HTMLElement>('[contenteditable="true"]')?.focus({ preventScroll: true }))
+}
+
+/** Fills in the prompt and loads the box, once; `focus` then puts the cursor in it (the hero's Build with an agent). */
+export async function showAgent(focus = false) {
+	if (shown) return focus ? focusBox() : undefined
+	if (!prompt || !box) return
 	shown = true
 	const parts = split(prompt)
 	const fill = (text: string) => {
@@ -90,4 +96,5 @@ export async function showAgent() {
 			},
 		},
 	})
+	if (focus) focusBox()
 }
