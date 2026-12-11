@@ -703,6 +703,16 @@
 			"origin": "Parasol UI"
 		},
 		{
+			"id": "part:guttervariable",
+			"kind": "part",
+			"name": "gutterVariable",
+			"group": "Layout",
+			"summary": "An attachment that keeps a CSS variable (`--parasol-end-gutter`) set to a scroller's scrollbar room (0 with overlay scrollbars): a scroll with the gutter on its end side pads its start side by as much, so its column sits centered while a full-bleed child (a cover) reaches the start edge.",
+			"import": "@parasolui/ui/scroll-area",
+			"also": [],
+			"origin": "Parasol UI"
+		},
+		{
 			"id": "part:listpane",
 			"kind": "part",
 			"name": "ListPane",

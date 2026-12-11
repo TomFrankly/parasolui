@@ -39,14 +39,19 @@ describe('scrollbar gutter (flourish 136)', () => {
 		}
 	})
 
-	// The page's one scroll keeps the same room on both sides, so its column and Paper mode's sheet
-	// sit centered in the pane with classic scrollbars (Board's columns do the same).
-	it('keeps the room on both sides of the page, so the page sits centered', () => {
+	// The page's one scroll keeps the room on its end side and pads its start side by as much
+	// (gutterVariable), so its column and Paper mode's sheet sit centered in the pane; its cover takes
+	// that padding back and reaches the pane's start edge, which a gutter on both sides wouldn't let it.
+	it('keeps the room on the end side and as much padding on the start side, so the page sits centered', () => {
 		// A path in a variable: a literal `new URL('./…', import.meta.url)` is rewritten by Vite as an asset.
 		const file = './page/PageShell.svelte'
 		const css = readFileSync(new URL(file, import.meta.url), 'utf8')
 		const blocks = [...css.matchAll(/\.dv-scroll\s*\{([^}]*)\}/g)].map((m) => m[1]).join('\n')
-		expect(blocks).toMatch(/scrollbar-gutter:\s*stable both-edges/)
+		expect(blocks).toMatch(/scrollbar-gutter:\s*stable;/)
+		expect(blocks).toMatch(/padding-inline-start:\s*var\(--parasol-end-gutter, 0px\)/)
+		expect(css).toMatch(/\{@attach gutterVariable\(/)
+		const hero = [...css.matchAll(/\.dv-scroll > :global\(\.dv-hero\)\s*\{([^}]*)\}/g)].map((m) => m[1]).join('\n')
+		expect(hero).toMatch(/margin-inline-start:\s*calc\(-1 \* var\(--parasol-end-gutter, 0px\)\)/)
 	})
 
 	// A scroller clips to its padding box, and the gutter is outside it: with no side padding a
