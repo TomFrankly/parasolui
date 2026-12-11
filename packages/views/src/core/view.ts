@@ -69,7 +69,7 @@ export type ViewConfig = {
 	id: string
 	name: string
 	kind: ViewKind
-	/** The view's own icon in its tab and menus (an Iconify name the kit's icons know, `IconName` in @parasolui/ui/icons; the core imports nothing outside itself, so a string here), Notion's view icon; unset, its layout's. */
+	/** The view's own icon in its tab and menus (an Iconify name the kit's icons know, `IconName` in @parasolui/ui/icon; the core imports nothing outside itself, so a string here), Notion's view icon; unset, its layout's. */
 	icon?: string
 	/** Every field in the view's order, shown or not. */
 	fields: FieldPref[]

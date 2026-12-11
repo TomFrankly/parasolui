@@ -523,7 +523,7 @@ export class RowWindow<T extends { key: string }> {
 			if (import.meta.env?.DEV && !warned && this.on && this.clientHeight > window.innerHeight && this.scrollHeight <= this.clientHeight + 1) {
 				warned = true
 				console.warn(
-					'[@parasolui/ui/row-window] This list grew taller than the window instead of scrolling, so it cannot scroll and would draw every row (rule 86). Give each flex column around it `min-height: 0` (Tailwind `min-h-0`), from the DesktopShell down.',
+					'[@parasolui/ui/list] This list grew taller than the window instead of scrolling, so it cannot scroll and would draw every row (rule 86). Give each flex column around it `min-height: 0` (Tailwind `min-h-0`), from the DesktopShell down.',
 					el,
 				)
 			}
