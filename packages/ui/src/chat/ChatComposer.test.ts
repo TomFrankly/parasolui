@@ -1,6 +1,6 @@
 // ChatComposer files: pasted, dropped and picked files go to `onfiles`; the plus button opens the
 // picker; `hasAttachments` lets Send go with no text.
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render } from '@testing-library/svelte'
 import ChatComposer from './ChatComposer.svelte'
 
@@ -80,5 +80,146 @@ describe('ChatComposer Send and Stop', () => {
 		expect(stop.dataset.size).toBe('icon-sm')
 		expect(stop.className).not.toMatch(pill)
 		expect(stop.className).toContain('rounded-[min(var(--radius-md),12px)]')
+	})
+})
+
+// Expand and resize: the geometry is faked. The pane is 600px tall and the composer sits 12px
+// above its foot, so a full composer is 576px; the composer is its text area plus 46px, and the
+// text's own height is 30px. So the text area's full height is 576 - 46 = 530px.
+describe('ChatComposer expand and resize', () => {
+	const NATURAL = 30
+	const CHROME = 46
+	const FULL = 600 - 2 * 12 - CHROME
+	const rect = (top: number, height: number) => ({ top, bottom: top + height, height, left: 0, right: 0, width: 0, x: 0, y: top, toJSON: () => ({}) }) as DOMRect
+
+	let pane: HTMLDivElement
+	beforeEach(() => {
+		vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+			const textHeight = (el: HTMLElement | null) => parseFloat(el?.style.height ?? '') || NATURAL
+			if (this.matches('[data-chat-pane]')) return rect(0, 600)
+			if (this instanceof HTMLTextAreaElement) return rect(0, textHeight(this))
+			if (this.matches('[data-chat-composer]')) {
+				const height = textHeight(this.querySelector('textarea')) + CHROME
+				return rect(588 - height, height)
+			}
+			return rect(0, 0)
+		})
+		Object.defineProperty(HTMLTextAreaElement.prototype, 'scrollHeight', { configurable: true, get: () => NATURAL })
+		pane = document.body.appendChild(document.createElement('div'))
+		pane.setAttribute('data-chat-pane', '')
+	})
+	afterEach(() => {
+		vi.restoreAllMocks()
+		delete (HTMLTextAreaElement.prototype as { scrollHeight?: number }).scrollHeight
+		pane.remove()
+	})
+
+	const mount = (props: Record<string, unknown> = {}) => {
+		const view = render(ChatComposer, { target: pane, props: { onsubmit: () => {}, maxLines: 20, expandable: true, resizable: true, ...props } })
+		const q = <T extends Element>(s: string) => view.container.querySelector<T>(s)!
+		return {
+			...view,
+			root: () => q<HTMLElement>('[data-chat-composer]'),
+			field: () => q<HTMLTextAreaElement>('textarea'),
+			expand: () => q<HTMLButtonElement>('[data-chat-expand]'),
+			grip: () => q<HTMLElement>('[data-chat-resize]'),
+		}
+	}
+
+	it('has neither control by default', () => {
+		const { container } = render(ChatComposer, { target: pane, props: { onsubmit: () => {} } })
+		expect(container.querySelector('[data-chat-expand]')).toBeNull()
+		expect(container.querySelector('[role="separator"]')).toBeNull()
+	})
+
+	it('expands to fill its pane and collapses back', async () => {
+		const c = mount()
+		expect(c.field().style.height).toBe(`${NATURAL}px`)
+		expect(c.expand().getAttribute('aria-label')).toBe('Expand')
+		await fireEvent.click(c.expand())
+		expect(c.root().dataset.expanded).toBe('true')
+		expect(c.field().style.height).toBe(`${FULL}px`)
+		expect(c.expand().getAttribute('aria-label')).toBe('Collapse')
+		await fireEvent.click(c.expand())
+		expect(c.root().dataset.expanded).toBeUndefined()
+		expect(c.field().style.height).toBe(`${NATURAL}px`)
+	})
+
+	it('collapses on Escape before leaving the field', async () => {
+		const c = mount()
+		await fireEvent.click(c.expand())
+		c.field().focus()
+		await fireEvent.keyDown(c.field(), { key: 'Escape' })
+		expect(c.root().dataset.expanded).toBeUndefined()
+		expect(document.activeElement).toBe(c.field())
+		await fireEvent.keyDown(c.field(), { key: 'Escape' })
+		expect(document.activeElement).not.toBe(c.field())
+	})
+
+	it('collapses on Escape from its other controls', async () => {
+		const c = mount()
+		await fireEvent.click(c.expand())
+		await fireEvent.keyDown(c.expand(), { key: 'Escape' })
+		expect(c.root().dataset.expanded).toBeUndefined()
+	})
+
+	it('drags the top edge to any height between the default and full', async () => {
+		const c = mount()
+		// jsdom has no PointerEvent: a MouseEvent named for it carries clientY and buttons.
+		const pointer = (target: Element | Window, type: string, init: MouseEventInit) => fireEvent(target, new MouseEvent(type, { bubbles: true, cancelable: true, ...init }))
+		const fe = {
+			pointerDown: (t: Element | Window, i: MouseEventInit) => pointer(t, 'pointerdown', i),
+			pointerMove: (t: Element | Window, i: MouseEventInit) => pointer(t, 'pointermove', i),
+			pointerUp: (t: Element | Window, i: MouseEventInit) => pointer(t, 'pointerup', i),
+		}
+		await fe.pointerDown(c.grip(), { button: 0, clientY: 500 })
+		await fe.pointerMove(c.grip(), { clientY: 400, buttons: 1 })
+		expect(c.field().style.height).toBe(`${NATURAL + 100}px`)
+		expect(c.grip().getAttribute('aria-valuenow')).toBe(String(NATURAL + 100 + CHROME))
+		await fe.pointerMove(c.grip(), { clientY: -2000, buttons: 1 })
+		expect(c.field().style.height).toBe(`${FULL}px`)
+		await fe.pointerMove(c.grip(), { clientY: 900, buttons: 1 })
+		expect(c.field().style.height).toBe(`${NATURAL}px`)
+		await fe.pointerUp(window, {})
+		await fe.pointerMove(c.grip(), { clientY: 300, buttons: 1 })
+		expect(c.field().style.height).toBe(`${NATURAL}px`)
+	})
+
+	it('is a separator from the keyboard: arrows step, Home and End go to the default and full', async () => {
+		const c = mount()
+		const grip = c.grip()
+		expect(grip.getAttribute('aria-orientation')).toBe('horizontal')
+		expect(grip.getAttribute('aria-valuemin')).toBe(String(NATURAL + CHROME))
+		expect(grip.getAttribute('aria-valuemax')).toBe(String(FULL + CHROME))
+		await fireEvent.keyDown(grip, { key: 'ArrowUp' })
+		expect(c.field().style.height).toBe(`${NATURAL + 16}px`)
+		await fireEvent.keyDown(grip, { key: 'ArrowUp', shiftKey: true })
+		expect(c.field().style.height).toBe(`${NATURAL + 64}px`)
+		await fireEvent.keyDown(grip, { key: 'ArrowDown' })
+		expect(c.field().style.height).toBe(`${NATURAL + 48}px`)
+		await fireEvent.keyDown(grip, { key: 'End' })
+		expect(c.field().style.height).toBe(`${FULL}px`)
+		expect(grip.getAttribute('aria-valuenow')).toBe(String(FULL + CHROME))
+		await fireEvent.keyDown(grip, { key: 'Home' })
+		expect(c.field().style.height).toBe(`${NATURAL}px`)
+		expect(c.root().dataset.resized).toBeUndefined()
+	})
+
+	it('returns to its default height after a message is sent, from either state', async () => {
+		const onsubmit = vi.fn()
+		const c = mount({ onsubmit })
+		await fireEvent.click(c.expand())
+		await fireEvent.input(c.field(), { target: { value: 'A long message' } })
+		await fireEvent.keyDown(c.field(), { key: 'Enter' })
+		expect(onsubmit).toHaveBeenCalledWith('A long message')
+		expect(c.root().dataset.expanded).toBeUndefined()
+		expect(c.field().style.height).toBe(`${NATURAL}px`)
+
+		await fireEvent.keyDown(c.grip(), { key: 'End' })
+		expect(c.root().dataset.resized).toBe('true')
+		await fireEvent.input(c.field(), { target: { value: 'Another' } })
+		await fireEvent.keyDown(c.field(), { key: 'Enter' })
+		expect(c.root().dataset.resized).toBeUndefined()
+		expect(c.field().style.height).toBe(`${NATURAL}px`)
 	})
 })

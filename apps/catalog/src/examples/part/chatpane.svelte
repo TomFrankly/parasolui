@@ -1,7 +1,9 @@
 <!--
   ChatPane: a whole LLM chat. A scripted model answers (bursty, like a real stream). Ask a starter
   or type: the question eases to the top, the answer streams in under it; Stop ends it, Ask again
-  re-asks the newest one, and the second question fails once so Retry shows.
+  re-asks the newest one, and the second question fails once so Retry shows. The composer is
+  `expandable` and `resizable`: Expand fills the pane (Escape collapses it), the handle on its top
+  edge drags it taller, and sending brings it back to its default height.
 -->
 <script
 	lang="ts"
@@ -128,6 +130,8 @@
 			<ChatComposer
 				placeholder="Ask about Svelte…"
 				{running}
+				expandable
+				resizable
 				onsubmit={ask}
 				onstop={stop} />
 		{/snippet}
