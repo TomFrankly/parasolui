@@ -63,6 +63,15 @@ way. While filling, a view adds stand-ins only for a flat table or list with no 
 under a filter or search, a group or Load more, it can't say where rows to come would go, so it
 shows the rows in so far and the line at the foot.
 
+What a part costs: its own rows, in every layout over a MemorySource, sorted, filtered, searched
+or grouped. A grouped table or list (by any property, one level, without Load more) and a board
+draw by place from the groups, so a part redraws only what's on screen; a row's page open beside
+the view or full stays as it is. A layout over few enough rows to draw them all (a search's first
+matches) draws only those near the screen while the rows come, then the rest a few a frame.
+Not drawn by place: a table or list with subgroups, or grouped with Load more, lists every heading
+and row again each part; gallery, calendar and graph aren't drawn by place and aren't measured
+in parts here.
+
 What the user does while rows come:
 
 - Select all selects the rows in so far, and the count says as many; rows that come after aren't
@@ -78,6 +87,11 @@ What the user does while rows come:
 source at once add up, and `loading` ends with the last. A hidden tab draws no frames, so the rows
 go in without waiting for one. The worker needs `worker-src 'self'` under a Content-Security-Policy;
 if it can't start, the rows are read on the page, a batch at a time.
+
+Grouped by Generation (a table, a list and a board) and with a row's page open beside the view
+or full, no task passed 50 ms once the first rows showed (one run, load average 12 to 17); before,
+a grouped 100,000-row table had tasks growing from 50 to 231 ms as the rows came, and an open
+page 200 to 390 ms a part.
 
 Measured (tests/load-rows.spec.ts, production build, 4x CPU, 100,000 rows of 13 fields, 14 runs
 on a laptop busy with other work, load average 18 to over 200, so the times vary from run to run):
