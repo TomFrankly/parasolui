@@ -311,7 +311,8 @@ test.describe('the landing page’s first load', () => {
 		const files = readdirSync(dist, { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && /\.(html|js|css)$/.test(f.name))
 		const found = files.flatMap((f) => {
 			const text = readFileSync(join(f.parentPath, f.name), 'utf8')
-			return ['lp-dev', 'Dev menu', 'data-markup-ui', '__markup/find', 'data-parasol-src', 'Look lab', 'look-lab', 'parasolLab', 'data-lab-', '--lab-', 'parasol-tact-breathe', 'parasol-tact-stripes']
+			// No `data-markup-ui`: the visitor's markup mode (the Markup cell's "Try it on this page") marks its own toolbar with it.
+			return ['lp-dev', 'Dev menu', '__markup/find', 'data-parasol-src', 'Look lab', 'look-lab', 'parasolLab', 'data-lab-', '--lab-', 'parasol-tact-breathe', 'parasol-tact-stripes']
 				.filter((s) => text.includes(s)).map((s) => `${f.name}: ${s}`)
 		})
 		expect(files.length, 'the build has files to look in').toBeGreaterThan(10)

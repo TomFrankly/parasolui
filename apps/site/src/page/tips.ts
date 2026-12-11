@@ -22,3 +22,14 @@ export function nameTips(root: HTMLElement, controls: HTMLElement[]) {
 	}
 	new ResizeObserver(check).observe(root)
 }
+
+/**
+ * One control's kit tooltip, `label`. `host` mounts a tooltip host for it, for a control outside
+ * any that `nameTips` has given one (page/expand.ts's buttons on the sections). Here rather than in
+ * expand.ts so the kit's desktop parts arrive tree-shaken: a dynamic import of
+ * `@parasolui/ui/desktop` brings the whole of it.
+ */
+export function tip(control: HTMLElement, label: string, host: boolean) {
+	if (host) mount(ShellTooltipHost, { target: document.body, props: { root: control } })
+	shellTooltip(label)(control)
+}

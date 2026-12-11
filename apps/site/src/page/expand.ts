@@ -51,10 +51,9 @@ export async function addExpandButton(id: ExpandId, box: HTMLElement) {
 	button.className = `lp-x-open ${chrome ? 'parasol-focus-inset' : 'parasol-focus'}`
 	if (chrome) chrome.append(button)
 	else box.append(button)
-	const [{ mount }, { shellTooltip, ShellTooltipHost }] = await Promise.all([import('svelte'), import('@parasolui/ui/desktop')])
+	const { tip } = await import('./tips')
 	// The title bar's tooltip host (main.ts) already draws the hero's; a section's button gets its own.
-	if (!chrome) mount(ShellTooltipHost, { target: document.body, props: { root: button } })
-	shellTooltip(NAME)(button)
+	tip(button, NAME, !chrome)
 }
 
 type Opened = {

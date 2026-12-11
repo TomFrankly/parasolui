@@ -71,12 +71,12 @@
 				</header>
 			</div>
 			<main>
-				<!-- The page for a coding agent: shown in place of everything else in <main> when the header's switch is on Agent (page.css). -->
+				<!-- The page for a coding agent: shown in place of everything else in <main> when the header's switch is on Agent (page.css). Its title is an h2: the page's one h1 is the hero's headline, which is what shows with scripts off. -->
 				<section class="lp-agent" aria-labelledby="agent-title">
 					<div class="lp-agent-card">
 						<div class="lp-agent-head">
 							<div>
-								<h1 id="agent-title">Start a project with Parasol UI</h1>
+								<h2 id="agent-title">Start a project with Parasol UI</h2>
 								<p>Paste this into your coding agent, then add what your app should do.</p>
 							</div>
 							<button type="button" class="lp-btn lp-btn-primary lp-agent-copy parasol-focus" data-copy-from="agent-prompt">
@@ -103,7 +103,7 @@ The packages aren't on npm. Clone or fork the repo and build the app inside it, 
 	cd parasolui
 	npm ci            # Node 24 (.nvmrc)
 
-Make apps/my-app/ with Vite, Svelte 5 and TypeScript. In its package.json, list the packages it uses as "@parasolui/ui": "*" (and @parasolui/views, @parasolui/editor, @parasolui/tokens as needed); the workspace links the copies in packages/. Run npm install once to add the app to package-lock.json, then npm ci from then on. apps/bench is a small, complete app on the kit: copy its setup (vite.config.ts, src/app.css, src/app-icons.ts, src/App.svelte) rather than guessing.
+Make apps/my-app/ with Vite, Svelte 5 and TypeScript. In its package.json, list the packages it uses as "@parasolui/ui": "*" (and @parasolui/views, @parasolui/editor, @parasolui/tokens as needed); the workspace links the copies in packages/. Install once with npm install, which adds the app to package-lock.json; after that, use npm ci. apps/bench is a small, complete app on the kit: copy its setup (vite.config.ts, src/app.css, src/app-icons.ts, src/App.svelte) rather than guessing.
 <!-- end:unpublished -->
 <!-- if:published -->
 	npm i @parasolui/ui @parasolui/views @parasolui/editor
