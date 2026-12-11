@@ -258,14 +258,16 @@ const LIGHT = [
 	'@theme inline',
 	':root',
 	':root, .light-mode',
+	':root, :where(.light-mode)',
 	':root, .ui-lab-dark',
 	'.light-mode',
+	':root:where(.light-mode), :where(.light-mode)',
 	// Kit scopes, where the control sizes and the knob-scaled --spacing / --text-* live.
 	'[data-slot]',
 	'[data-slot][data-parasol-button]',
 	"[data-slot='switch'], [data-slot='switch-thumb'], [data-slot='checkbox'], [data-slot='toggle-group'], [data-slot='toggle-group-item']",
 ]
-const DARK = [':root:where(.dark, .dark-mode), :root.parasol-dark', '.dark-mode']
+const DARK = [':root:where(.dark, .dark-mode), :root.parasol-dark', '.dark-mode', ':root:where(.dark-mode), :where(.dark-mode)']
 
 const readJson = (path: string) => JSON.parse(readFileSync(path, 'utf8'))
 const resolver = readJson(join(TOKENS, 'resolver.json')) as ResolverDoc
@@ -274,7 +276,7 @@ const aliasesPath = join(TOKENS, 'aliases.json')
 const aliases = existsSync(aliasesPath) ? (readJson(aliasesPath) as AliasDoc) : undefined
 const { set, files: out } = buildTokens({ resolver, files, aliases })
 const generated = parseCss(out['tokens.css'])
-const genLight = envOf(generated, [':root', ':root, .light-mode'])
+const genLight = envOf(generated, [':root', ':root, :where(.light-mode)'])
 const genEnv: Record<string, Env> = {
 	light: genLight,
 	dark: envOf(generated, [':root:where(.dark, .dark-mode), :root.parasol-dark, .ui-lab-dark'], genLight),

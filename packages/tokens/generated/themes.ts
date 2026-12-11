@@ -5,6 +5,9 @@ export const themes = ['light', 'dark', 'sepia', 'warmStudioLight', 'warmStudioD
 export type Theme = (typeof themes)[number]
 export const defaultTheme: Theme = 'light'
 
+/** The themes every page has (base.css): the default and the default of the other colour scheme. Every other theme has its own file. */
+export const baseThemes = ['light', 'dark'] as const satisfies readonly Theme[]
+
 /** Each theme's name in the app and its colour scheme (the theme modifier's `$extensions`). */
 export const themeInfo = {
 	light: { label: 'Light', scheme: 'light', category: 'standard', tier: 'free', icon: 'lucide:sun' },

@@ -49,7 +49,7 @@
 	</div>
 	<p class="m-0 text-(length:--parasol-type-label) text-muted-foreground">A sample of each family. Press Play: each word moves over its own duration token. The Tokens section of this catalog lists every one.</p>
 	<Code
-		code={`/* parasol.css imports it for you. On its own: */
+		code={`/* parasol.css brings Light's and Dark's, and loads the rest when chosen. Every theme's, on its own: */
 @import '@parasolui/tokens/shadcn';
 
 .card {

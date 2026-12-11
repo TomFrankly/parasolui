@@ -1,9 +1,10 @@
 /*
   The catalog's styles: Tailwind, then everything the kit needs (tokens, kit rules, scrollbars,
-  the focus ring, Geist) from one import.
+  the focus ring, Geist) from one import. Every theme's tokens up front (parasol-all-themes.css), since
+  its examples show themes side by side.
 */
 @import 'tailwindcss' source('.');
-@import '@parasolui/ui/styles/parasol.css';
+@import '@parasolui/ui/styles/parasol-all-themes.css';
 @import '@parasolui/views/styles/views.css';
 /* Test files hold no classes the catalog shows, and a change to a file Tailwind reads reloads the open page. */
 @source not './**/*.test.ts';

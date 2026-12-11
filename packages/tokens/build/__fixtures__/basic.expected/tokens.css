@@ -32,7 +32,7 @@
 }
 
 :root,
-.light-mode {
+:where(.light-mode) {
 	--muted-foreground: var(--gray-700);
 	--color-parasol-bg-0: var(--gray-0);
 	--parasol-edge-hair: var(--shade-hair);

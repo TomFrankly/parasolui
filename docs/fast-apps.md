@@ -419,6 +419,87 @@ a server (a CMS's API can answer `QueryRequest` from its own database), **deskto
 app ships as one, and **WASM in a worker** only for the local-first app, with sync to a server for
 sharing. All three keep the same `QuerySource` in the browser.
 
+## First paint: the CSS of one theme
+
+An app's first stylesheet carries Light and Dark only. Every other theme is its own file, fetched the
+first time it is shown, and an inline script in `<head>` puts the saved theme on the page before
+anything else loads, so a reload never flashes Light.
+
+- **Stylesheet:** `@import 'tailwindcss'` and `@import '@parasolui/ui/styles/parasol.css'`. It
+  brings `@parasolui/tokens/base.css` (Light's and Dark's tokens and hues) instead of every theme's.
+- **Theme state:** `createTheme({ key })`. Nothing else to set: it sees base.css on the page (also
+  when the kit's CSS arrives after the state is made) and loads `@parasolui/tokens/themes/<id>.css`
+  (about 5 KB gzipped) when a theme is chosen, keeping the old theme on screen until the file is in.
+  At start, the saved theme's Light or Dark mode goes on at once, so a dark theme never starts light.
+- **A theme on part of the page:** `.<id>-mode` or `.ui-lab-<id>` on any element loads that theme's
+  file as the class appears, whatever the page itself shows, so the element gets its theme's own
+  tokens.
+- **Where the files go:** each theme's file is inserted before the page's first stylesheet, where
+  every theme's tokens were when parasol.css carried them all, so an app's own override of a theme's
+  tokens (`:root.parasol-nordDark { --primary: … }`) still wins, after a reload or a switch.
+- **Pickers:** a ThemePicker card loads its theme's file when it scrolls into view (about 5.7 KB
+  gzipped each; the first open of the bench's picker fetches 7). Until then, or if the file fails,
+  the card shows Light or Dark by the theme's mode.
+- **No flash on reload:** `parasol({ theme: { key } })` in `vite.config.ts`, with the same `key`,
+  `fallback` and `darkClass` as `createTheme`. At the top of `<head>` it writes a JSON map of each
+  theme's file as the build named it (`#parasol-theme-sheets`), then `themeBootScript`
+  (`@parasolui/ui/theme-boot`, about 2.8 KB): it reads the saved choice, sets the same classes on
+  `<html>` as ThemeState, and adds the saved theme's file as a render-blocking `<link>` for at most
+  a second. A slow or stalled file never holds the page: after a second it paints in the theme's
+  Light or Dark fallback and takes the theme's colors when the file arrives. Storage holds only the
+  theme's id; the address comes from the page's map and must be on the page's origin (or the
+  build's, for a `base` on another host). `pageColors: true` also paints the page's background and
+  text in the saved theme's colors until the CSS is in.
+- **Content Security Policy:** the script is inline. Allow it by hash, `themeBootHash({ key })` from
+  `@parasolui/ui/vite` in `script-src` (its text depends only on the options), or by nonce with Vite's
+  `html.cspNonce`. The map is `type="application/json"`, which a policy doesn't block. The theme
+  files are stylesheets on the page's origin (`style-src 'self'`).
+- **A file that fails to load:** the page stays readable. base.css's rules cover every theme's
+  classes, so the theme draws in Light or Dark (whichever it is closest to), `theme.failed` names
+  it while it is shown, and the file is fetched again the next time the theme is wanted.
+- **Every theme up front:** `@parasolui/ui/styles/parasol-all-themes.css` instead of parasol.css,
+  for a page that shows themes side by side (the catalog). Nothing loads when a theme is chosen.
+
+### Changed: what an app that upgrades has to do
+
+parasol.css used to carry every theme. Most apps need nothing: `createTheme`, ThemePicker and a theme
+class on any element load the files they need. These still change:
+
+- **An app with its own theme state** (not `createTheme`): call `watchThemeSheets()` once at start, so
+  the theme it puts on `<html>` (`parasol-<id>`, `<id>-mode`) loads its file, and `await
+  loadThemeSheet(id)` before switching, or the theme shows its Light or Dark fallback until the file
+  is in. Without the boot script, a reload paints Light or Dark first.
+- **A build without Vite** (esbuild, webpack, a plain `<script type="module">`): `@parasolui/ui/theme`
+  imports fine, but the kit's own map of theme files (`@parasolui/tokens/theme-sheets`) needs Vite's
+  `import.meta.glob`. Give the addresses yourself, `useThemeSheets({ nordDark: '/css/nordDark.css' })`
+  or the `#parasol-theme-sheets` JSON in the page, or import `parasol-all-themes.css`. Otherwise a
+  theme other than Light or Dark draws in its fallback and the console says why. Put
+  `themeBootScript({ key })` in a `<script>` at the top of `<head>` yourself.
+- **A page that reads a theme's tokens before showing it** (a canvas or chart reading
+  `getComputedStyle` of `.<id>-mode`): wait for `loadThemeSheet(id)` first.
+- **The old behavior:** import `@parasolui/ui/styles/parasol-all-themes.css` in place of parasol.css.
+
+An app's overrides of a theme's tokens keep working at the same specificity, since the theme files
+sit before the app's CSS.
+
+Measured on the bench (`apps/catalog/tests/first-load.spec.ts`, the fixture, 10 Mbps, 40 ms RTT,
+4x CPU, median of 5, two runs each, load average 6–11):
+
+| | Every theme | Light and Dark |
+| --- | --- | --- |
+| CSS before first rows (brotli) | 94.3 KB | 57.2 KB |
+| CSS before first rows (unpacked) | 1,442.9 KB | 472.2 KB |
+| Stylesheets parsed before first rows | 13–14 ms | 8 ms |
+| Style recalculation before first rows | 86–95 ms | 87–88 ms |
+| First rows | 1,532–1,557 ms | 1,492–1,494 ms |
+| Reload in a saved theme (Nord Dark): first frame | white, then Nord | Nord |
+
+Style recalculation doesn't move: rules for a theme that isn't shown cost little to match (their
+selectors name a class <html> doesn't have), and the time goes on the page's own elements and the
+custom properties every element inherits. What's left in the entry CSS (gzip, of about 64 KB): Light's
+and Dark's tokens about 14 KB, Tailwind's utilities 12 KB, the components' own CSS 11 KB, the kit's
+other rules 10 KB. Budgets: `cssKB` and `styleMs` in `apps/catalog/tests/perf/budgets.ts`.
+
 ## 9. Measured: memory against SQLite
 
 Same dev server, same scenarios (`bench.mjs --store memory|sqlite`, 3 runs, medians; Learnsets'
