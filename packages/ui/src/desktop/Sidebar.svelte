@@ -46,6 +46,7 @@
 	import { sidebarLink } from './sidebar-link.svelte'
 	import { EASE_IN, EASE_OUT, motionEnabled, placesOf, playFlip, resolveEasing, tokenMs, type Place } from '../motion/flip'
 	import { followers } from '../motion/reveal'
+	import { slidersOf } from './card-slide'
 	import { clampSize, keySize, maxSize, type SplitLimits } from './splitPane'
 	import { bindingKeys, inField, matchesKey } from '../actions'
 	import { isMacOs } from '../shortcut-keys'
@@ -251,7 +252,8 @@
 		const ghost = nav.cloneNode(true) as HTMLElement
 		ghost.setAttribute('aria-hidden', 'true')
 		ghost.setAttribute('inert', '')
-		const movers = followers(nav)
+		// An end pane straight inside the card kept its place: it isn't one of what slides.
+		const movers = slidersOf(followers(nav)).filter((m) => !m.matches(END_PANE))
 		seen = { width: r.width, left: r.left, top: r.top, height: r.height, scroll: nav.querySelector('.parasol-sidebar-body')?.scrollTop ?? 0, places: placesOf(movers), holds: placesOf(endPanes(movers)), ghost }
 	})
 	$effect(() => {

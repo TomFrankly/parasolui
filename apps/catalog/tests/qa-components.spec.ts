@@ -396,3 +396,49 @@ test.describe('Views in an embedded shell', () => {
 		expect(Math.abs((label.top + label.bottom) / 2 - bar.thumbMiddle)).toBeLessThan(60)
 	})
 })
+
+test.describe('Sidebar in a card layout', () => {
+	for (const layout of ['float', 'inset', 'islands']) {
+		test(`${layout}: toggling the sidebar leaves an open end pane and the card's right edge still`, async ({ page }) => {
+			await page.goto('/#/views')
+			await page.evaluate(() => localStorage.removeItem('parasol-catalog:views'))
+			await page.reload()
+			await page.locator('.parasol-desktop').getByText('Feature list', { exact: true }).first().click()
+			await page.getByTestId('list-item').first().dblclick()
+			const END = "[data-parasol-dock][data-side='end'][data-open]:not([data-fill])"
+			await expect(page.locator(END)).toBeVisible()
+			await page.evaluate((l) => (document.documentElement.dataset.parasolLayout = l), layout)
+			for (const way of ['collapse', 'expand']) {
+				const seen = await page.evaluate(async (END) => {
+					// The pane's own opening and the last toggle's slide are over first.
+					while (document.getAnimations().some((a) => a.playState === 'running')) await new Promise(requestAnimationFrame)
+					const nav = document.querySelector<HTMLElement>('.parasol-sidebar:not([inert])')!
+					// Long enough to sample many frames of the slide.
+					nav.style.setProperty('--parasol-duration-base', '500ms')
+					const main = document.querySelector<HTMLElement>('.parasol-desktop-main')!
+					const pane = document.querySelector<HTMLElement>(END)!
+					const p0 = pane.getBoundingClientRect()
+					const right0 = main.getBoundingClientRect().right
+					const width0 = nav.getBoundingClientRect().width
+					nav.querySelector<HTMLElement>('.parasol-sidebar-toggle')!.click()
+					let paneMoved = 0
+					let edgeMoved = 0
+					let mainSlid = false
+					const end = performance.now() + 600
+					while (performance.now() < end) {
+						await new Promise(requestAnimationFrame)
+						const p = pane.getBoundingClientRect()
+						paneMoved = Math.max(paneMoved, Math.abs(p.left - p0.left), Math.abs(p.right - p0.right))
+						edgeMoved = Math.max(edgeMoved, Math.abs(main.getBoundingClientRect().right - right0))
+						mainSlid ||= main.getAnimations().length > 0
+					}
+					return { paneMoved, edgeMoved, mainSlid, changed: Math.abs(nav.getBoundingClientRect().width - width0) }
+				}, END)
+				expect(seen.changed, `${way}: the sidebar changed width`).toBeGreaterThan(20)
+				expect(seen.mainSlid, `${way}: the card itself doesn't slide`).toBe(false)
+				expect(seen.paneMoved, `${way}: the pane stays still`).toBeLessThan(1)
+				expect(seen.edgeMoved, `${way}: the card's right edge stays still`).toBeLessThan(1)
+			}
+		})
+	}
+})
