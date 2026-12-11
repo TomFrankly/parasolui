@@ -940,7 +940,7 @@ body {
 .lp-cell-markup {
 	grid-column: 1 / -1;
 	display: grid;
-	grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+	grid-template-columns: minmax(min-content, 5fr) minmax(0, 7fr);
 	gap: 40px;
 	padding: 32px 0 0 32px;
 }

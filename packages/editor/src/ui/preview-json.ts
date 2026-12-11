@@ -4,7 +4,7 @@
  * that only reads a page this way (`@parasolui/editor/preview-json`) carries none of the editor's
  * code; drawing the page itself is `@parasolui/editor/preview` and PagePreview.
  */
-import { mediaUrl } from '../extensions/media/paths'
+import { defaults } from '../core/services'
 
 type Json = { type?: string; attrs?: Record<string, unknown>; content?: Json[]; text?: string }
 
@@ -12,7 +12,7 @@ type Json = { type?: string; attrs?: Record<string, unknown>; content?: Json[]; 
 export function firstImage(json: unknown): string | null {
 	const walk = (n: Json | undefined): string | null => {
 		if (!n || typeof n !== 'object') return null
-		if (n.type === 'image' && typeof n.attrs?.src === 'string' && n.attrs.src) return mediaUrl(n.attrs.src)
+		if (n.type === 'image' && typeof n.attrs?.src === 'string' && n.attrs.src) return defaults.mediaPaths.url(n.attrs.src)
 		for (const c of n.content ?? []) {
 			const hit = walk(c)
 			if (hit) return hit
