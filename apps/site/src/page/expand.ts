@@ -104,7 +104,7 @@ type Opened = {
 	id: ExpandId
 	box: HTMLElement
 	placeholder: HTMLElement
-	/** What had focus before it opened: it gets it back if it's in the box (a phone's Try it). */
+	/** What had focus before it opened: it gets it back if it's in the box (a phone's Try this demo). */
 	from: Element | null
 	/** The page's parts this made inert, to wake on close. */
 	inerted: HTMLElement[]
@@ -356,7 +356,7 @@ export async function collapse(): Promise<void> {
 			freeze(box, matchMedia(PHONE).matches)
 		}
 		dispatchEvent(new Event('resize'))
-		// Focus goes back to what opened it from inside the box (a phone's Try it), else the box's Full screen button.
+		// Focus goes back to what opened it from inside the box (a phone's Try this demo), else the box's Full screen button.
 		const from = was.from instanceof HTMLElement && was.from.isConnected ? was.from : null
 		const back = (from && box.contains(from) ? from : null) ?? box.querySelector<HTMLElement>('.lp-x-open') ?? from
 		back?.focus({ preventScroll: true })

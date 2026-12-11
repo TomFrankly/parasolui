@@ -15,6 +15,8 @@ export const site = {
 	FULL_DEMO_URL: env.SITE_FULL_DEMO_URL ?? './demos.html',
 	REPO_URL: env.SITE_REPO_URL ?? 'https://github.com/TomFrankly/parasolui',
 	DOCS_URL: env.SITE_DOCS_URL ?? 'https://github.com/TomFrankly/parasolui#readme',
+	/** The catalog: every part, rule, theme and token with live examples. The dev server serves it at ./catalog/. */
+	CATALOG_URL: env.SITE_CATALOG_URL ?? 'https://github.com/TomFrankly/parasolui/tree/main/apps/catalog',
 }
 /**
  * Whether the packages are on npm. Off, the page tells nobody to `npm install`: the hero has no

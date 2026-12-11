@@ -4,7 +4,7 @@
  * section that is missing or fails to load leaves its placeholder.
  *
  * On a phone (PHONE in page/demos.ts) a section is the real thing but still: its content is inert,
- * so a swipe over it scrolls the page, and a Try it bar at its bottom opens it to fill the window
+ * so a swipe over it scrolls the page, and a Try this demo bar at its bottom opens it to fill the window
  * (page/expand.ts), where it comes alive, or, for the icon picker and the formula editor, opens them
  * in a sheet. A strip marked `[data-section-controls]` stays live: only what sits beside it is
  * frozen, and a section that keeps its own control live (the command bar's) gets no bar.
@@ -60,7 +60,7 @@ export function loadSection(box: HTMLElement): Promise<void> {
 const expandable = (id: SectionId): id is SectionId & ExpandId => EXPANDABLE.some((e) => e.id === id)
 
 /**
- * The Try it bar a phone shows over the bottom of a still section: it opens the section to fill the
+ * The Try this demo bar a phone shows over the bottom of a still section: it opens the section to fill the
  * window, or in a sheet. A section with neither (its own control stays live) gets none.
  */
 function bar(id: SectionId) {
@@ -70,8 +70,9 @@ function bar(id: SectionId) {
 	bar.className = 'lp-open'
 	const button = document.createElement('button')
 	button.type = 'button'
-	button.className = 'lp-btn parasol-focus'
-	button.textContent = 'Try it'
+	button.className = 'lp-btn lp-btn-primary parasol-focus'
+	// The hero's look and words (page/expand.ts): Lucide's maximize-2, then the name.
+	button.innerHTML = '<svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>Try this demo'
 	button.addEventListener('click', () => void (sheet ? trySheet(button, id, sheet) : expand(id as ExpandId)))
 	bar.append(button)
 	return bar

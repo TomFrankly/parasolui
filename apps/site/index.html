@@ -3,6 +3,9 @@
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
+		<!-- The browser's own bar in the page's background (main.ts follows a theme picked on the page). -->
+		<meta name="theme-color" content="%BG_LIGHT%" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="%BG_DARK%" media="(prefers-color-scheme: dark)" />
 		<title>Parasol UI: build data-driven apps fast and slop-free</title>
 		<meta name="description" content="Parasol UI is an open-source kit of tools for apps that need tables, board views, rich text editors, and more." />
 		<link rel="canonical" href="%SITE_URL%" />
@@ -444,6 +447,8 @@ npm ci</pre><button type="button" class="lp-copy lp-step-copy parasol-focus" dat
 			</section>
 			<footer class="lp-foot">
 				<span class="lp-foot-by">Made by <a href="https://thomasjfrank.com">Thomas Frank</a></span>
+				<a href="%DOCS_URL%">Docs</a>
+				<a href="%CATALOG_URL%">Catalog</a>
 				<a href="%REPO_URL%">GitHub</a>
 				<a href="%REPO_URL%/blob/main/LICENSE">MIT<span class="lp-foot-long"> license</span></a>
 				<span>v%VERSION%</span>

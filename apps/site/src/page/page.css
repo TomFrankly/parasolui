@@ -610,10 +610,6 @@ body {
 .lp-sec {
 	padding: 128px var(--lp-gut) 0;
 }
-/* Chapter breaks: the tour, then the extras, then getting started. */
-.lp-sec:is(.lp-also, #start) {
-	padding-top: 176px;
-}
 .lp-i {
 	flex-shrink: 0;
 	width: 18px;
@@ -1331,6 +1327,18 @@ body {
 .lp-open {
 	display: none;
 }
+/* A phone's still editor has no Paper and Hemingway row under its frame (full screen has them in its bar): Try this demo sits over the frame's bottom. */
+.lp-media[data-section='editor'][data-frozen] {
+	--lp-editor-controls: 0px;
+}
+.lp-media[data-section='editor'][data-frozen] > .lp-open {
+	inset: auto 1px 1px;
+	border-radius: 0 0 calc(12px + var(--lp-round)) calc(12px + var(--lp-round));
+}
+.lp-media[data-section='editor'][data-frozen] .ed-modes {
+	overflow: hidden;
+	visibility: hidden;
+}
 /* A phone's hero demo, still the same way, its bar over the window's bottom edge. */
 .lp-stage > .lp-frame[data-frozen] {
 	position: relative;
@@ -1716,9 +1724,10 @@ body {
 		scroll-snap-type: x mandatory;
 		scrollbar-width: none;
 	}
+	/* Snapped to the middle, so the cards either side peek in to click. */
 	.lp-demo {
 		flex: 0 0 300px;
-		scroll-snap-align: start;
+		scroll-snap-align: center;
 	}
 }
 /* Four cards across would wrap their lines to three rows just above that width: two by two instead. */

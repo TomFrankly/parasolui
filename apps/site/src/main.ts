@@ -45,13 +45,15 @@ function mark(id: string) {
 	}
 	const on = tabs.find((t) => t.dataset.demo === id)
 	if (on) slideTo(on, true)
-	// A phone's card strip scrolls sideways: the chosen card comes into it (the page itself doesn't move).
+	// A narrow window's card strip scrolls sideways: the chosen card goes to its middle, so a slice of
+	// the cards either side always shows to click (the page itself doesn't move).
 	const card = cards.find((c) => c.dataset.demo === id)
 	const strip = card?.parentElement
 	if (card && strip && strip.scrollWidth > strip.clientWidth) {
 		const c = card.getBoundingClientRect()
 		const s = strip.getBoundingClientRect()
-		if (c.left < s.left || c.right > s.right) strip.scrollBy({ left: c.left < s.left ? c.left - s.left : c.right - s.right, behavior: 'smooth' })
+		const by = c.left + c.width / 2 - (s.left + s.width / 2)
+		if (Math.abs(by) > 1) strip.scrollBy({ left: by, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
 	}
 }
 function pick(id: string) {
@@ -217,8 +219,16 @@ document.getElementById('markup-try')?.addEventListener('click', async () => {
 const themeList = document.querySelector<HTMLElement>('.lp-theme-list')!
 const options = [...themeList.querySelectorAll<HTMLElement>('[role=option]')]
 let setTheme: ((id: string) => void) | undefined
+/** The browser's bar (theme-color) in the page's background now, once the theme on show has painted. */
+function barColor() {
+	requestAnimationFrame(() => {
+		const bg = getComputedStyle(document.body).backgroundColor
+		for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) meta.content = bg
+	})
+}
 /** Marks the theme on show, and keeps its row in the list's view without moving the page. */
 function markTheme(id: string) {
+	barColor()
 	let row: HTMLElement | undefined
 	for (const o of options) {
 		const on = o.dataset.theme === id

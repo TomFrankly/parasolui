@@ -56,7 +56,7 @@ const demoCards = demos
 const kit = JSON.parse(readFileSync(new URL('../../packages/ui/package.json', import.meta.url), 'utf8')) as { version: string }
 /** The repo's address with a line-break chance after each of its path's slashes, for a narrow box. */
 const wbr = (url: string) => url.replace(/([^/])\/(?=[^/])/g, '$1/<wbr>')
-const fills: Record<string, string> = { ...site, REPO_URL_WBR: wbr(site.REPO_URL), THEME_COLORS: themes + stills, THEME_LIST: themeList, DEMO_TABS: demoTabs, DEMO_CARDS: demoCards, FIRST_DEMO: demos[0].id, VERSION: kit.version }
+const fills: Record<string, string> = { ...site, REPO_URL_WBR: wbr(site.REPO_URL), THEME_COLORS: themes + stills, BG_LIGHT: light.background, BG_DARK: dark.background, THEME_LIST: themeList, DEMO_TABS: demoTabs, DEMO_CARDS: demoCards, FIRST_DEMO: demos[0].id, VERSION: kit.version }
 /** `<!-- if:published -->…<!-- end:published -->` (and `unpublished`) in the HTML: kept or left out by site.config.mjs's `published`. */
 const gate = (html: string) =>
 	html.replace(/[ \t]*<!-- if:(published|unpublished)\b[^>]*-->\n?([\s\S]*?)[ \t]*<!-- end:\1 -->\n?/g, (_, when: string, body: string) => ((when === 'published') === published ? body : ''))
@@ -67,11 +67,24 @@ const gate = (html: string) =>
  */
 const DEV_DEMO_URL = process.env.SITE_DEMO_URL ?? process.env.SITE_DEV_DEMO_URL ?? 'http://localhost:5871/'
 
+/**
+ * The site's other two apps on the dev server, at the paths a build will put them: the docs
+ * (`npm run dev -w docs`, apps/docs) at /docs/ and the catalog (`vite apps/catalog --base /catalog/`)
+ * at /catalog/, each proxied from its own dev server. The catalog's data API sits at /__catalog/.
+ */
+const DEV_DOCS = process.env.SITE_DEV_DOCS ?? 'http://localhost:5357'
+const DEV_CATALOG = process.env.SITE_DEV_CATALOG ?? 'http://localhost:5359'
+const devApps = {
+	'/docs/': { target: DEV_DOCS, ws: true },
+	'/catalog/': { target: DEV_CATALOG, ws: true },
+	'/__catalog/': { target: DEV_CATALOG },
+}
+
 /** Fills `%DEMO_URL%` and the like in the HTML from site.config.mjs, and `%THEME_COLORS%` from the kit's tokens; keeps or drops the npm-only parts. */
 const siteLinks = (): Plugin => ({
 	name: 'site-links',
 	transformIndexHtml: (html, ctx) => {
-		const own = ctx.server ? { ...fills, DEMO_URL: DEV_DEMO_URL } : fills
+		const own = ctx.server ? { ...fills, DEMO_URL: DEV_DEMO_URL, DOCS_URL: process.env.SITE_DOCS_URL ?? './docs/', CATALOG_URL: process.env.SITE_CATALOG_URL ?? './catalog/' } : fills
 		return gate(html).replace(/%([A-Z_]+)%/g, (all, key: string) => own[key] ?? all)
 	},
 })
@@ -129,6 +142,6 @@ export default defineConfig({
 	base: './',
 	// markup(): the dev server's source search and source tags for markup mode (DevMenu.svelte); a build carries none of it.
 	plugins: [svelte(), tailwindcss(), parasol(), markup({ paths: ['apps/site'] }), siteLinks(), lab(), benchDatasets()],
-	server: { port: Number(process.env.PORT) || 5880, strictPort: true },
+	server: { port: Number(process.env.PORT) || 5880, strictPort: true, proxy: devApps },
 	build: { target: 'esnext', modulePreload: { polyfill: false }, rollupOptions: { input: ['index.html', 'demos.html'].map((page) => fileURLToPath(new URL(page, import.meta.url))) } },
 })
