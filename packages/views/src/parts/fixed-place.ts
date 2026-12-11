@@ -59,12 +59,14 @@ export function floatOver(node: HTMLElement) {
 	const place = () => {
 		const r = box.getBoundingClientRect()
 		const frame = fixedFrameOf(box)
-		node.style.setProperty('--dv-over-width', `${r.width / frame.scale}px`)
+		const width = `${r.width / frame.scale}px`
+		if (node.style.getPropertyValue('--dv-over-width') !== width) node.style.setProperty('--dv-over-width', width)
 		const size = { width: node.offsetWidth * frame.scale, height: node.offsetHeight * frame.scale }
 		const view = { width: win.document.documentElement.clientWidth, height: win.document.documentElement.clientHeight }
 		const at = toFixedFrame(frame, placeOver(r, size, view))
-		node.style.left = `${at.left}px`
-		node.style.top = `${at.top}px`
+		// Only a real move is written, so a size change it makes can't call it again.
+		if (node.style.left !== `${at.left}px`) node.style.left = `${at.left}px`
+		if (node.style.top !== `${at.top}px`) node.style.top = `${at.top}px`
 	}
 	place()
 	const sized = new ResizeObserver(place)

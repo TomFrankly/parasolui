@@ -205,7 +205,7 @@
 		{#if count > 1}<p class="dv-count dv-date-count">Sets {count} values</p>{/if}
 	</div>
 {:else if isChoice}
-	<div class="dv-choose min-w-[max(var(--dv-over-width),--spacing(56))]" {@attach floatOver} {@attach clickAway(() => onclose('blur'))}>
+	<div class="dv-choose dv-choose-tags" {@attach floatOver} {@attach clickAway(() => onclose('blur'))}>
 		<TagPicker options={choices} bind:value={picked} multiple={multi} label="{field.name} options" seed={seed ?? ''} autofocus onchange={onpicked} {oncreate} {onclose} footer={count > 1 || onoptions ? footer : undefined} data-testid="choice-editor" />
 	</div>
 	{#snippet footer()}
@@ -323,6 +323,14 @@
 	.dv-choose {
 		position: fixed;
 		z-index: 4;
+		/* Its own width, not what's left of the window past it: placing it never resizes it. */
+		width: max-content;
+		max-width: calc(100vw - 16px);
+	}
+	/* The choice editor is at least as wide as the value, and as wide as its longest word. */
+	.dv-choose-tags {
+		width: max(var(--dv-over-width), var(--spacing) * 56);
+		min-width: min-content;
 	}
 	.dv-date-count {
 		margin: var(--parasol-space-1) 0 0;
