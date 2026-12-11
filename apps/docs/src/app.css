@@ -18,31 +18,204 @@ body {
 	color: var(--foreground);
 }
 
-.docs-main {
-	display: flex;
-	flex: 1;
-	flex-direction: column;
-	min-width: 0;
-	min-height: 0;
-}
-.docs-frame {
-	position: relative;
-	display: flex;
-	flex: 1;
-	min-height: 0;
-}
+/* The site's layout (Tailwind's --container-* sizes for the columns): the header across the top, then the nav, the page and "On this page". The
+   page scrolls as one, in .docs-scroll (the shell's main area), so the nav and contents stay put. */
 .docs-scroll {
 	flex: 1;
-	min-width: 0;
+	min-height: 0;
 	overflow-y: auto;
 	scrollbar-gutter: stable;
 }
+.docs-top {
+	position: sticky;
+	top: 0;
+	z-index: 10;
+	display: flex;
+	align-items: center;
+	gap: var(--parasol-space-1);
+	height: var(--parasol-space-12);
+	padding-inline: var(--parasol-space-5);
+	border-bottom: 1px solid var(--border);
+	background: var(--background);
+}
+.docs-brand {
+	display: flex;
+	align-items: center;
+	gap: var(--parasol-space-2);
+	color: var(--foreground-strong);
+	font-weight: var(--parasol-font-weight-semibold);
+	text-decoration: none;
+}
+.docs-brand svg {
+	width: var(--parasol-space-5);
+	height: var(--parasol-space-5);
+}
+.docs-top-gap {
+	flex: 1;
+}
+.docs-top-link {
+	display: inline-flex;
+	align-items: center;
+	height: var(--parasol-control-h-md);
+	padding-inline: var(--parasol-space-2-5);
+	border-radius: var(--radius-md);
+	color: var(--muted-foreground);
+	font-size: var(--parasol-type-label);
+	font-weight: var(--parasol-font-weight-medium);
+	text-decoration: none;
+}
+.docs-top-link:hover:not([aria-current]) {
+	background: var(--accent);
+	color: var(--foreground);
+}
+.docs-top-link[aria-current] {
+	color: var(--foreground-strong);
+}
+.docs-sheet-links {
+	display: flex;
+	gap: var(--parasol-space-1);
+	margin-bottom: var(--parasol-space-4);
+}
 
-/* The reading column (max-w-3xl on the element), the same in Edit. */
-.docs-article {
+.docs-layout {
+	display: grid;
+	grid-template-columns: var(--container-2xs) minmax(0, 1fr) var(--container-3xs);
+}
+.docs-layout[data-phone] {
+	grid-template-columns: minmax(0, 1fr);
+}
+@media (width < 72rem) {
+	.docs-layout:not([data-phone]) {
+		grid-template-columns: var(--container-3xs) minmax(0, 1fr);
+	}
+	.docs-toc {
+		display: none;
+	}
+}
+.docs-side {
+	position: sticky;
+	top: var(--parasol-space-12);
+	height: calc(100dvh - var(--parasol-space-12));
 	box-sizing: border-box;
+	overflow-y: auto;
+	padding: var(--parasol-space-5) var(--parasol-space-4) var(--parasol-space-12);
+	border-right: 1px solid var(--border);
+	overscroll-behavior: contain;
+}
+.docs-nav-list {
+	font-size: var(--parasol-type-label);
+}
+.docs-nav-list ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.docs-nav-head {
+	margin: var(--parasol-space-5) 0 var(--parasol-space-1);
+	padding-inline: var(--parasol-space-2);
+	color: var(--foreground-strong);
+	font-size: var(--parasol-type-caption);
+	font-weight: var(--parasol-font-weight-semibold);
+}
+.docs-nav-head:first-child {
+	margin-top: 0;
+}
+.docs-nav-list a {
+	display: block;
+	padding: var(--parasol-space-1) var(--parasol-space-2);
+	border-radius: var(--radius-md);
+	color: var(--muted-foreground);
+	text-decoration: none;
+}
+.docs-nav-list a:hover:not([aria-current]) {
+	background: var(--accent);
+	color: var(--foreground);
+}
+.docs-nav-list a[aria-current='page'] {
+	background: var(--accent);
+	color: var(--foreground-strong);
+	font-weight: var(--parasol-font-weight-medium);
+}
+.docs-toc {
+	position: sticky;
+	top: var(--parasol-space-12);
+	box-sizing: border-box;
+	height: calc(100dvh - var(--parasol-space-12));
+	overflow-y: auto;
+	padding: var(--parasol-space-8) var(--parasol-space-5) var(--parasol-space-8) 0;
+}
+.docs-on-page {
+	font-size: var(--parasol-type-label);
+}
+.docs-on-page-head {
+	margin: 0 0 var(--parasol-space-3);
+	color: var(--foreground-strong);
+	font-weight: var(--parasol-font-weight-semibold);
+}
+.docs-on-page ul {
+	margin: 0;
+	padding: 0;
+	border-left: 1px solid var(--border);
+	list-style: none;
+}
+.docs-on-page a {
+	display: block;
+	margin-left: -1px;
+	padding: var(--parasol-space-1) 0 var(--parasol-space-1) var(--parasol-space-3);
+	border-left: 1px solid transparent;
+	color: var(--muted-foreground);
+	text-decoration: none;
+}
+.docs-on-page li[data-level='3'] a {
+	padding-left: var(--parasol-space-6);
+}
+.docs-on-page a:hover {
+	color: var(--foreground);
+}
+.docs-on-page a[aria-current] {
+	border-left-color: var(--foreground-strong);
+	color: var(--foreground-strong);
+}
+
+/* The page's column: the breadcrumb and its buttons, then the reading column, the same in Edit. */
+.docs-main {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: var(--container-3xl);
 	margin-inline: auto;
-	padding: var(--parasol-space-2) var(--parasol-space-6) var(--parasol-space-12);
+	padding: var(--parasol-space-8) var(--parasol-space-6) var(--parasol-space-12);
+}
+.docs-head {
+	display: flex;
+	align-items: center;
+	gap: var(--parasol-space-1);
+	min-height: var(--parasol-control-h-md);
+}
+.docs-crumbs {
+	display: flex;
+	gap: var(--parasol-space-2);
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	color: var(--muted-foreground);
+	font-size: var(--parasol-type-label);
+}
+.docs-crumbs a {
+	color: inherit;
+	text-decoration: none;
+}
+.docs-crumbs a:hover {
+	color: var(--foreground);
+}
+.docs-title {
+	margin: var(--parasol-space-2) 0 var(--parasol-space-3);
+	color: var(--foreground-strong);
+	font-size: var(--parasol-type-page-title);
+	font-weight: var(--parasol-font-weight-bold);
+	line-height: var(--parasol-leading-page-heading);
+}
+.docs-article {
 	font-size: var(--parasol-type-body);
 	line-height: var(--parasol-leading-page-body);
 }
@@ -74,7 +247,7 @@ body {
 	color: var(--foreground-strong);
 	font-weight: var(--parasol-font-weight-semibold);
 	line-height: var(--parasol-leading-page-heading);
-	scroll-margin-top: var(--parasol-space-6);
+	scroll-margin-top: calc(var(--parasol-space-12) + var(--parasol-space-6));
 }
 .docs-body h2 {
 	font-size: var(--parasol-type-page-h2);

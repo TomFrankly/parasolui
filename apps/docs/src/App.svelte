@@ -1,12 +1,14 @@
 <!--
-  The docs' window: the kit's DesktopShell with the nav in a Sidebar (a SidebarDrawer on a phone),
-  and the page in the main area. The prerender draws it with the page's HTML, and the browser
+  The docs' page, laid out as a website: the site's header (Home, Docs, Catalog, GitHub, Theme), the
+  nav down the left (a Sheet on a phone), the page, and "On this page" on the right. The kit's
+  DesktopShell still holds it, for the skip link, tooltips and the popup layer. The prerender draws it with the page's HTML, and the browser
   hydrates it. On the dev server, Edit turns the page into the kit's PageEditor (edit/EditPage.svelte),
   which a build doesn't carry.
 -->
 <script lang="ts">
 	import { onMount, type Component } from 'svelte'
-	import { DesktopShell, Sidebar, SidebarDrawer, SidebarItem, SidebarSection, PageHeader, BarButton } from '@parasolui/ui/desktop'
+	import { DesktopShell, BarButton } from '@parasolui/ui/desktop'
+	import * as Sheet from '@parasolui/ui/sheet'
 	import { Toaster } from '@parasolui/ui/toast'
 	import { createTheme } from '@parasolui/ui/theme'
 	import { ThemeMenu } from '@parasolui/ui/theme-picker'
@@ -17,6 +19,7 @@
 	import { renderPage } from './markdown'
 	import { mountExamples } from './examples'
 	import { toaster } from './toaster'
+	import OnThisPage from './OnThisPage.svelte'
 	import { THEME } from './theme-options'
 
 	let { page: first }: { page: DocsPage } = $props()
@@ -30,6 +33,7 @@
 
 	const all = nav.sections.flatMap((s) => s.pages)
 	const at = $derived(all.findIndex((p) => p.id === page.id))
+	const section = $derived(nav.sections.find((s) => s.pages.some((p) => p.id === page.id)))
 	const prev = $derived(at > 0 ? all[at - 1] : null)
 	const next = $derived(at >= 0 && at < all.length - 1 ? all[at + 1] : null)
 
@@ -46,8 +50,16 @@
 	)
 
 	const phone = $derived(mounted && viewport.size === 'phone')
-	let mode = $state<'open' | 'rail' | 'hidden'>('open')
 	let drawerOpen = $state(false)
+	// Wide enough for the "On this page" column (app.css draws it from 72rem); narrower gets the kit's rail.
+	let wide = $state(true)
+	onMount(() => {
+		const query = matchMedia('(width >= 72rem)')
+		const read = () => (wide = query.matches)
+		read()
+		query.addEventListener('change', read)
+		return () => query.removeEventListener('change', read)
+	})
 	let themeOpen = $state(false)
 	let scroller = $state<HTMLElement | null>(null)
 	let article = $state<HTMLElement | null>(null)
@@ -98,85 +110,104 @@
 </svelte:head>
 
 {#snippet navList(after?: () => void)}
-	{#each nav.sections as section (section.title)}
-		<SidebarSection label={section.title}>
-			{#each section.pages as p (p.id)}
-				<SidebarItem label={p.title} href={p.href} active={p.id === page.id} onclick={after} />
-			{/each}
-		</SidebarSection>
-	{/each}
+	<nav class="docs-nav-list" aria-label="Docs">
+		{#each nav.sections as s (s.title)}
+			<p class="docs-nav-head">{s.title}</p>
+			<ul>
+				{#each s.pages as p (p.id)}
+					<!-- link-ok: the docs' own nav (virtual:docs), not outside values -->
+					<li><a href={p.href} aria-current={p.id === page.id ? 'page' : undefined} onclick={after}>{p.title}</a></li>
+				{/each}
+			</ul>
+		{/each}
+	</nav>
 {/snippet}
 
-{#snippet foot()}
-	<SidebarSection>
-		<SidebarItem icon="lucide:house" label="Home" href={site.homeUrl} />
-		{#if site.catalogUrl}<SidebarItem icon="lucide:layout-grid" label="Catalog" href={site.catalogUrl} />{/if}
-		<SidebarItem icon="lucide:github" label="GitHub" href={site.repoUrl} />
-		<ThemeMenu {theme} bind:open={themeOpen} side={phone ? 'top' : 'right'} align={phone ? 'start' : 'end'}>
-			{#snippet trigger(props)}<SidebarItem {...props} icon="lucide:palette" label="Theme" />{/snippet}
-		</ThemeMenu>
-	</SidebarSection>
+{#snippet siteLinks()}
+	<!-- link-ok: site.* are the docs' own addresses, from the build's config (virtual:docs) -->
+	<a class="docs-top-link" href={site.base} aria-current="true">Docs</a>
+	{#if site.catalogUrl}<a class="docs-top-link" href={site.catalogUrl}>Catalog</a>{/if}
+	<a class="docs-top-link" href={site.repoUrl}>GitHub</a>
 {/snippet}
 
 <DesktopShell fill="window">
-	{#snippet sidebar()}
-		{#if phone}
-			<SidebarDrawer bind:open={drawerOpen} title="Parasol UI">
-				{@render navList(() => (drawerOpen = false))}
-				{#snippet footer()}{@render foot()}{/snippet}
-			</SidebarDrawer>
-		{:else}
-			<Sidebar title="Parasol UI" bind:mode id="docs-nav">
-				{@render navList()}
-				{#snippet footer()}{@render foot()}{/snippet}
-			</Sidebar>
-		{/if}
-	{/snippet}
 	{#snippet overlay()}
 		<Toaster {toaster} />
 	{/snippet}
-	<main class="docs-main">
-		<PageHeader title={page.meta.title} onmenu={phone ? () => (drawerOpen = true) : undefined}>
-			{#snippet actions()}
-				{#if import.meta.env.DEV && page.file && !editing}
-					<BarButton icon="lucide:pencil" label="Edit" onclick={startEditing} data-testid="docs-edit" />
-				{/if}
-				{#if !editing}
-					<BarButton icon="lucide:copy" label="Copy page" short="Copy" onclick={copyPage} data-testid="docs-copy" />
-				{/if}
-			{/snippet}
-		</PageHeader>
-		{#if import.meta.env.DEV && editing && EditPage}
-			<EditPage
-				{page}
-				onclose={(saved) => {
-					page = saved
-					editing = false
-				}}
-			/>
-		{:else}
-			<div class="docs-frame">
-				<div class="docs-scroll" bind:this={scroller}>
-				<article class="docs-article max-w-3xl" bind:this={article} data-page={page.id}>
-					{#if page.meta.summary}<p class="docs-lead">{page.meta.summary}</p>{/if}
-					{#if page.meta.status !== 'ready'}<p class="docs-status" data-status={page.meta.status}>{page.meta.status === 'stub' ? 'Not written yet. Only the dev server shows this page.' : 'A draft. Only the dev server shows this page.'}</p>{/if}
-					{#if import.meta.env.DEV}
-						{#each page.errors as error (error.line)}<p class="docs-missing">Line {page.bodyLine + error.line - 1}: {error.message}</p>{/each}
-					{/if}
-					<div class="docs-body">{@html rendered.html}</div>
-					{#if prev || next}
-						<!-- link-ok: prev and next are pages from the docs' own nav (virtual:docs), not outside values -->
-						<nav class="docs-pager" aria-label="Previous and next page">
-							{#if prev}<a class="docs-pager-link" rel="prev" href={prev.href}><span>Previous</span>{prev.title}</a>{:else}<span></span>{/if}
-							{#if next}<a class="docs-pager-link docs-pager-next" rel="next" href={next.href}><span>Next</span>{next.title}</a>{/if}
-						</nav>
-					{/if}
-					</article>
-				</div>
-				{#if mounted && rendered.headings.length > 2}
-					<PageTableOfContents root={article} {scroller} side="right" label="On this page" />
-				{/if}
-			</div>
+	<div class="docs-scroll" bind:this={scroller}>
+		<header class="docs-top">
+			{#if phone}<BarButton icon="lucide:menu" label="Pages" labels="hide" onclick={() => (drawerOpen = true)} />{/if}
+			<!-- link-ok: the site's home, from the build's config (virtual:docs) -->
+			<a class="docs-brand" href={site.homeUrl}>
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 18 0Z" /><path d="M12 3v1M12 12v7a2 2 0 0 0 4 0" /><path d="M8 12a4 9 0 0 1 4-8 4 9 0 0 1 4 8" /></svg>
+				<span>Parasol UI</span>
+			</a>
+			<span class="docs-top-gap"></span>
+			{#if !phone}{@render siteLinks()}{/if}
+			<ThemeMenu {theme} bind:open={themeOpen} side="bottom" align="end">
+				{#snippet trigger(props)}<BarButton {...props} icon="lucide:palette" label="Theme" labels="hide" />{/snippet}
+			</ThemeMenu>
+		</header>
+		{#if phone}
+			<Sheet.Root bind:open={drawerOpen}>
+				<Sheet.Content side="left">
+					<Sheet.Header><Sheet.Title>Parasol UI docs</Sheet.Title></Sheet.Header>
+					<Sheet.Body>
+						<div class="docs-sheet-links">{@render siteLinks()}</div>
+						{@render navList(() => (drawerOpen = false))}
+					</Sheet.Body>
+				</Sheet.Content>
+			</Sheet.Root>
 		{/if}
-	</main>
+		<div class="docs-layout" data-phone={phone || undefined}>
+			{#if !phone}<aside class="docs-side">{@render navList()}</aside>{/if}
+			<main class="docs-main">
+				<div class="docs-head">
+					<!-- link-ok: the docs' own base, from the build's config -->
+					<nav class="docs-crumbs" aria-label="Breadcrumb">
+						<a href={site.base}>Docs</a>
+						{#if section}<span aria-hidden="true">/</span><span>{section.title}</span>{/if}
+					</nav>
+					{#if import.meta.env.DEV && page.file && !editing}
+						<BarButton icon="lucide:pencil" label="Edit" labels={phone ? 'hide' : undefined} onclick={startEditing} data-testid="docs-edit" />
+					{/if}
+					{#if !editing}
+						<BarButton icon="lucide:copy" label="Copy page" short="Copy" labels={phone ? 'hide' : undefined} onclick={copyPage} data-testid="docs-copy" />
+					{/if}
+				</div>
+				{#if import.meta.env.DEV && editing && EditPage}
+					<EditPage
+						{page}
+						onclose={(saved) => {
+							page = saved
+							editing = false
+						}}
+					/>
+				{:else}
+					<article class="docs-article" bind:this={article} data-page={page.id}>
+						<h1 class="docs-title" data-toc-skip>{page.meta.title}</h1>
+						{#if page.meta.summary}<p class="docs-lead">{page.meta.summary}</p>{/if}
+						{#if page.meta.status !== 'ready'}<p class="docs-status" data-status={page.meta.status}>{page.meta.status === 'stub' ? 'Not written yet. Only the dev server shows this page.' : 'A draft. Only the dev server shows this page.'}</p>{/if}
+						{#if import.meta.env.DEV}
+							{#each page.errors as error (error.line)}<p class="docs-missing">Line {page.bodyLine + error.line - 1}: {error.message}</p>{/each}
+						{/if}
+						<div class="docs-body">{@html rendered.html}</div>
+						{#if prev || next}
+							<!-- link-ok: prev and next are pages from the docs' own nav (virtual:docs), not outside values -->
+							<nav class="docs-pager" aria-label="Previous and next page">
+								{#if prev}<a class="docs-pager-link" rel="prev" href={prev.href}><span>Previous</span>{prev.title}</a>{:else}<span></span>{/if}
+								{#if next}<a class="docs-pager-link docs-pager-next" rel="next" href={next.href}><span>Next</span>{next.title}</a>{/if}
+							</nav>
+						{/if}
+					</article>
+				{/if}
+			</main>
+			<aside class="docs-toc">
+				{#if !editing}<OnThisPage headings={rendered.headings} {scroller} />{/if}
+			</aside>
+			{#if mounted && !editing && !phone && !wide && rendered.headings.length > 2}
+				<PageTableOfContents root={article} {scroller} side="right" label="On this page" />
+			{/if}
+		</div>
+	</div>
 </DesktopShell>
