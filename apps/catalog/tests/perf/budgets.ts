@@ -184,11 +184,11 @@ export const FIRST_LOAD: Record<string, FirstLoad> = {
 export const ENTRY_JS: Record<string, { first: number; settled: number }> = {
 	/**
 	 * ViewHost showing a table over a MemorySource. Raised from 235 and 524 for loading rows in parts
-	 * (the loader and the row window that lets rows arrive while the view shows): measured 242 and
-	 * 532.9, with about 1 KB of room.
+	 * (the loader and the row window that lets rows arrive while the view shows): measured 242.3
+	 * (236.1 when one file lands after the first frame) and 533, with about 1 KB of room.
 	 */
 	table: { first: 243, settled: 534 },
-	/** The same table with a row's page open (was 524 and 556.8; measured 532.9 and 545). */
+	/** The same table with a row's page open (was 524 and 556.8; measured 533 and 545.1). */
 	'table with a page': { first: 534, settled: 546 },
 	/** PageEditor alone, with a code block (so the highlighter and one grammar count). */
 	editor: { first: 285, settled: 330 },
