@@ -9,7 +9,7 @@
  * counts-known.json lists budgets we know are over, from the size `from` up, with a reason and a
  * task: one not on it fails, and so does a listed one that is now within budget.
  */
-import { expect, test, type CDPSession, type Page } from '@playwright/test'
+import { expect, test, type CDPSession, type Locator, type Page } from '@playwright/test'
 import { markKnown } from './known'
 import { BUDGETS } from './perf/budgets'
 import { COUNT_KEYS, installCounters, type Counts } from './perf/counters'
@@ -105,6 +105,9 @@ const scrollSteps = (page: Page) => async () => {
 	}
 }
 
+/** Rows the pointer passes over in `view-table-hover`. */
+const HOVERED_ROWS = 10
+
 /** Each budget's interaction: sets the fixture up, then returns the counted part. */
 const RUN: Record<string, (page: Page) => Promise<() => Promise<unknown>>> = {
 	'listpane-arrows': async (page) => (await focusFirst(page, 'listbox'), press(page, 'ArrowDown', 5)),
@@ -122,6 +125,26 @@ const RUN: Record<string, (page: Page) => Promise<() => Promise<unknown>>> = {
 	'view-list-edit': async (page) => (await markScroller(page), source(page, `s.write([{ row: 'p3', field: 's1', value: 7 }])`)),
 	'view-table-move': async (page) => (await markScroller(page), moveAndUndo(page)),
 	'view-list-move': async (page) => (await markScroller(page), moveAndUndo(page)),
+	'view-table-hover': async (page) => {
+		await markScroller(page)
+		const cells = page.locator('[data-cell][data-field="no"]')
+		const points: { x: number; y: number }[] = []
+		const center = async (cell: Locator) => {
+			const box = (await cell.boundingBox())!
+			return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+		}
+		for (let i = 0; i < HOVERED_ROWS; i++) points.push(await center(cells.nth(i)))
+		// A cell in another column hovered first, so the copy button's code is in and a button is up before counting.
+		const first = await center(page.locator('[data-cell][data-field="s0"]').first())
+		await page.mouse.move(first.x, first.y)
+		await settle(page)
+		return async () => {
+			for (const { x, y } of points) {
+				await page.mouse.move(x, y)
+				await settle(page)
+			}
+		}
+	},
 	'view-table-scroll': async (page) => (await markScroller(page), scrollSteps(page)),
 	'view-list-scroll': async (page) => (await markScroller(page), scrollSteps(page)),
 	'list-fade-scroll': async (page) => {

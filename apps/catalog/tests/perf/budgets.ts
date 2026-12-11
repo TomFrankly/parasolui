@@ -69,6 +69,12 @@ export const BUDGETS: Record<string, Budget> = {
 		fixture: 'kind=list',
 		max: { rects: 4, styles: 4, sizes: 4, attrReads: 30, attrWrites: 30, nodes: 16, text: 16, frames: 4, restyled: 60 },
 	},
+	'view-table-hover': {
+		entry: 'part:copybutton',
+		what: 'The pointer moved down a table view\'s No. column over ten rows: each cell it enters mounts a copy button and the one it left unmounts. The button\'s icon is drawn by ParasolIcon itself: through Iconify\'s component it would build about six more nodes and read one more attribute per button, over `built` and `attrReads`.',
+		fixture: 'kind=table',
+		max: { rects: 4, styles: 4, sizes: 4, attrReads: 52, attrWrites: 4, nodes: 310, built: 450, text: 4, frames: 4, restyled: 900 },
+	},
 	'view-table-scroll': {
 		entry: 'part:windowof',
 		what: 'A table view scrolled down four times by 600px (RowWindow, rule 86): each step draws the rows that came into the window. About 100 getAttribute reads a step, from the rows drawn (rows take their columns from a CSS variable and aria values are strings, so Svelte skips its setter lookup).',
