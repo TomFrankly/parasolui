@@ -325,20 +325,20 @@ describe('listFade options', () => {
 		expect(edgeFadeOptions({ fade: false, gap: 8 })).toEqual({ fade: false, gap: 8 })
 	})
 
-	/** A list of 300px rows in a 400px scroller: a row's neighbors don't fit with it, so only the edge clearance decides where it lands. */
-	function tall() {
+	/** A list of 20 rows 40px tall in a 400px scroller, room enough for the full lead on either side of a row. */
+	function rowsOf40() {
 		const el = document.createElement('div')
 		const rows: HTMLElement[] = []
-		for (let i = 0; i < 5; i++) {
+		for (let i = 0; i < 20; i++) {
 			const row = document.createElement('div')
 			row.setAttribute('role', 'option')
-			row.getBoundingClientRect = () => new DOMRect(0, i * 300 - el.scrollTop, 300, 300)
+			row.getBoundingClientRect = () => new DOMRect(0, i * 40 - el.scrollTop, 300, 40)
 			el.append(row)
 			rows.push(row)
 		}
 		let top = 0
 		Object.defineProperties(el, {
-			scrollHeight: { value: 1500 },
+			scrollHeight: { value: 800 },
 			clientHeight: { value: 400 },
 			offsetHeight: { value: 400 },
 			scrollTop: { get: () => top, set: (v: number) => (top = v) },
@@ -395,16 +395,16 @@ describe('listFade options', () => {
 		expect(listEdge(el)).toBe(LIST_FADE_PX)
 	})
 
-	// A row 600..900 moving down in a 400px list: it lands with the clearance under it.
+	// Row 12 (480..520) moving down in a 400px list: it lands with the clearance and a row under it.
 	for (const [what, options, scrollTop] of [
-		['the fade', undefined, 900 + LIST_FADE_PX - 400],
-		['the gap, with the fade off', { fade: false, gap: 6 }, 900 + 6 - 400],
-		['nothing, with the fade off and no gap', { fade: false }, 900 - 400],
+		['the fade', undefined, 520 + LIST_FADE_PX + 40 - 400],
+		['the gap, with the fade off', { fade: false, gap: 6 }, 520 + 6 + 40 - 400],
+		['nothing, with the fade off and no gap', { fade: false }, 520 + 40 - 400],
 	] as const) {
-		it(`revealRow keeps a picked row clear of ${what}`, () => {
-			const { el, rows } = tall()
+		it(`revealRow keeps a picked row a row clear of ${what}`, () => {
+			const { el, rows } = rowsOf40()
 			const stop = listFade(options)(el) as () => void
-			revealRow(el, rows[2])
+			revealRow(el, rows[12])
 			expect(el.scrollTop).toBe(scrollTop)
 			stop()
 			el.remove()
