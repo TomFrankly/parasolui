@@ -6,6 +6,8 @@
       - button "Search the docs for $effect"
       - button "Explain it like I’m new to this"
   - group:
+    - separator "Resize message field"
     - textbox "Message":
       - /placeholder: Ask about Svelte…
+    - button "Expand"
     - button "Send" [disabled]
