@@ -6,11 +6,11 @@
       - text: ""
       - list:
         - listitem:
-          - button "All mail 4 0 1 2 3 4 5 6 7 8 9 8 0 1 2 3 4 5 6 7 8 9"
+          - button "All mail 48"
         - listitem:
           - button "Sent"
         - listitem:
-          - button "Archive 3 0 1 2 3 4 5 6 7 8 9 1 0 1 2 3 4 5 6 7 8 9 2 0 1 2 3 4 5 6 7 8 9"
+          - button "Archive 312"
     - group "Labels":
       - text: ""
       - list:

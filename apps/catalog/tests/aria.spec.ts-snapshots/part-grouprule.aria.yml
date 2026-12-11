@@ -21,7 +21,7 @@
         - button "Owner"
       - columnheader "Add a property":
         - button "Add a property"
-    - button "Doing 2 0 1 2 3 4 5 6 7 8 9 items" [expanded]
+    - button "Doing 2 items" [expanded]
     - button "New row in Doing"
     - row "Move or open the menu for row 1 1 Draw the logo Open Doing Jun Sato":
       - rowheader "Move or open the menu for row 1 1":
@@ -76,9 +76,9 @@
         - button "Owner"
       - columnheader "Add a property":
         - button "Add a property"
-    - button "To do 0 0 1 2 3 4 5 6 7 8 9 items" [expanded]
+    - button "To do 0 items" [expanded]
     - button "New row in To do"
-    - button "Doing 2 0 1 2 3 4 5 6 7 8 9 items" [expanded]
+    - button "Doing 2 items" [expanded]
     - button "New row in Doing"
     - row "Move or open the menu for row 1 1 Draw the logo Open Doing Jun Sato":
       - rowheader "Move or open the menu for row 1 1":
@@ -98,9 +98,9 @@
         - button "Open"
       - gridcell "Doing"
       - gridcell "Jun Sato"
-    - button "Done 0 0 1 2 3 4 5 6 7 8 9 items" [expanded]
+    - button "Done 0 items" [expanded]
     - button "New row in Done"
-    - button "No Status 0 0 1 2 3 4 5 6 7 8 9 items" [expanded]
+    - button "No Status 0 items" [expanded]
     - button "New row in No Status"
     - row "New row":
       - gridcell "New row":
