@@ -82,6 +82,12 @@ pill.setAttribute('aria-hidden', 'true')
 tablist.prepend(pill)
 tablist.setAttribute('data-pill', '')
 const still = matchMedia('(prefers-reduced-motion: reduce)')
+/** A CSS time in ms: the kit's stylesheet writes "424ms" in development and ".424s" once minified. */
+function ms(time: string, fallback: number) {
+	const n = parseFloat(time)
+	if (!Number.isFinite(n)) return fallback
+	return /ms\s*$/.test(time) ? n : n * 1000
+}
 let pillOn: HTMLElement | undefined
 function slideTo(tab: HTMLElement, animate: boolean) {
 	const from = pillOn
@@ -104,7 +110,7 @@ function slideTo(tab: HTMLElement, animate: boolean) {
 	const radius = getComputedStyle(pill).borderRadius
 	const clip = (b: { x: number; w: number }) => `inset(0 ${right - b.x - b.w}px 0 ${b.x - left}px round ${radius})`
 	const run = pill.animate([{ clipPath: clip(was) }, { clipPath: clip(to) }], {
-		duration: (parseFloat(root.getPropertyValue('--parasol-spring-snappy-duration')) || 0.2) * 1000,
+		duration: ms(root.getPropertyValue('--parasol-spring-snappy-duration'), 200),
 		easing: root.getPropertyValue('--parasol-spring-snappy').trim() || 'ease-out',
 		fill: 'forwards',
 	})
@@ -232,7 +238,11 @@ function thumbsFor(shown: string) {
 	// A theme the page doesn't offer (a demo's own picker lists more) gets its scheme's pictures.
 	const offered = options.some((o) => o.dataset.theme === shown)
 	const theme = offered ? shown : document.documentElement.classList.contains('dark-mode') ? 'dark' : 'light'
-	for (const card of cards) thumb(card.querySelector('picture')!, card.dataset.demo!, theme)
+	for (const card of cards) {
+		// A new demo's card has no thumbnails until scripts/stills.mjs takes them.
+		const picture = card.querySelector('picture')
+		if (picture) thumb(picture, card.dataset.demo!, theme)
+	}
 }
 
 let started: Promise<void> | undefined
@@ -260,6 +270,11 @@ function start() {
 		nameTips(hero.parentElement!.querySelector('.lp-chrome')!, [...tabs, full])
 		const copy = document.querySelector<HTMLElement>('.lp-npm')
 		if (copy) nameTips(copy, [copy.querySelector('button')!])
+		// The dev server's menu (markup mode and the like). `import.meta.env.DEV` is false in a build, which drops it whole.
+		if (import.meta.env.DEV) {
+			const { default: DevMenu } = await import('./page/DevMenu.svelte')
+			mount(DevMenu, { target: document.body })
+		}
 		// The live sections further down, each as it nears the window.
 		const { mountSections } = await import('./sections/mount')
 		mountSections()

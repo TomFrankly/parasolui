@@ -100,7 +100,7 @@ body {
 	white-space: nowrap;
 }
 
-/* Clear at the top, glass once scrolled: a scroll-driven animation, so no script and no size change. Kit popovers (z-50) stay above. */
+/* The blur is always on (at the top it has only the page's background under it); scrolling only fades in the line. Kit popovers (z-50) stay above. */
 .lp-top {
 	position: sticky;
 	top: 0;
@@ -113,9 +113,6 @@ body {
 @keyframes lp-glass {
 	from {
 		border-bottom-color: transparent;
-		background-color: transparent;
-		-webkit-backdrop-filter: none;
-		backdrop-filter: none;
 	}
 }
 @supports (animation-timeline: scroll()) {
@@ -128,8 +125,8 @@ body {
 .lp-nav {
 	display: flex;
 	align-items: center;
-	gap: 28px;
-	height: 64px;
+	gap: 24px;
+	height: 48px;
 	padding: 0 var(--lp-gut);
 	font-size: 15px;
 	line-height: 20px;
@@ -154,35 +151,31 @@ body {
 .lp-foot a:hover {
 	color: var(--lp-ink);
 }
-/* The GitHub mark: an icon link as big as a small button. */
+/*
+ * The theme button and the GitHub mark: icons as big as a small button. Their margins take back
+ * the room around each glyph, so the glyphs sit as far from their neighbors as the links' words do.
+ */
 .lp-icon {
 	display: flex;
 	align-items: center;
 	justify-content: center;
 	width: 34px;
 	height: 34px;
-	margin: 0 -7px 0 -14px;
+	margin: 0 -7px;
 	border-radius: calc(8px + var(--lp-round));
 	color: var(--lp-ink) !important;
 }
-/* The theme button sits just left of the GitHub mark (main.ts swaps in the kit's copy, so no sibling selectors); the pair keeps the mark's outer edge. */
+/* main.ts swaps in the kit's copy of the theme button, with the same classes. */
 .lp-theme-btn {
-	margin-right: 0;
 	padding: 0;
 	border: 0;
 	background: none;
 	font: inherit;
 	cursor: pointer;
 }
-.lp-gh {
-	margin-left: 0;
-}
 @media (scripting: none) {
 	.lp-theme-btn {
 		display: none;
-	}
-	.lp-gh {
-		margin-left: -14px;
 	}
 }
 .lp-icon:hover {
@@ -512,12 +505,14 @@ body {
 	}
 }
 /*
- * The demo switcher under the frame: a card per demo, its picture over its name and what it shows.
- * Sizes are fixed or set by the static text, so nothing moves when the script makes them live.
+ * The demo switcher under the frame: a card per demo, its picture over its name and what it shows,
+ * all in one row however many there are. Sizes are fixed or set by the static text, so nothing
+ * moves when the script makes them live.
  */
 .lp-demos {
 	display: grid;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
+	grid-auto-columns: minmax(0, 1fr);
+	grid-auto-flow: column;
 	gap: 16px;
 	margin-top: 20px;
 }
@@ -1176,6 +1171,10 @@ body {
 	margin-right: auto;
 }
 
+/*
+ * Narrower, the cards scroll sideways in a row, the next one peeking in. Four make two rows of two
+ * instead until the window is a phone's.
+ */
 @media (max-width: 1080px) {
 	.lp-demos {
 		display: flex;
@@ -1189,6 +1188,16 @@ body {
 	.lp-demo {
 		flex: 0 0 300px;
 		scroll-snap-align: start;
+	}
+}
+@media (max-width: 1080px) and (min-width: 721px) {
+	.lp-demos:has(> :nth-child(4)) {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-auto-flow: row;
+		overflow: visible;
+		margin: 16px 0 0;
+		padding: 0;
 	}
 }
 @media (max-width: 960px) {
@@ -1249,22 +1258,19 @@ body {
 	}
 	.lp-nav {
 		gap: 16px;
-		height: 56px;
+		height: 48px;
 	}
 	.lp-navlink {
 		display: none;
 	}
-	/* A finger's size for the header's two icons, their glyphs where they were. */
+	/* A finger's size for the header's two icons: their boxes touch, their glyphs 24px apart, the mark's at the gutter. */
 	.lp-icon {
 		width: 44px;
 		height: 44px;
-	}
-	.lp-theme-btn {
-		margin-left: -19px;
+		margin: 0 -8px;
 	}
 	.lp-gh {
 		margin-right: -12px;
-		margin-left: -10px;
 	}
 	.lp-copy {
 		width: 42px;

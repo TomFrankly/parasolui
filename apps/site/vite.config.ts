@@ -2,11 +2,13 @@ import { defineConfig, type Plugin } from 'vite'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import tailwindcss from '@tailwindcss/vite'
 import { parasol } from '@parasolui/ui/vite'
+import { markup } from '@parasolui/markup/vite'
 import { dark, light, theme as native } from '@parasolui/tokens/native'
 import { themeInfo, themes as kitThemes, type Theme } from '@parasolui/tokens/themes'
 import { GROUPS } from './src/page/themes'
+import { PAGE_DEMOS } from './src/page/demos'
 import { fileURLToPath } from 'node:url'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { published, site } from './site.config.mjs'
 
 /**
@@ -36,9 +38,27 @@ const option = (t: Theme, i: number) => {
 }
 let n = 0
 const themeList = GROUPS.map((g) => `<ul role="group" aria-labelledby="themes-${g.id}"><li role="presentation" class="lp-theme-h" id="themes-${g.id}">${g.label}</li>${g.themes.map((t) => option(t, n++)).join('')}</ul>`).join('')
+/**
+ * The demos' tabs, cards and footer links, from src/page/demos.ts: those ready, whose folder has an App.svelte,
+ * the first one chosen. A card whose thumbnails aren't taken yet (scripts/stills.mjs) shows an empty frame.
+ */
+const demos = PAGE_DEMOS.filter((d) => !d.soon && existsSync(new URL(`./src/demos/${d.id}/App.svelte`, import.meta.url)))
+const has = (file: string) => existsSync(new URL(`./public/hero/${file}`, import.meta.url))
+const demoTabs = demos
+	.map((d, i) => `<button type="button" class="lp-tab parasol-focus-inset" role="tab" id="tab-${d.id}" data-demo="${d.id}" aria-selected="${i === 0}" aria-controls="hero" aria-label="${d.name}"${i ? ' tabindex="-1"' : ''}><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true">${d.icon}</svg><span>${d.name}</span></button>`)
+	.join('')
+const thumb = (id: string) => {
+	const at = (t: string, x: string) => `./hero/thumb-${id}-${t}${x}.webp`
+	if (!has(`thumb-${id}-light.webp`)) return '<span class="lp-thumb"></span>'
+	return `<picture class="lp-thumb"><source media="(prefers-color-scheme: dark)" srcset="${at('dark', '')} 1x, ${at('dark', '@2x')} 2x" width="384" height="240" type="image/webp" /><img src="${at('light', '')}" srcset="${at('light', '')} 1x, ${at('light', '@2x')} 2x" width="384" height="240" alt="" loading="lazy" decoding="async" /></picture>`
+}
+const demoCards = demos
+	.map((d, i) => `<button type="button" class="lp-demo" data-demo="${d.id}" aria-pressed="${i === 0}">${thumb(d.id)}<span class="lp-demo-name">${d.name}</span><span class="lp-demo-line">${d.line}</span></button>`)
+	.join('')
+const demoLinks = demos.map((d) => `<li><a href="${site.FULL_DEMO_URL}?demo=${d.id}">${d.name}</a></li>`).join('')
 /** The kit's version, for the footer. */
 const kit = JSON.parse(readFileSync(new URL('../../packages/ui/package.json', import.meta.url), 'utf8')) as { version: string }
-const fills: Record<string, string> = { ...site, THEME_COLORS: themes + stills, THEME_LIST: themeList, VERSION: kit.version }
+const fills: Record<string, string> = { ...site, THEME_COLORS: themes + stills, THEME_LIST: themeList, DEMO_TABS: demoTabs, DEMO_CARDS: demoCards, DEMO_LINKS: demoLinks, FIRST_DEMO: demos[0].id, VERSION: kit.version }
 /** `<!-- if:published -->…<!-- end:published -->` (and `unpublished`) in the HTML: kept or left out by site.config.mjs's `published`. */
 const gate = (html: string) =>
 	html.replace(/[ \t]*<!-- if:(published|unpublished)\b[^>]*-->\n?([\s\S]*?)[ \t]*<!-- end:\1 -->\n?/g, (_, when: string, body: string) => ((when === 'published') === published ? body : ''))
@@ -52,7 +72,8 @@ const siteLinks = (): Plugin => ({
 // The pages by full path, so a build started from another folder (the first-load test's) finds them.
 export default defineConfig({
 	base: './',
-	plugins: [svelte(), tailwindcss(), parasol(), siteLinks()],
+	// markup(): the dev server's source search and source tags for markup mode (DevMenu.svelte); a build carries none of it.
+	plugins: [svelte(), tailwindcss(), parasol(), markup({ paths: ['apps/site'] }), siteLinks()],
 	server: { port: Number(process.env.PORT) || 5880, strictPort: true },
 	build: { target: 'esnext', modulePreload: { polyfill: false }, rollupOptions: { input: ['index.html', 'demos.html'].map((page) => fileURLToPath(new URL(page, import.meta.url))) } },
 })

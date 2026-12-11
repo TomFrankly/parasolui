@@ -14,7 +14,7 @@
  * Budgets: SITE_LOAD and SITE_SCROLL in perf/budgets.ts. SITE_LOAD_RUNS sets the measured runs (median; default 3).
  */
 import { expect, test, type Browser } from '@playwright/test'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { SITE_LOAD, SITE_SCROLL, type SiteLoad } from './perf/budgets'
 import { REPO, SLOW, WINDOWS, buildApp, fetched, kb, median, ms, removeBuild, report, resources, serve, settler, throttle, vitals, type Vitals } from './perf/first-load'
@@ -225,6 +225,40 @@ test.describe('the landing page’s first load', () => {
 				await page.keyboard.press('Home')
 				await expect(options.first(), 'Home picked the first').toHaveAttribute('aria-selected', 'true')
 				expect(await list.locator('[tabindex="0"]').count(), 'one tab stop').toBe(1)
+				// Whichever way a demo is picked, and after a theme change or a resize, its tab is the chosen one, the
+				// tab's fill (the sliding pill) ends up on it, and the app shows that demo.
+				const picked = async (id: string, how: string) => {
+					await expect(page.locator(`.lp-tab[data-demo="${id}"]`), `${how}: its tab is chosen`).toHaveAttribute('aria-selected', 'true')
+					await expect(page.locator(`#hero-app [data-demo]`), `${how}: the app shows it`).toHaveAttribute('data-demo', id, { timeout: 15_000 })
+					await expect
+						.poll(
+							() =>
+								page.evaluate((id) => {
+									const pill = document.querySelector('.lp-tab-pill')!
+									const r = pill.getBoundingClientRect()
+									const t = document.querySelector(`.lp-tab[data-demo="${id}"]`)!.getBoundingClientRect()
+									return !pill.getAnimations().length && r.left >= t.left - 1 && r.right <= t.right + 1 && r.width >= t.width - 1
+								}, id),
+							{ message: `${how}: the pill sits on ${id}'s tab`, timeout: 3000 },
+						)
+						.toBe(true)
+				}
+				const ids = await page.locator('.lp-tab').evaluateAll((all) => all.map((t) => (t as HTMLElement).dataset.demo!))
+				for (const order of [ids, [...ids].reverse(), [ids[1], ids[0], ids.at(-1)!, ids[1]]])
+					for (const id of order) {
+						await page.locator(`.lp-tab[data-demo="${id}"]`).click()
+						await picked(id, `tab ${id}`)
+					}
+				for (const id of [...ids].reverse()) {
+					await page.locator(`.lp-demo[data-demo="${id}"]`).click()
+					await picked(id, `card ${id}`)
+				}
+				const was = page.viewportSize()!
+				await page.setViewportSize({ width: 560, height: was.height })
+				await page.locator(`.lp-tab[data-demo="${ids[1]}"]`).click()
+				await picked(ids[1], 'a narrow window')
+				await page.setViewportSize(was)
+				await picked(ids[1], 'after the window grew again')
 				const after = await page.evaluate(() => (window as any).__load.shift)
 				rows.push(['theme picker (first click)', kb(picker.bytes), `${picker.files} files, ${kb(picker.raw)} unpacked`])
 				report(`Landing page's Theme button, ${size}`, ['Part', 'JS and CSS it adds (brotli)', 'Detail'], [rows.at(-1)!])
@@ -269,5 +303,15 @@ test.describe('the landing page’s first load', () => {
 		// The page's own colors follow the system's theme too, so a dark still never sits on a light page.
 		expect([backgrounds.light.size, backgrounds.dark.size], 'one background per theme, whatever the window').toEqual([1, 1])
 		expect([...backgrounds.dark][0], 'the dark page’s background').not.toBe([...backgrounds.light][0])
+	})
+
+	test('the build carries none of the dev server’s menu or markup mode', () => {
+		const files = readdirSync(dist, { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && /\.(html|js|css)$/.test(f.name))
+		const found = files.flatMap((f) => {
+			const text = readFileSync(join(f.parentPath, f.name), 'utf8')
+			return ['lp-dev', 'Dev menu', 'data-markup-ui', '__markup/find', 'data-parasol-src'].filter((s) => text.includes(s)).map((s) => `${f.name}: ${s}`)
+		})
+		expect(files.length, 'the build has files to look in').toBeGreaterThan(10)
+		expect(found, 'dev-only code in the build').toEqual([])
 	})
 })
