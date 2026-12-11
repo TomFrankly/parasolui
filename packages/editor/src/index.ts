@@ -14,6 +14,7 @@
 export { default as PageEditor } from './ui/PageEditor.svelte'
 export { default as PagePreview } from './ui/PagePreview.svelte'
 export { previewFragment, firstImage, hasContent, setPreviewExtensions } from './ui/preview'
+export { drawGaps } from './core/gaps'
 export { createEditor, loadDoc, reloadDoc, editorPlugins, pageEditorExtensions, type EditorOptions } from './presets/page-editor'
 export { schema, emptyDoc, isEmptyDoc, docFrom, readPage, pageExtensions, pageExtensionsWith, pageSchemaWith, type PageExtras } from './presets/page'
 export { readDoc, readNode, isNode, docJSON, type ReadResult } from './model/read'
