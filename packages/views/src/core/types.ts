@@ -91,6 +91,18 @@ const text = (v: Value) => (v === null ? '' : Array.isArray(v) ? v.join(', ') : 
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
 
 /** Empty values sort last whichever way. */
+/**
+ * Values that read as numbers (`x`, `y`: NaN where one doesn't) in order, before those that don't
+ * (text in a number property), which go by their text: one order for any mix, so a sort comes out
+ * the same whichever way its rows came (all at once, or in parts merged into those sorted).
+ */
+function numbersFirst(x: number, y: number, a: Value, b: Value): number {
+	const nx = Number.isNaN(x)
+	const ny = Number.isNaN(y)
+	if (nx !== ny) return nx ? 1 : -1
+	if (nx) return String(a).localeCompare(String(b))
+	return x < y ? -1 : x > y ? 1 : 0
+}
 function byEmptyLast(a: Value, b: Value, cmp: () => number) {
 	const ea = isEmpty(a)
 	const eb = isEmpty(b)
@@ -366,7 +378,7 @@ export const TYPES: Record<FieldType, TypeDef> = {
 			const n = Number(s)
 			return { value: Number.isFinite(n) ? n : undefined }
 		},
-		compare: (a, b) => byEmptyLast(a, b, () => num(a) - num(b)),
+		compare: (a, b) => byEmptyLast(a, b, () => numbersFirst(num(a), num(b), a, b)),
 		ops: numberOps,
 		groups: (v) => (typeof v === 'number' ? [{ key: String(v), label: v.toLocaleString() }] : []),
 		intoGroup: (_v, _from, to) => (to === NO_GROUP ? null : Number(to)),
@@ -379,7 +391,7 @@ export const TYPES: Record<FieldType, TypeDef> = {
 		// A day shows as one ("Nov 12, 2026"); a timestamp with its local time ("Nov 12, 2026, 3:45 PM").
 		format: (v, f) => (typeof v !== 'string' ? '' : dateText(v, f)),
 		parse: (t) => (t.trim() ? { value: parseDate(t) } : { value: null }),
-		compare: (a, b) => byEmptyLast(a, b, () => timeOf(a) - timeOf(b) || String(a).localeCompare(String(b))),
+		compare: (a, b) => byEmptyLast(a, b, () => numbersFirst(timeOf(a), timeOf(b), a, b) || String(a).localeCompare(String(b))),
 		ops: dateOps,
 		// Dates group by month (a timestamp by the local day it falls on).
 		groups: (v) => {
