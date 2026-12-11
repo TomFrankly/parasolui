@@ -7,11 +7,10 @@
  * Every color is the page's (--lp-*) or the kit's theme variables (hues, primary), so each look
  * follows all 35 themes. None changes the hero's height; the demo-card looks that change the
  * cards' height say so in the panel. Tactility and raised edges are the kit's own stylesheets and
- * attributes (raised-edges.css already comes with kit.css; tact.css isn't in the package's exports,
- * so it's read from the repo); the blocks below map their slots onto the page's own buttons and
+ * attributes (raised-edges.css already comes with kit.css; tact.css is imported here); the blocks below map their slots onto the page's own buttons and
  * surfaces.
  */
-@import '../../../../packages/ui/styles/tact.css';
+@import '@parasolui/ui/styles/tact.css';
 
 /* The page as one stacking context, so the layers below can sit behind its content. */
 .lp {
