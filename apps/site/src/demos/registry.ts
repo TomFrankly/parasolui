@@ -15,4 +15,4 @@ const demo = (id: string, name: string, icon: string): Demo => ({
 	load: async () => (await apps[`./${id}/App.svelte`]()).default,
 })
 
-export const DEMOS: Demo[] = [demo('data', 'Database', 'table'), demo('notes', 'Notes', 'notebook-pen'), demo('helpdesk', 'Help desk', 'inbox')].filter((d) => `./${d.id}/App.svelte` in apps)
+export const DEMOS: Demo[] = [demo('data', 'Database', 'table'), demo('notes', 'Notes', 'notebook-pen'), demo('helpdesk', 'Help desk', 'inbox'), demo('chat', 'Chat', 'message-square')].filter((d) => `./${d.id}/App.svelte` in apps)
