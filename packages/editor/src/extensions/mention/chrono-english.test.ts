@@ -9,12 +9,13 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { build, type Rollup } from 'vite'
-import { loadDateParser, parseTypedDate } from './dates'
-import { loadNaturalDates, typedDate } from '../../../../editor/src/extensions/mention/core'
+import type { Chrono, ParsedComponents } from 'chrono-node'
+import { loadDateParser, parseTypedDate } from '@parasolui/ui/date-picker'
+import { loadNaturalDates, typedDate } from './core'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const DATES = join(here, 'dates.ts')
-const MENTION = resolve(here, '../../../../editor/src/extensions/mention/core.ts')
+const DATES = resolve(here, '../../../../ui/src/components/date-picker/dates.ts')
+const MENTION = join(here, 'core.ts')
 const ENTRY = '\0chrono-readers'
 
 /** Builds `entry` (a module's source) with Vite into `outDir`, bundling only it, the two readers and chrono-node; the module ids of every chunk come back. */
@@ -38,7 +39,8 @@ async function buildEntry(entry: string, outDir: string): Promise<string[]> {
 	return result.output.flatMap((o) => (o.type === 'chunk' ? o.moduleIds : []))
 }
 
-const languagesIn = (ids: string[]) => [...new Set(ids.flatMap((id) => /chrono-node\/dist\/esm\/locales\/([^/]+)\//.exec(id)?.[1] ?? []))].sort()
+const LOCALE = /chrono-node\/dist\/esm\/locales\/([^/]+)\//
+const languagesIn = (ids: string[]) => [...new Set(ids.flatMap((id): string[] => LOCALE.exec(id)?.slice(1) ?? []))].sort()
 
 // Phrases for both readers: relative days, weekdays, next and last, month names, numbers in both
 // orders, times, ranges, time zones, nonsense and empty.
@@ -60,11 +62,9 @@ const PHRASES = [
 // A Wednesday morning and a Sunday evening at a year's end, so "next", "last" and the year roll over.
 const REFS = [new Date(2026, 11, 9, 10, 30), new Date(2026, 11, 27, 21, 15)]
 
-type Component = { date(): Date; isCertain(c: string): boolean; get(c: string): number | null } | null | undefined
-type Reader = { parse(text: string, ref: Date, option: { forwardDate: boolean }): { index: number; text: string; start: Component; end: Component }[] }
-type Readers = { casual: Reader; enCasual: Reader; GB: Reader }
+type Readers = { casual: Chrono; enCasual: Chrono; GB: Chrono }
 
-const point = (c: Component) => c && { date: c.date().toISOString(), hour: c.isCertain('hour'), day: c.isCertain('day'), month: c.isCertain('month'), year: c.isCertain('year'), zone: c.get('timezoneOffset') ?? null }
+const point = (c: ParsedComponents | undefined) => c && { date: c.date().toISOString(), hour: c.isCertain('hour'), day: c.isCertain('day'), month: c.isCertain('month'), year: c.isCertain('year'), zone: c.get('timezoneOffset') ?? null }
 
 /** Every result of every reader, both ways of `forwardDate`, each phrase and reference date. */
 function readAll(readers: Readers) {
@@ -76,7 +76,7 @@ function readAll(readers: Readers) {
 	return out
 }
 
-type Built = { dates: { loadDateParser(): Promise<void>; parseTypedDate: typeof parseTypedDate }; mention: { loadNaturalDates(): Promise<void>; typedDate: typeof typedDate }; english(): Promise<{ casual: Reader; GB: Reader }> }
+type Built = { dates: { loadDateParser(): Promise<void>; parseTypedDate: typeof parseTypedDate }; mention: { loadNaturalDates(): Promise<void>; typedDate: typeof typedDate }; english(): Promise<{ casual: Chrono; GB: Chrono }> }
 
 /** What the two call sites give back, for every phrase and reference date: the day picker's three formats and the mention. */
 function callSites(read: Pick<Built['dates'], 'parseTypedDate'> & Pick<Built['mention'], 'typedDate'>) {
