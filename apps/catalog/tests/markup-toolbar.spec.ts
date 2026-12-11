@@ -64,6 +64,11 @@ test('Copy Prompt keeps its label where it fits, and the bar stays one line', as
 	await expect(label).toBeHidden()
 	await expect(bar.getByRole('button', { name: 'Copy Prompt' })).toBeVisible()
 	await one()
-	const r = (await bar.boundingBox())!
-	expect(r.x + r.width).toBeLessThanOrEqual(360)
+	// The bar moves back into the window on the frame after the resize.
+	await expect
+		.poll(async () => {
+			const r = (await bar.boundingBox())!
+			return r.x + r.width
+		})
+		.toBeLessThanOrEqual(360)
 })

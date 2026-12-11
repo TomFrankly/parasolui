@@ -51,24 +51,86 @@ function* nodes(value: unknown): Generator<Node> {
 	for (const key of Object.keys(node)) if (key !== 'parent' && key !== 'metadata') yield* nodes(node[key])
 }
 
-const DISPATCHER = /\bimport\s*\{[^}]*\bcreateEventDispatcher\b[^}]*\}\s*from\s*['"]svelte['"]/g
+const DISPATCHER = 'createEventDispatcher'
+const isDispatcher = (name: ts.Node | undefined) => !!name && (ts.isIdentifier(name) || ts.isStringLiteralLike(name)) && name.text === DISPATCHER
 
-/** Svelte 4 syntax (`export let`, `$:`, `on:event`, `<slot>`, `createEventDispatcher`) and a `<script>` that isn't TypeScript. */
+/** Where a script reaches `createEventDispatcher` from 'svelte': a named import or re-export (renamed or not), or a namespace import's property. Offsets count from `at`. */
+function dispatcherUses(code: string, at: number): number[] {
+	// Every form names it in full, so a script without the name needs no syntax tree.
+	if (!code.includes(DISPATCHER)) return []
+	const source = ts.createSourceFile('script.ts', code, ts.ScriptTarget.Latest, true)
+	const namespaces = new Set<string>()
+	const out: number[] = []
+	for (const statement of source.statements) {
+		const from = (ts.isImportDeclaration(statement) || ts.isExportDeclaration(statement)) && statement.moduleSpecifier
+		if (!from || !ts.isStringLiteral(from) || from.text !== 'svelte') continue
+		const bindings = ts.isImportDeclaration(statement) ? statement.importClause?.namedBindings : statement.exportClause
+		if (!bindings) continue
+		if (ts.isNamespaceImport(bindings)) namespaces.add(bindings.name.text)
+		else if (ts.isNamedImports(bindings) || ts.isNamedExports(bindings))
+			for (const el of bindings.elements) if (isDispatcher(el.propertyName ?? el.name)) out.push(el.getStart(source))
+	}
+	const onNamespace = (node: ts.Expression | undefined) => !!node && ts.isIdentifier(node) && namespaces.has(node.text)
+	const visit = (node: ts.Node): void => {
+		if (ts.isPropertyAccessExpression(node) && onNamespace(node.expression) && isDispatcher(node.name)) out.push(node.getStart(source))
+		if (ts.isElementAccessExpression(node) && onNamespace(node.expression) && isDispatcher(node.argumentExpression)) out.push(node.getStart(source))
+		if (ts.isVariableDeclaration(node) && ts.isObjectBindingPattern(node.name) && onNamespace(node.initializer))
+			for (const el of node.name.elements) if (isDispatcher(el.propertyName ?? el.name)) out.push(el.getStart(source))
+		ts.forEachChild(node, visit)
+	}
+	if (namespaces.size) visit(source)
+	return out.map((offset) => at + offset)
+}
+
+/** The template's Svelte 4 nodes, each with what replaces it. */
+const TEMPLATE: Record<string, (node: Node) => string | null> = {
+	OnDirective: (node) => `on:${node.name}: use an on${node.name} attribute`,
+	SlotElement: () => '<slot>: take a snippet prop and {@render} it',
+	LetDirective: (node) => `let:${node.name}: take the value as a snippet parameter`,
+	SvelteFragment: () => '<svelte:fragment>: write a {#snippet} block',
+	SvelteComponent: () => '<svelte:component>: render the component variable as a tag',
+}
+/** Tags whose children fill its slots. Elsewhere `slot` is an ordinary attribute or prop. */
+const SLOTTED = new Set(['Component', 'SvelteComponent', 'SvelteSelf'])
+
+/** A `slot="…"` on a direct child of a component: the child fills one of the component's named slots. */
+function* slotAttributes(fragment: unknown): Generator<Node> {
+	for (const parent of nodes(fragment)) {
+		if (!parent.type || !SLOTTED.has(parent.type)) continue
+		for (const child of (parent.fragment as { nodes: Node[] }).nodes)
+			for (const attribute of (child.attributes as Node[] | undefined) ?? []) if (attribute.type === 'Attribute' && attribute.name === 'slot') yield attribute
+	}
+}
+/** The props objects runes replaced. */
+const LEGACY_PROPS: Record<string, string> = {
+	$$props: '$$props: read props with $props()',
+	$$restProps: '$$restProps: take the rest with let { ...rest } = $props()',
+}
+
+/** Svelte 4 syntax (`export let`, `$:`, `$$props`, `$$restProps`, `on:`, `let:`, `<slot>`, `slot="…"`, `<svelte:fragment>`, `<svelte:component>`, `createEventDispatcher`) and a `<script>` that isn't TypeScript. */
 function svelteProblems(rel: string, text: string): Finding[] {
 	const out: Finding[] = []
-	for (const m of text.matchAll(DISPATCHER)) out.push({ line: lineAt(text, m.index), what: 'createEventDispatcher: pass a callback prop' })
-	if (!rel.endsWith('.svelte')) return out
+	const dispatcher = (offset: number) => out.push({ line: lineAt(text, offset), what: 'createEventDispatcher: pass a callback prop' })
+	if (!rel.endsWith('.svelte')) {
+		dispatcherUses(text, 0).forEach(dispatcher)
+		return out
+	}
 	const ast = parseOnce(rel, text)
 	for (const script of [ast.instance, ast.module]) {
 		if (!script) continue
 		const lang = script.attributes.find((a) => a.name === 'lang')
 		const value = lang && Array.isArray(lang.value) && lang.value[0]?.type === 'Text' ? lang.value[0].data : null
 		if (value !== 'ts') out.push({ line: lineAt(text, script.start), what: '<script> without lang="ts"' })
+		const { start, end } = script.content as unknown as { start: number; end: number }
+		dispatcherUses(text.slice(start, end), start).forEach(dispatcher)
 	}
 	for (const node of nodes(ast.fragment)) {
-		if (node.type === 'OnDirective') out.push({ line: lineAt(text, node.start), what: `on:${node.name}: use an on${node.name} attribute` })
-		if (node.type === 'SlotElement') out.push({ line: lineAt(text, node.start), what: '<slot>: take a snippet prop and {@render} it' })
+		const what = node.type ? TEMPLATE[node.type]?.(node) : null
+		if (what) out.push({ line: lineAt(text, node.start), what })
 	}
+	for (const node of slotAttributes(ast.fragment)) out.push({ line: lineAt(text, node.start), what: 'slot="…": pass a snippet prop' })
+	for (const node of nodes([ast.fragment, ast.instance?.content, ast.module?.content]))
+		if (node.type === 'Identifier' && node.name && Object.hasOwn(LEGACY_PROPS, node.name)) out.push({ line: lineAt(text, node.start), what: LEGACY_PROPS[node.name] })
 	for (const node of nodes(ast.instance?.content)) {
 		const declaration = node.declaration as Node | null | undefined
 		if (node.type === 'ExportNamedDeclaration' && declaration?.type === 'VariableDeclaration' && declaration.kind === 'let') out.push({ line: lineAt(text, node.start), what: 'export let: read props with $props()' })
@@ -205,7 +267,50 @@ describe('Svelte 5 syntax, in TypeScript', () => {
 		expect(svelteProblems('src/a.ts', `import { createEventDispatcher, tick } from 'svelte'`)).toHaveLength(1)
 	})
 
-	it('passes runes, event attributes, snippets, and the words in text or strings', () => {
+	it('finds $$props, $$restProps, let:, slot="…", <svelte:fragment> and <svelte:component>', () => {
+		const svelte = `<script lang="ts">
+	const all = $$props
+	const { a, ...rest } = $$restProps
+</script>
+<List items={all.items} let:item>
+	<p slot="header">Head</p>
+	<svelte:fragment slot="footer">{item}</svelte:fragment>
+</List>
+<svelte:component this={a} {...$$restProps} />`
+		expect(svelteProblems('src/A.svelte', svelte).map((f) => `${f.line} ${f.what.split(':')[0]}`)).toEqual([
+			'2 $$props',
+			'3 $$restProps',
+			'5 let',
+			'6 slot="…"',
+			'7 <svelte',
+			'7 slot="…"',
+			'9 <svelte',
+			'9 $$restProps',
+		])
+	})
+
+	it('finds createEventDispatcher renamed, re-exported or through a namespace import', () => {
+		const svelte = `<script lang="ts">
+	import * as svelte from 'svelte'
+	const dispatch = svelte.createEventDispatcher()
+	const other = svelte['createEventDispatcher']
+	const { createEventDispatcher: make } = svelte
+</script>`
+		expect(svelteProblems('src/A.svelte', svelte).map((f) => f.line)).toEqual([3, 4, 5])
+		expect(svelteProblems('src/a.ts', `import { createEventDispatcher as make } from 'svelte'`)).toHaveLength(1)
+		expect(svelteProblems('src/a.ts', `export { createEventDispatcher } from 'svelte'`)).toHaveLength(1)
+	})
+
+	it('passes createEventDispatcher in a string, a comment or another module', () => {
+		const code = `import { tick } from 'svelte'
+import { createEventDispatcher } from './events'
+// import { createEventDispatcher } from 'svelte'
+const note = "import { createEventDispatcher } from 'svelte'"`
+		expect(svelteProblems('src/a.ts', code)).toEqual([])
+		expect(svelteProblems('src/A.svelte', `<script lang="ts">\n${code}\n</script>`)).toEqual([])
+	})
+
+	it('passes runes, event attributes, snippets, a slot prop outside a component, and the words in text or strings', () => {
 		const svelte = `<script lang="ts">
 	import type { Snippet } from 'svelte'
 	let { count = 0, children }: { count?: number; children?: Snippet } = $props()
@@ -217,6 +322,7 @@ describe('Svelte 5 syntax, in TypeScript', () => {
 </script>
 <button onclick={() => count++}>{double}</button>
 <p>Write on:click as onclick.</p>
+<ul><Row slot={double} /></ul>
 {@render children?.()}`
 		expect(svelteProblems('src/A.svelte', svelte)).toEqual([])
 	})
@@ -227,7 +333,7 @@ describe('Svelte 5 syntax, in TypeScript', () => {
 			.filter((rel) => rel.endsWith('.svelte') || (/\.(?:ts|js|mjs)$/.test(rel) && !/\.(?:test|spec)\.[tj]s$/.test(rel)))
 			.flatMap((rel) => svelteProblems(rel, read(rel)).map((f) => `${rel}:${f.line}  ${f.what}`))
 		expect(problems).toEqual([])
-	})
+	}, 30_000) // parses every component and script in the repo, which grows with it
 })
 
 describe('menu surfaces', () => {

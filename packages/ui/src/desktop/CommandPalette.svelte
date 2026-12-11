@@ -196,7 +196,7 @@
 		/**
 		 * Text to open with in the field, as if typed (a no-match row's "Search documents for “…”"):
 		 * the palette opens if it isn't, and with `at` the text goes into that page's field once it is
-		 * showing. Set back to null once it is there.
+		 * showing. Set back to null once it is there. Null or '' hands in nothing.
 		 */
 		query?: string | null
 		actions: ActionRegistry
@@ -513,7 +513,8 @@
 	$effect(() => {
 		const text = handed
 		const isOpen = open
-		if (text == null) return
+		// Empty is nothing to hand in, so a `query` bound to a fresh '' doesn't open the palette.
+		if (!text) return
 		untrack((): void => {
 			if (!isOpen) return void (open = true)
 			handed = null

@@ -234,6 +234,12 @@ describe('CommandPalette query', () => {
 		expect(asked).toEqual(['onboarding'])
 		expect(screen.getAllByRole('option').map((o) => o.textContent?.trim())).toEqual(['Found onboarding'])
 	})
+	it('empty text is nothing to hand in: the palette stays closed', async () => {
+		render(CommandPalette, { open: false, actions: registry(), query: '' })
+		await tick()
+		await tick()
+		expect(screen.queryByRole('dialog')).toBeNull()
+	})
 	it('without it, opens empty as before', async () => {
 		render(CommandPalette, { open: true, actions: registry() })
 		await tick()
