@@ -37,14 +37,14 @@ function serve(files: Record<string, string>) {
 afterEach(() => vi.unstubAllGlobals())
 
 /**
- * performance.now() moved on by what a part costs the view, as a busy-wait for that long would
- * move it, without the wait: what each part costs is then exactly what the test says, however busy
- * the machine running it.
+ * performance.now() moved on only by what a part costs the view, as a busy-wait for that long would
+ * move it, without the wait: what each part costs is then exactly what the test says. The real time
+ * between doesn't move it, as other tests beside it on a busy machine stall a part at random.
  */
 function slowClock() {
-	const real: () => number = performance.now.bind(performance)
+	const start = performance.now()
 	let ahead = 0
-	const spy = vi.spyOn(performance, 'now').mockImplementation((): number => real() + ahead)
+	const spy = vi.spyOn(performance, 'now').mockImplementation((): number => start + ahead)
 	return {
 		spend: (ms: number): void => {
 			ahead += ms

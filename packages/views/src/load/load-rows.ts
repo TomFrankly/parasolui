@@ -90,11 +90,6 @@ function fixedCost(sizes: readonly number[], costs: readonly number[]): number {
 	return Math.max(0, Math.min(least, mc - (across / spread) * ms))
 }
 const afterTask = () => new Promise<void>((r) => setTimeout(r, 0))
-/** The middle value (the lower of the two middle ones). */
-function middle(xs: readonly number[]): number {
-	const sorted = [...xs].sort((a, b) => a - b)
-	return sorted[(sorted.length - 1) >> 1]
-}
 /**
  * When the task that is running ends: the next task's start, or the next frame's where the page
  * draws first. Not after the frame: drawing the part is a task of its own, and a part sized by the
@@ -203,8 +198,6 @@ export async function loadRows(into: RowSink, files: string | RowFile | (string 
 	/** What the last few parts cost, and their rows: the least of them is about what a part costs whatever its size (the view's answer over every row, drawing the rows that changed). */
 	const costs: number[] = []
 	const sizes: number[] = []
-	/** What a part costs whatever its size, as last read from parts of different sizes. */
-	let fixedWas: number | null = null
 	try {
 		for (;;) {
 			if (problem) throw problem
@@ -249,16 +242,13 @@ export async function loadRows(into: RowSink, files: string | RowFile | (string 
 				costs.push(spent)
 				sizes.push(part.length)
 				if (costs.length > 8) (costs.shift(), sizes.shift())
-				// Parts within a tenth of one size say only their noise about the fixed cost: keep what different sizes last said.
-				const close = Math.max(...sizes) <= 1.1 * Math.min(...sizes)
-				const fixed = close && fixedWas !== null ? fixedWas : fixedCost(sizes, costs)
-				if (!close) fixedWas = fixed
-				// The middle of the last few parts' cost a row: one cheap reading alone doubled the next part into a long task.
-				const perRow = middle(sizes.map((n, i) => Math.max(0, costs[i] - fixed) / n))
+				// What a part costs whatever its size (fixedCost), and what each of its rows costs past that.
+				const fixed = fixedCost(sizes, costs)
+				const perRow = Math.max(0, spent - fixed) / part.length
 				// What a part costs whatever its size leaves less than PART_MS for rows under PART_MOST_MS:
 				// smaller parts would pay it more often. Twice the rows each time instead, until the rows
-				// cost PART_MS past it (and fewer once they cost more), so a part costs at most that and PART_MS.
-				if (fixed + PART_MS > PART_MOST_MS) size = Math.round(Math.min(MAX_PART, 2 * part.length, Math.max(MIN_PART, perRow > 0 ? PART_MS / perRow : Infinity)))
+				// cost PART_MS past it, so a part costs at most that cost and PART_MS.
+				if (fixed + PART_MS > PART_MOST_MS) size = Math.round(Math.min(MAX_PART, 2 * part.length, Math.max(part.length, (part.length * PART_MS) / Math.max(1, spent - fixed))))
 				else {
 					// Past the fixed cost, not the whole: else a costly view shrinks parts to the fewest rows.
 					const aim = Math.min(PART_MOST_MS, Math.max(fixed + PART_MS, 2 * fixed))

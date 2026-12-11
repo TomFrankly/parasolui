@@ -92,10 +92,7 @@ part (a new row can land anywhere in a group's order), and so does one with subg
 There, and wherever a part costs the view more than a part should whatever its size, `loadRows`
 takes larger parts rather than smaller. It sizes each part from what the last few cost: what a
 part costs whatever its size (where their costs against their rows meet no rows) and what each
-row adds (the middle of the last few parts' per-row cost, and the fixed cost as last read from
-parts of different sizes: parts within a tenth of one size say only their noise, and on a busy
-machine that read as rows costing nothing and doubled the next part into a long task). A part
-aims at that fixed cost plus 12 ms, up to 36 ms in all (under a long task, with
+row adds. A part aims at that fixed cost plus 12 ms, up to 36 ms in all (under a long task, with
 room for a busy machine), and grows at most twice the last. Once the fixed cost leaves less than
 12 ms for rows under 36 ms (past 24 ms), each part is twice the last until its rows cost 12 ms past
 the fixed cost, so a part then costs up to the fixed cost plus 12 ms (48 ms at a fixed 36 ms), and
