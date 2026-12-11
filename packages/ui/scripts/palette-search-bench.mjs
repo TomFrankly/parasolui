@@ -4,11 +4,11 @@
 // starts from new rows, so the first key includes reading them. Prints the median of the runs and
 // the 1-minute load average, which should be under 10 for numbers worth comparing.
 //
-//   node apps/catalog/tests/perf/palette-search-bench.mjs [--runs 7] [--sizes 1000,100000]
+//   node packages/ui/scripts/palette-search-bench.mjs [--runs 7] [--sizes 1000,100000]
 import { loadavg } from 'node:os'
 import { performance } from 'node:perf_hooks'
-import { search } from '../../../../packages/ui/src/palette-search.ts'
-import { paletteRows, referenceSearch } from '../../../../packages/ui/src/palette-search.reference.ts'
+import { search } from '../src/palette-search.ts'
+import { paletteRows, referenceSearch } from '../src/palette-search.reference.ts'
 
 const arg = (name, fallback) => {
 	const at = process.argv.indexOf(`--${name}`)

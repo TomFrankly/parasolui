@@ -191,7 +191,7 @@ describe('typing over 100,000 rows', () => {
 		expect(searchWork.scored - before.scored).toBeLessThanOrEqual(SCORED_PER_ROW * ROWS)
 	})
 
-	it('does no work per row for a key that repeats the last search', () => {
+	it('reads no row again for a key that repeats the last search', () => {
 		search(rows, 'alaska')
 		const before = { ...searchWork }
 		search(rows, 'alaska')

@@ -3,7 +3,7 @@
  * every row is read from scratch on every call, with nothing prepared or kept. `search` in
  * palette-search.ts must give exactly what `referenceSearch` gives for any rows and any query
  * (palette-search.reference.test.ts), and is timed against it by
- * apps/catalog/tests/perf/palette-search-bench.mjs. Also here: `paletteRows`, a fixed set of
+ * packages/ui/scripts/palette-search-bench.mjs. Also here: `paletteRows`, a fixed set of
  * made-up rows of any size for both.
  */
 import type { Found, SearchOptions, Searchable } from './palette-search'
