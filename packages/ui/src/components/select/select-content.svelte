@@ -13,6 +13,7 @@
 	import { selectIds } from "./ids.svelte.js";
 	import type { ComponentProps } from "svelte";
 	import type { Attachment } from "svelte/attachments";
+	import { keepScrollGutter } from "../../scroll-gutter";
 
 	let {
 		ref = $bindable(null),
@@ -29,6 +30,7 @@
 	}: WithoutChild<SelectPrimitive.ContentProps> & {
 		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof SelectPortal>>;
 	} & MenuWidthProps = $props();
+	keepScrollGutter();
 	// Inside a DesktopShell, flip and shift against the shell, not only the window.
 	const shellBoundary = popupBoundary();
 
