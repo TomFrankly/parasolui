@@ -1618,58 +1618,10 @@
 	display: grid;
 }
 
-/* The insert line (embedBoundaryInsert.ts): on the edge of a picture, clip or divider, a line in
-   the drop line's colour with a + on it that adds a paragraph there. */
+/* The insert line (extensions/insert-line): its line and + are the kit's (@parasolui/ui/drag,
+   insert-line.css); the editor's host is what it's placed in. */
 .pm-has-insert-line {
 	position: relative;
-}
-.pm-insert-line {
-	position: absolute;
-	z-index: 3;
-	height: var(--parasol-space-5);
-	margin-top: calc(var(--parasol-space-5) / -2);
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	pointer-events: none;
-}
-.pm-insert-line[hidden] {
-	display: none;
-}
-.pm-insert-line::before {
-	content: '';
-	position: absolute;
-	inset-inline: 0;
-	top: calc(50% - var(--parasol-space-0-5) / 2);
-	height: var(--parasol-space-0-5);
-	border-radius: var(--parasol-radius-full);
-	background: var(--ring);
-}
-.pm-insert-button {
-	position: relative;
-	display: grid;
-	place-items: center;
-	width: var(--parasol-space-5);
-	height: var(--parasol-space-5);
-	padding: 0;
-	border: 0;
-	border-radius: var(--parasol-radius-full);
-	background: var(--ring);
-	color: var(--background);
-	cursor: pointer;
-	pointer-events: auto;
-}
-.pm-insert-button:hover {
-	background: var(--primary);
-	color: var(--primary-foreground);
-}
-.pm-insert-button svg {
-	width: var(--parasol-space-3);
-	height: var(--parasol-space-3);
-	fill: none;
-	stroke: currentColor;
-	stroke-width: 3;
-	stroke-linecap: round;
 }
 
 /* A block's background colour (the color extension) has Notion's soft corners. */

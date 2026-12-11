@@ -33,5 +33,5 @@
 		</Button>
 		<ShortcutKeys keys={['⌥', '⇧', 'M']} />
 	</div>
-	<p class="m-0 text-label text-muted-foreground">Turn it on, pick a tool and click the card: Text types over its words, Inspect shows every word it carries with its source line, Tooltips shows the two icon tooltips at once, Note pins a note, Style tries a font or color. With a part open in Inspect or Style, or while typing in the paragraph, Duplicate (<ShortcutKeys keys={['⌘', 'D']} />) puts a copy of it right after it to type a new paragraph into. Copy Prompt puts every mark on the clipboard as one prompt.</p>
+	<p class="m-0 text-label text-muted-foreground">Turn it on, pick a tool and click the card: Text types over its words, Inspect shows every word it carries with its source line, Tooltips shows the two icon tooltips at once, Note pins a note, Style tries a font or color. With a part open in Inspect or Style, or while typing in the paragraph, Duplicate (<ShortcutKeys keys={['⌘', 'D']} />) puts a copy of it right after it to type a new paragraph into. With Text on, hover the paragraph's top or bottom edge and click the + to add an empty paragraph there. Copy Prompt puts every mark on the clipboard as one prompt.</p>
 </div>
