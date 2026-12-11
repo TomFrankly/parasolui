@@ -12,6 +12,7 @@
 -->
 <script lang="ts">
 	import { Popover as PopoverPrimitive } from "bits-ui";
+	import { keepScrollGutter } from "../../scroll-gutter";
 
 	let {
 		ref = $bindable(null),
@@ -24,6 +25,7 @@
 		onCloseAutoFocus,
 		...restProps
 	}: PopoverPrimitive.ContentStaticProps = $props();
+	keepScrollGutter();
 </script>
 
 <PopoverPrimitive.ContentStatic
