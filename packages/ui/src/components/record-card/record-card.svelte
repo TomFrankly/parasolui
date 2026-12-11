@@ -77,7 +77,7 @@
 		cover?: Snippet<[picture: Snippet]>
 		/** The cover box's height: 16:10 when left out, its content's own height (`'auto'`), or this many px. */
 		coverHeight?: number | 'auto'
-		/** The card is drawn as part of the selection: the primary ring and the selected tint. Sets `aria-selected` when the card has a `role`, unless the owner passes its own `aria-selected` (a card selected for the keys but drawn as the open one). */
+		/** The card is drawn as part of the selection: the primary ring and the selected tint. Sets `aria-selected` when the card has a `role`, unless the owner passes its own `aria-selected` (a card drawn as the one the keys are on without being selected: the open card). */
 		selected?: boolean
 		/** The card is the one that is open (in a side pane, say): a primary border and the calm open tint (`--parasol-opened-mix`, as an open row's); a selected card takes the stronger selected tint. */
 		current?: boolean
@@ -110,7 +110,7 @@
 	}
 
 	// aria-selected only means something on a role that can be selected (gridcell, option, row).
-	// An owner's own aria-selected wins: the views draw the open card as opened while it's still selected.
+	// An owner's own aria-selected wins: the views draw the open card as selected while it isn't.
 	const aria = $derived(rest.role ? { 'aria-selected': rest['aria-selected'] ?? selected } : {})
 </script>
 

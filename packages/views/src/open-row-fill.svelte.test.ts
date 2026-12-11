@@ -70,26 +70,29 @@ describe('the open row in a List', () => {
 	})
 })
 
-// Gallery cards (and the Board's, the same Card) follow the rows' rule. The open card
-// stepped to with the arrows is selected (aria-selected) but drawn as the open one: the primary
-// border and the calm open tint (RecordCard's data-current), not the selected ring and tint.
+// Gallery and Board cards (the same Card) don't follow the rows' rule: a card is drawn the same
+// with its page open beside it or closed. The card the keys are on, open or not, has the selected
+// ring and tint (RecordCard's data-selected), and so does an open card nothing else is selected
+// with (a click opens a card without selecting it).
 describe('the open card in a Gallery and a Board', () => {
 	for (const [kind, key] of [['gallery', 'ArrowRight'], ['board', 'ArrowDown']] as const) {
-		it(`a ${kind} card stepped to with the arrows is selected and drawn as the open one`, async () => {
+		it(`a ${kind} card stepped to with the arrows is selected and drawn so`, async () => {
 			const s = source()
 			const view = $state(makeView(s.fields, { kind }))
 			render(ViewHost, { source: s, view, opened: 'a' })
 			await tick()
+			const card = (id: string) => document.querySelector<HTMLElement>(`[data-testid="card"][data-row-id="${id}"]`)!
+			// Opened with nothing selected, it's drawn as the card the keys are on.
+			expect(card('a')).toHaveAttribute('data-selected')
 			await fireEvent.keyDown(document.querySelector<HTMLElement>(`[data-testid="${kind}"]`)!, { key })
 			await tick()
-			const card = document.querySelector<HTMLElement>('[data-testid="card"][data-row-id="b"]')!
-			expect(card).toHaveAttribute('aria-selected', 'true')
-			expect(card).toHaveAttribute('data-current')
-			expect(card).not.toHaveAttribute('data-selected')
+			expect(card('b')).toHaveAttribute('aria-selected', 'true')
+			expect(card('b')).toHaveAttribute('data-current')
+			expect(card('b')).toHaveAttribute('data-selected')
 			// The card it left is neither.
-			const left = document.querySelector<HTMLElement>('[data-testid="card"][data-row-id="a"]')!
-			expect(left).toHaveAttribute('aria-selected', 'false')
-			expect(left).not.toHaveAttribute('data-current')
+			expect(card('a')).toHaveAttribute('aria-selected', 'false')
+			expect(card('a')).not.toHaveAttribute('data-current')
+			expect(card('a')).not.toHaveAttribute('data-selected')
 		})
 	}
 
