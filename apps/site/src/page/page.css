@@ -40,6 +40,8 @@
 	--lp-drop: 0 0 0 0 var(--lp-ink);
 	/* The live sections' boxes: their edge and soft drop shadow. The editor section draws its own frame with it. */
 	--lp-media-shadow: var(--lp-ring), var(--lp-drop), 0 18px 50px -24px color-mix(in srgb, var(--lp-ink) 18%, transparent);
+	/* The page's second surface, for its cards: the page color with a little ink in it, so it follows every theme. */
+	--lp-card: color-mix(in srgb, var(--lp-ink) 4%, var(--lp-bg));
 	/* The row of controls the editor section draws under its frame. */
 	--lp-editor-controls: 56px;
 	/* The header once the page has scrolled: the page's background, see-through. */
@@ -900,207 +902,346 @@ body {
 	}
 }
 
-/* Also in the kit: cells split by hairlines inside one border; two are live (the icon picker at its own size), one is text. */
+/*
+ * Also in the kit: separate cards on the page's second surface. The live parts run off each card's
+ * right and bottom edges and fade into it, so the part reads as a window into the app and the card
+ * as its frame. Two are live (the formula editor, the icon picker), one is text, one is drawn.
+ */
 .lp-bento {
 	display: grid;
+	gap: 14px;
 	max-width: 1120px;
 	margin: 0 auto;
-	border: 1px solid var(--lp-line);
 	text-align: left;
 }
-/* The formula editor down the left, tall enough for its function list and docs; the icon picker and the keyboard cell stacked beside it. */
+/* The formula editor down the left, tall enough for its function list; the icon picker and the keyboard cell stacked beside it. */
 .lp-bento-top {
 	grid-template-columns: minmax(0, 1fr) 432px;
 	margin-top: 44px;
-	border-radius: calc(16px + var(--lp-round));
 }
 .lp-cell-wide {
 	grid-row: span 2;
-	border-right: 1px solid var(--lp-line);
-}
-.lp-bento-top .lp-cell-icons {
-	border-bottom: 1px solid var(--lp-line);
 }
 .lp-cell {
 	display: flex;
 	flex-direction: column;
 	min-width: 0;
 	padding: 24px;
+	overflow: hidden;
+	border: 1px solid var(--lp-line);
+	border-radius: calc(16px + var(--lp-round));
+	background: var(--lp-card);
+	box-shadow: var(--lp-ring), var(--lp-drop);
+}
+/* A card with a live part: the part reaches its bottom and right edges. */
+.lp-cell:has(> .lp-media) {
+	padding-bottom: 0;
 }
 /*
- * Markup mode: a row across the bento's foot, the words on the left and a still of the tool on the
- * right (a page being marked up, its Style panel, and the prompt it copies). Drawn, not mounted:
- * the tool is a dev overlay and has nothing to show without an app under it.
+ * Markup mode: a card across the bento's foot. The words on the left with the tool's real toolbar
+ * under them; on the right, a small app with a button picked and the Style panel open on it. Drawn,
+ * not mounted: the tool is a dev overlay and has nothing to show without an app under it.
  */
 .lp-cell-markup {
 	grid-column: 1 / -1;
 	display: grid;
 	grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+	align-items: center;
 	gap: 40px;
-	border-top: 1px solid var(--lp-line);
+	padding: 32px;
 }
-.lp-mk-tools {
-	display: grid;
-	gap: 10px;
-	margin: 20px 0 0;
-	padding: 0;
-	list-style: none;
-	font-size: 14px;
-	line-height: 21px;
-	color: var(--lp-soft);
+.lp-cell .lp-mk-sub {
+	margin-top: 10px;
 }
-.lp-mk-tools b {
-	display: block;
-	font-weight: 600;
-	color: var(--lp-ink);
-}
-.lp-mk-art {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-	gap: 16px;
-	align-items: start;
-	font-size: 12px;
-	line-height: 16px;
-	color: var(--lp-ink);
-}
-.lp-mk-page {
-	position: relative;
-	overflow: hidden;
-	border-radius: calc(10px + var(--lp-round));
-	background: var(--lp-bg);
-	box-shadow: var(--lp-media-shadow);
-}
+/* The toolbar, as Markup.svelte draws it: grip, the five tools (Style on), the mark count, Copy Prompt, close. */
 .lp-mk-bar {
-	display: flex;
+	display: inline-flex;
 	align-items: center;
 	gap: 2px;
-	padding: 6px;
-	border-bottom: 1px solid var(--lp-line);
+	margin-top: 24px;
+	padding: 4px;
+	border: 1px solid var(--lp-line);
+	border-radius: calc(12px + var(--lp-round));
+	background: var(--lp-bg);
+	box-shadow: 0 10px 30px -14px color-mix(in srgb, var(--lp-ink) 35%, transparent);
+	font-size: 13px;
+	line-height: 18px;
+	font-weight: 600;
+	white-space: nowrap;
+	color: var(--lp-ink);
 }
+.lp-mk-bar .lp-i {
+	width: 16px;
+	height: 16px;
+}
+.lp-mk-grip,
 .lp-mk-tool {
-	padding: 3px 8px;
-	border-radius: calc(6px + var(--lp-round));
+	display: grid;
+	place-items: center;
+	width: 32px;
+	height: 32px;
+	border-radius: calc(8px + var(--lp-round));
+}
+.lp-mk-grip {
+	width: 20px;
 	color: var(--lp-soft);
 }
 .lp-mk-tool[data-on] {
-	background: color-mix(in srgb, var(--lp-ink) 8%, var(--lp-bg));
-	color: var(--lp-ink);
-	font-weight: 600;
+	background: color-mix(in srgb, var(--lp-ink) 9%, var(--lp-bg));
+}
+.lp-mk-sep {
+	width: 1px;
+	height: 20px;
+	margin: 0 4px;
+	background: var(--lp-line);
+}
+.lp-mk-count {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 0 8px;
+	font-weight: 400;
+	color: var(--lp-soft);
 }
 .lp-mk-copybtn {
-	margin-left: auto;
-	padding: 3px 8px;
-	border-radius: calc(6px + var(--lp-round));
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 32px;
+	padding: 0 12px 0 10px;
+	border-radius: 999px;
 	background: var(--lp-primary);
 	color: var(--lp-primary-ink);
+}
+/* The app being marked up: its own window on the page color. */
+.lp-mk-art {
+	min-width: 0;
+	font-size: 13px;
+	line-height: 18px;
+	color: var(--lp-ink);
+}
+.lp-mk-app {
+	position: relative;
+	overflow: hidden;
+	border: 1px solid var(--lp-line);
+	border-radius: calc(12px + var(--lp-round));
+	background: var(--lp-bg);
+	box-shadow: var(--lp-media-shadow);
+}
+.lp-mk-chrome {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	height: 44px;
+	padding: 0 16px;
+	border-bottom: 1px solid var(--lp-line);
+}
+.lp-mk-name {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
 	font-weight: 600;
 }
-.lp-mk-doc {
-	position: relative;
-	display: grid;
-	gap: 8px;
-	padding: 18px 16px 96px;
+.lp-mk-name .lp-i {
+	width: 15px;
+	height: 15px;
 }
+.lp-mk-nav {
+	display: flex;
+	gap: 6px;
+}
+.lp-mk-nav i,
 .lp-mk-line {
+	display: block;
 	height: 7px;
 	border-radius: 4px;
 	background: color-mix(in srgb, var(--lp-ink) 9%, var(--lp-bg));
 }
-.lp-mk-short {
-	width: 30%;
+.lp-mk-nav i {
+	width: 34px;
 }
-.lp-mk-mid {
-	width: 70%;
-}
-/* The words being retyped: ringed in the accent, with the caret at their end. */
-.lp-mk-edit {
-	margin: 2px -4px;
-	padding: 2px 4px;
-	border-radius: calc(4px + var(--lp-round));
-	box-shadow: 0 0 0 1.5px var(--lp-accent);
-	font-size: 15px;
-	line-height: 20px;
-	font-weight: 600;
-}
-.lp-mk-caret {
-	display: inline-block;
-	width: 1.5px;
-	height: 15px;
-	margin-left: 1px;
-	vertical-align: -2px;
-	background: var(--lp-accent);
-}
-.lp-mk-button {
-	justify-self: start;
-	margin-top: 6px;
-	padding: 5px 12px;
-	border-radius: 12px;
-	box-shadow: 0 0 0 3px var(--lp-bg), 0 0 0 4.5px var(--lp-accent);
-	background: var(--lp-ink);
-	color: var(--lp-bg);
-	font-weight: 600;
-}
-.lp-mk-pin {
-	position: absolute;
-	top: 104px;
-	left: 108px;
+/* The app's text stops short of the Style panel, so the panel covers nothing that's being read. */
+.lp-mk-body {
 	display: grid;
-	place-items: center;
-	width: 20px;
-	height: 20px;
-	border-radius: 10px 10px 10px 2px;
-	background: var(--lp-accent);
-	color: var(--lp-bg);
-	font-size: 12px;
-	font-weight: 700;
+	gap: 8px;
+	min-height: 340px;
+	align-content: start;
+	padding: 30px 340px 30px 28px;
 }
-.lp-mk-panel {
-	position: absolute;
-	right: 10px;
-	bottom: 10px;
-	width: 148px;
-	padding: 8px 10px;
-	border: 1px solid var(--lp-line);
-	border-radius: calc(8px + var(--lp-round));
-	background: var(--lp-bg);
-	box-shadow: 0 10px 28px -12px color-mix(in srgb, var(--lp-ink) 30%, transparent);
-}
-.lp-cell .lp-mk-panel p {
-	display: flex;
-	justify-content: space-between;
-	font-size: 12px;
-	line-height: 22px;
+.lp-cell .lp-mk-body p {
+	margin: 0;
 	color: var(--lp-ink);
 }
-.lp-cell .lp-mk-panel .lp-mk-head {
-	margin-bottom: 2px;
+.lp-cell .lp-mk-h {
+	font-size: 24px;
+	line-height: 30px;
+	font-weight: 600;
+	letter-spacing: -0.01em;
+}
+.lp-cell .lp-mk-p {
+	font-size: 14px;
+	line-height: 21px;
+	color: var(--lp-soft);
+}
+.lp-cell .lp-mk-actions {
+	display: flex;
+	align-items: center;
+	gap: 18px;
+	margin: 10px 0 14px;
+}
+/* Picked in Markup: the part's 2px ring, outside its own edge. */
+.lp-mk-btn {
+	padding: 6px 14px;
+	border-radius: calc(10px + var(--lp-round));
+	background: var(--lp-primary);
+	box-shadow: 0 0 0 3px var(--lp-bg), 0 0 0 5px var(--lp-ink);
+	color: var(--lp-primary-ink);
+	font-size: 14px;
+	font-weight: 600;
+}
+.lp-mk-link {
+	font-size: 14px;
+}
+.lp-mk-short {
+	width: 60%;
+}
+/* The Style panel (StylePanel.svelte): source line, its four actions, search, then groups of fields. */
+.lp-mk-panel {
+	position: absolute;
+	top: 56px;
+	right: 12px;
+	bottom: -1px;
+	width: 312px;
+	overflow: hidden;
+	border: 1px solid var(--lp-line);
+	border-bottom: 0;
+	border-radius: calc(12px + var(--lp-round)) calc(12px + var(--lp-round)) 0 0;
+	background: var(--lp-bg);
+	box-shadow: 0 12px 34px -12px color-mix(in srgb, var(--lp-ink) 30%, transparent);
+}
+.lp-mk-panel .lp-i {
+	width: 14px;
+	height: 14px;
+}
+.lp-mk-ph {
+	display: flex;
+	align-items: flex-start;
+	gap: 6px;
+	padding: 9px 8px 9px 12px;
+	border-bottom: 1px solid var(--lp-line);
+}
+.lp-mk-who {
+	display: grid;
+	flex: 1;
+	min-width: 0;
+}
+.lp-mk-who b,
+.lp-mk-who code {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.lp-mk-who b {
+	font-weight: 600;
+}
+.lp-mk-who code {
+	font: 12px/16px ui-monospace, 'SF Mono', Menlo, monospace;
+	color: var(--lp-soft);
+}
+.lp-mk-acts {
+	display: flex;
+	flex-shrink: 0;
+	color: var(--lp-soft);
+}
+.lp-mk-acts .lp-i {
+	box-sizing: content-box;
+	padding: 4px;
+}
+.lp-mk-search {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	margin: 8px 12px;
+	padding: 0 10px;
+	height: 32px;
+	border: 1px solid var(--lp-line);
+	border-radius: calc(8px + var(--lp-round));
+	color: var(--lp-soft);
+}
+.lp-mk-group {
+	padding: 2px 12px 4px;
+	border-top: 1px solid var(--lp-line);
+}
+/* A group's name, its chevron in the room left of the fields' names, as the real panel draws it. */
+.lp-cell .lp-mk-gh {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	height: 30px;
+	margin: 0 0 0 -4px;
+	font-size: 12px;
+	line-height: 16px;
 	font-weight: 600;
 	color: var(--lp-soft);
 }
-/* The label being dragged: the scrub's left-right cursor, drawn. */
-.lp-mk-scrub {
-	text-decoration: underline dotted;
-	text-underline-offset: 3px;
-	cursor: ew-resize;
+.lp-mk-dot {
+	width: 4px;
+	height: 4px;
+	margin-left: auto;
+	border-radius: 50%;
+	background: var(--lp-primary);
 }
-.lp-mk-val em {
+.lp-cell .lp-mk-row {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	height: 38px;
+	margin: 0;
+	font-size: 13px;
+	line-height: 18px;
+	color: var(--lp-ink);
+}
+/* Changed from the page: the name in medium weight and a dot in the gutter before it, so names stay in line. */
+.lp-mk-row[data-changed] > span:first-child {
+	font-weight: 600;
+}
+.lp-mk-row[data-changed]::before {
+	content: '';
+	position: absolute;
+	top: 50%;
+	left: -7px;
+	width: 4px;
+	height: 4px;
+	margin-top: -2px;
+	border-radius: 50%;
+	background: var(--lp-primary);
+}
+.lp-mk-field {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	width: 116px;
+	height: 32px;
+	padding: 0 8px;
+	border: 1px solid var(--lp-line);
+	border-radius: calc(7px + var(--lp-round));
+}
+.lp-mk-field em {
+	margin-left: auto;
 	font-style: normal;
 	color: var(--lp-soft);
 }
-.lp-mk-json {
-	overflow: hidden;
-	margin: 0;
-	padding: 14px;
-	border-radius: calc(10px + var(--lp-round));
-	background: color-mix(in srgb, var(--lp-ink) 4%, var(--lp-bg));
-	box-shadow: var(--lp-ring);
-	font: 12px/18px ui-monospace, 'SF Mono', Menlo, monospace;
-	white-space: pre-wrap;
-	color: var(--lp-soft);
+.lp-mk-swatch {
+	width: 12px;
+	height: 12px;
+	border-radius: 3px;
+	background: var(--lp-primary);
 }
-.lp-mk-json b {
-	font-weight: 600;
-	color: var(--lp-ink);
+/* The name you drag to scrub: the left-right cursor's dotted underline, drawn. */
+.lp-mk-scrub {
+	text-decoration: underline dotted;
+	text-underline-offset: 3px;
 }
 .lp-cell h3 {
 	display: flex;
@@ -1124,9 +1265,23 @@ body {
 	color: var(--lp-ink);
 }
 .lp-cell .lp-media {
-	width: 100%;
-	margin: 20px 0 0;
-	box-shadow: var(--lp-ring), var(--lp-drop);
+	width: calc(100% + 24px);
+	max-width: none;
+	margin: 20px -24px 0 0;
+	border-right: 0;
+	border-bottom: 0;
+	border-radius: calc(12px + var(--lp-round)) 0 0 0;
+	box-shadow: none;
+}
+/* The fade: the part melts into its card toward the card's bottom and right edges. Not on a phone,
+   where the part is still and its Open bar sits over the bottom edge instead. */
+@media (min-width: 721px) {
+	.lp-cell .lp-media {
+		-webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent), linear-gradient(to left, transparent, #000 56px);
+		-webkit-mask-composite: source-in;
+		mask-image: linear-gradient(to bottom, #000 62%, transparent), linear-gradient(to left, transparent, #000 56px);
+		mask-composite: intersect;
+	}
 }
 .lp-cell .lp-ph {
 	margin: auto;
@@ -1169,15 +1324,17 @@ body {
 	width: 16px;
 	height: 16px;
 }
+/* In a card, the Open bar fades to the card, not the page. */
+.lp-cell .lp-media[data-frozen] .lp-open {
+	background: linear-gradient(to bottom, transparent, var(--lp-card) 70%);
+}
 /* As tall as the two cells beside it, never taller: its content can't stretch the rows. */
 .lp-media[data-section='formula'] {
 	flex: 1 1 0;
 	min-height: 600px;
 }
 .lp-media[data-section='icons'] {
-	width: 384px;
-	max-width: 100%;
-	height: 480px;
+	height: 440px;
 }
 .lp-code {
 	margin: 16px 0 0;
@@ -1205,18 +1362,23 @@ body {
 	font-weight: 600;
 	font-family: inherit;
 	text-align: center;
+	background: var(--lp-bg);
 	color: var(--lp-ink);
 }
 
-/* Under the hood: the libraries the kit stands on, in a band above the footer. */
+/* Under the hood: the libraries the kit stands on, on a card above the footer, each in its own brand color. */
 .lp-hood {
 	display: grid;
 	grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
 	align-items: center;
 	gap: 48px;
+	width: min(1120px, calc(100% - 2 * var(--lp-gut)));
 	margin-top: 128px;
-	padding: 48px var(--lp-gut);
-	border-top: 1px solid var(--lp-line);
+	padding: 32px 40px;
+	border: 1px solid var(--lp-line);
+	border-radius: calc(16px + var(--lp-round));
+	background: var(--lp-card);
+	box-shadow: var(--lp-ring), var(--lp-drop);
 }
 .lp-hood h2 {
 	margin: 0 0 8px;
@@ -1234,20 +1396,54 @@ body {
 .lp-chips {
 	display: flex;
 	flex-wrap: wrap;
+	justify-content: flex-end;
 	gap: 8px;
 	margin: 0;
 	padding: 0;
 	list-style: none;
 }
+/* A chip: its library's brand hue, from the kit's hue tokens (each a tint and a text shade tuned for
+   every theme). Until the kit's stylesheet arrives they are plain gray chips; only their color changes. */
 .lp-chips li {
+	--hue-tint: var(--lp-bg);
+	--hue-text: var(--lp-fg);
 	padding: 5px 12px;
-	border: 1px solid var(--lp-line);
 	border-radius: 999px;
+	background: var(--hue-tint);
+	color: var(--hue-text);
 	font-size: 14px;
 	line-height: 20px;
 	font-weight: 600;
 }
-/* Get started: three steps side by side, each a short command. */
+.lp-chips [data-hue='svelte'] {
+	--hue-tint: var(--parasol-hue-orange-tint, var(--lp-bg));
+	--hue-text: var(--parasol-hue-orange-text, var(--lp-fg));
+}
+.lp-chips [data-hue='ts'] {
+	--hue-tint: var(--parasol-hue-blue-tint, var(--lp-bg));
+	--hue-text: var(--parasol-hue-blue-text, var(--lp-fg));
+}
+.lp-chips [data-hue='bits'] {
+	--hue-tint: var(--parasol-hue-violet-tint, var(--lp-bg));
+	--hue-text: var(--parasol-hue-violet-text, var(--lp-fg));
+}
+.lp-chips [data-hue='tailwind'] {
+	--hue-tint: var(--parasol-hue-sky-tint, var(--lp-bg));
+	--hue-text: var(--parasol-hue-sky-text, var(--lp-fg));
+}
+.lp-chips [data-hue='prosemirror'] {
+	--hue-tint: var(--parasol-hue-pink-tint, var(--lp-bg));
+	--hue-text: var(--parasol-hue-pink-text, var(--lp-fg));
+}
+.lp-chips [data-hue='codemirror'] {
+	--hue-tint: var(--parasol-hue-green-tint, var(--lp-bg));
+	--hue-text: var(--parasol-hue-green-text, var(--lp-fg));
+}
+.lp-chips [data-hue='iconify'] {
+	--hue-tint: var(--parasol-hue-teal-tint, var(--lp-bg));
+	--hue-text: var(--parasol-hue-teal-text, var(--lp-fg));
+}
+/* Get started: three steps side by side on cards, each a numbered heading over its command, the command on the page color with a copy button. */
 .lp-steps {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1264,6 +1460,7 @@ body {
 	padding: 20px;
 	border: 1px solid var(--lp-line);
 	border-radius: calc(14px + var(--lp-round));
+	background: var(--lp-card);
 	box-shadow: var(--lp-ring), var(--lp-drop);
 	counter-increment: step;
 }
@@ -1281,16 +1478,38 @@ body {
 	display: grid;
 	flex-shrink: 0;
 	place-items: center;
-	width: 24px;
-	height: 24px;
-	border: 1px solid var(--lp-line);
+	width: 22px;
+	height: 22px;
 	border-radius: 50%;
-	font-size: 13px;
+	background: var(--lp-primary);
+	font-size: 12px;
 	line-height: 1;
-	color: var(--lp-soft);
+	color: var(--lp-primary-ink);
 }
-.lp-steps .lp-code {
+.lp-code-box {
+	display: flex;
+	align-items: flex-start;
 	margin-top: 14px;
+	border: 1px solid var(--lp-line);
+	border-radius: calc(8px + var(--lp-round));
+	background: var(--lp-bg);
+}
+/* The command scrolls sideways inside the box; the copy button sits beside it, never over it. */
+.lp-steps .lp-code {
+	flex: 1;
+	min-width: 0;
+	margin: 0;
+	border: 0;
+}
+.lp-step-copy {
+	flex-shrink: 0;
+	width: 30px;
+	height: 30px;
+	margin: 5px 5px 0 -4px;
+}
+.lp-step-copy .lp-i {
+	width: 16px;
+	height: 16px;
 }
 
 /* A note from the maker, on a faintly tinted card: his picture, name and link in a rail, the text at a reading width. */
@@ -1497,31 +1716,47 @@ body {
 	.lp-hood {
 		gap: 20px;
 	}
+	.lp-chips {
+		justify-content: flex-start;
+	}
 }
 @media (max-width: 720px) {
-	/* The cells run the window's full width, and their live boxes too: the icon picker needs 320px. */
-	.lp-bento {
-		margin-right: calc(-1 * var(--lp-gut));
-		margin-left: calc(-1 * var(--lp-gut));
-		border-right: 0;
-		border-left: 0;
-		border-radius: 0;
-	}
+	/* The cards keep to the gutter; their live parts run the card's full width (the icon picker needs 320px). */
 	.lp-mk-art {
-		grid-template-columns: minmax(0, 1fr);
+		margin: 0 -8px;
 	}
-	.lp-cell {
-		padding: 24px var(--lp-gut);
+	.lp-cell,
+	.lp-cell-markup {
+		padding: 20px 16px;
+	}
+	.lp-cell:has(> .lp-media) {
+		padding-bottom: 0;
 	}
 	.lp-cell .lp-media {
-		width: calc(100% + 2 * var(--lp-gut));
-		max-width: none;
-		margin-right: calc(-1 * var(--lp-gut));
-		margin-left: calc(-1 * var(--lp-gut));
-		border-right: 0;
-		border-left: 0;
+		width: calc(100% + 32px);
+		margin: 20px -16px 0;
+		border-radius: 0;
+	}
+	/* The Style panel under the app's text rather than over it, and the toolbar without its grip or Copy Prompt's word, as the tool does when narrow. */
+	.lp-mk-body {
+		min-height: 0;
+		padding: 20px 16px;
+	}
+	.lp-mk-panel {
+		position: static;
+		width: auto;
+		border-width: 1px 0 0;
 		border-radius: 0;
 		box-shadow: none;
+	}
+	.lp-mk-grip,
+	.lp-mk-label {
+		display: none;
+	}
+	.lp-mk-copybtn {
+		width: 32px;
+		padding: 0;
+		justify-content: center;
 	}
 	/* The formula's chips wrap at this width, and its docs open in a popover, so it needs less height. */
 	.lp-media[data-section='formula'] {
@@ -1602,7 +1837,7 @@ body {
 	}
 	.lp-hood {
 		margin-top: 80px;
-		padding: 36px var(--lp-gut);
+		padding: 24px 20px;
 	}
 	.lp-letter {
 		padding: 112px var(--lp-gut) 16px;
