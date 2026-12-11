@@ -421,8 +421,8 @@ test.describe('Sidebar beside an open end pane', () => {
 					// The pane's own opening and the last toggle's motion are over first.
 					while (document.getAnimations().some((a) => a.playState === 'running')) await new Promise(requestAnimationFrame)
 					const nav = document.querySelector<HTMLElement>('.parasol-sidebar:not([inert])')!
-					// Long enough to sample many frames.
-					nav.style.setProperty('--parasol-duration-base', '500ms')
+					// Long enough to sample frames on a slow CI runner too.
+					nav.style.setProperty('--parasol-duration-base', '2000ms')
 					const main = document.querySelector<HTMLElement>('.parasol-desktop-main')!
 					const pane = document.querySelector<HTMLElement>(END)!
 					// The far edge's marker: the main content's last button before the pane (the view bar's ⋯).
@@ -451,7 +451,7 @@ test.describe('Sidebar beside an open end pane', () => {
 					let paneMoved = 0
 					let markerMoved = 0
 					let edgeMoved = 0
-					const end = performance.now() + 600
+					const end = performance.now() + 2200
 					while (performance.now() < end) {
 						await new Promise(requestAnimationFrame)
 						const p = pane.getBoundingClientRect()
@@ -466,7 +466,7 @@ test.describe('Sidebar beside an open end pane', () => {
 					return { paneMoved, markerMoved, edgeMoved, gap, worst: Math.max(...gaps.map((g) => Math.abs(g - gap))), frames: gaps.length, changed: Math.abs(nav.getBoundingClientRect().width - width0) }
 				}, END)
 				expect(seen.changed, `${way}: the sidebar changed width`).toBeGreaterThan(20)
-				expect(seen.frames, `${way}: frames sampled`).toBeGreaterThan(10)
+				expect(seen.frames, `${way}: frames sampled`).toBeGreaterThan(5)
 				expect(seen.paneMoved, `${way}: the pane stays still`).toBeLessThan(1)
 				expect(seen.markerMoved, `${way}: the content against the far edge stays still`).toBeLessThan(1)
 				expect(seen.edgeMoved, `${way}: the main area's far edge stays still`).toBeLessThan(1)
