@@ -1650,7 +1650,7 @@
 			"kind": "part",
 			"name": "SettingRow",
 			"group": "Detail",
-			"summary": "One setting: label at the start, control at the end (a Select dropdown, a Switch; never a SegmentedControl, rules 65 and 83), one row tall (rule 50). `description` puts muted text under both, across the row. `disabled` greys the row and keeps its control out of reach (no hover, no keys); `reason` is the line that says why, read with the row. `sub` indents a setting that depends on the one above (give it `disabled` while that one is off). `badge` is a short tag after the name (\"New\"). The row is focusable for `settingRows`. A button in the control slot (Customize…, Reset, a picker built on a Button) gets the dropdowns' rounded corners, not an action button's pill ends: the row sets `--parasol-action-radius` for its control. The row's padding (8px all round, `sm` 4px above and below) is both the room round the keyboard's ring and the space between settings, so a column of rows needs no gap of its own.",
+			"summary": "One setting: label at the start, control at the end (a Select dropdown, a Switch; never a SegmentedControl, rules 65 and 83), one row tall (rule 50). `description` puts muted text under both, across the row. `disabled` greys the row and keeps its control out of reach (no hover, no keys); `reason` is the line that says why, read with the row. `sub` indents a setting that depends on the one above (give it `disabled` while that one is off). `badge` is a short tag after the name (\"New\"). `scrub` makes the name a handle for a number setting (drag it, double-click for its reset; the kit's `scrub()`), and `changed` marks a setting that differs from where it started (a dot before the name), as a design app's property panel does. The row is focusable for `settingRows`. A button in the control slot (Customize…, Reset, a picker built on a Button) gets the dropdowns' rounded corners, not an action button's pill ends: the row sets `--parasol-action-radius` for its control. The row's padding (8px all round, `sm` 4px above and below) is both the room round the keyboard's ring and the space between settings, so a column of rows needs no gap of its own.",
 			"import": "@parasolui/ui/desktop",
 			"also": [],
 			"origin": "Parasol UI"
@@ -2746,7 +2746,7 @@
 			"kind": "part",
 			"name": "ChatComposer",
 			"group": "Chat",
-			"summary": "Where a message is written: a field that grows from one line to five, Send that turns into Stop while `running`, Enter sends and Shift+Enter breaks the line; `attachments` above the text, `tools` on one line under it. With `onfiles`, pasted and dropped files go to the app (the field lights while files are dragged over) and a plus button starts the tools line, opening the file picker (`accept`, `attachLabel`, `pickFiles()`); the app decides what it takes and says why it refused the rest. `hasAttachments` lets Send go with no text. `focus()`, `setText()`, `submit()`.",
+			"summary": "Where a message is written: a field that grows from one line to five, Send that turns into Stop while `running`, Enter sends and Shift+Enter breaks the line; `attachments` above the text, `tools` on one line under it. With `onfiles`, pasted and dropped files go to the app (the field lights while files are dragged over) and a plus button starts the tools line, opening the file picker (`accept`, `attachLabel`, `pickFiles()`); the app decides what it takes and says why it refused the rest. `hasAttachments` lets Send go with no text. `expandable` adds Expand (the composer fills its ChatPane; Collapse or Escape brings it back) and `resizable` a grab handle on its top edge (a separator: ↑ ↓, Home / End); sending returns it to its default height. `focus()`, `setText()`, `submit()`, `toggleExpanded()`.",
 			"import": "@parasolui/ui/chat",
 			"also": [],
 			"origin": "Parasol UI"
@@ -4093,10 +4093,12 @@
 			"kind": "part",
 			"name": "listFade",
 			"group": "Helpers",
-			"summary": "Fade a list's clipped ends; scroll a row into view with its neighbor peeking (rule 20).",
+			"summary": "Fade a list's clipped ends (or not: `{ fade: false }`, and a `gap` from its container; `edgeFadeOptions` reads a container's `edgeFade` setting); scroll a row into view clear of them with its neighbor peeking (rule 20).",
 			"import": "@parasolui/ui/list",
 			"also": [
 				"revealRow",
+				"listEdge",
+				"edgeFadeOptions",
 				"LIST_FADE_PX"
 			],
 			"origin": "Parasol UI"
@@ -4384,6 +4386,16 @@
 				"kitRoom",
 				"modalRoom"
 			],
+			"origin": "Parasol UI"
+		},
+		{
+			"id": "part:setshadcnportaltarget",
+			"kind": "part",
+			"name": "setShadcnPortalTarget",
+			"group": "Helpers",
+			"summary": "Opens the kit's menus, dropdowns and popovers below a component in an element of your own instead of the page's floating layer (an overlay mounted in its own root, a canvas with its own tokens). Call during init.",
+			"import": "@parasolui/ui/overlay",
+			"also": [],
 			"origin": "Parasol UI"
 		},
 		{
