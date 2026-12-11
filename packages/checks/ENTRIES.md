@@ -79,3 +79,11 @@ Anything else in the package is private and can move.
 ## `@parasolui/checks/pane-lines`
 
 - `doubleLines`
+
+## `@parasolui/checks/doc-refs`
+
+- `anchorsOf`
+- `docRefs`
+- `npmScripts`
+- `slug`
+- `withoutRefMarks`
