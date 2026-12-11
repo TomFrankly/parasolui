@@ -54,7 +54,9 @@ const demoCards = demos
 	.join('')
 /** The kit's version, for the footer. */
 const kit = JSON.parse(readFileSync(new URL('../../packages/ui/package.json', import.meta.url), 'utf8')) as { version: string }
-const fills: Record<string, string> = { ...site, THEME_COLORS: themes + stills, THEME_LIST: themeList, DEMO_TABS: demoTabs, DEMO_CARDS: demoCards, FIRST_DEMO: demos[0].id, VERSION: kit.version }
+/** The repo's address with a line-break chance after each of its path's slashes, for a narrow box. */
+const wbr = (url: string) => url.replace(/([^/])\/(?=[^/])/g, '$1/<wbr>')
+const fills: Record<string, string> = { ...site, REPO_URL_WBR: wbr(site.REPO_URL), THEME_COLORS: themes + stills, THEME_LIST: themeList, DEMO_TABS: demoTabs, DEMO_CARDS: demoCards, FIRST_DEMO: demos[0].id, VERSION: kit.version }
 /** `<!-- if:published -->…<!-- end:published -->` (and `unpublished`) in the HTML: kept or left out by site.config.mjs's `published`. */
 const gate = (html: string) =>
 	html.replace(/[ \t]*<!-- if:(published|unpublished)\b[^>]*-->\n?([\s\S]*?)[ \t]*<!-- end:\1 -->\n?/g, (_, when: string, body: string) => ((when === 'published') === published ? body : ''))

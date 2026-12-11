@@ -1331,6 +1331,11 @@ body {
 .lp-open {
 	display: none;
 }
+/* A phone's hero demo, still the same way, its bar over the window's bottom edge. */
+.lp-stage > .lp-frame[data-frozen] {
+	position: relative;
+}
+.lp-frame[data-frozen] > .lp-open,
 .lp-media[data-frozen] .lp-open {
 	position: absolute;
 	right: 0;
@@ -1538,10 +1543,10 @@ body {
 	border-radius: calc(8px + var(--lp-round));
 	background: var(--lp-bg);
 }
-/* The command wraps inside the box (a long address breaks anywhere); the copy button sits beside it, never over it. */
+/* The command wraps inside the box (an address after its slashes first); the copy button sits beside it, never over it. */
 .lp-steps .lp-code {
 	white-space: pre-wrap;
-	overflow-wrap: anywhere;
+	overflow-wrap: break-word;
 	flex: 1;
 	min-width: 0;
 	margin: 0;
@@ -2610,6 +2615,10 @@ html[data-lp-expanded='gutter'] {
 
 /* Phones: the header keeps Demo, Docs and the Human / Agent switch, and the mark goes without its name (still read out). */
 @media (max-width: 459px) {
+	/* A little closer together, so the finger-sized icons fit beside the switch with no sideways scroll. */
+	.lp-nav {
+		gap: 8px;
+	}
 	.lp-nav .lp-mark-name {
 		position: absolute;
 		width: 1px;
@@ -2617,5 +2626,64 @@ html[data-lp-expanded='gutter'] {
 		overflow: hidden;
 		clip-path: inset(50%);
 		white-space: nowrap;
+	}
+}
+
+
+/*
+ * A finger's size wherever the pointer is a finger, whatever the width (a tablet too): the header's
+ * links and icons as tall as the bar, the full-screen buttons, Read more and the chips. Layout stays on width.
+ */
+@media (pointer: coarse) {
+	.lp-nav :is(.lp-mark, .lp-navlink) {
+		display: flex;
+		align-items: center;
+		align-self: stretch;
+	}
+	.lp-icon {
+		flex-shrink: 0;
+		width: 44px;
+		height: 44px;
+		margin: 0 -8px;
+	}
+	.lp-gh {
+		margin-right: -12px;
+	}
+	.lp-x-open,
+	.lp-x-back {
+		min-width: 44px;
+		height: 44px;
+	}
+	.lp-chips a {
+		padding-block: 8px;
+	}
+	:is(.lp-more summary, .lp-less, .lp-fulldemo) {
+		min-height: 44px;
+	}
+	.lp-foot a {
+		display: inline-flex;
+		align-items: center;
+		min-width: 44px;
+		min-height: 44px;
+	}
+	.lp-foot-by a {
+		display: inline;
+		min-width: 0;
+		min-height: 0;
+	}
+	/* No gray flash over a tapped card, and no double-tap zoom on the page's controls. */
+	.lp :is(a, button, [role='tab'], [role='option'], summary) {
+		-webkit-tap-highlight-color: transparent;
+		touch-action: manipulation;
+	}
+}
+
+/* The narrowest phones (320 to 379px): the header drops Demo, which is the window just below it, so the rest fits on one line. */
+@media (max-width: 379px) {
+	.lp-nav .lp-nav-demo {
+		display: none;
+	}
+	.lp-nav .lp-for-opt {
+		padding: 0 6px;
 	}
 }

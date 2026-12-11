@@ -45,6 +45,14 @@ function mark(id: string) {
 	}
 	const on = tabs.find((t) => t.dataset.demo === id)
 	if (on) slideTo(on, true)
+	// A phone's card strip scrolls sideways: the chosen card comes into it (the page itself doesn't move).
+	const card = cards.find((c) => c.dataset.demo === id)
+	const strip = card?.parentElement
+	if (card && strip && strip.scrollWidth > strip.clientWidth) {
+		const c = card.getBoundingClientRect()
+		const s = strip.getBoundingClientRect()
+		if (c.left < s.left || c.right > s.right) strip.scrollBy({ left: c.left < s.left ? c.left - s.left : c.right - s.right, behavior: 'smooth' })
+	}
 }
 function pick(id: string) {
 	mark(id)
@@ -298,8 +306,10 @@ function start() {
 		const { nameTips } = await import('./page/tips')
 		nameTips(hero.parentElement!.querySelector('.lp-chrome')!, tabs)
 		// The window's Full screen button, at the title bar's end (page/expand.ts).
-		const { addExpandButton } = await import('./page/expand')
+		const [{ addExpandButton, stillHero }, { PHONE }] = await Promise.all([import('./page/expand'), import('./page/demos')])
 		void addExpandButton('hero', hero.parentElement!)
+		// A phone's demo is still until Try this demo opens it full screen.
+		stillHero(hero.parentElement!, matchMedia(PHONE))
 		const copy = document.querySelector<HTMLElement>('.lp-npm')
 		if (copy) nameTips(copy, [copy.querySelector('button')!])
 		// The dev server's menu (markup mode and the like). `import.meta.env.DEV` is false in a build, which drops it whole.

@@ -476,6 +476,10 @@
 			outline: none;
 			font-size: var(--parasol-type-body);
 			text-overflow: ellipsis;
+			/* iOS zooms into a field under 16px when it takes focus (rule 76). */
+			@media (pointer: coarse) {
+				font-size: max(1rem, var(--parasol-type-body));
+			}
 			&::placeholder {
 				color: var(--muted-foreground);
 			}

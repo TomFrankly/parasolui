@@ -503,6 +503,10 @@
 		font: inherit;
 		font-size: var(--parasol-type-body);
 		line-height: 1.45;
+		/* iOS zooms into a field under 16px when it takes focus (rule 76). */
+		@media (pointer: coarse) {
+			font-size: max(1rem, var(--parasol-type-body));
+		}
 		color: var(--foreground-strong);
 		outline: none; /* focus-ok: the field box shows focus (rule 8) */
 		overflow-y: hidden;

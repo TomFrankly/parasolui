@@ -178,7 +178,8 @@
 	})
 
 	$effect(() => {
-		if (!input || !autofocus) return
+		// A finger's tap would raise the keyboard over the picker: it waits for one in the field.
+		if (!input || !autofocus || matchMedia('(pointer: coarse)').matches) return
 		const frame = requestAnimationFrame(() => input?.focus({ preventScroll: true }))
 		return () => cancelAnimationFrame(frame)
 	})
@@ -434,6 +435,10 @@
 			outline: none;
 			font-size: var(--parasol-type-body);
 			text-overflow: ellipsis;
+			/* iOS zooms into a field under 16px when it takes focus (rule 76). */
+			@media (pointer: coarse) {
+				font-size: max(1rem, var(--parasol-type-body));
+			}
 			&::placeholder {
 				color: var(--muted-foreground);
 			}

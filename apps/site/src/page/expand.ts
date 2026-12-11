@@ -20,7 +20,11 @@
  * out of the kit's motion: here it's the point (the example's own layout is what the box shows
  * growing), and it's the box's one layout, not one per part.
  *
- * A phone's sections are still (sections/mount.ts): an open one is thawed, and frozen again on close.
+ * A phone's sections are still (sections/mount.ts), and so is the hero's demo (`stillHero`): an open
+ * one is thawed, and frozen again on close.
+ *
+ * Opening one adds a history entry, so a phone's Back gesture (or the browser's Back) closes it
+ * rather than leaving the page; closing it any other way uses that entry up.
  */
 export type ExpandId = 'hero' | 'data-views' | 'editor' | 'shell'
 
@@ -60,6 +64,41 @@ export async function addExpandButton(id: ExpandId, box: HTMLElement) {
 	// The title bar's tooltip host (main.ts) already draws the hero's; a section's button gets its own.
 	tip(button, NAME, !chrome)
 }
+
+/**
+ * On a phone the hero's demo is live but still, like the sections: a swipe over it scrolls the
+ * page, the tabs still switch the demo, and a Try this demo bar at its bottom opens it full screen.
+ */
+export function stillHero(frame: HTMLElement, phone: MediaQueryList) {
+	const app = frame.querySelector<HTMLElement>(':scope > .lp-app')
+	if (!app) return
+	const bar = document.createElement('div')
+	bar.className = 'lp-open'
+	const button = document.createElement('button')
+	button.type = 'button'
+	button.className = 'lp-btn lp-btn-primary parasol-focus'
+	button.innerHTML = `${MAXIMIZE}Try this demo`
+	button.addEventListener('click', () => void expand('hero'))
+	bar.append(button)
+	frame.append(bar)
+	const set = () => {
+		if (frame.hasAttribute('data-expanded')) return
+		app.inert = phone.matches
+		frame.toggleAttribute('data-frozen', phone.matches)
+	}
+	set()
+	phone.addEventListener('change', set)
+	heroFreeze = set
+}
+let heroFreeze: (() => void) | undefined
+
+/** History entries this added for an open example: Back closes it. */
+let entry = false
+addEventListener('popstate', () => {
+	if (!entry) return
+	entry = false
+	void collapse()
+})
 
 type Opened = {
 	id: ExpandId
@@ -232,8 +271,15 @@ async function open(id: ExpandId, box: HTMLElement) {
 
 	const attrs = ['role', 'aria-label', 'aria-labelledby', 'aria-describedby'].map((a): [string, string | null] => [a, box.getAttribute(a)])
 	opened = { id, box, placeholder, from: document.activeElement, inerted: [], attrs, look, page }
-	// A phone's still section comes alive while it's open.
+	// A phone's still section (or hero) comes alive while it's open.
 	sections?.freeze(box, false)
+	if (id === 'hero') {
+		box.removeAttribute('data-frozen')
+		const app = box.querySelector<HTMLElement>(':scope > .lp-app')
+		if (app) app.inert = false
+	}
+	history.pushState(history.state, '')
+	entry = true
 	box.setAttribute('role', 'region')
 	box.setAttribute('aria-label', label(id))
 	box.removeAttribute('aria-labelledby')
@@ -270,6 +316,11 @@ export async function collapse(): Promise<void> {
 	const was = opened
 	if (!was || !bar || !backdrop) return
 	opened = undefined
+	// Closed by Back or Escape rather than history: its entry goes too, so Back then leaves as it would have.
+	if (entry) {
+		entry = false
+		history.back()
+	}
 	removeEventListener('keydown', onKey)
 	removeEventListener('keydown', onKeyFirst, true)
 	const { box, placeholder } = was
@@ -298,7 +349,8 @@ export async function collapse(): Promise<void> {
 		else box.setAttribute(a, v)
 		document.documentElement.removeAttribute('data-lp-expanded')
 		for (const a of anims) a.cancel()
-		if (was.id !== 'hero') {
+		if (was.id === 'hero') heroFreeze?.()
+		else {
 			const { freeze } = await import('../sections/mount')
 			const { PHONE } = await import('./demos')
 			freeze(box, matchMedia(PHONE).matches)
