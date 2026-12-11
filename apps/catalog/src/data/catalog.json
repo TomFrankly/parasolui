@@ -1023,6 +1023,23 @@
 			"origin": "Parasol UI"
 		},
 		{
+			"id": "part:lazy",
+			"kind": "part",
+			"name": "lazy",
+			"group": "Data views",
+			"summary": "An app's own code that loads on first use (its Settings dialog, a panel), the way ViewHost loads its menus, dialogs and row pages. `lazy(() => import('./Settings.svelte'), 'Settings', { pick: (m) => m.default })` fetches once; `current` is undefined until it's in, then reactive; `preload` starts it on intent (SidebarItem's `prefetch`), `whenIdle(...)` once the browser is idle. A failed load sets `error` and the next load fetches anew; `reload` is true only when a new deploy removed the file. `openLater(code, open, { toaster })` opens it at once when loaded, else when it arrives; if it doesn't, a toast says \"Settings didn't load\" with Try again (fetches again, then opens) or Reload (`RELOAD_SAYS`), one toast per code.",
+			"import": "@parasolui/views",
+			"also": [
+				"whenIdle",
+				"openLater",
+				"RELOAD_SAYS",
+				"type Lazy",
+				"type LazyOptions",
+				"type OpenLaterOptions"
+			],
+			"origin": "Parasol UI"
+		},
+		{
 			"id": "part:subgroup",
 			"kind": "part",
 			"name": "Subgroup",

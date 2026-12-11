@@ -1,0 +1,4 @@
+- main:
+  - button "Settings"
+  - switch "Fail the next load"
+  - text: Fail the next load

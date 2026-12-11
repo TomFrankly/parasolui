@@ -3,15 +3,17 @@
 	import { Notice } from '@parasolui/ui/notice'
 	import { Button } from '@parasolui/ui/button'
 	import { Toaster } from '@parasolui/ui/toast'
-	import { ActionRegistry } from '@parasolui/ui/actions'
+	import { ActionRegistry, bindingKeys, hostPlatform } from '@parasolui/ui/actions'
 	import { createTheme, themeAction } from '@parasolui/ui/theme'
 	import { ThemeMenu } from '@parasolui/ui/theme-picker'
 	import { viewport } from '@parasolui/ui/viewport'
+	import { openLater } from '@parasolui/views'
 	import { tick } from 'svelte'
 	import { toaster } from './toaster'
 	import { PAGES, SECTIONS, bySlug, type Page } from './lib/schema'
 	import { store, DATA } from './lib/data.svelte'
 	import PageView from './PageView.svelte'
+	import { settingsCode, shortcuts } from './prefs.svelte'
 
 	const theme = createTheme({ key: 'parasol-bench:theme', darkClass: true })
 
@@ -22,6 +24,15 @@
 
 	let paletteOpen = $state(false)
 	let paletteAt = $state<string | null>(null)
+
+	// Settings: its code loads the first time it's opened, or as its row is pointed at.
+	let settingsOpen = $state(false)
+	let settingsPage = $state<string | null>(null)
+	const openSettings = (after?: () => void) => {
+		after?.()
+		void openLater(settingsCode, () => (settingsOpen = true), { toaster })
+	}
+	let themeOpen = $state(false)
 
 	const slugOf = () => location.hash.replace(/^#\/?/, '').split(/[/?]/)[0]
 	let slug = $state(slugOf())
@@ -48,7 +59,7 @@
 		view?.focus()
 	}
 
-	const actions = new ActionRegistry().register(
+	const actions = new ActionRegistry().useOverrides(shortcuts).register(
 		{
 			id: 'palette.open',
 			label: 'Command bar',
@@ -73,6 +84,14 @@
 				else mode = mode === 'open' ? 'rail' : 'open'
 			},
 		},
+		{
+			id: 'app.settings',
+			label: 'Settings',
+			group: 'View',
+			icon: 'lucide:settings',
+			keys: ['Mod+,'],
+			run: () => openSettings(),
+		},
 		...PAGES.map((p) => ({ id: `go.${p.slug}`, label: `Go to ${p.section}: ${p.label}`, group: 'Go to', icon: p.icon, run: () => go(p) })),
 		themeAction(theme, () => {
 			paletteAt = 'theme.set'
@@ -80,14 +99,23 @@
 		}),
 	)
 	const finds = $derived(store.finds())
+	/** Settings' shortcut (rebindable) as key caps, for its row's tooltip. */
+	const settingsKeys = $derived.by(() => {
+		const binding = actions.keysOf('app.settings')[0]
+		return binding ? bindingKeys(binding, hostPlatform() === 'mac') : undefined
+	})
 </script>
 
 <svelte:window onkeydown={(e) => actions.handleKey(e)} />
 
-{#snippet foot()}
-	<div class="flex min-w-0 flex-col items-start gap-1">
-		<ThemeMenu {theme} />
-	</div>
+<!-- Settings, then Theme, at the sidebar's foot; Theme's picker opens beside it (above it in the phone's drawer). -->
+{#snippet foot(after?: () => void)}
+	<SidebarSection>
+		<SidebarItem icon="lucide:settings" label="Settings" title={{ text: 'Settings', keys: settingsKeys }} prefetch={settingsCode.preload} onclick={() => openSettings(after)} data-testid="sidebar-settings" />
+		<ThemeMenu {theme} bind:open={themeOpen} side={phone ? 'top' : 'right'} align={phone ? 'start' : 'end'}>
+			{#snippet trigger(props)}<SidebarItem {...props} icon="lucide:palette" label="Theme" data-testid="sidebar-theme" />{/snippet}
+		</ThemeMenu>
+	</SidebarSection>
 {/snippet}
 
 {#snippet nav(after?: () => void)}
@@ -109,7 +137,7 @@
 			<SidebarDrawer bind:open={drawerOpen} title="Parasol Bench">
 				{@render nav(() => (drawerOpen = false))}
 				{#snippet footer()}
-					{@render foot()}
+					{@render foot(() => (drawerOpen = false))}
 				{/snippet}
 			</SidebarDrawer>
 		{:else}
@@ -123,6 +151,9 @@
 	{/snippet}
 	{#snippet overlay()}
 		<Toaster {toaster} undoKey />
+		{#if settingsCode.current}
+			<settingsCode.current bind:open={settingsOpen} bind:page={settingsPage} {actions} />
+		{/if}
 		<CommandPalette {actions} {finds} bind:open={paletteOpen} at={paletteAt} placeholder="Search commands and rows" remember="parasol-bench:palette" />
 	{/snippet}
 	<main class="flex min-h-0 min-w-0 flex-1 flex-col">
