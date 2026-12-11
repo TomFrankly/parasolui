@@ -5,9 +5,10 @@
  * "9:30 AM") live here too, so the picker and its tests share them.
  */
 
-// chrono-node reads natural phrases ("next friday"). It's a large module, so it loads when a date
-// panel first opens (loadDateParser), not with the app.
-type Chrono = typeof import('chrono-node')
+// chrono-node's English readers read natural phrases ("next friday"). Taking `en` by destructuring
+// the import lets a bundler leave the other languages out (Vite can't resolve `chrono-node/en`).
+// It's still large, so it loads when a date panel first opens (loadDateParser), not with the app.
+type Chrono = typeof import('chrono-node').en
 let chrono: Chrono | undefined
 let chronoLoading: Promise<void> | undefined
 
@@ -17,8 +18,8 @@ let chronoLoading: Promise<void> | undefined
  */
 export function loadDateParser(): Promise<void> {
 	chronoLoading ??= import('chrono-node').then(
-		(m) => {
-			chrono = m
+		({ en }) => {
+			chrono = en
 		},
 		(err) => {
 			chronoLoading = undefined
@@ -111,7 +112,7 @@ export function parseTypedDate(text: string, now = new Date(), format?: DateForm
 	// "Dec 3" is this year's and "last monday" stays behind.
 	const ahead = /^(sun|mon|tue|wed|thu|fri|sat)[a-z]*\b/.test(s)
 	// Day/Month/Year reads 3/4 as the 3rd of April.
-	const reader = format === 'dmy' ? chrono.en.GB : chrono.en.casual
+	const reader = format === 'dmy' ? chrono.GB : chrono.casual
 	const [r] = reader.parse(s, now, { forwardDate: ahead })
 	if (!r || r.index !== 0 || r.text.length !== s.length || r.end) return null
 	const d = r.start.date()
