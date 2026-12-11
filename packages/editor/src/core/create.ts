@@ -59,7 +59,7 @@ export function buildEditor(given: readonly Extension[], options: Partial<Editor
 		{ plugin: inputRules({ rules: sortedRules }), priority: 150, from: 'core:input-rules' },
 		// 100: the one merged keymap, then the base keymap inside it (keys.ts).
 		{ plugin: keymap(mergeKeys(extensions, ctx)), priority: 100, from: 'core:keymap' },
-		// Decorations only, so its place changes nothing.
+		// A view that draws classes only, so its place changes nothing.
 		{ plugin: blockGapsPlugin(), priority: 0, from: 'core:gaps' },
 	];
 	const nodeViews: Record<string, NodeViewConstructor> = {};

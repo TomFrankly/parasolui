@@ -25,12 +25,14 @@ export function nestedAttrs(node: Node): { class: string; 'data-depth': string; 
 
 /** Draws a block in by its depth, and its gap from the block drawn before it, where it's drawn without the editor's decorations (the drag ghost, a page preview). */
 export function drawDepth(node: Node, el: unknown): void {
-	if (el instanceof Element) drawGap(el);
 	const attrs = nestedAttrs(node);
-	if (!attrs || !(el instanceof HTMLElement)) return;
-	el.classList.add(attrs.class);
-	el.dataset.depth = attrs['data-depth'];
-	el.style.marginLeft = `${depthOf(node) * NEST_INDENT_REM}rem`;
+	if (attrs && el instanceof HTMLElement) {
+		el.classList.add(attrs.class);
+		el.dataset.depth = attrs['data-depth'];
+		el.style.marginLeft = `${depthOf(node) * NEST_INDENT_REM}rem`;
+	}
+	// After its own depth: a nested block's gap depends on it.
+	if (el instanceof Element) drawGap(el);
 }
 
 /** The nested blocks' decorations in a span of the page (only the blocks a change touched). */

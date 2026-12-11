@@ -1,16 +1,20 @@
-// The gap classes a block gets from the block before it (gaps.ts): right for every pair of
-// kinds, the same where blocks are drawn without the editor, still right after any change, and
-// the stylesheets key no gap on a sibling combinator (which restyles every later block).
+// The gap classes a block gets from the element before it (gaps.ts): right for every pair of
+// kinds, with a widget between, the same where blocks are drawn without the editor, still right
+// after any change, and the stylesheets key no gap on a sibling combinator over a page's blocks
+// (which restyles every later block).
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Node } from 'prosemirror-model';
-import { EditorState } from 'prosemirror-state';
-import type { EditorView } from 'prosemirror-view';
+import { Fragment, Slice, type Node } from 'prosemirror-model';
+import { GapCursor } from 'prosemirror-gapcursor';
+import { redo, undo } from 'prosemirror-history';
+import { TextSelection } from 'prosemirror-state';
+import { canJoin, canSplit } from 'prosemirror-transform';
+import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
 import { afterEach, describe, expect, it } from 'vitest';
-import { at, bullet, cleanup, code, doc, editorWith, h1, h2, h3, hr, img, numbered, p, page, quote, todo, type Child } from '../testing';
+import { at, bullet, callout, cleanup, code, doc, editorWith, h1, h2, h3, hr, img, numbered, p, page, quote, todo, toggle, type Child } from '../testing';
 import { previewFragment } from '../ui/preview';
-import { blockGapsKey, blockGapsPlugin } from './gaps';
+import { GAP_PARENTS } from './gaps';
 
 afterEach(cleanup);
 
@@ -38,6 +42,13 @@ const KINDS: (() => Child)[] = [
 /** Every ordered pair of kinds, one after the other. */
 const everyPair = () => doc(...KINDS.flatMap((a) => KINDS.map((b) => [a(), b()])).flat());
 
+/** Each kind before a row, a nested row, a heading, a paragraph and a page block, then the same in a toggle and a callout. */
+const rich = () => {
+	const after = [KINDS[0], KINDS[2], KINDS[4], KINDS[7], KINDS[8], KINDS[15]];
+	const inside = () => [bullet('r1'), bullet('r2'), bullet(1, 'r3'), p(1, 'n'), bullet('r4'), h2('h'), p('t'), p('u')];
+	return doc(...KINDS.flatMap((a) => after.map((b) => [a(), b()])).flat(), toggle('T', ...inside()), callout(...inside()), p('end'));
+};
+
 const gaps = (el: Element) => [...el.classList].filter((c) => c.startsWith('pm-after-')).sort().join(' ');
 
 /** Each block's gap classes, in the page's order, quotes' lines too. */
@@ -51,10 +62,49 @@ function drawn(view: EditorView): string[] {
 	return out;
 }
 
-/** The plugin's classes, as [from, to, class]. */
-const classes = (state: EditorState) => blockGapsKey.getState(state)!.find().map((d) => [d.from, d.to, (d as unknown as { type: { attrs: { class: string } } }).type.attrs.class]);
-/** The classes a page opened with this document gets. */
-const fresh = (doc: Node) => classes(EditorState.create({ doc, plugins: [blockGapsPlugin()] }));
+/** The stylesheet's gaps as the `+` rules they stand for: the class an element should have when it matches. */
+const AS_SIBLINGS: [string, string][] = [
+	['pm-after-row', '.flat-list-item + :is(.flat-list-item, .pm-nested)'],
+	['pm-after-nested', '.pm-nested + .flat-list-item'],
+	['pm-after-page', '.pm-page + .pm-page'],
+	['pm-after-heading', ':is(h1, h2, h3) + :not(h1, h2, h3)'],
+	['pm-after-footnote', '.pm-footnote + .pm-footnote'],
+];
+
+/** Every element in the page and its boxes whose classes aren't what the `+` rules say, widgets included. */
+function wrong(view: EditorView): string[] {
+	const out: string[] = [];
+	const boxes = [view.dom, ...GAP_PARENTS.flatMap((name) => [...view.dom.getElementsByClassName(name)])];
+	for (const box of boxes)
+		for (const el of box.children) {
+			const want = AS_SIBLINGS.filter(([, sel]) => el.matches(sel))
+				.map(([c]) => c)
+				.sort()
+				.join(' ');
+			if (gaps(el) !== want) out.push(`${el.tagName}.${el.className} after ${el.previousElementSibling?.className ?? 'nothing'}: has "${gaps(el)}", wants "${want}"`);
+		}
+	return out;
+}
+
+/** A widget drawn at `pos` by the view's own decorations. */
+const widget = (tag: string, className: string) => {
+	const el = document.createElement(tag);
+	el.className = className;
+	el.textContent = 'x';
+	return el;
+};
+const showWidgets = (view: EditorView, at: { pos: number; tag: string; className: string }[]) =>
+	view.setProps({ decorations: (state) => DecorationSet.create(state.doc, at.map((w) => Decoration.widget(w.pos, () => widget(w.tag, w.className), { key: `${w.className}@${w.pos}` }))) });
+
+/** The position before top-level block `i`. */
+const before = (d: Node, i: number) => {
+	let pos = 0;
+	for (let k = 0; k < i; k++) pos += d.child(k).nodeSize;
+	return pos;
+};
+
+/** A seeded random number generator, so a failure repeats. */
+const seeded = (seed: number) => () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
 
 describe('gap classes', () => {
 	it('come from the block before: a run of rows, the text under a heading, nested blocks, pages', () => {
@@ -62,14 +112,22 @@ describe('gap classes', () => {
 		expect(drawn(view)).toEqual([
 			'flat_list_item ',
 			'flat_list_item pm-after-row',
-			'heading pm-after-row',
+			'heading ',
 			'paragraph pm-after-heading',
 			'paragraph ',
 			'flat_list_item pm-after-nested',
-			'page pm-after-row',
+			'page ',
 			'page pm-after-page',
-			'paragraph pm-after-page',
+			'paragraph ',
 		]);
+		expect(wrong(view)).toEqual([]);
+	});
+
+	it('go only where a gap rule reads them, so an editor without nesting has no `pm-after-nested`', () => {
+		const view = editorWith(everyPair());
+		const all = [...view.dom.querySelectorAll('[class*="pm-after-"]')];
+		expect(all.filter((el) => el.classList.contains('pm-after-nested') && !el.previousElementSibling?.classList.contains('pm-nested'))).toEqual([]);
+		expect(wrong(view)).toEqual([]);
 	});
 
 	it('are the same in a page preview as in the editor, for every pair of kinds', () => {
@@ -77,51 +135,199 @@ describe('gap classes', () => {
 		const json = view.state.doc.toJSON();
 		const tops = [...previewFragment(json).children];
 		expect(tops.map(gaps)).toEqual([...view.dom.children].map(gaps));
-		const inQuotes = (root: ParentNode) => [...root.querySelectorAll('blockquote > *')].map(gaps);
-		const box = document.createElement('div');
-		box.append(previewFragment(json));
-		expect(inQuotes(box)).toEqual(inQuotes(view.dom));
 	});
 
-	it('stay right after a block is split, deleted, nested or changed, anywhere in the page', () => {
-		const view = editorWith(everyPair());
-		const n = view.state.doc.childCount;
-		for (let i = 1; i < n - 1; i += 3) {
-			const { doc: d, schema } = view.state;
-			let pos = 0;
-			for (let k = 0; k < i; k++) pos += d.child(k).nodeSize;
-			const node = d.child(i);
-			const tr = view.state.tr;
-			if (i % 4 === 1) tr.delete(pos, pos + node.nodeSize);
-			else if (i % 4 === 2) tr.insert(pos, schema.nodes.flat_list_item.create(null, schema.text('new')));
-			else if (i % 4 === 3 && 'depth' in node.attrs) tr.setNodeAttribute(pos, 'depth', node.attrs.depth ? 0 : 1);
-			else tr.insert(pos + node.nodeSize, schema.nodes.heading.create({ level: 2 }, schema.text('new')));
-			view.dispatch(tr);
-			expect(classes(view.state), `after a change at block ${i}`).toEqual(fresh(view.state.doc));
-		}
-		expect(drawn(view)).toEqual(drawn(editorWith({ node: view.state.doc, tags: {} })));
+	it('follow a widget between two blocks as `+` did: the gap cursor, a placeholder, a “nothing here” line', () => {
+		const view = editorWith(doc(bullet('a'), bullet('b'), h3('c'), p('d'), page('p1'), page('p2'), p('e'), h2('f'), h3('g'), bullet('h')));
+		const d = view.state.doc;
+		showWidgets(view, [
+			{ pos: before(d, 1), tag: 'div', className: 'ref-uploading' },
+			{ pos: before(d, 3), tag: 'p', className: 'pm-section-empty' },
+			{ pos: before(d, 8), tag: 'div', className: 'ref-uploading' },
+			{ pos: before(d, 9), tag: 'p', className: 'pm-section-empty' },
+		]);
+		expect(view.dom.querySelectorAll('.ref-uploading, .pm-section-empty')).toHaveLength(4);
+		expect(wrong(view)).toEqual([]);
+		// A “nothing here” line after a heading keeps the heading's gap; the row after a placeholder takes the plain one.
+		expect(gaps(view.dom.querySelector('.pm-section-empty')!)).toBe('pm-after-heading');
+		expect(gaps(view.dom.children[2])).toBe('');
+		// Gone again: the blocks are as before.
+		showWidgets(view, []);
+		expect(wrong(view)).toEqual([]);
+		expect(gaps(view.dom.children[1])).toBe('pm-after-row');
+		// The gap cursor between the two page blocks: the second has the plain gap while it shows.
+		const pages = before(view.state.doc, 5);
+		view.dispatch(view.state.tr.setSelection(new GapCursor(view.state.doc.resolve(pages))));
+		expect(view.dom.querySelector('.ProseMirror-gapcursor')).not.toBeNull();
+		expect(wrong(view)).toEqual([]);
+		expect(gaps(view.dom.querySelector('.ProseMirror-gapcursor')!.nextElementSibling!)).toBe('');
+		view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 1)));
+		expect(view.dom.querySelector('.ProseMirror-gapcursor')).toBeNull();
+		expect(wrong(view)).toEqual([]);
 	});
+
+	it('stay right through random edits, pastes, moves, undo and redo, the same as a page opened fresh', () => {
+		const view = editorWith(rich());
+		const random = seeded(7);
+		const pick = (n: number) => Math.floor(random() * n);
+		const blocks = () => {
+			const out: { node: Node; pos: number }[] = [];
+			view.state.doc.descendants((node, pos) => {
+				if (!node.isBlock) return false;
+				out.push({ node, pos });
+				return !node.isTextblock;
+			});
+			return out;
+		};
+		const edits: [string, () => boolean][] = [
+			['delete', () => {
+				const all = blocks();
+				const a = all[pick(all.length)];
+				view.dispatch(view.state.tr.delete(a.pos, a.pos + a.node.nodeSize));
+				return true;
+			}],
+			['delete a run', () => {
+				const d = view.state.doc;
+				const i = pick(d.childCount - 3);
+				view.dispatch(view.state.tr.delete(before(d, i), before(d, i + 1 + pick(3))));
+				return true;
+			}],
+			['paste a slice', () => {
+				const d = view.state.doc;
+				const i = pick(d.childCount - 2);
+				const slice = d.slice(before(d, i), before(d, i + 2));
+				const to = before(d, pick(d.childCount));
+				view.dispatch(view.state.tr.replace(to, to, slice));
+				return true;
+			}],
+			['paste over text', () => {
+				const all = blocks().filter((b) => b.node.isTextblock && b.node.content.size > 0);
+				const a = all[pick(all.length)];
+				const slice = new Slice(Fragment.from([view.state.schema.nodes.paragraph.create(null, view.state.schema.text('x')), view.state.schema.nodes.heading.create({ level: 2 }, view.state.schema.text('y'))]), 1, 1);
+				view.dispatch(view.state.tr.replace(a.pos + 1, a.pos + 1 + a.node.content.size, slice));
+				return true;
+			}],
+			['split', () => {
+				const all = blocks().filter((b) => b.node.isTextblock && b.node.content.size > 0);
+				const a = all[pick(all.length)];
+				if (!canSplit(view.state.doc, a.pos + 1)) return false;
+				view.dispatch(view.state.tr.split(a.pos + 1));
+				return true;
+			}],
+			['join', () => {
+				const d = view.state.doc;
+				const pos = before(d, 1 + pick(d.childCount - 1));
+				if (!canJoin(d, pos)) return false;
+				view.dispatch(view.state.tr.join(pos));
+				return true;
+			}],
+			['change type', () => {
+				const all = blocks().filter((b) => b.node.isTextblock && /^(paragraph|heading)$/.test(b.node.type.name));
+				const a = all[pick(all.length)];
+				const { heading, paragraph } = view.state.schema.nodes;
+				const to = pick(3) ? heading : paragraph;
+				view.dispatch(view.state.tr.setBlockType(a.pos, a.pos + 1, to, to === heading ? { level: 1 + pick(4) } : null));
+				return true;
+			}],
+			['change depth', () => {
+				const all = blocks().filter((b) => 'depth' in b.node.attrs);
+				const a = all[pick(all.length)];
+				view.dispatch(view.state.tr.setNodeAttribute(a.pos, 'depth', a.node.attrs.depth ? 0 : 1));
+				return true;
+			}],
+			['replace a block whole', () => {
+				const d = view.state.doc;
+				const i = pick(d.childCount);
+				const pos = before(d, i);
+				const { flat_list_item, page: pageType } = view.state.schema.nodes;
+				const made = pick(2) ? flat_list_item.create(null, view.state.schema.text('w')) : pageType.createAndFill({ id: `w${pos}` })!;
+				view.dispatch(view.state.tr.replaceWith(pos, pos + d.child(i).nodeSize, made));
+				return true;
+			}],
+			['move a block', () => {
+				const d = view.state.doc;
+				const i = pick(d.childCount);
+				const node = d.child(i);
+				const tr = view.state.tr.delete(before(d, i), before(d, i) + node.nodeSize);
+				const j = pick(tr.doc.childCount);
+				tr.insert(before(tr.doc, j), node);
+				view.dispatch(tr);
+				return true;
+			}],
+			['undo', () => undo(view.state, view.dispatch)],
+			['redo', () => redo(view.state, view.dispatch)],
+		];
+		const done = new Set<string>();
+		for (let step = 0; step < 160; step++) {
+			const [name, edit] = edits[pick(edits.length)];
+			if (view.state.doc.childCount < 8) continue;
+			// An edit the schema refuses there (a join a page block can't take) is skipped.
+			const made = (() => {
+				try {
+					return edit();
+				} catch {
+					return false;
+				}
+			})();
+			if (!made) continue;
+			done.add(name);
+			expect(wrong(view), `after ${name} (step ${step})`).toEqual([]);
+			if (step % 40 === 0) expect(drawn(view), `after ${name} (step ${step})`).toEqual(drawn(editorWith({ node: view.state.doc, tags: {} })));
+		}
+		// The whole page replaced.
+		view.dispatch(view.state.tr.replaceWith(0, view.state.doc.content.size, everyPair().node.content));
+		expect(wrong(view)).toEqual([]);
+		expect(drawn(view)).toEqual(drawn(editorWith({ node: view.state.doc, tags: {} })));
+		expect([...done].sort()).toEqual(edits.map(([name]) => name).sort());
+	}, 30_000);
 });
 
 describe('the editor’s stylesheets', () => {
 	const pkg = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 	const files = (dir: string): string[] =>
-		readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : /\.(css|svelte)$/.test(e.name) ? [join(dir, e.name)] : []));
+		readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : /\.(css|svelte|ts)$/.test(e.name) && !/\.test\.ts$/.test(e.name) ? [join(dir, e.name)] : []));
+	/** The boxes whose children are a page's blocks. */
+	const BOXES = String.raw`(?:\.pm-doc|\.ProseMirror|\.pm-toggle-content|\.pm-callout-body|\btd|\bth|\bblockquote|:root|\bbody)`;
+	/**
+	 * A sibling combinator over a box's blocks: its left side a box's child (`.pm-doc > p + p`), or
+	 * any element (`* + *`, a bare `:is()`, which Chrome checks on every insert). One deep inside a
+	 * block (`.pm-table-bar button + button`) restyles only that block's few children.
+	 */
+	const OVER_BLOCKS = new RegExp(String.raw`${BOXES}\s*>\s*[^\s,>+~]+\s*[+~]|(?:^|[\s,>(])(?:\*|:is\([^)]*\)|:where\([^)]*\))\s*[+~]|^\s*[+~]`);
 
-	it('use no `+` or `~` combinator: on each insert Chrome restyles every block such a rule could match', () => {
-		const found: string[] = [];
-		for (const file of [...files(join(pkg, 'styles')), ...files(join(pkg, 'src'))]) {
-			let css = readFileSync(file, 'utf8');
-			if (file.endsWith('.svelte')) css = [...css.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
-			css = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(["'])(?:\\.|(?!\1).)*\1/g, '""');
-			// Selectors: what comes before each `{`, without the `an+b` of :nth-*() and attribute matchers (`~=`).
-			for (const m of css.matchAll(/([^{};]+)\{/g)) {
-				const sel = m[1].trim();
-				if (sel.startsWith('@')) continue;
-				const bare = sel.replace(/:nth-[a-z-]+\([^)]*\)/g, '').replace(/~=/g, '=');
-				if (/[+~]/.test(bare)) found.push(`${file.slice(pkg.length + 1)}: ${sel}`);
-			}
+	/** Every selector in a stylesheet, a Svelte file's `<style>`, or a string in TypeScript that looks like one. */
+	function selectors(file: string): string[] {
+		let text = readFileSync(file, 'utf8');
+		let css: string;
+		// In TypeScript: a string holding a rule (`.a > b { … }`), or a style object's key (`'.a + b': { … }`).
+		if (file.endsWith('.ts'))
+			css = [
+				...[...text.matchAll(/(["'`])((?:\\.|(?!\1)[^\\])*)\1/g)].map((m) => m[2]).filter((s) => /[^{}]+\{[^{}]*:[^{}]*\}/.test(s)),
+				...[...text.matchAll(/(["'`])([^"'`\n]+)\1\s*:\s*\{/g)].map((m) => `${m[2]} {}`),
+			].join('\n');
+		else {
+			if (file.endsWith('.svelte')) text = [...text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
+			css = text.replace(/(["'])(?:\\.|(?!\1).)*\1/g, '""');
 		}
+		css = css.replace(/\/\*[\s\S]*?\*\//g, '');
+		// Selectors: what comes before each `{`, without the `an+b` of :nth-*() and attribute matchers (`~=`).
+		return [...css.matchAll(/([^{};]+)\{/g)]
+			.map((m) => m[1].trim())
+			.filter((sel) => !sel.startsWith('@'))
+			.flatMap((sel) => sel.replace(/:nth-[a-z-]+\([^)]*\)/g, '').replace(/~=/g, '=').split(','));
+	}
+
+	it('use no `+` or `~` combinator over a page’s blocks: on each insert Chrome restyles every block such a rule could match', () => {
+		const found: string[] = [];
+		for (const file of [...files(join(pkg, 'styles')), ...files(join(pkg, 'src'))])
+			for (const sel of selectors(file)) if (OVER_BLOCKS.test(sel)) found.push(`${file.slice(pkg.length + 1)}: ${sel.trim()}`);
 		expect(found).toEqual([]);
+	});
+
+	it('the check finds such a rule wherever it’s written, and lets one inside a block be', () => {
+		const flagged = ['.pm-doc > * + *', '.pm-doc > p + p', '.pm-doc .pm-toggle-content > .flat-list-item ~ .flat-list-item', '* + *', ':is(h1, h2) + p', '+ p', 'td > p + p'];
+		const fine = ['.pm-table-bar button + button', '.pm-doc .pm-callout-icon + span', 'li:nth-child(2n+1)', '[class~=a]', '.pm-doc > :where(:not(:first-child))'];
+		expect(flagged.filter((s) => !OVER_BLOCKS.test(s))).toEqual([]);
+		expect(fine.filter((s) => OVER_BLOCKS.test(s.replace(/:nth-[a-z-]+\([^)]*\)/g, '').replace(/~=/g, '=')))).toEqual([]);
 	});
 });

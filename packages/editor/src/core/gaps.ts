@@ -1,84 +1,142 @@
 /**
- * The gap above a block that depends on the block before it (editor-doc.css: list rows in a run sit
- * closer, the text under a heading sits closer, notes start under a rule): the block before it
- * says what it is with a class on this one, `pm-after-row` and the like, so the stylesheet keys
- * those gaps on the block itself and never on a `+` combinator.
+ * The gap above a block that depends on the element drawn before it (editor-doc.css: list rows in
+ * a run sit closer, the text under a heading sits closer, notes start under a rule): the element
+ * before it says what it is with a class on this one, `pm-after-row` and the like, so the
+ * stylesheet keys those gaps on the block itself and never on a `+` combinator.
  *
  * Chrome restyles every block a `+` rule could match whenever a block is put in or taken out
  * next to one its left side matches (every block, when the rule's right side has no class): one
  * Enter in a list row would restyle every row on the page. A class changes on one block, and
  * only that block is restyled.
  *
- * In the editor the classes are node decorations (`blockGapsPlugin`), built again only for the
- * blocks a change touched and the one after them; where blocks are drawn without the editor
- * (a page preview, the drag ghost), `drawGap` reads the block drawn before.
+ * The classes follow the drawn elements, as `+` did: a widget between two blocks (the gap
+ * cursor, an upload's placeholder, a hidden section's "nothing here" line) is the element before
+ * the second, and takes its own gap from the first. So they are drawn on the DOM, not as
+ * decorations: the editor keeps no set the size of the page to map on every key press, and only
+ * the elements the view just put in, took out or restyled (and the one after each) are looked at.
  */
-import type { Node } from 'prosemirror-model';
 import { Plugin, PluginKey } from 'prosemirror-state';
-import { Decoration, DecorationSet } from 'prosemirror-view';
-import { spanFrom, type Span } from '../model/changes';
-import { depthOf, nests } from '../model/depth';
-import { decorateAll, forView, redecorate } from './decorations';
+import type { EditorView } from 'prosemirror-view';
 
 type Kind = {
-	/** The class the next block gets. */
+	/** The class the element after gets. */
 	after: string;
-	/** True when an editor block is this kind. */
-	node: (node: Node) => boolean;
-	/** The same kind as drawn: its class or tag. */
-	dom: string;
+	/** True when an element is this kind (the element before). */
+	is: (el: Element) => boolean;
+	/** True when the stylesheet has a gap for an element after this kind (the class goes only there). */
+	on: (el: Element) => boolean;
 };
 
-/** The kinds of block whose next block has a gap of its own; the stylesheet's gap rules name each `after` class. */
+const has = (el: Element, c: string) => el.classList.contains(c);
+const row = (el: Element) => has(el, 'flat-list-item');
+const bigHeading = (el: Element) => el.tagName === 'H1' || el.tagName === 'H2' || el.tagName === 'H3';
+
+/**
+ * The kinds of element whose next one has a gap of its own; the stylesheet's gap rules name each
+ * `after` class. Each keys on what its extension draws (`pm-nested` is the nest extension's), so an
+ * editor without that extension never gets its class.
+ */
 export const GAP_KINDS: readonly Kind[] = [
-	{ after: 'pm-after-row', node: (n) => n.type.name === 'flat_list_item', dom: '.flat-list-item' },
-	// A nested block other than a list row (the nest extension's `pm-nested`; rows draw their own depth).
-	{ after: 'pm-after-nested', node: (n) => nests(n) && depthOf(n) > 0 && !n.type.spec.drawsDepth, dom: '.pm-nested' },
-	{ after: 'pm-after-page', node: (n) => n.type.name === 'page', dom: '.pm-page' },
-	{ after: 'pm-after-heading', node: (n) => n.type.name === 'heading' && [1, 2, 3].includes(Number(n.attrs.level)), dom: 'h1, h2, h3' },
-	{ after: 'pm-after-footnote', node: (n) => n.type.name === 'footnote', dom: '.pm-footnote' },
+	{ after: 'pm-after-row', is: row, on: (el) => row(el) || has(el, 'pm-nested') },
+	{ after: 'pm-after-nested', is: (el) => has(el, 'pm-nested'), on: row },
+	{ after: 'pm-after-page', is: (el) => has(el, 'pm-page'), on: (el) => has(el, 'pm-page') },
+	{ after: 'pm-after-heading', is: bigHeading, on: (el) => !bigHeading(el) },
+	{ after: 'pm-after-footnote', is: (el) => has(el, 'pm-footnote'), on: (el) => has(el, 'pm-footnote') },
 ];
 
-/** The classes the block after `before` gets ('' for none). */
-export const gapClasses = (before: Node): string =>
-	GAP_KINDS.filter((k) => k.node(before))
-		.map((k) => k.after)
-		.join(' ');
+/** The elements whose children have gap rules in the stylesheet (besides the page itself). */
+export const GAP_PARENTS = ['pm-toggle-content', 'pm-callout-body'] as const;
 
-/** Every block's gap classes in a span of the page, in quotes, callouts, toggles and cells too. */
-function build(doc: Node, span: { from: number; to: number }): Decoration[] {
-	const found: Decoration[] = [];
-	doc.nodesBetween(span.from, span.to, (node, pos, parent, index) => {
-		if (!node.isBlock) return false;
-		const before = index > 0 && parent ? parent.child(index - 1) : null;
-		const classes = before ? gapClasses(before) : '';
-		if (classes) found.push(Decoration.node(pos, pos + node.nodeSize, { class: classes }));
-		return !node.isTextblock;
-	});
-	return found;
-}
-
-/** A block's gap follows the block before it, so a change reaches the block after it too (a depth set alone marks only its own block). */
-function widen(doc: Node, span: Span): Span {
-	return spanFrom(doc, span.first, Math.min(span.last + 1, doc.childCount - 1));
-}
-
-export const blockGapsKey = new PluginKey<DecorationSet>('block-gaps');
-
-/** The gap classes as node decorations, kept up to date by where each change happened. */
-export const blockGapsPlugin = () =>
-	new Plugin<DecorationSet>({
-		key: blockGapsKey,
-		state: {
-			init: (_, state) => decorateAll(state.doc, build),
-			apply: (tr, set) => redecorate(set, tr, build, widen),
-		},
-		props: { decorations: (state) => forView(blockGapsKey.getState(state)) },
-	});
-
-/** Gives a block drawn without the editor (`el`, already in place after the block drawn before it) its gap classes. */
+/** Gives `el` exactly the gap classes the element drawn before it calls for (and takes off the rest). */
 export function drawGap(el: Element): void {
 	const before = el.previousElementSibling;
-	if (!before) return;
-	for (const k of GAP_KINDS) if (before.matches(k.dom)) el.classList.add(k.after);
+	for (const k of GAP_KINDS) {
+		const want = !!before && k.is(before) && k.on(el);
+		if (want !== has(el, k.after)) el.classList.toggle(k.after, want);
+	}
 }
+
+/** Gives every element in `root`'s boxes (a toggle's, a callout's) its gap classes. */
+function drawInside(root: Element): void {
+	for (const name of GAP_PARENTS) for (const box of root.getElementsByClassName(name)) for (const el of box.children) drawGap(el);
+}
+
+/** The view's DOM observer is internal to ProseMirror; it reads a class change on a block as an edit. */
+type Observer = { stop(): void; start(): void };
+
+class Gaps {
+	private watch: MutationObserver;
+
+	constructor(private view: EditorView) {
+		this.watch = new MutationObserver((records) => this.redraw(records));
+		this.quietly(() => {
+			for (const el of view.dom.children) drawGap(el);
+			drawInside(view.dom);
+		});
+		this.watch.observe(view.dom, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+	}
+
+	private parent(node: Node | null): boolean {
+		if (!(node instanceof Element)) return false;
+		return node === this.view.dom || GAP_PARENTS.some((name) => has(node, name));
+	}
+
+	/** Draws the gaps the view's last changes reach: each element put in or restyled, and the one after it and after each taken out. */
+	private redraw(records: MutationRecord[]): void {
+		const touched = new Set<Element>();
+		const within: Element[] = [];
+		const add = (node: Node | null) => {
+			while (node && !(node instanceof Element)) node = node.nextSibling;
+			if (node) touched.add(node);
+		};
+		for (const r of records) {
+			if (r.type === 'attributes') {
+				const el = r.target as Element;
+				if (!this.parent(el.parentNode)) continue;
+				touched.add(el);
+				add(el.nextSibling);
+			} else if (this.parent(r.target)) {
+				for (const node of r.addedNodes) {
+					if (!(node instanceof Element)) continue;
+					touched.add(node);
+					add(node.nextSibling);
+					// A toggle or callout drawn again: the blocks in it are new too.
+					if (node.firstElementChild) within.push(node);
+				}
+				if (r.removedNodes.length) add(r.nextSibling);
+			}
+		}
+		if (!touched.size) return;
+		this.quietly(() => {
+			for (const el of touched) if (el.isConnected) drawGap(el);
+			for (const el of within) if (el.isConnected) drawInside(el);
+		});
+		// The class changes just made.
+		this.watch.takeRecords();
+	}
+
+	private quietly(draw: () => void): void {
+		const observer = (this.view as unknown as { domObserver?: Observer }).domObserver;
+		observer?.stop();
+		try {
+			draw();
+		} finally {
+			observer?.start();
+		}
+	}
+
+	/** Runs after the view draws a change and before it scrolls, so the gaps are in place when it measures. */
+	update(): void {
+		const records = this.watch.takeRecords();
+		if (records.length) this.redraw(records);
+	}
+
+	destroy(): void {
+		this.watch.disconnect();
+	}
+}
+
+export const blockGapsKey = new PluginKey('block-gaps');
+
+/** Keeps the gap classes on the page's blocks and the widgets between them. */
+export const blockGapsPlugin = () => new Plugin({ key: blockGapsKey, view: (view) => new Gaps(view) });
