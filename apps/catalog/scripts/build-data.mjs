@@ -27,6 +27,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { EXAMPLES } from '@parasolui/checks/examples'
 import { LINTS } from '@parasolui/checks/lints'
+import { withoutRefMarks } from '@parasolui/checks/ref-marks'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const repo = resolve(here, '../../..')
@@ -73,7 +74,7 @@ function parts() {
 }
 
 function rules() {
-	const text = read('docs/design-rules.md')
+	const text = withoutRefMarks(read('docs/design-rules.md'))
 	const entries = []
 	const chunks = text.split(/^## (?=\d+\. )/m).slice(1)
 	for (const chunk of chunks) {
@@ -93,7 +94,7 @@ function rules() {
 			summary: firstPara.replace(/\*\(\d{4}-[^)]*\)\*/, '').replace(/[*`]/g, '').trim(),
 			date,
 			body,
-			explain: existsSync(resolve(repo, `docs/rules/${m[1]}.md`)) ? read(`docs/rules/${m[1]}.md`).trim() : undefined,
+			explain: existsSync(resolve(repo, `docs/rules/${m[1]}.md`)) ? withoutRefMarks(read(`docs/rules/${m[1]}.md`)).trim() : undefined,
 			origin: KIT,
 		})
 	}

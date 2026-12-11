@@ -18,8 +18,9 @@ DTCG JSON token files, the source of truth. `npm run tokens:build` turns them in
 - `aliases.json`: every older color name, mapped to a token. A plain entry becomes
   `var(--token)`; a `mode` entry is written on `.light-mode` / `.dark-mode`, as those names are today.
 
-`build/color.golden.test.ts` checks that the generated CSS resolves to the values the stylesheets
-gave before the move, in light and dark (`build/color.golden.json`).
+The color tokens were checked against the values the stylesheets gave before the move, in light and
+dark, in the project they came from. `build/golden-size.test.ts` still checks the size, space,
+radius, type, shadow and elevation tokens that way (`build/size.golden.json`).
 
 - `primitive/motion.json`, `semantic/motion.json`: the duration ladder, curves, springs and reduced
   motion (t022, from docs/design-motion-audit.md).
