@@ -104,7 +104,11 @@ body {
 	white-space: nowrap;
 }
 
-/* The blur is always on (at the top it has only the page's background under it); scrolling only fades in the line. Kit popovers (z-50) stay above. */
+/*
+ * At the top the bar is clear, so a backdrop behind the hero (a glow from the top) runs under it
+ * unchanged; scrolling fades in its glass, blur and line. Where scroll timelines aren't supported it's glass
+ * from the start. Kit popovers (z-50) stay above.
+ */
 .lp-top {
 	position: sticky;
 	top: 0;
@@ -117,6 +121,9 @@ body {
 @keyframes lp-glass {
 	from {
 		border-bottom-color: transparent;
+		background-color: transparent;
+		-webkit-backdrop-filter: blur(0) saturate(1);
+		backdrop-filter: blur(0) saturate(1);
 	}
 }
 @supports (animation-timeline: scroll()) {
