@@ -1,6 +1,8 @@
-// ThemeMenu's picker loads apart from its button: fetched on intent (a press, focus, opening), shown
-// at once when it's in, and while it isn't, a wait with the picker's search at its place that keeps
-// what's typed, or a failure with Try again. The picker's code is swapped for one each test holds.
+// ThemeMenu's picker loads apart from its button: after the app's first content (whenFirstContent),
+// or sooner on intent (a press, focus, opening). Asked open before it's in, the popover waits for it
+// up to the spinner delay, so a quick arrival opens it whole; a longer wait opens on a wait with the
+// picker's search at its place that keeps what's typed (caret and composition too), a failure says
+// so with Try again. The picker's code is swapped for one each test holds.
 import '@testing-library/jest-dom/vitest'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushSync } from 'svelte'
@@ -9,6 +11,8 @@ import ThemeMenu from './theme-menu.svelte'
 import { createTheme } from '../../theme.svelte'
 import { createLook } from '../../look.svelte'
 import { loadLater, type LoadLater } from '../../load-later.svelte'
+import { holdFirstContent } from '../../first-content'
+import { BUSY_DELAY_MS } from '../../delayed-busy.svelte'
 
 const held = vi.hoisted(() => ({ code: undefined as unknown as LoadLater<unknown> }))
 vi.mock('./picker-code.svelte', () => ({
@@ -43,12 +47,26 @@ const arrive = () => gates.at(-1)!.resolve()
 
 // The picker's module graph is transformed once here, so a test's wait for it is only its own.
 beforeAll(() => import('./theme-picker.svelte'))
+// The app's first content is on its way in every test but the one about it: nothing loads on its own.
+let release = () => {}
 beforeEach(() => {
 	gates = []
 	fetch.mockClear()
 	held.code = loadLater(fetch, 'The theme picker', (m: { default: unknown }) => m.default)
+	release = holdFirstContent()
 })
-afterEach(cleanup)
+afterEach(() => {
+	cleanup()
+	release()
+})
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms))
+/** Records whether the wait was ever drawn. */
+function watchWait() {
+	const seen = { wait: false }
+	const observer = new MutationObserver(() => (seen.wait ||= !!document.querySelector('[data-testid="theme-picker-wait"]')))
+	observer.observe(document.body, { childList: true, subtree: true })
+	return { seen, stop: () => observer.disconnect() }
+}
 
 const button = () => screen.getByTestId('theme-open')
 const pickerSearch = () => screen.findByRole('combobox', { name: 'Search themes' })
@@ -63,7 +81,30 @@ describe('ThemeMenu', () => {
 		expect(fetch).toHaveBeenCalledTimes(1)
 	})
 
-	it('opened by the pointer before the picker is in: its search waits at its place and what is typed carries over', async () => {
+	it('loads the picker once the app’s first content has drawn and the browser is idle, with no intent', async () => {
+		render(ThemeMenu, { theme: createTheme({ key: 'test:theme-menu' }) })
+		await pause(50)
+		expect(fetch).not.toHaveBeenCalled()
+		release()
+		await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1))
+	})
+
+	it('pressed just before the picker is in: opens once it arrives, whole, never on the wait', async () => {
+		render(ThemeMenu, { theme: createTheme({ key: 'test:theme-menu', fallback: 'light' }) })
+		const watch = watchWait()
+		await fireEvent.click(button())
+		await pause(BUSY_DELAY_MS / 3)
+		expect(screen.queryByTestId('theme-menu')).toBeNull()
+		expect(button()).toHaveAttribute('aria-expanded', 'false')
+		arrive()
+		await pickerSearch()
+		expect(button()).toHaveAttribute('aria-expanded', 'true')
+		await waitFor(() => expect(screen.getByTestId('theme-menu').contains(document.activeElement)).toBe(true))
+		watch.stop()
+		expect(watch.seen.wait).toBe(false)
+	})
+
+	it('opened by the pointer well before the picker is in: its search waits at its place and what is typed carries over', async () => {
 		render(ThemeMenu, { theme: createTheme({ key: 'test:theme-menu', fallback: 'light' }) })
 		await fireEvent.click(button())
 		const wait = await screen.findByTestId('theme-picker-wait-search')
@@ -75,6 +116,36 @@ describe('ThemeMenu', () => {
 		expect(search).toHaveFocus()
 		expect(screen.queryByTestId('theme-picker-wait')).toBeNull()
 		expect(screen.getAllByRole('option').map((o) => o.dataset.galleryCard)).toEqual(['sepia'])
+	})
+
+	it('hands over the selection too: typing over it after the swap replaces what was selected', async () => {
+		render(ThemeMenu, { theme: createTheme({ key: 'test:theme-menu', fallback: 'light' }) })
+		await fireEvent.click(button())
+		const wait = (await screen.findByTestId('theme-picker-wait-search')) as HTMLInputElement
+		await fireEvent.input(wait, { target: { value: 'sepia' } })
+		wait.setSelectionRange(2, 4, 'backward')
+		arrive()
+		const search = (await pickerSearch()) as HTMLInputElement
+		await waitFor(() => expect(search).toHaveValue('sepia'))
+		expect([search.selectionStart, search.selectionEnd, search.selectionDirection]).toEqual([2, 4, 'backward'])
+	})
+
+	it('keeps the wait while an input method is composing, and swaps once the composition ends', async () => {
+		render(ThemeMenu, { theme: createTheme({ key: 'test:theme-menu', fallback: 'light' }) })
+		await fireEvent.click(button())
+		const wait = await screen.findByTestId('theme-picker-wait-search')
+		await fireEvent.input(wait, { target: { value: 'に' } })
+		await fireEvent.compositionStart(wait)
+		await fireEvent.input(wait, { target: { value: 'に日' } })
+		arrive()
+		await pause(50)
+		expect(screen.getByTestId('theme-picker-wait-search')).toBe(wait)
+		expect(screen.queryByTestId('theme-picker')).toBeNull()
+		await fireEvent.compositionEnd(wait)
+		// Nothing matches, so the search is no combobox here: found by its place.
+		const search = (await screen.findByTestId('theme-picker')).querySelector('input[type="search"]')
+		await waitFor(() => expect(search).toHaveValue('に日'))
+		expect(search).toHaveFocus()
 	})
 
 	// Where the focus lands inside is the browser's to say (jsdom finds nothing tabbable, so Bits UI
@@ -102,13 +173,31 @@ describe('ThemeMenu', () => {
 		expect(alert).toHaveTextContent("The theme picker didn't load.")
 		await fireEvent.click(screen.getByTestId('theme-picker-wait-retry'))
 		expect(fetch).toHaveBeenCalledTimes(2)
+		expect(screen.getByTestId('theme-picker-wait')).toBeInTheDocument()
 		arrive()
 		await pickerSearch()
 		expect(screen.queryByRole('alert')).toBeNull()
 		log.mockRestore()
 	})
 
-	it('opened on the look before the picker is in: no search waits, and the first setting takes the keyboard once it arrives', async () => {
+	it('opened again after a failure: tries again, without the old failure', async () => {
+		const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+		const { rerender } = render(ThemeMenu, { theme: createTheme({ key: 'test:theme-menu' }), open: true })
+		await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1))
+		gates[0].reject(new TypeError('Failed to fetch dynamically imported module'))
+		await screen.findByRole('alert')
+		await rerender({ open: false })
+		await waitFor(() => expect(screen.queryByTestId('theme-menu')).toBeNull())
+		await rerender({ open: true })
+		expect(fetch).toHaveBeenCalledTimes(2)
+		expect(screen.queryByRole('alert')).toBeNull()
+		arrive()
+		await pickerSearch()
+		expect(screen.queryByRole('alert')).toBeNull()
+		log.mockRestore()
+	})
+
+	it('opened on the look well before the picker is in: a wait with no search, Esc goes back to the themes, and the first setting takes the keyboard once it arrives', async () => {
 		const theme = createTheme({ key: 'test:theme-menu' })
 		const look = createLook({ key: 'test:theme-menu-look', theme })
 		render(ThemeMenu, { theme, look, open: true, page: 'look' })
@@ -117,5 +206,15 @@ describe('ThemeMenu', () => {
 		arrive()
 		const page = await screen.findByTestId('theme-look')
 		await waitFor(() => expect(page.querySelector('.parasol-theme-look-body')?.contains(document.activeElement)).toBe(true))
+	})
+
+	it('Esc on the look’s wait goes back to the themes, as the Look page does, and keeps it open', async () => {
+		const theme = createTheme({ key: 'test:theme-menu' })
+		const look = createLook({ key: 'test:theme-menu-look', theme })
+		render(ThemeMenu, { theme, look, open: true, page: 'look' })
+		const wait = await screen.findByTestId('theme-picker-wait')
+		await fireEvent.keyDown(wait, { key: 'Escape' })
+		expect(await screen.findByTestId('theme-picker-wait-search')).toBeInTheDocument()
+		expect(screen.getByTestId('theme-menu')).toBeInTheDocument()
 	})
 })
