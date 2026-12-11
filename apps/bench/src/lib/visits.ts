@@ -1,13 +1,10 @@
 /**
- * A Visit date for collections whose rows carry no day (the bench's artworks have a year at most),
- * so the calendar has something to show. It's a plan for seeing the rows, not a fact about them, and
+ * A Visit date for a collection whose rows carry no day (the artworks have a year at most), so its
+ * calendar has something to show (Collection's `visits`). It's a plan for seeing the rows, not a fact about them, and
  * it's counted from the day the page opens: last month, this one and the next three always have
  * rows, however long ago the data was made.
  */
-import type { Field } from '@parasolui/views/core'
 import type { MemoryRow } from '@parasolui/views'
-
-export const VISIT: Field = { id: 'visit', name: 'Visit', type: 'date' }
 
 /** The first rows that get a Visit. */
 export const PLANNED = 100
@@ -21,7 +18,7 @@ export function dayFrom(today: Date, n: number): string {
 	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-/** The rows with the first PLANNED given a Visit, about one every day and a half from a month ago on. */
-export function withVisits(rows: MemoryRow[], today = new Date()): MemoryRow[] {
-	return rows.map((r, i) => (i < PLANNED ? { ...r, values: { ...r.values, visit: dayFrom(today, FROM + Math.floor(i * EVERY)) } } : r))
+/** Gives the first PLANNED rows a Visit (`visit`), about one every day and a half from a month ago on. */
+export function planVisits(rows: MemoryRow[], today = new Date()): void {
+	rows.slice(0, PLANNED).forEach((r, i) => (r.values.visit = dayFrom(today, FROM + Math.floor(i * EVERY))))
 }

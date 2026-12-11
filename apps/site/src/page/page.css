@@ -526,6 +526,30 @@ body {
 	gap: 16px;
 	margin-top: 20px;
 }
+/* Under the cards: the whole bench, every dataset with its links and sidebar. */
+.lp-fulldemo {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	margin-top: 28px;
+	padding-block: 6px;
+	font-size: 16px;
+	font-weight: 600;
+	color: var(--lp-ink);
+	text-decoration: none;
+}
+.lp-fulldemo svg {
+	width: 18px;
+	height: 18px;
+}
+@media (prefers-reduced-motion: no-preference) {
+	.lp-fulldemo svg {
+		transition: translate 0.15s ease-out;
+	}
+	.lp-fulldemo:hover svg {
+		translate: 3px 0;
+	}
+}
 .lp-demo {
 	display: flex;
 	align-items: center;
@@ -2555,8 +2579,8 @@ html[data-lp-expanded='gutter'] {
 	}
 }
 
-/* The smallest phones: the header keeps Docs and the Human / Agent switch, and the mark goes without its name (still read out). */
-@media (max-width: 379px) {
+/* Phones: the header keeps Demo, Docs and the Human / Agent switch, and the mark goes without its name (still read out). */
+@media (max-width: 459px) {
 	.lp-nav .lp-mark-name {
 		position: absolute;
 		width: 1px;

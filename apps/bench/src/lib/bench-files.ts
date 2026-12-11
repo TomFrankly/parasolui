@@ -1,6 +1,7 @@
 import type { MemoryRow } from '@parasolui/views'
 import type { Collection } from './schema'
 import type { Relation } from './relations'
+import { planVisits } from './visits'
 
 export type Manifest = {
 	version: string
@@ -119,6 +120,7 @@ export async function loadRows(
 	const want = index.counts[c.key]
 	if (o.entries && files.length === all.length && want !== rows.length) o.problem?.(`${c.key}: ${rows.length.toLocaleString()} rows, index.json says ${want.toLocaleString()}`)
 	if (c.prepare) for (const r of rows) c.prepare(r.values)
+	if (c.visits) planVisits(rows)
 	resolvePictures(c, rows, base, o.media)
 	return { rows, bytes }
 }

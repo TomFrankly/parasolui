@@ -26,7 +26,6 @@ import { filesOf, loadRows, type Index, type Manifest } from '../../../../bench/
 import { PageSource } from '../../../../bench/src/lib/page-source'
 import { PageTexts } from '../../../../bench/src/lib/page-text.svelte'
 import { PLAYBACK, videoCard, videoStills, youtubePlayer } from '../../../../bench/src/lib/page'
-import { VISIT, withVisits } from './visits'
 
 /** Where the bench's data is (vite.config.ts): null on a build without it. */
 export const DATA: string | null = typeof __SITE_DATA__ === 'string' ? __SITE_DATA__ : null
@@ -56,9 +55,6 @@ const NAMED: Record<string, { field: string; to: string }[]> = {
 	books: [{ field: 'authors', to: 'people' }],
 }
 
-/** Collections with no day of their own, given a Visit date (visits.ts) so the calendar shows them, colored by this property. */
-const VISITED: Record<string, string> = { artworks: 'departmentTitle' }
-
 /** The rows with each NAMED link's ids (`person:Q5682`) turned into the linked rows' names. */
 function named(key: string, rows: MemoryRow[], names: Map<string, Map<string, string>>): MemoryRow[] {
 	const links = NAMED[key]
@@ -84,7 +80,6 @@ function fieldsOf(c: Collection, rows: MemoryRow[]): Field[] {
 		.filter((f) => f.type !== 'ref' || links.has(f.id))
 		.map((f) => (f.type === 'ref' ? ({ id: f.id, name: f.name, type: 'multi' } as Field) : f))
 		.map((f) => (f.type === 'choice' || f.type === 'multi' ? { ...f, options: choicesOf(rows, f) } : f))
-		.concat(c.key in VISITED ? [VISIT] : [])
 }
 
 /** Properties with short values, for a card, a list row or a table with few of its own. */
@@ -115,11 +110,6 @@ function viewsOf(c: Collection, fields: Field[]): ViewConfig[] {
 			for (const f of short) if (shown.size < TABLE_MIN) shown.add(f.id)
 			v.fields = [...shown].map((id) => ({ id, hidden: false })).concat(fields.filter((f) => !shown.has(f.id)).map((f) => ({ id: f.id, hidden: true })))
 			for (const f of fields) if (canWrap(f)) setWrap(v, f.id, false)
-			return v
-		}
-		if (kind === 'calendar' && c.key in VISITED) {
-			v.calendar = { ...v.calendar, field: VISIT.id, color: VISITED[c.key] }
-			v.fields = fields.map((f) => ({ id: f.id, hidden: !f.primary }))
 			return v
 		}
 		if (own) return v
@@ -272,7 +262,7 @@ export class Datasets {
 					this.#readNames(key, abort.signal),
 				])
 				if (abort.signal.aborted) return true
-				got = this.#fetched = { key, rows: key in VISITED ? withVisits(named(key, rows, this.#names)) : named(key, rows, this.#names), whole }
+				got = this.#fetched = { key, rows: named(key, rows, this.#names), whole }
 				this.#texts.place(c, rows)
 			}
 			this.total = this.index!.counts[key]

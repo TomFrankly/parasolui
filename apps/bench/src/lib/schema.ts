@@ -28,6 +28,8 @@ export type Collection = {
 	paths?: string[]
 	/** Values the app works out from each row's data as it loads (a video's length in minutes). */
 	prepare?: (values: Record<string, unknown>) => void
+	/** Its rows carry no day: the first ones get a Visit date near today (visits.ts) for its calendar. */
+	visits?: boolean
 }
 
 export type Section = 'Artworks' | 'Books' | 'YouTube' | 'Videos' | 'Earthquakes'
@@ -83,6 +85,7 @@ export const COLLECTIONS: Collection[] = [
 		kind: 'artwork',
 		peek: ['artists', 'dateDisplay', 'mediumDisplay'],
 		about: 'description',
+		visits: true,
 		sections: [
 			{ field: 'provenanceText', heading: 'Provenance' },
 			{ field: 'exhibitionHistory', heading: 'Exhibition history' },
@@ -110,6 +113,7 @@ export const COLLECTIONS: Collection[] = [
 			text('mediumDisplay', 'Medium'),
 			text('dimensions', 'Dimensions'),
 			check('isOnView', 'On view'),
+			date('visit', 'Visit'),
 			text('creditLine', 'Credit line'),
 			url('link', 'Art Institute of Chicago'),
 		],
@@ -395,6 +399,7 @@ export const PAGES: Page[] = [
 			view(f, ['name', 'image', 'artists', 'dateDisplay', 'century', 'place', 'styles', 'artworkTypeTitle', 'mediumDisplay', 'departmentTitle'], { name: 'All artworks', sorts: asc('dateStart') }),
 			cards(grouped(f, 'departmentTitle', ['name', 'image', 'artists'], { name: 'By department', kind: 'board', sorts: asc('dateStart') }), 'image', 'cover', 's'),
 			cards(grouped(f, 'century', ['name', 'image', 'artists', 'dateDisplay'], { name: 'By century', kind: 'list', sorts: asc('dateStart') }), 'image'),
+			calendar(view(f, ['name'], { name: 'Visits', kind: 'calendar', sorts: asc('dateStart') }), 'visit', 'departmentTitle'),
 		],
 	},
 	{
