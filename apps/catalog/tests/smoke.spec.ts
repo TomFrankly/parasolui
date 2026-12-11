@@ -1,9 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
 import { markKnown } from './known'
-import { eachOpened, exampleIds, opened } from './examples'
+import { eachOpened, exampleIds, opened, squareSurfaces } from './examples'
 
 // Every example, alone (#/solo/<entry id>): it draws, anything in it that opens opens on screen
-// and closes again, and nothing reaches the console as an error.
+// and closes again with the theme's corners, and nothing reaches the console as an error.
 
 function watchConsole(page: Page) {
 	const errors: string[] = []
@@ -37,6 +37,7 @@ for (const id of exampleIds) {
 		const problems: string[] = []
 		const stuck = await eachOpened(page, async (name) => {
 			for (const p of await offScreen(page)) problems.push(`"${name}" opened ${p}, past the window's edge`)
+			for (const p of await squareSurfaces(page, opened(page))) problems.push(`"${name}" opened ${p} with square corners`)
 		})
 		for (const name of stuck) problems.push(`"${name}" opened something Escape doesn't close`)
 

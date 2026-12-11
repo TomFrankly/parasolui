@@ -31,6 +31,7 @@
 	import type { Field, Value } from '../core/model'
 	import { dateInputText, formatValue, optionOf } from '../core/types'
 	import { refEditor } from './ref-editor'
+	import { floatOver } from './fixed-place'
 	import type { FieldKinds } from '../core/kinds'
 	import { kindOf } from './field-kinds'
 	import { unitAt, unitSpaced } from '../core/units'
@@ -200,15 +201,15 @@
 {#if RefEditor}
 	<!-- The app's editor (a kind's, or the ref editor) brings its own list; a kit Popover or Combobox in it takes the click away (design rule 89).
 	     It floats over the value as Parasol UI's own pickers do, so opening it never changes the cell's size. -->
-	<div class="dv-choose" data-testid="app-editor" data-kind-editor={kindEditor ? field.kind : undefined}><RefEditor {field} {value} {seed} {count} {rows} {oncommit} {oncancel} /></div>
+	<div class="dv-choose" {@attach floatOver} data-testid="app-editor" data-kind-editor={kindEditor ? field.kind : undefined}><RefEditor {field} {value} {seed} {count} {rows} {oncommit} {oncancel} /></div>
 {:else if field.type === 'date'}
 	<!-- A press outside keeps what's picked (design rule 89); Esc drops it. -->
-	<div class="dv-choose" {@attach clickAway(() => keepDate(null))} data-testid="date-editor">
+	<div class="dv-choose" {@attach floatOver} {@attach clickAway(() => keepDate(null))} data-testid="date-editor">
 		{#if DatePanel}<DatePanel value={dateOpened || null} label={field.name} seed={seed ?? ''} autofocus={seed ? 'field' : 'grid'} onchange={(c) => (dateNow = c.value)} onclose={dateClosed} />{:else}{@render waiting()}{/if}
 		{#if count > 1}<p class="dv-count dv-date-count">Sets {count} values</p>{/if}
 	</div>
 {:else if isChoice}
-	<div class="dv-choose min-w-[max(100%,--spacing(56))]" {@attach clickAway(() => onclose('blur'))}>
+	<div class="dv-choose dv-choose-tags" {@attach floatOver} {@attach clickAway(() => onclose('blur'))}>
 		<TagPicker options={choices} bind:value={picked} multiple={multi} label="{field.name} options" seed={seed ?? ''} autofocus onchange={onpicked} {oncreate} {onclose} footer={count > 1 || onoptions ? footer : undefined} data-testid="choice-editor" />
 	</div>
 	{#snippet footer()}
@@ -321,12 +322,19 @@
 	.dv-edit.end {
 		text-align: end;
 	}
-	/* The pickers (the kit's TagPicker and date panel, an app's ref editor) bring their own look; this only puts one over the value. */
+	/* The pickers (the kit's TagPicker and date panel, an app's ref editor) bring their own look; this only puts one over the value.
+	   Fixed (floatOver places it), so the pane it opens in can't clip it. */
 	.dv-choose {
-		position: absolute;
-		top: 0;
-		left: 0;
+		position: fixed;
 		z-index: 4;
+		/* Its own width, not what's left of the window past it: placing it never resizes it. */
+		width: max-content;
+		max-width: calc(100vw - 16px);
+	}
+	/* The choice editor is at least as wide as the value, and as wide as its longest word. */
+	.dv-choose-tags {
+		width: max(var(--dv-over-width), var(--spacing) * 56);
+		min-width: min-content;
 	}
 	.dv-date-count {
 		margin: var(--parasol-space-1) 0 0;
