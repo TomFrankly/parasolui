@@ -133,6 +133,20 @@ describe('themeBootScript', () => {
 		expect(links().map((l) => l.href)).toEqual(['https://cdn.test/a/sepia.css'])
 	})
 
+	it('puts the file before the page’s first stylesheet, so the app’s own CSS comes after it', () => {
+		const app = document.createElement('style')
+		app.textContent = ':root.parasol-sepia { --primary: red; }'
+		document.head.append(app)
+		try {
+			pageMap({ sepia: '/assets/sepia.css' })
+			localStorage.setItem(KEY, JSON.stringify({ choice: 'sepia' }))
+			run(themeBootScript({ key: KEY }))
+			expect(links()[0].compareDocumentPosition(app) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+		} finally {
+			app.remove()
+		}
+	})
+
 	it('adds no file for Light or Dark', () => {
 		pageMap({ light: '/x.css', dark: '/y.css' })
 		for (const t of baseThemes) {

@@ -186,8 +186,8 @@ function urlOf(theme: string): string | Promise<string> {
 }
 
 /**
- * Loads a theme's file (once) with a <link> at the end of <head>, or takes over the one the boot script (theme-boot.mjs)
- * added for it. Resolves true once it has loaded; false when it failed or has no address, and the next call tries
+ * Loads a theme's file (once) with a <link> before the page's first stylesheet, or takes over the one the boot script
+ * (theme-boot.mjs) added for it. Resolves true once it has loaded; false when it failed or has no address, and the next call tries
  * again (the theme then draws in Light or Dark, which is better than never switching).
  */
 export function loadThemeSheet(theme: string): Promise<boolean> {
@@ -230,7 +230,7 @@ function load(theme: string): Promise<boolean> {
 			}
 			link.addEventListener('load', () => finish(true), { once: true })
 			link.addEventListener('error', () => finish(false), { once: true })
-			if (!link.isConnected) document.head.append(link)
+			if (!link.isConnected) document.head.insertBefore(link, firstSheet())
 		})
 	const url = early ? '' : urlOf(theme)
 	p = (typeof url === 'string' ? fetchIt(url) : url.then(fetchIt)).then((ok) => {
@@ -242,6 +242,12 @@ function load(theme: string): Promise<boolean> {
 	loading.set(theme, p)
 	return p
 }
+
+/**
+ * Where a theme's file goes: before the page's first stylesheet, where the boot script puts it and where every theme's
+ * tokens were in parasol-all-themes.css, so the app's own CSS (an override of a theme's tokens) always comes after it.
+ */
+const firstSheet = () => document.head.querySelector('link[rel~="stylesheet"]:not([data-parasol-theme]), style')
 
 /** Forgets every sheet (tests). */
 export function resetThemeSheets() {

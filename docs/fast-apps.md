@@ -432,9 +432,14 @@ anything else loads, so a reload never flashes Light.
   (about 5 KB gzipped) when a theme is chosen, keeping the old theme on screen until the file is in.
   At start, the saved theme's Light or Dark mode goes on at once, so a dark theme never starts light.
 - **A theme on part of the page:** `.<id>-mode` or `.ui-lab-<id>` on any element loads that theme's
-  file as the class appears, so the element gets its theme's own tokens.
-- **Pickers:** ThemePicker's cards load each theme's file to show its colors: opening the picker
-  fetches every theme it lists (33 files, about 5.7 KB gzipped each, some 190 KB in all, once).
+  file as the class appears, whatever the page itself shows, so the element gets its theme's own
+  tokens.
+- **Where the files go:** each theme's file is inserted before the page's first stylesheet, where
+  every theme's tokens were when parasol.css carried them all, so an app's own override of a theme's
+  tokens (`:root.parasol-nordDark { --primary: … }`) still wins, after a reload or a switch.
+- **Pickers:** a ThemePicker card loads its theme's file when it scrolls into view (about 5.7 KB
+  gzipped each; the first open of the bench's picker fetches 7). Until then, or if the file fails,
+  the card shows Light or Dark by the theme's mode.
 - **No flash on reload:** `parasol({ theme: { key } })` in `vite.config.ts`, with the same `key`,
   `fallback` and `darkClass` as `createTheme`. At the top of `<head>` it writes a JSON map of each
   theme's file as the build named it (`#parasol-theme-sheets`), then `themeBootScript`
@@ -473,6 +478,9 @@ class on any element load the files they need. These still change:
 - **A page that reads a theme's tokens before showing it** (a canvas or chart reading
   `getComputedStyle` of `.<id>-mode`): wait for `loadThemeSheet(id)` first.
 - **The old behavior:** import `@parasolui/ui/styles/parasol-all-themes.css` in place of parasol.css.
+
+An app's overrides of a theme's tokens keep working at the same specificity, since the theme files
+sit before the app's CSS.
 
 Measured on the bench (`apps/catalog/tests/first-load.spec.ts`, the fixture, 10 Mbps, 40 ms RTT,
 4x CPU, median of 5, two runs each, load average 6–11):

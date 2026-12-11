@@ -112,6 +112,36 @@ describe('theme sheets', () => {
 		await vi.waitFor(() => expect(link('nordDark')).not.toBeNull())
 	})
 
+	it('load a theme set on an element while the page itself shows Light, Dark or System', async () => {
+		baseCss()
+		pageMap(SHEETS)
+		for (const choice of ['light', 'dark', 'system']) {
+			localStorage.setItem('t:theme', JSON.stringify({ choice }))
+			createTheme({ key: 't:theme' })
+			const scoped = document.createElement('div')
+			scoped.dataset.test = ''
+			scoped.className = 'sepia-mode'
+			document.body.append(scoped)
+			await vi.waitFor(() => expect(link('sepia')).not.toBeNull())
+			resetThemeSheets()
+			pageMap(SHEETS)
+			scoped.remove()
+		}
+	})
+
+	it('put a theme’s file before the page’s own CSS, so the app’s overrides of its tokens win', async () => {
+		baseCss()
+		const app = document.createElement('style')
+		app.dataset.test = ''
+		app.textContent = ':root.parasol-nordDark { --primary: red; }'
+		document.head.append(app)
+		const theme = createTheme({ key: 't:theme', fallback: 'light', sheets: SHEETS })
+		theme.set('nordDark')
+		const sheets = [...document.head.querySelectorAll('link[rel="stylesheet"], style')]
+		expect(sheets.indexOf(link('nordDark')!)).toBe(0)
+		expect(sheets.indexOf(app)).toBeGreaterThan(0)
+	})
+
 	it('load the theme an app’s own theme state puts on <html>', async () => {
 		baseCss()
 		pageMap(SHEETS)

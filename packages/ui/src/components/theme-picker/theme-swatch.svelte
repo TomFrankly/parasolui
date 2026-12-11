@@ -15,19 +15,45 @@
 </script>
 
 <script lang="ts">
-	import type { Theme } from '@parasolui/tokens/themes'
+	import { baseThemes, themeInfo, type Theme } from '@parasolui/tokens/themes'
 
-	import { loadThemeSheet } from '../../theme-sheets'
+	import { loadThemeSheet, themeSheetLoaded } from '../../theme-sheets'
 
 	let { id }: { id: ThemeChoice } = $props()
 
-	// An app that loads only the theme on screen (theme-sheets.ts) loads this one's file for its preview.
+	let card = $state<HTMLElement>()
+	/** Each theme's file: true once loaded, false when it failed (the card shows the theme's Light or Dark). */
+	const loaded = $state<Record<string, boolean>>({})
+
+	// An app that loads only the theme on screen (theme-sheets.ts) loads this one's file for its preview, once the card
+	// scrolls into view: opening a picker fetches the cards it shows, not every theme's.
 	$effect(() => {
-		for (const t of id === 'system' ? ['light', 'dark'] : [id]) void loadThemeSheet(t)
+		const wanted = (id === 'system' ? [] : [id]).filter((t) => !themeSheetLoaded(t))
+		if (!card || !wanted.length) return
+		const load = () => {
+			for (const t of wanted) void loadThemeSheet(t).then((ok) => (loaded[t] = ok))
+		}
+		if (typeof IntersectionObserver === 'undefined') return load()
+		const seen = new IntersectionObserver((entries) => {
+			if (!entries.some((e) => e.isIntersecting)) return
+			seen.disconnect()
+			load()
+		})
+		seen.observe(card)
+		return () => seen.disconnect()
 	})
 
-	/** A theme's colours on one element: Parasol UI scopes each theme to a class (light's is light-mode). */
-	const previewClass = (t: Theme) => (t === 'light' ? 'light-mode' : `ui-lab-${t}`)
+	const base = new Set<string>(baseThemes)
+	/**
+	 * A theme's colours on one element: Parasol UI scopes each theme to a class (light's is light-mode). Until its file
+	 * is in, or if it failed, Light or Dark (by the theme's mode) stands in.
+	 */
+	const previewClass = (t: Theme) => {
+		if (t === 'light') return 'light-mode'
+		if (base.has(t) || (loaded[t] ?? themeSheetLoaded(t))) return `ui-lab-${t}`
+		// Dark's own scope: `.dark-mode` sets Dark's tokens only on <html>.
+		return themeInfo[t].scheme === 'dark' ? 'ui-lab-dark' : 'light-mode'
+	}
 </script>
 
 {#snippet surface()}
@@ -48,5 +74,5 @@
 		<span class="{previewClass('dark')} absolute inset-0 block bg-background p-1.5 [clip-path:inset(0_0_0_50%)]">{@render surface()}</span>
 	</span>
 {:else}
-	<span class="{previewClass(id)} block rounded-md bg-background p-1.5 ring-1 ring-foreground/10 ring-inset">{@render surface()}</span>
+	<span bind:this={card} class="{previewClass(id)} block rounded-md bg-background p-1.5 ring-1 ring-foreground/10 ring-inset">{@render surface()}</span>
 {/if}

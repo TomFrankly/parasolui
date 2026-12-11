@@ -27,7 +27,7 @@ import type { Action, Item } from './actions'
 // snippet this exports, and a named import of it fails the scan (so every dependency was found one
 // page load at a time, each one reloading the page).
 import * as swatch from './components/theme-picker/theme-swatch.svelte'
-import { loadThemeSheet, onThemeSheetsOn, themeSheetLoaded, useThemeSheets } from './theme-sheets'
+import { loadThemeSheet, onThemeSheetsOn, themeSheetLoaded, useThemeSheets, watchThemeSheets } from './theme-sheets'
 import { PAGE_COLORS_ATTR } from '../theme-boot.mjs'
 
 export type ThemeChoice = Theme | 'system'
@@ -127,6 +127,8 @@ export class ThemeState {
 		})
 		// The kit's CSS arrived after this state was made (a page that loads it later): load the theme's file now.
 		onThemeSheetsOn(() => void this.apply())
+		// A theme set on any element loads its file, whatever the page itself shows (Light, Dark and System load none).
+		watchThemeSheets()
 		this.ready = this.apply()
 	}
 

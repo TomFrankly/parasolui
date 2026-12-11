@@ -98,7 +98,9 @@ export function bootTheme(o, d) {
 	setTimeout(function () {
 		link.removeAttribute('blocking')
 	}, o.wait)
-	document.head.appendChild(link)
+	// Before the page's first stylesheet, as theme-sheets.ts does, so the app's own CSS always comes after it.
+	var first = document.head.querySelector('link[rel~="stylesheet"]:not([data-parasol-theme]), style')
+	document.head.insertBefore(link, first)
 }
 
 /**
