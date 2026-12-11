@@ -59,7 +59,7 @@ export const themeBootHash = (theme) => `'sha256-${createHash('sha256').update(t
  * each `a?.b` into a null check. These need Chrome and Edge 91, Firefox 90 and Safari 15, all older than the browsers
  * the kit's CSS needs (README, "Browsers").
  */
-export const NATIVE_SYNTAX = [
+const NATIVE_SYNTAX = [
 	'class-field',
 	'class-static-field',
 	'class-private-field',
@@ -80,7 +80,7 @@ export const NATIVE_SYNTAX = [
  * @param {import('vite').UserConfig} config
  * @returns {import('vite').UserConfig}
  */
-export function buildDefaults({ build = {}, esbuild } = {}) {
+function buildDefaults({ build = {}, esbuild } = {}) {
 	const preload = build.modulePreload
 	const native = build.target === undefined && esbuild !== false
 	return {

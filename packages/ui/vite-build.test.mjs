@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import { build } from 'vite'
 import { afterAll, describe, expect, it } from 'vitest'
-import { buildDefaults, NATIVE_SYNTAX, parasol } from './vite.mjs'
+import { parasol } from './vite.mjs'
 
 const dir = realpathSync(mkdtempSync(join(tmpdir(), 'parasol-build-')))
 writeFileSync(join(dir, 'index.html'), '<!doctype html><script type="module" src="./main.js"></script>')
@@ -53,22 +53,28 @@ describe('parasol() build defaults', () => {
 	})
 })
 
-describe('buildDefaults', () => {
-	const all = Object.fromEntries(NATIVE_SYNTAX.map((name) => [name, true]))
+describe('parasol() config for a build', () => {
+	/** What the plugin adds to an app's config: its build and esbuild options. */
+	const added = (config) => {
+		const { build, esbuild } = parasol().config(config, { command: 'build', mode: 'production' })
+		return { build, esbuild }
+	}
 
 	it('fills in only what the app left unset', () => {
-		expect(buildDefaults({})).toEqual({ build: { modulePreload: { polyfill: false } }, esbuild: { supported: all } })
-		expect(buildDefaults({ build: { target: 'es2020', modulePreload: false } })).toEqual({})
-		expect(buildDefaults({ build: { modulePreload: { polyfill: true } }, esbuild: false })).toEqual({})
+		const { build, esbuild } = added({})
+		expect(build).toEqual({ modulePreload: { polyfill: false } })
+		expect(esbuild.supported).toMatchObject({ 'class-private-field': true, 'optional-chain': true })
+		expect(added({ build: { target: 'es2020', modulePreload: false } })).toEqual({ build: undefined, esbuild: undefined })
+		expect(added({ build: { modulePreload: { polyfill: true } }, esbuild: false })).toEqual({ build: undefined, esbuild: undefined })
 	})
 
 	it('keeps the app’s own answers for esbuild', () => {
-		const { esbuild } = buildDefaults({ esbuild: { supported: { 'optional-chain': false, bigint: true } } })
-		expect(esbuild.supported).toEqual({ ...all, 'optional-chain': false, bigint: true })
+		const { esbuild } = added({ esbuild: { supported: { 'optional-chain': false, bigint: true } } })
+		expect(esbuild.supported).toMatchObject({ 'class-private-field': true, 'optional-chain': false, bigint: true })
 	})
 
 	it('turns the polyfill off beside the app’s other preload options', () => {
 		const resolveDependencies = () => []
-		expect(buildDefaults({ build: { modulePreload: { resolveDependencies } } }).build).toEqual({ modulePreload: { polyfill: false } })
+		expect(added({ build: { modulePreload: { resolveDependencies } } }).build).toEqual({ modulePreload: { polyfill: false } })
 	})
 })
