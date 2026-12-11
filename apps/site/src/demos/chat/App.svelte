@@ -339,11 +339,14 @@
 <div class="chat-demo relative flex min-h-0 min-w-0 flex-1 overflow-hidden" bind:clientWidth={width} bind:this={root} data-testid="chat-demo">
 	<DesktopShell fill="parent" embedded>
 		{#snippet sidebar()}
-			{#if width && !phone}
+			{#if width && phone}
+				<SidebarDrawer bind:open={drawer} title="Chat" label="Chats" footer={sidebarFoot}>{@render nav()}</SidebarDrawer>
+			{:else if width}
 				<Sidebar title="Chat" label="Chats" bind:mode={sidebarMode} bind:width={sidebarWidth} flyout={false} minWidth={180} maxWidth={320} footer={sidebarFoot}>{@render nav()}</Sidebar>
 			{/if}
 		{/snippet}
 		{#snippet overlay()}
+			<CommandPalette container={root} bind:open={palette} bind:at={paletteAt} {actions} hues={paletteHue} placeholder="Search commands and chats" />
 			<Toaster {toaster} undoKey hotkeysWithin={root} />
 		{/snippet}
 		{#if width}
@@ -415,8 +418,4 @@
 			</div>
 		{/if}
 	</DesktopShell>
-	{#if phone}
-		<SidebarDrawer bind:open={drawer} title="Chat" label="Chats" footer={sidebarFoot}>{@render nav()}</SidebarDrawer>
-	{/if}
-	<CommandPalette bind:open={palette} bind:at={paletteAt} {actions} hues={paletteHue} placeholder="Search commands and chats" container="parent" />
 </div>
