@@ -1534,6 +1534,7 @@ Anything else in the package is private and can move.
 - `paperMenu`
 - `paperScopeOf`
 - `parasolPortalTo`
+- `setShadcnPortalTarget`
 - `toFixedFrame`
 - `watchEscLayers`
 

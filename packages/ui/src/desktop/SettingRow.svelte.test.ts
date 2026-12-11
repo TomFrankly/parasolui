@@ -51,3 +51,36 @@ describe('SettingRow buttons', () => {
 		expect(rowSource).toMatch(/\.parasol-setting-control \{[^}]*--parasol-action-radius: var\(--radius-lg\);/)
 	})
 })
+
+import ScrubFixture from './SettingRowScrubFixture.test.svelte'
+
+describe('SettingRow scrub', () => {
+	// jsdom has no PointerEvent: a MouseEvent carrying a pointerId stands in.
+	const pointer = (type: string, x: number) => Object.assign(new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX: x, clientY: 0 }), { pointerId: 1 })
+
+	it('dragging the name changes the number, and a double-click resets it', () => {
+		const props = $state({ size: 16 })
+		render(ScrubFixture, props)
+		const name = rowOf('Size').querySelector<HTMLElement>('.parasol-setting-name')!
+		expect(name).toHaveAttribute('data-scrub')
+		expect(rowOf('Size')).not.toHaveAttribute('data-changed')
+		name.dispatchEvent(pointer('pointerdown', 100))
+		name.dispatchEvent(pointer('pointermove', 110))
+		flushSync()
+		// The row re-renders with new options mid-drag; the drag goes on.
+		name.dispatchEvent(pointer('pointermove', 124))
+		name.dispatchEvent(pointer('pointerup', 124))
+		flushSync()
+		expect(props.size).toBe(40)
+		expect(rowOf('Size')).toHaveAttribute('data-changed')
+		name.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }))
+		flushSync()
+		expect(props.size).toBe(16)
+		expect(rowOf('Size')).not.toHaveAttribute('data-changed')
+	})
+
+	it('a row without scrub has a plain name', () => {
+		render(Fixture)
+		expect(rowOf('Sync').querySelector('.parasol-setting-name')).not.toHaveAttribute('data-scrub')
+	})
+})
