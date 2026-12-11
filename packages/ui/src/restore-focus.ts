@@ -219,3 +219,22 @@ export function stepFocus(within: HTMLElement, steps: number): boolean {
  * keys (⌘Z) should have it, not the document's first link.
  */
 export const focusableAround = (el: Element | null | undefined): HTMLElement | null => el?.parentElement?.closest<HTMLElement>('[tabindex]') ?? null
+
+/**
+ * Keeps every scroller around `el` where it is until the current task ends. Bits UI hands focus back
+ * to a menu's trigger without `preventScroll`, and Chrome scrolls a sticky trigger (a table's header)
+ * "into view" by several rows; call this just before that focus.
+ */
+export function holdScrollAround(el: Element | null | undefined): void {
+	const held: [Element, number, number][] = [];
+	for (let n = el?.parentElement; n; n = n.parentElement) {
+		if (n.scrollHeight > n.clientHeight || n.scrollWidth > n.clientWidth) held.push([n, n.scrollTop, n.scrollLeft]);
+	}
+	if (!held.length) return;
+	queueMicrotask(() => {
+		for (const [n, top, left] of held) {
+			if (n.scrollTop !== top) n.scrollTop = top;
+			if (n.scrollLeft !== left) n.scrollLeft = left;
+		}
+	});
+}
