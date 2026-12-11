@@ -84,13 +84,8 @@ Anything else in the package is private and can move.
 
 - `withoutRefMarks`
 
-## `@parasolui/checks/enforced-by`
+## `@parasolui/checks/rules-doc`
 
-- `PLAYWRIGHT_CONFIG`
-- `RULES_DOC`
-- `TOKEN_CHECKS`
 - `byReview`
-- `checkRules`
-- `enforcedBy`
+- `codeMarks`
 - `rulesOf`
-- `specTiers`

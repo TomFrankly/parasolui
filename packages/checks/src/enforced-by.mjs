@@ -3,8 +3,8 @@
  * rule's **Enforced by** (or **Checked by**) paragraphs, from that line to the next blank line
  * anywhere under the rule's heading, and reports:
  *
- *   lint      a parasol-check lint the registry (lints.mjs) ties to the rule isn't named, or a lint
- *             named isn't tied to the rule. A line may name another rule's lint by saying whose it
+ *   lint      a parasol-check lint the registry (lints.mjs) ties to the rule isn't named in a code
+ *             mark, or a lint named in one isn't tied to the rule. A line may name another rule's lint by saying whose it
  *             is: `search-clear` (rule 9).
  *   warn      a lint that only warns is named in a paragraph that doesn't say it warns
  *   token     a theme check (packages/tokens/build/theme/checks.json) tied to the rule isn't named,
@@ -17,50 +17,24 @@
  *   outside   the paragraph has a `ref-ok` mark: it names another project's file, which no reader
  *             here can open and nothing here runs. A rule nothing here checks says so.
  *
- * `rulesOf(text)` reads the rules from one Markdown file and `checkRules` takes that map, so the
- * check can follow the rules to another file.
+ * `rulesOf` (rules-doc.mjs) reads the rules from one Markdown file and `checkRules` takes that map,
+ * so the check can follow the rules to another file.
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { codeSpans, tracked } from './doc-refs.mjs'
 import { LINTS } from './lints.mjs'
+import { codeMarks, rulesOf } from './rules-doc.mjs'
 
 export const RULES_DOC = 'docs/design-rules.md'
 export const TOKEN_CHECKS = 'packages/tokens/build/theme/checks.json'
 export const PLAYWRIGHT_CONFIG = 'apps/catalog/playwright.config.ts'
 
-const ENFORCED = /^\*\*(?:Enforced|Checked) by:?\*\*/
-
-/** Whether a rule's lines leave it to review: it has none, or each starts with "review" or "nothing". */
-export const byReview = (paragraphs) => paragraphs.every((p) => /^\*\*(?:Enforced|Checked) by:?\*\*\s*(?:review|nothing)\b/i.test(p))
 const FILE = /\.(?:ts|mjs|cjs|js|json|css|svelte)$/
 const BARE_FILE = /(?<![\w./@`-])((?:[\w-]+\/)*[\w-]+(?:\.[\w-]+)*\.(?:ts|mjs|cjs|js|json|css|svelte))(?![\w/-])/g
 const SCRIPT = /^[a-z][\w-]*(?::[\w-]+)+$/
-const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-/** Each rule in a Markdown file: number → { line, paragraphs: [{ line, text }] }. */
-export function rulesOf(text) {
-	const lines = text.split('\n')
-	const rules = new Map()
-	let rule = null
-	for (let i = 0; i < lines.length; i++) {
-		const head = /^## (\d+)\. /.exec(lines[i])
-		if (head) {
-			rule = { line: i + 1, paragraphs: [] }
-			rules.set(Number(head[1]), rule)
-			continue
-		}
-		if (/^## /.test(lines[i])) rule = null
-		if (!rule || !ENFORCED.test(lines[i])) continue
-		let end = i
-		while (end + 1 < lines.length && lines[end + 1].trim() && !/^#/.test(lines[end + 1])) end++
-		rule.paragraphs.push({ line: i + 1, text: lines.slice(i, end + 1).join('\n') })
-		i = end
-	}
-	return rules
-}
-
-/** The Playwright tier a spec runs in, read from the config's lists: every pull request, main or nightly. */
+/** The Playwright tier a spec runs in, read from the config's lists: every pull request (pr), main, nightly (slow) or load. */
 export function specTiers(config) {
 	const list = (name) => {
 		const m = new RegExp(`const ${name} = \\[([^\\]]*)\\]`).exec(config)
@@ -68,11 +42,16 @@ export function specTiers(config) {
 		return [...m[1].matchAll(/'([^']+)'/g)].map((s) => s[1])
 	}
 	const tiers = new Map()
-	for (const [name, tier] of [['A11Y', 'pr'], ['SMOKE', 'pr'], ['SLOW', 'nightly'], ['LOAD', 'nightly']]) for (const spec of list(name)) tiers.set(spec, tier)
+	for (const [name, tier] of [['A11Y', 'pr'], ['SMOKE', 'pr'], ['SLOW', 'slow'], ['LOAD', 'load']]) for (const spec of list(name)) tiers.set(spec, tier)
 	return (file) => tiers.get(file.split('/').pop().replace(/\.spec\.ts$/, '')) ?? 'main'
 }
 
-const TIER_SAYS = { main: /\bon main\b/, nightly: /\bnightly\b/ }
+/** What a line naming a spec of each tier says, and what the check tells it when it doesn't. */
+const TIER_SAYS = {
+	main: [/\bon main\b/, 'runs only on main and with the full-e2e label: say "on main"'],
+	slow: [/\bnightly\b/, 'runs only nightly: say "nightly"'],
+	load: [/\bnightly\b/, 'runs nightly and with the full-e2e label, not on every pull request: say "nightly"'],
+}
 
 /** The files a paragraph names, in code marks or bare: `{a,b}` lists each. */
 function filesIn(text) {
@@ -96,6 +75,7 @@ export function checkRules(rules, { lints, tokenChecks, files, scripts, tierOf }
 	const fileList = [...files]
 	const exists = (ref) => files.has(ref) || fileList.some((f) => f.endsWith(`/${ref}`))
 	const tokenById = new Map(tokenChecks.map((c) => [c.id, c]))
+	const byId = new Map(lints.map((l) => [l.id, l]))
 
 	for (const lint of lints) if (!rules.has(lint.rule)) add(lint.rule, 0, 'lint', lint.id, `the registry ties ${lint.id} to rule ${lint.rule}, which isn't in the rules`)
 
@@ -105,17 +85,17 @@ export function checkRules(rules, { lints, tokenChecks, files, scripts, tierOf }
 			const text = p.text
 			if (/ref-ok:/.test(text)) add(n, p.line, 'outside', 'ref-ok', "names another project's file: name only what this repo has, or say \"review. Nothing in this repo checks it.\"")
 
-			for (const lint of lints) {
-				for (const m of text.matchAll(new RegExp(`(?<![\\w./-])${escape(lint.id)}(?![\\w/-])`, 'g'))) {
-					const owner = /^`?\s*\(rule (\d+)\)/.exec(text.slice(m.index + lint.id.length))
-					if (owner) {
-						if (Number(owner[1]) !== lint.rule) add(n, p.line, 'lint', lint.id, `says ${lint.id} is rule ${owner[1]}'s; the registry ties it to rule ${lint.rule}`)
-						continue
-					}
-					named.add(lint.id)
-					if (lint.rule !== n) add(n, p.line, 'lint', lint.id, `names ${lint.id}, which the registry ties to rule ${lint.rule}: drop it or write \`${lint.id}\` (rule ${lint.rule})`)
-					else if (lint.level === 'warn' && !/\bwarn/i.test(text)) add(n, p.line, 'warn', lint.id, `${lint.id} only warns (it never fails a run): say so`)
+			for (const { code, after } of codeMarks(text)) {
+				const lint = byId.get(code)
+				if (!lint) continue
+				const owner = /^\s*\(rule (\d+)\)/.exec(after)
+				if (owner) {
+					if (Number(owner[1]) !== lint.rule) add(n, p.line, 'lint', lint.id, `says ${lint.id} is rule ${owner[1]}'s; the registry ties it to rule ${lint.rule}`)
+					continue
 				}
+				named.add(lint.id)
+				if (lint.rule !== n) add(n, p.line, 'lint', lint.id, `names ${lint.id}, which the registry ties to rule ${lint.rule}: drop it or write \`${lint.id}\` (rule ${lint.rule})`)
+				else if (lint.level === 'warn' && !/\bwarn/i.test(text)) add(n, p.line, 'warn', lint.id, `${lint.id} only warns (it never fails a run): say so`)
 			}
 
 			for (const m of text.matchAll(/theme check(?:'s)? `([\w-]+)`/g)) {
@@ -128,7 +108,8 @@ export function checkRules(rules, { lints, tokenChecks, files, scripts, tierOf }
 			for (const span of codeSpans(text.replace(/\n/g, ' '))) if (SCRIPT.test(span) && !scripts.has(span)) add(n, p.line, 'script', span, 'no package.json has this script')
 			for (const ref of filesIn(text).filter((f) => f.endsWith('.spec.ts'))) {
 				const tier = tierOf(ref)
-				if (TIER_SAYS[tier] && !TIER_SAYS[tier].test(text)) add(n, p.line, 'tier', ref, tier === 'main' ? 'runs only on main and with the full-e2e label: say "on main"' : 'runs only nightly: say "nightly"')
+				const says = TIER_SAYS[tier]
+				if (says && !says[0].test(text)) add(n, p.line, 'tier', ref, says[1])
 			}
 		}
 

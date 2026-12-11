@@ -3,7 +3,9 @@
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error plain JS, no types
-import { byReview, checkRules, enforcedBy, rulesOf, specTiers } from './src/enforced-by.mjs'
+import { checkRules, enforcedBy, specTiers } from './src/enforced-by.mjs'
+// @ts-expect-error plain JS, no types
+import { byReview, rulesOf } from './src/rules-doc.mjs'
 
 type Finding = { rule: number; line: number; kind: string; ref: string; what: string }
 const REPO = resolve(__dirname, '../..')
@@ -17,7 +19,7 @@ const CONFIG = "const A11Y = ['a11y']\nconst SMOKE = ['smoke', 'tab-strip']\ncon
 const CONTEXT = {
 	lints: LINTS,
 	tokenChecks: [{ id: 'floors', rules: [2] }],
-	files: new Set(['packages/ui/src/focus-fit.test.ts', 'apps/catalog/tests/chat.spec.ts', 'apps/catalog/tests/tab-strip.spec.ts', 'apps/catalog/tests/perf.spec.ts']),
+	files: new Set(['packages/ui/src/focus-fit.test.ts', 'apps/catalog/tests/chat.spec.ts', 'apps/catalog/tests/tab-strip.spec.ts', 'apps/catalog/tests/perf.spec.ts', 'apps/catalog/tests/first-load.spec.ts']),
 	scripts: new Set(['check:design', 'test']),
 	tierOf: specTiers(CONFIG),
 }
@@ -41,6 +43,11 @@ describe('checkRules', () => {
 		expect(run(GOOD.replace('(`no-dashed-borders`)', '(`no-dashed-borders`; `raw-button` (rule 9))'))).toEqual(['1 lint raw-button'])
 	})
 
+	it('reads lint names in code marks only, so a plain word in the prose is not a lint', () => {
+		expect(run(GOOD.replace('(`no-dashed-borders`).', '(`no-dashed-borders`); a long list should virtualize, and raw-button work is review.'), { ...CONTEXT, lints: [...LINTS, { id: 'virtualize', rule: 9, level: 'warn' }] })).toEqual(['9 lint virtualize'])
+		expect(run(GOOD.replace('**Checked by:** `raw-button`.', '**Checked by:** raw-button.'))).toEqual(['3 lint raw-button'])
+	})
+
 	it('fails on a rule with a lint that its lines leave out, or that has no line', () => {
 		expect(run(GOOD.replace('**Checked by:** `raw-button`.', '**Checked by:** review.'))).toEqual(['3 lint raw-button'])
 		expect(run(GOOD.replace('**Checked by:** `raw-button`.', ''))).toEqual(['3 lint raw-button'])
@@ -59,9 +66,14 @@ describe('checkRules', () => {
 	})
 
 	it('fails on a spec that runs only on main or nightly, named in a line that does not say so', () => {
-		const doc = GOOD.replace('(`no-dashed-borders`).', '(`no-dashed-borders`), `apps/catalog/tests/chat.spec.ts`, `tab-strip.spec.ts` and `perf.spec.ts`.')
-		expect(run(doc)).toEqual(['1 tier apps/catalog/tests/chat.spec.ts', '1 tier perf.spec.ts'])
-		expect(run(doc.replace('`perf.spec.ts`.', '`perf.spec.ts` (nightly); the chat spec runs on main.'))).toEqual([])
+		const doc = GOOD.replace('(`no-dashed-borders`).', '(`no-dashed-borders`), `apps/catalog/tests/chat.spec.ts`, `tab-strip.spec.ts`, `perf.spec.ts` and `first-load.spec.ts`.')
+		const found = checkRules(rulesOf(doc), CONTEXT) as Finding[]
+		expect(found.map((f) => `${f.kind} ${f.ref}: ${f.what}`)).toEqual([
+			'tier apps/catalog/tests/chat.spec.ts: runs only on main and with the full-e2e label: say "on main"',
+			'tier perf.spec.ts: runs only nightly: say "nightly"',
+			'tier first-load.spec.ts: runs nightly and with the full-e2e label, not on every pull request: say "nightly"',
+		])
+		expect(run(doc.replace('`first-load.spec.ts`.', '`first-load.spec.ts` (nightly); the chat spec runs on main.'))).toEqual([])
 	})
 })
 
@@ -79,14 +91,16 @@ describe('the parts', () => {
 
 	it('reads the Playwright tiers, and fails loud when a list is gone', () => {
 		const tierOf = specTiers(CONFIG)
-		expect(['a11y.spec.ts', 'apps/catalog/tests/smoke.spec.ts', 'perf.spec.ts', 'first-load.spec.ts', 'chat.spec.ts'].map(tierOf)).toEqual(['pr', 'pr', 'nightly', 'nightly', 'main'])
+		expect(['a11y.spec.ts', 'apps/catalog/tests/smoke.spec.ts', 'perf.spec.ts', 'first-load.spec.ts', 'chat.spec.ts'].map(tierOf)).toEqual(['pr', 'pr', 'slow', 'load', 'main'])
 		expect(() => specTiers('const SMOKE = []')).toThrow(/A11Y/)
 	})
 
-	it('files a rule under review when each of its lines starts with review or nothing', () => {
+	it('files a rule under review unless a line names a lint, a test, a theme check or agent-check in a code mark', () => {
 		expect(byReview([])).toBe(true)
 		expect(byReview(['**Enforced by:** review. Nothing in this repo checks it.', '**Checked by:** nothing yet.'])).toBe(true)
-		expect(byReview(['**Enforced by:** `apps/catalog/tests/chat.spec.ts` and review.'])).toBe(false)
+		expect(byReview(["**Enforced by:** the kit's `packages/ui/styles/app.css` sets it. Nothing in this repo checks the sizes; review does."])).toBe(true)
+		expect(byReview(['**Enforced by:** review; lists should virtualize.'])).toBe(true)
+		for (const line of ['**Checked by:** review. `packages/editor/src/a/box-select.test.ts` covers the keys.', '**Enforced by:** `apps/catalog/tests/chat.spec.ts` and review.', '**Enforced by:** `virtualize`, which warns.', "**Enforced by:** the theme check's `floors`.", '**Enforced by:** the shared `agent-check`.']) expect(byReview([line]), line).toBe(false)
 	})
 })
 

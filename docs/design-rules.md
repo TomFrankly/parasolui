@@ -768,7 +768,8 @@ ST-5, FE-3, LA-19)*
 - Anything a pointer reveals on hover is reachable from the keyboard too: pair every `:hover`
   reveal with `:focus-within` (or the row's keyboard-active state).
 
-**Enforced by:** review. Nothing in this repo checks it.
+**Enforced by:** `parasol-check`'s `hover-reveal` (rule 24) for a hover reveal; the list-key scope
+is review.
 
 ## 26. A searchable list is a real combobox
 
@@ -864,7 +865,8 @@ project, audit pattern 8)*
   (←/→ still move, Enter/Space choose, focus alone never switches the view).
 
 **Enforced by:** `packages/ui/src/roving-toolbar.test.ts` for a toolbar (one Tab stop, arrow keys
-inside); the other groups are review.
+inside) and `packages/ui/src/components/roving-kit.test.ts` for the kit's Tabs, RadioGroup and
+ToggleGroup (one Tab stop, arrows loop, Home and End); other groups are review.
 
 ## 31. Number keys pick only from a small fixed set
 
@@ -1563,7 +1565,8 @@ first Pro theme that changes shape.)*
 
 **Enforced by:** the effects build (`packages/tokens/build/effects.ts`), which refuses an effect
 whose CSS sets a font without `"font": "app"` or `"editor"`, and a font effect that sets anything
-but fonts. Nothing in this repo checks that a theme leaves the layout alone; review does.
+but fonts (tested in `packages/tokens/build/effects.test.ts`). Nothing in this repo checks that a
+theme leaves the layout alone; review does.
 
 ## 68. A mode that hides the chrome shows how to leave it
 
@@ -1993,9 +1996,8 @@ each row. Keyboard moves call `win.reveal(key, find)` so the focused row is draw
 scrolls into view; a row being typed into is pinned so its editor survives scrolling.
 
 **Checked by:** `apps/catalog/tests/perf.spec.ts` (first load and every change at 1,000 rows, within
-budget), which runs nightly; the test apps' screenshot run (they aren't in this repo) warns per shot
-when an app draws over 150 rows or 15,000 elements, or has a view taller than the window that can't
-scroll; review: an `{#each}` over data that can grow to hundreds of rows without a window.
+budget), which runs nightly; review: an `{#each}` over data that can grow to hundreds of rows
+without a window.
 
 ## 87. The focus ring follows the keyboard, never the pointer
 
@@ -2016,7 +2018,9 @@ or the pointer resting on a menu row or option, and `app.css` hides the ring whi
 `pointer`. A hand-built list that focuses rows under the pointer marks them `role="option"` or a
 menu item role so it's covered; never draw a ring on `:hover`.
 
-**Checked by:** review: a ring on a hovered row or a `:hover` outline is the bug this rule names.
+**Checked by:** `packages/ui/src/focus-fit.test.ts` (`data-focus-source` is keyboard after a Tab and
+pointer after a press) and `packages/ui/src/focus-source-css.test.ts` (each rule keyed on it names
+what it can match); review: a ring on a hovered row or a `:hover` outline is the bug this rule names.
 
 ## 88. A grip is a narrow pill a line tall
 
