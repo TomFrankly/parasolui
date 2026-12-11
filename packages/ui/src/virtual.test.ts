@@ -9,6 +9,10 @@ describe('windowOf', () => {
 		// 1000 / 50 = row 20 at the top, 400 / 50 + 1 = 9 rows in view.
 		expect(windowOf(1000, 400, 50, 1500, 8)).toEqual({ start: 12, end: 37 })
 	})
+	it('before the row height is measured, renders a first screenful, never the whole list', () => {
+		expect(windowOf(0, 0, 0, 500_000)).toEqual({ start: 0, end: WINDOW_FROM })
+		expect(windowOf(0, 400, 0, 500_000)).toEqual({ start: 0, end: WINDOW_FROM })
+	})
 	it('stops at the ends', () => {
 		expect(windowOf(0, 400, 50, 1500, 8)).toEqual({ start: 0, end: 17 })
 		expect(windowOf(1500 * 50, 400, 50, 1500, 8).end).toBe(1500)

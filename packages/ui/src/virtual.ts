@@ -21,7 +21,9 @@ export type Window = { start: number; end: number }
 
 /** The rows [start, end) to render. */
 export function windowOf(scrollTop: number, viewport: number, rowHeight: number, count: number, overscan = 8): Window {
-	if (count <= WINDOW_FROM || rowHeight <= 0) return { start: 0, end: count }
+	if (count <= WINDOW_FROM) return { start: 0, end: count }
+	// Not measured yet (the first draw): a first screenful, never the whole list.
+	if (rowHeight <= 0) return { start: 0, end: WINDOW_FROM }
 	const first = Math.floor(Math.max(0, scrollTop) / rowHeight)
 	const shown = Math.ceil(Math.max(viewport, rowHeight) / rowHeight) + 1
 	return { start: Math.max(0, first - overscan), end: Math.min(count, first + shown + overscan) }
