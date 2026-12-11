@@ -87,7 +87,7 @@ class Gaps {
 		const within: Element[] = [];
 		const add = (node: Node | null) => {
 			while (node && !(node instanceof Element)) node = node.nextSibling;
-			if (node) touched.add(node);
+			if (node instanceof Element) touched.add(node);
 		};
 		for (const r of records) {
 			if (r.type === 'attributes') {
