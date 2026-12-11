@@ -17,7 +17,7 @@ type Live = {
 	refresh(): void;
 	/** A node a mark was just made on, so its pin shows before the next scan. */
 	pin(id: string, node: Node): void;
-	/** Puts a duplicate mark's copy in the page, right after `after`, and returns it. */
+	/** Puts a duplicate mark's copy in the page, right after `after` (before it, for a mark `before`), and returns it. */
 	copy(mark: Mark, after: Element): Element;
 	/** The copy a duplicate mark put in the page, while it's there. */
 	copyOf(id: string): Element | null;
@@ -62,13 +62,40 @@ export function copyElement(el: Element, id: string, text: string): Element {
 	return copy;
 }
 
+/** On a copy with no words yet (a new part from the insert line), so it keeps a line's height. */
+export const BLANK_ATTR = 'data-markup-blank';
+
+/** The text node a copy's words go in, once it's been emptied (an empty node has no words to find it by). */
+const wordsNode = new WeakMap<Element, Text>();
+
 /** The words in a copy: the only words it carries take them, else they replace all it says. */
 export function setCopyText(copy: Element, text: string) {
 	const walker = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
 	const words: Text[] = [];
 	for (let t = walker.nextNode(); t; t = walker.nextNode()) if ((t as Text).data.trim()) words.push(t as Text);
-	if (words.length === 1) writeField({ node: words[0] }, text);
-	else copy.textContent = text;
+	if (!words.length && wordsNode.get(copy)?.isConnected) words.push(wordsNode.get(copy)!);
+	if (words.length === 1) {
+		writeField({ node: words[0] }, text);
+		wordsNode.set(copy, words[0]);
+	} else {
+		copy.textContent = text;
+		wordsNode.set(copy, copy.firstChild instanceof Text ? copy.firstChild : copy.appendChild(document.createTextNode('')));
+	}
+	markBlank(copy);
+}
+
+/** The text node that holds a copy's words, empty or not. */
+export function copyWordsNode(copy: Element): Text | null {
+	const known = wordsNode.get(copy);
+	if (known && copy.contains(known)) return known;
+	const walker = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
+	for (let t = walker.nextNode(); t; t = walker.nextNode()) if (isCopyText(t)) return t as Text;
+	return null;
+}
+
+/** Marks a copy blank while it has no words, so it keeps a line's height to type into. */
+export function markBlank(copy: Element) {
+	copy.toggleAttribute(BLANK_ATTR, !copyText(copy));
 }
 
 /** The words a copy carries, as one line. */
@@ -85,7 +112,8 @@ export function keepEdits(getMarks: () => Mark[]): Live {
 
 	function placeCopy(m: Mark, after: Element): Element {
 		const copy = copyElement(after, m.id, m.to ?? m.from ?? '');
-		after.after(copy);
+		if (m.before) after.before(copy);
+		else after.after(copy);
 		copies.set(m.id, copy);
 		anchors.set(m.id, copy);
 		return copy;

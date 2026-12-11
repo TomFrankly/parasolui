@@ -2232,18 +2232,23 @@
 			"kind": "part",
 			"name": "liftGhost",
 			"group": "Detail",
-			"summary": "The drag ghost (a copy of what is held that follows the pointer, keeping its look, with a count badge for several; it lifts as it is picked up and settles onto where the drop lands, flourish 26), the line that shows where the drop lands, and the class that dims what is held. `setDropLook` picks how a drop shows (the line, a gap that opens, or an offset see-through ghost) while that look is being chosen. Use with `dragFrom` so every drag in an app looks the same; its styles load with the module.",
+			"summary": "The drag ghost (a copy of what is held that follows the pointer, keeping its look, with a count badge for several; it lifts as it is picked up and settles onto where the drop lands, flourish 26), the line that shows where the drop lands, and the class that dims what is held. `setDropLook` picks how a drop shows (the line, a gap that opens, or an offset see-through ghost) while that look is being chosen. Use with `dragFrom` so every drag in an app looks the same; its styles load with the module. `insertLine` is the line in the drop line's color with a + on it, shown on the edge between two blocks within `INSERT_HIT_PX` (`nearestEdge` picks the edge), that adds a block there: the page editor's and Markup's Text tool's.",
 			"import": "@parasolui/ui/drag",
 			"also": [
 				"dropLine",
 				"LIFTED",
 				"setDropLook",
 				"dropLook",
+				"insertLine",
+				"nearestEdge",
+				"INSERT_HIT_PX",
 				"type Ghost",
 				"type GhostOptions",
 				"type DropLine",
 				"type DropLook",
-				"type Landing"
+				"type Landing",
+				"type InsertLine",
+				"type InsertLineOptions"
 			],
 			"origin": "Parasol UI"
 		},
@@ -4696,10 +4701,10 @@
 				"DevToolsDialog",
 				"DevToolbar",
 				"type DevToolsEntry",
-				"type DevToolsGroup",
 				"groupTools",
 				"toolMatches",
 				"devToolsMemory",
+				"type DevToolsGroup",
 				"DEV_TOOLS_LIST",
 				"DEV_TOOLS_SPLIT_AT"
 			],
@@ -4710,7 +4715,7 @@
 			"kind": "part",
 			"name": "MarkupMode",
 			"group": "Dev tools",
-			"summary": "Markup mode, for an app's dev build: put `<MarkupMode />` once at the app's root and Option-Shift-M (Alt+Shift+M) turns it on. A toolbar you can drag, with five tools: Text (type over any words in place), Inspect (every word a part carries, tooltips and labels included, with its source file and line; ↑ goes to the parent), Tooltips (every tooltip on screen at once, laid out apart; click one to change it or add a note, or click a control to add one), Note (pin a note to a part) and Style (font from Google Fonts, size, weight, format, case, alignment, colors, opacity, corners and any CSS property, tried live). Duplicate (⌘D, or its button in Inspect and Style) puts a copy of the picked part right after it to type over, a mark of its own. Option lets clicks through to the app; Esc steps back. Copy for Claude puts every mark on the clipboard as one note: what changed, where it lives in the source (the `markup()` plugin's search), and a JSON block. Props: `app` (the note's heading), `storageKey`, `find`, `base`, `library` (files that are shared building blocks: a part made there is named where the app uses it), `fence`, `enabled` (default: dev builds), `shortcut`. Its code loads only when first turned on.",
+			"summary": "Markup mode, for an app's dev build: put `<MarkupMode />` once at the app's root and Option-Shift-M (Alt+Shift+M) turns it on. A toolbar you can drag, with five tools: Text (type over any words in place), Inspect (every word a part carries, tooltips and labels included, with its source file and line; ↑ goes to the parent), Tooltips (every tooltip on screen at once, laid out apart; click one to change it or add a note, or click a control to add one), Note (pin a note to a part) and Style (font from Google Fonts, size, weight, format, case, alignment, colors, opacity, corners and any CSS property, tried live). Duplicate (⌘D, or its button in Inspect and Style) puts a copy of the picked part right after it to type over, a mark of its own. With Text on, the + on the insert line at a block of text's top or bottom edge adds an empty copy there to type into, a mark of the same kind. Option lets clicks through to the app; Esc steps back. Copy Prompt puts every mark on the clipboard as one prompt: what changed, where it lives in the source (the `markup()` plugin's search), and a JSON block. Props: `app` (the note's heading), `storageKey`, `find`, `base`, `library` (files that are shared building blocks: a part made there is named where the app uses it), `fence`, `enabled` (default: dev builds), `shortcut`. Its code loads only when first turned on.",
 			"import": "@parasolui/markup (its own package)",
 			"also": [
 				"mountMarkup",

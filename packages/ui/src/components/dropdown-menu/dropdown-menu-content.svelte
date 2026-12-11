@@ -14,6 +14,7 @@
 	import { tick, type ComponentProps } from "svelte";
 	import { menuSearchClass } from "../menu/menu.variants.js";
 	import { FILTER_FROM, filterMenuRows, menuRows, quickPickRow, quickPickRows, setMenuNumbers, typesText } from "./menu-keys.js";
+	import { keepScrollGutter } from "../../scroll-gutter";
 
 	let {
 		ref = $bindable(null),
@@ -44,6 +45,7 @@
 		/** The search line's placeholder (rule 43): what it finds. */
 		filterPlaceholder?: string;
 	} & MenuWidthProps = $props();
+	keepScrollGutter();
 	// Inside a DesktopShell, flip and shift against the shell, not only the window.
 	const shellBoundary = popupBoundary();
 

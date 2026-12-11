@@ -1,4 +1,4 @@
-// NumberRoll (flourish 9): the text stays the plain number, each digit place is keyed from the
+// NumberRoll (flourish 9): the text is the plain number, read as one, each digit place is keyed from the
 // end so only the places that change roll, and a place that turns up later fades in.
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render } from '@testing-library/svelte'
@@ -13,6 +13,14 @@ describe('NumberRoll', () => {
 	it('its text is the formatted number, nothing more', () => {
 		const { container } = render(NumberRoll, { value: 1204 })
 		expect(container.textContent).toBe((1204).toLocaleString())
+	})
+
+	it('assistive tech gets that text as one, with the rolling places hidden', () => {
+		const { container } = render(NumberRoll, { value: 5000 })
+		const texts = [...container.querySelectorAll('[data-slot="number-roll"] *')].filter((el) => el.childElementCount === 0 && el.textContent)
+		expect(texts.map((el) => el.textContent)).toEqual([(5000).toLocaleString()])
+		expect(texts[0]!.closest('[aria-hidden="true"]')).toBeNull()
+		expect(digits(container).every((d) => d.closest('[aria-hidden="true"]'))).toBe(true)
 	})
 
 	it('each digit place points its column at its digit', () => {

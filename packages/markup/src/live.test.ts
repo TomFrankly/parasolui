@@ -1,6 +1,6 @@
 /** Duplicate's copies in the page: put after their element, kept there, and taken out with their mark. */
 import { afterEach, describe, expect, it } from 'vitest';
-import { copyText, keepEdits } from './live';
+import { BLANK_ATTR, copyText, copyWordsNode, keepEdits } from './live';
 import { COPY_ATTR, type Mark } from './state.svelte';
 
 const dup = (id: string, to: string, more: Partial<Mark> = {}): Mark => ({
@@ -52,5 +52,19 @@ describe('duplicate copies', () => {
 		expect(texts()).toEqual(['First line', 'Second']);
 		live.stop();
 		expect(texts()).toEqual(['First line']);
+	});
+
+	it('go before their element for a mark `before`; a blank one keeps a node to type its words in', () => {
+		document.body.innerHTML = '<main><p id="first">First <b>line</b></p><p>Last</p></main>';
+		const marks: Mark[] = [dup('a', '', { before: true })];
+		const live = keepEdits(() => marks);
+		expect(texts()).toEqual(['', 'First line', 'Last']);
+		const copy = live.copyOf('a')!;
+		expect(copy.hasAttribute(BLANK_ATTR)).toBe(true);
+		const words = copyWordsNode(copy)!;
+		expect(copy.contains(words)).toBe(true);
+		words.data = 'Above';
+		expect(texts()).toEqual(['Above', 'First line', 'Last']);
+		live.stop();
 	});
 });
