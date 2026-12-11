@@ -90,14 +90,14 @@ describe('revealRow', () => {
 	}
 
 	for (const scale of [0.9, 1, 1.25]) {
-		it(`sideways (axis x, scale ${scale}): keeps the next chip peeking past the selected one`, () => {
+		it(`sideways (axis x, scale ${scale}): a strip too short for a chip's whole lead on both sides centers it`, () => {
 			const { el, chips } = strip(scale)
-			// Chip 2 spans 160..240; its neighbour 3 ends at 320, so the strip shows up to 320.
+			// Chip 2 spans 160..240: 60px each side of it in the 200px strip.
 			revealRow(el, chips[2], '[data-chip]', { axis: 'x', fade: 24 })
-			expect(el.scrollLeft).toBe(120)
-			// Back left: chip 1 (80..160) with chip 0 peeking before it, so the strip starts at 0.
+			expect(el.scrollLeft).toBe(100)
+			// Back left: chip 1 (80..160) keeps the same 60px before it.
 			revealRow(el, chips[1], '[data-chip]', { axis: 'x', fade: 24 })
-			expect(el.scrollLeft).toBe(0)
+			expect(el.scrollLeft).toBe(20)
 			// First and last go to the very ends.
 			revealRow(el, chips[4], '[data-chip]', { axis: 'x' })
 			expect(el.scrollLeft).toBe(400)
@@ -107,11 +107,10 @@ describe('revealRow', () => {
 		})
 	}
 
-	it('sideways: leaves the strip alone while the chip and its peek already show', () => {
-		const { el, chips } = strip(1, 120)
-		// View 120..320: chip 2 (160..240) is clear of the fades and chip 3 shows past it.
+	it('sideways: leaves the strip alone while the chip shows its lead', () => {
+		const { el, chips } = strip(1, 100)
 		revealRow(el, chips[2], '[data-chip]', { axis: 'x', fade: 24 })
-		expect(el.scrollLeft).toBe(120)
+		expect(el.scrollLeft).toBe(100)
 		el.remove()
 	})
 
@@ -137,6 +136,68 @@ describe('revealRow', () => {
 		// Row 2 (80..120) moving down: row 3 (to 160) shows under it.
 		revealRow(el, rows[2])
 		expect(el.scrollTop).toBe(40)
+		el.remove()
+	})
+
+	/** A 200px list of 32px options in groups of four, each group under a 24px heading. */
+	function grouped() {
+		const el = document.createElement('div')
+		const rows: HTMLElement[] = []
+		let y = 0
+		for (let group = 0; group < 4; group++) {
+			const heading = document.createElement('div')
+			const at = y
+			heading.getBoundingClientRect = () => new DOMRect(0, at - el.scrollTop, 300, 24)
+			el.append(heading)
+			y += 24
+			for (let i = 0; i < 4; i++) {
+				const row = document.createElement('div')
+				row.setAttribute('role', 'option')
+				const top = y
+				row.getBoundingClientRect = () => new DOMRect(0, top - el.scrollTop, 300, 32)
+				el.append(row)
+				rows.push(row)
+				y += 32
+			}
+		}
+		let top = 0
+		const max = y - 200
+		Object.defineProperties(el, {
+			scrollHeight: { value: y },
+			clientHeight: { value: 200 },
+			offsetHeight: { value: 200 },
+			scrollTop: { get: () => top, set: (v: number) => (top = Math.max(0, Math.min(max, v))) },
+		})
+		el.getBoundingClientRect = () => new DOMRect(0, 0, 300, 200)
+		document.body.append(el)
+		return { el, rows, max }
+	}
+
+	it('walking down, a row before and after a heading ends the same distance from the bottom edge', () => {
+		const { el, rows, max } = grouped()
+		const gaps: number[] = []
+		for (const row of rows) {
+			const before = el.scrollTop
+			revealRow(el, row, '[role="option"]', { fade: 32 })
+			if (el.scrollTop !== before && el.scrollTop < max) gaps.push(200 - row.getBoundingClientRect().bottom)
+		}
+		// Rows 3 and 4 sit either side of the first heading; every scrolled press keeps one distance.
+		expect(gaps.length).toBeGreaterThan(4)
+		expect(new Set(gaps)).toEqual(new Set([32 + 32]))
+		el.remove()
+	})
+
+	it('walking up, a row after and before a heading ends the same distance from the top edge', () => {
+		const { el, rows } = grouped()
+		el.scrollTop = Infinity
+		const gaps: number[] = []
+		for (const row of [...rows].reverse()) {
+			const before = el.scrollTop
+			revealRow(el, row, '[role="option"]', { fade: 32 })
+			if (el.scrollTop !== before && el.scrollTop > 0) gaps.push(row.getBoundingClientRect().top)
+		}
+		expect(gaps.length).toBeGreaterThan(4)
+		expect(new Set(gaps)).toEqual(new Set([32 + 32]))
 		el.remove()
 	})
 
@@ -264,20 +325,20 @@ describe('listFade options', () => {
 		expect(edgeFadeOptions({ fade: false, gap: 8 })).toEqual({ fade: false, gap: 8 })
 	})
 
-	/** A list of 300px rows in a 400px scroller: a row's neighbors don't fit with it, so only the edge clearance decides where it lands. */
-	function tall() {
+	/** A list of 20 rows 40px tall in a 400px scroller, room enough for the full lead on either side of a row. */
+	function rowsOf40() {
 		const el = document.createElement('div')
 		const rows: HTMLElement[] = []
-		for (let i = 0; i < 5; i++) {
+		for (let i = 0; i < 20; i++) {
 			const row = document.createElement('div')
 			row.setAttribute('role', 'option')
-			row.getBoundingClientRect = () => new DOMRect(0, i * 300 - el.scrollTop, 300, 300)
+			row.getBoundingClientRect = () => new DOMRect(0, i * 40 - el.scrollTop, 300, 40)
 			el.append(row)
 			rows.push(row)
 		}
 		let top = 0
 		Object.defineProperties(el, {
-			scrollHeight: { value: 1500 },
+			scrollHeight: { value: 800 },
 			clientHeight: { value: 400 },
 			offsetHeight: { value: 400 },
 			scrollTop: { get: () => top, set: (v: number) => (top = v) },
@@ -334,16 +395,16 @@ describe('listFade options', () => {
 		expect(listEdge(el)).toBe(LIST_FADE_PX)
 	})
 
-	// A row 600..900 moving down in a 400px list: it lands with the clearance under it.
+	// Row 12 (480..520) moving down in a 400px list: it lands with the clearance and a row under it.
 	for (const [what, options, scrollTop] of [
-		['the fade', undefined, 900 + LIST_FADE_PX - 400],
-		['the gap, with the fade off', { fade: false, gap: 6 }, 900 + 6 - 400],
-		['nothing, with the fade off and no gap', { fade: false }, 900 - 400],
+		['the fade', undefined, 520 + LIST_FADE_PX + 40 - 400],
+		['the gap, with the fade off', { fade: false, gap: 6 }, 520 + 6 + 40 - 400],
+		['nothing, with the fade off and no gap', { fade: false }, 520 + 40 - 400],
 	] as const) {
-		it(`revealRow keeps a picked row clear of ${what}`, () => {
-			const { el, rows } = tall()
+		it(`revealRow keeps a picked row a row clear of ${what}`, () => {
+			const { el, rows } = rowsOf40()
 			const stop = listFade(options)(el) as () => void
-			revealRow(el, rows[2])
+			revealRow(el, rows[12])
 			expect(el.scrollTop).toBe(scrollTop)
 			stop()
 			el.remove()
