@@ -2,7 +2,7 @@
 // order, with the same marks and aliases, for random rows and random typing, while rows change
 // between keys. Then the work a search over many rows may do.
 import { describe, expect, it } from 'vitest'
-import { fuzzyMatch, initialsMatch, search, searchWork, type SearchOptions, type Searchable } from './palette-search'
+import { forgetSearch, fuzzyMatch, initialsMatch, search, searchWork, type SearchOptions, type Searchable } from './palette-search'
 import { paletteRows, referenceFuzzyMatch, referenceInitialsMatch, referenceSearch } from './palette-search.reference'
 
 type Row = Searchable & { id: number }
@@ -147,6 +147,33 @@ describe('search gives what the reference gives', () => {
 		}
 	})
 
+	it('after a callback threw part way through a search', () => {
+		const rows = [{ label: 'alpha one' }, { label: 'zzz' }, { label: 'alabama' }]
+		search(rows, 'al')
+		rows[1]!.label = 'alps'
+		const throws = () => {
+			throw new Error('uses')
+		}
+		expect(() => search(rows, 'alp', { uses: throws })).toThrow('uses')
+		expect(search(rows, 'alps')).toStrictEqual(referenceSearch(rows, 'alps'))
+		expect(search(rows, 'alps').map((f) => f.item)).toEqual([rows[1]])
+	})
+
+	it('for a list with holes, which are skipped', () => {
+		const rows: Row[] = [{ id: 0, label: 'Alaska' }, { id: 1, label: 'Alabama' }]
+		rows[4] = { id: 4, label: 'Salt Lake' }
+		for (const query of ['', 'al', 'ala', 'alas', 'lake']) expect(search(rows, query), query).toStrictEqual(referenceSearch(rows, query))
+		rows[2] = { id: 2, label: 'Alaska trip' }
+		expect(search(rows, 'alask')).toStrictEqual(referenceSearch(rows, 'alask'))
+		delete rows[0]
+		expect(search(rows, 'alaska')).toStrictEqual(referenceSearch(rows, 'alaska'))
+	})
+
+	it('for a limit on an empty search, as the first rows', () => {
+		const rows = paletteRows(20)
+		for (const query of ['', '  ']) for (const limit of [0, 3, 50, -2]) expect(search(rows, query, { limit })).toStrictEqual(referenceSearch(rows, query).slice(0, limit))
+	})
+
 	it('when a use count is not a number', () => {
 		const rows = paletteRows(500)
 		const uses = (row: { id: string }) => (Number(row.id.slice(1)) % 5 === 0 ? Number.NaN : Number(row.id.slice(1)) % 3)
@@ -164,8 +191,8 @@ describe('search gives what the reference gives', () => {
 	})
 })
 
-// Typing over a palette that lists every row (count budget palette-typing): each row is read once,
-// and each key after the first checks only the rows the key before could have found.
+// The work typing over many rows may do. It lives beside the search, not in the catalog's
+// perf/budgets.ts, because those budgets count DOM work and this is search work.
 describe('typing over 100,000 rows', () => {
 	const ROWS = 100_000
 	const rows = paletteRows(ROWS)
@@ -207,5 +234,15 @@ describe('typing over 100,000 rows', () => {
 		const got = search(copy, 'alas')
 		expect(searchWork.prepared - before.prepared).toBe(1)
 		expect(got.some((f) => f.item === copy[500])).toBe(true)
+	})
+
+	it('keeps nothing for a list once it is forgotten', () => {
+		const list = paletteRows(1000)
+		search(list, 'ala')
+		forgetSearch(list)
+		const before = { ...searchWork }
+		expect(search(list, 'alas')).toStrictEqual(referenceSearch(list, 'alas'))
+		expect(searchWork.prepared - before.prepared).toBe(1000)
+		expect(searchWork.screened - before.screened).toBe(1000)
 	})
 })

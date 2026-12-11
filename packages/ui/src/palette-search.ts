@@ -35,13 +35,8 @@ function isWordUnit(text: string, at: number): boolean {
 	return (code >= DIGIT_0 && code <= DIGIT_9) || (lower >= LOWER_A && lower <= LOWER_Z)
 }
 
-/** A lower-case name, with where its words start and (for `fuzzyMatch`) each unit's word, worked out when first needed. */
-type Name = { text: string; starts?: number[]; wordOf?: Int32Array }
-
-/** Where the name's words start. */
-function startsOf(name: Name): number[] {
-	if (name.starts) return name.starts
-	const { text } = name
+/** Where the words of `text` start. */
+function startsOf(text: string): number[] {
 	const starts: number[] = []
 	let before = false
 	for (let i = 0; i < text.length; i++) {
@@ -49,14 +44,12 @@ function startsOf(name: Name): number[] {
 		if (inWord && !before) starts.push(i)
 		before = inWord
 	}
-	return (name.starts = starts)
+	return starts
 }
 
-/** Each unit's word, counted from 0, or -1 between words. */
-function wordsOf(name: Name): Int32Array {
-	if (name.wordOf) return name.wordOf
-	const { text } = name
-	const wordOf = new Int32Array(text.length)
+/** Each unit's word in `text`, counted from 0, or -1 between words. */
+function wordsOf(text: string): number[] {
+	const wordOf: number[] = []
 	let w = -1
 	let before = false
 	for (let i = 0; i < text.length; i++) {
@@ -65,7 +58,7 @@ function wordsOf(name: Name): Int32Array {
 		wordOf[i] = inWord ? w : -1
 		before = inWord
 	}
-	return (name.wordOf = wordOf)
+	return wordOf
 }
 
 /** Where `word` sits in `text`: at the start of a word if it does anywhere, else first. -1 when it isn't there. */
@@ -95,16 +88,12 @@ const FUZZY_MAX = 200
  * first, so "his" doesn't find "hide captions". Both are lower case already.
  */
 export function fuzzyMatch(name: string, word: string): number[] | null {
-	return fuzzyIn({ text: name }, word)
-}
-
-function fuzzyIn(name: Name, word: string): number[] | null {
-	const text = name.text
+	const text = name
 	if (word.length < 2 || text.length > FUZZY_MAX) return null
-	const wordOf = wordsOf(name)
+	const wordOf = wordsOf(text)
 	const isStart = (p: number) => wordOf[p]! >= 0 && (p === 0 || wordOf[p - 1] === -1)
 	// A failed (letter, from, word) is never tried twice; `current` runs from -2, hence the offset.
-	const words = startsOf(name).length + 2
+	const words = startsOf(text).length + 2
 	const failed = new Set<number>()
 	const go = (i: number, from: number, current: number): number[] | null => {
 		if (i === word.length) return []
@@ -151,13 +140,9 @@ const INSIDE_FROM = 3
  * mode", "nw" in "new workflow", "ts" in "take a screenshot"), or null.
  */
 export function initialsMatch(name: string, word: string): number[] | null {
-	return initialsIn({ text: name }, word)
-}
-
-function initialsIn(name: Name, word: string): number[] | null {
-	const { text } = name
 	if (word.length < 2) return null
-	const startsAt = startsOf(name)
+	const text = name
+	const startsAt = startsOf(text)
 	if (startsAt.length < 2 || word.length > startsAt.length || text[startsAt[0]!] !== word[0]) return null
 	const got: number[] = []
 	for (const p of startsAt) if (text[p] === word[got.length]) if (got.push(p) === word.length) return got
@@ -171,12 +156,15 @@ export type SearchOptions<T> = {
 	uses?: (item: T) => number
 	/** Rows that go after the others that match as well: a Settings page after the commands you can run. */
 	after?: (item: T) => boolean
-	/** At most this many rows, the best: the same as slicing the whole answer, without ranking what's cut. */
+	/** At most this many rows, the best (the first, for an empty search): the same as slicing the whole answer, without ranking what's cut. */
 	limit?: number
 }
 
-/** A row's text, lower case, read once and kept while its label, group, `also` and aliases stay the same. */
-type Prepared = Name & {
+/**
+ * A row's text in lower case, read once and kept while its label, group, `also` and aliases stay
+ * the same. Only what a key needs again is kept; word starts are worked out per match.
+ */
+type Prepared = {
 	item: Searchable
 	label: string
 	group: string | undefined
@@ -184,11 +172,10 @@ type Prepared = Name & {
 	/** The aliases as given, and a copy to tell when the same list was changed in place. */
 	aliasList: readonly string[] | undefined
 	aliases: readonly string[]
+	text: string
 	alsoText: string
 	groupText: string
 	aliasTexts: readonly string[]
-	/** Everything the row can be found by, one per line: a word not in it can't match by text. */
-	all: string
 }
 
 /**
@@ -200,18 +187,39 @@ export const searchWork = { prepared: 0, screened: 0, scored: 0 }
 
 const NONE: readonly string[] = Object.freeze([])
 
-function prepare(item: Searchable): Prepared {
+/**
+ * A list's rows prepared (a hole where the list has one), the lower case of the groups and
+ * aliases it repeats, and what its last search left: its words and the rows that passed the quick
+ * check for them. A search whose every last word is inside one of its own words checks only those
+ * rows (and any that changed), since a row that fails a word fails any word holding it.
+ */
+type ListState = { rows: (Prepared | undefined)[]; lower: Map<string, string>; words?: string[]; passed?: number[] }
+const lists = new WeakMap<readonly Searchable[], ListState>()
+/** The list searched last: a new list that keeps its rows in place (more rows added after them) reads only the new ones. */
+let latest: WeakRef<ListState> | undefined
+
+function lowered(state: ListState, text: string | undefined): string {
+	if (!text) return ''
+	let got = state.lower.get(text)
+	if (got === undefined) state.lower.set(text, (got = text.toLowerCase()))
+	return got
+}
+
+function prepare(state: ListState, item: Searchable): Prepared {
 	searchWork.prepared++
-	const text = item.label.toLowerCase()
-	const alsoText = (item.also ?? '').toLowerCase()
-	const groupText = (item.group ?? '').toLowerCase()
 	const aliases = item.aliases?.length ? [...item.aliases] : NONE
-	const aliasTexts = aliases.length ? aliases.map((a) => a.toLowerCase()) : NONE
-	let all = text
-	if (alsoText) all += `\n${alsoText}`
-	if (groupText) all += `\n${groupText}`
-	for (const a of aliasTexts) all += `\n${a}`
-	return { item, label: item.label, group: item.group, also: item.also, aliasList: item.aliases, aliases, text, alsoText, groupText, aliasTexts, all }
+	return {
+		item,
+		label: item.label,
+		group: item.group,
+		also: item.also,
+		aliasList: item.aliases,
+		aliases,
+		text: item.label.toLowerCase(),
+		alsoText: (item.also ?? '').toLowerCase(),
+		groupText: lowered(state, item.group),
+		aliasTexts: aliases.length ? aliases.map((a) => lowered(state, a)) : NONE,
+	}
 }
 
 function isFresh(prepared: Prepared | undefined, item: Searchable): prepared is Prepared {
@@ -224,26 +232,17 @@ function isFresh(prepared: Prepared | undefined, item: Searchable): prepared is 
 	return true
 }
 
-/**
- * A list's rows prepared, and what its last search left: its words and the rows that passed the
- * quick check for them. A search whose every last word is inside one of its own words checks only
- * those rows (and any that changed), since a row that fails a word fails any word holding it.
- */
-type ListState = { rows: Prepared[]; words?: string[]; passed?: number[] }
-const lists = new WeakMap<readonly Searchable[], ListState>()
-/** The list searched last: a new list that keeps its rows in place (more rows added after them) reads only the new ones. */
-let latest: WeakRef<ListState> | undefined
-
 /** The list's prepared rows, and the indexes of rows that changed since its last search (null for a list not seen before). */
 function prepareList(items: readonly Searchable[]): { state: ListState; changed: number[] | null } {
 	const known = lists.get(items)
 	if (!known || known.rows.length !== items.length) {
-		const before = latest?.deref()?.rows
-		const rows = items.map((item, i) => {
-			const kept = before?.[i]
-			return isFresh(kept, item) ? kept : prepare(item)
+		const before = latest?.deref()
+		const state: ListState = { rows: [], lower: new Map() }
+		// `map` skips a sparse list's holes, as the search does.
+		state.rows = items.map((item, i) => {
+			const kept = before?.rows[i]
+			return isFresh(kept, item) ? kept : prepare(state, item)
 		})
-		const state: ListState = { rows }
 		lists.set(items, state)
 		latest = new WeakRef(state)
 		return { state, changed: null }
@@ -251,11 +250,26 @@ function prepareList(items: readonly Searchable[]): { state: ListState; changed:
 	latest = new WeakRef(known)
 	const changed: number[] = []
 	for (let i = 0; i < items.length; i++) {
+		if (!(i in items)) {
+			known.rows[i] = undefined
+			continue
+		}
 		if (isFresh(known.rows[i], items[i]!)) continue
-		known.rows[i] = prepare(items[i]!)
+		known.rows[i] = prepare(known, items[i]!)
 		changed.push(i)
 	}
 	return { state: known, changed }
+}
+
+/**
+ * Lets go of what `search` kept for `items`, as if it had never searched them: for a list that
+ * lives on after its search is done (a palette's `finds` once the palette closes).
+ */
+export function forgetSearch(items: readonly Searchable[]): void {
+	const state = lists.get(items)
+	if (!state) return
+	lists.delete(items)
+	if (latest?.deref() === state) latest = undefined
 }
 
 /** Whether each of `before` is inside one of `now`, so what fails `before` fails `now`. */
@@ -290,9 +304,12 @@ function startsIn(text: string, word: Word): boolean {
 /** Whether `also` or the group finds `word`: a short word where a word starts, a longer one anywhere. */
 const inOther = (text: string, word: Word) => (word.short ? startsIn(text, word) : text.includes(word.text))
 
-/** Whether a row could match every word at all: by its text, or by the letters of its name in order. */
+/** Whether a row could match every word at all: in its text, or by the letters of its name in order. */
 function couldMatchAll(row: Prepared, words: readonly string[]): boolean {
-	for (const word of words) if (!row.all.includes(word) && !(word.length > 1 && inOrder(row.text, word))) return false
+	for (const word of words) {
+		if (row.text.includes(word) || row.alsoText.includes(word) || row.groupText.includes(word) || (word.length > 1 && inOrder(row.text, word))) continue
+		if (!row.aliasTexts.some((a) => a.includes(word))) return false
+	}
 	return true
 }
 
@@ -325,25 +342,27 @@ function rank<T>(scored: Scored<T>[], limit: number | undefined): Scored<T>[] {
  * the name's words come first, then the more used (`uses`), then the given order. Each found row
  * says which letters of its name matched.
  *
- * Each row's text is read once and kept until the row changes, and a search that only adds to the
- * last one on the same list checks only the rows the last one could have found.
+ * Each row's text is read once and kept until the row changes (or `forgetSearch`), and a search
+ * that only adds to the last one on the same list checks only the rows the last one could have found.
  */
 export function search<T extends Searchable>(items: readonly T[], query: string, options: SearchOptions<T> | ((item: T) => boolean) = {}): Found<T>[] {
 	const { byName = () => false, uses, after, limit } = typeof options === 'function' ? { byName: options } : options
 	const words = query.toLowerCase().split(/\s+/).filter(Boolean)
-	if (!words.length) return items.map((item) => ({ item }))
+	if (!words.length) return (limit === undefined ? items : items.slice(0, limit)).map((item) => ({ item }))
 	const whole = words.join(' ')
 	const plan: Word[] = words.map((text) => ({ text, short: text.length < INSIDE_FROM }))
 	const { state, changed } = prepareList(items)
 	const narrowed = changed && state.words && state.passed && narrows(state.words, words) ? union(state.passed, changed) : null
+	// Kept again only once this search finishes: a callback that throws mustn't leave a changed row out of the next.
+	state.words = state.passed = undefined
 	const count = narrowed ? narrowed.length : items.length
 	const passed: number[] = []
 	const scored: Scored<T>[] = []
 	searchWork.screened += count
 	for (let n = 0; n < count; n++) {
 		const at = narrowed ? narrowed[n]! : n
-		const row = state.rows[at]!
-		if (!couldMatchAll(row, words)) continue
+		const row = state.rows[at]
+		if (!row || !couldMatchAll(row, words)) continue
 		passed.push(at)
 		searchWork.scored++
 		const item = items[at]!
@@ -373,8 +392,8 @@ export function search<T extends Searchable>(items: readonly T[], query: string,
 				continue
 			}
 			// The name's initials are as good as a word start.
-			const firsts = initialsIn(row, w.text)
-			const letters = firsts ?? (w.short ? null : fuzzyIn(row, w.text))
+			const firsts = initialsMatch(name, w.text)
+			const letters = firsts ?? (w.short ? null : fuzzyMatch(name, w.text))
 			if (!letters) {
 				found = false
 				break
