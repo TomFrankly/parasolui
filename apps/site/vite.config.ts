@@ -64,11 +64,33 @@ const siteLinks = (): Plugin => ({
 	transformIndexHtml: (html) => gate(html).replace(/%([A-Z_]+)%/g, (all, key: string) => fills[key] ?? all),
 })
 
+/**
+ * The Look lab (dev server only; a build has none of it): lab-boot.js written into the page's <head>,
+ * so the looks picked in the lab (LookLab.svelte) are on <html> before the first paint, with their
+ * stylesheet (lab.css) and two of the kit's look masks (its dither band and grain, from look.css,
+ * where they're scoped to the shell) as variables.
+ */
+const lab = (): Plugin => ({
+	name: 'site-look-lab',
+	apply: 'serve',
+	transformIndexHtml: {
+		order: 'pre',
+		handler(html, ctx) {
+			if (!ctx.filename.endsWith('index.html') || ctx.filename.endsWith('demos.html')) return html
+			const look = readFileSync(new URL('../../packages/ui/styles/look.css', import.meta.url), 'utf8')
+			const mask = (name: string) => look.match(new RegExp(`--parasol-look-${name}: (url\\([^;]+\\));`))?.[1] ?? 'none'
+			const boot = readFileSync(new URL('./src/page/lab-boot.js', import.meta.url), 'utf8')
+			const head = `<style>:root{--lab-dither:${mask('dither-mask')};--lab-grain:${mask('grain')}}</style><link rel="stylesheet" href="./src/page/lab.css" /><script>${boot}</script>`
+			return html.replace('</head>', `${head}</head>`)
+		},
+	},
+})
+
 // The pages by full path, so a build started from another folder (the first-load test's) finds them.
 export default defineConfig({
 	base: './',
 	// markup(): the dev server's source search and source tags for markup mode (DevMenu.svelte); a build carries none of it.
-	plugins: [svelte(), tailwindcss(), parasol(), markup({ paths: ['apps/site'] }), siteLinks()],
+	plugins: [svelte(), tailwindcss(), parasol(), markup({ paths: ['apps/site'] }), siteLinks(), lab()],
 	server: { port: Number(process.env.PORT) || 5880, strictPort: true },
 	build: { target: 'esnext', modulePreload: { polyfill: false }, rollupOptions: { input: ['index.html', 'demos.html'].map((page) => fileURLToPath(new URL(page, import.meta.url))) } },
 })

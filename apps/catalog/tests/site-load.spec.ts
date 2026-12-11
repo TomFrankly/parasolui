@@ -305,11 +305,14 @@ test.describe('the landing page’s first load', () => {
 		expect([...backgrounds.dark][0], 'the dark page’s background').not.toBe([...backgrounds.light][0])
 	})
 
-	test('the build carries none of the dev server’s menu or markup mode', () => {
+	// The Look lab too: its attributes and variables, its boot script and the kit's tact.css it brings
+	// (tact.css's keyframes, which nothing else in the build has).
+	test('the build carries none of the dev server’s menu, markup mode or Look lab', () => {
 		const files = readdirSync(dist, { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && /\.(html|js|css)$/.test(f.name))
 		const found = files.flatMap((f) => {
 			const text = readFileSync(join(f.parentPath, f.name), 'utf8')
-			return ['lp-dev', 'Dev menu', 'data-markup-ui', '__markup/find', 'data-parasol-src'].filter((s) => text.includes(s)).map((s) => `${f.name}: ${s}`)
+			return ['lp-dev', 'Dev menu', 'data-markup-ui', '__markup/find', 'data-parasol-src', 'Look lab', 'look-lab', 'parasolLab', 'data-lab-', '--lab-', 'parasol-tact-breathe', 'parasol-tact-stripes']
+				.filter((s) => text.includes(s)).map((s) => `${f.name}: ${s}`)
 		})
 		expect(files.length, 'the build has files to look in').toBeGreaterThan(10)
 		expect(found, 'dev-only code in the build').toEqual([])
