@@ -59,10 +59,19 @@ const fills: Record<string, string> = { ...site, THEME_COLORS: themes + stills, 
 const gate = (html: string) =>
 	html.replace(/[ \t]*<!-- if:(published|unpublished)\b[^>]*-->\n?([\s\S]*?)[ \t]*<!-- end:\1 -->\n?/g, (_, when: string, body: string) => ((when === 'published') === published ? body : ''))
 
+/**
+ * The dev server has no `/demo/` (a build puts the bench there), so its Demo links go to the bench's own dev
+ * server: `npm run dev -w bench`, on SITE_DEV_DEMO_URL's port. SITE_DEMO_URL still wins.
+ */
+const DEV_DEMO_URL = process.env.SITE_DEMO_URL ?? process.env.SITE_DEV_DEMO_URL ?? 'http://localhost:5871/'
+
 /** Fills `%DEMO_URL%` and the like in the HTML from site.config.mjs, and `%THEME_COLORS%` from the kit's tokens; keeps or drops the npm-only parts. */
 const siteLinks = (): Plugin => ({
 	name: 'site-links',
-	transformIndexHtml: (html) => gate(html).replace(/%([A-Z_]+)%/g, (all, key: string) => fills[key] ?? all),
+	transformIndexHtml: (html, ctx) => {
+		const own = ctx.server ? { ...fills, DEMO_URL: DEV_DEMO_URL } : fills
+		return gate(html).replace(/%([A-Z_]+)%/g, (all, key: string) => own[key] ?? all)
+	},
 })
 
 /**
