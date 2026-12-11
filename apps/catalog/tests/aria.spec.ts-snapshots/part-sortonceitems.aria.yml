@@ -8,9 +8,9 @@
     - button "Settings"
     - button "More"
   - grid "List":
-    - row "Getting started 5 0 1 2 3 4 5 6 7 8 9 items New in Getting started More for Getting started":
-      - gridcell "Getting started 5 0 1 2 3 4 5 6 7 8 9 items New in Getting started More for Getting started":
-        - button "Getting started 5 0 1 2 3 4 5 6 7 8 9 items" [expanded]
+    - row "Getting started 5 items New in Getting started More for Getting started":
+      - gridcell "Getting started 5 items New in Getting started More for Getting started":
+        - button "Getting started 5 items" [expanded]
         - button "New in Getting started"
         - button "More for Getting started"
     - rowgroup:
@@ -23,9 +23,9 @@
       - row "New":
         - gridcell "New":
           - button "New"
-    - row "Guides 3 0 1 2 3 4 5 6 7 8 9 items New in Guides More for Guides":
-      - gridcell "Guides 3 0 1 2 3 4 5 6 7 8 9 items New in Guides More for Guides":
-        - button "Guides 3 0 1 2 3 4 5 6 7 8 9 items" [expanded]
+    - row "Guides 3 items New in Guides More for Guides":
+      - gridcell "Guides 3 items New in Guides More for Guides":
+        - button "Guides 3 items" [expanded]
         - button "New in Guides"
         - button "More for Guides"
     - rowgroup:
@@ -38,9 +38,9 @@
       - row "New":
         - gridcell "New":
           - button "New"
-    - row "Reference 2 0 1 2 3 4 5 6 7 8 9 items New in Reference More for Reference":
-      - gridcell "Reference 2 0 1 2 3 4 5 6 7 8 9 items New in Reference More for Reference":
-        - button "Reference 2 0 1 2 3 4 5 6 7 8 9 items" [expanded]
+    - row "Reference 2 items New in Reference More for Reference":
+      - gridcell "Reference 2 items New in Reference More for Reference":
+        - button "Reference 2 items" [expanded]
         - button "New in Reference"
         - button "More for Reference"
     - rowgroup:

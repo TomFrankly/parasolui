@@ -8,7 +8,7 @@ const ci = !!process.env.CI
 
 // Tiers for .github/workflows/e2e.yml; with no --project each spec runs once.
 const A11Y = ['a11y']
-const SMOKE = ['smoke', 'aria', 'patterns', 'landmarks', 'solo', 'layouts', 'tab-strip', 'qa-components', 'hover-uncovered', 'theme-files']
+const SMOKE = ['smoke', 'aria', 'patterns', 'landmarks', 'solo', 'layouts', 'tab-strip', 'qa-components', 'hover-uncovered', 'theme-files', 'scroll-lock']
 const SLOW = ['leaks', 'perf', 'counts', 'editor-bench']
 // Production builds measured on a slow network and CPU, one page at a time: nightly and `full-e2e`.
 const LOAD = ['first-load', 'entry-js', 'load-rows']

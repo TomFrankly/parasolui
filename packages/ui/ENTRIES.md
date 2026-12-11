@@ -1334,6 +1334,9 @@ Anything else in the package is private and can move.
 - `type DropLook`
 - `type Ghost`
 - `type GhostOptions`
+- `INSERT_HIT_PX`
+- `type InsertLine`
+- `type InsertLineOptions`
 - `LIFTED`
 - `type Landing`
 - `dragFrom`
@@ -1342,7 +1345,9 @@ Anything else in the package is private and can move.
 - `dropIndex`
 - `dropLine`
 - `dropLook`
+- `insertLine`
 - `liftGhost`
+- `nearestEdge`
 - `rowSlide`
 - `setDropLook`
 - `swallowClick`

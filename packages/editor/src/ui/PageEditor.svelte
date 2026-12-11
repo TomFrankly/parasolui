@@ -73,6 +73,7 @@
 	import { JUST_LEFT, keepCaret, restoreCaret } from './caret-keep'
 	import { announce } from '@parasolui/ui/a11y'
 	import { shellTooltip } from '@parasolui/ui/desktop'
+	import { insertLine } from '@parasolui/ui/drag'
 	import { keyLabel } from './keys'
 	import { revealRow } from '@parasolui/ui/list'
 	import type { Extension, SlashItem } from '../core/extension'
@@ -677,7 +678,7 @@
 			title: titled?.title,
 			onsection: (path) => untrack(() => (path ? onsection?.(path) : onsectiongone?.())),
 			blockMenu: { onmenu: (m) => blockMenu.open(m), grip: (el) => shellTooltip({ text: 'Drag to move, click for options', keys: '⌘/' })(el) },
-			insertLine: { button: (el) => shellTooltip({ text: 'Insert a paragraph here' })(el) },
+			insertLine: { line: insertLine, button: (el) => shellTooltip({ text: 'Insert a paragraph here' })(el) },
 			toggleChevron: (el) => {
 				// Open or Close, as the toggle is now; the tip is put back with the new word on each change.
 				let off: (() => void) | undefined

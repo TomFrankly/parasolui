@@ -11,6 +11,7 @@
 	import { clickAway } from "../../click-away";
 	import { getPopoverClose } from "./popover-close-context.js";
 	import type { ComponentProps } from "svelte";
+	import { keepScrollGutter } from "../../scroll-gutter";
 
 	let {
 		ref = $bindable(null),
@@ -29,6 +30,7 @@
 	}: PopoverPrimitive.ContentProps & {
 		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof PopoverPortal>>;
 	} = $props();
+	keepScrollGutter();
 	// Inside a DesktopShell, flip and shift against the shell, not only the window.
 	const shellBoundary = popupBoundary();
 
