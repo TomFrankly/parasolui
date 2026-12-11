@@ -35,9 +35,11 @@
 			"kind": "part",
 			"name": "SidebarItem",
 			"group": "Layout",
-			"summary": "One nav row: icon or `hue` dot, label, count. A `menu` snippet (a ContextMenu Grip) shows a ⋯ at the row's end on hover; wrap the row in a ContextMenu.Trigger for right-click. Rows nest: `children` are rows under it, shown while `expanded` (bindable), with a chevron in the icon's place on hover and → ← on the row, as Notion's sidebar. In a rail a parent is one icon with only its open row under it (both selected); pressing it opens a menu of its rows beside the rail as a tree (`SidebarModeScope` draws them with labels); a parent with its own `onclick`/`href` is the menu's first row, `menuLabel` (\"All inboxes\"). `prefetch` starts loading what the row opens when the pointer rests on it, it's pressed or tabbed to (prefetchIntent).",
+			"summary": "One nav row: icon or `hue` dot, label, count. A `menu` snippet (a ContextMenu Grip) shows a ⋯ at the row's end on hover; wrap the row in a ContextMenu.Trigger for right-click. Rows nest: `children` are rows under it, shown while `expanded` (bindable), with a chevron in the icon's place on hover and → ← on the row, as Notion's sidebar. In a rail a parent is one icon with only its open row under it (both selected); pressing it opens a menu of its rows beside the rail as a tree (inside a `SidebarModeScope mode=\"open\"`, which sets the sidebar mode for what it wraps, so they draw with labels); a parent with its own `onclick`/`href` is the menu's first row, `menuLabel` (\"All inboxes\"). `prefetch` starts loading what the row opens when the pointer rests on it, it's pressed or tabbed to (prefetchIntent).",
 			"import": "@parasolui/ui/desktop",
-			"also": [],
+			"also": [
+				"SidebarModeScope"
+			],
 			"origin": "Parasol UI"
 		},
 		{
@@ -647,9 +649,11 @@
 			"kind": "part",
 			"name": "ListHeader",
 			"group": "Layout",
-			"summary": "A list column's one-line header on the list's box edges: title, count, a leading button; `onmenu` shows the sidebar button on a phone; `sidebarToggle` shows a hidden sidebar's button.",
+			"summary": "A list column's one-line header on the list's box edges: title, count, a leading button; `onmenu` shows the sidebar button on a phone; `sidebarToggle` shows a hidden sidebar's button. `MenuButton` is that sidebar button on its own (the menu icon, the \"Sidebar\" tooltip and its accessible name), for a phone header of your own, so no app draws its own.",
 			"import": "@parasolui/ui/desktop",
-			"also": [],
+			"also": [
+				"MenuButton"
+			],
 			"origin": "Parasol UI"
 		},
 		{
@@ -2872,7 +2876,7 @@
 			"kind": "part",
 			"name": "StreamReveal",
 			"group": "Chat",
-			"summary": "The even-paced reveal behind ChatAnswer, for streamed text drawn elsewhere. `FreshClock` and `freshHtml` are its fade, for an answer drawn by your own Markdown: `clock.update(text)` with the answer's whole text each render, then `freshHtml(html, offset, clock)` wraps each word younger than `FRESH_MS` (500ms) in a span that fades in from the word's age, so a rebuild of the HTML never restarts a fade. `clock.settle(text)` takes a finished answer as already shown.",
+			"summary": "The even-paced reveal behind ChatAnswer, for streamed text drawn elsewhere. `FreshClock` and `freshHtml` are its fade, for an answer drawn by your own Markdown: `clock.update(text)` with the answer's whole text each render, then `freshHtml(html, offset, clock)` returns `{ html, length }`: the HTML with each word younger than `FRESH_MS` (500ms) in a span that fades in from the word's age, and how much text it held, the `offset` of the next string when an answer is drawn in pieces. A rebuild of the HTML never restarts a fade. `clock.settle(text)` takes a finished answer as already shown.",
 			"import": "@parasolui/ui/chat",
 			"also": [
 				"revealEnd",

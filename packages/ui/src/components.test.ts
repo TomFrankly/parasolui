@@ -73,6 +73,8 @@ function rowsOf(md: string): Row[] {
 
 /** The member a row's name stands for: `Dialog.Content` is the `Content` its entry exports. */
 const member = (name: string) => name.split('.').pop() as string
+/** The namespace a row's name is written under: `Dialog` for `Dialog.Content`, none for `Dialog`. */
+const namespace = (name: string) => name.split('.').slice(0, -1).join('.')
 const inKit = (e: string) => e === KIT || e.startsWith(`${KIT}/`)
 
 /**
@@ -92,7 +94,9 @@ function gaps(rows: Row[], entries: Entries, same: (entry: string, name: string)
 			const from = where.filter((e) => {
 				const entry = entries.get(e)
 				if (!entry) return false
-				return entry.file ? e.endsWith(`/${name}`) : entry.names.has(member(name))
+				if (entry.file) return e.endsWith(`/${name}`)
+				const ns = namespace(name)
+				return entry.names.has(member(name)) && (!ns || entry.names.has(ns))
 			})
 			if (!from.length) unknown.push(`line ${row.line}: ${name} (not exported by ${where.join(' or ')})`)
 			for (const e of from) for (const n of same(e, member(name))) listed.add(`${e} ${n}`)
@@ -113,18 +117,27 @@ function gaps(rows: Row[], entries: Entries, same: (entry: string, name: string)
 }
 
 /**
- * The names an entry file gives one thing twice, from its `export { X as Y }` lists: `Root` and
- * `Dialog`, `Content` and `DialogContent`, `type ButtonProps` and `Props`.
+ * The names an entry file gives one thing twice, from its `export { … }` lists: `Root` and
+ * `Dialog`, `Content` and `DialogContent`, `type ButtonProps` and `Props`. A thing is a name in
+ * the module it comes from, so `default as A` from one file and `default as B` from another are
+ * two things.
  */
 function aliasesOf(code: string): Map<string, string[]> {
 	const text = code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')
-	const groups = new Map<string, Set<string>>()
-	for (const list of text.matchAll(/export\s+(?:type\s+)?\{([^}]*)\}/g))
-		for (const m of list[1].matchAll(/(?:type\s+)?([\w$]+)\s+as\s+([\w$]+)/g)) {
-			const group = new Set([...(groups.get(m[1]) ?? [m[1]]), ...(groups.get(m[2]) ?? [m[2]])])
-			for (const n of group) groups.set(n, group)
+	const things = new Map<string, Set<string>>()
+	for (const list of text.matchAll(/export\s+(?:type\s+)?\{([^}]*)\}(?:\s*from\s*['"]([^'"]+)['"])?/g))
+		for (const item of list[1].split(',')) {
+			const m = /^\s*(?:type\s+)?([\w$]+)(?:\s+as\s+([\w$]+))?\s*$/.exec(item)
+			if (!m) continue
+			const key = `${list[2] ?? ''}#${m[1]}`
+			const names = things.get(key) ?? new Set<string>()
+			names.add(m[2] ?? m[1])
+			things.set(key, names)
 		}
-	return new Map([...groups].map(([n, g]) => [n, [...g]]))
+	const out = new Map<string, string[]>()
+	for (const names of things.values())
+		if (names.size > 1) for (const n of names) out.set(n, [...new Set([...(out.get(n) ?? []), ...names])])
+	return out
 }
 
 function aliases(): (entry: string, name: string) => string[] {
@@ -183,6 +196,25 @@ describe('the check itself', () => {
 		const same = (_: string, n: string) => (/Content$/.test(n) ? ['Content', 'DialogContent'] : /^(Root|Dialog)$/.test(n) ? ['Root', 'Dialog'] : [n])
 		const rows = rowsOf(table('| `Dialog`, `Dialog.Content` | `@parasolui/ui/dialog` | A modal. |'))
 		expect(gaps(rows, two, same)).toEqual({ missing: [], unknown: [] })
+	})
+
+	it('fails on a part written under a namespace its entry does not export', () => {
+		const two = entriesOf(['## `@parasolui/ui/dialog`', '', '- `Content`', '- `Dialog`'].join('\n'))
+		const rows = rowsOf(table('| `Dialog`, `Popover.Content` | `@parasolui/ui/dialog` | A modal. |'))
+		expect(gaps(rows, two).unknown).toEqual(['line 5: Popover.Content (not exported by @parasolui/ui/dialog)'])
+	})
+
+	it('groups two names of one thing in an entry file, never two default exports', () => {
+		const groups = aliasesOf([
+			"export { Root, Root as Dialog, Content, Content as DialogContent } from './dialog'",
+			"export { default as Widget, type WidgetProps, type WidgetProps as Props } from './Widget.svelte'",
+			"export { default as Gadget } from './Gadget.svelte'",
+		].join('\n'))
+		expect(groups.get('Dialog')).toEqual(['Root', 'Dialog'])
+		expect(groups.get('DialogContent')).toEqual(['Content', 'DialogContent'])
+		expect(groups.get('Props')).toEqual(['WidgetProps', 'Props'])
+		expect(groups.get('Widget')).toBeUndefined()
+		expect(groups.get('Gadget')).toBeUndefined()
 	})
 
 	it('takes an entry in the first cell as where the names before it come from', () => {
