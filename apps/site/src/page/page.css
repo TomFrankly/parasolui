@@ -1111,31 +1111,93 @@ body {
 	margin-top: 14px;
 }
 
-/* A note from the maker: the text at a reading width, his picture beside it. */
+/* A note from the maker, on a faintly tinted card: his picture, name and link in a rail, the text at a reading width. */
 .lp-letter {
 	display: flex;
 	justify-content: center;
-	align-items: flex-start;
-	gap: 48px;
 	/* Its own beat between the demo and the sections: more room above and below than between sections. */
 	padding: 160px var(--lp-gut) 32px;
 }
+.lp-letter-card {
+	display: flex;
+	align-items: flex-start;
+	gap: 48px;
+	min-width: 0;
+	padding: 48px 56px;
+	border: 1px solid var(--lp-line);
+	border-radius: calc(16px + var(--lp-round));
+	background: color-mix(in srgb, var(--lp-ink) 3%, var(--lp-bg));
+}
+.lp-letter-who {
+	display: flex;
+	flex-direction: column;
+	flex-shrink: 0;
+	font-size: 16px;
+	line-height: 22px;
+}
+.lp-letter-who b {
+	margin-top: 14px;
+	font-weight: 600;
+}
+.lp-letter-who a {
+	display: inline-flex;
+	align-items: center;
+	align-self: flex-start;
+	gap: 6px;
+	font-size: 14px;
+	line-height: 20px;
+	color: var(--lp-soft);
+}
+.lp-letter-who a:hover {
+	color: var(--lp-ink);
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.lp-letter-who svg {
+	width: 12px;
+	height: 12px;
+	fill: currentColor;
+}
 .lp-letter-text {
+	min-width: 0;
 	max-width: 34em;
 	font-size: 18px;
 	line-height: 29px;
 }
 .lp-letter-text p {
 	margin: 0 0 16px;
+	text-wrap: pretty;
 }
 .lp-letter-text p:last-child {
 	margin: 0;
 }
+/* The rest of the note opens in place; once open, its button is done. */
+.lp-more summary {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin-top: 4px;
+	border-radius: 4px;
+	font-size: 16px;
+	line-height: 24px;
+	font-weight: 600;
+	list-style: none;
+	cursor: pointer;
+}
+.lp-more summary::-webkit-details-marker {
+	display: none;
+}
+.lp-more summary:hover {
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.lp-more[open] summary {
+	display: none;
+}
 .lp-portrait {
 	display: block;
-	flex-shrink: 0;
-	width: 112px;
-	height: 140px;
+	width: 168px;
+	height: 210px;
 	border-radius: calc(12px + var(--lp-round));
 	object-fit: cover;
 }
@@ -1354,9 +1416,13 @@ body {
 		padding: 36px var(--lp-gut);
 	}
 	.lp-letter {
-		flex-direction: column-reverse;
-		gap: 24px;
 		padding: 112px var(--lp-gut) 16px;
+	}
+	.lp-letter-card {
+		flex-direction: column;
+		gap: 24px;
+		width: 100%;
+		padding: 28px 22px;
 	}
 	.lp-letter-text {
 		font-size: 17px;
@@ -1467,7 +1533,7 @@ body {
 	.lp-dot i + i {
 		background: var(--dot-accent);
 	}
-	.lp-letter {
+	.lp-letter-card {
 		align-items: center;
 	}
 }
