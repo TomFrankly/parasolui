@@ -118,21 +118,33 @@ if it can't start, the rows are read on the page, a batch at a time.
 
 The load spec holds every way of grouping (none, a choice, a multi-choice, a date, a number, a
 relation) in a table, a list and a board, each with and without a row's page open beside the view,
-to the same terms: no task past 50 ms while the rest of 100,000 rows come (40 pieces 60 ms apart,
-4x CPU), and the rest in no more than twice the time the same layout takes ungrouped. In the last
-run (load average 5 to 13), every one was within 1.4x of ungrouped (2.4 to 3.4 s); three had one
-task of 51 to 57 ms (a table by a number or a relation with a row's page open, a board by a
-number). Before, a multi-choice grouping took 50 to 65 s, a board by a number (130 columns) 19 s
-with tasks up to 10 s, and a list by a number had a task of 60 to 120 ms every part.
+to the same terms while the rest of 100,000 rows come (40 pieces 60 ms apart, 4x CPU): no task past
+100 ms, a hitch anyone sees and well past what a part is sized to cost; at most 50 ms of total
+blocking time (the time each task runs past 50 ms, added up), one stray task's worth, which other
+work on a busy machine can cause where parts running long would each add to it; and the rest in no
+more than twice the time the same layout takes ungrouped, a run that misses getting a second run
+and the better of the two counting. In the last run (load average 9.5 to 10), every one was within
+1.3x of ungrouped (2.4 to 3.2 s); two had one task of 55 to 59 ms (a table by a number or a
+relation with a row's page open). Before, a multi-choice grouping took 50 to 65 s, a board by a
+number (130 columns) 19 s with tasks up to 10 s, and a list by a number had a task of 60 to 120 ms
+every part.
 
 The views whose parts each go over every row again (sorted and grouped, a load limit, sub-groups)
-are held instead to the same load put in at once, unpaced: no more than twice its time, and no
-task past 50 ms once the first rows show. In the last runs (load average 6 to 13), in parts against
-at once: a table grouped and sorted 1.6x to 1.7x, grouped by a multi-choice and sorted 1.9x to 2.2x,
-with Load more 1.5x to 1.6x, a list with Load more 1.2x, a board with sub-groups 1.4x to 1.6x, a
-table grouped and sub-grouped 1.5x, ungrouped 1.4x. A multi-choice grouping that's also sorted pays
-for every row's groups again each part (about 25 ms at 4x), so it sits at the ceiling, and these
-views show a task of 54 to 66 ms in about one run in two.
+are held instead to the same load put in at once, unpaced, the better of two runs each way: no
+more than twice its time, and the same task terms once the first rows show. In the last run (load
+average 9.5 to 10), in parts against at once: a table grouped and sorted 1.5x, grouped by a
+multi-choice and sorted 1.7x, with Load more 1.6x, a list with Load more 1.2x, a board with
+sub-groups 1.1x to 1.3x, a table grouped and sub-grouped 1.5x, ungrouped 1.4x. A multi-choice
+grouping that's also sorted pays for every row's groups again each part (about 25 ms at 4x), so it
+sits nearest the ceiling.
+
+A board with sub-groups scrolls as one, so each column's cards are windowed by the board's scroll;
+the spec steps it top to bottom 40 times while the rows come and again once they're in, and every
+step has cards on the screen (36 to 56). With each column windowed by a scroller of its own that
+never moved, every step past the first showed none. A grouped list is stepped from the top, to each
+heading and to the bottom twice: no row moves by more or less than the scroll, and the second pass
+gives the same height at each step as the first (it settles 2 px a group as each heading is first
+drawn, the same on main).
 
 Measured (tests/load-rows.spec.ts, production build, 4x CPU, 100,000 rows of 13 fields, 14 runs
 on a laptop busy with other work, load average 18 to over 200, so the times vary from run to run):

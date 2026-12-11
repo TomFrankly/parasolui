@@ -36,6 +36,23 @@ function serve(files: Record<string, string>) {
 
 afterEach(() => vi.unstubAllGlobals())
 
+/**
+ * performance.now() moved on by what a part costs the view, as a busy-wait for that long would
+ * move it, without the wait: what each part costs is then exactly what the test says, however busy
+ * the machine running it.
+ */
+function slowClock() {
+	const real: () => number = performance.now.bind(performance)
+	let ahead = 0
+	const spy = vi.spyOn(performance, 'now').mockImplementation((): number => real() + ahead)
+	return {
+		spend: (ms: number): void => {
+			ahead += ms
+		},
+		restore: (): void => spy.mockRestore(),
+	}
+}
+
 describe('parsing rows', () => {
 	it('reads every way a file of rows is written', () => {
 		const want = rows(3)
@@ -82,20 +99,21 @@ describe('loadRows', () => {
 	})
 
 	it('keeps parts to a few milliseconds when they cost for their rows, not whatever their size', async () => {
-		// A view whose answer costs 16 ms a part and 0.03 ms a row (sorting the part in): larger parts
+		// A view whose answer costs 16 ms a part and 0.03 ms a row (sorting the part in), on a clock that
+		// cost moves on, so a busy machine can't make a part look dearer than it is: larger parts
 		// only cost more for their rows, so none should near a long task, however much the last ones cost.
 		serve({ '/a.ndjson': ndjson(rows(20_000)) })
 		const s = sink()
 		const put = s.put.bind(s)
 		const spent: number[] = []
+		const clock = slowClock()
 		s.put = (r) => {
 			const t0 = performance.now()
-			const until = t0 + 16 + 0.03 * r.length
-			while (performance.now() < until);
+			clock.spend(16 + 0.03 * r.length)
 			put(r)
 			spent.push(performance.now() - t0)
 		}
-		await loadRows(s, [{ url: '/a.ndjson', rows: 20_000 }], { worker: false })
+		await loadRows(s, [{ url: '/a.ndjson', rows: 20_000 }], { worker: false }).finally(clock.restore)
 		expect(s.parts.flat()).toHaveLength(20_000)
 		expect(Math.max(...spent), s.parts.map((p) => p.length).join(', ')).toBeLessThan(45)
 	})
@@ -121,9 +139,8 @@ describe('loadRows', () => {
 	})
 
 	it('takes fewer parts, never more, as what a part costs whatever its size goes up: no cliff', async () => {
-		// The view's cost per part (its answer over every row) swept from none to past a long task. More
-		// of it should mean fewer, bigger parts and a longer load in step with it, never a sudden
-		// shrink to small parts each paying it again (34 ms a part once took 167 parts, 37 ms 18).
+		// More cost per part, however few rows, means fewer, bigger parts, never a sudden shrink to
+		// small parts each paying it again (34 ms a part once took 167 parts, 37 ms 18).
 		const ROWS = 60_000
 		serve({ '/a.ndjson': ndjson(rows(ROWS)) })
 		const got: { fixed: number; parts: number; took: number; most: number }[] = []
@@ -131,16 +148,20 @@ describe('loadRows', () => {
 			const s = sink()
 			const put = s.put.bind(s)
 			let most = 0
+			const clock = slowClock()
 			s.put = (r) => {
 				const t0 = performance.now()
-				const until = t0 + fixed + 0.0005 * r.length
-				while (performance.now() < until);
+				clock.spend(fixed + 0.0005 * r.length)
 				put(r)
 				most = Math.max(most, performance.now() - t0)
 			}
 			const t0 = performance.now()
-			await loadRows(s, [{ url: '/a.ndjson', rows: ROWS }], { worker: false })
-			got.push({ fixed, parts: s.parts.length, took: Math.round(performance.now() - t0), most: Math.round(most) })
+			try {
+				await loadRows(s, [{ url: '/a.ndjson', rows: ROWS }], { worker: false })
+				got.push({ fixed, parts: s.parts.length, took: Math.round(performance.now() - t0), most: Math.round(most) })
+			} finally {
+				clock.restore()
+			}
 		}
 		const said = got.map((g) => `${g.fixed} ms: ${g.parts} parts, ${g.took} ms, largest ${g.most} ms`).join('; ')
 		for (let k = 1; k < got.length; k++) {
