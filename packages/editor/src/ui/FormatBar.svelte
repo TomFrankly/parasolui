@@ -32,7 +32,7 @@
 	import LinkField from './LinkField.svelte'
 	import LinkOptionsPanel from './LinkOptionsPanel.svelte'
 	import type { LinkSearch } from '../extensions/link/search'
-	import { floating, paneArea, placeBar } from './floating'
+	import { fixedAt, floating, paneArea, placeBar } from './floating'
 	import { keyLabel } from './keys'
 	import { dockAboveKeyboard, touchScreen, visibleArea } from './touch-dock.svelte'
 
@@ -70,12 +70,12 @@
 		if (!bar) return ''
 		if (area) {
 			const at = dockAboveKeyboard(area.current, barWidth, barHeight)
-			return `left:${Math.round(at.left)}px;top:${Math.round(at.top)}px`
+			return fixedAt(near, at.left, at.top)
 		}
 		// Inside the editor's pane, never over the app's header or toolbar; hidden (not closed) while
 		// the selection is scrolled out of it, so it comes back with it.
 		const at = placeBar(bar.box, paneArea(view?.dom ?? near), { width: barWidth, height: barHeight }, 40)
-		return `left:${Math.round(at.left)}px;top:${Math.round(at.top)}px${at.hidden && linkDraft === null ? ';visibility:hidden' : ''}`
+		return `${fixedAt(near, at.left, at.top)}${at.hidden && linkDraft === null ? ';visibility:hidden' : ''}`
 	})
 
 	// A press outside the link field while it's open only closes it (design rule 89).

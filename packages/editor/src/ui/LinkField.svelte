@@ -26,6 +26,7 @@
 	import { pointerIntent } from '@parasolui/ui/pointer'
 	import { menuActionTextClass, menuItemClass, menuLabelClass, menuShortcutClass, menuSurfaceClass } from '@parasolui/ui/overlay'
 	import { addressIcon, groupSuggestions, looksLikeAddress, matchFor, type LinkSearch, type LinkSuggestion } from '../extensions/link/search'
+	import { windowArea } from './floating'
 
 	let {
 		value = $bindable(),
@@ -138,7 +139,7 @@
 		void active
 		if (open) tick().then(() => revealRow(list, list?.querySelector('[data-highlighted]')))
 	})
-	// The list is wider than the field: on a narrow window it moves left to stay on screen.
+	// The list is wider than the field: on a narrow window (or shell) it moves left to stay in it.
 	$effect(() => {
 		if (!panel) return
 		void count
@@ -146,8 +147,9 @@
 		tick().then(() => {
 			if (!panel) return
 			const r = panel.getBoundingClientRect()
-			let by = Math.min(0, window.innerWidth - 8 - r.right)
-			if (r.left + by < 8) by = 8 - r.left
+			const area = windowArea(panel)
+			let by = Math.min(0, area.right - 8 - r.right)
+			if (r.left + by < area.left + 8) by = area.left + 8 - r.left
 			shift = by
 		})
 	})

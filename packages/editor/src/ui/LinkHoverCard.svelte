@@ -17,7 +17,7 @@
 	import { shellTooltip } from '@parasolui/ui/desktop'
 	import { announce } from '@parasolui/ui/a11y'
 	import { brokenReason, keptHref, type LinkOpener } from '../extensions/link'
-	import { floating, paneArea, placeBelow } from './floating'
+	import { fixedAt, floating, paneArea, placeBelow } from './floating'
 	import { keyLabel } from './keys'
 	import { linkHover, type HoveredLink } from './link-hover'
 
@@ -83,7 +83,7 @@
 		if (!link) return ''
 		const r = link.anchor.getBoundingClientRect()
 		const at = placeBelow({ left: r.left, right: r.right, top: r.top, bottom: r.bottom }, paneArea(view.dom), { width, height })
-		return `left:${Math.round(at.left)}px;top:${Math.round(at.top)}px${at.hidden ? ';visibility:hidden' : ''}`
+		return `${fixedAt(view.dom, at.left, at.top)}${at.hidden ? ';visibility:hidden' : ''}`
 	})
 
 	function copy() {

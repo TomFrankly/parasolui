@@ -1,6 +1,6 @@
 // The format bar stays inside the editor's pane and hides while its selection is scrolled out.
 import { afterEach, describe, expect, it } from 'vitest'
-import { floating, paneArea, placeBar } from './floating'
+import { fixedAt, floating, paneArea, placeBar, windowArea } from './floating'
 
 afterEach(() => document.body.replaceChildren())
 
@@ -95,5 +95,29 @@ describe('floating menus on a paper sheet', () => {
 		const bar = document.createElement('div')
 		floating(bar, editor)
 		expect(bar.hasAttribute('data-parasol-paper-menu')).toBe(false)
+	})
+})
+
+describe('in an embedded shell', () => {
+	it('keeps the area inside the DesktopShell around the editor', () => {
+		const shell = document.body.appendChild(document.createElement('div'))
+		shell.dataset.parasolDesktopShell = ''
+		shell.getBoundingClientRect = () => new DOMRect(100, 300, 348, 400)
+		const editor = shell.appendChild(document.createElement('div'))
+		expect(windowArea(editor)).toEqual({ left: 100, top: 300, right: 448, bottom: Math.min(700, window.innerHeight) })
+		expect(paneArea(editor).left).toBe(100)
+		expect(windowArea(document.body.appendChild(document.createElement('div')))).toEqual({ left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight })
+	})
+
+	it('places a menu against a contained frame around the shell, not the window', () => {
+		const frame = document.body.appendChild(document.createElement('div'))
+		frame.style.contain = 'strict'
+		frame.getBoundingClientRect = () => new DOMRect(161, 272, 800, 600)
+		const shell = frame.appendChild(document.createElement('div'))
+		shell.className = 'parasol-desktop'
+		const editor = shell.appendChild(document.createElement('div'))
+		// The caret at (661, 502) in the window is (500, 230) in the frame.
+		expect(fixedAt(editor, 661, 502)).toBe('left:500px;top:230px')
+		expect(fixedAt(document.body.appendChild(document.createElement('div')), 661, 502)).toBe('left:661px;top:502px')
 	})
 })

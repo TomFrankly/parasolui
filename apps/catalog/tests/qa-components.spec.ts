@@ -299,3 +299,68 @@ test('Combobox: a click on a field label goes to its button', async ({ page }) =
 	await page.getByText('Owner', { exact: true }).click()
 	await expect(page.getByPlaceholder('Search people')).toBeFocused()
 })
+
+// The block editor's own floating menus (slash menu, format bar, link field) in an embedded shell.
+const editorBlock = (page: Page, text: string) => page.locator('.pm-doc > *').filter({ hasText: text }).first()
+async function openEditor(page: Page) {
+	await page.goto('/#/solo/rule:81')
+	await expect(page.locator('.pm-doc')).toBeVisible()
+}
+
+/**
+ * Puts the page's shell in an embedder's frame: offset on the page, `contain: strict` (so it is what
+ * fixed elements are placed against), `width` × `height`.
+ */
+async function embedShell(page: Page, width: number, height: number) {
+	await page.evaluate(([w, h]) => {
+		const shell = document.querySelector('.pm-doc')!.closest<HTMLElement>('[data-parasol-desktop-shell]')!
+		const frame = document.createElement('div')
+		frame.dataset.testid = 'embed-frame'
+		Object.assign(frame.style, { position: 'absolute', left: '120px', top: '80px', width: `${w}px`, height: `${h}px`, contain: 'strict', overflow: 'hidden' })
+		shell.before(frame)
+		frame.append(shell)
+	}, [width, height])
+}
+const rectOf = (page: Page, testid: string) => page.getByTestId(testid).evaluate((el) => el.getBoundingClientRect().toJSON() as DOMRect)
+const shellRect = (page: Page) => page.evaluate(() => document.querySelector('.pm-doc')!.closest('[data-parasol-desktop-shell]')!.getBoundingClientRect().toJSON() as DOMRect)
+function expectInside(inner: DOMRect, outer: DOMRect) {
+	expect(inner.left).toBeGreaterThanOrEqual(outer.left - 0.5)
+	expect(inner.top).toBeGreaterThanOrEqual(outer.top - 0.5)
+	expect(inner.right).toBeLessThanOrEqual(outer.right + 0.5)
+	expect(inner.bottom).toBeLessThanOrEqual(outer.bottom + 0.5)
+}
+
+test.describe('Editor menus in an embedded shell', () => {
+	test('in a shell inside an offset contain: strict frame, the / menu opens at the caret and inside the shell', async ({ page }) => {
+		await openEditor(page)
+		await embedShell(page, 900, 600)
+		await editorBlock(page, 'Stove').click()
+		await page.keyboard.press('End')
+		await page.keyboard.press('Enter')
+		await page.keyboard.type('/')
+		await expect(page.getByTestId('slash-menu')).toBeVisible()
+		const caret = await page.evaluate(() => getSelection()!.getRangeAt(0).getBoundingClientRect().toJSON() as DOMRect)
+		const menu = await rectOf(page, 'slash-menu')
+		// Its own (outer) list box: from the caret's left, just below it or just above it.
+		const list = await page.getByTestId('slash-menu').evaluate((el) => (el.closest('.pm-float') ?? el).getBoundingClientRect().toJSON() as DOMRect)
+		expect(Math.abs(list.left - caret.left)).toBeLessThan(12)
+		expect(Math.min(Math.abs(list.top - caret.bottom), Math.abs(caret.top - list.bottom))).toBeLessThan(12)
+		expectInside(menu, await shellRect(page))
+	})
+
+	test('in a shell 348px wide inside a contain: strict frame, the format bar and its link field stay inside the shell', async ({ page }) => {
+		await openEditor(page)
+		await embedShell(page, 348, 600)
+		await editorBlock(page, 'Start a drag').dblclick()
+		const bar = page.getByTestId('format-bar')
+		await expect(bar).toBeVisible()
+		const shell = await shellRect(page)
+		expectInside(await rectOf(page, 'format-bar'), shell)
+		await bar.getByRole('button', { name: 'Link', exact: true }).click()
+		await expect(bar.getByLabel('Link address')).toBeFocused()
+		await page.keyboard.type('a')
+		await expect(page.getByTestId('link-field')).toBeVisible()
+		expectInside(await rectOf(page, 'format-bar'), shell)
+		expectInside(await rectOf(page, 'link-field'), shell)
+	})
+})
