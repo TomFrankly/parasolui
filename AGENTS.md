@@ -27,6 +27,10 @@ origin/main` locally).
   (`packages/checks/hooks/no-git-stash.mjs`), kept beside the plugin's until every machine that
   works here has the plugin installed.
 
+- **Design galleries and planning files live outside the repo.** Galleries, mockups and plans are
+  made in the sibling folder `parasolui-design`, never in the repo or a worktree of it. Checked by:
+  `agent-check` (`outside-repo`).
+
 - **Every part has a unit test, a catalog example and an ARIA snapshot** (the snapshot once it
   has an example), or an exemption with a reason in `apps/catalog/tests/coverage-known.json`.
   Checked by: `npm run check:coverage`. Giving each exemption an issue in its `task` field:
