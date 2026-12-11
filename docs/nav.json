@@ -1,0 +1,8 @@
+{
+	"sections": [
+		{ "title": "Getting started", "pages": ["start/introduction", "start/quick-start", "start/project-setup", "start/build-with-an-agent"] },
+		{ "title": "Guides", "pages": ["guides/app-layout", "guides/commands-and-shortcuts", "guides/themes", "guides/database-app", "guides/rich-text-page"] },
+		{ "title": "Components", "pages": ["components/all", "components/desktop-shell", "components/command-palette", "components/view-host", "components/page-editor"] },
+		{ "title": "Design", "pages": ["design-system/design-rules", "design-system/parasol-check"] }
+	]
+}

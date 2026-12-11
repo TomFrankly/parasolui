@@ -1,0 +1,267 @@
+/*
+  The docs' one stylesheet. Tailwind for the kit's parts and the catalog's examples, the kit's
+  tokens and parts, the editor's look (Edit mode's page), then the reading page: every color,
+  space and size is a kit token.
+*/
+@import 'tailwindcss' source('.');
+@source '../../catalog/src/examples';
+@import '@parasolui/ui/styles/parasol.css';
+@import '@parasolui/editor/styles/editor.css';
+
+html,
+body {
+	margin: 0;
+	height: 100%;
+	overflow: hidden;
+	overscroll-behavior: none;
+	background: var(--background);
+	color: var(--foreground);
+}
+
+.docs-main {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 0;
+}
+.docs-frame {
+	position: relative;
+	display: flex;
+	flex: 1;
+	min-height: 0;
+}
+.docs-scroll {
+	flex: 1;
+	min-width: 0;
+	overflow-y: auto;
+	scrollbar-gutter: stable;
+}
+
+/* The reading column (max-w-3xl on the element), the same in Edit. */
+.docs-article {
+	box-sizing: border-box;
+	margin-inline: auto;
+	padding: var(--parasol-space-2) var(--parasol-space-6) var(--parasol-space-12);
+	font-size: var(--parasol-type-body);
+	line-height: var(--parasol-leading-page-body);
+}
+.docs-lead {
+	margin: 0 0 var(--parasol-space-6);
+	color: var(--muted-foreground);
+	font-size: var(--parasol-type-title);
+}
+.docs-status,
+.docs-missing {
+	margin: 0 0 var(--parasol-space-4);
+	padding: var(--parasol-space-2) var(--parasol-space-3);
+	border-radius: var(--radius-md);
+	background: var(--muted);
+	color: var(--muted-foreground);
+	font-size: var(--parasol-type-label);
+}
+.docs-missing {
+	background: var(--muted);
+	color: var(--destructive-text);
+}
+
+.docs-body > :first-child {
+	margin-top: 0;
+}
+.docs-body :is(h2, h3, h4) {
+	position: relative;
+	margin: var(--parasol-space-8) 0 var(--parasol-space-3);
+	color: var(--foreground-strong);
+	font-weight: var(--parasol-font-weight-semibold);
+	line-height: var(--parasol-leading-page-heading);
+	scroll-margin-top: var(--parasol-space-6);
+}
+.docs-body h2 {
+	font-size: var(--parasol-type-page-h2);
+}
+.docs-body h3 {
+	font-size: var(--parasol-type-page-h3);
+}
+.docs-anchor {
+	margin-inline-start: var(--parasol-space-2);
+	color: var(--muted-foreground);
+	text-decoration: none;
+	opacity: 0;
+}
+:is(h2, h3, h4):hover > .docs-anchor,
+.docs-anchor:focus-visible {
+	opacity: 1;
+}
+.docs-body :is(p, ul, ol, blockquote, pre, figure, .docs-table, details) {
+	margin: 0 0 var(--parasol-space-4);
+}
+.docs-body :is(ul, ol) {
+	padding-inline-start: var(--parasol-space-6);
+}
+.docs-body ul {
+	list-style: disc;
+}
+.docs-body ol {
+	list-style: decimal;
+}
+.docs-body li + li,
+.docs-body li > :is(ul, ol) {
+	margin-top: var(--parasol-space-1);
+}
+.docs-body .docs-todo {
+	list-style: none;
+	padding-inline-start: 0;
+}
+.docs-body a {
+	color: var(--primary-text);
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+}
+.docs-body :not(pre) > code {
+	padding: 0.1em 0.3em;
+	border-radius: var(--radius-sm);
+	background: var(--muted);
+	font-family: var(--parasol-font-mono);
+	font-size: 0.875em;
+}
+.docs-body pre {
+	overflow-x: auto;
+	padding: var(--parasol-space-3) var(--parasol-space-4);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-md);
+	background: var(--muted);
+	font-family: var(--parasol-font-mono);
+	font-size: var(--parasol-type-label);
+	line-height: var(--parasol-leading-body);
+}
+.docs-body blockquote {
+	padding-inline-start: var(--parasol-space-4);
+	border-inline-start: 3px solid var(--border);
+	color: var(--muted-foreground);
+}
+.docs-callout {
+	margin: 0 0 var(--parasol-space-4);
+	padding: var(--parasol-space-3) var(--parasol-space-4);
+	border-radius: var(--radius-md);
+	background: var(--muted);
+}
+.docs-callout > :last-child {
+	margin-bottom: 0;
+}
+.docs-table {
+	overflow-x: auto;
+}
+.docs-table table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: var(--parasol-type-label);
+	line-height: var(--parasol-leading-body);
+}
+.docs-table :is(th, td) {
+	padding: var(--parasol-space-2) var(--parasol-space-3);
+	border-bottom: 1px solid var(--border);
+	text-align: start;
+	vertical-align: top;
+}
+.docs-table th {
+	color: var(--muted-foreground);
+	font-weight: var(--parasol-font-weight-semibold);
+}
+.docs-picture img {
+	max-width: 100%;
+	height: auto;
+	border-radius: var(--radius-md);
+}
+.docs-picture figcaption,
+.docs-file figcaption,
+.docs-example-file {
+	margin-top: var(--parasol-space-1);
+	color: var(--muted-foreground);
+	font-size: var(--parasol-type-label);
+}
+.docs-file figcaption {
+	margin: 0 0 var(--parasol-space-1);
+}
+.docs-file pre {
+	margin: 0;
+}
+
+/* A catalog example: the live part on the page's background, its code under it. */
+.docs-example {
+	overflow: hidden;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-lg);
+}
+.docs-example-live {
+	min-height: var(--parasol-space-12);
+	padding: var(--parasol-space-6);
+	line-height: normal;
+}
+.docs-example-code {
+	margin: 0;
+	border-top: 1px solid var(--border);
+}
+.docs-example-code > summary {
+	padding: var(--parasol-space-2) var(--parasol-space-4);
+	color: var(--muted-foreground);
+	font-size: var(--parasol-type-label);
+	cursor: default;
+}
+.docs-example-code pre {
+	margin: 0;
+	border: 0;
+	border-top: 1px solid var(--border);
+	border-radius: 0;
+}
+.docs-example-file {
+	margin: 0;
+	padding: var(--parasol-space-2) var(--parasol-space-4);
+}
+
+.docs-pager {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: var(--parasol-space-3);
+	margin-top: var(--parasol-space-12);
+}
+.docs-pager-link {
+	display: flex;
+	flex-direction: column;
+	gap: var(--parasol-space-1);
+	padding: var(--parasol-space-3) var(--parasol-space-4);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-md);
+	color: var(--foreground);
+	text-decoration: none;
+}
+.docs-pager-link:hover {
+	background: var(--muted);
+}
+.docs-pager-link > span {
+	color: var(--muted-foreground);
+	font-size: var(--parasol-type-label);
+}
+.docs-pager-next {
+	grid-column: 2;
+	text-align: end;
+}
+
+/* Edit mode (dev server only) */
+.docs-edit {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	flex: 1;
+}
+.docs-edit-bar {
+	display: flex;
+	align-items: center;
+	gap: var(--parasol-space-1);
+	padding: var(--parasol-space-1) var(--parasol-space-4);
+	border-bottom: 1px solid var(--border);
+}
+.docs-edit-state {
+	flex: 1;
+	font-size: var(--parasol-type-caption);
+	color: var(--muted-foreground);
+}
