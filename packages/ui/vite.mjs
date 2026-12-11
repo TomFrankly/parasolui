@@ -22,7 +22,7 @@
  *   `directImports: 'always'` does it in a build too, for an app that puts modules in chunks by hand
  *   (`manualChunks`): there an index import takes every module the index names into the chunk.
  * - Build defaults (buildDefaults): with no `build.target` of the app's own, class fields, private members, `?.` and
- *   `??=` stay native (Vite's default target lowers them); no module preload polyfill unless the app asks for one.
+ *   `??=` stay native (Vite's default target lowers them).
  */
 import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync, realpathSync } from 'node:fs'
@@ -74,19 +74,14 @@ const NATIVE_SYNTAX = [
 ]
 
 /**
- * What the plugin adds to an app's config, each only where the app left it unset. With no `build.target`, esbuild is
- * told the syntax above is supported, so only that changes: the target, and with it the CSS, stay Vite's.
- * `modulePreload.polyfill` is off, since a browser without `modulepreload` still loads every module, only later.
+ * What the plugin adds to an app's config: with no `build.target` of the app's own, esbuild is told the syntax above
+ * is supported, so only that changes: the target, and with it the CSS, stay Vite's.
  * @param {import('vite').UserConfig} config
  * @returns {import('vite').UserConfig}
  */
 function buildDefaults({ build = {}, esbuild } = {}) {
-	const preload = build.modulePreload
-	const native = build.target === undefined && esbuild !== false
-	return {
-		...((preload === undefined || (typeof preload === 'object' && preload.polyfill === undefined)) && { build: { modulePreload: { polyfill: false } } }),
-		...(native && { esbuild: { supported: { ...Object.fromEntries(NATIVE_SYNTAX.map((name) => [name, true])), ...esbuild?.supported } } }),
-	}
+	if (build.target !== undefined || esbuild === false) return {}
+	return { esbuild: { supported: { ...Object.fromEntries(NATIVE_SYNTAX.map((name) => [name, true])), ...esbuild?.supported } } }
 }
 
 /** The folder of the tokens' per-theme files. */

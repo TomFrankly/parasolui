@@ -86,17 +86,14 @@ To put it on the web as static files, with its data on a host of its own, see
 
 ### Browsers
 
-The kit's CSS is built on Tailwind 4 (`color-mix()`, `@property`, cascade layers), so an app on it needs
-Chrome or Edge 111, Firefox 128 or Safari 16.4, or later.
+The kit follows Tailwind 4: Chrome or Edge 111, Firefox 128, Safari 16.4 or later, in line with Vite's
+"Baseline Widely Available" default target.
 
 When the app sets no `build.target` of its own, the plugin has the build keep class fields, private
 members, `?.` and `??=` as written, where Vite's default target turns them into helper code (Svelte compiles
-`$state` in a class to a private field). In Parasol Bench that is 58 KB less entry JavaScript (13.5 KB
+`$state` in a class to a private field). In Parasol Bench that is 53 KB less entry JavaScript (11.9 KB
 brotli). That syntax needs Chrome or Edge 91, Firefox 90 or Safari 15, all older than the
 browsers above. The CSS is built as Vite builds it.
-
-The plugin also leaves out Vite's module preload polyfill unless the app turns it on. A browser without
-`modulepreload` (Firefox before 115, Safari before 17) fetches each module when it is imported, not ahead.
 
 An app that sets `build.target` keeps its own. `'esnext'`, as this repo's apps use, also leaves CSS nesting
 as written, which needs Chrome or Edge 120, Firefox 117 or Safari 17.2.
