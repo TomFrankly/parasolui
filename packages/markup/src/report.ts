@@ -65,8 +65,9 @@ export function report(marks: Mark[], app = markupConfig.app || (typeof document
 		...(copies
 			? [
 					'A duplicate is a new element: a copy of the element at Source (Selector finds it on the page),',
-					'added right after it (or after the copy it names) and saying Text. Add it in the source the way',
-					'that element is written: another tag after it, or another item in the data it comes from.'
+					'added right after it (or before it, when it says “Goes before”; or by the copy it names) and saying',
+					'Text. Add it in the source the way that element is written: another tag next to it, or another',
+					'item in the data it comes from.'
 				]
 			: []),
 		''
@@ -78,7 +79,8 @@ export function report(marks: Mark[], app = markupConfig.app || (typeof document
 		if (copy) {
 			const after = m.after ? marks.findIndex((x) => x.id === m.after) : -1;
 			lines.push(`- Copy of: ${m.element}`);
-			lines.push(after >= 0 ? `- Goes after: the copy in mark ${after + 1}` : '- Goes after: that element');
+			const goes = m.before ? 'Goes before' : 'Goes after';
+			lines.push(after >= 0 ? `- ${goes}: the copy in mark ${after + 1}` : `- ${goes}: that element`);
 			lines.push(`- Text: ${q(m.to ?? '')}`);
 			if (m.from) lines.push(`- Copied text: ${q(m.from)}`);
 		} else if (m.kind === 'style') {
@@ -96,7 +98,7 @@ export function report(marks: Mark[], app = markupConfig.app || (typeof document
 		if (m.pick?.selector) lines.push(`- Selector: \`${m.pick.selector}\``);
 		if (m.lives?.length) lines.push(`- Lives in: ${m.lives.join(', ')}`);
 		else if (fresh) lines.push('- Lives in: new; add it to the tag at Source');
-		else if (copy) lines.push('- Lives in: new; add it after the element at Source');
+		else if (copy) lines.push(`- Lives in: new; add it ${m.before ? 'before' : 'after'} the element at Source`);
 		else if (m.kind === 'edit') lines.push('- Lives in: not found as typed in the source');
 		lines.push('');
 	});

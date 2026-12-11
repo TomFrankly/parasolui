@@ -7,6 +7,10 @@
  *            package.json files (the one `-w <workspace>` names, when it does)
  *   path     a repo path in a code mark (`docs/x.md`, `src/*.test.ts`) exists, read from the
  *            doc's folder, its package's folder, the package's `src` or the repo's root
+ *   snippet  a code block under `<!-- snippet: src/guide/App.svelte#nav -->` is that file's
+ *            region, as written (the lines between `#region nav` and `#endregion` comments, `//`
+ *            or `<!-- -->`, less their common indent and any region comments in them; no `#name`:
+ *            the whole file), so an example a doc shows is code that compiles and runs
  *
  * A path in a code mark counts when it has a `/` and its first folder is one of the repo's (at
  * the root, in the doc's package or beside the doc), or it ends in a file extension. Braces list
@@ -31,7 +35,7 @@ const OK_REACH = 3
 const EXTENSION = /\.[a-z][a-z0-9]{0,5}$/i
 
 /** Tracked files, as repo paths. */
-function tracked(root) {
+export function tracked(root) {
 	return execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\0').filter(Boolean)
 }
 
@@ -110,7 +114,7 @@ export function npmScripts(text) {
 }
 
 /** The text in each code mark on a line. */
-function codeSpans(line) {
+export function codeSpans(line) {
 	const out = []
 	for (const m of line.matchAll(/(`+)(?!`)(.+?)(?<!`)\1(?!`)/g)) out.push(m[2].trim())
 	return out
@@ -142,6 +146,46 @@ function braces(ref) {
 /** A glob (`*` within a name, `**` across folders) as a test on a repo path. */
 const globRe = (glob) =>
 	new RegExp(`^${glob.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*\/?/g, '\u0000').replace(/\*/g, '[^/]*').replace(/\?/g, '[^/]').replace(/\u0000/g, '(?:.*/)?')}(?:/|$)`)
+
+/** Text without its blank lines at the start and its whitespace at the end. */
+const edges = (text) => text.replace(/^(?:[ \t]*\n)+/, '').trimEnd()
+
+const SNIPPET = /^\s*<!--\s*snippet:\s*(\S+?)\s*-->\s*$/
+const REGION = /^\s*(?:\/\/|<!--)\s*#(region|endregion)\b\s*([\w-]*)/
+
+/** A file's region (or the whole file, `name` null) with region comments dropped and its common indent taken off; null when it has no such region. */
+export function regionOf(text, name) {
+	const lines = text.replace(/\n$/, '').split('\n')
+	let body = lines
+	if (name) {
+		const start = lines.findIndex((l) => REGION.exec(l)?.[1] === 'region' && REGION.exec(l)?.[2] === name)
+		if (start < 0) return null
+		let depth = 0
+		let end = start + 1
+		for (; end < lines.length; end++) {
+			const m = REGION.exec(lines[end])
+			if (m?.[1] === 'region') depth++
+			else if (m?.[1] === 'endregion' && depth-- === 0) break
+		}
+		body = lines.slice(start + 1, end)
+	}
+	body = body.filter((l) => !REGION.test(l))
+	const indent = Math.min(...body.filter((l) => l.trim()).map((l) => /^\s*/.exec(l)[0].length))
+	return edges(body.map((l) => l.slice(Number.isFinite(indent) ? indent : 0)).join('\n'))
+}
+
+/** The code block a snippet mark stands over: the fence right after it, without blank lines between. */
+function fenceAfter(lines, i) {
+	const open = /^ {0,3}(`{3,}|~{3,})/.exec(lines[i + 1] ?? '')
+	if (!open) return null
+	const body = []
+	for (let j = i + 2; j < lines.length; j++) {
+		const close = /^ {0,3}(`{3,}|~{3,})\s*$/.exec(lines[j])
+		if (close && close[1][0] === open[1][0] && close[1].length >= open[1].length) return edges(body.join('\n'))
+		body.push(lines[j])
+	}
+	return null
+}
 
 /** Check every tracked Markdown file under `root`. Returns findings `{ file, line, kind, ref, what }`. */
 export function docRefs(root) {
@@ -209,6 +253,18 @@ export function docRefs(root) {
 				if (!ok && !OK.test(lines[i])) add(i, 'script', `npm run ${script}`, `no package.json here has a "${script}" script${workspace ? ` (in workspace ${workspace})` : ''}`)
 			}
 			if (!prose[i]) continue
+
+			const snippet = SNIPPET.exec(prose[i])
+			if (snippet) {
+				const [file, name = null] = snippet[1].split('#')
+				const rel = bases.map((base) => normalize(join(base, file)).replace(/\\/g, '/')).find((r) => fileSet.has(r))
+				const block = fenceAfter(lines, i)
+				const region = rel ? regionOf(readFileSync(join(root, rel), 'utf8'), name) : null
+				if (!rel) add(i, 'snippet', snippet[1], 'no such file in the repo')
+				else if (block === null) add(i, 'snippet', snippet[1], 'no code block right under the mark')
+				else if (region === null) add(i, 'snippet', snippet[1], `${rel} has no region "${name}"`)
+				else if (region !== block) add(i, 'snippet', snippet[1], `the code block isn't ${name ? `the region "${name}" of ` : ''}${rel} as written`)
+			}
 
 			for (const target of links(prose[i])) {
 				if (isExternal(target)) continue

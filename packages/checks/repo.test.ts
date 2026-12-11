@@ -12,6 +12,9 @@ const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: REPO, maxBuffer: 1 << 26 }).toString().split('\0').filter(Boolean)
 const read = (rel: string) => readFileSync(join(REPO, rel), 'utf8')
 const lineAt = (text: string, offset: number) => text.slice(0, offset).split('\n').length
+const parsed = new Map<string, ReturnType<typeof parse>>()
+/** A component's AST, parsed once for every check that reads it. */
+const parseOnce = (rel: string, text: string) => parsed.get(text) ?? parsed.set(text, parse(text, { modern: true, filename: rel })).get(text)!
 
 type Pkg = Record<string, unknown> & { name?: string }
 
@@ -55,7 +58,7 @@ function svelteProblems(rel: string, text: string): Finding[] {
 	const out: Finding[] = []
 	for (const m of text.matchAll(DISPATCHER)) out.push({ line: lineAt(text, m.index), what: 'createEventDispatcher: pass a callback prop' })
 	if (!rel.endsWith('.svelte')) return out
-	const ast = parse(text, { modern: true, filename: rel })
+	const ast = parseOnce(rel, text)
 	for (const script of [ast.instance, ast.module]) {
 		if (!script) continue
 		const lang = script.attributes.find((a) => a.name === 'lang')
@@ -72,6 +75,21 @@ function svelteProblems(rel: string, text: string): Finding[] {
 		if (node.type === 'LabeledStatement' && (node.label as Node).name === '$') out.push({ line: lineAt(text, node.start), what: '$: use $derived or $effect' })
 	}
 	return out.sort((a, b) => a.line - b.line)
+}
+
+// ── Menu surfaces ─────────────────────────────────────────────────────────────────────────────
+
+/** The menu tokens (kit.css) are declared on `[data-slot][data-parasol-menu]`: a surface marked as a menu without a data-slot gets no corners, edge or shadow. */
+function menuSlotProblems(rel: string, text: string): Finding[] {
+	if (!rel.endsWith('.svelte')) return []
+	const ast = parseOnce(rel, text)
+	const out: Finding[] = []
+	for (const node of nodes(ast.fragment)) {
+		const attributes = node.attributes as Node[] | undefined
+		if (!attributes || !attributes.some((a) => a.name === 'data-parasol-menu')) continue
+		if (!attributes.some((a) => a.name === 'data-slot' || a.type === 'SpreadAttribute')) out.push({ line: lineAt(text, node.start), what: 'data-parasol-menu without data-slot: the menu tokens never reach it' })
+	}
+	return out
 }
 
 // ── Tabs ──────────────────────────────────────────────────────────────────────────────────────
@@ -208,6 +226,23 @@ describe('Svelte 5 syntax, in TypeScript', () => {
 		const problems = tracked
 			.filter((rel) => rel.endsWith('.svelte') || (/\.(?:ts|js|mjs)$/.test(rel) && !/\.(?:test|spec)\.[tj]s$/.test(rel)))
 			.flatMap((rel) => svelteProblems(rel, read(rel)).map((f) => `${rel}:${f.line}  ${f.what}`))
+		expect(problems).toEqual([])
+	})
+})
+
+describe('menu surfaces', () => {
+	it('finds a surface marked as a menu with no data-slot, and passes one with a slot or spread props', () => {
+		const svelte = `<script lang="ts">
+	let { ...rest } = $props()
+</script>
+<div data-parasol-menu=""></div>
+<div data-slot="list" data-parasol-menu=""></div>
+<div {...rest} data-parasol-menu=""></div>`
+		expect(menuSlotProblems('src/A.svelte', svelte).map((f) => f.line)).toEqual([4])
+	})
+
+	it('holds in every component', () => {
+		const problems = tracked.filter((rel) => rel.endsWith('.svelte')).flatMap((rel) => menuSlotProblems(rel, read(rel)).map((f) => `${rel}:${f.line}  ${f.what}`))
 		expect(problems).toEqual([])
 	})
 })

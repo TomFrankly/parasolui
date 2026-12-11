@@ -1,6 +1,6 @@
 /* ============================================================================
  * Look (design/gradient-gallery). Customizations a person applies on
- * top of whichever theme is on, as attributes set by `applyLook` (@parasolui/ui/look.svelte) on <html>,
+ * top of whichever theme is on, as attributes set by `applyLook` (@parasolui/ui/look) on <html>,
  * or on any element to give the shells inside it a look of their own. The nearest one wins: every
  * rule is scoped from a look root (<html>, or an element with data-parasol-look or
  * data-parasol-layout) down to the next one, so a shell takes its nearest root's look whole. Menus,

@@ -3,10 +3,10 @@
 // and keyboard selection that keeps the picked row clear of the fade. The same rules as the
 // content editor's / and @ menu (MentionPopover.svelte): a fade shows only while that side is
 // clipped, the first row scrolls the list all the way to the top (so the fade goes away and the
-// row is not hidden under it), the last all the way to the bottom, and any other row keeps the
-// fade's height clear plus the next row in the direction of travel in view. revealRow does the
-// same sideways for a horizontal strip (axis 'x': the run's property rail, whose fade is
-// edge-fade.ts's).
+// row is not hidden under it), the last all the way to the bottom, and any other row is kept the
+// fade's height plus its own from the edge it's moving toward (virtual.ts's revealSpan), headings
+// or not. revealRow does the same sideways for a horizontal strip (axis 'x': the run's property
+// rail, whose fade is edge-fade.ts's).
 //
 // The fade is a mask on the scroller, so it works on any background. The mask leaves the
 // scrollbar out, which keeps the scrollbar solid.
@@ -14,6 +14,7 @@
 // Popup scale: scrollTop, offsetHeight and the mask are layout px; row rects are screen px
 // and are converted with the scroller's own paint scale before they're compared to scrollTop.
 import type { Attachment } from 'svelte/attachments'
+import { revealSpan } from './virtual'
 
 /** How tall the edge fade is, layout px. A keyboard-picked row is kept this far from an edge. */
 export const LIST_FADE_PX = 32
@@ -59,6 +60,36 @@ function gutterOf(el: HTMLElement): number {
 	return Math.max(0, el.offsetWidth - el.clientWidth - borders)
 }
 
+/** What `listFade` does on a scroller. */
+export type ListFadeOptions = {
+	/** Fade the clipped ends (the default). Off for a wide surface (a view's cards or rows), where a fade distracts more than it helps. */
+	fade?: boolean
+	/**
+	 * Inset the scroller this far (px, or a CSS length such as `var(--parasol-space-1-5)`) from its
+	 * container's top and bottom, so a row the edge cuts off doesn't touch the container's edge.
+	 * The content isn't padded: it still scrolls right up to the scroller's edge. 4 to 8px.
+	 */
+	gap?: number | string
+}
+
+/** A container's edge-fade setting (ListPane's, Sidebar's, ViewHost's `edgeFade`): on or off, or listFade's options with a gap. */
+export type EdgeFade = boolean | ListFadeOptions
+
+/** listFade's options for an `EdgeFade` setting. */
+export const edgeFadeOptions = (edge: EdgeFade): ListFadeOptions => (typeof edge === 'boolean' ? { fade: edge } : edge)
+
+/** How far from each end a keyboard-picked row is kept, per scroller with `listFade`. */
+const clearance = new WeakMap<HTMLElement, () => number>()
+
+/**
+ * How far from an end `revealRow` keeps a picked row in `list`: the fade's height while
+ * `listFade` fades it, its `gap` when it doesn't, and the fade's height for a list without it.
+ */
+export function listEdge(list: HTMLElement | null | undefined): number {
+	const edge = list && clearance.get(list)
+	return edge ? edge() : LIST_FADE_PX
+}
+
 /** Which ends were clipped when the mask was last set, per scroller. */
 const painted = new WeakMap<HTMLElement, number>()
 
@@ -87,9 +118,23 @@ function paint(el: HTMLElement, resized = false) {
 /**
  * Fade the clipped ends of the scroller it's attached to. Repaints on scroll, on a resize and
  * when the rows change. Sets data-fade-top / data-fade-bottom while each fade shows.
+ * `{ fade: false }` leaves the ends unfaded; `gap` insets the scroller from its container (see
+ * ListFadeOptions). Either way `revealRow` keeps a picked row clear of what the list has.
  */
-export function listFade(): Attachment<HTMLElement> {
+export function listFade({ fade = true, gap = 0 }: ListFadeOptions = {}): Attachment<HTMLElement> {
 	return (node) => {
+		const inset = typeof gap === 'number' ? (gap > 0 ? `${gap}px` : '') : gap
+		node.style.marginBlock = inset
+		// A CSS length is read back when a row is revealed, never while the list mounts.
+		const gapPx = () => (typeof gap === 'number' ? Math.max(0, gap) : parseFloat(getComputedStyle(node).marginTop) || 0)
+		if (!fade) {
+			clearance.set(node, gapPx)
+			return () => {
+				clearance.delete(node)
+				node.style.marginBlock = ''
+			}
+		}
+		clearance.set(node, () => LIST_FADE_PX)
 		let frame = 0
 		const update = () => {
 			frame = 0
@@ -118,10 +163,12 @@ export function listFade(): Attachment<HTMLElement> {
 		return () => {
 			if (frame) cancelAnimationFrame(frame)
 			painted.delete(node)
+			clearance.delete(node)
 			node.removeEventListener('scroll', onScroll, { capture: true })
 			node.removeEventListener('load', schedule, true)
 			resize.disconnect()
 			mutations.disconnect()
+			node.style.marginBlock = ''
 			node.style.maskImage = ''
 			node.style.maskSize = ''
 			node.style.maskPosition = ''
@@ -136,12 +183,12 @@ export function listFade(): Attachment<HTMLElement> {
 export type RevealAxis = 'x' | 'y'
 
 /**
- * Scroll `list` so the selected `row` shows clear of the edge fades, with a peek of the row past
- * it: the scroll-into-view-with-peek pattern every launcher list (and the rail) uses. The first
- * row (of those matching `rows`) scrolls the list to its very start, the last to its very end;
- * any other row keeps `fade` layout px clear and its neighbours in view (a neighbour may sit
- * under the fade, so it shows at least partly and says there is more that way). A row under the
- * pointer is left where it is: hover never scrolls.
+ * Scroll `list` so the selected `row` shows clear of the edge fades: `fade` layout px (by default
+ * what `listEdge` gives: the fade's height, or the gap of a list whose fade is off) plus the row's
+ * own size from the edge it's moving toward (`revealSpan`), so the next row shows past it whether
+ * a heading comes between or not. The first row (of those matching `rows`) scrolls the list to its
+ * very start, the last to its very end. A row under the pointer is left where it is: hover never
+ * scrolls.
  *
  * `axis: 'x'` does the same sideways (scrollLeft), for a horizontal strip.
  */
@@ -149,7 +196,7 @@ export function revealRow(
 	list: HTMLElement | null,
 	row: Element | null | undefined,
 	rows = '[role="option"]',
-	{ axis = 'y', fade = LIST_FADE_PX }: { axis?: RevealAxis; fade?: number } = {},
+	{ axis = 'y', fade = listEdge(list) }: { axis?: RevealAxis; fade?: number } = {},
 ): void {
 	if (!list || !(row instanceof HTMLElement) || !list.contains(row)) return
 	if (row.matches(':hover')) return
@@ -165,42 +212,21 @@ export function revealRow(
 		list[key] = x ? list.scrollWidth : list.scrollHeight
 		return
 	}
-	const startOf = (r: DOMRect) => (x ? r.left : r.top)
-	const endOf = (r: DOMRect) => (x ? r.right : r.bottom)
-	const client = x ? list.clientWidth : list.clientHeight
 	const box = list.getBoundingClientRect()
 	const boxSize = x ? box.width : box.height
 	// Rects are screen px; scroll offsets are layout px (the popup can be scaled).
 	const toLayout = boxSize > 0 ? (x ? list.offsetWidth : list.offsetHeight) / boxSize : 1
 	const scroll = list[key]
-	const offsetOf = (screen: number) => scroll + (screen - startOf(box)) * toLayout
-	const inset = Math.min(fade, Math.max(0, client / 4))
+	const client = x ? list.clientWidth : list.clientHeight
 	const rect = row.getBoundingClientRect()
-	let start = offsetOf(startOf(rect)) - inset
-	let end = offsetOf(endOf(rect)) + inset
-	const before = offsetOf(startOf(all[index - 1].getBoundingClientRect()))
-	const after = offsetOf(endOf(all[index + 1].getBoundingClientRect()))
-	const shows = (from: number, to: number) => from >= scroll && to <= scroll + client
-	// Already right: the row clear of the fades with both neighbours in view, or (when the two
-	// can't show at once) one of them. Stepping onto a row that already shows never scrolls.
-	if (shows(start, end)) {
-		const both = after - before <= client
-		if (both ? shows(before, after) : shows(before, end) || shows(start, after)) return
-	}
-	// The neighbour in the direction of travel first (the row is past the middle of the view:
-	// moving on), so when only one fits with the row it is the one that peeks.
-	const forward = (start + end) / 2 > scroll + client / 2
-	for (const side of forward ? ['after', 'before'] : ['before', 'after']) {
-		// Only a neighbour that fits with the row: a big one would push the row out.
-		if (side === 'after') {
-			if (after - start <= client) end = Math.max(end, after)
-		} else if (end - before <= client) {
-			start = Math.min(start, before)
-		}
-	}
-	if (end > scroll + client) {
-		list[key] = Math.round(end - client)
-	} else if (start < scroll) {
-		list[key] = Math.round(start)
-	}
+	const offsetOf = (screen: number) => scroll + (screen - (x ? box.left : box.top)) * toLayout
+	const to = revealSpan({
+		top: offsetOf(x ? rect.left : rect.top),
+		bottom: offsetOf(x ? rect.right : rect.bottom),
+		scrollTop: scroll,
+		viewport: client,
+		fade,
+		max: (x ? list.scrollWidth : list.scrollHeight) - client,
+	})
+	if (to !== null) list[key] = to
 }

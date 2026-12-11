@@ -68,9 +68,9 @@
   out of a search among the commands with `pageSearched: false`.
 
   The list follows rule 20: its ends fade while rows are clipped there (listFade), and a row picked
-  with the keys is kept clear of the fade with the next row peeking past it (revealRow; a row of
-  tiles scrolls as one); hover never scrolls. Keys are list-keys.ts: PageUp / PageDown move by the
-  rows that fit less one, ⌘↑ / ⌘↓ (Ctrl on Windows and Linux) go to the first and last row, and so
+  with the keys is kept the fade's height plus a row from the edge it moves toward, headings or not
+  (revealRow; a row of tiles scrolls as one); hover never scrolls. Keys are list-keys.ts: PageUp /
+  PageDown move by the rows that fit less one, ⌘↑ / ⌘↓ (Ctrl on Windows and Linux) go to the first and last row, and so
   do Home / End while the field is empty (or with Ctrl). Typing puts the highlight and the list back
   at the top. A footer of key chips says what ↵ and Esc do now, and ⌘↵ when the highlighted row has
   another way to run (`Item.alt`: a found document's Open in new tab; ⌘-click does the same). A long list draws only the lines
@@ -122,6 +122,7 @@
 	import PalettePreview from './PalettePreview.svelte'
 	import { PreviewLoads, wordRanges } from './palette-preview.svelte'
 	import type { Hue } from '@parasolui/tokens/hues'
+	import { keepScrollGutter } from '../scroll-gutter'
 
 	type Item = ListItem &
 		Pick<Action, 'pageView' | 'card' | 'noRecent' | 'search' | 'restore'> & {
@@ -211,6 +212,7 @@
 		/** What leads with nothing typed (needs `remember`): the last things run (Recent), or the ones run most often (Frequently used). */
 		leadWith?: 'recent' | 'used'
 	} = $props()
+	keepScrollGutter()
 
 	/** Marks where the palette is placed, for `container="parent"`. */
 	let anchor = $state<HTMLElement | null>(null)
@@ -442,8 +444,8 @@
 		})
 	})
 	/**
-	 * Scrolls a row of a windowed list clear of the fades with the next line peeking, worked out from
-	 * the line tops because it may not be drawn yet (list-fade.ts's `revealRow` for a drawn list).
+	 * Scrolls a row of a windowed list clear of the fades, its lead from the edge (`revealSpan`), worked
+	 * out from the line tops because it may not be drawn yet (list-fade.ts's `revealRow` for a drawn list).
 	 */
 	function reveal(index: number) {
 		const at = lineOf[index]
@@ -452,14 +454,13 @@
 		while (before >= 0 && !lines[before].rows) before--
 		let after = at + 1
 		while (after < lines.length && !lines[after].rows) after++
-		const top = (i: number) => sizes.pad + tops[i]
-		const bottom = (i: number) => sizes.pad + tops[i + 1] - gapOf
+		const end = Math.max(0, list.scrollHeight - list.clientHeight)
 		const to =
 			before < 0
 				? 0
 				: after >= lines.length
-					? Math.max(0, list.scrollHeight - list.clientHeight)
-					: revealSpan({ top: top(at), bottom: bottom(at), before: top(before), after: bottom(after), scrollTop: list.scrollTop, viewport: list.clientHeight, fade: LIST_FADE_PX })
+					? end
+					: revealSpan({ top: sizes.pad + tops[at], bottom: sizes.pad + tops[at + 1] - gapOf, scrollTop: list.scrollTop, viewport: list.clientHeight, fade: LIST_FADE_PX, max: end })
 		if (to !== null && to !== list.scrollTop) list.scrollTop = scrollTop = to
 	}
 

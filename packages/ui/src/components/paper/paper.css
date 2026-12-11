@@ -17,7 +17,7 @@
  * asks for paper menus:
  *
  *     data-parasol-paper-menus    "app" (default: menus keep the app's theme) or "paper".
- *   [data-parasol-paper-menu]     a menu opened from text on such a sheet (marked by @parasolui/ui/paper-menus:
+ *   [data-parasol-paper-menu]     a menu opened from text on such a sheet (marked by @parasolui/ui/overlay:
  *                             the format bar, / menu, emoji menu, link preview, block and right-click
  *                             menus, popovers, submenus). It takes the sheet's tokens and its tone,
  *                             so it reads as the same paper in every theme.

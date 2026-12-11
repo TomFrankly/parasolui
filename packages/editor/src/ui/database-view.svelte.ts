@@ -18,7 +18,7 @@ import { NodeSelection, type Transaction } from 'prosemirror-state';
 import type { EditorView, NodeView } from 'prosemirror-view';
 import { mount, unmount, type Component } from 'svelte';
 import type { Extension, SlashItem } from '../core/extension';
-import { databaseViewPaste, type ReadPastedDatabase } from '../extensions/database/view-paste';
+import { databaseViewPaste, type ReadPastedDatabase } from '../extensions/database';
 import { addTab, DATABASE, insertDatabase, moveTab, refreshNames, removeTab, setDatabase, setDefaultTab, tabsOf, type DatabaseAttrs, type DatabasePending, type DatabaseTab } from '../extensions/database';
 
 /** What an app's database block component gets. */

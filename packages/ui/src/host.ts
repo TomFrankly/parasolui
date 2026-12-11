@@ -63,3 +63,6 @@ export function kitHost(): KitHost {
 export function resetKitHost(): void {
 	host = {}
 }
+
+/** When the app's first content has drawn, for code that loads after it (first-content.ts). */
+export { HOLD_MAX_MS, holdFirstContent, whenFirstContent } from './first-content'

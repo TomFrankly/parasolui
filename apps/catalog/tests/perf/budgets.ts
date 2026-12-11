@@ -69,6 +69,12 @@ export const BUDGETS: Record<string, Budget> = {
 		fixture: 'kind=list',
 		max: { rects: 4, styles: 4, sizes: 4, attrReads: 30, attrWrites: 30, nodes: 16, text: 16, frames: 4, restyled: 60 },
 	},
+	'view-table-hover': {
+		entry: 'part:copybutton',
+		what: 'The pointer moved down a table view\'s No. column over ten rows: each cell it enters mounts a copy button and the one it left unmounts. The button\'s icon is drawn by ParasolIcon itself: through Iconify\'s component it would build about six more nodes and read one more attribute per button, over `built` and `attrReads`.',
+		fixture: 'kind=table',
+		max: { rects: 4, styles: 4, sizes: 4, attrReads: 52, attrWrites: 4, nodes: 310, built: 450, text: 4, frames: 4, restyled: 900 },
+	},
 	'view-table-scroll': {
 		entry: 'part:windowof',
 		what: 'A table view scrolled down four times by 600px (RowWindow, rule 86): each step draws the rows that came into the window. About 100 getAttribute reads a step, from the rows drawn (rows take their columns from a CSS variable and aria values are strings, so Svelte skips its setter lookup).',
@@ -161,9 +167,9 @@ export type FirstLoad = {
 
 export const FIRST_LOAD: Record<string, FirstLoad> = {
 	/** apps/bench/fixture, as CI runs it. */
-	'bench fixture': { firstRowsMs: 3000, keyAnsweredMs: 3000, jsKB: 450, cssKB: 60, styleMs: 110, dataKB: 6, longestTaskMs: 1000, laterReadyMs: 3500 },
+	'bench fixture': { firstRowsMs: 3000, keyAnsweredMs: 3000, jsKB: 437, cssKB: 60, styleMs: 110, dataKB: 6, longestTaskMs: 1000, laterReadyMs: 3500 },
 	/** The full dataset (BENCH_DATA_URL), measured on a laptop. */
-	'bench v1-draft': { firstRowsMs: 11_000, keyAnsweredMs: 11_000, jsKB: 450, cssKB: 60, styleMs: 110, dataKB: 9600, longestTaskMs: 800, laterReadyMs: 12_000 },
+	'bench v1-draft': { firstRowsMs: 11_000, keyAnsweredMs: 11_000, jsKB: 437, cssKB: 60, styleMs: 110, dataKB: 9600, longestTaskMs: 800, laterReadyMs: 12_000 },
 }
 
 /**

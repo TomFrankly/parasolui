@@ -7,8 +7,9 @@
     <NumberRoll value={count} />
     <NumberRoll value={total} format={(n) => n.toLocaleString(undefined, { style: 'percent' })} />
 
-  - The text is the formatted number as usual (copy, find and screen readers get "1,204"); the
-    rolling columns are drawn over it with CSS, so they are never in the text.
+  - The text is the formatted number as one run (copy, find and screen readers get "1,204", not
+    "1 , 2 0 4"), clear and laid over the rolling places, which are CSS only and hidden from
+    assistive tech.
   - Digits are tabular, so the width only changes when the number of digits does.
   - Transform and opacity only (design rule 12), as a CSS transition, so a change mid-roll turns
     it around. Reduced motion: the tokens are 0ms, the digits just change. With the flourish off
@@ -45,29 +46,47 @@
 </script>
 
 {#if rolls}
-	<span class={['parasol-number-roll', className]} data-slot="number-roll">
-		{#each chars as ch (ch.at)}
-			{#if ch.digit}
-				<span class="parasol-roll-digit" style:--parasol-roll-d={ch.c} {@attach enter}><span class="parasol-roll-glyph">{ch.c}</span></span>
-			{:else}<span class="parasol-roll-char" {@attach enter}>{ch.c}</span>{/if}
-		{/each}
-	</span>
+	<span class={['parasol-number-roll', className]} data-slot="number-roll"
+		><span class="parasol-roll-read">{text}</span><span class="parasol-roll-places" aria-hidden="true">
+			{#each chars as ch (ch.at)}
+				{#if ch.digit}
+					<span class="parasol-roll-digit" style:--parasol-roll-d={ch.c} data-c={ch.c} {@attach enter}></span>
+				{:else}<span class="parasol-roll-char" data-c={ch.c} {@attach enter}></span>{/if}
+			{/each}
+		</span></span
+	>
 {:else}<span class={className} data-slot="number-roll">{text}</span>{/if}
 
 <style>
 	.parasol-number-roll {
+		position: relative;
 		display: inline-flex;
 		font-variant-numeric: tabular-nums;
 		white-space: pre;
 	}
-	/* One place: its own digit, invisible, gives the size and the text; the column of 0–9 over it
-	   slides so the digit shows. */
+	.parasol-roll-places {
+		display: inline-flex;
+	}
+	/* The number's one text run, laid exactly over the places drawn from it and clear, so a
+	   selection or a find highlights where the digits show. */
+	.parasol-roll-read {
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+		color: transparent;
+	}
+	.parasol-roll-char::before {
+		content: attr(data-c);
+	}
+	/* One place: its own digit, invisible, gives the size; the column of 0–9 over it slides so the
+	   digit shows. */
 	.parasol-roll-digit {
 		position: relative;
 		display: inline-block;
 		overflow: clip;
 	}
-	.parasol-roll-glyph {
+	.parasol-roll-digit::before {
+		content: attr(data-c);
 		opacity: 0;
 	}
 	.parasol-roll-digit::after {

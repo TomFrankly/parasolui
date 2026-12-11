@@ -1,5 +1,6 @@
 <!-- EditorFontPicker and the page's text settings (writingSetting.text): pick a font, a size, a line spacing and a weight, and the sample page below takes them through the same CSS variables PageShell sets. Text width is shown as the sample's column. -->
 <script lang="ts">
+	import { drawGaps } from '@parasolui/editor'
 	import * as Select from '@parasolui/ui/select'
 	import { EditorFontPicker, TEXT_SIZES, TEXT_WEIGHTS, TEXT_WIDTHS, columnVars, editorTextVars, styleText, textWidthLabel, writingSetting, type TextWidth } from '@parasolui/ui/writing'
 
@@ -32,7 +33,8 @@
 	</div>
 	<div class="example-page rounded-lg border" {style} data-testid="example-text-page">
 		<div class="example-column">
-			<div class="pm-doc">
+			<!-- The gap classes the editor draws (the text under a heading sits closer), drawn on markup made by hand. -->
+			<div class="pm-doc" {@attach drawGaps}>
 				<h2>Loomings</h2>
 				<p>Call me Ishmael. Some years ago, never mind how long precisely, having little or no money in my purse, and nothing particular to interest me on shore, I thought I would sail about a little and see the watery part of the world.</p>
 				<p>It is a way I have of driving off the spleen and regulating the circulation.</p>

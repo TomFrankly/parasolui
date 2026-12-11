@@ -13,7 +13,7 @@
   Open it from a control labelled "Theme", never the current theme's name (rule 84), in a Popover
   with a height: ThemeMenu (@parasolui/ui/theme-picker) is that button and popover, ready made.
 
-    <ThemePicker {theme} />          // theme = createTheme({ key: 'my-app:theme' }) (@parasolui/ui/theme.svelte)
+    <ThemePicker {theme} />          // theme = createTheme({ key: 'my-app:theme' }) (@parasolui/ui/theme)
     <ThemePicker {theme} {look} bind:page />
 -->
 <script lang="ts" module>
@@ -35,7 +35,7 @@
 	import { matchingPreset, type LookState } from '../../look.svelte'
 	import { revealTheme } from '../../motion/theme-reveal'
 
-	type Card = { id: ThemeChoice; label: string; full?: string; icon: string; credit?: string; keywords?: string[] }
+	type Card = { id: ThemeChoice; label: string; full?: string; icon: string; keywords?: string[] }
 
 	let {
 		theme,
@@ -68,7 +68,7 @@
 			...(i === 0 ? [{ id: 'system', label: 'System', icon: 'lucide:monitor', keywords: ['auto', 'computer'] } as Card] : []),
 			...g.themes.map((t): Card => {
 				const label = themeInfo[t].label
-				return { id: t, label: cardName(label, g.label), full: label, icon: themeInfo[t].icon, credit: (themeInfo[t] as { credit?: string }).credit }
+				return { id: t, label: cardName(label, g.label), full: label, icon: themeInfo[t].icon }
 			}),
 		],
 	}))
@@ -145,7 +145,6 @@
 			fullName={(c) => c.full ?? c.label}
 			icon={(c) => c.icon}
 			keywords={(c) => c.keywords}
-			note={(c) => c.credit}
 			onpick={pickTheme}
 			footer={look ? customize : undefined}
 			data-testid="theme-picker">
