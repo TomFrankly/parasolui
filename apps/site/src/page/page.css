@@ -670,8 +670,8 @@ body {
 }
 
 /*
- * Themes: one window, the app on the left and the themes listed down the right (a phone puts a short
- * list above it). Its height is fixed; the list scrolls inside it and hands the scroll back to the
+ * Themes: one window, the app on the left and the themes listed down the right (a phone shows the
+ * themes as cards instead, at the end of this file). Its height is fixed; the list scrolls inside it and hands the scroll back to the
  * page at either end. The app is markup on the page's colors, so a new theme restyles it at once.
  */
 .lp-themes {
@@ -738,6 +738,9 @@ body {
 	visibility: visible;
 }
 /* The theme's own background and accent (vite.config.ts fills them in), halved on the diagonal. */
+.lp-dot i {
+	display: none;
+}
 .lp-dot {
 	flex-shrink: 0;
 	width: 16px;
@@ -952,6 +955,44 @@ body {
 }
 .lp-cell .lp-ph {
 	margin: auto;
+}
+/* A mounted section's content (sections/mount.ts): laid out as if the box held it directly. */
+.lp-view {
+	display: contents;
+}
+/*
+ * On a phone a section is still (mount.ts makes its content inert): a finger on it moves the page,
+ * not the section. A bar over its bottom edge, on a fade to the page, opens the full demo; only its
+ * button takes a tap.
+ */
+.lp-view[inert],
+.lp-media[data-frozen] [inert] {
+	pointer-events: none;
+}
+.lp-open {
+	display: none;
+}
+.lp-media[data-frozen] .lp-open {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: 1;
+	display: flex;
+	justify-content: center;
+	padding: 48px 16px 16px;
+	background: linear-gradient(to bottom, transparent, var(--lp-bg) 70%);
+	pointer-events: none;
+}
+.lp-open .lp-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	pointer-events: auto;
+}
+.lp-open .lp-i {
+	width: 16px;
+	height: 16px;
 }
 /* As tall as the two cells beside it, never taller: its content can't stretch the rows. */
 .lp-media[data-section='formula'] {
@@ -1329,20 +1370,6 @@ body {
 	.lp-media[data-section='editor'] {
 		height: calc(420px + var(--lp-editor-controls));
 	}
-	/* A phone: a short list above the app. */
-	.lp-themes-body {
-		grid-template-columns: minmax(0, 1fr);
-		grid-template-rows: 196px minmax(0, 1fr);
-		height: 500px;
-	}
-	.lp-theme-list {
-		order: -1;
-		border-bottom: 1px solid var(--lp-line);
-		border-left: 0;
-	}
-	.lp-theme-opt {
-		height: 44px;
-	}
 	.lp-hood {
 		margin-top: 80px;
 		padding: 36px var(--lp-gut);
@@ -1368,5 +1395,100 @@ body {
 	.lp-foot-col a {
 		display: block;
 		padding: 12px 0;
+	}
+}
+
+/*
+ * A phone, or a narrow touch screen (PHONE in page/demos.ts): the themes as cards in the page's flow,
+ * each a strip of the theme's background, text and accent over its name, with nothing to scroll inside;
+ * and the letter's portrait centered over its text.
+ */
+@media (max-width: 720px), (hover: none) and (pointer: coarse) and (max-width: 900px) {
+	.lp-themes.lp-frame {
+		overflow: visible;
+		border: 0;
+		border-radius: 0;
+		background: none;
+		box-shadow: none;
+	}
+	.lp-themes > .lp-chrome,
+	.lp-themes .lp-mock {
+		display: none;
+	}
+	.lp-themes .lp-themes-body {
+		display: block;
+		height: auto;
+	}
+	.lp-themes .lp-theme-list {
+		overflow: visible;
+		padding: 0;
+		border: 0;
+	}
+	.lp-theme-list ul {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+		gap: 8px;
+	}
+	.lp-themes .lp-theme-h {
+		grid-column: 1 / -1;
+		padding: 20px 0 2px;
+		font-size: 13px;
+		line-height: 18px;
+	}
+	.lp-theme-list ul:first-child .lp-theme-h {
+		padding-top: 0;
+	}
+	.lp-themes .lp-theme-opt {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 8px;
+		height: auto;
+		padding: 6px 6px 8px;
+		border: 1px solid var(--lp-line);
+		border-radius: calc(10px + var(--lp-round));
+		background: var(--lp-bg);
+		box-shadow: var(--lp-ring), var(--lp-drop);
+		font-weight: 600;
+		color: var(--lp-ink);
+	}
+	.lp-themes .lp-theme-opt[aria-selected='true'] {
+		border-color: var(--lp-ink);
+		background: var(--lp-bg);
+		box-shadow:
+			0 0 0 1px var(--lp-ink),
+			var(--lp-drop);
+	}
+	.lp-theme-opt .lp-theme-name {
+		padding: 0 4px;
+		font-size: 13px;
+		line-height: 18px;
+		white-space: normal;
+	}
+	.lp-theme-opt svg {
+		display: none;
+	}
+	.lp-themes .lp-dot {
+		display: grid;
+		grid-template-columns: 3fr 2fr;
+		align-content: center;
+		gap: 6px;
+		width: auto;
+		height: 36px;
+		padding: 0 10px;
+		border: 1px solid var(--lp-line);
+		border-radius: calc(6px + var(--lp-round));
+		background: var(--dot-bg);
+	}
+	.lp-dot i {
+		display: block;
+		height: 8px;
+		border-radius: 4px;
+		background: var(--dot-ink);
+	}
+	.lp-dot i + i {
+		background: var(--dot-accent);
+	}
+	.lp-letter {
+		align-items: center;
 	}
 }

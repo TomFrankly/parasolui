@@ -81,7 +81,7 @@
 </script>
 
 <div class="shell-section">
-	<div class="shell-switch">
+	<div class="shell-switch" data-section-controls>
 		<SegmentedControl bind:value={layout} options={LOOKS} label="Shell layout" fit={false} />
 	</div>
 	<div

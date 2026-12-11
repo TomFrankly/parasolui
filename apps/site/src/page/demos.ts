@@ -38,9 +38,25 @@ export const PAGE_DEMOS: PageDemo[] = [
 	{
 		id: 'chat',
 		name: 'Chat',
-		// Placeholder: the demo's own line once it's in.
-		line: 'An AI chat with streamed replies',
-		icon: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />',
-		soon: true,
+		line: 'An AI chat with scripted, streamed replies',
+		icon: '<path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z" />',
 	},
 ]
+
+/**
+ * Where each live section's "Open full demo" goes on a phone, where the section is a still
+ * miniature (sections/mount.ts): the demo that shows its part best.
+ */
+export const SECTION_DEMOS: Record<string, string> = {
+	'data-views': 'data',
+	editor: 'notes',
+	shell: 'helpdesk',
+	command: 'notes',
+}
+
+/**
+ * A phone, or a narrow window on a touch screen. Its live sections are miniatures that never take a
+ * swipe (sections/mount.ts). page.css repeats this media query for the themes and the letter.
+ */
+// css-size-in-js-ok: a media query for matchMedia, the same one page.css uses.
+export const PHONE = '(max-width: 720px), (hover: none) and (pointer: coarse) and (max-width: 900px)'

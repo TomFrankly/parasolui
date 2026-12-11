@@ -8,10 +8,10 @@
  *
  *   npm run stills -w site
  *
- * It also takes the demo cards' thumbnails (public/hero/thumb-<demo>-<theme>.webp): each demo's
+ * It also takes the demo cards' thumbnails (public/hero/thumb-<demo>-<light|dark>.webp): each demo's
  * left part, switched to by its card at the desktop size and scaled down to the card's 384×240 box
- * and twice that, in every theme the Themes section offers (main.ts swaps them when the theme
- * changes). `--thumbs` retakes only those.
+ * and twice that, in Light and Dark (any other theme shows the one for its scheme, main.ts).
+ * `--thumbs` retakes only those.
  *
  * Rerun it whenever a demo or the frame's size changes, and check the sizes it prints.
  */
@@ -73,9 +73,8 @@ const settled = () =>
 
 /** Opens the site at the desktop size and saves a thumbnail of each demo, picked by its card. */
 async function thumbnails(browser, url, theme, png) {
-	// Tall enough that the whole box is in the window; Light and Dark follow the computer, the rest are picked.
+	// Tall enough that the whole box is in the window; Light and Dark follow the computer.
 	const context = await browser.newContext({ viewport: { width: 1280, height: 1200 }, deviceScaleFactor: 2, colorScheme: theme === 'dark' ? 'dark' : 'light', reducedMotion: 'reduce' })
-	if (theme !== 'light' && theme !== 'dark') await context.addInitScript((t) => localStorage.setItem('parasolui-site:theme', JSON.stringify({ choice: t })), theme)
 	const page = await context.newPage()
 	await page.goto(url)
 	await page.mouse.move(0, 0)
@@ -133,14 +132,7 @@ async function main() {
 					console.log(`${name}.webp  ${w}×${h}  ${(statSync(to).size / 1024).toFixed(1)} KB`)
 					await context.close()
 				}
-		// The themes the page's Themes section offers, as the built page lists them.
-		const offered = await browser.newPage().then(async (page) => {
-			await page.goto(server.url)
-			const ids = await page.locator('.lp-theme-list [data-theme]').evaluateAll((all) => all.map((b) => b.dataset.theme))
-			await page.close()
-			return ids
-		})
-		for (const theme of offered) await thumbnails(browser, server.url, theme, png)
+		for (const theme of THEMES) await thumbnails(browser, server.url, theme, png)
 	} finally {
 		await browser.close()
 		await server.close()

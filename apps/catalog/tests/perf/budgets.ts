@@ -199,7 +199,7 @@ export const SITE_LOAD: Record<'desktop' | 'phone', SiteLoad> = {
 	 * cards' 2x thumbnails 52 KB, the welcome letter's 2x portrait 5 KB: it sits close enough under the window that the
 	 * browser fetches it at once, though it's lazy), 727 KB of demo code.
 	 */
-	phone: { headlineMs: 450, fcpMs: 450, lcpMs: 500, liveMs: 3000, shift: 0.01, pageKB: 226, appKB: 745 },
+	phone: { headlineMs: 450, fcpMs: 450, lcpMs: 500, liveMs: 3000, shift: 0.01, pageKB: 215, appKB: 745 },
 }
 
 /**

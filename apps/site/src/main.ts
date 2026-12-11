@@ -221,29 +221,45 @@ async function upgradeThemeButton(mount: typeof import('svelte').mount) {
 }
 
 /**
- * A demo's thumbnail in a theme. They exist for every offered theme (scripts/stills.mjs). With no
- * theme yet, the HTML's own pair: Dark for a dark computer, else Light.
+ * A demo's thumbnail in a theme: there's a Light and a Dark one (scripts/stills.mjs), and a theme
+ * shows the one for its scheme. With no theme yet, the HTML's own pair: Dark for a dark computer,
+ * else Light.
  */
-function thumb(picture: HTMLElement, demo: string, shown?: string) {
+function thumb(picture: HTMLElement, demo: string, scheme?: string) {
 	const at = (t: string, x: number) => `./hero/thumb-${demo}-${t}${x > 1 ? '@2x' : ''}.webp`
 	const set = (t: string) => `${at(t, 1)} 1x, ${at(t, 2)} 2x`
-	for (const source of picture.querySelectorAll('source')) if (source.srcset !== set(shown ?? 'dark')) source.srcset = set(shown ?? 'dark')
+	for (const source of picture.querySelectorAll('source:not([data-wait])')) if ((source as HTMLSourceElement).srcset !== set(scheme ?? 'dark')) (source as HTMLSourceElement).srcset = set(scheme ?? 'dark')
 	const img = picture.querySelector('img')!
-	if (img.srcset === set(shown ?? 'light')) return
-	img.srcset = set(shown ?? 'light')
-	img.src = at(shown ?? 'light', 1)
+	if (img.srcset === set(scheme ?? 'light')) return
+	img.srcset = set(scheme ?? 'light')
+	img.src = at(scheme ?? 'light', 1)
 }
-/** Once the kit shows a theme, every card shows that theme's pictures. */
+/** Once the kit shows a theme, every card shows the pictures for its scheme. */
 function thumbsFor(shown: string) {
-	// A theme the page doesn't offer (a demo's own picker lists more) gets its scheme's pictures.
-	const offered = options.some((o) => o.dataset.theme === shown)
-	const theme = offered ? shown : document.documentElement.classList.contains('dark-mode') ? 'dark' : 'light'
+	// A theme the page doesn't offer (a demo's own picker lists more) goes by the page's dark mode.
+	const scheme = options.find((o) => o.dataset.theme === shown)?.dataset.scheme ?? (document.documentElement.classList.contains('dark-mode') ? 'dark' : 'light')
 	for (const card of cards) {
 		// A new demo's card has no thumbnails until scripts/stills.mjs takes them.
 		const picture = card.querySelector('picture')
-		if (picture) thumb(picture, card.dataset.demo!, theme)
+		if (picture) thumb(picture, card.dataset.demo!, scheme)
 	}
 }
+/*
+ * The cards a sideways row (a narrow window) starts with out of sight carry an empty picture for
+ * those widths (vite.config.ts): each gets its thumbnail as it comes within 100px of the window.
+ */
+const waiting = new IntersectionObserver(
+	(entries) => {
+		for (const entry of entries) {
+			if (!entry.isIntersecting) continue
+			waiting.unobserve(entry.target)
+			entry.target.querySelector('source[data-wait]')?.remove()
+		}
+	},
+	// css-size-in-js-ok: how near a card comes before its picture loads, an observer setting.
+	{ rootMargin: '600px 100px' },
+)
+for (const card of cards) if (card.querySelector('source[data-wait]')) waiting.observe(card)
 
 let started: Promise<void> | undefined
 function start() {
