@@ -55,15 +55,19 @@ test('the view toolbar steps down as it narrows and never clips or overlaps', as
 	await expect(page.getByTestId('panel-filter')).toHaveAccessibleName('Filter')
 	// The label is there only for the name (visually hidden), never drawn.
 	await expect(page.getByTestId('panel-filter').locator('span:not(.sr-only)', { hasText: 'Filter' })).toHaveCount(0)
-	// The smallest form still reaches everything: the layout menu, the panels, search, and undo in the ⋯ menu.
+	// The smallest form still reaches everything: the layout menu, the panels, search, the hidden rows' menu and the app's ⋯ items.
 	await host.evaluate((el) => ((el as HTMLElement).style.cssText = 'flex: none; width: 380px'))
 	await expect(page.getByTestId('toolbar')).toHaveAttribute('data-step', '4')
 	await page.getByTestId('view-settings').click()
 	await page.getByRole('menuitem', { name: /Filter/ }).click()
 	await expect(page.getByTestId('panel-filter-content')).toBeVisible()
 	await page.keyboard.press('Escape')
+	await page.getByTestId('view-settings').click()
+	await expect(page.getByRole('menuitem', { name: 'Unhide all 2 rows' })).toBeVisible()
+	await page.keyboard.press('Escape')
 	await page.getByTestId('view-more').click()
-	await expect(page.getByRole('menuitem', { name: /Undo/ })).toBeVisible()
+	await expect(page.getByRole('menuitem', { name: 'Export as CSV' })).toBeVisible()
+	await expect(page.getByRole('menuitem', { name: /Undo/ })).toHaveCount(0)
 	await page.keyboard.press('Escape')
 	await page.getByTestId('search-button').click()
 	const before = await page.getByTestId('card').count()

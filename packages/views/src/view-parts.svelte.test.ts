@@ -30,7 +30,7 @@ describe('the app’s parts of a view', () => {
 	it('draws `end` after ⋯ and New last, which calls the app', async () => {
 		const onnew = vi.fn()
 		const end = createRawSnippet(() => ({ render: () => '<button data-testid="app-upload">Upload</button>' }))
-		render(ViewHost, { ...setup(), end, onnew, newLabel: 'New link' })
+		render(ViewHost, { ...setup(), end, onnew, newLabel: 'New link', exportCSV: true })
 		const bar = screen.getByTestId('toolbar')
 		const more = screen.getByTestId('view-more')
 		const upload = screen.getByTestId('app-upload')

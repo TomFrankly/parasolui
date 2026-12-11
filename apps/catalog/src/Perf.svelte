@@ -173,7 +173,7 @@
 			{/each}
 		</div>
 	{:else}
-		<ViewHost bind:this={host} {source} {view} paneId="catalog-perf" empty={withEmpty ? nothingYet : undefined} />
+		<ViewHost bind:this={host} {source} {view} exportCSV importCSV paneId="catalog-perf" empty={withEmpty ? nothingYet : undefined} />
 	{/if}
 </div>
 

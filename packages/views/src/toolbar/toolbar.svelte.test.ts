@@ -467,7 +467,7 @@ describe('the view menu', () => {
 })
 
 describe('the compact toolbar', () => {
-	it('shows only search and Settings: no tabs, panel buttons or ⋯', async () => {
+	it('shows only search and Settings: no tabs, panel buttons, or ⋯ while the app gives it nothing', async () => {
 		const v = viewOf()
 		render(ViewHost, { source: source(), view: v, toolbar: 'compact' })
 		await tick()
@@ -489,10 +489,75 @@ describe('the compact toolbar', () => {
 		expect(await screen.findByTestId('settings-panel')).toHaveTextContent('Filter')
 	})
 
+	it('draws ⋯ after Settings when the app gives it items', async () => {
+		render(ViewHost, { source: source(), view: viewOf(), toolbar: 'compact', exportCSV: true })
+		await tick()
+		const settings = screen.getByTestId('settings-toggle')
+		const more = screen.getByTestId('view-more')
+		expect(settings.compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+	})
+
 	it('keeps the full toolbar unless asked', async () => {
 		render(ViewHost, { source: source(), view: viewOf() })
 		await tick()
 		expect(screen.getByTestId('panel-filter')).toBeInTheDocument()
-		expect(screen.getByTestId('view-more')).toBeInTheDocument()
+	})
+})
+
+describe('the toolbar’s ⋯ menu', () => {
+	const openMore = async () => {
+		await fireEvent.keyDown(screen.getByTestId('view-more'), { key: 'Enter' })
+		return screen.findByRole('menu')
+	}
+
+	it('isn’t drawn when the app puts nothing in it', async () => {
+		render(ViewHost, { source: source(), view: viewOf() })
+		await tick()
+		expect(screen.queryByTestId('view-more')).toBeNull()
+		expect(screen.queryByTestId('csv-file')).toBeNull()
+	})
+
+	it('lists only what the app turned on, then the app’s own items', async () => {
+		const run = vi.fn()
+		render(ViewHost, { source: source(), view: viewOf(), exportCSV: true, importCSV: true, moreMenu: () => [{ id: 'sync', label: 'Sync now', icon: 'lucide:refresh-cw', keys: '⌘R', run }] })
+		await tick()
+		const menu = await openMore()
+		expect(within(menu).getAllByRole('menuitem').map((i) => i.textContent?.trim())).toEqual(['Export as CSV', 'Import CSV…', 'Sync now⌘R'])
+		expect(within(menu).queryByText('Undo')).toBeNull()
+		await fireEvent.click(screen.getByTestId('view-more-sync'))
+		expect(run).toHaveBeenCalledOnce()
+	})
+
+	it('offers Import only on a source that can add rows', async () => {
+		const s = source()
+		s.can.edit = false
+		render(ViewHost, { source: s, view: viewOf(), exportCSV: true, importCSV: true })
+		await tick()
+		await openMore()
+		expect(screen.getByTestId('export-csv')).toBeInTheDocument()
+		expect(screen.queryByTestId('import-csv')).toBeNull()
+	})
+})
+
+describe('the hidden rows button', () => {
+	it('opens a menu that shows the hidden rows and stays open, or unhides them all as one undo step', async () => {
+		const v = viewOf()
+		const s = source()
+		v.hiddenRows = s.rows.slice(0, 3)
+		render(ViewHost, { source: s, view: v })
+		await tick()
+		const rows = screen.getAllByRole('row').length
+		await fireEvent.keyDown(screen.getByTestId('show-hidden'), { key: 'Enter' })
+		const show = await screen.findByTestId('show-hidden-rows')
+		expect(show).toHaveTextContent('Show the 3 hidden rows')
+		await fireEvent.click(show)
+		await tick()
+		expect(v.showHidden).toBe(true)
+		expect(screen.getByTestId('unhide-all')).toBeInTheDocument()
+		await fireEvent.click(screen.getByTestId('unhide-all'))
+		await tick()
+		expect(v.hiddenRows).toEqual([])
+		expect(screen.queryByTestId('show-hidden')).toBeNull()
+		await waitFor(() => expect(screen.getAllByRole('row').length).toBeGreaterThanOrEqual(rows))
 	})
 })

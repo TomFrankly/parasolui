@@ -39,5 +39,5 @@
 {/snippet}
 
 <div class="flex min-h-0 min-w-0 flex-1 flex-col" data-page={page.slug}>
-	<ViewHost bind:this={host} viewMin={VIEW_MIN} pageWidth={{ max: PAGE_MAX }} source={source ?? waiting} loading={!source} view={views.view} {views} address={address.address} {onmenu} {toaster} {writing} />
+	<ViewHost bind:this={host} viewMin={VIEW_MIN} pageWidth={{ max: PAGE_MAX }} source={source ?? waiting} loading={!source} view={views.view} {views} address={address.address} {onmenu} {toaster} {writing} exportCSV />
 </div>

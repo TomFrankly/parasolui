@@ -3,7 +3,8 @@
   a view's layout is in its settings; a click on the view you're in opens its menu); at the end
   Filter and Sort as icon-only buttons with their name in the kit tooltip, hidden rows, search,
   Settings (the view's settings panel, docked at its end: ViewSettings, which holds the layout,
-  Properties and Group) and the ⋯ menu (undo/redo live there). Properties and Group have no
+  Properties and Group) and the ⋯ menu, drawn only when the app put something in it (more-items.ts).
+  Properties and Group have no
   buttons of their own: asked for elsewhere (vm.panel 'fields' or 'group'), they
   open on their page in Settings. When it's narrow,
   labels go and icons stay; it never wraps to a second line. It is one Tab stop for its buttons
@@ -15,7 +16,8 @@
   `toolbar="compact"` is the bar for one fixed view in an app that lists its views elsewhere (a
   support desk's inbox, whose sidebar holds the views): no tabs, panel buttons or ⋯ menu, only
   `lead` (the view's name), search, Settings (where Properties, Filter, Sort and Group live, with
-  the rules and sorts counted on its button) and the app's `end` and New.
+  the rules and sorts counted on its button), ⋯ when it has items, and the app's `end` and New.
+  A view with hidden rows shows their count on an eye button, whose menu shows them or unhides them all.
 -->
 <script lang="ts">
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
@@ -25,7 +27,9 @@
 	import { SearchField, SidebarToggle, shellTooltip } from '@parasolui/ui/desktop'
 	import { onMount, tick, untrack, type Snippet } from 'svelte'
 	import { fitBar, refitBar, rovingToolbar } from '@parasolui/ui/toolbar'
-	import { addAdvancedFilter, addFilter, clearFilters, filterCount, type ViewKind } from '../core/view'
+	import { addAdvancedFilter, addFilter, filterCount, type ViewKind } from '../core/view'
+	import { viewport } from '@parasolui/ui/viewport'
+	import { moreGroups } from './more-items'
 	import type { Field } from '../core/model'
 	import FilterBarButton from './FilterBarButton.svelte'
 	import { ADVANCED, filterChoices, type FilterChoice } from './bar-choices'
@@ -70,7 +74,7 @@
 		onnew?: () => void
 		/** New's label, its tooltip once the bar is narrow and it is an icon. */
 		newLabel?: string
-		/** `full`: the views' tabs, the panel buttons and ⋯. `compact`: only `lead`, search and Settings (which holds the panels and counts the rules), then `end` and New. */
+		/** `full`: the views' tabs, the panel buttons and ⋯. `compact`: only `lead`, search and Settings (which holds the panels and counts the rules), then ⋯, `end` and New. */
 		toolbar?: 'full' | 'compact'
 		/** The views as tabs (rule 100); false for an app whose sidebar lists them: the current view's name only. */
 		tabs?: boolean
@@ -80,7 +84,7 @@
 	/**
 	 * The bar takes the largest form that fits its own width (rule 58, the kit's fitBar): 0 full
 	 * labels on the views' tabs (Filter and Sort are always icon-only); 1 icons only and a shorter search; 2 a shorter search still; 3 the views' tabs
-	 * become a menu (undo and redo are always in the ⋯ menu, never buttons); 4 Filter and Sort fold into one button.
+	 * become a menu; 4 Filter and Sort fold into one button.
 	 */
 	let fit = $state(0)
 	/**
@@ -100,6 +104,9 @@
 	 */
 	const counted = $derived(ruleCount + vm.view.sorts.length)
 	const hiddenRows = $derived(vm.view.hiddenRows.length)
+	const unhideAll = $derived(hiddenRows === 1 ? 'Unhide the hidden row' : `Unhide all ${hiddenRows} rows`)
+	const showHiddenLabel = $derived(hiddenRows === 1 ? 'Show the hidden row' : `Show the ${hiddenRows} hidden rows`)
+	const more = $derived(moreGroups({ more: vm.more, view: vm.view, paged: vm.paged, canImport: !!vm.source.addRow && vm.source.can.edit, canEdit: vm.source.can.edit, phone: viewport.phone }))
 
 	let file = $state<HTMLInputElement>()
 	let bar = $state<HTMLElement>()
@@ -177,15 +184,6 @@
 		a.click()
 		URL.revokeObjectURL(a.href)
 		vm.tell(`Exported ${allRows(vm.result).length} rows`, null)
-	}
-	/** The view's address, with its sorts, group, filter and search, on the clipboard. */
-	function copyLink() {
-		const link = vm.linkOf?.()
-		if (!link) return
-		void navigator.clipboard?.writeText(link).then(
-			() => vm.tell('Copied link to view', null),
-			() => vm.tell("Couldn't copy the link", null),
-		)
 	}
 	/** A CSV to import, checked by @parasolui/uploads. */
 	const CSV: UploadRule = { kinds: [{ id: 'csv', label: 'CSV files', types: ['text/plain'], extensions: ['csv', 'tsv', 'txt'], maxBytes: 50 * 1024 * 1024, accept: ['.csv', 'text/csv'] }], maxFiles: 1 }
@@ -298,6 +296,24 @@
 	}
 </script>
 
+<!-- Hidden rows: their count on an eye button whose menu shows them (a checkbox, so it stays open) or unhides them all. -->
+{#snippet hiddenMenu()}
+	<DropdownMenu.Root>
+		<DropdownMenu.Trigger>
+			{#snippet child({ props })}
+				<Button {...props} variant="ghost" size="sm" class={[quiet, vm.view.showHidden && 'text-primary hover:text-primary']} data-testid="show-hidden" aria-label="{hiddenRows} hidden rows" {@attach shellTooltip({ text: 'Hidden rows' })}>
+					<ParasolIcon name="lucide:eye-off" class="size-4" /><span class="tabular-nums">{hiddenRows}</span>
+				</Button>
+			{/snippet}
+		</DropdownMenu.Trigger>
+		<DropdownMenu.Content align="end" class="min-w-52">
+			<DropdownMenu.CheckboxItem checked={vm.view.showHidden} onCheckedChange={(v) => (vm.view.showHidden = v)} data-testid="show-hidden-rows">{showHiddenLabel}</DropdownMenu.CheckboxItem>
+			<DropdownMenu.Separator />
+			<DropdownMenu.Item onSelect={() => vm.unhide([...vm.view.hiddenRows])} data-testid="unhide-all"><ParasolIcon name="lucide:eye" />{unhideAll}</DropdownMenu.Item>
+		</DropdownMenu.Content>
+	</DropdownMenu.Root>
+{/snippet}
+
 <!-- One Tab stop for the buttons (rule 30, rovingToolbar): ← → move between them; the views' tabs and the search field keep their own stops and keys. -->
 <div class="dv-toolbar" role="toolbar" aria-label="View" bind:this={bar} {@attach measure} {@attach rovingToolbar()} data-step={step} data-fold={fold || undefined} data-bulk={bulk || undefined} data-compact={compact || undefined} data-testid="toolbar" {@attach fitBar({ get steps() { return 4 + tabsToFold }, step: () => fit, set: (n) => (fit = n) })}>
 	<!-- A hidden sidebar's button (only while it's hidden, in a DesktopShell). -->
@@ -306,11 +322,7 @@
 	{#if !compact}<ViewTabs {vm} {views} {labels} {fold} {tabs} collapsed={step >= 3} />{/if}
 	<div class="dv-end">
 	{#if compact}
-		{#if hiddenRows}
-			<Button variant="ghost" size="sm" class={[quiet, vm.view.showHidden && 'text-primary hover:text-primary']} aria-pressed={vm.view.showHidden} onclick={() => (vm.view.showHidden = !vm.view.showHidden)} data-testid="show-hidden" aria-label="{hiddenRows} hidden rows" {@attach shellTooltip({ text: vm.view.showHidden ? 'Stop showing hidden rows' : 'Show the rows hidden in this view' })}>
-				<ParasolIcon name="lucide:eye-off" class="size-4" /><span class="tabular-nums">{hiddenRows}</span>
-			</Button>
-		{/if}
+		{#if hiddenRows}{@render hiddenMenu()}{/if}
 	{:else}
 	<div class="dv-fold">
 		{#if folded}
@@ -326,7 +338,8 @@
 					<DropdownMenu.Item onSelect={() => later('sort')}><ParasolIcon name="lucide:arrow-down-up" />Sort{#if vm.view.sorts.length}<DropdownMenu.Shortcut>{vm.view.sorts.length}</DropdownMenu.Shortcut>{/if}</DropdownMenu.Item>
 					{#if hiddenRows}
 						<DropdownMenu.Separator />
-						<DropdownMenu.CheckboxItem checked={vm.view.showHidden} onCheckedChange={(v) => (vm.view.showHidden = v)}>Show the {hiddenRows} hidden rows</DropdownMenu.CheckboxItem>
+						<DropdownMenu.CheckboxItem checked={vm.view.showHidden} onCheckedChange={(v) => (vm.view.showHidden = v)}>{showHiddenLabel}</DropdownMenu.CheckboxItem>
+						<DropdownMenu.Item onSelect={() => vm.unhide([...vm.view.hiddenRows])}><ParasolIcon name="lucide:eye" />{unhideAll}</DropdownMenu.Item>
 					{/if}
 				</DropdownMenu.Content>
 			</DropdownMenu.Root>
@@ -339,11 +352,7 @@
 			<PanelButton {vm} id="filter" icon="lucide:list-filter" label="Filter" count={ruleCount} keys="F" width="w-96">{#if panels}<panels.FilterPanel {vm} {views} />{:else}<PanelWait label="Filter" />{/if}</PanelButton>
 			<PanelButton {vm} id="sort" icon="lucide:arrow-down-up" label="Sort" count={vm.view.sorts.length} width="w-80">{#if panels}<panels.SortPanel {vm} {views} />{:else}<PanelWait label="Sort" />{/if}</PanelButton>
 		{/if}
-		{#if hiddenRows}
-			<Button variant="ghost" size="sm" class={[quiet, vm.view.showHidden && 'text-primary hover:text-primary']} aria-pressed={vm.view.showHidden} onclick={() => (vm.view.showHidden = !vm.view.showHidden)} data-testid="show-hidden" aria-label="{hiddenRows} hidden rows" {@attach shellTooltip({ text: vm.view.showHidden ? 'Stop showing hidden rows' : 'Show the rows hidden in this view' })}>
-				<ParasolIcon name="lucide:eye-off" class="size-4" /><span class="tabular-nums">{hiddenRows}</span>
-			</Button>
-		{/if}
+		{#if hiddenRows}{@render hiddenMenu()}{/if}
 	</div>
 	</div>
 	{/if}
@@ -358,36 +367,25 @@
 		{:else}
 		<Button variant="ghost" size="icon-sm" class={[quietIcon, vm.settings && 'text-primary hover:text-primary']} aria-label="Settings" aria-pressed={!!vm.settings} onclick={toggleSettings} data-testid="settings-toggle" {@attach shellTooltip({ text: vm.settings ? 'Close settings' : 'Layout, properties and group' })}><ParasolIcon name="lucide:settings-2" class="size-4" /></Button>
 		{/if}
-		<!-- No undo/redo buttons in a header (keys and the ⋯ menu). -->
-		{#if !compact}
+		<!-- The app's items only (more-items.ts); with none, no button. Undo and Redo are ⌘Z and ⇧⌘Z, in the menu only on a phone. -->
+		{#if more.length}
 		<DropdownMenu.Root>
 			<DropdownMenu.Trigger>
 				{#snippet child({ props })}
 					<Button {...props} variant="ghost" size="icon-sm" class={quietIcon} aria-label="More" data-testid="view-more" {@attach shellTooltip({ text: 'More' })}><ParasolIcon name="lucide:ellipsis" class="size-4" /></Button>
 				{/snippet}
 			</DropdownMenu.Trigger>
-			<DropdownMenu.Content align="end" class="min-w-56">
-				<DropdownMenu.Item disabled={!vm.canUndo} onSelect={() => vm.undo()}><ParasolIcon name="lucide:undo-2" />Undo<DropdownMenu.Shortcut>⌘Z</DropdownMenu.Shortcut></DropdownMenu.Item>
-				<DropdownMenu.Item disabled={!vm.canRedo} onSelect={() => vm.redo()}><ParasolIcon name="lucide:redo-2" />Redo<DropdownMenu.Shortcut>⇧⌘Z</DropdownMenu.Shortcut></DropdownMenu.Item>
-					<DropdownMenu.Separator />
-				{#if vm.linkOf}
-					<DropdownMenu.Item onSelect={copyLink} data-testid="copy-link"><ParasolIcon name="lucide:link" />Copy link to view</DropdownMenu.Item>
-				{/if}
-				<!-- A paged source holds only some of its rows: a CSV of them would be a part of the view. -->
-				{#if !vm.paged}<DropdownMenu.Item onSelect={download} data-testid="export-csv"><ParasolIcon name="lucide:download" />Export as CSV</DropdownMenu.Item>{/if}
-				{#if vm.source.addRow && vm.source.can.edit}
-					<DropdownMenu.Item onSelect={() => file?.click()} data-testid="import-csv"><ParasolIcon name="lucide:upload" />Import a CSV…</DropdownMenu.Item>
-				{/if}
-				<DropdownMenu.Separator />
-				<DropdownMenu.Item disabled={!hiddenRows} onSelect={() => ((vm.view.hiddenRows = []), (vm.view.showHidden = false))}><ParasolIcon name="lucide:eye" />Unhide all rows</DropdownMenu.Item>
-				<DropdownMenu.Item
-					onSelect={() => {
-						vm.view.sorts = []
-						clearFilters(vm.view)
-						vm.view.group = null
-						vm.view.search = ''
-					}}><ParasolIcon name="lucide:rotate-ccw" />Clear sorts, filters and group</DropdownMenu.Item
-				>
+			<DropdownMenu.Content align="end" class="min-w-48">
+				{#each more as group, i (i)}
+					{#if i}<DropdownMenu.Separator />{/if}
+					{#each group as m (m.kind === 'app' ? `app-${m.item.id}` : m.kind)}
+						{#if m.kind === 'undo'}<DropdownMenu.Item disabled={!vm.canUndo} onSelect={() => vm.undo()} data-testid="view-undo"><ParasolIcon name="lucide:undo-2" />Undo</DropdownMenu.Item>
+						{:else if m.kind === 'redo'}<DropdownMenu.Item disabled={!vm.canRedo} onSelect={() => vm.redo()} data-testid="view-redo"><ParasolIcon name="lucide:redo-2" />Redo</DropdownMenu.Item>
+						{:else if m.kind === 'export-csv'}<DropdownMenu.Item onSelect={download} data-testid="export-csv"><ParasolIcon name="lucide:download" />Export as CSV</DropdownMenu.Item>
+						{:else if m.kind === 'import-csv'}<DropdownMenu.Item onSelect={() => file?.click()} data-testid="import-csv"><ParasolIcon name="lucide:upload" />Import CSV…</DropdownMenu.Item>
+						{:else}<DropdownMenu.Item disabled={m.item.disabled} onSelect={m.item.run} data-testid="view-more-{m.item.id}">{#if m.item.icon}<ParasolIcon name={m.item.icon} />{/if}<DropdownMenu.ItemText text={m.item.label} />{#if m.item.keys}<DropdownMenu.Shortcut>{m.item.keys}</DropdownMenu.Shortcut>{/if}</DropdownMenu.Item>{/if}
+					{/each}
+				{/each}
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>
 		{/if}
@@ -397,7 +395,7 @@
 			<Button variant="default" size={labels === 'hide' ? 'icon-sm' : 'sm'} class="dv-new" aria-label={labels === 'hide' ? newLabel : undefined} onclick={onnew} data-testid="view-new" {@attach shellTooltip(labels === 'hide' ? { text: newLabel } : null)}><ParasolIcon name="lucide:plus" class="size-4" />{#if labels !== 'hide'}{newLabel}{/if}</Button>
 		{/if}
 	</div>
-	<input bind:this={file} type="file" class="hidden" accept={acceptOf(CSV.kinds)} onchange={picked} tabindex="-1" aria-hidden="true" data-testid="csv-file" />
+	{#if more.some((g) => g.some((m) => m.kind === 'import-csv'))}<input bind:this={file} type="file" class="hidden" accept={acceptOf(CSV.kinds)} onchange={picked} tabindex="-1" aria-hidden="true" data-testid="csv-file" />{/if}
 </div>
 <!-- A narrow bar's search, in a row of its own under it: the pane's full width, × or Esc on an empty field closes it. -->
 {#if rowShown}
