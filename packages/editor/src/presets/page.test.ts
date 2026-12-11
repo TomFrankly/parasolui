@@ -113,6 +113,8 @@ describe('the page preset', () => {
 			// The steps plugin (undo step grouping), then prosemirror-history itself.
 			'0 history',
 			'0 history',
+			// The gap classes the block before a block gives it: decorations only.
+			'0 core:gaps',
 			// Undo and redo put the box selection back, read after the history.
 			'-1 box-select',
 			// Block-step scrolling, a fallback for any extension's own.

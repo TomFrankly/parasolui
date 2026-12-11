@@ -111,6 +111,12 @@ export const BUDGETS: Record<string, Budget> = {
 		fixture: 'part=palette',
 		max: { rects: 4, styles: 4, sizes: 24, attrReads: 200, attrWrites: 80, nodes: 200, text: 8, frames: 4, restyled: 200 },
 	},
+	'editor-enter': {
+		entry: 'part:pageeditor',
+		what: 'Enter, then Backspace, at the end of a list row in the middle of a long page: only the blocks beside the new row are restyled. A block’s gap keys on its own classes (editor-doc.css), never on a `+` rule, which restyles every later block on each insert.',
+		fixture: 'part=editor',
+		max: { restyled: 60 },
+	},
 }
 
 /**

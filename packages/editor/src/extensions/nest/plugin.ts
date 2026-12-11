@@ -8,6 +8,7 @@ import { Plugin, PluginKey, type Transaction } from 'prosemirror-state';
 import { ReplaceAroundStep } from 'prosemirror-transform';
 import { Decoration, DecorationSet } from 'prosemirror-view';
 import { decorateAll, forView, redecorate } from '../../core/decorations';
+import { drawGap } from '../../core/gaps';
 import { depthOf, nests } from '../../model/depth';
 
 /** How far each depth draws a block in, in rem: a list row's indent, so a block nested under a row lines up with its text. */
@@ -22,8 +23,9 @@ export function nestedAttrs(node: Node): { class: string; 'data-depth': string; 
 	return { class: 'pm-nested', 'data-depth': String(depth), style: `margin-left: ${depth * NEST_INDENT_REM}rem` };
 }
 
-/** Draws a block in by its depth where it's drawn without the editor's decorations (the drag ghost, a page preview). */
+/** Draws a block in by its depth, and its gap from the block drawn before it, where it's drawn without the editor's decorations (the drag ghost, a page preview). */
 export function drawDepth(node: Node, el: unknown): void {
+	if (el instanceof Element) drawGap(el);
 	const attrs = nestedAttrs(node);
 	if (!attrs || !(el instanceof HTMLElement)) return;
 	el.classList.add(attrs.class);

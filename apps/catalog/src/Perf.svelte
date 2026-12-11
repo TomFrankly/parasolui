@@ -11,6 +11,7 @@
   `part=mount&what=tag|button|checkbox|icon|badge` draws nothing until `__perf.mount(true)`, then `rows` of that kit part at
   once (a Button with a shellTooltip), and `__perf.mount(false)` takes them away: what a screenful of a part costs to mount
   and unmount (tests/perf/kit-mount.mjs).
+  `part=editor` opens the page editor on a page of `rows` blocks of every kind (benchDoc), loaded only for it.
   `__perf.addRow()` is the app's own New (ViewHost's `addRow`), for the new row's reveal in every layout
   (tests/layouts.spec.ts).
 -->
@@ -110,6 +111,12 @@
 	]
 	$effect(() => (part === 'kit' ? installFocusGlide(document) : undefined))
 
+	// part=editor: the page editor and its long page, imported here only, so the other fixtures don't load it.
+	const editorFixture = async () => {
+		const [{ default: PageEditor }, { benchDoc }] = await Promise.all([import('@parasolui/editor/page-editor'), import('@parasolui/editor/bench')])
+		return { PageEditor, doc: benchDoc(n) }
+	}
+
 	// part=palette: every row is something the palette finds.
 	let paletteOpen = $state(part === 'palette')
 	const registry = new ActionRegistry()
@@ -164,6 +171,10 @@
 				{/each}
 			{/if}
 		</div>
+	{:else if part === 'editor'}
+		{#await editorFixture() then { PageEditor, doc }}
+			<div class="editor"><PageEditor {doc} label="Long page" onchange={() => {}} /></div>
+		{/await}
 	{:else if part === 'palette'}
 		<CommandPalette bind:open={paletteOpen} actions={registry} items={paletteItems} placeholder="Search mons" />
 	{:else if part === 'two'}
@@ -186,6 +197,10 @@
 	.kit {
 		display: flex;
 		flex-direction: column;
+	}
+	.editor {
+		height: 100%;
+		overflow: auto;
 	}
 	.mount {
 		display: flex;
