@@ -5,6 +5,7 @@
  */
 import { DEMOS } from './demos/registry'
 import './page/audience'
+import './page/menu'
 
 const hero = document.getElementById('hero')!
 const frame = () => new Promise((done) => requestAnimationFrame(done))

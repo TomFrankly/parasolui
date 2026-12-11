@@ -9,8 +9,9 @@
 type Who = 'human' | 'agent'
 
 const root = document.documentElement
-const group = document.querySelector<HTMLElement>('.lp-for')
-const radios = group ? [...group.querySelectorAll<HTMLButtonElement>('[role=radio]')] : []
+/** The header's switch, and the phone menu's copy of it: both show and change the same choice. */
+const groups = [...document.querySelectorAll<HTMLElement>('.lp-for')]
+const radios = groups.flatMap((g) => [...g.querySelectorAll<HTMLButtonElement>('[role=radio]')])
 const still = matchMedia('(prefers-reduced-motion: reduce)')
 
 const current = (): Who => (root.dataset.for === 'agent' ? 'agent' : 'human')
@@ -53,18 +54,20 @@ for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-show-agen
 		choose('agent', true)
 	})
 }
-if (group) {
+if (groups.length) {
 	mark(current())
 	for (const radio of radios) radio.addEventListener('click', () => choose(radio.dataset.who as Who))
-	group.addEventListener('keydown', (event) => {
-		const at = radios.indexOf(document.activeElement as HTMLButtonElement)
-		const to = { ArrowLeft: at - 1, ArrowUp: at - 1, ArrowRight: at + 1, ArrowDown: at + 1, Home: 0, End: radios.length - 1 }[event.key]
-		if (at < 0 || to === undefined) return
-		event.preventDefault()
-		const radio = radios[(to + radios.length) % radios.length]
-		radio.focus()
-		choose(radio.dataset.who as Who)
-	})
+	for (const group of groups)
+		group.addEventListener('keydown', (event) => {
+			const own = [...group.querySelectorAll<HTMLButtonElement>('[role=radio]')]
+			const at = own.indexOf(document.activeElement as HTMLButtonElement)
+			const to = { ArrowLeft: at - 1, ArrowUp: at - 1, ArrowRight: at + 1, ArrowDown: at + 1, Home: 0, End: own.length - 1 }[event.key]
+			if (at < 0 || to === undefined) return
+			event.preventDefault()
+			const radio = own[(to + own.length) % own.length]
+			radio.focus()
+			choose(radio.dataset.who as Who)
+		})
 	root.addEventListener('animationend', (event) => {
 		if ((event.target as Element).matches?.('main')) root.removeAttribute('data-for-fade')
 	})

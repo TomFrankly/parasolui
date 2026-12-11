@@ -141,6 +141,8 @@ const benchDatasets = (): Plugin => {
 export default defineConfig({
 	base: './',
 	// markup(): the dev server's source search and source tags for markup mode (DevMenu.svelte); a build carries none of it.
+	// Two pages and nothing else: an unknown path is a 404 rather than the home page again, so a relative link can't nest (/demo/demo/…).
+	appType: 'mpa',
 	plugins: [svelte(), tailwindcss(), parasol(), markup({ paths: ['apps/site'] }), siteLinks(), lab(), benchDatasets()],
 	server: { port: Number(process.env.PORT) || 5880, strictPort: true, proxy: devApps },
 	build: { target: 'esnext', modulePreload: { polyfill: false }, rollupOptions: { input: ['index.html', 'demos.html'].map((page) => fileURLToPath(new URL(page, import.meta.url))) } },

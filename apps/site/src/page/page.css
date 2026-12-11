@@ -67,6 +67,8 @@
 
 html {
 	line-height: 1.5;
+	/* A link to a section stops below the sticky header. */
+	scroll-padding-top: 49px;
 	-webkit-text-size-adjust: 100%;
 }
 body {
@@ -2623,20 +2625,6 @@ html[data-lp-expanded='gutter'] {
 }
 
 /* Phones: the header keeps Demo, Docs and the Human / Agent switch, and the mark goes without its name (still read out). */
-@media (max-width: 459px) {
-	/* A little closer together, so the finger-sized icons fit beside the switch with no sideways scroll. */
-	.lp-nav {
-		gap: 8px;
-	}
-	.lp-nav .lp-mark-name {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
-	}
-}
 
 
 /*
@@ -2687,12 +2675,124 @@ html[data-lp-expanded='gutter'] {
 	}
 }
 
-/* The narrowest phones (320 to 379px): the header drops Demo, which is the window just below it, so the rest fits on one line. */
-@media (max-width: 379px) {
-	.lp-nav .lp-nav-demo {
+/*
+ * A phone's header: the mark, the theme button and Menu. Demo, Docs, GitHub and the Human / Agent
+ * switch move into the menu (page/menu.ts), the way most sites do it on a phone.
+ */
+.lp-menu-btn {
+	display: none;
+	padding: 0;
+	border: 0;
+	background: none;
+	font: inherit;
+	cursor: pointer;
+}
+@media (max-width: 720px) {
+	.lp-nav :is(.lp-navlink, .lp-for, .lp-gh) {
 		display: none;
 	}
-	.lp-nav .lp-for-opt {
-		padding: 0 6px;
+	.lp-nav .lp-menu-btn {
+		display: flex;
+		margin-right: -12px;
 	}
+}
+
+/* The menu: the whole screen, its top row the header's own, the links scrolling, the switch pinned below. */
+.lp-menu {
+	position: fixed;
+	inset: 0;
+	width: 100%;
+	max-width: none;
+	height: 100dvh;
+	max-height: none;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: var(--lp-bg);
+	color: var(--lp-ink);
+	overscroll-behavior: contain;
+}
+.lp-menu[open] {
+	display: flex;
+	flex-direction: column;
+}
+.lp-menu::backdrop {
+	background: var(--lp-bg);
+}
+.lp-menu-top {
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	height: 49px;
+	padding: 0 var(--lp-gut);
+	border-bottom: 1px solid var(--lp-line);
+}
+.lp-menu-close {
+	padding: 0;
+	border: 0;
+	background: none;
+	cursor: pointer;
+	margin-right: -12px;
+}
+.lp-menu-close svg,
+.lp-menu-btn svg {
+	width: 22px;
+	height: 22px;
+}
+.lp-menu-nav {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding: 8px var(--lp-gut) 24px;
+}
+.lp-menu-nav a {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	min-height: 56px;
+	border-bottom: 1px solid var(--lp-line);
+	font-size: 19px;
+	font-weight: 600;
+	line-height: 24px;
+	color: var(--lp-ink) !important;
+}
+.lp-menu-nav a:last-child {
+	border-bottom: 0;
+}
+.lp-menu-nav .lp-i {
+	width: 20px;
+	height: 20px;
+	fill: none;
+	stroke: var(--lp-soft);
+	stroke-width: 1.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.lp-menu-h {
+	margin: 28px 0 4px;
+	font-size: 13px;
+	line-height: 18px;
+	color: var(--lp-soft);
+}
+/* A section link is a lighter row: the page's own places, under the site's. */
+.lp-menu-h ~ a {
+	min-height: 48px;
+	font-size: 17px;
+	font-weight: 400;
+}
+/* bar-ok: the full-screen menu's foot sits beside no pane; its padding takes the phone's home-bar inset. */
+.lp-menu-foot {
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 12px var(--lp-gut) calc(12px + env(safe-area-inset-bottom, 0px));
+	border-top: 1px solid var(--lp-line);
+	font-size: 15px;
+	color: var(--lp-soft);
+}
+.lp-menu-foot .lp-for-opt {
+	min-height: 40px;
 }
