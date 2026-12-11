@@ -149,6 +149,17 @@ const RUN: Record<string, (page: Page) => Promise<() => Promise<unknown>>> = {
 			await page.mouse.up()
 		}
 	},
+	'editor-enter': async (page) => {
+		const rows = page.locator('.pm-doc > .flat-list-item')
+		await expect(rows.first()).toBeVisible({ timeout: 15_000 })
+		await rows.nth(Math.floor((await rows.count()) / 2)).click()
+		await page.keyboard.press('End')
+		return async () => {
+			await page.keyboard.press('Enter')
+			await settle(page)
+			await page.keyboard.press('Backspace')
+		}
+	},
 	'palette-typing': async (page) => {
 		await expect(page.getByRole('combobox')).toBeFocused()
 		return async () => {

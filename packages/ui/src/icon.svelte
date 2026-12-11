@@ -79,13 +79,13 @@
   per icon. Anything else (an icon still to fetch, width, style, data-*) goes to Iconify.
 -->
 {#if fast}
-  <svg xmlns="http://www.w3.org/2000/svg" aria-hidden={label ? undefined : 'true'} aria-label={label} role="img" class={`${klass} ${fast.classes}`.trim()} width={fast.width} height={fast.height} viewBox={fast.viewBox}>{@html fast.body}</svg>
+	<svg xmlns="http://www.w3.org/2000/svg" aria-hidden={label ? undefined : 'true'} aria-label={label} role="img" class={`${klass} ${fast.classes}`.trim()} width={fast.width} height={fast.height} viewBox={fast.viewBox}>{@html fast.body}</svg>
 {:else}
-  <Icon icon={name} class={klass} aria-hidden={label ? false : 'true'} aria-label={label} {...rest} />
+	<Icon icon={name} class={klass} aria-hidden={label ? false : 'true'} aria-label={label} {...rest} />
 {/if}
 
 <style>
-  :global(.parasol-brand-icon) {
-    scale: 0.85;
-  }
+	:global(.parasol-brand-icon) {
+		scale: 0.85;
+	}
 </style>

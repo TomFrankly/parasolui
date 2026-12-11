@@ -1,5 +1,5 @@
 <!-- TimeField: times and durations in seconds. Drag anywhere on one to scrub it, or click to type. -->
-<script module>
+<script module lang="ts">
 	export const also = ['part:formatseconds']
 </script>
 

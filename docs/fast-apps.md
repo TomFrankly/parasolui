@@ -17,9 +17,9 @@ The pieces:
 - `@parasolui/views/core`: the request and answer (`QueryRequest`, `QueryAnswer`,
   `RecordRequest`, `WriteRequest`, `BodyWrite`), and `answerFromSource`, the same answers from a
   MemorySource (the reference the SQL is tested against).
-- `QuerySource` (`@parasolui/views`, `sources/query.svelte.ts`): a DataSource that asks for windows as
+- `QuerySource` (`@parasolui/views`, `packages/views/src/sources/query.svelte.ts`): a DataSource that asks for windows as
   the view scrolls, with the caching below.
-- The benchmark's `server/api.ts` (one HTTP endpoint per verb, mounted in Vite and in
+- The benchmark's `server/api.ts` (one HTTP endpoint per verb, mounted in Vite and in <!-- ref-ok: the benchmark app's code, not in this repo -->
   `scripts/serve.mjs`) and `scripts/build-sqlite.mjs`.
 
 ## 1. Keep small databases whole, query big ones
@@ -160,7 +160,7 @@ to 450 ms, then 55 to 220 ms) are counted apart, as on any first load.
 
 ## 2. One SQLite file, laid out for the views
 
-`scripts/build-sqlite.mjs` makes it in about 20 s: 486.6 MB with 79 indexes and 4,869 page bodies
+The benchmark's `scripts/build-sqlite.mjs` makes it in about 20 s: 486.6 MB with 79 indexes and 4,869 page bodies <!-- ref-ok: the benchmark app's code -->
 (51.9 MB).
 
 - **Typed columns** (`c_<field>`) as the values are, so a window reads them straight out.
@@ -182,7 +182,7 @@ to 450 ms, then 55 to 220 ms) are counted apart, as on any first load.
   every row (64 ms on Learnsets), without it 8.8 ms. Text holding `%` or `_`, and shorter text, go
   through `instr` instead (28.9 ms for two letters on Learnsets).
 - **Indexes chosen from saved views**: each saved view's sorts, groups and filters, plus every
-  sortable field both ways on tables of 10,000 rows or more. In dev, `server/api.ts` logs the plan
+  sortable field both ways on tables of 10,000 rows or more. In dev, the benchmark's `server/api.ts` logs the plan <!-- ref-ok: the benchmark app's code -->
   of any query over 50 ms that scans a table or sorts without an index (`explainQuery`,
   `planWants`).
 - **Counts, group counts and summaries by query**: Learnsets' group by choice in 13.6 ms, by
@@ -208,7 +208,7 @@ for the windows it lacks, neighbours merged into one request, with `count: false
   (`AbortController`). The server also skips a request whose caller has gone, and a request a newer
   one on the same lane has overtaken (`x-lane`, `x-seq`: one lane per page and table), before it
   runs: SQLite here is synchronous, so a dropped request costs nothing.
-- **Prepared statements, kept.** One per SQL text (`server/conn.ts`): a view's queries repeat
+- **Prepared statements, kept.** One per SQL text (the benchmark's `server/conn.ts`): a view's queries repeat <!-- ref-ok: the benchmark app's code -->
   with new values. A session of every Learnsets operation used 16 statements.
 - **Report the database's time apart from the trip.** `Server-Timing: db;dur=…, app;dur=…` and
   `ms` in the answer; QuerySource's `onTiming` hands both to the app.
@@ -353,12 +353,12 @@ A delta for one cell is 138 bytes on the wire (frame included); a page save's hi
 a Learnsets row is slow because `core/sql`'s `rankFor` reads every distinct rank of each sorted
 column to place the new value; a cell edit pays the same for its one column, cheap on `level`.
 
-**On a Durable Object** (`worker/`, run locally in `wrangler dev` and workerd's
-test pool; `worker/DEPLOY.md` has the deploy, the costs and the limits). The `Workspace` runs
+**On a Durable Object** (the benchmark's `worker/`, run locally in `wrangler dev` and workerd's
+test pool; `worker/DEPLOY.md` has the deploy, the costs and the limits). The `Workspace` runs <!-- ref-ok: the benchmark app's code -->
 unchanged over a 90-line `SqlConn` on `ctx.storage.sql`, with `transactionSync` as its
 transaction. What the port taught:
 
-- **Check the platform by test, not by docs.** One probe file (`test/platform.workers.ts`) settled
+- **Check the platform by test, not by docs.** One probe file (`test/platform.workers.ts`) settled <!-- ref-ok: the benchmark app's code -->
   every question in an afternoon. AUTOINCREMENT, ANALYZE and FTS5 trigram work. BEGIN, SAVEPOINT
   and the tuning PRAGMAs are refused. The 100-parameter limit is exact.
 - **One surprise forced a change:** a LIKE pattern over 50 bytes is refused, even when the FTS
@@ -402,7 +402,7 @@ read), the same as Node. Deployed, each request adds the network's round trip.
 `?sync=0` keeps the old request-per-write path for the bench.
 
 - **The engine** (`engine.ts`, no Svelte, tested with a simulated server and clock in
-  `testing/sim.ts`). One socket at `/api/live`: hello with the cursor, then catch-up pages or a
+  `testing/sim.ts`). One socket at `/api/live`: hello with the cursor, then catch-up pages or a <!-- ref-ok: the benchmark app's code -->
   reset, then deltas. It reconnects with exponential backoff and full jitter, pings after 25 s of
   quiet and drops a socket silent for 10 s more. It keeps **one mutation in flight**, because the
   server remembers only each client's last mutation id and result: a repeat after a lost answer is
@@ -442,7 +442,7 @@ read), the same as Node. Deployed, each request adds the network's round trip.
   or 2 s after a result whose `seq` the cursor hasn't reached. Renaming a Species row takes about half
   a second on the server (every row pointing at it is rewritten), and its echo waits for it.
 
-**Measured, two browsers** (`tests/sync.spec.ts`, real Chrome, M4 laptop,
+**Measured, two browsers** (the benchmark's `tests/sync.spec.ts`, real Chrome, M4 laptop, <!-- ref-ok: the benchmark app's code -->
 2026-12-07; medians, p95 in brackets). Node is the Vite dev server on a copy of the 476 MB
 database; the Worker is `wrangler dev` with the imported workspace and the built app.
 
@@ -478,7 +478,7 @@ sent the two once and stood at the head.
 
 **What the kit already has.**
 
-- `syncWrites` and `SyncTracker` (`sources/sync.svelte.ts`, `@parasolui/ui/sync`): per-cell
+- `syncWrites` and `SyncTracker` (`packages/views/src/sources/sync.svelte.ts`, `@parasolui/ui/sync`): per-cell
   pending, failed and saved marks, Retry and Revert in a toast, saves held while offline.
   The benchmark app feeds them from its engine, for MemorySources and QuerySources alike.
 - `PagedSource` and `QuerySource`: windows by query, stand-ins, a true count and scrollbar; with
@@ -489,7 +489,7 @@ sent the two once and stood at the head.
 **What the kit lacks for it.**
 
 - The engine itself: the benchmark's `src/lib/sync/` (engine, overlay, IndexedDB storage, client id)
-  is written against `server/sync/protocol.ts` and knows nothing of the benchmark app beyond its mutation
+  is written against `server/sync/protocol.ts` and knows nothing of the benchmark app beyond its mutation <!-- ref-ok: the benchmark app's code -->
   names. Moving it and the envelope (client id, mutation id, result, change, delta) into
   `core/remote-query` is the step for a second app.
 - A whole table under sync is a MemorySource subclass in the app (`SyncedWholeSource`) that turns
@@ -525,7 +525,7 @@ two adapters change.
 - **Server** (built): `node:sqlite` beside the app, over HTTP. One file serves every user and
   every device; nothing to download first. A round trip on localhost added 1–3 ms to the database's
   time; over a network it adds the network's.
-- **Desktop** (Electron or Tauri): the same `server/api.ts` in the main process, with
+- **Desktop** (Electron or Tauri): the same `server/api.ts` in the main process, with <!-- ref-ok: the benchmark app's code -->
   `QueryTransport` posting over IPC instead of `fetch`. Same speed as the server, no network, and
   the file is the user's own. About 50 lines: an IPC handler that calls `answerQuery` and friends.
 - **WASM in a worker** (not built): the official `@sqlite.org/sqlite-wasm` build, with the OPFS
@@ -670,7 +670,7 @@ Two findings about where the line between whole and queried goes:
 
 The benchmark's Media database (122 clips cut from a public-domain 1936 short, served with Range
 requests) and Species pages holding 1, 10 or 50 clips, pictures, YouTube video pages or a mix
-(`src/lib/media.ts`; `?embeds=youtube` loads the real players, a local stand-in page otherwise).
+(`src/lib/media.ts`; `?embeds=youtube` loads the real players, a local stand-in page otherwise). <!-- ref-ok: the benchmark app's code -->
 `bench.mjs --only '^media/'`, 3 runs, medians, CPU 4x (1x in brackets where it differs). "Before" is
 the kit as it was: a `<video preload="metadata">` per clip and a lazy `<iframe>` per video page.
 `?media=before` turns the benchmark's playback settings and embed cards off, to compare by hand.
@@ -729,7 +729,7 @@ What an app does, and what the kit now does:
 | Keeps clips in a picture property as `{ src, type: 'video/mp4', thumb, poster, duration }` | Shows the still and the length in cells and cards, plays it in the lightbox |
 | Serves media with Range requests, the right type and a long cache | Fetches no clip before it's played |
 
-Left for the app: the benchmark's Worker (`worker/src/files.ts`) has no `mp4` type and marks only
+Left for the app: the benchmark's Worker (`worker/src/files.ts`) has no `mp4` type and marks only <!-- ref-ok: the benchmark app's code -->
 `sprites/` immutable, so clips served from R2 would go out as `application/octet-stream` without a
 long cache; and the upload leaves out the 104 MB film (a Worker body is capped at 100 MB). The bench
 reads every Chrome process's CPU, which jumps to 40–80 ms/s in about one window in five whatever the
