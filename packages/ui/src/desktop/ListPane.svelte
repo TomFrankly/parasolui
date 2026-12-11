@@ -2,7 +2,7 @@
   The middle column of an inbox-style app: a listbox of rich rows (draw each with ListRow), one
   selected (a tint, design rule 6). Use it for rows that are *things* you open (messages,
   contacts, files, records); a table of values you compare by column is DataTable. A list longer
-  than 120 rows renders only the rows in view (@parasolui/ui/virtual), so thousands stay fast (rule 39).
+  than 120 rows renders only the rows in view (@parasolui/ui/list), so thousands stay fast (rule 39).
   Every row is the same height: `rowHeight` is a CSS length, measured once.
 
   Keyboard (rules 20, 25, 26): ↑ ↓ PageUp PageDown Home End move the selection and keep the next
