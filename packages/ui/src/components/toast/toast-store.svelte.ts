@@ -99,6 +99,8 @@ export class Toaster {
 	paused = $state(false)
 
 	#timers = new Map<string, ToastTimer>()
+	/** Pending removals of toasts playing their exit, by id. */
+	#exits = new Map<string, unknown>()
 	#pauses = new Set<string>()
 	#clock: ToastClock
 	#limit: number
@@ -122,6 +124,8 @@ export class Toaster {
 			return existing.id
 		}
 		const id = input.id ?? `toast-${++nextId}`
+		// Ids stay unique in the list: a copy still playing its exit leaves now.
+		if (this.#exits.has(id)) this.remove(id)
 		const status = input.status ?? 'info'
 		const item: ToastItem = { ...input, id, status, duration: durationOf(input, status), leaving: false, version: 0 }
 		this.toasts = [item, ...this.toasts]
@@ -173,12 +177,14 @@ export class Toaster {
 		this.#timers.get(id)?.stop()
 		this.#timers.delete(id)
 		item.onDismiss?.()
-		this.#clock.setTimeout(() => this.remove(id), this.#exitMs)
+		this.#exits.set(id, this.#clock.setTimeout(() => this.remove(id), this.#exitMs))
 	}
 
 	remove(id: string) {
 		this.#timers.get(id)?.stop()
 		this.#timers.delete(id)
+		if (this.#exits.has(id)) this.#clock.clearTimeout(this.#exits.get(id))
+		this.#exits.delete(id)
 		this.toasts = this.toasts.filter((t) => t.id !== id)
 	}
 

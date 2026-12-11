@@ -262,6 +262,23 @@ describe('Toaster store', () => {
 })
 
 describe('<Toaster>', () => {
+	it('an id whose toast is still leaving shows a new toast that stays', () => {
+		const t = createToaster({ clock })
+		const { container } = render(Toaster, { toaster: t })
+		t.show({ id: 'save', title: 'Saved', status: 'success' })
+		flushSync()
+		t.dismiss('save')
+		t.show({ id: 'save', title: 'Saved again', status: 'success' })
+		flushSync()
+		expect(t.toasts.map((x) => [x.id, x.leaving])).toEqual([['save', false]])
+		vi.advanceTimersByTime(EXIT_MS)
+		flushSync()
+		expect(t.active.map((x) => x.title)).toEqual(['Saved again'])
+		expect(container.querySelectorAll('[data-toast-close]')).toHaveLength(1)
+		vi.advanceTimersByTime(DEFAULT_DURATION.success)
+		expect(t.active).toHaveLength(0)
+	})
+
 	it('announces politely, errors assertively, and pauses on hover and focus', async () => {
 		const t = createToaster({ clock })
 		const { container } = render(Toaster, { toaster: t })
