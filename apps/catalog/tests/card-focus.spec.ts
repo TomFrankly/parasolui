@@ -1,10 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { STARTER } from './views-helpers'
 
-// The card the keys are on looks the same with its page open in the side peek and closed, in a
-// Gallery and a Board (the same Card): the selected ring and tint. And that ring is as thick on all
-// four sides at any width, 1x and 2x: a card's box lands on fractions of a pixel in a grid or a
-// column that doesn't divide evenly.
+// A card's box lands on fractions of a pixel in a grid that doesn't divide evenly, so its ring is measured at several widths.
 
 const card = (page: Page, row: string) => page.locator(`[data-testid="card"][data-row-id="${row}"]`)
 

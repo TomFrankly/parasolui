@@ -70,10 +70,7 @@ describe('the open row in a List', () => {
 	})
 })
 
-// Gallery and Board cards (the same Card) don't follow the rows' rule: a card is drawn the same
-// with its page open beside it or closed. The card the keys are on, open or not, has the selected
-// ring and tint (RecordCard's data-selected), and so does an open card nothing else is selected
-// with (a click opens a card without selecting it).
+// Unlike rows, a card has one look with its page open or closed: the selected ring and tint.
 describe('the open card in a Gallery and a Board', () => {
 	for (const [kind, key] of [['gallery', 'ArrowRight'], ['board', 'ArrowDown']] as const) {
 		it(`a ${kind} card stepped to with the arrows is selected and drawn so`, async () => {
