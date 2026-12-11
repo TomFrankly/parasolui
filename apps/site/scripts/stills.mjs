@@ -136,7 +136,7 @@ async function main() {
 		// The themes the page's Themes section offers, as the built page lists them.
 		const offered = await browser.newPage().then(async (page) => {
 			await page.goto(server.url)
-			const ids = await page.locator('.lp-swatch[data-theme]').evaluateAll((all) => all.map((b) => b.dataset.theme))
+			const ids = await page.locator('.lp-theme-list [data-theme]').evaluateAll((all) => all.map((b) => b.dataset.theme))
 			await page.close()
 			return ids
 		})

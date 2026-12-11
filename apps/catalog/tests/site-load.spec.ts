@@ -10,7 +10,7 @@
  * page to the end: each live section's code is asked for only once its box nears the window, every
  * one mounts without moving the page, and the whole page's weight stays within budget; then the
  * header's Theme button loads the kit's theme picker on its first click and opens it without a shift,
- * and the window's tabs and the cards under it pick the same demo.
+ * the window's tabs and the cards under it pick the same demo, and the Themes list picks with the keys.
  * Budgets: SITE_LOAD and SITE_SCROLL in perf/budgets.ts. SITE_LOAD_RUNS sets the measured runs (median; default 3).
  */
 import { expect, test, type Browser } from '@playwright/test'
@@ -212,6 +212,19 @@ test.describe('the landing page’s first load', () => {
 				await expect(page.locator('.lp-demo[data-demo="notes"]'), 'its card follows').toHaveAttribute('aria-pressed', 'true')
 				await page.locator('.lp-demo[data-demo="data"]').click()
 				await expect(page.locator('.lp-tab[data-demo="data"]'), 'a card picks its tab').toHaveAttribute('aria-selected', 'true')
+				// The Themes section's list is one tab stop listing every theme; moving in it picks, and the page follows.
+				const list = page.locator('.lp-theme-list')
+				const options = list.locator('[role="option"]')
+				expect(await options.count(), 'the list has every theme').toBeGreaterThanOrEqual(35)
+				await list.locator('[aria-selected="true"]').focus()
+				await page.keyboard.press('End')
+				const last = options.last()
+				await expect(last, 'End picked the last theme').toHaveAttribute('aria-selected', 'true')
+				await expect(last).toBeFocused()
+				await expect(page.locator('html'), 'the page took that theme').toHaveClass(new RegExp(`\\bparasol-${await last.getAttribute('data-theme')}\\b`))
+				await page.keyboard.press('Home')
+				await expect(options.first(), 'Home picked the first').toHaveAttribute('aria-selected', 'true')
+				expect(await list.locator('[tabindex="0"]').count(), 'one tab stop').toBe(1)
 				const after = await page.evaluate(() => (window as any).__load.shift)
 				rows.push(['theme picker (first click)', kb(picker.bytes), `${picker.files} files, ${kb(picker.raw)} unpacked`])
 				report(`Landing page's Theme button, ${size}`, ['Part', 'JS and CSS it adds (brotli)', 'Detail'], [rows.at(-1)!])

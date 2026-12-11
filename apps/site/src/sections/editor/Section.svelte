@@ -3,19 +3,20 @@
   centered column that scrolls inside the box, opening on a short sample page. Nothing is saved;
   a reload starts over.
 
-  Two of the kit's writing modes sit in a small row over the title, for this box only:
+  The section draws the editor's frame (border, background, clipping) and, under it, a centered
+  row with two of the kit's writing modes, off the page so they stay in reach. For this box only:
   - Paper Mode: the column becomes a sheet of paper on a desk, the kit's painting (the
     `[data-parasol-paper]` / `[data-parasol-paper-sheet]` contract and PaperDesk, as PageShell draws
     it). The paper parts and the painting load the first time it's turned on.
   - Hemingway Mode: PageEditor's own, with Backspace and Delete off (write now, edit later).
 
-  It sits in an embedded DesktopShell (no sidebar, the page's background), as the Database demo
-  does: the shell draws the tooltips, and its menus open in the shell's own layer.
+  Both sit in one embedded DesktopShell (no sidebar, no background of its own), as the Database
+  demo does: the shell draws the tooltips, and its menus open in the shell's own layer.
 -->
 <script lang="ts">
 	import type { Component } from 'svelte'
 	import PageEditor from '@parasolui/editor/page-editor'
-	import { HEMINGWAY_DEFAULTS } from '@parasolui/editor'
+	import { HEMINGWAY_DEFAULTS, HEMINGWAY_PAGE_ATTR } from '@parasolui/editor'
 	import { TitleFlow, setTitleFlow } from '@parasolui/editor/title-flow'
 	import { DesktopShell, shellTooltip } from '@parasolui/ui/desktop'
 	import { Checkbox } from '@parasolui/ui/checkbox'
@@ -42,6 +43,7 @@
 
 	// Hemingway Mode as the kit has it, with deleting off: the point of it on a page you're trying out.
 	const HEMINGWAY = { ...HEMINGWAY_DEFAULTS, backspace: false }
+	// The scroll holds the title and the page: Hemingway Mode's room above the text goes on it, above the title (as PageShell's).
 	let hemingway = $state(false)
 
 	// workaround: the kit exports no constant for a built-in background's id.
@@ -59,50 +61,75 @@
 	/** The sheet shows once the desk under it is there, so the paper never sits on the page's background. */
 	const paperOn = $derived(paper && !!desk)
 
-	const uid = $props.id()
 </script>
 
 <!-- Keys typed here, in the page or its menus, are the section's own: the page around it never sees them. -->
 <div class="ed-box" onkeydown={keep} onkeyup={keep} role="presentation">
+	<!-- One shell round the frame and the row: it draws both's tooltips, and its menus stay in it. -->
 	<DesktopShell fill="parent" embedded style="background: none">
-		<div class="ed-page" class:paper={paperOn}>
-			{#if paperOn && desk}
-				<div class="ed-desk"><desk.Desk image={desk.image} /></div>
-			{/if}
-			<div class="ed-section text-foreground" class:bg-background={!paperOn} data-parasol-paper={paperOn ? '' : undefined} data-testid="editor-section">
-				<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-				<div class="ed-column" data-box-select-area data-parasol-paper-sheet={paperOn ? '' : undefined} data-parasol-paper-tone={paperOn ? 'white' : undefined} onclick={clickBelow}>
-					<div class="ed-modes">
-						<div class="ed-mode" {@attach shellTooltip('Write on a sheet of paper over a painting')}>
-							<Checkbox id="{uid}-paper" checked={paper} onCheckedChange={(on) => void setPaper(on)} data-testid="editor-mode-paper" />
-							<Label for="{uid}-paper">Paper Mode</Label>
-						</div>
-						<div class="ed-mode" {@attach shellTooltip('No deleting: write now, edit later')}>
-							<Checkbox id="{uid}-hemingway" bind:checked={hemingway} data-testid="editor-mode-hemingway" />
-							<Label for="{uid}-hemingway">Hemingway Mode</Label>
+		<div class="ed-stack">
+			<!-- The frame: the editor's box on the page (its border, background and clipping are the section's). -->
+			<div class="ed-frame">
+				<div class="ed-page" class:paper={paperOn}>
+					{#if paperOn && desk}
+						<div class="ed-desk"><desk.Desk image={desk.image} /></div>
+					{/if}
+					<div class="ed-section text-foreground" {...{ [HEMINGWAY_PAGE_ATTR]: '' }} class:bg-background={!paperOn} data-parasol-paper={paperOn ? '' : undefined} data-testid="editor-section">
+						<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+						<div class="ed-column" data-box-select-area data-parasol-paper-sheet={paperOn ? '' : undefined} data-parasol-paper-tone={paperOn ? 'white' : undefined} onclick={clickBelow}>
+							<textarea
+								bind:this={titleEl}
+								bind:value={title}
+								class="ed-title font-semibold"
+								rows="1"
+								placeholder="Untitled"
+								aria-label="Title"
+								onkeydown={(e) => flow.keydown(e)}
+								onpaste={(e) => flow.paste(e)}
+							></textarea>
+							<PageEditor bind:this={editor} initialDoc={SAMPLE} label="Sample page" hemingway={hemingway ? HEMINGWAY : null} onchange={() => {}} />
 						</div>
 					</div>
-					<textarea
-						bind:this={titleEl}
-						bind:value={title}
-						class="ed-title font-semibold"
-						rows="1"
-						placeholder="Untitled"
-						aria-label="Title"
-						onkeydown={(e) => flow.keydown(e)}
-						onpaste={(e) => flow.paste(e)}
-					></textarea>
-					<PageEditor bind:this={editor} initialDoc={SAMPLE} label="Sample page" hemingway={hemingway ? HEMINGWAY : null} onchange={() => {}} />
 				</div>
+			</div>
+			<!-- The writing modes, under the frame: off the page, so they stay in reach whatever the page does. -->
+			<div class="ed-modes">
+				<Label class="ed-mode" {@attach shellTooltip('Write on a sheet of paper over a painting')}>
+					<Checkbox checked={paper} onCheckedChange={(on) => void setPaper(on)} data-testid="editor-mode-paper" />
+					Paper Mode
+				</Label>
+				<Label class="ed-mode" {@attach shellTooltip('No deleting: write now, edit later')}>
+					<Checkbox bind:checked={hemingway} data-testid="editor-mode-hemingway" />
+					Hemingway Mode
+				</Label>
 			</div>
 		</div>
 	</DesktopShell>
 </div>
 
 <style>
+	/* The box is the frame and the row under it; the row's height is the page's --lp-editor-controls. */
 	.ed-box {
+		--ed-controls: var(--lp-editor-controls, calc(var(--parasol-space-12) + var(--parasol-space-2)));
 		width: 100%;
 		height: 100%;
+	}
+	.ed-stack {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		height: 100%;
+	}
+	/* As the page's other boxes (.lp-media): a hairline, the theme's rounding, the page's shadow. */
+	.ed-frame {
+		position: relative;
+		flex: 1 1 auto;
+		min-height: 0;
+		overflow: hidden;
+		border: 1px solid var(--lp-line, var(--parasol-edge-hair));
+		border-radius: calc(var(--parasol-radius-12) + var(--lp-round, 0px));
+		background: var(--lp-bg, var(--background));
+		box-shadow: var(--lp-media-shadow, var(--lp-ring, none), var(--lp-drop, none));
 	}
 	.ed-page {
 		position: relative;
@@ -146,18 +173,25 @@
 		margin-block: var(--ed-desk-gap);
 	}
 	.ed-modes {
+		flex: none;
+		height: var(--ed-controls);
 		display: flex;
-		flex-wrap: wrap;
-		gap: var(--parasol-space-1) var(--parasol-space-5);
-		margin-bottom: var(--parasol-space-4);
+		align-items: flex-end;
+		justify-content: center;
+		gap: var(--parasol-space-4);
 	}
-	.ed-mode {
-		display: flex;
-		align-items: center;
-		gap: var(--parasol-space-2);
-	}
-	.ed-mode :global(label) {
+	/* Each mode is one label round its checkbox, so the whole of it is the tap target: 44px tall on touch screens. */
+	.ed-modes :global(.ed-mode) {
+		min-height: var(--parasol-space-10);
+		padding-inline: var(--parasol-space-2);
 		color: var(--muted-foreground);
+		font-weight: inherit;
+		cursor: pointer;
+	}
+	@media (pointer: coarse) {
+		.ed-modes :global(.ed-mode) {
+			min-height: calc(var(--parasol-space-10) + var(--parasol-space-1));
+		}
 	}
 	.ed-title {
 		display: block;

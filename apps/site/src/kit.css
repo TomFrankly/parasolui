@@ -15,6 +15,7 @@
 :root.dark {
 	--lp-bg: var(--background);
 	--lp-ink: var(--foreground-strong);
+	--lp-fg: var(--foreground);
 	--lp-soft: var(--muted-foreground);
 	/* The kit's hairline (the same see-through line as the build-time value); --border is a solid gray. */
 	--lp-line: var(--parasol-edge-hair);

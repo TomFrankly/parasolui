@@ -194,8 +194,12 @@ export const SITE_LOAD: Record<'desktop' | 'phone', SiteLoad> = {
 	 * of demo code. Of the 198 KB, the page's two font files are 139 KB and the demo cards' 384×240 thumbnails 18 KB.
 	 */
 	desktop: { headlineMs: 450, fcpMs: 450, lcpMs: 500, liveMs: 3500, shift: 0.01, pageKB: 206, appKB: 760 },
-	/** A laptop measures 340 ms to the headline and LCP, 1.6 s to live, no shift, 213 KB before the demo (fonts 139 KB, the cards' 2x thumbnails 52 KB), 722 KB of demo code. */
-	phone: { headlineMs: 450, fcpMs: 450, lcpMs: 500, liveMs: 3000, shift: 0.01, pageKB: 222, appKB: 745 },
+	/**
+	 * A laptop measures 360 ms to the headline and LCP, 1.8 s to live, no shift, 224 KB before the demo (fonts 139 KB, the
+	 * cards' 2x thumbnails 52 KB, the welcome letter's 2x portrait 5 KB: it sits close enough under the window that the
+	 * browser fetches it at once, though it's lazy), 727 KB of demo code.
+	 */
+	phone: { headlineMs: 450, fcpMs: 450, lcpMs: 500, liveMs: 3000, shift: 0.01, pageKB: 226, appKB: 745 },
 }
 
 /**

@@ -117,6 +117,15 @@
 						</button>
 					</div>
 				</section>
+				<section class="lp-letter" aria-label="A note from Thomas Frank">
+					<!-- Placeholder letter: replace the paragraphs below with the real text. -->
+					<div class="lp-letter-text">
+						<p>Hi, I’m Thomas. I build apps that are mostly tables, boards and pages of text, and I kept writing the same parts over again for each one.</p>
+						<p>Parasol UI is those parts, made once and made well: fast with a lot of rows, usable from the keyboard, and easy to restyle. It’s early, and I’d like to hear what you build with it and what gets in your way.</p>
+						<p>Thomas Frank</p>
+					</div>
+					<img class="lp-portrait" src="./thomas.webp" srcset="./thomas.webp 1x, ./thomas@2x.webp 2x" width="112" height="140" alt="Thomas Frank" loading="lazy" decoding="async" />
+				</section>
 				<section class="lp-sec" id="data-views" aria-labelledby="data-views-title">
 					<p class="lp-eb"><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>Data views</p>
 					<h2 id="data-views-title">Five views of the same rows</h2>
@@ -153,20 +162,46 @@
 					<p class="lp-eb"><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2a10 10 0 0 0 0 20c.9 0 1.7-.8 1.7-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1a1.7 1.7 0 0 1 1.7-1.7h2A5.6 5.6 0 0 0 22 10.8C22 6 17.5 2 12 2Z"/></svg>Themes</p>
 					<h2 id="themes-title">Pick a theme. This page follows.</h2>
 					<p class="lp-lede">A theme is a set of CSS variables, so it restyles everything at once: the demos, the examples and this page.</p>
-					<div class="lp-themes">
-						<!-- A small window with the demo on show in the theme on show (its card's thumbnail, main.ts), beside the swatches. -->
-						<div class="lp-twin">
-							<div class="lp-frame">
-								<div class="lp-chrome"><i></i><i></i><i></i></div>
-								<picture class="lp-thumb" id="theme-preview" data-demo="data">
-									<source media="(prefers-color-scheme: dark)" srcset="./hero/thumb-data-dark.webp 1x, ./hero/thumb-data-dark@2x.webp 2x" width="384" height="240" type="image/webp" />
-									<img src="./hero/thumb-data-light.webp" srcset="./hero/thumb-data-light.webp 1x, ./hero/thumb-data-light@2x.webp 2x" width="384" height="240" alt="" loading="lazy" decoding="async" />
-								</picture>
+					<!--
+						One window like an app's appearance settings: the app on the left, drawn in plain markup on the
+						page's own colors so it restyles with the page at once, and the kit's themes on the right
+						(filled in from its tokens at build time, vite.config.ts; main.ts makes them switch the page).
+					-->
+					<div class="lp-themes lp-frame">
+						<div class="lp-chrome"><i></i><i></i><i></i></div>
+						<div class="lp-themes-body">
+							<div class="lp-mock" aria-hidden="true">
+								<span class="lp-mock-side">
+									<b>Library</b>
+									<span data-on>All books</span>
+									<span>Reading</span>
+									<span>Finished</span>
+									<span>Wishlist</span>
+								</span>
+								<span class="lp-mock-main">
+									<span class="lp-mock-bar">
+										<b>All books</b>
+										<span class="lp-mock-views"><span data-on>Table</span><span>Board</span><span>Gallery</span></span>
+										<span class="lp-mock-new">New</span>
+									</span>
+									<span class="lp-mock-table">
+										<span class="lp-mock-row lp-mock-head"><span>Title</span><span>Author</span><span>Status</span><span>Pages</span></span>
+										<span class="lp-mock-row"><b>The Iliad</b><span>Homer</span><span><i class="lp-mock-tag" data-tone="done">Finished</i></span><span>704</span></span>
+										<span class="lp-mock-row"><b>Middlemarch</b><span>George Eliot</span><span><i class="lp-mock-tag" data-tone="now">Reading</i></span><span>880</span></span>
+										<span class="lp-mock-row"><b>Moby-Dick</b><span>Herman Melville</span><span><i class="lp-mock-tag" data-tone="later">To read</i></span><span>635</span></span>
+										<span class="lp-mock-row"><b>Beloved</b><span>Toni Morrison</span><span><i class="lp-mock-tag" data-tone="done">Finished</i></span><span>324</span></span>
+										<span class="lp-mock-row"><b>Dune</b><span>Frank Herbert</span><span><i class="lp-mock-tag" data-tone="now">Reading</i></span><span>612</span></span>
+										<span class="lp-mock-row"><b>Emma</b><span>Jane Austen</span><span><i class="lp-mock-tag" data-tone="later">To read</i></span><span>474</span></span>
+										<span class="lp-mock-row"><b>Walden</b><span>Henry David Thoreau</span><span><i class="lp-mock-tag" data-tone="done">Finished</i></span><span>352</span></span>
+										<span class="lp-mock-row"><b>Ulysses</b><span>James Joyce</span><span><i class="lp-mock-tag" data-tone="later">To read</i></span><span>730</span></span>
+										<span class="lp-mock-row"><b>Jane Eyre</b><span>Charlotte Brontë</span><span><i class="lp-mock-tag" data-tone="now">Reading</i></span><span>532</span></span>
+										<span class="lp-mock-row"><b>Persuasion</b><span>Jane Austen</span><span><i class="lp-mock-tag" data-tone="done">Finished</i></span><span>249</span></span>
+									</span>
+								</span>
 							</div>
-						</div>
-						<!-- The kit's themes, filled in from its tokens at build time (vite.config.ts); main.ts makes them switch the page. -->
-						<div class="lp-theme-groups">
-							%THEME_SWATCHES%
+							<div class="lp-theme-list" role="listbox" aria-label="Themes">
+								%THEME_LIST%
+							</div>
 						</div>
 					</div>
 				</section>
@@ -277,15 +312,6 @@ npm ci</pre>
 					<li>CodeMirror 6</li>
 					<li>Iconify + Lucide</li>
 				</ul>
-			</section>
-			<section class="lp-letter" aria-label="A note from Thomas Frank">
-				<!-- Placeholder letter: replace the paragraphs below with the real text. -->
-				<div class="lp-letter-text">
-					<p>Hi, I’m Thomas. I build apps that are mostly tables, boards and pages of text, and I kept writing the same parts over again for each one.</p>
-					<p>Parasol UI is those parts, made once and made well: fast with a lot of rows, usable from the keyboard, and easy to restyle. It’s early, and I’d like to hear what you build with it and what gets in your way.</p>
-					<p>Thomas Frank</p>
-				</div>
-				<img class="lp-portrait" src="./thomas.webp" srcset="./thomas.webp 1x, ./thomas@2x.webp 2x" width="112" height="140" alt="Thomas Frank" loading="lazy" decoding="async" />
 			</section>
 			<footer class="lp-foot">
 				<div class="lp-foot-brand">

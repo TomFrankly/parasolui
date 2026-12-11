@@ -7,19 +7,25 @@ bulleted list, a quote and a callout) that asks the reader to type `/`. Everythi
 app: typing, the `/` menu, Markdown shortcuts, the format bar over a selection, drag handles and the
 block menu, undo. Nothing is saved; a reload starts over. The copy is a placeholder.
 
-- **Writing modes.** A small row over the title has two of the kit's modes, the kit's Checkbox and
-  Label, each with a tooltip, applying to this box only (nothing is saved, and the kit's writing
-  settings are left alone):
+- **Frame and control row.** The section draws two things in its box: the editor's frame (border,
+  rounding, background, shadow and clipping, from the page's `--lp-*` look, falling back to kit
+  tokens) and, under it, a centered row with two of the kit's writing modes. The row is
+  `--lp-editor-controls` tall (56px when unset; the page's box is the frame's height plus that). The
+  modes are kit Checkboxes inside their Labels, so the whole label is the tap target (44px tall
+  on touch screens), each with a tooltip. They apply to this box only (nothing is saved, and the
+  kit's writing settings are left alone). Off the page, they stay in reach whatever the page does:
   - **Paper Mode**: the column becomes a sheet of paper on a desk showing the kit's painting
     (`painting-criccieth-castle`, as in the Notes demo), through the kit's `[data-parasol-paper]` /
     `[data-parasol-paper-sheet]` attributes and `PaperDesk`, laid out as PageShell lays them out. The
     paper parts and the painting load the first time it's turned on.
   - **Hemingway Mode**: PageEditor's own, with the kit's defaults except Backspace and Delete,
     which are off (write now, edit later). The other blocks dim, and the line being written stays
-    at one height, so the box scrolls to keep it there (the row above the title scrolls away too;
-    scroll back up to turn it off).
-- **Size.** Fills its box (`width: 100%; height: 100%`); made for 1120 × 480 and 348 × 420, and works
-  from 320px wide. The text scrolls inside the box; the box never changes size.
+    at one height, so the page scrolls to keep it there. The scroll is marked `data-pm-page`
+    (`HEMINGWAY_PAGE_ATTR`), as PageShell's is, so the room above the text goes above the title and
+    the title keeps its usual gap to the first block.
+- **Size.** Fills its box (`width: 100%; height: 100%`): the frame is made for 1120 × 480 and
+  348 × 420, and works from 320px wide. The text scrolls inside the frame; at its end a swipe goes
+  on to scroll the page. Nothing changes size when a mode is turned on or off.
 - **Focus.** Mounting takes no focus and scrolls nothing (PageEditor never focuses on its own; there
   is no PageShell, whose `focusOnMount` would).
 - **Keys.** Key events stop at the section's root, so the page never sees what's typed here.
@@ -30,8 +36,9 @@ block menu, undo. Nothing is saved; a reload starts over. The copy is a placehol
   but placed against the window, not the box (see Kit gaps).
 - **Theme.** Kit tokens and classes only, so it follows whatever theme is on `<html>`.
 
-Dev page: `http://localhost:5880/src/sections/editor/dev.html` (`?w=`, `?h=`, `?theme=` any kit
-theme, `?below=1` to mount it under the fold).
+Dev page: `http://localhost:5880/src/sections/editor/dev.html` (`?w=`, `?h=` the frame's height,
+`?theme=` any kit theme, `?below=1` to mount it under the fold). It mounts the section in a bare
+box the frame's height plus 56px tall, as the page does.
 
 ## Cost
 
@@ -54,4 +61,5 @@ painting, a 124 KB WebP.
   Bits UI menus do.
 - **A page title without PageShell.** PageShell brings a bar, cover, icon picker and table of
   contents. The section only wants the title, so it repeats PageShell's title field (its styles
-  are scoped) and wires `TitleFlow` itself. A small `PageTitle` part would do.
+  are scoped) and wires `TitleFlow` itself. A small `PageTitle` part would do. Until then, a fix to
+  the title in PageShell has to be copied here.

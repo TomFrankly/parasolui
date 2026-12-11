@@ -34,12 +34,8 @@ const tabs = [...document.querySelectorAll<HTMLButtonElement>('.lp-tab[data-demo
 const cards = [...document.querySelectorAll<HTMLButtonElement>('#hero-switch [data-demo]')]
 const full = document.getElementById('hero-full') as HTMLAnchorElement
 const fullBase = full.getAttribute('href')!.split('?')[0]
-// The Themes section's small window shows the demo on show, in the theme on show.
-const preview = document.getElementById('theme-preview')!
 let picked = DEMOS[0].id
 let show: ((id: string) => void) | undefined
-/** The theme the kit shows, once it's here; until then the pictures follow the computer's Light or Dark. */
-let theme: string | undefined
 function mark(id: string) {
 	for (const card of cards) card.setAttribute('aria-pressed', String(card.dataset.demo === id))
 	for (const tab of tabs) {
@@ -50,8 +46,8 @@ function mark(id: string) {
 	}
 	// link-ok: the address is site.config.mjs's, and the id one of the page's own demos.
 	full.href = `${fullBase}?demo=${encodeURIComponent(id)}`
-	preview.dataset.demo = id
-	thumb(preview, id, theme)
+	const on = tabs.find((t) => t.dataset.demo === id)
+	if (on) slideTo(on, true)
 }
 function pick(id: string) {
 	mark(id)
@@ -73,6 +69,54 @@ tabs[0].parentElement!.addEventListener('keydown', (event) => {
 	pick(tab.dataset.demo!)
 })
 
+/**
+ * The chosen tab's fill, as the kit's PaneTabs draws it (its `sliding-tabs` motion): one pill laid
+ * over the old tab and the new, its edges moved from one to the other by a clip-path, so it
+ * stretches out of the edge they share. It eases on the kit's spring once the kit is here, and
+ * jumps under reduced motion. Resizes (a narrow window shows icons only) place it without motion.
+ */
+const tablist = tabs[0].parentElement!
+const pill = document.createElement('span')
+pill.className = 'lp-tab-pill'
+pill.setAttribute('aria-hidden', 'true')
+tablist.prepend(pill)
+tablist.setAttribute('data-pill', '')
+const still = matchMedia('(prefers-reduced-motion: reduce)')
+let pillOn: HTMLElement | undefined
+function slideTo(tab: HTMLElement, animate: boolean) {
+	const from = pillOn
+	// Already there or on its way (the tabs are marked again as the demo arrives).
+	if (animate && from === tab) return
+	pillOn = tab
+	for (const a of pill.getAnimations()) a.cancel()
+	const box = (t: HTMLElement) => ({ x: t.offsetLeft, w: t.offsetWidth })
+	const to = box(tab)
+	const place = (left: number, width: number) => {
+		pill.style.left = `${left}px`
+		pill.style.width = `${width}px`
+	}
+	if (!animate || !from || still.matches) return place(to.x, to.w)
+	const was = box(from)
+	const left = Math.min(was.x, to.x)
+	const right = Math.max(was.x + was.w, to.x + to.w)
+	place(left, right - left)
+	const root = getComputedStyle(document.documentElement)
+	const radius = getComputedStyle(pill).borderRadius
+	const clip = (b: { x: number; w: number }) => `inset(0 ${right - b.x - b.w}px 0 ${b.x - left}px round ${radius})`
+	const run = pill.animate([{ clipPath: clip(was) }, { clipPath: clip(to) }], {
+		duration: (parseFloat(root.getPropertyValue('--parasol-spring-snappy-duration')) || 0.2) * 1000,
+		easing: root.getPropertyValue('--parasol-spring-snappy').trim() || 'ease-out',
+		fill: 'forwards',
+	})
+	run.onfinish = () => {
+		place(to.x, to.w)
+		run.cancel()
+	}
+}
+slideTo(tabs.find((t) => t.ariaSelected === 'true') ?? tabs[0], false)
+new ResizeObserver(() => pillOn && slideTo(pillOn, false)).observe(tablist)
+for (const tab of tabs) new ResizeObserver(() => pillOn && slideTo(pillOn, false)).observe(tab)
+
 // The hero's install command (only in a build with the packages on npm): copies it, and says so.
 for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
 	let done: ReturnType<typeof setTimeout> | undefined
@@ -93,21 +137,65 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')
 	})
 }
 
-// The Themes section's swatches. Until the kit is here, a pick starts it and then applies.
-const swatches = [...document.querySelectorAll<HTMLButtonElement>('.lp-swatch[data-theme]')]
+/**
+ * The Themes section's list: a listbox, one tab stop, where moving picks (as a settings list does).
+ * Arrows, Home and End move; typing a name's first letters jumps to it. Until the kit is here, a
+ * pick starts it and then applies.
+ */
+const themeList = document.querySelector<HTMLElement>('.lp-theme-list')!
+const options = [...themeList.querySelectorAll<HTMLElement>('[role=option]')]
 let setTheme: ((id: string) => void) | undefined
+/** Marks the theme on show, and keeps its row in the list's view without moving the page. */
 function markTheme(id: string) {
-	for (const s of swatches) s.setAttribute('aria-pressed', String(s.dataset.theme === id))
+	let row: HTMLElement | undefined
+	for (const o of options) {
+		const on = o.dataset.theme === id
+		o.setAttribute('aria-selected', String(on))
+		o.tabIndex = on ? 0 : -1
+		if (on) row = o
+	}
+	if (!row) return
+	const top = row.offsetTop
+	const pad = row.offsetHeight
+	if (top - pad < themeList.scrollTop) themeList.scrollTop = Math.max(0, top - pad)
+	else if (top + 2 * pad > themeList.scrollTop + themeList.clientHeight) themeList.scrollTop = top + 2 * pad - themeList.clientHeight
+}
+function pickTheme(row: HTMLElement) {
+	const id = row.dataset.theme!
+	markTheme(id)
+	row.focus({ preventScroll: true })
+	if (setTheme) return setTheme(id)
+	void start().then(() => setTheme?.(id))
 }
 markTheme(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
-for (const swatch of swatches) {
-	swatch.addEventListener('click', () => {
-		const id = swatch.dataset.theme!
-		markTheme(id)
-		if (setTheme) return setTheme(id)
-		void start().then(() => setTheme?.(id))
-	})
-}
+themeList.addEventListener('click', (e) => {
+	const row = (e.target as Element).closest<HTMLElement>('[role=option]')
+	if (row) pickTheme(row)
+})
+let typed = ''
+let typedAt = 0
+themeList.addEventListener('keydown', (e) => {
+	const at = options.findIndex((o) => o.tabIndex === 0)
+	let to = -1
+	if (e.key === 'ArrowDown') to = Math.min(options.length - 1, at + 1)
+	else if (e.key === 'ArrowUp') to = Math.max(0, at - 1)
+	else if (e.key === 'Home') to = 0
+	else if (e.key === 'End') to = options.length - 1
+	else if (e.key.length === 1 && /\S/.test(e.key) && !e.metaKey && !e.ctrlKey && !e.altKey) {
+		typed = e.timeStamp - typedAt > 600 ? e.key.toLowerCase() : typed + e.key.toLowerCase()
+		typedAt = e.timeStamp
+		const name = (o: HTMLElement) => o.textContent!.trim().toLowerCase()
+		// One letter, or the same letter again, steps through the names it starts; more letters match from the row on show.
+		const same = [...typed].every((c) => c === typed[0])
+		const find = same ? typed[0] : typed
+		const from = same ? at + 1 : at
+		const order = [...options.slice(from), ...options.slice(0, from)]
+		const hit = order.find((o) => name(o).startsWith(find))
+		if (hit) to = options.indexOf(hit)
+	} else return
+	e.preventDefault()
+	if (to >= 0 && to !== at) pickTheme(options[to])
+})
 
 // The header's Theme button. Until the kit is here, a click starts it and opens the picker as it lands.
 const themeButton = document.getElementById('theme-btn')!
@@ -139,13 +227,12 @@ function thumb(picture: HTMLElement, demo: string, shown?: string) {
 	img.srcset = set(shown ?? 'light')
 	img.src = at(shown ?? 'light', 1)
 }
-/** Once the kit shows a theme, every card and the Themes section's window show that theme's pictures. */
+/** Once the kit shows a theme, every card shows that theme's pictures. */
 function thumbsFor(shown: string) {
 	// A theme the page doesn't offer (a demo's own picker lists more) gets its scheme's pictures.
-	const offered = swatches.some((s) => s.dataset.theme === shown)
-	theme = offered ? shown : document.documentElement.classList.contains('dark-mode') ? 'dark' : 'light'
+	const offered = options.some((o) => o.dataset.theme === shown)
+	const theme = offered ? shown : document.documentElement.classList.contains('dark-mode') ? 'dark' : 'light'
 	for (const card of cards) thumb(card.querySelector('picture')!, card.dataset.demo!, theme)
-	thumb(preview, preview.dataset.demo!, theme)
 }
 
 let started: Promise<void> | undefined
@@ -160,7 +247,7 @@ function start() {
 		// The tabs and cards follow the demo on show.
 		const { follow } = await import('./follow.svelte')
 		follow(() => mark(stage.current))
-		// The swatches and thumbnails follow the theme on screen, whoever picked it.
+		// The themes list and the thumbnails follow the theme on screen, whoever picked it.
 		setTheme = (id) => stage.setTheme(id as Parameters<typeof stage.setTheme>[0])
 		follow(() => {
 			const shown = stage.shownTheme

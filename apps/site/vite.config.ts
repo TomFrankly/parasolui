@@ -15,7 +15,7 @@ import { published, site } from './site.config.mjs'
  * system's setting directly, as the hero's still picture does.
  */
 const colors = (t: typeof light) =>
-	`--lp-bg:${t.background};--lp-ink:${t.foregroundStrong};--lp-soft:${t.mutedForeground};--lp-line:${t.border};--lp-live:${t.successText};--lp-accent:${t.primaryText}` +
+	`--lp-bg:${t.background};--lp-ink:${t.foregroundStrong};--lp-fg:${t.foreground};--lp-soft:${t.mutedForeground};--lp-line:${t.border};--lp-live:${t.successText};--lp-accent:${t.primaryText}` +
 	// The kit's primary Button (its `primary` tone): the page's main actions.
 	`;--lp-primary:${t.primarySolid};--lp-primary-ink:${t.primarySolidForeground};--lp-primary-hover:${t.primarySolidHover};--lp-primary-pressed:${t.primarySolidPressed}`
 const themes = `:root{${colors(light)}}:root.dark{${colors(dark)}}@media (scripting:none) and (prefers-color-scheme:dark){:root{${colors(dark)}}}`
@@ -26,15 +26,19 @@ const themes = `:root{${colors(light)}}:root.dark{${colors(dark)}}@media (script
  */
 const others = kitThemes.filter((t) => t !== 'light' && t !== 'dark').map((t) => `.parasol-${t}`)
 const stills = `:root:is(${others.join(',')}) .lp-still{visibility:hidden}@media (prefers-color-scheme:dark){:root.light-mode .lp-still{visibility:hidden}}@media not (prefers-color-scheme:dark){:root.dark-mode .lp-still{visibility:hidden}}`
-/** The Themes section's swatches, in the kit picker's groups: each theme's background, text and accent from its tokens, as a small chip. */
-const swatch = (t: Theme) => {
+/**
+ * The Themes section's list, in the kit picker's groups (a grouped listbox, main.ts): each theme's
+ * name after a swatch of its background and accent colors from its tokens.
+ */
+const option = (t: Theme, i: number) => {
 	const c = native[t]
-	return `<button type="button" class="lp-swatch" data-theme="${t}" aria-pressed="false"><span class="lp-chip" style="--chip-bg:${c.background};--chip-ink:${c.foregroundStrong};--chip-accent:${c.primarySolid}"><i></i><i></i></span><span class="lp-swatch-name">${themeInfo[t].label}</span></button>`
+	return `<li role="option" class="lp-theme-opt parasol-focus-inset" id="theme-${t}" data-theme="${t}" aria-selected="false" tabindex="${i === 0 ? 0 : -1}"><span class="lp-dot" style="--dot-bg:${c.background};--dot-accent:${c.primarySolid}"></span><span class="lp-theme-name">${themeInfo[t].label}</span><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></li>`
 }
-const swatches = GROUPS.map((g) => `<div class="lp-theme-group" role="group" aria-labelledby="themes-${g.id}"><h3 id="themes-${g.id}">${g.label}</h3><div class="lp-swatches">${g.themes.map(swatch).join('')}</div></div>`).join('')
+let n = 0
+const themeList = GROUPS.map((g) => `<ul role="group" aria-labelledby="themes-${g.id}"><li role="presentation" class="lp-theme-h" id="themes-${g.id}">${g.label}</li>${g.themes.map((t) => option(t, n++)).join('')}</ul>`).join('')
 /** The kit's version, for the footer. */
 const kit = JSON.parse(readFileSync(new URL('../../packages/ui/package.json', import.meta.url), 'utf8')) as { version: string }
-const fills: Record<string, string> = { ...site, THEME_COLORS: themes + stills, THEME_SWATCHES: swatches, VERSION: kit.version }
+const fills: Record<string, string> = { ...site, THEME_COLORS: themes + stills, THEME_LIST: themeList, VERSION: kit.version }
 /** `<!-- if:published -->…<!-- end:published -->` (and `unpublished`) in the HTML: kept or left out by site.config.mjs's `published`. */
 const gate = (html: string) =>
 	html.replace(/[ \t]*<!-- if:(published|unpublished)\b[^>]*-->\n?([\s\S]*?)[ \t]*<!-- end:\1 -->\n?/g, (_, when: string, body: string) => ((when === 'published') === published ? body : ''))
