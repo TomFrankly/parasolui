@@ -10,7 +10,8 @@
   props, whatever data-*, aria-* or other attributes it's given: that component costs its own
   effects and block anchors per icon, and re-spreads its attributes whenever a prop is read again.
   An icon still to fetch, one whose body has ids, or one given one of Iconify's own settings (flip,
-  rotate, inline, mode) goes to Iconify's component.
+  rotate, inline, mode) goes to Iconify's component, as does a name not in `prefix:name` form
+  given attributes.
   Brand marks (simple-icons:) fill their whole 24 box, while Lucide strokes keep a 2px margin, so
   a brand mark beside Lucide icons looks too big: it is drawn at 85% to match their weight.
 -->
@@ -26,6 +27,12 @@
 	const ICONIFY_SETTINGS = new Set(['icon', 'mode', 'ssr', 'onLoad', 'inline', 'flip', 'hFlip', 'vFlip', 'rotate'])
 
 	const leftToIconify = (key: string) => ICONIFY_SETTINGS.has(key) || key.startsWith('on:')
+
+	/** A `prefix:name` name, whose classes builtIcon makes as Iconify does; other forms (`prefix-name`, `@provider:…`) are left to Iconify. */
+	const prefixName = (name: string) => !name.startsWith('@') && name.indexOf(':') !== -1 && name.indexOf(':') === name.lastIndexOf(':')
+
+	/** The <svg>'s class as Iconify makes it: the caller's class only if it's a string. */
+	const svgClass = (klass: unknown, icon: BuiltIcon) => (typeof klass === 'string' ? `${klass} ${icon.classes}`.trim() : icon.classes)
 
 	/** A width or height Iconify sizes the icon by (a non-empty string or nonzero number), else null for the icon's own. */
 	const sizeOf = (value: unknown) => (value === null || (value && (typeof value === 'string' || typeof value === 'number')) ? value : null) as string | number | null
@@ -107,13 +114,13 @@
 
 	const klass = $derived(name.startsWith('simple-icons:') ? `${className} parasol-brand-icon`.trim() : className)
 	const passed = $derived(Object.keys(rest))
-	const fast = $derived(passed.some(leftToIconify) ? null : builtIcon(name))
+	const fast = $derived(passed.length && (passed.some(leftToIconify) || !prefixName(name)) ? null : builtIcon(name))
 	const attrs = $derived(fast && passed.length ? svgAttributes(fast, { class: klass, 'aria-hidden': label ? false : 'true', 'aria-label': label, ...rest }) : null)
 </script>
 
 <!-- With nothing passed through, the attributes are plain strings, the cheapest for a list to redraw. -->
 {#if attrs && fast}
-  <svg {...attrs} class={`${klass} ${fast.classes}`.trim()}>{@html fast.body}</svg>
+  <svg {...attrs} class={svgClass(klass, fast)}>{@html fast.body}</svg>
 {:else if fast}
   <svg xmlns="http://www.w3.org/2000/svg" aria-hidden={label ? undefined : 'true'} aria-label={label} role="img" class={`${klass} ${fast.classes}`.trim()} width={fast.width} height={fast.height} viewBox={fast.viewBox}>{@html fast.body}</svg>
 {:else}

@@ -102,6 +102,10 @@ const drawnByKit: [string, Props][] = [
 	['an undefined style', { name: 'lucide:star', style: undefined }],
 	['every kind at once', { name: 'simple-icons:gmail', class: 'size-4', label: 'Gmail', width: 20, color: 'blue', style: 'opacity: 0.5', 'data-part': 'brand', 'aria-describedby': 'tip' }],
 	['other attributes (title, id, hidden, tabindex, role)', { name: 'lucide:check', title: 'Done', id: 'done-icon', hidden: true, tabindex: '-1', role: 'presentation' }],
+	['a null class and a data- attribute', { name: 'lucide:check', class: null, 'data-part': 'x' } as unknown as Props],
+	['an array class and a data- attribute', { name: 'lucide:check', class: ['a', 'b'], 'data-part': 'x' } as unknown as Props],
+	['an object class and a data- attribute', { name: 'lucide:check', class: { a: true }, 'data-part': 'x' } as unknown as Props],
+	['a null class on a brand mark and a data- attribute', { name: 'simple-icons:gmail', class: null, 'data-part': 'x' } as unknown as Props],
 ]
 
 const leftToIconify: [string, Props][] = [
@@ -111,6 +115,9 @@ const leftToIconify: [string, Props][] = [
 	['an icon with ids', { name: 'test:gradient' }],
 	['an icon with ids and a data- attribute', { name: 'test:gradient', 'data-part': 'x' }],
 	['an icon still to fetch', { name: 'lucide:not-bundled-here', 'data-part': 'x' }],
+	['a prefix-name name and a data- attribute', { name: 'lucide-check', 'data-part': 'x' }],
+	['a provider name and a data- attribute', { name: '@p:lucide:check', 'data-part': 'x' }],
+	['a provider:prefix:name name and a data- attribute', { name: 'p:lucide:check', 'data-part': 'x' }],
 ]
 
 describe('ParasolIcon', () => {
