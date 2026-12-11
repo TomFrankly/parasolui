@@ -1227,6 +1227,10 @@
 		align-items: center;
 		gap: 0.625rem;
 		height: var(--parasol-row-h);
+		/* A finger's row: 44px (the list measures its rows, so the window follows). */
+		@media (pointer: coarse) {
+			height: var(--parasol-touch-target);
+		}
 		padding: 0 0.5rem;
 		border-radius: var(--parasol-radius-6);
 		font-size: var(--parasol-type-body);

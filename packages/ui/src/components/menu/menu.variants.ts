@@ -21,10 +21,10 @@ export type MenuWidthProps = {
 }
 
 /** The kit's menu cap (rule 115): user text past it ends in "…" (`ItemText`). */
-export const menuMaxWidthClass = 'max-w-[min(20rem,calc(100vw/var(--parasol-ui-scale,1)-1rem))]'
+export const menuMaxWidthClass = 'max-w-[min(var(--parasol-menu-cap,20rem),calc(100vw/var(--parasol-ui-scale,1)-1rem))]'
 
 /** A submenu placed below its row: the menu cap, within the room beside the row. */
-export const menuBelowMaxWidthClass = 'max-w-[min(20rem,calc(var(--bits-menu-content-available-width)/var(--parasol-ui-scale,1)))]'
+export const menuBelowMaxWidthClass = 'max-w-[min(var(--parasol-menu-cap,20rem),calc(var(--bits-menu-content-available-width)/var(--parasol-ui-scale,1)))]'
 
 /** A `wide` menu's widest: the window less 1rem. */
 export const menuWideMaxWidthClass = 'max-w-[calc(100vw/var(--parasol-ui-scale,1)-1rem)]'
