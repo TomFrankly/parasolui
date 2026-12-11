@@ -25,6 +25,7 @@
 	import { moveFieldBefore, openTip, setWidth, rowStyleOf, showsLines, wraps } from '../core/view'
 	import type { ViewModel } from '../view-model.svelte'
 	import CellEditor from '../parts/CellEditor.svelte'
+	import { passedByEditor } from '../parts/edit-keys'
 	import CellValue from '../parts/CellValue.svelte'
 	import RowIcon from '../parts/RowIcon.svelte'
 	import { GroupHeader, type Hue } from '@parasolui/ui/group-header'
@@ -570,7 +571,7 @@
 	// --- keys and the clipboard
 
 	function onkeydown(e: KeyboardEvent) {
-		if (vm.sel.editing) return
+		if (vm.sel.editing || passedByEditor(e)) return
 		const at = vm.sel.focus
 		// ↵ or Space on a value whose cell is a control of its own (a field kind's button cell marks it
 		// `data-cell-press`) presses it, as a click does.

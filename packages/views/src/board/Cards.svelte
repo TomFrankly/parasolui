@@ -9,7 +9,7 @@
 	import type { ViewModel } from '../view-model.svelte'
 	import Card from '../gallery/Card.svelte'
 	import { pressItem } from '../parts/items'
-	import { RowWindow, listFade } from '@parasolui/ui/list'
+	import { RowWindow, edgeFadeOptions, listFade } from '@parasolui/ui/list'
 
 	let {
 		vm,
@@ -56,7 +56,7 @@
 	})
 </script>
 
-<div bind:this={el} class="dv-cards" data-drop-group={group.key} data-drop-subgroup={subgroup} {@attach win.scroller} {@attach listFade()}>
+<div bind:this={el} class="dv-cards" data-drop-group={group.key} data-drop-subgroup={subgroup} {@attach win.scroller} {@attach listFade(edgeFadeOptions(vm.edgeFade))}>
 	<div class="dv-origin" {@attach win.body}></div>
 	{#if win.range.top}<div style:height="{win.range.top}px" aria-hidden="true"></div>{/if}
 	{#each win.visible as it (it.key)}

@@ -47,6 +47,7 @@ export async function importDocx(data: ArrayBuffer, options: DocxImportOptions):
 	if (options.titleFromHeading !== false && first?.type.name === 'heading' && first.attrs.level === 1 && first.textContent.trim()) {
 		title = first.textContent.trim();
 		const rest: Node[] = [];
+		// top-level-ok: the title is the document's first top-level heading
 		doc.forEach((node, _, i) => void (i > 0 && rest.push(node)));
 		doc = options.schema.topNodeType.createAndFill(null, rest) ?? options.schema.topNodeType.createAndFill()!;
 	}
@@ -62,6 +63,7 @@ export function splitDoc(doc: Node, level: number): { title: string | null; doc:
 	const schema = doc.type.schema;
 	const parts: { title: string | null; blocks: Node[] }[] = [];
 	let current: { title: string | null; blocks: Node[] } = { title: null, blocks: [] };
+	// top-level-ok: parts split at the document's top-level headings
 	doc.forEach((node) => {
 		if (node.type.name === 'heading' && node.attrs.level <= level) {
 			if (current.title !== null || current.blocks.length) parts.push(current);

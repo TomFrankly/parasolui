@@ -9,10 +9,13 @@
  * (Table.svelte). Esc closes an open page first, keeping the selection, then lets go of it.
  */
 import type { ViewModel } from '../view-model.svelte'
+import { passedByEditor } from '../parts/edit-keys'
 
 const mod = (e: KeyboardEvent) => e.metaKey || e.ctrlKey
 
 export function tableKey(e: KeyboardEvent, vm: ViewModel): boolean {
+	// A ⌘ key a value's editor let through is the app's, never the table's.
+	if (passedByEditor(e)) return false
 	const { sel } = vm
 	const k = e.key
 	if (mod(e) && k.toLowerCase() === 'z') {

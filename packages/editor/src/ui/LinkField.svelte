@@ -25,7 +25,7 @@
 	import { revealRow } from '@parasolui/ui/list'
 	import { pointerIntent } from '@parasolui/ui/pointer'
 	import { menuActionTextClass, menuItemClass, menuLabelClass, menuShortcutClass, menuSurfaceClass } from '@parasolui/ui/overlay'
-	import { addressIcon, groupSuggestions, looksLikeAddress, matchFor, type LinkSearch, type LinkSuggestion } from '../extensions/link/search'
+	import { addressIcon, groupSuggestions, looksLikeAddress, matchFor, type LinkSearch, type LinkSuggestion } from '../extensions/link'
 	import { windowArea } from './floating'
 
 	let {
@@ -203,6 +203,7 @@
 		bind:this={panel}
 		class="pm-link-list absolute left-0 flex w-80 max-w-[calc(100vw-1rem)] flex-col {menuSurfaceClass} {above ? 'bottom-full mb-1' : 'top-full mt-1'}"
 		style:translate={shift ? `${shift}px 0` : undefined}
+		data-slot="link-search"
 		data-parasol-menu=""
 		data-testid="link-search"
 	>

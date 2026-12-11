@@ -12,6 +12,7 @@
 	import { Skeleton } from '@parasolui/ui/desktop'
 	import { Tag } from '@parasolui/ui/tag'
 	import { ParasolIcon } from '@parasolui/ui/icon'
+	import { holdFirstContent } from '@parasolui/ui/host'
 	import { choiceHue } from '../hue'
 	import type { ViewModel } from '../view-model.svelte'
 	import { columns, template } from '../table/layout'
@@ -37,6 +38,8 @@
 	const colWidth = $derived({ s: 220, m: 272, l: 320 }[vm.view.gallery.size])
 	const lines = $derived(Math.min(3, Math.max(0, vm.fields.length - 1)))
 	const columnsOf = $derived(vm.result.groups?.length ? vm.result.groups.slice(0, 8) : [null, null, null])
+	// The rows are the app's first content: what loads after it (the kit's whenFirstContent) waits for them.
+	$effect(() => holdFirstContent())
 </script>
 
 {#snippet card(i: number, withCover: boolean)}

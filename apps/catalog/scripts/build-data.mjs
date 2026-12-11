@@ -28,6 +28,7 @@ import { fileURLToPath } from 'node:url'
 import { EXAMPLES } from '@parasolui/checks/examples'
 import { LINTS } from '@parasolui/checks/lints'
 import { withoutRefMarks } from '@parasolui/checks/ref-marks'
+import { byReview, rulesOf } from '@parasolui/checks/rules-doc'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const repo = resolve(here, '../../..')
@@ -75,6 +76,7 @@ function parts() {
 
 function rules() {
 	const text = withoutRefMarks(read('docs/design-rules.md'))
+	const enforced = rulesOf(text)
 	const entries = []
 	const chunks = text.split(/^## (?=\d+\. )/m).slice(1)
 	for (const chunk of chunks) {
@@ -90,7 +92,7 @@ function rules() {
 			kind: 'rule',
 			number: Number(m[1]),
 			name: m[2],
-			group: /\*\*Enforced by:?\*\*/.test(body) ? 'Checked by a script' : 'Checked by review',
+			group: byReview(enforced.get(Number(m[1])).paragraphs.map((p) => p.text)) ? 'Checked by review' : 'Checked by a script',
 			summary: firstPara.replace(/\*\(\d{4}-[^)]*\)\*/, '').replace(/[*`]/g, '').trim(),
 			date,
 			body,
@@ -298,7 +300,7 @@ const counts = Object.entries(Object.groupBy([...data.entries, ...tokenData.entr
 
 if (process.argv.includes('--check')) {
 	if (!existsSync(out) || readFileSync(out, 'utf8') !== json || !existsSync(tokenOut) || readFileSync(tokenOut, 'utf8') !== tokenJson || !existsSync(indexOut) || readFileSync(indexOut, 'utf8') !== indexJson) {
-		console.error('catalog: apps/catalog/src/data is stale. Run npm run catalog:data')
+		console.error('catalog: apps/catalog/src/data is stale. Run `npm run catalog:data` and commit what it writes.')
 		process.exit(1)
 	}
 	console.log(`catalog: up to date (${counts})`)

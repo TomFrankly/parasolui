@@ -6,7 +6,7 @@
         - listitem:
           - button "An icon"
         - listitem:
-          - button "An icon and a count 3 0 1 2 3 4 5 6 7 8 9 1 0 1 2 3 4 5 6 7 8 9 2 0 1 2 3 4 5 6 7 8 9"
+          - button "An icon and a count 312"
         - listitem:
           - button /A hue dot \d+,\d+/
         - listitem:

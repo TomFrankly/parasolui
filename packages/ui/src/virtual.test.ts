@@ -74,15 +74,28 @@ describe('windowOfTops', () => {
 
 describe('revealSpan', () => {
 	const view = { viewport: 300, fade: 20 }
-	it('leaves a row that shows with its neighbors', () => {
-		expect(revealSpan({ top: 100, bottom: 130, before: 70, after: 160, scrollTop: 0, ...view })).toBeNull()
+	// Rows 30px tall; a 24px heading sits between the row at 270 and the one at 324.
+	const lead = 20 + 30
+	it('moving down, keeps the row before a heading and the row after it the same lead from the bottom', () => {
+		const before = revealSpan({ top: 270, bottom: 300, scrollTop: 0, ...view })!
+		expect(300 + lead - before).toBe(300)
+		const after = revealSpan({ top: 324, bottom: 354, scrollTop: before, ...view })!
+		expect(354 + lead - after).toBe(300)
 	})
-	it('scrolls down so the next row peeks', () => {
-		const top = revealSpan({ top: 300, bottom: 330, before: 270, after: 360, scrollTop: 0, ...view })!
-		expect(top + 300).toBeGreaterThanOrEqual(360)
+	it('moving up, keeps the row after a heading and the row before it the same lead from the top', () => {
+		const after = revealSpan({ top: 324, bottom: 354, scrollTop: 400, ...view })!
+		expect(324 - after).toBe(lead)
+		const before = revealSpan({ top: 270, bottom: 300, scrollTop: after, ...view })!
+		expect(270 - before).toBe(lead)
 	})
-	it('scrolls up so the previous row peeks', () => {
-		const top = revealSpan({ top: 500, bottom: 530, before: 470, after: 560, scrollTop: 520, ...view })!
-		expect(top).toBeLessThanOrEqual(470)
+	it('stops at the ends of the list, where the row goes on toward the edge', () => {
+		expect(revealSpan({ top: 900, bottom: 930, scrollTop: 600, max: 640, ...view })).toBe(640)
+		expect(revealSpan({ top: 30, bottom: 60, scrollTop: 40, ...view })).toBe(0)
+	})
+	it('a short list centers the row: no more lead than fits on both sides', () => {
+		expect(revealSpan({ top: 100, bottom: 160, scrollTop: 0, viewport: 120, fade: 32 })).toBe(70)
+	})
+	it('leaves a row that shows with its lead', () => {
+		expect(revealSpan({ top: 100, bottom: 130, scrollTop: 0, ...view })).toBeNull()
 	})
 })

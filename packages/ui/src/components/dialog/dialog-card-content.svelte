@@ -55,6 +55,7 @@
 	import { kitHost } from '../../host'
 	import { restoreFocusOnClose } from '../../restore-focus'
 	import type { ComponentProps, Snippet } from 'svelte'
+	import { keepScrollGutter } from '../../scroll-gutter'
 
 	let {
 		ref = $bindable(null),
@@ -102,6 +103,7 @@
 		 */
 		solid?: boolean
 	} = $props()
+	keepScrollGutter()
 
 	setDialogLook(() => ({ look, variant }))
 	const parasolLook = $derived(look === 'parasol')

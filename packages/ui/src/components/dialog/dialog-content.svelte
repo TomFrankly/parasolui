@@ -15,6 +15,7 @@
 	import { restoreFocusOnClose } from "../../restore-focus";
 	import { dialogMotionClass } from "./dialog-rules";
 	import { modalRoom, releaseModalRoom } from "../../modalRoom";
+	import { keepScrollGutter } from "../../scroll-gutter";
 
 	let {
 		ref = $bindable(null),
@@ -62,6 +63,7 @@
 		boxClass?: string;
 		overlayClass?: string;
 	} = $props();
+	keepScrollGutter();
 
 	// Parasol UI: the shared dialog keys (design rule 18) in the centred placement too.
 	const mac = () => isMacOs(kitHost().os?.());

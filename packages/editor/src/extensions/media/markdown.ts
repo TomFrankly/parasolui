@@ -18,6 +18,11 @@
  * picture's own width (a percent) put in once someone resizes it; a picture whose block gives its
  * width in pixels keeps pixels there instead, its height scaled with it.
  *
+ * A picture or clip whose address isn't kept is left out (in development, with a console warning):
+ * kept are web addresses, paths, and base64 data addresses of PNG, JPEG, GIF, WebP and AVIF
+ * pictures. An SVG data address is not, since an SVG can carry script. Alone on its line, the line
+ * goes; inside a line, its alt text stays.
+ *
  * A picture anywhere else, inside a line of text or inside a link (`[![alt](src)](href)`), is the
  * inline picture (`inline_image`): read and written as the same `![alt](src "title"){…}`,
  * the link around it as its link mark. Text `!` right before a link is escaped (`\![a](b)`, in the
@@ -69,13 +74,24 @@ function pictureExtras(image: NodeType, { title, width, attributes }: MediaLine)
 /** A picture pasted into a page is kept inline as a data address; raster types only (an SVG can carry script). */
 const DATA_PICTURE = /^data:image\/(png|jpeg|gif|webp|avif);base64,[a-z0-9+/=]+$/i;
 
+/** Says, in development, that a picture or clip was left out for its address (a data address up to its data). */
+function leftOut(src: string) {
+	if (!import.meta.env?.DEV) return;
+	console.warn(
+		`[@parasolui/editor/markdown] Left out a picture or clip whose address isn't kept: ${src.trim().split(',')[0]}. Kept: web addresses, paths, and base64 data addresses of PNG, JPEG, GIF, WebP or AVIF pictures (an SVG can carry script).`,
+	);
+}
+
 function mediaNode(line: MediaLine, md: MarkdownReader): Node | null {
 	const { alt, src } = line;
 	const { image, video, embed } = md.schema.nodes;
 	// Pasted pictures are saved as data addresses; keptHref turns every scheme but http and mailto away.
 	if (alt !== 'video' && !/^loop\b/.test(alt) && DATA_PICTURE.test(src.trim())) return image.create({ src: src.trim(), alt, ...pictureExtras(image, line) });
 	const kept = keptHref(src);
-	if (!kept) return null;
+	if (!kept) {
+		leftOut(src);
+		return null;
+	}
 	const title = line.title?.trim() || null;
 	if (alt === 'video' && embedUrl(kept)) return embed.create({ href: kept, title });
 	if (alt === 'video') {
@@ -116,7 +132,10 @@ function inlinePicture(s: string, i: number, md: MarkdownInlineReader): { nodes:
 	const link = linkAt(s, i + 1);
 	if (!link) return null;
 	const src = DATA_PICTURE.test(link.href.trim()) ? link.href.trim() : keptHref(link.href);
-	if (!src) return null;
+	if (!src) {
+		leftOut(link.href);
+		return null;
+	}
 	const block = attributesAt(s, link.end);
 	const node = type.create({ src, alt: unescape(link.label), title: link.title || null, attributes: block?.block ?? null }, null, md.marks);
 	return { nodes: [node], length: (block?.end ?? link.end) - i };

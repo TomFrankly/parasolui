@@ -139,7 +139,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions (focus leaving the whole part is what it listens for) -->
-<div {...rest} class={['parasol-tag-picker', className]} {onfocusout}>
+<div {...rest} class={['parasol-tag-picker', className]} data-slot="tag-picker" data-parasol-menu="" {onfocusout}>
 	<div class="parasol-tag-picker-top">
 		{#if multiple}
 			{#each value as id (id)}
@@ -168,8 +168,9 @@
 </div>
 
 <style>
-	/* The menus' surface (menu.variants.ts): their background, edge, corners and shadow, so a theme
-	   that draws menus its own way (Neo-Brutal's thick edge) draws this the same. */
+	/* The menus' surface (menu.variants.ts, with the [data-parasol-menu] tokens it reads): their
+	   background, edge, corners and shadow, so a theme that draws menus its own way (Neo-Brutal's
+	   thick edge) draws this the same. */
 	.parasol-tag-picker {
 		background: var(--color-parasol-menu-bg);
 		color: var(--foreground);

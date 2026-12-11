@@ -3,5 +3,5 @@
   - button "Take 1"
   - button /Add \d+/
   - button "Set to 9"
-  - text: /Count 9 0 1 2 3 4 5 6 7 8 9 8 0 1 2 3 4 5 6 7 8 9 With a format 9 0 1 2 3 4 5 6 7 8 9 \. 8 0 1 2 3 4 5 6 7 8 9 % of \d+,\d+/
+  - text: /Count 98 With a format 9\.8% of \d+,\d+/
   - paragraph: /Press the buttons\. Only the digits that change roll; going from \d+ to \d+ brings a new digit in\. Press quickly and a roll turns around mid-way\. Copy the number and you get the plain text\./
