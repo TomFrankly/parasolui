@@ -15,7 +15,7 @@
 			"kind": "part",
 			"name": "Sidebar",
 			"group": "Layout",
-			"summary": "The app's nav column; `mode` open, rail or hidden (follow `viewport.size`). `buttons` (SidebarButton[]) adds icon buttons beside its collapse button (hidden in a rail or when dragged narrow). `collapse` picks what its button collapses it to: `'rail'` (default, an icon rail) or `'hidden'`, where a header's `sidebarToggle` (or `SidebarToggle`) brings it back. Resizable by its edge (rule 110): `bind:width`, `minWidth`, `maxWidth`, and an `id` to remember the width; `resizable={false}` to turn it off. A `footer` snippet sits at its foot: the app's `ThemeMenu` goes there (the scaffold does it).",
+			"summary": "The app's nav column; `mode` open, rail or hidden (follow `viewport.size`). `buttons` (SidebarButton[]) adds icon buttons beside its collapse button (hidden in a rail or when dragged narrow). `collapse` picks what its button collapses it to: `'rail'` (default, an icon rail) or `'hidden'`, where a header's `sidebarToggle` (or `SidebarToggle`) brings it back. Resizable by its edge (rule 110): `bind:width`, `minWidth`, `maxWidth`, and an `id` to remember the width; `resizable={false}` to turn it off. A `footer` snippet sits at its foot: the app's `ThemeMenu` goes there ([the shell recipe](./RECIPES.md#the-shell)). A `{#snippet}` written inside a component's tag is a prop of that component, so a snippet both the Sidebar and a SidebarDrawer draw goes at the file's top level.",
 			"import": "@parasolui/ui/desktop",
 			"also": [],
 			"origin": "Parasol UI"
@@ -25,7 +25,7 @@
 			"kind": "part",
 			"name": "SidebarSection",
 			"group": "Layout",
-			"summary": "A labeled group of sidebar rows.",
+			"summary": "A labeled group of sidebar rows. It has no slot for an action beside its label: put the action (New page) as the section's last row, a `SidebarItem` with a `lucide:plus` icon, or use a parent row's `add`.",
 			"import": "@parasolui/ui/desktop",
 			"also": [],
 			"origin": "Parasol UI"
@@ -35,9 +35,11 @@
 			"kind": "part",
 			"name": "SidebarItem",
 			"group": "Layout",
-			"summary": "One nav row: icon or `hue` dot, label, count. A `menu` snippet (a ContextMenu Grip) shows a ⋯ at the row's end on hover; wrap the row in a ContextMenu.Trigger for right-click. Rows nest: `children` are rows under it, shown while `expanded` (bindable), with a chevron in the icon's place on hover and → ← on the row, as Notion's sidebar. In a rail a parent is one icon with only its open row under it (both selected); pressing it opens a menu of its rows beside the rail as a tree (`SidebarModeScope` draws them with labels); a parent with its own `onclick`/`href` is the menu's first row, `menuLabel` (\"All inboxes\"). `prefetch` starts loading what the row opens when the pointer rests on it, it's pressed or tabbed to (prefetchIntent).",
+			"summary": "One nav row: icon or `hue` dot, label, count. A `menu` snippet (a ContextMenu Grip) shows a ⋯ at the row's end on hover; wrap the row in a ContextMenu.Trigger for right-click. Rows nest: `children` are rows under it (anything in its body other than a snippet is children, and makes the row a parent with a chevron, so a plain row has no body), shown while `expanded` (bindable), with a chevron in the icon's place on hover and → ← on the row, as Notion's sidebar. In a rail a parent is one icon with only its open row under it (both selected); pressing it opens a menu of its rows beside the rail as a tree (inside a `SidebarModeScope mode=\"open\"`, which sets the sidebar mode for what it wraps, so they draw with labels); a parent with its own `onclick`/`href` is the menu's first row, `menuLabel` (\"All inboxes\"). `prefetch` starts loading what the row opens when the pointer rests on it, it's pressed or tabbed to (prefetchIntent).",
 			"import": "@parasolui/ui/desktop",
-			"also": [],
+			"also": [
+				"SidebarModeScope"
+			],
 			"origin": "Parasol UI"
 		},
 		{
@@ -95,7 +97,7 @@
 			"kind": "part",
 			"name": "MasterDetail",
 			"group": "Layout",
-			"summary": "A list beside its detail; stacks with a slide on a phone. Use instead of SplitPane for list + detail.",
+			"summary": "A list beside its detail; stacks with a slide on a phone. Use instead of SplitPane for list + detail. It fills its parent (`flex: 1`, `min-height: 0`), so the parent is a flex container with a height: placed straight in DesktopShell's main area it is; every wrapper between them needs `flex min-h-0 flex-1` ([recipe](./RECIPES.md#a-list-beside-its-detail)).",
 			"import": "@parasolui/ui/desktop",
 			"also": [],
 			"origin": "Parasol UI"
@@ -105,7 +107,7 @@
 			"kind": "part",
 			"name": "SplitPane",
 			"group": "Layout",
-			"summary": "Two panes with a draggable divider (any content).",
+			"summary": "Two panes with a draggable divider (any content). Fills its parent the way MasterDetail does: the parent needs a height.",
 			"import": "@parasolui/ui/desktop",
 			"also": [],
 			"origin": "Parasol UI"
@@ -115,7 +117,7 @@
 			"kind": "part",
 			"name": "DockPane",
 			"group": "Layout",
-			"summary": "A pane docked beside the main area that you resize and hide (an inspector, a settings column): drag or keys on its edge, double-click to reset, drag shut to hide, `id` remembers it. Use instead of SplitPane when the pane can close. Center first: it shrinks to its `min` before the main area gives up its `room`; a transient pane with `float` lies over the main area's edge (shadow, Escape closes) when even its `min` won't fit. Two in one row share it: the one opened or dragged last keeps its width, the other gives way to its `min`; no room even then, it stays shut and calls `onrefuse`. A pane at its `min` stays open when the window narrows and the window crops instead; `collapse` hides it then, and brings it back when there's room. `onclosed` runs once it has eased shut, so what it drew can be unmounted then. `fill` (a document opened as a full page in a content pane beside a list) grows the pane over the rest of its row towards the far edge, in front, and shrinks it back to its width when off; the row keeps its place beneath, so nothing reflows, and Islands draws no seam while it fills. The row needs `position: relative`. Shut while floating, it stays over the main area until it has slid away, so nothing beside it is squeezed. An open pane whose width changes eases with its edge, and a DockPane inside it lays out against the width it's heading to.",
+			"summary": "A pane docked beside the main area that you resize and hide (an inspector, a settings column): drag or keys on its edge, double-click to reset, drag shut to hide, `id` remembers it. Use instead of SplitPane when the pane can close. Center first: it shrinks to its `min` before the main area gives up its `room`; a transient pane with `float` lies over the main area's edge (shadow, Escape closes) when even its `min` won't fit. Two in one row share it: the one opened or dragged last keeps its width, the other gives way to its `min`; no room even then, it stays shut and calls `onrefuse`. A pane at its `min` stays open when the window narrows and the window crops instead; `collapse` hides it then, and brings it back when there's room. `onclosed` runs once it has eased shut, so what it drew can be unmounted then. `fill` (a document opened as a full page in a content pane beside a list) grows the pane over the rest of its row towards the far edge, in front, and shrinks it back to its width when off; the row keeps its place beneath, so nothing reflows, and Islands draws no seam while it fills. It sits beside the main content in a flex row the app provides (`<div class=\"relative flex min-h-0 flex-1\"><main class=\"min-w-0 flex-1\">…</main><DockPane …></DockPane></div>`); put straight in DesktopShell's main area, which is a column, it lies under the page. The row needs `position: relative`. Shut while floating, it stays over the main area until it has slid away, so nothing beside it is squeezed. An open pane whose width changes eases with its edge, and a DockPane inside it lays out against the width it's heading to.",
 			"import": "@parasolui/ui/desktop",
 			"also": [],
 			"origin": "Parasol UI"
@@ -568,7 +570,7 @@
 			"kind": "part",
 			"name": "CommandPalette",
 			"group": "Layout",
-			"summary": "The ⌘K palette over an `ActionRegistry`: its field has focus the moment it opens, so keys typed straight after ⌘K go into it; every action and provided list, ranked search with aliases and where each result lives, pages (`Action.page`) with a preview pane (shown when the page's rows or a search page's answer have previews), as tiles (`pageView: 'tiles'`) or as a gallery of cards in groups like GalleryPicker's (`pageView: 'gallery'`, the action's `card` draws each, `Item.wide` for a plain row across the grid), picker pages whose rows try themselves while highlighted (`Item.live`, `current`, the action's `restore` on Esc), search pages the app answers (`Action.search`), `bind:at` to open straight on a page (⌘⇧F Search documents, Set theme…), `bind:query` to open with text in the field as if typed (with `at`, in that page's field; set back to null once it's there), an action's or item's `prepare` called when the highlight comes to its row (get ready to run it: Paper mode loads its desk picture), Recent (`remember`), or Frequently used with `leadWith=\"used\"` (the three run most often), or the selection's actions (registry `context`), no-match rows, a key footer. One per app. `placeholder` defaults to \"Search commands\"; pass \"Search commands and pages\" when it finds pages too. A word not in a name finds names with its letters in order (\"mvf\" finds Move to flow), the matched letters bold; rows that match as well go by how often they were run (`remember`'s counts), and an action marked `searchLast` (a Settings page) goes after the things you can run; a slow list or search shows a quiet Loading…/Searching… row. A row's second shortcut shows after a small \"or\". An item's `alt` (`{ label, run }`) is its other way to run, by ⌘↵ or a ⌘-click (a found document's Open in new tab, as Notion's and VS Code's quick open), named in the footer while the row is highlighted. `tips` (a `Tips`) shows a command's keys once in a toast after it is run from the palette (\"Bold has a shortcut ⌘B\"), once per command (`PALETTE_KEY_TIP`). The providers' lists are read once as it opens: what's typed stays while the app's state changes under it (a document still loading). Category colors (Bifocal's command bar): `hues` (a group → `Hue` map, or a function of the group) or an action's or item's own `hue` draws the row's icon in `--parasol-hue-<hue>-text` on a 24px tile of `--parasol-hue-<hue>-tint`; while any row has one, every row's icon takes the tile's width so names line up, and a search's group follows the name. A page's own rows (found documents) keep their icons. Without hues it looks as before. `container` (an element, or `'parent'` for the element it is placed in, which must be positioned) draws the scrim and the palette inside that element, sized and centered to it, and leaves the page's scroll alone: an app shown in a frame on a larger page gets its palette over the app; without it the palette covers the window.",
+			"summary": "The ⌘K palette over an `ActionRegistry`: its field has focus the moment it opens, so keys typed straight after ⌘K go into it; every action and provided list, ranked search with aliases and where each result lives, pages (`Action.page`) with a preview pane (shown when the page's rows or a search page's answer have previews), as tiles (`pageView: 'tiles'`) or as a gallery of cards in groups like GalleryPicker's (`pageView: 'gallery'`, the action's `card` draws each, `Item.wide` for a plain row across the grid), picker pages whose rows try themselves while highlighted (`Item.live`, `current`, the action's `restore` on Esc), search pages the app answers (`Action.search`), `bind:at` to open straight on a page (⌘⇧F Search documents, Set theme…), `bind:query` to open with text in the field as if typed (with `at`, in that page's field; set back to null once it's there), an action's or item's `prepare` called when the highlight comes to its row (get ready to run it: Paper mode loads its desk picture), Recent (`remember`), or Frequently used with `leadWith=\"used\"` (the three run most often), or the selection's actions (registry `context`), no-match rows, a key footer. One per app. `placeholder` defaults to \"Search commands\"; pass \"Search commands and pages\" when it finds pages too. A word not in a name finds names with its letters in order (\"mvf\" finds Move to flow), the matched letters bold; rows that match as well go by how often they were run (`remember`'s counts), and an action marked `searchLast` (a Settings page) goes after the things you can run; a slow list or search shows a quiet Loading…/Searching… row. A row's second shortcut shows after a small \"or\". An item's `alt` (`{ label, run }`) is its other way to run, by ⌘↵ or a ⌘-click (a found document's Open in new tab, as Notion's and VS Code's quick open), named in the footer while the row is highlighted. `tips` (a `Tips`) shows a command's keys once in a toast after it is run from the palette (\"Bold has a shortcut ⌘B\"), once per command (`PALETTE_KEY_TIP`). The providers' lists are read once as it opens: what's typed stays while the app's state changes under it (a document still loading). Category colors (Bifocal's command bar): `hues` (a group → `Hue` map, or a function of the group) or an action's or item's own `hue` draws the row's icon in `--parasol-hue-<hue>-text` on a 24px tile of `--parasol-hue-<hue>-tint`; while any row has one, every row's icon takes the tile's width so names line up, and a search's group follows the name. A page's own rows (found documents) keep their icons. Without hues it looks as before. `container` (an element, or `'parent'` for the element it is placed in, which must be positioned) draws the scrim and the palette inside that element, sized and centered to it, and leaves the page's scroll alone: an app shown in a frame on a larger page gets its palette over the app; without it the palette covers the window. Open and close it with `bind:open` (an action on Mod+K sets it); `at` opens it on a page (`'theme.set'` for themeAction). `query` is not the field's text: it hands text in once (any string, `''` included, opens the palette with it as if typed) and is set back to null, so leave it null otherwise ([the shell recipe](./RECIPES.md#the-shell)).",
 			"import": "@parasolui/ui/desktop",
 			"also": [],
 			"origin": "Parasol UI"
@@ -647,9 +649,11 @@
 			"kind": "part",
 			"name": "ListHeader",
 			"group": "Layout",
-			"summary": "A list column's one-line header on the list's box edges: title, count, a leading button; `onmenu` shows the sidebar button on a phone; `sidebarToggle` shows a hidden sidebar's button.",
+			"summary": "A list column's one-line header on the list's box edges: title, count, a leading button; `onmenu` shows the sidebar button on a phone; `sidebarToggle` shows a hidden sidebar's button. `MenuButton` is that sidebar button on its own (the menu icon, the \"Sidebar\" tooltip and its accessible name), for a phone header of your own, so no app draws its own.",
 			"import": "@parasolui/ui/desktop",
-			"also": [],
+			"also": [
+				"MenuButton"
+			],
 			"origin": "Parasol UI"
 		},
 		{
@@ -667,9 +671,16 @@
 			"kind": "part",
 			"name": "Card",
 			"group": "Layout",
-			"summary": "A bordered card with header, content, footer parts.",
+			"summary": "A bordered card with header, content, footer parts. `Action` sits at the header's end (a ⋯ or a link). Each part is also exported on its own (`CardHeader`, `CardTitle`…), and `Root` is `Card`.",
 			"import": "@parasolui/ui/card",
-			"also": [],
+			"also": [
+				"Card.Header",
+				"Card.Title",
+				"Card.Description",
+				"Card.Action",
+				"Card.Content",
+				"Card.Footer"
+			],
 			"origin": "Parasol UI"
 		},
 		{
@@ -687,9 +698,11 @@
 			"kind": "part",
 			"name": "ScrollArea",
 			"group": "Layout",
-			"summary": "A scroll region with the kit scrollbar (most scrollers just use CSS overflow).",
+			"summary": "A scroll region with the kit scrollbar (most scrollers just use CSS overflow). ScrollArea draws its own scrollbars; `ScrollAreaScrollbar` (also `Scrollbar`) is one bar, for a Bits UI scroll area put together by hand.",
 			"import": "@parasolui/ui/scroll-area",
-			"also": [],
+			"also": [
+				"ScrollAreaScrollbar"
+			],
 			"origin": "Parasol UI"
 		},
 		{
@@ -717,7 +730,7 @@
 			"kind": "part",
 			"name": "ListPane",
 			"group": "Lists",
-			"summary": "A selectable list of things you open (messages, contacts, files); keyboard, virtualizes past 120 rows (rule 39). `autoSelect` keeps a row selected for a side-by-side detail (rule 48). `onopen(item, via)` runs for ↵ and for a click; `via` is `'key'` or `'click'`, for an app where a click only selects and ↵ moves on (into an editor). `triage` (off by default): J / K step the selection and an archived row hands its place to the next (flourish 109).",
+			"summary": "A selectable list of things you open (messages, contacts, files); keyboard, virtualizes past 120 rows (rule 39). `autoSelect` keeps a row selected for a side-by-side detail (rule 48). `onopen(item, via)` runs for ↵ and for a click; `via` is `'key'` or `'click'`, for an app where a click only selects and ↵ moves on (into an editor). `triage` (off by default): J / K step the selection and an archived row hands its place to the next (flourish 109). Every row is `rowHeight` tall (default `3.5rem`: a ListRow with a thumbnail and two lines); one line: `var(--parasol-row-h)`; three: `5rem`.",
 			"import": "@parasolui/ui/desktop",
 			"also": [],
 			"origin": "Parasol UI"
@@ -740,7 +753,7 @@
 			"kind": "part",
 			"name": "ListRow",
 			"group": "Lists",
-			"summary": "A rich list row's layout: leading thumbnail, title, meta (a date, a number), a `mark` and `trailing` (their room is reserved on every row), and a second line of data. `slug` shows a data slug as words; `titleContent` draws the title in place (an InlineEdit); `wrap` lets the second line run onto more lines outside a ListPane; `fixed` keeps a row of a set number of lines from wrapping its title and dropping its meta when narrow. `prefetch` starts loading what the row opens when the pointer rests on it or it's pressed (prefetchIntent). For a right-click menu, put it in ContextMenu.Trigger's `child` inside a `w-full flex-1` wrapper: the row sizes itself by its container's width, and without one it collapses.",
+			"summary": "A rich list row's layout: leading thumbnail, title, meta (a date, a number), a `mark` and `trailing` (their room is reserved on every row), and a second line of data (`sub`: one flex row, cut at its end, so two elements in it sit side by side; for two lines under the title put one `flex flex-col` element in it and raise ListPane's `rowHeight`). `slug` shows a data slug as words; `titleContent` draws the title in place (an InlineEdit); `wrap` lets the second line run onto more lines outside a ListPane; `fixed` keeps a row of a set number of lines from wrapping its title and dropping its meta when narrow. `prefetch` starts loading what the row opens when the pointer rests on it or it's pressed (prefetchIntent). For a right-click menu, put it in ContextMenu.Trigger's `child` inside a `w-full flex-1` wrapper: the row sizes itself by its container's width, and without one it collapses.",
 			"import": "@parasolui/ui/desktop",
 			"also": [],
 			"origin": "Parasol UI"
@@ -760,7 +773,7 @@
 			"kind": "part",
 			"name": "DataTable",
 			"group": "Lists",
-			"summary": "A table of values you sort and compare by column. Rows that are things you open → ListPane.",
+			"summary": "A table of values you sort and compare by column. Rows that are things you open → ListPane. It sorts the rows it's given on the main thread; for large data (tens of thousands of rows) use `ViewHost` (`@parasolui/views`) with a source, which pages and sorts in the source.",
 			"import": "@parasolui/ui/desktop",
 			"also": [],
 			"origin": "Parasol UI"
@@ -786,7 +799,7 @@
 			"kind": "part",
 			"name": "SearchField",
 			"group": "Lists",
-			"summary": "A search box that isn't tied to a ListPane (a filter over a table or a page). In a crowded bar, `collapsible`: the magnifier until it's used, then it eases open to a bare field; `focus()` opens it with the caret in it (an app's `/`). In a bar it takes the bar's `--parasol-bar-control-h` (rule 101). `--parasol-search-radius` on a wrapper rounds it more where it stands alone (SettingsDialog: 8).",
+			"summary": "A search box that isn't tied to a ListPane (a filter over a table or a page). In a crowded bar, `collapsible`: the magnifier until it's used, then it eases open to a bare field; `focus()` opens it with the caret in it (an app's `/`). In a bar it takes the bar's `--parasol-bar-control-h` (rule 101). `--parasol-search-radius` on a wrapper rounds it more where it stands alone (SettingsDialog: 8). It has no `onchange` or `oninput`: `bind:value` and read it in a `$derived` (or a function binding, `bind:value={() => q, (v) => search(v)}`); Escape clears it.",
 			"import": "@parasolui/ui/desktop",
 			"also": [],
 			"origin": "Parasol UI"
@@ -811,11 +824,12 @@
 			"kind": "part",
 			"name": "RowWindow",
 			"group": "Lists",
-			"summary": "Draws only the items of a long list near the screen, items of any height (rule 86): the views' List, Table, Board and Gallery, and any app's own long list (a transcript's lines). Give it the items (each with a `key`) and an `estimate(item)` of each one's height; attach `scroller` to what scrolls, `body` to where the items start and `measure(key)` to each drawn item, and draw `visible` between spacers `range.top` and `range.bottom` px tall. Under `threshold` items (150) every item draws, so a short list is plain DOM and the browser's ⌘F finds everything; above it, offer a FindBar. `overscan` (600 px) draws past the screen so a quick scroll shows no gaps. `pins` keeps items drawn wherever the view is (the row being typed in, so its field keeps its text); `range` stretches to reach them, so where a pin can be far from the screen (a long list's selected line) draw `parts` (`type Part`): the items near the screen and each pin where it belongs, with gaps between. `reveal(key, find)` scrolls an item that isn't drawn into view, for keyboard moves and Go to; `indexAt(y)` is the item at a height; `span(a, b)` the drawn part of a group.",
+			"summary": "Draws only the items of a long list near the screen, items of any height (rule 86): the views' List, Table, Board and Gallery, and any app's own long list (a transcript's lines). Give it the items (each with a `key`) and an `estimate(item)` of each one's height; attach `scroller` to what scrolls, `body` to where the items start and `measure(key)` to each drawn item, and draw `visible` between spacers `range.top` and `range.bottom` px tall. Under `threshold` items (150) every item draws, so a short list is plain DOM and the browser's ⌘F finds everything; above it, offer a FindBar. `overscan` (600 px) draws past the screen so a quick scroll shows no gaps. `pins` keeps items drawn wherever the view is (the row being typed in, so its field keeps its text); `range` stretches to reach them, so where a pin can be far from the screen (a long list's selected line) draw `parts` (`type Part`): the items near the screen and each pin where it belongs, with gaps between. `reveal(key, find)` scrolls an item that isn't drawn into view, for keyboard moves and Go to; `indexAt(y)` is the item at a height; `span(a, b)` the drawn part of a group. A list too long to make every item up front is `positional` (`type Positional`): a `count` and the item at a position, made only when it's drawn.",
 			"import": "@parasolui/ui/list",
 			"also": [
 				"type Span",
-				"type Part"
+				"type Part",
+				"type Positional"
 			],
 			"origin": "Parasol UI"
 		},
@@ -863,21 +877,11 @@
 			"kind": "part",
 			"name": "applyTreeOp",
 			"group": "Lists",
-			"summary": "Tree's structure as pure data and pure changes: `applyTreeOp(tree, op)` returns a new tree (or throws a message to show), and the keyboard's moves as ops. For a server that applies the same ops the Tree sends",
+			"summary": "Tree's structure as pure data and pure changes: `applyTreeOp(tree, op)` returns a new tree (or throws a message to show), `findNode` finds a section or item by id, and `newTreeId` makes the id of a new one. For a server that applies the same ops the Tree sends",
 			"import": "@parasolui/ui/tree",
 			"also": [
 				"findNode",
-				"holds",
-				"idsUnder",
-				"nudgeOp",
-				"indentOp",
-				"outdentOp",
-				"moveToSectionOp",
-				"nudgeSectionOp",
-				"newTreeId",
-				"treeRows",
-				"type TreeRow",
-				"type TreeSpot"
+				"newTreeId"
 			],
 			"origin": "Parasol UI"
 		},
@@ -1526,7 +1530,7 @@
 			"kind": "part",
 			"name": "DetailPanel",
 			"group": "Detail",
-			"summary": "The pane that shows one item: PrevNext steps, Back on a phone, `hero`, `meta`, actions. `loading` shows its own skeleton body (rule 48).",
+			"summary": "The pane that shows one item: PrevNext steps, Back on a phone, `hero`, `meta`, actions. `loading` shows its own skeleton body (rule 48). `footer` is a bar one pane foot tall (`--parasol-pane-foot-h`), its content at the end: a few small buttons or a status. A reply box or anything taller goes under the DetailPanel, in a flex column around both ([recipe](./RECIPES.md#a-list-beside-its-detail)).",
 			"import": "@parasolui/ui/desktop",
 			"also": [],
 			"origin": "Parasol UI"
@@ -1727,7 +1731,9 @@
 			"import": "@parasolui/ui/lightbox, @parasolui/ui/lightbox/standalone",
 			"also": [
 				"createMediaLightbox",
-				"getSharedMediaLightbox"
+				"getSharedMediaLightbox",
+				"type LightboxImageData",
+				"type MediaLightbox"
 			],
 			"origin": "Parasol UI"
 		},
@@ -1740,7 +1746,6 @@
 			"import": "@parasolui/ui/lightbox",
 			"also": [
 				"LIGHTBOX_TIP",
-				"LIGHTBOX_PLAY_TIP",
 				"type LightboxOptions"
 			],
 			"origin": "Parasol UI"
@@ -1752,7 +1757,9 @@
 			"group": "Detail",
 			"summary": "A page's cover: a picture across the top, cropped on its focal point so the crop holds at every width (`--parasol-cover-height`, 12rem by default). Pointed at, the ActionBar shows Change and Reposition, with ⋯ holding Open large, Info and Remove; a double-click opens it large. Change opens a PicturePicker under the button. Reposition: drag to move the picture, click to set the anchor (the focal point), wheel or pinch to zoom, or drag the zoom percentage (⌘ fine, Shift round, double-click 100%); arrows and + − work too, Enter or a click outside saves, Escape cancels. Info lists the picture's details. Takes a Picture or a URL; `onchange` gets the new Picture, or null when removed. With `onheight` it sets its own height (`height`, a `CoverHeight`, kept by the owner): ⋯ ends with a Cover height section (Small, Medium, Fit image, Custom once dragged; any height but Small expands it), the bar gets a collapse chevron (Small and back), and the bottom edge drags to a height (arrows; a double-click for Medium). A data view page keeps it on the source's cover field (`coverHeight`), so every page matches.",
 			"import": "@parasolui/ui/cover",
-			"also": [],
+			"also": [
+				"type CoverHeight"
+			],
 			"origin": "Parasol UI"
 		},
 		{
@@ -1800,7 +1807,7 @@
 			"kind": "part",
 			"name": "IconValue",
 			"group": "Detail",
-			"summary": "Icons as values: `{ type: 'icon', name: 'lucide:house', color?: Hue }`, `{ type: 'emoji', emoji: '🚀', label? }` or `{ type: 'picture', src, title? }`; a plain string is one too (`iconOf`), and `iconText` writes one back. Sources are SourceBrowser sources (`BrowseSource<IconItem>` from `@parasolui/ui/source-browser`, plus `color` when its icons take one), so an app adds its own. `iconifySet` is one Iconify set searched on the device, from the app's copy (`load: () => import('@iconify-json/tabler/icons.json')`, split into its own chunk) or Iconify's API; `iconifySearch` searches every Iconify set at its API; `emoji` loads its list from Iconify when first shown; `recentIcons` is what was picked lately, kept on the device. Each source says where an icon lives (`link`: lucide.dev, tabler.io, Iconify, Emojipedia) and who made it (`credit`, from the set's info.json, `lucideIcons(load, info)`, or Iconify's API); Recent asks the source each icon came from.",
+			"summary": "Icons as values: `{ type: 'icon', name: 'lucide:house', color?: Hue }` (the key is `color`, not `hue`), `{ type: 'emoji', emoji: '🚀', label? }` or `{ type: 'picture', src, title? }`; a plain string is one too (`iconOf`), and `iconText` writes one back. Sources are SourceBrowser sources (`BrowseSource<IconItem>` from `@parasolui/ui/source-browser`, plus `color` when its icons take one), so an app adds its own. `iconifySet` is one Iconify set searched on the device, from the app's copy (`load: () => import('@iconify-json/tabler/icons.json')`, split into its own chunk) or Iconify's API; `iconifySearch` searches every Iconify set at its API; `emoji` loads its list from Iconify when first shown; `recentIcons` is what was picked lately, kept on the device. Each source says where an icon lives (`link`: lucide.dev, tabler.io, Iconify, Emojipedia) and who made it (`credit`, from the set's info.json, `lucideIcons(load, info)`, or Iconify's API); Recent asks the source each icon came from. What's stored may be anything (`IconLike`): Icon draws it and `iconOf` reads it only after checking, so a wrong value draws nothing; `isEmoji`, `isHue` and `nameLabel` (\"house-plus\" → \"House plus\") are the checks and words they use, and `emojiFromCodes(\"1f1fa-1f1f8\")` gives 🇺🇸. A source's results are `IconItem`s (a value and its name) in `IconGroup`s. An Iconify set is read from an `IconifySet` (its icons.json) with its `IconifyInfo` (who made it, the license); `ICONIFY_API` is Iconify's public API, which an app with its own Iconify server replaces, and `iconifyPage(name)` is an icon's page on Iconify's site. `iconSourceFor(icon, sources)` is the source an icon comes from, where IconPicker opens to change it, as Notion's opens on its icon's tab; `isPixelArt(icon)` says a picture icon is drawn without smoothing (its source says `pixelArt`); an open picker reports its own sources with `noteShownIconSources`. Recent on its own: `recentIconList()` (newest first), `onRecentIcons(fn)`, `clearRecentIcons()`. `appIconActions()` reads back what `setIconActions` set. `searchNames` and `Named` are SourceBrowser's ranking, passed on.",
 			"import": "@parasolui/ui/icon-value",
 			"also": [
 				"iconOf",
@@ -1821,7 +1828,27 @@
 				"removeRecentIcon",
 				"iconActions",
 				"setIconActions",
-				"iconSvg"
+				"appIconActions",
+				"iconSvg",
+				"type IconLike",
+				"isEmoji",
+				"isHue",
+				"nameLabel",
+				"emojiFromCodes",
+				"type IconItem",
+				"type IconGroup",
+				"type IconifySet",
+				"type IconifyInfo",
+				"ICONIFY_API",
+				"iconifyPage",
+				"iconSourceFor",
+				"isPixelArt",
+				"noteShownIconSources",
+				"recentIconList",
+				"onRecentIcons",
+				"clearRecentIcons",
+				"searchNames",
+				"type Named"
 			],
 			"origin": "Parasol UI"
 		},
@@ -1830,7 +1857,7 @@
 			"kind": "part",
 			"name": "SourceBrowser",
 			"group": "Detail",
-			"summary": "The base IconPicker and PicturePicker share: pick one thing from sources. A source is a plugin (`id`, `name`, `short`, rail `icon`, `hint`, `idle`, `local`, `load` once, `owns(key)`, `search(query, page)` giving a page of groups and whether there's `more`). `SourceBrowser` is the whole picker: a rail of sources (names from 26rem with `names=\"auto\"`, else icons named in tooltips), an Upload pane (a dropped, chosen or pasted file, or a pasted image URL with `link`), the last tab remembered, `bar` beside the search, `failure` for a source's own error (a key to add), ⌘[ ⌘] (Ctrl off a Mac) for the previous and next tab, and each result's menu (right-click, ⇧F10, ⋯ with `moreButton`). The menu is `ItemAction`s from three places, put together by section (look, pick, copy, save, open, more, remove): the picker's `actions`, the source's own `actions`, and ones SourceBrowser makes: Look closer, Select, \"Open on …\" from the source's `link`/`linkName`, Copy attribution from its `credit` (title, author, source, licence, as text and HTML). Look closer is the picker's `onlook` (a lightbox) or, with a `peek` snippet, a pane under the grid that follows the arrows; Space or Escape closes it. `SourceGrid` is its grid: a combobox search over a listbox of tiles in groups (focus stays in the search and plain arrows move across the grid, as in Raycast), a fixed `size` or `columns` with an `aspect`, only the rows in view drawn, `onmore` near the end. `browse` searches one source a page at a time (local as you type, remote after a pause, newer searches cancel older). `localPages` pages a list on the device, ranked once per query; `searchNames` ranks names (prefix, word starts, whole words and stems, then fuzzy: letters left out or one slip). `sourceList` is an app's list of sources for one kind of picker. Upload takes several files at once when its `rule.maxFiles` is above 1 and it has `onfiles` (the input takes many, \"Drag files here\", \"Choose files…\"); with `onfile` too, a single file still goes to `onfile`.",
+			"summary": "The base IconPicker and PicturePicker share: pick one thing from sources. A source is a plugin (`id`, `name`, `short`, rail `icon`, `hint`, `idle`, `local`, `load` once, `owns(key)`, `search(query, page)` giving a page of groups and whether there's `more`). `SourceBrowser` is the whole picker: a rail of sources (names from 26rem with `names=\"auto\"`, else icons named in tooltips), an Upload pane (a dropped, chosen or pasted file, or a pasted image URL with `link`), the last tab remembered, `bar` beside the search, `failure` for a source's own error (a key to add), ⌘[ ⌘] (Ctrl off a Mac) for the previous and next tab, and each result's menu (right-click, ⇧F10, ⋯ with `moreButton`). The menu is `ItemAction`s from three places, put together by section (`ActionSection`: look, pick, copy, save, open, more, remove; `actionRows` gives the rows to draw, `ActionRow`s); an action's `run` gets an `ItemActionContext` to pick, look closer, refresh the source or say a line: the picker's `actions`, the source's own `actions`, and ones SourceBrowser makes: Look closer, Select, \"Open on …\" from the source's `link`/`linkName`, Copy attribution from its `credit` (title, author, source, license, as text and HTML). Look closer is the picker's `onlook` (a lightbox) or, with a `peek` snippet, a pane under the grid that follows the arrows; Space or Escape closes it. `SourceGrid` is its grid: a combobox search over a listbox of tiles in groups (focus stays in the search and plain arrows move across the grid, as in Raycast), a fixed `size` or `columns` with an `aspect`, only the rows in view drawn, `onmore` near the end. `browse` searches one source a page at a time (local as you type, remote after a pause, newer searches cancel older). `localPages` pages a list on the device, ranked once per query; `searchNames` ranks names (prefix, word starts, whole words and stems, then fuzzy: letters left out or one slip). `sourceList` is an app's list of sources for one kind of picker. Upload takes several files at once when its `rule.maxFiles` is above 1 and it has `onfiles` (the input takes many, \"Drag files here\", \"Choose files…\"); with `onfile` too, a single file still goes to `onfile`.",
 			"import": "@parasolui/ui/source-browser",
 			"also": [
 				"SourceGrid",
@@ -1851,6 +1878,9 @@
 				"fuzzyCost",
 				"type Named",
 				"type ItemAction",
+				"type ItemActionContext",
+				"type ActionRow",
+				"type ActionSection",
 				"type ItemCredit",
 				"actionRows",
 				"attribution",
@@ -1875,22 +1905,51 @@
 			"kind": "part",
 			"name": "Picture",
 			"group": "Detail",
-			"summary": "Pictures as values: `{ src, focus, zoom, title, credit, page, source, width, height, type, size, poster, duration }`, and a plain URL is one too (`pictureOf`). A clip (a video file, `isClip` by `type` or extension) is a value too: `stillOf(p)` is what a cell or a card shows (a thumbnail, else the picture; a clip's thumbnail or poster, never the clip, so no player is made) and `clipLength(75)` is `1:15`. Data views draw a clip as its still with its length and play it in the lightbox. `frameStyle(p)` is the `<img>` style that frames it on its focal point and zoom at any size (object-fit cover). Pictures come from @parasolui/sources, the same plugins every part of an app searches: `pictureSources()` is the app's sources that give pictures (set once with `setSources` at its root; Wikimedia Commons when none are set), `searchPictures` and `toPicture` turn their cleaned items into pictures, and `pictureItem` turns an app's own pictures into items for `listSource`. The copy, download, open and copy-address helpers are the ones every picture menu uses.",
+			"summary": "Pictures as values: `{ src, focus, zoom, title, credit, page, source, width, height, type, size, poster, duration }`, and a plain URL is one too (`pictureOf`). A clip (a video file, `isClip` by `type` or extension) is a value too: `stillOf(p)` is what a cell or a card shows (a thumbnail, else the picture; a clip's thumbnail or poster, never the clip, so no player is made) and `clipLength(75)` is `1:15`. Data views draw a clip as its still with its length and play it in the lightbox. `frameStyle(p)` is the `<img>` style that frames it on its focal point and zoom at any size (object-fit cover). Pictures come from @parasolui/sources, the same plugins every part of an app searches: `pictureSources()` is the app's sources that give pictures (set once with `setSources` at its root; Wikimedia Commons when none are set), `searchPictures` and `toPicture` turn their cleaned items into pictures, and `pictureItem` turns an app's own pictures into items for `listSource`. The copy, download, open and copy-address helpers are the ones every picture menu uses (`pageLabel` is \"Open on Wikimedia Commons\", or \"Open at the source\"). `srcOf` is the address to show for a value, `sameFrame` compares two framings, and zoom runs from `MIN_ZOOM` to `MAX_ZOOM` (`clampZoom`). `infoRows` gives a picture's details as `InfoRow`s, with `formatBytes` (\"2.4 MB\"), `typeLabel` (\"PNG\") and `fileName` for their values; `Credit` is who made it and under what terms. `browsePictures(source)` is a source as SourceBrowser takes it (the same object each time, so the browser keeps its place), and `usePicture` makes a picked result ready to keep: full size where the results were previews, and the source told where its terms ask (Unsplash). `gradients` is the kit's source of gradient pictures (`GRADIENTS`, each a `NamedGradient`; `GRADIENT_KIND` names the kinds), and `gradientSource(list)` makes one of your own; `gradientPicture(g, w, h)` paints one as a WebP address. `decodedPictures` keeps the covers of nearby pages decoded ahead (`COVER_NEIGHBORS` either side, `DECODED_KEPT` in all) so going to the next page shows its cover at once; `savingData()` is true when the person asked for less data, and nothing is fetched ahead then.",
 			"import": "@parasolui/ui/picture",
 			"also": [
 				"pictureOf",
+				"srcOf",
 				"isClip",
 				"stillOf",
 				"clipLength",
 				"frameStyle",
+				"sameFrame",
+				"MIN_ZOOM",
+				"MAX_ZOOM",
+				"clampZoom",
+				"type Credit",
 				"infoRows",
+				"type InfoRow",
+				"formatBytes",
+				"typeLabel",
+				"fileName",
 				"toPicture",
 				"pictureItem",
 				"pictureSources",
 				"searchPictures",
+				"browsePictures",
+				"usePicture",
+				"type PictureBrowseSource",
+				"type Source",
 				"pictureFromLink",
 				"copyPicture",
-				"downloadPicture"
+				"downloadPicture",
+				"copyPictureAddress",
+				"openPicture",
+				"openPicturePage",
+				"pageLabel",
+				"GRADIENTS",
+				"GRADIENT_KIND",
+				"gradients",
+				"gradientSource",
+				"gradientPicture",
+				"type NamedGradient",
+				"DecodedPictures",
+				"decodedPictures",
+				"COVER_NEIGHBORS",
+				"DECODED_KEPT",
+				"savingData"
 			],
 			"origin": "Parasol UI"
 		},
@@ -1899,9 +1958,11 @@
 			"kind": "part",
 			"name": "HuePicker",
 			"group": "Detail",
-			"summary": "A grid of the categorical hues to pick one from (a label's, a tag's or a choice option's colour): `value`, `onchange`, a `label` for its name, `columns` per row (6). A radio group with one Tab stop; the arrows move across the grid. Put it in a Popover.",
+			"summary": "A grid of the categorical hues to pick one from (a label's, a tag's or a choice option's color): `value`, `onchange`, a `label` for its name, `columns` per row (6). A radio group with one Tab stop; the arrows move across the grid. Put it in a Popover. `Hue` is the type of a hue's name, passed on from `@parasolui/tokens/hues` (also from `@parasolui/ui/group-header` and `@parasolui/ui/tag-picker`).",
 			"import": "@parasolui/ui/hue-picker",
-			"also": [],
+			"also": [
+				"type Hue"
+			],
 			"origin": "Parasol UI"
 		},
 		{
@@ -1921,7 +1982,9 @@
 			"group": "Detail",
 			"summary": "A group's heading in a grouped list, board column or table: a chevron that folds the group, its name (a `Tag` when the group has a hue, else plain text) and a count. Use it wherever rows sit under a heading that folds; the caller owns the folded state, and `actions` puts controls at the row's end. Its button carries `data-parasol-row-button`, so no press shrinks or sinks it (put it on any full-width row drawn as a button); its count rolls when it changes and is drawn fresh when the heading shows another group.",
 			"import": "@parasolui/ui/group-header",
-			"also": [],
+			"also": [
+				"type Hue"
+			],
 			"origin": "Parasol UI"
 		},
 		{
@@ -1987,7 +2050,8 @@
 			"summary": "TagPicker's options (`id`, `label`, `hue`, and `note`, a muted word after the tag such as \"Group\") and the reasons it asks to close (`enter`, `escape`, `tab`, `shift-tab`, `blur`).",
 			"import": "@parasolui/ui/tag-picker",
 			"also": [
-				"type TagPickerClose"
+				"type TagPickerClose",
+				"type Hue"
 			],
 			"origin": "Parasol UI"
 		},
@@ -2151,11 +2215,15 @@
 			"kind": "part",
 			"name": "dragFrom",
 			"group": "Detail",
-			"summary": "A press that becomes a drag once it moves past a few px (else it stays a click), with edge auto-scroll of a scroller, Esc to cancel, and the index where a drop lands among siblings. Use for any pointer reorder or move: list rows, cards, columns.",
+			"summary": "A press that becomes a drag once it moves past a few px (else it stays a click), with edge auto-scroll of a scroller, Esc to cancel, and the index where a drop lands among siblings. Use for any pointer reorder or move: list rows, cards, columns. For a short vertical list reordered in place, `dragRow(event, rows, from, { move, end })` lifts the row and has the others make room as it moves, so the list shows where it will land before it's let go: draw the list as `draggedOrder(list, from, to)` while it moves, give each row `animate:flip={rowSlide(lifted)}`, and call `swallowClick()` when a drag ends so letting go doesn't also open the row. A press that never became a drag ends with `null`, so it can work as a click.",
 			"import": "@parasolui/ui/drag",
 			"also": [
 				"dropIndex",
-				"type DragOptions"
+				"type DragOptions",
+				"dragRow",
+				"draggedOrder",
+				"rowSlide",
+				"swallowClick"
 			],
 			"origin": "Parasol UI"
 		},
@@ -2528,8 +2596,8 @@
 			"kind": "part",
 			"name": "Skeleton",
 			"group": "Feedback and labels",
-			"summary": "Loading bars in the layout the content will have (rule 12). Also `@parasolui/ui/skeleton`.",
-			"import": "@parasolui/ui/desktop",
+			"summary": "Loading bars in the layout the content will have (rule 12). The same part from either path.",
+			"import": "@parasolui/ui/desktop, @parasolui/ui/skeleton",
 			"also": [],
 			"origin": "Parasol UI"
 		},
@@ -2538,7 +2606,7 @@
 			"kind": "part",
 			"name": "Toaster",
 			"group": "Feedback and labels",
-			"summary": "A moment: \"Saved\", \"Deleted · Undo\". One Toaster per app (the starter has it). `toaster.update(id, patch)` changes a toast in place; its text fades in again only when the words change, so a progress toast updated every tick or one given an action stays still. Its keys (⌥T, F8, ⌘Z with `undoKey`) work anywhere in the window; `hotkeysWithin={el}` limits them to while focus is inside `el` (an app embedded in a larger page), and `hotkeys={false}` turns them off.",
+			"summary": "A moment: \"Saved\", \"Deleted · Undo\". One Toaster per app, in DesktopShell's `overlay` snippet, where it stacks over every pane and its buttons take clicks ([the shell recipe](./RECIPES.md#the-shell)). An action is `{ label, onClick }` (`ToastAction`; an `onclick` key isn't read). `toaster.update(id, patch)` changes a toast in place; its text fades in again only when the words change, so a progress toast updated every tick or one given an action stays still. Its keys (⌥T, F8, ⌘Z with `undoKey`) work anywhere in the window; `hotkeysWithin={el}` limits them to while focus is inside `el` (an app embedded in a larger page), and `hotkeys={false}` turns them off.",
 			"import": "@parasolui/ui/toast",
 			"also": [
 				"Toast",
@@ -2813,11 +2881,14 @@
 			"kind": "part",
 			"name": "StreamReveal",
 			"group": "Chat",
-			"summary": "The even-paced reveal behind ChatAnswer, for streamed text drawn elsewhere.",
+			"summary": "The even-paced reveal behind ChatAnswer, for streamed text drawn elsewhere. `FreshClock` and `freshHtml` are its fade, for an answer drawn by your own Markdown: `clock.update(text)` with the answer's whole text each render, then `freshHtml(html, offset, clock)` returns `{ html, length }`: the HTML with each word younger than `FRESH_MS` (500ms) in a span that fades in from the word's age, and how much text it held, the `offset` of the next string when an answer is drawn in pieces. A rebuild of the HTML never restarts a fade. `clock.settle(text)` takes a finished answer as already shown.",
 			"import": "@parasolui/ui/chat",
 			"also": [
 				"revealEnd",
-				"markdownSafeEnd"
+				"markdownSafeEnd",
+				"FreshClock",
+				"freshHtml",
+				"FRESH_MS"
 			],
 			"origin": "Parasol UI"
 		},
@@ -2987,9 +3058,19 @@
 			"kind": "part",
 			"name": "Select",
 			"group": "Inputs",
-			"summary": "One of many options in a menu (`* as Select`). An item's `description` is a muted second line under its label: what the option does, or why a disabled one can't be chosen now (a disabled item's label dims, its description stays readable).",
+			"summary": "One of many options in a menu (`* as Select`). Each part is also exported as `SelectTrigger`, `SelectItem`…. Built on Bits UI's [Select](https://bits-ui.com/docs/components/select) and takes its props: `<Select.Root type=\"single\" bind:value>`; the Trigger shows what you put in it ([recipe](./RECIPES.md#menus)). An item's `description` is a muted second line under its label: what the option does, or why a disabled one can't be chosen now (a disabled item's label dims, its description stays readable).",
 			"import": "@parasolui/ui/select",
-			"also": [],
+			"also": [
+				"Select.Trigger",
+				"Select.Value",
+				"Select.Content",
+				"Select.Item",
+				"Select.Group",
+				"Select.GroupHeading",
+				"Select.Label",
+				"Select.Separator",
+				"Select.Portal"
+			],
 			"origin": "Parasol UI"
 		},
 		{
@@ -3171,10 +3252,27 @@
 			"kind": "part",
 			"name": "Calendar",
 			"group": "Inputs",
-			"summary": "A month grid of days, the Bits UI calendar: the grid inside DatePicker. Reach for DatePicker unless the month should always show.",
+			"summary": "A month grid of days, the Bits UI calendar: the grid inside DatePicker. Reach for DatePicker unless the month should always show. `Calendar` is the whole month; `CalendarRoot` is the bare root with the parts after it, the shadcn-svelte calendar's, for a calendar laid out by hand (a header with month and year menus, two months side by side).",
 			"import": "@parasolui/ui/calendar",
 			"also": [
-				"CalendarRoot"
+				"CalendarRoot",
+				"Header",
+				"Heading",
+				"Nav",
+				"PrevButton",
+				"NextButton",
+				"Caption",
+				"MonthSelect",
+				"YearSelect",
+				"Months",
+				"Month",
+				"Grid",
+				"GridHead",
+				"GridBody",
+				"GridRow",
+				"HeadCell",
+				"Cell",
+				"Day"
 			],
 			"origin": "Parasol UI"
 		},
@@ -3384,9 +3482,34 @@
 			"kind": "part",
 			"name": "Dialog",
 			"group": "Overlays and menus",
-			"summary": "A modal: `look=\"surface\"` in a desktop app; `solid` keeps a surface dialog a solid card while the look's panels are see-through (Glass, Frost), for one holding a data view or table; `Dialog.Danger` for a destructive confirm. Also `type DialogLook`, `type DialogSize`, `type ParasolDialogVariant`, `type DangerLevel`, `confirmTextMatches`, `surfaceDismisses`.",
+			"summary": "A modal: `look=\"surface\"` in a desktop app; `solid` keeps a surface dialog a solid card while the look's panels are see-through (Glass, Frost), for one holding a data view or table. `Body` scrolls between the header and the footer, which keep their place (`inset` makes it a bordered well, for a log or error details). `Action` is the primary button, pressed by ↵ (⌘↵ from anywhere, and only ⌘↵ when it's `destructive` and can't be undone), and `Cancel` the ghost button with an esc chip (rule 18). `Dialog.Danger` is the confirm for a destructive action that can't be undone, its friction set by `level` (`DangerLevel`: confirm, or type the name to arm it); `DangerHeader` is its header, for a host's own confirm that should read the same. `CardContent` centers the dialog on the extension's popup card instead of the window. `Scrim` and `Panel` are the overlay and the dialog box drawn and placed by their caller, with no trap, focus or close of the kit's, for a dialog that owns its keys and lifetime. Each part is also exported as `DialogContent`, `DialogTitle`… (`DangerDialog` for `Danger`). `surfaceDismisses` and `confirmTextMatches` are the close and arming rules, for a test or a confirm of your own.",
 			"import": "@parasolui/ui/dialog",
-			"also": [],
+			"also": [
+				"Dialog.Trigger",
+				"Dialog.Content",
+				"Dialog.Header",
+				"Dialog.Title",
+				"Dialog.Description",
+				"Dialog.Body",
+				"Dialog.Footer",
+				"Dialog.Action",
+				"Dialog.Cancel",
+				"Dialog.Close",
+				"Dialog.Danger",
+				"Dialog.DangerHeader",
+				"Dialog.CardContent",
+				"Dialog.Portal",
+				"Dialog.Overlay",
+				"Dialog.Scrim",
+				"Dialog.Panel",
+				"type DialogLook",
+				"type DialogSize",
+				"type ParasolDialogVariant",
+				"type DangerLevel",
+				"type SheetSide",
+				"confirmTextMatches",
+				"surfaceDismisses"
+			],
 			"origin": "Parasol UI"
 		},
 		{
@@ -3394,9 +3517,21 @@
 			"kind": "part",
 			"name": "Sheet",
 			"group": "Overlays and menus",
-			"summary": "A panel from an edge (`side`). Also `type SheetSide`.",
+			"summary": "A panel from an edge (`side` on `Content`: `<Sheet.Root><Sheet.Content side=\"bottom\">`). Its parts other than `Content` are Dialog's, and behave the same. Each is also exported as `SheetContent`, `SheetTitle`….",
 			"import": "@parasolui/ui/sheet",
-			"also": [],
+			"also": [
+				"Sheet.Trigger",
+				"Sheet.Content",
+				"Sheet.Header",
+				"Sheet.Title",
+				"Sheet.Description",
+				"Sheet.Body",
+				"Sheet.Footer",
+				"Sheet.Action",
+				"Sheet.Cancel",
+				"Sheet.Close",
+				"type SheetSide"
+			],
 			"origin": "Parasol UI"
 		},
 		{
@@ -3404,9 +3539,18 @@
 			"kind": "part",
 			"name": "Popover",
 			"group": "Overlays and menus",
-			"summary": "Floating content anchored to a button.",
+			"summary": "Floating content anchored to a button. `ContentStatic` is the content without the floating placement, for a popover that places itself: no portal and none of the kit's classes, and the caller decides when it closes and where focus goes. Each part is also exported as `PopoverContent`, `PopoverTitle`….",
 			"import": "@parasolui/ui/popover",
-			"also": [],
+			"also": [
+				"Popover.Trigger",
+				"Popover.Content",
+				"Popover.Header",
+				"Popover.Title",
+				"Popover.Description",
+				"Popover.Close",
+				"Popover.Portal",
+				"Popover.ContentStatic"
+			],
 			"origin": "Parasol UI"
 		},
 		{
@@ -3414,9 +3558,27 @@
 			"kind": "part",
 			"name": "DropdownMenu",
 			"group": "Overlays and menus",
-			"summary": "A menu of actions from a button. A destructive `Item` can take `holdToConfirm`: it runs only after a 1s hold. `Content` takes `filterable`: in a menu of more than 10 rows a letter opens a search line at the top that filters the rows (the palette's search; Esc clears it, ↓ goes into the rows, ↵ picks the first); and `quickPick`: in a fixed menu of 2 to 9 rows, 1–9 pick a row and each row shows its number (rule 31). A `SubContent` with no room beside its row opens below it instead, clamped to the window (rule 15). Resting on another submenu row swaps the submenus at once, with no fade; a pointer moving into the open submenu across other rows keeps it. Every row (action, checkbox, radio, submenu) has the same quiet text color until highlighted. Settings rows, after Notion: `SubTrigger`'s `value` (text, or a snippet for a styled one) shows the submenu's current setting muted before the chevron (\"Sort by   Date ›\"); the name shortens first and the value stays on one line. `CheckboxItem indicator=\"switch\"` is an on/off setting: the kit Switch after the name, showing off as well as on, where `\"check\"` (the default) shows a check mark only when on. The row is the menuitemcheckbox and takes the click and the keys; the switch is a picture of its state (no focus, hidden from screen readers, no pointer). Checkbox rows keep the menu open. Width (rule 115): a menu is as wide as its widest row, up to 20rem or the window when narrower; `wide` on `Content` or `SubContent` lets one grow to the window. `ItemText` holds user-created text in a row (a view's or property's name): one line ending in \"…\" at the cap, with the whole text in a tooltip only while it's cut, on hover or when the keys highlight the row; `before` and `after` are the row's own words around it (`before=\"Rename “\" after=\"”\"`). A `<p>` note in a menu wraps to the rows' width and never widens it.",
+			"summary": "A menu of actions from a button. Single-choice rows are `RadioItem`s in a `RadioGroup`; picking one closes the menu. Each part is also exported as `DropdownMenuItem`, `DropdownMenuContent`…. A destructive `Item` can take `holdToConfirm`: it runs only after a 1s hold. `Content` takes `filterable`: in a menu of more than 10 rows a letter opens a search line at the top that filters the rows (the palette's search; Esc clears it, ↓ goes into the rows, ↵ picks the first); and `quickPick`: in a fixed menu of 2 to 9 rows, 1–9 pick a row and each row shows its number (rule 31). A `SubContent` with no room beside its row opens below it instead, clamped to the window (rule 15). Resting on another submenu row swaps the submenus at once, with no fade; a pointer moving into the open submenu across other rows keeps it. Every row (action, checkbox, radio, submenu) has the same quiet text color until highlighted. Settings rows, after Notion: `SubTrigger`'s `value` (text, or a snippet for a styled one) shows the submenu's current setting muted before the chevron (\"Sort by   Date ›\"); the name shortens first and the value stays on one line. `CheckboxItem indicator=\"switch\"` is an on/off setting: the kit Switch after the name, showing off as well as on, where `\"check\"` (the default) shows a check mark only when on. The row is the menuitemcheckbox and takes the click and the keys; the switch is a picture of its state (no focus, hidden from screen readers, no pointer). Checkbox rows keep the menu open. Width (rule 115): a menu is as wide as its widest row, up to 20rem or the window when narrower; `wide` on `Content` or `SubContent` lets one grow to the window. `ItemText` holds user-created text in a row (a view's or property's name): one line ending in \"…\" at the cap, with the whole text in a tooltip only while it's cut, on hover or when the keys highlight the row; `before` and `after` are the row's own words around it (`before=\"Rename “\" after=\"”\"`). A `<p>` note in a menu wraps to the rows' width and never widens it. Built on Bits UI's [Dropdown Menu](https://bits-ui.com/docs/components/dropdown-menu) and takes its props: a `Trigger` draws your own button through its `child` snippet (spread `props` on it), and `RadioGroup` takes `bind:value` ([recipe](./RECIPES.md#menus)).",
 			"import": "@parasolui/ui/dropdown-menu",
-			"also": [],
+			"also": [
+				"DropdownMenu.Trigger",
+				"DropdownMenu.Content",
+				"DropdownMenu.Item",
+				"DropdownMenu.ItemText",
+				"DropdownMenu.Shortcut",
+				"DropdownMenu.CheckboxItem",
+				"DropdownMenu.CheckboxGroup",
+				"DropdownMenu.RadioGroup",
+				"DropdownMenu.RadioItem",
+				"DropdownMenu.Sub",
+				"DropdownMenu.SubTrigger",
+				"DropdownMenu.SubContent",
+				"DropdownMenu.Group",
+				"DropdownMenu.GroupHeading",
+				"DropdownMenu.Label",
+				"DropdownMenu.Separator",
+				"DropdownMenu.Portal"
+			],
 			"origin": "Parasol UI"
 		},
 		{
@@ -3424,7 +3586,7 @@
 			"kind": "part",
 			"name": "ContextMenu",
 			"group": "Overlays and menus",
-			"summary": "A right-click menu for an area: `Trigger` opens it at the pointer (also a long press, ⇧F10 or the ContextMenu key), `Grip` is a block's ⠿ or a row's ⋯ that opens it under itself, `Open` opens it from code (`at`: a point or an element, for openers that aren't Svelte parts: a view's rows, an editor's grip), `Actions` draws rows from the ActionRegistry (`within` sets what they act on; `actionRows` and `runRow` give the same rows to an app's own menu or a test). Rows, submenus and keys are DropdownMenu's; one Root serves a list (`value` says which row).",
+			"summary": "A right-click menu for an area: `Trigger` opens it at the pointer (also a long press, ⇧F10 or the ContextMenu key), `Grip` is a block's ⠿ or a row's ⋯ that opens it under itself, `Open` opens it from code (`at`: a point or an element, for openers that aren't Svelte parts: a view's rows, an editor's grip), `Actions` draws rows from the ActionRegistry (`within` sets what they act on; `actionRows` and `runRow` give the same rows to an app's own menu or a test). Rows, submenus and keys are DropdownMenu's; one Root serves a list (`value` says which row): give each `Trigger` the row's `value` and `bind:value` on Root ([recipe](./RECIPES.md#menus)).",
 			"import": "@parasolui/ui/context-menu",
 			"also": [
 				"ContextMenuTrigger",
@@ -3441,7 +3603,20 @@
 				"type ActionRow",
 				"type Within",
 				"type ContextMenuAnchor",
-				"type ContextMenuOpen"
+				"type ContextMenuOpen",
+				"ContextMenu.Item",
+				"ContextMenu.ItemText",
+				"ContextMenu.Shortcut",
+				"ContextMenu.CheckboxItem",
+				"ContextMenu.RadioGroup",
+				"ContextMenu.RadioItem",
+				"ContextMenu.Sub",
+				"ContextMenu.SubTrigger",
+				"ContextMenu.SubContent",
+				"ContextMenu.Group",
+				"ContextMenu.GroupHeading",
+				"ContextMenu.Label",
+				"ContextMenu.Separator"
 			],
 			"origin": "Parasol UI"
 		},
@@ -3450,9 +3625,14 @@
 			"kind": "part",
 			"name": "Tooltip",
 			"group": "Overlays and menus",
-			"summary": "The extension's tooltip. In a desktop app use `shellTooltip`.",
+			"summary": "The extension's tooltip. In a desktop app use `shellTooltip`. Each part is also exported as `TooltipTrigger`, `TooltipContent`….",
 			"import": "@parasolui/ui/tooltip",
-			"also": [],
+			"also": [
+				"Tooltip.Trigger",
+				"Tooltip.Content",
+				"Tooltip.Provider",
+				"Tooltip.Portal"
+			],
 			"origin": "Parasol UI"
 		},
 		{
@@ -3472,11 +3652,24 @@
 			"kind": "part",
 			"name": "tooltips",
 			"group": "Overlays and menus",
-			"summary": "The app's Show tooltips switch: `tooltips.enabled = false` turns off every tooltip (shellTooltip's and the Tooltip part's), for a Settings row; the app keeps the value. `tooltipAllowed(trigger)` says whether a tip may show now (the switch, the trigger's open menu, a window just come back to), for an app that draws its own.",
+			"summary": "The app's Show tooltips switch: `tooltips.enabled = false` turns off every tooltip (shellTooltip's and the Tooltip part's), for a Settings row; the app keeps the value. `tooltipAllowed(trigger)` says whether a tip may show now (the switch, the trigger's open menu, a window just come back to), for an app that draws its own. The constants and classes are the tooltip's look and timing, shared by the Tooltip part and shellTooltip, so a tooltip drawn by hand matches: 700ms before the first shows (`TOOLTIP_DELAY_MS`), the next at once for 400ms after one closes (`TOOLTIP_SKIP_DELAY_MS`), 8px kept from the window's edge; the surface, its motion, the arrow, an icon before the text, shortcut chips and an image under the text.",
 			"import": "@parasolui/ui/tooltip",
 			"also": [
 				"tooltipAllowed",
-				"watchTooltipWindow"
+				"watchTooltipWindow",
+				"TOOLTIP_DELAY_MS",
+				"TOOLTIP_SKIP_DELAY_MS",
+				"TOOLTIP_SIDE_OFFSET",
+				"TOOLTIP_COLLISION_PADDING",
+				"tooltipSurfaceClass",
+				"tooltipMotionClass",
+				"tooltipArrowClass",
+				"tooltipArrowSideClass",
+				"tooltipArrowStyle",
+				"tooltipIconClass",
+				"tooltipKeysClass",
+				"tooltipImageSurfaceClass",
+				"tooltipImageClass"
 			],
 			"origin": "Parasol UI"
 		},
@@ -3568,7 +3761,8 @@
 			"import": "@parasolui/ui/look",
 			"also": [
 				"svgUrl",
-				"LOOK_ICONS"
+				"LOOK_ICONS",
+				"type IconTileOptions"
 			],
 			"origin": "Parasol UI"
 		},
@@ -3577,7 +3771,7 @@
 			"kind": "part",
 			"name": "createLook",
 			"group": "Helpers",
-			"summary": "Customizations on top of any theme (`styles/look.css`): Flush, Floating or Inset layout (the main area a card with `--parasol-pane-gap` round it, or at the top and start only, and `--parasol-pane-radius` corners), a tone on each surface (the window, the sidebar, the main area: Theme, Pale, Tinted, Deep or Darker, a fill from the theme's accent with its text worked out to stay readable; the sidebar can also sit on the window, Slack's look), a dither rising up the window or the sidebar, the card's shadow, Lit or Rim edges drawn above its content, a Soft, Glow, Mesh or Aurora backdrop at Subtle, Medium or Bold, Tint, Glass or Frost panels on all panels, the sidebar or menus, and grain. Each is a named level on `<html>` (`data-parasol-layout`, `data-parasol-sidebar`, `data-parasol-tone-window | sidebar | main`, `data-parasol-effect-window | sidebar`, `data-parasol-pane-shadow`, `data-parasol-edges`, `data-parasol-backdrop`, `data-parasol-backdrop-strength`, `data-parasol-panels`, `data-parasol-panels-on`, `data-parasol-grain`; rule 33). Text colors change only inside a toned surface, to its worked-out colors; a tone a theme can't keep readable shows as Theme; any other pane opts in with `data-parasol-tone` and `data-parasol-effect=\"dither\"` on itself. A backdrop never shows stronger than the theme allows behind the panels and on each toned surface (`look-levels.ts`, from `look-contrast.ts`); glass falls back to Solid under reduced transparency; High contrast themes keep their own colors, so only the layout, shadow, edges and grain apply there (`lookColours`); off in forced colors. `LOOK_PRESETS` are named starting points (Today, Floating glass, Sidebar vibrancy, Gradient edges, Pale sidebar, Deep sidebar): `look.set(presetLook(p))`, and `matchingPreset(look)` finds the one a look still is. `createLook({ key, theme })` remembers and applies it at start and follows the theme; `store: 'changes'` saves only the settings that differ from the fallback and `sync: true` takes a look changed in another tab (`persisted`'s options; `type LookOptions`).",
+			"summary": "Customizations on top of any theme (`styles/look.css`): Flush, Floating or Inset layout (the main area a card with `--parasol-pane-gap` round it, or at the top and start only, and `--parasol-pane-radius` corners), a tone on each surface (the window, the sidebar, the main area: Theme, Pale, Tinted, Deep or Darker, a fill from the theme's accent with its text worked out to stay readable; the sidebar can also sit on the window, Slack's look), a dither (or Icons) rising up the window or the sidebar (`Effect`), the card's shadow, Lit or Rim edges drawn above its content, a Soft, Glow, Mesh or Aurora backdrop at Subtle, Medium or Bold, Tint, Glass or Frost panels on all panels, the sidebar or menus, and grain. Each is a named level on `<html>` (`data-parasol-layout`, `data-parasol-sidebar`, `data-parasol-tone-window | sidebar | main`, `data-parasol-effect-window | sidebar`, `data-parasol-pane-shadow`, `data-parasol-edges`, `data-parasol-backdrop`, `data-parasol-backdrop-strength`, `data-parasol-panels`, `data-parasol-panels-on`, `data-parasol-grain`; rule 33). Text colors change only inside a toned surface, to its worked-out colors; a tone a theme can't keep readable shows as Theme; any other pane opts in with `data-parasol-tone` and `data-parasol-effect=\"dither\"` on itself. A backdrop never shows stronger than the theme allows behind the panels and on each toned surface (`look-levels.ts`, from `look-contrast.ts`); glass falls back to Solid under reduced transparency; High contrast themes keep their own colors, so only the layout, shadow, edges and grain apply there (`lookColours`); off in forced colors. `LOOK_PRESETS` are named starting points (Today, Floating glass, Sidebar vibrancy, Gradient edges, Pale sidebar, Deep sidebar): `look.set(presetLook(p))`, and `matchingPreset(look)` finds the one a look still is. `createLook({ key, theme })` remembers and applies it at start and follows the theme; `store: 'changes'` saves only the settings that differ from the fallback and `sync: true` takes a look changed in another tab (`persisted`'s options; `type LookOptions`).",
 			"import": "@parasolui/ui/look",
 			"also": [
 				"applyLook",
@@ -3598,7 +3792,8 @@
 				"type Look",
 				"type LookOptions",
 				"type Tone",
-				"type Strength"
+				"type Strength",
+				"type Effect"
 			],
 			"origin": "Parasol UI"
 		},
@@ -3607,7 +3802,7 @@
 			"kind": "part",
 			"name": "PerfMeter",
 			"group": "Helpers",
-			"summary": "A page's frame times, long tasks, layout shifts, heap and `devMark` marks, kept for a few seconds: the last second's summary (fps, worst frame, blocking time), bars for a chart, and a recording's report of its slowest moments. Starts only when asked; reads nothing in a browser without the APIs.",
+			"summary": "A page's frame times, long tasks, layout shifts, heap and `devMark` marks, kept for a few seconds: the last second's summary (fps, worst frame, blocking time), bars for a chart, and a recording's report of its slowest moments. Starts only when asked; reads nothing in a browser without the APIs. The samples are plain data (`PerfSamples`: frames, long tasks, shifts, marks, heap), so a page can show another window's meter: `append` adds a batch to its copy and `trimBefore` drops what has aged out. `devMark` names start with `MARK_PREFIX`.",
 			"import": "@parasolui/ui/dev-tools",
 			"also": [
 				"summarize",
@@ -3621,9 +3816,18 @@
 				"LONG_TASK_MS",
 				"GOOD_FRAME_MS",
 				"SLOW_FRAME_MS",
+				"MARK_PREFIX",
+				"append",
+				"trimBefore",
 				"type PerfSummary",
 				"type PerfRecording",
-				"type PerfEvent"
+				"type PerfEvent",
+				"type PerfSamples",
+				"type PerfBatch",
+				"type PerfSample",
+				"type PerfShift",
+				"type PerfMark",
+				"type PerfHeap"
 			],
 			"origin": "Parasol UI"
 		},
@@ -3645,12 +3849,14 @@
 			"kind": "part",
 			"name": "setMotion",
 			"group": "Helpers",
-			"summary": "The kit's one motion switch (rule 74): `setMotion('reduced')` puts `data-parasol-motion=\"reduced\"` on the root, which zeroes every `--parasol-duration-*` token and spring, stops tact and effects motion, and stops the script helpers below (they ask `motionReduced()`: the switch or the OS setting). An app's Disable animations calls it; nothing else needs the flag.",
+			"summary": "The kit's one motion switch (rule 74): `setMotion('reduced')` puts `data-parasol-motion=\"reduced\"` on the root, which zeroes every `--parasol-duration-*` token and spring, stops tact and effects motion, and stops the script helpers below (they ask `motionReduced()`: the switch or the OS setting). An app's Disable animations calls it; nothing else needs the flag. `motionEnabled()` is the check for an animation of your own: Web Animations are there and nothing asks for reduced motion.",
 			"import": "@parasolui/ui/motion",
 			"also": [
 				"motionReduced",
 				"appMotionReduced",
-				"osMotionReduced"
+				"osMotionReduced",
+				"motionEnabled",
+				"type MotionMode"
 			],
 			"origin": "Parasol UI"
 		},
@@ -3661,7 +3867,9 @@
 			"group": "Helpers",
 			"summary": "Svelte transition that replaces `slide`: full-size layout, clip-path reveal, followers slide with transforms (`axis: 'x'` for widths). Transform and clip only.",
 			"import": "@parasolui/ui/motion",
-			"also": [],
+			"also": [
+				"type RevealParams"
+			],
 			"origin": "Parasol UI"
 		},
 		{
@@ -3681,12 +3889,15 @@
 			"kind": "part",
 			"name": "flip",
 			"group": "Helpers",
-			"summary": "The FLIP and clip helpers under `reveal` and `disclose`; popup-scale aware.",
+			"summary": "The FLIP and clip helpers under `reveal` and `disclose`; popup-scale aware. `tokenMs(el, '--parasol-duration-base')` reads a duration token in ms as an element sees it (0 under reduced motion).",
 			"import": "@parasolui/ui/motion",
 			"also": [
 				"playFlip",
 				"playResize",
-				"revealFromTop"
+				"revealFromTop",
+				"tokenMs",
+				"type Place",
+				"type ResizeSnapshot"
 			],
 			"origin": "Parasol UI"
 		},
@@ -3695,9 +3906,14 @@
 			"kind": "part",
 			"name": "travelDuration",
 			"group": "Helpers",
-			"summary": "Duration for a move whose distance varies with the layout (drawer, long glide): `fast + 0.3 ms/px` clamped to `slow`–`page`, exits at 70%, 0 under reduced motion (rule 61).",
+			"summary": "Duration for a move whose distance varies with the layout (drawer, long glide): `fast + 0.3 ms/px` (`TRAVEL_MS_PER_PX`) clamped to `slow`–`page`, exits at 70% (`EXIT_FACTOR`), 0 under reduced motion (rule 61). A `Step` is a duration token's name (`fast`, `slow`, `page`…). `bezier(motion.easing.*)` turns an easing token into the function a Svelte transition wants, so the curve stays the token's.",
 			"import": "@parasolui/ui/motion",
-			"also": [],
+			"also": [
+				"TRAVEL_MS_PER_PX",
+				"EXIT_FACTOR",
+				"bezier",
+				"type Step"
+			],
 			"origin": "Parasol UI"
 		},
 		{
@@ -3733,7 +3949,8 @@
 				"playReorder",
 				"stopReorder",
 				"staggerIn",
-				"reorderKey"
+				"reorderKey",
+				"type ItemSnapshot"
 			],
 			"origin": "Parasol UI"
 		},
@@ -3742,9 +3959,11 @@
 			"kind": "part",
 			"name": "swapLayout",
 			"group": "Helpers",
-			"summary": "A layout that switches arrangement (one column to two) as a view transition: named parts travel, the rest crossfades, `travelDuration` of the distance on `in`; a crossfade under reduced motion, instant with `reduced` (Disable animations). Names go on under `html.parasol-layout-swap` only; `onfinish` clears what the caller set up. Data views use it for a row opening as a page (views `parts/open-morph`).",
+			"summary": "A layout that switches arrangement (one column to two) as a view transition: named parts travel, the rest crossfades, `travelDuration` of the distance on `in`; a crossfade under reduced motion, instant with `reduced` (Disable animations). Names go on under `html.parasol-layout-swap` (`SWAP_CLASS`) only; `onfinish` clears what the caller set up. Data views use it for a row opening as a page (views `parts/open-morph`).",
 			"import": "@parasolui/ui/motion",
-			"also": [],
+			"also": [
+				"SWAP_CLASS"
+			],
 			"origin": "Parasol UI"
 		},
 		{
@@ -3754,7 +3973,9 @@
 			"group": "Helpers",
 			"summary": "A theme change as a view transition: the old theme crossfades into the new (`circle: true` grows it in a circle from the control that chose it instead; off by default, it reads as a flash) (`from`: an event, element or point), `travelDuration` of the radius on `in`; a crossfade under reduced motion, instant with `reduced` (Disable animations). ThemePicker and AppearanceSettings use it.",
 			"import": "@parasolui/ui/motion",
-			"also": [],
+			"also": [
+				"type RevealFrom"
+			],
 			"origin": "Parasol UI"
 		},
 		{
@@ -3764,7 +3985,10 @@
 			"group": "Helpers",
 			"summary": "Svelte transition for a sheet that covers the card: rises 40% of its own height (`RISE_FROM`) with a fade, `page` step, `sheet` ease; leaves at 70% on `exit`. `riseDuration` gives the ms for a scrim fade. The Scratchpad's `pad-up` keyframes use the same numbers (rule 61).",
 			"import": "@parasolui/ui/motion",
-			"also": [],
+			"also": [
+				"riseDuration",
+				"RISE_FROM"
+			],
 			"origin": "Parasol UI"
 		},
 		{
@@ -3800,7 +4024,7 @@
 			"kind": "part",
 			"name": "ParasolIcon",
 			"group": "Helpers",
-			"summary": "An icon by name (`lucide:search`). The app's icon module (`#app-icons`, see the package README) must register it.",
+			"summary": "An icon by name (`lucide:search`). The app's icon module (`src/app-icons.ts`, named by the Vite plugin's `icons` option and imported as `#app-icons`) registers icon data with Iconify's `addIcon`; a name it doesn't register is fetched from Iconify's API when first drawn, and with no `icons` option every icon is ([the module](./RECIPES.md#icons)).",
 			"import": "@parasolui/ui/icon",
 			"also": [],
 			"origin": "Parasol UI"
@@ -3810,7 +4034,7 @@
 			"kind": "part",
 			"name": "Base icons",
 			"group": "Helpers",
-			"summary": "The kit's base icon set (about 300, mostly Lucide) as Iconify data. An app's icon module registers the ones it uses, or all of them as the catalog does. Among them `lucide:replace` (Replace…), `lucide:corner-down-right` (a redirect) and `lucide:shield-question` (can't be checked). Every icon the packages themselves draw is in it (the views' `VIEW_ICONS`, the board's `TASK_ICONS`, the themes' icons, the editor's menus), so an app that registers the set never fetches one of those.",
+			"summary": "The kit's base icon set (about 300, mostly Lucide) as Iconify data. An app's icon module registers the ones it uses, or all of them as the catalog does (`for (const [name, data] of Object.entries(icons)) addIcon(name, data)`). Not every Lucide icon is in it (`lucide:inbox` isn't): add the data for any other the app draws. Among them `lucide:replace` (Replace…), `lucide:corner-down-right` (a redirect) and `lucide:shield-question` (can't be checked). Every icon the packages themselves draw is in it (the views' `VIEW_ICONS`, the board's `TASK_ICONS`, the themes' icons, the editor's menus), so an app that registers the set never fetches one of those.",
 			"import": "@parasolui/ui/icons/base.json",
 			"also": [],
 			"origin": "Parasol UI"
@@ -3921,7 +4145,8 @@
 			"import": "@parasolui/ui/persisted",
 			"also": [
 				"readPersisted",
-				"type PersistedOptions"
+				"type PersistedOptions",
+				"type Persisted"
 			],
 			"origin": "Parasol UI"
 		},
@@ -3943,7 +4168,7 @@
 			"kind": "part",
 			"name": "createTheme",
 			"group": "Helpers",
-			"summary": "The app's theme: `createTheme({ key })` remembers the choice (a theme or System), applies the saved theme at once (no fallback to light on reload), follows the computer for System, and has `set`, `shown`, `pinned`, and `preview` (shown, not chosen). While the page prints it shows light (`printing`), since paper is white (styles/print.css, loaded by parasol.css, does the rest: headers on every page, rows kept whole, link addresses). `themeAction(theme, open, extra, { customize })` is the palette's Set theme… page: a gallery of the theme cards, a theme applied only on ↵ (never as the highlight moves, which would flash), and with `customize` a Customize look row that opens the app's ThemeMenu on its Look page. Make one per app and hand it to ThemePicker / ThemeMenu; don't copy theme code. `store: 'changes'` saves the choice only when it differs from the fallback, and `sync: true` takes a theme picked in another tab (`persisted`'s options). At start the saved theme's Light or Dark mode goes on at once, then the whole theme once its file is in (theme-sheets).",
+			"summary": "The app's theme: `createTheme({ key })` remembers the choice (a theme or System) in `localStorage[key]` as JSON, `{\"choice\":\"dark\"}` (`'system'` or a theme id; give the Vite plugin the same `theme: { key }`), applies the saved theme at once (no fallback to light on reload), follows the computer for System, and has `set`, `shown`, `pinned`, and `preview` (shown, not chosen). While the page prints it shows light (`printing`), since paper is white (styles/print.css, loaded by parasol.css, does the rest: headers on every page, rows kept whole, link addresses). `themeAction(theme, open, extra, { customize })` is the palette's Set theme… page: a gallery of the theme cards, a theme applied only on ↵ (never as the highlight moves, which would flash), and with `customize` a Customize look row that opens the app's ThemeMenu on its Look page. Make one per app and hand it to ThemePicker / ThemeMenu; don't copy theme code. `store: 'changes'` saves the choice only when it differs from the fallback, and `sync: true` takes a theme picked in another tab (`persisted`'s options). At start the saved theme's Light or Dark mode goes on at once, then the whole theme once its file is in (theme-sheets).",
 			"import": "@parasolui/ui/theme",
 			"also": [
 				"ThemeState",
@@ -3976,9 +4201,13 @@
 			"kind": "part",
 			"name": "pointerIntent",
 			"group": "Helpers",
-			"summary": "A list's hover follows the pointer only after it moves (rule 21).",
+			"summary": "A list's hover follows the pointer only after it moves (rule 21): `{@attach pointerIntent({ rows, onhover })}` on the list. While the keyboard has control the list carries `data-pointer-idle` (`POINTER_IDLE_ATTR`), so hover styles written outside it paint nothing under a still pointer.",
 			"import": "@parasolui/ui/pointer",
-			"also": [],
+			"also": [
+				"POINTER_IDLE_ATTR",
+				"type PointerIntentOptions",
+				"type PointerIntentHandle"
+			],
 			"origin": "Parasol UI"
 		},
 		{
@@ -3986,11 +4215,13 @@
 			"kind": "part",
 			"name": "hoverIntent",
 			"group": "Helpers",
-			"summary": "Act on what the person is about to open. `{@attach hoverIntent({ delay, onenter, onleave })}` calls `onenter` once the pointer rests (real moves only, rule 21), so a pass across a list does nothing; HoverPeek is built on it. `{@attach prefetchIntent(load)}` (the `prefetch-intent` flourish) runs `load` once per visit when the pointer rests 65 ms, on press, or on a keyboard focus: for links, and SidebarItem's and ListRow's `prefetch`.",
+			"summary": "Act on what the person is about to open. `{@attach hoverIntent({ delay, onenter, onleave })}` calls `onenter` once the pointer rests (real moves only, rule 21), so a pass across a list does nothing; HoverPeek is built on it. `{@attach prefetchIntent(load)}` (the `prefetch-intent` flourish) runs `load` once per visit when the pointer rests 65 ms, on press, or on a keyboard focus: for links, and SidebarItem's and ListRow's `prefetch`. Both tell real moves from the ones a browser fires under a still pointer; `trackPointer(window)` starts watching a window's pointer before any of them does, so a test's first move counts as real.",
 			"import": "@parasolui/ui/pointer",
 			"also": [
 				"prefetchIntent",
-				"PREFETCH_DELAY_MS"
+				"PREFETCH_DELAY_MS",
+				"trackPointer",
+				"type HoverIntentOptions"
 			],
 			"origin": "Parasol UI"
 		},
@@ -3999,9 +4230,10 @@
 			"kind": "part",
 			"name": "fitBar",
 			"group": "Helpers",
-			"summary": "A toolbar that picks the largest of its forms that fits its own width (rule 58): an attachment that measures the bar when its width or content changes and sets a step, 0 the fullest. Each part reads the step (labels or icons, a search field or a search button, a switcher or its menu). Use it on any top bar with more than a few controls.",
+			"summary": "A toolbar that picks the largest of its forms that fits its own width (rule 58): an attachment that measures the bar when its width or content changes and sets a step, 0 the fullest. Each part reads the step (labels or icons, a search field or a search button, a switcher or its menu). Use it on any top bar with more than a few controls. `refitBar(bar)` asks it to fit again now, when something it measured changed without a resize (a popup that held part of it closed).",
 			"import": "@parasolui/ui/toolbar",
 			"also": [
+				"refitBar",
 				"type FitBar"
 			],
 			"origin": "Parasol UI"
@@ -4047,14 +4279,15 @@
 			"kind": "part",
 			"name": "quickPick",
 			"group": "Helpers",
-			"summary": "Number keys pick (rule 31): in a small fixed list of choices (a menu, a dialog's options), 1–9 pick the matching one, never while typing in a field. `quickPickKeys` numbers the enabled choices when there are 2 to 9; `quickPick` is the attachment for a dialog's own list. DropdownMenu's `quickPick` uses it.",
+			"summary": "Number keys pick (rule 31): in a small fixed list of choices (a menu, a dialog's options), 1–9 pick the matching one, never while typing in a field. `quickPickKeys` numbers the enabled choices when there are 2 to 9; `quickPick({ items, onPick })` is the attachment for a dialog's own list (`isDisabled` rows take no number, `scope: 'document'` for a dialog that may not hold focus). DropdownMenu's `quickPick` uses it.",
 			"import": "@parasolui/ui/list",
 			"also": [
 				"quickPickIndex",
 				"quickPickKeys",
 				"isTyping",
 				"QUICK_PICK_MIN",
-				"QUICK_PICK_MAX"
+				"QUICK_PICK_MAX",
+				"type QuickPickOptions"
 			],
 			"origin": "Parasol UI"
 		},
@@ -4098,13 +4331,16 @@
 			"kind": "part",
 			"name": "listFade",
 			"group": "Helpers",
-			"summary": "Fade a list's clipped ends (or not: `{ fade: false }`, and a `gap` from its container; `edgeFadeOptions` reads a container's `edgeFade` setting); scroll a row into view the fade's height (or the gap) plus its own from the edge, headings or not (rule 20).",
+			"summary": "Fade a list's clipped ends (or not: `{ fade: false }`, and a `gap` from its container; `edgeFadeOptions` reads a container's `edgeFade` setting); scroll a row into view the fade's height (or the gap) plus its own from the edge, headings or not (rule 20). `EdgeFade` is the type of a container's `edgeFade` prop (ListPane, Sidebar, ViewHost): on, off, or listFade's options. `revealRow` takes `axis: 'x'` for a sideways strip of chips.",
 			"import": "@parasolui/ui/list",
 			"also": [
 				"revealRow",
 				"listEdge",
 				"edgeFadeOptions",
-				"LIST_FADE_PX"
+				"LIST_FADE_PX",
+				"type ListFadeOptions",
+				"type EdgeFade",
+				"type RevealAxis"
 			],
 			"origin": "Parasol UI"
 		},
@@ -4143,7 +4379,8 @@
 				"rowsPerPage",
 				"type ListKey",
 				"type ListState",
-				"type GridKey"
+				"type GridKey",
+				"type ListKeyEvent"
 			],
 			"origin": "Parasol UI"
 		},
@@ -4152,14 +4389,18 @@
 			"kind": "part",
 			"name": "comboboxProps",
 			"group": "Helpers",
-			"summary": "ARIA and arrow-key maths for a list of your own (rules 25, 26).",
+			"summary": "ARIA and arrow-key maths for a list of your own (rules 25, 26): the attributes for the field, the list, each option and group, and the active index after a key (`moveIndex` wraps a step unless `loop: false`; pages and Home / End never wrap). `optionId(listId, i)` is an option's id, for `aria-activedescendant`.",
 			"import": "@parasolui/ui/a11y",
 			"also": [
 				"listboxProps",
 				"optionProps",
 				"groupProps",
 				"listKeyMove",
-				"moveIndex"
+				"moveIndex",
+				"optionId",
+				"type AriaAttrs",
+				"type ListMove",
+				"type MoveOptions"
 			],
 			"origin": "Parasol UI"
 		},
@@ -4168,9 +4409,11 @@
 			"kind": "part",
 			"name": "announce",
 			"group": "Helpers",
-			"summary": "Say a change to a screen reader (rule 28).",
+			"summary": "Say a change to a screen reader (rule 28). `assertive` interrupts, for errors only.",
 			"import": "@parasolui/ui/a11y",
-			"also": [],
+			"also": [
+				"type AnnounceOptions"
+			],
 			"origin": "Parasol UI"
 		},
 		{
@@ -4178,12 +4421,14 @@
 			"kind": "part",
 			"name": "useDelayedBusy",
 			"group": "Helpers",
-			"summary": "The spinner timing rules (flourish 29): `useDelayedBusy(() => saving).current` is true only once a wait has lasted 300ms, and then for at least 500ms, so a quick wait shows nothing and a loader never flashes. Button's `pending`, the Toaster's `promise` and ViewHost's skeleton use it. Keep the control blocked and `aria-busy` for the whole wait, drawn or not.",
+			"summary": "The spinner timing rules (flourish 29): `useDelayedBusy(() => saving).current` is true only once a wait has lasted 300ms, and then for at least 500ms, so a quick wait shows nothing and a loader never flashes. Button's `pending`, the Toaster's `promise` and ViewHost's skeleton use it. Keep the control blocked and `aria-busy` for the whole wait, drawn or not. `delay` and `minVisible` change the two times; a `BusyClock` stands in for the real one in a test.",
 			"import": "@parasolui/ui/delayed-busy",
 			"also": [
 				"DelayedBusy",
 				"BUSY_DELAY_MS",
-				"BUSY_MIN_VISIBLE_MS"
+				"BUSY_MIN_VISIBLE_MS",
+				"type DelayedBusyOptions",
+				"type BusyClock"
 			],
 			"origin": "Parasol UI"
 		},
@@ -4195,7 +4440,8 @@
 			"summary": "Hold to confirm (flourish 22): an attachment that runs the element's click only after a 1s press (pointer, Enter or Space), with a fill sweeping across it; letting go early drains it. A screen reader's click arms it and a second runs it. Button's and DropdownMenu.Item's `holdToConfirm` use it.",
 			"import": "@parasolui/ui/pointer",
 			"also": [
-				"HOLD_MS"
+				"HOLD_MS",
+				"type HoldOptions"
 			],
 			"origin": "Parasol UI"
 		},
@@ -4232,11 +4478,12 @@
 			"kind": "part",
 			"name": "rememberFocus",
 			"group": "Helpers",
-			"summary": "Put focus back where it was after an overlay closes (rule 27).",
+			"summary": "Put focus back where it was after an overlay closes (rule 27), or on a `fallback` when that element has gone.",
 			"import": "@parasolui/ui/a11y",
 			"also": [
 				"restoreFocusOnClose",
-				"focusAfterRemoval"
+				"focusAfterRemoval",
+				"type FocusReturnOptions"
 			],
 			"origin": "Parasol UI"
 		},
@@ -4268,11 +4515,15 @@
 			"kind": "part",
 			"name": "installUndoRouter",
 			"group": "Helpers",
-			"summary": "⌘Z and ⇧⌘Z (⌘Y) with focus outside any field go to the last used undo surface (an editor, a data view, a CommandStack, a toast's Undo, a setting an app opts in). The app installs it once at its shell; each surface registers and calls `used()` after a change. A focused field keeps its own undo. It is the app's one ⌘Z owner: ActionRegistry's `handleKey` leaves ⌘Z to it when it has a surface for the key, and to a part that already handled the key.",
+			"summary": "⌘Z and ⇧⌘Z (⌘Y) with focus outside any field go to the last used undo surface (an editor, a data view, a CommandStack, a toast's Undo, a setting an app opts in). The app installs it once at its shell; each surface registers (an `UndoSurface`: its element and its undo and redo) and calls `used()` on what `registerUndo` returns after a change. `resetUndoRouter` forgets every surface, between tests. A focused field keeps its own undo. It is the app's one ⌘Z owner: ActionRegistry's `handleKey` leaves ⌘Z to it when it has a surface for the key, and to a part that already handled the key.",
 			"import": "@parasolui/ui/undo",
 			"also": [
 				"registerUndo",
-				"routeUndo"
+				"routeUndo",
+				"resetUndoRouter",
+				"type UndoSurface",
+				"type UndoOptions",
+				"type UndoRegistration"
 			],
 			"origin": "Parasol UI"
 		},
@@ -4294,10 +4545,11 @@
 			"kind": "part",
 			"name": "installFocusGlide",
 			"group": "Helpers",
-			"summary": "The focus ring glides between nearby controls on Tab and the arrow keys (flourish 40, rule 24).",
+			"summary": "The focus ring glides between nearby controls on Tab and the arrow keys (flourish 40, rule 24). `enabled` turns it off and on with a setting.",
 			"import": "@parasolui/ui/a11y",
 			"also": [
-				"GLIDE_REGION"
+				"GLIDE_REGION",
+				"type FocusGlideOptions"
 			],
 			"origin": "Parasol UI"
 		},
@@ -4309,7 +4561,8 @@
 			"summary": "Where a `position: fixed` element lands inside a transformed ancestor (the scaled popup card).",
 			"import": "@parasolui/ui/overlay",
 			"also": [
-				"toFixedFrame"
+				"toFixedFrame",
+				"type FixedFrame"
 			],
 			"origin": "Parasol UI"
 		},
@@ -4331,9 +4584,14 @@
 			"kind": "part",
 			"name": "cn",
 			"group": "Helpers",
-			"summary": "Join class names (clsx + tailwind-merge).",
+			"summary": "Join class names (clsx + tailwind-merge). The types are shadcn-svelte's, for a part's props: a bindable `ref`, and Bits UI's props without `child` or `children`.",
 			"import": "@parasolui/ui/utils",
-			"also": [],
+			"also": [
+				"type WithElementRef",
+				"type WithoutChild",
+				"type WithoutChildren",
+				"type WithoutChildrenOrChild"
+			],
 			"origin": "Parasol UI"
 		},
 		{
@@ -4361,9 +4619,19 @@
 			"kind": "part",
 			"name": "setKitHost",
 			"group": "Helpers",
-			"summary": "Plug an app into the kit (README, \"Plugging in an app\"). Desktop tools don't need it.",
+			"summary": "Plug an app into the kit (README, \"Plugging in an app\"). Desktop tools don't need it. `kitHost()` reads what was set (read it where it's used, not once at import); `resetKitHost()` clears it between tests. `FloatingPlacement` is where a popover, select, menu or tooltip opens, as the host's `floatingRoom` slot receives it. `whenFirstContent(task)` runs work that can wait (loading a picker, warming a cache) once the app's first content has drawn and the browser is idle, and returns a cancel; a part whose content is on its way calls `holdFirstContent()` and the release it returns once drawn (at most `HOLD_MAX_MS`, 10s).",
 			"import": "@parasolui/ui/host",
-			"also": [],
+			"also": [
+				"kitHost",
+				"resetKitHost",
+				"type KitHost",
+				"type FloatingPlacement",
+				"type FloatingSide",
+				"type FloatingAlign",
+				"whenFirstContent",
+				"holdFirstContent",
+				"HOLD_MAX_MS"
+			],
 			"origin": "Parasol UI"
 		},
 		{
@@ -4389,7 +4657,8 @@
 			"also": [
 				"openMenu",
 				"kitRoom",
-				"modalRoom"
+				"modalRoom",
+				"type RoomAnchor"
 			],
 			"origin": "Parasol UI"
 		},
@@ -4426,7 +4695,7 @@
 			"kind": "part",
 			"name": "DevToolsShell",
 			"group": "Dev tools",
-			"summary": "An app's Dev tools window: a list of tools in groups with a search (`Find a tool`), and the open tool's page under a title row with Open in new window and Close (esc). The app gives the tools (`DevToolsEntry`: `id`, `title`, `icon`, `group`, `order`, `keywords`) and draws each page in the `page` snippet. `DevToolsDialog` puts the shell over the app (`bind:open`, `bind:current`); `DevToolsShell` alone fills its container, for a tool in a window of its own (`lone`: the page only). `remember` keeps the last tool and the list's width under a key. From 600px wide the list sits beside the page, its edge dragged; narrower, a tool replaces the list with Back. `DevToolbar` is a page's toolbar, drawn in the title row after the tool's name and fitted like a PageHeader's actions (rule 58); outside a shell it draws its own row. Keys as in SettingsDialog.",
+			"summary": "An app's Dev tools window: a list of tools in groups with a search (`Find a tool`), and the open tool's page under a title row with Open in new window and Close (esc). The app gives the tools (`DevToolsEntry`: `id`, `title`, `icon`, `group`, `order`, `keywords`) and draws each page in the `page` snippet. `DevToolsDialog` puts the shell over the app (`bind:open`, `bind:current`); `DevToolsShell` alone fills its container, for a tool in a window of its own (`lone`: the page only). `remember` keeps the last tool and the list's width under a key. From 600px wide (`DEV_TOOLS_SPLIT_AT`) the list sits beside the page, its edge dragged between 180 and 360px (`DEV_TOOLS_LIST`); narrower, a tool replaces the list with Back. `DevToolbar` is a page's toolbar, drawn in the title row after the tool's name and fitted like a PageHeader's actions (rule 58); outside a shell it draws its own row. Keys as in SettingsDialog.",
 			"import": "@parasolui/ui/dev-tools",
 			"also": [
 				"DevToolsDialog",
@@ -4434,7 +4703,10 @@
 				"type DevToolsEntry",
 				"groupTools",
 				"toolMatches",
-				"devToolsMemory"
+				"devToolsMemory",
+				"type DevToolsGroup",
+				"DEV_TOOLS_LIST",
+				"DEV_TOOLS_SPLIT_AT"
 			],
 			"origin": "Parasol UI"
 		},
@@ -4483,8 +4755,8 @@
 			"kind": "part",
 			"name": "defineFlag",
 			"group": "Dev tools",
-			"summary": "Feature flags: an app names each flag once (`defineFlag({ id, title, description, default })`) and reads it anywhere with `flag(id)`, which is reactive. A value comes from the address first (`?flags=a,-b`, this page load only), then this browser (`setFlag`, kept in localStorage and shared by the app's open windows), then the default. In a production build a flag is its default unless it is marked `ship: true`. `flagsLink(href)` is a link that carries this browser's overrides. The kit's own flourishes are switched the same way from `@parasolui/ui/flourish`: `flourishOn('<id>')` reads one, `setFlourishFlags` overrides them for a preview.",
-			"import": "@parasolui/ui/flags",
+			"summary": "Feature flags: an app names each flag once (`defineFlag({ id, title, description, default })`) and reads it anywhere with `flag(id)`, which is reactive. A value comes from the address first (`?flags=a,-b`, this page load only), then this browser (`setFlag`, kept in localStorage and shared by the app's open windows), then the default. In a production build a flag is its default unless it is marked `ship: true`. `flagsLink(href)` is a link that carries this browser's overrides. The kit's own flourishes are switched the same way from `@parasolui/ui/flourish`: `flourishOn('<id>')` reads one, `setFlourishFlags` overrides them for a preview (`{}` goes back to the defaults), and a flourish set off is listed in `data-parasol-flourish-off` on `<html>` (`FLOURISH_OFF_ATTR`), which switches off its stylesheet.",
+			"import": "@parasolui/ui/flags, @parasolui/ui/flourish",
 			"also": [
 				"flag",
 				"flagSource",
@@ -4497,7 +4769,13 @@
 				"parseFlagParam",
 				"flagParam",
 				"type FlagDef",
-				"type FlagSource"
+				"type FlagSource",
+				"@parasolui/ui/flags",
+				"flourishOn",
+				"setFlourishFlags",
+				"FLOURISH_OFF_ATTR",
+				"type FlourishFlagHandle",
+				"@parasolui/ui/flourish"
 			],
 			"origin": "Parasol UI"
 		},
@@ -4506,9 +4784,11 @@
 			"kind": "part",
 			"name": "parasol.css",
 			"group": "Styles and tokens",
-			"summary": "Everything an app needs in one import, in the right order: Light's and Dark's tokens and hues (`@parasolui/tokens/base.css`), effects, kit.css, scrollbars.css, app.css and the Geist font. Every other theme loads when it is chosen (`useThemeSheets`). An app's stylesheet is `@import 'tailwindcss'` and this, and its Vite config passes `parasol({ theme: { key } })` so a reload paints in the saved theme.",
-			"import": "@parasolui/ui/styles/parasol.css",
-			"also": [],
+			"summary": "Everything an app needs in one import, in the right order: Light's and Dark's tokens and hues (`@parasolui/tokens/base.css`), effects, kit.css, scrollbars.css, app.css and the Geist font. Every other theme loads when it is chosen (`useThemeSheets`). An app's stylesheet is `@import 'tailwindcss'` and this, and its Vite config passes `parasol({ theme: { key } })` so a reload paints in the saved theme. `parasol-one-theme.css` is its old name, kept so apps that import it keep working.",
+			"import": "@parasolui/ui/styles/parasol.css, @parasolui/ui/styles/parasol-one-theme.css",
+			"also": [
+				"parasol-one-theme.css"
+			],
 			"origin": "Parasol UI"
 		},
 		{
@@ -4516,7 +4796,7 @@
 			"kind": "part",
 			"name": "parasol-all-themes.css",
 			"group": "Styles and tokens",
-			"summary": "`parasol.css` with every theme's tokens and hues up front (about 1 MB more CSS, 37 KB more brotli). For a page that shows themes side by side, like this catalog; nothing loads when a theme is chosen. `@parasolui/ui/styles/parasol-one-theme.css` is the old name of `parasol.css`, kept so apps that import it keep working.",
+			"summary": "`parasol.css` with every theme's tokens and hues up front (about 1 MB more CSS, 37 KB more brotli). For a page that shows themes side by side, like this catalog; nothing loads when a theme is chosen.",
 			"import": "@parasolui/ui/styles/parasol-all-themes.css",
 			"also": [],
 			"origin": "Parasol UI"
@@ -4526,14 +4806,15 @@
 			"kind": "part",
 			"name": "themeBootScript",
 			"group": "Styles and tokens",
-			"summary": "The inline script that puts the saved theme on <html> before the page's CSS and JS load, so a reload never flashes Light. It sets the same classes and `color-scheme` as ThemeState, and adds the saved theme's file as a render-blocking `<link>` for at most a second (`BOOT_WAIT_MS`), after which the page paints in the theme's Light or Dark fallback until the file arrives. The file's address comes from the page's `#parasol-theme-sheets` JSON map (`themeSheetsJson`), on the page's origin or one the map names, never from storage. The Vite plugin adds both: `parasol({ theme: { key, fallback, darkClass } })`, the same options as `createTheme`; `themeBootHash(theme)` from `@parasolui/ui/vite` is the script's hash for a Content Security Policy. Without Vite, put `themeBootScript({ key })` in a `<script>` at the top of `<head>`. `pageColors: true` also paints the page's background and text colors for every theme (from `@parasolui/tokens/theme-boot.json`) until the CSS is in; ThemeState takes them off.",
+			"summary": "The inline script that puts the saved theme on <html> before the page's CSS and JS load, so a reload never flashes Light. It sets the same classes and `color-scheme` as ThemeState, and adds the saved theme's file as a render-blocking `<link>` for at most a second (`BOOT_WAIT_MS`), after which the page paints in the theme's Light or Dark fallback until the file arrives. The file's address comes from the page's `#parasol-theme-sheets` JSON map (`themeSheetsJson`, its id `THEME_SHEETS_ID`), on the page's origin or one the map names, never from storage. The Vite plugin adds both: `parasol({ theme: { key, fallback, darkClass } })`, the same options as `createTheme`; `themeBootHash(theme)` from `@parasolui/ui/vite` is the script's hash for a Content Security Policy. Without Vite, put `themeBootScript({ key })` in a `<script>` at the top of `<head>`. `pageColors: true` also paints the page's background and text colors for every theme (from `@parasolui/tokens/theme-boot.json`) until the CSS is in, marking `<html>` with `PAGE_COLORS_ATTR`; ThemeState takes them off.",
 			"import": "@parasolui/ui/theme-boot",
 			"also": [
 				"bootTheme",
 				"themePageColors",
 				"themeSheetsJson",
 				"BOOT_WAIT_MS",
-				"type ThemeBootOptions"
+				"THEME_SHEETS_ID",
+				"PAGE_COLORS_ATTR"
 			],
 			"origin": "Parasol UI"
 		},
@@ -4542,10 +4823,11 @@
 			"kind": "part",
 			"name": "parasol()",
 			"group": "Styles and tokens",
-			"summary": "The kit's Vite plugin: points ParasolIcon's `#app-icons` at the app's icon module (`icons`) and sets each flourish flag's default (`flourishes` overrides one). With `theme: { key }` it writes the page's map of theme files and the theme boot script at the top of `<head>`; `themeBootHash(theme)` is that script's `'sha256-…'` for a Content Security Policy. Every app adds it.",
+			"summary": "The kit's Vite plugin: points ParasolIcon's `#app-icons` at the app's icon module (`icons: 'src/app-icons.ts'`, a script that calls `addIcon`; left out, nothing is registered and every icon is fetched from Iconify) and sets each flourish flag's default (`flourishes` overrides one). With `theme: { key }` it writes the page's map of theme files and the theme boot script at the top of `<head>`; `themeBootHash(theme)` is that script's `'sha256-…'` for a Content Security Policy. Every app adds it. `flourishDefaults()` is each flourish's default from the registry, the map the plugin starts from.",
 			"import": "@parasolui/ui/vite",
 			"also": [
-				"themeBootHash"
+				"themeBootHash",
+				"flourishDefaults"
 			],
 			"origin": "Parasol UI"
 		},
@@ -4566,7 +4848,7 @@
 			"kind": "part",
 			"name": "kit.css",
 			"group": "Styles and tokens",
-			"summary": "The kit's `[data-slot]` rules, `--parasol-icon-hover-bg`, the hover fill of every icon button (rule 45), and the \"…\" on every input whose placeholder doesn't fit (rule 77). The starter imports it.",
+			"summary": "The kit's `[data-slot]` rules, `--parasol-icon-hover-bg`, the hover fill of every icon button (rule 45), and the \"…\" on every input whose placeholder doesn't fit (rule 77). `parasol.css` imports it.",
 			"import": "@parasolui/ui/styles/kit.css",
 			"also": [],
 			"origin": "Parasol UI"
@@ -4646,7 +4928,7 @@
 			"kind": "part",
 			"name": "scrollbars.css",
 			"group": "Styles and tokens",
-			"summary": "The app scrollbar, one size everywhere: an 8px thumb 3px in from its edge, no track (`--parasol-scrollbar-thumb`, `-inset`, `-gutter`; rule 13). Import it after kit.css; the starter does.",
+			"summary": "The app scrollbar, one size everywhere: an 8px thumb 3px in from its edge, no track (`--parasol-scrollbar-thumb`, `-inset`, `-gutter`; rule 13). Import it after kit.css; `parasol.css` does.",
 			"import": "@parasolui/ui/styles/scrollbars.css",
 			"also": [],
 			"origin": "Parasol UI"
