@@ -20,6 +20,11 @@
 	--lp-line: var(--parasol-edge-hair);
 	--lp-live: var(--success-text);
 	--lp-accent: var(--primary-text);
+	/* The kit's primary Button (button.variants.ts, tone `primary`), for the page's main actions. */
+	--lp-primary: var(--primary-solid);
+	--lp-primary-ink: var(--primary-solid-foreground);
+	--lp-primary-hover: var(--primary-solid-hover);
+	--lp-primary-pressed: var(--primary-solid-pressed);
 	--lp-round: var(--parasol-shape-round);
 	--lp-ring: var(--parasol-shape-ring-sm);
 	--lp-drop: var(--parasol-shape-drop-sm);

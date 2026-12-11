@@ -9,7 +9,8 @@
  * scripts off and checks the page still shows its text, its links and the still. A third reads the
  * page to the end: each live section's code is asked for only once its box nears the window, every
  * one mounts without moving the page, and the whole page's weight stays within budget; then the
- * header's Theme button loads the kit's theme picker on its first click and opens it without a shift.
+ * header's Theme button loads the kit's theme picker on its first click and opens it without a shift,
+ * and the window's tabs and the cards under it pick the same demo.
  * Budgets: SITE_LOAD and SITE_SCROLL in perf/budgets.ts. SITE_LOAD_RUNS sets the measured runs (median; default 3).
  */
 import { expect, test, type Browser } from '@playwright/test'
@@ -203,6 +204,14 @@ test.describe('the landing page’s first load', () => {
 				await page.keyboard.press('Escape')
 				await expect(menu).toBeHidden()
 				await expect(page.locator('#theme-btn'), 'focus back on the Theme button').toBeFocused()
+				// The window's tabs and the cards under it are one control: the arrow keys move the tab, both follow.
+				await page.locator('.lp-tab[aria-selected="true"]').focus()
+				await page.keyboard.press('ArrowRight')
+				await expect(page.locator('.lp-tab[data-demo="notes"]'), 'the arrow key picked the next tab').toHaveAttribute('aria-selected', 'true')
+				await expect(page.locator('.lp-tab[data-demo="notes"]')).toBeFocused()
+				await expect(page.locator('.lp-demo[data-demo="notes"]'), 'its card follows').toHaveAttribute('aria-pressed', 'true')
+				await page.locator('.lp-demo[data-demo="data"]').click()
+				await expect(page.locator('.lp-tab[data-demo="data"]'), 'a card picks its tab').toHaveAttribute('aria-selected', 'true')
 				const after = await page.evaluate(() => (window as any).__load.shift)
 				rows.push(['theme picker (first click)', kb(picker.bytes), `${picker.files} files, ${kb(picker.raw)} unpacked`])
 				report(`Landing page's Theme button, ${size}`, ['Part', 'JS and CSS it adds (brotli)', 'Detail'], [rows.at(-1)!])
@@ -237,6 +246,8 @@ test.describe('the landing page’s first load', () => {
 					await expect(page.locator('#theme-btn'), `${what}: the Theme button, which needs scripts`).toBeHidden()
 					await expect(page.locator('.lp-media[data-section] .lp-ph').first(), `${what}: the live sections' placeholders`).toBeVisible()
 					expect(await page.locator('.lp-sec h2').count(), `${what}: the sections' headings`).toBeGreaterThanOrEqual(6)
+					// The packages aren't on npm yet (site.config.mjs `published`), so nothing says to install them.
+					await expect(page.getByText(/npm (i|install) /), `${what}: no install command while unpublished`).toHaveCount(0)
 					backgrounds[colorScheme].add(await page.evaluate(() => getComputedStyle(document.body).backgroundColor))
 				} finally {
 					await context.close()

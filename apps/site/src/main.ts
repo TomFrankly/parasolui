@@ -28,25 +28,68 @@ async function drawn(box: HTMLElement, maxMs = 3000) {
 	await frame()
 }
 
-// The demo cards under the frame are in the HTML; until the demos' code is here, a click only
-// marks the card and names the demo, and the app starts with it.
+// Two controls for the demo on show, both in the HTML: the window's tabs and the cards under it.
+// Until the demos' code is here, a pick only marks them, and the app starts with it.
+const tabs = [...document.querySelectorAll<HTMLButtonElement>('.lp-tab[data-demo]')]
 const cards = [...document.querySelectorAll<HTMLButtonElement>('#hero-switch [data-demo]')]
-const title = document.getElementById('hero-title')!
+const full = document.getElementById('hero-full') as HTMLAnchorElement
+const fullBase = full.getAttribute('href')!.split('?')[0]
+// The Themes section's small window shows the demo on show, in the theme on show.
+const preview = document.getElementById('theme-preview')!
 let picked = DEMOS[0].id
 let show: ((id: string) => void) | undefined
+/** The theme the kit shows, once it's here; until then the pictures follow the computer's Light or Dark. */
+let theme: string | undefined
 function mark(id: string) {
 	for (const card of cards) card.setAttribute('aria-pressed', String(card.dataset.demo === id))
-	title.textContent = DEMOS.find((d) => d.id === id)?.name ?? ''
+	for (const tab of tabs) {
+		const on = tab.dataset.demo === id
+		tab.setAttribute('aria-selected', String(on))
+		tab.tabIndex = on ? 0 : -1
+		if (on) hero.setAttribute('aria-labelledby', tab.id)
+	}
+	// link-ok: the address is site.config.mjs's, and the id one of the page's own demos.
+	full.href = `${fullBase}?demo=${encodeURIComponent(id)}`
+	preview.dataset.demo = id
+	thumb(preview, id, theme)
 }
-for (const card of cards) {
-	card.addEventListener('click', () => {
-		const id = card.dataset.demo!
-		mark(id)
-		if (show) return show(id)
-		// The still shows the first demo; for another, the frame stays blank until that one has drawn.
-		picked = id
-		hero.toggleAttribute('data-other', id !== DEMOS[0].id)
-		void start()
+function pick(id: string) {
+	mark(id)
+	if (show) return show(id)
+	// The still shows the first demo; for another, the frame stays blank until that one has drawn.
+	picked = id
+	hero.toggleAttribute('data-other', id !== DEMOS[0].id)
+	void start()
+}
+for (const control of [...tabs, ...cards]) control.addEventListener('click', () => pick(control.dataset.demo!))
+// The tabs are one tab stop; the arrow keys, Home and End move between them and show that demo.
+tabs[0].parentElement!.addEventListener('keydown', (event) => {
+	const at = tabs.indexOf(document.activeElement as HTMLButtonElement)
+	const to = { ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: tabs.length - 1 }[event.key]
+	if (at < 0 || to === undefined) return
+	event.preventDefault()
+	const tab = tabs[(to + tabs.length) % tabs.length]
+	tab.focus()
+	pick(tab.dataset.demo!)
+})
+
+// The hero's install command (only in a build with the packages on npm): copies it, and says so.
+for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
+	let done: ReturnType<typeof setTimeout> | undefined
+	button.addEventListener('click', async () => {
+		try {
+			await navigator.clipboard.writeText(button.dataset.copy!)
+		} catch {
+			return
+		}
+		const status = button.nextElementSibling!
+		button.setAttribute('data-copied', '')
+		status.textContent = 'Copied'
+		clearTimeout(done)
+		done = setTimeout(() => {
+			button.removeAttribute('data-copied')
+			status.textContent = ''
+		}, 1500)
 	})
 }
 
@@ -84,23 +127,25 @@ async function upgradeThemeButton(mount: typeof import('svelte').mount) {
 }
 
 /**
- * The cards' thumbnails exist for every offered theme (scripts/stills.mjs). In Light and Dark the HTML's
- * own pictures follow the computer's setting; once the kit shows a theme, every card shows that theme's.
+ * A demo's thumbnail in a theme. They exist for every offered theme (scripts/stills.mjs). With no
+ * theme yet, the HTML's own pair: Dark for a dark computer, else Light.
  */
+function thumb(picture: HTMLElement, demo: string, shown?: string) {
+	const at = (t: string, x: number) => `./hero/thumb-${demo}-${t}${x > 1 ? '@2x' : ''}.webp`
+	const set = (t: string) => `${at(t, 1)} 1x, ${at(t, 2)} 2x`
+	for (const source of picture.querySelectorAll('source')) if (source.srcset !== set(shown ?? 'dark')) source.srcset = set(shown ?? 'dark')
+	const img = picture.querySelector('img')!
+	if (img.srcset === set(shown ?? 'light')) return
+	img.srcset = set(shown ?? 'light')
+	img.src = at(shown ?? 'light', 1)
+}
+/** Once the kit shows a theme, every card and the Themes section's window show that theme's pictures. */
 function thumbsFor(shown: string) {
 	// A theme the page doesn't offer (a demo's own picker lists more) gets its scheme's pictures.
 	const offered = swatches.some((s) => s.dataset.theme === shown)
-	const theme = offered ? shown : document.documentElement.classList.contains('dark-mode') ? 'dark' : 'light'
-	for (const card of cards) {
-		const at = (x: number) => `./hero/thumb-${card.dataset.demo}-${theme}${x > 1 ? '@2x' : ''}.webp`
-		const set = `${at(1)} 1x, ${at(2)} 2x`
-		const img = card.querySelector('img')!
-		for (const source of card.querySelectorAll('source')) source.srcset = set
-		if (img.srcset !== set) {
-			img.srcset = set
-			img.src = at(1)
-		}
-	}
+	theme = offered ? shown : document.documentElement.classList.contains('dark-mode') ? 'dark' : 'light'
+	for (const card of cards) thumb(card.querySelector('picture')!, card.dataset.demo!, theme)
+	thumb(preview, preview.dataset.demo!, theme)
 }
 
 let started: Promise<void> | undefined
@@ -112,7 +157,7 @@ function start() {
 		mount(DemoFrame, { target: box, props: { onready: () => void drawn(box).then(() => hero.setAttribute('data-live', '')) } })
 		show = (id) => void stage.show(id)
 		if (stage.current !== picked) show(picked)
-		// The cards and the window's title follow the demo on show.
+		// The tabs and cards follow the demo on show.
 		const { follow } = await import('./follow.svelte')
 		follow(() => mark(stage.current))
 		// The swatches and thumbnails follow the theme on screen, whoever picked it.
@@ -123,6 +168,11 @@ function start() {
 			thumbsFor(shown)
 		})
 		await upgradeThemeButton(mount)
+		// Names a narrow window hides (the tabs', the full demo link's) and the copy button's, as kit tooltips.
+		const { nameTips } = await import('./page/tips')
+		nameTips(hero.parentElement!.querySelector('.lp-chrome')!, [...tabs, full])
+		const copy = document.querySelector<HTMLElement>('.lp-npm')
+		if (copy) nameTips(copy, [copy.querySelector('button')!])
 		// The live sections further down, each as it nears the window.
 		const { mountSections } = await import('./sections/mount')
 		mountSections()

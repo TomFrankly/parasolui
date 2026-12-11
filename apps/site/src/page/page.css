@@ -86,6 +86,15 @@ body {
 	color: inherit;
 	text-decoration: none;
 }
+/* Read out, not shown. */
+.lp-sr {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
 
 /* Clear at the top, glass once scrolled: a scroll-driven animation, so no script and no size change. Kit popovers (z-50) stay above. */
 .lp-top {
@@ -137,6 +146,7 @@ body {
 	height: 22px;
 }
 .lp-navlink:hover,
+.lp-full:hover,
 .lp-foot a:hover {
 	color: var(--lp-ink);
 }
@@ -222,14 +232,73 @@ body {
 .lp-btn:hover {
 	border-color: var(--lp-soft);
 }
+/* The kit's primary Button's colors (kit.css), with its hover and pressed fills. */
 .lp-btn-primary {
-	border-color: var(--lp-ink);
-	background: var(--lp-ink);
-	color: var(--lp-bg) !important;
+	border-color: var(--lp-primary);
+	background: var(--lp-primary);
+	color: var(--lp-primary-ink) !important;
 }
-.lp-btn-primary:hover,
-.lp-btn-primary:focus-visible {
-	opacity: 0.88;
+.lp-btn-primary:hover {
+	border-color: var(--lp-primary-hover);
+	background: var(--lp-primary-hover);
+}
+.lp-btn-primary:active {
+	border-color: var(--lp-primary-pressed);
+	background: var(--lp-primary-pressed);
+}
+/* The install command, with a button that copies it (main.ts). Only in a build with the packages on npm (site.config.mjs). */
+.lp-npm {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 44px;
+	padding: 0 4px 0 14px;
+	border: 1px solid var(--lp-line);
+	border-radius: calc(10px + var(--lp-round));
+	box-shadow: var(--lp-ring), var(--lp-drop);
+}
+.lp-npm code {
+	font: 14px/20px ui-monospace, 'SF Mono', Menlo, monospace;
+	white-space: nowrap;
+}
+.lp-npm code span {
+	color: var(--lp-soft);
+}
+.lp-copy {
+	display: grid;
+	place-items: center;
+	width: 34px;
+	height: 34px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: calc(7px + var(--lp-round));
+	background: none;
+	color: var(--lp-soft);
+	cursor: pointer;
+}
+.lp-copy:hover {
+	background: color-mix(in srgb, var(--lp-ink) 8%, transparent);
+	color: var(--lp-ink);
+}
+.lp-copy svg {
+	grid-area: 1 / 1;
+}
+.lp-copy .lp-copied,
+.lp-copy[data-copied] svg:first-child {
+	visibility: hidden;
+}
+.lp-copy[data-copied] .lp-copied {
+	visibility: visible;
+	color: var(--lp-live);
+}
+@media (scripting: none) {
+	.lp-copy {
+		display: none;
+	}
+	.lp-npm {
+		padding-right: 14px;
+	}
 }
 
 .lp-stage {
@@ -247,14 +316,17 @@ body {
 		0 1px 2px color-mix(in srgb, var(--lp-ink) 5%, transparent),
 		0 18px 50px -18px color-mix(in srgb, var(--lp-ink) 22%, transparent);
 }
+.lp-frame {
+	container-type: inline-size;
+}
 .lp-chrome {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	height: 40px;
-	padding: 0 14px;
+	height: 44px;
+	padding: 0 8px 0 14px;
 	border-bottom: 1px solid var(--lp-line);
-	background: var(--lp-bg);
+	background: color-mix(in srgb, var(--lp-ink) 4%, var(--lp-bg));
 	font-size: 13px;
 	line-height: 16px;
 	color: var(--lp-soft);
@@ -275,16 +347,91 @@ body {
 .lp-chrome i:nth-child(3) {
 	background: #28c840; /* palette-data: macOS window buttons */
 }
-.lp-title {
+/* The demos as the window's tabs: the one on show joins the app below it (it covers the bar's bottom line). */
+.lp-tabs {
+	display: flex;
+	align-self: stretch;
+	align-items: flex-end;
+	gap: 2px;
 	margin-left: 10px;
+}
+.lp-tab {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	height: 33px;
+	margin: 0 0 -1px;
+	padding: 0 14px;
+	border: 1px solid transparent;
+	border-bottom: 0;
+	border-radius: calc(9px + var(--lp-round)) calc(9px + var(--lp-round)) 0 0;
+	background: none;
+	font: inherit;
 	font-weight: 600;
+	white-space: nowrap;
+	color: var(--lp-soft);
+	cursor: pointer;
+}
+/* Its target reaches the top of the bar: 44px tall. */
+.lp-tab::before {
+	content: '';
+	position: absolute;
+	inset: -11px 0 0;
+}
+.lp-tab:hover {
 	color: var(--lp-ink);
 }
+.lp-tab[aria-selected='true'] {
+	border-color: var(--lp-line);
+	background: var(--lp-bg);
+	color: var(--lp-ink);
+}
+.lp-tab svg,
+.lp-full svg {
+	width: 15px;
+	height: 15px;
+}
 .lp-full {
+	position: relative;
+	display: flex;
+	align-self: flex-end;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+	min-width: 44px;
+	height: 33px;
 	margin-left: auto;
+	padding: 0 6px;
 	font-weight: 600;
 	white-space: nowrap;
 	color: var(--lp-ink) !important;
+}
+/* In line with the tabs' names; its target reaches the top of the bar, as theirs do. */
+.lp-full::before {
+	content: '';
+	position: absolute;
+	inset: -11px 0 0;
+}
+/* A narrow window: the tabs show their icons (their names are their labels, and tooltips once the kit is here), then the link too. */
+@container (max-width: 600px) {
+	.lp-tab span {
+		display: none;
+	}
+}
+@container (max-width: 520px) {
+	.lp-full span {
+		display: none;
+	}
+}
+@container (max-width: 340px) {
+	.lp-chrome {
+		gap: 6px;
+		padding-left: 10px;
+	}
+	.lp-tabs {
+		margin-left: 4px;
+	}
 }
 /* The app's box never changes size: the still picture and the live app share it. */
 .lp-app {
@@ -474,17 +621,39 @@ body {
 }
 
 /* Themes: a swatch per theme, its colors over its whole name (two lines when it needs them). */
-/* The kit picker's groups side by side where they fit (Standard and High contrast share a row), eight swatches a row at most. */
+/* A small window in the theme on show, held in view beside the swatch groups as they scroll by. */
+.lp-themes {
+	display: grid;
+	grid-template-columns: 386px minmax(0, 1fr);
+	align-items: start;
+	gap: 40px;
+	max-width: 1120px;
+	margin: 44px auto 0;
+	text-align: left;
+}
+.lp-twin {
+	position: sticky;
+	top: 96px;
+}
+.lp-twin .lp-chrome {
+	gap: 6px;
+	height: 28px;
+	padding: 0 10px;
+}
+.lp-twin .lp-chrome i {
+	width: 9px;
+	height: 9px;
+}
+/* The card's thumbnail at its own size (384 × 240). */
+.lp-twin .lp-thumb {
+	border: 0;
+	border-radius: 0;
+}
+/* The kit picker's groups side by side where they fit, five swatches a row at most. */
 .lp-theme-groups {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 28px 32px;
-	max-width: calc(8 * 132px + 7 * 8px);
-	margin: 40px auto 0;
-	text-align: left;
-}
-.lp-theme-group {
-	max-width: calc(8 * 132px + 7 * 8px);
 }
 .lp-theme-group h3 {
 	margin: 0 0 10px;
@@ -552,49 +721,61 @@ body {
 	overflow-wrap: anywhere;
 }
 
-/* Also in the kit: two live cells (the icon picker's at its own size) and three of text. */
+/* Also in the kit: cells split by hairlines inside one border; two are live (the icon picker at its own size), three are text. */
 .lp-bento {
 	display: grid;
-	gap: 16px;
 	max-width: 1120px;
-	margin: 16px auto 0;
+	margin: 0 auto;
+	border: 1px solid var(--lp-line);
 	text-align: left;
 }
 /* The formula editor down the left, tall enough for its function list and docs; the icon picker and the keyboard cell stacked beside it. */
 .lp-bento-top {
-	grid-template-columns: minmax(0, 1fr) 426px;
+	grid-template-columns: minmax(0, 1fr) 432px;
 	margin-top: 44px;
+	border-radius: calc(16px + var(--lp-round)) calc(16px + var(--lp-round)) 0 0;
 }
 .lp-cell-wide {
 	grid-row: span 2;
+	border-right: 1px solid var(--lp-line);
+}
+.lp-bento-top .lp-cell-icons {
+	border-bottom: 1px solid var(--lp-line);
 }
 .lp-bento-2 {
 	grid-template-columns: repeat(2, minmax(0, 1fr));
+	border-top: 0;
+	border-radius: 0 0 calc(16px + var(--lp-round)) calc(16px + var(--lp-round));
+}
+.lp-bento-2 .lp-cell + .lp-cell {
+	border-left: 1px solid var(--lp-line);
 }
 .lp-cell {
 	display: flex;
 	flex-direction: column;
 	min-width: 0;
-	padding: 20px;
-	border: 1px solid var(--lp-line);
-	border-radius: calc(14px + var(--lp-round));
-	background: var(--lp-bg);
-	box-shadow: var(--lp-ring), var(--lp-drop);
+	padding: 24px;
 }
 .lp-cell h3 {
 	display: flex;
 	align-items: center;
 	gap: 8px;
 	margin: 0 0 6px;
-	font-size: 16px;
-	line-height: 22px;
+	font-size: 13px;
+	line-height: 18px;
 	font-weight: 600;
+	color: var(--lp-soft);
 }
 .lp-cell p {
 	margin: 0;
 	font-size: 14px;
 	line-height: 21px;
 	color: var(--lp-soft);
+}
+.lp-cell h3 + p {
+	font-size: 17px;
+	line-height: 25px;
+	color: var(--lp-ink);
 }
 .lp-cell .lp-media {
 	width: 100%;
@@ -697,16 +878,130 @@ body {
 	line-height: 20px;
 	font-weight: 600;
 }
-.lp-foot {
+/* Get started: three steps side by side, each a short command. */
+.lp-steps {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 16px;
+	max-width: 1120px;
+	margin: 44px auto 0;
+	padding: 0;
+	list-style: none;
+	counter-reset: step;
+	text-align: left;
+}
+.lp-steps li {
+	min-width: 0;
+	padding: 20px;
+	border: 1px solid var(--lp-line);
+	border-radius: calc(14px + var(--lp-round));
+	box-shadow: var(--lp-ring), var(--lp-drop);
+	counter-increment: step;
+}
+.lp-steps h3 {
 	display: flex;
-	gap: 24px;
-	padding: 22px var(--lp-gut);
+	align-items: center;
+	gap: 10px;
+	margin: 0;
+	font-size: 16px;
+	line-height: 22px;
+	font-weight: 600;
+}
+.lp-steps h3::before {
+	content: counter(step);
+	display: grid;
+	flex-shrink: 0;
+	place-items: center;
+	width: 24px;
+	height: 24px;
+	border: 1px solid var(--lp-line);
+	border-radius: 50%;
+	font-size: 13px;
+	line-height: 1;
+	color: var(--lp-soft);
+}
+.lp-steps .lp-code {
+	margin-top: 14px;
+}
+
+/* A note from the maker: the text at a reading width, his picture beside it. */
+.lp-letter {
+	display: flex;
+	justify-content: center;
+	align-items: flex-start;
+	gap: 48px;
+	max-width: 1280px;
+	margin: 0 auto;
+	padding: 72px var(--lp-gut);
+	border-top: 1px solid var(--lp-line);
+}
+.lp-letter-text {
+	max-width: 34em;
+	font-size: 18px;
+	line-height: 29px;
+}
+.lp-letter-text p {
+	margin: 0 0 16px;
+}
+.lp-letter-text p:last-child {
+	margin: 0;
+	color: var(--lp-soft);
+}
+.lp-portrait {
+	display: block;
+	flex-shrink: 0;
+	width: 112px;
+	height: 140px;
+	border-radius: calc(12px + var(--lp-round));
+	object-fit: cover;
+}
+
+/* The footer: what the kit is, its links in columns, then who made it and its license. */
+.lp-foot {
+	display: grid;
+	grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+	gap: 32px;
+	padding: 56px var(--lp-gut) 28px;
 	border-top: 1px solid var(--lp-line);
 	font-size: 14px;
 	line-height: 20px;
 	color: var(--lp-soft);
 }
-.lp-foot span {
+.lp-foot .lp-mark {
+	display: inline-flex;
+}
+.lp-foot-brand p {
+	max-width: 22em;
+	margin: 10px 0 0;
+}
+.lp-foot-col h2 {
+	margin: 0 0 8px;
+	font-size: 13px;
+	line-height: 18px;
+	font-weight: 600;
+	color: var(--lp-ink);
+}
+.lp-foot-col ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.lp-foot-col a {
+	display: inline-block;
+	padding: 4px 0;
+}
+.lp-foot-base {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 20px;
+	grid-column: 1 / -1;
+	margin-top: 16px;
+	padding-top: 18px;
+	border-top: 1px solid var(--lp-line);
+	font-size: 13px;
+	line-height: 18px;
+}
+.lp-foot-base span:first-child {
 	margin-right: auto;
 }
 
@@ -728,8 +1023,28 @@ body {
 @media (max-width: 960px) {
 	.lp-bento-top,
 	.lp-bento-2,
-	.lp-hood {
+	.lp-hood,
+	.lp-themes,
+	.lp-steps {
 		grid-template-columns: minmax(0, 1fr);
+	}
+	/* One column: the hairlines run across, between the cells. */
+	.lp-cell-wide {
+		border-right: 0;
+		border-bottom: 1px solid var(--lp-line);
+	}
+	.lp-bento-2 .lp-cell + .lp-cell {
+		border-top: 1px solid var(--lp-line);
+		border-left: 0;
+	}
+	.lp-twin {
+		position: static;
+		justify-self: center;
+		width: 100%;
+		max-width: 386px;
+	}
+	.lp-steps {
+		max-width: 560px;
 	}
 	.lp-cell-icons {
 		align-items: center;
@@ -743,9 +1058,26 @@ body {
 	}
 }
 @media (max-width: 720px) {
-	/* The icon picker needs 320px, so the cells give up some padding on a phone. */
+	/* The cells run the window's full width, and their live boxes too: the icon picker needs 320px. */
+	.lp-bento {
+		margin-right: calc(-1 * var(--lp-gut));
+		margin-left: calc(-1 * var(--lp-gut));
+		border-right: 0;
+		border-left: 0;
+		border-radius: 0;
+	}
 	.lp-cell {
-		padding: 14px;
+		padding: 24px var(--lp-gut);
+	}
+	.lp-cell .lp-media {
+		width: calc(100% + 2 * var(--lp-gut));
+		max-width: none;
+		margin-right: calc(-1 * var(--lp-gut));
+		margin-left: calc(-1 * var(--lp-gut));
+		border-right: 0;
+		border-left: 0;
+		border-radius: 0;
+		box-shadow: none;
 	}
 	/* The formula's chips wrap at this width, and its docs open in a popover, so it needs less height. */
 	.lp-media[data-section='formula'] {
@@ -757,6 +1089,30 @@ body {
 	}
 	.lp-navlink {
 		display: none;
+	}
+	/* A finger's size for the header's two icons, their glyphs where they were. */
+	.lp-icon {
+		width: 44px;
+		height: 44px;
+	}
+	.lp-theme-btn {
+		margin-left: -19px;
+	}
+	.lp-gh {
+		margin-right: -12px;
+		margin-left: -10px;
+	}
+	.lp-copy {
+		width: 42px;
+		height: 42px;
+	}
+	.lp-npm {
+		padding-right: 0;
+	}
+	/* Commands wrap rather than scroll sideways. */
+	.lp-steps .lp-code {
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
 	}
 	.lp-hero {
 		padding-top: 28px;
@@ -825,11 +1181,26 @@ body {
 		margin-top: 80px;
 		padding: 36px var(--lp-gut);
 	}
-	.lp-foot {
-		flex-wrap: wrap;
-		gap: 8px 20px;
+	.lp-letter {
+		flex-direction: column-reverse;
+		gap: 24px;
+		padding: 48px var(--lp-gut);
 	}
-	.lp-foot span {
-		width: 100%;
+	.lp-letter-text {
+		font-size: 17px;
+		line-height: 27px;
+	}
+	.lp-foot {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 24px 20px;
+		padding-top: 40px;
+	}
+	.lp-foot-brand {
+		grid-column: 1 / -1;
+	}
+	/* A finger's height per link. */
+	.lp-foot-col a {
+		display: block;
+		padding: 12px 0;
 	}
 }

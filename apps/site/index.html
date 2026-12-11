@@ -42,18 +42,43 @@
 					<h1 elementtiming="headline">Build data-driven apps and sites fast.</h1>
 					<p class="lp-sub">Parasol UI is an open-source kit of tools for building apps that need tables, board views, rich text editors, and more.</p>
 					<div class="lp-cta">
-						<a class="lp-btn lp-btn-primary" href="%DOCS_URL%">Get started</a>
-						<a class="lp-btn" href="%REPO_URL%">GitHub</a>
+						<a class="lp-btn lp-btn-primary parasol-focus" href="%DOCS_URL%">Get started</a>
+						<a class="lp-btn parasol-focus" href="%REPO_URL%">GitHub</a>
+						<!-- if:published (site.config.mjs; left out of the page until the packages are on npm) -->
+						<span class="lp-npm">
+							<code><span aria-hidden="true">$ </span>npm i @parasolui/ui</code>
+							<!-- main.ts copies the command; with scripts off there's nothing to run it, so the button hides (page.css). -->
+							<button type="button" class="lp-copy parasol-focus" data-copy="npm i @parasolui/ui" aria-label="Copy command">
+								<svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" /><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2" /></svg>
+								<svg class="lp-i lp-copied" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+							</button>
+							<span class="lp-sr" role="status"></span>
+						</span>
+						<!-- end:published -->
 					</div>
 				</section>
 				<section class="lp-stage" aria-label="Demo apps">
 					<div class="lp-frame">
+						<!-- The window's title bar: a tab per demo (main.ts makes them switch the demo, as the cards under the frame do), and a link to the one on show on a page of its own. A narrow window shows the tabs' icons only (page.css). -->
 						<div class="lp-chrome">
 							<i></i><i></i><i></i>
-							<span class="lp-title" id="hero-title">Database</span>
-							<a class="lp-full" href="%DEMO_URL%">Open full demo ↗</a>
+							<div class="lp-tabs" role="tablist" aria-label="Demo apps">
+								<button type="button" class="lp-tab parasol-focus-inset" role="tab" id="tab-data" data-demo="data" aria-selected="true" aria-controls="hero" aria-label="Database">
+									<svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18" /><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M3 9h18M3 15h18" /></svg>
+									<span>Database</span>
+								</button>
+								<button type="button" class="lp-tab parasol-focus-inset" role="tab" id="tab-notes" data-demo="notes" aria-selected="false" aria-controls="hero" aria-label="Notes" tabindex="-1">
+									<svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4M2 6h4M2 10h4M2 14h4M2 18h4" /><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z" /></svg>
+									<span>Notes</span>
+								</button>
+								<button type="button" class="lp-tab parasol-focus-inset" role="tab" id="tab-helpdesk" data-demo="helpdesk" aria-selected="false" aria-controls="hero" aria-label="Help desk" tabindex="-1">
+									<svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2" /><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" /></svg>
+									<span>Help desk</span>
+								</button>
+							</div>
+							<a class="lp-full parasol-focus-inset" id="hero-full" href="%FULL_DEMO_URL%?demo=data" aria-label="Open full demo"><span>Open full demo</span><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10M7 17 17 7" /></svg></a>
 						</div>
-						<div class="lp-app" id="hero">
+						<div class="lp-app" id="hero" role="tabpanel" aria-labelledby="tab-data">
 							<!-- The first demo as it looks once loaded (scripts/stills.mjs), until the live app replaces it. -->
 							<picture class="lp-still" id="hero-still" aria-hidden="true">
 								<source media="(max-width: 480px) and (prefers-color-scheme: dark)" srcset="./hero/phone-dark.webp 1x, ./hero/phone-dark@2x.webp 2x" width="348" height="520" type="image/webp" />
@@ -128,9 +153,21 @@
 					<p class="lp-eb"><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2a10 10 0 0 0 0 20c.9 0 1.7-.8 1.7-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1a1.7 1.7 0 0 1 1.7-1.7h2A5.6 5.6 0 0 0 22 10.8C22 6 17.5 2 12 2Z"/></svg>Themes</p>
 					<h2 id="themes-title">Pick a theme. This page follows.</h2>
 					<p class="lp-lede">A theme is a set of CSS variables, so it restyles everything at once: the demos, the examples and this page.</p>
-					<!-- The kit's themes, filled in from its tokens at build time (vite.config.ts); main.ts makes them switch the page. -->
-					<div class="lp-theme-groups">
-						%THEME_SWATCHES%
+					<div class="lp-themes">
+						<!-- A small window with the demo on show in the theme on show (its card's thumbnail, main.ts), beside the swatches. -->
+						<div class="lp-twin">
+							<div class="lp-frame">
+								<div class="lp-chrome"><i></i><i></i><i></i></div>
+								<picture class="lp-thumb" id="theme-preview" data-demo="data">
+									<source media="(prefers-color-scheme: dark)" srcset="./hero/thumb-data-dark.webp 1x, ./hero/thumb-data-dark@2x.webp 2x" width="384" height="240" type="image/webp" />
+									<img src="./hero/thumb-data-light.webp" srcset="./hero/thumb-data-light.webp 1x, ./hero/thumb-data-light@2x.webp 2x" width="384" height="240" alt="" loading="lazy" decoding="async" />
+								</picture>
+							</div>
+						</div>
+						<!-- The kit's themes, filled in from its tokens at build time (vite.config.ts); main.ts makes them switch the page. -->
+						<div class="lp-theme-groups">
+							%THEME_SWATCHES%
+						</div>
 					</div>
 				</section>
 				<section class="lp-sec lp-also" aria-labelledby="also-title">
@@ -178,6 +215,52 @@
 						</div>
 					</div>
 				</section>
+				<section class="lp-sec" id="start" aria-labelledby="start-title">
+					<p class="lp-eb"><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 17 6-6-6-6M12 19h8" /></svg>Get started</p>
+					<!-- if:published -->
+					<h2 id="start-title">Three steps into a Svelte app</h2>
+					<p class="lp-lede">The kit is plain npm packages. Add the Vite plugin and the stylesheet, then use the parts you need.</p>
+					<ol class="lp-steps">
+						<li>
+							<h3>Install</h3>
+							<pre class="lp-code">npm i @parasolui/ui</pre>
+						</li>
+						<li>
+							<h3>Add the Vite plugin</h3>
+							<pre class="lp-code">// vite.config.ts
+import { parasol } from '@parasolui/ui/vite'
+
+plugins: [svelte(), tailwindcss(), parasol()]</pre>
+						</li>
+						<li>
+							<h3>Import the styles</h3>
+							<pre class="lp-code">/* src/app.css */
+@import 'tailwindcss' source('.');
+@import '@parasolui/ui/styles/parasol.css';</pre>
+						</li>
+					</ol>
+					<!-- end:published -->
+					<!-- if:unpublished -->
+					<h2 id="start-title">Run it on your computer</h2>
+					<p class="lp-lede">The packages aren’t on npm yet. Clone the repository to run the docs, with every part and a working example of each.</p>
+					<ol class="lp-steps">
+						<li>
+							<h3>Clone the repository</h3>
+							<pre class="lp-code">git clone %REPO_URL%
+cd parasolui</pre>
+						</li>
+						<li>
+							<h3>Install</h3>
+							<pre class="lp-code"># Node 24
+npm ci</pre>
+						</li>
+						<li>
+							<h3>Open the docs</h3>
+							<pre class="lp-code">npm run dev</pre>
+						</li>
+					</ol>
+					<!-- end:unpublished -->
+				</section>
 			</main>
 			<section class="lp-hood" aria-labelledby="hood-title">
 				<div>
@@ -195,11 +278,46 @@
 					<li>Iconify + Lucide</li>
 				</ul>
 			</section>
+			<section class="lp-letter" aria-label="A note from Thomas Frank">
+				<!-- Placeholder letter: replace the paragraphs below with the real text. -->
+				<div class="lp-letter-text">
+					<p>Hi, I’m Thomas. I build apps that are mostly tables, boards and pages of text, and I kept writing the same parts over again for each one.</p>
+					<p>Parasol UI is those parts, made once and made well: fast with a lot of rows, usable from the keyboard, and easy to restyle. It’s early, and I’d like to hear what you build with it and what gets in your way.</p>
+					<p>Thomas Frank</p>
+				</div>
+				<img class="lp-portrait" src="./thomas.webp" srcset="./thomas.webp 1x, ./thomas@2x.webp 2x" width="112" height="140" alt="Thomas Frank" loading="lazy" decoding="async" />
+			</section>
 			<footer class="lp-foot">
-				<span>MIT license · Made by Thomas Frank</span>
-				<a href="%DEMO_URL%">Demo</a>
-				<a href="%DOCS_URL%">Docs</a>
-				<a href="%REPO_URL%">GitHub</a>
+				<div class="lp-foot-brand">
+					<a class="lp-mark" href="./">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 18 0Z" /><path d="M12 3v1M12 12v7a2 2 0 0 0 4 0" /><path d="M8 12a4 9 0 0 1 4-8 4 9 0 0 1 4 8" /></svg>
+						Parasol UI
+					</a>
+					<p>An open-source kit for desktop-style web apps on Svelte 5.</p>
+				</div>
+				<nav class="lp-foot-col" aria-labelledby="foot-product">
+					<h2 id="foot-product">Product</h2>
+					<ul>
+						<li><a href="%DOCS_URL%">Docs</a></li>
+						<li><a href="%REPO_URL%">GitHub</a></li>
+						<li><a href="%REPO_URL%/blob/main/CONTRIBUTING.md">Contributing</a></li>
+						<li><a href="%REPO_URL%/issues">Issues</a></li>
+					</ul>
+				</nav>
+				<nav class="lp-foot-col" aria-labelledby="foot-demos">
+					<h2 id="foot-demos">Demos</h2>
+					<ul>
+						<li><a href="%FULL_DEMO_URL%?demo=data">Database</a></li>
+						<li><a href="%FULL_DEMO_URL%?demo=notes">Notes</a></li>
+						<li><a href="%FULL_DEMO_URL%?demo=helpdesk">Help desk</a></li>
+						<li><a href="%DEMO_URL%">Parasol Bench</a></li>
+					</ul>
+				</nav>
+				<div class="lp-foot-base">
+					<span>Made by Thomas Frank</span>
+					<a href="%REPO_URL%/blob/main/LICENSE">MIT license</a>
+					<span>v%VERSION%</span>
+				</div>
 			</footer>
 		</div>
 		<script type="module" src="./src/main.ts"></script>

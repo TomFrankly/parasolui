@@ -119,7 +119,7 @@
 		width: 100%;
 		height: 100%;
 		overflow-y: auto;
-		overscroll-behavior: contain;
+		overscroll-behavior: auto;
 		container-type: inline-size;
 		/* The kit's body type, as a page's (PageShell's). */
 		font-size: var(--parasol-type-body);
