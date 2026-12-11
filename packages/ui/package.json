@@ -121,6 +121,7 @@
 		"./styles/motion.css": "./styles/motion.css",
 		"./styles/look.css": "./styles/look.css",
 		"./styles/raised-edges.css": "./styles/raised-edges.css",
+		"./styles/tact.css": "./styles/tact.css",
 		"./styles/look-tones.css": "./styles/look-tones.css",
 		"./styles/look-icons.css": "./styles/look-icons.css",
 		"./styles/app.css": "./styles/app.css",
