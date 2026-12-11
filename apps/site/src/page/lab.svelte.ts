@@ -28,7 +28,6 @@ export type LabState = {
 	tactSwitch: boolean
 	head: Head
 	window: Window
-	labels: boolean
 	bands: Bands
 	bento: Bento
 	reveal: boolean
@@ -46,7 +45,6 @@ export const DEFAULTS: LabState = {
 	tactSwitch: false,
 	head: 'none',
 	window: 'none',
-	labels: false,
 	bands: 'none',
 	bento: 'none',
 	reveal: false,
@@ -183,13 +181,13 @@ export function wire() {
 		for (const node of [...h1.childNodes]) {
 			if (node.nodeType !== Node.TEXT_NODE) continue
 			const text = node.textContent ?? ''
-			const parts = text.split(/(data-driven|fast\.)/)
+			const parts = text.split(/(data-driven|slop-free\.)/)
 			if (parts.length === 1) continue
 			const frag = document.createDocumentFragment()
 			for (const part of parts) {
-				if (part === 'data-driven' || part === 'fast.') {
+				if (part === 'data-driven' || part === 'slop-free.') {
 					const span = document.createElement('span')
-					span.className = part === 'fast.' ? 'lab-acc' : 'lab-mark'
+					span.className = part === 'slop-free.' ? 'lab-acc' : 'lab-mark'
 					span.textContent = part
 					frag.append(span)
 				} else if (part) frag.append(part)

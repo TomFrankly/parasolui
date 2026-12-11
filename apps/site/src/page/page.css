@@ -80,11 +80,15 @@ body {
 }
 /* The header's bar spans the window; everything else sits in the 1280px column. */
 .lp-nav,
-.lp > main,
 .lp-hood,
 .lp-foot {
 	max-width: 1280px;
 	margin: 0 auto;
+}
+/* Each part of the page keeps to that column on its own, so the demo window can be wider than it. */
+:where(.lp > main > *) {
+	max-width: 1280px;
+	margin-inline: auto;
 }
 .lp a {
 	color: inherit;
@@ -145,6 +149,9 @@ body {
 	display: block;
 	width: 22px;
 	height: 22px;
+}
+.lp-navlink {
+	font-weight: 600;
 }
 .lp-navlink:hover,
 .lp-full:hover,
@@ -216,7 +223,7 @@ body {
 }
 .lp-btn {
 	display: inline-block;
-	padding: 11px 18px;
+	padding: 10px 20px;
 	border: 1px solid var(--lp-line);
 	border-radius: calc(10px + var(--lp-round));
 	background: var(--lp-bg);
@@ -248,7 +255,7 @@ body {
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
-	height: 44px;
+	height: 42px;
 	padding: 0 4px 0 14px;
 	border: 1px solid var(--lp-line);
 	border-radius: calc(10px + var(--lp-round));
@@ -298,7 +305,9 @@ body {
 	}
 }
 
+/* The demo window and its cards: wider than the text's column where the window has the room. */
 .lp-stage {
+	max-width: 1600px;
 	margin-top: 48px;
 	padding: 0 var(--lp-gut);
 }
@@ -534,9 +543,9 @@ body {
 .lp-demo:hover {
 	border-color: var(--lp-soft);
 }
-/* The demo on show: a quiet fill and a firmer hairline, as a selected row has; no second ring. */
+/* The demo on show: a quiet fill and a hairline a step firmer than the others', as a selected row has. */
 .lp-demo[aria-pressed='true'] {
-	border-color: color-mix(in srgb, var(--lp-ink) 40%, var(--lp-line));
+	border-color: color-mix(in srgb, var(--lp-ink) 12%, var(--lp-line));
 	background: color-mix(in srgb, var(--lp-ink) 5%, var(--lp-bg));
 }
 /* The demo's tab icon on a tile tinted with the theme's accent: the card's art, where a picture could go. */
@@ -571,21 +580,9 @@ body {
 	color: var(--lp-soft);
 }
 
-/* The feature sections: a label, a centered heading and a sentence or two over a wide box. */
+/* The feature sections: a heading and a sentence or two, set left as the hero's are, over a wide box. */
 .lp-sec {
 	padding: 128px var(--lp-gut) 0;
-	text-align: center;
-}
-.lp-eb {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	gap: 8px;
-	margin: 0 0 14px;
-	font-size: 14px;
-	line-height: 20px;
-	font-weight: 600;
-	color: var(--lp-accent);
 }
 .lp-i {
 	flex-shrink: 0;
@@ -599,7 +596,7 @@ body {
 }
 .lp-sec h2 {
 	max-width: 16em;
-	margin: 0 auto 14px;
+	margin: 0 0 14px;
 	font-size: 44px;
 	line-height: 50px;
 	font-weight: 600;
@@ -608,7 +605,7 @@ body {
 }
 .lp-lede {
 	max-width: 36em;
-	margin: 0 auto;
+	margin: 0;
 	font-size: 18px;
 	line-height: 28px;
 	color: var(--lp-soft);
@@ -896,7 +893,7 @@ body {
 	}
 }
 
-/* Also in the kit: cells split by hairlines inside one border; two are live (the icon picker at its own size), three are text. */
+/* Also in the kit: cells split by hairlines inside one border; two are live (the icon picker at its own size), one is text. */
 .lp-bento {
 	display: grid;
 	max-width: 1120px;
@@ -908,7 +905,7 @@ body {
 .lp-bento-top {
 	grid-template-columns: minmax(0, 1fr) 432px;
 	margin-top: 44px;
-	border-radius: calc(16px + var(--lp-round)) calc(16px + var(--lp-round)) 0 0;
+	border-radius: calc(16px + var(--lp-round));
 }
 .lp-cell-wide {
 	grid-row: span 2;
@@ -916,14 +913,6 @@ body {
 }
 .lp-bento-top .lp-cell-icons {
 	border-bottom: 1px solid var(--lp-line);
-}
-.lp-bento-2 {
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	border-top: 0;
-	border-radius: 0 0 calc(16px + var(--lp-round)) calc(16px + var(--lp-round));
-}
-.lp-bento-2 .lp-cell + .lp-cell {
-	border-left: 1px solid var(--lp-line);
 }
 .lp-cell {
 	display: flex;
@@ -1007,21 +996,6 @@ body {
 	width: 384px;
 	max-width: 100%;
 	height: 480px;
-}
-.lp-sources {
-	display: grid;
-	gap: 10px;
-	margin: 16px 0 0;
-	padding: 0;
-	list-style: none;
-	font-size: 13px;
-	line-height: 19px;
-	color: var(--lp-soft);
-}
-.lp-sources b {
-	display: block;
-	font-weight: 600;
-	color: var(--lp-ink);
 }
 .lp-code {
 	margin: 16px 0 0;
@@ -1156,7 +1130,6 @@ body {
 }
 .lp-letter-text p:last-child {
 	margin: 0;
-	color: var(--lp-soft);
 }
 .lp-portrait {
 	display: block;
@@ -1254,7 +1227,6 @@ body {
 }
 @media (max-width: 960px) {
 	.lp-bento-top,
-	.lp-bento-2,
 	.lp-hood,
 	.lp-steps {
 		grid-template-columns: minmax(0, 1fr);
@@ -1263,10 +1235,6 @@ body {
 	.lp-cell-wide {
 		border-right: 0;
 		border-bottom: 1px solid var(--lp-line);
-	}
-	.lp-bento-2 .lp-cell + .lp-cell {
-		border-top: 1px solid var(--lp-line);
-		border-left: 0;
 	}
 	.lp-steps {
 		max-width: 560px;

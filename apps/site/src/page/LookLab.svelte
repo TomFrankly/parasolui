@@ -149,7 +149,6 @@
 				{@render choose('Under the window', WINDOWS, lab.window, (v) => (lab.window = v))}
 
 				<h3>Sections</h3>
-				{@render toggle('29 · Numbered labels', lab.labels, (v) => (lab.labels = v))}
 				{@render choose('Between sections', BANDS, lab.bands, (v) => (lab.bands = v))}
 
 				<h3>Also in the kit</h3>

@@ -1,6 +1,6 @@
 # Data views section
 
-The landing page's "Five views of the same rows": the Database demo's 95 artworks in a live
+The landing page's "Tables, boards, lists, and more": the Database demo's 95 artworks in a live
 `ViewHost`, with a centered switcher above it of five layouts, each the kit's own layout icon and
 name (`SegmentedControl` with the icons from `LAYOUTS`): Table, Board, Gallery, List, Calendar.
 

@@ -3,8 +3,8 @@
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<title>Parasol UI: build data-driven apps and sites fast</title>
-		<meta name="description" content="Parasol UI is an open-source kit of tools for building apps that need tables, board views, rich text editors, and more." />
+		<title>Parasol UI: build data-driven apps fast, cheap, and slop-free</title>
+		<meta name="description" content="Parasol UI is an open-source kit of tools for apps that need tables, board views, rich text editors, and more." />
 		<script>
 			// The kit's dark theme is a class; set it before first paint so nothing flashes.
 			if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.classList.add('dark')
@@ -39,8 +39,8 @@
 			</div>
 			<main>
 				<section class="lp-hero">
-					<h1 elementtiming="headline">Build data-driven apps and sites fast.</h1>
-					<p class="lp-sub">Parasol UI is an open-source kit of tools for building apps that need tables, board views, rich text editors, and more.</p>
+					<h1 elementtiming="headline">Build data-driven apps fast, cheap, and slop-free.</h1>
+					<p class="lp-sub">Parasol UI is an open-source kit of tools for apps that need tables, board views, rich text editors, and more.</p>
 					<div class="lp-cta">
 						<a class="lp-btn lp-btn-primary parasol-focus" href="%DOCS_URL%">Get started</a>
 						<a class="lp-btn parasol-focus" href="%REPO_URL%">GitHub</a>
@@ -86,50 +86,46 @@
 					</div>
 				</section>
 				<section class="lp-letter" aria-label="A note from Thomas Frank">
-					<!-- Placeholder letter: replace the paragraphs below with the real text. -->
-					<div class="lp-letter-text">
-						<p>Hi, I’m Thomas. I build apps that are mostly tables, boards and pages of text, and I kept writing the same parts over again for each one.</p>
-						<p>Parasol UI is those parts, made once and made well: fast with a lot of rows, usable from the keyboard, and easy to restyle. It’s early, and I’d like to hear what you build with it and what gets in your way.</p>
-						<p>Thomas Frank</p>
-					</div>
+						<div class="lp-letter-text">
+							<p>Hey there! I’m Thomas Frank, and I build a lot of apps with agents. Over time, I realized I kept having to build (and then refine) the same pieces over and over; text editors, tables, boards, sidebars, command bars.</p>
+							<p>Parasol UI is all of that stuff. It’s a well-crafted set of components for quickly building polished apps—task managers, CRMs, help desks, wikis, note-taking tools.</p>
+							<p>Think of it as a level above libraries like shadcn and ProseMirror.</p>
+							<p>If I’ve done my job well, your next app’s UI should be “so easy, even Haiku could do it.” Seriously, give your next app prompt to a tiny model like Haiku 5.5 and see how far Parasol UI gets you.</p>
+							<p>Under the hood, Parasol UI builds upon Svelte 5, Bits UI, shadcn-svelte, ProseMirror, and Tailwind CSS.</p>
+						</div>
 					<img class="lp-portrait" src="./thomas.webp" srcset="./thomas.webp 1x, ./thomas@2x.webp 2x" width="112" height="140" alt="Thomas Frank" loading="lazy" decoding="async" />
 				</section>
 				<section class="lp-sec" id="data-views" aria-labelledby="data-views-title">
-					<p class="lp-eb"><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>Data views</p>
-					<h2 id="data-views-title">Five views of the same rows</h2>
-					<p class="lp-lede">Table, board, gallery, list and calendar, each with its own filters, sorts and groups, saved as views. Every row opens as a page.</p>
+					<h2 id="data-views-title">Tables, boards, lists, and more</h2>
+					<p class="lp-lede">Quickly build note-taking apps, task managers, CRMs, image galleries, and more with Parasol UI’s polished, performant data views. You get sorts, filters, virtualization, and page view options out of the box.</p>
 					<div class="lp-media" data-section="data-views">
 						<p class="lp-ph">Data views: a live example, loaded as you scroll to it.</p>
 					</div>
 				</section>
 				<section class="lp-sec" id="editor" aria-labelledby="editor-title">
-					<p class="lp-eb"><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Block editor</p>
-					<h2 id="editor-title">A block editor in every page</h2>
-					<p class="lp-lede">Type / to add headings, lists, to-dos, quotes and more. Focus Mode, Hemingway Mode and Paper Mode come with it.</p>
+					<h2 id="editor-title">A block editor with extra juice</h2>
+					<p class="lp-lede">Markdown support, slash commands, mentions, and a formatting toolbar. Extend it with Hemingway mode, a gorgeous Paper mode with painted backgrounds, and more.</p>
 					<div class="lp-media" data-section="editor">
 						<p class="lp-ph">Block editor: a live example, loaded as you scroll to it.</p>
 					</div>
 				</section>
 				<section class="lp-sec" id="shell" aria-labelledby="shell-title">
-					<p class="lp-eb"><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></svg>Desktop shell</p>
-					<h2 id="shell-title">Laid out like a desktop app</h2>
-					<p class="lp-lede">A resizable sidebar, docked panes and a command bar, in four looks: Flush, Floating, Inset and Islands. Change the look and every pane follows.</p>
+					<h2 id="shell-title">Desktop layouts, lickety-split</h2>
+					<p class="lp-lede">When it comes down to it, most apps are a series of resizable, side-by-side panes. Parasol UI’s desktop shell sets them up for you the right way. Customize the look with Flush, Floating, Inset, and Islands presets.</p>
 					<div class="lp-media" data-section="shell">
 						<p class="lp-ph">Desktop shell: a live example, loaded as you scroll to it.</p>
 					</div>
 				</section>
 				<section class="lp-sec" id="command" aria-labelledby="command-title">
-					<p class="lp-eb"><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"/></svg>Command bar</p>
-					<h2 id="command-title">Every command in one place</h2>
-					<p class="lp-lede">Register an action once, with its name, shortcut and when it applies. ⌘K, menus, tooltips and the shortcut sheet all read the same list, and people can change the keys.</p>
+					<h2 id="command-title">That ⌘K bar everyone loves.</h2>
+					<p class="lp-lede">A good, modern app can be driven entirely from the keyboard. Parasol UI’s command bar module will make your app good and modern. Simple as that. Pro-tip: ask your agent to build an action registry into your app.</p>
 					<div class="lp-media" data-section="command">
 						<p class="lp-ph">Command bar: a live example, loaded as you scroll to it.</p>
 					</div>
 				</section>
 				<section class="lp-sec" id="themes" aria-labelledby="themes-title">
-					<p class="lp-eb"><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2a10 10 0 0 0 0 20c.9 0 1.7-.8 1.7-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1a1.7 1.7 0 0 1 1.7-1.7h2A5.6 5.6 0 0 0 22 10.8C22 6 17.5 2 12 2Z"/></svg>Themes</p>
-					<h2 id="themes-title">Pick a theme. This page follows.</h2>
-					<p class="lp-lede">A theme is a set of CSS variables, so it restyles everything at once: the demos, the examples and this page.</p>
+					<h2 id="themes-title">Themes. Lots of themes.</h2>
+					<p class="lp-lede">Look, I just love colors. Parasol UI comes with more than 30 well-crafted themes. Each one had strict criteria applied to every color choice, so you get visual polish with a11y-friendliness. Try them all out below.</p>
 					<!--
 						One window like an app's appearance settings: the app on the left, drawn in plain markup on the
 						page's own colors so it restyles with the page at once, and the kit's themes on the right
@@ -179,47 +175,26 @@
 					<div class="lp-bento lp-bento-top">
 						<div class="lp-cell lp-cell-wide">
 							<h3><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 7V4H6l6 8-6 8h12v-3"/></svg>Formulas</h3>
-							<p>A typed formula language for computed properties: text, numbers, dates, lists and logic. The editor shows each function’s docs as you type.</p>
+							<p>Apps with data tables often need formulas, so I built a typed formula language. Reference properties, then display computed values. If you’ve used Notion’s formula language, you’ll feel at home here.</p>
 							<div class="lp-media" data-section="formula">
 								<p class="lp-ph">Formulas: a live example, loaded as you scroll to it.</p>
 							</div>
 						</div>
 						<div class="lp-cell lp-cell-icons">
-							<h3><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg>Icons and colors</h3>
-							<p>An icon picker with Lucide, Tabler, Iconify and emoji, or an image of your own.</p>
+							<h3><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg>Icon and emoji picker</h3>
+							<p>A nice ’lil icon picker that lets users choose from multiple sources. Iconify, Tabler, Lucide, and emoji come in the box.</p>
 							<div class="lp-media" data-section="icons">
 								<p class="lp-ph">Icons: a live example, loaded as you scroll to it.</p>
 							</div>
 						</div>
 						<div class="lp-cell">
-							<h3><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>Keyboard and accessibility</h3>
-							<p>Menus, lists, grids and dialogs move with the arrow keys and show where focus is. Every example in the docs goes through axe and an ARIA snapshot on every pull request.</p>
+							<h3><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>Keyboard nav and accessibility</h3>
+							<p>Everything’s got keyboard support and focus rings.</p>
 							<p class="lp-keys"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd><kbd>↵</kbd><kbd>esc</kbd><kbd>⌘K</kbd></p>
-						</div>
-					</div>
-					<div class="lp-bento lp-bento-2">
-						<div class="lp-cell">
-							<h3><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5M3 12a9 3 0 0 0 18 0"/></svg>Your data</h3>
-							<p>The views read and write through one small interface. Four kinds of source ship with the kit, and you can write your own.</p>
-							<ul class="lp-sources">
-								<li><b>Static files</b>JSON on any static host, loaded in parts. The demo runs this way.</li>
-								<li><b>An API</b>Rows page in from your server as the view scrolls.</li>
-								<li><b>SQLite</b>A view’s filters, sorts and groups become one SQL query.</li>
-								<li><b>A sync engine</b>Writes go to your sync engine as they happen, and rows changed elsewhere redraw in place.</li>
-							</ul>
-						</div>
-						<div class="lp-cell">
-							<h3><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1M16 21h1a2 2 0 0 0 2-2v-5a2 2 0 0 1 2-2 2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/></svg>Design tokens</h3>
-							<p>Colors, type, spacing, radii, shadows and motion live in DTCG JSON. One command writes the CSS and TypeScript, and every text color has a contrast floor that is checked in every theme.</p>
-							<pre class="lp-code">"foreground-strong": {
-  "$value": "#161616",
-  "contrast": { "min": 12 }
-}</pre>
 						</div>
 					</div>
 				</section>
 				<section class="lp-sec" id="start" aria-labelledby="start-title">
-					<p class="lp-eb"><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 17 6-6-6-6M12 19h8" /></svg>Get started</p>
 					<!-- if:published -->
 					<h2 id="start-title">Three steps into a Svelte app</h2>
 					<p class="lp-lede">The kit is plain npm packages. Add the Vite plugin and the stylesheet, then use the parts you need.</p>
@@ -244,8 +219,8 @@ plugins: [svelte(), tailwindcss(), parasol()]</pre>
 					</ol>
 					<!-- end:published -->
 					<!-- if:unpublished -->
-					<h2 id="start-title">Run it on your computer</h2>
-					<p class="lp-lede">The packages aren’t on npm yet. Clone the repository to run the docs, with every part and a working example of each.</p>
+					<h2 id="start-title">Go on, git!</h2>
+					<p class="lp-lede">Parasol UI is a set of packages—but honestly, don’t try to add them as a dependency. Use ’em like shadcn. Clone or fork the repo, then use your own copy as a base for your next project.</p>
 					<ol class="lp-steps">
 						<li>
 							<h3>Clone the repository</h3>
@@ -267,8 +242,8 @@ npm ci</pre>
 			</main>
 			<section class="lp-hood" aria-labelledby="hood-title">
 				<div>
-					<h2 id="hood-title">Under the hood</h2>
-					<p>Built on parts you know. Themes are plain CSS variables.</p>
+					<h2 id="hood-title">What’s under the hood?</h2>
+					<p>Parasol UI is built on other open-source tools:</p>
 				</div>
 				<ul class="lp-chips">
 					<li>Svelte 5</li>
@@ -287,7 +262,7 @@ npm ci</pre>
 						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 18 0Z" /><path d="M12 3v1M12 12v7a2 2 0 0 0 4 0" /><path d="M8 12a4 9 0 0 1 4-8 4 9 0 0 1 4 8" /></svg>
 						Parasol UI
 					</a>
-					<p>An open-source kit for desktop-style web apps on Svelte 5.</p>
+					<p>An open-source kit of tools for building slop-free, data-driven apps.</p>
 				</div>
 				<nav class="lp-foot-col" aria-labelledby="foot-product">
 					<h2 id="foot-product">Product</h2>

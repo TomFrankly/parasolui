@@ -350,31 +350,8 @@
 }
 
 /* ============================================================================
- * Sections (29–32)
+ * Sections (30–32)
  * ========================================================================== */
-/* 29 · Numbered labels: each section's label as "01 Data views", the number in an accent chip where the icon was. */
-:root[data-lab-labels] .lp > main {
-	counter-reset: lab-eb;
-}
-:root[data-lab-labels] .lp-eb {
-	counter-increment: lab-eb;
-}
-:root[data-lab-labels] .lp-eb > svg {
-	display: none;
-}
-:root[data-lab-labels] .lp-eb::before {
-	content: counter(lab-eb, decimal-leading-zero);
-	display: inline-grid;
-	place-items: center;
-	min-width: 28px;
-	height: 20px;
-	padding: 0 6px;
-	border-radius: calc(6px + var(--lp-round));
-	background: color-mix(in srgb, var(--primary, var(--lp-primary)) 14%, transparent);
-	font-size: 13px;
-	font-variant-numeric: tabular-nums;
-}
-
 /* The bands below run the window's width, behind the section. */
 :root[data-lab-bands] .lp {
 	overflow-x: clip;
@@ -446,23 +423,14 @@
 .lp-bento-top .lp-cell:last-child {
 	--lab-h: var(--parasol-hue-amber, var(--lp-accent));
 }
-.lp-bento-2 .lp-cell:first-child {
-	--lab-h: var(--parasol-hue-green, var(--lp-accent));
-}
-.lp-bento-2 .lp-cell:last-child {
-	--lab-h: var(--parasol-hue-purple, var(--lp-accent));
-}
 /* The cells' corners, so a fill stays inside the bento's rounding. */
 :root:is([data-lab-bento='wash'], [data-lab-bento='spot']) .lp-bento-top .lp-cell-wide {
-	border-top-left-radius: calc(15px + var(--lp-round));
+	border-radius: calc(15px + var(--lp-round)) 0 0 calc(15px + var(--lp-round));
 }
 :root:is([data-lab-bento='wash'], [data-lab-bento='spot']) .lp-bento-top .lp-cell-icons {
 	border-top-right-radius: calc(15px + var(--lp-round));
 }
-:root:is([data-lab-bento='wash'], [data-lab-bento='spot']) .lp-bento-2 .lp-cell:first-child {
-	border-bottom-left-radius: calc(15px + var(--lp-round));
-}
-:root:is([data-lab-bento='wash'], [data-lab-bento='spot']) .lp-bento-2 .lp-cell:last-child {
+:root:is([data-lab-bento='wash'], [data-lab-bento='spot']) .lp-bento-top .lp-cell:last-child {
 	border-bottom-right-radius: calc(15px + var(--lp-round));
 }
 /* 34 · Bento with color washes: each cell washed from its corner in its own hue, its icon in the same hue. */

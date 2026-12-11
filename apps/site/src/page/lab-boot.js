@@ -18,7 +18,6 @@
 		tactSwitch: 'data-lab-tact-switch',
 		head: 'data-lab-head',
 		window: 'data-lab-window',
-		labels: 'data-lab-labels',
 		bands: 'data-lab-bands',
 		bento: 'data-lab-bento',
 		reveal: 'data-lab-reveal',
