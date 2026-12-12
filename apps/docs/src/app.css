@@ -46,9 +46,11 @@ body {
 	font-weight: var(--parasol-font-weight-semibold);
 	text-decoration: none;
 }
+/* The mark is drawn on 24 and shown at 22px, as the landing page's is. */
 .docs-brand svg {
-	width: var(--parasol-space-5);
-	height: var(--parasol-space-5);
+	width: calc(var(--parasol-space-5) + var(--parasol-space-0-5));
+	height: calc(var(--parasol-space-5) + var(--parasol-space-0-5));
+	flex-shrink: 0;
 }
 .docs-top-gap {
 	flex: 1;
@@ -457,7 +459,8 @@ body {
 	background: var(--muted);
 	font-family: var(--parasol-font-mono);
 	font-size: 0.875em;
-	cursor: copy;
+	/* The pointer, as the heading's link button has: a click copies it. */
+	cursor: pointer;
 	transition:
 		background-color 0.12s,
 		color 0.12s,

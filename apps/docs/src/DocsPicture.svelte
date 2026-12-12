@@ -3,6 +3,8 @@
   picture has no other click, so one click, as docs sites and Medium do; ↵ or Space when focused),
   and its action bar in the top-right corner on hover offers Open large, Copy image, Copy image
   address, Download and Open in new tab.
+  A file named `name@2x.png` is a 2× screenshot (docs/writing-docs.md): its srcset says so, so the
+  browser lays it out at half its pixels and it stays sharp on a Retina screen.
 -->
 <script lang="ts">
 	import { ActionBar, type BarAction } from '@parasolui/ui/action-bar'
@@ -14,6 +16,8 @@
 	let { url, alt, caption, src }: { url: string; alt: string; caption: string; src?: string } = $props()
 
 	let img = $state<HTMLImageElement | null>(null)
+	/** The `@2x` in a file's name: how many of its pixels make one CSS pixel. */
+	const density = $derived(Number(url.match(/@(\d)x\.\w+$/)?.[1] ?? 1))
 	const picture = $derived<Picture>({ src: url, title: alt || caption || undefined })
 
 	const open = () => img && openLightbox(img)
@@ -34,7 +38,7 @@
 	<div class="docs-picture-frame">
 		<!-- button-ok: the picture itself, which opens large (a docs page's pictures have no other click) -->
 		<button type="button" class="docs-picture-open" aria-label="Open {alt || 'picture'} large" onclick={open} {@attach shellTooltip({ text: 'Open large' })}>
-			<img bind:this={img} src={url} {alt} loading="lazy" />
+			<img bind:this={img} src={url} srcset={density > 1 ? `${url} ${density}x` : undefined} {alt} loading="lazy" />
 		</button>
 		<ActionBar label="Image" {actions} {more} />
 	</div>

@@ -3698,6 +3698,16 @@
 			"origin": "Parasol UI"
 		},
 		{
+			"id": "part:confirmshelltip",
+			"kind": "part",
+			"name": "confirmShellTip",
+			"group": "Overlays and menus",
+			"summary": "A copy's \"Copied\" on what was copied, shown at once for 1.2s: `setKitHost({ confirmTooltip: confirmShellTip })` gives CopyButton, CodeBlock and ContentTable theirs, and an app calls it for its own copies (the docs' inline code).",
+			"import": "@parasolui/ui/desktop",
+			"also": [],
+			"origin": "Parasol UI"
+		},
+		{
 			"id": "part:shelltooltiphost",
 			"kind": "part",
 			"name": "ShellTooltipHost",

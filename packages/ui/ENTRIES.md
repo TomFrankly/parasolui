@@ -1244,6 +1244,7 @@ Anything else in the package is private and can move.
 - `type TreeDropZone`
 - `barStep`
 - `clampSize`
+- `confirmShellTip`
 - `createJobs`
 - `dockRowWidth`
 - `dragSize`

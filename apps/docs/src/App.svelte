@@ -7,7 +7,8 @@
 -->
 <script lang="ts">
 	import { onMount, type Component } from 'svelte'
-	import { DesktopShell, BarButton, CommandPalette } from '@parasolui/ui/desktop'
+	import { DesktopShell, BarButton, CommandPalette, confirmShellTip } from '@parasolui/ui/desktop'
+	import { setKitHost } from '@parasolui/ui/host'
 	import { ActionRegistry, type Item } from '@parasolui/ui/actions'
 	import { SplitButton } from '@parasolui/ui/split-button'
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
@@ -108,6 +109,10 @@
 			return false
 		}
 	}
+	// A copy says "Copied" in a tooltip on what was copied (TJF's): inline code, a heading's link,
+	// and the kit's Copy buttons (CodeBlock, ContentTable).
+	setKitHost({ confirmTooltip: (element, text) => confirmShellTip(element, text) })
+
 	async function pageClick(e: MouseEvent) {
 		const target = e.target as Element
 		const anchor = target.closest<HTMLAnchorElement>('a.docs-anchor')
@@ -115,12 +120,12 @@
 			e.preventDefault()
 			const url = new URL(anchor.getAttribute('href') ?? '', location.href).href
 			history.replaceState(history.state, '', url)
-			if (await copyText(url)) (flash(anchor), toaster.success('Link copied'))
+			if (await copyText(url)) (flash(anchor), confirmShellTip(anchor, 'Link copied'))
 			return
 		}
 		const code = target.closest('code')
 		if (code && !code.closest('pre, a, .parasol-code-block, .docs-code-path') && !getSelection()?.toString()) {
-			if (await copyText(code.textContent ?? '')) (flash(code), toaster.success('Copied'))
+			if (await copyText(code.textContent ?? '')) (flash(code), confirmShellTip(code as HTMLElement, 'Copied'))
 		}
 	}
 
@@ -211,7 +216,7 @@
 {/snippet}
 
 {#snippet brand()}
-	<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 18 0Z" /><path d="M12 3v1M12 12v7a2 2 0 0 0 4 0" /><path d="M8 12a4 9 0 0 1 4-8 4 9 0 0 1 4 8" /></svg>
+	<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 11.6A9.5 9.5 0 0 1 21.5 11.6A4.51 4.51 0 0 0 15.17 11.6A4.51 4.51 0 0 0 8.83 11.6A4.51 4.51 0 0 0 2.5 11.6Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /><path d="M12 10.3V18.4a2.5 2.5 0 0 1-5 0" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" /></svg>
 	<span>Parasol UI</span>
 {/snippet}
 

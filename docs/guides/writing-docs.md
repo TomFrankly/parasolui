@@ -77,7 +77,13 @@ npm run dev -w docs
 
 Paste or drop a picture while editing; it's saved beside the page in `docs/images/`. Click a picture to open it large, or point at it for its action bar.
 
-![The catalog, open on DesktopShell](../images/guides/writing-docs/catalog.png "The catalog, open on DesktopShell")
+Take a screenshot at 2×, so it's sharp on a Retina screen, and name it `@2x`: the page shows it at half its pixels.
+
+```bash
+npm run shot -w docs -- "http://localhost:5359/catalog/#/part/part:desktopshell" docs/images/guides/writing-docs/catalog@2x.png
+```
+
+![The catalog, open on DesktopShell](../images/guides/writing-docs/catalog@2x.png "The catalog, open on DesktopShell")
 
 ## Copy and links
 
