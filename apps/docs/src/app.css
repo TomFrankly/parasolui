@@ -8,6 +8,15 @@
 @import '@parasolui/ui/styles/parasol.css';
 @import '@parasolui/editor/styles/editor.css';
 
+/* The wordmark's face, the landing page's (Nebula Sans Bold, OFL: fonts/OFL.txt). Its one face is
+   the bold cut, so .docs-brand-name turns off synthesized bold rather than naming a weight here. */
+@font-face {
+	font-family: 'Parasol Wordmark';
+	font-style: normal;
+	font-display: optional;
+	src: url('./fonts/NebulaSans-Bold.woff2') format('woff2');
+}
+
 html,
 body {
 	margin: 0;
@@ -46,11 +55,20 @@ body {
 	font-weight: var(--parasol-font-weight-semibold);
 	text-decoration: none;
 }
-/* The mark is drawn on 24 and shown at 22px, as the landing page's is. */
-.docs-brand svg {
-	width: calc(var(--parasol-space-5) + var(--parasol-space-0-5));
-	height: calc(var(--parasol-space-5) + var(--parasol-space-0-5));
+/* The app icon at 24, as the landing page shows it. */
+.docs-brand-icon {
+	display: block;
+	width: var(--parasol-space-6);
+	height: var(--parasol-space-6);
 	flex-shrink: 0;
+}
+/* The wordmark: Nebula Sans Bold, -1% tracking at header size (the landing page's). */
+.docs-brand-name {
+	font-family: 'Parasol Wordmark', var(--parasol-font-theme);
+	font-size: var(--parasol-type-page-body);
+	font-weight: var(--parasol-font-weight-bold);
+	letter-spacing: -0.01em;
+	font-synthesis-weight: none;
 }
 .docs-top-gap {
 	flex: 1;

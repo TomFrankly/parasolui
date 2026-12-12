@@ -268,8 +268,10 @@
 {/snippet}
 
 {#snippet brand()}
-	<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 11.6A9.5 9.5 0 0 1 21.5 11.6A4.51 4.51 0 0 0 15.17 11.6A4.51 4.51 0 0 0 8.83 11.6A4.51 4.51 0 0 0 2.5 11.6Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /><path d="M12 10.3V18.4a2.5 2.5 0 0 1-5 0" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" /></svg>
-	<span>Parasol UI</span>
+	<!-- The app icon and the wordmark, the landing page's (apps/site/index.html): the icon is the site's favicon. -->
+	<!-- img-ok: the site's logo, a local SVG with no loading or failed state to show -->
+	<img class="docs-brand-icon" src="{import.meta.env.BASE_URL}favicon.svg" width="24" height="24" alt="" />
+	<span class="docs-brand-name">Parasol UI</span>
 {/snippet}
 
 {#snippet copyButton(iconOnly: boolean)}
