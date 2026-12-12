@@ -6,6 +6,8 @@
 export type PictureValue = {
 	src: string
 	thumb?: string
+	/** The same picture at other widths, smallest first (@parasolui/ui/picture's `Picture.srcset`). */
+	srcset?: { src: string; width: number }[]
 	color?: string
 	title?: string
 	focus?: [number, number]

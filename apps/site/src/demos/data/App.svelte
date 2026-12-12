@@ -26,7 +26,7 @@
 	/** An artwork as artworks.json keeps it (make-data.mjs). */
 	type Artwork = {
 		name: string
-		image: { w: number; h: number; src?: string; thumb?: string; color?: string; alt?: string }
+		image: { w: number; h: number; src?: string; thumb?: string; srcset?: { src: string; width: number }[]; color?: string; alt?: string }
 		artist?: string
 		dateDisplay?: string
 		year: number
@@ -45,10 +45,10 @@
 	/** Where the bench's data and pictures are (vite.config.ts), as the Data views section reads them; null on a build without it. */
 	const DATA: string | null = typeof __SITE_DATA__ === 'string' ? __SITE_DATA__ : null
 	const MEDIA: string | undefined = typeof __SITE_MEDIA__ === 'string' ? __SITE_MEDIA__ : undefined
-	/** A picture: the bench's own (its thumbnail in a cell, the large one on a page or a big card), else the small copy beside the demo. */
+	/** A picture: the bench's own (its thumbnail in a cell, its card copy on a 2× screen, the large one on a page or a big card), else the small copy beside the demo. */
 	function picture(id: string, image: Artwork['image'], title: string) {
 		const own = { width: image.w, height: image.h, color: image.color, title: image.alt ?? title }
-		if (DATA && image.src) return dataUrl(DATA, { ...own, src: image.src, thumb: image.thumb }, MEDIA)
+		if (DATA && image.src) return dataUrl(DATA, { ...own, src: image.src, thumb: image.thumb, srcset: image.srcset }, MEDIA)
 		return { ...own, src: `${pictures}${id}.webp` }
 	}
 	const rows = data.rows as unknown as { id: string; values: Artwork }[]

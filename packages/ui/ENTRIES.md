@@ -529,6 +529,7 @@ Anything else in the package is private and can move.
 - `clipLength`
 - `copyPicture`
 - `copyPictureAddress`
+- `coverSizes`
 - `decodedPictures`
 - `downloadPicture`
 - `fileName`
@@ -550,6 +551,7 @@ Anything else in the package is private and can move.
 - `savingData`
 - `searchPictures`
 - `srcOf`
+- `srcsetOf`
 - `stillOf`
 - `toPicture`
 - `typeLabel`

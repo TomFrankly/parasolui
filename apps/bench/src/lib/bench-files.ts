@@ -146,7 +146,7 @@ export function remoteThumb(src: string): string | null {
 
 /**
  * The data writes paths as `./data/…`; `base` is where it is actually served, and `media` where its
- * `media/…` files are (a version can reuse an earlier one's). A remote picture gets its `remoteThumb`.
+ * `media/…` files are (a version can reuse an earlier one's); a picture's srcset too. A remote picture gets its `remoteThumb`.
  */
 export function dataUrl(base: string, value: unknown, media = base): unknown {
 	const at = (s: string) => {
@@ -161,6 +161,7 @@ export function dataUrl(base: string, value: unknown, media = base): unknown {
 	if (value && typeof value === 'object' && typeof (value as { src?: unknown }).src === 'string') {
 		const p = { ...(value as Record<string, unknown>) }
 		for (const k of ['src', 'thumb', 'poster']) if (typeof p[k] === 'string' && p[k]) p[k] = at(p[k] as string)
+		if (Array.isArray(p.srcset)) p.srcset = (p.srcset as { src: string; width: number }[]).map((c) => ({ ...c, src: at(c.src) }))
 		if (!p.thumb) {
 			const thumb = remoteThumb(p.src as string)
 			if (thumb) p.thumb = thumb
