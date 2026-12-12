@@ -230,6 +230,8 @@ async function moving(box: HTMLElement, anims: Animation[]) {
 }
 
 const frame = () => new Promise((done) => requestAnimationFrame(done))
+/** The page's scroll offset while an example fills the window. */
+let heldAt = 0
 
 /** Fills the window with that example (scrolling it into place and loading it first if needed). */
 export async function expand(id: ExpandId): Promise<void> {
@@ -284,9 +286,13 @@ async function open(id: ExpandId, box: HTMLElement) {
 	box.setAttribute('aria-label', label(id))
 	box.removeAttribute('aria-labelledby')
 	box.removeAttribute('aria-describedby')
-	// The page stops scrolling; a scroll bar that takes room keeps it, so the page under doesn't reflow.
+	// The page stops scrolling; a scroll bar that takes room stays, so the page under doesn't shift:
+	// the page is held at its offset instead (page.css), and put back there on close.
 	const root = document.documentElement
-	root.setAttribute('data-lp-expanded', innerWidth > root.clientWidth ? 'gutter' : '')
+	const gutter = innerWidth > root.clientWidth
+	heldAt = scrollY
+	if (gutter) root.style.setProperty('--lp-x-top', `${-heldAt}px`)
+	root.setAttribute('data-lp-expanded', gutter ? 'gutter' : '')
 	// The window it fills, read before it's out of the page: it's first laid out at its place's size, not the window's.
 	const whole = new DOMRect(0, 0, root.clientWidth, root.clientHeight)
 	const t = timing()
@@ -347,7 +353,12 @@ export async function collapse(): Promise<void> {
 		for (const el of was.inerted) el.inert = false
 		for (const [a, v] of was.attrs) if (v === null) box.removeAttribute(a)
 		else box.setAttribute(a, v)
-		document.documentElement.removeAttribute('data-lp-expanded')
+		const root = document.documentElement
+		if (root.getAttribute('data-lp-expanded') === 'gutter') {
+			root.removeAttribute('data-lp-expanded')
+			root.style.removeProperty('--lp-x-top')
+			scrollTo({ top: heldAt, behavior: 'instant' })
+		} else root.removeAttribute('data-lp-expanded')
 		for (const a of anims) a.cancel()
 		if (was.id === 'hero') heroFreeze?.()
 		else {

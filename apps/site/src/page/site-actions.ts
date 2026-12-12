@@ -33,7 +33,7 @@ function headerLink(selector: string): string | null {
 }
 /** The header's Docs link: the nav link whose text is Docs. */
 function docsLink(): string | null {
-	const link = [...document.querySelectorAll<HTMLAnchorElement>('.lp-nav a.lp-navlink')].find((a) => a.textContent?.trim() === 'Docs')
+	const link = [...document.querySelectorAll<HTMLAnchorElement>('.lp-nav a.parasol-site-link')].find((a) => a.textContent?.trim() === 'Docs')
 	return link && !link.href.includes('%') ? link.href : null
 }
 
@@ -46,7 +46,7 @@ export type SiteHost = {
 }
 
 export function siteActions(host: SiteHost): ActionRegistry {
-	const repo = headerLink('a.lp-gh')
+	const repo = headerLink('a[aria-label$=" on GitHub"]')
 	const docs = docsLink()
 	const demos: Action = {
 		id: 'site.demos',
