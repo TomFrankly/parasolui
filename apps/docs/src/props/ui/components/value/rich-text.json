@@ -1,0 +1,42 @@
+{
+	"file": "packages/ui/src/components/value/rich-text.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/value",
+			"name": "RichText"
+		}
+	],
+	"props": [
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "RichParas",
+			"required": true,
+			"description": "Paragraphs of runs (see `cleanRich` for reading untyped data)."
+		},
+		{
+			"name": "wrap",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Every paragraph on its own line(s), instead of one line ending in an ellipsis."
+		},
+		{
+			"name": "muted",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Muted, as a value worked out rather than typed."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "ClassValue",
+			"required": false,
+			"description": ""
+		}
+	],
+	"extends": []
+}

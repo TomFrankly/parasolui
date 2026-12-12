@@ -1,0 +1,88 @@
+{
+	"file": "packages/editor/src/source/MarkdownSource.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/editor/source",
+			"name": "MarkdownSource"
+		}
+	],
+	"props": [
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The editor's accessible name."
+		},
+		{
+			"name": "onchange",
+			"kind": "event",
+			"type": "(text: string) => void",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "onready",
+			"kind": "event",
+			"type": "(handle: MarkdownSourceHandle) => void",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "wrap",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": ""
+		},
+		{
+			"name": "spellcheck",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": ""
+		},
+		{
+			"name": "readOnly",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": ""
+		},
+		{
+			"name": "placeholder",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "font",
+			"kind": "prop",
+			"type": "'mono' | 'text'",
+			"required": false,
+			"default": "'mono'",
+			"description": "Monospaced (default) or the page's own font."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": ""
+		}
+	],
+	"extends": [],
+	"rest": true
+}

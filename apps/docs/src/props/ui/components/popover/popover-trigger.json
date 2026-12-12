@@ -1,0 +1,18 @@
+{
+	"file": "packages/ui/src/components/popover/popover-trigger.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/popover",
+			"name": "PopoverTrigger"
+		},
+		{
+			"entry": "@parasolui/ui/popover",
+			"name": "Trigger"
+		}
+	],
+	"props": [],
+	"extends": [
+		"PopoverPrimitive.TriggerProps"
+	],
+	"rest": true
+}

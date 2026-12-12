@@ -1,0 +1,22 @@
+{
+	"file": "packages/ui/src/components/dropdown-menu/dropdown-menu-sub.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/context-menu",
+			"name": "Sub"
+		},
+		{
+			"entry": "@parasolui/ui/dropdown-menu",
+			"name": "DropdownMenuSub"
+		},
+		{
+			"entry": "@parasolui/ui/dropdown-menu",
+			"name": "Sub"
+		}
+	],
+	"props": [],
+	"extends": [
+		"DropdownMenuPrimitive.SubProps"
+	],
+	"rest": true
+}

@@ -1,0 +1,18 @@
+{
+	"file": "packages/ui/src/components/select/select-separator.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/select",
+			"name": "SelectSeparator"
+		},
+		{
+			"entry": "@parasolui/ui/select",
+			"name": "Separator"
+		}
+	],
+	"props": [],
+	"extends": [
+		"SeparatorPrimitive.RootProps"
+	],
+	"rest": true
+}

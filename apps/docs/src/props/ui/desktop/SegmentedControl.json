@@ -1,0 +1,119 @@
+{
+	"file": "packages/ui/src/desktop/SegmentedControl.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "SegmentedControl"
+		}
+	],
+	"props": [
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "T",
+			"required": true,
+			"bindable": true,
+			"description": ""
+		},
+		{
+			"name": "options",
+			"kind": "prop",
+			"type": "Option[]",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The group's accessible name."
+		},
+		{
+			"name": "kind",
+			"kind": "prop",
+			"type": "'radio' | 'tabs'",
+			"required": false,
+			"default": "'radio'",
+			"description": ""
+		},
+		{
+			"name": "labels",
+			"kind": "prop",
+			"type": "'show' | 'hide'",
+			"required": false,
+			"default": "'show'",
+			"description": "`hide` shows only the icons (each option keeps its label as its name)."
+		},
+		{
+			"name": "collapsed",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "One button showing the current choice, which opens the choices as a menu: the form for a bar with no room left."
+		},
+		{
+			"name": "fit",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Steps down with the fitting bar it sits in (rule 58)."
+		},
+		{
+			"name": "variant",
+			"kind": "prop",
+			"type": "'quiet'",
+			"required": false,
+			"deprecated": "The only look (no track, the chosen option on a fill of its own); kept so older callers type-check.",
+			"description": ""
+		},
+		{
+			"name": "onchange",
+			"kind": "event",
+			"type": "(value: T) => void",
+			"required": false,
+			"description": "Called after `value` changes, with the new value."
+		},
+		{
+			"name": "item",
+			"kind": "snippet",
+			"type": "Snippet<[Option, boolean]>",
+			"required": false,
+			"description": "An option's inside, in place of its icon and label."
+		},
+		{
+			"name": "onreselect",
+			"kind": "event",
+			"type": "(value: T, button: HTMLElement, event: MouseEvent) => void",
+			"required": false,
+			"description": "A click, Enter or Space on the chosen option (a menu it opens), with its button."
+		},
+		{
+			"name": "optionProps",
+			"kind": "prop",
+			"type": "(option: Option, on: boolean) => Record<string, unknown>",
+			"required": false,
+			"description": "More attributes for an option's button, given the option and whether it's chosen."
+		},
+		{
+			"name": "ref",
+			"kind": "prop",
+			"type": "HTMLElement | null",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": "The group's element (to measure it)."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": ""
+		}
+	],
+	"extends": []
+}

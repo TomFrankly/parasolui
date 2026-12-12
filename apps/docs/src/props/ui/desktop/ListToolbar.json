@@ -1,0 +1,51 @@
+{
+	"file": "packages/ui/src/desktop/ListToolbar.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "ListToolbar"
+		}
+	],
+	"props": [
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Filters'",
+			"description": ""
+		},
+		{
+			"name": "children",
+			"kind": "snippet",
+			"type": "Snippet<[number]>",
+			"required": false,
+			"description": "The filters; get the row's step (0 full, 1 short labels, 2 icons, 3 menus: BAR_STEP)."
+		},
+		{
+			"name": "end",
+			"kind": "snippet",
+			"type": "Snippet<[number]>",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "step",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "0",
+			"bindable": true,
+			"description": "The row's step, set as it fits (rule 58)."
+		},
+		{
+			"name": "steps",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "BAR_STEPS",
+			"description": "The last step: the kit's three, or more for forms of your own."
+		}
+	],
+	"extends": []
+}

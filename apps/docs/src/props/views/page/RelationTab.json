@@ -1,0 +1,97 @@
+{
+	"file": "packages/views/src/page/RelationTab.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/views",
+			"name": "RelationTab"
+		}
+	],
+	"props": [
+		{
+			"name": "tab",
+			"kind": "prop",
+			"type": "PageTab",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "field",
+			"kind": "prop",
+			"type": "Field",
+			"required": true,
+			"description": "The tab's relation, on the page's database (two-way)."
+		},
+		{
+			"name": "self",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The page as related rows refer to it (`kind:id`)."
+		},
+		{
+			"name": "source",
+			"kind": "prop",
+			"type": "DataSource | null",
+			"required": true,
+			"description": "The related database's rows; null while they're on their way."
+		},
+		{
+			"name": "save",
+			"kind": "prop",
+			"type": "(view: Record<string, unknown>) => void",
+			"required": false,
+			"description": "Keeps the tab's view settings for every page; left out, changes stay here."
+		},
+		{
+			"name": "onopen",
+			"kind": "event",
+			"type": "(row: string) => void",
+			"required": false,
+			"description": "A row of the tab was opened."
+		},
+		{
+			"name": "toaster",
+			"kind": "prop",
+			"type": "ToasterStore",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "fieldMenu",
+			"kind": "prop",
+			"type": "(field: Field) => FieldMenuItem[]",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "formulaEditor",
+			"kind": "snippet",
+			"type": "Snippet<[FormulaEditorFor]>",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "lead",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Drawn at the toolbar's start (the page's tabs)."
+		},
+		{
+			"name": "settingsDocked",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "False: the view's settings show somewhere else (LayoutTabsBar's popover), not docked beside it."
+		},
+		{
+			"name": "onmodel",
+			"kind": "event",
+			"type": "(vm: ViewModel | null) => void",
+			"required": false,
+			"description": "The tab's view model once it's up, and null when it goes (for settings shown elsewhere)."
+		}
+	],
+	"extends": []
+}

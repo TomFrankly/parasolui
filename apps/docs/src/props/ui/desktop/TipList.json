@@ -1,0 +1,19 @@
+{
+	"file": "packages/ui/src/desktop/TipList.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "TipList"
+		}
+	],
+	"props": [
+		{
+			"name": "tips",
+			"kind": "prop",
+			"type": "Tips",
+			"required": true,
+			"description": ""
+		}
+	],
+	"extends": []
+}

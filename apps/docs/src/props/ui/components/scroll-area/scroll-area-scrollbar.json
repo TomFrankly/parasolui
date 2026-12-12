@@ -1,0 +1,18 @@
+{
+	"file": "packages/ui/src/components/scroll-area/scroll-area-scrollbar.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/scroll-area",
+			"name": "ScrollAreaScrollbar"
+		},
+		{
+			"entry": "@parasolui/ui/scroll-area",
+			"name": "Scrollbar"
+		}
+	],
+	"props": [],
+	"extends": [
+		"ScrollAreaPrimitive.ScrollbarProps"
+	],
+	"rest": true
+}

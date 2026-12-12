@@ -1,0 +1,61 @@
+{
+	"file": "packages/site/src/SiteHeaderButton.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/site",
+			"name": "SiteHeaderButton"
+		}
+	],
+	"props": [
+		{
+			"name": "icon",
+			"kind": "prop",
+			"type": "SiteIconName",
+			"required": true,
+			"description": "The glyph."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "Its name: the accessible name, and the tooltip."
+		},
+		{
+			"name": "tip",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The tooltip, when it should say less than the accessible name (\"GitHub\" for \"Parasol UI on GitHub\")."
+		},
+		{
+			"name": "href",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "ref",
+			"kind": "prop",
+			"type": "HTMLElement | null",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": ""
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": ""
+		}
+	],
+	"extends": [
+		"HTMLButtonAttributes",
+		"HTMLAnchorAttributes"
+	],
+	"rest": true
+}

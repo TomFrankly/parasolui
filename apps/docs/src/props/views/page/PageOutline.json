@@ -1,0 +1,57 @@
+{
+	"file": "packages/views/src/page/PageOutline.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/views",
+			"name": "PageOutline"
+		}
+	],
+	"props": [
+		{
+			"name": "headings",
+			"kind": "prop",
+			"type": "readonly { level: number; text: string }[]",
+			"required": true,
+			"description": "The page's headings in order: level 1 for a Heading 1."
+		},
+		{
+			"name": "active",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "-1",
+			"description": "The heading whose section is shown, or -1 (the whole page)."
+		},
+		{
+			"name": "onjump",
+			"kind": "event",
+			"type": "(index: number) => void",
+			"required": true,
+			"description": "Go to heading `index` (the whole page shows)."
+		},
+		{
+			"name": "ondrill",
+			"kind": "event",
+			"type": "(index: number) => void",
+			"required": false,
+			"description": "Show heading `index`'s section, or the whole page (-1). Without it there are no sections: no drill-in button."
+		},
+		{
+			"name": "empty",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Headings in this page show here.'",
+			"description": "Shown when the page has no headings."
+		},
+		{
+			"name": "data-testid",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'page-outline'",
+			"description": ""
+		}
+	],
+	"extends": []
+}

@@ -1,0 +1,30 @@
+{
+	"file": "packages/ui/src/components/writing/paper-picker.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/writing",
+			"name": "PaperPicker"
+		}
+	],
+	"props": [
+		{
+			"name": "color",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "PAPER_DESK_DEFAULT_COLOR",
+			"bindable": true,
+			"description": "The desk's colour (a hex)."
+		},
+		{
+			"name": "image",
+			"kind": "prop",
+			"type": "string | null",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": "The picture's id (a PaperBackground), or null for the colour."
+		}
+	],
+	"extends": []
+}

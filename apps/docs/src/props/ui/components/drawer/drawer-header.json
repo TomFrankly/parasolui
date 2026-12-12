@@ -1,0 +1,27 @@
+{
+	"file": "packages/ui/src/components/drawer/drawer-header.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/drawer",
+			"name": "DrawerHeader"
+		},
+		{
+			"entry": "@parasolui/ui/drawer",
+			"name": "Header"
+		}
+	],
+	"props": [
+		{
+			"name": "drag",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "A press on the header drags the card (default true)."
+		}
+	],
+	"extends": [
+		"ComponentProps<typeof DialogHeader>"
+	],
+	"rest": true
+}

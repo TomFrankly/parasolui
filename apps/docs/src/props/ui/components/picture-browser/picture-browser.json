@@ -1,0 +1,65 @@
+{
+	"file": "packages/ui/src/components/picture-browser/picture-browser.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/picture-browser",
+			"name": "PictureBrowser"
+		}
+	],
+	"props": [
+		{
+			"name": "groups",
+			"kind": "prop",
+			"type": "PictureGroup[]",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "selected",
+			"kind": "prop",
+			"type": "string | null",
+			"required": false,
+			"default": "null",
+			"description": "The chosen item's id."
+		},
+		{
+			"name": "onSelect",
+			"kind": "prop",
+			"type": "(id: string, item: PictureItem) => void",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The accessible name of the grid (\"Paper Background\")."
+		},
+		{
+			"name": "inMenu",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "In a menu: the tiles are menuitemradio rows and the grid a group, not a listbox."
+		},
+		{
+			"name": "autofocus",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Focus the chosen tile (else the first) when it mounts."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": ""
+		}
+	],
+	"extends": [],
+	"rest": true
+}

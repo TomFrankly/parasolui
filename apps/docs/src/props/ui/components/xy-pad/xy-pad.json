@@ -1,0 +1,87 @@
+{
+	"file": "packages/ui/src/components/xy-pad/xy-pad.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/xy-pad",
+			"name": "XYPad"
+		}
+	],
+	"props": [
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "[number, number]",
+			"required": true,
+			"default": "[0, 0]",
+			"bindable": true,
+			"description": ""
+		},
+		{
+			"name": "x",
+			"kind": "prop",
+			"type": "XYAxis",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "y",
+			"kind": "prop",
+			"type": "XYAxis",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The accessible name of the pad."
+		},
+		{
+			"name": "reset",
+			"kind": "prop",
+			"type": "[number, number]",
+			"required": false,
+			"description": "The pair a double-click sets."
+		},
+		{
+			"name": "yUp",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "y grows upward (a direction, a height) rather than downward (a screen offset)."
+		},
+		{
+			"name": "fields",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Typed fields for x and y beside the pad."
+		},
+		{
+			"name": "disabled",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": ""
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "onchange",
+			"kind": "event",
+			"type": "(value: [number, number]) => void",
+			"required": false,
+			"description": ""
+		}
+	],
+	"extends": []
+}

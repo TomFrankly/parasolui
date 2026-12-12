@@ -1,0 +1,26 @@
+{
+	"file": "packages/ui/src/components/text-morph/text-morph.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/text-morph",
+			"name": "TextMorph"
+		}
+	],
+	"props": [
+		{
+			"name": "text",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": ""
+		}
+	],
+	"extends": []
+}

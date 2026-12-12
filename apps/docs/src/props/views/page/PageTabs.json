@@ -1,0 +1,47 @@
+{
+	"file": "packages/views/src/page/PageTabs.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/views",
+			"name": "PageTabs"
+		}
+	],
+	"props": [
+		{
+			"name": "tabs",
+			"kind": "prop",
+			"type": "ShownTab[]",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The tab showing."
+		},
+		{
+			"name": "onchange",
+			"kind": "event",
+			"type": "(id: string) => void",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "count",
+			"kind": "prop",
+			"type": "(tab: ShownTab) => number | null | undefined",
+			"required": false,
+			"description": "A number after a tab's name (a relation's related rows), or nothing."
+		},
+		{
+			"name": "end",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Drawn after the tabs (the app's own buttons)."
+		}
+	],
+	"extends": []
+}

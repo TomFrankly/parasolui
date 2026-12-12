@@ -73,7 +73,6 @@ fails('#41', 'calendar.spec.ts', [
 ])
 fails('#41', 'card-preview.spec.ts', [
 	"Hide all on cards hides the title too: a card is its preview alone",
-	"Open pages in: Center peek opens a dialog over the view, Full page in its place",
 ])
 fails('#41', 'commandpalette.spec.ts', [
 	"draws a window of rows; keys reveal undrawn ones and the active descendant is always drawn",

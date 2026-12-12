@@ -1,0 +1,44 @@
+{
+	"file": "packages/ui/src/components/tab-strip/tab-panel.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/tab-strip",
+			"name": "TabPanel"
+		}
+	],
+	"props": [
+		{
+			"name": "children",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "tabs",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The tab row's `id`."
+		},
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The tab this panel belongs to."
+		},
+		{
+			"name": "focusable",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "A Tab stop of its own; turn it off when the panel starts with something focusable."
+		}
+	],
+	"extends": [
+		"HTMLAttributes<HTMLDivElement>"
+	],
+	"rest": true
+}

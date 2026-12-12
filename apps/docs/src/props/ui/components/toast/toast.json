@@ -1,0 +1,71 @@
+{
+	"file": "packages/ui/src/components/toast/toast.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/toast",
+			"name": "Toast"
+		}
+	],
+	"props": [
+		{
+			"name": "item",
+			"kind": "prop",
+			"type": "ToastItem",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "toaster",
+			"kind": "prop",
+			"type": "Toaster",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "slot",
+			"kind": "prop",
+			"type": "StackSlot",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "edge",
+			"kind": "prop",
+			"type": "'top' | 'bottom'",
+			"required": false,
+			"default": "'bottom'",
+			"description": ""
+		},
+		{
+			"name": "look",
+			"kind": "prop",
+			"type": "'plain' | 'chip'",
+			"required": false,
+			"default": "'plain'",
+			"description": "`plain`: a coloured icon. `chip`: the icon on a soft tint of its colour."
+		},
+		{
+			"name": "reduced",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": ""
+		},
+		{
+			"name": "onheight",
+			"kind": "event",
+			"type": "(height: number) => void",
+			"required": false,
+			"description": "The toast's own height (layout px), for the stack."
+		},
+		{
+			"name": "actionKeys",
+			"kind": "prop",
+			"type": "string[] | null",
+			"required": false,
+			"description": "The action's shortcut, shown in its button (⌘Z on the newest Undo toast, ⇧⌘Z on the newest Redo)."
+		}
+	],
+	"extends": []
+}

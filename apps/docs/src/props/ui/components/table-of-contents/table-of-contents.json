@@ -1,0 +1,74 @@
+{
+	"file": "packages/ui/src/components/table-of-contents/table-of-contents.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/table-of-contents",
+			"name": "TableOfContents"
+		}
+	],
+	"props": [
+		{
+			"name": "headings",
+			"kind": "prop",
+			"type": "TocHeading[]",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "current",
+			"kind": "prop",
+			"type": "number",
+			"required": true,
+			"description": "The heading being read; -1 above the first."
+		},
+		{
+			"name": "side",
+			"kind": "prop",
+			"type": "'left' | 'right'",
+			"required": false,
+			"default": "'left'",
+			"description": "The edge it sits on; it opens toward the other."
+		},
+		{
+			"name": "onpick",
+			"kind": "event",
+			"type": "(index: number) => void",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Table of contents'",
+			"description": ""
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": ""
+		},
+		{
+			"name": "data-testid",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'table-of-contents'",
+			"description": ""
+		},
+		{
+			"name": "ref",
+			"kind": "prop",
+			"type": "HTMLElement | null",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": "The rail's element (bindable), for a host that places or shows it by where its marks are."
+		}
+	],
+	"extends": []
+}

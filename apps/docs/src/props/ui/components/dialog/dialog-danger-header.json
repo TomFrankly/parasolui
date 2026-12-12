@@ -1,0 +1,26 @@
+{
+	"file": "packages/ui/src/components/dialog/dialog-danger-header.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/dialog",
+			"name": "DangerHeader"
+		}
+	],
+	"props": [
+		{
+			"name": "title",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "description",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": ""
+		}
+	],
+	"extends": []
+}

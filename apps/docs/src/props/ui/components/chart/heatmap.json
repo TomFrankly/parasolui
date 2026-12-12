@@ -1,0 +1,71 @@
+{
+	"file": "packages/ui/src/components/chart/heatmap.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/chart",
+			"name": "Heatmap"
+		}
+	],
+	"props": [
+		{
+			"name": "rows",
+			"kind": "prop",
+			"type": "string[]",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "columns",
+			"kind": "prop",
+			"type": "string[]",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "values",
+			"kind": "prop",
+			"type": "number[][]",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "format",
+			"kind": "prop",
+			"type": "ChartFormat",
+			"required": false,
+			"default": "'number'",
+			"description": ""
+		},
+		{
+			"name": "color",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The hue (default: the first series colour)."
+		},
+		{
+			"name": "steps",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "5",
+			"description": "How many shades."
+		},
+		{
+			"name": "cell",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "0",
+			"description": "A fixed cell size in px; 0 fits the width."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": ""
+		}
+	],
+	"extends": []
+}

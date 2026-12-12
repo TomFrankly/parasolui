@@ -1,0 +1,42 @@
+{
+	"file": "packages/ui/src/desktop/Breadcrumbs.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "Breadcrumbs"
+		}
+	],
+	"props": [
+		{
+			"name": "items",
+			"kind": "prop",
+			"type": "readonly Crumb[]",
+			"required": true,
+			"description": "From the outermost place down to the current one (last)."
+		},
+		{
+			"name": "onnavigate",
+			"kind": "event",
+			"type": "(id: string, event: MouseEvent) => void",
+			"required": true,
+			"description": "Go to a place above (every item but the last); the click's event says how (⌘, middle button)."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Breadcrumbs'",
+			"description": "The nav's accessible name."
+		},
+		{
+			"name": "testid",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'breadcrumbs'",
+			"description": "The nav's test id; each item's is `${testid}-item`."
+		}
+	],
+	"extends": []
+}

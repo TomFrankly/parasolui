@@ -1,0 +1,36 @@
+{
+	"file": "packages/ui/src/components/toggle-group/toggle-group.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/toggle-group",
+			"name": "Root"
+		},
+		{
+			"entry": "@parasolui/ui/toggle-group",
+			"name": "ToggleGroup"
+		}
+	],
+	"props": [
+		{
+			"name": "orientation",
+			"kind": "prop",
+			"type": "\"horizontal\" | \"vertical\"",
+			"required": false,
+			"default": "\"horizontal\"",
+			"description": "The orientation of the toggle group. Used to handle keyboard\nnavigation between items."
+		},
+		{
+			"name": "spacing",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "0",
+			"description": ""
+		}
+	],
+	"extends": [
+		"ToggleGroupPrimitive.RootProps",
+		"VariantProps<typeof toggleVariants>"
+	],
+	"rest": true
+}
