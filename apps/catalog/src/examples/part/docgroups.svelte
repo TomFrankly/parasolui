@@ -27,7 +27,7 @@
 		top bars, however the groups are split.
 	</Prose>
 	<div class="frame">
-		<DocGroups {layout} {item} label="Open notes" minWidth={200} testid="ex-groups">
+		<DocGroups {layout} {item} label="Open notes" minWidth={120} testid="ex-groups">
 			<!-- The area's own buttons, once: start on the top-left group's bar, end on the top-right one's. -->
 			{#snippet start()}
 				<Button variant="ghost" size="icon-sm" aria-label="Back" {@attach shellTooltip('Back')}><ParasolIcon name="lucide:arrow-left" /></Button>

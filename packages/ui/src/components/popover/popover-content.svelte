@@ -12,6 +12,7 @@
 	import { getPopoverClose } from "./popover-close-context.js";
 	import type { ComponentProps } from "svelte";
 	import { keepScrollGutter } from "../../scroll-gutter";
+	import { sideFit } from "../../side-fit.svelte";
 
 	let {
 		ref = $bindable(null),
@@ -37,6 +38,8 @@
 	keepScrollGutter();
 	// Inside a DesktopShell, flip and shift against the shell, not only the window.
 	const shellBoundary = popupBoundary();
+	// Beside its trigger with no room on either side (a phone): below it instead.
+	const fit = sideFit(() => side, shellBoundary);
 
 	// A press outside only closes it (design rule 89); it doesn't also press what's under it.
 	const close = getPopoverClose();
@@ -53,7 +56,7 @@
 		collisionBoundary={shellBoundary()}
 		role="dialog"
 		{sideOffset}
-		{side}
+		side={fit.side}
 		{align}
 		{strategy}
 		{collisionPadding}
@@ -63,10 +66,14 @@
 			// (a short window), it scrolls inside rather than running off the window's edge, as the
 			// menus do. Bits' room is in screen px; the kit's UI scale zooms the content.
 			"max-h-[calc(var(--bits-popover-content-available-height)/var(--parasol-ui-scale,1))] overflow-y-auto",
+			// No wider than the window (less the collision margin each side): on a phone a wide
+			// popover narrows rather than running off the edge.
+			"max-w-[calc((100vw-16px)/var(--parasol-ui-scale,1))]",
 			"bg-popover text-popover-foreground flex flex-col gap-2.5 rounded-lg p-2.5 text-body shadow-(--parasol-elevation-popover-ring) z-[var(--parasol-z-menu,70)] w-72 origin-(--bits-popover-content-transform-origin) outline-hidden",
 			className
 		)}
-		{@attach kitRoom(() => ({ side, align, sideOffset }))}
+		{@attach kitRoom(() => ({ side: fit.side, align, sideOffset }))}
+		{@attach fit.measure}
 		{@attach paperMenu(() => restProps.customAnchor)}
 		{@attach restoreFocusOnClose({ fallback: () => focusFallback?.() })}
 		{@attach nameDialog()}
