@@ -1,4 +1,5 @@
-// keepScrollGutter (scroll-gutter.ts): swaps Bits UI's body padding for a kept gutter while it locks.
+// keepScrollGutter (scroll-gutter.ts): swaps Bits UI's body padding for the kept scrollbar and a held
+// page while it locks.
 // The layout itself (nothing moves) is checked in Chromium by apps/catalog/tests/scroll-lock.spec.ts.
 import { describe, expect, it } from 'vitest'
 import { keepScrollGutter } from './scroll-gutter'
@@ -22,13 +23,17 @@ function bitsUnlock(before: Record<string, string> = {}) {
 const settle = () => new Promise((resolve) => setTimeout(resolve))
 const root = document.documentElement
 
+const held = () => [root.style.getPropertyValue('overflow-y'), document.body.style.position, document.body.style.top]
+
 describe('keepScrollGutter', () => {
+	// jsdom doesn't scroll; the hold's release scrolls back.
+	window.scrollTo = (() => {}) as typeof window.scrollTo
 	keepScrollGutter()
 
-	it('keeps the gutter on <html> instead of padding <body> while Bits locks', async () => {
+	it('keeps the scrollbar and holds the page instead of padding <body> while Bits locks', async () => {
 		bitsLock()
 		await settle()
-		expect(root.style.getPropertyValue('scrollbar-gutter')).toBe('stable')
+		expect(held()).toEqual(['scroll', 'fixed', '0px'])
 		expect(document.body.style.getPropertyValue('padding-right')).toBe('')
 		expect(document.body.style.getPropertyValue('margin-right')).toBe('')
 		// The lock itself stays.
@@ -36,24 +41,58 @@ describe('keepScrollGutter', () => {
 
 		bitsUnlock()
 		await settle()
-		expect(root.style.getPropertyValue('scrollbar-gutter')).toBe('')
+		expect(held()).toEqual(['', '', ''])
+		expect(root.getAttribute('style') ?? '').toBe('')
 		expect(document.body.getAttribute('style') ?? '').toBe('')
 	})
 
-	it("keeps the page's own body padding, and its own gutter after", async () => {
-		root.style.setProperty('scrollbar-gutter', 'auto')
+	it("keeps the page's own body padding and its own styles after", async () => {
+		root.style.setProperty('overflow-y', 'auto')
 		document.body.style.setProperty('padding-right', '2rem')
+		document.body.style.setProperty('position', 'relative')
 		await settle()
 		bitsLock(47)
 		await settle()
 		expect(document.body.style.getPropertyValue('padding-right')).toBe('2rem')
-		expect(root.style.getPropertyValue('scrollbar-gutter')).toBe('stable')
+		expect(held()).toEqual(['scroll', 'fixed', '0px'])
 
 		bitsUnlock({ 'padding-right': '2rem' })
 		await settle()
 		expect(document.body.style.getPropertyValue('padding-right')).toBe('2rem')
-		expect(root.style.getPropertyValue('scrollbar-gutter')).toBe('auto')
-		root.style.removeProperty('scrollbar-gutter')
+		expect(held()).toEqual(['auto', 'relative', ''])
+		root.removeAttribute('style')
+		document.body.removeAttribute('style')
+		await settle()
+	})
+
+	it('holds the page at its scroll offset and puts it back there', async () => {
+		const to: unknown[] = []
+		const was = window.scrollTo
+		Object.defineProperty(window, 'scrollY', { value: 120, configurable: true })
+		window.scrollTo = ((options: unknown) => void to.push(options)) as typeof window.scrollTo
+		try {
+			bitsLock()
+			await settle()
+			expect(document.body.style.top).toBe('-120px')
+			bitsUnlock()
+			await settle()
+			expect(to).toEqual([{ left: 0, top: 120, behavior: 'instant' }])
+		} finally {
+			window.scrollTo = was
+			Object.defineProperty(window, 'scrollY', { value: 0, configurable: true })
+		}
+	})
+
+	it('leaves a page that is already held (a full-screen view) as it is', async () => {
+		document.body.style.setProperty('position', 'fixed')
+		await settle()
+		bitsLock()
+		await settle()
+		expect(document.body.style.getPropertyValue('padding-right')).toBe('')
+		expect(root.style.getPropertyValue('overflow-y')).toBe('')
+		bitsUnlock()
+		await settle()
+		expect(document.body.style.position).toBe('fixed')
 		document.body.removeAttribute('style')
 		await settle()
 	})
@@ -62,7 +101,7 @@ describe('keepScrollGutter', () => {
 		document.body.style.setProperty('overflow', 'hidden')
 		document.body.style.setProperty('pointer-events', 'none')
 		await settle()
-		expect(root.style.getPropertyValue('scrollbar-gutter')).toBe('')
+		expect(held()).toEqual(['', '', ''])
 		document.body.removeAttribute('style')
 		await settle()
 	})
