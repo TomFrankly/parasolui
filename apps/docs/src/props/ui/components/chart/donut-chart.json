@@ -1,0 +1,58 @@
+{
+	"file": "packages/ui/src/components/chart/donut-chart.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/chart",
+			"name": "DonutChart"
+		}
+	],
+	"props": [
+		{
+			"name": "parts",
+			"kind": "prop",
+			"type": "ChartPart[]",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "format",
+			"kind": "prop",
+			"type": "ChartFormat",
+			"required": false,
+			"default": "'number'",
+			"description": ""
+		},
+		{
+			"name": "size",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "148",
+			"description": "The ring's diameter in px."
+		},
+		{
+			"name": "centerLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Total'",
+			"description": "The word under the middle number."
+		},
+		{
+			"name": "list",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "The list of parts beside the ring."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": ""
+		}
+	],
+	"extends": []
+}

@@ -1,0 +1,131 @@
+{
+	"file": "packages/views/src/embed/DatabaseBlock.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/views/embed",
+			"name": "DatabaseBlock"
+		}
+	],
+	"props": [
+		{
+			"name": "database",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "title",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "default",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "pending",
+			"kind": "prop",
+			"type": "DatabasePending",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "tabs",
+			"kind": "prop",
+			"type": "DatabaseTab[]",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "blockId",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The block's id in the page (block-ids), for what's kept per block and per person (the tab you're on)."
+		},
+		{
+			"name": "selected",
+			"kind": "prop",
+			"type": "boolean",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "readOnly",
+			"kind": "prop",
+			"type": "boolean",
+			"required": true,
+			"description": "The page can't change."
+		},
+		{
+			"name": "setDatabase",
+			"kind": "prop",
+			"type": "(database: string, title: string, tabs: DatabaseTab[], dflt?: string) => void",
+			"required": true,
+			"description": "Picks the database (a pending block's answer): its name, its tabs and the default, one step."
+		},
+		{
+			"name": "addTab",
+			"kind": "prop",
+			"type": "(tab: DatabaseTab, after?: string) => void",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "removeTab",
+			"kind": "prop",
+			"type": "(view: string) => void",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "moveTab",
+			"kind": "prop",
+			"type": "(view: string, index: number) => void",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "setDefault",
+			"kind": "prop",
+			"type": "(view: string) => void",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "refreshNames",
+			"kind": "prop",
+			"type": "(title: string, names: Record<string, string>) => void",
+			"required": true,
+			"description": "Brings the names kept for the Markdown mirror up to date (not an undo step)."
+		},
+		{
+			"name": "remove",
+			"kind": "prop",
+			"type": "() => void",
+			"required": true,
+			"description": "Takes the block out of the page."
+		},
+		{
+			"name": "select",
+			"kind": "prop",
+			"type": "() => void",
+			"required": true,
+			"description": "Selects the block (its handle's job, for a component's own control)."
+		},
+		{
+			"name": "host",
+			"kind": "prop",
+			"type": "DatabaseBlockHost",
+			"required": true,
+			"description": ""
+		}
+	],
+	"extends": []
+}

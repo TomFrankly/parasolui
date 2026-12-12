@@ -1,0 +1,34 @@
+{
+	"file": "packages/ui/src/components/dialog/dialog-close.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/dialog",
+			"name": "Close"
+		},
+		{
+			"entry": "@parasolui/ui/dialog",
+			"name": "DialogClose"
+		},
+		{
+			"entry": "@parasolui/ui/drawer",
+			"name": "Close"
+		},
+		{
+			"entry": "@parasolui/ui/drawer",
+			"name": "DrawerClose"
+		},
+		{
+			"entry": "@parasolui/ui/sheet",
+			"name": "Close"
+		},
+		{
+			"entry": "@parasolui/ui/sheet",
+			"name": "SheetClose"
+		}
+	],
+	"props": [],
+	"extends": [
+		"DialogPrimitive.CloseProps"
+	],
+	"rest": true
+}

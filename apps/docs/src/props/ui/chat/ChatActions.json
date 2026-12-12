@@ -1,0 +1,72 @@
+{
+	"file": "packages/ui/src/chat/ChatActions.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/chat",
+			"name": "ChatActions"
+		}
+	],
+	"props": [
+		{
+			"name": "copy",
+			"kind": "prop",
+			"type": "string | (() => string)",
+			"required": false,
+			"description": "The text Copy puts on the clipboard (the answer's Markdown). Left out, no Copy."
+		},
+		{
+			"name": "onagain",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "Shows Ask again."
+		},
+		{
+			"name": "againLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Ask again'",
+			"description": ""
+		},
+		{
+			"name": "onrewind",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "Shows Rewind: the app drops this turn and the ones after it, and puts the question back in the composer."
+		},
+		{
+			"name": "rewindLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Rewind to here'",
+			"description": ""
+		},
+		{
+			"name": "align",
+			"kind": "prop",
+			"type": "'start' | 'end'",
+			"required": false,
+			"default": "'start'",
+			"description": "`end` lines the row up under a question bubble."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": ""
+		},
+		{
+			"name": "children",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": ""
+		}
+	],
+	"extends": []
+}

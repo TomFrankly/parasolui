@@ -1,0 +1,23 @@
+{
+	"file": "packages/ui/src/components/calendar/calendar-next-button.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/calendar",
+			"name": "NextButton"
+		}
+	],
+	"props": [
+		{
+			"name": "variant",
+			"kind": "prop",
+			"type": "ButtonVariant",
+			"required": false,
+			"default": "\"ghost\"",
+			"description": ""
+		}
+	],
+	"extends": [
+		"CalendarPrimitive.NextButtonProps"
+	],
+	"rest": true
+}

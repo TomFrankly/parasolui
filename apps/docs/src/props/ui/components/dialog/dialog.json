@@ -1,0 +1,26 @@
+{
+	"file": "packages/ui/src/components/dialog/dialog.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/dialog",
+			"name": "Dialog"
+		},
+		{
+			"entry": "@parasolui/ui/dialog",
+			"name": "Root"
+		},
+		{
+			"entry": "@parasolui/ui/sheet",
+			"name": "Root"
+		},
+		{
+			"entry": "@parasolui/ui/sheet",
+			"name": "Sheet"
+		}
+	],
+	"props": [],
+	"extends": [
+		"DialogPrimitive.RootProps"
+	],
+	"rest": true
+}

@@ -1,0 +1,122 @@
+{
+	"file": "packages/ui/src/desktop/SplitPane.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "SplitPane"
+		}
+	],
+	"props": [
+		{
+			"name": "size",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "340",
+			"bindable": true,
+			"description": ""
+		},
+		{
+			"name": "defaultSize",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "340",
+			"description": "What a double-click on the divider resets to."
+		},
+		{
+			"name": "min",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "240",
+			"description": ""
+		},
+		{
+			"name": "max",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "640",
+			"description": ""
+		},
+		{
+			"name": "endMin",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "320",
+			"description": "Room the other pane (the one `size` isn't) always keeps."
+		},
+		{
+			"name": "sized",
+			"kind": "prop",
+			"type": "'start' | 'end'",
+			"required": false,
+			"default": "'start'",
+			"description": "Which pane `size` sets: the start one (a list), or the end one (an inspector)."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Resize panes'",
+			"description": "The divider's accessible name."
+		},
+		{
+			"name": "overlayBelow",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "0",
+			"description": "Narrower than this (px), the end pane lays over the start one instead of squeezing it."
+		},
+		{
+			"name": "snaps",
+			"kind": "prop",
+			"type": "number[]",
+			"required": false,
+			"description": "Widths a drag lands on when it comes near (12px). Default: `defaultSize`; `[]` for none."
+		},
+		{
+			"name": "collapsible",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Dragging the sized pane under half its `min` shuts it."
+		},
+		{
+			"name": "open",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"bindable": true,
+			"description": "Whether the sized pane shows (bind it to hide and show it from a button or a shortcut)."
+		},
+		{
+			"name": "start",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "end",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "None: the start pane alone."
+		},
+		{
+			"name": "onresize",
+			"kind": "event",
+			"type": "(size: number) => void",
+			"required": false,
+			"description": "After a drag or a key: save the size here."
+		}
+	],
+	"extends": []
+}

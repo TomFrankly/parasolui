@@ -1,0 +1,44 @@
+{
+	"file": "packages/ui/src/components/paper/paper-desk.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/paper",
+			"name": "PaperDesk"
+		}
+	],
+	"props": [
+		{
+			"name": "color",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "PAPER_DESK_DEFAULT_COLOR",
+			"description": "The desk's colour, a hex."
+		},
+		{
+			"name": "image",
+			"kind": "prop",
+			"type": "PaperBackground | null",
+			"required": false,
+			"default": "null",
+			"description": "The picture on the desk, or null for the colour alone."
+		},
+		{
+			"name": "motion",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Draw the breathing painting over the picture."
+		},
+		{
+			"name": "motionSettings",
+			"kind": "prop",
+			"type": "Partial<PaperMotionSettings>",
+			"required": false,
+			"default": "{}",
+			"description": "Tunes the breathing painting; left-out fields keep PAPER_MOTION_DEFAULTS."
+		}
+	],
+	"extends": []
+}

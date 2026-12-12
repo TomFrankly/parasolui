@@ -1,0 +1,18 @@
+{
+	"file": "packages/ui/src/components/dropdown-menu/dropdown-menu-portal.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/dropdown-menu",
+			"name": "DropdownMenuPortal"
+		},
+		{
+			"entry": "@parasolui/ui/dropdown-menu",
+			"name": "Portal"
+		}
+	],
+	"props": [],
+	"extends": [
+		"DropdownMenuPrimitive.PortalProps"
+	],
+	"rest": true
+}

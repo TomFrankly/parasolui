@@ -1,0 +1,34 @@
+{
+	"file": "packages/ui/src/components/appearance-settings/look-settings.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/appearance-settings",
+			"name": "LookSettings"
+		}
+	],
+	"props": [
+		{
+			"name": "theme",
+			"kind": "prop",
+			"type": "ThemeState",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "look",
+			"kind": "prop",
+			"type": "LookState",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "size",
+			"kind": "prop",
+			"type": "'md' | 'sm'",
+			"required": false,
+			"default": "'md'",
+			"description": ""
+		}
+	],
+	"extends": []
+}

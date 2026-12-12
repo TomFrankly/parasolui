@@ -1,0 +1,34 @@
+{
+	"file": "packages/ui/src/components/number-roll/number-roll.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/number-roll",
+			"name": "NumberRoll"
+		}
+	],
+	"props": [
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "number",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "format",
+			"kind": "prop",
+			"type": "(n: number) => string",
+			"required": false,
+			"default": "(n: number) => n.toLocaleString()",
+			"description": "The number as text (default `toLocaleString()`). Its digits roll; anything else (`,`, `%`) is drawn as is."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": ""
+		}
+	],
+	"extends": []
+}

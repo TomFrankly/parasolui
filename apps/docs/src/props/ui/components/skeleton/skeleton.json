@@ -1,0 +1,38 @@
+{
+	"file": "packages/ui/src/components/skeleton/skeleton.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/skeleton",
+			"name": "Skeleton"
+		}
+	],
+	"props": [
+		{
+			"name": "ref",
+			"kind": "prop",
+			"type": "HTMLElement",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": ""
+		},
+		{
+			"name": "width",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "height",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": ""
+		}
+	],
+	"extends": [
+		"HTMLAttributes<HTMLSpanElement>"
+	],
+	"rest": true
+}

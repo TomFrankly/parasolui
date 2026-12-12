@@ -1,0 +1,56 @@
+{
+	"file": "packages/ui/src/components/chart/radar-chart.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/chart",
+			"name": "RadarChart"
+		}
+	],
+	"props": [
+		{
+			"name": "axes",
+			"kind": "prop",
+			"type": "string[]",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "series",
+			"kind": "prop",
+			"type": "ChartSeries[]",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "max",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"description": "The value at the outer ring (default: the largest value)."
+		},
+		{
+			"name": "format",
+			"kind": "prop",
+			"type": "ChartFormat",
+			"required": false,
+			"default": "'number'",
+			"description": ""
+		},
+		{
+			"name": "size",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "240",
+			"description": "The chart's height in px; it centres in the width."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": ""
+		}
+	],
+	"extends": []
+}

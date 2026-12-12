@@ -1,0 +1,36 @@
+{
+	"file": "packages/ui/src/chat/ChatStatus.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/chat",
+			"name": "ChatStatus"
+		}
+	],
+	"props": [
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Thinking'",
+			"description": ""
+		},
+		{
+			"name": "icon",
+			"kind": "prop",
+			"type": "IconName | null",
+			"required": false,
+			"default": "'lucide:sparkles' as IconName",
+			"description": "Sparkles means AI (rule 11); `null` for a person typing."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": ""
+		}
+	],
+	"extends": []
+}

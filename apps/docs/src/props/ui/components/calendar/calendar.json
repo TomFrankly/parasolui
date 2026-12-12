@@ -1,0 +1,68 @@
+{
+	"file": "packages/ui/src/components/calendar/calendar.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/calendar",
+			"name": "Calendar"
+		}
+	],
+	"props": [
+		{
+			"name": "monthFormat",
+			"kind": "prop",
+			"type": "CalendarPrimitive.MonthSelectProps[\"monthFormat\"]",
+			"required": false,
+			"default": "\"long\"",
+			"description": "The format of the month names in the calendar."
+		},
+		{
+			"name": "yearFormat",
+			"kind": "prop",
+			"type": "CalendarPrimitive.YearSelectProps[\"yearFormat\"]",
+			"required": false,
+			"default": "\"numeric\"",
+			"description": "The format of the year names in the calendar."
+		},
+		{
+			"name": "buttonVariant",
+			"kind": "prop",
+			"type": "ButtonVariant",
+			"required": false,
+			"default": "\"ghost\"",
+			"description": ""
+		},
+		{
+			"name": "captionLayout",
+			"kind": "prop",
+			"type": "\"dropdown\" | \"dropdown-months\" | \"dropdown-years\" | \"label\"",
+			"required": false,
+			"default": "\"label\"",
+			"description": ""
+		},
+		{
+			"name": "months",
+			"kind": "prop",
+			"type": "CalendarPrimitive.MonthSelectProps[\"months\"]",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "years",
+			"kind": "prop",
+			"type": "CalendarPrimitive.YearSelectProps[\"years\"]",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "day",
+			"kind": "snippet",
+			"type": "Snippet<[{ day: DateValue; outsideMonth: boolean }]>",
+			"required": false,
+			"description": ""
+		}
+	],
+	"extends": [
+		"CalendarPrimitive.RootProps"
+	],
+	"rest": true
+}

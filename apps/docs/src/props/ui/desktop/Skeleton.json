@@ -1,0 +1,52 @@
+{
+	"file": "packages/ui/src/desktop/Skeleton.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "Skeleton"
+		}
+	],
+	"props": [
+		{
+			"name": "width",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'100%'",
+			"description": ""
+		},
+		{
+			"name": "height",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'0.75rem'",
+			"description": ""
+		},
+		{
+			"name": "lines",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "1",
+			"description": ""
+		},
+		{
+			"name": "radius",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'0.25rem'",
+			"description": ""
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": ""
+		}
+	],
+	"extends": []
+}

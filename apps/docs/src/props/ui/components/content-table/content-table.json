@@ -1,0 +1,35 @@
+{
+	"file": "packages/ui/src/components/content-table/content-table.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/content-table",
+			"name": "ContentTable"
+		}
+	],
+	"props": [
+		{
+			"name": "copy",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Show the Copy as Markdown tab."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": ""
+		},
+		{
+			"name": "children",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": true,
+			"description": ""
+		}
+	],
+	"extends": []
+}

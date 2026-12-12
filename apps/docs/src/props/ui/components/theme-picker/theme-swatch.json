@@ -1,0 +1,19 @@
+{
+	"file": "packages/ui/src/components/theme-picker/theme-swatch.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/theme-picker",
+			"name": "ThemeSwatch"
+		}
+	],
+	"props": [
+		{
+			"name": "id",
+			"kind": "prop",
+			"type": "ThemeChoice",
+			"required": true,
+			"description": ""
+		}
+	],
+	"extends": []
+}

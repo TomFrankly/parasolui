@@ -1,0 +1,42 @@
+{
+	"file": "packages/ui/src/components/value/tag-list.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/value",
+			"name": "TagList"
+		}
+	],
+	"props": [
+		{
+			"name": "items",
+			"kind": "prop",
+			"type": "readonly TagItem[]",
+			"required": true,
+			"description": "The tags, in order: a label and its hue (gray when left out)."
+		},
+		{
+			"name": "wrap",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Show every tag, wrapping onto more lines, instead of one line ending in \"+N\"."
+		},
+		{
+			"name": "size",
+			"kind": "prop",
+			"type": "'sm' | 'md'",
+			"required": false,
+			"default": "'sm'",
+			"description": "The Tags' size: `sm` in a row, a card or a cell; `md` in a detail pane or a header."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "ClassValue",
+			"required": false,
+			"description": ""
+		}
+	],
+	"extends": []
+}

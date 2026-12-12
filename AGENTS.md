@@ -52,6 +52,9 @@ origin/main` locally).
   and code (design rules, `COMPONENTS.md`, themes, lints): after changing any of them, run
   `npm run catalog:data` and commit what it writes. Checked by: `npm run check:design`
   (`check:data`).
+- **Component props are generated: run `npm run props` after changing a component's props.**
+  `apps/docs/src/props` comes from each public component's `$props()` type, with descriptions from
+  the comment on each prop. No hand edits. Checked by: `npm run check:design` (`check:props`).
 - **Docs pages live in `docs/`, listed in `docs/nav.json`** (folders `start`, `guides`,
   `components`, `design-system`), with front matter `title`, `summary`, `status` (`ready`, `draft` or
   `stub`) and optional `parts:` and `code:`. Only `ready` pages are built; the dev server

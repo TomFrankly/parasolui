@@ -1,0 +1,55 @@
+{
+	"file": "packages/ui/src/desktop/ListHeader.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "ListHeader"
+		}
+	],
+	"props": [
+		{
+			"name": "title",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "count",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Quiet text at the end: how many rows, \"3 of 40\" while searching."
+		},
+		{
+			"name": "leading",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Before the title: the sidebar button on a phone."
+		},
+		{
+			"name": "actions",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "onmenu",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "Shows the sidebar button before the title; the page opens its drawer."
+		},
+		{
+			"name": "sidebarToggle",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Shows a hidden Sidebar's button first (SidebarToggle): this is the main area's top header."
+		}
+	],
+	"extends": []
+}

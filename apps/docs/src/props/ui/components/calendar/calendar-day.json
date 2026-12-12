@@ -1,0 +1,23 @@
+{
+	"file": "packages/ui/src/components/calendar/calendar-day.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/calendar",
+			"name": "Day"
+		}
+	],
+	"props": [
+		{
+			"name": "look",
+			"kind": "prop",
+			"type": "\"kit\" | \"parasol\"",
+			"required": false,
+			"default": "\"kit\"",
+			"description": ""
+		}
+	],
+	"extends": [
+		"CalendarPrimitive.DayProps"
+	],
+	"rest": true
+}

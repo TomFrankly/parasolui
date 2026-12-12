@@ -1,0 +1,74 @@
+{
+	"file": "packages/ui/src/components/empty/empty.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/empty",
+			"name": "Empty"
+		}
+	],
+	"props": [
+		{
+			"name": "children",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "The help line with markup in it (a key, a link), in place of `description`."
+		},
+		{
+			"name": "ref",
+			"kind": "prop",
+			"type": "HTMLElement",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": ""
+		},
+		{
+			"name": "icon",
+			"kind": "prop",
+			"type": "IconName",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "title",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "description",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "size",
+			"kind": "prop",
+			"type": "\"default\" | \"sm\"",
+			"required": false,
+			"default": "\"default\"",
+			"description": ""
+		},
+		{
+			"name": "descriptionClass",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "actions",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": ""
+		}
+	],
+	"extends": [
+		"HTMLAttributes<HTMLDivElement>"
+	],
+	"rest": true
+}

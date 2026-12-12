@@ -1,0 +1,108 @@
+{
+	"file": "packages/ui/src/chat/ChatMessage.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/chat",
+			"name": "ChatMessage"
+		}
+	],
+	"props": [
+		{
+			"name": "author",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "avatar",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "A picture's URL. Left out, the author's initial on a quiet disc."
+		},
+		{
+			"name": "time",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The time as shown (\"10:42\", \"Yesterday\")."
+		},
+		{
+			"name": "datetime",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The machine-readable time for the `<time>` element."
+		},
+		{
+			"name": "at",
+			"kind": "prop",
+			"type": "RelativeInput",
+			"required": false,
+			"description": "When it was sent, shown from now (\"Just now\", \"5 minutes ago\") and kept current (RelativeTime), in place of `time`."
+		},
+		{
+			"name": "text",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The message as Markdown (or pass `children`)."
+		},
+		{
+			"name": "continued",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Same author as the message above: no avatar or name."
+		},
+		{
+			"name": "mine",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Your own message (data-mine, for an app that styles it)."
+		},
+		{
+			"name": "density",
+			"kind": "prop",
+			"type": "'compact' | 'roomy'",
+			"required": false,
+			"default": "'compact'",
+			"description": "How much room each message has: `compact` (a chat) or `roomy` (a thread of long replies)."
+		},
+		{
+			"name": "padding",
+			"kind": "prop",
+			"type": "'page' | 'tight'",
+			"required": false,
+			"default": "'page'",
+			"description": "The room between the message's edge and its avatar: the page pad (`page`, narrowing when the message is narrow) or a control's inset (`tight`)."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": ""
+		},
+		{
+			"name": "children",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "actions",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Buttons shown on hover / focus at the top-right."
+		}
+	],
+	"extends": []
+}
