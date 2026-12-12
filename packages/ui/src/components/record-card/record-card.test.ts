@@ -47,6 +47,19 @@ describe('RecordCard', () => {
 		expect(container.querySelector('[data-testid="record-card-failed"]')).toBeNull()
 	})
 
+	it('a sharper copy that fails to load falls back to the picture itself before the placeholder', async () => {
+		const { container } = render(RecordCard, { title: 'A', image: 't.webp', imageSrcset: 't.webp 400w, c.webp 1000w' })
+		const img = () => container.querySelector('.parasol-record-card-cover img')
+		await fireEvent.error(img()!)
+		expect(img()!.getAttribute('src')).toBe('t.webp')
+		expect(img()!.hasAttribute('srcset')).toBe(false)
+		expect(img()!.hasAttribute('sizes')).toBe(false)
+		expect(container.querySelector('[data-testid="record-card-failed"]')).toBeNull()
+		await fireEvent.error(img()!)
+		expect(img()).toBeNull()
+		expect(container.querySelector('[data-testid="record-card-failed"]')).not.toBeNull()
+	})
+
 	it('fills the cover with the placeholder color until the picture is decoded, and again for a new picture', async () => {
 		let decoded = () => {}
 		vi.spyOn(HTMLImageElement.prototype, 'decode').mockImplementation(() => new Promise<void>((done) => (decoded = done)))
