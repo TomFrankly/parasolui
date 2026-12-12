@@ -44,6 +44,7 @@
 		remeasure,
 		linkOptions = false,
 		linkSearch,
+		keyboardBar = false,
 	}: {
 		view: EditorView | undefined
 		bar: BarState | null
@@ -57,6 +58,11 @@
 		linkOptions?: boolean
 		/** The link field also searches the app's own things (LinkField.svelte). */
 		linkSearch?: LinkSearch
+		/**
+		 * The keyboard toolbar has the marks (a touch screen): the bar shows only for its link
+		 * field, so nothing sits over the selection or the system's Cut / Copy / Paste menu.
+		 */
+		keyboardBar?: boolean
 	} = $props()
 
 	const items = $derived(view ? barItemsOf(view.state) : [])
@@ -139,7 +145,7 @@
 	const tip = (item: BarItem) => (item.keys?.length ? `${item.label} (${keyLabel(item.keys[0])})` : item.label)
 </script>
 
-{#if bar}
+{#if bar && !(keyboardBar && linkDraft === null)}
 <!-- Pressing a button must not take the selection away from the text. -->
 <div
 	use:floating={near}

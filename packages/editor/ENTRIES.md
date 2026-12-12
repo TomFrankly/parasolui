@@ -75,6 +75,7 @@ Anything else in the package is private and can move.
 - `type InsertLineOptions`
 - `JUMP_FOOTNOTE_KEY`
 - `type KeyBinding`
+- `KeyboardToolbar`
 - `type LinkOpener`
 - `type LinkSearch`
 - `type LinkSuggestion`

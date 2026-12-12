@@ -255,6 +255,14 @@
 			"description": "Search the web for “…” in the right-click menu on selected text, off by default: true\nsearches DuckDuckGo, or a search address with `%s` for the words (`WEB_SEARCH_ENGINES` has\nDuckDuckGo, Google and Bing for an app's setting). Opens in a new tab. Follows the prop."
 		},
 		{
+			"name": "keyboardToolbar",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "On a touch screen, a row of editing tools on top of the on-screen keyboard while the page\nhas focus (KeyboardToolbar.svelte): Add block, Turn into, the marks, Link, Mention, Indent,\nOutdent, Move up and down, Undo, Redo and Done. It stands in for the format bar over a\nselection there. On by default; false keeps the format bar, docked above the keyboard.\nNever shown with a mouse. Follows the prop."
+		},
+		{
 			"name": "extensions",
 			"kind": "prop",
 			"type": "readonly Extension[]",

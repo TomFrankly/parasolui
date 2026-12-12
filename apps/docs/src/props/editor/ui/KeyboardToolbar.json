@@ -1,0 +1,65 @@
+{
+	"file": "packages/editor/src/ui/KeyboardToolbar.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/editor",
+			"name": "KeyboardToolbar"
+		}
+	],
+	"props": [
+		{
+			"name": "view",
+			"kind": "prop",
+			"type": "EditorView",
+			"required": true,
+			"description": "The editor the bar's tools act on."
+		},
+		{
+			"name": "revision",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "0",
+			"description": "Changes with each change to the page or its selection, so the pressed tools follow\n(PageEditor counts its transactions). Without it, the bar reads the page again after its\nown presses, typing and selection changes."
+		},
+		{
+			"name": "near",
+			"kind": "prop",
+			"type": "HTMLElement",
+			"required": true,
+			"description": "The editor's host: the bar is drawn at the shell around it."
+		},
+		{
+			"name": "height",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "0",
+			"bindable": true,
+			"description": "The bar's height, for the menus that sit above it."
+		},
+		{
+			"name": "onlink",
+			"kind": "event",
+			"type": "() => void",
+			"required": true,
+			"description": "Opens the link field on the selection (PageEditor's ⌘K)."
+		},
+		{
+			"name": "canLink",
+			"kind": "prop",
+			"type": "() => boolean",
+			"required": true,
+			"description": "Whether there is something to link: text selected, or the caret in a link."
+		},
+		{
+			"name": "inline",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Drawn where it is in the page, not on the keyboard: a preview."
+		}
+	],
+	"extends": []
+}
