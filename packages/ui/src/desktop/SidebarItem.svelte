@@ -41,6 +41,10 @@
       {/snippet}
     </ContextMenu.Trigger>
 
+  In a DesktopShell's narrow stack (its `stack`), pressing a row that goes somewhere (`onclick` or
+  `href`) pushes the page over home. `push={false}` for a row that does something in place (Search,
+  which opens the command bar).
+
     <SidebarItem icon={page.icon} label={page.title} onclick={…} children={kids.length ? nested : undefined}
       bind:expanded empty="No pages inside" add={{ label: 'Add a page inside', onclick: () => newPageIn(page.id) }} />
 -->
@@ -60,6 +64,7 @@
 	import Self from './SidebarItem.svelte'
 	import { prefetchIntent } from '../hover-intent'
 	import { menuMaxWidthClass } from '../components/menu/menu.variants'
+	import { sidebarLink } from './sidebar-link.svelte'
 
 	let {
 		icon,
@@ -79,6 +84,7 @@
 		prefetch,
 		empty,
 		add,
+		push = true,
 		...rest
 	}: {
 		/** An icon name ("lucide:folder"), or an icon value (a page's icon: a set's icon in its colour, an emoji, a picture). */
@@ -114,6 +120,8 @@
 		empty?: string
 		/** A + button at the row's end, left of the ⋯ menu, shown with it: its label (the tooltip and name) and what it does ("Add a page inside"). Open sidebar only. */
 		add?: { label: string; onclick: (event: MouseEvent) => void; testid?: string }
+		/** In a DesktopShell's narrow stack, pressing it shows the page over home. Off for a row that acts in place (Search). */
+		push?: boolean
 		/** Added to the row's own class (a trigger's props carry one; it must not replace the row's). */
 		class?: unknown
 		/** Anything else goes on the row's element: a Popover or menu trigger's props (ThemeMenu's `trigger`). */
@@ -121,6 +129,7 @@
 	} = $props()
 
 	const mode = getSidebarMode()
+	const link = sidebarLink()
 	const rail = $derived(mode() === 'rail')
 	/** It shows or hides rows under it: it has some, or (open sidebar) it may (`empty`). */
 	const parent = $derived(!!children || (!rail && empty !== undefined))
@@ -134,6 +143,10 @@
 	function act(e: MouseEvent) {
 		;(rest.onclick as Handler<MouseEvent>)?.(e)
 		onclick?.(e)
+	}
+	/** The narrow stack's home: a row that goes somewhere shows its page over home. */
+	function pushPage(more: Record<string, unknown>) {
+		if (push && link?.stack && (onclick || href || rest.onclick || more.onclick)) link.push()
 	}
 	let menuOpen = $state(false)
 	/** The ⋯ button's width, the room the label leaves for it while it shows. */
@@ -176,6 +189,7 @@
 			if (flyout) return
 			act(e)
 			if (folder) expanded = !expanded
+			else pushPage(more)
 		}}
 	>
 		{#if typeof icon === 'string'}<ParasolIcon name={icon} class="parasol-sidebar-icon size-4" />

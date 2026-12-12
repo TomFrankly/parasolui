@@ -123,6 +123,14 @@
 			"description": "A + button at the row's end, left of the ⋯ menu, shown with it: its label (the tooltip and name) and what it does (\"Add a page inside\"). Open sidebar only."
 		},
 		{
+			"name": "push",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "In a DesktopShell's narrow stack, pressing it shows the page over home. Off for a row that acts in place (Search)."
+		},
+		{
 			"name": "class",
 			"kind": "prop",
 			"type": "unknown",
