@@ -24,6 +24,8 @@ export type Lazy<T> = {
 	readonly error: unknown
 	/** A load is on its way. */
 	readonly loading: boolean
+	/** A load has failed and none has succeeded since: set while Try again fetches it anew, so a placeholder keeps its place. */
+	readonly failed: boolean
 	/** Reloading the page is the only way left to get it: its file is gone (a new deploy). */
 	readonly reload: boolean
 	load: () => Promise<T>
@@ -123,6 +125,9 @@ export function lazy<M, T = M>(fetch: () => Promise<M>, name: string, { pick, ma
 		},
 		get loading() {
 			return !!pending
+		},
+		get failed() {
+			return current === undefined && (!!error || attempts > 0)
 		},
 		get reload() {
 			return !!error && updated
