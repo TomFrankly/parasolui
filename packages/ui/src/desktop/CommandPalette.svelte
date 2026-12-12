@@ -977,7 +977,7 @@
 									<span class="parasol-palette-label">{@render named(item)}</span>
 									{#if tinted && flat && item.group}<span class="parasol-palette-hint" data-part="where">{item.group}</span>{/if}
 									{#if tinted}<span class="parasol-palette-push"></span>{/if}
-									{#if via.get(item.id)}<span class="parasol-palette-hint" data-part="via">{via.get(item.id)}</span>{/if}
+									{#if via.get(item.id) && via.get(item.id) !== item.hint}<span class="parasol-palette-hint" data-part="via">{via.get(item.id)}</span>{/if}
 									{#if item.hint}<span class="parasol-palette-hint" data-part="hint">{item.hint}</span>{/if}
 									{#if !tinted && flat && item.group}<span class="parasol-palette-hint" data-part="where">{item.group}</span>{/if}
 									{#if item.keys?.[0]}<span class="parasol-palette-keys">
@@ -1116,6 +1116,13 @@
 	/* A phone's row has room for the name and one hint: the command it runs ("Open conversation…") goes. */
 	:global(.parasol-palette[data-screen]) .parasol-palette-hint[data-part='where'] {
 		display: none;
+	}
+	/* The name keeps most of the row; a hint gives way to it, cut short. */
+	:global(.parasol-palette[data-screen]) .parasol-palette-hint {
+		flex: none;
+		max-width: 38%;
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
 	.parasol-palette-cancel {
 		flex: none;
