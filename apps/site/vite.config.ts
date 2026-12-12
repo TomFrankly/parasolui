@@ -1,4 +1,4 @@
-import { defineConfig, type Plugin } from 'vite'
+import { createServer, defineConfig, type Plugin, type ViteDevServer } from 'vite'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import tailwindcss from '@tailwindcss/vite'
 import { parasol } from '@parasolui/ui/vite'
@@ -80,12 +80,51 @@ const devApps = {
 	'/__catalog/': { target: DEV_CATALOG },
 }
 
-/** Fills `%DEMO_URL%` and the like in the HTML from site.config.mjs, and `%THEME_COLORS%` from the kit's tokens; keeps or drops the npm-only parts. */
+/**
+ * The header (src/page/SiteTop.svelte, the docs' header too) drawn as HTML into index.html's
+ * `<!--site-top-->`, so it shows with scripts off, with its props beside it for main.ts to hydrate
+ * it with. The dev server draws it with its own SSR; a build starts one just for this.
+ */
+let drawer: ViteDevServer | undefined
+async function drawTop(own: Record<string, string>, server?: ViteDevServer) {
+	const props = { demo: own.DEMO_URL, docs: own.DOCS_URL, catalog: own.CATALOG_URL, repo: own.REPO_URL }
+	const ssr =
+		server ??
+		(drawer ??= await createServer({
+			root: fileURLToPath(new URL('.', import.meta.url)),
+			configFile: false,
+			logLevel: 'error',
+			appType: 'custom',
+			server: { middlewareMode: true, hmr: false, ws: false },
+			// Every dependency goes through Vite, as in the page's own build: Node can't load the
+			// .svelte files Svelte libraries ship, and under Vitest (the deploy test's build) the
+			// kit's plugin leaves barrel imports whole, which reach more of them.
+			ssr: { noExternal: true },
+			plugins: [svelte(), parasol()],
+		}))
+	const { renderTop } = (await ssr.ssrLoadModule('/src/page/top-server.ts')) as typeof import('./src/page/top-server')
+	const json = JSON.stringify(props).replaceAll('&', '&amp;').replaceAll("'", '&#39;')
+	return { body: renderTop(props), props: json }
+}
+
+/**
+ * Fills `%DEMO_URL%` and the like in the HTML from site.config.mjs, and `%THEME_COLORS%` from the kit's tokens; keeps
+ * or drops the npm-only parts; draws the header.
+ */
 const siteLinks = (): Plugin => ({
 	name: 'site-links',
-	transformIndexHtml: (html, ctx) => {
+	transformIndexHtml: async (html, ctx) => {
 		const own = ctx.server ? { ...fills, DEMO_URL: DEV_DEMO_URL, DOCS_URL: process.env.SITE_DOCS_URL ?? './docs/', CATALOG_URL: process.env.SITE_CATALOG_URL ?? './catalog/' } : fills
-		return gate(html).replace(/%([A-Z_]+)%/g, (all, key: string) => own[key] ?? all)
+		let out = gate(html).replace(/%([A-Z_]+)%/g, (all, key: string) => own[key] ?? all)
+		if (out.includes('<!--site-top-->')) {
+			const top = await drawTop(own, ctx.server)
+			out = out.replace('<div class="lp-top" id="site-top"><!--site-top--></div>', () => `<div class="lp-top" id="site-top" data-props='${top.props}'>${top.body}</div>`)
+		}
+		return out
+	},
+	closeBundle: async () => {
+		await drawer?.close()
+		drawer = undefined
 	},
 })
 

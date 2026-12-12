@@ -1,0 +1,15 @@
+- main:
+  - link "Parasol UI":
+    - /url: "#home"
+  - navigation "Site":
+    - link "Demo":
+      - /url: "#demo"
+    - link "Docs":
+      - /url: "#docs"
+    - link "Catalog":
+      - /url: "#catalog"
+  - button "Search docs"
+  - button "Theme"
+  - link "Parasol UI on GitHub":
+    - /url: https://github.com/TomFrankly/parasolui
+  - paragraph: Docs is the current page. Search pressed 0 times. Below 720px the links and GitHub move into the Menu button's menu.

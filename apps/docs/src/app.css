@@ -8,15 +8,6 @@
 @import '@parasolui/ui/styles/parasol.css';
 @import '@parasolui/editor/styles/editor.css';
 
-/* The wordmark's face, the landing page's (Nebula Sans Bold, OFL: fonts/OFL.txt). Its one face is
-   the bold cut, so .docs-brand-name turns off synthesized bold rather than naming a weight here. */
-@font-face {
-	font-family: 'Parasol Wordmark';
-	font-style: normal;
-	font-display: optional;
-	src: url('./fonts/NebulaSans-Bold.woff2') format('woff2');
-}
-
 html,
 body {
 	margin: 0;
@@ -39,146 +30,8 @@ body {
 	position: sticky;
 	top: 0;
 	z-index: 10;
-	display: flex;
-	align-items: center;
-	gap: var(--parasol-space-1);
-	height: var(--parasol-space-12);
-	padding-inline: var(--parasol-space-5);
 	border-bottom: 1px solid var(--border);
 	background: var(--background);
-}
-.docs-brand {
-	display: flex;
-	align-items: center;
-	gap: var(--parasol-space-2);
-	color: var(--foreground-strong);
-	font-weight: var(--parasol-font-weight-semibold);
-	text-decoration: none;
-}
-/* The app icon at 24, as the landing page shows it. */
-.docs-brand-icon {
-	display: block;
-	width: var(--parasol-space-6);
-	height: var(--parasol-space-6);
-	flex-shrink: 0;
-}
-/* The wordmark: Nebula Sans Bold, -1% tracking at header size (the landing page's). */
-.docs-brand-name {
-	font-family: 'Parasol Wordmark', var(--parasol-font-theme);
-	font-size: var(--parasol-type-page-body);
-	font-weight: var(--parasol-font-weight-bold);
-	letter-spacing: -0.01em;
-	font-synthesis-weight: none;
-}
-.docs-top-gap {
-	flex: 1;
-}
-/* The site's links and the GitHub mark, as the landing page's header has them. */
-.docs-top-icon {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	width: var(--parasol-control-h-md);
-	height: var(--parasol-control-h-md);
-	border-radius: var(--radius-md);
-	color: var(--foreground-strong);
-	& svg {
-		width: var(--parasol-space-4);
-		height: var(--parasol-space-4);
-	}
-}
-.docs-top-icon:hover:not([aria-current]) {
-	background: var(--parasol-tone-hover);
-}
-.docs-top-link {
-	display: inline-flex;
-	align-items: center;
-	height: var(--parasol-control-h-md);
-	padding-inline: var(--parasol-space-2-5);
-	border-radius: var(--radius-md);
-	color: var(--muted-foreground);
-	font-size: var(--parasol-type-label);
-	font-weight: var(--parasol-font-weight-semibold);
-	text-decoration: none;
-}
-.docs-top-link:hover:not([aria-current]) {
-	background: var(--parasol-tone-hover);
-	color: var(--foreground);
-}
-.docs-top-link[aria-current] {
-	color: var(--foreground-strong);
-}
-/* A phone's menu (SiteMenu.svelte), the landing page's: the whole screen, the header's own row on
-   top, the site's links as big rows, then the docs' pages under their sections. */
-.docs-menu {
-	position: fixed;
-	inset: 0;
-	width: 100%;
-	max-width: none;
-	height: 100dvh;
-	max-height: none;
-	margin: 0;
-	padding: 0;
-	border: 0;
-	background: var(--background);
-	color: var(--foreground);
-	overscroll-behavior: contain;
-}
-.docs-menu[open] {
-	display: flex;
-	flex-direction: column;
-}
-.docs-menu::backdrop {
-	background: var(--background);
-}
-.docs-menu-top {
-	display: flex;
-	flex-shrink: 0;
-	align-items: center;
-	justify-content: space-between;
-	height: var(--parasol-space-12);
-	padding: 0 var(--parasol-space-4);
-	border-bottom: 1px solid var(--border);
-}
-.docs-menu-close {
-	display: grid;
-	place-items: center;
-	width: var(--parasol-space-10);
-	height: var(--parasol-space-10);
-	margin-inline-end: calc(-1 * var(--parasol-space-2));
-	padding: 0;
-	border: 0;
-	border-radius: var(--radius-md);
-	background: none;
-	color: var(--foreground);
-	cursor: pointer;
-	& svg {
-		width: var(--parasol-space-5);
-		height: var(--parasol-space-5);
-	}
-}
-.docs-menu-body {
-	flex: 1;
-	min-height: 0;
-	overflow-y: auto;
-	overscroll-behavior: contain;
-	padding: var(--parasol-space-2) var(--parasol-space-4) calc(var(--parasol-space-6) + env(safe-area-inset-bottom, 0px));
-}
-.docs-menu-site a {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	min-height: calc(var(--parasol-space-12) + var(--parasol-space-2));
-	border-bottom: 1px solid var(--border);
-	color: var(--foreground-strong);
-	font-size: var(--parasol-type-page-h3);
-	font-weight: var(--parasol-font-weight-semibold);
-	text-decoration: none;
-	& svg {
-		width: var(--parasol-space-5);
-		height: var(--parasol-space-5);
-		color: var(--muted-foreground);
-	}
 }
 .docs-layout {
 	display: grid;
@@ -857,7 +710,7 @@ body {
 	color: var(--muted-foreground);
 }
 
-/* The header's search field: a button that opens the command palette on Search docs. */
+/* The nav's search field: a button that opens the command palette on Search docs. */
 .docs-search {
 	display: inline-flex;
 	align-items: center;
@@ -903,18 +756,6 @@ body {
 	white-space: nowrap;
 	text-overflow: ellipsis;
 }
-@media (width < 40rem) {
-	.docs-search {
-		width: var(--parasol-space-8);
-		margin-inline-start: var(--parasol-space-2);
-		padding: 0;
-		justify-content: center;
-		& :is(.docs-search-text, kbd) {
-			display: none;
-		}
-	}
-}
-
 /* Copy page's menu: each row's name with a line on what it does (Mintlify's). */
 .docs-menu-row {
 	display: flex;

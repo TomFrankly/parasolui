@@ -18,6 +18,7 @@
 	"dependencies": {
 		"@parasolui/editor": "*",
 		"@parasolui/markup": "*",
+		"@parasolui/site": "0.1.0",
 		"@parasolui/sources": "*",
 		"@parasolui/tokens": "*",
 		"@parasolui/tree": "*",
