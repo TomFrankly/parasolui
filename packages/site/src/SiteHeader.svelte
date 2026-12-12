@@ -40,10 +40,12 @@
 		menuOpen?: boolean
 		/** The phone menu's id. */
 		menuId?: string
+		/** Once the phone menu has closed and its history entry is gone: write again any change the page made to its address meanwhile (SiteMenu's `onleave`). */
+		onmenuleave?: () => void
 		class?: string
 	}
 
-	let { home, logo, name = 'Parasol UI', links, repo, sections = [], extra, search, theme, menuOpen = $bindable(false), menuId = 'site-menu', class: klass = '' }: Props = $props()
+	let { home, logo, name = 'Parasol UI', links, repo, sections = [], extra, search, theme, menuOpen = $bindable(false), menuId = 'site-menu', onmenuleave, class: klass = '' }: Props = $props()
 
 	let menuButton = $state<HTMLElement | null>(null)
 	const menuLinks = $derived(repo ? [...links, { label: 'GitHub', href: repo }] : links)
@@ -85,7 +87,7 @@
 		onclick={() => (menuOpen = true)}
 	/>
 </header>
-<SiteMenu bind:open={menuOpen} id={menuId} {mark} links={menuLinks} {sections} foot={extra ? menuFoot : undefined} onclose={() => menuButton?.focus({ preventScroll: true })} />
+<SiteMenu bind:open={menuOpen} id={menuId} {mark} links={menuLinks} {sections} foot={extra ? menuFoot : undefined} onclose={() => menuButton?.focus({ preventScroll: true })} onleave={onmenuleave} />
 
 <style>
 	/* The wordmark's face (Nebula Sans Bold, OFL: fonts/OFL.txt), fetched only where it's drawn with it. */

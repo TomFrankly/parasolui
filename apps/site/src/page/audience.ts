@@ -16,15 +16,20 @@ const current = (): Who => (root.dataset.for === 'agent' ? 'agent' : 'human')
 /** The Agent page's script (its prompt and the box that fills it in), asked for only once Agent is shown. */
 const loadAgent = (focus = false): void => void import('./agent').then((agent) => agent.showAgent(focus))
 
+/** Writes the choice into the address (`?for=agent`), so it can be linked and survives a reload. */
+function keepAddress() {
+	const url = new URL(location.href)
+	if (current() === 'agent') url.searchParams.set('for', 'agent')
+	else url.searchParams.delete('for')
+	if (url.href !== location.href) history.replaceState(history.state, '', url)
+}
+
 function choose(who: Who, focus = false) {
 	if (who === current()) return focus && who === 'agent' ? loadAgent(true) : undefined
 	if (who === 'agent') root.dataset.for = 'agent'
 	else delete root.dataset.for
 	top.who = who
-	const url = new URL(location.href)
-	if (who === 'agent') url.searchParams.set('for', 'agent')
-	else url.searchParams.delete('for')
-	history.replaceState(history.state, '', url)
+	keepAddress()
 	if (who === 'agent') loadAgent(focus)
 	// The new page fades in from the top; the header (and the switch in it) stays put.
 	window.scrollTo(0, 0)
@@ -45,6 +50,8 @@ for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-show-agen
 }
 top.who = current()
 top.choose = (who) => choose(who)
+// A pick in the phone menu wrote the menu's history entry, which closing it takes away: write it again.
+top.keepAddress = keepAddress
 root.addEventListener('animationend', (event) => {
 	if ((event.target as Element).matches?.('main')) root.removeAttribute('data-for-fade')
 })

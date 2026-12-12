@@ -74,10 +74,15 @@
 	// Human / Agent, as on the landing page: Agent shows the page as the Markdown an agent reads
 	// (`<page>.md`). `?for=agent` in the address keeps it, so it can be linked and survives a reload.
 	let who = $state<Audience>('human')
-	function keepFor() {
-		const url = new URL(location.href)
+	/** The address with the choice in it: the page's own (keepFor), and each link's the router follows. */
+	function withFor(url: URL): URL {
 		if (who === 'agent') url.searchParams.set('for', 'agent')
 		else url.searchParams.delete('for')
+		return url
+	}
+	/** Writes the choice into the address; again once the phone menu's history entry, where a pick there wrote it, is gone. */
+	function keepFor() {
+		const url = withFor(new URL(location.href))
 		if (url.href !== location.href) history.replaceState(history.state, '', url)
 	}
 	function chooseFor(next: Audience) {
@@ -249,13 +254,13 @@
 		siteRouter({
 			resolve: pageAt,
 			scroller: () => scroller,
+			carry: withFor,
 			show: async (id) => {
 				if (id === page.id) return true
 				const load = pages[id]
 				if (!load) return false
 				page = (await load()).default
 				tocOpen = pagesOpen = menuOpen = false
-				keepFor()
 				await tick()
 				// Focus goes to the new page's title, so a screen reader starts there.
 				article?.querySelector<HTMLElement>('.docs-title')?.focus({ preventScroll: true })
@@ -332,7 +337,7 @@
 	<div class="docs-scroll" bind:this={scroller}>
 		<div class="docs-top">
 			<!-- link-ok: site.* are the docs' own addresses, from the build's config (virtual:docs) -->
-			<SiteHeader home={site.homeUrl} logo="{import.meta.env.BASE_URL}favicon.svg" links={siteLinks} repo={site.repoUrl} bind:menuOpen menuId="docs-menu">
+			<SiteHeader home={site.homeUrl} logo="{import.meta.env.BASE_URL}favicon.svg" links={siteLinks} repo={site.repoUrl} bind:menuOpen menuId="docs-menu" onmenuleave={keepFor}>
 				{#snippet extra(place)}<AudienceSwitch {place} bind:value={who} onchange={chooseFor} />{/snippet}
 				{#snippet search()}
 					<!-- On a phone the nav, and its search field, are in a drawer: Search docs is here instead. -->

@@ -30,7 +30,7 @@
 	]
 </script>
 
-<SiteHeader home="./" logo="./favicon.svg" {links} {repo} {sections} class="lp-nav">
+<SiteHeader home="./" logo="./favicon.svg" {links} {repo} {sections} class="lp-nav" onmenuleave={() => top.keepAddress?.()}>
 	{#snippet extra(place)}
 		<!-- Who the page is for: Human shows the page, Agent a prompt to paste into a coding agent (page/audience.ts). -->
 		<AudienceSwitch {place} bind:value={top.who} onchange={(who) => top.choose?.(who)} />

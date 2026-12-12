@@ -22,6 +22,7 @@
 		sections,
 		foot,
 		onclose,
+		onleave,
 	}: {
 		open?: boolean
 		id: string
@@ -31,6 +32,12 @@
 		foot?: Snippet
 		/** After it has shut (focus goes back to the Menu button). */
 		onclose?: () => void
+		/**
+		 * Once its history entry is gone, whether it closed itself or Back closed it. A change the
+		 * page made to its address while the menu was open (a pick in the foot) was made on the menu's
+		 * entry, which is gone: write it again here.
+		 */
+		onleave?: () => void
 	} = $props()
 
 	let dialog = $state<HTMLDialogElement | null>(null)
@@ -51,10 +58,20 @@
 			dialog.close()
 			const after = then
 			then = null
-			if (!entry) return after?.()
+			if (!entry) {
+				onleave?.()
+				return after?.()
+			}
 			entry = false
-			// After the browser has put back what it keeps with the entry, or that undoes a scroll.
-			if (after) addEventListener('popstate', () => requestAnimationFrame(() => requestAnimationFrame(after)), { once: true })
+			addEventListener(
+				'popstate',
+				() => {
+					onleave?.()
+					// After the browser has put back what it keeps with the entry, or that undoes a scroll.
+					if (after) requestAnimationFrame(() => requestAnimationFrame(after))
+				},
+				{ once: true },
+			)
 			history.back()
 		}
 	})

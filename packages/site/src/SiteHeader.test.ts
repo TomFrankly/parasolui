@@ -77,3 +77,20 @@ describe('AudienceSwitch', () => {
 		expect(container).toHaveTextContent('Show the page for')
 	})
 })
+
+describe('the phone menu and the address', () => {
+	it('lets the page write its address again once the menu has closed and its history entry is gone', async () => {
+		history.replaceState(null, '', '/page')
+		const seen: string[] = []
+		const { container } = render(SiteHeader, { home: '/', logo: '/f.svg', links, onmenuleave: () => seen.push(location.search) })
+		container.querySelector<HTMLButtonElement>('button[aria-controls="site-menu"]')!.click()
+		const menu = container.querySelector<HTMLDialogElement>('dialog#site-menu')!
+		await waitFor(() => expect(menu.open).toBe(true))
+		// A pick in the menu's foot writes the menu's own entry.
+		history.replaceState(history.state, '', '/page?for=agent')
+		menu.querySelector<HTMLButtonElement>('button[aria-label="Close menu"]')!.click()
+		await waitFor(() => expect(seen).toHaveLength(1))
+		// By then the entry the pick wrote is gone, so the page writes it again.
+		expect(seen).toEqual([''])
+	})
+})

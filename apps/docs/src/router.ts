@@ -19,11 +19,13 @@ export type SiteRouter = {
 	show: (id: string, url: URL) => Promise<boolean>
 	/** The area that scrolls: its scroll is kept for Back and Forward. Default: the window. */
 	scroller?: () => HTMLElement | null
+	/** Rewrites the address a click goes to before it's drawn and pushed, to carry a setting the whole site keeps in the address (the docs' `?for=agent`). */
+	carry?: (url: URL) => URL
 }
 
 type Saved = { siteScroll?: number }
 
-export function siteRouter({ resolve, show, scroller }: SiteRouter): () => void {
+export function siteRouter({ resolve, show, scroller, carry = (url) => url }: SiteRouter): () => void {
 	const area = () => scroller?.() ?? null
 	const readScroll = () => area()?.scrollTop ?? scrollY
 	const scrollTop = (top: number) => {
@@ -37,8 +39,11 @@ export function siteRouter({ resolve, show, scroller }: SiteRouter): () => void 
 		if (target) target.scrollIntoView()
 		else scrollTop(top)
 	}
-	/** The address of the page that's drawn, to tell a new page from a menu's or an anchor's history entry. */
-	const here = () => location.pathname + location.search
+	/**
+	 * The page that's drawn, to tell a new page from a menu's or an anchor's history entry. Its path
+	 * only: a page rewrites its own query (`?for=agent`) in place, and that is still the same page.
+	 */
+	const here = () => location.pathname
 	let drawn = here()
 	const remember = () => history.replaceState({ ...(history.state as object), siteScroll: readScroll() } satisfies Saved, '')
 
@@ -46,7 +51,7 @@ export function siteRouter({ resolve, show, scroller }: SiteRouter): () => void 
 		if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
 		const a = (e.target as Element | null)?.closest?.('a')
 		if (!a || !a.href || (a.target && a.target !== '_self') || a.hasAttribute('download')) return
-		const url = new URL(a.href)
+		const url = carry(new URL(a.href))
 		if (url.origin !== location.origin) return
 		if (url.pathname === location.pathname && url.search === location.search) return
 		const id = resolve(url)
