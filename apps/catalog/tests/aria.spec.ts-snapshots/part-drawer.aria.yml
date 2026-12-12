@@ -1,0 +1,4 @@
+- main:
+  - button "Open the drawer"
+  - paragraph: Nothing picked yet.
+  - paragraph: Drag the handle or the header down to close it, or up to expand it. Esc, Done or a click on the scrim closes it too.
