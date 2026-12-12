@@ -141,7 +141,9 @@ test('pressed as the picker is still on its way: it opens once it arrives, whole
 /**
  * Pressed while the picker is on its way, the menu is open, as it would be with the picker already
  * there: each of these, 100ms into the wait, ends where it does then (measured on a build with the
- * picker in its first load), whatever arrives after.
+ * picker in its first load), whatever arrives after. The page's clock stands still from the press
+ * until the picker is drawn, so the code arrives before the spinner delay however slow the runner
+ * is: the wait drawn instead drops the held Tabs, as it should, and that's another test's case.
  */
 type End = { open: boolean[]; focus: string; search?: string; elsewhere?: number }
 const ACTIONS: [string, (page: Page) => Promise<unknown>, End, 'pointer' | 'Enter' | 'Space'][] = [
@@ -160,18 +162,24 @@ const ACTIONS: [string, (page: Page) => Promise<unknown>, End, 'pointer' | 'Ente
 for (const [name, act, end, by] of ACTIONS) {
 	test(`pressed while on its way: ${name}, as with the picker there`, async ({ page }) => {
 		const release = await hold(page)
+		await page.clock.install()
 		await open(page, '?later&others')
+		await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000))
 		const button = page.getByTestId('theme-open').first()
 		if (by === 'pointer') await button.click()
 		else await (await button.focus(), page.keyboard.press(by))
-		await page.waitForTimeout(100)
+		await page.clock.runFor(100)
 		// Still waiting (no popover yet), and already open: read once, not retried.
 		const waiting = await button.evaluate((el) => [el.getAttribute('aria-expanded'), el.getAttribute('data-state'), document.querySelectorAll('[data-testid="theme-menu"]').length])
 		expect(waiting).toEqual(['true', 'open', 0])
 		await act(page)
-		await page.waitForTimeout(100)
+		await page.clock.runFor(100)
+		const arrived = page.waitForResponse(PICKER)
 		release()
-		await page.waitForResponse(PICKER)
+		await arrived
+		// Still open: drawn whole, then the clock runs again for the popover's own first focus.
+		if (end.open[0]) await expect(page.getByTestId('theme-menu')).toHaveCount(1)
+		await page.clock.resume()
 		await page.waitForTimeout(600)
 		const now = await page.evaluate(() => {
 			const buttons = [...document.querySelectorAll('[data-testid="theme-open"]')]
