@@ -1,0 +1,22 @@
+{
+	"file": "packages/ui/src/components/dropdown-menu/dropdown-menu-group.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/context-menu",
+			"name": "Group"
+		},
+		{
+			"entry": "@parasolui/ui/dropdown-menu",
+			"name": "DropdownMenuGroup"
+		},
+		{
+			"entry": "@parasolui/ui/dropdown-menu",
+			"name": "Group"
+		}
+	],
+	"props": [],
+	"extends": [
+		"DropdownMenuPrimitive.GroupProps"
+	],
+	"rest": true
+}

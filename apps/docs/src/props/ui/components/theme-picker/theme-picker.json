@@ -1,0 +1,58 @@
+{
+	"file": "packages/ui/src/components/theme-picker/theme-picker.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/theme-picker",
+			"name": "ThemePicker"
+		}
+	],
+	"props": [
+		{
+			"name": "theme",
+			"kind": "prop",
+			"type": "ThemeState",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "look",
+			"kind": "prop",
+			"type": "LookState",
+			"required": false,
+			"description": "The app's look: adds the Customize look row and its page."
+		},
+		{
+			"name": "page",
+			"kind": "prop",
+			"type": "ThemePickerPage",
+			"required": false,
+			"default": "'themes'",
+			"bindable": true,
+			"description": ""
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": ""
+		},
+		{
+			"name": "autofocus",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": ""
+		},
+		{
+			"name": "onpick",
+			"kind": "event",
+			"type": "(choice: ThemeChoice) => void",
+			"required": false,
+			"description": "After a pick is applied: ThemeMenu closes here."
+		}
+	],
+	"extends": []
+}

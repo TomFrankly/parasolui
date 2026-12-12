@@ -1,0 +1,49 @@
+{
+	"file": "packages/ui/src/components/chart/sparkline.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/chart",
+			"name": "Sparkline"
+		}
+	],
+	"props": [
+		{
+			"name": "values",
+			"kind": "prop",
+			"type": "number[]",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "color",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Defaults to the first series colour."
+		},
+		{
+			"name": "height",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "32",
+			"description": ""
+		},
+		{
+			"name": "fill",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": ""
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Describe the trend for screen readers; without it the line is hidden from them."
+		}
+	],
+	"extends": []
+}

@@ -1,0 +1,34 @@
+{
+	"file": "packages/ui/src/components/select/select-content.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/select",
+			"name": "Content"
+		},
+		{
+			"entry": "@parasolui/ui/select",
+			"name": "SelectContent"
+		}
+	],
+	"props": [
+		{
+			"name": "portalProps",
+			"kind": "prop",
+			"type": "WithoutChildrenOrChild<ComponentProps<typeof SelectPortal>>",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "wide",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Grows past the menu cap, up to the window: for the rare menu whose rows must show long text whole."
+		}
+	],
+	"extends": [
+		"SelectPrimitive.ContentProps"
+	],
+	"rest": true
+}

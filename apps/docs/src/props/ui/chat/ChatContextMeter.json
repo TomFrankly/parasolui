@@ -1,0 +1,50 @@
+{
+	"file": "packages/ui/src/chat/ChatContextMeter.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/chat",
+			"name": "ChatContextMeter"
+		}
+	],
+	"props": [
+		{
+			"name": "used",
+			"kind": "prop",
+			"type": "number",
+			"required": true,
+			"description": "Tokens in the context now."
+		},
+		{
+			"name": "limit",
+			"kind": "prop",
+			"type": "number",
+			"required": true,
+			"description": "The model's context window, in tokens."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Context'",
+			"description": ""
+		},
+		{
+			"name": "approximate",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "The count is an estimate: it reads \"About …\"."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": ""
+		}
+	],
+	"extends": []
+}

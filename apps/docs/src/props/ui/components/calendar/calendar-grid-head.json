@@ -1,0 +1,23 @@
+{
+	"file": "packages/ui/src/components/calendar/calendar-grid-head.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/calendar",
+			"name": "GridHead"
+		}
+	],
+	"props": [
+		{
+			"name": "look",
+			"kind": "prop",
+			"type": "\"kit\" | \"parasol\"",
+			"required": false,
+			"default": "\"kit\"",
+			"description": ""
+		}
+	],
+	"extends": [
+		"CalendarPrimitive.GridHeadProps"
+	],
+	"rest": true
+}

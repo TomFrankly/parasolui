@@ -1,0 +1,39 @@
+{
+	"file": "packages/ui/src/components/dropdown-menu/dropdown-menu-label.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/context-menu",
+			"name": "Label"
+		},
+		{
+			"entry": "@parasolui/ui/dropdown-menu",
+			"name": "DropdownMenuLabel"
+		},
+		{
+			"entry": "@parasolui/ui/dropdown-menu",
+			"name": "Label"
+		}
+	],
+	"props": [
+		{
+			"name": "ref",
+			"kind": "prop",
+			"type": "HTMLElement",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": ""
+		},
+		{
+			"name": "inset",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"description": ""
+		}
+	],
+	"extends": [
+		"HTMLAttributes<HTMLDivElement>"
+	],
+	"rest": true
+}

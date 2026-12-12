@@ -1,0 +1,14 @@
+{
+	"file": "packages/ui/src/components/calendar/calendar-year-select.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/calendar",
+			"name": "YearSelect"
+		}
+	],
+	"props": [],
+	"extends": [
+		"CalendarPrimitive.YearSelectProps"
+	],
+	"rest": true
+}

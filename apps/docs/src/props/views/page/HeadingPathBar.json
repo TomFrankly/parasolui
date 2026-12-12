@@ -1,0 +1,49 @@
+{
+	"file": "packages/views/src/page/HeadingPathBar.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/views",
+			"name": "HeadingPathBar"
+		}
+	],
+	"props": [
+		{
+			"name": "title",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The page's title (the first crumb)."
+		},
+		{
+			"name": "icon",
+			"kind": "prop",
+			"type": "IconLike",
+			"required": false,
+			"default": "null",
+			"description": "The page's icon before its title; a page icon when there's none."
+		},
+		{
+			"name": "path",
+			"kind": "prop",
+			"type": "readonly SectionStep[]",
+			"required": true,
+			"description": "The shown section's headings, outermost first."
+		},
+		{
+			"name": "onnavigate",
+			"kind": "event",
+			"type": "(depth: number) => void",
+			"required": true,
+			"description": "Go to `depth` headings down: 0 is the whole page, `path.length - 1` the heading above the shown one."
+		},
+		{
+			"name": "hidden",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Left out."
+		}
+	],
+	"extends": []
+}

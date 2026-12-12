@@ -1,0 +1,14 @@
+{
+	"file": "packages/ui/src/components/calendar/calendar-root.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/calendar",
+			"name": "CalendarRoot"
+		}
+	],
+	"props": [],
+	"extends": [
+		"CalendarPrimitive.RootProps"
+	],
+	"rest": true
+}

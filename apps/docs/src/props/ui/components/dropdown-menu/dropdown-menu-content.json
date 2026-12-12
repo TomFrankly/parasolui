@@ -1,0 +1,58 @@
+{
+	"file": "packages/ui/src/components/dropdown-menu/dropdown-menu-content.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/dropdown-menu",
+			"name": "Content"
+		},
+		{
+			"entry": "@parasolui/ui/dropdown-menu",
+			"name": "DropdownMenuContent"
+		}
+	],
+	"props": [
+		{
+			"name": "portalProps",
+			"kind": "prop",
+			"type": "WithoutChildrenOrChild<ComponentProps<typeof DropdownMenuPortal>>",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "filterable",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Type to filter: with more than FILTER_FROM rows, typing opens a search line at the\ntop and hides the rows it doesn't find, in place of Bits UI's jump to the next row by letter."
+		},
+		{
+			"name": "quickPick",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Number keys (design rule 31): in a menu of 2 to 9 fixed rows, 1–9 pick a row, each showing its number."
+		},
+		{
+			"name": "filterPlaceholder",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "\"Search\"",
+			"description": "The search line's placeholder (rule 43): what it finds."
+		},
+		{
+			"name": "wide",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Grows past the menu cap, up to the window: for the rare menu whose rows must show long text whole."
+		}
+	],
+	"extends": [
+		"DropdownMenuPrimitive.ContentProps"
+	],
+	"rest": true
+}

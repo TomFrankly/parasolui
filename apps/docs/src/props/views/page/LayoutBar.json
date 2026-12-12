@@ -1,0 +1,63 @@
+{
+	"file": "packages/views/src/page/LayoutBar.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/views",
+			"name": "LayoutBar"
+		}
+	],
+	"props": [
+		{
+			"name": "dbName",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The database whose pages change."
+		},
+		{
+			"name": "pages",
+			"kind": "prop",
+			"type": "number | null",
+			"required": false,
+			"description": "How many pages it has, if known."
+		},
+		{
+			"name": "changed",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "The draft differs from what's applied."
+		},
+		{
+			"name": "busy",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Applying is on its way."
+		},
+		{
+			"name": "onapply",
+			"kind": "event",
+			"type": "() => void",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "oncancel",
+			"kind": "event",
+			"type": "() => void",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "onreset",
+			"kind": "event",
+			"type": "() => void",
+			"required": true,
+			"description": ""
+		}
+	],
+	"extends": []
+}

@@ -1,0 +1,127 @@
+{
+	"file": "packages/ui/src/components/time-field/time-field.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/time-field",
+			"name": "TimeField"
+		}
+	],
+	"props": [
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "number",
+			"required": true,
+			"default": "0",
+			"bindable": true,
+			"description": "Seconds."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The accessible name."
+		},
+		{
+			"name": "format",
+			"kind": "prop",
+			"type": "SecondsFormat",
+			"required": false,
+			"default": "'clock'",
+			"description": "`clock` \"01:02.5\" / \"1:02:03.5\", or `duration` \"1h 2m 3.5s\"."
+		},
+		{
+			"name": "decimals",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "1",
+			"description": "Digits after the seconds' point, 0 to 3. Typed values are rounded to them."
+		},
+		{
+			"name": "hours",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Clock only: always show hours, not only from an hour up."
+		},
+		{
+			"name": "min",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "0",
+			"description": ""
+		},
+		{
+			"name": "max",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "Infinity",
+			"description": ""
+		},
+		{
+			"name": "step",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "0.1",
+			"description": "Seconds per Up / Down press and per drag step."
+		},
+		{
+			"name": "fine",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"description": "The step with Cmd/Ctrl held (default: a tenth of `step`, no finer than `decimals` show)."
+		},
+		{
+			"name": "perPx",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"description": "Seconds one pixel of drag moves (default: `step`, or the range over 300 pixels)."
+		},
+		{
+			"name": "reset",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"description": "The value a double-click sets."
+		},
+		{
+			"name": "look",
+			"kind": "prop",
+			"type": "'field' | 'quiet'",
+			"required": false,
+			"default": "'field'",
+			"description": "`quiet` has no edge until the pointer is over it or it has focus."
+		},
+		{
+			"name": "disabled",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": ""
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "onchange",
+			"kind": "event",
+			"type": "(value: number) => void",
+			"required": false,
+			"description": "Called with each new value, typed, stepped or dragged."
+		}
+	],
+	"extends": []
+}

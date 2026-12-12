@@ -1,0 +1,52 @@
+{
+	"file": "packages/ui/src/components/scroll-area/scroll-area.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/scroll-area",
+			"name": "Root"
+		},
+		{
+			"entry": "@parasolui/ui/scroll-area",
+			"name": "ScrollArea"
+		}
+	],
+	"props": [
+		{
+			"name": "orientation",
+			"kind": "prop",
+			"type": "\"vertical\" | \"horizontal\" | \"both\" | undefined",
+			"required": false,
+			"default": "\"vertical\"",
+			"description": ""
+		},
+		{
+			"name": "scrollbarXClasses",
+			"kind": "prop",
+			"type": "string | undefined",
+			"required": false,
+			"default": "\"\"",
+			"description": ""
+		},
+		{
+			"name": "scrollbarYClasses",
+			"kind": "prop",
+			"type": "string | undefined",
+			"required": false,
+			"default": "\"\"",
+			"description": ""
+		},
+		{
+			"name": "viewportRef",
+			"kind": "prop",
+			"type": "HTMLElement | null",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": ""
+		}
+	],
+	"extends": [
+		"ScrollAreaPrimitive.RootProps"
+	],
+	"rest": true
+}

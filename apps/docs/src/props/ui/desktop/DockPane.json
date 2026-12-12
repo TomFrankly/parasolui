@@ -1,0 +1,151 @@
+{
+	"file": "packages/ui/src/desktop/DockPane.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "DockPane"
+		}
+	],
+	"props": [
+		{
+			"name": "id",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Remembers the width and open state under this name."
+		},
+		{
+			"name": "side",
+			"kind": "prop",
+			"type": "'start' | 'end'",
+			"required": false,
+			"default": "'start'",
+			"description": "Which side of the main content the pane is on."
+		},
+		{
+			"name": "size",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"bindable": true,
+			"description": ""
+		},
+		{
+			"name": "open",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"bindable": true,
+			"description": ""
+		},
+		{
+			"name": "defaultSize",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "320",
+			"description": "The width it starts at, and what a double-click resets to."
+		},
+		{
+			"name": "min",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "240",
+			"description": ""
+		},
+		{
+			"name": "max",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "560",
+			"description": ""
+		},
+		{
+			"name": "room",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "360",
+			"description": "Width the rest of the row always keeps."
+		},
+		{
+			"name": "collapsible",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": ""
+		},
+		{
+			"name": "snaps",
+			"kind": "prop",
+			"type": "number[]",
+			"required": false,
+			"description": "Widths a drag lands on when it comes near (12px). Default: `defaultSize`; `[]` for none."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Pane width'",
+			"description": "The divider's accessible name."
+		},
+		{
+			"name": "float",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "A transient pane: lies over the main area instead of squeezing it below `room`."
+		},
+		{
+			"name": "collapse",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Shuts while the window is too narrow for it beside the main area's `room`, and opens again\nonce it's wide enough (unless it was shut meanwhile). Off by default: the pane stays at its\n`min` and the main area gives way."
+		},
+		{
+			"name": "onrefuse",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "Opening it was refused: even with the other panes at their minimum there's no room (and it\ndoesn't `float`). It stays shut and the kit announces it; show the app's own toast here."
+		},
+		{
+			"name": "onclosed",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "The pane has finished shutting: its width has eased to 0 (at once without an ease). Not\ncalled when it opens again before the ease ends."
+		},
+		{
+			"name": "fill",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Takes the whole row, over what's beside it (full page). The row needs `position: relative`."
+		},
+		{
+			"name": "ease",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Opening and shutting ease the width. False: they happen at once, as when what the pane\nshows has just gone somewhere else already drawn in full (its page opened as a full page\nbeside it): nothing is left in it to slide away, and the area beside it settles once."
+		},
+		{
+			"name": "children",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": true,
+			"description": ""
+		}
+	],
+	"extends": []
+}

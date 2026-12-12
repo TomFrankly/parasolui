@@ -1,0 +1,36 @@
+{
+	"file": "packages/ui/src/components/drawer/drawer-content.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/drawer",
+			"name": "Content"
+		},
+		{
+			"entry": "@parasolui/ui/drawer",
+			"name": "DrawerContent"
+		}
+	],
+	"props": [
+		{
+			"name": "expanded",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"bindable": true,
+			"description": "At the expanded snap (nearly full height) rather than the default one."
+		},
+		{
+			"name": "expandable",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "The card can be dragged up to the expanded snap (default true)."
+		}
+	],
+	"extends": [
+		"ComponentProps<typeof DialogCardContent>"
+	],
+	"rest": true
+}
