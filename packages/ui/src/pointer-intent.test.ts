@@ -66,31 +66,21 @@ describe('isRealPointerMove', () => {
 })
 
 describe('watchPointerIntent', () => {
-	it('right after opening, ignores a move with no earlier position (a still pointer the list appeared under)', () => {
+	it('ignores a move with no earlier position (a still pointer the list appeared under), however late it comes', () => {
 		document.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: null }))
 		const { el, rows } = list()
 		const onhover = vi.fn()
 		const handle = watchPointerIntent(el, { onhover })
+		const later = vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 10_000)
 		const spot = freshSpot()
 		move(rows[1], spot)
+		later.mockRestore()
 		expect(handle.idle).toBe(true)
 		expect(onhover).not.toHaveBeenCalled()
+		// The pointer then moves: now it has the list.
 		move(rows[1], { x: spot.x + 2, y: spot.y })
 		expect(handle.idle).toBe(false)
-		expect(onhover).toHaveBeenCalledTimes(1)
-		handle.destroy()
-	})
-
-	it('later, a move with no earlier position is the pointer arriving', () => {
-		const { el, rows } = list()
-		const onhover = vi.fn()
-		const handle = watchPointerIntent(el, { onhover })
-		document.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: null }))
-		const later = vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 10_000)
-		move(rows[2], freshSpot())
-		later.mockRestore()
-		expect(handle.idle).toBe(false)
-		expect(onhover.mock.calls[0][0]).toBe(rows[2])
+		expect(onhover.mock.calls[0][0]).toBe(rows[1])
 		handle.destroy()
 	})
 })

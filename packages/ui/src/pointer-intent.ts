@@ -13,9 +13,10 @@
 //   `onmousemove` handlers, and kit (bits-ui) items that highlight on pointermove, only ever see
 //   real moves. A move is real when the pointer's screen position changed since the last move
 //   event in that window; screen coordinates don't change when content scrolls or a frame moves.
-//   A move with no earlier position (the pointer just came into the window) is real, except in
-//   a list that opened in the last moment: that is the move Chrome fires for a still pointer
-//   that a list (or a frame just shown) appeared under.
+//   A move with no earlier position (the first the window has seen, or the first since the
+//   pointer left it) only sets where the pointer is: it may be the move Chrome fires for a still
+//   pointer that the list appeared under, whenever that comes. The next move that changes the
+//   position is real, as Raycast and Spotlight wait for the pointer to move before it selects.
 // - The list carries `data-pointer-idle` while the keyboard is in control: from when it mounts,
 //   after any key (other than a lone modifier) and after it scrolls. Hover styles are written so
 //   they don't apply inside `[data-pointer-idle]`, so a still pointer paints no :hover. A scroll
@@ -49,9 +50,6 @@ interface Tracker {
 	 * for a still pointer that a frame was just shown under). */
 	fresh: WeakSet<Event>
 }
-
-/** How long after a list opens a fresh move is taken as Chrome's, not the pointer arriving. */
-const QUIET_MS = 300
 
 const trackers = new WeakMap<Window, Tracker>()
 
@@ -95,8 +93,8 @@ export function trackPointer(win: Window): Tracker {
 /**
  * True when this pointermove/mousemove moved the pointer. False for the moves a browser fires
  * when content scrolls or changes under a still pointer. A move with no earlier position in the
- * window counts as real here; a list watched by `pointerIntent` ignores one that comes right
- * after it opened.
+ * window counts as real here (a row's own handler); a list watched by `pointerIntent` waits for
+ * the next one.
  */
 export function isRealPointerMove(event: Event): boolean {
 	const win = (event.target as Node | null)?.ownerDocument?.defaultView ?? globalThis.window
@@ -150,11 +148,9 @@ export function watchPointerIntent(
 	}
 	idle = true
 	node.setAttribute(POINTER_IDLE_ATTR, '')
-	// A list opening under a pointer this window hasn't seen yet (a frame just shown) gets a move
-	// from Chrome at the pointer's spot: right after opening, don't take it as the pointer arriving.
-	const openedAt = performance.now()
-	const moved = (event: Event) =>
-		tracker.real.has(event) || (tracker.fresh.has(event) && performance.now() - openedAt >= QUIET_MS)
+	// A list opening under a pointer this window hasn't placed yet gets a move from Chrome at the
+	// pointer's spot, sometimes well after it opens: a move with no earlier position only places it.
+	const moved = (event: Event) => tracker.real.has(event)
 
 	const onMove = (event: Event) => {
 		if (!moved(event)) {
