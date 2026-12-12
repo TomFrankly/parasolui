@@ -6,6 +6,16 @@
 			"title": "Components",
 			"pages": ["components/all", { "from": "packages/ui/COMPONENTS.md" }]
 		},
-		{ "title": "Design", "pages": ["design-system/design-rules", "design-system/parasol-check"] }
+		{
+			"title": "Design",
+			"pages": [
+				"design-system/design-rules",
+				{ "group": "Tokens", "pages": ["design-system/tokens", "design-system/tokens/color", "design-system/tokens/type", "design-system/tokens/spacing", "design-system/tokens/radius", "design-system/tokens/elevation", "design-system/tokens/motion", "design-system/tokens/shape"] },
+				"design-system/themes",
+				"design-system/flourishes",
+				"design-system/checks",
+				"design-system/parasol-check"
+			]
+		}
 	]
 }

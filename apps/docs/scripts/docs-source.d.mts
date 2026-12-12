@@ -64,3 +64,4 @@ export function partPages(nav?: Nav): Map<string, string[]>
 export function llmsTxt(options?: { dev?: boolean; site?: string; base?: string }): string
 export function agentsIndex(options?: { dev?: boolean; site?: string; base?: string }): string
 export function llmsFull(options?: { dev?: boolean }): string
+export function exampleBlocker(file: string): string | null
