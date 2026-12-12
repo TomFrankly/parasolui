@@ -73,6 +73,16 @@ Show code from the repo with `::file[path#region]`, not a pasted copy, so it can
 npm run dev -w docs
 ```
 
+## Component pages
+
+Every component has a page at `components/<name>`, built from its row in `packages/ui/COMPONENTS.md`: what it's for, the import, its catalog examples, the helpers exported beside it, the design rules it names, and API Reference, a props table for each component in the row. The name is the row's first component in kebab case (`DesktopShell` is `components/desktop-shell`). The nav lists them under Components, in COMPONENTS.md's sections.
+
+To say more on a component's page, add `docs/components/<name>.md`. Its body goes after the import, and its title and summary replace the generated ones. Give it its own `::example` to replace the examples, or its own `::props` to replace API Reference. Until its status is `ready`, it shows on the dev server only.
+
+Show a component's props anywhere with `::props[Name]`. A part of a namespace is `Dialog.Content`; when a name is several components', add its import path, as in `@parasolui/ui/calendar#Header`. The tables come from `apps/docs/src/props`, which `npm run props` writes from each component's TypeScript, so the comment on a prop is its description.
+
+::props[Badge]
+
 ## Pictures
 
 Paste or drop a picture while editing; it's saved beside the page in `docs/images/`. Click a picture to open it large, or point at it for its action bar.

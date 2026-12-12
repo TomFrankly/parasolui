@@ -4,7 +4,7 @@
 		{ "title": "Guides", "pages": ["guides/app-layout", "guides/commands-and-shortcuts", "guides/themes", "guides/writing-docs", { "group": "Example apps", "pages": ["guides/database-app", "guides/rich-text-page"] }] },
 		{
 			"title": "Components",
-			"pages": ["components/all", { "group": "Shell", "pages": ["components/desktop-shell", "components/command-palette"] }, { "group": "Data and pages", "pages": ["components/view-host", "components/page-editor"] }]
+			"pages": ["components/all", { "from": "packages/ui/COMPONENTS.md" }]
 		},
 		{ "title": "Design", "pages": ["design-system/design-rules", "design-system/parasol-check"] }
 	]

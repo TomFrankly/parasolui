@@ -584,6 +584,44 @@ body {
 	line-height: var(--parasol-leading-body);
 }
 
+/* API Reference: a component's props tables (`::props`), with its Required and Bindable marks. */
+/* The name keeps one line and a type keeps its words whole; a long default (an expression) wraps anywhere, so the description keeps its room. On a phone the table scrolls sideways in its edge. */
+.docs-props .docs-prop-name code {
+	white-space: nowrap;
+}
+.docs-props .docs-prop-type code {
+	overflow-wrap: break-word;
+}
+.docs-props .docs-prop-default {
+	min-width: calc(var(--parasol-space-12) * 2);
+	max-width: var(--container-3xs);
+}
+.docs-props .docs-prop-default code {
+	overflow-wrap: anywhere;
+}
+.docs-props td:last-child {
+	min-width: var(--container-3xs);
+}
+.docs-prop-mark {
+	display: inline-block;
+	margin-block-start: var(--parasol-space-0-5);
+	padding-inline: var(--parasol-space-1-5);
+	border: 1px solid var(--border);
+	border-radius: var(--parasol-radius-full);
+	color: var(--muted-foreground);
+	font-size: var(--parasol-type-caption);
+	white-space: nowrap;
+}
+.docs-props-kind {
+	font-weight: var(--parasol-font-weight-semibold);
+	color: var(--foreground);
+}
+.docs-props-also,
+.docs-props-none {
+	color: var(--muted-foreground);
+	font-size: var(--parasol-type-label);
+}
+
 /* Pictures: a click opens the lightbox; the action bar sits in the corner on hover. */
 .docs-picture-frame {
 	position: relative;

@@ -16,7 +16,7 @@
 import { createHash } from 'node:crypto'
 import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { basename, extname, join, relative, sep } from 'node:path'
-import { BASE, CATALOG_URL, DEMO_URL, pagesIn, HOME_URL, DOCS, GENERATED, directivesOf, exampleFile, REPO, REPO_URL, imageDir, imageSrc, llmsFull, llmsTxt, agentsIndex, searchIndex, linksOf, navIds, pageHref, readNav, readPage, resolveDirectives, resolveLink, shown, standalone } from './docs-source.mjs'
+import { BASE, CATALOG_URL, COMPONENTS_FILE, DEMO_URL, PROPS_DIR, pagesIn, HOME_URL, DOCS, GENERATED, generatedOf, directivesOf, exampleFile, REPO, REPO_URL, imageDir, imageSrc, llmsFull, llmsTxt, agentsIndex, searchIndex, linksOf, navIds, pageHref, readNav, readPage, resolveDirectives, resolveLink, shown, standalone } from './docs-source.mjs'
 
 const NAV = 'virtual:docs'
 const PAGE = 'virtual:docs-page/'
@@ -28,11 +28,11 @@ const EXTENSION_OF = Object.fromEntries(Object.entries(PICTURES).map(([ext, type
 export const hashOf = (text) => createHash('sha1').update(text).digest('hex').slice(0, 12)
 
 /** A page as `virtual:docs-page/<id>` gives it. */
-export function pageData(id, nav = readNav(), base = BASE) {
-	const page = readPage(id)
+export function pageData(id, nav = readNav(), base = BASE, dev = false) {
+	const page = readPage(id, { dev })
 	if (!page) return null
 	const fromFile = page.file ?? `docs/${id}.md`
-	const { files, examples, errors } = resolveDirectives(page.body)
+	const { files, examples, props, errors } = resolveDirectives(page.body)
 	const links = {}
 	for (const { href } of linksOf(page.body)) links[href] = resolveLink(href, fromFile, nav, base).href
 	return {
@@ -45,6 +45,7 @@ export function pageData(id, nav = readNav(), base = BASE) {
 		hash: hashOf(page.body),
 		files,
 		examples,
+		props,
 		links,
 		markdown: standalone(page),
 		errors,
@@ -112,7 +113,7 @@ export function docsPlugin() {
 	const navModule = () => {
 		const nav = readNav()
 		const pageOf = (id) => {
-			const page = readPage(id)
+			const page = readPage(id, { dev })
 			return page && shown(page, dev) ? { id, title: page.meta.title ?? id, summary: page.meta.summary ?? '', status: page.meta.status ?? 'draft', href: pageHref(id, nav, base) } : null
 		}
 		// A section's entries as the nav draws them: pages, and groups of them (empty ones left out).
@@ -130,7 +131,7 @@ export function docsPlugin() {
 		const ids = sections.flatMap((s) => s.pages.map((p) => p.id))
 		const loaders = ids.map((id) => `${JSON.stringify(id)}: () => import(${JSON.stringify(PAGE + id)})`).join(',\n')
 		// Only the examples a page embeds, so a build compiles those and not the catalog's every one.
-		const used = new Set(ids.flatMap((id) => directivesOf(readPage(id).body).filter((d) => d.name === 'example').map((d) => exampleFile(d.label))).filter(Boolean))
+		const used = new Set(ids.flatMap((id) => directivesOf(readPage(id, { dev }).body).filter((d) => d.name === 'example').map((d) => exampleFile(d.label))).filter(Boolean))
 		const examples = [...used].map((file) => `${JSON.stringify(file)}: () => import(${JSON.stringify(join(REPO, file))})`).join(',\n')
 		return `export const nav = ${JSON.stringify({ sections })}\nexport const pages = {${loaders}}\nexport const examples = {${examples}}\nexport const site = ${JSON.stringify({ base, repoUrl: REPO_URL, catalogUrl: CATALOG_URL, homeUrl: HOME_URL, demoUrl: DEMO_URL })}\n`
 	}
@@ -147,9 +148,9 @@ export function docsPlugin() {
 			if (id === `\0${NAV}`) return navModule()
 			if (!id.startsWith(`\0${PAGE}`)) return null
 			const pageId = id.slice(PAGE.length + 1)
-			const data = pageData(pageId, readNav(), base)
+			const data = pageData(pageId, readNav(), base, dev)
 			if (!data) throw new Error(`docs/nav.json lists ${pageId}, which has no file`)
-			for (const f of [...Object.values(data.files).map((f) => f.path), ...Object.values(data.examples).map((e) => e.file)]) reads.set(f, new Set([...(reads.get(f) ?? []), pageId]))
+			for (const f of [...Object.values(data.files).map((f) => f.path), ...Object.values(data.examples).map((e) => e.file), ...Object.values(data.props).map((p) => p.data)]) reads.set(f, new Set([...(reads.get(f) ?? []), pageId]))
 			if (!dev) for (const e of data.errors) this.error(`${data.file}:${data.bodyLine + e.line - 1}: ${e.message}`)
 			return `export default ${JSON.stringify(data)}`
 		},
@@ -191,11 +192,15 @@ export function docsPlugin() {
 				if (path === 'docs/nav.json') navChanged = true
 				else if (m) ids.push(m[1])
 				ids.push(...(reads.get(path) ?? []))
-				if (path === 'packages/ui/COMPONENTS.md' || (m && !GENERATED[m[1]])) ids.push(...Object.keys(GENERATED))
+				// COMPONENTS.md and the props index make the component pages and the nav; a page's `parts:` feed All components.
+				if (path === COMPONENTS_FILE || path === `${PROPS_DIR}/index.json`) {
+					ids.push(...Object.keys(GENERATED), ...readNav().sections.flatMap((s) => pagesIn(s.pages)).filter((id) => generatedOf(id)))
+					navChanged = true
+				} else if (m && !generatedOf(m[1])) ids.push(...Object.keys(GENERATED))
 				if (!ids.length && !navChanged) return
 				invalidate(ids)
 				for (const id of new Set(ids)) {
-					const page = existsSync(join(REPO, `docs/${id}.md`)) || GENERATED[id] ? pageData(id, readNav(), base) : null
+					const page = existsSync(join(REPO, `docs/${id}.md`)) || generatedOf(id) ? pageData(id, readNav(), base, true) : null
 					server.ws.send({ type: 'custom', event: 'docs:changed', data: { id, hash: page?.hash ?? null } })
 				}
 				// The nav shows titles and the examples a page embeds come with it: a change to a page's front matter or directives reloads every page.
@@ -208,11 +213,11 @@ export function docsPlugin() {
 			}
 			/** What of a page the nav module reads: its front matter and its examples. */
 			const navShape = (id) => {
-				const page = readPage(id)
+				const page = readPage(id, { dev: true })
 				return page ? page.head + directivesOf(page.body).filter((d) => d.name === 'example').map((d) => d.label).join() : null
 			}
-			const shapes = new Map(navIds().map(({ id }) => [id, GENERATED[id] ? null : navShape(id)]))
-			server.watcher.add([DOCS, join(REPO, 'packages/ui/COMPONENTS.md')])
+			const shapes = new Map(navIds().map(({ id }) => [id, generatedOf(id) ? null : navShape(id)]))
+			server.watcher.add([DOCS, join(REPO, COMPONENTS_FILE), join(REPO, PROPS_DIR)])
 			server.watcher.on('change', changed)
 			server.watcher.on('add', changed)
 			server.watcher.on('unlink', changed)
@@ -234,7 +239,7 @@ export function docsPlugin() {
 				if (rest === 'search.json') return sendText(res, JSON.stringify(searchIndex({ dev: true, base })), 'application/json')
 				const md = rest && /^(.+)\.md$/.exec(rest)
 				if (md && navIds().some((p) => p.id === md[1])) {
-					const page = readPage(md[1])
+					const page = readPage(md[1], { dev: true })
 					if (page) return sendText(res, standalone(page), 'text/markdown')
 				}
 				if (!url.pathname.startsWith(api)) return next()
@@ -245,13 +250,13 @@ export function docsPlugin() {
 				const listed = navIds(nav).some((p) => p.id === id)
 				try {
 					if (route === 'page' && req.method === 'GET') {
-						const data = listed ? pageData(id, nav, base) : null
+						const data = listed ? pageData(id, nav, base, true) : null
 						return data ? send(res, 200, data) : send(res, 404, { error: `No page ${id}` })
 					}
 					if (route === 'save' && req.method === 'POST') {
 						if (req.headers['content-type'] !== 'application/json') return send(res, 415, { error: 'Send JSON.' })
 						const { body, hash } = JSON.parse(String(await readBody(req, MAX_UPLOAD_BYTES)))
-						const page = listed && !GENERATED[id] ? readPage(id) : null
+						const page = listed && !generatedOf(id) ? readPage(id) : null
 						if (!page) return send(res, 404, { error: `No page ${id} to save` })
 						if (typeof body !== 'string') return send(res, 400, { error: 'No body' })
 						if (hash !== hashOf(page.body)) return send(res, 409, { error: 'The file changed since this page read it.', hash: hashOf(page.body), body: page.body })
@@ -260,7 +265,7 @@ export function docsPlugin() {
 					}
 					if (route === 'upload' && req.method === 'POST') {
 						const type = String(req.headers['content-type'] ?? '').split(';')[0]
-						if (!listed || GENERATED[id]) return send(res, 404, { error: `No page ${id}` })
+						if (!listed || generatedOf(id)) return send(res, 404, { error: `No page ${id}` })
 						if (!EXTENSION_OF[type]) return send(res, 415, { error: `A docs page keeps images and videos (${Object.keys(EXTENSION_OF).join(', ')}), not ${type || 'this file'}.` })
 						const bytes = await readBody(req, MAX_UPLOAD_BYTES)
 						const dir = join(REPO, imageDir(id))
