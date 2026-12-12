@@ -1,6 +1,6 @@
 <!--
   @component
-  The block menu: the grip's click, or ⌘/. Cut, copy and duplicate; Turn into, Color, a callout's Show icon and Show kind; move, insert and delete, for the
+  The block menu: the grip's click, or ⌘/. Cut, copy and duplicate; Turn into, Color, a callout's Show icon and Show kind, a quote's Quote size; move, insert and delete, for the
   grip's block or every box-selected one (a box selection stays selected after a move or a copy).
   PageEditor calls `open` from the grip's `onmenu`, and the right-click menu (EditorMenu.svelte) calls
   it at the pointer for a right-click on selected blocks or a picture.
@@ -17,13 +17,14 @@
 	import { holdBlockSelection, selectBlocks } from '../extensions/box-select'
 	import { blockColorOf, setBlockColor, type BlockColor } from '../extensions/color'
 	import { calloutIcon, calloutKindOrNone, toggleCalloutIcon, toggleCalloutKind } from '../extensions/callout'
+	import { quoteSizeOf, setQuoteSize, type QuoteSize } from '../extensions/quote'
 	import BlockColorMenu from './BlockColorMenu.svelte'
 	import { keyLabel } from './keys'
 
 	let { view }: { /** The editor, once it's made. */ view: () => EditorView | undefined } = $props()
 
 	/** The menu's blocks (their starts, in one container): the grip's block, or every box-selected one; `boxed` when they're a box selection. */
-	type BlockMenu = { blocks: number[]; boxed: boolean; anchor: HTMLElement | { x: number; y: number }; keyboard: boolean; kind: BlockKind | null; turns: boolean; up: boolean; down: boolean; callout: { icon: boolean; kind: boolean } | null }
+	type BlockMenu = { blocks: number[]; boxed: boolean; anchor: HTMLElement | { x: number; y: number }; keyboard: boolean; kind: BlockKind | null; turns: boolean; up: boolean; down: boolean; callout: { icon: boolean; kind: boolean } | null; quote: { size: QuoteSize } | null }
 	let blockMenu = $state<BlockMenu | null>(null)
 	// The kit ContextMenu opens beside the grip (drawn by ProseMirror, so it opens from code), and focus goes back to the page.
 	const blockMenuAt = $derived(blockMenu && { at: blockMenu.anchor, keyboard: blockMenu.keyboard, returnTo: null })
@@ -49,6 +50,8 @@
 			down: stepTargetAt(doc, blocks, 'down') !== null,
 			// One callout: what it shows, each turned on and off here.
 			callout: nodes.length === 1 && nodes[0].type.name === 'callout' ? { icon: !!calloutIcon(nodes[0].attrs.icon), kind: !!calloutKindOrNone(nodes[0].attrs.kind) } : null,
+			// One quote: its size, Default or Large.
+			quote: nodes.length === 1 && quoteSizeOf(nodes[0]) !== undefined ? { size: quoteSizeOf(nodes[0])! } : null,
 		}
 	}
 	function close() {
@@ -84,6 +87,11 @@
 		return doc ? blockColorOf(nodesAt(doc, m.blocks)) : null
 	}
 	const calloutMenu = (what: 'icon' | 'kind') => onBlocks((v, m) => (what === 'icon' ? toggleCalloutIcon : toggleCalloutKind)(m.blocks[0])(v.state, v.dispatch))
+	const quoteSizeMenu = (size: QuoteSize) => onBlocks((v, m) => setQuoteSize(m.blocks[0], size)(v.state, v.dispatch))
+	const QUOTE_SIZES: { value: string; size: QuoteSize; label: string }[] = [
+		{ value: 'default', size: null, label: 'Default' },
+		{ value: 'large', size: 'large', label: 'Large' },
+	]
 	const deleteMenu = () => onBlocks((v, m) => deleteBlocks(m.blocks)(v.state, v.dispatch))
 	// The turned blocks stay selected when they were (only those at the first one's depth turn).
 	const turnMenu = (kind: BlockKind) => onBlocks((v, m) => turnKeepingSelection(m.blocks, kind, m.boxed)(v.state, v.dispatch))
@@ -134,6 +142,19 @@
 			{#if m.callout}
 				<ContextMenu.CheckboxItem checked={m.callout.icon} onCheckedChange={() => calloutMenu('icon')} data-testid="callout-show-icon">Show icon</ContextMenu.CheckboxItem>
 				<ContextMenu.CheckboxItem checked={m.callout.kind} onCheckedChange={() => calloutMenu('kind')} data-testid="callout-show-kind">Show kind</ContextMenu.CheckboxItem>
+			{/if}
+			{#if m.quote}
+				<ContextMenu.Sub>
+					<ContextMenu.SubTrigger data-testid="quote-size"><ParasolIcon name="lucide:a-large-small" />Quote size</ContextMenu.SubTrigger>
+					<ContextMenu.SubContent data-testid="quote-size-menu">
+						<!-- One size from two: radio rows, so a pick closes the whole menu. -->
+						<ContextMenu.RadioGroup value={m.quote.size ?? 'default'}>
+							{#each QUOTE_SIZES as s (s.value)}
+								<ContextMenu.RadioItem value={s.value} onSelect={() => quoteSizeMenu(s.size)} data-testid="quote-size-{s.value}">{s.label}</ContextMenu.RadioItem>
+							{/each}
+						</ContextMenu.RadioGroup>
+					</ContextMenu.SubContent>
+				</ContextMenu.Sub>
 			{/if}
 			<ContextMenu.Separator />
 			<ContextMenu.Item disabled={!m.up} onSelect={() => moveMenu('up')} data-testid="block-move-up">

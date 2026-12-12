@@ -13,11 +13,12 @@
  * --text are set again here because a theme resolves them on the root, where they'd keep the dark
  * values. The categorical hues (a block's color, a highlight, the Color menu's swatches) take the
  * light rule on the sheet and on paper menus too (@parasolui/tokens hues.css, LIGHT_SCOPES), so they
- * aren't the dark theme's. Menus and popovers open outside the sheet, so they keep the app's theme, unless the sheet
- * asks for paper menus:
+ * aren't the dark theme's. Menus, popovers and bars open outside the sheet but float over it, so
+ * they take the paper as their surface, unless the sheet opts out:
  *
- *     data-parasol-paper-menus    "app" (default: menus keep the app's theme) or "paper".
- *   [data-parasol-paper-menu]     a menu opened from text on such a sheet (marked by @parasolui/ui/overlay:
+ *     data-parasol-paper-menus    "paper" (default: menus take the paper's look) or "app" (they keep
+ *                                 the app's theme).
+ *   [data-parasol-paper-menu]     a menu opened from text on the sheet (marked by @parasolui/ui/overlay:
  *                             the format bar, / menu, emoji menu, link preview, block and right-click
  *                             menus, popovers, submenus). It takes the sheet's tokens and its tone,
  *                             so it reads as the same paper in every theme.
@@ -86,6 +87,9 @@
 	--color-parasol-view-bg: var(--parasol-paper-bg);
 	--color-parasol-hover: var(--parasol-paper-wash);
 	--color-parasol-selection: #d6e3f7;
+	/* Selected blocks, rows and cells: tinted with the paper's link color, not the theme's primary,
+	   so a selection on paper reads as the text selection does (blue on white, brown on sepia). */
+	--parasol-selected-hue: var(--parasol-paper-link);
 	--color-parasol-border-1: var(--parasol-paper-edge);
 	--color-parasol-border-2: var(--parasol-paper-edge-soft);
 	--color-parasol-text-0: var(--parasol-paper-ink-strong);
@@ -134,7 +138,7 @@
    surface, its edge for the border, its wash for the highlight). On the sheet as well, for a menu
    drawn inside it. The popover ring and the glass panels are set again because the theme resolves
    them on the root, with its own edge colour. */
-:is([data-parasol-paper-sheet][data-parasol-paper-menus='paper'], [data-parasol-paper-menu]) {
+:is([data-parasol-paper-sheet]:not([data-parasol-paper-menus='app']), [data-parasol-paper-menu]) {
 	--color-parasol-menu-bg: var(--parasol-paper-bg);
 	--color-parasol-menu-raised-bg: var(--parasol-paper-bg);
 	--color-parasol-menu-panel-bg: var(--color-parasol-bg-1);

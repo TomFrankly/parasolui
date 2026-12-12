@@ -35,12 +35,13 @@ describe('markPaperMenu', () => {
 		expect(menu.hasAttribute('data-parasol-paper-tone')).toBe(false)
 	})
 
-	it('leaves menus in the app theme by default and with "app"', () => {
-		for (const menus of [null, 'app']) {
+	it('gives menus the paper by default, and leaves them in the app theme with "app"', () => {
+		for (const [menus, marked] of [[null, true], ['app', false]] as const) {
 			const { text } = sheet(menus)
 			const menu = document.body.appendChild(document.createElement('div'))
 			markPaperMenu(menu, text)
-			expect(menu.hasAttribute('data-parasol-paper-menu')).toBe(false)
+			expect(menu.hasAttribute('data-parasol-paper-menu')).toBe(marked)
+			document.body.replaceChildren()
 		}
 	})
 

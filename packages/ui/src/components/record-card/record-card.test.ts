@@ -87,7 +87,7 @@ describe('RecordCard', () => {
 	it("gives the open card the open row's calm tint, and the selected card the stronger one", () => {
 		const css = readFileSync(join(import.meta.dirname, 'record-card.svelte'), 'utf8')
 		expect(css).toMatch(/\.parasol-record-card\[data-current\] \{[^}]*background: color-mix\(in oklab, var\(--primary\) var\(--parasol-opened-mix, 5%\)/)
-		expect(css).toMatch(/\.parasol-record-card\[data-selected\] \{[^}]*background: color-mix\(in oklab, var\(--primary\) var\(--parasol-selected-mix, 9%\)/)
+		expect(css).toMatch(/\.parasol-record-card\[data-selected\] \{[^}]*background: color-mix\(in oklab, var\(--parasol-selected-hue, var\(--primary\)\) var\(--parasol-selected-mix, 9%\)/)
 		// Selected comes later, so a card both selected and open takes the selected tint.
 		expect(css.indexOf('.parasol-record-card[data-selected] {')).toBeGreaterThan(css.indexOf('.parasol-record-card[data-current] {'))
 	})

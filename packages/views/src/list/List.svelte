@@ -478,7 +478,7 @@
 		box-shadow: inset 0 0 0 2px var(--primary);
 	}
 	.dv-item.on {
-		background: color-mix(in oklab, var(--primary) var(--parasol-selected-mix, 14%), var(--background));
+		background: color-mix(in oklab, var(--parasol-selected-hue, var(--primary)) var(--parasol-selected-mix, 14%), var(--background));
 	}
 	.dv-item.opened:not(.on) {
 		background: color-mix(in oklab, var(--primary) var(--parasol-opened-mix, 6%), var(--background));
