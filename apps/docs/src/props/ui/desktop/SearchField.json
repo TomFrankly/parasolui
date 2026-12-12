@@ -14,7 +14,7 @@
 			"required": false,
 			"default": "''",
 			"bindable": true,
-			"description": ""
+			"description": "The search text. Bindable; Esc clears it."
 		},
 		{
 			"name": "placeholder",
@@ -29,7 +29,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "false",
-			"description": ""
+			"description": "Turns off the field."
 		},
 		{
 			"name": "label",

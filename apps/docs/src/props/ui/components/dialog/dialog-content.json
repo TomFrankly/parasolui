@@ -16,14 +16,14 @@
 			"kind": "prop",
 			"type": "WithoutChildrenOrChild<ComponentProps<typeof DialogPortal>>",
 			"required": false,
-			"description": ""
+			"description": "Props passed to the portal the dialog renders into."
 		},
 		{
 			"name": "children",
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": true,
-			"description": ""
+			"description": "The dialog's header, body and footer."
 		},
 		{
 			"name": "showCloseButton",
@@ -31,7 +31,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "true",
-			"description": ""
+			"description": "Shows a close button in the corner. Default: true."
 		},
 		{
 			"name": "placement",
@@ -81,42 +81,42 @@
 			"kind": "prop",
 			"type": "ParasolDialogVariant",
 			"required": false,
-			"description": ""
+			"description": "look=\"parasol\": `modal` (a title bar with a close button over a padded body) or `confirm` (title, message and a row of buttons)."
 		},
 		{
 			"name": "returnFocus",
 			"kind": "prop",
 			"type": "() => Element | null | undefined",
 			"required": false,
-			"description": ""
+			"description": "Where focus goes when the dialog closes (default: its aria-controls trigger)."
 		},
 		{
 			"name": "growCard",
 			"kind": "prop",
 			"type": "boolean",
 			"required": false,
-			"description": ""
+			"description": "With `placement=\"card\"` or `look=\"surface\"`: the card grows to fit a tall dialog. Default: true."
 		},
 		{
 			"name": "motionMs",
 			"kind": "prop",
 			"type": "number",
 			"required": false,
-			"description": ""
+			"description": "Open/close animation length (ms); 0 turns it off (an app's Disable animations setting)."
 		},
 		{
 			"name": "boxClass",
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "With `placement=\"card\"` or `look=\"surface\"`: classes added to the card box."
 		},
 		{
 			"name": "overlayClass",
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "With `placement=\"card\"` or `look=\"surface\"`: classes added to the overlay behind the dialog."
 		}
 	],
 	"extends": [

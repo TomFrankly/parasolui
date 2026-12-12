@@ -11,7 +11,10 @@
 	import { LinkValue, TagList } from '@parasolui/ui/value'
 	import type { Detail } from './details'
 
-	let { detail }: { detail: Detail } = $props()
+	let { detail }: {
+		/** The detail to draw: its key, kind and value (parts/details.ts). */
+		detail: Detail
+	} = $props()
 
 	let all = $state(false)
 </script>

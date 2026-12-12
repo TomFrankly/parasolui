@@ -25,13 +25,19 @@
 		align = 'end',
 		'data-testid': testid = 'picture-info',
 	}: {
+		/** The picture whose details it lists. */
 		picture: Picture
+		/** The element the menu opens beside (the button that opened it). */
 		anchor: HTMLElement | null
 		/** The picture's size as it loaded, when the picture doesn't say. */
 		measured?: { width: number; height: number }
+		/** Called when the menu closes (Escape, a press outside); unmount it then. */
 		onclose: () => void
+		/** Which side of the anchor the menu opens on. Default: 'bottom'. */
 		side?: 'top' | 'bottom'
+		/** Which edge of the anchor the menu lines up with. Default: 'end'. */
 		align?: 'start' | 'end'
+		/** Test id on the menu; each row gets it with `-` and the row's name after it. Default: 'picture-info'. */
 		'data-testid'?: string
 	} = $props()
 

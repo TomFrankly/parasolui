@@ -26,21 +26,21 @@
 			"required": false,
 			"default": "null",
 			"bindable": true,
-			"description": ""
+			"description": "The rendered element, for `bind:ref`. Bindable."
 		},
 		{
 			"name": "variant",
 			"kind": "prop",
 			"type": "ButtonVariant",
 			"required": false,
-			"description": ""
+			"description": "The button's style: default, outline, secondary, ghost, destructive or link."
 		},
 		{
 			"name": "size",
 			"kind": "prop",
 			"type": "ButtonSize",
 			"required": false,
-			"description": ""
+			"description": "Its height and padding: xs, sm, default or lg; icon, icon-xs, icon-sm, icon-bar or icon-lg for a square icon button."
 		},
 		{
 			"name": "look",
@@ -97,7 +97,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "false",
-			"description": ""
+			"description": "A destructive action: with `undoable` off, only ⌘↵ (Ctrl+↵) presses it. `variant=\"destructive\"` does the same."
 		},
 		{
 			"name": "undoable",
@@ -105,7 +105,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "false",
-			"description": ""
+			"description": "The destructive action can be undone, so a plain ↵ presses it."
 		},
 		{
 			"name": "modEnter",

@@ -10,7 +10,12 @@
 	import type { ViewModel } from '../view-model.svelte'
 	import { panelField, quiet } from './button-looks'
 
-	let { vm, class: cls = '' }: { vm: ViewModel; class?: string } = $props()
+	let { vm, class: cls = '' }: {
+		/** The view model the group is added to (ViewModel.addGroup). */
+		vm: ViewModel
+		/** Classes added to the button and to the name field that takes its place. */
+		class?: string
+	} = $props()
 
 	let naming = $state(false)
 	let name = $state('')

@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "DevToolsEntry[]",
 			"required": true,
-			"description": ""
+			"description": "The tools in the list: each with an id, a title, an icon and a group."
 		},
 		{
 			"name": "groups",
@@ -44,7 +44,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'Dev tools'",
-			"description": ""
+			"description": "The Dev tools' name, used in the list's and buttons' accessible names (\"Close Dev tools\"). Default: 'Dev tools'."
 		},
 		{
 			"name": "lone",

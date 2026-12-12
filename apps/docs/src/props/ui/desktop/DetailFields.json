@@ -12,21 +12,21 @@
 			"kind": "prop",
 			"type": "T[]",
 			"required": true,
-			"description": ""
+			"description": "The label / value pairs, in order."
 		},
 		{
 			"name": "value",
 			"kind": "snippet",
 			"type": "Snippet<[T]>",
 			"required": false,
-			"description": ""
+			"description": "Draws a field's value (a badge, a link) in place of its text."
 		},
 		{
 			"name": "title",
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "A heading above the list (\"Address\")."
 		},
 		{
 			"name": "editing",

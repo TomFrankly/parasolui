@@ -51,7 +51,7 @@
 			"required": false,
 			"default": "false",
 			"bindable": true,
-			"description": ""
+			"description": "The palette is showing. Bindable: the app's ⌘K action sets it."
 		},
 		{
 			"name": "at",
@@ -76,7 +76,7 @@
 			"kind": "prop",
 			"type": "ActionRegistry",
 			"required": true,
-			"description": ""
+			"description": "The app's ActionRegistry: every action that can run now is listed, with its shortcut."
 		},
 		{
 			"name": "items",
@@ -108,7 +108,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'Command palette'",
-			"description": ""
+			"description": "The palette's accessible name. Default: 'Command palette'."
 		},
 		{
 			"name": "remember",

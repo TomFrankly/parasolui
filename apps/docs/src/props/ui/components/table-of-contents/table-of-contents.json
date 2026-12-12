@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "TocHeading[]",
 			"required": true,
-			"description": ""
+			"description": "The page's headings, in order: each an id, its text and its depth."
 		},
 		{
 			"name": "current",
@@ -34,7 +34,7 @@
 			"kind": "event",
 			"type": "(index: number) => void",
 			"required": true,
-			"description": ""
+			"description": "Called with the clicked heading's index in `headings`."
 		},
 		{
 			"name": "label",
@@ -42,7 +42,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'Table of contents'",
-			"description": ""
+			"description": "The rail's accessible name. Default: 'Table of contents'."
 		},
 		{
 			"name": "class",
@@ -50,7 +50,7 @@
 			"type": "string",
 			"required": false,
 			"default": "''",
-			"description": ""
+			"description": "Classes added to the rail."
 		},
 		{
 			"name": "data-testid",
@@ -58,7 +58,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'table-of-contents'",
-			"description": ""
+			"description": "Test id on the rail. Default: 'table-of-contents'."
 		},
 		{
 			"name": "ref",

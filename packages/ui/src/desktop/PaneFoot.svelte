@@ -18,7 +18,9 @@
 	}: {
 		/** Names the bar for a screen reader ("Status bar", "Navigator"). */
 		label?: string
+		/** Classes added to the bar. */
 		class?: string
+		/** The bar's controls (`size="sm"` buttons fit) or status text, in a row. */
 		children: Snippet
 	} = $props()
 </script>

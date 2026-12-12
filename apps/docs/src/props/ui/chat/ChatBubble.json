@@ -13,7 +13,7 @@
 			"type": "'end' | 'start'",
 			"required": false,
 			"default": "'end'",
-			"description": ""
+			"description": "`end` for your own message; `start` puts it on the other side, for the other person. Default: 'end'."
 		},
 		{
 			"name": "class",
@@ -21,14 +21,14 @@
 			"type": "string",
 			"required": false,
 			"default": "''",
-			"description": ""
+			"description": "Classes added to the bubble."
 		},
 		{
 			"name": "children",
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": false,
-			"description": ""
+			"description": "The message's text, shown as typed with its line breaks. Left out, no bubble (a message of only files)."
 		},
 		{
 			"name": "attachments",

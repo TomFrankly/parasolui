@@ -26,9 +26,11 @@
 		open = $bindable(false),
 		testid,
 	}: {
+		/** The search text. Bindable; Esc clears it. */
 		value?: string
 		/** What it searches: "Find a state", never a bare "Search" (rule 43). */
 		placeholder: string
+		/** Turns off the field. */
 		disabled?: boolean
 		/** The input's accessible name (default: the placeholder). */
 		label?: string

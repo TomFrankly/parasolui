@@ -26,7 +26,9 @@
 		class: className = '',
 		...rest
 	}: {
+		/** The shortcut: a combo ('⌥R', 'Alt+R', '⌘↵', 'esc') or its keys already split. Drawn as one key cap per key. */
 		keys?: string | readonly string[] | null
+		/** A chord shortcut's key ('m'), shown as the full chord: ⌃ ⇧ M on a Mac, Alt Shift M elsewhere. Wins over `keys`. */
 		chord?: string | null
 	} & HTMLAttributes<HTMLSpanElement> = $props()
 

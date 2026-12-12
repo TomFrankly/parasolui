@@ -13,21 +13,21 @@
 			"type": "StatusTone",
 			"required": false,
 			"default": "'neutral'",
-			"description": ""
+			"description": "The status: 'ok', 'warn', 'error', 'info' or 'neutral', each with its own color and dot shape. Default: 'neutral'."
 		},
 		{
 			"name": "label",
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "The word shown."
 		},
 		{
 			"name": "children",
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": false,
-			"description": ""
+			"description": "Content shown in place of `label`."
 		},
 		{
 			"name": "dot",
@@ -35,7 +35,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "true",
-			"description": ""
+			"description": "Shows the tone's dot before the word. Default: true."
 		}
 	],
 	"extends": []

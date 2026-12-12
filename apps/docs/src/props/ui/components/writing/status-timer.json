@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "WritingTimer",
 			"required": true,
-			"description": ""
+			"description": "The writing timer (createWritingTimer) it shows and controls."
 		},
 		{
 			"name": "class",
@@ -20,7 +20,7 @@
 			"type": "string",
 			"required": false,
 			"default": "''",
-			"description": ""
+			"description": "Classes added to the timer's element."
 		},
 		{
 			"name": "data-testid",
@@ -28,7 +28,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'status-timer'",
-			"description": ""
+			"description": "Test id on the timer's element; its parts get it with a suffix (`-start`, `-dial`). Default: 'status-timer'."
 		}
 	],
 	"extends": []

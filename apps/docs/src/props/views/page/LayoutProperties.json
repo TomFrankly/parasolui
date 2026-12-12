@@ -33,7 +33,7 @@
 			"kind": "event",
 			"type": "(layout: PageLayout) => void",
 			"required": true,
-			"description": ""
+			"description": "Gets the new draft after each change."
 		},
 		{
 			"name": "fields",
@@ -55,7 +55,7 @@
 			"type": "'all' | 'top' | 'list'",
 			"required": false,
 			"default": "'all'",
-			"description": ""
+			"description": "Which part to draw: `top` (the groups, sections and the placement switch), `list` (the Properties list alone) or `all`. Default: 'all'."
 		}
 	],
 	"extends": []

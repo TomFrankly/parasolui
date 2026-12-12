@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "ViewModel",
 			"required": true,
-			"description": ""
+			"description": "The view model the group is added to (ViewModel.addGroup)."
 		},
 		{
 			"name": "class",
@@ -20,7 +20,7 @@
 			"type": "string",
 			"required": false,
 			"default": "''",
-			"description": ""
+			"description": "Classes added to the button and to the name field that takes its place."
 		}
 	],
 	"extends": []

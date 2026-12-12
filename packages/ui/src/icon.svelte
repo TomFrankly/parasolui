@@ -97,16 +97,22 @@
 		label,
 		...rest
 	}: {
+		/** The icon's Iconify name, `prefix:name` ("lucide:folder"). */
 		name: IconName | (string & {})
+		/** Classes added to the <svg>. */
 		class?: string
 		/**
 		 * What the icon stands for, when nothing beside it says so: a screen reader reads it as an
 		 * image with this name (role="img", aria-label). Without it the icon is hidden from them.
 		 */
 		label?: string
+		/** The icon's width (px, or a CSS length as a string); the height follows its shape unless set. Default: the icon's own. */
 		width?: string | number
+		/** The icon's height (px, or a CSS length as a string); the width follows its shape unless set. Default: the icon's own. */
 		height?: string | number
+		/** The icon's color, added to its style. */
 		color?: string
+		/** Inline styles for the <svg>. */
 		style?: string
 		/** Passed to the <svg>, e.g. data-icon="inline-start" for Button padding. */
 		[attr: `data-${string}` | `aria-${string}`]: string | undefined

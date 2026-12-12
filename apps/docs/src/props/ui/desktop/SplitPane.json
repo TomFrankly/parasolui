@@ -14,7 +14,7 @@
 			"required": false,
 			"default": "340",
 			"bindable": true,
-			"description": ""
+			"description": "The sized pane's width (px). Bindable. Default: 340."
 		},
 		{
 			"name": "defaultSize",
@@ -30,7 +30,7 @@
 			"type": "number",
 			"required": false,
 			"default": "240",
-			"description": ""
+			"description": "The narrowest the sized pane gets (px). Default: 240."
 		},
 		{
 			"name": "max",
@@ -38,7 +38,7 @@
 			"type": "number",
 			"required": false,
 			"default": "640",
-			"description": ""
+			"description": "The widest the sized pane gets (px). Default: 640."
 		},
 		{
 			"name": "endMin",
@@ -101,7 +101,7 @@
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": true,
-			"description": ""
+			"description": "The start pane."
 		},
 		{
 			"name": "end",

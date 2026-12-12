@@ -16,7 +16,7 @@
 			"kind": "prop",
 			"type": "ActionRegistry",
 			"required": true,
-			"description": ""
+			"description": "The app's action registry the rows come from and run through."
 		},
 		{
 			"name": "ids",

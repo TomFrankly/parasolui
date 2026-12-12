@@ -32,6 +32,7 @@
 		shortcut?: string
 		/** Leaves Focus mode; without it, writingModes.focus is turned off. */
 		onclick?: () => void
+		/** Test id on the button. Default: 'focus-exit'. */
 		'data-testid'?: string
 	} = $props()
 

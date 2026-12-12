@@ -17,7 +17,7 @@
 			"type": "TabsListVariant",
 			"required": false,
 			"default": "\"default\"",
-			"description": ""
+			"description": "'default' marks the chosen tab with its own fill; 'line' with an underline. Default: 'default'."
 		},
 		{
 			"name": "look",

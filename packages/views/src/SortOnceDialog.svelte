@@ -20,6 +20,7 @@
 		vm,
 		container = null,
 	}: {
+		/** The view's model: the rows it asks to sort (`vm.sortAsk`) and their properties. */
 		vm: ViewModel
 		/** Draws the dialog inside this element instead of over the window (ViewHost's `container`). */
 		container?: HTMLElement | null

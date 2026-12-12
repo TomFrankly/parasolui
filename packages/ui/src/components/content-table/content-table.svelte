@@ -24,7 +24,9 @@
 	}: {
 		/** Show the Copy as Markdown tab. */
 		copy?: boolean
+		/** Classes added to the table's edge (the wrapper). */
 		class?: string
+		/** The plain `<table>` to style. */
 		children: Snippet
 	} = $props()
 

@@ -20,12 +20,19 @@
 		height = 240,
 		label,
 	}: {
+		/** The series: each a `name`, its `points` (`x`, `y`, and optional `label` and dot `size`) and an optional `color`. */
 		series: { name: string; points: ChartPoint[]; color?: string }[]
+		/** The x measure's name, under the x axis and in tooltips. Default: 'x'. */
 		xLabel?: string
+		/** The y measure's name, in tooltips and the table. Default: 'y'. */
 		yLabel?: string
+		/** How x values read: 'number', 'compact', 'currency', 'percent', 'duration' or your own function. Default: 'number'. */
 		xFormat?: ChartFormat
+		/** How y values read: 'number', 'compact', 'currency', 'percent', 'duration' or your own function. Default: 'number'. */
 		yFormat?: ChartFormat
+		/** The chart's height in px. Default: 240. */
 		height?: number
+		/** What the chart shows, for screen readers (default: a summary of its values). */
 		label?: string
 	} = $props()
 

@@ -12,14 +12,14 @@
 			"kind": "prop",
 			"type": "string",
 			"required": true,
-			"description": ""
+			"description": "The card's title, top left."
 		},
 		{
 			"name": "description",
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "The sub line under the title (a date range); while a mark is focused it shows that mark's name instead."
 		},
 		{
 			"name": "control",
@@ -41,7 +41,7 @@
 			"type": "ChartFormat",
 			"required": false,
 			"default": "'number'",
-			"description": ""
+			"description": "How the headline `value` reads: 'number', 'compact', 'currency', 'percent', 'duration' or your own function. Default: 'number'."
 		},
 		{
 			"name": "delta",
@@ -56,7 +56,7 @@
 			"type": "'up' | 'down'",
 			"required": false,
 			"default": "'up'",
-			"description": ""
+			"description": "Which way `delta` is good: `down` for a measure where less is better (errors, churn), so a fall shows green. Default: 'up'."
 		},
 		{
 			"name": "legend",
@@ -78,14 +78,14 @@
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": true,
-			"description": ""
+			"description": "The chart, drawn under the number and legend."
 		},
 		{
 			"name": "class",
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "Classes added to the card."
 		}
 	],
 	"extends": []

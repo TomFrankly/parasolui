@@ -19,6 +19,7 @@
 	}: {
 		/** A Date, ms since 1970, an ISO timestamp, or a whole day `YYYY-MM-DD`. */
 		value: RelativeInput
+		/** Classes added to the `<time>` element. */
 		class?: ClassValue
 	} = $props()
 

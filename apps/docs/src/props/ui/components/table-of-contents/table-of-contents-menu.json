@@ -14,7 +14,7 @@
 			"required": false,
 			"default": "false",
 			"bindable": true,
-			"description": ""
+			"description": "The submenu is open. Bindable."
 		}
 	],
 	"extends": []

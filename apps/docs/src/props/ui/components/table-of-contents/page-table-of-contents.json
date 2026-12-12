@@ -28,7 +28,7 @@
 			"type": "'left' | 'right'",
 			"required": false,
 			"default": "'left'",
-			"description": ""
+			"description": "The edge of the positioned box it sits on; it opens toward the other. Default: 'left'."
 		},
 		{
 			"name": "selector",
@@ -66,14 +66,14 @@
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "The rail's accessible name. Default: 'Table of contents'."
 		},
 		{
 			"name": "onjump",
 			"kind": "event",
 			"type": "(heading: HTMLElement) => void",
 			"required": false,
-			"description": ""
+			"description": "Called with the heading after a click scrolled to it and focused it."
 		}
 	],
 	"extends": []

@@ -132,6 +132,7 @@
 		onchange?: (change: { value: string | null; end: string | null }) => void
 		/** The person is done; the owner closes the panel. */
 		onclose?: (reason: DatePanelClose) => void
+		/** Classes added to the panel. */
 		class?: string
 	} = $props()
 

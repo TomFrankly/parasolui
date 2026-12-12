@@ -13,7 +13,10 @@
 	import ParasolIcon from '../icon.svelte'
 	import { jobsSummary, type JobList } from './jobs.svelte'
 
-	let { jobs }: { jobs: JobList } = $props()
+	let { jobs }: {
+		/** The app's background jobs (createJobs()). */
+		jobs: JobList
+	} = $props()
 
 	let open = $state(false)
 	const summary = $derived(jobsSummary(jobs.list))

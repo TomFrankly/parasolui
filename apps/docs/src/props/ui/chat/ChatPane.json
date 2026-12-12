@@ -13,7 +13,7 @@
 			"type": "'question' | 'end'",
 			"required": false,
 			"default": "'question'",
-			"description": ""
+			"description": "How the log scrolls: `question` brings the newest turn to the top when asked (an LLM chat); `end` stays at the newest message while you're at the end (people chatting). Default: 'question'."
 		},
 		{
 			"name": "asked",
@@ -37,7 +37,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'Jump to the end'",
-			"description": ""
+			"description": "The jump button's accessible name and tooltip. Default: 'Jump to the end'."
 		},
 		{
 			"name": "label",
@@ -77,28 +77,28 @@
 			"type": "string",
 			"required": false,
 			"default": "''",
-			"description": ""
+			"description": "Classes added to the pane."
 		},
 		{
 			"name": "children",
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": false,
-			"description": ""
+			"description": "The turns (ChatTurn, or any element with `data-chat-turn`)."
 		},
 		{
 			"name": "empty",
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": false,
-			"description": ""
+			"description": "Drawn in place of the turns while `isEmpty` (an EmptyState, ChatStarters)."
 		},
 		{
 			"name": "composer",
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": false,
-			"description": ""
+			"description": "The composer (ChatComposer), floating over the foot of the log."
 		}
 	],
 	"extends": []

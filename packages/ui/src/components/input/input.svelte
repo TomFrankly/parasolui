@@ -6,7 +6,20 @@
 
 	type Props = WithElementRef<
 		Omit<HTMLInputAttributes, "type"> &
-			({ type: "file"; files?: FileList } | { type?: InputType; files?: undefined })
+			(
+				| {
+						/** The input's type, as on `<input>` ("text", "email", "file"…). Default: text. */
+						type: "file";
+						/** The chosen files, when `type` is "file". Bindable. */
+						files?: FileList;
+				  }
+				| {
+						/** The input's type, as on `<input>` ("text", "email", "file"…). Default: text. */
+						type?: InputType;
+						/** The chosen files, when `type` is "file". Bindable. */
+						files?: undefined;
+				  }
+			)
 	> & {
 		/** Parasol UI: "parasol" drops the kit's classes and uses `class` as given (TextInput). */
 		look?: "kit" | "parasol";

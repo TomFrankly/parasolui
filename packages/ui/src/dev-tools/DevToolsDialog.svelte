@@ -18,7 +18,12 @@
 		current = $bindable(null),
 		title = 'Dev tools',
 		...rest
-	}: Omit<ShellProps, 'onclose' | 'escBack' | 'lone' | 'current'> & { open?: boolean; current?: string | null } = $props()
+	}: Omit<ShellProps, 'onclose' | 'escBack' | 'lone' | 'current'> & {
+		/** The dialog is showing. Bindable. */
+		open?: boolean
+		/** The open tool's id (null: the first, or the list when narrow). Bindable. */
+		current?: string | null
+	} = $props()
 
 	let escBack = $state(false)
 </script>

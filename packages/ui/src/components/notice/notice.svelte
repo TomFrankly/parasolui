@@ -24,12 +24,15 @@
 		children,
 		action,
 	}: {
+		/** The notice's color: `neutral`, `info`, `warn` or `error`. Default: 'neutral'. */
 		tone?: 'neutral' | 'info' | 'warn' | 'error'
 		/** `box`: a rounded box set in from the pane's sides. `bar`: a strip across the pane's full width, with a rule under it (a warning over a thread, as Gmail's). */
 		variant?: 'box' | 'bar'
 		/** A bar's room before its icon (a CSS length), so its text can line up with the pane's content. The page pad unless given. */
 		inset?: string
+		/** An icon before the words. */
 		icon?: IconName
+		/** The words: what is true and what still works. */
 		children: Snippet
 		/** A kit Button at size xs (Retry). */
 		action?: Snippet

@@ -37,12 +37,13 @@
 		log?: boolean;
 		/** Parasol UI: a name for each thumb of a range ("Lowest price", "Highest price"), in place of the slider's name. */
 		thumbLabels?: string[];
-		// Parasol UI: classes for the track, the filled range and the thumb, merged last (wrappers
-		// like the playhead restyle them).
+		/** Classes for the track, merged last (wrappers like the playhead restyle it). */
 		trackClass?: string;
+		/** Classes for the filled range, merged last. */
 		rangeClass?: string;
+		/** Classes for the thumb, merged last. */
 		thumbClass?: string;
-		// Parasol UI: replaces the track and range (a scrubber drawn in chapters). The thumb stays.
+		/** Replaces the track and range (a scrubber drawn in chapters). The thumb stays. */
 		track?: Snippet;
 	} = $props();
 

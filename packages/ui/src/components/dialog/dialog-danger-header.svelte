@@ -9,7 +9,12 @@
 	import Title from './dialog-title.svelte'
 	import Description from './dialog-description.svelte'
 
-	let { title, description }: { title?: string; description?: string } = $props()
+	let { title, description }: {
+		/** The heading beside the warning icon. */
+		title?: string
+		/** A line under the heading. */
+		description?: string
+	} = $props()
 </script>
 
 <Header class="parasol-danger-header">

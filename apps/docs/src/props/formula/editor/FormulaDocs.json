@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "FormulaListRow",
 			"required": true,
-			"description": ""
+			"description": "The reference list's row whose docs show: a function, a property or a variable."
 		},
 		{
 			"name": "sheet",
@@ -43,7 +43,7 @@
 			"type": "() => void",
 			"required": false,
 			"default": "() => {}",
-			"description": ""
+			"description": "Called by the popover's Close button."
 		}
 	],
 	"extends": []

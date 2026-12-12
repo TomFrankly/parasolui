@@ -9,8 +9,10 @@
 	import { Switch } from '@parasolui/ui/switch';
 	import { markup, markupConfig, saveMarkup, sendSettings } from './state.svelte';
 
-	/** Keep the project menu inside this panel (Markup's own UI is mounted apart from the app's portals). */
-	let { inline = false }: { inline?: boolean } = $props();
+	let { inline = false }: {
+		/** Keeps the project menu inside this panel (Markup's own UI is mounted apart from the app's portals). */
+		inline?: boolean;
+	} = $props();
 
 	const values = $derived.by(() => {
 		void markup.version;

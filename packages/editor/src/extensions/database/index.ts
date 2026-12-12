@@ -33,7 +33,16 @@ export const DATABASE_TAB = 'database_tab';
 /** What a new block asks for before it has a database: a layout for a new view, or `link` (pick views of an existing one). */
 export type DatabasePending = '' | 'table' | 'board' | 'list' | 'gallery' | 'calendar' | 'link';
 
-export type DatabaseAttrs = { database: string; title: string; default: string; pending: DatabasePending };
+export type DatabaseAttrs = {
+	/** The database's id; '' while the block still asks which. */
+	database: string;
+	/** The database's name when the block last saw it (for the Markdown mirror and search). */
+	title: string;
+	/** The tab a reader sees first: its view's id. */
+	default: string;
+	/** What a new block asks for before it has a database: a layout for a new view, or `link`; '' once it has one. */
+	pending: DatabasePending;
+};
 export type DatabaseTab = { view: string; name: string };
 
 const blockSpec: NodeSpec = {

@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "KpiItem[]",
 			"required": true,
-			"description": ""
+			"description": "The tiles, in order: each a `label`, a `value`, and optionally its `format`, `delta`, sparkline `values` and `href`."
 		},
 		{
 			"name": "onselect",

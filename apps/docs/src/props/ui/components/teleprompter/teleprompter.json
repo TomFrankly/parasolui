@@ -18,7 +18,7 @@
 			"required": false,
 			"default": "false",
 			"bindable": true,
-			"description": ""
+			"description": "Shows the teleprompter over the whole window. Bindable; Esc sets it to false."
 		},
 		{
 			"name": "content",
@@ -41,14 +41,14 @@
 			"required": false,
 			"default": "{ ...TELEPROMPTER_DEFAULTS }",
 			"bindable": true,
-			"description": ""
+			"description": "Speed, text size, width, mode and the rest. Bindable; starts from TELEPROMPTER_DEFAULTS."
 		},
 		{
 			"name": "onclose",
 			"kind": "event",
 			"type": "() => void",
 			"required": false,
-			"description": ""
+			"description": "Called when it closes (Esc or the close button)."
 		}
 	],
 	"extends": []

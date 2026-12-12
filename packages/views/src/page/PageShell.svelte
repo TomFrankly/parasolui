@@ -162,13 +162,19 @@
 		iconSources?: IconSource[]
 		/** A file from the picker's Upload: the host stores it and calls `onicon`. */
 		oniconupload?: (file: File) => void
+		/** The page's title, typed in place. Bindable. */
 		title?: string
+		/** The title's text area. Bindable, to focus it or read its caret. */
 		titleEl?: HTMLTextAreaElement
+		/** The title can't be typed into. */
 		titleReadonly?: boolean
 		/** A small tag before the title, such as "H2" when the title is a shown section's heading. */
 		titleBadge?: string
+		/** Called on each edit to the title. */
 		ontitleinput?: (e: Event & { currentTarget: HTMLTextAreaElement }) => void
+		/** Called when the title loses focus. */
 		ontitleblur?: () => void
+		/** Keys pressed in the title, before its own (Enter, Down and Tab into the page): preventDefault keeps a key. */
 		ontitlekeydown?: (e: KeyboardEvent) => void
 		/** Keys on the page as a whole (Esc to close, say). */
 		onkeydown?: (e: KeyboardEvent) => void
@@ -195,11 +201,13 @@
 		barHidden?: boolean
 		/** The page's text (width, size, font, spacing, weight): a page's own (pageText.text(id)). Default the app's, writingSetting.text. */
 		text?: TextOptions
+		/** The page's accessible name. Default: 'Page'. */
 		label?: string
 		/** Take focus once drawn when nothing else has it (default). False leaves focus where it is: a page embedded in a larger page. */
 		focusOnMount?: boolean
 		/** What the page is (a row's id): an app's commands find it by this (`sendPageCommand`). */
 		page?: string
+		/** The page element's data-testid. Default: 'item-page'. */
 		'data-testid'?: string
 	} = $props()
 

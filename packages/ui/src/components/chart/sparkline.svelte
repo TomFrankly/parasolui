@@ -16,10 +16,13 @@
 		fill = true,
 		label,
 	}: {
+		/** The values, oldest first; the last one gets a dot. */
 		values: number[]
 		/** Defaults to the first series colour. */
 		color?: string
+		/** The line's height in px; it fills the width. Default: 32. */
 		height?: number
+		/** Draws a soft gradient under the line. Default: true. */
 		fill?: boolean
 		/** Describe the trend for screen readers; without it the line is hidden from them. */
 		label?: string

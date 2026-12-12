@@ -34,7 +34,7 @@
 			"required": false,
 			"default": "null",
 			"bindable": true,
-			"description": ""
+			"description": "The rendered element, for `bind:ref`. Bindable."
 		},
 		{
 			"name": "inset",
@@ -42,7 +42,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "false",
-			"description": ""
+			"description": "A bordered well, like the Textarea, that scrolls inside itself (a log, error details)."
 		}
 	],
 	"extends": [

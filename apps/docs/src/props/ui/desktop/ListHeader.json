@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "string",
 			"required": true,
-			"description": ""
+			"description": "The list's name: the view, the folder (\"Inbox\")."
 		},
 		{
 			"name": "count",
@@ -33,7 +33,7 @@
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": false,
-			"description": ""
+			"description": "Small buttons at the header's end, after the count."
 		},
 		{
 			"name": "onmenu",

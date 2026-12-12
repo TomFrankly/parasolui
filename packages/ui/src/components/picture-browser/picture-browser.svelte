@@ -57,9 +57,11 @@
 		class: className,
 		...rest
 	}: {
+		/** The pictures, in groups under small headings. */
 		groups: PictureGroup[]
 		/** The chosen item's id. */
 		selected?: string | null
+		/** Called with the picked item's id and the item. */
 		onSelect: (id: string, item: PictureItem) => void
 		/** The accessible name of the grid ("Paper Background"). */
 		label: string
@@ -67,6 +69,7 @@
 		inMenu?: boolean
 		/** Focus the chosen tile (else the first) when it mounts. */
 		autofocus?: boolean
+		/** Classes added to the grid's outer box. */
 		class?: string
 		[key: `data-${string}`]: unknown
 	} = $props()

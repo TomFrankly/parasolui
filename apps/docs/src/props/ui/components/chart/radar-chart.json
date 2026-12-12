@@ -12,14 +12,14 @@
 			"kind": "prop",
 			"type": "string[]",
 			"required": true,
-			"description": ""
+			"description": "The measures, one per spoke, clockwise from the top."
 		},
 		{
 			"name": "series",
 			"kind": "prop",
 			"type": "ChartSeries[]",
 			"required": true,
-			"description": ""
+			"description": "The shapes: each a `name`, one value per axis and an optional `color`."
 		},
 		{
 			"name": "max",
@@ -34,7 +34,7 @@
 			"type": "ChartFormat",
 			"required": false,
 			"default": "'number'",
-			"description": ""
+			"description": "How values read: 'number', 'compact' (1.2K), 'currency', 'percent', 'duration' (seconds as 3m 12s) or your own function. Default: 'number'."
 		},
 		{
 			"name": "size",
@@ -49,7 +49,7 @@
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "What the chart shows, for screen readers (default: a summary of its values)."
 		}
 	],
 	"extends": []

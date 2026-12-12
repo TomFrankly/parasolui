@@ -16,7 +16,7 @@
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "Classes for the thumb, merged last (wrappers recolor it)."
 		}
 	],
 	"extends": [

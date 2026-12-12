@@ -17,7 +17,7 @@
 			"type": "TreeSection[]",
 			"required": true,
 			"bindable": true,
-			"description": ""
+			"description": "The sections and their items. Bindable: each change is applied to it at once."
 		},
 		{
 			"name": "label",
@@ -84,7 +84,7 @@
 			"type": "string",
 			"required": false,
 			"default": "''",
-			"description": ""
+			"description": "Classes added to the tree's outer box."
 		},
 		{
 			"name": "data-testid",
@@ -92,7 +92,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'tree'",
-			"description": ""
+			"description": "Test id on the tree element. Default: 'tree'."
 		}
 	],
 	"extends": []
