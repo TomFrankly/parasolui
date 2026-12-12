@@ -20,6 +20,7 @@
 	import type { EditorView } from 'prosemirror-view'
 	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
+	import { rovingToolbar } from '@parasolui/ui/toolbar'
 	import type { BlockKind } from '../extensions/block-commands'
 	import { floating, fixedAt } from './floating'
 	import { caretKind, hasCommand, markActive, pressKey, runCommand, toggleMark, TOOLBAR_MARKS, turnInto, turnKinds, typeTrigger } from './keyboard-toolbar'
@@ -118,6 +119,7 @@
 	tabindex="-1"
 	onmousedown={(e) => e.preventDefault()}
 	{@attach (node) => on(node, 'click', again)}
+	{@attach rovingToolbar()}
 	data-keyboard-toolbar
 	data-testid="keyboard-toolbar"
 >
@@ -148,8 +150,8 @@
 				<Button variant="ghost" size="icon-lg" class={tool} aria-label="Mention" onclick={() => typeTrigger(view, '@')} data-testid="kb-mention"><ParasolIcon name="lucide:at-sign" /></Button>
 			{/if}
 			<span class="mx-0.5 h-6 w-px shrink-0 bg-border" aria-hidden="true"></span>
-			<Button variant="ghost" size="icon-lg" class={tool} aria-label="Indent" onclick={() => pressKey(view, 'Tab')} data-testid="kb-indent"><ParasolIcon name="lucide:indent-increase" /></Button>
-			<Button variant="ghost" size="icon-lg" class={tool} aria-label="Outdent" onclick={() => pressKey(view, 'Tab', true)} data-testid="kb-outdent"><ParasolIcon name="lucide:indent-decrease" /></Button>
+			<Button variant="ghost" size="icon-lg" class={tool} aria-label="Indent" onclick={() => pressKey(view, 'Tab')} data-testid="kb-indent"><ParasolIcon name="lucide:list-indent-increase" /></Button>
+			<Button variant="ghost" size="icon-lg" class={tool} aria-label="Outdent" onclick={() => pressKey(view, 'Tab', true)} data-testid="kb-outdent"><ParasolIcon name="lucide:list-indent-decrease" /></Button>
 			{#if hasCommand(pm, 'blocks.up')}
 				<Button variant="ghost" size="icon-lg" class={tool} aria-label="Move up" onclick={() => runCommand(view, 'blocks.up')} data-testid="kb-up"><ParasolIcon name="lucide:arrow-up" /></Button>
 				<Button variant="ghost" size="icon-lg" class={tool} aria-label="Move down" onclick={() => runCommand(view, 'blocks.down')} data-testid="kb-down"><ParasolIcon name="lucide:arrow-down" /></Button>
