@@ -15,6 +15,10 @@
   from anywhere in the window (`['Mod+\\']`, Notion's); none by default, so it never takes a key
   the app already uses.
 
+  In a DesktopShell's narrow stack (its `stack`) it is the home screen: full width, always open,
+  with no collapse button and no edge; the shell's `onsearch` adds a search field under the header
+  (Notion's, Apple Mail's), and the page a row opens covers it.
+
   Open, its end edge resizes it (`resizable`, on by default): drag it, or focus it and use ← →
   (Shift: 48px), Home / End; a double-click resets to 13rem. `id` remembers the width across
   visits (not in an `embedded` DesktopShell). Inside a DockPane or SplitPane the pane sets the width, so the sidebar has no edge of its own.
@@ -41,7 +45,7 @@
 	import { escClosedLayer, watchEscLayers } from '../esc-layer'
 	import { edgeFadeOptions, listFade, type EdgeFade } from '../list-fade'
 	import { searchScrollsToTop } from '../search-scroll'
-	import { tick } from 'svelte'
+	import { tick, untrack } from 'svelte'
 	import { setSidebarMode, type SidebarButton, type SidebarCollapse, type SidebarMode } from './sidebar'
 	import { sidebarLink } from './sidebar-link.svelte'
 	import { EASE_IN, EASE_OUT, motionEnabled, placesOf, playFlip, resolveEasing, tokenMs, type Place } from '../motion/flip'
@@ -52,6 +56,7 @@
 	import { isMacOs } from '../shortcut-keys'
 	import { shellRemembers } from './shell-remember'
 	import { fixedFrameOf, toFixedFrame } from '../fixedFrame'
+	import ShortcutKeys from '../ShortcutKeys.svelte'
 
 	let {
 		mode = $bindable('open'),
@@ -171,8 +176,19 @@
 		width = next
 	}
 
-	setSidebarMode(() => mode)
-	const rail = $derived(mode === 'rail')
+	// Home in the shell's narrow stack: open whatever `mode` says, the whole width.
+	const link0 = sidebarLink()
+	const home = $derived(!!link0?.stack)
+	$effect(() => {
+		if (!link0) return
+		untrack(() => link0.sidebars++)
+		return () => untrack(() => link0.sidebars--)
+	})
+	$effect.pre(() => {
+		if (link0) link0.home = title ?? ''
+	})
+	setSidebarMode(() => (home ? 'open' : mode))
+	const rail = $derived(mode === 'rail' && !home)
 	const toHide = $derived(collapse === 'hidden')
 	// Rail: Collapse and Expand. Hidden: Hide and Show, as macOS says it.
 	const toggleLabel = $derived(mode === 'open' ? (toHide ? 'Hide sidebar' : 'Collapse sidebar') : mode === 'hidden' ? 'Show sidebar' : 'Expand sidebar')
@@ -332,7 +348,9 @@
 <nav
 	class="parasol-sidebar"
 	bind:this={nav}
-	data-mode={mode}
+	data-mode={home ? 'open' : mode}
+	data-home={home || undefined}
+	inert={(home && link0?.pushed) || undefined}
 	data-peek={peeking || undefined}
 	data-dragging={dragging || undefined}
 	aria-label={label}
@@ -354,7 +372,7 @@
 				</button>
 			{/each}
 		{/if}
-		{#if collapsible}
+		{#if collapsible && !home}
 			<button
 				type="button"
 				class="parasol-sidebar-toggle"
@@ -368,7 +386,16 @@
 			</button>
 		{/if}
 	</div>
-	{#if toolbar && !rail}
+	{#if home && link0?.search}
+		{@const search = link0.search}
+		<div class="parasol-sidebar-toolbar">
+			<button type="button" class="parasol-sidebar-search" data-testid="stack-search" onclick={() => search.run()}>
+				<ParasolIcon name="lucide:search" class="size-4" />
+				<span class="parasol-sidebar-search-text">{search.label}</span>
+				{#if search.keys}<span class="parasol-sidebar-search-keys"><ShortcutKeys keys={bindingKeys(search.keys, isMacOs())} /></span>{/if}
+			</button>
+		</div>
+	{:else if toolbar && !rail}
 		<div class="parasol-sidebar-toolbar">{@render toolbar()}</div>
 	{/if}
 	<!-- A clipped end fades out as a mask (list-fade.ts), so the window, a tone, a dither or glass
@@ -379,7 +406,7 @@
 	{#if footer}
 		<div class="parasol-sidebar-foot">{@render footer()}</div>
 	{/if}
-	{#if resizable && !rail && !peeking}
+	{#if resizable && !rail && !peeking && !home}
 		<!-- A focusable separator is a widget (WAI-ARIA window splitter), so it takes keys and a tab stop. -->
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 		<div
@@ -554,6 +581,49 @@
 	   their commands keep their shortcuts and the command bar. */
 	@container parasol-sidebar-head (width < 10rem) {
 		.parasol-sidebar-extra {
+			display: none;
+		}
+	}
+	/* Home in the narrow stack: the screen's whole width, its title a screen's title (iOS's 17px). */
+	.parasol-sidebar[data-home] {
+		display: flex;
+		width: auto;
+		box-shadow: none;
+		.parasol-sidebar-head {
+			min-height: 2.75rem;
+		}
+		.parasol-sidebar-title {
+			font-size: var(--parasol-type-heading);
+		}
+	}
+	/* Home's search field: a button that looks like the field it opens (Notion's, iOS's). */
+	.parasol-sidebar-search {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		width: 100%;
+		height: var(--parasol-control-h-lg, 2.25rem);
+		padding: 0 0.625rem;
+		border-radius: var(--parasol-radius-8);
+		background: var(--parasol-tint-hover);
+		color: var(--subtle-foreground);
+		font-size: var(--parasol-type-body);
+		text-align: start;
+		&:focus-visible {
+			outline: var(--parasol-focus-ring-width) solid var(--parasol-focus-ring-color);
+			outline-offset: var(--parasol-focus-ring-offset);
+		}
+	}
+	.parasol-sidebar-search-text {
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	/* A shortcut means nothing without a keyboard. */
+	@media (pointer: coarse) {
+		.parasol-sidebar-search-keys {
 			display: none;
 		}
 	}

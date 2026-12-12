@@ -914,10 +914,10 @@
 				"css": "--color-parasol"
 			}
 		},
-		"notion": {
+		"option": {
 			"$extensions": {
 				"com.parasolui": {
-					"css": "--parasol-tag-notion"
+					"css": "--parasol-tag-option"
 				}
 			},
 			"default": {
@@ -1144,7 +1144,7 @@
 		"highlight": {
 			"$extensions": {
 				"com.parasolui": {
-					"css": "--color-notion-highlight"
+					"css": "--color-highlight"
 				}
 			},
 			"gray": {
@@ -1951,202 +1951,6 @@
 					"css": "--parasol-tone-icon-button-hover"
 				}
 			}
-		}
-	},
-	"legacy": {
-		"$extensions": {
-			"com.parasolui": {
-				"css": "--parasol-legacy"
-			}
-		},
-		"dark-background-color": {
-			"$value": "#2a221e",
-			"$extensions": {
-				"com.parasolui": {
-					"css": "--dark-background-color"
-				}
-			}
-		},
-		"light-background-color": {
-			"$value": "#eaddc6",
-			"$extensions": {
-				"com.parasolui": {
-					"css": "--light-background-color"
-				}
-			}
-		},
-		"lighten-bg": {
-			"$value": "rgba(241, 228, 204, 0.2)",
-			"$extensions": {
-				"com.parasolui": {
-					"css": "--lighten-bg"
-				}
-			}
-		},
-		"bg": {
-			"$value": "{surface.bg-2}"
-		},
-		"bg-secondary": {
-			"$value": "rgba(241, 228, 204, 0.07)"
-		},
-		"bg-secondary-blur": {
-			"$value": "rgba(42, 34, 30, 0.73)"
-		},
-		"bg-secondary-solid": {
-			"$value": "#2f2723"
-		},
-		"bg-tertiary": {
-			"$value": "rgba(241, 228, 204, 0.05)"
-		},
-		"bg-tertiary-solid": {
-			"$value": "#2f2723"
-		},
-		"bg-darken": {
-			"$value": "rgba(42, 34, 30, 0.8)"
-		},
-		"color-mode-cm-hover": {
-			"$value": "#322925"
-		},
-		"border-color": {
-			"$value": "rgba(241, 228, 204, 0.05)"
-		},
-		"panel-specular": {
-			"$value": "rgba(241, 228, 204, 0.01)"
-		},
-		"outline": {
-			"$value": "rgba(42, 34, 30, 0)"
-		},
-		"outline-hover": {
-			"$value": "rgba(42, 34, 30, 0)"
-		},
-		"text-light": {
-			"$value": "#f1e4cc"
-		},
-		"gray": {
-			"$value": "#cbb99c"
-		},
-		"gray-light": {
-			"$value": "{text.subtle-foreground}"
-		},
-		"default": {
-			"$value": "{legacy.bg-secondary}"
-		},
-		"blue": {
-			"$value": "#ff8a4c"
-		},
-		"blue-hover": {
-			"$value": "{legacy.blue}"
-		},
-		"blue-light": {
-			"$value": "rgba(255, 138, 76, 0.2)"
-		},
-		"green": {
-			"$value": "#9bc47a"
-		},
-		"green-light": {
-			"$value": "#414230"
-		},
-		"red": {
-			"$value": "#f06a5a"
-		},
-		"red-hover": {
-			"$value": "{legacy.red}"
-		},
-		"red-light": {
-			"$value": "rgba(240, 106, 90, 0.25)"
-		},
-		"yellow": {
-			"$value": "#ecc05a"
-		},
-		"yellow-light": {
-			"$value": "rgba(236, 192, 90, 0.15)"
-		},
-		"orange": {
-			"$value": "#ff8a4c"
-		},
-		"orange-light": {
-			"$value": "#3f2c23"
-		},
-		"purple": {
-			"$value": "#b496d6"
-		},
-		"purple-light": {
-			"$value": "rgba(180, 150, 214, 0.27)"
-		},
-		"pink": {
-			"$value": "#e891a8"
-		},
-		"pink-light": {
-			"$value": "rgba(232, 145, 168, 0.28)"
-		},
-		"brown": {
-			"$value": "#b3562a"
-		},
-		"brown-light": {
-			"$value": "#3e2a20"
-		},
-		"popup-item-outline": {
-			"$value": "transparent"
-		},
-		"color-mode-text-shadow-constant": {
-			"$value": "rgba(42, 34, 30, 0.15)"
-		},
-		"color-mode-bg-0": {
-			"$value": "{surface.bg-0}"
-		},
-		"color-mode-bg-1": {
-			"$value": "{surface.bg-1}"
-		},
-		"color-mode-bg-blur": {
-			"$value": "rgba(42, 34, 30, 0.5)"
-		},
-		"color-mode-border-2": {
-			"$value": "{border.2}"
-		},
-		"color-mode-brown-1": {
-			"$value": "{tag.brown.1}"
-		},
-		"color-mode-brown-2": {
-			"$value": "{tag.brown.2}"
-		},
-		"color-mode-yellow-1": {
-			"$value": "{tag.yellow.1}"
-		},
-		"color-mode-yellow-2": {
-			"$value": "{tag.yellow.2}"
-		},
-		"color-mode-green-2": {
-			"$value": "{tag.green.2}"
-		},
-		"color-mode-blue-2": {
-			"$value": "{tag.blue.2}"
-		},
-		"color-mode-purple-1": {
-			"$value": "{tag.purple.1}"
-		},
-		"color-mode-purple-2": {
-			"$value": "{tag.purple.2}"
-		},
-		"color-mode-pink-1": {
-			"$value": "{tag.pink.1}"
-		},
-		"color-mode-pink-2": {
-			"$value": "{tag.pink.2}"
-		},
-		"color-mode-grey-1": {
-			"$value": "{text.subtle-foreground}"
-		},
-		"color-mode-grey-2": {
-			"$value": "#372e28"
-		},
-		"color-mode-gray-1": {
-			"$value": "{legacy.color-mode-grey-1}"
-		},
-		"color-mode-gray-2": {
-			"$value": "{legacy.color-mode-grey-2}"
-		},
-		"color-mode-accent-color-pressed": {
-			"$value": "{accent.pressed}"
 		}
 	}
 }

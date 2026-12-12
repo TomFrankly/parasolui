@@ -62,7 +62,7 @@
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <section class="dv-page-wait" tabindex="-1" aria-label="{title}, loading" aria-busy={!rowPages.error} data-testid="page-wait" {onkeydown} {@attach hold}>
 	<div class="dv-page-wait-bar">
-		{#if closes}<Button variant="ghost" size="icon-sm" aria-label={stacked ? 'Back' : 'Close'} onclick={() => vm.close()} data-testid="page-close" {@attach shellTooltip({ text: stacked ? 'Back (Esc)' : 'Close (Esc)' })}><ParasolIcon name={as === 'page' ? 'lucide:arrow-left' : 'lucide:panel-right-close'} /></Button>{/if}
+		{#if closes}<Button variant="ghost" size="icon-sm" aria-label={stacked ? 'Back' : 'Close'} onclick={() => vm.close()} data-testid="page-close" {@attach shellTooltip({ text: stacked ? 'Back (Esc)' : 'Close (Esc)' })}><ParasolIcon name={stacked ? 'lucide:chevron-left' : as === 'page' ? 'lucide:arrow-left' : 'lucide:panel-right-close'} class={stacked ? 'size-5' : undefined} /></Button>{/if}
 	</div>
 	{#if rowPages.error}
 		<div class="dv-page-wait-column"><LoadFailed code={rowPages} what="This page" /></div>

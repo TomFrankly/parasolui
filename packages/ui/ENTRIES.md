@@ -1236,6 +1236,7 @@ Anything else in the package is private and can move.
 - `type SettingsActionsOptions`
 - `SettingsDialog`
 - `type SettingsPage`
+- `type ShellStack`
 - `type ShellTip`
 - `ShellTooltipHost`
 - `ShortcutSettings`
@@ -1259,6 +1260,8 @@ Anything else in the package is private and can move.
 - `type StatusTone`
 - `SyncStatus`
 - `TIER`
+- `TabBar`
+- `type TabBarItem`
 - `type TableColumn`
 - `type TableSort`
 - `type Tier`
@@ -1298,6 +1301,7 @@ Anything else in the package is private and can move.
 - `settingRows`
 - `settingsActions`
 - `settingsSplitFor`
+- `shellStack`
 - `shellTipOf`
 - `shellTipped`
 - `shellTooltip`

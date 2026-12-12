@@ -9,9 +9,6 @@ import { broken, colours, runChecks, type ThemeFinding } from './checks'
 import { draft } from './draft.svelte'
 import { cssColor } from './live'
 
-/** Old names last: a failure reads better against `surface.bg-0` than its legacy twin. */
-const tidy = (list: ThemeFinding[]) => [...list].sort((a, b) => Number(a.on.includes('legacy.')) - Number(b.on.includes('legacy.')))
-
 class Checks {
 	#files?: ThemeFinding[]
 	/** As the token files stand, without the draft. */
@@ -20,9 +17,9 @@ class Checks {
 	}
 	/** With the draft laid over the files. */
 	now = $derived(draft.count ? runChecks({ tokens, themes: themeInfo, edits: draft.edits, parse: cssColor }) : this.files)
-	failing = $derived(tidy(this.now.filter((f) => !f.pass)))
+	failing = $derived(this.now.filter((f) => !f.pass))
 	/** Passing in the files, failing with the draft. */
-	broken = $derived(draft.count ? tidy(broken(this.files, this.now)) : [])
+	broken = $derived(draft.count ? broken(this.files, this.now) : [])
 
 	/** parasol-check over this repo's code: as it was when the catalog started, then as `refresh` finds it. */
 	code = $state.raw<CodeChecks>(snapshot)
