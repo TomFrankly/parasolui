@@ -44,6 +44,14 @@
 			"description": "Whether the group is folded."
 		},
 		{
+			"name": "roll",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Whether the count's digits roll when it changes (NumberRoll); false shows it plain, as for a heading off the screen."
+		},
+		{
 			"name": "ontoggle",
 			"kind": "event",
 			"type": "() => void",

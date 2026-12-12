@@ -16,9 +16,12 @@ import { expect, test, type Page } from '@playwright/test'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { markKnown } from './known'
 import { REPO, buildApp, ms, removeBuild, report, serve, throttle } from './perf/first-load'
 
 const APPS = resolve(REPO, 'apps/catalog/tests/perf/entry-apps')
+
+markKnown()
 
 const ROWS = 100_000
 /** A long task: longer than this holds up input enough to notice. */
