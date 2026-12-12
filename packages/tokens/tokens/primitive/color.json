@@ -38,11 +38,11 @@
 		"$description": "Theme-independent ink for things drawn over photos, video and canvas (scrims, video backdrops, picker handles, alpha masks). They look the same in every theme on purpose. Mix alpha with color-mix(in srgb, var(--parasol-media-black) 60%, transparent).",
 		"black": { "$value": "#000000" },
 		"white": { "$value": "#ffffff" },
-		"youtube-red": { "$value": "#ff0000", "$description": "YouTube's brand red: the play button on a video thumbnail turns this colour on hover, as it does on YouTube." }
+		"play-hover": { "$value": "#ff0000", "$description": "The play button on a video thumbnail under the pointer: a pure red, the same in every theme." }
 	},
-	"notion": {
-		"$extensions": { "com.parasolui": { "css": "--parasol-notion" } },
-		"$description": "Notion's color palette (select tags, text highlights, status dots), light and dark.",
+	"swatch": {
+		"$extensions": { "com.parasolui": { "css": "--parasol-swatch" } },
+		"$description": "The ten-color swatch palette (option chips, text highlights, status dots), light and dark.",
 		"light": {
 			"gray": {
 				"highlight": { "$value": "#f1f1ef" },

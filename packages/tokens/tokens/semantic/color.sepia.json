@@ -826,120 +826,120 @@
 				"css": "--color-parasol"
 			}
 		},
-		"notion": {
+		"option": {
 			"$extensions": {
 				"com.parasolui": {
-					"css": "--parasol-tag-notion"
+					"css": "--parasol-tag-option"
 				}
 			},
 			"default": {
 				"bg": {
-					"$value": "{notion.light.default.bg}"
+					"$value": "{swatch.light.default.bg}"
 				},
 				"text": {
-					"$value": "{notion.light.default.text}"
+					"$value": "{swatch.light.default.text}"
 				},
 				"circle": {
-					"$value": "{notion.light.default.circle}"
+					"$value": "{swatch.light.default.circle}"
 				}
 			},
 			"gray": {
 				"bg": {
-					"$value": "{notion.light.gray.bg}"
+					"$value": "{swatch.light.gray.bg}"
 				},
 				"text": {
-					"$value": "{notion.light.gray.text}"
+					"$value": "{swatch.light.gray.text}"
 				},
 				"circle": {
-					"$value": "{notion.light.gray.circle}"
+					"$value": "{swatch.light.gray.circle}"
 				}
 			},
 			"brown": {
 				"bg": {
-					"$value": "{notion.light.brown.bg}"
+					"$value": "{swatch.light.brown.bg}"
 				},
 				"text": {
-					"$value": "{notion.light.brown.text}"
+					"$value": "{swatch.light.brown.text}"
 				},
 				"circle": {
-					"$value": "{notion.light.brown.circle}"
+					"$value": "{swatch.light.brown.circle}"
 				}
 			},
 			"orange": {
 				"bg": {
-					"$value": "{notion.light.orange.bg}"
+					"$value": "{swatch.light.orange.bg}"
 				},
 				"text": {
-					"$value": "{notion.light.orange.text}"
+					"$value": "{swatch.light.orange.text}"
 				},
 				"circle": {
-					"$value": "{notion.light.orange.circle}"
+					"$value": "{swatch.light.orange.circle}"
 				}
 			},
 			"yellow": {
 				"bg": {
-					"$value": "{notion.light.yellow.bg}"
+					"$value": "{swatch.light.yellow.bg}"
 				},
 				"text": {
-					"$value": "{notion.light.yellow.text}"
+					"$value": "{swatch.light.yellow.text}"
 				},
 				"circle": {
-					"$value": "{notion.light.yellow.circle}"
+					"$value": "{swatch.light.yellow.circle}"
 				}
 			},
 			"green": {
 				"bg": {
-					"$value": "{notion.light.green.bg}"
+					"$value": "{swatch.light.green.bg}"
 				},
 				"text": {
-					"$value": "{notion.light.green.text}"
+					"$value": "{swatch.light.green.text}"
 				},
 				"circle": {
-					"$value": "{notion.light.green.circle}"
+					"$value": "{swatch.light.green.circle}"
 				}
 			},
 			"blue": {
 				"bg": {
-					"$value": "{notion.light.blue.bg}"
+					"$value": "{swatch.light.blue.bg}"
 				},
 				"text": {
-					"$value": "{notion.light.blue.text}"
+					"$value": "{swatch.light.blue.text}"
 				},
 				"circle": {
-					"$value": "{notion.light.blue.circle}"
+					"$value": "{swatch.light.blue.circle}"
 				}
 			},
 			"purple": {
 				"bg": {
-					"$value": "{notion.light.purple.bg}"
+					"$value": "{swatch.light.purple.bg}"
 				},
 				"text": {
-					"$value": "{notion.light.purple.text}"
+					"$value": "{swatch.light.purple.text}"
 				},
 				"circle": {
-					"$value": "{notion.light.purple.circle}"
+					"$value": "{swatch.light.purple.circle}"
 				}
 			},
 			"pink": {
 				"bg": {
-					"$value": "{notion.light.pink.bg}"
+					"$value": "{swatch.light.pink.bg}"
 				},
 				"text": {
-					"$value": "{notion.light.pink.text}"
+					"$value": "{swatch.light.pink.text}"
 				},
 				"circle": {
-					"$value": "{notion.light.pink.circle}"
+					"$value": "{swatch.light.pink.circle}"
 				}
 			},
 			"red": {
 				"bg": {
-					"$value": "{notion.light.red.bg}"
+					"$value": "{swatch.light.red.bg}"
 				},
 				"text": {
-					"$value": "{notion.light.red.text}"
+					"$value": "{swatch.light.red.text}"
 				},
 				"circle": {
-					"$value": "{notion.light.red.circle}"
+					"$value": "{swatch.light.red.circle}"
 				}
 			}
 		},
@@ -1056,7 +1056,7 @@
 		"highlight": {
 			"$extensions": {
 				"com.parasolui": {
-					"css": "--color-notion-highlight"
+					"css": "--color-highlight"
 				}
 			},
 			"gray": {
@@ -1747,357 +1747,6 @@
 			"$value": "{tone.button-hover}",
 			"$description": "Hover fill of the date picker's clear button.",
 			"$extensions": { "com.parasolui": { "css": "--parasol-tone-icon-button-hover" } }
-		}
-	},
-	"legacy": {
-		"$extensions": {
-			"com.parasolui": {
-				"css": "--parasol-legacy"
-			}
-		},
-		"dark-background-color": {
-			"$value": {
-				"colorSpace": "hsl",
-				"components": [
-					240,
-					13,
-					10
-				]
-			},
-			"$extensions": {
-				"com.parasolui": {
-					"css": "--dark-background-color"
-				}
-			}
-		},
-		"light-background-color": {
-			"$value": "#efe4cc",
-			"$extensions": {
-				"com.parasolui": {
-					"css": "--light-background-color"
-				}
-			}
-		},
-		"lighten-bg": {
-			"$value": {
-				"colorSpace": "srgb",
-				"components": [
-					1,
-					1,
-					1
-				],
-				"alpha": 0.2
-			},
-			"$extensions": {
-				"com.parasolui": {
-					"css": "--lighten-bg"
-				}
-			}
-		},
-		"bg": {
-			"$value": "#fbf6ea"
-		},
-		"bg-secondary": {
-			"$value": {
-				"colorSpace": "srgb",
-				"components": [
-					0.1059,
-					0.102,
-					0.0471
-				],
-				"alpha": 0.03
-			}
-		},
-		"bg-secondary-blur": {
-			"$value": {
-				"colorSpace": "srgb",
-				"components": [
-					0.8588,
-					0.8902,
-					0.9412
-				],
-				"alpha": 0.502,
-				"hex": "#dbe3f0"
-			}
-		},
-		"bg-secondary-solid": {
-			"$value": "#f3ead6"
-		},
-		"bg-tertiary": {
-			"$value": "#fffaf0"
-		},
-		"bg-tertiary-solid": {
-			"$value": "#efe4cc"
-		},
-		"bg-darken": {
-			"$value": {
-				"colorSpace": "hsl",
-				"components": [
-					0,
-					0,
-					80
-				],
-				"alpha": 0.8
-			}
-		},
-		"color-mode-cm-hover": {
-			"$value": "#f6efdf"
-		},
-		"border-color": {
-			"$value": {
-				"colorSpace": "srgb",
-				"components": [
-					0,
-					0,
-					0
-				],
-				"alpha": 0.12
-			}
-		},
-		"panel-specular": {
-			"$value": {
-				"colorSpace": "srgb",
-				"components": [
-					0,
-					0,
-					0
-				],
-				"alpha": 0.1
-			}
-		},
-		"outline": {
-			"$value": {
-				"colorSpace": "srgb",
-				"components": [
-					0,
-					0,
-					0
-				],
-				"alpha": 0.09
-			}
-		},
-		"outline-hover": {
-			"$value": "var(--primary-color)"
-		},
-		"text-light": {
-			"$value": "#ffffff"
-		},
-		"gray": {
-			"$value": {
-				"colorSpace": "hsl",
-				"components": [
-					0,
-					0,
-					40
-				]
-			}
-		},
-		"gray-light": {
-			"$value": {
-				"colorSpace": "hsl",
-				"components": [
-					0,
-					0,
-					77
-				]
-			}
-		},
-		"default": {
-			"$value": {
-				"colorSpace": "hsl",
-				"components": [
-					0,
-					0,
-					30
-				]
-			}
-		},
-		"blue": {
-			"$value": "#5398e8"
-		},
-		"blue-hover": {
-			"$value": "#5688c1"
-		},
-		"blue-light": {
-			"$value": "#a6c8f0"
-		},
-		"green": {
-			"$value": {
-				"colorSpace": "hsl",
-				"components": [
-					145,
-					60,
-					43
-				]
-			}
-		},
-		"green-light": {
-			"$value": {
-				"colorSpace": "hsl",
-				"components": [
-					145,
-					60,
-					49
-				],
-				"alpha": 0.5
-			}
-		},
-		"red": {
-			"$value": "#e56363"
-		},
-		"red-hover": {
-			"$value": "#cf6060"
-		},
-		"red-light": {
-			"$value": {
-				"colorSpace": "hsl",
-				"components": [
-					0,
-					76,
-					67
-				],
-				"alpha": 0.5
-			}
-		},
-		"yellow": {
-			"$value": {
-				"colorSpace": "hsl",
-				"components": [
-					49,
-					99,
-					49
-				]
-			}
-		},
-		"yellow-light": {
-			"$value": {
-				"colorSpace": "hsl",
-				"components": [
-					49,
-					99,
-					49
-				],
-				"alpha": 0.5
-			}
-		},
-		"orange": {
-			"$value": "#e49b69"
-		},
-		"orange-light": {
-			"$value": "#e7c6b0"
-		},
-		"purple": {
-			"$value": "#8a69e4"
-		},
-		"purple-light": {
-			"$value": "#9e82e9"
-		},
-		"pink": {
-			"$value": "#dd7add"
-		},
-		"pink-light": {
-			"$value": "#e68ce6"
-		},
-		"brown": {
-			"$value": {
-				"colorSpace": "hsl",
-				"components": [
-					36,
-					71,
-					45
-				]
-			}
-		},
-		"brown-light": {
-			"$value": {
-				"colorSpace": "hsl",
-				"components": [
-					36,
-					71,
-					45
-				],
-				"alpha": 0.5
-			}
-		},
-		"popup-item-outline": {
-			"$value": "{legacy.blue}"
-		},
-		"color-mode-text-shadow-constant": {
-			"$value": {
-				"colorSpace": "srgb",
-				"components": [
-					0,
-					0,
-					0
-				],
-				"alpha": 0.15
-			}
-		},
-		"color-mode-bg-0": {
-			"$value": "#fbf6ea"
-		},
-		"color-mode-bg-1": {
-			"$value": "#f3ead6"
-		},
-		"color-mode-bg-blur": {
-			"$value": {
-				"colorSpace": "srgb",
-				"components": [
-					0.9843,
-					0.9647,
-					0.9176
-				],
-				"alpha": 0.8,
-				"hex": "#fbf6ea"
-			}
-		},
-		"color-mode-border-2": {
-			"$value": "#e6dcc4"
-		},
-		"color-mode-brown-1": {
-			"$value": "#805a54"
-		},
-		"color-mode-brown-2": {
-			"$value": "#fdf3f2"
-		},
-		"color-mode-yellow-1": {
-			"$value": "#756203"
-		},
-		"color-mode-yellow-2": {
-			"$value": "#f7f3e5"
-		},
-		"color-mode-green-2": {
-			"$value": "#effbf1"
-		},
-		"color-mode-blue-2": {
-			"$value": "#eef8fc"
-		},
-		"color-mode-purple-1": {
-			"$value": "#545a94"
-		},
-		"color-mode-purple-2": {
-			"$value": "#f3f4fd"
-		},
-		"color-mode-pink-1": {
-			"$value": "#9c4473"
-		},
-		"color-mode-pink-2": {
-			"$value": "#f4e5ec"
-		},
-		"color-mode-grey-1": {
-			"$value": "#62574a"
-		},
-		"color-mode-grey-2": {
-			"$value": "#ece1c8"
-		},
-		"color-mode-gray-1": {
-			"$value": "#62574a"
-		},
-		"color-mode-gray-2": {
-			"$value": "#ece1c8"
-		},
-		"color-mode-accent-color-pressed": {
-			"$value": "#7f4915"
 		}
 	}
 }
