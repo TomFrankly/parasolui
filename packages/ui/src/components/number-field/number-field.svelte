@@ -25,19 +25,25 @@
 		class: className,
 		onchange,
 	}: {
+		/** The number. Bindable. */
 		value: number
+		/** The lowest value. Default: no limit. */
 		min?: number
+		/** The highest value. Default: no limit. */
 		max?: number
+		/** How much Up and Down change the value (Shift for ten steps); values round to it. Default: 1. */
 		step?: number
 		/** Shown after the value, and the handle to drag it by. */
 		unit?: string
 		/** The accessible name. */
 		label: string
+		/** Dims the field and stops it changing. */
 		disabled?: boolean
 		/** The value a double-click on the unit sets. */
 		reset?: number
 		/** Dragging the unit moves the value by ratio, not by amount (a log-scale setting; needs `min` above 0). */
 		log?: boolean
+		/** Classes added to the field. */
 		class?: string
 		/** Called with each new value, typed, stepped or dragged. */
 		onchange?: (value: number) => void

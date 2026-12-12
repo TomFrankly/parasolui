@@ -45,7 +45,9 @@
 		textSize = $bindable(),
 		reduceMotion = $bindable(),
 	}: {
+		/** The app's theme (createTheme): the page's theme choice reads and sets it. */
 		theme: ThemeState
+		/** The app's look (createLook), shown on top of the theme. */
 		look: LookState
 		/** Customize the look somewhere the app shows beside it (ThemeMenu's Look page). */
 		oncustomize?: () => void

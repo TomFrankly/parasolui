@@ -60,7 +60,9 @@
 		anchor?: HTMLElement | null
 		/** Drawn when there's no icon. */
 		fallback?: Snippet
+		/** Classes added to the icon's button (or the icon, when it can't be changed). */
 		class?: string
+		/** A test ID on the icon's button; the picker gets it with `-picker` added. Default: 'editable-icon'. */
 		'data-testid'?: string
 	} = $props()
 

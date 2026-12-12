@@ -75,7 +75,7 @@
 			"type": "string",
 			"required": false,
 			"default": "''",
-			"description": ""
+			"description": "Classes added to the status bar."
 		}
 	],
 	"extends": []

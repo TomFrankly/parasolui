@@ -1,7 +1,7 @@
 /**
  * `npm run props`: each public component's props, read from its TypeScript, written to
  * apps/docs/src/props/ for the docs' API Reference tables. `--check` (in `npm run check:design`)
- * fails when those files are stale; `--missing` lists the public props with no comment.
+ * fails when those files are stale or a public prop has no comment; `--missing` lists those props.
  *
  * A public component is a `.svelte` file some package's `exports` entry exports, under one name or
  * several (`Dialog.Content` and `DialogContent` are one file). Its props are the type on its
@@ -22,8 +22,8 @@ import { byCodePoint, exportFor, exportedNames, packagesOf, resolveRelative } fr
 export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 /** Where the generated files go, one per component, plus index.json. */
 export const OUT = join(REPO, 'apps/docs/src/props')
-/** Fail on a public prop with no comment. Off until every prop has one (PR (b)); then always on. */
-export const REQUIRE_DESCRIPTIONS = false
+/** A public prop with no doc comment fails `npm run props` and `check:props`: the comment is its description in the docs. */
+export const REQUIRE_DESCRIPTIONS = true
 
 const posix = (p) => p.split(sep).join('/')
 const rel = (file) => posix(relative(REPO, file))

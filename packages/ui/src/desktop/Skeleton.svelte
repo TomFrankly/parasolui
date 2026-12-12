@@ -9,7 +9,18 @@
 		lines = 1,
 		radius = '0.25rem',
 		class: className = '',
-	}: { width?: string; height?: string; lines?: number; radius?: string; class?: string } = $props()
+	}: {
+		/** The placeholder's width, a CSS length. Default: '100%'. */
+		width?: string
+		/** One bar's height, a CSS length. Default: '0.75rem'. */
+		height?: string
+		/** How many bars, as lines of text; the last one is shorter. Default: 1. */
+		lines?: number
+		/** Each bar's corner radius, a CSS length. Default: '0.25rem'. */
+		radius?: string
+		/** Classes added to the placeholder's root element. */
+		class?: string
+	} = $props()
 </script>
 
 {#if lines > 1}

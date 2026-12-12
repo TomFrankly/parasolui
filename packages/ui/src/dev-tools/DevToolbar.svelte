@@ -18,7 +18,12 @@
 	import { provideBarStep } from '../desktop/barStep'
 	import { devToolbarSlot } from './toolbar.svelte'
 
-	let { children, label = 'Tool actions' }: { children: Snippet<[number]>; label?: string } = $props()
+	let { children, label = 'Tool actions' }: {
+		/** The tool's controls; gets the bar's step (0 full, 1 short labels, 2 icons, 3 menus). */
+		children: Snippet<[number]>
+		/** The toolbar's accessible name. Default: 'Tool actions'. */
+		label?: string
+	} = $props()
 
 	const slot = devToolbarSlot()
 	$effect(() => {

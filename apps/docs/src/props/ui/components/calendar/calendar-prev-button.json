@@ -13,7 +13,7 @@
 			"type": "ButtonVariant",
 			"required": false,
 			"default": "\"ghost\"",
-			"description": ""
+			"description": "The button's style, as Button's `variant`. Default: 'ghost'."
 		}
 	],
 	"extends": [

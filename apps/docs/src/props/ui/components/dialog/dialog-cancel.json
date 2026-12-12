@@ -26,7 +26,7 @@
 			"required": false,
 			"default": "null",
 			"bindable": true,
-			"description": ""
+			"description": "The rendered element, for `bind:ref`. Bindable."
 		},
 		{
 			"name": "variant",
@@ -34,14 +34,14 @@
 			"type": "ButtonVariant",
 			"required": false,
 			"default": "'ghost'",
-			"description": ""
+			"description": "The button's style: default, outline, secondary, ghost, destructive or link."
 		},
 		{
 			"name": "size",
 			"kind": "prop",
 			"type": "ButtonSize",
 			"required": false,
-			"description": ""
+			"description": "Its height and padding: xs, sm, default or lg; icon, icon-xs, icon-sm, icon-bar or icon-lg for a square icon button."
 		},
 		{
 			"name": "look",

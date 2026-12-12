@@ -18,7 +18,7 @@
 			"required": false,
 			"default": "null",
 			"bindable": true,
-			"description": ""
+			"description": "The trigger's element. Bindable."
 		},
 		{
 			"name": "value",
@@ -33,21 +33,21 @@
 			"type": "boolean",
 			"required": false,
 			"default": "false",
-			"description": ""
+			"description": "Stops right-click, long press and the keys from opening the menu here."
 		},
 		{
 			"name": "child",
 			"kind": "snippet",
 			"type": "Snippet<[{ props: TriggerProps }]>",
 			"required": false,
-			"description": ""
+			"description": "Your own element in place of the div: spread `props` on it for the handlers."
 		},
 		{
 			"name": "children",
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": false,
-			"description": ""
+			"description": "The area's contents, inside the div."
 		}
 	],
 	"extends": [

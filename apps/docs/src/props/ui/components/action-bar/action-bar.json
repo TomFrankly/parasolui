@@ -45,7 +45,7 @@
 			"kind": "prop",
 			"type": "ActionRegistry",
 			"required": false,
-			"description": ""
+			"description": "The app's action registry, where `actions` and `more` given as ids are looked up."
 		},
 		{
 			"name": "place",
@@ -68,7 +68,7 @@
 			"type": "string",
 			"required": false,
 			"default": "''",
-			"description": ""
+			"description": "Classes added to the bar."
 		},
 		{
 			"name": "data-testid",
@@ -76,7 +76,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'action-bar'",
-			"description": ""
+			"description": "The bar's test id. Default: 'action-bar'."
 		}
 	],
 	"extends": []

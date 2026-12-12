@@ -17,11 +17,15 @@
 		actions,
 		align = 'center',
 	}: {
+		/** The icon on the muted tile. */
 		icon?: IconName
+		/** What's missing, in a few words ("No messages"). */
 		title: string
+		/** A line of help under the title. */
 		description?: string
 		/** The help line with markup in it (a key, a link), in place of `description`. */
 		children?: Snippet
+		/** A button or two under the help line ("New message"). */
 		actions?: Snippet
 		/** `center` in a pane; `start` in a list or a drawer (ListPane sets it). */
 		align?: 'center' | 'start'

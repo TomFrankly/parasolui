@@ -25,6 +25,7 @@
 		value: string
 		/** A Tab stop of its own; turn it off when the panel starts with something focusable. */
 		focusable?: boolean
+		/** The panel's content. */
 		children?: Snippet
 	} = $props()
 

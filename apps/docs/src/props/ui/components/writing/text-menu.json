@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "string",
 			"required": true,
-			"description": ""
+			"description": "The page's id: its own text settings are kept under it."
 		},
 		{
 			"name": "parts",
@@ -20,7 +20,7 @@
 			"type": "Part[]",
 			"required": false,
 			"default": "['size', 'font', 'width']",
-			"description": ""
+			"description": "Which submenus show: 'size', 'font', 'width'. Default: all three."
 		},
 		{
 			"name": "store",
@@ -28,7 +28,7 @@
 			"type": "PageTextStore",
 			"required": false,
 			"default": "pageText",
-			"description": ""
+			"description": "Where the page's own settings are kept. Default: pageText, in this browser."
 		}
 	],
 	"extends": []

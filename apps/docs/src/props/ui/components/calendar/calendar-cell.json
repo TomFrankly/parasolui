@@ -13,7 +13,7 @@
 			"type": "\"kit\" | \"parasol\"",
 			"required": false,
 			"default": "\"kit\"",
-			"description": ""
+			"description": "`parasol` drops the kit classes and uses only `class` (the date picker's look). Default: 'kit'."
 		}
 	],
 	"extends": [

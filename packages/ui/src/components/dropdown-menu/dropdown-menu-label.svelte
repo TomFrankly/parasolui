@@ -10,6 +10,7 @@
 		children,
 		...restProps
 	}: WithElementRef<HTMLAttributes<HTMLDivElement>> & {
+		/** Indents the label to line up with rows that have an icon. */
 		inset?: boolean;
 	} = $props();
 </script>

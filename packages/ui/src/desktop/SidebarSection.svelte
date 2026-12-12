@@ -7,7 +7,14 @@
 	import { Separator } from '../components/separator'
 	import { getSidebarMode } from './sidebar'
 
-	let { label, hideInRail = false, children }: { label?: string; hideInRail?: boolean; children?: Snippet } = $props()
+	let { label, hideInRail = false, children }: {
+		/** The group's heading; hidden in a rail, where a divider takes its place. */
+		label?: string
+		/** Leaves the whole section out of a rail (a long list of rows without icons). */
+		hideInRail?: boolean
+		/** The section's SidebarItems. */
+		children?: Snippet
+	} = $props()
 
 	const mode = getSidebarMode()
 	const id = `parasol-sidebar-section-${Math.random().toString(36).slice(2, 8)}`

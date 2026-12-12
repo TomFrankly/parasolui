@@ -33,14 +33,14 @@
 			"kind": "prop",
 			"type": "(open: boolean, value: unknown) => void",
 			"required": false,
-			"description": ""
+			"description": "Called when the menu opens or closes, with its new state and what it was opened for."
 		},
 		{
 			"name": "children",
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": false,
-			"description": ""
+			"description": "The menu's Triggers, Grips and Content."
 		}
 	],
 	"extends": []

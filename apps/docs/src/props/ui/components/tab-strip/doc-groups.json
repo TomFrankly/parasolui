@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "DocLayout<Doc>",
 			"required": true,
-			"description": ""
+			"description": "The groups, their splits and open documents (a DocLayout); `layout.doc` is the active group's document."
 		},
 		{
 			"name": "item",
@@ -63,7 +63,7 @@
 			"type": "'fill' | 'joined'",
 			"required": false,
 			"default": "'fill'",
-			"description": ""
+			"description": "The tabs' look: 'fill', the switchers' fill, or 'joined', the open tab rising out of the bar as the page's surface. Default: 'fill'."
 		},
 		{
 			"name": "split",
@@ -87,7 +87,7 @@
 			"type": "number",
 			"required": false,
 			"default": "160",
-			"description": ""
+			"description": "The least height a group takes, in px. Default: 160."
 		},
 		{
 			"name": "onadd",
@@ -102,7 +102,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'New tab'",
-			"description": ""
+			"description": "The + button's name and tooltip. Default: 'New tab'."
 		},
 		{
 			"name": "onempty",
@@ -132,14 +132,14 @@
 			"type": "string",
 			"required": false,
 			"default": "''",
-			"description": ""
+			"description": "Classes added to the root element."
 		},
 		{
 			"name": "testid",
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "Test id on the root; the `start` and `end` boxes get it with `-start` and `-end` after it."
 		}
 	],
 	"extends": []

@@ -58,6 +58,7 @@
 		onselect?: (id: string) => void
 		/** The bar's accessible name. */
 		label?: string
+		/** Classes added to the bar. */
 		class?: string
 	} = $props()
 

@@ -22,7 +22,7 @@
 			"type": "EditorFont[]",
 			"required": false,
 			"default": "editorFonts()",
-			"description": ""
+			"description": "The fonts to choose from. Default: editorFonts(), labeled for the platform."
 		},
 		{
 			"name": "label",
@@ -37,7 +37,7 @@
 			"kind": "event",
 			"type": "(id: string) => void",
 			"required": false,
-			"description": ""
+			"description": "Called with the chosen font's id."
 		},
 		{
 			"name": "data-testid",
@@ -45,7 +45,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'editor-font-picker'",
-			"description": ""
+			"description": "Test id on the trigger. Default: 'editor-font-picker'."
 		}
 	],
 	"extends": []

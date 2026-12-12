@@ -12,35 +12,35 @@
 			"kind": "prop",
 			"type": "string",
 			"required": true,
-			"description": ""
+			"description": "The database's id; '' while the block still asks which."
 		},
 		{
 			"name": "title",
 			"kind": "prop",
 			"type": "string",
 			"required": true,
-			"description": ""
+			"description": "The database's name when the block last saw it (for the Markdown mirror and search)."
 		},
 		{
 			"name": "default",
 			"kind": "prop",
 			"type": "string",
 			"required": true,
-			"description": ""
+			"description": "The tab a reader sees first: its view's id."
 		},
 		{
 			"name": "pending",
 			"kind": "prop",
 			"type": "DatabasePending",
 			"required": true,
-			"description": ""
+			"description": "What a new block asks for before it has a database: a layout for a new view, or `link`; '' once it has one."
 		},
 		{
 			"name": "tabs",
 			"kind": "prop",
 			"type": "DatabaseTab[]",
 			"required": true,
-			"description": ""
+			"description": "The block's tabs in order: each a saved view's id and its name when last seen."
 		},
 		{
 			"name": "blockId",
@@ -54,7 +54,7 @@
 			"kind": "prop",
 			"type": "boolean",
 			"required": true,
-			"description": ""
+			"description": "The block is selected in the page."
 		},
 		{
 			"name": "readOnly",
@@ -75,28 +75,28 @@
 			"kind": "prop",
 			"type": "(tab: DatabaseTab, after?: string) => void",
 			"required": true,
-			"description": ""
+			"description": "Adds a tab after the view `after`, or at the end; one step."
 		},
 		{
 			"name": "removeTab",
 			"kind": "prop",
 			"type": "(view: string) => void",
 			"required": true,
-			"description": ""
+			"description": "Removes the view's tab; one step."
 		},
 		{
 			"name": "moveTab",
 			"kind": "prop",
 			"type": "(view: string, index: number) => void",
 			"required": true,
-			"description": ""
+			"description": "Moves the view's tab to `index`; one step."
 		},
 		{
 			"name": "setDefault",
 			"kind": "prop",
 			"type": "(view: string) => void",
 			"required": true,
-			"description": ""
+			"description": "Makes the view's tab the one the block opens on, for everyone; one step."
 		},
 		{
 			"name": "refreshNames",
@@ -124,7 +124,7 @@
 			"kind": "prop",
 			"type": "DatabaseBlockHost",
 			"required": true,
-			"description": ""
+			"description": "The app's side (`databaseBlocks(host)`): its databases, a handle on each, and where a row's page opens."
 		}
 	],
 	"extends": []

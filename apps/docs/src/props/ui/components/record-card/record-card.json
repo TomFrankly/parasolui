@@ -40,7 +40,7 @@
 			"kind": "prop",
 			"type": "number",
 			"required": false,
-			"description": ""
+			"description": "The picture's own height, with `imageWidth`: it holds the image's shape before it loads."
 		},
 		{
 			"name": "loading",
@@ -108,7 +108,7 @@
 			"kind": "prop",
 			"type": "ClassValue",
 			"required": false,
-			"description": ""
+			"description": "Classes added to the card's root element."
 		},
 		{
 			"name": "children",

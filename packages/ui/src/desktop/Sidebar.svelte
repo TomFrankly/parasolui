@@ -79,6 +79,7 @@
 		flyout = true,
 		edgeFade = true,
 	}: {
+		/** `open` (icons and labels), `rail` (icons only) or `hidden`. Bindable. Default: 'open'. */
 		mode?: SidebarMode
 		/** The app's name at the top. */
 		title?: string
@@ -90,7 +91,9 @@
 		buttons?: SidebarButton[]
 		/** Under the header, outside the scrolling list: a search field. Hidden in a rail. */
 		toolbar?: Snippet
+		/** The bottom of the sidebar, under the scrolling list (a settings button, the user). */
 		footer?: Snippet
+		/** The nav: SidebarSections of SidebarItems, in the scrolling list. */
 		children?: Snippet
 		/** Show the button that collapses and expands it. */
 		collapsible?: boolean
@@ -105,7 +108,9 @@
 		resizable?: boolean
 		/** Its width while open, in px. */
 		width?: number
+		/** The narrowest a drag makes it (px). Default: 160. */
 		minWidth?: number
+		/** The widest a drag makes it (px). Default: 420. */
 		maxWidth?: number
 		/** Remembers the width across visits (localStorage), unless its DesktopShell is `embedded`. */
 		id?: string

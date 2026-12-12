@@ -37,9 +37,11 @@
 		used: number
 		/** The model's context window, in tokens. */
 		limit: number
+		/** What the meter measures, shown in its tooltip and popover. Default: 'Context'. */
 		label?: string
 		/** The count is an estimate: it reads "About …". */
 		approximate?: boolean
+		/** Classes added to the ring's button. */
 		class?: string
 	} = $props()
 

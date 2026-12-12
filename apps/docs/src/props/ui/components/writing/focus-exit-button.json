@@ -34,7 +34,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'focus-exit'",
-			"description": ""
+			"description": "Test id on the button. Default: 'focus-exit'."
 		}
 	],
 	"extends": []

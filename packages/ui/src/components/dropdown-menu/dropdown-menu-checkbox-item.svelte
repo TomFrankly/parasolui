@@ -22,6 +22,7 @@
 		indicator = "check",
 		...restProps
 	}: Omit<WithoutChildrenOrChild<DropdownMenuPrimitive.CheckboxItemProps>, "closeOnSelect"> & {
+		/** The row's name and anything after it. */
 		children?: Snippet;
 		/**
 		 * Parasol UI: "check" (the default) shows a check mark when on. "switch" is for an independent

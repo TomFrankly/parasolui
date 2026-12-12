@@ -23,17 +23,23 @@ import { addTab, DATABASE, insertDatabase, moveTab, refreshNames, removeTab, set
 
 /** What an app's database block component gets. */
 export type DatabaseBlockProps = DatabaseAttrs & {
+	/** The block's tabs in order: each a saved view's id and its name when last seen. */
 	tabs: DatabaseTab[];
 	/** The block's id in the page (block-ids), for what's kept per block and per person (the tab you're on). */
 	blockId: string;
+	/** The block is selected in the page. */
 	selected: boolean;
 	/** The page can't change. */
 	readOnly: boolean;
 	/** Picks the database (a pending block's answer): its name, its tabs and the default, one step. */
 	setDatabase: (database: string, title: string, tabs: DatabaseTab[], dflt?: string) => void;
+	/** Adds a tab after the view `after`, or at the end; one step. */
 	addTab: (tab: DatabaseTab, after?: string) => void;
+	/** Removes the view's tab; one step. */
 	removeTab: (view: string) => void;
+	/** Moves the view's tab to `index`; one step. */
 	moveTab: (view: string, index: number) => void;
+	/** Makes the view's tab the one the block opens on, for everyone; one step. */
 	setDefault: (view: string) => void;
 	/** Brings the names kept for the Markdown mirror up to date (not an undo step). */
 	refreshNames: (title: string, names: Record<string, string>) => void;

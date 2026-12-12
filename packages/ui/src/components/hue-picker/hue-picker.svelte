@@ -17,7 +17,9 @@
 		hues = HUES,
 		columns = 6,
 	}: {
+		/** The chosen hue, checked; null for none. */
 		value?: Hue | null
+		/** Called with the hue picked. */
 		onchange: (hue: Hue) => void
 		/** The group's accessible name. */
 		label?: string

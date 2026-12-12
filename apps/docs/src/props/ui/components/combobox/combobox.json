@@ -18,7 +18,7 @@
 			"required": false,
 			"default": "false",
 			"bindable": true,
-			"description": ""
+			"description": "The list is open. Bindable."
 		},
 		{
 			"name": "query",
@@ -41,14 +41,14 @@
 			"kind": "prop",
 			"type": "(item: T) => string",
 			"required": true,
-			"description": ""
+			"description": "Returns an item's unique id, which keys its row."
 		},
 		{
 			"name": "label",
 			"kind": "prop",
 			"type": "(item: T) => string",
 			"required": true,
-			"description": ""
+			"description": "A row's text: shown by default and used for its accessible name."
 		},
 		{
 			"name": "selected",
@@ -56,7 +56,7 @@
 			"type": "(item: T) => boolean",
 			"required": false,
 			"default": "() => false",
-			"description": ""
+			"description": "Which rows are chosen: they show a check. Default: none."
 		},
 		{
 			"name": "disabled",
@@ -64,7 +64,7 @@
 			"type": "(item: T) => boolean",
 			"required": false,
 			"default": "() => false",
-			"description": ""
+			"description": "Which rows are off: shown but can't be picked or highlighted. Default: none."
 		},
 		{
 			"name": "header",
@@ -72,14 +72,14 @@
 			"type": "(item: T) => boolean",
 			"required": false,
 			"default": "() => false",
-			"description": ""
+			"description": "Which rows are group headers: shown as labels over the rows after them, never picked. Default: none."
 		},
 		{
 			"name": "onSelect",
 			"kind": "prop",
 			"type": "(item: T) => void",
 			"required": true,
-			"description": ""
+			"description": "Called with the row that's picked (a click or Enter)."
 		},
 		{
 			"name": "closeOnSelect",
@@ -87,7 +87,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "true",
-			"description": ""
+			"description": "Picking a row closes the list (not with `multiple`). Default: true."
 		},
 		{
 			"name": "search",
@@ -103,7 +103,7 @@
 			"type": "string",
 			"required": false,
 			"default": "\"Find an option\"",
-			"description": ""
+			"description": "The search field's placeholder. Default: 'Find an option'."
 		},
 		{
 			"name": "emptyText",
@@ -111,7 +111,7 @@
 			"type": "string",
 			"required": false,
 			"default": "\"No options\"",
-			"description": ""
+			"description": "Shown when `items` is empty. Default: 'No options'."
 		},
 		{
 			"name": "listLabel",
@@ -126,7 +126,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "false",
-			"description": ""
+			"description": "Several rows can be chosen: the list stays open on a pick and is marked multi-select."
 		},
 		{
 			"name": "side",
@@ -134,7 +134,7 @@
 			"type": "Side",
 			"required": false,
 			"default": "\"bottom\"",
-			"description": ""
+			"description": "Which side of the trigger the list opens on. Default: 'bottom'."
 		},
 		{
 			"name": "align",
@@ -142,7 +142,7 @@
 			"type": "Align",
 			"required": false,
 			"default": "\"start\"",
-			"description": ""
+			"description": "How the list lines up with the trigger along that side. Default: 'start'."
 		},
 		{
 			"name": "sideOffset",
@@ -150,7 +150,7 @@
 			"type": "number",
 			"required": false,
 			"default": "4",
-			"description": ""
+			"description": "The gap between the trigger and the list (px). Default: 4."
 		},
 		{
 			"name": "customAnchor",
@@ -164,14 +164,14 @@
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "Classes added to the list's surface."
 		},
 		{
 			"name": "style",
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "Inline styles for the list's surface."
 		},
 		{
 			"name": "trigger",
@@ -206,7 +206,7 @@
 			"kind": "prop",
 			"type": "(open: boolean) => void",
 			"required": false,
-			"description": ""
+			"description": "Called when the list opens or closes, with its new state."
 		},
 		{
 			"name": "onHighlight",

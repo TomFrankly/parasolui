@@ -37,7 +37,7 @@
 			"type": "string",
 			"required": false,
 			"default": "''",
-			"description": ""
+			"description": "Classes added to the switch."
 		}
 	],
 	"extends": []

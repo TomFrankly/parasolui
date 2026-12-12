@@ -46,12 +46,15 @@
 		fallback = 'lucide:image-off',
 		lightbox = false,
 	}: {
+		/** The image's address; empty or failed, the frame shows `fallback`. */
 		src: string | null | undefined
+		/** The image's alt text; "" for a decorative image. */
 		alt: string
 		/** The frame's aspect ratio, e.g. '1' or '16 / 9'. */
 		ratio?: string
 		/** A fixed width (a thumbnail); without it the frame fills its container. */
 		size?: string
+		/** `contain` shows the whole image; `cover` fills the frame and crops. Default: 'contain'. */
 		fit?: 'contain' | 'cover'
 		/** Room between the frame and the image (negative crops). Default: the built-in inset, or none with `bleed`. */
 		inset?: string
@@ -61,6 +64,7 @@
 		maxSize?: string
 		/** Fill the container's width at `ratio`, but never taller than this (a hero, e.g. '17rem'). */
 		maxHeight?: string
+		/** The frame's corner radius; `full` for a round avatar. Default: 'md'. */
 		radius?: 'sm' | 'md' | 'lg' | 'full'
 		/** The backdrop: this hue's tint (@parasolui/tokens/hues). Without it the muted fill. */
 		hue?: Hue

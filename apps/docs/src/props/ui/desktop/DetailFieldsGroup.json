@@ -12,21 +12,21 @@
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": true,
-			"description": ""
+			"description": "The DetailFields lists, directly inside."
 		},
 		{
 			"name": "gap",
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "The space between the lists (a CSS length)."
 		},
 		{
 			"name": "labelMax",
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "The widest the shared label column gets (a CSS length, e.g. \"8.5rem\"); a longer label wraps."
 		},
 		{
 			"name": "class",
@@ -34,7 +34,7 @@
 			"type": "string",
 			"required": false,
 			"default": "''",
-			"description": ""
+			"description": "Classes added to the group."
 		}
 	],
 	"extends": []

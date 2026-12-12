@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "string",
 			"required": true,
-			"description": ""
+			"description": "The Markdown to draw. It is escaped before any markup is added."
 		},
 		{
 			"name": "collapseCode",
@@ -36,7 +36,7 @@
 			"type": "string",
 			"required": false,
 			"default": "''",
-			"description": ""
+			"description": "Classes added to the text's wrapper."
 		}
 	],
 	"extends": []

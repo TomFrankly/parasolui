@@ -16,14 +16,23 @@
 		placeholder = $bindable(),
 		monthIndex = 0,
 	}: {
+		/** The month and year as text (`label`), or as dropdowns: both, months only or years only. */
 		captionLayout: ComponentProps<typeof Calendar>["captionLayout"];
+		/** The months the month dropdown lists. */
 		months: ComponentProps<typeof CalendarMonthSelect>["months"];
+		/** How month names are written, e.g. `long` or `short`. */
 		monthFormat: ComponentProps<typeof CalendarMonthSelect>["monthFormat"];
+		/** The years the year dropdown lists. */
 		years: ComponentProps<typeof CalendarYearSelect>["years"];
+		/** How years are written, e.g. `numeric`. */
 		yearFormat: ComponentProps<typeof CalendarYearSelect>["yearFormat"];
+		/** The month this caption names. */
 		month: DateValue;
+		/** The calendar's placeholder date (which month it shows); picking a month or year moves it. */
 		placeholder: DateValue | undefined;
+		/** The locale month and year names are written in, e.g. `en-US`. */
 		locale: string;
+		/** This month's position among the months shown (0 for the first), so picking a month keeps the others after it. Default: 0. */
 		monthIndex: number;
 	} = $props();
 

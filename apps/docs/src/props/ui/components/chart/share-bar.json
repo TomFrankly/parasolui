@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "ChartPart[]",
 			"required": true,
-			"description": ""
+			"description": "The segments, left to right: each a `name`, a `value` and an optional `color`."
 		},
 		{
 			"name": "format",
@@ -20,7 +20,7 @@
 			"type": "ChartFormat",
 			"required": false,
 			"default": "'number'",
-			"description": ""
+			"description": "How values read: 'number', 'compact' (1.2K), 'currency', 'percent', 'duration' (seconds as 3m 12s) or your own function. Default: 'number'."
 		},
 		{
 			"name": "height",
@@ -43,7 +43,7 @@
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "What the bar shows, for screen readers (default: each part's name and share)."
 		}
 	],
 	"extends": []

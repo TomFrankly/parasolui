@@ -101,7 +101,9 @@
 		onheight?: (height: CoverHeight) => void
 		/** The ⋯ menu's heading over the height choices ("Cover height"). */
 		heightLabel?: string
+		/** Classes added to the cover. */
 		class?: string
+		/** The cover's test id, also the prefix of its parts' ids (`cover-bar-…`). Default: 'cover'. */
 		'data-testid'?: string
 	} = $props()
 

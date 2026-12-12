@@ -34,6 +34,7 @@
 		ondrill?: (index: number) => void
 		/** Shown when the page has no headings. */
 		empty?: string
+		/** The outline's data-testid. Default: 'page-outline'. */
 		'data-testid'?: string
 	} = $props()
 

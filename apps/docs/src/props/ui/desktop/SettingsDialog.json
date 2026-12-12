@@ -14,7 +14,7 @@
 			"required": false,
 			"default": "false",
 			"bindable": true,
-			"description": ""
+			"description": "The dialog is showing. Bindable."
 		},
 		{
 			"name": "page",
@@ -30,7 +30,7 @@
 			"kind": "prop",
 			"type": "SettingsPage[]",
 			"required": true,
-			"description": ""
+			"description": "The pages, listed in their groups: each with an id, a label and an icon."
 		},
 		{
 			"name": "title",
@@ -38,7 +38,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'Settings'",
-			"description": ""
+			"description": "The dialog's title. Default: 'Settings'."
 		},
 		{
 			"name": "content",

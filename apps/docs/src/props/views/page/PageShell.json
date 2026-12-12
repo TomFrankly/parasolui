@@ -131,7 +131,7 @@
 			"required": false,
 			"default": "''",
 			"bindable": true,
-			"description": ""
+			"description": "The page's title, typed in place. Bindable."
 		},
 		{
 			"name": "titleEl",
@@ -139,7 +139,7 @@
 			"type": "HTMLTextAreaElement",
 			"required": false,
 			"bindable": true,
-			"description": ""
+			"description": "The title's text area. Bindable, to focus it or read its caret."
 		},
 		{
 			"name": "titleReadonly",
@@ -147,7 +147,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "false",
-			"description": ""
+			"description": "The title can't be typed into."
 		},
 		{
 			"name": "titleBadge",
@@ -161,21 +161,21 @@
 			"kind": "event",
 			"type": "(e: Event & { currentTarget: HTMLTextAreaElement }) => void",
 			"required": false,
-			"description": ""
+			"description": "Called on each edit to the title."
 		},
 		{
 			"name": "ontitleblur",
 			"kind": "event",
 			"type": "() => void",
 			"required": false,
-			"description": ""
+			"description": "Called when the title loses focus."
 		},
 		{
 			"name": "ontitlekeydown",
 			"kind": "event",
 			"type": "(e: KeyboardEvent) => void",
 			"required": false,
-			"description": ""
+			"description": "Keys pressed in the title, before its own (Enter, Down and Tab into the page): preventDefault keeps a key."
 		},
 		{
 			"name": "onkeydown",
@@ -266,7 +266,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'Page'",
-			"description": ""
+			"description": "The page's accessible name. Default: 'Page'."
 		},
 		{
 			"name": "focusOnMount",
@@ -289,7 +289,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'item-page'",
-			"description": ""
+			"description": "The page element's data-testid. Default: 'item-page'."
 		}
 	],
 	"extends": []

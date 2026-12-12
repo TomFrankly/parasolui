@@ -38,16 +38,21 @@
 		'data-testid': testid,
 		...rest
 	}: Omit<ButtonProps, 'size' | 'variant' | 'href'> & {
+		/** The button's style, as Button's. Default: 'default'. */
 		variant?: 'default' | 'secondary' | 'outline' | 'destructive'
+		/** The button's size, as Button's. Default: 'default'. */
 		size?: Size
 		/** The menu's items: DropdownMenu parts. */
 		menu: Snippet
 		/** The chevron's name and tooltip ("Other formats"). */
 		menuLabel?: string
+		/** Which edge of the button the menu lines up with. Default: 'end'. */
 		align?: 'start' | 'center' | 'end'
+		/** Classes added to the menu. */
 		menuClass?: string
 		/** Whether the menu is open. */
 		open?: boolean
+		/** Test id on the pill; its parts get it with `-main`, `-menu` and `-content` after it. */
 		'data-testid'?: string
 	} = $props()
 

@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "ThemeChoice",
 			"required": true,
-			"description": ""
+			"description": "The theme to paint: a theme's id, or 'system' (Light and Dark side by side)."
 		}
 	],
 	"extends": []

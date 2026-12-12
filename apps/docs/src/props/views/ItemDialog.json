@@ -12,21 +12,21 @@
 			"kind": "prop",
 			"type": "ViewModel",
 			"required": true,
-			"description": ""
+			"description": "The view's model: the row's fields and values, and its place among the view's rows."
 		},
 		{
 			"name": "id",
 			"kind": "prop",
 			"type": "string",
 			"required": true,
-			"description": ""
+			"description": "The row shown."
 		},
 		{
 			"name": "data",
 			"kind": "prop",
 			"type": "unknown",
 			"required": false,
-			"description": ""
+			"description": "The row's untyped data, shown under its properties less the fields it already shows."
 		}
 	],
 	"extends": []

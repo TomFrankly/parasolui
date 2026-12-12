@@ -52,6 +52,7 @@
 		reserved,
 		warn,
 	}: {
+		/** The app's ActionRegistry: every action is a row, and changed shortcuts are kept where it keeps its overrides. */
 		actions: ActionRegistry
 		/** Whose shortcuts are shown and set: this machine's to start with. */
 		platform?: Platform

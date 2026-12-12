@@ -195,6 +195,7 @@
 		hues?: Partial<Record<string, Hue>> | ((group: string) => Hue | undefined)
 		/** One-time tips: a command run from here that has a shortcut shows its keys once (PALETTE_KEY_TIP). */
 		tips?: Tips
+		/** The palette is showing. Bindable: the app's ⌘K action sets it. */
 		open?: boolean
 		/**
 		 * The id of a page's action to open on (Search documents on ⌘⇧F, Set theme…): the palette goes
@@ -207,6 +208,7 @@
 		 * showing. Set back to null once it is there. Null or '' hands in nothing.
 		 */
 		query?: string | null
+		/** The app's ActionRegistry: every action that can run now is listed, with its shortcut. */
 		actions: ActionRegistry
 		/** More things to find: pages, records. Listed after the actions (`first` ones before). */
 		items?: Item[]
@@ -214,6 +216,7 @@
 		finds?: Item[]
 		/** Names what is searched (rule 43). "Search commands" unless it finds more: "Search commands and pages". */
 		placeholder?: string
+		/** The palette's accessible name. Default: 'Command palette'. */
 		label?: string
 		/** The localStorage key the ids last run from here are kept under; without it, no Recent. */
 		remember?: string

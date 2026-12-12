@@ -13,6 +13,7 @@
 		showCloseButton = false,
 		...restProps
 	}: WithElementRef<HTMLAttributes<HTMLDivElement>> & {
+		/** Adds a Close button at the end of the footer. */
 		showCloseButton?: boolean;
 	} = $props();
 

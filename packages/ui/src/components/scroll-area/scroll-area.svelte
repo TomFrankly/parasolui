@@ -14,9 +14,13 @@
 		children,
 		...restProps
 	}: WithoutChild<ScrollAreaPrimitive.RootProps> & {
+		/** Which scrollbars it draws: 'vertical', 'horizontal' or 'both'. Default: 'vertical'. */
 		orientation?: "vertical" | "horizontal" | "both" | undefined;
+		/** Classes added to the horizontal scrollbar. */
 		scrollbarXClasses?: string | undefined;
+		/** Classes added to the vertical scrollbar. */
 		scrollbarYClasses?: string | undefined;
+		/** The scrolling viewport element. Bindable. */
 		viewportRef?: HTMLElement | null;
 	} = $props();
 

@@ -1,9 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
 import { markKnown } from './known'
-import { eachOpened, exampleIds, opened, squareSurfaces } from './examples'
+import { DOCS_WIDTH, eachOpened, exampleIds, opened, overflowing, squareSurfaces } from './examples'
 
 // Every example, alone (#/solo/<entry id>): it draws, anything in it that opens opens on screen
-// and closes again with the theme's corners, and nothing reaches the console as an error.
+// and closes again with the theme's corners, and nothing reaches the console as an error. Then the
+// same at the docs column's width (DOCS_WIDTH.column), where nothing in it may stick out sideways.
 
 function watchConsole(page: Page) {
 	const errors: string[] = []
@@ -24,26 +25,33 @@ async function offScreen(page: Page) {
 	)
 }
 
-for (const id of exampleIds) {
-	test(`${id} draws, opens and closes with no console error`, async ({ page }) => {
-		const errors = watchConsole(page)
-		await page.goto(`/#/solo/${id}`)
-		const solo = page.getByTestId('solo')
-		await expect(solo).toHaveAttribute('data-entry', id)
-		await expect(page.getByTestId('solo-error')).toHaveCount(0)
-		await expect(page.getByTestId('solo-missing')).toHaveCount(0)
-		await expect(solo).not.toBeEmpty()
+async function drawsOpensCloses(page: Page, id: string, width?: number) {
+	const errors = watchConsole(page)
+	await page.goto(`/#/solo/${id}${width ? `?width=${width}` : ''}`)
+	const solo = page.getByTestId('solo')
+	await expect(solo).toHaveAttribute('data-entry', id)
+	await expect(page.getByTestId('solo-error')).toHaveCount(0)
+	await expect(page.getByTestId('solo-missing')).toHaveCount(0)
+	await expect(solo).not.toBeEmpty()
 
-		const problems: string[] = []
-		const stuck = await eachOpened(page, async (name) => {
-			for (const p of await offScreen(page)) problems.push(`"${name}" opened ${p}, past the window's edge`)
-			for (const p of await squareSurfaces(page, opened(page))) problems.push(`"${name}" opened ${p} with square corners`)
-		})
-		for (const name of stuck) problems.push(`"${name}" opened something Escape doesn't close`)
-
-		expect(problems, problems.join('\n')).toEqual([])
-		expect(errors, errors.join('\n')).toEqual([])
+	const problems: string[] = []
+	if (width) {
+		await page.waitForTimeout(150)
+		for (const p of await overflowing(page)) problems.push(`at ${width}px: ${p}`)
+	}
+	const stuck = await eachOpened(page, async (name) => {
+		for (const p of await offScreen(page)) problems.push(`"${name}" opened ${p}, past the window's edge`)
+		for (const p of await squareSurfaces(page, opened(page))) problems.push(`"${name}" opened ${p} with square corners`)
 	})
+	for (const name of stuck) problems.push(`"${name}" opened something Escape doesn't close`)
+
+	expect(problems, problems.join('\n')).toEqual([])
+	expect(errors, errors.join('\n')).toEqual([])
+}
+
+for (const id of exampleIds) {
+	test(`${id} draws, opens and closes with no console error`, ({ page }) => drawsOpensCloses(page, id))
+	test(`${id} fits the docs column`, ({ page }) => drawsOpensCloses(page, id, DOCS_WIDTH.column))
 }
 
 markKnown()

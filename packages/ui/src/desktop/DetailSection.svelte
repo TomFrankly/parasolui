@@ -21,7 +21,9 @@
 		children,
 		actions,
 	}: {
+		/** The section's heading. */
 		title: string
+		/** The section's content, under the heading. */
 		children: Snippet
 		/** A small button or link at the end of the heading. */
 		actions?: Snippet

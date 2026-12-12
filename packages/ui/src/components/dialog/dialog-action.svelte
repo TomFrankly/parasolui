@@ -27,7 +27,9 @@
 		children,
 		...restProps
 	}: ButtonProps & {
+		/** A destructive action: with `undoable` off, only ⌘↵ (Ctrl+↵) presses it. `variant="destructive"` does the same. */
 		destructive?: boolean
+		/** The destructive action can be undone, so a plain ↵ presses it. */
 		undoable?: boolean
 		/** Only ⌘↵ (Ctrl+↵) presses it, never a plain ↵. */
 		modEnter?: boolean

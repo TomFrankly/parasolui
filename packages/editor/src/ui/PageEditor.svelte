@@ -159,8 +159,11 @@
 		 * with a {#key}, to open another version. JSON or a document already made, as `doc`.
 		 */
 		initialDoc?: unknown
+		/** The line an empty page shows. Default: 'Write, or type / for blocks'. */
 		placeholder?: string
+		/** The editor's accessible name, usually the page's title; it updates when the title changes. Default: 'Page'. */
 		label?: string
+		/** Gets the page's new JSON (null when it's empty) and `id`, a moment after typing stops and when the editor closes. */
 		onchange: (doc: unknown | null, id: string) => void
 		/**
 		 * The page may be going away (a reload, the tab closing, the tab hidden) with typing not yet handed back. An app

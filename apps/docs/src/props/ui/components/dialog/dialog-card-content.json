@@ -23,21 +23,21 @@
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "Classes added to the overlay behind the dialog."
 		},
 		{
 			"name": "portalProps",
 			"kind": "prop",
 			"type": "WithoutChildrenOrChild<ComponentProps<typeof DialogPortal>>",
 			"required": false,
-			"description": ""
+			"description": "Props passed to the portal the dialog renders into."
 		},
 		{
 			"name": "children",
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": true,
-			"description": ""
+			"description": "The dialog's header, body and footer."
 		},
 		{
 			"name": "showCloseButton",
@@ -45,7 +45,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "true",
-			"description": ""
+			"description": "Shows a close button in the corner. Default: true."
 		},
 		{
 			"name": "look",
@@ -53,7 +53,7 @@
 			"type": "DialogLook",
 			"required": false,
 			"default": "'kit'",
-			"description": ""
+			"description": "The dialog's look: `kit`, `parasol` (the extension's) or `surface` (the kit Dialog). Default: 'kit'."
 		},
 		{
 			"name": "variant",
@@ -61,7 +61,7 @@
 			"type": "ParasolDialogVariant",
 			"required": false,
 			"default": "'modal'",
-			"description": ""
+			"description": "look=\"parasol\": `modal` (a title bar with a close button over a padded body) or `confirm` (title, message and a row of buttons). Default: 'modal'."
 		},
 		{
 			"name": "returnFocus",

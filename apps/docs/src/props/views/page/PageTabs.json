@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "ShownTab[]",
 			"required": true,
-			"description": ""
+			"description": "The tabs to show, in order: Content and each relation shown as a tab."
 		},
 		{
 			"name": "value",
@@ -26,7 +26,7 @@
 			"kind": "event",
 			"type": "(id: string) => void",
 			"required": true,
-			"description": ""
+			"description": "Gets the id of the tab picked."
 		},
 		{
 			"name": "count",

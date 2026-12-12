@@ -24,7 +24,14 @@
 	import { LOOK_LEVELS, LOOK_PRESETS, lookColours, matchingPreset, presetLook, shownStrength, sidebarFills, strengthCap, toneAvailable, type Effect, type Look, type LookState } from '../../look.svelte'
 	import type { Tone } from '../../look-contrast'
 
-	let { theme, look, size = 'md' }: { theme: ThemeState; look: LookState; size?: 'md' | 'sm' } = $props()
+	let { theme, look, size = 'md' }: {
+		/** The app's theme (createTheme); the rows show the look in its colors. */
+		theme: ThemeState
+		/** The app's look (createLook) that the rows read and set. */
+		look: LookState
+		/** `sm` for a narrow panel: the rows without their descriptions. Default: 'md'. */
+		size?: 'md' | 'sm'
+	} = $props()
 
 	type Opt = { value: string; label: string; disabled?: boolean }
 	type Level = Exclude<keyof Look, 'grain'>

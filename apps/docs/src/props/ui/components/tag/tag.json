@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "string",
 			"required": true,
-			"description": ""
+			"description": "The tag's text."
 		},
 		{
 			"name": "hue",
@@ -20,7 +20,7 @@
 			"type": "Hue",
 			"required": false,
 			"default": "'gray'",
-			"description": ""
+			"description": "The hue its text and tint are drawn in (@parasolui/tokens/hues). Default: 'gray'."
 		},
 		{
 			"name": "size",

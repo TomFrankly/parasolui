@@ -88,11 +88,17 @@
 	}: WithoutChildrenOrChild<DialogPrimitive.ContentProps> & {
 		/** Classes for the card box (the UI Lab passes its dark column's classes). */
 		boxClass?: string
+		/** Classes added to the overlay behind the dialog. */
 		overlayClass?: string
+		/** Props passed to the portal the dialog renders into. */
 		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof DialogPortal>>
+		/** The dialog's header, body and footer. */
 		children: Snippet
+		/** Shows a close button in the corner. Default: true. */
 		showCloseButton?: boolean
+		/** The dialog's look: `kit`, `parasol` (the extension's) or `surface` (the kit Dialog). Default: 'kit'. */
 		look?: DialogLook
+		/** look="parasol": `modal` (a title bar with a close button over a padded body) or `confirm` (title, message and a row of buttons). Default: 'modal'. */
 		variant?: ParasolDialogVariant
 		/** Where focus goes when the dialog closes (default: its aria-controls trigger). */
 		returnFocus?: () => Element | null | undefined

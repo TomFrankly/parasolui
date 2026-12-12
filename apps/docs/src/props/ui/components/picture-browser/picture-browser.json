@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "PictureGroup[]",
 			"required": true,
-			"description": ""
+			"description": "The pictures, in groups under small headings."
 		},
 		{
 			"name": "selected",
@@ -27,7 +27,7 @@
 			"kind": "prop",
 			"type": "(id: string, item: PictureItem) => void",
 			"required": true,
-			"description": ""
+			"description": "Called with the picked item's id and the item."
 		},
 		{
 			"name": "label",
@@ -57,7 +57,7 @@
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "Classes added to the grid's outer box."
 		}
 	],
 	"extends": [],
