@@ -11,6 +11,8 @@
 	import { isMacOs } from '@parasolui/ui/shortcut-keys'
 
 	let width = $state(520)
+	/** The bar's width as drawn: the slider's, or less where the page is narrower. */
+	let drawn = $state(520)
 	let step = $state(0)
 	let mode = $state('table')
 	provideBarStep(() => step)
@@ -23,11 +25,11 @@
 
 <div class="flex flex-col gap-3">
 	<Slider type="single" bind:value={width} min={180} max={520} step={10} aria-label="Width of the bar" />
-	<div class="bar flex items-center gap-2 overflow-hidden rounded-md border px-2 py-1.5" style:width="{width}px" data-testid="barbutton-bar" data-step={step} {@attach fitBar({ steps: BAR_STEPS, step: () => step, set: (n) => (step = n) })}>
+	<div class="bar flex max-w-full items-center gap-2 overflow-hidden rounded-md border px-2 py-1.5" style:width="{width}px" bind:offsetWidth={drawn} data-testid="barbutton-bar" data-step={step} {@attach fitBar({ steps: BAR_STEPS, step: () => step, set: (n) => (step = n) })}>
 		<SegmentedControl label="Layout" bind:value={mode} options={MODES} />
 		<BarButton icon="lucide:list-filter" label="Filter rows" short="Filter" />
 		<BarButton icon="lucide:link" label="Copy link" short="Link" />
 		<BarButton icon="lucide:plus" label="New row" short="New" keys={bindingKeys('Mod+Alt+N', isMacOs())} variant="default" primary class="ms-auto" />
 	</div>
-	<p class="text-label text-muted-foreground">{width}px wide: {FORMS[step]}</p>
+	<p class="text-label text-muted-foreground">{drawn}px wide: {FORMS[step]}</p>
 </div>

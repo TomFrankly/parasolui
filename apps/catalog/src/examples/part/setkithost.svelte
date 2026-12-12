@@ -15,11 +15,12 @@
 	const set = Object.keys(kitHost())
 </script>
 
-<div class="flex flex-col gap-3">
-	<div class="grid max-w-xl grid-cols-[auto_1fr_auto] gap-x-4 gap-y-1 text-label">
-		<span class="text-caption text-subtle-foreground">Slot</span><span class="text-caption text-subtle-foreground">What it does</span><span class="text-caption text-subtle-foreground">Left unset</span>
+<div class="@container flex flex-col gap-3">
+	<!-- A table where there's room; on a phone, each slot stacks its name, what it does and what it does unset. -->
+	<div class="grid max-w-xl grid-cols-1 gap-x-4 gap-y-1 text-label @lg:grid-cols-[auto_1fr_auto]">
+		<span class="hidden text-caption text-subtle-foreground @lg:inline">Slot</span><span class="hidden text-caption text-subtle-foreground @lg:inline">What it does</span><span class="hidden text-caption text-subtle-foreground @lg:inline">Left unset</span>
 		{#each SLOTS as slot (slot.name)}
-			<code>{slot.name}</code><span>{slot.does}</span><span class="text-muted-foreground">{slot.unset}</span>
+			<code class="mt-2 @lg:mt-0">{slot.name}</code><span>{slot.does}</span><span class="text-muted-foreground"><span class="@lg:hidden">Left unset: </span>{slot.unset}</span>
 		{/each}
 	</div>
 	<p class="m-0 text-label text-muted-foreground">Call it once, before anything mounts, in an app that has to tell the kit something about where it runs: a browser extension’s popup that grows to fit a menu, say. Every slot is optional and a later call adds to an earlier one. A desktop tool doesn’t need it. This catalog has set {set.length ? set.join(', ') : 'none of them'}.</p>

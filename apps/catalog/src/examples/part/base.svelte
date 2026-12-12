@@ -18,11 +18,11 @@
 </script>
 
 <div class="flex flex-col gap-3">
-	<div class="grid max-w-md grid-cols-[auto_auto_1fr] items-center gap-x-4 gap-y-1 text-label">
+	<div class="grid max-w-md grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-x-4 gap-y-1 text-label">
 		{#each SETS as set (set.prefix)}
 			<code>{set.prefix}:</code>
 			<span class="text-end text-muted-foreground tabular-nums">{formatCount(set.names.length)}</span>
-			<span class="flex items-center gap-1.5">
+			<span class="flex flex-wrap items-center gap-1.5">
 				{#each set.names.slice(0, SHOWN) as name (name)}<ParasolIcon {name} class="size-4" />{/each}
 				{#if set.names.length > SHOWN}<span class="text-muted-foreground">…</span>{/if}
 			</span>
