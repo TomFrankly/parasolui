@@ -361,6 +361,33 @@
 }
 
 /*
+ * A finger (pointer: coarse, a phone or a tablet, whatever its width): every menu and listbox row
+ * is a 44px target (--parasol-touch-target) with title-size text (16px in a desktop app) and an 18px icon, as iOS and Android
+ * menus are, and the menu's cap grows with them (--parasol-menu-cap, menu.variants.ts) so rows
+ * don't end in "…" sooner. After the density rules, so it wins in either.
+ */
+@media (pointer: coarse) {
+	/* A finger's tap on a control: no gray flash over it (its own :active state shows the press) and
+	   no wait for a double-tap zoom (a quick second tap is a second tap). :where() keeps it at no
+	   specificity, under any control's own rule. */
+	:where(button, a[href], summary, [role='button'], [role='tab'], [role='option'], [role='menuitem'], [role='checkbox'], [role='switch'], [role='radio']) {
+		-webkit-tap-highlight-color: transparent;
+		touch-action: manipulation;
+	}
+	[data-slot][data-parasol-menu] {
+		--parasol-menu-text: calc(var(--parasol-type-title) * var(--parasol-font-scale, 1));
+		--parasol-menu-line: calc(var(--parasol-menu-text) * 5 / 4);
+		--parasol-menu-item-h: var(--parasol-touch-target);
+		--parasol-menu-item-px: calc(var(--spacing) * 2.5);
+		--parasol-menu-item-gap: calc(var(--spacing) * 3);
+		--parasol-menu-icon: calc(var(--spacing) * 4.5);
+		--parasol-menu-indicator: calc(var(--spacing) * 5);
+		--parasol-menu-cap: 24rem;
+		--parasol-menu-max-height: min(26rem, 60dvh);
+	}
+}
+
+/*
  * Dialogs: an extension's modals and confirms, i.e. the kit Dialog with placement="card" and
  * look="parasol". The box, overlay, content, header,
  * title, description and footer all carry data-parasol-dialog="modal" | "confirm" and take every

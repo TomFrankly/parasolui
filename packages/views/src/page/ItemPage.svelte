@@ -275,6 +275,8 @@
 	})
 	/** A full page shrinks back to the view's peek (side, unless the view opens pages in the center). */
 	const peek = $derived(openIn(vm.view) === 'center' ? 'center' : 'side')
+	/** In place of the view on a phone: Back. A phone's center peek is a sheet over it: Close. */
+	const back = $derived(stacked && as === 'page')
 	const modeLabel = $derived(as !== 'page' ? 'Open as full page' : peek === 'center' ? 'Open in center peek' : 'Open in side peek')
 	let titleEl = $state<HTMLTextAreaElement>()
 	// It opens with the row's title, so a page whose effects are held up never shows "Untitled".
@@ -442,7 +444,7 @@
 >
 	{#snippet bar()}
 		{#if barOver}{@render barOver()}{:else}
-		{#if as !== 'center'}<Button variant="ghost" size="icon-sm" aria-label={stacked ? 'Back' : 'Close'} onclick={() => vm.close()} data-testid="page-close" {@attach shellTooltip({ text: stacked ? 'Back (Esc)' : 'Close (Esc)' })}><ParasolIcon name={stacked ? 'lucide:chevron-left' : as === 'page' ? 'lucide:arrow-left' : 'lucide:panel-right-close'} class={stacked ? 'size-5' : undefined} /></Button>{/if}
+		{#if as !== 'center' || stacked}<Button variant="ghost" size="icon-sm" aria-label={back ? 'Back' : 'Close'} onclick={() => vm.close()} data-testid="page-close" {@attach shellTooltip({ text: back ? 'Back (Esc)' : 'Close (Esc)' })}><ParasolIcon name={back ? 'lucide:chevron-left' : as === 'center' ? 'lucide:x' : as === 'page' ? 'lucide:arrow-left' : 'lucide:panel-right-close'} class={back ? 'size-5' : undefined} /></Button>{/if}
 		{#if !stacked}<Button variant="ghost" size="icon-sm" aria-label={modeLabel} onclick={() => vm.open(id, as === 'page' ? peek : 'page')} data-testid="page-mode" {@attach shellTooltip({ text: modeLabel })}><!-- At the page's top-left, so its arrows point up-left and down-right (Lucide's, mirrored). --><ParasolIcon name={as === 'page' ? 'lucide:minimize-2' : 'lucide:maximize-2'} class="dv-mirror" /></Button>{/if}
 		{#if crumbs}<span class="flex min-w-0 flex-1 items-center">{@render crumbs()}</span>{:else}<span class="flex-1"></span>{/if}
 		<PrevNext position={at >= 0 ? formatOf(at + 1, vm.rowCount) : undefined} onprev={at > 0 ? () => vm.step(-1) : undefined} onnext={at >= 0 && at < vm.rowCount - 1 ? () => vm.step(1) : undefined} />
@@ -562,9 +564,12 @@
 	.dv-props :global(.dv-text.num) {
 		text-align: start;
 	}
-	/* Both groups share one label column, so the calculated values line up under the typed ones. */
-	.dv-props :global(.parasol-fields dl) {
-		grid-template-columns: minmax(6rem, 38%) minmax(0, 1fr);
+	/* Both groups share one label column, so the calculated values line up under the typed ones.
+	   Only with room for it: narrower (a phone), the kit's list puts each label over its value. */
+	@container parasol-fields (min-width: 24em) {
+		.dv-props :global(.parasol-fields dl) {
+			grid-template-columns: minmax(6rem, 38%) minmax(0, 1fr);
+		}
 	}
 	/* The picture slot brings its own inset (a hairline on hover). */
 	.dv-props :global(.parasol-fields-live:has(> .dv-slot)) {

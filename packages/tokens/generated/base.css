@@ -227,6 +227,7 @@
 	--parasol-icon-md: var(--parasol-space-4);
 	--parasol-field-row-h: 2.75rem;
 	--parasol-row-h: var(--parasol-space-8);
+	--parasol-touch-target: 2.75rem;
 	--parasol-inset: var(--parasol-space-3);
 	--parasol-gutter: var(--parasol-space-3);
 	--parasol-gap: var(--parasol-space-2);

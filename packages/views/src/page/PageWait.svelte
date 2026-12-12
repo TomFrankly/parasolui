@@ -32,7 +32,8 @@
 
 	const busy = useDelayedBusy(() => !rowPages.error)
 	const title = $derived(vm.title(id) || 'Untitled')
-	const closes = $derived(as === 'side' || as === 'page')
+	const back = $derived(stacked && as === 'page')
+	const closes = $derived(as === 'side' || as === 'page' || stacked)
 	rowPages.preload()
 
 	// Focus comes here as it would to the page (PageShell): after the first frame, when nothing else
@@ -62,7 +63,7 @@
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <section class="dv-page-wait" tabindex="-1" aria-label="{title}, loading" aria-busy={!rowPages.error} data-testid="page-wait" {onkeydown} {@attach hold}>
 	<div class="dv-page-wait-bar">
-		{#if closes}<Button variant="ghost" size="icon-sm" aria-label={stacked ? 'Back' : 'Close'} onclick={() => vm.close()} data-testid="page-close" {@attach shellTooltip({ text: stacked ? 'Back (Esc)' : 'Close (Esc)' })}><ParasolIcon name={stacked ? 'lucide:chevron-left' : as === 'page' ? 'lucide:arrow-left' : 'lucide:panel-right-close'} class={stacked ? 'size-5' : undefined} /></Button>{/if}
+		{#if closes}<Button variant="ghost" size="icon-sm" aria-label={back ? 'Back' : 'Close'} onclick={() => vm.close()} data-testid="page-close" {@attach shellTooltip({ text: back ? 'Back (Esc)' : 'Close (Esc)' })}><ParasolIcon name={back ? 'lucide:chevron-left' : as === 'center' ? 'lucide:x' : as === 'page' ? 'lucide:arrow-left' : 'lucide:panel-right-close'} class={back ? 'size-5' : undefined} /></Button>{/if}
 	</div>
 	{#if rowPages.error}
 		<div class="dv-page-wait-column"><LoadFailed code={rowPages} what="This page" /></div>

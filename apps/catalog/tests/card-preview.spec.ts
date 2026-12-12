@@ -125,10 +125,18 @@ test('Open pages in: Center peek opens a dialog over the view, Full page in its 
 	expect(Math.abs(vh - (box.y + box.height) - 100)).toBeLessThan(40)
 	await page.screenshot({ path: 'test-results/center-peek.png' })
 	// A narrow window keeps the center peek, 50px from the sides.
-	await page.setViewportSize({ width: 420, height: 800 })
+	await page.setViewportSize({ width: 760, height: 800 })
 	await expect(peek.getByTestId('item-page')).toBeVisible()
 	const narrow = (await peek.boundingBox())!
 	expect(narrow.x).toBeGreaterThanOrEqual(45)
+	// A phone's window makes it a full-width sheet, with a Close.
+	await page.setViewportSize({ width: 420, height: 800 })
+	await expect(async () => {
+		const sheet = (await peek.boundingBox())!
+		expect(Math.round(sheet.x)).toBe(0)
+		expect(Math.round(sheet.width)).toBe(420)
+	}).toPass()
+	await expect(peek.getByTestId('page-close')).toHaveAccessibleName('Close')
 	await page.setViewportSize({ width: 1280, height: 800 })
 	// Its expand button goes full page, and back to the center peek.
 	await peek.getByTestId('page-mode').click()

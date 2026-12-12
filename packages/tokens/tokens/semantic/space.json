@@ -240,6 +240,18 @@
 				}
 			}
 		},
+		"touch-target": {
+			"$value": {
+				"value": 2.75,
+				"unit": "rem"
+			},
+			"$description": "The least a control is tall (and wide, for an icon button) under a coarse pointer, a finger: Apple's 44pt. Menu and list rows, a sheet's Close, a page's Back. Only under (pointer: coarse), never by the window's width.",
+			"$extensions": {
+				"com.parasolui": {
+					"css": "--parasol-touch-target"
+				}
+			}
+		},
 		"inset": {
 			"$value": "{space.3}",
 			"$description": "Padding inside a panel, card or toolbar.",
