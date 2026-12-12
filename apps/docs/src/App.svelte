@@ -1,20 +1,21 @@
 <!--
-  The docs' page, laid out as a website: the site's header (Home, Docs, Catalog, GitHub, Theme), the
-  nav down the left (a full-screen menu on a phone, SiteMenu.svelte), the page, and "On this page" on the right. The kit's
+  The docs' page, laid out as a website: the site's header (@parasolui/site's SiteHeader, the landing
+  page's too, with its full-screen menu and Human / Agent switch), the nav down the left, the page, and "On this page" on the right. The kit's
   DesktopShell still holds it, for the skip link, tooltips and the popup layer. The prerender draws it with the page's HTML, and the browser
   hydrates it. On the dev server, Edit turns the page into the kit's PageEditor (edit/EditPage.svelte),
   which a build doesn't carry.
 -->
 <script lang="ts">
 	import { onMount, tick, type Component } from 'svelte'
-	import { DesktopShell, BarButton, CommandPalette, confirmShellTip, shellTooltip } from '@parasolui/ui/desktop'
+	import { DesktopShell, BarButton, CommandPalette, confirmShellTip } from '@parasolui/ui/desktop'
 	import { setKitHost } from '@parasolui/ui/host'
 	import { ActionRegistry, type Item } from '@parasolui/ui/actions'
 	import { SplitButton } from '@parasolui/ui/split-button'
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
 	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { ShortcutKeys } from '@parasolui/ui/shortcut-keys'
-	import SiteMenu from './SiteMenu.svelte'
+	import { Textarea } from '@parasolui/ui/textarea'
+	import { AudienceSwitch, SiteHeader, SiteHeaderButton, type Audience } from '@parasolui/site'
 	import { Toaster } from '@parasolui/ui/toast'
 	import { createTheme, themeAction } from '@parasolui/ui/theme'
 	import { ThemeMenu } from '@parasolui/ui/theme-picker'
@@ -37,7 +38,7 @@
 
 	let { page: first }: { page: DocsPage } = $props()
 
-	const theme = createTheme(THEME)
+	const siteTheme = createTheme(THEME)
 	// svelte-ignore state_referenced_locally
 	let page = $state(first)
 	let editing = $state(false)
@@ -63,11 +64,36 @@
 	)
 
 	const phone = $derived(mounted && viewport.size === 'phone')
-	let drawerOpen = $state(false)
-	// The phone menu's big rows: the site's places, as the landing page's menu lists them.
-	const menuLinks: [string, string, boolean?][] = [['Home', site.homeUrl], ['Docs', site.base, true], ...(site.catalogUrl ? [['Catalog', site.catalogUrl] as [string, string]] : []), ['GitHub', site.repoUrl]]
-	$effect(() => {
-		if (!phone) drawerOpen = false
+	let menuOpen = $state(false)
+	// The site's places, as the landing page's header lists them.
+	const siteLinks = [
+		{ label: 'Demo', href: site.demoUrl },
+		{ label: 'Docs', href: site.base, current: true },
+	]
+
+	// Human / Agent, as on the landing page: Agent shows the page as the Markdown an agent reads
+	// (`<page>.md`). `?for=agent` in the address keeps it, so it can be linked and survives a reload.
+	let who = $state<Audience>('human')
+	/** The address with the choice in it: the page's own (keepFor), and each link's the router follows. */
+	function withFor(url: URL): URL {
+		if (who === 'agent') url.searchParams.set('for', 'agent')
+		else url.searchParams.delete('for')
+		return url
+	}
+	/** Writes the choice into the address; again once the phone menu's history entry, where a pick there wrote it, is gone. */
+	function keepFor() {
+		const url = withFor(new URL(location.href))
+		if (url.href !== location.href) history.replaceState(history.state, '', url)
+	}
+	function chooseFor(next: Audience) {
+		if (next === 'agent') document.documentElement.dataset.for = 'agent'
+		else delete document.documentElement.dataset.for
+		keepFor()
+	}
+	onMount(() => {
+		if (new URLSearchParams(location.search).get('for') !== 'agent') return
+		who = 'agent'
+		chooseFor('agent')
 	})
 	// Wide enough for the "On this page" column (app.css draws it from 72rem); narrower, the page
 	// bar's On this page button opens the same list (a popover, or a drawer on a phone).
@@ -86,7 +112,7 @@
 		if (wide) tocOpen = false
 		if (!phone) pagesOpen = false
 	})
-	const showToc = $derived(rendered.headings.filter((h) => h.level === 2 || h.level === 3).length > 1)
+	const showToc = $derived(who === 'human' && rendered.headings.filter((h) => h.level === 2 || h.level === 3).length > 1)
 	// The phone's page bar names the section, and the page too once its title has scrolled away (TJF's).
 	let titleGone = $state(false)
 	$effect(() => {
@@ -189,7 +215,7 @@
 		{ id: 'site.home', label: 'Go to home page', group: 'Go to', icon: 'lucide:house', run: () => go(site.homeUrl) },
 		...(site.catalogUrl ? [{ id: 'site.catalog', label: 'Go to the catalog', group: 'Go to', icon: 'lucide:layout-grid', run: () => go(site.catalogUrl!) }] : []),
 		{ id: 'site.github', label: 'Go to GitHub', group: 'Go to', icon: 'lucide:github', run: () => go(site.repoUrl) },
-		themeAction(theme, () => {
+		themeAction(siteTheme, () => {
 			paletteAt = 'theme.set'
 			paletteOpen = true
 		}),
@@ -228,12 +254,13 @@
 		siteRouter({
 			resolve: pageAt,
 			scroller: () => scroller,
+			carry: withFor,
 			show: async (id) => {
 				if (id === page.id) return true
 				const load = pages[id]
 				if (!load) return false
 				page = (await load()).default
-				tocOpen = pagesOpen = drawerOpen = false
+				tocOpen = pagesOpen = menuOpen = false
 				await tick()
 				// Focus goes to the new page's title, so a screen reader starts there.
 				article?.querySelector<HTMLElement>('.docs-title')?.focus({ preventScroll: true })
@@ -265,13 +292,6 @@
 			<NavTree items={s.items} current={page.id} onpick={after} />
 		{/each}
 	</nav>
-{/snippet}
-
-{#snippet brand()}
-	<!-- The app icon and the wordmark, the landing page's (apps/site/index.html): the icon is the site's favicon. -->
-	<!-- img-ok: the site's logo, a local SVG with no loading or failed state to show -->
-	<img class="docs-brand-icon" src="{import.meta.env.BASE_URL}favicon.svg" width="24" height="24" alt="" />
-	<span class="docs-brand-name">Parasol UI</span>
 {/snippet}
 
 {#snippet copyButton(iconOnly: boolean)}
@@ -307,17 +327,6 @@
 	</button>
 {/snippet}
 
-<!-- The GitHub mark, the landing page's own (apps/site/index.html), so the site's headers match. -->
-{#snippet githubMark()}
-	<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z" /></svg>
-{/snippet}
-
-{#snippet siteLinks()}
-	<!-- link-ok: site.* are the docs' own addresses, from the build's config (virtual:docs) -->
-	<a class="docs-top-link" href={site.base} aria-current="true">Docs</a>
-	{#if site.catalogUrl}<a class="docs-top-link" href={site.catalogUrl}>Catalog</a>{/if}
-{/snippet}
-
 <svelte:window onkeydown={(e) => actions.handleKey(e)} />
 
 <DesktopShell fill="window">
@@ -326,23 +335,22 @@
 		<CommandPalette bind:open={paletteOpen} bind:at={paletteAt} {actions} {finds} placeholder="Search docs and commands" remember="parasol-docs:palette-recent" />
 	{/snippet}
 	<div class="docs-scroll" bind:this={scroller}>
-		<header class="docs-top">
-			<!-- link-ok: the site's home, from the build's config (virtual:docs) -->
-			<a class="docs-brand" href={site.homeUrl}>{@render brand()}</a>
-			<span class="docs-top-gap"></span>
-			{#if phone}{@render searchField()}{/if}
-			{#if !phone}{@render siteLinks()}{/if}
-			<ThemeMenu {theme} bind:open={themeOpen} side="bottom" align="end">
-				{#snippet trigger(props)}<BarButton {...props} icon="lucide:palette" label="Theme" labels="hide" />{/snippet}
-			</ThemeMenu>
-			{#if !phone}
-				<!-- link-ok: the repo's address, from the build's config (virtual:docs) -->
-				<a class="docs-top-icon" href={site.repoUrl} aria-label="Parasol UI on GitHub" {@attach shellTooltip('GitHub')}>{@render githubMark()}</a>
-			{/if}
-			{#if phone}<BarButton icon="lucide:menu" label="Menu" labels="hide" aria-haspopup="dialog" aria-controls="docs-menu" aria-expanded={drawerOpen} onclick={() => (drawerOpen = true)} data-testid="docs-menu-button" />{/if}
-		</header>
+		<div class="docs-top">
+			<!-- link-ok: site.* are the docs' own addresses, from the build's config (virtual:docs) -->
+			<SiteHeader home={site.homeUrl} logo="{import.meta.env.BASE_URL}favicon.svg" links={siteLinks} repo={site.repoUrl} bind:menuOpen menuId="docs-menu" onmenuleave={keepFor}>
+				{#snippet extra(place)}<AudienceSwitch {place} bind:value={who} onchange={chooseFor} />{/snippet}
+				{#snippet search()}
+					<!-- On a phone the nav, and its search field, are in a drawer: Search docs is here instead. -->
+					{#if phone}<SiteHeaderButton icon="search" label="Search docs" onclick={openSearch} onpointerenter={() => void getIndex()} data-testid="docs-search" />{/if}
+				{/snippet}
+				{#snippet theme()}
+					<ThemeMenu theme={siteTheme} bind:open={themeOpen} side="bottom" align="end">
+						{#snippet trigger(props)}<SiteHeaderButton {...props} icon="theme" label="Theme" />{/snippet}
+					</ThemeMenu>
+				{/snippet}
+			</SiteHeader>
+		</div>
 		{#if phone}
-			<SiteMenu bind:open={drawerOpen} homeUrl={site.homeUrl} {brand} links={menuLinks} />
 			<!-- The page bar (TJF's): the docs' pages on the left, as the section and page you're on; On this page on the right. -->
 			<div class="docs-bar">
 				<!-- button-ok: the bar's own row, which opens the pages drawer, named by the section and page it shows (TJF's) -->
@@ -418,6 +426,14 @@
 							editing = false
 						}}
 					/>
+				{:else if who === 'agent'}
+					<!-- Agent: the page as the Markdown a coding agent reads, the same text as <page>.md. -->
+					<article class="docs-article docs-agent" bind:this={article} data-page={page.id}>
+						<h1 class="docs-title" tabindex="-1" data-toc-skip>{page.meta.title}</h1>
+						<!-- link-ok: the page's own Markdown address, built from the docs' base -->
+						<p class="docs-lead">The page as Markdown, for a coding agent. It's also at <a href="{site.base}{page.id}.md">{page.id}.md</a>.</p>
+						<Textarea class="docs-agent-md" readonly value={page.markdown} aria-label="{page.meta.title} as Markdown" spellcheck="false" />
+					</article>
 				{:else}
 					<article class="docs-article" bind:this={article} data-page={page.id}>
 						<h1 class="docs-title" tabindex="-1" data-toc-skip>{page.meta.title}</h1>
@@ -439,7 +455,7 @@
 				{/if}
 			</main>
 			<aside class="docs-toc">
-				{#if !editing}<OnThisPage headings={rendered.headings} {scroller} />{/if}
+				{#if !editing && who === 'human'}<OnThisPage headings={rendered.headings} {scroller} />{/if}
 			</aside>
 		</div>
 	</div>

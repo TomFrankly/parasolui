@@ -80,8 +80,15 @@
 
 	/** A click below the text puts the caret on a new last line, as on a page. */
 	let editor = $state<PageEditor>()
+	// A click on the room below the page, pressed there too: releasing a drag-select there (its click
+	// lands on the column, the common parent) must leave the selection alone.
+	let pressedBelow = false
+	function pressBelow(e: PointerEvent) {
+		pressedBelow = e.target === e.currentTarget
+	}
 	function clickBelow(e: MouseEvent) {
-		if (e.target === e.currentTarget) editor?.addLineAtEnd()
+		if (pressedBelow && e.target === e.currentTarget) editor?.addLineAtEnd()
+		pressedBelow = false
 	}
 
 	// Not the full-screen bar's: Escape there closes full screen, as it does from Back.
@@ -139,7 +146,7 @@
 					{/if}
 					<div class="ed-section text-foreground" {...{ [HEMINGWAY_PAGE_ATTR]: '' }} class:bg-background={!paperOn} data-parasol-paper={paperOn ? '' : undefined} data-testid="editor-section">
 						<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-						<div class="ed-column" data-box-select-area data-parasol-paper-sheet={paperOn ? '' : undefined} data-parasol-paper-tone={paperOn ? tone : undefined} onclick={clickBelow}>
+						<div class="ed-column" data-box-select-area data-parasol-paper-sheet={paperOn ? '' : undefined} data-parasol-paper-tone={paperOn ? tone : undefined} onpointerdown={pressBelow} onclick={clickBelow}>
 							<textarea
 								bind:this={titleEl}
 								bind:value={title}

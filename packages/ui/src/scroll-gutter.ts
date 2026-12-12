@@ -2,16 +2,20 @@
 //
 // Bits UI's body scroll lock (Dialog, Select, DropdownMenu, ContextMenu: `preventScroll`, on by
 // default) sets `overflow: hidden` on <body>. On a document that scrolls, that hides the
-// viewport's scrollbar and its track, so `documentElement.clientWidth` grows by the scrollbar's
-// width. Bits makes up for it with `padding-right` on <body>, which keeps text in place but not
-// anything placed against the viewport: fixed and sticky bars, a fixed corner button, a
-// full-width background. They all move sideways while the overlay is open.
+// viewport's scrollbar and its track, so the viewport grows by the scrollbar's width. Bits makes
+// up for it with `padding-right` on <body>, which keeps text in place but not anything placed
+// against the viewport: fixed and sticky bars, a fixed corner button, a full-width background.
+// They all move sideways while the overlay is open.
 //
-// `keepScrollGutter()` swaps that padding for `scrollbar-gutter: stable` on <html> while the lock
-// is on: the gutter keeps its width (blank, since nothing scrolls), so the viewport is the same
-// width and nothing under the overlay moves. It's what Bits does itself when a page already sets
-// a stable gutter. The lock itself stays: an open menu or dialog still stops the page under it
-// from scrolling, as macOS menus do.
+// `keepScrollGutter()` swaps that padding for the scrollbar itself while the lock is on: <html>
+// keeps `overflow-y: scroll`, so its track stays (with nothing to scroll, as a window's does
+// behind a sheet), and <body> is held still with `position: fixed` at the page's scroll offset,
+// so the page can't scroll under the overlay. The viewport is the same width and nothing under
+// the overlay moves; the page's scroll offset is put back when the lock comes off. A page that
+// is already held this way (a full-screen view) is left as it is.
+//
+// Not `scrollbar-gutter: stable`: Chromium drops a styled (::-webkit-scrollbar) root scrollbar's
+// gutter once the root's overflow is hidden, which the kit's scrollbars.css always is.
 //
 // It watches <body>'s inline style, since that's where Bits applies and removes the lock, and
 // acts on Bits' own sign that it padded for a scrollbar (`--scrollbar-width`). Pages with overlay
@@ -29,9 +33,20 @@ type Inline = { value: string; priority: string }
 type Keeper = {
 	/** <body>'s own padding and margin, as last seen without the lock. */
 	unlocked: Map<string, Inline>
-	/** <html>'s inline gutter before the lock, while it's kept. */
-	gutterBefore: Inline | null
+	/** What the hold changed, as it was before, while the page is held. */
+	held: Inline[] | null
+	/** The page's scroll offset when the hold began. */
+	at: { x: number; y: number }
 }
+
+/** The inline styles a hold sets: [element, property, value]. */
+const HOLD = (y: number): [0 | 1, string, string][] => [
+	[0, 'overflow-y', 'scroll'],
+	[1, 'position', 'fixed'],
+	[1, 'top', `${-y}px`],
+	[1, 'left', '0px'],
+	[1, 'right', '0px'],
+]
 
 const keepers = new WeakMap<Document, Keeper>()
 
@@ -47,28 +62,36 @@ function write(style: CSSStyleDeclaration, prop: string, { value, priority }: In
 function update(doc: Document, keeper: Keeper) {
 	const body = doc.body
 	const root = doc.documentElement
-	if (!body) return
+	const win = doc.defaultView
+	if (!body || !win) return
 	const locked = body.style.getPropertyValue(LOCK_MARK) !== ''
+	const els = [root, body]
 	if (!locked) {
-		if (keeper.gutterBefore) {
-			write(root.style, 'scrollbar-gutter', keeper.gutterBefore)
-			keeper.gutterBefore = null
+		if (keeper.held) {
+			const held = keeper.held
+			keeper.held = null
+			HOLD(0).forEach(([el, prop], i) => write(els[el].style, prop, held[i]))
+			win.scrollTo({ left: keeper.at.x, top: keeper.at.y, behavior: 'instant' })
 		}
 		for (const prop of PADDING) keeper.unlocked.set(prop, read(body.style, prop))
 		return
 	}
-	if (keeper.gutterBefore) return
-	keeper.gutterBefore = read(root.style, 'scrollbar-gutter')
-	root.style.setProperty('scrollbar-gutter', 'stable')
-	// Bits' padding stands in for the scrollbar, which the gutter now keeps: put back the page's
-	// own. Bits restores the same values from its snapshot when the lock comes off.
+	if (keeper.held) return
+	// Bits' padding stands in for the scrollbar, which stays: put back the page's own. Bits restores
+	// the same values from its snapshot when the lock comes off.
 	for (const prop of PADDING) write(body.style, prop, keeper.unlocked.get(prop) ?? { value: '', priority: '' })
+	// Already held still (a full-screen view): its scrollbar stays as it is.
+	if (win.getComputedStyle(body).position === 'fixed') return
+	keeper.at = { x: win.scrollX, y: win.scrollY }
+	const hold = HOLD(keeper.at.y)
+	keeper.held = hold.map(([el, prop]) => read(els[el].style, prop))
+	for (const [el, prop, value] of hold) els[el].style.setProperty(prop, value)
 }
 
 /** Start keeping the scrollbar gutter while Bits UI locks scrolling. Safe to call often. */
 export function keepScrollGutter(doc: Document | undefined = globalThis.document): void {
 	if (!doc?.documentElement || typeof MutationObserver === 'undefined' || keepers.has(doc)) return
-	const keeper: Keeper = { unlocked: new Map(), gutterBefore: null }
+	const keeper: Keeper = { unlocked: new Map(), held: null, at: { x: 0, y: 0 } }
 	keepers.set(doc, keeper)
 	const start = () => {
 		if (!doc.body) return
