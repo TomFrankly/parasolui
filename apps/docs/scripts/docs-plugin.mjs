@@ -16,7 +16,7 @@
 import { createHash } from 'node:crypto'
 import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { basename, extname, join, relative, sep } from 'node:path'
-import { BASE, CATALOG_URL, pagesIn, HOME_URL, DOCS, GENERATED, directivesOf, exampleFile, REPO, REPO_URL, imageDir, imageSrc, llmsFull, llmsTxt, agentsIndex, searchIndex, linksOf, navIds, pageHref, readNav, readPage, resolveDirectives, resolveLink, shown, standalone } from './docs-source.mjs'
+import { BASE, CATALOG_URL, DEMO_URL, pagesIn, HOME_URL, DOCS, GENERATED, directivesOf, exampleFile, REPO, REPO_URL, imageDir, imageSrc, llmsFull, llmsTxt, agentsIndex, searchIndex, linksOf, navIds, pageHref, readNav, readPage, resolveDirectives, resolveLink, shown, standalone } from './docs-source.mjs'
 
 const NAV = 'virtual:docs'
 const PAGE = 'virtual:docs-page/'
@@ -132,7 +132,7 @@ export function docsPlugin() {
 		// Only the examples a page embeds, so a build compiles those and not the catalog's every one.
 		const used = new Set(ids.flatMap((id) => directivesOf(readPage(id).body).filter((d) => d.name === 'example').map((d) => exampleFile(d.label))).filter(Boolean))
 		const examples = [...used].map((file) => `${JSON.stringify(file)}: () => import(${JSON.stringify(join(REPO, file))})`).join(',\n')
-		return `export const nav = ${JSON.stringify({ sections })}\nexport const pages = {${loaders}}\nexport const examples = {${examples}}\nexport const site = ${JSON.stringify({ base, repoUrl: REPO_URL, catalogUrl: CATALOG_URL, homeUrl: HOME_URL })}\n`
+		return `export const nav = ${JSON.stringify({ sections })}\nexport const pages = {${loaders}}\nexport const examples = {${examples}}\nexport const site = ${JSON.stringify({ base, repoUrl: REPO_URL, catalogUrl: CATALOG_URL, homeUrl: HOME_URL, demoUrl: DEMO_URL })}\n`
 	}
 
 	return {

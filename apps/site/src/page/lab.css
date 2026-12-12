@@ -218,7 +218,7 @@
 	background-image: var(--parasol-tact-pressed-fill, none);
 }
 /* Quiet buttons (the header's icons, copy): half a pixel down with the inset shadow. */
-:root[data-parasol-tact] :is(.lp-icon, .lp-copy):active {
+:root[data-parasol-tact] :is(.parasol-site-icon, .lp-copy):active {
 	box-shadow: var(--parasol-tact-pressed, 0 0 transparent);
 	translate: 0 calc(var(--parasol-tact-sink, 1px) / 2);
 }
@@ -227,11 +227,11 @@
 	background-image: var(--parasol-tact-sheen, none), var(--parasol-tact-segment-fill, none);
 	box-shadow: var(--parasol-tact-segment, 0 0 transparent);
 }
-:root[data-parasol-tact][data-parasol-motion='reduced'] :is(.lp-btn, .lp-demo, .lp-icon, .lp-copy):active {
+:root[data-parasol-tact][data-parasol-motion='reduced'] :is(.lp-btn, .lp-demo, .parasol-site-icon, .lp-copy):active {
 	translate: none;
 }
 @media (prefers-reduced-motion: reduce) {
-	:root[data-parasol-tact] :is(.lp-btn, .lp-demo, .lp-icon, .lp-copy):active {
+	:root[data-parasol-tact] :is(.lp-btn, .lp-demo, .parasol-site-icon, .lp-copy):active {
 		translate: none;
 	}
 }

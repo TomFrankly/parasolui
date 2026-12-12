@@ -3,9 +3,11 @@
  * the hero's demo apps in after the first paint. Until the first one has drawn, the frame shows a
  * still picture of it in the same box, so nothing moves when the live app takes over.
  */
+import { tick } from 'svelte'
+import './page/top'
 import { DEMOS } from './demos/registry'
 import './page/audience'
-import './page/menu'
+import { top } from './page/top.svelte'
 
 const hero = document.getElementById('hero')!
 const frame = () => new Promise((done) => requestAnimationFrame(done))
@@ -287,13 +289,13 @@ themeButton.addEventListener('click', () => {
 	themeAsked = true
 	void start()
 })
-/** Swaps in the kit's version of the button (same look, with a tooltip), which loads the picker on its first click. */
-async function upgradeThemeButton(mount: typeof import('svelte').mount) {
+/** Swaps in the kit's version of the button (same look, with the header's tooltips), which loads the picker on its first click. */
+async function upgradeThemeButton() {
 	const { default: ThemeButton } = await import('./page/ThemeButton.svelte')
-	const old = document.getElementById('theme-btn')!
-	const hadFocus = document.activeElement === old
-	mount(ThemeButton, { target: old.parentElement!, anchor: old, props: { open: themeAsked } })
-	old.remove()
+	const hadFocus = document.activeElement === document.getElementById('theme-btn')
+	top.themeAsked = themeAsked
+	top.ThemeButton = ThemeButton
+	await tick()
 	if (hadFocus && !themeAsked) document.getElementById('theme-btn')?.focus()
 }
 
@@ -312,7 +314,7 @@ function start() {
 		// The themes list follows the theme on screen, whoever picked it.
 		setTheme = (id) => stage.setTheme(id as Parameters<typeof stage.setTheme>[0])
 		follow(() => markTheme(stage.shownTheme))
-		await upgradeThemeButton(mount)
+		await upgradeThemeButton()
 		// Names a narrow window hides (the tabs') and the copy button's, as kit tooltips.
 		const { nameTips } = await import('./page/tips')
 		nameTips(hero.parentElement!.querySelector('.lp-chrome')!, tabs)
