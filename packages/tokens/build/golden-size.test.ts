@@ -376,6 +376,8 @@ describe('t023 size, space, radius, type and shadow tokens', () => {
 				if (t.path === 'elevation.edge.shade' || t.path.startsWith('size.scrollbar.')) continue
 				// The footer height (--parasol-footer-h: a table's summary row and a page's status bar) is new in 2026-12: nothing to compare with.
 				if (t.path === 'size.footer') continue
+				// The touch target (--parasol-touch-target: a finger's hit size on a coarse pointer) has no stylesheet value to compare with.
+				if (t.path === 'size.touch-target') continue
 				const todayName = RENAMED[t.cssName] ?? t.cssName
 				const want = golden.values[theme][todayName]
 				if (want == null) {

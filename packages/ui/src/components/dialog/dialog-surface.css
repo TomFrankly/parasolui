@@ -134,6 +134,12 @@
 [data-slot='dialog-layout'][data-parasol-surface][data-side] {
 	padding: 0;
 }
+/* A phone's lg dialog fills the window: no room kept round it (the sheet above). */
+@media (max-width: 719.98px) {
+	[data-slot='dialog-layout'][data-parasol-surface]:has(> [data-size='lg']) {
+		padding: 0;
+	}
+}
 [data-slot='dialog-layout'][data-parasol-surface][data-side='bottom'] {
 	align-items: flex-end;
 }
@@ -201,6 +207,25 @@
 		height: 100%;
 		max-width: min(100%, var(--parasol-modal-width-lg));
 		max-height: min(100%, var(--parasol-modal-height-lg));
+	}
+
+	/* A phone (the viewport's phone size class, below 720px): an lg dialog is a full-height sheet,
+	   as a row's page is in Notion on a phone and a page sheet is on iOS. It fills the window, slides
+	   up from the bottom edge, and its Close is a 44px target under a finger (below). A centred
+	   352px card can't hold a page: its labels wrap mid-word and its body scrolls in a slot. */
+	@media (max-width: 719.98px) {
+		[data-slot='dialog-content'][data-parasol-surface][data-size='lg'] {
+			--parasol-modal-from-x: 0px;
+			--parasol-modal-from-y: 100%;
+			--parasol-modal-from-scale: 1;
+			--parasol-modal-from-opacity: 1;
+			--parasol-modal-duration: var(--parasol-duration-slow);
+			width: 100%;
+			height: 100%;
+			max-width: 100%;
+			max-height: 100%;
+			border-radius: var(--parasol-modal-edge-radius);
+		}
 	}
 
 	/* Sheet sides: the edge it comes from keeps the card's corner, the others round. */
@@ -313,5 +338,20 @@
 		justify-content: flex-end;
 		gap: calc(var(--spacing) * 2);
 		padding: 0 var(--parasol-modal-padding) var(--parasol-modal-padding);
+	}
+}
+
+/* Under a finger (pointer: coarse, whatever the window's width), the dialog's Close is a 44px
+   target in its corner, and the header keeps room for it. Outside the layer, so it wins over the
+   button's own size utilities. */
+@media (pointer: coarse) {
+	[data-slot='dialog-content'][data-parasol-surface] > [data-slot='dialog-close'] {
+		top: var(--parasol-space-1);
+		right: var(--parasol-space-1);
+		width: var(--parasol-touch-target);
+		height: var(--parasol-touch-target);
+	}
+	[data-slot='dialog-header'][data-parasol-surface] {
+		padding-inline-end: calc(var(--parasol-space-1) + var(--parasol-touch-target));
 	}
 }

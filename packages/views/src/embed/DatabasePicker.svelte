@@ -164,6 +164,10 @@
 		padding: 0 0.5rem;
 		border-radius: var(--radius-sm, 0.375rem);
 		text-align: start;
+		/* A finger's row: 44px, as the kit's menus are under a coarse pointer. */
+		@media (pointer: coarse) {
+			min-height: var(--parasol-touch-target);
+		}
 	}
 	.parasol-db-picker-option:hover,
 	.parasol-db-picker-option:focus-visible {

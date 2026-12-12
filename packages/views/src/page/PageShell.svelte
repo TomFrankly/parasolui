@@ -507,6 +507,18 @@
 		padding: 0 var(--parasol-space-2);
 		border-bottom: 1px solid var(--border-subtle);
 	}
+	/* Under a finger, the bar's buttons (Back or Close, previous and next, More) are 44px targets, as
+	   a phone's navigation bar is, and the bar grows to hold them. */
+	@media (pointer: coarse) {
+		.dv-bar {
+			height: max(calc(var(--parasol-control-h-md) + var(--parasol-inset)), var(--parasol-touch-target));
+			gap: 0;
+		}
+		.dv-bar :global([data-slot='button']) {
+			min-width: var(--parasol-touch-target);
+			min-height: var(--parasol-touch-target);
+		}
+	}
 	/* The page's one scroll. Its height is the unit a host's body is sized in (100cqh: a pane tall). */
 	.dv-scroll {
 		flex: 1;

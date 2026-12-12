@@ -1292,6 +1292,19 @@
 		opacity: 1;
 		pointer-events: auto;
 	}
+	/* A device that can't hover (a phone, a tablet) has no way to bring it up, so it always shows, in
+	   the row after the title rather than over it, so the title wraps before it. */
+	@media (hover: none) {
+		.dv-cell :global(.dv-open) {
+			position: relative;
+			right: auto;
+			left: auto;
+			flex-shrink: 0;
+			margin-inline-start: var(--parasol-space-1-5);
+			opacity: 1;
+			pointer-events: auto;
+		}
+	}
 	/* A value's copy button: over the end of the value, centred on its first line, as the title's Open
 	   button is; the cell doesn't move when it shows. The focused cell's shows while the table has focus. */
 	.dv-copy {

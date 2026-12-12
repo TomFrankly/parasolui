@@ -1182,12 +1182,12 @@
 		{#snippet partBar()}{@render pageParts?.bar?.(id)}{/snippet}
 		{#snippet partCrumbs()}{@render pageParts?.crumbs?.(id)}{/snippet}
 		{@const ItemPage = rowPages.current?.ItemPage}
-		{#if !ItemPage}<PageWait {vm} {id} {as} stacked={as === 'page' && stacked} />{:else}
+		{#if !ItemPage}<PageWait {vm} {id} {as} stacked={as !== 'side' && stacked} />{:else}
 		<ItemPage
 			{vm}
 			{id}
 			{as}
-			stacked={as === 'page' && stacked}
+			stacked={as !== 'side' && stacked}
 			{writing}
 			body={pageParts?.body ? partBody : undefined}
 			bodyFlows={pageParts?.bodyFlows?.(id) ?? false}
