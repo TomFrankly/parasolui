@@ -71,10 +71,89 @@ body {
 .docs-top-link[aria-current] {
 	color: var(--foreground-strong);
 }
-.docs-sheet-links {
+/* A phone's menu (SiteMenu.svelte), the landing page's: the whole screen, the header's own row on
+   top, the site's links as big rows, then the docs' pages under their sections. */
+.docs-menu {
+	position: fixed;
+	inset: 0;
+	width: 100%;
+	max-width: none;
+	height: 100dvh;
+	max-height: none;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: var(--background);
+	color: var(--foreground);
+	overscroll-behavior: contain;
+}
+.docs-menu[open] {
 	display: flex;
-	gap: var(--parasol-space-1);
-	margin-bottom: var(--parasol-space-4);
+	flex-direction: column;
+}
+.docs-menu::backdrop {
+	background: var(--background);
+}
+.docs-menu-top {
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: space-between;
+	height: var(--parasol-space-12);
+	padding: 0 var(--parasol-space-4);
+	border-bottom: 1px solid var(--border);
+}
+.docs-menu-close {
+	display: grid;
+	place-items: center;
+	width: var(--parasol-space-10);
+	height: var(--parasol-space-10);
+	margin-inline-end: calc(-1 * var(--parasol-space-2));
+	padding: 0;
+	border: 0;
+	border-radius: var(--radius-md);
+	background: none;
+	color: var(--foreground);
+	cursor: pointer;
+	& svg {
+		width: var(--parasol-space-5);
+		height: var(--parasol-space-5);
+	}
+}
+.docs-menu-body {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding: var(--parasol-space-2) var(--parasol-space-4) calc(var(--parasol-space-6) + env(safe-area-inset-bottom, 0px));
+}
+.docs-menu-site a {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	min-height: calc(var(--parasol-space-12) + var(--parasol-space-2));
+	border-bottom: 1px solid var(--border);
+	color: var(--foreground-strong);
+	font-size: var(--parasol-type-page-h3);
+	font-weight: var(--parasol-font-weight-semibold);
+	text-decoration: none;
+	& svg {
+		width: var(--parasol-space-5);
+		height: var(--parasol-space-5);
+		color: var(--muted-foreground);
+	}
+}
+/* The docs' pages: lighter rows under the site's, as the landing page's own sections are. */
+.docs-menu-pages {
+	margin-top: var(--parasol-space-4);
+}
+.docs-menu-pages .docs-nav-list {
+	font-size: var(--parasol-type-page-body);
+}
+.docs-menu-pages .docs-nav-list :is(a, .docs-nav-fold) {
+	min-height: calc(var(--parasol-space-10) + var(--parasol-space-1));
+	display: flex;
+	align-items: center;
 }
 
 .docs-layout {

@@ -1,6 +1,6 @@
 <!--
   The docs' page, laid out as a website: the site's header (Home, Docs, Catalog, GitHub, Theme), the
-  nav down the left (a Sheet on a phone), the page, and "On this page" on the right. The kit's
+  nav down the left (a full-screen menu on a phone, SiteMenu.svelte), the page, and "On this page" on the right. The kit's
   DesktopShell still holds it, for the skip link, tooltips and the popup layer. The prerender draws it with the page's HTML, and the browser
   hydrates it. On the dev server, Edit turns the page into the kit's PageEditor (edit/EditPage.svelte),
   which a build doesn't carry.
@@ -13,7 +13,7 @@
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
 	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { ShortcutKeys } from '@parasolui/ui/shortcut-keys'
-	import * as Sheet from '@parasolui/ui/sheet'
+	import SiteMenu from './SiteMenu.svelte'
 	import { Toaster } from '@parasolui/ui/toast'
 	import { createTheme, themeAction } from '@parasolui/ui/theme'
 	import { ThemeMenu } from '@parasolui/ui/theme-picker'
@@ -60,6 +60,11 @@
 
 	const phone = $derived(mounted && viewport.size === 'phone')
 	let drawerOpen = $state(false)
+	// The phone menu's big rows: the site's places, as the landing page's menu lists them.
+	const menuLinks: [string, string, boolean?][] = [['Home', site.homeUrl], ['Docs', site.base, true], ...(site.catalogUrl ? [['Catalog', site.catalogUrl] as [string, string]] : []), ['GitHub', site.repoUrl]]
+	$effect(() => {
+		if (!phone) drawerOpen = false
+	})
 	// Wide enough for the "On this page" column (app.css draws it from 72rem); narrower gets the kit's rail.
 	let wide = $state(true)
 	onMount(() => {
@@ -205,6 +210,11 @@
 	</nav>
 {/snippet}
 
+{#snippet brand()}
+	<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 18 0Z" /><path d="M12 3v1M12 12v7a2 2 0 0 0 4 0" /><path d="M8 12a4 9 0 0 1 4-8 4 9 0 0 1 4 8" /></svg>
+	<span>Parasol UI</span>
+{/snippet}
+
 {#snippet siteLinks()}
 	<!-- link-ok: site.* are the docs' own addresses, from the build's config (virtual:docs) -->
 	<a class="docs-top-link" href={site.base} aria-current="true">Docs</a>
@@ -221,12 +231,8 @@
 	{/snippet}
 	<div class="docs-scroll" bind:this={scroller}>
 		<header class="docs-top">
-			{#if phone}<BarButton icon="lucide:menu" label="Pages" labels="hide" onclick={() => (drawerOpen = true)} />{/if}
 			<!-- link-ok: the site's home, from the build's config (virtual:docs) -->
-			<a class="docs-brand" href={site.homeUrl}>
-				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 18 0Z" /><path d="M12 3v1M12 12v7a2 2 0 0 0 4 0" /><path d="M8 12a4 9 0 0 1 4-8 4 9 0 0 1 4 8" /></svg>
-				<span>Parasol UI</span>
-			</a>
+			<a class="docs-brand" href={site.homeUrl}>{@render brand()}</a>
 			<!-- button-ok: a search field's look (Mintlify's, GitHub's), which opens the palette on Search docs -->
 			<button type="button" class="docs-search" aria-label="Search docs" onclick={openSearch} onpointerenter={() => void getIndex()} data-testid="docs-search">
 				<ParasolIcon name="lucide:search" />
@@ -238,17 +244,12 @@
 			<ThemeMenu {theme} bind:open={themeOpen} side="bottom" align="end">
 				{#snippet trigger(props)}<BarButton {...props} icon="lucide:palette" label="Theme" labels="hide" />{/snippet}
 			</ThemeMenu>
+			{#if phone}<BarButton icon="lucide:menu" label="Menu" labels="hide" aria-haspopup="dialog" aria-controls="docs-menu" aria-expanded={drawerOpen} onclick={() => (drawerOpen = true)} data-testid="docs-menu-button" />{/if}
 		</header>
 		{#if phone}
-			<Sheet.Root bind:open={drawerOpen}>
-				<Sheet.Content side="left">
-					<Sheet.Header><Sheet.Title>Parasol UI docs</Sheet.Title></Sheet.Header>
-					<Sheet.Body>
-						<div class="docs-sheet-links">{@render siteLinks()}</div>
-						{@render navList(() => (drawerOpen = false))}
-					</Sheet.Body>
-				</Sheet.Content>
-			</Sheet.Root>
+			<SiteMenu bind:open={drawerOpen} homeUrl={site.homeUrl} {brand} links={menuLinks}>
+				<div class="docs-menu-pages">{@render navList(() => (drawerOpen = false))}</div>
+			</SiteMenu>
 		{/if}
 		<div class="docs-layout" data-phone={phone || undefined}>
 			{#if !phone}<aside class="docs-side">{@render navList()}</aside>{/if}
