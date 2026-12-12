@@ -593,14 +593,14 @@ body {
 	overflow-wrap: break-word;
 }
 .docs-props .docs-prop-default {
-	min-width: 6rem;
-	max-width: 14rem;
+	min-width: calc(var(--parasol-space-12) * 2);
+	max-width: var(--container-3xs);
 }
 .docs-props .docs-prop-default code {
 	overflow-wrap: anywhere;
 }
 .docs-props td:last-child {
-	min-width: 14rem;
+	min-width: var(--container-3xs);
 }
 .docs-prop-mark {
 	display: inline-block;
@@ -613,7 +613,7 @@ body {
 	white-space: nowrap;
 }
 .docs-props-kind {
-	font-weight: 600;
+	font-weight: var(--parasol-font-weight-semibold);
 	color: var(--foreground);
 }
 .docs-props-also,
