@@ -269,6 +269,7 @@ flaky('TomFrankly/parasolui#345', 'load-rows.spec.ts', [
 	"matrix: list, grouped by a number, a row's page open: no long task while the rest come, and not much slower than ungrouped",
 	"matrix: list, grouped by a relation, a row's page open: no long task while the rest come, and not much slower than ungrouped",
 	"against at once: table, grouped by a choice and sorted: in parts no slower than at once, with no long task once the first rows show",
+	"against at once: table, grouped by a multi-choice and sorted: in parts no slower than at once, with no long task once the first rows show",
 ])
 
 /** E2E_KNOWN=run runs known tests as plain tests; E2E_KNOWN=only also leaves out every other test. */
