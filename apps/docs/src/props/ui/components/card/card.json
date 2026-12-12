@@ -1,0 +1,36 @@
+{
+	"file": "packages/ui/src/components/card/card.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/card",
+			"name": "Card"
+		},
+		{
+			"entry": "@parasolui/ui/card",
+			"name": "Root"
+		}
+	],
+	"props": [
+		{
+			"name": "ref",
+			"kind": "prop",
+			"type": "HTMLElement",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": ""
+		},
+		{
+			"name": "size",
+			"kind": "prop",
+			"type": "\"default\" | \"sm\"",
+			"required": false,
+			"default": "\"default\"",
+			"description": ""
+		}
+	],
+	"extends": [
+		"HTMLAttributes<HTMLDivElement>"
+	],
+	"rest": true
+}

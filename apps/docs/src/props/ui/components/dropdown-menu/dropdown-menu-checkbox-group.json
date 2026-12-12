@@ -1,0 +1,18 @@
+{
+	"file": "packages/ui/src/components/dropdown-menu/dropdown-menu-checkbox-group.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/dropdown-menu",
+			"name": "CheckboxGroup"
+		},
+		{
+			"entry": "@parasolui/ui/dropdown-menu",
+			"name": "DropdownMenuCheckboxGroup"
+		}
+	],
+	"props": [],
+	"extends": [
+		"DropdownMenuPrimitive.CheckboxGroupProps"
+	],
+	"rest": true
+}

@@ -1,0 +1,140 @@
+{
+	"file": "packages/ui/src/components/cover/cover.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/cover",
+			"name": "Cover"
+		}
+	],
+	"props": [
+		{
+			"name": "picture",
+			"kind": "prop",
+			"type": "Picture | string | null | undefined",
+			"required": true,
+			"description": "The cover: a Picture or a URL; nothing shows no cover."
+		},
+		{
+			"name": "previous",
+			"kind": "prop",
+			"type": "Picture | string | null",
+			"required": false,
+			"description": "Shown until `picture` is decoded: the cover of the page stepped from."
+		},
+		{
+			"name": "onshown",
+			"kind": "event",
+			"type": "(picture: Picture | null) => void",
+			"required": false,
+			"description": "The picture on screen, as it changes."
+		},
+		{
+			"name": "onchange",
+			"kind": "event",
+			"type": "(picture: Picture | null) => void",
+			"required": false,
+			"description": "A new picture, a new framing, or null when removed."
+		},
+		{
+			"name": "sources",
+			"kind": "prop",
+			"type": "Source[]",
+			"required": false,
+			"default": "pictureSources()",
+			"description": "Where Change finds pictures."
+		},
+		{
+			"name": "onupload",
+			"kind": "event",
+			"type": "(file: File) => void",
+			"required": false,
+			"description": "A file from Change → Upload: the app stores it and sets the cover."
+		},
+		{
+			"name": "onaddsource",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "The picker's \"Add a source…\"."
+		},
+		{
+			"name": "editable",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Shows the bar and the editor; false for a cover that is only shown."
+		},
+		{
+			"name": "repositioning",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"bindable": true,
+			"description": "The framing editor is open."
+		},
+		{
+			"name": "picking",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"bindable": true,
+			"description": "The picker is open. A page sets it to pick a first picture (an \"Add cover\" button), with no cover to show yet."
+		},
+		{
+			"name": "pickerAnchor",
+			"kind": "prop",
+			"type": "HTMLElement | null",
+			"required": false,
+			"description": "What the picker hangs from when it's opened from outside (that \"Add cover\" button)."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Cover'",
+			"description": "What the cover is (\"Cover\"): the bar's and picker's name."
+		},
+		{
+			"name": "height",
+			"kind": "prop",
+			"type": "CoverHeight",
+			"required": false,
+			"description": "How tall it is; nothing is Medium."
+		},
+		{
+			"name": "onheight",
+			"kind": "event",
+			"type": "(height: CoverHeight) => void",
+			"required": false,
+			"description": "Offers the height choices, the collapse chevron and the drag edge; gets the new height."
+		},
+		{
+			"name": "heightLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The ⋯ menu's heading over the height choices (\"Cover height\")."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": ""
+		},
+		{
+			"name": "data-testid",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'cover'",
+			"description": ""
+		}
+	],
+	"extends": []
+}

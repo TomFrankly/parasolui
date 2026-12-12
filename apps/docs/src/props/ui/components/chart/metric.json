@@ -1,0 +1,43 @@
+{
+	"file": "packages/ui/src/components/chart/metric.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/chart",
+			"name": "Metric"
+		}
+	],
+	"props": [
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "number",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "format",
+			"kind": "prop",
+			"type": "ChartFormat",
+			"required": false,
+			"default": "'number'",
+			"description": ""
+		},
+		{
+			"name": "size",
+			"kind": "prop",
+			"type": "'sm' | 'md'",
+			"required": false,
+			"default": "'md'",
+			"description": ""
+		},
+		{
+			"name": "follow",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Show a ChartCard's focused mark instead (default on)."
+		}
+	],
+	"extends": []
+}

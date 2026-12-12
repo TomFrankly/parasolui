@@ -1,0 +1,45 @@
+{
+	"file": "packages/editor/src/ui/PagePreview.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/editor",
+			"name": "PagePreview"
+		},
+		{
+			"entry": "@parasolui/editor/page-preview",
+			"name": "page-preview"
+		}
+	],
+	"props": [
+		{
+			"name": "doc",
+			"kind": "prop",
+			"type": "unknown",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "blocks",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "maxHeight",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": ""
+		}
+	],
+	"extends": []
+}

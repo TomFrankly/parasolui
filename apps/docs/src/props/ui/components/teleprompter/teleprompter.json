@@ -1,0 +1,55 @@
+{
+	"file": "packages/ui/src/components/teleprompter/teleprompter.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/teleprompter",
+			"name": "Root"
+		},
+		{
+			"entry": "@parasolui/ui/teleprompter",
+			"name": "Teleprompter"
+		}
+	],
+	"props": [
+		{
+			"name": "open",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"bindable": true,
+			"description": ""
+		},
+		{
+			"name": "content",
+			"kind": "prop",
+			"type": "HTMLElement | string",
+			"required": true,
+			"description": "The page to read: an element to clone, or HTML."
+		},
+		{
+			"name": "title",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Shown in the toolbar."
+		},
+		{
+			"name": "settings",
+			"kind": "prop",
+			"type": "TeleprompterSettings",
+			"required": false,
+			"default": "{ ...TELEPROMPTER_DEFAULTS }",
+			"bindable": true,
+			"description": ""
+		},
+		{
+			"name": "onclose",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": ""
+		}
+	],
+	"extends": []
+}

@@ -1,0 +1,52 @@
+{
+	"file": "packages/ui/src/components/dialog/dialog-body.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/dialog",
+			"name": "Body"
+		},
+		{
+			"entry": "@parasolui/ui/dialog",
+			"name": "DialogBody"
+		},
+		{
+			"entry": "@parasolui/ui/drawer",
+			"name": "Body"
+		},
+		{
+			"entry": "@parasolui/ui/drawer",
+			"name": "DrawerBody"
+		},
+		{
+			"entry": "@parasolui/ui/sheet",
+			"name": "Body"
+		},
+		{
+			"entry": "@parasolui/ui/sheet",
+			"name": "SheetBody"
+		}
+	],
+	"props": [
+		{
+			"name": "ref",
+			"kind": "prop",
+			"type": "HTMLElement",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": ""
+		},
+		{
+			"name": "inset",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": ""
+		}
+	],
+	"extends": [
+		"HTMLAttributes<HTMLDivElement>"
+	],
+	"rest": true
+}

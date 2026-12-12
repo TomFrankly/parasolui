@@ -1,0 +1,49 @@
+{
+	"file": "packages/ui/src/chat/ChatBubble.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/chat",
+			"name": "ChatBubble"
+		}
+	],
+	"props": [
+		{
+			"name": "side",
+			"kind": "prop",
+			"type": "'end' | 'start'",
+			"required": false,
+			"default": "'end'",
+			"description": ""
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": ""
+		},
+		{
+			"name": "children",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "attachments",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Files sent with the message, above the bubble."
+		},
+		{
+			"name": "actions",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "A row of actions under the bubble, shown on hover and focus."
+		}
+	],
+	"extends": []
+}

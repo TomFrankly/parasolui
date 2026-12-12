@@ -1,0 +1,35 @@
+{
+	"file": "packages/ui/src/components/chart/delta.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/chart",
+			"name": "Delta"
+		}
+	],
+	"props": [
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "number",
+			"required": true,
+			"description": "The change in percent."
+		},
+		{
+			"name": "better",
+			"kind": "prop",
+			"type": "'up' | 'down'",
+			"required": false,
+			"default": "'up'",
+			"description": ""
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'vs previous period'",
+			"description": "What it compares against, for screen readers."
+		}
+	],
+	"extends": []
+}

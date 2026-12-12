@@ -1,0 +1,14 @@
+{
+	"file": "packages/ui/src/components/calendar/calendar-header.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/calendar",
+			"name": "Header"
+		}
+	],
+	"props": [],
+	"extends": [
+		"CalendarPrimitive.HeaderProps"
+	],
+	"rest": true
+}

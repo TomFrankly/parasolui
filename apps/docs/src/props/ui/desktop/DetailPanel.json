@@ -1,0 +1,134 @@
+{
+	"file": "packages/ui/src/desktop/DetailPanel.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "DetailPanel"
+		}
+	],
+	"props": [
+		{
+			"name": "title",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "subtitle",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "position",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Where the item is in its list, e.g. \"3 of 48\"."
+		},
+		{
+			"name": "onprev",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "Step to the previous item; the button is disabled without it."
+		},
+		{
+			"name": "onnext",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "onclose",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "onback",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "A Back button at the bar's start (a stacked layout)."
+		},
+		{
+			"name": "backLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Back'",
+			"description": "Back's label: the list's name (\"Inbox\")."
+		},
+		{
+			"name": "stepKeys",
+			"kind": "prop",
+			"type": "[string, string]",
+			"required": false,
+			"description": "The keys the page binds to Previous and Next, shown in their tooltips (['↑', '↓'])."
+		},
+		{
+			"name": "actions",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "hero",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Above the title, in the scrolling body."
+		},
+		{
+			"name": "meta",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Beside the subtitle: tags, a status."
+		},
+		{
+			"name": "children",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "footer",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "skeleton",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "The loading body when the default (lines, label / value rows, meter rows) isn't its layout."
+		},
+		{
+			"name": "loading",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "The item is on its way: the title is a skeleton and the body is busy."
+		},
+		{
+			"name": "compact",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "A narrow side pane: the inset at the sides, not the page gutter."
+		}
+	],
+	"extends": []
+}

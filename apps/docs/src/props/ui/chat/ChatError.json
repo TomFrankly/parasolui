@@ -1,0 +1,42 @@
+{
+	"file": "packages/ui/src/chat/ChatError.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/chat",
+			"name": "ChatError"
+		}
+	],
+	"props": [
+		{
+			"name": "message",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "onretry",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "Shows Retry."
+		},
+		{
+			"name": "retryLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Retry'",
+			"description": ""
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": ""
+		}
+	],
+	"extends": []
+}

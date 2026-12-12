@@ -1,0 +1,18 @@
+{
+	"file": "packages/ui/src/components/popover/popover.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/popover",
+			"name": "Popover"
+		},
+		{
+			"entry": "@parasolui/ui/popover",
+			"name": "Root"
+		}
+	],
+	"props": [],
+	"extends": [
+		"PopoverPrimitive.RootProps"
+	],
+	"rest": true
+}

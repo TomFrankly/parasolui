@@ -1,0 +1,235 @@
+{
+	"file": "packages/ui/src/components/combobox/combobox.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/combobox",
+			"name": "Combobox"
+		},
+		{
+			"entry": "@parasolui/ui/combobox",
+			"name": "Root"
+		}
+	],
+	"props": [
+		{
+			"name": "open",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"bindable": true,
+			"description": ""
+		},
+		{
+			"name": "query",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "\"\"",
+			"bindable": true,
+			"description": "The search text (bind it to filter `items` yourself)."
+		},
+		{
+			"name": "items",
+			"kind": "prop",
+			"type": "T[]",
+			"required": true,
+			"description": "The rows to show, already filtered. Headers are rows `header()` marks."
+		},
+		{
+			"name": "key",
+			"kind": "prop",
+			"type": "(item: T) => string",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "(item: T) => string",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "selected",
+			"kind": "prop",
+			"type": "(item: T) => boolean",
+			"required": false,
+			"default": "() => false",
+			"description": ""
+		},
+		{
+			"name": "disabled",
+			"kind": "prop",
+			"type": "(item: T) => boolean",
+			"required": false,
+			"default": "() => false",
+			"description": ""
+		},
+		{
+			"name": "header",
+			"kind": "prop",
+			"type": "(item: T) => boolean",
+			"required": false,
+			"default": "() => false",
+			"description": ""
+		},
+		{
+			"name": "onSelect",
+			"kind": "prop",
+			"type": "(item: T) => void",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "closeOnSelect",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": ""
+		},
+		{
+			"name": "search",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Show a search field above the list."
+		},
+		{
+			"name": "searchPlaceholder",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "\"Find an option\"",
+			"description": ""
+		},
+		{
+			"name": "emptyText",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "\"No options\"",
+			"description": ""
+		},
+		{
+			"name": "listLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Accessible name of the list."
+		},
+		{
+			"name": "multiple",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": ""
+		},
+		{
+			"name": "side",
+			"kind": "prop",
+			"type": "Side",
+			"required": false,
+			"default": "\"bottom\"",
+			"description": ""
+		},
+		{
+			"name": "align",
+			"kind": "prop",
+			"type": "Align",
+			"required": false,
+			"default": "\"start\"",
+			"description": ""
+		},
+		{
+			"name": "sideOffset",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "4",
+			"description": ""
+		},
+		{
+			"name": "customAnchor",
+			"kind": "prop",
+			"type": "HTMLElement | null",
+			"required": false,
+			"description": "Anchor the list to this instead of the trigger."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "style",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "trigger",
+			"kind": "snippet",
+			"type": "Snippet<[{ props: Record<string, unknown> }]>",
+			"required": false,
+			"description": "The trigger: spread `props` on your own element. Leave it out to open the list from\ncode (`open`) next to `customAnchor`; a click on the anchor then doesn't count as an\noutside click, so the anchor's own toggle works."
+		},
+		{
+			"name": "item",
+			"kind": "snippet",
+			"type": "Snippet<[T, { selected: boolean; highlighted: boolean }]>",
+			"required": false,
+			"description": "One row's content (default: its label)."
+		},
+		{
+			"name": "top",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Above the search field (a list title)."
+		},
+		{
+			"name": "footer",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Below the list, inside the surface (e.g. a create row the caller handles)."
+		},
+		{
+			"name": "onOpenChange",
+			"kind": "prop",
+			"type": "(open: boolean) => void",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "onHighlight",
+			"kind": "prop",
+			"type": "(item: T | null, how: \"keys\" | \"pointer\" | \"list\") => void",
+			"required": false,
+			"description": "The highlighted row changed: `how` says whether the keys moved it, the pointer did, or the\nlist did (it opened, or its rows or search changed). For trying a row before it's picked."
+		},
+		{
+			"name": "onListEnd",
+			"kind": "prop",
+			"type": "() => void",
+			"required": false,
+			"description": "The list was scrolled (or the keys moved) near its end: for loading more rows."
+		},
+		{
+			"name": "wide",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Grows past the menu cap, up to the window: for the rare menu whose rows must show long text whole."
+		}
+	],
+	"extends": []
+}

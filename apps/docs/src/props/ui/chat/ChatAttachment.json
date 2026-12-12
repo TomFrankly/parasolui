@@ -1,0 +1,78 @@
+{
+	"file": "packages/ui/src/chat/ChatAttachment.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/chat",
+			"name": "ChatAttachment"
+		}
+	],
+	"props": [
+		{
+			"name": "name",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "size",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"description": "Bytes."
+		},
+		{
+			"name": "icon",
+			"kind": "prop",
+			"type": "IconName",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "thumbnail",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "A picture's URL, drawn in the icon's place (a chip) or filling the card (a tile)."
+		},
+		{
+			"name": "excerpt",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "A piece of text in place of a file: a tile shows it, with `name` under it as where it came from."
+		},
+		{
+			"name": "variant",
+			"kind": "prop",
+			"type": "'chip' | 'tile'",
+			"required": false,
+			"default": "'chip'",
+			"description": "`chip`: a row with the name and size. `tile`: a square card, for a composer or a sent message."
+		},
+		{
+			"name": "busy",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "It is still uploading: a spinner over it."
+		},
+		{
+			"name": "onremove",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "Shows the remove button."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": ""
+		}
+	],
+	"extends": []
+}

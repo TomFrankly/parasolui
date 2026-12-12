@@ -1,0 +1,34 @@
+{
+	"file": "packages/ui/src/components/dialog/dialog-description.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/dialog",
+			"name": "Description"
+		},
+		{
+			"entry": "@parasolui/ui/dialog",
+			"name": "DialogDescription"
+		},
+		{
+			"entry": "@parasolui/ui/drawer",
+			"name": "Description"
+		},
+		{
+			"entry": "@parasolui/ui/drawer",
+			"name": "DrawerDescription"
+		},
+		{
+			"entry": "@parasolui/ui/sheet",
+			"name": "Description"
+		},
+		{
+			"entry": "@parasolui/ui/sheet",
+			"name": "SheetDescription"
+		}
+	],
+	"props": [],
+	"extends": [
+		"DialogPrimitive.DescriptionProps"
+	],
+	"rest": true
+}

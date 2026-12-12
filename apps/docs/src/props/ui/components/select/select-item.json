@@ -1,0 +1,26 @@
+{
+	"file": "packages/ui/src/components/select/select-item.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/select",
+			"name": "Item"
+		},
+		{
+			"entry": "@parasolui/ui/select",
+			"name": "SelectItem"
+		}
+	],
+	"props": [
+		{
+			"name": "description",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "A second, muted line under the label: what the choice does, or why it can't be chosen now\n(\"Add an API key in Settings\"). On a disabled item it stays readable; only the label dims."
+		}
+	],
+	"extends": [
+		"SelectPrimitive.ItemProps"
+	],
+	"rest": true
+}

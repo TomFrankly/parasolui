@@ -1,0 +1,43 @@
+{
+	"file": "packages/formula/src/editor/FormulaValueText.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/formula/editor",
+			"name": "FormulaValueText"
+		}
+	],
+	"props": [
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "FormulaValue",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "nowrap",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": ""
+		},
+		{
+			"name": "delimitLists",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "List items wear brackets. The formula sheet preview asks for this."
+		},
+		{
+			"name": "docLinks",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Docs may open an example.com link. Other addresses stay text."
+		}
+	],
+	"extends": []
+}
