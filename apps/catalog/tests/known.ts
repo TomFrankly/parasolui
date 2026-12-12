@@ -276,6 +276,11 @@ flaky('TomFrankly/parasolui#345', 'load-rows.spec.ts', [
 	"against at once: table, grouped by a choice and sorted: in parts no slower than at once, with no long task once the first rows show",
 	"against at once: table, grouped by a multi-choice and sorted: in parts no slower than at once, with no long task once the first rows show",
 ])
+// Each slow part re-sorts and redraws a table scrolled down: 16 to 36 tasks of 50 to 110 ms on CI's
+// slow runner, over the blocking total on some runs. Flaky: it passes on others.
+flaky('TomFrankly/parasolui#345', 'load-rows.spec.ts', [
+	"rows sorted in above the screen leave the first row seen where it is, with no long task: parts arriving slow",
+])
 
 // A board with sub-groups: one change to it costs 155 to 330 ms on CI's slow runner. Flaky, not
 // fails: each passes on some CI runs.

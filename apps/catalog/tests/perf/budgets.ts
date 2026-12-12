@@ -185,12 +185,13 @@ export const ENTRY_JS: Record<string, { first: number; settled: number }> = {
 	/**
 	 * ViewHost showing a table over a MemorySource. It doesn't import the loader (load-rows); its growth
 	 * with rows in parts is mostly sorts and searches that take in each part rather than starting again
-	 * (core/query.ts) and grouped rows placed by position (core/group-places.ts). Measured 244.4 and
-	 * 539 KB, with about 3 KB of room.
+	 * (core/query.ts) and grouped rows placed by position (core/group-places.ts). Measured 245.1 and
+	 * 541.1 to 541.3 KB (ProseMirror's model is a chunk of its own, see page-editor.ts), with about 2
+	 * and 4 KB of room.
 	 */
-	table: { first: 247, settled: 542 },
-	/** The same table with a row's page open: measured 539 and 551.2 KB. */
-	'table with a page': { first: 542, settled: 554 },
+	table: { first: 247, settled: 545 },
+	/** The same table with a row's page open: measured 541.3 and 553.4 KB. */
+	'table with a page': { first: 545, settled: 554 },
 	/** PageEditor alone, with a code block (so the highlighter and one grammar count). */
 	editor: { first: 285, settled: 330 },
 }

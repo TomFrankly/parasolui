@@ -124,9 +124,11 @@ the screen as much as those on it: scrolled down a sorted table at 11x CPU, the 
 were 55 to 130 ms, mostly paint, with 600 px; with 200 px, 50 to 75 ms, and the load took half the
 time. Once the last part is in, the layout draws the rest a step a frame. A frame there costs
 something before it draws a row (the layout's style, layout and paint), so the steps are sized from
-a frame timed with no step and what each px adds past it, to cost about 30 ms in all, or the least
-step where a frame alone costs that much. A fixed number of items a frame made frames of 100 ms and
-more on a slow CPU. A table's rows drawn light while rows came are drawn full only once the rest are
+a frame timed with no step and what each px adds past it (over all the steps so far, as a step can
+cross no card's edge and the next several), to cost about 30 ms in all, or 12 ms past the frame
+where a frame alone costs that much. A fixed number of items a frame made frames of 100 ms and more
+on a slow CPU, and a fixed least step of 40 px was 80 to 127 ms of new cards a frame on a board
+grouped by a date at 11x CPU. A table's rows drawn light while rows came are drawn full only once the rest are
 out: both in one frame was 50 to 70 ms at 11x CPU.
 
 The load spec holds the tasks for a second past the last part too (`AFTER_MS`), as that is the

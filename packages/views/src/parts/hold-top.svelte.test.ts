@@ -15,7 +15,7 @@ afterEach(() => vi.unstubAllGlobals())
  * ms apart: how long each frame that drew a step took, and how far past the screen it drew at the
  * end (null: the window's own overscan again).
  */
-function letOut(fixed: number, perPx: number, win: { count: number; threshold: number; overscan: number; all?: (margin: number) => boolean }) {
+function letOut(fixed: number, perPx: number, win: { count: number; threshold: number; overscan: number; all?: (margin: number) => boolean; cost?: (from: number, to: number) => number }) {
 	let pending: FrameRequestCallback | null = null
 	vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => ((pending = cb), 1))
 	vi.stubGlobal('cancelAnimationFrame', (): void => void (pending = null))
@@ -46,7 +46,7 @@ function letOut(fixed: number, perPx: number, win: { count: number; threshold: n
 		flushSync()
 		const drawn = over!.overscan() ?? win.overscan
 		// This frame drew the px past the screen it added, on each side, past what any frame costs.
-		const added = 2 * Math.max(0, drawn - margin) * perPx
+		const added = win.cost ? win.cost(margin, drawn) : 2 * Math.max(0, drawn - margin) * perPx
 		const took = Math.max(16.7, fixed + added)
 		margin = drawn
 		if (added > 0) frames.push(took)
@@ -62,27 +62,43 @@ describe('windowWhileFilling', () => {
 		const { frames, overscan, windowed } = letOut(10, 0.2, { count: 5000, threshold: 150, overscan: 600 })
 		expect(overscan).toBeNull()
 		expect(windowed).toBe(false)
-		// The first step is sized before any frame says what a px costs; every one after to about 30 ms,
-		// the frame's own 10 ms with it. (A frame with no step takes the 16.7 ms between frames, not 10,
-		// so the steps after it run a little over.)
-		expect(frames[0]).toBeCloseTo(50, 0)
+		// The first step (40 px) is sized before any frame says what a px costs: 26 ms. Every one after
+		// to about 30 ms, the frame's own 10 ms with it. (A frame with no step takes the 16.7 ms between
+		// frames, not 10, so the steps after it run a little over.)
+		expect(frames[0]).toBeCloseTo(26, 0)
 		for (const f of frames.slice(1)) expect(f).toBeLessThanOrEqual(34)
 		// 400 px on each side at 0.2 ms a px: 160 ms of steps, at most 20 a frame.
 		expect(frames.length).toBeGreaterThanOrEqual(7)
 	})
 
-	it('takes the least step where a frame costs about the budget before any row, and so stays under a long task', () => {
+	it('adds about 12 ms a frame where a frame costs the budget before any row, and so stays under a long task', () => {
 		const { frames, overscan } = letOut(35, 0.05, { count: 5000, threshold: 150, overscan: 600 })
 		expect(overscan).toBeNull()
-		// 35 ms and two steps of 40 px at 0.05 ms a px: 39 ms (the last step may be less).
-		for (const f of frames.slice(1)) expect(f).toBeLessThanOrEqual(39)
+		// 35 ms, and steps of 120 px on each side at 0.05 ms a px: 47 ms (the last step may be less).
+		for (const f of frames.slice(1)) expect(f).toBeLessThanOrEqual(47)
 		for (const f of frames) expect(f).toBeLessThan(50)
+	})
+
+	it('stays under a long task where items cost a lot and come in whole cards (a board on a slow CPU)', () => {
+		// Six columns of 120 px cards, each 8 ms to make, the columns' edges 20 px apart; 25 ms a frame
+		// before any card. A step crosses no card's edge, or several.
+		const edges = (m: number) => Array.from({ length: 6 }, (_, c) => Math.floor((m + c * 20) / 120)).reduce((a, b) => a + b, 0)
+		const { frames, overscan } = letOut(25, 0, {
+			count: 5000,
+			threshold: 150,
+			overscan: 600,
+			cost: (from, to) => 2 * 8 * (edges(to) - edges(from)),
+		})
+		expect(overscan).toBeNull()
+		for (const f of frames) expect(f).toBeLessThan(75)
+		// Most frames add no more than a card or two on each side.
+		expect(frames.filter((f) => f >= 50).length).toBeLessThanOrEqual(Math.ceil(frames.length / 4))
 	})
 
 	it('takes big steps where a px costs little, whatever a frame costs', () => {
 		const { frames } = letOut(27, 0.001, { count: 5000, threshold: 150, overscan: 600 })
-		// Past the first step (100 px), each is as many px as fit in the 3 ms left, at most twice the
-		// last: 200, then the 100 px left. (Timed by the whole frame alone, 27 ms of it before any row,
+		// Past the first step (40 px), each is as many px as fit in the 12 ms a step may add, at most
+		// four times the last: 160, then the 200 px left. (Timed by the whole frame alone, 27 ms of it before any row,
 		// each step was a tenth more than the last: four frames.)
 		expect(frames.length).toBeLessThanOrEqual(3)
 		for (const f of frames) expect(f).toBeLessThanOrEqual(32)

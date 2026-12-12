@@ -10,6 +10,7 @@ import { lazy } from '../parts/lazy.svelte'
  * ProseMirror's model first, in a chunk and a task of its own: as it starts it reads an Error's
  * stack (to tell V8), and the browser re-reads the whole file it's in for the stack's positions. In
  * the editor's chunk that was a million characters, 100 ms and more on a slow CPU; in its own, a tenth.
+ * Keep this import first: entry-js.spec.ts fails if the model's chunk grows past 100 KB.
  */
 export const pageEditor = lazy(
 	async () => (await import('prosemirror-model'), import('@parasolui/editor/page-editor')),

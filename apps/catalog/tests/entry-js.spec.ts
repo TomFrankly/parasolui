@@ -9,6 +9,7 @@
  * loads later fails the second. Budgets: ENTRY_JS in perf/budgets.ts.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test'
+import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { ENTRY_JS } from './perf/budgets'
 import { REPO, buildApp, fetched, kb, removeBuild, report, resources, serve, settler, throttle } from './perf/first-load'
@@ -91,5 +92,35 @@ test('JS per entry point: each downloads no more than its budget', async ({ brow
 	for (const { entry, js } of measured) {
 		expect.soft(js.first.bytes / 1024, `${entry}: JS before it shows (KB, brotli)`).toBeLessThanOrEqual(ENTRY_JS[entry].first)
 		expect.soft(js.all.bytes / 1024, `${entry}: JS once settled (KB, brotli)`).toBeLessThanOrEqual(ENTRY_JS[entry].settled)
+	}
+})
+
+/**
+ * Two things in the built table and rows apps that once cost a slow CPU 70 to 130 ms right after
+ * the rows were in, each checked here as nothing times them by itself:
+ * - a stylesheet that loads after the page has drawn declares no cascade layer: one that does makes
+ *   Chromium rebuild the cascade and restyle every element on the page (the dialogs' and drawer's
+ *   stylesheets, which declare layers, ship with the first stylesheet for this; ViewHost);
+ * - the chunk that holds ProseMirror's model stays small: the model reads an Error's stack as it
+ *   starts, and the browser then re-reads the whole chunk it's in for the stack's positions
+ *   (page-editor.ts loads it first, in a chunk of its own).
+ */
+test('no late stylesheet declares a cascade layer, and ProseMirror\'s model has a small chunk of its own', async () => {
+	test.setTimeout(5 * 60_000)
+	for (const html of ['table.html', 'rows.html']) {
+		const dist = await buildApp(APPS, html)
+		try {
+			const page = readFileSync(join(dist, html), 'utf8')
+			const assets = readdirSync(join(dist, 'assets'))
+			const late = assets.filter((f) => f.endsWith('.css') && !page.includes(`assets/${f}`))
+			expect(late.length, `${html}: no stylesheet loads later (the dialogs' are among them)`).toBeGreaterThan(0)
+			for (const f of late) expect(readFileSync(join(dist, 'assets', f), 'utf8'), `${html}: ${f} loads after the page draws`).not.toMatch(/@layer\b/)
+			const model = assets.filter((f) => f.endsWith('.js') && readFileSync(join(dist, 'assets', f), 'utf8').includes('new Error("/")'))
+			expect(model, `${html}: the chunks with ProseMirror's stack read`).toHaveLength(1)
+			const size = readFileSync(join(dist, 'assets', model[0])).length / 1024
+			expect(size, `${html}: ${model[0]} (KB, unpacked), which the browser re-reads as the model starts`).toBeLessThan(100)
+		} finally {
+			removeBuild(dist)
+		}
 	}
 })

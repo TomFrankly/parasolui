@@ -38,9 +38,17 @@ const FILLING_OVERSCAN = 200
  * there included: under a long task (50 ms), with room.
  */
 const LET_OUT_MS = 30
+/**
+ * What a step may add to a frame where the frame alone costs about LET_OUT_MS or more (a slow CPU),
+ * in ms: a board's cards cost far more a px than a table's rows, and a fixed least step in px was
+ * 50 to 70 ms of new cards a frame there.
+ */
+const LET_OUT_SPARE = 12
 /** The first step (px past the screen on each side), before what a px costs is known, and the least one. */
-const LET_OUT_FIRST = 100
-const LET_OUT_LEAST = 40
+const LET_OUT_FIRST = 40
+const LET_OUT_LEAST = 8
+/** How many times the last step the next may be. */
+const LET_OUT_GROWTH = 4
 
 /**
  * For RowWindow's `windowed` and `overscanNow`: while rows come in parts, only the items near the
@@ -51,9 +59,10 @@ const LET_OUT_LEAST = 40
  * costs something before it draws a row (the layout's style, layout and paint, which grow with what
  * it draws), so the steps are sized from two things timed: a frame with no step (the one after the
  * frame the rows' last classes leave in), and then each step's frame past it, per px. Each step
- * then costs about LET_OUT_MS with that frame; where a frame alone costs that much (a slow CPU), the
- * least step. A fixed number of items a frame was 100 ms and more on a slow CPU, and sizing by the
- * whole frame alone took the least step forever there. `easing()` says the rest are being let out.
+ * then costs about LET_OUT_MS with that frame; where a frame alone costs that much (a slow CPU),
+ * LET_OUT_SPARE past it. What a px costs is all the steps' cost over all their px, as one step may
+ * cross no card's edge and the next several. A fixed number of items a frame was 100 ms and more
+ * on a slow CPU, and sizing by the whole frame alone took the least step forever there. `easing()` says the rest are being let out.
  * Call as a layout is made, before its window.
  */
 export function windowWhileFilling(model: () => ViewModel, win: () => Pick<RowWindow<{ key: string }>, 'range' | 'count' | 'threshold' | 'overscan'>): { windowed: () => boolean; overscan: () => number | null; easing: () => boolean } {
@@ -74,6 +83,9 @@ export function windowWhileFilling(model: () => ViewModel, win: () => Pick<RowWi
 		/** What a frame costs with no step in it (ms), and each px a step adds to it, once timed. */
 		let fixed: number | null = null
 		let perPx: number | null = null
+		/** The steps' px and what they added to their frames past `fixed` (ms), all of them: one step can cross no card's edge, the next several. */
+		let px = 0
+		let added = 0
 		const go = (now: number) => {
 			const spent = now - last
 			last = now
@@ -84,15 +96,20 @@ export function windowWhileFilling(model: () => ViewModel, win: () => Pick<RowWi
 				return
 			}
 			if (fixed === null) fixed = spent
-			else perPx = Math.max(0.001, (spent - fixed) / (2 * step))
+			else {
+				px += 2 * step
+				added += Math.max(0, spent - fixed)
+				perPx = Math.max(0.001, added / px)
+			}
 			const r = w.range
 			const at = untrack(() => margin)
 			if ((r.start === 0 && r.end >= w.count) || (w.count > w.threshold && at >= w.overscan)) {
 				easing = false
 				return
 			}
-			step = perPx === null ? LET_OUT_FIRST : Math.max(LET_OUT_LEAST, Math.min(2 * step, (LET_OUT_MS - fixed) / (2 * perPx)))
+			step = perPx === null ? LET_OUT_FIRST : Math.max(LET_OUT_LEAST, Math.min(LET_OUT_GROWTH * step, Math.max(LET_OUT_MS - fixed, LET_OUT_SPARE) / (2 * perPx)))
 			margin = Math.min(at + step, w.count > w.threshold ? w.overscan : Infinity)
+			step = Math.max(1, margin - at)
 			frame = requestAnimationFrame(go)
 		}
 		frame = requestAnimationFrame(go)
