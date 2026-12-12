@@ -4,12 +4,13 @@
   (its `page`: the thread, the reply box and the details pane). Deleting, undo, the triage keys,
   the phone's one pane at a time and the pane's width all come from ViewHost. Its commands
   (commands.svelte.ts) are in an action registry with the list's own, run from the command palette
-  (⌘K, or Search in the sidebar) and by their keys while focus is in the demo.
+  (⌘K, or Search in the sidebar) and by their keys while focus is in the demo. On a phone the shell
+  is a stack: home is the list of views with a search field on top, and a view is pushed over it.
 -->
 <script lang="ts">
 	import { tick } from 'svelte'
 	import { ViewHost, type SavedViews } from '@parasolui/views'
-	import { CommandPalette, DesktopShell, MenuButton, Sidebar, SidebarDrawer, SidebarItem, SidebarSection } from '@parasolui/ui/desktop'
+	import { CommandPalette, DesktopShell, Sidebar, SidebarItem, SidebarSection } from '@parasolui/ui/desktop'
 	import { ActionRegistry, formatKey, hostPlatform } from '@parasolui/ui/actions'
 	import { Toaster, createToaster } from '@parasolui/ui/toast'
 	import { BREAKPOINTS } from '@parasolui/ui/viewport'
@@ -30,7 +31,9 @@
 	// The demo's own width, not the window's: it sits in a small frame on a wide page.
 	let width = $state(0)
 	const phone = $derived(width > 0 && width < BREAKPOINTS.phone)
-	let drawer = $state(false)
+	/** On a phone: a view is pushed over home (the views). */
+	let pushed = $state(false)
+	let narrow = $state(false)
 	/** The sidebar's width, and the list's beside an open conversation. */
 	const SIDEBAR = 196
 	const LIST = 320
@@ -47,7 +50,7 @@
 
 	async function pick(id: string) {
 		current = id
-		drawer = false
+		if (narrow) pushed = true
 		await tick()
 		host?.focus()
 	}
@@ -61,6 +64,7 @@
 			current = 'all'
 			await tick()
 		}
+		if (narrow) pushed = true
 		host?.model().open(id)
 	}
 	let registered = false
@@ -85,16 +89,15 @@
 	let root = $state<HTMLElement>()
 	$effect(() => (root ? demoKeys(root, (e) => actions.handleKey(e)) : undefined))
 	const paletteKeys = formatKey('Mod+K', hostPlatform() === 'mac')
-	function search() {
-		drawer = false
-		palette = true
-	}
+	const search = () => (palette = true)
 </script>
 
 {#snippet nav()}
-	<SidebarSection>
-		<SidebarItem icon="lucide:search" label="Search" title={{ text: 'Search commands', keys: paletteKeys }} onclick={search} />
-	</SidebarSection>
+	{#if !narrow}
+		<SidebarSection>
+			<SidebarItem icon="lucide:search" label="Search" title={{ text: 'Search commands', keys: paletteKeys }} onclick={search} />
+		</SidebarSection>
+	{/if}
 	<SidebarSection>
 		{#each VIEWS as v (v.id)}
 			<SidebarItem icon={v.icon as IconName} label={v.name} count={counts[v.id] || undefined} active={current === v.id} onclick={() => pick(v.id)} />
@@ -103,11 +106,9 @@
 {/snippet}
 
 <div class="hd relative flex min-h-0 min-w-0 flex-1 overflow-hidden" bind:clientWidth={width} bind:this={root} data-testid="helpdesk">
-	<DesktopShell fill="parent" embedded>
+	<DesktopShell fill="parent" embedded stack={BREAKPOINTS.phone} bind:pushed bind:narrow onsearch={search} searchLabel="Search conversations" searchKeys={paletteKeys}>
 		{#snippet sidebar()}
-			{#if !phone}
-				<Sidebar title="Bramblewood" label="Views" width={SIDEBAR}>{@render nav()}</Sidebar>
-			{/if}
+			<Sidebar title="Bramblewood" label="Views" width={SIDEBAR}>{@render nav()}</Sidebar>
 		{/snippet}
 		{#snippet overlay()}
 			<Toaster {toaster} undoKey hotkeysWithin={root} />
@@ -129,7 +130,6 @@
 			pageWidth={{ default: Math.max(360, width - SIDEBAR - LIST), min: 360, max: 4000 }}
 			{toaster}>
 			{#snippet lead()}
-				{#if phone}<MenuButton onclick={() => (drawer = true)} />{/if}
 				<h2 class="hd-title text-foreground-strong truncate font-semibold">{view.name}</h2>
 			{/snippet}
 			{#snippet page(p)}
@@ -138,10 +138,7 @@
 		</ViewHost>
 		{/if}
 	</DesktopShell>
-	{#if phone}
-		<SidebarDrawer bind:open={drawer} title="Bramblewood">{@render nav()}</SidebarDrawer>
-	{/if}
-	<CommandPalette bind:open={palette} bind:at={paletteAt} {actions} hues={paletteHue} placeholder="Search commands and conversations" container="parent" />
+	<CommandPalette bind:open={palette} bind:at={paletteAt} {actions} hues={paletteHue} placeholder="Search commands and conversations" container="parent" screen={narrow} />
 </div>
 
 <style>
