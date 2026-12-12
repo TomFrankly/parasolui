@@ -51,6 +51,13 @@ async function once(): Promise<number> {
  * costs on this machine, which a part of the rows can't cost much less than.
  */
 async function oneEdit(): Promise<number> {
+	// Once the page is still (the rows past the screen drawn again after the load, a frame at a time):
+	// three frames in a row that each did next to nothing, so the edit is timed alone.
+	for (let quiet = 0, last = performance.now(), until = last + 5000; quiet < 3 && performance.now() < until; ) {
+		const now = await new Promise<number>((r) => requestAnimationFrame(r))
+		quiet = now - last < 25 ? quiet + 1 : 0
+		last = now
+	}
 	const field = group ?? sort?.replace(/^-/, '') ?? 'no'
 	const was = source.cell('p1', field).value
 	// The first row after it with another value, so the edit moves it (the second row's is often the same).

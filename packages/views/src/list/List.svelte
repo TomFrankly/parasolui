@@ -195,13 +195,14 @@
 	})
 	const rowEstimate = () => (rows.inline ? 36 : oneLine ? 40 : rows.lines === 3 ? 86 : vm.listFields.length > 1 ? 58 : 40)
 	// Each part would otherwise draw and repaint every row of a short layout (a search's first matches).
-	const windowed = windowWhileFilling(() => vm, () => win)
+	const whileFilling = windowWhileFilling(() => vm, () => win)
 	const win = new RowWindow(
 		() => flat.items,
 		(it) => (it.kind === 'row' ? rowEstimate() : 36),
 		{
 			positional: () => (positional ? { count: placed ? placed.count : vm.order.length, at: itemAt, indexOf: placeOf, estimate: rowEstimate(), odd: placed?.odd(36, () => 36) } : null),
-			windowed,
+			windowed: whileFilling.windowed,
+			overscanNow: whileFilling.overscan,
 		},
 	)
 	holdTopWhileFilling(() => vm, win)

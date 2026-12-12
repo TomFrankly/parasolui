@@ -111,12 +111,20 @@ times dearer, the spike rule halved the next, and the parts fell to the fewest r
 parts of a load that takes 48 to 60, each drawn again, 2.6 to 4.4 times the time of the same load
 at once on CI. A unit test draws a frame after every other part and fails on the old count.
 
-While rows come, a table's drawn rows are a layer of their own (`will-change: transform`). Sorted
+While rows come, a table's drawn rows are a layer of their own (`will-change: opacity`). Sorted
 and scrolled down, rows going in above the screen move every row on it, and without the layer each
 part painted the whole screen again: at 8x CPU, render tasks of 60 to 80 ms (paint 25, layout and
-pre-paint 13 each), 61 long tasks in a load against 7 with the layer. Fixed elements in a row (a
-cell editor's format bar) are placed against the layer (`fixedFrameOf`), and it goes once the last
-part is in.
+pre-paint 13 each), 61 long tasks in a load against 7 with the layer. The layer is made by opacity,
+not a transform: a transform would make it the frame a row's fixed elements (an open picker, a
+cell's format bar) are placed in, and they'd move when it goes after the last part.
+
+While rows come, a table, list or board column also draws 200 px past the screen instead of 600
+(`windowWhileFilling`, RowWindow's `overscanNow`). Each part draws the rows drawn again, those past
+the screen as much as those on it: scrolled down a sorted table at 11x CPU, the frames after parts
+were 55 to 130 ms, mostly paint, with 600 px; with 200 px, 50 to 75 ms, and the load took half the
+time. Once the last part is in, the layout draws the rest a step a frame, each step sized by what
+the last one's frame took to cost about 30 ms: a fixed number of items a frame made frames of 100 ms
+and more on a slow CPU.
 
 What the user does while rows come:
 

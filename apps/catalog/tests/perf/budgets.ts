@@ -183,8 +183,10 @@ export const FIRST_LOAD: Record<string, FirstLoad> = {
  */
 export const ENTRY_JS: Record<string, { first: number; settled: number }> = {
 	/**
-	 * ViewHost showing a table over a MemorySource, with loading rows in parts (the loader and the row
-	 * window that lets rows arrive while the view shows). Measured 244.4 and 539 KB, with about 3 KB of room.
+	 * ViewHost showing a table over a MemorySource. It doesn't import the loader (load-rows); its growth
+	 * with rows in parts is mostly sorts and searches that take in each part rather than starting again
+	 * (core/query.ts) and grouped rows placed by position (core/group-places.ts). Measured 244.4 and
+	 * 539 KB, with about 3 KB of room.
 	 */
 	table: { first: 247, settled: 542 },
 	/** The same table with a row's page open: measured 539 and 551.2 KB. */

@@ -17,7 +17,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { markKnown } from './known'
-import { REPO, buildApp, ms, removeBuild, report, serve, throttle } from './perf/first-load'
+import { REPO, SLOW, buildApp, ms, removeBuild, report, serve, throttle } from './perf/first-load'
 
 const APPS = resolve(REPO, 'apps/catalog/tests/perf/entry-apps')
 
@@ -153,7 +153,7 @@ for (const [what, query] of VIEWS) {
 		const at = await page.evaluate(() => (window as any).__load as { firstRows: number; tasks: { start: number; duration: number }[] })
 		const during = at.tasks.filter((t) => t.start >= at.firstRows && t.start <= loaded.at)
 		const edit = await oneEdit(page)
-		report(`Loading ${ROWS.toLocaleString('en-US')} rows in parts${what ? `, ${what}` : ''} (4x CPU)`, ['What', 'Took'], [
+		report(`Loading ${ROWS.toLocaleString('en-US')} rows in parts${what ? `, ${what}` : ''} (${SLOW.cpu}x CPU)`, ['What', 'Took'], [
 			['First rows drawn', ms(at.firstRows)],
 			['Last part in', ms(loaded.at)],
 			['Long tasks before the first rows', at.tasks.filter((t) => t.start < at.firstRows).map((t) => ms(t.duration)).join(', ') || 'none'],
@@ -179,7 +179,7 @@ for (const [pace, gap] of PACES) {
 		await page.addInitScript(probe)
 		// The CPU slowed, the network not: the server paces the file itself, the first piece (2,500 rows) at once and the rest once scrolled.
 		const cdp = await throttle(page, false)
-		await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
+		await cdp.send('Emulation.setCPUThrottlingRate', { rate: SLOW.cpu })
 		const src = encodeURIComponent(`/data/works.ndjson?pieces=40&gap=${gap}`)
 		await page.goto(`${site.url}rows.html?src=${src}&total=${ROWS}&sort=-seen`)
 		await expect(page.getByTestId('view-progress')).toBeVisible({ timeout: 30_000 })
@@ -210,7 +210,7 @@ for (const [pace, gap] of PACES) {
 		const at = await page.evaluate(() => (window as any).__load as { firstRows: number; tasks: { start: number; duration: number }[] })
 		const during = at.tasks.filter((t) => t.start >= scrolled && t.start <= loaded)
 		const edit = await oneEdit(page)
-		report(`Loading ${ROWS.toLocaleString('en-US')} rows in parts, sorted by Seen, scrolled down, parts arriving ${pace} (4x CPU)`, ['What', 'Took'], [
+		report(`Loading ${ROWS.toLocaleString('en-US')} rows in parts, sorted by Seen, scrolled down, parts arriving ${pace} (${SLOW.cpu}x CPU)`, ['What', 'Took'], [
 			['Rows let in at', ms(scrolled)],
 			['Last part in', ms(loaded)],
 			['Long tasks once scrolled', during.map((t) => ms(t.duration)).join(', ') || 'none'],
@@ -264,7 +264,7 @@ for (const layout of LAYOUTS)
 						const tab = await context.newPage()
 						await tab.addInitScript(probe)
 						const cdp = await throttle(tab, false)
-						await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
+						await cdp.send('Emulation.setCPUThrottlingRate', { rate: SLOW.cpu })
 						const src = encodeURIComponent(`/data/works.ndjson?pieces=40&gap=60`)
 						await tab.goto(`${site.url}rows.html?src=${src}&total=${ROWS}&kind=${layout}${field ? `&group=${field}` : ''}`)
 						await firstIn(tab)
@@ -317,7 +317,7 @@ for (const layout of LAYOUTS)
 
 test.afterAll(() => {
 	const { rows: matrix } = measured()
-	if (matrix.length) report(`Loading ${ROWS.toLocaleString('en-US')} rows in parts: the matrix (4x CPU, rest of the rows from when they're let in)`, ['Layout', 'Grouped by', 'Page', 'Rest took', 'Against ungrouped', 'Long tasks', 'One edit'], matrix)
+	if (matrix.length) report(`Loading ${ROWS.toLocaleString('en-US')} rows in parts: the matrix (${SLOW.cpu}x CPU, rest of the rows from when they're let in)`, ['Layout', 'Grouped by', 'Page', 'Rest took', 'Against ungrouped', 'Long tasks', 'One edit'], matrix)
 })
 
 /**
@@ -342,7 +342,7 @@ const AT_ONCE: [string, string][] = [
 async function loadOnce(tab: Page, query: string, once: boolean) {
 	await tab.addInitScript(probe)
 	const cdp = await throttle(tab, false)
-	await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
+	await cdp.send('Emulation.setCPUThrottlingRate', { rate: SLOW.cpu })
 	await tab.goto(`${site.url}rows.html?src=/data/works.ndjson&total=${ROWS}${query ? `&${query}` : ''}${once ? '&once=1' : ''}`)
 	const loaded = await tab.evaluate(() => (window as any).__loaded.then(() => new Promise<number>((r) => requestAnimationFrame(() => setTimeout(() => r(performance.now()), 0)))))
 	await expect(tab.getByTestId('view-progress')).toHaveCount(0)
@@ -376,7 +376,35 @@ for (const [what, query] of AT_ONCE) {
 	})
 }
 test.afterAll(() => {
-	if (againstOnce.length) report(`Loading ${ROWS.toLocaleString('en-US')} rows in parts against at once (4x CPU, unpaced, from the page starting)`, ['View', 'At once', 'In parts', 'Against at once', 'Long tasks in parts', 'One edit'], againstOnce)
+	if (againstOnce.length) report(`Loading ${ROWS.toLocaleString('en-US')} rows in parts against at once (${SLOW.cpu}x CPU, unpaced, from the page starting)`, ['View', 'At once', 'In parts', 'Against at once', 'Long tasks in parts', 'One edit'], againstOnce)
+})
+
+/**
+ * A cell's picker opened while rows come stays on its cell when the last part is in. The rows drawn
+ * are a layer while they fill; a transform made that layer the frame the picker (fixed) was placed
+ * in, and when it ended the picker moved by the header's height (84 px) while its cell stayed.
+ */
+test("a cell's picker opened while the rows come stays on its cell when they're all in", async ({ page }) => {
+	test.setTimeout(120_000)
+	const src = encodeURIComponent(`/data/works.ndjson?pieces=40&gap=60`)
+	await page.goto(`${site.url}rows.html?src=${src}&total=${ROWS}`)
+	await firstIn(page)
+	const id = await page.locator('.dv-body [data-row-id]').nth(3).getAttribute('data-row-id')
+	const cell = page.locator(`[data-cell][data-row="${id}"][data-field="gen"]`)
+	await cell.dblclick()
+	const picker = page.locator('.dv-choose')
+	await expect(picker).toBeVisible()
+	await expect(page.getByTestId('view-progress')).toBeVisible()
+	const offset = async () => {
+		const [c, p] = await Promise.all([cell.boundingBox(), picker.boundingBox()])
+		return { left: Math.round(p!.x - c!.x), top: Math.round(p!.y - c!.y) }
+	}
+	const before = await offset()
+	site.release()
+	await page.evaluate(() => (window as any).__loaded)
+	await expect(page.getByTestId('view-progress')).toHaveCount(0)
+	await expect(picker).toBeVisible()
+	expect(await offset()).toEqual(before)
 })
 
 /** A row's page open full while the rest of the rows come (open beside the view is in the matrix). */
@@ -387,7 +415,7 @@ for (const [where, full, query] of OPEN) {
 		test.setTimeout(120_000)
 		await page.addInitScript(probe)
 		const cdp = await throttle(page, false)
-		await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
+		await cdp.send('Emulation.setCPUThrottlingRate', { rate: SLOW.cpu })
 		const src = encodeURIComponent(`/data/works.ndjson?pieces=40&gap=60`)
 		await page.goto(`${site.url}rows.html?src=${src}&total=${ROWS}${query}`)
 		await firstIn(page)
@@ -409,7 +437,7 @@ for (const [where, full, query] of OPEN) {
 		const at = await page.evaluate(() => (window as any).__load as { firstRows: number; tasks: { start: number; duration: number }[] })
 		const during = at.tasks.filter((t) => t.start >= opened && t.start <= loaded)
 		const edit = await oneEdit(page)
-		report(`Loading ${ROWS.toLocaleString('en-US')} rows in parts, a row's page open ${where} (4x CPU)`, ['What', 'Took'], [
+		report(`Loading ${ROWS.toLocaleString('en-US')} rows in parts, a row's page open ${where} (${SLOW.cpu}x CPU)`, ['What', 'Took'], [
 			['Rows let in at', ms(opened)],
 			['Last part in', ms(loaded)],
 			['Long tasks while the rest came', during.map((t) => ms(t.duration)).join(', ') || 'none'],

@@ -27,38 +27,59 @@ export function holdTopWhileFilling(model: () => ViewModel, win: Pick<RowWindow<
 	})
 }
 
-/** How many more items a frame a short layout draws as it stops being windowed (`windowWhileFilling`). */
-const LET_OUT = 16
+/**
+ * How far past the screen a layout draws while rows come in parts (px), in place of the window's
+ * overscan (600). Each part redraws the rows drawn, those past the screen as much as those on it:
+ * scrolled down a sorted table, the 600 px past it were most of what each part cost to paint.
+ */
+const FILLING_OVERSCAN = 200
+/** What one frame of letting the rest out may cost once the rows are in (ms): under a long task (50 ms), with room. */
+const LET_OUT_MS = 30
+/** The first frame's step (px past the screen on each side), before what one costs is known, and the least one. */
+const LET_OUT_FIRST = 100
+const LET_OUT_LEAST = 40
 
 /**
- * For RowWindow's `windowed`: only the items near the screen while rows come in parts, as each
- * part would otherwise draw and repaint every row of a short layout (a search's first matches).
- * Once they're all in, a short layout draws the rest LET_OUT a frame on each side (`spread`)
- * until every item is drawn, not all of them in one long frame. Call as a layout is made, before
- * its window.
+ * For RowWindow's `windowed` and `overscanNow`: while rows come in parts, only the items near the
+ * screen, FILLING_OVERSCAN past it, whatever their count, as each part would otherwise draw and
+ * repaint every item of a short layout (a search's first matches) and every row far past the screen.
+ * Once they're all in, the layout draws the rest a step a frame until it draws what it would have
+ * (its overscan, or every item of a short layout), not all of it in one long frame. Each step is
+ * sized by what the last one cost, from its frame to the next, to cost about LET_OUT_MS: a fixed
+ * number of items a frame was 100 ms and more on a slow CPU. Call as a layout is made, before its window.
  */
-export function windowWhileFilling(model: () => ViewModel, win: () => Pick<RowWindow<{ key: string }>, 'on' | 'range' | 'count' | 'threshold' | 'spread'>): () => boolean {
+export function windowWhileFilling(model: () => ViewModel, win: () => Pick<RowWindow<{ key: string }>, 'range' | 'count' | 'threshold' | 'overscan'>): { windowed: () => boolean; overscan: () => number | null } {
 	let easing = $state(false)
+	let margin = $state(FILLING_OVERSCAN)
 	$effect(() => {
 		if (model().filling) {
 			easing = true
+			margin = FILLING_OVERSCAN
 			return
 		}
 		if (!untrack(() => easing)) return
 		const w = win()
 		let frame = 0
-		const step = () => {
+		let step = LET_OUT_FIRST
+		let last = 0
+		const go = (now: number) => {
+			// The last step's frame took `spent`: the next is as many px as cost LET_OUT_MS at that rate, at most twice as many.
+			if (last) step = Math.max(LET_OUT_LEAST, Math.min(2 * step, (step * LET_OUT_MS) / Math.max(1, now - last)))
+			last = now
 			const r = w.range
-			if (w.count > w.threshold || !w.on || (r.start === 0 && r.end >= w.count)) {
-				w.spread = 0
+			const at = untrack(() => margin)
+			if ((r.start === 0 && r.end >= w.count) || (w.count > w.threshold && at >= w.overscan)) {
 				easing = false
 				return
 			}
-			w.spread += LET_OUT
-			frame = requestAnimationFrame(step)
+			margin = Math.min(at + step, w.count > w.threshold ? w.overscan : Infinity)
+			frame = requestAnimationFrame(go)
 		}
-		frame = requestAnimationFrame(step)
+		frame = requestAnimationFrame(go)
 		return () => cancelAnimationFrame(frame)
 	})
-	return () => model().filling || easing
+	return {
+		windowed: () => model().filling || easing,
+		overscan: () => (model().filling || easing ? margin : null),
+	}
 }

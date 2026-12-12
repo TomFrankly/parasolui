@@ -130,8 +130,6 @@ export class RowWindow<T extends { key: string }> {
 	threshold = 150
 	/** How far past the screen to draw, in px, so a quick scroll doesn't show the gaps. */
 	overscan = 600
-	/** Items drawn past the near ones on each side: raised a few at a time, a short list stops being windowed over a few frames rather than in one. */
-	spread = $state(0)
 	#items: () => T[] = () => []
 	#estimate: (item: T) => number = () => 0
 	#pins: () => (string | null | undefined)[] = () => []
@@ -139,6 +137,7 @@ export class RowWindow<T extends { key: string }> {
 	#anchor = false
 	#fixed: () => boolean = () => false
 	#windowed: () => boolean = () => false
+	#overscanNow: () => number | null = () => null
 
 	scrollTop = $state(0)
 	viewH = $state(0)
@@ -170,7 +169,7 @@ export class RowWindow<T extends { key: string }> {
 	constructor(
 		items: () => T[],
 		estimate: (item: T) => number,
-		opts: { threshold?: number; overscan?: number; pins?: () => (string | null | undefined)[]; /** Positional mode while it gives a list (see above); `items` is then not read. */ positional?: () => Positional<T> | null; /** Keeps the drawn items in place itself (see above). */ anchor?: boolean; /** Fixed heights while it gives true (see above). */ fixed?: () => boolean; /** Only the items near the screen, whatever their count, while it gives true (see above). */ windowed?: () => boolean } = {},
+		opts: { threshold?: number; overscan?: number; pins?: () => (string | null | undefined)[]; /** Positional mode while it gives a list (see above); `items` is then not read. */ positional?: () => Positional<T> | null; /** Keeps the drawn items in place itself (see above). */ anchor?: boolean; /** Fixed heights while it gives true (see above). */ fixed?: () => boolean; /** Only the items near the screen, whatever their count, while it gives true (see above). */ windowed?: () => boolean; /** How far past the screen to draw for now (px), in place of `overscan` while it gives a number: less while each change redraws every row drawn, more a frame at a time after. */ overscanNow?: () => number | null } = {},
 	) {
 		this.#items = items
 		this.#estimate = estimate
@@ -181,6 +180,7 @@ export class RowWindow<T extends { key: string }> {
 		this.#anchor = opts.anchor ?? false
 		this.#fixed = opts.fixed ?? (() => false)
 		this.#windowed = opts.windowed ?? (() => false)
+		this.#overscanNow = opts.overscanNow ?? (() => null)
 	}
 
 	/** Whether every item is exactly its estimate, so nothing is measured (see above). */
@@ -400,9 +400,10 @@ export class RowWindow<T extends { key: string }> {
 		const g = this.#geo
 		const s = this.scrollTop - this.origin
 		const v = this.#virtual(s)
-		const lo = v - this.overscan
-		const hi = v + (this.viewH || 800) + this.overscan
-		return [Math.max(0, g.find(lo) - 1 - this.spread), Math.min(g.n, g.find(hi) + this.spread), s - v]
+		const o = this.#overscanNow() ?? this.overscan
+		const lo = v - o
+		const hi = v + (this.viewH || 800) + o
+		return [Math.max(0, g.find(lo) - 1), Math.min(g.n, g.find(hi)), s - v]
 	}
 
 	/** The items to draw, and the gaps above and below them. */

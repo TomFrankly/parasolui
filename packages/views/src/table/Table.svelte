@@ -244,7 +244,7 @@
 		return k < 0 ? id : placedKey(placed.groups[k].key, id)
 	}
 	// Each part would otherwise draw and repaint every row of a short layout (a search's first matches).
-	const windowed = windowWhileFilling(() => vm, () => win)
+	const whileFilling = windowWhileFilling(() => vm, () => win)
 	const win = new RowWindow(
 		() => items,
 		(it) => (it.kind === 'row' ? rowH + 1 : it.kind === 'more' ? MORE_H : GROUP_H),
@@ -254,7 +254,8 @@
 			pins: () => (!vm.sel.editing ? [] : positional ? [keyOfRow(vm.sel.editing.row)] : items.flatMap((it) => (it.kind === 'row' && it.id === vm.sel.editing?.row ? [it.key] : []))),
 			positional: () => (positional ? { count: placed ? placed.count : vm.order.length, at: itemAt, indexOf: placeOf, estimate: rowH + 1, odd: placed?.odd(GROUP_H, () => MORE_H) } : null),
 			anchor: true,
-			windowed,
+			windowed: whileFilling.windowed,
+			overscanNow: whileFilling.overscan,
 		},
 	)
 	// Everything above the body (the header) stays stuck over the top of the screen.
@@ -1166,9 +1167,11 @@
 	.dv-drawn.holds {
 		position: sticky;
 	}
-	/* Rows going in above the screen move the layer, not repaint every row; fixedFrameOf places a row's fixed elements against it. */
+	/* Rows going in above the screen move the layer, not repaint every row. A layer by opacity, not
+	   transform: a transform would make it the frame of a row's fixed elements (an open picker) while
+	   rows come, and they'd jump when it ends. */
 	.dv-drawn.filling {
-		will-change: transform;
+		will-change: opacity;
 	}
 	.dv-row.selected > :global(*) {
 		background: color-mix(in oklab, var(--parasol-selected-hue, var(--primary)) var(--parasol-selected-mix, 9%), var(--background));

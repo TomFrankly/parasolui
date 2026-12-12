@@ -16,8 +16,11 @@ import type { BrowserContextOptions, CDPSession, Page } from '@playwright/test'
 
 export const REPO = resolve(fileURLToPath(new URL('.', import.meta.url)), '../../../..')
 
-/** The network a first visit is measured on (about a slow home connection) and how much slower the CPU is. */
-export const SLOW = { downMbps: 10, upMbps: 5, rttMs: 40, cpu: 4 }
+/**
+ * The network a first visit is measured on (about a slow home connection) and how much slower the CPU
+ * is. `LOAD_CPU` sets another CPU slowdown, to see locally what a slower runner would.
+ */
+export const SLOW = { downMbps: 10, upMbps: 5, rttMs: 40, cpu: Number(process.env.LOAD_CPU) || 4 }
 
 /** The windows a first visit is measured in: a laptop's, and a phone's (a 3x screen, touch). */
 export const WINDOWS = {
