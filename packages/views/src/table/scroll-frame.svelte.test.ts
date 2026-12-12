@@ -267,12 +267,17 @@ describe('a short table filling in parts', () => {
 		expect(isLight(rows[0])).toBe(false)
 		source.loading = false
 		await settle()
-		// The rest come a few a frame, not all 120 in the one frame after the last part.
+		// The rest come a few a frame, not all 120 in one frame after the last part. (The first steps
+		// wait two frames: the one the loading classes leave in, and one with no step, timed.)
 		const after = rowsDrawn(table).length
-		await frame()
-		await settle()
-		expect(rowsDrawn(table).length).toBeGreaterThan(after)
-		expect(rowsDrawn(table).length).toBeLessThan(after + 40)
+		let next = after
+		for (let i = 0; i < 4 && next === after; i++) {
+			await frame()
+			await settle()
+			next = rowsDrawn(table).length
+		}
+		expect(next).toBeGreaterThan(after)
+		expect(next).toBeLessThan(after + 40)
 		await vi.waitFor(async () => {
 			await frame()
 			await settle()

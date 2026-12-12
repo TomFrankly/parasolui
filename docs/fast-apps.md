@@ -122,9 +122,25 @@ While rows come, a table, list or board column also draws 200 px past the screen
 (`windowWhileFilling`, RowWindow's `overscanNow`). Each part draws the rows drawn again, those past
 the screen as much as those on it: scrolled down a sorted table at 11x CPU, the frames after parts
 were 55 to 130 ms, mostly paint, with 600 px; with 200 px, 50 to 75 ms, and the load took half the
-time. Once the last part is in, the layout draws the rest a step a frame, each step sized by what
-the last one's frame took to cost about 30 ms: a fixed number of items a frame made frames of 100 ms
-and more on a slow CPU.
+time. Once the last part is in, the layout draws the rest a step a frame. A frame there costs
+something before it draws a row (the layout's style, layout and paint), so the steps are sized from
+a frame timed with no step and what each px adds past it, to cost about 30 ms in all, or the least
+step where a frame alone costs that much. A fixed number of items a frame made frames of 100 ms and
+more on a slow CPU. A table's rows drawn light while rows came are drawn full only once the rest are
+out: both in one frame was 50 to 70 ms at 11x CPU.
+
+The load spec holds the tasks for a second past the last part too (`AFTER_MS`), as that is the
+load's work as well. It found two more:
+
+- A stylesheet with cascade layers (`@layer`) that arrives once the page has drawn makes Chromium
+  restyle every element on the page. The dialogs' stylesheet came with their code, fetched while
+  idle after the load: 72 to 92 ms of style recalculation at 4x on a scrolled table. ViewHost now
+  imports the dialog and drawer stylesheets itself, so they're in the page's first stylesheet. A
+  stylesheet fetched later must not declare layers.
+- ProseMirror's model reads an `Error`'s stack as it starts, to tell V8, and the browser then parses
+  the whole file it's in again for the stack's positions. In the editor's chunk (a million characters
+  unminified) that was 113 to 127 ms at 11x CPU; `pageEditor` now loads the model first, in a chunk of
+  its own, and the editor after: 11 ms and 27 ms.
 
 What the user does while rows come:
 

@@ -33,9 +33,12 @@ export function holdTopWhileFilling(model: () => ViewModel, win: Pick<RowWindow<
  * scrolled down a sorted table, the 600 px past it were most of what each part cost to paint.
  */
 const FILLING_OVERSCAN = 200
-/** What one frame of letting the rest out may cost once the rows are in (ms): under a long task (50 ms), with room. */
+/**
+ * What a frame of letting the rest out may cost once the rows are in (ms), what any frame costs
+ * there included: under a long task (50 ms), with room.
+ */
 const LET_OUT_MS = 30
-/** The first frame's step (px past the screen on each side), before what one costs is known, and the least one. */
+/** The first step (px past the screen on each side), before what a px costs is known, and the least one. */
 const LET_OUT_FIRST = 100
 const LET_OUT_LEAST = 40
 
@@ -44,11 +47,16 @@ const LET_OUT_LEAST = 40
  * screen, FILLING_OVERSCAN past it, whatever their count, as each part would otherwise draw and
  * repaint every item of a short layout (a search's first matches) and every row far past the screen.
  * Once they're all in, the layout draws the rest a step a frame until it draws what it would have
- * (its overscan, or every item of a short layout), not all of it in one long frame. Each step is
- * sized by what the last one cost, from its frame to the next, to cost about LET_OUT_MS: a fixed
- * number of items a frame was 100 ms and more on a slow CPU. Call as a layout is made, before its window.
+ * (its overscan, or every item of a short layout), not all of it in one long frame. A frame there
+ * costs something before it draws a row (the layout's style, layout and paint, which grow with what
+ * it draws), so the steps are sized from two things timed: a frame with no step (the one after the
+ * frame the rows' last classes leave in), and then each step's frame past it, per px. Each step
+ * then costs about LET_OUT_MS with that frame; where a frame alone costs that much (a slow CPU), the
+ * least step. A fixed number of items a frame was 100 ms and more on a slow CPU, and sizing by the
+ * whole frame alone took the least step forever there. `easing()` says the rest are being let out.
+ * Call as a layout is made, before its window.
  */
-export function windowWhileFilling(model: () => ViewModel, win: () => Pick<RowWindow<{ key: string }>, 'range' | 'count' | 'threshold' | 'overscan'>): { windowed: () => boolean; overscan: () => number | null } {
+export function windowWhileFilling(model: () => ViewModel, win: () => Pick<RowWindow<{ key: string }>, 'range' | 'count' | 'threshold' | 'overscan'>): { windowed: () => boolean; overscan: () => number | null; easing: () => boolean } {
 	let easing = $state(false)
 	let margin = $state(FILLING_OVERSCAN)
 	$effect(() => {
@@ -60,18 +68,30 @@ export function windowWhileFilling(model: () => ViewModel, win: () => Pick<RowWi
 		if (!untrack(() => easing)) return
 		const w = win()
 		let frame = 0
-		let step = LET_OUT_FIRST
+		let frames = 0
 		let last = 0
+		let step = 0
+		/** What a frame costs with no step in it (ms), and each px a step adds to it, once timed. */
+		let fixed: number | null = null
+		let perPx: number | null = null
 		const go = (now: number) => {
-			// The last step's frame took `spent`: the next is as many px as cost LET_OUT_MS at that rate, at most twice as many.
-			if (last) step = Math.max(LET_OUT_LEAST, Math.min(2 * step, (step * LET_OUT_MS) / Math.max(1, now - last)))
+			const spent = now - last
 			last = now
+			frames++
+			// The first frame's own drawing is the loading classes leaving: not timed. The next has no step: what any frame costs.
+			if (frames <= 2) {
+				frame = requestAnimationFrame(go)
+				return
+			}
+			if (fixed === null) fixed = spent
+			else perPx = Math.max(0.001, (spent - fixed) / (2 * step))
 			const r = w.range
 			const at = untrack(() => margin)
 			if ((r.start === 0 && r.end >= w.count) || (w.count > w.threshold && at >= w.overscan)) {
 				easing = false
 				return
 			}
+			step = perPx === null ? LET_OUT_FIRST : Math.max(LET_OUT_LEAST, Math.min(2 * step, (LET_OUT_MS - fixed) / (2 * perPx)))
 			margin = Math.min(at + step, w.count > w.threshold ? w.overscan : Infinity)
 			frame = requestAnimationFrame(go)
 		}
@@ -81,5 +101,6 @@ export function windowWhileFilling(model: () => ViewModel, win: () => Pick<RowWi
 	return {
 		windowed: () => model().filling || easing,
 		overscan: () => (model().filling || easing ? margin : null),
+		easing: () => !model().filling && easing,
 	}
 }

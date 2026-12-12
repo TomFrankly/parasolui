@@ -1,4 +1,8 @@
 <!-- The surface Dialog as a form, a solid one holding a list, and Dialog.Danger at both of its levels. -->
+<script module lang="ts">
+	export const also = ['part:surface-css']
+</script>
+
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
 	import * as Dialog from '@parasolui/ui/dialog'

@@ -1,4 +1,8 @@
 <!-- Drawer: a slide-up card for phones. Drag its handle down to close it, up to expand it. -->
+<script module lang="ts">
+	export const also = ['part:drawer-css']
+</script>
+
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
 	import * as Drawer from '@parasolui/ui/drawer'

@@ -339,8 +339,10 @@
 		const left = win.visible.filter((it) => it.kind === 'row' && !vm.isPending(it.id) && !f.has(it.id)).length - fullFar
 		if (left <= 0 || fullFrame) return
 		fullFrame = requestAnimationFrame(function up() {
-			// A part went in since the last frame: drawing it is this frame's work, the rest wait for one without.
-			if (vm.filling && parted) {
+			// A part went in since the last frame, or the rest of the rows are being let out a step a
+			// frame: drawing that is the frame's work, the rest wait for one without. (Both in one frame
+			// was 50 to 70 ms on a slow CPU, the table's own drawing twice.)
+			if ((vm.filling && parted) || whileFilling.easing()) {
 				parted = false
 				fullFrame = requestAnimationFrame(up)
 				return

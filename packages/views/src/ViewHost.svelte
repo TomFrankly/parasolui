@@ -347,6 +347,11 @@
 	import { BREAKPOINTS } from '@parasolui/tokens/viewport'
 	import { tick, untrack, type Snippet } from 'svelte'
 	import { searchMarks } from './parts/search-marks.svelte'
+	// The dialogs' and drawers' stylesheets come with the view, not with their code (hostDialogs): they
+	// declare cascade layers, and a stylesheet with layers arriving once the page has drawn restyles
+	// every element on it (Chromium rebuilds the cascade), 70 ms and more on a slow CPU after a load.
+	import '@parasolui/ui/dialog/surface.css'
+	import '@parasolui/ui/drawer/drawer.css'
 
 	let {
 		source,

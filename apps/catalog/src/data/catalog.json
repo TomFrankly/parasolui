@@ -5027,6 +5027,26 @@
 			"origin": "Parasol UI"
 		},
 		{
+			"id": "part:surface-css",
+			"kind": "part",
+			"name": "surface.css",
+			"group": "Styles and tokens",
+			"summary": "The dialog's surface styles on their own (Dialog imports them). It declares cascade layers, so import it with the page's first stylesheet where dialogs load later: a layered stylesheet arriving after the page has drawn restyles every element on it. ViewHost does.",
+			"import": "@parasolui/ui/dialog/surface.css",
+			"also": [],
+			"origin": "Parasol UI"
+		},
+		{
+			"id": "part:drawer-css",
+			"kind": "part",
+			"name": "drawer.css",
+			"group": "Styles and tokens",
+			"summary": "The drawer's styles on their own (Drawer imports them), for the same reason as `surface.css`.",
+			"import": "@parasolui/ui/drawer/drawer.css",
+			"also": [],
+			"origin": "Parasol UI"
+		},
+		{
 			"id": "part:font-css",
 			"kind": "part",
 			"name": "font.css",

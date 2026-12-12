@@ -2,7 +2,7 @@
  * 100,000 rows loaded in parts (loadRows from @parasolui/views/load-rows) into a table, in a
  * production build of a small app (perf/entry-apps/rows) on a 4x slower CPU (perf/first-load.ts
  * SLOW): the file is read and parsed in a worker, and each part goes in and is drawn inside a
- * frame. From the first rows drawn until the last part is in, no main-thread task may pass 50 ms (a
+ * frame. From the first rows drawn until a second after the last part is in (AFTER_MS), no main-thread task may pass 50 ms (a
  * long task, which holds up a key press or a scroll): unsorted, sorted by a date (few values) or a
  * name (one a row), searched, sorted and scrolled down with the rest arriving all together or
  * slowly once the test lets them in, with a row's page open full, and a matrix of every grouping ×
@@ -51,6 +51,21 @@ const longFor = (edit: number) => Math.min(LONG_MOST_MS, Math.max(LONG_MS, Math.
 const hitchFor = (edit: number) => Math.max(HITCH_MS, longFor(edit) + PART_MS)
 const blockingOf = (tasks: { duration: number }[], edit: number) => tasks.reduce((a, t) => a + Math.max(0, t.duration - longFor(edit)), 0)
 const withinTasks = (tasks: { duration: number }[], edit: number) => tasks.every((t) => t.duration <= hitchFor(edit)) && blockingOf(tasks, edit) <= BLOCKING_MS
+/**
+ * How long past the last part the tasks are still held (ms): the view's own work once the rows are
+ * in (its classes for loading leaving, the rest of the rows let out a step a frame) is the load's too.
+ */
+const AFTER_MS = 1000
+/** Waits until AFTER_MS past `loaded` on the page's clock, and a frame more so the last long task is reported; the window's end. */
+const pastLoad = (tab: Page, loaded: number) =>
+	tab.evaluate(
+		(until) =>
+			new Promise<number>((done) => {
+				const wait = () => (performance.now() >= until ? requestAnimationFrame(() => setTimeout(() => done(until), 0)) : setTimeout(wait, 50))
+				wait()
+			}),
+		loaded + AFTER_MS,
+	)
 /** How long one edit to the view takes on this machine, its rows all in (rows.ts `__oneEdit`). */
 const oneEdit = (tab: Page) => tab.evaluate(() => (window as any).__oneEdit() as Promise<number>)
 /** Holds a load's tasks to the terms above, against one edit to the same view on the same machine. */
@@ -150,8 +165,9 @@ for (const [what, query] of VIEWS) {
 		// The count is the whole load's from the first part.
 		await expect(page.getByTestId('view-progress')).toContainText(`of ${ROWS.toLocaleString('en-US')} rows loaded`, { timeout: 30_000 })
 		const loaded = await page.evaluate(() => (window as any).__loaded.then((n: number) => ({ n, at: performance.now() })))
+		const end = await pastLoad(page, loaded.at)
 		const at = await page.evaluate(() => (window as any).__load as { firstRows: number; tasks: { start: number; duration: number }[] })
-		const during = at.tasks.filter((t) => t.start >= at.firstRows && t.start <= loaded.at)
+		const during = at.tasks.filter((t) => t.start >= at.firstRows && t.start <= end)
 		const edit = await oneEdit(page)
 		report(`Loading ${ROWS.toLocaleString('en-US')} rows in parts${what ? `, ${what}` : ''} (${SLOW.cpu}x CPU)`, ['What', 'Took'], [
 			['First rows drawn', ms(at.firstRows)],
@@ -207,8 +223,9 @@ for (const [pace, gap] of PACES) {
 		const loaded = await page.evaluate(() => (window as any).__loaded.then(() => performance.now()))
 		await expect(page.getByTestId('view-progress')).toHaveCount(0)
 		expect(await seen()).toBe(before)
+		const end = await pastLoad(page, loaded)
 		const at = await page.evaluate(() => (window as any).__load as { firstRows: number; tasks: { start: number; duration: number }[] })
-		const during = at.tasks.filter((t) => t.start >= scrolled && t.start <= loaded)
+		const during = at.tasks.filter((t) => t.start >= scrolled && t.start <= end)
 		const edit = await oneEdit(page)
 		report(`Loading ${ROWS.toLocaleString('en-US')} rows in parts, sorted by Seen, scrolled down, parts arriving ${pace} (${SLOW.cpu}x CPU)`, ['What', 'Took'], [
 			['Rows let in at', ms(scrolled)],
@@ -284,10 +301,11 @@ for (const layout of LAYOUTS)
 						site.release()
 						const loaded = await tab.evaluate(() => (window as any).__loaded.then(() => performance.now()))
 						await expect(tab.getByTestId('view-progress')).toHaveCount(0)
+						const end = await pastLoad(tab, loaded)
 						const at = await tab.evaluate(() => (window as any).__load as { tasks: { start: number; duration: number }[] })
 						// The same page, never drawn again for a part.
 						const same = !shown || (await item.elementHandle().then((h) => h?.evaluate((el, was) => el === was, shown))) === true
-						return { took: loaded - released, long: at.tasks.filter((t) => t.start >= released && t.start <= loaded && t.duration > LONG_MS), same, edit: await oneEdit(tab) }
+						return { took: loaded - released, long: at.tasks.filter((t) => t.start >= released && t.start <= end && t.duration > LONG_MS), same, edit: await oneEdit(tab) }
 					} finally {
 						await context.close()
 					}
@@ -347,8 +365,9 @@ async function loadOnce(tab: Page, query: string, once: boolean) {
 	const loaded = await tab.evaluate(() => (window as any).__loaded.then(() => new Promise<number>((r) => requestAnimationFrame(() => setTimeout(() => r(performance.now()), 0)))))
 	await expect(tab.getByTestId('view-progress')).toHaveCount(0)
 	await expect(tab.locator('[data-row-id]').first()).toBeVisible()
+	const end = await pastLoad(tab, loaded)
 	const at = await tab.evaluate(() => (window as any).__load as { firstRows: number; tasks: { start: number; duration: number }[] })
-	const long = at.tasks.filter((t) => t.start >= at.firstRows && t.start <= loaded && t.duration > LONG_MS)
+	const long = at.tasks.filter((t) => t.start >= at.firstRows && t.start <= end && t.duration > LONG_MS)
 	const edit = await oneEdit(tab)
 	await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
 	return { took: loaded, long, edit }
@@ -434,8 +453,9 @@ for (const [where, full, query] of OPEN) {
 		await expect(page.getByTestId('view-progress')).toHaveCount(0)
 		// The same page, never drawn again for a part.
 		expect(await item.elementHandle().then((h) => h?.evaluate((el, was) => el === was, shown))).toBe(true)
+		const end = await pastLoad(page, loaded)
 		const at = await page.evaluate(() => (window as any).__load as { firstRows: number; tasks: { start: number; duration: number }[] })
-		const during = at.tasks.filter((t) => t.start >= opened && t.start <= loaded)
+		const during = at.tasks.filter((t) => t.start >= opened && t.start <= end)
 		const edit = await oneEdit(page)
 		report(`Loading ${ROWS.toLocaleString('en-US')} rows in parts, a row's page open ${where} (${SLOW.cpu}x CPU)`, ['What', 'Took'], [
 			['Rows let in at', ms(opened)],
