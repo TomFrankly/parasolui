@@ -35,5 +35,5 @@ declare module 'virtual:docs' {
 	export const pages: Record<string, () => Promise<{ default: DocsPage }>>
 	/** The catalog examples the pages embed, by file. */
 	export const examples: Record<string, () => Promise<{ default: import('svelte').Component }>>
-	export const site: { base: string; repoUrl: string; catalogUrl: string | null; homeUrl: string }
+	export const site: { base: string; repoUrl: string; catalogUrl: string | null; homeUrl: string; demoUrl: string }
 }

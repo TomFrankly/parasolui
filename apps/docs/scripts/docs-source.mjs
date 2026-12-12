@@ -21,6 +21,8 @@ export const BASE = process.env.DOCS_BASE ?? '/docs/'
 export const CATALOG_URL = process.env.DOCS_CATALOG_URL ?? '/catalog/'
 /** The site's home page (the landing page), which the docs sit under. */
 export const HOME_URL = process.env.DOCS_HOME_URL ?? '/'
+/** The demo app (the bench), the header's Demo link: served beside the docs, at the site's /demo/. */
+export const DEMO_URL = process.env.DOCS_DEMO_URL ?? '/demo/'
 /** The site's own address, for llms.txt's absolute links. */
 export const SITE_URL = process.env.DOCS_SITE_URL ?? 'https://parasolui.thomasjfrank.com'
 

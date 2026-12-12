@@ -15,6 +15,7 @@ export const REPO_URL: string
 export const BASE: string
 export const CATALOG_URL: string | null
 export const HOME_URL: string
+export const DEMO_URL: string
 export const SITE_URL: string
 export const FIELDS: string[]
 export const STATUSES: Status[]
