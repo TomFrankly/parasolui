@@ -72,6 +72,9 @@ describe('DesktopShell stack', () => {
 		await settle()
 		expect(shell().dataset.stack).toBe('home')
 		expect(screen.getByTestId('state').textContent).toBe('home narrow')
+		// Focus was on the page, now hidden: it goes to the page's own row, not the first one.
+		await settle()
+		expect(document.activeElement?.textContent).toContain('Files')
 	})
 
 	it('a row that acts in place (push={false}) and home’s search field leave home in front', async () => {

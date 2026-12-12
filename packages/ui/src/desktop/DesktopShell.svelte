@@ -211,7 +211,7 @@
 				if (!active || active === document.body || (root.contains(active) && !area?.contains(active))) park(area)
 				return
 			}
-			const to = home?.isConnected ? home : root.querySelector<HTMLElement>('.parasol-sidebar [aria-current="page"], .parasol-sidebar .parasol-sidebar-item')
+			const to = home?.isConnected ? home : (root.querySelector<HTMLElement>('.parasol-sidebar [aria-current="page"]') ?? root.querySelector<HTMLElement>('.parasol-sidebar .parasol-sidebar-item'))
 			const lost = !active || active === document.body || !active.isConnected || area?.contains(active)
 			if (to && lost && (document.activeElement === document.body || area?.contains(document.activeElement))) to.focus({ preventScroll: true })
 		})
