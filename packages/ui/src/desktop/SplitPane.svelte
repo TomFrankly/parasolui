@@ -41,10 +41,13 @@
 		end,
 		onresize,
 	}: {
+		/** The sized pane's width (px). Bindable. Default: 340. */
 		size?: number
 		/** What a double-click on the divider resets to. */
 		defaultSize?: number
+		/** The narrowest the sized pane gets (px). Default: 240. */
 		min?: number
+		/** The widest the sized pane gets (px). Default: 640. */
 		max?: number
 		/** Room the other pane (the one `size` isn't) always keeps. */
 		endMin?: number
@@ -60,6 +63,7 @@
 		collapsible?: boolean
 		/** Whether the sized pane shows (bind it to hide and show it from a button or a shortcut). */
 		open?: boolean
+		/** The start pane. */
 		start: Snippet
 		/** None: the start pane alone. */
 		end?: Snippet

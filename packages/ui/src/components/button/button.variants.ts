@@ -69,7 +69,9 @@ export type ButtonSize = VariantProps<typeof buttonVariants>["size"];
 
 export type ButtonProps = WithElementRef<HTMLButtonAttributes> &
 	WithElementRef<HTMLAnchorAttributes> & {
+		/** The button's style: default, outline, secondary, ghost, destructive or link. */
 		variant?: ButtonVariant;
+		/** Its height and padding: xs, sm, default or lg; icon, icon-xs, icon-sm, icon-bar or icon-lg for a square icon button. */
 		size?: ButtonSize;
 		/** Parasol UI: "parasol" drops the kit classes; the caller passes the whole look as `class`. */
 		look?: "kit" | "parasol";

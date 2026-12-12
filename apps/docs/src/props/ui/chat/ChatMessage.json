@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "string",
 			"required": true,
-			"description": ""
+			"description": "The author's name, shown above the message; its initial stands in for a missing avatar."
 		},
 		{
 			"name": "avatar",
@@ -87,14 +87,14 @@
 			"type": "string",
 			"required": false,
 			"default": "''",
-			"description": ""
+			"description": "Classes added to the message's row."
 		},
 		{
 			"name": "children",
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": false,
-			"description": ""
+			"description": "The message's body, in place of `text`."
 		},
 		{
 			"name": "actions",

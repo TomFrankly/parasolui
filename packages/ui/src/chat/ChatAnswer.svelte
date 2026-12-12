@@ -21,6 +21,7 @@
 		fade = true,
 		class: cls = '',
 	}: {
+		/** The answer's text as Markdown; while streaming, the text so far. */
 		markdown: string
 		/** The model is still writing. */
 		streaming?: boolean
@@ -30,6 +31,7 @@
 		collapseCode?: boolean
 		/** The newest words fade in as they arrive (off under reduced motion). */
 		fade?: boolean
+		/** Classes added to the answer's wrapper. */
 		class?: string
 	} = $props()
 

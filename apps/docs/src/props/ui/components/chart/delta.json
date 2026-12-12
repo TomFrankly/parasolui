@@ -20,7 +20,7 @@
 			"type": "'up' | 'down'",
 			"required": false,
 			"default": "'up'",
-			"description": ""
+			"description": "Which way is good: `down` for a measure where less is better (errors, churn), so a fall shows green. Default: 'up'."
 		},
 		{
 			"name": "label",

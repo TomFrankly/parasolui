@@ -16,7 +16,7 @@
 			"kind": "prop",
 			"type": "WithoutChildrenOrChild<ComponentProps<typeof PopoverPortal>>",
 			"required": false,
-			"description": ""
+			"description": "Props for the portal the popover renders into (`to`, `disabled`)."
 		},
 		{
 			"name": "focusFallback",

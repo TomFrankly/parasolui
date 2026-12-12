@@ -38,6 +38,7 @@
 		actions: (selection: SelectedText) => BarAction[]
 		/** How long after the selection settles the bar shows (ms). */
 		delay?: number
+		/** The bar's test id. Default: 'selection-bar'. */
 		'data-testid'?: string
 	} = $props()
 

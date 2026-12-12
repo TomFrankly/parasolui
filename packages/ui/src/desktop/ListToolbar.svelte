@@ -30,9 +30,11 @@
 		step = $bindable(0),
 		steps = BAR_STEPS,
 	}: {
+		/** The toolbar's accessible name. Default: 'Filters'. */
 		label?: string
 		/** The filters; get the row's step (0 full, 1 short labels, 2 icons, 3 menus: BAR_STEP). */
 		children?: Snippet<[number]>
+		/** What sits at the row's end (a sort menu); gets the row's step, as `children` does. */
 		end?: Snippet<[number]>
 		/** The row's step, set as it fits (rule 58). */
 		step?: number

@@ -39,7 +39,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'Write, or type / for blocks'",
-			"description": ""
+			"description": "The line an empty page shows. Default: 'Write, or type / for blocks'."
 		},
 		{
 			"name": "label",
@@ -47,14 +47,14 @@
 			"type": "string",
 			"required": false,
 			"default": "'Page'",
-			"description": ""
+			"description": "The editor's accessible name, usually the page's title; it updates when the title changes. Default: 'Page'."
 		},
 		{
 			"name": "onchange",
 			"kind": "event",
 			"type": "(doc: unknown | null, id: string) => void",
 			"required": true,
-			"description": ""
+			"description": "Gets the page's new JSON (null when it's empty) and `id`, a moment after typing stops and when the editor closes."
 		},
 		{
 			"name": "onexit",
@@ -253,6 +253,14 @@
 			"required": false,
 			"default": "false",
 			"description": "Search the web for “…” in the right-click menu on selected text, off by default: true\nsearches DuckDuckGo, or a search address with `%s` for the words (`WEB_SEARCH_ENGINES` has\nDuckDuckGo, Google and Bing for an app's setting). Opens in a new tab. Follows the prop."
+		},
+		{
+			"name": "keyboardToolbar",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "On a touch screen, a row of editing tools on top of the on-screen keyboard while the page\nhas focus (KeyboardToolbar.svelte): Add block, Turn into, the marks, Link, Mention, Indent,\nOutdent, Move up and down, Undo, Redo and Done. It stands in for the format bar over a\nselection there. On by default; false keeps the format bar, docked above the keyboard.\nNever shown with a mouse. Follows the prop."
 		},
 		{
 			"name": "extensions",

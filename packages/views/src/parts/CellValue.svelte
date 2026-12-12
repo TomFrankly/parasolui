@@ -41,10 +41,15 @@
 		plain = false,
 		error,
 	}: {
+		/** The property the value belongs to: its type, options and format. */
 		field: Field
+		/** The value to draw. */
 		value: Value
+		/** Wraps text, tags and links onto more lines and lists more related rows, instead of cutting them at one line. */
 		wrap?: boolean
+		/** Draws the value in the muted text color (a calculated property). */
 		muted?: boolean
+		/** Makes a checkbox clickable: called when it's ticked or cleared. Without it, a checkbox only shows. */
 		ontoggle?: () => void
 		/** A picture opens in the lightbox on a double-click (it is the thing itself, rule 96). */
 		lightbox?: boolean

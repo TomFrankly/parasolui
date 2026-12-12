@@ -20,7 +20,7 @@
 			"kind": "prop",
 			"type": "boolean",
 			"required": false,
-			"description": ""
+			"description": "Indents the row to line up with rows that have an icon."
 		},
 		{
 			"name": "variant",
@@ -28,7 +28,7 @@
 			"type": "\"default\" | \"destructive\"",
 			"required": false,
 			"default": "\"default\"",
-			"description": ""
+			"description": "`destructive` colors the row as a destructive action (Delete). Default: 'default'."
 		},
 		{
 			"name": "holdToConfirm",

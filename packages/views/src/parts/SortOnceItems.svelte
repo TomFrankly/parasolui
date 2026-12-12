@@ -10,7 +10,16 @@
 	import { ParasolIcon } from '@parasolui/ui/icon'
 	import type { SortOnceScope, ViewModel } from '../view-model.svelte'
 
-	let { vm, scope, label, testid = 'sort-once' }: { vm: ViewModel; scope: Omit<SortOnceScope, 'subitems'>; label: string; testid?: string } = $props()
+	let { vm, scope, label, testid = 'sort-once' }: {
+		/** The view model whose rows it sorts. */
+		vm: ViewModel
+		/** The rows it sorts: a parent's sub-items (`parent`) or a group's rows (`group`). */
+		scope: Omit<SortOnceScope, 'subitems'>
+		/** The submenu's label, such as "Sort sub-items" or "Sort items". */
+		label: string
+		/** The submenu's data-testid; each order's item adds its key (`sort-once-…`). Default: 'sort-once'. */
+		testid?: string
+	} = $props()
 
 	/** Whether "Sort sub-items too" is offered: the view has sub-items and these aren't a parent's own. */
 	const deepens = $derived(!!vm.view.subitems && scope.parent === undefined)

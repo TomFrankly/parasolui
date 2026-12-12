@@ -13,7 +13,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'Filters'",
-			"description": ""
+			"description": "The toolbar's accessible name. Default: 'Filters'."
 		},
 		{
 			"name": "children",
@@ -27,7 +27,7 @@
 			"kind": "snippet",
 			"type": "Snippet<[number]>",
 			"required": false,
-			"description": ""
+			"description": "What sits at the row's end (a sort menu); gets the row's step, as `children` does."
 		},
 		{
 			"name": "step",

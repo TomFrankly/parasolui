@@ -23,7 +23,7 @@
 			"kind": "event",
 			"type": "(ok: boolean) => void",
 			"required": false,
-			"description": ""
+			"description": "Called after each copy, with whether it worked."
 		},
 		{
 			"name": "variant",
@@ -31,7 +31,7 @@
 			"type": "ButtonVariant",
 			"required": false,
 			"default": "\"ghost\"",
-			"description": ""
+			"description": "The button's style: default, outline, secondary, ghost, destructive or link."
 		},
 		{
 			"name": "size",
@@ -39,7 +39,7 @@
 			"type": "ButtonSize",
 			"required": false,
 			"default": "\"icon-sm\"",
-			"description": ""
+			"description": "Its height and padding: xs, sm, default or lg; icon, icon-xs, icon-sm, icon-bar or icon-lg for a square icon button."
 		},
 		{
 			"name": "ref",
@@ -48,7 +48,7 @@
 			"required": false,
 			"default": "null",
 			"bindable": true,
-			"description": ""
+			"description": "The rendered element, for `bind:ref`. Bindable."
 		},
 		{
 			"name": "pendingLabel",
@@ -114,7 +114,7 @@
 			"type": "string",
 			"required": false,
 			"default": "\"Couldn't copy\"",
-			"description": ""
+			"description": "What the tooltip says when the copy fails. Default: \"Couldn't copy\"."
 		}
 	],
 	"extends": [

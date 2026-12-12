@@ -185,7 +185,7 @@ describe('contrast levels', () => {
 	it('faithful keeps the seed ink as body text while it holds AA, and writes AA floors', () => {
 		const { color, report } = generateTheme(seeds['themes/everforestLight.json'], refs, 'themes/everforestLight.json')
 		// Everforest Light's ink #5c6a72 holds AA on the page but not on every fill body text sits on
-		// (4.03:1 on the legacy select's blue Notion option, rule 72), so it darkens just past that.
+		// (4.03:1 on the blue option chip, rule 72), so it darkens just past that.
 		expect(at(color, 'text.foreground').$value).toBe('#546169')
 		expect(report.notes.find((n) => n.path === 'text.foreground')?.note).toMatch(/#5c6a72 reaches only 4\.\d\d:1 on the fills it sits on/)
 		// An ink that holds AA everywhere it sits stays as it is.
@@ -202,12 +202,12 @@ describe('contrast levels', () => {
 	it('faithful moves a too-soft ink only as far as AA needs', () => {
 		const { color, report } = generateTheme(minimal({ background: '#1e1e2e', foreground: '#6a6a7a' }, { contrast: 'faithful' }), refs)
 		const body = parseColor(at(color, 'text.foreground').$value)!
-		// Body text also sits on the legacy select's Notion option fills (textOnFill.ts); the lowest
+		// Body text also sits on the option chips' fills (textOnFill.ts); the lowest
 		// of those and the surfaces is what it was moved for.
-		const notion = (h: string) => over(parseColor(at(color, `tag.notion.${h}.bg`).$value)!, parseColor(at(color, 'surface.bg-1').$value)!)
+		const chip = (h: string) => over(parseColor(at(color, `tag.option.${h}.bg`).$value)!, parseColor(at(color, 'surface.bg-1').$value)!)
 		const got = Math.min(
 			...['surface.bg-0', 'surface.bg-1', 'surface.bg-2', 'surface.hover'].map((p) => contrast(body, parseColor(at(color, p).$value)!)),
-			...['default', 'blue', 'green'].map((h) => contrast(body, notion(h))),
+			...['default', 'blue', 'green'].map((h) => contrast(body, chip(h))),
 		)
 		expect(got).toBeGreaterThanOrEqual(4.5)
 		expect(got).toBeLessThan(4.8)
@@ -227,7 +227,7 @@ describe('contrast levels', () => {
 			expect(floorIn(color, 'text.subtle-foreground')).toBe(7)
 			expect(floorIn(color, 'text.foreground')).toBe(14)
 			expect(floorIn(color, 'border.1')).toBe(4.5)
-			const translucent = [...tokensOf(color)].filter(([path, node]) => typeof node.$value === 'string' && /^rgba|transparent\)$/.test(node.$value) && !/, 0\)$/.test(node.$value) && !['dialog.scrim', 'legacy.bg-darken', 'tone.text-shadow', 'legacy.color-mode-text-shadow-constant'].includes(path))
+			const translucent = [...tokensOf(color)].filter(([path, node]) => typeof node.$value === 'string' && /^rgba|transparent\)$/.test(node.$value) && !/, 0\)$/.test(node.$value) && !['dialog.scrim', 'tone.text-shadow'].includes(path))
 			expect(translucent.map(([p, n]) => `${p} ${n.$value}`), id).toEqual([])
 			expect(at(elevation, 'elevation.edge.hair').$value.alpha).toBeUndefined()
 			expect(color.$description).toMatch(/Contrast level: high/)

@@ -37,8 +37,11 @@
 		container,
 		...restProps
 	}: WithoutChildrenOrChild<DialogPrimitive.ContentProps> & {
+		/** Props passed to the portal the dialog renders into. */
 		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof DialogPortal>>;
+		/** The dialog's header, body and footer. */
 		children: Snippet;
+		/** Shows a close button in the corner. Default: true. */
 		showCloseButton?: boolean;
 		/**
 		 * Parasol UI: `center` is upstream (centred on the window). `card` centres the dialog on the
@@ -63,11 +66,17 @@
 		 * must be positioned. Null, the default: over the window. dialog-card-content.svelte.
 		 */
 		container?: HTMLElement | null;
+		/** look="parasol": `modal` (a title bar with a close button over a padded body) or `confirm` (title, message and a row of buttons). */
 		variant?: ParasolDialogVariant;
+		/** Where focus goes when the dialog closes (default: its aria-controls trigger). */
 		returnFocus?: () => Element | null | undefined;
+		/** With `placement="card"` or `look="surface"`: the card grows to fit a tall dialog. Default: true. */
 		growCard?: boolean;
+		/** Open/close animation length (ms); 0 turns it off (an app's Disable animations setting). */
 		motionMs?: number;
+		/** With `placement="card"` or `look="surface"`: classes added to the card box. */
 		boxClass?: string;
+		/** With `placement="card"` or `look="surface"`: classes added to the overlay behind the dialog. */
 		overlayClass?: string;
 	} = $props();
 	keepScrollGutter();

@@ -16,7 +16,16 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte'
 
-	let { tone = 'neutral', label, children, dot = true }: { tone?: StatusTone; label?: string; children?: Snippet; dot?: boolean } = $props()
+	let { tone = 'neutral', label, children, dot = true }: {
+		/** The status: 'ok', 'warn', 'error', 'info' or 'neutral', each with its own color and dot shape. Default: 'neutral'. */
+		tone?: StatusTone
+		/** The word shown. */
+		label?: string
+		/** Content shown in place of `label`. */
+		children?: Snippet
+		/** Shows the tone's dot before the word. Default: true. */
+		dot?: boolean
+	} = $props()
 </script>
 
 <span class="parasol-status" data-tone={tone}>

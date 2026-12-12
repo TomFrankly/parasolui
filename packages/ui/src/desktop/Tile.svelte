@@ -19,12 +19,17 @@
 		disabled = false,
 		onclick,
 	}: {
+		/** The tile's name, under the picture. */
 		name: string
+		/** A quiet line under the name ("Level 16"). */
 		caption?: string
+		/** The picture at the top of the tile (a Media). */
 		media: Snippet
 		/** The one showing now: the active fill, `aria-current`, and a click does nothing. */
 		selected?: boolean
+		/** Grays the tile out and it can't be picked. */
 		disabled?: boolean
+		/** Called when the tile is picked. */
 		onclick?: () => void
 	} = $props()
 </script>

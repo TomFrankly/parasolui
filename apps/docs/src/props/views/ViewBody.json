@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "ViewModel",
 			"required": true,
-			"description": ""
+			"description": "The view model the toolbar, layout and settings draw."
 		},
 		{
 			"name": "views",
@@ -47,7 +47,7 @@
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "The New button's label. Default: 'New'."
 		},
 		{
 			"name": "toolbar",

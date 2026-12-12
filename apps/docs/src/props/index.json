@@ -1,5 +1,6 @@
 {
 	"@parasolui/editor": {
+		"KeyboardToolbar": "editor/ui/KeyboardToolbar.json",
 		"PageEditor": "editor/ui/PageEditor.json",
 		"PagePreview": "editor/ui/PagePreview.json"
 	},

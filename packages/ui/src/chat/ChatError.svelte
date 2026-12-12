@@ -14,10 +14,13 @@
 		retryLabel = 'Retry',
 		class: cls = '',
 	}: {
+		/** What went wrong, in the app's own words ("The connection dropped."), not a raw error. */
 		message: string
 		/** Shows Retry. */
 		onretry?: () => void
+		/** The Retry button's text. Default: 'Retry'. */
 		retryLabel?: string
+		/** Classes added to the alert. */
 		class?: string
 	} = $props()
 </script>

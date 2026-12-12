@@ -35,6 +35,7 @@
 		canLink,
 		inline = false,
 	}: {
+		/** The editor the bar's tools act on. */
 		view: EditorView
 		/**
 		 * Changes with each change to the page or its selection, so the pressed tools follow

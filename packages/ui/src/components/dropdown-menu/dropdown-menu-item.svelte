@@ -15,7 +15,9 @@
 		children,
 		...restProps
 	}: DropdownMenuPrimitive.ItemProps & {
+		/** Indents the row to line up with rows that have an icon. */
 		inset?: boolean;
+		/** `destructive` colors the row as a destructive action (Delete). Default: 'default'. */
 		variant?: "default" | "destructive";
 		/**
 		 * Parasol UI: select only after the row is held for 1s (or this many ms), instead of asking in a

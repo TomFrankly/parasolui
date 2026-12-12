@@ -14,7 +14,7 @@
 			"required": false,
 			"default": "false",
 			"bindable": true,
-			"description": ""
+			"description": "The dialog is showing. Bindable."
 		},
 		{
 			"name": "current",
@@ -23,7 +23,7 @@
 			"required": false,
 			"default": "null",
 			"bindable": true,
-			"description": ""
+			"description": "The open tool's id (null: the first, or the list when narrow). Bindable."
 		}
 	],
 	"extends": [

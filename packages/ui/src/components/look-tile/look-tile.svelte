@@ -10,7 +10,12 @@
 	import { lookColours, shownStrength, shownTone, type Look } from '../../look.svelte'
 	import { STRENGTHS } from '../../look-contrast'
 
-	let { look, theme }: { look: Look; theme?: Theme } = $props()
+	let { look, theme }: {
+		/** The look to draw: its tones, backdrop, panels, layout and edges. */
+		look: Look
+		/** The theme to draw it in, usually the one on screen. */
+		theme?: Theme
+	} = $props()
 
 	const colours = $derived(lookColours(theme))
 	const tone = (t: string | null) => (t ? `var(--parasol-tone-${t}-bg)` : null)

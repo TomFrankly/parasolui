@@ -26,7 +26,9 @@
 		label?: string;
 		/** The confirmation ("Copied", or "Link copied"). */
 		copiedLabel?: string;
+		/** What the tooltip says when the copy fails. Default: "Couldn't copy". */
 		failedLabel?: string;
+		/** Called after each copy, with whether it worked. */
 		oncopy?: (ok: boolean) => void;
 	};
 

@@ -12,42 +12,42 @@
 			"kind": "prop",
 			"type": "ComponentProps<typeof Calendar>[\"captionLayout\"]",
 			"required": true,
-			"description": ""
+			"description": "The month and year as text (`label`), or as dropdowns: both, months only or years only."
 		},
 		{
 			"name": "months",
 			"kind": "prop",
 			"type": "ComponentProps<typeof CalendarMonthSelect>[\"months\"]",
 			"required": true,
-			"description": ""
+			"description": "The months the month dropdown lists."
 		},
 		{
 			"name": "monthFormat",
 			"kind": "prop",
 			"type": "ComponentProps<typeof CalendarMonthSelect>[\"monthFormat\"]",
 			"required": true,
-			"description": ""
+			"description": "How month names are written, e.g. `long` or `short`."
 		},
 		{
 			"name": "years",
 			"kind": "prop",
 			"type": "ComponentProps<typeof CalendarYearSelect>[\"years\"]",
 			"required": true,
-			"description": ""
+			"description": "The years the year dropdown lists."
 		},
 		{
 			"name": "yearFormat",
 			"kind": "prop",
 			"type": "ComponentProps<typeof CalendarYearSelect>[\"yearFormat\"]",
 			"required": true,
-			"description": ""
+			"description": "How years are written, e.g. `numeric`."
 		},
 		{
 			"name": "month",
 			"kind": "prop",
 			"type": "DateValue",
 			"required": true,
-			"description": ""
+			"description": "The month this caption names."
 		},
 		{
 			"name": "placeholder",
@@ -55,14 +55,14 @@
 			"type": "DateValue | undefined",
 			"required": true,
 			"bindable": true,
-			"description": ""
+			"description": "The calendar's placeholder date (which month it shows); picking a month or year moves it."
 		},
 		{
 			"name": "locale",
 			"kind": "prop",
 			"type": "string",
 			"required": true,
-			"description": ""
+			"description": "The locale month and year names are written in, e.g. `en-US`."
 		},
 		{
 			"name": "monthIndex",
@@ -70,7 +70,7 @@
 			"type": "number",
 			"required": true,
 			"default": "0",
-			"description": ""
+			"description": "This month's position among the months shown (0 for the first), so picking a month keeps the others after it. Default: 0."
 		}
 	],
 	"extends": []

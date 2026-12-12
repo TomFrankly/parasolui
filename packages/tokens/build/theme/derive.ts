@@ -41,7 +41,6 @@ export const LEVEL_EXTRA_FLOORS: Partial<Record<ContrastLevel, Record<string, nu
 		'border.picker-edge': 3,
 		'border.select-edge': 3,
 		'menu.separator': 3,
-		'legacy.border-color': 3,
 	},
 }
 

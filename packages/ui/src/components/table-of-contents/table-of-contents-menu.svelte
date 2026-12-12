@@ -10,8 +10,12 @@
 	import * as DropdownMenu from '../dropdown-menu'
 	import { TOC_PLACEMENTS, tocSetting, type TocPlacement } from './setting.svelte'
 
-	/** The submenu is open. */
-	let { open = $bindable(false) }: { open?: boolean } = $props()
+	let {
+		open = $bindable(false),
+	}: {
+		/** The submenu is open. Bindable. */
+		open?: boolean
+	} = $props()
 </script>
 
 <DropdownMenu.Sub bind:open>

@@ -12,7 +12,7 @@
 			"kind": "snippet",
 			"type": "Snippet<[number]>",
 			"required": true,
-			"description": ""
+			"description": "The tool's controls; gets the bar's step (0 full, 1 short labels, 2 icons, 3 menus)."
 		},
 		{
 			"name": "label",
@@ -20,7 +20,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'Tool actions'",
-			"description": ""
+			"description": "The toolbar's accessible name. Default: 'Tool actions'."
 		}
 	],
 	"extends": []

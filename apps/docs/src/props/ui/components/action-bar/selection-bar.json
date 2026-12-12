@@ -42,7 +42,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'selection-bar'",
-			"description": ""
+			"description": "The bar's test id. Default: 'selection-bar'."
 		}
 	],
 	"extends": []

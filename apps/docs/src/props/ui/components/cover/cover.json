@@ -125,7 +125,7 @@
 			"type": "string",
 			"required": false,
 			"default": "''",
-			"description": ""
+			"description": "Classes added to the cover."
 		},
 		{
 			"name": "data-testid",
@@ -133,7 +133,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'cover'",
-			"description": ""
+			"description": "The cover's test id, also the prefix of its parts' ids (`cover-bar-…`). Default: 'cover'."
 		}
 	],
 	"extends": []

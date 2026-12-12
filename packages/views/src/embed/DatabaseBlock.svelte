@@ -30,7 +30,10 @@
 	import type { DatabaseBlockHost, DatabaseBlockRef, DatabaseHandle } from './host'
 	import { blockHeight, scrollParent } from './layout'
 
-	let props: DatabaseBlockProps & { host: DatabaseBlockHost } = $props()
+	let props: DatabaseBlockProps & {
+		/** The app's side (`databaseBlocks(host)`): its databases, a handle on each, and where a row's page opens. */
+		host: DatabaseBlockHost
+	} = $props()
 	const host = $derived(props.host)
 
 	const got = $derived(props.database ? host.database(props.database) : null)

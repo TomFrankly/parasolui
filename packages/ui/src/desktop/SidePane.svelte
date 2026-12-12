@@ -47,12 +47,17 @@
 	}: {
 		/** Remembers the width and open state under this name (DockPane `id`). */
 		id?: string
+		/** Which side of the main area the pane is on. Default: 'end'. */
 		side?: 'start' | 'end'
+		/** The pane is showing. Bindable: set it from the pane's button, a key or a menu. */
 		open?: boolean
+		/** The pane's width (px). Bindable. */
 		size?: number
 		/** The width it starts at, and what a double-click resets to (380). */
 		defaultSize?: number
+		/** The narrowest it gets (px). Default: 280. */
 		min?: number
+		/** The widest it gets (px). Default: 560. */
 		max?: number
 		/** Width the rest of the row always keeps: below it the pane shuts, or floats when opened. */
 		room?: number
@@ -64,6 +69,7 @@
 		within?: HTMLElement | null
 		/** It has finished shutting (DockPane `onclosed`). */
 		onclosed?: () => void
+		/** The pane's content; gets `{ floating }`, true while it lies over the main area (show a Close then). */
 		children: Snippet<[{ floating: boolean }]>
 	} = $props()
 

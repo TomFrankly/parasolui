@@ -60,7 +60,7 @@
 			"type": "string",
 			"required": false,
 			"default": "''",
-			"description": ""
+			"description": "Classes added to the dial's root element."
 		},
 		{
 			"name": "data-testid",
@@ -68,7 +68,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'timer-dial'",
-			"description": ""
+			"description": "Test id on the dial's root; its buttons get it with `-start`, `-cancel` and `-sound` after it. Default: 'timer-dial'."
 		}
 	],
 	"extends": []

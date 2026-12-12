@@ -14,7 +14,7 @@
 			"required": true,
 			"default": "[0.25, 0.1, 0.25, 1]",
 			"bindable": true,
-			"description": ""
+			"description": "The curve as cubic-bezier's four numbers, [x1, y1, x2, y2]. Bindable. Default: [0.25, 0.1, 0.25, 1] (CSS `ease`)."
 		},
 		{
 			"name": "label",
@@ -60,21 +60,21 @@
 			"type": "boolean",
 			"required": false,
 			"default": "false",
-			"description": ""
+			"description": "Dims the editor; its handles, menu and double-click do nothing."
 		},
 		{
 			"name": "class",
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "Classes added to the editor."
 		},
 		{
 			"name": "onchange",
 			"kind": "event",
 			"type": "(value: Bezier) => void",
 			"required": false,
-			"description": ""
+			"description": "Called with the new curve on every change: a drag, a key, a preset or a reset."
 		}
 	],
 	"extends": []

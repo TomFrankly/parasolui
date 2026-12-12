@@ -73,31 +73,47 @@
 		onHighlight,
 		onListEnd,
 	}: {
+		/** The list is open. Bindable. */
 		open?: boolean;
 		/** The search text (bind it to filter `items` yourself). */
 		query?: string;
 		/** The rows to show, already filtered. Headers are rows `header()` marks. */
 		items: T[];
+		/** Returns an item's unique id, which keys its row. */
 		key: (item: T) => string;
+		/** A row's text: shown by default and used for its accessible name. */
 		label: (item: T) => string;
+		/** Which rows are chosen: they show a check. Default: none. */
 		selected?: (item: T) => boolean;
+		/** Which rows are off: shown but can't be picked or highlighted. Default: none. */
 		disabled?: (item: T) => boolean;
+		/** Which rows are group headers: shown as labels over the rows after them, never picked. Default: none. */
 		header?: (item: T) => boolean;
+		/** Called with the row that's picked (a click or Enter). */
 		onSelect: (item: T) => void;
+		/** Picking a row closes the list (not with `multiple`). Default: true. */
 		closeOnSelect?: boolean;
 		/** Show a search field above the list. */
 		search?: boolean;
+		/** The search field's placeholder. Default: 'Find an option'. */
 		searchPlaceholder?: string;
+		/** Shown when `items` is empty. Default: 'No options'. */
 		emptyText?: string;
 		/** Accessible name of the list. */
 		listLabel?: string;
+		/** Several rows can be chosen: the list stays open on a pick and is marked multi-select. */
 		multiple?: boolean;
+		/** Which side of the trigger the list opens on. Default: 'bottom'. */
 		side?: Side;
+		/** How the list lines up with the trigger along that side. Default: 'start'. */
 		align?: Align;
+		/** The gap between the trigger and the list (px). Default: 4. */
 		sideOffset?: number;
 		/** Anchor the list to this instead of the trigger. */
 		customAnchor?: HTMLElement | null;
+		/** Classes added to the list's surface. */
 		class?: string;
+		/** Inline styles for the list's surface. */
 		style?: string;
 		/**
 		 * The trigger: spread `props` on your own element. Leave it out to open the list from
@@ -111,6 +127,7 @@
 		top?: Snippet;
 		/** Below the list, inside the surface (e.g. a create row the caller handles). */
 		footer?: Snippet;
+		/** Called when the list opens or closes, with its new state. */
 		onOpenChange?: (open: boolean) => void;
 		/**
 		 * The highlighted row changed: `how` says whether the keys moved it, the pointer did, or the

@@ -36,21 +36,27 @@
 		children,
 		class: className,
 	}: {
+		/** The card's title, top left. */
 		title: string
+		/** The sub line under the title (a date range); while a mark is focused it shows that mark's name instead. */
 		description?: string
 		/** Right of the title: the period switcher or a Select. */
 		control?: Snippet
 		/** The headline number. */
 		value?: number
+		/** How the headline `value` reads: 'number', 'compact', 'currency', 'percent', 'duration' or your own function. Default: 'number'. */
 		format?: ChartFormat
 		/** Change in percent beside the number. */
 		delta?: number
+		/** Which way `delta` is good: `down` for a measure where less is better (errors, churn), so a fall shows green. Default: 'up'. */
 		better?: 'up' | 'down'
 		/** Series keys, named as the series are; pass them for any chart with two or more series. */
 		legend?: { name: string; color?: string }[]
 		/** The button that shows the chart's numbers as a table (default on, when the chart gives its numbers). */
 		table?: boolean
+		/** The chart, drawn under the number and legend. */
 		children: Snippet
+		/** Classes added to the card. */
 		class?: string
 	} = $props()
 

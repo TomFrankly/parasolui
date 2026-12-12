@@ -12,14 +12,14 @@
 			"kind": "prop",
 			"type": "Field",
 			"required": true,
-			"description": ""
+			"description": "The property the value belongs to: its type, options and format."
 		},
 		{
 			"name": "value",
 			"kind": "prop",
 			"type": "Value",
 			"required": true,
-			"description": ""
+			"description": "The value to draw."
 		},
 		{
 			"name": "wrap",
@@ -27,7 +27,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "false",
-			"description": ""
+			"description": "Wraps text, tags and links onto more lines and lists more related rows, instead of cutting them at one line."
 		},
 		{
 			"name": "muted",
@@ -35,14 +35,14 @@
 			"type": "boolean",
 			"required": false,
 			"default": "false",
-			"description": ""
+			"description": "Draws the value in the muted text color (a calculated property)."
 		},
 		{
 			"name": "ontoggle",
 			"kind": "event",
 			"type": "() => void",
 			"required": false,
-			"description": ""
+			"description": "Makes a checkbox clickable: called when it's ticked or cleared. Without it, a checkbox only shows."
 		},
 		{
 			"name": "lightbox",

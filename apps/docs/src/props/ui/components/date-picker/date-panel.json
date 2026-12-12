@@ -219,7 +219,7 @@
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "Classes added to the panel."
 		}
 	],
 	"extends": [

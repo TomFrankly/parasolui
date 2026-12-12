@@ -34,6 +34,7 @@
 		settingsDocked = true,
 		onmodel,
 	}: {
+		/** The page layout's tab: its id, its relation property, name and icon. */
 		tab: PageTab
 		/** The tab's relation, on the page's database (two-way). */
 		field: Field
@@ -45,8 +46,11 @@
 		save?: (view: Record<string, unknown>) => void
 		/** A row of the tab was opened. */
 		onopen?: (row: string) => void
+		/** The app's toaster, where a delete says what went with Undo. Without one, the view shows its own toasts. */
 		toaster?: ToasterStore
+		/** The app's own items in a property's header menu, under Parasol UI's: what to list for the field it gets. */
 		fieldMenu?: (field: Field) => FieldMenuItem[]
+		/** Draws the formula editor when a property's Edit formula… is chosen, as ViewHost's `formulaEditor`. */
 		formulaEditor?: Snippet<[FormulaEditorFor]>
 		/** Drawn at the toolbar's start (the page's tabs). */
 		lead?: Snippet

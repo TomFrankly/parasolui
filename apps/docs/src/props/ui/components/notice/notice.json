@@ -13,7 +13,7 @@
 			"type": "'neutral' | 'info' | 'warn' | 'error'",
 			"required": false,
 			"default": "'neutral'",
-			"description": ""
+			"description": "The notice's color: `neutral`, `info`, `warn` or `error`. Default: 'neutral'."
 		},
 		{
 			"name": "variant",
@@ -35,14 +35,14 @@
 			"kind": "prop",
 			"type": "IconName",
 			"required": false,
-			"description": ""
+			"description": "An icon before the words."
 		},
 		{
 			"name": "children",
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": true,
-			"description": ""
+			"description": "The words: what is true and what still works."
 		},
 		{
 			"name": "action",

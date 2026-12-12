@@ -55,10 +55,13 @@
 		ref = $bindable(null),
 		class: cls = '',
 	}: {
+		/** The chosen option's value. Bindable. */
 		value: T
+		/** The options, in order: each with a value, a label, and optionally a `short` label, an icon, a tooltip `title` and `disabled`. */
 		options: Option[]
 		/** The group's accessible name. */
 		label: string
+		/** `radio` picks a value (a radio group); `tabs` switches panes (a tablist). Default: 'radio'. */
 		kind?: 'radio' | 'tabs'
 		/** `hide` shows only the icons (each option keeps its label as its name). */
 		labels?: 'show' | 'hide'
@@ -66,7 +69,7 @@
 		collapsed?: boolean
 		/** Steps down with the fitting bar it sits in (rule 58). */
 		fit?: boolean
-		/** @deprecated The only look (no track, the chosen option on a fill of its own); kept so older callers type-check. */
+		/** Has no effect: `quiet` is the only look. @deprecated The only look (no track, the chosen option on a fill of its own); kept so older callers type-check. */
 		variant?: 'quiet'
 		/** Called after `value` changes, with the new value. */
 		onchange?: (value: T) => void
@@ -78,6 +81,7 @@
 		optionProps?: (option: Option, on: boolean) => Record<string, unknown>
 		/** The group's element (to measure it). */
 		ref?: HTMLElement | null
+		/** Classes added to the group (or to its menu button when collapsed). */
 		class?: string
 	} = $props()
 

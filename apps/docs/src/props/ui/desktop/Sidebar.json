@@ -14,7 +14,7 @@
 			"required": false,
 			"default": "'open'",
 			"bindable": true,
-			"description": ""
+			"description": "`open` (icons and labels), `rail` (icons only) or `hidden`. Bindable. Default: 'open'."
 		},
 		{
 			"name": "title",
@@ -58,14 +58,14 @@
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": false,
-			"description": ""
+			"description": "The bottom of the sidebar, under the scrolling list (a settings button, the user)."
 		},
 		{
 			"name": "children",
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": false,
-			"description": ""
+			"description": "The nav: SidebarSections of SidebarItems, in the scrolling list."
 		},
 		{
 			"name": "collapsible",
@@ -113,7 +113,7 @@
 			"type": "number",
 			"required": false,
 			"default": "160",
-			"description": ""
+			"description": "The narrowest a drag makes it (px). Default: 160."
 		},
 		{
 			"name": "maxWidth",
@@ -121,7 +121,7 @@
 			"type": "number",
 			"required": false,
 			"default": "420",
-			"description": ""
+			"description": "The widest a drag makes it (px). Default: 420."
 		},
 		{
 			"name": "id",

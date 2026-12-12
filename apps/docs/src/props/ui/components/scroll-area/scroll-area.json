@@ -17,7 +17,7 @@
 			"type": "\"vertical\" | \"horizontal\" | \"both\" | undefined",
 			"required": false,
 			"default": "\"vertical\"",
-			"description": ""
+			"description": "Which scrollbars it draws: 'vertical', 'horizontal' or 'both'. Default: 'vertical'."
 		},
 		{
 			"name": "scrollbarXClasses",
@@ -25,7 +25,7 @@
 			"type": "string | undefined",
 			"required": false,
 			"default": "\"\"",
-			"description": ""
+			"description": "Classes added to the horizontal scrollbar."
 		},
 		{
 			"name": "scrollbarYClasses",
@@ -33,7 +33,7 @@
 			"type": "string | undefined",
 			"required": false,
 			"default": "\"\"",
-			"description": ""
+			"description": "Classes added to the vertical scrollbar."
 		},
 		{
 			"name": "viewportRef",
@@ -42,7 +42,7 @@
 			"required": false,
 			"default": "null",
 			"bindable": true,
-			"description": ""
+			"description": "The scrolling viewport element. Bindable."
 		}
 	],
 	"extends": [

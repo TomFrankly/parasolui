@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "string",
 			"required": true,
-			"description": ""
+			"description": "What went wrong, in the app's own words (\"The connection dropped.\"), not a raw error."
 		},
 		{
 			"name": "onretry",
@@ -27,7 +27,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'Retry'",
-			"description": ""
+			"description": "The Retry button's text. Default: 'Retry'."
 		},
 		{
 			"name": "class",
@@ -35,7 +35,7 @@
 			"type": "string",
 			"required": false,
 			"default": "''",
-			"description": ""
+			"description": "Classes added to the alert."
 		}
 	],
 	"extends": []

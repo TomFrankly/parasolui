@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "JobList",
 			"required": true,
-			"description": ""
+			"description": "The app's background jobs (createJobs())."
 		}
 	],
 	"extends": []

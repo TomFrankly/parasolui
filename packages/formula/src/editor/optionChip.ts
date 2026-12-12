@@ -8,10 +8,10 @@ export function isIconImage(icon: string): boolean {
 	return /^(https?:|data:|blob:|file:)/.test(icon)
 }
 
-/** CSS background for a Notion option color. Empty for none. */
+/** CSS background for an option color. Empty for none. */
 export function optionChipBackground(color: string): string {
 	if (!color || color === 'default') return ''
-	return `var(--color-notion-${color}-bg)`
+	return `var(--color-option-${color}-bg)`
 }
 
 /**

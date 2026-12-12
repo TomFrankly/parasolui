@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "The group's heading; hidden in a rail, where a divider takes its place."
 		},
 		{
 			"name": "hideInRail",
@@ -20,14 +20,14 @@
 			"type": "boolean",
 			"required": false,
 			"default": "false",
-			"description": ""
+			"description": "Leaves the whole section out of a rail (a long list of rows without icons)."
 		},
 		{
 			"name": "children",
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": false,
-			"description": ""
+			"description": "The section's SidebarItems."
 		}
 	],
 	"extends": []

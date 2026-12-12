@@ -13,14 +13,14 @@
 			"type": "T",
 			"required": true,
 			"bindable": true,
-			"description": ""
+			"description": "The chosen option's value. Bindable."
 		},
 		{
 			"name": "options",
 			"kind": "prop",
 			"type": "Option[]",
 			"required": true,
-			"description": ""
+			"description": "The options, in order: each with a value, a label, and optionally a `short` label, an icon, a tooltip `title` and `disabled`."
 		},
 		{
 			"name": "label",
@@ -35,7 +35,7 @@
 			"type": "'radio' | 'tabs'",
 			"required": false,
 			"default": "'radio'",
-			"description": ""
+			"description": "`radio` picks a value (a radio group); `tabs` switches panes (a tablist). Default: 'radio'."
 		},
 		{
 			"name": "labels",
@@ -67,7 +67,7 @@
 			"type": "'quiet'",
 			"required": false,
 			"deprecated": "The only look (no track, the chosen option on a fill of its own); kept so older callers type-check.",
-			"description": ""
+			"description": "Has no effect: `quiet` is the only look."
 		},
 		{
 			"name": "onchange",
@@ -112,7 +112,7 @@
 			"type": "string",
 			"required": false,
 			"default": "''",
-			"description": ""
+			"description": "Classes added to the group (or to its menu button when collapsed)."
 		}
 	],
 	"extends": []

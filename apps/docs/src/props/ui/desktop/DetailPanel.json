@@ -12,14 +12,14 @@
 			"kind": "prop",
 			"type": "string",
 			"required": true,
-			"description": ""
+			"description": "The item's title, at the top of the scrolling body."
 		},
 		{
 			"name": "subtitle",
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "A muted line under the title (a sender, a date)."
 		},
 		{
 			"name": "position",
@@ -40,14 +40,14 @@
 			"kind": "event",
 			"type": "() => void",
 			"required": false,
-			"description": ""
+			"description": "Step to the next item; the button is disabled without it."
 		},
 		{
 			"name": "onclose",
 			"kind": "event",
 			"type": "() => void",
 			"required": false,
-			"description": ""
+			"description": "Shows a close button at the bar's end."
 		},
 		{
 			"name": "onback",
@@ -76,7 +76,7 @@
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": false,
-			"description": ""
+			"description": "Buttons for the item, in the bar before the close button."
 		},
 		{
 			"name": "hero",
@@ -97,14 +97,14 @@
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": false,
-			"description": ""
+			"description": "The body: DetailFields and DetailSections, under the title."
 		},
 		{
 			"name": "footer",
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": false,
-			"description": ""
+			"description": "A bar fixed under the scrolling body."
 		},
 		{
 			"name": "skeleton",
