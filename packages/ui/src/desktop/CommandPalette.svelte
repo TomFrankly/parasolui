@@ -1113,6 +1113,10 @@
 	:global(.parasol-palette[data-screen][data-contained]) .parasol-palette-field {
 		padding-top: var(--parasol-space-2);
 	}
+	/* A phone's row has room for the name and one hint: the command it runs ("Open conversation…") goes. */
+	:global(.parasol-palette[data-screen]) .parasol-palette-hint[data-part='where'] {
+		display: none;
+	}
 	.parasol-palette-cancel {
 		flex: none;
 		height: var(--parasol-control-h-lg);
