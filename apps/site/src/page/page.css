@@ -30,6 +30,14 @@
 	font-display: optional;
 	src: url('./fonts/NebulaSans-Semibold.woff2') format('woff2');
 }
+/* The wordmark's weight. */
+@font-face {
+	font-family: 'Parasol Page';
+	font-style: normal;
+	font-weight: 700;
+	font-display: optional;
+	src: url('./fonts/NebulaSans-Bold.woff2') format('woff2');
+}
 
 :root {
 	--lp-gut: 80px;
@@ -172,13 +180,15 @@ body {
 	margin-right: auto;
 	white-space: nowrap;
 	font-size: 17px;
-	font-weight: 600;
+	/* The wordmark: Nebula Sans Bold, -1% tracking at header size (-2.5% from about 40px up). */
+	font-weight: 700;
+	letter-spacing: -0.01em;
 	color: var(--lp-ink) !important;
 }
-.lp-mark svg {
+.lp-mark-icon {
 	display: block;
-	width: 22px;
-	height: 22px;
+	width: 24px;
+	height: 24px;
 }
 .lp-navlink {
 	font-weight: 600;
