@@ -6,7 +6,9 @@
     - button "Italic"
     - button "Link"
     - button "Comment"
-    - 'button "Layout: List"'
+    - radiogroup "Layout":
+      - radio "List" [checked]
+      - radio "Grid"
     - searchbox "Find in page"
     - button "Share"
   - paragraph: Tab in, then use ← → Home End.

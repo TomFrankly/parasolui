@@ -23,11 +23,11 @@
 			<p>Call me Ishmael. Some years ago, never mind how long precisely, I thought I would sail about a little and see the watery part of the world.</p>
 		</div>
 	</div>
-	<div class="flex items-center gap-4">
+	<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
 		<Label class="flex items-center gap-2"><Switch bind:checked={motion} disabled={!image} />Motion</Label>
 		<Label class="flex items-center gap-2"><Switch bind:checked={sepia} />Sepia</Label>
 		<Label class="flex items-center gap-2"><Switch bind:checked={hacker} />Hacker theme</Label>
-		<span class="flex w-48 items-center gap-2">Intensity <Slider type="single" bind:value={intensity} min={0} max={1} step={0.01} disabled={!image || !motion} aria-label="Intensity" /></span>
+		<span class="flex w-48 max-w-full items-center gap-2">Intensity <Slider type="single" bind:value={intensity} min={0} max={1} step={0.01} disabled={!image || !motion} aria-label="Intensity" /></span>
 	</div>
 	<PaperPicker bind:color bind:image />
 </div>

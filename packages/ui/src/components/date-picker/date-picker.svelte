@@ -10,6 +10,9 @@
 
   It offers Expand (two months with presets) and the Date format menu; `expandable={false}` and
   `formats={false}` leave them out. The button shows the date in the picked format.
+
+  The two-month panel needs a window at least 48rem wide. In a narrower one (a phone) it opens with
+  one month and offers no Expand, whatever `wide` says; `wide` keeps its value for a wider window.
 -->
 <script lang="ts">
 	import type { ComponentProps } from 'svelte'
@@ -19,6 +22,7 @@
 	import { cn } from '../../utils.js'
 	import DatePanel from './date-panel.svelte'
 	import { formatDate } from './dates.js'
+	import { MediaQuery } from 'svelte/reactivity'
 
 	type PanelProps = ComponentProps<typeof DatePanel>
 
@@ -71,6 +75,9 @@
 		class?: string
 	} = $props()
 
+	// Room for two months and the presets beside them (the wide panel is about 45rem, plus margins).
+	const roomy = new MediaQuery('min-width: 48rem', true)
+
 	const shown = $derived.by(() => {
 		const a = formatDate(value, panel.locale, format, timeFormat)
 		if (!a) return ''
@@ -91,6 +98,6 @@
 		<span class="truncate">{shown || placeholder}</span>
 	</Popover.Trigger>
 	<Popover.Content class="w-auto p-0 py-3 pb-1" align="start" aria-label={label} onOpenAutoFocus={(e) => e.preventDefault()}>
-		<DatePanel bind:value bind:end bind:endDate bind:includeTime bind:format bind:timeFormat bind:wide {expandable} {formats} {label} surface={false} autofocus="grid" {onchange} onclose={() => (open = false)} {...panel} />
+		<DatePanel bind:value bind:end bind:endDate bind:includeTime bind:format bind:timeFormat bind:wide={() => wide && roomy.current, (v) => (wide = v)} expandable={expandable && roomy.current} {formats} {label} surface={false} autofocus="grid" {onchange} onclose={() => (open = false)} {...panel} />
 	</Popover.Content>
 </Popover.Root>

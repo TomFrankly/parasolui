@@ -8,10 +8,10 @@
 <div class="grid max-w-xl grid-cols-2 gap-4 text-label">
 	<div class="flex min-w-0 flex-col gap-1.5">
 		<span class="text-muted-foreground">Plain text</span>
-		{#each samples as s (s)}<div class="w-48 overflow-hidden rounded-md border border-border p-2">{s}</div>{/each}
+		{#each samples as s (s)}<div class="w-full max-w-48 overflow-hidden rounded-md border border-border p-2">{s}</div>{/each}
 	</div>
 	<div class="flex min-w-0 flex-col gap-1.5" data-testid="breaktext-wrapped">
 		<span class="text-muted-foreground">BreakText</span>
-		{#each samples as s (s)}<div class="w-48 rounded-md border border-border p-2"><BreakText text={s} /></div>{/each}
+		{#each samples as s (s)}<div class="w-full max-w-48 rounded-md border border-border p-2"><BreakText text={s} /></div>{/each}
 	</div>
 </div>

@@ -21,14 +21,14 @@
 	const show = (list: string[]) => `[${list.map((cap) => `'${cap}'`).join(', ')}]`
 </script>
 
-<div class="flex flex-col gap-3">
+<div class="@container flex flex-col gap-3">
 	<div class="flex flex-wrap items-center gap-2">
 		<Input class="w-40" bind:value={combo} aria-label="A shortcut" placeholder="⌥R or Alt+R" />
 		{#each PRESETS as preset (preset)}
 			<Button size="xs" variant={combo === preset ? 'secondary' : 'ghost'} onclick={() => (combo = preset)}>{preset}</Button>
 		{/each}
 	</div>
-	<div class="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-1.5 text-label">
+	<div class="grid grid-cols-1 items-center gap-x-4 gap-y-1.5 @lg:grid-cols-[auto_1fr] text-label">
 		<code>shortcutKeys('{combo}')</code>
 		<span class="flex flex-wrap items-center gap-2"><code>{show(caps)}</code><ShortcutKeys keys={combo} /></span>
 		<code>keyCap('r'), keyCap('enter'), keyCap('escape')</code>

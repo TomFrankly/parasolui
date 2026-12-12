@@ -12,7 +12,7 @@
 	let demo = $state(false)
 </script>
 
-<div class="flex items-center gap-3">
+<div class="flex flex-wrap items-center gap-3">
 	<Button size="sm" variant="secondary" onclick={() => (ui.shortcuts = true)}>Keyboard shortcuts <ShortcutKeys keys="?" /></Button>
 	<Button size="sm" variant="secondary" onclick={() => (demo = true)}>The demo's shortcuts</Button>
 </div>

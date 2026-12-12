@@ -43,7 +43,7 @@
 	import { frameStyle, stillOf } from '@parasolui/ui/picture'
 	type Ghost = ReturnType<typeof liftGhost>
 	import { paneEasing } from '@parasolui/ui/motion'
-	import { columns, GUTTER, tableWidth, template, type Column } from './layout'
+	import { columns, GUTTER, OPEN_FULL_MIN, tableWidth, template, type Column } from './layout'
 	/** A column as its cells draw it: worked out once a column, not once a cell. */
 	type Shape = Pick<Column, 'field' | 'frozen' | 'lastFrozen'> & { wrap: boolean; end: boolean }
 	import { RowWindow } from '@parasolui/ui/list'
@@ -124,6 +124,9 @@
 	const lefts = $derived(cols.map((c) => c.left))
 	const tpl = $derived(template(cols))
 	const width = $derived(tableWidth(cols))
+	// The title's Open button is its icon alone in a narrow title column (a phone), so it doesn't
+	// cover the start of the title and the sub-items arrow beside it; its tooltip still says Open.
+	const openIconOnly = $derived((cols.find((c) => c.field.primary)?.width ?? Infinity) < OPEN_FULL_MIN)
 	const frozenWidth = $derived(cols.filter((c) => c.frozen).reduce((a, c) => a + c.width, GUTTER))
 	/**
 	 * Over a positional source (a paged or query source, far longer than what it holds) the table
@@ -812,7 +815,7 @@
 					>{#if c.field.primary}{#if thumbs}{@const pic = coverPicture(vm, id)}{@const still = stillOf(pic)}<span class="dv-row-thumb" class:empty={!still} data-testid="row-thumb">{#if still}<img src={still} alt="" draggable="false" style={frameStyle(pic)} />{/if}</span>{/if}<RowIcon {vm} {id} place="table" />{/if}<CellValue field={c.field} value={d.value} error={d.error} kinds={vm.kinds} row={id} grid wrap={c.wrap} muted={d.origin === 'formula' && c.field.type === 'text' && !c.field.primary} ontoggle={!writable(vm.source, c.field.id) ? undefined : () => vm.setAll([{ row: id, field: c.field.id }], d.value === true ? 'no' : 'yes')} /></div
 				>{#if (c.field.primary && vm.canOpen) || (copyOn && !editing && (focus || slot(id).field === c.field.id)) || isOverride(d) || vm.source.sync?.cellState(id, c.field.id) || (canFill && rect && i === rect.r1 && j === rect.c1 && !vm.sel.editing)}
 					{#if c.field.primary && !editing && vm.canOpen}
-						<Button variant="outline" size="xs" class="dv-open h-6 gap-1.5 bg-background px-2 text-label font-medium text-muted-foreground" onpointerdown={(e) => e.stopPropagation()} ondblclick={(e) => e.stopPropagation()} onclick={() => vm.open(id)} data-testid="open-row" data-search-skip {@attach shellTooltip({ text: openTip(vm.view), keys: '⌘↵' })}><ParasolIcon name="lucide:panel-right-open" class="size-3.5" />Open</Button>
+						<Button variant="outline" size="xs" class={['dv-open h-6 gap-1.5 bg-background text-label font-medium text-muted-foreground', openIconOnly ? 'w-6 px-0' : 'px-2']} aria-label={openIconOnly ? 'Open' : undefined} onpointerdown={(e) => e.stopPropagation()} ondblclick={(e) => e.stopPropagation()} onclick={() => vm.open(id)} data-testid="open-row" data-search-skip {@attach shellTooltip({ text: openTip(vm.view), keys: '⌘↵' })}><ParasolIcon name="lucide:panel-right-open" class="size-3.5" />{#if !openIconOnly}Open{/if}</Button>
 					{/if}
 					{#if copyOn && !editing && (focus || slot(id).field === c.field.id)}
 						{@const text = copyOf(id, c.field)}

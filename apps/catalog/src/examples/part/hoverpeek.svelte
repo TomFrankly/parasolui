@@ -18,7 +18,7 @@
 </script>
 
 <div class="flex flex-col gap-3">
-	<div class="flex items-center gap-2 text-body">
+	<div class="flex flex-wrap items-center gap-2 text-body">
 		<span class="text-muted-foreground">Projects</span>
 		{#each projects as p (p.name)}
 			<HoverPeek>

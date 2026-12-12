@@ -33,8 +33,11 @@ function widths(view: ViewConfig, fields: Field[], room: number): number[] {
 
 /** On a phone, the share of the width the frozen columns (the title) may take. */
 export const PHONE_FROZEN = 0.45
-/** The narrowest table this reads as a phone's (320px phones, less a margin): a sliver keeps its widths. */
-const PHONE_MIN = 280
+/**
+ * The narrowest table this reads as a phone's: a docs column on a 375px phone is 271px, a table
+ * in it a little less. A sliver keeps its widths.
+ */
+export const PHONE_MIN = 200
 
 /**
  * Narrower than the phone breakpoint, the frozen columns shrink (in proportion, to no less than a
@@ -48,6 +51,9 @@ function onPhone(base: number[], frozen: number, room: number): number[] {
 	if (total <= cap) return base
 	return base.map((w, i) => (i < frozen ? Math.max(64, Math.floor((w * cap) / total)) : w))
 }
+
+/** The narrowest title column whose Open button shows its label; narrower, the icon alone. */
+export const OPEN_FULL_MIN = 160
 
 export function columns(view: ViewConfig, fields: Field[], room = 0): Column[] {
 	let x = GUTTER

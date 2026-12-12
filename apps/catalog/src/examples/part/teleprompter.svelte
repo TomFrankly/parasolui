@@ -16,7 +16,7 @@
 		<p>It is a way I have of driving off the spleen and regulating the circulation. Whenever I find myself growing grim about the mouth, I account it high time to get to sea.</p>
 		<blockquote><p>There now is your insular city of the Manhattoes.</p><p>Right and left, the streets take you waterward.</p></blockquote>
 	</div>
-	<div class="flex items-center gap-3">
+	<div class="flex flex-wrap items-center gap-3">
 		<Button variant="outline" onclick={() => (open = true)} data-testid="teleprompter-open">Teleprompter</Button>
 		<Select.Root type="single" value={settings.mode} onValueChange={(v) => v && (settings.mode = v as TeleprompterMode)}>
 			<Select.Trigger size="sm" aria-label="Scrolling" data-testid="teleprompter-mode">{MODES.find((m) => m.value === settings.mode)?.label}</Select.Trigger>

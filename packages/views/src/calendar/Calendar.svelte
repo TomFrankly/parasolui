@@ -4,7 +4,8 @@
   three days or a day in hours (TimeGrid.svelte), rows with a time placed at it. Its bar: Today,
   ‹ ›, and Month / Week / 3 days / Day. Show weekends (Layout settings) leaves Saturdays and Sundays
   out of the month and the week. A day with more rows than room shows "+N more", which lists
-  them all. A row opens the way rows open in every layout (a click; ⌘ or Shift selects), and, when
+  them all. On a narrow bar the span switcher hides its labels, the title shortens, the switcher
+  becomes a menu, then Today becomes an icon (rule 58). A row opens the way rows open in every layout (a click; ⌘ or Shift selects), and, when
   the source can edit its date, drags to another day (the selected rows with it), its end moving
   with it. Read-only sources show the same calendar, with no dragging and no New. Rows take the
   theme's colour, or their option's hue with Color by (Layout settings). The sidebar (the bar's
@@ -333,14 +334,18 @@
 <!-- The keys walk the rows inside (the grid below); the focus parks here between them, as on a board. -->
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_static_element_interactions -->
 <div bind:this={root} class="dv-cal" class:hours style:--n={weeks[0].length} tabindex="0" data-focus-park onkeydown={(e) => itemKey(e, vm) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="calendar" data-span={span}>
-	<div class="dv-cal-bar" {@attach fitBar({ steps: 2, step: () => step, set: (n) => (step = n) })}>
+	<div class="dv-cal-bar" class:tight={step >= 4} {@attach fitBar({ steps: 4, step: () => step, set: (n) => (step = n) })}>
 		{#if cal.field}
 			<Button variant="ghost" size="icon-sm" aria-label={cal.sidebar ? 'Hide sidebar' : 'Show sidebar'} aria-pressed={cal.sidebar} onclick={() => setSidebar(!cal.sidebar)} data-testid="calendar-sidebar-toggle" {@attach shellTooltip({ text: cal.sidebar ? 'Hide sidebar' : 'Show sidebar' })}><ParasolIcon name="lucide:panel-left" /></Button>
 		{/if}
 		<h2 class="dv-cal-heading" aria-live="polite" data-testid="calendar-title">{title}</h2>
 		<span class="flex-1"></span>
-		<SegmentedControl value={span} options={SPANS} label="Calendar span" onchange={setSpan} fit={false} labels={step >= 1 ? 'hide' : 'show'} />
-		<Button variant="ghost" size="sm" onclick={() => (anchor = today)} data-testid="calendar-today">Today</Button>
+		<SegmentedControl value={span} options={SPANS} label="Calendar span" onchange={setSpan} fit={false} labels={step >= 1 ? 'hide' : 'show'} collapsed={step >= 3} />
+		{#if step >= 4}
+			<Button variant="ghost" size="icon-sm" aria-label="Today" onclick={() => (anchor = today)} data-testid="calendar-today" {@attach shellTooltip({ text: 'Today' })}><ParasolIcon name="lucide:calendar-check" /></Button>
+		{:else}
+			<Button variant="ghost" size="sm" onclick={() => (anchor = today)} data-testid="calendar-today">Today</Button>
+		{/if}
 		<span class="dv-cal-steps">
 			<Button variant="ghost" size="icon-sm" aria-label="Previous {unit}" onclick={() => (anchor = stepAnchor(anchor, span, -1))} data-testid="calendar-prev" {@attach shellTooltip({ text: `Previous ${unit}` })}><ParasolIcon name="lucide:chevron-left" /></Button>
 			<Button variant="ghost" size="icon-sm" aria-label="Next {unit}" onclick={() => (anchor = stepAnchor(anchor, span, 1))} data-testid="calendar-next" {@attach shellTooltip({ text: `Next ${unit}` })}><ParasolIcon name="lucide:chevron-right" /></Button>
@@ -452,6 +457,10 @@
 		align-items: center;
 		gap: var(--parasol-space-1);
 		padding: var(--parasol-space-2) var(--parasol-space-4);
+	}
+	/* Its last form (a phone): the inset, not the gutter, at the sides. */
+	.dv-cal-bar.tight {
+		padding-inline: var(--parasol-space-2);
 	}
 	/* fitBar measures what each form needs, so nothing in the bar shrinks. */
 	.dv-cal-bar > :global(*) {

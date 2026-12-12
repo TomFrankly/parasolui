@@ -20,7 +20,7 @@
 	</Tabs>
 
 	<Tabs bind:value={tab}>
-		<TabsList variant="line" aria-label="Project, line">
+		<TabsList variant="line" aria-label="Project, line" class="max-w-full overflow-x-auto">
 			<TabsTrigger value="overview"><ParasolIcon name="lucide:list" />Overview</TabsTrigger>
 			<TabsTrigger value="activity"><ParasolIcon name="lucide:calendar" />Activity</TabsTrigger>
 			<TabsTrigger value="members"><ParasolIcon name="lucide:users" />Members</TabsTrigger>

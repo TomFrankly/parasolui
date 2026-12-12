@@ -52,8 +52,9 @@
 			<span class="font-medium">Main area</span>
 			<span class="text-label text-muted-foreground">{pairWidth}px row, keeps 200</span>
 			<div class="flex flex-wrap gap-1">
-				<Button size="sm" variant="secondary" onclick={() => (navOpen = !navOpen)}>{navOpen ? 'Hide' : 'Show'} navigator</Button>
-				<Button size="sm" variant="secondary" onclick={() => ((refused = false), (rightOpen = !rightOpen))}>{rightOpen ? 'Hide' : 'Show'} inspector</Button>
+				<!-- The main area keeps only 200px in a phone-wide row: the labels end in an ellipsis there. -->
+				<Button size="sm" variant="secondary" class="max-w-full" onclick={() => (navOpen = !navOpen)}><span class="truncate">{navOpen ? 'Hide' : 'Show'} navigator</span></Button>
+				<Button size="sm" variant="secondary" class="max-w-full" onclick={() => ((refused = false), (rightOpen = !rightOpen))}><span class="truncate">{rightOpen ? 'Hide' : 'Show'} inspector</span></Button>
 			</div>
 			{#if refused}<span class="text-label text-muted-foreground" role="status">No room for the inspector</span>{/if}
 		</div>
