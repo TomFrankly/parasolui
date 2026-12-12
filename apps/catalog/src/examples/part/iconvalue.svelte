@@ -13,7 +13,7 @@
 			{@const value = iconOf(text)}
 			<tr>
 				<td class="pr-4 font-mono text-label">{text}</td>
-				<td class="pr-4 font-mono text-label text-muted-foreground">{value ? JSON.stringify(value) : 'null'}</td>
+				<td class="pr-4 font-mono text-label text-muted-foreground wrap-anywhere">{value ? JSON.stringify(value) : 'null'}</td>
 				<td><Icon value={value?.type === 'picture' ? null : value} size="1.125rem" /></td>
 			</tr>
 		{/each}
