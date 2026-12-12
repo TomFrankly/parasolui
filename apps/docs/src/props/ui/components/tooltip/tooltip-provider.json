@@ -1,0 +1,18 @@
+{
+	"file": "packages/ui/src/components/tooltip/tooltip-provider.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/tooltip",
+			"name": "Provider"
+		},
+		{
+			"entry": "@parasolui/ui/tooltip",
+			"name": "TooltipProvider"
+		}
+	],
+	"props": [],
+	"extends": [
+		"TooltipPrimitive.ProviderProps"
+	],
+	"rest": true
+}

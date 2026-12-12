@@ -1,0 +1,32 @@
+{
+	"file": "packages/ui/src/components/badge/badge.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/badge",
+			"name": "Badge"
+		}
+	],
+	"props": [
+		{
+			"name": "ref",
+			"kind": "prop",
+			"type": "HTMLElement",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": ""
+		},
+		{
+			"name": "variant",
+			"kind": "prop",
+			"type": "BadgeVariant",
+			"required": false,
+			"default": "\"default\"",
+			"description": ""
+		}
+	],
+	"extends": [
+		"HTMLAnchorAttributes"
+	],
+	"rest": true
+}

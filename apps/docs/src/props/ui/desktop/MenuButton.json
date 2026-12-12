@@ -1,0 +1,19 @@
+{
+	"file": "packages/ui/src/desktop/MenuButton.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "MenuButton"
+		}
+	],
+	"props": [
+		{
+			"name": "onclick",
+			"kind": "event",
+			"type": "() => void",
+			"required": true,
+			"description": ""
+		}
+	],
+	"extends": []
+}

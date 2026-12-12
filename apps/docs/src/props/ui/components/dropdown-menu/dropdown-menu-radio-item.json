@@ -1,0 +1,38 @@
+{
+	"file": "packages/ui/src/components/dropdown-menu/dropdown-menu-radio-item.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/context-menu",
+			"name": "RadioItem"
+		},
+		{
+			"entry": "@parasolui/ui/dropdown-menu",
+			"name": "DropdownMenuRadioItem"
+		},
+		{
+			"entry": "@parasolui/ui/dropdown-menu",
+			"name": "RadioItem"
+		}
+	],
+	"props": [
+		{
+			"name": "indicator",
+			"kind": "prop",
+			"type": "\"check\" | \"none\"",
+			"required": false,
+			"default": "\"check\"",
+			"description": "Parasol UI: \"check\" (the default) shows the picked row's check; \"none\" leaves the indicator to the row's own content."
+		},
+		{
+			"name": "livePreview",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Parasol UI: picking one option finishes the task, so a pick closes the whole menu (submenu\nand parent) and focus goes back to the button that opened it. The one\nexception: a choice that previews in place while the menu stays open, to compare (a\ndensity, a paper color). Give the reason here (\"the page's width changes as you pick\");\nit's the only way to keep the menu open."
+		}
+	],
+	"extends": [
+		"DropdownMenuPrimitive.RadioItemProps"
+	],
+	"rest": true
+}

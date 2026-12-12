@@ -1,0 +1,50 @@
+{
+	"file": "packages/ui/src/desktop/SidebarDrawer.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "SidebarDrawer"
+		}
+	],
+	"props": [
+		{
+			"name": "open",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"bindable": true,
+			"description": ""
+		},
+		{
+			"name": "title",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The app's name at the top."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Sidebar'",
+			"description": "The nav's accessible name."
+		},
+		{
+			"name": "footer",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "children",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": ""
+		}
+	],
+	"extends": []
+}

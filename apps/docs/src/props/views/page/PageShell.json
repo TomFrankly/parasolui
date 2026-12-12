@@ -1,0 +1,296 @@
+{
+	"file": "packages/views/src/page/PageShell.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/views",
+			"name": "PageShell"
+		}
+	],
+	"props": [
+		{
+			"name": "full",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "A whole page (in place of the view, or an app's own page): a taller cover and title, more room above."
+		},
+		{
+			"name": "bar",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": true,
+			"description": "The top bar's contents (close, breadcrumbs, the page's ⋯ menu)."
+		},
+		{
+			"name": "subbar",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "A second bar under the top bar (a shown section's path): it slides with the bar, as one."
+		},
+		{
+			"name": "cover",
+			"kind": "prop",
+			"type": "Picture | string | null",
+			"required": false,
+			"default": "null",
+			"description": "The cover's picture; none shows no cover (and Add cover, when `coverEditable`)."
+		},
+		{
+			"name": "coverPrevious",
+			"kind": "prop",
+			"type": "Picture | string | null",
+			"required": false,
+			"description": "Shown until `cover` is decoded: the cover of the page stepped from."
+		},
+		{
+			"name": "oncovershown",
+			"kind": "event",
+			"type": "(picture: Picture | null) => void",
+			"required": false,
+			"description": "The cover on screen, as it changes."
+		},
+		{
+			"name": "coverEditable",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "The cover can be changed here: Change, Reposition, Remove, and Add cover when there's none."
+		},
+		{
+			"name": "oncover",
+			"kind": "event",
+			"type": "(picture: Picture | null) => void",
+			"required": false,
+			"description": "A new cover, a new framing, or null when removed."
+		},
+		{
+			"name": "oncoverupload",
+			"kind": "event",
+			"type": "(file: File) => void",
+			"required": false,
+			"description": "A file from Change → Upload."
+		},
+		{
+			"name": "coverHeight",
+			"kind": "prop",
+			"type": "CoverHeight",
+			"required": false,
+			"description": "The cover's height; nothing is Medium."
+		},
+		{
+			"name": "oncoverheight",
+			"kind": "event",
+			"type": "(height: CoverHeight) => void",
+			"required": false,
+			"description": "Offers the height choices and the drag edge; gets the new height."
+		},
+		{
+			"name": "coverHeightLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Cover height'",
+			"description": "The heading over the height choices in the cover's ⋯ menu."
+		},
+		{
+			"name": "icon",
+			"kind": "prop",
+			"type": "IconLike",
+			"required": false,
+			"default": "null",
+			"description": "The page's icon, above the title (over the cover's bottom edge when there's a cover): a value or a string."
+		},
+		{
+			"name": "onicon",
+			"kind": "event",
+			"type": "(icon: IconValue | null) => void",
+			"required": false,
+			"description": "The icon can be changed here: Add icon, and a click on it opens the IconPicker. Gets the pick, or null for Remove."
+		},
+		{
+			"name": "iconSources",
+			"kind": "prop",
+			"type": "IconSource[]",
+			"required": false,
+			"description": "Where the picker's icons come from (an app's own, such as a set of artwork thumbnails); the app's when left out."
+		},
+		{
+			"name": "oniconupload",
+			"kind": "event",
+			"type": "(file: File) => void",
+			"required": false,
+			"description": "A file from the picker's Upload: the host stores it and calls `onicon`."
+		},
+		{
+			"name": "title",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"bindable": true,
+			"description": ""
+		},
+		{
+			"name": "titleEl",
+			"kind": "prop",
+			"type": "HTMLTextAreaElement",
+			"required": false,
+			"bindable": true,
+			"description": ""
+		},
+		{
+			"name": "titleReadonly",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": ""
+		},
+		{
+			"name": "titleBadge",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "A small tag before the title, such as \"H2\" when the title is a shown section's heading."
+		},
+		{
+			"name": "ontitleinput",
+			"kind": "event",
+			"type": "(e: Event & { currentTarget: HTMLTextAreaElement }) => void",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "ontitleblur",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "ontitlekeydown",
+			"kind": "event",
+			"type": "(e: KeyboardEvent) => void",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "onkeydown",
+			"kind": "event",
+			"type": "(e: KeyboardEvent) => void",
+			"required": false,
+			"description": "Keys on the page as a whole (Esc to close, say)."
+		},
+		{
+			"name": "children",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "What goes under the title, in the page's column."
+		},
+		{
+			"name": "after",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "A body that doesn't flow: the column's last part, a pane tall, scrolling inside itself."
+		},
+		{
+			"name": "afterWide",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "The page's Full width views: `after`'s data view (PageTabsBody's tab view) spans the pane's\nwidth, at the pane's side room, its tabs staying at the text's width; not on paper."
+		},
+		{
+			"name": "empty",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "In place of the page when there's none to show; the bar stays."
+		},
+		{
+			"name": "toc",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Show the page's table of contents (where the app's setting puts it)."
+		},
+		{
+			"name": "paper",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Paper mode: the column on a sheet of paper over a desk (writingSetting.paper)."
+		},
+		{
+			"name": "paperMenus",
+			"kind": "prop",
+			"type": "'app' | 'paper'",
+			"required": false,
+			"default": "'paper'",
+			"description": "In Paper mode, menus opened from the sheet's text: the paper's look (default) or the app's theme."
+		},
+		{
+			"name": "focus",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Focus mode: the bar and the table of contents step away; the bar returns near the top."
+		},
+		{
+			"name": "barHidden",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "The bar is hidden outside Focus mode too (Hide Toolbar): it slides away and comes back near the top, as in Focus mode."
+		},
+		{
+			"name": "text",
+			"kind": "prop",
+			"type": "TextOptions",
+			"required": false,
+			"description": "The page's text (width, size, font, spacing, weight): a page's own (pageText.text(id)). Default the app's, writingSetting.text."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Page'",
+			"description": ""
+		},
+		{
+			"name": "focusOnMount",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Take focus once drawn when nothing else has it (default). False leaves focus where it is: a page embedded in a larger page."
+		},
+		{
+			"name": "page",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "What the page is (a row's id): an app's commands find it by this (`sendPageCommand`)."
+		},
+		{
+			"name": "data-testid",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'item-page'",
+			"description": ""
+		}
+	],
+	"extends": []
+}

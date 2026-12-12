@@ -1,0 +1,229 @@
+{
+	"file": "packages/ui/src/components/date-picker/date-panel.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/date-picker",
+			"name": "DatePanel"
+		}
+	],
+	"props": [
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "string | null",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": "The date: `YYYY-MM-DD`, or `YYYY-MM-DDTHH:mm` with a time. Null when empty. Bindable."
+		},
+		{
+			"name": "end",
+			"kind": "prop",
+			"type": "string | null",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": "The range's last day, the same way, while End date is on. Bindable."
+		},
+		{
+			"name": "endDate",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"bindable": true,
+			"description": "End date is on: the panel picks a start and an end. Bindable."
+		},
+		{
+			"name": "includeTime",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"bindable": true,
+			"description": "Include time is on: each date has a time field. Left out, it's on when the value has a time. Bindable."
+		},
+		{
+			"name": "ranges",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Offer End date (a range). Off by default."
+		},
+		{
+			"name": "times",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Offer Include time. On by default."
+		},
+		{
+			"name": "clearable",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Offer Clear. On by default."
+		},
+		{
+			"name": "min",
+			"kind": "prop",
+			"type": "string | null",
+			"required": false,
+			"description": "The first day that can be picked, `YYYY-MM-DD`."
+		},
+		{
+			"name": "max",
+			"kind": "prop",
+			"type": "string | null",
+			"required": false,
+			"description": "The last day that can be picked, `YYYY-MM-DD`."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Date'",
+			"description": "The accessible name of the date (the property it sets: \"Due date\")."
+		},
+		{
+			"name": "seed",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": "Text the typed field starts with (the key that opened the panel); focus goes there."
+		},
+		{
+			"name": "autofocus",
+			"kind": "prop",
+			"type": "DatePanelFocus",
+			"required": false,
+			"default": "'grid'",
+			"description": "Where focus goes when the panel appears."
+		},
+		{
+			"name": "weekStartsOn",
+			"kind": "prop",
+			"type": "0 | 1 | 2 | 3 | 4 | 5 | 6",
+			"required": false,
+			"default": "0",
+			"description": "The week's first day: 0 Sunday … 6 Saturday."
+		},
+		{
+			"name": "locale",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The locale for month and weekday names (the browser's when left out)."
+		},
+		{
+			"name": "surface",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Draw its own popover surface (off inside a Popover, which has one)."
+		},
+		{
+			"name": "format",
+			"kind": "prop",
+			"type": "DateFormat",
+			"required": false,
+			"default": "'short'",
+			"bindable": true,
+			"description": "How dates are shown and read in the fields: Short date by default. Bindable."
+		},
+		{
+			"name": "timeFormat",
+			"kind": "prop",
+			"type": "TimeFormat",
+			"required": false,
+			"bindable": true,
+			"description": "12 or 24 hour; left out, the locale's. Bindable."
+		},
+		{
+			"name": "formats",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Offer the Date format menu. Off by default."
+		},
+		{
+			"name": "wide",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"bindable": true,
+			"description": "The wide panel: two months, presets on the left. Bindable."
+		},
+		{
+			"name": "expandable",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Offer Expand (and back), switching between one month and the wide panel. Off by default."
+		},
+		{
+			"name": "presets",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Show presets in the wide panel. On by default."
+		},
+		{
+			"name": "fields",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Show the typed date fields above the month. On by default; off for an owner that has its own field for the date (a filter's type-or-pick list)."
+		},
+		{
+			"name": "month",
+			"kind": "prop",
+			"type": "string | null",
+			"required": false,
+			"description": "A day (`YYYY-MM-DD`) in the month to show at first, when that isn't the value's: today's, for a range that ends today. Left out, the value's month (today's with no value)."
+		},
+		{
+			"name": "readonly",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Show the date or range without letting it be changed: the days can't be picked and Today is left out (the month still steps). For a range worked out elsewhere (a filter's \"this week\")."
+		},
+		{
+			"name": "onchange",
+			"kind": "event",
+			"type": "(change: { value: string | null; end: string | null }) => void",
+			"required": false,
+			"description": "After every change, with both ends."
+		},
+		{
+			"name": "onclose",
+			"kind": "event",
+			"type": "(reason: DatePanelClose) => void",
+			"required": false,
+			"description": "The person is done; the owner closes the panel."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": ""
+		}
+	],
+	"extends": [
+		"HTMLAttributes<HTMLDivElement>"
+	],
+	"rest": true
+}

@@ -1,0 +1,35 @@
+{
+	"file": "packages/ui/src/components/writing/text-menu.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/writing",
+			"name": "TextMenu"
+		}
+	],
+	"props": [
+		{
+			"name": "id",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "parts",
+			"kind": "prop",
+			"type": "Part[]",
+			"required": false,
+			"default": "['size', 'font', 'width']",
+			"description": ""
+		},
+		{
+			"name": "store",
+			"kind": "prop",
+			"type": "PageTextStore",
+			"required": false,
+			"default": "pageText",
+			"description": ""
+		}
+	],
+	"extends": []
+}

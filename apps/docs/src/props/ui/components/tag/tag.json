@@ -1,0 +1,43 @@
+{
+	"file": "packages/ui/src/components/tag/tag.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/tag",
+			"name": "Tag"
+		}
+	],
+	"props": [
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "hue",
+			"kind": "prop",
+			"type": "Hue",
+			"required": false,
+			"default": "'gray'",
+			"description": ""
+		},
+		{
+			"name": "size",
+			"kind": "prop",
+			"type": "'sm' | 'md'",
+			"required": false,
+			"default": "'md'",
+			"description": "`sm` sits in a list row; `md` in a detail pane or a header."
+		},
+		{
+			"name": "slug",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "`label` is a slug from data (`mr-mime`, `special_attack`): shown as words, \"Mr Mime\"."
+		}
+	],
+	"extends": []
+}

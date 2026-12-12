@@ -1,0 +1,14 @@
+{
+	"file": "packages/ui/src/components/calendar/calendar-month-select.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/calendar",
+			"name": "MonthSelect"
+		}
+	],
+	"props": [],
+	"extends": [
+		"CalendarPrimitive.MonthSelectProps"
+	],
+	"rest": true
+}

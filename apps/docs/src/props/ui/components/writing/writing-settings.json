@@ -1,0 +1,11 @@
+{
+	"file": "packages/ui/src/components/writing/writing-settings.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/writing",
+			"name": "WritingSettings"
+		}
+	],
+	"props": [],
+	"extends": []
+}

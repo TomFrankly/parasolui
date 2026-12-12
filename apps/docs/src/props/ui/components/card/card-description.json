@@ -1,0 +1,28 @@
+{
+	"file": "packages/ui/src/components/card/card-description.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/card",
+			"name": "CardDescription"
+		},
+		{
+			"entry": "@parasolui/ui/card",
+			"name": "Description"
+		}
+	],
+	"props": [
+		{
+			"name": "ref",
+			"kind": "prop",
+			"type": "HTMLElement",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": ""
+		}
+	],
+	"extends": [
+		"HTMLAttributes<HTMLParagraphElement>"
+	],
+	"rest": true
+}

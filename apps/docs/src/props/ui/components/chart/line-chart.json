@@ -1,0 +1,65 @@
+{
+	"file": "packages/ui/src/components/chart/line-chart.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/chart",
+			"name": "LineChart"
+		}
+	],
+	"props": [
+		{
+			"name": "labels",
+			"kind": "prop",
+			"type": "string[]",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "series",
+			"kind": "prop",
+			"type": "ChartSeries[]",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "compare",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "The last series is a comparison (a previous period): dashed, in ink."
+		},
+		{
+			"name": "fill",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "A gradient under the first series."
+		},
+		{
+			"name": "format",
+			"kind": "prop",
+			"type": "ChartFormat",
+			"required": false,
+			"default": "'number'",
+			"description": ""
+		},
+		{
+			"name": "height",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "220",
+			"description": ""
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "What the chart shows, for screen readers (default: the series names)."
+		}
+	],
+	"extends": []
+}

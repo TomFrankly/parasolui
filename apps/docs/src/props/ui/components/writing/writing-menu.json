@@ -1,0 +1,61 @@
+{
+	"file": "packages/ui/src/components/writing/writing-menu.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/writing",
+			"name": "WritingMenu"
+		}
+	],
+	"props": [
+		{
+			"name": "open",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"bindable": true,
+			"description": "The submenu is open."
+		},
+		{
+			"name": "paper",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"bindable": true,
+			"description": "Paper mode is on for this page."
+		},
+		{
+			"name": "hemingway",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"bindable": true,
+			"description": "Hemingway mode is on for this page."
+		},
+		{
+			"name": "onteleprompter",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "Opens the Teleprompter on this page; without it the row is left out."
+		},
+		{
+			"name": "onsettings",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "Opens the writing settings; without it the row is left out."
+		},
+		{
+			"name": "shortcuts",
+			"kind": "prop",
+			"type": "Partial<Record<Mode, string>>",
+			"required": false,
+			"default": "{}",
+			"description": "Each mode's shortcut, as the app binds it (\"mod+shift+m\")."
+		}
+	],
+	"extends": []
+}

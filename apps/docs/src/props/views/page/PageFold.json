@@ -1,0 +1,54 @@
+{
+	"file": "packages/views/src/page/PageFold.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/views",
+			"name": "PageFold"
+		}
+	],
+	"props": [
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "open",
+			"kind": "prop",
+			"type": "boolean",
+			"required": true,
+			"description": "Whether the group under it shows."
+		},
+		{
+			"name": "count",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"description": "How many the group holds: shown after the name while it's folded."
+		},
+		{
+			"name": "controls",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The group's id (aria-controls)."
+		},
+		{
+			"name": "ontoggle",
+			"kind": "event",
+			"type": "() => void",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "testid",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": ""
+		}
+	],
+	"extends": []
+}

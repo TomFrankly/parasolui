@@ -1,0 +1,27 @@
+{
+	"file": "packages/ui/src/components/radio-group/radio-group-item.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/radio-group",
+			"name": "Item"
+		},
+		{
+			"entry": "@parasolui/ui/radio-group",
+			"name": "RadioGroupItem"
+		}
+	],
+	"props": [
+		{
+			"name": "bare",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": ""
+		}
+	],
+	"extends": [
+		"RadioGroupPrimitive.ItemProps"
+	],
+	"rest": true
+}

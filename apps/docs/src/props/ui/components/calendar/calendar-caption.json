@@ -1,0 +1,77 @@
+{
+	"file": "packages/ui/src/components/calendar/calendar-caption.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/calendar",
+			"name": "Caption"
+		}
+	],
+	"props": [
+		{
+			"name": "captionLayout",
+			"kind": "prop",
+			"type": "ComponentProps<typeof Calendar>[\"captionLayout\"]",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "months",
+			"kind": "prop",
+			"type": "ComponentProps<typeof CalendarMonthSelect>[\"months\"]",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "monthFormat",
+			"kind": "prop",
+			"type": "ComponentProps<typeof CalendarMonthSelect>[\"monthFormat\"]",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "years",
+			"kind": "prop",
+			"type": "ComponentProps<typeof CalendarYearSelect>[\"years\"]",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "yearFormat",
+			"kind": "prop",
+			"type": "ComponentProps<typeof CalendarYearSelect>[\"yearFormat\"]",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "month",
+			"kind": "prop",
+			"type": "DateValue",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "placeholder",
+			"kind": "prop",
+			"type": "DateValue | undefined",
+			"required": true,
+			"bindable": true,
+			"description": ""
+		},
+		{
+			"name": "locale",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "monthIndex",
+			"kind": "prop",
+			"type": "number",
+			"required": true,
+			"default": "0",
+			"description": ""
+		}
+	],
+	"extends": []
+}

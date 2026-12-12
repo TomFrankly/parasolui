@@ -1,0 +1,21 @@
+{
+	"file": "packages/ui/src/components/table-of-contents/table-of-contents-menu.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/table-of-contents",
+			"name": "TableOfContentsMenu"
+		}
+	],
+	"props": [
+		{
+			"name": "open",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"bindable": true,
+			"description": ""
+		}
+	],
+	"extends": []
+}

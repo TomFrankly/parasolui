@@ -1,0 +1,132 @@
+{
+	"file": "packages/ui/src/components/find-bar/find-bar.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/find-bar",
+			"name": "FindBar"
+		},
+		{
+			"entry": "@parasolui/ui/find-bar",
+			"name": "Root"
+		}
+	],
+	"props": [
+		{
+			"name": "query",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"bindable": true,
+			"description": "What to find."
+		},
+		{
+			"name": "caseSensitive",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"bindable": true,
+			"description": "Match Case."
+		},
+		{
+			"name": "total",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "0",
+			"description": "How many matches there are."
+		},
+		{
+			"name": "current",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "0",
+			"description": "Which match is current, from 1 (0 for none)."
+		},
+		{
+			"name": "replace",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Offer Replace and Replace All (the Show Replace toggle)."
+		},
+		{
+			"name": "replacing",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"bindable": true,
+			"description": "The replace row is open."
+		},
+		{
+			"name": "replacement",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"bindable": true,
+			"description": "What to replace a match with."
+		},
+		{
+			"name": "onsearch",
+			"kind": "event",
+			"type": "(query: string, caseSensitive: boolean) => void",
+			"required": false,
+			"description": "Find `query` (80 ms after the last key, or at once)."
+		},
+		{
+			"name": "onstep",
+			"kind": "event",
+			"type": "(dir: 1 | -1) => void",
+			"required": false,
+			"description": "Go to the next (1) or previous (-1) match."
+		},
+		{
+			"name": "onreplace",
+			"kind": "event",
+			"type": "(replacement: string) => void",
+			"required": false,
+			"description": "Replace the current match with `replacement` (and go on to the next)."
+		},
+		{
+			"name": "onreplaceall",
+			"kind": "event",
+			"type": "(replacement: string) => void",
+			"required": false,
+			"description": "Replace every match."
+		},
+		{
+			"name": "onclose",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "Escape or Close."
+		},
+		{
+			"name": "ref",
+			"kind": "prop",
+			"type": "HTMLDivElement | null",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": "The bar's element."
+		},
+		{
+			"name": "field",
+			"kind": "prop",
+			"type": "HTMLInputElement | null",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": "The find field."
+		}
+	],
+	"extends": [
+		"HTMLAttributes<HTMLDivElement>"
+	],
+	"rest": true
+}

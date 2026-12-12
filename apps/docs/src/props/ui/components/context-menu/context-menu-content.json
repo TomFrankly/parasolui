@@ -1,0 +1,18 @@
+{
+	"file": "packages/ui/src/components/context-menu/context-menu-content.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/context-menu",
+			"name": "Content"
+		},
+		{
+			"entry": "@parasolui/ui/context-menu",
+			"name": "ContextMenuContent"
+		}
+	],
+	"props": [],
+	"extends": [
+		"ComponentProps<typeof Content>"
+	],
+	"rest": true
+}

@@ -1,0 +1,42 @@
+{
+	"file": "packages/ui/src/desktop/ShortcutSettings.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "ShortcutSettings"
+		}
+	],
+	"props": [
+		{
+			"name": "actions",
+			"kind": "prop",
+			"type": "ActionRegistry",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "platform",
+			"kind": "prop",
+			"type": "Platform",
+			"required": false,
+			"default": "hostPlatform()",
+			"bindable": true,
+			"description": "Whose shortcuts are shown and set: this machine's to start with."
+		},
+		{
+			"name": "reserved",
+			"kind": "prop",
+			"type": "ReservedKey[]",
+			"required": false,
+			"description": "Keys to refuse (shortcut-record's RESERVED_KEYS by default; an app in its own window may keep fewer)."
+		},
+		{
+			"name": "warn",
+			"kind": "prop",
+			"type": "ReservedKey[]",
+			"required": false,
+			"description": "Keys to warn about in Conflicts (WARN_KEYS by default)."
+		}
+	],
+	"extends": []
+}

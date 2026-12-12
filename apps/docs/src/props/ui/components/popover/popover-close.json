@@ -1,0 +1,18 @@
+{
+	"file": "packages/ui/src/components/popover/popover-close.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/popover",
+			"name": "Close"
+		},
+		{
+			"entry": "@parasolui/ui/popover",
+			"name": "PopoverClose"
+		}
+	],
+	"props": [],
+	"extends": [
+		"PopoverPrimitive.CloseProps"
+	],
+	"rest": true
+}

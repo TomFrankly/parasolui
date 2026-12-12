@@ -1,0 +1,28 @@
+{
+	"file": "packages/ui/src/components/popover/popover-description.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/popover",
+			"name": "Description"
+		},
+		{
+			"entry": "@parasolui/ui/popover",
+			"name": "PopoverDescription"
+		}
+	],
+	"props": [
+		{
+			"name": "ref",
+			"kind": "prop",
+			"type": "HTMLElement",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": ""
+		}
+	],
+	"extends": [
+		"HTMLAttributes<HTMLDivElement>"
+	],
+	"rest": true
+}

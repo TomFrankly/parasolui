@@ -1,0 +1,83 @@
+{
+	"file": "packages/ui/src/desktop/DesktopShell.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "DesktopShell"
+		}
+	],
+	"props": [
+		{
+			"name": "children",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "sidebar",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "A Sidebar, at the window's start edge."
+		},
+		{
+			"name": "overlay",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "What sits over the window: a Toaster."
+		},
+		{
+			"name": "fill",
+			"kind": "prop",
+			"type": "'parent' | 'window'",
+			"required": false,
+			"default": "'parent'",
+			"description": "`parent` fills the element it's in (it needs a height); `window` is fixed to the window."
+		},
+		{
+			"name": "titleBar",
+			"kind": "prop",
+			"type": "boolean | Snippet",
+			"required": false,
+			"default": "false",
+			"description": "A title bar strip that drags the window: `true`, or what sits in its middle."
+		},
+		{
+			"name": "trafficLights",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Room at the title bar's start for the window's own buttons (macOS's traffic lights)."
+		},
+		{
+			"name": "skipLink",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "The \"Skip to content\" link, the first Tab stop. Off for an app that draws its own."
+		},
+		{
+			"name": "embedded",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Inside a larger page with its own main landmark: no main role, no skip link, nothing kept in localStorage unless `remember`."
+		},
+		{
+			"name": "remember",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"description": "Let the parts inside keep their layout in localStorage under their `id` (default: true, false when `embedded`)."
+		}
+	],
+	"extends": [
+		"HTMLAttributes<HTMLDivElement>"
+	],
+	"rest": true
+}

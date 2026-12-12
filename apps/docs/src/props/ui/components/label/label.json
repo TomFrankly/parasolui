@@ -1,0 +1,27 @@
+{
+	"file": "packages/ui/src/components/label/label.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/label",
+			"name": "Label"
+		},
+		{
+			"entry": "@parasolui/ui/label",
+			"name": "Root"
+		}
+	],
+	"props": [
+		{
+			"name": "look",
+			"kind": "prop",
+			"type": "\"kit\" | \"parasol\"",
+			"required": false,
+			"default": "\"kit\"",
+			"description": "Parasol UI: \"parasol\" drops the kit's classes and uses `class` as given (TextInput)."
+		}
+	],
+	"extends": [
+		"LabelPrimitive.RootProps"
+	],
+	"rest": true
+}

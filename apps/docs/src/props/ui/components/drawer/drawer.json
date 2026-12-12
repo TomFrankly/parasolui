@@ -1,0 +1,18 @@
+{
+	"file": "packages/ui/src/components/drawer/drawer.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/drawer",
+			"name": "Drawer"
+		},
+		{
+			"entry": "@parasolui/ui/drawer",
+			"name": "Root"
+		}
+	],
+	"props": [],
+	"extends": [
+		"DialogPrimitive.RootProps"
+	],
+	"rest": true
+}
