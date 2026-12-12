@@ -58,3 +58,13 @@ export function dockAboveKeyboard(area: Area, width: number, height: number) {
 		top: area.top + area.height - height - GAP,
 	};
 }
+
+/**
+ * True where the app has turned on the VirtualKeyboard API's `overlaysContent` (Chrome and Edge on
+ * Android): the keyboard then covers the page without shrinking the visual viewport, and
+ * `env(keyboard-inset-height)` is its height. Safari and Firefox have no such API.
+ */
+export function keyboardOverlaid(): boolean {
+	const nav = typeof navigator === 'undefined' ? null : (navigator as Navigator & { virtualKeyboard?: { overlaysContent?: boolean } });
+	return !!nav?.virtualKeyboard?.overlaysContent;
+}

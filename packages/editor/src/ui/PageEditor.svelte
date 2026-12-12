@@ -107,6 +107,8 @@
 	import FormatBar from './FormatBar.svelte'
 	import type { LinkSearch } from '../extensions/link'
 	import SlashMenu from './SlashMenu.svelte'
+	import KeyboardToolbar from './KeyboardToolbar.svelte'
+	import { touchScreen } from './touch-dock.svelte'
 	import { findExtensions } from './find-ui'
 	import { emojiExtensions, type EmojiSearch } from './emoji-ui'
 	import { toggleHeadings as toggleHeadingsExt } from '../extensions/toggle-heading'
@@ -147,6 +149,7 @@
 		tableTools = false,
 		markdownText = true,
 		webSearch = false,
+		keyboardToolbar = true,
 		extensions: appExtensions,
 	}: {
 		/** What the page belongs to, handed back with each save: the last save comes after the page has moved on. */
@@ -304,6 +307,14 @@
 		 */
 		webSearch?: boolean | string
 		/**
+		 * On a touch screen, a row of editing tools on top of the on-screen keyboard while the page
+		 * has focus (KeyboardToolbar.svelte): Add block, Turn into, the marks, Link, Mention, Indent,
+		 * Outdent, Move up and down, Undo, Redo and Done. It stands in for the format bar over a
+		 * selection there. On by default; false keeps the format bar, docked above the keyboard.
+		 * Never shown with a mouse. Follows the prop.
+		 */
+		keyboardToolbar?: boolean
+		/**
 		 * The app's own extensions, after the page preset's and the ones the props above ask
 		 * for: block kinds (`nodes`, with their `markdown` rules and node views), attributes on every
 		 * block (`blockAttrs`, kept through Turn into), keys, plugins, commands, `/` menu rows, format
@@ -452,6 +463,14 @@
 	let mounted = $state(false)
 	/** The editor has focus (kept for keepCaret: a removed editor may not say it lost it). */
 	let focused = false
+	/** A finger is the main pointer: the keyboard toolbar can show. Read once, as the format bar reads it. */
+	const touch = touchScreen()
+	/** The page has focus, for the keyboard toolbar (only kept on a touch screen). */
+	let typing = $state(false)
+	/** Counts the page's changes and selection moves on a touch screen, so the toolbar's pressed tools follow. */
+	let revision = $state(0)
+	let toolbarHeight = $state(0)
+	const toolbarShown = $derived(touch && keyboardToolbar && typing && !readOnly && !unreadable)
 	/** When it last lost focus: the browser often takes it a moment before the editor is removed. */
 	let blurredAt = 0
 	// Hemingway mode follows the prop: on with its options, off with null. Read whole, so a change to one option applies.
@@ -699,6 +718,8 @@
 			ontransaction: (tr, before, after) => {
 				const depth = history.depth
 				history.track(tr, before, after)
+				// Untracked: a transaction an effect dispatches must not make that effect depend on the count.
+				if (touch) untrack(() => typing && revision++)
 				undoSurface.track(tr)
 				sayUndo(tr, depth)
 			},
@@ -712,8 +733,8 @@
 		unregisterView = registerEditor(mount, view)
 		view.dom.addEventListener('keydown', barKey)
 		// The same page shown another way (Open in, Focus mode) makes this editor anew: carry the caret over.
-		view.dom.addEventListener('focus', () => (focused = true))
-		view.dom.addEventListener('blur', () => ((focused = false), (blurredAt = Date.now())))
+		view.dom.addEventListener('focus', () => ((focused = true), touch && (typing = true)))
+		view.dom.addEventListener('blur', () => ((focused = false), (typing = false), (blurredAt = Date.now())))
 		if (!untrack(() => readOnly) && restoreCaret(owner, view)) focused = true
 		untrack(() => onready?.({ view: view!, history, reveal: (target) => !!view && reveal(view, target), flush: save, editLink, canEditLink }))
 		// A drag from the page's margin selects whole blocks: the margin is the host's box area (an
@@ -752,8 +773,9 @@
 <BlockMenu bind:this={blockMenu} view={() => view} />
 <!-- The menus draw once the editor is made (they're placed at the shell around its host). -->
 {#if editor}
-	<FormatBar bind:this={formatBar} view={editor} bind:bar bind:linkDraft near={editor.dom} {remeasure} {linkOptions} {linkSearch} />
-	<SlashMenu {slash} {matches} {hits} bind:index={slashIndex} bind:list={slashEl} near={editor.dom} onpick={(item) => pickSlash(item)} onmention={(hit) => pickMention(hit)} />
+	<FormatBar bind:this={formatBar} view={editor} bind:bar bind:linkDraft near={editor.dom} {remeasure} {linkOptions} {linkSearch} keyboardBar={touch && keyboardToolbar} />
+	<SlashMenu {slash} {matches} {hits} bind:index={slashIndex} bind:list={slashEl} near={editor.dom} docked={touch} above={toolbarShown ? toolbarHeight : 0} onpick={(item) => pickSlash(item)} onmention={(hit) => pickMention(hit)} />
+	{#if toolbarShown}<KeyboardToolbar view={editor} {revision} near={editor.dom} bind:height={toolbarHeight} onlink={showLinkField} canLink={canEditLink} />{/if}
 	<UrlPasteMenu url={urlMenu} view={editor} near={editor.dom} />
 	<EditorMenu view={editor} readOnly={readOnly || unreadable} onblocks={(m) => blockMenu.open(m)} onlink={showLinkField} onerror={fail} webSearch={webSearch === true ? WEB_SEARCH_URL : webSearch || null} />
 	{#if linkPreview}<LinkHoverCard view={editor} opener={linkOpener} hidden={!!bar || linkDraft !== null} readOnly={readOnly || unreadable} onedit={showLinkField} onerror={fail} />{/if}

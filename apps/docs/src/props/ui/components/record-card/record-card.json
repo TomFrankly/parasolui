@@ -43,6 +43,20 @@
 			"description": "The picture's own height, with `imageWidth`: it holds the image's shape before it loads."
 		},
 		{
+			"name": "imageSrcset",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The picture at other widths, an `srcset` attribute (`a.webp 400w, b.webp 1000w`;"
+		},
+		{
+			"name": "imageSizes",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "How wide the picture is drawn, a `sizes` attribute (`coverSizes`), for the browser to pick from `imageSrcset`. Left out with a srcset: the drawn width where the browser can work it out (`auto`, lazy pictures only), else 300px."
+		},
+		{
 			"name": "loading",
 			"kind": "prop",
 			"type": "'lazy' | 'eager'",

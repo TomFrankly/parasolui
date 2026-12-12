@@ -65,6 +65,8 @@
 	const cols = $derived(Math.max(1, Math.floor((laid + gap) / (min + gap))))
 	// The same count the grid's auto-fill would find, written out so it holds with `cols`.
 	const columns = $derived(`repeat(${cols}, minmax(0, 1fr))`)
+	/** A card's width, for its cover to ask for a picture that size (Card's `width`). */
+	const cardWidth = $derived(laid ? Math.max(1, (laid - gap * (cols - 1)) / cols) : undefined)
 	const masonry = $derived(!!vm.view.gallery.masonry)
 	/** Each masonry column's reveal, by column. */
 	const reveals = new Map<string, (id: string) => boolean>()
@@ -176,7 +178,7 @@
 {#snippet cards(group: string, ids: string[])}
 	{#if masonry}
 		<div class="dv-masonry" style:grid-template-columns="repeat({cols}, minmax(0, 1fr))" data-drop-group={group} {@attach masonryOrder(ids, cols)}>
-			{#each deal(ids) as col, i (i)}<MasonryColumn {vm} {group} ids={col} scroller={root} {root} {reveals} />{/each}
+			{#each deal(ids) as col, i (i)}<MasonryColumn {vm} {group} ids={col} scroller={root} {root} {reveals} width={cardWidth} />{/each}
 		</div>
 	{:else}{@render lines(group)}{/if}
 {/snippet}
@@ -188,7 +190,7 @@
 	<div class="dv-grid" style:padding-block-start={sp.top ? `${sp.top}px` : null} style:padding-block-end={sp.bottom ? `${sp.bottom}px` : null} data-drop-group={group}>
 		{#each flat.items.slice(win.on ? sp.start : a, win.on ? sp.end : b) as line (line.key)}
 			<div class="dv-line" role="row" aria-rowindex={flat.row.get(line.key)} style:grid-template-columns={columns} {@attach win.on && win.measure(line.key, gap)}>
-				{#each line.ids as id (id)}<Card {vm} {id} {group} fields={vm.fields} onpick={(e) => pressItem(e, vm, id, root, 'grid')} />{/each}
+				{#each line.ids as id (id)}<Card {vm} {id} {group} fields={vm.fields} width={cardWidth} onpick={(e) => pressItem(e, vm, id, root, 'grid')} />{/each}
 			</div>
 		{/each}
 	</div>

@@ -24,7 +24,7 @@
 
 <script lang="ts">
 	import { RecordCard } from '@parasolui/ui/record-card'
-	import { clipLength, isClip, stillOf } from '@parasolui/ui/picture'
+	import { clipLength, coverSizes, isClip, srcsetOf, stillOf } from '@parasolui/ui/picture'
 	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { shellTooltip } from '@parasolui/ui/desktop'
 	import SyncMark from '../parts/SyncMark.svelte'
@@ -45,7 +45,8 @@
 	import type { Snippet } from 'svelte'
 
 	// A gridcell: the gallery's line of cards, or the board's row around it, is the grid row.
-	let { vm, id, group = '', fields, flow = false, onpick }: { vm: ViewModel; id: string; group?: string; fields: Field[]; flow?: boolean; onpick: (e: PointerEvent) => void } = $props()
+	// `width`: the card's width in CSS px when the gallery knows it, so its cover asks for a copy that size (`sizes`).
+	let { vm, id, group = '', fields, flow = false, width, onpick }: { vm: ViewModel; id: string; group?: string; fields: Field[]; flow?: boolean; width?: number; onpick: (e: PointerEvent) => void } = $props()
 
 	const g = $derived(vm.view.gallery)
 	const preview = $derived(cardPreview(vm.view))
@@ -57,6 +58,9 @@
 	// A thumbnail where there is one; a clip shows its still and length, and no player (t-media).
 	const cover = $derived(preview.kind === 'image' ? firstImage(body) : stillOf(pic))
 	const clip = $derived(isClip(pic))
+	/** The cover's picture at other widths (Picture.srcset), when the cover is the picture's own still: a 2× or 3× screen takes a sharper copy. */
+	const srcset = $derived(preview.kind === 'field' && cover === stillOf(pic) ? srcsetOf(pic) : undefined)
+	const sizes = $derived(srcset && width ? coverSizes(pic, width, { fit: own ? 'contain' : g.fit }) : undefined)
 	const len = $derived(previewLength(vm.view))
 	const showsContent = $derived(preview.kind === 'content' && (!own || hasContent(body)))
 	/** The page preview's code, fetched the first time a card shows a page (its box holds the card's shape meanwhile). */
@@ -116,6 +120,8 @@
 	image={appCover ? (cover ?? null) : image}
 	imageWidth={pic?.width}
 	imageHeight={pic?.height}
+	imageSrcset={srcset}
+	imageSizes={sizes}
 	placeholder={pic?.color}
 	cover={showsContent ? content : appCover ? custom : undefined}
 	{coverHeight}

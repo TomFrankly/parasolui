@@ -1,0 +1,21 @@
+- main:
+  - textbox "Page":
+    - paragraph: Put the caret here, then press a tool below.
+    - paragraph: Move this line up or down, or indent it under the one above.
+  - toolbar "Editing tools":
+    - button "Add block"
+    - button "Turn into"
+    - button "Bold"
+    - button "Italic"
+    - button "Underline"
+    - button "Strikethrough"
+    - button "Code"
+    - button "Link" [disabled]
+    - button "Mention"
+    - button "Indent"
+    - button "Outdent"
+    - button "Move up"
+    - button "Move down"
+    - button "Undo" [disabled]
+    - button "Redo" [disabled]
+    - button "Done"

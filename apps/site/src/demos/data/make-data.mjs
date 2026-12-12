@@ -110,6 +110,11 @@ const artworks = order.map((r) => {
 			h: v.image.height ?? h,
 			src: v.image.src?.replace(/^\.\/data\//, ""),
 			thumb: v.image.thumb?.replace(/^\.\/data\//, ""),
+			// Its sizes for a gallery card (thumbnail and card copy, bench v3), so a 2× or 3× screen picks the sharper one.
+			srcset: v.image.srcset?.map((x) => ({
+				src: x.src.replace(/^\.\/data\//, ""),
+				width: x.width,
+			})),
 			color: v.image.color ?? v.colorHex ?? undefined,
 			alt: v.altText || undefined,
 		},

@@ -3,6 +3,10 @@
   The `/` menu (blocks: every extension's `slashItems`, then `setHostSlashItems`') and the `@` menu
   (mentions, grouped), at the caret. The caret stays in the text: PageEditor moves `index` with the
   keys, and a row's press picks it.
+
+  `docked` (a touch screen): the list sits across the bottom of the visible area, on top of the
+  keyboard toolbar (`above`, its height) or the keyboard, with 44px rows, as Notion's app has it.
+  At the caret it would land under the keyboard or the finger.
 -->
 <script lang="ts">
 	import { ParasolIcon } from '@parasolui/ui/icon'
@@ -12,6 +16,8 @@
 	import type { MentionHit } from '../core/services'
 	import type { SlashState } from '../extensions/menus'
 	import { clamp, fixedAt, floating, windowArea } from './floating'
+	import { visibleArea } from './touch-dock.svelte'
+	import { scrollerOf } from '../extensions/scroll'
 
 	let {
 		slash,
@@ -20,6 +26,8 @@
 		index = $bindable(),
 		list = $bindable(),
 		near,
+		docked = false,
+		above = 0,
 		onpick,
 		onmention,
 	}: {
@@ -33,6 +41,10 @@
 		/** The open list's element (PageEditor scrolls the highlighted row into view). */
 		list: HTMLElement | null
 		near: HTMLElement
+		/** Across the bottom of the visible area, over the keyboard (a touch screen). */
+		docked?: boolean
+		/** With `docked`, how much room the keyboard toolbar takes at the bottom. */
+		above?: number
 		onpick: (item: SlashItem) => void
 		onmention: (hit: MentionHit) => void
 	} = $props()
@@ -62,8 +74,29 @@
 		})
 		return out
 	})
+	// Read on a touch screen only: the visible area isn't needed (or read) with a mouse.
+	const visible = docked ? visibleArea() : null
+	const GAP = 8
+	/** With `docked`: the list's top in window pixels, and the most it may be tall. */
+	const dock = $derived.by(() => {
+		if (!visible) return null
+		const a = visible.current
+		const room = Math.max(120, Math.round((a.height - above) * 0.45))
+		return { a, room, top: a.top + a.height - above - GAP - Math.min(menuHeight, room) }
+	})
+	// The line being typed stays in sight above a docked list: the page scrolls it up once the list
+	// is measured (where the page can scroll that far), as Notion's app does.
+	let liftedFor: number | null = null
+	$effect(() => {
+		if (!slash || !dock || !menuHeight) return void (liftedFor = null)
+		if (liftedFor === slash.from) return
+		liftedFor = slash.from
+		const over = slash.box.bottom + GAP - dock.top
+		if (over > 0) scrollerOf(near).scrollBy({ top: over })
+	})
 	const style = $derived.by(() => {
 		if (!slash) return ''
+		if (dock) return `${fixedAt(near, dock.a.left + GAP, dock.top)};width:${Math.round(dock.a.width - 2 * GAP)}px;max-height:${dock.room}px`
 		// Below the caret, above it when there's no room; inside the window and the shell around it.
 		const area = windowArea(near)
 		const below = slash.box.bottom + 6
@@ -97,7 +130,7 @@
 					     `data-highlighted` here rather than focus. -->
 					<!-- svelte-ignore a11y_click_events_have_key_events -->
 					<div
-						class="{menuItemClass} {menuActionTextClass}"
+						class="{menuItemClass} {menuActionTextClass} {docked ? 'min-h-11' : ''}"
 						role="option"
 						id={optionId(i)}
 						tabindex="-1"
@@ -137,7 +170,7 @@
 		{#each matches as item, i (item.id)}
 			<!-- svelte-ignore a11y_click_events_have_key_events -->
 			<div
-				class="{menuItemClass} {menuActionTextClass}"
+				class="{menuItemClass} {menuActionTextClass} {docked ? 'min-h-11' : ''}"
 				role="option"
 				id={optionId(i)}
 				tabindex="-1"
