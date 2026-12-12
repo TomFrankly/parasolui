@@ -5,7 +5,7 @@
  *   pages marked `status: ready`; the dev server has every page.
  * - `virtual:docs-page/<id>`: one page, with the code its `::file`s show, its examples' code and
  *   where each of its links goes (src/env.d.ts has the shape).
- * - A build also writes `llms.txt`, `llms-full.txt`, each page's Markdown at `<id>.md`, and the
+ * - A build also writes `llms.txt`, `index.md` (the agents' index), `llms-full.txt`, each page's Markdown at `<id>.md`, and the
  *   pictures in docs/images.
  * - The dev server only (a build carries none of it): `__docs/page` reads a page, `__docs/save`
  *   writes a page's body back to its file, `__docs/upload` saves a pasted picture in
@@ -16,7 +16,7 @@
 import { createHash } from 'node:crypto'
 import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { basename, extname, join, relative, sep } from 'node:path'
-import { BASE, CATALOG_URL, pagesIn, HOME_URL, DOCS, GENERATED, directivesOf, exampleFile, REPO, REPO_URL, imageDir, imageSrc, llmsFull, llmsTxt, searchIndex, linksOf, navIds, pageHref, readNav, readPage, resolveDirectives, resolveLink, shown, standalone } from './docs-source.mjs'
+import { BASE, CATALOG_URL, pagesIn, HOME_URL, DOCS, GENERATED, directivesOf, exampleFile, REPO, REPO_URL, imageDir, imageSrc, llmsFull, llmsTxt, agentsIndex, searchIndex, linksOf, navIds, pageHref, readNav, readPage, resolveDirectives, resolveLink, shown, standalone } from './docs-source.mjs'
 
 const NAV = 'virtual:docs'
 const PAGE = 'virtual:docs-page/'
@@ -157,6 +157,7 @@ export function docsPlugin() {
 			// The prerender's server build (`vite build --ssr`) needs none of these.
 			if (this.environment?.config.consumer === 'server') return
 			this.emitFile({ type: 'asset', fileName: 'llms.txt', source: llmsTxt({ base }) })
+			this.emitFile({ type: 'asset', fileName: 'index.md', source: agentsIndex({ base }) })
 			this.emitFile({ type: 'asset', fileName: 'llms-full.txt', source: llmsFull() })
 			this.emitFile({ type: 'asset', fileName: 'search.json', source: JSON.stringify(searchIndex({ base })) })
 			const nav = readNav()
@@ -228,6 +229,7 @@ export function docsPlugin() {
 				// What a build writes beside the pages: each page's Markdown, llms.txt and the search index.
 				const rest = url.pathname.startsWith(base) ? decodeURIComponent(url.pathname.slice(base.length)) : null
 				if (rest === 'llms.txt') return sendText(res, llmsTxt({ dev: true, base }))
+				if (rest === 'index.md') return sendText(res, agentsIndex({ dev: true, base }))
 				if (rest === 'llms-full.txt') return sendText(res, llmsFull({ dev: true }))
 				if (rest === 'search.json') return sendText(res, JSON.stringify(searchIndex({ dev: true, base })), 'application/json')
 				const md = rest && /^(.+)\.md$/.exec(rest)

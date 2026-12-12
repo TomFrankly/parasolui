@@ -324,6 +324,39 @@ export function llmsTxt({ dev = false, site = SITE_URL, base = BASE } = {}) {
 	return `${out.join('\n')}\n`
 }
 
+/**
+ * index.md: where a coding agent starts (PostShiba's "For agents"). What to read first, then
+ * llms.txt's list of every page. Built from nav.json and each page's front matter with every build,
+ * so the list can't go stale; the words above it are this function's, which a PR that changes how
+ * the docs are read keeps current (AGENTS.md).
+ */
+export function agentsIndex({ dev = false, site = SITE_URL, base = BASE } = {}) {
+	const pages = new Set(navIds().map((p) => p.id).filter((id) => {
+		const page = readPage(id)
+		return page && shown(page, dev)
+	}))
+	const md = (id) => `${site}${base}${id}.md`
+	const out = ['# Parasol UI docs, for agents', '', '> Parasol UI is a kit for polished desktop-style web apps on Svelte 5. Build with its parts and follow its design rules rather than writing your own.', '']
+	out.push('## Start here', '')
+	// The pages an agent reads first, each with its own summary, if they're built.
+	for (const id of ['start/build-with-an-agent', 'start/quick-start']) {
+		const page = pages.has(id) && readPage(id)
+		if (page) out.push(`- [${page.meta.title}](${md(id)})${page.meta.summary ? `: ${page.meta.summary}` : ''}`)
+	}
+	out.push(`- [COMPONENTS.md](${REPO_URL}/blob/main/packages/ui/COMPONENTS.md): every part the kit exports and what it's for. Look here before writing a part of your own.`)
+	out.push(`- [Design rules](${REPO_URL}/blob/main/docs/design-rules.md): the rules every screen follows. \`npx parasol-check\` checks an app against them.`)
+	out.push('')
+	out.push('## Reading these docs', '')
+	out.push(`- Every page is Markdown at its address with \`.md\` on the end, as listed below.`)
+	out.push(`- Every page in one file: ${site}${base}llms-full.txt`)
+	out.push(`- The kit's source, its examples and their tests: ${REPO_URL}`)
+	out.push('')
+	// llms.txt after its own title and summary: a section per nav section, then the reference files.
+	const list = llmsTxt({ dev, site, base }).split('\n')
+	out.push(...list.slice(list.findIndex((l) => l.startsWith('## '))))
+	return `${out.join('\n').trimEnd()}\n`
+}
+
 /** llms-full.txt: every page's standalone Markdown, in nav order. */
 export function llmsFull({ dev = false } = {}) {
 	return navIds()

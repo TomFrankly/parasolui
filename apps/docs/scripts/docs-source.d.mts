@@ -48,4 +48,5 @@ export function imageUrl(src: string, base?: string): string
 export function readComponents(): ComponentGroup[]
 export function partPages(nav?: Nav): Map<string, string[]>
 export function llmsTxt(options?: { dev?: boolean; site?: string; base?: string }): string
+export function agentsIndex(options?: { dev?: boolean; site?: string; base?: string }): string
 export function llmsFull(options?: { dev?: boolean }): string

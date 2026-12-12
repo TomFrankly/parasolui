@@ -62,6 +62,11 @@ origin/main` locally).
 - **Show code in a docs page with `::file[path#region]`, not a pasted copy**, so it can't drift
   from the file; mark the region in the file with `// #region name` and `// #endregion`. A short
   command or a snippet no file holds can be a code block. Judgment.
+- **The agents' index, `index.md`, is built from `docs/nav.json` by every build**, so its list of
+  pages can't go stale. A PR that changes what an agent should read first (a new starting page, a
+  moved reference file) updates the words above the list in `agentsIndex`
+  (`apps/docs/scripts/docs-source.mjs`). Checked by: `apps/docs/src/agents-index.test.ts` for the
+  list; judgment for the words.
 - **A screenshot in a docs page is 2×**, taken with `npm run shot -w docs -- <url>
   docs/images/<page>/<name>@2x.png` (twice the viewport's pixels, named `@2x` so the page shows it
   at half and it stays sharp on a Retina screen). Judgment.

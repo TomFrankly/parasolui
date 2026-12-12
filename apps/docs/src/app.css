@@ -187,6 +187,34 @@ body {
 	border-right: 1px solid var(--border);
 	overscroll-behavior: contain;
 }
+/* The nav's top: Search docs across its width, then the agents' index (PostShiba's). */
+.docs-side-top {
+	display: flex;
+	flex-direction: column;
+	gap: var(--parasol-space-3);
+	margin-bottom: var(--parasol-space-6);
+	& .docs-search {
+		width: 100%;
+		max-width: none;
+		margin: 0;
+	}
+}
+.docs-agents {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	padding-inline: var(--parasol-space-2);
+	color: var(--muted-foreground);
+	font-size: var(--parasol-type-label);
+	text-decoration: none;
+	& code {
+		font-family: var(--parasol-font-mono);
+		font-size: var(--parasol-type-caption);
+	}
+}
+.docs-agents:hover {
+	color: var(--foreground);
+}
 .docs-nav-list {
 	font-size: var(--parasol-type-label);
 }
