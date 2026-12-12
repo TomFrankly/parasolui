@@ -15,7 +15,8 @@
 
   `image` draws the cover: a URL, or null for an empty cover box (a plain fill, no "no picture"
   icon), so cards with and without a picture line up. Leave it out for no cover. A picture that doesn't load (offline, or gone) shows Media's placeholder, the
-  image-off icon, until `image` changes. For anything else on top (a Media, a
+  image-off icon, until `image` changes. A copy from `imageSrcset` that doesn't load falls back to
+  `image` first. For anything else on top (a Media, a
   map, a video player), pass a `cover` snippet. It gets the card's own picture as a snippet, so it can
   draw that for some records and something else for others (a player for a video file):
 
@@ -98,6 +99,13 @@
 
 	// The picture that didn't load (offline, gone): Media's placeholder, the image-off icon, in its place.
 	let failed = $state<string | null>(null)
+	// A srcset whose copy didn't load: the card drops it and shows `image` alone before giving up.
+	let dropped = $state<string | null>(null)
+	const srcset = $derived(imageSrcset && dropped !== imageSrcset ? imageSrcset : undefined)
+	const miss = () => {
+		if (srcset) dropped = srcset
+		else failed = image ?? null
+	}
 	// The picture whose <img> is on the card, and whether it's decoded: the placeholder fills only in between.
 	let drawn = $state<{ src: string; decoded: boolean } | null>(null)
 	const filled = $derived(placeholder && drawn && drawn.src === image && !drawn.decoded ? placeholder : undefined)
@@ -122,7 +130,7 @@
 	const aria = $derived(rest.role ? { 'aria-selected': rest['aria-selected'] ?? selected } : {})
 </script>
 
-{#snippet picture()}{#if image && failed === image}<span class="parasol-record-card-failed" data-testid="record-card-failed"><ParasolIcon name="lucide:image-off" /></span>{:else if image}<img src={image} srcset={imageSrcset} sizes={imageSrcset ? (imageSizes ?? (loading === 'lazy' ? 'auto, 300px' : '300px')) : undefined} alt="" draggable="false" {loading} decoding="async" width={imageWidth} height={imageHeight} style={fit === 'cover' ? frameStyle(frame) : 'object-fit: contain;'} {@attach paint(image)} onerror={() => (failed = image)} />{/if}{/snippet}
+{#snippet picture()}{#if image && failed === image}<span class="parasol-record-card-failed" data-testid="record-card-failed"><ParasolIcon name="lucide:image-off" /></span>{:else if image}<img src={image} {srcset} sizes={srcset ? (imageSizes ?? (loading === 'lazy' ? 'auto, 300px' : '300px')) : undefined} alt="" draggable="false" {loading} decoding="async" width={imageWidth} height={imageHeight} style={fit === 'cover' ? frameStyle(frame) : 'object-fit: contain;'} {@attach paint(image)} onerror={miss} />{/if}{/snippet}
 
 <div {...rest} {...aria} class={['parasol-record-card', className]} data-selected={selected || undefined} data-current={current || undefined} data-dimmed={dimmed || undefined}>
 	{#if cover || image !== undefined}
