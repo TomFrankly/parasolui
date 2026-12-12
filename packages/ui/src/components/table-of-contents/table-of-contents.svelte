@@ -23,14 +23,19 @@
 		'data-testid': testid = 'table-of-contents',
 		ref: nav = $bindable(null),
 	}: {
+		/** The page's headings, in order: each an id, its text and its depth. */
 		headings: TocHeading[]
 		/** The heading being read; -1 above the first. */
 		current: number
 		/** The edge it sits on; it opens toward the other. */
 		side?: 'left' | 'right'
+		/** Called with the clicked heading's index in `headings`. */
 		onpick: (index: number) => void
+		/** The rail's accessible name. Default: 'Table of contents'. */
 		label?: string
+		/** Classes added to the rail. */
 		class?: string
+		/** Test id on the rail. Default: 'table-of-contents'. */
 		'data-testid'?: string
 		/** The rail's element (bindable), for a host that places or shows it by where its marks are. */
 		ref?: HTMLElement | null

@@ -28,6 +28,7 @@
 		wide = false,
 		...restProps
 	}: WithoutChild<SelectPrimitive.ContentProps> & {
+		/** Props for the portal the menu renders into (`to`, `disabled`). */
 		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof SelectPortal>>;
 	} & MenuWidthProps = $props();
 	keepScrollGutter();

@@ -17,11 +17,13 @@
 		class: className,
 		...rest
 	}: Omit<HTMLAttributes<HTMLElement>, 'class'> & {
+		/** Ticked when true. */
 		checked: boolean
 		/** The accessible name: what is ticked, usually the property's name. */
 		label: string
 		/** Called to flip the value; the mark is a button only when given. */
 		ontoggle?: () => void
+		/** Classes added to the mark. */
 		class?: ClassValue
 	} = $props()
 </script>

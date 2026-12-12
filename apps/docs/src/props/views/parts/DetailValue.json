@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "Detail",
 			"required": true,
-			"description": ""
+			"description": "The detail to draw: its key, kind and value (parts/details.ts)."
 		}
 	],
 	"extends": []

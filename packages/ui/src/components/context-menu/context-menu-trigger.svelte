@@ -36,11 +36,15 @@
 		class: className,
 		...restProps
 	}: Omit<HTMLAttributes<HTMLDivElement>, "children"> & {
+		/** The trigger's element. Bindable. */
 		ref?: HTMLElement | null;
 		/** What the menu is opened for: the Root's `value` while it's open. */
 		value?: unknown;
+		/** Stops right-click, long press and the keys from opening the menu here. */
 		disabled?: boolean;
+		/** Your own element in place of the div: spread `props` on it for the handlers. */
 		child?: Snippet<[{ props: TriggerProps }]>;
+		/** The area's contents, inside the div. */
 		children?: Snippet;
 	} = $props();
 

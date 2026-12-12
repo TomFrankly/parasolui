@@ -17,7 +17,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "false",
-			"description": ""
+			"description": "Draws no radio dot. The item is only the radio semantics (role, roving focus, arrow keys,\naria-checked; focus is an outline, so a chosen item's own shadow can't hide it) around your\nown children and classes: the Reader's chips, the speed pills, SpotPicker's spots, the color swatches."
 		}
 	],
 	"extends": [

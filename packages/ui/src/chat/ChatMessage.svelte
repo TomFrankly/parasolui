@@ -38,6 +38,7 @@
 		children,
 		actions,
 	}: {
+		/** The author's name, shown above the message; its initial stands in for a missing avatar. */
 		author: string
 		/** A picture's URL. Left out, the author's initial on a quiet disc. */
 		avatar?: string
@@ -57,7 +58,9 @@
 		density?: 'compact' | 'roomy'
 		/** The room between the message's edge and its avatar: the page pad (`page`, narrowing when the message is narrow) or a control's inset (`tight`). */
 		padding?: 'page' | 'tight'
+		/** Classes added to the message's row. */
 		class?: string
+		/** The message's body, in place of `text`. */
 		children?: Snippet
 		/** Buttons shown on hover / focus at the top-right. */
 		actions?: Snippet

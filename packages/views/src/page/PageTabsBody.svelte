@@ -22,14 +22,19 @@
 		end,
 		bar,
 	}: {
+		/** The tabs to show, in order: Content and each relation shown as a tab. */
 		tabs: ShownTab[]
+		/** The tab showing. */
 		value: string
+		/** Gets the id of the tab picked. */
 		onchange: (id: string) => void
 		/** The page's editor (ItemPage hands it to its body). */
 		notes: Snippet
 		/** A relation tab's view. */
 		relation: Snippet<[ShownTab]>
+		/** A number after a tab's name (a relation's related rows), or nothing. */
 		count?: (tab: ShownTab) => number | null | undefined
+		/** Drawn after the tabs (the app's own buttons). */
 		end?: Snippet
 		/** Drawn in place of the tabs (LayoutTabsBar, while the layout is being customized). */
 		bar?: Snippet

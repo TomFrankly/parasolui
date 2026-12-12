@@ -18,7 +18,9 @@
 		open?: boolean;
 		/** What the menu was opened for: the `value` of the Trigger or Grip that opened it. */
 		value?: unknown;
+		/** Called when the menu opens or closes, with its new state and what it was opened for. */
 		onOpenChange?: (open: boolean, value: unknown) => void;
+		/** The menu's Triggers, Grips and Content. */
 		children?: Snippet;
 	} = $props();
 

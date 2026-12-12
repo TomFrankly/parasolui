@@ -29,7 +29,7 @@
 			"type": "ButtonVariant",
 			"required": false,
 			"default": "\"ghost\"",
-			"description": ""
+			"description": "The style of the previous and next month buttons, as Button's `variant`. Default: 'ghost'."
 		},
 		{
 			"name": "captionLayout",
@@ -37,28 +37,28 @@
 			"type": "\"dropdown\" | \"dropdown-months\" | \"dropdown-years\" | \"label\"",
 			"required": false,
 			"default": "\"label\"",
-			"description": ""
+			"description": "The month and year over each month as text (`label`), or as dropdowns: both, months only or years only. Default: 'label'."
 		},
 		{
 			"name": "months",
 			"kind": "prop",
 			"type": "CalendarPrimitive.MonthSelectProps[\"months\"]",
 			"required": false,
-			"description": ""
+			"description": "The months the month dropdown lists."
 		},
 		{
 			"name": "years",
 			"kind": "prop",
 			"type": "CalendarPrimitive.YearSelectProps[\"years\"]",
 			"required": false,
-			"description": ""
+			"description": "The years the year dropdown lists."
 		},
 		{
 			"name": "day",
 			"kind": "snippet",
 			"type": "Snippet<[{ day: DateValue; outsideMonth: boolean }]>",
 			"required": false,
-			"description": ""
+			"description": "Renders each day's cell contents in place of the default day button; gets the `day` and whether it's `outsideMonth`."
 		}
 	],
 	"extends": [

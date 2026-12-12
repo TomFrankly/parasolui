@@ -34,6 +34,7 @@
 		children,
 		...restProps
 	}: DropdownMenuPrimitive.ContentProps & {
+		/** Props passed to the portal the menu renders into. */
 		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof DropdownMenuPortal>>;
 		/**
 		 * Type to filter: with more than FILTER_FROM rows, typing opens a search line at the

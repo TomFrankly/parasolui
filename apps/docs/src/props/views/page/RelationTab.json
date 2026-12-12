@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "PageTab",
 			"required": true,
-			"description": ""
+			"description": "The page layout's tab: its id, its relation property, name and icon."
 		},
 		{
 			"name": "field",
@@ -54,21 +54,21 @@
 			"kind": "prop",
 			"type": "ToasterStore",
 			"required": false,
-			"description": ""
+			"description": "The app's toaster, where a delete says what went with Undo. Without one, the view shows its own toasts."
 		},
 		{
 			"name": "fieldMenu",
 			"kind": "prop",
 			"type": "(field: Field) => FieldMenuItem[]",
 			"required": false,
-			"description": ""
+			"description": "The app's own items in a property's header menu, under Parasol UI's: what to list for the field it gets."
 		},
 		{
 			"name": "formulaEditor",
 			"kind": "snippet",
 			"type": "Snippet<[FormulaEditorFor]>",
 			"required": false,
-			"description": ""
+			"description": "Draws the formula editor when a property's Edit formula… is chosen, as ViewHost's `formulaEditor`."
 		},
 		{
 			"name": "lead",

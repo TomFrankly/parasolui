@@ -48,8 +48,11 @@
 		total,
 		label,
 	}: {
+		/** The rows: each a `key`, a `label` and a `value`. */
 		items: MeterItem[]
+		/** Every bar's full value. Default: 100. */
 		max?: number
+		/** The bars' color. Default: 'blue'. */
 		hue?: Hue
 		/** A hue per value; wins over `hue`. */
 		hueOf?: (value: number) => Hue

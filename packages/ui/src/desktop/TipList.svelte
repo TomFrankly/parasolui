@@ -14,7 +14,10 @@
 	import type { Tips } from '../tips.svelte'
 	import SettingRow from './SettingRow.svelte'
 
-	let { tips }: { tips: Tips } = $props()
+	let { tips }: {
+		/** The app's one-time tips, each listed as a row. */
+		tips: Tips
+	} = $props()
 
 	function state(id: string): string {
 		const n = tips.count(id)

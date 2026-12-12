@@ -12,14 +12,14 @@
 			"kind": "prop",
 			"type": "T[]",
 			"required": true,
-			"description": ""
+			"description": "The rows' items, in order."
 		},
 		{
 			"name": "key",
 			"kind": "prop",
 			"type": "(item: T) => string",
 			"required": true,
-			"description": ""
+			"description": "An item's unique id, used for `selected`."
 		},
 		{
 			"name": "row",
@@ -35,7 +35,7 @@
 			"required": false,
 			"default": "null",
 			"bindable": true,
-			"description": ""
+			"description": "The selected row's key, or null. Bindable."
 		},
 		{
 			"name": "rowHeight",
@@ -66,7 +66,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "false",
-			"description": ""
+			"description": "Shows skeleton rows in place of the items."
 		},
 		{
 			"name": "loadingRows",
@@ -74,7 +74,7 @@
 			"type": "number",
 			"required": false,
 			"default": "12",
-			"description": ""
+			"description": "How many skeleton rows show while loading. Default: 12."
 		},
 		{
 			"name": "skeleton",

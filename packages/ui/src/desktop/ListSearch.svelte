@@ -34,11 +34,13 @@
 		list,
 		shortcut = '/',
 	}: {
+		/** The search text. Bindable; Esc clears it. */
 		value?: string
 		/** The input element (to focus it on entry, rule 32). */
 		input?: HTMLInputElement | null
 		/** What the field searches: "Search by name or number". Never a bare "Search". */
 		placeholder: string
+		/** The field's accessible name. Default: the placeholder. */
 		label?: string
 		/** The ListPane's `listId`. */
 		listId: string

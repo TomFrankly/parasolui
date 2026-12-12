@@ -14,6 +14,15 @@ const files = readdirSync(dir, { withFileTypes: true })
 			.map((f) => `${d.name}:${f.slice(0, -'.svelte'.length)}`),
 	)
 
+/**
+ * The width an example gets in the docs (`::example[part:x]`): the content box of
+ * `.docs-example-live` in apps/docs/src/app.css, measured in the running docs. `column` is the
+ * widest it gets (`.docs-main` at --container-3xl, 768px, less its padding and the example's border
+ * and padding); `phone` is the same box on a 375px-wide phone. `#/solo/<id>?width=<px>` holds an
+ * example to a width.
+ */
+export const DOCS_WIDTH = { column: 670, phone: 271 } as const
+
 /** Every example file's entry, then every theme's preview. */
 export const exampleIds = [...files, ...themes.map((t) => `theme:${t}`)]
 
@@ -115,4 +124,59 @@ export async function remount(page: Page, id: string) {
 	await expect(page.getByTestId('solo')).toHaveAttribute('data-entry', id)
 	await expect(page.getByTestId('solo-missing')).toHaveCount(0)
 	await markPopups(page)
+}
+
+/**
+ * What in the example doesn't fit its frame (the solo page's box, held to a width) sideways: the
+ * frame scrolling sideways, a box past its left or right edge that no box inside the frame clips
+ * (in the docs the example's box clips, so a reader can't see it), or a control cut off by a box
+ * inside it that clips without scrolling sideways, as a pane too narrow for its header does.
+ */
+export function overflowing(page: Page) {
+	return page.getByTestId('solo').evaluate((frame) => {
+		const found: string[] = []
+		const f = frame.getBoundingClientRect()
+		const [left, right] = [f.left + frame.clientLeft, f.left + frame.clientLeft + frame.clientWidth]
+		if (frame.scrollWidth > frame.clientWidth + 1) found.push(`the example is ${frame.scrollWidth - frame.clientWidth}px wider than its ${frame.clientWidth}px frame`)
+		const name = (el: Element) => {
+			const slot = el.getAttribute('data-slot') ?? el.getAttribute('role') ?? el.tagName.toLowerCase()
+			const label = el.getAttribute('aria-label') ?? el.textContent?.trim().replace(/\s+/g, ' ').slice(0, 30) ?? ''
+			return `${slot}${typeof el.className === 'string' && el.className ? `.${el.className.split(' ')[0]}` : ''} "${label}"`
+		}
+		const CONTROL = 'button, a[href], input:not([type="hidden"]), select, textarea, [role="button"], [role="tab"], [role="switch"], [role="checkbox"], [role="combobox"], [role="menuitem"]'
+		// A box that clips sideways: [left, right, fine], fine when a reader can scroll to what it hides
+		// or it ends its text with an ellipsis, a line cut short on purpose.
+		type Clip = [number, number, boolean]
+		const walk = (el: Element, clips: Clip[]) => {
+			for (const child of el.children) {
+				const s = getComputedStyle(child)
+				if (s.position === 'fixed' || s.display === 'none' || s.visibility === 'hidden') continue
+				const r = child.getBoundingClientRect()
+				const drawn = r.width > 1 && r.height > 1
+				if (drawn && !clips.length && (r.left < left - 1 || r.right > right + 1)) {
+					found.push(`${name(child)} reaches ${Math.round(r.left - left)}…${Math.round(r.right - left)}px in a ${Math.round(right - left)}px frame`)
+					continue
+				}
+				if (drawn && child.matches(CONTROL) && s.position !== 'absolute') {
+					// The innermost box that hides some of it decides: a reader can scroll that one to it. A
+					// link that wraps is a box per line.
+					const cut = [...child.getClientRects()].map((b) => clips.findLast(([l, rr]) => b.left < l - 1 || b.right > rr + 1)).find(Boolean)
+					if (cut && !cut[2]) {
+						found.push(`${name(child)} is cut off: ${Math.round(r.left - left)}…${Math.round(r.right - left)}px in a box clipped at ${Math.round(cut[0] - left)}…${Math.round(cut[1] - left)}px`)
+						continue
+					}
+				}
+				const x = s.overflowX
+				if (x === 'visible') walk(child, clips)
+				else {
+					const c = child.getBoundingClientRect()
+					const cl = c.left + child.clientLeft
+					const scrolls = (x === 'auto' || x === 'scroll') && child.scrollWidth > child.clientWidth
+					walk(child, [...clips, [cl, cl + child.clientWidth, scrolls || s.textOverflow === 'ellipsis']])
+				}
+			}
+		}
+		walk(frame, [])
+		return found
+	})
 }

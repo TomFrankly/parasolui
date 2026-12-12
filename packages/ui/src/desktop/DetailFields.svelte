@@ -77,8 +77,11 @@
 		label,
 		copyButtons = true,
 	}: {
+		/** The label / value pairs, in order. */
 		fields: T[]
+		/** Draws a field's value (a badge, a link) in place of its text. */
 		value?: Snippet<[T]>
+		/** A heading above the list ("Address"). */
 		title?: string
 		/** The key of the field being edited: its value is replaced by the `editor` snippet. */
 		editing?: string | null

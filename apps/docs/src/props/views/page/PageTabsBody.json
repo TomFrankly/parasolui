@@ -12,21 +12,21 @@
 			"kind": "prop",
 			"type": "ShownTab[]",
 			"required": true,
-			"description": ""
+			"description": "The tabs to show, in order: Content and each relation shown as a tab."
 		},
 		{
 			"name": "value",
 			"kind": "prop",
 			"type": "string",
 			"required": true,
-			"description": ""
+			"description": "The tab showing."
 		},
 		{
 			"name": "onchange",
 			"kind": "event",
 			"type": "(id: string) => void",
 			"required": true,
-			"description": ""
+			"description": "Gets the id of the tab picked."
 		},
 		{
 			"name": "notes",
@@ -47,14 +47,14 @@
 			"kind": "prop",
 			"type": "(tab: ShownTab) => number | null | undefined",
 			"required": false,
-			"description": ""
+			"description": "A number after a tab's name (a relation's related rows), or nothing."
 		},
 		{
 			"name": "end",
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": false,
-			"description": ""
+			"description": "Drawn after the tabs (the app's own buttons)."
 		},
 		{
 			"name": "bar",

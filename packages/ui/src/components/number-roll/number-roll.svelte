@@ -24,9 +24,11 @@
 		format = (n: number) => n.toLocaleString(),
 		class: className,
 	}: {
+		/** The number shown; when it changes, its digits roll to the new one. */
 		value: number
 		/** The number as text (default `toLocaleString()`). Its digits roll; anything else (`,`, `%`) is drawn as is. */
 		format?: (n: number) => string
+		/** Classes added to the number. */
 		class?: string
 	} = $props()
 

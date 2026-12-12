@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "PaneTab<Id>[]",
 			"required": true,
-			"description": ""
+			"description": "The tabs, in order."
 		},
 		{
 			"name": "value",
@@ -20,7 +20,7 @@
 			"type": "Id",
 			"required": true,
 			"bindable": true,
-			"description": ""
+			"description": "The open tab's id. Bindable."
 		},
 		{
 			"name": "label",
@@ -35,7 +35,7 @@
 			"type": "'fill' | 'underline'",
 			"required": false,
 			"default": "'fill'",
-			"description": ""
+			"description": "'fill' is the switchers' sliding fill; 'underline' is a dock's tabs, the open one with a 2px line on the bar's bottom edge. Default: 'fill'."
 		},
 		{
 			"name": "icons",
@@ -43,7 +43,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "false",
-			"description": ""
+			"description": "Shows each tab's icon before its name."
 		},
 		{
 			"name": "overflow",
@@ -51,7 +51,7 @@
 			"type": "'menu' | 'scroll'",
 			"required": false,
 			"default": "'menu'",
-			"description": ""
+			"description": "When the tabs don't fit: 'menu' folds the rest into \"N more\" at the end; 'scroll' scrolls the row sideways. Default: 'menu'."
 		},
 		{
 			"name": "onchange",
@@ -80,14 +80,14 @@
 			"type": "string",
 			"required": false,
 			"default": "''",
-			"description": ""
+			"description": "Classes added to the row."
 		},
 		{
 			"name": "testid",
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "Test id on the row."
 		}
 	],
 	"extends": []

@@ -1,6 +1,6 @@
 <!--
   One entry's example alone, at `#/solo/<entry id>` (`?theme=<id>` pins a theme without
-  remembering it). Only the kit's shell is around it, so what a test finds on the page (axe,
+  remembering it; `?width=<px>` holds the example to that width, as the docs column does). Only the kit's shell is around it, so what a test finds on the page (axe,
   console errors, listeners left behind) belongs to the example, not to the catalog.
 -->
 <script lang="ts">
@@ -19,7 +19,8 @@
 		const m = /^#\/solo\/([^?]+)(?:\?(.*))?$/.exec(location.hash)
 		const params = new URLSearchParams(m?.[2] ?? '')
 		const t = params.get('theme')
-		return { id: m ? decodeURIComponent(m[1]) : '', theme: t && (themes as readonly string[]).includes(t) ? (t as Theme) : null }
+		const width = Number(params.get('width')) || null
+		return { id: m ? decodeURIComponent(m[1]) : '', theme: t && (themes as readonly string[]).includes(t) ? (t as Theme) : null, width }
 	}
 
 	let address = $state(read())
@@ -46,7 +47,12 @@
 
 <DesktopShell fill="window">
 	<!-- data-entry names the entry once it's drawn, not while its example loads, so a test that waits for it finds the example, not an empty page. -->
-	<main class="solo" data-testid="solo" data-entry={has && !Example ? undefined : address.id}>
+	<main
+		class="solo"
+		data-testid="solo"
+		data-entry={has && !Example ? undefined : address.id}
+		style:max-width={address.width ? `calc(${address.width}px + 2 * var(--parasol-space-6))` : undefined}
+	>
 		{#if has}
 			{#if Example}
 				{#key address.id}
@@ -73,6 +79,7 @@
 <style>
 	.solo {
 		flex: 1;
+		box-sizing: border-box;
 		min-height: 0;
 		overflow: auto;
 		padding: var(--parasol-space-6);

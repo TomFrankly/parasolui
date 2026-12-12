@@ -14,7 +14,7 @@
 			"required": false,
 			"default": "''",
 			"bindable": true,
-			"description": ""
+			"description": "The message being written. Bindable; cleared after each send."
 		},
 		{
 			"name": "placeholder",
@@ -22,7 +22,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'Message…'",
-			"description": ""
+			"description": "Shown in the empty field. Default: 'Message…'."
 		},
 		{
 			"name": "label",
@@ -46,7 +46,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "false",
-			"description": ""
+			"description": "Turns off the field, Send and adding files."
 		},
 		{
 			"name": "maxLines",
@@ -54,7 +54,7 @@
 			"type": "number",
 			"required": false,
 			"default": "5",
-			"description": ""
+			"description": "How many lines the field grows to before it scrolls. Default: 5."
 		},
 		{
 			"name": "sendLabel",
@@ -62,7 +62,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'Send'",
-			"description": ""
+			"description": "The Send button's accessible name and tooltip. Default: 'Send'."
 		},
 		{
 			"name": "stopLabel",
@@ -70,7 +70,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'Stop'",
-			"description": ""
+			"description": "The Stop button's accessible name and tooltip, while `running`. Default: 'Stop'."
 		},
 		{
 			"name": "onsubmit",
@@ -84,7 +84,7 @@
 			"kind": "event",
 			"type": "() => void",
 			"required": false,
-			"description": ""
+			"description": "Called by Stop while an answer is being written."
 		},
 		{
 			"name": "class",
@@ -92,21 +92,21 @@
 			"type": "string",
 			"required": false,
 			"default": "''",
-			"description": ""
+			"description": "Classes added to the composer's root element."
 		},
 		{
 			"name": "attachments",
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": false,
-			"description": ""
+			"description": "The files waiting to be sent (ChatAttachment tiles or chips), drawn above the text."
 		},
 		{
 			"name": "tools",
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": false,
-			"description": ""
+			"description": "The one line under the field (a model menu, a context meter, New chat). It never wraps."
 		},
 		{
 			"name": "onfiles",
@@ -160,7 +160,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'Expand'",
-			"description": ""
+			"description": "The Expand button's accessible name and tooltip. Default: 'Expand'."
 		},
 		{
 			"name": "collapseLabel",
@@ -168,7 +168,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'Collapse'",
-			"description": ""
+			"description": "The Collapse button's accessible name and tooltip. Default: 'Collapse'."
 		},
 		{
 			"name": "resizeLabel",

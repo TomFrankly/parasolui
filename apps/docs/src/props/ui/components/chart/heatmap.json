@@ -12,21 +12,21 @@
 			"kind": "prop",
 			"type": "string[]",
 			"required": true,
-			"description": ""
+			"description": "The row labels, down the left (weekdays)."
 		},
 		{
 			"name": "columns",
 			"kind": "prop",
 			"type": "string[]",
 			"required": true,
-			"description": ""
+			"description": "The column labels, along the bottom (hours, weeks)."
 		},
 		{
 			"name": "values",
 			"kind": "prop",
 			"type": "number[][]",
 			"required": true,
-			"description": ""
+			"description": "The cells' values: `values[r][c]` is row r, column c."
 		},
 		{
 			"name": "format",
@@ -34,7 +34,7 @@
 			"type": "ChartFormat",
 			"required": false,
 			"default": "'number'",
-			"description": ""
+			"description": "How values read: 'number', 'compact' (1.2K), 'currency', 'percent', 'duration' (seconds as 3m 12s) or your own function. Default: 'number'."
 		},
 		{
 			"name": "color",
@@ -64,7 +64,7 @@
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "What the chart shows, for screen readers (default: a summary of its values)."
 		}
 	],
 	"extends": []

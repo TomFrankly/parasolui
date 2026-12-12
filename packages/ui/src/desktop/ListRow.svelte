@@ -57,6 +57,7 @@
 		slug?: boolean
 		/** Quiet text at the end of the title line: a number, a date. */
 		meta?: string
+		/** Before the text: a thumbnail, an avatar or an icon. */
 		leading?: Snippet
 		/** The second line: tags, a sender, a status. */
 		sub?: Snippet

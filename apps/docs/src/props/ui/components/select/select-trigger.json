@@ -17,7 +17,7 @@
 			"type": "\"sm\" | \"default\"",
 			"required": false,
 			"default": "\"default\"",
-			"description": ""
+			"description": "The trigger's height: 'default', or 'sm' for a shorter one. Default: 'default'."
 		},
 		{
 			"name": "look",

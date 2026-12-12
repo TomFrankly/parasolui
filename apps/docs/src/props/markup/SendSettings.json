@@ -13,7 +13,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "false",
-			"description": ""
+			"description": "Keeps the project menu inside this panel (Markup's own UI is mounted apart from the app's portals)."
 		}
 	],
 	"extends": []

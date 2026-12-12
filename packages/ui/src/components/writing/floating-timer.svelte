@@ -27,6 +27,7 @@
 		class: className = '',
 		'data-testid': testid = 'floating-timer',
 	}: {
+		/** The writing timer (createWritingTimer) it shows and controls. */
 		timer: WritingTimer
 		/** Show it (Focus mode is on): writingModes.focus unless given. */
 		shown?: boolean
@@ -38,7 +39,9 @@
 		offset?: number
 		/** The pointer came onto it. */
 		onreveal?: () => void
+		/** Classes added to the timer's box. */
 		class?: string
+		/** Test id on the timer's box; its buttons get it with a suffix. Default: 'floating-timer'. */
 		'data-testid'?: string
 	} = $props()
 

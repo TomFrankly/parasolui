@@ -17,14 +17,14 @@
 			"type": "undefined",
 			"required": false,
 			"bindable": true,
-			"description": ""
+			"description": "The chosen files, when `type` is \"file\". Bindable."
 		},
 		{
 			"name": "type",
 			"kind": "prop",
 			"type": "InputType",
 			"required": false,
-			"description": ""
+			"description": "The input's type, as on `<input>` (\"text\", \"email\", \"file\"…). Default: text."
 		},
 		{
 			"name": "ref",
@@ -33,7 +33,7 @@
 			"required": false,
 			"default": "null",
 			"bindable": true,
-			"description": ""
+			"description": "The rendered element, for `bind:ref`. Bindable."
 		},
 		{
 			"name": "look",

@@ -13,7 +13,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'100%'",
-			"description": ""
+			"description": "The placeholder's width, a CSS length. Default: '100%'."
 		},
 		{
 			"name": "height",
@@ -21,7 +21,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'0.75rem'",
-			"description": ""
+			"description": "One bar's height, a CSS length. Default: '0.75rem'."
 		},
 		{
 			"name": "lines",
@@ -29,7 +29,7 @@
 			"type": "number",
 			"required": false,
 			"default": "1",
-			"description": ""
+			"description": "How many bars, as lines of text; the last one is shorter. Default: 1."
 		},
 		{
 			"name": "radius",
@@ -37,7 +37,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'0.25rem'",
-			"description": ""
+			"description": "Each bar's corner radius, a CSS length. Default: '0.25rem'."
 		},
 		{
 			"name": "class",
@@ -45,7 +45,7 @@
 			"type": "string",
 			"required": false,
 			"default": "''",
-			"description": ""
+			"description": "Classes added to the placeholder's root element."
 		}
 	],
 	"extends": []

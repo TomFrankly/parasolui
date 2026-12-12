@@ -12,7 +12,7 @@
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": false,
-			"description": ""
+			"description": "The window's content beside the sidebar: a MasterDetail, a page."
 		},
 		{
 			"name": "sidebar",

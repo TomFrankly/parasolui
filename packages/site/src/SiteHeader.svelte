@@ -23,6 +23,7 @@
 		home: string
 		/** The app icon's address (the site's favicon.svg). */
 		logo: string
+		/** The site's name, beside its logo. Default: 'Parasol UI'. */
 		name?: string
 		/** The site's places, in order. The one you're on has `current`. */
 		links: SiteLink[]
@@ -42,6 +43,7 @@
 		menuId?: string
 		/** Once the phone menu has closed and its history entry is gone: write again any change the page made to its address meanwhile (SiteMenu's `onleave`). */
 		onmenuleave?: () => void
+		/** Classes added to the header. */
 		class?: string
 	}
 

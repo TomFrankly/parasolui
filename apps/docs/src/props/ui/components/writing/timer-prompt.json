@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "WritingTimer",
 			"required": true,
-			"description": ""
+			"description": "The writing timer: the prompt opens while `timer.interrupted` is set."
 		}
 	],
 	"extends": []

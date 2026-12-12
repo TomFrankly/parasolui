@@ -63,6 +63,7 @@
 	}: HTMLAttributes<HTMLDivElement> & {
 		/** A Sidebar, at the window's start edge. */
 		sidebar?: Snippet
+		/** The window's content beside the sidebar: a MasterDetail, a page. */
 		children?: Snippet
 		/** What sits over the window: a Toaster. */
 		overlay?: Snippet

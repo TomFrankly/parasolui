@@ -12,21 +12,21 @@
 			"kind": "prop",
 			"type": "string",
 			"required": true,
-			"description": ""
+			"description": "The tile's name, under the picture."
 		},
 		{
 			"name": "caption",
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "A quiet line under the name (\"Level 16\")."
 		},
 		{
 			"name": "media",
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": true,
-			"description": ""
+			"description": "The picture at the top of the tile (a Media)."
 		},
 		{
 			"name": "selected",
@@ -42,14 +42,14 @@
 			"type": "boolean",
 			"required": false,
 			"default": "false",
-			"description": ""
+			"description": "Grays the tile out and it can't be picked."
 		},
 		{
 			"name": "onclick",
 			"kind": "event",
 			"type": "() => void",
 			"required": false,
-			"description": ""
+			"description": "Called when the tile is picked."
 		}
 	],
 	"extends": []

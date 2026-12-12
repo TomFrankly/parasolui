@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "string",
 			"required": true,
-			"description": ""
+			"description": "The code to show, as plain text."
 		},
 		{
 			"name": "language",
@@ -70,7 +70,7 @@
 			"type": "string",
 			"required": false,
 			"default": "''",
-			"description": ""
+			"description": "Classes added to the block."
 		}
 	],
 	"extends": []

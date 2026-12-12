@@ -12,14 +12,14 @@
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "The heading beside the warning icon."
 		},
 		{
 			"name": "description",
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "A line under the heading."
 		}
 	],
 	"extends": []

@@ -12,21 +12,21 @@
 			"kind": "prop",
 			"type": "TableColumn<T>[]",
 			"required": true,
-			"description": ""
+			"description": "The columns, in order: each one's key, header and sorting."
 		},
 		{
 			"name": "rows",
 			"kind": "prop",
 			"type": "T[]",
 			"required": true,
-			"description": ""
+			"description": "Every row, held in memory; sorting works on a copy."
 		},
 		{
 			"name": "key",
 			"kind": "prop",
 			"type": "(row: T) => string",
 			"required": true,
-			"description": ""
+			"description": "A row's unique id, used for `selected` and to keep rows apart."
 		},
 		{
 			"name": "cell",
@@ -42,7 +42,7 @@
 			"required": false,
 			"default": "null",
 			"bindable": true,
-			"description": ""
+			"description": "The selected row's key, or null. Bindable."
 		},
 		{
 			"name": "sort",
@@ -51,7 +51,7 @@
 			"required": false,
 			"default": "null",
 			"bindable": true,
-			"description": ""
+			"description": "The column and direction rows are sorted by, or null for the order given. Bindable."
 		},
 		{
 			"name": "loading",
@@ -59,7 +59,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "false",
-			"description": ""
+			"description": "Shows skeleton rows in place of the rows."
 		},
 		{
 			"name": "loadingRows",
@@ -82,7 +82,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'Table'",
-			"description": ""
+			"description": "The grid's accessible name. Default: 'Table'."
 		},
 		{
 			"name": "onopen",

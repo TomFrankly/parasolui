@@ -42,14 +42,14 @@
 			"type": "string",
 			"required": false,
 			"default": "''",
-			"description": ""
+			"description": "Classes added to the icon."
 		},
 		{
 			"name": "data-testid",
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "A test ID on the icon."
 		}
 	],
 	"extends": []

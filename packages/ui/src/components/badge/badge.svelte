@@ -13,6 +13,7 @@
 		onclick,
 		...restProps
 	}: WithElementRef<HTMLAnchorAttributes> & {
+		/** The badge's style: default, secondary, destructive, outline, ghost or link. Default: 'default'. */
 		variant?: BadgeVariant;
 	} = $props();
 </script>

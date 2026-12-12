@@ -17,7 +17,7 @@
 			"type": "ToggleVariant",
 			"required": false,
 			"default": "\"default\"",
-			"description": ""
+			"description": "'default' has no edge; 'outline' has a border. Default: 'default'."
 		},
 		{
 			"name": "size",
@@ -25,7 +25,7 @@
 			"type": "ToggleSize",
 			"required": false,
 			"default": "\"default\"",
-			"description": ""
+			"description": "The toggle's height: 'sm', 'default' or 'lg'. Default: 'default'."
 		}
 	],
 	"extends": [

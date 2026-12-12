@@ -26,14 +26,14 @@
 			"kind": "prop",
 			"type": "string",
 			"required": true,
-			"description": ""
+			"description": "The row's text; its tooltip in a rail."
 		},
 		{
 			"name": "count",
 			"kind": "prop",
 			"type": "number | string",
 			"required": false,
-			"description": ""
+			"description": "Quiet text at the row's end (an unread count); a number rolls as it changes."
 		},
 		{
 			"name": "trailing",
@@ -62,21 +62,21 @@
 			"type": "boolean",
 			"required": false,
 			"default": "false",
-			"description": ""
+			"description": "Marks the row as the current page: a tint fill and aria-current=\"page\"."
 		},
 		{
 			"name": "href",
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "Makes the row a link to this URL; without it, a button."
 		},
 		{
 			"name": "onclick",
 			"kind": "event",
 			"type": "(event: MouseEvent) => void",
 			"required": false,
-			"description": ""
+			"description": "Called when the row is clicked."
 		},
 		{
 			"name": "children",

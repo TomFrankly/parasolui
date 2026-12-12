@@ -13,7 +13,7 @@
 			"type": "string",
 			"required": false,
 			"default": "''",
-			"description": ""
+			"description": "Classes added to the button."
 		},
 		{
 			"name": "status",
@@ -62,7 +62,7 @@
 			"kind": "prop",
 			"type": "IconName",
 			"required": true,
-			"description": ""
+			"description": "The icon, shown at every step; alone once the bar is down to icons."
 		},
 		{
 			"name": "label",
@@ -84,7 +84,7 @@
 			"type": "ButtonVariant",
 			"required": false,
 			"default": "'ghost'",
-			"description": ""
+			"description": "The Button variant. Default: 'ghost'."
 		},
 		{
 			"name": "primary",
@@ -115,7 +115,7 @@
 			"required": false,
 			"default": "null",
 			"bindable": true,
-			"description": ""
+			"description": "The button element. Bindable."
 		}
 	],
 	"extends": [

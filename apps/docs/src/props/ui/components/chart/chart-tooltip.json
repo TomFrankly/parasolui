@@ -12,14 +12,14 @@
 			"kind": "prop",
 			"type": "number",
 			"required": true,
-			"description": ""
+			"description": "The mark's x position inside the plot (px); the tooltip sits to its right, or its left near the right edge."
 		},
 		{
 			"name": "y",
 			"kind": "prop",
 			"type": "number",
 			"required": true,
-			"description": ""
+			"description": "The mark's y position inside the plot (px); the tooltip sits above it."
 		},
 		{
 			"name": "width",
@@ -33,7 +33,7 @@
 			"kind": "prop",
 			"type": "string",
 			"required": true,
-			"description": ""
+			"description": "The tooltip's first line: the label of the mark pointed at."
 		},
 		{
 			"name": "rows",
@@ -41,7 +41,7 @@
 			"type": "ChartTooltipRow[]",
 			"required": false,
 			"default": "[]",
-			"description": ""
+			"description": "A row per series: its `name`, `value` (already formatted) and color key."
 		}
 	],
 	"extends": []

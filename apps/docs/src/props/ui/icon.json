@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "IconName | (string & {})",
 			"required": true,
-			"description": ""
+			"description": "The icon's Iconify name, `prefix:name` (\"lucide:folder\")."
 		},
 		{
 			"name": "class",
@@ -20,7 +20,7 @@
 			"type": "string",
 			"required": false,
 			"default": "''",
-			"description": ""
+			"description": "Classes added to the <svg>."
 		},
 		{
 			"name": "label",
@@ -34,28 +34,28 @@
 			"kind": "prop",
 			"type": "string | number",
 			"required": false,
-			"description": ""
+			"description": "The icon's width (px, or a CSS length as a string); the height follows its shape unless set. Default: the icon's own."
 		},
 		{
 			"name": "height",
 			"kind": "prop",
 			"type": "string | number",
 			"required": false,
-			"description": ""
+			"description": "The icon's height (px, or a CSS length as a string); the width follows its shape unless set. Default: the icon's own."
 		},
 		{
 			"name": "color",
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "The icon's color, added to its style."
 		},
 		{
 			"name": "style",
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "Inline styles for the <svg>."
 		}
 	],
 	"extends": [],

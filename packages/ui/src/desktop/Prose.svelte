@@ -8,7 +8,12 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte'
 
-	let { tone = 'default', children }: { tone?: 'default' | 'muted'; children: Snippet } = $props()
+	let { tone = 'default', children }: {
+		/** The text role: `default` for the main text, `muted` for supporting text. Default: 'default'. */
+		tone?: 'default' | 'muted'
+		/** The paragraph's text. */
+		children: Snippet
+	} = $props()
 </script>
 
 <p class="parasol-prose" data-tone={tone}>{@render children()}</p>
