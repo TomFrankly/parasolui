@@ -10,6 +10,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, extname, join, normalize, relative, resolve } from 'node:path'
 import { exampleFiles } from '../../catalog/scripts/examples.mjs'
+import { DESIGN_PAGES, designBody } from './design-pages.mjs'
 
 // From the file's own folder: under a test's jsdom, import.meta.url isn't a file: address.
 export const REPO = resolve(import.meta.dirname, '../../..') + '/'
@@ -17,8 +18,12 @@ export const DOCS = join(REPO, 'docs')
 export const REPO_URL = process.env.DOCS_REPO_URL ?? 'https://github.com/TomFrankly/parasolui'
 /** Where the docs are served, with its trailing slash (`DOCS_BASE=/ npm run build -w docs` for a root). */
 export const BASE = process.env.DOCS_BASE ?? '/docs/'
-/** The catalog's address, for "Catalog" links (`<url>#/part/button`): served beside the docs, at the site's /catalog/. */
-export const CATALOG_URL = process.env.DOCS_CATALOG_URL ?? '/catalog/'
+/**
+ * The catalog's address, for "Catalog" links (`<url>#/part/button`), or null for none. The docs'
+ * Components and Design pages took over the catalog's reference, so the docs link to it only when
+ * DOCS_CATALOG_URL says where one is.
+ */
+export const CATALOG_URL = process.env.DOCS_CATALOG_URL || null
 /** The site's home page (the landing page), which the docs sit under. */
 export const HOME_URL = process.env.DOCS_HOME_URL ?? '/'
 /** The demo app (the bench), the header's Demo link: served beside the docs, at the site's /demo/. */
@@ -30,9 +35,14 @@ export const SITE_URL = process.env.DOCS_SITE_URL ?? 'https://parasolui.thomasjf
 export const FIELDS = ['title', 'summary', 'parts', 'code', 'status']
 export const STATUSES = ['ready', 'draft', 'stub']
 
-/** Pages that come from another file, by id: written here, never by hand. The component pages (`generatedOf`) are too. */
+/**
+ * Pages that come from another file, by id: written here, never by hand. The component pages
+ * (`generatedOf`) are too. The Design section's (rules, tokens, themes, flourishes, checks) are in
+ * design-pages.mjs.
+ */
 export const GENERATED = {
 	'components/all': { title: 'All components', summary: 'Every part the kit exports, what it is for, and where to read more.', from: 'packages/ui/COMPONENTS.md' },
+	...DESIGN_PAGES,
 }
 
 /** A generated page's title, summary and source by id (All components, or a component's page), or null for a page written by hand. */
@@ -168,6 +178,15 @@ export function exampleFile(label) {
 	return examples.get(label) ?? null
 }
 
+/**
+ * Why a catalog example can't show in a docs page, or null when it can. One that reads the
+ * catalog's own check results (`checks.svelte.ts`, from its dev server's `virtual:code-checks`)
+ * draws only in the catalog.
+ */
+export function exampleBlocker(file) {
+	return /from ['"]\.\.\/\.\.\/checks\.svelte['"]/.test(readFileSync(join(REPO, file), 'utf8')) ? 'it reads the catalog’s check results, which only the catalog’s dev server has' : null
+}
+
 /** The code and examples a body's directives show, by label, for the docs app. */
 export function resolveDirectives(body) {
 	const files = {}
@@ -181,6 +200,8 @@ export function resolveDirectives(body) {
 			else if (d.name === 'example') {
 				const file = exampleFile(d.label)
 				if (!file) throw new Error(`::example names ${d.label}, which has no catalog example`)
+				const blocker = exampleBlocker(file)
+				if (blocker) throw new Error(`::example[${d.label}] can't show in the docs: ${blocker}`)
 				exampleCode[d.label] = { file, code: readFileSync(join(REPO, file), 'utf8').trimEnd() }
 			} else throw new Error(`::${d.name} isn't a docs directive (::file, ::example, ::props)`)
 		} catch (e) {
@@ -238,11 +259,16 @@ export function resolveLink(href, fromFile, nav = readNav(), base = BASE) {
 	const [path, hash] = href.split('#')
 	const target = normalize(join(dirname(fromFile), decodeURIComponent(path))).replace(/\\/g, '/')
 	const anchor = hash ? `#${hash}` : ''
-	// A link to the file a generated page is built from (COMPONENTS.md) goes to that page, and stays a working link on GitHub.
-	const page = /^docs\/(.+)\.md$/.exec(target)?.[1] ?? (target === COMPONENTS_FILE ? 'components/all' : null) ?? null
-	if (page && navIds(nav).some((p) => p.id === page)) return { href: pageHref(page, nav, base) + anchor, target, page, anchor: hash ?? null }
+	// A link to the file a generated page is built from (COMPONENTS.md, design-rules.md) goes to that page, and stays a working link on GitHub.
+	const listed = (id) => navIds(nav).some((p) => p.id === id)
+	let page = /^docs\/(.+)\.md$/.exec(target)?.[1] ?? null
+	if (!page || !listed(page)) page = BUILT_FROM[target] ?? null
+	if (page && listed(page)) return { href: pageHref(page, nav, base) + anchor, target, page, anchor: hash ?? null }
 	return { href: `${REPO_URL}/blob/main/${target}${anchor}`, target, page: null, anchor: hash ?? null }
 }
+
+/** The generated page a file is shown as, when it's one page's only source (COMPONENTS.md, design-rules.md, design-tokens.md). */
+const BUILT_FROM = { 'packages/ui/COMPONENTS.md': 'components/all', 'docs/design-rules.md': 'design-system/design-rules', 'docs/design-tokens.md': 'design-system/tokens' }
 
 /** A heading's anchor: lower case, words joined by `-` (GitHub's way, so a link works there too). */
 export const slug = (text) =>
@@ -313,7 +339,7 @@ function componentsBody() {
 	const inCatalog = catalogParts()
 	const pageOfRow = componentPages().byRow
 	const out = [
-		`Every part \`@parasolui/ui\` exports, from [COMPONENTS.md](../../packages/ui/COMPONENTS.md). A component's row links to its page, and a helper's to the page of the component it belongs to. Look up any part, rule or token in the catalog (\`npm run dev\`, or \`npm run catalog -- find <name>\` in a terminal).`,
+		`Every part \`@parasolui/ui\` exports, from [COMPONENTS.md](../../packages/ui/COMPONENTS.md). A component's row links to its page, and a helper's to the page of the component it belongs to. The rules, tokens and themes are under [Design](../design-system/design-rules.md); \`npm run catalog -- find <name>\` looks up any of them in a terminal.`,
 	]
 	for (const group of readComponents()) {
 		out.push(`## ${group.title}`, '| Part | Import | Use it for |\n|---|---|---|')
@@ -333,7 +359,7 @@ function componentsBody() {
 
 function generatedBody(id) {
 	if (id === 'components/all') return componentsBody()
-	return ''
+	return designBody(id) ?? ''
 }
 
 // ── Component pages ──────────────────────────────────────────────────────────────────────────
