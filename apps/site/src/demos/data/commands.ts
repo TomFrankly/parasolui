@@ -1,9 +1,9 @@
 /**
  * The Database demo's commands, for its action registry beside the view's own (`host.actions()`):
- * go to each saved view, New row, and sorting and grouping the view on screen by a few of its
+ * go to each saved view, open an artwork by its title or artist, New row, and sorting and grouping the view on screen by a few of its
  * properties. Each is enabled only when it would change something.
  */
-import type { Action } from '@parasolui/ui/actions'
+import type { Action, Item } from '@parasolui/ui/actions'
 import { groupBy, type Field, type SortRule, type ViewConfig } from '@parasolui/views/core'
 
 /** What the commands act on: the views, the one on screen, and the ViewHost showing it. */
@@ -12,10 +12,14 @@ export type DatabaseApp = {
 	all: ViewConfig[]
 	shown: () => ViewConfig
 	go: (id: string) => void
+	/** The artworks to search, and opening one. */
+	rows: () => { id: string; title: string; artist?: string; type?: string }[]
+	open: (id: string) => void
+	openPalette: (at: string) => void
 	host: { addRow: () => string | undefined }
 }
 
-const KIND_ICON: Record<string, string> = { table: 'lucide:table', gallery: 'lucide:layout-grid', board: 'lucide:columns-3', list: 'lucide:list' }
+export const KIND_ICON: Record<string, string> = { table: 'lucide:table', gallery: 'lucide:layout-grid', board: 'lucide:columns-3', list: 'lucide:list' }
 
 /** The sorts offered: text A → Z, the year both ways. */
 const SORTS: { field: string; dir: SortRule['dir']; words: string }[] = [
@@ -44,6 +48,16 @@ export function databaseCommands(app: DatabaseApp): Action[] {
 				run: () => app.go(v.id),
 			}),
 		),
+		{
+			id: 'artwork.find',
+			label: 'Open artwork…',
+			group: 'Rows',
+			icon: 'lucide:search',
+			aliases: ['find', 'search', 'artist'],
+			page: (): Item[] =>
+				app.rows().map((r) => ({ id: `artwork:${r.id}`, label: r.title, hint: r.artist, aliases: [r.artist ?? '', r.type ?? ''], icon: 'lucide:image', run: () => app.open(r.id) })),
+			run: () => app.openPalette('artwork.find'),
+		},
 		{
 			id: 'row.new',
 			label: 'New row',
