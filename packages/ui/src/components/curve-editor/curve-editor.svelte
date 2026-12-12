@@ -33,6 +33,7 @@
 		class: className,
 		onchange,
 	}: {
+		/** The curve as cubic-bezier's four numbers, [x1, y1, x2, y2]. Bindable. Default: [0.25, 0.1, 0.25, 1] (CSS `ease`). */
 		value: Bezier
 		/** The accessible name. */
 		label: string
@@ -44,8 +45,11 @@
 		preview?: boolean
 		/** Room above and below the 0–1 square, as a share of it, for a curve that overshoots. */
 		headroom?: number
+		/** Dims the editor; its handles, menu and double-click do nothing. */
 		disabled?: boolean
+		/** Classes added to the editor. */
 		class?: string
+		/** Called with the new curve on every change: a drag, a key, a preset or a reset. */
 		onchange?: (value: Bezier) => void
 	} = $props()
 

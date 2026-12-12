@@ -37,8 +37,11 @@
 		os,
 		class: className,
 	}: {
+		/** The toasts to show (createToaster). */
 		toaster: Toaster
+		/** The edge of the positioned parent it sits on. Default: 'bottom'. */
 		position?: 'top' | 'bottom'
+		/** `plain`: a colored icon. `chip`: the icon on a soft tint of its color. Default: 'plain'. */
 		look?: 'plain' | 'chip'
 		/** How many toasts show at once. */
 		visible?: number
@@ -46,6 +49,7 @@
 		reducedMotion?: boolean
 		/** Always a column (stories and screenshots). */
 		expand?: boolean
+		/** The stack's accessible name (⌥T is added when `hotkeys`). Default: 'Notifications'. */
 		label?: string
 		/** ⌘Z (Ctrl+Z) runs the newest Undo action and ⇧⌘Z (Ctrl+Shift+Z) the newest Redo, and their buttons show the keys. */
 		undoKey?: boolean
@@ -55,6 +59,7 @@
 		hotkeysWithin?: HTMLElement | null
 		/** The popup's OS (from the host), for ⌘ or Ctrl; else the browser's platform. */
 		os?: string
+		/** Classes added to the stack's element. */
 		class?: string
 	} = $props()
 

@@ -36,18 +36,25 @@
 		label = 'Table',
 		onopen,
 	}: {
+		/** The columns, in order: each one's key, header and sorting. */
 		columns: TableColumn<T>[]
+		/** Every row, held in memory; sorting works on a copy. */
 		rows: T[]
+		/** A row's unique id, used for `selected` and to keep rows apart. */
 		key: (row: T) => string
 		/** A cell's content. Without it the cell shows `row[column.key]`. */
 		cell?: Snippet<[T, TableColumn<T>]>
+		/** The selected row's key, or null. Bindable. */
 		selected?: string | null
+		/** The column and direction rows are sorted by, or null for the order given. Bindable. */
 		sort?: TableSort
+		/** Shows skeleton rows in place of the rows. */
 		loading?: boolean
 		/** How many skeleton rows show while loading. */
 		loadingRows?: number
 		/** Shown in place of the rows when there are none. */
 		empty?: Snippet
+		/** The grid's accessible name. Default: 'Table'. */
 		label?: string
 		/** ↵ or a double-click on a row. */
 		onopen?: (row: T) => void

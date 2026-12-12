@@ -54,6 +54,7 @@
 		look?: 'field' | 'swatch'
 		/** The edited items differ: the button says Mixed until a color is picked. */
 		mixed?: boolean
+		/** Turns the button off, so the popover can't open. */
 		disabled?: boolean
 		/** The default button's classes. */
 		class?: string

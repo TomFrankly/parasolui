@@ -12,14 +12,14 @@
 			"kind": "prop",
 			"type": "SidebarMode",
 			"required": true,
-			"description": ""
+			"description": "The mode the rows inside render in: 'open', 'rail' or 'hidden'."
 		},
 		{
 			"name": "children",
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": true,
-			"description": ""
+			"description": "The rows to render in that mode."
 		}
 	],
 	"extends": []

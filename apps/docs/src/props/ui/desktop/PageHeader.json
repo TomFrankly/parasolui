@@ -12,21 +12,21 @@
 			"kind": "prop",
 			"type": "string",
 			"required": true,
-			"description": ""
+			"description": "The page's or pane's title, as its heading."
 		},
 		{
 			"name": "description",
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "A muted line under the title."
 		},
 		{
 			"name": "leading",
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": false,
-			"description": ""
+			"description": "Before the title: a back button, an icon."
 		},
 		{
 			"name": "meta",

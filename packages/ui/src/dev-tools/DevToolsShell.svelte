@@ -42,6 +42,7 @@
 		onclose,
 		escBack = $bindable(false),
 	}: {
+		/** The tools in the list: each with an id, a title, an icon and a group. */
 		tools: DevToolsEntry[]
 		/** The groups' order in the list; others follow. */
 		groups?: string[]
@@ -49,6 +50,7 @@
 		current?: string | null
 		/** Remembers the last tool and the list's width under this key. */
 		remember?: string
+		/** The Dev tools' name, used in the list's and buttons' accessible names ("Close Dev tools"). Default: 'Dev tools'. */
 		title?: string
 		/** Only the page, no list (a tool in a window of its own). */
 		lone?: boolean

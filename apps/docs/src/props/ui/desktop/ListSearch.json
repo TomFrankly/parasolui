@@ -14,7 +14,7 @@
 			"required": false,
 			"default": "''",
 			"bindable": true,
-			"description": ""
+			"description": "The search text. Bindable; Esc clears it."
 		},
 		{
 			"name": "input",
@@ -37,7 +37,7 @@
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "The field's accessible name. Default: the placeholder."
 		},
 		{
 			"name": "listId",

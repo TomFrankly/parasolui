@@ -20,14 +20,14 @@
 			"type": "string",
 			"required": false,
 			"default": "''",
-			"description": ""
+			"description": "Classes added to the bar."
 		},
 		{
 			"name": "children",
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": true,
-			"description": ""
+			"description": "The bar's controls (`size=\"sm\"` buttons fit) or status text, in a row."
 		}
 	],
 	"extends": []

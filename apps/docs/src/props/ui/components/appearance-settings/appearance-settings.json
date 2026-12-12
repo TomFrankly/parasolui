@@ -12,14 +12,14 @@
 			"kind": "prop",
 			"type": "ThemeState",
 			"required": true,
-			"description": ""
+			"description": "The app's theme (createTheme): the page's theme choice reads and sets it."
 		},
 		{
 			"name": "look",
 			"kind": "prop",
 			"type": "LookState",
 			"required": true,
-			"description": ""
+			"description": "The app's look (createLook), shown on top of the theme."
 		},
 		{
 			"name": "oncustomize",

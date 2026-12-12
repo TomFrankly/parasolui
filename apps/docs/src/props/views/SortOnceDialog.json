@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "ViewModel",
 			"required": true,
-			"description": ""
+			"description": "The view's model: the rows it asks to sort (`vm.sortAsk`) and their properties."
 		},
 		{
 			"name": "container",

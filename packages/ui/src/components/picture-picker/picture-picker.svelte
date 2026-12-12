@@ -55,9 +55,11 @@
 		sources?: Source[]
 		/** The source Pictures searches now (its id). */
 		source?: string
+		/** Which rail item is open: a source's pictures, or Upload. Bindable. Default: 'pictures'. */
 		tab?: 'pictures' | 'upload'
 		/** The picture in use (its address): marked as chosen. */
 		chosen?: string | null
+		/** Called with the picked picture, made ready by its source (full size, its use reported). */
 		onpick: (picture: Picture) => void
 		/** A file from Upload (or pasted): the app stores it. Without it the picture is the file's object URL. */
 		onupload?: (file: File) => void
@@ -65,6 +67,7 @@
 		onaddsource?: () => void
 		/** What is being picked ("Cover"): the grid's name. */
 		label?: string
+		/** Test id on the picker's root; its parts get it with a suffix (`-key`). Default: 'picture-picker'. */
 		'data-testid'?: string
 	} = $props()
 

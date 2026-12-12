@@ -12,21 +12,21 @@
 			"kind": "prop",
 			"type": "ViewModel",
 			"required": true,
-			"description": ""
+			"description": "The view model whose rows it loads."
 		},
 		{
 			"name": "group",
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "The group whose rows it loads; left out for a view without groups."
 		},
 		{
 			"name": "subgroup",
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "On a board with sub-groups: the sub-group whose part of the group it loads."
 		},
 		{
 			"name": "class",
@@ -34,7 +34,7 @@
 			"type": "string",
 			"required": false,
 			"default": "''",
-			"description": ""
+			"description": "Classes added to the button."
 		}
 	],
 	"extends": []

@@ -56,12 +56,15 @@
 	} from "./teleprompter";
 
 	type Props = {
+		/** Shows the teleprompter over the whole window. Bindable; Esc sets it to false. */
 		open?: boolean;
 		/** The page to read: an element to clone, or HTML. */
 		content: HTMLElement | string;
 		/** Shown in the toolbar. */
 		title?: string;
+		/** Speed, text size, width, mode and the rest. Bindable; starts from TELEPROMPTER_DEFAULTS. */
 		settings?: TeleprompterSettings;
+		/** Called when it closes (Esc or the close button). */
 		onclose?: () => void;
 	};
 

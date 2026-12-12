@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "BarListItem[]",
 			"required": true,
-			"description": ""
+			"description": "The rows, in the order shown: each a `name`, a `value`, and an optional `href` (a link) and `color`."
 		},
 		{
 			"name": "format",
@@ -20,7 +20,7 @@
 			"type": "ChartFormat",
 			"required": false,
 			"default": "'number'",
-			"description": ""
+			"description": "How values read: 'number', 'compact' (1.2K), 'currency', 'percent', 'duration' (seconds as 3m 12s) or your own function. Default: 'number'."
 		},
 		{
 			"name": "color",
@@ -41,7 +41,7 @@
 			"kind": "event",
 			"type": "(item: BarListItem) => void",
 			"required": false,
-			"description": ""
+			"description": "Makes every row without an `href` a button; called with the row's item."
 		},
 		{
 			"name": "label",
@@ -49,7 +49,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'Ranked list'",
-			"description": ""
+			"description": "The list's name, for screen readers. Default: 'Ranked list'."
 		}
 	],
 	"extends": []

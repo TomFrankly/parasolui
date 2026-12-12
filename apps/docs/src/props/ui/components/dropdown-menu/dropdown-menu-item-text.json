@@ -20,28 +20,28 @@
 			"kind": "prop",
 			"type": "string",
 			"required": true,
-			"description": ""
+			"description": "The row's name: cut short with … when it doesn't fit, the whole name in a tooltip."
 		},
 		{
 			"name": "before",
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "Text before the name that is never cut short."
 		},
 		{
 			"name": "after",
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "Text after the name that is never cut short."
 		},
 		{
 			"name": "class",
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "Classes added to the text's element."
 		}
 	],
 	"extends": []

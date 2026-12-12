@@ -20,13 +20,17 @@
 		size = 240,
 		label,
 	}: {
+		/** The measures, one per spoke, clockwise from the top. */
 		axes: string[]
+		/** The shapes: each a `name`, one value per axis and an optional `color`. */
 		series: ChartSeries[]
 		/** The value at the outer ring (default: the largest value). */
 		max?: number
+		/** How values read: 'number', 'compact' (1.2K), 'currency', 'percent', 'duration' (seconds as 3m 12s) or your own function. Default: 'number'. */
 		format?: ChartFormat
 		/** The chart's height in px; it centres in the width. */
 		size?: number
+		/** What the chart shows, for screen readers (default: a summary of its values). */
 		label?: string
 	} = $props()
 

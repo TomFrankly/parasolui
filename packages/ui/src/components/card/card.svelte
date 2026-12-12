@@ -11,7 +11,10 @@
 		children,
 		size = "default",
 		...restProps
-	}: WithElementRef<HTMLAttributes<HTMLDivElement>> & { size?: "default" | "sm" } = $props();
+	}: WithElementRef<HTMLAttributes<HTMLDivElement>> & {
+		/** `sm` tightens the padding and gaps (12px instead of 16px) and makes the title smaller. Default: 'default'. */
+		size?: "default" | "sm";
+	} = $props();
 </script>
 
 <div

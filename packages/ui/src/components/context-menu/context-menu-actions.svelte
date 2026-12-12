@@ -30,6 +30,7 @@
 		onRun,
 		within,
 	}: {
+		/** The app's action registry the rows come from and run through. */
 		actions: ActionRegistry;
 		/** Which actions, in order; '-' draws a separator. Unset: every action that isn't hidden. */
 		ids?: readonly string[];

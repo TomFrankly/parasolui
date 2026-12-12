@@ -26,11 +26,13 @@
 		onmenu,
 		sidebarToggle = false,
 	}: {
+		/** The list's name: the view, the folder ("Inbox"). */
 		title: string
 		/** Quiet text at the end: how many rows, "3 of 40" while searching. */
 		count?: string
 		/** Before the title: the sidebar button on a phone. */
 		leading?: Snippet
+		/** Small buttons at the header's end, after the count. */
 		actions?: Snippet
 		/** Shows the sidebar button before the title; the page opens its drawer. */
 		onmenu?: () => void

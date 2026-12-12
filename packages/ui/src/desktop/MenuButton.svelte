@@ -7,7 +7,10 @@
 	import ParasolIcon from '../icon.svelte'
 	import { shellTooltip } from './shellTooltip.svelte'
 
-	let { onclick }: { onclick: () => void } = $props()
+	let { onclick }: {
+		/** Opens the sidebar's drawer. */
+		onclick: () => void
+	} = $props()
 </script>
 
 <button type="button" class="parasol-menu-button" aria-label="Open sidebar" {@attach shellTooltip('Sidebar')} {onclick}>

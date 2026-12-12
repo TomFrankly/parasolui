@@ -22,7 +22,7 @@
 			"type": "number",
 			"required": false,
 			"default": "-Infinity",
-			"description": ""
+			"description": "The lowest value the low end can take. Default: no limit."
 		},
 		{
 			"name": "max",
@@ -30,7 +30,7 @@
 			"type": "number",
 			"required": false,
 			"default": "Infinity",
-			"description": ""
+			"description": "The highest value the high end can take. Default: no limit."
 		},
 		{
 			"name": "step",
@@ -38,7 +38,7 @@
 			"type": "number",
 			"required": false,
 			"default": "1",
-			"description": ""
+			"description": "How much Up and Down change either end; values round to it. Default: 1."
 		},
 		{
 			"name": "unit",
@@ -46,7 +46,7 @@
 			"type": "string",
 			"required": false,
 			"default": "''",
-			"description": ""
+			"description": "Shown after each value, and the handle to drag it by."
 		},
 		{
 			"name": "label",
@@ -61,7 +61,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "false",
-			"description": ""
+			"description": "Dims both fields and stops them changing."
 		},
 		{
 			"name": "reset",
@@ -76,14 +76,14 @@
 			"type": "boolean",
 			"required": false,
 			"default": "false",
-			"description": ""
+			"description": "Dragging a unit moves its value by ratio, not by amount (a log-scale setting; needs `min` above 0)."
 		},
 		{
 			"name": "onchange",
 			"kind": "event",
 			"type": "(value: [number, number]) => void",
 			"required": false,
-			"description": ""
+			"description": "Called with the new pair each time either end changes."
 		}
 	],
 	"extends": []

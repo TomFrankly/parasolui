@@ -14,7 +14,7 @@
 			"required": true,
 			"default": "0",
 			"bindable": true,
-			"description": ""
+			"description": "The number. Bindable."
 		},
 		{
 			"name": "min",
@@ -22,7 +22,7 @@
 			"type": "number",
 			"required": false,
 			"default": "-Infinity",
-			"description": ""
+			"description": "The lowest value. Default: no limit."
 		},
 		{
 			"name": "max",
@@ -30,7 +30,7 @@
 			"type": "number",
 			"required": false,
 			"default": "Infinity",
-			"description": ""
+			"description": "The highest value. Default: no limit."
 		},
 		{
 			"name": "step",
@@ -38,7 +38,7 @@
 			"type": "number",
 			"required": false,
 			"default": "1",
-			"description": ""
+			"description": "How much Up and Down change the value (Shift for ten steps); values round to it. Default: 1."
 		},
 		{
 			"name": "unit",
@@ -61,7 +61,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "false",
-			"description": ""
+			"description": "Dims the field and stops it changing."
 		},
 		{
 			"name": "reset",
@@ -83,7 +83,7 @@
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "Classes added to the field."
 		},
 		{
 			"name": "onchange",

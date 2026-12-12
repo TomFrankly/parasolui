@@ -74,14 +74,19 @@
 		class: className = '',
 		'data-testid': testid = 'source-grid',
 	}: {
+		/** The results, in groups. */
 		groups: BrowseGroup<T>[]
+		/** Change it for a new list (a new search, another source), not for a page added: the grid starts over at the top, on the chosen tile. */
 		version?: number
+		/** A result's unique key: matched against `chosen`. */
 		key: (item: T) => string
 		/** The tile's name: read out, and its tooltip. */
 		name: (item: T) => string
 		/** The key of the item in use: marked, and where a new list opens. */
 		chosen?: string | null
+		/** Called with the picked result (a click, or ↵ on the active tile). */
 		onpick: (item: T) => void
+		/** Draws a result inside its tile. */
 		tile: Snippet<[T]>
 		/** Tiles at least this wide (px): as many columns as fit, widened to fill the row. */
 		size?: number
@@ -89,11 +94,13 @@
 		columns?: number
 		/** A tile's width over its height. */
 		aspect?: number
+		/** Space between tiles (px). Default: 2. */
 		gap?: number
 		/** Space around the grid (px). */
 		pad?: number
 		/** Name each tile in a tooltip (icons); off when tiles show their own (pictures). */
 		tooltips?: boolean
+		/** The search field's text. Bindable. */
 		query?: string
 		/** What the field says it searches: "Search Lucide". */
 		placeholder: string
@@ -101,11 +108,17 @@
 		searchLabel?: string
 		/** The grid's name ("Page icon"): the listbox's label. */
 		label: string
+		/** Focuses the search field when it mounts (not on touch screens). Default: true. */
 		autofocus?: boolean
+		/** The first page is loading: placeholder tiles show in place of results. */
 		busy?: boolean
+		/** There's another page: the grid asks for it with `onmore` as you near the end. */
 		more?: boolean
+		/** The next page is loading. */
 		loadingMore?: boolean
+		/** The message shown, with Try again, when the first page failed. */
 		error?: string | null
+		/** The message shown at the end of the grid, with Try again, when the next page failed. */
 		moreError?: string | null
 		/** "Try again", after an error. */
 		onretry?: () => void
@@ -113,6 +126,7 @@
 		onmore?: () => void
 		/** What shows when there are no results and nothing is loading or failed. Default: `emptyText`. */
 		empty?: Snippet
+		/** The text shown when there are no results. Default: 'No results'. */
 		emptyText?: string
 		/** Beside the search field, at its height (Colour, Remove). */
 		bar?: Snippet
@@ -120,15 +134,19 @@
 		menu?: Snippet<[T]>
 		/** Open a tile's menu: at the pointer (a right-click) or under the tile (the keyboard). */
 		onmenu?: (item: T, at: HTMLElement | { x: number; y: number }, keyboard: boolean) => void
+		/** Look closer: Space on the active tile (once the arrows have moved to it). Gets the item and its tile. */
 		onlook?: (item: T, tile: HTMLElement) => void
 		/** A Look closer pane is showing: Space and Escape end it. */
 		looking?: boolean
+		/** Ends Look closer: Space or Escape while `looking`. */
 		onlookend?: () => void
 		/** The arrows moved to a tile. */
 		onactive?: (item: T) => void
 		/** Under the grid (a Look closer pane). */
 		footer?: Snippet
+		/** Classes added to the root element. */
 		class?: string
+		/** Test id on the root; its parts get it with a suffix (`-search`, `-tile`). Default: 'source-grid'. */
 		'data-testid'?: string
 	} = $props()
 

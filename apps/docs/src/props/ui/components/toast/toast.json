@@ -12,21 +12,21 @@
 			"kind": "prop",
 			"type": "ToastItem",
 			"required": true,
-			"description": ""
+			"description": "The toast to show: its status, text and action."
 		},
 		{
 			"name": "toaster",
 			"kind": "prop",
 			"type": "Toaster",
 			"required": true,
-			"description": ""
+			"description": "The toaster it belongs to, which dismisses it."
 		},
 		{
 			"name": "slot",
 			"kind": "prop",
 			"type": "StackSlot",
 			"required": true,
-			"description": ""
+			"description": "Where the stack places it: offset, scale, opacity and whether it's behind."
 		},
 		{
 			"name": "edge",
@@ -34,7 +34,7 @@
 			"type": "'top' | 'bottom'",
 			"required": false,
 			"default": "'bottom'",
-			"description": ""
+			"description": "The stack's edge: a new toast comes in from it and stacks toward the middle. Default: 'bottom'."
 		},
 		{
 			"name": "look",
@@ -50,7 +50,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "false",
-			"description": ""
+			"description": "Reduced motion: no enter, exit or swipe movement."
 		},
 		{
 			"name": "onheight",

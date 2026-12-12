@@ -13,7 +13,15 @@
 	import type { ClassValue } from 'svelte/elements'
 	import { breakRuns } from './breaks'
 
-	let { text, class: className }: { text: string; class?: ClassValue } = $props()
+	let {
+		text,
+		class: className,
+	}: {
+		/** The text to show, broken at its runs' separators so it fits its box. */
+		text: string
+		/** Classes added to the text's element. */
+		class?: ClassValue
+	} = $props()
 	const parts = $derived(breakRuns(text))
 </script>
 

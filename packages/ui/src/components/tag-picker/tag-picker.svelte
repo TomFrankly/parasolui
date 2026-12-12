@@ -70,6 +70,7 @@
 		onclose?: (reason: TagPickerClose) => void
 		/** A last line under the list: a count, a link to edit the options. */
 		footer?: Snippet
+		/** Classes added to the picker's root element. */
 		class?: string
 	} = $props()
 

@@ -36,6 +36,7 @@
 		...restProps
 	}: ToggleGroupPrimitive.RootProps &
 		ToggleVariants & {
+			/** The gap between items, in spacing units; 0 joins them into one bar. Default: 0. */
 			spacing?: number;
 			orientation?: "horizontal" | "vertical";
 		} = $props();

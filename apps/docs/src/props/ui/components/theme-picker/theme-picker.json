@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "ThemeState",
 			"required": true,
-			"description": ""
+			"description": "The app's theme state (createTheme): what the picker shows and sets."
 		},
 		{
 			"name": "look",
@@ -28,7 +28,7 @@
 			"required": false,
 			"default": "'themes'",
 			"bindable": true,
-			"description": ""
+			"description": "The page showing: 'themes', or 'look' for the Customize look page. Bindable. Default: 'themes'."
 		},
 		{
 			"name": "class",
@@ -36,7 +36,7 @@
 			"type": "string",
 			"required": false,
 			"default": "''",
-			"description": ""
+			"description": "Classes added to the picker's root element."
 		},
 		{
 			"name": "autofocus",
@@ -44,7 +44,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "true",
-			"description": ""
+			"description": "Focuses the search when it mounts. Default: true."
 		},
 		{
 			"name": "onpick",

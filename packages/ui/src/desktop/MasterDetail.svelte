@@ -39,8 +39,11 @@
 		stacked?: boolean
 		/** The list's width in px, wide only. */
 		size?: number
+		/** The list's width (px) a double-click on the divider resets to. Default: 360. */
 		defaultSize?: number
+		/** The narrowest the list gets (px). Default: 280. */
 		min?: number
+		/** The widest the list gets (px). Default: 520. */
 		max?: number
 		/** Room the detail keeps beside the list. */
 		endMin?: number
@@ -48,8 +51,11 @@
 		stackBelow?: number
 		/** The divider's accessible name. */
 		label?: string
+		/** The list pane (a ListPane, with its header and search). */
 		list: Snippet
+		/** The detail pane (a DetailPanel): beside the list when wide, sliding in over it when stacked. */
 		detail: Snippet
+		/** Called with the list's new width (px) after a drag or a key: save it here. */
 		onresize?: (size: number) => void
 	} = $props()
 

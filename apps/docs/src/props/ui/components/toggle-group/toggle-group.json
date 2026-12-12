@@ -25,7 +25,7 @@
 			"type": "number",
 			"required": false,
 			"default": "0",
-			"description": ""
+			"description": "The gap between items, in spacing units; 0 joins them into one bar. Default: 0."
 		}
 	],
 	"extends": [

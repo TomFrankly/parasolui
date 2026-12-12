@@ -16,7 +16,7 @@
 			"kind": "prop",
 			"type": "ContextMenuOpen | null | undefined",
 			"required": true,
-			"description": ""
+			"description": "Where to open the menu (a point or an element) and what for; a new one while open moves it."
 		}
 	],
 	"extends": []

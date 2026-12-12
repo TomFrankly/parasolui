@@ -12,6 +12,7 @@
 		variant = "ghost",
 		...restProps
 	}: CalendarPrimitive.NextButtonProps & {
+		/** The button's style, as Button's `variant`. Default: 'ghost'. */
 		variant?: ButtonVariant;
 	} = $props();
 </script>

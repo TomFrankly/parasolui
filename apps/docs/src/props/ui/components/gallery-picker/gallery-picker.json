@@ -19,14 +19,14 @@
 			"kind": "prop",
 			"type": "(item: T) => string",
 			"required": true,
-			"description": ""
+			"description": "A card's unique key, matched against `chosen`."
 		},
 		{
 			"name": "name",
 			"kind": "prop",
 			"type": "(item: T) => string",
 			"required": true,
-			"description": ""
+			"description": "A card's name, shown under it and searched."
 		},
 		{
 			"name": "fullName",
@@ -76,7 +76,7 @@
 			"kind": "event",
 			"type": "(item: T) => void",
 			"required": true,
-			"description": ""
+			"description": "Called with the card that was picked."
 		},
 		{
 			"name": "onlocked",
@@ -126,7 +126,7 @@
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "The search field's placeholder. Default: \"Search\" and the plural `noun`."
 		},
 		{
 			"name": "searchLabel",
@@ -141,7 +141,7 @@
 			"type": "number",
 			"required": false,
 			"default": "2",
-			"description": ""
+			"description": "Cards per row. Default: 2."
 		},
 		{
 			"name": "autofocus",
@@ -149,7 +149,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "true",
-			"description": ""
+			"description": "Focuses the search field when the picker appears. Default: true."
 		},
 		{
 			"name": "query",
@@ -225,14 +225,14 @@
 			"type": "string",
 			"required": false,
 			"default": "''",
-			"description": ""
+			"description": "Classes added to the root element."
 		},
 		{
 			"name": "data-testid",
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "A test ID on the root element."
 		}
 	],
 	"extends": []

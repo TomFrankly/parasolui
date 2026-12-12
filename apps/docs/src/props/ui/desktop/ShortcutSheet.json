@@ -14,14 +14,14 @@
 			"required": false,
 			"default": "false",
 			"bindable": true,
-			"description": ""
+			"description": "The sheet is showing. Bindable: the app's `?` action sets it."
 		},
 		{
 			"name": "actions",
 			"kind": "prop",
 			"type": "ActionRegistry",
 			"required": true,
-			"description": ""
+			"description": "The app's ActionRegistry: every action with keys is listed under its group."
 		},
 		{
 			"name": "title",
@@ -29,7 +29,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'Keyboard shortcuts'",
-			"description": ""
+			"description": "The sheet's title. Default: 'Keyboard shortcuts'."
 		},
 		{
 			"name": "remember",

@@ -10,7 +10,16 @@
 	import { Button } from '@parasolui/ui/button'
 	import type { ViewModel } from '../view-model.svelte'
 
-	let { vm, group, subgroup, class: cls = '' }: { vm: ViewModel; /** The group whose rows it loads; left out for a view without groups. */ group?: string; /** On a board with sub-groups: the sub-group whose part of the group it loads. */ subgroup?: string; class?: string } = $props()
+	let { vm, group, subgroup, class: cls = '' }: {
+		/** The view model whose rows it loads. */
+		vm: ViewModel
+		/** The group whose rows it loads; left out for a view without groups. */
+		group?: string
+		/** On a board with sub-groups: the sub-group whose part of the group it loads. */
+		subgroup?: string
+		/** Classes added to the button. */
+		class?: string
+	} = $props()
 </script>
 
 <Button variant="ghost" size="sm" class={['gap-1.5 font-normal text-muted-foreground', cls]} onclick={() => vm.loadMore(group, subgroup)} data-testid="load-more" data-group={group} data-subgroup={subgroup}><ParasolIcon name="lucide:arrow-down" class="size-3.5" />Load more</Button>

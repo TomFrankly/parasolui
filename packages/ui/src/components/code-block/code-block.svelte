@@ -43,6 +43,7 @@
 		lineNumbers = true,
 		class: cls = '',
 	}: {
+		/** The code to show, as plain text. */
 		code: string
 		/** Shown at the top ("ts", "bash"); empty shows `label`. */
 		language?: string
@@ -56,6 +57,7 @@
 		highlight?: boolean
 		/** Number the lines (a one-line block never shows its 1). */
 		lineNumbers?: boolean
+		/** Classes added to the block. */
 		class?: string
 	} = $props()
 

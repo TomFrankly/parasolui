@@ -13,7 +13,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'Thinking'",
-			"description": ""
+			"description": "What's going on (\"Thinking\", \"Ana is typing\"), read once by a screen reader. Default: 'Thinking'."
 		},
 		{
 			"name": "icon",
@@ -29,7 +29,7 @@
 			"type": "string",
 			"required": false,
 			"default": "''",
-			"description": ""
+			"description": "Classes added to the line."
 		}
 	],
 	"extends": []

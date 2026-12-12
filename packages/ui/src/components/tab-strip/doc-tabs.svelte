@@ -65,10 +65,13 @@
 		class: cls = '',
 		testid,
 	}: {
+		/** The open documents' tabs, in order. */
 		items: DocTab<Id>[]
+		/** The open tab's id. Bindable. */
 		value: Id
 		/** The row's accessible name ("Open documents"). */
 		label: string
+		/** 'fill' puts the open tab on the switchers' fill; 'joined' makes it the page's own surface rising out of the bar. Default: 'fill'. */
 		variant?: 'fill' | 'joined'
 		/** Called after `value` changes, with the new value. */
 		onchange?: (id: Id) => void
@@ -80,6 +83,7 @@
 		onpin?: (id: Id, pinned: boolean) => void
 		/** Draws + after the last tab. */
 		onadd?: () => void
+		/** The + button's name and tooltip. Default: 'New tab'. */
 		addLabel?: string
 		/** More items for a tab's right-click menu, after the row's own (DocGroups' Split right). */
 		menu?: Snippet<[DocTab<Id>]>
@@ -93,7 +97,9 @@
 		quiet?: boolean
 		/** Ties the tabs to their TabPanels: pass the same `id` to each TabPanel. */
 		id?: string
+		/** Classes added to the row. */
 		class?: string
+		/** Test id on the row. */
 		testid?: string
 	} = $props()
 

@@ -20,7 +20,7 @@
 			"type": "'start' | 'end'",
 			"required": false,
 			"default": "'end'",
-			"description": ""
+			"description": "Which side of the main area the pane is on. Default: 'end'."
 		},
 		{
 			"name": "open",
@@ -28,7 +28,7 @@
 			"type": "boolean",
 			"required": false,
 			"bindable": true,
-			"description": ""
+			"description": "The pane is showing. Bindable: set it from the pane's button, a key or a menu."
 		},
 		{
 			"name": "size",
@@ -36,7 +36,7 @@
 			"type": "number",
 			"required": false,
 			"bindable": true,
-			"description": ""
+			"description": "The pane's width (px). Bindable."
 		},
 		{
 			"name": "defaultSize",
@@ -52,7 +52,7 @@
 			"type": "number",
 			"required": false,
 			"default": "280",
-			"description": ""
+			"description": "The narrowest it gets (px). Default: 280."
 		},
 		{
 			"name": "max",
@@ -60,7 +60,7 @@
 			"type": "number",
 			"required": false,
 			"default": "560",
-			"description": ""
+			"description": "The widest it gets (px). Default: 560."
 		},
 		{
 			"name": "room",
@@ -105,7 +105,7 @@
 			"kind": "snippet",
 			"type": "Snippet<[{ floating: boolean }]>",
 			"required": true,
-			"description": ""
+			"description": "The pane's content; gets `{ floating }`, true while it lies over the main area (show a Close then)."
 		}
 	],
 	"extends": []

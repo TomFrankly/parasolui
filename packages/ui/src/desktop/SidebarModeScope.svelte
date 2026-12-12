@@ -6,7 +6,12 @@
 	import type { Snippet } from 'svelte'
 	import { setSidebarMode, type SidebarMode } from './sidebar'
 
-	let { mode, children }: { mode: SidebarMode; children: Snippet } = $props()
+	let { mode, children }: {
+		/** The mode the rows inside render in: 'open', 'rail' or 'hidden'. */
+		mode: SidebarMode
+		/** The rows to render in that mode. */
+		children: Snippet
+	} = $props()
 	setSidebarMode(() => mode)
 </script>
 

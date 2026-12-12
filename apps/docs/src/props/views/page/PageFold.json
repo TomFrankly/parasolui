@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "string",
 			"required": true,
-			"description": ""
+			"description": "The group's name."
 		},
 		{
 			"name": "open",
@@ -40,14 +40,14 @@
 			"kind": "event",
 			"type": "() => void",
 			"required": true,
-			"description": ""
+			"description": "Called when the heading is clicked, to open or fold the group."
 		},
 		{
 			"name": "testid",
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "The heading button's data-testid."
 		}
 	],
 	"extends": []

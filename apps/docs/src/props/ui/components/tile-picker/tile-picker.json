@@ -27,56 +27,56 @@
 			"kind": "prop",
 			"type": "(item: T) => string",
 			"required": true,
-			"description": ""
+			"description": "A card's unique key: matched against `value`."
 		},
 		{
 			"name": "name",
 			"kind": "prop",
 			"type": "(item: T) => string",
 			"required": true,
-			"description": ""
+			"description": "A card's name: under the card, on the trigger and read out."
 		},
 		{
 			"name": "icon",
 			"kind": "prop",
 			"type": "(item: T) => string | undefined",
 			"required": false,
-			"description": ""
+			"description": "A small icon before the name under the card."
 		},
 		{
 			"name": "keywords",
 			"kind": "prop",
 			"type": "(item: T) => string[] | undefined",
 			"required": false,
-			"description": ""
+			"description": "More words a search matches (the start of a word)."
 		},
 		{
 			"name": "note",
 			"kind": "prop",
 			"type": "(item: T) => string | undefined",
 			"required": false,
-			"description": ""
+			"description": "A note on the card, shown as an info mark with a tooltip (a theme's credit)."
 		},
 		{
 			"name": "locked",
 			"kind": "prop",
 			"type": "(item: T) => boolean",
 			"required": false,
-			"description": ""
+			"description": "Faded with a lock; picking it calls `onlocked`."
 		},
 		{
 			"name": "onpick",
 			"kind": "event",
 			"type": "(item: T) => void",
 			"required": true,
-			"description": ""
+			"description": "Called with the picked card."
 		},
 		{
 			"name": "onlocked",
 			"kind": "event",
 			"type": "(item: T) => void",
 			"required": false,
-			"description": ""
+			"description": "Called with a locked card when it's picked."
 		},
 		{
 			"name": "preview",
@@ -112,14 +112,14 @@
 			"type": "[string, string]",
 			"required": false,
 			"default": "['look', 'looks']",
-			"description": ""
+			"description": "What a card is, one and many, for the count read out as the search narrows. Default: ['look', 'looks']."
 		},
 		{
 			"name": "placeholder",
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "The search field's placeholder. Default: \"Search\" and the plural `noun`."
 		},
 		{
 			"name": "noneLabel",
@@ -134,7 +134,7 @@
 			"type": "number",
 			"required": false,
 			"default": "2",
-			"description": ""
+			"description": "Cards per row. Default: 2."
 		},
 		{
 			"name": "open",
@@ -143,7 +143,7 @@
 			"required": false,
 			"default": "false",
 			"bindable": true,
-			"description": ""
+			"description": "The popover is open. Bindable."
 		},
 		{
 			"name": "closeOnPick",
@@ -159,7 +159,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "false",
-			"description": ""
+			"description": "Turns the trigger off."
 		},
 		{
 			"name": "side",
@@ -167,7 +167,7 @@
 			"type": "'top' | 'right' | 'bottom' | 'left'",
 			"required": false,
 			"default": "'bottom'",
-			"description": ""
+			"description": "Which side of the trigger the popover opens on. Default: 'bottom'."
 		},
 		{
 			"name": "align",
@@ -175,7 +175,7 @@
 			"type": "'start' | 'center' | 'end'",
 			"required": false,
 			"default": "'start'",
-			"description": ""
+			"description": "Which edge of the trigger the popover lines up with. Default: 'start'."
 		},
 		{
 			"name": "class",
@@ -183,7 +183,7 @@
 			"type": "string",
 			"required": false,
 			"default": "''",
-			"description": ""
+			"description": "Classes added to the trigger."
 		},
 		{
 			"name": "data-testid",
@@ -191,7 +191,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'tile-picker'",
-			"description": ""
+			"description": "Test id on the trigger; the popover and gallery get it with `-popup` and `-gallery` after it. Default: 'tile-picker'."
 		}
 	],
 	"extends": []

@@ -20,7 +20,7 @@
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": false,
-			"description": ""
+			"description": "The row's name and anything after it."
 		},
 		{
 			"name": "indicator",

@@ -12,14 +12,14 @@
 			"kind": "prop",
 			"type": "ThemeState",
 			"required": true,
-			"description": ""
+			"description": "The app's theme (createTheme); the rows show the look in its colors."
 		},
 		{
 			"name": "look",
 			"kind": "prop",
 			"type": "LookState",
 			"required": true,
-			"description": ""
+			"description": "The app's look (createLook) that the rows read and set."
 		},
 		{
 			"name": "size",
@@ -27,7 +27,7 @@
 			"type": "'md' | 'sm'",
 			"required": false,
 			"default": "'md'",
-			"description": ""
+			"description": "`sm` for a narrow panel: the rows without their descriptions. Default: 'md'."
 		}
 	],
 	"extends": []

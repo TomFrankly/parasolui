@@ -12,14 +12,14 @@
 			"kind": "prop",
 			"type": "string",
 			"required": true,
-			"description": ""
+			"description": "The label; when it changes, the letters morph to the new text."
 		},
 		{
 			"name": "class",
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "Classes added to the label's outer element."
 		}
 	],
 	"extends": []

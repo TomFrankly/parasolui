@@ -12,14 +12,14 @@
 			"kind": "prop",
 			"type": "string",
 			"required": true,
-			"description": ""
+			"description": "The text to show, broken at its runs' separators so it fits its box."
 		},
 		{
 			"name": "class",
 			"kind": "prop",
 			"type": "ClassValue",
 			"required": false,
-			"description": ""
+			"description": "Classes added to the text's element."
 		}
 	],
 	"extends": []

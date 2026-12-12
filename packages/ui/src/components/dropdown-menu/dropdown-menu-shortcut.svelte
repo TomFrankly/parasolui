@@ -13,6 +13,7 @@
 		children,
 		...restProps
 	}: WithElementRef<HTMLAttributes<HTMLSpanElement>> & {
+		/** The shortcut, one chip per key: "⌘R", "Alt+R", or the keys already split. */
 		keys?: string | string[];
 	} = $props();
 </script>

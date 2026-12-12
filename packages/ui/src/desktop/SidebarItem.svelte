@@ -85,7 +85,9 @@
 		icon?: IconName | IconValue
 		/** A dot in this hue (@parasolui/tokens/hues) in the icon's place. */
 		hue?: Hue
+		/** The row's text; its tooltip in a rail. */
 		label: string
+		/** Quiet text at the row's end (an unread count); a number rolls as it changes. */
 		count?: number | string
 		/** At the row's end instead of the count. */
 		trailing?: Snippet
@@ -94,8 +96,11 @@
 		/** The tooltip while the sidebar is open (in a rail it is the label). A shortcut goes in
 		 * `keys` and shows as key caps: `{ text: 'Search commands', keys: '⌘K' }` (rule 16). */
 		title?: string | ShellTip
+		/** Marks the row as the current page: a tint fill and aria-current="page". */
 		active?: boolean
+		/** Makes the row a link to this URL; without it, a button. */
 		href?: string
+		/** Called when the row is clicked. */
 		onclick?: (event: MouseEvent) => void
 		/** Rows nested under this one, shown while `expanded`. */
 		children?: Snippet
