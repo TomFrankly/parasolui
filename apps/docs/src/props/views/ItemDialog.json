@@ -1,0 +1,33 @@
+{
+	"file": "packages/views/src/ItemDialog.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/views",
+			"name": "ItemDialog"
+		}
+	],
+	"props": [
+		{
+			"name": "vm",
+			"kind": "prop",
+			"type": "ViewModel",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "id",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "data",
+			"kind": "prop",
+			"type": "unknown",
+			"required": false,
+			"description": ""
+		}
+	],
+	"extends": []
+}

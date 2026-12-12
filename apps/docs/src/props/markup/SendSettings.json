@@ -1,0 +1,20 @@
+{
+	"file": "packages/markup/src/SendSettings.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/markup",
+			"name": "MarkupSendSettings"
+		}
+	],
+	"props": [
+		{
+			"name": "inline",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": ""
+		}
+	],
+	"extends": []
+}

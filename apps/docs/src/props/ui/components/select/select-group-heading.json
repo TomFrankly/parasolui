@@ -1,0 +1,18 @@
+{
+	"file": "packages/ui/src/components/select/select-group-heading.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/select",
+			"name": "GroupHeading"
+		},
+		{
+			"entry": "@parasolui/ui/select",
+			"name": "SelectGroupHeading"
+		}
+	],
+	"props": [],
+	"extends": [
+		"ComponentProps<typeof SelectPrimitive.GroupHeading>"
+	],
+	"rest": true
+}

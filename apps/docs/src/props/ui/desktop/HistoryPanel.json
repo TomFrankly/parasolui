@@ -1,0 +1,27 @@
+{
+	"file": "packages/ui/src/desktop/HistoryPanel.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "HistoryPanel"
+		}
+	],
+	"props": [
+		{
+			"name": "stack",
+			"kind": "prop",
+			"type": "CommandStack",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'History'",
+			"description": ""
+		}
+	],
+	"extends": []
+}

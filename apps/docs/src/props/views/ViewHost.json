@@ -1,0 +1,419 @@
+{
+	"file": "packages/views/src/ViewHost.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/views",
+			"name": "ViewHost"
+		}
+	],
+	"props": [
+		{
+			"name": "source",
+			"kind": "prop",
+			"type": "DataSource",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "view",
+			"kind": "prop",
+			"type": "ViewConfig",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "views",
+			"kind": "prop",
+			"type": "SavedViews",
+			"required": false,
+			"description": "The source's saved views: the toolbar's tabs list them, the same list the app's sidebar shows (design rule 100). Without it, the one view's tab."
+		},
+		{
+			"name": "tabs",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "The views as the toolbar's tabs (on by default). False for an app whose sidebar lists the views (rule 100): the toolbar names the view you're in, and its name opens the view's menu."
+		},
+		{
+			"name": "openEarly",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "With `page` and `address`: a row the address names is drawn at once, before the source has it."
+		},
+		{
+			"name": "page",
+			"kind": "snippet",
+			"type": "Snippet<[OpenedRow]>",
+			"required": false,
+			"description": "Draws an opened row in place of the views' own row page."
+		},
+		{
+			"name": "pageParts",
+			"kind": "prop",
+			"type": "PageParts",
+			"required": false,
+			"description": "The app's own parts of the views' own row page (page/page-parts.ts): a page layout's property groups, tabs and … menu items."
+		},
+		{
+			"name": "writing",
+			"kind": "prop",
+			"type": "PageWriting",
+			"required": false,
+			"description": "The writing modes on the views' own row page (page/writing.ts): Paper, Focus and Hemingway mode, and the app's parts round them. Off without it."
+		},
+		{
+			"name": "onrowintent",
+			"kind": "event",
+			"type": "(id: string) => void",
+			"required": false,
+			"description": "A row is about to be opened: the pointer rests on it, it's pressed or focused, or it's next to\nthe open page (where Previous and Next go). The app gets its page ready (its document, its side\npane's contents, its Paper mode picture) so it shows whole in the frame it opens. Only rows\nthe view shows, so only rows its reader can see. Off without it."
+		},
+		{
+			"name": "opened",
+			"kind": "prop",
+			"type": "string | null",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": "The id of the row that's open, or null."
+		},
+		{
+			"name": "address",
+			"kind": "prop",
+			"type": "string | (() => string)",
+			"required": false,
+			"description": "The view's address (a hash, `#/pokedex`): the open row is kept in it, `#/pokedex/25`."
+		},
+		{
+			"name": "history",
+			"kind": "prop",
+			"type": "AddressHistory | 'none'",
+			"required": false,
+			"default": "'push'",
+			"description": "With `address`: whether opening a row adds a history entry ('push') or replaces it. 'none':\nthis host adds no history entries at all, with or without an address (a phone's stacked page\nincluded), for a host that isn't the one on screen, such as a background tab's or a split's\nother half, so Back stays with the one that is."
+		},
+		{
+			"name": "paneOpen",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"bindable": true,
+			"description": "Whether the side pane shows the open row. False hides it and keeps the row open."
+		},
+		{
+			"name": "stackBelow",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "BREAKPOINTS.phone",
+			"description": "Below this width (px, the host's own) the open row is a stacked page with Back."
+		},
+		{
+			"name": "paneId",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'dv-item'",
+			"description": "The name the side pane's width (and whether it's open) is remembered under, in localStorage. '': remembered for this visit only, nothing stored (a view embedded in a larger page)."
+		},
+		{
+			"name": "strayKeys",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Keys pressed while focus is nowhere (on the page's body) go to this view: ↑ ↓ ← → Home End\nmove in it, `/` puts the caret in its search and F adds a filter (the default). False leaves\nthem to the page (a view embedded in a page that scrolls); keys pressed in the view still work."
+		},
+		{
+			"name": "pageWidth",
+			"kind": "prop",
+			"type": "{ default?: number; min?: number; max?: number }",
+			"required": false,
+			"description": "The side pane's widths (px): where it starts, and the least and most it can be dragged to. 420, 320 and 720 unless given."
+		},
+		{
+			"name": "viewMin",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "420",
+			"description": "The room (px) the view always keeps beside the side pane. 420 unless given; a narrow list can take 240."
+		},
+		{
+			"name": "empty",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Drawn in place of the layout while the source has no rows and can't add one."
+		},
+		{
+			"name": "rowIn",
+			"kind": "prop",
+			"type": "'pane' | 'modal' | 'app'",
+			"required": false,
+			"default": "'pane'",
+			"description": "Where an opened row shows: the side pane, a modal over the view (ItemDialog), or 'app': the host draws no page and the app shows the row where it likes (`opened`, `onopen`)."
+		},
+		{
+			"name": "triage",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Triage keys for working down a queue (flourish 109, off by default), as in Gmail: in a list, J and K step down and up like ↓ ↑, and a deleted row hands the selection to the next one."
+		},
+		{
+			"name": "holdRows",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "A row being edited keeps its place (off by default): a view sorted, filtered or grouped by what's changing doesn't move or drop the row while its value is typed or its editor or menu is open (in the view or the open row's page); once the edit is done, it does. Notion's and Sheets' way."
+		},
+		{
+			"name": "filterBar",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Shows the filter bar under the toolbar while the view has rules (on by default). Off for a view embedded in a page (Notion's linked views): the Filter button's count and panel show them."
+		},
+		{
+			"name": "settingsDocked",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "The view's settings panel docks beside the layout while it's open (on by default). Off when the host shows `vm.settings` elsewhere (a page tab's popover in Customize layout)."
+		},
+		{
+			"name": "scopeChip",
+			"kind": "prop",
+			"type": "ScopeChip",
+			"required": false,
+			"description": "Names the view's scope (`view.scope`) in the filter bar, in the app's words: a quiet chip before the reader's rules that Clear leaves alone. `{ label, tooltip?, icon? }`; without it a scoped view shows no chip."
+		},
+		{
+			"name": "rowData",
+			"kind": "prop",
+			"type": "(row: string) => unknown",
+			"required": false,
+			"description": "A row's untyped data (JSON from an API, say), listed in the modal under the row's properties, minus the fields it already shows."
+		},
+		{
+			"name": "toaster",
+			"kind": "prop",
+			"type": "ToasterStore",
+			"required": false,
+			"description": "The app's toaster, where a delete says what went with Undo (design rule 97). Without one, the view shows its own toasts."
+		},
+		{
+			"name": "loading",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "The rows are on their way: the layout draws a skeleton of itself until the source has rows."
+		},
+		{
+			"name": "skeletonHold",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "BUSY_MIN_VISIBLE_MS",
+			"description": "Once the skeleton shows, how long (ms) it stays at least, rows or not. Left out, 500, as a spinner."
+		},
+		{
+			"name": "preload",
+			"kind": "prop",
+			"type": "Preload",
+			"required": false,
+			"default": "'idle'",
+			"description": "What the view fetches ahead of use, so it's in before it's asked for: `'idle'` (the default)\nall of it; `'use'` none, each part loading only when first asked for (a placeholder shows\nmeanwhile); or a list of the parts to fetch: `'menus'` (right-click menu, field dialogs,\ncenter peek, modal), `'panels'` (Filter, Sort, Settings), `'pages'` (a row's page, and the\nlist a table shows beside its side peek) and `'editor'` (the page's text; never idle on a phone,\nwhere it loads as a page opens). They load once the rows have drawn and the browser is idle,\nexcept the list beside the side peek, which starts with the view. Whatever the setting, the\nview's own layout loads at once: it draws the rows (with the page preview's code when its cards\nshow a page). To load everything up front instead, await `loadAll()` before drawing."
+		},
+		{
+			"name": "slow",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"description": "The load is taking longer than usual, which a passing line says. Left out, it turns on after `slowAfter`."
+		},
+		{
+			"name": "slowAfter",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "5000",
+			"description": "How long (ms) a load runs before the view says it's taking longer than usual, when `slow` isn't given."
+		},
+		{
+			"name": "error",
+			"kind": "prop",
+			"type": "string | null",
+			"required": false,
+			"default": "null",
+			"description": "The load failed: a line saying what happened. The view draws its error state with Retry (`onretry`)."
+		},
+		{
+			"name": "onretry",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "Retry after a failed load: the error state's button."
+		},
+		{
+			"name": "lead",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Drawn at the toolbar's start, before the views' tabs: the phone's sidebar button."
+		},
+		{
+			"name": "end",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Drawn at the toolbar's end, after its ⋯ menu: the app's own buttons for the view (Upload)."
+		},
+		{
+			"name": "header",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Drawn above the toolbar, in the view's column (a summary of what the view lists: totals, the last run). An open row's side pane sits beside it."
+		},
+		{
+			"name": "onnew",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "The toolbar's New button, last in it as Notion's is: the app's own way to add a row (a dialog that asks for what a new one needs). Without it there's no button."
+		},
+		{
+			"name": "newLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'New'",
+			"description": "New's label ('New'; \"New link\"): its word while the toolbar has room, its tooltip once it's an icon."
+		},
+		{
+			"name": "toolbar",
+			"kind": "prop",
+			"type": "'full' | 'compact'",
+			"required": false,
+			"default": "'full'",
+			"description": "The toolbar's form. `full` (the default): the views' tabs, Filter and Sort buttons, Settings (Layout, Properties, Group) and ⋯. `compact`, for one fixed view in an app that lists its views elsewhere: only `lead`, search and Settings (which holds those panels and counts the rules and sorts), then ⋯, `end` and New."
+		},
+		{
+			"name": "onmenu",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "Opens the app's sidebar drawer: shown as the kit's MenuButton at the toolbar's start on a phone."
+		},
+		{
+			"name": "menu",
+			"kind": "snippet",
+			"type": "Snippet<[RowMenuFor]>",
+			"required": false,
+			"description": "The app's own items in the row menu (right-click, ⌘/, the table's grip, the bulk bar's …), above Delete: DropdownMenu items for `rows`."
+		},
+		{
+			"name": "cardCover",
+			"kind": "snippet",
+			"type": "Snippet<[CardCover]>",
+			"required": false,
+			"description": "The app's own cover for a gallery's and a board's cards (a player for a video, a tile for a PDF), drawn in the cover box in place of the picture while the view shows a picture preview. It gets the row and the card's own picture (`picture`) to draw for the rows it leaves alone."
+		},
+		{
+			"name": "edgeFade",
+			"kind": "prop",
+			"type": "EdgeFade",
+			"required": false,
+			"default": "false",
+			"description": "Fade the clipped ends of the List, the Board's columns and the Gallery, as a narrow list's are (listFade). Off by default: on a wide surface the fade distracts, most of all in a light theme. `{ fade, gap }` also sets a gap between each scroller and its container's top and bottom (listFade)."
+		},
+		{
+			"name": "fieldMenu",
+			"kind": "prop",
+			"type": "(field: Field) => FieldMenuItem[]",
+			"required": false,
+			"description": "The app's own items in a property's header menu (a table column's), under Parasol UI's: what to list for the field it gets."
+		},
+		{
+			"name": "exportCSV",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Export as CSV in the toolbar's ⋯ menu (never on a paged source). Off unless the app turns it on."
+		},
+		{
+			"name": "importCSV",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Import CSV… in the toolbar's ⋯ menu, while the source can add and edit rows. Off unless the app turns it on."
+		},
+		{
+			"name": "moreMenu",
+			"kind": "prop",
+			"type": "(view: ViewConfig) => ViewMenuItem[]",
+			"required": false,
+			"description": "The app's own items in the toolbar's ⋯ menu, under Export and Import. The ⋯ button is drawn only when the menu has something in it."
+		},
+		{
+			"name": "formulaEditor",
+			"kind": "snippet",
+			"type": "Snippet<[FormulaEditorFor]>",
+			"required": false,
+			"description": "The app's formula editor, drawn in place of the kit's `{Field name}` dialog when a\nproperty's \"Edit formula…\" is chosen (@parasolui/formula/views has one). It gets the field and\n`close`; it saves with `source.setFormula`. With it, a formula property (`readOnly` with a\n`formula`) offers \"Edit formula…\" too."
+		},
+		{
+			"name": "onopen",
+			"kind": "event",
+			"type": "(id: string, as: OpenAs) => void",
+			"required": false,
+			"description": "A row was opened in the view (⌘↵, a double-click, the menu's Open, a step): which, and how it asked to be shown. Not called when the app set `opened` itself."
+		},
+		{
+			"name": "opensAs",
+			"kind": "prop",
+			"type": "(id: string) => OpenAs | undefined",
+			"required": false,
+			"description": "How a row the app or the address opens is shown (`opened` set, a link, Back): the way the\npage it was followed from showed, so a link from a full page opens a full page and one from\na side peek a side peek, whatever this view's Open pages in says. Undefined: as the view\nopens pages. Rows opened in the view itself (a click, ⌘↵) always open as the view says."
+		},
+		{
+			"name": "centerPeek",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "With `rowIn=\"app\"` and `page`: a row opened as a center peek shows in the host's center peek, a quick look the app doesn't keep. Side peek and full page stay the app's."
+		},
+		{
+			"name": "container",
+			"kind": "prop",
+			"type": "HTMLElement | 'parent' | null",
+			"required": false,
+			"default": "null",
+			"description": "Draws a row's center peek and modal, and the dialogs a field opens (formula, options, Custom\nsort, Delete property), inside this element (sized and centered to it, the scrim\ncovering only it) instead of over the whole window; 'parent' is the element the view is\nplaced in. The element must be positioned. Without it (the default) they cover the window."
+		},
+		{
+			"name": "beside",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "With `rowIn=\"app\"`: the app has a pane open beside the view (its own document pane, tabs). A table keeps the column widths it had and scrolls sideways while the pane narrows it, as with the host's own side peek; false gives the room back."
+		}
+	],
+	"extends": []
+}

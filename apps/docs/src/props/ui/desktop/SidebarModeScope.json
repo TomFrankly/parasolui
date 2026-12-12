@@ -1,0 +1,26 @@
+{
+	"file": "packages/ui/src/desktop/SidebarModeScope.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "SidebarModeScope"
+		}
+	],
+	"props": [
+		{
+			"name": "mode",
+			"kind": "prop",
+			"type": "SidebarMode",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "children",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": true,
+			"description": ""
+		}
+	],
+	"extends": []
+}

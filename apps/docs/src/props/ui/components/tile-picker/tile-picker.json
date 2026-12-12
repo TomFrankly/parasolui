@@ -1,0 +1,198 @@
+{
+	"file": "packages/ui/src/components/tile-picker/tile-picker.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/tile-picker",
+			"name": "TilePicker"
+		}
+	],
+	"props": [
+		{
+			"name": "groups",
+			"kind": "prop",
+			"type": "{ id: string; label?: string; items: T[] }[]",
+			"required": true,
+			"description": "The cards in groups; a group with a label gets a heading."
+		},
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "string | null",
+			"required": false,
+			"default": "null",
+			"description": "The key of the card in use: the trigger shows it, the picker opens on it."
+		},
+		{
+			"name": "key",
+			"kind": "prop",
+			"type": "(item: T) => string",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "name",
+			"kind": "prop",
+			"type": "(item: T) => string",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "icon",
+			"kind": "prop",
+			"type": "(item: T) => string | undefined",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "keywords",
+			"kind": "prop",
+			"type": "(item: T) => string[] | undefined",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "note",
+			"kind": "prop",
+			"type": "(item: T) => string | undefined",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "locked",
+			"kind": "prop",
+			"type": "(item: T) => boolean",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "onpick",
+			"kind": "event",
+			"type": "(item: T) => void",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "onlocked",
+			"kind": "event",
+			"type": "(item: T) => void",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "preview",
+			"kind": "snippet",
+			"type": "Snippet<[T]>",
+			"required": true,
+			"description": "A card's picture."
+		},
+		{
+			"name": "thumb",
+			"kind": "snippet",
+			"type": "Snippet<[T]>",
+			"required": false,
+			"description": "The trigger's small picture (default: the preview, scaled down)."
+		},
+		{
+			"name": "footer",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Under the cards."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "What is picked (\"Record look\"): the trigger's and the list's name."
+		},
+		{
+			"name": "noun",
+			"kind": "prop",
+			"type": "[string, string]",
+			"required": false,
+			"default": "['look', 'looks']",
+			"description": ""
+		},
+		{
+			"name": "placeholder",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "noneLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "What the trigger says when `value` is none of the cards (default \"Choose a look\"): \"Custom\" for a look changed after a preset."
+		},
+		{
+			"name": "columns",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "2",
+			"description": ""
+		},
+		{
+			"name": "open",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"bindable": true,
+			"description": ""
+		},
+		{
+			"name": "closeOnPick",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Close once a card is picked (default: stay open to compare)."
+		},
+		{
+			"name": "disabled",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": ""
+		},
+		{
+			"name": "side",
+			"kind": "prop",
+			"type": "'top' | 'right' | 'bottom' | 'left'",
+			"required": false,
+			"default": "'bottom'",
+			"description": ""
+		},
+		{
+			"name": "align",
+			"kind": "prop",
+			"type": "'start' | 'center' | 'end'",
+			"required": false,
+			"default": "'start'",
+			"description": ""
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": ""
+		},
+		{
+			"name": "data-testid",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'tile-picker'",
+			"description": ""
+		}
+	],
+	"extends": []
+}

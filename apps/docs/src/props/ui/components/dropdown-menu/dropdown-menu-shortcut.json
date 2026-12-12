@@ -1,0 +1,39 @@
+{
+	"file": "packages/ui/src/components/dropdown-menu/dropdown-menu-shortcut.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/context-menu",
+			"name": "Shortcut"
+		},
+		{
+			"entry": "@parasolui/ui/dropdown-menu",
+			"name": "DropdownMenuShortcut"
+		},
+		{
+			"entry": "@parasolui/ui/dropdown-menu",
+			"name": "Shortcut"
+		}
+	],
+	"props": [
+		{
+			"name": "ref",
+			"kind": "prop",
+			"type": "HTMLElement",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": ""
+		},
+		{
+			"name": "keys",
+			"kind": "prop",
+			"type": "string | string[]",
+			"required": false,
+			"description": ""
+		}
+	],
+	"extends": [
+		"HTMLAttributes<HTMLSpanElement>"
+	],
+	"rest": true
+}

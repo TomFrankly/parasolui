@@ -1,0 +1,68 @@
+{
+	"file": "packages/views/src/page/PageTabsBody.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/views",
+			"name": "PageTabsBody"
+		}
+	],
+	"props": [
+		{
+			"name": "tabs",
+			"kind": "prop",
+			"type": "ShownTab[]",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "onchange",
+			"kind": "event",
+			"type": "(id: string) => void",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "notes",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": true,
+			"description": "The page's editor (ItemPage hands it to its body)."
+		},
+		{
+			"name": "relation",
+			"kind": "snippet",
+			"type": "Snippet<[ShownTab]>",
+			"required": true,
+			"description": "A relation tab's view."
+		},
+		{
+			"name": "count",
+			"kind": "prop",
+			"type": "(tab: ShownTab) => number | null | undefined",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "end",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "bar",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Drawn in place of the tabs (LayoutTabsBar, while the layout is being customized)."
+		}
+	],
+	"extends": []
+}

@@ -1,0 +1,58 @@
+{
+	"file": "packages/ui/src/chat/ChatAnswer.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/chat",
+			"name": "ChatAnswer"
+		}
+	],
+	"props": [
+		{
+			"name": "markdown",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "streaming",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "The model is still writing."
+		},
+		{
+			"name": "onreveal",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "The shown text changed (ChatPane keeps its jump button current from this)."
+		},
+		{
+			"name": "collapseCode",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Tall code blocks start collapsed (ChatMarkdown)."
+		},
+		{
+			"name": "fade",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "The newest words fade in as they arrive (off under reduced motion)."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": ""
+		}
+	],
+	"extends": []
+}

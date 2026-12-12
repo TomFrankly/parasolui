@@ -1,0 +1,18 @@
+{
+	"file": "packages/ui/src/components/tooltip/tooltip-trigger.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/tooltip",
+			"name": "TooltipTrigger"
+		},
+		{
+			"entry": "@parasolui/ui/tooltip",
+			"name": "Trigger"
+		}
+	],
+	"props": [],
+	"extends": [
+		"TooltipPrimitive.TriggerProps<T>"
+	],
+	"rest": true
+}

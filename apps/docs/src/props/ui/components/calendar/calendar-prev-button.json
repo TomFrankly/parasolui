@@ -1,0 +1,23 @@
+{
+	"file": "packages/ui/src/components/calendar/calendar-prev-button.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/calendar",
+			"name": "PrevButton"
+		}
+	],
+	"props": [
+		{
+			"name": "variant",
+			"kind": "prop",
+			"type": "ButtonVariant",
+			"required": false,
+			"default": "\"ghost\"",
+			"description": ""
+		}
+	],
+	"extends": [
+		"CalendarPrimitive.PrevButtonProps"
+	],
+	"rest": true
+}

@@ -1,0 +1,66 @@
+{
+	"file": "packages/ui/src/chat/ChatToolCall.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/chat",
+			"name": "ChatToolCall"
+		}
+	],
+	"props": [
+		{
+			"name": "name",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The tool, as words (\"Web search\", \"Read file\")."
+		},
+		{
+			"name": "summary",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "What it did, in a few words."
+		},
+		{
+			"name": "status",
+			"kind": "prop",
+			"type": "ChatToolStatus",
+			"required": false,
+			"default": "'done'",
+			"description": ""
+		},
+		{
+			"name": "icon",
+			"kind": "prop",
+			"type": "IconName",
+			"required": false,
+			"default": "'lucide:wrench' as IconName",
+			"description": ""
+		},
+		{
+			"name": "open",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"bindable": true,
+			"description": "Whether the details show."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": ""
+		},
+		{
+			"name": "children",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "The details (input, result). Left out, the line isn't a button."
+		}
+	],
+	"extends": []
+}

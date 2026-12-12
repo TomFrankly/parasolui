@@ -1,0 +1,34 @@
+{
+	"file": "packages/ui/src/components/value/hover-peek.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/value",
+			"name": "HoverPeek"
+		}
+	],
+	"props": [
+		{
+			"name": "children",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": true,
+			"description": "The value: a RefChip, a mention."
+		},
+		{
+			"name": "peek",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": true,
+			"description": "What the card shows."
+		},
+		{
+			"name": "delay",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "PEEK_DELAY_MS",
+			"description": "How long the pointer rests before it shows (ms)."
+		}
+	],
+	"extends": []
+}

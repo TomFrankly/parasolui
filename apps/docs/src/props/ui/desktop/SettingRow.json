@@ -1,0 +1,86 @@
+{
+	"file": "packages/ui/src/desktop/SettingRow.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "SettingRow"
+		}
+	],
+	"props": [
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "description",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "size",
+			"kind": "prop",
+			"type": "'md' | 'sm'",
+			"required": false,
+			"default": "'md'",
+			"description": "'sm': a tighter row, for a side panel's settings."
+		},
+		{
+			"name": "disabled",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Greyed, and its control can't be used."
+		},
+		{
+			"name": "reason",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Why it's disabled: the line under the row while it is, in place of the description."
+		},
+		{
+			"name": "sub",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Depends on the setting above: indented under it."
+		},
+		{
+			"name": "badge",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "A short tag after the name (\"New\", \"Beta\")."
+		},
+		{
+			"name": "scrub",
+			"kind": "prop",
+			"type": "ScrubOptions",
+			"required": false,
+			"description": "Drag the name to change the setting's number; double-click it for `reset`."
+		},
+		{
+			"name": "changed",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Differs from where it started: a dot before the name."
+		},
+		{
+			"name": "children",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": true,
+			"description": ""
+		}
+	],
+	"extends": []
+}

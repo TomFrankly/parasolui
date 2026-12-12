@@ -1,0 +1,56 @@
+{
+	"file": "packages/ui/src/components/icon-picker/icon.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/icon-picker",
+			"name": "Icon"
+		}
+	],
+	"props": [
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "IconLike",
+			"required": true,
+			"description": "The icon: a value, or a string (\"lucide:house\", \"🚀\", an address)."
+		},
+		{
+			"name": "size",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'1em'",
+			"description": "Its width and height, any CSS length."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "What it stands for, for a screen reader, when nothing beside it says."
+		},
+		{
+			"name": "fallback",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Drawn when there's no icon."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": ""
+		},
+		{
+			"name": "data-testid",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": ""
+		}
+	],
+	"extends": []
+}

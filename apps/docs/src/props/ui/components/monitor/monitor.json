@@ -1,0 +1,71 @@
+{
+	"file": "packages/ui/src/components/monitor/monitor.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/monitor",
+			"name": "Monitor"
+		}
+	],
+	"props": [
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "number",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The accessible name, for a monitor outside a SettingRow (the row already names it)."
+		},
+		{
+			"name": "unit",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": ""
+		},
+		{
+			"name": "digits",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "1",
+			"description": "Decimal places shown."
+		},
+		{
+			"name": "seconds",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "3",
+			"description": "How much history the line shows."
+		},
+		{
+			"name": "min",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"description": "The line's floor and ceiling; it fits what it has seen when not given."
+		},
+		{
+			"name": "max",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": ""
+		}
+	],
+	"extends": []
+}

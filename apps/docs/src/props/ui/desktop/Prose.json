@@ -1,0 +1,27 @@
+{
+	"file": "packages/ui/src/desktop/Prose.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "Prose"
+		}
+	],
+	"props": [
+		{
+			"name": "tone",
+			"kind": "prop",
+			"type": "'default' | 'muted'",
+			"required": false,
+			"default": "'default'",
+			"description": ""
+		},
+		{
+			"name": "children",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": true,
+			"description": ""
+		}
+	],
+	"extends": []
+}

@@ -1,0 +1,94 @@
+{
+	"file": "packages/views/src/parts/CellValue.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/views",
+			"name": "CellValue"
+		}
+	],
+	"props": [
+		{
+			"name": "field",
+			"kind": "prop",
+			"type": "Field",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "Value",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "wrap",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": ""
+		},
+		{
+			"name": "muted",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": ""
+		},
+		{
+			"name": "ontoggle",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "lightbox",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "A picture opens in the lightbox on a double-click (it is the thing itself, rule 96)."
+		},
+		{
+			"name": "kinds",
+			"kind": "prop",
+			"type": "FieldKinds",
+			"required": false,
+			"description": "The source's field kinds (`vm.kinds`): a kind's cell and its `format` are read from it. Left out, the stored type's drawing."
+		},
+		{
+			"name": "row",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The row the value is in, for a kind's cell."
+		},
+		{
+			"name": "grid",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "In a table's grid, where the cell around the value takes the keyboard: a kind's cell is told."
+		},
+		{
+			"name": "plain",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Drawn the stored type's way even when the field's kind has a cell of its own: what that cell's `builtin` renders."
+		},
+		{
+			"name": "error",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Why a formula has no value here (CellData.error): shown in place of the value, the whole sentence on hover when it's cut off."
+		}
+	],
+	"extends": []
+}

@@ -1,0 +1,28 @@
+{
+	"file": "packages/ui/src/components/card/card-footer.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/card",
+			"name": "CardFooter"
+		},
+		{
+			"entry": "@parasolui/ui/card",
+			"name": "Footer"
+		}
+	],
+	"props": [
+		{
+			"name": "ref",
+			"kind": "prop",
+			"type": "HTMLElement",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": ""
+		}
+	],
+	"extends": [
+		"HTMLAttributes<HTMLDivElement>"
+	],
+	"rest": true
+}

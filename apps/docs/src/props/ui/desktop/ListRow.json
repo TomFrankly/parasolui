@@ -1,0 +1,92 @@
+{
+	"file": "packages/ui/src/desktop/ListRow.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "ListRow"
+		}
+	],
+	"props": [
+		{
+			"name": "title",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The row's name, shown as its title."
+		},
+		{
+			"name": "titleContent",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Draws the title in place of the plain text, e.g. an InlineEdit over `title`. It gets the\ntitle's weight and colour; clipping a long name is then its own job."
+		},
+		{
+			"name": "slug",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "`title` is a slug from data (`mr-mime`): shown as words, \"Mr Mime\"."
+		},
+		{
+			"name": "meta",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Quiet text at the end of the title line: a number, a date."
+		},
+		{
+			"name": "leading",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "sub",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "The second line: tags, a sender, a status."
+		},
+		{
+			"name": "wrap",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Let the second line wrap onto more lines. Not in a ListPane, whose rows are one height."
+		},
+		{
+			"name": "fixed",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "The row is a set number of lines (a data view's list with Lines set): narrow, it still\ncuts its title to fit beside the meta, as a ListPane row does, instead of wrapping the\ntitle and dropping the meta onto a line of its own."
+		},
+		{
+			"name": "mark",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Right after the title, on its line: a small state mark (a favorite's star, unread). Its\nroom is reserved on every row whether or not the mark shows, so the title never shifts\n(rule 14); it moves nothing else, and the meta keeps its place at the end."
+		},
+		{
+			"name": "trailing",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "After the text, at the row's end: an icon that is the same on every row. A button only\noutside a listbox; in a ListPane use its `actions`."
+		},
+		{
+			"name": "prefetch",
+			"kind": "prop",
+			"type": "() => void",
+			"required": false,
+			"description": "Starts loading what the row opens when the pointer rests on it or it's pressed, before the click (prefetchIntent)."
+		}
+	],
+	"extends": []
+}

@@ -1,0 +1,11 @@
+{
+	"file": "packages/ui/src/desktop/SidebarToggle.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "SidebarToggle"
+		}
+	],
+	"props": [],
+	"extends": []
+}

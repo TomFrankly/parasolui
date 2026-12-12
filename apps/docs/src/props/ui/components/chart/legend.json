@@ -1,0 +1,27 @@
+{
+	"file": "packages/ui/src/components/chart/legend.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/chart",
+			"name": "Legend"
+		}
+	],
+	"props": [
+		{
+			"name": "items",
+			"kind": "prop",
+			"type": "{ name: string; color?: string }[]",
+			"required": true,
+			"description": "One per series, named as the series is: a key hides the series with its name."
+		},
+		{
+			"name": "toggle",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Inside a ChartCard, the keys hide and show their series (default on)."
+		}
+	],
+	"extends": []
+}

@@ -1,0 +1,89 @@
+{
+	"file": "packages/ui/src/dev-tools/DevToolsShell.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/dev-tools",
+			"name": "DevToolsShell"
+		}
+	],
+	"props": [
+		{
+			"name": "tools",
+			"kind": "prop",
+			"type": "DevToolsEntry[]",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "groups",
+			"kind": "prop",
+			"type": "string[]",
+			"required": false,
+			"default": "[]",
+			"description": "The groups' order in the list; others follow."
+		},
+		{
+			"name": "current",
+			"kind": "prop",
+			"type": "string | null",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": "The open tool's id (null: the first, or the list when narrow)."
+		},
+		{
+			"name": "remember",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Remembers the last tool and the list's width under this key."
+		},
+		{
+			"name": "title",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Dev tools'",
+			"description": ""
+		},
+		{
+			"name": "lone",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Only the page, no list (a tool in a window of its own)."
+		},
+		{
+			"name": "page",
+			"kind": "snippet",
+			"type": "Snippet<[DevToolsEntry]>",
+			"required": true,
+			"description": "Draws a tool's page."
+		},
+		{
+			"name": "onpopout",
+			"kind": "event",
+			"type": "(id: string) => void",
+			"required": false,
+			"description": "Shows \"Open in new window\" in the title row: pops the tool (`id`) out."
+		},
+		{
+			"name": "onclose",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "Shows Close (esc) in the title row."
+		},
+		{
+			"name": "escBack",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"bindable": true,
+			"description": "Whether Esc should go back to the list (narrow, came from it) rather than close: a dialog reads it."
+		}
+	],
+	"extends": []
+}

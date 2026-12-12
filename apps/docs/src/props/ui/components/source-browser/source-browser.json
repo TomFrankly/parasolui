@@ -1,0 +1,247 @@
+{
+	"file": "packages/ui/src/components/source-browser/source-browser.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/source-browser",
+			"name": "SourceBrowser"
+		}
+	],
+	"props": [
+		{
+			"name": "sources",
+			"kind": "prop",
+			"type": "BrowseSource<T>[]",
+			"required": true,
+			"description": "Where results come from, in the rail's order."
+		},
+		{
+			"name": "source",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"bindable": true,
+			"description": "The rail's choice: a source's id, or 'upload'. The remembered one (or the first) when left out."
+		},
+		{
+			"name": "remember",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Keep the last tab on this device under this key."
+		},
+		{
+			"name": "names",
+			"kind": "prop",
+			"type": "'auto' | 'never'",
+			"required": false,
+			"default": "'auto'",
+			"description": "The rail shows names where there's room, or only icons."
+		},
+		{
+			"name": "railLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The rail's name for screen readers (\"Where the icon comes from\")."
+		},
+		{
+			"name": "upload",
+			"kind": "prop",
+			"type": "Upload | null",
+			"required": false,
+			"default": "null",
+			"description": ""
+		},
+		{
+			"name": "link",
+			"kind": "prop",
+			"type": "Link | null",
+			"required": false,
+			"default": "null",
+			"description": ""
+		},
+		{
+			"name": "uploadFooter",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Under Upload's drop zone: the uploaded or linked image in use, with Remove."
+		},
+		{
+			"name": "onaddsource",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "\"Add a source…\" under the rail."
+		},
+		{
+			"name": "key",
+			"kind": "prop",
+			"type": "(item: T) => string",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "name",
+			"kind": "prop",
+			"type": "(item: T) => string",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "chosen",
+			"kind": "prop",
+			"type": "string | null",
+			"required": false,
+			"default": "null",
+			"description": ""
+		},
+		{
+			"name": "onpick",
+			"kind": "event",
+			"type": "(item: T, source: BrowseSource<T>) => void",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "tile",
+			"kind": "snippet",
+			"type": "Snippet<[T]>",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "size",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "columns",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "aspect",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "gap",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "pad",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "tooltips",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The grid's name: the listbox's label."
+		},
+		{
+			"name": "noun",
+			"kind": "prop",
+			"type": "[string, string]",
+			"required": false,
+			"default": "['result', 'results']",
+			"description": "What one result is called, for the count read out."
+		},
+		{
+			"name": "autofocus",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": ""
+		},
+		{
+			"name": "placeholder",
+			"kind": "prop",
+			"type": "(source: BrowseSource<T>) => string",
+			"required": false,
+			"description": "The search's placeholder. Default: the source's hint, else \"Search <name>\"."
+		},
+		{
+			"name": "emptyText",
+			"kind": "prop",
+			"type": "(source: BrowseSource<T>, query: string) => string",
+			"required": false,
+			"description": "What shows for no results. Default: the source's `idle` for an empty search, else \"No <noun> for “…”\"."
+		},
+		{
+			"name": "bar",
+			"kind": "snippet",
+			"type": "Snippet<[BrowseSource<T>]>",
+			"required": false,
+			"description": "Beside the search, at its height (Colour, Remove)."
+		},
+		{
+			"name": "failure",
+			"kind": "snippet",
+			"type": "Snippet<[Error, BrowseSource<T>, () => void]>",
+			"required": false,
+			"description": "What shows when a source fails, in place of its message and Try again (a key to add)."
+		},
+		{
+			"name": "actions",
+			"kind": "prop",
+			"type": "readonly ItemAction<T>[]",
+			"required": false,
+			"default": "[]",
+			"description": "The picker's own actions on a result, for every source (see"
+		},
+		{
+			"name": "moreButton",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "A ⋯ on each tile (pointed at, or the active one) that opens its menu. For big tiles: pictures."
+		},
+		{
+			"name": "peek",
+			"kind": "snippet",
+			"type": "Snippet<[T]>",
+			"required": false,
+			"description": "A result drawn large, for the Look closer pane under the grid."
+		},
+		{
+			"name": "onlook",
+			"kind": "event",
+			"type": "(item: T, tile: HTMLElement | null) => void",
+			"required": false,
+			"description": "Look closer done by the picker itself (a lightbox), in place of the pane."
+		},
+		{
+			"name": "data-testid",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'source-browser'",
+			"description": ""
+		}
+	],
+	"extends": []
+}
