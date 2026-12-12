@@ -369,16 +369,11 @@
 
 	// --- values
 
-	/** A finger's tap on a value opens its row, as a phone's Notion and Sheets do: editing in place under a finger is a 14px field the keyboard covers. Left to the tap's click, so a swipe still scrolls. */
-	const opensOnTap = (e: PointerEvent) => e.pointerType === 'touch' && vm.canOpen
-	let tapped = false
 	function cellDown(e: PointerEvent) {
 		if (e.button !== 0) return
 		const c = cellAt(e.clientX, e.clientY)
 		if (!c) return
 		if (vm.sel.isEditing(c.row, c.field)) return
-		tapped = opensOnTap(e)
-		if (tapped) return
 		e.preventDefault()
 		focusGrid()
 		vm.sel.pick(c, e.shiftKey)
@@ -394,15 +389,6 @@
 				if (!dragged && plain && (vm.field(c.field)?.type !== 'checkbox' || vm.kind(vm.field(c.field) ?? {})?.editor)) vm.startEdit(c)
 			},
 		})
-	}
-
-	/** The tap's click (none when the finger scrolled): opens the row, unless it landed on a value's own control (a tick box, a link, Show more). */
-	function cellTap(e: MouseEvent) {
-		if (!tapped) return
-		tapped = false
-		if ((e.target as HTMLElement).closest('button, a, input, [role="checkbox"]')) return
-		const c = cellAt(e.clientX, e.clientY)
-		if (c) vm.open(c.row)
 	}
 
 	/** Right-click on a value: the row's menu, with the value's own items. A value outside the range becomes the selection. */
@@ -863,9 +849,8 @@
 					</div>
 				{/key}
 			{/if}
-			<!-- The grid's keys open a row (⌘↵, Space): the click here is a finger's tap only. -->
-			<!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
-			<div class="dv-body" bind:this={bodyEl} {@attach win.body} onpointerdown={cellDown} onclick={cellTap} ondblclick={cellDouble} oncontextmenu={cellMenu}>
+			<!-- svelte-ignore a11y_no_static_element_interactions -->
+			<div class="dv-body" bind:this={bodyEl} {@attach win.body} onpointerdown={cellDown} ondblclick={cellDouble} oncontextmenu={cellMenu}>
 				{#if win.range.top}<div class="dv-gap" style:height="{win.range.top}px" aria-hidden="true"></div>{/if}
 				<div class="dv-drawn" class:holds={!!hold} style:top={hold ? `${hold.top}px` : undefined} style:bottom={hold ? `${hold.bottom}px` : undefined}>
 					{#each win.visible as it (it.key)}
@@ -1306,6 +1291,19 @@
 	.dv-cell :global(.dv-open:focus-visible) {
 		opacity: 1;
 		pointer-events: auto;
+	}
+	/* A device that can't hover (a phone, a tablet) has no way to bring it up, so it always shows, in
+	   the row after the title rather than over it, so the title wraps before it. */
+	@media (hover: none) {
+		.dv-cell :global(.dv-open) {
+			position: relative;
+			right: auto;
+			left: auto;
+			flex-shrink: 0;
+			margin-inline-start: var(--parasol-space-1-5);
+			opacity: 1;
+			pointer-events: auto;
+		}
 	}
 	/* A value's copy button: over the end of the value, centred on its first line, as the title's Open
 	   button is; the cell doesn't move when it shows. The focused cell's shows while the table has focus. */
