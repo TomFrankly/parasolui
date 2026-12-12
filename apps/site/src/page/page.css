@@ -2382,8 +2382,17 @@ body {
 html[data-lp-expanded] {
 	overflow: hidden;
 }
+/* With a scroll bar that takes room: it stays, with nothing to scroll, and the page is held at its
+   offset. (A kept gutter isn't enough: Chromium drops a styled scroll bar's gutter once the page's
+   overflow is hidden.) */
 html[data-lp-expanded='gutter'] {
-	scrollbar-gutter: stable;
+	overflow-y: scroll;
+}
+html[data-lp-expanded='gutter'] body {
+	position: fixed;
+	top: var(--lp-x-top, 0);
+	left: 0;
+	right: 0;
 }
 .lp-x-open {
 	display: flex;

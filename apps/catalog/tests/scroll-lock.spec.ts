@@ -1,11 +1,12 @@
 // Opening an overlay never moves the page under it, on a document that scrolls (a marketing or docs
 // page) with a classic scrollbar that takes width. Bits UI locks scrolling while a menu, picker or
-// dialog is open; the kit keeps the scrollbar's gutter while it does (scroll-gutter.ts), so the
-// viewport keeps its width and nothing placed against it slides sideways.
+// dialog is open; the kit keeps the scrollbar and holds the page at its offset while it does
+// (scroll-gutter.ts), so the viewport keeps its width, nothing placed against it slides sideways,
+// nothing moves up or down, and the page is where it was after.
 //
 // The viewport's width is read from a fixed `left: 0; right: 0` bar, not
 // `documentElement.clientWidth`: with the root's overflow hidden, Chromium reports the window's
-// full width there even while the gutter is kept and laid out. Without the fix both grow.
+// full width there whatever is laid out.
 //
 // The catalog is an app shell (html and body don't scroll), so each example is turned into a
 // scrolling page: the shell's overflow is let go and a spacer makes the document taller than the
@@ -58,13 +59,14 @@ async function makeScrollingPage(page: Page) {
 	})
 }
 
-/** The viewport's width, a fixed corner button's left edge, and every element's left edge on the page. */
+/** The viewport's width, a fixed corner button's left edge, every element's left edge on the page, and the example's top. */
 function measure(page: Page) {
 	return page.evaluate(() => {
 		const lefts: number[] = []
 		for (const el of document.querySelectorAll('[data-testid="solo"] *, [data-scroll-lock-probe]')) lefts.push(Math.round(el.getBoundingClientRect().left * 10) / 10)
 		const probe = (name: string) => document.querySelector(`[data-scroll-lock-probe="${name}"]`)!.getBoundingClientRect()
-		return { width: probe('bar').width, corner: probe('corner').left, lefts }
+		const top = Math.round(document.querySelector('[data-testid="solo"]')!.getBoundingClientRect().top * 10) / 10
+		return { width: probe('bar').width, corner: probe('corner').left, lefts, top }
 	})
 }
 
@@ -74,6 +76,8 @@ for (const overlay of OVERLAYS) {
 		await expect(page.getByTestId('solo')).toHaveAttribute('data-entry', overlay.entry)
 		await page.getByTestId('solo').locator('button, [role="combobox"]').first().waitFor()
 		await makeScrollingPage(page)
+		// Scrolled a little, so holding the page has an offset to keep and give back.
+		await page.evaluate(() => scrollTo({ top: 24, behavior: 'instant' }))
 		const before = await measure(page)
 		// The page scrolls with a scrollbar that takes width, or the check proves nothing.
 		expect(before.width).toBeLessThan(1280)
@@ -86,12 +90,14 @@ for (const overlay of OVERLAYS) {
 		expect(open.width, 'the viewport keeps its width').toBe(before.width)
 		expect(open.corner, 'a button fixed to the right corner stays put').toBe(before.corner)
 		expect(open.lefts, 'no element on the page moves sideways').toEqual(before.lefts)
+		expect(open.top, 'the page stays at its scroll offset').toBe(before.top)
 
 		await page.keyboard.press('Escape')
 		await expect(page.locator(overlay.shown)).toHaveCount(0)
 		// Bits takes its lock off a moment after the overlay closes.
 		await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe('')
 		expect(await measure(page)).toEqual(before)
-		expect(await page.evaluate(() => document.documentElement.style.scrollbarGutter), 'the gutter is handed back').toBe('')
+		expect(await page.evaluate(() => scrollY), 'the page is where it was').toBe(24)
+		expect(await page.evaluate(() => [document.documentElement.style.overflowY, document.body.style.position]), 'the hold is handed back').toEqual(['', ''])
 	})
 }
