@@ -1,0 +1,48 @@
+{
+	"file": "packages/ui/src/desktop/PrevNext.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "PrevNext"
+		}
+	],
+	"props": [
+		{
+			"name": "position",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Where the item is in its list, from formatOf: \"3 of 48\"."
+		},
+		{
+			"name": "onprev",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "Step to the previous item; the button is disabled without it."
+		},
+		{
+			"name": "onnext",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "keys",
+			"kind": "prop",
+			"type": "[string, string]",
+			"required": false,
+			"description": "The keys that also step, shown in the tooltips (['↑', '↓'])."
+		},
+		{
+			"name": "testid",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'page'",
+			"description": "The buttons' test ids: `${testid}-prev`, `${testid}-next`."
+		}
+	],
+	"extends": []
+}

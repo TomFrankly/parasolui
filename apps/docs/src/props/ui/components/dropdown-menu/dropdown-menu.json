@@ -1,0 +1,18 @@
+{
+	"file": "packages/ui/src/components/dropdown-menu/dropdown-menu.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/dropdown-menu",
+			"name": "DropdownMenu"
+		},
+		{
+			"entry": "@parasolui/ui/dropdown-menu",
+			"name": "Root"
+		}
+	],
+	"props": [],
+	"extends": [
+		"DropdownMenuPrimitive.RootProps"
+	],
+	"rest": true
+}

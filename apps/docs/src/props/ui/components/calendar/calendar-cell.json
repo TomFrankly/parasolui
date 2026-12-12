@@ -1,0 +1,23 @@
+{
+	"file": "packages/ui/src/components/calendar/calendar-cell.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/calendar",
+			"name": "Cell"
+		}
+	],
+	"props": [
+		{
+			"name": "look",
+			"kind": "prop",
+			"type": "\"kit\" | \"parasol\"",
+			"required": false,
+			"default": "\"kit\"",
+			"description": ""
+		}
+	],
+	"extends": [
+		"CalendarPrimitive.CellProps"
+	],
+	"rest": true
+}

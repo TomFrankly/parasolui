@@ -1,0 +1,44 @@
+{
+	"file": "packages/site/src/AudienceSwitch.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/site",
+			"name": "AudienceSwitch"
+		}
+	],
+	"props": [
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "Audience",
+			"required": false,
+			"default": "'human'",
+			"bindable": true,
+			"description": "Who the page is for."
+		},
+		{
+			"name": "onchange",
+			"kind": "event",
+			"type": "(value: Audience) => void",
+			"required": false,
+			"description": "Called when the reader picks a side."
+		},
+		{
+			"name": "place",
+			"kind": "prop",
+			"type": "'header' | 'menu'",
+			"required": false,
+			"default": "'header'",
+			"description": "`menu`: for the foot of the phone menu, a finger's height with its label before it."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": ""
+		}
+	],
+	"extends": []
+}

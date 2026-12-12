@@ -1,0 +1,82 @@
+{
+	"file": "packages/ui/src/components/writing/writing-status.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/writing",
+			"name": "WritingStatus"
+		}
+	],
+	"props": [
+		{
+			"name": "words",
+			"kind": "prop",
+			"type": "number",
+			"required": true,
+			"description": "Words in the page."
+		},
+		{
+			"name": "selected",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "0",
+			"description": "Words selected; 0 for none."
+		},
+		{
+			"name": "wpm",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "READING_SPEED",
+			"bindable": true,
+			"description": "The reading speed, in words a minute (80 to 400 in steps of 20)."
+		},
+		{
+			"name": "readingTime",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Show the reading time."
+		},
+		{
+			"name": "speedNames",
+			"kind": "prop",
+			"type": "Partial<Record<number, string>>",
+			"required": false,
+			"default": "{}",
+			"description": "A name shown beside a speed in the Reading speed menu."
+		},
+		{
+			"name": "target",
+			"kind": "prop",
+			"type": "LengthTarget | null",
+			"required": false,
+			"default": "null",
+			"description": "The page's length target: `{ words }` or `{ seconds }` of reading time."
+		},
+		{
+			"name": "ontarget",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "Makes the target a button (Set target… without one)."
+		},
+		{
+			"name": "timer",
+			"kind": "prop",
+			"type": "WritingTimer",
+			"required": false,
+			"description": "The writing timer, shown at the end of the line. None by default."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": ""
+		}
+	],
+	"extends": []
+}

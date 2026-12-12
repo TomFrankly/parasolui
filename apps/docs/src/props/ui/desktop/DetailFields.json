@@ -1,0 +1,70 @@
+{
+	"file": "packages/ui/src/desktop/DetailFields.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "DetailFields"
+		}
+	],
+	"props": [
+		{
+			"name": "fields",
+			"kind": "prop",
+			"type": "T[]",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "value",
+			"kind": "snippet",
+			"type": "Snippet<[T]>",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "title",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "editing",
+			"kind": "prop",
+			"type": "string | null",
+			"required": false,
+			"default": "null",
+			"description": "The key of the field being edited: its value is replaced by the `editor` snippet."
+		},
+		{
+			"name": "onedit",
+			"kind": "event",
+			"type": "(field: T) => void",
+			"required": false,
+			"description": "An editable field's value, or a live field's Edit button, was pressed."
+		},
+		{
+			"name": "editor",
+			"kind": "snippet",
+			"type": "Snippet<[T]>",
+			"required": false,
+			"description": "Draws the editor of the field being edited, in a relatively positioned box the size of the value."
+		},
+		{
+			"name": "label",
+			"kind": "snippet",
+			"type": "Snippet<[T]>",
+			"required": false,
+			"description": "Draws a label (its icon and text) in place of the default."
+		},
+		{
+			"name": "copyButtons",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "A copy button at the right of each value with text to copy, on hover or focus (Notion's)."
+		}
+	],
+	"extends": []
+}

@@ -1,0 +1,23 @@
+{
+	"file": "packages/ui/src/components/context-menu/context-menu-open.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/context-menu",
+			"name": "ContextMenuOpener"
+		},
+		{
+			"entry": "@parasolui/ui/context-menu",
+			"name": "Open"
+		}
+	],
+	"props": [
+		{
+			"name": "at",
+			"kind": "prop",
+			"type": "ContextMenuOpen | null | undefined",
+			"required": true,
+			"description": ""
+		}
+	],
+	"extends": []
+}

@@ -1,0 +1,57 @@
+{
+	"file": "packages/ui/src/components/meter/meter.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/meter",
+			"name": "Meter"
+		}
+	],
+	"props": [
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "number",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "min",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "0",
+			"description": ""
+		},
+		{
+			"name": "max",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "100",
+			"description": ""
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The accessible name (MeterList passes the row's label)."
+		},
+		{
+			"name": "hue",
+			"kind": "prop",
+			"type": "Hue",
+			"required": false,
+			"default": "'blue'",
+			"description": ""
+		},
+		{
+			"name": "valueText",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "What a screen reader says for the value (default \"value of max\")."
+		}
+	],
+	"extends": []
+}

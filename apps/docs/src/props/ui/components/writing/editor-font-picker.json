@@ -1,0 +1,52 @@
+{
+	"file": "packages/ui/src/components/writing/editor-font-picker.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/writing",
+			"name": "EditorFontPicker"
+		}
+	],
+	"props": [
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'default'",
+			"bindable": true,
+			"description": "The chosen font's id ('default' is the app's own)."
+		},
+		{
+			"name": "fonts",
+			"kind": "prop",
+			"type": "EditorFont[]",
+			"required": false,
+			"default": "editorFonts()",
+			"description": ""
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Font'",
+			"description": "The control's accessible name."
+		},
+		{
+			"name": "onchange",
+			"kind": "event",
+			"type": "(id: string) => void",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "data-testid",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'editor-font-picker'",
+			"description": ""
+		}
+	],
+	"extends": []
+}

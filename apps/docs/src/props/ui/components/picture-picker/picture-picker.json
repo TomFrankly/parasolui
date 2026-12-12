@@ -1,0 +1,83 @@
+{
+	"file": "packages/ui/src/components/picture-picker/picture-picker.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/picture-picker",
+			"name": "PicturePicker"
+		}
+	],
+	"props": [
+		{
+			"name": "sources",
+			"kind": "prop",
+			"type": "Source[]",
+			"required": false,
+			"default": "pictureSources()",
+			"description": "Where Pictures searches, in the rail's order."
+		},
+		{
+			"name": "source",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "sources[0]?.id ?? ''",
+			"bindable": true,
+			"description": "The source Pictures searches now (its id)."
+		},
+		{
+			"name": "tab",
+			"kind": "prop",
+			"type": "'pictures' | 'upload'",
+			"required": false,
+			"default": "'pictures'",
+			"bindable": true,
+			"description": ""
+		},
+		{
+			"name": "chosen",
+			"kind": "prop",
+			"type": "string | null",
+			"required": false,
+			"default": "null",
+			"description": "The picture in use (its address): marked as chosen."
+		},
+		{
+			"name": "onpick",
+			"kind": "event",
+			"type": "(picture: Picture) => void",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "onupload",
+			"kind": "event",
+			"type": "(file: File) => void",
+			"required": false,
+			"description": "A file from Upload (or pasted): the app stores it. Without it the picture is the file's object URL."
+		},
+		{
+			"name": "onaddsource",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "\"Add a source…\" under the rail: the app's own sources list. Without it there's no such item."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Image'",
+			"description": "What is being picked (\"Cover\"): the grid's name."
+		},
+		{
+			"name": "data-testid",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'picture-picker'",
+			"description": ""
+		}
+	],
+	"extends": []
+}

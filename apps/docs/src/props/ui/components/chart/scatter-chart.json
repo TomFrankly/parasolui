@@ -1,0 +1,66 @@
+{
+	"file": "packages/ui/src/components/chart/scatter-chart.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/chart",
+			"name": "ScatterChart"
+		}
+	],
+	"props": [
+		{
+			"name": "series",
+			"kind": "prop",
+			"type": "{ name: string; points: ChartPoint[]; color?: string }[]",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "xLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'x'",
+			"description": ""
+		},
+		{
+			"name": "yLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'y'",
+			"description": ""
+		},
+		{
+			"name": "xFormat",
+			"kind": "prop",
+			"type": "ChartFormat",
+			"required": false,
+			"default": "'number'",
+			"description": ""
+		},
+		{
+			"name": "yFormat",
+			"kind": "prop",
+			"type": "ChartFormat",
+			"required": false,
+			"default": "'number'",
+			"description": ""
+		},
+		{
+			"name": "height",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "240",
+			"description": ""
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": ""
+		}
+	],
+	"extends": []
+}

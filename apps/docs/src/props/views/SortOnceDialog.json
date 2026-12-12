@@ -1,0 +1,27 @@
+{
+	"file": "packages/views/src/SortOnceDialog.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/views",
+			"name": "SortOnceDialog"
+		}
+	],
+	"props": [
+		{
+			"name": "vm",
+			"kind": "prop",
+			"type": "ViewModel",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "container",
+			"kind": "prop",
+			"type": "HTMLElement | null",
+			"required": false,
+			"default": "null",
+			"description": "Draws the dialog inside this element instead of over the window (ViewHost's `container`)."
+		}
+	],
+	"extends": []
+}

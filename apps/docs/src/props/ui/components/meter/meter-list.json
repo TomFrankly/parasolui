@@ -1,0 +1,64 @@
+{
+	"file": "packages/ui/src/components/meter/meter-list.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/meter",
+			"name": "MeterList"
+		}
+	],
+	"props": [
+		{
+			"name": "items",
+			"kind": "prop",
+			"type": "MeterItem[]",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "max",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "100",
+			"description": ""
+		},
+		{
+			"name": "hue",
+			"kind": "prop",
+			"type": "Hue",
+			"required": false,
+			"default": "'blue'",
+			"description": ""
+		},
+		{
+			"name": "hueOf",
+			"kind": "prop",
+			"type": "(value: number) => Hue",
+			"required": false,
+			"description": "A hue per value; wins over `hue`."
+		},
+		{
+			"name": "graded",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Colour each bar by how high it is in the range (`gradedHue`); `hueOf` still wins."
+		},
+		{
+			"name": "total",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The total row's label; without it there is no total."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The list's accessible name."
+		}
+	],
+	"extends": []
+}

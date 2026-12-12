@@ -1,0 +1,43 @@
+{
+	"file": "packages/ui/src/desktop/ShortcutSheet.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "ShortcutSheet"
+		}
+	],
+	"props": [
+		{
+			"name": "open",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"bindable": true,
+			"description": ""
+		},
+		{
+			"name": "actions",
+			"kind": "prop",
+			"type": "ActionRegistry",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "title",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Keyboard shortcuts'",
+			"description": ""
+		},
+		{
+			"name": "remember",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The localStorage key the Mac | Windows choice is kept under; without it, it starts on this machine's every time."
+		}
+	],
+	"extends": []
+}

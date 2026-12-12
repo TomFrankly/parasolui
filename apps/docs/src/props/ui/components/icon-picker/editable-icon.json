@@ -1,0 +1,104 @@
+{
+	"file": "packages/ui/src/components/icon-picker/editable-icon.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/icon-picker",
+			"name": "EditableIcon"
+		}
+	],
+	"props": [
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "IconLike",
+			"required": true,
+			"description": "The icon: a value, or a string (\"lucide:house\", \"🚀\", an address)."
+		},
+		{
+			"name": "onchange",
+			"kind": "event",
+			"type": "(icon: IconValue | null) => void",
+			"required": false,
+			"description": "A pick (or null for Remove). Without it the icon can't be changed here."
+		},
+		{
+			"name": "sources",
+			"kind": "prop",
+			"type": "IconSource[]",
+			"required": false,
+			"description": "The picker's sources; the app's (`setIconSources`) when left out."
+		},
+		{
+			"name": "onupload",
+			"kind": "event",
+			"type": "(file: File) => void",
+			"required": false,
+			"description": "A file from Upload: the app stores it and calls `onchange`."
+		},
+		{
+			"name": "size",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'1em'",
+			"description": "The icon's width and height, any CSS length."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Icon'",
+			"description": "What the icon is (\"Page icon\"): the picker's name."
+		},
+		{
+			"name": "tip",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Change icon'",
+			"description": "The button's tooltip."
+		},
+		{
+			"name": "open",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"bindable": true,
+			"description": "Whether the picker shows."
+		},
+		{
+			"name": "anchor",
+			"kind": "prop",
+			"type": "HTMLElement | null",
+			"required": false,
+			"default": "null",
+			"description": "What the picker opens beside, in place of the icon (Add icon)."
+		},
+		{
+			"name": "fallback",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Drawn when there's no icon."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": ""
+		},
+		{
+			"name": "data-testid",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'editable-icon'",
+			"description": ""
+		}
+	],
+	"extends": []
+}

@@ -1,0 +1,51 @@
+{
+	"file": "packages/ui/src/components/input/input.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/input",
+			"name": "Input"
+		},
+		{
+			"entry": "@parasolui/ui/input",
+			"name": "Root"
+		}
+	],
+	"props": [
+		{
+			"name": "files",
+			"kind": "prop",
+			"type": "undefined",
+			"required": false,
+			"bindable": true,
+			"description": ""
+		},
+		{
+			"name": "type",
+			"kind": "prop",
+			"type": "InputType",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "ref",
+			"kind": "prop",
+			"type": "HTMLElement",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": ""
+		},
+		{
+			"name": "look",
+			"kind": "prop",
+			"type": "\"kit\" | \"parasol\"",
+			"required": false,
+			"default": "\"kit\"",
+			"description": "Parasol UI: \"parasol\" drops the kit's classes and uses `class` as given (TextInput)."
+		}
+	],
+	"extends": [
+		"HTMLInputAttributes"
+	],
+	"rest": true
+}

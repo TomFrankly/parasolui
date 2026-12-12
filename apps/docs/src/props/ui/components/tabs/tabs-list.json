@@ -1,0 +1,35 @@
+{
+	"file": "packages/ui/src/components/tabs/tabs-list.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/tabs",
+			"name": "List"
+		},
+		{
+			"entry": "@parasolui/ui/tabs",
+			"name": "TabsList"
+		}
+	],
+	"props": [
+		{
+			"name": "variant",
+			"kind": "prop",
+			"type": "TabsListVariant",
+			"required": false,
+			"default": "\"default\"",
+			"description": ""
+		},
+		{
+			"name": "look",
+			"kind": "prop",
+			"type": "\"kit\" | \"parasol\"",
+			"required": false,
+			"default": "\"kit\"",
+			"description": "Parasol UI: \"parasol\" drops the kit classes and uses `class` as given (parasolTabsListVariants)."
+		}
+	],
+	"extends": [
+		"TabsPrimitive.ListProps"
+	],
+	"rest": true
+}

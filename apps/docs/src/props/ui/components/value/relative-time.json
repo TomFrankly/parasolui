@@ -1,0 +1,26 @@
+{
+	"file": "packages/ui/src/components/value/relative-time.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/value",
+			"name": "RelativeTime"
+		}
+	],
+	"props": [
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "RelativeInput",
+			"required": true,
+			"description": "A Date, ms since 1970, an ISO timestamp, or a whole day `YYYY-MM-DD`."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "ClassValue",
+			"required": false,
+			"description": ""
+		}
+	],
+	"extends": []
+}

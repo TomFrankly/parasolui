@@ -1,0 +1,111 @@
+{
+	"file": "packages/ui/src/components/color-picker/color-picker.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/color-picker",
+			"name": "ColorPicker"
+		}
+	],
+	"props": [
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'#000000'",
+			"bindable": true,
+			"description": "The color as hex (\"#33aaff\"). Bindable."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The accessible name (\"Caption color\"); the sliders and the hex field are named after it."
+		},
+		{
+			"name": "open",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"bindable": true,
+			"description": "The popover is open. Bindable."
+		},
+		{
+			"name": "swatches",
+			"kind": "prop",
+			"type": "readonly string[]",
+			"required": false,
+			"default": "[]",
+			"description": "Preset colors (hex) shown above the field; the current one is pressed."
+		},
+		{
+			"name": "look",
+			"kind": "prop",
+			"type": "'field' | 'swatch'",
+			"required": false,
+			"default": "'field'",
+			"description": "The default button: `field` is the swatch and the hex code, `swatch` the swatch alone."
+		},
+		{
+			"name": "mixed",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "The edited items differ: the button says Mixed until a color is picked."
+		},
+		{
+			"name": "disabled",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": ""
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The default button's classes."
+		},
+		{
+			"name": "trigger",
+			"kind": "snippet",
+			"type": "Snippet<[Record<string, unknown>]>",
+			"required": false,
+			"description": "Your own button in place of the default one: spread `props` on it."
+		},
+		{
+			"name": "content",
+			"kind": "prop",
+			"type": "{ class?: string } & Record<string, unknown>",
+			"required": false,
+			"description": "Extra attributes for the popover (a class, a data attribute)."
+		},
+		{
+			"name": "onpick",
+			"kind": "event",
+			"type": "(hex: string) => void",
+			"required": false,
+			"description": "Every change, continuously while dragging."
+		},
+		{
+			"name": "onpickstart",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "Before the first change of a drag, key burst, typed code, swatch or eyedropper pick."
+		},
+		{
+			"name": "onpickend",
+			"kind": "event",
+			"type": "(hex: string) => void",
+			"required": false,
+			"description": "After that gesture's last change, with the color it ended on."
+		}
+	],
+	"extends": []
+}

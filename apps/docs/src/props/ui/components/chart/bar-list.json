@@ -1,0 +1,56 @@
+{
+	"file": "packages/ui/src/components/chart/bar-list.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/chart",
+			"name": "BarList"
+		}
+	],
+	"props": [
+		{
+			"name": "items",
+			"kind": "prop",
+			"type": "BarListItem[]",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "format",
+			"kind": "prop",
+			"type": "ChartFormat",
+			"required": false,
+			"default": "'number'",
+			"description": ""
+		},
+		{
+			"name": "color",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The bars' colour (default: the first series colour)."
+		},
+		{
+			"name": "max",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"description": "The value of a full bar (default: the largest)."
+		},
+		{
+			"name": "onselect",
+			"kind": "event",
+			"type": "(item: BarListItem) => void",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Ranked list'",
+			"description": ""
+		}
+	],
+	"extends": []
+}

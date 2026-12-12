@@ -1,0 +1,77 @@
+{
+	"file": "packages/ui/src/components/code-block/code-block.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/code-block",
+			"name": "CodeBlock"
+		}
+	],
+	"props": [
+		{
+			"name": "code",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "language",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": "Shown at the top (\"ts\", \"bash\"); empty shows `label`."
+		},
+		{
+			"name": "wrap",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"bindable": true,
+			"description": "Long lines wrap; off, they scroll sideways."
+		},
+		{
+			"name": "collapsed",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"bindable": true,
+			"description": "Starts clipped to its first lines (only when it is tall enough to collapse)."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Code'",
+			"description": "What the block is called when it has no language, and the bar's name."
+		},
+		{
+			"name": "highlight",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Colour the code by its language. Off while it is still streaming in."
+		},
+		{
+			"name": "lineNumbers",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Number the lines (a one-line block never shows its 1)."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": ""
+		}
+	],
+	"extends": []
+}

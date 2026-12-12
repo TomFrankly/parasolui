@@ -1,0 +1,41 @@
+{
+	"file": "packages/ui/src/components/tooltip/tooltip-content.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/tooltip",
+			"name": "Content"
+		},
+		{
+			"entry": "@parasolui/ui/tooltip",
+			"name": "TooltipContent"
+		}
+	],
+	"props": [
+		{
+			"name": "arrow",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": ""
+		},
+		{
+			"name": "arrowClasses",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "portalProps",
+			"kind": "prop",
+			"type": "WithoutChildrenOrChild<ComponentProps<typeof TooltipPortal>>",
+			"required": false,
+			"description": ""
+		}
+	],
+	"extends": [
+		"TooltipPrimitive.ContentProps"
+	],
+	"rest": true
+}

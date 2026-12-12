@@ -1,0 +1,26 @@
+{
+	"file": "packages/ui/src/components/value/break-text.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/value",
+			"name": "BreakText"
+		}
+	],
+	"props": [
+		{
+			"name": "text",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "ClassValue",
+			"required": false,
+			"description": ""
+		}
+	],
+	"extends": []
+}

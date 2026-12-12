@@ -1,0 +1,49 @@
+{
+	"file": "packages/ui/src/components/action-bar/selection-bar.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/action-bar",
+			"name": "SelectionBar"
+		}
+	],
+	"props": [
+		{
+			"name": "within",
+			"kind": "prop",
+			"type": "HTMLElement | null | undefined",
+			"required": true,
+			"description": "The text it works in: a selection must sit wholly inside it."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The toolbar's name: \"Selected text\"."
+		},
+		{
+			"name": "actions",
+			"kind": "prop",
+			"type": "(selection: SelectedText) => BarAction[]",
+			"required": true,
+			"description": "The bar's actions for this selection; [] shows no bar."
+		},
+		{
+			"name": "delay",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "200",
+			"description": "How long after the selection settles the bar shows (ms)."
+		},
+		{
+			"name": "data-testid",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'selection-bar'",
+			"description": ""
+		}
+	],
+	"extends": []
+}

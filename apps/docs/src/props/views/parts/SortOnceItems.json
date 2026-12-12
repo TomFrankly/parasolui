@@ -1,0 +1,41 @@
+{
+	"file": "packages/views/src/parts/SortOnceItems.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/views",
+			"name": "SortOnceItems"
+		}
+	],
+	"props": [
+		{
+			"name": "vm",
+			"kind": "prop",
+			"type": "ViewModel",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "scope",
+			"kind": "prop",
+			"type": "Omit<SortOnceScope, 'subitems'>",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "testid",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'sort-once'",
+			"description": ""
+		}
+	],
+	"extends": []
+}

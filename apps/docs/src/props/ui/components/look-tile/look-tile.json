@@ -1,0 +1,26 @@
+{
+	"file": "packages/ui/src/components/look-tile/look-tile.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/look-tile",
+			"name": "LookTile"
+		}
+	],
+	"props": [
+		{
+			"name": "look",
+			"kind": "prop",
+			"type": "Look",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "theme",
+			"kind": "prop",
+			"type": "Theme",
+			"required": false,
+			"description": ""
+		}
+	],
+	"extends": []
+}

@@ -1,0 +1,48 @@
+{
+	"file": "packages/ui/src/components/dropdown-menu/dropdown-menu-item-text.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/context-menu",
+			"name": "ItemText"
+		},
+		{
+			"entry": "@parasolui/ui/dropdown-menu",
+			"name": "DropdownMenuItemText"
+		},
+		{
+			"entry": "@parasolui/ui/dropdown-menu",
+			"name": "ItemText"
+		}
+	],
+	"props": [
+		{
+			"name": "text",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "before",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "after",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": ""
+		}
+	],
+	"extends": []
+}

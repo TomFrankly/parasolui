@@ -1,0 +1,11 @@
+{
+	"file": "packages/ui/src/desktop/DetailSkeleton.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "DetailSkeleton"
+		}
+	],
+	"props": [],
+	"extends": []
+}

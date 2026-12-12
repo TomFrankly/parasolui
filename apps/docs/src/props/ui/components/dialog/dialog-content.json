@@ -1,0 +1,126 @@
+{
+	"file": "packages/ui/src/components/dialog/dialog-content.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/dialog",
+			"name": "Content"
+		},
+		{
+			"entry": "@parasolui/ui/dialog",
+			"name": "DialogContent"
+		}
+	],
+	"props": [
+		{
+			"name": "portalProps",
+			"kind": "prop",
+			"type": "WithoutChildrenOrChild<ComponentProps<typeof DialogPortal>>",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "children",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "showCloseButton",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": ""
+		},
+		{
+			"name": "placement",
+			"kind": "prop",
+			"type": "\"center\" | \"card\"",
+			"required": false,
+			"default": "\"center\"",
+			"description": "Parasol UI: `center` is upstream (centred on the window). `card` centres the dialog on the\npopup card, traps focus, returns it, grows the card for tall content and keeps Escape\nto the top dialog: dialog-card-content.svelte. Use `card` in the popup."
+		},
+		{
+			"name": "look",
+			"kind": "prop",
+			"type": "DialogLook",
+			"required": false,
+			"description": "Parasol UI: `parasol` is the extension's dialog look (card placement only). `surface` is the kit\nDialog (dialog-surface.css): always on the card, sized by `size`."
+		},
+		{
+			"name": "size",
+			"kind": "prop",
+			"type": "DialogSize",
+			"required": false,
+			"description": "Parasol UI: look=\"surface\": sm (confirms), md (forms, the default) or lg (the whole card)."
+		},
+		{
+			"name": "side",
+			"kind": "prop",
+			"type": "SheetSide",
+			"required": false,
+			"description": "Parasol UI: look=\"surface\": a Sheet from this edge (use Sheet.Content, sheet/)."
+		},
+		{
+			"name": "solid",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"description": "Parasol UI: look=\"surface\": a solid card even while the look's panels are see-through (dialog-card-content.svelte)."
+		},
+		{
+			"name": "container",
+			"kind": "prop",
+			"type": "HTMLElement | null",
+			"required": false,
+			"description": "Parasol UI: card placement or look=\"surface\": draw the dialog inside this element (sized\nand centered to it, its scrim covering only it) instead of over the window. The element\nmust be positioned. Null, the default: over the window. dialog-card-content.svelte."
+		},
+		{
+			"name": "variant",
+			"kind": "prop",
+			"type": "ParasolDialogVariant",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "returnFocus",
+			"kind": "prop",
+			"type": "() => Element | null | undefined",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "growCard",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "motionMs",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "boxClass",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "overlayClass",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": ""
+		}
+	],
+	"extends": [
+		"DialogPrimitive.ContentProps"
+	],
+	"rest": true
+}

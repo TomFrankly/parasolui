@@ -1,0 +1,95 @@
+{
+	"file": "packages/ui/src/desktop/PageHeader.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "PageHeader"
+		}
+	],
+	"props": [
+		{
+			"name": "title",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "description",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "leading",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "meta",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Beside the title: a StatusBadge, a count."
+		},
+		{
+			"name": "actions",
+			"kind": "snippet",
+			"type": "Snippet<[number]>",
+			"required": false,
+			"description": "At the end; gets the bar's step (0 full, 1 short labels, 2 icons, 3 menus: BAR_STEP)."
+		},
+		{
+			"name": "level",
+			"kind": "prop",
+			"type": "1 | 2 | 3",
+			"required": false,
+			"default": "1",
+			"description": "The heading level (1 for a page, 2 for a pane)."
+		},
+		{
+			"name": "compact",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "A narrow side pane's header: the inset at the sides, not the page gutter."
+		},
+		{
+			"name": "onmenu",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "Shows the sidebar button before the title (a phone); the page opens its drawer."
+		},
+		{
+			"name": "sidebarToggle",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Shows a hidden Sidebar's button first (SidebarToggle): this is the main area's top header."
+		},
+		{
+			"name": "step",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "0",
+			"bindable": true,
+			"description": "The actions' step, set as they fit (rule 58)."
+		},
+		{
+			"name": "steps",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "BAR_STEPS",
+			"description": "The actions' last step: the kit's three, or more for forms of your own."
+		}
+	],
+	"extends": []
+}
