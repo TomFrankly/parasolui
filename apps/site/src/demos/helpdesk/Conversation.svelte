@@ -133,6 +133,10 @@
 	const run = (action: string) => () => actions.run(action)
 </script>
 
+{#snippet detailsToggle()}
+	<BarButton icon="lucide:panel-right" label={details ? 'Hide details' : 'Show details'} labels="hide" aria-pressed={details} onclick={run('conversation.details')} />
+{/snippet}
+
 <div class="hd-page" bind:clientWidth={width} data-testid="conversation">
 	{#if !alone}
 		<section class="hd-main" aria-label={subject}>
@@ -163,9 +167,10 @@
 							{/if}
 						</DropdownMenu.Content>
 					</DropdownMenu.Root>
-					<BarButton icon="lucide:panel-right" label={details ? 'Hide details' : 'Show details'} labels="hide" aria-pressed={details} onclick={run('conversation.details')} />
 					<!-- A phone's bar has no room for ‹ ›: Back returns to the list. -->
 					{#if !p.stacked}<PrevNext position={p.index < 0 ? undefined : formatOf(p.index + 1, p.count)} onprev={p.prev && run('conversation.previous')} onnext={p.next && run('conversation.next')} keys={[keyOf('conversation.previous') ?? '', keyOf('conversation.next') ?? '']} />{/if}
+					<!-- Show details sits at the bar's end while the pane is closed; open, the pane's own bar has it (Hide details), where its close button would be. -->
+					{#if !details}{@render detailsToggle()}{/if}
 				{/snippet}
 			</PageHeader>
 			<div class="hd-thread">
@@ -210,7 +215,8 @@
 	{#if details}
 		{@const vm = model()}
 		<aside class={['hd-details', alone ? 'alone flex-1' : 'w-68 flex-none']} aria-label="Details">
-			<DetailPanel title={customer} subtitle={String(value('email') ?? '')} compact onclose={() => (wanted = false)}>
+			<DetailPanel title={customer} subtitle={String(value('email') ?? '')} compact>
+				{#snippet actions()}{@render detailsToggle()}{/snippet}
 				{#if vm}
 					<DetailSection title="Conversation">
 						<PageProperties {vm} {id} fields={shownFields} />
