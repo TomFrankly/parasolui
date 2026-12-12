@@ -2602,7 +2602,9 @@ html[data-lp-expanded='gutter'] {
 	}
 }
 .lp-tryme path {
-	stroke-dasharray: 1;
+	/* One dash as long as the path, then a longer gap: before it draws, no dash ends on the path, so a
+	   round cap can't leave a dot at either end. */
+	stroke-dasharray: 1 2;
 	stroke-dashoffset: 0;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -2613,7 +2615,7 @@ html[data-lp-expanded='gutter'] {
 		animation: lp-wipe-in 0.6s 1.2s steps(12, end) forwards;
 	}
 	.lp-tryme path {
-		stroke-dashoffset: 1;
+		stroke-dashoffset: 1.01;
 		animation: lp-marker-in 0.8s 1.85s ease-in-out forwards;
 	}
 	/* The head only once the line has reached it. */

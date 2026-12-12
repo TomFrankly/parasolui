@@ -8,6 +8,8 @@
 		<link rel="icon" href="./favicon.svg" type="image/svg+xml" />
 		<link rel="icon" href="./favicon-32.png" type="image/png" sizes="32x32" />
 		<link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+		<!-- The docs open from here often: a browser that supports it renders a docs page as the pointer rests on its link, so the click shows it at once. -->
+		<script type="speculationrules">{ "prerender": [{ "where": { "href_matches": "/docs/*" }, "eagerness": "moderate" }] }</script>
 		<meta name="theme-color" content="%BG_LIGHT%" media="(prefers-color-scheme: light)" />
 		<meta name="theme-color" content="%BG_DARK%" media="(prefers-color-scheme: dark)" />
 		<title>Parasol UI: Open-source &amp; opinionated kit for building apps with agents</title>
