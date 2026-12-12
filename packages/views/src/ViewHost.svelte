@@ -636,8 +636,22 @@
 	})
 	// A server-paged source (sources/paged) says itself when its rows are on their way or failed to come.
 	const paged = $derived(isPaged(vm.source) ? vm.source : null)
-	const busy = $derived(loading || (!!paged && (vm.arranges ? vm.arranging : paged.total === null || paged.stale) && !paged.error))
-	const failed = $derived(error ?? paged?.error ?? null)
+	// Rows coming in parts are busy until the first are in: the rows drawn after that can be read and used.
+	const busy = $derived(loading || (vm.filling && !vm.source.rows.length) || (!!paged && (vm.arranges ? vm.arranging : paged.total === null || paged.stale) && !paged.error))
+	// Rows coming in parts (DataSource `loading`): once the first are drawn, how many are in, as the view's answer is so far.
+	const progress = $derived(vm.filling && vm.source.rows.length ? { loaded: vm.source.rows.length, total: vm.source.total ?? null } : null)
+	const failed = $derived(error ?? vm.source.error ?? null)
+	// Said once (politely) when the last part is in, as the count on the line goes.
+	let loadedNote = $state('')
+	let wasFilling = false
+	$effect(() => {
+		const now = vm.filling
+		untrack(() => {
+			if (now) loadedNote = ''
+			else if (wasFilling && !failed) loadedNote = `${vm.source.rows.length.toLocaleString()} ${vm.source.rows.length === 1 ? 'row' : 'rows'} loaded`
+		})
+		wasFilling = now
+	})
 	const retry = $derived(onretry ?? (paged ? () => paged.refresh() : undefined))
 	// Its first rows are asked for when the view works out its query, which the skeleton doesn't read.
 	$effect(() => {
@@ -674,10 +688,12 @@
 		if (drawsPagePreview(view) && !pagePreview.failed) pagePreview.preload()
 	})
 	// And the list a table shows beside its side peek, so the first row opened doesn't wait for it:
-	// part of the row pages, so not with `preload` 'use' or a list without 'pages'.
+	// part of the row pages, so not with `preload` 'use' or a list without 'pages'. Once there are rows
+	// and they're all in (`settled`): its code taking its turn while rows come in parts would hold one up.
+	const settled = $derived(vm.source.rows.length > 0 && !vm.filling)
 	$effect.pre(() => {
 		const pages = preload === 'idle' || (preload !== 'use' && preload.includes('pages'))
-		if (pages && rowIn === 'pane' && vm.canOpen && peekShows(view) === 'list') layoutOf('list').preload()
+		if (pages && settled && rowIn === 'pane' && vm.canOpen && peekShows(view) === 'list') layoutOf('list').preload()
 	})
 	// A load that runs past `slowAfter` is slow, unless the app says which it is.
 	let late = $state(false)
@@ -809,7 +825,9 @@
 	// view has drawn and the browser is idle, so it's in before it's asked for without slowing the rows.
 	$effect(() => {
 		// Not while the skeleton is held (a quick load keeps it a moment): the rows haven't shown yet.
-		if (firstLoad || skeleton.current || !layoutOf(view.kind).loaded()) return
+		// Nor while rows come in parts, as above: what's waiting for idle is put off until the last is in.
+		// (An empty view still gets it: its first menu or page shouldn't wait.)
+		if (firstLoad || skeleton.current || vm.filling || !layoutOf(view.kind).loaded()) return
 		// Only a view that draws its own pages (not the app's `page`, not rowIn 'app') wants their code; the editor only where pages open (a modal has none).
 		// Not on a phone: the editor is most of what a page costs, and there it loads when a page opens (ItemPage), not on every visit.
 		const ownPages = !page && rowIn !== 'app' && vm.canOpen
@@ -1218,7 +1236,8 @@
 						<div class="dv-own" class:behind={listed} bind:this={own} style:width={frozen === null ? undefined : `${frozen}px`} inert={listed} aria-hidden={listed || undefined} bind:clientWidth={ownWidth}><Layout {vm} /></div>
 						{#if listed}<Listed {vm} />{/if}
 					</div>{/key}{/if}
-				{#if failed && vm.source.rows.length}<ErrorLine error={failed} onretry={retry} />{:else if busy}<SlowLine slow={isSlow} />{/if}
+				{#if failed && vm.source.rows.length}<ErrorLine error={failed} onretry={retry} />{:else if busy || progress}<SlowLine slow={isSlow} {progress} />{/if}
+				<span class="sr-only" role="status" data-testid="view-loaded-note">{loadedNote}</span>
 			</ViewBody>
 		</div>
 		<!-- Not lazy: a delete's Undo (and ⌘Z) must never wait on a chunk. -->
@@ -1267,6 +1286,7 @@
 <style>
 	.dv-row {
 		display: flex;
+		flex: 1;
 		height: 100%;
 		min-height: 0;
 		min-width: 0;

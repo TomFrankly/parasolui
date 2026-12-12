@@ -182,10 +182,15 @@ export const FIRST_LOAD: Record<string, FirstLoad> = {
  * splitting never costs more in all. A package that starts pulling in another fails it.
  */
 export const ENTRY_JS: Record<string, { first: number; settled: number }> = {
-	/** ViewHost showing a table over a MemorySource. */
-	table: { first: 235, settled: 524 },
-	/** The same table with a row's page open. */
-	'table with a page': { first: 524, settled: 556.8 },
+	/**
+	 * ViewHost showing a table over a MemorySource. It doesn't import the loader (load-rows); its growth
+	 * with rows in parts is mostly sorts and searches that take in each part rather than starting again
+	 * (core/query.ts) and grouped rows placed by position (core/group-places.ts). Measured 244.4 and
+	 * 539 KB, with about 3 KB of room.
+	 */
+	table: { first: 247, settled: 542 },
+	/** The same table with a row's page open: measured 539 and 551.2 KB. */
+	'table with a page': { first: 542, settled: 554 },
 	/** PageEditor alone, with a code block (so the highlighter and one grammar count). */
 	editor: { first: 285, settled: 330 },
 }

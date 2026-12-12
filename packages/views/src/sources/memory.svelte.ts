@@ -14,6 +14,7 @@ import type { FieldKinds } from '../core/kinds'
 import { isRich, joinRich, plainText, richText } from '../core/rich'
 import { newId } from '../core/view'
 import { isPicture, type PictureValue } from '../core/picture'
+import { grown, grownFrom } from '../core/columns'
 
 export type MemoryRow = { id: string; values: Record<string, Value> }
 
@@ -99,6 +100,23 @@ export class MemorySource implements DataSource {
 	can: Abilities = { edit: true, moveRows: true, editFields: true, undo: true }
 	/** Its data is Svelte state: views redraw only what a change touched. */
 	readonly reactive = true
+	/**
+	 * Rows are still on their way (DataSource.loading): set it while the app adds them in parts with
+	 * `put`, and clear it once the last part is in. The views draw what's in, stand-ins for the
+	 * rest when `total` says how many, and say what they show is so far.
+	 *
+	 *   source.loading = true
+	 *   source.total = 100_000
+	 *   for await (const part of parts) source.put(part)
+	 *   source.loading = false
+	 *
+	 * `@parasolui/views/load-rows` does this for a file of rows, parsing it off the main thread.
+	 */
+	loading = $state(false)
+	/** While `loading`: how many rows there will be once every part is in, when the app knows (DataSource.total). */
+	total = $state<number | null>(null)
+	/** Why the rows stopped coming before they were all in, in a sentence (DataSource.error): the views show it. */
+	error = $state<string | null>(null)
 	// Raw: the steps are replaced whole, never changed in place, so their snapshots needn't be proxied.
 	past = $state.raw<Step[]>([])
 	future = $state.raw<Step[]>([])
@@ -113,17 +131,29 @@ export class MemorySource implements DataSource {
 	 * added, removed or moved.
 	 */
 	rows = $derived.by(() => {
-		const ids = this.#data.map((r) => r.id)
+		const data = this.#data
 		const was = this.#lastRows
+		// Rows added at the end (`put`): the ids before and the new ones, costing the new ones.
+		const base = grownFrom(data)
+		if (was && base && base === this.#lastRowsOf) {
+			const ids = was.slice()
+			for (let i = base.length; i < data.length; i++) ids.push(data[i].id)
+			this.#lastRowsOf = data
+			return (this.#lastRows = grown(was, ids) as string[])
+		}
+		const ids = data.map((r) => r.id)
+		this.#lastRowsOf = data
 		if (was && was.length === ids.length && ids.every((id, i) => id === was[i])) return was
 		return (this.#lastRows = ids)
 	})
 	#lastRows: string[] | null = null
+	/** The data `#lastRows` was read from. */
+	#lastRowsOf: MemoryRow[] | null = null
 	/**
 	 * The rows by id, made again only when the rows are (a new array, or one that grew or shrank in
 	 * place). Plain, not a $derived: a $derived read with untrack, as every value's read does, has
 	 * nothing reading it and was worked out afresh on each read, so a sort or a filter cost rows × rows.
-	 * A new map each time, never changed, so one taken before a change still says what was there.
+	 * Rows added at the end (`put`) are added to it in place; any other change makes a new one.
 	 */
 	#index = new Map<string, MemoryRow>()
 	/** Each row's place in the data, made with #index. */
@@ -162,7 +192,7 @@ export class MemorySource implements DataSource {
 	 */
 	kinds?: FieldKinds
 
-	constructor(fields: Field[], rows: MemoryRow[], options: MemorySourceOptions = {}) {
+	constructor(fields: Field[], rows: MemoryRow[] = [], options: MemorySourceOptions = {}) {
 		this.raw = options.raw ?? true
 		this.fields = fields
 		this.data = rows
@@ -274,8 +304,7 @@ export class MemorySource implements DataSource {
 		}
 		if (fields) this.fields = fields
 		this.data = rows
-		this.past = []
-		this.future = []
+		this.#forget()
 		this.#emit({ outside: true, fields: !!fields })
 	}
 
@@ -284,7 +313,8 @@ export class MemorySource implements DataSource {
 	 * the next page of a list. A row whose id is there takes these values, and only the values that
 	 * differ count as changed (and redraw); a new row is added at `at` (else last), in the order given.
 	 * One change event, with `outside` and only these rows in its `changes`. Like `load`, it's not an
-	 * undo step and it clears the undo history, whose snapshots would put the old values back.
+	 * undo step. Rows only added at the end (a part of a load) keep the undo history, whose steps
+	 * leave them be; changed values clear it, as its snapshots would put the old values back.
 	 */
 	put(rows: MemoryRow | MemoryRow[], options: { at?: number } = {}) {
 		const list = Array.isArray(rows) ? rows : [rows]
@@ -292,8 +322,10 @@ export class MemorySource implements DataSource {
 		const was = this.#byId()
 		const added: MemoryRow[] = []
 		const adding = new Map<string, MemoryRow>()
+		let changed = false
 		for (const r of list) {
 			const old = was.get(r.id)
+			if (old) changed = true
 			if (!old) {
 				// The same new id twice: the later one wins.
 				if (!adding.has(r.id)) added.push(r)
@@ -306,16 +338,57 @@ export class MemorySource implements DataSource {
 		if (added.length) {
 			const fresh = added.map((r) => adding.get(r.id)!)
 			for (const r of fresh) {
-				this.#touch(r.id, 'add')
-				for (const k of Object.keys(r.values)) this.#touch(r.id, 'update', k)
+				this.#snapCache.delete(r.id)
+				// New to the source: an add with the fields it was given (what #touch would note, a row at a time).
+				if (!this.#pending.has(r.id)) this.#pending.set(r.id, { kind: 'add', fields: new Set(Object.keys(r.values)) })
+				else {
+					this.#touch(r.id, 'add')
+					for (const k of Object.keys(r.values)) this.#touch(r.id, 'update', k)
+				}
 			}
+			this.#lastSnap = null
 			const data = untrack(() => this.#data)
 			const at = Math.max(0, Math.min(options.at ?? data.length, data.length))
-			this.#data = [...data.slice(0, at), ...fresh, ...data.slice(at)]
+			const last = at === data.length
+			if (last && this.raw && this.loading) this.#append(data, fresh)
+			else this.#data = [...data.slice(0, at), ...fresh, ...data.slice(at)]
+			if (last && !changed) for (const r of fresh) this.#arrived.add(r.id)
+			else changed = true
 		}
+		if (changed) this.#forget()
+		this.#emit({ outside: true })
+	}
+
+	/** Rows `put` added at the end since the undo history was last cleared: an undo or redo keeps them. */
+	#arrived = new Set<string>()
+	#forget() {
 		this.past = []
 		this.future = []
-		this.#emit({ outside: true })
+		this.#arrived.clear()
+	}
+	/** A step's rows, and after them the rows that arrived since (`#arrived`), which the step knew nothing of. */
+	#withArrived(rows: MemoryRow[]): MemoryRow[] {
+		if (!this.#arrived.size) return rows
+		const there = new Set(rows.map((r) => r.id))
+		const extra = untrack(() => this.#data).filter((r) => this.#arrived.has(r.id) && !there.has(r.id))
+		return extra.length ? rows.concat(extra) : rows
+	}
+
+	/**
+	 * Raw, while loading: rows added after the last one (a part of a load). The rows' ids, the index by id and each
+	 * column carry over what they had and add the new rows (`grown`), so a part costs its own rows,
+	 * not the whole source.
+	 */
+	#append(data: MemoryRow[], fresh: MemoryRow[]) {
+		const index = this.#byId()
+		const next = grown(data, data.concat(fresh)) as MemoryRow[]
+		this.#data = next
+		for (let i = data.length; i < next.length; i++) {
+			index.set(next[i].id, next[i])
+			this.#pos.set(next[i].id, i)
+		}
+		this.#indexOf = next
+		this.#indexLength = next.length
 	}
 
 	/**
@@ -333,8 +406,7 @@ export class MemorySource implements DataSource {
 		for (const id of list) this.#copies.delete(id)
 		this.#data = data.filter((r) => !list.has(r.id))
 		for (const id of list) delete this.bodies[id]
-		this.past = []
-		this.future = []
+		this.#forget()
 		this.#emit({ outside: true })
 	}
 
@@ -433,9 +505,24 @@ export class MemorySource implements DataSource {
 		const ver = (formula ? this.#colVer['\u0000'] : this.#colVer[field]) ?? 0
 		return untrack((): readonly Value[] => {
 			const c = this.#columns.get(field)
-			if (c && c.rows === rows && c.epoch === epoch && c.all === all && c.formula === formula && c.type === type && c.ver === ver) return c.values
+			const kept = c && c.epoch === epoch && c.all === all && c.formula === formula && c.type === type && c.ver === ver
+			if (kept && c.rows === rows) return c.values
 			// While a step is under way its rows are elsewhere (raw copies): read each, keep nothing.
 			if (this.#copies.size) return rows.map((id) => this.cell(id, field).value)
+			// Rows added at the end: the column before, and the new rows' values.
+			if (kept && grownFrom(rows) === c.rows) {
+				const data = this.#data
+				const added: Value[] = new Array(data.length - c.rows.length)
+				for (let i = c.rows.length; i < data.length; i++) {
+					const r = data[i]
+					added[i - c.rows.length] = Object.hasOwn(r.values, field) ? r.values[field] : formula ? this.#run(r, f, 0) : emptyOf(f)
+				}
+				// One copy of the column, not a copy and then the array grown again as the values go on.
+				const values = c.values.concat(added)
+				grown(c.values, values)
+				this.#columns.set(field, { rows, epoch, all, formula, type, ver, values })
+				return values
+			}
 			const data = this.#data
 			const values: Value[] = new Array(data.length)
 			for (let i = 0; i < data.length; i++) {
@@ -623,7 +710,8 @@ export class MemorySource implements DataSource {
 	#restore(s: Snapshot) {
 		if ('order' in s) {
 			const was = this.#byId()
-			this.#data = s.order.flatMap((id): MemoryRow[] => { const r = was.get(id); return r ? [r] : [] })
+			const order = s.order.flatMap((id): MemoryRow[] => { const r = was.get(id); return r ? [r] : [] })
+			this.#data = this.#withArrived(order)
 			this.#moved = true
 			return
 		}
@@ -633,20 +721,21 @@ export class MemorySource implements DataSource {
 			this.#fieldsChanged = true
 		}
 		const was = this.#byId()
-		this.#noteRows(untrack(() => this.#data), s.rows)
+		const rows = this.#withArrived(s.rows)
+		this.#noteRows(untrack(() => this.#data), rows)
 		if (this.raw) {
 			// The step's rows go back as they are (they never change); a row whose object differs redraws.
-			for (const snap of s.rows) {
+			for (const snap of rows) {
 				const r = was.get(snap.id)
 				if (!r || r === snap) continue
 				for (const k of new Set([...Object.keys(r.values), ...Object.keys(snap.values)]))
 					if (Object.hasOwn(r.values, k) !== Object.hasOwn(snap.values, k) || !same(r.values[k], snap.values[k])) this.#touch(snap.id, 'update', k)
 				this.#bump(snap.id)
 			}
-			this.#data = s.rows.slice()
+			this.#data = rows.slice()
 			return
 		}
-		this.#data = s.rows.map((snap) => {
+		this.#data = rows.map((snap) => {
 			const r = was.get(snap.id)
 			// A copy: the snapshot is shared with other steps and must stay as it is. (Svelte's state keeps
 			// writes off the object it wraps today; the copy doesn't lean on that.)

@@ -47,12 +47,14 @@
 	/** A column as its cells draw it: worked out once a column, not once a cell. */
 	type Shape = Pick<Column, 'field' | 'frozen' | 'lastFrozen'> & { wrap: boolean; end: boolean }
 	import { RowWindow } from '@parasolui/ui/list'
+	import { holdTopWhileFilling, windowWhileFilling } from '../parts/hold-top.svelte'
 	import { isPaged } from '../sources/paged.svelte'
 	import ScrollPopout from '../parts/ScrollPopout.svelte'
 	import { readDrawn, stuckGroup } from '../parts/stuck-group'
 	import { flushSync, untrack } from 'svelte'
 	import { rowCount, type RowGroup } from '../core/query'
 	import LoadMore from '../parts/LoadMore.svelte'
+	import { GroupedOrder } from '../parts/grouped-order'
 	import { layoutMotion } from '../parts/reorder.svelte'
 
 	let { vm }: { vm: ViewModel } = $props()
@@ -132,6 +134,8 @@
 	 * never the whole query (DataSource's `total`, `rowAt`, `positionOf`). Fixed for the view model.
 	 */
 	const positional = $derived(vm.positional)
+	/** Grouped and drawn by place, as rows come in parts (ViewModel.fills): headings and rows placed from the groups. */
+	const placed = $derived(positional && vm.result.groups ? new GroupedOrder(vm.result.groups) : null)
 	const rowIndex = $derived(positional ? null : new Map(vm.rows.map((r, i) => [r, i])))
 	/** A row's place in the view (its aria-rowindex, number and place in a range). */
 	const indexOf = (id: string) => (rowIndex ? (rowIndex.get(id) ?? -1) : vm.order.indexOf(id))
@@ -199,26 +203,63 @@
 	/** A positional table's drawn items, by id: the same object while its row is drawn, so it isn't drawn again. */
 	let made = new Map<string, Item>()
 	function itemAt(i: number): Item {
-		const id = vm.order.at(i)!
-		let it = made.get(id)
-		if (!it) {
-			// Only ever the rows drawn lately: start again well before it could grow with the query.
-			if (made.size > 4000) made = new Map()
-			made.set(id, (it = { key: id, kind: 'row', id, gkey: '' }))
+		if (placed) {
+			const { k, j } = placed.at(i)
+			const g = placed.groups[k]
+			if (j < 0) {
+				// A heading carries its group as it is now (its count).
+				const key = `g\u0000${g.key}`
+				const was = made.get(key)
+				if (was?.kind === 'group' && was.g === g) return was
+				return remember(key, { key, kind: 'group', g })
+			}
+			const id = g.rows[j]
+			const key = placedKey(g.key, id)
+			return made.get(key) ?? remember(key, { key, kind: 'row', id, gkey: g.key })
 		}
+		const id = vm.order.at(i)!
+		return made.get(id) ?? remember(id, { key: id, kind: 'row', id, gkey: '' })
+	}
+	function remember(key: string, it: Item): Item {
+		// Only ever the rows drawn lately: start again well before it could grow with the query.
+		if (made.size > 4000) made = new Map()
+		made.set(key, it)
 		return it
 	}
+	/** A row's key when drawn by place in a group: the group's and its own, as a row can show in two groups. */
+	const placedKey = (group: string, id: string) => `r\u0000${group}\u0000${id}`
+	/** Where an item is by its key, drawn by place. */
+	function placeOf(key: string): number {
+		if (!placed) return vm.order.indexOf(key)
+		const [a, b, c] = key.split('\u0000')
+		const k = placed.group(b ?? '')
+		if (k < 0) return -1
+		if (c !== undefined && a === 'r') return placed.rowIn(k, c)
+		return a === 'g' && c === undefined ? placed.head(k) : -1
+	}
+	/** The key a row is drawn by, drawn by place: in the first group that shows it. */
+	function keyOfRow(id: string): string {
+		if (!placed) return id
+		const k = placed.firstGroupOf(id)
+		return k < 0 ? id : placedKey(placed.groups[k].key, id)
+	}
+	// Each part would otherwise draw and repaint every row of a short layout (a search's first matches).
+	const whileFilling = windowWhileFilling(() => vm, () => win)
 	const win = new RowWindow(
 		() => items,
 		(it) => (it.kind === 'row' ? rowH + 1 : it.kind === 'more' ? MORE_H : GROUP_H),
 		{
 			// With no wrapped column every item is exactly as tall as counted: nothing to measure.
 			fixed: () => !shape.some((c) => c.wrap),
-			pins: () => (!vm.sel.editing ? [] : positional ? [vm.sel.editing.row] : items.flatMap((it) => (it.kind === 'row' && it.id === vm.sel.editing?.row ? [it.key] : []))),
-			positional: () => (positional ? { count: vm.order.length, at: itemAt, indexOf: (key: string) => vm.order.indexOf(key), estimate: rowH + 1 } : null),
+			pins: () => (!vm.sel.editing ? [] : positional ? [keyOfRow(vm.sel.editing.row)] : items.flatMap((it) => (it.kind === 'row' && it.id === vm.sel.editing?.row ? [it.key] : []))),
+			positional: () => (positional ? { count: placed ? placed.count : vm.order.length, at: itemAt, indexOf: placeOf, estimate: rowH + 1, odd: placed?.odd(GROUP_H, () => MORE_H) } : null),
 			anchor: true,
+			windowed: whileFilling.windowed,
+			overscanNow: whileFilling.overscan,
 		},
 	)
+	// Everything above the body (the header) stays stuck over the top of the screen.
+	holdTopWhileFilling(() => vm, win, () => win.origin)
 	/**
 	 * With fixed heights the drawn rows' edges are known, so they hold still (sticky) once a scroll
 	 * has moved them HOLD_SLACK past where they were drawn, until the frame that draws the rows for
@@ -244,11 +285,14 @@
 	const FULL_MS = 5
 	let fullTick = $state(0)
 	let fullNow = new Set<string>()
-	let perRow = 1.5
+	// The first batch is one row: the full row's code runs for the first time, and costs the most.
+	let perRow = FULL_MS
 	let fullFrame = 0
 	let fullSeen = 0
 	let fullTop = 0
 	let fullLeft = false
+	/** Light rows left light for now, more than a screen away with every row drawn. */
+	let fullFar = 0
 	const full = $derived.by((): Set<string> | null => {
 		// Every row is drawn already (no window): a scroll brings none in.
 		if (!positional && !win.on) return null
@@ -264,17 +308,24 @@
 		fullTop = top
 		const mid = win.indexAt(top + win.viewH / 2)
 		const first = win.range.start
+		// With every row drawn (fewer than the window's threshold), only those within a screen of it
+		// are drawn full; a scroll brings the rest in as it would in a window. Each batch repaints
+		// the whole table, so a hundred rows off the screen would cost a frame each two rows.
+		const near = win.on ? Infinity : Math.ceil(win.viewH / (rowH + 1)) + 2
+		fullFar = 0
 		vis.forEach((it, k) => {
 			if (it.kind !== 'row' || vm.isPending(it.id)) return
+			const d = Math.abs(first + k - mid)
 			if (fullNow.has(it.id) || must.has(it.id)) keep.add(it.id)
-			else want.push({ id: it.id, d: Math.abs(first + k - mid) })
+			else if (d <= near) want.push({ id: it.id, d })
+			else fullFar++
 		})
 		want.sort((a, b) => a.d - b.d)
 		// A batch is the frame callback's (fullTick); a scroll's own frame draws full only a row or
 		// two coming in, so a frame never pays for two batches.
 		const tick = fullTick !== fullSeen
 		fullSeen = fullTick
-		const budget = tick ? Math.max(2, Math.floor(FULL_MS / perRow)) : want.length <= 3 || !(positional || filling) ? want.length : 0
+		const budget = tick ? Math.max(fullNow.size ? 2 : 1, Math.floor(FULL_MS / perRow)) : want.length <= 3 || !(positional || filling) ? want.length : 0
 		for (const w of want.slice(0, budget)) keep.add(w.id)
 		fullLeft = want.length > budget
 		// The same set while nothing changes, so a scroll inside the drawn rows wakes no row.
@@ -285,9 +336,15 @@
 	$effect(() => {
 		const f = full
 		if (!f) return
-		const left = win.visible.filter((it) => it.kind === 'row' && !vm.isPending(it.id) && !f.has(it.id)).length
-		if (!left || fullFrame) return
-		fullFrame = requestAnimationFrame(() => {
+		const left = win.visible.filter((it) => it.kind === 'row' && !vm.isPending(it.id) && !f.has(it.id)).length - fullFar
+		if (left <= 0 || fullFrame) return
+		fullFrame = requestAnimationFrame(function up() {
+			// A part went in since the last frame: drawing it is this frame's work, the rest wait for one without.
+			if (vm.filling && parted) {
+				parted = false
+				fullFrame = requestAnimationFrame(up)
+				return
+			}
 			fullFrame = 0
 			const before = fullNow.size
 			const t0 = performance.now()
@@ -298,6 +355,11 @@
 		})
 	})
 	$effect(() => () => cancelAnimationFrame(fullFrame))
+	let parted = false
+	$effect.pre(() => {
+		void vm.order
+		parted = true
+	})
 	/** A light row's cells' classes, one string a column (a class directive each costs an effect a cell). */
 	const lightClass = $derived(shape.map((c) => ['dv-cell dv-light-cell', c.frozen && 'dv-sticky', c.lastFrozen && 'lastfrozen', c.end && 'end', c.wrap && 'wrap', c.field.primary && 'primary'].filter(Boolean).join(' ')))
 	/** A light row drawn once, hidden, in Svelte (so its cells carry the table's style); each light
@@ -349,7 +411,7 @@
 	$effect(() => {
 		if (behind) return
 		const reveal = (id: string) => {
-			const it = positional ? { key: id } : items.find((x) => x.kind === 'row' && x.id === id)
+			const it = positional ? { key: keyOfRow(id) } : items.find((x) => x.kind === 'row' && x.id === id)
 			if (it) return win.reveal(it.key, () => root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`))
 		}
 		vm.reveal = reveal
@@ -627,7 +689,7 @@
 		const editing = !!vm.sel.editing
 		if (!f || !root) return
 		const r = root
-		const it = untrack(() => (positional ? (vm.order.indexOf(f.row) >= 0 ? { key: f.row } : undefined) : items.find((x) => x.kind === 'row' && x.id === f.row)))
+		const it = untrack(() => (positional ? (vm.order.indexOf(f.row) >= 0 ? { key: keyOfRow(f.row) } : undefined) : items.find((x) => x.kind === 'row' && x.id === f.row)))
 		const find = () => r.querySelector<HTMLElement>(`[data-cell][data-row="${CSS.escape(f.row)}"][data-field="${CSS.escape(f.field)}"]`)
 		// An editor wider or taller than its cell (a long text's, a choice list, a date panel) comes
 		// into view whole, once it's drawn.
@@ -658,6 +720,8 @@
 	$effect(() => {
 		void win.visible
 		void vm.result.groups
+		// Behind a list (a page open beside it in a narrow space) nothing of it shows: no heading to hold, nor a layout to read each part.
+		if (vm.layout !== vm.view.kind) return
 		holdGroup()
 		return () => (cancelAnimationFrame(holdFrame), (holdFrame = 0))
 	})
@@ -678,7 +742,7 @@
 	const hasSummaries = $derived(Object.keys(vm.view.summaries).length > 0)
 	const ariaRows = $derived((positional ? vm.order.length : vm.result.rows.length) + 1)
 	/** Whether every row is selected, for the header's checkbox (over a positional source: every row the query matches). */
-	const allPicked = $derived(vm.sel.all || (vm.sel.rows.length > 0 && vm.sel.rows.length === vm.rows.length && !positional))
+	const allPicked = $derived(vm.sel.all || (vm.sel.rows.length > 0 && vm.sel.rows.length === vm.rows.length && (!positional || vm.fills)))
 </script>
 
 {#snippet groupHeading(g: RowGroup, testid: string)}
@@ -852,7 +916,7 @@
 			<!-- svelte-ignore a11y_no_static_element_interactions -->
 			<div class="dv-body" bind:this={bodyEl} {@attach win.body} onpointerdown={cellDown} ondblclick={cellDouble} oncontextmenu={cellMenu}>
 				{#if win.range.top}<div class="dv-gap" style:height="{win.range.top}px" aria-hidden="true"></div>{/if}
-				<div class="dv-drawn" class:holds={!!hold} style:top={hold ? `${hold.top}px` : undefined} style:bottom={hold ? `${hold.bottom}px` : undefined}>
+				<div class="dv-drawn" class:holds={!!hold} class:filling={vm.filling} style:top={hold ? `${hold.top}px` : undefined} style:bottom={hold ? `${hold.bottom}px` : undefined}>
 					{#each win.visible as it (it.key)}
 						{#if it.kind === 'group'}
 							{@const g = it.g}
@@ -1102,6 +1166,12 @@
 	}
 	.dv-drawn.holds {
 		position: sticky;
+	}
+	/* Rows going in above the screen move the layer, not repaint every row. A layer by opacity, not
+	   transform: a transform would make it the frame of a row's fixed elements (an open picker) while
+	   rows come, and they'd jump when it ends. */
+	.dv-drawn.filling {
+		will-change: opacity;
 	}
 	.dv-row.selected > :global(*) {
 		background: color-mix(in oklab, var(--parasol-selected-hue, var(--primary)) var(--parasol-selected-mix, 9%), var(--background));

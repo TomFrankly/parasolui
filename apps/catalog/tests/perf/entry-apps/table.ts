@@ -1,4 +1,4 @@
-// A table and nothing else: ViewHost over a MemorySource. Its rows open as pages, which load the editor then.
+// A table and nothing else: ViewHost over a MemorySource, the window wide. Its rows open in the side peek (a full page in a phone's window), which loads the editor then.
 import { mount } from 'svelte'
 import { ViewHost, MemorySource } from '@parasolui/views'
 import { makeView, type Field } from '@parasolui/views/core'

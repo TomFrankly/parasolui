@@ -249,3 +249,60 @@ describe('a table with no wrapped column', () => {
 		})
 	}
 })
+
+describe('a short table filling in parts', () => {
+	it('draws only the rows near the screen while they fill, and every row, full, a few a frame once they are in', async () => {
+		const source = new MemorySource(structuredClone(FIELDS), [], { raw: true })
+		source.loading = true
+		source.total = 120
+		source.put(structuredClone(ROWS.slice(0, 120)))
+		const view = $state(makeView(source.fields, { kind: 'table' }))
+		render(ViewHost, { source, view })
+		const table = await screen.findByTestId('table')
+		for (let i = 0; i < 100; i++) await frame()
+		await settle()
+		// Under the window's threshold, yet windowed: a part would otherwise draw and repaint all 120.
+		const rows = rowsDrawn(table)
+		expect(rows.length).toBeLessThan(120)
+		expect(isLight(rows[0])).toBe(false)
+		source.loading = false
+		await settle()
+		// The rest come a few a frame, not all 120 in the one frame after the last part.
+		const after = rowsDrawn(table).length
+		await frame()
+		await settle()
+		expect(rowsDrawn(table).length).toBeGreaterThan(after)
+		expect(rowsDrawn(table).length).toBeLessThan(after + 40)
+		await vi.waitFor(async () => {
+			await frame()
+			await settle()
+			expect(rowsDrawn(table)).toHaveLength(120)
+		})
+		await allFull(table)
+		expect(rowsDrawn(table)).toHaveLength(120)
+	})
+
+	it('draws no row full in a frame after a part went in, and goes on in the frames between parts', async () => {
+		const source = new MemorySource(structuredClone(FIELDS), [], { raw: true })
+		source.loading = true
+		source.total = 240
+		source.put(structuredClone(ROWS.slice(0, 200)))
+		const view = $state(makeView(source.fields, { kind: 'table' }))
+		render(ViewHost, { source, view })
+		const table = await screen.findByTestId('table')
+		await settle()
+		const full = () => rowsDrawn(table).filter((r) => !isLight(r) && !isPending(r)).length
+		const at = full()
+		// A part every frame, as when the rest of the rows arrive at once: drawing each is the frame's work.
+		for (let i = 200; i < 240; i++) {
+			source.put(structuredClone(ROWS.slice(i, i + 1)))
+			await settle()
+			await frame()
+		}
+		expect(full()).toBe(at)
+		// No part since: the rows near the top go full.
+		for (let i = 0; i < 10; i++) await frame()
+		await settle()
+		expect(full()).toBeGreaterThan(at)
+	})
+})

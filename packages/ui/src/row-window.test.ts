@@ -13,6 +13,18 @@ describe('RowWindow', () => {
 		expect(win.range).toEqual({ start: 0, end: 150, top: 0, bottom: 0 })
 	})
 
+	it('draws only the items near the screen under the threshold too while `windowed` gives true', () => {
+		const list = items(120)
+		const win = new RowWindow(() => list, () => 20, { overscan: 100, windowed: () => true })
+		expect(win.on).toBe(true)
+		win.viewH = 400
+		win.scrollTop = 1000
+		const r = win.range
+		expect(r.end - r.start).toBeLessThan(40)
+		expect(r.top + (r.end - r.start) * 20 + r.bottom).toBe(120 * 20)
+		expect(new RowWindow(() => list, () => 20, { windowed: () => false }).on).toBe(false)
+	})
+
 	it('draws only the items near the screen, with gaps for the rest', () => {
 		const list = items(1000)
 		const win = new RowWindow(() => list, () => 20, { overscan: 100 })

@@ -5,10 +5,12 @@
  */
 import type { EdgeFade } from '@parasolui/ui/list'
 import type { CellRef, DataSource, Field, RowOrder, SourceChange, Value } from './core/model'
-import { fieldById, isPositional, orderAt, primaryField } from './core/model'
+import { fieldById, isFilling, isPositional, orderAt, primaryField, rowsToCome } from './core/model'
+import { eachRowOnce } from './core/once-rows'
 import { allRows, holdGroupOrder, rowComparator, runQuery, visibleRows, type QueryResult } from './core/query'
 import { pinRows } from './core/hold'
-import { PAGED_LAYOUTS, pageQueryOf, positionalOrder } from './core/paged'
+import { isGrown } from './core/columns'
+import { PAGED_LAYOUTS, comingOrder, isPendingRow, pageQueryOf, positionalOrder } from './core/paged'
 import { isPaged } from './sources/paged.svelte'
 import { queryOfView, groupKeysOf } from './core/remote-query'
 import type { FilterItem } from './core/view'
@@ -39,6 +41,7 @@ import {
 	type ViewConfig,
 	type ViewKind,
 	calendarOf,
+	filterCount,
 } from './core/view'
 
 /**
@@ -336,10 +339,45 @@ export class ViewModel {
 		if (k !== 'table' && k !== 'list') return true
 		return !!this.view.group && s.fields.some((f) => f.id === this.view.group!.field)
 	})
-	/** Whether the view works from a positional source's count and rows held (a flat table or list over a paged or query source). */
+	/**
+	 * Whether the view works from a count and the rows held, drawing stand-ins for the rest: a flat
+	 * table or list over a paged or query source, or over a source still filling in parts (`fills`).
+	 */
 	get positional(): boolean {
-		return isPositional(this.source) && !this.arranges
+		return (isPositional(this.source) && !this.arranges) || this.fills
 	}
+	/**
+	 * Rows are still coming in parts (DataSource `loading`): what the view shows, its counts and its
+	 * calculations are so far, and the view says so.
+	 */
+	get filling(): boolean {
+		return isFilling(this.source)
+	}
+	/**
+	 * Whether the view draws its rows by place (`positional`), worked out only for those on the
+	 * screen: a table or list over a source filling in parts, or whose rows last came that way (core/columns
+	 * `isGrown`). Flat, stand-ins follow the rows for those still coming; grouped, each group's
+	 * heading and rows are placed from the groups (parts/grouped-order). Not with Load more or
+	 * sub-items, which place rows neither can stand for. Once every row is in it stays this way until
+	 * the rows change otherwise (a delete), whether or not the view was open as they came: going
+	 * over to a list of every row would cost the whole load at once, as the last part came.
+	 */
+	fills = $derived.by(() => {
+		if (this.view.kind !== 'table' && this.view.kind !== 'list') return false
+		if (!this.filling && !isGrown(this.source.rows)) return false
+		const r = this.result
+		return !r.more && !r.depth && !r.subgroups && !r.groups?.some((g) => g.more)
+	})
+	/**
+	 * How many stand-ins follow the rows while they fill: the rows still to come, when the source
+	 * says how many and nothing narrows the view (a filter, scope or search can't say how many of
+	 * the rows to come it would let in). Grouped, none: which group a row still to come falls in isn't known.
+	 */
+	toCome = $derived.by(() => {
+		if (!this.fills || !this.filling || this.result.groups) return 0
+		const v = this.view
+		return v.search.trim() || filterCount(v, this.source.fields, this.source.kinds) || v.scope?.length ? 0 : rowsToCome(this.source)
+	})
 	/** The days a calendar shows (its first and last), which a source that arranges is asked for: the calendar sets it. */
 	dateSpan = $state<[string, string] | null>(null)
 	/** The rows Load more adds at a time: the view's load limit, or over a source that arranges its own first count. */
@@ -432,7 +470,8 @@ export class ViewModel {
 	/** A column's calculation as its row shows it: worked out here over every row, or over a source that arranges, the source's answer ('' until it comes). */
 	summaryOf(field: Field, kind: string): string {
 		const s = this.source
-		if (!isPaged(s)) return summarizeRows(s, [...new Set(allRows(this.result))], field, kind)
+		// A row shows once without groups; in groups (a multi-choice's) it can show in several, and counts once.
+		if (!isPaged(s)) return summarizeRows(s, this.result.groups ? eachRowOnce({ ...this.result, groups: this.result.groups }) : allRows(this.result), field, kind)
 		if (!arranging(s)) return ''
 		const key = `${field.id}:${kind}`
 		if (this.arranges) return s.arranged?.summaries[key] ?? ''
@@ -474,10 +513,9 @@ export class ViewModel {
 		const s = this.source
 		return !isPaged(s) || s.supports.search !== false
 	}
-	/** Whether a row is a stand-in for one a server-paged source hasn't fetched yet. */
+	/** Whether a row is a stand-in: one a positional source hasn't fetched yet, or one still to come to a source filling in parts. */
 	isPending(id: string): boolean {
-		const s = this.source
-		return isPaged(s) && s.isPending(id)
+		return isPendingRow(id)
 	}
 	/**
 	 * The rows Load more has added past the view's load limit (ViewConfig.loadLimit), for each group
@@ -631,6 +669,7 @@ export class ViewModel {
 	 */
 	order = $derived.by((): RowOrder => {
 		const s = this.source
+		if (this.fills) return comingOrder(this.rows, this.toCome)
 		if (!this.positional || !isPositional(s)) return this.rows
 		// Reading the result hands the source the view's query (#pagedResult), as reading `rows` does.
 		void this.result

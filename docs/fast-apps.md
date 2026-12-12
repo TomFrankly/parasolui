@@ -28,8 +28,10 @@ The pieces:
 
 ## 1. Keep small databases whole, query big ones
 
-Rule: fetch a database of up to about 5,000 rows whole into a MemorySource; make anything bigger a
-QuerySource.
+Rule: fetch a database of up to about 5,000 rows whole into a MemorySource. Past that, when every
+row should still be in the browser (up to a few hundred thousand), fill a MemorySource in parts
+with `loadRows`; when there are more, or the rows live on a server, make it a QuerySource. The
+table below ("Whole, in parts, or by query") sets the three side by side.
 
 - A MemorySource does everything (board, gallery, calendar, graph, group, calculations, select
   all) and its queries cost nothing once loaded. At the benchmark's sizes (Items: 2,223 rows; Machines:
@@ -37,6 +39,162 @@ QuerySource.
 - A QuerySource holds only what's near the screen, so its memory and its first frame don't depend
   on the table's size. It can't yet do what the kit needs every row for (see "Limits").
 - `?local=<n>` moves the line, so it can be measured per app.
+
+### Whole, in parts, or by query
+
+Three ways to get rows into a view, by how many there are and where they live:
+
+| | Whole (MemorySource) | In parts (MemorySource + `loadRows`) | By query (QuerySource, PagedSource) |
+| --- | --- | --- | --- |
+| Use for | Up to a few thousand rows | Every row in the browser, too many to parse in one go (10,000 to a few hundred thousand) | More rows than the browser should hold, or rows that live on a server |
+| First rows | Once the whole file is parsed | Once the first part is in | Once the first window comes back |
+| While loading | A skeleton | The rows in so far; a grey stand-in for each still to come, so the count and the scrollbar are the whole load's; a line at the foot, "40,000 of 100,000 rows loaded" | Stand-ins for rows not fetched yet |
+| What works | Everything | Everything, on the rows in so far: a sort, filter, search, group or calculation covers them, and says so until the last part | What the server answers; no board, gallery or calendar over every row (see "Limits") |
+| Memory | Every row | Every row | What's near the screen |
+
+In parts, `loadRows(source, files, { total })` from `@parasolui/views/load-rows` fetches each file,
+checks its SHA-256 when one is given, parses it in a worker, and puts its rows in a part at a time,
+each sized to take a few milliseconds, so no task on the page runs long. Files are newline-delimited
+JSON (read as they download), a JSON array, `{ rows }` or `{ columns, count }`.
+
+A view's host now fills a flex parent (`flex: 1`), as it already filled a block one: in a flex row
+it takes the row's width beside any fixed-width siblings, where it used to shrink to its content,
+and in a flex column with a header and footer it takes the height left between them. A layout that
+relied on the host shrinking in a flex row should give it a width (`flex: none` or a `width`).
+
+Any source can be filled in parts, not only a MemorySource: set `loading` while rows are on their
+way, `total` to the rows to expect when known, and `error` to a sentence if they stop coming; add
+each part after the rows in, with a new `rows` array (and `column` arrays) made by
+`grown(before, after)` from `@parasolui/views/core`, so each part costs its own rows (the contract
+is in `packages/views/src/core/model.ts`, DataSource `loading`). A stand-in is the same idea as a positional source's
+row not yet fetched: a place in the view's order that a row will fill, drawn and counted the same
+way. While filling, a view adds stand-ins only for a flat table or list with no filter or search;
+under a filter or search, a group or Load more, it can't say where rows to come would go, so it
+shows the rows in so far and the line at the foot.
+
+What a part costs: its own rows, in every layout over a MemorySource, sorted, filtered, searched
+or grouped. A view's groups are kept from one part to the next: each group takes the part's rows
+that land in it (a row with several values, a multi-choice or a relation, in each of its groups),
+only the groups that took rows become new arrays, and where each row sits in each group grows with
+them (`core/group-places`), so a row's place, the rows once each and a group's summary cost the
+part, not every row. A grouped table, list or board draws by place from the groups, so a part
+redraws only what's on screen: a list draws every group's heading and space as it always has (so
+its height and every row's place are the same however the rows came) but only the rows near the
+screen, and only the headings near the screen roll their counts as rows come; a board draws only
+the columns near the screen across, the rest as empty columns as wide, and in a board with
+subgroups each column draws only the cards near the board's scroll. A row's page open beside the
+view or full stays as it is. A layout over few
+enough rows to draw them all (a search's first matches, a short column) draws only those near the
+screen while the rows come, then the rest a few a frame.
+
+Not kept from part to part: a grouped view that is also sorted works its groups out again each
+part (a new row can land anywhere in a group's order), and so does one with subgroups or Load more.
+There, and wherever a part costs the view more than a part should whatever its size, `loadRows`
+takes larger parts rather than smaller. It sizes each part from what the last few cost: what a
+part costs whatever its size (where their costs against their rows meet no rows) and what each
+row adds. A part aims at that fixed cost plus 12 ms, up to 36 ms in all (under a long task, with
+room for a busy machine), and grows at most twice the last. Once the fixed cost leaves less than
+12 ms for rows under 36 ms (past 24 ms), each part is twice the last until its rows cost 12 ms past
+the fixed cost, so a part then costs up to the fixed cost plus 12 ms (48 ms at a fixed 36 ms), and
+the groups are worked out again a handful more times, not once per hundred rows. A test sweeps the
+fixed cost from none to 60 ms: the parts never grow in number as it goes up (9 to 12 for 60,000
+rows), where before a fixed 34 ms took 50 parts and 2.8 s against 12 parts and 0.76 s at 38 ms. The first part, which pays for the view's first drawing too, doesn't set the size;
+the next is as big. A part that cost far more than the ones before (a spike) doesn't shrink the
+next. Before, those parts shrank to 100 rows each, every one paying for the whole view, and
+100,000 rows grouped by a multi-choice took 50 to 65 s. Gallery, calendar and graph aren't drawn by place and aren't measured
+in parts here.
+
+A part's cost is its own task: from putting it in to the next task, or to the next frame where the
+page draws first, not after that frame. On a slow machine (CI's runners, or 4x to 8x CPU here) a
+frame lands between most parts and the next timer; counted in, it made every other part look many
+times dearer, the spike rule halved the next, and the parts fell to the fewest rows: 129 to 358
+parts of a load that takes 48 to 60, each drawn again, 2.6 to 4.4 times the time of the same load
+at once on CI. A unit test draws a frame after every other part and fails on the old count.
+
+While rows come, a table's drawn rows are a layer of their own (`will-change: opacity`). Sorted
+and scrolled down, rows going in above the screen move every row on it, and without the layer each
+part painted the whole screen again: at 8x CPU, render tasks of 60 to 80 ms (paint 25, layout and
+pre-paint 13 each), 61 long tasks in a load against 7 with the layer. The layer is made by opacity,
+not a transform: a transform would make it the frame a row's fixed elements (an open picker, a
+cell's format bar) are placed in, and they'd move when it goes after the last part.
+
+While rows come, a table, list or board column also draws 200 px past the screen instead of 600
+(`windowWhileFilling`, RowWindow's `overscanNow`). Each part draws the rows drawn again, those past
+the screen as much as those on it: scrolled down a sorted table at 11x CPU, the frames after parts
+were 55 to 130 ms, mostly paint, with 600 px; with 200 px, 50 to 75 ms, and the load took half the
+time. Once the last part is in, the layout draws the rest a step a frame, each step sized by what
+the last one's frame took to cost about 30 ms: a fixed number of items a frame made frames of 100 ms
+and more on a slow CPU.
+
+What the user does while rows come:
+
+- Select all selects the rows in so far, and the count says as many; rows that come after aren't
+  selected (as when anything else adds rows), so Delete and Copy act on what the count says.
+- Edits are undo steps as usual: a part that only adds rows keeps the undo history, and an undo
+  leaves the rows that came since. A part that changes rows already in clears it, as `put` does.
+- A screen reader reads the rows in so far (the view is busy only until the first part) and hears
+  "100,000 rows loaded" when the last is in.
+- If a file fails or the load is stopped (`signal`), the rows in so far stay and the view says why
+  at its foot (the source's `error`).
+
+`loadRows` details: it counts the rows already in the source in `total`; two loads into one
+source at once add up, and `loading` ends with the last. A hidden tab draws no frames, so the rows
+go in without waiting for one. The worker needs `worker-src 'self'` under a Content-Security-Policy;
+if it can't start, the rows are read on the page, a batch at a time.
+
+The load spec holds every way of grouping (none, a choice, a multi-choice, a date, a number, a
+relation) in a table, a list and a board, each with and without a row's page open beside the view,
+to the same terms while the rest of 100,000 rows come (40 pieces 60 ms apart, 4x CPU): no task past
+100 ms, a hitch anyone sees and well past what a part is sized to cost; at most 50 ms of total
+blocking time (the time each task runs past 50 ms, added up), one stray task's worth, which other
+work on a busy machine can cause where parts running long would each add to it. A view answers a
+part as it answers any edit, over every row, so a part can't cost much less than one edit to the
+same view: the spec times one (the first row moved to the group or place of the first row with
+another value, the median of three, its task or its frame) once the rows are in, and where that
+plus 12 ms passes 50 ms, a task is long past that instead (never past 100 ms, a freeze anyone
+feels) and a hitch past that and 12 ms (never past 112 ms). An edit that moves nothing costs 2 to
+3 ms whatever the view, so the edit has to move a row. On this laptop at 4x most views' edit is 1
+to 40 ms, so the terms are as stated; a multi-choice, relation or number grouping's is 45 to 80 ms
+(a board sub-grouped by a choice 155 ms, #343), and on CI's runners, two to three times slower,
+more views pass it. The worker hands rows to the page 500 at a time: copying 2,000 in one message
+took up to 50 ms on a slow machine. The rest come in no
+more than twice the time the same layout takes ungrouped, a run that misses getting a second run
+and the better of the two counting. In the last run (load average 9.5 to 10), every one was within
+1.3x of ungrouped (2.4 to 3.2 s); two had one task of 55 to 59 ms (a table by a number or a
+relation with a row's page open). Before, a multi-choice grouping took 50 to 65 s, a board by a
+number (130 columns) 19 s with tasks up to 10 s, and a list by a number had a task of 60 to 120 ms
+every part.
+
+The views whose parts each go over every row again (sorted and grouped, a load limit, sub-groups)
+are held instead to the same load put in at once, unpaced, the better of two runs each way: no
+more than twice its time, and the same task terms once the first rows show. In the last run (load
+average 6 to 8), in parts against at once: a table grouped and sorted 1.5x to 1.8x, grouped by a
+multi-choice and sorted 1.8x to 2.1x, with Load more 1.4x, a list with Load more 1.1x, a board with
+sub-groups 1.0x to 1.1x, a table grouped and sub-grouped 1.5x, ungrouped 1.3x to 1.4x. A
+multi-choice grouping that's also sorted pays for every row's groups again each part (about 25 ms
+at 4x), and parts that double add up to about twice the last, so it sits at the ceiling: 1.8x to
+2.1x with the loader before and after the change above, at the same load Taking in only each part's new rows (grouping
+and sorting them into what's there) would end that; it's a larger change, #345.
+
+A board with sub-groups scrolls as one, so each column's cards are windowed by the board's scroll;
+the spec steps it top to bottom 40 times while the rows come and again once they're in, and every
+step has cards on the screen (36 to 56). With each column windowed by a scroller of its own that
+never moved, every step past the first showed none. A grouped list is stepped from the top, to each
+heading and to the bottom twice: no row moves by more or less than the scroll, and the second pass
+gives the same height at each step as the first (it settles 2 px a group as each heading is first
+drawn, the same on main).
+
+Measured (tests/load-rows.spec.ts, production build, 4x CPU, 100,000 rows of 13 fields, 14 runs
+on a laptop busy with other work, load average 18 to over 200, so the times vary from run to run):
+with a slow network the first rows show in 1.2 to 1.6 s sorted or searched and 3 to 11 s unsorted
+(the first rows wait for the first part, which is bigger), and the last part is in 0.7 to 2.9 s later.
+Scrolled down and sorted by Seen, the test lets the rest of the file in itself, all at once (a part
+every frame) or in pieces 150 ms apart, and the first row seen below the header stays where it is
+either way. From the first rows until the last part, no task passed 50 ms unsorted or sorted by
+Name in any run, nor searched once the first batch of full rows was cut to one row. The few that
+did (52 to 69 ms sorted by Seen; 53 to 165 ms with the rest arriving in pieces) came at load
+averages of 31 to 96. The tasks before the first rows (the app starting and its first drawing, 300
+to 450 ms, then 55 to 220 ms) are counted apart, as on any first load.
 
 ## 2. One SQLite file, laid out for the views
 
@@ -642,5 +800,8 @@ What kept SQLite's 2–30 ms from becoming a fast screen, and what a query sourc
 - **Adding and removing rows** aren't wired (writes are cell edits and page bodies).
 - **A row's page reads its document once**, so ItemPage waits for `bodyLoaded` before drawing the
   editor (a new optional `DataSource.bodyLoaded`).
+- **Find in page** (the browser's ⌘F) reaches only what's drawn: rows, cards, groups' rows and
+  board columns outside the window aren't in the page until scrolled to. The view's own search
+  covers every row.
 - **Rows outside the window** would close an open page: ViewHost checked `rows.includes(id)`. It
   now asks `hasRow` (a new optional `DataSource.has`).

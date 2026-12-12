@@ -63,6 +63,49 @@
 	})
 	const rowTotal = $derived(subgroups ? subgroupRows(subgroups, !!vm.source.addRow).count : rows.count)
 
+	/**
+	 * Columns well off the screen across draw as an empty column as wide: a part coming in while
+	 * the rows load then draws the columns on screen, not a column of cards for every group.
+	 */
+	let across = $state(0)
+	let seen = $state(0)
+	let room = $state({ start: 0, gap: 0 })
+	$effect(() => {
+		const el = root
+		if (!el) return
+		const style = getComputedStyle(el)
+		room = { start: parseFloat(style.paddingInlineStart) || 0, gap: parseFloat(style.columnGap) || 0 }
+		const on = () => ((across = el.scrollLeft), (seen = el.clientWidth))
+		on()
+		el.addEventListener('scroll', on, { passive: true })
+		const sized = new ResizeObserver(on)
+		sized.observe(el)
+		return () => (el.removeEventListener('scroll', on), sized.disconnect())
+	})
+	/** About where each column starts across the board (a folded one as its strip, about a space-10 wide). */
+	const lefts = $derived.by(() => {
+		const at = new Map<string, number>()
+		let x = room.start
+		for (const g of columns) {
+			at.set(g.key, x)
+			x += (g.collapsed ? 40 : width) + room.gap
+		}
+		return at
+	})
+	let farWas = new Set<string>()
+	/** The open columns more than a screen's width off it either side; none before the board has a width. */
+	const far = $derived.by(() => {
+		const out = new Set<string>()
+		if (seen)
+			for (const g of columns) {
+				const x = lefts.get(g.key)!
+				if (!g.collapsed && (x + width < across - seen || x > across + 2 * seen)) out.add(g.key)
+			}
+		// The same set while the same columns are far, so a scroll across wakes no column.
+		if (out.size === farWas.size && [...out].every((k) => farWas.has(k))) return farWas
+		return (farWas = out)
+	})
+
 	/** Each column's way to scroll an undrawn card into view (design rule 86), by group key. */
 	const reveals = new Map<string, (id: string) => Promise<void> | false>()
 	$effect(() => {
@@ -72,8 +115,17 @@
 				if (shown) return shown
 			}
 		}
+		// A card in a column off the screen across: the board scrolls to the column, which then draws.
+		const toColumn = async (id: string) => {
+			const g = columns.find((c) => !c.collapsed && far.has(c.key) && c.rows.includes(id))
+			if (!g || !root) return
+			root.scrollLeft = (lefts.get(g.key) ?? 0) - room.start
+			across = root.scrollLeft
+			await tick()
+			return claim(id)
+		}
 		// A row just added is in no column until the columns' next update: then its column takes it.
-		vm.reveal = (id) => claim(id) ?? tick().then(() => claim(id))
+		vm.reveal = (id) => claim(id) ?? tick().then(() => claim(id) ?? toColumn(id))
 		return () => (vm.reveal = null)
 	})
 	// ← → go to the card beside in the next column, skipping folded and empty ones; ↓ ↑ walk
@@ -108,6 +160,8 @@
 					</Button>
 				</div>
 			</div>
+		{:else if far.has(g.key)}
+			<div class="dv-far" style:width="{width}px" aria-hidden="true" data-testid="board-column-far"></div>
 		{:else}
 			<div class="dv-column" role="rowgroup" aria-label={g.label} style:width="{width}px" data-testid="board-column" data-key={g.key} data-flip-key="column:{g.key}">
 				<div class="dv-head-row" role="row" aria-rowindex={rows.first.get(g.key)}>
@@ -170,6 +224,9 @@
 		/* Its cards lift above it (rule 82): the page's card colour in a light theme, a step lighter
 		   than the well in a dark one (views.css --dv-well-card). */
 		--card: var(--dv-well-card);
+	}
+	.dv-far {
+		flex-shrink: 0;
 	}
 	.dv-head {
 		display: flex;

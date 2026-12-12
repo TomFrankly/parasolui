@@ -251,6 +251,37 @@ fails('#63', 'aria.spec.ts', [
 	"part:viewhost keeps its accessibility tree",
 ])
 
+// Grouped views on CI's slow runner: one change to the view costs more than the load tier allows a part.
+// (Issues of three digits are written in full: `#372` alone reads as a color to the checks.)
+flaky('TomFrankly/parasolui#372', 'load-rows.spec.ts', [
+	"matrix: table, grouped by a number: no long task while the rest come, and not much slower than ungrouped",
+	"matrix: table, grouped by a relation: no long task while the rest come, and not much slower than ungrouped",
+	"matrix: table, grouped by a multi-choice, a row's page open: no long task while the rest come, and not much slower than ungrouped",
+	"matrix: table, grouped by a date, a row's page open: no long task while the rest come, and not much slower than ungrouped",
+	"matrix: list, grouped by a number: no long task while the rest come, and not much slower than ungrouped",
+	"matrix: list, grouped by a relation: no long task while the rest come, and not much slower than ungrouped",
+	"matrix: board, grouped by a number: no long task while the rest come, and not much slower than ungrouped",
+	"matrix: board, grouped by a number, a row's page open: no long task while the rest come, and not much slower than ungrouped",
+	"matrix: board, grouped by a multi-choice: no long task while the rest come, and not much slower than ungrouped",
+	"matrix: board, grouped by a relation: no long task while the rest come, and not much slower than ungrouped",
+	"matrix: board, grouped by a choice, a row's page open: no long task while the rest come, and not much slower than ungrouped",
+	"matrix: board, grouped by a relation, a row's page open: no long task while the rest come, and not much slower than ungrouped",
+])
+// Each part regroups every row: grouped loads take over twice the ungrouped time on CI's slow runner.
+flaky('TomFrankly/parasolui#345', 'load-rows.spec.ts', [
+	"matrix: table, grouped by a number, a row's page open: no long task while the rest come, and not much slower than ungrouped",
+	"matrix: table, grouped by a relation, a row's page open: no long task while the rest come, and not much slower than ungrouped",
+	"matrix: list, grouped by a number, a row's page open: no long task while the rest come, and not much slower than ungrouped",
+	"matrix: list, grouped by a relation, a row's page open: no long task while the rest come, and not much slower than ungrouped",
+	"against at once: table, grouped by a choice and sorted: in parts no slower than at once, with no long task once the first rows show",
+	"against at once: table, grouped by a multi-choice and sorted: in parts no slower than at once, with no long task once the first rows show",
+])
+
+// A board with sub-groups: one change to it costs 155 to 330 ms on CI's slow runner.
+flaky('TomFrankly/parasolui#343', 'load-rows.spec.ts', [
+	"against at once: board, sub-grouped by a multi-choice: in parts no slower than at once, with no long task once the first rows show",
+])
+
 /** E2E_KNOWN=run runs known tests as plain tests; E2E_KNOWN=only also leaves out every other test. */
 export const knownMode = process.env.E2E_KNOWN ?? ''
 

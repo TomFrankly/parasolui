@@ -479,12 +479,37 @@ export interface DataSource {
 	/** Whether a row's page has come, for a source that fetches it when it's opened. Left out, always. */
 	bodyLoaded?(row: string): boolean
 	/**
-	 * Positional rows (`isPositional`), for a source that holds only the rows near the screen of a
-	 * query far longer than it holds (PagedSource, QuerySource): how many rows the query matches, null
-	 * until known. With `rowAt` and `positionOf`, the views work from this and the rows held, never
-	 * from an array as long as the query: `rows` is then only the rows held, in the query's order.
+	 * How many rows there are in all, of which the source holds some: null until known. A view
+	 * draws a stand-in (a grey row, `pendingRowId`) for each row counted here and not held, so its
+	 * count and scrollbar are right from the start and don't jump as rows come.
+	 *
+	 * - Positional rows (`isPositional`), for a source that holds only the rows near the screen of a
+	 *   query far longer than it holds (PagedSource, QuerySource): how many rows the query matches.
+	 *   With `rowAt` and `positionOf`, the views work from this and the rows held, never from an
+	 *   array as long as the query: `rows` is then only the rows held, in the query's order.
+	 * - Rows in parts (`loading`): how many rows the source will hold once every part is in. The
+	 *   stand-ins are the `total − rows.length` rows after the last one held.
 	 */
 	readonly total?: number | null
+	/**
+	 * Rows are still on their way: the source is being filled in parts (an app adding rows as it
+	 * fetches or parses them: MemorySource's `loading`, `@parasolui/views/load-rows`). The views draw
+	 * what's in at once, stand-ins for the rest when `total` says how many, and say that their
+	 * sorts, filters, searches, groups and counts cover the rows in so far. A row that isn't in yet
+	 * may still come (`isFilling`). Left out or false, every row is in.
+	 *
+	 * Each part makes a new `rows` array (and a new `column` array for each field). Made with
+	 * `grown(before, after)` (core/columns, in `@parasolui/views/core`), the views add the part to
+	 * what they kept for the rows before (each id's place, each column's distinct values, a sort's
+	 * ranks, a search's matches) and a part costs its own rows; any other new array costs every row.
+	 */
+	readonly loading?: boolean
+	/**
+	 * Why the rows stopped coming before they were all in (a file that failed, a load that was
+	 * stopped), in a sentence: the views say it under the rows they have. Null or left out, nothing
+	 * went wrong. PagedSource sets it for a page it couldn't fetch.
+	 */
+	readonly error?: string | null
 	/**
 	 * The id of the row at position `i` of the query when it's held, else undefined (the views draw a
 	 * stand-in there). Read in a derived, it wakes that derived when what's held changes.
@@ -526,6 +551,15 @@ export const orderAt = (o: RowOrder, i: number): string | undefined => (i >= 0 &
 /** A row's page for a preview: `previewBody` where the source has it, else `body` (DataSource's). */
 export const previewBodyOf = (s: Pick<DataSource, 'body' | 'previewBody'>, row: string): unknown => (s.previewBody ? s.previewBody(row) : s.body?.(row)) ?? null
 export const hasRow = (s: DataSource, id: string) => (s.has ? s.has(id) : s.rows.includes(id))
+
+/** Whether a source is being filled in parts (`loading`, and not positional): a row it doesn't hold yet may still come. */
+export const isFilling = (s: DataSource | null | undefined): boolean => !!s?.loading && !isPositional(s)
+
+/** How many rows a source filling in parts has still to come (`total − rows.length`); 0 when it isn't filling or doesn't say. */
+export function rowsToCome(s: DataSource): number {
+	if (!isFilling(s) || typeof s.total !== 'number') return 0
+	return Math.max(0, s.total - s.rows.length)
+}
 
 /** Which values are still saving (`pending`), failed to save (`failed`) or saved a moment ago (`saved`, a tick); undefined after that. */
 export interface CellSync {
