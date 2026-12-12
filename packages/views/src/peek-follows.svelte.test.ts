@@ -49,6 +49,22 @@ describe('the peek follows the arrows', () => {
 		expect(vm.opened).toBe(d)
 	})
 
+	it('in a table, opening the row the arrows already showed keeps the selected value', () => {
+		const vm = model('table')
+		const [, b, c, d] = vm.rows
+		vm.open(b)
+		tableKey(key('ArrowDown'), vm)
+		const at = vm.sel.focus
+		expect(at?.row).toBe(c)
+		// ⌘↵ on it (the table's key, or its Open button): already open, so nothing moves.
+		vm.open(c)
+		expect(vm.opened).toBe(c)
+		expect(vm.sel.focus).toEqual(at)
+		tableKey(key('ArrowDown'), vm)
+		expect(vm.sel.focus).toEqual({ ...at, row: d })
+		expect(vm.opened).toBe(d)
+	})
+
 	it('without an open page the arrows only select', () => {
 		const vm = model('list')
 		itemKey(key('ArrowDown'), vm)
