@@ -1288,8 +1288,8 @@
 			"$extensions": { "com.parasolui": { "css": "--parasol-editor-table-stripe" } }
 		},
 		"table-edge": {
-			"$value": "{tone.edge}",
-			"$description": "The edge of a content table and the rules between its columns (rows use border).",
+			"$value": "{border.1}",
+			"$description": "The edge of a content table and the rules between its columns: the same line as its rows (border), never a quieter one.",
 			"$extensions": { "com.parasolui": { "css": "--parasol-editor-table-edge" } }
 		},
 		"handle-hover": {

@@ -21,8 +21,9 @@
 		"check:code": "node packages/checks/bin/parasol-check.mjs .",
 		"check:rules": "node apps/catalog/scripts/find.mjs check && node packages/checks/bin/parasol-check.mjs .",
 		"check:coverage": "node apps/catalog/scripts/coverage.mjs",
+		"check:docs": "node apps/docs/scripts/check-docs.mjs",
 		"check:data": "node apps/catalog/scripts/build-data.mjs --check",
-		"check:design": "node packages/tokens/build/cli.mjs --check && npm run -s check:data && npm run -s check:rules && npm run -s check:coverage && vitest run packages/tokens packages/checks"
+		"check:design": "node packages/tokens/build/cli.mjs --check && npm run -s check:data && npm run -s check:rules && npm run -s check:coverage && npm run -s check:docs && vitest run packages/tokens packages/checks"
 	},
 	"devDependencies": {
 		"@sveltejs/vite-plugin-svelte": "5.1.1",

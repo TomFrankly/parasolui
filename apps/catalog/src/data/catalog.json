@@ -3535,6 +3535,26 @@
 			"origin": "Parasol UI"
 		},
 		{
+			"id": "part:drawer",
+			"kind": "part",
+			"name": "Drawer",
+			"group": "Overlays and menus",
+			"summary": "A slide-up card for phones (after Vaul): `<Drawer.Root bind:open><Drawer.Content>`. It floats inside the screen's edges with rounded corners, above the bottom safe area, at 70% of the screen. A grab handle sits at the top; dragging it or the `Header` (off its controls, which still take taps; `drag={false}` turns that off) down past the close point or with a flick closes it, and dragging up expands it to nearly full height (`bind:expanded`, `expandable={false}` to keep one height). It moves with translate and clip-path only, and stops for reduced motion. It is the bottom Sheet underneath, so the focus trap and return, Esc, the scrim, the page's scroll lock and the close rules are the Dialog's; the `Body` scrolls on its own. Each part is also exported as `DrawerContent`, `DrawerTitle`….",
+			"import": "@parasolui/ui/drawer",
+			"also": [
+				"Drawer.Trigger",
+				"Drawer.Content",
+				"Drawer.Header",
+				"Drawer.Title",
+				"Drawer.Description",
+				"Drawer.Body",
+				"Drawer.Footer",
+				"Drawer.Close",
+				"type DrawerSnap"
+			],
+			"origin": "Parasol UI"
+		},
+		{
 			"id": "part:popover",
 			"kind": "part",
 			"name": "Popover",
@@ -3695,6 +3715,16 @@
 			"also": [
 				"type BarAction"
 			],
+			"origin": "Parasol UI"
+		},
+		{
+			"id": "part:confirmshelltip",
+			"kind": "part",
+			"name": "confirmShellTip",
+			"group": "Overlays and menus",
+			"summary": "A copy's \"Copied\" on what was copied, shown at once for 1.2s: `setKitHost({ confirmTooltip: confirmShellTip })` gives CopyButton, CodeBlock and ContentTable theirs, and an app calls it for its own copies (the docs' inline code).",
+			"import": "@parasolui/ui/desktop",
+			"also": [],
 			"origin": "Parasol UI"
 		},
 		{

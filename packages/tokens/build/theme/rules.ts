@@ -602,8 +602,9 @@ export const COLOR_RULES: Record<string, Rule> = {
 	'editor.table-head-reader': ref('tone.sunken'),
 	'editor.table-head-preview': ref('surface.bg-1'),
 	'editor.table-stripe': ref('surface.bg-1'),
-	// A content table's edge and column rules. Hacker and Terminal Amber set border.subtle by hand.
-	'editor.table-edge': ref('tone.edge'),
+	// A content table's edge and column rules: the rows' own line (border.1), never a quieter one.
+	// tone.edge is border.2 in dark, which drew the box fainter than the lines inside it.
+	'editor.table-edge': ref('border.1'),
 	'editor.handle-hover': s(ref('tone.button'), ref('tone.button-pressed')),
 	'editor.list-select-edge': s(ACCENT, lift(ACCENT, 0.188)),
 	// The link preview card is light in every theme.

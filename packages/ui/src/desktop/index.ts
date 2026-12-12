@@ -56,7 +56,7 @@ export { BAR_STEP, BAR_STEPS, LARGE_DENSITY, barStep, provideBarStep, watchLarge
 export type { SidebarButton, SidebarCollapse, SidebarMode } from './sidebar'
 export { type TableColumn, type TableSort, type SortDir, nextSort, sortRows, moveSelection } from './dataTable'
 export { clampSize, dragSize, keySize, maxSize, sizedKey, snapSize, type SplitLimits } from './splitPane'
-export { shellTooltip, shellTipOf, shellTipped, overrideShellTip, quietShellTooltips, type ShellTip } from './shellTooltip.svelte'
+export { shellTooltip, confirmShellTip, shellTipOf, shellTipped, overrideShellTip, quietShellTooltips, type ShellTip } from './shellTooltip.svelte'
 export { default as ShellTooltipHost } from './ShellTooltipHost.svelte'
 export { scrollStop, needsStop, scrolls } from './scrollStop'
 export { edgeBar, showHideLabel, EDGE_REVEAL, type EdgeBarOptions } from './edgeBar'
