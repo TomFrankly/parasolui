@@ -65,7 +65,7 @@
 	import { installFocusFit } from '../focus-fit'
 	import { setPopupBoundary, setShadcnPortalTarget } from '../portal'
 	import ShellTooltipHost from './ShellTooltipHost.svelte'
-	import { getContext, setContext, untrack } from 'svelte'
+	import { getContext, setContext, tick, untrack } from 'svelte'
 	import { provideSidebarLink } from './sidebar-link.svelte'
 	import { provideShellEmbedded, provideShellRemember, shellEmbedded, shellRemembers } from './shell-remember'
 	import { tokenMs } from '../motion/flip'
@@ -201,14 +201,20 @@
 		// Focus goes with the screen: into the page, and back to the row that opened it.
 		const active = focusBefore
 		focusBefore = null
-		if (now) {
-			homeFocus = active && !area?.contains(active) && shell.contains(active) ? active : null
-			if (!active || active === document.body || (shell.contains(active) && !area?.contains(active))) park(area)
-		} else {
-			const to = homeFocus?.isConnected ? homeFocus : shell.querySelector<HTMLElement>('.parasol-sidebar [aria-current="page"], .parasol-sidebar .parasol-sidebar-item')
-			homeFocus = null
-			if (to && (!active || active === document.body || area?.contains(active))) to.focus({ preventScroll: true })
-		}
+		const root = shell
+		if (now) homeFocus = active && !area?.contains(active) && root.contains(active) ? active : null
+		const home = now ? null : homeFocus
+		if (!now) homeFocus = null
+		// After the whole tree has drawn: the Sidebar drops its own inert after this effect runs.
+		void tick().then(() => {
+			if (now) {
+				if (!active || active === document.body || (root.contains(active) && !area?.contains(active))) park(area)
+				return
+			}
+			const to = home?.isConnected ? home : root.querySelector<HTMLElement>('.parasol-sidebar [aria-current="page"], .parasol-sidebar .parasol-sidebar-item')
+			const lost = !active || active === document.body || !active.isConnected || area?.contains(active)
+			if (to && lost && (document.activeElement === document.body || area?.contains(document.activeElement))) to.focus({ preventScroll: true })
+		})
 	})
 	$effect(() => () => clearTimeout(moveTimer))
 
