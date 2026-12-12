@@ -1203,8 +1203,10 @@
 	}
 }
 /* Its selected ring: at once after a click, after a moment when arrowed onto (selected-look.ts). */
+/* A selected picture: a band of the text selection's color round it, as selected text is drawn (on
+   paper, the paper's blue), soft enough not to frame the picture in black. */
 .pm-doc .ref-picture.is-selected .ref-image {
-	box-shadow: 0 0 0 var(--parasol-space-0-5) var(--ring);
+	box-shadow: 0 0 0 var(--parasol-space-1) var(--pm-selection);
 }
 /* The side handles: a pill on each edge, shown on hover, while selected and while dragging. The
    span is the hit area; the pill is drawn inside it. */
@@ -1264,7 +1266,7 @@
 	}
 }
 .pm-doc .ref-picture-frame:hover :is(.ref-resize, .ref-picture-caption-button),
-.pm-doc .ref-picture.is-selected .ref-resize,
+.pm-doc .ref-picture.is-selected :is(.ref-resize, .ref-picture-caption-button),
 .pm-doc .ref-picture.is-resizing .ref-resize,
 .pm-doc .ref-picture-caption-button:focus-visible {
 	opacity: 1;
