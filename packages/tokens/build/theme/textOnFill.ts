@@ -19,8 +19,6 @@ import { mixOklch, over, parseColor, type Color } from './color'
 
 /** The surfaces every text role keeps its floor on (TEXT_SURFACES in src/styles/textRoles.ts). */
 export const SURFACES = [
-	'legacy.color-mode-bg-0',
-	'legacy.color-mode-bg-1',
 	'tone.sunken',
 	'tone.hover',
 	'surface.bg-0',
@@ -65,9 +63,9 @@ export const TEXT_ON_FILL: TextOnFill[] = [
 	{ text: 'text.foreground-strong', on: ['rows'], min: 4.5, where: 'a hovered or selected row (menus, lists, the desktop shell)' },
 	{
 		text: 'text.foreground',
-		on: ['rows', 'tag.notion.default.bg@surface.bg-1', 'tag.notion.blue.bg@surface.bg-1', 'tag.notion.green.bg@surface.bg-1'],
+		on: ['rows', 'tag.option.default.bg@surface.bg-1', 'tag.option.blue.bg@surface.bg-1', 'tag.option.green.bg@surface.bg-1'],
 		min: 4.5,
-		where: 'rows; ghost and outline buttons on hover; the legacy select\'s Notion-coloured option labels',
+		where: 'rows; ghost and outline buttons on hover; option chip labels',
 	},
 	{ text: 'text.muted-foreground', on: ['rows'], min: 4.5, where: 'row meta (sidebar counts, the capture library, the launcher)' },
 	{ text: 'text.subtle-foreground', on: META_ROWS, min: 4.5, where: 'row meta (a capture\'s site, search and shortcut tags)' },
@@ -135,10 +133,10 @@ export const TEXT_ON_FILL: TextOnFill[] = [
 	// Tags and code.
 	...['brown', 'yellow', 'blue', 'purple', 'pink'].map((h) => ({ text: `tag.${h}.1`, on: [`tag.${h}.2`], min: 4.5, where: `${h} tags` })),
 	...['gray', 'brown', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'red'].map((h) => ({
-		text: `tag.notion.${h}.text`,
-		on: [`tag.notion.${h}.bg@surface.bg-0`, `tag.notion.${h}.bg@surface.bg-1`],
+		text: `tag.option.${h}.text`,
+		on: [`tag.option.${h}.bg@surface.bg-0`, `tag.option.${h}.bg@surface.bg-1`],
 		min: 4.5,
-		where: `Notion ${h} select options`,
+		where: `${h} option chips`,
 	})),
 	{ text: 'code.fg', on: ['code.bg'], min: 4.5, where: 'code blocks' },
 ]
