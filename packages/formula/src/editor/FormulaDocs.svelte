@@ -325,6 +325,7 @@
 	.body {
 		min-height: 0;
 		overflow: auto;
+		overscroll-behavior: none;
 		padding: 14px 16px 18px;
 	}
 

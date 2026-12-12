@@ -154,6 +154,7 @@
 		flex-direction: column;
 		max-height: 14rem;
 		overflow-y: auto;
+		overscroll-behavior-y: none;
 	}
 	.parasol-db-picker-row {
 		display: flex;

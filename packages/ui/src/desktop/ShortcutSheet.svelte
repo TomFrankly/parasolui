@@ -173,6 +173,7 @@
 		flex: 1;
 		min-height: 0;
 		overflow-y: auto;
+		overscroll-behavior-y: none;
 		scrollbar-gutter: stable;
 		padding: 0 var(--parasol-space-4) var(--parasol-space-4);
 	}

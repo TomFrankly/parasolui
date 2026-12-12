@@ -564,6 +564,7 @@
 		flex: 1;
 		min-height: 0;
 		overflow-y: auto;
+		overscroll-behavior-y: none;
 		overflow-x: hidden;
 		/* The same inset at both edges (design rule 35), and a list's step above the first row. No reserved gutter: with no scrollbar the right
 		   inset is the left one, and a scrollbar, when the list overflows, sits outside the pad. */

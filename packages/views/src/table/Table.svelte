@@ -935,6 +935,7 @@
 	.dv-scroll {
 		height: 100%;
 		overflow: auto;
+		overscroll-behavior: none;
 		/* Clear of the sticky header and summary rows, and at the end a little room for an editor's shadow. */
 		scroll-padding-top: var(--parasol-space-9);
 		scroll-padding-bottom: var(--parasol-space-9);

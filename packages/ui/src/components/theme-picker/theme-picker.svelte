@@ -219,6 +219,7 @@
 		flex: 1;
 		min-height: 0;
 		overflow: clip auto;
+		overscroll-behavior-y: none;
 		padding: var(--parasol-space-1) var(--parasol-space-3) var(--parasol-space-3);
 	}
 </style>

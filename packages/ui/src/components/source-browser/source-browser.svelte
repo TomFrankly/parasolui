@@ -551,6 +551,7 @@
 		width: 2.75rem;
 		padding: var(--parasol-space-2) var(--parasol-space-1);
 		overflow-y: auto;
+		overscroll-behavior-y: none;
 		box-shadow: inset -1px 0 0 var(--border-subtle);
 	}
 	.names .parasol-source-rail {

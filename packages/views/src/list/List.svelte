@@ -360,6 +360,7 @@
 		position: relative;
 		height: 100%;
 		overflow: auto;
+		overscroll-behavior: none;
 		/* The scrollbar's room is kept while it's away, so the pictures at the rows' end don't move
 		   sideways when it comes and goes. */
 		scrollbar-gutter: stable;

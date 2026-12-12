@@ -209,7 +209,7 @@
 		overflow-y: auto;
 		/* The scrollbar's room on both sides, as PageShell's scroll keeps it: the column and Paper mode's sheet stay centered. */
 		scrollbar-gutter: stable both-edges;
-		overscroll-behavior: auto;
+		overscroll-behavior: none;
 		container-type: inline-size;
 		/* The kit's body type, as a page's (PageShell's). */
 		font-size: var(--parasol-type-body);

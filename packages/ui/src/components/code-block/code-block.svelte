@@ -212,6 +212,7 @@
 		margin: 0;
 		padding: 0 var(--parasol-inset) var(--parasol-inset);
 		overflow-x: auto;
+		overscroll-behavior-x: none;
 		font-family: var(--parasol-font-mono);
 		font-size: var(--parasol-type-label);
 		line-height: 1.5;

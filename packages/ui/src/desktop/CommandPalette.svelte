@@ -1124,6 +1124,7 @@
 		min-width: 0;
 		min-height: 0;
 		overflow-y: auto;
+		overscroll-behavior-y: none;
 		/* Positioned, so a line's offsetTop is from the list. */
 		position: relative;
 		padding: 0.375rem;

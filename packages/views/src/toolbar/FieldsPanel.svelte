@@ -178,6 +178,7 @@
 	.dv-fields {
 		position: relative;
 		overflow: auto;
+		overscroll-behavior: none;
 		padding: var(--parasol-space-1);
 	}
 	.dv-field {

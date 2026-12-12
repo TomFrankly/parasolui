@@ -383,6 +383,7 @@
 		flex: 1;
 		min-height: 0;
 		overflow-y: auto;
+		overscroll-behavior-y: none;
 		padding: var(--parasol-space-2);
 	}
 	.parasol-settings-empty {
@@ -458,6 +459,7 @@
 		min-height: 0;
 		overflow-x: hidden;
 		overflow-y: auto;
+		overscroll-behavior-y: none;
 		padding: var(--parasol-space-4);
 	}
 	/* The scrollbar's room is kept while it's away (scrollbars.css), so nothing moves sideways when

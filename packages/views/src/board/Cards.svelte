@@ -79,6 +79,7 @@
 		min-height: calc(2 * var(--parasol-space-8));
 		padding: 0 var(--parasol-space-2) var(--parasol-space-2);
 		overflow-y: auto;
+		overscroll-behavior-y: none;
 	}
 	/* A column that scrolls keeps its cards centred: the scrollbar's gutter (14px, scrollbars.css)
 	   is kept on both sides, scrolling or not, and stands in for most of the side padding. Browsers

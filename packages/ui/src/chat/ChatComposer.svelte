@@ -515,6 +515,7 @@
 	/* Past maxLines: now there is something to scroll (rule 108). */
 	.chat-field-text[data-full] {
 		overflow-y: auto;
+		overscroll-behavior-y: none;
 	}
 	.chat-field-text::placeholder {
 		color: var(--muted-foreground);

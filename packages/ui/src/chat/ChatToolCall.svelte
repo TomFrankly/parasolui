@@ -165,5 +165,6 @@
 		color: var(--foreground);
 		max-height: 16rem;
 		overflow: auto;
+		overscroll-behavior: none;
 	}
 </style>

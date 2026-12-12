@@ -206,6 +206,7 @@
 		position: relative;
 		height: 100%;
 		overflow: auto;
+		overscroll-behavior: none;
 		padding: var(--parasol-space-4);
 	}
 	.dv-canvas {

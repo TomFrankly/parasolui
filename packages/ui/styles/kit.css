@@ -455,6 +455,7 @@
 		min-width: min(var(--parasol-dialog-confirm-min-width), 100%);
 		max-width: min(var(--parasol-dialog-confirm-max-width), 100%);
 		overflow: auto;
+		overscroll-behavior: none;
 		padding: var(--parasol-dialog-padding);
 		gap: var(--parasol-dialog-gap);
 		background-color: var(--parasol-dialog-confirm-bg);
@@ -497,6 +498,7 @@
 		flex-direction: column;
 		min-height: 0;
 		overflow: auto;
+		overscroll-behavior: none;
 		padding: var(--parasol-dialog-body-padding);
 	}
 }

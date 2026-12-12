@@ -182,6 +182,7 @@
 		flex: 1;
 		min-height: 0;
 		overflow: auto;
+		overscroll-behavior: none;
 		font-size: var(--parasol-type-body);
 		font-variant-numeric: tabular-nums;
 		outline: none; /* focus-ok: the selected row draws the ring while the grid has focus-visible (below) */

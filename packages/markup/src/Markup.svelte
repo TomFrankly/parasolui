@@ -1659,6 +1659,7 @@
 		/* Grows with its text to this, then scrolls inside. */
 		max-height: min(40vh, 12rem);
 		overflow-y: auto;
+		overscroll-behavior-y: none;
 		color: var(--foreground);
 		background: var(--background);
 	}
@@ -1706,6 +1707,7 @@
 		min-height: 2rem;
 		max-height: min(50vh, 24rem);
 		overflow-y: auto;
+		overscroll-behavior-y: none;
 	}
 	.parasol-markup-mark:hover {
 		background: var(--parasol-tint-hover);
