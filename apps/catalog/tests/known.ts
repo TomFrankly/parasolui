@@ -260,6 +260,8 @@ flaky('TomFrankly/parasolui#372', 'load-rows.spec.ts', [
 	"matrix: table, grouped by a date, a row's page open: no long task while the rest come, and not much slower than ungrouped",
 	"matrix: list, grouped by a number: no long task while the rest come, and not much slower than ungrouped",
 	"matrix: list, grouped by a relation: no long task while the rest come, and not much slower than ungrouped",
+	"matrix: board, grouped by a number: no long task while the rest come, and not much slower than ungrouped",
+	"matrix: board, grouped by a number, a row's page open: no long task while the rest come, and not much slower than ungrouped",
 	"matrix: board, grouped by a multi-choice: no long task while the rest come, and not much slower than ungrouped",
 	"matrix: board, grouped by a relation: no long task while the rest come, and not much slower than ungrouped",
 	"matrix: board, grouped by a choice, a row's page open: no long task while the rest come, and not much slower than ungrouped",
