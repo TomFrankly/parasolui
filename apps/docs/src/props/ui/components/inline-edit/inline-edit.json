@@ -1,0 +1,105 @@
+{
+	"file": "packages/ui/src/components/inline-edit/inline-edit.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/inline-edit",
+			"name": "InlineEdit"
+		}
+	],
+	"props": [
+		{
+			"name": "oncancel",
+			"kind": "event",
+			"type": "(typed: string) => void",
+			"required": false,
+			"description": "Esc: what was typed is dropped. It's handed over (trimmed) for an owner that keeps it in a case of its own (a new row's title)."
+		},
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The text as it stands."
+		},
+		{
+			"name": "editing",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"bindable": true,
+			"description": "Whether the field is open. Bind it, or render the part only while editing."
+		},
+		{
+			"name": "oncommit",
+			"kind": "event",
+			"type": "(text: string, enter?: KeyboardEvent) => void",
+			"required": true,
+			"description": "Enter or leaving the field: the trimmed text, changed or not, empty or not, and the Enter press when that kept it (so an owner can read Shift or ⌘)."
+		},
+		{
+			"name": "placeholder",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Untitled'",
+			"description": "Shown, muted, in place of an empty text, and in the empty field."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Name'",
+			"description": "The field's accessible name, e.g. \"Name of Status\"."
+		},
+		{
+			"name": "select",
+			"kind": "prop",
+			"type": "'all' | 'end'",
+			"required": false,
+			"default": "'all'",
+			"description": "What opening the field does with the text: select all of it, or put the caret at its end."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Classes for the text and the field alike (a weight, a size)."
+		},
+		{
+			"name": "fieldClass",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Classes for the field only, e.g. a height or margins where it stands in a row of controls."
+		},
+		{
+			"name": "textProps",
+			"kind": "prop",
+			"type": "HTMLAttributes<HTMLSpanElement>",
+			"required": false,
+			"description": "Attributes for the text's element (a data attribute the owner looks for, say). Other attributes go to the field."
+		},
+		{
+			"name": "children",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "The text as shown when not editing, when it is more than the plain value."
+		},
+		{
+			"name": "look",
+			"kind": "prop",
+			"type": "'field' | 'quiet'",
+			"required": false,
+			"default": "'field'",
+			"description": "'field': a field over the text while editing. 'quiet': no edge or fill ever; a click types where it lands."
+		}
+	],
+	"extends": [
+		"HTMLInputAttributes"
+	],
+	"rest": true
+}

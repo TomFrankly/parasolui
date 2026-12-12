@@ -1,0 +1,50 @@
+{
+	"file": "packages/ui/src/components/chart/share-bar.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/chart",
+			"name": "ShareBar"
+		}
+	],
+	"props": [
+		{
+			"name": "parts",
+			"kind": "prop",
+			"type": "ChartPart[]",
+			"required": true,
+			"description": "The segments, left to right: each a `name`, a `value` and an optional `color`."
+		},
+		{
+			"name": "format",
+			"kind": "prop",
+			"type": "ChartFormat",
+			"required": false,
+			"default": "'number'",
+			"description": "How values read: 'number', 'compact' (1.2K), 'currency', 'percent', 'duration' (seconds as 3m 12s) or your own function. Default: 'number'."
+		},
+		{
+			"name": "height",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "10",
+			"description": "The bar's thickness in px."
+		},
+		{
+			"name": "key",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "The key under the bar."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "What the bar shows, for screen readers (default: each part's name and share)."
+		}
+	],
+	"extends": []
+}

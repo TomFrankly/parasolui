@@ -1,0 +1,27 @@
+{
+	"file": "packages/ui/src/components/radio-group/radio-group-item.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/radio-group",
+			"name": "Item"
+		},
+		{
+			"entry": "@parasolui/ui/radio-group",
+			"name": "RadioGroupItem"
+		}
+	],
+	"props": [
+		{
+			"name": "bare",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Draws no radio dot. The item is only the radio semantics (role, roving focus, arrow keys,\naria-checked; focus is an outline, so a chosen item's own shadow can't hide it) around your\nown children and classes: the Reader's chips, the speed pills, SpotPicker's spots, the color swatches."
+		}
+	],
+	"extends": [
+		"RadioGroupPrimitive.ItemProps"
+	],
+	"rest": true
+}

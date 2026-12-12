@@ -4,7 +4,7 @@
 	import { cn, type WithoutChildrenOrChild } from "../../utils.js";
 	import { kitRoom } from "../../kitRoom.js";
 	import { paperMenu } from "../../paper-menus";
-	import { restoreFocusOnClose } from "../../restore-focus";
+	import { holdScrollAround, restoreFocusOnClose } from "../../restore-focus";
 	import { menuMotionClass } from "../menu/menu.variants.js";
 	import PopoverPortal from "./popover-portal.svelte";
 	import { nameDialog } from "./name-dialog";
@@ -26,9 +26,13 @@
 		// edge shifts or flips to stay this far inside it (Bits' default is 0, flush).
 		collisionPadding = 8,
 		portalProps,
+		focusFallback,
 		...restProps
 	}: PopoverPrimitive.ContentProps & {
+		/** Props for the portal the popover renders into (`to`, `disabled`). */
 		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof PopoverPortal>>;
+		/** Where focus goes as it closes when what opened it is gone or hidden (Add cover, once the cover is in): else the document's first link. */
+		focusFallback?: () => HTMLElement | null | undefined;
 	} = $props();
 	keepScrollGutter();
 	// Inside a DesktopShell, flip and shift against the shell, not only the window.
@@ -36,6 +40,8 @@
 
 	// A press outside only closes it (design rule 89); it doesn't also press what's under it.
 	const close = getPopoverClose();
+	/** What opened it, for holding the page still as focus goes back to it. */
+	let opener: Element | null = null;
 </script>
 
 <PopoverPortal {...portalProps}>
@@ -62,9 +68,20 @@
 		)}
 		{@attach kitRoom(() => ({ side, align, sideOffset }))}
 		{@attach paperMenu(() => restProps.customAnchor)}
-		{@attach restoreFocusOnClose()}
+		{@attach restoreFocusOnClose({ fallback: () => focusFallback?.() })}
 		{@attach nameDialog()}
 		{@attach clickAway(close ? () => close() : false)}
 		{...restProps}
+		onOpenAutoFocus={(event: Event) => {
+			// Its trigger, found as it opens: Bits drops aria-controls before the close focus.
+			opener = ref?.id ? document.querySelector(`[aria-controls="${CSS.escape(ref.id)}"]`) : null;
+			(restProps.onOpenAutoFocus as ((e: Event) => void) | undefined)?.(event);
+		}}
+		onCloseAutoFocus={(event: Event) => {
+			(restProps.onCloseAutoFocus as ((e: Event) => void) | undefined)?.(event);
+			// Bits hands focus back to the trigger without preventScroll, and Chrome scrolls a
+			// trigger in a sticky header "into view": the page jumps as the popover closes.
+			if (!event.defaultPrevented) holdScrollAround(opener);
+		}}
 	/>
 </PopoverPortal>

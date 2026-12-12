@@ -1,0 +1,90 @@
+{
+	"file": "packages/ui/src/components/number-field/number-range.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/number-field",
+			"name": "NumberRange"
+		}
+	],
+	"props": [
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "[number, number]",
+			"required": true,
+			"default": "[0, 1]",
+			"bindable": true,
+			"description": "The low end and the high end."
+		},
+		{
+			"name": "min",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "-Infinity",
+			"description": "The lowest value the low end can take. Default: no limit."
+		},
+		{
+			"name": "max",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "Infinity",
+			"description": "The highest value the high end can take. Default: no limit."
+		},
+		{
+			"name": "step",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "1",
+			"description": "How much Up and Down change either end; values round to it. Default: 1."
+		},
+		{
+			"name": "unit",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": "Shown after each value, and the handle to drag it by."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The accessible name: the fields are \"{label}, lowest\" and \"{label}, highest\"."
+		},
+		{
+			"name": "disabled",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Dims both fields and stops them changing."
+		},
+		{
+			"name": "reset",
+			"kind": "prop",
+			"type": "[number, number]",
+			"required": false,
+			"description": "The pair a double-click on either unit goes back to."
+		},
+		{
+			"name": "log",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Dragging a unit moves its value by ratio, not by amount (a log-scale setting; needs `min` above 0)."
+		},
+		{
+			"name": "onchange",
+			"kind": "event",
+			"type": "(value: [number, number]) => void",
+			"required": false,
+			"description": "Called with the new pair each time either end changes."
+		}
+	],
+	"extends": []
+}

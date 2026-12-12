@@ -1,0 +1,19 @@
+{
+	"file": "packages/ui/src/desktop/ShellTooltipHost.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "ShellTooltipHost"
+		}
+	],
+	"props": [
+		{
+			"name": "root",
+			"kind": "prop",
+			"type": "HTMLElement | null",
+			"required": true,
+			"description": "The shell's element: only tips whose trigger is inside it show."
+		}
+	],
+	"extends": []
+}

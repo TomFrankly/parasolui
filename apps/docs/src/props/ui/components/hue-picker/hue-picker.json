@@ -1,0 +1,51 @@
+{
+	"file": "packages/ui/src/components/hue-picker/hue-picker.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/hue-picker",
+			"name": "HuePicker"
+		}
+	],
+	"props": [
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "Hue | null",
+			"required": false,
+			"default": "null",
+			"description": "The chosen hue, checked; null for none."
+		},
+		{
+			"name": "onchange",
+			"kind": "event",
+			"type": "(hue: Hue) => void",
+			"required": true,
+			"description": "Called with the hue picked."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Color'",
+			"description": "The group's accessible name."
+		},
+		{
+			"name": "hues",
+			"kind": "prop",
+			"type": "readonly Hue[]",
+			"required": false,
+			"default": "HUES",
+			"description": "The hues on offer, in order; all of them when left out."
+		},
+		{
+			"name": "columns",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "6",
+			"description": "Swatches per row (6): 9 lays the 18 hues out in two rows, for a wide, short place."
+		}
+	],
+	"extends": []
+}

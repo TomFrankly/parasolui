@@ -1,0 +1,41 @@
+{
+	"file": "packages/views/src/parts/SortOnceItems.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/views",
+			"name": "SortOnceItems"
+		}
+	],
+	"props": [
+		{
+			"name": "vm",
+			"kind": "prop",
+			"type": "ViewModel",
+			"required": true,
+			"description": "The view model whose rows it sorts."
+		},
+		{
+			"name": "scope",
+			"kind": "prop",
+			"type": "Omit<SortOnceScope, 'subitems'>",
+			"required": true,
+			"description": "The rows it sorts: a parent's sub-items (`parent`) or a group's rows (`group`)."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The submenu's label, such as \"Sort sub-items\" or \"Sort items\"."
+		},
+		{
+			"name": "testid",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'sort-once'",
+			"description": "The submenu's data-testid; each order's item adds its key (`sort-once-…`). Default: 'sort-once'."
+		}
+	],
+	"extends": []
+}

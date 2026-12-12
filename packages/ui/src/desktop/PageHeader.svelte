@@ -41,8 +41,11 @@
 		step = $bindable(0),
 		steps = BAR_STEPS,
 	}: {
+		/** The page's or pane's title, as its heading. */
 		title: string
+		/** A muted line under the title. */
 		description?: string
+		/** Before the title: a back button, an icon. */
 		leading?: Snippet
 		/** Beside the title: a StatusBadge, a count. */
 		meta?: Snippet

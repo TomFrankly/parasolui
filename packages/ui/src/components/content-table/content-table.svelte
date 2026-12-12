@@ -24,7 +24,9 @@
 	}: {
 		/** Show the Copy as Markdown tab. */
 		copy?: boolean
+		/** Classes added to the table's edge (the wrapper). */
 		class?: string
+		/** The plain `<table>` to style. */
 		children: Snippet
 	} = $props()
 
@@ -91,6 +93,7 @@
 	/* The edge: its end-bottom corner square when the Copy tab hangs from it. */
 	.parasol-content-table-scroll {
 		overflow-x: auto;
+		overscroll-behavior-x: none;
 		border: 1px solid var(--parasol-editor-table-edge);
 		border-radius: var(--radius-lg); /* the same corner as CodeBlock */
 	}

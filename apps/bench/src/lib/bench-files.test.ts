@@ -132,7 +132,13 @@ describe('paths', () => {
 		expect(dataUrl('/data', './data/media/a.webp')).toBe('/data/media/a.webp')
 		expect(dataUrl('https://cdn.example/bench/', 'media/a.webp')).toBe('https://cdn.example/bench/media/a.webp')
 		expect(dataUrl('/data', 'https://x.test/a.jpg')).toBe('https://x.test/a.jpg')
+		// Media from an earlier version's folder; the version's own files still from its own.
+		expect(dataUrl('https://d.test/v3', './data/media/a.webp', 'https://d.test/v2')).toBe('https://d.test/v2/media/a.webp')
+		expect(dataUrl('https://d.test/v3', './data/pages/1.json', 'https://d.test/v2')).toBe('https://d.test/v3/pages/1.json')
 		expect(dataUrl('/data', { src: './data/a.webp', thumb: './data/t.webp', width: 1 })).toEqual({ src: '/data/a.webp', thumb: '/data/t.webp', width: 1 })
+		// A version reusing an earlier one's media: media/ from there, its own card copies from itself.
+		expect(dataUrl('https://d.test/v3', { src: './data/media/l.webp', srcset: [{ src: './data/media/t.webp', width: 400 }, { src: './data/cards/c.webp', width: 1000 }] }, 'https://d.test/v2')).toEqual({ src: 'https://d.test/v2/media/l.webp', srcset: [{ src: 'https://d.test/v2/media/t.webp', width: 400 }, { src: 'https://d.test/v3/cards/c.webp', width: 1000 }] })
+		expect(dataUrl('https://d.test/v3/', { src: './data/a.webp', srcset: [{ src: './data/t.webp', width: 400 }, { src: './data/c.webp', width: 1000 }] })).toEqual({ src: 'https://d.test/v3/a.webp', srcset: [{ src: 'https://d.test/v3/t.webp', width: 400 }, { src: 'https://d.test/v3/c.webp', width: 1000 }] })
 	})
 	it('gives a remote picture a thumbnail its server makes at the data’s thumbnail width', () => {
 		const portrait = 'http://commons.wikimedia.org/wiki/Special:FilePath/Van%20Gogh.jpg'

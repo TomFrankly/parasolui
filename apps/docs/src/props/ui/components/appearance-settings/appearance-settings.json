@@ -1,0 +1,57 @@
+{
+	"file": "packages/ui/src/components/appearance-settings/appearance-settings.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/appearance-settings",
+			"name": "AppearanceSettings"
+		}
+	],
+	"props": [
+		{
+			"name": "theme",
+			"kind": "prop",
+			"type": "ThemeState",
+			"required": true,
+			"description": "The app's theme (createTheme): the page's theme choice reads and sets it."
+		},
+		{
+			"name": "look",
+			"kind": "prop",
+			"type": "LookState",
+			"required": true,
+			"description": "The app's look (createLook), shown on top of the theme."
+		},
+		{
+			"name": "oncustomize",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "Customize the look somewhere the app shows beside it (ThemeMenu's Look page)."
+		},
+		{
+			"name": "collapse",
+			"kind": "prop",
+			"type": "SidebarCollapse",
+			"required": false,
+			"bindable": true,
+			"description": "What the app's Sidebar collapses to (its `collapse`): adds a Sidebar section to choose."
+		},
+		{
+			"name": "textSize",
+			"kind": "prop",
+			"type": "TextSize",
+			"required": false,
+			"bindable": true,
+			"description": "The app's text size: adds a Text size row (Accessibility)."
+		},
+		{
+			"name": "reduceMotion",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"bindable": true,
+			"description": "Whether the app turns its animations off: adds a Reduce motion row (Accessibility)."
+		}
+	],
+	"extends": []
+}

@@ -1416,10 +1416,13 @@ export class ViewModel {
 	 * Opens a row as a page (⌘↵, the row's Open button, the menu's Open, a link to it). Open is its
 	 * own state, not a selection: the open row is marked (a lighter tint) but isn't selected, so it
 	 * gets no bulk bar, and rows ticked beside it stay ticked. A table's selected values are let go,
-	 * as Notion does: a range left on another row would still read as what the keys act on.
+	 * as Notion does: a range left on another row would still read as what the keys act on. The row
+	 * that's already open, opened the same way (⌘↵ on the row the arrows took the peek to), is left
+	 * as it is: there's nothing to open, and the selected value stays where the keys are.
 	 */
 	open(id: string, as?: OpenAs) {
 		if (!this.canOpen || this.isPending(id)) return
+		if (id === this.opened && (as ?? this.openAs) === this.openAs) return
 		if (!this.opened) this.#openedFrom = this.sel.focus?.field
 		this.sel.clearRange()
 		this.#show(id, as)

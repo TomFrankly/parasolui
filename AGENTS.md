@@ -52,6 +52,34 @@ origin/main` locally).
   and code (design rules, `COMPONENTS.md`, themes, lints): after changing any of them, run
   `npm run catalog:data` and commit what it writes. Checked by: `npm run check:design`
   (`check:data`).
+- **Component props are generated: run `npm run props` after changing a component's props.**
+  `apps/docs/src/props` comes from each public component's `$props()` type, with descriptions from
+  the comment on each prop. No hand edits. Every public prop needs a `/** … */` comment: one with
+  none fails `check:props` (`node apps/docs/scripts/props.mjs --missing` lists them). Checked by:
+  `npm run check:design` (`check:props`).
+- **Docs pages live in `docs/`, listed in `docs/nav.json`** (folders `start`, `guides`,
+  `components`, `design-system`), with front matter `title`, `summary`, `status` (`ready`, `draft` or
+  `stub`) and optional `parts:` and `code:`. Only `ready` pages are built; the dev server
+  (`npm run dev -w docs`) shows them all. Every listed page has its file, every page file is listed,
+  every `parts:` name is in `COMPONENTS.md`, every `::example[part:x]` is a catalog example, every
+  `::file[path#region]` resolves, and every link, anchor and picture exists. Checked by:
+  `npm run check:docs` (in `check:design`).
+- **Show code in a docs page with `::file[path#region]`, not a pasted copy**, so it can't drift
+  from the file; mark the region in the file with `// #region name` and `// #endregion`. A short
+  command or a snippet no file holds can be a code block. Judgment.
+- **The agents' index, `index.md`, is built from `docs/nav.json` by every build**, so its list of
+  pages can't go stale. A PR that changes what an agent should read first (a new starting page, a
+  moved reference file) updates the words above the list in `agentsIndex`
+  (`apps/docs/scripts/docs-source.mjs`). Checked by: `apps/docs/src/agents-index.test.ts` for the
+  list; judgment for the words.
+- **A screenshot in a docs page is 2×**, taken with `npm run shot -w docs -- <url>
+  docs/images/<page>/<name>@2x.png` (twice the viewport's pixels, named `@2x` so the page shows it
+  at half and it stays sharp on a Retina screen). Judgment.
+- **A docs page is written the way the editor writes Markdown**, so a save in edit mode changes
+  only what was edited (tables padded to their widest cell, for one). Checked by:
+  `apps/docs/src/roundtrip.test.ts` (`npm test`).
+- **The All components page is generated from `packages/ui/COMPONENTS.md`**; change that file,
+  not the page. Checked by: `check:docs`, which fails if that page has a file in `docs/components/`.
 - **UI text uses US spelling.** Warned by: `parasol-check` (`us-spelling`). Docs and Markdown:
   judgment.
 - **Use the names other apps use** for controls and settings. Warned by: `parasol-check`

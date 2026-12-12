@@ -53,10 +53,13 @@
 		title = 'Settings',
 		content,
 	}: {
+		/** The dialog is showing. Bindable. */
 		open?: boolean
 		/** The open page's id; null on the list (narrow) or the first page (split). */
 		page?: string | null
+		/** The pages, listed in their groups: each with an id, a label and an icon. */
 		pages: SettingsPage[]
+		/** The dialog's title. Default: 'Settings'. */
 		title?: string
 		/** Draws a page's rows. */
 		content: Snippet<[SettingsPage]>
@@ -383,6 +386,7 @@
 		flex: 1;
 		min-height: 0;
 		overflow-y: auto;
+		overscroll-behavior-y: none;
 		padding: var(--parasol-space-2);
 	}
 	.parasol-settings-empty {
@@ -458,6 +462,7 @@
 		min-height: 0;
 		overflow-x: hidden;
 		overflow-y: auto;
+		overscroll-behavior-y: none;
 		padding: var(--parasol-space-4);
 	}
 	/* The scrollbar's room is kept while it's away (scrollbars.css), so nothing moves sideways when

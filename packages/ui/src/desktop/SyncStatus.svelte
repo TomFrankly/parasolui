@@ -20,7 +20,12 @@
 	import { BAR_STEP, barStep } from './barStep'
 	import { shellTooltip } from './shellTooltip.svelte'
 
-	let { sync, now: clock = Date.now }: { sync: SyncTracker; /** The clock, for "2 min ago". */ now?: () => number } = $props()
+	let { sync, now: clock = Date.now }: {
+		/** The app's SyncTracker, whose state the pill shows. */
+		sync: SyncTracker
+		/** The clock, for "2 min ago". */
+		now?: () => number
+	} = $props()
 
 	const step = barStep()
 	const iconOnly = $derived(step() >= BAR_STEP.icons)

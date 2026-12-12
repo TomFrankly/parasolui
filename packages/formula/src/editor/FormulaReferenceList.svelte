@@ -257,6 +257,7 @@
 		gap: 1px;
 		overflow-x: hidden;
 		overflow-y: auto;
+		overscroll-behavior-y: none;
 		min-height: 0;
 		flex: 1;
 		/* Inset so the selected row and its info button clear the scrollbar gutter. */

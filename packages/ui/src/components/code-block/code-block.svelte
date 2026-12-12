@@ -43,6 +43,7 @@
 		lineNumbers = true,
 		class: cls = '',
 	}: {
+		/** The code to show, as plain text. */
 		code: string
 		/** Shown at the top ("ts", "bash"); empty shows `label`. */
 		language?: string
@@ -56,6 +57,7 @@
 		highlight?: boolean
 		/** Number the lines (a one-line block never shows its 1). */
 		lineNumbers?: boolean
+		/** Classes added to the block. */
 		class?: string
 	} = $props()
 
@@ -212,6 +214,7 @@
 		margin: 0;
 		padding: 0 var(--parasol-inset) var(--parasol-inset);
 		overflow-x: auto;
+		overscroll-behavior-x: none;
 		font-family: var(--parasol-font-mono);
 		font-size: var(--parasol-type-label);
 		line-height: 1.5;

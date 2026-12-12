@@ -29,14 +29,17 @@
 		name,
 		testid = 'page-properties-group',
 	}: {
+		/** The database's view model (its values, editing and property icons). */
 		vm: ViewModel
 		/** The row. */
 		id: string
 		/** Its properties to show, in order. */
 		fields: Field[]
+		/** How they're laid out: `list` (label beside value), `row` (a group side by side under the title) or `module` (one property at full width). Default: 'list'. */
 		form?: 'list' | 'row' | 'module'
 		/** The group's name, over it. */
 		name?: string
+		/** The group's data-testid. Default: 'page-properties-group'. */
 		testid?: string
 	} = $props()
 
@@ -189,6 +192,7 @@
 	}
 	.dv-pp-scroll {
 		overflow-x: auto;
+		overscroll-behavior-x: none;
 		overflow-y: hidden;
 		scrollbar-width: none;
 	}

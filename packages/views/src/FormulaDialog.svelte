@@ -9,7 +9,14 @@
 	import { Input } from '@parasolui/ui/input'
 	import type { ViewModel } from './view-model.svelte'
 
-	let { vm }: { vm: ViewModel } = $props()
+	let {
+		vm,
+		container = null,
+	}: {
+		vm: ViewModel
+		/** Draws the dialog inside this element instead of over the window (ViewHost's `container`). */
+		container?: HTMLElement | null
+	} = $props()
 
 	const f = $derived(vm.formulaFor ? vm.field(vm.formulaFor) : undefined)
 	/** Rows with a typed value in this field (a value or a blank on purpose). */
@@ -48,7 +55,7 @@
 </script>
 
 <Dialog.Root open={!!f} onOpenChange={(o) => !o && (vm.formulaFor = null)}>
-	<Dialog.Content look="surface" size="md" growCard={false} data-testid="formula-dialog">
+	<Dialog.Content look="surface" size="md" growCard={false} {container} data-testid="formula-dialog">
 		{#if f}
 			<Dialog.Header>
 				<Dialog.Title>{f.formula ? 'Edit the formula' : 'Fill from a formula'}: {f.name}</Dialog.Title>

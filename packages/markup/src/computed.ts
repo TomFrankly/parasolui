@@ -109,3 +109,21 @@ export function stepNumber(value: string, by: number): string | null {
 	const n = Math.round((Number.parseFloat(m[0]) + by) * 100) / 100;
 	return value.slice(0, m.index) + n + value.slice(m.index + m[0].length);
 }
+
+/**
+ * Whether a margin side is `auto`. The browser gives an auto margin as the room it takes (788px),
+ * so it's tried as `auto` for a moment: the same length back means it was auto.
+ */
+export function autoMargin(el: Element, prop: string): boolean {
+	if (!(el instanceof HTMLElement) || !/^margin-(top|right|bottom|left)$/.test(prop)) return false;
+	const now = getComputedStyle(el).getPropertyValue(prop);
+	if (now === 'auto') return true;
+	if (!now || now === '0px') return false;
+	const value = el.style.getPropertyValue(prop);
+	const priority = el.style.getPropertyPriority(prop);
+	el.style.setProperty(prop, 'auto', 'important');
+	const asAuto = getComputedStyle(el).getPropertyValue(prop);
+	if (value) el.style.setProperty(prop, value, priority);
+	else el.style.removeProperty(prop);
+	return asAuto === now;
+}

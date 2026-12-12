@@ -49,11 +49,13 @@
 		empty,
 		composer,
 	}: {
+		/** How the log scrolls: `question` brings the newest turn to the top when asked (an LLM chat); `end` stays at the newest message while you're at the end (people chatting). Default: 'question'. */
 		follow?: 'question' | 'end'
 		/** Changes each time the user sends (a counter, or the new turn's id). */
 		asked?: unknown
 		/** No turns yet: `empty` shows. */
 		isEmpty?: boolean
+		/** The jump button's accessible name and tooltip. Default: 'Jump to the end'. */
 		jumpLabel?: string
 		/** The log's accessible name. */
 		label?: string
@@ -63,9 +65,13 @@
 		overhang?: string
 		/** Where the log keeps room for its scrollbar: at its end only, or on both sides so the turns sit evenly. */
 		scrollbarGutter?: 'end' | 'both'
+		/** Classes added to the pane. */
 		class?: string
+		/** The turns (ChatTurn, or any element with `data-chat-turn`). */
 		children?: Snippet
+		/** Drawn in place of the turns while `isEmpty` (an EmptyState, ChatStarters). */
 		empty?: Snippet
+		/** The composer (ChatComposer), floating over the foot of the log. */
 		composer?: Snippet
 	} = $props()
 
@@ -268,6 +274,7 @@
 		flex: 1;
 		min-height: 0;
 		overflow-y: auto;
+		overscroll-behavior-y: none;
 		overflow-anchor: none;
 		scrollbar-gutter: stable;
 		padding: var(--parasol-gap) var(--chat-pad) calc(var(--chat-covered) + var(--chat-fade));

@@ -30,8 +30,11 @@
 		class: className,
 		onchange,
 	}: {
+		/** The point as [x, y]. Bindable. */
 		value: [number, number]
+		/** The x axis: its min, max, step, unit and name. */
 		x: XYAxis
+		/** The y axis: its min, max, step, unit and name. */
 		y: XYAxis
 		/** The accessible name of the pad. */
 		label: string
@@ -41,8 +44,11 @@
 		yUp?: boolean
 		/** Typed fields for x and y beside the pad. */
 		fields?: boolean
+		/** Turns the pad and its fields off. */
 		disabled?: boolean
+		/** Classes added to the pad's outer element. */
 		class?: string
+		/** Called with each new [x, y], dragged, stepped or typed. */
 		onchange?: (value: [number, number]) => void
 	} = $props()
 

@@ -73,7 +73,6 @@ fails('#41', 'calendar.spec.ts', [
 ])
 fails('#41', 'card-preview.spec.ts', [
 	"Hide all on cards hides the title too: a card is its preview alone",
-	"Open pages in: Center peek opens a dialog over the view, Full page in its place",
 ])
 fails('#41', 'commandpalette.spec.ts', [
 	"draws a window of rows; keys reveal undrawn ones and the active descendant is always drawn",
@@ -143,6 +142,7 @@ flaky('#41', 'views-keyboard.spec.ts', [
 ])
 fails('#42', 'smoke.spec.ts', [
 	"part:sourcebrowser draws, opens and closes with no console error",
+	"part:sourcebrowser fits the docs column",
 ])
 fails('#42', 'cover.spec.ts', [
 	"the bar shows Change and Reposition, with Open large, Info and Remove under ⋯",

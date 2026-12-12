@@ -1,0 +1,112 @@
+{
+	"file": "packages/ui/src/desktop/SidePane.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "SidePane"
+		}
+	],
+	"props": [
+		{
+			"name": "id",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Remembers the width and open state under this name (DockPane `id`)."
+		},
+		{
+			"name": "side",
+			"kind": "prop",
+			"type": "'start' | 'end'",
+			"required": false,
+			"default": "'end'",
+			"description": "Which side of the main area the pane is on. Default: 'end'."
+		},
+		{
+			"name": "open",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"bindable": true,
+			"description": "The pane is showing. Bindable: set it from the pane's button, a key or a menu."
+		},
+		{
+			"name": "size",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"bindable": true,
+			"description": "The pane's width (px). Bindable."
+		},
+		{
+			"name": "defaultSize",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "380",
+			"description": "The width it starts at, and what a double-click resets to (380)."
+		},
+		{
+			"name": "min",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "280",
+			"description": "The narrowest it gets (px). Default: 280."
+		},
+		{
+			"name": "max",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "560",
+			"description": "The widest it gets (px). Default: 560."
+		},
+		{
+			"name": "room",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "480",
+			"description": "Width the rest of the row always keeps: below it the pane shuts, or floats when opened."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Pane width'",
+			"description": "The divider's accessible name."
+		},
+		{
+			"name": "toggles",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'[data-parasol-pane-toggle]'",
+			"description": "A selector for the buttons that open and shut it: a click on one isn't a click outside, and focus goes back to one."
+		},
+		{
+			"name": "within",
+			"kind": "prop",
+			"type": "HTMLElement | null",
+			"required": false,
+			"description": "Where a click outside shuts it while it floats (default: the row's nearest `main`, else the document)."
+		},
+		{
+			"name": "onclosed",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "It has finished shutting (DockPane `onclosed`)."
+		},
+		{
+			"name": "children",
+			"kind": "snippet",
+			"type": "Snippet<[{ floating: boolean }]>",
+			"required": true,
+			"description": "The pane's content; gets `{ floating }`, true while it lies over the main area (show a Close then)."
+		}
+	],
+	"extends": []
+}

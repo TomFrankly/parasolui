@@ -75,6 +75,7 @@ Anything else in the package is private and can move.
 - `type InsertLineOptions`
 - `JUMP_FOOTNOTE_KEY`
 - `type KeyBinding`
+- `KeyboardToolbar`
 - `type LinkOpener`
 - `type LinkSearch`
 - `type LinkSuggestion`
@@ -577,6 +578,12 @@ Anything else in the package is private and can move.
 - `previewFragment`
 - `previewText`
 - `setPreviewExtensions`
+
+## `@parasolui/editor/preview-json`
+
+- `firstImage`
+- `hasContent`
+- `previewText`
 
 ## `@parasolui/editor/title-flow`
 

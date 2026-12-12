@@ -1,0 +1,134 @@
+{
+	"file": "packages/ui/src/components/split-button/split-button.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/split-button",
+			"name": "SplitButton"
+		}
+	],
+	"props": [
+		{
+			"name": "status",
+			"kind": "prop",
+			"type": "ButtonStatus",
+			"required": false,
+			"description": "Parasol UI: what the button's action is doing (the `button-states` flourish). The button\nkeeps its width in every state. `pending` shows a spinner after 300ms (and keeps it at\nleast 500ms) and blocks clicks; `done` draws a check; `error` shows Retry with a shake, and\na click runs `onclick` again. Pass `\"idle\"` rather than leaving it out while the button can\nchange state."
+		},
+		{
+			"name": "ref",
+			"kind": "prop",
+			"type": "HTMLElement",
+			"required": false,
+			"description": "The rendered element, for `bind:ref`. Bindable."
+		},
+		{
+			"name": "look",
+			"kind": "prop",
+			"type": "\"kit\" | \"parasol\"",
+			"required": false,
+			"description": "Parasol UI: \"parasol\" drops the kit classes; the caller passes the whole look as `class`."
+		},
+		{
+			"name": "pendingLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Parasol UI: text beside the spinner (\"Saving…\"). Icon buttons show the spinner alone."
+		},
+		{
+			"name": "doneLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Parasol UI: text beside the check (\"Saved\")."
+		},
+		{
+			"name": "errorLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Parasol UI: the error state's text. Default \"Retry\"."
+		},
+		{
+			"name": "disabledReason",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Parasol UI: why the button can't be used now (design rule 57). It greys out but stays\nfocusable, with aria-disabled, the reason as its tooltip and its accessible description,\nand clicks that don't run."
+		},
+		{
+			"name": "holdToConfirm",
+			"kind": "prop",
+			"type": "boolean | number",
+			"required": false,
+			"description": "Parasol UI: run `onclick` only after the button is held for 1s (or this many ms), instead of\nasking in a dialog. For destructive actions; label it \"Hold to delete\"."
+		},
+		{
+			"name": "variant",
+			"kind": "prop",
+			"type": "'default' | 'secondary' | 'outline' | 'destructive'",
+			"required": false,
+			"default": "'default'",
+			"description": "The button's style, as Button's. Default: 'default'."
+		},
+		{
+			"name": "size",
+			"kind": "prop",
+			"type": "Size",
+			"required": false,
+			"default": "'default'",
+			"description": "The button's size, as Button's. Default: 'default'."
+		},
+		{
+			"name": "menu",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": true,
+			"description": "The menu's items: DropdownMenu parts."
+		},
+		{
+			"name": "menuLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'More options'",
+			"description": "The chevron's name and tooltip (\"Other formats\")."
+		},
+		{
+			"name": "align",
+			"kind": "prop",
+			"type": "'start' | 'center' | 'end'",
+			"required": false,
+			"default": "'end'",
+			"description": "Which edge of the button the menu lines up with. Default: 'end'."
+		},
+		{
+			"name": "menuClass",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Classes added to the menu."
+		},
+		{
+			"name": "open",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"bindable": true,
+			"description": "Whether the menu is open."
+		},
+		{
+			"name": "data-testid",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Test id on the pill; its parts get it with `-main`, `-menu` and `-content` after it."
+		}
+	],
+	"extends": [
+		"HTMLButtonAttributes",
+		"HTMLAnchorAttributes"
+	],
+	"rest": true
+}

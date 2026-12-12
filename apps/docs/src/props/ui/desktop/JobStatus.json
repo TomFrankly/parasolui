@@ -1,0 +1,19 @@
+{
+	"file": "packages/ui/src/desktop/JobStatus.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "JobStatus"
+		}
+	],
+	"props": [
+		{
+			"name": "jobs",
+			"kind": "prop",
+			"type": "JobList",
+			"required": true,
+			"description": "The app's background jobs (createJobs())."
+		}
+	],
+	"extends": []
+}

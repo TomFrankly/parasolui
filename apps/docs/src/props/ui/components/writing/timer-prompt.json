@@ -1,0 +1,19 @@
+{
+	"file": "packages/ui/src/components/writing/timer-prompt.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/writing",
+			"name": "TimerPrompt"
+		}
+	],
+	"props": [
+		{
+			"name": "timer",
+			"kind": "prop",
+			"type": "WritingTimer",
+			"required": true,
+			"description": "The writing timer: the prompt opens while `timer.interrupted` is set."
+		}
+	],
+	"extends": []
+}

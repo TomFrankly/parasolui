@@ -1,0 +1,83 @@
+{
+	"file": "packages/ui/src/components/action-bar/action-bar.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/action-bar",
+			"name": "ActionBar"
+		},
+		{
+			"entry": "@parasolui/ui/action-bar",
+			"name": "Root"
+		}
+	],
+	"props": [
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The toolbar's name, what the actions act on: \"Picture\", \"Thumbnail\"."
+		},
+		{
+			"name": "actions",
+			"kind": "prop",
+			"type": "(string | BarAction)[]",
+			"required": true,
+			"description": "The buttons, in order: action ids (looked up in `registry`) or actions."
+		},
+		{
+			"name": "more",
+			"kind": "prop",
+			"type": "(string | BarAction)[]",
+			"required": false,
+			"default": "[]",
+			"description": "Actions that live in a ⋯ menu at the end of the bar, never as buttons."
+		},
+		{
+			"name": "menuEnd",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "A section of DropdownMenu parts at the ⋯ menu's end, under a line."
+		},
+		{
+			"name": "registry",
+			"kind": "prop",
+			"type": "ActionRegistry",
+			"required": false,
+			"description": "The app's action registry, where `actions` and `more` given as ids are looked up."
+		},
+		{
+			"name": "place",
+			"kind": "prop",
+			"type": "'corner' | 'bottom' | 'float'",
+			"required": false,
+			"default": "'corner'",
+			"description": "In the top-right corner, shown on hover and focus; centred on the bottom edge, always shown; or `float`: where its owner puts it, always shown (SelectionBar)."
+		},
+		{
+			"name": "fullFrom",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"description": "The parent's width (px) from which every button shows; narrower, one ⋯ menu. Default: twice the full bar."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": "Classes added to the bar."
+		},
+		{
+			"name": "data-testid",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'action-bar'",
+			"description": "The bar's test id. Default: 'action-bar'."
+		}
+	],
+	"extends": []
+}

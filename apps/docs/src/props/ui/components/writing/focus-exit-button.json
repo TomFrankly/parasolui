@@ -1,0 +1,41 @@
+{
+	"file": "packages/ui/src/components/writing/focus-exit-button.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/writing",
+			"name": "FocusExitButton"
+		}
+	],
+	"props": [
+		{
+			"name": "shown",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"description": "Show the button: Focus mode is on (writingModes.focus unless given)."
+		},
+		{
+			"name": "shortcut",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Focus mode's shortcut, as the app binds it (\"mod+shift+m\"), shown in the tooltip."
+		},
+		{
+			"name": "onclick",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "Leaves Focus mode; without it, writingModes.focus is turned off."
+		},
+		{
+			"name": "data-testid",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'focus-exit'",
+			"description": "Test id on the button. Default: 'focus-exit'."
+		}
+	],
+	"extends": []
+}

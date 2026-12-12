@@ -70,6 +70,7 @@
 		source?: string
 		/** The icon in use: marked in the grid, and recoloured by Colour. */
 		value?: IconValue | null
+		/** Called with the icon picked (with its color, when it has one). */
 		onpick: (icon: IconValue) => void
 		/** Remove: the icon is cleared. Without it there's no Remove. */
 		onremove?: () => void
@@ -87,6 +88,7 @@
 		label?: string
 		/** More in each icon's menu, for this picker only (`setIconActions` adds them for every one). */
 		actions?: readonly ItemAction<IconItem>[]
+		/** A test ID on the root element; its parts add a suffix (`-remove`, `-color`). Default: 'icon-picker'. */
 		'data-testid'?: string
 	} = $props()
 

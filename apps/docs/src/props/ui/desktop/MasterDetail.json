@@ -1,0 +1,108 @@
+{
+	"file": "packages/ui/src/desktop/MasterDetail.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "MasterDetail"
+		}
+	],
+	"props": [
+		{
+			"name": "open",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"bindable": true,
+			"description": "Narrow only: the detail is showing."
+		},
+		{
+			"name": "stacked",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"bindable": true,
+			"description": "Read it: true while one pane shows at a time."
+		},
+		{
+			"name": "size",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "360",
+			"bindable": true,
+			"description": "The list's width in px, wide only."
+		},
+		{
+			"name": "defaultSize",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "360",
+			"description": "The list's width (px) a double-click on the divider resets to. Default: 360."
+		},
+		{
+			"name": "min",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "280",
+			"description": "The narrowest the list gets (px). Default: 280."
+		},
+		{
+			"name": "max",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "520",
+			"description": "The widest the list gets (px). Default: 520."
+		},
+		{
+			"name": "endMin",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "360",
+			"description": "Room the detail keeps beside the list."
+		},
+		{
+			"name": "stackBelow",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "640",
+			"description": "Below this width (px, the component's own) the panes stack."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'List width'",
+			"description": "The divider's accessible name."
+		},
+		{
+			"name": "list",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": true,
+			"description": "The list pane (a ListPane, with its header and search)."
+		},
+		{
+			"name": "detail",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": true,
+			"description": "The detail pane (a DetailPanel): beside the list when wide, sliding in over it when stacked."
+		},
+		{
+			"name": "onresize",
+			"kind": "event",
+			"type": "(size: number) => void",
+			"required": false,
+			"description": "Called with the list's new width (px) after a drag or a key: save it here."
+		}
+	],
+	"extends": []
+}

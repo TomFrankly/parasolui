@@ -51,13 +51,17 @@
 		loading = false,
 		compact = false,
 	}: {
+		/** The item's title, at the top of the scrolling body. */
 		title: string
+		/** A muted line under the title (a sender, a date). */
 		subtitle?: string
 		/** Where the item is in its list, e.g. "3 of 48". */
 		position?: string
 		/** Step to the previous item; the button is disabled without it. */
 		onprev?: () => void
+		/** Step to the next item; the button is disabled without it. */
 		onnext?: () => void
+		/** Shows a close button at the bar's end. */
 		onclose?: () => void
 		/** A Back button at the bar's start (a stacked layout). */
 		onback?: () => void
@@ -65,12 +69,15 @@
 		backLabel?: string
 		/** The keys the page binds to Previous and Next, shown in their tooltips (['↑', '↓']). */
 		stepKeys?: [string, string]
+		/** Buttons for the item, in the bar before the close button. */
 		actions?: Snippet
 		/** Above the title, in the scrolling body. */
 		hero?: Snippet
 		/** Beside the subtitle: tags, a status. */
 		meta?: Snippet
+		/** The body: DetailFields and DetailSections, under the title. */
 		children?: Snippet
+		/** A bar fixed under the scrolling body. */
 		footer?: Snippet
 		/** The loading body when the default (lines, label / value rows, meter rows) isn't its layout. */
 		skeleton?: Snippet
@@ -215,6 +222,7 @@
 		flex: 1;
 		min-height: 0;
 		overflow-y: auto;
+		overscroll-behavior-y: none;
 		scrollbar-gutter: stable;
 		padding: var(--parasol-inset) var(--parasol-detail-pad) var(--parasol-section-gap);
 	}

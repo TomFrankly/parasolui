@@ -1,0 +1,56 @@
+{
+	"file": "packages/views/src/page/PageProperties.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/views",
+			"name": "PageProperties"
+		}
+	],
+	"props": [
+		{
+			"name": "vm",
+			"kind": "prop",
+			"type": "ViewModel",
+			"required": true,
+			"description": "The database's view model (its values, editing and property icons)."
+		},
+		{
+			"name": "id",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The row."
+		},
+		{
+			"name": "fields",
+			"kind": "prop",
+			"type": "Field[]",
+			"required": true,
+			"description": "Its properties to show, in order."
+		},
+		{
+			"name": "form",
+			"kind": "prop",
+			"type": "'list' | 'row' | 'module'",
+			"required": false,
+			"default": "'list'",
+			"description": "How they're laid out: `list` (label beside value), `row` (a group side by side under the title) or `module` (one property at full width). Default: 'list'."
+		},
+		{
+			"name": "name",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The group's name, over it."
+		},
+		{
+			"name": "testid",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'page-properties-group'",
+			"description": "The group's data-testid. Default: 'page-properties-group'."
+		}
+	],
+	"extends": []
+}

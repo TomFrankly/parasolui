@@ -43,6 +43,8 @@
 		image,
 		imageWidth,
 		imageHeight,
+		imageSrcset,
+		imageSizes,
 		placeholder,
 		loading = 'lazy',
 		fit = 'cover',
@@ -64,7 +66,12 @@
 		image?: string | null
 		/** The picture's own width and height (px, or any two numbers in its proportions): set on the image, so it holds its shape before it loads. */
 		imageWidth?: number
+		/** The picture's own height, with `imageWidth`: it holds the image's shape before it loads. */
 		imageHeight?: number
+		/** The picture at other widths, an `srcset` attribute (`a.webp 400w, b.webp 1000w`; @parasolui/ui/picture's `srcsetOf`), so a 2× or 3× screen takes a sharper copy. */
+		imageSrcset?: string
+		/** How wide the picture is drawn, a `sizes` attribute (`coverSizes`), for the browser to pick from `imageSrcset`. Left out with a srcset: the drawn width where the browser can work it out (`auto`, lazy pictures only), else 300px. */
+		imageSizes?: string
 		/** A CSS color (the picture's main color) that fills the cover box until the picture is decoded. */
 		placeholder?: string
 		/** When the picture loads: once it's near the screen (`lazy`, the default) or straight away (`eager`). */
@@ -83,6 +90,7 @@
 		current?: boolean
 		/** The card is there but set aside (a hidden or archived record): drawn faded. */
 		dimmed?: boolean
+		/** Classes added to the card's root element. */
 		class?: ClassValue
 		/** The body under the title: the record's values, a line each. */
 		children?: Snippet
@@ -114,7 +122,7 @@
 	const aria = $derived(rest.role ? { 'aria-selected': rest['aria-selected'] ?? selected } : {})
 </script>
 
-{#snippet picture()}{#if image && failed === image}<span class="parasol-record-card-failed" data-testid="record-card-failed"><ParasolIcon name="lucide:image-off" /></span>{:else if image}<img src={image} alt="" draggable="false" {loading} decoding="async" width={imageWidth} height={imageHeight} style={fit === 'cover' ? frameStyle(frame) : 'object-fit: contain;'} {@attach paint(image)} onerror={() => (failed = image)} />{/if}{/snippet}
+{#snippet picture()}{#if image && failed === image}<span class="parasol-record-card-failed" data-testid="record-card-failed"><ParasolIcon name="lucide:image-off" /></span>{:else if image}<img src={image} srcset={imageSrcset} sizes={imageSrcset ? (imageSizes ?? (loading === 'lazy' ? 'auto, 300px' : '300px')) : undefined} alt="" draggable="false" {loading} decoding="async" width={imageWidth} height={imageHeight} style={fit === 'cover' ? frameStyle(frame) : 'object-fit: contain;'} {@attach paint(image)} onerror={() => (failed = image)} />{/if}{/snippet}
 
 <div {...rest} {...aria} class={['parasol-record-card', className]} data-selected={selected || undefined} data-current={current || undefined} data-dimmed={dimmed || undefined}>
 	{#if cover || image !== undefined}
@@ -165,7 +173,7 @@
 	   wherever a list scrolled the card flush against its edge, so one side drew thinner. */
 	.parasol-record-card[data-selected] {
 		border-color: var(--primary);
-		background: color-mix(in oklab, var(--primary) var(--parasol-selected-mix, 9%), var(--card, var(--background)));
+		background: color-mix(in oklab, var(--parasol-selected-hue, var(--primary)) var(--parasol-selected-mix, 9%), var(--card, var(--background)));
 	}
 	.parasol-record-card[data-selected]::after {
 		content: '';

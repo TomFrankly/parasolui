@@ -1,0 +1,41 @@
+{
+	"file": "packages/ui/src/desktop/DetailFieldsGroup.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "DetailFieldsGroup"
+		}
+	],
+	"props": [
+		{
+			"name": "children",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": true,
+			"description": "The DetailFields lists, directly inside."
+		},
+		{
+			"name": "gap",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The space between the lists (a CSS length)."
+		},
+		{
+			"name": "labelMax",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The widest the shared label column gets (a CSS length, e.g. \"8.5rem\"); a longer label wraps."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": "Classes added to the group."
+		}
+	],
+	"extends": []
+}

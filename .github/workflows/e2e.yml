@@ -5,8 +5,9 @@
 #     ci.yml only a run that really checks posts a check by that name.
 #   - every push to main, and a pull request labeled `full-e2e`: a11y, smoke and rest.
 #   - nightly: slow (leaks, perf budgets, the editor bench), and every test in tests/known.ts.
-#   - nightly, and a pull request labeled `full-e2e`: load (the bench's first load and the JS per
-#     entry point, on production builds), on one runner with one worker so nothing shares its CPU.
+#   - nightly, and a pull request labeled `full-e2e`: load (the bench's and the landing page's first
+#     loads and the JS per entry point, on production builds), on one runner with one worker so
+#     nothing shares its CPU.
 name: E2E
 on:
   pull_request:

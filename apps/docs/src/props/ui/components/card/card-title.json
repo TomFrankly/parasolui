@@ -1,0 +1,28 @@
+{
+	"file": "packages/ui/src/components/card/card-title.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/card",
+			"name": "CardTitle"
+		},
+		{
+			"entry": "@parasolui/ui/card",
+			"name": "Title"
+		}
+	],
+	"props": [
+		{
+			"name": "ref",
+			"kind": "prop",
+			"type": "HTMLElement",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": "The rendered element, for `bind:ref`. Bindable."
+		}
+	],
+	"extends": [
+		"HTMLAttributes<HTMLDivElement>"
+	],
+	"rest": true
+}

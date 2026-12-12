@@ -1,0 +1,105 @@
+{
+	"file": "packages/ui/src/chat/ChatPane.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/chat",
+			"name": "ChatPane"
+		}
+	],
+	"props": [
+		{
+			"name": "follow",
+			"kind": "prop",
+			"type": "'question' | 'end'",
+			"required": false,
+			"default": "'question'",
+			"description": "How the log scrolls: `question` brings the newest turn to the top when asked (an LLM chat); `end` stays at the newest message while you're at the end (people chatting). Default: 'question'."
+		},
+		{
+			"name": "asked",
+			"kind": "prop",
+			"type": "unknown",
+			"required": false,
+			"default": "0",
+			"description": "Changes each time the user sends (a counter, or the new turn's id)."
+		},
+		{
+			"name": "isEmpty",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "No turns yet: `empty` shows."
+		},
+		{
+			"name": "jumpLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Jump to the end'",
+			"description": "The jump button's accessible name and tooltip. Default: 'Jump to the end'."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Chat'",
+			"description": "The log's accessible name."
+		},
+		{
+			"name": "measure",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'48rem'",
+			"description": "The widest the turns and the composer get (a CSS length); `none` for the pane's full width."
+		},
+		{
+			"name": "overhang",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'var(--parasol-space-4)'",
+			"description": "How far the composer reaches past the turns on each side (a CSS length)."
+		},
+		{
+			"name": "scrollbarGutter",
+			"kind": "prop",
+			"type": "'end' | 'both'",
+			"required": false,
+			"default": "'end'",
+			"description": "Where the log keeps room for its scrollbar: at its end only, or on both sides so the turns sit evenly."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": "Classes added to the pane."
+		},
+		{
+			"name": "children",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "The turns (ChatTurn, or any element with `data-chat-turn`)."
+		},
+		{
+			"name": "empty",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Drawn in place of the turns while `isEmpty` (an EmptyState, ChatStarters)."
+		},
+		{
+			"name": "composer",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "The composer (ChatComposer), floating over the foot of the log."
+		}
+	],
+	"extends": []
+}

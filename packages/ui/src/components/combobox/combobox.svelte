@@ -70,32 +70,50 @@
 		top,
 		footer,
 		onOpenChange,
+		onHighlight,
+		onListEnd,
 	}: {
+		/** The list is open. Bindable. */
 		open?: boolean;
 		/** The search text (bind it to filter `items` yourself). */
 		query?: string;
 		/** The rows to show, already filtered. Headers are rows `header()` marks. */
 		items: T[];
+		/** Returns an item's unique id, which keys its row. */
 		key: (item: T) => string;
+		/** A row's text: shown by default and used for its accessible name. */
 		label: (item: T) => string;
+		/** Which rows are chosen: they show a check. Default: none. */
 		selected?: (item: T) => boolean;
+		/** Which rows are off: shown but can't be picked or highlighted. Default: none. */
 		disabled?: (item: T) => boolean;
+		/** Which rows are group headers: shown as labels over the rows after them, never picked. Default: none. */
 		header?: (item: T) => boolean;
+		/** Called with the row that's picked (a click or Enter). */
 		onSelect: (item: T) => void;
+		/** Picking a row closes the list (not with `multiple`). Default: true. */
 		closeOnSelect?: boolean;
 		/** Show a search field above the list. */
 		search?: boolean;
+		/** The search field's placeholder. Default: 'Find an option'. */
 		searchPlaceholder?: string;
+		/** Shown when `items` is empty. Default: 'No options'. */
 		emptyText?: string;
 		/** Accessible name of the list. */
 		listLabel?: string;
+		/** Several rows can be chosen: the list stays open on a pick and is marked multi-select. */
 		multiple?: boolean;
+		/** Which side of the trigger the list opens on. Default: 'bottom'. */
 		side?: Side;
+		/** How the list lines up with the trigger along that side. Default: 'start'. */
 		align?: Align;
+		/** The gap between the trigger and the list (px). Default: 4. */
 		sideOffset?: number;
 		/** Anchor the list to this instead of the trigger. */
 		customAnchor?: HTMLElement | null;
+		/** Classes added to the list's surface. */
 		class?: string;
+		/** Inline styles for the list's surface. */
 		style?: string;
 		/**
 		 * The trigger: spread `props` on your own element. Leave it out to open the list from
@@ -109,7 +127,15 @@
 		top?: Snippet;
 		/** Below the list, inside the surface (e.g. a create row the caller handles). */
 		footer?: Snippet;
+		/** Called when the list opens or closes, with its new state. */
 		onOpenChange?: (open: boolean) => void;
+		/**
+		 * The highlighted row changed: `how` says whether the keys moved it, the pointer did, or the
+		 * list did (it opened, or its rows or search changed). For trying a row before it's picked.
+		 */
+		onHighlight?: (item: T | null, how: "keys" | "pointer" | "list") => void;
+		/** The list was scrolled (or the keys moved) near its end: for loading more rows. */
+		onListEnd?: () => void;
 	} & MenuWidthProps = $props();
 	// Inside a DesktopShell, flip and shift against the shell, not only the window.
 	const shellBoundary = popupBoundary();
@@ -119,6 +145,17 @@
 	const optionId = (index: number) => `${uid}-opt-${index}`;
 
 	let highlighted = $state(-1);
+
+	function highlight(index: number, how: "keys" | "pointer" | "list") {
+		if (index === highlighted && how !== "list") return;
+		highlighted = index;
+		onHighlight?.(index >= 0 ? (items[index] ?? null) : null, how);
+		if (how === "keys" && index >= items.length - 5) onListEnd?.();
+	}
+
+	function onListScroll() {
+		if (listEl && listEl.scrollTop + listEl.clientHeight > listEl.scrollHeight - 200) onListEnd?.();
+	}
 	let listEl: HTMLElement | null = $state(null);
 	let inputEl: HTMLInputElement | null = $state(null);
 	let typeahead = "";
@@ -168,7 +205,7 @@
 		const rows = items.map(key).join("\u0001") + "\u0002" + query.trim();
 		if (rows === shownRows) return;
 		shownRows = rows;
-		highlighted = firstHighlight();
+		highlight(firstHighlight(), "list");
 		void tick().then(scrollToHighlighted);
 	});
 
@@ -204,7 +241,7 @@
 	}
 
 	function move(delta: number) {
-		highlighted = nextComboboxIndex(items.length, highlighted, delta, selectable);
+		highlight(nextComboboxIndex(items.length, highlighted, delta, selectable), "keys");
 		void tick().then(scrollToHighlighted);
 	}
 
@@ -234,10 +271,12 @@
 				// In the search field Home/End move the caret.
 				if (event.currentTarget === inputEl) return;
 				event.preventDefault();
-				highlighted =
+				highlight(
 					event.key === "Home" ?
 						nextComboboxIndex(items.length, -1, 1, selectable)
-					:	nextComboboxIndex(items.length, items.length, -1, selectable);
+					:	nextComboboxIndex(items.length, items.length, -1, selectable),
+					"keys"
+				);
 				void tick().then(scrollToHighlighted);
 				return;
 			case "Enter":
@@ -259,7 +298,7 @@
 		const page = listKeyMove(event);
 		if (page === "pageUp" || page === "pageDown") {
 			event.preventDefault();
-			highlighted = moveIndex(highlighted, page, items.length, { isSelectable: selectable });
+			highlight(moveIndex(highlighted, page, items.length, { isSelectable: selectable }), "keys");
 			void tick().then(scrollToHighlighted);
 			return;
 		}
@@ -270,7 +309,7 @@
 			typeaheadTimer = setTimeout(() => (typeahead = ""), 700);
 			const found = typeaheadIndex(items.map(label), typeahead, highlighted, selectable);
 			if (found >= 0) {
-				highlighted = found;
+				highlight(found, "keys");
 				void tick().then(scrollToHighlighted);
 			}
 		}
@@ -396,6 +435,7 @@
 				tabindex={search ? -1 : 0}
 				class={cn(menuScrollClass, "max-h-(--parasol-menu-max-height) outline-none")}
 				onkeydown={onKeydown}
+				onscroll={onListScroll}
 				{@attach pointerIntent()}
 				{@attach searchScrollsToTop(query)}
 				{@attach listFade()}
@@ -418,7 +458,7 @@
 						data-selected={isSelected ? "" : undefined}
 						class={cn(menuItemClass, menuOptionTextClass, menuIndicatorPadClass)}
 						onpointermove={() => {
-							if (selectable(index)) highlighted = index;
+							if (selectable(index)) highlight(index, "pointer");
 						}}
 						onpointerdown={(event) => event.preventDefault()}
 						onclick={() => choose(index)}

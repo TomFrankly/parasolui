@@ -1,0 +1,18 @@
+{
+	"file": "packages/ui/src/components/popover/popover-portal.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/popover",
+			"name": "PopoverPortal"
+		},
+		{
+			"entry": "@parasolui/ui/popover",
+			"name": "Portal"
+		}
+	],
+	"props": [],
+	"extends": [
+		"PopoverPrimitive.PortalProps"
+	],
+	"rest": true
+}

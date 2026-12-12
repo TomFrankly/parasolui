@@ -53,6 +53,17 @@ describe('inertSiblings', () => {
 		expect($('#b').hasAttribute('inert')).toBe(false)
 	})
 
+	it('with `within`, hides only inside that element (a dialog drawn in a container)', () => {
+		mount('<header id="h"></header><section id="box"><div id="view"></div><div id="overlay"></div></section><div id="toast"></div>')
+		const undo = inertSiblings($('#overlay'), { within: $('#box'), except: [$('#toast')] })
+		expect(isInert('#view')).toBe(true)
+		expect($('#h').hasAttribute('inert')).toBe(false)
+		expect($('#box').hasAttribute('inert')).toBe(false)
+		expect($('#toast').hasAttribute('inert')).toBe(false)
+		undo()
+		expect($('#view').hasAttribute('inert')).toBe(false)
+	})
+
 	it('hides body-level siblings of the overlay chain, not the chain, and skips scripts', () => {
 		document.body.innerHTML = '<div id="page"></div><div id="host"><div id="overlay"></div></div><script id="sc"></script>'
 		const undo = inertSiblings($('#overlay'))

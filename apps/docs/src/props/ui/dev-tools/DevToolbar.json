@@ -1,0 +1,27 @@
+{
+	"file": "packages/ui/src/dev-tools/DevToolbar.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/dev-tools",
+			"name": "DevToolbar"
+		}
+	],
+	"props": [
+		{
+			"name": "children",
+			"kind": "snippet",
+			"type": "Snippet<[number]>",
+			"required": true,
+			"description": "The tool's controls; gets the bar's step (0 full, 1 short labels, 2 icons, 3 menus)."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Tool actions'",
+			"description": "The toolbar's accessible name. Default: 'Tool actions'."
+		}
+	],
+	"extends": []
+}

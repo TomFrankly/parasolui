@@ -1,0 +1,36 @@
+{
+	"file": "packages/ui/src/components/dialog/dialog-header.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/dialog",
+			"name": "DialogHeader"
+		},
+		{
+			"entry": "@parasolui/ui/dialog",
+			"name": "Header"
+		},
+		{
+			"entry": "@parasolui/ui/sheet",
+			"name": "Header"
+		},
+		{
+			"entry": "@parasolui/ui/sheet",
+			"name": "SheetHeader"
+		}
+	],
+	"props": [
+		{
+			"name": "ref",
+			"kind": "prop",
+			"type": "HTMLElement",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": "The rendered element, for `bind:ref`. Bindable."
+		}
+	],
+	"extends": [
+		"HTMLAttributes<HTMLDivElement>"
+	],
+	"rest": true
+}

@@ -1,0 +1,24 @@
+{
+	"file": "packages/ui/src/components/calendar/calendar-nav.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/calendar",
+			"name": "Nav"
+		}
+	],
+	"props": [
+		{
+			"name": "ref",
+			"kind": "prop",
+			"type": "HTMLElement",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": "The rendered element, for `bind:ref`. Bindable."
+		}
+	],
+	"extends": [
+		"HTMLAttributes<HTMLElement>"
+	],
+	"rest": true
+}

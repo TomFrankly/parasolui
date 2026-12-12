@@ -1,0 +1,27 @@
+{
+	"file": "packages/ui/src/components/sheet/sheet-content.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/sheet",
+			"name": "Content"
+		},
+		{
+			"entry": "@parasolui/ui/sheet",
+			"name": "SheetContent"
+		}
+	],
+	"props": [
+		{
+			"name": "side",
+			"kind": "prop",
+			"type": "SheetSide",
+			"required": false,
+			"default": "'bottom'",
+			"description": "The edge it slides in from; left and right are 20rem wide. Default: 'bottom'."
+		}
+	],
+	"extends": [
+		"ComponentProps<typeof DialogCardContent>"
+	],
+	"rest": true
+}

@@ -401,7 +401,7 @@ test.describe('Sidebar beside an open end pane', () => {
 	// Every layout, on <html> or on a frame around the shell (an embedder's: look.css scopes it there).
 	const LAYOUTS = ['flush', 'float', 'inset', 'islands']
 	for (const [layout, on] of LAYOUTS.flatMap((l) => [[l, 'html'], [l, 'frame']])) {
-		test(`${layout} on the ${on}: the main area's near edge follows the sidebar and its far edge stays still`, async ({ page }) => {
+		test(`${layout} on the ${on}: the main area's near edge follows the sidebar, its content slides with it, and its far edge stays still`, async ({ page }) => {
 			await page.goto('/#/views')
 			await page.evaluate(() => localStorage.removeItem('parasol-catalog:views'))
 			await page.reload()
@@ -425,10 +425,11 @@ test.describe('Sidebar beside an open end pane', () => {
 					nav.style.setProperty('--parasol-duration-base', '2000ms')
 					const main = document.querySelector<HTMLElement>('.parasol-desktop-main')!
 					const pane = document.querySelector<HTMLElement>(END)!
-					// The far edge's marker: the main content's last button before the pane (the view bar's ⋯).
+					// The near edge's marker: the main content's first button (it slides with the edge, as in a
+					// desktop app, rather than the edge wiping across content that stays put).
 					const marker = [...main.querySelectorAll<HTMLElement>('button')]
 						.filter((b) => !pane.contains(b) && b.getBoundingClientRect().width > 0)
-						.reduce((a, b) => (b.getBoundingClientRect().right > a.getBoundingClientRect().right ? b : a))
+						.reduce((a, b) => (b.getBoundingClientRect().left < a.getBoundingClientRect().left ? b : a))
 					const inset = (el: Element, side: 'left' | 'right') => {
 						const m = /inset\(([^)]*)\)/.exec(getComputedStyle(el).clipPath)
 						if (!m) return 0
@@ -443,32 +444,34 @@ test.describe('Sidebar beside an open end pane', () => {
 					}
 					const nearEdge = () => main.getBoundingClientRect().left + inset(main, 'left')
 					const p0 = pane.getBoundingClientRect()
-					const m0 = marker.getBoundingClientRect()
+					const m0 = marker.getBoundingClientRect().left - nearEdge()
 					const right0 = main.getBoundingClientRect().right
 					const width0 = nav.getBoundingClientRect().width
-					nav.querySelector<HTMLElement>('.parasol-sidebar-toggle')!.click()
+					const toggle = nav.querySelector<HTMLElement>('.parasol-sidebar-toggle')!
+					toggle.focus()
+					toggle.click()
 					const gaps: number[] = []
 					let paneMoved = 0
-					let markerMoved = 0
+					let markerDrift = 0
 					let edgeMoved = 0
 					const end = performance.now() + 2200
 					while (performance.now() < end) {
 						await new Promise(requestAnimationFrame)
 						const p = pane.getBoundingClientRect()
-						const m = marker.getBoundingClientRect()
 						paneMoved = Math.max(paneMoved, Math.abs(p.left - p0.left), Math.abs(p.right - p0.right))
-						markerMoved = Math.max(markerMoved, Math.abs(m.left - m0.left), Math.abs(m.right - m0.right))
+						markerDrift = Math.max(markerDrift, Math.abs(marker.getBoundingClientRect().left - nearEdge() - m0))
 						edgeMoved = Math.max(edgeMoved, Math.abs(main.getBoundingClientRect().right - right0))
 						gaps.push(nearEdge() - navEdge())
 					}
 					// The gap between the sidebar and the main area once it's settled: the layout's.
 					const gap = nearEdge() - navEdge()
-					return { paneMoved, markerMoved, edgeMoved, gap, worst: Math.max(...gaps.map((g) => Math.abs(g - gap))), frames: gaps.length, changed: Math.abs(nav.getBoundingClientRect().width - width0) }
+					return { kept: document.activeElement === toggle, paneMoved, markerDrift, edgeMoved, gap, worst: Math.max(...gaps.map((g) => Math.abs(g - gap))), frames: gaps.length, changed: Math.abs(nav.getBoundingClientRect().width - width0) }
 				}, END)
 				expect(seen.changed, `${way}: the sidebar changed width`).toBeGreaterThan(20)
 				expect(seen.frames, `${way}: frames sampled`).toBeGreaterThan(5)
+				expect(seen.kept, `${way}: the sidebar's button keeps focus`).toBe(true)
 				expect(seen.paneMoved, `${way}: the pane stays still`).toBeLessThan(1)
-				expect(seen.markerMoved, `${way}: the content against the far edge stays still`).toBeLessThan(1)
+				expect(seen.markerDrift, `${way}: the content keeps its place against the near edge`).toBeLessThan(1.5)
 				expect(seen.edgeMoved, `${way}: the main area's far edge stays still`).toBeLessThan(1)
 				expect(seen.worst, `${way}: the near edge keeps the layout's ${seen.gap}px from the sidebar in every frame`).toBeLessThan(1.5)
 			}

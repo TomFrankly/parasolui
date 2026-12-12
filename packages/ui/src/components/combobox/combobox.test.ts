@@ -70,4 +70,25 @@ describe('kit Combobox', () => {
 		expect(document.querySelector('[role=listbox]')).not.toBeNull()
 		expect(input().getAttribute('type')).toBe('search')
 	})
+
+	it('reports the highlighted row and how it moved, and asks for more rows near the end', async () => {
+		const seen: string[] = []
+		let ends = 0
+		render(Fixture, { onHighlight: (id: string | null, how: string) => seen.push(`${id}:${how}`), onListEnd: () => ends++ })
+		await settle()
+		expect(seen).toEqual(['r0:list'])
+		await fireEvent.keyDown(input(), { key: 'ArrowDown' })
+		expect(seen.at(-1)).toBe('r1:keys')
+		// jsdom has no PointerEvent; a bubbling MouseEvent of that type stands in.
+		// Two moves, so the second is a real one (pointer-intent ignores a still pointer's move).
+		const row4 = document.getElementById(input().getAttribute('aria-activedescendant')!.replace(/\d+$/, '4'))!
+		for (const y of [40, 44]) row4.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 10, clientY: y }))
+		await tick()
+		expect(seen.at(-1)).toBe('r3:pointer')
+		expect(ends).toBe(0)
+		await fireEvent.keyDown(input(), { key: 'PageDown' })
+		await fireEvent.keyDown(input(), { key: 'PageDown' })
+		expect(seen.at(-1)).toBe('z:keys')
+		expect(ends).toBeGreaterThan(0)
+	})
 })

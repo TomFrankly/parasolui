@@ -227,6 +227,21 @@
       </ViewHost>
       <Doc id={tab.id} row={host.openedRow(tab.id, 'side')} />
 
+  - Inside a container (a demo in a box on a larger page): by default a center peek, the modal and
+    the dialogs a field opens (formula, options, Custom sort, Delete property's question) cover the
+    window. With `container` (an element, or 'parent' for the element the view is placed in) they
+    are drawn inside that element instead: the scrim covers only it, the peek is centered
+    on it with margins scaled to its size, the page around it keeps scrolling and stays usable, and
+    a click outside the element closes the peek as a click on the scrim does. The element must be
+    positioned (`position: relative` or the like) and clip its content. The CommandPalette's
+    `container` works the same way. Menus and popovers (the right-click menu, Edit property, a
+    header's menu) have no scrim and stay on the floating layer over the page, anchored where they
+    opened, so the box's clipping never cuts them off. An app's own `formulaEditor` places itself.
+
+      <div class="demo-box" style="position: relative; overflow: hidden">
+        <ViewHost {source} {view} container="parent" />
+      </div>
+
   - `writing` (page/writing.ts, a document app's page): the row's page gets the writing modes,
     Paper (`paper(id)`), Focus (`focus()`: the bar slides away, the properties step away unless
     `details()`, and a peek opens as a full page until it ends) and Hemingway (`hemingway(id)`), and
@@ -299,7 +314,7 @@
 	import type { EdgeFade } from '@parasolui/ui/list'
 	import type { DataSource, Field } from './core/model'
 	import { hasRow } from './core/model'
-	import { openIn, peekShows, type ViewConfig } from './core/view'
+	import { openIn, peekShows, previewLength, type ViewConfig } from './core/view'
 	import { ViewModel, type CardCover, type FieldMenuItem, type FormulaEditorFor, type OpenAs, type RowMenuFor, type ScopeChip, type ViewSelection } from './view-model.svelte'
 	import type { ViewMenuItem } from './toolbar/more-items'
 	import { isPaged } from './sources/paged.svelte'
@@ -314,6 +329,7 @@
 	import { innerEscape } from './parts/inner-escape'
 	import { openMorph } from './parts/open-morph'
 	import { pageEditor } from './page/page-editor'
+	import { drawsPagePreview, pagePreview } from './gallery/page-preview'
 	import { hostDialogs, rowPages, toolbarPanels, PRELOAD_PARTS, type Preload, type PreloadPart } from './host-later'
 	import { RELOAD_SAYS, whenIdle, type Lazy } from './parts/lazy.svelte'
 	import PageWait from './page/PageWait.svelte'
@@ -386,8 +402,11 @@
 		opensAs,
 		centerPeek = false,
 		beside = false,
+		container = null,
 	}: {
+		/** The rows and properties the view shows. */
 		source: DataSource
+		/** The view: its layout, sorts, filters, groups and the rest. */
 		view: ViewConfig
 		/** The source's saved views: the toolbar's tabs list them, the same list the app's sidebar shows (design rule 100). Without it, the one view's tab. */
 		views?: SavedViews
@@ -462,11 +481,11 @@
 		 * all of it; `'use'` none, each part loading only when first asked for (a placeholder shows
 		 * meanwhile); or a list of the parts to fetch: `'menus'` (right-click menu, field dialogs,
 		 * center peek, modal), `'panels'` (Filter, Sort, Settings), `'pages'` (a row's page, and the
-		 * list a table shows beside its side peek) and `'editor'` (the page's text). They load once the
-		 * rows have drawn and the browser is idle, except the list beside the side peek, which starts with
-		 * the view. Whatever the setting, the view's own layout loads at once: it draws the rows (a List
-		 * or Gallery layout brings the editor's page reader with it, for its text previews). To load
-		 * everything up front instead, await `loadAll()` before drawing.
+		 * list a table shows beside its side peek) and `'editor'` (the page's text; never idle on a phone,
+		 * where it loads as a page opens). They load once the rows have drawn and the browser is idle,
+		 * except the list beside the side peek, which starts with the view. Whatever the setting, the
+		 * view's own layout loads at once: it draws the rows (with the page preview's code when its cards
+		 * show a page). To load everything up front instead, await `loadAll()` before drawing.
 		 */
 		preload?: Preload
 		/** The load is taking longer than usual, which a passing line says. Left out, it turns on after `slowAfter`. */
@@ -523,6 +542,13 @@
 		opensAs?: (id: string) => OpenAs | undefined
 		/** With `rowIn="app"` and `page`: a row opened as a center peek shows in the host's center peek, a quick look the app doesn't keep. Side peek and full page stay the app's. */
 		centerPeek?: boolean
+		/**
+		 * Draws a row's center peek and modal, and the dialogs a field opens (formula, options, Custom
+		 * sort, Delete property), inside this element (sized and centered to it, the scrim
+		 * covering only it) instead of over the whole window; 'parent' is the element the view is
+		 * placed in. The element must be positioned. Without it (the default) they cover the window.
+		 */
+		container?: HTMLElement | 'parent' | null
 		/** With `rowIn="app"`: the app has a pane open beside the view (its own document pane, tabs). A table keeps the column widths it had and scrolls sideways while the pane narrows it, as with the host's own side peek; false gives the room back. */
 		beside?: boolean
 	} = $props()
@@ -655,8 +681,12 @@
 		if (listed) frozen ??= untrack(() => ownWidth) || null
 		else if (frozen !== null && areaWidth >= frozen) frozen = null
 	})
-	// The view's layout starts loading as soon as its kind is known, while the rows may still be on their way.
-	$effect.pre(() => layoutOf(view.kind).preload())
+	// The view's layout starts loading as soon as its kind is known, while the rows may still be on their way,
+	// with the page preview's code when its cards show a page (the layout draws once both are in).
+	$effect.pre(() => {
+		layoutOf(view.kind).preload()
+		if (drawsPagePreview(view) && !pagePreview.failed) pagePreview.preload()
+	})
 	// And the list a table shows beside its side peek, so the first row opened doesn't wait for it:
 	// part of the row pages, so not with `preload` 'use' or a list without 'pages'. Once there are rows
 	// and they're all in (`settled`): its code taking its turn while rows come in parts would hold one up.
@@ -676,7 +706,9 @@
 	const isSlow = $derived(busy && (slow ?? late))
 	// The skeleton keeps the spinner timing (the `delay-spinner` flourish): it shows only once a
 	// first load has lasted 300ms, then stays at least 500ms, so a quick load never flashes it.
-	const firstLoad = $derived(busy && !vm.source.rows.length)
+	/** Cards whose height the page preview sets (masonry, whole pages) wait for its code, on a switch too; after a failure each box says so instead. */
+	const previewWaits = $derived(!!view.gallery.masonry && previewLength(view).px === undefined && drawsPagePreview(view) && pagePreview.current === undefined && !pagePreview.failed)
+	const firstLoad = $derived((busy && !vm.source.rows.length) || previewWaits)
 	// svelte-ignore state_referenced_locally
 	const skeleton = useDelayedBusy(() => firstLoad, { minVisible: skeletonHold })
 	// Deletes say what went, with Undo (design rule 97): in the app's toasts, else the view's own.
@@ -701,6 +733,8 @@
 	})
 	// Closing a page with focus in it puts focus back in the view (vm.close).
 	let hostEl = $state<HTMLDivElement>()
+	/** The element a center peek and the modal are drawn inside (`container`), or null for the window. */
+	const inside = $derived(container === 'parent' ? (hostEl?.parentElement ?? null) : container)
 	$effect(() => {
 		vm.host = hostEl ?? null
 	})
@@ -795,8 +829,9 @@
 		// (An empty view still gets it: its first menu or page shouldn't wait.)
 		if (firstLoad || skeleton.current || vm.filling || !layoutOf(view.kind).loaded()) return
 		// Only a view that draws its own pages (not the app's `page`, not rowIn 'app') wants their code; the editor only where pages open (a modal has none).
+		// Not on a phone: the editor is most of what a page costs, and there it loads when a page opens (ItemPage), not on every visit.
 		const ownPages = !page && rowIn !== 'app' && vm.canOpen
-		const parts: Record<PreloadPart, Lazy<unknown> | null> = { menus: hostDialogs, panels: toolbarPanels, pages: ownPages ? rowPages : null, editor: ownPages && rowIn === 'pane' ? pageEditor : null }
+		const parts: Record<PreloadPart, Lazy<unknown> | null> = { menus: hostDialogs, panels: toolbarPanels, pages: ownPages ? rowPages : null, editor: ownPages && rowIn === 'pane' && !viewport.phone ? pageEditor : null }
 		const wanted: readonly PreloadPart[] = preload === 'idle' ? PRELOAD_PARTS : preload === 'use' ? [] : preload
 		const later = wanted.map((p) => parts[p]).filter((c) => c !== null)
 		return later.length ? untrack(() => whenIdle(...later)) : undefined
@@ -1219,7 +1254,7 @@
 		</DockPane>
 	{/if}
 	{#if peeks && dialogs}
-		<dialogs.CenterPeek {vm} open={inCenter} {pageKey}>
+		<dialogs.CenterPeek {vm} open={inCenter} {pageKey} container={inside}>
 			{#snippet children(id)}{@render rowPage(id, 'center')}{/snippet}
 		</dialogs.CenterPeek>
 	{/if}
@@ -1228,17 +1263,17 @@
 		{@const editing = vm.formulaFor ? vm.field(vm.formulaFor) : undefined}
 		{#if editing}{@render formulaEditor({ field: editing, close: () => (vm.formulaFor = null) })}{/if}
 	{:else if dialogs}
-		<dialogs.FormulaDialog {vm} />
+		<dialogs.FormulaDialog {vm} container={inside} />
 	{/if}
 	{#if dialogs}
-		<dialogs.OptionsDialog {vm} />
-		<dialogs.PropertyPopover {vm} />
-		<dialogs.SortOnceDialog {vm} />
+		<dialogs.OptionsDialog {vm} container={inside} />
+		<dialogs.PropertyPopover {vm} container={inside} />
+		<dialogs.SortOnceDialog {vm} container={inside} />
 	{/if}
 	{#if rowIn === 'modal' && dialogs}
 		{@const Dialog = dialogs.Dialog}
 		<Dialog.Root open={inModal} onOpenChange={(o) => !o && vm.close()}>
-			<Dialog.Content onEscapeKeydown={modalEsc.onEscapeKeydown} look="surface" size="lg" growCard={false} class="dv-item-dialog" data-dv-page={pageKey} aria-label={modalShown ? vm.title(modalShown) || 'Untitled' : 'Row'} data-testid="item-dialog">
+			<Dialog.Content onEscapeKeydown={modalEsc.onEscapeKeydown} look="surface" size="lg" growCard={false} container={inside} class="dv-item-dialog" data-dv-page={pageKey} aria-label={modalShown ? vm.title(modalShown) || 'Untitled' : 'Row'} data-testid="item-dialog">
 				<!-- The page inside hears an Escape first; this box tells the dialog whether it took one (parts/inner-escape). -->
 				<div style="display: contents" {@attach modalEsc.attach}>
 					{#if modalShown}{#if page}{@render page(row(modalShown, 'modal'))}{:else if rowPages.current}<rowPages.current.ItemDialog {vm} id={modalShown} data={rowData?.(modalShown)} />{:else}<PageWait {vm} id={modalShown} as="modal" />{/if}{/if}
@@ -1324,5 +1359,6 @@
 		flex-direction: column;
 		height: 100%;
 		overflow: auto;
+		overscroll-behavior: none;
 	}
 </style>

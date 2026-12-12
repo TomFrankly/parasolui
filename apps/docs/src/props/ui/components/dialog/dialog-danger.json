@@ -1,0 +1,138 @@
+{
+	"file": "packages/ui/src/components/dialog/dialog-danger.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/dialog",
+			"name": "Danger"
+		},
+		{
+			"entry": "@parasolui/ui/dialog",
+			"name": "DangerDialog"
+		}
+	],
+	"props": [
+		{
+			"name": "open",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"bindable": true,
+			"description": "The dialog is open. Bindable."
+		},
+		{
+			"name": "level",
+			"kind": "prop",
+			"type": "'confirm' | 'type'",
+			"required": false,
+			"default": "'confirm'",
+			"description": "`confirm`: says what goes and confirms on ⌘↵. `type`: also lists `consequences` and `keeps`, and arms only once `name` is typed. Default: 'confirm'."
+		},
+		{
+			"name": "title",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The dialog's title: what the action does (\"Delete 38 flows?\")."
+		},
+		{
+			"name": "description",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "A line under the title."
+		},
+		{
+			"name": "consequences",
+			"kind": "prop",
+			"type": "Consequence[]",
+			"required": false,
+			"default": "[]",
+			"description": "What goes, with real counts: \"38 flows\", \"12,480 captures\"."
+		},
+		{
+			"name": "keeps",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "What stays: \"Your Notion pages stay in Notion.\""
+		},
+		{
+			"name": "name",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": "level=\"type\": the name to type."
+		},
+		{
+			"name": "actionLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Delete'",
+			"description": "The destructive button's text. Default: 'Delete'."
+		},
+		{
+			"name": "cancelLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Cancel'",
+			"description": "The cancel button's text. Default: 'Cancel'."
+		},
+		{
+			"name": "onconfirm",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "Called when the action is confirmed."
+		},
+		{
+			"name": "onOpenChange",
+			"kind": "prop",
+			"type": "(open: boolean) => void",
+			"required": false,
+			"description": "Called with the new state when the dialog opens or closes."
+		},
+		{
+			"name": "returnFocus",
+			"kind": "prop",
+			"type": "() => Element | null | undefined",
+			"required": false,
+			"description": "Where focus goes when the dialog closes (default: its trigger)."
+		},
+		{
+			"name": "motionMs",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"description": "Open/close animation length (ms); 0 turns it off."
+		},
+		{
+			"name": "placement",
+			"kind": "prop",
+			"type": "'center' | 'card'",
+			"required": false,
+			"default": "'center'",
+			"description": "\"card\" on the popup card, like a host's overlay dialogs (Content's placement)."
+		},
+		{
+			"name": "footerStart",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "A way out before acting, at the footer's start (Reset Extension's Download User Data)."
+		},
+		{
+			"name": "container",
+			"kind": "prop",
+			"type": "HTMLElement | null",
+			"required": false,
+			"default": "null",
+			"description": "Draws it inside this element (positioned), its scrim covering only it, instead of over the window (Content's `container`)."
+		}
+	],
+	"extends": [],
+	"rest": true
+}

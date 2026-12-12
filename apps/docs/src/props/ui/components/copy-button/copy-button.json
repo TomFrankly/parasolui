@@ -1,0 +1,125 @@
+{
+	"file": "packages/ui/src/components/copy-button/copy-button.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/copy-button",
+			"name": "CopyButton"
+		},
+		{
+			"entry": "@parasolui/ui/copy-button",
+			"name": "Root"
+		}
+	],
+	"props": [
+		{
+			"name": "status",
+			"kind": "prop",
+			"type": "ButtonStatus",
+			"required": false,
+			"description": "Parasol UI: what the button's action is doing (the `button-states` flourish). The button\nkeeps its width in every state. `pending` shows a spinner after 300ms (and keeps it at\nleast 500ms) and blocks clicks; `done` draws a check; `error` shows Retry with a shake, and\na click runs `onclick` again. Pass `\"idle\"` rather than leaving it out while the button can\nchange state."
+		},
+		{
+			"name": "oncopy",
+			"kind": "event",
+			"type": "(ok: boolean) => void",
+			"required": false,
+			"description": "Called after each copy, with whether it worked."
+		},
+		{
+			"name": "variant",
+			"kind": "prop",
+			"type": "ButtonVariant",
+			"required": false,
+			"default": "\"ghost\"",
+			"description": "The button's style: default, outline, secondary, ghost, destructive or link."
+		},
+		{
+			"name": "size",
+			"kind": "prop",
+			"type": "ButtonSize",
+			"required": false,
+			"default": "\"icon-sm\"",
+			"description": "Its height and padding: xs, sm, default or lg; icon, icon-xs, icon-sm, icon-bar or icon-lg for a square icon button."
+		},
+		{
+			"name": "ref",
+			"kind": "prop",
+			"type": "HTMLElement",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": "The rendered element, for `bind:ref`. Bindable."
+		},
+		{
+			"name": "pendingLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Parasol UI: text beside the spinner (\"Saving…\"). Icon buttons show the spinner alone."
+		},
+		{
+			"name": "doneLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Parasol UI: text beside the check (\"Saved\")."
+		},
+		{
+			"name": "errorLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Parasol UI: the error state's text. Default \"Retry\"."
+		},
+		{
+			"name": "disabledReason",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Parasol UI: why the button can't be used now (design rule 57). It greys out but stays\nfocusable, with aria-disabled, the reason as its tooltip and its accessible description,\nand clicks that don't run."
+		},
+		{
+			"name": "holdToConfirm",
+			"kind": "prop",
+			"type": "boolean | number",
+			"required": false,
+			"description": "Parasol UI: run `onclick` only after the button is held for 1s (or this many ms), instead of\nasking in a dialog. For destructive actions; label it \"Hold to delete\"."
+		},
+		{
+			"name": "text",
+			"kind": "prop",
+			"type": "string | (() => string | Promise<string>)",
+			"required": true,
+			"description": "What to copy, or a function that returns it when clicked."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "\"Copy\"",
+			"description": "The button's accessible name."
+		},
+		{
+			"name": "copiedLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "\"Copied\"",
+			"description": "The confirmation (\"Copied\", or \"Link copied\")."
+		},
+		{
+			"name": "failedLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "\"Couldn't copy\"",
+			"description": "What the tooltip says when the copy fails. Default: \"Couldn't copy\"."
+		}
+	],
+	"extends": [
+		"HTMLButtonAttributes",
+		"HTMLAnchorAttributes"
+	],
+	"rest": true
+}

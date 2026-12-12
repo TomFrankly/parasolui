@@ -936,9 +936,10 @@
 			</div>
 
 			{#if vm.paged}
-				<!-- The pending row each pending row copies (pendingFill). -->
+				<!-- The pending row each pending row copies (pendingFill). Its gutter is a plain cell: a row
+				     header needs its text, and a row not yet fetched has none. -->
 				<div class="dv-row dv-pending" style:display="none" aria-hidden="true" bind:this={pendingProto}>
-					<div class="dv-sticky dv-gut" role="rowheader"></div>
+					<div class="dv-sticky dv-gut" role="gridcell"></div>
 					{#each shape as c, j (c.field.id)}
 						<div role="gridcell" class="dv-cell" class:dv-sticky={c.frozen} class:lastfrozen={c.lastFrozen} style:left={c.frozen ? `${lefts[j]}px` : undefined}><Skeleton /></div>
 					{/each}
@@ -946,9 +947,10 @@
 				</div>
 			{/if}
 			{#if positional || win.on}
-				<!-- The light row each light row copies (lightFill): drawn here once so its cells carry the table's style. -->
+				<!-- The light row each light row copies (lightFill): drawn here once so its cells carry the table's style.
+				     Its gutter is a plain cell, as a pending row's is: it has no row number. -->
 				<div class="dv-row dv-light" style:display="none" aria-hidden="true" bind:this={lightProto}>
-					<div class="dv-sticky dv-gut" role="rowheader"></div>
+					<div class="dv-sticky dv-gut" role="gridcell"></div>
 					{#each shape as c, j (c.field.id)}
 						<div class={lightClass[j]} style:left={c.frozen ? `${lefts[j]}px` : undefined}></div>
 					{/each}
@@ -996,6 +998,7 @@
 	.dv-scroll {
 		height: 100%;
 		overflow: auto;
+		overscroll-behavior: none;
 		/* Clear of the sticky header and summary rows, and at the end a little room for an editor's shadow. */
 		scroll-padding-top: var(--parasol-space-9);
 		scroll-padding-bottom: var(--parasol-space-9);
@@ -1165,7 +1168,7 @@
 		will-change: transform;
 	}
 	.dv-row.selected > :global(*) {
-		background: color-mix(in oklab, var(--primary) var(--parasol-selected-mix, 9%), var(--background));
+		background: color-mix(in oklab, var(--parasol-selected-hue, var(--primary)) var(--parasol-selected-mix, 9%), var(--background));
 	}
 	/* The open row (its page is showing), not selected: a lighter tint, as the list and gallery mark it. */
 	.dv-row.opened:not(.selected) > :global(*) {

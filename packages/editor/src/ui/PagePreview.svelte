@@ -9,7 +9,16 @@
 <script lang="ts">
 	import { previewFragment } from './preview'
 
-	let { doc, blocks, maxHeight, class: className = '' }: { doc: unknown; blocks?: number; maxHeight?: number; class?: string } = $props()
+	let { doc, blocks, maxHeight, class: className = '' }: {
+		/** The page: its saved JSON, as PageEditor's `doc`. */
+		doc: unknown
+		/** How many of the page's first blocks show; left out, all of them. */
+		blocks?: number
+		/** The height (px) the preview is cut at, with a fade where it's cut. */
+		maxHeight?: number
+		/** Classes added to the preview's element. */
+		class?: string
+	} = $props()
 
 	const fill = (el: HTMLElement) => {
 		$effect(() => {

@@ -1,6 +1,7 @@
 import type { MemoryRow } from '@parasolui/views'
 import type { Collection } from './schema'
 import type { Relation } from './relations'
+import { planVisits } from './visits'
 
 export type Manifest = {
 	version: string
@@ -82,6 +83,48 @@ export function parseRows(file: string, text: string): MemoryRow[] {
 	return data.rows ?? []
 }
 
+export type Loaded = { rows: MemoryRow[]; bytes: number }
+
+/**
+ * Fetches a collection's rows from the data at `base`, ready to show: each file parsed, `prepare` run
+ * and its pictures' addresses made (`resolvePictures`). `parts` fetches only its first parts (a
+ * collection in one file is always whole). With `entries` (manifest.json's), each file is checked
+ * against them, and a whole collection against index.json's count; `problem` hears what doesn't
+ * match. `progress` hears the rows in so far after each file. Throws on a file that can't be fetched.
+ * The bench's Store and the landing page's Data views section both load through this.
+ */
+export async function loadRows(
+	base: string,
+	index: Index,
+	c: Collection,
+	o: { parts?: number; media?: string; entries?: ReadonlyMap<string, Manifest['entries'][number]>; problem?: (text: string) => void; progress?: (rows: number) => void; signal?: AbortSignal } = {},
+): Promise<Loaded> {
+	const all = filesOf(index, c.key)
+	const files = o.parts == null ? all : all.slice(0, Math.max(1, o.parts))
+	let bytes = 0
+	let rowsIn = 0
+	const parts = await Promise.all(
+		files.map(async (file) => {
+			const res = await fetch(`${base}/${file}`, { signal: o.signal })
+			if (!res.ok) throw new Error(`${file}: ${res.status}`)
+			const raw = await res.arrayBuffer()
+			bytes += raw.byteLength
+			if (o.entries) for (const p of await fileProblems(file, o.entries.get(file), raw)) o.problem?.(p)
+			const rows = parseRows(file, new TextDecoder().decode(raw))
+			rowsIn += rows.length
+			o.progress?.(rowsIn)
+			return rows
+		}),
+	)
+	const rows = parts.length === 1 ? parts[0] : parts.flat()
+	const want = index.counts[c.key]
+	if (o.entries && files.length === all.length && want !== rows.length) o.problem?.(`${c.key}: ${rows.length.toLocaleString()} rows, index.json says ${want.toLocaleString()}`)
+	if (c.prepare) for (const r of rows) c.prepare(r.values)
+	if (c.visits) planVisits(rows)
+	resolvePictures(c, rows, base, o.media)
+	return { rows, bytes }
+}
+
 const absolute = (s: string) => /^([a-z][a-z0-9+.-]*:|\/)/i.test(s)
 
 /** How wide the data's own thumbnails are (its build makes them), and so what a remote picture's thumbnail is asked for at. */
@@ -101,9 +144,16 @@ export function remoteThumb(src: string): string | null {
 	return sized && Number(sized[2]) > THUMB_WIDTH ? src.replace(GOOGLE_SIZED, `$1${THUMB_WIDTH}`) : null
 }
 
-/** The data writes paths as `./data/…`; `base` is where it is actually served. A remote picture gets its `remoteThumb`. */
-export function dataUrl(base: string, value: unknown): unknown {
-	const at = (s: string) => (absolute(s) ? s : `${base.replace(/\/$/, '')}/${s.replace(/^\.\/(data\/)?/, '')}`)
+/**
+ * The data writes paths as `./data/…`; `base` is where it is actually served, and `media` where its
+ * `media/…` files are (a version can reuse an earlier one's); a picture's srcset too. A remote picture gets its `remoteThumb`.
+ */
+export function dataUrl(base: string, value: unknown, media = base): unknown {
+	const at = (s: string) => {
+		if (absolute(s)) return s
+		const path = s.replace(/^\.\/(data\/)?/, '')
+		return `${(path.startsWith('media/') ? media : base).replace(/\/$/, '')}/${path}`
+	}
 	if (typeof value === 'string') {
 		const thumb = value && remoteThumb(value)
 		return thumb ? { src: value, thumb } : value ? at(value) : value
@@ -111,6 +161,7 @@ export function dataUrl(base: string, value: unknown): unknown {
 	if (value && typeof value === 'object' && typeof (value as { src?: unknown }).src === 'string') {
 		const p = { ...(value as Record<string, unknown>) }
 		for (const k of ['src', 'thumb', 'poster']) if (typeof p[k] === 'string' && p[k]) p[k] = at(p[k] as string)
+		if (Array.isArray(p.srcset)) p.srcset = (p.srcset as { src: string; width: number }[]).map((c) => ({ ...c, src: at(c.src) }))
 		if (!p.thumb) {
 			const thumb = remoteThumb(p.src as string)
 			if (thumb) p.thumb = thumb
@@ -120,10 +171,10 @@ export function dataUrl(base: string, value: unknown): unknown {
 	return value
 }
 
-export function resolvePictures(c: Collection, rows: MemoryRow[], base: string) {
+export function resolvePictures(c: Collection, rows: MemoryRow[], base: string, media = base) {
 	const pics = [...c.fields.filter((f) => f.type === 'image').map((f) => f.id), ...(c.paths ?? [])]
 	if (!pics.length) return
-	for (const r of rows) for (const id of pics) if (r.values[id] != null) r.values[id] = dataUrl(base, r.values[id])
+	for (const r of rows) for (const id of pics) if (r.values[id] != null) r.values[id] = dataUrl(base, r.values[id], media)
 }
 
 /** Most playlists have no picture in the data; their first video's thumbnail stands in. */

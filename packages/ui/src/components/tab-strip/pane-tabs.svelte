@@ -56,12 +56,17 @@
 		class: cls = '',
 		testid,
 	}: {
+		/** The tabs, in order. */
 		items: PaneTab<Id>[]
+		/** The open tab's id. Bindable. */
 		value: Id
 		/** The row's accessible name ("Inspector", "Settings sections"). */
 		label: string
+		/** 'fill' is the switchers' sliding fill; 'underline' is a dock's tabs, the open one with a 2px line on the bar's bottom edge. Default: 'fill'. */
 		look?: 'fill' | 'underline'
+		/** Shows each tab's icon before its name. */
 		icons?: boolean
+		/** When the tabs don't fit: 'menu' folds the rest into "N more" at the end; 'scroll' scrolls the row sideways. Default: 'menu'. */
 		overflow?: 'menu' | 'scroll'
 		/** Called after `value` changes, with the new value. */
 		onchange?: (id: Id) => void
@@ -69,7 +74,9 @@
 		onclose?: (id: Id) => void
 		/** Ties the tabs to their TabPanels: pass the same `id` to each TabPanel. */
 		id?: string
+		/** Classes added to the row. */
 		class?: string
+		/** Test id on the row. */
 		testid?: string
 	} = $props()
 
@@ -304,7 +311,7 @@
 		overflow-x: auto;
 		overflow-y: hidden;
 		scrollbar-width: none;
-		overscroll-behavior-x: contain;
+		overscroll-behavior-x: none;
 	}
 	[data-overflow='scroll'] .parasol-ptabs-list::-webkit-scrollbar {
 		display: none;

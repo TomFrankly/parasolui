@@ -1,0 +1,38 @@
+{
+	"file": "packages/ui/src/components/dropdown-menu/dropdown-menu-checkbox-item.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/context-menu",
+			"name": "CheckboxItem"
+		},
+		{
+			"entry": "@parasolui/ui/dropdown-menu",
+			"name": "CheckboxItem"
+		},
+		{
+			"entry": "@parasolui/ui/dropdown-menu",
+			"name": "DropdownMenuCheckboxItem"
+		}
+	],
+	"props": [
+		{
+			"name": "children",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "The row's name and anything after it."
+		},
+		{
+			"name": "indicator",
+			"kind": "prop",
+			"type": "\"check\" | \"switch\" | \"none\"",
+			"required": false,
+			"default": "\"check\"",
+			"description": "Parasol UI: \"check\" (the default) shows a check mark when on. \"switch\" is for an independent\non/off setting (Notion's \"Small text\"): the kit Switch after the name, showing off as\nwell as on. \"none\" leaves the indicator to the row's own content."
+		}
+	],
+	"extends": [
+		"DropdownMenuPrimitive.CheckboxItemProps"
+	],
+	"rest": true
+}

@@ -1,0 +1,28 @@
+{
+	"file": "packages/ui/src/components/popover/popover-title.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/popover",
+			"name": "PopoverTitle"
+		},
+		{
+			"entry": "@parasolui/ui/popover",
+			"name": "Title"
+		}
+	],
+	"props": [
+		{
+			"name": "ref",
+			"kind": "prop",
+			"type": "HTMLElement",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": "The rendered element, for `bind:ref`. Bindable."
+		}
+	],
+	"extends": [
+		"HTMLAttributes<HTMLDivElement>"
+	],
+	"rest": true
+}

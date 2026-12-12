@@ -1,0 +1,26 @@
+{
+	"file": "packages/ui/src/components/chart/kpi-row.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/chart",
+			"name": "KpiRow"
+		}
+	],
+	"props": [
+		{
+			"name": "items",
+			"kind": "prop",
+			"type": "KpiItem[]",
+			"required": true,
+			"description": "The tiles, in order: each a `label`, a `value`, and optionally its `format`, `delta`, sparkline `values` and `href`."
+		},
+		{
+			"name": "onselect",
+			"kind": "event",
+			"type": "(item: KpiItem) => void",
+			"required": false,
+			"description": "Makes every tile without an `href` a button that hands back its item."
+		}
+	],
+	"extends": []
+}

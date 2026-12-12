@@ -19,6 +19,7 @@
 		"./media": "./src/compat/media.ts",
 		"./mention-core": "./src/extensions/mention/core.ts",
 		"./preview": "./src/ui/preview.ts",
+		"./preview-json": "./src/ui/preview-json.ts",
 		"./title-flow": "./src/ui/title-flow.ts",
 		"./bench": "./src/bench/index.ts",
 		"./source": "./src/source/index.ts"

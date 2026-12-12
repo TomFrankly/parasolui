@@ -1,0 +1,72 @@
+{
+	"file": "packages/ui/src/components/group-header/group-header.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/group-header",
+			"name": "GroupHeader"
+		}
+	],
+	"props": [
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The group's name."
+		},
+		{
+			"name": "hue",
+			"kind": "prop",
+			"type": "Hue",
+			"required": false,
+			"description": "The group's hue: the name is drawn as a Tag in it. Plain text when left out."
+		},
+		{
+			"name": "count",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"description": "How many items the group holds, shown as the bare number; no count when left out."
+		},
+		{
+			"name": "measure",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "A value worked out from the group's items (\"Sum 15\"), shown muted after the count."
+		},
+		{
+			"name": "collapsed",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Whether the group is folded."
+		},
+		{
+			"name": "ontoggle",
+			"kind": "event",
+			"type": "() => void",
+			"required": true,
+			"description": "Called when the heading is pressed, to fold or unfold the group."
+		},
+		{
+			"name": "testid",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The button's `data-testid` (a `data-testid` attribute works too)."
+		},
+		{
+			"name": "actions",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Buttons right beside the heading (icon-sm, the heading's height), outside the fold button."
+		}
+	],
+	"extends": [
+		"HTMLButtonAttributes"
+	],
+	"rest": true
+}

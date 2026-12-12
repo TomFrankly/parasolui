@@ -1,0 +1,43 @@
+{
+	"file": "packages/ui/src/components/chart/metric.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/chart",
+			"name": "Metric"
+		}
+	],
+	"props": [
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "number",
+			"required": true,
+			"description": "The number shown; it counts up to it when it first shows."
+		},
+		{
+			"name": "format",
+			"kind": "prop",
+			"type": "ChartFormat",
+			"required": false,
+			"default": "'number'",
+			"description": "How values read: 'number', 'compact' (1.2K), 'currency', 'percent', 'duration' (seconds as 3m 12s) or your own function. Default: 'number'."
+		},
+		{
+			"name": "size",
+			"kind": "prop",
+			"type": "'sm' | 'md'",
+			"required": false,
+			"default": "'md'",
+			"description": "The number's size: `sm` for a KpiRow tile or a smaller card. Default: 'md'."
+		},
+		{
+			"name": "follow",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Show a ChartCard's focused mark instead (default on)."
+		}
+	],
+	"extends": []
+}

@@ -1,0 +1,50 @@
+{
+	"file": "packages/ui/src/desktop/SidebarDrawer.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "SidebarDrawer"
+		}
+	],
+	"props": [
+		{
+			"name": "open",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"bindable": true,
+			"description": "The drawer is showing. Bindable: close it after a row is picked."
+		},
+		{
+			"name": "title",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The app's name at the top."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Sidebar'",
+			"description": "The nav's accessible name."
+		},
+		{
+			"name": "footer",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "The bottom of the drawer, under the rows."
+		},
+		{
+			"name": "children",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "The nav: the same SidebarSections and SidebarItems the desktop Sidebar draws."
+		}
+	],
+	"extends": []
+}

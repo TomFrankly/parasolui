@@ -1,0 +1,35 @@
+{
+	"file": "packages/ui/src/components/toggle/toggle.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/toggle",
+			"name": "Root"
+		},
+		{
+			"entry": "@parasolui/ui/toggle",
+			"name": "Toggle"
+		}
+	],
+	"props": [
+		{
+			"name": "variant",
+			"kind": "prop",
+			"type": "ToggleVariant",
+			"required": false,
+			"default": "\"default\"",
+			"description": "'default' has no edge; 'outline' has a border. Default: 'default'."
+		},
+		{
+			"name": "size",
+			"kind": "prop",
+			"type": "ToggleSize",
+			"required": false,
+			"default": "\"default\"",
+			"description": "The toggle's height: 'sm', 'default' or 'lg'. Default: 'default'."
+		}
+	],
+	"extends": [
+		"TogglePrimitive.RootProps"
+	],
+	"rest": true
+}

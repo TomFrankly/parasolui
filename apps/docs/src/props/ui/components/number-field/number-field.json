@@ -1,0 +1,97 @@
+{
+	"file": "packages/ui/src/components/number-field/number-field.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/number-field",
+			"name": "NumberField"
+		}
+	],
+	"props": [
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "number",
+			"required": true,
+			"default": "0",
+			"bindable": true,
+			"description": "The number. Bindable."
+		},
+		{
+			"name": "min",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "-Infinity",
+			"description": "The lowest value. Default: no limit."
+		},
+		{
+			"name": "max",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "Infinity",
+			"description": "The highest value. Default: no limit."
+		},
+		{
+			"name": "step",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "1",
+			"description": "How much Up and Down change the value (Shift for ten steps); values round to it. Default: 1."
+		},
+		{
+			"name": "unit",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": "Shown after the value, and the handle to drag it by."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The accessible name."
+		},
+		{
+			"name": "disabled",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Dims the field and stops it changing."
+		},
+		{
+			"name": "reset",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"description": "The value a double-click on the unit sets."
+		},
+		{
+			"name": "log",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Dragging the unit moves the value by ratio, not by amount (a log-scale setting; needs `min` above 0)."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Classes added to the field."
+		},
+		{
+			"name": "onchange",
+			"kind": "event",
+			"type": "(value: number) => void",
+			"required": false,
+			"description": "Called with each new value, typed, stepped or dragged."
+		}
+	],
+	"extends": []
+}

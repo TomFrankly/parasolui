@@ -1,0 +1,143 @@
+{
+	"file": "packages/ui/src/desktop/SidebarItem.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "SidebarItem"
+		}
+	],
+	"props": [
+		{
+			"name": "icon",
+			"kind": "prop",
+			"type": "IconName | IconValue",
+			"required": false,
+			"description": "An icon name (\"lucide:folder\"), or an icon value (a page's icon: a set's icon in its colour, an emoji, a picture)."
+		},
+		{
+			"name": "hue",
+			"kind": "prop",
+			"type": "Hue",
+			"required": false,
+			"description": "A dot in this hue (@parasolui/tokens/hues) in the icon's place."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The row's text; its tooltip in a rail."
+		},
+		{
+			"name": "count",
+			"kind": "prop",
+			"type": "number | string",
+			"required": false,
+			"description": "Quiet text at the row's end (an unread count); a number rolls as it changes."
+		},
+		{
+			"name": "trailing",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "At the row's end instead of the count."
+		},
+		{
+			"name": "menu",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "The row's ⋯ menu button, shown on hover and focus (open sidebar only)."
+		},
+		{
+			"name": "title",
+			"kind": "prop",
+			"type": "string | ShellTip",
+			"required": false,
+			"description": "The tooltip while the sidebar is open (in a rail it is the label). A shortcut goes in\n`keys` and shows as key caps: `{ text: 'Search commands', keys: '⌘K' }` (rule 16)."
+		},
+		{
+			"name": "active",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Marks the row as the current page: a tint fill and aria-current=\"page\"."
+		},
+		{
+			"name": "href",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Makes the row a link to this URL; without it, a button."
+		},
+		{
+			"name": "onclick",
+			"kind": "event",
+			"type": "(event: MouseEvent) => void",
+			"required": false,
+			"description": "Called when the row is clicked."
+		},
+		{
+			"name": "children",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Rows nested under this one, shown while `expanded`."
+		},
+		{
+			"name": "expanded",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"bindable": true,
+			"description": "Whether the nested rows show."
+		},
+		{
+			"name": "menuLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "In a rail's menu, this row's own entry above its rows (a parent with `onclick` or `href`); its label by default."
+		},
+		{
+			"name": "prefetch",
+			"kind": "prop",
+			"type": "() => void",
+			"required": false,
+			"description": "Starts loading what the row opens when the pointer rests on it, it's pressed or it's tabbed to, before the click (prefetchIntent)."
+		},
+		{
+			"name": "empty",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The row may hold rows, so it can be expanded while it has none, and then says so in this text under itself (\"No pages inside\"). Open sidebar only."
+		},
+		{
+			"name": "add",
+			"kind": "prop",
+			"type": "{ label: string; onclick: (event: MouseEvent) => void; testid?: string }",
+			"required": false,
+			"description": "A + button at the row's end, left of the ⋯ menu, shown with it: its label (the tooltip and name) and what it does (\"Add a page inside\"). Open sidebar only."
+		},
+		{
+			"name": "push",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "In a DesktopShell's narrow stack, pressing it shows the page over home. Off for a row that acts in place (Search)."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "unknown",
+			"required": false,
+			"description": "Added to the row's own class (a trigger's props carry one; it must not replace the row's)."
+		}
+	],
+	"extends": [],
+	"rest": true
+}

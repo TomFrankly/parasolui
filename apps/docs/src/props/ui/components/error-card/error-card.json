@@ -1,0 +1,79 @@
+{
+	"file": "packages/ui/src/components/error-card/error-card.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/error-card",
+			"name": "ErrorCard"
+		}
+	],
+	"props": [
+		{
+			"name": "title",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Something went wrong'",
+			"description": "The headline. Default: 'Something went wrong'."
+		},
+		{
+			"name": "description",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "What still holds (\"Your changes are kept on this device.\"). Defaults to the error's message."
+		},
+		{
+			"name": "error",
+			"kind": "prop",
+			"type": "unknown",
+			"required": false,
+			"description": "The error, for its message and Copy details."
+		},
+		{
+			"name": "retry",
+			"kind": "prop",
+			"type": "() => unknown",
+			"required": false,
+			"description": "Tries the work again; throw (or reject) when it fails again."
+		},
+		{
+			"name": "auto",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Try again on its own, backing off by `delays`."
+		},
+		{
+			"name": "delays",
+			"kind": "prop",
+			"type": "number[]",
+			"required": false,
+			"default": "RETRY_DELAYS",
+			"description": "Seconds to wait before each automatic retry. Default: [2, 4, 8, 16, 30]."
+		},
+		{
+			"name": "id",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "errorId()",
+			"description": "The error's ID in Copy details; one is made up when not given."
+		},
+		{
+			"name": "onrecover",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "The retry worked."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Classes added to the card."
+		}
+	],
+	"extends": []
+}

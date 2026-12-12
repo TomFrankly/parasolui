@@ -10,7 +10,12 @@
 <script lang="ts">
 	import type { CommandStack, Done } from '../command-stack.svelte'
 
-	let { stack, label = 'History' }: { stack: CommandStack; label?: string } = $props()
+	let { stack, label = 'History' }: {
+		/** The CommandStack whose history it lists. */
+		stack: CommandStack
+		/** The list's accessible name. Default: 'History'. */
+		label?: string
+	} = $props()
 
 	/** Every entry in order: done, then undone (the next to redo first). */
 	const rows = $derived([...stack.past, ...[...stack.future].reverse()])

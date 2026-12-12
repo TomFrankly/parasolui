@@ -25,6 +25,18 @@ describe('RecordCard', () => {
 		expect(drawn.container.querySelector('.parasol-record-card-title [data-title]')!.textContent).toBe('Typed in place')
 	})
 
+	it('offers the picture at other widths for the browser to pick by the drawn width and the screen', () => {
+		const { container, rerender } = render(RecordCard, { title: 'A', image: 't.webp', imageSrcset: 't.webp 400w, c.webp 1000w', imageSizes: '336px' })
+		const img = () => container.querySelector('.parasol-record-card-cover img')!
+		expect(img().getAttribute('srcset')).toBe('t.webp 400w, c.webp 1000w')
+		expect(img().getAttribute('sizes')).toBe('336px')
+		rerender({ title: 'A', image: 't.webp', imageSrcset: 't.webp 400w, c.webp 1000w', imageSizes: undefined })
+		expect(img().getAttribute('sizes')).toBe('auto, 300px')
+		rerender({ title: 'A', image: 't.webp', imageSrcset: undefined, imageSizes: undefined })
+		expect(img().hasAttribute('srcset')).toBe(false)
+		expect(img().hasAttribute('sizes')).toBe(false)
+	})
+
 	it('a picture that fails to load (offline, gone) shows the image-off placeholder; a new one tries again', async () => {
 		const { container, rerender } = render(RecordCard, { title: 'A', image: 'https://example.invalid/a.jpg' })
 		await fireEvent.error(container.querySelector('.parasol-record-card-cover img')!)
@@ -87,7 +99,7 @@ describe('RecordCard', () => {
 	it("gives the open card the open row's calm tint, and the selected card the stronger one", () => {
 		const css = readFileSync(join(import.meta.dirname, 'record-card.svelte'), 'utf8')
 		expect(css).toMatch(/\.parasol-record-card\[data-current\] \{[^}]*background: color-mix\(in oklab, var\(--primary\) var\(--parasol-opened-mix, 5%\)/)
-		expect(css).toMatch(/\.parasol-record-card\[data-selected\] \{[^}]*background: color-mix\(in oklab, var\(--primary\) var\(--parasol-selected-mix, 9%\)/)
+		expect(css).toMatch(/\.parasol-record-card\[data-selected\] \{[^}]*background: color-mix\(in oklab, var\(--parasol-selected-hue, var\(--primary\)\) var\(--parasol-selected-mix, 9%\)/)
 		// Selected comes later, so a card both selected and open takes the selected tint.
 		expect(css.indexOf('.parasol-record-card[data-selected] {')).toBeGreaterThan(css.indexOf('.parasol-record-card[data-current] {'))
 	})

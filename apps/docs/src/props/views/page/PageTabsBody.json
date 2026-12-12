@@ -1,0 +1,68 @@
+{
+	"file": "packages/views/src/page/PageTabsBody.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/views",
+			"name": "PageTabsBody"
+		}
+	],
+	"props": [
+		{
+			"name": "tabs",
+			"kind": "prop",
+			"type": "ShownTab[]",
+			"required": true,
+			"description": "The tabs to show, in order: Content and each relation shown as a tab."
+		},
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The tab showing."
+		},
+		{
+			"name": "onchange",
+			"kind": "event",
+			"type": "(id: string) => void",
+			"required": true,
+			"description": "Gets the id of the tab picked."
+		},
+		{
+			"name": "notes",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": true,
+			"description": "The page's editor (ItemPage hands it to its body)."
+		},
+		{
+			"name": "relation",
+			"kind": "snippet",
+			"type": "Snippet<[ShownTab]>",
+			"required": true,
+			"description": "A relation tab's view."
+		},
+		{
+			"name": "count",
+			"kind": "prop",
+			"type": "(tab: ShownTab) => number | null | undefined",
+			"required": false,
+			"description": "A number after a tab's name (a relation's related rows), or nothing."
+		},
+		{
+			"name": "end",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Drawn after the tabs (the app's own buttons)."
+		},
+		{
+			"name": "bar",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Drawn in place of the tabs (LayoutTabsBar, while the layout is being customized)."
+		}
+	],
+	"extends": []
+}

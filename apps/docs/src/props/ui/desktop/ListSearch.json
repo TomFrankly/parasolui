@@ -1,0 +1,74 @@
+{
+	"file": "packages/ui/src/desktop/ListSearch.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "ListSearch"
+		}
+	],
+	"props": [
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"bindable": true,
+			"description": "The search text. Bindable; Esc clears it."
+		},
+		{
+			"name": "input",
+			"kind": "prop",
+			"type": "HTMLInputElement | null",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": "The input element (to focus it on entry, rule 32)."
+		},
+		{
+			"name": "placeholder",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "What the field searches: \"Search by name or number\". Never a bare \"Search\"."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The field's accessible name. Default: the placeholder."
+		},
+		{
+			"name": "listId",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The ListPane's `listId`."
+		},
+		{
+			"name": "activeIndex",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "-1",
+			"description": "The list's selected row index, or -1."
+		},
+		{
+			"name": "list",
+			"kind": "prop",
+			"type": "{ keydown: (event: KeyboardEvent) => boolean } | null",
+			"required": false,
+			"description": "The ListPane (bind:this): its `keydown` takes the arrows and ↵."
+		},
+		{
+			"name": "shortcut",
+			"kind": "prop",
+			"type": "string | null",
+			"required": false,
+			"default": "'/'",
+			"description": "A key that focuses the field from outside any field; null for none."
+		}
+	],
+	"extends": []
+}

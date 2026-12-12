@@ -407,8 +407,18 @@ export interface DataSource {
 	 * deleted). Left out, relations are one-way and the editor has no "Show on" switch.
 	 */
 	setReverse?(field: string, reverse: { name: string } | null): void
-	/** A row's page: the rich text that opens with it (the editor's JSON), or null for none. */
+	/**
+	 * A row's page: the rich text that opens with it (the editor's JSON), or null for none. Read as
+	 * the page opens (and by a copy of the row): a source may fetch what only an open page needs here.
+	 */
 	body?(row: string): unknown
+	/**
+	 * A row's page as a preview reads it (a card's or a list row's Page content, a card's First
+	 * image in page): its opening, never what only an open page needs. A source whose `body` fetches
+	 * something big (a book's whole text) answers here with what it has without it, so a screen of
+	 * previews fetches none of it. Left out, previews read `body` (`previewBodyOf`).
+	 */
+	previewBody?(row: string): unknown
 	/** Keeps a row's page. Not an undo step: the editor keeps its own history while it's open. */
 	setBody?(row: string, doc: unknown): void
 	/**
@@ -538,6 +548,8 @@ export function orderSlice(o: RowOrder, a: number, b: number): string[] {
 export const orderAt = (o: RowOrder, i: number): string | undefined => (i >= 0 && i < o.length ? o.at(i) : undefined)
 
 /** Whether a source knows a row (`DataSource.has`, else whether it's in `rows`). */
+/** A row's page for a preview: `previewBody` where the source has it, else `body` (DataSource's). */
+export const previewBodyOf = (s: Pick<DataSource, 'body' | 'previewBody'>, row: string): unknown => (s.previewBody ? s.previewBody(row) : s.body?.(row)) ?? null
 export const hasRow = (s: DataSource, id: string) => (s.has ? s.has(id) : s.rows.includes(id))
 
 /** Whether a source is being filled in parts (`loading`, and not positional): a row it doesn't hold yet may still come. */

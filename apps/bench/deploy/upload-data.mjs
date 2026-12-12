@@ -9,7 +9,8 @@
 //   node apps/bench/deploy/upload-data.mjs <dataset folder> [--dry-run] [--jobs 8]
 //
 // The bucket, the data host and the version's folder come from site.json; setup.mjs makes the
-// bucket and its host. Wrangler must be logged in (`npx wrangler login`) or have
+// bucket and its host. When site.json's data.media names an earlier version, the media list's files go
+// to that version's folder, where most already are: only the new ones are sent. Wrangler must be logged in (`npx wrangler login`) or have
 // CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID set.
 import { spawn } from 'node:child_process'
 import { stripVTControlCharacters } from 'node:util'
@@ -17,7 +18,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { ENTRY_FILES, HERE, contentType, dataCacheControl, dataUrl, readSite, redact } from './site.mjs'
+import { ENTRY_FILES, HERE, contentType, dataCacheControl, dataUrl, mediaUrl, readSite, redact } from './site.mjs'
 
 /** Every file a dataset version holds: its manifest's entries, its media list's, and the manifest itself. */
 export function datasetFiles(dir) {
@@ -26,7 +27,7 @@ export function datasetFiles(dir) {
 	let entries = manifest.entries
 	if (manifest.media?.path) {
 		const media = JSON.parse(readFileSync(join(dir, manifest.media.path), 'utf8'))
-		entries = [...entries, ...(media.entries ?? [])]
+		entries = [...entries, ...(media.entries ?? []).map((e) => ({ ...e, media: true }))]
 	}
 	const seen = new Set()
 	for (const e of entries) {
@@ -121,8 +122,12 @@ function wrangler(args) {
 	})
 }
 
-async function put(site, dir, path) {
-	const key = `${site.data.bucket}/${site.data.dataset}/${path}`
+/** The folder on the data host a file goes in: the media list's to data.media's version when site.json names one. */
+export const folderOf = (site, e) => (e.media ? (site.data.media ?? site.data.dataset) : site.data.dataset)
+
+async function put(site, dir, e) {
+	const path = e.path
+	const key = `${site.data.bucket}/${folderOf(site, e)}/${path}`
 	for (let tries = 1; ; tries++) {
 		try {
 			return await wrangler(['r2', 'object', 'put', key, '--remote', '--file', join(dir, path), '--content-type', contentType(path), '--cache-control', dataCacheControl(path)])
@@ -149,7 +154,8 @@ const mib = (n) => `${(n / 1024 / 1024).toLocaleString('en-US', { maximumFractio
 export async function upload(dir, { site = readSite(), dryRun = false, jobs = 8, log = console.log } = {}) {
 	const base = dataUrl(site)
 	const { version, entries } = datasetFiles(dir)
-	log(`${version}: ${entries.length} files, ${mib(entries.reduce((n, e) => n + (e.size ?? 0), 0))}, to ${base}/`)
+	const urlOf = (e) => `${e.media ? mediaUrl(site) : base}/${e.path}`
+	log(`${version}: ${entries.length} files, ${mib(entries.reduce((n, e) => n + (e.size ?? 0), 0))}, to ${base}/${mediaUrl(site) !== base ? ` (its media to ${mediaUrl(site)}/)` : ''}`)
 
 	// 1. Every file matches the manifest, or nothing is sent.
 	const local = new Map()
@@ -174,21 +180,21 @@ export async function upload(dir, { site = readSite(), dryRun = false, jobs = 8,
 	const todo = []
 	const conflicts = []
 	await pool(entries, 32, async (e) => {
-		const did = plan(local.get(e.path), await head(`${base}/${e.path}`))
-		if (did === 'upload') todo.push(e.path)
+		const did = plan(local.get(e.path), await head(urlOf(e)))
+		if (did === 'upload') todo.push(e)
 		else if (did !== 'skip') conflicts.push(`${e.path}: ${did}`)
 	})
 	if (conflicts.length) throw new Error(`A published version never changes; make a new version (site.json's data.dataset) instead:\n  ${conflicts.sort().slice(0, 20).join('\n  ')}`)
-	const bytes = todo.reduce((n, p) => n + local.get(p).size, 0)
+	const bytes = todo.reduce((n, e) => n + local.get(e.path).size, 0)
 	log(`${entries.length - todo.length} already there; ${todo.length} to upload (${mib(bytes)})`)
-	if (dryRun || !todo.length) return { uploaded: dryRun ? [] : todo, skipped: entries.length - todo.length, bytes: dryRun ? 0 : bytes }
+	if (dryRun || !todo.length) return { uploaded: dryRun ? [] : todo.map((e) => e.path), skipped: entries.length - todo.length, bytes: dryRun ? 0 : bytes }
 
 	// 4. Upload: the manifest and index last.
-	const last = todo.filter((p) => ENTRY_FILES.includes(p)).sort((a, b) => (a === 'manifest.json') - (b === 'manifest.json'))
-	const first = todo.filter((p) => !ENTRY_FILES.includes(p))
+	const last = todo.filter((e) => !e.media && ENTRY_FILES.includes(e.path)).sort((a, b) => (a.path === 'manifest.json') - (b.path === 'manifest.json'))
+	const first = todo.filter((e) => !last.includes(e))
 	let done = 0
-	const each = async (p) => {
-		await put(site, dir, p)
+	const each = async (e) => {
+		await put(site, dir, e)
 		if (++done % 250 === 0 || done === todo.length) log(`  ${done} / ${todo.length}`)
 	}
 	await pool(first, jobs, each)
@@ -196,12 +202,12 @@ export async function upload(dir, { site = readSite(), dryRun = false, jobs = 8,
 
 	// 5. Every file sent is on the data host, whole.
 	const wrong = []
-	await pool(todo, 32, async (p) => {
-		if (plan(local.get(p), await head(`${base}/${p}`)) !== 'skip') wrong.push(p)
+	await pool(todo, 32, async (e) => {
+		if (plan(local.get(e.path), await head(urlOf(e))) !== 'skip') wrong.push(e.path)
 	})
 	if (wrong.length) throw new Error(`Uploaded, but the data host doesn’t serve these whole yet:\n  ${wrong.slice(0, 20).join('\n  ')}`)
 	log(`Uploaded ${todo.length} files (${mib(bytes)}); every one checked on the data host`)
-	return { uploaded: todo, skipped: entries.length - todo.length, bytes }
+	return { uploaded: todo.map((e) => e.path), skipped: entries.length - todo.length, bytes }
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {

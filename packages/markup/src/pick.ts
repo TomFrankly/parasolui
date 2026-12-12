@@ -10,7 +10,8 @@
 import { shortPath, sourceOf } from './source';
 import { markupConfig } from './state.svelte';
 
-export const SRC_ATTR = 'data-parasol-src';
+/** The source tags' attribute. Only the dev server writes them, so a build (`import.meta.env.DEV` false) reads none. */
+export const SRC_ATTR: string | null = import.meta.env.DEV ? 'data-parasol-src' : null;
 
 export type Box = { x: number; y: number; width: number; height: number };
 export type Pick = {
@@ -26,10 +27,10 @@ export type Pick = {
 };
 
 /** The nearest tagged element at or above `el`. */
-export const taggedOf = (el: Element | null): Element | null => el?.closest(`[${SRC_ATTR}]`) ?? null;
+export const taggedOf = (el: Element | null): Element | null => (SRC_ATTR && el?.closest(`[${SRC_ATTR}]`)) || null;
 
 /** `el`'s source tag, `file:line`, or null. */
-export const srcOf = (el: Element | null): string | null => taggedOf(el)?.getAttribute(SRC_ATTR) ?? null;
+export const srcOf = (el: Element | null): string | null => taggedOf(el)?.getAttribute(SRC_ATTR!) ?? null;
 
 /** A component's name from its file: `apps/web/src/Thing.svelte:12` → `Thing`. */
 export const componentName = (src: string) => (src.replace(/:\d+(:\d+)?$/, '').split('/').pop() ?? src).replace(/\.svelte$/, '');
@@ -54,7 +55,7 @@ export function chainOf(el: Element): string[] {
 		return dedupeFiles(out);
 	}
 	const out: string[] = [];
-	for (let at = taggedOf(el); at; at = taggedOf(at.parentElement)) out.push(at.getAttribute(SRC_ATTR)!);
+	for (let at = taggedOf(el); at; at = taggedOf(at.parentElement)) out.push(at.getAttribute(SRC_ATTR!)!);
 	return dedupeFiles(out.reverse());
 }
 

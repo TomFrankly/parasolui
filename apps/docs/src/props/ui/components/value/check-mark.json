@@ -1,0 +1,43 @@
+{
+	"file": "packages/ui/src/components/value/check-mark.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/value",
+			"name": "CheckMark"
+		}
+	],
+	"props": [
+		{
+			"name": "ontoggle",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "Called to flip the value; the mark is a button only when given."
+		},
+		{
+			"name": "checked",
+			"kind": "prop",
+			"type": "boolean",
+			"required": true,
+			"description": "Ticked when true."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The accessible name: what is ticked, usually the property's name."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "ClassValue",
+			"required": false,
+			"description": "Classes added to the mark."
+		}
+	],
+	"extends": [
+		"HTMLAttributes<HTMLElement>"
+	],
+	"rest": true
+}

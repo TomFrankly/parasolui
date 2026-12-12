@@ -1,0 +1,88 @@
+{
+	"file": "packages/editor/src/source/MarkdownSource.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/editor/source",
+			"name": "MarkdownSource"
+		}
+	],
+	"props": [
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The Markdown text. A new value from outside (another version came in) replaces the text."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The editor's accessible name."
+		},
+		{
+			"name": "onchange",
+			"kind": "event",
+			"type": "(text: string) => void",
+			"required": false,
+			"description": "Gets the whole text after each change."
+		},
+		{
+			"name": "onready",
+			"kind": "event",
+			"type": "(handle: MarkdownSourceHandle) => void",
+			"required": false,
+			"description": "Gets the editor's handle once it has loaded: `find()`, `focus()`, `lineAtY(y)`, `lineBox(line)` and `select(line)`."
+		},
+		{
+			"name": "wrap",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Wraps long lines. Default: true."
+		},
+		{
+			"name": "spellcheck",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Turns on the browser's spell check. Default: true."
+		},
+		{
+			"name": "readOnly",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "The text can be read, selected and copied, not changed."
+		},
+		{
+			"name": "placeholder",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Shown while the text is empty."
+		},
+		{
+			"name": "font",
+			"kind": "prop",
+			"type": "'mono' | 'text'",
+			"required": false,
+			"default": "'mono'",
+			"description": "Monospaced (default) or the page's own font."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": "Classes added to the root element."
+		}
+	],
+	"extends": [],
+	"rest": true
+}

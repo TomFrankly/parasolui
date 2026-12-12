@@ -770,6 +770,7 @@
 		/* The sheet sets --formula-input-min; embedded (the launcher) keeps 9em. */
 		min-height: var(--formula-input-min, 9em);
 		overflow: auto;
+		overscroll-behavior: none;
 		flex-shrink: 0;
 		/* A text field (design rule 8): no fill, the neutral --input line, a darker one on hover,
 		   and on focus a neutral border with the soft --input-ring halo, never the accent. */

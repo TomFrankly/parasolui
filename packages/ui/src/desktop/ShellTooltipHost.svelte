@@ -25,7 +25,10 @@
 	import { hideShellTooltip, noteShellTipShown, shellTipsWarm, shellTooltipState, type ShellTip } from './shellTooltip.svelte'
 	import { tooltipAllowed } from '../components/tooltip/tooltip-rules.svelte'
 
-	let { root }: { root: HTMLElement | null } = $props()
+	let { root }: {
+		/** The shell's element: only tips whose trigger is inside it show. */
+		root: HTMLElement | null
+	} = $props()
 
 	const CONTENT_ID = 'parasol-shell-tooltip'
 	/** Longer than the tooltip's close animation. */

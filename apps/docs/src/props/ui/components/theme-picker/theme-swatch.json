@@ -1,0 +1,19 @@
+{
+	"file": "packages/ui/src/components/theme-picker/theme-swatch.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/theme-picker",
+			"name": "ThemeSwatch"
+		}
+	],
+	"props": [
+		{
+			"name": "id",
+			"kind": "prop",
+			"type": "ThemeChoice",
+			"required": true,
+			"description": "The theme to paint: a theme's id, or 'system' (Light and Dark side by side)."
+		}
+	],
+	"extends": []
+}

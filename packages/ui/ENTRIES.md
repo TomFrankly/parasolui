@@ -276,7 +276,30 @@ Anything else in the package is private and can move.
 - `Title`
 - `Trigger`
 - `confirmTextMatches`
+- `containedDismisses`
 - `surfaceDismisses`
+
+## `@parasolui/ui/drawer`
+
+- `Body`
+- `Close`
+- `Content`
+- `Description`
+- `Drawer`
+- `DrawerBody`
+- `DrawerClose`
+- `DrawerContent`
+- `DrawerDescription`
+- `DrawerFooter`
+- `DrawerHeader`
+- `type DrawerSnap`
+- `DrawerTitle`
+- `DrawerTrigger`
+- `Footer`
+- `Header`
+- `Root`
+- `Title`
+- `Trigger`
 
 ## `@parasolui/ui/dropdown-menu`
 
@@ -506,6 +529,7 @@ Anything else in the package is private and can move.
 - `clipLength`
 - `copyPicture`
 - `copyPictureAddress`
+- `coverSizes`
 - `decodedPictures`
 - `downloadPicture`
 - `fileName`
@@ -527,6 +551,7 @@ Anything else in the package is private and can move.
 - `savingData`
 - `searchPictures`
 - `srcOf`
+- `srcsetOf`
 - `stillOf`
 - `toPicture`
 - `typeLabel`
@@ -1213,6 +1238,7 @@ Anything else in the package is private and can move.
 - `type SettingsActionsOptions`
 - `SettingsDialog`
 - `type SettingsPage`
+- `type ShellStack`
 - `type ShellTip`
 - `ShellTooltipHost`
 - `ShortcutSettings`
@@ -1236,6 +1262,8 @@ Anything else in the package is private and can move.
 - `type StatusTone`
 - `SyncStatus`
 - `TIER`
+- `TabBar`
+- `type TabBarItem`
 - `type TableColumn`
 - `type TableSort`
 - `type Tier`
@@ -1244,6 +1272,7 @@ Anything else in the package is private and can move.
 - `type TreeDropZone`
 - `barStep`
 - `clampSize`
+- `confirmShellTip`
 - `createJobs`
 - `dockRowWidth`
 - `dragSize`
@@ -1274,6 +1303,7 @@ Anything else in the package is private and can move.
 - `settingRows`
 - `settingsActions`
 - `settingsSplitFor`
+- `shellStack`
 - `shellTipOf`
 - `shellTipped`
 - `shellTooltip`

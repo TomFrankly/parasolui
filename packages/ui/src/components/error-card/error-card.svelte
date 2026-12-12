@@ -36,6 +36,7 @@
 		onrecover,
 		class: className,
 	}: {
+		/** The headline. Default: 'Something went wrong'. */
 		title?: string
 		/** What still holds ("Your changes are kept on this device."). Defaults to the error's message. */
 		description?: string
@@ -45,11 +46,13 @@
 		retry?: () => unknown
 		/** Try again on its own, backing off by `delays`. */
 		auto?: boolean
+		/** Seconds to wait before each automatic retry. Default: [2, 4, 8, 16, 30]. */
 		delays?: number[]
 		/** The error's ID in Copy details; one is made up when not given. */
 		id?: string
 		/** The retry worked. */
 		onrecover?: () => void
+		/** Classes added to the card. */
 		class?: string
 	} = $props()
 

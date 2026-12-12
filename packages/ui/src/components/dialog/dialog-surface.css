@@ -262,7 +262,7 @@
 		flex: 1 1 auto;
 		min-height: 0;
 		overflow-y: auto;
-		overscroll-behavior: contain;
+		overscroll-behavior: none;
 		/* 8px of room inside the scroller, given back with the margin, so a control's widened hit
 		   area (the kit Switch's after:-inset-y-2) and its focus ring don't make it scroll. */
 		--parasol-modal-body-slack: 0.5rem;

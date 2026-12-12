@@ -1,0 +1,19 @@
+{
+	"file": "packages/ui/src/components/toggle-group/toggle-group-item.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/toggle-group",
+			"name": "Item"
+		},
+		{
+			"entry": "@parasolui/ui/toggle-group",
+			"name": "ToggleGroupItem"
+		}
+	],
+	"props": [],
+	"extends": [
+		"ToggleGroupPrimitive.ItemProps",
+		"VariantProps<typeof toggleVariants>"
+	],
+	"rest": true
+}

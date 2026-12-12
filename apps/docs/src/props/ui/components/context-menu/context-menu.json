@@ -1,0 +1,47 @@
+{
+	"file": "packages/ui/src/components/context-menu/context-menu.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/context-menu",
+			"name": "ContextMenu"
+		},
+		{
+			"entry": "@parasolui/ui/context-menu",
+			"name": "Root"
+		}
+	],
+	"props": [
+		{
+			"name": "open",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"bindable": true,
+			"description": "Whether the menu is open (read it; open it with a Trigger or a Grip)."
+		},
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "unknown",
+			"required": false,
+			"bindable": true,
+			"description": "What the menu was opened for: the `value` of the Trigger or Grip that opened it."
+		},
+		{
+			"name": "onOpenChange",
+			"kind": "prop",
+			"type": "(open: boolean, value: unknown) => void",
+			"required": false,
+			"description": "Called when the menu opens or closes, with its new state and what it was opened for."
+		},
+		{
+			"name": "children",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "The menu's Triggers, Grips and Content."
+		}
+	],
+	"extends": []
+}

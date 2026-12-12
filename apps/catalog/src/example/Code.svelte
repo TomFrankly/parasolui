@@ -15,7 +15,9 @@
 </div>
 
 <style>
+	/* As wide as the space it's in at most: a long line scrolls in the pre, it doesn't widen the box. */
 	.code {
+		max-width: 100%;
 		display: flex;
 		align-items: flex-start;
 		justify-content: space-between;

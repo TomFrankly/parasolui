@@ -112,27 +112,41 @@
 		names?: 'auto' | 'never'
 		/** The rail's name for screen readers ("Where the icon comes from"). */
 		railLabel: string
+		/** Adds Upload to the rail: a drop zone that takes a file dropped, chosen or pasted, and what to do with it. Default: null (no Upload). */
 		upload?: Upload | null
+		/** Lets Upload take a pasted image URL too: what to do with it and which URLs work. */
 		link?: Link | null
 		/** Under Upload's drop zone: the uploaded or linked image in use, with Remove. */
 		uploadFooter?: Snippet
 		/** "Add a source…" under the rail. */
 		onaddsource?: () => void
+		/** A result's unique key: matched against `chosen`. */
 		key: (item: T) => string
+		/** A result's name: read out, and its tooltip. */
 		name: (item: T) => string
+		/** The key of the result in use: marked as chosen. */
 		chosen?: string | null
+		/** Called with the picked result and the source it came from. */
 		onpick: (item: T, source: BrowseSource<T>) => void
+		/** Draws a result inside its tile. */
 		tile: Snippet<[T]>
+		/** Tiles at least this wide (px): as many columns as fit, widened to fill the row. */
 		size?: number
+		/** Or this many columns, filling the width. */
 		columns?: number
+		/** A tile's width over its height. Default: 1. */
 		aspect?: number
+		/** Space between tiles (px). Default: 2. */
 		gap?: number
+		/** Space around the grid (px). Default: 8. */
 		pad?: number
+		/** Names each tile in a tooltip (icons); turn it off when tiles show their own names (pictures). Default: true. */
 		tooltips?: boolean
 		/** The grid's name: the listbox's label. */
 		label: string
 		/** What one result is called, for the count read out. */
 		noun?: [string, string]
+		/** Focuses the search when it mounts (not on touch screens). Default: true. */
 		autofocus?: boolean
 		/** The search's placeholder. Default: the source's hint, else "Search <name>". */
 		placeholder?: (source: BrowseSource<T>) => string
@@ -150,6 +164,7 @@
 		peek?: Snippet<[T]>
 		/** Look closer done by the picker itself (a lightbox), in place of the pane. */
 		onlook?: (item: T, tile: HTMLElement | null) => void
+		/** Test id on the browser's root; its parts get it with a suffix (`-peek-select`). Default: 'source-browser'. */
 		'data-testid'?: string
 	} = $props()
 
@@ -551,6 +566,7 @@
 		width: 2.75rem;
 		padding: var(--parasol-space-2) var(--parasol-space-1);
 		overflow-y: auto;
+		overscroll-behavior-y: none;
 		box-shadow: inset -1px 0 0 var(--border-subtle);
 	}
 	.names .parasol-source-rail {

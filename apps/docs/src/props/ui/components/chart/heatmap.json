@@ -1,0 +1,71 @@
+{
+	"file": "packages/ui/src/components/chart/heatmap.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/chart",
+			"name": "Heatmap"
+		}
+	],
+	"props": [
+		{
+			"name": "rows",
+			"kind": "prop",
+			"type": "string[]",
+			"required": true,
+			"description": "The row labels, down the left (weekdays)."
+		},
+		{
+			"name": "columns",
+			"kind": "prop",
+			"type": "string[]",
+			"required": true,
+			"description": "The column labels, along the bottom (hours, weeks)."
+		},
+		{
+			"name": "values",
+			"kind": "prop",
+			"type": "number[][]",
+			"required": true,
+			"description": "The cells' values: `values[r][c]` is row r, column c."
+		},
+		{
+			"name": "format",
+			"kind": "prop",
+			"type": "ChartFormat",
+			"required": false,
+			"default": "'number'",
+			"description": "How values read: 'number', 'compact' (1.2K), 'currency', 'percent', 'duration' (seconds as 3m 12s) or your own function. Default: 'number'."
+		},
+		{
+			"name": "color",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The hue (default: the first series colour)."
+		},
+		{
+			"name": "steps",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "5",
+			"description": "How many shades."
+		},
+		{
+			"name": "cell",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "0",
+			"description": "A fixed cell size in px; 0 fits the width."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "What the chart shows, for screen readers (default: a summary of its values)."
+		}
+	],
+	"extends": []
+}

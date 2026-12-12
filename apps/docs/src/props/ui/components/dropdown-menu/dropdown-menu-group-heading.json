@@ -1,0 +1,30 @@
+{
+	"file": "packages/ui/src/components/dropdown-menu/dropdown-menu-group-heading.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/context-menu",
+			"name": "GroupHeading"
+		},
+		{
+			"entry": "@parasolui/ui/dropdown-menu",
+			"name": "DropdownMenuGroupHeading"
+		},
+		{
+			"entry": "@parasolui/ui/dropdown-menu",
+			"name": "GroupHeading"
+		}
+	],
+	"props": [
+		{
+			"name": "inset",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"description": "Indents the heading to line up with rows that have an icon."
+		}
+	],
+	"extends": [
+		"ComponentProps<typeof DropdownMenuPrimitive.GroupHeading>"
+	],
+	"rest": true
+}

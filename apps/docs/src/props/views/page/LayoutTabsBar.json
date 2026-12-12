@@ -1,0 +1,98 @@
+{
+	"file": "packages/views/src/page/LayoutTabsBar.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/views",
+			"name": "LayoutTabsBar"
+		}
+	],
+	"props": [
+		{
+			"name": "layout",
+			"kind": "prop",
+			"type": "PageLayout",
+			"required": true,
+			"description": "The draft."
+		},
+		{
+			"name": "onchange",
+			"kind": "event",
+			"type": "(layout: PageLayout) => void",
+			"required": true,
+			"description": "Gets the new draft after each change."
+		},
+		{
+			"name": "fields",
+			"kind": "prop",
+			"type": "Field[]",
+			"required": true,
+			"description": "The database's properties."
+		},
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The tab showing."
+		},
+		{
+			"name": "onselect",
+			"kind": "event",
+			"type": "(id: string) => void",
+			"required": true,
+			"description": "Gets the id of the tab clicked, to show it."
+		},
+		{
+			"name": "related",
+			"kind": "prop",
+			"type": "(field: Field) => Field[]",
+			"required": false,
+			"description": "A relation's database's properties (a new tab's first view)."
+		},
+		{
+			"name": "iconOf",
+			"kind": "prop",
+			"type": "(field: Field) => string | undefined",
+			"required": false,
+			"description": "A relation tab's icon when it has none of its own (its database's)."
+		},
+		{
+			"name": "canOpen",
+			"kind": "prop",
+			"type": "(field: Field) => boolean",
+			"required": false,
+			"description": "Whether this person can open what a relation points at (one they can't isn't offered)."
+		},
+		{
+			"name": "count",
+			"kind": "prop",
+			"type": "(tab: ShownTab) => number | null | undefined",
+			"required": false,
+			"description": "A number after a tab's name (its related rows)."
+		},
+		{
+			"name": "viewOf",
+			"kind": "prop",
+			"type": "(tab: string) => ViewModel | null | undefined",
+			"required": false,
+			"description": "The shown relation tab's view model, for its settings in the popover."
+		},
+		{
+			"name": "end",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Drawn after the tabs (a relation tab's view toolbar)."
+		},
+		{
+			"name": "menu",
+			"kind": "prop",
+			"type": "string | null",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": "The tab whose settings popover is open. Bind it: the host keeps it, so the popover stays\nopen when picking a tab redraws the page's body (and this bar) for a relation tab."
+		}
+	],
+	"extends": []
+}

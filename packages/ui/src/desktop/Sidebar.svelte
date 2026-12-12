@@ -15,6 +15,10 @@
   from anywhere in the window (`['Mod+\\']`, Notion's); none by default, so it never takes a key
   the app already uses.
 
+  In a DesktopShell's narrow stack (its `stack`) it is the home screen: full width, always open,
+  with no collapse button and no edge; the shell's `onsearch` adds a search field under the header
+  (Notion's, Apple Mail's), and the page a row opens covers it.
+
   Open, its end edge resizes it (`resizable`, on by default): drag it, or focus it and use ← →
   (Shift: 48px), Home / End; a double-click resets to 13rem. `id` remembers the width across
   visits (not in an `embedded` DesktopShell). Inside a DockPane or SplitPane the pane sets the width, so the sidebar has no edge of its own.
@@ -41,7 +45,7 @@
 	import { escClosedLayer, watchEscLayers } from '../esc-layer'
 	import { edgeFadeOptions, listFade, type EdgeFade } from '../list-fade'
 	import { searchScrollsToTop } from '../search-scroll'
-	import { tick } from 'svelte'
+	import { tick, untrack } from 'svelte'
 	import { setSidebarMode, type SidebarButton, type SidebarCollapse, type SidebarMode } from './sidebar'
 	import { sidebarLink } from './sidebar-link.svelte'
 	import { EASE_IN, EASE_OUT, motionEnabled, placesOf, playFlip, resolveEasing, tokenMs, type Place } from '../motion/flip'
@@ -52,6 +56,7 @@
 	import { isMacOs } from '../shortcut-keys'
 	import { shellRemembers } from './shell-remember'
 	import { fixedFrameOf, toFixedFrame } from '../fixedFrame'
+	import ShortcutKeys from '../ShortcutKeys.svelte'
 
 	let {
 		mode = $bindable('open'),
@@ -74,6 +79,7 @@
 		flyout = true,
 		edgeFade = true,
 	}: {
+		/** `open` (icons and labels), `rail` (icons only) or `hidden`. Bindable. Default: 'open'. */
 		mode?: SidebarMode
 		/** The app's name at the top. */
 		title?: string
@@ -85,7 +91,9 @@
 		buttons?: SidebarButton[]
 		/** Under the header, outside the scrolling list: a search field. Hidden in a rail. */
 		toolbar?: Snippet
+		/** The bottom of the sidebar, under the scrolling list (a settings button, the user). */
 		footer?: Snippet
+		/** The nav: SidebarSections of SidebarItems, in the scrolling list. */
 		children?: Snippet
 		/** Show the button that collapses and expands it. */
 		collapsible?: boolean
@@ -100,7 +108,9 @@
 		resizable?: boolean
 		/** Its width while open, in px. */
 		width?: number
+		/** The narrowest a drag makes it (px). Default: 160. */
 		minWidth?: number
+		/** The widest a drag makes it (px). Default: 420. */
 		maxWidth?: number
 		/** Remembers the width across visits (localStorage), unless its DesktopShell is `embedded`. */
 		id?: string
@@ -166,8 +176,19 @@
 		width = next
 	}
 
-	setSidebarMode(() => mode)
-	const rail = $derived(mode === 'rail')
+	// Home in the shell's narrow stack: open whatever `mode` says, the whole width.
+	const link0 = sidebarLink()
+	const home = $derived(!!link0?.stack)
+	$effect(() => {
+		if (!link0) return
+		untrack(() => link0.sidebars++)
+		return () => untrack(() => link0.sidebars--)
+	})
+	$effect.pre(() => {
+		if (link0) link0.home = title ?? ''
+	})
+	setSidebarMode(() => (home ? 'open' : mode))
+	const rail = $derived(mode === 'rail' && !home)
 	const toHide = $derived(collapse === 'hidden')
 	// Rail: Collapse and Expand. Hidden: Hide and Show, as macOS says it.
 	const toggleLabel = $derived(mode === 'open' ? (toHide ? 'Hide sidebar' : 'Collapse sidebar') : mode === 'hidden' ? 'Show sidebar' : 'Expand sidebar')
@@ -240,8 +261,9 @@
 	// Open <-> rail: the nav is laid out at its final width at once (no width transition). Opening
 	// uncovers it with a clip-path; closing clips away a copy of the open nav. The main area is laid
 	// out at its new size at once and its near edge follows the nav's edge (followSidebar), so its
-	// far edge and an end pane against it (a side peek) stay still. Anything else beside the nav
-	// slides to its new place with a transform, an end pane inside it held still (nitpick fm4qpek36n).
+	// far edge and an end pane against it (a side peek) stay still; its content slides with that
+	// edge. Anything else beside the nav slides to its new place with a transform, an end pane
+	// inside it held still (nitpick fm4qpek36n).
 	let nav = $state<HTMLElement | null>(null)
 	let seen: { width: number; left: number; top: number; height: number; scroll: number; places: Map<HTMLElement, Place>; holds: Map<HTMLElement, Place>; mains: Map<HTMLElement, Edges>; ghost: HTMLElement } | null = null
 	/** Ends a main area's motion from the last change at once (before measuring for the next). */
@@ -260,10 +282,13 @@
 		const ghost = nav.cloneNode(true) as HTMLElement
 		ghost.setAttribute('aria-hidden', 'true')
 		ghost.setAttribute('inert', '')
-		// The main area doesn't slide: it follows the Sidebar's edge (followSidebar). Anything else
-		// beside the Sidebar slides, holding an end pane inside it still.
+		// The main area's box doesn't slide: its near edge follows the Sidebar's (followSidebar).
+		// Anything else beside the Sidebar slides, holding an end pane inside it still.
 		const pushed = followers(nav)
-		const movers = pushed.filter((m) => !isMain(m) && !m.matches(END_PANE))
+		// What's in the main area slides with its edge, as everything beside the nav does, so the
+		// content travels with the edge instead of the edge wiping across content that stays put.
+		const inMain = pushed.filter(isMain).flatMap((m) => [...m.children].filter((c): c is HTMLElement => c instanceof HTMLElement && !/^(absolute|fixed)$/.test(getComputedStyle(c).position)))
+		const movers = [...pushed.filter((m) => !isMain(m)), ...inMain].filter((m) => !m.matches(END_PANE))
 		const mains = new Map(pushed.filter(isMain).map((m) => {
 			const e = m.getBoundingClientRect()
 			return [m, { left: e.left, right: e.right }] as const
@@ -303,13 +328,14 @@
 			if (body) body.scrollTop = before.scroll
 			// The copy covers the rail's whole box all the way down (it is clipped to the rail's width),
 			// so the rail stays hidden under it. Otherwise a sidebar with no fill of its own (Sidebar:
-			// Window, glass) shows the rail's icons through the copy's labels.
+			// Window, glass) shows the rail's icons through the copy's labels. Transparent, not
+			// hidden: a hidden button loses focus, and the collapse button keeps it.
 			const shown = nav
-			shown.style.visibility = 'hidden'
+			shown.style.opacity = '0'
 			const hide = ghost.animate([{ clipPath: `inset(0 0 0 0 ${round})` }, { clipPath: `inset(0 ${-delta / k}px 0 0 ${round})` }], { duration, easing: resolveEasing(nav, EASE_OUT) })
 			const done = () => {
 				ghost.remove()
-				shown.style.visibility = ''
+				shown.style.opacity = ''
 			}
 			hide.finished.then(done, done)
 			playFlip(before.places, { duration, easing: EASE_OUT, axis: 'x', hold })
@@ -322,7 +348,9 @@
 <nav
 	class="parasol-sidebar"
 	bind:this={nav}
-	data-mode={mode}
+	data-mode={home ? 'open' : mode}
+	data-home={home || undefined}
+	inert={(home && link0?.pushed) || undefined}
 	data-peek={peeking || undefined}
 	data-dragging={dragging || undefined}
 	aria-label={label}
@@ -344,7 +372,7 @@
 				</button>
 			{/each}
 		{/if}
-		{#if collapsible}
+		{#if collapsible && !home}
 			<button
 				type="button"
 				class="parasol-sidebar-toggle"
@@ -358,7 +386,16 @@
 			</button>
 		{/if}
 	</div>
-	{#if toolbar && !rail}
+	{#if home && link0?.search}
+		{@const search = link0.search}
+		<div class="parasol-sidebar-toolbar">
+			<button type="button" class="parasol-sidebar-search" data-testid="stack-search" onclick={() => search.run()}>
+				<ParasolIcon name="lucide:search" class="size-4" />
+				<span class="parasol-sidebar-search-text">{search.label}</span>
+				{#if search.keys}<span class="parasol-sidebar-search-keys"><ShortcutKeys keys={bindingKeys(search.keys, isMacOs())} /></span>{/if}
+			</button>
+		</div>
+	{:else if toolbar && !rail}
 		<div class="parasol-sidebar-toolbar">{@render toolbar()}</div>
 	{/if}
 	<!-- A clipped end fades out as a mask (list-fade.ts), so the window, a tone, a dither or glass
@@ -369,7 +406,7 @@
 	{#if footer}
 		<div class="parasol-sidebar-foot">{@render footer()}</div>
 	{/if}
-	{#if resizable && !rail && !peeking}
+	{#if resizable && !rail && !peeking && !home}
 		<!-- A focusable separator is a widget (WAI-ARIA window splitter), so it takes keys and a tab stop. -->
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 		<div
@@ -547,6 +584,49 @@
 			display: none;
 		}
 	}
+	/* Home in the narrow stack: the screen's whole width, its title a screen's title (iOS's 17px). */
+	.parasol-sidebar[data-home] {
+		display: flex;
+		width: auto;
+		box-shadow: none;
+		.parasol-sidebar-head {
+			min-height: 2.75rem;
+		}
+		.parasol-sidebar-title {
+			font-size: var(--parasol-type-heading);
+		}
+	}
+	/* Home's search field: a button that looks like the field it opens (Notion's, iOS's). */
+	.parasol-sidebar-search {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		width: 100%;
+		height: var(--parasol-control-h-lg, 2.25rem);
+		padding: 0 0.625rem;
+		border-radius: var(--parasol-radius-8);
+		background: var(--parasol-tint-hover);
+		color: var(--subtle-foreground);
+		font-size: var(--parasol-type-body);
+		text-align: start;
+		&:focus-visible {
+			outline: var(--parasol-focus-ring-width) solid var(--parasol-focus-ring-color);
+			outline-offset: var(--parasol-focus-ring-offset);
+		}
+	}
+	.parasol-sidebar-search-text {
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	/* A shortcut means nothing without a keyboard. */
+	@media (pointer: coarse) {
+		.parasol-sidebar-search-keys {
+			display: none;
+		}
+	}
 	.parasol-sidebar-toolbar {
 		flex: none;
 		/* The body below adds --parasol-list-edge-block, so a search field is inset / 2 from the first row, as ListSearch's. */
@@ -559,6 +639,7 @@
 		flex: 1;
 		min-height: 0;
 		overflow-y: auto;
+		overscroll-behavior-y: none;
 		overflow-x: hidden;
 		/* The same inset at both edges (design rule 35), and a list's step above the first row. No reserved gutter: with no scrollbar the right
 		   inset is the left one, and a scrollbar, when the list overflows, sits outside the pad. */

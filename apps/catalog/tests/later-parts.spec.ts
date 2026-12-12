@@ -178,6 +178,9 @@ test.describe('later parts', () => {
 		await expect(wait).toBeVisible()
 		// Beside the view, the page leaves the focus on the row.
 		await expect(page.getByRole('grid')).toBeFocused()
+		// The list has taken the table's place and the peek has opened, so the toolbar is where it stays.
+		await expect(page.getByTestId('list')).toBeFocused()
+		await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)))
 		// A click on blank space (the toolbar's, between its controls) lets the focus go: the placeholder doesn't pull it back.
 		const blank = await page.evaluate(() => {
 			const bar = document.querySelector('.dv-toolbar, [role="toolbar"]')!.getBoundingClientRect()

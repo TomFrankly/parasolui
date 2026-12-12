@@ -20,6 +20,9 @@ const KEEP = '[data-parasol-toast], [data-parasol-tooltip], [data-format-bar]'
  * inert when the second closes, and the app behind stays inert until the last one lets go.
  * Non-modal popovers, menus and tooltips never use this.
  *
+ * A card dialog drawn inside a container (its box `data-contained`) makes only the rest of that
+ * container inert, not the page around it.
+ *
  * What stays is the card dialog's box (`dialog-card-box`, which holds its own overlay), or for
  * a centred dialog its content and the overlay beside it.
  */
@@ -59,7 +62,10 @@ export function modalRoom(): Attachment<HTMLElement> {
 					if (sibling.getAttribute('data-slot') === 'dialog-overlay') except.push(sibling as HTMLElement)
 				}
 			}
-			undo = inertSiblings(anchor, { except })
+			// A dialog drawn inside a container (Dialog.Content `container`) is modal for that
+			// container only: the page around it stays as it was.
+			const within = box?.hasAttribute('data-contained') ? box.parentElement : null
+			undo = inertSiblings(anchor, { except, within })
 		})
 		releases.set(node, release)
 		const observer = new MutationObserver(() => {

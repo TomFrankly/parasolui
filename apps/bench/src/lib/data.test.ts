@@ -121,6 +121,25 @@ describe('the store, on bench v2', () => {
 		expect(asked.filter((f) => f.includes('/text/'))).toEqual(['artworks/text/000.json', 'books/text/000.json'])
 	})
 
+	it('gives a preview a book’s summary, never its full text: only opening the page fetches the .txt', async () => {
+		const files = v2()
+		files.set('books/1342.txt', 'It is a truth universally acknowledged.')
+		const asked = serve(files)
+		const store = new Store()
+		await store.load()
+		const books = store.sources.books
+		Object.assign(books.values('1342'), { text: { src: `${DATA}/books/1342.txt` } })
+		const txt = () => asked.filter((f) => f.endsWith('.txt'))
+		expect(words(books.previewBody('1342'))).toContain('Loading this page’s text…')
+		await until(() => expect(words(books.previewBody('1342'))).toContain('A novel of manners.'))
+		expect(words(books.previewBody('1342'))).not.toContain('Loading the full text…')
+		await new Promise((r) => setTimeout(r, 10))
+		expect(txt()).toEqual([])
+		books.body('1342')
+		await until(() => expect(words(books.body('1342'))).toContain('It is a truth universally acknowledged.'))
+		expect(txt()).toEqual(['books/1342.txt'])
+	})
+
 	it('fetches a page’s text again when the page opens after it failed', async () => {
 		const files = v2()
 		const failing = new Set(['artworks/text/000.json'])

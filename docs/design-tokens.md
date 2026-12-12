@@ -39,9 +39,9 @@ The foreground keeps 4.5:1 on the fill **and** its hover and pressed states, in 
 | `--primary-solid` (`-hover`, `-pressed`) | `bg-primary-solid text-primary-solid-foreground` | Primary and Capture buttons, checked checkboxes and toggles, selected options, selected date | `#2a6bd1` / `#2560c0` / `#2056ad` (same in dark) | white, 5.1:1 or more |
 | `--destructive` (`-hover`, `-pressed`) | `bg-destructive text-destructive-foreground` | Solid delete buttons | `#d32f2f` / `#c62828` / `#b52424` | white, 5.0:1 or more |
 
-The fill is called `primary-solid`, not shadcn's `primary`. It was named that while the legacy
+The fill is called `primary-solid`, not shadcn's `primary`. It was named that while the old
 `.bg-primary` surface class in the extension's global stylesheet collided with Tailwind's `bg-primary`.
-Those legacy surface and text classes are now `parasol-bg-*` and `parasol-text-*`, so the shadcn
+Those old surface and text classes are now `parasol-bg-*` and `parasol-text-*`, so the shadcn
 names (`bg-primary`, `bg-secondary`, `bg-accent`, `text-primary`) are free for the UI kit.
 
 ## Indicators
@@ -62,7 +62,7 @@ selected tab with `Highlight`, because forced colors drop box shadows and fills.
 
 ## Tag and status colors
 
-Each Notion-style hue has a text color (`-1`) and a tint (`-2`) in both token layers
+Each tag hue has a text color (`-1`) and a tint (`-2`) in both token layers
 (`--color-parasol-red-1`, `--color-mode-red-1`, …). The text keeps 4.5:1 on every surface and on
 its own tint, so a tag stays readable. Red, orange and green are aliases of the status roles.
 
@@ -81,7 +81,7 @@ indigo, violet, purple, pink, rose, brown, slate, gray (`HUES` and `type Hue` in
 
 The source is `packages/tokens/tokens/hues.json`: an OKLCH angle and chroma per hue, and one
 lightness rule per color scheme, so a new theme gets them from its `scheme`. The generator writes
-`packages/tokens/generated/hues.css` (import `@parasolui/tokens/hues.css`; the desktop-tool starter does) and
+`packages/tokens/generated/hues.css` (import `@parasolui/tokens/hues.css`; `parasol.css` carries them, so `apps/starter` has them) and
 `packages/tokens/generated/hues.ts` (`HUES`, `Hue`, `hueVars(hue)`). `packages/tokens/build/hues.test.ts` checks the contrast in
 every theme.
 
@@ -111,7 +111,7 @@ token, so it keeps that token's floor in every theme (the theme generator writes
 | `--parasol-formula-match` | the fill behind the matching bracket | `--color-parasol-blue-2` |
 | `--parasol-formula-chip`, `-chip-text` | a property chip (the sheet overrides the fill with `--formula-token-bg: var(--parasol-tint-active)`) | `--color-parasol-bg-2`, `--foreground-strong` |
 | `--parasol-formula-chip-selected` | a chip inside the text selection | the system `Highlight` at 55% |
-| `--parasol-formula-chip-missing`, `-text` | a chip whose property is gone | Notion's orange highlight, `--warning-text` |
+| `--parasol-formula-chip-missing`, `-text` | a chip whose property is gone | the orange highlight, `--warning-text` |
 | `--parasol-formula-chip-unreachable`, `-text` | a chip whose page can't be reached | `--color-parasol-red-2`, `--destructive-text` |
 | `--parasol-formula-type-warning`, `-text` | the result-type pill when the type doesn't fit | `--color-parasol-orange-2`, `--warning-text` |
 | `--parasol-ai-beam` | the beam around an AI block card while it writes | `--color-parasol-accent-primary` |
@@ -123,9 +123,9 @@ token, so it keeps that token's floor in every theme (the theme generator writes
 end as `var(--parasol-mask-opaque)` (a primitive, the same in every theme) and a partial fade as
 `color-mix(in srgb, var(--parasol-mask-opaque) 8%, transparent)`, never `#000` or `black`.
 
-**Notion's text colors** in a formula's value (`style("Hi", "orange")`) paint like the block
-editor's: the tag text (`--color-parasol-<hue>-1`, `--parasol-text-status-gray`) and the Notion
-highlight (`--color-notion-highlight-<hue>`) for a `_background`.
+**Text colors** in a formula's value (`style("Hi", "orange")`) paint like the block
+editor's: the tag text (`--color-parasol-<hue>-1`, `--parasol-text-status-gray`) and the
+highlight (`--color-highlight-<hue>`) for a `_background`.
 
 ## Code blocks in dark themes
 
@@ -228,8 +228,8 @@ What it covers today:
 
 - **The ladder on rows.** Strong, body and muted text on the hover and selected washes over the
   page and the sidebar; subtle and the colored texts (primary, destructive, warning, success) on
-  hovered rows and a selected row on the page. Body text also sits on the legacy select's
-  Notion-coloured option fills.
+  hovered rows and a selected row on the page. Body text also sits on the option chips'
+  fills.
 - **Buttons.** `--color-parasol-btn-secondary-foreground` (`text-parasol-btn-secondary-foreground`, and
   the kit's `--secondary-foreground`) on the secondary fill, its 5% hover and the key chip on it
   (a toast's Undo ⌘Z); `--color-parasol-btn-secondary-hover-foreground` on the hover and pressed
@@ -244,7 +244,7 @@ What it covers today:
 - **Tooltips.** `--color-parasol-tooltip-bg` (`--parasol-tooltip-bg` in kit.css) is the body text, moved
   away from the page color only where the page color, or a key chip on the tooltip, would miss
   its floor on it (Everforest Light #546169 → #2c3840).
-- **Control fills, tags, Notion options and code** (J9, J10 and the tag pairs).
+- **Control fills, tags, option chips and code** (J9, J10 and the tag pairs).
 
 How a pair is met, in order:
 

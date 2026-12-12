@@ -1,0 +1,124 @@
+{
+	"file": "packages/ui/src/components/dialog/dialog-card-content.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/dialog",
+			"name": "CardContent"
+		},
+		{
+			"entry": "@parasolui/ui/dialog",
+			"name": "DialogCardContent"
+		}
+	],
+	"props": [
+		{
+			"name": "boxClass",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Classes for the card box (the UI Lab passes its dark column's classes)."
+		},
+		{
+			"name": "overlayClass",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Classes added to the overlay behind the dialog."
+		},
+		{
+			"name": "portalProps",
+			"kind": "prop",
+			"type": "WithoutChildrenOrChild<ComponentProps<typeof DialogPortal>>",
+			"required": false,
+			"description": "Props passed to the portal the dialog renders into."
+		},
+		{
+			"name": "children",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": true,
+			"description": "The dialog's header, body and footer."
+		},
+		{
+			"name": "showCloseButton",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Shows a close button in the corner. Default: true."
+		},
+		{
+			"name": "look",
+			"kind": "prop",
+			"type": "DialogLook",
+			"required": false,
+			"default": "'kit'",
+			"description": "The dialog's look: `kit`, `parasol` (the extension's) or `surface` (the kit Dialog). Default: 'kit'."
+		},
+		{
+			"name": "variant",
+			"kind": "prop",
+			"type": "ParasolDialogVariant",
+			"required": false,
+			"default": "'modal'",
+			"description": "look=\"parasol\": `modal` (a title bar with a close button over a padded body) or `confirm` (title, message and a row of buttons). Default: 'modal'."
+		},
+		{
+			"name": "returnFocus",
+			"kind": "prop",
+			"type": "() => Element | null | undefined",
+			"required": false,
+			"description": "Where focus goes when the dialog closes (default: its aria-controls trigger)."
+		},
+		{
+			"name": "growCard",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Grow the popup card to fit a tall dialog (default true)."
+		},
+		{
+			"name": "motionMs",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"description": "Open/close animation length; 0 turns it off (an app's Disable animations setting)."
+		},
+		{
+			"name": "size",
+			"kind": "prop",
+			"type": "DialogSize",
+			"required": false,
+			"default": "'md'",
+			"description": "look=\"surface\": the dialog's width (default md). Ignored with `side`."
+		},
+		{
+			"name": "side",
+			"kind": "prop",
+			"type": "SheetSide",
+			"required": false,
+			"description": "look=\"surface\": a Sheet from this edge of the card instead of a centred dialog."
+		},
+		{
+			"name": "solid",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "look=\"surface\": a solid card even while the look's panels are see-through (Tint, Glass,\nFrost, look.css), like a window rather than a popover. For a dialog that holds a data\nview or anything else with solid sticky parts, which would sit on the glass as a slab."
+		},
+		{
+			"name": "container",
+			"kind": "prop",
+			"type": "HTMLElement | null",
+			"required": false,
+			"default": "null",
+			"description": "Draws the dialog inside this element (sized and centered to it, its scrim covering only\nit) instead of over the whole window. The element must be positioned. Null, the default:\nover the window."
+		}
+	],
+	"extends": [
+		"DialogPrimitive.ContentProps"
+	],
+	"rest": true
+}

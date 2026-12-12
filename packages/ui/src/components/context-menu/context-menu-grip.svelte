@@ -21,6 +21,7 @@
 		onkeydown,
 		...restProps
 	}: Omit<HTMLButtonAttributes, "children" | "value"> & {
+		/** The button element. Bindable. */
 		ref?: HTMLButtonElement | null;
 		/** Its accessible name and tooltip: "Block menu", "Row actions". */
 		label: string;

@@ -1,0 +1,94 @@
+{
+	"file": "packages/ui/src/components/tab-strip/pane-tabs.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/tab-strip",
+			"name": "PaneTabs"
+		}
+	],
+	"props": [
+		{
+			"name": "items",
+			"kind": "prop",
+			"type": "PaneTab<Id>[]",
+			"required": true,
+			"description": "The tabs, in order."
+		},
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "Id",
+			"required": true,
+			"bindable": true,
+			"description": "The open tab's id. Bindable."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The row's accessible name (\"Inspector\", \"Settings sections\")."
+		},
+		{
+			"name": "look",
+			"kind": "prop",
+			"type": "'fill' | 'underline'",
+			"required": false,
+			"default": "'fill'",
+			"description": "'fill' is the switchers' sliding fill; 'underline' is a dock's tabs, the open one with a 2px line on the bar's bottom edge. Default: 'fill'."
+		},
+		{
+			"name": "icons",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Shows each tab's icon before its name."
+		},
+		{
+			"name": "overflow",
+			"kind": "prop",
+			"type": "'menu' | 'scroll'",
+			"required": false,
+			"default": "'menu'",
+			"description": "When the tabs don't fit: 'menu' folds the rest into \"N more\" at the end; 'scroll' scrolls the row sideways. Default: 'menu'."
+		},
+		{
+			"name": "onchange",
+			"kind": "event",
+			"type": "(id: Id) => void",
+			"required": false,
+			"description": "Called after `value` changes, with the new value."
+		},
+		{
+			"name": "onclose",
+			"kind": "event",
+			"type": "(id: Id) => void",
+			"required": false,
+			"description": "Close a `closable` tab. Open another first if it was the open one (afterClose helps)."
+		},
+		{
+			"name": "id",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Ties the tabs to their TabPanels: pass the same `id` to each TabPanel."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": "Classes added to the row."
+		},
+		{
+			"name": "testid",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Test id on the row."
+		}
+	],
+	"extends": []
+}

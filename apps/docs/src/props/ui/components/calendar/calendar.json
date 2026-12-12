@@ -1,0 +1,68 @@
+{
+	"file": "packages/ui/src/components/calendar/calendar.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/calendar",
+			"name": "Calendar"
+		}
+	],
+	"props": [
+		{
+			"name": "monthFormat",
+			"kind": "prop",
+			"type": "CalendarPrimitive.MonthSelectProps[\"monthFormat\"]",
+			"required": false,
+			"default": "\"long\"",
+			"description": "The format of the month names in the calendar."
+		},
+		{
+			"name": "yearFormat",
+			"kind": "prop",
+			"type": "CalendarPrimitive.YearSelectProps[\"yearFormat\"]",
+			"required": false,
+			"default": "\"numeric\"",
+			"description": "The format of the year names in the calendar."
+		},
+		{
+			"name": "buttonVariant",
+			"kind": "prop",
+			"type": "ButtonVariant",
+			"required": false,
+			"default": "\"ghost\"",
+			"description": "The style of the previous and next month buttons, as Button's `variant`. Default: 'ghost'."
+		},
+		{
+			"name": "captionLayout",
+			"kind": "prop",
+			"type": "\"dropdown\" | \"dropdown-months\" | \"dropdown-years\" | \"label\"",
+			"required": false,
+			"default": "\"label\"",
+			"description": "The month and year over each month as text (`label`), or as dropdowns: both, months only or years only. Default: 'label'."
+		},
+		{
+			"name": "months",
+			"kind": "prop",
+			"type": "CalendarPrimitive.MonthSelectProps[\"months\"]",
+			"required": false,
+			"description": "The months the month dropdown lists."
+		},
+		{
+			"name": "years",
+			"kind": "prop",
+			"type": "CalendarPrimitive.YearSelectProps[\"years\"]",
+			"required": false,
+			"description": "The years the year dropdown lists."
+		},
+		{
+			"name": "day",
+			"kind": "snippet",
+			"type": "Snippet<[{ day: DateValue; outsideMonth: boolean }]>",
+			"required": false,
+			"description": "Renders each day's cell contents in place of the default day button; gets the `day` and whether it's `outsideMonth`."
+		}
+	],
+	"extends": [
+		"CalendarPrimitive.RootProps"
+	],
+	"rest": true
+}

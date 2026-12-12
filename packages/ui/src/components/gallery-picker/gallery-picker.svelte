@@ -79,7 +79,9 @@
 	}: {
 		/** The cards in groups; a group with a label gets a heading. */
 		groups: { id: string; label?: string; items: T[] }[]
+		/** A card's unique key, matched against `chosen`. */
 		key: (item: T) => string
+		/** A card's name, shown under it and searched. */
 		name: (item: T) => string
 		/** The name heard and searched when the card shows a shorter one under its group's heading
 		 * ("High Contrast Light" for the card "Light"). Defaults to `name`. */
@@ -94,6 +96,7 @@
 		locked?: (item: T) => boolean
 		/** The key of the card that is in use: marked as chosen, and active when the picker opens. */
 		chosen?: string | null
+		/** Called with the card that was picked. */
 		onpick: (item: T) => void
 		/** A pick of a locked card. */
 		onlocked?: (item: T) => void
@@ -107,10 +110,13 @@
 		label: string
 		/** What a card is, one and many, for the count read out as the search narrows. */
 		noun?: [string, string]
+		/** The search field's placeholder. Default: "Search" and the plural `noun`. */
 		placeholder?: string
 		/** The search field's name for screen readers when the placeholder doesn't say what it searches ("Search Wikimedia Commons"). Defaults to the placeholder. */
 		searchLabel?: string
+		/** Cards per row. Default: 2. */
 		columns?: number
+		/** Focuses the search field when the picker appears. Default: true. */
 		autofocus?: boolean
 		/** The search text. */
 		query?: string
@@ -130,7 +136,9 @@
 		onlook?: (item: T, card: HTMLElement) => void
 		/** What shows when no card does; default "No … match". */
 		empty?: Snippet
+		/** Classes added to the root element. */
 		class?: string
+		/** A test ID on the root element. */
 		'data-testid'?: string
 	} = $props()
 
@@ -178,7 +186,8 @@
 	})
 
 	$effect(() => {
-		if (!input || !autofocus) return
+		// A finger's tap would raise the keyboard over the picker: it waits for one in the field.
+		if (!input || !autofocus || matchMedia('(pointer: coarse)').matches) return
 		const frame = requestAnimationFrame(() => input?.focus({ preventScroll: true }))
 		return () => cancelAnimationFrame(frame)
 	})
@@ -434,6 +443,10 @@
 			outline: none;
 			font-size: var(--parasol-type-body);
 			text-overflow: ellipsis;
+			/* iOS zooms into a field under 16px when it takes focus (rule 76). */
+			@media (pointer: coarse) {
+				font-size: max(1rem, var(--parasol-type-body));
+			}
 			&::placeholder {
 				color: var(--muted-foreground);
 			}
@@ -463,7 +476,7 @@
 		gap: var(--parasol-space-3);
 		min-height: 0;
 		overflow-y: auto;
-		overscroll-behavior: contain;
+		overscroll-behavior: none;
 		overflow-anchor: none;
 		padding: var(--parasol-space-1) var(--parasol-space-2) var(--parasol-space-2);
 	}

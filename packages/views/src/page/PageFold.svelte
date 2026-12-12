@@ -19,6 +19,7 @@
 		ontoggle,
 		testid,
 	}: {
+		/** The group's name. */
 		label: string
 		/** Whether the group under it shows. */
 		open: boolean
@@ -26,7 +27,9 @@
 		count?: number
 		/** The group's id (aria-controls). */
 		controls?: string
+		/** Called when the heading is clicked, to open or fold the group. */
 		ontoggle: () => void
+		/** The heading button's data-testid. */
 		testid?: string
 	} = $props()
 </script>

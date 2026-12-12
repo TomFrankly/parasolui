@@ -58,6 +58,7 @@
 		wrap?: boolean
 		/** The Tags' size: `sm` in a row, a card or a cell; `md` in a detail pane or a header. */
 		size?: 'sm' | 'md'
+		/** Classes added to the row. */
 		class?: ClassValue
 	} = $props()
 

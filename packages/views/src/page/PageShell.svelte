@@ -43,9 +43,9 @@
 
   Writing modes (@parasolui/ui/writing, after Bifocal's). `paper` sets the page's column on a sheet of
   paper over a desk (the app's colour or picture, writingSetting.paper): the sheet keeps light
-  paper's colours in a dark theme. Its menus (the format bar, / menu, emoji menu, link preview,
-  block and right-click menus, popovers opened from the sheet) keep the app's theme; `paperMenus:
-  'paper'` gives them the paper's look too, as Bifocal's. `focus` (Focus mode) hides the
+  paper's colors in a dark theme. Its menus (the format bar, / menu, emoji menu, link preview,
+  block and right-click menus, popovers opened from the sheet) take the paper as their surface, as
+  Bifocal's; `paperMenus: 'app'` keeps them in the app's theme. `focus` (Focus mode) hides the
   table of contents, and the bar slides up out of sight without moving the text (focus-bars.ts); a
   fade at the top of the text takes its place. The bar comes back while the pointer is near the top, and stays while it's
   pointed at, holds focus or has a menu open. `barHidden` hides the bar the same way outside Focus
@@ -121,7 +121,7 @@
 		empty,
 		toc = true,
 		paper = false,
-		paperMenus = 'app',
+		paperMenus = 'paper',
 		focus = false,
 		barHidden = false,
 		text,
@@ -162,13 +162,19 @@
 		iconSources?: IconSource[]
 		/** A file from the picker's Upload: the host stores it and calls `onicon`. */
 		oniconupload?: (file: File) => void
+		/** The page's title, typed in place. Bindable. */
 		title?: string
+		/** The title's text area. Bindable, to focus it or read its caret. */
 		titleEl?: HTMLTextAreaElement
+		/** The title can't be typed into. */
 		titleReadonly?: boolean
 		/** A small tag before the title, such as "H2" when the title is a shown section's heading. */
 		titleBadge?: string
+		/** Called on each edit to the title. */
 		ontitleinput?: (e: Event & { currentTarget: HTMLTextAreaElement }) => void
+		/** Called when the title loses focus. */
 		ontitleblur?: () => void
+		/** Keys pressed in the title, before its own (Enter, Down and Tab into the page): preventDefault keeps a key. */
 		ontitlekeydown?: (e: KeyboardEvent) => void
 		/** Keys on the page as a whole (Esc to close, say). */
 		onkeydown?: (e: KeyboardEvent) => void
@@ -187,7 +193,7 @@
 		toc?: boolean
 		/** Paper mode: the column on a sheet of paper over a desk (writingSetting.paper). */
 		paper?: boolean
-		/** In Paper mode, menus opened from the sheet's text: the app's theme (default) or the paper's look. */
+		/** In Paper mode, menus opened from the sheet's text: the paper's look (default) or the app's theme. */
 		paperMenus?: 'app' | 'paper'
 		/** Focus mode: the bar and the table of contents step away; the bar returns near the top. */
 		focus?: boolean
@@ -195,11 +201,13 @@
 		barHidden?: boolean
 		/** The page's text (width, size, font, spacing, weight): a page's own (pageText.text(id)). Default the app's, writingSetting.text. */
 		text?: TextOptions
+		/** The page's accessible name. Default: 'Page'. */
 		label?: string
 		/** Take focus once drawn when nothing else has it (default). False leaves focus where it is: a page embedded in a larger page. */
 		focusOnMount?: boolean
 		/** What the page is (a row's id): an app's commands find it by this (`sendPageCommand`). */
 		page?: string
+		/** The page element's data-testid. Default: 'item-page'. */
 		'data-testid'?: string
 	} = $props()
 
@@ -506,6 +514,7 @@
 		display: flex;
 		flex-direction: column;
 		overflow: auto;
+		overscroll-behavior: none;
 		/* The scrollbar's room is kept while the bar is away (flourish 136): switching to a page that
 		   scrolls, or one whose text arrives a moment later, doesn't move the page sideways. The same
 		   room as padding on the start side (gutterVariable), so the column and Paper mode's sheet sit

@@ -1,0 +1,37 @@
+{
+	"file": "packages/ui/src/components/dropdown-menu/dropdown-menu-sub-trigger.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/context-menu",
+			"name": "SubTrigger"
+		},
+		{
+			"entry": "@parasolui/ui/dropdown-menu",
+			"name": "DropdownMenuSubTrigger"
+		},
+		{
+			"entry": "@parasolui/ui/dropdown-menu",
+			"name": "SubTrigger"
+		}
+	],
+	"props": [
+		{
+			"name": "inset",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"description": "Indents the row to line up with rows that have an icon."
+		},
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "string | Snippet",
+			"required": false,
+			"description": "Parasol UI: the submenu's current setting, shown muted before the chevron (\"Sort by   Date ›\",\nNotion's \"Notify me   Comments ›\"), so it reads without opening the submenu. Text, or a\nsnippet for a styled value. The name shortens first; the value stays on one line."
+		}
+	],
+	"extends": [
+		"DropdownMenuPrimitive.SubTriggerProps"
+	],
+	"rest": true
+}

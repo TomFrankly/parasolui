@@ -4,9 +4,12 @@
   `empty` snippet when there's nothing. It is an ARIA grid: Tab focuses it, ↑ ↓ Home End move the
   selection, ↵ opens the row (`onopen`). Rules in dataTable.ts.
 
-  A table longer than 120 rows draws only the rows near the screen (@parasolui/ui/list, rule 86), with
-  a spacer above and below: every row is --parasol-row-h tall, measured once. The grid keeps
-  aria-rowcount and each row its aria-rowindex, so a screen reader still hears where it is.
+  A table longer than 120 rows draws only the rows near the screen, from its first draw
+  (@parasolui/ui/list, rule 86), with a spacer above and below: every row is --parasol-row-h
+  tall, measured once. The grid keeps aria-rowcount and each row its aria-rowindex, so a screen
+  reader still hears where it is.
+  `rows` is the whole list, held in memory (sorting copies it). Rows from a source that filters,
+  searches, groups or pages from a server (`PagedSource`) go in a ViewHost (@parasolui/views).
 
     <DataTable {columns} {rows} key={(r) => r.id} bind:selected bind:sort onopen={show}>
       {#snippet cell(row, column)}…{/snippet}
@@ -33,18 +36,25 @@
 		label = 'Table',
 		onopen,
 	}: {
+		/** The columns, in order: each one's key, header and sorting. */
 		columns: TableColumn<T>[]
+		/** Every row, held in memory; sorting works on a copy. */
 		rows: T[]
+		/** A row's unique id, used for `selected` and to keep rows apart. */
 		key: (row: T) => string
 		/** A cell's content. Without it the cell shows `row[column.key]`. */
 		cell?: Snippet<[T, TableColumn<T>]>
+		/** The selected row's key, or null. Bindable. */
 		selected?: string | null
+		/** The column and direction rows are sorted by, or null for the order given. Bindable. */
 		sort?: TableSort
+		/** Shows skeleton rows in place of the rows. */
 		loading?: boolean
 		/** How many skeleton rows show while loading. */
 		loadingRows?: number
 		/** Shown in place of the rows when there are none. */
 		empty?: Snippet
+		/** The grid's accessible name. Default: 'Table'. */
 		label?: string
 		/** ↵ or a double-click on a row. */
 		onopen?: (row: T) => void
@@ -179,6 +189,7 @@
 		flex: 1;
 		min-height: 0;
 		overflow: auto;
+		overscroll-behavior: none;
 		font-size: var(--parasol-type-body);
 		font-variant-numeric: tabular-nums;
 		outline: none; /* focus-ok: the selected row draws the ring while the grid has focus-visible (below) */

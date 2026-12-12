@@ -443,6 +443,7 @@ Anything else in the package is private and can move.
 - `placeOf`
 - `plainText`
 - `positionalOrder`
+- `previewBodyOf`
 - `previewLength`
 - `primaryField`
 - `queryOfView`

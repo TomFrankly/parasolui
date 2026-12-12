@@ -209,6 +209,7 @@
 		gap: var(--parasol-space-3);
 		height: 100%;
 		overflow: auto;
+		overscroll-behavior: none;
 		padding: var(--parasol-space-3) var(--parasol-space-4);
 	}
 	.dv-column {

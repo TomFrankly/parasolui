@@ -1,0 +1,48 @@
+{
+	"file": "packages/ui/src/components/dropdown-menu/dropdown-menu-item-text.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/context-menu",
+			"name": "ItemText"
+		},
+		{
+			"entry": "@parasolui/ui/dropdown-menu",
+			"name": "DropdownMenuItemText"
+		},
+		{
+			"entry": "@parasolui/ui/dropdown-menu",
+			"name": "ItemText"
+		}
+	],
+	"props": [
+		{
+			"name": "text",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The row's name: cut short with … when it doesn't fit, the whole name in a tooltip."
+		},
+		{
+			"name": "before",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Text before the name that is never cut short."
+		},
+		{
+			"name": "after",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Text after the name that is never cut short."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Classes added to the text's element."
+		}
+	],
+	"extends": []
+}

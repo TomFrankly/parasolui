@@ -23,6 +23,7 @@
 		href: string
 		/** Break onto more lines instead of ending in an ellipsis. */
 		wrap?: boolean
+		/** Classes added to the link. */
 		class?: ClassValue
 	} = $props()
 

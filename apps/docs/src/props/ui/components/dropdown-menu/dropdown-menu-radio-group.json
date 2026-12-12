@@ -1,0 +1,22 @@
+{
+	"file": "packages/ui/src/components/dropdown-menu/dropdown-menu-radio-group.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/context-menu",
+			"name": "RadioGroup"
+		},
+		{
+			"entry": "@parasolui/ui/dropdown-menu",
+			"name": "DropdownMenuRadioGroup"
+		},
+		{
+			"entry": "@parasolui/ui/dropdown-menu",
+			"name": "RadioGroup"
+		}
+	],
+	"props": [],
+	"extends": [
+		"DropdownMenuPrimitive.RadioGroupProps"
+	],
+	"rest": true
+}

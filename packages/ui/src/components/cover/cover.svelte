@@ -44,6 +44,7 @@
 	import { openLightbox } from '../../lightbox/open'
 	import { scrub, dragTravel, fine, snaps, modKey } from '../../scrub'
 	import { clickAway } from '../../click-away'
+	import { focusableAround } from '../../restore-focus'
 	import { shellTooltip } from '../../desktop/shellTooltip.svelte'
 	import { clampZoom, frameStyle, MAX_ZOOM, MIN_ZOOM, pictureOf, type Picture } from '../../picture/picture'
 	import { decodedPictures } from '../../picture/decoded'
@@ -100,7 +101,9 @@
 		onheight?: (height: CoverHeight) => void
 		/** The ⋯ menu's heading over the height choices ("Cover height"). */
 		heightLabel?: string
+		/** Classes added to the cover. */
 		class?: string
+		/** The cover's test id, also the prefix of its parts' ids (`cover-bar-…`). Default: 'cover'. */
 		'data-testid'?: string
 	} = $props()
 
@@ -168,6 +171,11 @@
 	// A bar button anchors only what it opened.
 	$effect(() => {
 		if (!picking && !showInfo) anchor = null
+	})
+	/** Where focus goes when the picker shuts and nothing of the cover's is left to take it (Add cover went): the page around it. */
+	let home: HTMLElement | null = null
+	$effect(() => {
+		if (picking) home = untrack(() => focusableAround(root ?? pickerAnchor))
 	})
 
 	const barButton = (id: string) => root?.querySelector<HTMLElement>(`[data-testid="${testid}-bar-${id}"]`) ?? root?.querySelector<HTMLElement>(`[data-testid="${testid}-bar-more"]`) ?? null
@@ -551,6 +559,7 @@
 			trapFocus={false}
 			aria-label="Change the {label.toLowerCase()}"
 			bind:ref={pickerContent}
+			focusFallback={() => home}
 			data-testid="{testid}-picker"
 			onInteractOutside={(e) => (e.target as Element | null)?.closest?.('.media-lightbox') && e.preventDefault()}
 			onEscapeKeydown={(e) => document.querySelector('.media-lightbox.is-open') && e.preventDefault()}>

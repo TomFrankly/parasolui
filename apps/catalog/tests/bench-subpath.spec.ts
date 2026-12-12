@@ -3,8 +3,8 @@
  * served as a static host serves it, with the fixture data in the `data` folder under the base
  * path. The base path here is not site.json's, so a different one in site.json is a config change
  * that this checks too. Every asset and data file loads from under the base path, a hash route
- * opens its page and survives a reload, the address without its `/` and the root pages work, and an
- * unknown address is a 404.
+ * opens its page and survives a reload, the address without its `/` works, the landing page at the
+ * root links to the app, and an unknown address is a 404.
  */
 import { expect, test, type Page } from '@playwright/test'
 import { mkdtempSync } from 'node:fs'
@@ -81,10 +81,10 @@ test.describe('the bench under a base path', () => {
 		expect(wrong).toEqual([])
 	})
 
-	test('the root page links to the app, and an unknown address is a 404 that does too', async ({ page }) => {
+	test('the landing page at the root links to the app, and an unknown address is a 404 that does too', async ({ page }) => {
 		const origin = new URL(server!.url).origin
 		await page.goto(`${origin}/`)
-		await expect(page.getByRole('link', { name: 'Open the demo' })).toHaveAttribute('href', BASE)
+		await expect(page.getByRole('link', { name: 'Check out the full demo app' })).toHaveAttribute('href', BASE)
 		const missing = await page.goto(`${origin}${BASE}no/such/page`)
 		expect(missing?.status()).toBe(404)
 		await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()

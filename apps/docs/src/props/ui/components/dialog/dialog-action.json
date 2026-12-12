@@ -1,0 +1,132 @@
+{
+	"file": "packages/ui/src/components/dialog/dialog-action.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/dialog",
+			"name": "Action"
+		},
+		{
+			"entry": "@parasolui/ui/dialog",
+			"name": "DialogAction"
+		},
+		{
+			"entry": "@parasolui/ui/sheet",
+			"name": "Action"
+		},
+		{
+			"entry": "@parasolui/ui/sheet",
+			"name": "SheetAction"
+		}
+	],
+	"props": [
+		{
+			"name": "ref",
+			"kind": "prop",
+			"type": "HTMLElement",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": "The rendered element, for `bind:ref`. Bindable."
+		},
+		{
+			"name": "variant",
+			"kind": "prop",
+			"type": "ButtonVariant",
+			"required": false,
+			"description": "The button's style: default, outline, secondary, ghost, destructive or link."
+		},
+		{
+			"name": "size",
+			"kind": "prop",
+			"type": "ButtonSize",
+			"required": false,
+			"description": "Its height and padding: xs, sm, default or lg; icon, icon-xs, icon-sm, icon-bar or icon-lg for a square icon button."
+		},
+		{
+			"name": "look",
+			"kind": "prop",
+			"type": "\"kit\" | \"parasol\"",
+			"required": false,
+			"description": "Parasol UI: \"parasol\" drops the kit classes; the caller passes the whole look as `class`."
+		},
+		{
+			"name": "status",
+			"kind": "prop",
+			"type": "ButtonStatus",
+			"required": false,
+			"description": "Parasol UI: what the button's action is doing (the `button-states` flourish). The button\nkeeps its width in every state. `pending` shows a spinner after 300ms (and keeps it at\nleast 500ms) and blocks clicks; `done` draws a check; `error` shows Retry with a shake, and\na click runs `onclick` again. Pass `\"idle\"` rather than leaving it out while the button can\nchange state."
+		},
+		{
+			"name": "pendingLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Parasol UI: text beside the spinner (\"Saving…\"). Icon buttons show the spinner alone."
+		},
+		{
+			"name": "doneLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Parasol UI: text beside the check (\"Saved\")."
+		},
+		{
+			"name": "errorLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Parasol UI: the error state's text. Default \"Retry\"."
+		},
+		{
+			"name": "disabledReason",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Parasol UI: why the button can't be used now (design rule 57). It greys out but stays\nfocusable, with aria-disabled, the reason as its tooltip and its accessible description,\nand clicks that don't run."
+		},
+		{
+			"name": "holdToConfirm",
+			"kind": "prop",
+			"type": "boolean | number",
+			"required": false,
+			"description": "Parasol UI: run `onclick` only after the button is held for 1s (or this many ms), instead of\nasking in a dialog. For destructive actions; label it \"Hold to delete\"."
+		},
+		{
+			"name": "destructive",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "A destructive action: with `undoable` off, only ⌘↵ (Ctrl+↵) presses it. `variant=\"destructive\"` does the same."
+		},
+		{
+			"name": "undoable",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "The destructive action can be undone, so a plain ↵ presses it."
+		},
+		{
+			"name": "modEnter",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Only ⌘↵ (Ctrl+↵) presses it, never a plain ↵."
+		},
+		{
+			"name": "keys",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Show the key chip (default true)."
+		}
+	],
+	"extends": [
+		"HTMLButtonAttributes",
+		"HTMLAnchorAttributes"
+	],
+	"rest": true
+}

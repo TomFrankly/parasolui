@@ -151,8 +151,13 @@ breadcrumb and the folder headers had a hard square box)*.
   `parasol-check` flags a `:hover` background rule beside a selected rule that lacks the
   `:not(selected)` guard (`hover-over-selected`).
 
-**Enforced by:** `parasol-check` (`hover-over-selected`) for hover over a selected row; the rest
-is review.
+- **A control's edge stays put under the pointer.** Hover never turns a border or outline to the
+  text color (`--foreground`, `--muted-foreground`, `currentColor`): next to a hairline that reads
+  as a heavy box. Hover is the fill; a text field's hover edge is its own token (`--input-hover`).
+  *(2026-12-11: the landing page's secondary buttons went near-black on hover.)*
+
+**Enforced by:** `parasol-check` (`hover-over-selected`) for hover over a selected row, and
+`hover-text-edge` for a hover edge in the text color; the rest is review.
 
 ## 7. A setting that can wrap to two lines is a dropdown
 
@@ -360,7 +365,7 @@ cards or in subcomponents." The docs' panels showed Chrome's classic scrollbar w
   `parasol-scroll-inset` used to opt a scroller into the gutter; every scroller has it now and the
   class does nothing more.
 - **A desktop tool** (`desktop-tools/`) or any other app on `@parasolui/ui`: import
-  `@parasolui/ui/styles/scrollbars.css` after kit.css (the starter does). It carries the same scrollbar; `--parasol-scrollbar-gutter` lines other chrome up with a
+  `@parasolui/ui/styles/scrollbars.css` after kit.css (`parasol.css` does, so `apps/starter` has it). It carries the same scrollbar; `--parasol-scrollbar-gutter` lines other chrome up with a
   scroller's rows.
 - **A scroller at a pane's divider** (a data view beside its open page): the whole 14px gutter is
   the scrollbar's to grab, and the kit's dividers lean their grab zone off it. *(2026-11-22: the list's scrollbar sat under the resize cursor.)*

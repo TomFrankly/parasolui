@@ -13,6 +13,7 @@
 		look = "kit",
 		...restProps
 	}: SelectPrimitive.TriggerProps & {
+		/** The trigger's height: 'default', or 'sm' for a shorter one. Default: 'default'. */
 		size?: "sm" | "default";
 		/** Parasol UI: "parasol" drops the kit's classes and chevron: the trigger is the `child` snippet's own
 		 * element (a kit Button), styled by its caller (RevDropdownSelect). */

@@ -1,0 +1,55 @@
+{
+	"file": "packages/ui/src/desktop/EmptyState.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "EmptyState"
+		}
+	],
+	"props": [
+		{
+			"name": "icon",
+			"kind": "prop",
+			"type": "IconName",
+			"required": false,
+			"description": "The icon on the muted tile."
+		},
+		{
+			"name": "title",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "What's missing, in a few words (\"No messages\")."
+		},
+		{
+			"name": "description",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "A line of help under the title."
+		},
+		{
+			"name": "children",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "The help line with markup in it (a key, a link), in place of `description`."
+		},
+		{
+			"name": "actions",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "A button or two under the help line (\"New message\")."
+		},
+		{
+			"name": "align",
+			"kind": "prop",
+			"type": "'center' | 'start'",
+			"required": false,
+			"default": "'center'",
+			"description": "`center` in a pane; `start` in a list or a drawer (ListPane sets it)."
+		}
+	],
+	"extends": []
+}

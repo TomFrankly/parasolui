@@ -1,0 +1,48 @@
+{
+	"file": "packages/formula/src/views/FormulaPropertyEditor.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/formula/views",
+			"name": "FormulaPropertyEditor"
+		}
+	],
+	"props": [
+		{
+			"name": "source",
+			"kind": "prop",
+			"type": "DataSource",
+			"required": true,
+			"description": "The data source the property is on: its other properties are the references, and Done saves with `source.setFormula`."
+		},
+		{
+			"name": "field",
+			"kind": "prop",
+			"type": "Field",
+			"required": true,
+			"description": "The formula property being edited."
+		},
+		{
+			"name": "close",
+			"kind": "prop",
+			"type": "() => void",
+			"required": true,
+			"description": "Called once the dialog closes, saved or discarded."
+		},
+		{
+			"name": "row",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The row the preview and the reference list's values come from. Left out, the first row."
+		},
+		{
+			"name": "registry",
+			"kind": "prop",
+			"type": "FormulaRegistry",
+			"required": false,
+			"default": "builtinFormulaRegistry",
+			"description": "The functions the formula can call. Default: the built-in ones."
+		}
+	],
+	"extends": []
+}

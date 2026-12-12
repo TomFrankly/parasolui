@@ -1,0 +1,104 @@
+{
+	"file": "packages/ui/src/components/toast/toaster.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/toast",
+			"name": "Toaster"
+		}
+	],
+	"props": [
+		{
+			"name": "toaster",
+			"kind": "prop",
+			"type": "Toaster",
+			"required": true,
+			"description": "The toasts to show (createToaster)."
+		},
+		{
+			"name": "position",
+			"kind": "prop",
+			"type": "'top' | 'bottom'",
+			"required": false,
+			"default": "'bottom'",
+			"description": "The edge of the positioned parent it sits on. Default: 'bottom'."
+		},
+		{
+			"name": "look",
+			"kind": "prop",
+			"type": "'plain' | 'chip'",
+			"required": false,
+			"default": "'plain'",
+			"description": "`plain`: a colored icon. `chip`: the icon on a soft tint of its color. Default: 'plain'."
+		},
+		{
+			"name": "visible",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "STACK_DEFAULTS.visible",
+			"description": "How many toasts show at once."
+		},
+		{
+			"name": "reducedMotion",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "The app's Disable animations setting; the OS setting is read here too."
+		},
+		{
+			"name": "expand",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Always a column (stories and screenshots)."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Notifications'",
+			"description": "The stack's accessible name (⌥T is added when `hotkeys`). Default: 'Notifications'."
+		},
+		{
+			"name": "undoKey",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "⌘Z (Ctrl+Z) runs the newest Undo action and ⇧⌘Z (Ctrl+Shift+Z) the newest Redo, and their buttons show the keys."
+		},
+		{
+			"name": "hotkeys",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Listen for ⌥T and ⌘Z. Off for static copies (stories) so they don't take the keys."
+		},
+		{
+			"name": "hotkeysWithin",
+			"kind": "prop",
+			"type": "HTMLElement | null",
+			"required": false,
+			"description": "Take the keys only while focus is inside this element (or a toast); unset, they work anywhere in the window."
+		},
+		{
+			"name": "os",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The popup's OS (from the host), for ⌘ or Ctrl; else the browser's platform."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Classes added to the stack's element."
+		}
+	],
+	"extends": []
+}

@@ -1,0 +1,157 @@
+{
+	"file": "packages/formula/src/editor/FormulaEditor.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/formula/editor",
+			"name": "FormulaEditor"
+		}
+	],
+	"props": [
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "FormulaDocument",
+			"required": true,
+			"description": "The formula to edit, with its references."
+		},
+		{
+			"name": "variables",
+			"kind": "prop",
+			"type": "FormulaVariableOption[]",
+			"required": true,
+			"description": "The references the formula can use (a database's other properties), listed with their values."
+		},
+		{
+			"name": "resolveVariable",
+			"kind": "prop",
+			"type": "(ref: FormulaRef) => FormulaValue",
+			"required": true,
+			"description": "A reference's value, for the preview."
+		},
+		{
+			"name": "registry",
+			"kind": "prop",
+			"type": "FormulaRegistry",
+			"required": false,
+			"default": "builtinFormulaRegistry",
+			"description": "The functions the formula can call. Default: the built-in ones."
+		},
+		{
+			"name": "place",
+			"kind": "prop",
+			"type": "'block' | 'inline'",
+			"required": false,
+			"default": "'block'",
+			"description": "Where the result goes: `'inline'` leaves out the functions that return blocks. Default: 'block'."
+		},
+		{
+			"name": "host",
+			"kind": "prop",
+			"type": "'content' | 'date' | 'property'",
+			"required": false,
+			"default": "'content'",
+			"description": "Content stores numbers, yes/no values, dates, and lists as text."
+		},
+		{
+			"name": "choices",
+			"kind": "prop",
+			"type": "FormulaChoices",
+			"required": false,
+			"description": "Options of the property this formula fills."
+		},
+		{
+			"name": "checkResult",
+			"kind": "prop",
+			"type": "(value: FormulaValue | null) => string | null",
+			"required": false,
+			"description": "Why the result can't fill the property, or null."
+		},
+		{
+			"name": "checkRefs",
+			"kind": "prop",
+			"type": "FormulaEditorOptions['checkRefs']",
+			"required": false,
+			"description": "Checks that the pages the chips point at still exist."
+		},
+		{
+			"name": "loadImage",
+			"kind": "prop",
+			"type": "FormulaEditorOptions['loadImage']",
+			"required": false,
+			"description": "Loads images the preview's image functions need (never takes a screenshot)."
+		},
+		{
+			"name": "onDraft",
+			"kind": "prop",
+			"type": "(value: FormulaDocument) => void",
+			"required": false,
+			"description": "Gets the formula after each edit, before it's committed."
+		},
+		{
+			"name": "onCommit",
+			"kind": "prop",
+			"type": "(value: FormulaDocument) => void",
+			"required": false,
+			"description": "Gets the formula when the sheet closes by any route other than Discard (Done, Close)."
+		},
+		{
+			"name": "onDiscard",
+			"kind": "prop",
+			"type": "() => void",
+			"required": false,
+			"description": "Discard was pressed: the formula stays as it was."
+		},
+		{
+			"name": "onConvertToText",
+			"kind": "prop",
+			"type": "(value: FormulaDocument) => void",
+			"required": false,
+			"description": "For a Convert to text action that replaces the formula with its result. FormulaEditor doesn't call it yet."
+		},
+		{
+			"name": "onPreferredHeight",
+			"kind": "prop",
+			"type": "(height: number) => void",
+			"required": false,
+			"description": "Used by the web bench, which has no popup modal to resize."
+		},
+		{
+			"name": "embedded",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Shown in place inside another surface (the launcher card), which brings its own\ntitle and Apply / Back keys: no header row."
+		},
+		{
+			"name": "docsPane",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Shows the reference for the highlighted row in a pane beside the list (for a wide sheet),\ninstead of in a popover opened with Info or ⌘I."
+		},
+		{
+			"name": "listAttach",
+			"kind": "prop",
+			"type": "Attachment<HTMLElement>",
+			"required": false,
+			"description": "Extra behaviour for the reference list's scroller (the launcher's edge fades)."
+		},
+		{
+			"name": "revealRow",
+			"kind": "prop",
+			"type": "(list: HTMLElement, row: Element | null) => void",
+			"required": false,
+			"description": "Scrolls the highlighted row into view; defaults to revealRow."
+		},
+		{
+			"name": "aiPanel",
+			"kind": "snippet",
+			"type": "Snippet<[{ current: () => FormulaDocument; onWrite: (doc: FormulaDocument) => void; onUndo: () => boolean; onClose: () => void }]>",
+			"required": false,
+			"description": "A Write with AI panel the host draws above the input; with one, the header offers it.\n`onWrite` replaces the formula, `onUndo` takes the last write back."
+		}
+	],
+	"extends": []
+}

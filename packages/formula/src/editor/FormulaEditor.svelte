@@ -72,10 +72,15 @@
 	}
 
 	type Props = {
+		/** The formula to edit, with its references. */
 		value: FormulaDocument
+		/** The references the formula can use (a database's other properties), listed with their values. */
 		variables: FormulaVariableOption[]
+		/** A reference's value, for the preview. */
 		resolveVariable: (ref: FormulaRef) => FormulaValue
+		/** The functions the formula can call. Default: the built-in ones. */
 		registry?: FormulaRegistry
+		/** Where the result goes: `'inline'` leaves out the functions that return blocks. Default: 'block'. */
 		place?: 'block' | 'inline'
 		/** Content stores numbers, yes/no values, dates, and lists as text. */
 		host?: 'content' | 'date' | 'property'
@@ -87,9 +92,13 @@
 		checkRefs?: FormulaEditorOptions['checkRefs']
 		/** Loads images the preview's image functions need (never takes a screenshot). */
 		loadImage?: FormulaEditorOptions['loadImage']
+		/** Gets the formula after each edit, before it's committed. */
 		onDraft?: (value: FormulaDocument) => void
+		/** Gets the formula when the sheet closes by any route other than Discard (Done, Close). */
 		onCommit?: (value: FormulaDocument) => void
+		/** Discard was pressed: the formula stays as it was. */
 		onDiscard?: () => void
+		/** For a Convert to text action that replaces the formula with its result. FormulaEditor doesn't call it yet. */
 		onConvertToText?: (value: FormulaDocument) => void
 		/** Used by the web bench, which has no popup modal to resize. */
 		onPreferredHeight?: (height: number) => void
@@ -1167,6 +1176,7 @@
 	.clip.open {
 		max-height: 160px;
 		overflow: auto;
+		overscroll-behavior: none;
 	}
 
 	.clip .val {
@@ -1187,6 +1197,7 @@
 		min-width: 0;
 		max-height: 160px;
 		overflow: auto;
+		overscroll-behavior: none;
 		display: flex;
 		flex-direction: column;
 		gap: 8px;

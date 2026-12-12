@@ -41,11 +41,16 @@
 		motionMs,
 		placement = 'center',
 		footerStart,
+		container = null,
 		...restProps
 	}: {
+		/** The dialog is open. Bindable. */
 		open?: boolean
+		/** `confirm`: says what goes and confirms on ⌘↵. `type`: also lists `consequences` and `keeps`, and arms only once `name` is typed. Default: 'confirm'. */
 		level?: 'confirm' | 'type'
+		/** The dialog's title: what the action does ("Delete 38 flows?"). */
 		title: string
+		/** A line under the title. */
 		description?: string
 		/** What goes, with real counts: "38 flows", "12,480 captures". */
 		consequences?: Consequence[]
@@ -53,16 +58,24 @@
 		keeps?: string
 		/** level="type": the name to type. */
 		name?: string
+		/** The destructive button's text. Default: 'Delete'. */
 		actionLabel?: string
+		/** The cancel button's text. Default: 'Cancel'. */
 		cancelLabel?: string
+		/** Called when the action is confirmed. */
 		onconfirm?: () => void
+		/** Called with the new state when the dialog opens or closes. */
 		onOpenChange?: (open: boolean) => void
+		/** Where focus goes when the dialog closes (default: its trigger). */
 		returnFocus?: () => Element | null | undefined
+		/** Open/close animation length (ms); 0 turns it off. */
 		motionMs?: number
 		/** "card" on the popup card, like a host's overlay dialogs (Content's placement). */
 		placement?: 'center' | 'card'
 		/** A way out before acting, at the footer's start (Reset Extension's Download User Data). */
 		footerStart?: Snippet
+		/** Draws it inside this element (positioned), its scrim covering only it, instead of over the window (Content's `container`). */
+		container?: HTMLElement | null
 		[key: `data-${string}`]: unknown
 	} = $props()
 
@@ -94,6 +107,7 @@
 		showCloseButton={false}
 		{returnFocus}
 		{motionMs}
+		{container}
 		data-danger-level={level}
 		{...restProps}>
 		<DangerHeader

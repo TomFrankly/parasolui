@@ -1,0 +1,34 @@
+{
+	"file": "packages/ui/src/components/value/link-value.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/value",
+			"name": "LinkValue"
+		}
+	],
+	"props": [
+		{
+			"name": "href",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The full address, with its scheme."
+		},
+		{
+			"name": "wrap",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Break onto more lines instead of ending in an ellipsis."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "ClassValue",
+			"required": false,
+			"description": "Classes added to the link."
+		}
+	],
+	"extends": []
+}

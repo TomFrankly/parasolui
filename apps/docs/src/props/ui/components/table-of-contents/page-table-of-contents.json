@@ -1,0 +1,80 @@
+{
+	"file": "packages/ui/src/components/table-of-contents/page-table-of-contents.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/table-of-contents",
+			"name": "PageTableOfContents"
+		}
+	],
+	"props": [
+		{
+			"name": "root",
+			"kind": "prop",
+			"type": "HTMLElement | null | undefined",
+			"required": true,
+			"description": "The page's content: its headings are listed, and its height changes hold a jump in place."
+		},
+		{
+			"name": "scroller",
+			"kind": "prop",
+			"type": "HTMLElement | null",
+			"required": false,
+			"default": "null",
+			"description": "What scrolls the page; the window when left out."
+		},
+		{
+			"name": "side",
+			"kind": "prop",
+			"type": "'left' | 'right'",
+			"required": false,
+			"default": "'left'",
+			"description": "The edge of the positioned box it sits on; it opens toward the other. Default: 'left'."
+		},
+		{
+			"name": "selector",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "TOC_HEADINGS",
+			"description": "Which elements are headings."
+		},
+		{
+			"name": "offset",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "32",
+			"description": "Where a heading lands, in px from the top of the scroll area."
+		},
+		{
+			"name": "room",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "44",
+			"description": "The least room (px) beside the page's text for the closed rail; with less it hides."
+		},
+		{
+			"name": "content",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The part of the page the rail belongs beside (a selector in `root`): it shows once that part fills the rail's height in view."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The rail's accessible name. Default: 'Table of contents'."
+		},
+		{
+			"name": "onjump",
+			"kind": "event",
+			"type": "(heading: HTMLElement) => void",
+			"required": false,
+			"description": "Called with the heading after a click scrolled to it and focused it."
+		}
+	],
+	"extends": []
+}

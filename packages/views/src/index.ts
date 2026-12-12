@@ -16,6 +16,8 @@
  *   `if (!persisted.restored) seedCaught(persisted.source)`, so a reload never seeds over the saved
  *   rows. A row's page (a document, not a field) is its body:
  * `source.body(id)` / `source.setBody(id, doc)`, saved with the rows (ViewHost's row-page recipe).
+ * A source whose `body` fetches something big as a page opens also answers `previewBody(id)` with
+ * what it has without it: a card's or list row's Page content reads that (core/model DataSource).
  * To act on a change, `source.subscribe(({ changes }) => …)`: each RowChange names a row, its kind
  * (add, remove, update) and the fields whose values changed (core/model SourceChange).
  *

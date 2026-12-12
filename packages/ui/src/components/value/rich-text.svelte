@@ -25,6 +25,7 @@
 		wrap?: boolean
 		/** Muted, as a value worked out rather than typed. */
 		muted?: boolean
+		/** Classes added to the text's outer element. */
 		class?: ClassValue
 	} = $props()
 </script>

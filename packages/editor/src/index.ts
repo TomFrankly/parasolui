@@ -13,6 +13,7 @@
  */
 export { default as PageEditor } from './ui/PageEditor.svelte'
 export { default as PagePreview } from './ui/PagePreview.svelte'
+export { default as KeyboardToolbar } from './ui/KeyboardToolbar.svelte'
 export { previewFragment, firstImage, hasContent, setPreviewExtensions } from './ui/preview'
 export { drawGaps } from './core/gaps'
 export { createEditor, loadDoc, reloadDoc, editorPlugins, pageEditorExtensions, type EditorOptions } from './presets/page-editor'

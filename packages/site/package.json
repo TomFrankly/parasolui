@@ -1,0 +1,29 @@
+{
+	"name": "@parasolui/site",
+	"version": "0.1.0",
+	"description": "Parts for Parasol UI's own website: the header (with its phone menu) that the landing page and the docs share.",
+	"type": "module",
+	"sideEffects": [
+		"*.css"
+	],
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"peerDependencies": {
+		"@parasolui/tokens": "*",
+		"@parasolui/ui": "*",
+		"svelte": "^5.33.0"
+	},
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/TomFrankly/parasolui.git",
+		"directory": "packages/site"
+	},
+	"homepage": "https://github.com/TomFrankly/parasolui/tree/main/packages/site#readme",
+	"bugs": "https://github.com/TomFrankly/parasolui/issues",
+	"publishConfig": {
+		"access": "public",
+		"provenance": true
+	}
+}

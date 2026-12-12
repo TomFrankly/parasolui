@@ -1,0 +1,812 @@
+/*
+  The docs' one stylesheet. Tailwind for the kit's parts and the catalog's examples, the kit's
+  tokens and parts, the editor's look (Edit mode's page), then the reading page: every color,
+  space and size is a kit token.
+*/
+@import 'tailwindcss' source('.');
+@source '../../catalog/src/examples';
+@import '@parasolui/ui/styles/parasol.css';
+@import '@parasolui/editor/styles/editor.css';
+
+html,
+body {
+	margin: 0;
+	height: 100%;
+	overflow: hidden;
+	overscroll-behavior: none;
+	background: var(--background);
+	color: var(--foreground);
+}
+
+/* The site's layout (Tailwind's --container-* sizes for the columns): the header across the top, then the nav, the page and "On this page". The
+   page scrolls as one, in .docs-scroll (the shell's main area), so the nav and contents stay put. */
+.docs-scroll {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	scrollbar-gutter: stable;
+}
+.docs-top {
+	position: sticky;
+	top: 0;
+	z-index: 10;
+	border-bottom: 1px solid var(--border);
+	background: var(--background);
+}
+.docs-layout {
+	display: grid;
+	grid-template-columns: var(--container-2xs) minmax(0, 1fr) var(--container-3xs);
+}
+.docs-layout[data-phone] {
+	grid-template-columns: minmax(0, 1fr);
+}
+@media (width < 72rem) {
+	.docs-layout:not([data-phone]) {
+		grid-template-columns: var(--container-3xs) minmax(0, 1fr);
+	}
+	.docs-toc {
+		display: none;
+	}
+}
+.docs-side {
+	position: sticky;
+	top: var(--parasol-space-12);
+	height: calc(100dvh - var(--parasol-space-12));
+	box-sizing: border-box;
+	overflow-y: auto;
+	padding: var(--parasol-space-5) var(--parasol-space-4) var(--parasol-space-12);
+	border-right: 1px solid var(--border);
+	overscroll-behavior: contain;
+}
+/* The nav's top: Search docs across its width, then the agents' index (PostShiba's). */
+.docs-side-top {
+	display: flex;
+	flex-direction: column;
+	gap: var(--parasol-space-3);
+	margin-bottom: var(--parasol-space-6);
+	& .docs-search {
+		width: 100%;
+		max-width: none;
+		margin: 0;
+	}
+}
+.docs-agents {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	padding-inline: var(--parasol-space-2);
+	color: var(--muted-foreground);
+	font-size: var(--parasol-type-label);
+	text-decoration: none;
+	& code {
+		font-family: var(--parasol-font-mono);
+		font-size: var(--parasol-type-caption);
+	}
+}
+.docs-agents:hover {
+	color: var(--foreground);
+}
+.docs-nav-list {
+	font-size: var(--parasol-type-label);
+}
+.docs-nav-list ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.docs-nav-head {
+	margin: var(--parasol-space-5) 0 var(--parasol-space-1);
+	padding-inline: var(--parasol-space-2);
+	color: var(--foreground-strong);
+	font-size: var(--parasol-type-caption);
+	font-weight: var(--parasol-font-weight-semibold);
+}
+.docs-nav-head:first-child {
+	margin-top: 0;
+}
+.docs-nav-list a {
+	display: block;
+	padding: var(--parasol-space-1) var(--parasol-space-2);
+	border-radius: var(--radius-md);
+	color: var(--muted-foreground);
+	text-decoration: none;
+}
+.docs-nav-list a:hover:not([aria-current]) {
+	background: var(--parasol-tone-hover);
+	color: var(--foreground);
+}
+/* The page you're on: the accent color in bold, no fill (Tailwind's and Vercel's docs). */
+.docs-nav-list a[aria-current='page'] {
+	color: var(--primary-text);
+	font-weight: var(--parasol-font-weight-semibold);
+}
+/* A group of pages: a row with a chevron that turns as it opens (Mintlify's), its pages indented
+   along a guide line; the fold animates its height. */
+.docs-nav-fold {
+	display: flex;
+	align-items: center;
+	gap: var(--parasol-space-1);
+	width: 100%;
+	padding: var(--parasol-space-1) var(--parasol-space-2);
+	border: 0;
+	border-radius: var(--radius-md);
+	background: none;
+	color: var(--muted-foreground);
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+	& span {
+		flex: 1;
+	}
+	& svg {
+		flex: none;
+		width: var(--parasol-space-3-5);
+		height: var(--parasol-space-3-5);
+		transition: rotate 0.18s ease;
+	}
+}
+.docs-nav-fold:hover:not([aria-current]) {
+	background: var(--parasol-tone-hover);
+	color: var(--foreground);
+}
+.docs-nav-group.open > .docs-nav-fold svg {
+	rotate: 90deg;
+}
+.docs-nav-fold-body ul {
+	margin: var(--parasol-space-0-5) 0 var(--parasol-space-0-5) var(--parasol-space-3-5);
+	padding-inline-start: var(--parasol-space-1-5);
+	border-inline-start: 1px solid var(--border);
+}
+@media (prefers-reduced-motion: reduce) {
+	.docs-nav-fold svg {
+		transition: none;
+	}
+}
+.docs-toc {
+	position: sticky;
+	top: var(--parasol-space-12);
+	box-sizing: border-box;
+	height: calc(100dvh - var(--parasol-space-12));
+	overflow-y: auto;
+	padding: var(--parasol-space-8) var(--parasol-space-5) var(--parasol-space-8) 0;
+}
+.docs-on-page {
+	font-size: var(--parasol-type-label);
+}
+.docs-on-page-head {
+	margin: 0 0 var(--parasol-space-3);
+	color: var(--foreground-strong);
+	font-weight: var(--parasol-font-weight-semibold);
+}
+.docs-on-page ul {
+	margin: 0;
+	padding: 0;
+	border-left: 1px solid var(--border);
+	list-style: none;
+}
+.docs-on-page a {
+	display: block;
+	margin-left: -1px;
+	padding: var(--parasol-space-1) 0 var(--parasol-space-1) var(--parasol-space-3);
+	border-left: 1px solid transparent;
+	color: var(--muted-foreground);
+	text-decoration: none;
+}
+.docs-on-page li[data-level='3'] a {
+	padding-left: var(--parasol-space-6);
+}
+.docs-on-page a:hover {
+	color: var(--foreground);
+}
+.docs-on-page a[aria-current] {
+	border-left-color: var(--foreground-strong);
+	color: var(--foreground-strong);
+}
+
+/* The page's column: the breadcrumb and its buttons, then the reading column, the same in Edit. */
+.docs-main {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: var(--container-3xl);
+	margin-inline: auto;
+	padding: var(--parasol-space-8) var(--parasol-space-6) var(--parasol-space-12);
+}
+/* A phone's page has the bar above it, and a little less margin at the sides. */
+.docs-layout[data-phone] .docs-main {
+	padding: var(--parasol-space-6) var(--parasol-space-5) var(--parasol-space-12);
+}
+.docs-layout[data-phone] .docs-title {
+	font-size: var(--parasol-type-page-h1);
+}
+.docs-head {
+	display: flex;
+	align-items: center;
+	gap: var(--parasol-space-1);
+	min-height: var(--parasol-control-h-md);
+	& > :not(.docs-crumbs) {
+		flex: none;
+	}
+}
+.docs-head-edit {
+	justify-content: flex-end;
+}
+/* "On this page" from the head's button, where there's no column for it. */
+.docs-toc-popover {
+	width: var(--container-3xs);
+	max-height: min(var(--container-md), 70dvh);
+	overflow-y: auto;
+}
+
+/* The phone's page bar under the header (TJF's): the pages on the left, as the section and the page
+   you're on, Copy page and On this page on the right. It stays as the page scrolls. */
+.docs-bar {
+	position: sticky;
+	top: var(--parasol-space-12);
+	z-index: 9;
+	display: flex;
+	align-items: center;
+	gap: var(--parasol-space-1);
+	height: var(--parasol-space-12);
+	padding-inline: var(--parasol-space-3);
+	border-bottom: 1px solid var(--border);
+	background: var(--background);
+}
+.docs-bar-pages {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: var(--parasol-space-2);
+	min-width: 0;
+	min-height: var(--parasol-control-h-md);
+	padding-inline: var(--parasol-space-2);
+	border: 0;
+	border-radius: var(--radius-md);
+	background: none;
+	color: var(--foreground-strong);
+	font: inherit;
+	font-size: var(--parasol-type-label);
+	font-weight: var(--parasol-font-weight-medium);
+	text-align: start;
+	cursor: pointer;
+	& > svg {
+		flex: none;
+		width: var(--parasol-space-4);
+		height: var(--parasol-space-4);
+		color: var(--muted-foreground);
+	}
+}
+.docs-bar-pages:hover {
+	background: var(--parasol-tone-hover);
+}
+.docs-bar-where {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	line-height: var(--parasol-leading-heading, 1.3);
+	& > span {
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+	& > span:last-child {
+		display: none;
+	}
+}
+/* Once the title has scrolled away: the section small above the page's name. */
+.docs-bar-where.gone {
+	& > span:first-child {
+		color: var(--muted-foreground);
+		font-size: var(--parasol-type-caption);
+		font-weight: var(--parasol-font-weight-normal);
+	}
+	& > span:last-child {
+		display: block;
+	}
+}
+.docs-drawer-pages .docs-nav-list {
+	font-size: var(--parasol-type-page-body);
+}
+.docs-drawer-pages .docs-nav-list :is(a, .docs-nav-fold) {
+	min-height: calc(var(--parasol-space-10) + var(--parasol-space-1));
+	display: flex;
+	align-items: center;
+}
+.docs-crumbs {
+	display: flex;
+	gap: var(--parasol-space-2);
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	color: var(--muted-foreground);
+	font-size: var(--parasol-type-label);
+}
+.docs-crumbs a {
+	color: inherit;
+	text-decoration: none;
+}
+.docs-crumbs a:hover {
+	color: var(--foreground);
+}
+.docs-title {
+	margin: var(--parasol-space-2) 0 var(--parasol-space-3);
+	color: var(--foreground-strong);
+	font-size: var(--parasol-type-page-title);
+	font-weight: var(--parasol-font-weight-bold);
+	line-height: var(--parasol-leading-page-heading);
+}
+.docs-article {
+	font-size: var(--parasol-type-body);
+	line-height: var(--parasol-leading-page-body);
+}
+.docs-lead {
+	margin: 0 0 var(--parasol-space-6);
+	color: var(--muted-foreground);
+	font-size: var(--parasol-type-title);
+}
+/* Agent: the page's Markdown, in a box as tall as the window leaves it. */
+.docs-agent .docs-agent-md {
+	min-height: 60vh;
+	font-family: var(--parasol-font-mono);
+	font-size: var(--parasol-type-label);
+	line-height: var(--parasol-leading-body);
+}
+.docs-status,
+.docs-missing {
+	margin: 0 0 var(--parasol-space-4);
+	padding: var(--parasol-space-2) var(--parasol-space-3);
+	border-radius: var(--radius-md);
+	background: var(--muted);
+	color: var(--muted-foreground);
+	font-size: var(--parasol-type-label);
+}
+.docs-missing {
+	background: var(--muted);
+	color: var(--destructive-text);
+}
+
+.docs-body > :first-child {
+	margin-top: 0;
+}
+.docs-body :is(h2, h3, h4) {
+	position: relative;
+	margin: var(--parasol-space-8) 0 var(--parasol-space-3);
+	color: var(--foreground-strong);
+	font-weight: var(--parasol-font-weight-semibold);
+	line-height: var(--parasol-leading-page-heading);
+	scroll-margin-top: calc(var(--parasol-space-12) + var(--parasol-space-6));
+}
+.docs-body h2 {
+	font-size: var(--parasol-type-page-h2);
+}
+.docs-body h3 {
+	font-size: var(--parasol-type-page-h3);
+}
+/* A heading's link: a small button beside it, shown on hover; a click copies the section's
+   address and turns it green for a moment (the TJF theme's heading link). */
+.docs-body :is(h2, h3, h4) {
+	position: relative;
+}
+.docs-anchor {
+	display: inline-grid;
+	place-items: center;
+	vertical-align: middle;
+	width: var(--parasol-space-6);
+	height: var(--parasol-space-6);
+	margin-inline-start: var(--parasol-space-1-5);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-sm);
+	background: color-mix(in oklab, var(--muted) 80%, transparent);
+	color: var(--muted-foreground);
+	box-shadow: var(--parasol-elevation-card);
+	opacity: 0;
+	transition:
+		opacity 0.12s,
+		background-color 0.12s,
+		color 0.12s,
+		border-color 0.12s;
+	& svg {
+		width: var(--parasol-space-3-5);
+		height: var(--parasol-space-3-5);
+	}
+}
+:is(h2, h3, h4):hover > .docs-anchor,
+.docs-anchor:focus-visible,
+.docs-anchor.copied {
+	opacity: 1;
+}
+.docs-anchor:hover {
+	border-color: var(--parasol-tone-edge);
+	background: var(--popover);
+	color: var(--foreground);
+}
+.docs-anchor.copied {
+	border-color: color-mix(in oklab, var(--parasol-hue-green-text) 45%, transparent);
+	background: var(--parasol-hue-green-tint);
+	color: var(--parasol-hue-green-text);
+}
+@media (prefers-reduced-motion: reduce) {
+	.docs-anchor {
+		transition: none;
+	}
+}
+.docs-body :is(p, ul, ol, blockquote, pre, figure, .docs-table, .docs-callout, details) {
+	margin: 0 0 var(--parasol-space-4);
+}
+.docs-body :is(ul, ol) {
+	padding-inline-start: var(--parasol-space-6);
+}
+.docs-body ul {
+	list-style: disc;
+}
+.docs-body ol {
+	list-style: decimal;
+}
+.docs-body li + li,
+.docs-body li > :is(ul, ol) {
+	margin-top: var(--parasol-space-1);
+}
+.docs-body .docs-todo {
+	list-style: none;
+	padding-inline-start: 0;
+}
+.docs-body a:not(.docs-anchor) {
+	color: var(--primary-text);
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+}
+/* Inline code: a click copies it (the TJF theme's), and it says so in green for a moment. */
+.docs-body :not(pre) > code {
+	padding: 0.1em 0.3em;
+	border: 1px solid transparent;
+	border-radius: var(--radius-sm);
+	background: var(--muted);
+	font-family: var(--parasol-font-mono);
+	font-size: 0.875em;
+	/* The pointer, as the heading's link button has: a click copies it. */
+	cursor: pointer;
+	transition:
+		background-color 0.12s,
+		color 0.12s,
+		border-color 0.12s;
+}
+.docs-body :not(pre) > code:hover {
+	border-color: var(--border);
+}
+.docs-body :not(pre) > code.copied {
+	border-color: color-mix(in oklab, var(--parasol-hue-green-text) 45%, transparent);
+	background: var(--parasol-hue-green-tint);
+	color: var(--parasol-hue-green-text);
+}
+.docs-body a :not(pre) > code,
+.docs-body a > code {
+	cursor: pointer;
+}
+.docs-body blockquote {
+	padding-inline-start: var(--parasol-space-4);
+	border-inline-start: 3px solid var(--border);
+	color: var(--muted-foreground);
+}
+.docs-body blockquote > :last-child {
+	margin-bottom: 0;
+}
+
+/* Code: the kit's CodeBlock; a `::file` names its path over it. */
+.docs-code-path {
+	margin: 0 0 var(--parasol-space-1);
+	color: var(--muted-foreground);
+	font-size: var(--parasol-type-label);
+}
+.docs-code-path > code {
+	font-family: var(--parasol-font-mono);
+}
+
+/* Callouts: the page editor's (GitHub's kinds and hues), a hairline box with the kind on top. */
+.docs-callout {
+	--docs-callout-ink: var(--muted-foreground);
+	padding: var(--parasol-space-2-5) var(--parasol-space-3-5);
+	border: 1px solid var(--border);
+	border-radius: var(--parasol-radius-8);
+}
+.docs-callout[data-callout='note'] {
+	--docs-callout-ink: var(--parasol-hue-blue-text);
+}
+.docs-callout[data-callout='tip'] {
+	--docs-callout-ink: var(--parasol-hue-green-text);
+}
+.docs-callout[data-callout='important'] {
+	--docs-callout-ink: var(--parasol-hue-purple-text);
+}
+.docs-callout[data-callout='warning'] {
+	--docs-callout-ink: var(--parasol-hue-yellow-text);
+}
+.docs-callout[data-callout='caution'] {
+	--docs-callout-ink: var(--parasol-hue-red-text);
+}
+.docs-body .docs-callout-head {
+	display: flex;
+	align-items: center;
+	gap: var(--parasol-space-1-5);
+	margin: 0 0 var(--parasol-space-1);
+	color: var(--docs-callout-ink);
+	font-weight: var(--parasol-font-weight-semibold);
+	& svg {
+		width: var(--parasol-space-4);
+		height: var(--parasol-space-4);
+	}
+}
+.docs-callout-body > :last-child {
+	margin-bottom: 0;
+}
+
+/* Toggles: the page editor's, a chevron that turns as it opens. */
+.docs-toggle > summary {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--parasol-space-1);
+	margin-inline-start: calc(-1 * var(--parasol-space-1));
+	padding: 0 var(--parasol-space-1);
+	border-radius: var(--parasol-radius-4);
+	list-style: none;
+	cursor: pointer;
+}
+.docs-toggle > summary::-webkit-details-marker {
+	display: none;
+}
+.docs-toggle > summary:hover {
+	background: var(--parasol-tint-hover, var(--muted));
+}
+.docs-toggle-chevron {
+	flex: none;
+	width: var(--parasol-space-4);
+	height: 1lh;
+	color: var(--muted-foreground);
+	transition: rotate 0.15s ease;
+}
+.docs-toggle[open] > summary > .docs-toggle-chevron {
+	rotate: 90deg;
+}
+.docs-toggle-content {
+	padding: var(--parasol-space-2) 0 0 var(--parasol-space-5);
+}
+.docs-toggle-content > :last-child {
+	margin-bottom: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+	.docs-toggle-chevron {
+		transition: none;
+	}
+}
+
+/* Tables: the kit's ContentTable, with Copy as Markdown. */
+.docs-table {
+	font-size: var(--parasol-type-label);
+	line-height: var(--parasol-leading-body);
+}
+
+/* API Reference: a component's props tables (`::props`), with its Required and Bindable marks. */
+/* The name keeps one line and a type keeps its words whole; a long default (an expression) wraps anywhere, so the description keeps its room. On a phone the table scrolls sideways in its edge. */
+.docs-props .docs-prop-name code {
+	white-space: nowrap;
+}
+.docs-props .docs-prop-type code {
+	overflow-wrap: break-word;
+}
+.docs-props .docs-prop-default {
+	min-width: calc(var(--parasol-space-12) * 2);
+	max-width: var(--container-3xs);
+}
+.docs-props .docs-prop-default code {
+	overflow-wrap: anywhere;
+}
+.docs-props td:last-child {
+	min-width: var(--container-3xs);
+}
+.docs-prop-mark {
+	display: inline-block;
+	margin-block-start: var(--parasol-space-0-5);
+	padding-inline: var(--parasol-space-1-5);
+	border: 1px solid var(--border);
+	border-radius: var(--parasol-radius-full);
+	color: var(--muted-foreground);
+	font-size: var(--parasol-type-caption);
+	white-space: nowrap;
+}
+.docs-props-kind {
+	font-weight: var(--parasol-font-weight-semibold);
+	color: var(--foreground);
+}
+.docs-props-also,
+.docs-props-none {
+	color: var(--muted-foreground);
+	font-size: var(--parasol-type-label);
+}
+
+/* Pictures: a click opens the lightbox; the action bar sits in the corner on hover. */
+.docs-picture-frame {
+	position: relative;
+	width: fit-content;
+	max-width: 100%;
+}
+.docs-picture-open {
+	position: relative;
+	display: block;
+	padding: 0;
+	border: 0;
+	border-radius: var(--radius-md);
+	background: none;
+	cursor: zoom-in;
+}
+.docs-picture img {
+	display: block;
+	max-width: 100%;
+	height: auto;
+	border-radius: var(--radius-md);
+}
+/* A hairline over the picture, so one with the page's own background still has an edge. */
+.docs-picture-open::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	box-shadow: inset 0 0 0 1px var(--border);
+	pointer-events: none;
+}
+.docs-picture figcaption {
+	margin-top: var(--parasol-space-1-5);
+	color: var(--muted-foreground);
+	font-size: var(--parasol-type-label);
+}
+
+/* A catalog example: the live part on the page's background, its code under it. */
+.docs-example {
+	overflow: hidden;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-lg);
+}
+.docs-example-live {
+	min-height: var(--parasol-space-12);
+	padding: var(--parasol-space-6);
+	line-height: normal;
+}
+.docs-example > .parasol-code-block {
+	border-top: 1px solid var(--border);
+	border-radius: 0;
+}
+
+/* Previous and next: a small label with its arrow, the page's name larger under it. */
+.docs-pager {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: var(--parasol-space-3);
+	margin-top: var(--parasol-space-12);
+}
+.docs-pager-link {
+	display: flex;
+	flex-direction: column;
+	gap: var(--parasol-space-1);
+	padding: var(--parasol-space-3-5) var(--parasol-space-4);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-lg);
+	color: var(--foreground);
+	text-decoration: none;
+	transition:
+		border-color 0.12s,
+		background-color 0.12s;
+}
+.docs-pager-link:hover {
+	border-color: var(--parasol-tone-edge);
+	background: var(--muted);
+}
+.docs-pager-label {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--parasol-space-1);
+	color: var(--muted-foreground);
+	font-size: var(--parasol-type-caption);
+	font-weight: var(--parasol-font-weight-medium);
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	& svg {
+		width: var(--parasol-space-3-5);
+		height: var(--parasol-space-3-5);
+		transition: translate 0.15s ease;
+	}
+}
+.docs-pager-title {
+	font-size: var(--parasol-type-page-body);
+	font-weight: var(--parasol-font-weight-semibold);
+	line-height: var(--parasol-leading-heading, 1.3);
+}
+.docs-pager-link[rel='prev']:hover svg {
+	translate: calc(-1 * var(--parasol-space-0-5)) 0;
+}
+.docs-pager-link[rel='next']:hover svg {
+	translate: var(--parasol-space-0-5) 0;
+}
+.docs-pager-next {
+	grid-column: 2;
+	align-items: flex-end;
+	text-align: end;
+}
+@media (prefers-reduced-motion: reduce) {
+	.docs-pager-label svg {
+		transition: none;
+	}
+}
+
+/* Edit mode (dev server only) */
+.docs-edit {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	flex: 1;
+}
+.docs-edit-bar {
+	display: flex;
+	align-items: center;
+	gap: var(--parasol-space-1);
+	padding: var(--parasol-space-1) var(--parasol-space-4);
+	border-bottom: 1px solid var(--border);
+}
+.docs-edit-state {
+	flex: 1;
+	font-size: var(--parasol-type-caption);
+	color: var(--muted-foreground);
+}
+
+/* The nav's search field: a button that opens the command palette on Search docs. */
+.docs-search {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--parasol-space-2);
+	width: calc(var(--parasol-space-12) * 4);
+	max-width: 30vw;
+	height: var(--parasol-space-8);
+	margin-inline-end: var(--parasol-space-2);
+	padding: 0 var(--parasol-space-1-5) 0 var(--parasol-space-2-5);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-md);
+	background: var(--background);
+	color: var(--muted-foreground);
+	font: inherit;
+	font-size: var(--parasol-type-label);
+	cursor: text;
+	transition:
+		border-color 0.12s,
+		background-color 0.12s;
+	& svg {
+		flex: none;
+		width: var(--parasol-space-4);
+		height: var(--parasol-space-4);
+	}
+	& kbd {
+		margin-inline-start: auto;
+		padding: 0 var(--parasol-space-1);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-sm);
+		background: var(--background);
+		font-family: inherit;
+		font-size: var(--parasol-type-caption);
+	}
+}
+.docs-search:hover {
+	border-color: var(--parasol-tone-edge);
+	background: var(--parasol-tone-hover);
+}
+.docs-search-text {
+	flex: 1;
+	text-align: start;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+/* Copy page's menu: each row's name with a line on what it does (Mintlify's). */
+.docs-menu-row {
+	display: flex;
+	flex-direction: column;
+	& small {
+		color: var(--muted-foreground);
+		font-size: var(--parasol-type-caption);
+	}
+}

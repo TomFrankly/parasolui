@@ -30,8 +30,11 @@
 		title = 'Keyboard shortcuts',
 		remember,
 	}: {
+		/** The sheet is showing. Bindable: the app's `?` action sets it. */
 		open?: boolean
+		/** The app's ActionRegistry: every action with keys is listed under its group. */
 		actions: ActionRegistry
+		/** The sheet's title. Default: 'Keyboard shortcuts'. */
 		title?: string
 		/** The localStorage key the Mac | Windows choice is kept under; without it, it starts on this machine's every time. */
 		remember?: string
@@ -173,6 +176,7 @@
 		flex: 1;
 		min-height: 0;
 		overflow-y: auto;
+		overscroll-behavior-y: none;
 		scrollbar-gutter: stable;
 		padding: 0 var(--parasol-space-4) var(--parasol-space-4);
 	}

@@ -1,0 +1,42 @@
+{
+	"file": "packages/ui/src/desktop/StatusBadge.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "StatusBadge"
+		}
+	],
+	"props": [
+		{
+			"name": "tone",
+			"kind": "prop",
+			"type": "StatusTone",
+			"required": false,
+			"default": "'neutral'",
+			"description": "The status: 'ok', 'warn', 'error', 'info' or 'neutral', each with its own color and dot shape. Default: 'neutral'."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The word shown."
+		},
+		{
+			"name": "children",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Content shown in place of `label`."
+		},
+		{
+			"name": "dot",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Shows the tone's dot before the word. Default: true."
+		}
+	],
+	"extends": []
+}

@@ -43,11 +43,13 @@
 		id: string
 		/** The draft. */
 		layout: PageLayout
+		/** Gets the new draft after each change. */
 		onchange: (layout: PageLayout) => void
 		/** The properties a page can place: all but its title, cover, icon and text. */
 		fields: Field[]
 		/** The drag shared with the other part (the list may be in the right pane). */
 		drag: PropertyDrag
+		/** Which part to draw: `top` (the groups, sections and the placement switch), `list` (the Properties list alone) or `all`. Default: 'all'. */
 		part?: 'all' | 'top' | 'list'
 	} = $props()
 
@@ -418,6 +420,7 @@
 	}
 	.dv-lgroup-scroll {
 		overflow-x: auto;
+		overscroll-behavior-x: none;
 		overflow-y: hidden;
 		scrollbar-width: none;
 	}

@@ -1,0 +1,33 @@
+{
+	"file": "packages/ui/src/dev-tools/DevToolsDialog.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/dev-tools",
+			"name": "DevToolsDialog"
+		}
+	],
+	"props": [
+		{
+			"name": "open",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"bindable": true,
+			"description": "The dialog is showing. Bindable."
+		},
+		{
+			"name": "current",
+			"kind": "prop",
+			"type": "string | null",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": "The open tool's id (null: the first, or the list when narrow). Bindable."
+		}
+	],
+	"extends": [
+		"ComponentProps<typeof DevToolsShell>"
+	],
+	"rest": true
+}

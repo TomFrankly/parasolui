@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clipLength, frameStyle, infoRows, isClip, pictureOf, sameFrame, stillOf, formatBytes, typeLabel, fileName } from './picture'
+import { clipLength, coverSizes, frameStyle, srcsetOf, infoRows, isClip, pictureOf, sameFrame, stillOf, formatBytes, typeLabel, fileName } from './picture'
 import { listSource, setSources } from '@parasolui/sources'
 import { browsePictures, pictureFromLink, pictureItem, pictureSources, searchPictures, toPicture } from './sources'
 
@@ -121,5 +121,20 @@ describe('a clip as a picture value', () => {
 		expect(clipLength(4.6)).toBe('0:05')
 		expect(clipLength(760)).toBe('12:40')
 		expect(clipLength(3723)).toBe('1:02:03')
+	})
+})
+
+describe('srcsetOf and coverSizes', () => {
+	it('lists the copies by width, and none for a clip or a picture without them', () => {
+		expect(srcsetOf({ src: 'l.webp', srcset: [{ src: 't.webp', width: 400 }, { src: 'my card,1.webp', width: 1000 }] })).toBe('t.webp 400w, my%20card%2C1.webp 1000w')
+		expect(srcsetOf({ src: 'l.webp' })).toBeUndefined()
+		expect(srcsetOf({ src: 'c.mp4', srcset: [{ src: 't.webp', width: 400 }] })).toBeUndefined()
+	})
+	it('asks for the width a 16:10 cover crop shows: the box’s for a tall picture, more for a wide or zoomed one', () => {
+		expect(coverSizes({ width: 1600, height: 3600 }, 336)).toBe('336px')
+		expect(coverSizes({ width: 3200, height: 1000 }, 300)).toBe('600px')
+		expect(coverSizes({ width: 1600, height: 1000, zoom: 2 }, 300)).toBe('600px')
+		expect(coverSizes({ width: 3200, height: 1000 }, 300, { fit: 'contain' })).toBe('300px')
+		expect(coverSizes(null, 250.2)).toBe('251px')
 	})
 })

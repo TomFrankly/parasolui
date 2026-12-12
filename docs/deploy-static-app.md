@@ -43,7 +43,7 @@ Every host and path the deploy uses comes from one file. The bench's `site.json`
 	"host": "parasolui.thomasjfrank.com",
 	"base": "/demo/",
 	"repo": "https://github.com/TomFrankly/parasolui",
-	"data": { "bucket": "parasol-bench-data", "host": "data.parasolui.thomasjfrank.com", "dataset": "bench-v2" }
+	"data": { "bucket": "parasol-bench-data", "host": "data.parasolui.thomasjfrank.com", "dataset": "bench-v3" }
 }
 ```
 
@@ -86,7 +86,12 @@ file in the site's root says so:
   Cache-Control: no-cache
 /
   Cache-Control: no-cache
+/demo/*
+  X-Robots-Tag: noindex
 ```
+
+The last rule keeps the demo out of search results: it's an app of sample data, and the landing
+page at `/` is what a search should find (`sitemap.xml` lists only that page). Crawlers and agents can still read it.
 
 `no-cache` means the browser may keep the page but must ask before it uses it again, so a deploy
 shows on the next visit. The pages are sent without an `ETag` or `Last-Modified`, though, so the
@@ -116,7 +121,7 @@ and fails if a rule isn't met.
 Large data goes in an R2 bucket on its own host (`data.<host>`), not in the static assets: it
 doesn't count against the asset limits, a deploy never re-sends it, and its caching is its own.
 
-- **Versions, uploaded once.** Each dataset version goes in a folder of its own (`bench-v2/`) and
+- **Versions, uploaded once.** Each dataset version goes in a folder of its own (`bench-v3/`) and
   never changes after it's uploaded. A change is a new version and a change to `site.json`. That
   is what lets every file in it be cached for good, though its names have no hash. Only
   `manifest.json` and `index.json`, which name the rest, revalidate.
@@ -213,8 +218,9 @@ The deploy folder is written for the bench. To use it for another app:
 - **`build.mjs`:** it builds the folder above it (`APP`) and passes the base and data address in
   `BENCH_BASE` and `BENCH_DATA_URL`. Point `APP` at your app and use the variables your app's Vite
   config reads (step 1).
-- **`root/`:** the pages at the host's root (a placeholder and the 404 page) are Parasol's. Write
-  your own, or drop them if the app lives at `/`.
+- **The root:** `buildRoot()` builds Parasol's landing page (`apps/site`) at the host's root, with
+  the 404 page from `root/`, `robots.txt`, `sitemap.xml` and `llms.txt` (where agents find the docs). Build your own page there, or drop it
+  if the app lives at `/`.
 - **`upload-data.mjs` and `check.mjs`:** they know the bench's data layout, a `manifest.json` that
   lists each file with its path, size and SHA-256, plus `index.json` and the media list the
   manifest names. Change `datasetFiles()` and `ENTRY_FILES` (in `site.mjs`) to your layout, and the

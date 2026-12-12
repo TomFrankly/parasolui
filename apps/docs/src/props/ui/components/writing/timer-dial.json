@@ -1,0 +1,75 @@
+{
+	"file": "packages/ui/src/components/writing/timer-dial.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/writing",
+			"name": "TimerDial"
+		}
+	],
+	"props": [
+		{
+			"name": "seconds",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "1500",
+			"bindable": true,
+			"description": "The length, in seconds (60 to 10800)."
+		},
+		{
+			"name": "readonly",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Shows the time; nothing can change it."
+		},
+		{
+			"name": "sound",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"bindable": true,
+			"description": "Play sounds: a switch when bound, none when left out."
+		},
+		{
+			"name": "onstart",
+			"kind": "event",
+			"type": "(seconds: number) => void",
+			"required": false,
+			"description": "Shows Start; gets the length set."
+		},
+		{
+			"name": "oncancel",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "Shows Cancel."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Timer length'",
+			"description": "The dial's name for screen readers."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": "Classes added to the dial's root element."
+		},
+		{
+			"name": "data-testid",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'timer-dial'",
+			"description": "Test id on the dial's root; its buttons get it with `-start`, `-cancel` and `-sound` after it. Default: 'timer-dial'."
+		}
+	],
+	"extends": []
+}

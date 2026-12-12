@@ -154,7 +154,11 @@
 	const coverOn = $derived(vm.source.fields.find((f) => f.pageCover && f.type === 'image'))
 	const coverField = $derived(coverOn && vm.source.putImage ? coverOn : null)
 	const pic = $derived(coverOn ? pictureOf(vm.cell(id, coverOn.id).value) : null)
-	const putCover = (p: Blob | Picture | null) => coverField && vm.source.putImage?.(id, coverField.id, p)
+	const putCover = (p: Blob | Picture | null) => {
+		if (!coverField) return
+		keepFocus()
+		return vm.source.putImage?.(id, coverField.id, p)
+	}
 	const coverPrevious = untrack(() => coverShown.get(vm) ?? null)
 	const onCoverShown = (p: Picture | null) => (p ? coverShown.set(vm, p) : coverShown.delete(vm))
 	// A page opened afresh starts with its own cover, not the last one shown.
@@ -196,6 +200,23 @@
 		return typeof v === 'string' || isIconCell(v) ? v : null
 	})
 	const iconEditable = $derived(!!iconOn && writable(vm.source, iconOn.id))
+	const iconUpload = $derived.by(() => {
+		const up = rowIconUpload(vm.source, id)
+		return up && ((file: File) => (keepFocus(), up(file)))
+	})
+	/**
+	 * After a change made with the cover's or the icon's controls (a picker that shut, Save on a
+	 * reposition, Remove, Add icon giving way to the icon), focus that fell to the document comes
+	 * back to the page, so ⌘Z there undoes it (undoKey) without a click back in. As vm.refocus does
+	 * for the view.
+	 */
+	function keepFocus() {
+		const page = titleEl?.closest<HTMLElement>('.dv-page')
+		setTimeout(() => {
+			const now = document.activeElement
+			if (page?.isConnected && (!now || now === document.body || now === document.documentElement)) page.focus({ preventScroll: true })
+		})
+	}
 	/**
 	 * The cover's height is the source's (on its cover field), so every page shows it the same. Set
 	 * wherever the cover can be changed: it's the cover's look, as its framing is, so a source whose
@@ -205,6 +226,7 @@
 		coverField && vm.source.updateField
 			? (h: CoverHeight) => {
 					const kept = { ...(h.size !== undefined && { size: h.size }), ...(h.collapsed && { collapsed: true }) }
+					keepFocus()
 					vm.source.updateField?.(coverField.id, { coverHeight: Object.keys(kept).length ? kept : undefined })
 				}
 			: undefined,
@@ -349,6 +371,23 @@
 	}
 	function key(e: KeyboardEvent) {
 		if (e.key === 'Escape' && !barOver && !editing && !(e.target as HTMLElement).closest('.pm-doc, textarea')) (e.preventDefault(), vm.close())
+		else if (undoKey(e)) e.preventDefault()
+	}
+	/**
+	 * ⌘Z, ⇧⌘Z (⌘Y) on the page, outside its text and fields (which keep their own undo): the view's
+	 * history, where the page's changes go (a property, the cover and its framing and height, the
+	 * icon). Only when there's a step to take, so with nothing here an app's undo router still gets
+	 * the key; with one, it would have picked this view anyway (the page is inside it).
+	 */
+	function undoKey(e: KeyboardEvent): boolean {
+		const mod = (e.metaKey || e.ctrlKey) && !(e.metaKey && e.ctrlKey)
+		if (!mod || e.altKey || e.defaultPrevented) return false
+		const k = e.key.toLowerCase()
+		const did = k === 'z' || e.code === 'KeyZ' ? (e.shiftKey ? 'redo' : 'undo') : (k === 'y' || e.code === 'KeyY') && !e.shiftKey ? 'redo' : null
+		if (!did || (e.target as HTMLElement).closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return false
+		if (did === 'undo' ? !vm.canUndo : !vm.canRedo) return false
+		vm[did]()
+		return true
 	}
 </script>
 
@@ -377,8 +416,8 @@
 	oncoverheight={setCoverHeight}
 	coverHeightLabel="Cover height for all pages"
 	icon={iconValue}
-	onicon={iconEditable ? (i) => setRowIcon(vm.source, id, i) : undefined}
-	oniconupload={iconEditable ? rowIconUpload(vm.source, id) : undefined}
+	onicon={iconEditable ? (i) => (keepFocus(), setRowIcon(vm.source, id, i)) : undefined}
+	oniconupload={iconEditable ? iconUpload : undefined}
 	page={id}
 	bind:title={() => shownTitle, setShownTitle}
 	bind:titleEl
@@ -403,7 +442,7 @@
 >
 	{#snippet bar()}
 		{#if barOver}{@render barOver()}{:else}
-		{#if as !== 'center'}<Button variant="ghost" size="icon-sm" aria-label={stacked ? 'Back' : 'Close'} onclick={() => vm.close()} data-testid="page-close" {@attach shellTooltip({ text: stacked ? 'Back (Esc)' : 'Close (Esc)' })}><ParasolIcon name={as === 'page' ? 'lucide:arrow-left' : 'lucide:panel-right-close'} /></Button>{/if}
+		{#if as !== 'center'}<Button variant="ghost" size="icon-sm" aria-label={stacked ? 'Back' : 'Close'} onclick={() => vm.close()} data-testid="page-close" {@attach shellTooltip({ text: stacked ? 'Back (Esc)' : 'Close (Esc)' })}><ParasolIcon name={stacked ? 'lucide:chevron-left' : as === 'page' ? 'lucide:arrow-left' : 'lucide:panel-right-close'} class={stacked ? 'size-5' : undefined} /></Button>{/if}
 		{#if !stacked}<Button variant="ghost" size="icon-sm" aria-label={modeLabel} onclick={() => vm.open(id, as === 'page' ? peek : 'page')} data-testid="page-mode" {@attach shellTooltip({ text: modeLabel })}><!-- At the page's top-left, so its arrows point up-left and down-right (Lucide's, mirrored). --><ParasolIcon name={as === 'page' ? 'lucide:minimize-2' : 'lucide:maximize-2'} class="dv-mirror" /></Button>{/if}
 		{#if crumbs}<span class="flex min-w-0 flex-1 items-center">{@render crumbs()}</span>{:else}<span class="flex-1"></span>{/if}
 		<PrevNext position={at >= 0 ? formatOf(at + 1, vm.rowCount) : undefined} onprev={at > 0 ? () => vm.step(-1) : undefined} onnext={at >= 0 && at < vm.rowCount - 1 ? () => vm.step(1) : undefined} />

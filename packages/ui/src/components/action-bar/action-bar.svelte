@@ -64,12 +64,15 @@
 		more?: (string | BarAction)[]
 		/** A section of DropdownMenu parts at the ⋯ menu's end, under a line. */
 		menuEnd?: Snippet
+		/** The app's action registry, where `actions` and `more` given as ids are looked up. */
 		registry?: ActionRegistry
 		/** In the top-right corner, shown on hover and focus; centred on the bottom edge, always shown; or `float`: where its owner puts it, always shown (SelectionBar). */
 		place?: 'corner' | 'bottom' | 'float'
 		/** The parent's width (px) from which every button shows; narrower, one ⋯ menu. Default: twice the full bar. */
 		fullFrom?: number
+		/** Classes added to the bar. */
 		class?: string
+		/** The bar's test id. Default: 'action-bar'. */
 		'data-testid'?: string
 	} = $props()
 

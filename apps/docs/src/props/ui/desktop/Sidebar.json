@@ -1,0 +1,159 @@
+{
+	"file": "packages/ui/src/desktop/Sidebar.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "Sidebar"
+		}
+	],
+	"props": [
+		{
+			"name": "mode",
+			"kind": "prop",
+			"type": "SidebarMode",
+			"required": false,
+			"default": "'open'",
+			"bindable": true,
+			"description": "`open` (icons and labels), `rail` (icons only) or `hidden`. Bindable. Default: 'open'."
+		},
+		{
+			"name": "title",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The app's name at the top."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Sidebar'",
+			"description": "The nav's accessible name."
+		},
+		{
+			"name": "header",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Replaces the title (a workspace switcher, a logo)."
+		},
+		{
+			"name": "buttons",
+			"kind": "prop",
+			"type": "SidebarButton[]",
+			"required": false,
+			"default": "[]",
+			"description": "Icon buttons in the header, before its collapse button and in its look. Hidden in a rail."
+		},
+		{
+			"name": "toolbar",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Under the header, outside the scrolling list: a search field. Hidden in a rail."
+		},
+		{
+			"name": "footer",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "The bottom of the sidebar, under the scrolling list (a settings button, the user)."
+		},
+		{
+			"name": "children",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "The nav: SidebarSections of SidebarItems, in the scrolling list."
+		},
+		{
+			"name": "collapsible",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Show the button that collapses and expands it."
+		},
+		{
+			"name": "collapse",
+			"kind": "prop",
+			"type": "SidebarCollapse",
+			"required": false,
+			"default": "'rail'",
+			"description": "What the button collapses it to: a `rail` of icons, or `hidden`. Hidden, its button moves\ninto the main area's header (SidebarToggle, or a header's `sidebarToggle`), inside a DesktopShell."
+		},
+		{
+			"name": "query",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The toolbar search's text: the list scrolls back to the top when it changes (design rule 22)."
+		},
+		{
+			"name": "resizable",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Open, its end edge drags to resize it."
+		},
+		{
+			"name": "width",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "SIDEBAR_WIDTH",
+			"bindable": true,
+			"description": "Its width while open, in px."
+		},
+		{
+			"name": "minWidth",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "160",
+			"description": "The narrowest a drag makes it (px). Default: 160."
+		},
+		{
+			"name": "maxWidth",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "420",
+			"description": "The widest a drag makes it (px). Default: 420."
+		},
+		{
+			"name": "id",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Remembers the width across visits (localStorage), unless its DesktopShell is `embedded`."
+		},
+		{
+			"name": "keys",
+			"kind": "prop",
+			"type": "string[]",
+			"required": false,
+			"default": "[]",
+			"description": "Shortcuts that hide and show it from anywhere in the window (`Mod+\\\\`, as the ActionRegistry writes them)."
+		},
+		{
+			"name": "flyout",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Hidden, it flies out over the page while the pointer is on the window's start edge or the header's button."
+		},
+		{
+			"name": "edgeFade",
+			"kind": "prop",
+			"type": "EdgeFade",
+			"required": false,
+			"default": "true",
+			"description": "Fade the list's clipped ends (listFade), as Slack's and Discord's rails do. On by default. `{ fade, gap }` also sets a gap between the list and its container's top and bottom (listFade)."
+		}
+	],
+	"extends": []
+}

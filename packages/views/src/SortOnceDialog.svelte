@@ -16,7 +16,15 @@
 	import PanelPick from './toolbar/PanelPick.svelte'
 	import { dirLabel } from './toolbar/rule-words'
 
-	let { vm }: { vm: ViewModel } = $props()
+	let {
+		vm,
+		container = null,
+	}: {
+		/** The view's model: the rows it asks to sort (`vm.sortAsk`) and their properties. */
+		vm: ViewModel
+		/** Draws the dialog inside this element instead of over the window (ViewHost's `container`). */
+		container?: HTMLElement | null
+	} = $props()
 
 	const ask = $derived(vm.sortAsk)
 	const sortable = $derived(vm.source.fields.filter((f) => f.type !== 'image'))
@@ -40,7 +48,7 @@
 </script>
 
 <Dialog.Root open={!!ask} onOpenChange={(o) => !o && (vm.sortAsk = null)}>
-	<Dialog.Content look="surface" size="md" growCard={false} data-testid="sort-once-dialog">
+	<Dialog.Content look="surface" size="md" growCard={false} {container} data-testid="sort-once-dialog">
 		{#if ask}
 			<Dialog.Header>
 				<Dialog.Title>Custom sort</Dialog.Title>

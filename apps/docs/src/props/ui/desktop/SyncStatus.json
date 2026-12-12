@@ -1,0 +1,27 @@
+{
+	"file": "packages/ui/src/desktop/SyncStatus.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "SyncStatus"
+		}
+	],
+	"props": [
+		{
+			"name": "sync",
+			"kind": "prop",
+			"type": "SyncTracker",
+			"required": true,
+			"description": "The app's SyncTracker, whose state the pill shows."
+		},
+		{
+			"name": "now",
+			"kind": "prop",
+			"type": "() => number",
+			"required": false,
+			"default": "Date.now",
+			"description": "The clock, for \"2 min ago\"."
+		}
+	],
+	"extends": []
+}

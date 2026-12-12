@@ -7,7 +7,12 @@
 		{ id: 'h2', text: 'All', header: true },
 		{ id: 'z', text: 'Zebra' },
 	]
-	let { onSelect = () => {}, churn = 0 }: { onSelect?: (id: string) => void; churn?: number } = $props()
+	let {
+		onSelect = () => {},
+		onHighlight,
+		onListEnd,
+		churn = 0,
+	}: { onSelect?: (id: string) => void; onHighlight?: (id: string | null, how: string) => void; onListEnd?: () => void; churn?: number } = $props()
 	// A new array of the same rows each time `churn` changes (a re-derive, a config reload).
 	const shown = $derived.by(() => {
 		void churn
@@ -24,4 +29,6 @@
 	header={(r) => !!r.header}
 	disabled={(r) => !!r.off}
 	listLabel="Things"
-	onSelect={(r) => onSelect(r.id)} />
+	onSelect={(r) => onSelect(r.id)}
+	onHighlight={(r, how) => onHighlight?.(r?.id ?? null, how)}
+	{onListEnd} />

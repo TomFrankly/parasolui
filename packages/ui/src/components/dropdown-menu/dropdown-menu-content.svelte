@@ -8,7 +8,7 @@
 	import { pointerIntent } from "../../pointer-intent";
 	import { type MenuWidthProps, menuMaxWidthClass, menuMotionClass, menuSurfaceClass, menuWideMaxWidthClass } from "../menu/menu.variants.js";
 	import DropdownMenuPortal from "./dropdown-menu-portal.svelte";
-	import { focusBeside, restoreFocusTo } from "../../restore-focus";
+	import { focusBeside, holdScrollAround, restoreFocusTo } from "../../restore-focus";
 	import { getMenuRoot } from "./submenu.js";
 	import { installFocusFit } from "../../focus-fit";
 	import { tick, type ComponentProps } from "svelte";
@@ -34,6 +34,7 @@
 		children,
 		...restProps
 	}: DropdownMenuPrimitive.ContentProps & {
+		/** Props passed to the portal the menu renders into. */
 		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof DropdownMenuPortal>>;
 		/**
 		 * Type to filter: with more than FILTER_FROM rows, typing opens a search line at the
@@ -210,6 +211,7 @@
 			onCloseAutoFocus?.(event);
 			const tabbed = root?.tabbed;
 			if (root) root.tabbed = null;
+			if (!tabbed && !event.defaultPrevented && ref?.id) holdScrollAround(document.querySelector(`[aria-controls="${CSS.escape(ref.id)}"]`));
 			if (!tabbed || event.defaultPrevented) return;
 			const from = trigger;
 			trigger = null;

@@ -1,0 +1,93 @@
+{
+	"file": "packages/views/src/ViewBody.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/views",
+			"name": "ViewBody"
+		}
+	],
+	"props": [
+		{
+			"name": "vm",
+			"kind": "prop",
+			"type": "ViewModel",
+			"required": true,
+			"description": "The view model the toolbar, layout and settings draw."
+		},
+		{
+			"name": "views",
+			"kind": "prop",
+			"type": "SavedViews",
+			"required": false,
+			"description": "The source's saved views, for the toolbar's tabs and the settings panel."
+		},
+		{
+			"name": "lead",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Drawn at the toolbar's start."
+		},
+		{
+			"name": "end",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Drawn at the toolbar's end, after ⋯."
+		},
+		{
+			"name": "onnew",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "The toolbar's New button (last in it), and its label ('New')."
+		},
+		{
+			"name": "newLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The New button's label. Default: 'New'."
+		},
+		{
+			"name": "toolbar",
+			"kind": "prop",
+			"type": "'full' | 'compact'",
+			"required": false,
+			"default": "'full'",
+			"description": "The toolbar's form: `full`, or `compact` (lead, search and Settings only)."
+		},
+		{
+			"name": "tabs",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "The views as the toolbar's tabs; false when the app's sidebar lists them."
+		},
+		{
+			"name": "busy",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "The rows are on their way (aria-busy on the layout)."
+		},
+		{
+			"name": "settingsDocked",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "The settings panel docks beside the layout while it's open (`vm.settings`); false when the host shows it elsewhere (a page tab's popover)."
+		},
+		{
+			"name": "children",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Drawn in place of the layout."
+		}
+	],
+	"extends": []
+}

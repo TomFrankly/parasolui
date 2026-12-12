@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/svelte'
 import { tick } from 'svelte'
 import Fixture from './DialogSurfaceFixture.test.svelte'
 import DangerFixture from './DialogDangerFixture.test.svelte'
-import { confirmTextMatches, dangerBlockedReason, normalizeConfirmText, surfaceDismisses, surfaceMotionMs } from './dialog-rules'
+import { confirmTextMatches, containedDismisses, dangerBlockedReason, normalizeConfirmText, surfaceDismisses, surfaceMotionMs } from './dialog-rules'
 import { setKitHost } from '../../host'
 
 setKitHost({ animationDuration: () => 0 })
@@ -46,6 +46,33 @@ describe('surface close rules (dialog-rules.ts)', () => {
 		expect(surfaceDismisses(elsewhere, overlay)).toBe(false)
 		expect(surfaceDismisses(null, overlay)).toBe(false)
 		expect(surfaceDismisses(overlay, null)).toBe(false)
+	})
+
+	it('inside a container, the page outside it closes it too, but not a menu or toast floating there', () => {
+		const box = document.createElement('div')
+		const overlay = document.createElement('div')
+		const inBox = document.createElement('button')
+		box.append(overlay, inBox)
+		const page = document.createElement('a')
+		const layer = document.createElement('div')
+		layer.setAttribute('data-parasol-floating-layer', '')
+		const item = document.createElement('div')
+		layer.append(item)
+		const menu = document.createElement('div')
+		menu.setAttribute('role', 'menu')
+		const menuItem = document.createElement('div')
+		menu.append(menuItem)
+		document.body.append(box, page, layer, menu)
+		expect(containedDismisses(overlay, overlay, box)).toBe(true)
+		expect(containedDismisses(inBox, overlay, box)).toBe(false)
+		expect(containedDismisses(page, overlay, box)).toBe(true)
+		expect(containedDismisses(item, overlay, box)).toBe(false)
+		expect(containedDismisses(menuItem, overlay, box)).toBe(false)
+		expect(containedDismisses(page, overlay, null)).toBe(false)
+		box.remove()
+		page.remove()
+		layer.remove()
+		menu.remove()
 	})
 
 	it('takes motionMs, else 0 with Disable animations, else the tokens', () => {

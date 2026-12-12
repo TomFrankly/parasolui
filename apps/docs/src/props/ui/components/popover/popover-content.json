@@ -1,0 +1,33 @@
+{
+	"file": "packages/ui/src/components/popover/popover-content.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/popover",
+			"name": "Content"
+		},
+		{
+			"entry": "@parasolui/ui/popover",
+			"name": "PopoverContent"
+		}
+	],
+	"props": [
+		{
+			"name": "portalProps",
+			"kind": "prop",
+			"type": "WithoutChildrenOrChild<ComponentProps<typeof PopoverPortal>>",
+			"required": false,
+			"description": "Props for the portal the popover renders into (`to`, `disabled`)."
+		},
+		{
+			"name": "focusFallback",
+			"kind": "prop",
+			"type": "() => HTMLElement | null | undefined",
+			"required": false,
+			"description": "Where focus goes as it closes when what opened it is gone or hidden (Add cover, once the cover is in): else the document's first link."
+		}
+	],
+	"extends": [
+		"PopoverPrimitive.ContentProps"
+	],
+	"rest": true
+}

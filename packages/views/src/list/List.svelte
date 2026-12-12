@@ -39,7 +39,8 @@
 	import { SvelteSet } from 'svelte/reactivity'
 	import { formatValue, isEmpty } from '../core/types'
 	import { plainText } from '../core/rich'
-	import { previewText } from '@parasolui/editor/preview'
+	import { previewBodyOf } from '../core/model'
+	import { previewText } from '@parasolui/editor/preview-json'
 	import { keepInPlace } from '../parts/anchor'
 	import { GroupedOrder, rowsOf } from '../parts/grouped-order'
 	import { layoutMotion } from '../parts/reorder.svelte'
@@ -108,7 +109,7 @@
 	/** The preview line: the page's opening words, or a text property's. */
 	function preview(id: string): string {
 		if (rows.lines !== 3 || !rows.preview) return ''
-		if (rows.preview === 'content') return previewText(vm.source.body?.(id) ?? null)
+		if (rows.preview === 'content') return previewText(previewBodyOf(vm.source, id))
 		return previewField ? plainText(vm.cell(id, previewField.id).value) : ''
 	}
 
@@ -435,6 +436,7 @@
 		position: relative;
 		height: 100%;
 		overflow: auto;
+		overscroll-behavior: none;
 		/* The scrollbar's room is kept while it's away, so the pictures at the rows' end don't move
 		   sideways when it comes and goes. */
 		scrollbar-gutter: stable;
@@ -552,7 +554,7 @@
 		box-shadow: inset 0 0 0 2px var(--primary);
 	}
 	.dv-item.on {
-		background: color-mix(in oklab, var(--primary) var(--parasol-selected-mix, 14%), var(--background));
+		background: color-mix(in oklab, var(--parasol-selected-hue, var(--primary)) var(--parasol-selected-mix, 14%), var(--background));
 	}
 	.dv-item.opened:not(.on) {
 		background: color-mix(in oklab, var(--primary) var(--parasol-opened-mix, 6%), var(--background));

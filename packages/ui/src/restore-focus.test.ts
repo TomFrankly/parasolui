@@ -1,6 +1,6 @@
 // rememberFocus, restoreFocusOnClose and focusAfterRemoval (restore-focus.ts).
 import { afterEach, describe, expect, it } from 'vitest'
-import { focusAfterRemoval, focusFromKeyboard, rememberFocus, restoreFocusOnClose, restoreFocusTo, stepFocus, watchFocusKeys } from './restore-focus'
+import { focusAfterRemoval, focusFromKeyboard, holdScrollAround, rememberFocus, restoreFocusOnClose, restoreFocusTo, stepFocus, watchFocusKeys } from './restore-focus'
 
 function mount(markup: string) {
 	const root = document.createElement('div')
@@ -238,6 +238,23 @@ describe('stepFocus', () => {
 		expect(document.activeElement).toBe(b)
 		stepFocus(box, 2)
 		expect(document.activeElement).toBe(a)
+		box.remove()
+	})
+})
+
+describe('holdScrollAround', () => {
+	it('puts back a scroller that focusing a sticky trigger moved', async () => {
+		const box = document.createElement('div')
+		const btn = document.createElement('button')
+		box.append(btn)
+		document.body.append(box)
+		Object.defineProperty(box, 'scrollHeight', { value: 3000 })
+		Object.defineProperty(box, 'clientHeight', { value: 400 })
+		box.scrollTop = 2000
+		holdScrollAround(btn)
+		box.scrollTop = 1742 // what Chrome does when the trigger is focused
+		await Promise.resolve()
+		expect(box.scrollTop).toBe(2000)
 		box.remove()
 	})
 })
