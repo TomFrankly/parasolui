@@ -1993,7 +1993,7 @@ body {
 		margin-inline: calc(-1 * var(--lp-gut));
 		padding: 2px var(--lp-gut) 6px;
 		overflow-x: auto;
-		overscroll-behavior-x: contain;
+		overscroll-behavior-x: none;
 		scroll-padding-inline: var(--lp-gut);
 		scroll-snap-type: x proximity;
 		scrollbar-width: none;
@@ -2722,7 +2722,7 @@ html[data-lp-expanded='gutter'] {
 	border: 0;
 	background: var(--lp-bg);
 	color: var(--lp-ink);
-	overscroll-behavior: contain;
+	overscroll-behavior: none;
 }
 .lp-menu[open] {
 	display: flex;
@@ -2755,7 +2755,7 @@ html[data-lp-expanded='gutter'] {
 	flex: 1;
 	min-height: 0;
 	overflow-y: auto;
-	overscroll-behavior: contain;
+	overscroll-behavior: none;
 	padding: 8px var(--lp-gut) 24px;
 }
 .lp-menu-nav a {

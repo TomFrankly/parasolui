@@ -660,7 +660,7 @@
 		color: var(--tp-text, var(--tp-fg));
 		color-scheme: dark;
 		outline: none;
-		overscroll-behavior: contain;
+		overscroll-behavior: none;
 		touch-action: none;
 	}
 	.parasol-teleprompter.idle {

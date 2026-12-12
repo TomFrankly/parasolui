@@ -204,7 +204,7 @@
 	}
 	.lab-body {
 		overflow-y: auto;
-		overscroll-behavior: contain;
+		overscroll-behavior: none;
 		padding: 0 var(--parasol-space-3) var(--parasol-space-3);
 	}
 	.lab-body h3 {

@@ -507,7 +507,7 @@
 		flex: 1;
 		min-height: 0;
 		overflow-y: auto;
-		overscroll-behavior: contain;
+		overscroll-behavior: none;
 		overflow-anchor: none;
 	}
 	.parasol-source-sizer {

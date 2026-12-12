@@ -44,3 +44,12 @@
 		scrollbar-color: var(--parasol-tone-scrollbar-thumb) transparent;
 	}
 }
+
+/* No rubber band. A pane, list, table or menu stops dead at its ends, as a desktop app's do,
+   instead of stretching past them on a trackpad or a phone, and a scroll that reaches its end
+   doesn't carry on into the page behind it. The page itself (html, body) keeps the browser's
+   own behavior. Zero specificity, so a part that wants the page to scroll on past it
+   (overscroll-behavior: auto) still can. */
+:where(body *) {
+	overscroll-behavior: none;
+}

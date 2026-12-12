@@ -326,7 +326,7 @@
 		min-height: 0;
 		overflow-x: hidden;
 		overflow-y: auto;
-		overscroll-behavior: contain;
+		overscroll-behavior: none;
 		padding: var(--parasol-menu-padding, var(--parasol-space-1)) var(--parasol-menu-item-inset, var(--parasol-space-1));
 	}
 	.parasol-picture-browser-groups {

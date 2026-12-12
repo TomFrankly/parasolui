@@ -304,7 +304,7 @@
 		overflow-x: auto;
 		overflow-y: hidden;
 		scrollbar-width: none;
-		overscroll-behavior-x: contain;
+		overscroll-behavior-x: none;
 	}
 	[data-overflow='scroll'] .parasol-ptabs-list::-webkit-scrollbar {
 		display: none;

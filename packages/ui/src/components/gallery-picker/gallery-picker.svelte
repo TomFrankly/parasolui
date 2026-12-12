@@ -468,7 +468,7 @@
 		gap: var(--parasol-space-3);
 		min-height: 0;
 		overflow-y: auto;
-		overscroll-behavior: contain;
+		overscroll-behavior: none;
 		overflow-anchor: none;
 		padding: var(--parasol-space-1) var(--parasol-space-2) var(--parasol-space-2);
 	}
