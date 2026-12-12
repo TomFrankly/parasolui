@@ -43,9 +43,9 @@
 
   Writing modes (@parasolui/ui/writing, after Bifocal's). `paper` sets the page's column on a sheet of
   paper over a desk (the app's colour or picture, writingSetting.paper): the sheet keeps light
-  paper's colours in a dark theme. Its menus (the format bar, / menu, emoji menu, link preview,
-  block and right-click menus, popovers opened from the sheet) keep the app's theme; `paperMenus:
-  'paper'` gives them the paper's look too, as Bifocal's. `focus` (Focus mode) hides the
+  paper's colors in a dark theme. Its menus (the format bar, / menu, emoji menu, link preview,
+  block and right-click menus, popovers opened from the sheet) take the paper as their surface, as
+  Bifocal's; `paperMenus: 'app'` keeps them in the app's theme. `focus` (Focus mode) hides the
   table of contents, and the bar slides up out of sight without moving the text (focus-bars.ts); a
   fade at the top of the text takes its place. The bar comes back while the pointer is near the top, and stays while it's
   pointed at, holds focus or has a menu open. `barHidden` hides the bar the same way outside Focus
@@ -121,7 +121,7 @@
 		empty,
 		toc = true,
 		paper = false,
-		paperMenus = 'app',
+		paperMenus = 'paper',
 		focus = false,
 		barHidden = false,
 		text,
@@ -187,7 +187,7 @@
 		toc?: boolean
 		/** Paper mode: the column on a sheet of paper over a desk (writingSetting.paper). */
 		paper?: boolean
-		/** In Paper mode, menus opened from the sheet's text: the app's theme (default) or the paper's look. */
+		/** In Paper mode, menus opened from the sheet's text: the paper's look (default) or the app's theme. */
 		paperMenus?: 'app' | 'paper'
 		/** Focus mode: the bar and the table of contents step away; the bar returns near the top. */
 		focus?: boolean

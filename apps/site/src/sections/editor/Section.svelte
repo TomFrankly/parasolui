@@ -26,6 +26,7 @@
 	import { Button } from '@parasolui/ui/button'
 	import { Toggle } from '@parasolui/ui/toggle'
 	import { ParasolIcon } from '@parasolui/ui/icon'
+	import * as Select from '@parasolui/ui/select'
 	import type { PaperBackground } from '@parasolui/ui/paper'
 	import { SAMPLE, TITLE } from './sample'
 
@@ -40,8 +41,10 @@
 		}
 	})()
 	let draftDoc: unknown = draft?.doc ?? SAMPLE
-	// What the editor starts from: changes only on Reset page (the editor keeps its own doc as you type).
-	let startDoc: unknown = $state.raw(draftDoc)
+	// What an editor starts from: the doc as last saved, read when it mounts. Not state, so typing
+	// doesn't remake the editor (it keeps its own doc), and an editor made again (Reset page, a dev
+	// server's hot update) starts from the latest words, never an older copy it would then save over them.
+	const latestDoc = () => draftDoc
 	let edited = $state(!!draft)
 	/** Bumped by Reset page, which opens a fresh editor on the sample. */
 	let fresh = $state(0)
@@ -61,7 +64,6 @@
 			// Nothing kept to remove.
 		}
 		draftDoc = SAMPLE
-		startDoc = SAMPLE
 		title = TITLE
 		edited = false
 		fresh++
@@ -96,6 +98,12 @@
 	/** The desk: the kit's painting, as the Notes demo's. */
 	const DESK = 'painting-criccieth-castle'
 	let paper = $state(false)
+	/** The sheet's color, as the kit's Paper Color setting: White or Sepia (Bifocal's). */
+	const TONES = [
+		{ value: 'white', label: 'White' },
+		{ value: 'sepia', label: 'Sepia' },
+	] as const
+	let tone = $state<'white' | 'sepia'>('white')
 	/** PaperDesk and its painting, loaded the first time Paper Mode turns on. */
 	let desk = $state<{ Desk: Component<{ image?: PaperBackground | null }>; image: PaperBackground | null }>()
 	async function setPaper(on: boolean) {
@@ -131,7 +139,7 @@
 					{/if}
 					<div class="ed-section text-foreground" {...{ [HEMINGWAY_PAGE_ATTR]: '' }} class:bg-background={!paperOn} data-parasol-paper={paperOn ? '' : undefined} data-testid="editor-section">
 						<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-						<div class="ed-column" data-box-select-area data-parasol-paper-sheet={paperOn ? '' : undefined} data-parasol-paper-tone={paperOn ? 'white' : undefined} onclick={clickBelow}>
+						<div class="ed-column" data-box-select-area data-parasol-paper-sheet={paperOn ? '' : undefined} data-parasol-paper-tone={paperOn ? tone : undefined} onclick={clickBelow}>
 							<textarea
 								bind:this={titleEl}
 								bind:value={title}
@@ -144,7 +152,7 @@
 								oninput={() => saveDraft()}
 							></textarea>
 							{#key fresh}
-								<PageEditor bind:this={editor} initialDoc={startDoc} label="Sample page" hemingway={hemingway ? HEMINGWAY : null} onchange={(doc) => saveDraft(doc)} />
+								<PageEditor bind:this={editor} initialDoc={latestDoc()} label="Sample page" hemingway={hemingway ? HEMINGWAY : null} onchange={(doc) => saveDraft(doc)} />
 							{/key}
 						</div>
 					</div>
@@ -156,6 +164,14 @@
 					<Checkbox checked={paper} onCheckedChange={(on) => void setPaper(on)} data-testid="editor-mode-paper" />
 					Paper Mode
 				</Label>
+				{#if paper}
+					<Select.Root type="single" value={tone} onValueChange={(v) => v && (tone = v as typeof tone)}>
+						<Select.Trigger size="sm" aria-label="Paper Color" data-testid="editor-paper-tone" {@attach shellTooltip('Paper Color')}>{TONES.find((o) => o.value === tone)?.label}</Select.Trigger>
+						<Select.Content>
+							{#each TONES as o (o.value)}<Select.Item value={o.value} label={o.label} />{/each}
+						</Select.Content>
+					</Select.Root>
+				{/if}
 				<Label class="ed-mode" {@attach shellTooltip('No deleting: write now, edit later')}>
 					<Checkbox bind:checked={hemingway} data-testid="editor-mode-hemingway" />
 					Hemingway Mode

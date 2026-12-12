@@ -219,10 +219,16 @@
 		background: HighlightText;
 	}
 }
+/* A quote is the page's text beside a bar, as Notion's and Google Docs' are: the bar marks it, so
+   its words keep the text's color and read as well on paper as anywhere. Large (the block menu's
+   Quote size) is a pull quote: bigger, a touch tighter. */
 .pm-doc blockquote {
 	padding-left: var(--parasol-space-2-5);
-	border-left: var(--parasol-space-0-5) solid var(--border);
-	color: var(--muted-foreground);
+	border-left: var(--parasol-space-0-5) solid var(--parasol-editor-quote-edge, var(--border));
+}
+.pm-doc blockquote[data-size='large'] {
+	font-size: 1.25em;
+	line-height: 1.45;
 }
 /* Column lists (extensions/columns): blocks side by side, each column's share of the row
    its flex-grow (set by the column's view). The gap holds the next column's grips and, in its
@@ -285,7 +291,7 @@
 	position: absolute;
 	inset: 0;
 	pointer-events: none;
-	background: color-mix(in oklab, var(--primary) var(--parasol-selected-mix, 12%), transparent);
+	background: color-mix(in oklab, var(--parasol-selected-hue, var(--primary)) var(--parasol-selected-mix, 12%), transparent);
 }
 .pm-doc.ProseMirror-hideselection .pm-table .selectedCell *::selection {
 	background: transparent;
@@ -1197,8 +1203,10 @@
 	}
 }
 /* Its selected ring: at once after a click, after a moment when arrowed onto (selected-look.ts). */
+/* A selected picture: a band of the text selection's color round it, as selected text is drawn (on
+   paper, the paper's blue), soft enough not to frame the picture in black. */
 .pm-doc .ref-picture.is-selected .ref-image {
-	box-shadow: 0 0 0 var(--parasol-space-0-5) var(--ring);
+	box-shadow: 0 0 0 var(--parasol-space-1) var(--pm-selection);
 }
 /* The side handles: a pill on each edge, shown on hover, while selected and while dragging. The
    span is the hit area; the pill is drawn inside it. */
@@ -1258,7 +1266,7 @@
 	}
 }
 .pm-doc .ref-picture-frame:hover :is(.ref-resize, .ref-picture-caption-button),
-.pm-doc .ref-picture.is-selected .ref-resize,
+.pm-doc .ref-picture.is-selected :is(.ref-resize, .ref-picture-caption-button),
 .pm-doc .ref-picture.is-resizing .ref-resize,
 .pm-doc .ref-picture-caption-button:focus-visible {
 	opacity: 1;
@@ -1331,13 +1339,13 @@
 	caret-color: transparent;
 }
 
-/* Box selection (boxSelect.ts). A selected block takes the accent as a selected data-view row does
+/* Box selection (boxSelect.ts). A selected block takes the accent (--parasol-selected-hue, which a paper sheet sets to its own) as a selected data-view row does
    (--parasol-selected-mix, from @parasolui/views), reaching a little past its text; while blocks are selected
    the caret and the text highlight hide, so only the blocks read as selected. */
 .pm-doc .pm-block-selected {
 	border-radius: var(--parasol-radius-4);
-	background: color-mix(in oklab, var(--primary) var(--parasol-selected-mix, 12%), transparent);
-	box-shadow: 0 0 0 var(--parasol-space-0-5) color-mix(in oklab, var(--primary) var(--parasol-selected-mix, 12%), transparent);
+	background: color-mix(in oklab, var(--parasol-selected-hue, var(--primary)) var(--parasol-selected-mix, 12%), transparent);
+	box-shadow: 0 0 0 var(--parasol-space-0-5) color-mix(in oklab, var(--parasol-selected-hue, var(--primary)) var(--parasol-selected-mix, 12%), transparent);
 }
 .pm-doc.is-block-selected {
 	caret-color: transparent;
@@ -1420,8 +1428,8 @@
 /* The dragged blocks stay where they are, highlighted as a box selection is, while the ghost moves. */
 .pm-doc .pm-drag-source {
 	border-radius: var(--parasol-radius-4);
-	background: color-mix(in oklab, var(--primary) var(--parasol-selected-mix, 12%), transparent);
-	box-shadow: 0 0 0 var(--parasol-space-0-5) color-mix(in oklab, var(--primary) var(--parasol-selected-mix, 12%), transparent);
+	background: color-mix(in oklab, var(--parasol-selected-hue, var(--primary)) var(--parasol-selected-mix, 12%), transparent);
+	box-shadow: 0 0 0 var(--parasol-space-0-5) color-mix(in oklab, var(--parasol-selected-hue, var(--primary)) var(--parasol-selected-mix, 12%), transparent);
 }
 .pm-drop-line {
 	position: absolute;

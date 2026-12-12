@@ -67,3 +67,22 @@ export const quoteRule = () =>
 		outdentWhenLeavingFlatList(tr, state.doc, start);
 		return tr;
 	});
+
+/** A quote's size: Default (null) or Large, a pull quote. */
+export type QuoteSize = 'large' | null;
+
+/** The size of the quote at `pos`, or undefined when no quote starts there. */
+export function quoteSizeOf(node: Node | null | undefined): QuoteSize | undefined {
+	if (node?.type.name !== 'blockquote') return undefined;
+	return node.attrs.size === 'large' ? 'large' : null;
+}
+
+/** Sets the quote at `pos` to `size`. */
+export const setQuoteSize =
+	(pos: number, size: QuoteSize): Command =>
+	(state, dispatch) => {
+		const node = state.doc.nodeAt(pos);
+		if (quoteSizeOf(node) === undefined) return false;
+		if (dispatch) dispatch(state.tr.setNodeAttribute(pos, 'size', size));
+		return true;
+	};

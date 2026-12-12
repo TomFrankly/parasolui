@@ -31,7 +31,7 @@ export const SAMPLE = {
 		item('bullet', false, t('Bold', 'strong'), ', ', t('italic', 'em'), ' and ', t('code', 'code'), ' are in the bar over a selection.'),
 		item('bullet', false, 'Markdown works as you type: ', t('#', 'code'), ', ', t('-', 'code'), ', ', t('[]', 'code'), '.'),
 		item('bullet', false, t('⌘Z', 'strong'), ' undoes anything.'),
-		{ type: 'blockquote', content: [paragraph('Nothing here is saved. Reload to start over.')] },
+		{ type: 'blockquote', content: [paragraph('Your changes stay in this browser. Reset page starts over.')] },
 		{
 			type: 'callout',
 			attrs: { kind: 'tip', icon: { type: 'icon', name: 'lucide:lightbulb' } },

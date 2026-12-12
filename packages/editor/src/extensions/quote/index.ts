@@ -1,6 +1,9 @@
 /**
  * Quotes: a block holding blocks. `" ` as you type, ⌘⇧>, the `/` menu; Enter lifts the rest out;
  * Backspace leaves one and joins the block after one into it (backspace.ts); Tab stays in it.
+ *
+ * `size`: Default (null) or Large, a pull quote, set from the block menu's Quote size (as Notion's).
+ * Markdown has no size, so a quote is written without it (as a block's color is).
  */
 import { wrapIn } from 'prosemirror-commands';
 import type { Extension } from '../../core/extension';
@@ -9,7 +12,7 @@ import { toBlock } from '../list';
 import { backspaceAtQuoteStart, inQuote, joinIntoQuoteAbove } from './backspace';
 import { exitEmptyBlockquote, quoteRule } from './commands';
 
-export { exitEmptyBlockquote } from './commands';
+export { exitEmptyBlockquote, quoteSizeOf, setQuoteSize, type QuoteSize } from './commands';
 export { backspaceAtQuoteStart, inQuote, joinIntoQuoteAbove } from './backspace';
 
 export const quote: Extension = {
@@ -24,8 +27,9 @@ export const quote: Extension = {
 			container: true,
 			defining: true,
 			isolating: true, // Prevent adjacent blockquotes from merging
-			parseDOM: [{ tag: 'blockquote' }],
-			toDOM: () => ['blockquote', 0],
+			attrs: { size: { default: null } },
+			parseDOM: [{ tag: 'blockquote', getAttrs: (dom: HTMLElement) => ({ size: dom.getAttribute('data-size') === 'large' ? 'large' : null }) }],
+			toDOM: (node) => ['blockquote', node.attrs.size === 'large' ? { 'data-size': 'large' } : {}, 0],
 		},
 	},
 	commands: ({ schema }) => ({

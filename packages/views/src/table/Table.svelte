@@ -1101,7 +1101,7 @@
 		position: sticky;
 	}
 	.dv-row.selected > :global(*) {
-		background: color-mix(in oklab, var(--primary) var(--parasol-selected-mix, 9%), var(--background));
+		background: color-mix(in oklab, var(--parasol-selected-hue, var(--primary)) var(--parasol-selected-mix, 9%), var(--background));
 	}
 	/* The open row (its page is showing), not selected: a lighter tint, as the list and gallery mark it. */
 	.dv-row.opened:not(.selected) > :global(*) {

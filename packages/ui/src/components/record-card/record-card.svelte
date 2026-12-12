@@ -165,7 +165,7 @@
 	   wherever a list scrolled the card flush against its edge, so one side drew thinner. */
 	.parasol-record-card[data-selected] {
 		border-color: var(--primary);
-		background: color-mix(in oklab, var(--primary) var(--parasol-selected-mix, 9%), var(--card, var(--background)));
+		background: color-mix(in oklab, var(--parasol-selected-hue, var(--primary)) var(--parasol-selected-mix, 9%), var(--card, var(--background)));
 	}
 	.parasol-record-card[data-selected]::after {
 		content: '';

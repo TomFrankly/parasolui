@@ -519,7 +519,7 @@
 		background: var(--accent);
 	}
 	.dv-cal-side-item.on {
-		background: color-mix(in oklab, var(--primary) var(--parasol-selected-mix, 9%), transparent);
+		background: color-mix(in oklab, var(--parasol-selected-hue, var(--primary)) var(--parasol-selected-mix, 9%), transparent);
 	}
 	/* The days on screen now read a little stronger than the rest. */
 	.dv-cal-side-day:not(.shown) .dv-cal-side-item:not(.on) {
