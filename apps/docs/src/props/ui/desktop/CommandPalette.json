@@ -8,6 +8,14 @@
 	],
 	"props": [
 		{
+			"name": "screen",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "A phone's search screen: fills the container (or the window), field at the top with Cancel; no scrim, previews or key footer."
+		},
+		{
 			"name": "container",
 			"kind": "prop",
 			"type": "HTMLElement | 'parent' | null",

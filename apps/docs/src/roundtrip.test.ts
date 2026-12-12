@@ -6,12 +6,12 @@
  */
 import { describe, expect, it } from 'vitest'
 import { writeMarkdown } from '@parasolui/editor/markdown'
-import { GENERATED, navIds, readPage } from '../scripts/docs-source.mjs'
+import { generatedOf, navIds, readPage } from '../scripts/docs-source.mjs'
 import { docsSchema, readBody } from './markdown'
 
 const ids = navIds()
 	.map((p) => p.id)
-	.filter((id) => !(id in GENERATED))
+	.filter((id) => !generatedOf(id))
 
 describe('docs pages survive Edit and Save unchanged', () => {
 	it('has pages', () => {

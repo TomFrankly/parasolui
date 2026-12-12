@@ -4,6 +4,10 @@ declare module 'virtual:docs' {
 	export type DocsMeta = { title: string; summary?: string; parts?: string[]; code?: string[]; status: DocsStatus }
 	/** What a `::file[path#region]` shows. */
 	export type DocsFile = { path: string; region: string | null; lang: string; code: string }
+	/** A component's prop as the generated data has it (apps/docs/scripts/props.mjs). */
+	export type DocsProp = { name: string; kind: 'prop' | 'event' | 'snippet'; type: string; required: boolean; default?: string; bindable?: boolean; deprecated?: string; description: string }
+	/** What a `::props[Name]` shows: its tables (`kind` null when events and snippets are rows), and the types it also takes the props of. */
+	export type DocsProps = { label: string; data: string; source: string; tables: { kind: 'prop' | 'event' | 'snippet' | null; title: string | null; rows: DocsProp[] }[]; extends: string[] }
 	export type DocsPage = {
 		id: string
 		/** Its file from the repo's root (`docs/start/introduction.md`); null for a generated page. */
@@ -19,6 +23,7 @@ declare module 'virtual:docs' {
 		hash: string
 		files: Record<string, DocsFile>
 		examples: Record<string, { file: string; code: string }>
+		props: Record<string, DocsProps>
 		/** Each link written in the body → where it goes. */
 		links: Record<string, string>
 		/** The page as Markdown that stands alone (Copy page, `<page>.md`). */

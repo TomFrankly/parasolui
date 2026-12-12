@@ -4,12 +4,13 @@
  * DOM, so the prerender and the browser draw a page the same way.
  *
  * `::file[path#region]` is the code it names (read by the Vite plugin), `::example[part:x]` a
- * place for the catalog's example (examples.ts mounts it) with its code under it.
+ * place for the catalog's example (examples.ts mounts it) with its code under it, and
+ * `::props[Name]` a component's props tables (the generated data in src/props, read by the plugin).
  */
 import { fromMarkdown, toMarkdown } from '@parasolui/editor/markdown'
 import { pageSchemaWith } from '@parasolui/editor/schema'
 import { labelText } from '@parasolui/editor/markdown'
-import type { DocsPage } from 'virtual:docs'
+import type { DocsPage, DocsProps } from 'virtual:docs'
 
 /** The schema docs pages are read and written with: the page preset with directives, HTML comments and footnotes. */
 export const docsSchema = pageSchemaWith({ directives: true, htmlComments: true, footnotes: true })
@@ -168,7 +169,43 @@ export type Block = { src?: string } & (
 
 const HEADING_LINK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>'
 
-function directiveBlock(node: PMNode, ctx: RenderContext): Block | null {
+const PROPS_COLUMN = { prop: 'Prop', event: 'Event', snippet: 'Snippet' } as const
+
+/**
+ * A `::props` as tables (ContentTable, as the page's own tables), each prop's name with its marks
+ * (Required, Bindable, and Event or Snippet when those are rows), its type, default and
+ * description, then the types it also takes the props of. docs-source.mjs `propsOf` decides the
+ * tables (SPLIT_KINDS).
+ */
+function propsBlocks(props: DocsProps, ctx: RenderContext): Block[] {
+	const out: Block[] = []
+	const text = (md: string) =>
+		childrenOf(readBody(md))
+			.map((p) => inlineHtml(p, ctx))
+			.join('<br>')
+	for (const t of props.tables) {
+		if (t.title) out.push({ type: 'html', html: `<p class="docs-props-kind">${escapeText(t.title)}</p>` })
+		const withDefault = t.kind === null || t.kind === 'prop'
+		if (!t.rows.length) {
+			out.push({ type: 'html', html: '<p class="docs-props-none">No props of its own.</p>' })
+			continue
+		}
+		const head = `<thead><tr><th>${PROPS_COLUMN[t.kind ?? 'prop']}</th><th>Type</th>${withDefault ? '<th>Default</th>' : ''}<th>Description</th></tr></thead>`
+		const rows = t.rows
+			.map((p) => {
+				const marks = [p.required && 'Required', p.bindable && 'Bindable', p.deprecated && 'Deprecated', t.kind === null && p.kind !== 'prop' && PROPS_COLUMN[p.kind]].filter(Boolean)
+				const name = `<code>${escapeText(p.name)}</code>${marks.map((m) => ` <span class="docs-prop-mark">${m}</span>`).join('')}`
+				const def = withDefault ? `<td class="docs-prop-default">${p.default ? `<code>${escapeText(p.default)}</code>` : ''}</td>` : ''
+				return `<tr><td class="docs-prop-name">${name}</td><td class="docs-prop-type"><code>${escapeText(p.type)}</code></td>${def}<td>${text(p.description)}</td></tr>`
+			})
+			.join('')
+		out.push({ type: 'table', html: `<table class="docs-props">${head}<tbody>${rows}</tbody></table>` })
+	}
+	if (props.extends.length) out.push({ type: 'html', html: `<p class="docs-props-also">Also takes the props of ${props.extends.map((e) => `<code>${escapeText(e)}</code>`).join(', ')}.</p>` })
+	return out
+}
+
+function directiveBlock(node: PMNode, ctx: RenderContext): Block | Block[] | null {
 	const name = String(node.attrs.name)
 	const label = labelText(node.attrs.label as string | null)
 	if (name === 'file') {
@@ -181,10 +218,15 @@ function directiveBlock(node: PMNode, ctx: RenderContext): Block | null {
 		if (!ex) return { type: 'html', html: `<p class="docs-missing">No example ${escapeText(label)}</p>` }
 		return { type: 'example', label, code: ex.code, file: ex.file }
 	}
+	if (name === 'props') {
+		const props = ctx.page.props[label]
+		if (!props) return { type: 'html', html: `<p class="docs-missing">No props for ${escapeText(label)}</p>` }
+		return propsBlocks(props, ctx)
+	}
 	return null
 }
 
-function block(node: PMNode, ctx: RenderContext, headings: Heading[]): Block | null {
+function block(node: PMNode, ctx: RenderContext, headings: Heading[]): Block | Block[] | null {
 	const inner = () => blocksOf(childrenOf(node), ctx, headings)
 	const html = (h: string): Block => ({ type: 'html', html: h })
 	switch (node.type.name) {
@@ -238,7 +280,8 @@ function htmlOf(blocks: Block[]): string {
 
 function blocksOf(nodes: PMNode[], ctx: RenderContext, headings: Heading[], lines?: (number | null)[]): Block[] {
 	const out: Block[] = []
-	const push = (b: Block | null, i: number) => {
+	const push = (b: Block | Block[] | null, i: number) => {
+		if (Array.isArray(b)) return b.forEach((one, n) => push(one, n ? -1 : i))
 		if (!b) return
 		const line = lines?.[i]
 		const src = line && ctx.page.file ? `${ctx.page.file}:${line + ctx.page.bodyLine - 1}` : undefined

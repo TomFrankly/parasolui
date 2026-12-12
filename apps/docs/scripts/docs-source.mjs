@@ -7,7 +7,7 @@
  * A page's id is its path under docs/ without `.md` (`start/quick-start`). The first page in the
  * nav is the docs' home; every other page is at `<base><id>/`.
  */
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, extname, join, normalize, relative, resolve } from 'node:path'
 import { exampleFiles } from '../../catalog/scripts/examples.mjs'
 
@@ -30,9 +30,16 @@ export const SITE_URL = process.env.DOCS_SITE_URL ?? 'https://parasolui.thomasjf
 export const FIELDS = ['title', 'summary', 'parts', 'code', 'status']
 export const STATUSES = ['ready', 'draft', 'stub']
 
-/** Pages that come from another file, by id: written here, never by hand. */
+/** Pages that come from another file, by id: written here, never by hand. The component pages (`generatedOf`) are too. */
 export const GENERATED = {
 	'components/all': { title: 'All components', summary: 'Every part the kit exports, what it is for, and where to read more.', from: 'packages/ui/COMPONENTS.md' },
+}
+
+/** A generated page's title, summary and source by id (All components, or a component's page), or null for a page written by hand. */
+export function generatedOf(id) {
+	if (GENERATED[id]) return GENERATED[id]
+	const page = componentPages().byId.get(id)
+	return page ? { title: page.title, summary: page.summary, from: COMPONENTS_FILE } : null
 }
 
 /** One `key: value` line per field; a value in brackets is a list. Enough for the fields above. */
@@ -58,7 +65,20 @@ export function splitPage(text) {
 	return { head: m[0], meta: parseMeta(m[1]), body: text.slice(m[0].length) }
 }
 
-export const readNav = () => JSON.parse(readFileSync(join(DOCS, 'nav.json'), 'utf8'))
+/**
+ * docs/nav.json, with each `{ "from": "packages/ui/COMPONENTS.md" }` entry replaced by the
+ * component pages, a group per COMPONENTS.md section (`componentPages`).
+ */
+export function readNav() {
+	const nav = JSON.parse(readFileSync(join(DOCS, 'nav.json'), 'utf8'))
+	const expand = (entries) =>
+		entries.flatMap((e) => {
+			if (typeof e === 'string') return [e]
+			if (e.from === COMPONENTS_FILE) return componentPages().groups.map((g) => ({ group: g.title, pages: g.pages.map((p) => p.id) }))
+			return [{ ...e, pages: expand(e.pages ?? []) }]
+		})
+	return { ...nav, sections: nav.sections.map((s) => ({ ...s, pages: expand(s.pages) })) }
+}
 
 /**
  * A section's entries as a list of page ids, in order. An entry is a page's id, or a group of pages
@@ -72,10 +92,15 @@ export const navIds = (nav = readNav()) => nav.sections.flatMap((s) => pagesIn(s
 
 export const pageFile = (id) => `docs/${id}.md`
 
-/** A page as the docs app needs it, or null when its file is missing. */
-export function readPage(id) {
+/**
+ * A page as the docs app needs it, or null when its file is missing. `dev`: the dev server's
+ * reading, where a component page carries its hand-written part even while that is a draft.
+ */
+export function readPage(id, { dev = false } = {}) {
 	const generated = GENERATED[id]
 	if (generated) return { id, file: null, head: '', meta: { title: generated.title, summary: generated.summary, status: 'ready' }, body: generatedBody(id), generated: generated.from }
+	const component = componentPages().byId.get(id)
+	if (component) return componentPage(component, dev)
 	const path = join(REPO, pageFile(id))
 	if (!existsSync(path)) return null
 	return { id, file: pageFile(id), ...splitPage(readFileSync(path, 'utf8')) }
@@ -147,28 +172,31 @@ export function exampleFile(label) {
 export function resolveDirectives(body) {
 	const files = {}
 	const exampleCode = {}
+	const props = {}
 	const errors = []
 	for (const d of directivesOf(body)) {
 		try {
 			if (d.name === 'file') files[d.label] = fileRegion(d.label)
+			else if (d.name === 'props') props[d.label] = propsOf(d.label)
 			else if (d.name === 'example') {
 				const file = exampleFile(d.label)
 				if (!file) throw new Error(`::example names ${d.label}, which has no catalog example`)
 				exampleCode[d.label] = { file, code: readFileSync(join(REPO, file), 'utf8').trimEnd() }
-			} else throw new Error(`::${d.name} isn't a docs directive (::file, ::example)`)
+			} else throw new Error(`::${d.name} isn't a docs directive (::file, ::example, ::props)`)
 		} catch (e) {
 			errors.push({ line: d.line, message: e.message })
 		}
 	}
-	return { files, examples: exampleCode, errors }
+	return { files, examples: exampleCode, props, errors }
 }
 
 /**
  * A page's Markdown on its own: its title, then the body with each `::file` and `::example` as a
- * fenced block of its code. What Copy page, `<page>.md` and llms-full.txt give an agent.
+ * fenced block of its code and each `::props` as its tables. What Copy page, `<page>.md` and
+ * llms-full.txt give an agent.
  */
 export function standalone(page) {
-	const { files, examples: ex } = resolveDirectives(page.body)
+	const { files, examples: ex, props } = resolveDirectives(page.body)
 	const fence = (lang, code, note) => `${note}\n\n\`\`\`${lang}\n${code}\n\`\`\``
 	const body = page.body
 		.split('\n')
@@ -176,6 +204,7 @@ export function standalone(page) {
 			const m = DIRECTIVE_LINE.exec(line)
 			if (m?.[1] === 'file' && files[m[2]]) return fence(files[m[2]].lang, files[m[2]].code, `From \`${m[2]}\`:`)
 			if (m?.[1] === 'example' && ex[m[2]]) return fence('svelte', ex[m[2]].code, `The catalog's example for ${m[2]} (\`${ex[m[2]].file}\`):`)
+			if (m?.[1] === 'props' && props[m[2]]) return propsMarkdown(props[m[2]])
 			return line
 		})
 		.join('\n')
@@ -210,7 +239,7 @@ export function resolveLink(href, fromFile, nav = readNav(), base = BASE) {
 	const target = normalize(join(dirname(fromFile), decodeURIComponent(path))).replace(/\\/g, '/')
 	const anchor = hash ? `#${hash}` : ''
 	// A link to the file a generated page is built from (COMPONENTS.md) goes to that page, and stays a working link on GitHub.
-	const page = /^docs\/(.+)\.md$/.exec(target)?.[1] ?? Object.keys(GENERATED).find((id) => GENERATED[id].from === target) ?? null
+	const page = /^docs\/(.+)\.md$/.exec(target)?.[1] ?? (target === COMPONENTS_FILE ? 'components/all' : null) ?? null
 	if (page && navIds(nav).some((p) => p.id === page)) return { href: pageHref(page, nav, base) + anchor, target, page, anchor: hash ?? null }
 	return { href: `${REPO_URL}/blob/main/${target}${anchor}`, target, page: null, anchor: hash ?? null }
 }
@@ -262,7 +291,7 @@ export function readComponents() {
 export function partPages(nav = readNav()) {
 	const out = new Map()
 	for (const { id } of navIds(nav)) {
-		if (GENERATED[id]) continue
+		if (generatedOf(id)) continue
 		const page = readPage(id)
 		for (const part of [page?.meta.parts ?? []].flat()) out.set(part, [...(out.get(part) ?? []), id])
 	}
@@ -282,16 +311,18 @@ function componentsBody() {
 	const nav = readNav()
 	const guides = partPages(nav)
 	const inCatalog = catalogParts()
+	const pageOfRow = componentPages().byRow
 	const out = [
-		`Every part \`@parasolui/ui\` exports, from [COMPONENTS.md](../../packages/ui/COMPONENTS.md). A part with a page of its own links to it. Look up any part, rule or token in the catalog (\`npm run dev\`, or \`npm run catalog -- find <name>\` in a terminal).`,
+		`Every part \`@parasolui/ui\` exports, from [COMPONENTS.md](../../packages/ui/COMPONENTS.md). A component's row links to its page, and a helper's to the page of the component it belongs to. Look up any part, rule or token in the catalog (\`npm run dev\`, or \`npm run catalog -- find <name>\` in a terminal).`,
 	]
 	for (const group of readComponents()) {
 		out.push(`## ${group.title}`, '| Part | Import | Use it for |\n|---|---|---|')
 		const rows = group.rows.map((row) => {
+			const own = pageOfRow.get(rowKey(row))
 			const guide = row.names.map((n) => guides.get(n)?.[0]).find(Boolean)
 			const id = row.names.map((n) => inCatalog.get(n)).find(Boolean)
 			const entry = () => CATALOG_URL && id && `[Catalog](${CATALOG_URL}#/${id.replace(':', '/')})`
-			const more = [guide && `[Guide](${relative('docs/components', pageFile(guide))})`, entry()].filter(Boolean)
+			const more = [own && `[Page](${relative('docs/components', pageFile(own.id))})`, guide && `[Guide](${relative('docs/components', pageFile(guide))})`, entry()].filter(Boolean)
 			// COMPONENTS.md's own links are relative to packages/ui.
 			return `| ${row.first}${more.length ? ` (${more.join(', ')})` : ''} | ${row.import} | ${row.use.replaceAll('](./', '](../../packages/ui/')} |`
 		})
@@ -305,6 +336,291 @@ function generatedBody(id) {
 	return ''
 }
 
+// ── Component pages ──────────────────────────────────────────────────────────────────────────
+
+export const COMPONENTS_FILE = 'packages/ui/COMPONENTS.md'
+/** The generated props data (`npm run props`, apps/docs/scripts/props.mjs): index.json and a file per component. */
+export const PROPS_DIR = 'apps/docs/src/props'
+/**
+ * Events and snippets in a component's API Reference: rows in its props table, marked with their
+ * kind (false), or tables of their own after it, as Bits UI has them (true). Thomas's open pick:
+ * parasolui-design/props-tables.
+ */
+export const SPLIT_KINDS = false
+/** Packages whose components get a page even when COMPONENTS.md has no row for them, and the group it goes in. */
+const EXTRA_GROUPS = [
+	['@parasolui/views', 'Data views'],
+	['@parasolui/formula', 'Data views'],
+	['@parasolui/editor', 'Page editor'],
+]
+
+const mtime = (file) => (existsSync(join(REPO, file)) ? statSync(join(REPO, file)).mtimeMs : 0)
+
+/** `DesktopShell` → `desktop-shell`, `XYPad` → `xy-pad`: a component page's slug. */
+export const kebab = (name) =>
+	name
+		.replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+		.replace(/([A-Z]+)([A-Z][a-z])/g, '$1-$2')
+		.toLowerCase()
+
+/** A COMPONENTS.md row's key in `componentPages().byRow`: its names and import, which a fresh read gives again. */
+export const rowKey = (row) => `${row.first} | ${row.import}`
+
+/** The entries a COMPONENTS.md row's Import column names. */
+const entriesOf = (row) => [...row.import.matchAll(/`(@parasolui\/[^`]+)`/g)].map((m) => m[1])
+
+/** Markdown as one line of plain text: links as their text, no code marks. */
+const plain = (md) => md.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/`/g, '')
+
+/** Text up to its first sentence's end, and the rest. */
+function firstSentence(text) {
+	const m = /^([\s\S]+?[.!?])(?:\s+(?=[A-Z`*[(])|$)/.exec(text)
+	return m ? [m[1], text.slice(m[0].length).trim()] : [text, '']
+}
+
+/** A Svelte file's opening comment, as one line. */
+function fileComment(file) {
+	const path = join(REPO, file)
+	if (!existsSync(path)) return ''
+	const m = /^\s*<!--([\s\S]*?)-->/.exec(readFileSync(path, 'utf8'))
+	return m ? m[1].replace(/\s+/g, ' ').trim() : ''
+}
+
+/** The design rules' headings in docs/design-rules.md, by number: `## 57. Name` → its name and anchor. */
+function designRules() {
+	const out = new Map()
+	const path = join(REPO, 'docs/design-rules.md')
+	if (!existsSync(path)) return out
+	for (const m of readFileSync(path, 'utf8').matchAll(/^## (\d+)\. (.+)$/gm)) out.set(Number(m[1]), { name: m[2].trim(), anchor: slug(`${m[1]}. ${m[2].trim()}`) })
+	return out
+}
+
+/** The rule numbers a text mentions: "rule 57", "rules 80 and 115", "(rules 12, 14)". */
+const rulesIn = (text) => [...text.matchAll(/\brules?\s+(\d+(?:\s*(?:,|and|or|&)\s*\d+)*)/gi)].flatMap((m) => m[1].match(/\d+/g).map(Number))
+
+const readPropsIndex = () => JSON.parse(readFileSync(join(REPO, PROPS_DIR, 'index.json'), 'utf8'))
+
+/**
+ * Where a `::props` label's data is: `Button`, `Dialog.Content` (a namespace's part), or
+ * `@parasolui/ui/calendar#Header` when the name alone is several components'. The file under
+ * PROPS_DIR, or an error saying why not.
+ */
+function findProps(label, index = readPropsIndex()) {
+	const [entryPart, namePart] = label.includes('#') ? label.split('#') : [null, label]
+	const [ns, sub] = namePart.includes('.') ? namePart.split('.') : [null, namePart]
+	const found = new Set()
+	for (const [entry, names] of Object.entries(index)) {
+		if (entryPart && entry !== entryPart) continue
+		if (ns && !names[ns]) continue
+		if (names[sub]) found.add(names[sub])
+	}
+	if (!found.size) throw new Error(`::props names ${label}, which isn't a component in ${PROPS_DIR}/index.json`)
+	if (found.size > 1) throw new Error(`::props names ${label}, which is ${found.size} components: write it as <import path>#${sub}`)
+	return [...found][0]
+}
+
+/**
+ * What a `::props[label]` shows: the component's source file, its tables (a props table, then an
+ * events and a snippets table when SPLIT_KINDS is on) and the types it also takes the props of.
+ */
+export function propsOf(label) {
+	const file = findProps(label)
+	const data = JSON.parse(readFileSync(join(REPO, PROPS_DIR, file), 'utf8'))
+	const order = { prop: 0, event: 1, snippet: 2 }
+	const rows = [...data.props].sort((a, b) => order[a.kind] - order[b.kind])
+	const tables = SPLIT_KINDS
+		? [
+				{ kind: 'prop', title: null, rows: rows.filter((p) => p.kind === 'prop') },
+				{ kind: 'event', title: 'Events', rows: rows.filter((p) => p.kind === 'event') },
+				{ kind: 'snippet', title: 'Snippets', rows: rows.filter((p) => p.kind === 'snippet') },
+			].filter((t, i) => i === 0 || t.rows.length)
+		: [{ kind: null, title: null, rows }]
+	return { label, data: `${PROPS_DIR}/${file}`, source: data.file, tables, extends: data.extends ?? [] }
+}
+
+/** A props table's first column's heading. */
+const PROPS_COLUMN = { prop: 'Prop', event: 'Event', snippet: 'Snippet' }
+/** The marks beside a prop's name. */
+const propMarks = (p, table) => [p.required && 'Required', p.bindable && 'Bindable', p.deprecated && 'Deprecated', !table.kind && p.kind !== 'prop' && PROPS_COLUMN[p.kind]].filter(Boolean)
+
+/** A `::props` as Markdown tables, for the page's standalone Markdown. */
+export function propsMarkdown(props) {
+	const cell = (s) => String(s ?? '').replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' ')
+	const out = []
+	for (const t of props.tables) {
+		if (t.title) out.push(`**${t.title}**`)
+		if (!t.rows.length) {
+			out.push('No props of its own.')
+			continue
+		}
+		const head = t.kind === 'prop' || !t.kind ? ['Default'] : []
+		out.push(`| ${PROPS_COLUMN[t.kind ?? 'prop']} | Type | ${head.map((h) => `${h} | `).join('')}Description |\n|---|---|${head.map(() => '---|').join('')}---|`)
+		out[out.length - 1] += `\n${t.rows
+			.map((p) => {
+				const marks = propMarks(p, t).map((m) => ` (${m.toLowerCase()})`).join('')
+				const def = head.length ? `${p.default ? `\`${cell(p.default)}\`` : ''} | ` : ''
+				return `| \`${p.name}\`${marks} | \`${cell(p.type)}\` | ${def}${cell(p.description)} |`
+			})
+			.join('\n')}`
+	}
+	if (props.extends.length) out.push(`Also takes the props of ${props.extends.map((e) => `\`${e}\``).join(', ')}.`)
+	return out.join('\n\n')
+}
+
+let pagesCache = null
+
+/**
+ * The component pages, from COMPONENTS.md and the generated props data. The rules:
+ *
+ * - A row is a component's row when one of its names is a component (a `.svelte` file the props
+ *   data has, under the row's import path; `Dialog.Content` is the dialog entry's `Content`). Its
+ *   page shows a props table for each of them, in the row's order.
+ * - The page's slug is its first component's name in kebab case (`TableOfContentsMenu` →
+ *   `table-of-contents-menu`, `Dialog` → `dialog`), at `components/<slug>`; its title is that name.
+ * - A row with no component (helpers: `buttonVariants`, `BAR_STEP`) shows on the page of the
+ *   nearest component row above it in its section that shares an import path (else the nearest
+ *   below), under Helpers. With none, it's only on All components.
+ * - A component of @parasolui/views, formula or editor with no row gets a page too (EXTRA_GROUPS),
+ *   summed up from its file's opening comment.
+ * - The nav lists the pages under Components, a group per COMPONENTS.md section.
+ */
+export function componentPages() {
+	const key = [COMPONENTS_FILE, `${PROPS_DIR}/index.json`, 'apps/catalog/src/data/catalog.json', 'docs/design-rules.md'].map(mtime).join()
+	if (pagesCache?.key === key) return pagesCache.value
+	const index = readPropsIndex()
+	const claimed = new Set()
+	const groups = []
+	const byRow = new Map()
+	const errors = []
+	for (const group of readComponents()) {
+		const pages = []
+		const waiting = []
+		for (const row of group.rows) {
+			const entries = entriesOf(row)
+			const components = []
+			for (const name of row.names) {
+				const [ns, sub] = name.includes('.') ? name.split('.') : [null, name]
+				const entry = entries.find((e) => index[e]?.[sub] && (!ns || index[e][ns]))
+				const file = entry && index[entry][sub]
+				// A part two rows share (Sheet's Trigger is Dialog's) shows on both pages; one file twice in a row (an alias) once.
+				if (!file || components.some((c) => c.file === file)) continue
+				claimed.add(file)
+				components.push({ name, entry, file })
+			}
+			if (components.length) {
+				const page = { id: `components/${kebab(components[0].name)}`, title: components[0].name, group: group.title, use: row.use, rows: [row], helpers: [], components }
+				pages.push(page)
+				byRow.set(rowKey(row), page)
+			} else waiting.push({ row, entries, after: pages.length })
+		}
+		// A helper goes with the nearest component above it that shares an import path, else the nearest below.
+		for (const { row, entries, after } of waiting) {
+			const shares = (p) => p.components.some((c) => entries.includes(c.entry))
+			const owner = pages.slice(0, after).reverse().find(shares) ?? pages.slice(after).find(shares)
+			if (!owner) continue
+			owner.helpers.push(row)
+			byRow.set(rowKey(row), owner)
+		}
+		groups.push({ title: group.title, pages })
+	}
+	for (const [prefix, title] of EXTRA_GROUPS) {
+		let group = groups.find((g) => g.title === title)
+		if (!group) groups.push((group = { title, pages: [] }))
+		for (const [entry, names] of Object.entries(index)) {
+			if (entry !== prefix && !entry.startsWith(`${prefix}/`)) continue
+			for (const [name, file] of Object.entries(names)) {
+				if (!/^[A-Z]/.test(name) || name === 'Root' || claimed.has(file)) continue
+				claimed.add(file)
+				const source = JSON.parse(readFileSync(join(REPO, PROPS_DIR, file), 'utf8')).file
+				group.pages.push({ id: `components/${kebab(name)}`, title: name, group: title, use: fileComment(source), rows: [], helpers: [], components: [{ name, entry, file }] })
+			}
+		}
+	}
+	const byId = new Map()
+	for (const page of groups.flatMap((g) => g.pages)) {
+		if (byId.has(page.id)) errors.push(`${page.title} and ${byId.get(page.id).title} both make ${page.id}`)
+		byId.set(page.id, page)
+	}
+	const value = { groups: groups.filter((g) => g.pages.length), byId, byRow, errors }
+	pagesCache = { key, value }
+	return value
+}
+
+/** `Button` when the name alone finds it, else `@parasolui/ui/calendar#Header`. */
+function propsLabel(component, index) {
+	try {
+		findProps(component.name, index)
+		return component.name
+	} catch {
+		return `${component.entry}#${component.name.split('.').at(-1)}`
+	}
+}
+
+/** The import a page shows: a namespace's `* as`, or its components by name, per import path. */
+function importCode(page) {
+	const byEntry = new Map()
+	for (const c of page.components) byEntry.set(c.entry, [...(byEntry.get(c.entry) ?? []), c.name])
+	return [...byEntry]
+		.map(([entry, names]) => {
+			const ns = names.find((n) => n.includes('.'))?.split('.')[0]
+			if (ns) return `import * as ${ns} from '${entry}'`
+			return `import { ${names.join(', ')} } from '${entry}'`
+		})
+		.join('\n')
+}
+
+/**
+ * A component's page. Its body: what it's for (COMPONENTS.md's "Use it for", whose first sentence
+ * is the summary), the import, the catalog's examples, its helpers, the design rules its text
+ * names, then API Reference with a `::props` per component.
+ *
+ * A hand-written `docs/components/<slug>.md` extends it: its front matter's title and summary
+ * win, and its body goes after the import. A body with its own `::example` replaces Examples; one
+ * with its own `::props` replaces API Reference. A body that isn't `status: ready` shows on the
+ * dev server only, as a draft page's would.
+ */
+function componentPage(page, dev) {
+	const index = readPropsIndex()
+	const file = `docs/${page.id}.md`
+	const hand = existsSync(join(REPO, file)) ? splitPage(readFileSync(join(REPO, file), 'utf8')) : null
+	const handShown = hand && (dev || hand.meta.status === 'ready')
+	const own = handShown ? hand.body.trim() : ''
+	const handDirectives = new Set(directivesOf(own).map((d) => d.name))
+	const fromPackage = (md) => md.replaceAll('](./', '](../../packages/ui/')
+	const [summary, rest] = firstSentence(page.use)
+	const out = []
+	if (rest) out.push(fromPackage(rest))
+	out.push('## Import', `\`\`\`ts\n${importCode(page)}\n\`\`\``)
+	if (own) out.push(own)
+	if (!handDirectives.has('example')) {
+		const inCatalog = catalogParts()
+		const seen = new Set()
+		const labels = []
+		for (const name of [...page.components.map((c) => c.name), ...page.rows.concat(page.helpers).flatMap((r) => r.names)]) {
+			const label = inCatalog.get(name)
+			const example = label && exampleFile(label)
+			if (!example || seen.has(example)) continue
+			seen.add(example)
+			labels.push(label)
+		}
+		if (labels.length) out.push(labels.length > 1 ? '## Examples' : '## Example', ...labels.map((l) => `::example[${l}]`))
+	}
+	if (page.helpers.length) {
+		out.push('## Helpers', `Exported beside ${page.title} from the same path.`)
+		out.push(`| Export | Use it for |\n|---|---|\n${page.helpers.map((r) => `| ${r.first} | ${fromPackage(r.use)} |`).join('\n')}`)
+	}
+	const rules = designRules()
+	const numbers = [...new Set(rulesIn([page.use, ...page.helpers.map((r) => r.use)].join(' ')))].filter((n) => rules.has(n)).sort((a, b) => a - b)
+	if (numbers.length) out.push('## Design rules', numbers.map((n) => `- [Rule ${n}: ${plain(rules.get(n).name)}](../design-rules.md#${rules.get(n).anchor})`).join('\n'))
+	if (!handDirectives.has('props')) {
+		out.push('## API Reference')
+		for (const c of page.components) out.push(`### ${c.name}`, `::props[${propsLabel(c, index)}]`)
+	}
+	const meta = { title: page.title, summary: plain(summary), status: 'ready' }
+	if (handShown) for (const field of ['title', 'summary']) if (hand.meta[field]) meta[field] = hand.meta[field]
+	return { id: page.id, file: null, head: '', meta, body: `${out.join('\n\n')}\n`, generated: COMPONENTS_FILE, extension: hand ? file : null }
+}
+
 // ── llms.txt ─────────────────────────────────────────────────────────────────────────────────
 
 /** llms.txt: the docs' pages in nav order, each a link to its Markdown with its summary. */
@@ -313,7 +629,7 @@ export function llmsTxt({ dev = false, site = SITE_URL, base = BASE } = {}) {
 	const out = ['# Parasol UI', '', '> A kit for polished desktop-style web apps on Svelte 5: a shell, lists, data views, a page editor, menus and the rules that keep them consistent.', '']
 	out.push(`Every page below is Markdown. All of them in one file: ${site}${base}llms-full.txt`, '')
 	for (const section of nav.sections) {
-		const pages = pagesIn(section.pages).map(readPage).filter((p) => p && shown(p, dev))
+		const pages = pagesIn(section.pages).map((id) => readPage(id, { dev })).filter((p) => p && shown(p, dev))
 		if (!pages.length) continue
 		out.push(`## ${section.title}`, '')
 		for (const p of pages) out.push(`- [${p.meta.title}](${site}${base}${p.id}.md)${p.meta.summary ? `: ${p.meta.summary}` : ''}`)
@@ -362,7 +678,7 @@ export function agentsIndex({ dev = false, site = SITE_URL, base = BASE } = {}) 
 /** llms-full.txt: every page's standalone Markdown, in nav order. */
 export function llmsFull({ dev = false } = {}) {
 	return navIds()
-		.map(({ id }) => readPage(id))
+		.map(({ id }) => readPage(id, { dev }))
 		.filter((p) => p && shown(p, dev))
 		.map(standalone)
 		.join('\n---\n\n')
@@ -394,7 +710,7 @@ const plainText = (md) =>
 export function searchIndex({ dev = false, base = BASE } = {}) {
 	const nav = readNav()
 	return navIds(nav)
-		.map(({ id, section }) => ({ id, section, page: readPage(id) }))
+		.map(({ id, section }) => ({ id, section, page: readPage(id, { dev }) }))
 		.filter(({ page }) => page && shown(page, dev))
 		.map(({ id, section, page }) => ({
 			id,

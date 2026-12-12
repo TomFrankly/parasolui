@@ -3,7 +3,9 @@
  * in its own chunk: a view whose cards show a picture or no preview never loads it. A view that
  * draws page previews fetches it with its layout and draws its cards once both are in
  * (LazyLayout), so no card changes size as it arrives; a view switched to page previews later shows
- * each card's preview box, the size it will be, until the code is in.
+ * each card's preview box, the size it will be, until the code is in, unless that box has no size
+ * of its own (masonry whole pages: ViewHost holds its skeleton). If the code doesn't load, each box
+ * says so with Try again.
  */
 import type PagePreview from '@parasolui/editor/page-preview'
 import { lazy } from '../parts/lazy.svelte'

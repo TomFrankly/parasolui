@@ -7,7 +7,21 @@
   With the title and every property hidden, the card is its preview alone.
   An app's own cover (ViewHost's `cardCover`: a player for a video file) takes the picture's place
   whenever the card shows a picture preview; it gets the card's picture to draw where it likes.
+  If the page preview's code doesn't load, each page box says so with Try again, and the view
+  announces it once.
 -->
+<script module lang="ts">
+	import { announce } from '@parasolui/ui/a11y'
+
+	let said: unknown
+	/** Says once that the preview's code didn't load, however many cards show it (each card's box is quiet). */
+	function sayFailed(name: string, error: unknown): void {
+		if (error === said) return
+		said = error
+		announce(`${name} didn't load`, { assertive: true })
+	}
+</script>
+
 <script lang="ts">
 	import { RecordCard } from '@parasolui/ui/record-card'
 	import { clipLength, isClip, stillOf } from '@parasolui/ui/picture'
@@ -27,6 +41,7 @@
 	import { previewBodyOf } from '../core/model'
 	import { firstImage, hasContent } from '@parasolui/editor/preview-json'
 	import { pagePreview } from './page-preview'
+	import LoadFailed from '../parts/LoadFailed.svelte'
 	import type { Snippet } from 'svelte'
 
 	// A gridcell: the gallery's line of cards, or the board's row around it, is the grid row.
@@ -47,7 +62,11 @@
 	/** The page preview's code, fetched the first time a card shows a page (its box holds the card's shape meanwhile). */
 	const PagePreview = $derived(pagePreview.current)
 	$effect.pre(() => {
-		if (showsContent && !PagePreview) pagePreview.preload()
+		// After a failure, only Try again fetches it again.
+		if (showsContent && !PagePreview && !pagePreview.failed) pagePreview.preload()
+	})
+	$effect(() => {
+		if (showsContent && pagePreview.error) sayFailed(pagePreview.name, pagePreview.error)
 	})
 	/**
 	 * The cover box: 16:10 in a gallery of one card height (or a set height for a page cut at one);
@@ -75,7 +94,7 @@
 </script>
 
 {#snippet custom(picture: Snippet)}{@render appCover?.({ id, src: cover, width: pic?.width, height: pic?.height, own, picture })}{/snippet}
-{#snippet content()}<div class="dv-content" class:own>{#if PagePreview}<PagePreview doc={body} blocks={len.blocks} maxHeight={own ? len.px : undefined} />{/if}</div>{/snippet}
+{#snippet content()}<div class="dv-content" class:own>{#if PagePreview}<PagePreview doc={body} blocks={len.blocks} maxHeight={own ? len.px : undefined} />{:else if pagePreview.failed}<LoadFailed code={pagePreview} what={pagePreview.name} quiet />{/if}</div>{/snippet}
 {#snippet title()}<span class="dv-card-title"><RowIcon {vm} {id} class="dv-card-icon" place="card" /><ItemTitle {vm} {id} class="dv-title" /></span>{/snippet}
 {#snippet props()}
 	{#if flow}

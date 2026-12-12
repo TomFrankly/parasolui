@@ -219,6 +219,7 @@
 		"SplitPane": "ui/desktop/SplitPane.json",
 		"StatusBadge": "ui/desktop/StatusBadge.json",
 		"SyncStatus": "ui/desktop/SyncStatus.json",
+		"TabBar": "ui/desktop/TabBar.json",
 		"Tile": "ui/desktop/Tile.json",
 		"TipList": "ui/desktop/TipList.json"
 	},

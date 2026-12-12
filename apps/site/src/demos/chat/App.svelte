@@ -1,6 +1,7 @@
 <!--
   Chat: an AI chat built from the kit's chat parts, with replies simulated in the browser. The
-  sidebar lists the chats by date (a drawer on a phone); the main area is the open chat's ChatPane,
+  sidebar lists the chats by date (on a phone, the home screen of the shell's stack, with a tab bar
+  of Home, Search and New, and a chat is pushed over it); the main area is the open chat's ChatPane,
   or a new chat's suggested prompts. Replies come from a ChatEngine (engine.ts): here a scripted one
   that streams answers written ahead of time (scripts.ts), with no network and no model. Its
   commands are in one ActionRegistry, run from the command palette (⌘K), the menus and their keys
@@ -9,7 +10,7 @@
 <script lang="ts">
 	import { onDestroy, tick } from 'svelte'
 	import { ChatActions, ChatAnswer, ChatBubble, ChatComposer, ChatMarkdown, ChatPane, ChatStarters, ChatStatus, ChatToolCall, ChatTurn } from '@parasolui/ui/chat'
-	import { CommandPalette, DesktopShell, EmptyState, PageHeader, Sidebar, SidebarDrawer, SidebarItem, SidebarSection, shellTooltip, type ShellTip, type SidebarMode } from '@parasolui/ui/desktop'
+	import { CommandPalette, DesktopShell, EmptyState, PageHeader, Sidebar, SidebarItem, SidebarSection, TabBar, shellTooltip, type ShellTip, type SidebarMode, type TabBarItem } from '@parasolui/ui/desktop'
 	import { ActionRegistry, bindingKeys, type Item } from '@parasolui/ui/actions'
 	import { isMacOs } from '@parasolui/ui/shortcut-keys'
 	import { themeAction } from '@parasolui/ui/theme'
@@ -37,8 +38,10 @@
 
 	// The demo's own width, not the window's: it sits in a small frame on a wide page.
 	let width = $state(0)
-	const phone = $derived(width > 0 && width < BREAKPOINTS.phone)
-	let drawer = $state(false)
+	/** A phone: the shell is a stack, home the chats, a chat pushed over it. */
+	let phone = $state(false)
+	let pushed = $state(false)
+	let tab = $state('home')
 	let sidebarMode = $state<SidebarMode>('open')
 	let sidebarWidth = $state(232)
 	let palette = $state(false)
@@ -122,15 +125,15 @@
 
 	async function newChat() {
 		store.open = null
-		drawer = false
+		if (phone) pushed = true
 		await tick()
-		field?.focus()
+		if (!phone) field?.focus()
 	}
 
 	/** Opens a chat with its composer focused (not on a phone, where that would raise the keyboard). */
 	async function openChat(id: string) {
 		store.open = id
-		drawer = false
+		if (phone) pushed = true
 		await tick()
 		if (!phone) field?.focus()
 	}
@@ -139,7 +142,7 @@
 	/** The chat the sidebar's menu was opened for. */
 	let menuFor = $state<unknown>()
 	function rename(id: string) {
-		if (phone) drawer = true
+		if (phone) pushed = false
 		else sidebarMode = 'open'
 		renaming = id
 	}
@@ -175,7 +178,6 @@
 	}
 
 	function openPalette(at: string | null = null) {
-		drawer = false
 		paletteAt = at
 		palette = true
 	}
@@ -253,6 +255,12 @@
 	})
 
 	const SPEEDS = { natural: 'Natural', fast: 'Fast' } as const
+	/** A phone's tab bar: home (the chats), then two actions that leave it the current tab. */
+	const TABS: TabBarItem[] = [
+		{ id: 'home', label: 'Home', icon: 'lucide:house' },
+		{ id: 'search', label: 'Search', icon: 'lucide:search', onclick: () => openPalette('chat.search'), testid: 'chat-search' },
+		{ id: 'new', label: 'New', icon: 'lucide:square-pen', onclick: () => void newChat(), testid: 'chat-new' },
+	]
 </script>
 
 <!-- One chat's row in the sidebar; its right-click menu and ⋯ are the list's ContextMenu. -->
@@ -272,12 +280,14 @@
 	{/if}
 {/snippet}
 
-<!-- The sidebar's rows, in the sidebar and in the phone's drawer: New chat and Search chats, then the chats by date. -->
+<!-- The sidebar's rows: New chat and Search chats (on a phone, the tab bar's), then the chats by date. -->
 {#snippet nav()}
-	<SidebarSection>
-		<SidebarItem icon="lucide:square-pen" label="New chat" title={tip('chat.new')} onclick={() => void newChat()} data-testid="chat-new" />
-		<SidebarItem icon="lucide:search" label="Search chats" title={tip('chat.search', 'Search chats')} onclick={() => openPalette('chat.search')} data-testid="chat-search" />
-	</SidebarSection>
+	{#if !phone}
+		<SidebarSection>
+			<SidebarItem icon="lucide:square-pen" label="New chat" title={tip('chat.new')} onclick={() => void newChat()} data-testid="chat-new" />
+			<SidebarItem icon="lucide:search" label="Search chats" title={tip('chat.search', 'Search chats')} onclick={() => openPalette('chat.search')} data-testid="chat-search" />
+		</SidebarSection>
+	{/if}
 	<ContextMenu.Root bind:value={menuFor}>
 		{#each groups as g (g.label)}
 			<SidebarSection label={g.label} hideInRail>
@@ -292,11 +302,11 @@
 	</ContextMenu.Root>
 {/snippet}
 
-<!-- The sidebar's foot: the theme (on a phone, the palette's theme page: a popover beside a drawer has no room). -->
+<!-- The sidebar's foot: the theme (on a phone, the palette's theme page: a full-width home has no room beside it for a popover). -->
 {#snippet sidebarFoot()}
 	<SidebarSection>
 		{#if phone}
-			<SidebarItem icon="lucide:palette" label="Theme" onclick={() => openPalette('theme.set')} />
+			<SidebarItem icon="lucide:palette" label="Theme" push={false} onclick={() => openPalette('theme.set')} />
 		{:else}
 			<ThemeMenu {theme} side="right" align="end">
 				{#snippet trigger(props)}<SidebarItem {...props} icon="lucide:palette" label="Theme" />{/snippet}
@@ -337,21 +347,22 @@
 {/snippet}
 
 <div class="chat-demo relative flex min-h-0 min-w-0 flex-1 overflow-hidden" bind:clientWidth={width} bind:this={root} data-testid="chat-demo">
-	<DesktopShell fill="parent" embedded>
+	<DesktopShell fill="parent" embedded stack={BREAKPOINTS.phone} bind:pushed bind:narrow={phone}>
 		{#snippet sidebar()}
-			{#if width && phone}
-				<SidebarDrawer bind:open={drawer} title="Chat" label="Chats" footer={sidebarFoot}>{@render nav()}</SidebarDrawer>
-			{:else if width}
+			{#if width}
 				<Sidebar title="Chat" label="Chats" bind:mode={sidebarMode} bind:width={sidebarWidth} flyout={false} minWidth={180} maxWidth={320} footer={sidebarFoot}>{@render nav()}</Sidebar>
 			{/if}
 		{/snippet}
+		{#snippet tabBar()}
+			<TabBar items={TABS} bind:value={tab} />
+		{/snippet}
 		{#snippet overlay()}
-			<CommandPalette container={root} bind:open={palette} bind:at={paletteAt} {actions} hues={paletteHue} placeholder="Search commands and chats" />
+			<CommandPalette container={root} bind:open={palette} bind:at={paletteAt} {actions} hues={paletteHue} placeholder="Search commands and chats" screen={phone} />
 			<Toaster {toaster} undoKey hotkeysWithin={root} />
 		{/snippet}
 		{#if width}
 			<div class="flex min-h-0 min-w-0 flex-1 flex-col">
-				<PageHeader title={chat?.title ?? 'New chat'} level={2} onmenu={phone ? () => (drawer = true) : undefined}>
+				<PageHeader title={chat?.title ?? 'New chat'} level={2} sidebarToggle={phone}>
 					{#snippet actions()}
 						{#if phone || sidebarMode !== 'open'}
 							<Button variant="ghost" size="icon-sm" aria-label="New chat" onclick={() => void newChat()} {@attach shellTooltip(tip('chat.new'))}>

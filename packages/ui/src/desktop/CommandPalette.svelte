@@ -93,6 +93,11 @@
   scrolling: an app shown in a frame on a larger page gets its palette over the app, not the page.
   The container must be positioned (`position: relative` or the like) and clip its content.
 
+  A phone's search screen (`screen`): the same search, filling its container (or the window) with
+  the field at the top and Cancel at its end, as iOS's and Notion's search screens are; no scrim,
+  no previews and no footer of key chips. Open it from a TabBar's Search tab or DesktopShell's
+  `onsearch` field on a narrow shell.
+
   A row shows its shortcut as key caps, and a second shortcut after a small "or". Key tips:
   with `tips` (a Tips, @parasolui/ui/tips), running a command from here that has a shortcut shows its
   keys once in a toast ("Bold has a shortcut ⌘B"), once per command; the tip is PALETTE_KEY_TIP in
@@ -164,7 +169,10 @@
 		findLimit = FIND_LIMIT,
 		searchIn,
 		container = null,
+		screen = false,
 	}: {
+		/** A phone's search screen: fills the container (or the window), field at the top with Cancel; no scrim, previews or key footer. */
+		screen?: boolean
 		/**
 		 * Draws the scrim and the palette inside this element (sized and centered to it) instead of
 		 * over the whole window; 'parent' is the element the palette is placed in. The element must be
@@ -676,7 +684,7 @@
 	const preview = $derived(current?.preview)
 	// Only a page shows previews: among the commands the pane would be empty for nearly every row.
 	// A search page's answer counts too, not only the rows it shows before anything is typed.
-	const hasPreviews = $derived(!!page && !tiles && (page.items.some((i) => i.preview) || !!searched?.some((i) => i.preview)))
+	const hasPreviews = $derived(!screen && !!page && !tiles && (page.items.some((i) => i.preview) || !!searched?.some((i) => i.preview)))
 	let picture = $state<string | null>(null)
 	/** Pictures drawn while the palette is open, by item and size, so going back to one is instant. */
 	const drawn = new Map<string, string | null>()
@@ -876,8 +884,8 @@
 	<!-- A container that isn't there yet (the parent before it mounts) draws nothing, never the window's palette. -->
 	{#if !container || inside}
 	<DialogPortal to={inside ?? undefined}>
-		<DialogPrimitive.Overlay class="parasol-palette-scrim" data-contained={inside ? '' : undefined} />
-		<DialogPrimitive.Content class="parasol-palette" data-contained={inside ? '' : undefined} preventScroll={!inside} aria-label={label} {onEscapeKeydown} onOpenAutoFocus={(e) => (e.preventDefault(), field?.focus())} onCloseAutoFocus={giveBack}>
+		{#if !screen}<DialogPrimitive.Overlay class="parasol-palette-scrim" data-contained={inside ? '' : undefined} />{/if}
+		<DialogPrimitive.Content class="parasol-palette" data-contained={inside ? '' : undefined} data-screen={screen || undefined} preventScroll={!inside} aria-label={label} {onEscapeKeydown} onOpenAutoFocus={(e) => (e.preventDefault(), field?.focus())} onCloseAutoFocus={giveBack}>
 			<DialogPrimitive.Title class="sr-only">{label}</DialogPrimitive.Title>
 			<div class="parasol-palette-field">
 				{#if page}
@@ -909,6 +917,9 @@
 					}}
 					{onkeydown}
 				/>
+				{#if screen}
+					<button type="button" class="parasol-palette-cancel" onclick={() => (open = false)}>Cancel</button>
+				{/if}
 			</div>
 			<div class="parasol-palette-body" data-previews={hasPreviews || undefined}>
 				<!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -969,7 +980,7 @@
 									<span class="parasol-palette-label">{@render named(item)}</span>
 									{#if tinted && flat && item.group}<span class="parasol-palette-hint" data-part="where">{item.group}</span>{/if}
 									{#if tinted}<span class="parasol-palette-push"></span>{/if}
-									{#if via.get(item.id)}<span class="parasol-palette-hint" data-part="via">{via.get(item.id)}</span>{/if}
+									{#if via.get(item.id) && via.get(item.id) !== item.hint}<span class="parasol-palette-hint" data-part="via">{via.get(item.id)}</span>{/if}
 									{#if item.hint}<span class="parasol-palette-hint" data-part="hint">{item.hint}</span>{/if}
 									{#if !tinted && flat && item.group}<span class="parasol-palette-hint" data-part="where">{item.group}</span>{/if}
 									{#if item.keys?.[0]}<span class="parasol-palette-keys">
@@ -994,12 +1005,14 @@
 				</div>
 				{#if hasPreviews}<PalettePreview {preview} {more} {picture} query={asked ? query : ''} />{/if}
 			</div>
+			{#if !screen}
 			<div class="parasol-palette-foot" aria-hidden="true">
 				<span><ShortcutKeys keys={tiles ? ['←', '→', '↑', '↓'] : ['↑', '↓']} />Select</span>
 				<span><ShortcutKeys keys={['↵']} />{opens(current) || page?.search ? 'Open' : page ? 'Choose' : 'Run'}</span>
 				{#if current?.alt}<span data-part="alt"><ShortcutKeys keys={[mac ? '⌘' : 'Ctrl', '↵']} />{current.alt.label}</span>{/if}
 				<span class="parasol-palette-foot-end"><ShortcutKeys keys={['esc']} />{query ? 'Clear' : page ? 'Back' : 'Close'}</span>
 			</div>
+			{/if}
 		</DialogPrimitive.Content>
 	</DialogPortal>
 	{/if}
@@ -1059,6 +1072,73 @@
 		from {
 			opacity: 0;
 			transform: translateX(-50%) scale(0.98);
+		}
+	}
+	/* A phone's search screen: the whole container, the field at its top in a rounded well with
+	   Cancel after it (iOS's), shown without a pop. */
+	:global(.parasol-palette[data-screen]) {
+		top: 0;
+		left: 0;
+		width: 100%;
+		height: 100%;
+		max-height: none;
+		transform: none;
+		border-radius: 0;
+		box-shadow: none;
+		background: var(--background);
+		animation: parasol-palette-fade var(--parasol-duration-base) var(--parasol-ease-standard);
+	}
+	:global(.parasol-palette[data-screen][data-contained]) {
+		top: 0;
+		width: 100%;
+		max-height: none;
+	}
+	:global(.parasol-palette[data-screen]) .parasol-palette-field {
+		height: auto;
+		gap: 0.5rem;
+		padding: var(--parasol-space-2) var(--parasol-space-3);
+		padding-top: max(var(--parasol-space-2), env(safe-area-inset-top, 0px));
+		& :global(.parasol-palette-glass) {
+			/* Inside the field's well, over its start. */
+			position: relative;
+			z-index: 1;
+			margin-inline: 0.625rem -2rem;
+		}
+		& input {
+			height: var(--parasol-control-h-lg);
+			padding: 0 0.625rem 0 2.125rem;
+			border-radius: var(--parasol-radius-8);
+			background: var(--parasol-tint-hover);
+			/* 16px: a smaller field makes iOS zoom the page in as it takes focus. */
+			font-size: max(1rem, var(--parasol-type-body));
+		}
+	}
+	:global(.parasol-palette[data-screen][data-contained]) .parasol-palette-field {
+		padding-top: var(--parasol-space-2);
+	}
+	/* A phone's row has room for the name and one hint: the command it runs ("Open conversation…") goes. */
+	:global(.parasol-palette[data-screen]) .parasol-palette-hint[data-part='where'] {
+		display: none;
+	}
+	/* The name keeps most of the row; a hint gives way to it, cut short. */
+	:global(.parasol-palette[data-screen]) .parasol-palette-hint {
+		flex: none;
+		max-width: 38%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.parasol-palette-cancel {
+		flex: none;
+		height: var(--parasol-control-h-lg);
+		padding: 0 var(--parasol-space-1);
+		border-radius: var(--parasol-radius-6);
+		background: transparent;
+		color: var(--foreground);
+		font-size: var(--parasol-type-body);
+		font-weight: 500;
+		&:focus-visible {
+			outline: var(--parasol-focus-ring-width) solid var(--parasol-focus-ring-color);
+			outline-offset: var(--parasol-focus-ring-offset);
 		}
 	}
 	.parasol-palette-field {
