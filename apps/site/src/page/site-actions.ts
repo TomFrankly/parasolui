@@ -4,14 +4,15 @@
  * `Action` there (an id, a label, a group, a lucide icon and a `run`, or a `page` of rows for a
  * command that opens a list, as Open demo… does).
  *
- * Search docs goes here once the site has docs to search: an action with a `search` that answers
- * what's typed (as the kit's search pages do), and the bar's `searchIn` set to its id so a search
+ * Search docs is a search page on the docs' own index (docs-search.ts): its rows are the docs'
+ * pages, a search finds pages and their headings, and the bar's `searchIn` names it, so a search
  * among the commands ends with "Search docs for “…”".
  */
 import { ActionRegistry, type Action, type Item } from '@parasolui/ui/actions'
 import { themeAction } from '@parasolui/ui/theme'
 import { theme } from '../demos/notes/theme.svelte'
 import { EXPANDABLE, expand, type ExpandId } from './expand'
+import { loadIndex, pageItems, searchDocs, type SearchPage } from './docs-search'
 
 /** Each demo's icon in the Open demo… page. */
 const DEMO_ICONS: Partial<Record<ExpandId, string>> = {
@@ -76,6 +77,25 @@ export function siteActions(host: SiteHost): ActionRegistry {
 		demos,
 		{ ...themeAction(theme, () => host.openAt('theme.set'), { group: 'View' }), hue: 'violet' },
 	]
+	if (docs) {
+		const base = docs.endsWith('/') ? docs : `${docs}/`
+		// link-ok: only the docs' own page addresses, from their search.json.
+		const open = (href: string): void => void location.assign(new URL(href, base).href)
+		const index = (): Promise<SearchPage[]> => loadIndex(base).catch(() => [] as SearchPage[])
+		actions.push({
+			id: 'docs.search',
+			label: 'Search docs',
+			group: 'Go',
+			icon: 'lucide:search',
+			hue: 'amber',
+			aliases: ['find', 'pages', 'documentation', 'help'],
+			prepare: () => void index(),
+			page: async () => pageItems(await index(), open),
+			search: async (q) => searchDocs(await index(), q, open),
+			pageSearched: false,
+			run: () => host.openAt('docs.search'),
+		})
+	}
 	if (docs) actions.push({ id: 'site.docs', label: 'Open docs', group: 'Links', icon: 'lucide:book-open', hue: 'amber', aliases: ['docs', 'documentation', 'help', 'guide'], run: go(docs) })
 	if (repo) actions.push({ id: 'site.repo', label: 'Open GitHub repo', group: 'Links', icon: 'lucide:github', hue: 'gray', aliases: ['github', 'source', 'code', 'repository'], run: go(repo) })
 	return new ActionRegistry().register(...actions)

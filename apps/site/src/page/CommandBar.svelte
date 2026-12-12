@@ -41,7 +41,7 @@
 	})
 </script>
 
-<CommandPalette bind:open bind:at {actions} label="Command bar" placeholder="Search commands" remember="parasolui-site:command-bar" />
+<CommandPalette bind:open bind:at {actions} searchIn="docs.search" label="Command bar" placeholder="Search commands and docs" remember="parasolui-site:command-bar" />
 <ShellTooltipHost {root} />
 
 <style>
