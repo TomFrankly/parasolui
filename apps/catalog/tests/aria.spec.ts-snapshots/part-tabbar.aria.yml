@@ -1,0 +1,23 @@
+- main:
+  - navigation "Sidebar":
+    - text: Acme
+    - group "Workspace":
+      - text: ""
+      - list:
+        - listitem:
+          - button "Mail"
+        - listitem:
+          - button "Files"
+        - listitem:
+          - button "Settings"
+  - navigation "Acme":
+    - list:
+      - listitem:
+        - button "Home"
+      - listitem:
+        - button "Search"
+      - listitem:
+        - button "Inbox , 3"
+      - listitem:
+        - button "New"
+  - paragraph: A phone's tab bar, here at the bottom of a DesktopShell's narrow stack. Pick a row to push its page, then Back. Search opens the command bar as a search screen, and New makes a page and shows it. Each tab is a Tab stop; ← → move between them.

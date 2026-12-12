@@ -93,6 +93,12 @@ describe('DesktopShell stack', () => {
 		await fireEvent.click(screen.getByRole('button', { name: 'New' }))
 		await settle()
 		expect(shell().dataset.stack).toBe('page')
+		// A part inside reads the stack through shellStack, and can go home.
+		expect(screen.getByTestId('probe').textContent).toBe('narrow page')
+		await fireEvent.click(screen.getByTestId('probe-back'))
+		await settle()
+		expect(shell().dataset.stack).toBe('home')
+		expect(screen.getByTestId('probe').textContent).toBe('narrow home')
 	})
 
 	it('wide: no stack, no tab bar, no search field, no Back', async () => {
@@ -106,6 +112,7 @@ describe('DesktopShell stack', () => {
 		expect(screen.queryByRole('button', { name: 'Back' })).toBeNull()
 		expect(screen.getByRole('button', { name: 'Collapse sidebar' })).toBeTruthy()
 		expect(screen.getByTestId('state').textContent).toBe('home wide')
+		expect(screen.getByTestId('probe').textContent).toBe('wide home')
 	})
 
 	it('embedded: Back never touches the page’s history', async () => {

@@ -3,6 +3,10 @@
   sidebar's rows with the tab bar under them, a row pushes its page with Back, Search opens the
   command bar as a search screen and New makes a page.
 -->
+<script lang="ts" module>
+	export const also = ['part:shellstack']
+</script>
+
 <script lang="ts">
 	import { ActionRegistry } from '@parasolui/ui/actions'
 	import { CommandPalette, DesktopShell, PageHeader, Prose, Sidebar, SidebarItem, SidebarSection, TabBar, type TabBarItem } from '@parasolui/ui/desktop'
@@ -30,7 +34,7 @@
 		{ id: 'home', label: 'Home', icon: 'lucide:house' },
 		{ id: 'search', label: 'Search', icon: 'lucide:search' },
 		{ id: 'inbox', label: 'Inbox', icon: 'lucide:inbox', count: 3 },
-		{ id: 'new', label: 'New', icon: 'lucide:square-pen', onclick: newPage },
+		{ id: 'new', label: 'New', icon: 'lucide:file-plus', onclick: newPage },
 	]
 
 	const actions = new ActionRegistry()

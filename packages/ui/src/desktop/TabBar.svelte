@@ -15,7 +15,7 @@
     <TabBar label="Notes" bind:value={tab} items={[
       { id: 'home', label: 'Home', icon: 'lucide:house' },
       { id: 'search', label: 'Search', icon: 'lucide:search' },
-      { id: 'new', label: 'New', icon: 'lucide:square-pen', onclick: newNote },
+      { id: 'new', label: 'New', icon: 'lucide:file-plus', onclick: newNote },
     ]} onselect={(id) => id === 'search' && (searching = true)} />
 -->
 <script lang="ts" module>

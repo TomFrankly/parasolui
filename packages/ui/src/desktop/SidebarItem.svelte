@@ -139,6 +139,10 @@
 		;(rest.onclick as Handler<MouseEvent>)?.(e)
 		onclick?.(e)
 	}
+	/** The narrow stack's home: a row that goes somewhere shows its page over home. */
+	function pushPage(more: Record<string, unknown>) {
+		if (push && link?.stack && (onclick || href || rest.onclick || more.onclick)) link.push()
+	}
 	let menuOpen = $state(false)
 	/** The ⋯ button's width, the room the label leaves for it while it shows. */
 	let menuWidth = $state(0)
@@ -180,8 +184,7 @@
 			if (flyout) return
 			act(e)
 			if (folder) expanded = !expanded
-			// The stack's home: a row that goes somewhere shows its page.
-			else if (push && link?.stack && (onclick || href || rest.onclick || more.onclick)) link.push()
+			else pushPage(more)
 		}}
 	>
 		{#if typeof icon === 'string'}<ParasolIcon name={icon} class="parasol-sidebar-icon size-4" />

@@ -444,7 +444,7 @@
 			filter var(--parasol-duration-page) var(--parasol-ease-sheet);
 	}
 	.parasol-desktop-shell[data-moving] > .parasol-desktop-main {
-		box-shadow: -8px 0 24px rgb(0 0 0 / 0.12);
+		box-shadow: var(--shadow-parasol-lg);
 	}
 	/* Home dims a little as the page covers it. */
 	.parasol-desktop-shell[data-moving][data-stack='page'] > :global(.parasol-sidebar),

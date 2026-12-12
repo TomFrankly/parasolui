@@ -6,6 +6,7 @@
 	import SidebarItem from './SidebarItem.svelte'
 	import SidebarSection from './SidebarSection.svelte'
 	import TabBar from './TabBar.svelte'
+	import StackProbe from './StackProbe.test.svelte'
 
 	let { embedded = true, fill = 'parent', searched = [] }: { embedded?: boolean; fill?: 'parent' | 'window'; searched?: string[] } = $props()
 	let pushed = $state(false)
@@ -28,5 +29,6 @@
 		<TabBar items={[{ id: 'home', label: 'Home', icon: 'lucide:house' }, { id: 'new', label: 'New', icon: 'lucide:plus', onclick: () => (pushed = true) }]} bind:value={tab} />
 	{/snippet}
 	<PageHeader title={page} sidebarToggle />
+	<StackProbe />
 </DesktopShell>
 <p data-testid="state">{pushed ? 'page' : 'home'} {narrow ? 'narrow' : 'wide'}</p>
