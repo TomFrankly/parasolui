@@ -17,6 +17,8 @@
 	let mode = $state<SidebarMode>('open')
 	let collapse = $state<SidebarCollapse>('rail')
 	let view = $state('All mail')
+	// On a phone the shell stacks its screens and the sidebar never collapses, so the choice goes.
+	let narrow = $state(false)
 
 	const COLLAPSE: { value: SidebarCollapse; label: string }[] = [
 		{ value: 'rail', label: 'Icon rail' },
@@ -40,7 +42,7 @@
 
 <div class="flex flex-col gap-2">
 	<div class="h-72 overflow-hidden rounded-lg border border-border">
-		<DesktopShell fill="parent">
+		<DesktopShell fill="parent" stack embedded bind:narrow>
 			{#snippet sidebar()}
 				<Sidebar title="Mail" label="Example sidebar" id="catalog-example" {collapse} bind:mode>
 					<SidebarSection label="Library">
@@ -61,12 +63,14 @@
 
 			<ListHeader title={view} sidebarToggle>
 				{#snippet actions()}
-					<Select.Root type="single" bind:value={collapse}>
-						<Select.Trigger size="sm" aria-label="Collapses to">Collapses to: {COLLAPSE.find((o) => o.value === collapse)?.label}</Select.Trigger>
-						<Select.Content align="end">
-							{#each COLLAPSE as o (o.value)}<Select.Item value={o.value} label={o.label} />{/each}
-						</Select.Content>
-					</Select.Root>
+					{#if !narrow}
+						<Select.Root type="single" bind:value={collapse}>
+							<Select.Trigger size="sm" aria-label="Collapses to">Collapses to: {COLLAPSE.find((o) => o.value === collapse)?.label}</Select.Trigger>
+							<Select.Content align="end">
+								{#each COLLAPSE as o (o.value)}<Select.Item value={o.value} label={o.label} />{/each}
+							</Select.Content>
+						</Select.Root>
+					{/if}
 				{/snippet}
 			</ListHeader>
 			<div class="p-4"><Prose tone="muted">Press the button in the sidebar’s head. Pick what it collapses to: an icon rail, or hidden, where its button moves into this header.</Prose></div>
