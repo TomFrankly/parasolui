@@ -1,8 +1,9 @@
 <!--
   Notes: a plain note-taking app built on the kit. The sidebar lists the folders (with Search,
   Settings and Theme at its foot), then the notes in the picked folder (newest first), the open
-  note's page, and its headings. Side by side when there's room; one pane at a time, with Back and
-  the sidebar as a drawer, when the demo's own box is phone-narrow. Every command is an action in
+  note's page, and its headings. Side by side when there's room. When the demo's own box is
+  phone-narrow the shell is a stack: home is the folders, with a tab bar of Home, Search and New,
+  and a folder's notes, a note and its headings are pushed over it, one at a time, each with Back. Every command is an action in
   the kit's registry, so the keys, the command palette (⌘K), the menus and the buttons run the same
   thing. The data starts from seed.json and is kept in this browser (store.svelte.ts; README.md
   says how the shipped notes are written).
@@ -19,10 +20,11 @@
 		ListPane,
 		ListRow,
 		Sidebar,
-		SidebarDrawer,
 		SidebarItem,
 		SidebarSection,
 		Skeleton,
+		TabBar,
+		type TabBarItem,
 		settingsActions,
 		shellTooltip,
 		treeKeyTarget,
@@ -73,10 +75,17 @@
 	})
 	let screen = $state<Screen>('notes')
 
-	// The shell: the sidebar (a drawer on a phone), the palette and Settings.
+	// The shell: the sidebar (on a phone, the stack's home), the palette and Settings.
 	let sidebarMode = $state<SidebarMode>('open')
 	let sidebarWidth = $state(200)
-	let drawer = $state(false)
+	/** On a phone: a folder's notes (or a note, or its headings) are pushed over the folders. */
+	let pushed = $state(false)
+	let tab = $state('home')
+	/** Shows one of the phone's panes, pushed over the folders. */
+	function show(to: Screen) {
+		screen = to
+		pushed = true
+	}
 	let paletteOpen = $state(false)
 	let paletteAt = $state<string | null>(null)
 	let settingsOpen = $state(false)
@@ -136,7 +145,7 @@
 			headerIconOpen = true
 			return
 		}
-		if (phone) drawer = true
+		if (phone) pushed = false
 		else openSidebar()
 		// After the menu has closed and put focus back on its row, so the picker's search keeps it.
 		requestAnimationFrame(() => requestAnimationFrame(() => (pickingFor = id)))
@@ -193,7 +202,7 @@
 	function openInNewTab(id: string) {
 		tabs.open(id, 'new')
 		fromTab()
-		if (phone) screen = 'page'
+		if (phone) show('page')
 	}
 	const tabItems = $derived(tabs.tabs.map((t): DocTab => ({ id: t.id, label: store.notes.find((n) => n.id === t.doc)?.title || 'Untitled', icon: 'lucide:file-text' })))
 	/** ⌘-click or a middle-click on a note opens it in a new tab, as a browser's link. */
@@ -341,8 +350,7 @@
 	/** Picks a folder. From the keys (↵, →) the keyboard goes on to its notes, side by side. */
 	function pickFolder(id: string, fromKeys = false) {
 		store.pickFolder(id)
-		drawer = false
-		if (phone) screen = 'notes'
+		if (phone) show('notes')
 		else if (fromKeys) void tick().then(() => noteList?.focus())
 	}
 	const hasKids = (f: Folder) => store.folders.some((x) => x.parent === f.id)
@@ -386,8 +394,8 @@
 	function newFolder(parent: string | null = null) {
 		const f = store.addFolder('New Folder', parent)
 		renaming = f.id
-		// The name is typed in the sidebar: on a phone, the drawer.
-		if (phone) drawer = true
+		// The name is typed in the sidebar: on a phone, the stack's home.
+		if (phone) pushed = false
 		else openSidebar()
 	}
 	function deleteFolder(id: string) {
@@ -398,7 +406,7 @@
 
 	// Notes.
 	function openNote(fromKeys = entering) {
-		if (phone) screen = 'page'
+		if (phone) show('page')
 		else if (fromKeys) editor?.view.focus()
 	}
 	/** Opens a note from anywhere (the palette): its folder, then the note. */
@@ -407,7 +415,7 @@
 		if (!n) return
 		store.pickFolder(n.folder)
 		store.note = n.id
-		if (phone) screen = 'page'
+		if (phone) show('page')
 	}
 	function noteKeys(e: KeyboardEvent) {
 		if (inField(e) || e.metaKey || e.ctrlKey || e.altKey) return
@@ -425,7 +433,7 @@
 	async function newNote() {
 		const n = store.addNote()
 		if (!n) return
-		if (phone) screen = 'page'
+		if (phone) show('page')
 		// The new note's title, once its page is drawn.
 		await tick()
 		requestAnimationFrame(() => root?.querySelector<HTMLTextAreaElement>('[data-testid="notes-page"] textarea')?.focus())
@@ -463,13 +471,13 @@
 		headingsOpen = show
 	}
 	async function jump(i: number) {
-		if (phone) screen = 'page'
+		if (phone) show('page')
 		await tick()
 		requestAnimationFrame(() => editor?.reveal({ block: heads[i].at }))
 	}
 	function drill(i: number) {
 		section = i < 0 ? [] : pathTo(i)
-		if (phone) screen = 'page'
+		if (phone) show('page')
 	}
 
 	// Every command, once: the keys, the palette, the menus and the buttons run these.
@@ -559,7 +567,7 @@
 			page: (): Item[] => allFolders.map((f) => ({ id: f.id, label: nameOf(f), icon: plainIcon(f), hue: hueFor(f), hint: placeOf(f), current: f.id === store.folder, run: () => goToFolder(f.id) })),
 			run: () => (paletteAt = 'folder.go'),
 		},
-		{ id: 'folder.rename', label: 'Rename Folder', group: 'Folders', icon: 'lucide:pencil', enabled: () => !!folder, run: () => folder && ((renaming = folder.id), phone ? (drawer = true) : openSidebar()) },
+		{ id: 'folder.rename', label: 'Rename Folder', group: 'Folders', icon: 'lucide:pencil', enabled: () => !!folder, run: () => folder && ((renaming = folder.id), phone ? (pushed = false) : openSidebar()) },
 		{ id: 'folder.delete', label: 'Delete Folder', group: 'Folders', icon: 'lucide:trash-2', noRecent: true, enabled: () => !!folder, run: () => folder && deleteFolder(folder.id) },
 		{
 			id: 'view.headings',
@@ -615,6 +623,21 @@
 		(): void => {
 			commands.run(id)
 		}
+	/** A phone's tab bar: home (the folders), then two actions that leave it the current tab. New makes a note in the folder used last. */
+	const TABS: TabBarItem[] = [
+		{ id: 'home', label: 'Home', icon: 'lucide:house' },
+		{ id: 'search', label: 'Search', icon: 'lucide:search', onclick: run('app.palette'), testid: 'notes-search' },
+		{
+			id: 'new',
+			label: 'New',
+			icon: 'lucide:file-plus',
+			onclick: () => {
+				if (!store.folder && allFolders[0]) store.pickFolder(allFolders[0].id)
+				void newNote()
+			},
+			testid: 'notes-tab-new',
+		},
+	]
 
 	// workaround: ActionRegistry has no element to scope its keys to, so the demo routes them itself.
 	// The demo sits on a page, so its shortcuts are its own: they run for keys pressed inside it
@@ -652,16 +675,17 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="relative flex min-h-0 min-w-0 flex-1" bind:this={root} bind:clientWidth={width} onkeydown={demoKey} data-notes-demo>
-	<DesktopShell embedded>
+	<DesktopShell embedded stack={BREAKPOINTS.phone} bind:pushed>
 		{#snippet sidebar()}
-			{#if width && phone}
-				<SidebarDrawer bind:open={drawer} title="Notes" footer={sidebarFoot}>{@render nav()}</SidebarDrawer>
-			{:else if width}
+			{#if width}
 				<Sidebar title="Notes" bind:mode={sidebarMode} bind:width={sidebarWidth} flyout={false} minWidth={160} maxWidth={320} footer={sidebarFoot}>{@render nav()}</Sidebar>
 			{/if}
 		{/snippet}
+		{#snippet tabBar()}
+			<TabBar items={TABS} bind:value={tab} />
+		{/snippet}
 		{#snippet overlay()}
-			<CommandPalette container={root} bind:open={paletteOpen} bind:at={paletteAt} actions={commands} hues={groupHue} placeholder="Search commands and notes" remember="parasolui-site:notes-palette" />
+			<CommandPalette container={root} bind:open={paletteOpen} bind:at={paletteAt} actions={commands} hues={groupHue} placeholder="Search commands and notes" remember="parasolui-site:notes-palette" screen={phone} />
 			<Settings bind:open={settingsOpen} bind:page={settingsPage} headings={headingsOpen} {phone} onheadings={setHeadings} onexport={exportData} onreset={resetData} />
 			<Toaster {toaster} hotkeysWithin={root} />
 		{/snippet}
@@ -701,7 +725,7 @@
 
 {#snippet back(label: string, to: Screen)}
 	<Button variant="ghost" size="icon-sm" aria-label="Back to {label}" onclick={() => (screen = to)} {@attach shellTooltip(`Back to ${label}`)}>
-		<ParasolIcon name="lucide:chevron-left" class="size-4" />
+		<ParasolIcon name="lucide:chevron-left" class="size-5" />
 	</Button>
 {/snippet}
 
@@ -743,7 +767,7 @@
 	{/if}
 {/snippet}
 
-<!-- The sidebar's rows: the folders, as a tree, with New Folder beside their heading. The same in the sidebar and the phone's drawer. -->
+<!-- The sidebar's rows: the folders, as a tree, with New Folder beside their heading. The same on a phone, where they are the stack's home. -->
 {#snippet nav()}
 	<ContextMenu.Root bind:value={folderMenuFor}>
 		{@const target = store.folders.find((f) => f.id === folderMenuFor)}
@@ -777,10 +801,13 @@
 <!-- The sidebar's foot: the command palette, Settings and the theme, as a desktop app's. -->
 {#snippet sidebarFoot()}
 	<SidebarSection>
-		<SidebarItem icon="lucide:search" label="Search" title={tip('app.palette', 'Search commands and notes')} onclick={() => ((drawer = false), commands.run('app.palette'))} data-testid="notes-search" />
-		<SidebarItem icon="lucide:settings" label="Settings" title={tip('app.settings')} onclick={() => ((drawer = false), commands.run('app.settings'))} data-testid="notes-settings" />
 		{#if !phone}
-			<!-- On a phone the theme is in Settings › Appearance: a popover beside a drawer has no room. -->
+			<!-- On a phone, Search is the tab bar's. -->
+			<SidebarItem icon="lucide:search" label="Search" title={tip('app.palette', 'Search commands and notes')} onclick={run('app.palette')} data-testid="notes-search" />
+		{/if}
+		<SidebarItem icon="lucide:settings" label="Settings" title={tip('app.settings')} push={false} onclick={run('app.settings')} data-testid="notes-settings" />
+		{#if !phone}
+			<!-- On a phone the theme is in Settings › Appearance: a full-width home has no room beside it for a popover. -->
 			<ThemeMenu {theme} side="right" align="end">
 				{#snippet trigger(props)}<SidebarItem {...props} icon="lucide:palette" label="Theme" data-testid="notes-theme" />{/snippet}
 			</ThemeMenu>
@@ -807,7 +834,7 @@
 
 {#snippet notesPane()}
 	<section class="flex h-full min-h-0 min-w-0 flex-1 flex-col" aria-label="Notes">
-		<ListHeader title={folder?.name || 'Notes'} count={folder ? String(notes.length) : undefined} onmenu={phone ? () => (drawer = true) : undefined}>
+		<ListHeader title={folder?.name || 'Notes'} count={folder ? String(notes.length) : undefined} sidebarToggle={phone}>
 			{#snippet leading()}
 				{#if folder}
 					<span class="notes-header-icon" style={tileStyle(folder)}>

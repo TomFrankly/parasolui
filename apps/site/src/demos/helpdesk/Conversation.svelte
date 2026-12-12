@@ -143,7 +143,7 @@
 			<PageHeader title={subject} compact>
 				{#snippet leading()}
 					<Button variant="ghost" size="icon-sm" aria-label={p.stacked ? 'Back' : 'Close'} onclick={p.close} {@attach shellTooltip(p.stacked ? 'Back' : 'Close')}>
-						<ParasolIcon name={p.stacked ? 'lucide:arrow-left' : 'lucide:panel-right-close'} />
+						<ParasolIcon name={p.stacked ? 'lucide:chevron-left' : 'lucide:panel-right-close'} class={p.stacked ? 'size-5' : undefined} />
 					</Button>
 				{/snippet}
 				{#snippet actions()}

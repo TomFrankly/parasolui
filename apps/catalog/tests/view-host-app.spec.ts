@@ -6,6 +6,9 @@ const open = async (page: import('@playwright/test').Page) => {
 	await page.goto('/#/solo/part:viewhost')
 	const demo = page.getByTestId('example-app-row')
 	await expect(demo.getByText('Groceries')).toBeVisible()
+	// Built: every row is drawn, not only the first.
+	await expect(demo.getByTestId('list-item')).not.toHaveCount(0)
+	await expect(demo.getByText('Reading list')).toBeVisible()
 	return demo
 }
 
@@ -33,6 +36,8 @@ test('the app’s items show in the row menu, above Delete, and act on the row',
 	// (A double-click on a title renames it; on the rest of the row it opens.)
 	await demo.getByText('Reading list').click({ button: 'right' })
 	const menu = page.getByTestId('context-menu')
+	// The menu draws its items a beat after the click: read them once the app's is there.
+	await expect(menu.getByTestId('menu-pin')).toBeVisible()
 	const items = await menu.getByRole('menuitem').allInnerTexts()
 	const pin = items.findIndex((t) => t.includes('Pin'))
 	const del = items.findIndex((t) => t.includes('Delete'))

@@ -5,16 +5,20 @@
   each row a page that opens in a side peek. Department, Type and Century are colored choices.
   Its commands (commands.ts) are in an action registry with the view's own, run from the command
   palette (⌘K, or the button at the toolbar's end) and by their keys while focus is in the demo.
+  On a phone the shell is a stack: home lists the saved views under a search field, and a view is
+  pushed over it with Back in its toolbar.
 -->
 <script lang="ts">
+	import { tick } from 'svelte'
 	import { ViewHost, MemorySource, hueOf, type MemoryRow, type SavedViews } from '@parasolui/views'
 	import { canWrap, groupBy, makeView, setWidth, setWrap, type Choice, type Field, type ViewConfig } from '@parasolui/views/core'
 	import data from './artworks.json'
 	import { ActionRegistry, formatKey, hostPlatform } from '@parasolui/ui/actions'
 	import { Button } from '@parasolui/ui/button'
-	import { CommandPalette, DesktopShell, shellTooltip } from '@parasolui/ui/desktop'
+	import { CommandPalette, DesktopShell, Sidebar, SidebarItem, SidebarSection, shellTooltip } from '@parasolui/ui/desktop'
+	import type { IconName } from '@parasolui/ui/icon'
 	import { ParasolIcon } from '@parasolui/ui/icon'
-	import { databaseCommands } from './commands'
+	import { databaseCommands, KIND_ICON } from './commands'
 	import { demoKeys } from '../shared/demo-keys'
 	import { paletteHue } from '../shared/palette-hues'
 	import { dataUrl } from '../../../../bench/src/lib/bench-files'
@@ -121,7 +125,7 @@
 		cards(grouped('century', ['name', 'image', 'artist', 'dateDisplay', 'department'], { id: 'list', name: 'By century', kind: 'list', sorts: byYear })),
 	])
 	let current = $state('table')
-	// A narrow box (a phone) starts on the Gallery: a table's columns don't fit there.
+	// A narrow box (a phone) starts on its home, the saved views, with the Gallery picked: a table's columns don't fit there.
 	let width = $state(0)
 	let started = $state(false)
 	$effect(() => {
@@ -129,11 +133,27 @@
 		if (width < NARROW) current = 'gallery'
 		started = true
 	})
+	/** A phone: the shell's stack, home the saved views. */
+	const phone = $derived(width > 0 && width < NARROW)
+	let pushed = $state(false)
+	let narrow = $state(false)
+	function go(id: string) {
+		current = id
+		if (narrow) pushed = true
+	}
 	const views: SavedViews = { all, select: (id) => (current = id) }
 	const shown = $derived(all.find((v) => v.id === current) ?? all[0])
 
 	let host = $state<ReturnType<typeof ViewHost>>()
 	let palette = $state(false)
+	let paletteAt = $state<string | null>(null)
+	/** Opens an artwork: in the view on screen, or in All artworks when a filter hides it. */
+	async function open(id: string) {
+		if (host && host.model().position(id) < 0) current = 'table'
+		if (narrow) pushed = true
+		await tick()
+		host?.model().open(id)
+	}
 	const actions = new ActionRegistry()
 	let registered = false
 	$effect(() => {
@@ -142,7 +162,7 @@
 		const h = host
 		actions.register(
 			{ id: 'app.palette', label: 'Search commands', group: 'App', keys: ['Mod+K'], inFields: true, hidden: true, run: () => (palette = true) },
-			...databaseCommands({ fields: FIELDS, all, shown: () => shown, go: (id) => ((current = id), h.focus()), host: h }),
+			...databaseCommands({ fields: FIELDS, all, shown: () => shown, go: (id) => (go(id), h.focus()), host: h, rows: () => rows.map((r) => ({ id: r.id, title: r.values.name, artist: r.values.artist, type: r.values.type })), open, openPalette: (at) => (paletteAt = at) }),
 			...h.actions(),
 		)
 	})
@@ -152,19 +172,30 @@
 	const paletteKeys = formatKey('Mod+K', hostPlatform() === 'mac')
 </script>
 
-<!-- A shell with no sidebar: the desktop density, a tooltip host and popups kept inside the frame.
+<!-- A shell with no sidebar (on a phone, the saved views as the stack's home): the desktop density, a tooltip host and popups kept inside the frame.
      It paints no background of its own: the frame already does, and a second layer shifts its rounded corners. -->
 <div class="parasol-desktop relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden" data-parasol-density="desktop" bind:clientWidth={width} bind:this={root} data-demo-data>
-	<DesktopShell fill="parent" embedded style="background: none">
+	<DesktopShell fill="parent" embedded style="background: none" stack={NARROW} bind:pushed bind:narrow onsearch={() => (palette = true)} searchLabel="Search artworks" searchKeys={paletteKeys}>
+		{#snippet sidebar()}
+			{#if phone}
+				<Sidebar title="Artworks" label="Views">
+					<SidebarSection>
+						{#each all as v (v.id)}
+							<SidebarItem icon={(KIND_ICON[v.kind] ?? 'lucide:table') as IconName} label={v.name} active={current === v.id} onclick={() => go(v.id)} />
+						{/each}
+					</SidebarSection>
+				</Sidebar>
+			{/if}
+		{/snippet}
 		{#if started}
-			<ViewHost bind:this={host} {source} view={shown} {views} history="none" exportCSV strayKeys={false} paneId="">
+			<ViewHost bind:this={host} {source} view={shown} {views} history="none" exportCSV strayKeys={false} paneId="" tabs={!narrow}>
 				{#snippet end()}
-					<Button variant="ghost" size="icon-sm" aria-label="Search commands" onclick={() => (palette = true)} data-testid="palette-button" {@attach shellTooltip({ text: 'Search commands', keys: paletteKeys })}>
+					{#if !narrow}<Button variant="ghost" size="icon-sm" aria-label="Search commands" onclick={() => (palette = true)} data-testid="palette-button" {@attach shellTooltip({ text: 'Search commands', keys: paletteKeys })}>
 						<ParasolIcon name="lucide:command" />
-					</Button>
+					</Button>{/if}
 				{/snippet}
 			</ViewHost>
 		{/if}
 	</DesktopShell>
-	<CommandPalette bind:open={palette} {actions} hues={paletteHue} container="parent" />
+	<CommandPalette bind:open={palette} bind:at={paletteAt} {actions} placeholder="Search commands and artworks" hues={paletteHue} container="parent" screen={narrow} />
 </div>

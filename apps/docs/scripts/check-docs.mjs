@@ -2,7 +2,10 @@
  * `npm run check:docs`: the docs site's pages hold together.
  *
  * - Every page nav.json lists has its file in docs/, and every page file in docs/ is in nav.json.
- *   A generated page (All components, from COMPONENTS.md) has no file.
+ *   A generated page (All components and each component's page, from COMPONENTS.md) has no file;
+ *   a file in docs/components/ named for a component page extends it, and any other is a mistake.
+ * - Each component page has its own slug, and each `::props[Name]` names one component in the
+ *   generated props data (apps/docs/src/props).
  * - Front matter has only known fields, a title, and a status of ready, draft or stub.
  * - Every `parts:` name is a part packages/ui/COMPONENTS.md lists.
  * - Every `::example[part:x]` is a catalog example, and every `::file[path#region]` is a file
@@ -12,9 +15,9 @@
  *
  * Prints each problem as `file:line: message` and exits 1 when there is one.
  */
-import { existsSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
-import { DOCS, FIELDS, GENERATED, REPO, STATUSES, anchorsOf, linksOf, navIds, pageFile, readComponents, readNav, readPage, resolveDirectives, resolveLink } from './docs-source.mjs'
+import { COMPONENTS_FILE, DOCS, FIELDS, GENERATED, REPO, STATUSES, anchorsOf, componentPages, generatedOf, splitPage, linksOf, navIds, pageFile, readComponents, readNav, readPage, resolveDirectives, resolveLink } from './docs-source.mjs'
 
 /** Folders of docs/ that are pages for the site (the rest, like design-rules.md, are the repo's own docs). */
 export const PAGE_FOLDERS = ['start', 'guides', 'components', 'design-system']
@@ -36,8 +39,9 @@ export function checkDocs() {
 	for (const { id } of listed) {
 		if (ids.has(id)) at('docs/nav.json', 1, `${id} is listed twice`)
 		ids.add(id)
-		if (!GENERATED[id] && !existsSync(join(REPO, pageFile(id)))) at('docs/nav.json', 1, `${id} is listed, but ${pageFile(id)} doesn't exist`)
+		if (!generatedOf(id) && !existsSync(join(REPO, pageFile(id)))) at('docs/nav.json', 1, `${id} is listed, but ${pageFile(id)} doesn't exist`)
 	}
+	for (const error of componentPages().errors) at(COMPONENTS_FILE, 1, error)
 	for (const folder of PAGE_FOLDERS) {
 		const dir = join(DOCS, folder)
 		if (!existsSync(dir)) continue
@@ -45,6 +49,7 @@ export function checkDocs() {
 			if (!full.endsWith('.md')) continue
 			const id = relative(DOCS, full).replace(/\\/g, '/').replace(/\.md$/, '')
 			if (GENERATED[id]) at(`docs/${id}.md`, 1, `${id} is generated from ${GENERATED[id].from}: change that, and remove this file`)
+			else if (!ids.has(id) && folder === 'components') at(`docs/${id}.md`, 1, `no component page is ${id}: a file here extends the page of the component its name is (Button → button.md)`)
 			else if (!ids.has(id)) at(`docs/${id}.md`, 1, `this page isn't in docs/nav.json`)
 		}
 	}
@@ -53,8 +58,8 @@ export function checkDocs() {
 	const anchors = new Map()
 	const pages = []
 	for (const { id } of listed) {
-		if (!GENERATED[id] && !existsSync(join(REPO, pageFile(id)))) continue
-		const page = readPage(id)
+		if (!generatedOf(id) && !existsSync(join(REPO, pageFile(id)))) continue
+		const page = readPage(id, { dev: true })
 		pages.push(page)
 		anchors.set(id, new Set(anchorsOf(page.body)))
 	}
@@ -62,6 +67,11 @@ export function checkDocs() {
 	for (const page of pages) {
 		const file = page.file ?? pageFile(page.id)
 		const line = (n) => (page.head ? page.head.split('\n').length - 1 : 0) + n
+		if (page.extension) {
+			const own = splitPage(readFileSync(join(REPO, page.extension), 'utf8')).meta
+			for (const key of Object.keys(own)) if (!FIELDS.includes(key)) at(page.extension, 1, `front matter has ${key}, which isn't one of ${FIELDS.join(', ')}`)
+			if (own.status && !STATUSES.includes(own.status)) at(page.extension, 1, `status is ${own.status}; use one of ${STATUSES.join(', ')}`)
+		}
 		if (!page.generated) {
 			for (const key of Object.keys(page.meta)) if (!FIELDS.includes(key)) at(file, 1, `front matter has ${key}, which isn't one of ${FIELDS.join(', ')}`)
 			if (!page.meta.title) at(file, 1, 'front matter has no title')
