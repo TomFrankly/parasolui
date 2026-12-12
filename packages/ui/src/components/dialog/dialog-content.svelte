@@ -34,6 +34,7 @@
 		size,
 		side,
 		solid,
+		container,
 		...restProps
 	}: WithoutChildrenOrChild<DialogPrimitive.ContentProps> & {
 		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof DialogPortal>>;
@@ -56,6 +57,12 @@
 		side?: SheetSide;
 		/** Parasol UI: look="surface": a solid card even while the look's panels are see-through (dialog-card-content.svelte). */
 		solid?: boolean;
+		/**
+		 * Parasol UI: card placement or look="surface": draw the dialog inside this element (sized
+		 * and centered to it, its scrim covering only it) instead of over the window. The element
+		 * must be positioned. Null, the default: over the window. dialog-card-content.svelte.
+		 */
+		container?: HTMLElement | null;
 		variant?: ParasolDialogVariant;
 		returnFocus?: () => Element | null | undefined;
 		growCard?: boolean;
@@ -95,6 +102,7 @@
 		{size}
 		{side}
 		{solid}
+		{container}
 		{...restProps}>
 		{@render children?.()}
 	</DialogCardContent>

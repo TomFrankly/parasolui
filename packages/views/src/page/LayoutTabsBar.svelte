@@ -332,6 +332,7 @@
 		min-width: 0;
 		height: var(--parasol-control-h-md);
 		overflow-x: auto;
+		overscroll-behavior-x: none;
 		overflow-y: hidden;
 		scrollbar-width: none;
 	}

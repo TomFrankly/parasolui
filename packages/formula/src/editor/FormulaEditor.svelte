@@ -1167,6 +1167,7 @@
 	.clip.open {
 		max-height: 160px;
 		overflow: auto;
+		overscroll-behavior: none;
 	}
 
 	.clip .val {
@@ -1187,6 +1188,7 @@
 		min-width: 0;
 		max-height: 160px;
 		overflow: auto;
+		overscroll-behavior: none;
 		display: flex;
 		flex-direction: column;
 		gap: 8px;

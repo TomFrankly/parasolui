@@ -1,0 +1,910 @@
+/*
+ * The Look lab's looks (dev only: the dev server links this file, vite.config.ts `lab()`; a build has
+ * none of it). One block per idea from the landing-pop design gallery, headed with its number and
+ * name, each switched on by an attribute on <html> (lab-boot.js, LookLab.svelte). A look that
+ * ships moves to page.css as it is.
+ *
+ * Every color is the page's (--lp-*) or the kit's theme variables (hues, primary), so each look
+ * follows all 35 themes. None changes the hero's height; the demo-card looks that change the
+ * cards' height say so in the panel. Tactility and raised edges are the kit's own stylesheets and
+ * attributes (raised-edges.css already comes with kit.css; tact.css is imported here); the blocks below map their slots onto the page's own buttons and
+ * surfaces.
+ */
+@import '@parasolui/ui/styles/tact.css';
+
+/* The page as one stacking context, so the layers below can sit behind its content. */
+.lp {
+	position: relative;
+	isolation: isolate;
+}
+.lab-sk,
+.lab-num {
+	display: none;
+}
+
+/* ============================================================================
+ * Hero backgrounds (1–12): up to three layers from the top of the page to partway down behind the
+ * window, under everything. High Contrast themes get none, as the kit's backdrops (look.css).
+ * ========================================================================== */
+:root[data-lab-hero] {
+	--lab-hero-h: 720px;
+	--lab-s: 24%;
+	--lab-dot: 30%;
+	--lab-c1: color-mix(in srgb, var(--primary, var(--lp-primary)) var(--lab-s), transparent);
+	--lab-c2: color-mix(in srgb, var(--parasol-hue-pink, var(--lp-accent)) var(--lab-s), transparent);
+	--lab-c3: color-mix(in srgb, var(--parasol-hue-sky, var(--lp-accent)) var(--lab-s), transparent);
+	--lab-ink: var(--primary, var(--lp-primary));
+	--lab-pink: var(--parasol-hue-pink, var(--lp-accent));
+	--lab-sky: var(--parasol-hue-sky, var(--lp-accent));
+}
+:root[data-lab-strength='subtle'] {
+	--lab-s: 12%;
+}
+:root[data-lab-strength='bold'] {
+	--lab-s: 42%;
+}
+@media (max-width: 720px) {
+	:root[data-lab-hero] {
+		--lab-hero-h: 560px;
+	}
+}
+:root[data-lab-hero] .lp::before,
+:root[data-lab-hero] .lp::after,
+:root[data-lab-hero] .lp > main::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	right: 0;
+	left: 0;
+	z-index: -1;
+	height: var(--lab-hero-h);
+	pointer-events: none;
+}
+:root:is(.parasol-highContrastLight, .parasol-highContrastDark)[data-lab-hero] .lp::before,
+:root:is(.parasol-highContrastLight, .parasol-highContrastDark)[data-lab-hero] .lp::after,
+:root:is(.parasol-highContrastLight, .parasol-highContrastDark)[data-lab-hero] .lp > main::before {
+	display: none;
+}
+/* The kit's backdrops (1–4) fill the box, so they fade out at its foot. */
+:root:is([data-lab-hero='glow'], [data-lab-hero='mesh'], [data-lab-hero='aurora'], [data-lab-hero='soft']) .lp::before {
+	mask: linear-gradient(#000 55%, transparent); /* palette-data: a mask; only its opacity is used */
+}
+
+/* 1 · Kit glow: look.css's glow backdrop, one pool of the accent from the top. */
+:root[data-lab-hero='glow'] .lp::before {
+	background: radial-gradient(120% 70% at 50% 0%, var(--lab-c1), transparent 70%);
+}
+/* 2 · Kit mesh: the accent top left, the theme's pink top right, its sky at the bottom. */
+:root[data-lab-hero='mesh'] .lp::before {
+	background:
+		radial-gradient(60% 60% at 0% 0%, var(--lab-c1), transparent),
+		radial-gradient(55% 60% at 100% 10%, var(--lab-c2), transparent),
+		radial-gradient(70% 55% at 60% 100%, var(--lab-c3), transparent);
+}
+/* 3 · Kit aurora: three soft pools, the loudest of the kit's four (Bold by default). */
+:root[data-lab-hero='aurora'] .lp::before {
+	background:
+		radial-gradient(55% 45% at 18% 12%, var(--lab-c1), transparent 70%),
+		radial-gradient(45% 50% at 80% 35%, var(--lab-c2), transparent 70%),
+		radial-gradient(60% 40% at 40% 92%, var(--lab-c3), transparent 70%);
+}
+/* 4 · Soft with grain: the soft backdrop (accent top left, sky bottom right) under the kit's grain. */
+:root[data-lab-hero='soft'] .lp::before {
+	background:
+		var(--lab-grain),
+		linear-gradient(160deg, var(--lab-c1), transparent 55%),
+		linear-gradient(340deg, var(--lab-c3), transparent 55%);
+	background-size:
+		160px 160px,
+		auto,
+		auto;
+}
+/* 5 · Dither wash: a flat accent wash at the top that breaks into the kit's 4px Bayer dots on the way down. */
+:root[data-lab-hero='dtop'] .lp::before {
+	height: 208px;
+	background: color-mix(in srgb, var(--lab-ink) 26%, transparent);
+}
+:root[data-lab-hero='dtop'] .lp::after {
+	top: 208px;
+	height: 512px;
+	background: color-mix(in srgb, var(--lab-ink) 26%, transparent);
+	mask: var(--lab-dither) repeat-x left top / 16px 512px;
+	transform: scaleY(-1);
+}
+/* 6 · Dither floor: the band the right way up, a floor of accent dots the window stands on. */
+:root[data-lab-hero='dfloor'] .lp::before {
+	top: 250px;
+	height: 520px;
+	background: color-mix(in srgb, var(--lab-ink) 36%, transparent);
+	mask: var(--lab-dither) repeat-x left bottom / 16px 512px;
+}
+:root[data-lab-hero='dfloor'] .lp::after {
+	top: 770px;
+	height: 200px;
+	background: color-mix(in srgb, var(--lab-ink) 36%, transparent);
+}
+/* 7 · Dithered glow: the glow's shape in 4px dots, from the top center, thinning behind the window. */
+:root[data-lab-hero='dglow'] .lp::before {
+	background: color-mix(in srgb, var(--lab-ink) 40%, transparent);
+	mask: var(--lab-m-dglow, linear-gradient(transparent, transparent)) no-repeat center top / 1280px 720px;
+}
+/* 8 · Halftone: round accent dots, biggest at the top right. */
+:root[data-lab-hero='half'] .lp::before {
+	background: color-mix(in srgb, var(--lab-ink) 42%, transparent);
+	mask: var(--lab-m-half, linear-gradient(transparent, transparent)) no-repeat center top / 1280px 720px;
+}
+/* 9 · Dithered sun: a striped sun, pink into the accent, rising from a dithered horizon to the right. */
+:root[data-lab-hero='sun'] .lp::before {
+	background: color-mix(in srgb, var(--lab-pink) 30%, transparent);
+	mask: var(--lab-m-horizon, linear-gradient(transparent, transparent)) no-repeat center top / 1280px 720px;
+}
+:root[data-lab-hero='sun'] .lp::after {
+	background: linear-gradient(to bottom, color-mix(in srgb, var(--lab-pink) 70%, transparent), color-mix(in srgb, var(--lab-ink) 70%, transparent));
+	mask: var(--lab-m-sun, linear-gradient(transparent, transparent)) no-repeat center top / 1280px 720px;
+}
+/* 10 · Pixel dissolve: random 4px pixels, dense at the top. */
+:root[data-lab-hero='dissolve'] .lp::before {
+	background: color-mix(in srgb, var(--lab-ink) 30%, transparent);
+	mask: var(--lab-m-dissolve, linear-gradient(transparent, transparent)) no-repeat center top / 1280px 720px;
+}
+/* 11 · Icon band: a tile of the page's icons, dissolved through the kit's dither from the top. */
+:root[data-lab-hero='icons'] .lp::before {
+	background: color-mix(in srgb, var(--lab-ink) 46%, transparent);
+	mask:
+		var(--lab-m-icons, linear-gradient(transparent, transparent)) left top / 192px 128px,
+		var(--lab-dither) repeat-x left top / 16px 720px;
+	mask-composite: intersect;
+	transform: scaleY(-1);
+}
+/* 12 · Three-color dither: the accent, pink and sky, each a dithered blob. */
+:root[data-lab-hero='retro'] .lp::before,
+:root[data-lab-hero='retro'] .lp::after,
+:root[data-lab-hero='retro'] .lp > main::before {
+	mask: var(--lab-m-dglow, linear-gradient(transparent, transparent)) no-repeat;
+}
+:root[data-lab-hero='retro'] .lp::before {
+	background: color-mix(in srgb, var(--lab-ink) 46%, transparent);
+	mask-size: 900px 520px;
+	mask-position: -250px -60px;
+}
+:root[data-lab-hero='retro'] .lp::after {
+	background: color-mix(in srgb, var(--lab-pink) 42%, transparent);
+	mask-size: 760px 460px;
+	mask-position: calc(50% + 400px) 40px;
+}
+:root[data-lab-hero='retro'] .lp > main::before {
+	background: color-mix(in srgb, var(--lab-sky) 42%, transparent);
+	mask-size: 900px 480px;
+	mask-position: calc(50% - 60px) 300px;
+}
+
+/* ============================================================================
+ * Tactility (13–15): tact.css on <html> reaches the demos' parts; the page's buttons and cards take
+ * its slots in the kit Button's recipes (sheen, lit edge, drop, accent glow, a 1px press).
+ * ========================================================================== */
+:root[data-parasol-tact] :is(.lp-btn:not(.lp-btn-primary), .lp-demo) {
+	background-image: var(--parasol-tact-sheen, none);
+	box-shadow:
+		var(--parasol-shape-ring-md, 0 0 transparent),
+		var(--parasol-shape-drop-md, 0 0 transparent),
+		var(--parasol-tact-edge, 0 0 transparent),
+		var(--parasol-tact-drop, 0 0 transparent);
+}
+:root[data-parasol-tact] :is(.lp-btn-primary, .lp-mock-new) {
+	background-image: var(--parasol-tact-sheen-accent, none), var(--parasol-tact-fill, none);
+	box-shadow:
+		var(--parasol-shape-ring-md, 0 0 transparent),
+		var(--parasol-shape-drop-md, 0 0 transparent),
+		var(--parasol-tact-edge-accent, 0 0 transparent),
+		var(--parasol-tact-drop, 0 0 transparent),
+		var(--parasol-tact-glow-accent, 0 0 transparent);
+}
+/* The demo on show keeps its outline in the text color, over the raised edge. */
+:root[data-parasol-tact] .lp-demo[aria-pressed='true'] {
+	box-shadow:
+		0 0 0 1px var(--lp-ink),
+		var(--parasol-tact-edge, 0 0 transparent),
+		var(--parasol-tact-drop, 0 0 transparent);
+}
+/* Pressed: down a pixel, the sheen gone. */
+:root[data-parasol-tact] :is(.lp-btn, .lp-demo):active {
+	background-image: none;
+	box-shadow:
+		var(--parasol-shape-ring-md, 0 0 transparent),
+		var(--parasol-tact-pressed, 0 0 transparent);
+	translate: 0 var(--parasol-tact-sink, 1px);
+}
+:root[data-parasol-tact] .lp-btn-primary:active {
+	background-image: var(--parasol-tact-pressed-fill, none);
+}
+/* Quiet buttons (the header's icons, copy): half a pixel down with the inset shadow. */
+:root[data-parasol-tact] :is(.lp-icon, .lp-copy):active {
+	box-shadow: var(--parasol-tact-pressed, 0 0 transparent);
+	translate: 0 calc(var(--parasol-tact-sink, 1px) / 2);
+}
+/* The window's chosen tab: the chosen segment's raised skin, on the pill that slides to it. */
+:root[data-parasol-tact] :is(.lp-tab-pill, .lp-tabs:not([data-pill]) > .lp-tab[aria-selected='true']) {
+	background-image: var(--parasol-tact-sheen, none), var(--parasol-tact-segment-fill, none);
+	box-shadow: var(--parasol-tact-segment, 0 0 transparent);
+}
+:root[data-parasol-tact][data-parasol-motion='reduced'] :is(.lp-btn, .lp-demo, .lp-icon, .lp-copy):active {
+	translate: none;
+}
+@media (prefers-reduced-motion: reduce) {
+	:root[data-parasol-tact] :is(.lp-btn, .lp-demo, .lp-icon, .lp-copy):active {
+		translate: none;
+	}
+}
+
+/* 16 · Tactility switch in the header: the kit's switcher beside the theme button (LookLab.svelte puts it there). */
+.lab-tact-switch {
+	display: flex;
+	align-items: center;
+	margin-right: 4px;
+}
+/* A phone's header has no room for it beside the name and the two icons. */
+@media (max-width: 560px) {
+	.lab-tact-switch {
+		display: none;
+	}
+}
+
+/* 18 · Lit edges, 19 · Rim edges (and the kit's Hairline): raised-edges.css's edge on the window, the
+   demo cards and the bento, drawn on a layer over each. */
+@media screen and (forced-colors: none) {
+	:root[data-parasol-raised-edge] :is(.lp-frame, .lp-demo, .lp-bento) {
+		position: relative;
+	}
+	:root[data-parasol-raised-edge] :is(.lp-frame, .lp-demo, .lp-bento)::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: 5;
+		border-radius: inherit;
+		box-shadow: var(--parasol-raised-edge);
+		pointer-events: none;
+	}
+	:root[data-parasol-raised-edge] .lp-bento-top::after {
+		/* The top half of the bento has no edge at its foot, where the other half joins it. */
+		bottom: -1px;
+	}
+}
+
+/* 20 · Accent rim on the window: a 1.5px border from the accent through pink to sky, on the demo window and the formula cell. */
+:root[data-lab-rim] :is(.lp-stage > .lp-frame, .lp-cell-wide) {
+	position: relative;
+}
+:root[data-lab-rim] :is(.lp-stage > .lp-frame, .lp-cell-wide)::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: 6;
+	padding: 1.5px;
+	border-radius: inherit;
+	background: linear-gradient(135deg, var(--primary, var(--lp-primary)), var(--parasol-hue-pink, var(--lp-accent)) 50%, var(--parasol-hue-sky, var(--lp-accent)));
+	opacity: 0.75;
+	mask:
+		linear-gradient(#000 0 0) content-box exclude,
+		linear-gradient(#000 0 0); /* palette-data: a mask; only its opacity is used */
+	pointer-events: none;
+}
+:root[data-lab-rim] .lp-cell-wide::after {
+	border-top-left-radius: calc(16px + var(--lp-round));
+}
+
+/* 21 · Keycaps: the page's shortcut keys (and 43's number keys) as the kit's keycaps, with tactility on. */
+:root[data-parasol-tact][data-lab-keycaps] :is(.lp-keys kbd, .lab-num) {
+	background-image: var(--parasol-tact-key-fill, none);
+	box-shadow:
+		var(--parasol-shape-ring-sm, 0 0 transparent),
+		var(--parasol-tact-key, 0 0 transparent);
+}
+
+/* ============================================================================
+ * Headline (22–24): the words are wrapped in spans by lab.svelte.ts; nothing moves.
+ * ========================================================================== */
+/* 22 · Accent word in the headline. */
+:root[data-lab-head='accent'] .lab-acc {
+	color: var(--lp-accent);
+}
+/* 23 · Dither marker: a highlighter stroke under "data-driven", drawn with the kit's dither. */
+:root[data-lab-head='marker'] .lp-hero h1 {
+	isolation: isolate;
+}
+:root[data-lab-head='marker'] .lab-mark {
+	position: relative;
+}
+:root[data-lab-head='marker'] .lab-mark::before {
+	content: '';
+	position: absolute;
+	right: -4px;
+	bottom: 2px;
+	left: -4px;
+	z-index: -1;
+	height: 26px;
+	background: color-mix(in srgb, var(--primary, var(--lp-primary)) 45%, transparent);
+	mask: var(--lab-dither) repeat-x left bottom / 4px 26px;
+}
+/* 24 · Accent that cycles on load: five themes' accents in two seconds (lab.svelte.ts), then the page's own. */
+:root[data-lab-head='cycle'] .lab-acc {
+	color: var(--lab-cycle, var(--lp-accent));
+	transition: color 0.3s;
+}
+
+/* ============================================================================
+ * Window (25–26)
+ * ========================================================================== */
+/* 25 · Glow under the window: the shadow takes the accent, with a faint accent hairline. */
+:root[data-lab-window='glow'] .lp-stage > .lp-frame {
+	box-shadow:
+		0 0 0 1px color-mix(in srgb, var(--primary, var(--lp-primary)) 22%, transparent),
+		0 30px 80px -24px color-mix(in srgb, var(--primary, var(--lp-primary)) 55%, transparent),
+		0 8px 24px -12px color-mix(in srgb, var(--lp-ink) 30%, transparent);
+}
+/* 26 · Tinted ring: a 4px accent halo, like a focus ring. */
+:root[data-lab-window='ring'] .lp-stage > .lp-frame {
+	border-color: color-mix(in srgb, var(--primary, var(--lp-primary)) 55%, var(--lp-line));
+	box-shadow:
+		0 0 0 4px color-mix(in srgb, var(--primary, var(--lp-primary)) 14%, transparent),
+		0 24px 60px -30px color-mix(in srgb, var(--primary, var(--lp-primary)) 60%, transparent);
+}
+
+/* ============================================================================
+ * Sections (30–32)
+ * ========================================================================== */
+/* The bands below run the window's width, behind the section. */
+:root[data-lab-bands] .lp {
+	overflow-x: clip;
+}
+:root[data-lab-bands] .lp-sec {
+	position: relative;
+}
+/* 30 · Alternating bands: every other section on a faint tint, with hairlines above and below. */
+:root[data-lab-bands='alt'] :is(#editor, #command, .lp-also)::before {
+	content: '';
+	position: absolute;
+	top: 64px;
+	bottom: -64px;
+	left: 50%;
+	z-index: -1;
+	width: 100vw;
+	border-block: 1px solid var(--lp-line);
+	background: color-mix(in srgb, var(--lp-ink) 4%, var(--lp-bg));
+	translate: -50% 0;
+}
+/* 31 · Dither dividers: a band of accent dots in the space between sections. */
+:root[data-lab-bands='dither'] .lp-sec:not(#data-views)::before {
+	content: '';
+	position: absolute;
+	top: 40px;
+	left: 50%;
+	z-index: -1;
+	width: 100vw;
+	height: 48px;
+	background: color-mix(in srgb, var(--primary, var(--lp-primary)) 34%, transparent);
+	mask: var(--lab-dither) repeat-x left bottom / 6px 48px;
+	translate: -50% 0;
+}
+/* 32 · Inverted band: the command bar's section in the theme turned inside out. */
+:root[data-lab-bands='invert'] {
+	--lab-bg0: var(--lp-bg);
+	--lab-ink0: var(--lp-ink);
+}
+:root[data-lab-bands='invert'] #command {
+	--lp-bg: var(--lab-ink0);
+	--lp-ink: var(--lab-bg0);
+	--lp-fg: color-mix(in srgb, var(--lab-bg0) 88%, var(--lab-ink0));
+	--lp-soft: color-mix(in srgb, var(--lab-bg0) 68%, var(--lab-ink0));
+	--lp-line: color-mix(in srgb, var(--lab-bg0) 16%, transparent);
+	--lp-accent: color-mix(in srgb, var(--primary, var(--lp-primary)) 55%, var(--lab-bg0));
+	color: var(--lp-ink);
+}
+:root[data-lab-bands='invert'] #command::before {
+	content: '';
+	position: absolute;
+	top: 64px;
+	bottom: -64px;
+	left: 50%;
+	z-index: -1;
+	width: 100vw;
+	background: var(--lp-bg);
+	translate: -50% 0;
+}
+
+/* ============================================================================
+ * Also in the kit (34–35)
+ * ========================================================================== */
+.lp-bento-top .lp-cell-wide {
+	--lab-h: var(--parasol-hue-blue, var(--lp-accent));
+}
+.lp-bento-top .lp-cell-icons {
+	--lab-h: var(--parasol-hue-pink, var(--lp-accent));
+}
+.lp-bento-top .lp-cell:last-child {
+	--lab-h: var(--parasol-hue-amber, var(--lp-accent));
+}
+/* The cells' corners, so a fill stays inside the bento's rounding. */
+:root:is([data-lab-bento='wash'], [data-lab-bento='spot']) .lp-bento-top .lp-cell-wide {
+	border-radius: calc(15px + var(--lp-round)) 0 0 calc(15px + var(--lp-round));
+}
+:root:is([data-lab-bento='wash'], [data-lab-bento='spot']) .lp-bento-top .lp-cell-icons {
+	border-top-right-radius: calc(15px + var(--lp-round));
+}
+:root:is([data-lab-bento='wash'], [data-lab-bento='spot']) .lp-bento-top .lp-cell:last-child {
+	border-bottom-right-radius: calc(15px + var(--lp-round));
+}
+/* 34 · Bento with color washes: each cell washed from its corner in its own hue, its icon in the same hue. */
+:root[data-lab-bento='wash'] .lp-cell {
+	background: linear-gradient(160deg, color-mix(in srgb, var(--lab-h) 18%, var(--lp-bg)), var(--lp-bg) 65%);
+}
+:root[data-lab-bento='wash'] .lp-cell h3 .lp-i {
+	color: color-mix(in srgb, var(--lab-h) 80%, var(--lp-ink));
+}
+/* 35 · Hover spotlight: an accent spotlight and lit border follow the pointer across the cells (lab.svelte.ts). */
+@media (hover: hover) {
+	:root[data-lab-bento='spot'] .lp-cell {
+		position: relative;
+	}
+	:root[data-lab-bento='spot'] .lp-cell::before,
+	:root[data-lab-bento='spot'] .lp-cell::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity 0.2s;
+	}
+	:root[data-lab-bento='spot'] .lp-cell::before {
+		background: radial-gradient(260px circle at var(--lab-mx, 50%) var(--lab-my, 30%), color-mix(in srgb, var(--primary, var(--lp-primary)) 16%, transparent), transparent 70%);
+	}
+	:root[data-lab-bento='spot'] .lp-cell::after {
+		padding: 1px;
+		background: radial-gradient(200px circle at var(--lab-mx, 50%) var(--lab-my, 30%), color-mix(in srgb, var(--primary, var(--lp-primary)) 70%, transparent), transparent 70%);
+		mask:
+			linear-gradient(#000 0 0) content-box exclude,
+			linear-gradient(#000 0 0); /* palette-data: a mask; only its opacity is used */
+	}
+	:root[data-lab-bento='spot'] .lp-cell[data-lab-lit]::before,
+	:root[data-lab-bento='spot'] .lp-cell[data-lab-lit]::after {
+		opacity: 1;
+	}
+}
+
+/* ============================================================================
+ * Motion (37)
+ * ========================================================================== */
+/* 37 · Rise in once: section text and boxes rise 16px and fade in the first time they come into view (lab.svelte.ts). */
+@media (prefers-reduced-motion: no-preference) {
+	:root[data-lab-reveal]:not([data-parasol-motion='reduced']) :is(.lp-sec > :is(h2, .lp-lede, .lp-media, .lp-bento, .lp-steps, .lp-themes), .lp-letter) {
+		transition:
+			opacity 0.6s ease-out,
+			translate 0.6s ease-out;
+	}
+	:root[data-lab-reveal]:not([data-parasol-motion='reduced']) :is(.lp-sec > :is(h2, .lp-lede, .lp-media, .lp-bento, .lp-steps, .lp-themes), .lp-letter):not([data-lab-seen]) {
+		opacity: 0;
+		translate: 0 16px;
+	}
+}
+
+/* ============================================================================
+ * Demo cards (39–46). 39 · Icon row is the page as it ships. The rest restyle the same cards; the
+ * drawings (41, 45) and number keys (43) are added to each card by lab.svelte.ts.
+ * ========================================================================== */
+.lp-demo:nth-child(1) {
+	--lab-h: var(--parasol-hue-blue, var(--lp-accent));
+	--lab-w: var(--primary, var(--lp-primary));
+}
+.lp-demo:nth-child(2) {
+	--lab-h: var(--parasol-hue-amber, var(--lp-accent));
+	--lab-w: var(--parasol-hue-pink, var(--lp-accent));
+}
+.lp-demo:nth-child(3) {
+	--lab-h: var(--parasol-hue-green, var(--lp-accent));
+	--lab-w: var(--parasol-hue-amber, var(--lp-accent));
+}
+.lp-demo:nth-child(4) {
+	--lab-h: var(--parasol-hue-purple, var(--lp-accent));
+	--lab-w: var(--parasol-hue-sky, var(--lp-accent));
+}
+
+/* 40 · Icon on a wash: a large icon on a 96px wash, a hue each, the name and line under it. */
+:root[data-lab-cards='wash'] .lp-demo {
+	flex-direction: column;
+	align-items: stretch;
+	gap: 0;
+	overflow: hidden;
+	padding: 0 0 14px;
+}
+:root[data-lab-cards='wash'] .lp-demo-art {
+	width: auto;
+	height: 96px;
+	border-bottom: 1px solid var(--lp-line);
+	border-radius: 0;
+	background:
+		radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--lab-w) 24%, transparent), transparent 70%),
+		color-mix(in srgb, var(--lp-ink) 4%, var(--lp-bg));
+	color: color-mix(in srgb, var(--lab-w) 75%, var(--lp-ink));
+}
+:root[data-lab-cards='wash'] .lp-demo-art .lp-i {
+	width: 40px;
+	height: 40px;
+	stroke-width: 1.4;
+}
+:root[data-lab-cards='wash'] .lp-demo-text {
+	padding: 12px 14px 0;
+}
+
+/* 41 · Schematics, 45 · Stacked deck: a small drawing of each app, in the theme's colors, over the name and line. */
+:root:is([data-lab-cards='schem'], [data-lab-cards='deck']) .lp-demo {
+	flex-direction: column;
+	align-items: stretch;
+	gap: 0;
+	padding: 8px 8px 12px;
+}
+:root:is([data-lab-cards='schem'], [data-lab-cards='deck']) .lp-demo-art {
+	display: block;
+	width: auto;
+	height: 112px;
+	margin-bottom: 10px;
+	padding: 10px;
+	overflow: hidden;
+	border: 1px solid var(--lp-line);
+	border-radius: calc(8px + var(--lp-round));
+	background: color-mix(in srgb, var(--lp-ink) 4%, var(--lp-bg));
+}
+:root:is([data-lab-cards='schem'], [data-lab-cards='deck']) .lp-demo-art > svg {
+	display: none;
+}
+:root:is([data-lab-cards='schem'], [data-lab-cards='deck']) .lab-sk {
+	display: block;
+	height: 100%;
+}
+:root:is([data-lab-cards='schem'], [data-lab-cards='deck']) .lp-demo-text {
+	padding: 0 4px;
+}
+.lab-sk b,
+.lab-sk i {
+	display: block;
+	border-radius: 3px;
+}
+.lab-sk b {
+	height: 5px;
+	background: color-mix(in srgb, var(--lp-soft) 30%, transparent);
+}
+.lab-sk .w85 {
+	width: 85%;
+}
+.lab-sk .w80 {
+	width: 80%;
+}
+.lab-sk .w70 {
+	width: 70%;
+}
+/* Database: table rows with two tags each. */
+.lab-sk-rows i {
+	display: grid;
+	grid-template-columns: 10px 1fr 40px 46px;
+	gap: 6px;
+	align-items: center;
+	height: 18px;
+	border-bottom: 1px solid var(--lp-line);
+	border-radius: 0;
+}
+.lab-sk-rows b.t {
+	height: 10px;
+	border-radius: 5px;
+	background: color-mix(in srgb, var(--lab-t) 28%, var(--lp-bg));
+}
+.lab-sk-rows i:nth-child(1) {
+	--lab-t: var(--parasol-hue-amber, var(--lp-accent));
+}
+.lab-sk-rows i:nth-child(2) {
+	--lab-t: var(--parasol-hue-pink, var(--lp-accent));
+}
+.lab-sk-rows i:nth-child(3) {
+	--lab-t: var(--parasol-hue-blue, var(--lp-accent));
+}
+.lab-sk-rows i:nth-child(4) {
+	--lab-t: var(--parasol-hue-green, var(--lp-accent));
+}
+.lab-sk-rows i:nth-child(5) {
+	--lab-t: var(--parasol-hue-red, var(--lp-accent));
+}
+.lab-sk-rows b.t + b.t {
+	background: color-mix(in srgb, var(--parasol-hue-sky, var(--lp-accent)) 28%, var(--lp-bg));
+}
+/* Notes: a page with a heading and a quote. */
+.lab-sk-page {
+	display: grid;
+	gap: 6px;
+	padding: 4px 18px;
+}
+.lab-sk-page b.h {
+	width: 55%;
+	height: 10px;
+	background: color-mix(in srgb, var(--lp-ink) 45%, transparent);
+}
+.lab-sk-page b.q {
+	position: relative;
+	height: 14px;
+	border-left: 3px solid var(--lp-primary);
+	border-radius: 0;
+	background: transparent;
+}
+.lab-sk-page b.q::after {
+	content: '';
+	position: absolute;
+	top: 4px;
+	right: 20%;
+	left: 8px;
+	height: 5px;
+	border-radius: 3px;
+	background: color-mix(in srgb, var(--lp-soft) 30%, transparent);
+}
+/* Help desk: an inbox list beside a message with a reply box. */
+.lab-sk-inbox {
+	display: grid;
+	grid-template-columns: 42% 1fr;
+	gap: 8px;
+	height: 100%;
+}
+.lab-sk-inbox .l,
+.lab-sk-inbox .d {
+	display: grid;
+	align-content: start;
+	gap: 5px;
+}
+.lab-sk-inbox .l i {
+	display: grid;
+	gap: 3px;
+	padding: 4px;
+	border-radius: 4px;
+}
+.lab-sk-inbox .l i.on {
+	background: color-mix(in srgb, var(--primary, var(--lp-primary)) 14%, transparent);
+}
+.lab-sk-inbox b {
+	height: 4px;
+}
+.lab-sk-inbox .l b:first-child,
+.lab-sk-inbox .d b.h {
+	width: 60%;
+	background: color-mix(in srgb, var(--lp-ink) 40%, transparent);
+}
+.lab-sk-inbox .d b.h {
+	height: 6px;
+}
+.lab-sk-inbox em {
+	position: relative;
+	display: block;
+	height: 22px;
+	margin-top: 6px;
+	border: 1px solid var(--lp-line);
+	border-radius: 5px;
+	background: var(--lp-bg);
+}
+.lab-sk-inbox em::after {
+	content: '';
+	position: absolute;
+	top: 4px;
+	right: 4px;
+	width: 22px;
+	height: 12px;
+	border-radius: 3px;
+	background: var(--lp-primary);
+}
+/* Chat: bubbles, yours in the accent, and the typing dots. */
+.lab-sk-chat {
+	display: grid;
+	align-content: start;
+	gap: 7px;
+}
+.lab-sk-chat b {
+	width: 62%;
+	height: 16px;
+	border-radius: 8px;
+	background: color-mix(in srgb, var(--lp-ink) 8%, transparent);
+}
+.lab-sk-chat b.me {
+	justify-self: end;
+	width: 48%;
+	background: var(--lp-primary);
+}
+.lab-sk-chat b.w70 {
+	width: 70%;
+}
+.lab-sk-chat b.ty {
+	width: 34px;
+	height: 12px;
+	background: radial-gradient(circle, var(--lp-soft) 1.5px, transparent 2px) 0 50% / 10px 12px repeat-x;
+	opacity: 0.7;
+}
+
+/* 42 · Segmented strip: no cards, one row of segments centered under the window, each an icon and the name. */
+:root[data-lab-cards='strip'] .lp-demos.lp-demos {
+	display: flex;
+	justify-content: center;
+	gap: 2px;
+}
+:root[data-lab-cards='strip'] .lp-demo {
+	flex: none;
+	gap: 8px;
+	min-height: 0;
+	height: 40px;
+	padding: 0 16px 0 12px;
+	border: 0;
+	border-radius: calc(8px + var(--lp-round));
+	background: none;
+	box-shadow: none;
+	color: var(--lp-soft);
+}
+:root[data-lab-cards='strip'] .lp-demo:hover:not([aria-pressed='true']) {
+	background: color-mix(in srgb, var(--lp-fg) 7%, transparent);
+}
+:root[data-lab-cards='strip'] .lp-demo[aria-pressed='true'] {
+	background: color-mix(in srgb, var(--lp-fg) 13%, transparent);
+	color: var(--lp-ink);
+}
+:root[data-lab-cards='strip'] .lp-demo-art {
+	width: auto;
+	height: auto;
+	background: none;
+	color: inherit;
+}
+:root[data-lab-cards='strip'] .lp-demo-art .lp-i {
+	width: 18px;
+	height: 18px;
+}
+:root[data-lab-cards='strip'] .lp-demo-name {
+	font-size: 15px;
+	font-weight: 500;
+}
+:root[data-lab-cards='strip'] .lp-demo-line {
+	display: none;
+}
+
+/* 43 · Number keys: each card ends in a keycap, 1 to 4, and the number switches the demo; the chosen card gets an accent underline. */
+:root[data-lab-cards='keys'] .lab-num {
+	display: inline-grid;
+	flex-shrink: 0;
+	place-items: center;
+	min-width: 26px;
+	height: 26px;
+	margin-left: auto;
+	border: 1px solid var(--lp-line);
+	border-bottom-width: 2px;
+	border-radius: calc(6px + var(--lp-round));
+	background: var(--lp-bg);
+	font: 600 13px/1 inherit;
+	font-family: inherit;
+	color: var(--lp-ink);
+}
+:root[data-lab-cards='keys'] .lp-demo-art {
+	width: 22px;
+	background: none;
+	color: var(--lp-soft);
+}
+:root[data-lab-cards='keys'] .lp-demo[aria-pressed='true'] {
+	border-color: var(--lp-line);
+	box-shadow:
+		inset 0 -3px 0 var(--lp-primary),
+		var(--lp-drop);
+}
+:root[data-lab-cards='keys'] .lp-demo[aria-pressed='true'] .lp-demo-art {
+	color: var(--lp-accent);
+}
+
+/* 44 · A hue each: a 3px stripe on top in the demo's hue, a tinted card and icon. */
+:root[data-lab-cards='hue'] .lp-demo {
+	position: relative;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 10px;
+	overflow: hidden;
+	padding: 16px;
+	border-color: color-mix(in srgb, var(--lab-h) 24%, var(--lp-line));
+	background: color-mix(in srgb, var(--lab-h) 9%, var(--lp-bg));
+}
+:root[data-lab-cards='hue'] .lp-demo::before {
+	content: '';
+	position: absolute;
+	inset: 0 0 auto;
+	height: 3px;
+	background: var(--lab-h);
+}
+:root[data-lab-cards='hue'] .lp-demo-art {
+	background: color-mix(in srgb, var(--lab-h) 18%, var(--lp-bg));
+	color: color-mix(in srgb, var(--lab-h) 80%, var(--lp-ink));
+}
+:root[data-lab-cards='hue'] .lp-demo[aria-pressed='true'] {
+	border-color: var(--lab-h);
+	box-shadow:
+		0 0 0 1px var(--lab-h),
+		var(--lp-drop);
+}
+
+/* 45 · Stacked deck: the drawings as an overlapping, slightly turned deck; hover lifts a card straight. */
+:root[data-lab-cards='deck'] .lp-demos.lp-demos {
+	display: flex;
+	justify-content: center;
+	gap: 0;
+	margin-top: 28px;
+	padding-bottom: 16px;
+}
+:root[data-lab-cards='deck'] .lp-demo {
+	flex: none;
+	width: 280px;
+	margin-left: -22px;
+	box-shadow: 0 10px 30px -14px color-mix(in srgb, var(--lp-ink) 45%, transparent);
+	transition: transform 0.25s;
+}
+:root[data-lab-cards='deck'] .lp-demo:first-child {
+	margin-left: 0;
+}
+:root[data-lab-cards='deck'] .lp-demo:nth-child(1) {
+	z-index: 4;
+	transform: rotate(-4deg) translateY(10px);
+}
+:root[data-lab-cards='deck'] .lp-demo:nth-child(2) {
+	z-index: 3;
+	transform: rotate(-1deg);
+}
+:root[data-lab-cards='deck'] .lp-demo:nth-child(3) {
+	z-index: 2;
+	transform: rotate(1.5deg) translateY(4px);
+}
+:root[data-lab-cards='deck'] .lp-demo:nth-child(4) {
+	z-index: 1;
+	transform: rotate(4deg) translateY(14px);
+}
+:root[data-lab-cards='deck'] .lp-demo:is(:hover, :focus-visible, [aria-pressed='true']) {
+	z-index: 6;
+	transform: translateY(-12px);
+}
+:root[data-lab-cards='deck'] .lp-demo-art {
+	height: 92px;
+}
+@media (max-width: 720px) {
+	:root[data-lab-cards='deck'] .lp-demo {
+		width: 220px;
+		margin-left: -40px;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	:root[data-lab-cards='deck'] .lp-demo {
+		transition: none;
+	}
+}
+
+/* 46 · Joined tabs: the four as one bar with dividers, the chosen one marked by an accent line on top and a faint accent tint. */
+:root[data-lab-cards='tabs'] .lp-demos.lp-demos {
+	gap: 1px;
+	overflow: hidden;
+	border: 1px solid var(--lp-line);
+	border-radius: calc(12px + var(--lp-round));
+	background: var(--lp-line);
+}
+:root[data-lab-cards='tabs'] .lp-demo {
+	padding: 16px;
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+}
+:root[data-lab-cards='tabs'] .lp-demo[aria-pressed='true'] {
+	background: color-mix(in srgb, var(--primary, var(--lp-primary)) 6%, var(--lp-bg));
+	box-shadow: inset 0 3px 0 var(--lp-primary);
+}
+:root[data-lab-cards='tabs'] .lp-demo-art {
+	width: 24px;
+	background: none;
+	color: var(--lp-soft);
+}
+:root[data-lab-cards='tabs'] .lp-demo[aria-pressed='true'] .lp-demo-art {
+	color: var(--lp-accent);
+}
+
+/* The kit's Buttons beside the hero's, to compare (LookLab.svelte). */
+.lab-compare {
+	display: contents;
+}

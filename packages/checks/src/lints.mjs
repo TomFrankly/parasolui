@@ -50,6 +50,7 @@ export const LINTS = [
 	{ id: 'no-dashed-borders', rule: 1, level: 'error', title: 'No dashed or dotted borders', fix: 'Use a solid hairline or a fill.' },
 	{ id: 'text-roles', rule: 2, level: 'error', kit: true, title: 'Text color comes from a text role', fix: 'Use text-foreground / text-muted-foreground / text-subtle-foreground / text-primary-text.' },
 	{ id: 'hardcoded-text-color', rule: 2, level: 'error', kit: true, title: 'No hard-coded text colors', fix: 'Use a text role (docs/design-tokens.md).' },
+	{ id: 'hover-text-edge', rule: 6, level: 'error', title: 'Hover never draws an edge in the text color', fix: 'Show hover with a fill (--parasol-tint-hover, or a mix of the text color into the background) and keep the resting edge; a field\'s hover edge is --input-hover.' },
 	{ id: 'hover-over-selected', rule: 6, level: 'error', title: 'Hover never repaints a selected row', fix: 'Write :hover:not([data-selected]) (or your selected state) so the selected fill stays under the pointer.' },
 	{ id: 'layout-transition', rule: 12, level: 'error', title: 'No transitions on layout', fix: 'Animate transform, opacity or clip-path, and name the properties (no `transition: all`, no svelte `slide`).', kitFix: 'Use reveal / disclose / slidePill from @parasolui/ui/motion, and name the properties you transition.' },
 	{ id: 'no-scrollbar-track', rule: 13, level: 'error', title: 'Scrollbars have no track', fix: 'Drop scrollbar-width: thin and scrollbar-color (they make Chrome draw its classic scrollbar); style ::-webkit-scrollbar instead.', kitFix: 'Drop scrollbar-width / scrollbar-color; the kit styles scrollbars.' },
@@ -1212,6 +1213,30 @@ export function fieldRings(rel, text) {
 	return found
 }
 
+// ── Hover is a fill, not a text-colored edge (rule 6) ─────────────────────────────────────────
+/** A text color as a whole value: the theme's and the landing page's text tokens, or currentColor. */
+const TEXT_COLOR = /var\(--(?:foreground(?:-strong)?|muted-foreground|lp-(?:ink|fg|soft))\)|\bcurrentColor\b/i
+const EDGE_DECL = /(?:^|[;\s])(?:border(?:-(?:top|right|bottom|left|block|inline)(?:-(?:start|end))?)?(?:-color)?|outline(?:-color)?)\s*:\s*([^;]+)/g
+
+/** Rule 6: a `:hover` rule that turns a control's edge to a text color, `{ line, selector }`. */
+export function hoverTextEdges(rel, text) {
+	if (!/\.(svelte|css|scss)$/.test(rel)) return []
+	const found = []
+	const blocks = rel.endsWith('.svelte')
+		? [...text.matchAll(/(<style[^>]*>)([\s\S]*?)<\/style>/g)].map((m) => ({ css: m[2], at: m.index + m[1].length }))
+		: [{ css: text, at: 0 }]
+	for (const { css, at } of blocks) {
+		for (const m of css.replace(/\/\*[\s\S]*?\*\//g, blank).matchAll(/([^{}@;]+)\{([^{}]*)\}/g)) {
+			if (!/:hover\b/.test(m[1].replace(/:not\((?:[^()]|\([^()]*\))*\)/g, ''))) continue
+			// A text color mixed into another is a tint, not the text color itself.
+			const edges = [...m[2].matchAll(EDGE_DECL)].map((d) => d[1].replace(/color-mix\((?:[^()]|\([^()]*\))*\)/g, ''))
+			if (!edges.some((v) => TEXT_COLOR.test(v))) continue
+			found.push({ line: text.slice(0, at + m.index + m[0].search(/\S/)).split('\n').length, selector: m[1].trim().replace(/\s+/g, ' ').slice(0, 70) })
+		}
+	}
+	return found
+}
+
 // ── One file ──────────────────────────────────────────────────────────────────────────────────
 /** The older lints report `rel:line  [id]  what`; this reads one back. */
 function parseHit(hit) {
@@ -1248,6 +1273,7 @@ export function analyze(rel, text, options = {}) {
 	})
 	add('layout-transition', layoutTransitions(rel, text))
 	add('hover-over-selected', hoverOverSelected(rel, text))
+	add('hover-text-edge', hoverTextEdges(rel, text).map((r) => ({ line: r.line, what: r.selector })))
 	if (options.scrollbarsStyled === false) add('unstyled-scrollbar', unstyledScrollbars(rel, text))
 	add('unguarded-link', unguardedLinks(rel, text))
 	add('min-text-size', smallText(rel, text))

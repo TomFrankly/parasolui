@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from 'vitest'
-import { checkBackLinks, rowsPerPart, writeBench } from './bench-v2.mjs'
+import { checkBackLinks, featuredFirst, rowsPerPart, writeBench } from './bench-v2.mjs'
 
 const row = (id: string, values: Record<string, unknown>) => ({ id, values })
 const relations = [{ a: 'books', af: 'authors', b: 'people', bf: 'books' }]
@@ -37,3 +37,17 @@ test('a part holds a round number of rows near the size asked for', () => {
 	expect(rowsPerPart(3, 10, 2)).toBe(1)
 })
 
+test('featured rows go first in their collection, so they land in the first part', () => {
+	const ids = (rows: { id: string }[]) => rows.map((r) => r.id)
+	const rows = ['a', 'b', 'c', 'd', 'e'].map((id) => row(id, {}))
+	expect(ids(featuredFirst(rows, ['d', 'missing', 'b', 'd']))).toEqual(['d', 'b', 'a', 'c', 'e'])
+	expect(ids(featuredFirst(rows))).toEqual(['a', 'b', 'c', 'd', 'e'])
+
+	const out = mkdtempSync(join(tmpdir(), 'bench-v2-'))
+	const books = Array.from({ length: 6 }, (_, i) => row(String(i), { name: `Book ${i}`, summary: `Summary ${i}` }))
+	writeBench(out, { version: 'test', kinds, relations: [], collections: { books: { format: 'rows', rows: books } }, pageText: { books: ['summary'] }, featured: { books: ['5', '3'] }, partRows: { books: 2 }, textRows: 2 })
+	const json = (f: string) => JSON.parse(readFileSync(join(out, f), 'utf8'))
+	expect(ids(json('books/part-000.json').rows)).toEqual(['5', '3'])
+	expect(ids(json('books/part-001.json').rows)).toEqual(['0', '1'])
+	expect(json('books/text/000.json').rows).toEqual({ 5: { summary: 'Summary 5' }, 3: { summary: 'Summary 3' } })
+})

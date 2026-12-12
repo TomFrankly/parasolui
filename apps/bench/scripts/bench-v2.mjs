@@ -1,4 +1,4 @@
-// Writes bench data in the v2 layout, and makes bench v2 from a bench v1 folder:
+// Writes bench data in the v2 layout, and makes a bench version in it from a bench v1 folder:
 //
 //   node apps/bench/scripts/bench-v2.mjs <bench v1 folder> <new folder>
 //
@@ -10,6 +10,7 @@
 //   the app fetches when a page opens.
 // - A collection over PART_BYTES is split into parts of a fixed number of rows (`partRows`).
 // - manifest.json lists the data files (path, size, SHA-256); media.json, listed in it, the media.
+// - FEATURED rows go first in their collection, so they're in the first part a view loads.
 // v1 is only read. Its media folder is linked, not copied.
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
@@ -17,7 +18,12 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { backLinks } from '../src/lib/relations.ts'
 
-export const VERSION = 'bench v2'
+/**
+ * The version this script writes. bench v2 was the first in this layout; bench v3 adds FEATURED
+ * (from a bench v1 build that includes those books). A published version never changes: a change to
+ * the data or its order is a new version, in a new folder.
+ */
+export const VERSION = 'bench v3'
 /** The most a collection's file holds before it's split into parts. */
 export const PART_BYTES = 2 * 1024 * 1024
 /** Rows per page-text file: a page fetches one small file, not the whole column. */
@@ -28,6 +34,30 @@ export const PAGE_TEXT = {
 	artworks: ['description', 'provenanceText', 'exhibitionHistory', 'publicationHistory'],
 	books: ['summary'],
 	videos: ['description'],
+}
+
+/**
+ * Rows put first in their collection, in this order, so a first view (the first rows of the first
+ * part) shows them. Ids missing from a collection are skipped.
+ */
+export const FEATURED = {
+	books: [
+		'541', // Edith Wharton, The Age of Innocence
+		'145', // George Eliot, Middlemarch
+		'1023', // Charles Dickens, Bleak House
+		'8800', // Dante Alighieri, The Divine Comedy
+		'2833', // Henry James, The Portrait of a Lady, Volume 1
+		'2641', // E. M. Forster, A Room with a View
+		'284', // Edith Wharton, The House of Mirth
+	],
+}
+
+/** `rows` with the `featured` ids first, in that order; the rest keep their order. */
+export function featuredFirst(rows, featured = []) {
+	const byId = new Map(rows.map((r) => [r.id, r]))
+	const first = [...new Set(featured)].filter((id) => byId.has(id)).map((id) => byId.get(id))
+	const set = new Set(first)
+	return [...first, ...rows.filter((r) => !set.has(r))]
 }
 
 /** Fields no table, page or hover card shows: left out of v2 (v1 still has them). */
@@ -54,10 +84,10 @@ const toColumns = (rows, fields, offset) => {
 
 /**
  * Writes `collections` ({ key: { format: 'rows' | 'columns', rows, fields? } }) to `out` in the v2
- * layout. Changes the rows: drops each relation's `b` side and the `drop` fields, and moves `pageText`
- * into its own files.
+ * layout. Changes the rows: drops each relation's `b` side and the `drop` fields, moves `pageText`
+ * into its own files, and puts each collection's `featured` ids first.
  */
-export function writeBench(out, { version = VERSION, built, kinds, relations, collections, pageText = {}, drop = {}, partRows = {}, textRows = TEXT_ROWS, index = {}, media, pretty = false }) {
+export function writeBench(out, { version = VERSION, built, kinds, relations, collections, pageText = {}, drop = {}, featured = {}, partRows = {}, textRows = TEXT_ROWS, index = {}, media, pretty = false }) {
 	const written = []
 	const write = (path, data) => {
 		const bytes = Buffer.from(pretty ? JSON.stringify(data, null, '\t') + '\n' : JSON.stringify(data))
@@ -69,6 +99,7 @@ export function writeBench(out, { version = VERSION, built, kinds, relations, co
 	const rowsOf = (key) => collections[key]?.rows
 	for (const r of relations) for (const row of rowsOf(r.b) ?? []) delete row.values[r.bf]
 	for (const [key, fields] of Object.entries(drop)) for (const row of rowsOf(key) ?? []) for (const f of fields) delete row.values[f]
+	for (const [key, ids] of Object.entries(featured)) if (collections[key]) collections[key] = { ...collections[key], rows: featuredFirst(collections[key].rows, ids) }
 
 	const files = {}
 	const counts = {}
@@ -181,6 +212,7 @@ function main([from, to]) {
 		collections,
 		pageText: PAGE_TEXT,
 		drop: UNSHOWN,
+		featured: FEATURED,
 		media,
 		index: {
 			from: { version: index.version, built: index.built },
@@ -189,6 +221,7 @@ function main([from, to]) {
 			notes: {
 				...notes,
 				links: 'Links are "<kind>:<id>" strings. Each relation in `relations` is stored on its `a` side only; its `b` side is worked out when both collections have loaded. Counts kept as plain numbers (places.earthquakeCount, roles.count) are stored.',
+				featured: 'Some rows (a few well-known books) go first in their collection, so a first view shows them; the rest keep their order from bench v1.',
 				pageText: `A collection's pageText holds long text a row's page shows: files of ${TEXT_ROWS} rows each in the collection's order ({ offset, rows: { id: { field: text } } }).`,
 				parts: `A collection over ${PART_BYTES / 1024 / 1024} MiB is split into parts of partRows rows each (the last may hold fewer), by row ({ offset, rows }) or by column ({ offset, count, columns }).`,
 				media: 'media.json lists the media files (path, size, SHA-256); manifest.json lists the data files and media.json.',

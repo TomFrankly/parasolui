@@ -60,3 +60,5 @@ Anything else in the package is private and can move.
 
 - `markup`
 - `markupFind`
+
+## `@parasolui/markup/styles/markup.css` (file)

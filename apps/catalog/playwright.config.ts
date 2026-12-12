@@ -11,7 +11,7 @@ const A11Y = ['a11y']
 const SMOKE = ['smoke', 'aria', 'patterns', 'landmarks', 'solo', 'layouts', 'tab-strip', 'qa-components', 'hover-uncovered', 'theme-files', 'scroll-lock']
 const SLOW = ['leaks', 'perf', 'counts', 'editor-bench']
 // Production builds measured on a slow network and CPU, one page at a time: nightly and `full-e2e`.
-const LOAD = ['first-load', 'entry-js']
+const LOAD = ['first-load', 'site-load', 'entry-js']
 const files = (names: string[]) => names.map((n) => `**/${n}.spec.ts`)
 
 export default defineConfig({

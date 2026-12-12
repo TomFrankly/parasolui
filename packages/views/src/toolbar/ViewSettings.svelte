@@ -199,6 +199,7 @@
 		flex: 1;
 		min-height: 0;
 		overflow: clip auto;
+		overscroll-behavior-y: none;
 	}
 	.dv-settings-body.fill {
 		display: flex;

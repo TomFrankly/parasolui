@@ -132,6 +132,9 @@ describe('paths', () => {
 		expect(dataUrl('/data', './data/media/a.webp')).toBe('/data/media/a.webp')
 		expect(dataUrl('https://cdn.example/bench/', 'media/a.webp')).toBe('https://cdn.example/bench/media/a.webp')
 		expect(dataUrl('/data', 'https://x.test/a.jpg')).toBe('https://x.test/a.jpg')
+		// Media from an earlier version's folder; the version's own files still from its own.
+		expect(dataUrl('https://d.test/v3', './data/media/a.webp', 'https://d.test/v2')).toBe('https://d.test/v2/media/a.webp')
+		expect(dataUrl('https://d.test/v3', './data/pages/1.json', 'https://d.test/v2')).toBe('https://d.test/v3/pages/1.json')
 		expect(dataUrl('/data', { src: './data/a.webp', thumb: './data/t.webp', width: 1 })).toEqual({ src: '/data/a.webp', thumb: '/data/t.webp', width: 1 })
 	})
 	it('gives a remote picture a thumbnail its server makes at the data’s thumbnail width', () => {

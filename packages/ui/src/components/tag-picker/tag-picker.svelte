@@ -220,6 +220,7 @@
 		margin: 0;
 		padding: var(--parasol-space-1) 0 0;
 		overflow: hidden auto;
+		overscroll-behavior-y: none;
 	}
 	li {
 		display: flex;

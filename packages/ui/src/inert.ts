@@ -102,16 +102,21 @@ export function inertWhile(cond: () => boolean): Attachment<HTMLElement> {
  * Makes everything around `el` inert and aria-hidden, from `el` up to <body> (or the top of its
  * shadow root), and returns the undo. Elements in `except` and their ancestors are left alone.
  */
-export function inertSiblings(el: Element, { except = [] }: { except?: Element[] } = {}): () => void {
+export function inertSiblings(
+	el: Element,
+	{ except = [], within }: { except?: Element[]; within?: Element | null } = {},
+): () => void {
 	const keep = new Set<Element>([el, ...except])
 	const kept = [...keep]
 	const targets = new Set<Element>()
 	// Walk up from `el` and from each excepted element: everything beside those paths that
 	// holds none of them is hidden. (An excepted element deep in another branch keeps its own
-	// path reachable, but not the rest of that branch.)
+	// path reachable, but not the rest of that branch.) With `within`, only inside that element:
+	// the walk stops at it, and what is outside it stays as it was.
 	for (const start of kept) {
+		if (within && !within.contains(start)) continue
 		let node: Element = start
-		while (node.parentElement && node !== node.ownerDocument.body) {
+		while (node.parentElement && node !== node.ownerDocument.body && node !== within) {
 			const parent: Element = node.parentElement
 			for (const sibling of parent.children) {
 				if (sibling === node || SKIP.has(sibling.tagName)) continue

@@ -418,6 +418,7 @@
 	}
 	.dv-lgroup-scroll {
 		overflow-x: auto;
+		overscroll-behavior-x: none;
 		overflow-y: hidden;
 		scrollbar-width: none;
 	}

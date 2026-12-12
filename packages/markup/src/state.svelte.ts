@@ -136,7 +136,8 @@ export type MarkupOptions = {
 	storageKey?: string;
 	/**
 	 * The dev server's search for where some words live (`?q=` → `["file:line", …]`), or null for
-	 * none. Default `/__markup/find`, which `markup()`'s Vite plugin serves.
+	 * none. Default `/__markup/find`, which `markup()`'s Vite plugin serves, on the dev server only:
+	 * a build has no search unless it names one.
 	 */
 	find?: string | null;
 	/**
@@ -168,7 +169,8 @@ const defaultLibrary = (file: string) => /(^|\/)node_modules\/|(^|\/)packages\/u
 export const markupConfig = {
 	app: '',
 	storageKey: 'parasol-markup',
-	find: '/__markup/find' as string | null,
+	// `import.meta.env.DEV` is false in a build, which drops the dev server's address.
+	find: (import.meta.env.DEV ? '/__markup/find' : null) as string | null,
 	base: typeof __PARASOL_MARKUP_BASE__ === 'string' ? __PARASOL_MARKUP_BASE__ : '',
 	repo: typeof __PARASOL_MARKUP_REPO__ === 'string' ? __PARASOL_MARKUP_REPO__ : '',
 	library: defaultLibrary,

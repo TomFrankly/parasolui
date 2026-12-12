@@ -276,6 +276,7 @@ Anything else in the package is private and can move.
 - `Title`
 - `Trigger`
 - `confirmTextMatches`
+- `containedDismisses`
 - `surfaceDismisses`
 
 ## `@parasolui/ui/drawer`

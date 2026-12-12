@@ -281,6 +281,13 @@
 	.dv-edit.num {
 		font-variant-numeric: tabular-nums;
 	}
+	/* iOS zooms into a field under 16px when it takes focus (rule 76). */
+	@media (pointer: coarse) {
+		.dv-edit,
+		.dv-edit-unit input {
+			font-size: max(1rem, 1em);
+		}
+	}
 	/* A number with a unit: the field fills the card and the unit sits at its side. The card shows
 	   the focus (its line and shadow) while the field in it has it. */
 	.dv-edit-unit {

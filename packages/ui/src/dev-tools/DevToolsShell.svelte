@@ -288,6 +288,7 @@
 		flex: 1;
 		min-height: 0;
 		overflow-y: auto;
+		overscroll-behavior-y: none;
 		padding: var(--parasol-space-2);
 	}
 	.parasol-dev-tools-empty {

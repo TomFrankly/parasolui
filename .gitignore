@@ -21,3 +21,6 @@ apps/catalog/.kept/
 # Parasol Bench's data: never in the repo.
 apps/bench/data
 apps/bench/public/data
+
+# Design galleries and planning notes live outside the repo.
+/design/

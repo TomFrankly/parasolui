@@ -1,5 +1,6 @@
-// Builds the site Wrangler deploys, from site.json: the bench under its base path, the root pages
-// (until the kit's landing page exists), the `_headers` file and the Wrangler config.
+// Builds the site Wrangler deploys, from site.json: the bench under its base path, the landing page
+// (apps/site) at the root with the 404 page, robots.txt, the sitemap and llms.txt, the `_headers` file and
+// the Wrangler config.
 //
 //   node apps/bench/deploy/build.mjs            # into apps/bench/deploy/out
 //
@@ -9,18 +10,20 @@ import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFi
 import { createRequire } from 'node:module'
 import { dirname, join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { HERE, dataUrl, headersFile, readSite, wranglerConfig } from './site.mjs'
+import { HERE, dataUrl, headersFile, llmsFile, origin, readSite, robotsFile, sitemapFile, wranglerConfig } from './site.mjs'
 
 const APP = resolve(HERE, '..')
+/** The landing page, built into the host's root. */
+const LANDING = resolve(HERE, '../../site')
 /** Workers static assets: at most this many files, each at most this big (the free plan's limits). */
 const MAX_FILES = 20_000
 const MAX_FILE_BYTES = 25 * 1024 * 1024
 
-/** Runs `vite build` for the bench with its base path and data address set, into `outDir`. */
-function buildApp(outDir, env) {
-	const vite = join(dirname(createRequire(join(APP, 'package.json')).resolve('vite/package.json')), 'bin/vite.js')
+/** Runs `vite build` for the app in `dir` (the bench's by default) with `env` set, into `outDir`. */
+function buildApp(outDir, env, { dir = APP, empty = true } = {}) {
+	const vite = join(dirname(createRequire(join(dir, 'package.json')).resolve('vite/package.json')), 'bin/vite.js')
 	return new Promise((done, fail) => {
-		const child = spawn(process.execPath, [vite, 'build', '--outDir', outDir, '--emptyOutDir', '--logLevel', 'warn'], { cwd: APP, env: { ...process.env, ...env }, stdio: ['ignore', 'inherit', 'inherit'] })
+		const child = spawn(process.execPath, [vite, 'build', '--outDir', outDir, ...(empty ? ['--emptyOutDir'] : []), '--logLevel', 'warn'], { cwd: dir, env: { ...process.env, ...env }, stdio: ['ignore', 'inherit', 'inherit'] })
 		child.on('error', fail)
 		child.on('exit', (code) => (code === 0 ? done() : fail(new Error(`vite build exited with ${code}`))))
 	})
@@ -28,8 +31,13 @@ function buildApp(outDir, env) {
 
 const fill = (html, site) => html.replaceAll('{{base}}', site.base).replaceAll('{{repo}}', site.repo ?? `https://${site.host}/`)
 
-/** The root pages (root/), on the kit's tokens, into `pub` beside the app's folder. */
-async function buildRoot(pub, site) {
+/**
+ * The root pages into `pub` beside the app's folder: the landing page (apps/site, its links and data
+ * address from site.json, see its site.config.mjs) and the 404 page (root/, on the kit's tokens).
+ */
+async function buildRoot(pub, site, data, media) {
+	const env = { SITE_URL: `${origin(site)}/`, SITE_DEMO_URL: site.base, ...(site.repo && { SITE_REPO_URL: site.repo }), ...(data && { SITE_DATA_URL: data }), ...(media && media !== data && { SITE_MEDIA_URL: media }) }
+	await buildApp(pub, env, { dir: LANDING, empty: false })
 	const root = join(HERE, 'root')
 	const { build } = await import('vite')
 	await build({
@@ -37,9 +45,12 @@ async function buildRoot(pub, site) {
 		base: '/',
 		configFile: false,
 		logLevel: 'warn',
-		build: { outDir: pub, emptyOutDir: false, rollupOptions: { input: { index: join(root, 'index.html'), notFound: join(root, '404.html') } } },
+		build: { outDir: pub, emptyOutDir: false, rollupOptions: { input: { notFound: join(root, '404.html') } } },
 	})
-	for (const name of ['index.html', '404.html']) writeFileSync(join(pub, name), fill(readFileSync(join(pub, name), 'utf8'), site))
+	writeFileSync(join(pub, '404.html'), fill(readFileSync(join(pub, '404.html'), 'utf8'), site))
+	writeFileSync(join(pub, 'robots.txt'), robotsFile(site))
+	writeFileSync(join(pub, 'sitemap.xml'), sitemapFile(site))
+	writeFileSync(join(pub, 'llms.txt'), llmsFile(site))
 }
 
 function* files(dir) {
@@ -55,15 +66,15 @@ function* files(dir) {
  * fetches its data from: the site's data host unless given; `null` for the `data` folder beside the
  * app (a test serves one there).
  */
-export async function buildSite(site, { outDir = join(HERE, 'out'), data = dataUrl(site) } = {}) {
+export async function buildSite(site, { outDir = join(HERE, 'out'), data = dataUrl(site), media = data ? mediaUrl(site) : null } = {}) {
 	const pub = join(outDir, 'public')
 	rmSync(outDir, { recursive: true, force: true })
 	mkdirSync(pub, { recursive: true })
 	const appDir = join(pub, site.base)
-	const env = { BENCH_BASE: site.base, BENCH_DATA_URL: data ?? '' }
+	const env = { BENCH_BASE: site.base, BENCH_DATA_URL: data ?? '', ...(media && media !== data && { BENCH_MEDIA_URL: media }) }
 	await buildApp(appDir, env)
 	// The root pages, unless the app itself is at the root.
-	if (site.base !== '/') await buildRoot(pub, site)
+	if (site.base !== '/') await buildRoot(pub, site, data, media)
 	else cpSync(join(appDir, 'index.html'), join(pub, '404.html'))
 	writeFileSync(join(pub, '_headers'), headersFile(site))
 	writeFileSync(join(outDir, 'wrangler.json'), `${JSON.stringify(wranglerConfig(site), null, '\t')}\n`)

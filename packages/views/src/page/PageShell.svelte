@@ -506,6 +506,7 @@
 		display: flex;
 		flex-direction: column;
 		overflow: auto;
+		overscroll-behavior: none;
 		/* The scrollbar's room is kept while the bar is away (flourish 136): switching to a page that
 		   scrolls, or one whose text arrives a moment later, doesn't move the page sideways. The same
 		   room as padding on the start side (gutterVariable), so the column and Paper mode's sheet sit

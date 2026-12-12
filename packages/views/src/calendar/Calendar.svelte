@@ -480,6 +480,7 @@
 		flex: none;
 		width: calc(var(--parasol-space-12) * 5);
 		overflow-y: auto;
+		overscroll-behavior-y: none;
 		padding: 0 var(--parasol-space-2) var(--parasol-space-3) var(--parasol-space-3);
 		border-inline-end: 1px solid var(--border);
 	}
@@ -545,6 +546,7 @@
 		min-width: 0;
 		min-height: 0;
 		overflow: auto;
+		overscroll-behavior: none;
 		padding: 0 var(--parasol-space-4) var(--parasol-space-3);
 	}
 	/* The scrollbar's room is kept while it's away (scrollbars.css), so nothing moves sideways when

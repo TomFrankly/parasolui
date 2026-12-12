@@ -30,6 +30,7 @@ Anything else in the package is private and can move.
 - `colorLiterals`
 - `fieldRings`
 - `givesInputsEllipsis`
+- `hoverTextEdges`
 - `lintById`
 - `menuWidths`
 - `ownMenuRows`

@@ -240,8 +240,9 @@
 	// Open <-> rail: the nav is laid out at its final width at once (no width transition). Opening
 	// uncovers it with a clip-path; closing clips away a copy of the open nav. The main area is laid
 	// out at its new size at once and its near edge follows the nav's edge (followSidebar), so its
-	// far edge and an end pane against it (a side peek) stay still. Anything else beside the nav
-	// slides to its new place with a transform, an end pane inside it held still (nitpick fm4qpek36n).
+	// far edge and an end pane against it (a side peek) stay still; its content slides with that
+	// edge. Anything else beside the nav slides to its new place with a transform, an end pane
+	// inside it held still (nitpick fm4qpek36n).
 	let nav = $state<HTMLElement | null>(null)
 	let seen: { width: number; left: number; top: number; height: number; scroll: number; places: Map<HTMLElement, Place>; holds: Map<HTMLElement, Place>; mains: Map<HTMLElement, Edges>; ghost: HTMLElement } | null = null
 	/** Ends a main area's motion from the last change at once (before measuring for the next). */
@@ -260,10 +261,13 @@
 		const ghost = nav.cloneNode(true) as HTMLElement
 		ghost.setAttribute('aria-hidden', 'true')
 		ghost.setAttribute('inert', '')
-		// The main area doesn't slide: it follows the Sidebar's edge (followSidebar). Anything else
-		// beside the Sidebar slides, holding an end pane inside it still.
+		// The main area's box doesn't slide: its near edge follows the Sidebar's (followSidebar).
+		// Anything else beside the Sidebar slides, holding an end pane inside it still.
 		const pushed = followers(nav)
-		const movers = pushed.filter((m) => !isMain(m) && !m.matches(END_PANE))
+		// What's in the main area slides with its edge, as everything beside the nav does, so the
+		// content travels with the edge instead of the edge wiping across content that stays put.
+		const inMain = pushed.filter(isMain).flatMap((m) => [...m.children].filter((c): c is HTMLElement => c instanceof HTMLElement && !/^(absolute|fixed)$/.test(getComputedStyle(c).position)))
+		const movers = [...pushed.filter((m) => !isMain(m)), ...inMain].filter((m) => !m.matches(END_PANE))
 		const mains = new Map(pushed.filter(isMain).map((m) => {
 			const e = m.getBoundingClientRect()
 			return [m, { left: e.left, right: e.right }] as const
@@ -303,13 +307,14 @@
 			if (body) body.scrollTop = before.scroll
 			// The copy covers the rail's whole box all the way down (it is clipped to the rail's width),
 			// so the rail stays hidden under it. Otherwise a sidebar with no fill of its own (Sidebar:
-			// Window, glass) shows the rail's icons through the copy's labels.
+			// Window, glass) shows the rail's icons through the copy's labels. Transparent, not
+			// hidden: a hidden button loses focus, and the collapse button keeps it.
 			const shown = nav
-			shown.style.visibility = 'hidden'
+			shown.style.opacity = '0'
 			const hide = ghost.animate([{ clipPath: `inset(0 0 0 0 ${round})` }, { clipPath: `inset(0 ${-delta / k}px 0 0 ${round})` }], { duration, easing: resolveEasing(nav, EASE_OUT) })
 			const done = () => {
 				ghost.remove()
-				shown.style.visibility = ''
+				shown.style.opacity = ''
 			}
 			hide.finished.then(done, done)
 			playFlip(before.places, { duration, easing: EASE_OUT, axis: 'x', hold })
@@ -559,6 +564,7 @@
 		flex: 1;
 		min-height: 0;
 		overflow-y: auto;
+		overscroll-behavior-y: none;
 		overflow-x: hidden;
 		/* The same inset at both edges (design rule 35), and a list's step above the first row. No reserved gutter: with no scrollbar the right
 		   inset is the left one, and a scrollbar, when the list overflows, sits outside the pad. */

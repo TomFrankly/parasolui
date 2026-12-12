@@ -241,6 +241,7 @@
 		position: relative;
 		height: 100%;
 		overflow: auto;
+		overscroll-behavior: none;
 		padding: var(--parasol-space-4);
 	}
 	/* The scrollbar's room is kept while it's away (scrollbars.css), so nothing moves sideways when

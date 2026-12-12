@@ -1,0 +1,23 @@
+{
+	"name": "site",
+	"private": true,
+	"version": "0.1.0",
+	"description": "Parasol UI's landing page: what the kit is, with a working app in the hero.",
+	"type": "module",
+	"scripts": {
+		"dev": "vite",
+		"build": "vite build",
+		"stills": "node scripts/stills.mjs"
+	},
+	"dependencies": {
+		"@parasolui/editor": "*",
+		"@parasolui/formula": "*",
+		"@parasolui/markup": "*",
+		"@parasolui/tokens": "*",
+		"@parasolui/ui": "*",
+		"@parasolui/views": "*"
+	},
+	"devDependencies": {
+		"@iconify-json/lucide": "1.2.154"
+	}
+}

@@ -165,10 +165,33 @@ const multiOps: FilterOp[] = [
 	...EMPTY_OPS,
 ]
 
-export const optionOf = (f: Field, id: string): Choice | undefined => f.options?.find((o) => o.id === id)
+/**
+ * Each options list's places by id, so finding an option is one look, not a walk of the list: a
+ * field with thousands of options (a video's tags) otherwise cost a walk for every value drawn,
+ * which made a fast scroll's frames hundreds of milliseconds. A place is trusted only while the
+ * option there still has that id; an id it doesn't know is looked for in the list itself, so a list
+ * changed in place (an option added, removed, moved or renamed) is indexed again.
+ */
+const placesOf = new WeakMap<Choice[], { n: number; at: Map<string, number> }>()
+function placeOf(options: Choice[], id: string): number {
+	let p = placesOf.get(options)
+	const n = options.length
+	const at = p?.at.get(id)
+	if (p && at !== undefined && options[at]?.id === id) return at
+	// An id it doesn't know (a value no option has, or one renamed in place): a walk says.
+	if (p && at === undefined && p.n === n && options.findIndex((o) => o.id === id) < 0) return -1
+	p = { n, at: new Map() }
+	options.forEach((o, i) => p!.at.has(o.id) || p!.at.set(o.id, i))
+	placesOf.set(options, p)
+	return p.at.get(id) ?? -1
+}
+export const optionOf = (f: Field, id: string): Choice | undefined => {
+	const i = f.options ? placeOf(f.options, id) : -1
+	return i < 0 ? undefined : f.options![i]
+}
 const labelOf = (f: Field, id: string) => optionOf(f, id)?.label ?? id
 const optionIndex = (f: Field, id: string) => {
-	const i = f.options?.findIndex((o) => o.id === id) ?? -1
+	const i = f.options ? placeOf(f.options, id) : -1
 	return i < 0 ? Infinity : i
 }
 

@@ -268,6 +268,7 @@
 		flex: 1;
 		min-height: 0;
 		overflow-y: auto;
+		overscroll-behavior-y: none;
 		overflow-anchor: none;
 		scrollbar-gutter: stable;
 		padding: var(--parasol-gap) var(--chat-pad) calc(var(--chat-covered) + var(--chat-fade));

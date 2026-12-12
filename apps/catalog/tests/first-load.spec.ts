@@ -22,7 +22,7 @@ import { expect, test, type Browser } from '@playwright/test'
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { FIRST_LOAD, type FirstLoad } from './perf/budgets'
-import { REPO, SLOW, buildApp, fetched, kb, median, ms, removeBuild, report, resources, serve, settler, sizer, styleWork, throttle } from './perf/first-load'
+import { REPO, SLOW, WINDOWS, buildApp, fetched, kb, median, ms, removeBuild, report, resources, serve, settler, sizer, styleWork, throttle, vitals } from './perf/first-load'
 
 const LIVE = process.env.FIRST_LOAD_URL?.trim()
 const given = process.env.BENCH_DATA_URL?.trim()
@@ -44,18 +44,10 @@ const dataIn = (manifest: string) => {
 	return (path: string, url: string) => !!manifest && url.startsWith(folder) && /\.(nd)?json$/.test(path)
 }
 
-/** Runs in the page before its own scripts: when the first rows paint, when ↓ is answered, and every long task. */
+/** Runs in the page before its own scripts, after vitals() (long tasks): when the first rows paint, and when ↓ is answered. */
 function probe() {
-	const at = { firstRows: 0, keySent: 0, keyAnswered: 0, longest: 0, longTasks: 0, lastLongTask: 0 }
-	;(window as any).__load = at
+	const at = Object.assign((window as any).__load, { firstRows: 0, keySent: 0, keyAnswered: 0 })
 	const painted = (then: () => void) => requestAnimationFrame(() => setTimeout(then, 0))
-	new PerformanceObserver((list) => {
-		for (const e of list.getEntries()) {
-			at.longest = Math.max(at.longest, e.duration)
-			at.longTasks++
-			at.lastLongTask = e.startTime + e.duration
-		}
-	}).observe({ type: 'longtask', buffered: true })
 	const rows = new MutationObserver(() => {
 		if (!document.querySelector('[data-row-id]')) return
 		rows.disconnect()
@@ -106,9 +98,10 @@ type Run = {
 }
 
 async function visit(browser: Browser, url: string, slow: boolean): Promise<Run> {
-	const context = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+	const context = await browser.newContext(WINDOWS.desktop)
 	const page = await context.newPage()
 	try {
+		await page.addInitScript(vitals)
 		await page.addInitScript(probe)
 		const cdp = await throttle(page, slow)
 		const settle = settler(cdp)

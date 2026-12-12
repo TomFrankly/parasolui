@@ -91,6 +91,7 @@
 	/* The edge: its end-bottom corner square when the Copy tab hangs from it. */
 	.parasol-content-table-scroll {
 		overflow-x: auto;
+		overscroll-behavior-x: none;
 		border: 1px solid var(--parasol-editor-table-edge);
 		border-radius: var(--radius-lg); /* the same corner as CodeBlock */
 	}

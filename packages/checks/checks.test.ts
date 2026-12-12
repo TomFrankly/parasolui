@@ -11,7 +11,7 @@ import { contrast, hex, parseColor } from './src/color.mjs'
 // @ts-expect-error plain JS, no types
 import { checkContrast, customProperties } from './src/contrast.mjs'
 // @ts-expect-error plain JS, no types
-import { LINTS, MIN_TEXT_PX, analyze, colorLiterals, fieldRings, givesInputsEllipsis, ownMenuRows, singleChoiceMenus, rawButtons, rawImages, smallText, stylesScrollbars, textPx, unguardedLinks } from './src/lints.mjs'
+import { LINTS, MIN_TEXT_PX, analyze, colorLiterals, fieldRings, givesInputsEllipsis, hoverTextEdges, ownMenuRows, singleChoiceMenus, rawButtons, rawImages, smallText, stylesScrollbars, textPx, unguardedLinks } from './src/lints.mjs'
 // @ts-expect-error plain JS, no types
 import { check, loadConfig, looksLikeTokens, matcher, updateBaseline } from './src/run.mjs'
 
@@ -203,6 +203,17 @@ describe('raw-img', () => {
 	it('applies only to an app that builds on the kit', () => {
 		expect(ids('src/A.svelte', '<img src="a" alt="" />')).toEqual([])
 		expect(ids('src/A.svelte', '<img src="a" alt="" />', { kit: true })).toEqual(['raw-img'])
+	})
+})
+
+describe('hover-text-edge', () => {
+	it('flags a hover edge in a text color, not a tint of it or a field\'s hover edge', () => {
+		const css = `.btn:hover { border-color: var(--lp-soft); }
+.card:hover { border-color: color-mix(in srgb, var(--lp-ink) 12%, var(--lp-line)); }
+.field:hover { border-color: var(--input-hover); }
+.tab[aria-selected='true'] { border-color: var(--foreground); }
+.link:hover:not(.on) { outline: 1px solid currentColor; }`
+		expect(hoverTextEdges('src/a.css', css).map((r: { line: number }) => r.line)).toEqual([1, 5])
 	})
 })
 

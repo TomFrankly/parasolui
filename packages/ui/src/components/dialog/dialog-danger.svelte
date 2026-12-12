@@ -41,6 +41,7 @@
 		motionMs,
 		placement = 'center',
 		footerStart,
+		container = null,
 		...restProps
 	}: {
 		open?: boolean
@@ -63,6 +64,8 @@
 		placement?: 'center' | 'card'
 		/** A way out before acting, at the footer's start (Reset Extension's Download User Data). */
 		footerStart?: Snippet
+		/** Draws it inside this element (positioned), its scrim covering only it, instead of over the window (Content's `container`). */
+		container?: HTMLElement | null
 		[key: `data-${string}`]: unknown
 	} = $props()
 
@@ -94,6 +97,7 @@
 		showCloseButton={false}
 		{returnFocus}
 		{motionMs}
+		{container}
 		data-danger-level={level}
 		{...restProps}>
 		<DangerHeader

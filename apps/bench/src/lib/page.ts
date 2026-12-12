@@ -1,3 +1,5 @@
+import type { MemoryRow } from '@parasolui/views'
+import type { Embeds, Playback } from '@parasolui/editor'
 import type { Collection } from './schema'
 
 /** A row's page, as the editor's JSON. */
@@ -23,6 +25,8 @@ export type PageState = {
 	quakes?: 'loading' | 'not loaded' | 'failed'
 	/** Collections (their keys) that failed to load, whose links to this row it can't list. */
 	unloaded?: string[]
+	/** For a preview (PageSource.previewBody): no line saying a book's full text is loading, as a preview never loads it. */
+	preview?: boolean
 }
 
 /** Where a failed load is tried again (App's bar). */
@@ -55,6 +59,36 @@ export function bodyOf(c: Collection, v: (field: string) => unknown, state: Page
 		const body = paras(v(s.field))
 		if (body.length) blocks.push(heading(s.heading), ...body)
 	}
-	if (c.key === 'books' && (v('text') as { src?: string } | null)?.src) blocks.push(...para(LOADING_TEXT))
+	if (c.key === 'books' && !state.preview && (v('text') as { src?: string } | null)?.src) blocks.push(...para(LOADING_TEXT))
 	return blocks.length ? { type: 'doc', content: [...blocks, { type: 'paragraph' }] } : null
 }
+
+/** A YouTube link's video id. */
+export const youtubeId = (href: string) => /(?:v=|youtu\.be\/|embed\/)([\w-]{11})/.exec(href)?.[1] ?? null
+
+/** Each YouTube video's still (its thumbnail), by its id, from the videos' rows: a video page's card shows it. */
+export function videoStills(rows: readonly MemoryRow[], into = new Map<string, string>()): Map<string, string> {
+	for (const r of rows) {
+		const yt = r.values.youtubeId
+		const src = (r.values.thumbnail as { src?: string } | null)?.src
+		if (typeof yt === 'string' && src) into.set(yt, src)
+	}
+	return into
+}
+
+/** A video page's card (the editor's `Embeds.card`): its still and who serves it. The player loads only when it's played. */
+export const videoCard =
+	(stills: ReadonlyMap<string, string>): NonNullable<Embeds['card']> =>
+	(href) => {
+		const id = youtubeId(href)
+		return id ? { poster: stills.get(id) ?? null, provider: 'YouTube' } : null
+	}
+
+/** A YouTube video's player, on youtube-nocookie.com (no cookies until it's played), as the editor's own players are. */
+export const youtubePlayer = (href: string): string | null => {
+	const id = youtubeId(href)
+	return id ? `https://www.youtube-nocookie.com/embed/${id}` : null
+}
+
+/** How video pages play: paused once scrolled far away, and back to their card after a minute there. */
+export const PLAYBACK: Playback = { pauseOffscreen: true, unloadEmbedsAfter: 60_000 }

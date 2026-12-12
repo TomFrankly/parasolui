@@ -166,6 +166,7 @@
 		min-height: 6rem;
 		margin-top: 0.125rem;
 		overflow: auto;
+		overscroll-behavior: none;
 		font-size: var(--parasol-type-label, 0.75rem);
 		font-variant-numeric: tabular-nums;
 	}

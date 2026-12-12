@@ -30,6 +30,13 @@
     click. Neither is a click on a toast.
   - Escape. Overlays.svelte leaves Escape alone while a kit dialog is open (its handler ran
     first and closed the Modal or Dev Tools underneath too).
+  - Inside a container: `container` (an element) draws the box, scrim and dialog in that element
+    instead of over the window, sized and centered to it (the box is a size container, so a
+    dialog's own CSS can scale with `cq*` units), with no body scroll lock: an app shown in a
+    frame on a larger page gets its dialog over the app, not the page. Only the rest of the
+    container goes inert, and a pointer down on the page outside it closes the dialog
+    (containedDismisses), as the CommandPalette's `container` does. The element must be
+    positioned (`position: relative` or the like) and clip its content.
   - Keys (design rule 18, dialog-keys.ts): focus opens on the safest useful control (a field,
     Cancel for a destructive action that can't be undone, else the primary); ↵ / ⌘↵ press the
     Dialog.Action; ← → move between the footer's buttons.
@@ -48,7 +55,7 @@
 		type ParasolDialogVariant,
 		type SheetSide,
 	} from './dialog-look'
-	import { dialogMotionClass, surfaceDismisses, surfaceMotionMs } from './dialog-rules'
+	import { containedDismisses, dialogMotionClass, surfaceDismisses, surfaceMotionMs } from './dialog-rules'
 	import './dialog-surface.css'
 	import { dialogKeys, focusInitial } from './dialog-keys'
 	import { isMacOs } from '../../shortcut-keys'
@@ -73,6 +80,7 @@
 		size = 'md',
 		side,
 		solid = false,
+		container = null,
 		onInteractOutside,
 		onCloseAutoFocus,
 		onOpenAutoFocus,
@@ -102,6 +110,12 @@
 		 * view or anything else with solid sticky parts, which would sit on the glass as a slab.
 		 */
 		solid?: boolean
+		/**
+		 * Draws the dialog inside this element (sized and centered to it, its scrim covering only
+		 * it) instead of over the whole window. The element must be positioned. Null, the default:
+		 * over the window.
+		 */
+		container?: HTMLElement | null
 	} = $props()
 	keepScrollGutter()
 
@@ -162,7 +176,7 @@
 		onInteractOutside?.(event)
 		const target = event.target
 		if (surface) {
-			if (!surfaceDismisses(target, overlay)) event.preventDefault()
+			if (!(container ? containedDismisses(target, overlay, container) : surfaceDismisses(target, overlay))) event.preventDefault()
 			return
 		}
 		if (!(target instanceof Element) || !box) return
@@ -181,10 +195,11 @@
 	)
 </script>
 
-<DialogPortal {...portalProps}>
+<DialogPortal {...portalProps} to={container ?? portalProps?.to}>
 	<div
 		class={cn('parasol-card-dialog-box', boxClass)}
 		data-slot="dialog-card-box"
+		data-contained={container ? '' : undefined}
 		data-parasol-dialog={parasolLook ? variant : undefined}
 		bind:this={box}>
 		<DialogPrimitive.Overlay
@@ -231,6 +246,7 @@
 				onInteractOutside={interactOutside}
 				onCloseAutoFocus={closeAutoFocus}
 				onOpenAutoFocus={openAutoFocus}
+				preventScroll={!container}
 				{...restProps}>
 				{@render children?.()}
 				{#if showCloseButton}
@@ -268,6 +284,14 @@
 		/* Under the menus, popovers and tooltips opened from inside it (--parasol-z-*). */
 		z-index: var(--parasol-z-dialog, 60);
 		pointer-events: none;
+	}
+	/* Inside a container: its box, not the window's. A size container, so a dialog can scale its
+	   margins to the room it has (cqw / cqh). */
+	.parasol-card-dialog-box[data-contained] {
+		position: absolute;
+		bottom: 0;
+		height: auto;
+		container-type: size;
 	}
 	.parasol-card-dialog-box > :global([data-slot='dialog-overlay']),
 	.parasol-card-dialog-layout > :global(*) {

@@ -439,7 +439,7 @@
 		overflow-x: auto;
 		overflow-y: hidden;
 		scrollbar-width: none;
-		overscroll-behavior-x: contain;
+		overscroll-behavior-x: none;
 		/* focus-ok: the list is never a Tab stop (tabindex -1); each tab draws the ring. */
 		outline: none;
 	}

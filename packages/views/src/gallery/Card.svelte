@@ -24,8 +24,9 @@
 	import RowIcon from '../parts/RowIcon.svelte'
 	import { coverPicture, menuItem, openItem } from '../parts/items'
 	import { cardPreview, previewLength, shownCover } from '../core/view'
-	import PagePreview from '@parasolui/editor/page-preview'
-	import { firstImage, hasContent } from '@parasolui/editor/preview'
+	import { previewBodyOf } from '../core/model'
+	import { firstImage, hasContent } from '@parasolui/editor/preview-json'
+	import { pagePreview } from './page-preview'
 	import type { Snippet } from 'svelte'
 
 	// A gridcell: the gallery's line of cards, or the board's row around it, is the grid row.
@@ -35,7 +36,7 @@
 	const preview = $derived(cardPreview(vm.view))
 	/** Masonry: each card keeps its own height (a board's stack anyway; there it's the preview that keeps its shape). */
 	const own = $derived(!!g.masonry)
-	const body = $derived(preview.kind === 'content' || preview.kind === 'image' ? (vm.source.body?.(id) ?? null) : null)
+	const body = $derived(preview.kind === 'content' || preview.kind === 'image' ? previewBodyOf(vm.source, id) : null)
 	const pic = $derived(preview.kind === 'field' ? coverPicture(vm, id) : null)
 	/** A picture's small copy (Picture.thumb) when it has one: a card is a thumbnail, and the full picture can be many times the bytes. */
 	// A thumbnail where there is one; a clip shows its still and length, and no player (t-media).
@@ -43,6 +44,11 @@
 	const clip = $derived(isClip(pic))
 	const len = $derived(previewLength(vm.view))
 	const showsContent = $derived(preview.kind === 'content' && (!own || hasContent(body)))
+	/** The page preview's code, fetched the first time a card shows a page (its box holds the card's shape meanwhile). */
+	const PagePreview = $derived(pagePreview.current)
+	$effect.pre(() => {
+		if (showsContent && !PagePreview) pagePreview.preload()
+	})
 	/**
 	 * The cover box: 16:10 in a gallery of one card height (or a set height for a page cut at one);
 	 * its content's own in a card that keeps its height, cut at a set height for a page.
@@ -69,7 +75,7 @@
 </script>
 
 {#snippet custom(picture: Snippet)}{@render appCover?.({ id, src: cover, width: pic?.width, height: pic?.height, own, picture })}{/snippet}
-{#snippet content()}<div class="dv-content" class:own><PagePreview doc={body} blocks={len.blocks} maxHeight={own ? len.px : undefined} /></div>{/snippet}
+{#snippet content()}<div class="dv-content" class:own>{#if PagePreview}<PagePreview doc={body} blocks={len.blocks} maxHeight={own ? len.px : undefined} />{/if}</div>{/snippet}
 {#snippet title()}<span class="dv-card-title"><RowIcon {vm} {id} class="dv-card-icon" place="card" /><ItemTitle {vm} {id} class="dv-title" /></span>{/snippet}
 {#snippet props()}
 	{#if flow}

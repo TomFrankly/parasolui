@@ -6,6 +6,8 @@
  * - A pointer down on the dialog's own scrim closes it. Nothing else outside it does: a menu or
  *   popover opened from inside it (portaled to the floating layer or body), a toast, the
  *   click that closed a nested menu and lands back in the dialog, another tile on the Canvas.
+ * - Inside a container (Dialog.Content `container`) a pointer down on the page outside the
+ *   container closes it too, as the CommandPalette's does (containedDismisses).
  * - Esc with a nested menu open closes only that menu (it is the top layer); the next Esc
  *   closes the dialog.
  */
@@ -14,6 +16,26 @@
 export function surfaceDismisses(target: EventTarget | null, overlay: Element | null): boolean {
 	if (!overlay || !(target instanceof Node)) return false
 	return target === overlay || overlay.contains(target)
+}
+
+/** What floats over a page outside a contained dialog without being "the page": menus, toasts, tooltips. */
+const FLOATING =
+	'[data-parasol-floating-layer], [data-parasol-toast], [data-parasol-tooltip], [data-bits-floating-content-wrapper], [role="menu"], [role="listbox"], [role="dialog"], [role="alertdialog"]'
+
+/**
+ * Whether a pointer down on `target` closes a surface drawn inside `container` (Dialog.Content
+ * `container`): its own scrim, as always, and also the page outside the container, which the
+ * dialog doesn't cover (the CommandPalette's `container` closes the same way). A menu, popover,
+ * toast or tooltip floating outside it (one opened from inside the dialog) never does.
+ */
+export function containedDismisses(
+	target: EventTarget | null,
+	overlay: Element | null,
+	container: Element | null,
+): boolean {
+	if (surfaceDismisses(target, overlay)) return true
+	if (!container || !(target instanceof Element) || !target.isConnected) return false
+	return !container.contains(target) && !target.closest(FLOATING)
 }
 
 /**

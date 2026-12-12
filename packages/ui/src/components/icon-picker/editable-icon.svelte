@@ -22,6 +22,7 @@
 	import { handOver, type WaitCaret } from '../source-browser/hand-over'
 	import Icon from './icon.svelte'
 	import { shellTooltip } from '../../desktop/shellTooltip.svelte'
+	import { focusableAround } from '../../restore-focus'
 	import { iconOf, sameIcon, type IconLike, type IconValue } from '../../icon-value/value'
 	import type { IconSource } from '../../icon-value/sources'
 
@@ -71,6 +72,11 @@
 	})
 	let button = $state<HTMLElement | null>(null)
 	let content = $state<HTMLElement | null>(null)
+	/** Where focus goes when the picker shuts and neither the icon nor its opener is left (Add icon gave way to it, then Remove): the page around it. */
+	let home: HTMLElement | null = null
+	$effect(() => {
+		if (open) home = untrack(() => focusableAround(anchor ?? button))
+	})
 	/** Typed in the placeholder before the picker arrived: handed to the picker's own search. */
 	let typed = $state('')
 	let caret = $state<WaitCaret | null>(null)
@@ -136,6 +142,7 @@
 			trapFocus={false}
 			aria-label="Change the {label.toLowerCase()}"
 			bind:ref={content}
+			focusFallback={() => button ?? home}
 			data-testid="{testid}-picker">
 			{#if Drawn}<Drawn {sources} value={icon} {label} onpick={pick} onremove={remove} {onupload} />{:else}<BrowserWait code={picker} bind:typed bind:caret bind:composing {label} data-testid="{testid}-picker-wait" />{/if}
 		</Popover.Content>

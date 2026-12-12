@@ -1,0 +1,40 @@
+/* The kit's styles, for the demo apps. Loaded with the first demo, never with the page's text. */
+@import 'tailwindcss' source('.');
+@import '@parasolui/ui/styles/parasol.css';
+@import '@parasolui/views/styles/views.css';
+@import '@parasolui/editor/styles/editor.css';
+/* Markup's panels (the dev menu's Markup, dev only): their classes, which the kit's own may not include. */
+@import '@parasolui/markup/styles/markup.css';
+@source not './**/*.test.ts';
+
+/*
+ * The landing page's colors and shapes (page.css) from here on follow the kit's live theme, so a
+ * theme picked in a demo restyles the page as well. Until this file loads they are the kit's light
+ * and dark values, filled in at build time, which match these exactly in Light and Dark.
+ * `:root.dark` outranks the build-time dark rule; the shapes are 0 except in the shaped themes.
+ */
+:root,
+:root.dark {
+	--lp-bg: var(--background);
+	--lp-ink: var(--foreground-strong);
+	--lp-fg: var(--foreground);
+	--lp-soft: var(--muted-foreground);
+	/* The kit's hairline (the same see-through line as the build-time value); --border is a solid gray. */
+	--lp-line: var(--parasol-edge-hair);
+	--lp-live: var(--success-text);
+	--lp-accent: var(--primary-text);
+	/* The kit's primary Button (button.variants.ts, tone `primary`), for the page's main actions. */
+	--lp-primary: var(--primary-solid);
+	--lp-primary-ink: var(--primary-solid-foreground);
+	--lp-primary-hover: var(--primary-solid-hover);
+	--lp-primary-pressed: var(--primary-solid-pressed);
+	/* The surfaces a part draws inside an app, for the page's drawn parts (the Markup cell): its solid
+	   edge, its fields' edge, its gray fill and its floating panels. */
+	--lp-edge: var(--border);
+	--lp-field: var(--input);
+	--lp-fill: var(--muted);
+	--lp-pop: var(--popover);
+	--lp-round: var(--parasol-shape-round);
+	--lp-ring: var(--parasol-shape-ring-sm);
+	--lp-drop: var(--parasol-shape-drop-sm);
+}

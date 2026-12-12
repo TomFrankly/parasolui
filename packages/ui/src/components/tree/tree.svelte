@@ -613,7 +613,7 @@
 		gap: 1px;
 		min-height: 0;
 		overflow-y: auto;
-		overscroll-behavior: contain;
+		overscroll-behavior: none;
 		padding: var(--parasol-space-1);
 	}
 	.parasol-tree-row {

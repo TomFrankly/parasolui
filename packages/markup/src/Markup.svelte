@@ -27,7 +27,7 @@
 	import { announce } from '@parasolui/ui/a11y';
 	import { isMacOs, matchesShortcut } from '@parasolui/ui/shortcut-keys';
 	import StylePanel from './StylePanel.svelte';
-	import { declaredProps, hasText, renderedFamily, rgbToHex } from './computed';
+	import { autoMargin, declaredProps, hasText, renderedFamily, rgbToHex } from './computed';
 	import { GROUPED, defOf, withChange, type Styling } from './style-props';
 	import { describe, sourceOf, type Source } from './source';
 	import { KIND_LABEL, fieldsOf, hasCopy, isCopyText, isOwnUi, quoteOf, readField, setAttr, textField, tipOf, writeField, type Field } from './fields';
@@ -63,6 +63,8 @@
 	const DUPLICATE_KEYS = isMacOs() ? ['⌘', 'D'] : ['Ctrl', 'D'];
 	const PANEL_W = 340;
 	const EDGE = 8;
+	/** The Style panel's own cap, below the window's height less its margins. */
+	const STYLE_MAX_H = 900;
 
 	const live = keepEdits(() => markup.marks);
 
@@ -83,6 +85,39 @@
 
 	// Style tool: the part being restyled, what it looked like before, and what it has now.
 	let styling = $state<Styling | null>(null);
+	/**
+	 * A value in markup's panels is being dragged (a number scrubbed, a color picked on its pad): the
+	 * ring and pins over the page fade out until the pointer lets go, so the part shows as it really
+	 * looks while it changes (a radius, a fill).
+	 */
+	let scrubbing = $state(false);
+	$effect(() => {
+		if (!styling) return;
+		let press: { x: number; y: number; id: number } | null = null;
+		const down = (e: PointerEvent) => {
+			if (e.button === 0 && e.target instanceof Node && host.contains(e.target)) press = { x: e.clientX, y: e.clientY, id: e.pointerId };
+		};
+		const move = (e: PointerEvent) => {
+			if (press && e.pointerId === press.id && !scrubbing && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 3) scrubbing = true;
+		};
+		const up = (e: PointerEvent) => {
+			if (!press || e.pointerId !== press.id) return;
+			press = null;
+			scrubbing = false;
+		};
+		const opts = { capture: true, passive: true };
+		addEventListener('pointerdown', down, opts);
+		addEventListener('pointermove', move, opts);
+		addEventListener('pointerup', up, opts);
+		addEventListener('pointercancel', up, opts);
+		return () => {
+			removeEventListener('pointerdown', down, opts);
+			removeEventListener('pointermove', move, opts);
+			removeEventListener('pointerup', up, opts);
+			removeEventListener('pointercancel', up, opts);
+			scrubbing = false;
+		};
+	});
 	/** Where the styled part was when its panel opened (or the page last moved): the panel stays put while the part grows. */
 	let styleAnchor = $state<Box | null>(null);
 	let stylePanelH = $state(0);
@@ -466,6 +501,8 @@
 	/** A property's value on the part as the browser draws it; a color as hex, no fill as `transparent`. */
 	function computedOf(el: Element, prop: string) {
 		const now = getComputedStyle(el).getPropertyValue(prop).trim();
+		// An auto margin computes to the room it takes: show it as the page has it.
+		if (autoMargin(el, prop)) return 'auto';
 		// A list of colors (a border's four sides) stays as it is.
 		if (defOf(prop).kind !== 'color' || /\)\s+\S/.test(now)) return now;
 		return /^rgba\([^)]*,\s*0\)$|^transparent$/.test(now) ? 'transparent' : rgbToHex(now);
@@ -856,7 +893,7 @@
 		closeAll();
 		if (!markup.marks.length) return say('Nothing marked yet');
 		const n = markup.marks.length;
-		if (await copyText(report(markup.marks))) say(`Copied ${n} mark${n === 1 ? '' : 's'} for Claude`);
+		if (await copyText(report(markup.marks))) say(`Copied ${n} mark${n === 1 ? '' : 's'}`);
 		else say('Couldn’t reach the clipboard');
 	}
 
@@ -949,7 +986,7 @@
 	 * (right, left, below, above), inside the window and clear of the toolbar. With room on no side
 	 * it takes the roomiest.
 	 */
-	function place(box: Box, w: number, h: number) {
+	function place(box: Box, w: number, h: number, cap = Infinity) {
 		const GAP = 20;
 		// The toolbar takes a strip off the top or bottom of the window, whichever it's nearer.
 		let top0 = EDGE;
@@ -959,7 +996,7 @@
 			if (tb.top + tb.height / 2 > vh / 2) bottom0 = Math.min(bottom0, tb.top - EDGE);
 			else top0 = Math.max(top0, tb.bottom + EDGE);
 		}
-		const maxH = bottom0 - top0;
+		const maxH = Math.min(bottom0 - top0, cap);
 		h = Math.min(h, maxH);
 		const right = box.left + box.width + GAP;
 		const bottom = box.top + box.height + GAP;
@@ -1248,6 +1285,7 @@
 			type="button"
 			class="parasol-markup-pin text-caption fixed z-[2147483002] flex size-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full font-semibold tabular-nums shadow-md"
 			class:note={p.m.kind === 'note'}
+			class:scrubbing
 			style="left: {Math.max(10, p.at.x)}px; top: {Math.max(10, p.at.y)}px"
 			{@attach shellTooltip(p.m.kind === 'note' ? p.m.note : summary(p.m))}
 			aria-label="Mark {p.n}: {markKind(p.m)}"
@@ -1346,12 +1384,12 @@
 {#if styling}
 	{@const box = (void tickN, boxOf(styling.el.getBoundingClientRect()))}
 	{@const width = Math.min(PANEL_W, vw - 2 * EDGE)}
-	<div class="parasol-markup-hover selected pointer-events-none fixed z-[2147483000] rounded-sm" style="left: {box.left - 2}px; top: {box.top - 2}px; width: {box.width + 4}px; height: {box.height + 4}px"></div>
+	<div class="parasol-markup-hover selected pointer-events-none fixed z-[2147483000] rounded-sm" class:scrubbing style="left: {box.left - 2}px; top: {box.top - 2}px; width: {box.width + 4}px; height: {box.height + 4}px"></div>
 	<StylePanel
 		{host}
 		{styling}
 		changed={!!styleMarkOf(styling.el, styling.source)}
-		style={styleAt ? `left: ${styleAt.x}px; top: ${styleAt.y}px; width: ${width}px; max-height: ${vh - styleAt.y - EDGE}px` : place(styleAnchor ?? box, width, stylePanelH || 480)}
+		style={styleAt ? `left: ${styleAt.x}px; top: ${styleAt.y}px; width: ${width}px; max-height: ${Math.min(vh - styleAt.y - EDGE, STYLE_MAX_H)}px` : place(styleAnchor ?? box, width, stylePanelH || 480, STYLE_MAX_H)}
 		bind:height={stylePanelH}
 		{setStyle}
 		resetAll={resetStyle}
@@ -1565,6 +1603,14 @@
 		background: color-mix(in oklab, var(--ring) 10%, transparent);
 		box-shadow: 0 0 0 2px var(--ring);
 	}
+	.parasol-markup-hover.selected,
+	.parasol-markup-pin {
+		transition: opacity var(--parasol-duration-fast) var(--parasol-ease-standard);
+	}
+	.parasol-markup-hover.scrubbing,
+	.parasol-markup-pin.scrubbing {
+		opacity: 0;
+	}
 	.parasol-markup-panel {
 		box-shadow: var(--parasol-shadow-part-tools-list);
 	}
@@ -1613,6 +1659,7 @@
 		/* Grows with its text to this, then scrolls inside. */
 		max-height: min(40vh, 12rem);
 		overflow-y: auto;
+		overscroll-behavior-y: none;
 		color: var(--foreground);
 		background: var(--background);
 	}
@@ -1660,6 +1707,7 @@
 		min-height: 2rem;
 		max-height: min(50vh, 24rem);
 		overflow-y: auto;
+		overscroll-behavior-y: none;
 	}
 	.parasol-markup-mark:hover {
 		background: var(--parasol-tint-hover);

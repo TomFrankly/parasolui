@@ -1,4 +1,6 @@
 // BENCH_DATA_URL is an address the app fetches from, or a folder the dev server serves at /data.
+// BENCH_MEDIA_URL, when set, is the address its pictures and texts (`media/…`) come from instead: a
+// version that reuses an earlier one's media (site.json's data.media).
 // BENCH_BASE is the path the app is served under (`/demo/`); unset, the build works from any folder.
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -46,6 +48,14 @@ export function dataAddress(env = process.env) {
 	const where = benchData(env)
 	const base = benchBase(env)
 	return where.url ?? `${base}data`
+}
+
+/** Where the app fetches the data's media: BENCH_MEDIA_URL's address, else the data's own. */
+export function mediaAddress(env = process.env, data = dataAddress(env)) {
+	const given = env.BENCH_MEDIA_URL?.trim()
+	if (!given) return data
+	if (!/^https?:\/\//i.test(given)) throw new Error(`BENCH_MEDIA_URL must be an https:// address (got ${given})`)
+	return given.replace(/\/$/, '')
 }
 
 export function checkFolder(dir) {
@@ -129,7 +139,7 @@ export function benchDataPlugin(env = process.env) {
 	}
 	return {
 		name: 'parasol-bench-data',
-		config: () => ({ base, define: { __BENCH_DATA__: JSON.stringify(dataAddress(env)) } }),
+		config: () => ({ base, define: { __BENCH_DATA__: JSON.stringify(dataAddress(env)), __BENCH_MEDIA__: JSON.stringify(mediaAddress(env)) } }),
 		configureServer(server) {
 			serve(server)
 			if (where.dir) {

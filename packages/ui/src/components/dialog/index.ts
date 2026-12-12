@@ -20,7 +20,7 @@ import Panel from "./dialog-panel.svelte";
 import Danger from "./dialog-danger.svelte";
 import DangerHeader from "./dialog-danger-header.svelte";
 export { type DialogLook, type DialogSize, type ParasolDialogVariant, type SheetSide } from "./dialog-look";
-export { type DangerLevel, confirmTextMatches, surfaceDismisses } from "./dialog-rules";
+export { type DangerLevel, confirmTextMatches, containedDismisses, surfaceDismisses } from "./dialog-rules";
 
 export {
 	Root,

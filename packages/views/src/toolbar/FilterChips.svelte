@@ -176,6 +176,7 @@
 		gap: var(--parasol-space-1);
 		padding: var(--parasol-space-1-5) var(--parasol-space-3);
 		overflow-x: auto;
+		overscroll-behavior-x: none;
 		overflow-y: hidden;
 		scrollbar-width: none;
 		&::-webkit-scrollbar {
