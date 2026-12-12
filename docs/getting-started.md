@@ -18,8 +18,10 @@ npm run dev -w starter                                    # http://localhost:534
 
 It shows each piece a new app keeps:
 
-- `DesktopShell` with a `Sidebar` of two pages and the `ThemeMenu` in its footer; on a phone the
-  sidebar is a `SidebarDrawer`, opened from the menu button `PageHeader` shows there.
+- `DesktopShell` with a `Sidebar` of two pages, and Settings and the `ThemeMenu` pinned in its footer;
+  on a phone the sidebar is a `SidebarDrawer`, opened from the menu button `PageHeader` shows there.
+- A Settings dialog (⌘,) with an Appearance page, where the theme is picked: `SettingsDialog` and
+  `AppearanceSettings`, in `apps/starter/src/Settings.svelte`.
 - The theme from `createTheme`, put on the page before it paints, so a reload doesn't flash.
 - One `Toaster` and one `CommandPalette` (⌘K) in the shell's overlay. The palette lists the commands in
   an `ActionRegistry`, and the window's keydown runs their shortcuts.
@@ -28,14 +30,90 @@ It shows each piece a new app keeps:
 
 ## Make your app
 
-1. Copy `apps/starter` to a folder of your own in `apps/`.
-2. In the copy, change:
-   - `name` in its `package.json` (it's the workspace name: `npm run dev -w <name>`);
-   - the port in its `vite.config.ts`, to one no other app uses;
-   - `key` in its `theme-options.ts`, so two apps don't share a saved theme;
+1. Copy `apps/starter` to a folder of your own in `apps/`, without its `dist` folder (the build's
+   output, there once you've run `npm run build -w starter`):
+
+   ```sh
+   cp -R apps/starter apps/my-app
+   rm -rf apps/my-app/dist
+   ```
+
+2. In the copy, before you run `npm install`, change:
+   - `name` in its `package.json` (it's the workspace name: `npm run dev -w <name>`), and its
+     `description`;
+   - the port in its `vite.config.ts`, to one no other app uses (below);
+   - `APP_KEY` in its `theme-options.ts`, so two apps don't share a saved theme or look;
    - the `<title>` in its `index.html` and the sidebar's `title` in its `App.svelte`.
 3. Run `npm install` once, which adds the new workspace to `package-lock.json`. After that,
    `npm ci` installs it like the rest.
+
+To find a free port, list the ones the repo's apps already use, then check that nothing else on your
+computer is listening on the one you pick (macOS and Linux; no output means it's free):
+
+```sh
+grep -n "port:" apps/*/vite.config.ts
+lsof -nP -iTCP:5350 -sTCP:LISTEN
+```
+
+The apps set `strictPort`, so if the port is taken after all, `npm run dev` stops with an error
+instead of moving to another one.
+
+## Settings
+
+The starter's sidebar keeps the app's pages at the top and Settings and Theme at its foot, in the
+Sidebar's `footer` snippet. Add your pages to the top list (`PAGES` in `App.svelte`) and your settings
+to Settings, not to the sidebar: Settings stays at the foot in a rail and in the phone's drawer.
+
+`apps/starter/src/Settings.svelte` is the whole Settings dialog. To add a page, add it to
+`SETTINGS_PAGES` there (the palette gets an action for it too) and draw it in `content`, as a column of
+`SettingRow`s with a `Select` or a `Switch` at the end of each. The
+[Settings recipe](../packages/ui/RECIPES.md#settings) explains each piece.
+
+## Adding a data view
+
+A table, list, gallery, board or calendar over your rows is `ViewHost`, from `@parasolui/views`.
+
+1. Add the views and the editor they use to the app's `package.json`, then run `npm install`:
+
+   ```json
+   "dependencies": {
+   	"@parasolui/editor": "*",
+   	"@parasolui/tokens": "*",
+   	"@parasolui/ui": "*",
+   	"@parasolui/views": "*"
+   }
+   ```
+
+2. Import the views' stylesheet in `app.css`, after `parasol.css`:
+
+   ```css
+   @import 'tailwindcss' source('.');
+   @import '@parasolui/ui/styles/parasol.css';
+   @import '@parasolui/views/styles/views.css';
+   ```
+
+   Leave it out and `ViewHost` still draws, but partly unstyled: its toolbar's panels (Filter, Sort),
+   a row's page text and drag and drop have no styles, and Tailwind doesn't build the classes only
+   the views use. The stylesheet points Tailwind at the views' source and brings the editor's styles.
+3. Follow the [views quick start](../packages/views/README.md#quick-start): a `MemorySource` with
+   typed properties, saved views and one `<ViewHost>`.
+
+A property's type is one of `text`, `number`, `date`, `choice`, `multi`, `checkbox`, `url`, `image` and
+`ref` (`FieldType` in `packages/views/src/core/model.ts`). There is no rating type. Store a rating as
+a `number`; to draw it as stars and edit it with a star picker, give it a kind of your own with
+`fieldKinds` (`kind: 'rating'` on the field, the registry passed to `new MemorySource(fields, rows,
+{ kinds })`). The header of `packages/views/src/core/kinds.ts` says what a kind can change, and the
+catalog's example, `apps/catalog/src/examples/part/fieldkinds.svelte`, has a Rating kind with its
+cell and editor in `apps/catalog/src/example/kinds/`.
+
+## What to build next
+
+- [The views quick start](../packages/views/README.md#quick-start), then the rest of that README:
+  several collections, links between them, a page for each row.
+- [Recipes](../packages/ui/RECIPES.md): whole examples of the shell, Settings, a list beside its
+  detail, a chat and the menus.
+- [COMPONENTS.md](../packages/ui/COMPONENTS.md): every part and its props.
+- The catalog (`npm run dev`, http://localhost:5330) has a live example of each part.
 
 The root `tsconfig.json` already includes `apps/*/src`, so `npm run check` type-checks your app with
 the rest of the repo.
@@ -140,7 +218,8 @@ npm run build -w starter      # your app's build
 ```
 
 `npm run check:design` runs `parasol-check`, which holds the app to the
-[design rules](design-rules.md) too.
+[design rules](design-rules.md) too. The build may print "Some chunks are larger than 500 kB after
+minification": that's a warning, and the build still succeeds.
 
 ## An app outside the repo
 

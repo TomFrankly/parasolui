@@ -1,21 +1,28 @@
 <!--
   The starter's window: a DesktopShell with a Sidebar (a SidebarDrawer on a phone), two pages, the
-  theme, a Toaster and a ⌘K CommandPalette fed by an ActionRegistry. Each piece is one a new app
-  keeps; the pages are the part to replace.
+  theme, Settings, a Toaster and a ⌘K CommandPalette fed by an ActionRegistry. Each piece is one a
+  new app keeps; the pages are the part to replace.
+
+  The sidebar's top holds the app's content pages. Settings and Theme are pinned at its foot (the
+  Sidebar's `footer`), so they stay there as pages are added, in a rail and in the phone's drawer.
 -->
 <script lang="ts">
-	import { DesktopShell, Sidebar, SidebarDrawer, SidebarItem, SidebarSection, CommandPalette } from '@parasolui/ui/desktop'
+	import { DesktopShell, Sidebar, SidebarDrawer, SidebarItem, SidebarSection, CommandPalette, settingsActions } from '@parasolui/ui/desktop'
 	import { Toaster } from '@parasolui/ui/toast'
-	import { ActionRegistry } from '@parasolui/ui/actions'
+	import { ActionRegistry, bindingKeys, hostPlatform } from '@parasolui/ui/actions'
 	import { createTheme, themeAction } from '@parasolui/ui/theme'
-	import { ThemeMenu } from '@parasolui/ui/theme-picker'
+	import { createLook } from '@parasolui/ui/look'
+	import { ThemeMenu, type ThemePickerPage } from '@parasolui/ui/theme-picker'
 	import { viewport } from '@parasolui/ui/viewport'
 	import Page from './Page.svelte'
+	import Settings, { SETTINGS_PAGES } from './Settings.svelte'
 	import { toaster } from './toaster'
-	import { THEME } from './theme-options'
+	import { LOOK_KEY, THEME } from './theme-options'
 
 	// The same options the Vite plugin boots with (theme-options.ts), so a reload keeps the theme with no flash.
 	const theme = createTheme(THEME)
+	// The look on top of every theme (layout, tones, backdrop): Settings › Appearance and the Theme menu change it.
+	const look = createLook({ key: LOOK_KEY, theme })
 
 	const PAGES = [
 		{ id: 'home', title: 'Home', icon: 'lucide:house', emptyTitle: 'Nothing here yet', empty: 'Your first page. Replace this with what the app shows.' },
@@ -31,6 +38,21 @@
 	let mode = $state<'open' | 'rail' | 'hidden'>('open')
 	let drawerOpen = $state(false)
 	let themeOpen = $state(false)
+	let themePage = $state<ThemePickerPage>('themes')
+
+	let settingsOpen = $state(false)
+	let settingsPage = $state<string | null>(null)
+	function openSettings(page: string | null = null) {
+		settingsPage = page
+		settingsOpen = true
+	}
+	// Settings › Appearance › Customize… opens the Theme menu on its Look page, beside the app, so each
+	// change shows as it's made. A phone has no room beside the app: the look's rows show in Settings.
+	function customizeLook() {
+		settingsOpen = false
+		themePage = 'look'
+		themeOpen = true
+	}
 
 	let paletteOpen = $state(false)
 	let paletteAt = $state<string | null>(null)
@@ -61,13 +83,29 @@
 				else mode = mode === 'open' ? 'rail' : 'open'
 			},
 		},
+		{
+			id: 'app.settings',
+			label: 'Settings',
+			group: 'View',
+			icon: 'lucide:settings',
+			keys: ['Mod+,'],
+			inFields: true,
+			run: () => openSettings(),
+		},
 		...PAGES.map((p) => ({ id: `go.${p.id}`, label: `Go to ${p.title}`, group: 'Go to', icon: p.icon, run: () => (current = p.id) })),
+		// "Appearance settings" and one for each page added to SETTINGS_PAGES, found by the settings' names.
+		...settingsActions(SETTINGS_PAGES, (id) => openSettings(id)),
 		// "Set theme…": the palette opens on a page of themes, each one tried as it's highlighted.
 		themeAction(theme, () => {
 			paletteAt = 'theme.set'
 			paletteOpen = true
 		}),
 	)
+	/** Settings' shortcut as key caps, for its row's tooltip. */
+	const settingsKeys = $derived.by(() => {
+		const binding = actions.keysOf('app.settings')[0]
+		return binding ? bindingKeys(binding, hostPlatform() === 'mac') : undefined
+	})
 </script>
 
 <svelte:window onkeydown={(e) => actions.handleKey(e)} />
@@ -89,10 +127,22 @@
 	</SidebarSection>
 {/snippet}
 
-<!-- The ThemeMenu sits in the sidebar's footer; on a phone it opens upward from the drawer. -->
-{#snippet foot()}
+<!--
+  The sidebar's footer: Settings, then Theme, pinned at its foot. A new page goes in `nav`, never
+  here. The ThemeMenu opens beside the sidebar; on a phone it opens upward from the drawer.
+-->
+{#snippet foot(after?: () => void)}
 	<SidebarSection>
-		<ThemeMenu {theme} bind:open={themeOpen} side={phone ? 'top' : 'right'} align={phone ? 'start' : 'end'}>
+		<SidebarItem
+			icon="lucide:settings"
+			label="Settings"
+			title={{ text: 'Settings', keys: settingsKeys }}
+			onclick={() => {
+				after?.()
+				openSettings()
+			}}
+		/>
+		<ThemeMenu {theme} {look} bind:open={themeOpen} bind:page={themePage} side={phone ? 'top' : 'right'} align={phone ? 'start' : 'end'}>
 			{#snippet trigger(props)}<SidebarItem {...props} icon="lucide:palette" label="Theme" />{/snippet}
 		</ThemeMenu>
 	</SidebarSection>
@@ -103,7 +153,7 @@
 		{#if phone}
 			<SidebarDrawer bind:open={drawerOpen} title="Parasol Starter">
 				{@render nav(() => (drawerOpen = false))}
-				{#snippet footer()}{@render foot()}{/snippet}
+				{#snippet footer()}{@render foot(() => (drawerOpen = false))}{/snippet}
 			</SidebarDrawer>
 		{:else}
 			<Sidebar title="Parasol Starter" bind:mode>
@@ -112,9 +162,10 @@
 			</Sidebar>
 		{/if}
 	{/snippet}
-	<!-- The overlay holds what floats over the window: the one Toaster and the one CommandPalette. -->
+	<!-- The overlay holds what floats over the window: the one Toaster, the one CommandPalette and the app's dialogs. -->
 	{#snippet overlay()}
 		<Toaster {toaster} undoKey />
+		<Settings bind:open={settingsOpen} bind:page={settingsPage} {theme} {look} oncustomize={phone ? undefined : customizeLook} />
 		<CommandPalette {actions} bind:open={paletteOpen} at={paletteAt} placeholder="Search commands" />
 	{/snippet}
 	<main class="flex min-h-0 min-w-0 flex-1 flex-col">
