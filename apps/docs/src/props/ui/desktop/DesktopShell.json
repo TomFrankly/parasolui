@@ -1,0 +1,145 @@
+{
+	"file": "packages/ui/src/desktop/DesktopShell.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "DesktopShell"
+		}
+	],
+	"props": [
+		{
+			"name": "children",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "The window's content beside the sidebar: a MasterDetail, a page."
+		},
+		{
+			"name": "sidebar",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "A Sidebar, at the window's start edge."
+		},
+		{
+			"name": "overlay",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "What sits over the window: a Toaster."
+		},
+		{
+			"name": "fill",
+			"kind": "prop",
+			"type": "'parent' | 'window'",
+			"required": false,
+			"default": "'parent'",
+			"description": "`parent` fills the element it's in (it needs a height); `window` is fixed to the window."
+		},
+		{
+			"name": "titleBar",
+			"kind": "prop",
+			"type": "boolean | Snippet",
+			"required": false,
+			"default": "false",
+			"description": "A title bar strip that drags the window: `true`, or what sits in its middle."
+		},
+		{
+			"name": "trafficLights",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Room at the title bar's start for the window's own buttons (macOS's traffic lights)."
+		},
+		{
+			"name": "skipLink",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "The \"Skip to content\" link, the first Tab stop. Off for an app that draws its own."
+		},
+		{
+			"name": "embedded",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Inside a larger page with its own main landmark: no main role, no skip link, nothing kept in localStorage unless `remember`."
+		},
+		{
+			"name": "remember",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"description": "Let the parts inside keep their layout in localStorage under their `id` (default: true, false when `embedded`)."
+		},
+		{
+			"name": "stack",
+			"kind": "prop",
+			"type": "boolean | number",
+			"required": false,
+			"default": "false",
+			"description": "On a narrow shell (under 560px, or this many px), one screen at a time: the sidebar as home, the main area pushed over it."
+		},
+		{
+			"name": "pushed",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"bindable": true,
+			"description": "While stacked, the main area covers home. Set it to show a page (an app's New)."
+		},
+		{
+			"name": "narrow",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"bindable": true,
+			"description": "The shell is stacking now (read only)."
+		},
+		{
+			"name": "tabBar",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "A TabBar at the bottom of the stack's home screen. Never drawn wide."
+		},
+		{
+			"name": "onsearch",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "A search field at the top of the stack's home screen, which runs this (open the CommandPalette with `screen`)."
+		},
+		{
+			"name": "searchLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Search'",
+			"description": "The search field's placeholder."
+		},
+		{
+			"name": "searchKeys",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The search's shortcut, shown in the field where there is a keyboard (`Mod+K`)."
+		},
+		{
+			"name": "history",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"description": "Each push adds a history entry, so the browser's Back goes home: on by default for `fill=\"window\"` when not `embedded`."
+		}
+	],
+	"extends": [
+		"HTMLAttributes<HTMLDivElement>"
+	],
+	"rest": true
+}

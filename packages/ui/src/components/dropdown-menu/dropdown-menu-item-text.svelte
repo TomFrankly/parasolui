@@ -15,7 +15,16 @@
 		before,
 		after,
 		class: className,
-	}: { text: string; before?: string; after?: string; class?: string } = $props();
+	}: {
+		/** The row's name: cut short with … when it doesn't fit, the whole name in a tooltip. */
+		text: string;
+		/** Text before the name that is never cut short. */
+		before?: string;
+		/** Text after the name that is never cut short. */
+		after?: string;
+		/** Classes added to the text's element. */
+		class?: string;
+	} = $props();
 </script>
 
 {#if before || after}

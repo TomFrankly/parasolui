@@ -1,0 +1,48 @@
+{
+	"file": "packages/ui/src/components/chart/chart-tooltip.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/chart",
+			"name": "ChartTooltip"
+		}
+	],
+	"props": [
+		{
+			"name": "x",
+			"kind": "prop",
+			"type": "number",
+			"required": true,
+			"description": "The mark's x position inside the plot (px); the tooltip sits to its right, or its left near the right edge."
+		},
+		{
+			"name": "y",
+			"kind": "prop",
+			"type": "number",
+			"required": true,
+			"description": "The mark's y position inside the plot (px); the tooltip sits above it."
+		},
+		{
+			"name": "width",
+			"kind": "prop",
+			"type": "number",
+			"required": true,
+			"description": "The plot's width: the tooltip flips to the left of `x` near the right edge."
+		},
+		{
+			"name": "title",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The tooltip's first line: the label of the mark pointed at."
+		},
+		{
+			"name": "rows",
+			"kind": "prop",
+			"type": "ChartTooltipRow[]",
+			"required": false,
+			"default": "[]",
+			"description": "A row per series: its `name`, `value` (already formatted) and color key."
+		}
+	],
+	"extends": []
+}

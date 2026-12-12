@@ -1,0 +1,28 @@
+{
+	"file": "packages/ui/src/components/card/card-content.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/card",
+			"name": "CardContent"
+		},
+		{
+			"entry": "@parasolui/ui/card",
+			"name": "Content"
+		}
+	],
+	"props": [
+		{
+			"name": "ref",
+			"kind": "prop",
+			"type": "HTMLElement",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": "The rendered element, for `bind:ref`. Bindable."
+		}
+	],
+	"extends": [
+		"HTMLAttributes<HTMLDivElement>"
+	],
+	"rest": true
+}

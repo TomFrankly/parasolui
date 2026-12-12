@@ -1,0 +1,69 @@
+{
+	"file": "packages/ui/src/components/slider/slider.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/slider",
+			"name": "Root"
+		},
+		{
+			"entry": "@parasolui/ui/slider",
+			"name": "Slider"
+		}
+	],
+	"props": [
+		{
+			"name": "aria-valuetext",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Defines the human readable text alternative of aria-valuenow for a range widget."
+		},
+		{
+			"name": "log",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Parasol UI: log scale, for ranges such as 0.01–10: each stretch of the track multiplies the\nvalue by the same factor, so the low end isn't crammed into a few pixels. Needs `min`\nabove 0. Values land on three significant figures (and on `step`)."
+		},
+		{
+			"name": "thumbLabels",
+			"kind": "prop",
+			"type": "string[]",
+			"required": false,
+			"description": "Parasol UI: a name for each thumb of a range (\"Lowest price\", \"Highest price\"), in place of the slider's name."
+		},
+		{
+			"name": "trackClass",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Classes for the track, merged last (wrappers like the playhead restyle it)."
+		},
+		{
+			"name": "rangeClass",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Classes for the filled range, merged last."
+		},
+		{
+			"name": "thumbClass",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Classes for the thumb, merged last."
+		},
+		{
+			"name": "track",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Replaces the track and range (a scrubber drawn in chapters). The thumb stays."
+		}
+	],
+	"extends": [
+		"SliderPrimitive.RootProps"
+	],
+	"rest": true
+}

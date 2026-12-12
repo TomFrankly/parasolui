@@ -1,0 +1,56 @@
+{
+	"file": "packages/ui/src/components/chart/radar-chart.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/chart",
+			"name": "RadarChart"
+		}
+	],
+	"props": [
+		{
+			"name": "axes",
+			"kind": "prop",
+			"type": "string[]",
+			"required": true,
+			"description": "The measures, one per spoke, clockwise from the top."
+		},
+		{
+			"name": "series",
+			"kind": "prop",
+			"type": "ChartSeries[]",
+			"required": true,
+			"description": "The shapes: each a `name`, one value per axis and an optional `color`."
+		},
+		{
+			"name": "max",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"description": "The value at the outer ring (default: the largest value)."
+		},
+		{
+			"name": "format",
+			"kind": "prop",
+			"type": "ChartFormat",
+			"required": false,
+			"default": "'number'",
+			"description": "How values read: 'number', 'compact' (1.2K), 'currency', 'percent', 'duration' (seconds as 3m 12s) or your own function. Default: 'number'."
+		},
+		{
+			"name": "size",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "240",
+			"description": "The chart's height in px; it centres in the width."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "What the chart shows, for screen readers (default: a summary of its values)."
+		}
+	],
+	"extends": []
+}

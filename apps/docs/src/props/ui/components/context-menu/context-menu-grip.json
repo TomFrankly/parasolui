@@ -1,0 +1,50 @@
+{
+	"file": "packages/ui/src/components/context-menu/context-menu-grip.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/context-menu",
+			"name": "ContextMenuGrip"
+		},
+		{
+			"entry": "@parasolui/ui/context-menu",
+			"name": "Grip"
+		}
+	],
+	"props": [
+		{
+			"name": "ref",
+			"kind": "prop",
+			"type": "HTMLButtonElement | null",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": "The button element. Bindable."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "Its accessible name and tooltip: \"Block menu\", \"Row actions\"."
+		},
+		{
+			"name": "icon",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "\"lucide:grip-vertical\"",
+			"description": "`lucide:grip-vertical` (a block's grip) or `lucide:ellipsis` (a row's ⋯)."
+		},
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "unknown",
+			"required": false,
+			"description": "What the menu is opened for: the Root's `value` while it's open."
+		}
+	],
+	"extends": [
+		"HTMLButtonAttributes"
+	],
+	"rest": true
+}

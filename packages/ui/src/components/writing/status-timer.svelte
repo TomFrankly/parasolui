@@ -25,8 +25,11 @@
 		class: className = '',
 		'data-testid': testid = 'status-timer',
 	}: {
+		/** The writing timer (createWritingTimer) it shows and controls. */
 		timer: WritingTimer
+		/** Classes added to the timer's element. */
 		class?: string
+		/** Test id on the timer's element; its parts get it with a suffix (`-start`, `-dial`). Default: 'status-timer'. */
 		'data-testid'?: string
 	} = $props()
 

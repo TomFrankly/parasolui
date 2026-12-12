@@ -1,0 +1,52 @@
+{
+	"file": "packages/ui/src/components/context-menu/context-menu-actions.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/context-menu",
+			"name": "Actions"
+		},
+		{
+			"entry": "@parasolui/ui/context-menu",
+			"name": "ContextMenuActions"
+		}
+	],
+	"props": [
+		{
+			"name": "actions",
+			"kind": "prop",
+			"type": "ActionRegistry",
+			"required": true,
+			"description": "The app's action registry the rows come from and run through."
+		},
+		{
+			"name": "ids",
+			"kind": "prop",
+			"type": "readonly string[]",
+			"required": false,
+			"description": "Which actions, in order; '-' draws a separator. Unset: every action that isn't hidden."
+		},
+		{
+			"name": "danger",
+			"kind": "prop",
+			"type": "readonly string[]",
+			"required": false,
+			"default": "[]",
+			"description": "Actions drawn as destructive (quiet, red when highlighted)."
+		},
+		{
+			"name": "onRun",
+			"kind": "prop",
+			"type": "(action: Action) => void",
+			"required": false,
+			"description": "Called after an action ran (to log it, or to announce it)."
+		},
+		{
+			"name": "within",
+			"kind": "prop",
+			"type": "Within",
+			"required": false,
+			"description": "Runs each row's check and the action picked with what the menu is for in place."
+		}
+	],
+	"extends": []
+}

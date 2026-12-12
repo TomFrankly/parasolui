@@ -1,0 +1,99 @@
+{
+	"file": "packages/ui/src/components/tree/tree.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/tree",
+			"name": "Root"
+		},
+		{
+			"entry": "@parasolui/ui/tree",
+			"name": "Tree"
+		}
+	],
+	"props": [
+		{
+			"name": "tree",
+			"kind": "prop",
+			"type": "TreeSection[]",
+			"required": true,
+			"bindable": true,
+			"description": "The sections and their items. Bindable: each change is applied to it at once."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The tree's name (\"Docs nav\")."
+		},
+		{
+			"name": "current",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The id of the item being shown: marked aria-current, and opened to on first draw."
+		},
+		{
+			"name": "onopen",
+			"kind": "event",
+			"type": "(node: TreeNode) => void",
+			"required": false,
+			"description": "↵ or a click on an item."
+		},
+		{
+			"name": "onchange",
+			"kind": "event",
+			"type": "(op: TreeOp, next: TreeSection[]) => unknown",
+			"required": false,
+			"description": "A change, already shown. Return false (or reject) to put the old tree back."
+		},
+		{
+			"name": "onrefused",
+			"kind": "event",
+			"type": "(message: string) => void",
+			"required": false,
+			"description": "Why a change didn't happen (refused, or not possible): show it (a toast). It's announced either way."
+		},
+		{
+			"name": "editable",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Off: a plain nav tree (no drag, menus, rename)."
+		},
+		{
+			"name": "noun",
+			"kind": "prop",
+			"type": "[string, string]",
+			"required": false,
+			"default": "['item', 'items']",
+			"description": "What an item is, one and many: \"page\", \"pages\"."
+		},
+		{
+			"name": "newId",
+			"kind": "prop",
+			"type": "(label: string, tree: TreeSection[]) => string",
+			"required": false,
+			"default": "(text: string, t: TreeSection[]) => newTreeId(t, text)",
+			"description": "The id for a new item or section (default: from its name, not taken yet)."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": "Classes added to the tree's outer box."
+		},
+		{
+			"name": "data-testid",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'tree'",
+			"description": "Test id on the tree element. Default: 'tree'."
+		}
+	],
+	"extends": []
+}

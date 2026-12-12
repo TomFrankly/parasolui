@@ -1,0 +1,129 @@
+{
+	"file": "packages/ui/src/components/tab-strip/doc-tabs.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/tab-strip",
+			"name": "DocTabs"
+		}
+	],
+	"props": [
+		{
+			"name": "items",
+			"kind": "prop",
+			"type": "DocTab<Id>[]",
+			"required": true,
+			"description": "The open documents' tabs, in order."
+		},
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "Id",
+			"required": true,
+			"bindable": true,
+			"description": "The open tab's id. Bindable."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The row's accessible name (\"Open documents\")."
+		},
+		{
+			"name": "variant",
+			"kind": "prop",
+			"type": "'fill' | 'joined'",
+			"required": false,
+			"default": "'fill'",
+			"description": "'fill' puts the open tab on the switchers' fill; 'joined' makes it the page's own surface rising out of the bar. Default: 'fill'."
+		},
+		{
+			"name": "onchange",
+			"kind": "event",
+			"type": "(id: Id) => void",
+			"required": false,
+			"description": "Called after `value` changes, with the new value."
+		},
+		{
+			"name": "onclose",
+			"kind": "event",
+			"type": "(ids: Id[]) => void",
+			"required": false,
+			"description": "Close these tabs. The row has already opened the next one when the open tab was among them."
+		},
+		{
+			"name": "onmove",
+			"kind": "event",
+			"type": "(id: Id, index: number) => void",
+			"required": false,
+			"description": "Move a tab to `index` (in `items`)."
+		},
+		{
+			"name": "onpin",
+			"kind": "event",
+			"type": "(id: Id, pinned: boolean) => void",
+			"required": false,
+			"description": "Pin or unpin a tab (the menu's Pin / Unpin)."
+		},
+		{
+			"name": "onadd",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "Draws + after the last tab."
+		},
+		{
+			"name": "addLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'New tab'",
+			"description": "The + button's name and tooltip. Default: 'New tab'."
+		},
+		{
+			"name": "menu",
+			"kind": "snippet",
+			"type": "Snippet<[DocTab<Id>]>",
+			"required": false,
+			"description": "More items for a tab's right-click menu, after the row's own (DocGroups' Split right)."
+		},
+		{
+			"name": "ondragout",
+			"kind": "event",
+			"type": "(id: Id, event: PointerEvent) => void",
+			"required": false,
+			"description": "A dragged tab left the row (past its ends, or up or down off it): the row lets go and\nhands the drag over (DocGroups carries it to another group or an edge). Without it, a\ndrag stays in the row."
+		},
+		{
+			"name": "quiet",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "In a group that isn't the active one: the open tab keeps its place but not its full face."
+		},
+		{
+			"name": "id",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Ties the tabs to their TabPanels: pass the same `id` to each TabPanel."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": "Classes added to the row."
+		},
+		{
+			"name": "testid",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Test id on the row."
+		}
+	],
+	"extends": []
+}

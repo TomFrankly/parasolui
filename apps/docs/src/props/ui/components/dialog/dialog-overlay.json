@@ -1,0 +1,18 @@
+{
+	"file": "packages/ui/src/components/dialog/dialog-overlay.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/dialog",
+			"name": "DialogOverlay"
+		},
+		{
+			"entry": "@parasolui/ui/dialog",
+			"name": "Overlay"
+		}
+	],
+	"props": [],
+	"extends": [
+		"DialogPrimitive.OverlayProps"
+	],
+	"rest": true
+}

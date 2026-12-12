@@ -1,0 +1,52 @@
+{
+	"file": "packages/ui/src/desktop/Skeleton.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "Skeleton"
+		}
+	],
+	"props": [
+		{
+			"name": "width",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'100%'",
+			"description": "The placeholder's width, a CSS length. Default: '100%'."
+		},
+		{
+			"name": "height",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'0.75rem'",
+			"description": "One bar's height, a CSS length. Default: '0.75rem'."
+		},
+		{
+			"name": "lines",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "1",
+			"description": "How many bars, as lines of text; the last one is shorter. Default: 1."
+		},
+		{
+			"name": "radius",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'0.25rem'",
+			"description": "Each bar's corner radius, a CSS length. Default: '0.25rem'."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": "Classes added to the placeholder's root element."
+		}
+	],
+	"extends": []
+}

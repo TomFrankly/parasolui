@@ -1,0 +1,50 @@
+{
+	"file": "packages/formula/src/editor/FormulaDocs.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/formula/editor",
+			"name": "FormulaDocs"
+		}
+	],
+	"props": [
+		{
+			"name": "row",
+			"kind": "prop",
+			"type": "FormulaListRow",
+			"required": true,
+			"description": "The reference list's row whose docs show: a function, a property or a variable."
+		},
+		{
+			"name": "sheet",
+			"kind": "prop",
+			"type": "HTMLElement | null",
+			"required": true,
+			"description": "The formula sheet the popover hangs from."
+		},
+		{
+			"name": "registry",
+			"kind": "prop",
+			"type": "FormulaRegistry",
+			"required": false,
+			"default": "builtinFormulaRegistry",
+			"description": "Runs the examples."
+		},
+		{
+			"name": "pane",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Drawn in place as a pane beside the list, rather than a popover with a Close button."
+		},
+		{
+			"name": "onClose",
+			"kind": "prop",
+			"type": "() => void",
+			"required": false,
+			"default": "() => {}",
+			"description": "Called by the popover's Close button."
+		}
+	],
+	"extends": []
+}

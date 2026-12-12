@@ -1,0 +1,64 @@
+{
+	"file": "packages/ui/src/components/picture-info/picture-info.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/picture-info",
+			"name": "PictureInfo"
+		}
+	],
+	"props": [
+		{
+			"name": "picture",
+			"kind": "prop",
+			"type": "Picture",
+			"required": true,
+			"description": "The picture whose details it lists."
+		},
+		{
+			"name": "anchor",
+			"kind": "prop",
+			"type": "HTMLElement | null",
+			"required": true,
+			"description": "The element the menu opens beside (the button that opened it)."
+		},
+		{
+			"name": "measured",
+			"kind": "prop",
+			"type": "{ width: number; height: number }",
+			"required": false,
+			"description": "The picture's size as it loaded, when the picture doesn't say."
+		},
+		{
+			"name": "onclose",
+			"kind": "event",
+			"type": "() => void",
+			"required": true,
+			"description": "Called when the menu closes (Escape, a press outside); unmount it then."
+		},
+		{
+			"name": "side",
+			"kind": "prop",
+			"type": "'top' | 'bottom'",
+			"required": false,
+			"default": "'bottom'",
+			"description": "Which side of the anchor the menu opens on. Default: 'bottom'."
+		},
+		{
+			"name": "align",
+			"kind": "prop",
+			"type": "'start' | 'end'",
+			"required": false,
+			"default": "'end'",
+			"description": "Which edge of the anchor the menu lines up with. Default: 'end'."
+		},
+		{
+			"name": "data-testid",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'picture-info'",
+			"description": "Test id on the menu; each row gets it with `-` and the row's name after it. Default: 'picture-info'."
+		}
+	],
+	"extends": []
+}

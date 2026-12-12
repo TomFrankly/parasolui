@@ -1,0 +1,138 @@
+{
+	"file": "packages/ui/src/desktop/CommandPalette.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "CommandPalette"
+		}
+	],
+	"props": [
+		{
+			"name": "screen",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "A phone's search screen: fills the container (or the window), field at the top with Cancel; no scrim, previews or key footer."
+		},
+		{
+			"name": "container",
+			"kind": "prop",
+			"type": "HTMLElement | 'parent' | null",
+			"required": false,
+			"default": "null",
+			"description": "Draws the scrim and the palette inside this element (sized and centered to it) instead of\nover the whole window; 'parent' is the element the palette is placed in. The element must be\npositioned. Without it (the default) the palette covers the window."
+		},
+		{
+			"name": "findLimit",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "FIND_LIMIT",
+			"description": "At most this many `finds` in a search among the commands (50)."
+		},
+		{
+			"name": "searchIn",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "A search page's action id (Search workspace): a search among the commands ends with a row\n\"<its name> for “…”\" that opens the page with what's typed, and offers it when nothing else\nmatches. The app's `finds` (with a low `findLimit`) are then a few top hits, the page the\nplace for the rest."
+		},
+		{
+			"name": "hues",
+			"kind": "prop",
+			"type": "Partial<Record<string, Hue>> | ((group: string) => Hue | undefined)",
+			"required": false,
+			"description": "Category colours: a group's hue (`{ Document: 'teal', App: 'blue' }`, or a function of the\ngroup). An action's or item's own `hue` wins. Commands and the app's lists only."
+		},
+		{
+			"name": "tips",
+			"kind": "prop",
+			"type": "Tips",
+			"required": false,
+			"description": "One-time tips: a command run from here that has a shortcut shows its keys once (PALETTE_KEY_TIP)."
+		},
+		{
+			"name": "open",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"bindable": true,
+			"description": "The palette is showing. Bindable: the app's ⌘K action sets it."
+		},
+		{
+			"name": "at",
+			"kind": "prop",
+			"type": "string | null",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": "The id of a page's action to open on (Search documents on ⌘⇧F, Set theme…): the palette goes\nstraight to that page, opening if it isn't open. Set back to null once it is there."
+		},
+		{
+			"name": "query",
+			"kind": "prop",
+			"type": "string | null",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": "Text to open with in the field, as if typed (a no-match row's \"Search documents for “…”\"):\nthe palette opens if it isn't, and with `at` the text goes into that page's field once it is\nshowing. Set back to null once it is there. Null or '' hands in nothing."
+		},
+		{
+			"name": "actions",
+			"kind": "prop",
+			"type": "ActionRegistry",
+			"required": true,
+			"description": "The app's ActionRegistry: every action that can run now is listed, with its shortcut."
+		},
+		{
+			"name": "items",
+			"kind": "prop",
+			"type": "Item[]",
+			"required": false,
+			"default": "[]",
+			"description": "More things to find: pages, records. Listed after the actions (`first` ones before)."
+		},
+		{
+			"name": "finds",
+			"kind": "prop",
+			"type": "Item[]",
+			"required": false,
+			"default": "[]",
+			"description": "Searched only while something is typed, after the rest (too many to list on open)."
+		},
+		{
+			"name": "placeholder",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Search commands'",
+			"description": "Names what is searched (rule 43). \"Search commands\" unless it finds more: \"Search commands and pages\"."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Command palette'",
+			"description": "The palette's accessible name. Default: 'Command palette'."
+		},
+		{
+			"name": "remember",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The localStorage key the ids last run from here are kept under; without it, no Recent."
+		},
+		{
+			"name": "leadWith",
+			"kind": "prop",
+			"type": "'recent' | 'used'",
+			"required": false,
+			"default": "'recent'",
+			"description": "What leads with nothing typed (needs `remember`): the last things run (Recent), or the ones run most often (Frequently used)."
+		}
+	],
+	"extends": []
+}

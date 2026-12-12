@@ -21,9 +21,11 @@
 		max,
 		class: className,
 	}: {
+		/** The live value, sampled every frame while it is on screen. */
 		value: number
 		/** The accessible name, for a monitor outside a SettingRow (the row already names it). */
 		label?: string
+		/** Shown after the value ("px/s"). */
 		unit?: string
 		/** Decimal places shown. */
 		digits?: number
@@ -31,7 +33,9 @@
 		seconds?: number
 		/** The line's floor and ceiling; it fits what it has seen when not given. */
 		min?: number
+		/** The line's ceiling; it fits what it has seen when not given. */
 		max?: number
+		/** Classes added to the root element. */
 		class?: string
 	} = $props()
 

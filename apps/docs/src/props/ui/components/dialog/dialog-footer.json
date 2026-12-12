@@ -1,0 +1,52 @@
+{
+	"file": "packages/ui/src/components/dialog/dialog-footer.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/dialog",
+			"name": "DialogFooter"
+		},
+		{
+			"entry": "@parasolui/ui/dialog",
+			"name": "Footer"
+		},
+		{
+			"entry": "@parasolui/ui/drawer",
+			"name": "DrawerFooter"
+		},
+		{
+			"entry": "@parasolui/ui/drawer",
+			"name": "Footer"
+		},
+		{
+			"entry": "@parasolui/ui/sheet",
+			"name": "Footer"
+		},
+		{
+			"entry": "@parasolui/ui/sheet",
+			"name": "SheetFooter"
+		}
+	],
+	"props": [
+		{
+			"name": "ref",
+			"kind": "prop",
+			"type": "HTMLElement",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": "The rendered element, for `bind:ref`. Bindable."
+		},
+		{
+			"name": "showCloseButton",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Adds a Close button at the end of the footer."
+		}
+	],
+	"extends": [
+		"HTMLAttributes<HTMLDivElement>"
+	],
+	"rest": true
+}

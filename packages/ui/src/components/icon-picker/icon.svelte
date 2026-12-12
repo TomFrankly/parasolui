@@ -34,7 +34,9 @@
 		label?: string
 		/** Drawn when there's no icon. */
 		fallback?: Snippet
+		/** Classes added to the icon. */
 		class?: string
+		/** A test ID on the icon. */
 		'data-testid'?: string
 	} = $props()
 

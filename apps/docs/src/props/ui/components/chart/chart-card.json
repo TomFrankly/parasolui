@@ -1,0 +1,92 @@
+{
+	"file": "packages/ui/src/components/chart/chart-card.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/chart",
+			"name": "ChartCard"
+		}
+	],
+	"props": [
+		{
+			"name": "title",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The card's title, top left."
+		},
+		{
+			"name": "description",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The sub line under the title (a date range); while a mark is focused it shows that mark's name instead."
+		},
+		{
+			"name": "control",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Right of the title: the period switcher or a Select."
+		},
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"description": "The headline number."
+		},
+		{
+			"name": "format",
+			"kind": "prop",
+			"type": "ChartFormat",
+			"required": false,
+			"default": "'number'",
+			"description": "How the headline `value` reads: 'number', 'compact', 'currency', 'percent', 'duration' or your own function. Default: 'number'."
+		},
+		{
+			"name": "delta",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"description": "Change in percent beside the number."
+		},
+		{
+			"name": "better",
+			"kind": "prop",
+			"type": "'up' | 'down'",
+			"required": false,
+			"default": "'up'",
+			"description": "Which way `delta` is good: `down` for a measure where less is better (errors, churn), so a fall shows green. Default: 'up'."
+		},
+		{
+			"name": "legend",
+			"kind": "prop",
+			"type": "{ name: string; color?: string }[]",
+			"required": false,
+			"description": "Series keys, named as the series are; pass them for any chart with two or more series."
+		},
+		{
+			"name": "table",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "The button that shows the chart's numbers as a table (default on, when the chart gives its numbers)."
+		},
+		{
+			"name": "children",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": true,
+			"description": "The chart, drawn under the number and legend."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Classes added to the card."
+		}
+	],
+	"extends": []
+}

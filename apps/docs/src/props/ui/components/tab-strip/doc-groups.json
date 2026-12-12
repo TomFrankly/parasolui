@@ -1,0 +1,146 @@
+{
+	"file": "packages/ui/src/components/tab-strip/doc-groups.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/tab-strip",
+			"name": "DocGroups"
+		}
+	],
+	"props": [
+		{
+			"name": "layout",
+			"kind": "prop",
+			"type": "DocLayout<Doc>",
+			"required": true,
+			"description": "The groups, their splits and open documents (a DocLayout); `layout.doc` is the active group's document."
+		},
+		{
+			"name": "item",
+			"kind": "prop",
+			"type": "(doc: Doc) => Shown | undefined",
+			"required": true,
+			"description": "How a document shows on its tab; undefined leaves its tabs out (a document still loading)."
+		},
+		{
+			"name": "children",
+			"kind": "snippet",
+			"type": "Snippet<[{ doc: Doc; group: DocGroup<Doc>; active: boolean }]>",
+			"required": true,
+			"description": "A group's open document. `active`: the group is the active one."
+		},
+		{
+			"name": "empty",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "What the last group shows with no tabs left (until `onempty` opens something)."
+		},
+		{
+			"name": "start",
+			"kind": "snippet",
+			"type": "Snippet<[{ group: DocGroup<Doc> }]>",
+			"required": false,
+			"description": "At the start of the top-left group's bar, before its tabs (the app's own bar buttons)."
+		},
+		{
+			"name": "end",
+			"kind": "snippet",
+			"type": "Snippet<[{ group: DocGroup<Doc> }]>",
+			"required": false,
+			"description": "At the end of the top-right group's bar (the app's own bar buttons)."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Open documents'",
+			"description": "Each tab row's accessible name."
+		},
+		{
+			"name": "variant",
+			"kind": "prop",
+			"type": "'fill' | 'joined'",
+			"required": false,
+			"default": "'fill'",
+			"description": "The tabs' look: 'fill', the switchers' fill, or 'joined', the open tab rising out of the bar as the page's surface. Default: 'fill'."
+		},
+		{
+			"name": "split",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "False: one group, never split."
+		},
+		{
+			"name": "minWidth",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "280",
+			"description": "The least a group takes, in px."
+		},
+		{
+			"name": "minHeight",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "160",
+			"description": "The least height a group takes, in px. Default: 160."
+		},
+		{
+			"name": "onadd",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "+ after each group's tabs: the group is made active first, so open the new document \"here\" or \"new\"."
+		},
+		{
+			"name": "addLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'New tab'",
+			"description": "The + button's name and tooltip. Default: 'New tab'."
+		},
+		{
+			"name": "onempty",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "The last tab of the last group closed."
+		},
+		{
+			"name": "hideSingle",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "No tab bar while there's one group with one tab (or none)."
+		},
+		{
+			"name": "canClose",
+			"kind": "prop",
+			"type": "(docs: Doc[]) => boolean | Promise<boolean>",
+			"required": false,
+			"description": "Asked before tabs close (a document with unsaved edits asks first, as VS Code's editors do); false keeps them open."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": "Classes added to the root element."
+		},
+		{
+			"name": "testid",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Test id on the root; the `start` and `end` boxes get it with `-start` and `-end` after it."
+		}
+	],
+	"extends": []
+}

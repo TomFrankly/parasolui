@@ -1,0 +1,27 @@
+{
+	"file": "packages/ui/src/components/separator/separator.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/separator",
+			"name": "Root"
+		},
+		{
+			"entry": "@parasolui/ui/separator",
+			"name": "Separator"
+		}
+	],
+	"props": [
+		{
+			"name": "variant",
+			"kind": "prop",
+			"type": "\"default\" | \"rail\"",
+			"required": false,
+			"default": "\"default\"",
+			"description": "`rail`: a divider between groups of icon buttons (a sidebar rail, a toolbar), design rule 44.\nHorizontal, it is inset by one icon-column margin and sits centred in the gap its container\ngives (equal space above and below). Vertical, it keeps a margin of 0.375rem above and below\nand 0.25rem beside it, centred on the buttons."
+		}
+	],
+	"extends": [
+		"SeparatorPrimitive.RootProps"
+	],
+	"rest": true
+}

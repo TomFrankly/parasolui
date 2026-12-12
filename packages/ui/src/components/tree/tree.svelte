@@ -61,6 +61,7 @@
 		class: className = '',
 		'data-testid': testid = 'tree',
 	}: {
+		/** The sections and their items. Bindable: each change is applied to it at once. */
 		tree: TreeSection[]
 		/** The tree's name ("Docs nav"). */
 		label: string
@@ -78,7 +79,9 @@
 		noun?: [string, string]
 		/** The id for a new item or section (default: from its name, not taken yet). */
 		newId?: (label: string, tree: TreeSection[]) => string
+		/** Classes added to the tree's outer box. */
 		class?: string
+		/** Test id on the tree element. Default: 'tree'. */
 		'data-testid'?: string
 	} = $props()
 

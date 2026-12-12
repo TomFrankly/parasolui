@@ -1,0 +1,36 @@
+{
+	"file": "packages/ui/src/components/card/card.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/card",
+			"name": "Card"
+		},
+		{
+			"entry": "@parasolui/ui/card",
+			"name": "Root"
+		}
+	],
+	"props": [
+		{
+			"name": "ref",
+			"kind": "prop",
+			"type": "HTMLElement",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": "The rendered element, for `bind:ref`. Bindable."
+		},
+		{
+			"name": "size",
+			"kind": "prop",
+			"type": "\"default\" | \"sm\"",
+			"required": false,
+			"default": "\"default\"",
+			"description": "`sm` tightens the padding and gaps (12px instead of 16px) and makes the title smaller. Default: 'default'."
+		}
+	],
+	"extends": [
+		"HTMLAttributes<HTMLDivElement>"
+	],
+	"rest": true
+}

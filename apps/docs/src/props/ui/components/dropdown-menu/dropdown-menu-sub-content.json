@@ -1,0 +1,38 @@
+{
+	"file": "packages/ui/src/components/dropdown-menu/dropdown-menu-sub-content.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/context-menu",
+			"name": "SubContent"
+		},
+		{
+			"entry": "@parasolui/ui/dropdown-menu",
+			"name": "DropdownMenuSubContent"
+		},
+		{
+			"entry": "@parasolui/ui/dropdown-menu",
+			"name": "SubContent"
+		}
+	],
+	"props": [
+		{
+			"name": "portalProps",
+			"kind": "prop",
+			"type": "WithoutChildrenOrChild<ComponentProps<typeof DropdownMenuPortal>>",
+			"required": false,
+			"description": "Props passed to the portal the submenu renders into."
+		},
+		{
+			"name": "wide",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Grows past the menu cap, up to the window: for the rare menu whose rows must show long text whole."
+		}
+	],
+	"extends": [
+		"DropdownMenuPrimitive.SubContentProps"
+	],
+	"rest": true
+}

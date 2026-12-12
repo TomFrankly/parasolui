@@ -1,0 +1,41 @@
+{
+	"file": "packages/views/src/parts/LoadMore.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/views",
+			"name": "LoadMore"
+		}
+	],
+	"props": [
+		{
+			"name": "vm",
+			"kind": "prop",
+			"type": "ViewModel",
+			"required": true,
+			"description": "The view model whose rows it loads."
+		},
+		{
+			"name": "group",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The group whose rows it loads; left out for a view without groups."
+		},
+		{
+			"name": "subgroup",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "On a board with sub-groups: the sub-group whose part of the group it loads."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": "Classes added to the button."
+		}
+	],
+	"extends": []
+}

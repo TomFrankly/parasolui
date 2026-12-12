@@ -1,0 +1,19 @@
+{
+	"file": "packages/views/src/parts/DetailValue.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/views",
+			"name": "DetailValue"
+		}
+	],
+	"props": [
+		{
+			"name": "detail",
+			"kind": "prop",
+			"type": "Detail",
+			"required": true,
+			"description": "The detail to draw: its key, kind and value (parts/details.ts)."
+		}
+	],
+	"extends": []
+}

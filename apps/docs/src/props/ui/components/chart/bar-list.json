@@ -1,0 +1,56 @@
+{
+	"file": "packages/ui/src/components/chart/bar-list.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/chart",
+			"name": "BarList"
+		}
+	],
+	"props": [
+		{
+			"name": "items",
+			"kind": "prop",
+			"type": "BarListItem[]",
+			"required": true,
+			"description": "The rows, in the order shown: each a `name`, a `value`, and an optional `href` (a link) and `color`."
+		},
+		{
+			"name": "format",
+			"kind": "prop",
+			"type": "ChartFormat",
+			"required": false,
+			"default": "'number'",
+			"description": "How values read: 'number', 'compact' (1.2K), 'currency', 'percent', 'duration' (seconds as 3m 12s) or your own function. Default: 'number'."
+		},
+		{
+			"name": "color",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The bars' colour (default: the first series colour)."
+		},
+		{
+			"name": "max",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"description": "The value of a full bar (default: the largest)."
+		},
+		{
+			"name": "onselect",
+			"kind": "event",
+			"type": "(item: BarListItem) => void",
+			"required": false,
+			"description": "Makes every row without an `href` a button; called with the row's item."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Ranked list'",
+			"description": "The list's name, for screen readers. Default: 'Ranked list'."
+		}
+	],
+	"extends": []
+}

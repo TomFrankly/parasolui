@@ -28,11 +28,15 @@
 		row,
 		registry = builtinFormulaRegistry,
 	}: {
+		/** The data source the property is on: its other properties are the references, and Done saves with `source.setFormula`. */
 		source: DataSource
+		/** The formula property being edited. */
 		field: Field
+		/** Called once the dialog closes, saved or discarded. */
 		close: () => void
 		/** The row the preview and the reference list's values come from. Left out, the first row. */
 		row?: string
+		/** The functions the formula can call. Default: the built-in ones. */
 		registry?: FormulaRegistry
 	} = $props()
 

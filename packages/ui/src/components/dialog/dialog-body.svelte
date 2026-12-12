@@ -16,6 +16,7 @@
 		inset = false,
 		...restProps
 	}: WithElementRef<HTMLAttributes<HTMLDivElement>> & {
+		/** A bordered well, like the Textarea, that scrolls inside itself (a log, error details). */
 		inset?: boolean
 	} = $props()
 

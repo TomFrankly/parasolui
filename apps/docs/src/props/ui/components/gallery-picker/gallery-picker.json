@@ -1,0 +1,239 @@
+{
+	"file": "packages/ui/src/components/gallery-picker/gallery-picker.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/gallery-picker",
+			"name": "GalleryPicker"
+		}
+	],
+	"props": [
+		{
+			"name": "groups",
+			"kind": "prop",
+			"type": "{ id: string; label?: string; items: T[] }[]",
+			"required": true,
+			"description": "The cards in groups; a group with a label gets a heading."
+		},
+		{
+			"name": "key",
+			"kind": "prop",
+			"type": "(item: T) => string",
+			"required": true,
+			"description": "A card's unique key, matched against `chosen`."
+		},
+		{
+			"name": "name",
+			"kind": "prop",
+			"type": "(item: T) => string",
+			"required": true,
+			"description": "A card's name, shown under it and searched."
+		},
+		{
+			"name": "fullName",
+			"kind": "prop",
+			"type": "(item: T) => string",
+			"required": false,
+			"description": "The name heard and searched when the card shows a shorter one under its group's heading\n(\"High Contrast Light\" for the card \"Light\"). Defaults to `name`."
+		},
+		{
+			"name": "icon",
+			"kind": "prop",
+			"type": "(item: T) => string | undefined",
+			"required": false,
+			"description": "A small icon before the name under the card."
+		},
+		{
+			"name": "keywords",
+			"kind": "prop",
+			"type": "(item: T) => string[] | undefined",
+			"required": false,
+			"description": "More words a search matches (the start of a word)."
+		},
+		{
+			"name": "note",
+			"kind": "prop",
+			"type": "(item: T) => string | undefined",
+			"required": false,
+			"description": "A note on the card, shown as an info mark with a tooltip (a theme's credit)."
+		},
+		{
+			"name": "locked",
+			"kind": "prop",
+			"type": "(item: T) => boolean",
+			"required": false,
+			"description": "Faded with a lock; picking it calls `onlocked`."
+		},
+		{
+			"name": "chosen",
+			"kind": "prop",
+			"type": "string | null",
+			"required": false,
+			"default": "null",
+			"description": "The key of the card that is in use: marked as chosen, and active when the picker opens."
+		},
+		{
+			"name": "onpick",
+			"kind": "event",
+			"type": "(item: T) => void",
+			"required": true,
+			"description": "Called with the card that was picked."
+		},
+		{
+			"name": "onlocked",
+			"kind": "event",
+			"type": "(item: T) => void",
+			"required": false,
+			"description": "A pick of a locked card."
+		},
+		{
+			"name": "onback",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "← on the first column, and Escape on an empty search: back to the host's menu. Without it those keys go on to the host."
+		},
+		{
+			"name": "footer",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Under the cards (why some are locked, an upgrade card)."
+		},
+		{
+			"name": "preview",
+			"kind": "snippet",
+			"type": "Snippet<[T]>",
+			"required": true,
+			"description": "The card's picture."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The gallery's name (\"Theme\"): the listbox's label."
+		},
+		{
+			"name": "noun",
+			"kind": "prop",
+			"type": "[string, string]",
+			"required": false,
+			"default": "['item', 'items']",
+			"description": "What a card is, one and many, for the count read out as the search narrows."
+		},
+		{
+			"name": "placeholder",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The search field's placeholder. Default: \"Search\" and the plural `noun`."
+		},
+		{
+			"name": "searchLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The search field's name for screen readers when the placeholder doesn't say what it searches (\"Search Wikimedia Commons\"). Defaults to the placeholder."
+		},
+		{
+			"name": "columns",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "2",
+			"description": "Cards per row. Default: 2."
+		},
+		{
+			"name": "autofocus",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Focuses the search field when the picker appears. Default: true."
+		},
+		{
+			"name": "query",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"bindable": true,
+			"description": "The search text."
+		},
+		{
+			"name": "filter",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Filter `groups` by the search; false when the owner searches (a remote source) and passes the results."
+		},
+		{
+			"name": "busy",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "The results are loading."
+		},
+		{
+			"name": "names",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Names under the cards; false for bare pictures (the name is still read out)."
+		},
+		{
+			"name": "lead",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "In the search field, before the text (a source chip)."
+		},
+		{
+			"name": "cardMenu",
+			"kind": "snippet",
+			"type": "Snippet<[T]>",
+			"required": false,
+			"description": "A card's own ⋯ menu, top right: shown on hover and on the active card. Pointer only: pair it with `onmenu`."
+		},
+		{
+			"name": "onmenu",
+			"kind": "event",
+			"type": "(item: T, card: HTMLElement) => void",
+			"required": false,
+			"description": "Opens the active card's menu from the keyboard: the context-menu key or Shift+F10 in the search field."
+		},
+		{
+			"name": "onlook",
+			"kind": "event",
+			"type": "(item: T, card: HTMLElement) => void",
+			"required": false,
+			"description": "Look closer: Space on the active card, once the arrows have moved to it."
+		},
+		{
+			"name": "empty",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "What shows when no card does; default \"No … match\"."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": "Classes added to the root element."
+		},
+		{
+			"name": "data-testid",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "A test ID on the root element."
+		}
+	],
+	"extends": []
+}

@@ -30,8 +30,14 @@
 	import { details, type Detail } from './parts/details'
 	import DetailValue from './parts/DetailValue.svelte'
 
-	/** `data`: the row's untyped data, shown under its properties less the fields it already shows. */
-	let { vm, id, data }: { vm: ViewModel; id: string; data?: unknown } = $props()
+	let { vm, id, data }: {
+		/** The view's model: the row's fields and values, and its place among the view's rows. */
+		vm: ViewModel
+		/** The row shown. */
+		id: string
+		/** The row's untyped data, shown under its properties less the fields it already shows. */
+		data?: unknown
+	} = $props()
 
 	const at = $derived(vm.position(id))
 	const title = $derived(vm.title(id))

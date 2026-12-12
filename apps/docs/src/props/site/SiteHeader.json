@@ -1,0 +1,109 @@
+{
+	"file": "packages/site/src/SiteHeader.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/site",
+			"name": "SiteHeader"
+		}
+	],
+	"props": [
+		{
+			"name": "home",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "Where the wordmark goes: the site's home page."
+		},
+		{
+			"name": "logo",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The app icon's address (the site's favicon.svg)."
+		},
+		{
+			"name": "name",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Parasol UI'",
+			"description": "The site's name, beside its logo. Default: 'Parasol UI'."
+		},
+		{
+			"name": "links",
+			"kind": "prop",
+			"type": "SiteLink[]",
+			"required": true,
+			"description": "The site's places, in order. The one you're on has `current`."
+		},
+		{
+			"name": "repo",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The repo's address: GitHub, last in the row and in the menu."
+		},
+		{
+			"name": "sections",
+			"kind": "prop",
+			"type": "SiteLink[]",
+			"required": false,
+			"default": "[]",
+			"description": "The page's sections (`#id` links), listed in the phone menu under \"On this page\"."
+		},
+		{
+			"name": "extra",
+			"kind": "snippet",
+			"type": "Snippet<['header' | 'menu']>",
+			"required": false,
+			"description": "After the links in the row, and pinned at the foot of the phone menu: `place` says which."
+		},
+		{
+			"name": "search",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "A search button or field, before Theme. Shown at every width."
+		},
+		{
+			"name": "theme",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "The Theme button (a SiteHeaderButton as a theme menu's trigger). Shown at every width."
+		},
+		{
+			"name": "menuOpen",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"bindable": true,
+			"description": "Whether the phone menu is open."
+		},
+		{
+			"name": "menuId",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'site-menu'",
+			"description": "The phone menu's id."
+		},
+		{
+			"name": "onmenuleave",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "Once the phone menu has closed and its history entry is gone: write again any change the page made to its address meanwhile (SiteMenu's `onleave`)."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": "Classes added to the header."
+		}
+	],
+	"extends": []
+}

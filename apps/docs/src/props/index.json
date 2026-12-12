@@ -1,0 +1,638 @@
+{
+	"@parasolui/editor": {
+		"PageEditor": "editor/ui/PageEditor.json",
+		"PagePreview": "editor/ui/PagePreview.json"
+	},
+	"@parasolui/editor/page-editor": {
+		"page-editor": "editor/ui/PageEditor.json"
+	},
+	"@parasolui/editor/page-preview": {
+		"page-preview": "editor/ui/PagePreview.json"
+	},
+	"@parasolui/editor/source": {
+		"MarkdownSource": "editor/source/MarkdownSource.json"
+	},
+	"@parasolui/formula/editor": {
+		"FormulaDocs": "formula/editor/FormulaDocs.json",
+		"FormulaEditor": "formula/editor/FormulaEditor.json",
+		"FormulaValueText": "formula/editor/FormulaValueText.json"
+	},
+	"@parasolui/formula/views": {
+		"FormulaPropertyEditor": "formula/views/FormulaPropertyEditor.json"
+	},
+	"@parasolui/markup": {
+		"MarkupMode": "markup/MarkupMode.json",
+		"MarkupSendSettings": "markup/SendSettings.json"
+	},
+	"@parasolui/site": {
+		"AudienceSwitch": "site/AudienceSwitch.json",
+		"SiteHeader": "site/SiteHeader.json",
+		"SiteHeaderButton": "site/SiteHeaderButton.json"
+	},
+	"@parasolui/ui/action-bar": {
+		"ActionBar": "ui/components/action-bar/action-bar.json",
+		"Root": "ui/components/action-bar/action-bar.json",
+		"SelectionBar": "ui/components/action-bar/selection-bar.json"
+	},
+	"@parasolui/ui/appearance-settings": {
+		"AppearanceSettings": "ui/components/appearance-settings/appearance-settings.json",
+		"LookSettings": "ui/components/appearance-settings/look-settings.json"
+	},
+	"@parasolui/ui/badge": {
+		"Badge": "ui/components/badge/badge.json"
+	},
+	"@parasolui/ui/button": {
+		"Button": "ui/components/button/button.json",
+		"Root": "ui/components/button/button.json"
+	},
+	"@parasolui/ui/calendar": {
+		"Calendar": "ui/components/calendar/calendar.json",
+		"CalendarRoot": "ui/components/calendar/calendar-root.json",
+		"Caption": "ui/components/calendar/calendar-caption.json",
+		"Cell": "ui/components/calendar/calendar-cell.json",
+		"Day": "ui/components/calendar/calendar-day.json",
+		"Grid": "ui/components/calendar/calendar-grid.json",
+		"GridBody": "ui/components/calendar/calendar-grid-body.json",
+		"GridHead": "ui/components/calendar/calendar-grid-head.json",
+		"GridRow": "ui/components/calendar/calendar-grid-row.json",
+		"HeadCell": "ui/components/calendar/calendar-head-cell.json",
+		"Header": "ui/components/calendar/calendar-header.json",
+		"Heading": "ui/components/calendar/calendar-heading.json",
+		"Month": "ui/components/calendar/calendar-month.json",
+		"MonthSelect": "ui/components/calendar/calendar-month-select.json",
+		"Months": "ui/components/calendar/calendar-months.json",
+		"Nav": "ui/components/calendar/calendar-nav.json",
+		"NextButton": "ui/components/calendar/calendar-next-button.json",
+		"PrevButton": "ui/components/calendar/calendar-prev-button.json",
+		"YearSelect": "ui/components/calendar/calendar-year-select.json"
+	},
+	"@parasolui/ui/card": {
+		"Action": "ui/components/card/card-action.json",
+		"Card": "ui/components/card/card.json",
+		"CardAction": "ui/components/card/card-action.json",
+		"CardContent": "ui/components/card/card-content.json",
+		"CardDescription": "ui/components/card/card-description.json",
+		"CardFooter": "ui/components/card/card-footer.json",
+		"CardHeader": "ui/components/card/card-header.json",
+		"CardTitle": "ui/components/card/card-title.json",
+		"Content": "ui/components/card/card-content.json",
+		"Description": "ui/components/card/card-description.json",
+		"Footer": "ui/components/card/card-footer.json",
+		"Header": "ui/components/card/card-header.json",
+		"Root": "ui/components/card/card.json",
+		"Title": "ui/components/card/card-title.json"
+	},
+	"@parasolui/ui/chart": {
+		"AreaChart": "ui/components/chart/area-chart.json",
+		"BarChart": "ui/components/chart/bar-chart.json",
+		"BarList": "ui/components/chart/bar-list.json",
+		"ChartCard": "ui/components/chart/chart-card.json",
+		"ChartTooltip": "ui/components/chart/chart-tooltip.json",
+		"Delta": "ui/components/chart/delta.json",
+		"DonutChart": "ui/components/chart/donut-chart.json",
+		"Heatmap": "ui/components/chart/heatmap.json",
+		"KpiRow": "ui/components/chart/kpi-row.json",
+		"Legend": "ui/components/chart/legend.json",
+		"LineChart": "ui/components/chart/line-chart.json",
+		"Metric": "ui/components/chart/metric.json",
+		"RadarChart": "ui/components/chart/radar-chart.json",
+		"ScatterChart": "ui/components/chart/scatter-chart.json",
+		"ShareBar": "ui/components/chart/share-bar.json",
+		"Sparkline": "ui/components/chart/sparkline.json"
+	},
+	"@parasolui/ui/chat": {
+		"ChatActions": "ui/chat/ChatActions.json",
+		"ChatAnswer": "ui/chat/ChatAnswer.json",
+		"ChatAttachment": "ui/chat/ChatAttachment.json",
+		"ChatBubble": "ui/chat/ChatBubble.json",
+		"ChatComposer": "ui/chat/ChatComposer.json",
+		"ChatContextMeter": "ui/chat/ChatContextMeter.json",
+		"ChatError": "ui/chat/ChatError.json",
+		"ChatMarkdown": "ui/chat/ChatMarkdown.json",
+		"ChatMessage": "ui/chat/ChatMessage.json",
+		"ChatPane": "ui/chat/ChatPane.json",
+		"ChatStarters": "ui/chat/ChatStarters.json",
+		"ChatStatus": "ui/chat/ChatStatus.json",
+		"ChatToolCall": "ui/chat/ChatToolCall.json",
+		"ChatTurn": "ui/chat/ChatTurn.json"
+	},
+	"@parasolui/ui/checkbox": {
+		"Checkbox": "ui/components/checkbox/checkbox.json",
+		"Root": "ui/components/checkbox/checkbox.json"
+	},
+	"@parasolui/ui/code-block": {
+		"CodeBlock": "ui/components/code-block/code-block.json"
+	},
+	"@parasolui/ui/color-picker": {
+		"ColorPicker": "ui/components/color-picker/color-picker.json"
+	},
+	"@parasolui/ui/combobox": {
+		"Combobox": "ui/components/combobox/combobox.json",
+		"Root": "ui/components/combobox/combobox.json"
+	},
+	"@parasolui/ui/content-table": {
+		"ContentTable": "ui/components/content-table/content-table.json"
+	},
+	"@parasolui/ui/context-menu": {
+		"Actions": "ui/components/context-menu/context-menu-actions.json",
+		"CheckboxItem": "ui/components/dropdown-menu/dropdown-menu-checkbox-item.json",
+		"Content": "ui/components/context-menu/context-menu-content.json",
+		"ContextMenu": "ui/components/context-menu/context-menu.json",
+		"ContextMenuActions": "ui/components/context-menu/context-menu-actions.json",
+		"ContextMenuContent": "ui/components/context-menu/context-menu-content.json",
+		"ContextMenuGrip": "ui/components/context-menu/context-menu-grip.json",
+		"ContextMenuOpener": "ui/components/context-menu/context-menu-open.json",
+		"ContextMenuTrigger": "ui/components/context-menu/context-menu-trigger.json",
+		"Grip": "ui/components/context-menu/context-menu-grip.json",
+		"Group": "ui/components/dropdown-menu/dropdown-menu-group.json",
+		"GroupHeading": "ui/components/dropdown-menu/dropdown-menu-group-heading.json",
+		"Item": "ui/components/dropdown-menu/dropdown-menu-item.json",
+		"ItemText": "ui/components/dropdown-menu/dropdown-menu-item-text.json",
+		"Label": "ui/components/dropdown-menu/dropdown-menu-label.json",
+		"Open": "ui/components/context-menu/context-menu-open.json",
+		"RadioGroup": "ui/components/dropdown-menu/dropdown-menu-radio-group.json",
+		"RadioItem": "ui/components/dropdown-menu/dropdown-menu-radio-item.json",
+		"Root": "ui/components/context-menu/context-menu.json",
+		"Separator": "ui/components/dropdown-menu/dropdown-menu-separator.json",
+		"Shortcut": "ui/components/dropdown-menu/dropdown-menu-shortcut.json",
+		"Sub": "ui/components/dropdown-menu/dropdown-menu-sub.json",
+		"SubContent": "ui/components/dropdown-menu/dropdown-menu-sub-content.json",
+		"SubTrigger": "ui/components/dropdown-menu/dropdown-menu-sub-trigger.json",
+		"Trigger": "ui/components/context-menu/context-menu-trigger.json"
+	},
+	"@parasolui/ui/copy-button": {
+		"CopyButton": "ui/components/copy-button/copy-button.json",
+		"Root": "ui/components/copy-button/copy-button.json"
+	},
+	"@parasolui/ui/cover": {
+		"Cover": "ui/components/cover/cover.json"
+	},
+	"@parasolui/ui/curve-editor": {
+		"CurveEditor": "ui/components/curve-editor/curve-editor.json"
+	},
+	"@parasolui/ui/date-picker": {
+		"DatePanel": "ui/components/date-picker/date-panel.json",
+		"DatePicker": "ui/components/date-picker/date-picker.json"
+	},
+	"@parasolui/ui/desktop": {
+		"BarButton": "ui/desktop/BarButton.json",
+		"Breadcrumbs": "ui/desktop/Breadcrumbs.json",
+		"CommandPalette": "ui/desktop/CommandPalette.json",
+		"DataTable": "ui/desktop/DataTable.json",
+		"DesktopShell": "ui/desktop/DesktopShell.json",
+		"DetailFields": "ui/desktop/DetailFields.json",
+		"DetailFieldsGroup": "ui/desktop/DetailFieldsGroup.json",
+		"DetailPanel": "ui/desktop/DetailPanel.json",
+		"DetailSection": "ui/desktop/DetailSection.json",
+		"DetailSkeleton": "ui/desktop/DetailSkeleton.json",
+		"DockPane": "ui/desktop/DockPane.json",
+		"EmptyState": "ui/desktop/EmptyState.json",
+		"HistoryPanel": "ui/desktop/HistoryPanel.json",
+		"JobStatus": "ui/desktop/JobStatus.json",
+		"ListHeader": "ui/desktop/ListHeader.json",
+		"ListPane": "ui/desktop/ListPane.json",
+		"ListRow": "ui/desktop/ListRow.json",
+		"ListSearch": "ui/desktop/ListSearch.json",
+		"ListToolbar": "ui/desktop/ListToolbar.json",
+		"MasterDetail": "ui/desktop/MasterDetail.json",
+		"MenuButton": "ui/desktop/MenuButton.json",
+		"PageHeader": "ui/desktop/PageHeader.json",
+		"PaneFoot": "ui/desktop/PaneFoot.json",
+		"PrevNext": "ui/desktop/PrevNext.json",
+		"Prose": "ui/desktop/Prose.json",
+		"SearchField": "ui/desktop/SearchField.json",
+		"SegmentedControl": "ui/desktop/SegmentedControl.json",
+		"SettingRow": "ui/desktop/SettingRow.json",
+		"SettingsDialog": "ui/desktop/SettingsDialog.json",
+		"ShellTooltipHost": "ui/desktop/ShellTooltipHost.json",
+		"ShortcutSettings": "ui/desktop/ShortcutSettings.json",
+		"ShortcutSheet": "ui/desktop/ShortcutSheet.json",
+		"SidePane": "ui/desktop/SidePane.json",
+		"Sidebar": "ui/desktop/Sidebar.json",
+		"SidebarDrawer": "ui/desktop/SidebarDrawer.json",
+		"SidebarItem": "ui/desktop/SidebarItem.json",
+		"SidebarModeScope": "ui/desktop/SidebarModeScope.json",
+		"SidebarSection": "ui/desktop/SidebarSection.json",
+		"SidebarToggle": "ui/desktop/SidebarToggle.json",
+		"Skeleton": "ui/desktop/Skeleton.json",
+		"SplitPane": "ui/desktop/SplitPane.json",
+		"StatusBadge": "ui/desktop/StatusBadge.json",
+		"SyncStatus": "ui/desktop/SyncStatus.json",
+		"TabBar": "ui/desktop/TabBar.json",
+		"Tile": "ui/desktop/Tile.json",
+		"TipList": "ui/desktop/TipList.json"
+	},
+	"@parasolui/ui/dev-tools": {
+		"DevToolbar": "ui/dev-tools/DevToolbar.json",
+		"DevToolsDialog": "ui/dev-tools/DevToolsDialog.json",
+		"DevToolsShell": "ui/dev-tools/DevToolsShell.json"
+	},
+	"@parasolui/ui/dialog": {
+		"Action": "ui/components/dialog/dialog-action.json",
+		"Body": "ui/components/dialog/dialog-body.json",
+		"Cancel": "ui/components/dialog/dialog-cancel.json",
+		"CardContent": "ui/components/dialog/dialog-card-content.json",
+		"Close": "ui/components/dialog/dialog-close.json",
+		"Content": "ui/components/dialog/dialog-content.json",
+		"Danger": "ui/components/dialog/dialog-danger.json",
+		"DangerDialog": "ui/components/dialog/dialog-danger.json",
+		"DangerHeader": "ui/components/dialog/dialog-danger-header.json",
+		"Description": "ui/components/dialog/dialog-description.json",
+		"Dialog": "ui/components/dialog/dialog.json",
+		"DialogAction": "ui/components/dialog/dialog-action.json",
+		"DialogBody": "ui/components/dialog/dialog-body.json",
+		"DialogCancel": "ui/components/dialog/dialog-cancel.json",
+		"DialogCardContent": "ui/components/dialog/dialog-card-content.json",
+		"DialogClose": "ui/components/dialog/dialog-close.json",
+		"DialogContent": "ui/components/dialog/dialog-content.json",
+		"DialogDescription": "ui/components/dialog/dialog-description.json",
+		"DialogFooter": "ui/components/dialog/dialog-footer.json",
+		"DialogHeader": "ui/components/dialog/dialog-header.json",
+		"DialogOverlay": "ui/components/dialog/dialog-overlay.json",
+		"DialogPanel": "ui/components/dialog/dialog-panel.json",
+		"DialogPortal": "ui/components/dialog/dialog-portal.json",
+		"DialogScrim": "ui/components/dialog/dialog-scrim.json",
+		"DialogTitle": "ui/components/dialog/dialog-title.json",
+		"DialogTrigger": "ui/components/dialog/dialog-trigger.json",
+		"Footer": "ui/components/dialog/dialog-footer.json",
+		"Header": "ui/components/dialog/dialog-header.json",
+		"Overlay": "ui/components/dialog/dialog-overlay.json",
+		"Panel": "ui/components/dialog/dialog-panel.json",
+		"Portal": "ui/components/dialog/dialog-portal.json",
+		"Root": "ui/components/dialog/dialog.json",
+		"Scrim": "ui/components/dialog/dialog-scrim.json",
+		"Title": "ui/components/dialog/dialog-title.json",
+		"Trigger": "ui/components/dialog/dialog-trigger.json"
+	},
+	"@parasolui/ui/drawer": {
+		"Body": "ui/components/dialog/dialog-body.json",
+		"Close": "ui/components/dialog/dialog-close.json",
+		"Content": "ui/components/drawer/drawer-content.json",
+		"Description": "ui/components/dialog/dialog-description.json",
+		"Drawer": "ui/components/drawer/drawer.json",
+		"DrawerBody": "ui/components/dialog/dialog-body.json",
+		"DrawerClose": "ui/components/dialog/dialog-close.json",
+		"DrawerContent": "ui/components/drawer/drawer-content.json",
+		"DrawerDescription": "ui/components/dialog/dialog-description.json",
+		"DrawerFooter": "ui/components/dialog/dialog-footer.json",
+		"DrawerHeader": "ui/components/drawer/drawer-header.json",
+		"DrawerTitle": "ui/components/dialog/dialog-title.json",
+		"DrawerTrigger": "ui/components/dialog/dialog-trigger.json",
+		"Footer": "ui/components/dialog/dialog-footer.json",
+		"Header": "ui/components/drawer/drawer-header.json",
+		"Root": "ui/components/drawer/drawer.json",
+		"Title": "ui/components/dialog/dialog-title.json",
+		"Trigger": "ui/components/dialog/dialog-trigger.json"
+	},
+	"@parasolui/ui/dropdown-menu": {
+		"CheckboxGroup": "ui/components/dropdown-menu/dropdown-menu-checkbox-group.json",
+		"CheckboxItem": "ui/components/dropdown-menu/dropdown-menu-checkbox-item.json",
+		"Content": "ui/components/dropdown-menu/dropdown-menu-content.json",
+		"DropdownMenu": "ui/components/dropdown-menu/dropdown-menu.json",
+		"DropdownMenuCheckboxGroup": "ui/components/dropdown-menu/dropdown-menu-checkbox-group.json",
+		"DropdownMenuCheckboxItem": "ui/components/dropdown-menu/dropdown-menu-checkbox-item.json",
+		"DropdownMenuContent": "ui/components/dropdown-menu/dropdown-menu-content.json",
+		"DropdownMenuGroup": "ui/components/dropdown-menu/dropdown-menu-group.json",
+		"DropdownMenuGroupHeading": "ui/components/dropdown-menu/dropdown-menu-group-heading.json",
+		"DropdownMenuItem": "ui/components/dropdown-menu/dropdown-menu-item.json",
+		"DropdownMenuItemText": "ui/components/dropdown-menu/dropdown-menu-item-text.json",
+		"DropdownMenuLabel": "ui/components/dropdown-menu/dropdown-menu-label.json",
+		"DropdownMenuPortal": "ui/components/dropdown-menu/dropdown-menu-portal.json",
+		"DropdownMenuRadioGroup": "ui/components/dropdown-menu/dropdown-menu-radio-group.json",
+		"DropdownMenuRadioItem": "ui/components/dropdown-menu/dropdown-menu-radio-item.json",
+		"DropdownMenuSeparator": "ui/components/dropdown-menu/dropdown-menu-separator.json",
+		"DropdownMenuShortcut": "ui/components/dropdown-menu/dropdown-menu-shortcut.json",
+		"DropdownMenuSub": "ui/components/dropdown-menu/dropdown-menu-sub.json",
+		"DropdownMenuSubContent": "ui/components/dropdown-menu/dropdown-menu-sub-content.json",
+		"DropdownMenuSubTrigger": "ui/components/dropdown-menu/dropdown-menu-sub-trigger.json",
+		"DropdownMenuTrigger": "ui/components/dropdown-menu/dropdown-menu-trigger.json",
+		"Group": "ui/components/dropdown-menu/dropdown-menu-group.json",
+		"GroupHeading": "ui/components/dropdown-menu/dropdown-menu-group-heading.json",
+		"Item": "ui/components/dropdown-menu/dropdown-menu-item.json",
+		"ItemText": "ui/components/dropdown-menu/dropdown-menu-item-text.json",
+		"Label": "ui/components/dropdown-menu/dropdown-menu-label.json",
+		"Portal": "ui/components/dropdown-menu/dropdown-menu-portal.json",
+		"RadioGroup": "ui/components/dropdown-menu/dropdown-menu-radio-group.json",
+		"RadioItem": "ui/components/dropdown-menu/dropdown-menu-radio-item.json",
+		"Root": "ui/components/dropdown-menu/dropdown-menu.json",
+		"Separator": "ui/components/dropdown-menu/dropdown-menu-separator.json",
+		"Shortcut": "ui/components/dropdown-menu/dropdown-menu-shortcut.json",
+		"Sub": "ui/components/dropdown-menu/dropdown-menu-sub.json",
+		"SubContent": "ui/components/dropdown-menu/dropdown-menu-sub-content.json",
+		"SubTrigger": "ui/components/dropdown-menu/dropdown-menu-sub-trigger.json",
+		"Trigger": "ui/components/dropdown-menu/dropdown-menu-trigger.json"
+	},
+	"@parasolui/ui/empty": {
+		"Empty": "ui/components/empty/empty.json"
+	},
+	"@parasolui/ui/error-card": {
+		"ErrorCard": "ui/components/error-card/error-card.json"
+	},
+	"@parasolui/ui/find-bar": {
+		"FindBar": "ui/components/find-bar/find-bar.json",
+		"Root": "ui/components/find-bar/find-bar.json"
+	},
+	"@parasolui/ui/gallery-picker": {
+		"GalleryPicker": "ui/components/gallery-picker/gallery-picker.json"
+	},
+	"@parasolui/ui/group-header": {
+		"GroupHeader": "ui/components/group-header/group-header.json"
+	},
+	"@parasolui/ui/hue-picker": {
+		"HuePicker": "ui/components/hue-picker/hue-picker.json"
+	},
+	"@parasolui/ui/icon": {
+		"ParasolIcon": "ui/icon.json"
+	},
+	"@parasolui/ui/icon-picker": {
+		"EditableIcon": "ui/components/icon-picker/editable-icon.json",
+		"Icon": "ui/components/icon-picker/icon.json",
+		"IconPicker": "ui/components/icon-picker/icon-picker.json"
+	},
+	"@parasolui/ui/inline-edit": {
+		"InlineEdit": "ui/components/inline-edit/inline-edit.json"
+	},
+	"@parasolui/ui/input": {
+		"Input": "ui/components/input/input.json",
+		"Root": "ui/components/input/input.json"
+	},
+	"@parasolui/ui/label": {
+		"Label": "ui/components/label/label.json",
+		"Root": "ui/components/label/label.json"
+	},
+	"@parasolui/ui/look-tile": {
+		"LookTile": "ui/components/look-tile/look-tile.json"
+	},
+	"@parasolui/ui/media": {
+		"Media": "ui/components/media/media.json"
+	},
+	"@parasolui/ui/meter": {
+		"Meter": "ui/components/meter/meter.json",
+		"MeterList": "ui/components/meter/meter-list.json"
+	},
+	"@parasolui/ui/monitor": {
+		"Monitor": "ui/components/monitor/monitor.json"
+	},
+	"@parasolui/ui/notice": {
+		"Notice": "ui/components/notice/notice.json"
+	},
+	"@parasolui/ui/number-field": {
+		"NumberField": "ui/components/number-field/number-field.json",
+		"NumberRange": "ui/components/number-field/number-range.json"
+	},
+	"@parasolui/ui/number-roll": {
+		"NumberRoll": "ui/components/number-roll/number-roll.json"
+	},
+	"@parasolui/ui/panel-button": {
+		"PanelButton": "ui/components/panel-button/panel-button.json"
+	},
+	"@parasolui/ui/paper": {
+		"PaperDesk": "ui/components/paper/paper-desk.json"
+	},
+	"@parasolui/ui/picture-browser": {
+		"PictureBrowser": "ui/components/picture-browser/picture-browser.json"
+	},
+	"@parasolui/ui/picture-info": {
+		"PictureInfo": "ui/components/picture-info/picture-info.json"
+	},
+	"@parasolui/ui/picture-picker": {
+		"PicturePicker": "ui/components/picture-picker/picture-picker.json"
+	},
+	"@parasolui/ui/popover": {
+		"Close": "ui/components/popover/popover-close.json",
+		"Content": "ui/components/popover/popover-content.json",
+		"ContentStatic": "ui/components/popover/popover-content-static.json",
+		"Description": "ui/components/popover/popover-description.json",
+		"Header": "ui/components/popover/popover-header.json",
+		"Popover": "ui/components/popover/popover.json",
+		"PopoverClose": "ui/components/popover/popover-close.json",
+		"PopoverContent": "ui/components/popover/popover-content.json",
+		"PopoverContentStatic": "ui/components/popover/popover-content-static.json",
+		"PopoverDescription": "ui/components/popover/popover-description.json",
+		"PopoverHeader": "ui/components/popover/popover-header.json",
+		"PopoverPortal": "ui/components/popover/popover-portal.json",
+		"PopoverTitle": "ui/components/popover/popover-title.json",
+		"PopoverTrigger": "ui/components/popover/popover-trigger.json",
+		"Portal": "ui/components/popover/popover-portal.json",
+		"Root": "ui/components/popover/popover.json",
+		"Title": "ui/components/popover/popover-title.json",
+		"Trigger": "ui/components/popover/popover-trigger.json"
+	},
+	"@parasolui/ui/radio-group": {
+		"Item": "ui/components/radio-group/radio-group-item.json",
+		"RadioGroup": "ui/components/radio-group/radio-group.json",
+		"RadioGroupItem": "ui/components/radio-group/radio-group-item.json",
+		"Root": "ui/components/radio-group/radio-group.json"
+	},
+	"@parasolui/ui/record-card": {
+		"RecordCard": "ui/components/record-card/record-card.json"
+	},
+	"@parasolui/ui/scroll-area": {
+		"Root": "ui/components/scroll-area/scroll-area.json",
+		"ScrollArea": "ui/components/scroll-area/scroll-area.json",
+		"ScrollAreaScrollbar": "ui/components/scroll-area/scroll-area-scrollbar.json",
+		"Scrollbar": "ui/components/scroll-area/scroll-area-scrollbar.json"
+	},
+	"@parasolui/ui/select": {
+		"Content": "ui/components/select/select-content.json",
+		"Group": "ui/components/select/select-group.json",
+		"GroupHeading": "ui/components/select/select-group-heading.json",
+		"Item": "ui/components/select/select-item.json",
+		"Label": "ui/components/select/select-label.json",
+		"Portal": "ui/components/select/select-portal.json",
+		"Root": "ui/components/select/select.json",
+		"Select": "ui/components/select/select.json",
+		"SelectContent": "ui/components/select/select-content.json",
+		"SelectGroup": "ui/components/select/select-group.json",
+		"SelectGroupHeading": "ui/components/select/select-group-heading.json",
+		"SelectItem": "ui/components/select/select-item.json",
+		"SelectLabel": "ui/components/select/select-label.json",
+		"SelectPortal": "ui/components/select/select-portal.json",
+		"SelectSeparator": "ui/components/select/select-separator.json",
+		"SelectTrigger": "ui/components/select/select-trigger.json",
+		"SelectValue": "ui/components/select/select-value.json",
+		"Separator": "ui/components/select/select-separator.json",
+		"Trigger": "ui/components/select/select-trigger.json",
+		"Value": "ui/components/select/select-value.json"
+	},
+	"@parasolui/ui/separator": {
+		"Root": "ui/components/separator/separator.json",
+		"Separator": "ui/components/separator/separator.json"
+	},
+	"@parasolui/ui/sheet": {
+		"Action": "ui/components/dialog/dialog-action.json",
+		"Body": "ui/components/dialog/dialog-body.json",
+		"Cancel": "ui/components/dialog/dialog-cancel.json",
+		"Close": "ui/components/dialog/dialog-close.json",
+		"Content": "ui/components/sheet/sheet-content.json",
+		"Description": "ui/components/dialog/dialog-description.json",
+		"Footer": "ui/components/dialog/dialog-footer.json",
+		"Header": "ui/components/dialog/dialog-header.json",
+		"Root": "ui/components/dialog/dialog.json",
+		"Sheet": "ui/components/dialog/dialog.json",
+		"SheetAction": "ui/components/dialog/dialog-action.json",
+		"SheetBody": "ui/components/dialog/dialog-body.json",
+		"SheetCancel": "ui/components/dialog/dialog-cancel.json",
+		"SheetClose": "ui/components/dialog/dialog-close.json",
+		"SheetContent": "ui/components/sheet/sheet-content.json",
+		"SheetDescription": "ui/components/dialog/dialog-description.json",
+		"SheetFooter": "ui/components/dialog/dialog-footer.json",
+		"SheetHeader": "ui/components/dialog/dialog-header.json",
+		"SheetTitle": "ui/components/dialog/dialog-title.json",
+		"SheetTrigger": "ui/components/dialog/dialog-trigger.json",
+		"Title": "ui/components/dialog/dialog-title.json",
+		"Trigger": "ui/components/dialog/dialog-trigger.json"
+	},
+	"@parasolui/ui/shortcut-keys": {
+		"ShortcutKeys": "ui/ShortcutKeys.json"
+	},
+	"@parasolui/ui/skeleton": {
+		"Skeleton": "ui/components/skeleton/skeleton.json"
+	},
+	"@parasolui/ui/slider": {
+		"Root": "ui/components/slider/slider.json",
+		"Slider": "ui/components/slider/slider.json"
+	},
+	"@parasolui/ui/source-browser": {
+		"SourceBrowser": "ui/components/source-browser/source-browser.json",
+		"SourceGrid": "ui/components/source-browser/source-grid.json"
+	},
+	"@parasolui/ui/split-button": {
+		"SplitButton": "ui/components/split-button/split-button.json"
+	},
+	"@parasolui/ui/switch": {
+		"Root": "ui/components/switch/switch.json",
+		"Switch": "ui/components/switch/switch.json"
+	},
+	"@parasolui/ui/tab-strip": {
+		"DocGroups": "ui/components/tab-strip/doc-groups.json",
+		"DocTabs": "ui/components/tab-strip/doc-tabs.json",
+		"PaneTabs": "ui/components/tab-strip/pane-tabs.json",
+		"TabPanel": "ui/components/tab-strip/tab-panel.json"
+	},
+	"@parasolui/ui/table-of-contents": {
+		"PageTableOfContents": "ui/components/table-of-contents/page-table-of-contents.json",
+		"TableOfContents": "ui/components/table-of-contents/table-of-contents.json",
+		"TableOfContentsMenu": "ui/components/table-of-contents/table-of-contents-menu.json"
+	},
+	"@parasolui/ui/tabs": {
+		"Content": "ui/components/tabs/tabs-content.json",
+		"List": "ui/components/tabs/tabs-list.json",
+		"Root": "ui/components/tabs/tabs.json",
+		"Tabs": "ui/components/tabs/tabs.json",
+		"TabsContent": "ui/components/tabs/tabs-content.json",
+		"TabsList": "ui/components/tabs/tabs-list.json",
+		"TabsTrigger": "ui/components/tabs/tabs-trigger.json",
+		"Trigger": "ui/components/tabs/tabs-trigger.json"
+	},
+	"@parasolui/ui/tag": {
+		"Tag": "ui/components/tag/tag.json"
+	},
+	"@parasolui/ui/tag-picker": {
+		"TagPicker": "ui/components/tag-picker/tag-picker.json"
+	},
+	"@parasolui/ui/teleprompter": {
+		"Root": "ui/components/teleprompter/teleprompter.json",
+		"Teleprompter": "ui/components/teleprompter/teleprompter.json"
+	},
+	"@parasolui/ui/text-morph": {
+		"TextMorph": "ui/components/text-morph/text-morph.json"
+	},
+	"@parasolui/ui/textarea": {
+		"Root": "ui/components/textarea/textarea.json",
+		"Textarea": "ui/components/textarea/textarea.json"
+	},
+	"@parasolui/ui/theme-picker": {
+		"ThemeMenu": "ui/components/theme-picker/theme-menu.json",
+		"ThemePicker": "ui/components/theme-picker/theme-picker.json",
+		"ThemeSwatch": "ui/components/theme-picker/theme-swatch.json"
+	},
+	"@parasolui/ui/tile-picker": {
+		"TilePicker": "ui/components/tile-picker/tile-picker.json"
+	},
+	"@parasolui/ui/time-field": {
+		"TimeField": "ui/components/time-field/time-field.json"
+	},
+	"@parasolui/ui/toast": {
+		"Toast": "ui/components/toast/toast.json",
+		"Toaster": "ui/components/toast/toaster.json"
+	},
+	"@parasolui/ui/toggle": {
+		"Root": "ui/components/toggle/toggle.json",
+		"Toggle": "ui/components/toggle/toggle.json"
+	},
+	"@parasolui/ui/toggle-group": {
+		"Item": "ui/components/toggle-group/toggle-group-item.json",
+		"Root": "ui/components/toggle-group/toggle-group.json",
+		"ToggleGroup": "ui/components/toggle-group/toggle-group.json",
+		"ToggleGroupItem": "ui/components/toggle-group/toggle-group-item.json"
+	},
+	"@parasolui/ui/tooltip": {
+		"Content": "ui/components/tooltip/tooltip-content.json",
+		"Portal": "ui/components/tooltip/tooltip-portal.json",
+		"Provider": "ui/components/tooltip/tooltip-provider.json",
+		"Root": "ui/components/tooltip/tooltip.json",
+		"Tooltip": "ui/components/tooltip/tooltip.json",
+		"TooltipContent": "ui/components/tooltip/tooltip-content.json",
+		"TooltipPortal": "ui/components/tooltip/tooltip-portal.json",
+		"TooltipProvider": "ui/components/tooltip/tooltip-provider.json",
+		"TooltipTrigger": "ui/components/tooltip/tooltip-trigger.json",
+		"Trigger": "ui/components/tooltip/tooltip-trigger.json"
+	},
+	"@parasolui/ui/tree": {
+		"Root": "ui/components/tree/tree.json",
+		"Tree": "ui/components/tree/tree.json"
+	},
+	"@parasolui/ui/value": {
+		"BreakText": "ui/components/value/break-text.json",
+		"CheckMark": "ui/components/value/check-mark.json",
+		"HoverPeek": "ui/components/value/hover-peek.json",
+		"LinkValue": "ui/components/value/link-value.json",
+		"RefChip": "ui/components/value/ref-chip.json",
+		"RelativeTime": "ui/components/value/relative-time.json",
+		"RichText": "ui/components/value/rich-text.json",
+		"TagList": "ui/components/value/tag-list.json"
+	},
+	"@parasolui/ui/writing": {
+		"EditorFontPicker": "ui/components/writing/editor-font-picker.json",
+		"FloatingTimer": "ui/components/writing/floating-timer.json",
+		"FocusExitButton": "ui/components/writing/focus-exit-button.json",
+		"PaperMenu": "ui/components/writing/paper-menu.json",
+		"PaperPicker": "ui/components/writing/paper-picker.json",
+		"StatusTimer": "ui/components/writing/status-timer.json",
+		"TextMenu": "ui/components/writing/text-menu.json",
+		"TimerDial": "ui/components/writing/timer-dial.json",
+		"TimerPrompt": "ui/components/writing/timer-prompt.json",
+		"WritingMenu": "ui/components/writing/writing-menu.json",
+		"WritingSettings": "ui/components/writing/writing-settings.json",
+		"WritingStatus": "ui/components/writing/writing-status.json"
+	},
+	"@parasolui/ui/xy-pad": {
+		"XYPad": "ui/components/xy-pad/xy-pad.json"
+	},
+	"@parasolui/views": {
+		"CellValue": "views/parts/CellValue.json",
+		"DetailValue": "views/parts/DetailValue.json",
+		"HeadingPathBar": "views/page/HeadingPathBar.json",
+		"ItemDialog": "views/ItemDialog.json",
+		"LayoutBar": "views/page/LayoutBar.json",
+		"LayoutProperties": "views/page/LayoutProperties.json",
+		"LayoutTabsBar": "views/page/LayoutTabsBar.json",
+		"LoadMore": "views/parts/LoadMore.json",
+		"NewGroup": "views/parts/NewGroup.json",
+		"PageFold": "views/page/PageFold.json",
+		"PageOutline": "views/page/PageOutline.json",
+		"PageProperties": "views/page/PageProperties.json",
+		"PageShell": "views/page/PageShell.json",
+		"PageTabs": "views/page/PageTabs.json",
+		"PageTabsBody": "views/page/PageTabsBody.json",
+		"RelationTab": "views/page/RelationTab.json",
+		"SortOnceDialog": "views/SortOnceDialog.json",
+		"SortOnceItems": "views/parts/SortOnceItems.json",
+		"ViewBody": "views/ViewBody.json",
+		"ViewHost": "views/ViewHost.json"
+	},
+	"@parasolui/views/embed": {
+		"DatabaseBlock": "views/embed/DatabaseBlock.json"
+	}
+}

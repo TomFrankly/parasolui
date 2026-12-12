@@ -1,0 +1,42 @@
+{
+	"file": "packages/ui/src/chat/ChatStarters.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/chat",
+			"name": "ChatStarters"
+		}
+	],
+	"props": [
+		{
+			"name": "items",
+			"kind": "prop",
+			"type": "ChatStarter[]",
+			"required": true,
+			"description": "The questions, each with its text and an optional icon."
+		},
+		{
+			"name": "onpick",
+			"kind": "event",
+			"type": "(text: string) => void",
+			"required": true,
+			"description": "Called with a question's text when it's picked."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Suggestions'",
+			"description": "The group's accessible name."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": "Classes added to the group."
+		}
+	],
+	"extends": []
+}

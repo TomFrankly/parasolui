@@ -1,0 +1,27 @@
+{
+	"file": "packages/ui/src/components/tabs/tabs.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/tabs",
+			"name": "Root"
+		},
+		{
+			"entry": "@parasolui/ui/tabs",
+			"name": "Tabs"
+		}
+	],
+	"props": [
+		{
+			"name": "look",
+			"kind": "prop",
+			"type": "\"kit\" | \"parasol\"",
+			"required": false,
+			"default": "\"kit\"",
+			"description": "Parasol UI: \"parasol\" drops the kit classes and uses `class` as given (see tabs-list.variants.ts)."
+		}
+	],
+	"extends": [
+		"TabsPrimitive.RootProps"
+	],
+	"rest": true
+}

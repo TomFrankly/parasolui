@@ -1,0 +1,125 @@
+{
+	"file": "packages/ui/src/components/media/media.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/media",
+			"name": "Media"
+		}
+	],
+	"props": [
+		{
+			"name": "src",
+			"kind": "prop",
+			"type": "string | null | undefined",
+			"required": true,
+			"description": "The image's address; empty or failed, the frame shows `fallback`."
+		},
+		{
+			"name": "alt",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The image's alt text; \"\" for a decorative image."
+		},
+		{
+			"name": "ratio",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'1'",
+			"description": "The frame's aspect ratio, e.g. '1' or '16 / 9'."
+		},
+		{
+			"name": "size",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "A fixed width (a thumbnail); without it the frame fills its container."
+		},
+		{
+			"name": "fit",
+			"kind": "prop",
+			"type": "'contain' | 'cover'",
+			"required": false,
+			"default": "'contain'",
+			"description": "`contain` shows the whole image; `cover` fills the frame and crops. Default: 'contain'."
+		},
+		{
+			"name": "inset",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Room between the frame and the image (negative crops). Default: the built-in inset, or none with `bleed`."
+		},
+		{
+			"name": "bleed",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "A full-bleed photo: the image fills the frame with no inset."
+		},
+		{
+			"name": "maxSize",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Fill the container's width, but never wider than this (e.g. '15rem')."
+		},
+		{
+			"name": "maxHeight",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Fill the container's width at `ratio`, but never taller than this (a hero, e.g. '17rem')."
+		},
+		{
+			"name": "radius",
+			"kind": "prop",
+			"type": "'sm' | 'md' | 'lg' | 'full'",
+			"required": false,
+			"default": "'md'",
+			"description": "The frame's corner radius; `full` for a round avatar. Default: 'md'."
+		},
+		{
+			"name": "hue",
+			"kind": "prop",
+			"type": "Hue",
+			"required": false,
+			"description": "The backdrop: this hue's tint (@parasolui/tokens/hues). Without it the muted fill."
+		},
+		{
+			"name": "pixelated",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Small pixel art: scale it up without smoothing."
+		},
+		{
+			"name": "eager",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Load now, not when it nears the view (a hero above the fold)."
+		},
+		{
+			"name": "fallback",
+			"kind": "prop",
+			"type": "IconName",
+			"required": false,
+			"default": "'lucide:image-off'",
+			"description": "The icon a missing or failed image shows."
+		},
+		{
+			"name": "lightbox",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "A double-click opens the picture in the lightbox (it is the thing itself, rule 96)."
+		}
+	],
+	"extends": []
+}

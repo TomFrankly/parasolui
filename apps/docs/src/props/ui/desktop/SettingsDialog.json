@@ -1,0 +1,52 @@
+{
+	"file": "packages/ui/src/desktop/SettingsDialog.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "SettingsDialog"
+		}
+	],
+	"props": [
+		{
+			"name": "open",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"bindable": true,
+			"description": "The dialog is showing. Bindable."
+		},
+		{
+			"name": "page",
+			"kind": "prop",
+			"type": "string | null",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": "The open page's id; null on the list (narrow) or the first page (split)."
+		},
+		{
+			"name": "pages",
+			"kind": "prop",
+			"type": "SettingsPage[]",
+			"required": true,
+			"description": "The pages, listed in their groups: each with an id, a label and an icon."
+		},
+		{
+			"name": "title",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Settings'",
+			"description": "The dialog's title. Default: 'Settings'."
+		},
+		{
+			"name": "content",
+			"kind": "snippet",
+			"type": "Snippet<[SettingsPage]>",
+			"required": true,
+			"description": "Draws a page's rows."
+		}
+	],
+	"extends": []
+}

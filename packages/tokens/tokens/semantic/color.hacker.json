@@ -340,7 +340,7 @@
 			}
 		},
 		"1": {
-			"$value": "{notion.dark.blue.circle}",
+			"$value": "{swatch.dark.blue.circle}",
 			"$extensions": {
 				"com.parasolui": {
 					"contrast": {
@@ -351,7 +351,7 @@
 			}
 		},
 		"2": {
-			"$value": "{notion.dark.green.circle}",
+			"$value": "{swatch.dark.green.circle}",
 			"$extensions": {
 				"com.parasolui": {
 					"contrast": {
@@ -362,7 +362,7 @@
 			}
 		},
 		"3": {
-			"$value": "{notion.dark.orange.circle}",
+			"$value": "{swatch.dark.orange.circle}",
 			"$extensions": {
 				"com.parasolui": {
 					"contrast": {
@@ -373,7 +373,7 @@
 			}
 		},
 		"4": {
-			"$value": "{notion.dark.purple.circle}",
+			"$value": "{swatch.dark.purple.circle}",
 			"$extensions": {
 				"com.parasolui": {
 					"contrast": {
@@ -384,7 +384,7 @@
 			}
 		},
 		"5": {
-			"$value": "{notion.dark.pink.circle}",
+			"$value": "{swatch.dark.pink.circle}",
 			"$extensions": {
 				"com.parasolui": {
 					"contrast": {
@@ -897,10 +897,10 @@
 				"css": "--color-parasol"
 			}
 		},
-		"notion": {
+		"option": {
 			"$extensions": {
 				"com.parasolui": {
-					"css": "--parasol-tag-notion"
+					"css": "--parasol-tag-option"
 				}
 			},
 			"default": {
@@ -1113,7 +1113,7 @@
 		"highlight": {
 			"$extensions": {
 				"com.parasolui": {
-					"css": "--color-notion-highlight"
+					"css": "--color-highlight"
 				}
 			},
 			"gray": {
@@ -1888,244 +1888,6 @@
 					"css": "--parasol-tone-icon-button-hover"
 				}
 			}
-		}
-	},
-	"legacy": {
-		"$extensions": {
-			"com.parasolui": {
-				"css": "--parasol-legacy"
-			}
-		},
-		"dark-background-color": {
-			"$value": "#050a05",
-			"$extensions": {
-				"com.parasolui": {
-					"css": "--dark-background-color"
-				}
-			}
-		},
-		"light-background-color": {
-			"$value": "#e9eef6",
-			"$extensions": {
-				"com.parasolui": {
-					"css": "--light-background-color"
-				}
-			}
-		},
-		"lighten-bg": {
-			"$value": {
-				"colorSpace": "srgb",
-				"components": [1, 1, 1],
-				"alpha": 0.2
-			},
-			"$extensions": {
-				"com.parasolui": {
-					"css": "--lighten-bg"
-				}
-			}
-		},
-		"bg": {
-			"$value": "#050a05"
-		},
-		"bg-secondary": {
-			"$value": "rgba(0, 255, 65, 0.07)"
-		},
-		"bg-secondary-blur": {
-			"$value": "rgba(12, 23, 12, 0.73)"
-		},
-		"bg-secondary-solid": {
-			"$value": "#0a140a"
-		},
-		"bg-tertiary": {
-			"$value": "rgba(0, 255, 65, 0.05)"
-		},
-		"bg-tertiary-solid": {
-			"$value": "#0e1d0e"
-		},
-		"bg-darken": {
-			"$value": "rgba(6, 11, 6, 0.8)"
-		},
-		"color-mode-cm-hover": {
-			"$value": "#0e1d0e"
-		},
-		"border-color": {
-			"$value": "rgba(0, 255, 65, 0.12)"
-		},
-		"panel-specular": {
-			"$value": {
-				"colorSpace": "srgb",
-				"components": [1, 1, 1],
-				"alpha": 0.0157,
-				"hex": "#ffffff"
-			}
-		},
-		"outline": {
-			"$value": {
-				"colorSpace": "srgb",
-				"components": [0, 0, 0],
-				"alpha": 0
-			}
-		},
-		"outline-hover": {
-			"$value": {
-				"colorSpace": "srgb",
-				"components": [0, 0, 0],
-				"alpha": 0
-			}
-		},
-		"text-light": {
-			"$value": "#ffffff"
-		},
-		"gray": {
-			"$value": "#45d372"
-		},
-		"gray-light": {
-			"$value": "{text.subtle-foreground}"
-		},
-		"default": {
-			"$value": "{legacy.bg-secondary}"
-		},
-		"blue": {
-			"$value": "#00e03a"
-		},
-		"blue-hover": {
-			"$value": "#48ff7f"
-		},
-		"blue-light": {
-			"$value": "rgba(0, 255, 65, 0.2)"
-		},
-		"green": {
-			"$value": "#3ba065"
-		},
-		"green-light": {
-			"$value": "#184028"
-		},
-		"red": {
-			"$value": "#e53e3e"
-		},
-		"red-hover": {
-			"$value": {
-				"colorSpace": "hsl",
-				"components": [0, 76, 65]
-			}
-		},
-		"red-light": {
-			"$value": {
-				"colorSpace": "srgb",
-				"components": [0.898, 0.2431, 0.2431],
-				"alpha": 0.25
-			}
-		},
-		"yellow": {
-			"$value": "#d1ad11"
-		},
-		"yellow-light": {
-			"$value": {
-				"colorSpace": "srgb",
-				"components": [0.8196, 0.6784, 0.0667],
-				"alpha": 0.15
-			}
-		},
-		"orange": {
-			"$value": "#de6b1f"
-		},
-		"orange-light": {
-			"$value": "#592b0c"
-		},
-		"purple": {
-			"$value": "#8144cf"
-		},
-		"purple-light": {
-			"$value": {
-				"colorSpace": "srgb",
-				"components": [0.502, 0.2667, 0.8118],
-				"alpha": 0.2706,
-				"hex": "#8044cf"
-			}
-		},
-		"pink": {
-			"$value": "#c141b9"
-		},
-		"pink-light": {
-			"$value": {
-				"colorSpace": "srgb",
-				"components": [0.7569, 0.2549, 0.7255],
-				"alpha": 0.2784,
-				"hex": "#c141b9"
-			}
-		},
-		"brown": {
-			"$value": "#b7791f"
-		},
-		"brown-light": {
-			"$value": "#49300c"
-		},
-		"popup-item-outline": {
-			"$value": "transparent"
-		},
-		"color-mode-text-shadow-constant": {
-			"$value": {
-				"colorSpace": "srgb",
-				"components": [0, 0, 0],
-				"alpha": 0.15
-			}
-		},
-		"color-mode-bg-0": {
-			"$value": "#0a140a"
-		},
-		"color-mode-bg-1": {
-			"$value": "#071007"
-		},
-		"color-mode-bg-blur": {
-			"$value": "rgba(6, 11, 6, 0.5)"
-		},
-		"color-mode-border-2": {
-			"$value": "#0a140a"
-		},
-		"color-mode-brown-1": {
-			"$value": "#f1c393"
-		},
-		"color-mode-brown-2": {
-			"$value": "#323334"
-		},
-		"color-mode-yellow-1": {
-			"$value": "#f1d393"
-		},
-		"color-mode-yellow-2": {
-			"$value": "#323334"
-		},
-		"color-mode-green-2": {
-			"$value": "#2d3637"
-		},
-		"color-mode-blue-2": {
-			"$value": "#2f3b46"
-		},
-		"color-mode-purple-1": {
-			"$value": "#cfb8f2"
-		},
-		"color-mode-purple-2": {
-			"$value": "#2d3136"
-		},
-		"color-mode-pink-1": {
-			"$value": "#f1c3e3"
-		},
-		"color-mode-pink-2": {
-			"$value": "#323334"
-		},
-		"color-mode-grey-1": {
-			"$value": "#45d372"
-		},
-		"color-mode-grey-2": {
-			"$value": "#0e1d0e"
-		},
-		"color-mode-gray-1": {
-			"$value": "#45d372"
-		},
-		"color-mode-gray-2": {
-			"$value": "#0e1d0e"
-		},
-		"color-mode-accent-color-pressed": {
-			"$value": "#00c832"
 		}
 	}
 }

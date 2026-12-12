@@ -1,0 +1,42 @@
+{
+	"file": "packages/ui/src/chat/ChatError.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/chat",
+			"name": "ChatError"
+		}
+	],
+	"props": [
+		{
+			"name": "message",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "What went wrong, in the app's own words (\"The connection dropped.\"), not a raw error."
+		},
+		{
+			"name": "onretry",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "Shows Retry."
+		},
+		{
+			"name": "retryLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Retry'",
+			"description": "The Retry button's text. Default: 'Retry'."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": "Classes added to the alert."
+		}
+	],
+	"extends": []
+}

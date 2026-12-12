@@ -1,0 +1,35 @@
+{
+	"file": "packages/ui/src/chat/ChatTurn.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/chat",
+			"name": "ChatTurn"
+		}
+	],
+	"props": [
+		{
+			"name": "id",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": "The turn's id, set as `data-chat-turn`."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": "Classes added to the turn."
+		},
+		{
+			"name": "children",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": true,
+			"description": "The turn's parts: the question, what the model did and its answer."
+		}
+	],
+	"extends": []
+}

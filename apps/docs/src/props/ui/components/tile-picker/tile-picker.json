@@ -1,0 +1,198 @@
+{
+	"file": "packages/ui/src/components/tile-picker/tile-picker.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/tile-picker",
+			"name": "TilePicker"
+		}
+	],
+	"props": [
+		{
+			"name": "groups",
+			"kind": "prop",
+			"type": "{ id: string; label?: string; items: T[] }[]",
+			"required": true,
+			"description": "The cards in groups; a group with a label gets a heading."
+		},
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "string | null",
+			"required": false,
+			"default": "null",
+			"description": "The key of the card in use: the trigger shows it, the picker opens on it."
+		},
+		{
+			"name": "key",
+			"kind": "prop",
+			"type": "(item: T) => string",
+			"required": true,
+			"description": "A card's unique key: matched against `value`."
+		},
+		{
+			"name": "name",
+			"kind": "prop",
+			"type": "(item: T) => string",
+			"required": true,
+			"description": "A card's name: under the card, on the trigger and read out."
+		},
+		{
+			"name": "icon",
+			"kind": "prop",
+			"type": "(item: T) => string | undefined",
+			"required": false,
+			"description": "A small icon before the name under the card."
+		},
+		{
+			"name": "keywords",
+			"kind": "prop",
+			"type": "(item: T) => string[] | undefined",
+			"required": false,
+			"description": "More words a search matches (the start of a word)."
+		},
+		{
+			"name": "note",
+			"kind": "prop",
+			"type": "(item: T) => string | undefined",
+			"required": false,
+			"description": "A note on the card, shown as an info mark with a tooltip (a theme's credit)."
+		},
+		{
+			"name": "locked",
+			"kind": "prop",
+			"type": "(item: T) => boolean",
+			"required": false,
+			"description": "Faded with a lock; picking it calls `onlocked`."
+		},
+		{
+			"name": "onpick",
+			"kind": "event",
+			"type": "(item: T) => void",
+			"required": true,
+			"description": "Called with the picked card."
+		},
+		{
+			"name": "onlocked",
+			"kind": "event",
+			"type": "(item: T) => void",
+			"required": false,
+			"description": "Called with a locked card when it's picked."
+		},
+		{
+			"name": "preview",
+			"kind": "snippet",
+			"type": "Snippet<[T]>",
+			"required": true,
+			"description": "A card's picture."
+		},
+		{
+			"name": "thumb",
+			"kind": "snippet",
+			"type": "Snippet<[T]>",
+			"required": false,
+			"description": "The trigger's small picture (default: the preview, scaled down)."
+		},
+		{
+			"name": "footer",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Under the cards."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "What is picked (\"Record look\"): the trigger's and the list's name."
+		},
+		{
+			"name": "noun",
+			"kind": "prop",
+			"type": "[string, string]",
+			"required": false,
+			"default": "['look', 'looks']",
+			"description": "What a card is, one and many, for the count read out as the search narrows. Default: ['look', 'looks']."
+		},
+		{
+			"name": "placeholder",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The search field's placeholder. Default: \"Search\" and the plural `noun`."
+		},
+		{
+			"name": "noneLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "What the trigger says when `value` is none of the cards (default \"Choose a look\"): \"Custom\" for a look changed after a preset."
+		},
+		{
+			"name": "columns",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "2",
+			"description": "Cards per row. Default: 2."
+		},
+		{
+			"name": "open",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"bindable": true,
+			"description": "The popover is open. Bindable."
+		},
+		{
+			"name": "closeOnPick",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Close once a card is picked (default: stay open to compare)."
+		},
+		{
+			"name": "disabled",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Turns the trigger off."
+		},
+		{
+			"name": "side",
+			"kind": "prop",
+			"type": "'top' | 'right' | 'bottom' | 'left'",
+			"required": false,
+			"default": "'bottom'",
+			"description": "Which side of the trigger the popover opens on. Default: 'bottom'."
+		},
+		{
+			"name": "align",
+			"kind": "prop",
+			"type": "'start' | 'center' | 'end'",
+			"required": false,
+			"default": "'start'",
+			"description": "Which edge of the trigger the popover lines up with. Default: 'start'."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": "Classes added to the trigger."
+		},
+		{
+			"name": "data-testid",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'tile-picker'",
+			"description": "Test id on the trigger; the popover and gallery get it with `-popup` and `-gallery` after it. Default: 'tile-picker'."
+		}
+	],
+	"extends": []
+}

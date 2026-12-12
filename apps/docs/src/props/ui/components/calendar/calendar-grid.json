@@ -1,0 +1,23 @@
+{
+	"file": "packages/ui/src/components/calendar/calendar-grid.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/calendar",
+			"name": "Grid"
+		}
+	],
+	"props": [
+		{
+			"name": "look",
+			"kind": "prop",
+			"type": "\"kit\" | \"parasol\"",
+			"required": false,
+			"default": "\"kit\"",
+			"description": "`parasol` drops the kit classes and uses only `class` (the date picker's look). Default: 'kit'."
+		}
+	],
+	"extends": [
+		"CalendarPrimitive.GridProps"
+	],
+	"rest": true
+}

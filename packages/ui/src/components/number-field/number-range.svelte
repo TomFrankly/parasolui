@@ -22,16 +22,23 @@
 	}: {
 		/** The low end and the high end. */
 		value: [number, number]
+		/** The lowest value the low end can take. Default: no limit. */
 		min?: number
+		/** The highest value the high end can take. Default: no limit. */
 		max?: number
+		/** How much Up and Down change either end; values round to it. Default: 1. */
 		step?: number
+		/** Shown after each value, and the handle to drag it by. */
 		unit?: string
 		/** The accessible name: the fields are "{label}, lowest" and "{label}, highest". */
 		label: string
+		/** Dims both fields and stops them changing. */
 		disabled?: boolean
 		/** The pair a double-click on either unit goes back to. */
 		reset?: [number, number]
+		/** Dragging a unit moves its value by ratio, not by amount (a log-scale setting; needs `min` above 0). */
 		log?: boolean
+		/** Called with the new pair each time either end changes. */
 		onchange?: (value: [number, number]) => void
 	} = $props()
 

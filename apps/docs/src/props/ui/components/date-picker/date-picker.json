@@ -1,0 +1,131 @@
+{
+	"file": "packages/ui/src/components/date-picker/date-picker.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/date-picker",
+			"name": "DatePicker"
+		}
+	],
+	"props": [
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "string | null",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": "The date: `YYYY-MM-DD`, or `YYYY-MM-DDTHH:mm` with a time. Null when empty. Bindable."
+		},
+		{
+			"name": "end",
+			"kind": "prop",
+			"type": "string | null",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": "The range's last day, the same way, while End date is on. Bindable."
+		},
+		{
+			"name": "endDate",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"bindable": true,
+			"description": "End date is on: the picker sets a start and an end. Bindable."
+		},
+		{
+			"name": "includeTime",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"bindable": true,
+			"description": "Include time is on: each date has a time. Left out, it's on when the value has a time. Bindable."
+		},
+		{
+			"name": "open",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"bindable": true,
+			"description": "The popover is open. Bindable."
+		},
+		{
+			"name": "format",
+			"kind": "prop",
+			"type": "PanelProps['format']",
+			"required": false,
+			"default": "'short'",
+			"bindable": true,
+			"description": "How the date is shown (the button and the fields). Bindable."
+		},
+		{
+			"name": "timeFormat",
+			"kind": "prop",
+			"type": "PanelProps['timeFormat']",
+			"required": false,
+			"bindable": true,
+			"description": "12 or 24 hour. Bindable."
+		},
+		{
+			"name": "wide",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"bindable": true,
+			"description": "Two months with presets. Bindable."
+		},
+		{
+			"name": "expandable",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Offer Expand, to switch to two months and back. On by default."
+		},
+		{
+			"name": "formats",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Offer the Date format menu. On by default."
+		},
+		{
+			"name": "placeholder",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Pick a date'",
+			"description": "The button's text with no date."
+		},
+		{
+			"name": "disabled",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Dims the button and stops it opening the popover."
+		},
+		{
+			"name": "id",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The button's id, for a `<label for>`."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The button's classes."
+		}
+	],
+	"extends": [
+		"ComponentProps<typeof DatePanel>"
+	],
+	"rest": true
+}

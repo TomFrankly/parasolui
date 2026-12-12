@@ -1,0 +1,33 @@
+{
+	"file": "packages/views/src/ItemDialog.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/views",
+			"name": "ItemDialog"
+		}
+	],
+	"props": [
+		{
+			"name": "vm",
+			"kind": "prop",
+			"type": "ViewModel",
+			"required": true,
+			"description": "The view's model: the row's fields and values, and its place among the view's rows."
+		},
+		{
+			"name": "id",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The row shown."
+		},
+		{
+			"name": "data",
+			"kind": "prop",
+			"type": "unknown",
+			"required": false,
+			"description": "The row's untyped data, shown under its properties less the fields it already shows."
+		}
+	],
+	"extends": []
+}

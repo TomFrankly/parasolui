@@ -1,0 +1,49 @@
+{
+	"file": "packages/ui/src/chat/ChatBubble.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/chat",
+			"name": "ChatBubble"
+		}
+	],
+	"props": [
+		{
+			"name": "side",
+			"kind": "prop",
+			"type": "'end' | 'start'",
+			"required": false,
+			"default": "'end'",
+			"description": "`end` for your own message; `start` puts it on the other side, for the other person. Default: 'end'."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": "Classes added to the bubble."
+		},
+		{
+			"name": "children",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "The message's text, shown as typed with its line breaks. Left out, no bubble (a message of only files)."
+		},
+		{
+			"name": "attachments",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Files sent with the message, above the bubble."
+		},
+		{
+			"name": "actions",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "A row of actions under the bubble, shown on hover and focus."
+		}
+	],
+	"extends": []
+}

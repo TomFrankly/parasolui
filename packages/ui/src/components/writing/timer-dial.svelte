@@ -41,7 +41,9 @@
 		oncancel?: () => void
 		/** The dial's name for screen readers. */
 		label?: string
+		/** Classes added to the dial's root element. */
 		class?: string
+		/** Test id on the dial's root; its buttons get it with `-start`, `-cancel` and `-sound` after it. Default: 'timer-dial'. */
 		'data-testid'?: string
 	} = $props()
 

@@ -1,0 +1,66 @@
+{
+	"file": "packages/ui/src/components/chart/scatter-chart.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/chart",
+			"name": "ScatterChart"
+		}
+	],
+	"props": [
+		{
+			"name": "series",
+			"kind": "prop",
+			"type": "{ name: string; points: ChartPoint[]; color?: string }[]",
+			"required": true,
+			"description": "The series: each a `name`, its `points` (`x`, `y`, and optional `label` and dot `size`) and an optional `color`."
+		},
+		{
+			"name": "xLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'x'",
+			"description": "The x measure's name, under the x axis and in tooltips. Default: 'x'."
+		},
+		{
+			"name": "yLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'y'",
+			"description": "The y measure's name, in tooltips and the table. Default: 'y'."
+		},
+		{
+			"name": "xFormat",
+			"kind": "prop",
+			"type": "ChartFormat",
+			"required": false,
+			"default": "'number'",
+			"description": "How x values read: 'number', 'compact', 'currency', 'percent', 'duration' or your own function. Default: 'number'."
+		},
+		{
+			"name": "yFormat",
+			"kind": "prop",
+			"type": "ChartFormat",
+			"required": false,
+			"default": "'number'",
+			"description": "How y values read: 'number', 'compact', 'currency', 'percent', 'duration' or your own function. Default: 'number'."
+		},
+		{
+			"name": "height",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "240",
+			"description": "The chart's height in px. Default: 240."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "What the chart shows, for screen readers (default: a summary of its values)."
+		}
+	],
+	"extends": []
+}

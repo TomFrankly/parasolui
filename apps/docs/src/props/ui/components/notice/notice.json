@@ -1,0 +1,56 @@
+{
+	"file": "packages/ui/src/components/notice/notice.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/notice",
+			"name": "Notice"
+		}
+	],
+	"props": [
+		{
+			"name": "tone",
+			"kind": "prop",
+			"type": "'neutral' | 'info' | 'warn' | 'error'",
+			"required": false,
+			"default": "'neutral'",
+			"description": "The notice's color: `neutral`, `info`, `warn` or `error`. Default: 'neutral'."
+		},
+		{
+			"name": "variant",
+			"kind": "prop",
+			"type": "'box' | 'bar'",
+			"required": false,
+			"default": "'box'",
+			"description": "`box`: a rounded box set in from the pane's sides. `bar`: a strip across the pane's full width, with a rule under it (a warning over a thread, as Gmail's)."
+		},
+		{
+			"name": "inset",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "A bar's room before its icon (a CSS length), so its text can line up with the pane's content. The page pad unless given."
+		},
+		{
+			"name": "icon",
+			"kind": "prop",
+			"type": "IconName",
+			"required": false,
+			"description": "An icon before the words."
+		},
+		{
+			"name": "children",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": true,
+			"description": "The words: what is true and what still works."
+		},
+		{
+			"name": "action",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "A kit Button at size xs (Retry)."
+		}
+	],
+	"extends": []
+}

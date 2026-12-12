@@ -11,6 +11,7 @@
 	import type { FormulaListRow } from './referenceFilter'
 
 	type Props = {
+		/** The reference list's row whose docs show: a function, a property or a variable. */
 		row: FormulaListRow
 		/** The formula sheet the popover hangs from. */
 		sheet: HTMLElement | null
@@ -18,6 +19,7 @@
 		registry?: FormulaRegistry
 		/** Drawn in place as a pane beside the list, rather than a popover with a Close button. */
 		pane?: boolean
+		/** Called by the popover's Close button. */
 		onClose?: () => void
 	}
 

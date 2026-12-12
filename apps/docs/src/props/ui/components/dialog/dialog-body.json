@@ -1,0 +1,52 @@
+{
+	"file": "packages/ui/src/components/dialog/dialog-body.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/dialog",
+			"name": "Body"
+		},
+		{
+			"entry": "@parasolui/ui/dialog",
+			"name": "DialogBody"
+		},
+		{
+			"entry": "@parasolui/ui/drawer",
+			"name": "Body"
+		},
+		{
+			"entry": "@parasolui/ui/drawer",
+			"name": "DrawerBody"
+		},
+		{
+			"entry": "@parasolui/ui/sheet",
+			"name": "Body"
+		},
+		{
+			"entry": "@parasolui/ui/sheet",
+			"name": "SheetBody"
+		}
+	],
+	"props": [
+		{
+			"name": "ref",
+			"kind": "prop",
+			"type": "HTMLElement",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": "The rendered element, for `bind:ref`. Bindable."
+		},
+		{
+			"name": "inset",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "A bordered well, like the Textarea, that scrolls inside itself (a log, error details)."
+		}
+	],
+	"extends": [
+		"HTMLAttributes<HTMLDivElement>"
+	],
+	"rest": true
+}

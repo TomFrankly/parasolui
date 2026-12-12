@@ -1,0 +1,26 @@
+{
+	"file": "packages/ui/src/components/switch/switch.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/switch",
+			"name": "Root"
+		},
+		{
+			"entry": "@parasolui/ui/switch",
+			"name": "Switch"
+		}
+	],
+	"props": [
+		{
+			"name": "thumbClass",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Classes for the thumb, merged last (wrappers recolor it)."
+		}
+	],
+	"extends": [
+		"SwitchPrimitive.RootProps"
+	],
+	"rest": true
+}

@@ -15,6 +15,7 @@
 		onpointermove,
 		...restProps
 	}: DropdownMenuPrimitive.SubTriggerProps & {
+		/** Indents the row to line up with rows that have an icon. */
 		inset?: boolean;
 		/**
 		 * Parasol UI: the submenu's current setting, shown muted before the chevron ("Sort by   Date ›",

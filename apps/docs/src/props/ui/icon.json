@@ -1,0 +1,63 @@
+{
+	"file": "packages/ui/src/icon.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/icon",
+			"name": "ParasolIcon"
+		}
+	],
+	"props": [
+		{
+			"name": "name",
+			"kind": "prop",
+			"type": "IconName | (string & {})",
+			"required": true,
+			"description": "The icon's Iconify name, `prefix:name` (\"lucide:folder\")."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": "Classes added to the <svg>."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "What the icon stands for, when nothing beside it says so: a screen reader reads it as an\nimage with this name (role=\"img\", aria-label). Without it the icon is hidden from them."
+		},
+		{
+			"name": "width",
+			"kind": "prop",
+			"type": "string | number",
+			"required": false,
+			"description": "The icon's width (px, or a CSS length as a string); the height follows its shape unless set. Default: the icon's own."
+		},
+		{
+			"name": "height",
+			"kind": "prop",
+			"type": "string | number",
+			"required": false,
+			"description": "The icon's height (px, or a CSS length as a string); the width follows its shape unless set. Default: the icon's own."
+		},
+		{
+			"name": "color",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The icon's color, added to its style."
+		},
+		{
+			"name": "style",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Inline styles for the <svg>."
+		}
+	],
+	"extends": [],
+	"rest": true
+}

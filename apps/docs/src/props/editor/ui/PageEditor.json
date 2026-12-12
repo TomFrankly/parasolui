@@ -1,0 +1,266 @@
+{
+	"file": "packages/editor/src/ui/PageEditor.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/editor",
+			"name": "PageEditor"
+		},
+		{
+			"entry": "@parasolui/editor/page-editor",
+			"name": "page-editor"
+		}
+	],
+	"props": [
+		{
+			"name": "id",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": "What the page belongs to, handed back with each save: the last save comes after the page has moved on."
+		},
+		{
+			"name": "doc",
+			"kind": "prop",
+			"type": "unknown",
+			"required": false,
+			"description": "The page, followed: a new one later is an edit made elsewhere, and comes in around the caret."
+		},
+		{
+			"name": "initialDoc",
+			"kind": "prop",
+			"type": "unknown",
+			"required": false,
+			"description": "The page, read once when the editor is made and never again, in place of `doc`: the\napp needn't keep it (set its copy to null once `onready` fires) and remounts the editor,\nwith a {#key}, to open another version. JSON or a document already made, as `doc`."
+		},
+		{
+			"name": "placeholder",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Write, or type / for blocks'",
+			"description": "The line an empty page shows. Default: 'Write, or type / for blocks'."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Page'",
+			"description": "The editor's accessible name, usually the page's title; it updates when the title changes. Default: 'Page'."
+		},
+		{
+			"name": "onchange",
+			"kind": "event",
+			"type": "(doc: unknown | null, id: string) => void",
+			"required": true,
+			"description": "Gets the page's new JSON (null when it's empty) and `id`, a moment after typing stops and when the editor closes."
+		},
+		{
+			"name": "onexit",
+			"kind": "event",
+			"type": "(doc: unknown | null, id: string, reason: PageLeaveReason) => void",
+			"required": false,
+			"description": "The page may be going away (a reload, the tab closing, the tab hidden) with typing not yet handed back. An app\nwhose save is a request should send one the browser finishes after the page is gone\n(fetch with keepalive). Without it, `onchange` gets it, which may not finish.\n`reason` says which: `'closing'` (pagehide, beforeunload) or `'hidden'` (the tab\nhidden, often only another tab in front: the page is still there, so the app's ordinary\nsave works and keeps its bookkeeping, e.g. a document's revision; keep keepalive for closing)."
+		},
+		{
+			"name": "readOnly",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Read and copy, never change."
+		},
+		{
+			"name": "section",
+			"kind": "prop",
+			"type": "SectionStep[] | null",
+			"required": false,
+			"default": "null",
+			"description": "Show only this heading's section (outermost heading first); null or [] shows the whole page."
+		},
+		{
+			"name": "onsectiongone",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "The section isn't in the page: the whole page shows."
+		},
+		{
+			"name": "onsection",
+			"kind": "event",
+			"type": "(path: SectionStep[]) => void",
+			"required": false,
+			"description": "The shown section's path changed (one of its headings renamed, here or by a collaborator)."
+		},
+		{
+			"name": "onready",
+			"kind": "event",
+			"type": "(editor: PageEditorHandle) => void",
+			"required": false,
+			"description": "The editor is made: its view and its undo history."
+		},
+		{
+			"name": "services",
+			"kind": "prop",
+			"type": "Partial<Services>",
+			"required": false,
+			"description": "This editor's services over the global ones: `pages` (`@parasolui/tree`'s `pagesService`) gives\nit page blocks, which need `id` to be the page's id in that tree."
+		},
+		{
+			"name": "linkOptions",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "A link's bar shows and sets Open in new tab, Mark as nofollow and Mark as sponsored (kept in\nthe link's Markdown attribute block, `{rel=\"nofollow\"}`). For pages published to the web."
+		},
+		{
+			"name": "linkPreview",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "A card under a link the pointer rests on (400ms): its address, Copy link and Edit link\n(LinkHoverCard.svelte). Hidden while the format bar shows."
+		},
+		{
+			"name": "linkOpener",
+			"kind": "prop",
+			"type": "LinkOpener",
+			"required": false,
+			"description": "The app's own pages (`LinkOpener`): `canOpen(href)` says whether a link's address is one\n(now, or as a promise), `open(href, { newTab })` opens it. Such a link's card has Open in new\ntab, and ⌘-click (Ctrl-click) or Alt+Enter opens it in the app's new tab instead of the\nbrowser's. Without it, every link opens in a browser tab. Follows the prop."
+		},
+		{
+			"name": "linkSearch",
+			"kind": "prop",
+			"type": "LinkSearch",
+			"required": false,
+			"description": "The link field (⌘K, the bar's Link button, Add link…) also searches the app's own things,\nas WordPress's and Notion's do: called with what's typed (after a pause), at once with a\npaste, and with an existing link's address, it answers with `LinkSuggestion`s (`href`,\n`title`, `subtitle`, `kind`, `icon`, `group`, and `match` when the query is that thing's\nown address). `signal` aborts when a newer query replaces it. Without it, the field is a\nplain address field."
+		},
+		{
+			"name": "directives",
+			"kind": "prop",
+			"type": "DirectiveViews",
+			"required": false,
+			"description": "Markdown leaf directives (`::youtube[id]{start=42}` alone on a line) are blocks: selected,\nmoved and deleted whole, never typed into, and written back as they were read. Per directive\nname, the component that draws it (it gets `DirectiveProps`), or `{ view, insert }` to also\ngive it a row in the `/` menu; a name not listed shows a quiet box with its name and label\n(`{}` turns the blocks on with only those). Read when the editor is made. The document then\nhas `directive` nodes: read and write its Markdown with `pageSchemaWith({ directives: true })`."
+		},
+		{
+			"name": "htmlComments",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "An HTML comment alone on its lines is a block, kept as written: `<!--more-->` shows as a\nRead more line, any other as a quiet Comment marker. Read when the editor is made; the\nMarkdown schema is `pageSchemaWith({ htmlComments: true })`."
+		},
+		{
+			"name": "hemingway",
+			"kind": "prop",
+			"type": "HemingwayOptions | null",
+			"required": false,
+			"default": "null",
+			"description": "Hemingway mode (@parasolui/ui/writing): its options while it's on, null when off. Changes take\neffect at once, with no undo step. With a title of your own above the editor, put\n`data-pm-page` (`HEMINGWAY_PAGE_ATTR`) on an element holding both: the room the mode adds above the\ntext goes above the title, so the title moves down with the text (PageShell does this)."
+		},
+		{
+			"name": "output",
+			"kind": "prop",
+			"type": "'json' | 'node'",
+			"required": false,
+			"default": "'json'",
+			"description": "What `onchange` and `onexit` get: `'json'`, the saved JSON (the default), or\n`'node'`, the ProseMirror document itself, with nothing worked out at each pause. An app\nthat keeps the page as Markdown writes it straight from the node (`writeMarkdownCached`,\nwhich writes again only the blocks that changed). The node holds blocks this editor can't\nshow as `unsupported_block` nodes; `docJSON(node)` is the JSON `'json'` would have given.\nRead when the editor is made."
+		},
+		{
+			"name": "find",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Find and replace: ⌘F in the page opens a find bar with the selected text, ⌘G and\n⇧⌘G step, Replace and Replace All. Read when the editor is made; off, ⌘F is the browser's."
+		},
+		{
+			"name": "onwords",
+			"kind": "event",
+			"type": "(count: WordCount) => void",
+			"required": false,
+			"description": "The page's word count and the selection's, now and then a moment after each change\n(extensions/word-count), for `@parasolui/ui/writing`'s WritingStatus. Read when the editor is made."
+		},
+		{
+			"name": "codeBlocks",
+			"kind": "prop",
+			"type": "Partial<CodeBlockDefaults>",
+			"required": false,
+			"description": "Code blocks' defaults (an app's Settings): `wrap` (on), `lineNumbers` (off), `collapsed`\n(off: a block taller than 380px starts collapsed), `tabIndent` (on: Tab and Shift+Tab indent\nlines) and `tabSize` (2). A block someone set keeps its own Wrap and Line numbers; the rest\nfollow a change at once, with no undo step."
+		},
+		{
+			"name": "pictureBar",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "A picture's bar: the kit's ActionBar in its corner with Caption, Alt text (a flyout\nto write the alt text, kept in the Markdown as `![alt](src)`) and Download, in place of the\nlone Caption button. Read when the editor is made."
+		},
+		{
+			"name": "brokenLinks",
+			"kind": "prop",
+			"type": "BrokenLinks | null",
+			"required": false,
+			"default": "null",
+			"description": "Links the app knows are broken: address → why ('' for no reason given), as stored on\nthe link. Each link to one gets a dotted destructive underline and an icon whose tooltip\nsays why (with `linkPreview`, the card says it too, beside Edit link). Decorations only:\nthe page and its Markdown don't change. Follows the prop; null or {} for none."
+		},
+		{
+			"name": "footnotes",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Footnotes: ⌘⇧8, the `/` menu and the format bar insert one; a click on a reference\ngoes to its note and the note's number back; numbers follow the references' order. Markdown\n`[^1]`: read and write it with `pageSchemaWith({ footnotes: true })`. Read when the editor is made."
+		},
+		{
+			"name": "emoji",
+			"kind": "prop",
+			"type": "boolean | EmojiSearch",
+			"required": false,
+			"default": "false",
+			"description": "The emoji list on `:` after a space or at a line's start: the kit's emoji, or the\napp's own search. Read when the editor is made."
+		},
+		{
+			"name": "toggleHeadings",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Toggle headings: Toggle heading 1–3 in the `/` menu and `> ` in a heading. Read when the editor is made."
+		},
+		{
+			"name": "tableTools",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Table tools: drag rows and columns by their grips, + on a table's edges, Move and Sort in the row and column menus. Read when the editor is made."
+		},
+		{
+			"name": "markdownText",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Plain text is Markdown: a copy writes Markdown as its plain text, and pasted\ntext that reads as Markdown becomes blocks (the default). False: bare text both ways (Copy\nplain text as Markdown off in an app's Settings). Follows the prop."
+		},
+		{
+			"name": "webSearch",
+			"kind": "prop",
+			"type": "boolean | string",
+			"required": false,
+			"default": "false",
+			"description": "Search the web for “…” in the right-click menu on selected text, off by default: true\nsearches DuckDuckGo, or a search address with `%s` for the words (`WEB_SEARCH_ENGINES` has\nDuckDuckGo, Google and Bing for an app's setting). Opens in a new tab. Follows the prop."
+		},
+		{
+			"name": "extensions",
+			"kind": "prop",
+			"type": "readonly Extension[]",
+			"required": false,
+			"description": "The app's own extensions, after the page preset's and the ones the props above ask\nfor: block kinds (`nodes`, with their `markdown` rules and node views), attributes on every\nblock (`blockAttrs`, kept through Turn into), keys, plugins, commands, `/` menu rows, format\nbar buttons and UI. Coming last, a command or node view of the same name replaces the\npreset's. Read when the editor is made. Its Markdown schema is\n`pageSchemaWith({ extensions })` (with the same `directives`, `htmlComments`, `footnotes`)."
+		}
+	],
+	"extends": []
+}

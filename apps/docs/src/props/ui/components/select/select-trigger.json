@@ -1,0 +1,35 @@
+{
+	"file": "packages/ui/src/components/select/select-trigger.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/select",
+			"name": "SelectTrigger"
+		},
+		{
+			"entry": "@parasolui/ui/select",
+			"name": "Trigger"
+		}
+	],
+	"props": [
+		{
+			"name": "size",
+			"kind": "prop",
+			"type": "\"sm\" | \"default\"",
+			"required": false,
+			"default": "\"default\"",
+			"description": "The trigger's height: 'default', or 'sm' for a shorter one. Default: 'default'."
+		},
+		{
+			"name": "look",
+			"kind": "prop",
+			"type": "\"kit\" | \"parasol\"",
+			"required": false,
+			"default": "\"kit\"",
+			"description": "Parasol UI: \"parasol\" drops the kit's classes and chevron: the trigger is the `child` snippet's own\nelement (a kit Button), styled by its caller (RevDropdownSelect)."
+		}
+	],
+	"extends": [
+		"SelectPrimitive.TriggerProps"
+	],
+	"rest": true
+}

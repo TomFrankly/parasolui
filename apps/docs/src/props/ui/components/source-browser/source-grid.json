@@ -1,0 +1,289 @@
+{
+	"file": "packages/ui/src/components/source-browser/source-grid.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/source-browser",
+			"name": "SourceGrid"
+		}
+	],
+	"props": [
+		{
+			"name": "groups",
+			"kind": "prop",
+			"type": "BrowseGroup<T>[]",
+			"required": true,
+			"description": "The results, in groups."
+		},
+		{
+			"name": "version",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "0",
+			"description": "Change it for a new list (a new search, another source), not for a page added: the grid starts over at the top, on the chosen tile."
+		},
+		{
+			"name": "key",
+			"kind": "prop",
+			"type": "(item: T) => string",
+			"required": true,
+			"description": "A result's unique key: matched against `chosen`."
+		},
+		{
+			"name": "name",
+			"kind": "prop",
+			"type": "(item: T) => string",
+			"required": true,
+			"description": "The tile's name: read out, and its tooltip."
+		},
+		{
+			"name": "chosen",
+			"kind": "prop",
+			"type": "string | null",
+			"required": false,
+			"default": "null",
+			"description": "The key of the item in use: marked, and where a new list opens."
+		},
+		{
+			"name": "onpick",
+			"kind": "event",
+			"type": "(item: T) => void",
+			"required": true,
+			"description": "Called with the picked result (a click, or ↵ on the active tile)."
+		},
+		{
+			"name": "tile",
+			"kind": "snippet",
+			"type": "Snippet<[T]>",
+			"required": true,
+			"description": "Draws a result inside its tile."
+		},
+		{
+			"name": "size",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"description": "Tiles at least this wide (px): as many columns as fit, widened to fill the row."
+		},
+		{
+			"name": "columns",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"description": "Or this many columns, filling the width."
+		},
+		{
+			"name": "aspect",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "1",
+			"description": "A tile's width over its height."
+		},
+		{
+			"name": "gap",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "2",
+			"description": "Space between tiles (px). Default: 2."
+		},
+		{
+			"name": "pad",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "8",
+			"description": "Space around the grid (px)."
+		},
+		{
+			"name": "tooltips",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Name each tile in a tooltip (icons); off when tiles show their own (pictures)."
+		},
+		{
+			"name": "query",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"bindable": true,
+			"description": "The search field's text. Bindable."
+		},
+		{
+			"name": "placeholder",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "What the field says it searches: \"Search Lucide\"."
+		},
+		{
+			"name": "searchLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The search field's name for screen readers, when the placeholder doesn't say what it searches."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The grid's name (\"Page icon\"): the listbox's label."
+		},
+		{
+			"name": "autofocus",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Focuses the search field when it mounts (not on touch screens). Default: true."
+		},
+		{
+			"name": "busy",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "The first page is loading: placeholder tiles show in place of results."
+		},
+		{
+			"name": "more",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "There's another page: the grid asks for it with `onmore` as you near the end."
+		},
+		{
+			"name": "loadingMore",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "The next page is loading."
+		},
+		{
+			"name": "error",
+			"kind": "prop",
+			"type": "string | null",
+			"required": false,
+			"default": "null",
+			"description": "The message shown, with Try again, when the first page failed."
+		},
+		{
+			"name": "moreError",
+			"kind": "prop",
+			"type": "string | null",
+			"required": false,
+			"default": "null",
+			"description": "The message shown at the end of the grid, with Try again, when the next page failed."
+		},
+		{
+			"name": "onretry",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "\"Try again\", after an error."
+		},
+		{
+			"name": "onmore",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "The grid is near its end and `more` says there's another page."
+		},
+		{
+			"name": "empty",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "What shows when there are no results and nothing is loading or failed. Default: `emptyText`."
+		},
+		{
+			"name": "emptyText",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'No results'",
+			"description": "The text shown when there are no results. Default: 'No results'."
+		},
+		{
+			"name": "bar",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Beside the search field, at its height (Colour, Remove)."
+		},
+		{
+			"name": "menu",
+			"kind": "snippet",
+			"type": "Snippet<[T]>",
+			"required": false,
+			"description": "A tile's ⋯ menu, top right, shown on hover and on the active tile. Pointer only: pair it with `onmenu`."
+		},
+		{
+			"name": "onmenu",
+			"kind": "event",
+			"type": "(item: T, at: HTMLElement | { x: number; y: number }, keyboard: boolean) => void",
+			"required": false,
+			"description": "Open a tile's menu: at the pointer (a right-click) or under the tile (the keyboard)."
+		},
+		{
+			"name": "onlook",
+			"kind": "event",
+			"type": "(item: T, tile: HTMLElement) => void",
+			"required": false,
+			"description": "Look closer: Space on the active tile (once the arrows have moved to it). Gets the item and its tile."
+		},
+		{
+			"name": "looking",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "A Look closer pane is showing: Space and Escape end it."
+		},
+		{
+			"name": "onlookend",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "Ends Look closer: Space or Escape while `looking`."
+		},
+		{
+			"name": "onactive",
+			"kind": "event",
+			"type": "(item: T) => void",
+			"required": false,
+			"description": "The arrows moved to a tile."
+		},
+		{
+			"name": "footer",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Under the grid (a Look closer pane)."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": "Classes added to the root element."
+		},
+		{
+			"name": "data-testid",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'source-grid'",
+			"description": "Test id on the root; its parts get it with a suffix (`-search`, `-tile`). Default: 'source-grid'."
+		}
+	],
+	"extends": []
+}

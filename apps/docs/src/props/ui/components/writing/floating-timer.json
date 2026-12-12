@@ -1,0 +1,73 @@
+{
+	"file": "packages/ui/src/components/writing/floating-timer.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/writing",
+			"name": "FloatingTimer"
+		}
+	],
+	"props": [
+		{
+			"name": "timer",
+			"kind": "prop",
+			"type": "WritingTimer",
+			"required": true,
+			"description": "The writing timer (createWritingTimer) it shows and controls."
+		},
+		{
+			"name": "shown",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"description": "Show it (Focus mode is on): writingModes.focus unless given."
+		},
+		{
+			"name": "paper",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "The page is in Paper mode: the frosted look."
+		},
+		{
+			"name": "hidden",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Hide it for now (the status line is showing)."
+		},
+		{
+			"name": "offset",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "0",
+			"description": "Pixels to move it left, for a pane along the right edge."
+		},
+		{
+			"name": "onreveal",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "The pointer came onto it."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": "Classes added to the timer's box."
+		},
+		{
+			"name": "data-testid",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'floating-timer'",
+			"description": "Test id on the timer's box; its buttons get it with a suffix. Default: 'floating-timer'."
+		}
+	],
+	"extends": []
+}

@@ -1,0 +1,34 @@
+{
+	"file": "packages/ui/src/components/dialog/dialog-title.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/dialog",
+			"name": "DialogTitle"
+		},
+		{
+			"entry": "@parasolui/ui/dialog",
+			"name": "Title"
+		},
+		{
+			"entry": "@parasolui/ui/drawer",
+			"name": "DrawerTitle"
+		},
+		{
+			"entry": "@parasolui/ui/drawer",
+			"name": "Title"
+		},
+		{
+			"entry": "@parasolui/ui/sheet",
+			"name": "SheetTitle"
+		},
+		{
+			"entry": "@parasolui/ui/sheet",
+			"name": "Title"
+		}
+	],
+	"props": [],
+	"extends": [
+		"DialogPrimitive.TitleProps"
+	],
+	"rest": true
+}

@@ -17,6 +17,7 @@
 		items,
 		onselect,
 	}: {
+		/** The tiles, in order: each a `label`, a `value`, and optionally its `format`, `delta`, sparkline `values` and `href`. */
 		items: KpiItem[]
 		/** Makes every tile without an `href` a button that hands back its item. */
 		onselect?: (item: KpiItem) => void

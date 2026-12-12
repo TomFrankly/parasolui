@@ -1,0 +1,62 @@
+{
+	"file": "packages/views/src/page/LayoutProperties.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/views",
+			"name": "LayoutProperties"
+		}
+	],
+	"props": [
+		{
+			"name": "vm",
+			"kind": "prop",
+			"type": "ViewModel",
+			"required": true,
+			"description": "The database's view model (its values and property icons)."
+		},
+		{
+			"name": "id",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The page's row, whose values show."
+		},
+		{
+			"name": "layout",
+			"kind": "prop",
+			"type": "PageLayout",
+			"required": true,
+			"description": "The draft."
+		},
+		{
+			"name": "onchange",
+			"kind": "event",
+			"type": "(layout: PageLayout) => void",
+			"required": true,
+			"description": "Gets the new draft after each change."
+		},
+		{
+			"name": "fields",
+			"kind": "prop",
+			"type": "Field[]",
+			"required": true,
+			"description": "The properties a page can place: all but its title, cover, icon and text."
+		},
+		{
+			"name": "drag",
+			"kind": "prop",
+			"type": "PropertyDrag",
+			"required": true,
+			"description": "The drag shared with the other part (the list may be in the right pane)."
+		},
+		{
+			"name": "part",
+			"kind": "prop",
+			"type": "'all' | 'top' | 'list'",
+			"required": false,
+			"default": "'all'",
+			"description": "Which part to draw: `top` (the groups, sections and the placement switch), `list` (the Properties list alone) or `all`. Default: 'all'."
+		}
+	],
+	"extends": []
+}

@@ -5,7 +5,9 @@
 	import { previewTextRuns } from './previewText'
 
 	type Props = {
+		/** The formula value to show as text. */
 		value: FormulaValue
+		/** Keeps the text on one line. */
 		nowrap?: boolean
 		/** List items wear brackets. The formula sheet preview asks for this. */
 		delimitLists?: boolean

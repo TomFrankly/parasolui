@@ -26,12 +26,15 @@
 		footer,
 		children,
 	}: {
+		/** The drawer is showing. Bindable: close it after a row is picked. */
 		open?: boolean
 		/** The app's name at the top. */
 		title: string
 		/** The nav's accessible name. */
 		label?: string
+		/** The bottom of the drawer, under the rows. */
 		footer?: Snippet
+		/** The nav: the same SidebarSections and SidebarItems the desktop Sidebar draws. */
 		children?: Snippet
 	} = $props()
 </script>

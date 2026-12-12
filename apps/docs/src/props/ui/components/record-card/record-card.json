@@ -1,0 +1,125 @@
+{
+	"file": "packages/ui/src/components/record-card/record-card.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/record-card",
+			"name": "RecordCard"
+		}
+	],
+	"props": [
+		{
+			"name": "placeholder",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "A CSS color (the picture's main color) that fills the cover box until the picture is decoded."
+		},
+		{
+			"name": "title",
+			"kind": "prop",
+			"type": "string | Snippet",
+			"required": false,
+			"description": "The record's name: plain text (one line, cut with an ellipsis), or a snippet that draws it. Left out (with no `children`), the card is its cover alone."
+		},
+		{
+			"name": "image",
+			"kind": "prop",
+			"type": "string | null",
+			"required": false,
+			"description": "The cover picture's URL. `null` or `''` keeps the cover box and shows a \"no picture\" icon; leave it out for no cover."
+		},
+		{
+			"name": "imageWidth",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"description": "The picture's own width and height (px, or any two numbers in its proportions): set on the image, so it holds its shape before it loads."
+		},
+		{
+			"name": "imageHeight",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"description": "The picture's own height, with `imageWidth`: it holds the image's shape before it loads."
+		},
+		{
+			"name": "loading",
+			"kind": "prop",
+			"type": "'lazy' | 'eager'",
+			"required": false,
+			"default": "'lazy'",
+			"description": "When the picture loads: once it's near the screen (`lazy`, the default) or straight away (`eager`)."
+		},
+		{
+			"name": "fit",
+			"kind": "prop",
+			"type": "'cover' | 'contain'",
+			"required": false,
+			"default": "'cover'",
+			"description": "How the picture fills the cover box: cropped to fill it (`cover`) or shown whole (`contain`)."
+		},
+		{
+			"name": "frame",
+			"kind": "prop",
+			"type": "Pick<Picture, 'focus' | 'zoom'> | null",
+			"required": false,
+			"description": "Where a cropped picture centres (its focal point) and how far it's zoomed (@parasolui/ui/picture), as the page's cover frames it. Only with `fit=\"cover\"`."
+		},
+		{
+			"name": "cover",
+			"kind": "snippet",
+			"type": "Snippet<[picture: Snippet]>",
+			"required": false,
+			"description": "Draws the cover box's content in place of `image`. It gets the card's picture (`image`) as a snippet, to draw it where it likes."
+		},
+		{
+			"name": "coverHeight",
+			"kind": "prop",
+			"type": "number | 'auto'",
+			"required": false,
+			"description": "The cover box's height: 16:10 when left out, its content's own height (`'auto'`), or this many px."
+		},
+		{
+			"name": "selected",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "The card is drawn as part of the selection: the primary ring and the selected tint. Sets `aria-selected` when the card has a `role`, unless the owner passes its own `aria-selected` (a card drawn as the one the keys are on without being selected: the open card)."
+		},
+		{
+			"name": "current",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "The card is the one that is open (in a side pane, say): a primary border and the calm open tint (`--parasol-opened-mix`, as an open row's); a selected card takes the stronger selected tint."
+		},
+		{
+			"name": "dimmed",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "The card is there but set aside (a hidden or archived record): drawn faded."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "ClassValue",
+			"required": false,
+			"description": "Classes added to the card's root element."
+		},
+		{
+			"name": "children",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "The body under the title: the record's values, a line each."
+		}
+	],
+	"extends": [
+		"HTMLAttributes<HTMLDivElement>"
+	],
+	"rest": true
+}

@@ -1,0 +1,57 @@
+{
+	"file": "packages/ui/src/components/chart/bar-chart.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/chart",
+			"name": "BarChart"
+		}
+	],
+	"props": [
+		{
+			"name": "labels",
+			"kind": "prop",
+			"type": "string[]",
+			"required": true,
+			"description": "The labels along the x axis, one per column."
+		},
+		{
+			"name": "series",
+			"kind": "prop",
+			"type": "ChartSeries[]",
+			"required": true,
+			"description": "The series: each a `name`, one value per label and an optional `color`. Two or more stand side by side, or stack with `stacked`."
+		},
+		{
+			"name": "stacked",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Stack the series in one column; otherwise they stand side by side."
+		},
+		{
+			"name": "format",
+			"kind": "prop",
+			"type": "ChartFormat",
+			"required": false,
+			"default": "'number'",
+			"description": "How values read: 'number', 'compact' (1.2K), 'currency', 'percent', 'duration' (seconds as 3m 12s) or your own function. Default: 'number'."
+		},
+		{
+			"name": "height",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "220",
+			"description": "The chart's height in px. Default: 220."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "What the chart shows, for screen readers (default: the series names)."
+		}
+	],
+	"extends": []
+}

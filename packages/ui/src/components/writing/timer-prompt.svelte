@@ -14,7 +14,12 @@
 	import { formatDuration } from './status'
 	import type { WritingTimer } from './timer.svelte'
 
-	let { timer }: { timer: WritingTimer } = $props()
+	let {
+		timer,
+	}: {
+		/** The writing timer: the prompt opens while `timer.interrupted` is set. */
+		timer: WritingTimer
+	} = $props()
 	const open = $derived(timer.interrupted && timer.state === 'paused')
 </script>
 

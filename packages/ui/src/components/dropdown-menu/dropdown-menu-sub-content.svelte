@@ -25,6 +25,7 @@
 		wide = false,
 		...restProps
 	}: DropdownMenuPrimitive.SubContentProps & {
+		/** Props passed to the portal the submenu renders into. */
 		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof DropdownMenuPortal>>;
 	} & MenuWidthProps = $props();
 	// Inside a DesktopShell, flip and shift against the shell, not only the window.

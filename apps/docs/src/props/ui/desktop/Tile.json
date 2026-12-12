@@ -1,0 +1,56 @@
+{
+	"file": "packages/ui/src/desktop/Tile.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "Tile"
+		}
+	],
+	"props": [
+		{
+			"name": "name",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The tile's name, under the picture."
+		},
+		{
+			"name": "caption",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "A quiet line under the name (\"Level 16\")."
+		},
+		{
+			"name": "media",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": true,
+			"description": "The picture at the top of the tile (a Media)."
+		},
+		{
+			"name": "selected",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "The one showing now: the active fill, `aria-current`, and a click does nothing."
+		},
+		{
+			"name": "disabled",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Grays the tile out and it can't be picked."
+		},
+		{
+			"name": "onclick",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "Called when the tile is picked."
+		}
+	],
+	"extends": []
+}

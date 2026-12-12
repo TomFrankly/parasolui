@@ -1,0 +1,114 @@
+{
+	"file": "packages/ui/src/components/icon-picker/icon-picker.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/icon-picker",
+			"name": "IconPicker"
+		}
+	],
+	"props": [
+		{
+			"name": "sources",
+			"kind": "prop",
+			"type": "IconSource[]",
+			"required": false,
+			"default": "iconSources()",
+			"description": "Where icons come from, in the rail's order."
+		},
+		{
+			"name": "source",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"bindable": true,
+			"description": "The rail's choice: a source's id, or 'upload'. When left out, the current icon's source, else the source used last."
+		},
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "IconValue | null",
+			"required": false,
+			"default": "null",
+			"description": "The icon in use: marked in the grid, and recoloured by Colour."
+		},
+		{
+			"name": "onpick",
+			"kind": "event",
+			"type": "(icon: IconValue) => void",
+			"required": true,
+			"description": "Called with the icon picked (with its color, when it has one)."
+		},
+		{
+			"name": "onremove",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "Remove: the icon is cleared. Without it there's no Remove."
+		},
+		{
+			"name": "onupload",
+			"kind": "event",
+			"type": "(file: File) => void",
+			"required": false,
+			"description": "A file from Upload (or pasted): the app stores it and picks it. Without it the icon is the file's object URL, which lasts until the page closes."
+		},
+		{
+			"name": "upload",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Offer Upload: a file dragged in, chosen or pasted."
+		},
+		{
+			"name": "link",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Upload also takes a pasted image URL."
+		},
+		{
+			"name": "colors",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Offer Colour for sources whose icons take one."
+		},
+		{
+			"name": "autofocus",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Focus the search when it opens."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Icon'",
+			"description": "What is being picked: the grid's name (\"Page icon\")."
+		},
+		{
+			"name": "actions",
+			"kind": "prop",
+			"type": "readonly ItemAction<IconItem>[]",
+			"required": false,
+			"default": "[]",
+			"description": "More in each icon's menu, for this picker only (`setIconActions` adds them for every one)."
+		},
+		{
+			"name": "data-testid",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'icon-picker'",
+			"description": "A test ID on the root element; its parts add a suffix (`-remove`, `-color`). Default: 'icon-picker'."
+		}
+	],
+	"extends": []
+}

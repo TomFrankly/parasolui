@@ -1,0 +1,36 @@
+{
+	"file": "packages/ui/src/components/textarea/textarea.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/textarea",
+			"name": "Root"
+		},
+		{
+			"entry": "@parasolui/ui/textarea",
+			"name": "Textarea"
+		}
+	],
+	"props": [
+		{
+			"name": "ref",
+			"kind": "prop",
+			"type": "HTMLElement",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": "The rendered element, for `bind:ref`. Bindable."
+		},
+		{
+			"name": "look",
+			"kind": "prop",
+			"type": "\"kit\" | \"parasol\"",
+			"required": false,
+			"default": "\"kit\"",
+			"description": "Parasol UI: \"parasol\" drops the kit's classes and uses `class` as given (TextInput)."
+		}
+	],
+	"extends": [
+		"HTMLTextareaAttributes"
+	],
+	"rest": true
+}

@@ -48,7 +48,9 @@
 		decimals?: number
 		/** Clock only: always show hours, not only from an hour up. */
 		hours?: boolean
+		/** The least value, in seconds. Default: 0. */
 		min?: number
+		/** The most value, in seconds. Default: no limit. */
 		max?: number
 		/** Seconds per Up / Down press and per drag step. */
 		step?: number
@@ -60,7 +62,9 @@
 		reset?: number
 		/** `quiet` has no edge until the pointer is over it or it has focus. */
 		look?: 'field' | 'quiet'
+		/** Turns the field off: no typing, stepping or scrubbing. */
 		disabled?: boolean
+		/** Classes added to the field's outer element. */
 		class?: string
 		/** Called with each new value, typed, stepped or dragged. */
 		onchange?: (value: number) => void

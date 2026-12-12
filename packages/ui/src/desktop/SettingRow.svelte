@@ -52,7 +52,9 @@
 		changed = false,
 		children,
 	}: {
+		/** The setting's name, at the row's start, tied to its control. */
 		label: string
+		/** A muted line under the row, read with it by a screen reader. */
 		description?: string
 		/** 'sm': a tighter row, for a side panel's settings. */
 		size?: 'md' | 'sm'
@@ -68,6 +70,7 @@
 		scrub?: ScrubOptions
 		/** Differs from where it started: a dot before the name. */
 		changed?: boolean
+		/** The control, at the row's end: a Select, a Switch. */
 		children: Snippet
 	} = $props()
 	const id = `parasol-setting-${Math.random().toString(36).slice(2, 8)}`

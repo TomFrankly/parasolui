@@ -20,9 +20,13 @@
 		height = 220,
 		label,
 	}: {
+		/** The labels along the x axis, one per value (days, months). */
 		labels: string[]
+		/** The parts, stacked in order: each a `name`, one value per label and an optional `color`. */
 		series: ChartSeries[]
+		/** How values read: 'number', 'compact' (1.2K), 'currency', 'percent', 'duration' (seconds as 3m 12s) or your own function. Default: 'number'. */
 		format?: ChartFormat
+		/** The chart's height in px. Default: 220. */
 		height?: number
 		/** What the chart shows, for screen readers (default: the series names). */
 		label?: string

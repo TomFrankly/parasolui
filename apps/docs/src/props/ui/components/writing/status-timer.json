@@ -1,0 +1,35 @@
+{
+	"file": "packages/ui/src/components/writing/status-timer.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/writing",
+			"name": "StatusTimer"
+		}
+	],
+	"props": [
+		{
+			"name": "timer",
+			"kind": "prop",
+			"type": "WritingTimer",
+			"required": true,
+			"description": "The writing timer (createWritingTimer) it shows and controls."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": "Classes added to the timer's element."
+		},
+		{
+			"name": "data-testid",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'status-timer'",
+			"description": "Test id on the timer's element; its parts get it with a suffix (`-start`, `-dial`). Default: 'status-timer'."
+		}
+	],
+	"extends": []
+}

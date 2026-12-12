@@ -1,0 +1,41 @@
+{
+	"file": "packages/ui/src/components/tooltip/tooltip-content.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/tooltip",
+			"name": "Content"
+		},
+		{
+			"entry": "@parasolui/ui/tooltip",
+			"name": "TooltipContent"
+		}
+	],
+	"props": [
+		{
+			"name": "arrow",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Draws an arrow pointing at the trigger; false for a tooltip placed at a point. Default: true."
+		},
+		{
+			"name": "arrowClasses",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Classes added to the arrow."
+		},
+		{
+			"name": "portalProps",
+			"kind": "prop",
+			"type": "WithoutChildrenOrChild<ComponentProps<typeof TooltipPortal>>",
+			"required": false,
+			"description": "Props for the portal the tooltip renders into (`to`, `disabled`)."
+		}
+	],
+	"extends": [
+		"TooltipPrimitive.ContentProps"
+	],
+	"rest": true
+}

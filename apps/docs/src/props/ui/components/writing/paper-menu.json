@@ -1,0 +1,11 @@
+{
+	"file": "packages/ui/src/components/writing/paper-menu.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/writing",
+			"name": "PaperMenu"
+		}
+	],
+	"props": [],
+	"extends": []
+}

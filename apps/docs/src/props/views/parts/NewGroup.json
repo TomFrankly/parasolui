@@ -1,0 +1,27 @@
+{
+	"file": "packages/views/src/parts/NewGroup.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/views",
+			"name": "NewGroup"
+		}
+	],
+	"props": [
+		{
+			"name": "vm",
+			"kind": "prop",
+			"type": "ViewModel",
+			"required": true,
+			"description": "The view model the group is added to (ViewModel.addGroup)."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": "Classes added to the button and to the name field that takes its place."
+		}
+	],
+	"extends": []
+}
