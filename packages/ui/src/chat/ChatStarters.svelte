@@ -14,10 +14,13 @@
 		label = 'Suggestions',
 		class: cls = '',
 	}: {
+		/** The questions, each with its text and an optional icon. */
 		items: ChatStarter[]
+		/** Called with a question's text when it's picked. */
 		onpick: (text: string) => void
 		/** The group's accessible name. */
 		label?: string
+		/** Classes added to the group. */
 		class?: string
 	} = $props()
 </script>

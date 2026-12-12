@@ -43,6 +43,7 @@
 		children,
 		...rest
 	}: Omit<ButtonProps, 'class' | 'children' | 'variant' | 'size' | 'look' | 'href' | 'ref'> & {
+		/** The icon drawn before the label, and alone when `labels="hide"`. */
 		icon: IconName
 		/** The button's text, its tooltip and its accessible name. */
 		label: string

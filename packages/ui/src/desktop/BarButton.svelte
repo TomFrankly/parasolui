@@ -36,11 +36,13 @@
 		class: cls = '',
 		...rest
 	}: Omit<ButtonProps, 'children' | 'size' | 'variant' | 'ref' | 'href' | 'look'> & {
+		/** The icon, shown at every step; alone once the bar is down to icons. */
 		icon: IconName
 		/** What it does: its text, and its name and tooltip once it is icon-only. */
 		label: string
 		/** A shorter label for the bar's `short` step (the full one shows as the tooltip). */
 		short?: string
+		/** The Button variant. Default: 'ghost'. */
 		variant?: ButtonVariant
 		/** The bar's main action: it keeps its label until the bar's last step. */
 		primary?: boolean
@@ -48,7 +50,9 @@
 		labels?: 'show' | 'hide'
 		/** Its shortcut, shown as key caps in its tooltip after the label: 'R', '⌘⇧F', ['⌘', 'K']. */
 		keys?: string | readonly string[]
+		/** The button element. Bindable. */
 		ref?: HTMLButtonElement | null
+		/** Classes added to the button. */
 		class?: string
 	} = $props()
 

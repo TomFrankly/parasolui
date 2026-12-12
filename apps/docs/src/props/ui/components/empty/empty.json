@@ -21,28 +21,28 @@
 			"required": false,
 			"default": "null",
 			"bindable": true,
-			"description": ""
+			"description": "The rendered element, for `bind:ref`. Bindable."
 		},
 		{
 			"name": "icon",
 			"kind": "prop",
 			"type": "IconName",
 			"required": false,
-			"description": ""
+			"description": "An icon on a muted tile above the title."
 		},
 		{
 			"name": "title",
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "The headline (\"No flows yet\")."
 		},
 		{
 			"name": "description",
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "A line of help under the title."
 		},
 		{
 			"name": "size",
@@ -50,21 +50,21 @@
 			"type": "\"default\" | \"sm\"",
 			"required": false,
 			"default": "\"default\"",
-			"description": ""
+			"description": "`sm` is a bare message sized for a list row's width. Default: 'default'."
 		},
 		{
 			"name": "descriptionClass",
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "Classes added to the help line."
 		},
 		{
 			"name": "actions",
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": false,
-			"description": ""
+			"description": "Buttons in a row under the help line."
 		}
 	],
 	"extends": [

@@ -16,7 +16,7 @@
 			"kind": "prop",
 			"type": "WithoutChildrenOrChild<ComponentProps<typeof DropdownMenuPortal>>",
 			"required": false,
-			"description": ""
+			"description": "Props passed to the portal the menu renders into."
 		},
 		{
 			"name": "filterable",

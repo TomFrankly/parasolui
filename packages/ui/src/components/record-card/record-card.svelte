@@ -64,6 +64,7 @@
 		image?: string | null
 		/** The picture's own width and height (px, or any two numbers in its proportions): set on the image, so it holds its shape before it loads. */
 		imageWidth?: number
+		/** The picture's own height, with `imageWidth`: it holds the image's shape before it loads. */
 		imageHeight?: number
 		/** A CSS color (the picture's main color) that fills the cover box until the picture is decoded. */
 		placeholder?: string
@@ -83,6 +84,7 @@
 		current?: boolean
 		/** The card is there but set aside (a hidden or archived record): drawn faded. */
 		dimmed?: boolean
+		/** Classes added to the card's root element. */
 		class?: ClassValue
 		/** The body under the title: the record's values, a line each. */
 		children?: Snippet

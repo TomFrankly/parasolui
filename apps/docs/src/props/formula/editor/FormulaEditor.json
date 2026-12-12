@@ -12,21 +12,21 @@
 			"kind": "prop",
 			"type": "FormulaDocument",
 			"required": true,
-			"description": ""
+			"description": "The formula to edit, with its references."
 		},
 		{
 			"name": "variables",
 			"kind": "prop",
 			"type": "FormulaVariableOption[]",
 			"required": true,
-			"description": ""
+			"description": "The references the formula can use (a database's other properties), listed with their values."
 		},
 		{
 			"name": "resolveVariable",
 			"kind": "prop",
 			"type": "(ref: FormulaRef) => FormulaValue",
 			"required": true,
-			"description": ""
+			"description": "A reference's value, for the preview."
 		},
 		{
 			"name": "registry",
@@ -34,7 +34,7 @@
 			"type": "FormulaRegistry",
 			"required": false,
 			"default": "builtinFormulaRegistry",
-			"description": ""
+			"description": "The functions the formula can call. Default: the built-in ones."
 		},
 		{
 			"name": "place",
@@ -42,7 +42,7 @@
 			"type": "'block' | 'inline'",
 			"required": false,
 			"default": "'block'",
-			"description": ""
+			"description": "Where the result goes: `'inline'` leaves out the functions that return blocks. Default: 'block'."
 		},
 		{
 			"name": "host",
@@ -85,28 +85,28 @@
 			"kind": "prop",
 			"type": "(value: FormulaDocument) => void",
 			"required": false,
-			"description": ""
+			"description": "Gets the formula after each edit, before it's committed."
 		},
 		{
 			"name": "onCommit",
 			"kind": "prop",
 			"type": "(value: FormulaDocument) => void",
 			"required": false,
-			"description": ""
+			"description": "Gets the formula when the sheet closes by any route other than Discard (Done, Close)."
 		},
 		{
 			"name": "onDiscard",
 			"kind": "prop",
 			"type": "() => void",
 			"required": false,
-			"description": ""
+			"description": "Discard was pressed: the formula stays as it was."
 		},
 		{
 			"name": "onConvertToText",
 			"kind": "prop",
 			"type": "(value: FormulaDocument) => void",
 			"required": false,
-			"description": ""
+			"description": "For a Convert to text action that replaces the formula with its result. FormulaEditor doesn't call it yet."
 		},
 		{
 			"name": "onPreferredHeight",

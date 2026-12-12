@@ -12,21 +12,21 @@
 			"kind": "prop",
 			"type": "DataSource",
 			"required": true,
-			"description": ""
+			"description": "The data source the property is on: its other properties are the references, and Done saves with `source.setFormula`."
 		},
 		{
 			"name": "field",
 			"kind": "prop",
 			"type": "Field",
 			"required": true,
-			"description": ""
+			"description": "The formula property being edited."
 		},
 		{
 			"name": "close",
 			"kind": "prop",
 			"type": "() => void",
 			"required": true,
-			"description": ""
+			"description": "Called once the dialog closes, saved or discarded."
 		},
 		{
 			"name": "row",
@@ -41,7 +41,7 @@
 			"type": "FormulaRegistry",
 			"required": false,
 			"default": "builtinFormulaRegistry",
-			"description": ""
+			"description": "The functions the formula can call. Default: the built-in ones."
 		}
 	],
 	"extends": []

@@ -404,7 +404,9 @@
 		beside = false,
 		container = null,
 	}: {
+		/** The rows and properties the view shows. */
 		source: DataSource
+		/** The view: its layout, sorts, filters, groups and the rest. */
 		view: ViewConfig
 		/** The source's saved views: the toolbar's tabs list them, the same list the app's sidebar shows (design rule 100). Without it, the one view's tab. */
 		views?: SavedViews

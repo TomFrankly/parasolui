@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "CommandStack",
 			"required": true,
-			"description": ""
+			"description": "The CommandStack whose history it lists."
 		},
 		{
 			"name": "label",
@@ -20,7 +20,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'History'",
-			"description": ""
+			"description": "The list's accessible name. Default: 'History'."
 		}
 	],
 	"extends": []

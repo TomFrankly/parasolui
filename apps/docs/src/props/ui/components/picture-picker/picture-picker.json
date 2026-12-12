@@ -31,7 +31,7 @@
 			"required": false,
 			"default": "'pictures'",
 			"bindable": true,
-			"description": ""
+			"description": "Which rail item is open: a source's pictures, or Upload. Bindable. Default: 'pictures'."
 		},
 		{
 			"name": "chosen",
@@ -46,7 +46,7 @@
 			"kind": "event",
 			"type": "(picture: Picture) => void",
 			"required": true,
-			"description": ""
+			"description": "Called with the picked picture, made ready by its source (full size, its use reported)."
 		},
 		{
 			"name": "onupload",
@@ -76,7 +76,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'picture-picker'",
-			"description": ""
+			"description": "Test id on the picker's root; its parts get it with a suffix (`-key`). Default: 'picture-picker'."
 		}
 	],
 	"extends": []

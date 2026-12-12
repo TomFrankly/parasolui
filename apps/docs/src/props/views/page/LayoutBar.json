@@ -42,21 +42,21 @@
 			"kind": "event",
 			"type": "() => void",
 			"required": true,
-			"description": ""
+			"description": "Apply to all pages (⌘↵) was chosen."
 		},
 		{
 			"name": "oncancel",
 			"kind": "event",
 			"type": "() => void",
 			"required": true,
-			"description": ""
+			"description": "Cancel (Esc) was chosen."
 		},
 		{
 			"name": "onreset",
 			"kind": "event",
 			"type": "() => void",
 			"required": true,
-			"description": ""
+			"description": "Reset to original layout was chosen in the ⋯ menu (the draft still needs Apply)."
 		}
 	],
 	"extends": []

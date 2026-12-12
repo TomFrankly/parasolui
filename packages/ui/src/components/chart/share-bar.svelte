@@ -18,12 +18,15 @@
 		key = true,
 		label,
 	}: {
+		/** The segments, left to right: each a `name`, a `value` and an optional `color`. */
 		parts: ChartPart[]
+		/** How values read: 'number', 'compact' (1.2K), 'currency', 'percent', 'duration' (seconds as 3m 12s) or your own function. Default: 'number'. */
 		format?: ChartFormat
 		/** The bar's thickness in px. */
 		height?: number
 		/** The key under the bar. */
 		key?: boolean
+		/** What the bar shows, for screen readers (default: each part's name and share). */
 		label?: string
 	} = $props()
 

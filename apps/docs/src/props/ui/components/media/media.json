@@ -12,14 +12,14 @@
 			"kind": "prop",
 			"type": "string | null | undefined",
 			"required": true,
-			"description": ""
+			"description": "The image's address; empty or failed, the frame shows `fallback`."
 		},
 		{
 			"name": "alt",
 			"kind": "prop",
 			"type": "string",
 			"required": true,
-			"description": ""
+			"description": "The image's alt text; \"\" for a decorative image."
 		},
 		{
 			"name": "ratio",
@@ -42,7 +42,7 @@
 			"type": "'contain' | 'cover'",
 			"required": false,
 			"default": "'contain'",
-			"description": ""
+			"description": "`contain` shows the whole image; `cover` fills the frame and crops. Default: 'contain'."
 		},
 		{
 			"name": "inset",
@@ -79,7 +79,7 @@
 			"type": "'sm' | 'md' | 'lg' | 'full'",
 			"required": false,
 			"default": "'md'",
-			"description": ""
+			"description": "The frame's corner radius; `full` for a round avatar. Default: 'md'."
 		},
 		{
 			"name": "hue",

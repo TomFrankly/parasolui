@@ -10,9 +10,11 @@
 		children: itemChildren,
 		...restProps
 	}: WithoutChild<RadioGroupPrimitive.ItemProps> & {
-		// Parasol UI: true draws no radio dot. The item is only the radio semantics (role, roving
-		// focus, arrow keys, aria-checked; focus is an outline, so a chosen item's own shadow can't hide it) around your own children and classes: the Reader's
-		// chips, the speed pills, SpotPicker's spots, the colour swatches.
+		/**
+		 * Draws no radio dot. The item is only the radio semantics (role, roving focus, arrow keys,
+		 * aria-checked; focus is an outline, so a chosen item's own shadow can't hide it) around your
+		 * own children and classes: the Reader's chips, the speed pills, SpotPicker's spots, the color swatches.
+		 */
 		bare?: boolean;
 	} = $props();
 </script>

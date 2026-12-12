@@ -13,14 +13,14 @@
 			"type": "Hue | null",
 			"required": false,
 			"default": "null",
-			"description": ""
+			"description": "The chosen hue, checked; null for none."
 		},
 		{
 			"name": "onchange",
 			"kind": "event",
 			"type": "(hue: Hue) => void",
 			"required": true,
-			"description": ""
+			"description": "Called with the hue picked."
 		},
 		{
 			"name": "label",

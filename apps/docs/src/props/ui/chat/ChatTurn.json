@@ -13,7 +13,7 @@
 			"type": "string",
 			"required": false,
 			"default": "''",
-			"description": ""
+			"description": "The turn's id, set as `data-chat-turn`."
 		},
 		{
 			"name": "class",
@@ -21,14 +21,14 @@
 			"type": "string",
 			"required": false,
 			"default": "''",
-			"description": ""
+			"description": "Classes added to the turn."
 		},
 		{
 			"name": "children",
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": true,
-			"description": ""
+			"description": "The turn's parts: the question, what the model did and its answer."
 		}
 	],
 	"extends": []

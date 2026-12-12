@@ -28,10 +28,13 @@
 		name: string
 		/** What it did, in a few words. */
 		summary?: string
+		/** Where it stands: a spinner while `running`, a check when `done`, a cross when `failed`. Default: 'done'. */
 		status?: ChatToolStatus
+		/** The tool's icon. Default: a wrench. */
 		icon?: IconName
 		/** Whether the details show. */
 		open?: boolean
+		/** Classes added to the line's wrapper. */
 		class?: string
 		/** The details (input, result). Left out, the line isn't a button. */
 		children?: Snippet

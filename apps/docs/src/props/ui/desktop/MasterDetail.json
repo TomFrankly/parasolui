@@ -40,7 +40,7 @@
 			"type": "number",
 			"required": false,
 			"default": "360",
-			"description": ""
+			"description": "The list's width (px) a double-click on the divider resets to. Default: 360."
 		},
 		{
 			"name": "min",
@@ -48,7 +48,7 @@
 			"type": "number",
 			"required": false,
 			"default": "280",
-			"description": ""
+			"description": "The narrowest the list gets (px). Default: 280."
 		},
 		{
 			"name": "max",
@@ -56,7 +56,7 @@
 			"type": "number",
 			"required": false,
 			"default": "520",
-			"description": ""
+			"description": "The widest the list gets (px). Default: 520."
 		},
 		{
 			"name": "endMin",
@@ -87,21 +87,21 @@
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": true,
-			"description": ""
+			"description": "The list pane (a ListPane, with its header and search)."
 		},
 		{
 			"name": "detail",
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": true,
-			"description": ""
+			"description": "The detail pane (a DetailPanel): beside the list when wide, sliding in over it when stacked."
 		},
 		{
 			"name": "onresize",
 			"kind": "event",
 			"type": "(size: number) => void",
 			"required": false,
-			"description": ""
+			"description": "Called with the list's new width (px) after a drag or a key: save it here."
 		}
 	],
 	"extends": []

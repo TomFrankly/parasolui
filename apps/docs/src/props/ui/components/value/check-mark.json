@@ -19,7 +19,7 @@
 			"kind": "prop",
 			"type": "boolean",
 			"required": true,
-			"description": ""
+			"description": "Ticked when true."
 		},
 		{
 			"name": "label",
@@ -33,7 +33,7 @@
 			"kind": "prop",
 			"type": "ClassValue",
 			"required": false,
-			"description": ""
+			"description": "Classes added to the mark."
 		}
 	],
 	"extends": [

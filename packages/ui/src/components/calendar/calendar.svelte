@@ -24,12 +24,17 @@
 		disableDaysOutsideMonth = false,
 		...restProps
 	}: WithoutChildrenOrChild<CalendarPrimitive.RootProps> & {
+		/** The style of the previous and next month buttons, as Button's `variant`. Default: 'ghost'. */
 		buttonVariant?: ButtonVariant;
+		/** The month and year over each month as text (`label`), or as dropdowns: both, months only or years only. Default: 'label'. */
 		captionLayout?: "dropdown" | "dropdown-months" | "dropdown-years" | "label";
+		/** The months the month dropdown lists. */
 		months?: CalendarPrimitive.MonthSelectProps["months"];
+		/** The years the year dropdown lists. */
 		years?: CalendarPrimitive.YearSelectProps["years"];
 		monthFormat?: CalendarPrimitive.MonthSelectProps["monthFormat"];
 		yearFormat?: CalendarPrimitive.YearSelectProps["yearFormat"];
+		/** Renders each day's cell contents in place of the default day button; gets the `day` and whether it's `outsideMonth`. */
 		day?: Snippet<[{ day: DateValue; outsideMonth: boolean }]>;
 	} = $props();
 

@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "HTMLElement | null",
 			"required": true,
-			"description": ""
+			"description": "The shell's element: only tips whose trigger is inside it show."
 		}
 	],
 	"extends": []

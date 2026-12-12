@@ -26,8 +26,11 @@
 		attachments,
 		actions,
 	}: {
+		/** `end` for your own message; `start` puts it on the other side, for the other person. Default: 'end'. */
 		side?: 'end' | 'start'
+		/** Classes added to the bubble. */
 		class?: string
+		/** The message's text, shown as typed with its line breaks. Left out, no bubble (a message of only files). */
 		children?: Snippet
 		/** Files sent with the message, above the bubble. */
 		attachments?: Snippet

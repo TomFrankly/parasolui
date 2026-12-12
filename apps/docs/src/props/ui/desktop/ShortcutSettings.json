@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "ActionRegistry",
 			"required": true,
-			"description": ""
+			"description": "The app's ActionRegistry: every action is a row, and changed shortcuts are kept where it keeps its overrides."
 		},
 		{
 			"name": "platform",

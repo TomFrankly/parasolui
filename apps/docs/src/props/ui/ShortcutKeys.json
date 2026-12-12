@@ -12,14 +12,14 @@
 			"kind": "prop",
 			"type": "string | readonly string[] | null",
 			"required": false,
-			"description": ""
+			"description": "The shortcut: a combo ('⌥R', 'Alt+R', '⌘↵', 'esc') or its keys already split. Drawn as one key cap per key."
 		},
 		{
 			"name": "chord",
 			"kind": "prop",
 			"type": "string | null",
 			"required": false,
-			"description": ""
+			"description": "A chord shortcut's key ('m'), shown as the full chord: ⌃ ⇧ M on a Mac, Alt Shift M elsewhere. Wins over `keys`."
 		}
 	],
 	"extends": [

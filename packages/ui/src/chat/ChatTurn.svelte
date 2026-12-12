@@ -12,7 +12,14 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte'
 
-	let { id = '', class: cls = '', children }: { id?: string; class?: string; children: Snippet } = $props()
+	let { id = '', class: cls = '', children }: {
+		/** The turn's id, set as `data-chat-turn`. */
+		id?: string
+		/** Classes added to the turn. */
+		class?: string
+		/** The turn's parts: the question, what the model did and its answer. */
+		children: Snippet
+	} = $props()
 </script>
 
 <div

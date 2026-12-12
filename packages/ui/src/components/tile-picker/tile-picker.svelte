@@ -51,13 +51,21 @@
 		groups: { id: string; label?: string; items: T[] }[]
 		/** The key of the card in use: the trigger shows it, the picker opens on it. */
 		value?: string | null
+		/** A card's unique key: matched against `value`. */
 		key: (item: T) => string
+		/** A card's name: under the card, on the trigger and read out. */
 		name: (item: T) => string
+		/** A small icon before the name under the card. */
 		icon?: (item: T) => string | undefined
+		/** More words a search matches (the start of a word). */
 		keywords?: (item: T) => string[] | undefined
+		/** A note on the card, shown as an info mark with a tooltip (a theme's credit). */
 		note?: (item: T) => string | undefined
+		/** Faded with a lock; picking it calls `onlocked`. */
 		locked?: (item: T) => boolean
+		/** Called with the picked card. */
 		onpick: (item: T) => void
+		/** Called with a locked card when it's picked. */
 		onlocked?: (item: T) => void
 		/** A card's picture. */
 		preview: Snippet<[T]>
@@ -67,18 +75,27 @@
 		footer?: Snippet
 		/** What is picked ("Record look"): the trigger's and the list's name. */
 		label: string
+		/** What a card is, one and many, for the count read out as the search narrows. Default: ['look', 'looks']. */
 		noun?: [string, string]
+		/** The search field's placeholder. Default: "Search" and the plural `noun`. */
 		placeholder?: string
 		/** What the trigger says when `value` is none of the cards (default "Choose a look"): "Custom" for a look changed after a preset. */
 		noneLabel?: string
+		/** Cards per row. Default: 2. */
 		columns?: number
+		/** The popover is open. Bindable. */
 		open?: boolean
 		/** Close once a card is picked (default: stay open to compare). */
 		closeOnPick?: boolean
+		/** Turns the trigger off. */
 		disabled?: boolean
+		/** Which side of the trigger the popover opens on. Default: 'bottom'. */
 		side?: 'top' | 'right' | 'bottom' | 'left'
+		/** Which edge of the trigger the popover lines up with. Default: 'start'. */
 		align?: 'start' | 'center' | 'end'
+		/** Classes added to the trigger. */
 		class?: string
+		/** Test id on the trigger; the popover and gallery get it with `-popup` and `-gallery` after it. Default: 'tile-picker'. */
 		'data-testid'?: string
 	} = $props()
 

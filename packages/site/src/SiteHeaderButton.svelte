@@ -17,8 +17,11 @@
 		label: string
 		/** The tooltip, when it should say less than the accessible name ("GitHub" for "Parasol UI on GitHub"). */
 		tip?: string
+		/** A link's address: with one it's a link, without one a button. */
 		href?: string
+		/** The link or button element. Bindable. */
 		ref?: HTMLElement | null
+		/** Classes added to the link or button. */
 		class?: string
 	} & Omit<HTMLButtonAttributes & HTMLAnchorAttributes, 'href' | 'class'>
 

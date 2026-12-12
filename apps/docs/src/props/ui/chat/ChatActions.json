@@ -27,7 +27,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'Ask again'",
-			"description": ""
+			"description": "The Ask again button's label and tooltip. Default: 'Ask again'."
 		},
 		{
 			"name": "onrewind",
@@ -42,7 +42,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'Rewind to here'",
-			"description": ""
+			"description": "The Rewind button's label and tooltip. Default: 'Rewind to here'."
 		},
 		{
 			"name": "align",
@@ -58,14 +58,14 @@
 			"type": "string",
 			"required": false,
 			"default": "''",
-			"description": ""
+			"description": "Classes added to the row."
 		},
 		{
 			"name": "children",
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": false,
-			"description": ""
+			"description": "The app's own buttons, after Copy, Ask again and Rewind."
 		}
 	],
 	"extends": []

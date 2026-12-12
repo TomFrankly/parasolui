@@ -15,9 +15,11 @@
 		icon = 'lucide:sparkles' as IconName,
 		class: cls = '',
 	}: {
+		/** What's going on ("Thinking", "Ana is typing"), read once by a screen reader. Default: 'Thinking'. */
 		label?: string
 		/** Sparkles means AI (rule 11); `null` for a person typing. */
 		icon?: IconName | null
+		/** Classes added to the line. */
 		class?: string
 	} = $props()
 </script>

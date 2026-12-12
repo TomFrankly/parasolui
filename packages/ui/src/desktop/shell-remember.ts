@@ -12,3 +12,13 @@ export function provideShellRemember(remembers: () => boolean) {
 }
 
 export const shellRemembers = (): (() => boolean) => getContext<(() => boolean) | undefined>(KEY) ?? (() => true)
+
+const EMBEDDED = Symbol('parasol-shell-embedded')
+
+/** DesktopShell says whether it sits inside a larger page (`embedded`), so not at the screen's edges. */
+export function provideShellEmbedded(embedded: () => boolean) {
+	setContext(EMBEDDED, embedded)
+}
+
+/** Whether the shell around this part is `embedded`; false outside a shell. */
+export const shellEmbedded = (): (() => boolean) => getContext<(() => boolean) | undefined>(EMBEDDED) ?? (() => false)

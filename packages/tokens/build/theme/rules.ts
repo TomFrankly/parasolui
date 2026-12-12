@@ -105,7 +105,7 @@ const tint =
  * Overlays that dim or shade what's under them rather than carry text, so they stay translucent
  * at every contrast level.
  */
-const OVERLAYS = new Set(['elevation.edge.shade', 'dialog.scrim', 'legacy.bg-darken', 'tone.text-shadow', 'legacy.color-mode-text-shadow-constant'])
+const OVERLAYS = new Set(['elevation.edge.shade', 'dialog.scrim', 'tone.text-shadow'])
 /** A translucent colour. High contrast has no see-through surfaces: it is laid over the page and written solid. */
 const alpha =
 	(e: Expr, a: N): Expr =>
@@ -136,7 +136,7 @@ const solvePairs = (ctx: Ctx, c: Color, min: number, bgs: Bg[], path: string): C
 	if (pairs.every((p) => p.min === min)) return ctx.solve(c, min, [...bgs, ...pairs.flatMap((p) => p.bgs)], path)
 	return pairs.reduce((out, p) => ctx.solve(out, p.min, p.bgs, path), ctx.solve(c, min, bgs, path))
 }
-/** A ref to `path` while it keeps `min` on `on`; else that colour solved to pass (legacy grey text sits on its own grey tint, which no ladder rung is solved on). */
+/** A ref to `path` while it keeps `min` on `on`; else that colour solved to pass (gray text that sits on its own gray tint, which no ladder rung is solved on). */
 const refOrSolved =
 	(path: string, min: number, on: string[]): Expr =>
 	(ctx, at) => {
@@ -154,7 +154,7 @@ const refOrSolved =
  */
 type Role = { l: N; c: N }
 const TEXT_ROLE: Role = { l: s(0.51, 0.735), c: s(0.8, 0.62) }
-const NOTION_TEXT: Role = { l: s(0.46, 0.72), c: s(0.68, 0.66) }
+const OPTION_TEXT: Role = { l: s(0.46, 0.72), c: s(0.68, 0.66) }
 const TAG_TEXT: Role = { l: s(0.5, 0.745), c: s(0.78, 0.65) }
 const role =
 	(e: Expr, r: Role): Expr =>
@@ -370,16 +370,16 @@ const inkMix =
 const HUE_TINT = s(0.12, 0.09) // tag.*.2, the light chip behind tag text
 const HIGHLIGHT = s(0.22, 0.28) // tag.highlight.*
 const HIGHLIGHT_BORDER = s(0.55, 0.6)
-const NOTION_BG = s(0.16, 0.22) // tag.notion.*.bg, translucent
+const OPTION_BG = s(0.16, 0.22) // tag.option.*.bg, translucent
 
 /** Tag text: the hue solved to 4.5:1 on the surfaces and on its own chip. */
 const tagText = (h: HueName, chip: string): Expr => solve(role(hue(h), TAG_TEXT), 4.5, ['surfaces', chip])
 
-function notion(h: HueName, sw: Expr = hue(h)): Record<string, Rule> {
+function option(h: HueName, sw: Expr = hue(h)): Record<string, Rule> {
 	return {
-		[`tag.notion.${h}.bg`]: alpha(sw, NOTION_BG),
-		[`tag.notion.${h}.text`]: solve(role(sw, NOTION_TEXT), 4.5, ['surfaces', `tag.notion.${h}.bg`]),
-		[`tag.notion.${h}.circle`]: sw,
+		[`tag.option.${h}.bg`]: alpha(sw, OPTION_BG),
+		[`tag.option.${h}.text`]: solve(role(sw, OPTION_TEXT), 4.5, ['surfaces', `tag.option.${h}.bg`]),
+		[`tag.option.${h}.circle`]: sw,
 	}
 }
 function highlight(h: HueName): Record<string, Rule> {
@@ -399,10 +399,10 @@ export const COLOR_RULES: Record<string, Rule> = {
 	'text.subtle-foreground': ladder,
 	'text.disabled-foreground': ladder,
 	'text.primary-text': solve(role(ACCENT, TEXT_ROLE)),
-	// Status text is also the legacy red/orange/green tag text (aliases.json), so it holds on their washes too.
+	// Status text is also the red/orange/green tag text (aliases.json), so it holds on their washes too.
 	'text.destructive-text': solve(role(DANGER, TEXT_ROLE), undefined, ['surfaces', 'tone.danger-wash']),
 	'text.warning-text': solve(role(WARNING, TEXT_ROLE), undefined, ['surfaces', 'tone.warning-wash']),
-	'text.success-text': solve(role(SUCCESS, TEXT_ROLE), undefined, ['surfaces', 'legacy.color-mode-green-2']),
+	'text.success-text': solve(role(SUCCESS, TEXT_ROLE), undefined, ['surfaces', 'tag.green.2']),
 	'text.light-fixed': lift(LIGHTEST, s(-0.03, -0.015)),
 	'text.error-bright': DANGER,
 	'text.success-bright': SUCCESS,
@@ -533,19 +533,19 @@ export const COLOR_RULES: Record<string, Rule> = {
 	'accent.pressed': lift(ACCENT, -0.064),
 	'accent.light': tint(BG0, ACCENT, s(0.15, 0.13)),
 
-	// Tags: Notion's palette (translucent chip, solved text, swatch dot) and the app's hue pairs.
-	'tag.notion.default.bg': alpha(INK, 0.1),
-	'tag.notion.default.text': INK,
-	'tag.notion.default.circle': INK,
-	...notion('gray'),
-	...notion('brown'),
-	...notion('orange'),
-	...notion('yellow'),
-	...notion('green'),
-	...notion('blue'),
-	...notion('purple'),
-	...notion('pink'),
-	...notion('red'),
+	// Tags: the option chips (translucent chip, solved text, swatch dot) and the app's hue pairs.
+	'tag.option.default.bg': alpha(INK, 0.1),
+	'tag.option.default.text': INK,
+	'tag.option.default.circle': INK,
+	...option('gray'),
+	...option('brown'),
+	...option('orange'),
+	...option('yellow'),
+	...option('green'),
+	...option('blue'),
+	...option('purple'),
+	...option('pink'),
+	...option('red'),
 	'tag.red.2': tint(BG0, hue('red'), HUE_TINT),
 	'tag.brown.1': tagText('brown', 'tag.brown.2'),
 	'tag.brown.2': tint(BG0, hue('brown'), HUE_TINT),
@@ -673,66 +673,6 @@ export const COLOR_RULES: Record<string, Rule> = {
 	'tone.row-current-edge': s(ref('tone.edge'), alpha(INK, 0.25)),
 	'tone.remove-hover': alpha(INK, s(0.1, 0.15)),
 	'tone.icon-button-hover': s(ref('tone.button-hover'), alpha(INK, 0.1)),
-
-	// Legacy names (older stylesheets), mostly the same as a newer token.
-	'legacy.dark-background-color': DARKEST,
-	'legacy.light-background-color': lift(LIGHTEST, s(-0.035, -0.02)),
-	'legacy.lighten-bg': alpha(LIGHTEST, 0.2),
-	'legacy.bg': s(ref('surface.bg-0'), ref('surface.bg-2')),
-	'legacy.bg-secondary': alpha(INK, s(0.03, 0.07)),
-	'legacy.bg-secondary-blur': s(alpha(ACCENT, 0.5), alpha(BG0, 0.73)),
-	'legacy.bg-secondary-solid': lift(BG0, s(-0.015, 0.02)),
-	'legacy.bg-tertiary': s(ref('surface.bg-0'), alpha(INK, 0.05)),
-	'legacy.bg-tertiary-solid': lift(BG0, s(-0.025, 0.02)),
-	'legacy.bg-darken': s(alpha(lift(BG0, -0.153), 0.8), alpha(BG0, 0.8)),
-	'legacy.color-mode-cm-hover': s(ref('legacy.bg-secondary-solid'), lift(BG0, 0.03)),
-	'legacy.border-color': alpha(INK, s(0.12, 0.05)),
-	'legacy.panel-specular': alpha(INK, s(0.1, 0.01)),
-	'legacy.outline': s(alpha(INK, 0.09), alpha(BG0, 0)),
-	'legacy.outline-hover': s(lit('var(--primary-color)'), alpha(BG0, 0)),
-	'legacy.text-light': LIGHTEST,
-	'legacy.gray': s(hue('gray'), lift(hue('gray'), 0.05)),
-	'legacy.gray-light': s(lift(BG0, -0.2), ref('text.subtle-foreground')),
-	'legacy.default': s(lift(hue('gray'), -0.07), ref('legacy.bg-secondary')),
-	'legacy.blue': ACCENT,
-	'legacy.blue-hover': ref('legacy.blue'),
-	'legacy.blue-light': s(ref('legacy.blue'), alpha(ACCENT, 0.2)),
-	'legacy.green': SUCCESS,
-	'legacy.green-light': s(alpha(SUCCESS, 0.5), tint(BG0, SUCCESS, 0.2)),
-	'legacy.red': DANGER,
-	'legacy.red-hover': ref('legacy.red'),
-	'legacy.red-light': alpha(DANGER, s(0.5, 0.25)),
-	'legacy.yellow': hue('yellow'),
-	'legacy.yellow-light': alpha(hue('yellow'), s(0.5, 0.15)),
-	'legacy.orange': hue('orange'),
-	'legacy.orange-light': s(ref('legacy.orange'), tint(BG0, hue('orange'), 0.1)),
-	'legacy.purple': hue('purple'),
-	'legacy.purple-light': s(ref('legacy.purple'), alpha(hue('purple'), 0.27)),
-	'legacy.pink': hue('pink'),
-	'legacy.pink-light': s(ref('legacy.pink'), alpha(hue('pink'), 0.28)),
-	'legacy.brown': hue('brown'),
-	'legacy.brown-light': s(alpha(hue('brown'), 0.5), tint(BG0, hue('brown'), 0.15)),
-	'legacy.popup-item-outline': s(ref('legacy.blue'), lit('transparent')),
-	'legacy.color-mode-text-shadow-constant': alpha(DARKEST, 0.15),
-	'legacy.color-mode-bg-0': ref('surface.bg-0'),
-	'legacy.color-mode-bg-1': ref('surface.bg-1'),
-	'legacy.color-mode-bg-blur': alpha(BG0, s(0.8, 0.5)),
-	'legacy.color-mode-border-2': ref('border.2'),
-	'legacy.color-mode-brown-1': ref('tag.brown.1'),
-	'legacy.color-mode-brown-2': ref('tag.brown.2'),
-	'legacy.color-mode-yellow-1': ref('tag.yellow.1'),
-	'legacy.color-mode-yellow-2': ref('tag.yellow.2'),
-	'legacy.color-mode-green-2': ref('tag.green.2'),
-	'legacy.color-mode-blue-2': ref('tag.blue.2'),
-	'legacy.color-mode-purple-1': ref('tag.purple.1'),
-	'legacy.color-mode-purple-2': ref('tag.purple.2'),
-	'legacy.color-mode-pink-1': ref('tag.pink.1'),
-	'legacy.color-mode-pink-2': ref('tag.pink.2'),
-	'legacy.color-mode-grey-1': refOrSolved('text.subtle-foreground', 4.5, ['surfaces', 'legacy.color-mode-grey-2']),
-	'legacy.color-mode-grey-2': tint(BG0, hue('gray'), HUE_TINT),
-	'legacy.color-mode-gray-1': ref('legacy.color-mode-grey-1'),
-	'legacy.color-mode-gray-2': ref('legacy.color-mode-grey-2'),
-	'legacy.color-mode-accent-color-pressed': ref('accent.pressed'),
 }
 
 /** The scheme's reference value, unchanged: elevation is Light's or Dark's, with the edge in the ink on dark. */

@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "DocTab<Id>[]",
 			"required": true,
-			"description": ""
+			"description": "The open documents' tabs, in order."
 		},
 		{
 			"name": "value",
@@ -20,7 +20,7 @@
 			"type": "Id",
 			"required": true,
 			"bindable": true,
-			"description": ""
+			"description": "The open tab's id. Bindable."
 		},
 		{
 			"name": "label",
@@ -35,7 +35,7 @@
 			"type": "'fill' | 'joined'",
 			"required": false,
 			"default": "'fill'",
-			"description": ""
+			"description": "'fill' puts the open tab on the switchers' fill; 'joined' makes it the page's own surface rising out of the bar. Default: 'fill'."
 		},
 		{
 			"name": "onchange",
@@ -78,7 +78,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'New tab'",
-			"description": ""
+			"description": "The + button's name and tooltip. Default: 'New tab'."
 		},
 		{
 			"name": "menu",
@@ -115,14 +115,14 @@
 			"type": "string",
 			"required": false,
 			"default": "''",
-			"description": ""
+			"description": "Classes added to the row."
 		},
 		{
 			"name": "testid",
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "Test id on the row."
 		}
 	],
 	"extends": []

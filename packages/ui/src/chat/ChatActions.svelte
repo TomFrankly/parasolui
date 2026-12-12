@@ -29,13 +29,17 @@
 		copy?: string | (() => string)
 		/** Shows Ask again. */
 		onagain?: () => void
+		/** The Ask again button's label and tooltip. Default: 'Ask again'. */
 		againLabel?: string
 		/** Shows Rewind: the app drops this turn and the ones after it, and puts the question back in the composer. */
 		onrewind?: () => void
+		/** The Rewind button's label and tooltip. Default: 'Rewind to here'. */
 		rewindLabel?: string
 		/** `end` lines the row up under a question bubble. */
 		align?: 'start' | 'end'
+		/** Classes added to the row. */
 		class?: string
+		/** The app's own buttons, after Copy, Ask again and Rewind. */
 		children?: Snippet
 	} = $props()
 </script>

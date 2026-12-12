@@ -82,14 +82,19 @@
 		id?: string
 		/** Which side of the main content the pane is on. */
 		side?: 'start' | 'end'
+		/** The pane's width (px). Bindable. */
 		size?: number
+		/** The pane is showing. Bindable: hide and show it from a button or a shortcut. */
 		open?: boolean
 		/** The width it starts at, and what a double-click resets to. */
 		defaultSize?: number
+		/** The narrowest it gets (px). Default: 240. */
 		min?: number
+		/** The widest it gets (px). Default: 560. */
 		max?: number
 		/** Width the rest of the row always keeps. */
 		room?: number
+		/** Dragging it under half of `min` snaps it shut. Default: true. */
 		collapsible?: boolean
 		/** Widths a drag lands on when it comes near (12px). Default: `defaultSize`; `[]` for none. */
 		snaps?: number[]
@@ -113,6 +118,7 @@
 		 *  shows has just gone somewhere else already drawn in full (its page opened as a full page
 		 *  beside it): nothing is left in it to slide away, and the area beside it settles once. */
 		ease?: boolean
+		/** The pane's content. */
 		children: Snippet
 	} = $props()
 

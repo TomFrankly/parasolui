@@ -8,7 +8,10 @@
 		// Parasol UI: `look="parasol"` drops the upstream classes and uses only `class` (the date picker's look).
 		look = "kit",
 		...restProps
-	}: CalendarPrimitive.GridRowProps & { look?: "kit" | "parasol" } = $props();
+	}: CalendarPrimitive.GridRowProps & {
+		/** `parasol` drops the kit classes and uses only `class` (the date picker's look). Default: 'kit'. */
+		look?: "kit" | "parasol";
+	} = $props();
 </script>
 
 <CalendarPrimitive.GridRow bind:ref class={look === "parasol" ? className : cn("flex", className)} {...restProps} />

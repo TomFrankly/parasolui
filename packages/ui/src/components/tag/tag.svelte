@@ -18,7 +18,9 @@
 		size = 'md',
 		slug = false,
 	}: {
+		/** The tag's text. */
 		label: string
+		/** The hue its text and tint are drawn in (@parasolui/tokens/hues). Default: 'gray'. */
 		hue?: Hue
 		/** `sm` sits in a list row; `md` in a detail pane or a header. */
 		size?: 'sm' | 'md'

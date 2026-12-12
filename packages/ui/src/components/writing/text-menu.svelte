@@ -19,7 +19,18 @@
 	import { FONT_SIZES, TEXT_WIDTHS, editorFont, editorFonts, textWidthLabel, type TextWidth } from './text'
 
 	type Part = 'size' | 'font' | 'width'
-	let { id, parts = ['size', 'font', 'width'], store = pageText }: { id: string; parts?: Part[]; store?: PageTextStore } = $props()
+	let {
+		id,
+		parts = ['size', 'font', 'width'],
+		store = pageText,
+	}: {
+		/** The page's id: its own text settings are kept under it. */
+		id: string
+		/** Which submenus show: 'size', 'font', 'width'. Default: all three. */
+		parts?: Part[]
+		/** Where the page's own settings are kept. Default: pageText, in this browser. */
+		store?: PageTextStore
+	} = $props()
 
 	/** The Default row's value (it follows the app's setting). */
 	const DEFAULT = '@default'

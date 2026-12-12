@@ -19,7 +19,9 @@
 		list = true,
 		label,
 	}: {
+		/** The slices, clockwise from the top: each a `name`, a `value` and an optional `color`. */
 		parts: ChartPart[]
+		/** How values read: 'number', 'compact' (1.2K), 'currency', 'percent', 'duration' (seconds as 3m 12s) or your own function. Default: 'number'. */
 		format?: ChartFormat
 		/** The ring's diameter in px. */
 		size?: number
@@ -27,6 +29,7 @@
 		centerLabel?: string
 		/** The list of parts beside the ring. */
 		list?: boolean
+		/** What the chart shows, for screen readers (default: a summary of its values). */
 		label?: string
 	} = $props()
 

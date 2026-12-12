@@ -54,7 +54,7 @@
 			"kind": "prop",
 			"type": "IconName",
 			"required": true,
-			"description": ""
+			"description": "The icon drawn before the label, and alone when `labels=\"hide\"`."
 		},
 		{
 			"name": "label",

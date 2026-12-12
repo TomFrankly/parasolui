@@ -16,7 +16,7 @@
 			"kind": "prop",
 			"type": "WithoutChildrenOrChild<ComponentProps<typeof SelectPortal>>",
 			"required": false,
-			"description": ""
+			"description": "Props for the portal the menu renders into (`to`, `disabled`)."
 		},
 		{
 			"name": "wide",

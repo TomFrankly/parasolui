@@ -18,6 +18,7 @@
 		children,
 		...restProps
 	}: Omit<ComponentProps<typeof DialogCardContent>, 'look' | 'side' | 'size' | 'variant'> & {
+		/** The edge it slides in from; left and right are 20rem wide. Default: 'bottom'. */
 		side?: SheetSide
 	} = $props()
 </script>

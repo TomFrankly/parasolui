@@ -47,13 +47,17 @@
 		align = 'end',
 		trigger,
 	}: {
+		/** The app's theme state (createTheme): what the picker shows and sets. */
 		theme: ThemeState
 		/** The app's look (createLook): adds the picker's Customize look page. */
 		look?: LookState
+		/** The popover is open. Bindable. */
 		open?: boolean
 		/** The picker's page: 'themes', or 'look' to open on the look. */
 		page?: ThemePickerPage
+		/** Which side of the button the popover opens on. Default: 'bottom'. */
 		side?: 'top' | 'right' | 'bottom' | 'left'
+		/** Which edge of the button the popover lines up with. Default: 'end'. */
 		align?: 'start' | 'center' | 'end'
 		/** Your own control, from the trigger's props. Without it, a ghost "Theme" button. */
 		trigger?: Snippet<[Record<string, unknown>]>

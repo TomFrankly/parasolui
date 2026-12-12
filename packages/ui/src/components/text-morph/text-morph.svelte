@@ -18,7 +18,15 @@
 	import { flourishOn } from '../../flourish/flag.svelte'
 	import { playReorder, snapshotItems } from '../../motion/reorder'
 
-	let { text, class: className }: { text: string; class?: string } = $props()
+	let {
+		text,
+		class: className,
+	}: {
+		/** The label; when it changes, the letters morph to the new text. */
+		text: string
+		/** Classes added to the label's outer element. */
+		class?: string
+	} = $props()
 
 	/** Each letter with its key: the letter and which of its kind it is (the second "o"). */
 	const letters = $derived.by(() => {

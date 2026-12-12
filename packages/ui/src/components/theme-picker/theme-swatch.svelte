@@ -19,7 +19,12 @@
 
 	import { loadThemeSheet, themeSheetLoaded } from '../../theme-sheets'
 
-	let { id }: { id: ThemeChoice } = $props()
+	let {
+		id,
+	}: {
+		/** The theme to paint: a theme's id, or 'system' (Light and Dark side by side). */
+		id: ThemeChoice
+	} = $props()
 
 	let card = $state<HTMLElement>()
 	/** Each theme's file: true once loaded, false when it failed (the card shows the theme's Light or Dark). */

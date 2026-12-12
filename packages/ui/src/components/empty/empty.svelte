@@ -19,13 +19,19 @@
 		actions,
 		...restProps
 	}: WithElementRef<Omit<HTMLAttributes<HTMLDivElement>, "title">> & {
+		/** An icon on a muted tile above the title. */
 		icon?: IconName;
+		/** The headline ("No flows yet"). */
 		title?: string;
+		/** A line of help under the title. */
 		description?: string;
+		/** `sm` is a bare message sized for a list row's width. Default: 'default'. */
 		size?: "default" | "sm";
+		/** Classes added to the help line. */
 		descriptionClass?: string;
 		/** The help line with markup in it (a key, a link), in place of `description`. */
 		children?: Snippet;
+		/** Buttons in a row under the help line. */
 		actions?: Snippet;
 	} = $props();
 

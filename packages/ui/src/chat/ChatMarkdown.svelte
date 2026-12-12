@@ -19,11 +19,13 @@
 		fade = false,
 		class: cls = '',
 	}: {
+		/** The Markdown to draw. It is escaped before any markup is added. */
 		text: string
 		/** Tall code blocks start collapsed (they start expanded: code asked for is code to read). */
 		collapseCode?: boolean
 		/** New words fade in as `text` grows (ChatAnswer sets it while an answer streams). */
 		fade?: boolean
+		/** Classes added to the text's wrapper. */
 		class?: string
 	} = $props()
 

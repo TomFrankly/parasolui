@@ -13,14 +13,14 @@
 			"type": "'default' | 'muted'",
 			"required": false,
 			"default": "'default'",
-			"description": ""
+			"description": "The text role: `default` for the main text, `muted` for supporting text. Default: 'default'."
 		},
 		{
 			"name": "children",
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": true,
-			"description": ""
+			"description": "The paragraph's text."
 		}
 	],
 	"extends": []

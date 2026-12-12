@@ -19,7 +19,7 @@
 			"kind": "prop",
 			"type": "ClassValue",
 			"required": false,
-			"description": ""
+			"description": "Classes added to the `<time>` element."
 		}
 	],
 	"extends": []

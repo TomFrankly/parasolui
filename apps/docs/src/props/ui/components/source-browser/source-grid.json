@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "BrowseGroup<T>[]",
 			"required": true,
-			"description": ""
+			"description": "The results, in groups."
 		},
 		{
 			"name": "version",
@@ -20,14 +20,14 @@
 			"type": "number",
 			"required": false,
 			"default": "0",
-			"description": ""
+			"description": "Change it for a new list (a new search, another source), not for a page added: the grid starts over at the top, on the chosen tile."
 		},
 		{
 			"name": "key",
 			"kind": "prop",
 			"type": "(item: T) => string",
 			"required": true,
-			"description": ""
+			"description": "A result's unique key: matched against `chosen`."
 		},
 		{
 			"name": "name",
@@ -49,14 +49,14 @@
 			"kind": "event",
 			"type": "(item: T) => void",
 			"required": true,
-			"description": ""
+			"description": "Called with the picked result (a click, or ↵ on the active tile)."
 		},
 		{
 			"name": "tile",
 			"kind": "snippet",
 			"type": "Snippet<[T]>",
 			"required": true,
-			"description": ""
+			"description": "Draws a result inside its tile."
 		},
 		{
 			"name": "size",
@@ -86,7 +86,7 @@
 			"type": "number",
 			"required": false,
 			"default": "2",
-			"description": ""
+			"description": "Space between tiles (px). Default: 2."
 		},
 		{
 			"name": "pad",
@@ -111,7 +111,7 @@
 			"required": false,
 			"default": "''",
 			"bindable": true,
-			"description": ""
+			"description": "The search field's text. Bindable."
 		},
 		{
 			"name": "placeholder",
@@ -140,7 +140,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "true",
-			"description": ""
+			"description": "Focuses the search field when it mounts (not on touch screens). Default: true."
 		},
 		{
 			"name": "busy",
@@ -148,7 +148,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "false",
-			"description": ""
+			"description": "The first page is loading: placeholder tiles show in place of results."
 		},
 		{
 			"name": "more",
@@ -156,7 +156,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "false",
-			"description": ""
+			"description": "There's another page: the grid asks for it with `onmore` as you near the end."
 		},
 		{
 			"name": "loadingMore",
@@ -164,7 +164,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "false",
-			"description": ""
+			"description": "The next page is loading."
 		},
 		{
 			"name": "error",
@@ -172,7 +172,7 @@
 			"type": "string | null",
 			"required": false,
 			"default": "null",
-			"description": ""
+			"description": "The message shown, with Try again, when the first page failed."
 		},
 		{
 			"name": "moreError",
@@ -180,7 +180,7 @@
 			"type": "string | null",
 			"required": false,
 			"default": "null",
-			"description": ""
+			"description": "The message shown at the end of the grid, with Try again, when the next page failed."
 		},
 		{
 			"name": "onretry",
@@ -209,7 +209,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'No results'",
-			"description": ""
+			"description": "The text shown when there are no results. Default: 'No results'."
 		},
 		{
 			"name": "bar",
@@ -237,7 +237,7 @@
 			"kind": "event",
 			"type": "(item: T, tile: HTMLElement) => void",
 			"required": false,
-			"description": ""
+			"description": "Look closer: Space on the active tile (once the arrows have moved to it). Gets the item and its tile."
 		},
 		{
 			"name": "looking",
@@ -252,7 +252,7 @@
 			"kind": "event",
 			"type": "() => void",
 			"required": false,
-			"description": ""
+			"description": "Ends Look closer: Space or Escape while `looking`."
 		},
 		{
 			"name": "onactive",
@@ -274,7 +274,7 @@
 			"type": "string",
 			"required": false,
 			"default": "''",
-			"description": ""
+			"description": "Classes added to the root element."
 		},
 		{
 			"name": "data-testid",
@@ -282,7 +282,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'source-grid'",
-			"description": ""
+			"description": "Test id on the root; its parts get it with a suffix (`-search`, `-tile`). Default: 'source-grid'."
 		}
 	],
 	"extends": []

@@ -45,11 +45,15 @@
 		autofocus = true,
 		onpick,
 	}: {
+		/** The app's theme state (createTheme): what the picker shows and sets. */
 		theme: ThemeState
 		/** The app's look: adds the Customize look row and its page. */
 		look?: LookState
+		/** The page showing: 'themes', or 'look' for the Customize look page. Bindable. Default: 'themes'. */
 		page?: ThemePickerPage
+		/** Classes added to the picker's root element. */
 		class?: string
+		/** Focuses the search when it mounts. Default: true. */
 		autofocus?: boolean
 		/** After a pick is applied: ThemeMenu closes here. */
 		onpick?: (choice: ThemeChoice) => void

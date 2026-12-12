@@ -14,7 +14,7 @@
 			"required": false,
 			"default": "null",
 			"bindable": true,
-			"description": ""
+			"description": "The date: `YYYY-MM-DD`, or `YYYY-MM-DDTHH:mm` with a time. Null when empty. Bindable."
 		},
 		{
 			"name": "end",
@@ -23,7 +23,7 @@
 			"required": false,
 			"default": "null",
 			"bindable": true,
-			"description": ""
+			"description": "The range's last day, the same way, while End date is on. Bindable."
 		},
 		{
 			"name": "endDate",
@@ -32,7 +32,7 @@
 			"required": false,
 			"default": "false",
 			"bindable": true,
-			"description": ""
+			"description": "End date is on: the picker sets a start and an end. Bindable."
 		},
 		{
 			"name": "includeTime",
@@ -40,7 +40,7 @@
 			"type": "boolean",
 			"required": false,
 			"bindable": true,
-			"description": ""
+			"description": "Include time is on: each date has a time. Left out, it's on when the value has a time. Bindable."
 		},
 		{
 			"name": "open",
@@ -107,7 +107,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "false",
-			"description": ""
+			"description": "Dims the button and stops it opening the popover."
 		},
 		{
 			"name": "id",

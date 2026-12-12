@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "Tips",
 			"required": true,
-			"description": ""
+			"description": "The app's one-time tips, each listed as a row."
 		}
 	],
 	"extends": []

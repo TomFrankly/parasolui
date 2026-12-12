@@ -58,6 +58,7 @@
 		ontarget?: () => void
 		/** The writing timer, shown at the end of the line. None by default. */
 		timer?: WritingTimer
+		/** Classes added to the status bar. */
 		class?: string
 	} = $props()
 

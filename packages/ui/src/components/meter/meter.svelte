@@ -19,11 +19,15 @@
 		hue = 'blue',
 		valueText,
 	}: {
+		/** The value the bar fills to. */
 		value: number
+		/** The empty end of the range. Default: 0. */
 		min?: number
+		/** The full end of the range. Default: 100. */
 		max?: number
 		/** The accessible name (MeterList passes the row's label). */
 		label: string
+		/** The bar's color. Default: 'blue'. */
 		hue?: Hue
 		/** What a screen reader says for the value (default "value of max"). */
 		valueText?: string

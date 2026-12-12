@@ -30,6 +30,7 @@
 		gone?: boolean
 		/** Opens the thing; the chip is a button only when given. */
 		onopen?: () => void
+		/** Classes added to the chip. */
 		class?: ClassValue
 	} = $props()
 	const shown = $derived(iconOf(icon))

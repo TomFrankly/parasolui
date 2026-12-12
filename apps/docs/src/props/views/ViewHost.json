@@ -12,14 +12,14 @@
 			"kind": "prop",
 			"type": "DataSource",
 			"required": true,
-			"description": ""
+			"description": "The rows and properties the view shows."
 		},
 		{
 			"name": "view",
 			"kind": "prop",
 			"type": "ViewConfig",
 			"required": true,
-			"description": ""
+			"description": "The view: its layout, sorts, filters, groups and the rest."
 		},
 		{
 			"name": "views",

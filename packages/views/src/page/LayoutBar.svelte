@@ -35,8 +35,11 @@
 		changed?: boolean
 		/** Applying is on its way. */
 		busy?: boolean
+		/** Apply to all pages (⌘↵) was chosen. */
 		onapply: () => void
+		/** Cancel (Esc) was chosen. */
 		oncancel: () => void
+		/** Reset to original layout was chosen in the ⋯ menu (the draft still needs Apply). */
 		onreset: () => void
 	} = $props()
 

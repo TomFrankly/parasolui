@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "MeterItem[]",
 			"required": true,
-			"description": ""
+			"description": "The rows: each a `key`, a `label` and a `value`."
 		},
 		{
 			"name": "max",
@@ -20,7 +20,7 @@
 			"type": "number",
 			"required": false,
 			"default": "100",
-			"description": ""
+			"description": "Every bar's full value. Default: 100."
 		},
 		{
 			"name": "hue",
@@ -28,7 +28,7 @@
 			"type": "Hue",
 			"required": false,
 			"default": "'blue'",
-			"description": ""
+			"description": "The bars' color. Default: 'blue'."
 		},
 		{
 			"name": "hueOf",

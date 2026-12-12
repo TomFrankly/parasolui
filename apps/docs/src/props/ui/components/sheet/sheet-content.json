@@ -17,7 +17,7 @@
 			"type": "SheetSide",
 			"required": false,
 			"default": "'bottom'",
-			"description": ""
+			"description": "The edge it slides in from; left and right are 20rem wide. Default: 'bottom'."
 		}
 	],
 	"extends": [
