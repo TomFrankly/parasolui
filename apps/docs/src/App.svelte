@@ -6,8 +6,8 @@
   which a build doesn't carry.
 -->
 <script lang="ts">
-	import { onMount, type Component } from 'svelte'
-	import { DesktopShell, BarButton, CommandPalette, confirmShellTip } from '@parasolui/ui/desktop'
+	import { onMount, tick, type Component } from 'svelte'
+	import { DesktopShell, BarButton, CommandPalette, confirmShellTip, shellTooltip } from '@parasolui/ui/desktop'
 	import { setKitHost } from '@parasolui/ui/host'
 	import { ActionRegistry, type Item } from '@parasolui/ui/actions'
 	import { SplitButton } from '@parasolui/ui/split-button'
@@ -18,10 +18,13 @@
 	import { Toaster } from '@parasolui/ui/toast'
 	import { createTheme, themeAction } from '@parasolui/ui/theme'
 	import { ThemeMenu } from '@parasolui/ui/theme-picker'
-	import { PageTableOfContents } from '@parasolui/ui/table-of-contents'
+	import * as Popover from '@parasolui/ui/popover'
+	import * as Drawer from '@parasolui/ui/drawer'
+	import { isMacOs } from '@parasolui/ui/shortcut-keys'
 	import { viewport } from '@parasolui/ui/viewport'
 	import type { DocsPage } from 'virtual:docs'
-	import { nav, site } from 'virtual:docs'
+	import { nav, pages, site } from 'virtual:docs'
+	import { siteRouter } from './router'
 	import { renderPage } from './markdown'
 	import Blocks from './Blocks.svelte'
 	import NavTree from './NavTree.svelte'
@@ -66,7 +69,8 @@
 	$effect(() => {
 		if (!phone) drawerOpen = false
 	})
-	// Wide enough for the "On this page" column (app.css draws it from 72rem); narrower gets the kit's rail.
+	// Wide enough for the "On this page" column (app.css draws it from 72rem); narrower, the page
+	// bar's On this page button opens the same list (a popover, or a drawer on a phone).
 	let wide = $state(true)
 	onMount(() => {
 		const query = matchMedia('(width >= 72rem)')
@@ -76,6 +80,25 @@
 		return () => query.removeEventListener('change', read)
 	})
 	let themeOpen = $state(false)
+	let tocOpen = $state(false)
+	let pagesOpen = $state(false)
+	$effect(() => {
+		if (wide) tocOpen = false
+		if (!phone) pagesOpen = false
+	})
+	const showToc = $derived(rendered.headings.filter((h) => h.level === 2 || h.level === 3).length > 1)
+	// The phone's page bar names the section, and the page too once its title has scrolled away (TJF's).
+	let titleGone = $state(false)
+	$effect(() => {
+		const title = article?.querySelector('.docs-title')
+		if (!title || !scroller || !phone) {
+			titleGone = false
+			return
+		}
+		const seen = new IntersectionObserver(([e]) => (titleGone = !e.isIntersecting && e.boundingClientRect.top < (e.rootBounds?.top ?? 0) + 1), { root: scroller, rootMargin: '-96px 0px 0px 0px' })
+		seen.observe(title)
+		return () => seen.disconnect()
+	})
 	let scroller = $state<HTMLElement | null>(null)
 	let article = $state<HTMLElement | null>(null)
 
@@ -192,6 +215,32 @@
 			if (!editing) location.reload()
 		})
 	}
+	// Another docs page is drawn in place (no reload, the nav keeps its scroll), at its own address.
+	/** The page an address under the docs shows; the docs' root is the first page. */
+	function pageAt(url: URL): string | null {
+		const path = decodeURIComponent(url.pathname)
+		if (editing || !path.startsWith(site.base)) return null
+		const rest = path.slice(site.base.length).replace(/\/$/, '').replace(/\.html$/, '')
+		if (!rest) return all[0].id
+		return all.find((p) => p.id === rest)?.id ?? null
+	}
+	onMount(() =>
+		siteRouter({
+			resolve: pageAt,
+			scroller: () => scroller,
+			show: async (id) => {
+				if (id === page.id) return true
+				const load = pages[id]
+				if (!load) return false
+				page = (await load()).default
+				tocOpen = pagesOpen = drawerOpen = false
+				await tick()
+				// Focus goes to the new page's title, so a screen reader starts there.
+				article?.querySelector<HTMLElement>('.docs-title')?.focus({ preventScroll: true })
+				return true
+			},
+		}),
+	)
 	onMount(() => {
 		if (!import.meta.env.DEV) return
 		if (new URLSearchParams(location.search).has('edit')) void startEditing()
@@ -220,11 +269,34 @@
 	<span>Parasol UI</span>
 {/snippet}
 
+{#snippet copyButton(iconOnly: boolean)}
+	<SplitButton variant="outline" size="sm" menuLabel="More ways to use this page" bind:open={copyMenu} align="end" onclick={copyPage} aria-label={iconOnly ? 'Copy page' : undefined} data-testid="docs-copy">
+		<ParasolIcon name="lucide:copy" />{#if !iconOnly}Copy page{/if}
+		{#snippet menu()}
+			<DropdownMenu.Item onSelect={copyPage}>
+				<ParasolIcon name="lucide:copy" />
+				<span class="docs-menu-row"><span>Copy page</span><small>Copy this page as Markdown for an AI app</small></span>
+			</DropdownMenu.Item>
+			<!-- link-ok: the page's own Markdown address, built from the docs' base -->
+			<DropdownMenu.Item onSelect={() => window.open(markdownUrl(), '_blank', 'noopener')}>
+				<ParasolIcon name="lucide:file-text" />
+				<span class="docs-menu-row"><span>View as Markdown</span><small>Open this page as plain text</small></span>
+			</DropdownMenu.Item>
+			<DropdownMenu.Separator />
+			{#each AI_APPS as app (app.id)}
+				<DropdownMenu.Item onSelect={() => askIn(app, pagePrompt(page.meta.title, markdownUrl()), toaster)}>
+					<ParasolIcon name={app.icon} />
+					<span class="docs-menu-row"><span>Open in {app.name}</span><small>{app.prefill ? `Ask ${app.name} about this page` : `Copy a prompt and open ${app.name}`}</small></span>
+				</DropdownMenu.Item>
+			{/each}
+		{/snippet}
+	</SplitButton>
+{/snippet}
+
 {#snippet siteLinks()}
 	<!-- link-ok: site.* are the docs' own addresses, from the build's config (virtual:docs) -->
 	<a class="docs-top-link" href={site.base} aria-current="true">Docs</a>
 	{#if site.catalogUrl}<a class="docs-top-link" href={site.catalogUrl}>Catalog</a>{/if}
-	<a class="docs-top-link" href={site.repoUrl}>GitHub</a>
 {/snippet}
 
 <svelte:window onkeydown={(e) => actions.handleKey(e)} />
@@ -238,60 +310,82 @@
 		<header class="docs-top">
 			<!-- link-ok: the site's home, from the build's config (virtual:docs) -->
 			<a class="docs-brand" href={site.homeUrl}>{@render brand()}</a>
+			<span class="docs-top-gap"></span>
 			<!-- button-ok: a search field's look (Mintlify's, GitHub's), which opens the palette on Search docs -->
 			<button type="button" class="docs-search" aria-label="Search docs" onclick={openSearch} onpointerenter={() => void getIndex()} data-testid="docs-search">
 				<ParasolIcon name="lucide:search" />
 				<span class="docs-search-text">Search docs</span>
-				{#if mounted}<ShortcutKeys keys="Mod+K" />{/if}
+				{#if mounted}<ShortcutKeys keys={isMacOs() ? '⌘K' : 'Ctrl+K'} />{/if}
 			</button>
-			<span class="docs-top-gap"></span>
 			{#if !phone}{@render siteLinks()}{/if}
 			<ThemeMenu {theme} bind:open={themeOpen} side="bottom" align="end">
 				{#snippet trigger(props)}<BarButton {...props} icon="lucide:palette" label="Theme" labels="hide" />{/snippet}
 			</ThemeMenu>
+			{#if !phone}
+				<!-- link-ok: the repo's address, from the build's config (virtual:docs) -->
+				<a class="docs-top-icon" href={site.repoUrl} aria-label="Parasol UI on GitHub" {@attach shellTooltip('GitHub')}><ParasolIcon name="lucide:github" /></a>
+			{/if}
 			{#if phone}<BarButton icon="lucide:menu" label="Menu" labels="hide" aria-haspopup="dialog" aria-controls="docs-menu" aria-expanded={drawerOpen} onclick={() => (drawerOpen = true)} data-testid="docs-menu-button" />{/if}
 		</header>
 		{#if phone}
-			<SiteMenu bind:open={drawerOpen} homeUrl={site.homeUrl} {brand} links={menuLinks}>
-				<div class="docs-menu-pages">{@render navList(() => (drawerOpen = false))}</div>
-			</SiteMenu>
+			<SiteMenu bind:open={drawerOpen} homeUrl={site.homeUrl} {brand} links={menuLinks} />
+			<!-- The page bar (TJF's): the docs' pages on the left, as the section and page you're on; On this page on the right. -->
+			<div class="docs-bar">
+				<!-- button-ok: the bar's own row, which opens the pages drawer, named by the section and page it shows (TJF's) -->
+				<button type="button" class="docs-bar-pages" aria-haspopup="dialog" aria-expanded={pagesOpen} onclick={() => (pagesOpen = true)} data-testid="docs-pages-button">
+					<ParasolIcon name="lucide:panel-left" />
+					<span class="docs-bar-where" class:gone={titleGone}>
+						<span>{section?.title ?? 'Docs'}</span>
+						<span aria-hidden={!titleGone}>{page.meta.title}</span>
+					</span>
+					<span class="sr-only">, all pages</span>
+				</button>
+				{#if !editing}{@render copyButton(true)}{/if}
+				{#if showToc && !editing}
+					<BarButton icon="lucide:list" label="On this page" labels="hide" aria-haspopup="dialog" aria-expanded={tocOpen} onclick={() => (tocOpen = true)} data-testid="docs-toc-button" />
+				{/if}
+			</div>
+			<Drawer.Root bind:open={pagesOpen}>
+				<Drawer.Content>
+					<Drawer.Header><Drawer.Title>Docs</Drawer.Title></Drawer.Header>
+					<Drawer.Body><div class="docs-drawer-pages">{@render navList(() => (pagesOpen = false))}</div></Drawer.Body>
+				</Drawer.Content>
+			</Drawer.Root>
+			<Drawer.Root bind:open={tocOpen}>
+				<Drawer.Content>
+					<Drawer.Header><Drawer.Title>On this page</Drawer.Title></Drawer.Header>
+					<Drawer.Body><OnThisPage headings={rendered.headings} {scroller} head={false} onpick={() => (tocOpen = false)} /></Drawer.Body>
+				</Drawer.Content>
+			</Drawer.Root>
 		{/if}
 		<div class="docs-layout" data-phone={phone || undefined}>
 			{#if !phone}<aside class="docs-side">{@render navList()}</aside>{/if}
 			<main class="docs-main">
-				<div class="docs-head">
-					<!-- link-ok: the docs' own base, from the build's config -->
-					<nav class="docs-crumbs" aria-label="Breadcrumb">
-						<a href={site.base}>Docs</a>
-						{#if section}<span aria-hidden="true">/</span><span>{section.title}</span>{/if}
-					</nav>
-					{#if import.meta.env.DEV && page.file && !editing}
-						<BarButton icon="lucide:pencil" label="Edit" labels={phone ? 'hide' : undefined} onclick={startEditing} data-testid="docs-edit" />
-					{/if}
-					{#if !editing}
-						<SplitButton variant="outline" size="sm" menuLabel="More ways to use this page" bind:open={copyMenu} align="end" onclick={copyPage} data-testid="docs-copy">
-								<ParasolIcon name="lucide:copy" />{#if !phone}Copy page{/if}
-								{#snippet menu()}
-									<DropdownMenu.Item onSelect={copyPage}>
-										<ParasolIcon name="lucide:copy" />
-										<span class="docs-menu-row"><span>Copy page</span><small>Copy this page as Markdown for an AI app</small></span>
-									</DropdownMenu.Item>
-									<!-- link-ok: the page's own Markdown address, built from the docs' base -->
-									<DropdownMenu.Item onSelect={() => window.open(markdownUrl(), '_blank', 'noopener')}>
-										<ParasolIcon name="lucide:file-text" />
-										<span class="docs-menu-row"><span>View as Markdown</span><small>Open this page as plain text</small></span>
-									</DropdownMenu.Item>
-									<DropdownMenu.Separator />
-									{#each AI_APPS as app (app.id)}
-										<DropdownMenu.Item onSelect={() => askIn(app, pagePrompt(page.meta.title, markdownUrl()), toaster)}>
-											<ParasolIcon name={app.icon} />
-											<span class="docs-menu-row"><span>Open in {app.name}</span><small>{app.prefill ? `Ask ${app.name} about this page` : `Copy a prompt and open ${app.name}`}</small></span>
-										</DropdownMenu.Item>
-									{/each}
-								{/snippet}
-							</SplitButton>
-					{/if}
-				</div>
+				{#if !phone}
+					<div class="docs-head">
+						<!-- link-ok: the docs' own base, from the build's config -->
+						<nav class="docs-crumbs" aria-label="Breadcrumb">
+							<a href={site.base}>Docs</a>
+							{#if section}<span aria-hidden="true">/</span><span>{section.title}</span>{/if}
+						</nav>
+						{#if import.meta.env.DEV && page.file && !editing}
+							<BarButton icon="lucide:pencil" label="Edit" onclick={startEditing} data-testid="docs-edit" />
+						{/if}
+						{#if !editing && !wide && showToc}
+							<Popover.Root bind:open={tocOpen}>
+								<Popover.Trigger>
+									{#snippet child({ props })}<BarButton {...props} icon="lucide:list" label="On this page" labels="hide" data-testid="docs-toc-button" />{/snippet}
+								</Popover.Trigger>
+								<Popover.Content align="end" class="docs-toc-popover">
+									<OnThisPage headings={rendered.headings} {scroller} onpick={() => (tocOpen = false)} />
+								</Popover.Content>
+							</Popover.Root>
+						{/if}
+						{#if !editing}{@render copyButton(false)}{/if}
+					</div>
+				{:else if import.meta.env.DEV && page.file && !editing}
+					<div class="docs-head docs-head-edit"><BarButton icon="lucide:pencil" label="Edit" onclick={startEditing} data-testid="docs-edit" /></div>
+				{/if}
 				{#if import.meta.env.DEV && editing && EditPage}
 					<EditPage
 						{page}
@@ -302,7 +396,7 @@
 					/>
 				{:else}
 					<article class="docs-article" bind:this={article} data-page={page.id}>
-						<h1 class="docs-title" data-toc-skip>{page.meta.title}</h1>
+						<h1 class="docs-title" tabindex="-1" data-toc-skip>{page.meta.title}</h1>
 						{#if page.meta.summary}<p class="docs-lead">{page.meta.summary}</p>{/if}
 						{#if page.meta.status !== 'ready'}<p class="docs-status" data-status={page.meta.status}>{page.meta.status === 'stub' ? 'Not written yet. Only the dev server shows this page.' : 'A draft. Only the dev server shows this page.'}</p>{/if}
 						{#if import.meta.env.DEV}
@@ -323,9 +417,6 @@
 			<aside class="docs-toc">
 				{#if !editing}<OnThisPage headings={rendered.headings} {scroller} />{/if}
 			</aside>
-			{#if mounted && !editing && !phone && !wide && rendered.headings.length > 2}
-				<PageTableOfContents root={article} {scroller} side="right" label="On this page" />
-			{/if}
 		</div>
 	</div>
 </DesktopShell>

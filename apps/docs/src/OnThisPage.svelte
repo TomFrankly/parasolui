@@ -1,13 +1,19 @@
 <!--
   "On this page": the page's h2 and h3 as links in the right-hand column (Griddle's docs, and most
   docs sites), with the one being read marked as the page scrolls. Prerendered with the page, so it
-  works before the scripts load. Narrower windows have no column for it; App shows the kit's
-  PageTableOfContents rail there instead.
+  works before the scripts load. Narrower windows have no column for it: the same list opens from
+  the page bar's On this page button, in a popover (compact) or a drawer (phone), and a pick
+  closes it (`onpick`).
 -->
 <script lang="ts">
 	import type { Heading } from './markdown'
 
-	let { headings, scroller }: { headings: Heading[]; scroller: HTMLElement | null } = $props()
+	let {
+		headings,
+		scroller,
+		head = true,
+		onpick,
+	}: { headings: Heading[]; scroller: HTMLElement | null; head?: boolean; onpick?: () => void } = $props()
 
 	const shown = $derived(headings.filter((h) => h.level === 2 || h.level === 3))
 	let current = $state<string | null>(null)
@@ -33,10 +39,10 @@
 
 {#if shown.length > 1}
 	<nav class="docs-on-page" aria-label="On this page">
-		<p class="docs-on-page-head">On this page</p>
+		{#if head}<p class="docs-on-page-head">On this page</p>{/if}
 		<ul>
 			{#each shown as h (h.id)}
-				<li data-level={h.level}><a href="#{h.id}" aria-current={h.id === current ? 'location' : undefined}>{h.text}</a></li>
+				<li data-level={h.level}><a href="#{h.id}" aria-current={h.id === current ? 'location' : undefined} onclick={onpick}>{h.text}</a></li>
 			{/each}
 		</ul>
 	</nav>
