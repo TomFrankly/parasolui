@@ -622,7 +622,7 @@
 	--parasol-editor-table-head-reader: var(--parasol-tone-sunken);
 	--parasol-editor-table-head-preview: var(--color-parasol-bg-1);
 	--parasol-editor-table-stripe: var(--color-parasol-bg-1);
-	--parasol-editor-table-edge: var(--parasol-tone-edge);
+	--parasol-editor-table-edge: var(--color-parasol-border-1);
 	--parasol-editor-handle-hover: #e8e6e2;
 	--parasol-editor-list-select-edge: #88ccff;
 	--parasol-editor-link-preview-edge: #e5e5e5;
@@ -1015,7 +1015,7 @@
 	--parasol-editor-table-head-reader: var(--parasol-tone-sunken);
 	--parasol-editor-table-head-preview: var(--color-parasol-bg-1);
 	--parasol-editor-table-stripe: var(--color-parasol-bg-1);
-	--parasol-editor-table-edge: var(--parasol-tone-edge);
+	--parasol-editor-table-edge: var(--color-parasol-border-1);
 	--parasol-editor-handle-hover: #2f2f2f;
 	--parasol-editor-list-select-edge: #88ccff;
 	--parasol-editor-link-preview-edge: #e5e5e5;

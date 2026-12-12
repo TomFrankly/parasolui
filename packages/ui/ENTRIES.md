@@ -279,6 +279,28 @@ Anything else in the package is private and can move.
 - `containedDismisses`
 - `surfaceDismisses`
 
+## `@parasolui/ui/drawer`
+
+- `Body`
+- `Close`
+- `Content`
+- `Description`
+- `Drawer`
+- `DrawerBody`
+- `DrawerClose`
+- `DrawerContent`
+- `DrawerDescription`
+- `DrawerFooter`
+- `DrawerHeader`
+- `type DrawerSnap`
+- `DrawerTitle`
+- `DrawerTrigger`
+- `Footer`
+- `Header`
+- `Root`
+- `Title`
+- `Trigger`
+
 ## `@parasolui/ui/dropdown-menu`
 
 - `CheckboxGroup`
@@ -1245,6 +1267,7 @@ Anything else in the package is private and can move.
 - `type TreeDropZone`
 - `barStep`
 - `clampSize`
+- `confirmShellTip`
 - `createJobs`
 - `dockRowWidth`
 - `dragSize`

@@ -1,18 +1,22 @@
 <!--
-  Recipe: an app's shell. A Sidebar (a SidebarDrawer on a phone) with Theme at its foot, the page in
-  the main area, and the CommandPalette and Toaster in the shell's `overlay`. RECIPES.md quotes it.
+  Recipe: an app's shell. A Sidebar (a SidebarDrawer on a phone) with Settings and Theme at its foot,
+  the page in the main area, and the CommandPalette, the Toaster and Settings in the shell's
+  `overlay`. RECIPES.md quotes it.
 -->
 <script lang="ts">
 	import { ActionRegistry } from '@parasolui/ui/actions'
-	import { CommandPalette, DesktopShell, PageHeader, Sidebar, SidebarDrawer, SidebarItem, SidebarSection, type SidebarMode } from '@parasolui/ui/desktop'
+	import { CommandPalette, DesktopShell, PageHeader, Sidebar, SidebarDrawer, SidebarItem, SidebarSection, settingsActions, type SidebarMode } from '@parasolui/ui/desktop'
 	import type { IconName } from '@parasolui/ui/icon'
+	import { createLook } from '@parasolui/ui/look'
 	import { createTheme, themeAction } from '@parasolui/ui/theme'
 	import { ThemeMenu } from '@parasolui/ui/theme-picker'
 	import { Toaster, createToaster } from '@parasolui/ui/toast'
 	import { viewport } from '@parasolui/ui/viewport'
 	import Inbox from './inbox.svelte'
+	import Settings, { SETTINGS_PAGES } from './settings.svelte'
 
 	const theme = createTheme({ key: 'my-app:theme' })
+	const look = createLook({ key: 'my-app:look', theme })
 	const toaster = createToaster()
 	const pages: { id: string; label: string; icon: IconName }[] = [
 		{ id: 'inbox', label: 'Inbox', icon: 'lucide:mail' },
@@ -25,10 +29,17 @@
 	let paletteOpen = $state(false)
 	let paletteAt = $state<string | null>(null)
 	let themeOpen = $state(false)
+	let settingsOpen = $state(false)
+	let settingsPage = $state<string | null>(null)
 
 	function go(id: string) {
 		page = id
 		drawer = false
+	}
+	function openSettings(id: string | null = null) {
+		drawer = false
+		settingsPage = id
+		settingsOpen = true
 	}
 
 	const actions = new ActionRegistry().register(
@@ -44,7 +55,9 @@
 				paletteOpen = true
 			},
 		},
+		{ id: 'app.settings', label: 'Settings', group: 'View', icon: 'lucide:settings', keys: ['Mod+,'], inFields: true, run: () => openSettings() },
 		...pages.map((p) => ({ id: `go.${p.id}`, label: `Go to ${p.label}`, group: 'Go to', icon: p.icon, run: () => go(p.id) })),
+		...settingsActions(SETTINGS_PAGES, openSettings),
 		themeAction(theme, () => {
 			paletteAt = 'theme.set'
 			paletteOpen = true
@@ -63,9 +76,11 @@
 	</SidebarSection>
 {/snippet}
 
+<!-- Settings and Theme stay at the foot, below the app's pages, however many pages there are. -->
 {#snippet foot()}
 	<SidebarSection>
-		<ThemeMenu {theme} bind:open={themeOpen} side={viewport.phone ? 'top' : 'right'} align={viewport.phone ? 'start' : 'end'}>
+		<SidebarItem icon="lucide:settings" label="Settings" onclick={() => openSettings()} />
+		<ThemeMenu {theme} {look} bind:open={themeOpen} side={viewport.phone ? 'top' : 'right'} align={viewport.phone ? 'start' : 'end'}>
 			{#snippet trigger(props)}<SidebarItem {...props} icon="lucide:palette" label="Theme" />{/snippet}
 		</ThemeMenu>
 	</SidebarSection>
@@ -92,5 +107,6 @@
 	{#snippet overlay()}
 		<CommandPalette {actions} bind:open={paletteOpen} bind:at={paletteAt} remember="my-app:palette" />
 		<Toaster {toaster} undoKey />
+		<Settings bind:open={settingsOpen} bind:page={settingsPage} {theme} {look} />
 	{/snippet}
 </DesktopShell>

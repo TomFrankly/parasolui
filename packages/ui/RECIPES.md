@@ -1,7 +1,7 @@
 # @parasolui/ui recipes
 
-Whole examples of the parts an app puts together: the shell, a list beside its detail, a chat and
-the menus. Each code block is a file in `recipes/` (in an app, `node_modules/@parasolui/ui/recipes/`). <!-- ref-ok: a path in an app that installs the kit -->
+Whole examples of the parts an app puts together: the shell, its Settings, a list beside its
+detail, a chat and the menus. Each code block is a file in `recipes/` (in an app, `node_modules/@parasolui/ui/recipes/`). <!-- ref-ok: a path in an app that installs the kit -->
 `npm run check` compiles those files, and `src/recipes.test.ts` fails when a block here differs from
 its file, so what you copy builds. Every part's props: [COMPONENTS.md](./COMPONENTS.md).
 
@@ -32,24 +32,32 @@ the sidebar leaves. Put the page straight in it, or in wrappers that keep the ch
   opens the picker.
 - **Toasts.** One `createToaster()` per app, drawn by the one `Toaster`. An action is
   `{ label, onClick }` (camel case: an `onclick` key isn't read); `undoKey` lets ⌘Z run an Undo action.
+- **Settings.** Settings sits at the sidebar's foot, above Theme, in the `footer` snippet, so it
+  stays there in a rail and in the drawer however many pages the app adds above it. ⌘, opens it too
+  (`app.settings`), and `settingsActions` lists each of its pages in the palette. The dialog is the
+  next recipe.
 
 <!-- recipe: shell.svelte -->
 ```svelte
 <!--
-  Recipe: an app's shell. A Sidebar (a SidebarDrawer on a phone) with Theme at its foot, the page in
-  the main area, and the CommandPalette and Toaster in the shell's `overlay`. RECIPES.md quotes it.
+  Recipe: an app's shell. A Sidebar (a SidebarDrawer on a phone) with Settings and Theme at its foot,
+  the page in the main area, and the CommandPalette, the Toaster and Settings in the shell's
+  `overlay`. RECIPES.md quotes it.
 -->
 <script lang="ts">
 	import { ActionRegistry } from '@parasolui/ui/actions'
-	import { CommandPalette, DesktopShell, PageHeader, Sidebar, SidebarDrawer, SidebarItem, SidebarSection, type SidebarMode } from '@parasolui/ui/desktop'
+	import { CommandPalette, DesktopShell, PageHeader, Sidebar, SidebarDrawer, SidebarItem, SidebarSection, settingsActions, type SidebarMode } from '@parasolui/ui/desktop'
 	import type { IconName } from '@parasolui/ui/icon'
+	import { createLook } from '@parasolui/ui/look'
 	import { createTheme, themeAction } from '@parasolui/ui/theme'
 	import { ThemeMenu } from '@parasolui/ui/theme-picker'
 	import { Toaster, createToaster } from '@parasolui/ui/toast'
 	import { viewport } from '@parasolui/ui/viewport'
 	import Inbox from './inbox.svelte'
+	import Settings, { SETTINGS_PAGES } from './settings.svelte'
 
 	const theme = createTheme({ key: 'my-app:theme' })
+	const look = createLook({ key: 'my-app:look', theme })
 	const toaster = createToaster()
 	const pages: { id: string; label: string; icon: IconName }[] = [
 		{ id: 'inbox', label: 'Inbox', icon: 'lucide:mail' },
@@ -62,10 +70,17 @@ the sidebar leaves. Put the page straight in it, or in wrappers that keep the ch
 	let paletteOpen = $state(false)
 	let paletteAt = $state<string | null>(null)
 	let themeOpen = $state(false)
+	let settingsOpen = $state(false)
+	let settingsPage = $state<string | null>(null)
 
 	function go(id: string) {
 		page = id
 		drawer = false
+	}
+	function openSettings(id: string | null = null) {
+		drawer = false
+		settingsPage = id
+		settingsOpen = true
 	}
 
 	const actions = new ActionRegistry().register(
@@ -81,7 +96,9 @@ the sidebar leaves. Put the page straight in it, or in wrappers that keep the ch
 				paletteOpen = true
 			},
 		},
+		{ id: 'app.settings', label: 'Settings', group: 'View', icon: 'lucide:settings', keys: ['Mod+,'], inFields: true, run: () => openSettings() },
 		...pages.map((p) => ({ id: `go.${p.id}`, label: `Go to ${p.label}`, group: 'Go to', icon: p.icon, run: () => go(p.id) })),
+		...settingsActions(SETTINGS_PAGES, openSettings),
 		themeAction(theme, () => {
 			paletteAt = 'theme.set'
 			paletteOpen = true
@@ -100,9 +117,11 @@ the sidebar leaves. Put the page straight in it, or in wrappers that keep the ch
 	</SidebarSection>
 {/snippet}
 
+<!-- Settings and Theme stay at the foot, below the app's pages, however many pages there are. -->
 {#snippet foot()}
 	<SidebarSection>
-		<ThemeMenu {theme} bind:open={themeOpen} side={viewport.phone ? 'top' : 'right'} align={viewport.phone ? 'start' : 'end'}>
+		<SidebarItem icon="lucide:settings" label="Settings" onclick={() => openSettings()} />
+		<ThemeMenu {theme} {look} bind:open={themeOpen} side={viewport.phone ? 'top' : 'right'} align={viewport.phone ? 'start' : 'end'}>
 			{#snippet trigger(props)}<SidebarItem {...props} icon="lucide:palette" label="Theme" />{/snippet}
 		</ThemeMenu>
 	</SidebarSection>
@@ -129,8 +148,56 @@ the sidebar leaves. Put the page straight in it, or in wrappers that keep the ch
 	{#snippet overlay()}
 		<CommandPalette {actions} bind:open={paletteOpen} bind:at={paletteAt} remember="my-app:palette" />
 		<Toaster {toaster} undoKey />
+		<Settings bind:open={settingsOpen} bind:page={settingsPage} {theme} {look} />
 	{/snippet}
 </DesktopShell>
+```
+
+## Settings
+
+An app's Settings is the kit's `SettingsDialog`: a list of pages beside the open one, each page a column
+of `SettingRow`s. It goes in the shell's `overlay`, opened from Settings at the sidebar's foot and ⌘,.
+
+- **Pages.** List them once (`SETTINGS_PAGES`): the dialog draws the list, `settingsActions` makes the
+  palette's "Appearance settings" from it, and a page's `keywords` (the names of the settings on it)
+  let both searches find it. `content(page)` draws the open page.
+- **Appearance.** `AppearanceSettings` is the page: Theme as a dropdown (System, Light, Dark and the
+  other themes) and the look (`createLook`) under it. It takes the app's `theme` and `look`. With
+  `oncustomize`, the look is one row whose Customize… opens the `ThemeMenu` on its Look page, beside
+  the app, so each change shows as it's made (`apps/starter` does this).
+- **A setting of your own** is a `SettingRow` with its control at the end: a `Select` for one of
+  several options, a `Switch` for on or off, never a `SegmentedControl` (design rule 65).
+
+<!-- recipe: settings.svelte -->
+```svelte
+<!--
+  Recipe: an app's Settings. The kit's SettingsDialog, its pages listed once (SETTINGS_PAGES: the
+  dialog's list and the palette's "Appearance settings"), and Appearance as the kit's
+  AppearanceSettings. The shell recipe opens it from Settings at the sidebar's foot and from ⌘,.
+  RECIPES.md quotes it.
+-->
+<script lang="ts" module>
+	import type { SettingsPage } from '@parasolui/ui/desktop'
+
+	export const SETTINGS_PAGES: SettingsPage[] = [{ id: 'appearance', label: 'Appearance', icon: 'lucide:palette', keywords: ['Theme', 'Dark mode', 'Light mode', 'Look'] }]
+</script>
+
+<script lang="ts">
+	import { AppearanceSettings } from '@parasolui/ui/appearance-settings'
+	import { SettingsDialog } from '@parasolui/ui/desktop'
+	import type { LookState } from '@parasolui/ui/look'
+	import type { ThemeState } from '@parasolui/ui/theme'
+
+	let { open = $bindable(false), page = $bindable(null), theme, look }: { open?: boolean; page?: string | null; theme: ThemeState; look: LookState } = $props()
+</script>
+
+<SettingsDialog bind:open bind:page pages={SETTINGS_PAGES}>
+	{#snippet content(p)}
+		{#if p.id === 'appearance'}
+			<AppearanceSettings {theme} {look} />
+		{/if}
+	{/snippet}
+</SettingsDialog>
 ```
 
 ## A list beside its detail

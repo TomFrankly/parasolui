@@ -27,6 +27,7 @@
 		"./curve-editor": "./src/components/curve-editor/index.ts",
 		"./date-picker": "./src/components/date-picker/index.ts",
 		"./dialog": "./src/components/dialog/index.ts",
+		"./drawer": "./src/components/drawer/index.ts",
 		"./dropdown-menu": "./src/components/dropdown-menu/index.ts",
 		"./empty": "./src/components/empty/index.ts",
 		"./error-card": "./src/components/error-card/index.ts",

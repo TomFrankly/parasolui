@@ -180,6 +180,27 @@ export function overrideShellTip(element: HTMLElement, text: string | null | und
 	}
 }
 
+/**
+ * Shows `text` on `element` at once, for `ms`, as a copy's "Copied": an app's
+ * `setKitHost({ confirmTooltip: confirmShellTip })`, which CopyButton, CodeBlock and ContentTable
+ * call. The element needs no tip of its own (a docs page's inline code). The pointer moving onto
+ * another control takes over, as any tip does.
+ */
+let confirmTimer: ReturnType<typeof setTimeout> | undefined
+export function confirmShellTip(element: HTMLElement, text: string, ms = 1200) {
+	warm = true
+	clearTimeout(coolTimer)
+	clearTimeout(confirmTimer)
+	shellTooltipState.current = { tip: { text }, anchor: element }
+	confirmTimer = setTimeout(() => {
+		if (shellTooltipState.current?.anchor !== element) return
+		const tip = tipFor(element)
+		// Back to its own tip while the pointer is still on it, else nothing.
+		shellTooltipState.current = tip && under === element ? { tip, anchor: element } : null
+		if (!under) cool()
+	}, ms)
+}
+
 /** Closes whatever tooltip is open (Escape). */
 export function hideShellTooltip() {
 	shellTooltipState.current = null

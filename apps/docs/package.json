@@ -1,0 +1,20 @@
+{
+	"name": "docs",
+	"private": true,
+	"version": "0.1.0",
+	"description": "Parasol UI's docs: the Markdown in the repo's docs/ folder as a site, served at /docs/. Edit mode on the dev server writes pages back to their files.",
+	"type": "module",
+	"scripts": {
+		"dev": "vite",
+		"build": "vite build && vite build --ssr src/entry-server.ts --outDir dist-ssr && node scripts/prerender.mjs",
+		"preview": "vite preview",
+		"test:e2e": "playwright test",
+		"shot": "node scripts/screenshot.mjs"
+	},
+	"dependencies": {
+		"@parasolui/editor": "*",
+		"@parasolui/markup": "*",
+		"@parasolui/tokens": "*",
+		"@parasolui/ui": "*"
+	}
+}

@@ -1,0 +1,5 @@
+- main:
+  - paragraph:
+    - text: Run
+    - button "npm create parasol@latest"
+    - text: to start a project.

@@ -261,7 +261,7 @@
 	--parasol-editor-table-head-reader: var(--parasol-tone-sunken);
 	--parasol-editor-table-head-preview: var(--color-parasol-bg-1);
 	--parasol-editor-table-stripe: var(--color-parasol-bg-1);
-	--parasol-editor-table-edge: var(--parasol-tone-edge);
+	--parasol-editor-table-edge: var(--color-parasol-border-1);
 	--parasol-editor-handle-hover: var(--parasol-tone-button-pressed);
 	--parasol-editor-list-select-edge: #f9f5ff;
 	--parasol-editor-link-preview-edge: #a7b0cd;
