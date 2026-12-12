@@ -1,0 +1,48 @@
+{
+	"file": "packages/ui/src/components/chart/chart-tooltip.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/chart",
+			"name": "ChartTooltip"
+		}
+	],
+	"props": [
+		{
+			"name": "x",
+			"kind": "prop",
+			"type": "number",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "y",
+			"kind": "prop",
+			"type": "number",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "width",
+			"kind": "prop",
+			"type": "number",
+			"required": true,
+			"description": "The plot's width: the tooltip flips to the left of `x` near the right edge."
+		},
+		{
+			"name": "title",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "rows",
+			"kind": "prop",
+			"type": "ChartTooltipRow[]",
+			"required": false,
+			"default": "[]",
+			"description": ""
+		}
+	],
+	"extends": []
+}

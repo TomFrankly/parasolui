@@ -1,0 +1,94 @@
+{
+	"file": "packages/ui/src/components/tab-strip/pane-tabs.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/tab-strip",
+			"name": "PaneTabs"
+		}
+	],
+	"props": [
+		{
+			"name": "items",
+			"kind": "prop",
+			"type": "PaneTab<Id>[]",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "Id",
+			"required": true,
+			"bindable": true,
+			"description": ""
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The row's accessible name (\"Inspector\", \"Settings sections\")."
+		},
+		{
+			"name": "look",
+			"kind": "prop",
+			"type": "'fill' | 'underline'",
+			"required": false,
+			"default": "'fill'",
+			"description": ""
+		},
+		{
+			"name": "icons",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": ""
+		},
+		{
+			"name": "overflow",
+			"kind": "prop",
+			"type": "'menu' | 'scroll'",
+			"required": false,
+			"default": "'menu'",
+			"description": ""
+		},
+		{
+			"name": "onchange",
+			"kind": "event",
+			"type": "(id: Id) => void",
+			"required": false,
+			"description": "Called after `value` changes, with the new value."
+		},
+		{
+			"name": "onclose",
+			"kind": "event",
+			"type": "(id: Id) => void",
+			"required": false,
+			"description": "Close a `closable` tab. Open another first if it was the open one (afterClose helps)."
+		},
+		{
+			"name": "id",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Ties the tabs to their TabPanels: pass the same `id` to each TabPanel."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": ""
+		},
+		{
+			"name": "testid",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": ""
+		}
+	],
+	"extends": []
+}

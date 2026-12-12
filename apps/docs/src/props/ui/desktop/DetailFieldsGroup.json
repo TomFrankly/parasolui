@@ -1,0 +1,41 @@
+{
+	"file": "packages/ui/src/desktop/DetailFieldsGroup.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "DetailFieldsGroup"
+		}
+	],
+	"props": [
+		{
+			"name": "children",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "gap",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "labelMax",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": ""
+		}
+	],
+	"extends": []
+}

@@ -1,0 +1,104 @@
+{
+	"file": "packages/ui/src/components/tag-picker/tag-picker.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/tag-picker",
+			"name": "TagPicker"
+		}
+	],
+	"props": [
+		{
+			"name": "autofocus",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Put the focus in the find field when it appears."
+		},
+		{
+			"name": "placeholder",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The find field's hint; \"Find or add an option\" when left out (\"Find an option\" with no `oncreate`)."
+		},
+		{
+			"name": "options",
+			"kind": "prop",
+			"type": "readonly TagOption[]",
+			"required": true,
+			"description": "What can be picked, in order. An option with no hue is gray."
+		},
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "string[]",
+			"required": false,
+			"default": "[]",
+			"bindable": true,
+			"description": "The picked ids (one at most unless `multiple`). Bindable."
+		},
+		{
+			"name": "multiple",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Several can be picked: a pick toggles, and the picked tags sit before the find field."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The accessible name of the find field and the list (\"Status options\")."
+		},
+		{
+			"name": "seed",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": "Text the find field starts with (the key that opened the picker)."
+		},
+		{
+			"name": "onchange",
+			"kind": "event",
+			"type": "(ids: string[]) => void",
+			"required": false,
+			"description": "The picked ids after a pick: `[id]` when one can be picked, the toggled list when several."
+		},
+		{
+			"name": "oncreate",
+			"kind": "event",
+			"type": "(label: string) => void",
+			"required": false,
+			"description": "The typed name is not an option and the person chose \"Add\". Left out, no Add row is offered."
+		},
+		{
+			"name": "onclose",
+			"kind": "event",
+			"type": "(reason: TagPickerClose) => void",
+			"required": false,
+			"description": "The person is done; the owner keeps or drops the value and closes the picker."
+		},
+		{
+			"name": "footer",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "A last line under the list: a count, a link to edit the options."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": ""
+		}
+	],
+	"extends": [
+		"HTMLAttributes<HTMLDivElement>"
+	],
+	"rest": true
+}

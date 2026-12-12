@@ -1,0 +1,27 @@
+{
+	"file": "packages/ui/src/components/tabs/tabs-trigger.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/tabs",
+			"name": "TabsTrigger"
+		},
+		{
+			"entry": "@parasolui/ui/tabs",
+			"name": "Trigger"
+		}
+	],
+	"props": [
+		{
+			"name": "look",
+			"kind": "prop",
+			"type": "\"kit\" | \"parasol\"",
+			"required": false,
+			"default": "\"kit\"",
+			"description": "Parasol UI: \"parasol\" drops the kit classes and uses `class` as given (parasolTabsTriggerVariants)."
+		}
+	],
+	"extends": [
+		"TabsPrimitive.TriggerProps"
+	],
+	"rest": true
+}

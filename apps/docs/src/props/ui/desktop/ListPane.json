@@ -1,0 +1,140 @@
+{
+	"file": "packages/ui/src/desktop/ListPane.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "ListPane"
+		}
+	],
+	"props": [
+		{
+			"name": "items",
+			"kind": "prop",
+			"type": "T[]",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "key",
+			"kind": "prop",
+			"type": "(item: T) => string",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "row",
+			"kind": "snippet",
+			"type": "Snippet<[T, { selected: boolean; index: number }]>",
+			"required": true,
+			"description": "One row's content. ListPane draws the option around it (selection, hover, focus)."
+		},
+		{
+			"name": "selected",
+			"kind": "prop",
+			"type": "string | null",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": ""
+		},
+		{
+			"name": "rowHeight",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'3.5rem'",
+			"description": "Every row's height, a CSS length (default 3.5rem: a thumbnail and two lines)."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The listbox's accessible name."
+		},
+		{
+			"name": "listId",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "`parasol-list-${Math.random().toString(36).slice(2, 8)}`",
+			"description": "The listbox's id, for a search field's aria-controls (ListSearch)."
+		},
+		{
+			"name": "loading",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": ""
+		},
+		{
+			"name": "loadingRows",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "12",
+			"description": ""
+		},
+		{
+			"name": "skeleton",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "A loading row; the default is a thumbnail and two lines."
+		},
+		{
+			"name": "empty",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Shown in place of the rows when there are none."
+		},
+		{
+			"name": "query",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The search text: a change scrolls back to the top (rule 22)."
+		},
+		{
+			"name": "autoSelect",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Select the first row whenever nothing (or a row no longer in `items`) is selected, so a\nside-by-side detail pane is never empty (rule 48). Turn it off while the detail is a separate\nscreen (a stacked MasterDetail: `autoSelect={!stacked}`), where a selection would open it."
+		},
+		{
+			"name": "onopen",
+			"kind": "event",
+			"type": "(item: T, via: 'click' | 'key') => void",
+			"required": false,
+			"description": "↵ on the selected row, or a click on a row; `via` says which ('key' or 'click')."
+		},
+		{
+			"name": "actions",
+			"kind": "prop",
+			"type": "(item: T) => RowAction[]",
+			"required": false,
+			"description": "A row's actions, drawn at its end for the pointer and run on the selected row by their keys."
+		},
+		{
+			"name": "triage",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "J / K step the selection, and a row that leaves the list hands its place to the next (flourish 109)."
+		},
+		{
+			"name": "edgeFade",
+			"kind": "prop",
+			"type": "EdgeFade",
+			"required": false,
+			"default": "true",
+			"description": "Fade the list's clipped ends (listFade). On by default, as a narrow list's are. `{ fade, gap }` also sets a gap between the list and its container's top and bottom (listFade)."
+		}
+	],
+	"extends": []
+}

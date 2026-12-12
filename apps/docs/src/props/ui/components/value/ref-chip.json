@@ -1,0 +1,52 @@
+{
+	"file": "packages/ui/src/components/value/ref-chip.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/value",
+			"name": "RefChip"
+		}
+	],
+	"props": [
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The thing's name."
+		},
+		{
+			"name": "icon",
+			"kind": "prop",
+			"type": "IconLike",
+			"required": false,
+			"default": "null",
+			"description": "The thing's own icon, before its name."
+		},
+		{
+			"name": "gone",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "The thing no longer exists: muted and struck through, and never a button."
+		},
+		{
+			"name": "onopen",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "Opens the thing; the chip is a button only when given."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "ClassValue",
+			"required": false,
+			"description": ""
+		}
+	],
+	"extends": [
+		"HTMLAttributes<HTMLElement>"
+	],
+	"rest": true
+}

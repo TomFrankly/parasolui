@@ -1,0 +1,183 @@
+{
+	"file": "packages/ui/src/chat/ChatComposer.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/chat",
+			"name": "ChatComposer"
+		}
+	],
+	"props": [
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"bindable": true,
+			"description": ""
+		},
+		{
+			"name": "placeholder",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Message…'",
+			"description": ""
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Message'",
+			"description": "The field's accessible name."
+		},
+		{
+			"name": "running",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "An answer is being written: Send becomes Stop, and Enter doesn't send."
+		},
+		{
+			"name": "disabled",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": ""
+		},
+		{
+			"name": "maxLines",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "5",
+			"description": ""
+		},
+		{
+			"name": "sendLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Send'",
+			"description": ""
+		},
+		{
+			"name": "stopLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Stop'",
+			"description": ""
+		},
+		{
+			"name": "onsubmit",
+			"kind": "event",
+			"type": "(text: string) => void",
+			"required": true,
+			"description": "The text to send (trimmed, never empty). The field clears after it returns."
+		},
+		{
+			"name": "onstop",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": ""
+		},
+		{
+			"name": "attachments",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "tools",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "onfiles",
+			"kind": "event",
+			"type": "(files: File[]) => void",
+			"required": false,
+			"description": "Files pasted, dropped or picked. Without it the composer takes no files."
+		},
+		{
+			"name": "accept",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The picker's file types (an `<input type=\"file\">` accept list: \"image/*,.pdf\")."
+		},
+		{
+			"name": "attachLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Add files'",
+			"description": "The plus button's name and tooltip."
+		},
+		{
+			"name": "hasAttachments",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Files wait above the text: Send works with no text (onsubmit gets \"\")."
+		},
+		{
+			"name": "expandable",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "An Expand button: the composer fills its pane until collapsed, sent or Escape."
+		},
+		{
+			"name": "resizable",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "A grab handle on the top edge: drag or key the composer to any height up to its pane's."
+		},
+		{
+			"name": "expandLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Expand'",
+			"description": ""
+		},
+		{
+			"name": "collapseLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Collapse'",
+			"description": ""
+		},
+		{
+			"name": "resizeLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Resize message field'",
+			"description": "The resize handle's accessible name."
+		}
+	],
+	"extends": []
+}

@@ -1,0 +1,22 @@
+{
+	"file": "packages/ui/src/components/dropdown-menu/dropdown-menu-separator.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/context-menu",
+			"name": "Separator"
+		},
+		{
+			"entry": "@parasolui/ui/dropdown-menu",
+			"name": "DropdownMenuSeparator"
+		},
+		{
+			"entry": "@parasolui/ui/dropdown-menu",
+			"name": "Separator"
+		}
+	],
+	"props": [],
+	"extends": [
+		"DropdownMenuPrimitive.SeparatorProps"
+	],
+	"rest": true
+}

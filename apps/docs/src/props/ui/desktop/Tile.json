@@ -1,0 +1,56 @@
+{
+	"file": "packages/ui/src/desktop/Tile.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "Tile"
+		}
+	],
+	"props": [
+		{
+			"name": "name",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "caption",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "media",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "selected",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "The one showing now: the active fill, `aria-current`, and a click does nothing."
+		},
+		{
+			"name": "disabled",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": ""
+		},
+		{
+			"name": "onclick",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": ""
+		}
+	],
+	"extends": []
+}

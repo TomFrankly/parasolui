@@ -1,0 +1,81 @@
+{
+	"file": "packages/ui/src/components/curve-editor/curve-editor.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/curve-editor",
+			"name": "CurveEditor"
+		}
+	],
+	"props": [
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "Bezier",
+			"required": true,
+			"default": "[0.25, 0.1, 0.25, 1]",
+			"bindable": true,
+			"description": ""
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The accessible name."
+		},
+		{
+			"name": "reset",
+			"kind": "prop",
+			"type": "Bezier",
+			"required": false,
+			"description": "The curve a double-click sets."
+		},
+		{
+			"name": "presets",
+			"kind": "prop",
+			"type": "readonly { name: string; value: Bezier }[]",
+			"required": false,
+			"default": "CURVE_PRESETS",
+			"description": "The named curves in the menu."
+		},
+		{
+			"name": "preview",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "A dot runs along the curve, again and again (not with reduced motion)."
+		},
+		{
+			"name": "headroom",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "0.5",
+			"description": "Room above and below the 0–1 square, as a share of it, for a curve that overshoots."
+		},
+		{
+			"name": "disabled",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": ""
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "onchange",
+			"kind": "event",
+			"type": "(value: Bezier) => void",
+			"required": false,
+			"description": ""
+		}
+	],
+	"extends": []
+}

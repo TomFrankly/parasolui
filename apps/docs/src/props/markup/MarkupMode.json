@@ -1,0 +1,85 @@
+{
+	"file": "packages/markup/src/MarkupMode.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/markup",
+			"name": "MarkupMode"
+		}
+	],
+	"props": [
+		{
+			"name": "app",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The app's name, for the copied note's heading. Default: the page's title."
+		},
+		{
+			"name": "storageKey",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Where the marks and the toolbar's place are kept in localStorage. Default `parasol-markup`."
+		},
+		{
+			"name": "find",
+			"kind": "prop",
+			"type": "string | null",
+			"required": false,
+			"description": "The dev server's search for where some words live (`?q=` → `[\"file:line\", …]`), or null for\nnone. Default `/__markup/find`, which `markup()`'s Vite plugin serves, on the dev server only:\na build has no search unless it names one."
+		},
+		{
+			"name": "base",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The folder the dev server runs in, from the repo's root (`apps/catalog`), so a part's source is\nnamed from the root, the way the search names it. Default: what `markup()` tells the page."
+		},
+		{
+			"name": "repo",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The repo's folder on this machine, so a file outside the app (a kit part's) is named from the\nrepo's root too. Default: what `markup()` tells the page on the dev server."
+		},
+		{
+			"name": "library",
+			"kind": "prop",
+			"type": "(file: string) => boolean",
+			"required": false,
+			"description": "Files whose parts are shared building blocks (a dependency, the UI kit): a part made there is\nnamed by where the app's own code uses it. Default: node_modules and `packages/ui/src/`."
+		},
+		{
+			"name": "fence",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The language tag of the copied note's JSON block. Default `markup-marks`."
+		},
+		{
+			"name": "send",
+			"kind": "prop",
+			"type": "MarkupSend",
+			"required": false,
+			"description": "What Send does with the queued notes; without it there's no Send button."
+		},
+		{
+			"name": "enabled",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "import.meta.env.DEV",
+			"description": "Whether markup mode can run at all. Default: dev builds only (it needs Svelte's dev tags)."
+		},
+		{
+			"name": "shortcut",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Whether Option-Shift-M turns it on and off (and Option-Shift-I picks a part for a note). Turn this off to give the app its own way in."
+		}
+	],
+	"extends": [],
+	"rest": true
+}

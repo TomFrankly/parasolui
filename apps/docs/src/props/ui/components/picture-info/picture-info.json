@@ -1,0 +1,64 @@
+{
+	"file": "packages/ui/src/components/picture-info/picture-info.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/picture-info",
+			"name": "PictureInfo"
+		}
+	],
+	"props": [
+		{
+			"name": "picture",
+			"kind": "prop",
+			"type": "Picture",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "anchor",
+			"kind": "prop",
+			"type": "HTMLElement | null",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "measured",
+			"kind": "prop",
+			"type": "{ width: number; height: number }",
+			"required": false,
+			"description": "The picture's size as it loaded, when the picture doesn't say."
+		},
+		{
+			"name": "onclose",
+			"kind": "event",
+			"type": "() => void",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "side",
+			"kind": "prop",
+			"type": "'top' | 'bottom'",
+			"required": false,
+			"default": "'bottom'",
+			"description": ""
+		},
+		{
+			"name": "align",
+			"kind": "prop",
+			"type": "'start' | 'end'",
+			"required": false,
+			"default": "'end'",
+			"description": ""
+		},
+		{
+			"name": "data-testid",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'picture-info'",
+			"description": ""
+		}
+	],
+	"extends": []
+}

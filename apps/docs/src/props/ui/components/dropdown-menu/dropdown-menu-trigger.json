@@ -1,0 +1,18 @@
+{
+	"file": "packages/ui/src/components/dropdown-menu/dropdown-menu-trigger.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/dropdown-menu",
+			"name": "DropdownMenuTrigger"
+		},
+		{
+			"entry": "@parasolui/ui/dropdown-menu",
+			"name": "Trigger"
+		}
+	],
+	"props": [],
+	"extends": [
+		"DropdownMenuPrimitive.TriggerProps"
+	],
+	"rest": true
+}

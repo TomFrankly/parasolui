@@ -1,0 +1,96 @@
+{
+	"file": "packages/ui/src/desktop/DataTable.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "DataTable"
+		}
+	],
+	"props": [
+		{
+			"name": "columns",
+			"kind": "prop",
+			"type": "TableColumn<T>[]",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "rows",
+			"kind": "prop",
+			"type": "T[]",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "key",
+			"kind": "prop",
+			"type": "(row: T) => string",
+			"required": true,
+			"description": ""
+		},
+		{
+			"name": "cell",
+			"kind": "snippet",
+			"type": "Snippet<[T, TableColumn<T>]>",
+			"required": false,
+			"description": "A cell's content. Without it the cell shows `row[column.key]`."
+		},
+		{
+			"name": "selected",
+			"kind": "prop",
+			"type": "string | null",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": ""
+		},
+		{
+			"name": "sort",
+			"kind": "prop",
+			"type": "TableSort",
+			"required": false,
+			"default": "null",
+			"bindable": true,
+			"description": ""
+		},
+		{
+			"name": "loading",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": ""
+		},
+		{
+			"name": "loadingRows",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "8",
+			"description": "How many skeleton rows show while loading."
+		},
+		{
+			"name": "empty",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Shown in place of the rows when there are none."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Table'",
+			"description": ""
+		},
+		{
+			"name": "onopen",
+			"kind": "event",
+			"type": "(row: T) => void",
+			"required": false,
+			"description": "↵ or a double-click on a row."
+		}
+	],
+	"extends": []
+}

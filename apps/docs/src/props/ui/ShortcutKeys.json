@@ -1,0 +1,29 @@
+{
+	"file": "packages/ui/src/ShortcutKeys.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/shortcut-keys",
+			"name": "ShortcutKeys"
+		}
+	],
+	"props": [
+		{
+			"name": "keys",
+			"kind": "prop",
+			"type": "string | readonly string[] | null",
+			"required": false,
+			"description": ""
+		},
+		{
+			"name": "chord",
+			"kind": "prop",
+			"type": "string | null",
+			"required": false,
+			"description": ""
+		}
+	],
+	"extends": [
+		"HTMLAttributes<HTMLSpanElement>"
+	],
+	"rest": true
+}
