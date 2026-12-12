@@ -1,6 +1,7 @@
 <!--
-  The Database demo: a small Parasol Bench. Ninety-odd artworks from the Art Institute of Chicago's
-  public-domain collection (artworks.json, made by make-data.mjs), in the bench's four saved views,
+  The Database demo: a small Parasol Bench. The bench's first 100 artworks from the Art Institute of
+  Chicago's public-domain collection (artworks.json, made by make-data.mjs), the rows the Data views
+  section starts on, with the bench's own pictures where its data is served; in its four saved views,
   each row a page that opens in a side peek. Department, Type and Century are colored choices.
   Its commands (commands.ts) are in an action registry with the view's own, run from the command
   palette (⌘K, or the button at the toolbar's end) and by their keys while focus is in the demo.
@@ -16,11 +17,12 @@
 	import { databaseCommands } from './commands'
 	import { demoKeys } from '../shared/demo-keys'
 	import { paletteHue } from '../shared/palette-hues'
+	import { dataUrl } from '../../../../bench/src/lib/bench-files'
 
 	/** An artwork as artworks.json keeps it (make-data.mjs). */
 	type Artwork = {
 		name: string
-		image: { w: number; h: number; color?: string; alt?: string }
+		image: { w: number; h: number; src?: string; thumb?: string; color?: string; alt?: string }
 		artist?: string
 		dateDisplay?: string
 		year: number
@@ -36,6 +38,15 @@
 	}
 
 	const pictures = `${import.meta.env.BASE_URL}demos/data/`
+	/** Where the bench's data and pictures are (vite.config.ts), as the Data views section reads them; null on a build without it. */
+	const DATA: string | null = typeof __SITE_DATA__ === 'string' ? __SITE_DATA__ : null
+	const MEDIA: string | undefined = typeof __SITE_MEDIA__ === 'string' ? __SITE_MEDIA__ : undefined
+	/** A picture: the bench's own (its thumbnail in a cell, the large one on a page or a big card), else the small copy beside the demo. */
+	function picture(id: string, image: Artwork['image'], title: string) {
+		const own = { width: image.w, height: image.h, color: image.color, title: image.alt ?? title }
+		if (DATA && image.src) return dataUrl(DATA, { ...own, src: image.src, thumb: image.thumb }, MEDIA)
+		return { ...own, src: `${pictures}${id}.webp` }
+	}
 	const rows = data.rows as unknown as { id: string; values: Artwork }[]
 
 	/** Every value a field's rows hold, in `order`, each in the hue its name always gets (the bench's way). */
@@ -71,7 +82,7 @@
 			id,
 			values: {
 				...v,
-				image: { src: `${pictures}${id}.webp`, width: image.w, height: image.h, color: image.color, title: image.alt ?? v.name },
+				image: picture(id, image, v.name),
 				link: `https://www.artic.edu/artworks/${id}`,
 			},
 		})),
@@ -102,7 +113,7 @@
 	const byYear = [{ field: 'year', dir: 'asc' as const }]
 
 	const all = $state<ViewConfig[]>([
-		// The museum's highlights first (artworks.json's order); each value on one line, so rows stay even.
+		// The bench's order (artworks.json's), as the Data views section starts; each value on one line, so rows stay even.
 		// It stays a table beside an open row's side peek (Layout settings' Keep table).
 		table(view(['name', 'image', 'artist', 'dateDisplay', 'department', 'type', 'century', 'medium', 'place'], { id: 'table', name: 'All artworks', kind: 'table', sidePeek: { show: 'table' } }), { name: 260, image: 88, artist: 180, dateDisplay: 140, department: 220, type: 170, century: 150, medium: 220, place: 150 }),
 		cards(view(['name', 'image', 'artist', 'type'], { id: 'gallery', name: 'Gallery', kind: 'gallery' })),

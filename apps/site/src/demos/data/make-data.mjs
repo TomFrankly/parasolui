@@ -1,6 +1,8 @@
-// Makes the Database demo's data: a small, varied set of the Parasol Bench's artworks (the Art
-// Institute of Chicago's public-domain works, CC0) as artworks.json beside this file, and a small
-// WebP of each picture in apps/site/public/demos/data/.
+// Makes the Database demo's data: the Parasol Bench's first artworks (the Art Institute of
+// Chicago's public-domain works, CC0) as artworks.json beside this file. A row keeps its picture's
+// place in the bench's media (the demo shows the bench's own pictures, as the Data views section
+// does), and a small WebP of each goes in apps/site/public/demos/data/ for a build without the
+// bench's data.
 //
 //   node apps/site/src/demos/data/make-data.mjs [bench data folder]
 //
@@ -8,7 +10,6 @@
 // given. Needs ImageMagick (`magick`) for the pictures. Re-running it gives the same files.
 import { execFileSync } from "node:child_process";
 import {
-	existsSync,
 	mkdirSync,
 	readFileSync,
 	readdirSync,
@@ -24,20 +25,13 @@ const data = resolve(process.argv[2] ?? join(root, "apps/bench/data"));
 const out = join(here, "artworks.json");
 const pictures = join(root, "apps/site/public/demos/data");
 
-/** How many artworks, and the most from one department, type, century or artist. */
-const COUNT = 96;
-const CAP = { department: 11, type: 12, century: 13, artist: 2 };
-/** Thumbnails fit this box (px), at this WebP quality. */
+/** How many artworks: the Data views section's first rows (FIRST_ROWS). */
+const COUNT = 100;
+/** The fallback pictures fit this box (px), at this WebP quality. */
 const BOX = "400x500";
-const QUALITY = 50;
+const QUALITY = 70;
 /** The longest an artwork's About text gets (characters), cut at a sentence. */
 const ABOUT = 420;
-/** Titles longer than this (characters) are left out: a table row should read at a glance. */
-const LONGEST_TITLE = 80;
-/** Departments left out: the library's few books, and rows with none. */
-const SKIP_DEPARTMENTS = new Set([
-	"Ryerson and Burnham Libraries Special Collections",
-]);
 
 const read = (path) => JSON.parse(readFileSync(join(data, path), "utf8"));
 const index = read("index.json");
@@ -85,55 +79,9 @@ function century(year) {
 		: `${ordinal(Math.floor(-year / 100) + 1)} century BCE`;
 }
 
-// Highlights first (the museum's own picks), then the bench's order; a row joins while none of its
-// department, type, century or artist is full.
-const ranked = [...rows].sort(
-	(a, b) => Number(!!b.values.isBoosted) - Number(!!a.values.isBoosted),
-);
-const taken = { department: {}, type: {}, century: {}, artist: {} };
-const picked = [];
-for (const r of ranked) {
-	if (picked.length >= COUNT) break;
-	const v = r.values;
-	const thumb = v.image?.thumb;
-	if (
-		!thumb ||
-		!v.name ||
-		v.name.length > LONGEST_TITLE ||
-		!v.departmentTitle ||
-		SKIP_DEPARTMENTS.has(v.departmentTitle) ||
-		!v.artworkTypeTitle ||
-		v.copyrightNotice
-	)
-		continue;
-	if (!existsSync(join(data, thumb.replace(/^\.\/data\//, "")))) continue;
-	const keys = {
-		department: v.departmentTitle,
-		type: v.artworkTypeTitle,
-		century: century(v.dateStart),
-		artist: v.artistTitle ?? `unknown:${r.id}`,
-	};
-	if (
-		!keys.century ||
-		Object.entries(keys).some(([k, x]) => (taken[k][x] ?? 0) >= CAP[k])
-	)
-		continue;
-	for (const [k, x] of Object.entries(keys))
-		taken[k][x] = (taken[k][x] ?? 0) + 1;
-	picked.push(r);
-}
-
-// The rows take turns by department (each one's highlights first), so the first screen of a table
-// shows the collection's range rather than one gallery.
-const queues = new Map();
-for (const r of picked)
-	queues.set(r.values.departmentTitle, [
-		...(queues.get(r.values.departmentTitle) ?? []),
-		r,
-	]);
-const order = [];
-while (order.length < picked.length)
-	for (const q of queues.values()) if (q.length) order.push(q.shift());
+// The bench's first artworks, in its order: the same rows the page's Data views section starts on,
+// so the hero and that section show one collection.
+const order = rows.slice(0, COUNT);
 
 rmSync(pictures, { recursive: true, force: true });
 mkdirSync(pictures, { recursive: true });
@@ -158,8 +106,10 @@ const artworks = order.map((r) => {
 	const values = {
 		name: v.name,
 		image: {
-			w,
-			h,
+			w: v.image.width ?? w,
+			h: v.image.height ?? h,
+			src: v.image.src?.replace(/^\.\/data\//, ""),
+			thumb: v.image.thumb?.replace(/^\.\/data\//, ""),
 			color: v.image.color ?? v.colorHex ?? undefined,
 			alt: v.altText || undefined,
 		},
@@ -186,5 +136,3 @@ const left = readdirSync(pictures).length;
 console.log(
 	`${artworks.length} artworks → ${out}; ${left} pictures → ${pictures}`,
 );
-for (const k of Object.keys(taken))
-	if (k !== "artist") console.log(`  ${k}: ${Object.keys(taken[k]).length}`);

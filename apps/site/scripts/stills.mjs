@@ -84,6 +84,8 @@ async function main() {
 					await page.waitForLoadState('networkidle')
 					await page.waitForFunction(settled, null, { timeout: 60_000, polling: 250 })
 					// One more frame after the last picture decoded.
+					// A phone's Try this demo bar sits over the still on the page, so it isn't part of the picture.
+					await page.addStyleTag({ content: '.lp-open { display: none !important; }' })
 					await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
 					const name = `${size.name}-${theme}${scale > 1 ? `@${scale}x` : ''}`
 					const shot = join(png, `${name}.png`)
