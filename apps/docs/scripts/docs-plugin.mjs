@@ -16,7 +16,7 @@
 import { createHash } from 'node:crypto'
 import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { basename, extname, join, relative, sep } from 'node:path'
-import { BASE, CATALOG_URL, HOME_URL, DOCS, GENERATED, directivesOf, exampleFile, REPO, REPO_URL, imageDir, imageSrc, llmsFull, llmsTxt, linksOf, navIds, pageHref, readNav, readPage, resolveDirectives, resolveLink, shown, standalone } from './docs-source.mjs'
+import { BASE, CATALOG_URL, pagesIn, HOME_URL, DOCS, GENERATED, directivesOf, exampleFile, REPO, REPO_URL, imageDir, imageSrc, llmsFull, llmsTxt, searchIndex, linksOf, navIds, pageHref, readNav, readPage, resolveDirectives, resolveLink, shown, standalone } from './docs-source.mjs'
 
 const NAV = 'virtual:docs'
 const PAGE = 'virtual:docs-page/'
@@ -70,6 +70,11 @@ const send = (res, status, body) => {
 	res.end(JSON.stringify(body))
 }
 
+const sendText = (res, text, type = 'text/plain') => {
+	res.setHeader('content-type', `${type}; charset=utf-8`)
+	res.end(text)
+}
+
 const readBody = (req, limit) =>
 	new Promise((resolve, reject) => {
 		const chunks = []
@@ -106,14 +111,21 @@ export function docsPlugin() {
 
 	const navModule = () => {
 		const nav = readNav()
+		const pageOf = (id) => {
+			const page = readPage(id)
+			return page && shown(page, dev) ? { id, title: page.meta.title ?? id, summary: page.meta.summary ?? '', status: page.meta.status ?? 'draft', href: pageHref(id, nav, base) } : null
+		}
+		// A section's entries as the nav draws them: pages, and groups of them (empty ones left out).
+		const tree = (entries) =>
+			entries
+				.map((e) => {
+					if (typeof e === 'string') return pageOf(e)
+					const items = tree(e.pages ?? [])
+					return items.length ? { group: e.group, items } : null
+				})
+				.filter(Boolean)
 		const sections = nav.sections
-			.map((s) => ({
-				title: s.title,
-				pages: s.pages
-					.map((id) => ({ id, page: readPage(id) }))
-					.filter(({ page }) => page && shown(page, dev))
-					.map(({ id, page }) => ({ id, title: page.meta.title ?? id, summary: page.meta.summary ?? '', status: page.meta.status ?? 'draft', href: pageHref(id, nav, base) })),
-			}))
+			.map((s) => ({ title: s.title, items: tree(s.pages), pages: pagesIn(s.pages).map(pageOf).filter(Boolean) }))
 			.filter((s) => s.pages.length)
 		const ids = sections.flatMap((s) => s.pages.map((p) => p.id))
 		const loaders = ids.map((id) => `${JSON.stringify(id)}: () => import(${JSON.stringify(PAGE + id)})`).join(',\n')
@@ -146,6 +158,7 @@ export function docsPlugin() {
 			if (this.environment?.config.consumer === 'server') return
 			this.emitFile({ type: 'asset', fileName: 'llms.txt', source: llmsTxt({ base }) })
 			this.emitFile({ type: 'asset', fileName: 'llms-full.txt', source: llmsFull() })
+			this.emitFile({ type: 'asset', fileName: 'search.json', source: JSON.stringify(searchIndex({ base })) })
 			const nav = readNav()
 			for (const { id } of navIds(nav)) {
 				const page = readPage(id)
@@ -211,6 +224,16 @@ export function docsPlugin() {
 					if (!full.startsWith(join(DOCS, 'images') + sep) || !existsSync(full) || !statSync(full).isFile()) return next()
 					res.setHeader('content-type', PICTURES[extname(full).toLowerCase()] ?? 'application/octet-stream')
 					return void createReadStream(full).pipe(res)
+				}
+				// What a build writes beside the pages: each page's Markdown, llms.txt and the search index.
+				const rest = url.pathname.startsWith(base) ? decodeURIComponent(url.pathname.slice(base.length)) : null
+				if (rest === 'llms.txt') return sendText(res, llmsTxt({ dev: true, base }))
+				if (rest === 'llms-full.txt') return sendText(res, llmsFull({ dev: true }))
+				if (rest === 'search.json') return sendText(res, JSON.stringify(searchIndex({ dev: true, base })), 'application/json')
+				const md = rest && /^(.+)\.md$/.exec(rest)
+				if (md && navIds().some((p) => p.id === md[1])) {
+					const page = readPage(md[1])
+					if (page) return sendText(res, standalone(page), 'text/markdown')
 				}
 				if (!url.pathname.startsWith(api)) return next()
 				if (!sameSite(req)) return send(res, 403, { error: 'The docs API answers only its own pages.' })

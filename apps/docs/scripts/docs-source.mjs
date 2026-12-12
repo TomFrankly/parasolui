@@ -58,8 +58,15 @@ export function splitPage(text) {
 
 export const readNav = () => JSON.parse(readFileSync(join(DOCS, 'nav.json'), 'utf8'))
 
+/**
+ * A section's entries as a list of page ids, in order. An entry is a page's id, or a group of pages
+ * (`{ "group": "Shell", "pages": [...] }`), which the nav draws as a row that folds them, as
+ * Mintlify's does; groups can hold groups.
+ */
+export const pagesIn = (entries) => entries.flatMap((e) => (typeof e === 'string' ? [e] : pagesIn(e.pages ?? [])))
+
 /** The nav as a list: each page's id with its section, in order. */
-export const navIds = (nav = readNav()) => nav.sections.flatMap((s) => s.pages.map((id) => ({ id, section: s.title })))
+export const navIds = (nav = readNav()) => nav.sections.flatMap((s) => pagesIn(s.pages).map((id) => ({ id, section: s.title })))
 
 export const pageFile = (id) => `docs/${id}.md`
 
@@ -304,7 +311,7 @@ export function llmsTxt({ dev = false, site = SITE_URL, base = BASE } = {}) {
 	const out = ['# Parasol UI', '', '> A kit for polished desktop-style web apps on Svelte 5: a shell, lists, data views, a page editor, menus and the rules that keep them consistent.', '']
 	out.push(`Every page below is Markdown. All of them in one file: ${site}${base}llms-full.txt`, '')
 	for (const section of nav.sections) {
-		const pages = section.pages.map(readPage).filter((p) => p && shown(p, dev))
+		const pages = pagesIn(section.pages).map(readPage).filter((p) => p && shown(p, dev))
 		if (!pages.length) continue
 		out.push(`## ${section.title}`, '')
 		for (const p of pages) out.push(`- [${p.meta.title}](${site}${base}${p.id}.md)${p.meta.summary ? `: ${p.meta.summary}` : ''}`)
@@ -324,4 +331,43 @@ export function llmsFull({ dev = false } = {}) {
 		.filter((p) => p && shown(p, dev))
 		.map(standalone)
 		.join('\n---\n\n')
+}
+
+// ── Search ───────────────────────────────────────────────────────────────────────────────────
+
+/** Markdown as plain text for search: no fences, marks, links' addresses, tables' rules or directives. */
+const plainText = (md) =>
+	md
+		.replace(/^```.*$/gm, '')
+		.replace(/^::\w+\[[^\]]*\]\s*$/gm, '')
+		.replace(/<!--[\s\S]*?-->/g, '')
+		.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+		.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+		.replace(/^\s*\|?[-:| ]+\|?\s*$/gm, '')
+		.replace(/^>\s?(\[![A-Z]+\])?/gm, '')
+		.replace(/^#{1,6}\s+/gm, '')
+		.replace(/^\s*(?:[-*+]|\d+\.)\s+(?:\[[ x]\]\s+)?/gm, '')
+		.replace(/[*_`|]/g, ' ')
+		.replace(/[ \t]+/g, ' ')
+		.replace(/\n{2,}/g, '\n')
+		.trim()
+
+/**
+ * The search index the docs' command palette reads (`search.json`): each shown page in nav order
+ * with its section, address, summary, headings and text.
+ */
+export function searchIndex({ dev = false, base = BASE } = {}) {
+	const nav = readNav()
+	return navIds(nav)
+		.map(({ id, section }) => ({ id, section, page: readPage(id) }))
+		.filter(({ page }) => page && shown(page, dev))
+		.map(({ id, section, page }) => ({
+			id,
+			section,
+			title: page.meta.title ?? id,
+			summary: page.meta.summary ?? '',
+			href: pageHref(id, nav, base),
+			headings: [...page.body.matchAll(/^(#{2,3})\s+(.+)$/gm)].map((m) => ({ text: m[2].trim(), id: slug(m[2].trim()) })),
+			text: plainText(page.body),
+		}))
 }

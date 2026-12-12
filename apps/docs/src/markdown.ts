@@ -1,10 +1,10 @@
 /**
  * A docs page's Markdown read with the editor's own reader (`@parasolui/editor/markdown`) and
- * drawn as HTML: the same document Edit opens, so what's read and what's edited can't differ. No
+ * drawn as blocks (Blocks.svelte): the same document Edit opens, so what's read and what's edited can't differ. No
  * DOM, so the prerender and the browser draw a page the same way.
  *
  * `::file[path#region]` is the code it names (read by the Vite plugin), `::example[part:x]` a
- * place for the catalog's example (Example.svelte mounts it) with its code under it.
+ * place for the catalog's example (examples.ts mounts it) with its code under it.
  */
 import { fromMarkdown, toMarkdown } from '@parasolui/editor/markdown'
 import { pageSchemaWith } from '@parasolui/editor/schema'
@@ -148,83 +148,119 @@ function tableHtml(node: PMNode, ctx: RenderContext): string {
 	const isHead = (r: PMNode) => !!r.firstChild && childrenOf(r).every((c) => c.type.name === 'table_header')
 	const head = rows[0] && isHead(rows[0]) ? `<thead><tr>${childrenOf(rows[0]).map(cell).join('')}</tr></thead>` : ''
 	const body = (head ? rows.slice(1) : rows).map((r) => `<tr>${childrenOf(r).map(cell).join('')}</tr>`).join('')
-	return `<div class="docs-table"><table>${head}<tbody>${body}</tbody></table></div>`
+	return `<table>${head}<tbody>${body}</tbody></table>`
 }
 
-function directiveHtml(node: PMNode, ctx: RenderContext): string {
+/**
+ * A page's body as blocks: runs of plain HTML, and the blocks the kit draws (Blocks.svelte): code in
+ * a CodeBlock, a table in a ContentTable, callouts and toggles in the page editor's look, pictures
+ * with their action bar, and the catalog's examples.
+ */
+export type Block = { src?: string } & (
+	| { type: 'html'; html: string }
+	| { type: 'code'; code: string; language: string; path?: string }
+	| { type: 'table'; html: string }
+	| { type: 'callout'; kind: string; blocks: Block[] }
+	| { type: 'toggle'; summary: string; blocks: Block[] }
+	| { type: 'image'; url: string; alt: string; caption: string }
+	| { type: 'example'; label: string; code: string; file: string }
+)
+
+const HEADING_LINK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>'
+
+function directiveBlock(node: PMNode, ctx: RenderContext): Block | null {
 	const name = String(node.attrs.name)
 	const label = labelText(node.attrs.label as string | null)
 	if (name === 'file') {
 		const file = ctx.page.files[label]
-		if (!file) return `<p class="docs-missing">No file ${escapeText(label)}</p>`
-		return `<figure class="docs-file"><figcaption><code>${escapeText(file.path)}</code></figcaption><pre data-language="${escapeAttr(file.lang)}"><code>${escapeText(file.code)}</code></pre></figure>`
+		if (!file) return { type: 'html', html: `<p class="docs-missing">No file ${escapeText(label)}</p>` }
+		return { type: 'code', code: file.code, language: file.lang, path: file.path }
 	}
 	if (name === 'example') {
 		const ex = ctx.page.examples[label]
-		if (!ex) return `<p class="docs-missing">No example ${escapeText(label)}</p>`
-		return `<figure class="docs-example" data-example="${escapeAttr(label)}"><div class="docs-example-live" data-example-live></div><details class="docs-example-code"><summary>Code</summary><pre data-language="svelte"><code>${escapeText(ex.code)}</code></pre><p class="docs-example-file"><code>${escapeText(ex.file)}</code></p></details></figure>`
+		if (!ex) return { type: 'html', html: `<p class="docs-missing">No example ${escapeText(label)}</p>` }
+		return { type: 'example', label, code: ex.code, file: ex.file }
 	}
-	return ''
+	return null
 }
 
-function blockHtml(node: PMNode, ctx: RenderContext, headings: Heading[]): string {
-	const inner = () => blocksHtml(childrenOf(node), ctx, headings)
+function block(node: PMNode, ctx: RenderContext, headings: Heading[]): Block | null {
+	const inner = () => blocksOf(childrenOf(node), ctx, headings)
+	const html = (h: string): Block => ({ type: 'html', html: h })
 	switch (node.type.name) {
 		case 'paragraph':
-			return `<p>${inlineHtml(node, ctx)}</p>`
+			return html(`<p>${inlineHtml(node, ctx)}</p>`)
 		case 'heading': {
 			const level = Number(node.attrs.level)
 			const text = node.textContent
 			const id = slug(text)
 			headings.push({ level, text, id })
-			return `<h${level} id="${escapeAttr(id)}">${inlineHtml(node, ctx)}<a class="docs-anchor" href="#${escapeAttr(id)}" aria-label="Link to this section">#</a></h${level}>`
+			return html(`<h${level} id="${escapeAttr(id)}">${inlineHtml(node, ctx)}<a class="docs-anchor" href="#${escapeAttr(id)}" aria-label="Copy link to this section">${HEADING_LINK}</a></h${level}>`)
 		}
 		case 'blockquote':
-			return `<blockquote>${inner()}</blockquote>`
+			return html(`<blockquote>${htmlOf(inner())}</blockquote>`)
 		case 'callout':
-			return `<div class="docs-callout" data-kind="${escapeAttr(String(node.attrs.kind ?? 'note').toLowerCase())}">${inner()}</div>`
+			return { type: 'callout', kind: String(node.attrs.kind ?? '').toLowerCase(), blocks: inner() }
 		case 'code_block':
-			return `<pre data-language="${escapeAttr(String(node.attrs.language ?? ''))}"><code>${escapeText(node.textContent)}</code></pre>`
+			return { type: 'code', code: node.textContent, language: String(node.attrs.language ?? '') }
 		case 'horizontal_rule':
-			return '<hr>'
-		case 'image': {
-			const caption = node.attrs.caption ? `<figcaption>${escapeText(String(node.attrs.caption))}</figcaption>` : ''
-			return `<figure class="docs-picture"><img src="${escapeAttr(ctx.image(String(node.attrs.src)))}" alt="${escapeAttr(String(node.attrs.alt ?? ''))}" loading="lazy">${caption}</figure>`
-		}
+			return html('<hr>')
+		case 'image':
+			return { type: 'image', url: ctx.image(String(node.attrs.src)), alt: String(node.attrs.alt ?? ''), caption: String(node.attrs.caption ?? '') }
 		case 'table':
-			return tableHtml(node, ctx)
+			return { type: 'table', html: tableHtml(node, ctx) }
 		case 'toggle': {
 			const [summary, ...rest] = childrenOf(node)
-			return `<details class="docs-toggle"><summary>${summary ? inlineHtml(summary, ctx) : ''}</summary>${blocksHtml(rest, ctx, headings)}</details>`
+			return { type: 'toggle', summary: summary ? inlineHtml(summary, ctx) : '', blocks: blocksOf(rest, ctx, headings) }
 		}
 		case 'directive':
-			return directiveHtml(node, ctx)
+			return directiveBlock(node, ctx)
 		case 'html_comment':
-			return ''
+			return null
 	}
 	const spec = node.type.spec.toDOM?.(node) as Spec | undefined
-	if (!spec) return ''
-	return specHtml(spec, node.isTextblock ? inlineHtml(node, ctx) : node.isLeaf ? '' : inner())
+	if (!spec) return null
+	return html(specHtml(spec, node.isTextblock ? inlineHtml(node, ctx) : node.isLeaf ? '' : htmlOf(inner())))
 }
 
-function blocksHtml(nodes: PMNode[], ctx: RenderContext, headings: Heading[], lines?: (number | null)[]): string {
-	let html = ''
-	const tag = (i: number, out: string) => {
+/** Blocks as plain HTML, where only HTML fits (inside a quote). */
+function htmlOf(blocks: Block[]): string {
+	return blocks
+		.map((b) => {
+			if (b.type === 'html' || b.type === 'table') return b.html
+			if (b.type === 'code') return `<pre><code>${escapeText(b.code)}</code></pre>`
+			if (b.type === 'callout' || b.type === 'toggle') return htmlOf(b.blocks)
+			if (b.type === 'image') return `<img src="${escapeAttr(b.url)}" alt="${escapeAttr(b.alt)}">`
+			return ''
+		})
+		.join('')
+}
+
+function blocksOf(nodes: PMNode[], ctx: RenderContext, headings: Heading[], lines?: (number | null)[]): Block[] {
+	const out: Block[] = []
+	const push = (b: Block | null, i: number) => {
+		if (!b) return
 		const line = lines?.[i]
-		return line && ctx.page.file ? out.replace(/^<([a-z0-9]+)/, `<$1 data-parasol-src="${ctx.page.file}:${line + ctx.page.bodyLine - 1}"`) : out
+		const src = line && ctx.page.file ? `${ctx.page.file}:${line + ctx.page.bodyLine - 1}` : undefined
+		if (b.type === 'html') {
+			const html = src ? b.html.replace(/^<([a-z0-9]+)/, `<$1 data-parasol-src="${src}"`) : b.html
+			const last = out[out.length - 1]
+			if (last?.type === 'html') last.html += html
+			else out.push({ type: 'html', html })
+		} else out.push(src ? { ...b, src } : b)
 	}
 	for (let i = 0; i < nodes.length; ) {
 		if (nodes[i].type.name === 'flat_list_item') {
 			const start = i
 			const run: PMNode[] = []
 			while (i < nodes.length && nodes[i].type.name === 'flat_list_item') run.push(nodes[i++])
-			html += tag(start, listHtml(run, ctx))
+			push({ type: 'html', html: listHtml(run, ctx) }, start)
 		} else {
-			html += tag(i, blockHtml(nodes[i], ctx, headings))
+			push(block(nodes[i], ctx, headings), i)
 			i++
 		}
 	}
-	return html
+	return out
 }
 
 /** Each top-level block's first line in the body (1-based), found by writing the block back: the round-trip test keeps that exact. */
@@ -246,10 +282,10 @@ function blockLines(doc: PMNode, body: string): (number | null)[] {
 /** A page's body as a document of the docs schema. */
 export const readBody = (body: string): PMNode => fromMarkdown(body, docsSchema)
 
-/** A page's body as HTML, with its headings for the "On this page" list. */
-export function renderPage(ctx: RenderContext): { html: string; headings: Heading[] } {
+/** A page's body as blocks, with its headings for the "On this page" list. */
+export function renderPage(ctx: RenderContext): { blocks: Block[]; headings: Heading[] } {
 	const doc = readBody(ctx.page.body)
 	const headings: Heading[] = []
-	const html = blocksHtml(childrenOf(doc), ctx, headings, ctx.sourceLines ? blockLines(doc, ctx.page.body) : undefined)
-	return { html, headings }
+	const blocks = blocksOf(childrenOf(doc), ctx, headings, ctx.sourceLines ? blockLines(doc, ctx.page.body) : undefined)
+	return { blocks, headings }
 }

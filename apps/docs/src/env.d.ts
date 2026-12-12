@@ -27,7 +27,11 @@ declare module 'virtual:docs' {
 		errors: { line: number; message: string }[]
 	}
 	export type NavPage = { id: string; title: string; summary: string; status: DocsStatus; href: string }
-	export const nav: { sections: { title: string; pages: NavPage[] }[] }
+	/** A group of pages in the nav, which folds them (nav.json's `{ "group", "pages" }`). */
+	export type NavGroup = { group: string; items: NavItem[] }
+	export type NavItem = NavPage | NavGroup
+	/** Each section's pages in order (`pages`), and as the nav draws them, with groups (`items`). */
+	export const nav: { sections: { title: string; items: NavItem[]; pages: NavPage[] }[] }
 	export const pages: Record<string, () => Promise<{ default: DocsPage }>>
 	/** The catalog examples the pages embed, by file. */
 	export const examples: Record<string, () => Promise<{ default: import('svelte').Component }>>
