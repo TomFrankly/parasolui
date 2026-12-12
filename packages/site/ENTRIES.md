@@ -6,6 +6,8 @@ Anything else in the package is private and can move.
 
 ## `@parasolui/site`
 
+- `type Audience`
+- `AudienceSwitch`
 - `SiteHeader`
 - `SiteHeaderButton`
 - `type SiteIconName`

@@ -2011,79 +2011,7 @@ body {
 }
 
 /* Human / Agent */
-/*
- * The header's switch (page/audience.ts), drawn like the demo window's tabs: the same height, type,
- * radius and fills, on the window bar's tint with a hairline edge. The chosen side's fill is one pill
- * that slides between the two halves. Which side is chosen comes from <html data-for>, set before the
- * first paint, so the static switch is right before the script arrives.
- */
-.lp-for {
-	position: relative;
-	isolation: isolate;
-	display: grid;
-	grid-template-columns: 1fr 1fr;
-	flex-shrink: 0;
-	padding: 3px;
-	border-radius: 999px;
-	box-shadow: inset 0 0 0 1px var(--lp-line);
-}
-/* The chosen side: a pill of the text color that slides between the halves. */
-.lp-for::before {
-	content: '';
-	position: absolute;
-	top: 3px;
-	bottom: 3px;
-	left: 3px;
-	z-index: -1;
-	width: calc(50% - 3px);
-	border-radius: 999px;
-	background: var(--lp-ink);
-	transition: transform var(--parasol-spring-snappy-duration, 0.2s) var(--parasol-spring-snappy, ease-out);
-}
-:root[data-for='agent'] .lp-for::before {
-	transform: translateX(100%);
-}
-.lp-for-opt {
-	position: relative;
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	height: 26px;
-	margin: 0;
-	padding: 0 12px;
-	border: 0;
-	border-radius: 999px;
-	background: none;
-	font: inherit;
-	font-weight: 600;
-	white-space: nowrap;
-	color: var(--lp-soft);
-	cursor: pointer;
-	transition: color var(--parasol-duration-fast, 0.1s);
-}
-/* Its target is the header's height. */
-.lp-for-opt::before {
-	content: '';
-	position: absolute;
-	inset: -10px 0;
-}
-.lp-for-opt:hover {
-	color: var(--lp-ink);
-}
-:root:not([data-for='agent']) .lp-for-opt[data-who='human'],
-:root[data-for='agent'] .lp-for-opt[data-who='agent'] {
-	color: var(--lp-bg);
-}
-@media (scripting: none) {
-	.lp-for {
-		display: none;
-	}
-}
-@media (max-width: 720px) {
-	.lp-for-opt {
-		padding: 0 0.5rem;
-	}
-}
+/* The header's switch is @parasolui/site's AudienceSwitch; page/audience.ts says what it does. */
 
 /* Agent: the prompt alone, in place of the page's sections and the band under them. */
 .lp-agent {
@@ -2242,9 +2170,6 @@ body {
 @media (prefers-reduced-motion: reduce) {
 	:root[data-for-fade] :is(main, .lp-hood) {
 		animation: none;
-	}
-	.lp-for::before {
-		transition: none;
 	}
 }
 @media (max-width: 720px) {
@@ -2609,9 +2534,4 @@ html[data-lp-expanded='gutter'] {
 		-webkit-tap-highlight-color: transparent;
 		touch-action: manipulation;
 	}
-}
-
-/* The switch in the phone menu's foot: a finger's height. */
-.lp-for-menu .lp-for-opt {
-	min-height: 40px;
 }

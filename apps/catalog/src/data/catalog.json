@@ -4815,12 +4815,14 @@
 			"kind": "part",
 			"name": "SiteHeader",
 			"group": "Site",
-			"summary": "The header Parasol UI's landing page and docs share: the wordmark, the site's links (`links`, one `current`), the page's `extra` (drawn after the links and pinned at the foot of the phone menu), its `search` and `theme` buttons, and GitHub (`repo`). Below the kit's 720px breakpoint the links, `extra` and GitHub move into a full-screen menu behind a Menu button, with the page's `sections` under \"On this page\"; Back, Escape and a link close it. It server-renders with no script or kit stylesheet, so its CSS is its own, on the kit's color tokens; `--parasol-site-gutter`, `--parasol-site-width` and `--parasol-site-wordmark-font` fit it to a page. `SiteHeaderButton` is its 32px icon button (44px on a touch screen), a link with `href`, with the kit's tooltip.",
+			"summary": "The header Parasol UI's landing page and docs share: the wordmark, the site's links (`links`, one `current`), the page's `extra` (drawn after the links and pinned at the foot of the phone menu), its `search` and `theme` buttons, and GitHub (`repo`). Below the kit's 720px breakpoint the links, `extra` and GitHub move into a full-screen menu behind a Menu button, with the page's `sections` under \"On this page\"; Back, Escape and a link close it. It server-renders with no script or kit stylesheet, so its CSS is its own, on the kit's color tokens; `--parasol-site-gutter`, `--parasol-site-width` and `--parasol-site-wordmark-font` fit it to a page. `SiteHeaderButton` is its 32px icon button (44px on a touch screen), a link with `href`, with the kit's tooltip. `AudienceSwitch` is the Human / Agent switch both sites put in `extra` (`value`, `onchange`, `place`): a radio group drawn as a sliding pill; `data-for=\"agent\"` on <html> shows Agent before it hydrates.",
 			"import": "@parasolui/site (its own package)",
 			"also": [
 				"SiteHeaderButton",
+				"AudienceSwitch",
 				"type SiteLink",
-				"type SiteIconName"
+				"type SiteIconName",
+				"type Audience"
 			],
 			"origin": "Parasol UI"
 		},

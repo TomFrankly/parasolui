@@ -87,7 +87,7 @@ const devApps = {
  */
 let drawer: ViteDevServer | undefined
 async function drawTop(own: Record<string, string>, server?: ViteDevServer) {
-	const props = { demo: own.DEMO_URL, docs: own.DOCS_URL, catalog: own.CATALOG_URL, repo: own.REPO_URL }
+	const props = { demo: own.DEMO_URL, docs: own.DOCS_URL, repo: own.REPO_URL }
 	const ssr =
 		server ??
 		(drawer ??= await createServer({

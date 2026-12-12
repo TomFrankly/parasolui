@@ -2,11 +2,11 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { cleanup, render, waitFor } from '@testing-library/svelte'
 import { createRawSnippet } from 'svelte'
 import SiteHeader from './SiteHeader.svelte'
+import AudienceSwitch from './AudienceSwitch.svelte'
 
 const links = [
 	{ label: 'Demo', href: '/demo/' },
 	{ label: 'Docs', href: '/docs/', current: true },
-	{ label: 'Catalog', href: '/catalog/' },
 ]
 const sections = [{ label: 'Themes', href: '#themes' }]
 const extra = createRawSnippet((place: () => 'header' | 'menu') => ({ render: () => `<span data-place="${place()}">Extra</span>` }))
@@ -25,7 +25,7 @@ describe('SiteHeader', () => {
 		const header = container.querySelector('header')!
 		expect(header.querySelector('.parasol-site-mark')).toHaveTextContent('Parasol UI')
 		const nav = header.querySelector('nav[aria-label="Site"]')!
-		expect([...nav.querySelectorAll('a')].map((a) => a.textContent)).toEqual(['Demo', 'Docs', 'Catalog'])
+		expect([...nav.querySelectorAll('a')].map((a) => a.textContent)).toEqual(['Demo', 'Docs'])
 		expect(nav.querySelector('[aria-current="page"]')).toHaveTextContent('Docs')
 		expect(header.querySelector('a[aria-label="Parasol UI on GitHub"]')).toHaveAttribute('href', 'https://github.com/x/y')
 	})
@@ -36,7 +36,7 @@ describe('SiteHeader', () => {
 		const menu = container.querySelector('dialog')!
 		expect(menu.querySelector('[data-place="menu"]')).toBeInTheDocument()
 		const rows = [...menu.querySelectorAll('nav[aria-label="Site"] a')].map((a) => a.textContent?.trim())
-		expect(rows).toEqual(['Demo', 'Docs', 'Catalog', 'GitHub'])
+		expect(rows).toEqual(['Demo', 'Docs', 'GitHub'])
 		expect(menu.querySelector('a[href="#themes"]')).toHaveTextContent('Themes')
 	})
 
@@ -50,5 +50,30 @@ describe('SiteHeader', () => {
 		expect(button).toHaveAttribute('aria-expanded', 'true')
 		menu.querySelector<HTMLButtonElement>('button[aria-label="Close menu"]')!.click()
 		await waitFor(() => expect(menu.open).toBe(false))
+	})
+})
+
+describe('AudienceSwitch', () => {
+	it('is a radio group: a click or an arrow key picks, and says so', async () => {
+		const picks: string[] = []
+		const { container } = render(AudienceSwitch, { onchange: (who: string) => picks.push(who) })
+		const group = container.querySelector('[role="radiogroup"]')!
+		expect(group).toHaveAttribute('aria-label', 'Show the page for')
+		const [human, agent] = [...group.querySelectorAll<HTMLButtonElement>('[role="radio"]')]
+		expect(human).toHaveAttribute('aria-checked', 'true')
+		expect(agent.tabIndex).toBe(-1)
+		agent.click()
+		await waitFor(() => expect(agent).toHaveAttribute('aria-checked', 'true'))
+		expect(agent.tabIndex).toBe(0)
+		agent.focus()
+		agent.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }))
+		await waitFor(() => expect(human).toHaveAttribute('aria-checked', 'true'))
+		expect(document.activeElement).toBe(human)
+		expect(picks).toEqual(['agent', 'human'])
+	})
+
+	it('names itself in the phone menu', () => {
+		const { container } = render(AudienceSwitch, { place: 'menu' })
+		expect(container).toHaveTextContent('Show the page for')
 	})
 })

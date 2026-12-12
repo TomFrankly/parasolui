@@ -344,6 +344,13 @@ body {
 	color: var(--muted-foreground);
 	font-size: var(--parasol-type-title);
 }
+/* Agent: the page's Markdown, in a box as tall as the window leaves it. */
+.docs-agent .docs-agent-md {
+	min-height: 60vh;
+	font-family: var(--parasol-font-mono);
+	font-size: var(--parasol-type-label);
+	line-height: var(--parasol-leading-body);
+}
 .docs-status,
 .docs-missing {
 	margin: 0 0 var(--parasol-space-4);

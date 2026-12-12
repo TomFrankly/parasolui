@@ -5,5 +5,6 @@
  */
 export { default as SiteHeader } from './SiteHeader.svelte'
 export { default as SiteHeaderButton } from './SiteHeaderButton.svelte'
+export { default as AudienceSwitch, type Audience } from './AudienceSwitch.svelte'
 export type { SiteLink } from './types'
 export type { SiteIconName } from './icons'

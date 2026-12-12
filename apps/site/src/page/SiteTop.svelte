@@ -1,25 +1,24 @@
 <!--
   The landing page's header: the site's one header (@parasolui/site), the docs' too, with the
   page's own pieces in it. The build draws it into index.html (vite.config.ts, `siteHeader`), so it
-  shows with scripts off, and main.ts hydrates it. The Human / Agent switch is plain markup that
-  page/audience.ts drives, in the row and pinned at the foot of the phone menu. Theme is a plain
+  shows with scripts off, and main.ts hydrates it. The Human / Agent switch (the docs' too) is in
+  the row and pinned at the foot of the phone menu; page/audience.ts says what a pick does. Theme is a plain
   button until the kit is here (main.ts starts it on a click), then the kit's picker (ThemeButton.svelte).
 -->
 <script module lang="ts">
 	/** The site's addresses, from site.config.mjs: the prerender's and the hydration's props alike. */
-	export type SiteTopProps = { demo: string; docs: string; catalog: string; repo: string }
+	export type SiteTopProps = { demo: string; docs: string; repo: string }
 </script>
 
 <script lang="ts">
-	import { SiteHeader, SiteHeaderButton } from '@parasolui/site'
+	import { AudienceSwitch, SiteHeader, SiteHeaderButton } from '@parasolui/site'
 	import { top } from './top.svelte'
 
-	let { demo, docs, catalog, repo }: SiteTopProps = $props()
+	let { demo, docs, repo }: SiteTopProps = $props()
 
 	const links = $derived([
 		{ label: 'Demo', href: demo },
 		{ label: 'Docs', href: docs },
-		{ label: 'Catalog', href: catalog },
 	])
 	const sections = [
 		{ label: 'Data views', href: '#data-views' },
@@ -33,14 +32,8 @@
 
 <SiteHeader home="./" logo="./favicon.svg" {links} {repo} {sections} class="lp-nav">
 	{#snippet extra(place)}
-		<!-- Who the page is for: Human shows the page, Agent a prompt to paste into a coding agent (page/audience.ts). Hidden with scripts off. -->
-		{#if place === 'menu'}<span>Show the page for</span>{/if}
-		<div class={['lp-for', place === 'menu' && 'lp-for-menu']} role="radiogroup" aria-label="Show the page for">
-			<!-- button-ok: the switch's halves, drawn by the page's CSS before the kit is here (page.css) -->
-			<button type="button" class="lp-for-opt parasol-focus-inset" role="radio" data-who="human" aria-checked="true">Human</button>
-			<!-- button-ok: the switch's halves, drawn by the page's CSS before the kit is here (page.css) -->
-			<button type="button" class="lp-for-opt parasol-focus-inset" role="radio" data-who="agent" aria-checked="false" tabindex="-1">Agent</button>
-		</div>
+		<!-- Who the page is for: Human shows the page, Agent a prompt to paste into a coding agent (page/audience.ts). -->
+		<AudienceSwitch {place} bind:value={top.who} onchange={(who) => top.choose?.(who)} />
 	{/snippet}
 	{#snippet theme()}
 		{#if top.ThemeButton}

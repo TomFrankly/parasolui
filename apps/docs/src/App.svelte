@@ -1,6 +1,6 @@
 <!--
   The docs' page, laid out as a website: the site's header (@parasolui/site's SiteHeader, the landing
-  page's too, with its full-screen menu on a phone), the nav down the left, the page, and "On this page" on the right. The kit's
+  page's too, with its full-screen menu and Human / Agent switch), the nav down the left, the page, and "On this page" on the right. The kit's
   DesktopShell still holds it, for the skip link, tooltips and the popup layer. The prerender draws it with the page's HTML, and the browser
   hydrates it. On the dev server, Edit turns the page into the kit's PageEditor (edit/EditPage.svelte),
   which a build doesn't carry.
@@ -14,7 +14,8 @@
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
 	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { ShortcutKeys } from '@parasolui/ui/shortcut-keys'
-	import { SiteHeader, SiteHeaderButton } from '@parasolui/site'
+	import { Textarea } from '@parasolui/ui/textarea'
+	import { AudienceSwitch, SiteHeader, SiteHeaderButton, type Audience } from '@parasolui/site'
 	import { Toaster } from '@parasolui/ui/toast'
 	import { createTheme, themeAction } from '@parasolui/ui/theme'
 	import { ThemeMenu } from '@parasolui/ui/theme-picker'
@@ -65,7 +66,30 @@
 	const phone = $derived(mounted && viewport.size === 'phone')
 	let menuOpen = $state(false)
 	// The site's places, as the landing page's header lists them.
-	const siteLinks = [{ label: 'Demo', href: site.demoUrl }, { label: 'Docs', href: site.base, current: true }, ...(site.catalogUrl ? [{ label: 'Catalog', href: site.catalogUrl }] : [])]
+	const siteLinks = [
+		{ label: 'Demo', href: site.demoUrl },
+		{ label: 'Docs', href: site.base, current: true },
+	]
+
+	// Human / Agent, as on the landing page: Agent shows the page as the Markdown an agent reads
+	// (`<page>.md`). `?for=agent` in the address keeps it, so it can be linked and survives a reload.
+	let who = $state<Audience>('human')
+	function keepFor() {
+		const url = new URL(location.href)
+		if (who === 'agent') url.searchParams.set('for', 'agent')
+		else url.searchParams.delete('for')
+		if (url.href !== location.href) history.replaceState(history.state, '', url)
+	}
+	function chooseFor(next: Audience) {
+		if (next === 'agent') document.documentElement.dataset.for = 'agent'
+		else delete document.documentElement.dataset.for
+		keepFor()
+	}
+	onMount(() => {
+		if (new URLSearchParams(location.search).get('for') !== 'agent') return
+		who = 'agent'
+		chooseFor('agent')
+	})
 	// Wide enough for the "On this page" column (app.css draws it from 72rem); narrower, the page
 	// bar's On this page button opens the same list (a popover, or a drawer on a phone).
 	let wide = $state(true)
@@ -83,7 +107,7 @@
 		if (wide) tocOpen = false
 		if (!phone) pagesOpen = false
 	})
-	const showToc = $derived(rendered.headings.filter((h) => h.level === 2 || h.level === 3).length > 1)
+	const showToc = $derived(who === 'human' && rendered.headings.filter((h) => h.level === 2 || h.level === 3).length > 1)
 	// The phone's page bar names the section, and the page too once its title has scrolled away (TJF's).
 	let titleGone = $state(false)
 	$effect(() => {
@@ -231,6 +255,7 @@
 				if (!load) return false
 				page = (await load()).default
 				tocOpen = pagesOpen = menuOpen = false
+				keepFor()
 				await tick()
 				// Focus goes to the new page's title, so a screen reader starts there.
 				article?.querySelector<HTMLElement>('.docs-title')?.focus({ preventScroll: true })
@@ -308,6 +333,7 @@
 		<div class="docs-top">
 			<!-- link-ok: site.* are the docs' own addresses, from the build's config (virtual:docs) -->
 			<SiteHeader home={site.homeUrl} logo="{import.meta.env.BASE_URL}favicon.svg" links={siteLinks} repo={site.repoUrl} bind:menuOpen menuId="docs-menu">
+				{#snippet extra(place)}<AudienceSwitch {place} bind:value={who} onchange={chooseFor} />{/snippet}
 				{#snippet search()}
 					<!-- On a phone the nav, and its search field, are in a drawer: Search docs is here instead. -->
 					{#if phone}<SiteHeaderButton icon="search" label="Search docs" onclick={openSearch} onpointerenter={() => void getIndex()} data-testid="docs-search" />{/if}
@@ -395,6 +421,14 @@
 							editing = false
 						}}
 					/>
+				{:else if who === 'agent'}
+					<!-- Agent: the page as the Markdown a coding agent reads, the same text as <page>.md. -->
+					<article class="docs-article docs-agent" bind:this={article} data-page={page.id}>
+						<h1 class="docs-title" tabindex="-1" data-toc-skip>{page.meta.title}</h1>
+						<!-- link-ok: the page's own Markdown address, built from the docs' base -->
+						<p class="docs-lead">The page as Markdown, for a coding agent. It's also at <a href="{site.base}{page.id}.md">{page.id}.md</a>.</p>
+						<Textarea class="docs-agent-md" readonly value={page.markdown} aria-label="{page.meta.title} as Markdown" spellcheck="false" />
+					</article>
 				{:else}
 					<article class="docs-article" bind:this={article} data-page={page.id}>
 						<h1 class="docs-title" tabindex="-1" data-toc-skip>{page.meta.title}</h1>
@@ -416,7 +450,7 @@
 				{/if}
 			</main>
 			<aside class="docs-toc">
-				{#if !editing}<OnThisPage headings={rendered.headings} {scroller} />{/if}
+				{#if !editing && who === 'human'}<OnThisPage headings={rendered.headings} {scroller} />{/if}
 			</aside>
 		</div>
 	</div>
