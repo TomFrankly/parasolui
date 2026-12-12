@@ -23,9 +23,11 @@
 		count,
 		end,
 	}: {
+		/** The tabs to show, in order: Content and each relation shown as a tab. */
 		tabs: ShownTab[]
 		/** The tab showing. */
 		value: string
+		/** Gets the id of the tab picked. */
 		onchange: (id: string) => void
 		/** A number after a tab's name (a relation's related rows), or nothing. */
 		count?: (tab: ShownTab) => number | null | undefined

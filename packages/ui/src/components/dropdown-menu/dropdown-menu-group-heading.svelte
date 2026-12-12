@@ -10,6 +10,7 @@
 		inset,
 		...restProps
 	}: ComponentProps<typeof DropdownMenuPrimitive.GroupHeading> & {
+		/** Indents the heading to line up with rows that have an icon. */
 		inset?: boolean;
 	} = $props();
 </script>

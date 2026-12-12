@@ -37,7 +37,7 @@
 			"kind": "event",
 			"type": "(icon: IconValue) => void",
 			"required": true,
-			"description": ""
+			"description": "Called with the icon picked (with its color, when it has one)."
 		},
 		{
 			"name": "onremove",
@@ -107,7 +107,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'icon-picker'",
-			"description": ""
+			"description": "A test ID on the root element; its parts add a suffix (`-remove`, `-color`). Default: 'icon-picker'."
 		}
 	],
 	"extends": []

@@ -22,6 +22,7 @@
 		position?: string
 		/** Step to the previous item; the button is disabled without it. */
 		onprev?: () => void
+		/** Step to the next item; the button is disabled without it. */
 		onnext?: () => void
 		/** The keys that also step, shown in the tooltips (['↑', '↓']). */
 		keys?: [string, string]

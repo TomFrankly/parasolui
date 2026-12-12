@@ -33,9 +33,11 @@
 		onremove,
 		class: cls = '',
 	}: {
+		/** The file's name, cut in the middle so its extension shows. With `excerpt`, where the text came from ("From Sam"). */
 		name: string
 		/** Bytes. */
 		size?: number
+		/** The icon in place of the one picked from the file's extension. */
 		icon?: IconName
 		/** A picture's URL, drawn in the icon's place (a chip) or filling the card (a tile). */
 		thumbnail?: string
@@ -47,6 +49,7 @@
 		busy?: boolean
 		/** Shows the remove button. */
 		onremove?: () => void
+		/** Classes added to the chip or tile. */
 		class?: string
 	} = $props()
 

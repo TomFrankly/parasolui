@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "number[]",
 			"required": true,
-			"description": ""
+			"description": "The values, oldest first; the last one gets a dot."
 		},
 		{
 			"name": "color",
@@ -27,7 +27,7 @@
 			"type": "number",
 			"required": false,
 			"default": "32",
-			"description": ""
+			"description": "The line's height in px; it fills the width. Default: 32."
 		},
 		{
 			"name": "fill",
@@ -35,7 +35,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "true",
-			"description": ""
+			"description": "Draws a soft gradient under the line. Default: true."
 		},
 		{
 			"name": "label",

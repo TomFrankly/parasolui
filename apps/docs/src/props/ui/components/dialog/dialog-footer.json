@@ -34,7 +34,7 @@
 			"required": false,
 			"default": "null",
 			"bindable": true,
-			"description": ""
+			"description": "The rendered element, for `bind:ref`. Bindable."
 		},
 		{
 			"name": "showCloseButton",
@@ -42,7 +42,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "false",
-			"description": ""
+			"description": "Adds a Close button at the end of the footer."
 		}
 	],
 	"extends": [

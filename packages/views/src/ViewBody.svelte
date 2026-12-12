@@ -32,6 +32,7 @@
 		settingsDocked = true,
 		children,
 	}: {
+		/** The view model the toolbar, layout and settings draw. */
 		vm: ViewModel
 		/** The source's saved views, for the toolbar's tabs and the settings panel. */
 		views?: SavedViews
@@ -41,6 +42,7 @@
 		end?: Snippet
 		/** The toolbar's New button (last in it), and its label ('New'). */
 		onnew?: () => void
+		/** The New button's label. Default: 'New'. */
 		newLabel?: string
 		/** The toolbar's form: `full`, or `compact` (lead, search and Settings only). */
 		toolbar?: 'full' | 'compact'

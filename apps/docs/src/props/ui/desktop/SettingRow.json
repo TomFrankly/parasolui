@@ -12,14 +12,14 @@
 			"kind": "prop",
 			"type": "string",
 			"required": true,
-			"description": ""
+			"description": "The setting's name, at the row's start, tied to its control."
 		},
 		{
 			"name": "description",
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "A muted line under the row, read with it by a screen reader."
 		},
 		{
 			"name": "size",
@@ -79,7 +79,7 @@
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": true,
-			"description": ""
+			"description": "The control, at the row's end: a Select, a Switch."
 		}
 	],
 	"extends": []

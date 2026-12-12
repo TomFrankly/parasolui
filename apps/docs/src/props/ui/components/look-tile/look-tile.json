@@ -12,14 +12,14 @@
 			"kind": "prop",
 			"type": "Look",
 			"required": true,
-			"description": ""
+			"description": "The look to draw: its tones, backdrop, panels, layout and edges."
 		},
 		{
 			"name": "theme",
 			"kind": "prop",
 			"type": "Theme",
 			"required": false,
-			"description": ""
+			"description": "The theme to draw it in, usually the one on screen."
 		}
 	],
 	"extends": []

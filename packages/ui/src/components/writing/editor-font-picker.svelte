@@ -24,10 +24,13 @@
 	}: {
 		/** The chosen font's id ('default' is the app's own). */
 		value?: string
+		/** The fonts to choose from. Default: editorFonts(), labeled for the platform. */
 		fonts?: EditorFont[]
 		/** The control's accessible name. */
 		label?: string
+		/** Called with the chosen font's id. */
 		onchange?: (id: string) => void
+		/** Test id on the trigger. Default: 'editor-font-picker'. */
 		'data-testid'?: string
 	} = $props()
 

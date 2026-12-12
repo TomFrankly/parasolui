@@ -8,6 +8,10 @@
   An app may draw more than one (a list's bar, and a page's bar over it): the keyboard and the
   slide go to the one that isn't inside an `inert` part of the page.
 
+  In a DesktopShell's narrow stack it is the page's Back (‹), shown while the page covers home, and
+  goes home; its tooltip names where ("Back to Acme"). A header that already has a Back of its own
+  for something nearer (a row's page over its list) covers this one.
+
     <ListHeader title="Inbox" sidebarToggle />        // or PageHeader's sidebarToggle
     <SidebarToggle />                                  // in a header of your own, first
 -->
@@ -21,7 +25,9 @@
 	import { isMacOs } from '../shortcut-keys'
 
 	const link = sidebarLink()
-	const shown = $derived(link?.mode === 'hidden')
+	const back = $derived(!!link?.stack)
+	const shown = $derived(!back && link?.mode === 'hidden')
+	const backLabel = $derived(link?.home ? `Back to ${link.home}` : 'Back')
 	const keys = $derived(link?.keys[0] ? bindingKeys(link.keys[0], isMacOs()) : undefined)
 
 	/** The slot opens to the button's width (and the header's gap after it), so the title slides over. */
@@ -69,7 +75,13 @@
 	}
 </script>
 
-{#if shown && link}
+{#if back && link}
+	<span class="parasol-sidebar-show">
+		<button type="button" class="parasol-sidebar-show-button" data-stack-back aria-label="Back" {@attach shellTooltip(backLabel)} onclick={() => link.back()}>
+			<ParasolIcon name="lucide:chevron-left" class="size-5" />
+		</button>
+	</span>
+{:else if shown && link}
 	<span class="parasol-sidebar-show" transition:room>
 		<button
 			type="button"

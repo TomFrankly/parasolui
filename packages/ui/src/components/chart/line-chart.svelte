@@ -23,13 +23,17 @@
 		height = 220,
 		label,
 	}: {
+		/** The labels along the x axis, one per value (days, months). */
 		labels: string[]
+		/** The lines: each a `name`, one value per label and an optional `color`. */
 		series: ChartSeries[]
 		/** The last series is a comparison (a previous period): dashed, in ink. */
 		compare?: boolean
 		/** A gradient under the first series. */
 		fill?: boolean
+		/** How values read: 'number', 'compact' (1.2K), 'currency', 'percent', 'duration' (seconds as 3m 12s) or your own function. Default: 'number'. */
 		format?: ChartFormat
+		/** The chart's height in px. Default: 220. */
 		height?: number
 		/** What the chart shows, for screen readers (default: the series names). */
 		label?: string

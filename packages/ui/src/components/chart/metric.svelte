@@ -17,8 +17,11 @@
 		size = 'md',
 		follow = true,
 	}: {
+		/** The number shown; it counts up to it when it first shows. */
 		value: number
+		/** How values read: 'number', 'compact' (1.2K), 'currency', 'percent', 'duration' (seconds as 3m 12s) or your own function. Default: 'number'. */
 		format?: ChartFormat
+		/** The number's size: `sm` for a KpiRow tile or a smaller card. Default: 'md'. */
 		size?: 'sm' | 'md'
 		/** Show a ChartCard's focused mark instead (default on). */
 		follow?: boolean

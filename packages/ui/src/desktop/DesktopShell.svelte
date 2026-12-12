@@ -35,6 +35,27 @@
   `<main>`: the main area is no landmark, there is no skip link, and the parts inside keep nothing
   in localStorage (a Sidebar's width, a DockPane's size) unless the app passes `remember`.
 
+  `stack`, for phones (the narrow-shell gallery's E): once the shell itself is narrower than 560px
+  (or the width `stack` gives), measured on the shell, not the window, so a docs example and a phone
+  agree, it shows one screen at a time. The Sidebar's contents are the home screen, at full width;
+  a SidebarItem pushes the main area over it, and the main area's header shows Back where a hidden
+  sidebar's button goes (SidebarToggle: a PageHeader's or ListHeader's `sidebarToggle`, a view's
+  toolbar). The page slides in from the end edge as home shifts 30% the other way, on the page clock
+  (--parasol-duration-page on --parasol-ease-sheet); with reduced motion the screens just swap.
+  `pushed` says, and sets, which screen is in front: an app's New sets it to show the new page.
+  Parts inside read it with `shellStack()`. `tabBar` is a TabBar at the bottom of home (a pushed
+  page covers it); `onsearch` puts a search field at the top of home that runs it (open the
+  CommandPalette with `screen`). In a full-window app (`fill="window"`, not `embedded`) each push
+  adds a history entry, so the browser's Back and a phone's back gesture go home too; inside a
+  larger page (`embedded`) Back is the shell's own and never touches the page's history.
+  `narrow` is bindable, for an app that lays out its own parts by it. Wide, nothing changes.
+
+    <DesktopShell stack bind:pushed embedded onsearch={() => (search = true)}>
+      {#snippet sidebar()}<Sidebar title="Acme">…</Sidebar>{/snippet}
+      {#snippet tabBar()}<TabBar items={tabs} bind:value={tab} />{/snippet}
+      <PageHeader title="Mail" sidebarToggle />
+    </DesktopShell>
+
   Not for the popup: these components are laid out in screen pixels and never sit inside the
   popup's scaled card (CLAUDE.md, popup scale).
 -->
@@ -44,9 +65,10 @@
 	import { installFocusFit } from '../focus-fit'
 	import { setPopupBoundary, setShadcnPortalTarget } from '../portal'
 	import ShellTooltipHost from './ShellTooltipHost.svelte'
-	import { getContext, setContext } from 'svelte'
+	import { getContext, setContext, tick, untrack } from 'svelte'
 	import { provideSidebarLink } from './sidebar-link.svelte'
-	import { provideShellRemember, shellRemembers } from './shell-remember'
+	import { provideShellEmbedded, provideShellRemember, shellEmbedded, shellRemembers } from './shell-remember'
+	import { tokenMs } from '../motion/flip'
 
 	let {
 		sidebar,
@@ -58,11 +80,20 @@
 		skipLink = true,
 		embedded = false,
 		remember,
+		stack = false,
+		pushed = $bindable(false),
+		narrow = $bindable(false),
+		tabBar,
+		onsearch,
+		searchLabel = 'Search',
+		searchKeys,
+		history,
 		class: className = '',
 		...rest
 	}: HTMLAttributes<HTMLDivElement> & {
 		/** A Sidebar, at the window's start edge. */
 		sidebar?: Snippet
+		/** The window's content beside the sidebar: a MasterDetail, a page. */
 		children?: Snippet
 		/** What sits over the window: a Toaster. */
 		overlay?: Snippet
@@ -78,6 +109,22 @@
 		embedded?: boolean
 		/** Let the parts inside keep their layout in localStorage under their `id` (default: true, false when `embedded`). */
 		remember?: boolean
+		/** On a narrow shell (under 560px, or this many px), one screen at a time: the sidebar as home, the main area pushed over it. */
+		stack?: boolean | number
+		/** While stacked, the main area covers home. Set it to show a page (an app's New). */
+		pushed?: boolean
+		/** The shell is stacking now (read only). */
+		narrow?: boolean
+		/** A TabBar at the bottom of the stack's home screen. Never drawn wide. */
+		tabBar?: Snippet
+		/** A search field at the top of the stack's home screen, which runs this (open the CommandPalette with `screen`). */
+		onsearch?: () => void
+		/** The search field's placeholder. */
+		searchLabel?: string
+		/** The search's shortcut, shown in the field where there is a keyboard (`Mod+K`). */
+		searchKeys?: string
+		/** Each push adds a history entry, so the browser's Back goes home: on by default for `fill="window"` when not `embedded`. */
+		history?: boolean
 	} = $props()
 	const uid = $props.id()
 	const mainId = `parasol-main-${uid}`
@@ -99,6 +146,104 @@
 
 	// A hidden Sidebar's button shows in the main area's header (SidebarToggle) through this.
 	const link = provideSidebarLink()
+
+	// The narrow stack: the shell's own width, so a docs column and a phone agree.
+	let width = $state(0)
+	const below = $derived(typeof stack === 'number' ? stack : 560)
+	const stacking = $derived(!!stack && width > 0 && width < below && link.sidebars > 0)
+	$effect.pre(() => {
+		narrow = stacking
+		link.stack = stacking
+	})
+	$effect.pre(() => {
+		link.pushed = pushed
+	})
+	$effect.pre(() => {
+		link.search = onsearch ? { label: searchLabel, run: onsearch, keys: searchKeys } : null
+	})
+	link.push = () => (pushed = true)
+	link.back = () => (pushed = false)
+	$effect(() => {
+		if (!shell || !stack) return
+		const seen = new ResizeObserver(([e]) => (width = e.contentRect.width))
+		seen.observe(shell)
+		return () => seen.disconnect()
+	})
+
+	// The move between screens: the layers transition only while it plays, so a resize never animates.
+	let moving = $state(false)
+	let shown = untrack(() => pushed)
+	let moveTimer: ReturnType<typeof setTimeout> | undefined
+	/** What had focus on home as the page came in, to get it back on Back. */
+	let homeFocus: HTMLElement | null = null
+	// Before the DOM changes, so the layers have their transition when the screen changes (reading
+	// the clock after would draw the new screen at once).
+	let turned = $state(0)
+	$effect.pre(() => {
+		const now = pushed
+		if (now === shown) return
+		shown = now
+		if (!untrack(() => stacking) || !shell) return
+		const ms = tokenMs(shell, '--parasol-duration-page')
+		clearTimeout(moveTimer)
+		if (ms > 0) {
+			moving = true
+			moveTimer = setTimeout(() => (moving = false), ms + 50)
+		}
+		focusBefore = document.activeElement as HTMLElement | null
+		untrack(() => turned++)
+	})
+	/** What had focus as the screens turned (the page's Back goes inert with its page). */
+	let focusBefore: HTMLElement | null = null
+	$effect(() => {
+		if (!turned) return
+		const now = untrack(() => pushed)
+		if (!shell) return
+		// Focus goes with the screen: into the page, and back to the row that opened it.
+		const active = focusBefore
+		focusBefore = null
+		const root = shell
+		if (now) homeFocus = active && !area?.contains(active) && root.contains(active) ? active : null
+		const home = now ? null : homeFocus
+		if (!now) homeFocus = null
+		// After the whole tree has drawn: the Sidebar drops its own inert after this effect runs.
+		void tick().then(() => {
+			if (now) {
+				if (!active || active === document.body || (root.contains(active) && !area?.contains(active))) park(area)
+				return
+			}
+			const to = home?.isConnected ? home : (root.querySelector<HTMLElement>('.parasol-sidebar [aria-current="page"]') ?? root.querySelector<HTMLElement>('.parasol-sidebar .parasol-sidebar-item'))
+			const lost = !active || active === document.body || !active.isConnected || area?.contains(active)
+			if (to && lost && (document.activeElement === document.body || area?.contains(document.activeElement))) to.focus({ preventScroll: true })
+		})
+	})
+	$effect(() => () => clearTimeout(moveTimer))
+
+	// History: a full-window app's push is an entry, so the browser's Back (and a phone's back
+	// gesture) goes home. An embedded one never touches the page's history.
+	const usesHistory = $derived(history ?? (fill === 'window' && !embedded))
+	let entry = false
+	$effect(() => {
+		if (!usesHistory || !stacking) return
+		const now = pushed
+		if (now && !entry) {
+			entry = true
+			window.history.pushState({ ...(window.history.state ?? {}), parasolStack: mainId }, '')
+		} else if (!now && entry) {
+			entry = false
+			if (window.history.state?.parasolStack === mainId) window.history.back()
+		}
+	})
+	$effect(() => {
+		if (!usesHistory) return
+		const popped = () => {
+			if (!entry || window.history.state?.parasolStack === mainId) return
+			entry = false
+			pushed = false
+		}
+		window.addEventListener('popstate', popped)
+		return () => window.removeEventListener('popstate', popped)
+	})
 	// A shell inside another (a catalog example) leaves tooltips to the outer one's host, which
 	// already draws every tip inside it: two hosts would draw each tip twice.
 	const NESTED = 'parasol-desktop-shell-host'
@@ -106,6 +251,8 @@
 	setContext(NESTED, true)
 	const outerRemembers = shellRemembers()
 	provideShellRemember(() => remember ?? (!embedded && outerRemembers()))
+	const outerEmbedded = shellEmbedded()
+	provideShellEmbedded(() => embedded || outerEmbedded())
 
 	let layer = $state<HTMLElement | null>(null)
 	let shell = $state<HTMLElement | null>(null)
@@ -154,7 +301,10 @@
 	/** The skip link: focus to the main landmark, without changing the address (a hash router reads it). */
 	function skip(e: MouseEvent) {
 		e.preventDefault()
-		const target = (ownMain && area?.querySelector<HTMLElement>('main, [role="main"]')) || area
+		park((ownMain && area?.querySelector<HTMLElement>('main, [role="main"]')) || area)
+	}
+	/** Focus on an area, only so Tab goes on from inside it; the controls inside show their own ring. */
+	function park(target: HTMLElement | null | undefined) {
 		if (!target) return
 		// It takes focus only to move the Tab order on; the controls inside show their own ring.
 		const added = !target.hasAttribute('tabindex')
@@ -192,13 +342,26 @@
 	}
 </script>
 
-<div class="parasol-desktop parasol-desktop-shell {className}" data-parasol-desktop-shell data-fill={fill} data-title-bar={titleBar ? '' : undefined} data-inactive={inactive || undefined} bind:this={shell} {...rest}>
-	{#if skipLink && !nested && !embedded}<a class="parasol-skip-link" href="#{mainId}" data-traffic-lights={(titleBar && trafficLights) || undefined} onclick={skip}>Skip to content</a>{/if}
+<div
+	class="parasol-desktop parasol-desktop-shell {className}"
+	data-parasol-desktop-shell
+	data-fill={fill}
+	data-title-bar={titleBar && !stacking ? '' : undefined}
+	data-inactive={inactive || undefined}
+	data-stack={stacking ? (pushed ? 'page' : 'home') : undefined}
+	data-moving={(stacking && moving) || undefined}
+	bind:this={shell}
+	{...rest}
+>
+	{#if skipLink && !nested && !embedded && !stacking}<a class="parasol-skip-link" href="#{mainId}" data-traffic-lights={(titleBar && trafficLights) || undefined} onclick={skip}>Skip to content</a>{/if}
 	{#if sidebar}{@render sidebar()}{/if}
-	<div class="parasol-desktop-main" id={nested ? undefined : mainId} role={nested || embedded || ownMain ? undefined : 'main'} bind:this={area}>
+	<div class="parasol-desktop-main" id={nested ? undefined : mainId} role={nested || embedded || ownMain ? undefined : 'main'} inert={(stacking && !pushed) || undefined} bind:this={area}>
 		{@render children?.()}
 	</div>
-	{#if titleBar}
+	{#if stacking && tabBar}
+		<div class="parasol-stack-tabs" inert={pushed || undefined}>{@render tabBar()}</div>
+	{/if}
+	{#if titleBar && !stacking}
 		<div class="parasol-titlebar" data-traffic-lights={trafficLights || undefined}>
 			{#if typeof titleBar === 'function'}<div class="parasol-titlebar-content">{@render titleBar()}</div>{/if}
 		</div>
@@ -238,6 +401,62 @@
 		flex: 1;
 		min-width: 0;
 		min-height: 0;
+	}
+	/* The narrow stack: home (the sidebar, and a tab bar under it) and the page (the main area) share
+	   one cell; the page sits off the end edge until pushed, then home shifts 30% the other way
+	   (iOS's push). They move only while `data-moving`, on the page clock. */
+	.parasol-desktop-shell[data-stack] {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: minmax(0, 1fr) auto;
+		--parasol-stack-shift: -30%;
+		--parasol-stack-in: 100%;
+	}
+	.parasol-desktop-shell[data-stack]:dir(rtl) {
+		--parasol-stack-shift: 30%;
+		--parasol-stack-in: -100%;
+	}
+	.parasol-desktop-shell[data-stack] > :global(.parasol-sidebar) {
+		grid-area: 1 / 1;
+		width: auto;
+		box-shadow: none;
+	}
+	.parasol-stack-tabs {
+		grid-area: 2 / 1;
+		min-width: 0;
+		background: var(--sidebar);
+	}
+	.parasol-desktop-shell[data-stack] > .parasol-desktop-main {
+		grid-area: 1 / 1 / -1 / -1;
+		z-index: 1;
+		background: var(--background);
+		transform: translateX(var(--parasol-stack-in));
+		visibility: hidden;
+	}
+	.parasol-desktop-shell[data-stack='page'] > .parasol-desktop-main {
+		transform: none;
+		visibility: visible;
+	}
+	.parasol-desktop-shell[data-stack='page'] > :global(.parasol-sidebar),
+	.parasol-desktop-shell[data-stack='page'] > .parasol-stack-tabs {
+		transform: translateX(var(--parasol-stack-shift));
+		visibility: hidden;
+	}
+	.parasol-desktop-shell[data-moving] > :global(.parasol-sidebar),
+	.parasol-desktop-shell[data-moving] > .parasol-stack-tabs,
+	.parasol-desktop-shell[data-moving] > .parasol-desktop-main {
+		visibility: visible;
+		transition:
+			transform var(--parasol-duration-page) var(--parasol-ease-sheet),
+			filter var(--parasol-duration-page) var(--parasol-ease-sheet);
+	}
+	.parasol-desktop-shell[data-moving] > .parasol-desktop-main {
+		box-shadow: var(--shadow-parasol-lg);
+	}
+	/* Home dims a little as the page covers it. */
+	.parasol-desktop-shell[data-moving][data-stack='page'] > :global(.parasol-sidebar),
+	.parasol-desktop-shell[data-moving][data-stack='page'] > .parasol-stack-tabs {
+		filter: brightness(0.94);
 	}
 	/* The title bar: a row across the top; the sidebar runs up behind it, the main area starts under it. */
 	.parasol-desktop-shell[data-title-bar] {

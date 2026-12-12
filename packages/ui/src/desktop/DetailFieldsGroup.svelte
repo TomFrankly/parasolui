@@ -16,7 +16,16 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte'
 
-	let { children, gap, labelMax, class: klass = '' }: { children: Snippet; gap?: string; labelMax?: string; class?: string } = $props()
+	let { children, gap, labelMax, class: klass = '' }: {
+		/** The DetailFields lists, directly inside. */
+		children: Snippet
+		/** The space between the lists (a CSS length). */
+		gap?: string
+		/** The widest the shared label column gets (a CSS length, e.g. "8.5rem"); a longer label wraps. */
+		labelMax?: string
+		/** Classes added to the group. */
+		class?: string
+	} = $props()
 </script>
 
 <div class="parasol-fields-group {klass}">

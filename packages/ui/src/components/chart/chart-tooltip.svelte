@@ -17,11 +17,15 @@
 		title,
 		rows = [],
 	}: {
+		/** The mark's x position inside the plot (px); the tooltip sits to its right, or its left near the right edge. */
 		x: number
+		/** The mark's y position inside the plot (px); the tooltip sits above it. */
 		y: number
 		/** The plot's width: the tooltip flips to the left of `x` near the right edge. */
 		width: number
+		/** The tooltip's first line: the label of the mark pointed at. */
 		title: string
+		/** A row per series: its `name`, `value` (already formatted) and color key. */
 		rows?: ChartTooltipRow[]
 	} = $props()
 

@@ -22,12 +22,17 @@
 		onheight,
 		actionKeys,
 	}: {
+		/** The toast to show: its status, text and action. */
 		item: ToastItem
+		/** The toaster it belongs to, which dismisses it. */
 		toaster: Toaster
+		/** Where the stack places it: offset, scale, opacity and whether it's behind. */
 		slot: StackSlot
+		/** The stack's edge: a new toast comes in from it and stacks toward the middle. Default: 'bottom'. */
 		edge?: 'top' | 'bottom'
 		/** `plain`: a coloured icon. `chip`: the icon on a soft tint of its colour. */
 		look?: 'plain' | 'chip'
+		/** Reduced motion: no enter, exit or swipe movement. */
 		reduced?: boolean
 		/** The toast's own height (layout px), for the stack. */
 		onheight?: (height: number) => void

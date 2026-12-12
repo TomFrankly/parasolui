@@ -14,21 +14,21 @@
 			"required": true,
 			"default": "[0, 0]",
 			"bindable": true,
-			"description": ""
+			"description": "The point as [x, y]. Bindable."
 		},
 		{
 			"name": "x",
 			"kind": "prop",
 			"type": "XYAxis",
 			"required": true,
-			"description": ""
+			"description": "The x axis: its min, max, step, unit and name."
 		},
 		{
 			"name": "y",
 			"kind": "prop",
 			"type": "XYAxis",
 			"required": true,
-			"description": ""
+			"description": "The y axis: its min, max, step, unit and name."
 		},
 		{
 			"name": "label",
@@ -66,21 +66,21 @@
 			"type": "boolean",
 			"required": false,
 			"default": "false",
-			"description": ""
+			"description": "Turns the pad and its fields off."
 		},
 		{
 			"name": "class",
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "Classes added to the pad's outer element."
 		},
 		{
 			"name": "onchange",
 			"kind": "event",
 			"type": "(value: [number, number]) => void",
 			"required": false,
-			"description": ""
+			"description": "Called with each new [x, y], dragged, stepped or typed."
 		}
 	],
 	"extends": []

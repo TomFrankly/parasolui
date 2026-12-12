@@ -19,7 +19,7 @@
 			"kind": "event",
 			"type": "(layout: PageLayout) => void",
 			"required": true,
-			"description": ""
+			"description": "Gets the new draft after each change."
 		},
 		{
 			"name": "fields",
@@ -40,7 +40,7 @@
 			"kind": "event",
 			"type": "(id: string) => void",
 			"required": true,
-			"description": ""
+			"description": "Gets the id of the tab clicked, to show it."
 		},
 		{
 			"name": "related",

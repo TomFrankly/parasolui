@@ -66,6 +66,7 @@
 		image?: string | null
 		/** The picture's own width and height (px, or any two numbers in its proportions): set on the image, so it holds its shape before it loads. */
 		imageWidth?: number
+		/** The picture's own height, with `imageWidth`: it holds the image's shape before it loads. */
 		imageHeight?: number
 		/** The picture at other widths, an `srcset` attribute (`a.webp 400w, b.webp 1000w`; @parasolui/ui/picture's `srcsetOf`), so a 2× or 3× screen takes a sharper copy. */
 		imageSrcset?: string
@@ -89,6 +90,7 @@
 		current?: boolean
 		/** The card is there but set aside (a hidden or archived record): drawn faded. */
 		dimmed?: boolean
+		/** Classes added to the card's root element. */
 		class?: ClassValue
 		/** The body under the title: the record's values, a line each. */
 		children?: Snippet

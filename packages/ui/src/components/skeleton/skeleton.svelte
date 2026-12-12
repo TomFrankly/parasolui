@@ -10,7 +10,12 @@
 		width,
 		height,
 		...restProps
-	}: WithElementRef<HTMLAttributes<HTMLSpanElement>> & { width?: string; height?: string } = $props();
+	}: WithElementRef<HTMLAttributes<HTMLSpanElement>> & {
+		/** The bar's width, any CSS length (`6rem`, `40%`); or size it with classes. */
+		width?: string;
+		/** The bar's height, any CSS length (`0.75rem`); or size it with classes. */
+		height?: string;
+	} = $props();
 </script>
 
 <span

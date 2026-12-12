@@ -8,7 +8,10 @@
 	import { untrack } from "svelte";
 	import { getContextMenu, type ContextMenuOpen } from "./context-menu-state.svelte.js";
 
-	let { at }: { at: ContextMenuOpen | null | undefined } = $props();
+	let { at }: {
+		/** Where to open the menu (a point or an element) and what for; a new one while open moves it. */
+		at: ContextMenuOpen | null | undefined;
+	} = $props();
 	const menu = getContextMenu();
 
 	$effect(() => {

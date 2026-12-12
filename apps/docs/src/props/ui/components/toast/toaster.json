@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "Toaster",
 			"required": true,
-			"description": ""
+			"description": "The toasts to show (createToaster)."
 		},
 		{
 			"name": "position",
@@ -20,7 +20,7 @@
 			"type": "'top' | 'bottom'",
 			"required": false,
 			"default": "'bottom'",
-			"description": ""
+			"description": "The edge of the positioned parent it sits on. Default: 'bottom'."
 		},
 		{
 			"name": "look",
@@ -28,7 +28,7 @@
 			"type": "'plain' | 'chip'",
 			"required": false,
 			"default": "'plain'",
-			"description": ""
+			"description": "`plain`: a colored icon. `chip`: the icon on a soft tint of its color. Default: 'plain'."
 		},
 		{
 			"name": "visible",
@@ -60,7 +60,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'Notifications'",
-			"description": ""
+			"description": "The stack's accessible name (⌥T is added when `hotkeys`). Default: 'Notifications'."
 		},
 		{
 			"name": "undoKey",
@@ -97,7 +97,7 @@
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "Classes added to the stack's element."
 		}
 	],
 	"extends": []

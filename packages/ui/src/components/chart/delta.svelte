@@ -16,6 +16,7 @@
 	}: {
 		/** The change in percent. */
 		value: number
+		/** Which way is good: `down` for a measure where less is better (errors, churn), so a fall shows green. Default: 'up'. */
 		better?: 'up' | 'down'
 		/** What it compares against, for screen readers. */
 		label?: string

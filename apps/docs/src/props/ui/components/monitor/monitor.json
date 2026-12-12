@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "number",
 			"required": true,
-			"description": ""
+			"description": "The live value, sampled every frame while it is on screen."
 		},
 		{
 			"name": "label",
@@ -27,7 +27,7 @@
 			"type": "string",
 			"required": false,
 			"default": "''",
-			"description": ""
+			"description": "Shown after the value (\"px/s\")."
 		},
 		{
 			"name": "digits",
@@ -57,14 +57,14 @@
 			"kind": "prop",
 			"type": "number",
 			"required": false,
-			"description": ""
+			"description": "The line's ceiling; it fits what it has seen when not given."
 		},
 		{
 			"name": "class",
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "Classes added to the root element."
 		}
 	],
 	"extends": []

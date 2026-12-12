@@ -94,7 +94,7 @@
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "Classes added to the picker's root element."
 		}
 	],
 	"extends": [

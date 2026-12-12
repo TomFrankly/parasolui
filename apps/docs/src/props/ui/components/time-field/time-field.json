@@ -53,7 +53,7 @@
 			"type": "number",
 			"required": false,
 			"default": "0",
-			"description": ""
+			"description": "The least value, in seconds. Default: 0."
 		},
 		{
 			"name": "max",
@@ -61,7 +61,7 @@
 			"type": "number",
 			"required": false,
 			"default": "Infinity",
-			"description": ""
+			"description": "The most value, in seconds. Default: no limit."
 		},
 		{
 			"name": "step",
@@ -106,14 +106,14 @@
 			"type": "boolean",
 			"required": false,
 			"default": "false",
-			"description": ""
+			"description": "Turns the field off: no typing, stepping or scrubbing."
 		},
 		{
 			"name": "class",
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "Classes added to the field's outer element."
 		},
 		{
 			"name": "onchange",

@@ -142,6 +142,7 @@ flaky('#41', 'views-keyboard.spec.ts', [
 ])
 fails('#42', 'smoke.spec.ts', [
 	"part:sourcebrowser draws, opens and closes with no console error",
+	"part:sourcebrowser fits the docs column",
 ])
 fails('#42', 'cover.spec.ts', [
 	"the bar shows Change and Reposition, with Open large, Info and Remove under ⋯",

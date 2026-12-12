@@ -39,17 +39,25 @@
 		class: className = '',
 		...rest
 	}: {
+		/** The Markdown text. A new value from outside (another version came in) replaces the text. */
 		value: string
 		/** The editor's accessible name. */
 		label: string
+		/** Gets the whole text after each change. */
 		onchange?: (text: string) => void
+		/** Gets the editor's handle once it has loaded: `find()`, `focus()`, `lineAtY(y)`, `lineBox(line)` and `select(line)`. */
 		onready?: (handle: MarkdownSourceHandle) => void
+		/** Wraps long lines. Default: true. */
 		wrap?: boolean
+		/** Turns on the browser's spell check. Default: true. */
 		spellcheck?: boolean
+		/** The text can be read, selected and copied, not changed. */
 		readOnly?: boolean
+		/** Shown while the text is empty. */
 		placeholder?: string
 		/** Monospaced (default) or the page's own font. */
 		font?: 'mono' | 'text'
+		/** Classes added to the root element. */
 		class?: string
 		[attr: `data-${string}`]: unknown
 	} = $props()

@@ -19,6 +19,7 @@
 		onchange?: (value: Audience) => void
 		/** `menu`: for the foot of the phone menu, a finger's height with its label before it. */
 		place?: 'header' | 'menu'
+		/** Classes added to the switch. */
 		class?: string
 	}
 

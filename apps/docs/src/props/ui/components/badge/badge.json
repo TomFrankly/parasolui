@@ -14,7 +14,7 @@
 			"required": false,
 			"default": "null",
 			"bindable": true,
-			"description": ""
+			"description": "The rendered element, for `bind:ref`. Bindable."
 		},
 		{
 			"name": "variant",
@@ -22,7 +22,7 @@
 			"type": "BadgeVariant",
 			"required": false,
 			"default": "\"default\"",
-			"description": ""
+			"description": "The badge's style: default, secondary, destructive, outline, ghost or link. Default: 'default'."
 		}
 	],
 	"extends": [

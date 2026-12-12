@@ -26,7 +26,7 @@
 			"kind": "event",
 			"type": "() => void",
 			"required": false,
-			"description": ""
+			"description": "Step to the next item; the button is disabled without it."
 		},
 		{
 			"name": "keys",

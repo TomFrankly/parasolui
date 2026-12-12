@@ -27,7 +27,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'Context'",
-			"description": ""
+			"description": "What the meter measures, shown in its tooltip and popover. Default: 'Context'."
 		},
 		{
 			"name": "approximate",
@@ -43,7 +43,7 @@
 			"type": "string",
 			"required": false,
 			"default": "''",
-			"description": ""
+			"description": "Classes added to the ring's button."
 		}
 	],
 	"extends": []

@@ -16,21 +16,21 @@
 			"kind": "prop",
 			"type": "unknown",
 			"required": true,
-			"description": ""
+			"description": "The page: its saved JSON, as PageEditor's `doc`."
 		},
 		{
 			"name": "blocks",
 			"kind": "prop",
 			"type": "number",
 			"required": false,
-			"description": ""
+			"description": "How many of the page's first blocks show; left out, all of them."
 		},
 		{
 			"name": "maxHeight",
 			"kind": "prop",
 			"type": "number",
 			"required": false,
-			"description": ""
+			"description": "The height (px) the preview is cut at, with a fade where it's cut."
 		},
 		{
 			"name": "class",
@@ -38,7 +38,7 @@
 			"type": "string",
 			"required": false,
 			"default": "''",
-			"description": ""
+			"description": "Classes added to the preview's element."
 		}
 	],
 	"extends": []

@@ -37,6 +37,7 @@
 		root: HTMLElement | null | undefined
 		/** What scrolls the page; the window when left out. */
 		scroller?: HTMLElement | null
+		/** The edge of the positioned box it sits on; it opens toward the other. Default: 'left'. */
 		side?: 'left' | 'right'
 		/** Which elements are headings. */
 		selector?: string
@@ -46,7 +47,9 @@
 		room?: number
 		/** The part of the page the rail belongs beside (a selector in `root`): it shows once that part fills the rail's height in view. */
 		content?: string
+		/** The rail's accessible name. Default: 'Table of contents'. */
 		label?: string
+		/** Called with the heading after a click scrolled to it and focused it. */
 		onjump?: (heading: HTMLElement) => void
 	} = $props()
 

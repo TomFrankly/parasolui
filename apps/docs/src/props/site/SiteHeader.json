@@ -27,7 +27,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'Parasol UI'",
-			"description": ""
+			"description": "The site's name, beside its logo. Default: 'Parasol UI'."
 		},
 		{
 			"name": "links",
@@ -102,7 +102,7 @@
 			"type": "string",
 			"required": false,
 			"default": "''",
-			"description": ""
+			"description": "Classes added to the header."
 		}
 	],
 	"extends": []

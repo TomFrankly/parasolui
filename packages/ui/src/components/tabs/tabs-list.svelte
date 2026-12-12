@@ -12,6 +12,7 @@
 		look = "kit",
 		...restProps
 	}: TabsPrimitive.ListProps & {
+		/** 'default' marks the chosen tab with its own fill; 'line' with an underline. Default: 'default'. */
 		variant?: TabsListVariant;
 		/** Parasol UI: "parasol" drops the kit classes and uses `class` as given (parasolTabsListVariants). */
 		look?: "kit" | "parasol";

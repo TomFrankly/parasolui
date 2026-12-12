@@ -34,8 +34,11 @@
 		portalProps,
 		...restProps
 	}: TooltipPrimitive.ContentProps & {
+		/** Draws an arrow pointing at the trigger; false for a tooltip placed at a point. Default: true. */
 		arrow?: boolean;
+		/** Classes added to the arrow. */
 		arrowClasses?: string;
+		/** Props for the portal the tooltip renders into (`to`, `disabled`). */
 		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof TooltipPortal>>;
 	} = $props();
 	// Inside a DesktopShell, flip and shift against the shell, not only the window.

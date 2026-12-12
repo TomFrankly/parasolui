@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "SyncTracker",
 			"required": true,
-			"description": ""
+			"description": "The app's SyncTracker, whose state the pill shows."
 		},
 		{
 			"name": "now",
@@ -20,7 +20,7 @@
 			"type": "() => number",
 			"required": false,
 			"default": "Date.now",
-			"description": ""
+			"description": "The clock, for \"2 min ago\"."
 		}
 	],
 	"extends": []

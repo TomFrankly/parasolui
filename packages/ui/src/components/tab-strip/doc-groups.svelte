@@ -63,6 +63,7 @@
 		class: cls = '',
 		testid,
 	}: {
+		/** The groups, their splits and open documents (a DocLayout); `layout.doc` is the active group's document. */
 		layout: DocLayout<Doc>
 		/** How a document shows on its tab; undefined leaves its tabs out (a document still loading). */
 		item: (doc: Doc) => Shown | undefined
@@ -76,14 +77,17 @@
 		end?: Snippet<[{ group: DocGroup<Doc> }]>
 		/** Each tab row's accessible name. */
 		label?: string
+		/** The tabs' look: 'fill', the switchers' fill, or 'joined', the open tab rising out of the bar as the page's surface. Default: 'fill'. */
 		variant?: 'fill' | 'joined'
 		/** False: one group, never split. */
 		split?: boolean
 		/** The least a group takes, in px. */
 		minWidth?: number
+		/** The least height a group takes, in px. Default: 160. */
 		minHeight?: number
 		/** + after each group's tabs: the group is made active first, so open the new document "here" or "new". */
 		onadd?: () => void
+		/** The + button's name and tooltip. Default: 'New tab'. */
 		addLabel?: string
 		/** The last tab of the last group closed. */
 		onempty?: () => void
@@ -91,7 +95,9 @@
 		hideSingle?: boolean
 		/** Asked before tabs close (a document with unsaved edits asks first, as VS Code's editors do); false keeps them open. */
 		canClose?: (docs: Doc[]) => boolean | Promise<boolean>
+		/** Classes added to the root element. */
 		class?: string
+		/** Test id on the root; the `start` and `end` boxes get it with `-start` and `-end` after it. */
 		testid?: string
 	} = $props()
 

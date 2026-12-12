@@ -18,13 +18,17 @@
 		onselect,
 		label = 'Ranked list',
 	}: {
+		/** The rows, in the order shown: each a `name`, a `value`, and an optional `href` (a link) and `color`. */
 		items: BarListItem[]
+		/** How values read: 'number', 'compact' (1.2K), 'currency', 'percent', 'duration' (seconds as 3m 12s) or your own function. Default: 'number'. */
 		format?: ChartFormat
 		/** The bars' colour (default: the first series colour). */
 		color?: string
 		/** The value of a full bar (default: the largest). */
 		max?: number
+		/** Makes every row without an `href` a button; called with the row's item. */
 		onselect?: (item: BarListItem) => void
+		/** The list's name, for screen readers. Default: 'Ranked list'. */
 		label?: string
 	} = $props()
 

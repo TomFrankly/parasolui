@@ -11,7 +11,9 @@
 		variant = "default",
 		...restProps
 	}: TogglePrimitive.RootProps & {
+		/** 'default' has no edge; 'outline' has a border. Default: 'default'. */
 		variant?: ToggleVariant;
+		/** The toggle's height: 'sm', 'default' or 'lg'. Default: 'default'. */
 		size?: ToggleSize;
 	} = $props();
 </script>

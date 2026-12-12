@@ -14,7 +14,7 @@
 			"required": false,
 			"default": "false",
 			"bindable": true,
-			"description": ""
+			"description": "The drawer is showing. Bindable: close it after a row is picked."
 		},
 		{
 			"name": "title",
@@ -36,14 +36,14 @@
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": false,
-			"description": ""
+			"description": "The bottom of the drawer, under the rows."
 		},
 		{
 			"name": "children",
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": false,
-			"description": ""
+			"description": "The nav: the same SidebarSections and SidebarItems the desktop Sidebar draws."
 		}
 	],
 	"extends": []

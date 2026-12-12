@@ -41,9 +41,13 @@
 		onchange,
 		...panel
 	}: Omit<PanelProps, 'value' | 'end' | 'endDate' | 'includeTime' | 'format' | 'timeFormat' | 'wide' | 'expandable' | 'formats' | 'surface' | 'autofocus' | 'onclose' | 'class' | 'seed'> & {
+		/** The date: `YYYY-MM-DD`, or `YYYY-MM-DDTHH:mm` with a time. Null when empty. Bindable. */
 		value?: string | null
+		/** The range's last day, the same way, while End date is on. Bindable. */
 		end?: string | null
+		/** End date is on: the picker sets a start and an end. Bindable. */
 		endDate?: boolean
+		/** Include time is on: each date has a time. Left out, it's on when the value has a time. Bindable. */
 		includeTime?: boolean
 		/** The popover is open. Bindable. */
 		open?: boolean
@@ -59,6 +63,7 @@
 		formats?: boolean
 		/** The button's text with no date. */
 		placeholder?: string
+		/** Dims the button and stops it opening the popover. */
 		disabled?: boolean
 		/** The button's id, for a `<label for>`. */
 		id?: string

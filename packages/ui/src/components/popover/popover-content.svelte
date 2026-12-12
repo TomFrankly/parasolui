@@ -29,6 +29,7 @@
 		focusFallback,
 		...restProps
 	}: PopoverPrimitive.ContentProps & {
+		/** Props for the portal the popover renders into (`to`, `disabled`). */
 		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof PopoverPortal>>;
 		/** Where focus goes as it closes when what opened it is gone or hidden (Add cover, once the cover is in): else the document's first link. */
 		focusFallback?: () => HTMLElement | null | undefined;

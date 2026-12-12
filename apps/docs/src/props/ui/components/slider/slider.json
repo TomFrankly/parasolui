@@ -38,28 +38,28 @@
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "Classes for the track, merged last (wrappers like the playhead restyle it)."
 		},
 		{
 			"name": "rangeClass",
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "Classes for the filled range, merged last."
 		},
 		{
 			"name": "thumbClass",
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": ""
+			"description": "Classes for the thumb, merged last."
 		},
 		{
 			"name": "track",
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": false,
-			"description": ""
+			"description": "Replaces the track and range (a scrubber drawn in chapters). The thumb stays."
 		}
 	],
 	"extends": [

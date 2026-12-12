@@ -42,7 +42,7 @@
 			"kind": "prop",
 			"type": "ClassValue",
 			"required": false,
-			"description": ""
+			"description": "Classes added to the chip."
 		}
 	],
 	"extends": [

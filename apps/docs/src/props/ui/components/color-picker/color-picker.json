@@ -62,7 +62,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "false",
-			"description": ""
+			"description": "Turns the button off, so the popover can't open."
 		},
 		{
 			"name": "class",

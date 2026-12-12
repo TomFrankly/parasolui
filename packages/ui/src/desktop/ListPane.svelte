@@ -65,10 +65,13 @@
 		triage = false,
 		edgeFade = true,
 	}: {
+		/** The rows' items, in order. */
 		items: T[]
+		/** An item's unique id, used for `selected`. */
 		key: (item: T) => string
 		/** One row's content. ListPane draws the option around it (selection, hover, focus). */
 		row: Snippet<[T, { selected: boolean; index: number }]>
+		/** The selected row's key, or null. Bindable. */
 		selected?: string | null
 		/** Every row's height, a CSS length (default 3.5rem: a thumbnail and two lines). */
 		rowHeight?: string
@@ -76,7 +79,9 @@
 		label: string
 		/** The listbox's id, for a search field's aria-controls (ListSearch). */
 		listId?: string
+		/** Shows skeleton rows in place of the items. */
 		loading?: boolean
+		/** How many skeleton rows show while loading. Default: 12. */
 		loadingRows?: number
 		/** A loading row; the default is a thumbnail and two lines. */
 		skeleton?: Snippet

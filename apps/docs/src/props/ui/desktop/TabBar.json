@@ -1,0 +1,50 @@
+{
+	"file": "packages/ui/src/desktop/TabBar.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "TabBar"
+		}
+	],
+	"props": [
+		{
+			"name": "items",
+			"kind": "prop",
+			"type": "TabBarItem[]",
+			"required": true,
+			"description": "The tabs, 3 to 5."
+		},
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"bindable": true,
+			"description": "The current tab's id."
+		},
+		{
+			"name": "onselect",
+			"kind": "event",
+			"type": "(id: string) => void",
+			"required": false,
+			"description": "A tab (not an action) was pressed: its id, also while it is already current (scroll home back to the top)."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Tabs'",
+			"description": "The bar's accessible name."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"description": "Classes added to the bar."
+		}
+	],
+	"extends": []
+}

@@ -49,11 +49,13 @@
 	}: {
 		/** The draft. */
 		layout: PageLayout
+		/** Gets the new draft after each change. */
 		onchange: (layout: PageLayout) => void
 		/** The database's properties. */
 		fields: Field[]
 		/** The tab showing. */
 		value: string
+		/** Gets the id of the tab clicked, to show it. */
 		onselect: (id: string) => void
 		/** A relation's database's properties (a new tab's first view). */
 		related?: (field: Field) => Field[]

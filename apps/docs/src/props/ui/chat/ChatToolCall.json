@@ -27,7 +27,7 @@
 			"type": "ChatToolStatus",
 			"required": false,
 			"default": "'done'",
-			"description": ""
+			"description": "Where it stands: a spinner while `running`, a check when `done`, a cross when `failed`. Default: 'done'."
 		},
 		{
 			"name": "icon",
@@ -35,7 +35,7 @@
 			"type": "IconName",
 			"required": false,
 			"default": "'lucide:wrench' as IconName",
-			"description": ""
+			"description": "The tool's icon. Default: a wrench."
 		},
 		{
 			"name": "open",
@@ -52,7 +52,7 @@
 			"type": "string",
 			"required": false,
 			"default": "''",
-			"description": ""
+			"description": "Classes added to the line's wrapper."
 		},
 		{
 			"name": "children",

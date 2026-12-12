@@ -39,7 +39,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'Write, or type / for blocks'",
-			"description": ""
+			"description": "The line an empty page shows. Default: 'Write, or type / for blocks'."
 		},
 		{
 			"name": "label",
@@ -47,14 +47,14 @@
 			"type": "string",
 			"required": false,
 			"default": "'Page'",
-			"description": ""
+			"description": "The editor's accessible name, usually the page's title; it updates when the title changes. Default: 'Page'."
 		},
 		{
 			"name": "onchange",
 			"kind": "event",
 			"type": "(doc: unknown | null, id: string) => void",
 			"required": true,
-			"description": ""
+			"description": "Gets the page's new JSON (null when it's empty) and `id`, a moment after typing stops and when the editor closes."
 		},
 		{
 			"name": "onexit",

@@ -23,9 +23,13 @@
 		cell = 0,
 		label,
 	}: {
+		/** The row labels, down the left (weekdays). */
 		rows: string[]
+		/** The column labels, along the bottom (hours, weeks). */
 		columns: string[]
+		/** The cells' values: `values[r][c]` is row r, column c. */
 		values: number[][]
+		/** How values read: 'number', 'compact' (1.2K), 'currency', 'percent', 'duration' (seconds as 3m 12s) or your own function. Default: 'number'. */
 		format?: ChartFormat
 		/** The hue (default: the first series colour). */
 		color?: string
@@ -33,6 +37,7 @@
 		steps?: number
 		/** A fixed cell size in px; 0 fits the width. */
 		cell?: number
+		/** What the chart shows, for screen readers (default: a summary of its values). */
 		label?: string
 	} = $props()
 
