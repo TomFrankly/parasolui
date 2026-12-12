@@ -4,7 +4,8 @@
   Tab back in and you land on the button you used last. Turn it off to count the Tab stops before.
 -->
 <script lang="ts">
-	import { fitBar, rovingToolbar } from '@parasolui/ui/toolbar'
+	import { untrack } from 'svelte'
+	import { fitBar, refitBar, rovingToolbar } from '@parasolui/ui/toolbar'
 	import { Button } from '@parasolui/ui/button'
 	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { SearchField, SegmentedControl, shellTooltip } from '@parasolui/ui/desktop'
@@ -21,11 +22,20 @@
 		{ id: 'comment', icon: 'lucide:message-square', label: 'Comment', keys: '⌥⌘M' },
 	]
 	let step = $state(0)
+	// On a narrow bar the field is a magnifier (step 2); while it's open the bar stays at that form.
+	let searching = $state(false)
+	let fit = $state<HTMLElement>()
+	$effect(() => {
+		void searching
+		untrack(() => refitBar(fit))
+	})
 </script>
 
 <div class="flex flex-col gap-3">
 	<label class="flex items-center gap-2 text-label"><Switch bind:checked={on} aria-label="One Tab stop" />One Tab stop</label>
-		<div class="bar" role="toolbar" aria-label="Format" {@attach on ? rovingToolbar() : undefined} {@attach fitBar({ steps: 1, step: () => step, set: (n) => (step = n) })}>
+	<!-- The bar is as wide as its buttons; fitBar measures the row it sits in, so it can step back up when there is room. -->
+	<div class="fit" bind:this={fit} {@attach fitBar({ steps: 2, step: () => step, set: (n) => (step = n), min: () => (searching ? 2 : 0) })}>
+		<div class="bar" role="toolbar" aria-label="Format" {@attach on ? rovingToolbar() : undefined}>
 			{#each tools as t (t.id)}
 				<Button variant="ghost" size="icon-sm" aria-label={t.label} onclick={() => (used = t.label)} {@attach shellTooltip({ text: t.label, keys: t.keys })}><ParasolIcon name={t.icon} class="size-4" /></Button>
 			{/each}
@@ -38,13 +48,22 @@
 					{ value: 'list', label: 'List' },
 					{ value: 'grid', label: 'Grid' },
 				]} />
-			<div class="w-44"><SearchField bind:value={query} placeholder="Find in page" /></div>
+			{#if step >= 2}
+				<SearchField collapsible bind:open={searching} bind:value={query} placeholder="Find in page" />
+			{:else}
+				<div class="w-44"><SearchField bind:value={query} placeholder="Find in page" /></div>
+			{/if}
 			<Button variant="ghost" size="sm" onclick={() => (used = 'Share')}>Share</Button>
 		</div>
+	</div>
 	<p class="m-0 text-label text-muted-foreground" aria-live="polite">{used ? `Pressed ${used}` : 'Tab in, then use ← → Home End.'}</p>
 </div>
 
 <style>
+	.fit {
+		display: flex;
+		min-width: 0;
+	}
 	.bar {
 		display: flex;
 		align-items: center;

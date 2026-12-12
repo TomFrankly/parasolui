@@ -4,7 +4,11 @@ import { DOCS_WIDTH, eachOpened, exampleIds, opened, overflowing, squareSurfaces
 
 // Every example, alone (#/solo/<entry id>): it draws, anything in it that opens opens on screen
 // and closes again with the theme's corners, and nothing reaches the console as an error. Then the
-// same at the docs column's width (DOCS_WIDTH.column), where nothing in it may stick out sideways.
+// same at the docs column's width (DOCS_WIDTH.column) and at its width on a phone (DOCS_WIDTH.phone,
+// in a phone-sized window), where nothing in it may stick out sideways.
+
+/** The window the docs' phone width (DOCS_WIDTH.phone) was measured in. */
+const PHONE = { width: 375, height: 812 }
 
 function watchConsole(page: Page) {
 	const errors: string[] = []
@@ -52,6 +56,10 @@ async function drawsOpensCloses(page: Page, id: string, width?: number) {
 for (const id of exampleIds) {
 	test(`${id} draws, opens and closes with no console error`, ({ page }) => drawsOpensCloses(page, id))
 	test(`${id} fits the docs column`, ({ page }) => drawsOpensCloses(page, id, DOCS_WIDTH.column))
+	test(`${id} fits the docs column on a phone`, async ({ page }) => {
+		await page.setViewportSize(PHONE)
+		await drawsOpensCloses(page, id, DOCS_WIDTH.phone)
+	})
 }
 
 markKnown()

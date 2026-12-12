@@ -9,7 +9,9 @@
 	import { PaneFoot, SplitPane, shellTooltip } from '@parasolui/ui/desktop'
 </script>
 
-<div class="flex h-56 overflow-hidden rounded-lg border border-border">
+<!-- The two panes and their bars need about 42rem: in a narrower column (a phone) the frame scrolls sideways. -->
+<div class="overflow-x-auto rounded-lg border border-border">
+<div class="flex h-56 min-w-[42rem] overflow-hidden">
 	<SplitPane defaultSize={220} min={160} max={320} endMin={200} label="Navigator width">
 		{#snippet start()}
 			<div class="flex min-h-0 flex-1 flex-col bg-sidebar">
@@ -34,4 +36,5 @@
 			</div>
 		{/snippet}
 	</SplitPane>
+</div>
 </div>

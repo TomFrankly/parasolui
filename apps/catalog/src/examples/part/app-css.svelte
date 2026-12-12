@@ -9,8 +9,8 @@
 	const ROWS = ['Inbox', 'Drafts', 'Sent']
 </script>
 
-<div class="flex flex-col gap-3">
-	<div class="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2.5">
+<div class="@container flex flex-col gap-3">
+	<div class="grid grid-cols-1 items-center gap-x-4 gap-y-2.5 @md:grid-cols-[auto_1fr]">
 		<span class="text-(length:--parasol-type-label) text-muted-foreground">any control</span>
 		<div><Button size="sm" variant="outline">A kit Button</Button></div>
 

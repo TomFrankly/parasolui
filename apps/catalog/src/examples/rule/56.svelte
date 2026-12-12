@@ -4,7 +4,7 @@
 	import { press } from '../../press'
 	import Bold from './56.dont.svelte'
 
-	const TABS = ['Overview', 'Activity', 'Members', 'Billing']
+	const TABS = ['Overview', 'Activity', 'Members']
 	let picked = $state('Overview')
 </script>
 

@@ -25,7 +25,7 @@
 
 <div class="flex flex-col gap-2">
 	<div class="h-64 overflow-hidden rounded-lg border border-border">
-		<DesktopShell fill="parent" titleBar={bar ? barTitle : false}>
+		<DesktopShell fill="parent" stack embedded titleBar={bar ? barTitle : false}>
 			{#snippet sidebar()}
 				<Sidebar title="Acme" collapsible={false}>
 					<SidebarSection label="Workspace">
@@ -36,7 +36,7 @@
 				</Sidebar>
 			{/snippet}
 
-			<PageHeader title={current.label} level={2}>
+			<PageHeader title={current.label} level={2} sidebarToggle>
 				{#snippet actions()}
 					<Button size="sm" onclick={() => toaster.success(`${current.label} saved`)}>Save</Button>
 				{/snippet}

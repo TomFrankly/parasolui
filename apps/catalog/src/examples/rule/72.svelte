@@ -5,17 +5,21 @@
 <script lang="ts">
 	import { themeInfo, type Theme } from '@parasolui/tokens/themes'
 	import { Button } from '@parasolui/ui/button'
-	import { SegmentedControl, StatusBadge } from '@parasolui/ui/desktop'
+	import { BAR_STEPS, SegmentedControl, StatusBadge, provideBarStep } from '@parasolui/ui/desktop'
+	import { fitBar } from '@parasolui/ui/toolbar'
 	import { ShortcutKeys } from '@parasolui/ui/shortcut-keys'
 	import { checks } from '../../checks.svelte'
 	import { press } from '../../press'
 
-	const PICKS: { value: Theme; label: string; title: string }[] = [
-		{ value: 'everforestLight', label: 'Everforest', title: 'Everforest Light' },
-		{ value: 'everforestDark', label: 'Everforest Dark', title: 'Everforest Dark' },
-		{ value: 'highContrastLight', label: 'High Contrast', title: 'High Contrast Light' },
-	]
+	const PICKS = [
+		{ value: 'everforestLight', label: 'Everforest', short: 'Light', icon: 'lucide:sun', title: 'Everforest Light' },
+		{ value: 'everforestDark', label: 'Everforest Dark', short: 'Dark', icon: 'lucide:moon', title: 'Everforest Dark' },
+		{ value: 'highContrastLight', label: 'High Contrast', short: 'Contrast', icon: 'lucide:contrast', title: 'High Contrast Light' },
+	] as const satisfies { value: Theme; label: string; short: string; icon: string; title: string }[]
 	let picked = $state<Theme>('everforestLight')
+	// The theme switcher steps down to short labels, then icons, where the column is narrow (rule 58).
+	let step = $state(0)
+	provideBarStep(() => step)
 
 	const ROWS = [
 		{ id: 'inbox', name: 'Inbox', meta: '12' },
@@ -39,7 +43,7 @@
 	const two = (n: number) => (Math.floor(n * 100) / 100).toFixed(2)
 </script>
 
-<div class="top"><SegmentedControl bind:value={picked} label="Theme" options={PICKS} /></div>
+<div class="top" {@attach fitBar({ steps: BAR_STEPS, step: () => step, set: (n) => (step = n) })}><SegmentedControl bind:value={picked} label="Theme" options={[...PICKS]} /></div>
 
 <div class="split grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]">
 	<div class="scene ui-lab-{picked}" style:color-scheme={themeInfo[picked].scheme}>

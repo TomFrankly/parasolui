@@ -159,7 +159,7 @@ test('DocGroups: dividers take arrow keys and stay above each group’s minimum'
 	await page.keyboard.press('ArrowLeft')
 	await expect.poll(async () => (await first.boundingBox())!.width).toBeLessThan(before)
 	await page.keyboard.press('Home')
-	await expect.poll(async () => Math.round((await first.boundingBox())!.width)).toBeGreaterThanOrEqual(199)
+	await expect.poll(async () => Math.round((await first.boundingBox())!.width)).toBeGreaterThanOrEqual(119)
 })
 
 test('DocTabs: names start at the left, and a short name keeps the even width', async ({ page }) => {

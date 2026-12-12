@@ -8,7 +8,7 @@
 	let title = $state('Click anywhere in this title to type in it')
 </script>
 
-<div class="flex w-72 flex-col gap-4">
+<div class="flex w-72 max-w-full flex-col gap-4">
 	<div class="flex items-center gap-3">
 		<div class="min-w-0 flex-1 font-medium">
 			<InlineEdit value={name} bind:editing label="Name of the plan" oncommit={(text) => text && (name = text)} />

@@ -10,7 +10,7 @@
 </script>
 
 <div class="flex flex-wrap items-start gap-6">
-	<div class="flex flex-col gap-3">
+	<div class="flex max-w-full flex-col gap-3">
 		<div class="h-[24rem] w-[22rem] max-w-full overflow-hidden rounded-lg border border-border bg-popover">
 			<IconPicker {sources} value={icon} onpick={(i) => (icon = i)} onremove={() => (icon = null)} label="Page icon" autofocus={false} />
 		</div>
@@ -18,7 +18,7 @@
 			<Icon value={icon} size="1.25rem" />Picked: {icon ? iconLabel(icon) : 'no icon'}
 		</p>
 	</div>
-	<div class="flex flex-col gap-3">
+	<div class="flex max-w-full flex-col gap-3">
 		<div class="h-[16rem] w-[16rem] max-w-full overflow-hidden rounded-lg border border-border bg-popover">
 			<IconPicker sources={[lucide]} upload={false} link={false} colors={false} value={simple} onpick={(i) => (simple = i)} label="Lucide icon" autofocus={false} data-testid="icon-picker-simple" />
 		</div>

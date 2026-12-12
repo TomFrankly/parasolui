@@ -4,7 +4,7 @@
 
   The actions fit themselves (rule 58): they measure the room the title leaves them with
   fitBar and step down instead of wrapping or clipping. The title gives up its room first (down to
-  8rem, then it ellipsizes); then the kit parts in the actions step on their own: BarButton and
+  8rem, or 5rem in a header under 22rem wide, then it ellipsizes); then the kit parts in the actions step on their own: BarButton and
   SegmentedControl go to their `short` labels, then icons only (labels move to tooltips), then the
   switcher becomes a menu and a `primary` BarButton goes icon-only too. Nothing to wire up:
 
@@ -93,6 +93,7 @@
 		min-height: calc(var(--parasol-control-h-md) + var(--parasol-inset));
 		padding: calc(var(--parasol-inset) / 2) var(--parasol-gutter);
 		box-shadow: inset 0 -1px 0 var(--border-subtle);
+		container: parasol-page-header / inline-size;
 	}
 	.parasol-page-header.compact {
 		gap: 0.5rem;
@@ -108,6 +109,13 @@
 	.parasol-page-header-text {
 		flex: 0 1000 auto;
 		min-width: min(8rem, 100%);
+	}
+	/* A phone-narrow header (a docs column, a narrow pane): the title goes down to 5rem, so the
+	   actions' last form still fits beside it. */
+	@container parasol-page-header (width < 22rem) {
+		.parasol-page-header-text {
+			min-width: min(5rem, 100%);
+		}
 	}
 	.parasol-page-header-row {
 		display: flex;

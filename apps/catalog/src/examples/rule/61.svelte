@@ -6,6 +6,7 @@
 	import { motion } from '@parasolui/tokens/native'
 	import { Button } from '@parasolui/ui/button'
 	import { SegmentedControl } from '@parasolui/ui/desktop'
+	import { fitBar } from '@parasolui/ui/toolbar'
 	import { motionEnabled, riseDuration, sheetRise, bezier, travelDuration } from '@parasolui/ui/motion'
 
 	type Reach = 'narrow' | 'half' | 'full'
@@ -14,6 +15,8 @@
 	let drawerOpen = $state(false)
 	let sheetOpen = $state(false)
 	let stageWidth = $state(0)
+	/** 1 where the bar is too narrow for the switcher: it becomes a menu (rule 58). */
+	let step = $state(0)
 
 	/** How far the drawer travels: its own width, in layout px. */
 	const distance = $derived(Math.round(stageWidth * SHARE[reach]))
@@ -31,9 +34,11 @@
 </script>
 
 <div class="demo">
-	<div class="bar">
+	<div class="bar" {@attach fitBar({ steps: 1, step: () => step, set: (n) => (step = n) })}>
 		<SegmentedControl
 			bind:value={reach}
+			fit={false}
+			collapsed={step >= 1}
 			label="Drawer width"
 			options={[
 				{ value: 'narrow', label: 'Narrow' },
@@ -72,6 +77,9 @@
 		align-items: center;
 		gap: var(--parasol-space-2);
 		min-width: 0;
+		& > :global(*) {
+			flex-shrink: 0;
+		}
 	}
 	.stage {
 		position: relative;

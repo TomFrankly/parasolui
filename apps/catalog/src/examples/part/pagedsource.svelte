@@ -58,7 +58,7 @@
 </script>
 
 <div class="flex h-[560px] min-h-0 flex-col gap-3">
-	<div class="flex min-w-0 items-center gap-3 text-label">
+	<div class="flex min-w-0 flex-wrap items-center gap-3 text-label">
 		<span class="text-muted-foreground">Server delay</span>
 		<SegmentedControl
 			bind:value={delay}
