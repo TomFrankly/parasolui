@@ -314,7 +314,7 @@
 	import type { EdgeFade } from '@parasolui/ui/list'
 	import type { DataSource, Field } from './core/model'
 	import { hasRow } from './core/model'
-	import { openIn, peekShows, type ViewConfig } from './core/view'
+	import { openIn, peekShows, previewLength, type ViewConfig } from './core/view'
 	import { ViewModel, type CardCover, type FieldMenuItem, type FormulaEditorFor, type OpenAs, type RowMenuFor, type ScopeChip, type ViewSelection } from './view-model.svelte'
 	import type { ViewMenuItem } from './toolbar/more-items'
 	import { isPaged } from './sources/paged.svelte'
@@ -669,7 +669,7 @@
 	// with the page preview's code when its cards show a page (the layout draws once both are in).
 	$effect.pre(() => {
 		layoutOf(view.kind).preload()
-		if (drawsPagePreview(view)) pagePreview.preload()
+		if (drawsPagePreview(view) && !pagePreview.failed) pagePreview.preload()
 	})
 	// And the list a table shows beside its side peek, so the first row opened doesn't wait for it:
 	// part of the row pages, so not with `preload` 'use' or a list without 'pages'.
@@ -688,7 +688,9 @@
 	const isSlow = $derived(busy && (slow ?? late))
 	// The skeleton keeps the spinner timing (the `delay-spinner` flourish): it shows only once a
 	// first load has lasted 300ms, then stays at least 500ms, so a quick load never flashes it.
-	const firstLoad = $derived(busy && !vm.source.rows.length)
+	/** Cards whose height the page preview sets (masonry, whole pages) wait for its code, on a switch too; after a failure each box says so instead. */
+	const previewWaits = $derived(!!view.gallery.masonry && previewLength(view).px === undefined && drawsPagePreview(view) && pagePreview.current === undefined && !pagePreview.failed)
+	const firstLoad = $derived((busy && !vm.source.rows.length) || previewWaits)
 	// svelte-ignore state_referenced_locally
 	const skeleton = useDelayedBusy(() => firstLoad, { minVisible: skeletonHold })
 	// Deletes say what went, with Undo (design rule 97): in the app's toasts, else the view's own.

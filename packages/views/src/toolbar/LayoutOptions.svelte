@@ -17,6 +17,7 @@
 	import { SettingRow } from '@parasolui/ui/desktop'
 	import { OPEN_IN, PEEK_SHOWS, PREVIEW_LENGTHS, ROW_STYLES, rowStyleOf, calendarOf, peekShows, type PeekShows, graphOf, cardPreview, listRows, openIn, showsPageIcons, type ListRows, type OpenIn, type PreviewLength, type ViewKind } from '../core/view'
 	import { LAYOUTS } from '../layouts'
+	import { pagePreview } from '../gallery/page-preview'
 	import * as RadioGroup from '@parasolui/ui/radio-group'
 	import { ParasolIcon } from '@parasolui/ui/icon'
 	import type { ViewModel } from '../view-model.svelte'
@@ -27,6 +28,11 @@
 	let { vm }: { vm: ViewModel } = $props()
 
 	const kind = $derived(vm.view.kind)
+	// Cards over rows with pages can show them ("Page content"): their code is fetched as these
+	// options open, so a card picked to show one is drawn whole at once.
+	$effect(() => {
+		if ((kind === 'gallery' || kind === 'board') && vm.source.body && !pagePreview.failed) pagePreview.preload()
+	})
 	type Height = { value: 'compact' | 'roomy'; label: string }
 	type RowStyleOption = (typeof ROW_STYLES)[number]
 	const HEIGHTS: Height[] = [{ value: 'compact', label: 'Compact' }, { value: 'roomy', label: 'Roomy' }]
