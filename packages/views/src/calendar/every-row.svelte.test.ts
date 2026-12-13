@@ -100,7 +100,9 @@ describe('calendar rows outside the days shown', () => {
 
 	it('moves a selected row outside the days shown with the one dragged, in the hours', async () => {
 		const HOUR = 48
-		const { source } = setup(`${mid}T10:00`, { span: 'week' })
+		// The week opens on today's, so the row is on today: the 10th is in another week most days.
+		const day = todayKey()
+		const { source } = setup(`${day}T10:00`, { span: 'week' })
 		const scrollBy = Element.prototype.scrollBy
 		Element.prototype.scrollBy = () => {}
 		try {
@@ -114,7 +116,7 @@ describe('calendar rows outside the days shown', () => {
 		} finally {
 			Element.prototype.scrollBy = scrollBy
 		}
-		expect(source.cell('near', 'start').value).toBe(`${mid}T11:00`)
+		expect(source.cell('near', 'start').value).toBe(`${day}T11:00`)
 		expect(source.cell('far', 'start').value).toBe(`${farDay}T10:00`)
 	})
 
