@@ -275,6 +275,9 @@ export type TextEdit = { row: string; field: string; text: string }
 
 export type CellRef = { row: string; field: string }
 
+/** A row in a source's trash (DataSource.trashed): its id, when it was deleted (ms since 1970), and its stored values by field. */
+export type TrashedRow = { id: string; deleted: number; values: Record<string, Value> }
+
 /** What a source lets views do. Missing means no: a source without `edit` is read-only. */
 export type Abilities = {
 	edit?: boolean
@@ -371,6 +374,16 @@ export interface DataSource {
 	/** Adds an empty row at `at` (else last); returns its id. */
 	addRow?(at?: number): string
 	removeRows?(ids: string[]): void
+	/**
+	 * A trash, for a source that keeps rows deleted with `removeRows` to bring back later (Notion's
+	 * Trash). The rows deleted and not back, newest first; read it in a derived and it wakes as rows
+	 * are deleted and restored. Leave the three out for no trash: deleting then has only its Undo.
+	 */
+	trashed?(): TrashedRow[]
+	/** Brings rows back from the trash, where they were, as one undo step. */
+	restoreRows?(ids: string[]): void
+	/** Deletes rows in the trash for good. Not an undo step: the views ask first. */
+	purgeRows?(ids: string[]): void
 	/** Puts every row in this order, as one step. */
 	reorder?(order: string[]): void
 	/** Gives `field` a formula; `typed: 'replace'` also drops every typed value in it so the formula shows everywhere. */

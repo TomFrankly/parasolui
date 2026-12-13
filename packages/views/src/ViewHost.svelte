@@ -161,7 +161,8 @@
 
   - The app's own parts of the view: `end` draws at the toolbar's end, after ⋯ (Upload); `onnew`
     adds a New button last in the toolbar, as Notion's, for an app that adds a row its own way (a
-    dialog asking for what a new one needs; `newLabel="New link"`); `header` draws above the
+    dialog asking for what a new one needs; `newLabel="New link"`), or `newRow="top"` for a New
+    that adds a row at the top of the view itself (a task list, an inbox); `header` draws above the
     toolbar, in the view's column, so an open row's pane sits beside it (a summary: totals and the
     last run, with Recheck):
 
@@ -172,7 +173,8 @@
 
   - The toolbar's ⋯ menu holds only what the app turns on, and isn't drawn when that's nothing:
     `exportCSV` (Export as CSV; never on a paged source), `importCSV` (Import CSV…, while the
-    source can add and edit rows) and `moreMenu`, the app's own items under them. On a phone with
+    source can add and edit rows), `trash` (Trash, the rows deleted, to restore; for a source that
+    keeps them) and `moreMenu`, the app's own items under them. On a phone with
     an editable source, Undo and Redo lead it (there's no ⌘Z). Hidden rows are shown or unhidden
     from the eye button's menu; Copy link to view is in the view's menu.
 
@@ -391,6 +393,7 @@
 		end,
 		header,
 		onnew,
+		newRow,
 		newLabel = 'New',
 		toolbar = 'full',
 		tabs = true,
@@ -399,6 +402,7 @@
 		fieldMenu,
 		exportCSV = false,
 		importCSV = false,
+		trash = false,
 		moreMenu,
 		formulaEditor,
 		cardCover,
@@ -509,6 +513,12 @@
 		header?: Snippet
 		/** The toolbar's New button, last in it as Notion's is: the app's own way to add a row (a dialog that asks for what a new one needs). Without it there's no button. */
 		onnew?: () => void
+		/**
+		 * A New button last in the toolbar that adds a row in the view itself, its title ready to type:
+		 * `top` puts it first (in the first group when the view groups), as task managers and inboxes
+		 * do; `end` puts it last. Only where the source can add rows; `onnew` wins when both are given.
+		 */
+		newRow?: 'top' | 'end'
 		/** New's label ('New'; "New link"): its word while the toolbar has room, its tooltip once it's an icon. */
 		newLabel?: string
 		/** The toolbar's form. `full` (the default): the views' tabs, Filter and Sort buttons, Settings (Layout, Properties, Group) and ⋯. `compact`, for one fixed view in an app that lists its views elsewhere: only `lead`, search and Settings (which holds those panels and counts the rules and sorts), then ⋯, `end` and New. */
@@ -527,6 +537,8 @@
 		exportCSV?: boolean
 		/** Import CSV… in the toolbar's ⋯ menu, while the source can add and edit rows. Off unless the app turns it on. */
 		importCSV?: boolean
+		/** Trash in the toolbar's ⋯ menu: the rows deleted from the view, to restore or delete forever. Only for a source that keeps them (DataSource.trashed; MemorySource does). Off unless the app turns it on. */
+		trash?: boolean
 		/** The app's own items in the toolbar's ⋯ menu, under Export and Import. The ⋯ button is drawn only when the menu has something in it. */
 		moreMenu?: (view: ViewConfig) => ViewMenuItem[]
 		/**
@@ -582,6 +594,8 @@
 		})
 		return next
 	})
+	/** The toolbar's New: the app's own (`onnew`), else a row added in the view (`newRow`). */
+	const newHandler = $derived(onnew ?? (newRow && vm.source.addRow ? () => void (newRow === 'top' ? vm.addRowFirst() : vm.addRow()) : undefined))
 	$effect.pre(() => {
 		shownVm = { source, vm }
 	})
@@ -625,7 +639,7 @@
 		vm.fieldMenu = fieldMenu ?? null
 	})
 	$effect(() => {
-		vm.more = { exportCSV, importCSV, menu: moreMenu ?? null }
+		vm.more = { exportCSV, importCSV, trash, menu: moreMenu ?? null }
 	})
 	$effect(() => {
 		vm.formulaEditor = formulaEditor ?? null
@@ -845,7 +859,7 @@
 	// come, what was asked is put back (no menu left open unseen, no row in a dialog that can't draw)
 	// and a toast says so, with Try again, which asks again (and opens the row again) once the code is in.
 	$effect(() => {
-		const asked = { menu: vm.menu, formulaFor: vm.formulaFor, optionsFor: vm.optionsFor, propertyFor: vm.propertyFor, sortAsk: vm.sortAsk }
+		const asked = { menu: vm.menu, formulaFor: vm.formulaFor, optionsFor: vm.optionsFor, propertyFor: vm.propertyFor, sortAsk: vm.sortAsk, trashOpen: vm.trashOpen }
 		// A row in the center peek or the modal is drawn by this code; one in the side pane isn't.
 		const row = (inCenter || inModal) && vm.opened ? { id: vm.opened, as: vm.openAs } : null
 		if (!Object.values(asked).some(Boolean) && !row) return
@@ -853,7 +867,7 @@
 			want(
 				hostDialogs,
 				() => (Object.assign(vm, asked), row && !vm.opened && vm.open(row.id, row.as)),
-				() => (Object.assign(vm, { menu: null, formulaFor: null, optionsFor: null, propertyFor: null, sortAsk: null }), row && vm.close()),
+				() => (Object.assign(vm, { menu: null, formulaFor: null, optionsFor: null, propertyFor: null, sortAsk: null, trashOpen: false }), row && vm.close()),
 			),
 		)
 	})
@@ -1231,7 +1245,7 @@
 		<!-- A page in place of the view hides the view rather than closing it, so it comes back as it was. -->
 		<div class="dv-view" class:away={covered} inert={covered} {@attach searchMarks(() => vm.view.search)}>
 			{#if header}<div class="dv-header" data-testid="view-header">{@render header()}</div>{/if}
-			<ViewBody {vm} {views} lead={(onmenu && viewport.phone) || lead ? start : undefined} {end} {onnew} {newLabel} {toolbar} {tabs} {busy} {settingsDocked}>
+			<ViewBody {vm} {views} lead={(onmenu && viewport.phone) || lead ? start : undefined} {end} onnew={newHandler} {newLabel} {toolbar} {tabs} {busy} {settingsDocked}>
 				{#if failed && !vm.source.rows.length}<div class="dv-empty-state" data-testid="view-error">
 						<EmptyState icon="lucide:cloud-off" title="Couldn't load these rows" description={failed}>
 							{#snippet actions()}{#if retry}<Button variant="outline" size="sm" onclick={retry} data-testid="view-retry">Retry</Button>{/if}{/snippet}
@@ -1274,6 +1288,7 @@
 		<dialogs.OptionsDialog {vm} container={inside} />
 		<dialogs.PropertyPopover {vm} container={inside} />
 		<dialogs.SortOnceDialog {vm} container={inside} />
+		{#if vm.source.trashed}<dialogs.TrashDialog {vm} container={inside} />{/if}
 	{/if}
 	{#if rowIn === 'modal' && dialogs}
 		{@const Dialog = dialogs.Dialog}

@@ -310,6 +310,7 @@ Anything else in the package is private and can move.
 - `TYPES`
 - `type TextEdit`
 - `type TimeFormat`
+- `type TrashedRow`
 - `type TypeDef`
 - `UNIT_GROUPS`
 - `type UnitGroup`

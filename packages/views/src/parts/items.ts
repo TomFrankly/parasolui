@@ -4,7 +4,7 @@
  * double-click its title to rename it, right-click (or ⌘/) for its menu; arrows walk the items as
  * the layout draws them (`vm.arrow`: ↓ is the card below in a gallery; the first ↓ selects the
  * first), ⌘↵ opens (↵ never does, as in Notion), F2 renames, ⌘A selects all,
- * ⌘⇧D duplicates, Delete or ⌫ deletes the selected items (a toast with Undo, design rule 97), Esc
+ * ⌘⇧D duplicates, ⌘⇧ and an arrow moves the selected items (ViewModel.moveSelected), Delete or ⌫ deletes the selected items (a toast with Undo, design rule 97), Esc
  * closes the open page (the arrows go on from its row), then lets go.
  */
 import { pictureOf, type Picture } from '@parasolui/ui/picture'
@@ -93,10 +93,14 @@ export function itemKey(e: KeyboardEvent, vm: ViewModel): boolean {
 	else if (k === 'Escape') vm.sel.clear()
 	// Delete deletes the selected items, with an Undo toast (design rule 97).
 	else if ((k === 'Delete' || k === 'Backspace') && vm.sel.rows.length && vm.source.removeRows) vm.removeRows(vm.rows.filter((r) => vm.sel.isRow(r)))
+	// ⌘⇧ and an arrow moves the selected items: up and down in their column or list, left and right to the next group.
+	else if (mod && e.shiftKey && !e.altKey && MOVES[k]) return vm.moveSelected(MOVES[k])
 	else if (k === 'ArrowDown' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'ArrowLeft') return stepItem(vm, k === 'ArrowDown' || k === 'ArrowRight' ? 1 : -1, e.shiftKey, k)
 	else return false
 	return true
 }
+
+const MOVES: Record<string, 'up' | 'down' | 'left' | 'right'> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }
 
 /** Up to this many selected rows, `pickedInOrder` finds each one's place in the order. */
 const FEW_PICKED = 8
