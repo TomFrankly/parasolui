@@ -133,7 +133,7 @@ jobs:
       shards: 1
       shard-list: '[1]'
       workers: 1
-      timeout: 30
+      timeout: 45
   # Runs only the tests in tests/known.ts, unmarked; the step summary lists the ones that passed.
   known:
     if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}

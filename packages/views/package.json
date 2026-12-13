@@ -13,6 +13,7 @@
 		"./embed": "./src/embed.ts",
 		"./icons": "./src/icons.ts",
 		"./sample": "./src/sample/index.ts",
+		"./load-rows": "./src/load/load-rows.ts",
 		"./styles/views.css": "./styles/views.css"
 	},
 	"dependencies": {

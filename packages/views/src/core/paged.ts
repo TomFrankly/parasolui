@@ -31,6 +31,7 @@
  * and it is the reference for what a real server should return.
  */
 import type { DataSource, Field, Value } from './model'
+import { placeOf } from './query'
 import { runQuery } from './query'
 import { isFilterGroup, makeView, newId, ruleApplies, throughField, viewForPage, type FilterItem, type FilterRule, type SortRule, type ViewConfig } from './view'
 import type { KindDefs } from './kinds'
@@ -307,5 +308,28 @@ export function positionalOrder(s: { readonly total?: number | null; rowAt(i: nu
 		},
 		/** Marks it as positional: the selection's select all means every row the query matches. */
 		positional: true as const,
+	}
+}
+
+/**
+ * A view's rows and then `toCome` stand-ins, for rows still on their way to a source filling in
+ * parts (DataSource `loading`, `total`), as a RowOrder: the same stand-ins a positional source
+ * draws where it holds no row, so the count and the scrollbar are the whole load's from the start.
+ * Marked positional, for the views to draw it from the count; `held` is its rows, which select all
+ * takes (rows that come after aren't selected, as with any list of rows).
+ */
+export function comingOrder(rows: readonly string[], toCome: number) {
+	const n = rows.length
+	let place: ((id: string) => number) | null = null
+	return {
+		length: n + toCome,
+		at: (i: number) => (i < n ? rows[i] : pendingRowId(i)),
+		indexOf(id: string) {
+			const p = pendingRowAt(id)
+			if (p < 0) return (place ??= placeOf(rows))(id)
+			return p >= n && p < n + toCome ? p : -1
+		},
+		positional: true as const,
+		held: rows,
 	}
 }

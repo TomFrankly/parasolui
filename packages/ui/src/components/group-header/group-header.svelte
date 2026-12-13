@@ -18,12 +18,16 @@
 	import { NumberRoll } from '../number-roll/index.js'
 	import { shellTooltip } from '../../desktop/shellTooltip.svelte'
 
+	/** A plain count's text, as NumberRoll writes it (toLocaleString), from one formatter for every heading. */
+	const plain = new Intl.NumberFormat()
+
 	let {
 		label,
 		hue,
 		count,
 		measure,
 		collapsed = false,
+		roll = true,
 		ontoggle,
 		testid,
 		actions,
@@ -41,6 +45,8 @@
 		measure?: string
 		/** Whether the group is folded. */
 		collapsed?: boolean
+		/** Whether the count's digits roll when it changes (NumberRoll); false shows it plain, as for a heading off the screen. */
+		roll?: boolean
 		/** Called when the heading is pressed, to fold or unfold the group. */
 		ontoggle: () => void
 		/** The button's `data-testid` (a `data-testid` attribute works too). */
@@ -56,7 +62,7 @@
 	<Button variant="ghost" size="sm" class="parasol-group-fold min-w-0 max-w-full shrink gap-2 ps-1 pe-2 text-body aria-expanded:bg-transparent aria-expanded:hover:bg-(--parasol-tint-hover)" data-testid={testid} {...rest} data-parasol-row-button aria-expanded={!collapsed} onclick={ontoggle}>
 		<ParasolIcon name="lucide:chevron-right" class="size-3.5 shrink-0 transition-transform {collapsed ? '' : 'rotate-90'}" />
 		{#if hue}<Tag {hue} {label} size="sm" />{:else}<span class="parasol-group-label" {@attach shellTooltip({ text: label, truncated: true })}>{label}</span>{/if}
-		{#if count !== undefined}<span class="parasol-group-count">{#key label}<NumberRoll value={count} />{/key}</span>{/if}
+		{#if count !== undefined}<span class="parasol-group-count">{#if roll}{#key label}<NumberRoll value={count} />{/key}{:else}<span data-slot="number-roll">{plain.format(count)}</span>{/if}</span>{/if}
 		{#if measure}<span class="parasol-group-measure">{measure}</span>{/if}
 	</Button>
 {/snippet}

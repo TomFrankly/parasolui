@@ -97,10 +97,19 @@ export class Selection {
 	#picked = $derived(new Set(this.#rows))
 	isRow = (id: string) => (this.all ? !this.except.has(id) && !isPendingRow(id) : this.#picked.has(id))
 
-	/** Selects every row: over a positional order, every row the query matches (`all`), not only those held. */
+	/**
+	 * Selects every row: over a positional order, every row the query matches (`all`), not only those
+	 * held; over rows filling in parts (core/paged comingOrder), the rows in so far.
+	 */
 	selectAllRows() {
 		this.clearRange()
 		const o = this.order()
+		// Rows still to come to a source filling in parts: the rows in so far, as a list.
+		const held = (o as { held?: readonly string[] }).held
+		if (held) {
+			this.rows = [...held]
+			return
+		}
 		if (isPositionalOrder(o)) {
 			this.#rows = []
 			this.except = new Set()

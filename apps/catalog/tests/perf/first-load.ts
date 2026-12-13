@@ -16,8 +16,11 @@ import type { BrowserContextOptions, CDPSession, Page } from '@playwright/test'
 
 export const REPO = resolve(fileURLToPath(new URL('.', import.meta.url)), '../../../..')
 
-/** The network a first visit is measured on (about a slow home connection) and how much slower the CPU is. */
-export const SLOW = { downMbps: 10, upMbps: 5, rttMs: 40, cpu: 4 }
+/**
+ * The network a first visit is measured on (about a slow home connection) and how much slower the CPU
+ * is. `LOAD_CPU` sets another CPU slowdown, to see locally what a slower runner would.
+ */
+export const SLOW = { downMbps: 10, upMbps: 5, rttMs: 40, cpu: Number(process.env.LOAD_CPU) || 4 }
 
 /** The windows a first visit is measured in: a laptop's, and a phone's (a 3x screen, touch). */
 export const WINDOWS = {
@@ -66,9 +69,27 @@ const brotli = promisify(brotliCompress)
  * get the strongest setting, as a build step would precompress them; data files a lighter one, as a
  * server compressing them once would. Each file is compressed once and kept, so a warm-up visit
  * keeps compression time out of the measured ones.
+ *
+ * A data file asked for with `?pieces=<n>&gap=<ms>` comes in n pieces, uncompressed: the first at
+ * once, the rest only once `release()` is called, `gap` ms apart (0: all together). A spec picks
+ * when the rows arrive and how fast, rather than leaving it to the machine.
  */
 export async function serve(dist: string, data?: string, { dataAt = '/data/' } = {}) {
 	const packed = new Map<string, Promise<Buffer>>()
+	let opened!: () => void
+	let gate = new Promise<void>((r) => (opened = r))
+	const release = () => opened()
+	const paced = async (res: ServerResponse, body: Buffer, pieces: number, gap: number) => {
+		const size = Math.ceil(body.length / pieces)
+		res.setHeader('Content-Length', String(body.length))
+		res.write(body.subarray(0, size))
+		await gate
+		for (let i = 1; i < pieces; i++) {
+			if (gap) await new Promise((r) => setTimeout(r, gap))
+			res.write(body.subarray(i * size, (i + 1) * size))
+		}
+		res.end()
+	}
 	const inside = (dir: string, rest: string) => {
 		const root = normalize(dir + sep)
 		const file = normalize(join(root, rest))
@@ -109,6 +130,8 @@ export async function serve(dist: string, data?: string, { dataAt = '/data/' } =
 		res.setHeader('Cache-Control', 'no-cache')
 		res.setHeader('Vary', 'Accept-Encoding')
 		let body: Buffer = readFileSync(file)
+		const ask = new URLSearchParams((req.url ?? '').split('?')[1] ?? '')
+		if (data && file.startsWith(normalize(data + sep)) && ask.has('pieces')) return paced(res, body, Number(ask.get('pieces')), Number(ask.get('gap') ?? 0))
 		if (!PACKED.has(ext) && /\bbr\b/.test(String(req.headers['accept-encoding'] ?? ''))) {
 			const quality = file.startsWith(dist) ? constants.BROTLI_MAX_QUALITY : 9
 			if (!packed.has(file)) packed.set(file, brotli(body, { params: { [constants.BROTLI_PARAM_QUALITY]: quality, [constants.BROTLI_PARAM_SIZE_HINT]: body.length } }))
@@ -121,7 +144,18 @@ export async function serve(dist: string, data?: string, { dataAt = '/data/' } =
 	const server = createServer((req, res) => void handle(req, res))
 	await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
 	const { port } = server.address() as AddressInfo
-	return { url: `http://127.0.0.1:${port}/`, close: () => new Promise<void>((done) => server.close(() => done())) }
+	return {
+		url: `http://127.0.0.1:${port}/`,
+		/** Lets the paced data files go on; the next ones asked for wait again. */
+		release: () => {
+			release()
+			gate = new Promise<void>((r) => (opened = r))
+		},
+		close: () => {
+			release()
+			return new Promise<void>((done) => server.close(() => done()))
+		},
+	}
 }
 
 /** Turns the page's cache off and, with `slow`, puts it on the slow network and CPU. Call before it navigates; the session it returns reports the page's requests. */

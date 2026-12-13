@@ -10,7 +10,9 @@ import { formatValue, isEmpty, NO_GROUP, typeOf, type GroupKey } from './types'
 import { refResolver } from './refs'
 import { summariesFor, summarize, summaryValue } from './summary'
 import { nestResult, parentId, subitemDisplay, type SubitemCount } from './subitems'
-import { columnOf, dictOf, lowerTextOf, positionsOf, settingsKey, type Dict } from './columns'
+import { columnOf, dictGrewFrom, dictOf, grown, grownFrom, isGrown, lowerTextOf, positionsOf, settingsKey, type Dict } from './columns'
+import { onceRows } from './once-rows'
+import { GroupNotes, onceIn, placeInList, rowsOf } from './group-places'
 
 export type RowGroup = {
 	key: string
@@ -120,7 +122,7 @@ export function runQuery(source: DataSource, view: ViewConfig, opts: QueryOption
 		}
 	}
 	// A board's sub-groups split each column's cards (unset, or another layout: nothing changes).
-	if (a.subgroups) r = splitSubgroups(r, a.subgroups.groups, a.subgroups.keepsEmpty)
+	if (a.subgroups) r = splitSubgroups(r, a.subgroups.groups, a.subgroups.keepsEmpty, a.subgroups.split, a.subgroups.split.repeats)
 	if (view.loadLimit && limitsRows(view.kind)) r = limitRows(r, view.loadLimit, opts.loaded)
 	return r
 }
@@ -226,17 +228,45 @@ export function sortRows(source: DataSource, rows: string[], rules: SortRule[]):
 	return idx.map((i) => rows[i])
 }
 
+/** Where a split into sub-groups is kept (a source, by the two properties), and whether the columns' groups repeat a row. */
+type SplitAt = { source: DataSource; key: string; repeats: boolean }
+/** One sub-group's part of one column, as last split: the column's rows and the sub-group's it was split from. */
+type Cell = { from: readonly string[]; sub: readonly string[]; rows: string[] }
+/** The last split per source and pair of properties: as rows come in parts, each part's rows are split, not every row again. */
+const splits = new WeakMap<DataSource, Map<string, { cells: Map<string, Cell>; subs: Map<string, { cells: string[][]; rows: string[]; all?: string[] }> }>>()
+/** Whether `after` is `before`, or was made from it by adding rows to its end (`grown`), a few steps back at most. */
+function sameOrGrown(before: readonly string[], after: readonly string[]): boolean {
+	for (let a: readonly string[] | undefined = after, steps = 0; a && steps < 8; a = grownFrom(a), steps++) if (a === before) return true
+	return false
+}
+
 /**
  * A grouped result with each group's rows split among the sub-groups (`subs`: the matched rows
  * grouped by the sub-group's property). A sub-item drawn under its parent stays with it, in the
  * parent's sub-group, as it stays in the parent's group. The groups themselves are left as they are.
+ *
+ * As rows come in parts, a column and a sub-group each only gain rows at their end (`grown`): the
+ * column's new rows are split by the sub-group's new ones, and the rest is the split before, so a
+ * part costs its rows, not the whole result's again.
  */
-function splitSubgroups(r: QueryResult, subs: RowGroup[], keepsEmpty: boolean): QueryResult {
+function splitSubgroups(r: QueryResult, subs: RowGroup[], keepsEmpty: boolean, at?: SplitAt, repeats = true): QueryResult {
 	if (!r.groups) return r
 	const depth = r.depth
+	let bySource = at && splits.get(at.source)
+	if (at && !bySource) splits.set(at.source, (bySource = new Map()))
+	// Sub-items drawn under their parents move with them: split afresh.
+	const keeps = !!bySource && !depth && !r.groups.some((g) => g.all)
+	const prev = keeps ? bySource!.get(at!.key) : undefined
+	const cells = new Map<string, Cell>()
+	const subRows = new Map<string, { cells: string[][]; rows: string[]; all?: string[] }>()
 	const subgroups = subs.flatMap((sub): Subgroup[] => {
-		const has = new Set(sub.rows)
+		let has: Set<string> | null = null
+		// The sub-group's rows added since the split before (by the rows it was split from then).
+		let gainedSince: readonly string[] | null = null
+		let gained: Set<string> | null = null
 		const pick = (rows: string[]) => {
+			if (!rows.length) return []
+			has ??= new Set(sub.rows)
 			const out: string[] = []
 			let on = false
 			for (const row of rows) {
@@ -246,16 +276,38 @@ function splitSubgroups(r: QueryResult, subs: RowGroup[], keepsEmpty: boolean): 
 			return out
 		}
 		const groups = r.groups!.map((g): RowGroup => {
-			const rows = pick(g.rows)
+			const id = `${sub.key}\u0000${g.key}`
+			const was = prev?.cells.get(id)
+			let rows: string[]
+			if (was && was.from === g.rows && was.sub === sub.rows) rows = was.rows
+			else if (was && sameOrGrown(was.from, g.rows) && sameOrGrown(was.sub, sub.rows)) {
+				// The column's new rows are new to the view: in this sub-group if it gained them.
+				if (gainedSince !== was.sub) (gainedSince = was.sub), (gained = new Set(sub.rows.slice(was.sub.length)))
+				rows = was.rows
+				if (gained!.size) {
+					const added: string[] = []
+					for (let i = was.from.length; i < g.rows.length; i++) if (gained!.has(g.rows[i])) added.push(g.rows[i])
+					if (added.length) rows = grown(was.rows, was.rows.concat(added)) as string[]
+				}
+			} else rows = pick(g.rows)
+			if (keeps) cells.set(id, { from: g.rows, sub: sub.rows, rows })
 			const all = g.all ? pick(g.all) : rows
 			return { key: g.key, label: g.label, hue: g.hue, collapsed: g.collapsed, rows, ...(g.all ? { all, total: all.length } : {}) }
 		})
-		const rows = unique(groups.flatMap((g) => g.rows))
-		const all = unique(groups.flatMap(allRows))
+		// The sub-group's rows, column by column, each once: as before when no column changed.
+		const before = prev?.subs.get(sub.key)
+		const same = !!before && before.cells.length === groups.length && groups.every((g, k) => g.rows === before.cells[k])
+		const rows = same ? before!.rows : repeats ? unique(groups.flatMap((g) => g.rows)) : groups.flatMap((g) => g.rows)
+		const all = same ? (before!.all ?? before!.rows) : groups.some((g) => g.all) ? unique(groups.flatMap(allRows)) : rows
+		if (keeps) subRows.set(sub.key, { cells: groups.map((g) => g.rows), rows, ...(all !== rows ? { all } : {}) })
 		// One whose rows all sit under parents in other sub-groups goes, as a group emptied that way does.
 		if (!all.length && sub.rows.length && !keepsEmpty) return []
 		return [{ ...sub, rows, ...(all.length !== rows.length ? { all, total: all.length } : {}), groups }]
 	})
+	if (bySource) {
+		if (keeps) bySource.set(at!.key, { cells, subs: subRows })
+		else bySource.delete(at!.key)
+	}
 	return { ...r, subgroups }
 }
 
@@ -314,7 +366,10 @@ export function limitRows(r: QueryResult, limit: number, loaded?: (group: string
 		more += c.more
 		return { ...g, rows: c.rows, all: allRows(g), total: rowCount(g), more: c.more }
 	})
-	return more ? { ...r, groups, rows: groups.flatMap((g) => g.rows), all: groups.flatMap(allRows), more } : r
+	// Every row: the groups' rows as they were, which the rows are when grouping made them (and not
+	// sub-items nested in), so what's kept for them (each once, each one's place) still serves.
+	const all = !r.depth && !r.groups.some((g) => g.all) ? r.rows : groups.flatMap(allRows)
+	return more ? { ...r, groups, rows: groups.flatMap((g) => g.rows), all, more } : r
 }
 
 /**
@@ -324,7 +379,7 @@ export function limitRows(r: QueryResult, limit: number, loaded?: (group: string
  * a column (core/columns): a filter tests, a search formats and a sort ranks each distinct value
  * once, and the ids are looked up only for what it hands back.
  */
-function arrange(source: DataSource, asked: ViewConfig): { result: QueryResult; matched: string[]; inView: string[]; keepsEmpty: boolean; subgroups?: { groups: RowGroup[]; keepsEmpty: boolean } } {
+function arrange(source: DataSource, asked: ViewConfig): { result: QueryResult; matched: string[]; inView: string[]; keepsEmpty: boolean; subgroups?: { groups: RowGroup[]; keepsEmpty: boolean; split: SplitAt } } {
 	// This Page (core/view THIS_PAGE) as the page the view sits on; the rules that name it say what
 	// the view is about, as its scope does.
 	const about = withThisPage(thisPageRules(asked), asked.page)
@@ -368,6 +423,7 @@ function arrange(source: DataSource, asked: ViewConfig): { result: QueryResult; 
 	// counted as hidden or filtered out.
 	let idx: Int32Array = new Int32Array(ids.length)
 	for (let i = 0; i < idx.length; i++) idx[i] = i
+	const every = idx
 	const scope = view.scope?.length ? reading(view.scope, scopeRules(view)) : null
 	if (scope?.items.length) idx = keep(idx, (i) => scope.items.every((x) => scope.test(x, i)))
 	// The reader's This Page rules (thisPageRules) leave rows out as filters do, but a page with none
@@ -399,8 +455,12 @@ function arrange(source: DataSource, asked: ViewConfig): { result: QueryResult; 
 	const nests = !!view.subitems
 	const inView = nests ? idsOf(inViewIdx) : []
 	const shown = lastRows.get(source)
-	const rows = shown && sameIds(shown, ids, idx) ? shown : idsOf(idx)
+	// Every row of a source filling in parts (its list `grown` from the one before), in its order:
+	// the source's own list, so what's kept for it (each row's place, carried over part to part)
+	// serves the view's rows too. Any other list could be changed in place, so the view gets a copy.
+	const rows = idx === every && isGrown(ids) ? (ids as string[]) : shown && sameIds(shown, ids, idx) ? shown : idsOf(idx)
 	lastRows.set(source, rows)
+	if (rows !== ids) picked.set(rows, { ids, idx })
 
 	// A calendar places rows on their dates and a graph by its arrows, so neither groups them.
 	const gf = view.group && view.kind !== 'calendar' && view.kind !== 'graph' ? byId.get(view.group.field) : undefined
@@ -414,8 +474,11 @@ function arrange(source: DataSource, asked: ViewConfig): { result: QueryResult; 
 	// A board's sub-groups (ViewConfig.subgroup): the same rows by a second property, under its own
 	// rule. Not for another layout, nor by the property the view already groups by.
 	const sf = view.subgroup && view.kind === 'board' ? byId.get(view.subgroup.field) : undefined
-	const subgroups = sf && sf.id !== gf.id ? { subgroups: makeGroups(source, byId, idx, ids, dict(sf.id), sf, view.subgroup!, narrowed, fixes) } : {}
-	return { result: { rows: list.flatMap((g) => g.rows), groups: list, filteredOut, ...inScope, hidden: hiddenCount }, matched: rows, inView, keepsEmpty: made.keepsEmpty, ...subgroups }
+	const subgroups = sf && sf.id !== gf.id ? { subgroups: { ...makeGroups(source, byId, idx, ids, dict(sf.id), sf, view.subgroup!, narrowed, fixes), split: { source, key: `${gf.id}\u0000${sf.id}`, repeats: made.repeats } } } : {}
+	// With each row's place in them noted (from what makeGroups noted), so placeOf finds it at once.
+	const grouped = rowsOf(list)
+	if (!made.repeats) onceRows.add(grouped)
+	return { result: { rows: grouped, groups: list, filteredOut, ...inScope, hidden: hiddenCount }, matched: rows, inView, keepsEmpty: made.keepsEmpty, ...subgroups }
 }
 
 /** How many places of `idx` pass. */
@@ -492,6 +555,39 @@ const lastSearch = new WeakMap<DataSource, { q: string; input: Int32Array; dicts
  * Checked id by id, so a source that reorders its rows in place still gets a new list.
  */
 const lastRows = new WeakMap<DataSource, string[]>()
+/** A view's rows that are some of its source's (filtered, sorted): the source's ids and where each row is in them. */
+const picked = new WeakMap<readonly string[], { ids: readonly string[]; idx: Int32Array; at?: Int32Array }>()
+/**
+ * Where an id is in `rows` (-1 if it isn't), as `rows.indexOf` would say but at once. For a view's
+ * rows from `arrange`, it's worked out from the source's own index of ids, which carries over as
+ * rows come in parts (`grown`), and a typed array of places, so a new order (another part sorted
+ * in) costs a pass over numbers, not a map of every id.
+ */
+export function placeOf(rows: readonly string[]): (id: string) => number {
+	const p = picked.get(rows)
+	// A list made from groups: from what was noted as it was made (core/group-places).
+	const inList = placeInList(rows)
+	if (inList) return inList
+	if (!p) {
+		// The map can be carried on to a longer array (`grown`): a place past these rows isn't in them.
+		const at = positionsOf(rows)
+		const n = rows.length
+		return (id) => {
+			const i = at.get(id)
+			return i === undefined || i >= n ? -1 : i
+		}
+	}
+	if (!p.at) {
+		p.at = new Int32Array(p.ids.length).fill(-1)
+		for (let k = 0; k < p.idx.length; k++) p.at[p.idx[k]] = k
+	}
+	const at = p.at
+	const of = positionsOf(p.ids)
+	return (id) => {
+		const i = of.get(id)
+		return i === undefined || i >= at.length ? -1 : at[i]
+	}
+}
 /** Whether `shown` is `idx`'s rows' ids, in order. */
 const sameIds = (shown: string[], ids: readonly string[], idx: Int32Array) => {
 	if (shown.length !== idx.length) return false
@@ -515,21 +611,63 @@ function searchRows(source: DataSource, idx: Int32Array, q: string, dict: (field
 	// A field's settings change its text (a number's decimals): the last search's rows no longer hold.
 	const keys = fields.map(settingsKey)
 	const was = lastSearch.get(source)
-	const narrow = !!was && q.startsWith(was.q) && sameIdx(was.input, idx) && was.dicts.length === dicts.length && was.dicts.every((d, k) => d === dicts[k] && was.keys[k] === keys[k])
-	const from = narrow ? was!.out : idx
+	const like = !!was && was.dicts.length === dicts.length && was.keys.every((k, i) => k === keys[i])
+	let out: Int32Array
+	if (like && was.q === q && was.dicts.every((d, k) => grewTo(d, dicts[k])) && startsWith(idx, was.input)) {
+		// Rows came in after the ones searched last time (a source filling in parts): only they are tested.
+		const more = matchRows(source, fields, dicts, idx.subarray(was.input.length), q)
+		out = new Int32Array(was.out.length + more.length)
+		out.set(was.out)
+		out.set(more, was.out.length)
+	} else {
+		const narrow = like && q.startsWith(was.q) && sameIdx(was.input, idx) && was.dicts.every((d, k) => d === dicts[k])
+		out = matchRows(source, fields, dicts, narrow ? was.out : idx, q)
+	}
+	lastSearch.set(source, { q, input: idx, dicts, keys, out })
+	return out
+}
+/** Whether `after` is `before` or grew from it (a column that came in parts). */
+function grewTo(before: Dict, after: Dict): boolean {
+	for (let d: Dict | undefined = after, steps = 0; d && steps < 8; d = dictGrewFrom(d), steps++) if (d === before) return true
+	return false
+}
+/** Whether `a` starts with `b`'s items. */
+function startsWith(a: Int32Array, b: Int32Array): boolean {
+	if (b.length > a.length) return false
+	for (let k = 0; k < b.length; k++) if (a[k] !== b[k]) return false
+	return true
+}
+/** Whether each distinct value holds the search, per dict: 0 not tested yet, 1 holds it, 2 doesn't. */
+const matchCache = new WeakMap<Dict, { key: string | null; q: string; memo: Uint8Array }>()
+function memoOf(d: Dict, f: Field, q: string): Uint8Array {
+	const key = settingsKey(f)
+	const kept = matchCache.get(d)
+	if (kept && kept.q === q && kept.key === key && key !== null) return kept.memo
+	const memo = new Uint8Array(d.distinct.length)
+	// A grown column's values so far were tested already, slot for slot.
+	const was = key === null ? undefined : dictGrewFrom(d)
+	const prev = was && matchCache.get(was)
+	if (prev && prev.q === q && prev.key === key) memo.set(prev.memo)
+	matchCache.set(d, { key, q, memo })
+	return memo
+}
+/** Which of `from`'s rows hold `q` in any field: a field at a time over the rows no field has matched yet, a tight loop rather than a call per row and field. */
+function matchRows(source: DataSource, fields: Field[], dicts: Dict[], from: Int32Array, q: string): Int32Array {
 	const n = from.length
-	// A field at a time over the rows no field has matched yet: a tight loop, not a call per row and field.
 	const hit = new Uint8Array(n)
 	let left = n
 	for (let k = 0; k < fields.length && left; k++) {
 		const d = dicts[k]
 		const slot = d.slot
 		const text = lowerTextOf(d, fields[k], source)
-		// 0: not tested yet, 1: holds q, 2: doesn't.
-		const memo = new Uint8Array(d.distinct.length)
+		const memo = memoOf(d, fields[k], q)
 		if (d.distinct.length * ROWS_PER_VALUE < left) {
 			let any = false
-			for (let s = 0; s < memo.length; s++) if ((memo[s] = text(s).includes(q) ? 1 : 2) === 1) any = true
+			for (let s = 0; s < memo.length; s++) {
+				let m = memo[s]
+				if (!m) memo[s] = m = text(s).includes(q) ? 1 : 2
+				if (m === 1) any = true
+			}
 			if (!any) continue
 		}
 		for (let j = 0; j < n; j++) {
@@ -540,12 +678,9 @@ function searchRows(source: DataSource, idx: Int32Array, q: string, dict: (field
 			if (m === 1) (hit[j] = 1), left--
 		}
 	}
-	let out = from
-	if (left) {
-		out = new Int32Array(n - left)
-		for (let j = 0, o = 0; j < n; j++) if (hit[j]) out[o++] = from[j]
-	}
-	lastSearch.set(source, { q, input: idx, dicts, keys, out })
+	if (!left) return from
+	const out = new Int32Array(n - left)
+	for (let j = 0, o = 0; j < n; j++) if (hit[j]) out[o++] = from[j]
 	return out
 }
 
@@ -584,8 +719,13 @@ function sortIdx(source: DataSource, idx: Int32Array, rules: SortRule[], dict: (
  * values those rows hold (a search's few matches in a column of a million dates), not every one.
  */
 const FEW_ROWS = 4
-/** Ranks of every distinct value, kept with the column while the field's settings stay the same (core/columns' settingsKey). */
-const rankCache = new WeakMap<Dict, { key: string; rank: Int32Array; blank: Uint8Array; count: number }>()
+/**
+ * Ranks of every distinct value, kept with the column while the field's settings stay the same
+ * (core/columns' settingsKey), with the filled values in order (`order`, `same[j]` when `order[j]`
+ * equals the one before) so a column that grew sorts in only its new values.
+ */
+type Ranks = { key: string; rank: Int32Array; blank: Uint8Array; count: number; order: Int32Array; same: Uint8Array }
+const rankCache = new WeakMap<Dict, Ranks>()
 /**
  * The distinct values' ranks (equal values share one) among the non-empty ones, which are `count`
  * many ranks: of every value, or only of those `idx`'s rows hold when they're few (FEW_ROWS).
@@ -595,7 +735,15 @@ function rankDistinct(source: DataSource, d: Dict, f: Field, idx: Int32Array): {
 	const kept = key === null ? undefined : rankCache.get(d)
 	if (kept && kept.key === key) return kept
 	const t = typeOf(f, source.kinds)
+	const cmp = (a: number, b: number) => t.compare(d.distinct[a], d.distinct[b], f)
 	const n = d.distinct.length
+	const was = key === null ? undefined : dictGrewFrom(d)
+	const prev = was && rankCache.get(was)
+	if (key !== null && prev && prev.key === key) {
+		const ranks = rankGrown(d, prev, cmp)
+		rankCache.set(d, ranks)
+		return ranks
+	}
 	const few = idx.length * FEW_ROWS < n
 	const blank = new Uint8Array(n)
 	const filled: number[] = []
@@ -610,17 +758,59 @@ function rankDistinct(source: DataSource, d: Dict, f: Field, idx: Int32Array): {
 			if (!seen[s]) (seen[s] = 1), take(s)
 		}
 	} else for (let s = 0; s < n; s++) take(s)
-	const cmp = (a: number, b: number) => t.compare(d.distinct[a], d.distinct[b], f)
 	filled.sort(cmp)
-	const rank = new Int32Array(n)
-	let r = 0
-	for (let j = 0; j < filled.length; j++) {
-		if (j && cmp(filled[j - 1], filled[j]) !== 0) r++
-		rank[filled[j]] = r
-	}
-	const out = { rank, blank, count: filled.length ? r + 1 : 0 }
-	if (key !== null && !few) rankCache.set(d, { key, ...out })
+	const order = Int32Array.from(filled)
+	const same = new Uint8Array(order.length)
+	for (let j = 1; j < order.length; j++) same[j] = cmp(order[j - 1], order[j]) === 0 ? 1 : 0
+	const out = { key: key ?? '', blank, order, same, ...ranksOf(order, same, n) }
+	if (key !== null && !few) rankCache.set(d, out)
 	return out
+}
+/** Each value's rank from the values in order. */
+function ranksOf(order: Int32Array, same: Uint8Array, n: number): { rank: Int32Array; count: number } {
+	const rank = new Int32Array(n)
+	let r = -1
+	for (let j = 0; j < order.length; j++) rank[order[j]] = same[j] ? r : ++r
+	return { rank, count: r + 1 }
+}
+/**
+ * A grown dict's ranks from the ones before it: its new values sorted and each placed among the old
+ * by a binary search (after the old ones it equals), then the ranks counted again. The new values
+ * cost their sort; the rest is a pass over whole numbers.
+ */
+function rankGrown(d: Dict, prev: Ranks, cmp: (a: number, b: number) => number): Ranks {
+	const n = d.distinct.length
+	const from = prev.blank.length
+	const blank = new Uint8Array(n)
+	blank.set(prev.blank)
+	const added: number[] = []
+	for (let s = from; s < n; s++) {
+		if (isEmpty(d.distinct[s])) blank[s] = 1
+		else added.push(s)
+	}
+	added.sort(cmp)
+	const old = prev.order
+	const order = new Int32Array(old.length + added.length)
+	const same = new Uint8Array(order.length)
+	let o = 0
+	let j = 0
+	for (const s of added) {
+		// The first old value after s: s goes after every old value it equals.
+		let lo = o
+		let hi = old.length
+		while (lo < hi) {
+			const mid = (lo + hi) >> 1
+			if (cmp(old[mid], s) <= 0) lo = mid + 1
+			else hi = mid
+		}
+		// Old values keep their flags: the one after s was after an equal or lower value, and is higher than s.
+		for (; o < lo; o++, j++) (order[j] = old[o]), (same[j] = prev.same[o])
+		order[j] = s
+		same[j] = j > 0 && cmp(order[j - 1], s) === 0 ? 1 : 0
+		j++
+	}
+	for (; o < old.length; o++, j++) (order[j] = old[o]), (same[j] = prev.same[o])
+	return { key: prev.key, blank, order, same, ...ranksOf(order, same, n) }
 }
 
 /**
@@ -628,26 +818,14 @@ function rankDistinct(source: DataSource, d: Dict, f: Field, idx: Int32Array): {
  * `narrowed`: a filter or search is narrowing the rows of a layout that then drops the groups it
  * emptied. `fixes`: the values the view's scope fixes (scopeFixes), which leave no other group to offer.
  */
-function makeGroups(source: DataSource, byId: Map<string, Field>, idx: Int32Array, ids: readonly string[], d: Dict, gf: Field, rule: GroupRule, narrowed: boolean, fixes: { field: string; value: Value }[]): { groups: RowGroup[]; keepsEmpty: boolean } {
+
+function makeGroups(source: DataSource, byId: Map<string, Field>, idx: Int32Array, ids: readonly string[], d: Dict, gf: Field, rule: GroupRule, narrowed: boolean, fixes: { field: string; value: Value }[]): { groups: RowGroup[]; keepsEmpty: boolean; repeats: boolean } {
 	const t = typeOf(gf, source.kinds)
-	const groups = new Map<string, RowGroup>()
 	const collapsed = new Set(rule.collapsed)
-	const add = (key: string, label: string, hue: Hue | undefined, row: string) => {
-		let g = groups.get(key)
-		if (!g) groups.set(key, (g = { key, label, hue, rows: [], collapsed: collapsed.has(key) }))
-		g.rows.push(row)
-	}
-	// The groups a value falls in, worked out once per distinct value: a choice's few options, not every row.
-	const keysOf: (GroupKey[] | undefined)[] = new Array(d.distinct.length)
-	const none = `No ${gf.name}`
-	for (let k = 0; k < idx.length; k++) {
-		const i = idx[k]
-		const s = d.slot[i]
-		const keys = (keysOf[s] ??= t.groups(d.distinct[s], gf))
-		const row = ids[i]
-		if (!keys.length) add(NO_GROUP, none, undefined, row)
-		for (const key of keys) add(key.key, key.label, key.hue, row)
-	}
+	const made = groupRows(source, idx, ids, d, gf, t)
+	const repeats = made.repeats
+	const groups = new Map<string, RowGroup>()
+	for (const g of made.groups.values()) groups.set(g.key, { key: g.key, label: g.label, hue: g.hue, rows: g.rows, collapsed: collapsed.has(g.key) })
 	// Groups follow the type's order (a choice's options), and keep empty ones there unless hidden.
 	// A type with no order of its own may still list its groups (a ref's things, RefResolver.groupList).
 	const order = t.groupOrder?.(gf)
@@ -678,7 +856,90 @@ function makeGroups(source: DataSource, byId: Map<string, Field>, idx: Int32Arra
 	list = orderGroups(list, rule.order, source, byId)
 	if (rule.noValue === 'first') list = [...list.filter((g) => g.key === NO_GROUP), ...list.filter((g) => g.key !== NO_GROUP)]
 	if (rule.hideEmpty) list = list.filter((g) => g.rows.length)
-	return { groups: list, keepsEmpty: !!offered || (keeps && !!rule.keepEmpty) }
+	return { groups: list, keepsEmpty: !!offered || (keeps && !!rule.keepEmpty), repeats }
+}
+
+/** A view's rows grouped by a property, before the view's rule (its order, folded and empty groups) is applied. */
+type Grouping = {
+	ids: readonly string[]
+	idx: Int32Array
+	d: Dict
+	gf: Field
+	t: unknown
+	/** Each row's groups and places in them, by its place in `ids` (core/group-places). */
+	notes: GroupNotes
+	/** The groups a value falls in, by its slot in `d`: worked out once per distinct value. */
+	keysOf: (GroupKey[] | undefined)[]
+	groups: Map<string, { key: string; label: string; hue: Hue | undefined; rows: string[]; g: number }>
+	repeats: boolean
+}
+/** The last grouping per source and property: a view's rows that only grew (a part in) add to it. */
+const groupings = new WeakMap<DataSource, Map<string, Grouping>>()
+
+/** Whether `after` is `before` or grew from it (`grown`). */
+function idsGrewTo(before: readonly string[], after: readonly string[]): boolean {
+	for (let a: readonly string[] | undefined = after, steps = 0; a && steps < 8; a = grownFrom(a), steps++) if (a === before) return true
+	return false
+}
+
+/**
+ * The rows of `idx` in their groups, in `idx`'s order. When the rows are the last grouping's with
+ * more after them (a part in, the same values in the same slots), the new rows go into its groups:
+ * a group that gets rows is a new array (the one before stays as it was), and the notes grow. A part
+ * then costs its own rows and a copy of the groups it adds to, not every row's group worked out again.
+ */
+function groupRows(source: DataSource, idx: Int32Array, ids: readonly string[], d: Dict, gf: Field, t: unknown): Grouping {
+	let byField = groupings.get(source)
+	if (!byField) groupings.set(source, (byField = new Map()))
+	const prev = byField.get(gf.id)
+	const adds = !!prev && prev.gf === gf && prev.t === t && grewTo(prev.d, d) && idsGrewTo(prev.ids, ids) && startsWith(idx, prev.idx)
+	if (adds && idx.length === prev!.idx.length) return prev!
+	const notes = adds ? prev!.notes : new GroupNotes(ids)
+	if (adds) notes.grow(ids)
+	const groups: Grouping['groups'] = adds ? new Map(prev!.groups) : new Map()
+	const copied = new Set<string>()
+	const keysOf = adds ? prev!.keysOf : new Array(d.distinct.length)
+	const type = t as ReturnType<typeof typeOf>
+	const none = `No ${gf.name}`
+	let repeats = adds && prev!.repeats
+	type Made = ReturnType<typeof groups.get> & {}
+	// A group this call adds rows to: copied once, the first time, so the grouping before keeps its own.
+	const open = (key: string, label: string, hue: Hue | undefined): Made => {
+		let g = groups.get(key)
+		if (!g || !copied.has(key)) {
+			g = g ? { ...g, rows: g.rows.slice() } : { key, label, hue, rows: [], g: notes.group() }
+			groups.set(key, g)
+			notes.name(g.rows, g.g)
+			copied.add(key)
+		}
+		return g
+	}
+	// Each value's groups, found once a call rather than once for each of its rows.
+	const into: (Made[] | undefined)[] = new Array(d.distinct.length)
+	for (let k = adds ? prev!.idx.length : 0; k < idx.length; k++) {
+		const i = idx[k]
+		const s = d.slot[i]
+		let gs = into[s]
+		if (!gs) {
+			const keys = (keysOf[s] ??= type.groups(d.distinct[s], gf))
+			if (keys.length > 1) repeats = true
+			gs = into[s] = keys.length ? keys.map((key: GroupKey) => open(key.key, key.label, key.hue)) : [open(NO_GROUP, none, undefined)]
+		}
+		const row = ids[i]
+		for (let j = 0; j < gs.length; j++) {
+			const g = gs[j]
+			notes.add(g.g, i)
+			g.rows.push(row)
+		}
+	}
+	// A group that got rows is its rows before with them added (what's kept for those carries over).
+	if (adds) for (const key of copied) {
+		const was = prev!.groups.get(key)
+		if (was) grown(was.rows, groups.get(key)!.rows)
+	}
+	const made: Grouping = { ids, idx, d, gf, t, notes, keysOf, groups, repeats }
+	byField.set(gf.id, made)
+	return made
 }
 
 /** Orders groups (already in the property's own order) by the view's group order; "No …" stays last. */
@@ -725,13 +986,67 @@ export function holdGroupOrder(r: QueryResult, keys: string[]): QueryResult {
 	const groups = held(r.groups)
 	// A board's sub-groups keep their columns in the same order.
 	const subgroups = r.subgroups ? { subgroups: r.subgroups.map((s) => ({ ...s, groups: held(s.groups) })) } : {}
-	return { ...r, groups, ...subgroups, rows: groups.flatMap((g) => g.rows), ...(r.all ? { all: groups.flatMap(allRows) } : {}) }
+	const rows = rowsOf(groups)
+	if (onceRows.has(r.rows)) onceRows.add(rows)
+	return { ...r, groups, ...subgroups, rows, ...(r.all ? { all: groups.flatMap(allRows) } : {}) }
+}
+
+/**
+ * The last few walks of a board's sub-groups (visibleRows): the columns walked (`sig`, their keys),
+ * each column's rows, and those of them not in a column before it.
+ */
+const subWalks: { sig: string; cells: readonly string[][]; first: string[][] }[] = []
+/**
+ * A board's rows sub-group by sub-group, each column by column, folded ones left out, each row
+ * once where it first shows. When the same columns only gained rows at their ends (a part in),
+ * only those rows are looked for in the columns before: a row new to the view is in no column
+ * it wasn't added to, and the rest are where they were. A column empty before counts as gaining
+ * all it has: had a row in it been in the view before, every column would be new (splitSubgroups).
+ */
+function subgroupRows(subgroups: readonly Subgroup[]): string[] {
+	const cells: string[][] = []
+	const keys: string[] = []
+	for (const s of subgroups) if (!s.collapsed) for (const g of s.groups) if (!g.collapsed) cells.push(g.rows), keys.push(`${s.key}\u0000${g.key}`)
+	const sig = keys.join('\u0001')
+	// One that these columns grew from (a part in): a column empty then counts as grown.
+	const grewFrom = (w: (typeof subWalks)[number]) => w.sig === sig && w.cells.length === cells.length && cells.every((c, k) => !w.cells[k].length || sameOrGrown(w.cells[k], c))
+	const at = subWalks.findIndex(grewFrom)
+	const was = at < 0 ? undefined : subWalks.splice(at, 1)[0]
+	let first: string[][]
+	if (was) {
+		const seen = new Set<string>()
+		first = cells.map((c, k) => {
+			const before = was.cells[k]
+			const out = was.first[k]
+			if (c === before) return out
+			const added: string[] = []
+			for (let i = before.length; i < c.length; i++) if (!seen.has(c[i])) seen.add(c[i]), added.push(c[i])
+			return added.length ? out.concat(added) : out
+		})
+	} else {
+		const seen = new Set<string>()
+		first = cells.map((c) => c.filter((row) => !seen.has(row) && !!seen.add(row)))
+	}
+	subWalks.unshift({ sig, cells, first })
+	if (subWalks.length > 4) subWalks.pop()
+	let n = 0
+	for (const f of first) n += f.length
+	const out = new Array<string>(n)
+	n = 0
+	for (const f of first) for (let i = 0; i < f.length; i++) out[n++] = f[i]
+	return out
 }
 
 /**
  * The rows a view shows, in order, leaving out collapsed groups: what keyboard moves and range
  * selection walk. A row in two groups (a multi-choice) counts once, where it first shows. A board
  * with sub-groups is walked sub-group by sub-group, each one column by column, folded ones left out.
+ * Grouped rows known to show each row once (core/once-rows) are taken as they are.
  */
-export const visibleRows = (r: QueryResult) =>
-	r.subgroups ? unique(r.subgroups.flatMap((s) => (s.collapsed ? [] : s.groups.flatMap((g) => (g.collapsed ? [] : g.rows))))) : r.groups ? [...new Set(r.groups.flatMap((g) => (g.collapsed ? [] : g.rows)))] : r.rows
+export const visibleRows = (r: QueryResult) => {
+	if (r.subgroups) return subgroupRows(r.subgroups)
+	if (!r.groups) return r.rows
+	if (onceRows.has(r.rows) && !r.groups.some((g) => g.collapsed)) return r.rows
+	// From what grouping noted: a pass over numbers, each row's place in the list noted too.
+	return onceIn(r.groups, true) ?? [...new Set(r.groups.flatMap((g) => (g.collapsed ? [] : g.rows)))]
+}

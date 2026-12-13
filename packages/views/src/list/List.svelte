@@ -28,6 +28,7 @@
 	import BulkEditor from '../parts/BulkEditor.svelte'
 	import { marquee } from '../parts/marquee'
 	import { edgeFadeOptions, listFade, RowWindow } from '@parasolui/ui/list'
+	import { holdTopWhileFilling, windowWhileFilling } from '../parts/hold-top.svelte'
 	import { anyCover, coverPicture, itemCopy, itemKey, menuItem, openItem, pressItem, triageKey } from '../parts/items'
 	import { isPaged } from '../sources/paged.svelte'
 	import ScrollPopout from '../parts/ScrollPopout.svelte'
@@ -41,6 +42,7 @@
 	import { previewBodyOf } from '../core/model'
 	import { previewText } from '@parasolui/editor/preview-json'
 	import { keepInPlace } from '../parts/anchor'
+	import { GroupedOrder, rowsOf } from '../parts/grouped-order'
 	import { layoutMotion } from '../parts/reorder.svelte'
 	import { tick, untrack } from 'svelte'
 
@@ -122,15 +124,46 @@
 	 * are arithmetic (DataSource's `total`, `rowAt`, `positionOf`). Fixed for the view model.
 	 */
 	const positional = $derived(vm.positional)
+	/** Grouped and drawn by place, as rows come in parts (ViewModel.fills): headings, rows and New placed from the groups. */
+	const placed = $derived(positional && vm.result.groups ? new GroupedOrder(vm.result.groups, () => (vm.source.addRow ? 1 : 0)) : null)
 	let made = new Map<string, Item>()
 	function itemAt(i: number): Item {
-		const id = vm.order.at(i)!
-		let it = made.get(id)
-		if (!it) {
-			if (made.size > 4000) made = new Map()
-			made.set(id, (it = { key: `\u0000${id}`, kind: 'row', id }))
+		if (placed) {
+			const { k, j } = placed.at(i)
+			const g = placed.groups[k]
+			if (j < 0) return remember({ key: `h\u0000${g.key}`, kind: 'head' })
+			if (j >= rowsOf(g).length) return remember({ key: `n\u0000${g.key}`, kind: 'new' })
+			return remember({ key: `${g.key}\u0000${g.rows[j]}`, kind: 'row', id: g.rows[j] })
 		}
+		return remember({ key: `\u0000${vm.order.at(i)!}`, kind: 'row', id: vm.order.at(i)! })
+	}
+	/** The same object for an item while it's drawn, so it isn't drawn again. */
+	function remember(it: Item): Item {
+		const was = made.get(it.key)
+		if (was) return was
+		if (made.size > 4000) made = new Map()
+		made.set(it.key, it)
 		return it
+	}
+	/** Where an item is by its key, drawn by place. */
+	function placeOf(key: string): number {
+		const cut = key.indexOf('\u0000')
+		if (!placed) return vm.order.indexOf(key.slice(cut + 1))
+		const a = key.slice(0, cut)
+		const b = key.slice(cut + 1)
+		// A row (its group's key, then its id), else a heading or a group's New.
+		const k = placed.group(a)
+		const row = k < 0 ? -1 : placed.rowIn(k, b)
+		if (row >= 0) return row
+		const g = placed.group(b)
+		if (g < 0) return -1
+		return a === 'h' ? placed.head(g) : a === 'n' ? placed.head(g) + 1 + rowsOf(placed.groups[g]).length : -1
+	}
+	/** The key a row is drawn by: in the first group that shows it. */
+	function keyOfRow(id: string): string {
+		if (!placed) return `\u0000${id}`
+		const k = placed.firstGroupOf(id)
+		return `${k < 0 ? '' : placed.groups[k].key}\u0000${id}`
 	}
 	const flat = $derived.by(() => {
 		const items: Item[] = []
@@ -148,6 +181,12 @@
 		else add('', vm.result.rows, false, !!vm.result.more)
 		return { items, spans }
 	})
+	/** A group's rows' places, drawn by place. */
+	function groupSpan(group: string, n: number): [number, number] {
+		const k = placed!.group(group)
+		const a = k < 0 ? 0 : placed!.head(k) + 1
+		return [a, a + n]
+	}
 	/** The space between items, which the window counts after each one so the gaps match (rule 86). */
 	let gap = $state(2)
 	$effect(() => {
@@ -155,11 +194,38 @@
 		if (items) gap = parseFloat(getComputedStyle(items).rowGap) || 0
 	})
 	const rowEstimate = () => (rows.inline ? 36 : oneLine ? 40 : rows.lines === 3 ? 86 : vm.listFields.length > 1 ? 58 : 40)
+	// Each part would otherwise draw and repaint every row of a short layout (a search's first matches).
+	const whileFilling = windowWhileFilling(() => vm, () => win)
 	const win = new RowWindow(
 		() => flat.items,
 		(it) => (it.kind === 'row' ? rowEstimate() : 36),
-		{ positional: () => (positional ? { count: vm.order.length, at: itemAt, indexOf: (key: string) => vm.order.indexOf(key.slice(1)), estimate: rowEstimate() } : null) },
+		{
+			positional: () => (positional ? { count: placed ? placed.count : vm.order.length, at: itemAt, indexOf: placeOf, estimate: rowEstimate(), odd: placed?.odd(36, () => 36) } : null),
+			windowed: whileFilling.windowed,
+			overscanNow: whileFilling.overscan,
+		},
 	)
+	holdTopWhileFilling(() => vm, win)
+	/**
+	 * The groups near the screen, first to last: only their headings' counts roll as rows come. A
+	 * count off the screen changes unseen, and rolling every heading's count on each part cost the
+	 * page more than the part itself.
+	 */
+	const groupIndex = $derived(new Map((vm.result.groups ?? []).map((g, k) => [g.key, k])))
+	function groupOfItem(i: number): number {
+		if (placed) return placed.at(i).k
+		const it = win.at(i)
+		const cut = it.key.indexOf('\u0000')
+		return groupIndex.get(it.kind === 'row' ? it.key.slice(0, cut) : it.key.slice(cut + 1)) ?? -1
+	}
+	const nearGroups = $derived.by((): [number, number] | null => {
+		const n = win.count
+		if (!vm.result.groups || !win.on || !n) return null
+		const { start, end } = win.range
+		const from = groupOfItem(Math.min(start, n - 1))
+		const last = groupOfItem(Math.max(0, Math.min(end, n) - 1))
+		return from < 0 || last < from ? null : [from, last]
+	})
 	// A server-paged source (sources/paged) fetches the rows near the screen. It never groups, so
 	// each item is a row, at the same place as in vm.rows.
 	$effect(() => {
@@ -186,7 +252,7 @@
 	}
 	$effect(() => {
 		const reveal = (id: string) => {
-			const it = positional ? { key: `\u0000${id}` } : flat.items.find((x) => x.id === id)
+			const it = positional ? { key: keyOfRow(id) } : flat.items.find((x) => x.id === id)
 			if (it) return win.reveal(it.key, () => root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`))
 		}
 		vm.reveal = reveal
@@ -203,7 +269,7 @@
 		})
 	})
 	async function placeOpened(id: string, y: number | null) {
-		const it = positional ? { key: `\u0000${id}` } : flat.items.find((x) => x.id === id)
+		const it = positional ? { key: keyOfRow(id) } : flat.items.find((x) => x.id === id)
 		const find = () => root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`)
 		if (!it || !root) return
 		await win.reveal(it.key, find)
@@ -215,11 +281,11 @@
 </script>
 
 {#snippet items(ids: string[], group: string, more: boolean)}
-	{@const [a, b] = positional ? [0, win.count] : (flat.spans.get(group) ?? [0, ids.length])}
+	{@const [a, b] = placed ? groupSpan(group, ids.length) : positional ? [0, win.count] : (flat.spans.get(group) ?? [0, ids.length])}
 	{@const sp = win.span(a, b)}
 	<div class="dv-items" role="rowgroup" data-drop-group={group}>
 		{#if sp.top}<div class="dv-gap-top" style:height="{sp.top}px" aria-hidden="true"></div>{/if}
-		{#each positional ? win.visible.map((it) => it.id!) : win.on ? ids.slice(sp.start - a, sp.end - a) : ids as id (id)}
+		{#each positional && !placed ? win.visible.map((it) => it.id!) : win.on ? ids.slice(sp.start - a, sp.end - a) : ids as id (id)}
 			{#if vm.isPending(id)}
 			<!-- A row a server-paged source hasn't fetched yet (sources/paged): grey bars until it comes. -->
 			<div class="dv-item dv-pending" class:fixed={!!rows.lines || rows.inline} role="row" aria-busy="true" data-row-id={id} data-testid="pending-row" {@attach win.on && win.measure(`${group}\u0000${id}`, gap)}>
@@ -305,33 +371,44 @@
 		<div role="row"><div class="dv-empty" role="gridcell"><NoMatches {vm} /></div></div>
 	{/if}
 	{#if vm.result.groups}
-		{#each vm.result.groups as g (g.key)}
+		{#each vm.result.groups as g, k (g.key)}
+			<!-- Each part brings a new object for every group; these hold what the heading and rows read,
+			     so a group whose label, count or rows didn't change does no work. -->
+			{@const key = g.key}
+			{@const label = g.label}
+			{@const hue = g.hue as Hue | undefined}
+			{@const count = rowCount(g)}
+			{@const measure = g.measure}
+			{@const collapsed = g.collapsed}
+			{@const groupRows = g.rows}
+			{@const more = !!g.more}
+			{@const many = g.rows.length > 1}
 			<!-- The group itself is only layout; its heading is a row of the grid with one cell, so every
 			     child of the grid is a row or a rowgroup (axe aria-required-children). -->
-			<section class="dv-group" role="presentation" data-testid="list-group" data-flip-key="group:{g.key}">
+			<section class="dv-group" role="presentation" data-testid="list-group" data-flip-key="group:{key}">
 				<div class="dv-ghead" role="row"><div role="gridcell">
-					<GroupHeader label={g.label} hue={g.hue as Hue | undefined} count={rowCount(g)} measure={g.measure} collapsed={g.collapsed} ontoggle={() => vm.toggleGroup(g.key)} data-testid="group-{g.key}">
+					<GroupHeader {label} {hue} {count} {measure} {collapsed} roll={!nearGroups || (k >= nearGroups[0] && k <= nearGroups[1])} ontoggle={() => vm.toggleGroup(key)} data-testid="group-{key}">
 						{#snippet actions()}
 							{#if vm.source.addRow}
-								<Button variant="ghost" size="icon-sm" class="text-muted-foreground" aria-label="New in {g.label}" onclick={() => (g.key ? vm.addRowIn(g.key) : vm.addRow())} data-testid="group-add" {@attach shellTooltip({ text: 'New in this group' })}><ParasolIcon name="lucide:plus" class="size-4" /></Button>
+								<Button variant="ghost" size="icon-sm" class="text-muted-foreground" aria-label="New in {label}" onclick={() => (key ? vm.addRowIn(key) : vm.addRow())} data-testid="group-add" {@attach shellTooltip({ text: 'New in this group' })}><ParasolIcon name="lucide:plus" class="size-4" /></Button>
 							{/if}
-							{#if vm.canSortOnce && g.rows.length > 1}
+							{#if vm.canSortOnce && many}
 								<!-- The group's ⋯ menu: Sort once its items. -->
 								<DropdownMenu.Root>
 									<DropdownMenu.Trigger>
 										{#snippet child({ props })}
-											<Button {...props} variant="ghost" size="icon-sm" class="text-muted-foreground" aria-label="More for {g.label}" data-testid="group-menu" {@attach shellTooltip({ text: 'More' })}><ParasolIcon name="lucide:ellipsis" class="size-4" /></Button>
+											<Button {...props} variant="ghost" size="icon-sm" class="text-muted-foreground" aria-label="More for {label}" data-testid="group-menu" {@attach shellTooltip({ text: 'More' })}><ParasolIcon name="lucide:ellipsis" class="size-4" /></Button>
 										{/snippet}
 									</DropdownMenu.Trigger>
 									<DropdownMenu.Content align="start" class="min-w-52">
-										<SortOnceItems {vm} scope={{ group: g.key }} label="Sort items" testid="group-sort" />
+										<SortOnceItems {vm} scope={{ group: key }} label="Sort items" testid="group-sort" />
 									</DropdownMenu.Content>
 								</DropdownMenu.Root>
 							{/if}
 						{/snippet}
 					</GroupHeader>
 				</div></div>
-				{#if !g.collapsed}{@render items(g.rows, g.key, !!g.more)}{/if}
+				{#if !collapsed}{@render items(groupRows, key, more)}{/if}
 			</section>
 		{/each}
 		{#if vm.canAddGroup}<div class="dv-new-group" role="row"><div role="gridcell"><NewGroup {vm} class="w-full justify-start" /></div></div>{/if}

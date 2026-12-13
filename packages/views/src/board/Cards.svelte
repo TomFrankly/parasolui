@@ -10,6 +10,9 @@
 	import Card from '../gallery/Card.svelte'
 	import { pressItem } from '../parts/items'
 	import { RowWindow, edgeFadeOptions, listFade } from '@parasolui/ui/list'
+	import { isGrown } from '../core/columns'
+	import { placeInGroup } from '../core/group-places'
+	import { windowWhileFilling } from '../parts/hold-top.svelte'
 
 	let {
 		vm,
@@ -39,28 +42,62 @@
 		if (el) gap = parseFloat(getComputedStyle(el).rowGap) || 0
 	})
 
+	/**
+	 * Over rows coming in parts, or that last came that way (ViewModel.fills), the column's cards
+	 * are placed by position, made only for those drawn: a part costs what's on the screen, not a
+	 * card and a place for every row of the column.
+	 */
+	const placed = $derived(vm.filling || isGrown(vm.source.rows))
+	let made = new Map<string, { key: string }>()
+	function cardAt(i: number) {
+		const id = group.rows[i]
+		let it = made.get(id)
+		if (!it) {
+			// Only ever the cards drawn lately.
+			if (made.size > 4000) made = new Map()
+			made.set(id, (it = { key: id }))
+		}
+		return it
+	}
+	// While the rows come in parts, a column draws the cards near its screen however few it holds:
+	// a part would otherwise draw every card of a short column again.
+	const whileFilling = windowWhileFilling(() => vm, () => win)
 	const win = new RowWindow(
 		() => group.rows.map((id) => ({ key: id })),
 		() => 120,
-		// The card being renamed stays drawn while the column scrolls, so its title keeps the text.
-		{ threshold: 60, pins: () => [vm.renaming] },
+		{
+			threshold: 60,
+			windowed: whileFilling.windowed,
+			overscanNow: whileFilling.overscan,
+			// The card being renamed stays drawn while the column scrolls, so its title keeps the text.
+			pins: () => [vm.renaming],
+			positional: () => (placed ? { count: group.rows.length, at: cardAt, indexOf: (key: string) => placeInGroup(group.rows, key), estimate: 120 } : null),
+		},
 	)
+
+	// In a sub-group the column is as tall as its cards and the board scrolls, not the column: the
+	// cards drawn are those near the board's screen, from where the column sits in it. Without this a
+	// sub-group's column drew only its first cards, wherever the board was scrolled.
+	const boardScrolls = $derived(subgroup !== undefined && root ? root : null)
+	$effect(() => {
+		if (boardScrolls) return win.scroller(boardScrolls)
+	})
 
 	$effect(() => {
 		const key = group.key
 		reveals.set(key, (id) => {
-			if (!group.rows.includes(id)) return false
+			if (placeInGroup(group.rows, id) < 0) return false
 			return win.reveal(id, () => el?.querySelector(`[data-row-id="${CSS.escape(id)}"]`))
 		})
 		return () => reveals.delete(key)
 	})
 </script>
 
-<div bind:this={el} class="dv-cards" data-drop-group={group.key} data-drop-subgroup={subgroup} {@attach win.scroller} {@attach listFade(edgeFadeOptions(vm.edgeFade))}>
+<div bind:this={el} class="dv-cards" data-drop-group={group.key} data-drop-subgroup={subgroup} {@attach subgroup === undefined && win.scroller} {@attach listFade(edgeFadeOptions(vm.edgeFade))}>
 	<div class="dv-origin" {@attach win.body}></div>
 	{#if win.range.top}<div style:height="{win.range.top}px" aria-hidden="true"></div>{/if}
-	{#each win.visible as it (it.key)}
-		<div role="row" aria-rowindex={first + (win.index.get(it.key) ?? 0)} {@attach win.on && win.measure(it.key, gap)}>
+	{#each win.visible as it, k (it.key)}
+		<div role="row" aria-rowindex={first + win.range.start + k} {@attach win.on && win.measure(it.key, gap)}>
 			<Card {vm} id={it.key} group={group.key} fields={vm.fields} flow onpick={(e) => pressItem(e, vm, it.key, root, 'y')} />
 		</div>
 	{/each}

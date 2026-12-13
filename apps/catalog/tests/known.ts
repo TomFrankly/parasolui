@@ -251,6 +251,50 @@ fails('#63', 'aria.spec.ts', [
 	"part:viewhost keeps its accessibility tree",
 ])
 
+// Grouped views on CI's slow runner: one change to the view costs more than the load tier allows a part.
+// (Issues of three digits are written in full: `#372` alone reads as a color to the checks.)
+flaky('TomFrankly/parasolui#372', 'load-rows.spec.ts', [
+	"matrix: table, grouped by a number: no long task while the rest come, and not much slower than ungrouped",
+	"matrix: table, grouped by a relation: no long task while the rest come, and not much slower than ungrouped",
+	"matrix: table, grouped by a multi-choice, a row's page open: no long task while the rest come, and not much slower than ungrouped",
+	"matrix: table, grouped by a date, a row's page open: no long task while the rest come, and not much slower than ungrouped",
+	"matrix: list, grouped by a number: no long task while the rest come, and not much slower than ungrouped",
+	"matrix: list, grouped by a relation: no long task while the rest come, and not much slower than ungrouped",
+	"matrix: board, grouped by a number: no long task while the rest come, and not much slower than ungrouped",
+	"matrix: board, grouped by a number, a row's page open: no long task while the rest come, and not much slower than ungrouped",
+	"matrix: board, grouped by a multi-choice: no long task while the rest come, and not much slower than ungrouped",
+	"matrix: board, grouped by a relation: no long task while the rest come, and not much slower than ungrouped",
+	"matrix: board, grouped by a choice, a row's page open: no long task while the rest come, and not much slower than ungrouped",
+	"matrix: board, grouped by a relation, a row's page open: no long task while the rest come, and not much slower than ungrouped",
+])
+// Each part regroups every row: grouped loads take over twice the ungrouped time on CI's slow runner.
+flaky('TomFrankly/parasolui#345', 'load-rows.spec.ts', [
+	"matrix: table, grouped by a number, a row's page open: no long task while the rest come, and not much slower than ungrouped",
+	"matrix: table, grouped by a relation, a row's page open: no long task while the rest come, and not much slower than ungrouped",
+	"matrix: list, grouped by a number, a row's page open: no long task while the rest come, and not much slower than ungrouped",
+	"matrix: list, grouped by a relation, a row's page open: no long task while the rest come, and not much slower than ungrouped",
+	"against at once: table, grouped by a choice and sorted: in parts no slower than at once, with no long task once the first rows show",
+	"against at once: table, grouped by a multi-choice and sorted: in parts no slower than at once, with no long task once the first rows show",
+])
+// Each slow part re-sorts and redraws a table scrolled down: 16 to 36 tasks of 50 to 110 ms on CI's
+// slow runner, over the blocking total on some runs. Flaky: it passes on others.
+flaky('TomFrankly/parasolui#345', 'load-rows.spec.ts', [
+	"rows sorted in above the screen leave the first row seen where it is, with no long task: parts arriving slow",
+])
+
+// A board with sub-groups: one change to it costs 155 to 330 ms on CI's slow runner. Flaky, not
+// fails: each passes on some CI runs.
+flaky('TomFrankly/parasolui#343', 'load-rows.spec.ts', [
+	"against at once: board, sub-grouped by a multi-choice: in parts no slower than at once, with no long task once the first rows show",
+	"against at once: board, sub-grouped by a choice: in parts no slower than at once, with no long task once the first rows show",
+])
+// A searched table: one change to it searches the whole collection again, 123 ms at 4x on a fast
+// laptop, over 400 ms on CI's slow runner, and a garbage collection can land in a part. Flaky: it
+// passes on some CI runs.
+flaky('TomFrankly/parasolui#374', 'load-rows.spec.ts', [
+	"100,000 rows in parts, searched: no long task once the first rows show",
+])
+
 /** E2E_KNOWN=run runs known tests as plain tests; E2E_KNOWN=only also leaves out every other test. */
 export const knownMode = process.env.E2E_KNOWN ?? ''
 

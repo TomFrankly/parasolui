@@ -279,6 +279,8 @@ Anything else in the package is private and can move.
 - `containedDismisses`
 - `surfaceDismisses`
 
+## `@parasolui/ui/dialog/surface.css` (file)
+
 ## `@parasolui/ui/drawer`
 
 - `Body`
@@ -300,6 +302,8 @@ Anything else in the package is private and can move.
 - `Root`
 - `Title`
 - `Trigger`
+
+## `@parasolui/ui/drawer/drawer.css` (file)
 
 ## `@parasolui/ui/dropdown-menu`
 
