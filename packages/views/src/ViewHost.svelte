@@ -332,7 +332,7 @@
 	import { openMorph } from './parts/open-morph'
 	import { pageEditor } from './page/page-editor'
 	import { drawsPagePreview, pagePreview } from './gallery/page-preview'
-	import { hostDialogs, rowPages, toolbarPanels, PRELOAD_PARTS, type Preload, type PreloadPart } from './host-later'
+	import { hostDialogs, rowPages, toolbarPanels, trashDialog, PRELOAD_PARTS, type Preload, type PreloadPart } from './host-later'
 	import { RELOAD_SAYS, whenIdle, type Lazy } from './parts/lazy.svelte'
 	import PageWait from './page/PageWait.svelte'
 	import { watchPageEdits } from './parts/hold-rows'
@@ -859,7 +859,7 @@
 	// come, what was asked is put back (no menu left open unseen, no row in a dialog that can't draw)
 	// and a toast says so, with Try again, which asks again (and opens the row again) once the code is in.
 	$effect(() => {
-		const asked = { menu: vm.menu, formulaFor: vm.formulaFor, optionsFor: vm.optionsFor, propertyFor: vm.propertyFor, sortAsk: vm.sortAsk, trashOpen: vm.trashOpen }
+		const asked = { menu: vm.menu, formulaFor: vm.formulaFor, optionsFor: vm.optionsFor, propertyFor: vm.propertyFor, sortAsk: vm.sortAsk }
 		// A row in the center peek or the modal is drawn by this code; one in the side pane isn't.
 		const row = (inCenter || inModal) && vm.opened ? { id: vm.opened, as: vm.openAs } : null
 		if (!Object.values(asked).some(Boolean) && !row) return
@@ -867,13 +867,20 @@
 			want(
 				hostDialogs,
 				() => (Object.assign(vm, asked), row && !vm.opened && vm.open(row.id, row.as)),
-				() => (Object.assign(vm, { menu: null, formulaFor: null, optionsFor: null, propertyFor: null, sortAsk: null, trashOpen: false }), row && vm.close()),
+				() => (Object.assign(vm, { menu: null, formulaFor: null, optionsFor: null, propertyFor: null, sortAsk: null }), row && vm.close()),
 			),
 		)
 	})
 	$effect(() => {
 		if (!page && (vm.opened || early)) rowPages.preload()
 	})
+	// Trash loads on its own, only for a view that offers it: while idle once the rows are in, or at once when opened first.
+	$effect(() => {
+		if (!trash || !vm.source.trashed) return
+		if (vm.trashOpen) untrack(() => want(trashDialog, () => (vm.trashOpen = true), () => (vm.trashOpen = false)))
+		else if (!firstLoad && !skeleton.current && !vm.filling) return untrack(() => whenIdle(trashDialog))
+	})
+	const Trash = $derived(trash ? trashDialog.current : undefined)
 	const dialogs = $derived(hostDialogs.current)
 	/** Loads `code` for something asked for; if it fails, `drop` puts the ask back and a toast offers Try again (`redo` once it's in) or Reload. */
 	function want(code: Lazy<unknown>, redo: () => void, drop: () => void) {
@@ -1288,8 +1295,8 @@
 		<dialogs.OptionsDialog {vm} container={inside} />
 		<dialogs.PropertyPopover {vm} container={inside} />
 		<dialogs.SortOnceDialog {vm} container={inside} />
-		{#if vm.source.trashed}<dialogs.TrashDialog {vm} container={inside} />{/if}
 	{/if}
+	{#if Trash && vm.source.trashed}<Trash {vm} container={inside} />{/if}
 	{#if rowIn === 'modal' && dialogs}
 		{@const Dialog = dialogs.Dialog}
 		<Dialog.Root open={inModal} onOpenChange={(o) => !o && vm.close()}>

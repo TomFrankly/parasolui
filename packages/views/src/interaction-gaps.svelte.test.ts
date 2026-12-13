@@ -1,7 +1,7 @@
-// What a view can do without a drag or a settings panel: move rows with keys or Move to (#382),
-// hide, reorder, rename, recolor and delete groups (#377–#380), add a row at the top (#383),
-// paste past the last row (#384), restore deleted rows from the trash (#385), and no row
-// reordering where the source says rows can't be moved (#386).
+// What a view can do without a drag or a settings panel: move rows with keys or Move to,
+// hide, reorder, rename, recolor and delete groups, add a row at the top,
+// paste past the last row, restore deleted rows from the trash, and no row
+// reordering where the source says rows can't be moved.
 import { describe, expect, it, vi } from 'vitest'
 import { ViewModel } from './view-model.svelte'
 import { MemorySource } from './sources/memory.svelte'
@@ -36,7 +36,7 @@ function model(more: Partial<ViewConfig> = {}, kind: ViewConfig['kind'] = 'board
 const keys = (vm: ViewModel) => vm.result.groups!.map((g) => g.key)
 const stage = (s: MemorySource, id: string) => s.cell(id, 'stage').value
 
-describe('rows that can’t be moved (#386)', () => {
+describe('rows that can’t be moved', () => {
 	it('can.moveRows or can.edit off: no reordering', () => {
 		const { s, vm } = model({}, 'table')
 		expect(vm.canMoveRows).toBe(true)
@@ -47,7 +47,7 @@ describe('rows that can’t be moved (#386)', () => {
 	})
 })
 
-describe('moving without a drag (#382)', () => {
+describe('moving without a drag', () => {
 	it('right and left move a card to the next and previous column, one undo step', () => {
 		const { s, vm } = model()
 		vm.sel.pickRow('a')
@@ -79,7 +79,7 @@ describe('moving without a drag (#382)', () => {
 	})
 })
 
-describe('a board’s groups (#377–#380)', () => {
+describe('a board’s groups', () => {
 	it('hides one group, lists it as hidden, and shows it again', () => {
 		const { vm } = model()
 		vm.hideGroup('doing')
@@ -123,7 +123,7 @@ describe('a board’s groups (#377–#380)', () => {
 	})
 })
 
-describe('a new row at the top (#383)', () => {
+describe('a new row at the top', () => {
 	it('goes first, in the first group', () => {
 		const { s, vm } = model({}, 'table')
 		vm.addRowFirst()
@@ -135,7 +135,7 @@ describe('a new row at the top (#383)', () => {
 	})
 })
 
-describe('paste past the last row (#384)', () => {
+describe('paste past the last row', () => {
 	it('adds rows for the lines left over, one undo step', () => {
 		const { s, vm } = model({ group: undefined }, 'table')
 		vm.sel.pick({ row: 'd', field: 'name' })
@@ -148,7 +148,7 @@ describe('paste past the last row (#384)', () => {
 	})
 })
 
-describe('the trash (#385)', () => {
+describe('the trash', () => {
 	it('keeps deleted rows, restores them where they were, and deletes them for good', () => {
 		const s = new MemorySource(structuredClone(FIELDS), structuredClone(ROWS))
 		vi.spyOn(Date, 'now').mockReturnValue(1000)

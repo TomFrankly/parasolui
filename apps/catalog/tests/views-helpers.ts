@@ -314,7 +314,7 @@ export async function headingShifts(headings: Locator) {
 		}
 	}
 	for (let group = 0; group < open.length; group++) {
-		const toggle = () => headings.nth(group).locator('[aria-expanded], [aria-label^="Collapse"]').first().click()
+		const toggle = () => headings.nth(group).locator('[aria-expanded]:not([aria-haspopup]), [aria-label^="Collapse"]').first().click()
 		await toggle()
 		await compare('folded', group, shown[group])
 		await toggle()
