@@ -4,6 +4,7 @@
  * Plain data, saved with the document. Each helper changes a view in place,
  * so it works on a Svelte $state proxy and on a plain object in a test alike.
  */
+import type { DateBy } from './date-groups'
 import { isUnlisted, type Field, type FieldType, type Value } from './model'
 import type { KindDefs } from './kinds'
 import type { SubitemsConfig } from './subitems'
@@ -68,7 +69,15 @@ export type GroupRule = {
 	hidden?: string[]
 	/** Where the "No …" group goes: last (unset, the default) or first (Notion's default). */
 	noValue?: 'first' | 'last'
+	/** A date property's groups: by month (unset), or relative to today, by the day, week or year (Notion's "Date by"). */
+	dateBy?: DateBy
+	/** The first day of a week group: Sunday (unset) or Monday. */
+	mondays?: boolean
 }
+
+/** The field a rule groups by, as its groups see it: a date property with the rule's Date by. */
+export const groupField = <F extends Field | undefined>(f: F, rule: Pick<GroupRule, 'dateBy' | 'mondays'> | null | undefined): F =>
+	f && f.type === 'date' && rule && (rule.dateBy || rule.mondays) ? { ...f, dateBy: rule.dateBy, weekStart: rule.mondays ? 1 : 0 } : f
 
 export type ViewConfig = {
 	id: string

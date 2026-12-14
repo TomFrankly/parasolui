@@ -16,6 +16,7 @@
 	import { groupable } from '../core/types'
 	import { SUMMARIES } from '../core/summary'
 	import { groupBy, type GroupOrder } from '../core/view'
+	import { DATE_BY } from '../core/date-groups'
 	import type { ViewModel } from '../view-model.svelte'
 	import type { Field } from '../core/model'
 	import type { IconName } from '@parasolui/ui/icon'
@@ -122,6 +123,19 @@
 			<span class="dv-by w-14">Group by</span>
 			<PanelPick items={choices} key={(c) => c.id} label={(c) => c.name} icon={(c) => c.icon} selected={(c) => (c.field?.id ?? null) === (current?.id ?? null)} onSelect={(c) => groupBy(vm.view, c.field)} listLabel="Group by" itemTestid={(c) => `group-by-${c.id}`} name="Group by" value={current?.name ?? 'None'} valueIcon={current ? vm.icon(current) : undefined} class="flex-1" testid="group-field" />
 		</div>
+		{#if vm.view.group && current?.type === 'date'}
+			{@const by = DATE_BY.find((d) => d.id === (vm.view.group?.dateBy ?? 'month'))}
+			<div class="dvp-rule" data-testid="group-date-by">
+				<span class="dv-by w-14">Date by</span>
+				<PanelPick items={DATE_BY} key={(d) => d.id} label={(d) => d.label} search={false} selected={(d) => d === by} onSelect={(d) => vm.view.group && (vm.view.group.dateBy = d.id === 'month' ? undefined : d.id)} listLabel="Date by" itemTestid={(d) => `group-date-by-${d.id}`} name="Date by" value={by?.label ?? 'Month'} class="flex-1" testid="group-date-by-pick" />
+			</div>
+			{#if vm.view.group.dateBy === 'week'}
+				<label class="dv-switch">
+					<span>Start week on Monday</span>
+					<Switch checked={!!vm.view.group.mondays} onCheckedChange={(on) => vm.view.group && (vm.view.group.mondays = on || undefined)} data-testid="group-mondays" />
+				</label>
+			{/if}
+		{/if}
 		{#if vm.view.group}
 			<div class="dvp-rule" data-testid="group-order">
 				<span class="dv-by w-14">Order</span>

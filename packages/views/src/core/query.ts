@@ -5,7 +5,7 @@
  */
 import type { Hue } from '@parasolui/tokens/hues'
 import type { DataSource, Field, Value } from './model'
-import { filterRules, isFilterGroup, ruleApplies, scopeFixes, scopeRules, thisPageRules, throughField, viewForPage, withThisPage, type FilterItem, type FilterRule, type GroupOrder, type GroupRule, type SortRule, type ViewConfig, type ViewKind } from './view'
+import { filterRules, groupField, isFilterGroup, ruleApplies, scopeFixes, scopeRules, thisPageRules, throughField, viewForPage, withThisPage, type FilterItem, type FilterRule, type GroupOrder, type GroupRule, type SortRule, type ViewConfig, type ViewKind } from './view'
 import { formatValue, isEmpty, NO_GROUP, typeOf, type GroupKey } from './types'
 import { refResolver } from './refs'
 import { summariesFor, summarize, summaryValue } from './summary'
@@ -465,7 +465,7 @@ function arrange(source: DataSource, asked: ViewConfig): { result: QueryResult; 
 	if (rows !== ids) picked.set(rows, { ids, idx })
 
 	// A calendar places rows on their dates and a graph by its arrows, so neither groups them.
-	const gf = view.group && view.kind !== 'calendar' && view.kind !== 'graph' ? byId.get(view.group.field) : undefined
+	const gf = view.group && view.kind !== 'calendar' && view.kind !== 'graph' ? groupField(byId.get(view.group.field), view.group) : undefined
 	if (!view.group || !gf) return { result: { rows, groups: null, filteredOut, ...inScope, hidden: hiddenCount }, matched: rows, inView, keepsEmpty: false }
 
 	// While a filter or search narrows the rows, a table leaves out groups it emptied; a board keeps its columns to drop into.
@@ -475,7 +475,7 @@ function arrange(source: DataSource, asked: ViewConfig): { result: QueryResult; 
 	const list = made.groups
 	// A board's sub-groups (ViewConfig.subgroup): the same rows by a second property, under its own
 	// rule. Not for another layout, nor by the property the view already groups by.
-	const sf = view.subgroup && view.kind === 'board' ? byId.get(view.subgroup.field) : undefined
+	const sf = view.subgroup && view.kind === 'board' ? groupField(byId.get(view.subgroup.field), view.subgroup) : undefined
 	const subgroups = sf && sf.id !== gf.id ? { subgroups: { ...makeGroups(source, byId, idx, ids, dict(sf.id), sf, view.subgroup!, narrowed, fixes), split: { source, key: `${gf.id}\u0000${sf.id}`, repeats: made.repeats } } } : {}
 	// With each row's place in them noted (from what makeGroups noted), so placeOf finds it at once.
 	const grouped = rowsOf(list)

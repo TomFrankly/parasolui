@@ -166,6 +166,13 @@ export type Field = {
 	numbersRows?: boolean
 	/** The kinds of thing a ref field points at (`epic`, `game`): what its picker searches and can create. Left out, any. */
 	refKinds?: string[]
+	/**
+	 * How a date property's groups split its rows (GroupRule.dateBy): never saved on the field. The
+	 * query sets it, and `weekStart`, on the copy of the field it groups by (core/view's groupField).
+	 */
+	dateBy?: import('./date-groups').DateBy
+	/** The first day of a week group: Sunday (0, unset) or Monday (1). Set with `dateBy`. */
+	weekStart?: 0 | 1
 	/** A text field that holds plain text only (a phone number, a code): typed without marks. */
 	plain?: boolean
 	/**

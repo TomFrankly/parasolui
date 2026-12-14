@@ -42,6 +42,7 @@ import {
 	type ViewKind,
 	calendarOf,
 	filterCount,
+	groupField,
 } from './core/view'
 
 /**
@@ -436,7 +437,7 @@ export class ViewModel {
 		const folded = new Set(v.group?.collapsed ?? [])
 		const groups = a.groups.map((h) => ({ key: h.key, label: h.label, ...(h.hue ? { hue: h.hue } : {}), rows: [...(a.rows[h.key] ?? [])], collapsed: folded.has(h.key), total: h.count }))
 		// Rows whose value (an edit here, waiting) puts them in another group than the answer's: moved there.
-		const gf = fields.find((f) => f.id === group.field)
+		const gf = groupField(fields.find((f) => f.id === group.field), group)
 		if (gf) {
 			const byKey = new Map(groups.map((g) => [g.key, g]))
 			const moves: [string, string[]][] = []

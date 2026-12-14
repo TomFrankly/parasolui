@@ -10,6 +10,7 @@ import { iconCellText, isIconCell } from './model'
 import { parseRef, refInfo, refResolver } from './refs'
 import { fromEditorText, isRich, plainText } from './rich'
 import { isPicture } from './picture'
+import { dateGroup } from './date-groups'
 import { dateRange, RELATIVE_DAYS, RELATIVE_SPANS, relativeDay, relativeSpan, relativeSpanLabel } from './relative-dates'
 
 export type FilterOp = {
@@ -222,7 +223,6 @@ function parseChoices(t: string, f: Field, many: boolean): { value: Value | unde
 	return { value: many ? [...new Set(found)] : found[0] }
 }
 
-const MONTHS = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' })
 const DAY = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 const DAY_TIME = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })
 // Made once: `toLocaleString` with options builds a formatter on every call, and a table formats
@@ -437,10 +437,10 @@ export const TYPES: Record<FieldType, TypeDef> = {
 		parse: (t) => (t.trim() ? { value: parseDate(t) } : { value: null }),
 		compare: (a, b) => byEmptyLast(a, b, () => numbersFirst(timeOf(a), timeOf(b), a, b) || String(a).localeCompare(String(b))),
 		ops: dateOps,
-		// Dates group by month (a timestamp by the local day it falls on).
-		groups: (v) => {
+		// Dates group by month, or as the view's Date by says (Field.dateBy); a timestamp by the local day it falls on.
+		groups: (v, f) => {
 			const day = dayOf(v)
-			return day ? [{ key: day.slice(0, 7), label: MONTHS.format(new Date(day.slice(0, 7) + '-01')) }] : []
+			return day ? [dateGroup(day, f.dateBy, undefined, f.weekStart)] : []
 		},
 		freeText: true,
 	},
