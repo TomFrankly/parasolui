@@ -1,7 +1,9 @@
 <!--
   A dense table for a desktop window: a sticky header, rows at --parasol-row-h, one selected
   row (a tint, design rule 6), sorting from the headers, skeleton rows while loading and an
-  `empty` snippet when there's nothing. It is an ARIA grid: Tab focuses it, ↑ ↓ Home End move the
+  `empty` snippet when there's nothing. A column without a width is as wide as its widest cell, up
+  to --parasol-table-column-max (24em), and a column of numbers (align: 'end') keeps its header's
+  text on its digits' right edge, the sort arrow before it. It is an ARIA grid: Tab focuses it, ↑ ↓ Home End move the
   selection, ↵ opens the row (`onopen`). Rules in dataTable.ts.
 
   A table longer than 120 rows draws only the rows near the screen, from its first draw
@@ -241,6 +243,10 @@
 	[data-align='end'] {
 		justify-content: flex-end;
 		text-align: end;
+	}
+	/* The arrow goes before the label, so the label ends where the column's numbers end. */
+	[data-align='end'] .parasol-table-sort {
+		flex-direction: row-reverse;
 	}
 	.parasol-table-sort {
 		display: inline-flex;

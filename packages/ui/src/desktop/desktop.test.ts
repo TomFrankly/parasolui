@@ -2,7 +2,7 @@
 /** The desktop shell kit's rules: table sorting and selection, split pane sizes. */
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { gridTracks, moveSelection, nextSort, sortRows, type TableColumn } from './dataTable'
+import { FIT_TRACK, gridTracks, moveSelection, nextSort, sortRows, type TableColumn } from './dataTable'
 import { clampSize, keySize, maxSize, sizedKey } from './splitPane'
 
 type Row = { id: string; n: number }
@@ -39,8 +39,9 @@ describe('DataTable rules', () => {
 		expect(moveSelection([], null, 'ArrowDown')).toBeUndefined()
 	})
 
-	it('gives columns without a width a share of the rest', () => {
-		expect(gridTracks([{ width: '8rem' }, {}])).toBe('8rem minmax(0, 1fr)')
+	it('sizes columns without a width to their content, and leaves the rest to an empty last track', () => {
+		expect(gridTracks([{ width: '8rem' }, {}])).toBe(`8rem ${FIT_TRACK} minmax(0, 1fr)`)
+		expect(gridTracks([{ width: '1fr' }, {}])).toBe(`1fr ${FIT_TRACK}`)
 	})
 })
 
