@@ -42,7 +42,7 @@
 			"type": "number",
 			"required": false,
 			"default": "240",
-			"description": "The chart's height in px; it centres in the width."
+			"description": "The chart's height in px; it centers in the width."
 		},
 		{
 			"name": "label",

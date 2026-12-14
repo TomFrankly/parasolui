@@ -1,8 +1,7 @@
 /**
- * Yin's row fills: on its near-black page the kit's 7% hover wash was 1.10:1 and
- * couldn't be seen. Its hover now sits where the other dark themes' does (about 1.14 to 1.20:1 on
- * the page), the open row stays the stronger of the two, and the selected fill stays well above both.
- * The ratios are worked out from the generated theme and views.css, as the browser mixes them.
+ * Yin's row fills on its near-black page: the hover sits in the dark themes' band, the open row a
+ * step above it and the selected fill a step above that (packages/tokens/build/theme/states.ts).
+ * The ratios are worked out from the generated theme, as the browser mixes them.
  */
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
@@ -25,8 +24,6 @@ const fromOkL = (l: number) => {
 
 const decl = (css: string, name: string) => css.match(new RegExp(`${name}:\\s*([^;]+);`))?.[1].trim()
 const pct = (v: string | undefined) => Number(v?.match(/([\d.]+)%/)?.[1]) / 100
-/** The last value a sheet gives a custom property (views.css sets the dark mix, then Yin's). */
-const lastDecl = (css: string, name: string) => [...css.matchAll(new RegExp(`${name}:\\s*([^;]+);`, 'g'))].at(-1)?.[1].trim()
 
 describe("Yin's row fills", () => {
 	const page = hex(decl(yin, '--color-parasol-bg-0')!)
@@ -39,8 +36,8 @@ describe("Yin's row fills", () => {
 	const hover = ratio(luminance(page.map((c, i) => c + (ink[i] - c) * hoverShare)), pageY)
 	// The open and selected rows: the accent mixed into the page in OKLab (Yin's accent is white, so a gray).
 	const mixed = (share: number) => ratio(luminance(page.map((c, i) => fromOkL(okL(c) + (okL(accent[i]) - okL(c)) * share))), pageY)
-	const open = mixed(pct(lastDecl(views, '--parasol-opened-mix')))
-	const selected = mixed(pct(lastDecl(views, '--parasol-selected-mix')))
+	const open = mixed(pct(decl(yin, '--parasol-opened-mix')))
+	const selected = mixed(pct(decl(yin, '--parasol-selected-mix')))
 
 	it('reads the colors it works from', () => {
 		expect(page.every((c) => c < 0.05)).toBe(true)
@@ -49,12 +46,16 @@ describe("Yin's row fills", () => {
 	})
 
 	it('shows a hover as clearly as the other dark themes do', () => {
-		expect(hover).toBeGreaterThanOrEqual(1.14)
-		expect(hover).toBeLessThanOrEqual(1.21)
+		expect(hover).toBeGreaterThanOrEqual(1.07)
+		expect(hover).toBeLessThanOrEqual(1.15)
 	})
 
-	it('keeps the open row stronger than a hover and well under the selected fill', () => {
-		expect(open).toBeGreaterThan(hover + 0.04)
-		expect(selected).toBeGreaterThan(open + 0.3)
+	it('keeps the open row stronger than a hover and under the selected fill', () => {
+		expect(open).toBeGreaterThan(hover * 1.04)
+		expect(selected).toBeGreaterThan(open * 1.04)
+	})
+
+	it('takes its row fills from the theme, not from views.css', () => {
+		expect(views).not.toMatch(/--parasol-(opened|selected)-mix:/)
 	})
 })

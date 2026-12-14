@@ -44,14 +44,6 @@ describe('SettingRow', () => {
 	})
 })
 
-import rowSource from './SettingRow.svelte?raw'
-
-describe('SettingRow buttons', () => {
-	it('gives a button in the control slot a field\'s corners, not pill ends', () => {
-		expect(rowSource).toMatch(/\.parasol-setting-control \{[^}]*--parasol-action-radius: var\(--radius-lg\);/)
-	})
-})
-
 import ScrubFixture from './SettingRowScrubFixture.test.svelte'
 
 describe('SettingRow scrub', () => {

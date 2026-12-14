@@ -340,8 +340,9 @@
 		overflow: hidden;
 		pointer-events: none;
 	}
+	/* A placeholder, a step quieter than the labels (DetailFields' Empty). */
 	.dv-lprop-empty {
-		color: var(--muted-foreground);
+		color: var(--subtle-foreground);
 	}
 	/* In the list: label beside value, the page's column split. */
 	.dv-lprop[data-form='list'] {

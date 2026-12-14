@@ -92,7 +92,7 @@
 
 <label
 	class={cn(
-		'parasol-number-field border-input hover:border-input-hover focus-within:border-input-focus focus-within:ring-input-ring flex h-8 min-w-0 shrink-0 items-center rounded-lg border bg-transparent ps-2 text-body tabular-nums transition-colors focus-within:ring-(length:--parasol-focus-ring-field-width)',
+		'parasol-number-field border-input hover:border-input-hover focus-within:border-input-focus focus-within:ring-input-ring flex h-8 min-w-0 shrink-0 items-center rounded-lg border bg-(--color-parasol-field-bg) ps-2 text-body tabular-nums transition-colors focus-within:ring-(length:--parasol-focus-ring-field-width)',
 		!unit && 'pe-2',
 		disabled && 'opacity-50',
 		className

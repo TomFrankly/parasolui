@@ -30,7 +30,7 @@
 		slot: StackSlot
 		/** The stack's edge: a new toast comes in from it and stacks toward the middle. Default: 'bottom'. */
 		edge?: 'top' | 'bottom'
-		/** `plain`: a coloured icon. `chip`: the icon on a soft tint of its colour. */
+		/** `plain`: a colored icon. `chip`: the icon on a soft tint of its color. */
 		look?: 'plain' | 'chip'
 		/** Reduced motion: no enter, exit or swipe movement. */
 		reduced?: boolean
@@ -302,7 +302,7 @@
 		--parasol-toast-tone: var(--warning-text);
 	}
 	.parasol-toast[data-status='info'] {
-		--parasol-toast-tone: var(--primary-text);
+		--parasol-toast-tone: var(--info-text);
 	}
 
 	.parasol-toast-body {
@@ -482,7 +482,7 @@
 		inset-inline: 12px;
 		bottom: 0;
 		height: 2px;
-		border-radius: var(--parasol-radius-part-1);
+		border-radius: var(--parasol-radius-full);
 		overflow: hidden;
 		background: var(--parasol-tint-hover);
 	}

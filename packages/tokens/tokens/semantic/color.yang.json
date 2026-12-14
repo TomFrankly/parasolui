@@ -44,7 +44,7 @@
 			}
 		},
 		"subtle-foreground": {
-			"$value": "#676666",
+			"$value": "#6c6b6c",
 			"$extensions": {
 				"com.parasolui": {
 					"native": "subtleForeground",
@@ -91,8 +91,20 @@
 				}
 			}
 		},
+		"info-text": {
+			"$value": "#2264ba",
+			"$description": "Information text (notices, toasts, StatusBadge info): its own hue, apart from error, warning and success, not the accent.",
+			"$extensions": {
+				"com.parasolui": {
+					"contrast": {
+						"min": 4.5,
+						"on": "surfaces"
+					}
+				}
+			}
+		},
 		"success-text": {
-			"$value": "#247141",
+			"$value": "#2b7747",
 			"$extensions": {
 				"com.parasolui": {
 					"native": "successText",
@@ -170,7 +182,11 @@
 			"$value": "#000000",
 			"$extensions": {
 				"com.parasolui": {
-					"native": "primarySolid"
+					"native": "primarySolid",
+					"contrast": {
+						"min": 3,
+						"on": "surface.bg-0"
+					}
 				}
 			}
 		},
@@ -425,7 +441,7 @@
 			}
 		},
 		"subtle": {
-			"$value": "#e9e9e9",
+			"$value": "#e7e7e7",
 			"$description": "Hairlines inside a data view: the rules between a table's cells and the edges of gallery and board cards. A step quieter than border.",
 			"$extensions": {
 				"com.parasolui": {
@@ -516,6 +532,10 @@
 			"$value": "{surface.bg-0}",
 			"$description": "One step above the page: dark themes' code blocks (Dark: #262626 on #1f1f1f, +0.029 OKLCH L). Light themes raise with a shadow, so theirs is the page."
 		},
+		"field-bg": {
+			"$value": "color-mix(in srgb, var(--color-parasol-bg-0), #ffffff 60%)",
+			"$description": "A bounded text field's fill (Input, Textarea, Number, Time): a step above the surface it sits on. Light themes lift toward white, so a field on a tinted panel reads raised and one on white stays white."
+		},
 		"view-bg": {
 			"$value": "{surface.bg-0}",
 			"$description": "The data views' own area, between the sidebar and an open page. Dark sinks it a step below the page (bg-1), so the sidebar and the page beside it read lighter, as in Notion; light keeps the page."
@@ -527,7 +547,7 @@
 			"$value": "#cdcdcd"
 		},
 		"tint-hover": {
-			"$value": "color-mix(in srgb, var(--color-parasol-text-1) 7%, transparent)",
+			"$value": "color-mix(in srgb, var(--color-parasol-text-1) 3.5%, transparent)",
 			"$extensions": {
 				"com.parasolui": {
 					"css": "--parasol-tint-hover"
@@ -539,7 +559,7 @@
 			"$description": "Islands' frame (look.css): a step below the darker of the two cards, the sidebar (light) or the data views (dark), so both read as cards sitting on it."
 		},
 		"tint-active": {
-			"$value": "color-mix(in srgb, var(--color-parasol-text-1) 13%, transparent)",
+			"$value": "color-mix(in srgb, var(--color-parasol-text-1) 7%, transparent)",
 			"$extensions": {
 				"com.parasolui": {
 					"css": "--parasol-tint-active"
@@ -613,7 +633,7 @@
 			"$value": "{border.1}"
 		},
 		"scrim": {
-			"$value": "rgba(10, 10, 10, 0.55)"
+			"$value": "rgba(10, 10, 10, 0.32)"
 		},
 		"modal-bg": {
 			"$value": "{surface.bg-0}",
@@ -642,7 +662,7 @@
 			"$description": "A segmented switcher's track (Radio)."
 		},
 		"track-hover": {
-			"$value": "#e5e5e5",
+			"$value": "#ecebec",
 			"$description": "An unpicked segment under the pointer (Radio): the hover wash (surface.tint-hover) painted solid over the track, so a theme can restyle the hover here."
 		},
 		"track-edge": {
@@ -650,7 +670,7 @@
 			"$description": "A thin inset edge round the track."
 		},
 		"placeholder": {
-			"$value": "#646363",
+			"$value": "#646364",
 			"$description": "Placeholder text on a control fill (a secondary select's Select...): the subtle text, or, where that is too quiet on the fill, moved until it keeps its floor there.",
 			"$extensions": {
 				"com.parasolui": {
@@ -807,7 +827,7 @@
 			}
 		},
 		"ok": {
-			"$value": "#126334",
+			"$value": "#1c6a3b",
 			"$description": "StatusBadge's success label (tone=\"ok\"), on a pill of itself at 12%: success-text, or, where that is too quiet on its pill on a hovered or selected row, moved until it keeps its floor there (design rule 72).",
 			"$extensions": {
 				"com.parasolui": {
@@ -821,7 +841,7 @@
 			}
 		},
 		"warn": {
-			"$value": "#7f4a00",
+			"$value": "#895000",
 			"$description": "StatusBadge's warning label (tone=\"warn\"), on a pill of itself at 12%: warning-text, or, where that is too quiet on its pill on a hovered or selected row, moved until it keeps its floor there (design rule 72).",
 			"$extensions": {
 				"com.parasolui": {
@@ -835,7 +855,7 @@
 			}
 		},
 		"error": {
-			"$value": "#a32327",
+			"$value": "#ac2c2e",
 			"$description": "StatusBadge's error label (tone=\"error\"), on a pill of itself at 12%: destructive-text, or, where that is too quiet on its pill on a hovered or selected row, moved until it keeps its floor there (design rule 72).",
 			"$extensions": {
 				"com.parasolui": {
@@ -849,8 +869,8 @@
 			}
 		},
 		"info": {
-			"$value": "{text.primary-text}",
-			"$description": "StatusBadge's information label (tone=\"info\"), on a pill of itself at 12%: primary-text, or, where that is too quiet on its pill on a hovered or selected row, moved until it keeps its floor there (design rule 72).",
+			"$value": "#185bb1",
+			"$description": "StatusBadge's information label (tone=\"info\"), on a pill of itself at 12%: info-text, or, where that is too quiet on its pill on a hovered or selected row, moved until it keeps its floor there (design rule 72).",
 			"$extensions": {
 				"com.parasolui": {
 					"contrast": {
@@ -1729,7 +1749,7 @@
 			}
 		},
 		"written": {
-			"$value": "rgba(36, 113, 65, 0.12)",
+			"$value": "rgba(43, 119, 71, 0.12)",
 			"$description": "The Written pill after Ask AI fills a formula.",
 			"$extensions": {
 				"com.parasolui": {
@@ -1853,11 +1873,20 @@
 			}
 		},
 		"info": {
-			"$value": "#2264ba",
+			"$value": "{text.info-text}",
 			"$description": "Info text. Older name: --color-mode-blue-1.",
 			"$extensions": {
 				"com.parasolui": {
 					"css": "--parasol-tone-info"
+				}
+			}
+		},
+		"info-wash": {
+			"$value": "#e3eefa",
+			"$description": "Pale information fill.",
+			"$extensions": {
+				"com.parasolui": {
+					"css": "--parasol-tone-info-wash"
 				}
 			}
 		},
@@ -1948,6 +1977,27 @@
 			"$extensions": {
 				"com.parasolui": {
 					"css": "--parasol-tone-icon-button-hover"
+				}
+			}
+		}
+	},
+	"state": {
+		"$type": "number",
+		"opened-mix": {
+			"$value": "4.5%",
+			"$description": "How much accent the open item (its page showing) mixes into its background: a data view row, a record card. Solved per theme to its strength on the page (packages/tokens/build/theme/states.ts).",
+			"$extensions": {
+				"com.parasolui": {
+					"css": "--parasol-opened-mix"
+				}
+			}
+		},
+		"selected-mix": {
+			"$value": "7%",
+			"$description": "How much accent a selected item mixes into its background: data view rows, cards and calendar items, selected blocks in the editor. Solved per theme to its strength on the page (states.ts).",
+			"$extensions": {
+				"com.parasolui": {
+					"css": "--parasol-selected-mix"
 				}
 			}
 		}

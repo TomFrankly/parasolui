@@ -88,7 +88,7 @@
 		},
 		"highContrastDark": {
 			"background": "#0a0a0a",
-			"foreground": "#e0e0e0"
+			"foreground": "#e2e2e2"
 		},
 		"solarizedLight": {
 			"background": "#fdf6e3",
@@ -104,7 +104,7 @@
 		},
 		"everforestLight": {
 			"background": "#fdf6e3",
-			"foreground": "#546169"
+			"foreground": "#4e5a61"
 		},
 		"everforestDark": {
 			"background": "#2d353b",
@@ -184,7 +184,7 @@
 		},
 		"deepSeaDark": {
 			"background": "#0a1f2d",
-			"foreground": "#d0e5ed"
+			"foreground": "#d0e5ec"
 		},
 		"neoBrutalLight": {
 			"background": "#fffdf4",

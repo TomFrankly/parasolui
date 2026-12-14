@@ -22,7 +22,7 @@
 	import { copyValueText, writable } from '../core/commands'
 	import { CopyButton } from '@parasolui/ui/copy-button'
 	import { kitHost } from '@parasolui/ui/host'
-	import { moveFieldBefore, openTip, setWidth, rowStyleOf, showsLines, wraps } from '../core/view'
+	import { moveFieldBefore, openTip, setWidth, rowHeightOf, rowStyleOf, showsLines, wraps } from '../core/view'
 	import type { ViewModel } from '../view-model.svelte'
 	import CellEditor from '../parts/CellEditor.svelte'
 	import { passedByEditor } from '../parts/edit-keys'
@@ -144,7 +144,7 @@
 	const hiddenSet = $derived(new Set(vm.view.hiddenRows))
 	/** The fill handle only shows where values can be written. */
 	const canFill = $derived(!!vm.source.can.edit)
-	const rowH = $derived(vm.view.density === 'roomy' ? 44 : 34)
+	const rowH = $derived(rowHeightOf(vm.view))
 	/** The root font size, px, as the table opens: a heading's text grows with it, so its line does. */
 	const rem = (typeof document !== 'undefined' && parseFloat(getComputedStyle(document.documentElement).fontSize)) || 16
 	/** A group heading's and a Load more line's heights, px: the CSS draws them this tall (--grouph, --moreh), as rows are --rowh and their rule. */

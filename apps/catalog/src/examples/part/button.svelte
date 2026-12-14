@@ -34,6 +34,6 @@
 	</div>
 {/each}
 <p class="mt-2 mb-0 text-label text-muted-foreground">
-	Sizes xs, sm, default and lg. On a pill the side with an icon is as wide as the gap above and below the icon, so the icon sits in the
-	middle of the round end; the text side adds back the width the round end takes away (<code>--parasol-pill-edge</code>).
+	Sizes xs, sm, default and lg. Every button is a rounded rectangle (design rule 121); in a capsule theme its round ends add back the
+	width they take from the label (<code>--parasol-pill-edge</code>).
 </p>

@@ -20,6 +20,11 @@
  *
  *   fitBar({ steps: 4, step: () => step, set: (n) => (step = n), min: () => (searching ? 2 : 0) })
  *   $effect(() => { searching; untrack(() => refitBar(bar)) })
+ *
+ * `within` fits the bar against a larger box it shares with things that come first (PageHeader's
+ * title): the bar steps down until the whole box fits at its natural width, so a title that
+ * ellipsizes beside it gets its room back before the bar keeps its longer labels. Only at the last
+ * step does the rest of the box give way. Ask the box to fit again when its other content changes.
  */
 import { flushSync, untrack } from 'svelte'
 
@@ -30,17 +35,23 @@ export type FitBar = {
 	set: (step: number) => void
 	/** The largest form the bar may take right now (a popup of a smaller form is open). Default 0. */
 	min?: () => number
+	/** A box the bar shares (a header with a title): the bar steps down until the whole box fits, not just itself. */
+	within?: () => HTMLElement | null | undefined
 }
 
 /** The width the bar's content needs in its current form (a bar that is a flex item neither grows nor shrinks while measured). */
-function natural(bar: HTMLElement): number {
+function natural(bar: HTMLElement, contained = false): number {
 	const was = bar.style.width
 	const flex = bar.style.flex
+	const type = bar.style.containerType
 	bar.style.width = 'max-content'
 	bar.style.flex = 'none'
+	// A size container has no content width of its own: it is measured as a plain box for the moment.
+	if (contained) bar.style.containerType = 'normal'
 	const w = bar.offsetWidth
 	bar.style.width = was
 	bar.style.flex = flex
+	if (contained) bar.style.containerType = type
 	return w
 }
 
@@ -61,10 +72,15 @@ export function fitBar(opts: FitBar) {
 		/** Set while fitting: setting a step flushes Svelte, whose effects may ask to fit again (refitBar); that waits. */
 		let busy = false
 		let again = false
+		/** What the current form needs: the bar's own width, or the whole box's with the bar in it. */
+		const measure = () => {
+			const box = opts.within?.()
+			return box ? natural(box, true) : natural(bar)
+		}
 		const go = (to: number) => {
 			opts.set(to)
 			flushSync()
-			return (need[to] = natural(bar))
+			return (need[to] = measure())
 		}
 		const fit = (): void => {
 			if (busy) return void (again = true)
@@ -81,13 +97,14 @@ export function fitBar(opts: FitBar) {
 			}
 		}
 		const fitNow = () => {
-			const width = bar.clientWidth
+			const box = opts.within?.()
+			const width = box ? box.offsetWidth : bar.clientWidth
 			if (!width) return
 			const min = least()
 			// Below the least form allowed (a popup of a smaller one just opened): go there first.
 			if (opts.step() < min) go(min)
 			let step = opts.step()
-			const now = natural(bar)
+			const now = measure()
 			// Its own step changes resize the bar's children and report here again: nothing to do, as
 			// long as the form it is in fits.
 			if (width === lastWidth && now === need[step] && now <= width) return
@@ -116,6 +133,11 @@ export function fitBar(opts: FitBar) {
 		const watch = () => {
 			seen.observe(bar)
 			for (const child of bar.children) seen.observe(child)
+			const box = opts.within?.()
+			if (box) {
+				seen.observe(box)
+				for (const child of box.children) seen.observe(child)
+			}
 		}
 		watch()
 		// The bar's children change with its step (a menu in place of a switcher): watch those too.

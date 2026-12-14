@@ -29,7 +29,7 @@
 	import { shellTooltip } from '../../desktop/shellTooltip.svelte'
 	import { comboboxProps, optionId, optionProps } from '../../listbox-combobox'
 	import { listKey, type GridKey } from '../../list-keys'
-	import { windowOfTops } from '../../virtual'
+	import { openOffset, windowOfTops } from '../../virtual'
 	import { pointerIntent } from '../../pointer-intent'
 	import { listFade } from '../../list-fade'
 	import { isContextMenuKey } from '../context-menu'
@@ -128,7 +128,7 @@
 		empty?: Snippet
 		/** The text shown when there are no results. Default: 'No results'. */
 		emptyText?: string
-		/** Beside the search field, at its height (Colour, Remove). */
+		/** Beside the search field, at its height (Color, Remove). */
 		bar?: Snippet
 		/** A tile's ⋯ menu, top right, shown on hover and on the active tile. Pointer only: pair it with `onmenu`. */
 		menu?: Snippet<[T]>
@@ -234,9 +234,17 @@
 		keyboard = false
 		if (scroller) scroller.scrollTop = 0
 		scrollTop = 0
-		// Once the grid has its width (its columns), the chosen tile is scrolled into view.
-		if (start > 0) void tick().then(() => requestAnimationFrame(() => active === start && reveal(start)))
+		// Once the grid has its width (its columns), the chosen tile is scrolled into view, with a
+		// whole row above it on the top edge rather than a row cut in half (openOffset).
+		if (start > 0) void tick().then(() => requestAnimationFrame(() => active === start && openAt(start)))
 	})
+
+	function openAt(i: number) {
+		const el = scroller
+		if (!el) return
+		el.scrollTop = openOffset({ tops: layout.tops, row: rowOf[i], viewport: el.clientHeight, height: layout.height, fade: 24 })
+		scrollTop = el.scrollTop
+	}
 
 	function reveal(i: number) {
 		const el = scroller

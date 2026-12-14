@@ -15,8 +15,8 @@
 	]
 	const columns: TableColumn<Flow>[] = [
 		{ key: 'name', label: 'Flow', compare: (a, b) => a.name.localeCompare(b.name) },
-		{ key: 'captures', label: 'Captures', width: '6rem', align: 'end', compare: (a, b) => a.captures - b.captures },
-		{ key: 'lastRun', label: 'Last run', width: '7rem', compare: (a, b) => b.daysAgo - a.daysAgo },
+		{ key: 'captures', label: 'Captures', align: 'end', compare: (a, b) => a.captures - b.captures },
+		{ key: 'lastRun', label: 'Last run', compare: (a, b) => b.daysAgo - a.daysAgo },
 	]
 
 	let selected = $state<string | null>('f1')

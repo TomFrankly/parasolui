@@ -8,6 +8,10 @@ import { contrast, deltaE, format, fromOklch, mix, over, parseColor, quantize, t
 import { parseSeed, type ContrastLevel, type HueName, type ParsedSeed, type Seed } from './seed'
 import { COLOR_RULES, ELEVATION_RULES, LADDER, LEVEL_RULES, SURFACES, type Rule } from './rules'
 import { expandSpec, layerColor, pairsFor, parseWash, usesSelf, WASH_VARS } from './textOnFill'
+import { FILL_BAND, TIER_STEP } from './states'
+
+/** Solid fills that stand for a hover or a quiet well (--muted): they must show on the page (states.ts). */
+const FILL_PATHS = new Set(['surface.hover'])
 
 /** A background a floor is solved on. `of`, when set, paints it for a given text (a fill made of the text itself). */
 export type Bg = { path: string; color: Color; of?: (text: Color) => Color }
@@ -421,6 +425,20 @@ export class Ctx {
 		out[subtle] = sb.c
 		const wantDisabled = onBg0(sb.c) / LADDER_STEP
 		out[disabled] = lowest(0, sb.s, (c) => passes(c, disabled) && onBg0(c) >= wantDisabled).c
+		// Where the fills a rung must keep AA on push two rungs together, the upper one moves up, so
+		// neighbouring tiers stay TIER_STEP apart (states.ts) and never paint the same grey.
+		for (const [lower, upper] of [[subtle, muted], [muted, body], [body, strong]]) {
+			const need = onBg0(out[lower]) * TIER_STEP + 0.01
+			if (onBg0(out[upper]) >= need) continue
+			if (onBg0(at(2)) < need) {
+				this.notes.push({ path: upper, note: `only ${(onBg0(at(2)) / onBg0(out[lower])).toFixed(2)}× ${lower} (the line ends at ${format(at(2))})` })
+				out[upper] = at(2)
+				continue
+			}
+			const moved = lowest(0, 2, (c) => passes(c, upper) && onBg0(c) >= need).c
+			this.notes.push({ path: upper, note: `${onBg0(out[upper]).toFixed(2)}:1 sat within ${TIER_STEP}× of ${lower} (${onBg0(out[lower]).toFixed(2)}:1): moved to ${format(moved)}, ${onBg0(moved).toFixed(2)}:1` })
+			out[upper] = moved
+		}
 		return out
 	}
 
@@ -465,6 +483,15 @@ export class Ctx {
 		for (let l = start.l; l >= 0 && l <= 1; l += dir * 0.002) {
 			c = quantize(fromOklch({ ...start, l }))
 			if (reaches(c)) break
+		}
+		// A hover fill capped back onto the page can't be seen (states.ts FILL_BAND): step it the other
+		// way, away from the ink, where text has more room, not less.
+		if (FILL_PATHS.has(path) && contrast(c, this.bg0) < FILL_BAND.min + 0.01) {
+			const page = toOklch(this.bg0)
+			let away = this.bg0
+			for (let l = page.l; l >= 0 && l <= 1 && contrast(away, this.bg0) < FILL_BAND.min + 0.01; l += dir * 0.002) away = quantize(fromOklch({ ...page, l }))
+			this.notes.push({ path, note: `capped ${format(v.color)} → ${format(c)} so text can still reach ${strongest.toFixed(2)}:1 on it, which the page hides; stepped away from the ink to ${format(away)} instead` })
+			return { kind: 'color', color: away }
 		}
 		this.notes.push({ path, note: `capped ${format(v.color)} → ${format(c)} so text can still reach ${strongest.toFixed(2)}:1 on it` })
 		return { kind: 'color', color: c }

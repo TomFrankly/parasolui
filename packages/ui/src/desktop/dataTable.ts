@@ -9,7 +9,10 @@ export type TableSort = { key: string; dir: SortDir } | null
 export type TableColumn<T> = {
 	key: string
 	label: string
-	/** A CSS grid track or width, e.g. '8rem' or '1fr'. Columns without one share the rest. */
+	/**
+	 * A CSS grid track or width, e.g. '8rem' or '1fr'. Without one the column is as wide as its
+	 * widest cell, up to --parasol-table-column-max (24em), and longer text truncates.
+	 */
 	width?: string
 	align?: 'start' | 'end'
 	/** Sorts by this column when its header is clicked. Without it the header is plain text. */
@@ -57,7 +60,16 @@ export function moveSelection(keys: readonly string[], current: string | null, k
 	}
 }
 
-/** The grid's column tracks: each column's width, or a share of what's left. */
+/** A column without a width: as wide as its widest cell, up to the cap. */
+export const FIT_TRACK = 'fit-content(var(--parasol-table-column-max, 24em))'
+
+/**
+ * The grid's column tracks: each column's width, or FIT_TRACK. Unless a column takes a share
+ * (an `fr` width), an empty track at the end takes the room that's left, so no one column
+ * swallows the row and the rows' tint still runs edge to edge.
+ */
 export function gridTracks(columns: readonly { width?: string }[]): string {
-	return columns.map((c) => c.width ?? 'minmax(0, 1fr)').join(' ')
+	const tracks = columns.map((c) => c.width ?? FIT_TRACK)
+	if (!columns.some((c) => c.width?.includes('fr'))) tracks.push('minmax(0, 1fr)')
+	return tracks.join(' ')
 }

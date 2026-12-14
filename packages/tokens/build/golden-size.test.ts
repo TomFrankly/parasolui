@@ -14,6 +14,10 @@
  * at 6c799f50, before t024 removed their token blocks. Refresh it (only when a size is meant to
  * change, and only from stylesheets that still hold the values):
  *   UPDATE_SIZE_GOLDEN=1 npx vitest run packages/tokens/build/golden-size.test.ts
+ * Edited by hand on 2026-12-13, when the sizes were meant to change and no stylesheet held them: the
+ * parasol-look button heights are the control scale (20 / 28 / 32 / 36), heading is 20 on a 28px
+ * line at every density but large, and the older radius names (--radius_xs … xxl,
+ * --parasol-button-radius-lg) are gone.
  *
  * Tests may read files outside the package (boundary.test.ts exempts them from R1).
  */

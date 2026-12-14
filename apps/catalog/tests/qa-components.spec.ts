@@ -136,11 +136,121 @@ test.describe('DropdownMenu', () => {
 		expect(Math.abs(x[0] - x[1])).toBeLessThan(1)
 	})
 
+	/** Each row's and heading's text start (px from the menu), its height and its corner radius. */
+	const rowShapes = async (page: Page) => {
+		const surface = page.getByRole('menu')
+		await surface.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)))
+		return surface.evaluate((menu) => {
+			const left = menu.getBoundingClientRect().left
+			const textX = (el: Element) => {
+				const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+				for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+					if (!n.textContent!.trim() || n.parentElement!.closest('[data-slot$="shortcut"], [data-slot$="-value"]')) continue
+					const r = document.createRange()
+					r.selectNodeContents(n)
+					return Math.round(r.getBoundingClientRect().left - left)
+				}
+				return NaN
+			}
+			const s = getComputedStyle(menu)
+			return {
+				radius: parseFloat(s.borderTopLeftRadius),
+				inset: parseFloat(s.paddingLeft),
+				rows: [...menu.querySelectorAll('[role^="menuitem"], [data-slot$="group-heading"], [data-slot="dropdown-menu-label"]')].map((el) => ({
+					name: el.textContent!.trim(),
+					x: textX(el),
+					h: (el as HTMLElement).offsetHeight,
+					radius: parseFloat(getComputedStyle(el).borderTopLeftRadius),
+					row: el.getAttribute('role')?.startsWith('menuitem') ?? false,
+				})),
+			}
+		})
+	}
+
+	test('a menu with a leading icon on any row starts every row and heading in one text column', async ({ page }) => {
+		await page.goto('/#/solo/part:dropdownmenu')
+		for (const name of ['Flow', 'Caption options']) {
+			await page.getByRole('button', { name }).click()
+			const { rows } = await rowShapes(page)
+			expect(new Set(rows.map((r) => r.x)).size, `${name}: ${rows.map((r) => `${r.name} ${r.x}`).join(', ')}`).toBe(1)
+			await page.keyboard.press('Escape')
+			await expect(page.getByRole('menu')).toHaveCount(0)
+		}
+		// A menu with no icons keeps the normal start: a submenu's chevron isn't a leading icon.
+		await page.getByRole('button', { name: 'Export' }).click()
+		await page.getByRole('menu').locator('[data-menu-trailing]').first().waitFor()
+		const { rows } = await rowShapes(page)
+		const start = rows[0]!.x
+		expect(rows.every((r) => r.x === start)).toBe(true)
+		expect(start).toBeLessThan(16)
+	})
+
+	test('a row with a shortcut is as tall as one without, and its corners nest in the menu’s', async ({ page }) => {
+		await open(page)
+		const { radius, inset, rows } = await rowShapes(page)
+		const items = rows.filter((r) => r.row)
+		expect(new Set(items.map((r) => r.h)).size, items.map((r) => `${r.name} ${r.h}`).join(', ')).toBe(1)
+		// Concentric corners: a row's radius is the menu's less the inset it sits in.
+		for (const r of items) expect(r.radius).toBe(Math.max(0, radius - inset))
+	})
+
 	test('a menu keeps a gap from the edge of the window', async ({ page }) => {
 		await page.setViewportSize({ width: 420, height: 260 })
 		await open(page)
 		const box = (await page.getByRole('menu').boundingBox())!
 		expect(box.y + box.height).toBeLessThanOrEqual(260 - 8 + 0.5)
+	})
+})
+
+test('Select: a disabled option dims its description with its label, never darker than it', async ({ page }) => {
+	await page.goto('/#/solo/part:select')
+	await page.locator('[data-slot="select-trigger"]').first().click()
+	const off = page.locator('[role="option"][data-disabled]').filter({ has: page.locator('[data-slot="select-item-description"]') }).first()
+	const [name, line] = await off.evaluate((row) => {
+		const seen = (el: Element) => {
+			let alpha = 1
+			for (let e: Element | null = el; e && e !== row.parentElement; e = e.parentElement) alpha *= Number(getComputedStyle(e).opacity)
+			return alpha
+		}
+		return [seen(row.querySelector('[data-slot="menu-item-text"]')!), seen(row.querySelector('[data-slot="select-item-description"]')!)]
+	})
+	expect(name).toBeLessThan(1)
+	expect(line).toBe(name)
+})
+
+test('Popover: setting rows sit at a menu’s 32px pitch', async ({ page }) => {
+	await page.goto('/#/solo/part:popover')
+	await page.getByRole('button', { name: 'View options' }).click()
+	await expect(page.locator('[data-slot="popover-content"] .parasol-setting').first()).toBeVisible()
+	await page.locator('[data-slot="popover-content"]').evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)))
+	const tops = await page.locator('[data-slot="popover-content"] .parasol-setting').evaluateAll((rows) => rows.map((r) => r.getBoundingClientRect().top))
+	expect(tops.length).toBeGreaterThan(1)
+	for (let i = 1; i < tops.length; i++) expect(Math.round(tops[i]! - tops[i - 1]!)).toBe(32)
+})
+
+test.describe('Checkbox and RadioGroup', () => {
+	const pitch = (page: Page, slot: string) =>
+		page.locator(`[data-slot="${slot}"]`).evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top).slice(1).map((top, i, all) => Math.round(top - (i ? all[i - 1]! : els[0]!.getBoundingClientRect().top))))
+
+	test('a list of checkboxes and a radio group share one row pitch', async ({ page }) => {
+		await page.goto('/#/solo/part:checkbox')
+		await expect(page.locator('[data-slot="checkbox"]').first()).toBeVisible()
+		const boxes = await pitch(page, 'checkbox')
+		await page.goto('/#/solo/part:radiogroup')
+		await expect(page.locator('[data-slot="radio-group-item"]').first()).toBeVisible()
+		const radios = await pitch(page, 'radio-group-item')
+		expect(new Set([...boxes, ...radios]).size, `checkbox ${boxes}, radio ${radios}`).toBe(1)
+	})
+
+	test('a mixed (indeterminate) box is filled like a ticked one', async ({ page }) => {
+		await page.goto('/#/solo/part:checkbox')
+		await page.getByText('Highlights', { exact: true }).click()
+		const all = page.locator('[data-slot="checkbox"]').first()
+		await expect(all).toHaveAttribute('data-state', 'indeterminate')
+		const mixed = await all.evaluate((el) => getComputedStyle(el).backgroundColor)
+		await page.getByText('Notes', { exact: true }).click()
+		await expect(all).toHaveAttribute('data-state', 'checked')
+		expect(mixed).toBe(await all.evaluate((el) => getComputedStyle(el).backgroundColor))
 	})
 })
 
@@ -264,6 +374,79 @@ test('a data view row menu shows its shortcuts as key caps', async ({ page }) =>
 	await page.locator('[data-row-id]').nth(1).click({ button: 'right', position: { x: 300, y: 10 } })
 	const rename = page.getByTestId('menu-rename').locator('[data-slot="dropdown-menu-shortcut"]')
 	await expect(rename.locator('[data-shortcut-keys]')).toHaveCount(1)
+})
+
+test.describe('Tree', () => {
+	// Each level steps right of its parent (the 2026-12 alignment audit: a child's label started 6px
+	// left of its parent's when the parent had an icon and the child didn't).
+	test('a child row starts right of its parent at every density', async ({ page }) => {
+		await page.goto('/#/solo/part:tree')
+		const tree = page.getByTestId('solo').getByRole('tree')
+		await tree.getByRole('treeitem').first().waitFor()
+		for (const density of ['', 'desktop', 'large']) {
+			const rows = await tree.evaluate((el, density) => {
+				const box = el.parentElement!
+				if (density) box.setAttribute('data-parasol-density', density)
+				else box.removeAttribute('data-parasol-density')
+				const left = (e: Element | null) => (e ? e.getBoundingClientRect().left : NaN)
+				return [...el.querySelectorAll<HTMLElement>('[role="treeitem"]')].map((item) => ({
+					level: Number(item.getAttribute('aria-level')),
+					twisty: left(item.querySelector('.parasol-tree-twisty')),
+					// Where the row's content starts: its icon, else its label.
+					lead: left(item.querySelector(':scope > svg') ?? item.querySelector('.parasol-tree-label')),
+					label: left(item.querySelector('.parasol-tree-label')),
+				}))
+			}, density)
+			let checked = 0
+			rows.forEach((row, i) => {
+				const parent = rows.slice(0, i).findLast((r) => r.level === row.level - 1)
+				if (!parent || parent.level === 1) return // a section's heading isn't a parent row
+				checked++
+				expect(row.twisty, `level ${row.level} row ${i}, density ${density || 'base'}`).toBeGreaterThan(parent.twisty)
+				expect(row.lead, `level ${row.level} row ${i}, density ${density || 'base'}`).toBeGreaterThanOrEqual(parent.label - 0.5)
+				expect(row.label).toBeGreaterThan(parent.label)
+			})
+			expect(checked).toBeGreaterThan(0)
+		}
+	})
+})
+
+test.describe('List view', () => {
+	// The time or date at the end of each row is one column: one left edge and one right edge down the
+	// list, nothing cut (the 2026-12 alignment audit: edges moved ~24px row to row, "Nov 24, 2…").
+	test('the dates and properties at the row ends line up as columns, uncut', async ({ page }) => {
+		await page.goto('/#/solo/part:listrows')
+		const solo = page.getByTestId('solo')
+		await solo.locator('.parasol-list-item-meta').first().waitFor()
+		await solo.getByTestId('example-list-inline').locator('.dv-inline').first().waitFor()
+		const got = await solo.evaluate((root) => {
+			const edges = (els: Element[]) => ({
+				lefts: new Set(els.map((e) => Math.round(e.getBoundingClientRect().left))).size,
+				rights: new Set(els.map((e) => Math.round(e.getBoundingClientRect().right))).size,
+			})
+			const cut = (els: Element[]) => els.filter((e) => e.scrollWidth > e.clientWidth + 0.5).map((e) => e.textContent)
+			const meta = [...root.querySelectorAll('.parasol-list-item-meta')]
+			const inline = root.querySelector('[data-testid="example-list-inline"]')!
+			const byField = new Map<string, Element[]>()
+			for (const f of inline.querySelectorAll('.dv-inline .dv-field[data-field]')) byField.set((f as HTMLElement).dataset.field!, [...(byField.get((f as HTMLElement).dataset.field!) ?? []), f])
+			return {
+				meta: { n: meta.length, ...edges(meta), cut: cut(meta), tabular: getComputedStyle(meta[0]).fontVariantNumeric },
+				fields: [...byField].map(([field, els]) => ({ field, n: els.length, ...edges(els), cut: cut([...inline.querySelectorAll(`.dv-field[data-field="${field}"] .dv-text`)]) })),
+				dates: [...inline.querySelectorAll('.dv-field[data-field="due"] .dv-text')].map((e) => e.textContent),
+				// A row's line of properties is the line's width, so a value's share of it (half) is of
+				// the room there, not of a box shrunk to the values (which cut "Marcus R…" with room to spare).
+				lines: [...root.querySelectorAll('.dv-line')].map((line) => Math.round(line.getBoundingClientRect().right - line.querySelector('.dv-fields')!.getBoundingClientRect().right)),
+			}
+		})
+		expect(got.meta.n).toBeGreaterThan(1)
+		expect(got.meta).toMatchObject({ lefts: 1, rights: 1, cut: [], tabular: 'tabular-nums' })
+		expect(got.fields.length).toBeGreaterThan(1)
+		for (const f of got.fields) expect(f, f.field).toMatchObject({ lefts: 1, rights: 1, cut: [] })
+		// A date in a row's trail is short, as the title line's is: "Nov 24", not "Nov 24, 2026".
+		for (const d of got.dates) expect(d).not.toMatch(/\d{4}/)
+		expect(got.lines.length).toBeGreaterThan(0)
+		for (const gap of got.lines) expect(gap).toBe(0)
+	})
 })
 
 test.describe('Catalog', () => {

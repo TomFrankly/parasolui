@@ -116,7 +116,7 @@
 			"$extensions": { "com.parasolui": { "css": "--parasol-footer-h" } }
 		},
 		"control": {
-			"$description": "Control heights: buttons, inputs, selects, segmented controls. Compact = the kit Button's default sizes (20 / 24 / 36 / 40px).",
+			"$description": "Control heights: buttons, inputs, selects, segmented controls: 20 / 28 / 32 / 36px at the compact and the desktop density alike (one scale since 2026-12-13, so a button and the icon buttons beside it share a height), a step up at large.",
 			"$extensions": {
 				"com.parasolui": {
 					"css": "--parasol-control-h"
@@ -126,15 +126,15 @@
 				"$value": "{space.5}"
 			},
 			"sm": {
-				"$value": "{space.6}",
-				"$description": "Icon buttons."
+				"$value": "{space.7}",
+				"$description": "Small buttons and icon buttons: the height of --parasol-icon-button-md."
 			},
 			"md": {
-				"$value": "{space.9}",
+				"$value": "{space.8}",
 				"$description": "The default control."
 			},
 			"lg": {
-				"$value": "{space.10}"
+				"$value": "{space.9}"
 			}
 		},
 		"dialog": {

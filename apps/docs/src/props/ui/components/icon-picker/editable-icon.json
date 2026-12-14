@@ -36,6 +36,22 @@
 			"description": "A file from Upload: the app stores it and calls `onchange`."
 		},
 		{
+			"name": "upload",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Offer Upload in the picker, with a pasted address (off for an icon kept as a name, a view's). Default: true."
+		},
+		{
+			"name": "colors",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Offer Colour in the picker (off where the icon's colour isn't kept). Default: true."
+		},
+		{
 			"name": "size",
 			"kind": "prop",
 			"type": "string",

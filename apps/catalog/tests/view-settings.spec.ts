@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { markKnown } from './known'
-import { settingsPage } from './views-helpers'
+import { chooseLayout, settingsPage } from './views-helpers'
 
 async function openView(page: Page, name: string) {
 	await page.goto('/#/views')
@@ -66,16 +66,16 @@ test('a list set to rename on click types in the title, and Open beside it opens
 	await expect(page).toHaveURL(/\/[^/]+\/[^/]+$/)
 })
 
-test('Layout settings pick the layout from tiles, and the frozen edge keeps its rule with lines off', async ({ page }) => {
+test('Layout settings pick the layout from Layout type, and the frozen edge keeps its rule with lines off', async ({ page }) => {
 	await openView(page, 'All features')
 	await page.getByTestId('settings-toggle').click()
 	await page.getByTestId('settings-layout').click()
-	await expect(page.getByTestId('layout-kind-table')).toHaveAttribute('data-state', 'checked')
+	await expect(page.getByTestId('layout-kind')).toHaveAccessibleName('Layout type: Table')
 	await page.getByTestId('layout-lines').click()
 	const frozen = page.locator('.dv-cell.lastfrozen').first()
 	await expect(frozen).toBeVisible()
 	expect(await frozen.evaluate((el) => getComputedStyle(el).borderInlineEndColor)).not.toBe('rgba(0, 0, 0, 0)')
-	await page.getByTestId('layout-kind-list').click()
+	await chooseLayout(page, page.getByTestId('settings-panel'), 'List')
 	await expect(page.getByTestId('list-item').first()).toBeVisible()
 	await expect(page.getByTestId('settings-panel').getByRole('heading')).toHaveText('List settings')
 })

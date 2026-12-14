@@ -1,6 +1,6 @@
 /**
  * Decorations kept up to date by where a change happened: a plugin whose decorations
- * follow from the blocks themselves (a nested block's indent, a block's colour, a numbered row's
+ * follow from the blocks themselves (a nested block's indent, a block's color, a numbered row's
  * label, a to-do's box) maps its set through each change and builds again only for the page's
  * blocks the change touched (model/changes.ts), instead of walking the whole page on every key.
  *

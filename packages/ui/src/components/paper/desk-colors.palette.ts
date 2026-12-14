@@ -27,5 +27,5 @@ export const PAPER_DESK_COLORS: { light: PaperDeskColor[]; dark: PaperDeskColor[
 	],
 }
 
-/** The desk's colour when none is picked. */
+/** The desk's color when none is picked. */
 export const PAPER_DESK_DEFAULT_COLOR = '#d4d0cc'

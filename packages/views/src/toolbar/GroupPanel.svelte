@@ -119,9 +119,11 @@
 
 <div class="dvp-panel" data-testid="group-panel">
 	<div class="dvp-panel-body">
-		<div class="dvp-rule">
-			<span class="dv-by w-14">Group by</span>
-			<PanelPick items={choices} key={(c) => c.id} label={(c) => c.name} icon={(c) => c.icon} selected={(c) => (c.field?.id ?? null) === (current?.id ?? null)} onSelect={(c) => groupBy(vm.view, c.field)} listLabel="Group by" itemTestid={(c) => `group-by-${c.id}`} name="Group by" value={current?.name ?? 'None'} valueIcon={current ? vm.icon(current) : undefined} class="flex-1" testid="group-field" />
+		<!-- Group by and Order share a label column as wide as the longer label, on one line each; the dropdowns take what's left. -->
+		<div class="dv-group-rules">
+			<div class="dvp-rule">
+				<span class="dv-by">Group by</span>
+				<PanelPick items={choices} key={(c) => c.id} label={(c) => c.name} icon={(c) => c.icon} selected={(c) => (c.field?.id ?? null) === (current?.id ?? null)} onSelect={(c) => groupBy(vm.view, c.field)} listLabel="Group by" itemTestid={(c) => `group-by-${c.id}`} name="Group by" value={current?.name ?? 'None'} valueIcon={current ? vm.icon(current) : undefined} class="flex-1" testid="group-field" />
 		</div>
 		{#if vm.view.group && current?.type === 'date'}
 			{@const by = DATE_BY.find((d) => d.id === (vm.view.group?.dateBy ?? 'month'))}
@@ -138,9 +140,12 @@
 		{/if}
 		{#if vm.view.group}
 			<div class="dvp-rule" data-testid="group-order">
-				<span class="dv-by w-14">Order</span>
+				<span class="dv-by">Order</span>
 				<PanelPick items={orders} key={(o) => o.id} label={(o) => o.label} search={false} selected={(o) => o === picked} onSelect={pickOrder} listLabel="Order groups by" itemTestid={(o) => `group-order-${o.id}`} name="Order groups by" value={orderLabel} class="flex-1" testid="group-order-by" />
 			</div>
+		{/if}
+		</div>
+		{#if vm.view.group}
 			{#if order.by === 'manual' && groups.length}
 				<div class="flex flex-col gap-0.5" class:cursor-grabbing={drag} bind:this={box} role="list" aria-label="Group order" data-testid="group-order-list">
 					{#each manual as g (g.key)}
@@ -182,8 +187,19 @@
 </div>
 
 <style>
+	.dv-group-rules {
+		display: grid;
+		grid-template-columns: max-content minmax(0, 1fr);
+		align-items: center;
+		column-gap: var(--parasol-space-2);
+		row-gap: var(--parasol-space-1-5);
+	}
+	.dv-group-rules > :global(.dvp-rule) {
+		display: contents;
+	}
 	.dv-by {
 		flex-shrink: 0;
+		white-space: nowrap;
 		color: var(--muted-foreground);
 		font-size: var(--parasol-type-label);
 	}

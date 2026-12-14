@@ -6,8 +6,7 @@
 <script lang="ts">
 	import { onMount, type Component } from 'svelte'
 	import { ParasolIcon } from '@parasolui/ui/icon'
-	import { Button } from '@parasolui/ui/button'
-	import { shellTooltip, ShellTooltipHost } from '@parasolui/ui/desktop'
+	import { SegmentedControl, ShellTooltipHost } from '@parasolui/ui/desktop'
 	import { EXAMPLES, ROW, documentOf } from './sample'
 
 	type LiveProps = { source: string; version: number; root: HTMLElement; onedit?: (source: string) => void }
@@ -65,17 +64,16 @@
 			</li>
 		{/each}
 	</ul>
-	<div class="fx-examples" role="group" aria-label="Example formulas">
-		<span class="fx-examples-label">Examples</span>
-		{#each EXAMPLES as example (example.name)}
-			<Button
-				variant="outline"
-				size="xs"
-				aria-pressed={current === example.source}
-				class={current === example.source ? 'bg-muted text-foreground' : ''}
-				onclick={() => load(example)}
-				{@attach shellTooltip(example.about)}>{example.name}</Button>
-		{/each}
+	<div class="fx-examples">
+		<span class="fx-examples-label" aria-hidden="true">Examples</span>
+		<!-- The loaded example, as the kit's one switcher look; none is chosen once the formula is edited away from it. -->
+		<SegmentedControl
+			value={EXAMPLES.find((e) => e.source === current)?.name ?? ''}
+			options={EXAMPLES.map((e) => ({ value: e.name, label: e.name, title: e.about }))}
+			label="Example formulas"
+			fit={false}
+			onchange={(name) => load(EXAMPLES.find((e) => e.name === name) ?? EXAMPLES[0])}
+		/>
 	</div>
 	<div class="fx-editor">
 		{#if Live && root}
