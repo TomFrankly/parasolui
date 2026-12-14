@@ -287,7 +287,7 @@
  *   Control height --parasol-control-steps    item height: the one control-height rule, 28px
  *                                         ± one spacing step per notch (--parasol-control-shift)
  *   Text size      --parasol-font-scale       item and label text
- *   Radius         --radius               list corners (radius - 2px), item pills (list corners - inset, rule 119)
+ *   Radius         --radius               list corners (radius - 2px), item pills (list corners - inset, rule 120)
  *   Border width   --parasol-border-width     list edge
  *   Shadow         --parasol-shadow-strength  list shadow alpha
  * Colours are the --color-parasol-menu-* tokens in twglobal.css (Neutral tint moves them).

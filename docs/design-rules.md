@@ -2801,7 +2801,7 @@ own values and must pass the checks.
 **Enforced by:** the token checks `lines`, `floors` (the primary fill) and `on-fill` (text on the
 selection) (`npm run catalog -- check`, in `check:design`), in all 35 themes.
 
-## 119. Menu rows nest in their menu
+## 120. Menu rows nest in their menu
 
 A menu reads down one text column: once any row has a leading icon, every row and section heading
 without one starts its text where the icon rows' text starts, as macOS, Figma and Notion line up

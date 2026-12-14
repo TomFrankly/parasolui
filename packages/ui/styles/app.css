@@ -121,7 +121,7 @@
 	outline: none;
 }
 /*
- * One text column (design rule 119): a menu with a leading icon on any row starts every row's
+ * One text column (design rule 120): a menu with a leading icon on any row starts every row's
  * and label's text where the icon rows' text starts. A leading icon is an <svg> first in the row
  * (after a check row's indicator, or first in a switch or submenu row's name), not a trailing one
  * marked data-menu-trailing (a submenu's chevron). A row with its own icon keeps the normal

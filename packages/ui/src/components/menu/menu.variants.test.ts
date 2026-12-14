@@ -17,7 +17,7 @@ describe('menu classes for a split surface', () => {
 	})
 })
 
-// Rule 119: rows nest in their menu. The spec (qa-components.spec.ts) measures it in a browser;
+// Rule 120: rows nest in their menu. The spec (qa-components.spec.ts) measures it in a browser;
 // these keep the tokens and classes it rests on.
 describe('menu rows nest in their menu', () => {
 	const styles = (f: string) => readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../../styles', f), 'utf8')
