@@ -469,6 +469,13 @@ export const COLOR_RULES: Record<string, Rule> = {
 	// One step above the page: Dark's code block (#262626 on #1f1f1f, +0.029 OKLCH L). Light raises
 	// with a shadow, not a lighter fill, so its raised-1 is the page.
 	'surface.raised-1': s(ref('surface.bg-0'), lift(BG0, RAISED_1_DL)),
+	// A bounded text field's fill, a step above the surface it sits on (as Claude, Plane, Linear):
+	// light lifts toward white (a field on a tinted panel reads raised, on white stays white); dark
+	// lays a faint wash of the text color, so it lifts on any panel, menu or page.
+	'surface.field-bg': s(
+		lit('color-mix(in srgb, var(--color-parasol-bg-0), #ffffff 60%)'),
+		lit('color-mix(in srgb, var(--color-parasol-text-1) 4%, transparent)'),
+	),
 	// The data views' own area: dark sinks it a step (bg-1) so the sidebar and an open page read lighter.
 	'surface.view-bg': s(ref('surface.bg-0'), ref('surface.bg-1')),
 	// Islands' frame (look.css): a step below the darker of the two cards, the sidebar (light) or the
@@ -708,6 +715,8 @@ export const LEVEL_RULES: Record<ContrastLevel, Record<string, Rule>> = {
 		'surface.tint-hover': ref('surface.hover'),
 		'control.track-hover': roomForLabel('control.track-hover-foreground', 'text.foreground', ref('surface.tint-hover')),
 		'surface.tint-active': ref('surface.bg-2'),
+		// The field's fill solid: light keeps the white lift, dark takes the step above the page.
+		'surface.field-bg': s(lit('color-mix(in srgb, var(--color-parasol-bg-0), #ffffff 60%)'), ref('surface.raised-1')),
 		'border.input-ring': ref('text.foreground-strong'),
 		'control.track-edge': ref('border.2'),
 		'menu.border': ref('border.1'),

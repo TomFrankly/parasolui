@@ -170,12 +170,15 @@
 		/* Its edges: the rows' gutter, a row's side padding, and where the title and name field start.
 		   ViewBody sets them to the list's when the panel takes the view's place (stacked), so the
 		   panel's text starts where the rows' titles did. */
-		--g: var(--dv-settings-gutter, var(--parasol-space-1-5));
+		/* Docked: a 12px gutter, so the name row's boxes and the rows' hover stand clear of the pane's edge. */
+		--g: var(--dv-settings-gutter, var(--parasol-space-3));
 		--p: var(--dv-settings-pad, var(--parasol-space-1-5));
 	}
 	/* In a host's popover: its own edge is the popover's; the drill-in pages that fill (Properties)
 	   get a height to fill. */
 	.dv-settings.embedded {
+		/* In a popover, its own padding is the gutter. */
+		--g: var(--dv-settings-gutter, var(--parasol-space-1-5));
 		width: 100%;
 		border-inline-start: none;
 		background: transparent;
@@ -228,8 +231,18 @@
 		place-items: center;
 		width: 2rem;
 		height: 2rem;
+		/* The name field's own box: its border, radius and fill (Input). */
 		border: 1px solid var(--input);
-		border-radius: var(--parasol-radius-6);
+		border-radius: var(--radius-lg, var(--parasol-radius-8));
+		background: var(--color-parasol-field-bg);
+	}
+	.dv-settings-iconbox:hover {
+		border-color: var(--input-hover);
+	}
+	/* The name's row starts so the view's icon sits over the rows' icons below it (Layout, Filter…):
+	   the box is 2rem, the icon 1rem, so the box starts half the difference before the rows' icons. */
+	.dv-settings-name:has(.dv-settings-iconbox) {
+		padding-inline: calc(var(--g) + var(--p) - 0.5rem);
 	}
 	.dv-settings-iconbox :global(.parasol-editable-icon) {
 		width: 100%;

@@ -613,7 +613,7 @@
  *   Border width   --parasol-border-width   --parasol-input-border-width
  *   Border colour  --color-parasol-border-1 --parasol-input-border
  *   Neutral tint   --color-parasol-gray-*   --parasol-input-border, -border-hover, -border-focus, -ring
- *                                       (the field has no fill and no accent colour)
+ *                                       (the field's fill is surface.field-bg; no accent colour)
  * ========================================================================== */
 [data-slot][data-parasol-input] {
 	--spacing: calc(0.25rem * var(--parasol-density, 1));
@@ -656,9 +656,9 @@
 	--parasol-number-border-width: 0px;
 
 	/* Colour: the tokens the old CSS used. */
-	/* Monochrome (design rule 8): the field shows the surface it sits on, a neutral line,
-	   a darker line on hover, and on focus a neutral line plus a soft halo. */
-	--parasol-input-bg: transparent;
+	/* Monochrome (design rule 8): a fill a step above the surface it sits on (surface.field-bg),
+	   a neutral line, a darker line on hover, and on focus a neutral line plus a soft halo. */
+	--parasol-input-bg: var(--color-parasol-field-bg);
 	--parasol-input-border: var(--input);
 	--parasol-input-border-hover: var(--input-hover);
 	--parasol-input-border-focus: var(--input-focus);
