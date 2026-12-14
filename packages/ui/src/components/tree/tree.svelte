@@ -397,8 +397,10 @@
 		const els = rowEls()
 		if (!els.length) return null
 		const boxes = els.map((el) => ({ el, key: el.dataset.treeRow!, r: el.getBoundingClientRect() }))
-		const lineAt = (b: (typeof boxes)[number], atY: number, level: number) => {
-			const indent = (level - 1) * 12
+		// The line starts where the row's own content does: its level's indent (--parasol-tree-step each).
+		const lineAt = (b: (typeof boxes)[number], atY: number) => {
+			const item = b.el.querySelector<HTMLElement>('.parasol-tree-item')
+			const indent = item ? parseFloat(getComputedStyle(item).paddingInlineStart) || 0 : 0
 			return { x: b.r.left + indent, y: atY - 1, w: b.r.width - indent }
 		}
 		if (from.kind === 'section') {
@@ -412,7 +414,7 @@
 				if (y < top && n > 0) return
 				if (y > bottom && n < heads.length - 1) return
 				const after = y > top + h.r.height / 2
-				best = { key: h.key, zone: after ? 'after' : 'before', line: lineAt(h, after ? bottom : top, 1) }
+				best = { key: h.key, zone: after ? 'after' : 'before', line: lineAt(h, after ? bottom : top) }
 			})
 			return best
 		}
@@ -424,7 +426,7 @@
 		const f = (y - b.r.top) / b.r.height
 		const zone = f < 0.25 ? 'before' : f > 0.75 ? 'after' : 'inside'
 		if (zone === 'inside') return { key: t.key, zone }
-		return { key: t.key, zone, line: lineAt(b, zone === 'before' ? b.r.top : b.r.bottom, t.level - (t.section.label !== undefined ? 1 : 0)) }
+		return { key: t.key, zone, line: lineAt(b, zone === 'before' ? b.r.top : b.r.bottom) }
 	}
 
 	async function dropAt(from: TreeRow, spot: Spot) {
@@ -611,6 +613,10 @@
 		max-height: 100%;
 	}
 	.parasol-tree {
+		/* One level's indent: the twisty's width plus the gap after it, so a child's twisty sits under
+		   its parent's icon (or label) and a child's label always starts right of its parent's,
+		   whether or not either row has an icon or a twisty. Wider than an icon and its gap (14 + 4). */
+		--parasol-tree-step: calc(var(--parasol-space-4) + var(--parasol-space-1));
 		display: flex;
 		flex-direction: column;
 		gap: 1px;
@@ -649,7 +655,7 @@
 		gap: var(--parasol-space-1);
 		min-width: 0;
 		height: var(--parasol-space-7);
-		padding-inline: calc(var(--depth) * var(--parasol-space-3)) var(--parasol-space-2);
+		padding-inline: calc(var(--depth) * var(--parasol-tree-step)) var(--parasol-space-2);
 		border-radius: var(--parasol-radius-6);
 		color: var(--foreground);
 		font-size: var(--parasol-type-body);

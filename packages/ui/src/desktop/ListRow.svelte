@@ -55,7 +55,9 @@
 		titleContent?: Snippet
 		/** `title` is a slug from data (`mr-mime`): shown as words, "Mr Mime". */
 		slug?: boolean
-		/** Quiet text at the end of the title line: a number, a date. */
+		/** Quiet text at the end of the title line: a number, a date. It sits in a slot of one width
+		    on every row, right-aligned, so a list's dates line up as a column; keep it short ("Nov 24",
+		    "9:42 AM"). Set `--parasol-list-meta-width` on the list to change the slot's width. */
 		meta?: string
 		/** Before the text: a thumbnail, an avatar or an icon. */
 		leading?: Snippet
@@ -159,8 +161,12 @@
 		overflow: visible;
 		white-space: normal;
 	}
+	/* One width on every row, text at the end, so a list's dates line up as a column; never cut. */
 	.parasol-list-item-meta {
 		flex: none;
+		min-width: var(--parasol-list-meta-width, 5em);
+		text-align: end;
+		white-space: nowrap;
 		font-size: var(--parasol-type-caption);
 		font-variant-numeric: tabular-nums;
 		color: var(--subtle-foreground);

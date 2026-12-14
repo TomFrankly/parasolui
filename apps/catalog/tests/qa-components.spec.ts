@@ -266,6 +266,79 @@ test('a data view row menu shows its shortcuts as key caps', async ({ page }) =>
 	await expect(rename.locator('[data-shortcut-keys]')).toHaveCount(1)
 })
 
+test.describe('Tree', () => {
+	// Each level steps right of its parent (the 2026-12 alignment audit: a child's label started 6px
+	// left of its parent's when the parent had an icon and the child didn't).
+	test('a child row starts right of its parent at every density', async ({ page }) => {
+		await page.goto('/#/solo/part:tree')
+		const tree = page.getByTestId('solo').getByRole('tree')
+		await tree.getByRole('treeitem').first().waitFor()
+		for (const density of ['', 'desktop', 'large']) {
+			const rows = await tree.evaluate((el, density) => {
+				const box = el.parentElement!
+				if (density) box.setAttribute('data-parasol-density', density)
+				else box.removeAttribute('data-parasol-density')
+				const left = (e: Element | null) => (e ? e.getBoundingClientRect().left : NaN)
+				return [...el.querySelectorAll<HTMLElement>('[role="treeitem"]')].map((item) => ({
+					level: Number(item.getAttribute('aria-level')),
+					twisty: left(item.querySelector('.parasol-tree-twisty')),
+					// Where the row's content starts: its icon, else its label.
+					lead: left(item.querySelector(':scope > svg') ?? item.querySelector('.parasol-tree-label')),
+					label: left(item.querySelector('.parasol-tree-label')),
+				}))
+			}, density)
+			let checked = 0
+			rows.forEach((row, i) => {
+				const parent = rows.slice(0, i).findLast((r) => r.level === row.level - 1)
+				if (!parent || parent.level === 1) return // a section's heading isn't a parent row
+				checked++
+				expect(row.twisty, `level ${row.level} row ${i}, density ${density || 'base'}`).toBeGreaterThan(parent.twisty)
+				expect(row.lead, `level ${row.level} row ${i}, density ${density || 'base'}`).toBeGreaterThanOrEqual(parent.label - 0.5)
+				expect(row.label).toBeGreaterThan(parent.label)
+			})
+			expect(checked).toBeGreaterThan(0)
+		}
+	})
+})
+
+test.describe('List view', () => {
+	// The time or date at the end of each row is one column: one left edge and one right edge down the
+	// list, nothing cut (the 2026-12 alignment audit: edges moved ~24px row to row, "Nov 24, 2…").
+	test('the dates and properties at the row ends line up as columns, uncut', async ({ page }) => {
+		await page.goto('/#/solo/part:listrows')
+		const solo = page.getByTestId('solo')
+		await solo.locator('.parasol-list-item-meta').first().waitFor()
+		await solo.getByTestId('example-list-inline').locator('.dv-inline').first().waitFor()
+		const got = await solo.evaluate((root) => {
+			const edges = (els: Element[]) => ({
+				lefts: new Set(els.map((e) => Math.round(e.getBoundingClientRect().left))).size,
+				rights: new Set(els.map((e) => Math.round(e.getBoundingClientRect().right))).size,
+			})
+			const cut = (els: Element[]) => els.filter((e) => e.scrollWidth > e.clientWidth + 0.5).map((e) => e.textContent)
+			const meta = [...root.querySelectorAll('.parasol-list-item-meta')]
+			const inline = root.querySelector('[data-testid="example-list-inline"]')!
+			const byField = new Map<string, Element[]>()
+			for (const f of inline.querySelectorAll('.dv-inline .dv-field[data-field]')) byField.set((f as HTMLElement).dataset.field!, [...(byField.get((f as HTMLElement).dataset.field!) ?? []), f])
+			return {
+				meta: { n: meta.length, ...edges(meta), cut: cut(meta), tabular: getComputedStyle(meta[0]).fontVariantNumeric },
+				fields: [...byField].map(([field, els]) => ({ field, n: els.length, ...edges(els), cut: cut([...inline.querySelectorAll(`.dv-field[data-field="${field}"] .dv-text`)]) })),
+				dates: [...inline.querySelectorAll('.dv-field[data-field="due"] .dv-text')].map((e) => e.textContent),
+				// A row's line of properties is the line's width, so a value's share of it (half) is of
+				// the room there, not of a box shrunk to the values (which cut "Marcus R…" with room to spare).
+				lines: [...root.querySelectorAll('.dv-line')].map((line) => Math.round(line.getBoundingClientRect().right - line.querySelector('.dv-fields')!.getBoundingClientRect().right)),
+			}
+		})
+		expect(got.meta.n).toBeGreaterThan(1)
+		expect(got.meta).toMatchObject({ lefts: 1, rights: 1, cut: [], tabular: 'tabular-nums' })
+		expect(got.fields.length).toBeGreaterThan(1)
+		for (const f of got.fields) expect(f, f.field).toMatchObject({ lefts: 1, rights: 1, cut: [] })
+		// A date in a row's trail is short, as the title line's is: "Nov 24", not "Nov 24, 2026".
+		for (const d of got.dates) expect(d).not.toMatch(/\d{4}/)
+		expect(got.lines.length).toBeGreaterThan(0)
+		for (const gap of got.lines) expect(gap).toBe(0)
+	})
+})
+
 test.describe('Catalog', () => {
 	test('⌘K finds parts by name and opens them', async ({ page }) => {
 		await page.goto('/#/all')
