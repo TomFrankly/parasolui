@@ -20,7 +20,9 @@ describe('menu classes for a split surface', () => {
 // Rule 119: rows nest in their menu. The spec (qa-components.spec.ts) measures it in a browser;
 // these keep the tokens and classes it rests on.
 describe('menu rows nest in their menu', () => {
-	const kit = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../../styles/kit.css'), 'utf8')
+	const styles = (f: string) => readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../../styles', f), 'utf8')
+	const kit = styles('kit.css')
+	const app = styles('app.css')
 
 	it("derives a row's corner from the menu's corner less its inset", () => {
 		expect(kit).toMatch(/--parasol-menu-item-radius:\s*max\(0px, calc\(var\(--parasol-menu-radius\) - var\(--parasol-menu-item-inset\)\)\)/)
@@ -30,7 +32,7 @@ describe('menu rows nest in their menu', () => {
 		expect(menuItemClass).toContain('ps-[var(--parasol-menu-lead,var(--parasol-menu-item-px))]')
 		expect(menuLabelClass).toContain('ps-[var(--parasol-menu-lead,var(--parasol-menu-label-px))]')
 		expect(menuInsetClass).toBe('data-inset:[--parasol-menu-lead:var(--parasol-menu-text-start)]')
-		expect(kit).toMatch(/\[role='menu'\]:has\([^{]*svg:first-child:not\(\[data-menu-trailing\]\)/)
+		expect(app).toMatch(/\[role='menu'\]:has\([^{]*svg:first-child:not\(\[data-menu-trailing\]\)/)
 	})
 
 	it("keeps a shortcut's chips within the row's text line", () => {

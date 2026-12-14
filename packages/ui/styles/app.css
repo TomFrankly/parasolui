@@ -120,6 +120,30 @@
 .parasol-menu-row[data-highlighted]:focus-visible {
 	outline: none;
 }
+/*
+ * One text column (design rule 119): a menu with a leading icon on any row starts every row's
+ * and label's text where the icon rows' text starts. A leading icon is an <svg> first in the row
+ * (after a check row's indicator, or first in a switch or submenu row's name), not a trailing one
+ * marked data-menu-trailing (a submenu's chevron). A row with its own icon keeps the normal
+ * start. Rows and labels read --parasol-menu-lead for their start padding (menu.variants.ts);
+ * kit.css sets the tokens.
+ */
+[data-slot][data-parasol-menu][role='menu']:has(
+		.parasol-menu-row > svg:first-child:not([data-menu-trailing]),
+		.parasol-menu-row > [data-slot$='-indicator']:first-child + svg,
+		.parasol-menu-row > [data-slot='dropdown-menu-item-label']:first-child > svg:first-child
+	) {
+	--parasol-menu-lead: var(--parasol-menu-text-start);
+}
+[data-slot][data-parasol-menu]
+	.parasol-menu-row:is(
+		:has(> svg:first-child:not([data-menu-trailing])),
+		:has(> [data-slot$='-indicator']:first-child + svg),
+		:has(> [data-slot='dropdown-menu-item-label']:first-child > svg:first-child)
+	) {
+	--parasol-menu-lead: var(--parasol-menu-item-px);
+}
+
 :where(:root[data-focus-source='keyboard']) .parasol-focus-within:has(:focus-visible) {
 	outline: var(--parasol-focus-ring-width) solid var(--parasol-focus-ring-color);
 	outline-offset: var(--parasol-focus-ring-offset);

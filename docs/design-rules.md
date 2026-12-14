@@ -2819,7 +2819,7 @@ second line stays dark reads as half available.
 
 **Do instead:** nothing per menu. The kit's DropdownMenu and ContextMenu find a leading icon (an
 `<svg>` first in a row, after a check row's indicator, or first in a switch or submenu row's name)
-and set `--parasol-menu-lead` for the rest (`packages/ui/styles/kit.css`). An icon that trails the
+and set `--parasol-menu-lead` for the rest (`packages/ui/styles/app.css`). An icon that trails the
 row's text (a submenu's chevron) takes `data-menu-trailing` so it isn't read as a leading one.
 `inset` still lines up a row by hand. Change the corners with `--parasol-menu-radius` or the inset,
 never `--parasol-menu-item-radius` on its own.

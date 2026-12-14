@@ -330,7 +330,7 @@
 	--parasol-menu-icon: calc(var(--spacing) * 3.5);
 	/* Where a row's text starts when the row has a leading icon: the menu's one text column. In a
 	   menu where any row has a leading icon, rows and labels without one start here too
-	   (--parasol-menu-lead, below), as macOS, Figma and Notion menus line up. */
+	   (--parasol-menu-lead, app.css), as macOS, Figma and Notion menus line up. */
 	--parasol-menu-text-start: calc(var(--parasol-menu-item-px) + var(--parasol-menu-icon) + var(--parasol-menu-item-gap));
 	--parasol-menu-lead: var(--parasol-menu-item-px);
 	/* Room on the right for a check or radio indicator. */
@@ -341,29 +341,6 @@
 	--parasol-menu-label-py: calc(var(--spacing) * 1);
 	--parasol-menu-separator-my: calc(var(--spacing) * 1);
 	--parasol-menu-separator-mx: var(--parasol-menu-item-px);
-}
-
-/*
- * One text column (design rule 119): a
- * menu with a leading icon on any row starts every row's and label's text where the icon rows'
- * text starts. A leading icon is an <svg> first in the row (after a check row's indicator, or
- * first in a switch or submenu row's name), not a trailing one marked data-menu-trailing (a submenu's chevron). A row with its own icon keeps
- * the normal start. The rows read --parasol-menu-lead for their start padding (menu.variants.ts).
- */
-[data-slot][data-parasol-menu][role='menu']:has(
-		.parasol-menu-row > svg:first-child:not([data-menu-trailing]),
-		.parasol-menu-row > [data-slot$='-indicator']:first-child + svg,
-		.parasol-menu-row > [data-slot='dropdown-menu-item-label']:first-child > svg:first-child
-	) {
-	--parasol-menu-lead: var(--parasol-menu-text-start);
-}
-[data-slot][data-parasol-menu]
-	.parasol-menu-row:is(
-		:has(> svg:first-child:not([data-menu-trailing])),
-		:has(> [data-slot$='-indicator']:first-child + svg),
-		:has(> [data-slot='dropdown-menu-item-label']:first-child > svg:first-child)
-	) {
-	--parasol-menu-lead: var(--parasol-menu-item-px);
 }
 
 /*
