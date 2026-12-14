@@ -12,32 +12,11 @@
 @import './drag.css';
 
 /*
-  How strongly a selected item, and the open one (its page showing), take the accent: the data views' layouts and
-  their record cards mix these into their background. Dark backgrounds need more of it to read the same.
-  Selected stays about twice the grey hover tint (--parasol-tint-hover, 7% of the text colour) in lightness
-  as well as hue, so a selected row and the row under the pointer never look alike (at 9% / 18%
-  the two read the same).
+  How strongly a selected item, and the open one (its page showing), take the accent
+  (--parasol-selected-mix, --parasol-opened-mix) comes from each theme's tokens, solved per theme
+  so a selected row is always stronger than the open one and the open one stronger than a hover
+  (packages/tokens/build/theme/states.ts; the token checks hold every theme to it).
 */
-:root {
-	--parasol-selected-mix: 14%;
-	--parasol-opened-mix: 5%;
-}
-.dark,
-.dark-mode {
-	--parasol-selected-mix: 28%;
-	--parasol-opened-mix: 10%;
-}
-/*
-  Yin's page is near black (#040404), where 10% of its white accent is 1.12:1, no stronger than its row
-  hover (9% of the ink, 1.15:1: the other dark themes' range), so the open row couldn't be told from the
-  row under the pointer. The open row takes 18% there (1.37:1): clearly the stronger of the two, and
-  still well under the selected fill (28%, 1.86:1).
-*/
-:root.parasol-yin,
-.yin-mode,
-.ui-lab-yin {
-	--parasol-opened-mix: 18%;
-}
 
 /*
   A row the filters leave out, shown only as the parent of a sub-item that passes (ViewConfig.subitems):

@@ -10,16 +10,19 @@
  *     background the floor names, at the theme's contrast level.
  *   - `on-fill` (rule 72): every text-on-fill pair (textOnFill.ts) keeps its floor.
  *   - `code` (rule 71): in a dark theme code never sits darker than the page, and its edge shows.
+ *   - `states`, `layers`, `tiers`, `status`: the polish bands in states.ts (hover under pressed
+ *     under selected, dark layers above the page, text tiers apart, status hues apart).
  */
 import list from './checks.json'
 import { contrast, fromOklch, over, parseColor, toOklch, type Color } from './color'
 import { LEVEL_EXTRA_FLOORS, LEVEL_FLOORS, LEVEL_PATH_FLOORS } from './derive'
 import type { ContrastLevel } from './seed'
 import { TEXT_ON_FILL, expandSpec, layerColor, usesSelf } from './textOnFill'
+import { DARK_LAYER_LIFT, FILL_BAND, GREY_CHROMA, hueGap, mixOklab, percentOf, STATE_STEP, STATUS_HUE_GAP, stateBand, TIER_STEP, type StateName } from './states'
 
 export { specPaths } from './textOnFill'
 
-export type CheckId = 'floors' | 'on-fill' | 'code'
+export type CheckId = 'floors' | 'on-fill' | 'code' | 'states' | 'layers' | 'tiers' | 'status'
 
 /** What each check is (checks.json, which the catalog's data build also reads). */
 export const CHECKS = list as { id: CheckId; name: string; rules: number[]; about: string }[]
@@ -49,6 +52,8 @@ export type ThemeInput = {
 	get: (path: string) => Color | undefined
 	/** The floor a token declares at the standard level (its `contrast` extension). */
 	floors: Iterable<[string, Floor]>
+	/** A token's value as written (`14%`), for the tokens that aren't colours; absent skips the checks that need it. */
+	value?: (path: string) => string | undefined
 }
 
 /** A declared floor at a theme's contrast level, as derive.ts solves to it. */
@@ -108,7 +113,94 @@ export function checkTheme(t: ThemeInput): Finding[] {
 			out.push({ check: 'code', token: 'code.well-edge', on: 'code.well', pass: got > 1.3, got, min: 1.3, detail: `${ratio(got)} to 1, needs more than 1.3` })
 		} else out.push({ check: 'code', token: 'code.well-edge', on: 'code.well', pass: false, detail: UNREAD })
 	}
+	polish(t, page, out)
 	return out
+}
+
+/** The polish bands (states.ts): states in order, dark layers lifted, text tiers and status hues apart. */
+function polish(t: ThemeInput, page: Color, out: Finding[]): void {
+	const solid = (c: Color, base: Color = page) => (c.a < 1 ? over(c, base) : c)
+	const push = (check: CheckId, token: string, on: string, pass: boolean, detail: string, got?: number, min?: number) => out.push({ check, token, on, pass, detail, got, min })
+	const range = (n: number, lo: number, hi: number) => `${ratio(n)} to 1, needs ${lo}–${hi}`
+
+	// States: each in its band, each a step over the one under it.
+	const got: Partial<Record<StateName, number>> = {}
+	const state = (name: StateName, token: string, c: Color | undefined) => {
+		if (!c) return push('states', token, 'surface.bg-0', false, UNREAD)
+		const b = stateBand(t.scheme, t.level, name)
+		const n = contrast(c, page)
+		got[name] = n
+		push('states', token, 'surface.bg-0', n >= b.min && n <= b.max, range(n, b.min, b.max), n, b.min)
+	}
+	const tint = (path: string) => {
+		const c = t.get(path)
+		return c && solid(c)
+	}
+	state('hover', 'surface.tint-hover', tint('surface.tint-hover'))
+	state('active', 'surface.tint-active', tint('surface.tint-active'))
+	const accent = t.get('fill.primary-solid')
+	if (t.value && accent) {
+		for (const [name, token] of [['opened', 'state.opened-mix'], ['selected', 'state.selected-mix']] as const) {
+			const share = percentOf(t.value(token))
+			state(name, token, Number.isFinite(share) ? mixOklab(page, solid(accent), share / 100) : undefined)
+		}
+	}
+	const order = (upper: StateName, lower: StateName, token: string) => {
+		const a = got[upper]
+		const b = got[lower]
+		if (a === undefined || b === undefined) return
+		const need = b * STATE_STEP
+		push('states', token, `${lower} (${ratio(b)} to 1)`, a >= need, `${ratio(a)} to 1, needs ${ratio(need)} (${STATE_STEP}× ${lower})`, a, need)
+	}
+	order('active', 'hover', 'surface.tint-active')
+	order('opened', 'hover', 'state.opened-mix')
+	order('selected', 'opened', 'state.selected-mix')
+	const fill = t.get('surface.hover')
+	if (fill) {
+		const n = contrast(solid(fill), page)
+		push('states', 'surface.hover', 'surface.bg-0', n >= FILL_BAND.min && n <= FILL_BAND.max, range(n, FILL_BAND.min, FILL_BAND.max), n, FILL_BAND.min)
+	}
+
+	// Layers: a dark menu, popover or toast sits above the page.
+	if (t.scheme === 'dark') {
+		const menu = t.get('menu.bg')
+		if (!menu) push('layers', 'menu.bg', 'surface.bg-0', false, UNREAD)
+		else {
+			const d = toOklch(solid(menu)).l - toOklch(page).l
+			push('layers', 'menu.bg', 'surface.bg-0', d >= DARK_LAYER_LIFT - 0.002, `${d >= 0 ? '+' : ''}${d.toFixed(3)} OKLCH lightness over the page, needs +${DARK_LAYER_LIFT}`)
+		}
+	}
+
+	// Tiers: each rung a step over the next.
+	const ladder = ['text.foreground-strong', 'text.foreground', 'text.muted-foreground', 'text.subtle-foreground', 'text.disabled-foreground']
+	for (let i = 0; i < ladder.length - 1; i++) {
+		const a = t.get(ladder[i])
+		const b = t.get(ladder[i + 1])
+		if (!a || !b) {
+			push('tiers', ladder[i], ladder[i + 1], false, UNREAD)
+			continue
+		}
+		const ca = contrast(solid(a), page)
+		const cb = contrast(solid(b), page)
+		const step = ca / cb
+		push('tiers', ladder[i], ladder[i + 1], step >= TIER_STEP, `${step.toFixed(2)}× the next tier (${ratio(ca)} over ${ratio(cb)}), needs ${TIER_STEP}×`, step, TIER_STEP)
+	}
+
+	// Status hues apart.
+	const tones = [['text.destructive-text', 'error'], ['text.warning-text', 'warning'], ['text.success-text', 'success'], ['text.info-text', 'info']] as const
+	for (let i = 0; i < tones.length; i++)
+		for (let j = i + 1; j < tones.length; j++) {
+			const a = t.get(tones[i][0])
+			const b = t.get(tones[j][0])
+			if (!a || !b) {
+				push('status', tones[j][0], tones[i][0], false, UNREAD)
+				continue
+			}
+			const [sa, sb] = [solid(a), solid(b)]
+			if (toOklch(sa).c < GREY_CHROMA || toOklch(sb).c < GREY_CHROMA) continue
+			const gap = hueGap(sa, sb)
+			push('status', tones[j][0], tones[i][0], gap >= STATUS_HUE_GAP, `${gap.toFixed(0)}° from ${tones[i][1]}, needs ${STATUS_HUE_GAP}°`, gap, STATUS_HUE_GAP)
+		}
 }
 
 class Unread extends Error {

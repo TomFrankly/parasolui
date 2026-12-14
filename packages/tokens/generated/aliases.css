@@ -424,8 +424,8 @@ html.reader-sepia {
 	--color-mode-border-1: #696969;
 	--color-mode-hover-color: #f6f6f6;
 	--color-mode-red-2: #f7e9e8;
-	--color-mode-orange-2: #f3eae0;
-	--color-mode-blue-1: #1c5473;
+	--color-mode-orange-2: #faf4e6;
+	--color-mode-blue-1: #144e6c;
 	--color-option-default-bg: #e7e7e7;
 	--color-option-default-text: #0a0a0a;
 	--color-option-gray-bg: #edecec;
@@ -473,11 +473,11 @@ html.reader-sepia {
 .ui-lab-highContrastDark {
 	--color-mode-text-shadow: rgba(0, 0, 0, 0.15);
 	--color-mode-bg-2: #030303;
-	--color-mode-border-1: #656565;
-	--color-mode-hover-color: #131313;
+	--color-mode-border-1: #666666;
+	--color-mode-hover-color: #151515;
 	--color-mode-red-2: #3b211f;
 	--color-mode-orange-2: #2f2517;
-	--color-mode-blue-1: #80b2c7;
+	--color-mode-blue-1: #89bcd2;
 	--color-option-default-bg: #232323;
 	--color-option-default-text: #ffffff;
 	--color-option-gray-bg: #2e2d2c;
@@ -508,7 +508,7 @@ html.reader-sepia {
 	--color-option-purple-circle: #b49cc6;
 	--color-option-pink-circle: #c897ad;
 	--color-option-red-circle: #d0988d;
-	--color-mode-accent-color-hover: #8ea9de;
+	--color-mode-accent-color-hover: #97b3e8;
 	--color-mode-accent-color-light: #191f2a;
 	--color-mode-button-bg-secondary: #2a2a2a;
 	--color-mode-button-bg-secondary-hover: #393939;
@@ -528,7 +528,7 @@ html.reader-sepia {
 	--color-mode-border-1: #d9d2bf;
 	--color-mode-hover-color: #f4edda;
 	--color-mode-red-2: #fae2d1;
-	--color-mode-orange-2: #f7e1ca;
+	--color-mode-orange-2: #f4e9c7;
 	--color-mode-blue-1: #16726c;
 	--color-option-default-bg: rgba(0, 43, 54, 0.1);
 	--color-option-default-text: #002b36;
@@ -580,7 +580,7 @@ html.reader-sepia {
 	--color-mode-border-1: #163e4a;
 	--color-mode-hover-color: #073642;
 	--color-mode-red-2: #2c2c35;
-	--color-mode-orange-2: #203031;
+	--color-mode-orange-2: #1d3a2d;
 	--color-mode-blue-1: #7ab7b0;
 	--color-option-default-bg: rgba(253, 246, 227, 0.1);
 	--color-option-default-text: #fdf6e3;
@@ -630,10 +630,10 @@ html.reader-sepia {
 	--color-mode-text-shadow: rgba(0, 0, 0, 0.15);
 	--color-mode-bg-2: #110e1e;
 	--color-mode-border-1: #2d2a3c;
-	--color-mode-hover-color: #1e1b2d;
+	--color-mode-hover-color: #131021;
 	--color-mode-red-2: #482131;
 	--color-mode-orange-2: #3f3831;
-	--color-mode-blue-1: #5dbbb9;
+	--color-mode-blue-1: #69c7c4;
 	--color-option-default-bg: rgba(255, 255, 255, 0.1);
 	--color-option-default-text: #ffffff;
 	--color-option-gray-bg: rgba(132, 139, 189, 0.22);
@@ -664,7 +664,7 @@ html.reader-sepia {
 	--color-option-purple-circle: #b893ce;
 	--color-option-pink-circle: #ff7edb;
 	--color-option-red-circle: #fe4450;
-	--color-mode-accent-color-hover: #e293c9;
+	--color-mode-accent-color-hover: #da8bc2;
 	--color-mode-accent-color-light: #392540;
 	--color-mode-button-bg-secondary: #3e3b4e;
 	--color-mode-button-bg-secondary-hover: #4d4a5e;
@@ -685,7 +685,7 @@ html.reader-sepia {
 	--color-mode-hover-color: #f4edda;
 	--color-mode-red-2: #fce6d4;
 	--color-mode-orange-2: #f9ecc7;
-	--color-mode-blue-1: #296d92;
+	--color-mode-blue-1: #286c91;
 	--color-option-default-bg: rgba(92, 106, 114, 0.1);
 	--color-option-default-text: #5c6a72;
 	--color-option-gray-bg: rgba(130, 145, 129, 0.16);
@@ -718,7 +718,7 @@ html.reader-sepia {
 	--color-option-red-circle: #f85552;
 	--color-mode-accent-color-hover: #809200;
 	--color-mode-accent-color-light: #ece9c1;
-	--color-mode-button-bg-secondary: #dfd9c6;
+	--color-mode-button-bg-secondary: #ede7d4;
 	--color-mode-button-bg-secondary-hover: #d6cfbc;
 	--color-mode-button-bg-secondary-pressed: #cbc4b2;
 	--color-mode-danger-color-light: #fce6d4;
@@ -737,7 +737,7 @@ html.reader-sepia {
 	--color-mode-hover-color: #343f44;
 	--color-mode-red-2: #524449;
 	--color-mode-orange-2: #494b46;
-	--color-mode-blue-1: #8eb2ad;
+	--color-mode-blue-1: #9fc2bd;
 	--color-option-default-bg: rgba(211, 198, 170, 0.1);
 	--color-option-default-text: #d3c6aa;
 	--color-option-gray-bg: rgba(133, 146, 137, 0.22);
@@ -768,7 +768,7 @@ html.reader-sepia {
 	--color-option-purple-circle: #d699b6;
 	--color-option-pink-circle: #e67e80;
 	--color-option-red-circle: #e67e80;
-	--color-mode-accent-color-hover: #abbb94;
+	--color-mode-accent-color-hover: #a3b38c;
 	--color-mode-accent-color-light: #3d4744;
 	--color-mode-button-bg-secondary: #525b62;
 	--color-mode-button-bg-secondary-hover: #626b72;
@@ -789,7 +789,7 @@ html.reader-sepia {
 	--color-mode-hover-color: #e6e9ef;
 	--color-mode-red-2: #ecdae2;
 	--color-mode-orange-2: #ede5db;
-	--color-mode-blue-1: #0d6b70;
+	--color-mode-blue-1: #106c71;
 	--color-option-default-bg: rgba(76, 79, 105, 0.1);
 	--color-option-default-text: #4c4f69;
 	--color-option-gray-bg: rgba(92, 95, 119, 0.16);
@@ -945,7 +945,7 @@ html.reader-sepia {
 	--color-mode-hover-color: #464d5e;
 	--color-mode-red-2: #554857;
 	--color-mode-orange-2: #57585b;
-	--color-mode-blue-1: #a9c5c4;
+	--color-mode-blue-1: #b6d2d1;
 	--color-option-default-bg: rgba(229, 233, 240, 0.1);
 	--color-option-default-text: #e5e9f0;
 	--color-option-gray-bg: rgba(170, 179, 197, 0.22);
@@ -976,9 +976,9 @@ html.reader-sepia {
 	--color-option-purple-circle: #b48ead;
 	--color-option-pink-circle: #b48ead;
 	--color-option-red-circle: #bf616a;
-	--color-mode-accent-color-hover: #b2d4de;
+	--color-mode-accent-color-hover: #a4c6d0;
 	--color-mode-accent-color-light: #455262;
-	--color-mode-button-bg-secondary: #51596a;
+	--color-mode-button-bg-secondary: #52596b;
 	--color-mode-button-bg-secondary-hover: #6d7587;
 	--color-mode-button-bg-secondary-pressed: #535a6b;
 	--color-mode-danger-color-light: #554857;
@@ -997,7 +997,7 @@ html.reader-sepia {
 	--color-mode-hover-color: #ebdbb2;
 	--color-mode-red-2: #f2d9b4;
 	--color-mode-orange-2: #f2e2b1;
-	--color-mode-blue-1: #3c674c;
+	--color-mode-blue-1: #376247;
 	--color-option-default-bg: rgba(60, 56, 54, 0.1);
 	--color-option-default-text: #3c3836;
 	--color-option-gray-bg: rgba(102, 92, 84, 0.16);
@@ -1048,8 +1048,8 @@ html.reader-sepia {
 	--color-mode-border-1: #3b3b3b;
 	--color-mode-hover-color: #323232;
 	--color-mode-red-2: #522f2a;
-	--color-mode-orange-2: #4a4029;
-	--color-mode-blue-1: #95b48b;
+	--color-mode-orange-2: #4a3f32;
+	--color-mode-blue-1: #9aafa7;
 	--color-option-default-bg: rgba(235, 219, 178, 0.1);
 	--color-option-default-text: #ebdbb2;
 	--color-option-gray-bg: rgba(168, 153, 132, 0.22);
@@ -1080,7 +1080,7 @@ html.reader-sepia {
 	--color-option-purple-circle: #d3869b;
 	--color-option-pink-circle: #d3869b;
 	--color-option-red-circle: #fb4934;
-	--color-mode-accent-color-hover: #ea9c6c;
+	--color-mode-accent-color-hover: #e29465;
 	--color-mode-accent-color-light: #443326;
 	--color-mode-button-bg-secondary: #4d4d4d;
 	--color-mode-button-bg-secondary-hover: #5d5d5d;
@@ -1101,7 +1101,7 @@ html.reader-sepia {
 	--color-mode-hover-color: #faf4ed;
 	--color-mode-red-2: #f7ebe7;
 	--color-mode-orange-2: #fcefdc;
-	--color-mode-blue-1: #406f77;
+	--color-mode-blue-1: #3f6e77;
 	--color-option-default-bg: rgba(87, 82, 121, 0.1);
 	--color-option-default-text: #575279;
 	--color-option-gray-bg: rgba(107, 103, 133, 0.16);
@@ -1254,7 +1254,7 @@ html.reader-sepia {
 	--color-mode-text-shadow: rgba(0, 0, 0, 0.15);
 	--color-mode-bg-2: #010101;
 	--color-mode-border-1: #1b1b1b;
-	--color-mode-hover-color: #0b0b0b;
+	--color-mode-hover-color: #101010;
 	--color-mode-red-2: #361d1d;
 	--color-mode-orange-2: #2c281c;
 	--color-mode-blue-1: #90acce;
@@ -1465,7 +1465,7 @@ html.reader-sepia {
 	--color-mode-hover-color: #e9dcc2;
 	--color-mode-red-2: #f0dac6;
 	--color-mode-orange-2: #ebddbf;
-	--color-mode-blue-1: #2a6a65;
+	--color-mode-blue-1: #22645e;
 	--color-option-default-bg: rgba(58, 42, 32, 0.1);
 	--color-option-default-text: #3a2a20;
 	--color-option-gray-bg: rgba(109, 90, 74, 0.16);
@@ -1569,7 +1569,7 @@ html.reader-sepia {
 	--color-mode-hover-color: #e7edd9;
 	--color-mode-red-2: #eee5d9;
 	--color-mode-orange-2: #e8e8cf;
-	--color-mode-blue-1: #306e61;
+	--color-mode-blue-1: #326f62;
 	--color-option-default-bg: rgba(34, 45, 26, 0.1);
 	--color-option-default-text: #222d1a;
 	--color-option-gray-bg: rgba(85, 102, 74, 0.16);
@@ -1673,7 +1673,7 @@ html.reader-sepia {
 	--color-mode-hover-color: #d6eaee;
 	--color-mode-red-2: #e7e3e3;
 	--color-mode-orange-2: #dfe5da;
-	--color-mode-blue-1: #226e78;
+	--color-mode-blue-1: #1b6973;
 	--color-option-default-bg: rgba(12, 47, 59, 0.1);
 	--color-option-default-text: #0c2f3b;
 	--color-option-gray-bg: rgba(63, 102, 118, 0.16);
@@ -1722,10 +1722,10 @@ html.reader-sepia {
 	--color-mode-text-shadow: rgba(0, 0, 0, 0.15);
 	--color-mode-bg-2: #021422;
 	--color-mode-border-1: #1c3140;
-	--color-mode-hover-color: #0b202f;
+	--color-mode-hover-color: #041826;
 	--color-mode-red-2: #3b313c;
 	--color-mode-orange-2: #2f3b37;
-	--color-mode-blue-1: #6fb7c0;
+	--color-mode-blue-1: #79c1ca;
 	--color-option-default-bg: rgba(214, 235, 242, 0.1);
 	--color-option-default-text: #d6ebf2;
 	--color-option-gray-bg: rgba(143, 180, 194, 0.22);
@@ -1756,7 +1756,7 @@ html.reader-sepia {
 	--color-option-purple-circle: #a58cf0;
 	--color-option-pink-circle: #f08cc0;
 	--color-option-red-circle: #ff7a7a;
-	--color-mode-accent-color-hover: #71bbb2;
+	--color-mode-accent-color-hover: #6fb9b0;
 	--color-mode-accent-color-light: #0f343f;
 	--color-mode-button-bg-secondary: #2d4353;
 	--color-mode-button-bg-secondary-hover: #3d5363;
@@ -1933,7 +1933,7 @@ html.reader-sepia {
 	--color-mode-hover-color: #113841;
 	--color-mode-red-2: #383b43;
 	--color-mode-orange-2: #2e443a;
-	--color-mode-blue-1: #78b3cc;
+	--color-mode-blue-1: #80bbd4;
 	--color-option-default-bg: rgba(239, 250, 255, 0.1);
 	--color-option-default-text: #effaff;
 	--color-option-gray-bg: rgba(123, 148, 156, 0.22);
@@ -1964,7 +1964,7 @@ html.reader-sepia {
 	--color-option-purple-circle: #b39dff;
 	--color-option-pink-circle: #ff8ad8;
 	--color-option-red-circle: #ff6b70;
-	--color-mode-accent-color-hover: #6ebcb1;
+	--color-mode-accent-color-hover: #6cbaae;
 	--color-mode-accent-color-light: #084248;
 	--color-mode-button-bg-secondary: #2f555e;
 	--color-mode-button-bg-secondary-hover: #3f656f;

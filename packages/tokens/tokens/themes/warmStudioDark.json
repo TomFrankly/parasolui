@@ -51,10 +51,6 @@
 			"value": "#f6f2ec",
 			"why": "Links and primary text are the ink: there is no color accent."
 		},
-		"menu.bg": {
-			"value": "#1c1a16",
-			"why": "Menus step up from the page; a shadow can't show on a near-black page."
-		},
 		"dialog.bg": {
 			"value": "#181612",
 			"why": "Dialogs sit a step above the page, as on Yin."

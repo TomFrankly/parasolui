@@ -302,7 +302,7 @@
 		--parasol-toast-tone: var(--warning-text);
 	}
 	.parasol-toast[data-status='info'] {
-		--parasol-toast-tone: var(--primary-text);
+		--parasol-toast-tone: var(--info-text);
 	}
 
 	.parasol-toast-body {
