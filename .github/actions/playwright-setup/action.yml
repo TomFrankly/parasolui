@@ -18,9 +18,7 @@ runs:
         path: ~/.cache/ms-playwright
         key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
     # Downloads Chromium only when the cache missed; the system libraries it needs are installed every
-    # time, and apt's mirrors sometimes fail once, or crawl (36 MB in 9 minutes, where it usually takes
-    # seconds): a first try that takes over 3 minutes is stopped and tried again, after finishing any
-    # package it left half set up.
-    - run: timeout 180 npx playwright install --with-deps chromium || { sleep 15; sudo dpkg --configure -a || true; npx playwright install --with-deps chromium; }
+    # time, and apt's mirrors sometimes fail once.
+    - run: npx playwright install --with-deps chromium || { sleep 15; npx playwright install --with-deps chromium; }
       shell: bash
       working-directory: apps/catalog
