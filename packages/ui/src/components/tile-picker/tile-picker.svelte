@@ -41,6 +41,7 @@
 		columns = 2,
 		open = $bindable(false),
 		closeOnPick = false,
+		fit = false,
 		disabled = false,
 		side = 'bottom',
 		align = 'start',
@@ -87,6 +88,8 @@
 		open?: boolean
 		/** Close once a card is picked (default: stay open to compare). */
 		closeOnPick?: boolean
+		/** Size the popover to its cards (up to its usual 30rem) instead of always 30rem: for a short list, such as a few layouts. */
+		fit?: boolean
 		/** Turns the trigger off. */
 		disabled?: boolean
 		/** Which side of the trigger the popover opens on. Default: 'bottom'. */
@@ -121,9 +124,9 @@
 			</button>
 		{/snippet}
 	</Popover.Trigger>
-	<Popover.Content {side} {align} sideOffset={4} collisionPadding={8} class="flex h-[min(30rem,var(--bits-popover-content-available-height))] w-auto flex-col p-0" data-testid="{testid}-popup">
+	<Popover.Content {side} {align} sideOffset={4} collisionPadding={8} class={["flex w-auto flex-col p-0", fit ? "max-h-[min(30rem,var(--bits-popover-content-available-height))]" : "h-[min(30rem,var(--bits-popover-content-available-height))]"]} data-testid="{testid}-popup">
 		<GalleryPicker
-			class="h-full"
+			class={fit ? "" : "h-full"}
 			{label}
 			{noun}
 			{groups}

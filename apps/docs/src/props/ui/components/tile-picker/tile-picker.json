@@ -154,6 +154,14 @@
 			"description": "Close once a card is picked (default: stay open to compare)."
 		},
 		{
+			"name": "fit",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Size the popover to its cards (up to its usual 30rem) instead of always 30rem: for a short list, such as a few layouts."
+		},
+		{
 			"name": "disabled",
 			"kind": "prop",
 			"type": "boolean",
