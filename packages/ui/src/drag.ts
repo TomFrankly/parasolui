@@ -41,7 +41,12 @@
  *
  *   <li data-id={item.id} onpointerdown={(e) => press(e, item.id)}>…</li>
  */
-export { dragFrom, dropIndex, type DragOptions } from './drag/drag'
+/**
+ * On a phone, a list that scrolls passes `hold` (true, or what a long press does, such as open the
+ * row's menu) and attaches `holdsTouch` to the list: a swipe scrolls, a finger held still a moment
+ * lifts the row, and moving it then drags it.
+ */
+export { dragFrom, dropIndex, holdsTouch, LONG_PRESS_MS, LONG_PRESS_SLOP, type DragOptions } from './drag/drag'
 export { dropLine, dropLook, liftGhost, LIFTED, setDropLook, type DropLine, type DropLook, type Ghost, type GhostOptions, type Landing } from './drag/ghost'
 /** A short list that reorders live as a row is dragged (the others slide aside with `animate:flip`). */
 export { dragRow, draggedOrder, rowSlide, swallowClick } from './drag/row-drag'

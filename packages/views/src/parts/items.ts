@@ -1,7 +1,8 @@
 /**
  * What every item layout (gallery, list, board) does with the pointer and keys, so each layout is
  * only its look: click an item to open it (⌘ or Shift selects it) and drag it to move it,
- * double-click its title to rename it, right-click (or ⌘/) for its menu; arrows walk the items as
+ * double-click its title to rename it, right-click (or ⌘/) for its menu; on a touch screen a long
+ * press opens the menu and a long press then a move drags it, while a swipe scrolls; arrows walk the items as
  * the layout draws them (`vm.arrow`: ↓ is the card below in a gallery; the first ↓ selects the
  * first), ⌘↵ opens (↵ never does, as in Notion), F2 renames, ⌘A selects all,
  * ⌘⇧D duplicates, ⌘⇧ and an arrow moves the selected items (ViewModel.moveSelected), Delete or ⌫ deletes the selected items (a toast with Undo, design rule 97), Esc
@@ -13,6 +14,7 @@ import { titleRenames } from '../core/view'
 import type { SubitemCount } from '../core/subitems'
 import { isContextMenuKey } from '@parasolui/ui/context-menu'
 import { dragItems, type Flow } from './item-drag'
+import { dragFrom } from '@parasolui/ui/drag'
 import { passedByEditor } from './edit-keys'
 export { lineStep } from './line-step'
 
@@ -22,26 +24,55 @@ export function pressItem(e: PointerEvent, vm: ViewModel, id: string, root: HTML
 	if ((e.target as HTMLElement).closest('button, a, input')) return
 	e.preventDefault()
 	root.focus({ preventScroll: true })
+	// On a touch screen nothing happens until the finger lifts or rests: a swipe is the page's scroll,
+	// and a long press opens the item's menu (it doesn't also open the item or start a rename).
+	const touch = e.pointerType === 'touch'
 	// A list set to rename on click (its Layout settings): a press on the title types in it, and
 	// the Open button beside the title opens the item.
-	if (!e.shiftKey && !e.metaKey && !e.ctrlKey && titleRenames(vm.view) && (e.target as HTMLElement).closest('[data-title]') && vm.primary && !vm.primary.readOnly) {
+	const renames = !e.shiftKey && !e.metaKey && !e.ctrlKey && titleRenames(vm.view) && !!(e.target as HTMLElement).closest('[data-title]') && !!vm.primary && !vm.primary.readOnly
+	const rename = () => {
 		vm.sel.clear()
 		vm.sel.rowAnchor = id
 		vm.renaming = id
-		return
 	}
+	if (renames && !touch) return rename()
 	if (e.shiftKey) return vm.sel.pickRow(id, 'extend')
 	if (e.metaKey || e.ctrlKey) return vm.sel.pickRow(id, 'toggle')
 	// A click opens the item, as a page or an email opens: it isn't a selection. Selecting is ⌘ or
 	// Shift, a box dragged from empty space, or the arrows. Pressing one of several selected items
 	// drags them all; a click on it opens it and lets go of the rest.
-	const click = () => {
-		vm.sel.clear()
-		vm.sel.rowAnchor = id
-		vm.open(id)
-	}
-	if (vm.canDragRows) dragItems(e, { vm, id, root, flow, onclick: click })
+	const click = renames
+		? rename
+		: () => {
+				vm.sel.clear()
+				vm.sel.rowAnchor = id
+				vm.open(id)
+			}
+	const onhold = touch ? holdMenu(vm, id, e.clientX, e.clientY) : undefined
+	if (vm.canDragRows) dragItems(e, { vm, id, root, flow, onclick: click, onhold })
+	else if (onhold) tapOrHold(e, click, onhold)
 	else click()
+}
+
+/**
+ * A long press's menu (on a touch screen): the item's menu where the finger rests, as a right-click
+ * opens it. Returns how to close it again, for a held finger that moves on to drag the item.
+ */
+export function holdMenu(vm: ViewModel, id: string, x: number, y: number, field?: string) {
+	return () => {
+		if (!vm.sel.isRow(id)) vm.sel.pickRow(id, 'only')
+		vm.menu = { x, y, row: id, field }
+		return () => {
+			// Only this menu: not one opened since (vm.menu holds a copy, so it's matched by its place).
+			const m = vm.menu
+			if (m && m.row === id && m.x === x && m.y === y) vm.menu = null
+		}
+	}
+}
+
+/** A touch press on something that doesn't drag: a tap is its click, a long press its `onhold`, a swipe the scroll. */
+export function tapOrHold(e: PointerEvent, onclick: () => void, onhold: () => void) {
+	dragFrom(e, { hold: onhold, move: () => {}, end: (dragged, _, cancelled) => !dragged && !cancelled && onclick() })
 }
 
 /** What a parent's sub-item toggle says: "Hide sub-items" while open, else how many it shows ("Show 2 sub-items"), of how many when a filter leaves some out ("Show 1 of 3 sub-items"). */

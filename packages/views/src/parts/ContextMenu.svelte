@@ -17,7 +17,8 @@
 	const at = $derived(mounted && vm.menu ? { at: { x: vm.menu.x, y: vm.menu.y }, value: vm.menu, keyboard: vm.menu.keyboard } : null)
 </script>
 
-<ContextMenu.Root open={mounted && !!vm.menu} onOpenChange={(o) => !o && (vm.menu = null)}>
+<!-- Bound, so the menu also closes when vm.menu is cleared from outside (a long press that moves on to drag). -->
+<ContextMenu.Root bind:open={() => mounted && !!vm.menu, (o) => !o && (vm.menu = null)}>
 	<ContextMenu.Open {at} />
 	<ContextMenu.Content class="min-w-56" data-testid="context-menu">
 		{#if vm.menu}<RowActions {vm} row={vm.menu.row} field={vm.menu.field} />{/if}

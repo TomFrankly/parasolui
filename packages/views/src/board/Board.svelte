@@ -19,7 +19,7 @@
 	import Cards from './Cards.svelte'
 	import ColumnHead from './ColumnHead.svelte'
 	import NewGroup from '../parts/NewGroup.svelte'
-	import { dragFrom, dropIndex } from '@parasolui/ui/drag'
+	import { dragFrom, dropIndex, holdsTouch } from '@parasolui/ui/drag'
 	import { liftGhost } from '../parts/ghost'
 	import Subgroups from './Subgroups.svelte'
 	import { subgroupRows } from './subgroups'
@@ -76,16 +76,19 @@
 	/**
 	 * A column dragged by its header: it lifts and follows the pointer across, a line shows where it
 	 * will land, and dropping it moves the group there (ViewModel.moveGroup: the order turns Manual).
-	 * A press that doesn't move is the header's click (its name's menu).
+	 * A press that doesn't move is the header's click (its name's menu). On a touch screen the
+	 * header is held a moment before it drags, so a swipe still scrolls the board.
 	 */
 	let colDrag = $state<{ key: string; at: number; x: number } | null>(null)
-	function grabColumn(e: PointerEvent, key: string) {
+	function grabColumn(e: PointerEvent, key: string, menu: () => () => void) {
 		const el = root
 		if (!el || !vm.result.groups || subgroups) return
 		const columnOf = () => el.querySelector<HTMLElement>(`[data-column-key="${CSS.escape(key)}"]`)
 		let ghost: ReturnType<typeof liftGhost> | null = null
 		dragFrom(e, {
 			scroller: el,
+			// A touch holds first (a swipe scrolls the board); held still, it opens the column's menu.
+			hold: menu,
 			start: () => {
 				colDrag = { key, at: -1, x: 0 }
 				const col = columnOf()
@@ -196,7 +199,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div bind:this={root} class="dv-board parasol-scroll-inset" role="grid" aria-label="Board" aria-multiselectable="true" aria-rowcount={rowTotal} tabindex="0" data-focus-park onkeydown={(e) => itemKey(e, vm) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="board" {@attach marquee(vm)}>
+<div bind:this={root} class="dv-board parasol-scroll-inset" role="grid" aria-label="Board" aria-multiselectable="true" aria-rowcount={rowTotal} tabindex="0" data-focus-park onkeydown={(e) => itemKey(e, vm) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="board" {@attach marquee(vm)} {@attach holdsTouch}>
 	{#if subgroups}<Subgroups {vm} {root} {reveals} {groups} {subgroups} {width} />{/if}
 	{#each columns as g (g.key)}
 		{#if g.collapsed}
@@ -215,7 +218,7 @@
 		{:else}
 			<div class="dv-column" class:lifted={colDrag?.key === g.key} role="rowgroup" aria-label={g.label} style:width="{width}px" data-testid="board-column" data-key={g.key} data-flip-key="column:{g.key}" data-column-key={g.key}>
 				<div class="dv-head-row" role="row" aria-rowindex={rows.first.get(g.key)}>
-					<ColumnHead {vm} {g} ongrab={vm.result.groups ? (e) => grabColumn(e, g.key) : undefined} />
+					<ColumnHead {vm} {g} ongrab={vm.result.groups ? (e, menu) => grabColumn(e, g.key, menu) : undefined} />
 				</div>
 				<Cards {vm} group={g} {root} {reveals} first={(rows.first.get(g.key) ?? 1) + 1}>
 					{#if g.more}
