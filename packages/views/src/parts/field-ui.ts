@@ -12,6 +12,8 @@ export const TYPE_ICON: Record<FieldType, IconName> = {
 	multi: 'lucide:tags',
 	checkbox: 'lucide:square-check-big',
 	url: 'lucide:link',
+	email: 'lucide:mail',
+	phone: 'lucide:phone',
 	image: 'lucide:image',
 	ref: 'lucide:at-sign',
 }
@@ -30,7 +32,7 @@ export const checkedIcon = (f: { icon?: string }): IconName => (f.icon as IconNa
  * The types a person can add from any view. An image is added only where the source can store a
  * picture, and a reference only to what the app's resolver can link (see `addChoices`).
  */
-export const ADDABLE: FieldType[] = ['text', 'number', 'date', 'choice', 'multi', 'checkbox', 'url']
+export const ADDABLE: FieldType[] = ['text', 'number', 'date', 'choice', 'multi', 'checkbox', 'url', 'email', 'phone']
 
 /** One entry of the add menus and the Type submenu: a Parasol UI type, or one of the app's kinds. */
 export type AddChoice = {

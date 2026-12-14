@@ -21,7 +21,7 @@ import type { FieldKinds } from './kinds'
  * Reposition) and where it came from (a Commons picture's author and licence). A picture outside a view (a page's hero
  * art) is `Media` too (@parasolui/ui/media), never a raw `<img>`.
  */
-export type FieldType = 'text' | 'number' | 'date' | 'choice' | 'multi' | 'checkbox' | 'url' | 'image' | 'ref'
+export type FieldType = 'text' | 'number' | 'date' | 'choice' | 'multi' | 'checkbox' | 'url' | 'email' | 'phone' | 'image' | 'ref'
 
 /**
  * One of a choice (or multi-choice) field's options. `hue` is one of Parasol UI's category hues

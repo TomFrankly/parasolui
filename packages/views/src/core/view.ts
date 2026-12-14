@@ -405,7 +405,7 @@ export const shownCover = (view: ViewConfig) => (view.kind === 'list' || !view.g
 /** Cards (a gallery's, a board's) can hide their title too, so a card is its preview alone (Notion's). */
 export const hidesTitle = (view: ViewConfig) => view.kind === 'gallery' || view.kind === 'board'
 
-const DEFAULT_WIDTH: Record<Field['type'], number> = { text: 220, url: 180, number: 110, date: 140, choice: 150, multi: 200, checkbox: 90, image: 100, ref: 200 }
+const DEFAULT_WIDTH: Record<Field['type'], number> = { text: 220, url: 180, email: 200, phone: 150, number: 110, date: 140, choice: 150, multi: 200, checkbox: 90, image: 100, ref: 200 }
 export const MIN_WIDTH = 64
 export const widthOf = (view: ViewConfig, f: Field) => view.fields.find((p) => p.id === f.id)?.width ?? (f.primary ? 260 : DEFAULT_WIDTH[f.type])
 

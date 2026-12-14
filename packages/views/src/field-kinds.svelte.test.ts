@@ -261,7 +261,7 @@ describe("a kind's editor", () => {
 
 describe('the add menus and the Type submenu', () => {
 	const labels = (items: HTMLElement[]) => items.map((el) => `${el.textContent?.trim().replace('✓', '')}|${iconIn(el)}`)
-	const LIST = ['Text|lucide:type', 'Number|lucide:hash', 'Date|lucide:calendar', 'Choice|lucide:circle-chevron-down', 'Multi-choice|lucide:tags', 'Checkbox|lucide:square-check-big', 'Link|lucide:link', 'Image|lucide:image', 'Status|lucide:loader-circle', 'Rating|lucide:star']
+	const LIST = ['Text|lucide:type', 'Number|lucide:hash', 'Date|lucide:calendar', 'Choice|lucide:circle-chevron-down', 'Multi-choice|lucide:tags', 'Checkbox|lucide:square-check-big', 'Link|lucide:link', 'Email|lucide:mail', 'Phone|lucide:phone', 'Image|lucide:image', 'Status|lucide:loader-circle', 'Rating|lucide:star']
 
 	it('"+" lists Parasol UI\'s types, then the addable kinds; a kind\'s property starts as the kind says and opens its name', async () => {
 		const { s, vm } = model()
@@ -467,7 +467,7 @@ describe('with no registry, or an empty one', () => {
 
 	it('fields that name kinds draw as fields that name none: the same cells, headers and add menu', async () => {
 		const main = await draw(bare)
-		expect(main.add).toEqual(['Text|lucide:type|add-text', 'Number|lucide:hash|add-number', 'Date|lucide:calendar|add-date', 'Choice|lucide:circle-chevron-down|add-choice', 'Multi-choice|lucide:tags|add-multi', 'Checkbox|lucide:square-check-big|add-checkbox', 'Link|lucide:link|add-url', 'Image|lucide:image|add-image'])
+		expect(main.add).toEqual(['Text|lucide:type|add-text', 'Number|lucide:hash|add-number', 'Date|lucide:calendar|add-date', 'Choice|lucide:circle-chevron-down|add-choice', 'Multi-choice|lucide:tags|add-multi', 'Checkbox|lucide:square-check-big|add-checkbox', 'Link|lucide:link|add-url', 'Email|lucide:mail|add-email', 'Phone|lucide:phone|add-phone', 'Image|lucide:image|add-image'])
 		expect(main.heads).toEqual(['Name|lucide:type', 'State|lucide:circle-chevron-down', 'Stars|lucide:hash', 'Go|lucide:type', 'Note|lucide:type', 'Total|lucide:sigma'])
 		expect(main.cells.join('')).not.toContain('kind-cell')
 		expect(await draw(FIELDS)).toEqual(main)

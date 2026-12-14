@@ -62,7 +62,7 @@ export const tableName = (t: SqlTable) => ident(`t_${t.key}`)
 const ftsName = (t: SqlTable) => ident(`f_${t.key}`)
 export const linkName = (t: SqlTable, f: Field) => ident(`l_${t.key}_${f.id}`)
 const col = (p: 'c' | 'k' | 'lo' | 'd', f: Field) => ident(`${p}_${f.id}`)
-const isText = (f: Field) => f.type === 'text' || f.type === 'url'
+const isText = (f: Field) => f.type === 'text' || f.type === 'url' || f.type === 'email' || f.type === 'phone'
 /** Whether the field's sort key is the value itself (numbers) rather than a rank. */
 const sortsByValue = (f: Field) => f.type === 'number'
 const hasRank = (f: Field) => f.type !== 'number' && f.type !== 'checkbox' && f.type !== 'image'
@@ -379,7 +379,9 @@ function ruleSql(t: SqlTable, f: Field, r: FilterRule, now: Date, a = 't'): Sql 
 	if (f.kind !== undefined && t.kinds?.def(f)) throw new Error(`A field kind's own tests don't run in SQL (${f.id})`)
 	switch (f.type) {
 		case 'text':
-		case 'url': {
+		case 'url':
+		case 'email':
+		case 'phone': {
 			const lo = `${a}.${col('lo', f)}`
 			const q = plain(arg).toLowerCase()
 			if (r.op === 'contains') {

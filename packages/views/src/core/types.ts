@@ -388,6 +388,27 @@ export const TYPES: Record<FieldType, TypeDef> = {
 		intoGroup: (_v, _from, to) => (to === NO_GROUP ? null : to),
 		freeText: true,
 	},
+	email: {
+		label: 'Email',
+		format: text,
+		parse: (t) => ({ value: t.trim() }),
+		compare: (a, b) => byEmptyLast(a, b, () => collator.compare(text(a), text(b))),
+		ops: textOps,
+		groups: (v) => (isEmpty(v) ? [] : [{ key: text(v).toLowerCase(), label: text(v) }]),
+		intoGroup: (_v, _from, to) => (to === NO_GROUP ? null : to),
+		freeText: true,
+	},
+	phone: {
+		label: 'Phone',
+		format: text,
+		// Kept as typed: "(555) 010-2030" and "+44 20 7946 0000" both stay as they are.
+		parse: (t) => ({ value: t.trim() }),
+		compare: (a, b) => byEmptyLast(a, b, () => collator.compare(text(a), text(b))),
+		ops: textOps,
+		groups: (v) => (isEmpty(v) ? [] : [{ key: text(v), label: text(v) }]),
+		intoGroup: (_v, _from, to) => (to === NO_GROUP ? null : to),
+		freeText: true,
+	},
 	number: {
 		label: 'Number',
 		format: (v, f) => (typeof v === 'number' ? numberText(v, f) : ''),
@@ -512,4 +533,18 @@ export const givesNumber = (v: Value, f: Field): v is number => typeof v === 'nu
  * so it would make a group per row (as in Notion, which offers no grouping by title). This also
  * keeps a board, which groups by the first field that can, off the title.
  */
-export const groupable = (f: Field) => f.type !== 'image' && f.type !== 'url' && !f.primary
+export const groupable = (f: Field) => f.type !== 'image' && f.type !== 'url' && f.type !== 'email' && f.type !== 'phone' && !f.primary
+
+/** Whether text reads as an email address: something, an @, and a domain with a dot. A value that doesn't is kept, and shown as not one. */
+export const isEmail = (v: Value): v is string => typeof v === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@.]+$/.test(v.trim())
+/**
+ * A phone number as a `tel:` link: its digits, with a leading + kept, or null when it has fewer than
+ * three digits or holds letters (an extension's "ext" or "x" is dropped with what follows).
+ */
+export function telHref(v: Value): string | null {
+	if (typeof v !== 'string') return null
+	const main = v.trim().split(/\s*(?:ext\.?|x)\s*\d+$/i)[0]
+	if (/[a-z]/i.test(main)) return null
+	const digits = main.replace(/[^\d]/g, '')
+	return digits.length >= 3 ? `tel:${main.trim().startsWith('+') ? '+' : ''}${digits}` : null
+}

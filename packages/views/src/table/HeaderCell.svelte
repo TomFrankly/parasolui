@@ -12,6 +12,7 @@
 	import { watchPointerEnd } from '@parasolui/ui/pointer'
 	import { isContextMenuKey } from '@parasolui/ui/context-menu'
 	import { UNIT_GROUPS, isPresetUnit, unitPatch } from '../core/units'
+	import { groupable } from '../core/types'
 	import { addFilter, canWrap, freezeThrough, groupBy, setHidden, setWidth, setWrap, sortBy, wraps } from '../core/view'
 	import type { ViewModel } from '../view-model.svelte'
 	import { isChoice, type AddChoice } from '../parts/field-ui'
@@ -166,7 +167,7 @@
 					}}><ParasolIcon name="lucide:list-filter" />Filter</DropdownMenu.Item
 				>
 				{/if}
-				{#if vm.canGroup && vm.typeOf(f).groups !== undefined && f.type !== 'image' && f.type !== 'url'}
+				{#if vm.canGroup && vm.typeOf(f).groups !== undefined && groupable(f)}
 					<DropdownMenu.Item onSelect={() => groupBy(vm.view, vm.view.group?.field === f.id ? null : f)}><ParasolIcon name="lucide:group" />{vm.view.group?.field === f.id ? 'Ungroup' : 'Group by this'}</DropdownMenu.Item>
 				{/if}
 				<DropdownMenu.Separator />
