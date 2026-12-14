@@ -16,7 +16,7 @@ export type Rule = Expr | { light: Expr; dark: Expr }
 type N = number | { light: number; dark: number }
 
 import { expandSpec, layerColor, pairsFor, specPaths, STATUS_TONES, SURFACES } from './textOnFill'
-import { BUTTON_BAND, COLOR_TEXT_MAX, COLOR_TEXT_TARGET, DARK_LAYER_LIFT, FIELD_ON_MENU, FILL_BAND, GREY_CHROMA, hueGap, mixOklab, SCRIM_BAND, shareFor, STATUS_HUE_GAP, stateBand, TIER_STEP, washOver, type StateName } from './states'
+import { BUTTON_BAND, COLOR_TEXT_MAX, COLOR_TEXT_TARGET, DARK_LAYER_LIFT, FIELD_ON_MENU, FILL_BAND, GREY_CHROMA, hueGap, mixOklab, ON_SELECTION, SCRIM_BAND, SELECTION_MIN, shareFor, STATUS_HUE_GAP, stateBand, SUBTLE_LINE_MIN, TIER_STEP, washOver, type StateName } from './states'
 
 export { SURFACES }
 
@@ -220,6 +220,40 @@ const accentShare =
  * A solid fill that stands for a hover or a quiet well (--muted): moved toward the ink until it
  * shows on the page (FILL_BAND), where the seed's own is too close to the page to see.
  */
+/** A line at least `min` on the page (SUBTLE_LINE_MIN), stepping toward the ink. */
+const lineFloor =
+	(e: Expr, min: number): Expr =>
+	(ctx, path) => {
+		const c = colorOf(ctx, e, path)
+		let out = c
+		for (let t = 0.01; t <= 1 && contrast(out, ctx.bg0) < min + 0.01; t += 0.01) out = mix(c, ctx.ink, t)
+		if (out !== c) ctx.notes.push({ path, note: `${contrast(c, ctx.bg0).toFixed(2)}:1 on the page: moved to ${hex(out)} so the line shows (${min}:1)` })
+		return color(out)
+	}
+/**
+ * The text selection: the accent tinted over the page at `share`, eased toward the page where the
+ * body text or a link would lose its floor on it (ON_SELECTION; selected text keeps its own color),
+ * but never under SELECTION_MIN on the page.
+ */
+const selection =
+	(share: N): Expr =>
+	(ctx, path) => {
+		const page = ctx.bg0
+		const accent = ctx.seed.colors.accent
+		const texts = ON_SELECTION.texts.map((t) => ctx.color(t))
+		const min = ctx.levelFloor(ON_SELECTION.min) + 0.05
+		const keeps = (c: Color) => texts.every((t) => contrast(t, c) >= min)
+		const start = n(ctx, share)
+		let out = mix(page, accent, start)
+		for (let t = start; t > 0 && !keeps(out); t -= 0.005) {
+			const next = mix(page, accent, t)
+			if (contrast(next, page) < SELECTION_MIN + 0.01) break
+			out = next
+		}
+		const first = mix(page, accent, start)
+		if (out !== first) ctx.notes.push({ path, note: `eased so selected text keeps ${ON_SELECTION.min}:1: ${hex(first)} (${contrast(first, page).toFixed(2)}:1) → ${hex(out)} (${contrast(out, page).toFixed(2)}:1)` })
+		return color(quantize(out))
+	}
 /** A field's line inside a menu or popover shows on the menu's surface too (design rule 8), stepping toward the ink. */
 const showsOnMenu =
 	(e: Expr): Expr =>
@@ -343,8 +377,33 @@ const solidFill =
 		const fg = ctx.color(foreground)
 		const min = ctx.contrastOf(foreground)?.min ?? 4.5
 		const c = colorOf(ctx, e, path)
-		const out = ctx.solve(c, min, [{ path: foreground, color: fg }], path)
+		let out = ctx.solve(c, min, [{ path: foreground, color: fg }], path)
 		if (out !== c) ctx.notes.push({ path, note: `moved for ${foreground} (${min}:1): ${hex(c)} → ${hex(out)}` })
+		// The fill's own floor on the page (a checked checkbox, the on switch: a non-text mark, 3:1),
+		// reached by moving away from the page while the label keeps its floor. Everforest Light's
+		// #8da101 was 2.69:1 on its page, Solarized Dark's #0072b5 2.91.
+		const floor = ctx.contrastOf(path)
+		if (floor) {
+			const bgs = ctx.backgrounds(floor.on)
+			// Both floors with a hair of margin (each colour is checked after rounding): on a dark page
+			// the label and the page squeeze the fill from both sides (Solarized Dark's cream label at
+			// 4.5:1 and its page at 3:1 leave about 2% of room).
+			const want = floor.min + 0.01
+			if (ctx.minContrast(out, bgs) < want) {
+				const o = toOklch(out)
+				const dir = toOklch(ctx.bg0).l > o.l ? -1 : 1
+				const keeps = (x: Color) => contrast(x, fg) >= min + 0.01
+				for (let l = o.l; l >= 0 && l <= 1; l += dir * 0.0005) {
+					const next = quantize(fromOklch({ ...o, l }, out.a))
+					if (!keeps(next)) throw new Error(`${ctx.who} ${path}: no lightness keeps ${foreground} at ${min}:1 and the fill at ${floor.min}:1 on the page`)
+					if (ctx.minContrast(next, bgs) >= want) {
+						ctx.notes.push({ path, note: `moved to show on the page (${ctx.minContrast(out, bgs).toFixed(2)} → ${ctx.minContrast(next, bgs).toFixed(2)}:1, needs ${floor.min}): ${hex(out)} → ${hex(next)}` })
+						out = next
+						break
+					}
+				}
+			}
+		}
 		return color(out)
 	}
 /** A state of a fill: `d` lightness further from `from` (hover and pressed add contrast). */
@@ -589,7 +648,7 @@ export const COLOR_RULES: Record<string, Rule> = {
 	'border.2': lift(BG0, s(-0.07, 0.074)),
 	// A data view's inner hairlines (table cells, card edges): border at 60% over the page, a step
 	// quieter than border and always off the page (border.2 is the page itself in some dark themes).
-	'border.subtle': showsOnMenu(tint(BG0, ref('border.1'), 0.6)),
+	'border.subtle': showsOnMenu(lineFloor(tint(BG0, ref('border.1'), 0.6), SUBTLE_LINE_MIN)),
 	// Unchecked checkboxes and the off switch: the disabled text colour, as every hand-made theme has it.
 	'border.control': ref('text.disabled-foreground'),
 	'border.input-hover': lift(BG0, s(-0.178, 0.2)),
@@ -604,7 +663,7 @@ export const COLOR_RULES: Record<string, Rule> = {
 	'surface.bg-2': seedOr('surface2', lift(BG0, s(-0.052, -0.045))),
 	'surface.drawer-well': lift(BG0, s(-0.024, 0.019)),
 	'surface.hover': visibleFill(seedOr('hover', lift(BG0, s(-0.045, 0.042)))),
-	'surface.selection': tint(BG0, ACCENT, s(0.196, 0.25)),
+	'surface.selection': selection(s(0.196, 0.25)),
 	// The hover and pressed washes, solved to their strength on the page (states.ts).
 	'surface.tint-hover': wash('hover'),
 	'surface.tint-active': wash('active'),

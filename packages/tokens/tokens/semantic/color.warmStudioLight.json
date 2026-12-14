@@ -182,7 +182,11 @@
 			"$value": "#1a1815",
 			"$extensions": {
 				"com.parasolui": {
-					"native": "primarySolid"
+					"native": "primarySolid",
+					"contrast": {
+						"min": 3,
+						"on": "surface.bg-0"
+					}
 				}
 			}
 		},
@@ -437,7 +441,7 @@
 			}
 		},
 		"subtle": {
-			"$value": "#ede9e3",
+			"$value": "#e6e3dc",
 			"$description": "Hairlines inside a data view: the rules between a table's cells and the edges of gallery and board cards. A step quieter than border.",
 			"$extensions": {
 				"com.parasolui": {

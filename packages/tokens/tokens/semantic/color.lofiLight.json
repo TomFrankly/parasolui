@@ -182,7 +182,11 @@
 			"$value": "#bc3a0f",
 			"$extensions": {
 				"com.parasolui": {
-					"native": "primarySolid"
+					"native": "primarySolid",
+					"contrast": {
+						"min": 3,
+						"on": "surface.bg-0"
+					}
 				}
 			}
 		},
@@ -536,7 +540,7 @@
 			"$value": "#e7ddc9"
 		},
 		"selection": {
-			"$value": "#edcbb4"
+			"$value": "#eed0b9"
 		},
 		"tint-hover": {
 			"$value": "color-mix(in srgb, var(--color-parasol-text-1) 4%, transparent)",

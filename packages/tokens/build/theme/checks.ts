@@ -10,6 +10,8 @@
  *     background the floor names, at the theme's contrast level.
  *   - `on-fill` (rule 72): every text-on-fill pair (textOnFill.ts) keeps its floor.
  *   - `code` (rule 71): in a dark theme code never sits darker than the page, and its edge shows.
+ *   - `lines` (rule 119): a data view's hairline shows on the page and stays under the main line,
+ *     and the text selection shows while body text and links keep their floor on it (`on-fill`).
  *   - `states`, `layers`, `tiers`, `status`: the polish bands in states.ts (hover under pressed
  *     under selected, the secondary button's rest, hover and pressed in order, dark layers above
  *     the page, a scrim that keeps the page readable, text tiers apart, placeholder and colored
@@ -20,11 +22,11 @@ import { contrast, fromOklch, over, parseColor, toOklch, type Color } from './co
 import { LEVEL_EXTRA_FLOORS, LEVEL_FLOORS, LEVEL_PATH_FLOORS } from './derive'
 import type { ContrastLevel } from './seed'
 import { TEXT_ON_FILL, expandSpec, layerColor, usesSelf } from './textOnFill'
-import { BUTTON_BAND, BUTTON_STEP, COLOR_TEXT_MAX, DARK_LAYER_LIFT, FILL_BAND, GREY_CHROMA, hueGap, mixOklab, percentOf, PLACEHOLDER_UNDER, SCRIM_BAND, STATE_STEP, STATUS_HUE_GAP, stateBand, TIER_STEP, type StateName } from './states'
+import { BUTTON_BAND, BUTTON_STEP, COLOR_TEXT_MAX, DARK_LAYER_LIFT, FILL_BAND, GREY_CHROMA, hueGap, mixOklab, ON_SELECTION, percentOf, PLACEHOLDER_UNDER, SCRIM_BAND, SELECTION_MIN, STATE_STEP, STATUS_HUE_GAP, stateBand, SUBTLE_LINE_MIN, TIER_STEP, type StateName } from './states'
 
 export { specPaths } from './textOnFill'
 
-export type CheckId = 'floors' | 'on-fill' | 'code' | 'states' | 'layers' | 'tiers' | 'status'
+export type CheckId = 'floors' | 'on-fill' | 'code' | 'states' | 'layers' | 'tiers' | 'status' | 'lines'
 
 /** What each check is (checks.json, which the catalog's data build also reads). */
 export const CHECKS = list as { id: CheckId; name: string; rules: number[]; about: string }[]
@@ -96,6 +98,8 @@ export function checkTheme(t: ThemeInput): Finding[] {
 	for (const [path, on, min] of floors) for (const spec of new Set((Array.isArray(on) ? on : [on]).flatMap(expandSpec))) pair('floors', path, spec, min)
 
 	for (const p of TEXT_ON_FILL) for (const spec of new Set(p.on.flatMap(expandSpec))) pair('on-fill', p.text, spec, floorAt(t.level, p.text, p.min), p.where)
+	// Selected text keeps its own color (editor-doc.css ::selection), so it keeps its floor on the selection.
+	for (const text of ON_SELECTION.texts) pair('on-fill', text, 'surface.selection', floorAt(t.level, text, ON_SELECTION.min), 'selected text in the editor (::selection keeps the text\'s own color)')
 
 	if (t.scheme === 'dark') {
 		for (const path of ['code.bg', 'code.well']) {
@@ -125,6 +129,17 @@ function polish(t: ThemeInput, page: Color, out: Finding[]): void {
 	const push = (check: CheckId, token: string, on: string, pass: boolean, detail: string, got?: number, min?: number) => out.push({ check, token, on, pass, detail, got, min })
 	const range = (n: number, lo: number, hi: number) => `${ratio(n)} to 1, needs ${lo}–${hi}`
 
+	// A row state steps from the page toward the ink: lighter in a dark theme, darker in a light
+	// one. Contrast alone can't tell: High Contrast Dark's pressed fill was bg-2, darker than its
+	// page, and a darker fill can reach a band's contrast on a mid-dark page. (The solid --muted
+	// fill isn't held to it: where text can't reach its floor on a lighter one, it steps the other
+	// way, as a well: derive.ts capSurface.)
+	const inkward = (token: string, c: Color) => {
+		const d = toOklch(c).l - toOklch(page).l
+		const ok = t.scheme === 'dark' ? d > 0 : d < 0
+		if (!ok) push('states', token, 'surface.bg-0', false, `${d >= 0 ? '+' : ''}${d.toFixed(3)} OKLCH lightness from the page: a state steps toward the ${t.scheme === 'dark' ? 'light' : 'dark'}`)
+	}
+
 	// States: each in its band, each a step over the one under it.
 	const got: Partial<Record<StateName, number>> = {}
 	const state = (name: StateName, token: string, c: Color | undefined) => {
@@ -133,6 +148,7 @@ function polish(t: ThemeInput, page: Color, out: Finding[]): void {
 		const n = contrast(c, page)
 		got[name] = n
 		push('states', token, 'surface.bg-0', n >= b.min && n <= b.max, range(n, b.min, b.max), n, b.min)
+		inkward(token, c)
 	}
 	const tint = (path: string) => {
 		const c = t.get(path)
@@ -240,6 +256,26 @@ function polish(t: ThemeInput, page: Color, out: Finding[]): void {
 			const a = contrast(solid(c), page)
 			push('tiers', token, 'text.foreground', a <= cap + 0.005, `${ratio(a)} to 1, needs at most ${ratio(cap)}`, a, cap)
 		}
+	}
+
+	// Lines: a data view's hairline shows on the page, a step under the main line.
+	const subtle = t.get('border.subtle')
+	const main = t.get('border.1')
+	if (!subtle) push('lines', 'border.subtle', 'surface.bg-0', false, UNREAD)
+	else {
+		const n = contrast(solid(subtle), page)
+		push('lines', 'border.subtle', 'surface.bg-0', n >= SUBTLE_LINE_MIN, `${ratio(n)} to 1, needs ${SUBTLE_LINE_MIN}`, n, SUBTLE_LINE_MIN)
+		if (main) {
+			const m = contrast(solid(main), page)
+			push('lines', 'border.subtle', 'border.1', n <= m + 0.005, `${ratio(n)} to 1, needs at most ${ratio(m)} (border.1, the main line)`, n, m)
+		}
+	}
+	// The text selection shows on the page (the text on it keeps its floor: on-fill).
+	const sel = t.get('surface.selection')
+	if (!sel) push('lines', 'surface.selection', 'surface.bg-0', false, UNREAD)
+	else {
+		const n = contrast(solid(sel), page)
+		push('lines', 'surface.selection', 'surface.bg-0', n >= SELECTION_MIN, `${ratio(n)} to 1, needs ${SELECTION_MIN}`, n, SELECTION_MIN)
 	}
 
 	// Status hues apart.

@@ -102,7 +102,7 @@
 		"$extensions": { "com.parasolui": { "css": "--" } },
 		"primary-solid": {
 			"$value": "#2a6bd1",
-			"$extensions": { "com.parasolui": { "native": "primarySolid" } }
+			"$extensions": { "com.parasolui": { "native": "primarySolid", "contrast": { "min": 3, "on": "surface.bg-0" } } }
 		},
 		"primary-solid-hover": {
 			"$value": "#2560c0",

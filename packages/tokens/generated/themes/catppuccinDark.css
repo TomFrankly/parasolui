@@ -132,7 +132,7 @@
 	--color-parasol-raised-1: #252535;
 	--color-parasol-view-bg: var(--color-parasol-bg-1);
 	--color-parasol-hover: #282839;
-	--color-parasol-selection: #494060;
+	--color-parasol-selection: #3f3854;
 	--parasol-tint-hover: color-mix(in srgb, var(--color-parasol-text-1) 4.5%, transparent);
 	--color-parasol-island-frame: #0e0e1a;
 	--parasol-tint-active: color-mix(in srgb, var(--color-parasol-text-1) 8.5%, transparent);

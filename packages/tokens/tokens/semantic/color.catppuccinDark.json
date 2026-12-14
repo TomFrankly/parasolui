@@ -182,7 +182,11 @@
 			"$value": "#cba6f7",
 			"$extensions": {
 				"com.parasolui": {
-					"native": "primarySolid"
+					"native": "primarySolid",
+					"contrast": {
+						"min": 3,
+						"on": "surface.bg-0"
+					}
 				}
 			}
 		},
@@ -426,7 +430,8 @@
 	},
 	"border": {
 		"1": {
-			"$value": "#3f3f51"
+			"$value": "#3f3f51",
+			"$description": "The main line (1.41:1 on the page). A step over border.subtle (#353535, 1.35:1), which it was under at gray.700 (#333333, 1.31:1)."
 		},
 		"2": {
 			"$value": "#303041"
@@ -536,7 +541,8 @@
 			"$value": "#282839"
 		},
 		"selection": {
-			"$value": "#494060"
+			"$value": "#3f3854",
+			"$description": "The text selection: 1.49:1 on the page, so selected body text (8.35:1) and links (4.62:1) keep their floor. #3a4a5e (1.83:1) left links at 3.79:1."
 		},
 		"tint-hover": {
 			"$value": "color-mix(in srgb, var(--color-parasol-text-1) 4.5%, transparent)",

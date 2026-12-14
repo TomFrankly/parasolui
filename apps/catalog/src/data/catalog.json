@@ -6485,9 +6485,9 @@
 			"number": 117,
 			"name": "States read in order, in every theme",
 			"group": "Checked by review",
-			"summary": "A row under the pointer is the quietest state, a pressed or open one a step stronger, and a selected one the strongest; a solid hover fill (--muted) shows on the page; a secondary button's hover and pressed fills each step further from the page than its resting fill (about 1.3:1 in light and dark); in a dark theme a menu, popover or toast sits a step lighter than the page; and a dialog's scrim (about 32% in light, 55% in dark) leaves the page behind readable. Each state's strength is a contrast band on the page, set once in packages/tokens/build/theme/states.ts, and every theme is solved into it (--parasol-tint-hover, --parasol-tint-active, --parasol-opened-mix, --parasol-selected-mix).",
+			"summary": "A row under the pointer is the quietest state, a pressed or open one a step stronger, and a selected one the strongest, each a step from the page toward the ink (lighter in a dark theme); a solid hover fill (--muted) shows on the page; a secondary button's hover and pressed fills each step further from the page than its resting fill (about 1.3:1 in light and dark); in a dark theme a menu, popover or toast sits a step lighter than the page; and a dialog's scrim (about 32% in light, 55% in dark) leaves the page behind readable. Each state's strength is a contrast band on the page, set once in packages/tokens/build/theme/states.ts, and every theme is solved into it (--parasol-tint-hover, --parasol-tint-active, --parasol-opened-mix, --parasol-selected-mix).",
 			"date": "2026-12-13",
-			"body": "A row under the pointer is the quietest state, a pressed or open one a step stronger, and a selected\none the strongest; a solid hover fill (`--muted`) shows on the page; a secondary button's hover and\npressed fills each step further from the page than its resting fill (about 1.3:1 in light and dark);\nin a dark theme a menu, popover or toast sits a step lighter than the page; and a dialog's scrim\n(about 32% in light, 55% in dark) leaves the page behind readable. Each state's strength is a contrast band on\nthe page, set once in `packages/tokens/build/theme/states.ts`, and every theme is solved into it\n(`--parasol-tint-hover`, `--parasol-tint-active`, `--parasol-opened-mix`, `--parasol-selected-mix`).\n*(2026-12-13, from a visual audit against Linear, Notion, Klaviyo and Plain: their row hover is\nabout 1.05–1.10:1 on the page in light and their selected row 1.12–1.20:1.)*\n\n**Why:** a hover as strong as a selection, or an open row weaker than the hovered one, makes the\npointer look like the selection. A selected row that shouts pulls the eye from the content. A dark\nmenu the color of the page floats only by its hairline. A dark button at twice the contrast of a\nlight one is the loudest thing on screen, and a pressed fill that steps back toward the page reads\nas the button letting go. A scrim that blacks out the page takes away the context the dialog is\nabout.\n\n**Do instead:** paint states with these tokens, never a fixed `color-mix()` share in a component.\nTo change how strong a state is, change its band in `states.ts` and run `npm run tokens`; a\nhand-made theme sets its own values and must pass the checks.\n\n**Enforced by:** the token checks `states` and `layers` (`npm run catalog -- check`, in\n`check:design`), in all 35 themes.",
+			"body": "A row under the pointer is the quietest state, a pressed or open one a step stronger, and a selected\none the strongest, each a step from the page toward the ink (lighter in a dark theme); a solid hover fill (`--muted`) shows on the page; a secondary button's hover and\npressed fills each step further from the page than its resting fill (about 1.3:1 in light and dark);\nin a dark theme a menu, popover or toast sits a step lighter than the page; and a dialog's scrim\n(about 32% in light, 55% in dark) leaves the page behind readable. Each state's strength is a contrast band on\nthe page, set once in `packages/tokens/build/theme/states.ts`, and every theme is solved into it\n(`--parasol-tint-hover`, `--parasol-tint-active`, `--parasol-opened-mix`, `--parasol-selected-mix`).\n*(2026-12-13, from a visual audit against Linear, Notion, Klaviyo and Plain: their row hover is\nabout 1.05–1.10:1 on the page in light and their selected row 1.12–1.20:1.)*\n\n**Why:** a hover as strong as a selection, or an open row weaker than the hovered one, makes the\npointer look like the selection. A selected row that shouts pulls the eye from the content. A dark\nmenu the color of the page floats only by its hairline. A dark button at twice the contrast of a\nlight one is the loudest thing on screen, and a pressed fill that steps back toward the page reads\nas the button letting go. A scrim that blacks out the page takes away the context the dialog is\nabout.\n\n**Do instead:** paint states with these tokens, never a fixed `color-mix()` share in a component.\nTo change how strong a state is, change its band in `states.ts` and run `npm run tokens`; a\nhand-made theme sets its own values and must pass the checks.\n\n**Enforced by:** the token checks `states` and `layers` (`npm run catalog -- check`, in\n`check:design`), in all 35 themes.",
 			"origin": "Parasol UI"
 		},
 		{
@@ -6499,6 +6499,17 @@
 			"summary": "Neighboring text tiers (strong, body, muted, subtle, disabled) keep at least 1.1 times the contrast of the tier under them, so two never paint the same gray. Placeholder text sits a tier under the muted text, so an empty field never looks filled. Colored text (links and status) sits a tier under the body text, and in a dark theme at most 8:1 on the page, so it reads as color and not as near-white. Error, warning, success and info text keep their hues at least 30° apart (OKLCH), so a notice's tone reads without its icon: warning is an amber, not an orange next to the red, and info has its own hue, not the accent.",
 			"date": "2026-12-13",
 			"body": "Neighboring text tiers (strong, body, muted, subtle, disabled) keep at least 1.1 times the\ncontrast of the tier under them, so two never paint the same gray. Placeholder text sits a tier\nunder the muted text, so an empty field never looks filled. Colored text (links and status) sits a\ntier under the body text, and in a dark theme at most 8:1 on the page, so it reads as color and not\nas near-white. Error, warning, success and\ninfo text keep their hues at least 30° apart (OKLCH), so a notice's tone reads without its icon:\nwarning is an amber, not an orange next to the red, and info has its own hue, not the accent.\n*(2026-12-13, from the same audit: Everforest Light's body and muted text were the same color,\nand in a dozen themes info matched the accent and with it success or error. Dark's success text\nwas 13.3:1, brighter than its body text, and Everforest Dark's placeholder was brighter than its\nbody text.)*\n\n**Why:** a tier that matches its neighbor loses the hierarchy it exists for; a warning that reads\nas an error, or an info notice that reads as success, says the wrong thing.\n\n**Do instead:** use `--info-text` for information (notices, toasts, StatusBadge), never\n`--primary-text`. A theme's seed can name any palette colors; the generator keeps them apart\n(`WARNING` and `INFO_DISTINCT` in `rules.ts`) and says so in its notes.\n\n**Enforced by:** the token checks `tiers` and `status` (`npm run catalog -- check`, in\n`check:design`), in all 35 themes.",
+			"origin": "Parasol UI"
+		},
+		{
+			"id": "rule:119",
+			"kind": "rule",
+			"number": 119,
+			"name": "Lines, the primary fill and the text selection show, in every theme",
+			"group": "Checked by review",
+			"summary": "A data view's hairline (--border-subtle: the rules between table cells, the edges of cards) is at least 1.2:1 on the page, and never stronger than the main line (--border). The primary fill, which a checked checkbox and the on switch share, is at least 3:1 on the page (a non-text mark, WCAG 1.4.11), while its label keeps 4.5:1 on it. The text selection is at least 1.12:1 on the page, and body text and links keep 4.5:1 on it (7:1 in high contrast), since selected text keeps its own color. The generator solves each (SUBTLE_LINE_MIN, SELECTION_MIN and ON_SELECTION in states.ts; the fill's floor is declared on fill.primary-solid).",
+			"date": "2026-12-13",
+			"body": "A data view's hairline (`--border-subtle`: the rules between table cells, the edges of cards) is at\nleast 1.2:1 on the page, and never stronger than the main line (`--border`). The primary fill, which\na checked checkbox and the on switch share, is at least 3:1 on the page (a non-text mark, WCAG\n1.4.11), while its label keeps 4.5:1 on it. The text selection is at least 1.12:1 on the page, and\nbody text and links keep 4.5:1 on it (7:1 in high contrast), since selected text keeps its own\ncolor. The generator solves each (`SUBTLE_LINE_MIN`, `SELECTION_MIN` and `ON_SELECTION` in\n`states.ts`; the fill's floor is declared on `fill.primary-solid`).\n*(2026-12-13, from the visual audit: Warm Studio Light's table lines were 1.16:1 and Dark's quiet\nline was stronger than its main one; Everforest Light's primary fill was 2.69:1 and Solarized\nDark's 2.91; links on the selection were under 4.5:1 in eighteen themes, Everforest Dark's 3.34.)*\n\n**Why:** a grid whose lines wash out loses its columns, and a quiet line louder than the main one\ninverts the hierarchy. A checked box at under 3:1 reads as unchecked. A selection that swallows the\nlink inside it hides the very text being copied.\n\n**Do instead:** draw data-view lines with `--border-subtle` and frames with `--border`; paint\nselected text with `--color-parasol-selection` and leave its color alone. A hand-made theme sets its\nown values and must pass the checks.\n\n**Enforced by:** the token checks `lines`, `floors` (the primary fill) and `on-fill` (text on the\nselection) (`npm run catalog -- check`, in `check:design`), in all 35 themes.",
 			"origin": "Parasol UI"
 		},
 		{
@@ -8073,7 +8084,7 @@
 			"kind": "check",
 			"name": "Text roles keep their contrast floor",
 			"group": "In the tokens",
-			"summary": "A token that declares a contrast floor keeps it on every background the floor names, at the theme's contrast level.",
+			"summary": "A token that declares a contrast floor keeps it on every background the floor names, at the theme's contrast level. The primary fill (a checked checkbox, the on switch) holds 3:1 on the page.",
 			"rules": [
 				2,
 				60
@@ -8090,7 +8101,7 @@
 			"kind": "check",
 			"name": "Text is readable on every fill it sits on",
 			"group": "In the tokens",
-			"summary": "Every pair in the text-on-fill map keeps its floor: rows, buttons, key chips, tooltips, controls, tags.",
+			"summary": "Every pair in the text-on-fill map keeps its floor: rows, buttons, key chips, tooltips, controls, tags. Selected text (the body text and links) keeps its floor on the text selection.",
 			"rules": [
 				72
 			],
@@ -8122,7 +8133,7 @@
 			"kind": "check",
 			"name": "Hover, pressed, open and selected read in order",
 			"group": "In the tokens",
-			"summary": "Each state's fill sits in its band on the page (states.ts) and a step above the one under it: pressed over hover, the open row over hover, selected over open. A solid hover fill (--muted) shows on the page without shouting. The secondary button sits in BUTTON_BAND, and its hover and pressed fills each step further from the page.",
+			"summary": "Each row state (hover, pressed, open, selected) steps from the page toward the ink (lighter in a dark theme) and sits in its band on the page (states.ts) and a step above the one under it: pressed over hover, the open row over hover, selected over open. A solid hover fill (--muted) shows on the page without shouting. The secondary button sits in BUTTON_BAND, and its hover and pressed fills each step further from the page.",
 			"rules": [
 				117
 			],
@@ -8177,6 +8188,22 @@
 			"check": {
 				"source": "tokens",
 				"id": "status",
+				"level": "error"
+			},
+			"origin": "Parasol UI"
+		},
+		{
+			"id": "check:lines",
+			"kind": "check",
+			"name": "Dividers and the text selection show",
+			"group": "In the tokens",
+			"summary": "A data view's hairline (border.subtle) is at least SUBTLE_LINE_MIN on the page and never stronger than the main line (border.1). The text selection is at least SELECTION_MIN on the page; the body text and links keep their floor on it (checked under on-fill), since selected text keeps its own color.",
+			"rules": [
+				119
+			],
+			"check": {
+				"source": "tokens",
+				"id": "lines",
 				"level": "error"
 			},
 			"origin": "Parasol UI"
