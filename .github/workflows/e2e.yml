@@ -3,7 +3,9 @@
 #   - every pull request that isn't a draft: a11y and smoke; `e2e-smoke` sums them up. A draft runs
 #     nothing until it's marked ready (ready_for_review). `e2e-smoke` is a required check, so as in
 #     ci.yml only a run that really checks posts a check by that name.
-#   - every push to main, and a pull request labeled `full-e2e`: a11y, smoke and rest.
+#   - every push to main, and a pull request labeled `full-e2e`: rest too. Each tier has its own
+#     shards, because Playwright splits a run by test count and a rest test takes about three times
+#     an a11y or smoke one: one run of all three put the rest tests in its last shards.
 #   - nightly: slow (leaks, perf budgets, the editor bench), and every test in tests/known.ts.
 #   - nightly, and a pull request labeled `full-e2e`: load (the bench's and the landing page's first
 #     loads and the JS per entry point, on production builds), on one runner with one worker so
@@ -66,7 +68,7 @@ jobs:
         run: npx playwright test --list --reporter=./tests/known-reporter.ts
   a11y:
     needs: gate
-    if: ${{ github.event_name == 'pull_request' && needs.gate.outputs.draft == 'false' && !contains(github.event.pull_request.labels.*.name, 'full-e2e') }}
+    if: ${{ github.event_name != 'schedule' && needs.gate.outputs.draft == 'false' }}
     uses: ./.github/workflows/playwright.yml
     with:
       tier: a11y
@@ -76,7 +78,7 @@ jobs:
       timeout: 15
   smoke:
     needs: gate
-    if: ${{ github.event_name == 'pull_request' && needs.gate.outputs.draft == 'false' && !contains(github.event.pull_request.labels.*.name, 'full-e2e') }}
+    if: ${{ github.event_name != 'schedule' && needs.gate.outputs.draft == 'false' }}
     uses: ./.github/workflows/playwright.yml
     with:
       tier: smoke
@@ -85,34 +87,37 @@ jobs:
       shards: 7
       shard-list: '[1,2,3,4,5,6,7]'
       timeout: 15
-  full:
+  rest:
     needs: gate
     if: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && needs.gate.outputs.draft == 'false' && contains(github.event.pull_request.labels.*.name, 'full-e2e')) }}
     uses: ./.github/workflows/playwright.yml
     with:
-      tier: full
-      projects: a11y smoke rest
-      shards: 10
-      shard-list: '[1,2,3,4,5,6,7,8,9,10]'
+      tier: rest
+      projects: rest
+      shards: 5
+      shard-list: '[1,2,3,4,5]'
   # The job id isn't `e2e-smoke` on purpose: however GitHub names a skipped job, it's never the
   # required `e2e-smoke` (see ci.yml).
   smoke-sum:
-    needs: [gate, known-list, a11y, smoke, full]
+    needs: [gate, known-list, a11y, smoke, rest]
     if: ${{ always() && github.event_name == 'pull_request' && needs.gate.outputs.draft == 'false' }}
     name: ${{ needs.gate.outputs.draft == 'false' && 'e2e-smoke' || 'e2e-smoke (not run, draft)' }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: known-list passed, and a11y and smoke passed (or full did, with the label)
+      - name: known-list, a11y and smoke passed, and rest did with the label
         env:
           KNOWN: ${{ needs.known-list.result }}
           A11Y: ${{ needs.a11y.result }}
           SMOKE: ${{ needs.smoke.result }}
-          FULL: ${{ needs.full.result }}
+          REST: ${{ needs.rest.result }}
+          LABELED: ${{ contains(github.event.pull_request.labels.*.name, 'full-e2e') }}
         run: |
-          echo "known-list: $KNOWN, a11y: $A11Y, smoke: $SMOKE, full: $FULL"
+          echo "known-list: $KNOWN, a11y: $A11Y, smoke: $SMOKE, rest: $REST, full-e2e label: $LABELED"
           test "$KNOWN" = success
-          test "$FULL" = success || { test "$A11Y" = success && test "$SMOKE" = success; }
+          test "$A11Y" = success
+          test "$SMOKE" = success
+          test "$LABELED" = false || test "$REST" = success
   slow:
     if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
     uses: ./.github/workflows/playwright.yml
