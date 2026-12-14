@@ -136,11 +136,121 @@ test.describe('DropdownMenu', () => {
 		expect(Math.abs(x[0] - x[1])).toBeLessThan(1)
 	})
 
+	/** Each row's and heading's text start (px from the menu), its height and its corner radius. */
+	const rowShapes = async (page: Page) => {
+		const surface = page.getByRole('menu')
+		await surface.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)))
+		return surface.evaluate((menu) => {
+			const left = menu.getBoundingClientRect().left
+			const textX = (el: Element) => {
+				const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+				for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+					if (!n.textContent!.trim() || n.parentElement!.closest('[data-slot$="shortcut"], [data-slot$="-value"]')) continue
+					const r = document.createRange()
+					r.selectNodeContents(n)
+					return Math.round(r.getBoundingClientRect().left - left)
+				}
+				return NaN
+			}
+			const s = getComputedStyle(menu)
+			return {
+				radius: parseFloat(s.borderTopLeftRadius),
+				inset: parseFloat(s.paddingLeft),
+				rows: [...menu.querySelectorAll('[role^="menuitem"], [data-slot$="group-heading"], [data-slot="dropdown-menu-label"]')].map((el) => ({
+					name: el.textContent!.trim(),
+					x: textX(el),
+					h: (el as HTMLElement).offsetHeight,
+					radius: parseFloat(getComputedStyle(el).borderTopLeftRadius),
+					row: el.getAttribute('role')?.startsWith('menuitem') ?? false,
+				})),
+			}
+		})
+	}
+
+	test('a menu with a leading icon on any row starts every row and heading in one text column', async ({ page }) => {
+		await page.goto('/#/solo/part:dropdownmenu')
+		for (const name of ['Flow', 'Caption options']) {
+			await page.getByRole('button', { name }).click()
+			const { rows } = await rowShapes(page)
+			expect(new Set(rows.map((r) => r.x)).size, `${name}: ${rows.map((r) => `${r.name} ${r.x}`).join(', ')}`).toBe(1)
+			await page.keyboard.press('Escape')
+			await expect(page.getByRole('menu')).toHaveCount(0)
+		}
+		// A menu with no icons keeps the normal start: a submenu's chevron isn't a leading icon.
+		await page.getByRole('button', { name: 'Export' }).click()
+		await page.getByRole('menu').locator('[data-menu-trailing]').first().waitFor()
+		const { rows } = await rowShapes(page)
+		const start = rows[0]!.x
+		expect(rows.every((r) => r.x === start)).toBe(true)
+		expect(start).toBeLessThan(16)
+	})
+
+	test('a row with a shortcut is as tall as one without, and its corners nest in the menu’s', async ({ page }) => {
+		await open(page)
+		const { radius, inset, rows } = await rowShapes(page)
+		const items = rows.filter((r) => r.row)
+		expect(new Set(items.map((r) => r.h)).size, items.map((r) => `${r.name} ${r.h}`).join(', ')).toBe(1)
+		// Concentric corners: a row's radius is the menu's less the inset it sits in.
+		for (const r of items) expect(r.radius).toBe(Math.max(0, radius - inset))
+	})
+
 	test('a menu keeps a gap from the edge of the window', async ({ page }) => {
 		await page.setViewportSize({ width: 420, height: 260 })
 		await open(page)
 		const box = (await page.getByRole('menu').boundingBox())!
 		expect(box.y + box.height).toBeLessThanOrEqual(260 - 8 + 0.5)
+	})
+})
+
+test('Select: a disabled option dims its description with its label, never darker than it', async ({ page }) => {
+	await page.goto('/#/solo/part:select')
+	await page.locator('[data-slot="select-trigger"]').first().click()
+	const off = page.locator('[role="option"][data-disabled]').filter({ has: page.locator('[data-slot="select-item-description"]') }).first()
+	const [name, line] = await off.evaluate((row) => {
+		const seen = (el: Element) => {
+			let alpha = 1
+			for (let e: Element | null = el; e && e !== row.parentElement; e = e.parentElement) alpha *= Number(getComputedStyle(e).opacity)
+			return alpha
+		}
+		return [seen(row.querySelector('[data-slot="menu-item-text"]')!), seen(row.querySelector('[data-slot="select-item-description"]')!)]
+	})
+	expect(name).toBeLessThan(1)
+	expect(line).toBe(name)
+})
+
+test('Popover: setting rows sit at a menu’s 32px pitch', async ({ page }) => {
+	await page.goto('/#/solo/part:popover')
+	await page.getByRole('button', { name: 'View options' }).click()
+	await expect(page.locator('[data-slot="popover-content"] .parasol-setting').first()).toBeVisible()
+	await page.locator('[data-slot="popover-content"]').evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)))
+	const tops = await page.locator('[data-slot="popover-content"] .parasol-setting').evaluateAll((rows) => rows.map((r) => r.getBoundingClientRect().top))
+	expect(tops.length).toBeGreaterThan(1)
+	for (let i = 1; i < tops.length; i++) expect(Math.round(tops[i]! - tops[i - 1]!)).toBe(32)
+})
+
+test.describe('Checkbox and RadioGroup', () => {
+	const pitch = (page: Page, slot: string) =>
+		page.locator(`[data-slot="${slot}"]`).evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top).slice(1).map((top, i, all) => Math.round(top - (i ? all[i - 1]! : els[0]!.getBoundingClientRect().top))))
+
+	test('a list of checkboxes and a radio group share one row pitch', async ({ page }) => {
+		await page.goto('/#/solo/part:checkbox')
+		await expect(page.locator('[data-slot="checkbox"]').first()).toBeVisible()
+		const boxes = await pitch(page, 'checkbox')
+		await page.goto('/#/solo/part:radiogroup')
+		await expect(page.locator('[data-slot="radio-group-item"]').first()).toBeVisible()
+		const radios = await pitch(page, 'radio-group-item')
+		expect(new Set([...boxes, ...radios]).size, `checkbox ${boxes}, radio ${radios}`).toBe(1)
+	})
+
+	test('a mixed (indeterminate) box is filled like a ticked one', async ({ page }) => {
+		await page.goto('/#/solo/part:checkbox')
+		await page.getByText('Highlights', { exact: true }).click()
+		const all = page.locator('[data-slot="checkbox"]').first()
+		await expect(all).toHaveAttribute('data-state', 'indeterminate')
+		const mixed = await all.evaluate((el) => getComputedStyle(el).backgroundColor)
+		await page.getByText('Notes', { exact: true }).click()
+		await expect(all).toHaveAttribute('data-state', 'checked')
+		expect(mixed).toBe(await all.evaluate((el) => getComputedStyle(el).backgroundColor))
 	})
 })
 

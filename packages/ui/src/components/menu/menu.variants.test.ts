@@ -1,6 +1,9 @@
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { cn } from '../../utils'
-import { menuPartClass, menuScrollClass, menuSplitSurfaceClass, menuSurfaceClass } from './menu.variants'
+import { menuInsetClass, menuItemClass, menuLabelClass, menuPartClass, menuScrollClass, menuShortcutClass, menuSplitSurfaceClass, menuSurfaceClass } from './menu.variants'
 
 // Rule 10: a list that scrolls inside a surface with fixed parts carries the side inset itself, so
 // the thumb sits at the surface's edge and never inside the rows' padding.
@@ -11,5 +14,26 @@ describe('menu classes for a split surface', () => {
 		expect(menuPartClass).toContain('px-(--parasol-menu-item-inset)')
 		const surface = cn(menuSurfaceClass, menuSplitSurfaceClass)
 		expect(surface.split(/\s+/).filter((c) => /^p[xlr]?-/.test(c))).toEqual(['px-0'])
+	})
+})
+
+// Rule 119: rows nest in their menu. The spec (qa-components.spec.ts) measures it in a browser;
+// these keep the tokens and classes it rests on.
+describe('menu rows nest in their menu', () => {
+	const kit = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../../styles/kit.css'), 'utf8')
+
+	it("derives a row's corner from the menu's corner less its inset", () => {
+		expect(kit).toMatch(/--parasol-menu-item-radius:\s*max\(0px, calc\(var\(--parasol-menu-radius\) - var\(--parasol-menu-item-inset\)\)\)/)
+	})
+
+	it('starts rows and headings at --parasol-menu-lead, set for the whole menu once a row has a leading icon', () => {
+		expect(menuItemClass).toContain('ps-[var(--parasol-menu-lead,var(--parasol-menu-item-px))]')
+		expect(menuLabelClass).toContain('ps-[var(--parasol-menu-lead,var(--parasol-menu-label-px))]')
+		expect(menuInsetClass).toBe('data-inset:[--parasol-menu-lead:var(--parasol-menu-text-start)]')
+		expect(kit).toMatch(/\[role='menu'\]:has\([^{]*svg:first-child:not\(\[data-menu-trailing\]\)/)
+	})
+
+	it("keeps a shortcut's chips within the row's text line", () => {
+		expect(menuShortcutClass).toContain('max-h-(--parasol-menu-line)')
 	})
 })

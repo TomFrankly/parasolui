@@ -2800,3 +2800,30 @@ own values and must pass the checks.
 
 **Enforced by:** the token checks `lines`, `floors` (the primary fill) and `on-fill` (text on the
 selection) (`npm run catalog -- check`, in `check:design`), in all 35 themes.
+
+## 119. Menu rows nest in their menu
+
+A menu reads down one text column: once any row has a leading icon, every row and section heading
+without one starts its text where the icon rows' text starts, as macOS, Figma and Notion line up
+their menus. A row's highlight is concentric with the menu: its corner is the menu's corner less
+the inset the row sits in (6 − 4 = 2px at the default radius). A row with a shortcut is as tall as
+one without, and a disabled option dims as a whole, its description with its label. *(2026-12-13,
+from the visual polish audit: in the Flow menu, Rename and Delete started at 33px and Pinned to the
+top, Sort captures by and Date at 11px; rows had the menu's own 6px corner 4px inside it, so the
+highlight bulged; the rows with shortcut chips were 32.66px tall and the rest 32px; and a disabled
+Select option's description was darker than its dimmed label.)*
+
+**Why:** two text edges in one menu make it read as two lists. A highlight with the frame's corner
+4px inside the frame looks swollen. Rows of mixed heights jitter, and a disabled option whose
+second line stays dark reads as half available.
+
+**Do instead:** nothing per menu. The kit's DropdownMenu and ContextMenu find a leading icon (an
+`<svg>` first in a row, after a check row's indicator, or first in a switch or submenu row's name)
+and set `--parasol-menu-lead` for the rest (`packages/ui/styles/kit.css`). An icon that trails the
+row's text (a submenu's chevron) takes `data-menu-trailing` so it isn't read as a leading one.
+`inset` still lines up a row by hand. Change the corners with `--parasol-menu-radius` or the inset,
+never `--parasol-menu-item-radius` on its own.
+
+**Enforced by:** `apps/catalog/tests/qa-components.spec.ts` (DropdownMenu: one text column, equal
+row heights, concentric corners; Select: a disabled option's description dims with its label), in
+the `e2e-smoke` check on every pull request.
