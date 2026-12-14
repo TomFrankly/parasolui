@@ -250,7 +250,7 @@
 	.dv-sk-card {
 		overflow: hidden;
 		border: 1px solid var(--border);
-		border-radius: var(--parasol-radius-part-rem-0-625);
+		border-radius: var(--parasol-radius-8);
 		background: var(--card, var(--background));
 	}
 	.dv-sk-cover {
@@ -280,7 +280,7 @@
 		display: flex;
 		flex-direction: column;
 		flex-shrink: 0;
-		border-radius: var(--parasol-radius-part-rem-0-625);
+		border-radius: var(--parasol-radius-12);
 		background: var(--color-parasol-drawer-well);
 		--card: var(--dv-well-card);
 	}

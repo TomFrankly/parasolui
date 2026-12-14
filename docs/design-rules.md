@@ -1468,27 +1468,32 @@ never `transition: all`.
 ## 62. Interface text uses the five-step type scale
 
 Every piece of interface text is one of five steps: caption, label, body, title and heading
-(`--parasol-type-*` in CSS, `text-caption` ... `text-heading` in markup). The steps follow the density:
+(`--parasol-type-*` in CSS, `text-caption` ... `text-heading` in markup). Each step is its own size,
+the same at the compact (default) and desktop densities, a step up at large:
 
-| Step | Popup (default) | Desktop (`.parasol-desktop`) | Line (desktop) |
+| Step | Compact and desktop | Line | Large (`data-parasol-density="large"`) |
 | --- | --- | --- | --- |
-| caption | 12 | 12 | 16 |
-| label | 12 | 13 | 18 |
-| body | 13 | 14 | 20 |
-| title | 14 | 16 | 22 |
-| heading | 18 | 20 | 28 |
+| caption | 12 | 16 | 13 |
+| label | 13 | 18 | 14 |
+| body | 14 | 20 | 16 |
+| title | 16 | 22 | 18 |
+| heading | 20 | 28 | 20 |
 
 No fractional sizes, no Tailwind `text-xs`/`text-sm`/`text-base`, no raw px or rem. A line's
 weight carries its role (400 text, 500 buttons and names, 600 titles and section headers); between
 two buttons the fill carries emphasis, not the size. *(2026-10-24, designer critique #11: nine
 sizes, six of them fractional, made neighboring rows look slightly off. #14: Actions was 13/500
 and Capture 13.5/600. 2026-11-22: the desktop apps read small and cramped beside
-Notion, so the desktop ramp is a step up: 14 body, as Notion's rows, properties and sidebar.)*
+Notion, so the desktop ramp is a step up: 14 body, as Notion's rows, properties and sidebar.
+2026-12-13: the compact density takes the same ramp; its 12 / 12 / 13 / 14 / 18 had caption and
+label the same size.)*
 
 Body is the only body size at a density: a field's value, a table cell, a property's value, a
 dialog's message and a calendar day are all body, so a title-sized line never sits among them.
 Title is a screen or card title and nothing else. Don't use Tailwind's older
-`--text-xs/sm/base/xl` or `--parasol-font-size-N` in CSS: write the step.
+`--text-xs/sm/base/xl` or `--parasol-font-size-N` in CSS: write the step. (Tailwind's sizes are
+the steps under other names, so markup copied from elsewhere still lands on the scale: `text-xs`
+is caption, `text-sm` body, `text-base` title, `text-xl` heading.)
 
 **A page's own text** (rule 98) is a reading size a step over the interface around it:
 `--parasol-type-page-body` 16 on a 26px line, headings `--parasol-type-page-h1` 30, `-h2` 24, `-h3` 20,
@@ -2631,7 +2636,7 @@ identifiers or a lone lower-case key. A real exception takes a `spelling-ok: <re
 
 A field a person types into (a text or password field, a search field, an API key, a number, and
 the Select or Combobox trigger in the same form) defaults to the kit's medium control height,
-`--parasol-control-h-md`: 32px in the desktop density, 36 in the popup's. Never give a standalone
+`--parasol-control-h-md`: 32px at the compact and desktop densities, 36 at large. Never give a standalone
 field `--parasol-control-h-sm` or `-xs`, or a height under 32px. Anything on the field's line (a
 status badge such as "Not set", a Save button, a dropdown) is the field's height too, so the line
 reads as one row of equal boxes. *(2026-12-05, from an app's Settings › Connectors: the

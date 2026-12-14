@@ -482,7 +482,7 @@
 		inset-inline: 12px;
 		bottom: 0;
 		height: 2px;
-		border-radius: var(--parasol-radius-part-1);
+		border-radius: var(--parasol-radius-full);
 		overflow: hidden;
 		background: var(--parasol-tint-hover);
 	}

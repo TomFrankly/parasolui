@@ -46,6 +46,6 @@
 	z-index: var(--parasol-z-menu, 70);
 	pointer-events: none;
 	border: 1px solid color-mix(in oklab, var(--primary) 70%, transparent);
-	border-radius: var(--parasol-radius-1, 2px);
+	border-radius: var(--parasol-radius-2);
 	background: color-mix(in oklab, var(--primary) 12%, transparent);
 }
