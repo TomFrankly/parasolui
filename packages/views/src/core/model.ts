@@ -45,6 +45,21 @@ export type Choice = {
 export type ChoiceGroup = { id: string; label: string; hue?: Hue }
 
 /**
+ * How a choice field keeps its options in order (Notion's Sort: Manual, Alphabetical, Reverse
+ * alphabetical). Manual is the order they're put in; the other two keep `options` sorted by name, so
+ * a board's columns, a picker and the editor all follow it with no sorting of their own.
+ */
+export type OptionSort = 'manual' | 'alphabetical' | 'reverse'
+
+/** `options` in the order `sort` keeps them in: by name for Alphabetical and Reverse alphabetical, as they are for Manual. */
+export function sortOptions<T extends { label: string }>(options: T[], sort: OptionSort | undefined): T[] {
+	if (!sort || sort === 'manual') return options
+	const by = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
+	const out = [...options].sort((a, b) => by.compare(a.label, b.label))
+	return sort === 'reverse' ? out.reverse() : out
+}
+
+/**
  * A value as stored: text, a number, a date, a choice's id, a list of choice ids, a checkbox, a
  * ref's id (or a list of them, see ./refs), a picture (an image field's URL, or a `Picture` with
  * its framing and credit), or nothing.
@@ -103,6 +118,8 @@ export type Field = {
 	options?: Choice[]
 	/** A choice or multi-choice field's groups of options, in order (ChoiceGroup). */
 	optionGroups?: ChoiceGroup[]
+	/** How the options are kept in order (OptionSort). Left out, Manual. */
+	optionSort?: OptionSort
 	/** The option (by id) a new row starts with: Notion's status default, on any choice or multi-choice field. Left out, none. */
 	defaultOption?: string
 	/** Fills in every row that has no typed value. Its syntax is the source's business. */

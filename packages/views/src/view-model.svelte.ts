@@ -5,7 +5,7 @@
  */
 import type { EdgeFade } from '@parasolui/ui/list'
 import type { CellRef, DataSource, Field, RowOrder, SourceChange, Value } from './core/model'
-import { fieldById, isFilling, isPositional, orderAt, primaryField, rowsToCome } from './core/model'
+import { fieldById, isFilling, isPositional, orderAt, primaryField, rowsToCome, sortOptions } from './core/model'
 import { eachRowOnce } from './core/once-rows'
 import { allRows, holdGroupOrder, rowComparator, runQuery, visibleRows, type QueryResult } from './core/query'
 import { pinRows } from './core/hold'
@@ -222,7 +222,6 @@ export class ViewModel {
 	/** The field whose formula is being edited. */
 	formulaFor = $state<string | null>(null)
 	/** The choice field whose options are being edited. */
-	optionsFor = $state<string | null>(null)
 	/**
 	 * Edit property as a popover (PropertyPopover): the property, and the element it opens beside (a
 	 * column's header, a page's property name). Null when it's shut.
@@ -1284,10 +1283,15 @@ export class ViewModel {
 		this.settingsField = field
 		this.settings = 'property'
 	}
-	/** Opens a choice field's options to edit, when the source lets fields change; stops any typing first. */
-	editOptions(field: string) {
+	/**
+	 * Opens a choice field's options to edit, when the source lets fields change; stops any typing
+	 * first. From a view they're edited where every property is, View settings › Properties › the
+	 * property; from an open page (`anchor`, the property's name there), in Edit property beside it.
+	 */
+	editOptions(field: string, anchor?: HTMLElement | null) {
 		this.cancelEdit()
-		this.optionsFor = field
+		if (anchor) this.editProperty(field, anchor)
+		else this.editPropertyInSettings(field)
 	}
 	/** Whether a field's options can be edited here. */
 	canEditOptions = (f: Field) => (f.type === 'choice' || f.type === 'multi') && !f.readOnly && !!this.source.can.editFields && !!this.source.updateField
@@ -1844,7 +1848,7 @@ export class ViewModel {
 		// The groups in the order they show now: a manual order that lists only some keeps the rest where they are.
 		const shown = (this.result.groups ?? []).map((x) => x.key)
 		this.source.updateField!(f.id, {
-			options: [...(f.options ?? []), { id, label: name, hue }],
+			options: sortOptions([...(f.options ?? []), { id, label: name, hue }], f.optionSort),
 		})
 		const g = this.view.group!
 		if (g.order?.by === 'manual')

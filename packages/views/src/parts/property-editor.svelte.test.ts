@@ -71,7 +71,8 @@ describe('Edit property on a MemorySource', () => {
 		expect(screen.getByTestId('prop-time-format')).toBeInTheDocument()
 		d.unmount()
 		render(PropertyEditor, { vm, field: 'state' })
-		expect(screen.getByTestId('prop-option-todo')).toBeInTheDocument()
+		expect(screen.getByTestId('option-pill-todo')).toBeInTheDocument()
+		expect(screen.getByTestId('prop-option-sort')).toBeInTheDocument()
 	})
 
 	it("adds, renames and removes a choice's options", async () => {
@@ -82,10 +83,17 @@ describe('Edit property on a MemorySource', () => {
 		await fireEvent.keyDown(add, { key: 'Enter' })
 		await settle()
 		expect(field(s, 'state')?.options?.map((o) => o.label)).toEqual(['To do', 'Done'])
-		const todo = screen.getByTestId('prop-option-todo') as HTMLInputElement
-		await fireEvent.change(todo, { target: { value: 'Next' } })
+		await fireEvent.dblClick(screen.getByTestId('option-pill-todo'))
+		await settle()
+		const rename = screen.getByTestId('option-rename') as HTMLInputElement
+		await fireEvent.input(rename, { target: { value: 'Next' } })
+		await fireEvent.keyDown(rename, { key: 'Enter' })
 		expect(field(s, 'state')?.options?.[0].label).toBe('Next')
-		await fireEvent.click(screen.getByTestId('prop-option-remove-todo'))
+		await fireEvent.pointerDown(screen.getByTestId('option-menu-todo'), { button: 0, pointerType: 'mouse' })
+		await fireEvent.pointerUp(screen.getByTestId('option-menu-todo'), { button: 0, pointerType: 'mouse' })
+		await fireEvent.click(screen.getByTestId('option-menu-todo'))
+		await settle()
+		await fireEvent.click(await screen.findByTestId('option-delete'))
 		expect(field(s, 'state')?.options?.map((o) => o.label)).toEqual(['Done'])
 		// The row that held the option it removed holds nothing now.
 		expect(s.cell('a', 'state').value ?? undefined).toBeUndefined()
@@ -252,7 +260,7 @@ describe('Edit property: its edges', () => {
 		const name = screen.getByTestId('prop-name')
 		expect(name).toHaveClass('dvpe-name-field', 'min-w-0')
 		expect(name.parentElement?.querySelector('.dvpe-name-icon')).not.toBeNull()
-		for (const id of ['prop-option-groups', 'prop-duplicate', 'prop-delete']) {
+		for (const id of ['prop-duplicate', 'prop-delete']) {
 			const row = screen.queryByTestId(id)
 			if (!row) continue
 			expect(row.tagName).toBe('BUTTON')

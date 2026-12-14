@@ -249,6 +249,47 @@ describe('liftGhost and dropLine', () => {
 	})
 })
 
+describe('dropLine: clipped to its scroller', () => {
+	it('ends at the scroller’s edge, and hides when the spot is out of it', () => {
+		const board = at(document.body.appendChild(document.createElement('div')), 100, 0, 400, 600)
+		const line = dropLine(board, board)
+		const el = document.querySelector<HTMLElement>('[data-testid="drop-line"]')!
+		// A column half behind a pane beside the board: the line stops where the board does.
+		line.show({ x: 420, y: 50, w: 260, h: 2 })
+		expect([el.style.left, el.style.width]).toEqual(['420px', '80px'])
+		line.show({ x: 520, y: 50, w: 260, h: 2 })
+		expect(el.style.display).toBe('none')
+		line.remove()
+		board.remove()
+	})
+})
+
+describe('dragFrom: scrolling across', () => {
+	it('scrolls a wide scroller sideways while the pointer is near or past its edge, faster nearer it', async () => {
+		const s = at(document.body.appendChild(document.createElement('div')), 0, 0, 400, 300)
+		Object.defineProperties(s, { scrollWidth: { value: 900 }, clientWidth: { value: 400 } })
+		const by: number[] = []
+		s.scrollBy = ((x: number) => by.push(x)) as typeof s.scrollBy
+		dragFrom(pointer('pointerdown', 200, 150), { slop: 0, scroller: s, move: () => {}, end: () => {} })
+		const frame = () => new Promise((r) => requestAnimationFrame(r))
+		window.dispatchEvent(pointer('pointermove', 200, 150))
+		await frame()
+		await frame()
+		expect(by).toEqual([])
+		window.dispatchEvent(pointer('pointermove', 340, 150))
+		await frame()
+		await frame()
+		const near = by.at(-1)!
+		expect(near).toBeGreaterThan(0)
+		window.dispatchEvent(pointer('pointermove', 600, 150))
+		await frame()
+		await frame()
+		expect(by.at(-1)!).toBeGreaterThan(near)
+		window.dispatchEvent(pointer('pointerup', 600, 150))
+		s.remove()
+	})
+})
+
 describe('liftGhost and dropLine: in a shell inside a contained box', () => {
 	it('place the ghost and the line against the box, not the window', async () => {
 		// An embedder's `contain: strict` (or a transform) is what a fixed element is placed
