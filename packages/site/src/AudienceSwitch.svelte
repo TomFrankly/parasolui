@@ -57,51 +57,58 @@
 </div>
 
 <style>
+	/*
+	 * The kit's one switcher look (SegmentedControl, Tabs, the landing page's window tabs): no track,
+	 * the chosen option on a tint of its own, the others the hover tint, the same height, corner and
+	 * type. Written out with the kit's variables (and their values until its stylesheet is here),
+	 * since the header paints before it.
+	 */
 	.parasol-audience {
+		--parasol-audience-gap: var(--parasol-space-1, 0.25rem);
 		position: relative;
 		isolation: isolate;
 		display: grid;
 		grid-template-columns: 1fr 1fr;
+		gap: var(--parasol-audience-gap);
 		flex-shrink: 0;
-		padding: 3px;
-		border-radius: 999px;
-		box-shadow: inset 0 0 0 1px var(--parasol-edge-hair, var(--border));
-		font-size: 0.8125rem;
+		font-size: var(--parasol-type-label, 0.8125rem);
 	}
-	/* The chosen side: a pill of the text color that slides between the halves. */
+	/* The chosen side: the active tint, a pill that slides between the halves. */
 	.parasol-audience::before {
 		content: '';
 		position: absolute;
-		top: 3px;
-		bottom: 3px;
-		left: 3px;
+		top: 0;
+		bottom: 0;
+		left: 0;
 		z-index: -1;
-		width: calc(50% - 3px);
-		border-radius: 999px;
-		background: var(--foreground-strong);
+		width: calc((100% - var(--parasol-audience-gap)) / 2);
+		border-radius: var(--parasol-radius-6, 0.375rem);
+		background: var(--parasol-tint-active, color-mix(in srgb, var(--foreground) 13%, transparent));
 		transition: transform var(--parasol-spring-snappy-duration, 0.2s) var(--parasol-spring-snappy, ease-out);
 	}
 	.parasol-audience[data-value='agent']::before,
 	:global(:root[data-for='agent']) .parasol-audience::before {
-		transform: translateX(100%);
+		transform: translateX(calc(100% + var(--parasol-audience-gap)));
 	}
 	.parasol-audience-opt {
 		position: relative;
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		height: 26px;
+		height: calc(var(--parasol-control-h-md, 2rem) - var(--parasol-space-1, 0.25rem));
 		margin: 0;
-		padding: 0 12px;
+		padding: 0 0.5rem;
 		border: 0;
-		border-radius: 999px;
+		border-radius: var(--parasol-radius-6, 0.375rem);
 		background: none;
 		font: inherit;
-		font-weight: 600;
+		font-weight: 500;
 		white-space: nowrap;
 		color: var(--muted-foreground);
 		cursor: pointer;
-		transition: color var(--parasol-duration-fast, 0.1s);
+		transition:
+			color var(--parasol-duration-fast, 0.1s),
+			background-color var(--parasol-duration-fast, 0.1s);
 	}
 	/* Its target is the header's height. */
 	.parasol-audience-opt::before {
@@ -110,11 +117,14 @@
 		inset: -10px 0;
 	}
 	.parasol-audience-opt:hover {
-		color: var(--foreground-strong);
+		color: var(--foreground);
+	}
+	.parasol-audience-opt[aria-checked='false']:hover {
+		background: var(--parasol-tint-hover, color-mix(in srgb, var(--foreground) 7%, transparent));
 	}
 	.parasol-audience-opt[aria-checked='true'],
 	:global(:root[data-for='agent']) .parasol-audience-opt[data-who='agent'] {
-		color: var(--background);
+		color: var(--foreground);
 	}
 	:global(:root[data-for='agent']) .parasol-audience-opt[data-who='human'] {
 		color: var(--muted-foreground);
@@ -125,11 +135,6 @@
 	.parasol-audience-menu .parasol-audience-opt {
 		min-height: 40px;
 		padding: 0 1rem;
-	}
-	@media (max-width: 719.98px) {
-		.parasol-audience:not(.parasol-audience-menu) .parasol-audience-opt {
-			padding: 0 0.5rem;
-		}
 	}
 	@media (scripting: none) {
 		.parasol-audience-label,

@@ -200,7 +200,7 @@
 			{#if item}
 				{@render item(o, on)}
 			{:else}
-				{#if o.icon}<ParasolIcon name={o.icon} class="parasol-seg-icon size-3" />{/if}
+				{#if o.icon}<ParasolIcon name={o.icon} class="parasol-seg-icon size-(--parasol-icon-md)" />{/if}
 				<span class="parasol-seg-label">{shortOf(o)}</span>
 			{/if}
 		</button>

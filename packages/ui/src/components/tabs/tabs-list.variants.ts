@@ -10,7 +10,9 @@ export const tabsListVariants = tv({
 			// Parasol UI: no track behind the tabs; the chosen tab is marked by its own fill
 			// (tabs-trigger.svelte), as the desktop SegmentedControl.
 			default: "gap-1 bg-transparent px-0 py-[2px] group-data-horizontal/tabs:h-(--parasol-control-h-md)",
-			line: "gap-1 bg-transparent",
+			// No side padding in either variant: the first tab starts at the edge, so its label sits at
+			// --parasol-tabs-inset, as the panel's text does.
+			line: "gap-1 bg-transparent px-0",
 		},
 	},
 	defaultVariants: {
