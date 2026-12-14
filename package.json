@@ -9,6 +9,7 @@
 		"apps/*"
 	],
 	"scripts": {
+		"new-app": "node tools/new-app.mjs",
 		"dev": "npm run dev -w catalog",
 		"build": "npm run build -w catalog",
 		"catalog:data": "node apps/catalog/scripts/build-data.mjs",

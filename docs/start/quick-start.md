@@ -27,13 +27,22 @@ Open the address it prints (http://localhost:5345). The starter has each piece a
 
 ## Make your app
 
-1. Copy `apps/starter` to a folder of your own in `apps/`.
-2. In the copy, change the four things that must differ between apps:
-   - `name` in its `package.json`, the name you run it by (`npm run dev -w <name>`);
-   - the port in its `vite.config.ts`, to one no other app uses;
-   - `key` in its `theme-options.ts`, so two apps don't share a saved theme;
-   - the `<title>` in its `index.html` and the sidebar's `title` in its `App.svelte`.
-3. Run `npm install` once to add the new folder to `package-lock.json`. After that, `npm ci` installs it with the rest.
+Make a copy of the starter for your app:
+
+```sh
+npm run new-app -- my-app
+```
+
+It copies `apps/starter` to a new folder in `apps/`, then changes the four things two apps can't share:
+
+- `name` in its `package.json`, the name you run it by (`npm run dev -w my-app`);
+- the port in its `vite.config.ts`, the first one no other app uses;
+- `APP_KEY` in its `theme-options.ts`, so two apps don't share a saved theme;
+- the `<title>` in its `index.html` and the sidebar's `title` in its `App.svelte` (`--title "My App"` sets it; otherwise it comes from the name).
+
+Then it runs `npm install` once, to add the new app to `package-lock.json`. After that, `npm ci` installs it with the rest.
+
+The kit's own code is in `packages/`, and it's yours to change too. When Parasol UI fixes something you want later, see [Taking updates](taking-updates.md).
 
 The theme's options are one object that both the Vite plugin and the app read, so they can't disagree:
 

@@ -7,6 +7,20 @@ plugin is turned on in `.claude/settings.json`), or
 This file lists only Parasol UI's own rules, and wins where the two disagree. A rule that isn't
 specific to Parasol UI goes to the shared home, not here.
 
+## In a copy of Parasol UI
+
+Most people use this repo as a copy: they clone it and build their own app in `apps/`. If that's
+the repo you're in, this file is still about Parasol UI itself. For the app:
+
+- Make a new app with `npm run new-app -- <name>` (it copies `apps/starter`).
+- The kit in `packages/` belongs to the copy. Change it where the app needs it, and keep its tests
+  passing.
+- `npm test`, `npm run check` and `npm run check:design` cover the app too. The design rules
+  (`docs/design-rules.md`, `parasol-check`) apply to it.
+- The agent loop, the `parasolui-design` folder, the catalog's coverage rules and the `main`
+  ruleset are how Parasol UI itself is run. A copy can drop them.
+- To bring in later fixes from Parasol UI, follow `docs/start/taking-updates.md`.
+
 Each rule says how it's enforced:
 
 - **Checked by** names the tool that fails CI when the rule is broken.

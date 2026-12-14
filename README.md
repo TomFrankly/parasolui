@@ -51,11 +51,12 @@ downloads it; the Collection page says where it goes.
 
 ## An app on the kit
 
-Build it in your fork, as a folder in `apps/`. The repo is an npm workspace, so an app that lists
-the packages it uses as `"@parasolui/ui": "*"` (and so on) in its `package.json` gets the copies in
-`packages/`, with your changes to them. `apps/bench` is a small one to start from. After adding
-the app, run `npm install` once to add it to `package-lock.json`, commit the lockfile, and install
-with `npm ci` from then on.
+Build it in your fork, as a folder in `apps/`. `npm run new-app -- my-app` copies the starter
+(`apps/starter`) to a new folder in `apps/`, gives it its own name, port, saved-theme key and title, and adds
+it to `package-lock.json`. The repo is an npm workspace, so the app's `"@parasolui/ui": "*"` (and
+so on) resolve to the copies in `packages/`, with your changes to them. Install with `npm ci` from
+then on. To bring in later fixes from Parasol UI, see
+[Taking updates](docs/start/taking-updates.md).
 
 ```ts
 // vite.config.ts

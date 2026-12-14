@@ -240,24 +240,6 @@ body {
 	border-color: var(--lp-primary-pressed);
 	background: var(--lp-primary-pressed);
 }
-/* The install command, with a button that copies it (main.ts). Only in a build with the packages on npm (site.config.mjs). */
-.lp-npm {
-	display: inline-flex;
-	align-items: center;
-	gap: 6px;
-	height: 42px;
-	padding: 0 4px 0 14px;
-	border: 1px solid var(--lp-line);
-	border-radius: calc(10px + var(--lp-round));
-	box-shadow: var(--lp-ring), var(--lp-drop);
-}
-.lp-npm code {
-	font: 14px/20px ui-monospace, 'SF Mono', Menlo, monospace;
-	white-space: nowrap;
-}
-.lp-npm code span {
-	color: var(--lp-soft);
-}
 .lp-copy {
 	display: grid;
 	place-items: center;
@@ -289,9 +271,6 @@ body {
 @media (scripting: none) {
 	.lp-copy {
 		display: none;
-	}
-	.lp-npm {
-		padding-right: 14px;
 	}
 }
 
@@ -1806,9 +1785,6 @@ body {
 	.lp-copy {
 		width: 42px;
 		height: 42px;
-	}
-	.lp-npm {
-		padding-right: 0;
 	}
 	.lp-hero {
 		padding-top: 40px;

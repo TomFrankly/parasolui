@@ -1,6 +1,6 @@
 {
 	"sections": [
-		{ "title": "Getting started", "pages": ["start/introduction", "start/quick-start", "start/project-setup", "start/build-with-an-agent"] },
+		{ "title": "Getting started", "pages": ["start/introduction", "start/quick-start", "start/project-setup", "start/build-with-an-agent", "start/taking-updates"] },
 		{ "title": "Guides", "pages": ["guides/app-layout", "guides/commands-and-shortcuts", "guides/themes", "guides/writing-docs", { "group": "Example apps", "pages": ["guides/database-app", "guides/rich-text-page"] }] },
 		{
 			"title": "Components",

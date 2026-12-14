@@ -293,8 +293,8 @@ test.describe('the landing page’s first load', () => {
 					await expect(page.locator('#theme-btn'), `${what}: the Theme button, which needs scripts`).toBeHidden()
 					await expect(page.locator('.lp-media[data-section] .lp-ph').first(), `${what}: the live sections' placeholders`).toBeVisible()
 					expect(await page.locator('.lp-sec h2').count(), `${what}: the sections' headings`).toBeGreaterThanOrEqual(6)
-					// The packages aren't on npm yet (site.config.mjs `published`), so nothing says to install them.
-					await expect(page.getByText(/npm (i|install) /), `${what}: no install command while unpublished`).toHaveCount(0)
+					// The kit is copied, not installed from npm, so nothing says to install it.
+					await expect(page.getByText(/npm (i|install) /), `${what}: no npm install command`).toHaveCount(0)
 					backgrounds[colorScheme].add(await page.evaluate(() => getComputedStyle(document.body).backgroundColor))
 				} finally {
 					await context.close()

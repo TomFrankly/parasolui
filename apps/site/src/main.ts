@@ -323,8 +323,6 @@ function start() {
 		void addExpandButton('hero', hero.parentElement!)
 		// A phone's demo is still until Try this demo opens it full screen.
 		stillHero(hero.parentElement!, matchMedia(PHONE))
-		const copy = document.querySelector<HTMLElement>('.lp-npm')
-		if (copy) nameTips(copy, [copy.querySelector('button')!])
 		// The dev server's menu (markup mode and the like). `import.meta.env.DEV` is false in a build, which drops it whole.
 		if (import.meta.env.DEV) {
 			const { default: DevMenu } = await import('./page/DevMenu.svelte')
