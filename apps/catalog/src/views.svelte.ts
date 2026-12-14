@@ -251,6 +251,9 @@ setRefResolver({
 		Object.entries(SAMPLE_PARTS)
 			.filter(([, p]) => p.name.toLowerCase().includes(q.toLowerCase()))
 			.map(([id, p]) => ({ id, ...p })),
+	// The add menus offer "Reference to Part".
+	linkable: () => ['part'],
+	kindInfo: (kind) => (kind === 'part' ? { label: 'Part' } : null),
 })
 
 $effect.root(() => {

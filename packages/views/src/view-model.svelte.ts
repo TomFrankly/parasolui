@@ -65,6 +65,7 @@ const ARRANGE_LIMIT: Record<ViewKind, number> = { board: 25, table: 50, list: 50
 export type OpenAs = OpenIn
 import { blankCells, clearCells, copyBlock, exportCSV, fillDown, fillSeries, importCSV, overridesInField, pasteText, setAll, writable, type ImportResult } from './core/commands'
 import { isBlock } from './core/clipboard'
+import { refResolver } from './core/refs'
 import { formatValue, givesNumber, isEmpty, NO_GROUP, typeOf } from './core/types'
 import { isRich, plainText, richText } from './core/rich'
 import type { ToasterStore } from '@parasolui/ui/toast'
@@ -965,7 +966,12 @@ export class ViewModel {
 	icon = (f: Field): IconName => fieldIcon(f, this.source.kinds)
 	/** What the add menus and the header's Type submenu list: Parasol UI's types, then the app's addable kinds. */
 	get addChoices(): AddChoice[] {
-		return addChoices(this.source.kinds)
+		const r = refResolver()
+		const refs = (r?.linkable?.() ?? []).map((kind) => {
+			const info = r?.kindInfo?.(kind)
+			return { kind, label: info?.label ?? kind, icon: info?.icon }
+		})
+		return addChoices(this.source.kinds, { image: !!this.source.putImage, refs })
 	}
 	/**
 	 * Adds a property of a type or of one of the app's kinds (an entry of `addChoices`) at `at`, else
@@ -976,13 +982,14 @@ export class ViewModel {
 		const s = this.source
 		if (!s.addField) return undefined
 		const k = c.kind
-		if (!k) return s.addField(c.type, undefined, at)
-		const init = { ...structuredClone(k.field ?? {}), kind: k.id }
+		if (!k && !c.init) return s.addField(c.type, c.name, at)
+		const init: Partial<Omit<Field, 'id' | 'type'>> = k ? { ...structuredClone(k.field ?? {}), kind: k.id } : structuredClone(c.init!)
 		let id: string | undefined
 		const run = () => {
-			id = s.addField!(c.type, k.label, at, init)
-			// A source whose addField takes no `init` gets the kind in a second write, in the same step.
-			if (id && fieldById(s, id)?.kind !== k.id) s.updateField?.(id, init)
+			id = s.addField!(c.type, k?.label ?? c.name, at, init)
+			// A source whose addField takes no `init` gets it in a second write, in the same step.
+			const made = id ? fieldById(s, id) : undefined
+			if (made && (k ? made.kind !== k.id : JSON.stringify(made.refKinds) !== JSON.stringify(init.refKinds))) s.updateField?.(id!, init)
 		}
 		if (s.transact) s.transact('Add property', run)
 		else run()
@@ -997,6 +1004,7 @@ export class ViewModel {
 		this.source.updateField(field, {
 			...start,
 			type: c.type,
+			...(c.init ? structuredClone(c.init) : {}),
 			...(c.kind || f.kind !== undefined ? { kind: c.kind?.id } : {}),
 		})
 	}

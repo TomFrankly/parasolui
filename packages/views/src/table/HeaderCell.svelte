@@ -206,7 +206,7 @@
 							<DropdownMenu.SubContent class="min-w-44">
 								<!-- The same list as the add menus: Parasol UI's types, then the app's addable kinds. -->
 								{#each vm.addChoices as c (c.key)}
-									<DropdownMenu.Item onSelect={() => vm.setType(f.id, c)} data-testid="type-{c.kind ? `kind-${c.kind.id}` : c.type}"><ParasolIcon name={c.icon} />{c.label}{#if isChoice(c, f, vm.kinds)}<span class="ms-auto">✓</span>{/if}</DropdownMenu.Item>
+									<DropdownMenu.Item onSelect={() => vm.setType(f.id, c)} data-testid="type-{c.slug}"><ParasolIcon name={c.icon} />{c.label}{#if isChoice(c, f, vm.kinds)}<span class="ms-auto">✓</span>{/if}</DropdownMenu.Item>
 								{/each}
 							</DropdownMenu.SubContent>
 						</DropdownMenu.Sub>
@@ -234,7 +234,7 @@
 							{#each ['left', 'right'] as const as side (side)}
 								<DropdownMenu.Label>{side === 'left' ? 'To the left' : 'To the right'}</DropdownMenu.Label>
 								{#each vm.addChoices as c (c.key)}
-									<DropdownMenu.Item onSelect={() => insert(side, c)} data-testid="insert-{side}-{c.kind ? `kind-${c.kind.id}` : c.type}"><ParasolIcon name={c.icon} />{c.label}</DropdownMenu.Item>
+									<DropdownMenu.Item onSelect={() => insert(side, c)} data-testid="insert-{side}-{c.slug}"><ParasolIcon name={c.icon} />{c.label}</DropdownMenu.Item>
 								{/each}
 							{/each}
 						</DropdownMenu.SubContent>
