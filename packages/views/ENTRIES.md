@@ -207,6 +207,7 @@ Anything else in the package is private and can move.
 ## `@parasolui/views/core`
 
 - `type Abilities`
+- `type AutoKind`
 - `type BodyWrite`
 - `type CalendarPrefs`
 - `type CardPreview`
@@ -215,8 +216,10 @@ Anything else in the package is private and can move.
 - `type CellSync`
 - `type Choice`
 - `type ChoiceGroup`
+- `DATE_BY`
 - `DEFAULT_PAGE_ICON`
 - `type DataSource`
+- `type DateBy`
 - `type DateFormat`
 - `type DateUnit`
 - `type Density`
@@ -345,6 +348,8 @@ Anything else in the package is private and can move.
 - `copyFilters`
 - `copySorts`
 - `copyValueText`
+- `dateGroup`
+- `dateGroupSpan`
 - `dateInputText`
 - `dateRange`
 - `dateRangeName`
@@ -368,6 +373,7 @@ Anything else in the package is private and can move.
 - `graphOf`
 - `groupArg`
 - `groupBy`
+- `groupField`
 - `groupFilter`
 - `groupKeysOf`
 - `groupOptions`
@@ -386,6 +392,7 @@ Anything else in the package is private and can move.
 - `importCSV`
 - `initialOf`
 - `isBlock`
+- `isEmail`
 - `isEmpty`
 - `isFilling`
 - `isFilterGroup`
@@ -501,6 +508,7 @@ Anything else in the package is private and can move.
 - `summarize`
 - `summaryValue`
 - `syncFields`
+- `telHref`
 - `thisPageRules`
 - `throughField`
 - `titleRenames`

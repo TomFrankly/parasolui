@@ -2,7 +2,6 @@
   - menuitem "Sort ascending"
   - menuitem "Sort descending"
   - menuitem "Filter"
-  - menuitem "Group by this"
   - separator
   - menuitem "Unfreeze columns"
   - menuitemcheckbox "Wrap text" [checked]

@@ -21,7 +21,10 @@ import type { FieldKinds } from './kinds'
  * Reposition) and where it came from (a Commons picture's author and licence). A picture outside a view (a page's hero
  * art) is `Media` too (@parasolui/ui/media), never a raw `<img>`.
  */
-export type FieldType = 'text' | 'number' | 'date' | 'choice' | 'multi' | 'checkbox' | 'url' | 'image' | 'ref'
+/** What fills an auto property (Field.auto). */
+export type AutoKind = 'id' | 'created' | 'edited' | 'created-by' | 'edited-by'
+
+export type FieldType = 'text' | 'number' | 'date' | 'choice' | 'multi' | 'checkbox' | 'url' | 'email' | 'phone' | 'image' | 'ref'
 
 /**
  * One of a choice (or multi-choice) field's options. `hue` is one of Parasol UI's category hues
@@ -118,6 +121,18 @@ export type Field = {
 	 * Set `readOnly` too, so every view keeps edits out.
 	 */
 	computed?: string
+	/**
+	 * Filled in by the source, never typed (Notion's ID, Created time, Last edited time, Created by,
+	 * Last edited by): `id` a number set once when a row is added and never reused (a `number`
+	 * field), `created` and `edited` the moments it was added and last changed (`date`), and
+	 * `created-by` and `edited-by` who did it (`text`). A source fills them where it says it can
+	 * (DataSource.stamps); the field is `readOnly`.
+	 */
+	auto?: AutoKind
+	/** An `id` property's prefix: "TASK" shows 123 as "TASK-123". */
+	idPrefix?: string
+	/** An `id` property's next number, kept with the field so a removed row's number isn't given again. */
+	idNext?: number
 	/** A short note on where the value comes from, for the column's menu. */
 	note?: string
 	/** What the field is for, in a sentence (Notion's and Airtable's field description): the header's tooltip. */
@@ -166,6 +181,13 @@ export type Field = {
 	numbersRows?: boolean
 	/** The kinds of thing a ref field points at (`epic`, `game`): what its picker searches and can create. Left out, any. */
 	refKinds?: string[]
+	/**
+	 * How a date property's groups split its rows (GroupRule.dateBy): never saved on the field. The
+	 * query sets it, and `weekStart`, on the copy of the field it groups by (core/view's groupField).
+	 */
+	dateBy?: import('./date-groups').DateBy
+	/** The first day of a week group: Sunday (0, unset) or Monday (1). Set with `dateBy`. */
+	weekStart?: 0 | 1
 	/** A text field that holds plain text only (a phone number, a code): typed without marks. */
 	plain?: boolean
 	/**
@@ -459,6 +481,11 @@ export interface DataSource {
 	 * types a picture); this is how they change.
 	 */
 	putImage?(row: string, field: string, file: Blob | PictureValue | null): void | Promise<void>
+	/**
+	 * Fills auto properties (Field.auto): numbers each new row, and stamps when and by whom a row was
+	 * added and last changed. The add menus offer ID, Created time and the rest only where it's set.
+	 */
+	stamps?: boolean
 	/**
 	 * Stores a file of the person's own (a picture uploaded as a row's page icon) where the source
 	 * keeps files, and gives its address. Without it an uploaded icon is the file's object URL, which

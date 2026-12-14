@@ -233,7 +233,7 @@
 	)
 	/** Types whose value has controls of its own. */
 	// A picture is live too: in a button its double-click would edit, not open it large (rule 96).
-	const LIVE = new Set(['checkbox', 'url', 'ref', 'image'])
+	const LIVE = new Set(['checkbox', 'url', 'email', 'phone', 'ref', 'image'])
 	const empty = (v: unknown) => v == null || v === '' || (Array.isArray(v) && !v.length)
 	/** A picture the source can store (`putImage`) is changed in place: dropped, pasted or picked. */
 	const slot = (f: Field) => f.type === 'image' && !f.computed && !!vm.source.putImage

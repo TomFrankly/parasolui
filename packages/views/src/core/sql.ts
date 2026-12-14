@@ -28,7 +28,8 @@
  */
 import { isUnlisted, type Field, type Value } from './model'
 import type { FilterItem, FilterRule, GroupOrder } from './view'
-import { isFilterGroup, ruleApplies } from './view'
+import { groupField, isFilterGroup, ruleApplies } from './view'
+import { dateGroupSpan } from './date-groups'
 import { choiceArgs, dayOf, formatValue, isEmpty, NO_GROUP, typeOf } from './types'
 import { dateRange, relativeDay, relativeSpan } from './relative-dates'
 import type { KindDefs } from './kinds'
@@ -62,7 +63,7 @@ export const tableName = (t: SqlTable) => ident(`t_${t.key}`)
 const ftsName = (t: SqlTable) => ident(`f_${t.key}`)
 export const linkName = (t: SqlTable, f: Field) => ident(`l_${t.key}_${f.id}`)
 const col = (p: 'c' | 'k' | 'lo' | 'd', f: Field) => ident(`${p}_${f.id}`)
-const isText = (f: Field) => f.type === 'text' || f.type === 'url'
+const isText = (f: Field) => f.type === 'text' || f.type === 'url' || f.type === 'email' || f.type === 'phone'
 /** Whether the field's sort key is the value itself (numbers) rather than a rank. */
 const sortsByValue = (f: Field) => f.type === 'number'
 const hasRank = (f: Field) => f.type !== 'number' && f.type !== 'checkbox' && f.type !== 'image'
@@ -379,7 +380,9 @@ function ruleSql(t: SqlTable, f: Field, r: FilterRule, now: Date, a = 't'): Sql 
 	if (f.kind !== undefined && t.kinds?.def(f)) throw new Error(`A field kind's own tests don't run in SQL (${f.id})`)
 	switch (f.type) {
 		case 'text':
-		case 'url': {
+		case 'url':
+		case 'email':
+		case 'phone': {
 			const lo = `${a}.${col('lo', f)}`
 			const q = plain(arg).toLowerCase()
 			if (r.op === 'contains') {
@@ -528,7 +531,8 @@ export function searchSql(t: SqlTable, search: string): Sql {
 function groupExpr(f: Field, alias = ''): string {
 	const c = `${alias}${col('c', f)}`
 	if (f.type === 'checkbox') return `coalesce(${c}, 0)`
-	if (f.type === 'date') return `substr(${alias}${col('d', f)}, 1, 7)`
+	// By month (the default) the store groups; by any other Date by it lists days, which the type puts in groups.
+	if (f.type === 'date') return `substr(${alias}${col('d', f)}, 1, ${f.dateBy && f.dateBy !== 'month' ? 10 : 7})`
 	return c
 }
 
@@ -541,6 +545,10 @@ function inGroup(t: SqlTable, f: Field, key: string): Sql {
 	const g = groupExpr(f, 't.')
 	if (f.type === 'checkbox') return { sql: `${g} = ?`, params: [key === 'yes' ? 1 : 0] }
 	if (key === NO_GROUP) return { sql: `${g} IS NULL`, params: [] }
+	if (f.type === 'date' && f.dateBy && f.dateBy !== 'month') {
+		const span = dateGroupSpan(key, f.dateBy)
+		return span ? { sql: `${g} >= ? AND ${g} < ?`, params: span } : { sql: '0', params: [] }
+	}
 	if (f.type === 'number') return { sql: `${g} = ?`, params: [Number(key)] }
 	return { sql: `${g} = ?`, params: [key] }
 }
@@ -769,7 +777,7 @@ export function answerQuery(conn: SqlConn, t: SqlTable, req: QueryRequest, opts:
 	const counted = () => (opts.rows && filtered === TRUE && searched === TRUE ? opts.rows() : Number(conn.get(`SELECT count(*) AS n FROM ${tableName(t)} t WHERE ${where.sql}`, where.params)?.n ?? 0))
 	const T = tableName(t)
 	const order = orderOf(t, req.query.sorts)
-	const gf = req.group ? t.fields.find((f) => f.id === req.group!.field) : undefined
+	const gf = req.group ? groupField(t.fields.find((f) => f.id === req.group!.field), req.group) : undefined
 	const groups = gf && req.groups !== false ? groupList(conn, t, gf, req.group!, where, order.join(', ')) : undefined
 	// Grouped, the view lists a row once in each of its groups (a multi-choice), so the count is the groups' sum.
 	const total = groups ? groups.reduce((a, g) => a + g.count, 0) : req.count === false ? -1 : counted()

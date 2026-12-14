@@ -13,7 +13,7 @@
  */
 import type { Hue } from '@parasolui/tokens/hues'
 import type { DataSource, Edit, Field, Value } from './model'
-import type { GroupOrder, ViewConfig } from './view'
+import type { GroupOrder, GroupRule, ViewConfig } from './view'
 import { pageQueryOf, type PageQuery, type PageRow, type PagedSupports } from './paged'
 import { makeView } from './view'
 import { runQuery, rowCount } from './query'
@@ -30,6 +30,9 @@ export type QueryGroupRule = {
 	noValue?: 'first' | 'last'
 	/** A filter or search narrows the rows of a layout that drops the groups it emptied (core/query's makeGroups). */
 	narrowed?: boolean
+	/** A date property's groups (GroupRule.dateBy) and their week start (GroupRule.mondays). */
+	dateBy?: GroupRule['dateBy']
+	mondays?: boolean
 }
 
 /** One window of rows: `limit` from `offset` in the query's order, in one group (its key) or in the whole query. */
@@ -101,7 +104,7 @@ export function queryOfView(view: ViewConfig, fields: Field[], supports: PagedSu
 	const query = pageQueryOf(view, fields, supports, kinds, now)
 	const g = view.group && view.kind !== 'calendar' && view.kind !== 'graph' ? fields.find((f) => f.id === view.group!.field) : undefined
 	const narrowed = (query.filters.length > 0 || !!query.search) && view.kind !== 'board'
-	const group: QueryGroupRule | null = g && view.group ? { field: g.id, hideEmpty: view.group.hideEmpty, keepEmpty: view.group.keepEmpty, order: view.group.order, noValue: view.group.noValue, narrowed } : null
+	const group: QueryGroupRule | null = g && view.group ? { field: g.id, hideEmpty: view.group.hideEmpty, keepEmpty: view.group.keepEmpty, order: view.group.order, noValue: view.group.noValue, dateBy: view.group.dateBy, mondays: view.group.mondays, narrowed } : null
 	return { query, group }
 }
 
@@ -119,7 +122,7 @@ const idsOf = (v: Value): string[] => (Array.isArray(v) ? (v as string[]) : type
  */
 export function answerFromSource(source: DataSource, req: QueryRequest): QueryAnswer {
 	const view = makeView(source.fields, { sorts: req.query.sorts, filters: req.query.filters, match: req.query.match, search: req.query.search })
-	if (req.group) view.group = { field: req.group.field, collapsed: [], hideEmpty: req.group.hideEmpty, keepEmpty: req.group.keepEmpty, order: req.group.order, noValue: req.group.noValue }
+	if (req.group) view.group = { field: req.group.field, collapsed: [], hideEmpty: req.group.hideEmpty, keepEmpty: req.group.keepEmpty, order: req.group.order, noValue: req.group.noValue, dateBy: req.group.dateBy, mondays: req.group.mondays }
 	// A board keeps its groups when narrowed; a list drops the ones a filter emptied.
 	view.kind = req.group?.narrowed === false && (req.query.filters.length || req.query.search) ? 'board' : 'list'
 	const r = runQuery(source, view)

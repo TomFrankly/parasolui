@@ -255,6 +255,20 @@ describe('core/sql answers as runQuery does', () => {
 		expect(rowsRead - before, 'rows this slice read back: see SLICE').toBeLessThanOrEqual(WORK_BUDGET)
 	})
 
+	it('groups dates by Relative, Day, Week, Month and Year as runQuery does, and each group holds its rows', () => {
+		for (const dateBy of ['relative', 'day', 'week', 'month', 'year'] as const) {
+			for (const mondays of [false, true]) {
+				const group = { field: 'day', dateBy, mondays }
+				const req: QueryRequest = { db: 'things', query: { sorts: [], filters: [] as FilterItem[], match: 'all', search: '' }, group, windows: [{ offset: 0, limit: 1000 }] }
+				const want = answerFromSource(mem, req)
+				const got = answerQuery(conn, T, req)
+				expect(got.groups?.map((g) => [g.key, g.label, g.count]), dateBy).toEqual(want.groups?.map((g) => [g.key, g.label, g.count]))
+				const per: QueryRequest = { ...req, windows: want.groups!.map((g) => ({ group: g.key, offset: 0, limit: 1000 })) }
+				expect(answerQuery(conn, T, per).windows.map((w) => ids(w.rows)), dateBy).toEqual(answerFromSource(mem, per).windows.map((w) => ids(w.rows)))
+			}
+		}
+	})
+
 	it('values, labels and caps come back as the source holds them', () => {
 		const req: QueryRequest = { db: 'things', query: { sorts: [{ field: 'n', dir: 'asc' as const }], filters: [] as FilterItem[], match: 'all', search: '' }, cap: 2, windows: [{ offset: 10, limit: 30 }] }
 		const got = answerQuery(conn, T, req)

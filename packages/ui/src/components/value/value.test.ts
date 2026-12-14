@@ -107,9 +107,16 @@ describe('LinkValue', () => {
 		expect(a.getAttribute('href')).toBe('https://www.example.com/spec')
 		expect(a.getAttribute('target')).toBe('_blank')
 	})
-	it('strips http too, and leaves anything else alone', () => {
+	it('strips http, mailto and tel too, and leaves anything else alone', () => {
 		expect(linkLabel('http://parasol.dev')).toBe('parasol.dev')
-		expect(linkLabel('mailto:someone@example.com')).toBe('mailto:someone@example.com')
+		expect(linkLabel('mailto:someone@example.com')).toBe('someone@example.com')
+		expect(linkLabel('tel:+15550102030')).toBe('+15550102030')
+		expect(linkLabel('ftp://example.com')).toBe('ftp://example.com')
+	})
+	it('shows its label in place of the address when given one', () => {
+		render(LinkValue, { href: 'tel:+15550102030', label: '+1 (555) 010-2030' })
+		expect(screen.getByRole('link').textContent).toBe('+1 (555) 010-2030')
+		expect(screen.getByRole('link').getAttribute('href')).toBe('tel:+15550102030')
 	})
 })
 
@@ -122,7 +129,8 @@ describe('LinkValue with a value that isn’t an address', () => {
 })
 
 describe('webHref', () => {
-	it('keeps web and mail addresses', () => {
+	it('keeps web, mail and phone addresses', () => {
+		expect(webHref('tel:+15550102030')).toBe('tel:+15550102030')
 		expect(webHref('https://example.com/a?b=1')).toBe('https://example.com/a?b=1')
 		expect(webHref(' http://example.com ')).toBe('http://example.com/')
 		expect(webHref('mailto:a@example.com')).toBe('mailto:a@example.com')

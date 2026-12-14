@@ -12,6 +12,7 @@
 	import { watchPointerEnd } from '@parasolui/ui/pointer'
 	import { isContextMenuKey } from '@parasolui/ui/context-menu'
 	import { UNIT_GROUPS, isPresetUnit, unitPatch } from '../core/units'
+	import { groupable } from '../core/types'
 	import { addFilter, canWrap, freezeThrough, groupBy, setHidden, setWidth, setWrap, sortBy, wraps } from '../core/view'
 	import type { ViewModel } from '../view-model.svelte'
 	import { isChoice, type AddChoice } from '../parts/field-ui'
@@ -166,7 +167,7 @@
 					}}><ParasolIcon name="lucide:list-filter" />Filter</DropdownMenu.Item
 				>
 				{/if}
-				{#if vm.canGroup && vm.typeOf(f).groups !== undefined && f.type !== 'image' && f.type !== 'url'}
+				{#if vm.canGroup && vm.typeOf(f).groups !== undefined && groupable(f)}
 					<DropdownMenu.Item onSelect={() => groupBy(vm.view, vm.view.group?.field === f.id ? null : f)}><ParasolIcon name="lucide:group" />{vm.view.group?.field === f.id ? 'Ungroup' : 'Group by this'}</DropdownMenu.Item>
 				{/if}
 				<DropdownMenu.Separator />
@@ -204,9 +205,9 @@
 						<DropdownMenu.Sub>
 							<DropdownMenu.SubTrigger data-testid="type-menu-{f.id}"><ParasolIcon name={typeIcon} />Type: {vm.typeOf(f).label}</DropdownMenu.SubTrigger>
 							<DropdownMenu.SubContent class="min-w-44">
-								<!-- The same list as the add menus: Parasol UI's types, then the app's addable kinds. -->
-								{#each vm.addChoices as c (c.key)}
-									<DropdownMenu.Item onSelect={() => vm.setType(f.id, c)} data-testid="type-{c.kind ? `kind-${c.kind.id}` : c.type}"><ParasolIcon name={c.icon} />{c.label}{#if isChoice(c, f, vm.kinds)}<span class="ms-auto">✓</span>{/if}</DropdownMenu.Item>
+								<!-- The same list as the add menus, less the auto properties: Parasol UI's types, then the app's addable kinds. -->
+								{#each vm.addChoices.filter((c) => !c.init?.auto) as c (c.key)}
+									<DropdownMenu.Item onSelect={() => vm.setType(f.id, c)} data-testid="type-{c.slug}"><ParasolIcon name={c.icon} />{c.label}{#if isChoice(c, f, vm.kinds)}<span class="ms-auto">✓</span>{/if}</DropdownMenu.Item>
 								{/each}
 							</DropdownMenu.SubContent>
 						</DropdownMenu.Sub>
@@ -234,7 +235,7 @@
 							{#each ['left', 'right'] as const as side (side)}
 								<DropdownMenu.Label>{side === 'left' ? 'To the left' : 'To the right'}</DropdownMenu.Label>
 								{#each vm.addChoices as c (c.key)}
-									<DropdownMenu.Item onSelect={() => insert(side, c)} data-testid="insert-{side}-{c.kind ? `kind-${c.kind.id}` : c.type}"><ParasolIcon name={c.icon} />{c.label}</DropdownMenu.Item>
+									<DropdownMenu.Item onSelect={() => insert(side, c)} data-testid="insert-{side}-{c.slug}"><ParasolIcon name={c.icon} />{c.label}</DropdownMenu.Item>
 								{/each}
 							{/each}
 						</DropdownMenu.SubContent>

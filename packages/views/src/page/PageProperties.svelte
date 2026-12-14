@@ -44,7 +44,7 @@
 	} = $props()
 
 	/** Types whose value has controls of its own (ItemPage's). */
-	const LIVE = new Set(['checkbox', 'url', 'ref', 'image'])
+	const LIVE = new Set(['checkbox', 'url', 'email', 'phone', 'ref', 'image'])
 	const empty = (v: unknown) => v == null || v === '' || (Array.isArray(v) && !v.length)
 	const slot = (f: Field) => f.type === 'image' && !f.computed && !!vm.source.putImage
 	const items = $derived(

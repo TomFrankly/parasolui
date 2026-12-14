@@ -893,7 +893,7 @@
 							<DropdownMenu.Content align="end" class="min-w-44">
 								<!-- Parasol UI's types, then the app's addable kinds (vm.addChoices). The new property's header opens its name, ready to type. -->
 								{#each vm.addChoices as c (c.key)}
-									<DropdownMenu.Item onSelect={() => (vm.naming = vm.addProperty(c) ?? null)} data-testid="add-{c.kind ? `kind-${c.kind.id}` : c.type}"><ParasolIcon name={c.icon} />{c.label}</DropdownMenu.Item>
+									<DropdownMenu.Item onSelect={() => (vm.naming = vm.addProperty(c) ?? null)} data-testid="add-{c.slug}"><ParasolIcon name={c.icon} />{c.label}</DropdownMenu.Item>
 								{/each}
 							</DropdownMenu.Content>
 						</DropdownMenu.Root>
