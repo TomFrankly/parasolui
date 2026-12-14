@@ -1,7 +1,7 @@
 <!--
   The view's settings, docked at the view's end beside the layout (ClickUp's Customize view,
   Notion's View settings): every setting of the view in one place, so each change lands in the
-  view beside it. Its first page has the view's name and a row per part that drills in: Layout
+  view beside it. Its first page has the view's icon and name and a row per part that drills in: Layout
   (the layout and its own options), Properties, Filter, Sort and Group, each showing what it's set
   to. Properties and Group are only here (the toolbar has no buttons for them); Filter and Sort are
   the toolbar's own panels, so a setting is the same control from either place. Every layout has
@@ -19,6 +19,8 @@
 	import type { IconName } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import { Input } from '@parasolui/ui/input'
+	import { EditableIcon } from '@parasolui/ui/icon-picker'
+	import { iconSources, iconText } from '@parasolui/ui/icon-value'
 	import { settingRows, shellTooltip } from '@parasolui/ui/desktop'
 	import { listFade } from '@parasolui/ui/list'
 	import { filterCount } from '../core/view'
@@ -52,6 +54,8 @@
 	} = $props()
 
 	const page = $derived(vm.settings ?? 'root')
+	/** A view's icon is an icon from a set (ViewConfig.icon is an Iconify name the tabs draw), the one-colour sets and Iconify's search: no Recent, Emoji, pictures or Upload, and no Colour (the name doesn't keep it). */
+	const viewIconSources = iconSources().filter((s) => !s.pixelArt && (s.color || s.id === 'iconify'))
 	const layout = $derived(layoutOf(vm.view.kind))
 	const shownCount = $derived(vm.fields.length)
 	const sortText = $derived.by(() => {
@@ -116,7 +120,13 @@
 	<div class="dv-settings-body parasol-scroll-inset" class:fill={page === 'fields'} {@attach settingRows()} {@attach listFade()}>
 		{#if page === 'root'}
 			<div class="dv-settings-name">
-				{#if name}{@render name()}{:else}<Input value={vm.view.name} placeholder={layout.label} aria-label="View name" onchange={(e) => (vm.view.name = e.currentTarget.value.trim())} data-testid="settings-name" />{/if}
+				{#if name}{@render name()}{:else}
+					<!-- The view's icon beside its name (Notion's): unset, its layout's; Remove goes back to that. -->
+					<span class="dv-settings-iconbox">
+						<EditableIcon value={vm.view.icon || layout.icon} onchange={(v) => (vm.view.icon = v ? iconText(v) : undefined)} sources={viewIconSources} upload={false} colors={false} size="1rem" label="View icon" tip="Change icon" data-testid="settings-icon" />
+					</span>
+					<Input class="h-8 flex-1" value={vm.view.name} placeholder={layout.label} aria-label="View name" onchange={(e) => (vm.view.name = e.currentTarget.value.trim())} data-testid="settings-name" />
+				{/if}
 			</div>
 			<nav class="dv-settings-rows" aria-label="Settings">
 				{#each rows as r (r.id)}
@@ -207,7 +217,23 @@
 		overflow: hidden;
 	}
 	.dv-settings-name {
+		display: flex;
+		align-items: center;
+		gap: var(--parasol-space-1-5);
 		padding: var(--parasol-space-1) var(--dv-settings-field-inset, calc(var(--g) + var(--p))) var(--parasol-space-2);
+	}
+	.dv-settings-iconbox {
+		display: inline-grid;
+		flex: none;
+		place-items: center;
+		width: 2rem;
+		height: 2rem;
+		border: 1px solid var(--input);
+		border-radius: var(--parasol-radius-6);
+	}
+	.dv-settings-iconbox :global(.parasol-editable-icon) {
+		width: 100%;
+		height: 100%;
 	}
 	.dv-settings-prop {
 		padding: 0 calc(var(--g) + var(--p)) var(--parasol-space-3);
