@@ -6513,6 +6513,17 @@
 			"origin": "Parasol UI"
 		},
 		{
+			"id": "rule:120",
+			"kind": "rule",
+			"number": 120,
+			"name": "Menu rows nest in their menu",
+			"group": "Checked by a script",
+			"summary": "A menu reads down one text column: once any row has a leading icon, every row and section heading without one starts its text where the icon rows' text starts, as macOS, Figma and Notion line up their menus. A row's highlight is concentric with the menu: its corner is the menu's corner less the inset the row sits in (6 − 4 = 2px at the default radius). A row with a shortcut is as tall as one without, and a disabled option dims as a whole, its description with its label.",
+			"date": "2026-12-13",
+			"body": "A menu reads down one text column: once any row has a leading icon, every row and section heading\nwithout one starts its text where the icon rows' text starts, as macOS, Figma and Notion line up\ntheir menus. A row's highlight is concentric with the menu: its corner is the menu's corner less\nthe inset the row sits in (6 − 4 = 2px at the default radius). A row with a shortcut is as tall as\none without, and a disabled option dims as a whole, its description with its label. *(2026-12-13,\nfrom the visual polish audit: in the Flow menu, Rename and Delete started at 33px and Pinned to the\ntop, Sort captures by and Date at 11px; rows had the menu's own 6px corner 4px inside it, so the\nhighlight bulged; the rows with shortcut chips were 32.66px tall and the rest 32px; and a disabled\nSelect option's description was darker than its dimmed label.)*\n\n**Why:** two text edges in one menu make it read as two lists. A highlight with the frame's corner\n4px inside the frame looks swollen. Rows of mixed heights jitter, and a disabled option whose\nsecond line stays dark reads as half available.\n\n**Do instead:** nothing per menu. The kit's DropdownMenu and ContextMenu find a leading icon (an\n`<svg>` first in a row, after a check row's indicator, or first in a switch or submenu row's name)\nand set `--parasol-menu-lead` for the rest (`packages/ui/styles/app.css`). An icon that trails the\nrow's text (a submenu's chevron) takes `data-menu-trailing` so it isn't read as a leading one.\n`inset` still lines up a row by hand. Change the corners with `--parasol-menu-radius` or the inset,\nnever `--parasol-menu-item-radius` on its own.\n\n**Enforced by:** `apps/catalog/tests/qa-components.spec.ts` (DropdownMenu: one text column, equal\nrow heights, concentric corners; Select: a disabled option's description dims with its label), in\nthe `e2e-smoke` check on every pull request.",
+			"origin": "Parasol UI"
+		},
+		{
 			"id": "theme:light",
 			"kind": "theme",
 			"theme": "light",

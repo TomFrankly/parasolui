@@ -11,6 +11,7 @@
   `description`: a line under the row, in muted text, linked to it for screen readers.
   `size="sm"`: a tighter row for a narrow panel of settings (a view's settings beside it), where a
   page's roomy rows would spread a few settings down the whole panel.
+  In a Popover the rows are 32px apart whatever the size, as a menu's are.
 
   `disabled` greys the row and its control can't be used (it takes no hover); `reason` says why, on
   the line under it, in place of the description, and is read with the row (aria-describedby).
@@ -122,6 +123,13 @@
 	/* A small control with room above and below it, so a column of rows doesn't read as cramped. */
 	.parasol-setting[data-size='sm'] {
 		min-height: var(--parasol-space-10);
+		padding-block: var(--parasol-space-1);
+	}
+	/* In a popover (a View options panel on a button) the settings sit at a menu's pitch, 32px, as
+	   Notion's and macOS's popover toggles do: a page's roomy rows would make a three-switch popover
+	   twice as tall as it needs to be. A row with a description still grows to fit it. */
+	:global([data-slot='popover-content']) .parasol-setting {
+		min-height: var(--parasol-space-8);
 		padding-block: var(--parasol-space-1);
 	}
 	/* A page just opened focuses its row quietly (data-quiet-focus): no fill or ring until a key. */

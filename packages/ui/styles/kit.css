@@ -287,7 +287,7 @@
  *   Control height --parasol-control-steps    item height: the one control-height rule, 28px
  *                                         ± one spacing step per notch (--parasol-control-shift)
  *   Text size      --parasol-font-scale       item and label text
- *   Radius         --radius               list corners (radius - 2px), item pills (radius - 2px)
+ *   Radius         --radius               list corners (radius - 2px), item pills (list corners - inset, rule 120)
  *   Border width   --parasol-border-width     list edge
  *   Shadow         --parasol-shadow-strength  list shadow alpha
  * Colours are the --color-parasol-menu-* tokens in twglobal.css (Neutral tint moves them).
@@ -323,8 +323,16 @@
 	--parasol-menu-item-px: calc(var(--spacing) * 1.5);
 	--parasol-menu-item-py: max(0px, calc((var(--parasol-menu-item-h) - var(--parasol-menu-line)) / 2));
 	--parasol-menu-item-gap: calc(var(--spacing) * 2);
-	--parasol-menu-item-radius: calc(var(--radius) - 2px);
+	/* Concentric corners: a row's pill is the list's corner less the inset it sits in (6 - 4 = 2px
+	   at the default radius), so the highlight's corners follow the frame's instead of bulging
+	   against it. Never below 0 (a square theme stays square). */
+	--parasol-menu-item-radius: max(0px, calc(var(--parasol-menu-radius) - var(--parasol-menu-item-inset)));
 	--parasol-menu-icon: calc(var(--spacing) * 3.5);
+	/* Where a row's text starts when the row has a leading icon: the menu's one text column. In a
+	   menu where any row has a leading icon, rows and labels without one start here too
+	   (--parasol-menu-lead, app.css), as macOS, Figma and Notion menus line up. */
+	--parasol-menu-text-start: calc(var(--parasol-menu-item-px) + var(--parasol-menu-icon) + var(--parasol-menu-item-gap));
+	--parasol-menu-lead: var(--parasol-menu-item-px);
 	/* Room on the right for a check or radio indicator. */
 	--parasol-menu-indicator: calc(var(--spacing) * 4);
 
@@ -542,6 +550,7 @@
 @custom-variant data-open (&:where([data-state='open'], [data-open]:not([data-open='false'])));
 @custom-variant data-closed (&:where([data-state='closed'], [data-closed]:not([data-closed='false'])));
 @custom-variant data-checked (&:where([data-state='checked'], [data-checked]:not([data-checked='false'])));
+@custom-variant data-indeterminate (&:where([data-state='indeterminate'], [data-indeterminate]:not([data-indeterminate='false'])));
 @custom-variant data-unchecked (&:where([data-state='unchecked'], [data-unchecked]:not([data-unchecked='false'])));
 @custom-variant data-active (&:where([data-state='active'], [data-active]:not([data-active='false'])));
 @custom-variant data-horizontal (&:where([data-orientation='horizontal']));

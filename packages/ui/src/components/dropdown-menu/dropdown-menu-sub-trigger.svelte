@@ -2,7 +2,7 @@
 	import ParasolIcon from "../../icon.svelte";
 	import { DropdownMenu as DropdownMenuPrimitive } from "bits-ui";
 	import { cn } from "../../utils.js";
-	import { menuActionTextClass, menuItemClass, menuRowNameClass, menuRowValueClass } from "../menu/menu.variants.js";
+	import { menuActionTextClass, menuItemClass, menuRowNameClass, menuRowValueClass, menuInsetClass } from "../menu/menu.variants.js";
 	import type { Snippet } from "svelte";
 	import { SUBMENU_GRACE_MS, SUBMENU_OPENED_EVENT, getSubmenu, registerSubmenuRow, submenuOfRow, type SubmenuControl } from "./submenu.js";
 
@@ -104,7 +104,8 @@
 	class={cn(
 		menuItemClass,
 		menuActionTextClass,
-		"data-open:bg-(--parasol-tint-active) data-open:text-foreground data-inset:pl-[calc(var(--parasol-menu-item-px)*2+var(--parasol-menu-icon))]",
+		"data-open:bg-(--parasol-tint-active) data-open:text-foreground",
+		menuInsetClass,
 		className
 	)}
 	{onpointermove}
@@ -116,5 +117,5 @@
 	{:else}
 		{@render children?.()}
 	{/if}
-	<ParasolIcon name="lucide:chevron-right" class="cn-rtl-flip ml-auto" />
+	<ParasolIcon name="lucide:chevron-right" class="cn-rtl-flip ml-auto" data-menu-trailing="" />
 </DropdownMenuPrimitive.SubTrigger>
