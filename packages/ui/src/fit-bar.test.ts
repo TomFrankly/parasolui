@@ -74,6 +74,26 @@ describe('fitBar', () => {
 		expect(step).toBe(1)
 	})
 
+	// PageHeader's title ellipsized while its actions kept their full labels (the help desk's
+	// "Two-factor codes are…" beside "Close conversation"): with `within`, the bar steps down until
+	// the whole header fits, title and all, and only then does the title give way.
+	it('within: steps down until the whole box fits, not just the bar', () => {
+		const TITLE = 244
+		let step = 0
+		const bar = document.createElement('div')
+		const box = document.createElement('header')
+		box.append(bar)
+		// The bar alone has 600px beside a squeezed title, so on its own it would keep step 1 (581).
+		Object.defineProperty(bar, 'clientWidth', { get: () => 600 })
+		Object.defineProperty(bar, 'offsetWidth', { get: () => (bar.style.width === 'max-content' ? NEED[step] : 600) })
+		Object.defineProperty(box, 'offsetWidth', { get: () => (box.style.width === 'max-content' ? TITLE + NEED[step] : 785) })
+		fitBar({ steps: 4, step: () => step, set: (n) => (step = n), within: () => box })(bar)
+		// 244 + 483 fits 785; 244 + 581 doesn't.
+		expect(step).toBe(2)
+		// The box is measured as a plain box (a size container has no content width), then put back.
+		expect(box.style.containerType).toBe('')
+	})
+
 	// Fitting inside the attachment's setup flushed Svelte mid-flush and threw; the first fit
 	// is now the ResizeObserver's, so attaching alone sets no step.
 	it('leaves the first fit to the ResizeObserver', () => {

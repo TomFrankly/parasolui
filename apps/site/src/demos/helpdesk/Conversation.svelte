@@ -214,7 +214,9 @@
 	{/if}
 	{#if details}
 		{@const vm = model()}
-		<aside class={['hd-details', alone ? 'alone flex-1' : 'w-68 flex-none']} aria-label="Details">
+		<!-- A help desk's details pane grows with the page (Front's, Gorgias's), so on a wide page its
+		     properties sit label beside value; narrower than DetailFields' 24em they stack. -->
+		<aside class={['hd-details', alone ? 'alone flex-1' : 'w-[clamp(17rem,38%,25rem)] flex-none']} aria-label="Details">
 			<DetailPanel title={customer} subtitle={String(value('email') ?? '')} compact>
 				{#snippet actions()}{@render detailsToggle()}{/snippet}
 				{#if vm}
