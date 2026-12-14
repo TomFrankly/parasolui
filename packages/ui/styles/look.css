@@ -276,6 +276,11 @@
 		:scope:is([data-parasol-layout='float'], [data-parasol-layout='inset']) .parasol-desktop-shell > .parasol-sidebar:not([data-mode='hidden']) + .parasol-desktop-main {
 			margin-inline-start: 0;
 		}
+		/* The card starts the gap down, so the sidebar does too: its header and the card's share one
+		   center line, as Islands' cards do (Arc's, Linear's). */
+		:scope:is([data-parasol-layout='float'], [data-parasol-layout='inset']) .parasol-desktop-shell > .parasol-sidebar:not([data-mode='hidden']) {
+			padding-block-start: var(--parasol-pane-gap);
+		}
 
 		/* ---- Islands: the sidebar is a card too, and a docked page is split off by a seam --------- */
 		/* The sidebar keeps its fill and sits on the frame as a card, the main area's gap beside it. */

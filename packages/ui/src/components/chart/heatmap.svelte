@@ -31,7 +31,7 @@
 		values: number[][]
 		/** How values read: 'number', 'compact' (1.2K), 'currency', 'percent', 'duration' (seconds as 3m 12s) or your own function. Default: 'number'. */
 		format?: ChartFormat
-		/** The hue (default: the first series colour). */
+		/** The hue (default: the first series color). */
 		color?: string
 		/** How many shades. */
 		steps?: number

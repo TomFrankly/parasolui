@@ -31,9 +31,9 @@
 		motion = true,
 		motionSettings = {},
 	}: {
-		/** The desk's colour, a hex. */
+		/** The desk's color, a hex. */
 		color?: string
-		/** The picture on the desk, or null for the colour alone. */
+		/** The picture on the desk, or null for the color alone. */
 		image?: PaperBackground | null
 		/** Draw the breathing painting over the picture. */
 		motion?: boolean

@@ -1033,7 +1033,16 @@ it floats 8px off the left, reads as unfinished.
 - The list pads both sides by the pad and reserves no scrollbar gutter. With no scrollbar the
   right inset equals the left; a scrollbar, when the list overflows, sits outside the pad.
 
-**Enforced by:** `packages/ui/src/desktop/desktop.test.ts` ("Sidebar edges").
+- An app doesn't move a row's icon to make room for a tile or badge round it; it draws the tile
+  round the icon (a box-shadow) into the row's padding, so the icon stays on the column.
+  *(2026-12-13, the Notes demo's folder tiles pushed its folder icons 4px off the footer's.)*
+
+**Enforced by:** `packages/ui/src/desktop/desktop.test.ts` ("Sidebar edges") for the kit's own
+edges; `parasol-check` (`sidebar-icon-column`) for app CSS that moves a row's icon (a margin, an
+inset or a transform on `.parasol-sidebar-icon`); and `apps/catalog/tests/sidebar-edges.spec.ts`,
+on every pull request, which measures the catalog's sidebar in each layout (Flush, Floating, Inset,
+Islands): every row icon, the footer's included, on one column, and the sidebar's header on the
+main area's center line (rule 90).
 
 ## 36. Spacing grows from the inside out
 
@@ -1463,27 +1472,32 @@ never `transition: all`.
 ## 62. Interface text uses the five-step type scale
 
 Every piece of interface text is one of five steps: caption, label, body, title and heading
-(`--parasol-type-*` in CSS, `text-caption` ... `text-heading` in markup). The steps follow the density:
+(`--parasol-type-*` in CSS, `text-caption` ... `text-heading` in markup). Each step is its own size,
+the same at the compact (default) and desktop densities, a step up at large:
 
-| Step | Popup (default) | Desktop (`.parasol-desktop`) | Line (desktop) |
+| Step | Compact and desktop | Line | Large (`data-parasol-density="large"`) |
 | --- | --- | --- | --- |
-| caption | 12 | 12 | 16 |
-| label | 12 | 13 | 18 |
-| body | 13 | 14 | 20 |
-| title | 14 | 16 | 22 |
-| heading | 18 | 20 | 28 |
+| caption | 12 | 16 | 13 |
+| label | 13 | 18 | 14 |
+| body | 14 | 20 | 16 |
+| title | 16 | 22 | 18 |
+| heading | 20 | 28 | 20 |
 
 No fractional sizes, no Tailwind `text-xs`/`text-sm`/`text-base`, no raw px or rem. A line's
 weight carries its role (400 text, 500 buttons and names, 600 titles and section headers); between
 two buttons the fill carries emphasis, not the size. *(2026-10-24, designer critique #11: nine
 sizes, six of them fractional, made neighboring rows look slightly off. #14: Actions was 13/500
 and Capture 13.5/600. 2026-11-22: the desktop apps read small and cramped beside
-Notion, so the desktop ramp is a step up: 14 body, as Notion's rows, properties and sidebar.)*
+Notion, so the desktop ramp is a step up: 14 body, as Notion's rows, properties and sidebar.
+2026-12-13: the compact density takes the same ramp; its 12 / 12 / 13 / 14 / 18 had caption and
+label the same size.)*
 
 Body is the only body size at a density: a field's value, a table cell, a property's value, a
 dialog's message and a calendar day are all body, so a title-sized line never sits among them.
 Title is a screen or card title and nothing else. Don't use Tailwind's older
-`--text-xs/sm/base/xl` or `--parasol-font-size-N` in CSS: write the step.
+`--text-xs/sm/base/xl` or `--parasol-font-size-N` in CSS: write the step. (Tailwind's sizes are
+the steps under other names, so markup copied from elsewhere still lands on the scale: `text-xs`
+is caption, `text-sm` body, `text-base` title, `text-xl` heading.)
 
 **A page's own text** (rule 98) is a reading size a step over the interface around it:
 `--parasol-type-page-body` 16 on a 26px line, headings `--parasol-type-page-h1` 30, `-h2` 24, `-h3` 20,
@@ -2626,7 +2640,7 @@ identifiers or a lone lower-case key. A real exception takes a `spelling-ok: <re
 
 A field a person types into (a text or password field, a search field, an API key, a number, and
 the Select or Combobox trigger in the same form) defaults to the kit's medium control height,
-`--parasol-control-h-md`: 32px in the desktop density, 36 in the popup's. Never give a standalone
+`--parasol-control-h-md`: 32px at the compact and desktop densities, 36 at large. Never give a standalone
 field `--parasol-control-h-sm` or `-xs`, or a height under 32px. Anything on the field's line (a
 status badge such as "Not set", a Save button, a dropdown) is the field's height too, so the line
 reads as one row of equal boxes. *(2026-12-05, from an app's Settings › Connectors: the
@@ -2730,3 +2744,104 @@ issues, "used to be", and "…, not <number>" beside a history word in a comment
 three lines and a px size in a script string. `agent-check explain <lint>` has the details and
 the `<lint>-ok: <reason>` exceptions.
 The edit hook shows the warnings after each edit, and CI annotates them on a pull request.
+
+## 117. States read in order, in every theme
+
+A row under the pointer is the quietest state, a pressed or open one a step stronger, and a selected
+one the strongest, each a step from the page toward the ink (lighter in a dark theme); a solid hover fill (`--muted`) shows on the page; a secondary button's hover and
+pressed fills each step further from the page than its resting fill (about 1.3:1 in light and dark);
+in a dark theme a menu, popover or toast sits a step lighter than the page; and a dialog's scrim
+(about 32% in light, 55% in dark) leaves the page behind readable. Each state's strength is a contrast band on
+the page, set once in `packages/tokens/build/theme/states.ts`, and every theme is solved into it
+(`--parasol-tint-hover`, `--parasol-tint-active`, `--parasol-opened-mix`, `--parasol-selected-mix`).
+*(2026-12-13, from a visual audit against Linear, Notion, Klaviyo and Plain: their row hover is
+about 1.05–1.10:1 on the page in light and their selected row 1.12–1.20:1.)*
+
+**Why:** a hover as strong as a selection, or an open row weaker than the hovered one, makes the
+pointer look like the selection. A selected row that shouts pulls the eye from the content. A dark
+menu the color of the page floats only by its hairline. A dark button at twice the contrast of a
+light one is the loudest thing on screen, and a pressed fill that steps back toward the page reads
+as the button letting go. A scrim that blacks out the page takes away the context the dialog is
+about.
+
+**Do instead:** paint states with these tokens, never a fixed `color-mix()` share in a component.
+To change how strong a state is, change its band in `states.ts` and run `npm run tokens`; a
+hand-made theme sets its own values and must pass the checks.
+
+**Enforced by:** the token checks `states` and `layers` (`npm run catalog -- check`, in
+`check:design`), in all 35 themes.
+
+## 118. Text tiers and status colors stay apart, in every theme
+
+Neighboring text tiers (strong, body, muted, subtle, disabled) keep at least 1.1 times the
+contrast of the tier under them, so two never paint the same gray. Placeholder text sits a tier
+under the muted text, so an empty field never looks filled. Colored text (links and status) sits a
+tier under the body text, and in a dark theme at most 8:1 on the page, so it reads as color and not
+as near-white. Error, warning, success and
+info text keep their hues at least 30° apart (OKLCH), so a notice's tone reads without its icon:
+warning is an amber, not an orange next to the red, and info has its own hue, not the accent.
+*(2026-12-13, from the same audit: Everforest Light's body and muted text were the same color,
+and in a dozen themes info matched the accent and with it success or error. Dark's success text
+was 13.3:1, brighter than its body text, and Everforest Dark's placeholder was brighter than its
+body text.)*
+
+**Why:** a tier that matches its neighbor loses the hierarchy it exists for; a warning that reads
+as an error, or an info notice that reads as success, says the wrong thing.
+
+**Do instead:** use `--info-text` for information (notices, toasts, StatusBadge), never
+`--primary-text`. A theme's seed can name any palette colors; the generator keeps them apart
+(`WARNING` and `INFO_DISTINCT` in `rules.ts`) and says so in its notes.
+
+**Enforced by:** the token checks `tiers` and `status` (`npm run catalog -- check`, in
+`check:design`), in all 35 themes.
+
+## 119. Lines, the primary fill and the text selection show, in every theme
+
+A data view's hairline (`--border-subtle`: the rules between table cells, the edges of cards) is at
+least 1.2:1 on the page, and never stronger than the main line (`--border`). The primary fill, which
+a checked checkbox and the on switch share, is at least 3:1 on the page (a non-text mark, WCAG
+1.4.11), while its label keeps 4.5:1 on it. The text selection is at least 1.12:1 on the page, and
+body text and links keep 4.5:1 on it (7:1 in high contrast), since selected text keeps its own
+color. The generator solves each (`SUBTLE_LINE_MIN`, `SELECTION_MIN` and `ON_SELECTION` in
+`states.ts`; the fill's floor is declared on `fill.primary-solid`).
+*(2026-12-13, from the visual audit: Warm Studio Light's table lines were 1.16:1 and Dark's quiet
+line was stronger than its main one; Everforest Light's primary fill was 2.69:1 and Solarized
+Dark's 2.91; links on the selection were under 4.5:1 in eighteen themes, Everforest Dark's 3.34.)*
+
+**Why:** a grid whose lines wash out loses its columns, and a quiet line louder than the main one
+inverts the hierarchy. A checked box at under 3:1 reads as unchecked. A selection that swallows the
+link inside it hides the very text being copied.
+
+**Do instead:** draw data-view lines with `--border-subtle` and frames with `--border`; paint
+selected text with `--color-parasol-selection` and leave its color alone. A hand-made theme sets its
+own values and must pass the checks.
+
+**Enforced by:** the token checks `lines`, `floors` (the primary fill) and `on-fill` (text on the
+selection) (`npm run catalog -- check`, in `check:design`), in all 35 themes.
+
+## 120. Menu rows nest in their menu
+
+A menu reads down one text column: once any row has a leading icon, every row and section heading
+without one starts its text where the icon rows' text starts, as macOS, Figma and Notion line up
+their menus. A row's highlight is concentric with the menu: its corner is the menu's corner less
+the inset the row sits in (6 − 4 = 2px at the default radius). A row with a shortcut is as tall as
+one without, and a disabled option dims as a whole, its description with its label. *(2026-12-13,
+from the visual polish audit: in the Flow menu, Rename and Delete started at 33px and Pinned to the
+top, Sort captures by and Date at 11px; rows had the menu's own 6px corner 4px inside it, so the
+highlight bulged; the rows with shortcut chips were 32.66px tall and the rest 32px; and a disabled
+Select option's description was darker than its dimmed label.)*
+
+**Why:** two text edges in one menu make it read as two lists. A highlight with the frame's corner
+4px inside the frame looks swollen. Rows of mixed heights jitter, and a disabled option whose
+second line stays dark reads as half available.
+
+**Do instead:** nothing per menu. The kit's DropdownMenu and ContextMenu find a leading icon (an
+`<svg>` first in a row, after a check row's indicator, or first in a switch or submenu row's name)
+and set `--parasol-menu-lead` for the rest (`packages/ui/styles/app.css`). An icon that trails the
+row's text (a submenu's chevron) takes `data-menu-trailing` so it isn't read as a leading one.
+`inset` still lines up a row by hand. Change the corners with `--parasol-menu-radius` or the inset,
+never `--parasol-menu-item-radius` on its own.
+
+**Enforced by:** `apps/catalog/tests/qa-components.spec.ts` (DropdownMenu: one text column, equal
+row heights, concentric corners; Select: a disabled option's description dims with its label), in
+the `e2e-smoke` check on every pull request.

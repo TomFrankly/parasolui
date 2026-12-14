@@ -53,7 +53,7 @@
 			"type": "'corner' | 'bottom' | 'float'",
 			"required": false,
 			"default": "'corner'",
-			"description": "In the top-right corner, shown on hover and focus; centred on the bottom edge, always shown; or `float`: where its owner puts it, always shown (SelectionBar)."
+			"description": "In the top-right corner, shown on hover and focus; centered on the bottom edge, always shown; or `float`: where its owner puts it, always shown (SelectionBar)."
 		},
 		{
 			"name": "fullFrom",

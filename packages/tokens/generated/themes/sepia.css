@@ -84,7 +84,8 @@ html.reader-sepia {
 	--subtle-foreground: #6e5c45;
 	--primary-text: #8a4b14;
 	--destructive-text: #a93a3a;
-	--warning-text: #934e29;
+	--warning-text: #8d5315;
+	--info-text: #2c6a84;
 	--success-text: #406a43;
 	--disabled-foreground: #857560;
 	--color-parasol-text-light: var(--color-parasol-gray-50);
@@ -134,9 +135,9 @@ html.reader-sepia {
 	--color-parasol-view-bg: var(--color-parasol-bg-0);
 	--color-parasol-hover: #efe4cc;
 	--color-parasol-selection: #ecd6b3;
-	--parasol-tint-hover: color-mix(in srgb, var(--color-parasol-text-1) 7%, transparent);
+	--parasol-tint-hover: color-mix(in srgb, var(--color-parasol-text-1) 4%, transparent);
 	--color-parasol-island-frame: #dfd6c3;
-	--parasol-tint-active: color-mix(in srgb, var(--color-parasol-text-1) 13%, transparent);
+	--parasol-tint-active: color-mix(in srgb, var(--color-parasol-text-1) 8%, transparent);
 	--color-parasol-card-bg: #ffffff;
 	--color-parasol-menu-bg: #fffaf0;
 	--color-parasol-menu-border: var(--color-parasol-border-1);
@@ -148,12 +149,12 @@ html.reader-sepia {
 	--color-parasol-dialog-bg: #fffaf0;
 	--color-parasol-dialog-confirm-bg: var(--color-parasol-bg-0);
 	--color-parasol-dialog-border: var(--color-parasol-border-1);
-	--color-parasol-dialog-scrim: rgb(0 0 0 / 0.65);
+	--color-parasol-dialog-scrim: rgb(0 0 0 / 0.32);
 	--color-parasol-dialog-modal-bg: #ffffff;
 	--color-parasol-control-thumb: #fffaf0;
 	--color-parasol-control-raised: var(--color-parasol-bg-0);
 	--color-parasol-control-track: var(--color-parasol-gray-100);
-	--color-parasol-control-track-hover: #dad9d8;
+	--color-parasol-control-track-hover: #dfdede;
 	--color-parasol-control-track-edge: transparent;
 	--color-parasol-control-placeholder: var(--subtle-foreground);
 	--color-parasol-control-value: var(--muted-foreground);
@@ -170,9 +171,9 @@ html.reader-sepia {
 	--color-parasol-btn-secondary-hover-foreground: var(--foreground-strong);
 	--color-parasol-kbd-foreground: var(--muted-foreground);
 	--color-parasol-status-ok: #305933;
-	--color-parasol-status-warn: #803c16;
+	--color-parasol-status-warn: #794300;
 	--color-parasol-status-error: #942529;
-	--color-parasol-status-info: #7d3f01;
+	--color-parasol-status-info: #165b72;
 	--color-parasol-status-neutral: var(--muted-foreground);
 	--color-parasol-tooltip-bg: var(--foreground);
 	--color-parasol-accent-primary: #9a5a1f;
@@ -308,7 +309,8 @@ html.reader-sepia {
 	--parasol-tone-button-pressed: #d2c3a3;
 	--parasol-tone-accent-hover: #8c5119;
 	--parasol-tone-accent-wash: #ecd9bd;
-	--parasol-tone-info: #2c6a84;
+	--parasol-tone-info: var(--info-text);
+	--parasol-tone-info-wash: #e4e7df;
 	--parasol-tone-warning-wash: #fcf2ee;
 	--parasol-tone-danger-wash: #fdf3f2;
 	--parasol-tone-text-shadow: rgb(255 255 255 / 0.6);
@@ -319,6 +321,8 @@ html.reader-sepia {
 	--parasol-tone-row-current-edge: var(--parasol-tone-edge);
 	--parasol-tone-remove-hover: rgba(0, 0, 0, 0.1);
 	--parasol-tone-icon-button-hover: var(--parasol-tone-button-hover);
+	--parasol-opened-mix: 9.5%;
+	--parasol-selected-mix: 15%;
 	--parasol-edge-hair: rgb(70 45 15 / 0.11);
 	--parasol-edge-hi: rgb(255 255 255 / 0.85);
 	--parasol-edge-shade: rgb(0 0 0 / 0.08);

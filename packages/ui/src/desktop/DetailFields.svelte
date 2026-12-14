@@ -249,8 +249,10 @@
 		min-width: 0;
 		overflow-wrap: anywhere;
 	}
+	/* A blank value is a placeholder, a step quieter than the labels (Notion's faint "Empty"), so it
+	   can't be read as data. */
 	.parasol-fields-empty {
-		color: var(--muted-foreground);
+		color: var(--subtle-foreground);
 	}
 	/* Narrow for its text (under 24em of it: 336px at 14px, so a 360px pane with its padding; 312px at
 	   13px), each value drops under its label, at full width, Notion's narrow panel, instead of the

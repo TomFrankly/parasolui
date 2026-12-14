@@ -116,3 +116,23 @@ test('rule 101: every control in the view toolbar is one height, and search ease
 	await expect(field).toHaveCount(0)
 	await expect(page.getByTestId('search-button')).toBeFocused()
 })
+
+// An empty property's "Empty" was the labels' color, so a blank read as data. It is the placeholder
+// (subtle) role, a step quieter than the labels.
+test('an empty property reads quieter than the labels', async ({ page }) => {
+	await page.goto('/#/solo/part:detailfields')
+	const empty = page.locator('.parasol-fields-empty').first()
+	await expect(empty).toBeVisible()
+	const label = await page.locator('.parasol-fields dt').first().evaluate((e) => getComputedStyle(e).color)
+	const color = await empty.evaluate((e) => getComputedStyle(e).color)
+	expect(color).not.toBe(label)
+	const subtle = await page.evaluate(() => {
+		const probe = document.createElement('span')
+		probe.style.color = 'var(--subtle-foreground)'
+		document.body.append(probe)
+		const c = getComputedStyle(probe).color
+		probe.remove()
+		return c
+	})
+	expect(color).toBe(subtle)
+})

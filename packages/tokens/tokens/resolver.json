@@ -34,7 +34,6 @@
 				{ "$ref": "component/modal.json" },
 				{ "$ref": "component/focus-ring.json" },
 				{ "$ref": "component/shadow.json" },
-				{ "$ref": "component/radius.json" },
 				{ "$ref": "component/icon.json" },
 				{ "$ref": "component/resize-handle.json" }
 			]
@@ -382,8 +381,8 @@
 			"default": "compact",
 			"contexts": {
 				"compact": [],
-				"desktop": [{ "$ref": "semantic/space.desktop.json" }, { "$ref": "semantic/type.desktop.json" }],
-				"large": [{ "$ref": "semantic/space.desktop.json" }, { "$ref": "semantic/type.desktop.json" }, { "$ref": "semantic/space.large.json" }, { "$ref": "semantic/type.large.json" }]
+				"desktop": [{ "$ref": "semantic/space.desktop.json" }],
+				"large": [{ "$ref": "semantic/space.desktop.json" }, { "$ref": "semantic/space.large.json" }, { "$ref": "semantic/type.large.json" }]
 			},
 			"$extensions": {
 				"com.parasolui": {

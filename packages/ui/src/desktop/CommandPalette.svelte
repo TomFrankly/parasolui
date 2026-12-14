@@ -80,11 +80,11 @@
   Intent: an action's or item's `prepare` is called when the highlight comes to its
   row, so the app gets ready to run it (Paper mode loads its desk picture) before it is chosen.
 
-  Category colours (Bifocal's command bar): an action's or item's `hue`, or its group's in `hues`
-  (a group → hue map, or a function), draws its icon in the hue's text colour on a small tile of the
+  Category colors (Bifocal's command bar): an action's or item's `hue`, or its group's in `hues`
+  (a group → hue map, or a function), draws its icon in the hue's text color on a small tile of the
   hue's tint (@parasolui/tokens/hues, so it holds in every theme). Only the commands and the app's lists
-  are coloured; a page's rows (found documents, themes) keep their own icons. While any row is
-  coloured, every row's icon takes the tile's width, so names line up, and a search's group follows
+  are colored; a page's rows (found documents, themes) keep their own icons. While any row is
+  colored, every row's icon takes the tile's width, so names line up, and a search's group follows
   the name (an alias or hint stays at the right). Without hues, rows look as they always have.
 
   Inside a container: by default the scrim covers the window and the palette is centered on it.
@@ -189,7 +189,7 @@
 		 */
 		searchIn?: string
 		/**
-		 * Category colours: a group's hue (`{ Document: 'teal', App: 'blue' }`, or a function of the
+		 * Category colors: a group's hue (`{ Document: 'teal', App: 'blue' }`, or a function of the
 		 * group). An action's or item's own `hue` wins. Commands and the app's lists only.
 		 */
 		hues?: Partial<Record<string, Hue>> | ((group: string) => Hue | undefined)
@@ -1253,8 +1253,8 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
-	/* Category colours (Bifocal's command bar): the icon on a 24px tile of its hue's tint, drawn in the
-	   hue's text colour (4.5:1 on the tint in every theme, hues.test.ts). A row without a hue keeps
+	/* Category colors (Bifocal's command bar): the icon on a 24px tile of its hue's tint, drawn in the
+	   hue's text color (4.5:1 on the tint in every theme, hues.test.ts). A row without a hue keeps
 	   its plain icon in the same width, so every name starts at the same place. The group follows
 	   the name; an alias, a hint and the keys stay at the right. */
 	.parasol-palette-row[data-tinted] {

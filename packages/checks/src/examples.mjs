@@ -25,6 +25,11 @@ export const EXAMPLES = {
 		bad: `<style>\n\t.hint {\n\t\tcolor: #6b7280;\n\t}\n</style>`,
 		good: `<style>\n\t.hint {\n\t\tcolor: var(--muted-foreground);\n\t}\n</style>`,
 	},
+	'sidebar-icon-column': {
+		file: 'FolderRow.svelte',
+		bad: `<style>\n\t.folder-row :global(.parasol-sidebar-icon) {\n\t\tmargin-inline: var(--parasol-space-1);\n\t\tbox-shadow: 0 0 0 var(--parasol-space-1) var(--tile);\n\t}\n</style>`,
+		good: `<style>\n\t.folder-row :global(.parasol-sidebar-icon) {\n\t\tbox-shadow: 0 0 0 var(--parasol-space-1) var(--tile);\n\t}\n</style>`,
+	},
 	'hover-text-edge': {
 		file: 'Button.svelte',
 		bad: `<style>\n\t.button:hover {\n\t\tborder-color: var(--muted-foreground);\n\t}\n</style>`,

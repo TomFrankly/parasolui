@@ -70,7 +70,7 @@
 		background: var(--muted);
 	}
 	.parasol-notice[data-tone='info'] {
-		--tone: var(--primary-text);
+		--tone: var(--info-text);
 	}
 	.parasol-notice[data-tone='warn'] {
 		--tone: var(--warning-text);

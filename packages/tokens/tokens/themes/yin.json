@@ -60,20 +60,16 @@
 			"why": "White, like the strongest text: Yin has no color accent."
 		},
 		"text.warning-text": {
-			"value": "#ffe699",
-			"why": "A pale yellow, so warnings still read apart from white text without the old peach."
+			"value": "#bd9a2c",
+			"why": "A yellow at 7.5:1, so warnings read as color apart from the white text (design rule 118: colored text sits under 8:1 in a dark theme)."
 		},
 		"text.success-text": {
-			"value": "#99ffe4",
-			"why": "Vesper's mint (strings, inserted lines #99FFE4, 16:1), not the desaturated #7eb7a7."
+			"value": "#45ae96",
+			"why": "Vesper's mint (#99FFE4) at 7.6:1: at 16:1 it was brighter than the body text and read as white (design rule 118)."
 		},
 		"text.destructive-text": {
-			"value": "#ff8080",
-			"why": "Vesper's red (editorError #FF8080, 7.8:1 on the page)."
-		},
-		"surface.tint-hover": {
-			"value": "color-mix(in srgb, var(--color-parasol-text-1) 9%, transparent)",
-			"why": "The row and menu hover wash at 9% of the ink, not the kit's 7%: on a near-black page 7% is 1.10:1 and can't be seen. 9% is 1.15:1, where the other dark themes' hover sits (1.14 to 1.20:1 on their pages); the open row's fill steps up with it (views.css) so it stays the stronger of the two."
+			"value": "#f47777",
+			"why": "Vesper's red (editorError #FF8080) just under 8:1 on the page, where colored text stays in a dark theme (design rule 118)."
 		},
 		"menu.bg": {
 			"value": "#161616",

@@ -114,7 +114,7 @@ body {
 		border-top: 1px solid var(--lp-line);
 	}
 }
-/* Each part of the page keeps to that column on its own, so the demo window can be wider than it. */
+/* Each part of the page keeps to that column, so every section, the demo window included, starts on the same left edge. */
 :where(.lp > main > *) {
 	max-width: 1280px;
 	margin-inline: auto;
@@ -295,9 +295,8 @@ body {
 	}
 }
 
-/* The demo window and its cards: wider than the text's column where the window has the room. */
+/* The demo window and its cards: in the same column as the text, so the page has one left edge. */
 .lp-stage {
-	max-width: 1600px;
 	margin-top: 80px;
 	padding: 0 var(--lp-gut);
 }
@@ -410,9 +409,10 @@ body {
 	border-radius: var(--parasol-radius-6, 0.375rem);
 	pointer-events: none;
 }
+/* 16px, as the kit's tab and toolbar icons. */
 .lp-tab svg {
-	width: var(--parasol-icon-sm, 0.875rem);
-	height: var(--parasol-icon-sm, 0.875rem);
+	width: var(--parasol-icon-md, 1rem);
+	height: var(--parasol-icon-md, 1rem);
 }
 /* A narrow window: the tabs show their icons (their names are their labels, and tooltips once the kit is here). */
 @container (max-width: 600px) {
@@ -1231,8 +1231,8 @@ body {
 	align-items: center;
 	gap: 8px;
 	margin: 0 0 6px;
-	font-size: 15px;
-	line-height: 20px;
+	font-size: 17px;
+	line-height: 24px;
 	font-weight: 600;
 	color: var(--lp-ink);
 }
@@ -1242,10 +1242,10 @@ body {
 	line-height: 21px;
 	color: var(--lp-soft);
 }
+/* A card's line under its title: a step under the title in size, and muted, so the title leads. */
 .lp-cell h3 + p {
-	font-size: 17px;
-	line-height: 25px;
-	color: var(--lp-ink);
+	font-size: 15px;
+	line-height: 23px;
 }
 .lp-cell .lp-media {
 	width: calc(100% + 24px);
@@ -1466,7 +1466,8 @@ body {
 /* Get started: three steps side by side on cards, each a numbered heading over its command, the command on the page color with a copy button. */
 .lp-steps {
 	display: grid;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
+	/* Each step as wide as its command (up to the room there is), the space left shared out, so a long one like the clone URL fits on its line. */
+	grid-template-columns: repeat(3, minmax(0, auto));
 	gap: 16px;
 	max-width: 1120px;
 	margin: 36px auto 0;
@@ -1514,10 +1515,9 @@ body {
 	border-radius: calc(8px + var(--lp-round));
 	background: var(--lp-bg);
 }
-/* The command wraps inside the box (an address after its slashes first); the copy button sits beside it, never over it. */
+/* The command keeps each line whole and scrolls sideways when the box is narrower; the copy button sits beside it, never over it. */
 .lp-steps .lp-code {
-	white-space: pre-wrap;
-	overflow-wrap: break-word;
+	white-space: pre;
 	flex: 1;
 	min-width: 0;
 	margin: 0;
@@ -1537,12 +1537,12 @@ body {
 /* A note from the maker, on a faintly tinted card: his picture, name and link in a rail, the text at a reading width. */
 .lp-letter {
 	display: flex;
-	justify-content: center;
 	/* Its own beat between the demo and the sections: more room above and below than between sections. */
 	padding: 160px var(--lp-gut) 32px;
 }
 .lp-letter-card {
 	display: flex;
+	flex: 1;
 	align-items: flex-start;
 	gap: 48px;
 	min-width: 0;

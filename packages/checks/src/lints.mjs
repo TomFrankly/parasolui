@@ -20,6 +20,7 @@
  *   name-ok:       label-standard (on the line, or the three lines above)
  *   spelling-ok:   us-spelling (on the line, or the three lines above)
  *   field-ok:      field-height (on the line or the selector's, or the three lines above)
+ *   edge-ok:       sidebar-icon-column (in the rule, or the three lines above it)
  *   width-ok:      menu-width (in the tag, or the three lines above it)
  *   palette-data:  color-literal (in a file's first five lines: the whole file is data colours)
  */
@@ -86,6 +87,7 @@ export const LINTS = [
 	{ id: 'raw-img', rule: 49, level: 'warn', kit: true, title: 'A picture is the kit Media', fix: "Use `import Media from '@parasolui/ui/media'` (`maxSize`, `maxHeight`, `radius`, `lightbox`): its frame, inset, loading and failed states. A deliberate exception gets an `img-ok: <reason>` comment." },
 	{ id: 'own-menu-row', rule: 102, level: 'error', kit: true, title: 'A menu row is the kit\'s menu row', fix: "A list or menu row that keys move (role option or menuitem) gets its highlight from the kit, not a class picked by hand: give the row `menuItemClass` (@parasolui/ui/overlay) and `data-highlighted` on the active one, inside a `menuSurfaceClass` surface with `data-slot` and `data-parasol-menu`; or use DropdownMenu, Select or the Combobox. A real exception takes a `menu-ok: <reason>` comment." },
 	{ id: 'single-choice-menu', rule: 80, level: 'error', kit: true, title: 'Picking one option closes the menu', fix: "A menu row that picks one option from a list is the kit's `DropdownMenu.RadioItem` (or `ContextMenu.RadioItem`) in a `RadioGroup`: a pick closes the whole menu, submenu and parent, and focus goes back to the button that opened it. Don't draw the current choice's check on a plain Item, give a row role=\"menuitemradio\" by hand, or pass `closeOnSelect`. An on/off row with a check is a `CheckboxItem`, which stays open. A choice that previews in place while the menu stays open takes `livePreview=\"<reason>\"`. A real exception takes a `choice-ok: <reason>` comment." },
+	{ id: 'sidebar-icon-column', rule: 35, level: 'error', kit: true, title: 'Sidebar icons stay on one column', fix: "Don't move a sidebar row's icon (a margin, an inset or a transform on .parasol-sidebar-icon): every row's icon, the footer's included, sits on the column the kit puts it on. Draw a tile or badge round the icon (a box-shadow, an outline) instead of making room for one. A real exception takes an `edge-ok: <reason>` comment." },
 	{ id: 'pane-bar-height', rule: 90, level: 'warn', title: 'Pane bars are one height', fix: "A pane's top or bottom bar (a header, toolbar, footer or status bar) is the one height every pane's bar of that kind shares, set with `height` from one custom property (e.g. --pane-head-h, --pane-foot-h), not its own number, a min-height a control can stretch, or padding round its contents. A bar that sits beside no other pane takes a `bar-ok: <reason>` comment.", kitFix: "Use the kit's bars (PaneFoot for a footer or status bar; PageHeader, ListHeader, DetailPanel, Sidebar for a top bar), or set `height: var(--parasol-pane-head-h)` / `height: var(--parasol-pane-foot-h)` exactly (rule 90). A bar that sits beside no other pane takes a `bar-ok: <reason>` comment." },
 	{ id: 'menu-width', rule: 115, level: 'error', kit: true, title: 'A menu is as wide as its widest option', fix: "Give a menu a minimum width (`min-w-56`), not a fixed one (`w-56`): it grows to its widest row, and the kit caps it at 20rem (or the window's width when that's narrower). A menu that must be wider takes `wide`, not its own `max-w-*`; a row of user-created text uses `DropdownMenu.ItemText`, which ends in \"…\" with the whole text in a tooltip. A menu with a search field is never narrower than its placeholder. A real exception takes a `width-ok: <reason>` comment." },
 	{ id: 'raw-button', rule: 70, level: 'error', kit: true, title: 'Buttons are the kit Button', fix: "Use `import { Button } from '@parasolui/ui/button'`. A list row, tab or radio gets its role; a deliberate exception gets a `button-ok: <reason>` comment." },
@@ -127,7 +129,7 @@ function typeScale(rel, text) {
  */
 export const MIN_TEXT_PX = 12
 /** The kit's steps and size tokens in px, so `calc(var(--parasol-type-caption) * 0.8)` can be read. */
-const SIZE_TOKEN_PX = { 'parasol-type-min': 12, 'parasol-type-caption': 12, 'parasol-type-label': 12, 'parasol-type-body': 13, 'parasol-type-title': 14, 'parasol-type-heading': 18, 'tx-size_xs': 11.136, 'tx-size_s': 11.84 }
+const SIZE_TOKEN_PX = { 'parasol-type-min': 12, 'parasol-type-caption': 12, 'parasol-type-label': 13, 'parasol-type-body': 14, 'parasol-type-title': 16, 'parasol-type-heading': 20, 'tx-size_xs': 11.136, 'tx-size_s': 11.84 }
 const KEYWORD_PX = { 'xx-small': 9, 'x-small': 10 }
 const SMALL_TEXT_OK = /(?:\/\*|<!--|\/\/)\s*small-text-ok:\s*\S/
 const SMALL_TEXT_EXEMPT = [/\.(?:test|spec)\.(?:svelte|ts|js)$/, /(?:^|\/)(?:__tests__|fixtures?|tests|e2e)\//]
@@ -1237,6 +1239,34 @@ export function hoverTextEdges(rel, text) {
 	return found
 }
 
+// ── Sidebar icons on one column (rule 35) ─────────────────────────────────────────────────────
+/** What moves an icon off its column: a margin, an inset or a shift. */
+const ICON_SHIFT = /(?:^|[;{\s])(margin(?:-(?:left|right|inline(?:-start|-end)?))?|left|right|inset(?:-inline(?:-start|-end)?)?|translate|transform)\s*:(?!\s*(?:0(?:px|rem)?\s*(?:!important\s*)?(?:;|$)|none\b))[^;]*/m
+const EDGE_OK = /(?:\/\*|<!--|\/\/)\s*edge-ok:\s*\S/
+
+/** Rule 35: app CSS that moves a sidebar row's icon off the column every row shares, `{ line, what }`. */
+export function sidebarIconShifts(rel, text) {
+	if (!/\.(svelte|css|scss)$/.test(rel) || !text.includes('parasol-sidebar-icon')) return []
+	const found = []
+	const blocks = rel.endsWith('.svelte')
+		? [...text.matchAll(/(<style[^>]*>)([\s\S]*?)<\/style>/g)].map((m) => ({ css: m[2], at: m.index + m[1].length }))
+		: [{ css: text, at: 0 }]
+	for (const { css, at } of blocks) {
+		for (const m of css.replace(/\/\*(?![^*]*edge-ok:)[\s\S]*?\*\//g, blank).matchAll(/([^{}@;]+)\{([^{}]*)\}/g)) {
+			// The icon is what the rule styles: the selector's last compound, outside :not(…).
+			const last = m[1].split(',').map((sel) => sel.replace(/:not\((?:[^()]|\([^()]*\))*\)/g, '').trim().split(/[\s>+~]+/).pop() ?? '')
+			if (!last.some((c) => c.includes('parasol-sidebar-icon'))) continue
+			const shift = ICON_SHIFT.exec(m[2])
+			if (!shift) continue
+			const start = at + m.index + m[0].search(/\S/)
+			const line = text.slice(0, start).split('\n').length
+			if (EDGE_OK.test(m[0]) || EDGE_OK.test(text.split('\n').slice(Math.max(0, line - 4), line - 1).join('\n'))) continue
+			found.push({ line, what: `${m[1].trim().replace(/\s+/g, ' ').slice(0, 60)} { ${shift[0].trim().replace(/^[;{]\s*/, '')} }` })
+		}
+	}
+	return found
+}
+
 // ── One file ──────────────────────────────────────────────────────────────────────────────────
 /** The older lints report `rel:line  [id]  what`; this reads one back. */
 function parseHit(hit) {
@@ -1303,6 +1333,7 @@ export function analyze(rel, text, options = {}) {
 			add('raw-button', rawButtons(rel, text).map((b) => ({ line: b.line, what: b.tag })))
 			add('raw-img', rawImages(rel, text))
 			add('virtualize', virtualize(rel, text))
+			add('sidebar-icon-column', sidebarIconShifts(rel, text))
 		}
 	}
 	return found.filter((f) => kit || !lintById.get(f.lint).kit).sort((a, b) => a.line - b.line || a.lint.localeCompare(b.lint))

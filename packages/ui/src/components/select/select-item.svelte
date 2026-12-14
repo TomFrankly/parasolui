@@ -21,7 +21,8 @@
 	}: WithoutChild<SelectPrimitive.ItemProps> & {
 		/**
 		 * A second, muted line under the label: what the choice does, or why it can't be chosen now
-		 * ("Add an API key in Settings"). On a disabled item it stays readable; only the label dims.
+		 * ("Add an API key in Settings"). A disabled item dims as a whole, label and description
+		 * together, so the description is never darker than its own label.
 		 */
 		description?: string;
 	} = $props();
@@ -39,7 +40,7 @@
 		menuOptionTextClass,
 		menuIndicatorPadClass,
 		"*:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-(--parasol-menu-item-gap)",
-		description && "group/select-item h-auto py-(--parasol-space-1-5) data-disabled:opacity-100",
+		description && "h-auto py-(--parasol-space-1-5)",
 		className
 	)}
 	{...restProps}
@@ -52,7 +53,7 @@
 		</span>
 		{#if description}
 			<span class="flex min-w-0 flex-1 flex-col !items-start">
-				<span class="flex min-w-0 gap-(--parasol-menu-item-gap) whitespace-nowrap group-data-disabled/select-item:opacity-50">
+				<span class="flex min-w-0 gap-(--parasol-menu-item-gap) whitespace-nowrap">
 					{#if childrenProp}
 						{@render childrenProp({ selected, highlighted })}
 					{:else}

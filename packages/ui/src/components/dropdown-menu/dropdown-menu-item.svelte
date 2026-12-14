@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { DropdownMenu as DropdownMenuPrimitive } from "bits-ui";
 	import { cn } from "../../utils.js";
-	import { menuActionTextClass, menuDangerTextClass, menuItemClass } from "../menu/menu.variants.js";
+	import { menuActionTextClass, menuDangerTextClass, menuItemClass, menuInsetClass } from "../menu/menu.variants.js";
 	import { holdToConfirm as hold } from "../../hold-confirm";
 	import { getMenuNumbers } from "./menu-keys.js";
 	import Shortcut from "./dropdown-menu-shortcut.svelte";
@@ -42,7 +42,8 @@
 	class={cn(
 		menuItemClass,
 		variant === "destructive" ? menuDangerTextClass : menuActionTextClass,
-		"group/dropdown-menu-item data-inset:pl-[calc(var(--parasol-menu-item-px)*2+var(--parasol-menu-icon))]",
+		"group/dropdown-menu-item",
+		menuInsetClass,
 		className
 	)}
 	{...restProps}

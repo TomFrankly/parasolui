@@ -20,15 +20,15 @@
 	class={look === "parasol" ? className : cn(
 		buttonVariants({ variant: "ghost" }),
 		"flex size-(--cell-size) flex-col items-center justify-center gap-1 p-0 leading-none font-normal whitespace-nowrap select-none",
-		// Parasol UI: today is its number in red and bold with no fill, quieter than the chosen day (the date picker's and the calendar view's today).
-		"[&[data-today]:not([data-selected])]:text-destructive-text [&[data-today]:not([data-selected])]:font-semibold [&[data-today][data-disabled]]:text-muted-foreground",
+		// Parasol UI: today is a ring and a bold number in the primary text color (Linear's), quieter than the chosen day's fill and never the error red.
+		"[&[data-today]:not([data-selected])]:text-primary-text [&[data-today]:not([data-selected])]:font-semibold [&[data-today]:not([data-selected])]:ring-1 [&[data-today]:not([data-selected])]:ring-inset [&[data-today]:not([data-selected])]:ring-primary-text [&[data-today][data-disabled]]:text-muted-foreground",
 		"data-[selected]:bg-primary dark:data-[selected]:hover:bg-accent/50 data-[selected]:text-primary-foreground",
-		// Outside months
-		"[&[data-outside-month]:not([data-selected])]:text-muted-foreground [&[data-outside-month]:not([data-selected])]:hover:text-accent-foreground",
+		// Outside months: the disabled text role, a step under unavailable days (they belong to another month)
+		"[&[data-outside-month]:not([data-selected])]:text-disabled-foreground [&[data-outside-month]:not([data-selected])]:hover:text-accent-foreground",
 		// Disabled
 		"data-[disabled]:text-muted-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
-		// Unavailable
-		"data-[unavailable]:text-muted-foreground data-[unavailable]:line-through",
+		// Unavailable: dimmed to the subtle text role, no strike (a column of struck-through weekends is noise)
+		"data-[unavailable]:text-subtle-foreground",
 		// hover
 		"dark:hover:text-accent-foreground",
 		// focus
