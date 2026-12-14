@@ -19,6 +19,7 @@ export * from './units'
 export * from './view-query'
 export * from './paged'
 export * from './relative-dates'
+export * from './date-groups'
 export * from './remote-query'
 export { hueOf } from './hue-of'
 // For a source filling in parts: tells the views an array only grew (DataSource `loading`).
