@@ -314,9 +314,9 @@
 		0 12px 24px -6px rgb(0 0 0 / calc(var(--parasol-popover-a4) * var(--parasol-shadow-strength, 1)));
 	--parasol-menu-max-height: 300px;
 
-	/* Items: height, padding, gap, corners, text, icons. A row is its 16px line plus 6px above
-	   and below (28px); the Control height knob moves it one spacing step per notch and the padding follows. */
-	--parasol-menu-text: calc(var(--parasol-type-label) * var(--parasol-font-scale, 1)); /* 12px */
+	/* Items: height, padding, gap, corners, text, icons. A row is its 17px line (13px label text)
+	   plus 5px above and below (28px); the Control height knob moves it one spacing step per notch and the padding follows. */
+	--parasol-menu-text: calc(var(--parasol-type-label) * var(--parasol-font-scale, 1)); /* 13px */
 	--parasol-menu-line: calc(var(--parasol-menu-text) * 4 / 3);
 	--parasol-menu-item-h: calc(var(--spacing) * (7 + var(--parasol-control-shift)));
 	--parasol-menu-item-px: calc(var(--spacing) * 1.5);
