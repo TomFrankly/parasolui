@@ -81,11 +81,11 @@
 	--foreground: #4ef082;
 	--muted-foreground: #45d372;
 	--subtle-foreground: #38ab5d;
-	--primary-text: #48ff7f;
-	--destructive-text: #ff8a7f;
-	--warning-text: #ffe078;
-	--info-text: #6ecbff;
-	--success-text: #8ceda7;
+	--primary-text: #00b64e;
+	--destructive-text: #ef7c71;
+	--warning-text: #b99b2c;
+	--info-text: #48a7d9;
+	--success-text: #4fb06e;
 	--disabled-foreground: #2c884a;
 	--color-parasol-text-light: var(--color-parasol-gray-50);
 	--parasol-text-error-bright: #ef4444;
@@ -147,7 +147,7 @@
 	--color-parasol-dialog-bg: #071007;
 	--color-parasol-dialog-confirm-bg: #050a05;
 	--color-parasol-dialog-border: var(--color-parasol-border-1);
-	--color-parasol-dialog-scrim: rgb(0 0 0 / 0.85);
+	--color-parasol-dialog-scrim: rgb(0 0 0 / 0.55);
 	--color-parasol-dialog-modal-bg: #050a05;
 	--color-parasol-control-thumb: #b7fdcd;
 	--color-parasol-control-raised: #1d4a26;
@@ -160,8 +160,8 @@
 	--color-parasol-control-raised-foreground: var(--foreground-strong);
 	--color-parasol-control-track-hover-foreground: var(--foreground);
 	--color-parasol-btn-secondary: #173017;
-	--color-parasol-btn-secondary-hover: #1f3f1f;
-	--color-parasol-btn-secondary-pressed: #102110;
+	--color-parasol-btn-secondary-hover: #1f391f;
+	--color-parasol-btn-secondary-pressed: #264025;
 	--color-parasol-btn-minimal-hover: rgba(0, 255, 65, 0.1);
 	--color-parasol-btn-ghost-hover: rgba(0, 255, 65, 0.1);
 	--color-parasol-btn-outline-hover: rgb(0 0 0 / 0.1);
@@ -400,7 +400,7 @@
 	--color-mode-orange-1: var(--warning-text);
 	--color-mode-orange-2: #3d312b;
 	--color-mode-green-1: var(--success-text);
-	--color-mode-blue-1: #6ecbff;
+	--color-mode-blue-1: #48a7d9;
 	--color-option-default-bg: rgba(0, 255, 65, 0.06);
 	--color-option-default-text: #4ef082;
 	--color-option-gray-bg: rgba(0, 255, 65, 0.098);

@@ -92,7 +92,7 @@
 			}
 		},
 		"info-text": {
-			"$value": "#79c1ca",
+			"$value": "#6bb2bb",
 			"$description": "Information text (notices, toasts, StatusBadge info): its own hue, apart from error, warning and success, not the accent.",
 			"$extensions": {
 				"com.parasolui": {
@@ -626,7 +626,7 @@
 			"$value": "{border.1}"
 		},
 		"scrim": {
-			"$value": "rgba(0, 15, 28, 0.85)"
+			"$value": "rgba(0, 15, 28, 0.55)"
 		},
 		"modal-bg": {
 			"$value": "#021422",
@@ -663,7 +663,7 @@
 			"$description": "A thin inset edge round the track."
 		},
 		"placeholder": {
-			"$value": "#abc1cb",
+			"$value": "#96abb5",
 			"$description": "Placeholder text on a control fill (a secondary select's Select...): the subtle text, or, where that is too quiet on the fill, moved until it keeps its floor there.",
 			"$extensions": {
 				"com.parasolui": {
@@ -678,7 +678,7 @@
 			}
 		},
 		"value": {
-			"$value": "#c5dce5",
+			"$value": "#adc4cd",
 			"$description": "A control's chosen value on its fill (a secondary select): the muted text, or, where that is too quiet, moved until it keeps its floor on the fill and a ladder step (1.25x) over the placeholder.",
 			"$extensions": {
 				"com.parasolui": {
@@ -745,13 +745,13 @@
 			}
 		},
 		"secondary": {
-			"$value": "#2d4353"
+			"$value": "#1f3443"
 		},
 		"secondary-hover": {
-			"$value": "#3d5363"
+			"$value": "#263c4b"
 		},
 		"secondary-pressed": {
-			"$value": "#203544"
+			"$value": "#2d4353"
 		},
 		"minimal-hover": {
 			"$value": "rgba(214, 235, 242, 0.1)"
@@ -862,7 +862,7 @@
 			}
 		},
 		"info": {
-			"$value": "#7bc4cd",
+			"$value": "#7cc4cd",
 			"$description": "StatusBadge's information label (tone=\"info\"), on a pill of itself at 12%: info-text, or, where that is too quiet on its pill on a hovered or selected row, moved until it keeps its floor there (design rule 72).",
 			"$extensions": {
 				"com.parasolui": {

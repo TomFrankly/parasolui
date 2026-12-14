@@ -625,7 +625,7 @@
 			"$value": "{border.1}"
 		},
 		"scrim": {
-			"$value": "rgba(87, 82, 121, 0.55)"
+			"$value": "rgba(87, 82, 121, 0.32)"
 		},
 		"modal-bg": {
 			"$value": "{surface.bg-0}",

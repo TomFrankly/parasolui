@@ -147,7 +147,7 @@
 	--color-parasol-dialog-bg: #151515;
 	--color-parasol-dialog-confirm-bg: var(--color-parasol-bg-2);
 	--color-parasol-dialog-border: var(--color-parasol-border-1);
-	--color-parasol-dialog-scrim: rgba(11, 11, 11, 0.85);
+	--color-parasol-dialog-scrim: rgba(11, 11, 11, 0.55);
 	--color-parasol-dialog-modal-bg: #101010;
 	--color-parasol-control-thumb: #ffffff;
 	--color-parasol-control-raised: #4c4c4c;
@@ -160,8 +160,8 @@
 	--color-parasol-control-raised-foreground: var(--foreground-strong);
 	--color-parasol-control-track-hover-foreground: var(--foreground);
 	--color-parasol-btn-secondary: var(--color-parasol-hover);
-	--color-parasol-btn-secondary-hover: #4c4c4c;
-	--color-parasol-btn-secondary-pressed: #303030;
+	--color-parasol-btn-secondary-hover: #2d2d2d;
+	--color-parasol-btn-secondary-pressed: #343434;
 	--color-parasol-btn-minimal-hover: rgba(255, 255, 255, 0.1);
 	--color-parasol-btn-ghost-hover: rgba(255, 255, 255, 0.1);
 	--color-parasol-btn-outline-hover: rgba(26, 26, 26, 0.1);
@@ -438,8 +438,8 @@
 	--color-mode-accent-color-capture: var(--primary-solid);
 	--color-mode-accent-color-capture-hover: var(--primary-solid-hover);
 	--color-mode-button-bg-secondary: #242424;
-	--color-mode-button-bg-secondary-hover: #4c4c4c;
-	--color-mode-button-bg-secondary-pressed: #303030;
+	--color-mode-button-bg-secondary-hover: #2d2d2d;
+	--color-mode-button-bg-secondary-pressed: #343434;
 	--color-mode-button-bg-danger: var(--destructive);
 	--color-mode-button-foreground-danger: var(--destructive-text);
 	--color-mode-button-bg-danger-hover: var(--destructive-hover);

@@ -55,7 +55,7 @@
 			}
 		},
 		"primary-text": {
-			"$value": "#48ff7f",
+			"$value": "#00b64e",
 			"$extensions": {
 				"com.parasolui": {
 					"native": "primaryText",
@@ -67,7 +67,7 @@
 			}
 		},
 		"destructive-text": {
-			"$value": "#ff8a7f",
+			"$value": "#ef7c71",
 			"$extensions": {
 				"com.parasolui": {
 					"native": "destructiveText",
@@ -79,7 +79,7 @@
 			}
 		},
 		"warning-text": {
-			"$value": "#ffe078",
+			"$value": "#b99b2c",
 			"$extensions": {
 				"com.parasolui": {
 					"native": "warningText",
@@ -91,7 +91,7 @@
 			}
 		},
 		"info-text": {
-			"$value": "#6ecbff",
+			"$value": "#48a7d9",
 			"$description": "Information text (notices, toasts, StatusBadge info): its own hue, apart from error, warning and success, not the accent.",
 			"$extensions": {
 				"com.parasolui": {
@@ -103,7 +103,7 @@
 			}
 		},
 		"success-text": {
-			"$value": "#8ceda7",
+			"$value": "#4fb06e",
 			"$extensions": {
 				"com.parasolui": {
 					"native": "successText",
@@ -604,7 +604,7 @@
 			"$value": {
 				"colorSpace": "srgb",
 				"components": [0, 0, 0],
-				"alpha": 0.85
+				"alpha": 0.55
 			}
 		},
 		"modal-bg": {
@@ -727,10 +727,10 @@
 			"$value": "#173017"
 		},
 		"secondary-hover": {
-			"$value": "#1f3f1f"
+			"$value": "#1f391f"
 		},
 		"secondary-pressed": {
-			"$value": "#102110"
+			"$value": "#264025"
 		},
 		"minimal-hover": {
 			"$value": "rgba(0, 255, 65, 0.1)"

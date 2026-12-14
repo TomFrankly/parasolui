@@ -16,7 +16,7 @@ export type Rule = Expr | { light: Expr; dark: Expr }
 type N = number | { light: number; dark: number }
 
 import { expandSpec, layerColor, pairsFor, specPaths, STATUS_TONES, SURFACES } from './textOnFill'
-import { DARK_LAYER_LIFT, FIELD_ON_MENU, FILL_BAND, GREY_CHROMA, hueGap, mixOklab, shareFor, STATUS_HUE_GAP, stateBand, washOver, type StateName } from './states'
+import { BUTTON_BAND, COLOR_TEXT_MAX, COLOR_TEXT_TARGET, DARK_LAYER_LIFT, FIELD_ON_MENU, FILL_BAND, GREY_CHROMA, hueGap, mixOklab, SCRIM_BAND, shareFor, STATUS_HUE_GAP, stateBand, TIER_STEP, washOver, type StateName } from './states'
 
 export { SURFACES }
 
@@ -38,6 +38,11 @@ const colorOf = (ctx: Ctx, e: Expr, path: string): Color => {
 }
 const n = (ctx: Ctx, v: N) => ctx.pick(v)
 const s = <T>(light: T, dark: T) => ({ light, dark })
+/** One expression or the other by the theme's scheme, where an expression (not a rule) is needed. */
+const byScheme =
+	(light: Expr, dark: Expr): Expr =>
+	(ctx, path) =>
+		(ctx.scheme === 'dark' ? dark : light)(ctx, path)
 
 /** The same value as another token, written as a `{ref}`. */
 export const ref =
@@ -112,6 +117,55 @@ const lift =
 		const c = colorOf(ctx, e, path)
 		const o = toOklch(c)
 		return color(fromOklch({ ...o, l: o.l + n(ctx, dl) }, c.a))
+	}
+/**
+ * `e` moved away from the page (hue and chroma kept) until it reaches `target` contrast on it: a
+ * fill solved to its strength (states.ts) rather than to a fixed lightness step, so it reads the
+ * same in every theme.
+ */
+const toContrast =
+	(e: Expr, target: (ctx: Ctx, path: string) => number): Expr =>
+	(ctx, path) => {
+		const c = colorOf(ctx, e, path)
+		const want = target(ctx, path)
+		const o = toOklch(c)
+		const dir = toOklch(ctx.bg0).l < 0.5 ? 1 : -1
+		let out = quantize(fromOklch(o, c.a))
+		for (let l = o.l; l >= 0 && l <= 1 && contrast(out, ctx.bg0) < want; l += dir * 0.002) out = quantize(fromOklch({ ...o, l }, c.a))
+		return color(out)
+	}
+/** The page's contrast with `path`'s color times `k`: the next state of a fill, a step past it. */
+const past = (path: string, k: number) => (ctx: Ctx) => contrast(ctx.color(path), ctx.bg0) * k
+/**
+ * Colored text (a link, a status) no brighter than COLOR_TEXT_MAX in a dark theme, and a tier
+ * under the body text in every theme: moved toward the page (hue and chroma kept) to
+ * COLOR_TEXT_TARGET, or as far as its own floor allows. Dark's #b4ccff link (10.2:1) and #d0eed2
+ * success (13.3:1, brighter than its body text) read as near-white, not as color.
+ */
+const notTooBright =
+	(e: Expr): Expr =>
+	(ctx, path) => {
+		const v = e(ctx, path)
+		const c = colorOf(ctx, e, path)
+		const body = contrast(ctx.color('text.foreground'), ctx.bg0)
+		const max = Math.min(body / TIER_STEP, ctx.scheme === 'dark' ? COLOR_TEXT_MAX[ctx.level] : Infinity)
+		if (contrast(c, ctx.bg0) <= max) return v
+		const want = Math.min(max, ctx.scheme === 'dark' && ctx.level !== 'high' ? COLOR_TEXT_TARGET : max)
+		const floor = ctx.contrastOf(path)
+		const bgs = floor ? ctx.backgrounds(floor.on) : []
+		const keeps = (x: Color) => !floor || ctx.minContrast(x, bgs) >= floor.min + 0.05
+		const o = toOklch(c)
+		const dir = toOklch(ctx.bg0).l < o.l ? -1 : 1
+		let out = c
+		for (let l = o.l; l >= 0 && l <= 1; l += dir * 0.002) {
+			const next = quantize(fromOklch({ ...o, l }, c.a))
+			if (!keeps(next)) break
+			out = next
+			if (contrast(next, ctx.bg0) <= want) break
+		}
+		if (out === c) return v
+		ctx.notes.push({ path, note: `toned down to read as color (${contrast(c, ctx.bg0).toFixed(2)} → ${contrast(out, ctx.bg0).toFixed(2)}:1, at most ${max.toFixed(2)})` })
+		return color(out)
 	}
 /** `top` at `t` over `base` (sRGB), opaque: how the hand-made tints were made. */
 const tint =
@@ -484,13 +538,13 @@ export const COLOR_RULES: Record<string, Rule> = {
 	'text.muted-foreground': ladder,
 	'text.subtle-foreground': ladder,
 	'text.disabled-foreground': ladder,
-	'text.primary-text': solve(role(ACCENT, TEXT_ROLE)),
+	'text.primary-text': notTooBright(solve(role(ACCENT, TEXT_ROLE))),
 	// Status text is also the red/orange/green tag text (aliases.json), so it holds on their washes too.
-	'text.destructive-text': solve(role(DANGER, TEXT_ROLE), undefined, ['surfaces', 'tone.danger-wash']),
-	'text.warning-text': solve(role(WARNING, TEXT_ROLE), undefined, ['surfaces', 'tone.warning-wash']),
+	'text.destructive-text': notTooBright(solve(role(DANGER, TEXT_ROLE), undefined, ['surfaces', 'tone.danger-wash'])),
+	'text.warning-text': notTooBright(solve(role(WARNING, TEXT_ROLE), undefined, ['surfaces', 'tone.warning-wash'])),
 	// Information: its own hue, apart from error, warning and success (INFO_DISTINCT), not the accent.
-	'text.info-text': solve(role(INFO_DISTINCT, TEXT_ROLE), undefined, ['surfaces', 'tone.info-wash']),
-	'text.success-text': solve(role(SUCCESS, TEXT_ROLE), undefined, ['surfaces', 'tag.green.2']),
+	'text.info-text': notTooBright(solve(role(INFO_DISTINCT, TEXT_ROLE), undefined, ['surfaces', 'tone.info-wash'])),
+	'text.success-text': notTooBright(solve(role(SUCCESS, TEXT_ROLE), undefined, ['surfaces', 'tag.green.2'])),
 	'text.light-fixed': lift(LIGHTEST, s(-0.03, -0.015)),
 	'text.error-bright': DANGER,
 	'text.success-bright': SUCCESS,
@@ -580,7 +634,8 @@ export const COLOR_RULES: Record<string, Rule> = {
 	'dialog.bg': s(ref('surface.bg-0'), lift(BG0, -0.023)),
 	'dialog.confirm-bg': s(ref('surface.bg-0'), ref('surface.bg-2')),
 	'dialog.border': ref('border.1'),
-	'dialog.scrim': s(alpha(INK, 0.55), alpha(lift(BG0, -0.07), 0.85)),
+	// Light enough that the page behind still reads as context (SCRIM_BAND).
+	'dialog.scrim': s(alpha(INK, SCRIM_BAND.light.target), alpha(lift(BG0, -0.07), SCRIM_BAND.dark.target)),
 	'dialog.modal-bg': s(ref('surface.bg-0'), lift(BG0, -0.046)),
 
 	// Controls and buttons.
@@ -603,8 +658,10 @@ export const COLOR_RULES: Record<string, Rule> = {
 	// The secondary button and its hover; toward the page only where no lightness of their label's
 	// rung keeps its floor on them (roomForLabel). The labels are solved on them (onFill).
 	// The label also sits on a key chip on the button (a toast's Undo ⌘Z), which is stricter than the fill.
-	'button.secondary': roomForLabel('button.secondary-foreground', 'text.foreground', lift(BG0, s(-0.089, 0.142)), 'surface.tint-active@button.secondary'),
-	'button.secondary-hover': roomForLabel('button.secondary-hover-foreground', 'text.foreground-strong', lift(BG0, s(-0.119, 0.2))),
+	// Dark: solved to BUTTON_BAND on the page, then hover and pressed each a step further from it
+	// (states.ts), so a dark button is as quiet as a light one and pressed never steps back.
+	'button.secondary': roomForLabel('button.secondary-foreground', 'text.foreground', byScheme(lift(BG0, -0.089), toContrast(BG0, () => BUTTON_BAND.dark.target)), 'surface.tint-active@button.secondary'),
+	'button.secondary-hover': roomForLabel('button.secondary-hover-foreground', 'text.foreground-strong', byScheme(lift(BG0, -0.119), toContrast(BG0, past('button.secondary', 1.12)))),
 	'button.secondary-foreground': onFill('text.foreground'),
 	'button.secondary-hover-foreground': onFill('text.foreground-strong'),
 	// A key chip's label (ShortcutKeys), solved on every wash and fill a chip sits on (textOnFill.ts).
@@ -615,7 +672,7 @@ export const COLOR_RULES: Record<string, Rule> = {
 	'status.neutral': onFill('text.muted-foreground'),
 	// The tooltip: the body text as a fill, the page colour on it.
 	'tooltip.bg': fillFor('surface.bg-0', ref('text.foreground')),
-	'button.secondary-pressed': lift(BG0, s(-0.153, 0.09)),
+	'button.secondary-pressed': s(lift(BG0, -0.153), toContrast(BG0, past('button.secondary-hover', 1.1))),
 	'button.minimal-hover': s(ref('button.secondary'), alpha(INK, 0.1)),
 	'button.ghost-hover': alpha(INK, s(0.08, 0.1)),
 	'button.outline-hover': alpha(DARKEST, 0.1),

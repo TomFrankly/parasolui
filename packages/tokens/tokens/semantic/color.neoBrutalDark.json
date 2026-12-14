@@ -626,7 +626,7 @@
 			"$value": "{border.1}"
 		},
 		"scrim": {
-			"$value": "rgba(11, 11, 11, 0.85)"
+			"$value": "rgba(11, 11, 11, 0.55)"
 		},
 		"modal-bg": {
 			"$value": "#101010",
@@ -748,10 +748,10 @@
 			"$value": "{surface.hover}"
 		},
 		"secondary-hover": {
-			"$value": "#4c4c4c"
+			"$value": "#2d2d2d"
 		},
 		"secondary-pressed": {
-			"$value": "#303030"
+			"$value": "#343434"
 		},
 		"minimal-hover": {
 			"$value": "rgba(255, 255, 255, 0.1)"
