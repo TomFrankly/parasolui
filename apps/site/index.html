@@ -89,20 +89,15 @@ Build a new Svelte 5 app on Parasol UI, a kit for desktop-style web apps: themes
 The app: [say what it's for, what it stores and the main screens]
 
 1. Set up
-<!-- if:unpublished -->
-The packages aren't on npm. Clone or fork the repo and build the app inside it, as a folder in apps/:
+Parasol UI isn't installed from npm: you copy the repo and build the app inside it. Clone it, then make the app from the starter:
 
 	git clone %REPO_URL%
 	cd parasolui
-	npm ci            # Node 24 (.nvmrc)
+	npm ci                       # Node 24 (.nvmrc)
+	npm run new-app -- my-app    # copies apps/starter to apps/my-app, with its own name, port and theme key
+	npm run dev -w my-app
 
-Make apps/my-app/ with Vite, Svelte 5 and TypeScript. In its package.json, list the packages it uses as "@parasolui/ui": "*" (and @parasolui/views, @parasolui/editor, @parasolui/tokens as needed); the workspace links the copies in packages/. Install once with npm install, which adds the app to package-lock.json; after that, use npm ci. apps/bench is a small, complete app on the kit: copy its setup (vite.config.ts, src/app.css, src/app-icons.ts, src/App.svelte) rather than guessing.
-<!-- end:unpublished -->
-<!-- if:published -->
-	npm i @parasolui/ui @parasolui/views @parasolui/editor
-
-Leave out views or editor if the app has no collections or rich text. apps/bench in the repo is a small, complete app on the kit: copy its setup (vite.config.ts, src/app.css, src/app-icons.ts, src/App.svelte) rather than guessing.
-<!-- end:published -->
+The app's package.json lists the kit as "@parasolui/ui": "*" (add @parasolui/views, @parasolui/editor as needed); the workspace links the copies in packages/, which are yours to change. apps/starter's setup (vite.config.ts, src/app.css, src/app-icons.ts, src/App.svelte) is the reference: build on it rather than guessing.
 
 2. Wire in the kit
 vite.config.ts:
@@ -136,12 +131,7 @@ docs/design-rules.md lists them, numbered. Read the ones that touch what you bui
 6. Check your work
 Before you call a change done, run the checks and fix what they report:
 
-<!-- if:unpublished -->
 	node packages/checks/bin/parasol-check.mjs --changed
-<!-- end:unpublished -->
-<!-- if:published -->
-	npx -p @parasolui/checks parasol-check --changed
-<!-- end:published -->
 	npx svelte-check
 
 `parasol-check explain &lt;lint&gt;` gives a finding's rule and fix. Fix the code; don't turn a lint off. Then run the app and use it: every screen, ⌘K, the keyboard alone, a phone-width window, and a light and a dark theme.</pre>
@@ -154,17 +144,6 @@ Before you call a change done, run the checks and fix what they report:
 						<!-- Turns on the header's Agent view and puts the cursor in "Describe your app" (audience.ts); a plain link to it with scripts off. -->
 						<a class="lp-btn lp-btn-primary parasol-focus" href="?for=agent" data-show-agent>Build with an agent</a>
 						<a class="lp-btn parasol-focus" href="%REPO_URL%">GitHub</a>
-						<!-- if:published (site.config.mjs; left out of the page until the packages are on npm) -->
-						<span class="lp-npm">
-							<code><span aria-hidden="true">$ </span>npm i @parasolui/ui</code>
-							<!-- main.ts copies the command; with scripts off there's nothing to run it, so the button hides (page.css). -->
-							<button type="button" class="lp-copy parasol-focus" data-copy="npm i @parasolui/ui" aria-label="Copy command">
-								<svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" /><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2" /></svg>
-								<svg class="lp-i lp-copied" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
-							</button>
-							<span class="lp-sr" role="status"></span>
-						</span>
-						<!-- end:published -->
 					</div>
 				</section>
 				<section class="lp-stage" aria-label="Demo apps">
@@ -373,30 +352,6 @@ Before you call a change done, run the checks and fix what they report:
 					</div>
 				</section>
 				<section class="lp-sec" id="start" aria-labelledby="start-title">
-					<!-- if:published -->
-					<h2 id="start-title">Three steps into a Svelte app</h2>
-					<p class="lp-lede">The kit is plain npm packages. Add the Vite plugin and the stylesheet, then use the parts you need.</p>
-					<ol class="lp-steps">
-						<li>
-							<h3>Install</h3>
-							<div class="lp-code-box"><pre class="lp-code">npm i @parasolui/ui</pre><button type="button" class="lp-copy lp-step-copy parasol-focus" data-copy="npm i @parasolui/ui" aria-label="Copy command"><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" /><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2" /></svg><svg class="lp-i lp-copied" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg></button><span class="lp-sr" role="status"></span></div>
-						</li>
-						<li>
-							<h3>Add the Vite plugin</h3>
-							<div class="lp-code-box"><pre class="lp-code">// vite.config.ts
-import { parasol } from '@parasolui/ui/vite'
-
-plugins: [svelte(), tailwindcss(), parasol()]</pre><button type="button" class="lp-copy lp-step-copy parasol-focus" data-copy="import { parasol } from &#x27;@parasolui/ui/vite&#x27;&#10;&#10;plugins: [svelte(), tailwindcss(), parasol()]" aria-label="Copy code"><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" /><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2" /></svg><svg class="lp-i lp-copied" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg></button><span class="lp-sr" role="status"></span></div>
-						</li>
-						<li>
-							<h3>Import the styles</h3>
-							<div class="lp-code-box"><pre class="lp-code">/* src/app.css */
-@import 'tailwindcss' source('.');
-@import '@parasolui/ui/styles/parasol.css';</pre><button type="button" class="lp-copy lp-step-copy parasol-focus" data-copy="@import &#x27;tailwindcss&#x27; source(&#x27;.&#x27;);&#10;@import &#x27;@parasolui/ui/styles/parasol.css&#x27;;" aria-label="Copy code"><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" /><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2" /></svg><svg class="lp-i lp-copied" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg></button><span class="lp-sr" role="status"></span></div>
-						</li>
-					</ol>
-					<!-- end:published -->
-					<!-- if:unpublished -->
 					<h2 id="start-title">Go on, git!</h2>
 					<p class="lp-lede">Parasol UI is a set of packages designed to be copied, not imported as dependencies. Give the repo to your agent, then build on top of it. Its own dependencies are pinned; it’s up to you to update them on your schedule. Want the latest updates to Parasol UI itself? Point your agent at the GitHub history and ask it to extract the changes that matter to your project.</p>
 					<ol class="lp-steps">
@@ -415,7 +370,6 @@ npm ci</pre><button type="button" class="lp-copy lp-step-copy parasol-focus" dat
 							<div class="lp-code-box"><pre class="lp-code">npm run dev</pre><button type="button" class="lp-copy lp-step-copy parasol-focus" data-copy="npm run dev" aria-label="Copy command"><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" /><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2" /></svg><svg class="lp-i lp-copied" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg></button><span class="lp-sr" role="status"></span></div>
 						</li>
 					</ol>
-					<!-- end:unpublished -->
 				</section>
 			</main>
 			<section class="lp-hood" aria-labelledby="hood-title">

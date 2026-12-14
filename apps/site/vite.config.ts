@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { benchData, mediaAddress, serveFolder } from '../bench/scripts/bench-data.mjs'
-import { published, site } from './site.config.mjs'
+import { site } from './site.config.mjs'
 
 /**
  * The page's few colors, from the kit's light and dark themes, so the page never writes a color of
@@ -55,10 +55,6 @@ const demoCards = demos
 /** The kit's version, for the footer. */
 const kit = JSON.parse(readFileSync(new URL('../../packages/ui/package.json', import.meta.url), 'utf8')) as { version: string }
 const fills: Record<string, string> = { ...site, THEME_COLORS: themes + stills, BG_LIGHT: light.background, BG_DARK: dark.background, THEME_LIST: themeList, DEMO_TABS: demoTabs, DEMO_CARDS: demoCards, FIRST_DEMO: demos[0].id, VERSION: kit.version }
-/** `<!-- if:published -->…<!-- end:published -->` (and `unpublished`) in the HTML: kept or left out by site.config.mjs's `published`. */
-const gate = (html: string) =>
-	html.replace(/[ \t]*<!-- if:(published|unpublished)\b[^>]*-->\n?([\s\S]*?)[ \t]*<!-- end:\1 -->\n?/g, (_, when: string, body: string) => ((when === 'published') === published ? body : ''))
-
 /**
  * The dev server has no `/demo/` (a build puts the bench there), so its Demo links go to the bench's own dev
  * server: `npm run dev -w bench`, on SITE_DEV_DEMO_URL's port. SITE_DEMO_URL still wins.
@@ -113,7 +109,7 @@ const siteLinks = (): Plugin => ({
 	name: 'site-links',
 	transformIndexHtml: async (html, ctx) => {
 		const own = ctx.server ? { ...fills, DEMO_URL: DEV_DEMO_URL, DOCS_URL: process.env.SITE_DOCS_URL ?? './docs/', CATALOG_URL: process.env.SITE_CATALOG_URL ?? './catalog/' } : fills
-		let out = gate(html).replace(/%([A-Z_]+)%/g, (all, key: string) => own[key] ?? all)
+		let out = html.replace(/%([A-Z_]+)%/g, (all, key: string) => own[key] ?? all)
 		if (out.includes('<!--site-top-->')) {
 			const top = await drawTop(own, ctx.server)
 			out = out.replace('<div class="lp-top" id="site-top"><!--site-top--></div>', () => `<div class="lp-top" id="site-top" data-props='${top.props}'>${top.body}</div>`)

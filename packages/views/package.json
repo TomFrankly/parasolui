@@ -1,6 +1,7 @@
 {
 	"name": "@parasolui/views",
 	"version": "0.1.0",
+	"private": true,
 	"description": "Data views: a table, list, gallery, board and calendar over one data source, with filters, sorts, groups, a selection model, undo and pages for rows. The core (@parasolui/views/core) is plain TypeScript with no Svelte.",
 	"type": "module",
 	"sideEffects": [
@@ -40,9 +41,5 @@
 		"directory": "packages/views"
 	},
 	"homepage": "https://github.com/TomFrankly/parasolui/tree/main/packages/views#readme",
-	"bugs": "https://github.com/TomFrankly/parasolui/issues",
-	"publishConfig": {
-		"access": "public",
-		"provenance": true
-	}
+	"bugs": "https://github.com/TomFrankly/parasolui/issues"
 }

@@ -1,6 +1,7 @@
 {
 	"name": "@parasolui/formula",
 	"version": "0.1.0",
+	"private": true,
 	"description": "A formula language (lex, parse, type-check, evaluate; text, numbers, dates, lists, logic, URLs, patterns) that runs in a browser, Node or a Worker, and its editor. The language has no Svelte or DOM; the editor (@parasolui/formula/editor) draws with @parasolui/ui.",
 	"type": "module",
 	"sideEffects": [
@@ -65,9 +66,5 @@
 		"directory": "packages/formula"
 	},
 	"homepage": "https://github.com/TomFrankly/parasolui/tree/main/packages/formula#readme",
-	"bugs": "https://github.com/TomFrankly/parasolui/issues",
-	"publishConfig": {
-		"access": "public",
-		"provenance": true
-	}
+	"bugs": "https://github.com/TomFrankly/parasolui/issues"
 }
