@@ -34,7 +34,9 @@ export default defineConfig({
 		// An a11y test runs axe once per popup its example opens, so a big example takes longer.
 		{ name: 'a11y', testMatch: files(A11Y), fullyParallel: true, timeout: ci ? 90_000 : 40_000 },
 		{ name: 'smoke', testMatch: files(SMOKE), fullyParallel: true },
-		{ name: 'rest', testIgnore: files([...A11Y, ...SMOKE, ...SLOW, ...LOAD]) },
+		// Test by test too, so a big spec spreads over shards instead of setting one shard's length. A
+		// spec's beforeAll runs once in each worker that takes one of its tests.
+		{ name: 'rest', testIgnore: files([...A11Y, ...SMOKE, ...SLOW, ...LOAD]), fullyParallel: true },
 		{ name: 'slow', testMatch: files(SLOW), fullyParallel: true },
 		{ name: 'load', testMatch: files(LOAD) },
 	],
