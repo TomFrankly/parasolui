@@ -2,7 +2,8 @@
   A board column's header: its name (the option's pill) and count, Collapse and New. Its name is a
   menu (a click or a right-click on the header): Rename, Color and Delete when the column is a
   choice's option the view can change (ViewModel.canEditGroups), and Hide (ViewModel.hideGroup).
-  Pressing the header and dragging moves the column (`ongrab`, Board.svelte).
+  Pressing the header and dragging moves the column (`ongrab`, Board.svelte); on a touch screen the
+  header is held a moment first, and held still it opens the name's menu.
 -->
 <script lang="ts">
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
@@ -23,8 +24,8 @@
 		vm: ViewModel
 		/** The column's group. */
 		g: RowGroup
-		/** A press on the header that may turn into a drag to move the column. */
-		ongrab?: (e: PointerEvent) => void
+		/** A press on the header that may turn into a drag to move the column. `menu` opens the name's menu (a long press on a touch screen), and returns how to close it. */
+		ongrab?: (e: PointerEvent, menu: () => () => void) => void
 	} = $props()
 
 	let open = $state(false)
@@ -41,7 +42,10 @@
 		const t = e.target as HTMLElement
 		if (t.closest('input') || (t.closest('button') && !t.closest('[data-column-grab]'))) return
 		e.preventDefault()
-		ongrab(e)
+		ongrab(e, () => {
+			if (hasMenu) open = true
+			return () => (open = false)
+		})
 	}
 	function menu(e: MouseEvent) {
 		if (!hasMenu || (e.target as HTMLElement).closest('input')) return

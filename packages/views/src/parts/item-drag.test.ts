@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ViewModel } from '../view-model.svelte'
-import { setDropLook } from '@parasolui/ui/drag'
+import { holdsTouch, LONG_PRESS_MS, setDropLook } from '@parasolui/ui/drag'
 import { dragItems } from './item-drag'
+import { pressItem } from './items'
 
 function pointer(type: string, clientX = 0, clientY = 0) {
 	return Object.assign(new Event(type), { clientX, clientY }) as PointerEvent
@@ -74,6 +75,92 @@ describe('dragItems', () => {
 		expect(card.classList.contains('parasol-lifted')).toBe(false)
 		window.dispatchEvent(pointer('pointerup', 400, 200))
 		expect(vm.moveRowsBefore).not.toHaveBeenCalled()
+	})
+})
+
+describe('dragItems and pressItem on a touch screen', () => {
+	const touch = (type: string, clientX = 0, clientY = 0) => Object.assign(pointer(type, clientX, clientY), { pointerType: 'touch', button: 0 })
+	afterEach(() => vi.useRealTimers())
+
+	/** A view model that also opens rows and menus. */
+	function touchVm() {
+		const picked: string[] = []
+		return Object.assign(vmFor(), {
+			canDragRows: true,
+			view: { kind: 'board' },
+			menu: null as unknown,
+			open: vi.fn(),
+			sel: { isRow: (id: string) => picked.includes(id), pickRow: (id: string) => picked.splice(0, picked.length, id), clear: () => picked.splice(0), rowAnchor: null as string | null },
+		})
+	}
+	/** A press on the card itself, as the layout's pointerdown hands it over. */
+	function press(card: HTMLElement, x: number, y: number) {
+		const e = touch('pointerdown', x, y)
+		Object.defineProperty(e, 'target', { value: card })
+		return e
+	}
+
+	it('held, then dragged, moves the card to the column it lands in, and closes the menu the hold opened', () => {
+		vi.useFakeTimers()
+		const { root, b, card } = board()
+		const off = holdsTouch(root)
+		document.elementFromPoint = () => b
+		const vm = touchVm()
+		pressItem(press(card, 20, 60), vm as unknown as ViewModel, '1', root, 'y')
+		vi.advanceTimersByTime(LONG_PRESS_MS)
+		expect(vm.menu).toEqual({ x: 20, y: 60, row: '1', field: undefined })
+		// The page doesn't scroll under the held finger.
+		const scroll = new Event('touchmove', { bubbles: true, cancelable: true })
+		card.dispatchEvent(scroll)
+		expect(scroll.defaultPrevented).toBe(true)
+		window.dispatchEvent(touch('pointermove', 400, 200))
+		expect(vm.menu).toBeNull()
+		window.dispatchEvent(touch('pointerup', 400, 200))
+		expect(vm.moveRowsBefore).toHaveBeenCalledWith(['1'], null, { from: 'a', to: 'b' })
+		expect(vm.open).not.toHaveBeenCalled()
+		off()
+	})
+
+	it("a long press opens the card's menu, and doesn't also open the card", () => {
+		vi.useFakeTimers()
+		const { root, card } = board()
+		const vm = touchVm()
+		pressItem(press(card, 20, 60), vm as unknown as ViewModel, '1', root, 'y')
+		vi.advanceTimersByTime(LONG_PRESS_MS)
+		window.dispatchEvent(touch('pointerup', 20, 60))
+		expect(vm.menu).toEqual({ x: 20, y: 60, row: '1', field: undefined })
+		expect(vm.sel.isRow('1')).toBe(true)
+		expect(vm.open).not.toHaveBeenCalled()
+		expect(vm.moveRowsBefore).not.toHaveBeenCalled()
+	})
+
+	it('a tap opens the card; a swipe scrolls and does neither', () => {
+		vi.useFakeTimers()
+		const { root, card } = board()
+		const vm = touchVm()
+		pressItem(press(card, 20, 60), vm as unknown as ViewModel, '1', root, 'y')
+		window.dispatchEvent(touch('pointerup', 20, 60))
+		expect(vm.open).toHaveBeenCalledWith('1')
+
+		vm.open.mockClear()
+		pressItem(press(card, 20, 60), vm as unknown as ViewModel, '1', root, 'y')
+		window.dispatchEvent(touch('pointermove', 20, 160))
+		window.dispatchEvent(touch('pointercancel', 20, 160))
+		vi.advanceTimersByTime(LONG_PRESS_MS)
+		expect(vm.open).not.toHaveBeenCalled()
+		expect(vm.menu).toBeNull()
+		expect(vm.moveRowsBefore).not.toHaveBeenCalled()
+	})
+
+	it('a drag the browser takes over (pointercancel) moves nothing', () => {
+		const { root, b } = board()
+		document.elementFromPoint = () => b
+		const vm = vmFor()
+		dragItems(pointer('pointerdown', 20, 60), { vm, id: '1', root, flow: 'y' })
+		window.dispatchEvent(pointer('pointermove', 400, 200))
+		window.dispatchEvent(pointer('pointercancel', 400, 200))
+		expect(vm.moveRowsBefore).not.toHaveBeenCalled()
+		expect(document.querySelector('[data-testid="drop-line"]')).toBeNull()
 	})
 })
 

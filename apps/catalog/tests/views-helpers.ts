@@ -366,3 +366,41 @@ export function expectPageCentered(edges: Awaited<ReturnType<typeof pageEdges>>,
 		expect(Math.abs(edges.bleedEnd! - edges.bars), 'full-bleed child to the scrollbar').toBeLessThanOrEqual(0.5)
 	}
 }
+
+/**
+ * A finger on the page, through Chromium's touch input (Playwright's touchscreen only taps): `down`
+ * puts it at a point, `rest` holds it there, `move` slides it to another point in small steps (as a
+ * finger moves, so a drag sees each step), `up` lifts it.
+ */
+export async function finger(page: Page) {
+	const cdp = await page.context().newCDPSession(page)
+	let at = { x: 0, y: 0 }
+	const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', x: number, y: number) =>
+		cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] })
+	return {
+		async down(x: number, y: number) {
+			at = { x, y }
+			await send('touchStart', x, y)
+		},
+		/** Rests where it is: past the long press (500ms) by default. */
+		rest: (ms = 650) => page.waitForTimeout(ms),
+		async move(x: number, y: number, steps = 12) {
+			const from = at
+			for (let i = 1; i <= steps; i++) {
+				at = { x: from.x + ((x - from.x) * i) / steps, y: from.y + ((y - from.y) * i) / steps }
+				await send('touchMove', at.x, at.y)
+				await page.waitForTimeout(16)
+			}
+		},
+		async up() {
+			await send('touchEnd', at.x, at.y)
+			await cdp.detach()
+		},
+	}
+}
+
+/** The middle of an element, for a finger to press (`finger`). */
+export async function middleOf(el: Locator) {
+	const box = (await el.boundingBox())!
+	return { x: box.x + box.width / 2, y: box.y + Math.min(box.height / 2, 20) }
+}

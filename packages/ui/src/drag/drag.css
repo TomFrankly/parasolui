@@ -44,3 +44,19 @@ html.parasol-dragging * {
 .parasol-lifted {
 	opacity: 0.4;
 }
+
+/* An area whose presses hold to drag (holdsTouch): on a touch screen a long press is the area's own
+   (a menu, a drag), so the system doesn't also select its text or give a link or picture its
+   callout. What you type in keeps its selection. */
+@media (any-pointer: coarse) {
+	[data-holds-touch] {
+		-webkit-touch-callout: none;
+		-webkit-user-select: none;
+		user-select: none;
+	}
+	[data-holds-touch] :is(input, textarea, [contenteditable]:not([contenteditable='false'])) {
+		-webkit-touch-callout: default;
+		-webkit-user-select: text;
+		user-select: text;
+	}
+}
