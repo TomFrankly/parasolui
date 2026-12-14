@@ -3,6 +3,10 @@
   values alone (after their names, when the view shows names), never a type's glyph. A ticked
   checkbox is its property's icon (a bookmark), an unticked one isn't shown. Empty values are left
   out; a value typed over its formula gets the amber mark.
+
+  `columns` (a one-line list's trail, ListRows.inline): each value in a slot of a set width, an
+  empty one kept, a date short ("Nov 24", "9:42 AM"), so the values line up down the list as
+  columns, as Linear's and Things' rows do.
 -->
 <script lang="ts">
 	import { ParasolIcon } from '@parasolui/ui/icon'
@@ -13,12 +17,28 @@
 	import type { ViewModel } from '../view-model.svelte'
 	import CellValue from './CellValue.svelte'
 	import { checkedIcon } from './field-ui'
-	import { shownCover } from '../core/view'
+	import { shortWhen, shownCover } from '../core/view'
 
-	let { vm, id, fields, stack = false, line = false }: { vm: ViewModel; id: string; fields: Field[]; stack?: boolean; /** One line, cut to fit (a list row of a set number of lines). */ line?: boolean } = $props()
+	let {
+		vm,
+		id,
+		fields,
+		stack = false,
+		line = false,
+		columns = false,
+	}: {
+		vm: ViewModel
+		id: string
+		fields: Field[]
+		stack?: boolean
+		/** One line, cut to fit (a list row of a set number of lines). */
+		line?: boolean
+		/** One line of set-width slots, an empty value's kept and dates short, so rows line up as columns. */
+		columns?: boolean
+	} = $props()
 
 	const names = $derived(vm.view.gallery.showNames)
-	type Shown = { f: Field; d: CellData }
+	type Shown = { f: Field; d: CellData; empty?: boolean }
 	// Each value as it was last drawn: one written value redraws only itself, as the values that
 	// didn't change keep their entry (the source hands back a new CellData on every read).
 	let drawn = new Map<string, Shown>()
@@ -30,9 +50,10 @@
 		for (const f of fields) {
 			if (f.primary || f.id === cover) continue
 			const d = vm.cell(id, f.id)
-			if ((isEmpty(d.value) && !d.error) || (f.type === 'checkbox' && d.value !== true)) continue
+			const empty = (isEmpty(d.value) && !d.error) || (f.type === 'checkbox' && d.value !== true)
+			if (empty && !columns) continue
 			const was = drawn.get(f.id)
-			const s = was && was.f === f && same(was.d, d) ? was : { f, d }
+			const s = was && was.f === f && same(was.d, d) && !!was.empty === empty ? was : { f, d, empty }
 			next.set(f.id, s)
 			out.push(s)
 		}
@@ -47,13 +68,19 @@
 </script>
 
 {#if shown.length}
-	<div class="dv-fields" class:stack class:line data-testid="item-fields">
-		{#each shown as { f, d } (f.id)}
-			<span class="dv-field" class:typed={isOverride(d)} data-field={f.id} {@attach hoverTip(names || f.type === 'checkbox' ? null : f.name)}>
+	<div class="dv-fields" class:stack class:line={line || columns} class:columns data-testid="item-fields">
+		{#each shown as { f, d, empty } (f.id)}
+			{@const short = columns && f.type === 'date' && !d.error && !vm.kind(f)?.def?.format ? shortWhen(d.value) : undefined}
+			{#if empty}
+				<!-- A column's slot with nothing in it: kept, so the values after it stay in their columns. -->
+				<span class="dv-field empty" data-field={f.id} data-type={f.type} aria-hidden="true"></span>
+			{:else}
+			<span class="dv-field" class:typed={isOverride(d)} data-field={f.id} data-type={f.type} {@attach hoverTip(names || f.type === 'checkbox' ? null : f.name)}>
 				{#if names}<span class="dv-name">{f.name}</span>{:else if f.type !== 'checkbox'}<span class="sr-only">{f.name}: </span>{/if}
-				{#if f.type === 'checkbox' && !vm.kind(f)?.cell}<ParasolIcon name={checkedIcon(f)} label={f.name} class="dv-checked size-3.5 shrink-0" />{:else}<CellValue field={f} value={d.value} error={d.error} kinds={vm.kinds} row={id} muted={d.origin === 'formula' && f.type === 'text'} />{/if}
+				{#if f.type === 'checkbox' && !vm.kind(f)?.cell}<ParasolIcon name={checkedIcon(f)} label={f.name} class="dv-checked size-3.5 shrink-0" />{:else if short}<span class="dv-text">{short}</span>{:else}<CellValue field={f} value={d.value} error={d.error} kinds={vm.kinds} row={id} muted={d.origin === 'formula' && f.type === 'text'} />{/if}
 				<SyncMark source={vm.source} row={id} field={f.id} />
 			</span>
+			{/if}
 		{/each}
 	</div>
 {/if}
@@ -73,6 +100,9 @@
 	/* One line: values past the end are cut, never wrapped onto a second line. The cut starts a
 	   pill's hang further left, so a pill that opens the line isn't clipped on its round end. */
 	.dv-fields.line {
+		/* The line's whole width, never its content's: a value's share (max-width: 50%, below) is of
+		   the room the line has, not of a box that shrank to the values (which cut a name that fits). */
+		flex: 1 1 auto;
 		flex-wrap: nowrap;
 		overflow: hidden;
 		padding-inline-start: var(--dv-pill-hang);
@@ -89,6 +119,25 @@
 		flex-shrink: 1;
 		max-width: none;
 		min-width: 0;
+	}
+	/* Slots of set widths (text grows to a limit rather than cut a name that fits), so values line up down the list. */
+	.dv-fields.columns > .dv-field {
+		flex: none;
+		min-width: 7em;
+		max-width: 12em;
+	}
+	.dv-fields.columns > .dv-field:last-child {
+		flex-shrink: 1;
+		min-width: 7em;
+		max-width: 12em;
+	}
+	.dv-fields.columns > .dv-field:is([data-type='date'], [data-type='number']) {
+		justify-content: flex-end;
+		min-width: 5em;
+		font-variant-numeric: tabular-nums;
+	}
+	.dv-fields.columns > .dv-field[data-type='checkbox'] {
+		min-width: var(--parasol-space-3-5);
 	}
 	.dv-fields.stack {
 		flex-direction: column;
