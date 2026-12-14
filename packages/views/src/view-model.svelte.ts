@@ -74,7 +74,7 @@ import type { IconName } from '@parasolui/ui/icon'
 import type { ViewMore } from './toolbar/more-items'
 import { registerUndo, type UndoRegistration } from '@parasolui/ui/undo'
 import { tick, untrack, type Snippet } from 'svelte'
-import { HUES } from '@parasolui/tokens/hues'
+import { HUES, type Hue } from '@parasolui/tokens/hues'
 import { SvelteSet } from 'svelte/reactivity'
 
 /**
@@ -234,6 +234,8 @@ export class ViewModel {
 	deletingField = $state<string | null>(null)
 	/** The rows a Custom sort… asks to put in order (SortOnceDialog): set by the Sort once menus. */
 	sortAsk = $state<SortOnceScope | null>(null)
+	/** Trash is open (⋯ → Trash, on a source with a trash: DataSource.trashed). */
+	trashOpen = $state(false)
 	/** The right-click menu that's open. */
 	menu = $state<MenuAt | null>(null)
 	/** The row open as a page, beside the view ('side') or in place of it ('page'). */
@@ -647,7 +649,7 @@ export class ViewModel {
 		const g = v.group
 		// A board's sub-groups rearrange its cards too; unset, the arrangement reads as it did.
 		const sub = v.subgroup && v.kind === 'board' ? [[v.subgroup.field, v.subgroup.order, v.subgroup.hideEmpty, v.subgroup.keepEmpty]] : []
-		return JSON.stringify([v.sorts, v.filters, v.match, g && [g.field, g.order, g.hideEmpty, g.keepEmpty], v.hiddenRows, v.showHidden, this.#resorts, v.scope, v.quickFilters, v.page, ...sub])
+		return JSON.stringify([v.sorts, v.filters, v.match, g && [g.field, g.order, g.hideEmpty, g.keepEmpty, g.hidden], v.hiddenRows, v.showHidden, this.#resorts, v.scope, v.quickFilters, v.page, ...sub])
 	})
 	/**
 	 * When the layouts slide their items (flourish 8): the view's arrangement, and a row being let go
@@ -1080,10 +1082,25 @@ export class ViewModel {
 					}
 				: null
 		if (!at) return
-		const n = pasteText(this.source, text, at, {
-			rows: this.rows,
-			fields: this.fieldIds,
-		})
+		const s = this.source
+		const order = { rows: this.rows, fields: this.fieldIds }
+		// More lines than rows below: rows are added for the rest, as Sheets and Notion do, in the
+		// same undo step. Not in a grouped view, where a new row's group would be a guess.
+		const lines = text.replace(/\r?\n$/, '').split(/\r?\n/).length
+		const short = isBlock(text) ? order.rows.indexOf(at.rows[0]) + lines - order.rows.length : 0
+		let n = 0
+		if (short > 0 && s.addRow && s.transact && !this.result.groups && order.rows.length) {
+			s.transact(`Paste ${lines} rows`, () => {
+				const after = s.rows.indexOf(order.rows.at(-1)!) + 1
+				const added: string[] = []
+				for (let k = 0; k < short; k++) {
+					const id = s.addRow!(after + k)
+					this.fillNew(id)
+					added.push(id)
+				}
+				n = pasteText(s, text, at, { rows: [...order.rows, ...added], fields: order.fields })
+			})
+		} else n = pasteText(s, text, at, order)
 		// A block pasted at one value selects what it filled, as spreadsheets do.
 		if (isBlock(text) && this.sel.size === 1 && this.sel.anchor) {
 			const lines = text.replace(/\r?\n$/, '').split(/\r?\n/)
@@ -1357,10 +1374,11 @@ export class ViewModel {
 		}
 	}
 
-	addRow(after?: string) {
+	/** Adds a row after `after`, else at `place` in the source's order (0: first), else last; its title ready to type. */
+	addRow(after?: string, place?: number) {
 		const s = this.source
 		if (!s.addRow) return
-		const at = after ? s.rows.indexOf(after) + 1 : undefined
+		const at = after ? s.rows.indexOf(after) + 1 : place
 		// The new row takes the fields' defaults and the view's scope, in the same undo step (fillNew).
 		const scoped = newRowValues(this.view, s.fields, s.kinds).length > 0
 		let id = ''
@@ -1677,7 +1695,7 @@ export class ViewModel {
 	 * sub-groups, New in a sub-group's column gives `subgroup` (its key) too, and the row takes both
 	 * values in the one step.
 	 */
-	addRowIn(group: string, subgroup?: string) {
+	addRowIn(group: string, subgroup?: string, place?: number) {
 		const gf = this.view.group && this.field(this.view.group.field)
 		const into = gf && this.typeOf(gf).intoGroup
 		const sf = subgroup !== undefined && subgroup !== NO_GROUP ? this.#subgroupField : undefined
@@ -1685,7 +1703,7 @@ export class ViewModel {
 		if (!s.addRow) return
 		let id = ''
 		const run = () => {
-			id = s.addRow!()
+			id = s.addRow!(place)
 			this.fillNew(id)
 			const v = gf && into ? into(null, NO_GROUP, group, gf) : undefined
 			const w = sf ? this.typeOf(sf).intoGroup?.(null, NO_GROUP, subgroup!, sf) : undefined
@@ -1696,6 +1714,16 @@ export class ViewModel {
 		else run()
 		this.startNew(id)
 		return id
+	}
+
+	/**
+	 * A new row at the top (the toolbar's New with ViewHost's `newRow="top"`, as task managers and
+	 * inboxes add): first in the source's order, in the first group when the view groups, its title
+	 * ready to type. A sorted view puts it where its sort says.
+	 */
+	addRowFirst() {
+		const g = this.result.groups?.[0]
+		return g ? this.addRowIn(g.key, undefined, 0) : this.addRow(undefined, 0)
 	}
 
 	/**
@@ -1747,9 +1775,137 @@ export class ViewModel {
 		return this.sel.isRow(id) ? this.rows.filter((r) => this.sel.isRow(r)) : [id]
 	}
 
-	/** Rows can be put in order by hand when the view shows the source's own order (no sort). */
+	/**
+	 * Rows can be put in order by hand when the source can move them (it has `moveRows`, and its
+	 * abilities say it may: `can.moveRows` and `can.edit`) and the view shows the source's own order (no sort).
+	 */
 	get canMoveRows() {
-		return !!this.source.moveRows && !this.view.sorts.length
+		const s = this.source
+		return !!s.moveRows && !!s.can.moveRows && !!s.can.edit && !this.view.sorts.length
+	}
+
+	/**
+	 * Moves the selected rows one step without a drag (⌘⇧↑ ↓ ← →, design rule: a way to move that
+	 * isn't a drag, WCAG 2.5.7). Up and down move them past the row before or after them in their
+	 * group, when rows can be put in order by hand; left and right move them to the group before or
+	 * after (a board's next column), when the view groups by a property rows can be moved between.
+	 * One undo step. False when nothing moved.
+	 */
+	moveSelected(dir: 'up' | 'down' | 'left' | 'right'): boolean {
+		const ids = this.rows.filter((r) => this.sel.isRow(r))
+		if (!ids.length) return false
+		const groups = this.result.groups
+		const home = groups?.find((g) => ids.every((id) => g.rows.includes(id)))
+		if (dir === 'left' || dir === 'right') {
+			if (!groups || !home || !this.canRegroup) return false
+			const to = groups[groups.indexOf(home) + (dir === 'right' ? 1 : -1)]
+			if (!to) return false
+			this.moveToGroup(ids, to.key)
+			this.#keepInView(ids[0])
+			return true
+		}
+		if (!this.canMoveRows) return false
+		// The rows they step past: those of their group, else the view's (without them).
+		const line = (home ? home.rows : groups ? null : this.rows)?.filter((r) => !ids.includes(r))
+		if (!line) return false
+		const first = (home?.rows ?? this.rows).indexOf(ids[0])
+		// Where the first of them sits among the others; up puts them one place before, down one after.
+		const at = (home?.rows ?? this.rows).slice(0, first).filter((r) => !ids.includes(r)).length
+		const to = dir === 'up' ? at - 1 : at + 1
+		if (to < 0 || to > line.length) return false
+		const g = home ? { from: home.key, to: home.key } : undefined
+		this.moveRowsBefore(ids, line[to] ?? null, g)
+		this.#keepInView(ids[0])
+		return true
+	}
+	#keepInView(id: string) {
+		queueMicrotask(() => {
+			if (this.reveal) this.reveal(id)
+			else (this.root ?? document).querySelector(`[data-row-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+		})
+	}
+
+	/** Whether a group can be hidden by itself (GroupRule.hidden): the view groups, and works out its own rows. */
+	get canHideGroups() {
+		return !!this.view.group && !this.paged
+	}
+	/** Hides one group and its rows (a board column's Hide); it's listed under Hidden groups to show again. */
+	hideGroup(key: string) {
+		const g = this.view.group
+		if (!g || g.hidden?.includes(key)) return
+		g.hidden = [...(g.hidden ?? []), key]
+		this.sel.prune()
+	}
+	/** Shows a group hidden with `hideGroup` again. */
+	showGroup(key: string) {
+		const g = this.view.group
+		if (!g?.hidden?.includes(key)) return
+		const left = g.hidden.filter((k) => k !== key)
+		if (left.length) g.hidden = left
+		else delete g.hidden
+	}
+	/**
+	 * Moves a group to `to` among the groups that show (a board column dragged by its header):
+	 * the view's group order becomes Manual, as dragging in the Group panel makes it.
+	 */
+	moveGroup(key: string, to: number) {
+		const g = this.view.group
+		const shown = (this.result.groups ?? []).map((x) => x.key)
+		const from = shown.indexOf(key)
+		if (!g || from < 0 || to === from || to < 0 || to >= shown.length) return
+		shown.splice(from, 1)
+		shown.splice(to, 0, key)
+		// Hidden groups keep their place in a manual order, after the ones that show.
+		const rest = (g.order?.by === 'manual' ? (g.order.keys ?? []) : []).filter((k) => !shown.includes(k))
+		g.order = { by: 'manual', keys: [...shown, ...rest] }
+	}
+	/** Whether the view's groups are a choice's options that can be renamed, recolored and deleted from the view. */
+	get canEditGroups() {
+		return !!this.#groupChoice
+	}
+	/** Renames a group: the option it is (a board column's Rename). */
+	renameGroup(key: string, label: string) {
+		const f = this.#groupChoice
+		const name = label.trim()
+		const o = f?.options?.find((x) => x.id === key)
+		if (!f || !o || !name || name === o.label) return
+		if (f.options!.some((x) => x.id !== key && x.label.toLowerCase() === name.toLowerCase())) {
+			this.tell(`There's a group called ${name} already`, null)
+			return
+		}
+		this.source.updateField!(f.id, { options: f.options!.map((x) => (x.id === key ? { ...x, label: name } : x)) })
+	}
+	/** Gives a group (the option it is) a color. */
+	colorGroup(key: string, hue: Hue) {
+		const f = this.#groupChoice
+		if (!f?.options?.some((x) => x.id === key)) return
+		this.source.updateField!(f.id, { options: f.options.map((x) => (x.id === key ? { ...x, hue } : x)) })
+	}
+	/**
+	 * Deletes a group: the option goes, and its rows lose it, so they move to the "No …" group. One
+	 * undo step, with a toast that says how many rows moved.
+	 */
+	deleteGroup(key: string) {
+		const f = this.#groupChoice
+		const o = f?.options?.find((x) => x.id === key)
+		if (!f || !o) return
+		const s = this.source
+		const into = this.typeOf(f).intoGroup
+		const had = s.rows.filter((r) => this.typeOf(f).groups(s.cell(r, f.id).value, f).some((k) => k.key === key))
+		const run = () => {
+			const edits = into ? had.flatMap((row) => {
+				const v = into(s.cell(row, f.id).value, key, NO_GROUP, f)
+				return v === undefined ? [] : [{ row, field: f.id, value: v }]
+			}) : []
+			if (edits.length) s.write(edits)
+			s.updateField!(f.id, { options: f.options!.filter((x) => x.id !== key), ...(f.defaultOption === key ? { defaultOption: undefined } : {}) })
+		}
+		if (s.transact) s.transact(`Delete ${o.label}`, run)
+		else run()
+		const g = this.view.group
+		if (g?.order?.by === 'manual' && g.order.keys?.includes(key)) g.order = { ...g.order, keys: g.order.keys.filter((k) => k !== key) }
+		if (g?.hidden?.includes(key)) this.showGroup(key)
+		this.tell(had.length ? `Deleted ${o.label}; ${this.said(had.length)} moved to No ${f.name}` : `Deleted ${o.label}`)
 	}
 
 	/** Rows can be dragged between groups when the grouping field takes a value from a group key. */

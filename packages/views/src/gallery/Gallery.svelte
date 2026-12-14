@@ -28,6 +28,8 @@
 	let { vm }: { vm: ViewModel } = $props()
 
 	let root = $state<HTMLDivElement>()
+	/** The New rows: one under the cards, or one under each open group's. */
+	const newRows = $derived(!vm.source.addRow ? 0 : vm.result.groups ? vm.result.groups.filter((g) => !g.collapsed).length : vm.result.rows.length ? 1 : 0)
 	// Cards slide when the view re-sorts, filters or groups, and cascade in on the first render.
 	layoutMotion(() => vm, () => root)
 	// Where focus goes back to after a menu or the bulk bar acts (vm.refocus).
@@ -196,8 +198,17 @@
 	</div>
 {/snippet}
 
+<!-- New, after a gallery's cards or a group's, as the board's columns have it: the card takes the group's value. -->
+{#snippet newCard(group: string)}
+	{#if vm.source.addRow}
+		<div class="dv-gallery-new" role="row">
+			<div role="gridcell"><Button variant="ghost" size="sm" class="justify-start gap-1.5 font-normal text-muted-foreground" onclick={() => (group ? vm.addRowIn(group) : vm.addRow())} data-parasol-row-button data-testid="gallery-new-card"><ParasolIcon name="lucide:plus" class="size-3.5" />New</Button></div>
+		</div>
+	{/if}
+{/snippet}
+
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div bind:this={root} class="dv-gallery parasol-scroll-inset" style:--dv-laid={pinned} data-pinned={pinned ? '' : undefined} role="grid" aria-label="Gallery" aria-multiselectable="true" aria-rowcount={masonry ? -1 : flat.items.length + (vm.empty || !vm.result.rows.length ? 1 : 0)} tabindex="0" data-focus-park onkeydown={(e) => (quickLook(e) || itemKey(e, vm)) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="gallery" {@attach marquee(vm)} {@attach fit} {@attach win.scroller} {@attach keepInPlace(hold)} {@attach listFade(edgeFadeOptions(vm.edgeFade))}>
+<div bind:this={root} class="dv-gallery parasol-scroll-inset" style:--dv-laid={pinned} data-pinned={pinned ? '' : undefined} role="grid" aria-label="Gallery" aria-multiselectable="true" aria-rowcount={masonry ? -1 : flat.items.length + (vm.empty || !vm.result.rows.length ? 1 : 0) + newRows} tabindex="0" data-focus-park onkeydown={(e) => (quickLook(e) || itemKey(e, vm)) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="gallery" {@attach marquee(vm)} {@attach fit} {@attach win.scroller} {@attach keepInPlace(hold)} {@attach listFade(edgeFadeOptions(vm.edgeFade))}>
 	<div {@attach win.body}></div>
 	{#if vm.result.groups}
 		{#each vm.result.groups as g (g.key)}
@@ -208,13 +219,14 @@
 						<GroupHeader label={g.label} hue={g.hue as Hue | undefined} count={rowCount(g)} measure={g.measure} collapsed={g.collapsed} ontoggle={() => vm.toggleGroup(g.key)} data-testid="group-{g.key}" />
 					</div>
 				</div>
-				{#if !g.collapsed}{@render cards(g.key, g.rows)}{#if g.more}<div class="dv-gallery-more" role="row"><div role="gridcell"><LoadMore {vm} group={g.key} /></div></div>{/if}{/if}
+				{#if !g.collapsed}{@render cards(g.key, g.rows)}{#if g.more}<div class="dv-gallery-more" role="row"><div role="gridcell"><LoadMore {vm} group={g.key} /></div></div>{/if}{@render newCard(g.key)}{/if}
 			</div>
 		{/each}
 	{:else}
 		{@render cards('', vm.result.rows)}
 		<!-- A source that arranges holds a gallery's first cards: Load more asks for more (a gallery over every row shows them all). -->
 		{#if vm.result.more}<div class="dv-gallery-more" role="row"><div role="gridcell"><LoadMore {vm} /></div></div>{/if}
+		{#if vm.result.rows.length}{@render newCard('')}{/if}
 	{/if}
 	{#if vm.empty && !vm.result.groups}
 		<!-- Nothing yet: a card-shaped Add row where the first card will go (design rule 91). -->
@@ -305,6 +317,10 @@
 	}
 	.dv-empty {
 		color: var(--muted-foreground);
+	}
+	.dv-gallery-new {
+		margin-inline-start: calc(-1 * var(--parasol-space-2));
+		margin-block-start: calc(-1 * var(--parasol-space-1));
 	}
 	/* The Add row card: a card's size, corners and hairline, holding the place of the first card. */
 	.dv-mock-cell {

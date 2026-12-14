@@ -170,7 +170,7 @@
 		<span class="said" data-testid="selection-said">{sel?.rows.length ? `${sel.rows.length} selected` : sel?.cursor ? `On ${nameOf(sel.cursor)}` : 'Select artworks in the table'}</span>
 	</div>
 	<div class="views">
-		<div class="view" data-testid="visit-view"><ViewHost bind:this={host} source={visit} view={visitView} paneId="example-visit" /></div>
+		<div class="view" data-testid="visit-view"><ViewHost bind:this={host} source={visit} view={visitView} paneId="example-visit" newRow="top" trash /></div>
 		<div class="view" data-testid="journal-view"><ViewHost source={journal} view={logView} paneId="example-journal">
 				{#snippet empty()}<EmptyState icon="lucide:notebook-pen" title="Nothing seen yet" description="Mark an artwork seen, and its Journal entry appears here." />{/snippet}
 			</ViewHost></div>

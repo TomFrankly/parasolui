@@ -61,6 +61,11 @@ export type GroupRule = {
 	 */
 	keepEmpty?: boolean
 	order?: GroupOrder
+	/**
+	 * Groups hidden one by one, by key (Notion's Hidden groups): they don't show, nor do their rows.
+	 * A board lists them at its end, each with its count, to show again.
+	 */
+	hidden?: string[]
 	/** Where the "No …" group goes: last (unset, the default) or first (Notion's default). */
 	noValue?: 'first' | 'last'
 }

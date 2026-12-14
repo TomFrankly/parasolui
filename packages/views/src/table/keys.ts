@@ -27,6 +27,8 @@ export function tableKey(e: KeyboardEvent, vm: ViewModel): boolean {
 	if (mod(e) && k.toLowerCase() === 'a') return (sel.selectAll(), true)
 	if (mod(e) && k.toLowerCase() === 'd') return (vm.fillDown(), true)
 
+	// ⌘⇧↑ ↓ with whole rows ticked moves them up or down (ViewModel.moveSelected); with values selected it selects to the edge.
+	if (mod(e) && e.shiftKey && !e.altKey && (k === 'ArrowUp' || k === 'ArrowDown') && !sel.focus && sel.rows.length) return vm.moveSelected(k === 'ArrowUp' ? 'up' : 'down')
 	const arrows: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }
 	if (arrows[k]) {
 		const back = vm.opened ?? sel.rowAnchor
