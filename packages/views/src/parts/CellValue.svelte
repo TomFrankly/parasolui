@@ -18,7 +18,7 @@
 	import { lightbox as opensLarge } from '@parasolui/ui/lightbox'
 	import type { Hue } from '@parasolui/tokens/hues'
 	import { isIconCell, type Field, type Value } from '../core/model'
-	import { formatValue, givesNumber, optionOf, typeOf } from '../core/types'
+	import { formatValue, givesNumber, isEmail, optionOf, telHref, typeOf } from '../core/types'
 	import { LINE_REFS, openRef, refInfo, refLimit, refResolver } from '../core/refs'
 	import { isRich } from '../core/rich'
 	import { clipLength, frameStyle, isClip, pictureOf, stillOf } from '@parasolui/ui/picture'
@@ -150,6 +150,13 @@
 	<!-- No picture: nothing. -->
 {:else if field.type === 'url' && typeof value === 'string' && value}
 	<LinkValue class="dv-link" href={value} {wrap} />
+{:else if field.type === 'email' && typeof value === 'string' && value}
+	<!-- An address opens the mail app; text that isn't one is kept as typed, marked. -->
+	{#if isEmail(value)}<LinkValue class="dv-link" href="mailto:{value.trim()}" {wrap} />{:else}<span class="dv-text dv-invalid" class:wrap data-testid="invalid-email" {@attach shellTooltip({ text: 'Not an email address' })}>{value}</span>{/if}
+{:else if field.type === 'phone' && typeof value === 'string' && value}
+	<!-- A number calls from a phone; shown as typed. -->
+	{@const tel = telHref(value)}
+	{#if tel}<LinkValue class="dv-link" href={tel} label={value} {wrap} />{:else}<span class="dv-text" class:wrap>{value}</span>{/if}
 {:else if field.type === 'date' && field.dateFormat === 'relative' && typeof value === 'string' && value}
 	<!-- Notion's Relative date format: from now, kept current, the exact date on hover. -->
 	<span class="dv-text" class:muted><RelativeTime {value} /></span>
@@ -204,6 +211,12 @@
 	/* A formula that has no value in this row: why, in the error color. */
 	.dv-formula-error {
 		color: var(--destructive-text);
+	}
+	/* Text in an Email property that isn't an address: kept, with a wavy line under it. */
+	.dv-invalid {
+		text-decoration: underline wavy var(--destructive-text);
+		text-decoration-thickness: 1px;
+		text-underline-offset: var(--parasol-space-0-5);
 	}
 	.dv-text.muted {
 		color: var(--muted-foreground);

@@ -1,6 +1,6 @@
 <!--
   What can be done to a row (or the selected rows, when it's one of them), as menu items: the
-  right-click menu's and the table gutter's. `field` is the value under the pointer in the table,
+  right-click menu's and the table gutter's. In a grouped view, Move to puts them in another group. `field` is the value under the pointer in the table,
   which adds its own items (edit it, fill down, filter by it). It opens from the keyboard with ⌘/
   at the selected row or value. Each item shows its key: ⌘↵ Open, F2 Rename, ⌫ Clear on a value
   and Delete on rows (design rule 32). The app's own items (ViewHost's `menu`) go above Delete.
@@ -13,6 +13,8 @@
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
 	import { ParasolIcon } from '@parasolui/ui/icon'
 	import type { ViewModel } from '../view-model.svelte'
+	import { Tag } from '@parasolui/ui/tag'
+	import { choiceHue } from '../hue'
 	import SortOnceItems from './SortOnceItems.svelte'
 
 	let { vm, row, field }: { vm: ViewModel; row: string; field?: string } = $props()
@@ -33,6 +35,13 @@
 	const selectAll = $derived(targets.length > 1 && vm.layout !== 'table' && !vm.sel.all && targets.length < vm.rowCount)
 	/** Select all over a query source picks rows not loaded here: changes to them wait, as the bar's do. */
 	const partial = $derived(vm.sel.isRow(row) && vm.sel.all && vm.sel.count > targets.length)
+	/** Move to: the other groups the rows can go to, when the view groups by a property rows move between (the way to move that isn't a drag). */
+	const moveTo = $derived.by(() => {
+		const groups = vm.result.groups
+		if (!groups || !vm.canRegroup) return []
+		const home = groups.find((g) => targets.every((id) => g.rows.includes(id)))
+		return groups.filter((g) => g !== home)
+	})
 	// Edit property's editor hangs where the menu was: from its item, else the point it opened at.
 	let sub = $state<HTMLElement | null>(null)
 	const here = (): DOMRect => sub?.getBoundingClientRect() ?? DOMRect.fromRect({ x: vm.menu?.x ?? 0, y: vm.menu?.y ?? 0, width: 0, height: 0 })
@@ -88,6 +97,16 @@
 	{:else}
 		<DropdownMenu.Item onSelect={() => vm.sel.edit({ row, field: f.id })}><ParasolIcon name="lucide:text-cursor-input" /><DropdownMenu.ItemText before="Edit " text={f.name} /></DropdownMenu.Item>
 	{/if}
+{/if}
+{#if moveTo.length && !range}
+	<DropdownMenu.Sub>
+		<DropdownMenu.SubTrigger disabled={partial} data-testid="menu-move-to"><ParasolIcon name="lucide:arrow-right-left" />Move to</DropdownMenu.SubTrigger>
+		<DropdownMenu.SubContent>
+			{#each moveTo as g (g.key)}
+				<DropdownMenu.Item onSelect={() => vm.moveToGroup(targets, g.key)} data-testid="menu-move-to-{g.key}">{#if g.hue}<Tag hue={choiceHue(g.hue)} label={g.label} size="sm" />{:else}<DropdownMenu.ItemText text={g.label} />{/if}</DropdownMenu.Item>
+			{/each}
+		</DropdownMenu.SubContent>
+	</DropdownMenu.Sub>
 {/if}
 {#if settable.length && !range}
 	<DropdownMenu.Sub>

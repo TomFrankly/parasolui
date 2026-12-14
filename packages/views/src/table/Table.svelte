@@ -35,11 +35,11 @@
 	import BulkEditor from '../parts/BulkEditor.svelte'
 	import { marquee } from '../parts/marquee'
 	import SummaryCell from './SummaryCell.svelte'
-	import { dragFrom, dropIndex } from '@parasolui/ui/drag'
+	import { dragFrom, dropIndex, holdsTouch } from '@parasolui/ui/drag'
 	import { cellAt, rowAt } from './drag'
 	import { tableKey } from './keys'
 	import { liftGhost } from '../parts/ghost'
-	import { anyCover, coverPicture, isRowMenuKey } from '../parts/items'
+	import { anyCover, coverPicture, isRowMenuKey, tapOrHold } from '../parts/items'
 	import { frameStyle, stillOf } from '@parasolui/ui/picture'
 	type Ghost = ReturnType<typeof liftGhost>
 	import { paneEasing } from '@parasolui/ui/motion'
@@ -440,6 +440,7 @@
 		if (vm.sel.isEditing(c.row, c.field)) return
 		e.preventDefault()
 		focusGrid()
+		if (e.pointerType === 'touch') return touchCell(e, c)
 		vm.sel.pick(c, e.shiftKey)
 		const plain = !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey
 		dragFrom(e, {
@@ -449,10 +450,38 @@
 				if (to) vm.sel.pick(to, true)
 			},
 			// A plain click on a value types into it (a checkbox ticks itself); a drag or a ⇧-click selects.
-			end: (dragged) => {
-				if (!dragged && plain && (vm.field(c.field)?.type !== 'checkbox' || vm.kind(vm.field(c.field) ?? {})?.editor)) vm.startEdit(c)
+			end: (dragged, _, cancelled) => {
+				if (!dragged && !cancelled && plain) editOnClick(c)
 			},
 		})
+	}
+
+	/** A click on a value types into it; a checkbox ticks itself, unless its kind has an editor. */
+	const editOnClick = (c: { row: string; field: string }) => {
+		if (vm.field(c.field)?.type !== 'checkbox' || vm.kind(vm.field(c.field) ?? {})?.editor) vm.startEdit(c)
+	}
+
+	/**
+	 * A finger on a value: a tap is a click (it types into the value), a swipe scrolls, a long press
+	 * opens the row's menu where it rests (it doesn't start an edit), and a long press then a move
+	 * drags the row, when rows can move. Selecting a range of values is the mouse's and the keys'.
+	 */
+	function touchCell(e: PointerEvent, c: { row: string; field: string }) {
+		const tap = () => {
+			vm.sel.pick(c)
+			editOnClick(c)
+		}
+		const { clientX: x, clientY: y } = e
+		const menu = () => {
+			if (!vm.sel.inRange(c.row, c.field) && !vm.sel.isRow(c.row)) vm.sel.pick(c)
+			vm.menu = { x, y, row: c.row, field: c.field }
+			return () => {
+				const m = vm.menu
+				if (m && m.row === c.row && m.x === x && m.y === y) vm.menu = null
+			}
+		}
+		if (vm.canDragRows) moveRows(e, c.row, tap, menu)
+		else tapOrHold(e, tap, menu)
 	}
 
 	/** Right-click on a value: the row's menu, with the value's own items. A value outside the range becomes the selection. */
@@ -529,11 +558,21 @@
 			open()
 			return
 		}
+		moveRows(e, id, open)
+	}
+
+	/**
+	 * A press that drags row `id` (with the other selected rows) to a new place; a press that doesn't
+	 * move is `onclick`. `hold`: on a touch screen the row drags only once held, and held still it
+	 * does `hold` (opens the row's menu).
+	 */
+	function moveRows(e: PointerEvent, id: string, onclick: () => void, hold?: () => () => void) {
 		const ids = vm.rowsFor(id)
-		const from = (e.currentTarget as HTMLElement).closest<HTMLElement>('[data-row-id]')?.dataset.group ?? ''
+		const from = root?.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(id)}"]`)?.dataset.group ?? ''
 		let ghost: Ghost | null = null
 		dragFrom(e, {
 			scroller,
+			hold,
 			start: () => {
 				rowDrag = { ids, at: -1, y: 0 }
 				movingRows = new Set(ids)
@@ -556,7 +595,7 @@
 				movingRows = null
 				// The ghost settles onto the row in its new place, or back where it was.
 				const back = () => ghost?.drop('start')
-				if (!dragged) return back(), open()
+				if (!dragged) return cancelled ? back() : (back(), onclick())
 				if (!d || d.at < 0 || cancelled) return back()
 				const els = [...(root?.querySelectorAll<HTMLElement>('[data-row-id]') ?? [])]
 				const target = els[d.at] ?? null
@@ -864,6 +903,7 @@
 	{onpaste}
 	data-testid="table"
 	{@attach marquee(vm)}
+	{@attach holdsTouch}
 >
 	<!-- Pointer only: which cell is under the pointer, for its copy button (the focused cell has its own). -->
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -893,7 +933,7 @@
 							<DropdownMenu.Content align="end" class="min-w-44">
 								<!-- Parasol UI's types, then the app's addable kinds (vm.addChoices). The new property's header opens its name, ready to type. -->
 								{#each vm.addChoices as c (c.key)}
-									<DropdownMenu.Item onSelect={() => (vm.naming = vm.addProperty(c) ?? null)} data-testid="add-{c.kind ? `kind-${c.kind.id}` : c.type}"><ParasolIcon name={c.icon} />{c.label}</DropdownMenu.Item>
+									<DropdownMenu.Item onSelect={() => (vm.naming = vm.addProperty(c) ?? null)} data-testid="add-{c.slug}"><ParasolIcon name={c.icon} />{c.label}</DropdownMenu.Item>
 								{/each}
 							</DropdownMenu.Content>
 						</DropdownMenu.Root>

@@ -41,6 +41,12 @@ export const PAGE_DEMOS: PageDemo[] = [
 		line: 'Chat with AI models',
 		icon: '<path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z" />',
 	},
+	{
+		id: 'tasks',
+		name: 'Tasks',
+		line: 'Traditional task management',
+		icon: '<path d="M13 5h8M13 12h8M13 19h8" /><path d="m3 17 2 2 4-4M3 7l2 2 4-4" />',
+	},
 ]
 
 /**

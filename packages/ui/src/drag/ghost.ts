@@ -190,9 +190,10 @@ export function liftGhost(els: HTMLElement[], start: PointerEvent, opts: GhostOp
 /**
  * The line that shows where a drop will land: a thin bar you place with `show()` as the pointer
  * moves. Pass what is dragged (`from`) so the line lands in the same shell. It carries
- * `data-testid="drop-line"` and stays hidden until the first `show()`.
+ * `data-testid="drop-line"` and stays hidden until the first `show()`. With `clip` (the scroller
+ * the drop is in) the line is cut to its box, so it never draws over a pane beside it.
  */
-export function dropLine(from: HTMLElement): DropLine {
+export function dropLine(from: HTMLElement, clip?: HTMLElement | null): DropLine {
 	const line = document.createElement('div')
 	line.className = 'parasol-drop-line'
 	line.setAttribute('aria-hidden', 'true')
@@ -202,6 +203,16 @@ export function dropLine(from: HTMLElement): DropLine {
 	host.appendChild(line)
 	return {
 		show(box) {
+			// Kept inside `clip`'s box, so a line for a row half scrolled out of view (behind a side
+			// pane, say) ends where the row's visible part does.
+			const c = clip?.getBoundingClientRect()
+			// (A box with no width isn't laid out: nothing to cut to.)
+			if (c?.width) {
+				const x = Math.max(box.x, c.left)
+				const w = Math.min(box.x + box.w, c.right) - x
+				if (w <= 0) return void (line.style.display = 'none')
+				box = { ...box, x, w }
+			}
 			// Viewport pixels in, the frame's layout pixels out (see liftGhost).
 			const frame = fixedFrameOf(host)
 			const k = frame.scale

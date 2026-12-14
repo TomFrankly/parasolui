@@ -24,11 +24,11 @@ export function fitCount(widths: readonly number[], available: number, gap: numb
 
 /** A URL as a person reads it: without its scheme and a leading `www.`. */
 export function linkLabel(url: string): string {
-	return url.replace(/^https?:\/\/(www\.)?/, '')
+	return url.replace(/^https?:\/\/(www\.)?/, '').replace(/^(mailto|tel):/i, '')
 }
 
 /**
- * A link that is safe to put in an `href`: a web or mail address, as the browser reads it. Anything
+ * A link that is safe to put in an `href`: a web, mail or phone (`tel:`) address, as the browser reads it. Anything
  * else (`javascript:`, `data:`, a relative path, text that isn't an address) is null, so a value
  * that came from a file, an API or another person can never run as script when clicked.
  */
@@ -37,7 +37,7 @@ export function webHref(url: string | null | undefined): string | null {
 	if (!raw) return null
 	try {
 		const u = new URL(raw)
-		return u.protocol === 'https:' || u.protocol === 'http:' || u.protocol === 'mailto:' ? u.href : null
+		return u.protocol === 'https:' || u.protocol === 'http:' || u.protocol === 'mailto:' || u.protocol === 'tel:' ? u.href : null
 	} catch {
 		return null
 	}

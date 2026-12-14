@@ -43,7 +43,11 @@ export const INTO = 'parasol-drop-into'
 
 type Spot = { /** The row it goes into, as its sub-item. */ into?: string; /** The place it lands in: two can share a group key (a board's sub-groups), so the drop goes by the element. */ zone: HTMLElement; group: string; /** The zone's sub-group, when it has one. */ subgroup?: string; before: string | null; /** A drop right by the held card: nothing moves. */ stay?: boolean; line: { x: number; y: number; w: number; h: number } }
 
-export function dragItems(e: PointerEvent, opts: { vm: ViewModel; id: string; root: HTMLElement; flow: Flow; onclick?: () => void }) {
+/**
+ * `onhold`: what a long press on a touch screen does (opens the item's menu); a touch drags only
+ * once held, so a swipe scrolls. It returns how to undo it when the held finger moves on to drag.
+ */
+export function dragItems(e: PointerEvent, opts: { vm: ViewModel; id: string; root: HTMLElement; flow: Flow; onclick?: () => void; onhold?: () => void | (() => void) }) {
 	const { vm, id, root, flow } = opts
 	const held = root.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(id)}"]`)
 	if (!held) return
@@ -82,10 +86,11 @@ export function dragItems(e: PointerEvent, opts: { vm: ViewModel; id: string; ro
 
 	dragFrom(e, {
 		scroller: root,
+		hold: opts.onhold ?? true,
 		start: () => {
 			ghost = liftGhost([held], e, { count: ids.length })
 			for (const r of held2) root.querySelector(`[data-row-id="${CSS.escape(r)}"]`)?.classList.add(LIFTED)
-			line = dropLine(held)
+			line = dropLine(held, root)
 		},
 		move: (ev) => {
 			ghost?.move(ev)
@@ -116,7 +121,8 @@ export function dragItems(e: PointerEvent, opts: { vm: ViewModel; id: string; ro
 			const moves = dragged && !cancelled && !!spot && !spot.stay && !shut(spot) && (reparents(spot) || !(isHome(spot) && (!vm.canMoveRows || spot.before === id)))
 			// The ghost settles onto the card in its new place, or back where it was.
 			ghost?.drop(moves ? () => root.querySelector(`[data-row-id="${CSS.escape(id)}"]`) : 'start')
-			if (!dragged) return opts.onclick?.()
+			// A press the browser took for a scroll, or a long press, isn't a click.
+			if (!dragged) return cancelled ? undefined : opts.onclick?.()
 			if (!moves || !spot) return
 			const group = vm.result.groups ? { from, to: spot.group } : undefined
 			// In another sub-group's column, the card takes that sub-group's value with the column's.

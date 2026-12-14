@@ -5,7 +5,7 @@
  */
 import type { Hue } from '@parasolui/tokens/hues'
 import type { DataSource, Field, Value } from './model'
-import { filterRules, isFilterGroup, ruleApplies, scopeFixes, scopeRules, thisPageRules, throughField, viewForPage, withThisPage, type FilterItem, type FilterRule, type GroupOrder, type GroupRule, type SortRule, type ViewConfig, type ViewKind } from './view'
+import { filterRules, groupField, isFilterGroup, ruleApplies, scopeFixes, scopeRules, thisPageRules, throughField, viewForPage, withThisPage, type FilterItem, type FilterRule, type GroupOrder, type GroupRule, type SortRule, type ViewConfig, type ViewKind } from './view'
 import { formatValue, isEmpty, NO_GROUP, typeOf, type GroupKey } from './types'
 import { refResolver } from './refs'
 import { summariesFor, summarize, summaryValue } from './summary'
@@ -47,6 +47,8 @@ export type QueryResult = {
 	rows: string[]
 	/** The groups, when the view groups; null otherwise. */
 	groups: RowGroup[] | null
+	/** Groups hidden one by one (GroupRule.hidden), with their rows, in the order they'd show; unset when none are. */
+	hiddenGroups?: RowGroup[]
 	/**
 	 * A board's sub-groups, when the view has them (ViewConfig.subgroup): each with its own part of
 	 * every column. Only a board gets them; a table, list or gallery is as without the setting. With
@@ -463,7 +465,7 @@ function arrange(source: DataSource, asked: ViewConfig): { result: QueryResult; 
 	if (rows !== ids) picked.set(rows, { ids, idx })
 
 	// A calendar places rows on their dates and a graph by its arrows, so neither groups them.
-	const gf = view.group && view.kind !== 'calendar' && view.kind !== 'graph' ? byId.get(view.group.field) : undefined
+	const gf = view.group && view.kind !== 'calendar' && view.kind !== 'graph' ? groupField(byId.get(view.group.field), view.group) : undefined
 	if (!view.group || !gf) return { result: { rows, groups: null, filteredOut, ...inScope, hidden: hiddenCount }, matched: rows, inView, keepsEmpty: false }
 
 	// While a filter or search narrows the rows, a table leaves out groups it emptied; a board keeps its columns to drop into.
@@ -473,12 +475,13 @@ function arrange(source: DataSource, asked: ViewConfig): { result: QueryResult; 
 	const list = made.groups
 	// A board's sub-groups (ViewConfig.subgroup): the same rows by a second property, under its own
 	// rule. Not for another layout, nor by the property the view already groups by.
-	const sf = view.subgroup && view.kind === 'board' ? byId.get(view.subgroup.field) : undefined
+	const sf = view.subgroup && view.kind === 'board' ? groupField(byId.get(view.subgroup.field), view.subgroup) : undefined
 	const subgroups = sf && sf.id !== gf.id ? { subgroups: { ...makeGroups(source, byId, idx, ids, dict(sf.id), sf, view.subgroup!, narrowed, fixes), split: { source, key: `${gf.id}\u0000${sf.id}`, repeats: made.repeats } } } : {}
 	// With each row's place in them noted (from what makeGroups noted), so placeOf finds it at once.
 	const grouped = rowsOf(list)
 	if (!made.repeats) onceRows.add(grouped)
-	return { result: { rows: grouped, groups: list, filteredOut, ...inScope, hidden: hiddenCount }, matched: rows, inView, keepsEmpty: made.keepsEmpty, ...subgroups }
+	const hiddenGroups = made.hidden.length ? { hiddenGroups: made.hidden } : {}
+	return { result: { rows: grouped, groups: list, ...hiddenGroups, filteredOut, ...inScope, hidden: hiddenCount }, matched: rows, inView, keepsEmpty: made.keepsEmpty, ...subgroups }
 }
 
 /** How many places of `idx` pass. */
@@ -819,7 +822,7 @@ function rankGrown(d: Dict, prev: Ranks, cmp: (a: number, b: number) => number):
  * emptied. `fixes`: the values the view's scope fixes (scopeFixes), which leave no other group to offer.
  */
 
-function makeGroups(source: DataSource, byId: Map<string, Field>, idx: Int32Array, ids: readonly string[], d: Dict, gf: Field, rule: GroupRule, narrowed: boolean, fixes: { field: string; value: Value }[]): { groups: RowGroup[]; keepsEmpty: boolean; repeats: boolean } {
+function makeGroups(source: DataSource, byId: Map<string, Field>, idx: Int32Array, ids: readonly string[], d: Dict, gf: Field, rule: GroupRule, narrowed: boolean, fixes: { field: string; value: Value }[]): { groups: RowGroup[]; hidden: RowGroup[]; keepsEmpty: boolean; repeats: boolean } {
 	const t = typeOf(gf, source.kinds)
 	const collapsed = new Set(rule.collapsed)
 	const made = groupRows(source, idx, ids, d, gf, t)
@@ -856,7 +859,11 @@ function makeGroups(source: DataSource, byId: Map<string, Field>, idx: Int32Arra
 	list = orderGroups(list, rule.order, source, byId)
 	if (rule.noValue === 'first') list = [...list.filter((g) => g.key === NO_GROUP), ...list.filter((g) => g.key !== NO_GROUP)]
 	if (rule.hideEmpty) list = list.filter((g) => g.rows.length)
-	return { groups: list, keepsEmpty: !!offered || (keeps && !!rule.keepEmpty), repeats }
+	// Groups hidden one by one (GroupRule.hidden) go, rows and all; a board lists them at its end to bring back.
+	const hide = rule.hidden?.length ? new Set(rule.hidden) : null
+	const hidden = hide ? list.filter((g) => hide.has(g.key)) : []
+	if (hide) list = list.filter((g) => !hide.has(g.key))
+	return { groups: list, hidden, keepsEmpty: !!offered || (keeps && !!rule.keepEmpty), repeats }
 }
 
 /** A view's rows grouped by a property, before the view's rule (its order, folded and empty groups) is applied. */

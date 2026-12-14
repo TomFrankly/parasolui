@@ -232,7 +232,7 @@ test.describe('touch screen', () => {
 	const { defaultBrowserType: _, ...pixel } = devices['Pixel 7']
 	test.use(pixel)
 
-	test('the format bar sits at the bottom of the visible area, clear of the selection', async ({ page }) => {
+	test('a selection keeps its tools in the keyboard toolbar, at the bottom of the visible area', async ({ page }) => {
 		await open(page)
 		const line = block(page, 'A row takes')
 		await line.tap()
@@ -240,8 +240,9 @@ test.describe('touch screen', () => {
 			const text = el.firstChild as Text
 			getSelection()?.setBaseAndExtent(text, 2, text, 5)
 		})
-		const bar = page.getByTestId('format-bar')
+		const bar = page.getByTestId('keyboard-toolbar')
 		await expect(bar).toBeVisible()
+		await expect(page.getByTestId('format-bar')).toHaveCount(0)
 		const box = (await bar.boundingBox())!
 		const vv = await page.evaluate(() => ({ top: visualViewport!.offsetTop, height: visualViewport!.height, width: visualViewport!.width }))
 		expect(box.y + box.height).toBeGreaterThan(vv.top + vv.height - 20)

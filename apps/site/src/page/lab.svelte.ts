@@ -181,13 +181,13 @@ export function wire() {
 		for (const node of [...h1.childNodes]) {
 			if (node.nodeType !== Node.TEXT_NODE) continue
 			const text = node.textContent ?? ''
-			const parts = text.split(/(data-driven|slop-free\.)/)
+			const parts = text.split(/(data-driven|UI polish\.)/)
 			if (parts.length === 1) continue
 			const frag = document.createDocumentFragment()
 			for (const part of parts) {
-				if (part === 'data-driven' || part === 'slop-free.') {
+				if (part === 'data-driven' || part === 'UI polish.') {
 					const span = document.createElement('span')
-					span.className = part === 'slop-free.' ? 'lab-acc' : 'lab-mark'
+					span.className = part === 'UI polish.' ? 'lab-acc' : 'lab-mark'
 					span.textContent = part
 					frag.append(span)
 				} else if (part) frag.append(part)

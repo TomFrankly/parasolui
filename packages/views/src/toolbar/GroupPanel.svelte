@@ -2,7 +2,8 @@
   Group: which field the rows group by (choices, dates by month, checkboxes…), how the groups are
   ordered, and whether empty groups show. The order is one picker like Group by's: the property's
   own order (a choice's options, or its values either way), A → Z, Manual (drag the groups below),
-  or by count. Orders the rows can change hold still while you work (ViewModel.result, the Re-sort toast).
+  or by count. A group can be hidden by itself (its eye in the Manual list, a board column's
+  menu); hidden ones are listed to show again. Orders the rows can change hold still while you work (ViewModel.result, the Re-sort toast).
 -->
 <script lang="ts">
 	import { ParasolIcon } from '@parasolui/ui/icon'
@@ -15,10 +16,12 @@
 	import { groupable } from '../core/types'
 	import { SUMMARIES } from '../core/summary'
 	import { groupBy, type GroupOrder } from '../core/view'
+	import { DATE_BY } from '../core/date-groups'
 	import type { ViewModel } from '../view-model.svelte'
 	import type { Field } from '../core/model'
 	import type { IconName } from '@parasolui/ui/icon'
-	import { quiet } from '../parts/button-looks'
+	import { quiet, quietIcon } from '../parts/button-looks'
+	import { shellTooltip } from '@parasolui/ui/desktop'
 	import PanelPick from './PanelPick.svelte'
 	import NewGroup from '../parts/NewGroup.svelte'
 
@@ -29,6 +32,8 @@
 	/** None, then every field rows can group by. */
 	const choices = $derived<{ id: string; name: string; icon?: IconName; field: Field | null }[]>([{ id: 'none', name: 'None', field: null }, ...options.map((f) => ({ id: f.id, name: f.name, icon: vm.icon(f), field: f }))])
 	const groups = $derived(vm.result.groups ?? [])
+	/** Groups hidden one by one (GroupRule.hidden), to show again. */
+	const hiddenGroups = $derived(vm.result.hiddenGroups ?? [])
 
 	// The order: a sort order, as Notion and Sheets offer for groups (rule 111), one list like Group by's.
 	const order = $derived<GroupOrder>(vm.view.group?.order ?? { by: 'default' })
@@ -120,6 +125,19 @@
 				<span class="dv-by">Group by</span>
 				<PanelPick items={choices} key={(c) => c.id} label={(c) => c.name} icon={(c) => c.icon} selected={(c) => (c.field?.id ?? null) === (current?.id ?? null)} onSelect={(c) => groupBy(vm.view, c.field)} listLabel="Group by" itemTestid={(c) => `group-by-${c.id}`} name="Group by" value={current?.name ?? 'None'} valueIcon={current ? vm.icon(current) : undefined} class="flex-1" testid="group-field" />
 		</div>
+		{#if vm.view.group && current?.type === 'date'}
+			{@const by = DATE_BY.find((d) => d.id === (vm.view.group?.dateBy ?? 'month'))}
+			<div class="dvp-rule" data-testid="group-date-by">
+				<span class="dv-by w-14">Date by</span>
+				<PanelPick items={DATE_BY} key={(d) => d.id} label={(d) => d.label} search={false} selected={(d) => d === by} onSelect={(d) => vm.view.group && (vm.view.group.dateBy = d.id === 'month' ? undefined : d.id)} listLabel="Date by" itemTestid={(d) => `group-date-by-${d.id}`} name="Date by" value={by?.label ?? 'Month'} class="flex-1" testid="group-date-by-pick" />
+			</div>
+			{#if vm.view.group.dateBy === 'week'}
+				<label class="dv-switch">
+					<span>Start week on Monday</span>
+					<Switch checked={!!vm.view.group.mondays} onCheckedChange={(on) => vm.view.group && (vm.view.group.mondays = on || undefined)} data-testid="group-mondays" />
+				</label>
+			{/if}
+		{/if}
 		{#if vm.view.group}
 			<div class="dvp-rule" data-testid="group-order">
 				<span class="dv-by">Order</span>
@@ -137,6 +155,18 @@
 								<ParasolIcon name="lucide:grip-vertical" class="size-3.5 shrink-0 text-muted-foreground" />
 								{#if g.hue}<Tag hue={choiceHue(g.hue)} label={g.label} size="sm" />{:else}<span class="min-w-0 truncate">{g.label}</span>{/if}
 							</button>
+							{#if vm.canHideGroups}<Button variant="ghost" size="icon-sm" class="dv-grow-hide {quietIcon}" aria-label="Hide {g.label}" onclick={() => vm.hideGroup(g.key)} data-testid="group-hide-{g.key}" {@attach shellTooltip('Hide')}><ParasolIcon name="lucide:eye-off" class="size-3.5" /></Button>{/if}
+						</div>
+					{/each}
+				</div>
+			{/if}
+			{#if hiddenGroups.length}
+				<div class="flex flex-col gap-0.5" role="list" aria-label="Hidden groups" data-testid="group-hidden-list">
+					<span class="dv-by px-0.5 pt-1">Hidden groups</span>
+					{#each hiddenGroups as g (g.key)}
+						<div class="dv-grow dv-grow-hidden" role="listitem">
+							<span class="dv-grow-name">{#if g.hue}<Tag hue={choiceHue(g.hue)} label={g.label} size="sm" />{:else}<span class="min-w-0 truncate">{g.label}</span>{/if}</span>
+							<Button variant="ghost" size="icon-sm" class={quietIcon} aria-label="Show {g.label}" onclick={() => vm.showGroup(g.key)} data-testid="group-show-{g.key}" {@attach shellTooltip('Show')}><ParasolIcon name="lucide:eye" class="size-3.5" /></Button>
 						</div>
 					{/each}
 				</div>
@@ -178,6 +208,29 @@
 		border-radius: var(--radius-sm);
 		background: var(--popover);
 	}
+	.dv-grow {
+		display: flex;
+		align-items: center;
+	}
+	.dv-grow-hidden {
+		justify-content: space-between;
+		gap: var(--parasol-space-1-5);
+		padding-inline-start: var(--parasol-space-1);
+		font-size: var(--parasol-type-label);
+	}
+	.dv-grow-name {
+		display: flex;
+		min-width: 0;
+	}
+	/* The eye shows on the row under the pointer or with the focus in it. */
+	.dv-grow :global(.dv-grow-hide) {
+		flex: none;
+		opacity: 0;
+	}
+	.dv-grow:hover :global(.dv-grow-hide),
+	.dv-grow:focus-within :global(.dv-grow-hide) {
+		opacity: 1;
+	}
 	.dv-grow.lifted {
 		z-index: 1;
 		box-shadow: var(--parasol-elevation-card);
@@ -186,7 +239,8 @@
 		display: flex;
 		align-items: center;
 		gap: var(--parasol-space-1-5);
-		width: 100%;
+		flex: 1;
+		min-width: 0;
 		height: var(--parasol-space-7);
 		padding-inline: var(--parasol-space-1);
 		border-radius: inherit;

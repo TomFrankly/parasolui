@@ -1372,6 +1372,8 @@ Anything else in the package is private and can move.
 - `type InsertLine`
 - `type InsertLineOptions`
 - `LIFTED`
+- `LONG_PRESS_MS`
+- `LONG_PRESS_SLOP`
 - `type Landing`
 - `dragFrom`
 - `dragRow`
@@ -1379,6 +1381,7 @@ Anything else in the package is private and can move.
 - `dropIndex`
 - `dropLine`
 - `dropLook`
+- `holdsTouch`
 - `insertLine`
 - `liftGhost`
 - `nearestEdge`

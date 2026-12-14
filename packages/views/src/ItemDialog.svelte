@@ -46,7 +46,7 @@
 	const webPic = $derived(pic ? webHref(pic) : null)
 	const fields = $derived(vm.source.fields.filter((f) => !f.primary && !f.computed))
 	const calculated = $derived(vm.source.fields.filter((f) => !f.primary && f.computed))
-	const LIVE = new Set(['checkbox', 'url', 'ref'])
+	const LIVE = new Set(['checkbox', 'url', 'email', 'phone', 'ref'])
 	const empty = (v: unknown) => v == null || v === '' || (Array.isArray(v) && !v.length)
 	const propsOf = (list: Field[]) =>
 		list.map((f) => {

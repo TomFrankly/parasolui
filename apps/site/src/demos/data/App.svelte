@@ -179,7 +179,7 @@
 	<DesktopShell fill="parent" embedded style="background: none" stack={NARROW} bind:pushed bind:narrow onsearch={() => (palette = true)} searchLabel="Search artworks" searchKeys={paletteKeys}>
 		{#snippet sidebar()}
 			{#if phone}
-				<Sidebar title="Artworks" label="Views">
+				<Sidebar title="Database" label="Views">
 					<SidebarSection>
 						{#each all as v (v.id)}
 							<SidebarItem icon={(KIND_ICON[v.kind] ?? 'lucide:table') as IconName} label={v.name} active={current === v.id} onclick={() => go(v.id)} />

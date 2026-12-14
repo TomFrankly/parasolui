@@ -44,7 +44,7 @@
 	} = $props()
 
 	/** Types whose value has controls of its own (ItemPage's). */
-	const LIVE = new Set(['checkbox', 'url', 'ref', 'image'])
+	const LIVE = new Set(['checkbox', 'url', 'email', 'phone', 'ref', 'image'])
 	const empty = (v: unknown) => v == null || v === '' || (Array.isArray(v) && !v.length)
 	const slot = (f: Field) => f.type === 'image' && !f.computed && !!vm.source.putImage
 	const items = $derived(
@@ -114,7 +114,7 @@
 			{/if}
 		{/snippet}
 		{#snippet editor(p)}
-			<CellEditor field={p.field} value={p.data.value} kinds={vm.kinds} rows={[id]} oncommit={(t) => commit(p.field, t)} oncancel={() => cancel(p.field)} onlive={(t) => live(p.field, t)} onoptions={vm.canEditOptions(p.field) ? () => ((editing = null), vm.editOptions(p.field.id)) : undefined} />
+			<CellEditor field={p.field} value={p.data.value} kinds={vm.kinds} rows={[id]} oncommit={(t) => commit(p.field, t)} oncancel={() => cancel(p.field)} onlive={(t) => live(p.field, t)} onoptions={vm.canEditOptions(p.field) ? () => ((editing = null), vm.editOptions(p.field.id, document.querySelector<HTMLElement>(`[data-testid="page-prop-name-${CSS.escape(p.field.id)}"]`) ?? vm.host)) : undefined} />
 		{/snippet}
 		{#snippet label(p)}
 			{#if p.icon}<ParasolIcon name={p.icon} class="size-3.5 shrink-0 opacity-60" />{/if}<span class="dv-pp-label" {@attach shellTooltip({ text: p.label, truncated: true })}>{p.label}</span>

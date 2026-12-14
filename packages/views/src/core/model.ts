@@ -21,7 +21,10 @@ import type { FieldKinds } from './kinds'
  * Reposition) and where it came from (a Commons picture's author and licence). A picture outside a view (a page's hero
  * art) is `Media` too (@parasolui/ui/media), never a raw `<img>`.
  */
-export type FieldType = 'text' | 'number' | 'date' | 'choice' | 'multi' | 'checkbox' | 'url' | 'image' | 'ref'
+/** What fills an auto property (Field.auto). */
+export type AutoKind = 'id' | 'created' | 'edited' | 'created-by' | 'edited-by'
+
+export type FieldType = 'text' | 'number' | 'date' | 'choice' | 'multi' | 'checkbox' | 'url' | 'email' | 'phone' | 'image' | 'ref'
 
 /**
  * One of a choice (or multi-choice) field's options. `hue` is one of Parasol UI's category hues
@@ -43,6 +46,21 @@ export type Choice = {
  * A filter can test a whole group ("Status is Done", where Done holds Shipped and Archived).
  */
 export type ChoiceGroup = { id: string; label: string; hue?: Hue }
+
+/**
+ * How a choice field keeps its options in order (Notion's Sort: Manual, Alphabetical, Reverse
+ * alphabetical). Manual is the order they're put in; the other two keep `options` sorted by name, so
+ * a board's columns, a picker and the editor all follow it with no sorting of their own.
+ */
+export type OptionSort = 'manual' | 'alphabetical' | 'reverse'
+
+/** `options` in the order `sort` keeps them in: by name for Alphabetical and Reverse alphabetical, as they are for Manual. */
+export function sortOptions<T extends { label: string }>(options: T[], sort: OptionSort | undefined): T[] {
+	if (!sort || sort === 'manual') return options
+	const by = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
+	const out = [...options].sort((a, b) => by.compare(a.label, b.label))
+	return sort === 'reverse' ? out.reverse() : out
+}
 
 /**
  * A value as stored: text, a number, a date, a choice's id, a list of choice ids, a checkbox, a
@@ -103,6 +121,8 @@ export type Field = {
 	options?: Choice[]
 	/** A choice or multi-choice field's groups of options, in order (ChoiceGroup). */
 	optionGroups?: ChoiceGroup[]
+	/** How the options are kept in order (OptionSort). Left out, Manual. */
+	optionSort?: OptionSort
 	/** The option (by id) a new row starts with: Notion's status default, on any choice or multi-choice field. Left out, none. */
 	defaultOption?: string
 	/** Fills in every row that has no typed value. Its syntax is the source's business. */
@@ -118,6 +138,18 @@ export type Field = {
 	 * Set `readOnly` too, so every view keeps edits out.
 	 */
 	computed?: string
+	/**
+	 * Filled in by the source, never typed (Notion's ID, Created time, Last edited time, Created by,
+	 * Last edited by): `id` a number set once when a row is added and never reused (a `number`
+	 * field), `created` and `edited` the moments it was added and last changed (`date`), and
+	 * `created-by` and `edited-by` who did it (`text`). A source fills them where it says it can
+	 * (DataSource.stamps); the field is `readOnly`.
+	 */
+	auto?: AutoKind
+	/** An `id` property's prefix: "TASK" shows 123 as "TASK-123". */
+	idPrefix?: string
+	/** An `id` property's next number, kept with the field so a removed row's number isn't given again. */
+	idNext?: number
 	/** A short note on where the value comes from, for the column's menu. */
 	note?: string
 	/** What the field is for, in a sentence (Notion's and Airtable's field description): the header's tooltip. */
@@ -166,6 +198,13 @@ export type Field = {
 	numbersRows?: boolean
 	/** The kinds of thing a ref field points at (`epic`, `game`): what its picker searches and can create. Left out, any. */
 	refKinds?: string[]
+	/**
+	 * How a date property's groups split its rows (GroupRule.dateBy): never saved on the field. The
+	 * query sets it, and `weekStart`, on the copy of the field it groups by (core/view's groupField).
+	 */
+	dateBy?: import('./date-groups').DateBy
+	/** The first day of a week group: Sunday (0, unset) or Monday (1). Set with `dateBy`. */
+	weekStart?: 0 | 1
 	/** A text field that holds plain text only (a phone number, a code): typed without marks. */
 	plain?: boolean
 	/**
@@ -275,6 +314,9 @@ export type TextEdit = { row: string; field: string; text: string }
 
 export type CellRef = { row: string; field: string }
 
+/** A row in a source's trash (DataSource.trashed): its id, when it was deleted (ms since 1970), and its stored values by field. */
+export type TrashedRow = { id: string; deleted: number; values: Record<string, Value> }
+
 /** What a source lets views do. Missing means no: a source without `edit` is read-only. */
 export type Abilities = {
 	edit?: boolean
@@ -371,6 +413,16 @@ export interface DataSource {
 	/** Adds an empty row at `at` (else last); returns its id. */
 	addRow?(at?: number): string
 	removeRows?(ids: string[]): void
+	/**
+	 * A trash, for a source that keeps rows deleted with `removeRows` to bring back later (Notion's
+	 * Trash). The rows deleted and not back, newest first; read it in a derived and it wakes as rows
+	 * are deleted and restored. Leave the three out for no trash: deleting then has only its Undo.
+	 */
+	trashed?(): TrashedRow[]
+	/** Brings rows back from the trash, where they were, as one undo step. */
+	restoreRows?(ids: string[]): void
+	/** Deletes rows in the trash for good. Not an undo step: the views ask first. */
+	purgeRows?(ids: string[]): void
 	/** Puts every row in this order, as one step. */
 	reorder?(order: string[]): void
 	/** Gives `field` a formula; `typed: 'replace'` also drops every typed value in it so the formula shows everywhere. */
@@ -446,6 +498,11 @@ export interface DataSource {
 	 * types a picture); this is how they change.
 	 */
 	putImage?(row: string, field: string, file: Blob | PictureValue | null): void | Promise<void>
+	/**
+	 * Fills auto properties (Field.auto): numbers each new row, and stamps when and by whom a row was
+	 * added and last changed. The add menus offer ID, Created time and the rest only where it's set.
+	 */
+	stamps?: boolean
 	/**
 	 * Stores a file of the person's own (a picture uploaded as a row's page icon) where the source
 	 * keeps files, and gives its address. Without it an uploaded icon is the file's object URL, which

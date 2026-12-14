@@ -295,6 +295,13 @@
 			"description": "The toolbar's New button, last in it as Notion's is: the app's own way to add a row (a dialog that asks for what a new one needs). Without it there's no button."
 		},
 		{
+			"name": "newRow",
+			"kind": "prop",
+			"type": "'top' | 'end'",
+			"required": false,
+			"description": "A New button last in the toolbar that adds a row in the view itself, its title ready to type:\n`top` puts it first (in the first group when the view groups), as task managers and inboxes\ndo; `end` puts it last. Only where the source can add rows; `onnew` wins when both are given."
+		},
+		{
 			"name": "newLabel",
 			"kind": "prop",
 			"type": "string",
@@ -361,6 +368,14 @@
 			"required": false,
 			"default": "false",
 			"description": "Import CSV… in the toolbar's ⋯ menu, while the source can add and edit rows. Off unless the app turns it on."
+		},
+		{
+			"name": "trash",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Trash in the toolbar's ⋯ menu: the rows deleted from the view, to restore or delete forever. Only for a source that keeps them (DataSource.trashed; MemorySource does). Off unless the app turns it on."
 		},
 		{
 			"name": "moreMenu",

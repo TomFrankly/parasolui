@@ -6,7 +6,8 @@
  * explicit blank a formula doesn't fill). A field's formula is a template: `{Field name}` reads
  * another field of the same row.
  */
-import type { Abilities, CellData, DataSource, Edit, Field, FieldType, FormulaRunner, RowChange, SourceChange, StepLink, TextEdit, Value } from '../core/model'
+import type { Abilities, CellData, DataSource, Edit, Field, FieldType, FormulaRunner, RowChange, SourceChange, StepLink, TextEdit, TrashedRow, Value } from '../core/model'
+import { sortOptions } from '../core/model'
 import { untrack } from 'svelte'
 import type { Hue } from '@parasolui/tokens/hues'
 import { formatValue, TYPES, typeOf } from '../core/types'
@@ -34,6 +35,8 @@ export type MemorySourceOptions = {
 	 * it to change when the row is written (a raw row is replaced by a copy).
 	 */
 	raw?: boolean
+	/** Who is making changes, for Created by and Last edited by (Field.auto). Can be set later (`source.user`). */
+	user?: string
 }
 
 /** What undo goes back to: every field and row, or (a move) only the rows' order, which is far cheaper. */
@@ -198,7 +201,35 @@ export class MemorySource implements DataSource {
 		this.data = rows
 		this.kinds = options.kinds
 		this.formulas = options.formulas
+		this.user = options.user
 	}
+
+	/** Fills auto properties (DataSource.stamps): numbers new rows and stamps when and by whom rows were added and changed. */
+	readonly stamps = true
+	/** Who is making changes, for Created by and Last edited by (MemorySourceOptions.user). */
+	user = $state<string | undefined>()
+	/** The highest number each ID property has given, so an undone add doesn't give its number again. */
+	#issued = new Map<string, number>()
+	/** The next number of an ID property, taken. */
+	#takeId(f: Field): number {
+		const n = Math.max(f.idNext ?? 1, (this.#issued.get(f.id) ?? 0) + 1)
+		this.#issued.set(f.id, n)
+		f.idNext = n + 1
+		return n
+	}
+	/** A new row's auto values: its number in each ID property, and now and the user in the rest. */
+	#stampNew(): Record<string, Value> {
+		const at = new Date().toISOString()
+		const values: Record<string, Value> = {}
+		for (const f of this.fields) {
+			if (f.auto === 'id') values[f.id] = this.#takeId(f)
+			else if (f.auto === 'created' || f.auto === 'edited') values[f.id] = at
+			else if ((f.auto === 'created-by' || f.auto === 'edited-by') && this.user) values[f.id] = this.user
+		}
+		return values
+	}
+	/** The Last edited time and by properties, stamped when a row's other values change. */
+	#editStamps = $derived(this.fields.filter((f) => f.auto === 'edited' || f.auto === 'edited-by'))
 
 	/** The app's formula language (MemorySourceOptions.formulas); undefined: `{Field name}` templates. */
 	formulas?: FormulaRunner
@@ -232,8 +263,18 @@ export class MemorySource implements DataSource {
 	#set(r: MemoryRow, field: string, value: Value) {
 		if (this.raw) r = this.#copies.get(r.id) ?? r
 		if (Object.hasOwn(r.values, field) && same(r.values[field], value)) return
-		this.#own(r).values[field] = value
+		const own = this.#own(r)
+		own.values[field] = value
 		this.#touch(r.id, 'update', field)
+		if (this.#editStamps.length && !this.#fieldById.get(field)?.auto) {
+			const at = new Date().toISOString()
+			for (const f of this.#editStamps) {
+				const v = f.auto === 'edited' ? at : this.user
+				if (v === undefined) continue
+				own.values[f.id] = v
+				this.#touch(r.id, 'update', f.id)
+			}
+		}
 	}
 	#unset(r: MemoryRow, field: string) {
 		if (this.raw) r = this.#copies.get(r.id) ?? r
@@ -796,7 +837,7 @@ export class MemorySource implements DataSource {
 				let p = typeOf(f, this.kinds).parse(e.text, f)
 				if (p.value === undefined && p.create) {
 					// A choice that isn't one yet becomes one, as typing it into Notion does.
-					for (const l of p.create) f.options = [...(f.options ?? []), { id: newId('opt'), label: l, hue: HUES[(f.options?.length ?? 0) % HUES.length] }]
+					for (const l of p.create) f.options = sortOptions([...(f.options ?? []), { id: newId('opt'), label: l, hue: HUES[(f.options?.length ?? 0) % HUES.length] }], f.optionSort)
 					this.#fieldsChanged = true
 					p = typeOf(f, this.kinds).parse(e.text, f)
 				}
@@ -850,6 +891,12 @@ export class MemorySource implements DataSource {
 			const f: Field = { ...(type === 'choice' || type === 'multi' ? { options: [] } : {}), ...structuredClone(init ?? {}), id, name: n, type }
 			this.fields.splice(at ?? this.fields.length, 0, f)
 			this.#fieldsChanged = true
+			// An ID numbers the rows there are, in order; a Created or Last edited property starts empty
+			// where the rows don't say when (a row's own value under the new id is kept).
+			if (f.auto === 'id') {
+				const made = this.fields.find((x) => x.id === id)!
+				for (const r of this.#data) this.#set(r, id, this.#takeId(made))
+			}
 		})
 		return id
 	}
@@ -885,7 +932,7 @@ export class MemorySource implements DataSource {
 				const text = formatValue(r.values[id], old, this.kinds)
 				let p = typeOf(f, this.kinds).parse(text, f)
 				if (p.value === undefined && p.create) {
-					for (const label of p.create) f.options = [...(f.options ?? []), { id: newId('opt'), label, hue: HUES[(f.options?.length ?? 0) % HUES.length] }]
+					for (const label of p.create) f.options = sortOptions([...(f.options ?? []), { id: newId('opt'), label, hue: HUES[(f.options?.length ?? 0) % HUES.length] }], f.optionSort)
 					p = typeOf(f, this.kinds).parse(text, f)
 				}
 				if (p.value === undefined) this.#unset(r, id)
@@ -937,7 +984,7 @@ export class MemorySource implements DataSource {
 	addRow(at?: number) {
 		const id = newId('row')
 		this.#commit('Add row', () => {
-			const row = { id, values: {} }
+			const row = { id, values: this.#stampNew() }
 			if (this.raw) this.#data = this.#data.toSpliced(at ?? this.#data.length, 0, row)
 			else this.data.splice(at ?? this.data.length, 0, row)
 			this.#touch(id, 'add')
@@ -947,9 +994,54 @@ export class MemorySource implements DataSource {
 
 	removeRows(ids: string[]) {
 		const set = new Set(ids)
+		const deleted = Date.now()
+		const gone: { row: MemoryRow; at: number; deleted: number }[] = []
 		this.#commit(ids.length === 1 ? 'Delete row' : `Delete ${ids.length} rows`, () => {
-			for (const r of this.#data) if (set.has(r.id)) this.#touch(r.id, 'remove')
+			this.#data.forEach((r, at) => {
+				if (!set.has(r.id)) return
+				this.#touch(r.id, 'remove')
+				gone.push({ row: structuredClone($state.snapshot(r)) as MemoryRow, at, deleted })
+			})
 			this.#data = this.#data.filter((r) => !set.has(r.id))
 		})
+		// Into the trash, newest first (a row deleted again replaces its older copy). Undo puts the
+		// rows back from its own snapshot; `trashed` leaves out the rows that are back.
+		if (gone.length) this.#trash = [...gone.reverse(), ...this.#trash.filter((t) => !set.has(t.row.id))]
+	}
+
+	/** Rows deleted with `removeRows`, newest first, with where they were. Kept apart from the undo steps. */
+	#trash = $state.raw<{ row: MemoryRow; at: number; deleted: number }[]>([])
+
+	/** The trash (DataSource.trashed): rows deleted and not back, newest first. */
+	trashed(): TrashedRow[] {
+		const here = new Set(this.rows)
+		return this.#trash.filter((t) => !here.has(t.row.id)).map((t) => ({ id: t.row.id, deleted: t.deleted, values: t.row.values as Record<string, Value> }))
+	}
+
+	/** Brings rows back from the trash where they were (as near as the rows now allow), one undo step. Their pages come back with them. */
+	restoreRows(ids: string[]) {
+		const here = new Set(this.rows)
+		const back = this.#trash.filter((t) => ids.includes(t.row.id) && !here.has(t.row.id)).sort((a, b) => a.at - b.at)
+		if (!back.length) return
+		this.#commit(back.length === 1 ? 'Restore row' : `Restore ${back.length} rows`, () => {
+			for (const t of back) {
+				const row = structuredClone(t.row)
+				const at = Math.min(t.at, this.#data.length)
+				if (this.raw) this.#data = this.#data.toSpliced(at, 0, row)
+				else this.data.splice(at, 0, row)
+				this.#touch(row.id, 'add')
+			}
+		})
+	}
+
+	/** Deletes rows in the trash for good, pages and all. Not an undo step; the undo history goes, as its steps could bring them back. */
+	purgeRows(ids: string[]) {
+		const here = new Set(this.rows)
+		const set = new Set(ids.filter((id) => !here.has(id)))
+		if (!set.size) return
+		this.#trash = this.#trash.filter((t) => !set.has(t.row.id))
+		for (const id of set) delete this.bodies[id]
+		this.past = []
+		this.future = []
 	}
 }

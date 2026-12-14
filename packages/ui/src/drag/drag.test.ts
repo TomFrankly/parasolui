@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { dragFrom, dropIndex } from './drag'
+import { dragFrom, dropIndex, holdsTouch, LONG_PRESS_MS } from './drag'
 import { dropLine, dropLook, liftGhost, LIFTED, setDropLook } from './ghost'
 import { dragRow } from './row-drag'
 
@@ -91,6 +91,94 @@ describe('dragFrom', () => {
 		window.dispatchEvent(pointer('pointerup', 30, 0))
 		button.click()
 		expect(click).toHaveBeenCalledTimes(1)
+	})
+})
+
+describe('dragFrom: a touch held first (hold)', () => {
+	const touch = (type: string, clientX = 0, clientY = 0) => Object.assign(pointer(type, clientX, clientY), { pointerType: 'touch' })
+	afterEach(() => vi.useRealTimers())
+
+	it('a swipe before the hold is the scroll: it never drags, and ends cancelled, not a click', () => {
+		vi.useFakeTimers()
+		const start = vi.fn()
+		const end = vi.fn()
+		const onhold = vi.fn()
+		dragFrom(touch('pointerdown'), { hold: onhold, start, move: () => {}, end })
+		window.dispatchEvent(touch('pointermove', 0, 40))
+		expect(start).not.toHaveBeenCalled()
+		expect(end).toHaveBeenCalledWith(false, expect.anything(), true)
+		vi.advanceTimersByTime(LONG_PRESS_MS)
+		expect(onhold).not.toHaveBeenCalled()
+	})
+
+	it('a tap stays a click', () => {
+		vi.useFakeTimers()
+		const end = vi.fn()
+		const onhold = vi.fn()
+		dragFrom(touch('pointerdown'), { hold: onhold, move: () => {}, end })
+		vi.advanceTimersByTime(100)
+		window.dispatchEvent(touch('pointerup'))
+		expect(end).toHaveBeenCalledWith(false, expect.anything(), false)
+		vi.advanceTimersByTime(LONG_PRESS_MS)
+		expect(onhold).not.toHaveBeenCalled()
+	})
+
+	it('held still, it does the long press; let go, it is not a click', () => {
+		vi.useFakeTimers()
+		const end = vi.fn()
+		const onhold = vi.fn()
+		dragFrom(touch('pointerdown'), { hold: onhold, move: () => {}, end })
+		vi.advanceTimersByTime(LONG_PRESS_MS)
+		expect(onhold).toHaveBeenCalledTimes(1)
+		window.dispatchEvent(touch('pointerup'))
+		expect(end).toHaveBeenCalledWith(false, expect.anything(), true)
+	})
+
+	it('held, then moved, it drags: the long press is undone, the page does not scroll, and the drop is not cancelled', () => {
+		vi.useFakeTimers()
+		const area = document.body.appendChild(document.createElement('div'))
+		const off = holdsTouch(area)
+		const undo = vi.fn()
+		const start = vi.fn()
+		const end = vi.fn()
+		dragFrom(touch('pointerdown'), { hold: () => undo, start, move: () => {}, end })
+		vi.advanceTimersByTime(LONG_PRESS_MS)
+		const scroll = new Event('touchmove', { bubbles: true, cancelable: true })
+		area.dispatchEvent(scroll)
+		expect(scroll.defaultPrevented).toBe(true)
+		window.dispatchEvent(touch('pointermove', 0, 40))
+		expect(undo).toHaveBeenCalledTimes(1)
+		expect(start).toHaveBeenCalledTimes(1)
+		window.dispatchEvent(touch('pointerup', 0, 40))
+		expect(end).toHaveBeenCalledWith(true, expect.anything(), false)
+		// Once the press is over, a touch scrolls again.
+		const after = new Event('touchmove', { bubbles: true, cancelable: true })
+		area.dispatchEvent(after)
+		expect(after.defaultPrevented).toBe(false)
+		off()
+	})
+
+	it("keeps the browser's own long-press menu from opening a second one", () => {
+		vi.useFakeTimers()
+		dragFrom(touch('pointerdown'), { hold: true, move: () => {}, end: () => {} })
+		const menu = new Event('contextmenu', { bubbles: true, cancelable: true })
+		document.body.dispatchEvent(menu)
+		expect(menu.defaultPrevented).toBe(true)
+	})
+
+	it('a mouse press drags at once, as without hold', () => {
+		const start = vi.fn()
+		dragFrom(pointer('pointerdown'), { hold: true, start, move: () => {}, end: () => {} })
+		window.dispatchEvent(pointer('pointermove', 0, 10))
+		expect(start).toHaveBeenCalledTimes(1)
+	})
+
+	it('a press the browser takes (pointercancel) ends cancelled', () => {
+		const end = vi.fn()
+		dragFrom(pointer('pointerdown'), { move: () => {}, end })
+		window.dispatchEvent(pointer('pointermove', 30, 0))
+		window.dispatchEvent(pointer('pointercancel', 30, 0))
+		expect(end).toHaveBeenCalledWith(true, expect.anything(), true)
 	})
 })
 
@@ -246,6 +334,47 @@ describe('liftGhost and dropLine', () => {
 		expect(el.style.display).toBe('none')
 		line.remove()
 		expect(document.querySelector('[data-testid="drop-line"]')).toBeNull()
+	})
+})
+
+describe('dropLine: clipped to its scroller', () => {
+	it('ends at the scroller’s edge, and hides when the spot is out of it', () => {
+		const board = at(document.body.appendChild(document.createElement('div')), 100, 0, 400, 600)
+		const line = dropLine(board, board)
+		const el = document.querySelector<HTMLElement>('[data-testid="drop-line"]')!
+		// A column half behind a pane beside the board: the line stops where the board does.
+		line.show({ x: 420, y: 50, w: 260, h: 2 })
+		expect([el.style.left, el.style.width]).toEqual(['420px', '80px'])
+		line.show({ x: 520, y: 50, w: 260, h: 2 })
+		expect(el.style.display).toBe('none')
+		line.remove()
+		board.remove()
+	})
+})
+
+describe('dragFrom: scrolling across', () => {
+	it('scrolls a wide scroller sideways while the pointer is near or past its edge, faster nearer it', async () => {
+		const s = at(document.body.appendChild(document.createElement('div')), 0, 0, 400, 300)
+		Object.defineProperties(s, { scrollWidth: { value: 900 }, clientWidth: { value: 400 } })
+		const by: number[] = []
+		s.scrollBy = ((x: number) => by.push(x)) as typeof s.scrollBy
+		dragFrom(pointer('pointerdown', 200, 150), { slop: 0, scroller: s, move: () => {}, end: () => {} })
+		const frame = () => new Promise((r) => requestAnimationFrame(r))
+		window.dispatchEvent(pointer('pointermove', 200, 150))
+		await frame()
+		await frame()
+		expect(by).toEqual([])
+		window.dispatchEvent(pointer('pointermove', 340, 150))
+		await frame()
+		await frame()
+		const near = by.at(-1)!
+		expect(near).toBeGreaterThan(0)
+		window.dispatchEvent(pointer('pointermove', 600, 150))
+		await frame()
+		await frame()
+		expect(by.at(-1)!).toBeGreaterThan(near)
+		window.dispatchEvent(pointer('pointerup', 600, 150))
+		s.remove()
 	})
 })
 

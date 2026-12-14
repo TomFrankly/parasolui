@@ -10,6 +10,7 @@ import { iconCellText, isIconCell } from './model'
 import { parseRef, refInfo, refResolver } from './refs'
 import { fromEditorText, isRich, plainText } from './rich'
 import { isPicture } from './picture'
+import { dateGroup } from './date-groups'
 import { dateRange, RELATIVE_DAYS, RELATIVE_SPANS, relativeDay, relativeSpan, relativeSpanLabel } from './relative-dates'
 
 export type FilterOp = {
@@ -222,7 +223,6 @@ function parseChoices(t: string, f: Field, many: boolean): { value: Value | unde
 	return { value: many ? [...new Set(found)] : found[0] }
 }
 
-const MONTHS = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' })
 const DAY = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 const DAY_TIME = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })
 // Made once: `toLocaleString` with options builds a formatter on every call, and a table formats
@@ -232,6 +232,8 @@ const pad = (n: number) => String(n).padStart(2, '0')
 /** A number field's own formatter (Field.numberFormat, Field.decimals), made once per setting. */
 const NUMBERS = new Map<string, Intl.NumberFormat>()
 function numberText(v: number, f: Field): string {
+	// An ID (Field.auto) shows as a ticket number: its prefix and the number, no grouping ("TASK-1234").
+	if (f.auto === 'id') return f.idPrefix ? `${f.idPrefix}-${v}` : String(v)
 	if (f.numberFormat !== 'plain' && f.decimals === undefined) return NUMBER.format(v)
 	const d = f.decimals === undefined ? undefined : Math.max(0, Math.min(8, Math.round(f.decimals)))
 	const key = `${f.numberFormat ?? ''}:${d ?? ''}`
@@ -388,12 +390,34 @@ export const TYPES: Record<FieldType, TypeDef> = {
 		intoGroup: (_v, _from, to) => (to === NO_GROUP ? null : to),
 		freeText: true,
 	},
+	email: {
+		label: 'Email',
+		format: text,
+		parse: (t) => ({ value: t.trim() }),
+		compare: (a, b) => byEmptyLast(a, b, () => collator.compare(text(a), text(b))),
+		ops: textOps,
+		groups: (v) => (isEmpty(v) ? [] : [{ key: text(v).toLowerCase(), label: text(v) }]),
+		intoGroup: (_v, _from, to) => (to === NO_GROUP ? null : to),
+		freeText: true,
+	},
+	phone: {
+		label: 'Phone',
+		format: text,
+		// Kept as typed: "(555) 010-2030" and "+44 20 7946 0000" both stay as they are.
+		parse: (t) => ({ value: t.trim() }),
+		compare: (a, b) => byEmptyLast(a, b, () => collator.compare(text(a), text(b))),
+		ops: textOps,
+		groups: (v) => (isEmpty(v) ? [] : [{ key: text(v), label: text(v) }]),
+		intoGroup: (_v, _from, to) => (to === NO_GROUP ? null : to),
+		freeText: true,
+	},
 	number: {
 		label: 'Number',
 		format: (v, f) => (typeof v === 'number' ? numberText(v, f) : ''),
 		// The field's own unit may come with it ("1 h", "$12": a pasted or copied value) and is left off.
 		parse: (t, f) => {
 			let s = t.replace(/[,\s]/g, '')
+			if (f.auto === 'id' && f.idPrefix && s.toLowerCase().startsWith(`${f.idPrefix.toLowerCase()}-`)) s = s.slice(f.idPrefix.length + 1)
 			const unit = f.unit?.replace(/\s/g, '')
 			if (unit && s.startsWith(unit)) s = s.slice(unit.length)
 			else if (unit && s.endsWith(unit)) s = s.slice(0, -unit.length)
@@ -416,10 +440,10 @@ export const TYPES: Record<FieldType, TypeDef> = {
 		parse: (t) => (t.trim() ? { value: parseDate(t) } : { value: null }),
 		compare: (a, b) => byEmptyLast(a, b, () => numbersFirst(timeOf(a), timeOf(b), a, b) || String(a).localeCompare(String(b))),
 		ops: dateOps,
-		// Dates group by month (a timestamp by the local day it falls on).
-		groups: (v) => {
+		// Dates group by month, or as the view's Date by says (Field.dateBy); a timestamp by the local day it falls on.
+		groups: (v, f) => {
 			const day = dayOf(v)
-			return day ? [{ key: day.slice(0, 7), label: MONTHS.format(new Date(day.slice(0, 7) + '-01')) }] : []
+			return day ? [dateGroup(day, f.dateBy, undefined, f.weekStart)] : []
 		},
 		freeText: true,
 	},
@@ -512,4 +536,18 @@ export const givesNumber = (v: Value, f: Field): v is number => typeof v === 'nu
  * so it would make a group per row (as in Notion, which offers no grouping by title). This also
  * keeps a board, which groups by the first field that can, off the title.
  */
-export const groupable = (f: Field) => f.type !== 'image' && f.type !== 'url' && !f.primary
+export const groupable = (f: Field) => f.type !== 'image' && f.type !== 'url' && f.type !== 'email' && f.type !== 'phone' && !f.primary
+
+/** Whether text reads as an email address: something, an @, and a domain with a dot. A value that doesn't is kept, and shown as not one. */
+export const isEmail = (v: Value): v is string => typeof v === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@.]+$/.test(v.trim())
+/**
+ * A phone number as a `tel:` link: its digits, with a leading + kept, or null when it has fewer than
+ * three digits or holds letters (an extension's "ext" or "x" is dropped with what follows).
+ */
+export function telHref(v: Value): string | null {
+	if (typeof v !== 'string') return null
+	const main = v.trim().split(/\s*(?:ext\.?|x)\s*\d+$/i)[0]
+	if (/[a-z]/i.test(main)) return null
+	const digits = main.replace(/[^\d]/g, '')
+	return digits.length >= 3 ? `tel:${main.trim().startsWith('+') ? '+' : ''}${digits}` : null
+}

@@ -4,6 +4,7 @@
  * Plain data, saved with the document. Each helper changes a view in place,
  * so it works on a Svelte $state proxy and on a plain object in a test alike.
  */
+import type { DateBy } from './date-groups'
 import { isUnlisted, type Field, type FieldType, type Value } from './model'
 import type { KindDefs } from './kinds'
 import type { SubitemsConfig } from './subitems'
@@ -61,9 +62,22 @@ export type GroupRule = {
 	 */
 	keepEmpty?: boolean
 	order?: GroupOrder
+	/**
+	 * Groups hidden one by one, by key (Notion's Hidden groups): they don't show, nor do their rows.
+	 * A board lists them at its end, each with its count, to show again.
+	 */
+	hidden?: string[]
 	/** Where the "No …" group goes: last (unset, the default) or first (Notion's default). */
 	noValue?: 'first' | 'last'
+	/** A date property's groups: by month (unset), or relative to today, by the day, week or year (Notion's "Date by"). */
+	dateBy?: DateBy
+	/** The first day of a week group: Sunday (unset) or Monday. */
+	mondays?: boolean
 }
+
+/** The field a rule groups by, as its groups see it: a date property with the rule's Date by. */
+export const groupField = <F extends Field | undefined>(f: F, rule: Pick<GroupRule, 'dateBy' | 'mondays'> | null | undefined): F =>
+	f && f.type === 'date' && rule && (rule.dateBy || rule.mondays) ? { ...f, dateBy: rule.dateBy, weekStart: rule.mondays ? 1 : 0 } : f
 
 export type ViewConfig = {
 	id: string
@@ -401,7 +415,7 @@ export const shownCover = (view: ViewConfig) => (view.kind === 'list' || !view.g
 /** Cards (a gallery's, a board's) can hide their title too, so a card is its preview alone (Notion's). */
 export const hidesTitle = (view: ViewConfig) => view.kind === 'gallery' || view.kind === 'board'
 
-const DEFAULT_WIDTH: Record<Field['type'], number> = { text: 220, url: 180, number: 110, date: 140, choice: 150, multi: 200, checkbox: 90, image: 100, ref: 200 }
+const DEFAULT_WIDTH: Record<Field['type'], number> = { text: 220, url: 180, email: 200, phone: 150, number: 110, date: 140, choice: 150, multi: 200, checkbox: 90, image: 100, ref: 200 }
 export const MIN_WIDTH = 64
 export const widthOf = (view: ViewConfig, f: Field) => view.fields.find((p) => p.id === f.id)?.width ?? (f.primary ? 260 : DEFAULT_WIDTH[f.type])
 

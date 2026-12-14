@@ -46,6 +46,24 @@ describe('keepScrollGutter', () => {
 		expect(document.body.getAttribute('style') ?? '').toBe('')
 	})
 
+	it('takes off the padding a second overlay adds while the page is held (a menu in a dialog)', async () => {
+		bitsLock()
+		await settle()
+		expect(held()).toEqual(['scroll', 'fixed', '0px'])
+		// Bits pads <body> again for the second lock, measuring the kept scrollbar.
+		document.body.style.setProperty('padding-right', '15px')
+		document.body.style.setProperty('margin-right', '0px')
+		await settle()
+		expect(document.body.style.getPropertyValue('padding-right')).toBe('')
+		expect(document.body.style.getPropertyValue('margin-right')).toBe('')
+		expect(held()).toEqual(['scroll', 'fixed', '0px'])
+
+		bitsUnlock()
+		await settle()
+		expect(held()).toEqual(['', '', ''])
+		expect(document.body.getAttribute('style') ?? '').toBe('')
+	})
+
 	it("keeps the page's own body padding and its own styles after", async () => {
 		root.style.setProperty('overflow-y', 'auto')
 		document.body.style.setProperty('padding-right', '2rem')

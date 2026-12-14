@@ -55,6 +55,12 @@ export interface RefResolver {
 	groupList?(kinds?: readonly string[]): string[]
 	/** How a picker names a kind, and whether it can create one. */
 	kindInfo?(kind: string): RefKindInfo | null
+	/**
+	 * The kinds a person can add a Reference property to from a view's add menus ("Reference to
+	 * Project"), each named by `kindInfo`. Left out, or empty, the menus offer no Reference: the app
+	 * adds its references itself.
+	 */
+	linkable?(): string[]
 	/** Makes a new thing of this kind with this name; its id, or null when it couldn't. */
 	create?(kind: string, name: string): Promise<string | null>
 	/**

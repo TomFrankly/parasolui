@@ -1,0 +1,40 @@
+import { describe, expect, it } from 'vitest'
+import { nextDue, projects, tasks, today, watchDone } from './store.svelte'
+
+describe('nextDue', () => {
+	it('moves a date on by its rule, past today', () => {
+		expect(nextDue('2026-03-02', 1, 'week', '2026-03-01')).toBe('2026-03-09')
+		expect(nextDue('2026-03-02', 3, 'day', '2026-03-10')).toBe('2026-03-11')
+		expect(nextDue('2026-01-31', 1, 'month', '2026-01-01')).toBe('2026-02-28')
+		expect(nextDue('2026-01-15', 1, 'month-last', '2026-01-01')).toBe('2026-02-28')
+		expect(nextDue('2026-06-01', 1, 'year', '2026-01-01')).toBe('2027-06-01')
+	})
+})
+
+describe('the Tasks demo', () => {
+	const row = (name: string) => tasks.rows.find((r) => tasks.cell(r, 'name').value === name)!
+
+	it('brings a repeating task back on its next date when it is checked Done', async () => {
+		const repeats: string[] = []
+		const stop = watchDone((name) => repeats.push(name))
+		const id = row('Water the plants')
+		tasks.write([{ row: id, field: 'status', value: 'done' }])
+		await Promise.resolve()
+		expect(tasks.cell(id, 'status').value).toBe('todo')
+		expect(String(tasks.cell(id, 'due').value) > today()).toBe(true)
+		expect(repeats).toEqual(['Water the plants'])
+		stop()
+	})
+
+	it('dates a task that does not repeat when it is done, and works out its project from its tasks', async () => {
+		const stop = watchDone(() => {})
+		const before = projects.cell('kitchen', 'progress').value as number
+		const id = row('Book the electrician')
+		tasks.write([{ row: id, field: 'status', value: 'done' }])
+		await Promise.resolve()
+		expect(tasks.cell(id, 'completed').value).toBe(today())
+		expect(projects.cell('kitchen', 'progress').value).toBeGreaterThan(before)
+		expect(projects.cell('kitchen', 'tasks').value).toContain(`task:${id}`)
+		stop()
+	})
+})
