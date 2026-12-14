@@ -11,7 +11,7 @@ import { contrast, hex, parseColor } from './src/color.mjs'
 // @ts-expect-error plain JS, no types
 import { checkContrast, customProperties } from './src/contrast.mjs'
 // @ts-expect-error plain JS, no types
-import { LINTS, MIN_TEXT_PX, analyze, colorLiterals, fieldRings, givesInputsEllipsis, hoverTextEdges, ownMenuRows, singleChoiceMenus, rawButtons, rawImages, smallText, stylesScrollbars, textPx, unguardedLinks } from './src/lints.mjs'
+import { LINTS, MIN_TEXT_PX, analyze, colorLiterals, fieldRings, givesInputsEllipsis, hoverTextEdges, ownMenuRows, sidebarIconShifts, singleChoiceMenus, rawButtons, rawImages, smallText, stylesScrollbars, textPx, unguardedLinks } from './src/lints.mjs'
 // @ts-expect-error plain JS, no types
 import { check, loadConfig, looksLikeTokens, matcher, updateBaseline } from './src/run.mjs'
 
@@ -214,6 +214,19 @@ describe('hover-text-edge', () => {
 .tab[aria-selected='true'] { border-color: var(--foreground); }
 .link:hover:not(.on) { outline: 1px solid currentColor; }`
 		expect(hoverTextEdges('src/a.css', css).map((r: { line: number }) => r.line)).toEqual([1, 5])
+	})
+})
+
+describe('sidebar-icon-column', () => {
+	it('flags app CSS that moves a sidebar icon off its column, not a tile drawn round it', () => {
+		const css = `.row > .parasol-sidebar-icon { margin-inline: var(--parasol-space-1); }
+.row > .parasol-sidebar-icon { box-shadow: 0 0 0 4px var(--tile); }
+.row .parasol-sidebar-icon { transform: translateX(2px); }
+.row .parasol-sidebar-icon { margin: 0; }
+.parasol-sidebar-icon:not(.big) .glyph { margin-left: 2px; }
+/* edge-ok: the logo sits on the title's edge on purpose */
+.logo .parasol-sidebar-icon { margin-inline-start: -4px; }`
+		expect(sidebarIconShifts('src/a.css', css).map((r: { line: number }) => r.line)).toEqual([1, 3])
 	})
 })
 

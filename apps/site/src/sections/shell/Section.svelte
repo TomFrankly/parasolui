@@ -27,7 +27,7 @@
 	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { ThemeMenu } from '@parasolui/ui/theme-picker'
 	import type { Look } from '@parasolui/ui/look'
-	import { PROJECTS, TASKS, nameOf, projectOf, tasksIn, type Status, type Task, type ViewId } from './data'
+	import { PROJECTS, TASKS, countOf, nameOf, projectOf, tasksIn, type Status, type Task, type ViewId } from './data'
 	import { ISLANDS, scopedAppearance } from './scoped.svelte'
 	type Layout = 'flush' | 'float' | 'inset' | 'islands'
 	// The kit's layouts, by the kit's names (LOOK_LEVELS.layout in @parasolui/ui/look).
@@ -77,7 +77,6 @@
 	let detailsOpen = $state(true)
 	const detailsLabel = $derived(detailsOpen ? 'Hide details' : 'Show details')
 
-	const unread = TASKS.filter((t) => t.unread).length
 	const TONE: Record<Status, 'ok' | 'info' | 'neutral'> = { Done: 'ok', 'In progress': 'info', 'To do': 'neutral' }
 
 	function pick(v: ViewId) {
@@ -118,12 +117,12 @@
 				{#if width}
 					<Sidebar title="Studio" label="Projects" bind:mode bind:width={sidebarWidth} minWidth={160} maxWidth={280} flyout={false} footer={sidebarFoot}>
 						<SidebarSection>
-							<SidebarItem icon="lucide:inbox" label="Inbox" count={unread} active={view === 'inbox'} onclick={() => pick('inbox')} />
+							<SidebarItem icon="lucide:inbox" label="Inbox" count={countOf('inbox')} active={view === 'inbox'} onclick={() => pick('inbox')} />
 							<SidebarItem icon="lucide:circle-check" label="My tasks" active={view === 'mine'} onclick={() => pick('mine')} />
 						</SidebarSection>
 						<SidebarSection label="Projects">
 							{#each PROJECTS as p (p.id)}
-								<SidebarItem hue={p.hue} label={p.name} count={tasksIn(p.id).filter((t) => t.status !== 'Done').length} active={view === p.id} onclick={() => pick(p.id)} />
+								<SidebarItem hue={p.hue} label={p.name} count={countOf(p.id)} active={view === p.id} onclick={() => pick(p.id)} />
 							{/each}
 						</SidebarSection>
 					</Sidebar>
@@ -131,7 +130,7 @@
 			{/snippet}
 			<div class="shell-row">
 				<div class="shell-list">
-					<ListHeader title={nameOf(view)} count={String(tasks.length)}>
+					<ListHeader title={nameOf(view)} count={String(countOf(view))}>
 						{#snippet actions()}
 							<Button variant="ghost" size="icon-sm" aria-label={detailsLabel} aria-pressed={detailsOpen} onclick={() => (detailsOpen = !detailsOpen)} {@attach shellTooltip(detailsLabel)}>
 								<ParasolIcon name="lucide:panel-right" class="size-4" />

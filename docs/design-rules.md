@@ -1029,7 +1029,16 @@ it floats 8px off the left, reads as unfinished.
 - The list pads both sides by the pad and reserves no scrollbar gutter. With no scrollbar the
   right inset equals the left; a scrollbar, when the list overflows, sits outside the pad.
 
-**Enforced by:** `packages/ui/src/desktop/desktop.test.ts` ("Sidebar edges").
+- An app doesn't move a row's icon to make room for a tile or badge round it; it draws the tile
+  round the icon (a box-shadow) into the row's padding, so the icon stays on the column.
+  *(2026-12-13, the Notes demo's folder tiles pushed its folder icons 4px off the footer's.)*
+
+**Enforced by:** `packages/ui/src/desktop/desktop.test.ts` ("Sidebar edges") for the kit's own
+edges; `parasol-check` (`sidebar-icon-column`) for app CSS that moves a row's icon (a margin, an
+inset or a transform on `.parasol-sidebar-icon`); and `apps/catalog/tests/sidebar-edges.spec.ts`,
+on every pull request, which measures the catalog's sidebar in each layout (Flush, Floating, Inset,
+Islands): every row icon, the footer's included, on one column, and the sidebar's header on the
+main area's center line (rule 90).
 
 ## 36. Spacing grows from the inside out
 
