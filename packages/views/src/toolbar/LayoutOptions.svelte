@@ -1,6 +1,6 @@
 <!--
-  Layout settings: the view's layout, then that layout's own options, each a SettingRow with a
-  dropdown or a Switch (rule 83), saved in the view. A table: Row height, Row style (Lines, Alternating colors, None) and Vertical lines. A list:
+  Layout settings: Layout type (the view's layout, a searchable dropdown of cards), then that layout's own options, each a SettingRow with a
+  dropdown or a Switch (rule 83), saved in the view. A table: Row height (Compact, Normal, Roomy), Row style (Lines, Alternating colors, None) and Vertical lines. A list:
   Picture, Picture side, Initials (with the picture at the start: the property whose first letter a
   row with no picture shows), Fit, Beside title (a property at the end of the title line, e.g. a date),
   Lines (Auto, 1, 2, 3) and Preview (the third line: page content or a text property), Unread (a
@@ -15,10 +15,10 @@
 	import { Switch } from '@parasolui/ui/switch'
 	import { Button } from '@parasolui/ui/button'
 	import { SettingRow } from '@parasolui/ui/desktop'
-	import { OPEN_IN, PEEK_SHOWS, PREVIEW_LENGTHS, ROW_STYLES, rowStyleOf, calendarOf, peekShows, type PeekShows, graphOf, cardPreview, listRows, openIn, showsPageIcons, type ListRows, type OpenIn, type PreviewLength, type ViewKind } from '../core/view'
-	import { LAYOUTS } from '../layouts'
+	import { OPEN_IN, PEEK_SHOWS, ROW_HEIGHTS, PREVIEW_LENGTHS, ROW_STYLES, rowStyleOf, calendarOf, peekShows, type PeekShows, graphOf, cardPreview, listRows, openIn, showsPageIcons, type ListRows, type OpenIn, type PreviewLength, type ViewKind } from '../core/view'
+	import { LAYOUTS, type Layout } from '../layouts'
+	import { TilePicker } from '@parasolui/ui/tile-picker'
 	import { pagePreview } from '../gallery/page-preview'
-	import * as RadioGroup from '@parasolui/ui/radio-group'
 	import { ParasolIcon } from '@parasolui/ui/icon'
 	import type { ViewModel } from '../view-model.svelte'
 	import { switchKind } from './switch-kind'
@@ -28,14 +28,21 @@
 	let { vm }: { vm: ViewModel } = $props()
 
 	const kind = $derived(vm.view.kind)
+	const kindGroups = [{ id: 'layouts', items: LAYOUTS }]
+	/** More words each layout is found by in Layout type's search. */
+	const KIND_WORDS: Record<ViewKind, string[]> = { table: ['grid', 'spreadsheet', 'rows'], list: ['rows', 'inbox'], gallery: ['cards', 'grid', 'pictures'], board: ['kanban', 'columns', 'cards'], calendar: ['dates', 'month', 'week'], graph: ['network', 'nodes', 'map', 'links'] }
+	let kindsOpen = $state(false)
+	// Every layout's code starts loading as Layout type opens, so the one picked draws at once.
+	$effect(() => {
+		if (kindsOpen) for (const l of LAYOUTS) l.preload()
+	})
 	// Cards over rows with pages can show them ("Page content"): their code is fetched as these
 	// options open, so a card picked to show one is drawn whole at once.
 	$effect(() => {
 		if ((kind === 'gallery' || kind === 'board') && vm.source.body && !pagePreview.failed) pagePreview.preload()
 	})
-	type Height = { value: 'compact' | 'roomy'; label: string }
+	type Height = (typeof ROW_HEIGHTS)[number]
 	type RowStyleOption = (typeof ROW_STYLES)[number]
-	const HEIGHTS: Height[] = [{ value: 'compact', label: 'Compact' }, { value: 'roomy', label: 'Roomy' }]
 
 	const g = $derived(vm.view.gallery)
 	// Small settings are dropdowns, not segmented switchers (rule 83).
@@ -103,19 +110,17 @@
 
 <div class="dvp-panel" data-testid="layout-options">
 	<div class="dvp-panel-body">
-		<!-- The layouts as tiles, two to a row (Notion's Layout page): the one in use is picked. -->
-		<RadioGroup.Root value={kind} onValueChange={(v) => switchKind(vm, v as ViewKind)} class="dv-kinds" aria-label="Layout" data-testid="layout-kind">
-			{#each LAYOUTS as l (l.id)}
-				<RadioGroup.Item bare value={l.id} class="dv-kind" disabled={!vm.canShowAs(l.id)} data-testid="layout-kind-{l.id}" onpointerenter={l.preload} onfocus={l.preload}>
-					<ParasolIcon name={l.icon} class="size-5" />
-					<span>{l.label}</span>
-				</RadioGroup.Item>
-			{/each}
-		</RadioGroup.Root>
+		<!-- Layout type: a dropdown of the layouts as cards, searchable (the Theme menu's GalleryPicker, as TilePicker). A pick closes it (rule 80). -->
+		<SettingRow size="sm" label="Layout type">
+			<TilePicker label="Layout type" noun={['layout', 'layouts']} groups={kindGroups} value={kind} key={(l: Layout) => l.id} name={(l: Layout) => l.label} keywords={(l: Layout) => KIND_WORDS[l.id]} locked={(l: Layout) => !vm.canShowAs(l.id)} onpick={(l: Layout) => switchKind(vm, l.id)} columns={2} fit closeOnPick align="end" bind:open={kindsOpen} data-testid="layout-kind">
+				{#snippet preview(l: Layout)}<span class="dv-kind" data-kind={l.id}><ParasolIcon name={l.icon} class="size-6" /></span>{/snippet}
+				{#snippet thumb(l: Layout)}<span class="dv-kind-thumb"><ParasolIcon name={l.icon} class="size-4" /></span>{/snippet}
+			</TilePicker>
+		</SettingRow>
 		{#if vm.paged && !vm.canGroup}<p class="dv-kinds-note" data-testid="layout-paged-note">Board, gallery, calendar and graph need every row. This list loads its rows as you scroll.</p>{/if}
 		{#if kind === 'table'}
 			<SettingRow size="sm" label="Row height">
-				<PanelPick items={HEIGHTS} key={(o: Height) => o.value} label={(o: Height) => o.label} selected={(o: Height) => o.value === vm.view.density} onSelect={(o: Height) => (vm.view.density = o.value)} search={false} listLabel="Row height" align="end" name="Row height" value={HEIGHTS.find((o) => o.value === vm.view.density)?.label ?? 'Compact'} testid="layout-density" itemTestid={(o: Height) => `layout-density-${o.value}`} />
+				<PanelPick items={ROW_HEIGHTS} key={(o: Height) => o.value} label={(o: Height) => o.label} selected={(o: Height) => o.value === vm.view.density} onSelect={(o: Height) => (vm.view.density = o.value)} search={false} listLabel="Row height" align="end" name="Row height" value={ROW_HEIGHTS.find((o) => o.value === vm.view.density)?.label ?? 'Compact'} testid="layout-density" itemTestid={(o: Height) => `layout-density-${o.value}`} />
 			</SettingRow>
 			<SettingRow size="sm" label="Row style">
 				<PanelPick items={ROW_STYLES} key={(o: RowStyleOption) => o.value} label={(o: RowStyleOption) => o.label} selected={(o: RowStyleOption) => o.value === rowStyleOf(vm.view)} onSelect={(o: RowStyleOption) => (vm.view.rowStyle = o.value === 'lines' ? undefined : o.value)} search={false} listLabel="Row style" align="end" name="Row style" value={ROW_STYLES.find((o) => o.value === rowStyleOf(vm.view))?.label ?? 'Lines'} testid="layout-row-style" itemTestid={(o: RowStyleOption) => `layout-row-style-${o.value}`} />
@@ -231,41 +236,28 @@
 		gap: 0;
 		padding: var(--parasol-space-1) var(--parasol-space-3) var(--parasol-space-2);
 	}
-	.dvp-panel-body :global(.dv-kinds) {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: var(--parasol-space-2);
-		margin-bottom: var(--parasol-space-2);
-	}
-	.dvp-panel-body :global(.dv-kind) {
+	/* A layout's card: its icon on a tinted chip, the name under it (GalleryPicker's). Two to a row,
+	   so the chip is a wide, short tile. */
+	.dv-kind {
 		display: flex;
-		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		gap: var(--parasol-space-1-5);
-		height: calc(2 * var(--parasol-space-8));
-		border: 1px solid var(--border);
-		border-radius: var(--parasol-radius-8);
+		height: var(--parasol-space-14);
+		border-radius: var(--parasol-radius-6);
+		background: var(--muted);
 		color: var(--muted-foreground);
-		font-size: var(--parasol-type-label);
-	}
-	.dvp-panel-body :global(.dv-kind:hover:not([data-state='checked'])) {
-		background: var(--accent);
-		color: var(--foreground);
-	}
-	/* A layout a paged source can't draw: faded, and the note under the tiles says why. */
-	.dvp-panel-body :global(.dv-kind[data-disabled]) {
-		opacity: 0.45;
-		pointer-events: none;
 	}
 	.dv-kinds-note {
 		margin: 0 0 var(--parasol-space-2);
 		color: var(--muted-foreground);
 		font-size: var(--parasol-type-label);
 	}
-	.dvp-panel-body :global(.dv-kind[data-state='checked']) {
-		border-color: var(--primary);
-		box-shadow: inset 0 0 0 1px var(--primary);
-		color: var(--primary);
+	.dv-kind-thumb {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 100%;
+		height: 100%;
+		color: var(--muted-foreground);
 	}
 </style>

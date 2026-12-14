@@ -1,7 +1,7 @@
 <!--
   The view's settings, docked at the view's end beside the layout (ClickUp's Customize view,
   Notion's View settings): every setting of the view in one place, so each change lands in the
-  view beside it. Its first page has the view's name and a row per part that drills in: Layout
+  view beside it. Its first page has the view's icon and name and a row per part that drills in: Layout
   (the layout and its own options), Properties, Filter, Sort and Group, each showing what it's set
   to. Properties and Group are only here (the toolbar has no buttons for them); Filter and Sort are
   the toolbar's own panels, so a setting is the same control from either place. Every layout has
@@ -19,6 +19,8 @@
 	import type { IconName } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import { Input } from '@parasolui/ui/input'
+	import { EditableIcon } from '@parasolui/ui/icon-picker'
+	import { iconSources, iconText } from '@parasolui/ui/icon-value'
 	import { settingRows, shellTooltip } from '@parasolui/ui/desktop'
 	import { listFade } from '@parasolui/ui/list'
 	import { filterCount } from '../core/view'
@@ -52,6 +54,8 @@
 	} = $props()
 
 	const page = $derived(vm.settings ?? 'root')
+	/** A view's icon is an icon from a set (ViewConfig.icon is an Iconify name the tabs draw), the one-colour sets and Iconify's search: no Recent, Emoji, pictures or Upload, and no Colour (the name doesn't keep it). */
+	const viewIconSources = iconSources().filter((s) => !s.pixelArt && (s.color || s.id === 'iconify'))
 	const layout = $derived(layoutOf(vm.view.kind))
 	const shownCount = $derived(vm.fields.length)
 	const sortText = $derived.by(() => {
@@ -116,7 +120,13 @@
 	<div class="dv-settings-body parasol-scroll-inset" class:fill={page === 'fields'} {@attach settingRows()} {@attach listFade()}>
 		{#if page === 'root'}
 			<div class="dv-settings-name">
-				{#if name}{@render name()}{:else}<Input value={vm.view.name} placeholder={layout.label} aria-label="View name" onchange={(e) => (vm.view.name = e.currentTarget.value.trim())} data-testid="settings-name" />{/if}
+				{#if name}{@render name()}{:else}
+					<!-- The view's icon beside its name (Notion's): unset, its layout's; Remove goes back to that. -->
+					<span class="dv-settings-iconbox">
+						<EditableIcon value={vm.view.icon || layout.icon} onchange={(v) => (vm.view.icon = v ? iconText(v) : undefined)} sources={viewIconSources} upload={false} colors={false} size="1rem" label="View icon" tip="Change icon" data-testid="settings-icon" />
+					</span>
+					<Input class="h-8 flex-1" value={vm.view.name} placeholder={layout.label} aria-label="View name" onchange={(e) => (vm.view.name = e.currentTarget.value.trim())} data-testid="settings-name" />
+				{/if}
 			</div>
 			<nav class="dv-settings-rows" aria-label="Settings">
 				{#each rows as r (r.id)}
@@ -160,12 +170,15 @@
 		/* Its edges: the rows' gutter, a row's side padding, and where the title and name field start.
 		   ViewBody sets them to the list's when the panel takes the view's place (stacked), so the
 		   panel's text starts where the rows' titles did. */
-		--g: var(--dv-settings-gutter, var(--parasol-space-1-5));
+		/* Docked: a 12px gutter, so the name row's boxes and the rows' hover stand clear of the pane's edge. */
+		--g: var(--dv-settings-gutter, var(--parasol-space-3));
 		--p: var(--dv-settings-pad, var(--parasol-space-1-5));
 	}
 	/* In a host's popover: its own edge is the popover's; the drill-in pages that fill (Properties)
 	   get a height to fill. */
 	.dv-settings.embedded {
+		/* In a popover, its own padding is the gutter. */
+		--g: var(--dv-settings-gutter, var(--parasol-space-1-5));
 		width: 100%;
 		border-inline-start: none;
 		background: transparent;
@@ -207,7 +220,33 @@
 		overflow: hidden;
 	}
 	.dv-settings-name {
+		display: flex;
+		align-items: center;
+		gap: var(--parasol-space-1-5);
 		padding: var(--parasol-space-1) var(--dv-settings-field-inset, calc(var(--g) + var(--p))) var(--parasol-space-2);
+	}
+	.dv-settings-iconbox {
+		display: inline-grid;
+		flex: none;
+		place-items: center;
+		width: 2rem;
+		height: 2rem;
+		/* The name field's own box: its border, radius and fill (Input). */
+		border: 1px solid var(--input);
+		border-radius: var(--radius-lg, var(--parasol-radius-8));
+		background: var(--color-parasol-field-bg);
+	}
+	.dv-settings-iconbox:hover {
+		border-color: var(--input-hover);
+	}
+	/* The name's row starts so the view's icon sits over the rows' icons below it (Layout, Filter…):
+	   the box is 2rem, the icon 1rem, so the box starts half the difference before the rows' icons. */
+	.dv-settings-name:has(.dv-settings-iconbox) {
+		padding-inline: calc(var(--g) + var(--p) - 0.5rem);
+	}
+	.dv-settings-iconbox :global(.parasol-editable-icon) {
+		width: 100%;
+		height: 100%;
 	}
 	.dv-settings-prop {
 		padding: 0 calc(var(--g) + var(--p)) var(--parasol-space-3);

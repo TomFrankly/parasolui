@@ -532,6 +532,10 @@
 			"$value": "{surface.bg-0}",
 			"$description": "One step above the page: dark themes' code blocks (Dark: #262626 on #1f1f1f, +0.029 OKLCH L). Light themes raise with a shadow, so theirs is the page."
 		},
+		"field-bg": {
+			"$value": "color-mix(in srgb, var(--color-parasol-bg-0), #ffffff 60%)",
+			"$description": "A bounded text field's fill (Input, Textarea, Number, Time): a step above the surface it sits on. Light themes lift toward white, so a field on a tinted panel reads raised and one on white stays white."
+		},
 		"view-bg": {
 			"$value": "{surface.bg-0}",
 			"$description": "The data views' own area, between the sidebar and an open page. Dark sinks it a step below the page (bg-1), so the sidebar and the page beside it read lighter, as in Notion; light keeps the page."

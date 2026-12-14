@@ -179,7 +179,8 @@ that if any setting can go to two lines, it should be a drop down menu instead."
 
 ## 8. Text fields are monochrome
 
-Text inputs and textareas have no accent (blue) color and no gray fill. *(2026-10-15, from the
+Text inputs and textareas have no accent (blue) color and no gray fill: their fill is a step above
+the surface, never a darker well. *(2026-10-15, from the
 "Search options…" field and the New Workflow dialog; reference: Vercel's sign-in fields)*
 
 **Why:** a blue focus color on text fields looks loud; the goal is the plain, neutral
@@ -187,8 +188,11 @@ look of Vercel's login form.
 
 **Do instead:**
 
-- **At rest:** no fill (the field shows the surface it sits on) and a subtle neutral border,
-  `--input`.
+- **At rest:** a fill a step above the surface it sits on, `--color-parasol-field-bg`, and a
+  subtle neutral border, `--input`. Light themes lift toward white (a field on a tinted panel
+  reads raised; on white it stays white); dark themes lay a 4% wash of the text color, so the
+  field lifts on any panel, menu or page. *(2026-12-13: fields read as places to type, as in
+  Claude, Plane and Linear; it replaces "no fill".)*
 - **Hover:** a slightly stronger neutral border, `--input-hover`.
 - **Focus:** a neutral border, `--input-focus`, plus a soft halo around the field in the
   theme's field ring: `box-shadow: 0 0 0 var(--parasol-focus-ring-field-width) var(--parasol-focus-field-ring)`

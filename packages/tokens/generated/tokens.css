@@ -471,6 +471,7 @@
 	--color-parasol-bg-2: var(--color-parasol-gray-100);
 	--color-parasol-drawer-well: hsl(0 0% 97%);
 	--color-parasol-raised-1: var(--color-parasol-bg-0);
+	--color-parasol-field-bg: color-mix(in srgb, var(--color-parasol-bg-0), #ffffff 60%);
 	--color-parasol-view-bg: var(--color-parasol-bg-0);
 	--color-parasol-hover: var(--color-parasol-gray-100);
 	--color-parasol-selection: #d6e3f7;
@@ -810,6 +811,7 @@
 	--color-parasol-bg-2: var(--color-parasol-gray-900);
 	--color-parasol-drawer-well: var(--color-parasol-gray-750);
 	--color-parasol-raised-1: #262626;
+	--color-parasol-field-bg: color-mix(in srgb, var(--color-parasol-text-1) 4%, transparent);
 	--color-parasol-view-bg: var(--color-parasol-bg-1);
 	--color-parasol-hover: #2e2e2e;
 	--color-parasol-selection: #2f3d50;
@@ -1150,6 +1152,7 @@ html.reader-sepia {
 	--color-parasol-bg-2: #ece1c8;
 	--color-parasol-drawer-well: #f6efdf;
 	--color-parasol-raised-1: var(--color-parasol-bg-0);
+	--color-parasol-field-bg: color-mix(in srgb, var(--color-parasol-bg-0), #ffffff 60%);
 	--color-parasol-view-bg: var(--color-parasol-bg-0);
 	--color-parasol-hover: #efe4cc;
 	--color-parasol-selection: #ecd6b3;
@@ -1489,6 +1492,7 @@ html.reader-sepia {
 	--color-parasol-bg-2: #eeeae3;
 	--color-parasol-drawer-well: #f3f2ef;
 	--color-parasol-raised-1: var(--color-parasol-bg-0);
+	--color-parasol-field-bg: color-mix(in srgb, var(--color-parasol-bg-0), #ffffff 60%);
 	--color-parasol-view-bg: var(--color-parasol-bg-0);
 	--color-parasol-hover: #ebe7e0;
 	--color-parasol-selection: #cfcecb;
@@ -1828,6 +1832,7 @@ html.reader-sepia {
 	--color-parasol-bg-2: #0b0a09;
 	--color-parasol-drawer-well: #181714;
 	--color-parasol-raised-1: #1b1a16;
+	--color-parasol-field-bg: color-mix(in srgb, var(--color-parasol-text-1) 4%, transparent);
 	--color-parasol-view-bg: var(--color-parasol-bg-1);
 	--color-parasol-hover: #221f1a;
 	--color-parasol-selection: #3e382f;
@@ -2167,6 +2172,7 @@ html.reader-sepia {
 	--color-parasol-bg-2: #eeeeee;
 	--color-parasol-drawer-well: #f7f7f7;
 	--color-parasol-raised-1: var(--color-parasol-bg-0);
+	--color-parasol-field-bg: color-mix(in srgb, var(--color-parasol-bg-0), #ffffff 60%);
 	--color-parasol-view-bg: var(--color-parasol-bg-0);
 	--color-parasol-hover: #f0f0f0;
 	--color-parasol-selection: #d9e1f3;
@@ -2506,6 +2512,7 @@ html.reader-sepia {
 	--color-parasol-bg-2: #030303;
 	--color-parasol-drawer-well: #0e0e0e;
 	--color-parasol-raised-1: #101010;
+	--color-parasol-field-bg: var(--color-parasol-raised-1);
 	--color-parasol-view-bg: var(--color-parasol-bg-1);
 	--color-parasol-hover: #151515;
 	--color-parasol-selection: #1f2736;
@@ -2845,6 +2852,7 @@ html.reader-sepia {
 	--color-parasol-bg-2: #ece5d2;
 	--color-parasol-drawer-well: #f5eedb;
 	--color-parasol-raised-1: var(--color-parasol-bg-0);
+	--color-parasol-field-bg: color-mix(in srgb, var(--color-parasol-bg-0), #ffffff 60%);
 	--color-parasol-view-bg: var(--color-parasol-bg-0);
 	--color-parasol-hover: #eee7d4;
 	--color-parasol-selection: #d8e4e0;
@@ -3184,6 +3192,7 @@ html.reader-sepia {
 	--color-parasol-bg-2: #001f28;
 	--color-parasol-drawer-well: #05303b;
 	--color-parasol-raised-1: #08323e;
+	--color-parasol-field-bg: color-mix(in srgb, var(--color-parasol-text-1) 4%, transparent);
 	--color-parasol-view-bg: var(--color-parasol-bg-1);
 	--color-parasol-hover: #073642;
 	--color-parasol-selection: #0a435d;
@@ -3523,6 +3532,7 @@ html.reader-sepia {
 	--color-parasol-bg-2: #110e1e;
 	--color-parasol-drawer-well: #1e1b2d;
 	--color-parasol-raised-1: #221f30;
+	--color-parasol-field-bg: color-mix(in srgb, var(--color-parasol-text-1) 4%, transparent);
 	--color-parasol-view-bg: var(--color-parasol-bg-1);
 	--color-parasol-hover: #131021;
 	--color-parasol-selection: #4e2f51;
@@ -3862,6 +3872,7 @@ html.reader-sepia {
 	--color-parasol-bg-2: #efebd4;
 	--color-parasol-drawer-well: #f5eedb;
 	--color-parasol-raised-1: var(--color-parasol-bg-0);
+	--color-parasol-field-bg: color-mix(in srgb, var(--color-parasol-bg-0), #ffffff 60%);
 	--color-parasol-view-bg: var(--color-parasol-bg-0);
 	--color-parasol-hover: #f2efd8;
 	--color-parasol-selection: #e7e5b7;
@@ -4201,6 +4212,7 @@ html.reader-sepia {
 	--color-parasol-bg-2: #222a30;
 	--color-parasol-drawer-well: #323a40;
 	--color-parasol-raised-1: #343c43;
+	--color-parasol-field-bg: color-mix(in srgb, var(--color-parasol-text-1) 4%, transparent);
 	--color-parasol-view-bg: var(--color-parasol-bg-1);
 	--color-parasol-hover: #343f44;
 	--color-parasol-selection: #394342;
@@ -4540,6 +4552,7 @@ html.reader-sepia {
 	--color-parasol-bg-2: #dee0e4;
 	--color-parasol-drawer-well: #e7e9ed;
 	--color-parasol-raised-1: var(--color-parasol-bg-0);
+	--color-parasol-field-bg: color-mix(in srgb, var(--color-parasol-bg-0), #ffffff 60%);
 	--color-parasol-view-bg: var(--color-parasol-bg-0);
 	--color-parasol-hover: #e0e2e6;
 	--color-parasol-selection: #e0d6f4;
@@ -4879,6 +4892,7 @@ html.reader-sepia {
 	--color-parasol-bg-2: #141423;
 	--color-parasol-drawer-well: #222333;
 	--color-parasol-raised-1: #252535;
+	--color-parasol-field-bg: color-mix(in srgb, var(--color-parasol-text-1) 4%, transparent);
 	--color-parasol-view-bg: var(--color-parasol-bg-1);
 	--color-parasol-hover: #282839;
 	--color-parasol-selection: #3f3854;
@@ -5218,6 +5232,7 @@ html.reader-sepia {
 	--color-parasol-bg-2: #dbdee3;
 	--color-parasol-drawer-well: #e4e7ec;
 	--color-parasol-raised-1: var(--color-parasol-bg-0);
+	--color-parasol-field-bg: color-mix(in srgb, var(--color-parasol-bg-0), #ffffff 60%);
 	--color-parasol-view-bg: var(--color-parasol-bg-0);
 	--color-parasol-hover: #dde0e5;
 	--color-parasol-selection: #d2dbe7;
@@ -5557,6 +5572,7 @@ html.reader-sepia {
 	--color-parasol-bg-2: #303646;
 	--color-parasol-drawer-well: #404757;
 	--color-parasol-raised-1: #434a5a;
+	--color-parasol-field-bg: color-mix(in srgb, var(--color-parasol-text-1) 4%, transparent);
 	--color-parasol-view-bg: var(--color-parasol-bg-1);
 	--color-parasol-hover: #464d5e;
 	--color-parasol-selection: #434f5f;
@@ -5896,6 +5912,7 @@ html.reader-sepia {
 	--color-parasol-bg-2: #eae0b6;
 	--color-parasol-drawer-well: #f3e9bf;
 	--color-parasol-raised-1: var(--color-parasol-bg-0);
+	--color-parasol-field-bg: color-mix(in srgb, var(--color-parasol-bg-0), #ffffff 60%);
 	--color-parasol-view-bg: var(--color-parasol-bg-0);
 	--color-parasol-hover: #ece2b9;
 	--color-parasol-selection: #eccda1;
@@ -6235,6 +6252,7 @@ html.reader-sepia {
 	--color-parasol-bg-2: #1d1d1d;
 	--color-parasol-drawer-well: #2d2d2d;
 	--color-parasol-raised-1: #2f2f2f;
+	--color-parasol-field-bg: color-mix(in srgb, var(--color-parasol-text-1) 4%, transparent);
 	--color-parasol-view-bg: var(--color-parasol-bg-1);
 	--color-parasol-hover: #323232;
 	--color-parasol-selection: #4d3725;
@@ -6574,6 +6592,7 @@ html.reader-sepia {
 	--color-parasol-bg-2: #eee9e2;
 	--color-parasol-drawer-well: #f7f2eb;
 	--color-parasol-raised-1: var(--color-parasol-bg-0);
+	--color-parasol-field-bg: color-mix(in srgb, var(--color-parasol-bg-0), #ffffff 60%);
 	--color-parasol-view-bg: var(--color-parasol-bg-0);
 	--color-parasol-hover: #f0ebe4;
 	--color-parasol-selection: #f0dcdb;
@@ -6913,6 +6932,7 @@ html.reader-sepia {
 	--color-parasol-bg-2: #151323;
 	--color-parasol-drawer-well: #232233;
 	--color-parasol-raised-1: #262435;
+	--color-parasol-field-bg: color-mix(in srgb, var(--color-parasol-text-1) 4%, transparent);
 	--color-parasol-view-bg: var(--color-parasol-bg-1);
 	--color-parasol-hover: #292739;
 	--color-parasol-selection: #443a47;
@@ -7252,6 +7272,7 @@ html.reader-sepia {
 	--color-parasol-bg-2: #10111b;
 	--color-parasol-drawer-well: #1e1f2b;
 	--color-parasol-raised-1: #21222d;
+	--color-parasol-field-bg: color-mix(in srgb, var(--color-parasol-text-1) 4%, transparent);
 	--color-parasol-view-bg: var(--color-parasol-bg-1);
 	--color-parasol-hover: #242530;
 	--color-parasol-selection: #323d5a;
@@ -7591,6 +7612,7 @@ html.reader-sepia {
 	--color-parasol-bg-2: #010101;
 	--color-parasol-drawer-well: #070707;
 	--color-parasol-raised-1: #080808;
+	--color-parasol-field-bg: color-mix(in srgb, var(--color-parasol-text-1) 4%, transparent);
 	--color-parasol-view-bg: var(--color-parasol-bg-1);
 	--color-parasol-hover: #101010;
 	--color-parasol-selection: #434343;
@@ -7930,6 +7952,7 @@ html.reader-sepia {
 	--color-parasol-bg-2: #eeeeee;
 	--color-parasol-drawer-well: #f7f7f7;
 	--color-parasol-raised-1: var(--color-parasol-bg-0);
+	--color-parasol-field-bg: color-mix(in srgb, var(--color-parasol-bg-0), #ffffff 60%);
 	--color-parasol-view-bg: var(--color-parasol-bg-0);
 	--color-parasol-hover: #f0f0f0;
 	--color-parasol-selection: #cdcdcd;
@@ -8269,6 +8292,7 @@ html.reader-sepia {
 	--color-parasol-bg-2: #050a05;
 	--color-parasol-drawer-well: #0e1d0e;
 	--color-parasol-raised-1: #101b10;
+	--color-parasol-field-bg: color-mix(in srgb, var(--color-parasol-text-1) 4%, transparent);
 	--color-parasol-view-bg: var(--color-parasol-bg-1);
 	--color-parasol-hover: #0d1e0f;
 	--color-parasol-selection: #183018;
@@ -8608,6 +8632,7 @@ html.reader-sepia {
 	--color-parasol-bg-2: #0d0803;
 	--color-parasol-drawer-well: #231706;
 	--color-parasol-raised-1: #1f160a;
+	--color-parasol-field-bg: color-mix(in srgb, var(--color-parasol-text-1) 4%, transparent);
 	--color-parasol-view-bg: var(--color-parasol-bg-1);
 	--color-parasol-hover: #231909;
 	--color-parasol-selection: #3a2708;
@@ -8947,6 +8972,7 @@ html.reader-sepia {
 	--color-parasol-bg-2: #e5dbc7;
 	--color-parasol-drawer-well: #eee4d0;
 	--color-parasol-raised-1: var(--color-parasol-bg-0);
+	--color-parasol-field-bg: color-mix(in srgb, var(--color-parasol-bg-0), #ffffff 60%);
 	--color-parasol-view-bg: var(--color-parasol-bg-0);
 	--color-parasol-hover: #e7ddc9;
 	--color-parasol-selection: #eed0b9;
@@ -9286,6 +9312,7 @@ html.reader-sepia {
 	--color-parasol-bg-2: #1f1714;
 	--color-parasol-drawer-well: #2f2723;
 	--color-parasol-raised-1: #312925;
+	--color-parasol-field-bg: color-mix(in srgb, var(--color-parasol-text-1) 4%, transparent);
 	--color-parasol-view-bg: var(--color-parasol-bg-1);
 	--color-parasol-hover: #352c28;
 	--color-parasol-selection: #503526;
@@ -9625,6 +9652,7 @@ html.reader-sepia {
 	--color-parasol-bg-2: #e4e7db;
 	--color-parasol-drawer-well: #edf0e4;
 	--color-parasol-raised-1: var(--color-parasol-bg-0);
+	--color-parasol-field-bg: color-mix(in srgb, var(--color-parasol-bg-0), #ffffff 60%);
 	--color-parasol-view-bg: var(--color-parasol-bg-0);
 	--color-parasol-hover: #e6e9dd;
 	--color-parasol-selection: #dee7d1;
@@ -9964,6 +9992,7 @@ html.reader-sepia {
 	--color-parasol-bg-2: #1a150f;
 	--color-parasol-drawer-well: #2a241d;
 	--color-parasol-raised-1: #2c2620;
+	--color-parasol-field-bg: color-mix(in srgb, var(--color-parasol-text-1) 4%, transparent);
 	--color-parasol-view-bg: var(--color-parasol-bg-1);
 	--color-parasol-hover: #2f2923;
 	--color-parasol-selection: #3f4129;
@@ -10303,6 +10332,7 @@ html.reader-sepia {
 	--color-parasol-bg-2: #dae5e7;
 	--color-parasol-drawer-well: #e3eef0;
 	--color-parasol-raised-1: var(--color-parasol-bg-0);
+	--color-parasol-field-bg: color-mix(in srgb, var(--color-parasol-bg-0), #ffffff 60%);
 	--color-parasol-view-bg: var(--color-parasol-bg-0);
 	--color-parasol-hover: #dce7e9;
 	--color-parasol-selection: #c2e0e4;
@@ -10642,6 +10672,7 @@ html.reader-sepia {
 	--color-parasol-bg-2: #021422;
 	--color-parasol-drawer-well: #0b202e;
 	--color-parasol-raised-1: #112634;
+	--color-parasol-field-bg: color-mix(in srgb, var(--color-parasol-text-1) 4%, transparent);
 	--color-parasol-view-bg: var(--color-parasol-bg-1);
 	--color-parasol-hover: #041826;
 	--color-parasol-selection: #13474e;
@@ -10981,6 +11012,7 @@ html.reader-sepia {
 	--color-parasol-bg-2: #f6e8c3;
 	--color-parasol-drawer-well: #f7f5ec;
 	--color-parasol-raised-1: var(--color-parasol-bg-0);
+	--color-parasol-field-bg: color-mix(in srgb, var(--color-parasol-bg-0), #ffffff 60%);
 	--color-parasol-view-bg: var(--color-parasol-bg-0);
 	--color-parasol-hover: #f0eee5;
 	--color-parasol-selection: #dcdbf6;
@@ -11320,6 +11352,7 @@ html.reader-sepia {
 	--color-parasol-bg-2: #101010;
 	--color-parasol-drawer-well: #1e1e1e;
 	--color-parasol-raised-1: #212121;
+	--color-parasol-field-bg: color-mix(in srgb, var(--color-parasol-text-1) 4%, transparent);
 	--color-parasol-view-bg: var(--color-parasol-bg-1);
 	--color-parasol-hover: #242424;
 	--color-parasol-selection: #463d21;
@@ -11659,6 +11692,7 @@ html.reader-sepia {
 	--color-parasol-bg-2: #d1f5f1;
 	--color-parasol-drawer-well: #e6f2f4;
 	--color-parasol-raised-1: var(--color-parasol-bg-0);
+	--color-parasol-field-bg: color-mix(in srgb, var(--color-parasol-bg-0), #ffffff 60%);
 	--color-parasol-view-bg: var(--color-parasol-bg-0);
 	--color-parasol-hover: #dfebed;
 	--color-parasol-selection: #d7edee;
@@ -11998,6 +12032,7 @@ html.reader-sepia {
 	--color-parasol-bg-2: #123841;
 	--color-parasol-drawer-well: #0c343d;
 	--color-parasol-raised-1: #0f3640;
+	--color-parasol-field-bg: color-mix(in srgb, var(--color-parasol-text-1) 4%, transparent);
 	--color-parasol-view-bg: var(--color-parasol-bg-1);
 	--color-parasol-hover: #113841;
 	--color-parasol-selection: #09474c;
