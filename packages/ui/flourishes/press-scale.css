@@ -23,8 +23,10 @@
 		}
 		/* A toggle (aria-pressed, a Toggle, a switcher option) never dips: it changes state, it isn't
 		   pushed. Nor does a row or heading drawn as a button (data-parasol-row-button: a
-		   group's heading, a full-width New row): it isn't button-shaped, so it doesn't shrink. */
-		[data-slot='button']:active:not(:disabled, [aria-disabled='true'], [aria-pressed], [data-parasol-row-button]) {
+		   group's heading, a full-width New row): it isn't button-shaped, so it doesn't shrink. Nor
+		   does a button that opens a menu or popover (aria-haspopup): it opens on the press, and a
+		   trigger that shrinks while its menu opens looks like it moved away from the menu. */
+		[data-slot='button']:active:not(:disabled, [aria-disabled='true'], [aria-haspopup], [aria-pressed], [data-parasol-row-button]) {
 			scale: 0.97;
 			transition:
 				scale 80ms var(--parasol-ease-enter),
@@ -34,6 +36,7 @@
 		[data-slot='button']:is(.size-6, .size-7):active:not(
 				:disabled,
 				[aria-disabled='true'],
+				[aria-haspopup],
 				[aria-pressed],
 				[data-parasol-row-button]
 			) {
