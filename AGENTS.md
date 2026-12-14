@@ -86,6 +86,9 @@ origin/main` locally).
   (`label-standard`, from `packages/checks/src/names.mjs`) for names already corrected; judgment
   for new ones.
 - **Types check.** Checked by: `npm run check` (svelte-check).
+- **Nothing publishes to npm.** The kit is copied, not installed: every `package.json` is
+  `"private": true` with no `publishConfig`, and there is no release workflow. Checked by:
+  `packages/checks/repo.test.ts`.
 - **No package runs install scripts.** Checked by: `.npmrc` and `npm ci --ignore-scripts` in CI.
 - **Direct and dev dependencies are exact versions; peer dependencies are ranges.** Checked by:
   `packages/checks/repo.test.ts`.
@@ -102,9 +105,3 @@ origin/main` locally).
   Playwright helpers for the catalog's views live in `apps/catalog/tests/views-helpers.ts`; add
   to it rather than copying a helper into a spec. A new single-purpose test needs a sentence in
   the PR on why no general check covers it. Judgment.
-
-## Releases
-
-Releases run from `release.yml` when a GitHub release is published. The `npm` environment waits
-for the maintainer's approval, and packages publish with provenance through trusted publishing;
-there is no npm token.

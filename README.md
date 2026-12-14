@@ -116,7 +116,7 @@ other: see [Checking a repo](docs/checking-a-repo.md).
   merges each one. Nothing merges itself.
 - GitHub Actions are pinned by commit SHA, and workflows get read-only tokens.
 - CI checks registry signatures (`npm audit signatures`) and known vulnerabilities on every change.
-- A release publishes from CI with npm provenance; there is no npm token to leak.
+- Nothing publishes to npm: every package is private, and there is no npm token to leak.
 
 A fork keeps these protections, because `.npmrc` and `renovate.json` come with it: exact pins, no
 install scripts, and updates as pull requests at least 7 days after release, merged by a person.

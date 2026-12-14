@@ -1,6 +1,7 @@
 {
 	"name": "@parasolui/sources",
 	"version": "0.1.0",
+	"private": true,
 	"description": "Places on the web an app can search (pictures, films, books, cards, videos, a person's own JSON links), written as plugins. The core cleans everything that comes in. No UI: @parasolui/ui and @parasolui/views show sources.",
 	"type": "module",
 	"sideEffects": false,
@@ -17,9 +18,5 @@
 		"directory": "packages/sources"
 	},
 	"homepage": "https://github.com/TomFrankly/parasolui/tree/main/packages/sources#readme",
-	"bugs": "https://github.com/TomFrankly/parasolui/issues",
-	"publishConfig": {
-		"access": "public",
-		"provenance": true
-	}
+	"bugs": "https://github.com/TomFrankly/parasolui/issues"
 }

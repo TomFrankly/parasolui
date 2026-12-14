@@ -1,5 +1,5 @@
 // @vitest-environment node
-// This repo's own rules (AGENTS.md), checked over every tracked file: exact dependency pins with peer ranges, Svelte 5 syntax in TypeScript, tabs.
+// This repo's own rules (AGENTS.md), checked over every tracked file: exact dependency pins with peer ranges, private packages, Svelte 5 syntax in TypeScript, tabs.
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -241,6 +241,18 @@ describe('dependency pins', () => {
 		const names = new Set(pkgs.map(([, pkg]) => pkg.name).filter((name): name is string => Boolean(name)))
 		const problems = pkgs.flatMap(([rel, pkg]) => pinProblems(pkg, names).map((p) => `${rel}  ${p}`))
 		expect(problems, 'pin direct and dev dependencies to the version package-lock.json has; give a peer a range').toEqual([])
+	})
+})
+
+describe('nothing publishes to npm', () => {
+	it('marks every package private, with no publishConfig', () => {
+		const problems = tracked
+			.filter((rel) => /(?:^|\/)package\.json$/.test(rel))
+			.flatMap((rel) => {
+				const pkg = JSON.parse(read(rel)) as Pkg & { private?: boolean; publishConfig?: unknown }
+				return [...(pkg.private === true ? [] : [`${rel}  is not "private": true`]), ...(pkg.publishConfig ? [`${rel}  has publishConfig`] : [])]
+			})
+		expect(problems, 'the kit is copied, not installed from npm: keep every package private').toEqual([])
 	})
 })
 
