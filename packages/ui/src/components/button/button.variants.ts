@@ -90,7 +90,7 @@ export type ButtonProps = WithElementRef<HTMLButtonAttributes> &
 		/** Parasol UI: the error state's text. Default "Retry". */
 		errorLabel?: string;
 		/**
-		 * Parasol UI: why the button can't be used now (design rule 57). It greys out but stays
+		 * Parasol UI: why the button can't be used now (design rule 57). It grays out but stays
 		 * focusable, with aria-disabled, the reason as its tooltip and its accessible description,
 		 * and clicks that don't run.
 		 */

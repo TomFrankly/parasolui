@@ -22,7 +22,7 @@
 		items: BarListItem[]
 		/** How values read: 'number', 'compact' (1.2K), 'currency', 'percent', 'duration' (seconds as 3m 12s) or your own function. Default: 'number'. */
 		format?: ChartFormat
-		/** The bars' colour (default: the first series colour). */
+		/** The bars' color (default: the first series color). */
 		color?: string
 		/** The value of a full bar (default: the largest). */
 		max?: number

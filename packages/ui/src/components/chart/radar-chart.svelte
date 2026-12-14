@@ -28,7 +28,7 @@
 		max?: number
 		/** How values read: 'number', 'compact' (1.2K), 'currency', 'percent', 'duration' (seconds as 3m 12s) or your own function. Default: 'number'. */
 		format?: ChartFormat
-		/** The chart's height in px; it centres in the width. */
+		/** The chart's height in px; it centers in the width. */
 		size?: number
 		/** What the chart shows, for screen readers (default: a summary of its values). */
 		label?: string

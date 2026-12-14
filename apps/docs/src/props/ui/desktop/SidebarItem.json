@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "IconName | IconValue",
 			"required": false,
-			"description": "An icon name (\"lucide:folder\"), or an icon value (a page's icon: a set's icon in its colour, an emoji, a picture)."
+			"description": "An icon name (\"lucide:folder\"), or an icon value (a page's icon: a set's icon in its color, an emoji, a picture)."
 		},
 		{
 			"name": "hue",

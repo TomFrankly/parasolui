@@ -68,7 +68,7 @@
 		sources?: IconSource[]
 		/** The rail's choice: a source's id, or 'upload'. When left out, the current icon's source, else the source used last. */
 		source?: string
-		/** The icon in use: marked in the grid, and recoloured by Colour. */
+		/** The icon in use: marked in the grid, and recoloured by Color. */
 		value?: IconValue | null
 		/** Called with the icon picked (with its color, when it has one). */
 		onpick: (icon: IconValue) => void
@@ -80,7 +80,7 @@
 		upload?: boolean
 		/** Upload also takes a pasted image URL. */
 		link?: boolean
-		/** Offer Colour for sources whose icons take one. */
+		/** Offer Color for sources whose icons take one. */
 		colors?: boolean
 		/** Focus the search when it opens. */
 		autofocus?: boolean

@@ -30,7 +30,7 @@
 		slot: StackSlot
 		/** The stack's edge: a new toast comes in from it and stacks toward the middle. Default: 'bottom'. */
 		edge?: 'top' | 'bottom'
-		/** `plain`: a coloured icon. `chip`: the icon on a soft tint of its colour. */
+		/** `plain`: a colored icon. `chip`: the icon on a soft tint of its color. */
 		look?: 'plain' | 'chip'
 		/** Reduced motion: no enter, exit or swipe movement. */
 		reduced?: boolean

@@ -115,3 +115,30 @@ export function revealSpan({
 	to = Math.max(0, Math.min(max, Math.round(to)))
 	return to === scrollTop ? null : to
 }
+
+/**
+ * Where a list of rows (`tops` as in `windowOfTops`) opens so its chosen row shows: at 0 when
+ * the row is already in view clear of the bottom fade, else with one row above it for context and
+ * that row's top on the list's top edge, so the list never opens on a row cut in half. Near the end
+ * it stops at the last row top that still fills the view.
+ */
+export function openOffset({
+	tops,
+	row,
+	viewport,
+	height,
+	fade = 32,
+}: {
+	tops: readonly number[]
+	row: number
+	viewport: number
+	height: number
+	fade?: number
+}): number {
+	if (row <= 0 || viewport <= 0 || row >= tops.length - 1) return 0
+	if (tops[row + 1] + fade <= viewport) return 0
+	const max = Math.max(0, height - viewport)
+	let at = row - 1
+	while (at > 0 && tops[at] > max) at--
+	return tops[at]
+}

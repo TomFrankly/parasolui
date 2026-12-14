@@ -195,7 +195,7 @@
 			"kind": "snippet",
 			"type": "Snippet<[BrowseSource<T>]>",
 			"required": false,
-			"description": "Beside the search, at its height (Colour, Remove)."
+			"description": "Beside the search, at its height (Color, Remove)."
 		},
 		{
 			"name": "failure",

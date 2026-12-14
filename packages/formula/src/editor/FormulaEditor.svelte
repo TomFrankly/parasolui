@@ -112,7 +112,7 @@
 		 * instead of in a popover opened with Info or ⌘I.
 		 */
 		docsPane?: boolean
-		/** Extra behaviour for the reference list's scroller (the launcher's edge fades). */
+		/** Extra behavior for the reference list's scroller (the launcher's edge fades). */
 		listAttach?: Attachment<HTMLElement>
 		/** Scrolls the highlighted row into view; defaults to revealRow. */
 		revealRow?: (list: HTMLElement, row: Element | null) => void

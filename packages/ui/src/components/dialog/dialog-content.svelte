@@ -44,7 +44,7 @@
 		/** Shows a close button in the corner. Default: true. */
 		showCloseButton?: boolean;
 		/**
-		 * Parasol UI: `center` is upstream (centred on the window). `card` centres the dialog on the
+		 * Parasol UI: `center` is upstream (centered on the window). `card` centers the dialog on the
 		 * popup card, traps focus, returns it, grows the card for tall content and keeps Escape
 		 * to the top dialog: dialog-card-content.svelte. Use `card` in the popup.
 		 */
