@@ -1001,8 +1001,9 @@
 	}
 	/* workaround: the kit has no icon tile outside the palette, so this draws one on its icon's classes. */
 	/* A folder's icon on a tile of its color's tint, in the hue's text color (the command palette's
-	   tiles, which hold 4.5:1 in every theme). The row keeps its 1rem icon box; the tile is drawn round
-	   it, so labels line up with the rows that have none. An emoji or an image has no tile. */
+	   tiles, which hold 4.5:1 in every theme). The row keeps its 1rem icon box where every sidebar
+	   row has it, and the tile is drawn round it into the row's padding, so the folders' icons and
+	   labels stay on the column the footer's rows use (design rule 35). An emoji or an image has no tile. */
 	:global([data-notes-demo] .notes-folder-row > .parasol-sidebar-icon[data-icon-type='icon']),
 	.notes-header-icon :global(.parasol-icon-value[data-icon-type='icon']) {
 		/* The icon at its full 1rem, the tile 0.25rem round it: the palette tile's size and corner. */
@@ -1010,9 +1011,6 @@
 		background: var(--notes-tile);
 		color: var(--notes-tile-ink);
 		box-shadow: 0 0 0 var(--parasol-space-1) var(--notes-tile);
-	}
-	:global([data-notes-demo] .notes-folder-row > .parasol-sidebar-icon[data-icon-type='icon']) {
-		margin-inline: var(--parasol-space-1);
 	}
 	/* workaround: EditableIcon can't be given its shape, so its fill hides under the tile. */
 	/* The header's icon is a button exactly the icon's size, so its own hover fill sits under the

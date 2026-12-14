@@ -6,8 +6,9 @@ The landing page's live example of the kit's app shell. A switcher at the top of
 
 - `DesktopShell fill="parent" embedded`, so nothing is kept in localStorage and the page keeps its
   own `<main>`.
-- A `Sidebar` ("Studio"): Inbox and My tasks, then a Projects section with a hue dot and an open
-  count per project. Drag its edge to resize it (160 to 280px); its button collapses it to the icon
+- A `Sidebar` ("Studio"): Inbox and My tasks, then a Projects section with a hue dot and a task
+  count per project. A count is the number of tasks the view lists (`countOf` in `data.ts`), the
+  same number its list header shows. Drag its edge to resize it (160 to 280px); its button collapses it to the icon
   rail, where each row's label is its tooltip. At its foot, the kit's Theme menu (`ThemeMenu` with
   a `SidebarItem` trigger, as the demo apps have it), with its Look page (presets, backdrop,
   panels, edges, grain).
