@@ -81,8 +81,9 @@ jobs:
     with:
       tier: smoke
       projects: smoke
-      shards: 5
-      shard-list: '[1,2,3,4,5]'
+      # The longest of the pull request's tiers: seven shards keep it near a11y's length.
+      shards: 7
+      shard-list: '[1,2,3,4,5,6,7]'
       timeout: 15
   full:
     needs: gate
