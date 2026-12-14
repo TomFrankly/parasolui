@@ -21,19 +21,19 @@
 		"id": "states",
 		"name": "Hover, pressed, open and selected read in order",
 		"rules": [117],
-		"about": "Each state's fill sits in its band on the page (states.ts) and a step above the one under it: pressed over hover, the open row over hover, selected over open. A solid hover fill (--muted) shows on the page without shouting."
+		"about": "Each state's fill sits in its band on the page (states.ts) and a step above the one under it: pressed over hover, the open row over hover, selected over open. A solid hover fill (--muted) shows on the page without shouting. The secondary button sits in BUTTON_BAND, and its hover and pressed fills each step further from the page."
 	},
 	{
 		"id": "layers",
-		"name": "Dark menus and popovers sit above the page",
+		"name": "Layers sit above the page, and a scrim leaves it readable",
 		"rules": [117],
-		"about": "In a dark theme the menu, popover and toast fill is lighter than the page by at least DARK_LAYER_LIFT (OKLCH lightness): a shadow can't lift a layer off a dark page."
+		"about": "In a dark theme the menu, popover and toast fill is lighter than the page by at least DARK_LAYER_LIFT (OKLCH lightness): a shadow can't lift a layer off a dark page. The dialog scrim's opacity sits in SCRIM_BAND, so the page behind still reads as context."
 	},
 	{
 		"id": "tiers",
 		"name": "Text tiers stay apart",
 		"rules": [118],
-		"about": "Each rung of the text ladder (strong, body, muted, subtle, disabled) keeps at least TIER_STEP times the contrast of the one under it, so two tiers never paint the same grey."
+		"about": "Each rung of the text ladder (strong, body, muted, subtle, disabled) keeps at least TIER_STEP times the contrast of the one under it, so two tiers never paint the same gray. Placeholder text sits a tier under the muted text, and colored text (links, status) a tier under the body text and, in a dark theme, at most COLOR_TEXT_MAX."
 	},
 	{
 		"id": "status",

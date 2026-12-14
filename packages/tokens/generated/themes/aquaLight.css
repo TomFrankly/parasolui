@@ -147,7 +147,7 @@
 	--color-parasol-dialog-bg: var(--color-parasol-bg-0);
 	--color-parasol-dialog-confirm-bg: var(--color-parasol-bg-0);
 	--color-parasol-dialog-border: var(--color-parasol-border-1);
-	--color-parasol-dialog-scrim: rgba(6, 43, 68, 0.55);
+	--color-parasol-dialog-scrim: rgba(6, 43, 68, 0.32);
 	--color-parasol-dialog-modal-bg: var(--color-parasol-bg-0);
 	--color-parasol-control-thumb: #eefafc;
 	--color-parasol-control-raised: var(--color-parasol-bg-0);

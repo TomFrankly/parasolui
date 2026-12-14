@@ -19,9 +19,15 @@ const BASE: Record<string, string> = {
 	'text.subtle-foreground': '#8c8c8c',
 	'text.disabled-foreground': '#6b6b6b',
 	'text.destructive-text': '#f97d7d',
-	'text.warning-text': '#f0c39c',
-	'text.success-text': '#d0eed2',
+	'text.primary-text': '#7aa7ff',
+	'text.warning-text': '#e0a35a',
+	'text.success-text': '#6cc070',
 	'text.info-text': '#82aee2',
+	'control.placeholder': '#8c8c8c',
+	'button.secondary': '#333333',
+	'button.secondary-hover': '#3b3b3b',
+	'button.secondary-pressed': '#424242',
+	'dialog.scrim': 'rgba(0, 0, 0, 0.55)',
 }
 const MIX: Record<string, string> = { 'state.opened-mix': '18%', 'state.selected-mix': '27%' }
 
@@ -66,6 +72,26 @@ describe('polish checks', () => {
 	it('catch an info that matches the error', () => {
 		const bad = failing(theme({ 'text.info-text': '#f88080' }), 'status')
 		expect(bad.map((f) => `${f.token} ${f.on}`)).toContain('text.info-text text.destructive-text')
+	})
+
+	it('catch a dark secondary button that outshouts the light one', () => {
+		expect(failing(theme({ 'button.secondary': '#525252', 'button.secondary-hover': '#5e5e5e', 'button.secondary-pressed': '#6a6a6a' }), 'states').map((f) => f.token)).toEqual(['button.secondary'])
+	})
+
+	it('catch a pressed button that steps back toward the page', () => {
+		expect(failing(theme({ 'button.secondary-pressed': '#2a2a2a' }), 'states').map((f) => f.token)).toEqual(['button.secondary-pressed'])
+	})
+
+	it('catch a scrim that blacks out the page', () => {
+		expect(failing(theme({ 'dialog.scrim': 'rgba(0, 0, 0, 0.85)' }), 'layers').map((f) => f.token)).toEqual(['dialog.scrim'])
+	})
+
+	it('catch a placeholder as bright as the muted text', () => {
+		expect(failing(theme({ 'control.placeholder': '#b3b3b3' }), 'tiers').map((f) => f.token)).toEqual(['control.placeholder'])
+	})
+
+	it('catch colored text that reads as near-white', () => {
+		expect(failing(theme({ 'text.success-text': '#d0eed2', 'text.primary-text': '#b4ccff' }), 'tiers').map((f) => f.token)).toEqual(['text.primary-text', 'text.success-text'])
 	})
 
 	it('leave a grey status to its icon', () => {

@@ -112,8 +112,8 @@
 			"why": "Warm, not the generated neutral gray."
 		},
 		"button.secondary-pressed": {
-			"value": "#221f1a",
-			"why": "Warm, not the generated neutral gray."
+			"value": "#3c372f",
+			"why": "Warm, not the generated neutral gray; a step past the hover, so pressing never steps back toward the page (design rule 117)."
 		},
 		"surface.selection": {
 			"value": "#3e382f",

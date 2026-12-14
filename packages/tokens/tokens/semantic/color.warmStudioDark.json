@@ -104,7 +104,7 @@
 			}
 		},
 		"success-text": {
-			"$value": "#93b397",
+			"$value": "#87a68b",
 			"$extensions": {
 				"com.parasolui": {
 					"native": "successText",
@@ -626,7 +626,7 @@
 			"$value": "{border.1}"
 		},
 		"scrim": {
-			"$value": "rgba(6, 5, 4, 0.85)"
+			"$value": "rgba(6, 5, 4, 0.55)"
 		},
 		"modal-bg": {
 			"$value": "#181612",
@@ -751,7 +751,7 @@
 			"$value": "#353029"
 		},
 		"secondary-pressed": {
-			"$value": "#221f1a"
+			"$value": "#3c372f"
 		},
 		"minimal-hover": {
 			"$value": "rgba(246, 242, 236, 0.1)"
@@ -1742,7 +1742,7 @@
 			}
 		},
 		"written": {
-			"$value": "rgba(147, 179, 151, 0.12)",
+			"$value": "rgba(135, 166, 139, 0.12)",
 			"$description": "The Written pill after Ask AI fills a formula.",
 			"$extensions": {
 				"com.parasolui": {

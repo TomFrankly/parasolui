@@ -80,7 +80,7 @@
 			}
 		},
 		"warning-text": {
-			"$value": "#c4b26c",
+			"$value": "#b6a45e",
 			"$extensions": {
 				"com.parasolui": {
 					"native": "warningText",
@@ -92,7 +92,7 @@
 			}
 		},
 		"info-text": {
-			"$value": "#69c7c4",
+			"$value": "#54b3b0",
 			"$description": "Information text (notices, toasts, StatusBadge info): its own hue, apart from error, warning and success, not the accent.",
 			"$extensions": {
 				"com.parasolui": {
@@ -626,7 +626,7 @@
 			"$value": "{border.1}"
 		},
 		"scrim": {
-			"$value": "rgba(12, 9, 24, 0.85)"
+			"$value": "rgba(12, 9, 24, 0.55)"
 		},
 		"modal-bg": {
 			"$value": "#110e1e",
@@ -663,7 +663,7 @@
 			"$description": "A thin inset edge round the track."
 		},
 		"placeholder": {
-			"$value": "#bab7c1",
+			"$value": "#a6a3ad",
 			"$description": "Placeholder text on a control fill (a secondary select's Select...): the subtle text, or, where that is too quiet on the fill, moved until it keeps its floor there.",
 			"$extensions": {
 				"com.parasolui": {
@@ -678,7 +678,7 @@
 			}
 		},
 		"value": {
-			"$value": "#d2d2d8",
+			"$value": "#bbbcc2",
 			"$description": "A control's chosen value on its fill (a secondary select): the muted text, or, where that is too quiet, moved until it keeps its floor on the fill and a ladder step (1.25x) over the placeholder.",
 			"$extensions": {
 				"com.parasolui": {
@@ -745,13 +745,13 @@
 			}
 		},
 		"secondary": {
-			"$value": "#3e3b4e"
+			"$value": "#302d3f"
 		},
 		"secondary-hover": {
-			"$value": "#4d4a5e"
+			"$value": "#383548"
 		},
 		"secondary-pressed": {
-			"$value": "#312e40"
+			"$value": "#3e3c4f"
 		},
 		"minimal-hover": {
 			"$value": "rgba(255, 255, 255, 0.1)"
@@ -834,7 +834,7 @@
 			}
 		},
 		"warn": {
-			"$value": "{text.warning-text}",
+			"$value": "#c3b06a",
 			"$description": "StatusBadge's warning label (tone=\"warn\"), on a pill of itself at 12%: warning-text, or, where that is too quiet on its pill on a hovered or selected row, moved until it keeps its floor there (design rule 72).",
 			"$extensions": {
 				"com.parasolui": {
@@ -862,7 +862,7 @@
 			}
 		},
 		"info": {
-			"$value": "{text.info-text}",
+			"$value": "#60bfbb",
 			"$description": "StatusBadge's information label (tone=\"info\"), on a pill of itself at 12%: info-text, or, where that is too quiet on its pill on a hovered or selected row, moved until it keeps its floor there (design rule 72).",
 			"$extensions": {
 				"com.parasolui": {

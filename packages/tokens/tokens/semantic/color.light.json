@@ -300,7 +300,7 @@
 		"bg": { "$value": "#ffffff" },
 		"confirm-bg": { "$value": "{surface.bg-0}" },
 		"border": { "$value": "{border.1}" },
-		"scrim": { "$value": { "colorSpace": "srgb", "components": [0, 0, 0], "alpha": 0.65 } },
+		"scrim": { "$value": { "colorSpace": "srgb", "components": [0, 0, 0], "alpha": 0.32 } },
 		"modal-bg": {
 			"$value": "#ffffff",
 			"$description": "Fill of the Modal shell (core/modal).",

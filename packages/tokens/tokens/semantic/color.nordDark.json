@@ -626,7 +626,7 @@
 			"$value": "{border.1}"
 		},
 		"scrim": {
-			"$value": "rgba(41, 48, 63, 0.85)"
+			"$value": "rgba(41, 48, 63, 0.55)"
 		},
 		"modal-bg": {
 			"$value": "#2f3645",
@@ -663,7 +663,7 @@
 			"$description": "A thin inset edge round the track."
 		},
 		"placeholder": {
-			"$value": "#cbd1da",
+			"$value": "#c2c7d0",
 			"$description": "Placeholder text on a control fill (a secondary select's Select...): the subtle text, or, where that is too quiet on the fill, moved until it keeps its floor there.",
 			"$extensions": {
 				"com.parasolui": {
@@ -678,7 +678,7 @@
 			}
 		},
 		"value": {
-			"$value": "#e4eaf2",
+			"$value": "#d9dfe7",
 			"$description": "A control's chosen value on its fill (a secondary select): the muted text, or, where that is too quiet, moved until it keeps its floor on the fill and a ladder step (1.25x) over the placeholder.",
 			"$extensions": {
 				"com.parasolui": {
@@ -745,13 +745,13 @@
 			}
 		},
 		"secondary": {
-			"$value": "#62697b"
+			"$value": "#4b5363"
 		},
 		"secondary-hover": {
-			"$value": "#6d7587"
+			"$value": "#545b6c"
 		},
 		"secondary-pressed": {
-			"$value": "#535a6b"
+			"$value": "#5a6273"
 		},
 		"minimal-hover": {
 			"$value": "rgba(229, 233, 240, 0.1)"
@@ -763,7 +763,7 @@
 			"$value": "rgba(59, 66, 82, 0.1)"
 		},
 		"secondary-foreground": {
-			"$value": "#f6faff",
+			"$value": "{text.foreground}",
 			"$description": "A secondary button's label (and the kit's secondary Badge): the body text, or, where that is too quiet on the fill, moved until it keeps its floor there (design rule 72).",
 			"$extensions": {
 				"com.parasolui": {
@@ -1821,7 +1821,7 @@
 			}
 		},
 		"button": {
-			"$value": "#52596b",
+			"$value": "{button.secondary}",
 			"$description": "Secondary button fill. Older name: --color-mode-button-bg-secondary.",
 			"$extensions": {
 				"com.parasolui": {

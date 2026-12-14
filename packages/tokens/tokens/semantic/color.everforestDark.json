@@ -626,7 +626,7 @@
 			"$value": "{border.1}"
 		},
 		"scrim": {
-			"$value": "rgba(28, 36, 41, 0.85)"
+			"$value": "rgba(28, 36, 41, 0.55)"
 		},
 		"modal-bg": {
 			"$value": "#22292f",
@@ -663,7 +663,7 @@
 			"$description": "A thin inset edge round the track."
 		},
 		"placeholder": {
-			"$value": "#dad1ba",
+			"$value": "#bab09a",
 			"$description": "Placeholder text on a control fill (a secondary select's Select...): the subtle text, or, where that is too quiet on the fill, moved until it keeps its floor there.",
 			"$extensions": {
 				"com.parasolui": {
@@ -678,7 +678,7 @@
 			}
 		},
 		"value": {
-			"$value": "#f5e9d0",
+			"$value": "#d2c5ad",
 			"$description": "A control's chosen value on its fill (a secondary select): the muted text, or, where that is too quiet, moved until it keeps its floor on the fill and a ladder step (1.25x) over the placeholder.",
 			"$extensions": {
 				"com.parasolui": {
@@ -745,13 +745,13 @@
 			}
 		},
 		"secondary": {
-			"$value": "#525b62"
+			"$value": "#3e474d"
 		},
 		"secondary-hover": {
-			"$value": "#626b72"
+			"$value": "#464e55"
 		},
 		"secondary-pressed": {
-			"$value": "#444d53"
+			"$value": "#4c555b"
 		},
 		"minimal-hover": {
 			"$value": "rgba(211, 198, 170, 0.1)"
@@ -763,7 +763,7 @@
 			"$value": "rgba(45, 53, 59, 0.1)"
 		},
 		"secondary-foreground": {
-			"$value": "#ede0c3",
+			"$value": "{text.foreground}",
 			"$description": "A secondary button's label (and the kit's secondary Badge): the body text, or, where that is too quiet on the fill, moved until it keeps its floor there (design rule 72).",
 			"$extensions": {
 				"com.parasolui": {
@@ -777,7 +777,7 @@
 			}
 		},
 		"secondary-hover-foreground": {
-			"$value": "#f3eada",
+			"$value": "{text.foreground-strong}",
 			"$description": "A secondary button's label under the pointer: the strong text, solved on the hover and pressed fills.",
 			"$extensions": {
 				"com.parasolui": {
@@ -1821,7 +1821,7 @@
 			}
 		},
 		"button": {
-			"$value": "{button.secondary}",
+			"$value": "#3c454b",
 			"$description": "Secondary button fill. Older name: --color-mode-button-bg-secondary.",
 			"$extensions": {
 				"com.parasolui": {

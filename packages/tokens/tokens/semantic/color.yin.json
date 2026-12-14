@@ -68,7 +68,7 @@
 			}
 		},
 		"destructive-text": {
-			"$value": "#ff8080",
+			"$value": "#f47777",
 			"$extensions": {
 				"com.parasolui": {
 					"native": "destructiveText",
@@ -80,7 +80,7 @@
 			}
 		},
 		"warning-text": {
-			"$value": "#ffe699",
+			"$value": "#bd9a2c",
 			"$extensions": {
 				"com.parasolui": {
 					"native": "warningText",
@@ -92,7 +92,7 @@
 			}
 		},
 		"info-text": {
-			"$value": "#90acce",
+			"$value": "#7e99ba",
 			"$description": "Information text (notices, toasts, StatusBadge info): its own hue, apart from error, warning and success, not the accent.",
 			"$extensions": {
 				"com.parasolui": {
@@ -104,7 +104,7 @@
 			}
 		},
 		"success-text": {
-			"$value": "#99ffe4",
+			"$value": "#45ae96",
 			"$extensions": {
 				"com.parasolui": {
 					"native": "successText",
@@ -626,7 +626,7 @@
 			"$value": "{border.1}"
 		},
 		"scrim": {
-			"$value": "rgba(0, 0, 0, 0.85)"
+			"$value": "rgba(0, 0, 0, 0.55)"
 		},
 		"modal-bg": {
 			"$value": "#161616",
@@ -745,13 +745,13 @@
 			}
 		},
 		"secondary": {
-			"$value": "#212121"
+			"$value": "#232323"
 		},
 		"secondary-hover": {
-			"$value": "#2f2f2f"
+			"$value": "#2c2c2c"
 		},
 		"secondary-pressed": {
-			"$value": "#151515"
+			"$value": "#333333"
 		},
 		"minimal-hover": {
 			"$value": "rgba(255, 255, 255, 0.1)"
@@ -1742,7 +1742,7 @@
 			}
 		},
 		"written": {
-			"$value": "rgba(153, 255, 228, 0.12)",
+			"$value": "rgba(69, 174, 150, 0.12)",
 			"$description": "The Written pill after Ask AI fills a formula.",
 			"$extensions": {
 				"com.parasolui": {
@@ -1760,7 +1760,7 @@
 			}
 		},
 		"error": {
-			"$value": "rgba(255, 128, 128, 0.1)",
+			"$value": "rgba(244, 119, 119, 0.1)",
 			"$description": "The wash behind an AI autofill error.",
 			"$extensions": {
 				"com.parasolui": {

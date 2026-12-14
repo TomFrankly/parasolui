@@ -85,7 +85,7 @@
 	--destructive-text: #d7978c;
 	--warning-text: #bca67c;
 	--info-text: #95acc3;
-	--success-text: #93b397;
+	--success-text: #87a68b;
 	--disabled-foreground: #6d6a66;
 	--color-parasol-text-light: #f1ede7;
 	--parasol-text-error-bright: #f08a7a;
@@ -147,7 +147,7 @@
 	--color-parasol-dialog-bg: #181612;
 	--color-parasol-dialog-confirm-bg: #181612;
 	--color-parasol-dialog-border: var(--color-parasol-border-1);
-	--color-parasol-dialog-scrim: rgba(6, 5, 4, 0.85);
+	--color-parasol-dialog-scrim: rgba(6, 5, 4, 0.55);
 	--color-parasol-dialog-modal-bg: #181612;
 	--color-parasol-control-thumb: #f6f2ec;
 	--color-parasol-control-raised: #454440;
@@ -161,7 +161,7 @@
 	--color-parasol-control-track-hover-foreground: var(--foreground);
 	--color-parasol-btn-secondary: #2a2620;
 	--color-parasol-btn-secondary-hover: #353029;
-	--color-parasol-btn-secondary-pressed: #221f1a;
+	--color-parasol-btn-secondary-pressed: #3c372f;
 	--color-parasol-btn-minimal-hover: rgba(246, 242, 236, 0.1);
 	--color-parasol-btn-ghost-hover: rgba(246, 242, 236, 0.1);
 	--color-parasol-btn-outline-hover: rgba(20, 19, 16, 0.1);
@@ -294,7 +294,7 @@
 	--parasol-formula-type-warning: var(--color-parasol-orange-2);
 	--parasol-formula-type-warning-text: var(--warning-text);
 	--parasol-ai-beam: var(--color-parasol-accent-primary);
-	--parasol-ai-written: rgba(147, 179, 151, 0.12);
+	--parasol-ai-written: rgba(135, 166, 139, 0.12);
 	--parasol-ai-written-text: var(--success-text);
 	--parasol-ai-error: rgba(215, 151, 140, 0.1);
 	--parasol-ai-error-text: var(--destructive-text);
@@ -439,7 +439,7 @@
 	--color-mode-accent-color-capture-hover: var(--primary-solid-hover);
 	--color-mode-button-bg-secondary: #2a2620;
 	--color-mode-button-bg-secondary-hover: #353029;
-	--color-mode-button-bg-secondary-pressed: #221f1a;
+	--color-mode-button-bg-secondary-pressed: #3c372f;
 	--color-mode-button-bg-danger: var(--destructive);
 	--color-mode-button-foreground-danger: var(--destructive-text);
 	--color-mode-button-bg-danger-hover: var(--destructive-hover);

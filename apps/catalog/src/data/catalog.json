@@ -6485,9 +6485,9 @@
 			"number": 117,
 			"name": "States read in order, in every theme",
 			"group": "Checked by review",
-			"summary": "A row under the pointer is the quietest state, a pressed or open one a step stronger, and a selected one the strongest; a solid hover fill (--muted) shows on the page; and in a dark theme a menu, popover or toast sits a step lighter than the page. Each state's strength is a contrast band on the page, set once in packages/tokens/build/theme/states.ts, and every theme is solved into it (--parasol-tint-hover, --parasol-tint-active, --parasol-opened-mix, --parasol-selected-mix).",
+			"summary": "A row under the pointer is the quietest state, a pressed or open one a step stronger, and a selected one the strongest; a solid hover fill (--muted) shows on the page; a secondary button's hover and pressed fills each step further from the page than its resting fill (about 1.3:1 in light and dark); in a dark theme a menu, popover or toast sits a step lighter than the page; and a dialog's scrim (about 32% in light, 55% in dark) leaves the page behind readable. Each state's strength is a contrast band on the page, set once in packages/tokens/build/theme/states.ts, and every theme is solved into it (--parasol-tint-hover, --parasol-tint-active, --parasol-opened-mix, --parasol-selected-mix).",
 			"date": "2026-12-13",
-			"body": "A row under the pointer is the quietest state, a pressed or open one a step stronger, and a selected\none the strongest; a solid hover fill (`--muted`) shows on the page; and in a dark theme a menu,\npopover or toast sits a step lighter than the page. Each state's strength is a contrast band on\nthe page, set once in `packages/tokens/build/theme/states.ts`, and every theme is solved into it\n(`--parasol-tint-hover`, `--parasol-tint-active`, `--parasol-opened-mix`, `--parasol-selected-mix`).\n*(2026-12-13, from a visual audit against Linear, Notion, Klaviyo and Plain: their row hover is\nabout 1.05–1.10:1 on the page in light and their selected row 1.12–1.20:1.)*\n\n**Why:** a hover as strong as a selection, or an open row weaker than the hovered one, makes the\npointer look like the selection. A selected row that shouts pulls the eye from the content. A dark\nmenu the color of the page floats only by its hairline.\n\n**Do instead:** paint states with these tokens, never a fixed `color-mix()` share in a component.\nTo change how strong a state is, change its band in `states.ts` and run `npm run tokens`; a\nhand-made theme sets its own values and must pass the checks.\n\n**Enforced by:** the token checks `states` and `layers` (`npm run catalog -- check`, in\n`check:design`), in all 35 themes.",
+			"body": "A row under the pointer is the quietest state, a pressed or open one a step stronger, and a selected\none the strongest; a solid hover fill (`--muted`) shows on the page; a secondary button's hover and\npressed fills each step further from the page than its resting fill (about 1.3:1 in light and dark);\nin a dark theme a menu, popover or toast sits a step lighter than the page; and a dialog's scrim\n(about 32% in light, 55% in dark) leaves the page behind readable. Each state's strength is a contrast band on\nthe page, set once in `packages/tokens/build/theme/states.ts`, and every theme is solved into it\n(`--parasol-tint-hover`, `--parasol-tint-active`, `--parasol-opened-mix`, `--parasol-selected-mix`).\n*(2026-12-13, from a visual audit against Linear, Notion, Klaviyo and Plain: their row hover is\nabout 1.05–1.10:1 on the page in light and their selected row 1.12–1.20:1.)*\n\n**Why:** a hover as strong as a selection, or an open row weaker than the hovered one, makes the\npointer look like the selection. A selected row that shouts pulls the eye from the content. A dark\nmenu the color of the page floats only by its hairline. A dark button at twice the contrast of a\nlight one is the loudest thing on screen, and a pressed fill that steps back toward the page reads\nas the button letting go. A scrim that blacks out the page takes away the context the dialog is\nabout.\n\n**Do instead:** paint states with these tokens, never a fixed `color-mix()` share in a component.\nTo change how strong a state is, change its band in `states.ts` and run `npm run tokens`; a\nhand-made theme sets its own values and must pass the checks.\n\n**Enforced by:** the token checks `states` and `layers` (`npm run catalog -- check`, in\n`check:design`), in all 35 themes.",
 			"origin": "Parasol UI"
 		},
 		{
@@ -6496,9 +6496,9 @@
 			"number": 118,
 			"name": "Text tiers and status colors stay apart, in every theme",
 			"group": "Checked by review",
-			"summary": "Neighboring text tiers (strong, body, muted, subtle, disabled) keep at least 1.1 times the contrast of the tier under them, so two never paint the same grey. Error, warning, success and info text keep their hues at least 30° apart (OKLCH), so a notice's tone reads without its icon: warning is an amber, not an orange next to the red, and info has its own hue, not the accent.",
+			"summary": "Neighboring text tiers (strong, body, muted, subtle, disabled) keep at least 1.1 times the contrast of the tier under them, so two never paint the same gray. Placeholder text sits a tier under the muted text, so an empty field never looks filled. Colored text (links and status) sits a tier under the body text, and in a dark theme at most 8:1 on the page, so it reads as color and not as near-white. Error, warning, success and info text keep their hues at least 30° apart (OKLCH), so a notice's tone reads without its icon: warning is an amber, not an orange next to the red, and info has its own hue, not the accent.",
 			"date": "2026-12-13",
-			"body": "Neighboring text tiers (strong, body, muted, subtle, disabled) keep at least 1.1 times the\ncontrast of the tier under them, so two never paint the same grey. Error, warning, success and\ninfo text keep their hues at least 30° apart (OKLCH), so a notice's tone reads without its icon:\nwarning is an amber, not an orange next to the red, and info has its own hue, not the accent.\n*(2026-12-13, from the same audit: Everforest Light's body and muted text were the same color,\nand in a dozen themes info matched the accent and with it success or error.)*\n\n**Why:** a tier that matches its neighbor loses the hierarchy it exists for; a warning that reads\nas an error, or an info notice that reads as success, says the wrong thing.\n\n**Do instead:** use `--info-text` for information (notices, toasts, StatusBadge), never\n`--primary-text`. A theme's seed can name any palette colors; the generator keeps them apart\n(`WARNING` and `INFO_DISTINCT` in `rules.ts`) and says so in its notes.\n\n**Enforced by:** the token checks `tiers` and `status` (`npm run catalog -- check`, in\n`check:design`), in all 35 themes.",
+			"body": "Neighboring text tiers (strong, body, muted, subtle, disabled) keep at least 1.1 times the\ncontrast of the tier under them, so two never paint the same gray. Placeholder text sits a tier\nunder the muted text, so an empty field never looks filled. Colored text (links and status) sits a\ntier under the body text, and in a dark theme at most 8:1 on the page, so it reads as color and not\nas near-white. Error, warning, success and\ninfo text keep their hues at least 30° apart (OKLCH), so a notice's tone reads without its icon:\nwarning is an amber, not an orange next to the red, and info has its own hue, not the accent.\n*(2026-12-13, from the same audit: Everforest Light's body and muted text were the same color,\nand in a dozen themes info matched the accent and with it success or error. Dark's success text\nwas 13.3:1, brighter than its body text, and Everforest Dark's placeholder was brighter than its\nbody text.)*\n\n**Why:** a tier that matches its neighbor loses the hierarchy it exists for; a warning that reads\nas an error, or an info notice that reads as success, says the wrong thing.\n\n**Do instead:** use `--info-text` for information (notices, toasts, StatusBadge), never\n`--primary-text`. A theme's seed can name any palette colors; the generator keeps them apart\n(`WARNING` and `INFO_DISTINCT` in `rules.ts`) and says so in its notes.\n\n**Enforced by:** the token checks `tiers` and `status` (`npm run catalog -- check`, in\n`check:design`), in all 35 themes.",
 			"origin": "Parasol UI"
 		},
 		{
@@ -8122,7 +8122,7 @@
 			"kind": "check",
 			"name": "Hover, pressed, open and selected read in order",
 			"group": "In the tokens",
-			"summary": "Each state's fill sits in its band on the page (states.ts) and a step above the one under it: pressed over hover, the open row over hover, selected over open. A solid hover fill (--muted) shows on the page without shouting.",
+			"summary": "Each state's fill sits in its band on the page (states.ts) and a step above the one under it: pressed over hover, the open row over hover, selected over open. A solid hover fill (--muted) shows on the page without shouting. The secondary button sits in BUTTON_BAND, and its hover and pressed fills each step further from the page.",
 			"rules": [
 				117
 			],
@@ -8136,9 +8136,9 @@
 		{
 			"id": "check:layers",
 			"kind": "check",
-			"name": "Dark menus and popovers sit above the page",
+			"name": "Layers sit above the page, and a scrim leaves it readable",
 			"group": "In the tokens",
-			"summary": "In a dark theme the menu, popover and toast fill is lighter than the page by at least DARK_LAYER_LIFT (OKLCH lightness): a shadow can't lift a layer off a dark page.",
+			"summary": "In a dark theme the menu, popover and toast fill is lighter than the page by at least DARK_LAYER_LIFT (OKLCH lightness): a shadow can't lift a layer off a dark page. The dialog scrim's opacity sits in SCRIM_BAND, so the page behind still reads as context.",
 			"rules": [
 				117
 			],
@@ -8154,7 +8154,7 @@
 			"kind": "check",
 			"name": "Text tiers stay apart",
 			"group": "In the tokens",
-			"summary": "Each rung of the text ladder (strong, body, muted, subtle, disabled) keeps at least TIER_STEP times the contrast of the one under it, so two tiers never paint the same grey.",
+			"summary": "Each rung of the text ladder (strong, body, muted, subtle, disabled) keeps at least TIER_STEP times the contrast of the one under it, so two tiers never paint the same gray. Placeholder text sits a tier under the muted text, and colored text (links, status) a tier under the body text and, in a dark theme, at most COLOR_TEXT_MAX.",
 			"rules": [
 				118
 			],

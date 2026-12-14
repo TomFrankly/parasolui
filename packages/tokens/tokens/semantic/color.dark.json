@@ -33,7 +33,7 @@
 			}
 		},
 		"primary-text": {
-			"$value": "#b4ccff",
+			"$value": "#7aa7ff",
 			"$extensions": {
 				"com.parasolui": { "native": "primaryText", "contrast": { "min": 4.5, "on": "surfaces" } }
 			}
@@ -48,7 +48,7 @@
 			}
 		},
 		"warning-text": {
-			"$value": "#f0c39c",
+			"$value": "#e0a35a",
 			"$extensions": {
 				"com.parasolui": { "native": "warningText", "contrast": { "min": 4.5, "on": "surfaces" } }
 			}
@@ -59,7 +59,7 @@
 			"$extensions": { "com.parasolui": { "contrast": { "min": 4.5, "on": "surfaces" } } }
 		},
 		"success-text": {
-			"$value": "#d0eed2",
+			"$value": "#6cc070",
 			"$extensions": {
 				"com.parasolui": { "native": "successText", "contrast": { "min": 4.5, "on": "surfaces" } }
 			}
@@ -300,7 +300,7 @@
 		"bg": { "$value": "#1d1d1d" },
 		"confirm-bg": { "$value": "{gray.900}" },
 		"border": { "$value": "{border.1}" },
-		"scrim": { "$value": { "colorSpace": "srgb", "components": [0, 0, 0], "alpha": 0.85 } },
+		"scrim": { "$value": { "colorSpace": "srgb", "components": [0, 0, 0], "alpha": 0.55 } },
 		"modal-bg": {
 			"$value": "#191919",
 			"$description": "Fill of the Modal shell (core/modal).",
@@ -342,9 +342,9 @@
 	},
 	"button": {
 		"$extensions": { "com.parasolui": { "css": "--color-parasol-btn" } },
-		"secondary": { "$value": "#525252" },
-		"secondary-hover": { "$value": "#767676" },
-		"secondary-pressed": { "$value": "#3e4042" },
+		"secondary": { "$value": "#333333" },
+		"secondary-hover": { "$value": "#3b3b3b" },
+		"secondary-pressed": { "$value": "#424242" },
 		"minimal-hover": { "$value": { "colorSpace": "srgb", "components": [1, 1, 1], "alpha": 0.1 } },
 		"ghost-hover": { "$value": { "colorSpace": "srgb", "components": [1, 1, 1], "alpha": 0.1 } },
 		"outline-hover": { "$value": { "colorSpace": "srgb", "components": [0, 0, 0], "alpha": 0.1 } },

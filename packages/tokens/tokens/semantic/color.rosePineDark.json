@@ -626,7 +626,7 @@
 			"$value": "{border.1}"
 		},
 		"scrim": {
-			"$value": "rgba(15, 13, 29, 0.85)"
+			"$value": "rgba(15, 13, 29, 0.55)"
 		},
 		"modal-bg": {
 			"$value": "#151223",
@@ -663,7 +663,7 @@
 			"$description": "A thin inset edge round the track."
 		},
 		"placeholder": {
-			"$value": "#b0aec3",
+			"$value": "#9b99ae",
 			"$description": "Placeholder text on a control fill (a secondary select's Select...): the subtle text, or, where that is too quiet on the fill, moved until it keeps its floor there.",
 			"$extensions": {
 				"com.parasolui": {
@@ -678,7 +678,7 @@
 			}
 		},
 		"value": {
-			"$value": "#c4c4d9",
+			"$value": "{text.muted-foreground}",
 			"$description": "A control's chosen value on its fill (a secondary select): the muted text, or, where that is too quiet, moved until it keeps its floor on the fill and a ladder step (1.25x) over the placeholder.",
 			"$extensions": {
 				"com.parasolui": {
@@ -745,13 +745,13 @@
 			}
 		},
 		"secondary": {
-			"$value": "#424154"
+			"$value": "#323143"
 		},
 		"secondary-hover": {
-			"$value": "#525064"
+			"$value": "#3b394b"
 		},
 		"secondary-pressed": {
-			"$value": "#353345"
+			"$value": "#414053"
 		},
 		"minimal-hover": {
 			"$value": "rgba(224, 222, 244, 0.1)"

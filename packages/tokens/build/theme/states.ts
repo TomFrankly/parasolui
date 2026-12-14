@@ -81,6 +81,42 @@ export const STATUS_HUE_GAP = 30
 /** Under this OKLCH chroma a colour reads as grey: its hue can't tell it apart. */
 export const GREY_CHROMA = 0.04
 
+/**
+ * The secondary button's fill on the page, and how far its hover and pressed fills step past it.
+ * Dropbox Dash and GitHub dark buttons sit about 1.25–1.3:1 on the page; a light theme's grey
+ * button about the same. Each state is at least BUTTON_STEP over the one under it, in the same
+ * direction (away from the page), so hover and pressed never read as a step back.
+ */
+export const BUTTON_BAND: Record<Scheme, Band> = {
+	light: { target: 1.28, min: 1.1, max: 1.4 },
+	dark: { target: 1.3, min: 1.1, max: 1.45 },
+}
+export const BUTTON_STEP = 1.08
+
+/**
+ * Placeholder text sits at least a tier (TIER_STEP) under the muted text on the page, so an
+ * empty field never looks filled.
+ */
+export const PLACEHOLDER_UNDER = 'text.muted-foreground'
+
+/**
+ * Colored text (links and status) on the page: at most this contrast in a dark theme, so it reads
+ * as color and not as near-white (GitHub dark's #4493F8, #3FB950, #D29922 and #F85149 sit at
+ * 5.5–7:1), and in every theme at least a tier (TIER_STEP) under the body text.
+ */
+export const COLOR_TEXT_MAX: Record<Level, number> = { faithful: 8, standard: 8, high: 11 }
+/** Where the generator moves colored text that is too bright in a dark theme. */
+export const COLOR_TEXT_TARGET = 7
+
+/**
+ * The dialog scrim's opacity: enough to set the dialog apart, light enough that the page behind
+ * still reads as context (Linear's is about 20–40%).
+ */
+export const SCRIM_BAND: Record<Scheme, { target: number; min: number; max: number }> = {
+	light: { target: 0.32, min: 0.2, max: 0.45 },
+	dark: { target: 0.55, min: 0.4, max: 0.65 },
+}
+
 /** The OKLCH hue distance between two colours, 0–180. */
 export function hueGap(a: Rgb, b: Rgb): number {
 	const d = Math.abs(toOklch(a).h - toOklch(b).h) % 360

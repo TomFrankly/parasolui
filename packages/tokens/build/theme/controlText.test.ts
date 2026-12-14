@@ -51,8 +51,8 @@ function theme(id: string) {
 	return { get, floor, seen }
 }
 
-/** Themes whose select fill moved toward the page so body text has room on it (Everforest Light's control text sits a tier apart, design rule 118). */
-const ROOM_MOVED = ['nordDark', 'everforestLight']
+/** Themes whose select fill moved toward the page so body text has room on it (Everforest Light's control text sits a tier apart, design rule 118; Everforest Dark's quieter secondary button, rule 117). */
+const ROOM_MOVED = ['everforestDark', 'everforestLight']
 /** Themes whose chosen pill had to move toward the page (white is 4.31:1 on Nord Dark's #727a8c). */
 const PILL_MOVED = ['nordDark']
 /** The switcher's labels on its fills: [label, fill, the ladder rung it starts from]. */

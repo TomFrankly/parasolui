@@ -11,14 +11,16 @@
  *   - `on-fill` (rule 72): every text-on-fill pair (textOnFill.ts) keeps its floor.
  *   - `code` (rule 71): in a dark theme code never sits darker than the page, and its edge shows.
  *   - `states`, `layers`, `tiers`, `status`: the polish bands in states.ts (hover under pressed
- *     under selected, dark layers above the page, text tiers apart, status hues apart).
+ *     under selected, the secondary button's rest, hover and pressed in order, dark layers above
+ *     the page, a scrim that keeps the page readable, text tiers apart, placeholder and colored
+ *     text under the body text, status hues apart).
  */
 import list from './checks.json'
 import { contrast, fromOklch, over, parseColor, toOklch, type Color } from './color'
 import { LEVEL_EXTRA_FLOORS, LEVEL_FLOORS, LEVEL_PATH_FLOORS } from './derive'
 import type { ContrastLevel } from './seed'
 import { TEXT_ON_FILL, expandSpec, layerColor, usesSelf } from './textOnFill'
-import { DARK_LAYER_LIFT, FILL_BAND, GREY_CHROMA, hueGap, mixOklab, percentOf, STATE_STEP, STATUS_HUE_GAP, stateBand, TIER_STEP, type StateName } from './states'
+import { BUTTON_BAND, BUTTON_STEP, COLOR_TEXT_MAX, DARK_LAYER_LIFT, FILL_BAND, GREY_CHROMA, hueGap, mixOklab, percentOf, PLACEHOLDER_UNDER, SCRIM_BAND, STATE_STEP, STATUS_HUE_GAP, stateBand, TIER_STEP, type StateName } from './states'
 
 export { specPaths } from './textOnFill'
 
@@ -161,6 +163,36 @@ function polish(t: ThemeInput, page: Color, out: Finding[]): void {
 		push('states', 'surface.hover', 'surface.bg-0', n >= FILL_BAND.min && n <= FILL_BAND.max, range(n, FILL_BAND.min, FILL_BAND.max), n, FILL_BAND.min)
 	}
 
+	// The secondary button: rest in its band, hover and pressed each a step further from the page.
+	const buttons = [['rest', 'button.secondary'], ['hover', 'button.secondary-hover'], ['pressed', 'button.secondary-pressed']] as const
+	const press: number[] = []
+	for (const [name, token] of buttons) {
+		const c = t.get(token)
+		if (!c) {
+			push('states', token, 'surface.bg-0', false, UNREAD)
+			continue
+		}
+		const n = contrast(solid(c), page)
+		const dark = toOklch(solid(c)).l < toOklch(page).l === (t.scheme === 'light')
+		press.push(dark ? n : 1 / n)
+		if (name === 'rest') {
+			const b = BUTTON_BAND[t.scheme]
+			push('states', token, 'surface.bg-0', n >= b.min && n <= b.max && dark, dark ? range(n, b.min, b.max) : `${ratio(n)} to 1 toward the ink side is wrong: the fill sits past the page`, n, b.min)
+		} else {
+			const prev = press[press.length - 2]
+			const need = prev * BUTTON_STEP
+			const got = press[press.length - 1]
+			push('states', token, buttons[press.length - 2][1], got >= need, `${ratio(got)} to 1, needs ${ratio(need)} (${BUTTON_STEP}× ${buttons[press.length - 2][0]}, away from the page)`, got, need)
+		}
+	}
+
+	// The dialog scrim: dims the page, but leaves it readable.
+	const scrim = t.get('dialog.scrim')
+	if (scrim && scrim.a < 1) {
+		const b = SCRIM_BAND[t.scheme]
+		push('layers', 'dialog.scrim', 'surface.bg-0', scrim.a >= b.min - 0.005 && scrim.a <= b.max + 0.005, `${Math.round(scrim.a * 100)}% opaque, needs ${b.min * 100}–${b.max * 100}%`)
+	}
+
 	// Layers: a dark menu, popover or toast sits above the page.
 	if (t.scheme === 'dark') {
 		const menu = t.get('menu.bg')
@@ -184,6 +216,30 @@ function polish(t: ThemeInput, page: Color, out: Finding[]): void {
 		const cb = contrast(solid(b), page)
 		const step = ca / cb
 		push('tiers', ladder[i], ladder[i + 1], step >= TIER_STEP, `${step.toFixed(2)}× the next tier (${ratio(ca)} over ${ratio(cb)}), needs ${TIER_STEP}×`, step, TIER_STEP)
+	}
+
+	// Placeholder text a tier under the muted text, so an empty field never looks filled.
+	const body = t.get('text.foreground')
+	const quiet = t.get(PLACEHOLDER_UNDER)
+	const ph = t.get('control.placeholder')
+	if (ph && quiet) {
+		const a = contrast(solid(ph), page)
+		const need = contrast(solid(quiet), page) / TIER_STEP
+		push('tiers', 'control.placeholder', PLACEHOLDER_UNDER, a <= need + 0.005, `${ratio(a)} to 1, needs at most ${ratio(need)} (a tier under ${PLACEHOLDER_UNDER})`, a, need)
+	}
+	// Colored text (links, status) reads as color: under the body text, and not near-white in a dark theme.
+	if (body) {
+		const cap = Math.min(contrast(solid(body), page) / TIER_STEP, t.scheme === 'dark' ? COLOR_TEXT_MAX[t.level] : Infinity)
+		for (const token of ['text.primary-text', 'text.destructive-text', 'text.warning-text', 'text.success-text', 'text.info-text']) {
+			const c = t.get(token)
+			if (!c) {
+				push('tiers', token, 'text.foreground', false, UNREAD)
+				continue
+			}
+			if (toOklch(solid(c)).c < GREY_CHROMA) continue
+			const a = contrast(solid(c), page)
+			push('tiers', token, 'text.foreground', a <= cap + 0.005, `${ratio(a)} to 1, needs at most ${ratio(cap)}`, a, cap)
+		}
 	}
 
 	// Status hues apart.
