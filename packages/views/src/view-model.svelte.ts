@@ -972,7 +972,7 @@ export class ViewModel {
 			const info = r?.kindInfo?.(kind)
 			return { kind, label: info?.label ?? kind, icon: info?.icon }
 		})
-		return addChoices(this.source.kinds, { image: !!this.source.putImage, refs })
+		return addChoices(this.source.kinds, { image: !!this.source.putImage, refs, stamps: !!this.source.stamps })
 	}
 	/**
 	 * Adds a property of a type or of one of the app's kinds (an entry of `addChoices`) at `at`, else
@@ -1590,8 +1590,10 @@ export class ViewModel {
 			for (const id of ids) {
 				const copy = s.addRow!(s.rows.indexOf(id) + 1)
 				made.push(copy)
-				// Every stored value, read-only ones too (a picture made from the name): the copy is the same record.
+				// Every stored value, read-only ones too (a picture made from the name): the copy is the same record,
+				// less what the source stamped on it as a new row (its ID, when it was made and by whom).
 				const edits = s.fields.flatMap((f) => {
+					if (f.auto && s.stamps) return []
 					const c = s.cell(id, f.id)
 					return c.origin === 'typed' ? [{ row: copy, field: f.id, value: c.value }] : []
 				})

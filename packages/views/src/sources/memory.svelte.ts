@@ -34,6 +34,8 @@ export type MemorySourceOptions = {
 	 * it to change when the row is written (a raw row is replaced by a copy).
 	 */
 	raw?: boolean
+	/** Who is making changes, for Created by and Last edited by (Field.auto). Can be set later (`source.user`). */
+	user?: string
 }
 
 /** What undo goes back to: every field and row, or (a move) only the rows' order, which is far cheaper. */
@@ -198,7 +200,35 @@ export class MemorySource implements DataSource {
 		this.data = rows
 		this.kinds = options.kinds
 		this.formulas = options.formulas
+		this.user = options.user
 	}
+
+	/** Fills auto properties (DataSource.stamps): numbers new rows and stamps when and by whom rows were added and changed. */
+	readonly stamps = true
+	/** Who is making changes, for Created by and Last edited by (MemorySourceOptions.user). */
+	user = $state<string | undefined>()
+	/** The highest number each ID property has given, so an undone add doesn't give its number again. */
+	#issued = new Map<string, number>()
+	/** The next number of an ID property, taken. */
+	#takeId(f: Field): number {
+		const n = Math.max(f.idNext ?? 1, (this.#issued.get(f.id) ?? 0) + 1)
+		this.#issued.set(f.id, n)
+		f.idNext = n + 1
+		return n
+	}
+	/** A new row's auto values: its number in each ID property, and now and the user in the rest. */
+	#stampNew(): Record<string, Value> {
+		const at = new Date().toISOString()
+		const values: Record<string, Value> = {}
+		for (const f of this.fields) {
+			if (f.auto === 'id') values[f.id] = this.#takeId(f)
+			else if (f.auto === 'created' || f.auto === 'edited') values[f.id] = at
+			else if ((f.auto === 'created-by' || f.auto === 'edited-by') && this.user) values[f.id] = this.user
+		}
+		return values
+	}
+	/** The Last edited time and by properties, stamped when a row's other values change. */
+	#editStamps = $derived(this.fields.filter((f) => f.auto === 'edited' || f.auto === 'edited-by'))
 
 	/** The app's formula language (MemorySourceOptions.formulas); undefined: `{Field name}` templates. */
 	formulas?: FormulaRunner
@@ -232,8 +262,18 @@ export class MemorySource implements DataSource {
 	#set(r: MemoryRow, field: string, value: Value) {
 		if (this.raw) r = this.#copies.get(r.id) ?? r
 		if (Object.hasOwn(r.values, field) && same(r.values[field], value)) return
-		this.#own(r).values[field] = value
+		const own = this.#own(r)
+		own.values[field] = value
 		this.#touch(r.id, 'update', field)
+		if (this.#editStamps.length && !this.#fieldById.get(field)?.auto) {
+			const at = new Date().toISOString()
+			for (const f of this.#editStamps) {
+				const v = f.auto === 'edited' ? at : this.user
+				if (v === undefined) continue
+				own.values[f.id] = v
+				this.#touch(r.id, 'update', f.id)
+			}
+		}
 	}
 	#unset(r: MemoryRow, field: string) {
 		if (this.raw) r = this.#copies.get(r.id) ?? r
@@ -850,6 +890,12 @@ export class MemorySource implements DataSource {
 			const f: Field = { ...(type === 'choice' || type === 'multi' ? { options: [] } : {}), ...structuredClone(init ?? {}), id, name: n, type }
 			this.fields.splice(at ?? this.fields.length, 0, f)
 			this.#fieldsChanged = true
+			// An ID numbers the rows there are, in order; a Created or Last edited property starts empty
+			// where the rows don't say when (a row's own value under the new id is kept).
+			if (f.auto === 'id') {
+				const made = this.fields.find((x) => x.id === id)!
+				for (const r of this.#data) this.#set(r, id, this.#takeId(made))
+			}
 		})
 		return id
 	}
@@ -937,7 +983,7 @@ export class MemorySource implements DataSource {
 	addRow(at?: number) {
 		const id = newId('row')
 		this.#commit('Add row', () => {
-			const row = { id, values: {} }
+			const row = { id, values: this.#stampNew() }
 			if (this.raw) this.#data = this.#data.toSpliced(at ?? this.#data.length, 0, row)
 			else this.data.splice(at ?? this.data.length, 0, row)
 			this.#touch(id, 'add')

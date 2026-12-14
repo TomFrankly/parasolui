@@ -232,6 +232,8 @@ const pad = (n: number) => String(n).padStart(2, '0')
 /** A number field's own formatter (Field.numberFormat, Field.decimals), made once per setting. */
 const NUMBERS = new Map<string, Intl.NumberFormat>()
 function numberText(v: number, f: Field): string {
+	// An ID (Field.auto) shows as a ticket number: its prefix and the number, no grouping ("TASK-1234").
+	if (f.auto === 'id') return f.idPrefix ? `${f.idPrefix}-${v}` : String(v)
 	if (f.numberFormat !== 'plain' && f.decimals === undefined) return NUMBER.format(v)
 	const d = f.decimals === undefined ? undefined : Math.max(0, Math.min(8, Math.round(f.decimals)))
 	const key = `${f.numberFormat ?? ''}:${d ?? ''}`
@@ -415,6 +417,7 @@ export const TYPES: Record<FieldType, TypeDef> = {
 		// The field's own unit may come with it ("1 h", "$12": a pasted or copied value) and is left off.
 		parse: (t, f) => {
 			let s = t.replace(/[,\s]/g, '')
+			if (f.auto === 'id' && f.idPrefix && s.toLowerCase().startsWith(`${f.idPrefix.toLowerCase()}-`)) s = s.slice(f.idPrefix.length + 1)
 			const unit = f.unit?.replace(/\s/g, '')
 			if (unit && s.startsWith(unit)) s = s.slice(unit.length)
 			else if (unit && s.endsWith(unit)) s = s.slice(0, -unit.length)

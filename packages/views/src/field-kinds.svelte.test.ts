@@ -261,14 +261,17 @@ describe("a kind's editor", () => {
 
 describe('the add menus and the Type submenu', () => {
 	const labels = (items: HTMLElement[]) => items.map((el) => `${el.textContent?.trim().replace('✓', '')}|${iconIn(el)}`)
+	// The Type submenu's list; the add menus also offer the auto properties the source fills in.
 	const LIST = ['Text|lucide:type', 'Number|lucide:hash', 'Date|lucide:calendar', 'Choice|lucide:circle-chevron-down', 'Multi-choice|lucide:tags', 'Checkbox|lucide:square-check-big', 'Link|lucide:link', 'Email|lucide:mail', 'Phone|lucide:phone', 'Image|lucide:image', 'Status|lucide:loader-circle', 'Rating|lucide:star']
+	const AUTO = ['ID|lucide:list-ordered', 'Created time|lucide:clock', 'Last edited time|lucide:history', 'Created by|lucide:circle-user', 'Last edited by|lucide:pen-line']
+	const ADD = [...LIST.slice(0, 10), ...AUTO, ...LIST.slice(10)]
 
 	it('"+" lists Parasol UI\'s types, then the addable kinds; a kind\'s property starts as the kind says and opens its name', async () => {
 		const { s, vm } = model()
 		render(Table, { vm })
 		await fireEvent.click(screen.getByTestId('add-property'))
 		await settle()
-		expect(labels(within(screen.getByRole('menu')).getAllByRole('menuitem'))).toEqual(LIST)
+		expect(labels(within(screen.getByRole('menu')).getAllByRole('menuitem'))).toEqual(ADD)
 		await fireEvent.click(screen.getByTestId('add-kind-status'))
 		await settle()
 		const added = s.fields.at(-1)!
@@ -301,7 +304,7 @@ describe('the add menus and the Type submenu', () => {
 		render(FieldsPanel, { vm })
 		await fireEvent.click(screen.getByTestId('field-new'))
 		await settle()
-		expect(labels(within(screen.getByRole('listbox', { name: 'Property types' })).getAllByRole('option'))).toEqual(LIST)
+		expect(labels(within(screen.getByRole('listbox', { name: 'Property types' })).getAllByRole('option'))).toEqual(ADD)
 		await fireEvent.click(screen.getByTestId('field-new-kind-rating').closest('[role="option"]')!)
 		await settle()
 		expect(s.fields.at(-1)).toMatchObject({ name: 'Rating', type: 'number', kind: 'rating' })
@@ -322,7 +325,7 @@ describe('the add menus and the Type submenu', () => {
 			return screen.getAllByRole('menu').at(-1)!
 		}
 		const insert = await sub(/Insert/)
-		expect(labels(within(insert).getAllByRole('menuitem'))).toEqual([...LIST, ...LIST])
+		expect(labels(within(insert).getAllByRole('menuitem'))).toEqual([...ADD, ...ADD])
 		await fireEvent.click(within(insert).getByTestId('insert-right-kind-rating'))
 		await settle()
 		const at = s.fields.findIndex((f) => f.id === 'note')
@@ -467,7 +470,7 @@ describe('with no registry, or an empty one', () => {
 
 	it('fields that name kinds draw as fields that name none: the same cells, headers and add menu', async () => {
 		const main = await draw(bare)
-		expect(main.add).toEqual(['Text|lucide:type|add-text', 'Number|lucide:hash|add-number', 'Date|lucide:calendar|add-date', 'Choice|lucide:circle-chevron-down|add-choice', 'Multi-choice|lucide:tags|add-multi', 'Checkbox|lucide:square-check-big|add-checkbox', 'Link|lucide:link|add-url', 'Email|lucide:mail|add-email', 'Phone|lucide:phone|add-phone', 'Image|lucide:image|add-image'])
+		expect(main.add).toEqual(['Text|lucide:type|add-text', 'Number|lucide:hash|add-number', 'Date|lucide:calendar|add-date', 'Choice|lucide:circle-chevron-down|add-choice', 'Multi-choice|lucide:tags|add-multi', 'Checkbox|lucide:square-check-big|add-checkbox', 'Link|lucide:link|add-url', 'Email|lucide:mail|add-email', 'Phone|lucide:phone|add-phone', 'Image|lucide:image|add-image', 'ID|lucide:list-ordered|add-auto-id', 'Created time|lucide:clock|add-auto-created', 'Last edited time|lucide:history|add-auto-edited', 'Created by|lucide:circle-user|add-auto-created-by', 'Last edited by|lucide:pen-line|add-auto-edited-by'])
 		expect(main.heads).toEqual(['Name|lucide:type', 'State|lucide:circle-chevron-down', 'Stars|lucide:hash', 'Go|lucide:type', 'Note|lucide:type', 'Total|lucide:sigma'])
 		expect(main.cells.join('')).not.toContain('kind-cell')
 		expect(await draw(FIELDS)).toEqual(main)

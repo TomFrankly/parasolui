@@ -205,8 +205,8 @@
 						<DropdownMenu.Sub>
 							<DropdownMenu.SubTrigger data-testid="type-menu-{f.id}"><ParasolIcon name={typeIcon} />Type: {vm.typeOf(f).label}</DropdownMenu.SubTrigger>
 							<DropdownMenu.SubContent class="min-w-44">
-								<!-- The same list as the add menus: Parasol UI's types, then the app's addable kinds. -->
-								{#each vm.addChoices as c (c.key)}
+								<!-- The same list as the add menus, less the auto properties: Parasol UI's types, then the app's addable kinds. -->
+								{#each vm.addChoices.filter((c) => !c.init?.auto) as c (c.key)}
 									<DropdownMenu.Item onSelect={() => vm.setType(f.id, c)} data-testid="type-{c.slug}"><ParasolIcon name={c.icon} />{c.label}{#if isChoice(c, f, vm.kinds)}<span class="ms-auto">✓</span>{/if}</DropdownMenu.Item>
 								{/each}
 							</DropdownMenu.SubContent>
