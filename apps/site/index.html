@@ -13,7 +13,7 @@
 		<meta name="theme-color" content="%BG_LIGHT%" media="(prefers-color-scheme: light)" />
 		<meta name="theme-color" content="%BG_DARK%" media="(prefers-color-scheme: dark)" />
 		<title>Parasol UI: Open-source &amp; opinionated kit for building apps with agents</title>
-		<meta name="description" content="Parasol UI is an open-source kit of tools for apps that need tables, board views, rich text editors, and more." />
+		<meta name="description" content="Parasol UI is an open-source app starter kit with tables, board views, a block-based text editor, 30+ polished themes, and more." />
 		<link rel="canonical" href="%SITE_URL%" />
 		<!-- Link previews (Open Graph, X): the share image is a still of the page's top (public/og.png, 1200×630). -->
 		<meta property="og:type" content="website" />
@@ -148,8 +148,8 @@ Before you call a change done, run the checks and fix what they report:
 					</div>
 				</section>
 				<section class="lp-hero">
-					<h1 elementtiming="headline">Build data&#8209;driven apps fast and slop-free.</h1>
-					<p class="lp-sub">Parasol UI is an open-source kit of tools for apps that need tables, board views, rich text editors, and more.</p>
+					<h1 elementtiming="headline">Build data&#8209;driven apps without wasting tokens on UI polish.</h1>
+					<p class="lp-sub">Parasol UI is an open-source app starter kit with tables, board views, a block-based text editor, 30+ polished themes, and more.</p>
 					<div class="lp-cta">
 						<!-- Turns on the header's Agent view and puts the cursor in "Describe your app" (audience.ts); a plain link to it with scripts off. -->
 						<a class="lp-btn lp-btn-primary parasol-focus" href="?for=agent" data-show-agent>Build with an agent</a>
@@ -227,7 +227,7 @@ Before you call a change done, run the checks and fix what they report:
 								<summary class="parasol-focus"><span>Read more</span><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary>
 								<!-- main.ts opens and closes this with an eased height; without scripts it opens at once and stays open. -->
 								<div class="lp-more-body">
-									<p>Think of it as a level above libraries like shadcn and ProseMirror.</p>
+									<p>Think of it as a level above libraries like shadcn. It also works like shadcn: you copy it, give it to your agent, and treat it as a base for your own custom work.</p>
 									<p>If I’ve done my job well, your next app’s UI should be “so easy, even Haiku could do it.” Seriously, give your next app prompt to a tiny model like Haiku 5.5 and see how far Parasol UI gets you.</p>
 									<p>Under the hood, Parasol UI builds upon Svelte 5, Bits UI, shadcn-svelte, ProseMirror, and Tailwind CSS.</p>
 									<button type="button" class="lp-less parasol-focus"><span>Read less</span><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 15-6-6-6 6" /></svg></button>
@@ -398,7 +398,7 @@ plugins: [svelte(), tailwindcss(), parasol()]</pre><button type="button" class="
 					<!-- end:published -->
 					<!-- if:unpublished -->
 					<h2 id="start-title">Go on, git!</h2>
-					<p class="lp-lede">Parasol UI is a set of packages—but honestly, don’t try to add them as a dependency. Use ’em like shadcn. Clone or fork the repo, then use your own copy as a base for your next project.</p>
+					<p class="lp-lede">Parasol UI is a set of packages designed to be copied, not imported as dependencies. Give the repo to your agent, then build on top of it. Its own dependencies are pinned; it’s up to you to update them on your schedule. Want the latest updates to Parasol UI itself? Point your agent at the GitHub history and ask it to extract the changes that matter to your project.</p>
 					<ol class="lp-steps">
 						<li>
 							<h3>Clone the repository</h3>

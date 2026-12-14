@@ -2,14 +2,14 @@
   Edit property (Notion's): one property's settings, the same in a popover (PropertyPopover: a
   column's header menu, a page's property name) and as a page of the view's settings (View settings
   › Properties › the property). Its name, type and description; what its type has of its own
-  (a choice's options and their colors, a number's format, decimal places and unit, a date's
+  (a choice's Sort and options, ChoiceOptions, a number's format, decimal places and unit, a date's
   format and clock, a relation's database, Limit and "Show on <database>", a person's Limit, a
   formula's Edit formula); whether it shows in this view; then Duplicate property and Delete
   property.
 
   One left edge and one right edge (nitpick qoqxy2dq7l): every label, field box, picker and switch
   starts and ends at the content's edges; the type icon sits inside the name field, so the name's
-  box lines up with Description's. Groups and default…, Duplicate property and Delete property are
+  box lines up with Description's. Duplicate property and Delete property are
   menu rows: their icons and text start at the same edge, and only their hover fill reaches past it
   (by --dvpe-bleed, less than the popover's and the settings panel's padding), so nothing is wider
   than the space it's in and nothing scrolls sideways.
@@ -20,34 +20,28 @@
   at once with Undo where the source can undo it (rule 97), else PropertyPopover's dialog asks.
 -->
 <script lang="ts">
-	import * as Popover from '@parasolui/ui/popover'
 	import { Button } from '@parasolui/ui/button'
 	import { Input } from '@parasolui/ui/input'
 	import { Switch } from '@parasolui/ui/switch'
-	import { HuePicker } from '@parasolui/ui/hue-picker'
 	import { ParasolIcon } from '@parasolui/ui/icon'
 	import type { IconName } from '@parasolui/ui/icon'
-	import { SettingRow, shellTooltip } from '@parasolui/ui/desktop'
-	import { HUES, type Hue } from '@parasolui/tokens/hues'
-	import { isUnlisted, type Choice, type DateFormat, type Field, type NumberFormat, type RelationTarget, type TimeFormat } from '../core/model'
+	import { SettingRow } from '@parasolui/ui/desktop'
+	import { isUnlisted, sortOptions, type DateFormat, type OptionSort, type Field, type NumberFormat, type RelationTarget, type TimeFormat } from '../core/model'
 	import { UNIT_GROUPS, unitPatch } from '../core/units'
-	import { newId, orderedFields, setHidden } from '../core/view'
 	import type { ViewModel } from '../view-model.svelte'
 	import { isChoice, type AddChoice } from './field-ui'
-	import { panelField, quietIcon } from './button-looks'
+	import { panelField } from './button-looks'
 	import PanelPick from '../toolbar/PanelPick.svelte'
+	import ChoiceOptions from './ChoiceOptions.svelte'
 
 	let {
 		vm,
 		field: fieldId,
-		inView = true,
 		ondone,
 	}: {
 		vm: ViewModel
 		/** The property's id. */
 		field: string
-		/** A view is in context: offer "Show in this view". */
-		inView?: boolean
 		/** The property is gone (deleted) or the editor hands over to another (Edit formula, Edit options): close it. */
 		ondone?: () => void
 	} = $props()
@@ -111,22 +105,16 @@
 	}
 	const canType = $derived(!!f && can && !f.primary && (!f.readOnly || isFormula) && !f.computed && !f.pageCover && !f.pageIcon && !isUnlisted(f))
 
-	// Options (choice, multi): rename, color, add, remove; groups and the default in the full editor.
-	const options = $derived(f?.options ?? [])
-	const setOptions = (list: Choice[]) => f && s.updateField?.(f.id, { options: list })
-	function renameOption(o: Choice, label: string) {
-		const l = label.trim()
-		if (!l || l === o.label) return
-		setOptions(options.map((x) => (x.id === o.id ? { ...x, label: l } : x)))
-	}
-	const recolor = (o: Choice, hue: Hue) => setOptions(options.map((x) => (x.id === o.id ? { ...x, hue } : x)))
-	const removeOption = (o: Choice) => setOptions(options.filter((x) => x.id !== o.id))
-	let newOption = $state('')
-	function addOption() {
-		const l = newOption.trim()
-		newOption = ''
-		if (!l || options.some((o) => o.label.toLowerCase() === l.toLowerCase())) return
-		setOptions([...options, { id: newId('opt'), label: l, hue: HUES.find((h) => !options.some((x) => x.hue === h)) ?? 'gray' }])
+	// Options (choice, multi): ChoiceOptions has them all; Sort keeps them in order (Manual, A → Z, Z → A).
+	const hasOptions = $derived(!!f && can && (f.type === 'choice' || f.type === 'multi') && !isFormula)
+	const SORTS: { id: OptionSort; label: string }[] = [
+		{ id: 'manual', label: 'Manual' },
+		{ id: 'alphabetical', label: 'A → Z' },
+		{ id: 'reverse', label: 'Z → A' },
+	]
+	function setSort(sort: OptionSort) {
+		if (!f || sort === (f.optionSort ?? 'manual')) return
+		s.updateField?.(f.id, { optionSort: sort === 'manual' ? undefined : sort, options: sortOptions(f.options ?? [], sort) })
 	}
 
 	// Number: format, decimal places, unit.
@@ -184,10 +172,6 @@
 	}
 	const reverseDbName = $derived(target?.name ?? f?.reverse?.db ?? 'the related database')
 
-	// In this view.
-	const pref = $derived(f ? orderedFields(vm.view, s.fields).find((x) => x.field.id === f.id) : undefined)
-	const shown = $derived(!pref?.hidden)
-
 	// Duplicate and Delete.
 	function duplicate() {
 		if (!f || !s.duplicateField) return
@@ -200,21 +184,6 @@
 		if (vm.deleteProperty(f.id)) ondone?.()
 	}
 </script>
-
-{#snippet hueButton(o: Choice)}
-	<Popover.Root>
-		<Popover.Trigger>
-			{#snippet child({ props })}
-				<Button {...props} variant="ghost" size="icon-xs" aria-label="Color of {o.label}" data-testid="prop-option-color-{o.id}" {@attach shellTooltip({ text: 'Color' })}>
-					<span class="dvpe-dot" style:background="var(--parasol-hue-{o.hue ?? 'gray'})"></span>
-				</Button>
-			{/snippet}
-		</Popover.Trigger>
-		<Popover.Content align="start" class="w-auto p-2">
-			<HuePicker label="Color of {o.label}" value={(o.hue ?? 'gray') as Hue} onchange={(h) => recolor(o, h)} />
-		</Popover.Content>
-	</Popover.Root>
-{/snippet}
 
 {#if f}
 	<div class="dvpe" data-testid="property-editor" data-field={f.id}>
@@ -242,15 +211,20 @@
 		{:else}
 			<SettingRow size="sm" label="Type"><span class="dvpe-value"><ParasolIcon name={typeIcon} class="size-3.5" />{typeLabel}</span></SettingRow>
 		{/if}
+		{#if hasOptions}
+			<SettingRow size="sm" label="Sort">
+				<PanelPick items={SORTS} key={(o: Pick<OptionSort>) => o.id} label={(o: Pick<OptionSort>) => o.label} selected={(o: Pick<OptionSort>) => o.id === (f.optionSort ?? 'manual')} onSelect={(o: Pick<OptionSort>) => setSort(o.id)} search={false} listLabel="Sort options" align="end" name="Sort" value={SORTS.find((o) => o.id === (f.optionSort ?? 'manual'))!.label} testid="prop-option-sort" itemTestid={(o: Pick<OptionSort>) => `prop-option-sort-${o.id}`} />
+			</SettingRow>
+		{/if}
 
 		{#if can}
-			<div class="dvpe-block">
+			<div class="dvpe-block dvpe-section">
 				<label class="dvpe-label" for="dvpe-desc-{f.id}">Description</label>
 				<Input
 					id="dvpe-desc-{f.id}"
 					bind:value={description}
 					class={panelField}
-					placeholder="What it’s for"
+					placeholder="Describe this property’s purpose"
 					oninput={() => (typingDesc = true)}
 					onblur={commitDescription}
 					onkeydown={(e) => {
@@ -261,36 +235,14 @@
 			</div>
 		{/if}
 
-		{#if can && (f.type === 'choice' || f.type === 'multi') && !isFormula}
-			<div class="dvpe-block" data-testid="prop-options">
+		{#if hasOptions}
+			<div class="dvpe-block dvpe-section">
 				<div class="dvpe-label">Options</div>
-				{#each options as o (o.id)}
-					<div class="dvpe-option" data-option={o.id}>
-						{@render hueButton(o)}
-						<Input value={o.label} class="{panelField} min-w-0" aria-label="Option name" onchange={(e) => renameOption(o, e.currentTarget.value)} data-testid="prop-option-{o.id}" />
-						<Button variant="ghost" size="icon-xs" class={quietIcon} aria-label="Remove {o.label}" onclick={() => removeOption(o)} data-testid="prop-option-remove-{o.id}" {@attach shellTooltip({ text: 'Remove' })}><ParasolIcon name="lucide:x" /></Button>
-					</div>
-				{/each}
-				<div class="dvpe-option">
-					<span class="dvpe-plus"><ParasolIcon name="lucide:plus" class="size-3" /></span>
-					<Input
-						bind:value={newOption}
-						class="{panelField} min-w-0"
-						placeholder="Add an option"
-						aria-label="Add an option"
-						onkeydown={(e) => {
-							if (e.key === 'Enter') (e.preventDefault(), addOption())
-						}}
-						onblur={addOption}
-						data-testid="prop-option-new"
-					/>
-				</div>
-				{#if vm.canEditOptions(f)}
-					<button type="button" class="dvpe-row parasol-focus-inset" onclick={() => (vm.editOptions(f.id), ondone?.())} data-testid="prop-option-groups"><ParasolIcon name="lucide:tags" />Groups and default…</button>
-				{/if}
+				<ChoiceOptions {vm} field={f} />
 			</div>
 		{/if}
 
+		<div class="dvpe-section dvpe-settings">
 		{#if can && f.type === 'number' && !isFormula}
 			<SettingRow size="sm" label="Number format">
 				<PanelPick items={NUMBER_FORMATS} key={(o: Pick<NumberFormat>) => o.id} label={(o: Pick<NumberFormat>) => o.label} selected={(o: Pick<NumberFormat>) => o.id === (f.numberFormat ?? 'commas')} onSelect={(o: Pick<NumberFormat>) => s.updateField?.(f.id, { numberFormat: o.id === 'commas' ? undefined : o.id })} search={false} listLabel="Number format" align="end" name="Number format" value={NUMBER_FORMATS.find((o) => o.id === (f.numberFormat ?? 'commas'))!.label} testid="prop-number-format" itemTestid={(o: Pick<NumberFormat>) => `prop-number-format-${o.id}`} />
@@ -355,11 +307,7 @@
 			<Button variant="outline" size="sm" class="self-start" onclick={() => ((vm.formulaFor = f.id), ondone?.())} data-testid="prop-edit-formula"><ParasolIcon name="lucide:braces" class="size-3.5" />Edit formula</Button>
 		{/if}
 
-		{#if inView && !f.primary}
-			<SettingRow size="sm" label="Show in this view">
-				<Switch checked={shown} onCheckedChange={(v) => setHidden(vm.view, f.id, !v)} aria-label="Show in this view" data-testid="prop-shown" />
-			</SettingRow>
-		{/if}
+		</div>
 
 		{#if can && ((s.duplicateField && !f.primary) || (s.removeField && !f.primary))}
 			<div class="dvpe-actions">
@@ -419,47 +367,33 @@
 		gap: var(--parasol-space-1-5);
 		color: var(--muted-foreground);
 	}
-	.dvpe-option {
-		/* The color button and the + are 24px boxes around a 12px mark: pulled out by the difference,
-		   so the marks start at the edge (their hover fill reaching past it, as a menu row's does) and
-		   the × ends at it. */
-		--dvpe-mark-pull: calc((var(--parasol-space-3) - var(--parasol-space-6)) / 2);
-		display: flex;
-		align-items: center;
-		gap: var(--parasol-space-1);
-		min-width: 0;
-	}
-	.dvpe-option > :global(:first-child) {
-		flex: none;
-		margin-inline-start: var(--dvpe-mark-pull);
-	}
-	.dvpe-option > :global(:last-child:not(:first-child):is(button)) {
-		flex: none;
-		margin-inline-end: var(--dvpe-mark-pull);
-	}
-	.dvpe-plus {
-		display: grid;
-		place-items: center;
-		width: var(--parasol-space-6);
-		color: var(--muted-foreground);
-	}
 	/* A setting's name takes the room it needs, not a fixed 8em, so a long value ("Number with
 	   commas") stays on the name's line in a popover this narrow; a name and value too wide for one
 	   line still put the value under it. */
 	.dvpe :global(.parasol-setting-label) {
 		flex-basis: auto;
 	}
-	.dvpe-dot {
-		width: var(--parasol-space-3);
-		height: var(--parasol-space-3);
-		border-radius: var(--parasol-radius-full);
+	/* Sections (the name and type, Description, Options, a type's own settings, the actions) are
+	   split by a hairline, so the panel reads as a few groups rather than one long column. */
+	.dvpe-section,
+	.dvpe-actions {
+		padding-top: var(--parasol-space-2);
+		border-top: 1px solid var(--border);
+	}
+	.dvpe-settings {
+		display: flex;
+		flex-direction: column;
+	}
+	.dvpe-settings:not(:has(> *)) {
+		display: none;
 	}
 	.dvpe-actions {
 		display: flex;
 		flex-direction: column;
-		margin-top: var(--parasol-space-1);
-		padding-top: var(--parasol-space-1);
-		border-top: 1px solid var(--border);
+	}
+	/* Type and Sort sit close, as one group of settings: a menu-row height, not a settings page's. */
+	.dvpe :global(.parasol-setting[data-size='sm']) {
+		min-height: var(--parasol-space-8);
 	}
 	/* A menu row (the kit's menu item sizes): icon and text at the content edge, its hover fill
 	   reaching --dvpe-bleed past it on both sides. */

@@ -90,10 +90,15 @@ export function dragFrom(e: PointerEvent, opts: DragOptions) {
 		if (s && dragging) {
 			const r = s.getBoundingClientRect()
 			const edge = 36
+			// Across, the zone is wider (a quarter of the scroller, up to 80px) and the speed grows
+			// toward the edge: a card dragged toward a side pane brings the columns behind it into view
+			// before the pointer reaches the pane, and keeps going while it's over it.
+			const edgeX = Math.min(80, r.width / 4)
 			const dy = last.clientY < r.top + edge + 34 ? -1 : last.clientY > r.bottom - edge ? 1 : 0
-			const dx = last.clientX < r.left + edge ? -1 : last.clientX > r.right - edge ? 1 : 0
+			const into = last.clientX < r.left + edgeX ? last.clientX - (r.left + edgeX) : last.clientX > r.right - edgeX ? last.clientX - (r.right - edgeX) : 0
+			const dx = into && s.scrollWidth > s.clientWidth ? Math.sign(into) * Math.min(1, Math.abs(into) / edgeX) * 2 : 0
 			if (dx || dy) {
-				s.scrollBy(dx * 14, dy * 14)
+				s.scrollBy(Math.round(dx * 14) || Math.sign(dx), dy * 14)
 				opts.move(last)
 			}
 		}

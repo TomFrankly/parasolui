@@ -108,7 +108,7 @@
 <div class="hd relative flex min-h-0 min-w-0 flex-1 overflow-hidden" bind:clientWidth={width} bind:this={root} data-testid="helpdesk">
 	<DesktopShell fill="parent" embedded stack={BREAKPOINTS.phone} bind:pushed bind:narrow onsearch={search} searchLabel="Search conversations" searchKeys={paletteKeys}>
 		{#snippet sidebar()}
-			<Sidebar title="Bramblewood" label="Views" width={SIDEBAR}>{@render nav()}</Sidebar>
+			<Sidebar title="Help desk" label="Views" width={SIDEBAR}>{@render nav()}</Sidebar>
 		{/snippet}
 		{#snippet overlay()}
 			<Toaster {toaster} undoKey hotkeysWithin={root} />

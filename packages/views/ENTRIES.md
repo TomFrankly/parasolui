@@ -256,6 +256,7 @@ Anything else in the package is private and can move.
 - `type NumberFormat`
 - `OPEN_IN`
 - `type OpenIn`
+- `type OptionSort`
 - `type Origin`
 - `PAGED_LAYOUTS`
 - `PEEK_SHOWS`
@@ -501,6 +502,7 @@ Anything else in the package is private and can move.
 - `showsPageIcons`
 - `sortBy`
 - `sortIntoPlace`
+- `sortOptions`
 - `sortRows`
 - `spanName`
 - `subitemDisplay`

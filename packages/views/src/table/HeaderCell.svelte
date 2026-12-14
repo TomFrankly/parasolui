@@ -198,9 +198,6 @@
 					<!-- After the menu has closed and handed focus back, so the popover keeps it. -->
 					<DropdownMenu.Item onSelect={() => setTimeout(() => vm.editProperty(f.id))} data-testid="edit-property-{f.id}"><ParasolIcon name="lucide:settings-2" />Edit property</DropdownMenu.Item>
 					<DropdownMenu.Item onSelect={() => (renaming = true)}><ParasolIcon name="lucide:pencil" />Rename</DropdownMenu.Item>
-					{#if vm.canEditOptions(f)}
-						<DropdownMenu.Item onSelect={() => (vm.optionsFor = f.id)} data-testid="options-{f.id}"><ParasolIcon name="lucide:tags" />Edit options…</DropdownMenu.Item>
-					{/if}
 					{#if !f.readOnly && !f.primary}
 						<DropdownMenu.Sub>
 							<DropdownMenu.SubTrigger data-testid="type-menu-{f.id}"><ParasolIcon name={typeIcon} />Type: {vm.typeOf(f).label}</DropdownMenu.SubTrigger>

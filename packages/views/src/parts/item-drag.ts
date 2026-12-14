@@ -90,7 +90,7 @@ export function dragItems(e: PointerEvent, opts: { vm: ViewModel; id: string; ro
 		start: () => {
 			ghost = liftGhost([held], e, { count: ids.length })
 			for (const r of held2) root.querySelector(`[data-row-id="${CSS.escape(r)}"]`)?.classList.add(LIFTED)
-			line = dropLine(held)
+			line = dropLine(held, root)
 		},
 		move: (ev) => {
 			ghost?.move(ev)

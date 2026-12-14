@@ -7,6 +7,7 @@
  * another field of the same row.
  */
 import type { Abilities, CellData, DataSource, Edit, Field, FieldType, FormulaRunner, RowChange, SourceChange, StepLink, TextEdit, TrashedRow, Value } from '../core/model'
+import { sortOptions } from '../core/model'
 import { untrack } from 'svelte'
 import type { Hue } from '@parasolui/tokens/hues'
 import { formatValue, TYPES, typeOf } from '../core/types'
@@ -836,7 +837,7 @@ export class MemorySource implements DataSource {
 				let p = typeOf(f, this.kinds).parse(e.text, f)
 				if (p.value === undefined && p.create) {
 					// A choice that isn't one yet becomes one, as typing it into Notion does.
-					for (const l of p.create) f.options = [...(f.options ?? []), { id: newId('opt'), label: l, hue: HUES[(f.options?.length ?? 0) % HUES.length] }]
+					for (const l of p.create) f.options = sortOptions([...(f.options ?? []), { id: newId('opt'), label: l, hue: HUES[(f.options?.length ?? 0) % HUES.length] }], f.optionSort)
 					this.#fieldsChanged = true
 					p = typeOf(f, this.kinds).parse(e.text, f)
 				}
@@ -931,7 +932,7 @@ export class MemorySource implements DataSource {
 				const text = formatValue(r.values[id], old, this.kinds)
 				let p = typeOf(f, this.kinds).parse(text, f)
 				if (p.value === undefined && p.create) {
-					for (const label of p.create) f.options = [...(f.options ?? []), { id: newId('opt'), label, hue: HUES[(f.options?.length ?? 0) % HUES.length] }]
+					for (const label of p.create) f.options = sortOptions([...(f.options ?? []), { id: newId('opt'), label, hue: HUES[(f.options?.length ?? 0) % HUES.length] }], f.optionSort)
 					p = typeOf(f, this.kinds).parse(text, f)
 				}
 				if (p.value === undefined) this.#unset(r, id)

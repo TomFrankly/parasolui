@@ -82,7 +82,7 @@ fails('#41', 'commandpalette.spec.ts', [
 	"Set theme… opens on the theme in use, shows the highlighted theme, puts it back on Esc, keeps a pick",
 ])
 fails('#41', 'data.spec.ts', [
-	"a choice field’s options are renamed, recoloured, reordered and removed in one dialog",
+	"a choice field’s options are renamed, recolored, reordered and removed in Edit property",
 	"a view exports as CSV, and a CSV file comes in as new rows",
 ])
 fails('#41', 'item-dialog.spec.ts', [

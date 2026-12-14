@@ -859,7 +859,7 @@
 	// come, what was asked is put back (no menu left open unseen, no row in a dialog that can't draw)
 	// and a toast says so, with Try again, which asks again (and opens the row again) once the code is in.
 	$effect(() => {
-		const asked = { menu: vm.menu, formulaFor: vm.formulaFor, optionsFor: vm.optionsFor, propertyFor: vm.propertyFor, sortAsk: vm.sortAsk }
+		const asked = { menu: vm.menu, formulaFor: vm.formulaFor, propertyFor: vm.propertyFor, sortAsk: vm.sortAsk }
 		// A row in the center peek or the modal is drawn by this code; one in the side pane isn't.
 		const row = (inCenter || inModal) && vm.opened ? { id: vm.opened, as: vm.openAs } : null
 		if (!Object.values(asked).some(Boolean) && !row) return
@@ -867,7 +867,7 @@
 			want(
 				hostDialogs,
 				() => (Object.assign(vm, asked), row && !vm.opened && vm.open(row.id, row.as)),
-				() => (Object.assign(vm, { menu: null, formulaFor: null, optionsFor: null, propertyFor: null, sortAsk: null }), row && vm.close()),
+				() => (Object.assign(vm, { menu: null, formulaFor: null, propertyFor: null, sortAsk: null }), row && vm.close()),
 			),
 		)
 	})
@@ -1292,7 +1292,6 @@
 		<dialogs.FormulaDialog {vm} container={inside} />
 	{/if}
 	{#if dialogs}
-		<dialogs.OptionsDialog {vm} container={inside} />
 		<dialogs.PropertyPopover {vm} container={inside} />
 		<dialogs.SortOnceDialog {vm} container={inside} />
 	{/if}
