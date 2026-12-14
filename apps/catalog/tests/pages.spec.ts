@@ -129,6 +129,7 @@ test('a property edited in the page keeps its place, shows the field look, and o
 	await rows.first().locator('[data-testid^="option-menu-"]').click()
 	await page.getByTestId('option-color').click()
 	await page.getByRole('menuitemradio', { name: 'Pink' }).click()
+	await editor.getByTestId('option-add').click()
 	await editor.getByTestId('prop-option-new').fill('Brand new')
 	await page.keyboard.press('Enter')
 	await expect(rows).toHaveCount(10)

@@ -22,7 +22,7 @@
 	import { newId } from '../core/view'
 	import type { ViewModel } from '../view-model.svelte'
 	import { liftGhost } from './ghost'
-	import { panelField, quiet, quietIcon } from './button-looks'
+	import { panelField, quietIcon } from './button-looks'
 
 	let {
 		vm,
@@ -88,9 +88,10 @@
 	}
 
 	// Add an option: at the end (or in its sorted place), in no group or in the group whose + was used.
+	// '' is the list's own row at the end; a group's id is the row its + opens under it.
 	let adding = $state<string | null>(null)
 	let newOption = $state('')
-	let newInGroup = $state('')
+	const startAdding = (key: string) => ((adding = key), (newOption = ''))
 	function add(label: string, group?: string) {
 		const l = label.trim()
 		if (!l) return
@@ -200,12 +201,38 @@
 	}} data-testid="option-rename" placeholder={label} />
 {/snippet}
 
+{#snippet addRow(group: ChoiceGroup | undefined)}
+	{@const key = group?.id ?? ''}
+	{#if adding === key}
+		<div class="dvco-row dvco-add">
+			<span class="dvco-gutter"><ParasolIcon name="lucide:plus" class="size-3.5" /></span>
+			<Input
+				bind:value={newOption}
+				class="{panelField} dvco-field min-w-0 flex-1"
+				placeholder="Option name"
+				aria-label={group ? `Add an option to ${group.label}` : 'Add an option'}
+				{@attach focus}
+				onkeydown={(e) => {
+					if (e.key === 'Enter') (e.preventDefault(), add(newOption, group?.id), (newOption = ''))
+					else if (e.key === 'Escape') (e.preventDefault(), e.stopPropagation(), (adding = null))
+				}}
+				onblur={() => (add(newOption, group?.id), (adding = null))}
+				data-testid={group ? 'group-option-new' : 'prop-option-new'}
+			/>
+		</div>
+	{:else if !group}
+		<button type="button" class="dvco-ghost parasol-focus-inset" onclick={() => startAdding('')} data-testid="option-add"><span class="dvco-gutter"><ParasolIcon name="lucide:plus" class="size-3.5" /></span>Add an option</button>
+	{/if}
+{/snippet}
+
 {#snippet optionRow(o: Choice)}
 	{@const grouped = groupOf(o)}
 	<div class="dvco-row" class:moving={drag?.id === o.id} data-option-row={o.id} data-in-group={grouped ?? ''} data-testid="option-row">
 		{#if manual}
 			<!-- svelte-ignore a11y_no_static_element_interactions -->
 			<span class="dvco-grip" onpointerdown={(e) => grab(e, o)} data-testid="option-grip-{o.id}" {@attach shellTooltip({ text: 'Drag to move' })}><ParasolIcon name="lucide:grip-vertical" class="size-3.5" /></span>
+		{:else}
+			<span class="dvco-gutter"></span>
 		{/if}
 		{#if renaming === o.id}
 			{@render renameField(o.label, o.label)}
@@ -252,13 +279,13 @@
 			{@const g = sec.group}
 			{@const gi = groups.indexOf(g)}
 			<div class="dvco-group" data-group-row={g.id} data-testid="group-row">
+				<span class="dvco-gutter"><span class="dvco-dot" style:background="var(--parasol-hue-{g.hue ?? 'gray'})"></span></span>
 				{#if renaming === g.id}
 					{@render renameField(g.label, `group ${g.label}`)}
 				{:else}
-					<span class="dvco-dot" style:background="var(--parasol-hue-{g.hue ?? 'gray'})"></span>
 					<span class="dvco-group-name" data-testid="group-name">{g.label}</span>
 					<span class="dvco-fill"></span>
-					<Button variant="ghost" size="icon-xs" class="{quietIcon} dvco-more" aria-label="Add an option to {g.label}" onclick={() => ((adding = g.id), (newInGroup = ''))} data-testid="group-option-add" {@attach shellTooltip({ text: 'Add an option' })}><ParasolIcon name="lucide:plus" /></Button>
+					<Button variant="ghost" size="icon-xs" class="{quietIcon} dvco-more" aria-label="Add an option to {g.label}" onclick={() => startAdding(g.id)} data-testid="group-option-add" {@attach shellTooltip({ text: 'Add an option' })}><ParasolIcon name="lucide:plus" /></Button>
 					<DropdownMenu.Root>
 						<DropdownMenu.Trigger>
 							{#snippet child({ props })}
@@ -278,32 +305,11 @@
 			</div>
 		{/if}
 		{#each sec.options as o (o.id)}{@render optionRow(o)}{/each}
-		{#if sec.group && adding === sec.group.id}
-			{@const id = sec.group.id}
-			<div class="dvco-row">
-				<Input bind:value={newInGroup} class="{panelField} min-w-0 flex-1" placeholder="Add an option" aria-label="Add an option to {sec.group.label}" {@attach focus} onblur={() => (add(newInGroup, id), (adding = null))} onkeydown={(e) => {
-					if (e.key === 'Enter') (e.preventDefault(), add(newInGroup, id), (newInGroup = ''))
-					else if (e.key === 'Escape') (e.preventDefault(), e.stopPropagation(), (adding = null))
-				}} data-testid="group-option-new" />
-			</div>
-		{/if}
+		{#if sec.group && adding === sec.group.id}{@render addRow(sec.group)}{/if}
 	{/each}
 	{#if drag && drag.y >= 0}<div class="dvco-drop" style:top="{drag.y}px"></div>{/if}
-	<div class="dvco-row dvco-add">
-		<span class="dvco-plus"><ParasolIcon name="lucide:plus" class="size-3" /></span>
-		<Input
-			bind:value={newOption}
-			class="{panelField} min-w-0 flex-1"
-			placeholder="Add an option"
-			aria-label="Add an option"
-			onkeydown={(e) => {
-				if (e.key === 'Enter') (e.preventDefault(), add(newOption), (newOption = ''))
-			}}
-			onblur={() => (add(newOption), (newOption = ''))}
-			data-testid="prop-option-new"
-		/>
-	</div>
-	<Button variant="ghost" size="sm" class="{quiet} dvco-add-group" onclick={addGroup} data-testid="group-add"><ParasolIcon name="lucide:folder-plus" class="size-3.5" />Add a group</Button>
+	{@render addRow(undefined)}
+	<button type="button" class="dvco-ghost parasol-focus-inset" onclick={addGroup} data-testid="group-add"><span class="dvco-gutter"><ParasolIcon name="lucide:folder-plus" class="size-3.5" /></span>Add a group</button>
 </div>
 
 <style>
@@ -337,13 +343,7 @@
 	}
 	/* The grip sits in the content's left gutter, so the pills line up with the labels above. */
 	.dvco-grip {
-		display: grid;
-		flex: none;
-		place-items: center;
-		width: var(--parasol-space-4);
 		height: var(--parasol-space-6);
-		margin-inline-start: calc(-1 * var(--parasol-space-1));
-		color: var(--muted-foreground);
 		cursor: grab;
 		touch-action: none;
 		opacity: 0.5;
@@ -389,16 +389,39 @@
 		height: var(--parasol-space-2-5);
 		border-radius: var(--parasol-radius-full);
 	}
-	.dvco-plus {
+	/* The grip's column: a + or a folder sits there too, so every row's text starts at one edge. */
+	.dvco-gutter,
+	.dvco-grip {
 		display: grid;
 		flex: none;
-		place-items: center;
-		width: var(--parasol-space-4);
+		place-items: center start;
+		/* Icon plus the gap a menu row puts after it, less this row's own gap: an option's pill
+		   starts where Duplicate property's text does. */
+		width: calc(var(--parasol-menu-icon, var(--parasol-space-3-5)) + var(--parasol-menu-item-gap, var(--parasol-space-2)) - var(--parasol-space-1));
 		color: var(--muted-foreground);
 	}
-	.dvco :global(.dvco-add-group) {
-		align-self: flex-start;
-		margin-inline-start: calc(-1 * var(--parasol-space-2));
+	/* Add an option and Add a group read as placeholder text under the list, not as fields or
+	   buttons: muted text whose start lines up with an option's name inside its pill. */
+	.dvco-ghost {
+		display: flex;
+		align-items: center;
+		gap: var(--parasol-space-1);
+		min-height: var(--parasol-space-7);
+		padding: 0;
+		border: 0;
+		border-radius: var(--parasol-radius-4);
+		background: transparent;
+		color: var(--muted-foreground);
+		font: inherit;
+		font-size: var(--parasol-type-label);
+		text-align: start;
+		cursor: pointer;
+	}
+	.dvco-ghost:hover {
+		color: var(--foreground);
+	}
+	.dvco-ghost:hover .dvco-gutter {
+		color: inherit;
 	}
 	.dvco-drop {
 		position: absolute;

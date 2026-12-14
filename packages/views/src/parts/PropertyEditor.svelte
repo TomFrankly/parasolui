@@ -28,7 +28,6 @@
 	import { SettingRow } from '@parasolui/ui/desktop'
 	import { isUnlisted, sortOptions, type DateFormat, type OptionSort, type Field, type NumberFormat, type RelationTarget, type TimeFormat } from '../core/model'
 	import { UNIT_GROUPS, unitPatch } from '../core/units'
-	import { orderedFields, setHidden } from '../core/view'
 	import type { ViewModel } from '../view-model.svelte'
 	import { isChoice, type AddChoice } from './field-ui'
 	import { panelField } from './button-looks'
@@ -38,14 +37,11 @@
 	let {
 		vm,
 		field: fieldId,
-		inView = true,
 		ondone,
 	}: {
 		vm: ViewModel
 		/** The property's id. */
 		field: string
-		/** A view is in context: offer "Show in this view". */
-		inView?: boolean
 		/** The property is gone (deleted) or the editor hands over to another (Edit formula, Edit options): close it. */
 		ondone?: () => void
 	} = $props()
@@ -176,10 +172,6 @@
 	}
 	const reverseDbName = $derived(target?.name ?? f?.reverse?.db ?? 'the related database')
 
-	// In this view.
-	const pref = $derived(f ? orderedFields(vm.view, s.fields).find((x) => x.field.id === f.id) : undefined)
-	const shown = $derived(!pref?.hidden)
-
 	// Duplicate and Delete.
 	function duplicate() {
 		if (!f || !s.duplicateField) return
@@ -226,7 +218,7 @@
 		{/if}
 
 		{#if can}
-			<div class="dvpe-block">
+			<div class="dvpe-block dvpe-section">
 				<label class="dvpe-label" for="dvpe-desc-{f.id}">Description</label>
 				<Input
 					id="dvpe-desc-{f.id}"
@@ -244,12 +236,13 @@
 		{/if}
 
 		{#if hasOptions}
-			<div class="dvpe-block">
+			<div class="dvpe-block dvpe-section">
 				<div class="dvpe-label">Options</div>
 				<ChoiceOptions {vm} field={f} />
 			</div>
 		{/if}
 
+		<div class="dvpe-section dvpe-settings">
 		{#if can && f.type === 'number' && !isFormula}
 			<SettingRow size="sm" label="Number format">
 				<PanelPick items={NUMBER_FORMATS} key={(o: Pick<NumberFormat>) => o.id} label={(o: Pick<NumberFormat>) => o.label} selected={(o: Pick<NumberFormat>) => o.id === (f.numberFormat ?? 'commas')} onSelect={(o: Pick<NumberFormat>) => s.updateField?.(f.id, { numberFormat: o.id === 'commas' ? undefined : o.id })} search={false} listLabel="Number format" align="end" name="Number format" value={NUMBER_FORMATS.find((o) => o.id === (f.numberFormat ?? 'commas'))!.label} testid="prop-number-format" itemTestid={(o: Pick<NumberFormat>) => `prop-number-format-${o.id}`} />
@@ -314,11 +307,7 @@
 			<Button variant="outline" size="sm" class="self-start" onclick={() => ((vm.formulaFor = f.id), ondone?.())} data-testid="prop-edit-formula"><ParasolIcon name="lucide:braces" class="size-3.5" />Edit formula</Button>
 		{/if}
 
-		{#if inView && !f.primary}
-			<SettingRow size="sm" label="Show in this view">
-				<Switch checked={shown} onCheckedChange={(v) => setHidden(vm.view, f.id, !v)} aria-label="Show in this view" data-testid="prop-shown" />
-			</SettingRow>
-		{/if}
+		</div>
 
 		{#if can && ((s.duplicateField && !f.primary) || (s.removeField && !f.primary))}
 			<div class="dvpe-actions">
@@ -384,12 +373,27 @@
 	.dvpe :global(.parasol-setting-label) {
 		flex-basis: auto;
 	}
+	/* Sections (the name and type, Description, Options, a type's own settings, the actions) are
+	   split by a hairline, so the panel reads as a few groups rather than one long column. */
+	.dvpe-section,
+	.dvpe-actions {
+		padding-top: var(--parasol-space-2);
+		border-top: 1px solid var(--border);
+	}
+	.dvpe-settings {
+		display: flex;
+		flex-direction: column;
+	}
+	.dvpe-settings:not(:has(> *)) {
+		display: none;
+	}
 	.dvpe-actions {
 		display: flex;
 		flex-direction: column;
-		margin-top: var(--parasol-space-1);
-		padding-top: var(--parasol-space-1);
-		border-top: 1px solid var(--border);
+	}
+	/* Type and Sort sit close, as one group of settings: a menu-row height, not a settings page's. */
+	.dvpe :global(.parasol-setting[data-size='sm']) {
+		min-height: var(--parasol-space-8);
 	}
 	/* A menu row (the kit's menu item sizes): icon and text at the content edge, its hover fill
 	   reaching --dvpe-bleed past it on both sides. */
