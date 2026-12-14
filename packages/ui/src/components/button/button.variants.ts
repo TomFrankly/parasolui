@@ -47,16 +47,10 @@ export const buttonVariants = tv({
 	// Parasol UI: every size that can draw under 24px (compact density shrinks --spacing, and a caller may pass size-5).
 	compoundVariants: [
 		{ size: ["xs", "icon", "icon-xs", "icon-sm", "icon-bar"], class: hitArea },
-		// Parasol UI: action buttons are pills (2026-11-25, look gallery 10 · Warm studio). Filled and outlined
-		// buttons round their ends to --parasol-action-radius (kit.css); ghost and link buttons, tabs,
-		// switchers and tool bar icons (icon-bar) stay rounded rectangles. A field-like picker built on an
-		// outline Button (a font or date picker) passes `rounded-lg` to stay a field. A caller's
-		// `rounded-e-none` still squares one side (SplitButton).
-		{
-			variant: ["default", "secondary", "destructive", "outline"],
-			size: ["default", "xs", "sm", "lg", "icon", "icon-xs", "icon-sm", "icon-lg"],
-			class: "rounded-(--parasol-action-radius) [--parasol-pill-r:var(--parasol-action-radius)] in-data-[slot=button-group]:[--parasol-pill-r:var(--radius-lg)]",
-		},
+		// Parasol UI: buttons are rounded rectangles at every variant and size (decided 2026-12-14, replacing the
+		// 2026-11-25 action pills): a pill only suits something that stands apart from the controls around it,
+		// so it's kept for chips, badges, tags and floating notices (their own components). A capsule theme
+		// (--parasol-shape-pill, shape.css) still rounds every button; the pill padding follows it there.
 	],
 	defaultVariants: {
 		variant: "default",

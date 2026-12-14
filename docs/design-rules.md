@@ -2845,3 +2845,27 @@ never `--parasol-menu-item-radius` on its own.
 **Enforced by:** `apps/catalog/tests/qa-components.spec.ts` (DropdownMenu: one text column, equal
 row heights, concentric corners; Select: a disabled option's description dims with its label), in
 the `e2e-smoke` check on every pull request.
+
+## 121. Buttons are rounded rectangles; pills are for chips, badges and floating notices
+
+Every Button is a rounded rectangle, at every variant and size: filled, outline, ghost, labeled or
+icon-only. A pill is for something that stands apart from the controls around it: a chip or tag you
+add, remove or toggle (a filter chip, a suggestion chip, a person), a badge or count, and a notice
+floating over content ("3 new messages", a toast's chip look). Switches, sliders and dots stay round.
+*(2026-12-14, from the pill audit after the visual polish audit: action pills since 2026-11-25 put a
+pill Copy Prompt in the Markup bar's rectangle tools, pill Area / Status / Priority between the
+bulk bar's rectangle icons, a 1344px pill Load more across a table, pill pickers beside rectangle
+fields, and filled icon buttons drew as circles beside rectangle ghost icons.)*
+
+**Why:** a button sits beside fields, tabs, switchers, icon buttons and cells, which are all
+rounded rectangles; a pill among them reads as a different kind of thing, and two geometries in one
+bar look unplanned. A chip, badge or floating notice is meant to read as a separate object, which is
+what the pill says.
+
+**Do instead:** nothing per button: the kit Button's corners come from its size
+(`button.variants.ts`). A hand-drawn button takes the radius scale (`--radius-lg`, or the row
+family's `--parasol-radius-6`), never `rounded-full` or `999px`. A theme that wants everything round
+sets `--parasol-shape-pill` (`shape.css`), which rounds buttons, chips and switchers together.
+
+**Enforced by:** `packages/ui/src/components/button/pill-padding.test.ts` (no variant or size of the
+Button rounds into a pill or a circle), in the `check` job on every pull request.

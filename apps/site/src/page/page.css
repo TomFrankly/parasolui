@@ -991,7 +991,7 @@ body {
 	gap: 6px;
 	height: 32px;
 	padding: 0 12px 0 10px;
-	border-radius: 999px;
+	border-radius: calc(8px + var(--lp-round));
 	background: var(--lp-primary);
 	color: var(--lp-primary-ink);
 }

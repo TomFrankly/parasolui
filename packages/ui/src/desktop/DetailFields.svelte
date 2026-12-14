@@ -358,7 +358,7 @@
 		margin-left: 0;
 	}
 	/* A solid face, so the value under it doesn't show through (as the table's Open button). A field's
-	   rounded rectangle (`rounded-lg`, the kit's --radius-lg), not an action pill: Notion's shape. */
+	   rounded rectangle (`rounded-lg`, the kit's --radius-lg): Notion's shape. */
 	.parasol-fields-copy :global(.parasol-fields-copy-button.parasol-fields-copy-button) {
 		background: var(--background);
 	}
