@@ -153,7 +153,6 @@ const importTs = (code) => import(`data:text/javascript;base64,${Buffer.from(cod
 const FAMILY_BY_PREFIX = {
 	font: 'type',
 	radius: 'radius',
-	'radius-part': 'radius',
 	shadow: 'elevation',
 	'shadow-part': 'elevation',
 	elevation: 'elevation',
@@ -167,7 +166,7 @@ const FAMILY_BY_PREFIX = {
 	'focus-ring': 'shape',
 }
 const FAMILY_BY_TYPE = { color: 'colour', gradient: 'colour', fontFamily: 'type', duration: 'motion', cubicBezier: 'motion', dimension: 'space', shadow: 'elevation' }
-const GROUP_NAME = { gray: 'Grays', blue: 'Accent blue', swatch: 'Swatches', text: 'Text', fill: 'Fills', ai: 'AI surfaces', kbd: 'Key caps', 'radius-part': 'Part radii', 'shadow-part': 'Part shadows', 'focus-ring': 'Focus ring', tact: 'Tactility' }
+const GROUP_NAME = { gray: 'Grays', blue: 'Accent blue', swatch: 'Swatches', text: 'Text', fill: 'Fills', ai: 'AI surfaces', kbd: 'Key caps', 'shadow-part': 'Part shadows', 'focus-ring': 'Focus ring', tact: 'Tactility' }
 const groupName = (seg) => GROUP_NAME[seg] ?? seg.charAt(0).toUpperCase() + seg.slice(1).replace(/-/g, ' ')
 
 /** One value when every theme has the same, else theme → value. */

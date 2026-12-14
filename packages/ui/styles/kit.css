@@ -18,7 +18,7 @@
  * (calc(var(--spacing) * (N + var(--parasol-control-shift))), radius +/- px).
  *
  * Host scale: --parasol-ui-scale (default 1) is the host's UI scale. A few hit-area
- * sizes (--parasol-button-h-sm 24px, --parasol-tab-height 28px) divide by min(scale, 1)
+ * sizes (--parasol-button-h-sm and --parasol-tab-height, both 28px) divide by min(scale, 1)
  * so they never get smaller on screen below 100%. An app that never scales leaves it unset.
  *
  * Rules for this file:
@@ -142,7 +142,7 @@
 
 /*
  * The parasol-look buttons: the editor toolbars (parasolButtonVariants in
- * ui/button/button.variants.ts) and kit Buttons that borrow the 24px icon size
+ * ui/button/button.variants.ts) and kit Buttons that borrow the 28px icon size
  * (`data-parasol-button="icon"` with `size-(--parasol-button-h-sm)`).
  *
  * Every size they use is one of these tokens, built from the variables the UI Lab's Design knobs
@@ -155,17 +155,18 @@
  *   Density        --parasol-density          --spacing: padding, gaps, icon size, heights
  *   Control height --parasol-control-steps    --parasol-button-h-*: default + one spacing step per notch
  *   Text size      --parasol-font-scale       --text-xs/sm/base/xl: labels
- *   Radius         --radius               rounded-md (radius - 2px), rounded-lg (radius),
- *                                         --parasol-button-radius-lg (radius + 0.0875rem)
+ *   Radius         --radius               rounded-md (radius - 2px), rounded-lg (radius)
  *   Border width   --parasol-border-width     --parasol-button-border-width
  * Colors are the kit's color tokens (primary-solid*, parasol-btn-*, parasol-border-1, greys), which the
  * Primary and Neutral knobs already write.
  */
 [data-slot][data-parasol-button] {
 	--spacing: calc(0.25rem * var(--parasol-density, 1));
-	--text-xs: calc(var(--parasol-type-label) * var(--parasol-font-scale, 1));
-	--text-sm: calc(var(--parasol-type-title) * var(--parasol-font-scale, 1));
-	/* Control heights in spacing steps: 5 / 6 / 9 / 10 = 20 / 24 / 36 / 40px. The one
+	--text-xs: calc(var(--parasol-type-caption) * var(--parasol-font-scale, 1));
+	--text-sm: calc(var(--parasol-type-label) * var(--parasol-font-scale, 1));
+	/* Control heights in spacing steps: 5 / 7 / 8 / 9 = 20 / 28 / 32 / 36px, --parasol-control-h-* at
+	   every density but large (until 2026-12-13 the popup's were 20 / 24 / 36 / 40, so no button
+	   matched a 28px icon button). The one
 	   control-height rule (see "Control sizes" below): height = default + shift × --spacing,
 	   shift = --parasol-control-steps − 8 (the Control height knob writes 7 / 8 / 9). */
 	--parasol-control-shift: calc(var(--parasol-control-steps, 8) - 8);
@@ -173,12 +174,10 @@
 	/* sm is the icon-button size, so below 100% popup scale it keeps its on-screen size: the
 	   popup's scale shrinks type, not hit areas (WCAG 2.5.8, 24px targets). Above 100% it grows. */
 	--parasol-button-h-sm: calc(
-		var(--spacing) * (6 + var(--parasol-control-shift)) / min(var(--parasol-ui-scale, 1), 1)
+		var(--spacing) * (7 + var(--parasol-control-shift)) / min(var(--parasol-ui-scale, 1), 1)
 	);
-	--parasol-button-h-md: calc(var(--spacing) * (9 + var(--parasol-control-shift)));
-	--parasol-button-h-lg: calc(var(--spacing) * (10 + var(--parasol-control-shift)));
-	/* The large corner (0.5875rem at the stock 0.5rem radius). */
-	--parasol-button-radius-lg: calc(var(--radius) + 0.0875rem + var(--parasol-shape-round, 0px));
+	--parasol-button-h-md: calc(var(--spacing) * (8 + var(--parasol-control-shift)));
+	--parasol-button-h-lg: calc(var(--spacing) * (9 + var(--parasol-control-shift)));
 	--parasol-button-border-width: var(--parasol-border-width, 1px);
 }
 
@@ -294,8 +293,8 @@
  */
 [data-slot][data-parasol-menu] {
 	--spacing: calc(0.25rem * var(--parasol-density, 1));
-	--text-xs: calc(var(--parasol-type-label) * var(--parasol-font-scale, 1));
-	--text-sm: calc(var(--parasol-type-title) * var(--parasol-font-scale, 1));
+	--text-xs: calc(var(--parasol-type-caption) * var(--parasol-font-scale, 1));
+	--text-sm: calc(var(--parasol-type-label) * var(--parasol-font-scale, 1));
 	--parasol-control-shift: calc(var(--parasol-control-steps, 8) - 8);
 
 	/* The list: padding (inset of every item), corners, edge, shadow, height cap. */
@@ -315,9 +314,9 @@
 		0 12px 24px -6px rgb(0 0 0 / calc(var(--parasol-popover-a4) * var(--parasol-shadow-strength, 1)));
 	--parasol-menu-max-height: 300px;
 
-	/* Items: height, padding, gap, corners, text, icons. A row is its 16px line plus 6px above
-	   and below (28px); the Control height knob moves it one spacing step per notch and the padding follows. */
-	--parasol-menu-text: calc(var(--parasol-type-label) * var(--parasol-font-scale, 1)); /* 12px */
+	/* Items: height, padding, gap, corners, text, icons. A row is its 17px line (13px label text)
+	   plus 5px above and below (28px); the Control height knob moves it one spacing step per notch and the padding follows. */
+	--parasol-menu-text: calc(var(--parasol-type-label) * var(--parasol-font-scale, 1)); /* 13px */
 	--parasol-menu-line: calc(var(--parasol-menu-text) * 4 / 3);
 	--parasol-menu-item-h: calc(var(--spacing) * (7 + var(--parasol-control-shift)));
 	--parasol-menu-item-px: calc(var(--spacing) * 1.5);
@@ -345,11 +344,12 @@
 
 /*
  * Desktop density. Inside .parasol-desktop or [data-parasol-density='desktop'] (the density scope in
- * packages/tokens: tokens.css redeclares --parasol-control-h-*, --parasol-row-h and --parasol-type-* there),
- * The parasol-look buttons and the menus take the desktop sizes: 20 / 24 / 28 / 32px buttons with
- * 12px labels, and 12px menu text. The Control height knob still moves them one spacing step per
- * notch. :where() keeps these at the kit rules' own specificity, so they win by coming later. The
- * popup never sets the class, so its compact sizes above are untouched.
+ * packages/tokens: tokens.css redeclares --parasol-row-h and the spacing roles there, and
+ * [data-parasol-density='large'] inside it --parasol-control-h-* and --parasol-type-* as well),
+ * the parasol-look buttons read --parasol-control-h-* (20 / 28 / 32 / 36px, as the compact rule
+ * above; 24 / 32 / 36 / 40 at large) and menu rows are --parasol-row-h. The Control height knob
+ * still moves them one spacing step per notch. :where() keeps these at the kit rules' own
+ * specificity, so they win by coming later.
  */
 :where(.parasol-desktop, [data-parasol-density='desktop']) [data-slot][data-parasol-button] {
 	--text-xs: calc(var(--parasol-type-caption) * var(--parasol-font-scale, 1));

@@ -18,7 +18,7 @@ function tokens(): Record<string, string> {
 /** Resolves a token to px, with `knobs` as the inherited variables (16px rem). */
 function px(name: string, knobs: Record<string, string> = {}): number {
 	const own = tokens()
-	const inherited: Record<string, string> = { '--radius': '0.5rem', '--parasol-type-label': '0.75rem', '--parasol-type-title': '0.875rem', ...knobs }
+	const inherited: Record<string, string> = { '--radius': '0.5rem', '--parasol-type-caption': '0.75rem', '--parasol-type-label': '0.8125rem', ...knobs }
 	const resolveVar = (value: string, depth = 0): string => {
 		if (depth > 20) throw new Error(`loop in ${value}`)
 		return value.replace(/var\((--[\w-]+)(?:,\s*([^()]*))?\)/g, (_, n: string, fallback?: string) => {
@@ -39,37 +39,37 @@ function px(name: string, knobs: Record<string, string> = {}): number {
 }
 
 describe('editor toolbar button tokens', () => {
-	it('equal the old CSS at the knobs’ defaults', () => {
+	it('are the control heights at the knobs’ defaults: 20 / 28 / 32 / 36', () => {
+		// --parasol-control-h-* (semantic/space.json): sm is the 28px icon button's height, so a button
+		// and the icon buttons beside it line up (until 2026-12-13 these were 20 / 24 / 36 / 40).
 		expect(px('--parasol-button-h-xs')).toBe(20)
-		expect(px('--parasol-button-h-sm')).toBe(24)
-		expect(px('--parasol-button-h-md')).toBe(36)
-		expect(px('--parasol-button-h-lg')).toBe(40)
+		expect(px('--parasol-button-h-sm')).toBe(28)
+		expect(px('--parasol-button-h-md')).toBe(32)
+		expect(px('--parasol-button-h-lg')).toBe(36)
 		expect(px('--spacing')).toBe(4)
 		expect(px('--text-xs')).toBe(12)
-		expect(px('--text-sm')).toBe(14)
-		expect(px('--parasol-button-radius-lg')).toBe(9.4)
+		expect(px('--text-sm')).toBe(13)
 		expect(px('--parasol-button-border-width')).toBe(1)
 	})
 
 	it('follow the Design knobs’ variables', () => {
-		expect(px('--parasol-button-h-sm', { '--parasol-density': '1.25' })).toBe(30)
-		expect(px('--parasol-button-h-sm', { '--parasol-control-steps': '9' })).toBe(28)
-		expect(px('--parasol-button-h-md', { '--parasol-control-steps': '7' })).toBe(32)
-		expect(px('--parasol-button-h-lg', { '--parasol-control-steps': '9' })).toBe(44)
-		// One step scales with density: lg at 125% density = (10 + 1) × 5px.
-		expect(px('--parasol-button-h-lg', { '--parasol-control-steps': '9', '--parasol-density': '1.25' })).toBe(55)
+		expect(px('--parasol-button-h-sm', { '--parasol-density': '1.25' })).toBe(35)
+		expect(px('--parasol-button-h-sm', { '--parasol-control-steps': '9' })).toBe(32)
+		expect(px('--parasol-button-h-md', { '--parasol-control-steps': '7' })).toBe(28)
+		expect(px('--parasol-button-h-lg', { '--parasol-control-steps': '9' })).toBe(40)
+		// One step scales with density: lg at 125% density = (9 + 1) × 5px.
+		expect(px('--parasol-button-h-lg', { '--parasol-control-steps': '9', '--parasol-density': '1.25' })).toBe(50)
 		expect(px('--text-xs', { '--parasol-font-scale': '1.5' })).toBe(18)
-		expect(px('--parasol-button-radius-lg', { '--radius': '20px' })).toBe(21.4)
 		expect(px('--parasol-button-border-width', { '--parasol-border-width': '2px' })).toBe(2)
 	})
 
-	it('keep the icon-button size on screen below 100% popup scale (24px targets)', () => {
-		// The card is painted at --parasol-ui-scale, so 24px on screen at 90% is 24 / 0.9 layout px.
-		expect(px('--parasol-button-h-sm', { '--parasol-ui-scale': '0.9' })).toBe(26.667)
-		expect(px('--parasol-button-h-sm', { '--parasol-ui-scale': '0.8' })).toBe(30)
+	it('keep the icon-button size on screen below 100% popup scale (28px)', () => {
+		// The card is painted at --parasol-ui-scale, so 28px on screen at 90% is 28 / 0.9 layout px.
+		expect(px('--parasol-button-h-sm', { '--parasol-ui-scale': '0.9' })).toBe(31.111)
+		expect(px('--parasol-button-h-sm', { '--parasol-ui-scale': '0.8' })).toBe(35)
 		// At 100% and above it scales up with the card as before.
-		expect(px('--parasol-button-h-sm', { '--parasol-ui-scale': '1.25' })).toBe(24)
-		expect(px('--parasol-button-h-sm', { '--parasol-ui-scale': '0.9', '--parasol-control-steps': '9' })).toBe(31.111)
+		expect(px('--parasol-button-h-sm', { '--parasol-ui-scale': '1.25' })).toBe(28)
+		expect(px('--parasol-button-h-sm', { '--parasol-ui-scale': '0.9', '--parasol-control-steps': '9' })).toBe(35.556)
 	})
 })
 

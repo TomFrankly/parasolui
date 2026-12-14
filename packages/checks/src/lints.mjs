@@ -129,7 +129,7 @@ function typeScale(rel, text) {
  */
 export const MIN_TEXT_PX = 12
 /** The kit's steps and size tokens in px, so `calc(var(--parasol-type-caption) * 0.8)` can be read. */
-const SIZE_TOKEN_PX = { 'parasol-type-min': 12, 'parasol-type-caption': 12, 'parasol-type-label': 12, 'parasol-type-body': 13, 'parasol-type-title': 14, 'parasol-type-heading': 18, 'tx-size_xs': 11.136, 'tx-size_s': 11.84 }
+const SIZE_TOKEN_PX = { 'parasol-type-min': 12, 'parasol-type-caption': 12, 'parasol-type-label': 13, 'parasol-type-body': 14, 'parasol-type-title': 16, 'parasol-type-heading': 20, 'tx-size_xs': 11.136, 'tx-size_s': 11.84 }
 const KEYWORD_PX = { 'xx-small': 9, 'x-small': 10 }
 const SMALL_TEXT_OK = /(?:\/\*|<!--|\/\/)\s*small-text-ok:\s*\S/
 const SMALL_TEXT_EXEMPT = [/\.(?:test|spec)\.(?:svelte|ts|js)$/, /(?:^|\/)(?:__tests__|fixtures?|tests|e2e)\//]

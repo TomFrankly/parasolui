@@ -161,7 +161,7 @@
 		flex-direction: column;
 		min-width: 0;
 		border: 1px solid var(--border-subtle);
-		border-radius: var(--parasol-radius-part-rem-0-625);
+		border-radius: var(--parasol-radius-8);
 		background: var(--card, var(--background));
 		overflow: hidden;
 		user-select: none;
@@ -188,7 +188,7 @@
 		position: absolute;
 		inset: 0;
 		z-index: 1;
-		border-radius: calc(var(--parasol-radius-part-rem-0-625) - 1px);
+		border-radius: calc(var(--parasol-radius-8) - 1px);
 		box-shadow: inset 0 0 0 1px var(--primary);
 		pointer-events: none;
 	}
