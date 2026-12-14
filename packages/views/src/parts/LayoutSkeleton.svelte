@@ -16,6 +16,7 @@
 	import { choiceHue } from '../hue'
 	import type { ViewModel } from '../view-model.svelte'
 	import { columns, template } from '../table/layout'
+	import { rowHeightOf } from '../core/view'
 
 	let { vm, shown = true }: { vm: ViewModel; shown?: boolean } = $props()
 
@@ -27,7 +28,7 @@
 	let room = $state(0)
 	const cols = $derived(columns(vm.view, vm.fields, room))
 	const tpl = $derived(template(cols))
-	const rowH = $derived(vm.view.density === 'roomy' ? 44 : 34)
+	const rowH = $derived(rowHeightOf(vm.view))
 
 	// List: a properties line when there's more than the title; the picture box when the view has a cover.
 	const subline = $derived(vm.fields.length > 1)
@@ -250,7 +251,7 @@
 	.dv-sk-card {
 		overflow: hidden;
 		border: 1px solid var(--border);
-		border-radius: var(--parasol-radius-part-rem-0-625);
+		border-radius: var(--parasol-radius-8);
 		background: var(--card, var(--background));
 	}
 	.dv-sk-cover {
@@ -280,7 +281,7 @@
 		display: flex;
 		flex-direction: column;
 		flex-shrink: 0;
-		border-radius: var(--parasol-radius-part-rem-0-625);
+		border-radius: var(--parasol-radius-12);
 		background: var(--color-parasol-drawer-well);
 		--card: var(--dv-well-card);
 	}

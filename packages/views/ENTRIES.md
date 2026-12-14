@@ -219,6 +219,7 @@ Anything else in the package is private and can move.
 - `type DataSource`
 - `type DateFormat`
 - `type DateUnit`
+- `type Density`
 - `type Edit`
 - `type Field`
 - `type FieldKindSpec`
@@ -277,6 +278,7 @@ Anything else in the package is private and can move.
 - `type QueryWindow`
 - `RELATIVE_DAYS`
 - `RELATIVE_SPANS`
+- `ROW_HEIGHTS`
 - `ROW_STYLES`
 - `type RecordAnswer`
 - `type RecordRequest`
@@ -311,6 +313,7 @@ Anything else in the package is private and can move.
 - `TYPES`
 - `type TextEdit`
 - `type TimeFormat`
+- `type TrashedRow`
 - `type TypeDef`
 - `UNIT_GROUPS`
 - `type UnitGroup`
@@ -466,6 +469,7 @@ Anything else in the package is private and can move.
 - `richValue`
 - `rowComparator`
 - `rowCount`
+- `rowHeightOf`
 - `rowIconUpload`
 - `rowNoun`
 - `rowStyleOf`

@@ -359,7 +359,7 @@ design-rules.md says how they nest: `gap < inset ≤ section gap ≤ page pad`.
 | `--parasol-section-gap` | Between sections of a page or panel | 16px | 32px |
 | `--parasol-page-pad` | Between a page's content and the edge of its area | 16px | 40px |
 | `--parasol-gutter` | Between chrome (a header, a table's first column) and the window edge. Never above the page pad | 12px | 24px |
-| `--parasol-row-h` | Height of a list, table or nav row (a size, not a gap) | 32px | 28px |
+| `--parasol-row-h` | Height of a list, table or nav row (a size, not a gap) | 32px | 32px |
 
 `packages/tokens/build/density.test.ts` checks the order for both densities.
 
@@ -373,6 +373,7 @@ keep the same height and their controls center on one line.
 | --- | --- | --- |
 | `--parasol-bar-h-chrome` | A pane's header and footer (the flow editor's and the launcher's) | 48px |
 | `--parasol-bar-h-tool` | A toolbar under a header or over a reading panel (destination bar, picker column toolbar, Display bar) | 40px |
+| `--parasol-control-h-xs` … `-lg` | Buttons, fields, selects and segmented controls: xs 20, sm 28 (the icon button's height), md 32 (the default, every text field), lg 36. The same at the compact and desktop densities, 24 / 32 / 36 / 40 at large; until 2026-12-13 the compact density's were 20 / 24 / 36 / 40 | 20 / 28 / 32 / 36px |
 | `--parasol-icon-button-md` | An icon button in a chrome bar or a tool bar, the height of the tab switchers beside it (`--parasol-tab-height`) | 28px |
 | `--parasol-icon-button-sm` | An icon button in a dense row (a property row's end, the cover's hover actions, a card's header) | 24px |
 | `--parasol-field-row-h` | One property row (label and value cell) in the side-by-side property list | 44px |
@@ -389,19 +390,19 @@ Design rules 63 and 64; in the extension, `e2e/tests/scale-tokens.test.mjs` meas
 
 ## Type scale
 
-Five steps, the only font sizes the popup's interface uses (design rule 62). The popup and the
-desktop density read the same ramp (`packages/tokens/tokens/semantic/type.json`, `type.desktop.json`). Each step has a
-whole-pixel line height. In CSS use the variables, in markup the Tailwind utilities
+Five steps, the only interface font sizes (design rule 62), each a different size. The compact
+(default) and desktop densities read the same ramp (`packages/tokens/tokens/semantic/type.json`);
+large is a step up (`type.large.json`). Each step has a whole-pixel line height. In CSS use the variables, in markup the Tailwind utilities
 (`twglobal.css`); `cn` and `tv` know the utilities are sizes (`@parasolui/ui/utils`), so a caller's
 `text-foreground` no longer drops them.
 
 | Step | CSS | Tailwind | Size / line | For |
 | --- | --- | --- | --- | --- |
 | caption | `--parasol-type-caption` | `text-caption` | 12 / 16 | Section headers (600), keyboard chips, counts, badges. The floor (`--parasol-type-min`, rule 92); 11 until 2026-11-20 |
-| label | `--parasol-type-label` | `text-label` | 12 / 16 | Secondary lines, hints, metadata, small buttons, tabs, menu items |
-| body | `--parasol-type-body` | `text-body` | 13 / 20 | The default: row names, labels, values, settings rows, button labels (500), fields |
-| title | `--parasol-type-title` | `text-title` | 14 / 20 | A screen or card title, an empty state's title, a search field (500 or 600) |
-| heading | `--parasol-type-heading` | `text-heading` | 18 / 24 | A page heading (account, onboarding, a big number) |
+| label | `--parasol-type-label` | `text-label` | 13 / 18 | Secondary lines, hints, metadata, small buttons, tabs, menu items |
+| body | `--parasol-type-body` | `text-body` | 14 / 20 | The default: row names, labels, values, settings rows, button labels (500), fields |
+| title | `--parasol-type-title` | `text-title` | 16 / 22 | A screen or card title, an empty state's title, a search field (500 or 600) |
+| heading | `--parasol-type-heading` | `text-heading` | 20 / 28 | A page heading (account, onboarding, a big number) |
 
 Weights: 400 for text, 500 for buttons, labels and names, 600 for titles and section headers.
 
@@ -412,8 +413,9 @@ the caption step, 12px. It is the scale's smallest step, not a size of its own; 
 Emphasis between two buttons comes from the fill, not the size or weight (critique #14: Actions
 and Capture are both 13/500). Not interface text, so not on the scale: a capture's own content
 (the content editor's headings, the Notion page preview), the Reader's article. Tailwind's
-`text-xs`/`text-sm`/`text-base` (12/14/16), `var(--text-*)`, `--parasol-font-size-N` and raw
-`font-size` px/rem are ratcheted (rule 62).
+`text-xs`/`text-sm`/`text-base`/`text-xl` are the steps under other names (caption, body, title,
+heading), so markup copied from elsewhere follows the density; in this repo they, `var(--text-*)`,
+`--parasol-font-size-N` and raw `font-size` px/rem are still ratcheted (rule 62).
 
 **Weights** (`font.weight`): `--parasol-font-weight-regular` 400, `-medium` 500, `-semibold` 600 and
 `-bold` 700, named as Figma and macOS name them. In a component's own CSS write
@@ -428,13 +430,17 @@ their box elsewhere (`--parasol-glyph-ratio` 0.55, `-fill` 0.8, `-initial` 0.4).
 
 ## Radius
 
+One scale: 2, 4, 6, 8, 12 and full (`--parasol-radius-*`, `packages/tokens/tokens/primitive/radius.json`).
 Three corner radii for controls (critique #27): `--parasol-radius-4` / `--radius-sm` for a checkbox,
 chip or small tile; `--parasol-radius-6` / `--radius-md` for buttons, fields, rows' inner fills, menu
 items and icon tiles; `--parasol-radius-8` / `--radius-lg` for cards, list rows and menus.
 `--parasol-radius-12` / `--radius-xl` is the dialog card's. A control inside another keeps its
 parent's radius minus the padding between them (a switcher's pill: 8 outside, 6 inside at 2px).
-Pills (`rounded-full`) are for switches, sliders and dots. The in-between `--parasol-radius-part-*`
-values are not used in the popup any more.
+Pills (`rounded-full`) are for switches, sliders, dots, chips, badges and floating notices, never a button: buttons are rounded rectangles at every variant and size (design rule 121). `--parasol-radius-2` is for hairline
+marks (a selection box, an inline code chip). Nothing sits between the steps: the older
+`--radius_xs` … `--radius_xxl` scale, the `--parasol-radius-part-*` in-betweens (1 to 14px) and
+`--parasol-button-radius-lg` (9.4px) were removed on 2026-12-13; a record card is 8, a board
+column 12.
 
 ## How it's enforced
 

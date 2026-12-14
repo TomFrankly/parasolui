@@ -54,7 +54,7 @@
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": "Parasol UI: why the button can't be used now (design rule 57). It greys out but stays\nfocusable, with aria-disabled, the reason as its tooltip and its accessible description,\nand clicks that don't run."
+			"description": "Parasol UI: why the button can't be used now (design rule 57). It grays out but stays\nfocusable, with aria-disabled, the reason as its tooltip and its accessible description,\nand clicks that don't run."
 		},
 		{
 			"name": "holdToConfirm",

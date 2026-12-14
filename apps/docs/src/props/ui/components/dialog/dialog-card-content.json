@@ -98,7 +98,7 @@
 			"kind": "prop",
 			"type": "SheetSide",
 			"required": false,
-			"description": "look=\"surface\": a Sheet from this edge of the card instead of a centred dialog."
+			"description": "look=\"surface\": a Sheet from this edge of the card instead of a centered dialog."
 		},
 		{
 			"name": "solid",

@@ -1,6 +1,5 @@
 /**
- * What the toolbar's ⋯ menu lists: only what the app turned on (`ViewMore`), in groups that a
- * separator divides. With no groups the toolbar draws no ⋯ button.
+ * What the toolbar's ⋯ menu lists: only what the app turned on (`ViewMore`), in groups that a separator divides. With no groups the toolbar draws no ⋯ button.
  */
 import type { IconName } from '@parasolui/ui/icon'
 import type { ViewConfig } from '../core/view'
@@ -14,11 +13,13 @@ export type ViewMore = {
 	exportCSV?: boolean
 	/** Import CSV…, offered only while the source can add and edit rows. */
 	importCSV?: boolean
+	/** Trash, to restore deleted rows, offered only when the source keeps them (DataSource.trashed). */
+	trash?: boolean
 	/** The app's own items, under the kit's. */
 	menu?: ((view: ViewConfig) => ViewMenuItem[]) | null
 }
 
-export type MoreItem = { kind: 'undo' } | { kind: 'redo' } | { kind: 'export-csv' } | { kind: 'import-csv' } | { kind: 'app'; item: ViewMenuItem }
+export type MoreItem = { kind: 'undo' } | { kind: 'redo' } | { kind: 'trash' } | { kind: 'export-csv' } | { kind: 'import-csv' } | { kind: 'app'; item: ViewMenuItem }
 
 export function moreGroups(o: {
 	more: ViewMore
@@ -31,11 +32,14 @@ export function moreGroups(o: {
 	canEdit: boolean
 	/** A phone, with no keyboard for ⌘Z: Undo and Redo lead the menu. */
 	phone: boolean
+	/** The source keeps deleted rows (DataSource.trashed): Trash, to restore them. */
+	trash?: boolean
 }): MoreItem[][] {
 	const undo: MoreItem[] = o.phone && o.canEdit ? [{ kind: 'undo' }, { kind: 'redo' }] : []
 	const csv: MoreItem[] = []
 	if (o.more.exportCSV && !o.paged) csv.push({ kind: 'export-csv' })
 	if (o.more.importCSV && o.canImport) csv.push({ kind: 'import-csv' })
 	const own: MoreItem[] = (o.more.menu?.(o.view) ?? []).map((item) => ({ kind: 'app', item }))
-	return [undo, csv, own].filter((g) => g.length > 0)
+	const trash: MoreItem[] = o.more.trash && o.trash && o.canEdit ? [{ kind: 'trash' }] : []
+	return [undo, csv, trash, own].filter((g) => g.length > 0)
 }

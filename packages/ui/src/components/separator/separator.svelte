@@ -11,9 +11,9 @@
 	}: SeparatorPrimitive.RootProps & {
 		/**
 		 * `rail`: a divider between groups of icon buttons (a sidebar rail, a toolbar), design rule 44.
-		 * Horizontal, it is inset by one icon-column margin and sits centred in the gap its container
+		 * Horizontal, it is inset by one icon-column margin and sits centered in the gap its container
 		 * gives (equal space above and below). Vertical, it keeps a margin of 0.375rem above and below
-		 * and 0.25rem beside it, centred on the buttons.
+		 * and 0.25rem beside it, centered on the buttons.
 		 */
 		variant?: "default" | "rail";
 	} = $props();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pageRows, revealOffset, revealSpan, windowOf, windowOfTops, WINDOW_FROM } from './virtual'
+import { openOffset, pageRows, revealOffset, revealSpan, windowOf, windowOfTops, WINDOW_FROM } from './virtual'
 
 describe('windowOf', () => {
 	it('renders every row of a short list', () => {
@@ -101,5 +101,27 @@ describe('revealSpan', () => {
 	})
 	it('leaves a row that shows with its lead', () => {
 		expect(revealSpan({ top: 100, bottom: 130, scrollTop: 0, ...view })).toBeNull()
+	})
+})
+
+describe('openOffset', () => {
+	// Rows 40 tall from 4, a heading of 24 after row 2: tops 4, 44, 84, 108, 148, … and the end.
+	const tops = [4, 44, 84, 108, 148, 188, 228, 268, 308, 348, 388]
+	const height = 392
+	it('stays at the top while the chosen row shows clear of the bottom fade', () => {
+		expect(openOffset({ tops, row: 0, viewport: 200, height })).toBe(0)
+		expect(openOffset({ tops, row: 3, viewport: 200, height })).toBe(0)
+	})
+	it('opens with one whole row above the chosen one, starting on the top edge', () => {
+		const at = openOffset({ tops, row: 5, viewport: 200, height })
+		expect(at).toBe(tops[4])
+		expect(tops).toContain(at)
+	})
+	it('near the end, stops on the last row top that still fills the view', () => {
+		// max = 392 - 200 = 192: row 9's context row (348) is past it, so 188.
+		expect(openOffset({ tops, row: 9, viewport: 200, height })).toBe(188)
+	})
+	it('a heading above the chosen row is the context row', () => {
+		expect(openOffset({ tops, row: 4, viewport: 120, height })).toBe(tops[3])
 	})
 })

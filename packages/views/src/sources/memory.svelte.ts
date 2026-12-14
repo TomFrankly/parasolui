@@ -6,7 +6,7 @@
  * explicit blank a formula doesn't fill). A field's formula is a template: `{Field name}` reads
  * another field of the same row.
  */
-import type { Abilities, CellData, DataSource, Edit, Field, FieldType, FormulaRunner, RowChange, SourceChange, StepLink, TextEdit, Value } from '../core/model'
+import type { Abilities, CellData, DataSource, Edit, Field, FieldType, FormulaRunner, RowChange, SourceChange, StepLink, TextEdit, TrashedRow, Value } from '../core/model'
 import { sortOptions } from '../core/model'
 import { untrack } from 'svelte'
 import type { Hue } from '@parasolui/tokens/hues'
@@ -948,9 +948,54 @@ export class MemorySource implements DataSource {
 
 	removeRows(ids: string[]) {
 		const set = new Set(ids)
+		const deleted = Date.now()
+		const gone: { row: MemoryRow; at: number; deleted: number }[] = []
 		this.#commit(ids.length === 1 ? 'Delete row' : `Delete ${ids.length} rows`, () => {
-			for (const r of this.#data) if (set.has(r.id)) this.#touch(r.id, 'remove')
+			this.#data.forEach((r, at) => {
+				if (!set.has(r.id)) return
+				this.#touch(r.id, 'remove')
+				gone.push({ row: structuredClone($state.snapshot(r)) as MemoryRow, at, deleted })
+			})
 			this.#data = this.#data.filter((r) => !set.has(r.id))
 		})
+		// Into the trash, newest first (a row deleted again replaces its older copy). Undo puts the
+		// rows back from its own snapshot; `trashed` leaves out the rows that are back.
+		if (gone.length) this.#trash = [...gone.reverse(), ...this.#trash.filter((t) => !set.has(t.row.id))]
+	}
+
+	/** Rows deleted with `removeRows`, newest first, with where they were. Kept apart from the undo steps. */
+	#trash = $state.raw<{ row: MemoryRow; at: number; deleted: number }[]>([])
+
+	/** The trash (DataSource.trashed): rows deleted and not back, newest first. */
+	trashed(): TrashedRow[] {
+		const here = new Set(this.rows)
+		return this.#trash.filter((t) => !here.has(t.row.id)).map((t) => ({ id: t.row.id, deleted: t.deleted, values: t.row.values as Record<string, Value> }))
+	}
+
+	/** Brings rows back from the trash where they were (as near as the rows now allow), one undo step. Their pages come back with them. */
+	restoreRows(ids: string[]) {
+		const here = new Set(this.rows)
+		const back = this.#trash.filter((t) => ids.includes(t.row.id) && !here.has(t.row.id)).sort((a, b) => a.at - b.at)
+		if (!back.length) return
+		this.#commit(back.length === 1 ? 'Restore row' : `Restore ${back.length} rows`, () => {
+			for (const t of back) {
+				const row = structuredClone(t.row)
+				const at = Math.min(t.at, this.#data.length)
+				if (this.raw) this.#data = this.#data.toSpliced(at, 0, row)
+				else this.data.splice(at, 0, row)
+				this.#touch(row.id, 'add')
+			}
+		})
+	}
+
+	/** Deletes rows in the trash for good, pages and all. Not an undo step; the undo history goes, as its steps could bring them back. */
+	purgeRows(ids: string[]) {
+		const here = new Set(this.rows)
+		const set = new Set(ids.filter((id) => !here.has(id)))
+		if (!set.size) return
+		this.#trash = this.#trash.filter((t) => !set.has(t.row.id))
+		for (const id of set) delete this.bodies[id]
+		this.past = []
+		this.future = []
 	}
 }

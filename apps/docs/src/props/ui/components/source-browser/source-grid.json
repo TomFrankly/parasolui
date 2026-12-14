@@ -216,7 +216,7 @@
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": false,
-			"description": "Beside the search field, at its height (Colour, Remove)."
+			"description": "Beside the search field, at its height (Color, Remove)."
 		},
 		{
 			"name": "menu",

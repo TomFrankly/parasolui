@@ -108,7 +108,7 @@
 		motionMs?: number
 		/** look="surface": the dialog's width (default md). Ignored with `side`. */
 		size?: DialogSize
-		/** look="surface": a Sheet from this edge of the card instead of a centred dialog. */
+		/** look="surface": a Sheet from this edge of the card instead of a centered dialog. */
 		side?: SheetSide
 		/**
 		 * look="surface": a solid card even while the look's panels are see-through (Tint, Glass,

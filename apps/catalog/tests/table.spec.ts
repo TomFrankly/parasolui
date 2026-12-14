@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { markKnown } from './known'
 import { expect, test, type Page } from '@playwright/test'
-import { pickLayout, settingsPage } from './views-helpers'
+import { chooseLayout, pickLayout, settingsPage } from './views-helpers'
 
 /** A fresh page: no saved views, the sample data. */
 async function open(page: Page) {
@@ -133,7 +133,7 @@ test('the gallery shares the view and its selection', async ({ page }) => {
 	await page.getByTestId('card').first().click({ modifiers: ['Meta'] })
 	await page.getByTestId('card').nth(1).click({ modifiers: ['Meta'] })
 	await expect(page.locator('[data-testid="card"][aria-selected="true"]')).toHaveCount(2)
-	await page.getByTestId('layout-kind-table').click()
+	await chooseLayout(page, page.getByTestId('settings-panel'), 'Table')
 	await expect(page.getByTestId('table')).toBeVisible()
 	await expect(page.getByTestId('bulk-count')).toHaveText('2 selected')
 })

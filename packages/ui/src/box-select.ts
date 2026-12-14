@@ -69,7 +69,7 @@ function onScrollbar(e: PointerEvent, el: HTMLElement) {
 
 /** The kit's look for the box: the accent's edge over a wash of it. */
 const BOX_STYLE =
-	'position:fixed;z-index:var(--parasol-z-menu,70);pointer-events:none;border:1px solid color-mix(in oklab, var(--primary) 70%, transparent);border-radius:var(--parasol-radius-1,2px);background:color-mix(in oklab, var(--primary) 12%, transparent)'
+	'position:fixed;z-index:var(--parasol-z-menu,70);pointer-events:none;border:1px solid color-mix(in oklab, var(--primary) 70%, transparent);border-radius:var(--parasol-radius-2,2px);background:color-mix(in oklab, var(--primary) 12%, transparent)'
 
 export function boxSelect(opts: BoxSelectOptions) {
 	const attr = opts.attr ?? 'itemId'

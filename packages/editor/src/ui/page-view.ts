@@ -3,7 +3,7 @@
  * line the width of the text; a fill on hover and when selected. Both are read from the editor's
  * pages service and kept live with `watch` (a rename in the title or the sidebar shows at once).
  * The icon is the page's own (the tree's `icon`): an icon value (@parasolui/ui/icon-value: a set's icon
- * in its colour, an emoji, a picture) or a string (`lucide:file-text`, a picture's address, an
+ * in its color, an emoji, a picture) or a string (`lucide:file-text`, a picture's address, an
  * emoji); a page with none gets the page glyph. Without a pages service it draws the title the
  * block was saved with.
  *

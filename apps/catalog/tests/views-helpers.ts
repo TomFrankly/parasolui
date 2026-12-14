@@ -10,8 +10,14 @@ export async function pickLayout(page: Page, label: string, within?: Locator) {
 	const panel = scope.getByTestId('settings-panel').first()
 	if (!(await panel.isVisible())) await scope.getByTestId('settings-toggle').first().click()
 	await panel.getByTestId('settings-layout').click()
-	await panel.getByTestId(`layout-kind-${label.toLowerCase()}`).click()
+	await chooseLayout(page, panel, label)
 	await panel.getByTestId('settings-close').click()
+}
+
+/** Picks a layout from Layout settings' Layout type dropdown (open on the Layout page): its cards are in a popover. */
+export async function chooseLayout(page: Page, panel: Locator, label: string) {
+	await panel.getByTestId('layout-kind').click()
+	await page.getByTestId('layout-kind-popup').locator(`[data-gallery-card="${label.toLowerCase()}"]`).click()
 }
 
 /** Opens the current view's settings on a page (Properties and Group have no toolbar buttons: they're in Settings). */
@@ -284,9 +290,21 @@ export async function settled(page: Page) {
 /** Folds and unfolds each group in turn and lists each heading that didn't stay put or, below a stacked group, didn't move by exactly the height of the rows it shows. */
 export async function headingShifts(headings: Locator) {
 	const page = headings.page()
+	// Each heading's place in its scrolled content, not on screen: a click that scrolls to reach a toggle isn't a shift.
 	const corners = async () => {
 		await settled(page)
-		return headings.evaluateAll((els) => els.map((el) => ({ left: Math.round(el.getBoundingClientRect().left), top: Math.round(el.getBoundingClientRect().top) })))
+		return headings.evaluateAll((els) =>
+			els.map((el) => {
+				const box = el.getBoundingClientRect()
+				let left = box.left
+				let top = box.top
+				for (let up = el.parentElement; up; up = up.parentElement) {
+					left += up.scrollLeft
+					top += up.scrollTop
+				}
+				return { left: Math.round(left), top: Math.round(top) }
+			}),
+		)
 	}
 	// From the first row under a heading to the last, before the next heading: what folding takes away.
 	const shownHeights = () =>
@@ -314,7 +332,7 @@ export async function headingShifts(headings: Locator) {
 		}
 	}
 	for (let group = 0; group < open.length; group++) {
-		const toggle = () => headings.nth(group).locator('[aria-expanded], [aria-label^="Collapse"]').first().click()
+		const toggle = () => headings.nth(group).locator('[aria-expanded]:not([aria-haspopup]), [aria-label^="Collapse"]').first().click()
 		await toggle()
 		await compare('folded', group, shown[group])
 		await toggle()

@@ -150,7 +150,7 @@
 
 <label
 	class={cn(
-		'parasol-time-field flex h-8 min-w-0 shrink-0 items-center rounded-lg border bg-transparent px-2 text-body tabular-nums transition-colors focus-within:border-input-focus focus-within:ring-(length:--parasol-focus-ring-field-width) focus-within:ring-input-ring',
+		'parasol-time-field flex h-8 min-w-0 shrink-0 items-center rounded-lg border bg-(--color-parasol-field-bg) px-2 text-body tabular-nums transition-colors focus-within:border-input-focus focus-within:ring-(length:--parasol-focus-ring-field-width) focus-within:ring-input-ring',
 		look === 'quiet' ? 'border-transparent hover:border-input' : 'border-input hover:border-input-hover',
 		disabled && 'opacity-50',
 		className

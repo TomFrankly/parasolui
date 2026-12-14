@@ -31,6 +31,8 @@
 		onchange,
 		sources,
 		onupload,
+		upload = true,
+		colors = true,
 		size = '1em',
 		label = 'Icon',
 		tip = 'Change icon',
@@ -48,6 +50,10 @@
 		sources?: IconSource[]
 		/** A file from Upload: the app stores it and calls `onchange`. */
 		onupload?: (file: File) => void
+		/** Offer Upload in the picker, with a pasted address (off for an icon kept as a name, a view's). Default: true. */
+		upload?: boolean
+		/** Offer Colour in the picker (off where the icon's colour isn't kept). Default: true. */
+		colors?: boolean
 		/** The icon's width and height, any CSS length. */
 		size?: string
 		/** What the icon is ("Page icon"): the picker's name. */
@@ -146,7 +152,7 @@
 			bind:ref={content}
 			focusFallback={() => button ?? home}
 			data-testid="{testid}-picker">
-			{#if Drawn}<Drawn {sources} value={icon} {label} onpick={pick} onremove={remove} {onupload} />{:else}<BrowserWait code={picker} bind:typed bind:caret bind:composing {label} data-testid="{testid}-picker-wait" />{/if}
+			{#if Drawn}<Drawn {sources} value={icon} {label} onpick={pick} onremove={remove} {onupload} {upload} link={upload} {colors} />{:else}<BrowserWait code={picker} bind:typed bind:caret bind:composing {label} data-testid="{testid}-picker-wait" />{/if}
 		</Popover.Content>
 	</Popover.Root>
 {:else}

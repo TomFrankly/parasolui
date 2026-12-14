@@ -45,7 +45,7 @@ export const META_ROWS = ['surface.tint-hover@surface.bg-0', 'surface.tint-hover
  */
 export const STATUS_TINT = 0.12
 /** StatusBadge's tones and the text role each starts from (rules.ts solves each on its pill). */
-export const STATUS_TONES = { ok: 'text.success-text', warn: 'text.warning-text', error: 'text.destructive-text', info: 'text.primary-text' } as const
+export const STATUS_TONES = { ok: 'text.success-text', warn: 'text.warning-text', error: 'text.destructive-text', info: 'text.info-text' } as const
 
 export type TextOnFill = {
 	/** The text token. */
@@ -79,6 +79,7 @@ export const TEXT_ON_FILL: TextOnFill[] = [
 		where: 'StatusBadge on rows; the danger and danger-outline buttons (tag.red.2); the kit destructive button (destructive/10)',
 	},
 	{ text: 'text.warning-text', on: META_ROWS, min: 4.5, where: 'StatusBadge on rows' },
+	{ text: 'text.info-text', on: META_ROWS, min: 4.5, where: 'StatusBadge, notices and toasts on rows' },
 	{ text: 'text.success-text', on: META_ROWS, min: 4.5, where: 'StatusBadge on rows' },
 
 	// Status pills (StatusBadge): each tone's text on its own tint, on the page and on a hovered or
@@ -92,20 +93,20 @@ export const TEXT_ON_FILL: TextOnFill[] = [
 	})),
 	{ text: 'status.neutral', on: ['surface.hover@surfaces', 'surface.hover@rows'], min: 4.5, where: 'StatusBadge tone="neutral" (the muted fill)' },
 
-	// Buttons. The kit's secondary hover is the fill with 5% of the body text mixed in (in OKLCH),
-	// and its label turns button.secondary-hover-foreground; a key chip on the button (a toast's
+	// Buttons. The kit's secondary hover and pressed fills are the theme's own (button.secondary-hover
+	// and -pressed, solved to states.ts), and its label turns button.secondary-hover-foreground; a key chip on the button (a toast's
 	// Undo ⌘Z) is the pressed wash over it, in the button's resting label colour. The kit Badge
 	// keeps the resting label on its hovers: 8% of the body text mixed in as a button, the fill at
 	// 80% over the page as a link (badge.variants.ts; the Badge story's Hovered row renders both).
 	{
 		text: 'button.secondary-foreground',
-		on: ['button.secondary', 'button.secondary~text.foreground*0.05', 'surface.tint-active@button.secondary', 'button.secondary~text.foreground*0.08', 'button.secondary*0.8@surfaces'],
+		on: ['button.secondary', 'surface.tint-active@button.secondary', 'button.secondary~text.foreground*0.08', 'button.secondary*0.8@surfaces'],
 		min: 4.5,
 		where: 'secondary buttons (the kit Button and Badge, and the Badge\'s hovers) and the key chips on them (toast.svelte)',
 	},
 	{
 		text: 'button.secondary-hover-foreground',
-		on: ['button.secondary~text.foreground*0.05', 'button.secondary-hover', 'button.secondary-pressed'],
+		on: ['button.secondary-hover', 'button.secondary-pressed'],
 		min: 4.5,
 		where: 'a secondary button under the pointer (the kit Button)',
 	},

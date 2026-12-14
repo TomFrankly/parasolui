@@ -87,7 +87,7 @@
 		push = true,
 		...rest
 	}: {
-		/** An icon name ("lucide:folder"), or an icon value (a page's icon: a set's icon in its colour, an emoji, a picture). */
+		/** An icon name ("lucide:folder"), or an icon value (a page's icon: a set's icon in its color, an emoji, a picture). */
 		icon?: IconName | IconValue
 		/** A dot in this hue (@parasolui/tokens/hues) in the icon's place. */
 		hue?: Hue

@@ -134,8 +134,8 @@
 		anchor = tabOf(vm.view.id)
 		menu = true
 	}
-	/** Rename was picked: once the menu has closed, the caret goes into the name in Settings (not back to the tab). */
-	let renaming = false
+	/** What the menu closed to do in View settings: rename (focus and select the name) or edit (the panel open, focus on its name). */
+	let renaming: false | 'rename' | 'edit' = false
 	/** Copy link to view: the app's own (`views.copyLink`), else the view's address with its sorts, group, filter and search. */
 	function copyLink() {
 		if (views?.copyLink) return views.copyLink(vm.view)
@@ -147,7 +147,13 @@
 		)
 	}
 	function rename() {
-		renaming = true
+		renaming = 'rename'
+		vm.panel = null
+		vm.settings = 'root'
+	}
+	/** Edit view (Notion's): the view's settings, open on their first page. */
+	function edit() {
+		renaming = 'edit'
 		vm.panel = null
 		vm.settings = 'root'
 	}
@@ -159,13 +165,14 @@
 			tabOf(vm.view.id)?.focus({ preventScroll: true })
 			return
 		}
+		const select = renaming === 'rename'
 		renaming = false
 		e.preventDefault()
 		// Once the settings panel's code is in and drawn (it may still be on its way).
 		void toolbarPanels.load().then(() => tick(), () => tick()).then(() => {
 			const name = document.querySelector<HTMLInputElement>('[data-testid="settings-name"]')
 			name?.focus()
-			name?.select()
+			if (select) name?.select()
 		})
 	}
 	const can = $derived({ duplicate: !!views?.duplicate, remove: !!views?.remove && list.length > 1 })
@@ -231,6 +238,7 @@
 		{/if}
 		<DropdownMenu.Content align="start" class="min-w-56" customAnchor={fromTabs ? anchor : undefined} onCloseAutoFocus={menuClosed} data-testid="view-menu">
 			{#if unsaved && views?.saveAsNew}<DropdownMenu.Item onSelect={saveAsNew} data-testid="view-save-as-new"><ParasolIcon name="lucide:copy-plus" />Save as new view</DropdownMenu.Item>{/if}
+			<DropdownMenu.Item onSelect={edit} data-testid="view-edit"><ParasolIcon name="lucide:settings-2" />Edit view</DropdownMenu.Item>
 			<DropdownMenu.Item onSelect={rename} data-testid="view-rename"><ParasolIcon name="lucide:pencil" /><DropdownMenu.ItemText before="Rename “" text={nameOf(vm.view)} after="”" /></DropdownMenu.Item>
 			{#if views?.copyLink || vm.linkOf}<DropdownMenu.Item onSelect={copyLink} data-testid="view-copy-link"><ParasolIcon name="lucide:link" />Copy link to view</DropdownMenu.Item>{/if}
 			{#if views?.duplicate}<DropdownMenu.Item onSelect={() => views.duplicate?.(vm.view)} data-testid="view-duplicate"><ParasolIcon name="lucide:copy" /><DropdownMenu.ItemText before="Duplicate “" text={nameOf(vm.view)} after="”" /></DropdownMenu.Item>{/if}
@@ -266,6 +274,12 @@
 </div>
 
 <style>
+	/* A view's icon in its tab at the toolbar's icon size (16px, as Notion's view tabs), not a switcher's 12px:
+	   it tells views apart at a glance. */
+	.dv-view-tabs :global(.parasol-seg-icon) {
+		width: var(--parasol-icon-md);
+		height: var(--parasol-icon-md);
+	}
 	.dv-view-tabs {
 		display: flex;
 		align-items: center;

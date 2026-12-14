@@ -61,6 +61,11 @@ export type GroupRule = {
 	 */
 	keepEmpty?: boolean
 	order?: GroupOrder
+	/**
+	 * Groups hidden one by one, by key (Notion's Hidden groups): they don't show, nor do their rows.
+	 * A board lists them at its end, each with its count, to show again.
+	 */
+	hidden?: string[]
 	/** Where the "No …" group goes: last (unset, the default) or first (Notion's default). */
 	noValue?: 'first' | 'last'
 }
@@ -134,7 +139,8 @@ export type ViewConfig = {
 	hiddenRows: string[]
 	showHidden: boolean
 	search: string
-	density: 'compact' | 'roomy'
+	/** A table's row height (Layout settings' Row height): Compact, Normal or Roomy. */
+	density: Density
 	/** A summary under each column, by field id: count, sum… (see ./summary). */
 	summaries: Record<string, string>
 	/**
@@ -432,6 +438,17 @@ export function makeView(fields: Field[], patch: Partial<ViewConfig> = {}): View
 
 export type RowStyle = 'lines' | 'stripes' | 'none'
 /** Row style's choices, in the words Google Sheets and macOS use. */
+/** A table's row height, as Layout settings names it. */
+export type Density = 'compact' | 'normal' | 'roomy'
+/** The row heights in Layout settings' Row height, lowest first, with each one's height in pixels. */
+export const ROW_HEIGHTS: { value: Density; label: string; px: number }[] = [
+	{ value: 'compact', label: 'Compact', px: 34 },
+	{ value: 'normal', label: 'Normal', px: 40 },
+	{ value: 'roomy', label: 'Roomy', px: 48 },
+]
+/** A table row's height in pixels for the view's Row height (Compact when it's one this doesn't know). */
+export const rowHeightOf = (view: Pick<ViewConfig, 'density'>): number => (ROW_HEIGHTS.find((h) => h.value === view.density) ?? ROW_HEIGHTS[0]).px
+
 export const ROW_STYLES: { value: RowStyle; label: string }[] = [
 	{ value: 'lines', label: 'Lines' },
 	{ value: 'stripes', label: 'Alternating colors' },

@@ -106,7 +106,7 @@
 	const hiddenRows = $derived(vm.view.hiddenRows.length)
 	const unhideAll = $derived(hiddenRows === 1 ? 'Unhide the hidden row' : `Unhide all ${hiddenRows} rows`)
 	const showHiddenLabel = $derived(hiddenRows === 1 ? 'Show the hidden row' : `Show the ${hiddenRows} hidden rows`)
-	const more = $derived(moreGroups({ more: vm.more, view: vm.view, paged: vm.paged, canImport: !!vm.source.addRow && vm.source.can.edit, canEdit: vm.source.can.edit, phone: viewport.phone }))
+	const more = $derived(moreGroups({ more: vm.more, view: vm.view, paged: vm.paged, canImport: !!vm.source.addRow && vm.source.can.edit, canEdit: vm.source.can.edit, phone: viewport.phone, trash: !!vm.source.trashed }))
 
 	let file = $state<HTMLInputElement>()
 	let bar = $state<HTMLElement>()
@@ -382,6 +382,7 @@
 						{#if m.kind === 'undo'}<DropdownMenu.Item disabled={!vm.canUndo} onSelect={() => vm.undo()} data-testid="view-undo"><ParasolIcon name="lucide:undo-2" />Undo</DropdownMenu.Item>
 						{:else if m.kind === 'redo'}<DropdownMenu.Item disabled={!vm.canRedo} onSelect={() => vm.redo()} data-testid="view-redo"><ParasolIcon name="lucide:redo-2" />Redo</DropdownMenu.Item>
 						{:else if m.kind === 'export-csv'}<DropdownMenu.Item onSelect={download} data-testid="export-csv"><ParasolIcon name="lucide:download" />Export as CSV</DropdownMenu.Item>
+						{:else if m.kind === 'trash'}<DropdownMenu.Item onSelect={() => (vm.trashOpen = true)} data-testid="view-trash"><ParasolIcon name="lucide:trash-2" />Trash</DropdownMenu.Item>
 						{:else if m.kind === 'import-csv'}<DropdownMenu.Item onSelect={() => file?.click()} data-testid="import-csv"><ParasolIcon name="lucide:upload" />Import CSV…</DropdownMenu.Item>
 						{:else}<DropdownMenu.Item disabled={m.item.disabled} onSelect={m.item.run} data-testid="view-more-{m.item.id}">{#if m.item.icon}<ParasolIcon name={m.item.icon} />{/if}<DropdownMenu.ItemText text={m.item.label} />{#if m.item.keys}<DropdownMenu.Shortcut>{m.item.keys}</DropdownMenu.Shortcut>{/if}</DropdownMenu.Item>{/if}
 					{/each}

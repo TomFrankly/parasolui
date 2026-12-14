@@ -254,3 +254,27 @@ test('Color by tints rows by their option; the sidebar lists them by day and goe
 })
 
 markKnown()
+
+// The kit calendar's today was its number in the error red, and every unavailable weekend was
+// struck through. Today is now a ring in the primary text color, unavailable days are only dimmed,
+// and days from the months around are the faintest (Linear's).
+test('the kit calendar: today is a primary ring, not red; unavailable days have no strike', async ({ page }) => {
+	await page.clock.setFixedTime(DAY)
+	await page.goto('/#/solo/part:calendar')
+	const roles = await page.evaluate(() => {
+		const probe = document.createElement('span')
+		document.body.append(probe)
+		const read = (v: string) => ((probe.style.color = `var(${v})`), getComputedStyle(probe).color)
+		const out = { primary: read('--primary-text'), red: read('--destructive-text'), subtle: read('--subtle-foreground'), disabled: read('--disabled-foreground') }
+		probe.remove()
+		return out
+	})
+	const today = page.locator('[data-bits-day][data-today]')
+	await expect(today).toHaveCSS('color', roles.primary)
+	expect(await today.evaluate((e) => getComputedStyle(e).boxShadow)).toContain(roles.primary)
+	expect(roles.primary).not.toBe(roles.red)
+	const unavailable = page.locator('[data-bits-day][data-unavailable]:not([data-today]):not([data-outside-month])').first()
+	await expect(unavailable).toHaveCSS('text-decoration-line', 'none')
+	await expect(unavailable).toHaveCSS('color', roles.subtle)
+	await expect(page.locator('[data-bits-day][data-outside-month]:not([data-unavailable])').first()).toHaveCSS('color', roles.disabled)
+})

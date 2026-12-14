@@ -204,7 +204,7 @@
 		flex-direction: column;
 		flex-shrink: 0;
 		padding-top: var(--parasol-space-2);
-		border-radius: var(--parasol-radius-part-rem-0-625);
+		border-radius: var(--parasol-radius-12);
 		background: var(--color-parasol-drawer-well);
 		--card: var(--dv-well-card);
 	}

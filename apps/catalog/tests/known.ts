@@ -58,8 +58,11 @@ fails('#40', 'aria.spec.ts', [
 	"part:monitor keeps its accessibility tree",
 ])
 fails('#41', 'bar-sweep.spec.ts', [
-	"the fitBar example steps down through every width and back",
 	"part:pageheader: the kit bar steps down through every width and back",
+])
+// Passes some runs and fails others, so it waits in the nightly known job instead.
+flaky('#41', 'bar-sweep.spec.ts', [
+	"the fitBar example steps down through every width and back",
 ])
 fails('#41', 'bulk.spec.ts', [
 	"selected rows get the bulk bar, and a property button sets every one of them",

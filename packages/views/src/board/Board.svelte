@@ -1,7 +1,10 @@
 <!--
   The board view: one column per group (the view always groups; switching to a board groups by
   the first choice property), its rows as cards stacked down it. Drag a card to another column to
-  give it that column's value; a collapsed column turns into a narrow strip, which takes drops too. Pointer and keys are the
+  give it that column's value; a collapsed column turns into a narrow strip, which takes drops too.
+  Press a column's header and drag to move the column (the group order turns Manual); its name is
+  a menu (./ColumnHead.svelte). Hidden groups are listed at the end to show again, then New group
+  when the view groups by a choice that takes new options. Pointer and keys are the
   item layouts' shared ones (../parts/items.ts). A view with sub-groups (ViewConfig.subgroup) draws
   them in place of the columns (./Subgroups.svelte).
 -->
@@ -14,6 +17,10 @@
 	import { tick } from 'svelte'
 	import type { ViewModel } from '../view-model.svelte'
 	import Cards from './Cards.svelte'
+	import ColumnHead from './ColumnHead.svelte'
+	import NewGroup from '../parts/NewGroup.svelte'
+	import { dragFrom, dropIndex } from '@parasolui/ui/drag'
+	import { liftGhost } from '../parts/ghost'
 	import Subgroups from './Subgroups.svelte'
 	import { subgroupRows } from './subgroups'
 	import { allRows, rowCount, type RowGroup } from '../core/query'
@@ -61,7 +68,50 @@
 		}
 		return { first, count: n - 1 }
 	})
-	const rowTotal = $derived(subgroups ? subgroupRows(subgroups, !!vm.source.addRow).count : rows.count)
+	/** Groups hidden one by one (GroupRule.hidden), listed after the columns: a header row, then a row each. */
+	const hiddenGroups = $derived(subgroups ? [] : (vm.result.hiddenGroups ?? []))
+	const addsGroup = $derived(!subgroups && vm.canAddGroup)
+	const rowTotal = $derived((subgroups ? subgroupRows(subgroups, !!vm.source.addRow).count : rows.count) + (hiddenGroups.length ? 1 + hiddenGroups.length : 0) + (addsGroup ? 1 : 0))
+
+	/**
+	 * A column dragged by its header: it lifts and follows the pointer across, a line shows where it
+	 * will land, and dropping it moves the group there (ViewModel.moveGroup: the order turns Manual).
+	 * A press that doesn't move is the header's click (its name's menu).
+	 */
+	let colDrag = $state<{ key: string; at: number; x: number } | null>(null)
+	function grabColumn(e: PointerEvent, key: string) {
+		const el = root
+		if (!el || !vm.result.groups || subgroups) return
+		const columnOf = () => el.querySelector<HTMLElement>(`[data-column-key="${CSS.escape(key)}"]`)
+		let ghost: ReturnType<typeof liftGhost> | null = null
+		dragFrom(e, {
+			scroller: el,
+			start: () => {
+				colDrag = { key, at: -1, x: 0 }
+				const col = columnOf()
+				if (col) ghost = liftGhost([col], e, { axis: 'x' })
+			},
+			move: (ev) => {
+				ghost?.move(ev)
+				const els = [...el.querySelectorAll<HTMLElement>(':scope > [data-column-key]')]
+				const at = dropIndex(els, ev.clientX, 'x')
+				const ref = els[Math.min(at, els.length - 1)]?.getBoundingClientRect()
+				if (!ref) return
+				const box = el.getBoundingClientRect()
+				colDrag = { key, at, x: (at >= els.length ? ref.right + room.gap / 2 : ref.left - room.gap / 2) - box.left + el.scrollLeft }
+			},
+			end: (dragged, _, cancelled) => {
+				const d = colDrag
+				colDrag = null
+				if (!dragged || !d || d.at < 0 || cancelled) return ghost?.drop('start')
+				const from = columns.findIndex((c) => c.key === key)
+				const to = d.at > from ? d.at - 1 : d.at
+				if (to === from) return ghost?.drop('start')
+				vm.moveGroup(key, to)
+				ghost?.drop(columnOf)
+			},
+		})
+	}
 
 	/**
 	 * Columns well off the screen across draw as an empty column as wide: a part coming in while
@@ -150,7 +200,7 @@
 	{#if subgroups}<Subgroups {vm} {root} {reveals} {groups} {subgroups} {width} />{/if}
 	{#each columns as g (g.key)}
 		{#if g.collapsed}
-			<div class="dv-strip-row" role="row" aria-rowindex={rows.first.get(g.key)} data-flip-key="column:{g.key}">
+			<div class="dv-strip-row" role="row" aria-rowindex={rows.first.get(g.key)} data-flip-key="column:{g.key}" data-column-key={g.key}>
 				<div class="dv-strip-cell" role="gridcell">
 					<!-- Collapsed, as in Notion and Linear: the label turned on its side (its option's pill kept), the bare count under it. -->
 					<Button variant="ghost" class="dv-strip h-auto flex-col justify-start gap-2 px-1.5 py-2" onclick={() => vm.toggleGroup(g.key)} aria-expanded="false" aria-label="Expand {g.label}, {vm.said(rowCount(g))}" data-drop-group={g.key} data-parasol-row-button data-testid="board-strip" {@attach shellTooltip({ text: `Expand ${g.label}` })}>
@@ -161,21 +211,11 @@
 				</div>
 			</div>
 		{:else if far.has(g.key)}
-			<div class="dv-far" style:width="{width}px" aria-hidden="true" data-testid="board-column-far"></div>
+			<div class="dv-far" style:width="{width}px" aria-hidden="true" data-testid="board-column-far" data-column-key={g.key}></div>
 		{:else}
-			<div class="dv-column" role="rowgroup" aria-label={g.label} style:width="{width}px" data-testid="board-column" data-key={g.key} data-flip-key="column:{g.key}">
+			<div class="dv-column" class:lifted={colDrag?.key === g.key} role="rowgroup" aria-label={g.label} style:width="{width}px" data-testid="board-column" data-key={g.key} data-flip-key="column:{g.key}" data-column-key={g.key}>
 				<div class="dv-head-row" role="row" aria-rowindex={rows.first.get(g.key)}>
-					<div class="dv-head" role="gridcell">
-						{#if g.hue}<Tag hue={choiceHue(g.hue)} label={g.label} size="sm" />{:else}<span class="dv-label font-medium" {@attach shellTooltip({ text: g.label, truncated: true })}>{g.label}</span>{/if}
-						<span class="dv-count">{rowCount(g).toLocaleString()}</span>{#if g.measure}<span class="dv-count">{g.measure}</span>{/if}
-						<span class="flex-1"></span>
-						{#if vm.result.groups}
-							<Button variant="ghost" size="icon-sm" class="size-6" aria-label="Collapse {g.label}" onclick={() => vm.toggleGroup(g.key)} {@attach shellTooltip({ text: 'Collapse' })}><ParasolIcon name="lucide:chevrons-right-left" class="size-3.5" /></Button>
-						{/if}
-						{#if vm.source.addRow}
-							<Button variant="ghost" size="icon-sm" class="size-6" aria-label="New in {g.label}" onclick={() => (g.key ? vm.addRowIn(g.key) : vm.addRow())} data-testid="board-add" {@attach shellTooltip({ text: 'New' })}><ParasolIcon name="lucide:plus" class="size-3.5" /></Button>
-						{/if}
-					</div>
+					<ColumnHead {vm} {g} ongrab={vm.result.groups ? (e) => grabColumn(e, g.key) : undefined} />
 				</div>
 				<Cards {vm} group={g} {root} {reveals} first={(rows.first.get(g.key) ?? 1) + 1}>
 					{#if g.more}
@@ -195,6 +235,31 @@
 			</div>
 		{/if}
 	{/each}
+	{#if hiddenGroups.length}
+		<!-- Notion's Hidden groups: each hidden group with its count; a click shows it again. -->
+		<div class="dv-column dv-hidden" role="rowgroup" aria-label="Hidden groups" style:width="{width}px" data-testid="board-hidden-groups">
+			<div class="dv-head-row" role="row" aria-rowindex={rows.count + 1}>
+				<div class="dv-side-head" role="gridcell">Hidden groups</div>
+			</div>
+			{#each hiddenGroups as h, i (h.key)}
+				<div class="dv-new-row" role="row" aria-rowindex={rows.count + 2 + i}>
+					<div class="dv-new-cell" role="gridcell">
+						<Button variant="ghost" size="sm" class="justify-start gap-2 font-normal" onclick={() => vm.showGroup(h.key)} data-parasol-row-button data-testid="board-show-group" {@attach shellTooltip({ text: 'Show' })}>
+							<ParasolIcon name="lucide:eye" class="size-3.5 text-muted-foreground" />
+							{#if h.hue}<Tag hue={choiceHue(h.hue)} label={h.label} size="sm" />{:else}<span class="min-w-0 truncate">{h.label}</span>{/if}
+							<span class="dv-count">{rowCount(h).toLocaleString()}</span>
+						</Button>
+					</div>
+				</div>
+			{/each}
+		</div>
+	{/if}
+	{#if addsGroup}
+		<div class="dv-add-group" role="row" aria-rowindex={rowTotal} style:width="{width}px">
+			<div class="dv-new-cell" role="gridcell"><NewGroup {vm} class="w-full justify-start" /></div>
+		</div>
+	{/if}
+	{#if colDrag && colDrag.at >= 0}<div class="dv-col-drop" style:left="{colDrag.x}px" aria-hidden="true"></div>{/if}
 </div>
 <!-- Edit property and the bulk bar's buttons open their editor here, wherever the view is placed. -->
 <BulkEditor {vm} />
@@ -217,7 +282,7 @@
 		flex-direction: column;
 		flex-shrink: 0;
 		max-height: 100%;
-		border-radius: var(--parasol-radius-part-rem-0-625);
+		border-radius: var(--parasol-radius-12);
 		/* A well: a shade off the page in a light theme (--muted, the hover fill, read too dark behind
 		   the cards), a step lighter than the page in a dark one. */
 		background: var(--color-parasol-drawer-well);
@@ -228,22 +293,35 @@
 	.dv-far {
 		flex-shrink: 0;
 	}
-	.dv-head {
+	/* The column being dragged by its header: its ghost follows the pointer, so it fades in place. */
+	.dv-column.lifted {
+		opacity: 0.4;
+	}
+	/* Where a dragged column will land: a line in the gap between two columns, the board's height. */
+	.dv-col-drop {
+		position: absolute;
+		top: var(--parasol-space-3);
+		bottom: var(--parasol-space-3);
+		width: 2px;
+		margin-left: -1px;
+		border-radius: 1px;
+		background: var(--primary);
+		pointer-events: none;
+	}
+	.dv-side-head {
 		display: flex;
 		align-items: center;
-		gap: var(--parasol-space-2);
 		min-height: var(--parasol-space-10);
-		padding: 0 var(--parasol-space-1) 0 var(--parasol-space-3);
-		white-space: nowrap;
+		padding-inline: var(--parasol-space-3);
+		color: var(--muted-foreground);
+		font-size: var(--parasol-type-label);
 	}
-	/* A Tag keeps its width elsewhere (flex: none); here the name is what gives way. */
-	.dv-head > :global(.parasol-tag) {
-		flex-shrink: 1;
+	.dv-hidden {
+		padding-bottom: var(--parasol-space-1);
 	}
-	.dv-label {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+	.dv-add-group {
+		display: flex;
+		flex-shrink: 0;
 	}
 	.dv-count {
 		color: var(--muted-foreground);
@@ -265,7 +343,7 @@
 	.dv-board :global(.dv-strip) {
 		flex: 1;
 		width: var(--parasol-space-10);
-		border-radius: var(--parasol-radius-part-rem-0-625);
+		border-radius: var(--parasol-radius-12);
 		background: var(--color-parasol-drawer-well);
 	}
 	/* The label and the count run down the strip; a long label ends in an ellipsis before the count. */
