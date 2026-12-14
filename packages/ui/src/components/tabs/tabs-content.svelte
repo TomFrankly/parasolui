@@ -12,6 +12,6 @@
 <TabsPrimitive.Content
 	bind:ref
 	data-slot="tabs-content"
-	class={cn("text-body flex-1 parasol-focus-inset", className)}
+	class={cn("text-body flex-1 parasol-focus-inset group-data-horizontal/tabs:px-(--parasol-tabs-inset)", className)}
 	{...restProps}
 />

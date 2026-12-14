@@ -409,9 +409,10 @@ body {
 	border-radius: var(--parasol-radius-6, 0.375rem);
 	pointer-events: none;
 }
+/* 16px, as the kit's tab and toolbar icons. */
 .lp-tab svg {
-	width: var(--parasol-icon-sm, 0.875rem);
-	height: var(--parasol-icon-sm, 0.875rem);
+	width: var(--parasol-icon-md, 1rem);
+	height: var(--parasol-icon-md, 1rem);
 }
 /* A narrow window: the tabs show their icons (their names are their labels, and tooltips once the kit is here). */
 @container (max-width: 600px) {
