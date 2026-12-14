@@ -71,10 +71,6 @@
 			"value": "#ff8080",
 			"why": "Vesper's red (editorError #FF8080, 7.8:1 on the page)."
 		},
-		"surface.tint-hover": {
-			"value": "color-mix(in srgb, var(--color-parasol-text-1) 9%, transparent)",
-			"why": "The row and menu hover wash at 9% of the ink, not the kit's 7%: on a near-black page 7% is 1.10:1 and can't be seen. 9% is 1.15:1, where the other dark themes' hover sits (1.14 to 1.20:1 on their pages); the open row's fill steps up with it (views.css) so it stays the stronger of the two."
-		},
 		"menu.bg": {
 			"value": "#161616",
 			"why": "Raised, not outlined: on a near-black page a shadow can't show, so menus step up to Vesper's hover-widget gray #161616."

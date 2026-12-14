@@ -2726,3 +2726,43 @@ issues, "used to be", and "…, not <number>" beside a history word in a comment
 three lines and a px size in a script string. `agent-check explain <lint>` has the details and
 the `<lint>-ok: <reason>` exceptions.
 The edit hook shows the warnings after each edit, and CI annotates them on a pull request.
+
+## 117. States read in order, in every theme
+
+A row under the pointer is the quietest state, a pressed or open one a step stronger, and a selected
+one the strongest; a solid hover fill (`--muted`) shows on the page; and in a dark theme a menu,
+popover or toast sits a step lighter than the page. Each state's strength is a contrast band on
+the page, set once in `packages/tokens/build/theme/states.ts`, and every theme is solved into it
+(`--parasol-tint-hover`, `--parasol-tint-active`, `--parasol-opened-mix`, `--parasol-selected-mix`).
+*(2026-12-13, from a visual audit against Linear, Notion, Klaviyo and Plain: their row hover is
+about 1.05–1.10:1 on the page in light and their selected row 1.12–1.20:1.)*
+
+**Why:** a hover as strong as a selection, or an open row weaker than the hovered one, makes the
+pointer look like the selection. A selected row that shouts pulls the eye from the content. A dark
+menu the color of the page floats only by its hairline.
+
+**Do instead:** paint states with these tokens, never a fixed `color-mix()` share in a component.
+To change how strong a state is, change its band in `states.ts` and run `npm run tokens`; a
+hand-made theme sets its own values and must pass the checks.
+
+**Enforced by:** the token checks `states` and `layers` (`npm run catalog -- check`, in
+`check:design`), in all 35 themes.
+
+## 118. Text tiers and status colors stay apart, in every theme
+
+Neighboring text tiers (strong, body, muted, subtle, disabled) keep at least 1.1 times the
+contrast of the tier under them, so two never paint the same grey. Error, warning, success and
+info text keep their hues at least 30° apart (OKLCH), so a notice's tone reads without its icon:
+warning is an amber, not an orange next to the red, and info has its own hue, not the accent.
+*(2026-12-13, from the same audit: Everforest Light's body and muted text were the same color,
+and in a dozen themes info matched the accent and with it success or error.)*
+
+**Why:** a tier that matches its neighbor loses the hierarchy it exists for; a warning that reads
+as an error, or an info notice that reads as success, says the wrong thing.
+
+**Do instead:** use `--info-text` for information (notices, toasts, StatusBadge), never
+`--primary-text`. A theme's seed can name any palette colors; the generator keeps them apart
+(`WARNING` and `INFO_DISTINCT` in `rules.ts`) and says so in its notes.
+
+**Enforced by:** the token checks `tiers` and `status` (`npm run catalog -- check`, in
+`check:design`), in all 35 themes.
