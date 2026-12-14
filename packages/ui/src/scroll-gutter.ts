@@ -76,10 +76,16 @@ function update(doc: Document, keeper: Keeper) {
 		for (const prop of PADDING) keeper.unlocked.set(prop, read(body.style, prop))
 		return
 	}
-	if (keeper.held) return
 	// Bits' padding stands in for the scrollbar, which stays: put back the page's own. Bits restores
-	// the same values from its snapshot when the lock comes off.
-	for (const prop of PADDING) write(body.style, prop, keeper.unlocked.get(prop) ?? { value: '', priority: '' })
+	// the same values from its snapshot when the lock comes off. This runs while the page is held
+	// too: a second overlay opened over the first (a menu in a dialog) can pad <body> again. Only
+	// a change is written, since every write comes back as a mutation record.
+	for (const prop of PADDING) {
+		const own = keeper.unlocked.get(prop) ?? { value: '', priority: '' }
+		const now = read(body.style, prop)
+		if (now.value !== own.value || now.priority !== own.priority) write(body.style, prop, own)
+	}
+	if (keeper.held) return
 	// Already held still (a full-screen view): its scrollbar stays as it is.
 	if (win.getComputedStyle(body).position === 'fixed') return
 	keeper.at = { x: win.scrollX, y: win.scrollY }

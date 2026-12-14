@@ -44,7 +44,7 @@ export const PAGE_DEMOS: PageDemo[] = [
 	{
 		id: 'tasks',
 		name: 'Tasks',
-		line: 'Smart lists, projects & repeats',
+		line: 'Traditional task management',
 		icon: '<path d="M13 5h8M13 12h8M13 19h8" /><path d="m3 17 2 2 4-4M3 7l2 2 4-4" />',
 	},
 ]
