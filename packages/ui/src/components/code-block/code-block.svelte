@@ -53,7 +53,7 @@
 		collapsed?: boolean
 		/** What the block is called when it has no language, and the bar's name. */
 		label?: string
-		/** Colour the code by its language. Off while it is still streaming in. */
+		/** Color the code by its language. Off while it is still streaming in. */
 		highlight?: boolean
 		/** Number the lines (a one-line block never shows its 1). */
 		lineNumbers?: boolean

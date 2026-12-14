@@ -41,7 +41,7 @@
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": "The hue (default: the first series colour)."
+			"description": "The hue (default: the first series color)."
 		},
 		{
 			"name": "steps",

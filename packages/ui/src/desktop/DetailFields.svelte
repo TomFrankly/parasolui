@@ -249,8 +249,10 @@
 		min-width: 0;
 		overflow-wrap: anywhere;
 	}
+	/* A blank value is a placeholder, a step quieter than the labels (Notion's faint "Empty"), so it
+	   can't be read as data. */
 	.parasol-fields-empty {
-		color: var(--muted-foreground);
+		color: var(--subtle-foreground);
 	}
 	/* Narrow for its text (under 24em of it: 336px at 14px, so a 360px pane with its padding; 312px at
 	   13px), each value drops under its label, at full width, Notion's narrow panel, instead of the
@@ -356,7 +358,7 @@
 		margin-left: 0;
 	}
 	/* A solid face, so the value under it doesn't show through (as the table's Open button). A field's
-	   rounded rectangle (`rounded-lg`, the kit's --radius-lg), not an action pill: Notion's shape. */
+	   rounded rectangle (`rounded-lg`, the kit's --radius-lg): Notion's shape. */
 	.parasol-fields-copy :global(.parasol-fields-copy-button.parasol-fields-copy-button) {
 		background: var(--background);
 	}

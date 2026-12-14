@@ -61,7 +61,7 @@ describe('ChatComposer files', () => {
 })
 
 describe('ChatComposer Send and Stop', () => {
-	const pill = /rounded-\(--parasol-action-radius\)|rounded-full/
+	const pill = /rounded-full|rounded-4xl/
 	it('draws Send as a primary button with the rounded rectangle, not a gray circle', () => {
 		const { container } = render(ChatComposer, { onsubmit: () => {} })
 		const send = container.querySelector<HTMLButtonElement>('[data-chat-send]')!

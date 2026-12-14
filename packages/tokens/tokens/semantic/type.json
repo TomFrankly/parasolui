@@ -22,7 +22,7 @@
 		},
 		"text": {
 			"$type": "dimension",
-			"$description": "Text sizes, Tailwind's text-* names. The Font scale knob multiplies them on kit elements (calc(size * var(--parasol-font-scale, 1))).",
+			"$description": "Tailwind's own text-* sizes, each one a step of the type scale so they follow the density as the kit does: text-xs is caption, text-sm body, text-base title, text-xl heading (until 2026-12-13 text-sm was a fixed 14 beside a 13 body). Code writes the steps (text-caption … text-heading, rule 62); these are for markup copied from elsewhere. The Font scale knob multiplies them on kit elements (calc(size * var(--parasol-font-scale, 1))).",
 			"$extensions": {
 				"com.parasolui": {
 					"css": "--text",
@@ -32,16 +32,16 @@
 				}
 			},
 			"xs": {
-				"$value": "{font.size.12}"
+				"$value": "{font.role.caption}"
 			},
 			"sm": {
-				"$value": "{font.size.14}"
+				"$value": "{font.role.body}"
 			},
 			"base": {
-				"$value": "{font.size.16}"
+				"$value": "{font.role.title}"
 			},
 			"xl": {
-				"$value": "{font.size.20}"
+				"$value": "{font.role.heading}"
 			}
 		},
 		"legacy": {
@@ -110,7 +110,7 @@
 		},
 		"role": {
 			"$type": "dimension",
-			"$description": "The type scale: five steps, the only font sizes the popup uses (design rule 62). Density-aware in name only: semantic/type.desktop.json repeats the same ramp, so both densities read one scale. Each step has a whole-pixel line height (font.leading). Tailwind: text-caption, text-label, text-body, text-title, text-heading (twglobal.css); Tailwind's own text-xs/sm/base are font.text.",
+			"$description": "The type scale: five steps, the only interface font sizes (design rule 62), each a different size: 12 / 13 / 14 / 16 / 20. The compact and desktop densities share it (since 2026-12-13; the popup's 12 / 12 / 13 / 14 / 18 had caption and label the same); large (semantic/type.large.json) is a step up. Each step has a whole-pixel line height (font.leading). Tailwind: text-caption, text-label, text-body, text-title, text-heading (twglobal.css); Tailwind's own text-xs/sm/base are font.text.",
 			"$extensions": {
 				"com.parasolui": {
 					"css": "--parasol-type"
@@ -118,22 +118,22 @@
 			},
 			"caption": {
 				"$value": "{font.size.12}",
-				"$description": "Section headers (600), keyboard chips, counts, badges. The floor (font.floor.min, rule 92): 12 since 2026-11-20, was 11, so it shares the label's size and differs by weight and role."
+				"$description": "Section headers (600), keyboard chips, counts, badges. The floor (font.floor.min, rule 92): 12 since 2026-11-20, was 11."
 			},
 			"label": {
-				"$value": "{font.size.12}",
+				"$value": "{font.size.13}",
 				"$description": "Secondary lines, hints, metadata, small buttons, tabs, menu items."
 			},
 			"body": {
-				"$value": "{font.size.13}",
+				"$value": "{font.size.14}",
 				"$description": "The default: row names, labels, values, settings rows, button labels, fields."
 			},
 			"title": {
-				"$value": "{font.size.14}",
+				"$value": "{font.size.16}",
 				"$description": "A screen or card title, an empty state's title, the launcher's search field (500 or 600)."
 			},
 			"heading": {
-				"$value": "{font.size.18}",
+				"$value": "{font.size.20}",
 				"$description": "A page heading (account, onboarding, a big number)."
 			}
 		},
@@ -219,7 +219,7 @@
 			},
 			"label": {
 				"$value": {
-					"value": 1,
+					"value": 1.125,
 					"unit": "rem"
 				}
 			},
@@ -231,13 +231,13 @@
 			},
 			"title": {
 				"$value": {
-					"value": 1.25,
+					"value": 1.375,
 					"unit": "rem"
 				}
 			},
 			"heading": {
 				"$value": {
-					"value": 1.5,
+					"value": 1.75,
 					"unit": "rem"
 				}
 			},

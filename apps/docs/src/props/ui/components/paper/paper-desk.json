@@ -13,7 +13,7 @@
 			"type": "string",
 			"required": false,
 			"default": "PAPER_DESK_DEFAULT_COLOR",
-			"description": "The desk's colour, a hex."
+			"description": "The desk's color, a hex."
 		},
 		{
 			"name": "image",
@@ -21,7 +21,7 @@
 			"type": "PaperBackground | null",
 			"required": false,
 			"default": "null",
-			"description": "The picture on the desk, or null for the colour alone."
+			"description": "The picture on the desk, or null for the color alone."
 		},
 		{
 			"name": "motion",

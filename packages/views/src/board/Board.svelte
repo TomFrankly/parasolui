@@ -285,7 +285,7 @@
 		flex-direction: column;
 		flex-shrink: 0;
 		max-height: 100%;
-		border-radius: var(--parasol-radius-part-rem-0-625);
+		border-radius: var(--parasol-radius-12);
 		/* A well: a shade off the page in a light theme (--muted, the hover fill, read too dark behind
 		   the cards), a step lighter than the page in a dark one. */
 		background: var(--color-parasol-drawer-well);
@@ -346,7 +346,7 @@
 	.dv-board :global(.dv-strip) {
 		flex: 1;
 		width: var(--parasol-space-10);
-		border-radius: var(--parasol-radius-part-rem-0-625);
+		border-radius: var(--parasol-radius-12);
 		background: var(--color-parasol-drawer-well);
 	}
 	/* The label and the count run down the strip; a long label ends in an ellipsis before the count. */

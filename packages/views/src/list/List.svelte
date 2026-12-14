@@ -326,7 +326,7 @@
 					<!-- At the end: no picture, no slot, an empty frame on most rows is noise. At the start the
 					     slot stays, empty, so every title starts at the same place, unless no row has a picture. -->
 					{#snippet inline()}
-						<span class="dv-inline"><ItemFields {vm} {id} fields={lineFields} line /></span>
+						<span class="dv-inline"><ItemFields {vm} {id} fields={lineFields} columns /></span>
 						{#if cover && pic && rows.picture !== 'start'}{@render thumb()}{/if}
 					{/snippet}
 					<ListRow title={vm.title(id)} meta={aside(id)} leading={lead ? thumb : undefined} trailing={rows.inline ? inline : cover && pic && rows.picture !== 'start' ? thumb : undefined} sub={oneLine || (!reserve && !(rows.lines === 3 && rows.preview)) ? undefined : under} mark={unreadField ? unreadMark : undefined} wrap={!rows.lines && !rows.inline} fixed={!!rows.lines || rows.inline}>

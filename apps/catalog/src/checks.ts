@@ -68,7 +68,15 @@ export function colours({ tokens, edits = [], parse }: Omit<Source, 'themes'>): 
 export function runChecks(source: Source): ThemeFinding[] {
 	const floors = source.tokens.filter((t) => t.contrast).map((t) => [t.path!, t.contrast as Floor] as [string, Floor])
 	const inTheme = colours(source)
-	return Object.entries(source.themes).flatMap(([theme, info]) => checkTheme({ scheme: info.scheme, level: info.contrast ?? 'standard', get: inTheme(theme), floors }).map((f) => ({ ...f, theme })))
+	const byPath = new Map(source.tokens.map((t) => [t.path!, t]))
+	const drafted = new Map((source.edits ?? []).map((e) => [e.path, e.value]))
+	// A token's value as written, for the ones that aren't colours (state.selected-mix: `15%`).
+	const valueIn = (theme: string) => (path: string) => {
+		const t = byPath.get(path)
+		const v = drafted.get(path) ?? (t ? (per(t.values, theme) ?? t.desktop) : undefined)
+		return v === undefined || v === null ? undefined : String(v)
+	}
+	return Object.entries(source.themes).flatMap(([theme, info]) => checkTheme({ scheme: info.scheme, level: info.contrast ?? 'standard', get: inTheme(theme), floors, value: valueIn(theme) }).map((f) => ({ ...f, theme })))
 }
 
 /** What names a finding across runs: the same pair in the same theme. */

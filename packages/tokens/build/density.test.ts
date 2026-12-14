@@ -1,7 +1,8 @@
 // @vitest-environment node
 /**
  * t071 density: the popup stays compact (the base tokens), and `.parasol-desktop` /
- * `[data-parasol-density='desktop']` switches a subtree to the desktop sizes.
+ * `[data-parasol-density='desktop']` switches a subtree to the desktop spacing. Since 2026-12-13 the
+ * two share one control-height scale and one type ramp; only spacing and dialog widths differ.
  */
 import { describe, expect, it } from 'vitest'
 import { scopes, tokenList, tokens } from '../generated/tokens'
@@ -19,8 +20,9 @@ describe('density', () => {
 	it('changes only the density-aware sizes', () => {
 		const scoped = tokenList.filter((t) => t.scoped).map((t) => t.path)
 		// The kit Dialog's widths follow size.dialog (component/modal.json).
-		// font.floor.min follows the caption, which Large raises to 13 (flourish 88).
-		expect(scoped.filter((p) => !p.startsWith('size.') && !p.startsWith('font.role.') && !p.startsWith('font.leading.') && p !== 'font.floor.min')).toEqual(['modal.width-sm', 'modal.width-md', 'modal.width-lg', 'modal.height-lg'])
+		// font.floor.min follows the caption, which Large raises to 13 (flourish 88), and Tailwind's
+		// text-xs / sm / base follow the steps they name.
+		expect(scoped.filter((p) => !p.startsWith('size.') && !p.startsWith('font.role.') && !p.startsWith('font.leading.') && p !== 'font.floor.min')).toEqual(['font.text.xs', 'font.text.sm', 'font.text.base', 'modal.width-sm', 'modal.width-md', 'modal.width-lg', 'modal.height-lg'])
 	})
 
 	it('gives dialogs a window\'s widths on the desktop, and leaves the popup\'s alone', () => {
@@ -29,14 +31,20 @@ describe('density', () => {
 		expect(['sm', 'md', 'lg', 'lg-height'].map((k) => desktop(`size.dialog.${k}` as keyof typeof tokens))).toEqual([400, 512, 896, 704])
 	})
 
-	it("keeps the popup's compact sizes: the kit Button heights, and its five-step type scale", () => {
-		for (const k of ['xs', 'sm', 'md', 'lg'] as const) expect(compact(`size.control.${k}`)).toBe(compact(`button.height.${k}`))
-		// Design rule 62: the popup's 12 / 12 / 13 / 14 / 18 ramp. Caption is the floor (rule 92, 2026-11-20):
-		// 12, the label's size, never below.
+	it('shares the control heights and the type ramp between compact and desktop', () => {
+		const controls = ['xs', 'sm', 'md', 'lg'] as const
+		for (const k of controls) expect(compact(`size.control.${k}`)).toBe(compact(`button.height.${k}`))
+		// 20 / 28 / 32 / 36 at both: the sm control is the 28px icon button (size.icon-button.md), so a
+		// button and the icon buttons beside it share a height (until 2026-12-13 compact was 20 / 24 / 36 / 40).
+		expect(controls.map((k) => compact(`size.control.${k}`))).toEqual([20, 28, 32, 36])
+		expect(controls.map((k) => desktop(`size.control.${k}`))).toEqual(controls.map((k) => compact(`size.control.${k}`)))
+		expect(compact('size.control.sm')).toBe(compact('size.icon-button.md'))
+		// Design rule 62: 12 / 13 / 14 / 16 / 20. Caption is the floor (rule 92, 2026-11-20).
 		const roles = ['caption', 'label', 'body', 'title', 'heading']
-		expect(roles.map((k) => compact(`font.role.${k}` as keyof typeof tokens))).toEqual([12, 12, 13, 14, 18])
+		expect(roles.map((k) => compact(`font.role.${k}` as keyof typeof tokens))).toEqual([12, 13, 14, 16, 20])
+		expect(roles.map((k) => desktop(`font.role.${k}` as keyof typeof tokens))).toEqual(roles.map((k) => compact(`font.role.${k}` as keyof typeof tokens)))
 		// Every step has a whole-pixel line height.
-		expect(roles.map((k) => compact(`font.leading.${k}` as keyof typeof tokens))).toEqual([16, 16, 20, 20, 24])
+		expect(roles.map((k) => compact(`font.leading.${k}` as keyof typeof tokens))).toEqual([16, 18, 20, 22, 28])
 		// The floor is the smallest step, at both densities.
 		expect(compact('font.floor.min' as keyof typeof tokens)).toBe(12)
 		expect(desktop('font.floor.min' as keyof typeof tokens)).toBe(12)
@@ -97,4 +105,32 @@ describe('Large density', () => {
 		expect(inset).toBeLessThanOrEqual(section)
 		expect(section).toBeLessThanOrEqual(page)
 	})
+})
+
+// Design rule 62: five steps, five sizes. Two steps of one size (the popup's caption and label were
+// both 12 until 2026-12-13) leave the ramp a step short, and Tailwind's text-xs / sm / base / xl are
+// the steps under other names, so markup copied from elsewhere lands on the scale at every density.
+describe('type ramp at every density', () => {
+	const at = {
+		compact: (path: keyof typeof tokens) => px(tokens[path].values.light),
+		desktop: (path: keyof typeof tokens) => px((tokens[path] as { scoped?: { density?: { desktop?: string } } }).scoped?.density?.desktop ?? tokens[path].values.light),
+		large: (path: keyof typeof tokens) => px((tokens[path] as { scoped?: { density?: { large?: string } } }).scoped?.density?.large ?? tokens[path].values.light),
+	}
+	const roles = ['caption', 'label', 'body', 'title', 'heading'] as const
+	const tailwind = { xs: 'caption', sm: 'body', base: 'title', xl: 'heading' } as const
+
+	for (const [name, get] of Object.entries(at)) {
+		it(`gives each step its own size, smallest to largest (${name})`, () => {
+			const sizes = roles.map((k) => get(`font.role.${k}` as keyof typeof tokens))
+			for (let i = 1; i < sizes.length; i++) expect(sizes[i], roles[i]).toBeGreaterThan(sizes[i - 1])
+		})
+
+		it(`makes Tailwind's text sizes the steps (${name})`, () => {
+			for (const [tw, role] of Object.entries(tailwind)) {
+				const size = get(`font.text.${tw}` as keyof typeof tokens)
+				expect(size, `text-${tw}`).toBeGreaterThanOrEqual(12)
+				expect(size, `text-${tw}`).toBe(get(`font.role.${role}` as keyof typeof tokens))
+			}
+		})
+	}
 })

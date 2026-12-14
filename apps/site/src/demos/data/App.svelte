@@ -116,13 +116,14 @@
 	const NARROW = 600
 	const byYear = [{ field: 'year', dir: 'asc' as const }]
 
+	// Each view has its own icon (View settings, beside its name), as a Notion database's views do.
 	const all = $state<ViewConfig[]>([
 		// The bench's order (artworks.json's), as the Data views section starts; each value on one line, so rows stay even.
 		// It stays a table beside an open row's side peek (Layout settings' Keep table).
-		table(view(['name', 'image', 'artist', 'dateDisplay', 'department', 'type', 'century', 'medium', 'place'], { id: 'table', name: 'All artworks', kind: 'table', sidePeek: { show: 'table' } }), { name: 260, image: 88, artist: 180, dateDisplay: 140, department: 220, type: 170, century: 150, medium: 220, place: 150 }),
-		cards(view(['name', 'image', 'artist', 'type'], { id: 'gallery', name: 'Gallery', kind: 'gallery' })),
-		cards(grouped('department', ['name', 'image', 'artist', 'type'], { id: 'board', name: 'By department', kind: 'board', sorts: byYear }), 's'),
-		cards(grouped('century', ['name', 'image', 'artist', 'dateDisplay', 'department'], { id: 'list', name: 'By century', kind: 'list', sorts: byYear })),
+		table(view(['name', 'image', 'artist', 'dateDisplay', 'department', 'type', 'century', 'medium', 'place'], { id: 'table', name: 'All artworks', icon: 'lucide:frame', kind: 'table', sidePeek: { show: 'table' } }), { name: 260, image: 88, artist: 180, dateDisplay: 140, department: 220, type: 170, century: 150, medium: 220, place: 150 }),
+		cards(view(['name', 'image', 'artist', 'type'], { id: 'gallery', name: 'Gallery', icon: 'lucide:images', kind: 'gallery' })),
+		cards(grouped('department', ['name', 'image', 'artist', 'type'], { id: 'board', name: 'By department', icon: 'lucide:landmark', kind: 'board', sorts: byYear }), 's'),
+		cards(grouped('century', ['name', 'image', 'artist', 'dateDisplay', 'department'], { id: 'list', name: 'By century', icon: 'lucide:hourglass', kind: 'list', sorts: byYear })),
 	])
 	let current = $state('table')
 	// A narrow box (a phone) starts on its home, the saved views, with the Gallery picked: a table's columns don't fit there.

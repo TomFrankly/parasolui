@@ -10,8 +10,14 @@ export async function pickLayout(page: Page, label: string, within?: Locator) {
 	const panel = scope.getByTestId('settings-panel').first()
 	if (!(await panel.isVisible())) await scope.getByTestId('settings-toggle').first().click()
 	await panel.getByTestId('settings-layout').click()
-	await panel.getByTestId(`layout-kind-${label.toLowerCase()}`).click()
+	await chooseLayout(page, panel, label)
 	await panel.getByTestId('settings-close').click()
+}
+
+/** Picks a layout from Layout settings' Layout type dropdown (open on the Layout page): its cards are in a popover. */
+export async function chooseLayout(page: Page, panel: Locator, label: string) {
+	await panel.getByTestId('layout-kind').click()
+	await page.getByTestId('layout-kind-popup').locator(`[data-gallery-card="${label.toLowerCase()}"]`).click()
 }
 
 /** Opens the current view's settings on a page (Properties and Group have no toolbar buttons: they're in Settings). */

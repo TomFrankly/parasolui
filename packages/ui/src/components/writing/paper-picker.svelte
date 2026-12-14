@@ -14,9 +14,9 @@
 		color = $bindable(PAPER_DESK_DEFAULT_COLOR),
 		image = $bindable(null),
 	}: {
-		/** The desk's colour (a hex). */
+		/** The desk's color (a hex). */
 		color?: string
-		/** The picture's id (a PaperBackground), or null for the colour. */
+		/** The picture's id (a PaperBackground), or null for the color. */
 		image?: string | null
 	} = $props()
 

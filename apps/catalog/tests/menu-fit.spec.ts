@@ -54,7 +54,8 @@ for (const layout of ['Gallery', 'List'] as const) {
 	test(`Every picker in a ${layout.toLowerCase()}'s Layout settings fits its options and placeholder`, async ({ page }) => {
 		await layoutSettings(page, layout)
 		const panel = page.getByTestId('settings-panel').first()
-		const triggers = panel.locator('button[aria-haspopup]')
+		// Layout type opens a gallery of cards (TilePicker), not a menu of rows: its cards' names are GalleryPicker's to fit.
+		const triggers = panel.locator('button[aria-haspopup]:not([data-testid="layout-kind"])')
 		const count = await triggers.count()
 		expect(count).toBeGreaterThan(2)
 		const problems: string[] = []

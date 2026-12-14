@@ -42,7 +42,7 @@
 			"type": "'plain' | 'chip'",
 			"required": false,
 			"default": "'plain'",
-			"description": "`plain`: a coloured icon. `chip`: the icon on a soft tint of its colour."
+			"description": "`plain`: a colored icon. `chip`: the icon on a soft tint of its color."
 		},
 		{
 			"name": "reduced",

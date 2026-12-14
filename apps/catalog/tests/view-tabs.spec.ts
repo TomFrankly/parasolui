@@ -111,3 +111,20 @@ test("rule 105's example: Do swaps the pick into the last tab; Don't leaves no t
 })
 
 markKnown()
+
+test('Edit view in a view’s menu opens View settings on its first page', async ({ page }) => {
+	await fresh(page)
+	await expect(page.getByTestId('settings-panel')).toHaveCount(0)
+	// The view showing opens its menu from its tab.
+	const tab = tabs(page).filter({ hasText: 'All features' })
+	await expect(tab).toHaveAttribute('aria-selected', 'true')
+	await tab.click({ button: 'right' })
+	const edit = page.getByRole('menuitem', { name: 'Edit view' })
+	await expect(page.getByRole('menuitem').first()).toHaveText('Edit view')
+	await edit.click()
+	await expect(page.getByTestId('settings-panel')).toBeVisible()
+	// Focus goes to the name, with the caret in it: Rename is the item that selects it.
+	const name = page.getByTestId('settings-name')
+	await expect(name).toBeFocused()
+	expect(await name.evaluate((el: HTMLInputElement) => el.selectionEnd! - el.selectionStart!)).toBe(0)
+})

@@ -19,7 +19,7 @@
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": false,
-			"description": "Draws the title in place of the plain text, e.g. an InlineEdit over `title`. It gets the\ntitle's weight and colour; clipping a long name is then its own job."
+			"description": "Draws the title in place of the plain text, e.g. an InlineEdit over `title`. It gets the\ntitle's weight and color; clipping a long name is then its own job."
 		},
 		{
 			"name": "slug",
@@ -34,7 +34,7 @@
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": "Quiet text at the end of the title line: a number, a date."
+			"description": "Quiet text at the end of the title line: a number, a date. It sits in a slot of one width\non every row, right-aligned, so a list's dates line up as a column; keep it short (\"Nov 24\",\n\"9:42 AM\"). Set `--parasol-list-meta-width` on the list to change the slot's width."
 		},
 		{
 			"name": "leading",

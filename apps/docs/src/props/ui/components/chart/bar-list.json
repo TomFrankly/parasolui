@@ -27,7 +27,7 @@
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": "The bars' colour (default: the first series colour)."
+			"description": "The bars' color (default: the first series color)."
 		},
 		{
 			"name": "max",

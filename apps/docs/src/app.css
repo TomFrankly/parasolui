@@ -368,9 +368,12 @@ body {
 .docs-body > :first-child {
 	margin-top: 0;
 }
+/* The page's own text only: a live example (.docs-example-live) keeps the spacing its part gives it. */
+.docs-body :is(h2, h3, h4):not(.docs-example-live *) {
+	margin: var(--parasol-space-8) 0 var(--parasol-space-3);
+}
 .docs-body :is(h2, h3, h4) {
 	position: relative;
-	margin: var(--parasol-space-8) 0 var(--parasol-space-3);
 	color: var(--foreground-strong);
 	font-weight: var(--parasol-font-weight-semibold);
 	line-height: var(--parasol-leading-page-heading);
@@ -430,20 +433,20 @@ body {
 		transition: none;
 	}
 }
-.docs-body :is(p, ul, ol, blockquote, pre, figure, .docs-table, .docs-callout, details) {
+.docs-body :is(p, ul, ol, blockquote, pre, figure, .docs-table, .docs-callout, details):not(.docs-example-live *) {
 	margin: 0 0 var(--parasol-space-4);
 }
-.docs-body :is(ul, ol) {
+.docs-body :is(ul, ol):not(.docs-example-live *) {
 	padding-inline-start: var(--parasol-space-6);
 }
-.docs-body ul {
+.docs-body ul:not(.docs-example-live *) {
 	list-style: disc;
 }
-.docs-body ol {
+.docs-body ol:not(.docs-example-live *) {
 	list-style: decimal;
 }
-.docs-body li + li,
-.docs-body li > :is(ul, ol) {
+.docs-body li + li:not(.docs-example-live *),
+.docs-body li > :is(ul, ol):not(.docs-example-live *) {
 	margin-top: var(--parasol-space-1);
 }
 .docs-body .docs-todo {
@@ -463,12 +466,21 @@ body {
 	background: var(--muted);
 	font-family: var(--parasol-font-mono);
 	font-size: 0.875em;
+	/* A name stays on one line rather than splitting at its hyphens. */
+	white-space: nowrap;
 	/* The pointer, as the heading's link button has: a click copies it. */
 	cursor: pointer;
 	transition:
 		background-color 0.12s,
 		color 0.12s,
 		border-color 0.12s;
+}
+/* On a phone a long path or call would run past the column, so there it wraps. */
+@media (max-width: 640px) {
+	.docs-body :not(pre) > code {
+		white-space: normal;
+		overflow-wrap: break-word;
+	}
 }
 .docs-body :not(pre) > code:hover {
 	border-color: var(--border);
@@ -585,19 +597,17 @@ body {
 }
 
 /* API Reference: a component's props tables (`::props`), with its Required and Bindable marks. */
-/* The name keeps one line and a type keeps its words whole; a long default (an expression) wraps anywhere, so the description keeps its room. On a phone the table scrolls sideways in its edge. */
+/* The name keeps one line; a type and a default keep their words whole, a default (an expression) wrapping only after a dot, bracket or comma (markdown.ts's softBreaks), so a constant like FIND_LIMIT never splits. On a phone the table scrolls sideways in its edge. */
 .docs-props .docs-prop-name code {
 	white-space: nowrap;
 }
-.docs-props .docs-prop-type code {
+.docs-props :is(.docs-prop-type, .docs-prop-default) code {
+	white-space: normal;
 	overflow-wrap: break-word;
 }
 .docs-props .docs-prop-default {
 	min-width: calc(var(--parasol-space-12) * 2);
 	max-width: var(--container-3xs);
-}
-.docs-props .docs-prop-default code {
-	overflow-wrap: anywhere;
 }
 .docs-props td:last-child {
 	min-width: var(--container-3xs);
