@@ -92,9 +92,9 @@
 	--parasol-text-success-bright: #859900;
 	--parasol-text-status-gray: #8fa0a2;
 	--parasol-text-alert-orange: #cb4b16;
-	--primary-solid: #0072b5;
-	--primary-solid-hover: #006aa9;
-	--primary-solid-pressed: #00639e;
+	--primary-solid: #0775b8;
+	--primary-solid-hover: #006dad;
+	--primary-solid-pressed: #0065a2;
 	--primary-solid-foreground: #fdf6e3;
 	--destructive: #d32727;
 	--destructive-hover: #c5111a;
@@ -319,8 +319,8 @@
 	--parasol-tone-row-current-edge: rgba(253, 246, 227, 0.25);
 	--parasol-tone-remove-hover: rgba(253, 246, 227, 0.15);
 	--parasol-tone-icon-button-hover: rgba(253, 246, 227, 0.1);
-	--parasol-opened-mix: 18.5%;
-	--parasol-selected-mix: 28%;
+	--parasol-opened-mix: 17.5%;
+	--parasol-selected-mix: 27%;
 	--parasol-edge-hair: rgb(253 246 227 / 0.11);
 	--parasol-edge-hi: rgb(253 246 227 / 0.11);
 	--parasol-edge-shade: rgb(0 0 0 / 0.35);

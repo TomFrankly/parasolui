@@ -155,5 +155,22 @@ export const percentOf = (v: string | number | undefined): number => (typeof v =
 
 export { mix }
 
+/**
+ * A data view's hairline (border.subtle, the rules between table cells and round cards) on the
+ * page: at least this much, so a grid never washes out (Light's is 1.25:1; Warm Studio Light's was
+ * 1.16), and never stronger than the main line (border.1), which it is a step quieter than.
+ */
+export const SUBTLE_LINE_MIN = 1.2
+
+/**
+ * The text selection (surface.selection) on the page: at least this much, so selected text shows.
+ * Selected text keeps its own color (editor-doc.css), so the body text and links (ON_SELECTION)
+ * keep their 4.5:1 floor on it, which caps how strong it can be: Dark's #3a4a5e (1.83:1) left its
+ * links at 3.79:1, Everforest Dark's at 3.34.
+ */
+export const SELECTION_MIN = 1.12
+/** The text that keeps its floor on the text selection, and that floor at the standard level. */
+export const ON_SELECTION = { texts: ['text.foreground', 'text.primary-text'], min: 4.5 } as const
+
 /** The least a field's line differs from the menu or popover it sits in (design rule 8), with a margin. */
 export const FIELD_ON_MENU = 1.13

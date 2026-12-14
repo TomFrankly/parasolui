@@ -102,7 +102,7 @@
 		"$extensions": { "com.parasolui": { "css": "--" } },
 		"primary-solid": {
 			"$value": "#2a6bd1",
-			"$extensions": { "com.parasolui": { "native": "primarySolid" } }
+			"$extensions": { "com.parasolui": { "native": "primarySolid", "contrast": { "min": 3, "on": "surface.bg-0" } } }
 		},
 		"primary-solid-hover": {
 			"$value": "#2560c0",
@@ -213,7 +213,10 @@
 	},
 	"border": {
 		"$extensions": { "com.parasolui": { "css": "--color-parasol-border" } },
-		"1": { "$value": "{gray.700}" },
+		"1": {
+			"$value": "#383838",
+			"$description": "The main line (1.41:1 on the page). A step over border.subtle (#353535, 1.35:1), which it was under at gray.700 (#333333, 1.31:1)."
+		},
 		"2": { "$value": "{gray.800}" },
 		"subtle": {
 			"$value": "#353535",
@@ -262,7 +265,10 @@
 		"raised-1": { "$value": "#262626", "$description": "One step above the page: dark themes' code blocks (Dark: #262626 on #1f1f1f, +0.029 OKLCH L). Light themes raise with a shadow, so theirs is the page." },
 		"view-bg": { "$value": "{surface.bg-1}", "$description": "The data views' own area, between the sidebar and an open page. Dark sinks it a step below the page (bg-1), so the sidebar and the page beside it read lighter, as in Notion; light keeps the page." },
 		"hover": { "$value": "#2e2e2e" },
-		"selection": { "$value": "#3a4a5e" },
+		"selection": {
+			"$value": "#2f3d50",
+			"$description": "The text selection: 1.49:1 on the page, so selected body text (8.35:1) and links (4.62:1) keep their floor. #3a4a5e (1.83:1) left links at 3.79:1."
+		},
 		"tint-hover": {
 			"$value": "color-mix(in srgb, var(--color-parasol-text-1) 4.5%, transparent)",
 			"$extensions": { "com.parasolui": { "css": "--parasol-tint-hover" } }

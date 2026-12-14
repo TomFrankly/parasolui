@@ -2730,7 +2730,7 @@ The edit hook shows the warnings after each edit, and CI annotates them on a pul
 ## 117. States read in order, in every theme
 
 A row under the pointer is the quietest state, a pressed or open one a step stronger, and a selected
-one the strongest; a solid hover fill (`--muted`) shows on the page; a secondary button's hover and
+one the strongest, each a step from the page toward the ink (lighter in a dark theme); a solid hover fill (`--muted`) shows on the page; a secondary button's hover and
 pressed fills each step further from the page than its resting fill (about 1.3:1 in light and dark);
 in a dark theme a menu, popover or toast sits a step lighter than the page; and a dialog's scrim
 (about 32% in light, 55% in dark) leaves the page behind readable. Each state's strength is a contrast band on
@@ -2776,3 +2776,27 @@ as an error, or an info notice that reads as success, says the wrong thing.
 
 **Enforced by:** the token checks `tiers` and `status` (`npm run catalog -- check`, in
 `check:design`), in all 35 themes.
+
+## 119. Lines, the primary fill and the text selection show, in every theme
+
+A data view's hairline (`--border-subtle`: the rules between table cells, the edges of cards) is at
+least 1.2:1 on the page, and never stronger than the main line (`--border`). The primary fill, which
+a checked checkbox and the on switch share, is at least 3:1 on the page (a non-text mark, WCAG
+1.4.11), while its label keeps 4.5:1 on it. The text selection is at least 1.12:1 on the page, and
+body text and links keep 4.5:1 on it (7:1 in high contrast), since selected text keeps its own
+color. The generator solves each (`SUBTLE_LINE_MIN`, `SELECTION_MIN` and `ON_SELECTION` in
+`states.ts`; the fill's floor is declared on `fill.primary-solid`).
+*(2026-12-13, from the visual audit: Warm Studio Light's table lines were 1.16:1 and Dark's quiet
+line was stronger than its main one; Everforest Light's primary fill was 2.69:1 and Solarized
+Dark's 2.91; links on the selection were under 4.5:1 in eighteen themes, Everforest Dark's 3.34.)*
+
+**Why:** a grid whose lines wash out loses its columns, and a quiet line louder than the main one
+inverts the hierarchy. A checked box at under 3:1 reads as unchecked. A selection that swallows the
+link inside it hides the very text being copied.
+
+**Do instead:** draw data-view lines with `--border-subtle` and frames with `--border`; paint
+selected text with `--color-parasol-selection` and leave its color alone. A hand-made theme sets its
+own values and must pass the checks.
+
+**Enforced by:** the token checks `lines`, `floors` (the primary fill) and `on-fill` (text on the
+selection) (`npm run catalog -- check`, in `check:design`), in all 35 themes.

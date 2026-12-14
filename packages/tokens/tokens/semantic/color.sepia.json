@@ -165,7 +165,8 @@
 			"$value": "#9a5a1f",
 			"$extensions": {
 				"com.parasolui": {
-					"native": "primarySolid"
+					"native": "primarySolid",
+					"contrast": { "min": 3, "on": "surface.bg-0" }
 				}
 			}
 		},

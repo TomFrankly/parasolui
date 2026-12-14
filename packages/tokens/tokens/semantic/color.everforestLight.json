@@ -179,15 +179,19 @@
 			}
 		},
 		"primary-solid": {
-			"$value": "#8da101",
+			"$value": "#859700",
 			"$extensions": {
 				"com.parasolui": {
-					"native": "primarySolid"
+					"native": "primarySolid",
+					"contrast": {
+						"min": 3,
+						"on": "surface.bg-0"
+					}
 				}
 			}
 		},
 		"primary-solid-hover": {
-			"$value": "#95aa19",
+			"$value": "#8d9f17",
 			"$extensions": {
 				"com.parasolui": {
 					"native": "primarySolidHover"
@@ -195,7 +199,7 @@
 			}
 		},
 		"primary-solid-pressed": {
-			"$value": "#9db127",
+			"$value": "#94a725",
 			"$extensions": {
 				"com.parasolui": {
 					"native": "primarySolidPressed"
@@ -1976,7 +1980,7 @@
 	"state": {
 		"$type": "number",
 		"opened-mix": {
-			"$value": "15%",
+			"$value": "14%",
 			"$description": "How much accent the open item (its page showing) mixes into its background: a data view row, a record card. Solved per theme to its strength on the page (packages/tokens/build/theme/states.ts).",
 			"$extensions": {
 				"com.parasolui": {
@@ -1985,7 +1989,7 @@
 			}
 		},
 		"selected-mix": {
-			"$value": "22.5%",
+			"$value": "20.5%",
 			"$description": "How much accent a selected item mixes into its background: data view rows, cards and calendar items, selected blocks in the editor. Solved per theme to its strength on the page (states.ts).",
 			"$extensions": {
 				"com.parasolui": {

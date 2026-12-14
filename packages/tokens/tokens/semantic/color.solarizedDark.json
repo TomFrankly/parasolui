@@ -179,15 +179,19 @@
 			}
 		},
 		"primary-solid": {
-			"$value": "#0072b5",
+			"$value": "#0775b8",
 			"$extensions": {
 				"com.parasolui": {
-					"native": "primarySolid"
+					"native": "primarySolid",
+					"contrast": {
+						"min": 3,
+						"on": "surface.bg-0"
+					}
 				}
 			}
 		},
 		"primary-solid-hover": {
-			"$value": "#006aa9",
+			"$value": "#006dad",
 			"$extensions": {
 				"com.parasolui": {
 					"native": "primarySolidHover"
@@ -195,7 +199,7 @@
 			}
 		},
 		"primary-solid-pressed": {
-			"$value": "#00639e",
+			"$value": "#0065a2",
 			"$extensions": {
 				"com.parasolui": {
 					"native": "primarySolidPressed"
@@ -426,7 +430,8 @@
 	},
 	"border": {
 		"1": {
-			"$value": "#274e5a"
+			"$value": "#274e5a",
+			"$description": "The main line (1.41:1 on the page). A step over border.subtle (#353535, 1.35:1), which it was under at gray.700 (#333333, 1.31:1)."
 		},
 		"2": {
 			"$value": "#163e4a"
@@ -536,7 +541,8 @@
 			"$value": "#073642"
 		},
 		"selection": {
-			"$value": "#0a435d"
+			"$value": "#0a435d",
+			"$description": "The text selection: 1.49:1 on the page, so selected body text (8.35:1) and links (4.62:1) keep their floor. #3a4a5e (1.83:1) left links at 3.79:1."
 		},
 		"tint-hover": {
 			"$value": "color-mix(in srgb, var(--color-parasol-text-1) 4%, transparent)",
@@ -1977,7 +1983,7 @@
 	"state": {
 		"$type": "number",
 		"opened-mix": {
-			"$value": "18.5%",
+			"$value": "17.5%",
 			"$description": "How much accent the open item (its page showing) mixes into its background: a data view row, a record card. Solved per theme to its strength on the page (packages/tokens/build/theme/states.ts).",
 			"$extensions": {
 				"com.parasolui": {
@@ -1986,7 +1992,7 @@
 			}
 		},
 		"selected-mix": {
-			"$value": "28%",
+			"$value": "27%",
 			"$description": "How much accent a selected item mixes into its background: data view rows, cards and calendar items, selected blocks in the editor. Solved per theme to its strength on the page (states.ts).",
 			"$extensions": {
 				"com.parasolui": {
