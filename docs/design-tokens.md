@@ -436,7 +436,7 @@ chip or small tile; `--parasol-radius-6` / `--radius-md` for buttons, fields, ro
 items and icon tiles; `--parasol-radius-8` / `--radius-lg` for cards, list rows and menus.
 `--parasol-radius-12` / `--radius-xl` is the dialog card's. A control inside another keeps its
 parent's radius minus the padding between them (a switcher's pill: 8 outside, 6 inside at 2px).
-Pills (`rounded-full`) are for switches, sliders and dots. `--parasol-radius-2` is for hairline
+Pills (`rounded-full`) are for switches, sliders, dots, chips, badges and floating notices, never a button: buttons are rounded rectangles at every variant and size (design rule 121). `--parasol-radius-2` is for hairline
 marks (a selection box, an inline code chip). Nothing sits between the steps: the older
 `--radius_xs` … `--radius_xxl` scale, the `--parasol-radius-part-*` in-betweens (1 to 14px) and
 `--parasol-button-radius-lg` (9.4px) were removed on 2026-12-13; a record card is 8, a board

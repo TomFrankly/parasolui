@@ -95,22 +95,14 @@
 }
 
 /*
- * An action button's corners (button.variants.ts): filled and outlined Buttons are pills. A theme or
- * app that wants square-cornered actions sets this to var(--radius-lg).
- */
-:root {
-	--parasol-action-radius: 9999px;
-}
-
-/*
  * Pill padding. A round end takes width away from what's inside it: on average
  * (1 − π/4) × r on each side. A pill adds that back to its padding on both sides, so the label
  * has the room it would have in a rounded rectangle. (Adobe Spectrum's pill padding grows by
- * about the same: +3/+4/+5/+6 at 24/32/40/48 tall.) A part sets --parasol-pill-r to its corner (the
- * action buttons, capsule themes, badges) and --parasol-pill-half to half its height, and adds
+ * about the same: +3/+4/+5/+6 at 24/32/40/48 tall.) A part sets --parasol-pill-r to its corner (badges,
+ * and every button and toggle in a capsule theme) and --parasol-pill-half to half its height, and adds
  * var(--parasol-pill-edge, 0px) to its padding. Neither inherits, so a pill never widens a part
- * inside it; unset, both are 0 and the padding is as before. A square-cornered theme
- * (--parasol-action-radius: var(--radius-lg)) gets (1 − π/4) × 8px, under 2px.
+ * inside it; unset, both are 0 and the padding is as before. Buttons are rounded rectangles
+ * (button.variants.ts), so outside a capsule theme they leave --parasol-pill-r unset.
  */
 @property --parasol-pill-r {
 	syntax: '<length>';

@@ -157,9 +157,6 @@
 		justify-content: flex-end;
 		margin-inline-start: auto;
 		max-width: 100%;
-		/* A setting's control sits in a column of dropdowns and fields, so a button here (Customize…,
-		   Reset, a font picker) has their corners, not an action button's pill ends. */
-		--parasol-action-radius: var(--radius-lg);
 	}
 	/* A setting that depends on the one above sits under its name. */
 	.parasol-setting[data-sub] {

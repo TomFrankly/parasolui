@@ -104,9 +104,8 @@
 	let field = $state<HTMLTextAreaElement | null>(null)
 	let picker = $state<HTMLInputElement | null>(null)
 	const empty = $derived(!value.trim() && !hasAttachments)
-	// Send is the composer's one action: a primary button. It keeps the icon button's rounded rectangle
-	// (the theme's radius) rather than the action pill, which on a square button is a circle; Stop
-	// takes the same fill and shape, so the button doesn't change between the two.
+	// Send is the composer's one action: a primary button with the icon buttons' rounded rectangle beside
+	// it (Add files); Stop takes the same fill and shape, so the button doesn't change between the two.
 	const SEND_SHAPE = 'shrink-0 rounded-[min(var(--radius-md),12px)] [--parasol-pill-r:min(var(--radius-md),12px)]'
 
 	/** Sends what's written (the Send button calls this too). */
