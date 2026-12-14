@@ -152,7 +152,7 @@
 		placeholder?: (source: BrowseSource<T>) => string
 		/** What shows for no results. Default: the source's `idle` for an empty search, else "No <noun> for “…”". */
 		emptyText?: (source: BrowseSource<T>, query: string) => string
-		/** Beside the search, at its height (Colour, Remove). */
+		/** Beside the search, at its height (Color, Remove). */
 		bar?: Snippet<[BrowseSource<T>]>
 		/** What shows when a source fails, in place of its message and Try again (a key to add). */
 		failure?: Snippet<[Error, BrowseSource<T>, () => void]>

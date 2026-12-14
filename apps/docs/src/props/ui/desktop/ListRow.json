@@ -19,7 +19,7 @@
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": false,
-			"description": "Draws the title in place of the plain text, e.g. an InlineEdit over `title`. It gets the\ntitle's weight and colour; clipping a long name is then its own job."
+			"description": "Draws the title in place of the plain text, e.g. an InlineEdit over `title`. It gets the\ntitle's weight and color; clipping a long name is then its own job."
 		},
 		{
 			"name": "slug",

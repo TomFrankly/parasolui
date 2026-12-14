@@ -58,7 +58,7 @@
 		description?: string
 		/** 'sm': a tighter row, for a side panel's settings. */
 		size?: 'md' | 'sm'
-		/** Greyed, and its control can't be used. */
+		/** Grayed, and its control can't be used. */
 		disabled?: boolean
 		/** Why it's disabled: the line under the row while it is, in place of the description. */
 		reason?: string

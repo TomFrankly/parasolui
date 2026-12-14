@@ -35,7 +35,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "false",
-			"description": "Greyed, and its control can't be used."
+			"description": "Grayed, and its control can't be used."
 		},
 		{
 			"name": "reason",

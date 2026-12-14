@@ -136,7 +136,7 @@
 			"kind": "prop",
 			"type": "Attachment<HTMLElement>",
 			"required": false,
-			"description": "Extra behaviour for the reference list's scroller (the launcher's edge fades)."
+			"description": "Extra behavior for the reference list's scroller (the launcher's edge fades)."
 		},
 		{
 			"name": "revealRow",

@@ -30,7 +30,7 @@
 			"type": "IconValue | null",
 			"required": false,
 			"default": "null",
-			"description": "The icon in use: marked in the grid, and recoloured by Colour."
+			"description": "The icon in use: marked in the grid, and recoloured by Color."
 		},
 		{
 			"name": "onpick",
@@ -75,7 +75,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "true",
-			"description": "Offer Colour for sources whose icons take one."
+			"description": "Offer Color for sources whose icons take one."
 		},
 		{
 			"name": "autofocus",

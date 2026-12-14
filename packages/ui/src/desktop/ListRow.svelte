@@ -51,7 +51,7 @@
 		/** The row's name, shown as its title. */
 		title: string
 		/** Draws the title in place of the plain text, e.g. an InlineEdit over `title`. It gets the
-		    title's weight and colour; clipping a long name is then its own job. */
+		    title's weight and color; clipping a long name is then its own job. */
 		titleContent?: Snippet
 		/** `title` is a slug from data (`mr-mime`): shown as words, "Mr Mime". */
 		slug?: boolean

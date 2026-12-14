@@ -79,7 +79,7 @@
 		loading?: 'lazy' | 'eager'
 		/** How the picture fills the cover box: cropped to fill it (`cover`) or shown whole (`contain`). */
 		fit?: 'cover' | 'contain'
-		/** Where a cropped picture centres (its focal point) and how far it's zoomed (@parasolui/ui/picture), as the page's cover frames it. Only with `fit="cover"`. */
+		/** Where a cropped picture centers (its focal point) and how far it's zoomed (@parasolui/ui/picture), as the page's cover frames it. Only with `fit="cover"`. */
 		frame?: Pick<Picture, 'focus' | 'zoom'> | null
 		/** Draws the cover box's content in place of `image`. It gets the card's picture (`image`) as a snippet, to draw it where it likes. */
 		cover?: Snippet<[picture: Snippet]>

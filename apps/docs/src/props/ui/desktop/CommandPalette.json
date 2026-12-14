@@ -43,7 +43,7 @@
 			"kind": "prop",
 			"type": "Partial<Record<string, Hue>> | ((group: string) => Hue | undefined)",
 			"required": false,
-			"description": "Category colours: a group's hue (`{ Document: 'teal', App: 'blue' }`, or a function of the\ngroup). An action's or item's own `hue` wins. Commands and the app's lists only."
+			"description": "Category colors: a group's hue (`{ Document: 'teal', App: 'blue' }`, or a function of the\ngroup). An action's or item's own `hue` wins. Commands and the app's lists only."
 		},
 		{
 			"name": "tips",

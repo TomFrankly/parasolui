@@ -48,7 +48,7 @@ Three ways to get rows into a view, by how many there are and where they live:
 | --- | --- | --- | --- |
 | Use for | Up to a few thousand rows | Every row in the browser, too many to parse in one go (10,000 to a few hundred thousand) | More rows than the browser should hold, or rows that live on a server |
 | First rows | Once the whole file is parsed | Once the first part is in | Once the first window comes back |
-| While loading | A skeleton | The rows in so far; a grey stand-in for each still to come, so the count and the scrollbar are the whole load's; a line at the foot, "40,000 of 100,000 rows loaded" | Stand-ins for rows not fetched yet |
+| While loading | A skeleton | The rows in so far; a gray stand-in for each still to come, so the count and the scrollbar are the whole load's; a line at the foot, "40,000 of 100,000 rows loaded" | Stand-ins for rows not fetched yet |
 | What works | Everything | Everything, on the rows in so far: a sort, filter, search, group or calculation covers them, and says so until the last part | What the server answers; no board, gallery or calendar over every row (see "Limits") |
 | Memory | Every row | Every row | What's near the screen |
 
@@ -258,7 +258,7 @@ the rows: 0.7 ms.
 
 A view state (its sorts, filter, search) asks once: the count, the windows on screen and one past
 them, and the names of every record those rows point at come back together. Scrolling asks only
-for the windows it lacks, neighbours merged into one request, with `count: false`.
+for the windows it lacks, neighbors merged into one request, with `count: false`.
 
 - **Cancel what's been overtaken.** A new view state aborts the requests of the one before
   (`AbortController`). The server also skips a request whose caller has gone, and a request a newer
@@ -295,7 +295,7 @@ knows anything about the benchmark app.
 | --- | --- | --- | --- |
 | **Window cache by view state** (8 states, fresh for 30 s, then shown and asked again: stale-while-revalidate) | Going back to a sort: real rows in the first frame, 954–1,163 ms, no request. Without it: 1,484–1,562 ms and a request | Memory for up to 8 × 40 windows of values (a bound: `valuesHeld` stays under it however far you scroll, tested) | On (kit) |
 | **Prefetch one window in the scroll direction** | Blank rows ahead on a fast scroll: 21.9% with it, 40% without; 3 windows: 18.8% | One more window per request; no change in main-thread time beyond noise | One window (kit) |
-| **Keep the rows before until the answer** | Nothing on screen goes grey | The first frame after a sort came later: 754–983 ms against 424–607 ms with stand-ins, real rows at the same time either way | Off by default (kit option) |
+| **Keep the rows before until the answer** | Nothing on screen goes gray | The first frame after a sort came later: 754–983 ms against 424–607 ms with stand-ins, real rows at the same time either way | Off by default (kit option) |
 | **Row cache by id** | A row opened from a link, and its page, without a window; one place a value changes for every view | A Map trimmed to what's held | On (kit) |
 | **Optimistic writes with rollback** | A typed value shows at once; a refused one goes back with an error | Without sync, a pending write can be overwritten by a later answer (see Sync, point 7) | On (kit); under sync the pending queue is the app's engine, read through the `overlay` option |
 | **Names of big databases by id, batched** | Learnsets' 387,803 names never load: those a view needs come with its answer, others 500 at a time in one request | A ref shows its id until its name comes | App (the benchmark's resolver) |

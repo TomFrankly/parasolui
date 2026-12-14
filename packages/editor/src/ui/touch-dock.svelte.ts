@@ -1,5 +1,5 @@
 /**
- * On a touch screen the format bar sits just above the on-screen keyboard, centred on the visible
+ * On a touch screen the format bar sits just above the on-screen keyboard, centered on the visible
  * area, as Notion's and Google Docs' apps put theirs. Over the selection it would sit
  * on the system's own Cut / Copy / Paste menu and the selection handles, and the keyboard would
  * cover it whenever the selection is low on the page.
