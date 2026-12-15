@@ -6,7 +6,7 @@
   which a build doesn't carry.
 -->
 <script lang="ts">
-	import { onMount, tick, type Component } from 'svelte'
+	import { onMount, tick, type Component, type Snippet } from 'svelte'
 	import { DesktopShell, BarButton, CommandPalette, confirmShellTip } from '@parasolui/ui/desktop'
 	import { setKitHost } from '@parasolui/ui/host'
 	import { ActionRegistry, type Item } from '@parasolui/ui/actions'
@@ -224,7 +224,11 @@
 	const finds = $derived<Item[]>(searchDocs(searchPages, '', go).concat(searchPages.flatMap((p) => p.headings.map((h) => ({ id: `doc:${p.id}#${h.id}`, label: h.text, group: p.title, icon: 'lucide:hash', run: () => go(`${p.href}#${h.id}`) })))))
 
 	// The dev server's edit mode and live reload; `import.meta.env.DEV` is false in a build, so none of it is bundled.
-	let EditPage = $state<Component<{ page: DocsPage; onclose: (page: DocsPage) => void }> | null>(null)
+	let EditPage = $state<Component<{ page: DocsPage; onclose: (page: DocsPage) => void; crumbs?: Snippet }> | null>(null)
+	/** The site header's height (and the phone's page bar under it). */
+	let topHeight = $state(0)
+	/** The nav changed while a page was being edited: it's read again when editing ends. */
+	let navStale = false
 	async function startEditing() {
 		if (!import.meta.env.DEV) return
 		EditPage ??= (await import('./edit/EditPage.svelte')).default
@@ -239,6 +243,7 @@
 		})
 		import.meta.hot.on('docs:nav', () => {
 			if (!editing) location.reload()
+			else navStale = true
 		})
 	}
 	// Another docs page is drawn in place (no reload, the nav keeps its scroll), at its own address.
@@ -335,7 +340,7 @@
 		<CommandPalette bind:open={paletteOpen} bind:at={paletteAt} {actions} {finds} placeholder="Search docs and commands" remember="parasol-docs:palette-recent" />
 	{/snippet}
 	<div class="docs-scroll" bind:this={scroller}>
-		<div class="docs-top">
+		<div class="docs-top" bind:offsetHeight={topHeight}>
 			<!-- link-ok: site.* are the docs' own addresses, from the build's config (virtual:docs) -->
 			<SiteHeader home={site.homeUrl} logo="{import.meta.env.BASE_URL}favicon.svg" links={siteLinks} repo={site.repoUrl} bind:menuOpen menuId="docs-menu" onmenuleave={keepFor}>
 				{#snippet extra(place)}<AudienceSwitch {place} bind:value={who} onchange={chooseFor} />{/snippet}
@@ -380,7 +385,8 @@
 				</Drawer.Content>
 			</Drawer.Root>
 		{/if}
-		<div class="docs-layout" data-phone={phone || undefined}>
+		<!-- --docs-top-h: the sticky header's height, so a bar that sticks under it (Edit's) stops there. -->
+		<div class="docs-layout" data-phone={phone || undefined} style:--docs-top-h="{topHeight}px">
 			{#if !phone}
 				<aside class="docs-side">
 					<!-- Search and the agents' index at the top of the nav (PostShiba's, Mintlify's). -->
@@ -393,13 +399,16 @@
 				</aside>
 			{/if}
 			<main class="docs-main">
-				{#if !phone}
+				{#snippet crumbs()}
+					<!-- link-ok: the docs' own base, from the build's config -->
+					<nav class="docs-crumbs" aria-label="Breadcrumb">
+						<a href={site.base}>Docs</a>
+						{#if section}<span aria-hidden="true">/</span><span>{section.title}</span>{/if}
+					</nav>
+				{/snippet}
+				{#if !phone && !editing}
 					<div class="docs-head">
-						<!-- link-ok: the docs' own base, from the build's config -->
-						<nav class="docs-crumbs" aria-label="Breadcrumb">
-							<a href={site.base}>Docs</a>
-							{#if section}<span aria-hidden="true">/</span><span>{section.title}</span>{/if}
-						</nav>
+						{@render crumbs()}
 						{#if import.meta.env.DEV && page.file && !editing}
 							<BarButton icon="lucide:pencil" label="Edit" onclick={startEditing} data-testid="docs-edit" />
 						{/if}
@@ -421,9 +430,12 @@
 				{#if import.meta.env.DEV && editing && EditPage}
 					<EditPage
 						{page}
+						crumbs={phone ? undefined : crumbs}
 						onclose={(saved) => {
 							page = saved
 							editing = false
+							// A title or status saved while editing changes the nav: it's read again now.
+							if (navStale) location.reload()
 						}}
 					/>
 				{:else if who === 'agent'}

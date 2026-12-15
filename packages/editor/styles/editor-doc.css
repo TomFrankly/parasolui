@@ -575,7 +575,8 @@
 .pm-doc .pm-callout-body > .flat-list-item.pm-after-row {
 	margin-top: var(--parasol-space-0-5);
 }
-.pm-doc pre {
+/* Not inside an app's drawn directive (a docs page's `::file`, drawn with the kit's CodeBlock): it keeps its own look. */
+.pm-doc pre:where(:not(.pm-directive[data-drawn] *)) {
 	padding: var(--parasol-space-1-5) var(--parasol-space-2);
 	border-radius: var(--parasol-radius-6);
 	background: var(--muted);
@@ -713,7 +714,7 @@
 .pm-doc .pm-code-block .hljs-strong {
 	font-weight: 600;
 }
-.pm-doc :not(pre) > code {
+.pm-doc :not(pre) > code:where(:not(.pm-directive[data-drawn] *)) {
 	padding: 0 var(--parasol-space-1);
 	border-radius: var(--parasol-radius-4);
 	background: var(--muted);
@@ -945,9 +946,16 @@
 		background: var(--muted);
 		color: var(--muted-foreground);
 	}
+	/* An app's component is drawn as it is outside the editor: not with the page's wrapping text. */
+	&[data-drawn] {
+		white-space: normal;
+		overflow-wrap: normal;
+	}
 	&.ProseMirror-selectednode {
 		outline: 2px solid var(--ring); /* focus-ok: a selected node is drawn by its ring, not DOM focus */
 		outline-offset: 2px;
+		/* One ring: not also the selected node's shadow below, which drew a second one inside it. */
+		box-shadow: none;
 	}
 }
 .pm-doc .pm-directive-name {
