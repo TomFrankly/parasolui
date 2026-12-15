@@ -160,7 +160,7 @@
 	{#if field.empty}<span class="parasol-fields-empty">Empty</span>{:else if value}{@render value(field)}{:else if field.value === undefined}—{:else if field.slug}{humanize(field.value)}{:else}{field.value}{/if}
 {/snippet}
 
-<div class="parasol-fields">
+<div class="parasol-fields" data-field-list>
 	{#if title}<h3 class="parasol-fields-title">{title}</h3>{/if}
 	<dl class:edits bind:this={list}>
 		{#each fields as field (field.key ?? field.label)}
@@ -199,6 +199,11 @@
 	.parasol-fields {
 		margin-top: var(--parasol-section-gap);
 		container: parasol-fields / inline-size;
+	}
+	/* With no title of its own, a list right after another field list (PageProperties, another
+	   DetailFields) carries it on, a row's gap below it, instead of starting a new section. */
+	:global([data-field-list]) + .parasol-fields:not(:has(> .parasol-fields-title)) {
+		margin-top: calc(var(--parasol-space-2) - var(--parasol-space-1));
 	}
 	.parasol-fields-title {
 		margin: 0 0 0.5rem;

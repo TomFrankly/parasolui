@@ -309,6 +309,13 @@ Durations and curves are `--parasol-duration-reveal`, `--parasol-ease-in` and `-
 Bars grow with `scaleX`, not `width`. Corners of a pill or card never stretch: slide a pill of the
 final size and crossfade a ghost of the old one.
 
+**Exception: the window's Sidebar.** Opening or closing the Sidebar animates the room it takes (a
+`margin-inline-end` on the nav, from the width change to 0), so the panes beside it reflow while it
+moves, as macOS and Notion do. The nav itself is laid out at its final width, so its labels never
+squeeze, and it's still uncovered or clipped away with `clip-path`. It's one element in a window,
+not a popup, and the motion is the point: the panes give way to it. Nothing else takes this
+exception. *(2026-12-15: sliding the page over an open side pane looked broken.)*
+
 **Why:** a layout animation lays the whole popup out every frame, resizes the iframe step by step
 and shifts every row below; the audit (`design/options-list-audit/`) measured 8 height steps, 2
 to 6 iframe resizes and frames where the card was cut off at the frame's edge.
