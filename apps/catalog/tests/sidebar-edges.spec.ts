@@ -44,3 +44,41 @@ for (const layout of LAYOUTS)
 		expect(columns.size, JSON.stringify(m.icons)).toBe(1)
 		expect(m.sidebarHead, `sidebar head ${m.sidebarHead}, main head ${m.mainHead}`).toBe(m.mainHead)
 	})
+
+/**
+ * Islands: a pane docked in the main area splits it into cards, and the gap between two cards is a
+ * hole onto the window (its fill, backdrop and pattern, as round the cards), not a strip painted
+ * over the main area. Read in pixels: the gap looks the same with the main area hidden.
+ */
+test('islands: the gap beside a docked pane shows the window', async ({ page }) => {
+	await page.setViewportSize({ width: 1400, height: 900 })
+	// An entry's page opens in the entry pane, docked beside the list.
+	await page.goto('/#/part:button')
+	await page.locator('.parasol-desktop-main .parasol-dock[data-open]').first().waitFor()
+	await page.evaluate(() => {
+		const root = document.documentElement.dataset
+		root.parasolLayout = 'islands'
+		root.parasolToneWindow = 'deep'
+		root.parasolBackdrop = 'mesh'
+		// Grain textures the whole window, so a strip of its plain fill can't pass for it.
+		root.parasolGrain = 'on'
+	})
+	// A docked pane in the main area, beside what it opened from.
+	const gap = await page.evaluate(() => {
+		const dock = [...document.querySelectorAll<HTMLElement>('.parasol-desktop-main .parasol-dock[data-open]')].find((d) => !d.hasAttribute('data-floating') && !d.hasAttribute('data-fill') && d.getBoundingClientRect().width > 0)
+		if (!dock) return null
+		const body = dock.querySelector<HTMLElement>('.parasol-dock-body')!
+		const r = body.getBoundingClientRect()
+		const s = parseFloat(getComputedStyle(body)[dock.dataset.side === 'start' ? 'borderRightWidth' : 'borderLeftWidth'])
+		const x = dock.dataset.side === 'start' ? r.right - s : r.left
+		// The gap's middle stretch, clear of the cards' corners.
+		return { x: x + 1, y: r.top + r.height / 3, width: Math.max(1, s - 2), height: r.height / 3 }
+	})
+	expect(gap, 'the catalog has a pane docked in its main area').not.toBeNull()
+	expect(gap!.width, 'the gap is as wide as the pane gap').toBeGreaterThan(2)
+	await page.waitForTimeout(300)
+	const shown = await page.screenshot({ clip: gap!, animations: 'disabled' })
+	await page.addStyleTag({ content: '.parasol-desktop-main { visibility: hidden !important; }' })
+	const bare = await page.screenshot({ clip: gap!, animations: 'disabled' })
+	expect(shown.equals(bare), 'the gap shows the window behind the main area').toBe(true)
+})

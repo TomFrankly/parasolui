@@ -45,7 +45,21 @@ export type Choice = {
  * set on any choice or multi-choice field. Each option is in one group at most (`Choice.group`).
  * A filter can test a whole group ("Status is Done", where Done holds Shipped and Archived).
  */
-export type ChoiceGroup = { id: string; label: string; hue?: Hue }
+export type ChoiceGroup = {
+	id: string
+	label: string
+	hue?: Hue
+	/**
+	 * What a row with an option of this group shows as, when a list draws the property as a checkbox
+	 * (ListRows.check): unchecked, in between (a dash) or checked. Left out, nothing: shown as
+	 * unchecked. A field can be drawn as a checkbox once one group counts as unchecked and one as
+	 * checked (`checkGroups`).
+	 */
+	counts?: CheckState
+}
+
+/** A checkbox's three looks: unchecked, in between (a dash, part done) and checked. */
+export type CheckState = 'unchecked' | 'between' | 'checked'
 
 /**
  * How a choice field keeps its options in order (Notion's Sort: Manual, Alphabetical, Reverse
@@ -209,7 +223,8 @@ export type Field = {
 	plain?: boolean
 	/**
 	 * The property's own icon (an icon name, `lucide:bookmark`). A ticked checkbox shows it in a card's
-	 * or list row's values, in place of its name (a bookmark for Bookmarked); left out, a tick.
+	 * or list row's values, in place of its name (a bookmark for Bookmarked); left out, a tick. An empty
+	 * property's placeholder in a list row (ListRows.empty) shows it too; left out, its type's icon.
 	 */
 	icon?: string
 	/**

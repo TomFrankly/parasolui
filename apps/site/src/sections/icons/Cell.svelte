@@ -23,7 +23,7 @@
 	]
 
 	let root = $state<HTMLElement | null>(null)
-	let icon = $state<IconValue | null>({ type: 'icon', name: 'lucide:book-open', color: 'blue' })
+	let icon = $state<IconValue | null>({ type: 'icon', name: 'lucide:book-open' })
 	/** The tile's hue: the icon's color, gray for an uncolored one; no tile for an emoji or a picture. */
 	const hue = $derived(icon?.type === 'icon' ? (icon.color ?? 'gray') : null)
 	const tiled = $derived<IconValue | null>(icon?.type === 'icon' && hue ? { ...icon, color: hue } : icon)

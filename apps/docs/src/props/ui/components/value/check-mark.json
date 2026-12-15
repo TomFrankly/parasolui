@@ -10,16 +10,16 @@
 		{
 			"name": "ontoggle",
 			"kind": "event",
-			"type": "() => void",
+			"type": "(e: MouseEvent) => void",
 			"required": false,
 			"description": "Called to flip the value; the mark is a button only when given."
 		},
 		{
 			"name": "checked",
 			"kind": "prop",
-			"type": "boolean",
+			"type": "boolean | 'mixed'",
 			"required": true,
-			"description": "Ticked when true."
+			"description": "Ticked when true; `'mixed'` is in between (a dash)."
 		},
 		{
 			"name": "label",
@@ -27,6 +27,13 @@
 			"type": "string",
 			"required": true,
 			"description": "The accessible name: what is ticked, usually the property's name."
+		},
+		{
+			"name": "onmenu",
+			"kind": "event",
+			"type": "(box: HTMLElement) => void",
+			"required": false,
+			"description": "Called on Option/Alt-click or a long press on touch, instead of `ontoggle`, with the box to hang a menu from: the choices behind it."
 		},
 		{
 			"name": "class",

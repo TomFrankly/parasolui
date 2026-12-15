@@ -78,11 +78,15 @@ export const menuIndicatorPadClass = 'pr-[calc(var(--parasol-menu-item-px)*2+var
 
 /** Where the check sits in a row that has one. */
 export const menuIndicatorClass =
-	'pointer-events-none absolute right-(--parasol-menu-item-px) flex size-(--parasol-menu-indicator) items-center justify-center'
+	'pointer-events-none absolute top-0 right-(--parasol-menu-item-px) flex w-(--parasol-menu-indicator) h-(--parasol-menu-item-h) items-center justify-center'
 
-/** A section header: smaller than the rows, medium weight, muted (Notion's "Data source settings"). */
+/**
+ * A section header: smaller than the rows, medium weight, muted (Notion's "Data source settings").
+ * It starts at the rows' leading edge, where their icons start, as Notion's headings do; `inset`
+ * starts it at the text column instead.
+ */
 export const menuLabelClass =
-	'w-full px-(--parasol-menu-label-px) ps-[var(--parasol-menu-lead,var(--parasol-menu-label-px))] py-(--parasol-menu-label-py) text-left text-caption leading-(--parasol-menu-line) font-medium text-subtle-foreground select-none'
+	'w-full px-(--parasol-menu-label-px) data-inset:ps-(--parasol-menu-text-start) py-(--parasol-menu-label-py) text-left text-caption leading-(--parasol-menu-line) font-medium text-subtle-foreground select-none'
 
 /** A divider between groups, inset to line up with the row text. */
 export const menuSeparatorClass =

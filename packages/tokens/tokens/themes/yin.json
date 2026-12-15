@@ -1,9 +1,11 @@
 {
-	"$description": "Yin: black and white, Yang's dark half. Built on Vesper by Rauno Freiberg (github.com/raunofreiberg/vesper, MIT, commit 9043f38): its near-black page (#040404), white ink, grays and #161616 raised surfaces, with the peach accent swapped for white (2026-11-04). Primary buttons and the focus ring are white; hover and pressed step down to gray. Vesper's mint stays for success and its red for danger; warnings are a pale yellow. Code blocks, inline code and table rows sit on the page and read by their hairline borders, not a darker well. The blue, purple, pink, yellow and cyan tag hues are pastels at Vesper's lightness.",
+	"$description": "Yin: black and white, Yang's dark half. Built on Vesper by Rauno Freiberg (github.com/raunofreiberg/vesper, MIT, commit 9043f38): its near-black ink and grays on a Vercel-style black: the main area #0a0a0a, the sidebar a step under it and the frame pure black, white ink, grays and #161616 raised surfaces, with the peach accent swapped for white (2026-11-04). Primary buttons and the focus ring are white; hover and pressed step down to gray. Vesper's mint stays for success and its red for danger; warnings are a pale yellow. Code blocks, inline code and table rows sit on the page and read by their hairline borders, not a darker well. The blue, purple, pink, yellow and cyan tag hues are pastels at Vesper's lightness.",
 	"id": "yin",
 	"scheme": "dark",
 	"colors": {
-		"background": "#040404",
+		"background": "#0a0a0a",
+		"surface1": "#050505",
+		"surface2": "#000000",
 		"foreground": "#ffffff",
 		"accent": "#ffffff",
 		"danger": "#ff8080",
@@ -146,6 +148,14 @@
 		"accent.pressed": {
 			"value": "#c8c8c8",
 			"why": "A white fill can only darken: hover and pressed step down to gray so the state shows."
+		},
+		"surface.drawer-well": {
+			"value": "#151515",
+			"why": "Board columns and wells step up from the page, as Vercel's cards do: the generated step (+0.019 OKLCH L) is too faint on near-black to show a column."
+		},
+		"surface.card": {
+			"value": "#111111",
+			"why": "Gallery and board cards are raised a step over the page and drawn by their hairline, as Vercel's are; a card the page's own color can't be told from it."
 		}
 	}
 }

@@ -136,8 +136,10 @@
 	--color-parasol-selection: #e7e5b7;
 	--parasol-tint-hover: color-mix(in srgb, var(--color-parasol-text-1) 5.5%, transparent);
 	--color-parasol-island-frame: #e0d9c7;
+	--color-parasol-backdrop: var(--color-parasol-bg-0);
 	--parasol-tint-active: color-mix(in srgb, var(--color-parasol-text-1) 11%, transparent);
 	--color-parasol-card-bg: var(--color-parasol-bg-0);
+	--color-parasol-card: var(--color-parasol-bg-0);
 	--color-parasol-menu-bg: var(--color-parasol-bg-0);
 	--color-parasol-menu-border: var(--parasol-edge-hair);
 	--color-parasol-menu-raised-bg: var(--color-parasol-menu-bg);
@@ -355,7 +357,7 @@
 .everforestLight-mode,
 .ui-lab-everforestLight {
 	--background: var(--color-parasol-bg-0);
-	--card: var(--color-parasol-bg-0);
+	--card: var(--color-parasol-card);
 	--card-foreground: var(--foreground);
 	--popover: var(--color-parasol-menu-bg);
 	--popover-foreground: var(--foreground);

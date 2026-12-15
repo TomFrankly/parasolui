@@ -26,6 +26,7 @@
 		end,
 		onnew,
 		newLabel,
+		searchPlaceholder,
 		toolbar = 'full',
 		tabs = true,
 		busy = false,
@@ -44,6 +45,8 @@
 		onnew?: () => void
 		/** The New button's label. Default: 'New'. */
 		newLabel?: string
+		/** The search field's placeholder. Default: 'Find rows'. */
+		searchPlaceholder?: string
 		/** The toolbar's form: `full`, or `compact` (lead, search and Settings only). */
 		toolbar?: 'full' | 'compact'
 		/** The views as the toolbar's tabs; false when the app's sidebar lists them. */
@@ -59,7 +62,7 @@
 	const Layout = $derived(layoutOf(vm.layout).component)
 </script>
 
-<Toolbar {vm} {views} {lead} {end} {onnew} {newLabel} {toolbar} {tabs} />
+<Toolbar {vm} {views} {lead} {end} {onnew} {newLabel} {searchPlaceholder} {toolbar} {tabs} />
 <div class="dv-body">
 	<div class="dv-main">
 		<div class="dv-layout" aria-busy={busy || undefined}>
@@ -67,7 +70,7 @@
 		</div>
 		<StatusBar {vm} />
 	</div>
-	{#if vm.settings && settingsDocked}{#if toolbarPanels.current}<toolbarPanels.current.ViewSettings {vm} {views} />{:else}<SettingsWait />{/if}{/if}
+	{#if vm.settings && settingsDocked && vm.viewSettings}{#if toolbarPanels.current}<toolbarPanels.current.ViewSettings {vm} {views} />{:else}<SettingsWait />{/if}{/if}
 </div>
 
 <style>

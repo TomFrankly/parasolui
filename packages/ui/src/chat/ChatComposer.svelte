@@ -12,9 +12,9 @@
   app decides what it takes (a model may read pictures but not PDFs) and says why it refused the
   rest; `accept` narrows the picker to what it takes. `hasAttachments` lets Send go with no text.
 
-  Room for a long message (both off by default): `expandable` adds an Expand button at the field's
-  top right that makes the composer fill its pane (its ChatPane, or else its parent) and turns into
-  Collapse; Escape collapses it first. `resizable` adds a grab handle on the composer's top edge:
+  Room for a long message (both off by default): `expandable` adds an Expand button beside Send,
+  standing over Send at the field's right edge once the field is tall enough for both, that makes the composer fill its pane (its ChatPane, or else its parent) and turns into
+  Collapse; Escape collapses it first. `resizable` adds a grab pill centered on the composer's top edge:
   drag it to any height between the default and full; from the keyboard it is a separator (↑ ↓
   step 16px, Shift 48px, Home / End go to the default and full height), and a double-click resets
   it. Sending a message returns the composer to its default height.
@@ -188,6 +188,10 @@
 	/** Bumped when the host changes size, so a set height is measured again. */
 	let hostSize = $state(0)
 	const sizable = $derived(expandable || resizable)
+	/** The field is tall enough for Expand to stand over Send, at the field's right edge. */
+	let tall = $state(false)
+	/** The height Expand and Send take one above the other. */
+	let stack = $state(0)
 	const host = () => (root?.closest<HTMLElement>('[data-chat-pane]') ?? root?.parentElement) || null
 
 	$effect(() => {
@@ -215,6 +219,16 @@
 		shown = height
 		full = el.scrollHeight > height + 1
 		el.style.height = `${height}px`
+		// Expand moves over Send once the field has room for both, one above the other, and back
+		// beside it only at one line (no taller than a button): the field is wider without Expand
+		// beside it, so its text can rewrap to fewer lines, and moving back sooner would flip the
+		// two to and fro.
+		const button = expandable ? root?.querySelector('[data-chat-expand]')?.getBoundingClientRect().height : 0
+		if (button) {
+			stack = 2 * button + 4
+			if (!tall && height + 0.5 >= stack) tall = true
+			else if (tall && height <= button + 4) tall = false
+		} else if (tall) tall = false
 	})
 
 	// A set height follows its host: a pane made shorter keeps the composer inside it.
@@ -361,7 +375,10 @@
 		{#if attachments}
 			<div class="chat-field-files">{@render attachments()}</div>
 		{/if}
-		<div class="chat-field-row">
+		<div
+			class="chat-field-row"
+			data-tall={tall || undefined}
+			style:min-height={tall ? `${stack}px` : undefined}>
 			<textarea
 				bind:this={field}
 				bind:value
@@ -532,42 +549,49 @@
 		color: var(--muted-foreground);
 		text-overflow: ellipsis;
 	}
-	/* Expand sits at the field's top right: level with Send on one line, at the top once it's tall. */
+	/* Expand sits beside Send on one line; once the field is tall it stands over Send, at the
+	   field's right edge, so there's no gap above Send. The row keeps room for the two. */
 	.chat-field-row :global(.chat-expand) {
 		align-self: flex-start;
 	}
-	/* The resize handle: a strip across the field's top edge, its line showing on hover or focus. */
+	.chat-field-row[data-tall] {
+		position: relative;
+	}
+	.chat-field-row[data-tall] :global(.chat-expand) {
+		position: absolute;
+		top: 0;
+		right: 0;
+	}
+	/* The resize handle: a small grab pill centered on the field's top edge, as a sheet's grabber;
+	   quiet until pointed at, darker while it's dragged, the focus ring's color while it has focus. */
 	.chat-grip {
 		position: absolute;
-		inset-inline: var(--radius-lg);
-		top: -5px;
-		height: 9px;
+		left: 50%;
+		top: -6px;
+		width: 48px;
+		height: 12px;
+		translate: -50% 0;
 		cursor: row-resize;
 		touch-action: none;
-		outline: none; /* focus-ok: the handle's line takes the focus ring color (below) */
+		outline: none; /* focus-ok: the pill takes the focus ring color (below) */
 		z-index: 1;
 		&::after {
 			content: '';
 			position: absolute;
-			inset-inline: 0;
-			top: 4px;
-			height: 2px;
-			border-radius: 1px;
-			background: var(--parasol-resize-handle);
-			opacity: 0;
-			transition: opacity var(--parasol-duration-fast) var(--parasol-ease-standard);
+			left: 50%;
+			top: 50%;
+			width: 32px;
+			height: 4px;
+			translate: -50% -50%;
+			border-radius: 999px;
+			background: var(--border);
+			transition: background-color var(--parasol-duration-fast) var(--parasol-ease-standard);
 		}
 		&:hover::after,
-		&:focus-within::after {
-			opacity: 1;
-			transition-delay: 150ms;
-		}
 		&[data-dragging]::after {
-			opacity: 1;
-			transition-delay: 0ms;
+			background: var(--parasol-resize-handle);
 		}
 		&:focus-visible::after {
-			opacity: 1;
 			background: var(--parasol-focus-ring-color);
 		}
 	}

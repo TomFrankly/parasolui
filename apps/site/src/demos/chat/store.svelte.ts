@@ -1,10 +1,12 @@
 /**
- * The Chat demo's data: the chats, the one open, and the reply speed. Kept in this browser's
- * localStorage under `parasolui-site:chat-demo`, a moment after each change; nothing is sent
+ * The Chat demo's data: the chats, the one open, the reply speed, the model and the tools on.
+ * Kept in this browser's localStorage under `parasolui-site:chat-demo`, a moment after each change; nothing is sent
  * anywhere. Reset puts the sample chats back (seed.ts), dated from now.
  */
 import type { ChatToolStatus } from '@parasolui/ui/chat'
 import { SEED } from './seed'
+import { isModel, type ModelId } from '../shared/assistant'
+import { TOOLS, TOOLS_ON, type ToolKind } from './tools'
 
 export type ToolStep = { id: string; name: string; summary: string; status: ChatToolStatus; icon?: string; detail?: string }
 /** `waiting`: sent, nothing written yet. `writing`: the answer is streaming. */
@@ -13,7 +15,7 @@ export type Turn = { id: string; question: string; answer: string; tools: ToolSt
 export type Chat = { id: string; title: string; created: number; updated: number; turns: Turn[] }
 export type Speed = 'natural' | 'fast'
 
-type Saved = { version: 1; chats: Chat[]; open: string | null; speed: Speed }
+type Saved = { version: 1; chats: Chat[]; open: string | null; speed: Speed; model?: ModelId; tools?: Partial<Record<ToolKind, boolean>> }
 
 const KEY = 'parasolui-site:chat-demo'
 const MIN = 60_000
@@ -65,12 +67,22 @@ class ChatStore {
 	/** The chat on screen; null is a new chat not yet sent. */
 	open = $state<string | null>(null)
 	speed = $state<Speed>('natural')
+	/** The model the switcher shows. Every model plays the same scripted replies. */
+	model = $state<ModelId>('opus')
+	/** The Tools menu's switches. */
+	tools = $state<Record<string, boolean>>({ ...TOOLS_ON })
 
 	constructor() {
 		const saved = typeof localStorage === 'undefined' ? null : load()
 		this.chats = saved?.chats ?? seeded()
 		this.open = saved ? saved.open : null
 		this.speed = saved?.speed ?? 'natural'
+		const model = saved?.model
+		if (isModel(model)) this.model = model
+		for (const t of TOOLS) {
+			const on = saved?.tools?.[t.id]
+			if (typeof on === 'boolean') this.tools[t.id] = on
+		}
 	}
 
 	get current(): Chat | undefined {
@@ -123,7 +135,7 @@ class ChatStore {
 
 	save() {
 		try {
-			const saved: Saved = { version: 1, chats: $state.snapshot(this.chats) as Chat[], open: this.open, speed: this.speed }
+			const saved: Saved = { version: 1, chats: $state.snapshot(this.chats) as Chat[], open: this.open, speed: this.speed, model: this.model, tools: { ...this.tools } }
 			localStorage.setItem(KEY, JSON.stringify(saved))
 		} catch {
 			// Storage full or turned off: the demo goes on in memory.

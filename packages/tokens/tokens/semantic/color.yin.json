@@ -92,7 +92,7 @@
 			}
 		},
 		"info-text": {
-			"$value": "#7e99ba",
+			"$value": "#819cbd",
 			"$description": "Information text (notices, toasts, StatusBadge info): its own hue, apart from error, warning and success, not the accent.",
 			"$extensions": {
 				"com.parasolui": {
@@ -116,7 +116,7 @@
 			}
 		},
 		"disabled-foreground": {
-			"$value": "#616161",
+			"$value": "#646364",
 			"$extensions": {
 				"com.parasolui": {
 					"native": "disabledForeground",
@@ -207,7 +207,7 @@
 			}
 		},
 		"primary-solid-foreground": {
-			"$value": "#040404",
+			"$value": "#0a0a0a",
 			"$extensions": {
 				"com.parasolui": {
 					"native": "primarySolidForeground",
@@ -247,7 +247,7 @@
 			}
 		},
 		"destructive-foreground": {
-			"$value": "#040404",
+			"$value": "#0a0a0a",
 			"$extensions": {
 				"com.parasolui": {
 					"native": "destructiveForeground",
@@ -304,7 +304,7 @@
 			}
 		},
 		"bg": {
-			"$value": "{surface.bg-0}",
+			"$value": "{surface.bg-1}",
 			"$extensions": {
 				"com.parasolui": {
 					"css": "--sidebar"
@@ -464,7 +464,7 @@
 			}
 		},
 		"input-hover": {
-			"$value": "#2f2f2f",
+			"$value": "#393939",
 			"$extensions": {
 				"com.parasolui": {
 					"css": "--color-parasol-input-border-hover"
@@ -513,7 +513,7 @@
 			}
 		},
 		"bg-0": {
-			"$value": "#040404",
+			"$value": "#0a0a0a",
 			"$extensions": {
 				"com.parasolui": {
 					"native": "background"
@@ -521,16 +521,16 @@
 			}
 		},
 		"bg-1": {
-			"$value": "#020202"
+			"$value": "#050505"
 		},
 		"bg-2": {
-			"$value": "#010101"
+			"$value": "#000000"
 		},
 		"drawer-well": {
-			"$value": "#070707"
+			"$value": "#151515"
 		},
 		"raised-1": {
-			"$value": "#080808",
+			"$value": "#101010",
 			"$description": "One step above the page: dark themes' code blocks (Dark: #262626 on #1f1f1f, +0.029 OKLCH L). Light themes raise with a shadow, so theirs is the page."
 		},
 		"field-bg": {
@@ -538,18 +538,18 @@
 			"$description": "A bounded text field's fill (Input, Textarea, Number, Time): a step above the surface it sits on. Dark themes lift with a faint wash of the text color, so it reads raised on any panel, menu or page."
 		},
 		"view-bg": {
-			"$value": "{surface.bg-1}",
-			"$description": "The data views' own area, between the sidebar and an open page. Dark sinks it a step below the page (bg-1), so the sidebar and the page beside it read lighter, as in Notion; light keeps the page."
+			"$value": "{surface.bg-0}",
+			"$description": "The data views' own area: the main area's colour, with the sidebar a step below it (bg-1)."
 		},
 		"hover": {
-			"$value": "#101010"
+			"$value": "#151515"
 		},
 		"selection": {
-			"$value": "#434343",
+			"$value": "#474747",
 			"$description": "The text selection: 1.49:1 on the page, so selected body text (8.35:1) and links (4.62:1) keep their floor. #3a4a5e (1.83:1) left links at 3.79:1."
 		},
 		"tint-hover": {
-			"$value": "color-mix(in srgb, var(--color-parasol-text-1) 6%, transparent)",
+			"$value": "color-mix(in srgb, var(--color-parasol-text-1) 5.5%, transparent)",
 			"$extensions": {
 				"com.parasolui": {
 					"css": "--parasol-tint-hover"
@@ -557,11 +557,20 @@
 			}
 		},
 		"island-frame": {
-			"$value": "#000000",
-			"$description": "Islands' frame (look.css): a step below the darker of the two cards, the sidebar (light) or the data views (dark), so both read as cards sitting on it."
+			"$value": "#010101",
+			"$description": "Islands' frame (look.css): a step below the sidebar, the darker of the two cards, so both read as cards sitting on it."
+		},
+		"backdrop": {
+			"$value": "{surface.island-frame}",
+			"$extensions": {
+				"com.parasolui": {
+					"native": "backdrop"
+				}
+			},
+			"$description": "What a page shows behind an app it presents (a landing page's demo window): the page in light, where the window's shadow lifts it; Islands' frame in dark, below every surface of the app."
 		},
 		"tint-active": {
-			"$value": "color-mix(in srgb, var(--color-parasol-text-1) 10%, transparent)",
+			"$value": "color-mix(in srgb, var(--color-parasol-text-1) 9%, transparent)",
 			"$extensions": {
 				"com.parasolui": {
 					"css": "--parasol-tint-active"
@@ -576,6 +585,10 @@
 					"css": "--color-parasol-card-bg"
 				}
 			}
+		},
+		"card": {
+			"$value": "#111111",
+			"$description": "A gallery or board card's fill (--card): the view's own colour, drawn by its hairline."
 		}
 	},
 	"menu": {
@@ -596,7 +609,7 @@
 			"$value": "{elevation.edge.hair}"
 		},
 		"raised-bg": {
-			"$value": "#161616",
+			"$value": "#1e1e1e",
 			"$description": "Floating editing bars (format bar, selection bars) and their flyouts: one step above the base, as established apps do."
 		},
 		"highlight": {
@@ -611,7 +624,7 @@
 			"$value": "{text.destructive-text}"
 		},
 		"panel-bg": {
-			"$value": "#121212",
+			"$value": "#1a1a1a",
 			"$description": "Fill of the launcher's action panel.",
 			"$extensions": {
 				"com.parasolui": {
@@ -636,7 +649,7 @@
 			"$value": "{border.1}"
 		},
 		"scrim": {
-			"$value": "rgba(0, 0, 0, 0.55)"
+			"$value": "rgba(1, 1, 1, 0.55)"
 		},
 		"modal-bg": {
 			"$value": "#161616",
@@ -658,14 +671,14 @@
 			"$value": "#ffffff"
 		},
 		"raised": {
-			"$value": "#2f2f2f"
+			"$value": "#393939"
 		},
 		"track": {
-			"$value": "#171717",
+			"$value": "#202020",
 			"$description": "A segmented switcher's track (Radio)."
 		},
 		"track-hover": {
-			"$value": "#232323",
+			"$value": "#2b2b2b",
 			"$description": "An unpicked segment under the pointer (Radio): the hover wash (surface.tint-hover) painted solid over the track, so a theme can restyle the hover here."
 		},
 		"track-edge": {
@@ -755,13 +768,13 @@
 			}
 		},
 		"secondary": {
-			"$value": "#232323"
+			"$value": "#262626"
 		},
 		"secondary-hover": {
-			"$value": "#2c2c2c"
+			"$value": "#2f2f2f"
 		},
 		"secondary-pressed": {
-			"$value": "#333333"
+			"$value": "#363636"
 		},
 		"minimal-hover": {
 			"$value": "rgba(255, 255, 255, 0.1)"
@@ -770,7 +783,7 @@
 			"$value": "rgba(255, 255, 255, 0.1)"
 		},
 		"outline-hover": {
-			"$value": "rgba(4, 4, 4, 0.1)"
+			"$value": "rgba(10, 10, 10, 0.1)"
 		},
 		"secondary-foreground": {
 			"$value": "{text.foreground}",
@@ -927,7 +940,7 @@
 			"$value": "#c8c8c8"
 		},
 		"light": {
-			"$value": "#252525"
+			"$value": "#2a2a2a"
 		}
 	},
 	"tag": {
@@ -1055,7 +1068,7 @@
 		},
 		"red": {
 			"2": {
-				"$value": "#1b0f0f"
+				"$value": "#201515"
 			}
 		},
 		"brown": {
@@ -1074,7 +1087,7 @@
 				}
 			},
 			"2": {
-				"$value": "#140f0b"
+				"$value": "#191411"
 			}
 		},
 		"yellow": {
@@ -1093,7 +1106,7 @@
 				}
 			},
 			"2": {
-				"$value": "#1b1811"
+				"$value": "#201e17"
 			}
 		},
 		"blue": {
@@ -1112,7 +1125,7 @@
 				}
 			},
 			"2": {
-				"$value": "#11161b"
+				"$value": "#171b20"
 			}
 		},
 		"purple": {
@@ -1131,7 +1144,7 @@
 				}
 			},
 			"2": {
-				"$value": "#16141b"
+				"$value": "#1b1920"
 			}
 		},
 		"pink": {
@@ -1150,17 +1163,17 @@
 				}
 			},
 			"2": {
-				"$value": "#1b1417"
+				"$value": "#20191d"
 			}
 		},
 		"orange": {
 			"2": {
-				"$value": "#1b1611"
+				"$value": "#201b17"
 			}
 		},
 		"green": {
 			"2": {
-				"$value": "#111b18"
+				"$value": "#17201e"
 			}
 		},
 		"highlight": {
@@ -1170,58 +1183,58 @@
 				}
 			},
 			"gray": {
-				"$value": "#303030"
+				"$value": "#343434"
 			},
 			"gray-border": {
-				"$value": "#626262"
+				"$value": "#646464"
 			},
 			"brown": {
-				"$value": "#35251a"
+				"$value": "#392a1f"
 			},
 			"brown-border": {
-				"$value": "#6d4c34"
+				"$value": "#6f4e36"
 			},
 			"orange": {
-				"$value": "#4a3b2e"
+				"$value": "#4f3f32"
 			},
 			"orange-border": {
-				"$value": "#9b795d"
+				"$value": "#9d7b60"
 			},
 			"yellow": {
-				"$value": "#4a432e"
+				"$value": "#4f4832"
 			},
 			"yellow-border": {
-				"$value": "#9b8c5d"
+				"$value": "#9d8e60"
 			},
 			"green": {
-				"$value": "#2e4a43"
+				"$value": "#324f47"
 			},
 			"green-border": {
-				"$value": "#5d9b8a"
+				"$value": "#609d8d"
 			},
 			"blue": {
-				"$value": "#2e3b4a"
+				"$value": "#323f4f"
 			},
 			"blue-border": {
-				"$value": "#5d799b"
+				"$value": "#607b9d"
 			},
 			"purple": {
-				"$value": "#3b354a"
+				"$value": "#3f394f"
 			},
 			"purple-border": {
-				"$value": "#796d9b"
+				"$value": "#7b6f9d"
 			},
 			"pink": {
-				"$value": "#4a3540"
+				"$value": "#4f3944"
 			},
 			"pink-border": {
-				"$value": "#9b6d84"
+				"$value": "#9d6f86"
 			},
 			"red": {
-				"$value": "#4a2727"
+				"$value": "#4f2b2b"
 			},
 			"red-border": {
-				"$value": "#9b4e4e"
+				"$value": "#9d5151"
 			}
 		}
 	},
@@ -1491,7 +1504,7 @@
 			}
 		},
 		"link-preview-fg": {
-			"$value": "#040404",
+			"$value": "#0a0a0a",
 			"$description": "Link hover card button text on hover (always dark, as before).",
 			"$extensions": {
 				"com.parasolui": {
@@ -1565,7 +1578,7 @@
 	},
 	"annotator": {
 		"stage": {
-			"$value": "#121212",
+			"$value": "#1a1a1a",
 			"$description": "The image annotator's stage, the area behind the image where the zoom bar floats. Its toolbar and Backdrop pane are the page, so the stage is the hover fill; on a near-black page it steps further up (OKLCH L +0.074 over the page) so the bars read against it.",
 			"$extensions": {
 				"com.parasolui": {
@@ -1885,7 +1898,7 @@
 			}
 		},
 		"info-wash": {
-			"$value": "#1f2731",
+			"$value": "#242c36",
 			"$description": "Pale information fill.",
 			"$extensions": {
 				"com.parasolui": {
@@ -1894,7 +1907,7 @@
 			}
 		},
 		"warning-wash": {
-			"$value": "#2c281c",
+			"$value": "#312d21",
 			"$description": "Pale warning fill. Older name: --color-mode-orange-2.",
 			"$extensions": {
 				"com.parasolui": {
@@ -1903,7 +1916,7 @@
 			}
 		},
 		"danger-wash": {
-			"$value": "#361d1d",
+			"$value": "#3b2222",
 			"$description": "Pale danger fill. Older names: --color-mode-red-2, --color-mode-danger-color-light.",
 			"$extensions": {
 				"com.parasolui": {
@@ -1987,7 +2000,7 @@
 	"state": {
 		"$type": "number",
 		"opened-mix": {
-			"$value": "13%",
+			"$value": "10.5%",
 			"$description": "How much accent the open item (its page showing) mixes into its background: a data view row, a record card. Solved per theme to its strength on the page (packages/tokens/build/theme/states.ts).",
 			"$extensions": {
 				"com.parasolui": {
@@ -1996,7 +2009,7 @@
 			}
 		},
 		"selected-mix": {
-			"$value": "17%",
+			"$value": "14.5%",
 			"$description": "How much accent a selected item mixes into its background: data view rows, cards and calendar items, selected blocks in the editor. Solved per theme to its strength on the page (states.ts).",
 			"$extensions": {
 				"com.parasolui": {

@@ -2,13 +2,16 @@
  * The Chat demo's answers, written ahead of time. Each script is found by its suggested prompt
  * (`starter`) or by keywords in what was typed (`match`, tested against the message in lower case
  * with punctuation removed). Regenerate plays the next of `answers`. `tools` are steps shown before
- * the answer, as a model's tool calls are.
+ * the answer, as a model's tool calls are; each names the tool it uses (`kind`, a row of the Tools
+ * menu under the input), and a step whose tool is off is left out.
  *
  * Every fact here is the kit's own (README.md, the landing page, the packages' docs). Keep it so.
  */
 import type { ChatStarter } from '@parasolui/ui/chat'
+import type { ToolKind } from './tools'
 
-export type ScriptTool = { name: string; summary: string; icon?: string; detail?: string }
+/** `kind`: the Tools menu's row the step uses (tools.ts). */
+export type ScriptTool = { name: string; summary: string; icon?: string; detail?: string; kind: ToolKind }
 export type Script = { id: string; starter?: ChatStarter; match: RegExp[]; tools?: ScriptTool[]; answers: string[] }
 
 const REPO = 'https://github.com/TomFrankly/parasolui'
@@ -17,7 +20,7 @@ const INTRO: Script = {
 	id: 'intro',
 	starter: { text: 'What is Parasol UI?', icon: 'lucide:info' },
 	match: [/\bparasol\b/, /\bwhat is (it|this)\b/, /\bkit\b/, /\b(about|overview|packages?)\b/],
-	tools: [{ name: 'Search docs', summary: '“Parasol UI”', icon: 'lucide:search', detail: 'Found 2 pages: `README.md` and `packages/ui/COMPONENTS.md`' }],
+	tools: [{ kind: 'web', name: 'Search docs', summary: '“Parasol UI”', icon: 'lucide:search', detail: 'Found 2 pages: `README.md` and `packages/ui/COMPONENTS.md`' }],
 	answers: [
 		`**Parasol UI** is an open-source kit for desktop-style web apps on Svelte 5: the kind of app that is mostly tables, boards and pages of text.
 
@@ -54,7 +57,7 @@ const VIEWS: Script = {
 	id: 'views',
 	starter: { text: 'What can the data views do?', icon: 'lucide:table' },
 	match: [/\bviews?\b/, /\b(table|tables|board|boards|gallery|calendar|kanban)\b/, /\b(filter|filters|sort|sorts|group|groups|rows?|database|data)\b/],
-	tools: [{ name: 'Search docs', summary: '“data views”', icon: 'lucide:search', detail: 'Found 2 pages: `README.md` and the guide in `packages/views/src/index.ts`' }],
+	tools: [{ kind: 'web', name: 'Search docs', summary: '“data views”', icon: 'lucide:search', detail: 'Found 2 pages: `README.md` and the guide in `packages/views/src/index.ts`' }],
 	answers: [
 		`The data views (\`@parasolui/views\`) show one set of rows five ways:
 
@@ -107,7 +110,7 @@ const THEMES: Script = {
 	id: 'themes',
 	starter: { text: 'How do themes work?', icon: 'lucide:palette' },
 	match: [/\b(theme|themes|dark|light|colors?|tokens?|css|style|styles|restyle)\b/],
-	tools: [{ name: 'Read file', summary: 'docs/design-tokens.md', icon: 'lucide:file-text', detail: 'Color roles, fills and their text, and the contrast floor every text color keeps in every theme.' }],
+	tools: [{ kind: 'files', name: 'Read file', summary: 'docs/design-tokens.md', icon: 'lucide:file-text', detail: 'Color roles, fills and their text, and the contrast floor every text color keeps in every theme.' }],
 	answers: [
 		`A theme is a set of CSS variables. Switch it and everything restyles at once: the kit's parts, your own markup that uses the tokens, and this chat.
 
@@ -145,7 +148,7 @@ const FORMULA: Script = {
 	id: 'formula',
 	starter: { text: 'Write a formula for reading time', icon: 'lucide:sigma' },
 	match: [/\b(formula|formulas|function|functions|reading time|compute|computed|calculate)\b/],
-	tools: [{ name: 'Run formula', summary: 'Words = 1,020', icon: 'lucide:play', detail: 'Result: “5 min read” (Text)' }],
+	tools: [{ kind: 'code', name: 'Run formula', summary: 'Words = 1,020', icon: 'lucide:play', detail: 'Result: “5 min read” (Text)' }],
 	answers: [
 		`Here's one for a page with a **Words** property, at 250 words a minute:
 

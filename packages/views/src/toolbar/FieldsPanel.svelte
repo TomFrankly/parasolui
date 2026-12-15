@@ -1,7 +1,8 @@
 <!--
-  Properties: two sections, Shown then Hidden, each in the view's order (Notion's). Drag a shown
-  row by its grip to reorder; the eye hides or shows it in this view. A hidden property keeps its
-  place in the view's order, so showing it again puts it back where it was. Hide all and Show all
+  Properties: two sections, Shown then Hidden, each in the view's order (Notion's). Drag a row by
+  its grip to reorder it within its section; the eye hides or shows it in this view. There is one
+  order: a hidden property keeps its place in it, so moving one among the hidden moves it in the
+  whole list, and showing it again puts it where it was. Hide all and Show all
   sit on the section headings; a search narrows both. The primary field always shows, except on a
   gallery's or a board's cards, where hiding everything leaves a card that is only its preview.
   A table that shows as a list beside its side peek (ViewConfig.sidePeek) has two tabs on top,
@@ -62,8 +63,11 @@
 
 	let box = $state<HTMLElement>()
 	let drag = $state<{ id: string; at: number; y: number } | null>(null)
+	/** A section's rows, as drawn: `[data-field-row]` for the shown, `[data-hidden-row]` for the hidden. */
+	const mark = (off: boolean) => (off ? 'data-hidden-row' : 'data-field-row')
 
-	function grab(e: PointerEvent, id: string) {
+	/** Drag a row within its section (shown or hidden); it's dropped before the row under the pointer. */
+	function grab(e: PointerEvent, id: string, off = false) {
 		if (e.button !== 0) return
 		e.preventDefault()
 		let ghost: ReturnType<typeof liftGhost> | null = null
@@ -71,12 +75,12 @@
 			slop: 2,
 			start: () => {
 				drag = { id, at: -1, y: 0 }
-				const el = box?.querySelector<HTMLElement>(`[data-field-row="${CSS.escape(id)}"]`)
+				const el = box?.querySelector<HTMLElement>(`[${mark(off)}="${CSS.escape(id)}"]`)
 				if (el) ghost = liftGhost([el], e, { axis: 'y' })
 			},
 			move: (ev) => {
 				ghost?.move(ev)
-				const els = [...(box?.querySelectorAll<HTMLElement>('[data-field-row]') ?? [])]
+				const els = [...(box?.querySelectorAll<HTMLElement>(`[${mark(off)}]`) ?? [])]
 				const at = dropIndex(els, ev.clientY, 'y')
 				const ref = els[Math.min(at, els.length - 1)]?.getBoundingClientRect()
 				const b = box?.getBoundingClientRect()
@@ -86,9 +90,10 @@
 			end: (_, __, cancelled) => {
 				const d = drag
 				drag = null
-				const before = d && d.at >= 0 && !cancelled ? (shown[d.at]?.field.id ?? null) : id
+				const rows = off ? hidden : shown
+				const before = d && d.at >= 0 && !cancelled ? (rows[d.at]?.field.id ?? null) : id
 				if (before === id) return ghost?.drop('start')
-				ghost?.drop(() => box?.querySelector(`[data-field-row="${CSS.escape(id)}"]`))
+				ghost?.drop(() => box?.querySelector(`[${mark(off)}="${CSS.escape(id)}"]`))
 				moveFieldBefore(changing(), id, before)
 				// The database's own order follows, so a new view starts in the order you set here.
 				if (tab === 'table') vm.source.moveField?.(id, before)
@@ -152,8 +157,9 @@
 				{#if !query.trim()}<Button variant="ghost" size="xs" class={quiet} onclick={() => setAllHidden(changing(), vm.source.fields, false)} data-testid="show-all-fields">Show all</Button>{/if}
 			</div>
 			{#each hidden as { field: f } (f.id)}
-				<div class="dv-field off" data-hidden-row={f.id}>
-					<span class="dv-grip none"></span>
+				<div class="dv-field off" class:moving={drag?.id === f.id} data-hidden-row={f.id}>
+					<!-- svelte-ignore a11y_no_static_element_interactions -->
+					<span class="dv-grip" onpointerdown={(e) => grab(e, f.id, true)} data-testid="field-grip-{f.id}"><ParasolIcon name="lucide:grip-vertical" class="size-3.5" /></span>
 					{@render name(f)}
 					{@render eye(f, true)}
 				</div>
@@ -211,9 +217,6 @@
 	.dvp-panel.fill .dv-fields {
 		flex: 1;
 		min-height: 0;
-	}
-	.dv-grip.none {
-		cursor: default;
 	}
 	.dv-name-btn {
 		display: flex;

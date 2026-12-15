@@ -5,7 +5,7 @@
   tabs (To do, Board, Calendar, All tasks); Projects is a table of the projects with their
   progress. A task opens in the side pane; a project opens its tasks. Checking a repeating task
   Done moves it to its next due date (store.svelte.ts). Its commands (commands.ts) run from the
-  command palette (⌘K, or Search in the sidebar). On a phone the shell is a stack: home is the
+  command palette (⌘K, or Search at the sidebar's foot, beside Settings and Theme, as every demo's). On a phone the shell is a stack: home is the
   sidebar, and a list or project is pushed over it.
 -->
 <script lang="ts">
@@ -22,6 +22,10 @@
 	import { tasksCommands } from './commands'
 	import { demoKeys } from '../shared/demo-keys'
 	import { paletteHue } from '../shared/palette-hues'
+	import { lookRoot } from '../shared/appearance.svelte'
+	import { DemoChrome } from '../shared/chrome.svelte'
+	import DemoSettings from '../shared/DemoSettings.svelte'
+	import SidebarFoot from '../shared/SidebarFoot.svelte'
 
 	const toaster = createToaster()
 	let host = $state<ReturnType<typeof ViewHost>>()
@@ -86,8 +90,10 @@
 
 	// Links name their task or project in every view; a click on one goes there.
 	const before = refResolver()
-	setRefResolver(linkResolver((id) => (id.startsWith('project:') ? go(id) : open(id.slice(5)))))
-	onDestroy(() => setRefResolver(before))
+	const links = linkResolver((id) => (id.startsWith('project:') ? go(id) : open(id.slice(5))))
+	setRefResolver(links)
+	// Put back what was there, unless a demo mounted since has set its own.
+	onDestroy(() => refResolver() === links && setRefResolver(before))
 
 	// A repeating task checked Done comes back on its next date: say so.
 	const fmt = (day: string) => new Date(`${day}T00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
@@ -96,9 +102,12 @@
 	let palette = $state(false)
 	let paletteAt = $state<string | null>(null)
 	const actions = new ActionRegistry()
+	/** Settings and the Theme menu, as every demo's sidebar foot opens them. Settings has Appearance only: the demo keeps nothing else. */
+	const chrome = new DemoChrome()
 	actions.register(
 		{ id: 'app.palette', label: 'Search commands', group: 'App', keys: ['Mod+K'], inFields: true, hidden: true, run: () => (palette = true) },
 		...tasksCommands({ current: () => place, go, open, openPalette: (at) => (paletteAt = at) }),
+		...chrome.actions(() => (paletteAt = 'theme.set')),
 	)
 	// The view's own commands, for whichever host is on screen (Tasks or Projects).
 	$effect(() => {
@@ -114,11 +123,6 @@
 </script>
 
 {#snippet nav()}
-	{#if !narrow}
-		<SidebarSection>
-			<SidebarItem icon="lucide:search" label="Search" title={{ text: 'Search commands', keys: paletteKeys }} onclick={search} />
-		</SidebarSection>
-	{/if}
 	<SidebarSection>
 		{#each SMART as s (s.id)}
 			<SidebarItem icon={s.icon as IconName} label={s.name} count={counts[s.id] || undefined} active={place === s.id} onclick={() => go(s.id)} />
@@ -132,13 +136,19 @@
 	</SidebarSection>
 {/snippet}
 
-<div class="tk relative flex min-h-0 min-w-0 flex-1 overflow-hidden" bind:clientWidth={width} bind:this={root} data-testid="tasks">
+<!-- The sidebar's foot: Search, Settings and Theme, as every demo's. -->
+{#snippet foot()}
+	<SidebarFoot {chrome} phone={narrow} onsearch={search} searchText="Search commands and tasks" testid="tasks" />
+{/snippet}
+
+<div class="tk relative flex min-h-0 min-w-0 flex-1 overflow-hidden" bind:clientWidth={width} bind:this={root} {@attach lookRoot} data-testid="tasks">
 	<DesktopShell fill="parent" embedded stack={BREAKPOINTS.phone} bind:pushed bind:narrow onsearch={search} searchLabel="Search tasks" searchKeys={paletteKeys}>
 		{#snippet sidebar()}
-			<Sidebar title="Tasks" label="Lists and projects" width={SIDEBAR}>{@render nav()}</Sidebar>
+			<Sidebar title="Tasks" label="Lists and projects" width={SIDEBAR} footer={foot}>{@render nav()}</Sidebar>
 		{/snippet}
 		{#snippet overlay()}
 			<Toaster {toaster} undoKey hotkeysWithin={root} />
+			<DemoSettings {chrome} phone={narrow} />
 		{/snippet}
 		{#if width && view}
 			{#if isProjects}
@@ -171,9 +181,11 @@
 </div>
 
 <style>
+	/* The title starts where the rows' text does: the toolbar's padding plus this is the list's padding plus an item's. */
 	.tk-title {
 		min-width: 0;
 		margin: 0;
+		padding-inline-start: var(--parasol-space-4);
 		font-size: var(--parasol-type-body);
 	}
 </style>

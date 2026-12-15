@@ -32,7 +32,6 @@
 	} = $props()
 
 	const f = $derived(col.field)
-	const sort = $derived(vm.view.sorts.find((s) => s.field === f.id))
 	const overrides = $derived(f.formula ? vm.overrides(f.id) : 0)
 	const editable = $derived(!!vm.source.can.editFields)
 	/** The app's own items for this property's menu (ViewHost's `fieldMenu`). */
@@ -114,7 +113,7 @@
 	}
 </script>
 
-<div class="dv-head" class:sorted={!!sort} data-testid="header-{f.id}">
+<div class="dv-head" data-testid="header-{f.id}">
 	{#if renaming}
 		<InlineEdit editing value={f.name} label="Name of {f.name}" placeholder="Name" fieldClass="mx-1 my-0 h-6 w-auto flex-1 px-1.5 py-0 text-label" oncommit={rename} oncancel={() => (renaming = false)} />
 	{:else if typingUnit}
@@ -150,7 +149,6 @@
 						<ParasolIcon name={vm.icon(f)} class="size-3.5 shrink-0 opacity-60" />
 						<span class="dv-head-name" {@attach f.description ? shellTooltip({ text: f.description }) : undefined}>{f.name}</span>
 						{#if f.formula}<ParasolIcon name="lucide:braces" class="size-3 shrink-0 opacity-50" />{/if}
-						{#if sort}<ParasolIcon name={sort.dir === 'asc' ? 'lucide:arrow-up' : 'lucide:arrow-down'} class="size-3 shrink-0 text-primary" />{/if}
 					</Button>
 				{/snippet}
 			</DropdownMenu.Trigger>

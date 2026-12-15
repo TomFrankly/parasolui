@@ -134,7 +134,8 @@
 
 	const focus = (el: HTMLInputElement) => {
 		if (!autofocus) return
-		el.focus()
+		// No scroll: a picker that floats over a value focuses before it's placed, and the page would jump to where it was.
+		el.focus({ preventScroll: true })
 		el.setSelectionRange(el.value.length, el.value.length)
 	}
 </script>

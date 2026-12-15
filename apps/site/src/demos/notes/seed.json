@@ -1,5 +1,5 @@
 {
-	"version": 1,
+	"version": 2,
 	"folders": [
 		{
 			"id": "f-start",
@@ -14,6 +14,28 @@
 			"name": "The Kit"
 		}
 	],
+	"tags": [
+		{
+			"id": "t-basics",
+			"label": "Basics",
+			"hue": "blue"
+		},
+		{
+			"id": "t-editor",
+			"label": "Editor",
+			"hue": "violet"
+		},
+		{
+			"id": "t-keys",
+			"label": "Keyboard",
+			"hue": "amber"
+		},
+		{
+			"id": "t-reference",
+			"label": "Reference",
+			"hue": "green"
+		}
+	],
 	"notes": [
 		{
 			"id": "n-1",
@@ -21,6 +43,10 @@
 			"title": "Welcome to Notes",
 			"created": "2026-12-10T15:00:00.000Z",
 			"edited": "2026-12-10T15:00:00.000Z",
+			"tags": [
+				"t-basics",
+				"t-keys"
+			],
 			"doc": {
 				"type": "doc",
 				"content": [
@@ -301,6 +327,9 @@
 			"title": "Blocks",
 			"created": "2026-12-08T13:00:00.000Z",
 			"edited": "2026-12-08T13:00:00.000Z",
+			"tags": [
+				"t-editor"
+			],
 			"doc": {
 				"type": "doc",
 				"content": [
@@ -591,6 +620,10 @@
 			"title": "Formatting",
 			"created": "2026-12-06T12:00:00.000Z",
 			"edited": "2026-12-06T12:00:00.000Z",
+			"tags": [
+				"t-editor",
+				"t-keys"
+			],
 			"doc": {
 				"type": "doc",
 				"content": [
@@ -763,6 +796,10 @@
 			"title": "Code",
 			"created": "2026-12-04T11:00:00.000Z",
 			"edited": "2026-12-04T11:00:00.000Z",
+			"tags": [
+				"t-editor",
+				"t-reference"
+			],
 			"doc": {
 				"type": "doc",
 				"content": [
@@ -836,6 +873,9 @@
 			"title": "Parts in this app",
 			"created": "2026-12-01T10:00:00.000Z",
 			"edited": "2026-12-01T10:00:00.000Z",
+			"tags": [
+				"t-reference"
+			],
 			"doc": {
 				"type": "doc",
 				"content": [

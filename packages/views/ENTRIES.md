@@ -214,6 +214,7 @@ Anything else in the package is private and can move.
 - `type CellData`
 - `type CellRef`
 - `type CellSync`
+- `type CheckState`
 - `type Choice`
 - `type ChoiceGroup`
 - `DATE_BY`
@@ -271,6 +272,8 @@ Anything else in the package is private and can move.
 - `type PagedSupports`
 - `type PeekShows`
 - `type PictureValue`
+- `type Placeholder`
+- `type PlaceholderShow`
 - `type PreviewLength`
 - `type QueryAnswer`
 - `type QueryGroupHead`
@@ -337,9 +340,12 @@ Anything else in the package is private and can move.
 - `applyViewQuery`
 - `blankCells`
 - `calendarOf`
+- `canCheck`
 - `canClearFilters`
 - `canWrap`
 - `cardPreview`
+- `checkGroups`
+- `checkStateOf`
 - `choiceArgs`
 - `cleanRich`
 - `clearCells`
@@ -415,6 +421,7 @@ Anything else in the package is private and can move.
 - `limitRows`
 - `limitsRows`
 - `listOwnFields`
+- `listPlaceholder`
 - `listRows`
 - `makeView`
 - `moveField`
@@ -519,6 +526,7 @@ Anything else in the package is private and can move.
 - `toTSV`
 - `toggleGroup`
 - `toggleSubgroup`
+- `toggledCheck`
 - `typeOf`
 - `ungroupFilter`
 - `unhideRows`

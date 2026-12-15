@@ -714,6 +714,27 @@ export class MemorySource implements DataSource {
 		this.#commit(label, change, undefined, 'all', link)
 	}
 
+	/**
+	 * Changes the app makes in answer to the last step, kept in that step: a task checked Done gets
+	 * its Completed date, and one Undo takes both back, as one Redo puts both back. Run it right
+	 * after the change it answers (a `subscribe` listener, or a microtask after it). With no step to
+	 * join (none yet, or the last only moved rows), it's a step of its own, named `label`.
+	 */
+	followUp(change: () => void, label = 'Edit') {
+		const last = this.past.at(-1)
+		if (!last || this.#depth || this.#orderOnly(last.before)) return this.#commit(label, change)
+		this.#depth++
+		try {
+			change()
+		} finally {
+			this.#depth--
+		}
+		if (!this.#pending.size && !this.#fieldsChanged && !this.#moved) return
+		this.#merge = null
+		this.future = []
+		this.#emit()
+	}
+
 	linkAt(which: 'undo' | 'redo') {
 		return (which === 'undo' ? this.past : this.future).at(-1)?.link
 	}

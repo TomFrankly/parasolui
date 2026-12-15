@@ -2,6 +2,9 @@
   The top of a page or pane: an optional leading control (back, an icon), the title with
   any badges beside it, a line under it, and the actions at the end.
 
+  To rename the title in place, as Notion does, pass `heading` with an InlineEdit (look="quiet"):
+  the text stays where it is and a click puts the caret in it.
+
   The actions fit themselves (rule 58): they measure the whole header with fitBar and step down
   instead of wrapping or clipping, so the title keeps its full width while the actions have a
   smaller form (Front's and Gorgias's headers): the kit parts in the actions step on their own,
@@ -32,6 +35,7 @@
 
 	let {
 		title,
+		heading,
 		description,
 		leading,
 		meta,
@@ -45,6 +49,8 @@
 	}: {
 		/** The page's or pane's title, as its heading. */
 		title: string
+		/** Drawn in the heading in place of `title`'s text: an InlineEdit (look="quiet") to rename it where it stands. `title` still names the actions. */
+		heading?: Snippet
 		/** A muted line under the title. */
 		description?: string
 		/** Before the title: a back button, an icon. */
@@ -84,7 +90,7 @@
 	{#if leading}<div class="parasol-page-header-lead">{@render leading()}</div>{/if}
 	<div class="parasol-page-header-text">
 		<div class="parasol-page-header-row">
-			<svelte:element this={`h${level}`} class="parasol-page-header-title">{title}</svelte:element>
+			<svelte:element this={`h${level}`} class="parasol-page-header-title">{#if heading}{@render heading()}{:else}{title}{/if}</svelte:element>
 			{#if meta}{@render meta()}{/if}
 		</div>
 		{#if description}<p class="parasol-page-header-desc">{description}</p>{/if}

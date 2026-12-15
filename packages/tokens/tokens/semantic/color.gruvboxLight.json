@@ -8,7 +8,7 @@
 			}
 		},
 		"foreground-strong": {
-			"$value": "#1d1a19",
+			"$value": "#131111",
 			"$extensions": {
 				"com.parasolui": {
 					"native": "foregroundStrong",
@@ -20,7 +20,7 @@
 			}
 		},
 		"foreground": {
-			"$value": "#302c2b",
+			"$value": "#2a2625",
 			"$extensions": {
 				"com.parasolui": {
 					"native": "foreground",
@@ -32,7 +32,7 @@
 			}
 		},
 		"muted-foreground": {
-			"$value": "#48433f",
+			"$value": "#433e3b",
 			"$extensions": {
 				"com.parasolui": {
 					"native": "mutedForeground",
@@ -44,7 +44,7 @@
 			}
 		},
 		"subtle-foreground": {
-			"$value": "#605b52",
+			"$value": "#605a52",
 			"$extensions": {
 				"com.parasolui": {
 					"native": "subtleForeground",
@@ -56,7 +56,7 @@
 			}
 		},
 		"primary-text": {
-			"$value": "#973d1c",
+			"$value": "#9a3f1f",
 			"$extensions": {
 				"com.parasolui": {
 					"native": "primaryText",
@@ -80,7 +80,7 @@
 			}
 		},
 		"warning-text": {
-			"$value": "#815103",
+			"$value": "#805102",
 			"$extensions": {
 				"com.parasolui": {
 					"native": "warningText",
@@ -92,7 +92,7 @@
 			}
 		},
 		"info-text": {
-			"$value": "#376247",
+			"$value": "#396449",
 			"$description": "Information text (notices, toasts, StatusBadge info): its own hue, apart from error, warning and success, not the accent.",
 			"$extensions": {
 				"com.parasolui": {
@@ -104,7 +104,7 @@
 			}
 		},
 		"success-text": {
-			"$value": "#5f5b13",
+			"$value": "#5f5b12",
 			"$extensions": {
 				"com.parasolui": {
 					"native": "successText",
@@ -116,7 +116,7 @@
 			}
 		},
 		"disabled-foreground": {
-			"$value": "#827b6c",
+			"$value": "#7b7667",
 			"$extensions": {
 				"com.parasolui": {
 					"native": "disabledForeground",
@@ -523,7 +523,7 @@
 			"$value": "#ebdbb2"
 		},
 		"bg-2": {
-			"$value": "#eae0b6"
+			"$value": "#e3d3aa"
 		},
 		"drawer-well": {
 			"$value": "#f3e9bf"
@@ -538,13 +538,13 @@
 		},
 		"view-bg": {
 			"$value": "{surface.bg-0}",
-			"$description": "The data views' own area, between the sidebar and an open page. Dark sinks it a step below the page (bg-1), so the sidebar and the page beside it read lighter, as in Notion; light keeps the page."
+			"$description": "The data views' own area: the main area's colour, with the sidebar a step below it (bg-1)."
 		},
 		"hover": {
 			"$value": "#ece2b9"
 		},
 		"selection": {
-			"$value": "#eccda1"
+			"$value": "#edd0a4"
 		},
 		"tint-hover": {
 			"$value": "color-mix(in srgb, var(--color-parasol-text-1) 4.5%, transparent)",
@@ -556,7 +556,16 @@
 		},
 		"island-frame": {
 			"$value": "#d7c89f",
-			"$description": "Islands' frame (look.css): a step below the darker of the two cards, the sidebar (light) or the data views (dark), so both read as cards sitting on it."
+			"$description": "Islands' frame (look.css): a step below the sidebar, the darker of the two cards, so both read as cards sitting on it."
+		},
+		"backdrop": {
+			"$value": "{surface.bg-0}",
+			"$extensions": {
+				"com.parasolui": {
+					"native": "backdrop"
+				}
+			},
+			"$description": "What a page shows behind an app it presents (a landing page's demo window): the page in light, where the window's shadow lifts it; Islands' frame in dark, below every surface of the app."
 		},
 		"tint-active": {
 			"$value": "color-mix(in srgb, var(--color-parasol-text-1) 8.5%, transparent)",
@@ -574,6 +583,10 @@
 					"css": "--color-parasol-card-bg"
 				}
 			}
+		},
+		"card": {
+			"$value": "{surface.bg-0}",
+			"$description": "A gallery or board card's fill (--card): the view's own colour, drawn by its hairline."
 		}
 	},
 	"menu": {
@@ -662,7 +675,7 @@
 			"$description": "A segmented switcher's track (Radio)."
 		},
 		"track-hover": {
-			"$value": "#e5dcb4",
+			"$value": "#e5dbb3",
 			"$description": "An unpicked segment under the pointer (Radio): the hover wash (surface.tint-hover) painted solid over the track, so a theme can restyle the hover here."
 		},
 		"track-edge": {
@@ -670,7 +683,7 @@
 			"$description": "A thin inset edge round the track."
 		},
 		"placeholder": {
-			"$value": "#5f5a52",
+			"$value": "{text.subtle-foreground}",
 			"$description": "Placeholder text on a control fill (a secondary select's Select...): the subtle text, or, where that is too quiet on the fill, moved until it keeps its floor there.",
 			"$extensions": {
 				"com.parasolui": {
@@ -827,7 +840,7 @@
 			}
 		},
 		"ok": {
-			"$value": "#534e00",
+			"$value": "#524e00",
 			"$description": "StatusBadge's success label (tone=\"ok\"), on a pill of itself at 12%: success-text, or, where that is too quiet on its pill on a hovered or selected row, moved until it keeps its floor there (design rule 72).",
 			"$extensions": {
 				"com.parasolui": {
@@ -841,7 +854,7 @@
 			}
 		},
 		"warn": {
-			"$value": "#6d4300",
+			"$value": "#6c4300",
 			"$description": "StatusBadge's warning label (tone=\"warn\"), on a pill of itself at 12%: warning-text, or, where that is too quiet on its pill on a hovered or selected row, moved until it keeps its floor there (design rule 72).",
 			"$extensions": {
 				"com.parasolui": {
@@ -855,7 +868,7 @@
 			}
 		},
 		"error": {
-			"$value": "#8e241d",
+			"$value": "#8d241d",
 			"$description": "StatusBadge's error label (tone=\"error\"), on a pill of itself at 12%: destructive-text, or, where that is too quiet on its pill on a hovered or selected row, moved until it keeps its floor there (design rule 72).",
 			"$extensions": {
 				"com.parasolui": {
@@ -869,7 +882,7 @@
 			}
 		},
 		"info": {
-			"$value": "#2a553b",
+			"$value": "#2a543a",
 			"$description": "StatusBadge's information label (tone=\"info\"), on a pill of itself at 12%: info-text, or, where that is too quiet on its pill on a hovered or selected row, moved until it keeps its floor there (design rule 72).",
 			"$extensions": {
 				"com.parasolui": {
@@ -1057,7 +1070,7 @@
 		},
 		"brown": {
 			"1": {
-				"$value": "#914c37",
+				"$value": "#8d4833",
 				"$extensions": {
 					"com.parasolui": {
 						"contrast": {
@@ -1076,7 +1089,7 @@
 		},
 		"yellow": {
 			"1": {
-				"$value": "#82540d",
+				"$value": "#7d4f03",
 				"$extensions": {
 					"com.parasolui": {
 						"contrast": {
@@ -1095,7 +1108,7 @@
 		},
 		"blue": {
 			"1": {
-				"$value": "#2e6876",
+				"$value": "#26606e",
 				"$extensions": {
 					"com.parasolui": {
 						"contrast": {
@@ -1114,7 +1127,7 @@
 		},
 		"purple": {
 			"1": {
-				"$value": "#894b71",
+				"$value": "#824469",
 				"$extensions": {
 					"com.parasolui": {
 						"contrast": {
@@ -1133,7 +1146,7 @@
 		},
 		"pink": {
 			"1": {
-				"$value": "#894b71",
+				"$value": "#824469",
 				"$extensions": {
 					"com.parasolui": {
 						"contrast": {
@@ -1301,7 +1314,7 @@
 			}
 		},
 		"syntax-keyword": {
-			"$value": "#a43930",
+			"$value": "#9e342b",
 			"$description": "Syntax color: keywords in a code block.",
 			"$extensions": {
 				"com.parasolui": {
@@ -1310,7 +1323,7 @@
 			}
 		},
 		"syntax-string": {
-			"$value": "#646019",
+			"$value": "#5f5b12",
 			"$description": "Syntax color: strings.",
 			"$extensions": {
 				"com.parasolui": {
@@ -1319,7 +1332,7 @@
 			}
 		},
 		"syntax-number": {
-			"$value": "#2c6876",
+			"$value": "#276371",
 			"$description": "Syntax color: numbers.",
 			"$extensions": {
 				"com.parasolui": {
@@ -1337,7 +1350,7 @@
 			}
 		},
 		"syntax-title": {
-			"$value": "#8b4b72",
+			"$value": "#86466d",
 			"$description": "Syntax color: titles, function and class names.",
 			"$extensions": {
 				"com.parasolui": {
@@ -1346,7 +1359,7 @@
 			}
 		},
 		"syntax-attr": {
-			"$value": "#9c4222",
+			"$value": "#973d1c",
 			"$description": "Syntax color: attributes.",
 			"$extensions": {
 				"com.parasolui": {
@@ -1749,7 +1762,7 @@
 			}
 		},
 		"written": {
-			"$value": "rgba(95, 91, 19, 0.12)",
+			"$value": "rgba(95, 91, 18, 0.12)",
 			"$description": "The Written pill after Ask AI fills a formula.",
 			"$extensions": {
 				"com.parasolui": {

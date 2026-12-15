@@ -66,6 +66,8 @@
 			<main>
 				<!-- The page for a coding agent: shown in place of everything else in <main> when the header's switch is on Agent (page.css). Its title is an h2: the page's one h1 is the hero's headline, which is what shows with scripts off. -->
 				<section class="lp-agent" aria-labelledby="agent-title">
+					<!-- Back to the Human page: a kit Button (page/AgentBack.svelte), put in by page/agent.ts. Its row keeps its height until then. -->
+					<div class="lp-agent-back" id="agent-back"></div>
 					<div class="lp-agent-card">
 						<div class="lp-agent-head">
 							<div>
@@ -197,10 +199,10 @@ Before you call a change done, run the checks and fix what they report:
 						<div class="lp-app" id="hero" role="tabpanel" aria-labelledby="tab-%FIRST_DEMO%">
 							<!-- The first demo as it looks once loaded (scripts/stills.mjs), until the live app replaces it. -->
 							<picture class="lp-still" id="hero-still" aria-hidden="true">
-								<source media="(max-width: 480px) and (prefers-color-scheme: dark)" srcset="./hero/phone-dark.webp 1x, ./hero/phone-dark@2x.webp 2x" width="348" height="520" type="image/webp" />
-								<source media="(max-width: 480px)" srcset="./hero/phone-light.webp 1x, ./hero/phone-light@2x.webp 2x" width="348" height="520" type="image/webp" />
-								<source media="(prefers-color-scheme: dark)" srcset="./hero/desktop-dark.webp 1x, ./hero/desktop-dark@2x.webp 2x" width="1118" height="600" type="image/webp" />
-								<img src="./hero/desktop-light.webp" srcset="./hero/desktop-light.webp 1x, ./hero/desktop-light@2x.webp 2x" width="1118" height="600" alt="" decoding="async" fetchpriority="high" />
+								<source media="(max-width: 480px) and (prefers-color-scheme: dark)" srcset="./hero/phone-dark.webp 1x, ./hero/phone-dark@2x.webp 2x" width="348" height="624" type="image/webp" />
+								<source media="(max-width: 480px)" srcset="./hero/phone-light.webp 1x, ./hero/phone-light@2x.webp 2x" width="348" height="624" type="image/webp" />
+								<source media="(prefers-color-scheme: dark)" srcset="./hero/desktop-dark.webp 1x, ./hero/desktop-dark@2x.webp 2x" width="1118" height="720" type="image/webp" />
+								<img src="./hero/desktop-light.webp" srcset="./hero/desktop-light.webp 1x, ./hero/desktop-light@2x.webp 2x" width="1118" height="720" alt="" decoding="async" fetchpriority="high" />
 							</picture>
 							<div class="lp-live" id="hero-app" data-nosnippet></div>
 						</div>
@@ -210,8 +212,6 @@ Before you call a change done, run the checks and fix what they report:
 						<!-- A card per demo, from src/page/demos.ts (vite.config.ts). -->
 						%DEMO_CARDS%
 					</div>
-					<!-- The bench: every dataset, with the links between them and its sidebar. -->
-					<a class="lp-fulldemo" href="%DEMO_URL%">Check out the full demo app<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></a>
 				</section>
 				<section class="lp-letter" aria-label="A note from Thomas Frank">
 					<div class="lp-letter-card">

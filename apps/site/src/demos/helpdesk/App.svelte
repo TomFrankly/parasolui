@@ -4,7 +4,8 @@
   (its `page`: the thread, the reply box and the details pane). Deleting, undo, the triage keys,
   the phone's one pane at a time and the pane's width all come from ViewHost. Its commands
   (commands.svelte.ts) are in an action registry with the list's own, run from the command palette
-  (⌘K, or Search in the sidebar) and by their keys while focus is in the demo. On a phone the shell
+  (⌘K, or Search at the sidebar's foot, beside Settings and Theme, as every demo's) and by their
+  keys while focus is in the demo. On a phone the shell
   is a stack: home is the list of views with a search field on top, and a view is pushed over it.
 -->
 <script lang="ts">
@@ -20,6 +21,10 @@
 	import { helpDeskCommands } from './commands.svelte'
 	import { demoKeys } from '../shared/demo-keys'
 	import { paletteHue } from '../shared/palette-hues'
+	import { lookRoot } from '../shared/appearance.svelte'
+	import { DemoChrome } from '../shared/chrome.svelte'
+	import DemoSettings from '../shared/DemoSettings.svelte'
+	import SidebarFoot from '../shared/SidebarFoot.svelte'
 
 	const toaster = createToaster()
 	let host = $state<ReturnType<typeof ViewHost>>()
@@ -58,6 +63,8 @@
 	let palette = $state(false)
 	let paletteAt = $state<string | null>(null)
 	const actions = new ActionRegistry()
+	/** Settings and the Theme menu, as every demo's sidebar foot opens them. Settings has Appearance only: the desk keeps nothing else. */
+	const chrome = new DemoChrome()
 	/** Opens a conversation: in the view on screen when it lists it, else in All conversations. */
 	async function open(id: string) {
 		if (host && host.model().position(id) < 0) {
@@ -82,6 +89,7 @@
 				step: (by) => h.step(by),
 				openPalette: (at) => (paletteAt = at),
 			}),
+			...chrome.actions(() => (paletteAt = 'theme.set')),
 			...h.actions('view', 'List'),
 		)
 	})
@@ -93,11 +101,6 @@
 </script>
 
 {#snippet nav()}
-	{#if !narrow}
-		<SidebarSection>
-			<SidebarItem icon="lucide:search" label="Search" title={{ text: 'Search commands', keys: paletteKeys }} onclick={search} />
-		</SidebarSection>
-	{/if}
 	<SidebarSection>
 		{#each VIEWS as v (v.id)}
 			<SidebarItem icon={v.icon as IconName} label={v.name} count={counts[v.id] || undefined} active={current === v.id} onclick={() => pick(v.id)} />
@@ -105,13 +108,19 @@
 	</SidebarSection>
 {/snippet}
 
-<div class="hd relative flex min-h-0 min-w-0 flex-1 overflow-hidden" bind:clientWidth={width} bind:this={root} data-testid="helpdesk">
+<!-- The sidebar's foot: Search, Settings and Theme, as every demo's. -->
+{#snippet foot()}
+	<SidebarFoot {chrome} phone={narrow} onsearch={search} searchText="Search commands and conversations" testid="helpdesk" />
+{/snippet}
+
+<div class="hd relative flex min-h-0 min-w-0 flex-1 overflow-hidden" bind:clientWidth={width} bind:this={root} {@attach lookRoot} data-testid="helpdesk">
 	<DesktopShell fill="parent" embedded stack={BREAKPOINTS.phone} bind:pushed bind:narrow onsearch={search} searchLabel="Search conversations" searchKeys={paletteKeys}>
 		{#snippet sidebar()}
-			<Sidebar title="Help desk" label="Views" width={SIDEBAR}>{@render nav()}</Sidebar>
+			<Sidebar title="Help desk" label="Views" width={SIDEBAR} footer={foot}>{@render nav()}</Sidebar>
 		{/snippet}
 		{#snippet overlay()}
 			<Toaster {toaster} undoKey hotkeysWithin={root} />
+			<DemoSettings {chrome} phone={narrow} />
 		{/snippet}
 		{#if width}
 		<ViewHost
@@ -121,6 +130,7 @@
 			{views}
 			bind:opened
 			tabs={false}
+			searchPlaceholder="Find tickets"
 			toolbar="compact"
 			history="none"
 			paneId=""

@@ -15,7 +15,10 @@
  */
 :root,
 :root.dark {
-	--lp-bg: var(--background);
+	/* The page behind the demos: a step below every surface of the app in a dark theme. */
+	--lp-bg: var(--color-parasol-backdrop);
+	/* An app's own surface, for the demo window and the boxes that hold live parts. */
+	--lp-app: var(--background);
 	--lp-ink: var(--foreground-strong);
 	--lp-fg: var(--foreground);
 	--lp-soft: var(--muted-foreground);
@@ -34,6 +37,11 @@
 	--lp-field: var(--input);
 	--lp-fill: var(--muted);
 	--lp-pop: var(--popover);
+	/* What sits inside a card steps up from it; a drawn app's sidebar; a row's hover and chosen tints. */
+	--lp-raised: var(--color-parasol-raised-1);
+	--lp-side: var(--sidebar);
+	--lp-tint-hover: var(--parasol-tint-hover);
+	--lp-tint-active: var(--parasol-tint-active);
 	--lp-round: var(--parasol-shape-round);
 	--lp-ring: var(--parasol-shape-ring-sm);
 	--lp-drop: var(--parasol-shape-drop-sm);

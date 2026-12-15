@@ -108,6 +108,8 @@
 
 	let root = $state<HTMLDivElement>()
 	$effect(() => {
+		// The cleanup clears this model, not the next one the prop already gives.
+		const m = vm
 		vm.root = root ?? null
 		const keys = (e: KeyboardEvent) => itemKey(e, vm)
 		vm.keys = keys
@@ -120,10 +122,10 @@
 		// The arrows follow the calendar: in a month, ↓ is a week on.
 		vm.arrow = (from, key) => calendarArrow(allEvents, from, key, span, cal.weekStart, cal.weekends)
 		return () => {
-			if (vm.root === root) vm.root = null
-			if (vm.keys === keys) vm.keys = null
-			vm.reveal = null
-			vm.arrow = null
+			if (m.root === root) m.root = null
+			if (m.keys === keys) m.keys = null
+			m.reveal = null
+			m.arrow = null
 		}
 	})
 

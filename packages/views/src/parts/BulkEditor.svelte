@@ -25,6 +25,13 @@
 	const where = $derived(rows.length === 1 ? 'this row' : `${rows.length} rows`)
 	/** An app's editor (a field kind's, or its ref picker; ./field-kinds, ./ref-editor) brings its own surface; it only needs a place to hang from. */
 	const ownPopover = $derived(!!f && (!!vm.kind(f)?.editor || (f.type === 'ref' && !!refEditor())))
+	/**
+	 * The kit's pickers (dates, choices) are a surface of their own too, placed by floatOver: in a
+	 * popover they'd sit over a second box that peeks out around them, so they hang alone, under
+	 * what they were asked from.
+	 */
+	const ownSurface = $derived(!!f && !ownPopover && !vm.kind(f)?.editor && (f.type === 'date' || f.type === 'choice' || f.type === 'multi'))
+	const under = $derived(s ? { left: s.at.left, top: s.at.bottom + 4, width: s.at.width } : null)
 
 	/** What the editor starts from: the value when every row has the same one, else nothing. */
 	const start = $derived.by((): Value => {
@@ -61,6 +68,12 @@
 			<CellEditor field={f} value={start} count={rows.length} kinds={vm.kinds} {rows} oncommit={(t, m) => set(t, m)} oncancel={close} />
 		</div>
 	{/key}
+{:else if s && f && rows.length && ownSurface}
+	{#key s}
+		<div class="dv-bulk-hang" {@attach fixedAt(() => under!)} data-testid="bulk-editor">
+			<CellEditor field={f} value={start} count={rows.length} kinds={vm.kinds} {rows} onoptions={vm.canEditOptions(f) ? () => (close(), vm.editOptions(f.id)) : undefined} oncommit={(t, m) => set(t, m)} oncancel={close} />
+		</div>
+	{/key}
 {:else if s && f && rows.length}
 	{#key s}
 		<Popover.Root open onOpenChange={(o) => !o && close()}>
@@ -71,11 +84,11 @@
 						<Button variant="ghost" size="sm" class="justify-start gap-2 font-normal" onclick={() => set('no')} data-testid="bulk-uncheck"><ParasolIcon name="lucide:square" class="size-4" />Not checked</Button>
 					</div>
 				{:else}
-					<div class="dv-bulk-edit" class:choice={f.type === 'choice' || f.type === 'multi'}>
+					<div class="dv-bulk-edit">
 						<CellEditor field={f} value={start} count={rows.length} kinds={vm.kinds} {rows} align={vm.typeOf(f).align === 'end' ? 'end' : 'start'} onoptions={vm.canEditOptions(f) ? () => (close(), vm.editOptions(f.id)) : undefined} oncommit={(t, m) => set(t, m)} oncancel={close} />
 					</div>
 				{/if}
-				{#if f.type !== 'choice' && f.type !== 'multi'}<p class="dv-bulk-note">Sets {f.name} in {where}</p>{/if}
+				{#if !s.quiet}<p class="dv-bulk-note">Sets {f.name} in {where}</p>{/if}
 			</Popover.Content>
 		</Popover.Root>
 	{/key}
@@ -87,23 +100,17 @@
 		position: relative;
 		min-height: var(--parasol-control-h, 2rem);
 	}
-	.dv-bulk-edit:not(.choice) :global(.dv-edit) {
+	.dv-bulk-edit :global(.dv-edit) {
 		position: relative;
 		min-height: var(--parasol-control-h, 2rem);
 		border: 1px solid var(--input, var(--border));
 		border-radius: var(--parasol-radius-6);
 	}
 	/* In the popover it's a plain field again (rule 8), not the table's lifted card. */
-	.dv-bulk-edit:not(.choice) :global(.dv-edit:is(:focus, :focus-visible)) {
+	.dv-bulk-edit :global(.dv-edit:is(:focus, :focus-visible)) {
 		border-color: var(--input-focus);
 		outline: 0;
 		box-shadow: 0 0 0 var(--parasol-focus-ring-field-width) var(--parasol-focus-field-ring);
-	}
-	.dv-bulk-edit.choice {
-		margin: calc(-1 * var(--parasol-space-1-5));
-	}
-	.dv-bulk-edit.choice :global(.dv-choose) {
-		position: relative;
 	}
 	/* Where an app's ref picker hangs its own popover: the button or menu item it was asked from. */
 	.dv-bulk-hang {

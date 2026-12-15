@@ -520,7 +520,8 @@
 
 	const focusField = (el: HTMLInputElement) => {
 		if (autofocus !== 'field' && !seed) return
-		el.focus()
+		// No scroll: a panel that floats over a value focuses before it's placed, and the page would jump to where it was.
+		el.focus({ preventScroll: true })
 		el.setSelectionRange(el.value.length, el.value.length)
 	}
 

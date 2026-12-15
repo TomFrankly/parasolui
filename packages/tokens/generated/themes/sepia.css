@@ -137,8 +137,10 @@ html.reader-sepia {
 	--color-parasol-selection: #ecd6b3;
 	--parasol-tint-hover: color-mix(in srgb, var(--color-parasol-text-1) 4%, transparent);
 	--color-parasol-island-frame: #dfd6c3;
+	--color-parasol-backdrop: var(--color-parasol-bg-0);
 	--parasol-tint-active: color-mix(in srgb, var(--color-parasol-text-1) 8%, transparent);
 	--color-parasol-card-bg: #ffffff;
+	--color-parasol-card: var(--color-parasol-bg-0);
 	--color-parasol-menu-bg: #fffaf0;
 	--color-parasol-menu-border: var(--color-parasol-border-1);
 	--color-parasol-menu-raised-bg: var(--color-parasol-menu-bg);
@@ -358,7 +360,7 @@ html.reader-sepia {
 .ui-lab-sepia,
 html.reader-sepia {
 	--background: var(--color-parasol-bg-0);
-	--card: var(--color-parasol-bg-0);
+	--card: var(--color-parasol-card);
 	--card-foreground: var(--foreground);
 	--popover: var(--color-parasol-menu-bg);
 	--popover-foreground: var(--foreground);

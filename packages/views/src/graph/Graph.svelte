@@ -53,12 +53,14 @@
 	let drawing = $state<{ from: string; to: Point; over: string | null } | null>(null)
 
 	$effect(() => {
+		// The cleanup clears this model, not the next one the prop already gives.
+		const m = vm
 		vm.root = root ?? null
 		const keys = (e: KeyboardEvent) => arrowKey(e) || itemKey(e, vm)
 		vm.keys = keys
 		return () => {
-			if (vm.root === root) vm.root = null
-			if (vm.keys === keys) vm.keys = null
+			if (m.root === root) m.root = null
+			if (m.keys === keys) m.keys = null
 		}
 	})
 	// A picked arrow whose link has gone (undone, unlinked elsewhere) isn't picked any more.

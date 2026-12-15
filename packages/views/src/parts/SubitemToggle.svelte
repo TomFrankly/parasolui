@@ -8,6 +8,10 @@
   says so ("Show 1 of 3 sub-items"), and a parent with none that pass has no toggle. A greyed parent
   (shown only for its sub-items) is always open, so it has no toggle either.
 
+  In a list on a phone the two come apart (`part`): the indent stays before the row and the toggle
+  goes to the row's end, as Todoist's app has it, so a thumb reaching for a row's checkbox can't
+  catch the toggle instead.
+
   Keyboard: the toggle is a kit Button, a Tab stop like a row's Open button; Enter and Space press
   it. The row's menu (⌘/) has the same action as "Show sub-items" / "Hide sub-items".
 -->
@@ -18,7 +22,19 @@
 	import type { ViewModel } from '../view-model.svelte'
 	import { subitemsLabel } from './items'
 
-	let { vm, id, place }: { vm: ViewModel; id: string; /** Which layout draws it. */ place: 'table' | 'list' | 'card' } = $props()
+	let {
+		vm,
+		id,
+		place,
+		part = 'both',
+	}: {
+		vm: ViewModel
+		id: string
+		/** Which layout draws it. */
+		place: 'table' | 'list' | 'card'
+		/** Both the indent and the toggle (before the title), the indent alone, or the toggle alone (at a phone row's end). */
+		part?: 'both' | 'indent' | 'toggle'
+	} = $props()
 
 	const depth = $derived(vm.result.depth?.[id] ?? 0)
 	const count = $derived(vm.result.subitems?.[id])
@@ -33,8 +49,10 @@
 	const key = (e: KeyboardEvent) => (e.key === 'Enter' || e.key === ' ') && e.stopPropagation()
 </script>
 
-{#if place !== 'card'}
-	<span class="dv-sub" style:--dv-depth={depth} data-testid="subitem-lead" data-depth={depth}>
+{#if place !== 'card' && part === 'indent'}
+	<span class="dv-sub-indent" style:--dv-depth={depth} data-testid="subitem-lead" data-depth={depth}></span>
+{:else if place !== 'card'}
+	<span class={['dv-sub', part === 'toggle' && 'end']} style:--dv-depth={depth} data-testid={part === 'toggle' ? 'subitem-end' : 'subitem-lead'} data-depth={depth}>
 		{#if shown}
 			<Button variant="ghost" size="icon-xs" class="dv-sub-toggle size-5 text-muted-foreground" aria-expanded={open} aria-label={label} onpointerdown={own} ondblclick={own} onkeydown={key} onclick={() => vm.toggleOpen(id)} data-testid="subitem-toggle" {@attach shellTooltip({ text: tip })}><ParasolIcon name={open ? 'lucide:chevron-down' : 'lucide:chevron-right'} class="size-3.5" /></Button>
 		{/if}
@@ -53,6 +71,17 @@
 		inline-size: calc((var(--dv-depth) + 1) * var(--parasol-space-5));
 		margin-inline-end: var(--parasol-space-1);
 		vertical-align: middle;
+	}
+	/* A phone row's indent: one toggle's width a level, the toggle itself being at the row's end. */
+	.dv-sub-indent {
+		display: inline-block;
+		flex: none;
+		inline-size: calc(var(--dv-depth) * var(--parasol-space-5));
+	}
+	/* The toggle at a phone row's end: its own place, kept on a row without one so the ends line up. */
+	.dv-sub.end {
+		inline-size: var(--parasol-space-5);
+		margin-inline: var(--parasol-space-1) 0;
 	}
 	:global(.dv-sub-count) {
 		margin-inline-end: var(--parasol-space-1-5);

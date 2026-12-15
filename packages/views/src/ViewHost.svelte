@@ -73,6 +73,8 @@
   - `holdRows` (off by default): a row being edited keeps its place in a sorted, filtered or
     grouped view until the edit is done (the change kept and its editor shut, or its title left),
     in the view and in the open row's page alike; then it moves or leaves as the view says.
+  - `viewSettings` (on by default): the toolbar's Settings, Filter and Sort. Off for an app that
+    bakes the view's layout, properties, filters and sorts in (view.list, view.fields, …).
   - Its methods (bind:this): `focus()` to put focus in the view, `focusSearch()` for an app's `/`,
     `step(±1)` and `canStep(±1)` for the page's previous and next, `close()`, and `selection()`.
   - The app's actions on what's selected: `selection()` gives the selected rows in the view's order
@@ -356,8 +358,8 @@
 	import '@parasolui/ui/drawer/drawer.css'
 
 	let {
-		source,
-		view,
+		source: sourceProp,
+		view: viewProp,
 		views,
 		page,
 		pageParts,
@@ -377,6 +379,7 @@
 		rowIn = 'pane',
 		triage = false,
 		holdRows = false,
+		viewSettings = true,
 		filterBar = true,
 		settingsDocked = true,
 		scopeChip,
@@ -395,6 +398,7 @@
 		onnew,
 		newRow,
 		newLabel = 'New',
+		searchPlaceholder = 'Find rows',
 		toolbar = 'full',
 		tabs = true,
 		onmenu,
@@ -471,6 +475,8 @@
 		triage?: boolean
 		/** A row being edited keeps its place (off by default): a view sorted, filtered or grouped by what's changing doesn't move or drop the row while its value is typed or its editor or menu is open (in the view or the open row's page); once the edit is done, it does. Notion's and Sheets' way. */
 		holdRows?: boolean
+		/** The toolbar offers the view's settings: Settings (Layout, Properties, Group), Filter and Sort (on by default). Off for an app that sets the view up in code and doesn't let people change it; search, ⋯ and New stay. */
+		viewSettings?: boolean
 		/** Shows the filter bar under the toolbar while the view has rules (on by default). Off for a view embedded in a page (Notion's linked views): the Filter button's count and panel show them. */
 		filterBar?: boolean
 		/** The view's settings panel docks beside the layout while it's open (on by default). Off when the host shows `vm.settings` elsewhere (a page tab's popover in Customize layout). */
@@ -521,6 +527,8 @@
 		newRow?: 'top' | 'end'
 		/** New's label ('New'; "New link"): its word while the toolbar has room, its tooltip once it's an icon. */
 		newLabel?: string
+		/** The toolbar's search field's placeholder, naming what it finds: 'Find rows' by default; "Find tickets" in a help desk. */
+		searchPlaceholder?: string
 		/** The toolbar's form. `full` (the default): the views' tabs, Filter and Sort buttons, Settings (Layout, Properties, Group) and ⋯. `compact`, for one fixed view in an app that lists its views elsewhere: only `lead`, search and Settings (which holds those panels and counts the rules and sorts), then ⋯, `end` and New. */
 		toolbar?: 'full' | 'compact'
 		/** Opens the app's sidebar drawer: shown as the kit's MenuButton at the toolbar's start on a phone. */
@@ -576,6 +584,20 @@
 	// when you change folders: the new view's model starts with the row the one on screen had open,
 	// and how it was open. A new source starts closed. `shownVm` is the model on screen, set by an
 	// effect: a $derived can be worked out for a change that never lands, so it isn't noted there.
+	//
+	// The source and view are read from the props here only, in an effect, and kept: everything else
+	// reads these. An app often hands them over through its own $derived (the open database's current
+	// view), and Svelte before 5.58.1 stopped telling that $derived about later changes once it was
+	// worked out outside any effect, as a cleanup reading the model on the way out did: the view then
+	// stuck on the one shown when the database changed.
+	// svelte-ignore state_referenced_locally
+	let source = $state.raw(sourceProp)
+	// svelte-ignore state_referenced_locally
+	let view = $state.raw(viewProp)
+	$effect.pre(() => {
+		source = sourceProp
+		view = viewProp
+	})
 	let shownVm: { source: DataSource; vm: ViewModel } | null = null
 	// Every model worked out and not yet let go: some never reach the screen (a $derived can be
 	// worked out again before it lands), and those are let go with the one that did.
@@ -628,6 +650,9 @@
 	})
 	$effect(() => {
 		vm.holdRows = holdRows
+	})
+	$effect(() => {
+		vm.viewSettings = viewSettings
 	})
 	$effect(() => {
 		vm.filterBar = filterBar
@@ -1252,7 +1277,7 @@
 		<!-- A page in place of the view hides the view rather than closing it, so it comes back as it was. -->
 		<div class="dv-view" class:away={covered} inert={covered} {@attach searchMarks(() => vm.view.search)}>
 			{#if header}<div class="dv-header" data-testid="view-header">{@render header()}</div>{/if}
-			<ViewBody {vm} {views} lead={(onmenu && viewport.phone) || lead ? start : undefined} {end} onnew={newHandler} {newLabel} {toolbar} {tabs} {busy} {settingsDocked}>
+			<ViewBody {vm} {views} lead={(onmenu && viewport.phone) || lead ? start : undefined} {end} onnew={newHandler} {newLabel} {searchPlaceholder} {toolbar} {tabs} {busy} {settingsDocked}>
 				{#if failed && !vm.source.rows.length}<div class="dv-empty-state" data-testid="view-error">
 						<EmptyState icon="lucide:cloud-off" title="Couldn't load these rows" description={failed}>
 							{#snippet actions()}{#if retry}<Button variant="outline" size="sm" onclick={retry} data-testid="view-retry">Retry</Button>{/if}{/snippet}

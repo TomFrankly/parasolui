@@ -37,13 +37,15 @@
 	layoutMotion(() => vm, () => root)
 	// Where focus goes back to after a menu or the bulk bar acts (vm.refocus).
 	$effect(() => {
+		// The cleanup clears this model, not the next one the prop already gives.
+		const m = vm
 		vm.root = root ?? null
 		// Its keys, for a key pressed while focus was nowhere (ViewHost hands it here).
 		const keys = (e: KeyboardEvent) => itemKey(e, vm)
 		vm.keys = keys
 		return () => {
-			if (vm.root === root) vm.root = null
-			if (vm.keys === keys) vm.keys = null
+			if (m.root === root) m.root = null
+			if (m.keys === keys) m.keys = null
 		}
 	})
 	const width = $derived({ s: 220, m: 272, l: 320 }[vm.view.gallery.size])
@@ -162,6 +164,8 @@
 	/** Each column's way to scroll an undrawn card into view (design rule 86), by group key. */
 	const reveals = new Map<string, (id: string) => Promise<void> | false>()
 	$effect(() => {
+		// The cleanup clears this model, not the next one the prop already gives.
+		const m = vm
 		const claim = (id: string) => {
 			for (const r of reveals.values()) {
 				const shown = r(id)
@@ -179,11 +183,13 @@
 		}
 		// A row just added is in no column until the columns' next update: then its column takes it.
 		vm.reveal = (id) => claim(id) ?? tick().then(() => claim(id) ?? toColumn(id))
-		return () => (vm.reveal = null)
+		return () => (m.reveal = null)
 	})
 	// ← → go to the card beside in the next column, skipping folded and empty ones; ↓ ↑ walk
 	// down the column and stop at its end.
 	$effect(() => {
+		// The cleanup clears this model, not the next one the prop already gives.
+		const m = vm
 		if (subgroups) return
 		const arrow = (from: string, key: string) => {
 			const cols = groups.map((g) => (g.collapsed ? [] : g.rows))
@@ -193,7 +199,7 @@
 		}
 		vm.arrow = arrow
 		return () => {
-			if (vm.arrow === arrow) vm.arrow = null
+			if (m.arrow === arrow) m.arrow = null
 		}
 	})
 </script>

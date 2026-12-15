@@ -50,6 +50,13 @@
 			"description": "The New button's label. Default: 'New'."
 		},
 		{
+			"name": "searchPlaceholder",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The search field's placeholder. Default: 'Find rows'."
+		},
+		{
 			"name": "toolbar",
 			"kind": "prop",
 			"type": "'full' | 'compact'",

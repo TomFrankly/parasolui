@@ -106,7 +106,7 @@ html.reader-sepia,
 .aquaDark-mode,
 .ui-lab-aquaDark {
 	--background: var(--color-parasol-bg-0);
-	--card: var(--color-parasol-bg-0);
+	--card: var(--color-parasol-card);
 	--card-foreground: var(--foreground);
 	--popover: var(--color-parasol-menu-bg);
 	--popover-foreground: var(--foreground);
@@ -836,7 +836,7 @@ html.reader-sepia {
 .catppuccinDark-mode,
 .ui-lab-catppuccinDark {
 	--color-mode-text-shadow: rgba(0, 0, 0, 0.15);
-	--color-mode-bg-2: #141423;
+	--color-mode-bg-2: #141320;
 	--color-mode-border-1: #303041;
 	--color-mode-hover-color: #282839;
 	--color-mode-red-2: #493446;
@@ -940,7 +940,7 @@ html.reader-sepia {
 .nordDark-mode,
 .ui-lab-nordDark {
 	--color-mode-text-shadow: rgba(0, 0, 0, 0.15);
-	--color-mode-bg-2: #303646;
+	--color-mode-bg-2: #292f3b;
 	--color-mode-border-1: #4f5667;
 	--color-mode-hover-color: #464d5e;
 	--color-mode-red-2: #554857;
@@ -997,7 +997,7 @@ html.reader-sepia {
 	--color-mode-hover-color: #ebdbb2;
 	--color-mode-red-2: #f2d9b4;
 	--color-mode-orange-2: #f2e2b1;
-	--color-mode-blue-1: #376247;
+	--color-mode-blue-1: #396449;
 	--color-option-default-bg: rgba(60, 56, 54, 0.1);
 	--color-option-default-text: #3c3836;
 	--color-option-gray-bg: rgba(102, 92, 84, 0.16);
@@ -1044,7 +1044,7 @@ html.reader-sepia {
 .gruvboxDark-mode,
 .ui-lab-gruvboxDark {
 	--color-mode-text-shadow: rgba(0, 0, 0, 0.15);
-	--color-mode-bg-2: #1d1d1d;
+	--color-mode-bg-2: #181b1c;
 	--color-mode-border-1: #3b3b3b;
 	--color-mode-hover-color: #323232;
 	--color-mode-red-2: #522f2a;
@@ -1148,7 +1148,7 @@ html.reader-sepia {
 .rosePineDark-mode,
 .ui-lab-rosePineDark {
 	--color-mode-text-shadow: rgba(0, 0, 0, 0.15);
-	--color-mode-bg-2: #151323;
+	--color-mode-bg-2: #15121f;
 	--color-mode-border-1: #312f41;
 	--color-mode-hover-color: #292739;
 	--color-mode-red-2: #482d42;
@@ -1252,12 +1252,12 @@ html.reader-sepia {
 .yin-mode,
 .ui-lab-yin {
 	--color-mode-text-shadow: rgba(0, 0, 0, 0.15);
-	--color-mode-bg-2: #010101;
+	--color-mode-bg-2: #000000;
 	--color-mode-border-1: #1b1b1b;
-	--color-mode-hover-color: #101010;
-	--color-mode-red-2: #361d1d;
-	--color-mode-orange-2: #2c281c;
-	--color-mode-blue-1: #7e99ba;
+	--color-mode-hover-color: #151515;
+	--color-mode-red-2: #3b2222;
+	--color-mode-orange-2: #312d21;
+	--color-mode-blue-1: #819cbd;
 	--color-option-default-bg: rgba(255, 255, 255, 0.1);
 	--color-option-default-text: #ffffff;
 	--color-option-gray-bg: rgba(160, 160, 160, 0.22);
@@ -1289,11 +1289,11 @@ html.reader-sepia {
 	--color-option-pink-circle: #ffb3d9;
 	--color-option-red-circle: #ff8080;
 	--color-mode-accent-color-hover: #ffffff;
-	--color-mode-accent-color-light: #252525;
-	--color-mode-button-bg-secondary: #232323;
-	--color-mode-button-bg-secondary-hover: #2c2c2c;
-	--color-mode-button-bg-secondary-pressed: #333333;
-	--color-mode-danger-color-light: #361d1d;
+	--color-mode-accent-color-light: #2a2a2a;
+	--color-mode-button-bg-secondary: #262626;
+	--color-mode-button-bg-secondary-hover: #2f2f2f;
+	--color-mode-button-bg-secondary-pressed: #363636;
+	--color-mode-danger-color-light: #3b2222;
 	--color-mode-small-shadow: 0px 0.1875rem 2rem 0px rgb(0 0 0 / 0.1);
 	--color-mode-large-shadow: 0px 0.1875rem 3rem 0px rgb(0 0 0 / 0.2);
 	--color-mode-inset-shadow-top: inset 0px 4px 8px 0px rgb(0 0 0 / 0.12);
@@ -1465,7 +1465,7 @@ html.reader-sepia {
 	--color-mode-hover-color: #e9dcc2;
 	--color-mode-red-2: #f0dac6;
 	--color-mode-orange-2: #ebddbf;
-	--color-mode-blue-1: #22645e;
+	--color-mode-blue-1: #256660;
 	--color-option-default-bg: rgba(58, 42, 32, 0.1);
 	--color-option-default-text: #3a2a20;
 	--color-option-gray-bg: rgba(109, 90, 74, 0.16);
@@ -1512,7 +1512,7 @@ html.reader-sepia {
 .lofiDark-mode,
 .ui-lab-lofiDark {
 	--color-mode-text-shadow: rgba(0, 0, 0, 0.15);
-	--color-mode-bg-2: #1f1714;
+	--color-mode-bg-2: #191311;
 	--color-mode-border-1: #3d3430;
 	--color-mode-hover-color: #352c28;
 	--color-mode-red-2: #52302a;
@@ -1569,7 +1569,7 @@ html.reader-sepia {
 	--color-mode-hover-color: #e7edd9;
 	--color-mode-red-2: #eee5d9;
 	--color-mode-orange-2: #e8e8cf;
-	--color-mode-blue-1: #326f62;
+	--color-mode-blue-1: #2e6c5f;
 	--color-option-default-bg: rgba(34, 45, 26, 0.1);
 	--color-option-default-text: #222d1a;
 	--color-option-gray-bg: rgba(85, 102, 74, 0.16);
@@ -1616,7 +1616,7 @@ html.reader-sepia {
 .matchaDark-mode,
 .ui-lab-matchaDark {
 	--color-mode-text-shadow: rgba(0, 0, 0, 0.15);
-	--color-mode-bg-2: #1a150f;
+	--color-mode-bg-2: #15120e;
 	--color-mode-border-1: #37312b;
 	--color-mode-hover-color: #2f2923;
 	--color-mode-red-2: #4a3127;
@@ -1673,7 +1673,7 @@ html.reader-sepia {
 	--color-mode-hover-color: #d6eaee;
 	--color-mode-red-2: #e7e3e3;
 	--color-mode-orange-2: #dfe5da;
-	--color-mode-blue-1: #1b6973;
+	--color-mode-blue-1: #1f6b75;
 	--color-option-default-bg: rgba(12, 47, 59, 0.1);
 	--color-option-default-text: #0c2f3b;
 	--color-option-gray-bg: rgba(63, 102, 118, 0.16);
@@ -1720,7 +1720,7 @@ html.reader-sepia {
 .deepSeaDark-mode,
 .ui-lab-deepSeaDark {
 	--color-mode-text-shadow: rgba(0, 0, 0, 0.15);
-	--color-mode-bg-2: #021422;
+	--color-mode-bg-2: #020c15;
 	--color-mode-border-1: #1c3140;
 	--color-mode-hover-color: #041826;
 	--color-mode-red-2: #3b313c;
@@ -1928,7 +1928,7 @@ html.reader-sepia {
 .aquaDark-mode,
 .ui-lab-aquaDark {
 	--color-mode-text-shadow: rgba(0, 0, 0, 0.15);
-	--color-mode-bg-2: #123841;
+	--color-mode-bg-2: #012128;
 	--color-mode-border-1: #1c424c;
 	--color-mode-hover-color: #113841;
 	--color-mode-red-2: #383b43;

@@ -9,10 +9,13 @@
 //
 // `keepScrollGutter()` swaps that padding for the scrollbar itself while the lock is on: <html>
 // keeps `overflow-y: scroll`, so its track stays (with nothing to scroll, as a window's does
-// behind a sheet), and <body> is held still with `position: fixed` at the page's scroll offset,
-// so the page can't scroll under the overlay. The viewport is the same width and nothing under
-// the overlay moves; the page's scroll offset is put back when the lock comes off. A page that
-// is already held this way (a full-screen view) is left as it is.
+// behind a sheet), and <body> is held still: fixed to the viewport (`inset: 0`), it becomes the
+// page's scroller (Bits' `overflow: hidden` makes it one), scrolled to the page's offset, so the
+// page can't scroll under the overlay. The viewport is the same width and nothing under the
+// overlay moves, sticky bars (a site's header) included: they stick to <body>'s scrollport as they
+// stuck to the viewport's. (Holding <body> with `top: -offset` instead would carry a sticky header
+// up off the screen with the page.) The page's scroll offset is put back when the lock comes off.
+// A page that is already held (a full-screen view) is left as it is.
 //
 // Not `scrollbar-gutter: stable`: Chromium drops a styled (::-webkit-scrollbar) root scrollbar's
 // gutter once the root's overflow is hidden, which the kit's scrollbars.css always is.
@@ -39,13 +42,14 @@ type Keeper = {
 	at: { x: number; y: number }
 }
 
-/** The inline styles a hold sets: [element, property, value]. */
-const HOLD = (y: number): [0 | 1, string, string][] => [
+/** The inline styles a hold sets: [element, property, value]. <body> fills the viewport and is scrolled to the page's offset. */
+const HOLD: [0 | 1, string, string][] = [
 	[0, 'overflow-y', 'scroll'],
 	[1, 'position', 'fixed'],
-	[1, 'top', `${-y}px`],
+	[1, 'top', '0px'],
 	[1, 'left', '0px'],
 	[1, 'right', '0px'],
+	[1, 'bottom', '0px'],
 ]
 
 const keepers = new WeakMap<Document, Keeper>()
@@ -70,7 +74,7 @@ function update(doc: Document, keeper: Keeper) {
 		if (keeper.held) {
 			const held = keeper.held
 			keeper.held = null
-			HOLD(0).forEach(([el, prop], i) => write(els[el].style, prop, held[i]))
+			HOLD.forEach(([el, prop], i) => write(els[el].style, prop, held[i]))
 			win.scrollTo({ left: keeper.at.x, top: keeper.at.y, behavior: 'instant' })
 		}
 		for (const prop of PADDING) keeper.unlocked.set(prop, read(body.style, prop))
@@ -89,9 +93,10 @@ function update(doc: Document, keeper: Keeper) {
 	// Already held still (a full-screen view): its scrollbar stays as it is.
 	if (win.getComputedStyle(body).position === 'fixed') return
 	keeper.at = { x: win.scrollX, y: win.scrollY }
-	const hold = HOLD(keeper.at.y)
-	keeper.held = hold.map(([el, prop]) => read(els[el].style, prop))
-	for (const [el, prop, value] of hold) els[el].style.setProperty(prop, value)
+	keeper.held = HOLD.map(([el, prop]) => read(els[el].style, prop))
+	for (const [el, prop, value] of HOLD) els[el].style.setProperty(prop, value)
+	body.scrollTop = keeper.at.y
+	body.scrollLeft = keeper.at.x
 }
 
 /** Start keeping the scrollbar gutter while Bits UI locks scrolling. Safe to call often. */

@@ -35,13 +35,15 @@
 	layoutMotion(() => vm, () => root)
 	// Where focus goes back to after a menu or the bulk bar acts (vm.refocus).
 	$effect(() => {
+		// The cleanup clears this model, not the next one the prop already gives.
+		const m = vm
 		vm.root = root ?? null
 		// Its keys, for a key pressed while focus was nowhere (ViewHost hands it here).
 		const keys = (e: KeyboardEvent) => quickLook(e) || itemKey(e, vm)
 		vm.keys = keys
 		return () => {
-			if (vm.root === root) vm.root = null
-			if (vm.keys === keys) vm.keys = null
+			if (m.root === root) m.root = null
+			if (m.keys === keys) m.keys = null
 		}
 	})
 	const min = $derived({ s: 180, m: 240, l: 320 }[vm.view.gallery.size])
@@ -137,6 +139,8 @@
 		wasPinned = now
 	})
 	$effect(() => {
+		// The cleanup clears this model, not the next one the prop already gives.
+		const m = vm
 		vm.reveal = (id) => {
 			if (masonry) {
 				for (const r of reveals.values()) if (r(id)) return
@@ -145,11 +149,13 @@
 			const it = flat.items.find((x) => x.ids.includes(id))
 			if (it) return win.reveal(it.key, () => root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`))
 		}
-		return () => (vm.reveal = null)
+		return () => (m.reveal = null)
 	})
 	// ↓ ↑ go to the card below or above, on the lines the cards are drawn in: each group's
 	// cards `cols` to a line, as the grid lays them and as masonry deals them to its columns. ← → walk in order.
 	$effect(() => {
+		// The cleanup clears this model, not the next one the prop already gives.
+		const m = vm
 		const arrow = (from: string, key: string) => {
 			if (key !== 'ArrowDown' && key !== 'ArrowUp') return undefined
 			const lines: string[][] = []
@@ -159,7 +165,7 @@
 		}
 		vm.arrow = arrow
 		return () => {
-			if (vm.arrow === arrow) vm.arrow = null
+			if (m.arrow === arrow) m.arrow = null
 		}
 	})
 

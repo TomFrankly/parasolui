@@ -118,22 +118,44 @@ test.describe('DropdownMenu', () => {
 		await expect(date.locator('[data-slot="dropdown-menu-radio-item-indicator"] svg')).toHaveCount(1)
 	})
 
-	test('a group heading lines up with the rows', async ({ page }) => {
+	test('a group heading lines up with the rows’ leading edge', async ({ page }) => {
 		await open(page)
 		const x = await page.evaluate(() => {
-			const text = (el: Element) => {
+			const text = (el: Element | Node) => {
 				const r = document.createRange()
 				r.selectNodeContents(el)
 				return r.getBoundingClientRect().left
 			}
 			const head = document.querySelector('[data-slot="dropdown-menu-group-heading"]')!
-			const row = [...document.querySelectorAll('[role="menuitemradio"]')].find((e) => e.textContent?.includes('Title'))!
+			const menu = head.closest('[role="menu"]')!
+			// The rows' leading edge: where a leading icon starts, else where a row's text starts.
+			const icon = menu.querySelector('.parasol-menu-row > svg:first-child:not([data-menu-trailing])')
+			const row = [...menu.querySelectorAll('[role="menuitemradio"]')].find((e) => e.textContent?.includes('Title'))!
 			const label = [...row.childNodes].find((n) => n.nodeType === 3 && n.textContent!.trim())!
-			const r = document.createRange()
-			r.selectNodeContents(label)
-			return [text(head), r.getBoundingClientRect().left]
+			return [text(head), icon ? icon.getBoundingClientRect().left : text(label)]
 		})
 		expect(Math.abs(x[0] - x[1])).toBeLessThan(1)
+	})
+
+	test('a row whose name wraps keeps its icon and check on the first line', async ({ page }) => {
+		await open(page)
+		const tops = await page.evaluate(() => {
+			const menu = document.querySelector('[role="menu"]') as HTMLElement
+			menu.style.maxWidth = '160px'
+			const row = [...menu.querySelectorAll('[role="menuitemradio"]')].find((e) => e.textContent?.includes('Date'))!
+			const label = [...row.childNodes].find((n) => n.nodeType === 3 && n.textContent!.trim())!
+			label.textContent = 'Date the capture was first saved'
+			const r = document.createRange()
+			r.selectNodeContents(label)
+			const lines = r.getClientRects()
+			const first = lines[0]
+			const mid = (el: Element) => { const b = el.getBoundingClientRect(); return (b.top + b.bottom) / 2 }
+			const check = row.querySelector('[data-slot="dropdown-menu-radio-item-indicator"] svg')!
+			const icon = menu.querySelector('.parasol-menu-row > svg:first-child:not([data-menu-trailing])')
+			return { lines: new Set([...lines].map((l) => Math.round(l.top))).size, line: (first.top + first.bottom) / 2, check: mid(check), icon: icon ? mid(icon) : null }
+		})
+		expect(tops.lines).toBeGreaterThan(1)
+		expect(Math.abs(tops.check - tops.line)).toBeLessThan(2)
 	})
 
 	/** Each row's and heading's text start (px from the menu), its height and its corner radius. */
@@ -167,12 +189,16 @@ test.describe('DropdownMenu', () => {
 		})
 	}
 
-	test('a menu with a leading icon on any row starts every row and heading in one text column', async ({ page }) => {
+	test('a menu with a leading icon on any row starts every row in one text column, its headings at the leading edge', async ({ page }) => {
 		await page.goto('/#/solo/part:dropdownmenu')
 		for (const name of ['Flow', 'Caption options']) {
 			await page.getByRole('button', { name }).click()
 			const { rows } = await rowShapes(page)
-			expect(new Set(rows.map((r) => r.x)).size, `${name}: ${rows.map((r) => `${r.name} ${r.x}`).join(', ')}`).toBe(1)
+			const said = `${name}: ${rows.map((r) => `${r.name} ${r.x}`).join(', ')}`
+			const items = rows.filter((r) => r.row)
+			expect(new Set(items.map((r) => r.x)).size, said).toBe(1)
+			// A heading starts where a row's icon does, left of the text column.
+			for (const h of rows.filter((r) => !r.row)) expect(h.x, said).toBeLessThan(items[0]!.x)
 			await page.keyboard.press('Escape')
 			await expect(page.getByRole('menu')).toHaveCount(0)
 		}
