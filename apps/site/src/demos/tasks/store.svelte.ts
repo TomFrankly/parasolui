@@ -1,6 +1,7 @@
 /**
  * The Tasks demo's data: two linked collections, Tasks and Projects, each a MemorySource, and the
- * saved views the sidebar lists. Everything is in memory: a reload starts over.
+ * saved views the sidebar lists. The tasks and projects are kept in this browser (persistSource),
+ * so edits come back on a reload; Settings › General › Reset data puts back the seed.
  *
  * A link is `<kind>:<row id>` (`project:kitchen`, `task:t12`): a task's Project and Parent task
  * hold one, and one resolver (`linkResolver`) names them, opens them and lets them be picked.
@@ -11,7 +12,7 @@
  * repeat rule), and a project's Tasks, Progress and Summary are worked out by `ProjectSource`
  * (they become rollups set up from the + column menu).
  */
-import { MemorySource, type MemoryRow } from '@parasolui/views'
+import { MemorySource, persistSource, type MemoryRow } from '@parasolui/views'
 import { groupBy, makeView, refKind, runQuery, type CellData, type Field, type FilterItem, type RefResolver, type Value, type ViewConfig } from '@parasolui/views/core'
 import { ME, PEOPLE, PROJECTS, TASKS, type Unit } from './seed'
 
@@ -159,6 +160,12 @@ const taskRows: MemoryRow[] = TASKS.map((t, i) => ({
 }))
 
 export const tasks = new MemorySource(TASK_FIELDS, taskRows)
+/** Where the demo's rows are kept in this browser. */
+const DATA_KEY = 'parasolui-site:tasks-data'
+/** A source as the demo ships it, for Reset data. */
+const shipped = (source: MemorySource) => ({ rows: $state.snapshot(source.data) as MemoryRow[], fields: $state.snapshot(source.fields) as Field[], bodies: $state.snapshot(source.bodies) })
+const taskSeed = shipped(tasks)
+const keptTasks = persistSource(tasks, { key: `${DATA_KEY}:tasks` })
 
 // #region projects
 const PROJECT_STATUS = [
@@ -219,6 +226,22 @@ export const projects = new ProjectSource(
 	PROJECT_FIELDS,
 	PROJECTS.map((p) => ({ id: p.id, values: { name: p.name, status: p.status, deadline: p.deadline == null ? null : inDays(p.deadline), owner: p.owner } })),
 )
+// #region persist
+const projectSeed = shipped(projects)
+const keptProjects = persistSource(projects, { key: `${DATA_KEY}:projects` })
+
+/** Settings › General › Reset data: the tasks and projects back to the ones the demo ships with. */
+export function resetData() {
+	for (const [kept, seed] of [
+		[keptTasks, taskSeed],
+		[keptProjects, projectSeed],
+	] as const) {
+		kept.source.load(structuredClone(seed.rows), structuredClone(seed.fields))
+		kept.source.bodies = structuredClone(seed.bodies)
+		kept.save()
+	}
+}
+// #endregion
 /** A project's sidebar dot. */
 export const hueOfProject = (id: string) => PROJECTS.find((p) => p.id === id)?.hue ?? 'gray'
 // #endregion

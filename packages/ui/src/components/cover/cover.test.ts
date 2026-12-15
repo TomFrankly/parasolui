@@ -54,6 +54,34 @@ describe('Cover height', () => {
 		expect(onheight).toHaveBeenLastCalledWith({ size: 216 })
 	})
 
+	it('keeps its shape, not its height, with the aspect ratio locked', () => {
+		const { root } = cover({ size: 320, ratio: 2.5 })
+		expect(root).toHaveClass('locked')
+		expect(root.style.aspectRatio).toBe('2.5')
+		expect(root.style.height).toBe('')
+	})
+
+	it('drops the lock while Small or Fit image', async () => {
+		const { root, rerender } = cover({ ratio: 2.5, collapsed: true })
+		expect(root).not.toHaveClass('locked')
+		expect(root).toHaveAttribute('data-height', 'small')
+		await rerender({ height: { size: 'fit', ratio: 2.5 } })
+		expect(root).not.toHaveClass('locked')
+	})
+
+	it('keeps the lock through Collapse and Expand', async () => {
+		const { onheight } = cover({ size: 300, ratio: 2 })
+		await fireEvent.click(screen.getByRole('button', { name: 'Collapse cover' }))
+		expect(onheight).toHaveBeenLastCalledWith({ size: 300, ratio: 2, collapsed: true })
+	})
+
+	it('takes a new shape from the edge while the ratio is locked', async () => {
+		const { onheight, root } = cover({ ratio: 3 })
+		root.getBoundingClientRect = () => ({ width: 800, height: 200 }) as DOMRect
+		await fireEvent.keyDown(screen.getByRole('separator', { name: 'Cover height' }), { key: 'ArrowUp' })
+		expect(onheight).toHaveBeenLastCalledWith({ size: 184, ratio: 4.348 })
+	})
+
 	it('offers none of it without onheight', () => {
 		render(Cover, { picture: 'https://example.com/a.png' })
 		expect(screen.queryByRole('separator')).toBeNull()

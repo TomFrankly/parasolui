@@ -5,7 +5,8 @@
   data is served, in four saved views. Artists: the people who made them (artists.json), in two.
   Each database's views are kept in this browser (persistedViews): views added from the tabs' +,
   renamed, deleted or changed come back on a reload, with the database and view that were open.
-  Settings › General › Reset views puts back the views the demo ships with.
+  Settings › General › Reset views puts back the views the demo ships with. Rows, properties and
+  pages are kept in this browser too (persistSource); Reset data puts back the demo's own.
   An artwork's Artist is a reference to its artists' rows, and an artist's Artworks lists the
   artworks that name them (worked out from the artworks, so a changed Artist shows on both sides).
   Each row is a page that opens in a side peek; a reference opens its row. Department, Type and
@@ -18,7 +19,7 @@
 -->
 <script lang="ts">
 	import { onDestroy, tick } from 'svelte'
-	import { ViewHost, MemorySource, hueOf, persistedViews, type MemoryRow, type PersistedViews } from '@parasolui/views'
+	import { ViewHost, MemorySource, hueOf, persistedViews, persistSource, type MemoryRow, type PersistedViews, type PersistedSource } from '@parasolui/views'
 	import { canWrap, groupBy, makeView, refKind, refResolver, setRefResolver, setWidth, setWrap, type Choice, type Field, type RefResolver, type ViewConfig } from '@parasolui/views/core'
 	import artworkData from './artworks.json'
 	import artistData from './artists.json'
@@ -134,6 +135,13 @@
 	// An artwork's page starts with what the museum says about it, as the bench's does.
 	for (const { id, values } of artworkRows) if (values.about) artworks.setBody(id, { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: values.about }] }, { type: 'paragraph' }] })
 
+	/** Where each database's rows, properties and pages are kept in this browser. */
+	const DATA_KEY = 'parasolui-site:database-data'
+	/** A source as the demo ships it, for Reset data. */
+	const shipped = (source: MemorySource) => ({ rows: $state.snapshot(source.data) as MemoryRow[], fields: $state.snapshot(source.fields) as Field[], bodies: $state.snapshot(source.bodies) })
+	const artworkSeed = shipped(artworks)
+	const keptArtworks = persistSource(artworks, { key: `${DATA_KEY}:artworks` })
+
 	/** Each artist's artworks, from the artworks' Artist: the links are kept on one side and shown on both. */
 	function withArtworks(rows: MemoryRow[]): MemoryRow[] {
 		const by = new Map<string, string[]>(rows.map((r): [string, string[]] => [`artist:${r.id}`, []]))
@@ -149,6 +157,27 @@
 			})),
 		),
 	)
+	const artistSeed = shipped(artists)
+	const keptArtists = persistSource(artists, { key: `${DATA_KEY}:artists` })
+	// Saved artists keep the Artworks they had: worked out again from the artworks as they are now.
+	if (keptArtists.restored) artists.put(withArtworks(artists.data))
+	onDestroy(() => {
+		keptArtworks.stop()
+		keptArtists.stop()
+	})
+	/** Settings › General › Reset data: both databases back to the rows, properties and pages they ship with. */
+	function resetData() {
+		for (const [kept, seed] of [
+			[keptArtworks, artworkSeed],
+			[keptArtists, artistSeed],
+		] as [PersistedSource<MemorySource>, ReturnType<typeof shipped>][]) {
+			kept.source.load(structuredClone(seed.rows), structuredClone(seed.fields))
+			kept.source.bodies = structuredClone(seed.bodies)
+			kept.save()
+		}
+		artists.put(withArtworks(artists.data))
+		chrome.settingsOpen = false
+	}
 	// The other side follows: an artwork's Artist edited (or undone), or an artwork added or deleted, redraws the artists' Artworks.
 	onDestroy(
 		artworks.subscribe(({ changes }) => {
@@ -185,7 +214,7 @@
 	const artworkStarters = (): ViewConfig[] => [
 		// The bench's order (artworks.json's), as the Data views section starts; each value on one line, so rows stay even.
 		// It stays a table beside an open row's side peek (Layout settings' Keep table).
-		table(A, view(A, ['name', 'image', 'artist', 'dateDisplay', 'department', 'type', 'century', 'medium', 'place'], { id: 'table', name: 'All artworks', icon: 'tabler:brush', kind: 'table', sidePeek: { show: 'table' } }), { name: 260, image: 88, artist: 180, dateDisplay: 140, department: 220, type: 170, century: 150, medium: 220, place: 150 }),
+		table(A, view(A, ['name', 'image', 'artist', 'dateDisplay', 'department', 'type', 'century', 'medium', 'place'], { id: 'table', name: 'All artworks', icon: 'lucide:brush', kind: 'table', sidePeek: { show: 'table' } }), { name: 260, image: 88, artist: 180, dateDisplay: 140, department: 220, type: 170, century: 150, medium: 220, place: 150 }),
 		cards(view(A, ['name', 'image', 'artist', 'type'], { id: 'gallery', name: 'Gallery', icon: 'lucide:images', kind: 'gallery' })),
 		cards(grouped(A, 'department', ['name', 'image', 'artist', 'type'], { id: 'board', name: 'By department', icon: 'lucide:landmark', kind: 'board', sorts: asc('year') }), 's'),
 		cards(grouped(A, 'century', ['name', 'image', 'artist', 'dateDisplay', 'department'], { id: 'list', name: 'By century', icon: 'lucide:hourglass', kind: 'list', sorts: asc('year') })),
@@ -201,7 +230,7 @@
 	const artistViews = persistedViews(`${VIEWS_KEY}:artists`, () => ARTIST_FIELDS, artistStarters)
 
 	const DATASETS = [
-		{ id: 'artworks', name: 'Artworks', icon: 'tabler:brush', kind: 'artwork', noun: 'Artwork', fields: ARTWORK_FIELDS, saved: artworkViews, source: artworks },
+		{ id: 'artworks', name: 'Artworks', icon: 'lucide:brush', kind: 'artwork', noun: 'Artwork', fields: ARTWORK_FIELDS, saved: artworkViews, source: artworks },
 		{ id: 'artists', name: 'Artists', icon: 'lucide:users', kind: 'artist', noun: 'Artist', fields: ARTIST_FIELDS, saved: artistViews, source: artists },
 	] satisfies (Omit<Dataset, 'views'> & { kind: string; noun: string; saved: PersistedViews; source: MemorySource })[]
 	type DatasetId = (typeof DATASETS)[number]['id']
@@ -334,7 +363,7 @@
 
 	const actions = new ActionRegistry()
 	/** Settings and the Theme menu, as every demo's sidebar foot opens them. General has Reset views. */
-	const chrome = new DemoChrome([{ id: 'general', label: 'General', icon: 'lucide:settings', keywords: ['Reset views', 'Restore views', 'Start over'] }])
+	const chrome = new DemoChrome([{ id: 'general', label: 'General', icon: 'lucide:settings', keywords: ['Reset views', 'Reset data', 'Restore views', 'Start over'] }])
 	const artistNames = (ids: string[]) => ids.map((a) => nameIn(artists, a)).filter((n): n is string => !!n)
 	actions.register(
 		{ id: 'app.palette', label: 'Search commands', group: 'App', keys: ['Mod+K'], inFields: true, hidden: true, run: () => (palette = true) },
@@ -352,6 +381,7 @@
 			addRow: () => host?.addRow(),
 		}),
 		{ id: 'data.resetViews', label: 'Reset views', group: 'Views', icon: 'lucide:rotate-ccw', aliases: ['restore views', 'start over'], run: resetViews },
+		{ id: 'data.resetData', label: 'Reset data', group: 'Views', icon: 'lucide:rotate-ccw', aliases: ['restore data', 'start over'], run: resetData },
 		...chrome.actions(() => (paletteAt = 'theme.set')),
 	)
 	// Go to each saved view, made again whenever a database's views change (added, renamed, deleted).
@@ -401,6 +431,9 @@
 					{#if p.id === 'general'}
 						<SettingRow label="Reset views" description="Puts back the views each database ships with. Views you added, renamed or changed are lost.">
 							<Button size="sm" variant="secondary" onclick={resetViews} data-testid="data-reset-views">Reset</Button>
+						</SettingRow>
+						<SettingRow label="Reset data" description="Puts back the rows, properties and pages each database ships with. Your edits are lost.">
+							<Button size="sm" variant="secondary" onclick={resetData} data-testid="data-reset-data">Reset</Button>
 						</SettingRow>
 					{/if}
 				{/snippet}

@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import { build } from 'vite'
 import { afterAll, describe, expect, it } from 'vitest'
-import { parasol } from './vite.mjs'
+import { iconsWarning, parasol } from './vite.mjs'
 
 const dir = realpathSync(mkdtempSync(join(tmpdir(), 'parasol-build-')))
 writeFileSync(join(dir, 'index.html'), '<!doctype html><script type="module" src="./main.js"></script>')
@@ -71,5 +71,13 @@ describe('parasol() config for a build', () => {
 	it('keeps the app’s own answers for esbuild', () => {
 		const { esbuild } = added({ esbuild: { supported: { 'optional-chain': false, bigint: true } } })
 		expect(esbuild.supported).toMatchObject({ 'class-private-field': true, 'optional-chain': false, bigint: true })
+	})
+})
+
+describe('parasol() icons', () => {
+	it('warns an app that bundles no icons, unless it fetches them on purpose', () => {
+		expect(iconsWarning(undefined)).toMatch(/no `icons` bundle/)
+		expect(iconsWarning('src/app-icons.ts')).toBeNull()
+		expect(iconsWarning(false)).toBeNull()
 	})
 })

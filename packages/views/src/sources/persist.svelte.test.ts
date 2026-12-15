@@ -170,6 +170,60 @@ describe('persistSource', () => {
 	})
 })
 
+describe('persistSource with a store', () => {
+	/** An app's own store (a file, SQLite over IPC) that answers a moment later. */
+	const memoryStore = (kept: Record<string, unknown> = {}) => ({
+		kept,
+		load: vi.fn(async (key: string) => kept[key]),
+		save: vi.fn(async (key: string, saved: unknown) => void (kept[key] = structuredClone(saved))),
+		remove: vi.fn(async (key: string) => void delete kept[key]),
+	})
+
+	it('restores from the store once it answers, and saves there after a quiet moment', async () => {
+		vi.useFakeTimers()
+		try {
+			const store = memoryStore()
+			const first = persistSource(make(), { key: 'dex', store })
+			await first.ready
+			first.source.write([{ row: 'a', field: 'caught', value: true }])
+			expect(store.save).not.toHaveBeenCalled()
+			await vi.advanceTimersByTimeAsync(300)
+			expect(store.save).toHaveBeenCalledTimes(1)
+			const second = persistSource(make(), { key: 'dex', store })
+			expect(second.restored).toBe(false)
+			await second.ready
+			expect(second.restored).toBe(true)
+			expect(second.source.cell('a', 'caught').value).toBe(true)
+			// Restoring isn't a change of its own: nothing is sent back.
+			await vi.advanceTimersByTimeAsync(300)
+			expect(store.save).toHaveBeenCalledTimes(1)
+		} finally {
+			vi.useRealTimers()
+		}
+	})
+
+	it('keeps an edit made before the store answered, and saves it over the store', async () => {
+		const store = memoryStore({ dex: { v: 1, rows: [{ id: 'a', values: { name: 'Old', caught: false } }], fields } })
+		const p = persistSource(make(), { key: 'dex', store })
+		p.source.write([{ row: 'b', field: 'caught', value: true }])
+		await p.ready
+		expect(p.restored).toBe(false)
+		expect(p.source.cell('b', 'caught').value).toBe(true)
+		await vi.waitFor(() => expect(store.save).toHaveBeenCalled())
+		expect((store.kept.dex as { rows: MemoryRow[] }).rows).toHaveLength(3)
+	})
+
+	it('starts from the seed when the store fails, and still saves to it', async () => {
+		const store = { load: vi.fn(async () => Promise.reject(new Error('offline'))), save: vi.fn() }
+		const p = persistSource(make(), { key: 'dex', store, saveAfter: 0 })
+		await p.ready
+		expect(p.error).toBeInstanceOf(Error)
+		expect(p.source.data).toHaveLength(3)
+		p.source.write([{ row: 'a', field: 'caught', value: true }])
+		await vi.waitFor(() => expect(store.save).toHaveBeenCalled())
+	})
+})
+
 describe('MemorySource change events name rows and fields', () => {
 	const watch = (s: MemorySource) => {
 		const seen: SourceChange[] = []

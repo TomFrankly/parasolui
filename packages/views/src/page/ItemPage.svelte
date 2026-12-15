@@ -225,7 +225,7 @@
 	const setCoverHeight = $derived(
 		coverField && vm.source.updateField
 			? (h: CoverHeight) => {
-					const kept = { ...(h.size !== undefined && { size: h.size }), ...(h.collapsed && { collapsed: true }) }
+					const kept = { ...(h.size !== undefined && { size: h.size }), ...(h.collapsed && { collapsed: true }), ...(h.ratio && { ratio: h.ratio }) }
 					keepFocus()
 					vm.source.updateField?.(coverField.id, { coverHeight: Object.keys(kept).length ? kept : undefined })
 				}

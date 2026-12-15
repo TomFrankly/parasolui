@@ -19,6 +19,16 @@
  *
  * Storage that's missing, blocked or throws (a private window, a full quota, bad JSON) never
  * breaks the source: it starts from the seed, keeps working in memory, and `error` says why.
+ *
+ * `store` keeps it somewhere else instead: a file or a database through your app's own code (an
+ * Electron app's main process over IPC, a server). It answers later, so the source shows the seed
+ * until `ready`; an edit made before then wins over what the store had. Saves wait for a quiet
+ * moment (`saveAfter`), so typing in a page doesn't send every key.
+ *
+ *   const { source, ready } = persistSource(new MemorySource(FIELDS, []), {
+ *   	key: 'tasks',
+ *   	store: { load: (key) => window.api.load(key), save: (key, saved) => window.api.save(key, saved) },
+ *   })
  */
 import type { Field, Value } from '../core/model'
 import type { MemoryRow, MemorySource } from './memory.svelte'
@@ -27,6 +37,16 @@ import type { MemoryRow, MemorySource } from './memory.svelte'
 export type SavedSource = { fields?: Field[]; rows: MemoryRow[]; bodies?: Record<string, unknown> }
 
 export type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
+
+/** Where `store` keeps a source: your app's own code, which may answer later. `saved` is plain JSON. */
+export type SourceStore = {
+	/** What was saved under `key`, or nothing yet. */
+	load(key: string): Promise<unknown> | unknown
+	/** Keeps `saved` under `key`. */
+	save(key: string, saved: unknown): Promise<void> | void
+	/** Forgets what's under `key` (for `clear`). */
+	remove?(key: string): Promise<void> | void
+}
 
 export type PersistOptions = {
 	/** The storage key. Give it the app's prefix (`pokedex:journal`). */
@@ -39,6 +59,10 @@ export type PersistOptions = {
 	only?: string[]
 	/** Where to keep it; defaults to localStorage. null keeps nothing. */
 	storage?: StorageLike | null
+	/** Keep it in your app's own store instead of `storage` (a file, SQLite over IPC, a server). */
+	store?: SourceStore
+	/** With `store`: how long (ms) after the last change it's sent. 300 unless given. */
+	saveAfter?: number
 	/** Called when saving starts failing (and again if it fails after working once more). */
 	onError?: (error: unknown) => void
 }
@@ -47,6 +71,8 @@ export type PersistedSource<S extends MemorySource> = {
 	source: S
 	/** Whether saved data replaced the seed. */
 	readonly restored: boolean
+	/** Settles once saved data is back (at once without `store`). */
+	ready: Promise<void>
 	/** The last failure to read or save, or null while storage works. */
 	readonly error: unknown
 	/** Saves now (each change already does). */
@@ -62,22 +88,25 @@ type Stored = SavedSource & { v: number }
 const isSaved = (v: unknown): v is SavedSource => !!v && typeof v === 'object' && Array.isArray((v as SavedSource).rows)
 
 export function persistSource<S extends MemorySource>(source: S, options: PersistOptions): PersistedSource<S> {
-	const { key, version = 1, migrate, only, onError } = options
+	const { key, version = 1, migrate, only, onError, store, saveAfter = 300 } = options
 	let error: unknown = null
 	let restored = false
 	let failing = false
 	let storage: StorageLike | null = null
 	try {
 		// Reading localStorage itself throws where the browser blocks it.
-		storage = options.storage === undefined ? (globalThis.localStorage ?? null) : options.storage
+		storage = store ? null : options.storage === undefined ? (globalThis.localStorage ?? null) : options.storage
 	} catch (e) {
 		error = e
 	}
 
 	const read = (): SavedSource | null => {
 		const raw = storage?.getItem(key)
-		if (raw == null) return null
-		const parsed: unknown = JSON.parse(raw)
+		return raw == null ? null : shaped(JSON.parse(raw))
+	}
+	/** Saved data in this version's shape, or null. */
+	const shaped = (parsed: unknown): SavedSource | null => {
+		if (parsed == null) return null
 		const from = parsed && typeof parsed === 'object' && typeof (parsed as Stored).v === 'number' ? (parsed as Stored).v : 0
 		const saved = from === version ? parsed : migrate ? migrate(parsed, from) : null
 		return isSaved(saved) ? saved : null
@@ -102,23 +131,80 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 			)
 	}
 
+	/** Puts saved data in place of the seed. */
+	const apply = (saved: SavedSource) => {
+		if (only) {
+			for (const r of saved.rows) kept.set(r.id, r.values)
+			source.load($state.snapshot(source.data) as MemoryRow[])
+		} else source.load(saved.rows, saved.fields)
+		if (saved.bodies) source.bodies = saved.bodies
+		restored = true
+	}
 	try {
 		const saved = read()
-		if (saved) {
-			if (only) {
-				for (const r of saved.rows) kept.set(r.id, r.values)
-				source.load($state.snapshot(source.data) as MemoryRow[])
-			} else source.load(saved.rows, saved.fields)
-			if (saved.bodies) source.bodies = saved.bodies
-			restored = true
-		}
+		if (saved) apply(saved)
 	} catch (e) {
 		// Unreadable: start from the seed. The next save writes over it.
 		error = e
 	}
 
+	const failed = (e: unknown) => {
+		// Full or blocked: the change holds for this visit only.
+		if (!failing) onError?.(e)
+		failing = true
+		error = e
+	}
+	const worked = () => {
+		error = null
+		failing = false
+	}
+
+	/** With `store`: whether it has answered, and whether something changed here before it did. */
+	let answered = !store
+	let changedEarly = false
+	let applying = false
+	let timer: ReturnType<typeof setTimeout> | undefined
+	const ready: Promise<void> = store
+		? Promise.resolve()
+				.then(() => store.load(key))
+				.then(
+					(raw) => {
+						const saved = shaped(raw)
+						// An edit made while the store was answering wins: it's saved over what the store had.
+						if (saved && !changedEarly) {
+							applying = true
+							try {
+								apply(saved)
+							} finally {
+								applying = false
+							}
+						}
+					},
+					(e) => {
+						// The store couldn't answer: the seed stays, and saves still go to it.
+						error = e
+					},
+				)
+				.then(() => {
+					answered = true
+					if (changedEarly) save()
+				})
+		: Promise.resolve()
+
+	const changed = () => {
+		if (applying) return
+		if (!answered) {
+			changedEarly = true
+			return
+		}
+		if (!store) return save()
+		clearTimeout(timer)
+		timer = setTimeout(save, saveAfter)
+	}
+
 	const save = () => {
-		if (!storage) return
+		clearTimeout(timer)
+		if (!storage && !(store && answered)) return
 		const data = $state.snapshot(source.data)
 		let rows = data
 		if (only) {
@@ -131,19 +217,25 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		}
 		const bodies = $state.snapshot(source.bodies) as Record<string, unknown>
 		const stored: Stored = { v: version, rows, ...(only ? {} : { fields: $state.snapshot(source.fields) as Field[] }), ...(Object.keys(bodies).length ? { bodies } : {}) }
+		if (store) {
+			Promise.resolve()
+				.then(() => store.save(key, stored))
+				.then(worked, failed)
+			return
+		}
 		try {
-			storage.setItem(key, JSON.stringify(stored))
-			error = null
-			failing = false
+			storage!.setItem(key, JSON.stringify(stored))
+			worked()
 		} catch (e) {
-			// Full or blocked: the change holds for this visit only.
-			if (!failing) onError?.(e)
-			failing = true
-			error = e
+			failed(e)
 		}
 	}
 
-	const stop = source.subscribe(save)
+	const unsubscribe = source.subscribe(changed)
+	const stop = () => {
+		clearTimeout(timer)
+		unsubscribe()
+	}
 	return {
 		source,
 		get restored() {
@@ -152,8 +244,16 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		get error() {
 			return error
 		},
+		ready,
 		save,
 		clear() {
+			clearTimeout(timer)
+			if (store) {
+				Promise.resolve()
+					.then(() => store.remove?.(key))
+					.catch((e) => (error = e))
+				return
+			}
 			try {
 				storage?.removeItem(key)
 			} catch (e) {

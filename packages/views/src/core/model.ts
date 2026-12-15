@@ -265,9 +265,11 @@ export type Field = {
 	/**
 	 * The page cover's height on every page of the source (on the `pageCover` field): nothing is
 	 * Medium, `fit` the picture's own shape, a number of px once dragged; `collapsed` shows it Small
-	 * and keeps `size` for Expand. Set from the cover's ⋯ menu, its chevron and its bottom edge.
+	 * and keeps `size` for Expand; `ratio` (width ÷ height) is Lock aspect ratio, the shape kept as
+	 * the page gets wider or narrower, in place of a fixed height. Set from the cover's ⋯ menu, its
+	 * chevron and its bottom edge.
 	 */
-	coverHeight?: { size?: 'fit' | number; collapsed?: boolean }
+	coverHeight?: { size?: 'fit' | number; collapsed?: boolean; ratio?: number }
 }
 
 /**

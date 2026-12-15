@@ -98,7 +98,7 @@ async function drawTop(own: Record<string, string>, server?: ViteDevServer) {
 			// .svelte files Svelte libraries ship, and under Vitest (the deploy test's build) the
 			// kit's plugin leaves barrel imports whole, which reach more of them.
 			ssr: { noExternal: true },
-			plugins: [svelte(), parasol()],
+			plugins: [svelte(), parasol({ icons: 'src/app-icons.ts' })],
 		}))
 	const { renderTop } = (await ssr.ssrLoadModule('/src/page/top-server.ts')) as typeof import('./src/page/top-server')
 	const json = JSON.stringify(props).replaceAll('&', '&amp;').replaceAll("'", '&#39;')
@@ -180,7 +180,8 @@ export default defineConfig({
 	// markup(): the dev server's source search and source tags for markup mode (DevMenu.svelte); a build carries none of it.
 	// Two pages and nothing else: an unknown path is a 404 rather than the home page again, so a relative link can't nest (/demo/demo/…).
 	appType: 'mpa',
-	plugins: [svelte(), tailwindcss(), parasol(), markup({ paths: ['apps/site'] }), siteLinks(), lab(), benchDatasets()],
+	// icons: the page's own icon bundle (src/app-icons.ts), so no icon waits on Iconify's API.
+	plugins: [svelte(), tailwindcss(), parasol({ icons: 'src/app-icons.ts' }), markup({ paths: ['apps/site'] }), siteLinks(), lab(), benchDatasets()],
 	server: { port: Number(process.env.PORT) || 5880, strictPort: true, proxy: devApps },
 	// The calendar's date library, bundled when the dev server starts: found later (the Calendar tab
 	// loads it on demand), Vite re-bundles mid-session and the tab can fail with "Outdated Optimize Dep".

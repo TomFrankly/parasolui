@@ -35,9 +35,10 @@ import { untrack } from 'svelte'
 import { SvelteMap } from 'svelte/reactivity'
 import type { Abilities, CellData, DataSource, Edit, Field, TextEdit, Value } from '../core/model'
 import type { FilterItem } from '../core/view'
+import type { PictureValue } from '../core/picture'
 import type { FieldKinds } from '../core/kinds'
 import { HeldIndex, isPendingRow, pageQueryKey, type PageQuery, type PageRow, type PagedSupports } from '../core/paged'
-import { WINDOW_MAX, type BodyWrite, type QueryAnswer, type QueryGroupHead, type QueryGroupRule, type QueryRequest, type RecordAnswer, type RecordRequest, type WriteAnswer, type WriteRequest } from '../core/remote-query'
+import { WINDOW_MAX, type BodyWrite, type FieldWrite, type ImageWrite, type QueryAnswer, type QueryGroupHead, type QueryGroupRule, type QueryRequest, type RecordAnswer, type RecordRequest, type WriteAnswer, type WriteRequest } from '../core/remote-query'
 import { typeOf } from '../core/types'
 
 export type QueryTransport = {
@@ -45,6 +46,10 @@ export type QueryTransport = {
 	records?(req: RecordRequest, signal?: AbortSignal): Promise<RecordAnswer>
 	write?(req: WriteRequest): Promise<WriteAnswer>
 	saveBody?(w: BodyWrite): Promise<unknown>
+	/** Keeps a property's settings (a page's cover height, a select's options). Without it, they last until a reload. */
+	saveField?(w: FieldWrite): Promise<unknown>
+	/** Stores a picture put in a row (a page's cover, an image property) and answers the value the row keeps. */
+	putImage?(w: ImageWrite): Promise<Value>
 }
 
 export type QuerySourceOptions = {
@@ -201,6 +206,11 @@ export class QuerySource implements DataSource {
 	#sums = $state.raw<{ key: string; value: Record<string, string> } | null>(null)
 	#sumsAsked = ''
 
+	/** Changes a property's settings here at once and sends them to `saveField`. Present only with it. */
+	updateField?: (id: string, patch: Partial<Omit<Field, 'id'>>) => void
+	/** Puts a picture in a row through the transport's `putImage`: shown at once unless it's a file to store first. Present only with it. */
+	putImage?: (row: string, field: string, file: Blob | PictureValue | null) => Promise<void>
+
 	constructor(db: string, fields: Field[], transport: QueryTransport, options: QuerySourceOptions = {}) {
 		this.db = db
 		this.fields = fields
@@ -216,6 +226,27 @@ export class QuerySource implements DataSource {
 		this.#cur = { key: pageQueryKey(q), query: q, total: null, pages: new Map(), at: Date.now() }
 		this.#entries.set(this.#cur.key, this.#cur)
 		this.#wanted = [0, this.pageSize]
+		const saveField = transport.saveField
+		if (saveField)
+			this.updateField = (id, patch) => {
+				const i = this.fields.findIndex((f) => f.id === id)
+				if (i < 0) return
+				const field = { ...this.fields[i], ...patch }
+				this.fields[i] = field
+				saveField({ db: this.db, field: $state.snapshot(field) as Field, patch }).catch((err) => (this.error = err instanceof Error ? err.message : String(err)))
+			}
+		const putImage = transport.putImage
+		if (putImage)
+			this.putImage = async (row, field, file) => {
+				// A picture value (picked or reframed) or a removal shows at once; a file shows once it's stored.
+				if (!(file instanceof Blob)) this.applyChanges([{ row, op: 'put', fields: { [field]: file } }])
+				try {
+					const value = await putImage({ db: this.db, row, field, file })
+					this.applyChanges([{ row, op: 'put', fields: { [field]: value } }])
+				} catch (err) {
+					this.error = err instanceof Error ? err.message : String(err)
+				}
+			}
 	}
 
 	/** Where each held row sits in the query shown (the rows before, while a new query's first answer comes). */

@@ -164,3 +164,27 @@ describe('QuerySource', () => {
 		expect(s.valuesHeld).toBeLessThanOrEqual((6 * 2 + 4) * 50)
 	})
 })
+
+describe('QuerySource property settings and pictures', () => {
+	it('keeps a property change at once and sends it to saveField; without it there is no updateField', async () => {
+		const sent: unknown[] = []
+		const s = new QuerySource('x', structuredClone(FIELDS), { ...transport(data(3)).t, saveField: async (w) => void sent.push(w) })
+		s.updateField!('n', { coverHeight: { ratio: 2.5 } })
+		expect(s.fields.find((f) => f.id === 'n')?.coverHeight).toEqual({ ratio: 2.5 })
+		expect(sent).toEqual([{ db: 'x', field: { id: 'n', name: 'N', type: 'number', coverHeight: { ratio: 2.5 } }, patch: { coverHeight: { ratio: 2.5 } } }])
+		expect(new QuerySource('x', FIELDS, transport(data(3)).t).updateField).toBeUndefined()
+	})
+
+	it('puts a picture through putImage and keeps the value it answers', async () => {
+		const src = data(3)
+		const stored = { src: 'https://files.example/a.png' }
+		const putImage = vi.fn(async () => stored)
+		const s = new QuerySource('x', FIELDS, { ...transport(src).t, putImage })
+		s.setQuery(Q())
+		s.want(0, 3)
+		await vi.waitFor(() => expect(s.has('r0')).toBe(true))
+		await s.putImage!('r0', 'name', new Blob(['x']))
+		expect(putImage).toHaveBeenCalledWith(expect.objectContaining({ db: 'x', row: 'r0', field: 'name' }))
+		expect(s.cell('r0', 'name').value).toEqual(stored)
+	})
+})

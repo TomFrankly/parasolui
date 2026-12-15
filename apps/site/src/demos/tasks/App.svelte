@@ -12,13 +12,14 @@
 	import { onDestroy, tick } from 'svelte'
 	import { ViewHost, type SavedViews } from '@parasolui/views'
 	import { refResolver, setRefResolver, type ViewConfig } from '@parasolui/views/core'
-	import { CommandPalette, DesktopShell, Sidebar, SidebarItem, SidebarSection } from '@parasolui/ui/desktop'
+	import { CommandPalette, DesktopShell, SettingRow, Sidebar, SidebarItem, SidebarSection } from '@parasolui/ui/desktop'
+	import { Button } from '@parasolui/ui/button'
 	import { ActionRegistry, formatKey, hostPlatform, type Action } from '@parasolui/ui/actions'
 	import { Toaster, createToaster } from '@parasolui/ui/toast'
 	import { BREAKPOINTS } from '@parasolui/ui/viewport'
 	import type { IconName } from '@parasolui/ui/icon'
 	import type { Hue } from '@parasolui/tokens/hues'
-	import { ACTIVE, PROJECT_VIEWS, SMART, countOf, hueOfProject, linkResolver, projectViews, projects, tasks, watchDone } from './store.svelte'
+	import { ACTIVE, PROJECT_VIEWS, SMART, countOf, hueOfProject, linkResolver, projectViews, projects, resetData, tasks, watchDone } from './store.svelte'
 	import { tasksCommands } from './commands'
 	import { demoKeys } from '../shared/demo-keys'
 	import { paletteHue } from '../shared/palette-hues'
@@ -102,10 +103,15 @@
 	let palette = $state(false)
 	let paletteAt = $state<string | null>(null)
 	const actions = new ActionRegistry()
-	/** Settings and the Theme menu, as every demo's sidebar foot opens them. Settings has Appearance only: the demo keeps nothing else. */
-	const chrome = new DemoChrome()
+	/** Settings and the Theme menu, as every demo's sidebar foot opens them. General has Reset data. */
+	const chrome = new DemoChrome([{ id: 'general', label: 'General', icon: 'lucide:settings', keywords: ['Reset data', 'Start over'] }])
+	function reset() {
+		resetData()
+		chrome.settingsOpen = false
+	}
 	actions.register(
 		{ id: 'app.palette', label: 'Search commands', group: 'App', keys: ['Mod+K'], inFields: true, hidden: true, run: () => (palette = true) },
+		{ id: 'app.resetData', label: 'Reset data', group: 'App', icon: 'lucide:rotate-ccw', aliases: ['restore data', 'start over'], run: reset },
 		...tasksCommands({ current: () => place, go, open, openPalette: (at) => (paletteAt = at) }),
 		...chrome.actions(() => (paletteAt = 'theme.set')),
 	)
@@ -148,7 +154,15 @@
 		{/snippet}
 		{#snippet overlay()}
 			<Toaster {toaster} undoKey hotkeysWithin={root} />
-			<DemoSettings {chrome} phone={narrow} />
+			<DemoSettings {chrome} phone={narrow}>
+				{#snippet page(p)}
+					{#if p.id === 'general'}
+						<SettingRow label="Reset data" description="Puts back the tasks and projects the demo ships with. Your edits are lost.">
+							<Button size="sm" variant="secondary" onclick={reset} data-testid="tasks-reset-data">Reset</Button>
+						</SettingRow>
+					{/if}
+				{/snippet}
+			</DemoSettings>
 		{/snippet}
 		{#if width && view}
 			{#if isProjects}
