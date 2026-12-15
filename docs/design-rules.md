@@ -2697,7 +2697,13 @@ Notion's menus.)*
 a cut placeholder reads as a bug. A menu as wide as a long name pushes off a narrow window, and
 the name can be read whole in its tooltip.
 
+A row that shows its current value ("Font Size  Medium", a submenu's trigger) takes the room of its
+longest value, so the menu keeps one width whatever is picked, as a macOS menu does. *(2026-12-15:
+the page's text menu grew and shrank as the font size changed.)*
+
 **Do instead:** give a menu a minimum width (`min-w-56`) if it should not look thin, never `w-56`.
+For a row with a value, stack every choice in the value's cell and hide all but the current one
+(the text menu's `fit` snippet, `packages/ui/src/components/writing/text-menu.svelte`).
 PanelPick has no width prop. The kit's menus grow to their content and cap at 20rem; the rare menu
 whose rows must show long text whole (Image details) takes `wide`, which lets it grow to the
 window, never its own `max-w-*`. Put user-created text in a row through `DropdownMenu.ItemText`

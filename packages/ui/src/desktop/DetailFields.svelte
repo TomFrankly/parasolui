@@ -1,6 +1,7 @@
 <!--
   An item's label / value pairs in a DetailPanel: labels in a narrow muted column, values
-  beside them. A field's value is text, or the `value` snippet gets the field (a badge, a link).
+  beside them. Use it for any side pane's properties, not a grid of your own: below 24em the
+  labels stack above their values. A field's value is text, or the `value` snippet gets the field (a badge, a link).
 
   A field can also be edited in place. `editable` makes its value a quiet button that asks to edit
   (`onedit`); while its key is `editing`, the `editor` snippet is drawn in its place, in a box an

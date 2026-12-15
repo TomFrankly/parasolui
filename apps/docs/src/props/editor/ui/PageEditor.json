@@ -236,7 +236,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "false",
-			"description": "Table tools: drag rows and columns by their grips, + on a table's edges, Move and Sort in the row and column menus. Read when the editor is made."
+			"description": "Table tools: drag rows and columns by their grips, + on a table's edges, Move and Sort in the row and column menus. Off by default, and the grips still show without it but don't drag, so an app with tables usually turns it on. Read when the editor is made."
 		},
 		{
 			"name": "markdownText",
