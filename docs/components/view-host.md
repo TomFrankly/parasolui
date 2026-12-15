@@ -9,4 +9,5 @@ What this page will cover:
 
 - Sources
 - Views and their toolbar
+- Hiding the view's settings (`viewSettings={false}`) for an app that sets its views up in code
 - A row's page

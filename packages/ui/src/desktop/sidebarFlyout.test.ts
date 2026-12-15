@@ -11,15 +11,19 @@ class StubObserver {
 	disconnect() {}
 }
 
+// jsdom has no Web Animations, and Svelte (5.61) holds a zero-length outro's last frame with one.
+const hadAnimate = 'animate' in Element.prototype
 beforeEach(() => {
 	vi.useFakeTimers()
 	vi.stubGlobal('ResizeObserver', StubObserver)
 	vi.stubGlobal('IntersectionObserver', StubObserver)
+	if (!hadAnimate) Element.prototype.animate = (() => ({ cancel() {}, finish() {}, onfinish: null as null })) as unknown as typeof Element.prototype.animate
 })
 afterEach(() => {
 	vi.useRealTimers()
 	vi.unstubAllGlobals()
 	cleanup()
+	if (!hadAnimate) delete (Element.prototype as Partial<Element>).animate
 })
 
 const nav = () => document.querySelector<HTMLElement>('nav.parasol-sidebar')!

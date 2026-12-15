@@ -23,7 +23,7 @@ function bitsUnlock(before: Record<string, string> = {}) {
 const settle = () => new Promise((resolve) => setTimeout(resolve))
 const root = document.documentElement
 
-const held = () => [root.style.getPropertyValue('overflow-y'), document.body.style.position, document.body.style.top]
+const held = () => [root.style.getPropertyValue('overflow-y'), document.body.style.position, document.body.style.top, document.body.style.bottom]
 
 describe('keepScrollGutter', () => {
 	// jsdom doesn't scroll; the hold's release scrolls back.
@@ -33,7 +33,7 @@ describe('keepScrollGutter', () => {
 	it('keeps the scrollbar and holds the page instead of padding <body> while Bits locks', async () => {
 		bitsLock()
 		await settle()
-		expect(held()).toEqual(['scroll', 'fixed', '0px'])
+		expect(held()).toEqual(['scroll', 'fixed', '0px', '0px'])
 		expect(document.body.style.getPropertyValue('padding-right')).toBe('')
 		expect(document.body.style.getPropertyValue('margin-right')).toBe('')
 		// The lock itself stays.
@@ -41,7 +41,7 @@ describe('keepScrollGutter', () => {
 
 		bitsUnlock()
 		await settle()
-		expect(held()).toEqual(['', '', ''])
+		expect(held()).toEqual(['', '', '', ''])
 		expect(root.getAttribute('style') ?? '').toBe('')
 		expect(document.body.getAttribute('style') ?? '').toBe('')
 	})
@@ -49,18 +49,18 @@ describe('keepScrollGutter', () => {
 	it('takes off the padding a second overlay adds while the page is held (a menu in a dialog)', async () => {
 		bitsLock()
 		await settle()
-		expect(held()).toEqual(['scroll', 'fixed', '0px'])
+		expect(held()).toEqual(['scroll', 'fixed', '0px', '0px'])
 		// Bits pads <body> again for the second lock, measuring the kept scrollbar.
 		document.body.style.setProperty('padding-right', '15px')
 		document.body.style.setProperty('margin-right', '0px')
 		await settle()
 		expect(document.body.style.getPropertyValue('padding-right')).toBe('')
 		expect(document.body.style.getPropertyValue('margin-right')).toBe('')
-		expect(held()).toEqual(['scroll', 'fixed', '0px'])
+		expect(held()).toEqual(['scroll', 'fixed', '0px', '0px'])
 
 		bitsUnlock()
 		await settle()
-		expect(held()).toEqual(['', '', ''])
+		expect(held()).toEqual(['', '', '', ''])
 		expect(document.body.getAttribute('style') ?? '').toBe('')
 	})
 
@@ -72,31 +72,38 @@ describe('keepScrollGutter', () => {
 		bitsLock(47)
 		await settle()
 		expect(document.body.style.getPropertyValue('padding-right')).toBe('2rem')
-		expect(held()).toEqual(['scroll', 'fixed', '0px'])
+		expect(held()).toEqual(['scroll', 'fixed', '0px', '0px'])
 
 		bitsUnlock({ 'padding-right': '2rem' })
 		await settle()
 		expect(document.body.style.getPropertyValue('padding-right')).toBe('2rem')
-		expect(held()).toEqual(['auto', 'relative', ''])
+		expect(held()).toEqual(['auto', 'relative', '', ''])
 		root.removeAttribute('style')
 		document.body.removeAttribute('style')
 		await settle()
 	})
 
-	it('holds the page at its scroll offset and puts it back there', async () => {
+	// <body> becomes the scroller at the page's offset rather than moving up by it, so a sticky
+	// header in the page stays at the top of the window while a menu is open.
+	it('holds the page by scrolling <body> to its offset, not by moving <body> up', async () => {
 		const to: unknown[] = []
 		const was = window.scrollTo
+		let bodyTop = 0
+		Object.defineProperty(document.body, 'scrollTop', { get: () => bodyTop, set: (v: number) => void (bodyTop = v), configurable: true })
 		Object.defineProperty(window, 'scrollY', { value: 120, configurable: true })
 		window.scrollTo = ((options: unknown) => void to.push(options)) as typeof window.scrollTo
 		try {
 			bitsLock()
 			await settle()
-			expect(document.body.style.top).toBe('-120px')
+			expect(document.body.style.top).toBe('0px')
+			expect(document.body.style.bottom).toBe('0px')
+			expect(bodyTop).toBe(120)
 			bitsUnlock()
 			await settle()
 			expect(to).toEqual([{ left: 0, top: 120, behavior: 'instant' }])
 		} finally {
 			window.scrollTo = was
+			delete (document.body as { scrollTop?: number }).scrollTop
 			Object.defineProperty(window, 'scrollY', { value: 0, configurable: true })
 		}
 	})
@@ -119,7 +126,7 @@ describe('keepScrollGutter', () => {
 		document.body.style.setProperty('overflow', 'hidden')
 		document.body.style.setProperty('pointer-events', 'none')
 		await settle()
-		expect(held()).toEqual(['', '', ''])
+		expect(held()).toEqual(['', '', '', ''])
 		document.body.removeAttribute('style')
 		await settle()
 	})

@@ -103,7 +103,7 @@
 	--ring: var(--foreground-strong);
 	--parasol-focus-ring-color: var(--primary-text);
 	--parasol-focus-field-ring: var(--color-parasol-input-ring);
-	--sidebar: var(--color-parasol-bg-0);
+	--sidebar: var(--color-parasol-bg-1);
 	--sidebar-foreground: var(--foreground);
 	--sidebar-primary: var(--primary-solid);
 	--sidebar-primary-foreground: var(--primary-solid-foreground);
@@ -127,17 +127,19 @@
 	--parasol-border-select-edge: rgba(235, 219, 178, 0.2);
 	--color-parasol-bg-0: #282828;
 	--color-parasol-bg-1: #1d2021;
-	--color-parasol-bg-2: #1d1d1d;
+	--color-parasol-bg-2: #181b1c;
 	--color-parasol-drawer-well: #2d2d2d;
 	--color-parasol-raised-1: #2f2f2f;
 	--color-parasol-field-bg: color-mix(in srgb, var(--color-parasol-text-1) 4%, transparent);
-	--color-parasol-view-bg: var(--color-parasol-bg-1);
+	--color-parasol-view-bg: var(--color-parasol-bg-0);
 	--color-parasol-hover: #323232;
 	--color-parasol-selection: #4d3725;
 	--parasol-tint-hover: color-mix(in srgb, var(--color-parasol-text-1) 4%, transparent);
 	--color-parasol-island-frame: #131617;
+	--color-parasol-backdrop: var(--color-parasol-island-frame);
 	--parasol-tint-active: color-mix(in srgb, var(--color-parasol-text-1) 7.5%, transparent);
 	--color-parasol-card-bg: var(--color-parasol-bg-2);
+	--color-parasol-card: var(--color-parasol-bg-0);
 	--color-parasol-menu-bg: #343434;
 	--color-parasol-menu-border: var(--parasol-edge-hair);
 	--color-parasol-menu-raised-bg: #3f3f3f;
@@ -355,7 +357,7 @@
 .gruvboxDark-mode,
 .ui-lab-gruvboxDark {
 	--background: var(--color-parasol-bg-0);
-	--card: var(--color-parasol-bg-0);
+	--card: var(--color-parasol-card);
 	--card-foreground: var(--foreground);
 	--popover: var(--color-parasol-menu-bg);
 	--popover-foreground: var(--foreground);
@@ -393,7 +395,7 @@
 	--color-mode-text-3: var(--subtle-foreground);
 	--color-mode-text-4: var(--disabled-foreground);
 	--color-mode-text-shadow: rgba(0, 0, 0, 0.15);
-	--color-mode-bg-2: #1d1d1d;
+	--color-mode-bg-2: #181b1c;
 	--color-mode-border-1: #3b3b3b;
 	--color-mode-hover-color: #323232;
 	--color-mode-red-1: var(--destructive-text);

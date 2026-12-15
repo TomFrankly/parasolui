@@ -19,7 +19,7 @@ import { published, site } from './site.config.mjs'
  * system's setting directly, as the hero's still picture does.
  */
 const colors = (t: typeof light) =>
-	`--lp-bg:${t.background};--lp-ink:${t.foregroundStrong};--lp-fg:${t.foreground};--lp-soft:${t.mutedForeground};--lp-line:${t.border};--lp-live:${t.successText};--lp-accent:${t.primaryText}` +
+	`--lp-bg:${t.backdrop};--lp-app:${t.background};--lp-ink:${t.foregroundStrong};--lp-fg:${t.foreground};--lp-soft:${t.mutedForeground};--lp-line:${t.border};--lp-live:${t.successText};--lp-accent:${t.primaryText}` +
 	// The kit's primary Button (its `primary` tone): the page's main actions.
 	`;--lp-primary:${t.primarySolid};--lp-primary-ink:${t.primarySolidForeground};--lp-primary-hover:${t.primarySolidHover};--lp-primary-pressed:${t.primarySolidPressed}`
 const themes = `:root{${colors(light)}}:root.dark{${colors(dark)}}@media (scripting:none) and (prefers-color-scheme:dark){:root{${colors(dark)}}}`
@@ -50,7 +50,7 @@ const demoTabs = demos
 	.map((d, i) => `<button type="button" class="lp-tab parasol-focus-inset" role="tab" id="tab-${d.id}" data-demo="${d.id}" aria-selected="${i === 0}" aria-controls="hero" aria-label="${d.name}"${i ? ' tabindex="-1"' : ''}><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true">${d.icon}</svg><span>${d.name}</span></button>`)
 	.join('')
 const demoCards = demos
-	.map((d, i) => `<button type="button" class="lp-demo" data-demo="${d.id}" aria-pressed="${i === 0}"><span class="lp-demo-art" aria-hidden="true"><svg class="lp-i" viewBox="0 0 24 24">${d.icon}</svg></span><span class="lp-demo-text"><span class="lp-demo-name">${d.name}</span><span class="lp-demo-line">${d.line}</span></span></button>`)
+	.map((d, i) => `<button type="button" class="lp-demo" data-demo="${d.id}" aria-pressed="${i === 0}"><span class="lp-demo-art" aria-hidden="true"><svg class="lp-i" viewBox="0 0 24 24">${d.icon}</svg></span><span class="lp-demo-name">${d.name}</span></button>`)
 	.join('')
 /** The kit's version, for the footer. */
 const kit = JSON.parse(readFileSync(new URL('../../packages/ui/package.json', import.meta.url), 'utf8')) as { version: string }
@@ -182,5 +182,8 @@ export default defineConfig({
 	appType: 'mpa',
 	plugins: [svelte(), tailwindcss(), parasol(), markup({ paths: ['apps/site'] }), siteLinks(), lab(), benchDatasets()],
 	server: { port: Number(process.env.PORT) || 5880, strictPort: true, proxy: devApps },
+	// The calendar's date library, bundled when the dev server starts: found later (the Calendar tab
+	// loads it on demand), Vite re-bundles mid-session and the tab can fail with "Outdated Optimize Dep".
+	optimizeDeps: { include: ['@internationalized/date'] },
 	build: { target: 'esnext', modulePreload: { polyfill: false }, rollupOptions: { input: ['index.html', 'demos.html'].map((page) => fileURLToPath(new URL(page, import.meta.url))) } },
 })

@@ -3,7 +3,7 @@
  * set to fetch, nothing that waits for a script. Lucide's (ISC) on a 24 box, stroked; GitHub's
  * mark on a 16 box, filled.
  */
-export type SiteIconName = 'theme' | 'search' | 'menu' | 'close' | 'chevron' | 'github'
+export type SiteIconName = 'theme' | 'search' | 'menu' | 'close' | 'chevron' | 'github' | 'user' | 'bot' | 'check'
 
 export type SiteIcon = { box: number; fill: boolean; body: string }
 
@@ -17,6 +17,9 @@ export const SITE_ICONS: Record<SiteIconName, SiteIcon> = {
 	menu: { box: 24, fill: false, body: '<path d="M4 7h16M4 12h16M4 17h16"/>' },
 	close: { box: 24, fill: false, body: '<path d="M18 6 6 18M6 6l12 12"/>' },
 	chevron: { box: 24, fill: false, body: '<path d="m9 18 6-6-6-6"/>' },
+	user: { box: 24, fill: false, body: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>' },
+	bot: { box: 24, fill: false, body: '<path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/>' },
+	check: { box: 24, fill: false, body: '<path d="M20 6 9 17l-5-5"/>' },
 	github: {
 		box: 16,
 		fill: true,

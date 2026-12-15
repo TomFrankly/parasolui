@@ -26,7 +26,6 @@
 	import { Button } from '@parasolui/ui/button'
 	import { Toggle } from '@parasolui/ui/toggle'
 	import { ParasolIcon } from '@parasolui/ui/icon'
-	import * as Select from '@parasolui/ui/select'
 	import type { PaperBackground } from '@parasolui/ui/paper'
 	import { SAMPLE, TITLE } from './sample'
 
@@ -105,12 +104,6 @@
 	/** The desk: the kit's painting, as the Notes demo's. */
 	const DESK = 'painting-criccieth-castle'
 	let paper = $state(false)
-	/** The sheet's color, as the kit's Paper Color setting: White or Sepia (Bifocal's). */
-	const TONES = [
-		{ value: 'white', label: 'White' },
-		{ value: 'sepia', label: 'Sepia' },
-	] as const
-	let tone = $state<'white' | 'sepia'>('white')
 	/** PaperDesk and its painting, loaded the first time Paper Mode turns on. */
 	let desk = $state<{ Desk: Component<{ image?: PaperBackground | null }>; image: PaperBackground | null }>()
 	async function setPaper(on: boolean) {
@@ -146,7 +139,7 @@
 					{/if}
 					<div class="ed-section text-foreground" {...{ [HEMINGWAY_PAGE_ATTR]: '' }} class:bg-background={!paperOn} data-parasol-paper={paperOn ? '' : undefined} data-testid="editor-section">
 						<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-						<div class="ed-column" data-box-select-area data-parasol-paper-sheet={paperOn ? '' : undefined} data-parasol-paper-tone={paperOn ? tone : undefined} onpointerdown={pressBelow} onclick={clickBelow}>
+						<div class="ed-column" data-box-select-area data-parasol-paper-sheet={paperOn ? '' : undefined} data-parasol-paper-tone={paperOn ? 'white' : undefined} onpointerdown={pressBelow} onclick={clickBelow}>
 							<textarea
 								bind:this={titleEl}
 								bind:value={title}
@@ -171,14 +164,6 @@
 					<Checkbox checked={paper} onCheckedChange={(on) => void setPaper(on)} data-testid="editor-mode-paper" />
 					Paper Mode
 				</Label>
-				{#if paper}
-					<Select.Root type="single" value={tone} onValueChange={(v) => v && (tone = v as typeof tone)}>
-						<Select.Trigger size="sm" aria-label="Paper Color" data-testid="editor-paper-tone" {@attach shellTooltip('Paper Color')}>{TONES.find((o) => o.value === tone)?.label}</Select.Trigger>
-						<Select.Content>
-							{#each TONES as o (o.value)}<Select.Item value={o.value} label={o.label} />{/each}
-						</Select.Content>
-					</Select.Root>
-				{/if}
 				<Label class="ed-mode" {@attach shellTooltip('No deleting: write now, edit later')}>
 					<Checkbox bind:checked={hemingway} data-testid="editor-mode-hemingway" />
 					Hemingway Mode
@@ -212,7 +197,7 @@
 		overflow: hidden;
 		border: 1px solid var(--lp-line, var(--parasol-edge-hair));
 		border-radius: calc(var(--parasol-radius-12) + var(--lp-round, 0px));
-		background: var(--lp-bg, var(--background));
+		background: var(--lp-app, var(--background));
 		box-shadow: var(--lp-media-shadow, var(--lp-ring, none), var(--lp-drop, none));
 	}
 	.ed-page {

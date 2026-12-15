@@ -176,6 +176,14 @@
 			"description": "A row being edited keeps its place (off by default): a view sorted, filtered or grouped by what's changing doesn't move or drop the row while its value is typed or its editor or menu is open (in the view or the open row's page); once the edit is done, it does. Notion's and Sheets' way."
 		},
 		{
+			"name": "viewSettings",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "The toolbar offers the view's settings: Settings (Layout, Properties, Group), Filter and Sort (on by default). Off for an app that sets the view up in code and doesn't let people change it; search, ⋯ and New stay."
+		},
+		{
 			"name": "filterBar",
 			"kind": "prop",
 			"type": "boolean",
@@ -308,6 +316,14 @@
 			"required": false,
 			"default": "'New'",
 			"description": "New's label ('New'; \"New link\"): its word while the toolbar has room, its tooltip once it's an icon."
+		},
+		{
+			"name": "searchPlaceholder",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Find rows'",
+			"description": "The toolbar's search field's placeholder, naming what it finds: 'Find rows' by default; \"Find tickets\" in a help desk."
 		},
 		{
 			"name": "toolbar",

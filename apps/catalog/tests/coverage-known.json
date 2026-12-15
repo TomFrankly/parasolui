@@ -430,12 +430,6 @@
 		"task": "#6"
 	},
 	{
-		"part": "part:panetabs",
-		"kind": "unit",
-		"reason": "todo",
-		"task": "#6"
-	},
-	{
 		"part": "part:doctabs",
 		"kind": "unit",
 		"reason": "todo",

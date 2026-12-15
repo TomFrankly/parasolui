@@ -304,7 +304,7 @@
 			}
 		},
 		"bg": {
-			"$value": "{surface.bg-0}",
+			"$value": "{surface.bg-1}",
 			"$extensions": {
 				"com.parasolui": {
 					"css": "--sidebar"
@@ -538,8 +538,8 @@
 			"$description": "A bounded text field's fill (Input, Textarea, Number, Time): a step above the surface it sits on. Dark themes lift with a faint wash of the text color, so it reads raised on any panel, menu or page."
 		},
 		"view-bg": {
-			"$value": "{surface.bg-1}",
-			"$description": "The data views' own area, between the sidebar and an open page. Dark sinks it a step below the page (bg-1), so the sidebar and the page beside it read lighter, as in Notion; light keeps the page."
+			"$value": "{surface.bg-0}",
+			"$description": "The data views' own area: the main area's colour, with the sidebar a step below it (bg-1)."
 		},
 		"hover": {
 			"$value": "#242530"
@@ -558,7 +558,16 @@
 		},
 		"island-frame": {
 			"$value": "#0c0c14",
-			"$description": "Islands' frame (look.css): a step below the darker of the two cards, the sidebar (light) or the data views (dark), so both read as cards sitting on it."
+			"$description": "Islands' frame (look.css): a step below the sidebar, the darker of the two cards, so both read as cards sitting on it."
+		},
+		"backdrop": {
+			"$value": "{surface.island-frame}",
+			"$extensions": {
+				"com.parasolui": {
+					"native": "backdrop"
+				}
+			},
+			"$description": "What a page shows behind an app it presents (a landing page's demo window): the page in light, where the window's shadow lifts it; Islands' frame in dark, below every surface of the app."
 		},
 		"tint-active": {
 			"$value": "color-mix(in srgb, var(--color-parasol-text-1) 9%, transparent)",
@@ -576,6 +585,10 @@
 					"css": "--color-parasol-card-bg"
 				}
 			}
+		},
+		"card": {
+			"$value": "{surface.bg-0}",
+			"$description": "A gallery or board card's fill (--card): the view's own colour, drawn by its hairline."
 		}
 	},
 	"menu": {

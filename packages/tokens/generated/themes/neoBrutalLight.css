@@ -136,8 +136,10 @@
 	--color-parasol-selection: #dcdbf6;
 	--parasol-tint-hover: color-mix(in srgb, var(--color-parasol-text-1) 3.5%, transparent);
 	--color-parasol-island-frame: #e2e0d7;
+	--color-parasol-backdrop: var(--color-parasol-bg-0);
 	--parasol-tint-active: color-mix(in srgb, var(--color-parasol-text-1) 6.5%, transparent);
 	--color-parasol-card-bg: var(--color-parasol-bg-0);
+	--color-parasol-card: var(--color-parasol-bg-0);
 	--color-parasol-menu-bg: var(--color-parasol-bg-0);
 	--color-parasol-menu-border: var(--parasol-edge-hair);
 	--color-parasol-menu-raised-bg: var(--color-parasol-menu-bg);
@@ -355,7 +357,7 @@
 .neoBrutalLight-mode,
 .ui-lab-neoBrutalLight {
 	--background: var(--color-parasol-bg-0);
-	--card: var(--color-parasol-bg-0);
+	--card: var(--color-parasol-card);
 	--card-foreground: var(--foreground);
 	--popover: var(--color-parasol-menu-bg);
 	--popover-foreground: var(--foreground);

@@ -219,7 +219,12 @@ class BlockHandles implements PluginView {
 		const { state } = this.view;
 		const pos = this.target(state);
 		const dom = blockOf(state.doc, pos) ? this.view.nodeDOM(pos) : null;
-		if (!(dom instanceof HTMLElement) || !this.view.editable || isEmptyDoc(state.doc)) {
+		// An empty page's one line shows its grip only under the pointer (Notion's), not for the caret
+		// alone: the page opens with the caret in it, and a grip there before anything is written is noise.
+		// A grip whose menu is open, or that is pressed, stays wherever the pointer goes: the menu hangs
+		// from it, and a hidden grip would hide the menu with it.
+		const quiet = isEmptyDoc(state.doc) && pos !== this.hovered && pos !== this.held && pos !== this.press?.pos;
+		if (!(dom instanceof HTMLElement) || !this.view.editable || quiet) {
 			this.grip.hidden = true;
 			this.pos = -1;
 			this.dom = null;

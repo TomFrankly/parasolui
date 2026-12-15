@@ -33,18 +33,21 @@
 	import { isPaged } from '../sources/paged.svelte'
 	import ScrollPopout from '../parts/ScrollPopout.svelte'
 	import { frameStyle } from '@parasolui/ui/picture'
-	import { initialOf, listOwnFields, listRows, openTip, shortWhen, shownCover, titleRenames } from '../core/view'
+	import { initialOf, listOwnFields, listPlaceholder, listRows, openTip, shortWhen, shownCover, titleRenames } from '../core/view'
 	import { rowCount } from '../core/query'
 	import LoadMore from '../parts/LoadMore.svelte'
 	import { SvelteSet } from 'svelte/reactivity'
 	import { formatValue, isEmpty } from '../core/types'
 	import { plainText } from '../core/rich'
-	import { previewBodyOf } from '../core/model'
+	import { previewBodyOf, type Field } from '../core/model'
 	import { previewText } from '@parasolui/editor/preview-json'
 	import { keepInPlace } from '../parts/anchor'
 	import { GroupedOrder, rowsOf } from '../parts/grouped-order'
 	import { layoutMotion } from '../parts/reorder.svelte'
 	import { holdsTouch } from '@parasolui/ui/drag'
+	import { CheckMark } from '@parasolui/ui/value'
+	import { viewport } from '@parasolui/ui/viewport'
+	import { canCheck, checkStateOf, toggledCheck } from '../core/check'
 	import { tick, untrack } from 'svelte'
 
 	let { vm }: { vm: ViewModel } = $props()
@@ -55,6 +58,8 @@
 	layoutMotion(() => vm, () => root, { stagger: untrack(() => vm.layout === vm.view.kind) })
 	// Where focus goes back to after a menu or the bulk bar acts (vm.refocus).
 	$effect(() => {
+		// The cleanup clears this model, not the next one the prop already gives.
+		const m = vm
 		vm.root = root ?? null
 		if (root && vm.focusNext) {
 			vm.focusNext = false
@@ -64,8 +69,8 @@
 		const keys = (e: KeyboardEvent) => triageKey(e, vm) || itemKey(e, vm)
 		vm.keys = keys
 		return () => {
-			if (vm.root === root) vm.root = null
-			if (vm.keys === keys) vm.keys = null
+			if (m.root === root) m.root = null
+			if (m.keys === keys) m.keys = null
 		}
 	})
 	const cover = $derived(vm.view.gallery.cover)
@@ -78,6 +83,9 @@
 	const lead = $derived(!!cover && rows.picture === 'start' && anyCover(vm))
 	const own = $derived(listOwnFields(vm.view))
 	const lineFields = $derived(vm.listFields.filter((f) => !own.has(f.id)))
+	/** Layout settings' Empty properties (ListRows.empty, .placeholders): an empty property's placeholder, a click on which sets it. Only where rows can be edited. */
+	const placeholder = $derived(vm.source.can.edit && (vm.view.list?.empty || vm.view.list?.placeholders) ? (f: Field) => listPlaceholder(vm.view, f) : undefined)
+	const setFromPlaceholder = (id: string) => (f: Field, at: DOMRect) => vm.setProperty(f.id, [id], at, true)
 	/**
 	 * The view shows a property on the line under the title: every row keeps that line, a row with
 	 * no value too, so the rows are one height (as Mail's, Notes' and Notion's rows are).
@@ -87,6 +95,24 @@
 	const oneLine = $derived(rows.inline || rows.lines === 1)
 	/** The view nests sub-items: each row starts with its indent and toggle. */
 	const nests = $derived(!!vm.view.subitems && !!vm.result.subitems && subitemDisplay(vm.view.subitems, vm.layout) === 'nested')
+	/** On a phone the toggle goes to the row's end (Todoist's app), away from the checkbox a thumb reaches for. */
+	const toggleAtEnd = $derived(nests && viewport.phone)
+	/**
+	 * Layout settings' Checkbox (ListRows.check): the property drawn as a box at the row's start, after
+	 * a nested row's toggle (as Notion and Todoist put it). Only one that can be a checkbox now: a
+	 * choice property that lost its Unchecked or Checked group draws no box.
+	 */
+	const checkField = $derived(rows.check ? vm.source.fields.find((f) => f.id === rows.check && canCheck(f)) : undefined)
+	const checkOf = (id: string) => (checkField ? checkStateOf(checkField, vm.cell(id, checkField.id).value) : 'unchecked')
+	const canTick = $derived(!!checkField && vm.source.can.edit && !checkField.readOnly && !checkField.computed)
+	function tickRow(id: string) {
+		const f = checkField!
+		const value = toggledCheck(f, vm.cell(id, f.id).value)
+		if (value === undefined) return
+		vm.source.write([{ row: id, field: f.id, value }], checkOf(id) === 'checked' ? `Uncheck ${f.name}` : `Check ${f.name}`)
+	}
+	/** Option/Alt-click or a long press on a choice's box, or any click on an in-between one (Doing could mean either way): its options, under the box (the picker a placeholder opens). */
+	const checkChoices = (id: string) => (e: HTMLElement) => checkField && vm.setProperty(checkField.id, [id], e.getBoundingClientRect(), true)
 	const asideField = $derived(rows.aside ? vm.source.fields.find((f) => f.id === rows.aside) : undefined)
 	const previewField = $derived(rows.lines === 3 && rows.preview && rows.preview !== 'content' ? vm.source.fields.find((f) => f.id === rows.preview) : undefined)
 	/** Layout settings' Unread: the checkbox property that marks a row unread while it's checked. */
@@ -252,13 +278,15 @@
 		reveal: (id: string) => vm.reveal?.(id),
 	}
 	$effect(() => {
+		// The cleanup clears this model, not the next one the prop already gives.
+		const m = vm
 		const reveal = (id: string) => {
 			const it = positional ? { key: keyOfRow(id) } : flat.items.find((x) => x.id === id)
 			if (it) return win.reveal(it.key, () => root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`))
 		}
 		vm.reveal = reveal
 		return () => {
-			if (vm.reveal === reveal) vm.reveal = null
+			if (m.reveal === reveal) m.reveal = null
 		}
 	})
 	// Drawn in place of a table beside its side peek, the open row shows where it sat in the table.
@@ -295,12 +323,20 @@
 			{:else}
 			{@const framed = coverPicture(vm, id)}
 			{@const pic = framed?.src && !failed.has(framed.src) ? framed.src : null}
+			{@const ticked = checkField ? checkOf(id) : null}
 			<!-- svelte-ignore a11y_click_events_have_key_events -->
 			<div class="dv-item" class:still={!win.on && !vm.sel.isRow(id) && vm.opened !== id} class:on={vm.showsSelected(id)} class:hiddenrow={hidden.has(id)} class:dimrow={!!vm.result.dim?.[id]} class:opened={vm.opened === id} class:fixed={!!rows.lines || rows.inline} class:inline={rows.inline} class:unread={unread(id)} role="row" tabindex="-1" aria-selected={vm.sel.isRow(id)} id={itemDomId(id)} data-row-id={id} data-group={group} data-testid="list-item" {@attach win.on && win.measure(`${group}\u0000${id}`, gap)} onpointerdown={(e) => pressItem(e, vm, id, root, 'y')} oncontextmenu={(e) => menuItem(e, vm, id)} ondblclick={(e) => openItem(e, vm, id)}>
 				<!-- The row's content is the kit's ListRow; this element is only what the view owns: the press, the selection, the rule. -->
-				<div class="dv-main" class:nest={nests} role="gridcell">
-					<!-- A nested row's indent and toggle come before the whole row, so its properties line up under its title. -->
-					{#if nests}<span class="dv-nest"><SubitemToggle {vm} {id} place="list" /></span>{/if}
+				<div class="dv-main" class:nest={nests || !!checkField} class:checked={ticked === 'checked'} role="gridcell">
+					<!-- A nested row's indent and toggle come before the whole row, so its properties line up under its title; then its checkbox. On a phone the toggle is at the row's end instead. -->
+					{#if nests}<span class="dv-nest"><SubitemToggle {vm} {id} place="list" part={toggleAtEnd ? 'indent' : 'both'} /></span>{/if}
+					{#if checkField && ticked}
+						<span class="dv-nest dv-check-slot">
+							{#if canTick}
+								<CheckMark class="dv-row-check" checked={ticked === 'checked' ? true : ticked === 'between' ? 'mixed' : false} label={checkField.name} data-testid="list-check-box" ontoggle={(e) => (ticked === 'between' && checkField.type === 'choice' ? checkChoices(id)(e.currentTarget as HTMLElement) : tickRow(id))} onmenu={checkField.type === 'choice' ? checkChoices(id) : undefined} />
+							{:else}<CheckMark class="dv-row-check" checked={ticked === 'checked' ? true : ticked === 'between' ? 'mixed' : false} label={checkField.name} data-testid="list-check-box" />{/if}
+						</span>
+					{/if}
 					{#snippet thumb()}
 						{@const letter = pic ? '' : initial(id)}
 						<span class="dv-thumb" class:lead={rows.picture === 'start'} class:empty={!pic && !letter} data-lines={rows.lines ?? 2}>
@@ -312,7 +348,7 @@
 						{#if unread(id)}<span class="dv-unread" role="img" aria-label="Unread" data-testid="list-unread-dot"></span>{/if}
 					{/snippet}
 					{#snippet fieldsLine(line: boolean)}
-						{#if reserve}<span class="dv-line" data-testid="list-line"><ItemFields {vm} {id} fields={lineFields} {line} /></span>{/if}
+						{#if reserve}<span class="dv-line" data-testid="list-line"><ItemFields {vm} {id} fields={lineFields} {line} {placeholder} onplaceholder={setFromPlaceholder(id)} /></span>{/if}
 					{/snippet}
 					{#snippet under()}
 						{#if rows.lines === 3}
@@ -326,7 +362,7 @@
 					<!-- At the end: no picture, no slot, an empty frame on most rows is noise. At the start the
 					     slot stays, empty, so every title starts at the same place, unless no row has a picture. -->
 					{#snippet inline()}
-						<span class="dv-inline"><ItemFields {vm} {id} fields={lineFields} columns /></span>
+						<span class="dv-inline"><ItemFields {vm} {id} fields={lineFields} columns {placeholder} onplaceholder={setFromPlaceholder(id)} /></span>
 						{#if cover && pic && rows.picture !== 'start'}{@render thumb()}{/if}
 					{/snippet}
 					<ListRow title={vm.title(id)} meta={aside(id)} leading={lead ? thumb : undefined} trailing={rows.inline ? inline : cover && pic && rows.picture !== 'start' ? thumb : undefined} sub={oneLine || (!reserve && !(rows.lines === 3 && rows.preview)) ? undefined : under} mark={unreadField ? unreadMark : undefined} wrap={!rows.lines && !rows.inline} fixed={!!rows.lines || rows.inline}>
@@ -343,6 +379,7 @@
 							{:else}<span class="dv-title-line"><RowIcon {vm} {id} class="dv-list-icon" place="list" toggle={false} /><ItemTitle {vm} {id} lines={rows.lines || rows.inline ? 1 : undefined} /></span>{/if}
 						{/snippet}
 					</ListRow>
+					{#if toggleAtEnd}<span class="dv-nest"><SubitemToggle {vm} {id} place="list" part="toggle" /></span>{/if}
 				</div>
 			</div>
 			{/if}
@@ -489,7 +526,7 @@
 		overflow: hidden;
 		color: var(--muted-foreground);
 	}
-	/* A nested row: its indent and toggle (SubitemToggle) in a column before the row, centred on the title's first line. */
+	/* A nested row's indent and toggle (SubitemToggle) and the checkbox, in columns before the row, centered on the title's first line. */
 	.dv-main.nest {
 		display: flex;
 		align-items: flex-start;
@@ -502,6 +539,19 @@
 		align-items: center;
 		flex: none;
 		min-height: calc(1em * var(--parasol-leading-body, 1.5));
+	}
+	/* Layout settings' Checkbox: the box in its own column, the title's gap after it. */
+	.dv-check-slot {
+		margin-inline-end: var(--parasol-space-2-5);
+	}
+	/* A checked row: struck through and quieter, its values faded (Things, Todoist). */
+	.dv-item .dv-main.checked :global(.parasol-list-item-title) {
+		color: var(--muted-foreground);
+		text-decoration: line-through;
+	}
+	.dv-main.checked :global(.dv-line),
+	.dv-main.checked :global(.dv-inline) {
+		opacity: 0.6;
 	}
 	/* A row's title is body text, as a table's, a board's and a gallery's titles and the page's own
 	   title are: the strongest rung is for headings and the selected sidebar item, and in a theme

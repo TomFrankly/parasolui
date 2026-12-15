@@ -11,8 +11,8 @@
  *                                            on to the window's end and bottom edges.
  *                                            Islands: the sidebar and the main area are each a card
  *                                            on a frame darker than the sidebar, and a page docked
- *                                            in the main area is split off by a seam of the frame
- *                                            with rounded corners. No lines between them.
+ *                                            in the main area makes it two cards, the frame showing
+ *                                            through the gap between them. No lines between them.
  *   data-parasol-tone-window|sidebar|main="pale|tinted|deep|darker"
  *                                            A surface's tone: a fill from the theme's accent, with
  *                                            its text worked out to stay readable (look-tones.css,
@@ -293,52 +293,62 @@
 		:scope[data-parasol-layout='islands'][data-parasol-edges='rim'] .parasol-desktop-shell > .parasol-sidebar:not([data-mode='hidden']) {
 			box-shadow: none;
 		}
-		/* A pane docked in the main area (an open page beside its list): its line becomes a seam of the
-		   frame, as wide as the gap. A pane filling the row (DockPane `fill`, full page) has none. A layer over the seam, above the card's edge, cuts that edge where
-		   it crosses the seam, rounds the four corners either side of it and draws each card's inner
-		   edge, so the list and the page read as two cards. Decoration only: no room, no clicks. */
-		:scope[data-parasol-layout='islands'] .parasol-desktop-main .parasol-dock:not([data-floating], [data-fill]) {
-			--parasol-island-seam: var(--parasol-pane-gap);
-			--parasol-island-r: var(--parasol-pane-radius);
-			--parasol-island-line: var(--border-subtle);
+		/* A pane docked in the main area (an open page beside its list): the main area is no card of
+		   its own then. Each pane of its row is a card (the docked pane, and what sits beside it), and
+		   the gaps between them are holes onto the window, its fill, backdrop and pattern as round the
+		   cards, so they float on one surface. A pane docked in a docked pane (a details pane beside a
+		   conversation) splits that card the same way. A pane over the main area (floating) or
+		   filling its row (full page) splits nothing. */
+		:scope[data-parasol-layout='islands'] .parasol-desktop-main:has(.parasol-dock[data-open]:not([data-floating], [data-fill])),
+		:scope[data-parasol-layout='islands'] .parasol-desktop-main :is(:has(> .parasol-dock[data-open]:not([data-floating], [data-fill])) > :not(.parasol-dock), :has(> .parasol-dock[data-open]:not([data-floating], [data-fill])) > .parasol-dock[data-open]:not([data-floating], [data-fill]) > .parasol-dock-clip > .parasol-dock-body):has(.parasol-dock[data-open]:not([data-floating], [data-fill])) {
+			background-color: transparent;
+			box-shadow: none;
 		}
-		:scope[data-parasol-layout='islands'][data-parasol-edges='rim'] .parasol-desktop-main .parasol-dock:not([data-floating], [data-fill]) {
-			--parasol-island-line: transparent;
+		:scope[data-parasol-layout='islands'] .parasol-desktop-main:has(.parasol-dock[data-open]:not([data-floating], [data-fill]))::after,
+		:scope[data-parasol-layout='islands'] .parasol-desktop-main :is(:has(> .parasol-dock[data-open]:not([data-floating], [data-fill])) > :not(.parasol-dock), :has(> .parasol-dock[data-open]:not([data-floating], [data-fill])) > .parasol-dock[data-open]:not([data-floating], [data-fill]) > .parasol-dock-clip > .parasol-dock-body):has(.parasol-dock[data-open]:not([data-floating], [data-fill]))::after {
+			content: none;
 		}
-		:scope[data-parasol-layout='islands'] .parasol-desktop-main .parasol-dock[data-side='end']:not([data-floating], [data-fill]) .parasol-dock-body {
-			border-inline-start: var(--parasol-island-seam) solid var(--parasol-look-window);
+		/* The cards: the main area's fill and corners, and its edge on a layer above the content. */
+		:scope[data-parasol-layout='islands'] .parasol-desktop-main :is(:has(> .parasol-dock[data-open]:not([data-floating], [data-fill])) > :not(.parasol-dock), :has(> .parasol-dock[data-open]:not([data-floating], [data-fill])) > .parasol-dock[data-open]:not([data-floating], [data-fill]) > .parasol-dock-clip > .parasol-dock-body) {
+			position: relative;
+			background-color: var(--background);
+			border-radius: var(--parasol-pane-radius);
+			overflow: clip;
 		}
-		:scope[data-parasol-layout='islands'] .parasol-desktop-main .parasol-dock[data-side='start']:not([data-floating], [data-fill]) .parasol-dock-body {
-			border-inline-end: var(--parasol-island-seam) solid var(--parasol-look-window);
-		}
-		:scope[data-parasol-layout='islands'] .parasol-desktop-main .parasol-dock[data-open]:not([data-floating], [data-fill])::before {
-			--c: var(--parasol-look-window);
-			--l: var(--parasol-island-line);
-			--r: var(--parasol-island-r);
-			--s: var(--parasol-island-seam);
+		:scope[data-parasol-layout='islands'] .parasol-desktop-main :is(:has(> .parasol-dock[data-open]:not([data-floating], [data-fill])) > :not(.parasol-dock), :has(> .parasol-dock[data-open]:not([data-floating], [data-fill])) > .parasol-dock[data-open]:not([data-floating], [data-fill]) > .parasol-dock-clip > .parasol-dock-body)::after {
 			content: '';
 			position: absolute;
-			inset-block: 0;
-			inline-size: calc(var(--s) + 2 * var(--r));
-			z-index: 11;
+			inset: 0;
+			z-index: 10;
+			border-radius: var(--parasol-pane-radius);
+			box-shadow: var(--parasol-look-edge);
 			pointer-events: none;
-			background:
-				/* each card's inner edge, between its corners */
-				linear-gradient(var(--l), var(--l)) calc(var(--r) - 1px) var(--r) / 1px calc(100% - 2 * var(--r)) no-repeat,
-				linear-gradient(var(--l), var(--l)) calc(var(--r) + var(--s)) var(--r) / 1px calc(100% - 2 * var(--r)) no-repeat,
-				/* the seam, over the card's edge where it crosses */
-				linear-gradient(var(--c), var(--c)) var(--r) 0 / var(--s) 100% no-repeat,
-				/* the four corners, each with its edge on the curve */
-				radial-gradient(circle at 0 100%, transparent calc(var(--r) - 1.5px), var(--l) calc(var(--r) - 1px), var(--l) calc(var(--r) - 0.5px), var(--c) var(--r)) 0 0 / var(--r) var(--r) no-repeat,
-				radial-gradient(circle at 0 0, transparent calc(var(--r) - 1.5px), var(--l) calc(var(--r) - 1px), var(--l) calc(var(--r) - 0.5px), var(--c) var(--r)) 0 100% / var(--r) var(--r) no-repeat,
-				radial-gradient(circle at 100% 100%, transparent calc(var(--r) - 1.5px), var(--l) calc(var(--r) - 1px), var(--l) calc(var(--r) - 0.5px), var(--c) var(--r)) 100% 0 / var(--r) var(--r) no-repeat,
-				radial-gradient(circle at 100% 0, transparent calc(var(--r) - 1.5px), var(--l) calc(var(--r) - 1px), var(--l) calc(var(--r) - 0.5px), var(--c) var(--r)) 100% 100% / var(--r) var(--r) no-repeat;
 		}
-		:scope[data-parasol-layout='islands'] .parasol-desktop-main .parasol-dock[data-side='end'][data-open]:not([data-floating], [data-fill])::before {
-			left: calc(-1 * var(--r));
+		:scope[data-parasol-layout='islands'][data-parasol-edges='rim'] .parasol-desktop-main :is(:has(> .parasol-dock[data-open]:not([data-floating], [data-fill])) > :not(.parasol-dock), :has(> .parasol-dock[data-open]:not([data-floating], [data-fill])) > .parasol-dock[data-open]:not([data-floating], [data-fill]) > .parasol-dock-clip > .parasol-dock-body)::after {
+			padding: 1px;
+			background: linear-gradient(135deg, var(--primary), var(--parasol-hue-pink) 50%, var(--parasol-hue-sky));
+			mask:
+				linear-gradient(#000 0 0) content-box exclude,
+				linear-gradient(#000 0 0);
+			opacity: 0.7;
 		}
-		:scope[data-parasol-layout='islands'] .parasol-desktop-main .parasol-dock[data-side='start'][data-open]:not([data-floating], [data-fill])::before {
-			right: calc(-1 * var(--r));
+		/* The docked pane's line becomes the gap: a clear border as wide as the gap, its fill inside it.
+		   On the gap's side the corner's horizontal radius takes the border's width, so the fill's
+		   corner (the padding edge's) is round. */
+		:scope[data-parasol-layout='islands'] .parasol-desktop-main .parasol-dock[data-open]:not([data-floating], [data-fill]) > .parasol-dock-clip > .parasol-dock-body {
+			--s: var(--parasol-pane-gap);
+			--r: var(--parasol-pane-radius);
+			background-clip: padding-box;
+		}
+		:scope[data-parasol-layout='islands'] .parasol-desktop-main .parasol-dock[data-side='end'][data-open]:not([data-floating], [data-fill]) > .parasol-dock-clip > .parasol-dock-body {
+			border-inline-start: var(--s) solid transparent;
+			border-start-start-radius: calc(var(--r) + var(--s)) var(--r);
+			border-end-start-radius: calc(var(--r) + var(--s)) var(--r);
+		}
+		:scope[data-parasol-layout='islands'] .parasol-desktop-main .parasol-dock[data-side='start'][data-open]:not([data-floating], [data-fill]) > .parasol-dock-clip > .parasol-dock-body {
+			border-inline-end: var(--s) solid transparent;
+			border-start-end-radius: calc(var(--r) + var(--s)) var(--r);
+			border-end-end-radius: calc(var(--r) + var(--s)) var(--r);
 		}
 		/* The card's edge, on a layer above its content (decoration: no room, no clicks). Inset's end
 		   and bottom edges run off the window, so its layer reaches past them and they're clipped. */

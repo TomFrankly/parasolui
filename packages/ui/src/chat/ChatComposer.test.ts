@@ -97,6 +97,7 @@ describe('ChatComposer expand and resize', () => {
 		vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
 			const textHeight = (el: HTMLElement | null) => parseFloat(el?.style.height ?? '') || NATURAL
 			if (this.matches('[data-chat-pane]')) return rect(0, 600)
+			if (this.matches('[data-chat-expand]')) return rect(0, 28)
 			if (this instanceof HTMLTextAreaElement) return rect(0, textHeight(this))
 			if (this.matches('[data-chat-composer]')) {
 				const height = textHeight(this.querySelector('textarea')) + CHROME
@@ -143,6 +144,26 @@ describe('ChatComposer expand and resize', () => {
 		await fireEvent.click(c.expand())
 		expect(c.root().dataset.expanded).toBeUndefined()
 		expect(c.field().style.height).toBe(`${NATURAL}px`)
+	})
+
+	// Tall enough for both (28px buttons, a 4px gap), Expand stands over Send at the field's right
+	// edge rather than beside it; it goes back beside Send only at one line.
+	it('stands Expand over Send once the field is tall enough for both', async () => {
+		const row = () => c.expand().parentElement!
+		const c = mount()
+		expect(row().dataset.tall).toBeUndefined()
+		await fireEvent.click(c.expand())
+		expect(row().dataset.tall).toBe('true')
+		expect(row().style.minHeight).toBe('60px')
+		await fireEvent.click(c.expand())
+		expect(c.field().style.height).toBe(`${NATURAL}px`)
+		expect(row().dataset.tall).toBeUndefined()
+		// Resized to two lines' height, short of room for both: still beside Send.
+		await fireEvent.keyDown(c.grip(), { key: 'ArrowUp' })
+		expect(c.field().style.height).toBe(`${NATURAL + 16}px`)
+		expect(row().dataset.tall).toBeUndefined()
+		await fireEvent.keyDown(c.grip(), { key: 'ArrowUp' })
+		expect(row().dataset.tall).toBe('true')
 	})
 
 	it('collapses on Escape before leaving the field', async () => {

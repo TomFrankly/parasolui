@@ -526,9 +526,10 @@
 		color: var(--muted-foreground);
 		font-size: var(--parasol-type-label);
 	}
+	/* A name that wraps keeps its icons on its first line: each icon is one line tall and centered in it. */
 	.parasol-gallery-name {
 		display: flex;
-		align-items: center;
+		align-items: flex-start;
 		gap: var(--parasol-space-1);
 		min-width: 0;
 		margin-top: var(--parasol-space-1);
@@ -538,6 +539,9 @@
 		.chosen &,
 		.lit & {
 			color: var(--foreground);
+		}
+		& > :global(svg) {
+			height: 1lh;
 		}
 	}
 	/* A card's ⋯ menu: top right, shown while the card is pointed at, active, or its menu is open. */

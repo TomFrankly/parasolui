@@ -1,8 +1,10 @@
 <!--
   One conversation, the view's page for a row: its bar (Back or Close, Close conversation or Reopen,
   Assign to me, Snooze, Details, ‹ ›), the thread with the reply box floating at its foot, and the
-  details pane beside it (the customer, then the row's properties, edited in place as on any page
-  of the views). A narrow page shows the details in place of the thread instead. While it shows,
+  side pane beside it, with a tab per panel at its top: Customer (the customer, the row's
+  properties, edited in place as on any page of the views, and their purchase history) and
+  Assistant (an AI chat about the ticket). The pane is the kit's SidePane: it eases open and shut, a
+  narrow page shuts it, and opened there it floats over the thread's edge. While it shows,
   it hands its commands to the app's registry (`opened.page`), and its bar runs them from there.
 -->
 <script lang="ts">
@@ -11,7 +13,8 @@
 	import type { OpenedRow, ViewModel } from '@parasolui/views'
 	import { PageProperties } from '@parasolui/views'
 	import { orderAt, type Edit } from '@parasolui/views/core'
-	import { BarButton, DetailPanel, DetailSection, PageHeader, PrevNext, shellTooltip } from '@parasolui/ui/desktop'
+	import { BarButton, DetailSection, PageHeader, PrevNext, SidePane, StatusBadge, shellTooltip } from '@parasolui/ui/desktop'
+	import { PaneTabs, TabPanel, type PaneTab } from '@parasolui/ui/tab-strip'
 	import { ChatComposer, ChatMessage, ChatPane } from '@parasolui/ui/chat'
 	import { Button } from '@parasolui/ui/button'
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
@@ -21,6 +24,9 @@
 	import type { ToasterStore } from '@parasolui/ui/toast'
 	import { ME, post, source, stamp, threads, FIELDS } from './desk.svelte'
 	import { opened, snoozeTimes, type ConversationCommands } from './commands.svelte'
+	import { PURCHASE_STATUS, formatDay, formatMoney, purchasesOf } from './purchases'
+	import { assistant } from './assist.svelte'
+	import Assistant from './Assistant.svelte'
 
 	let { p, model, toaster, actions }: { p: OpenedRow; model: () => ViewModel | undefined; toaster: ToasterStore; actions: ActionRegistry } = $props()
 
@@ -31,14 +37,21 @@
 	const status = $derived(value('status'))
 	const snoozed = $derived(!!value('snoozed'))
 	const thread = $derived(threads[id] ?? [])
+	const email = $derived(String(value('email') ?? ''))
+	const purchases = $derived(purchasesOf(email, String(value('plan') ?? '')))
 
-	// The details pane sits beside the thread while the page has room for both; otherwise it takes
-	// the thread's place while it's shown. Hiding or showing it is remembered while the demo runs.
-	let width = $state(0)
-	const roomy = $derived(width >= 700)
-	let wanted = $state<boolean | null>(null)
-	const details = $derived(wanted ?? roomy)
-	const alone = $derived(details && !roomy && width > 0)
+	/** The side pane's tabs, as a help desk's apps panel: an icon each, its name in the tooltip. */
+	const SIDE_TABS: PaneTab<'customer' | 'assistant'>[] = [
+		{ id: 'customer', label: 'Customer', icon: 'lucide:user' },
+		{ id: 'assistant', label: 'Assistant', icon: 'lucide:sparkles' },
+	]
+
+	// The details pane sits beside the thread while the page has room for both (SidePane shuts it
+	// otherwise, and floats it over the thread when it's opened then).
+	let details = $state(true)
+	let side = $state<HTMLElement>()
+	/** The pane lies over the thread now (a narrow page). */
+	const floating = () => !!side?.closest('[data-floating]')
 	// Each conversation keeps its own draft, and Reply or Note.
 	const drafts = $state<Record<string, string>>({})
 	const modes = $state<Record<string, 'agent' | 'note'>>({})
@@ -94,10 +107,10 @@
 	const unsnooze = () => change([{ row: id, field: 'snoozed', value: null }], 'Unsnooze', `Unsnoozed “${subject}”`)
 
 	let replyBox = $state<ReturnType<typeof ChatComposer>>()
-	/** Reply or Add note: the box in that mode, the caret in it (in place of the details on a narrow page). */
+	/** Reply or Add note: the box in that mode, the caret in it (the details shut when they lie over it). */
 	async function write(kind: 'agent' | 'note') {
 		modes[id] = kind
-		if (alone) wanted = false
+		if (floating()) details = false
 		await tick()
 		replyBox?.focus()
 	}
@@ -115,7 +128,7 @@
 		assign,
 		snooze,
 		unsnooze,
-		toggleDetails: () => (wanted = !details),
+		toggleDetails: () => (details = !details),
 		write,
 	}
 	$effect(() => {
@@ -131,109 +144,143 @@
 		return k ? formatKey(k, mac) : undefined
 	}
 	const run = (action: string) => () => actions.run(action)
+
+	/** The assistant's answer in the reply box, as plain text: a draft's quoted lines, else the whole answer. */
+	async function useAsReply(answer: string) {
+		const quoted = answer.split('\n').filter((l) => l.startsWith('>'))
+		const text = quoted.length ? quoted.map((l) => l.replace(/^>\s?/, '')).join('\n') : answer
+		drafts[id] = text.replace(/\*\*(.+?)\*\*|\*(.+?)\*/g, '$1$2').trim()
+		await write('agent')
+	}
 </script>
 
 {#snippet detailsToggle()}
-	<BarButton icon="lucide:panel-right" label={details ? 'Hide details' : 'Show details'} labels="hide" aria-pressed={details} onclick={run('conversation.details')} />
+	<BarButton icon="lucide:panel-right" label={details ? 'Hide details' : 'Show details'} labels="hide" aria-pressed={details} data-parasol-pane-toggle onclick={run('conversation.details')} />
 {/snippet}
 
-<div class="hd-page" bind:clientWidth={width} data-testid="conversation">
-	{#if !alone}
-		<section class="hd-main" aria-label={subject}>
-			<PageHeader title={subject} compact>
-				{#snippet leading()}
-					<Button variant="ghost" size="icon-sm" aria-label={p.stacked ? 'Back' : 'Close'} onclick={p.close} {@attach shellTooltip(p.stacked ? 'Back' : 'Close')}>
-						<ParasolIcon name={p.stacked ? 'lucide:chevron-left' : 'lucide:panel-right-close'} class={p.stacked ? 'size-5' : undefined} />
-					</Button>
-				{/snippet}
-				{#snippet actions()}
-					{#if status === 'closed'}
-						<BarButton icon="lucide:rotate-ccw" label="Reopen" onclick={run('conversation.close')} keys={keyOf('conversation.close')} />
-					{:else}
-						<BarButton icon="lucide:circle-check" label="Close conversation" short="Close" onclick={run('conversation.close')} keys={keyOf('conversation.close')} />
-					{/if}
-					{#if value('assignee') !== ME}<BarButton icon="lucide:circle-user" label="Assign to me" short="Assign" onclick={run('conversation.assign')} keys={keyOf('conversation.assign')} />{/if}
-					<DropdownMenu.Root>
-						<DropdownMenu.Trigger>
-							{#snippet child({ props })}<BarButton {...props} icon="lucide:calendar-clock" label="Snooze" keys={keyOf('conversation.snooze')} />{/snippet}
-						</DropdownMenu.Trigger>
-						<DropdownMenu.Content align="end" class="min-w-48">
-							{#each snoozeTimes() as s (s.id)}
-								<DropdownMenu.Item onSelect={() => snooze(s.when, s.hint)}>{s.label}<DropdownMenu.Shortcut>{s.hint}</DropdownMenu.Shortcut></DropdownMenu.Item>
-							{/each}
-							{#if snoozed}
-								<DropdownMenu.Separator />
-								<DropdownMenu.Item onSelect={run('conversation.unsnooze')}>Unsnooze</DropdownMenu.Item>
-							{/if}
-						</DropdownMenu.Content>
-					</DropdownMenu.Root>
-					<!-- A phone's bar has no room for ‹ ›: Back returns to the list. -->
-					{#if !p.stacked}<PrevNext position={p.index < 0 ? undefined : formatOf(p.index + 1, p.count)} onprev={p.prev && run('conversation.previous')} onnext={p.next && run('conversation.next')} keys={[keyOf('conversation.previous') ?? '', keyOf('conversation.next') ?? '']} />{/if}
-					<!-- Show details sits at the bar's end while the pane is closed; open, the pane's own bar has it (Hide details), where its close button would be. -->
-					{#if !details}{@render detailsToggle()}{/if}
-				{/snippet}
-			</PageHeader>
-			<div class="hd-thread">
-				<ChatPane follow="end" asked={sent} scrollbarGutter="both" label="Messages" measure="44rem">
-					{#each thread as m (m.id)}
-						<div class={['hd-message', m.kind === 'note' && 'hd-note']} data-kind={m.kind}>
-							<ChatMessage density="roomy" padding="tight" class="rounded-lg" author={m.author} at={m.at} datetime={m.at} mine={m.kind !== 'customer'}>
-								<p class="hd-text">{m.text}</p>
-								{#if m.kind === 'note'}<p class="hd-private"><ParasolIcon name="lucide:lock" class="size-3" />Internal note · {customer} can’t see it</p>{/if}
-							</ChatMessage>
-						</div>
-					{/each}
-					{#snippet composer()}
-						<div class={['hd-composer', mode === 'note' && 'hd-note']}>
-							<ChatComposer
-								bind:this={replyBox}
-								bind:value={() => drafts[id] ?? '', (v) => (drafts[id] = v)}
-								onsubmit={send}
-								label={mode === 'note' ? 'Internal note' : 'Reply'}
-								placeholder={mode === 'note' ? 'Add a note. Only your team sees it.' : `Reply to ${customer}…`}
-								sendLabel={mode === 'note' ? 'Add note' : 'Send'}
-								maxLines={8}
-								expandable
-								resizable>
-								{#snippet tools()}
-									<SegmentedControl
-										bind:value={() => mode, (v) => (modes[id] = v)}
-										label="Reply or note"
-										fit={false}
-										options={[
-											{ value: 'agent', label: 'Reply', icon: 'lucide:send' },
-											{ value: 'note', label: 'Note', icon: 'lucide:sticky-note' },
-										]} />
-								{/snippet}
-							</ChatComposer>
-						</div>
-					{/snippet}
-				</ChatPane>
-			</div>
-		</section>
-	{/if}
-	{#if details}
-		{@const vm = model()}
-		<!-- A help desk's details pane grows with the page (Front's, Gorgias's), so on a wide page its
-		     properties sit label beside value; narrower than DetailFields' 24em they stack. -->
-		<aside class={['hd-details', alone ? 'alone flex-1' : 'w-[clamp(17rem,38%,25rem)] flex-none']} aria-label="Details">
-			<DetailPanel title={customer} subtitle={String(value('email') ?? '')} compact>
-				{#snippet actions()}{@render detailsToggle()}{/snippet}
-				{#if vm}
-					<DetailSection title="Conversation">
-						<PageProperties {vm} {id} fields={shownFields} />
-					</DetailSection>
-					<DetailSection title="Customer">
-						<PageProperties {vm} {id} fields={customerFields} testid="customer-properties" />
-					</DetailSection>
+<div class="hd-page" data-testid="conversation">
+	<section class="hd-main" aria-label={subject}>
+		<PageHeader title={subject} compact>
+			{#snippet leading()}
+				<Button variant="ghost" size="icon-sm" aria-label={p.stacked ? 'Back' : 'Close'} onclick={p.close} {@attach shellTooltip(p.stacked ? 'Back' : 'Close')}>
+					<ParasolIcon name={p.stacked ? 'lucide:chevron-left' : 'lucide:panel-right-close'} class={p.stacked ? 'size-5' : undefined} />
+				</Button>
+			{/snippet}
+			{#snippet actions()}
+				{#if status === 'closed'}
+					<BarButton icon="lucide:rotate-ccw" label="Reopen" onclick={run('conversation.close')} keys={keyOf('conversation.close')} />
+				{:else}
+					<BarButton icon="lucide:circle-check" label="Close conversation" short="Close" onclick={run('conversation.close')} keys={keyOf('conversation.close')} />
 				{/if}
-			</DetailPanel>
-		</aside>
-	{/if}
+				{#if value('assignee') !== ME}<BarButton icon="lucide:circle-user" label="Assign to me" short="Assign" onclick={run('conversation.assign')} keys={keyOf('conversation.assign')} />{/if}
+				<DropdownMenu.Root>
+					<DropdownMenu.Trigger>
+						{#snippet child({ props })}<BarButton {...props} icon="lucide:calendar-clock" label="Snooze" keys={keyOf('conversation.snooze')} />{/snippet}
+					</DropdownMenu.Trigger>
+					<DropdownMenu.Content align="end" class="min-w-48">
+						{#each snoozeTimes() as s (s.id)}
+							<DropdownMenu.Item onSelect={() => snooze(s.when, s.hint)}>{s.label}<DropdownMenu.Shortcut>{s.hint}</DropdownMenu.Shortcut></DropdownMenu.Item>
+						{/each}
+						{#if snoozed}
+							<DropdownMenu.Separator />
+							<DropdownMenu.Item onSelect={run('conversation.unsnooze')}>Unsnooze</DropdownMenu.Item>
+						{/if}
+					</DropdownMenu.Content>
+				</DropdownMenu.Root>
+				<!-- A phone's bar has no room for ‹ ›: Back returns to the list. -->
+				{#if !p.stacked}<PrevNext position={p.index < 0 ? undefined : formatOf(p.index + 1, p.count)} onprev={p.prev && run('conversation.previous')} onnext={p.next && run('conversation.next')} keys={[keyOf('conversation.previous') ?? '', keyOf('conversation.next') ?? '']} />{/if}
+				<!-- Show details sits at the bar's end while the pane is closed; open, the pane's own bar has it (Hide details), where its close button would be. -->
+				{#if !details}{@render detailsToggle()}{/if}
+			{/snippet}
+		</PageHeader>
+		<div class="hd-thread">
+			<ChatPane follow="end" asked={sent} scrollbarGutter="both" label="Messages" measure="44rem">
+				{#each thread as m (m.id)}
+					<div class={['hd-message', m.kind === 'note' && 'hd-note']} data-kind={m.kind}>
+						<ChatMessage density="roomy" padding="tight" class="rounded-lg" author={m.author} at={m.at} datetime={m.at} mine={m.kind !== 'customer'}>
+							<p class="hd-text">{m.text}</p>
+							{#if m.kind === 'note'}<p class="hd-private"><ParasolIcon name="lucide:lock" class="size-3" />Internal note · {customer} can’t see it</p>{/if}
+						</ChatMessage>
+					</div>
+				{/each}
+				{#snippet composer()}
+					<div class={['hd-composer', mode === 'note' && 'hd-note']}>
+						<ChatComposer
+							bind:this={replyBox}
+							bind:value={() => drafts[id] ?? '', (v) => (drafts[id] = v)}
+							onsubmit={send}
+							label={mode === 'note' ? 'Internal note' : 'Reply'}
+							placeholder={mode === 'note' ? 'Add a note. Only your team sees it.' : `Reply to ${customer}…`}
+							sendLabel={mode === 'note' ? 'Add note' : 'Send'}
+							maxLines={8}
+							expandable
+							resizable>
+							{#snippet tools()}
+								<SegmentedControl
+									bind:value={() => mode, (v) => (modes[id] = v)}
+									label="Reply or note"
+									fit={false}
+									options={[
+										{ value: 'agent', label: 'Reply', icon: 'lucide:send' },
+										{ value: 'note', label: 'Note', icon: 'lucide:sticky-note' },
+									]} />
+							{/snippet}
+						</ChatComposer>
+					</div>
+				{/snippet}
+			</ChatPane>
+		</div>
+	</section>
+	<SidePane bind:open={details} defaultSize={360} min={288} max={480} room={360} label="Side panel width">
+		{#snippet children()}
+			{@const vm = model()}
+			<aside bind:this={side} class="hd-details" aria-label="Side panel">
+				<div class="hd-side-bar">
+					<PaneTabs id="hd-side" items={SIDE_TABS} bind:value={assistant.tab} label="Side panel" icons="only" testid="hd-side-tabs" />
+					{@render detailsToggle()}
+				</div>
+				{#if assistant.tab === 'customer'}
+					<TabPanel tabs="hd-side" value="customer" class="hd-customer parasol-scroll-inset">
+						<h2 class="hd-name">{customer}</h2>
+						<p class="hd-email">{email}</p>
+						{#if vm}
+							<DetailSection title="Conversation">
+								<PageProperties {vm} {id} fields={shownFields} />
+							</DetailSection>
+							<DetailSection title="Customer">
+								<PageProperties {vm} {id} fields={customerFields} testid="customer-properties" />
+							</DetailSection>
+						{/if}
+						<DetailSection title="Purchase history">
+							{#if purchases.length}
+								<ul class="hd-orders" data-testid="purchase-history">
+									{#each purchases as o (o.id)}
+										<li>
+											<span class="hd-order-item">{o.item}</span>
+											<span class="hd-order-amount">{formatMoney(o.amount)}</span>
+											<span class="hd-order-date">{formatDay(o.date)}</span>
+											<StatusBadge tone={PURCHASE_STATUS[o.status].tone} label={PURCHASE_STATUS[o.status].label} />
+										</li>
+									{/each}
+								</ul>
+							{:else}
+								<p class="hd-email">No purchases yet.</p>
+							{/if}
+						</DetailSection>
+					</TabPanel>
+				{:else}
+					<TabPanel tabs="hd-side" value="assistant" focusable={false} class="hd-assistant">
+						<Assistant {id} {customer} onreply={useAsReply} />
+					</TabPanel>
+				{/if}
+			</aside>
+		{/snippet}
+	</SidePane>
 </div>
 
 <style>
 	.hd-page {
+		position: relative;
 		display: flex;
 		flex: 1;
 		min-width: 0;
@@ -254,11 +301,73 @@
 	}
 	.hd-details {
 		display: flex;
+		flex-direction: column;
+		flex: 1;
 		min-height: 0;
-		border-left: 1px solid var(--border);
 	}
-	.hd-details.alone {
-		border-left: 0;
+	/* The pane's bar: its tabs, then Hide details; the same height and edge as the thread's header. */
+	.hd-side-bar {
+		display: flex;
+		align-items: center;
+		gap: var(--parasol-space-2);
+		flex: none;
+		min-height: calc(var(--parasol-control-h-md) + var(--parasol-inset));
+		padding: 0 calc(var(--parasol-inset) / 2) 0 var(--parasol-inset);
+		box-shadow: inset 0 -1px 0 var(--border-subtle);
+	}
+	.hd-details :global(.hd-customer) {
+		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
+		scrollbar-gutter: stable;
+		padding: var(--parasol-inset) var(--parasol-inset) var(--parasol-section-gap);
+	}
+	.hd-details :global(.hd-assistant) {
+		position: relative;
+		display: flex;
+		flex: 1;
+		min-height: 0;
+	}
+	.hd-name {
+		margin: 0;
+		font-size: var(--parasol-type-heading);
+		font-weight: var(--parasol-font-weight-semibold);
+		line-height: var(--parasol-leading-heading);
+		color: var(--foreground-strong);
+	}
+	.hd-email {
+		margin: var(--parasol-space-1) 0 0;
+		color: var(--muted-foreground);
+	}
+	/* A purchase: its item and amount on one line, its date and status under them. */
+	.hd-orders {
+		display: flex;
+		flex-direction: column;
+		gap: var(--parasol-space-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		li {
+			display: grid;
+			grid-template-columns: 1fr auto;
+			align-items: center;
+			gap: var(--parasol-space-0-5) var(--parasol-space-2);
+			> :global(:last-child) {
+				justify-self: end;
+			}
+		}
+	}
+	.hd-order-item {
+		min-width: 0;
+		font-weight: var(--parasol-font-weight-medium);
+		color: var(--foreground-strong);
+	}
+	.hd-order-amount {
+		font-variant-numeric: tabular-nums;
+	}
+	.hd-order-date {
+		color: var(--muted-foreground);
+		font-size: var(--parasol-type-label);
 	}
 	.hd-text {
 		margin: 0;

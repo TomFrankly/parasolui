@@ -122,10 +122,10 @@
 }
 /*
  * One text column (design rule 120): a menu with a leading icon on any row starts every row's
- * and label's text where the icon rows' text starts. A leading icon is an <svg> first in the row
+ * text where the icon rows' text starts; section headings stay at the leading edge, over the icons. A leading icon is an <svg> first in the row
  * (after a check row's indicator, or first in a switch or submenu row's name), not a trailing one
  * marked data-menu-trailing (a submenu's chevron). A row with its own icon keeps the normal
- * start. Rows and labels read --parasol-menu-lead for their start padding (menu.variants.ts);
+ * start. Rows read --parasol-menu-lead for their start padding (menu.variants.ts);
  * kit.css sets the tokens.
  */
 [data-slot][data-parasol-menu][role='menu']:has(
@@ -142,6 +142,17 @@
 		:has(> [data-slot='dropdown-menu-item-label']:first-child > svg:first-child)
 	) {
 	--parasol-menu-lead: var(--parasol-menu-item-px);
+}
+
+/*
+ * A row whose text runs to a second line (a long name, or a description under it) keeps its
+ * icons on the first line, as Notion's and macOS's menus do: each icon is one line tall and sits at
+ * the top. On a one-line row that is where centering puts it too. A switch row centers its switch.
+ */
+.parasol-menu-row:not(:has([data-slot='switch'])) > svg,
+.parasol-menu-row:not(:has([data-slot='switch'])) > [data-slot='dropdown-menu-item-label'] > svg {
+	align-self: flex-start;
+	height: var(--parasol-menu-line);
 }
 
 :where(:root[data-focus-source='keyboard']) .parasol-focus-within:has(:focus-visible) {

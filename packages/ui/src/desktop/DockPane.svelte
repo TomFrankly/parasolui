@@ -523,6 +523,9 @@
 	}
 	/* Floating, it's raised over the main area: look.css can make it see-through like a popover. */
 	.parasol-dock[data-floating] .parasol-dock-body {
+		/* One step above the main area in a dark theme (the page itself in a light one, where the
+		   shadow lifts it), for the pane and everything in it that paints the page's colour. */
+		--background: var(--color-parasol-raised-1);
 		background: var(--parasol-raised-fill, var(--background));
 		backdrop-filter: var(--parasol-raised-filter, none);
 		box-shadow: var(--parasol-elevation-popover);

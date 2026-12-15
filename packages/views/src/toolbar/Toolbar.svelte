@@ -61,6 +61,7 @@
 		end,
 		onnew,
 		newLabel = 'New',
+		searchPlaceholder = 'Find rows',
 		toolbar = 'full',
 		tabs = true,
 	}: {
@@ -74,6 +75,8 @@
 		onnew?: () => void
 		/** New's label, its tooltip once the bar is narrow and it is an icon. */
 		newLabel?: string
+		/** The search field's placeholder, and the search button's tooltip: what it finds ('Find rows'). */
+		searchPlaceholder?: string
 		/** `full`: the views' tabs, the panel buttons and ⋯. `compact`: only `lead`, search and Settings (which holds the panels and counts the rules), then ⋯, `end` and New. */
 		toolbar?: 'full' | 'compact'
 		/** The views as tabs (rule 100); false for an app whose sidebar lists them: the current view's name only. */
@@ -238,7 +241,8 @@
 	 * (vm.bar is left alone). A compact bar has no view menu, so no Reset or Save either.
 	 */
 	const unsaved = $derived(!compact && !!views?.changed?.(vm.view) && !!(views.revert || views.save))
-	const barShows = $derived(unsaved || (vm.filterBar && (compact ? vm.view.filters.length > 0 || !!vm.view.quickFilters?.length || !!(vm.scopeChip?.label && vm.view.scope?.length) : vm.bar && barHas)))
+	// With viewSettings off the app owns the view's rules, so no bar shows them to change.
+	const barShows = $derived(vm.viewSettings && (unsaved || (vm.filterBar && (compact ? vm.view.filters.length > 0 || !!vm.view.quickFilters?.length || !!(vm.scopeChip?.label && vm.view.scope?.length) : vm.bar && barHas))))
 	let filterPick = $state(false)
 	let sortPick = $state(false)
 	let shownView = ''
@@ -325,7 +329,7 @@
 		{#if hiddenRows}{@render hiddenMenu()}{/if}
 	{:else}
 	<div class="dv-fold">
-		{#if folded}
+		{#if folded && vm.viewSettings}
 			<!-- The smallest form: one button lists Filter and Sort; each still opens from here (its own button is folded away under this one). -->
 			<DropdownMenu.Root>
 				<DropdownMenu.Trigger>
@@ -345,7 +349,9 @@
 			</DropdownMenu.Root>
 		{/if}
 	<div class="dv-tools" class:folded>
-		{#if barMode}
+		{#if !vm.viewSettings}
+			<!-- ViewHost's viewSettings is off: the app sets the view up, so there's no Filter or Sort. -->
+		{:else if barMode}
 			<FilterBarButton {vm} icon="lucide:list-filter" label="Filter" count={ruleCount} keys="F" testid="panel-filter" has={barHas} bind:open={filterPick} items={filterChoices(vm, true)} key={(c) => (c === ADVANCED ? c : c.id)} name={(c) => (c === ADVANCED ? 'Add advanced filter' : c.name)} itemIcon={(c) => (c === ADVANCED ? 'lucide:plus' : vm.icon(c))} onSelect={addFirstFilter} itemTestid={(c) => (c === ADVANCED ? 'filter-pick-advanced' : `filter-pick-${c.id}`)} />
 			<FilterBarButton {vm} icon="lucide:arrow-down-up" label="Sort" count={vm.view.sorts.length} testid="panel-sort" has={barHas} bind:open={sortPick} items={sortable} key={(f) => f.id} name={(f) => f.name} itemIcon={vm.icon} onSelect={addFirstSort} itemTestid={(f) => `sort-pick-${f.id}`} />
 		{:else}
@@ -359,9 +365,11 @@
 		<!-- Search is the magnifier until it's used (rule 101): it eases open to a bare field, so the bar stays calm. -->
 		{#if vm.canSearch && searchRow}
 			<!-- Narrow: the magnifier opens the search row under the bar (and closes it). -->
-			<Button bind:ref={searchButton} variant="ghost" size="icon-sm" class={[quietIcon, !!vm.view.search && 'text-primary hover:text-primary']} aria-label="Search this view" aria-expanded={rowShown} aria-controls={rowShown ? rowId : undefined} onclick={() => (rowShown ? closeRow() : openRow())} data-testid="search-button" {@attach shellTooltip({ text: rowShown ? 'Close search' : 'Find rows' })}><ParasolIcon name="lucide:search" class="size-4" /></Button>
-		{:else if vm.canSearch}<div class={['dv-search', (searchOpen || !!vm.view.search) && 'open', (searchOpen || !!vm.view.search) && (step >= 2 ? 'w-28' : step >= 1 ? 'w-36' : 'w-48')]}><SearchField collapsible bind:this={search} bind:open={searchOpen} bind:value={vm.view.search} placeholder="Find rows" label="Search this view" testid="search-button" /></div>{/if}
-		{#if compact}
+			<Button bind:ref={searchButton} variant="ghost" size="icon-sm" class={[quietIcon, !!vm.view.search && 'text-primary hover:text-primary']} aria-label="Search this view" aria-expanded={rowShown} aria-controls={rowShown ? rowId : undefined} onclick={() => (rowShown ? closeRow() : openRow())} data-testid="search-button" {@attach shellTooltip({ text: rowShown ? 'Close search' : searchPlaceholder })}><ParasolIcon name="lucide:search" class="size-4" /></Button>
+		{:else if vm.canSearch}<div class={['dv-search', (searchOpen || !!vm.view.search) && 'open', (searchOpen || !!vm.view.search) && (step >= 2 ? 'w-28' : step >= 1 ? 'w-36' : 'w-48')]}><SearchField collapsible bind:this={search} bind:open={searchOpen} bind:value={vm.view.search} placeholder={searchPlaceholder} label="Search this view" testid="search-button" /></div>{/if}
+		{#if !vm.viewSettings}
+			<!-- No Settings either (ViewHost's viewSettings). -->
+		{:else if compact}
 			<!-- Compact: Settings holds the panels, so it counts the rules and sorts and takes the colour while any are on, as the folded button does. -->
 			<Button variant="ghost" size={counted ? 'sm' : 'icon-sm'} class={[counted ? quiet : quietIcon, (vm.settings || counted > 0 || !!vm.view.group) && 'text-primary hover:text-primary', 'dv-settings']} aria-label="Settings" aria-pressed={!!vm.settings} onclick={toggleSettings} data-testid="settings-toggle" {@attach shellTooltip({ text: vm.settings ? 'Close settings' : 'Layout, properties, filter, sort and group' })}><ParasolIcon name="lucide:settings-2" class="size-4" />{#if counted}<span class="font-semibold tabular-nums" data-testid="settings-count"><NumberRoll value={counted} /></span>{/if}</Button>
 		{:else}
@@ -402,7 +410,7 @@
 {#if rowShown}
 	<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 	<div class="dv-search-row" id={rowId} role="search" data-testid="search-row" onkeydown={rowKeys}>
-		<SearchField bind:this={rowSearch} bind:value={vm.view.search} placeholder="Find rows" label="Search this view" />
+		<SearchField bind:this={rowSearch} bind:value={vm.view.search} placeholder={searchPlaceholder} label="Search this view" />
 		<Button variant="ghost" size="icon-sm" class={quietIcon} aria-label="Close search" onclick={closeRow} data-testid="search-row-close" {@attach shellTooltip({ text: 'Close search', keys: 'esc' })}><ParasolIcon name="lucide:x" class="size-4" /></Button>
 	</div>
 {/if}

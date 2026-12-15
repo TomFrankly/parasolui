@@ -178,7 +178,7 @@
 		flex-shrink: 0;
 		align-items: center;
 		justify-content: space-between;
-		height: 3rem;
+		height: var(--parasol-site-header-h, 3.5rem);
 		padding-inline: var(--parasol-site-gutter, 1.25rem);
 		border-bottom: 1px solid var(--parasol-edge-hair);
 	}

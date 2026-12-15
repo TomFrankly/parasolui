@@ -282,8 +282,50 @@ export function graphOf(view: ViewConfig, fields: Field[]): { field: Field | nul
  *   picture that fails to load shows it too. Unset: such a row keeps a blank slot.
  * - `inline`: one line, the properties at the end of the title's line (Notion's list), so a block of
  *   a page shows many rows.
+ * - `empty`: what a shown property with no value shows (Layout settings' Empty properties): a faint
+ *   placeholder a click on opens that property's editor, as an empty Due date in Things or Todoist
+ *   is something to click. Unset: an empty property is left out.
+ * - `placeholders`: a property's own placeholder, by its id, over `empty`: its own words
+ *   ("No due date"), or `hide` to leave that one out.
+ * - `check`: a property drawn as a checkbox at the row's start, as Things and Todoist draw a task's
+ *   (Layout settings' Checkbox): a checkbox property, or a choice property with a group that counts
+ *   as Unchecked and one that counts as Checked (ChoiceGroup.counts, `canCheck`). A click ticks it
+ *   or unticks it; on an in-between box (a dash), Option/Alt-click or a long press it opens the choices. Checked rows are struck through, and the
+ *   property isn't shown again among the row's values.
  */
-export type ListRows = { picture?: 'start' | 'end'; aside?: string | null; lines?: 1 | 2 | 3; preview?: string | null; unread?: string | null; initials?: string | null; inline?: boolean }
+export type ListRows = {
+	picture?: 'start' | 'end'
+	aside?: string | null
+	lines?: 1 | 2 | 3
+	preview?: string | null
+	unread?: string | null
+	initials?: string | null
+	inline?: boolean
+	empty?: PlaceholderShow | null
+	placeholders?: Record<string, Placeholder>
+	check?: string | null
+}
+/**
+ * How a placeholder reads: the property's icon (its own `Field.icon`, else its type's), its name,
+ * both, the placeholder's own text, or the icon and that text.
+ */
+export type PlaceholderShow = 'icon' | 'name' | 'icon-name' | 'text' | 'icon-text'
+/** One property's placeholder in a list row (ListRows.placeholders). `text` is the words `text` and `icon-text` show; left out, the property's name. */
+export type Placeholder = { show: PlaceholderShow | 'hide'; text?: string }
+/**
+ * The placeholder a list row shows for a property with no value, or null for none: the property's
+ * own (ListRows.placeholders), else the list's (ListRows.empty). Only for a property a person can
+ * set from the row: not the title, a checkbox (unticked is a value), or one the source fills in.
+ */
+export function listPlaceholder(view: ViewConfig, f: Field): { icon: boolean; text: string } | null {
+	if (f.primary || f.type === 'checkbox' || f.type === 'image' || f.readOnly || f.computed || f.auto || f.pageCover || f.pageIcon) return null
+	const own = view.list?.placeholders?.[f.id]
+	const show = own ? own.show : view.list?.empty
+	if (!show || show === 'hide') return null
+	const icon = show.startsWith('icon')
+	const text = show === 'icon' ? '' : show === 'text' || show === 'icon-text' ? own?.text || f.name : f.name
+	return { icon, text }
+}
 /** A list's row settings, with the defaults filled in. */
 export const listRows = (view: ViewConfig) => ({
 	picture: view.list?.picture ?? 'end',
@@ -294,11 +336,12 @@ export const listRows = (view: ViewConfig) => ({
 	initials: view.list?.initials ?? null,
 	// Only when set: a list that doesn't ask for it reads exactly as before.
 	...(view.list?.inline ? { inline: true as const } : {}),
+	...(view.list?.check ? { check: view.list.check } : {}),
 })
-/** The properties a list row draws on its own (the title-line one, the preview, the unread mark), so its property line leaves them out. */
+/** The properties a list row draws on its own (the title-line one, the preview, the unread mark, the checkbox), so its property line leaves them out. */
 export const listOwnFields = (view: ViewConfig): Set<string> => {
 	const r = view.list
-	return new Set([r?.aside, r?.lines === 3 && r.preview !== 'content' ? r.preview : null, r?.unread].filter((x): x is string => !!x))
+	return new Set([r?.aside, r?.lines === 3 && r.preview !== 'content' ? r.preview : null, r?.unread, r?.check].filter((x): x is string => !!x))
 }
 /** The letter a row with no picture shows in its place: the text's first letter or digit, upper case (an emoji or a mark before it is skipped). None: ''. */
 export function initialOf(text: string | null | undefined): string {

@@ -6,7 +6,8 @@
   Z → A keep the options sorted by name (Field.optionSort), so there's nothing to drag.
 
   Groups (Notion's status groups) are headings over their options, each with its own ⋯ menu
-  (rename, color, move up or down, delete) and a + that adds an option in it. Options in no group
+  (rename, color, Counts as, move up or down, delete) and a + that adds an option in it. Counts as
+  (single choice only) says what the group shows as when a list draws the property as a checkbox. Options in no group
   come first. Every change goes straight to the source (updateField), one undo step each.
 -->
 <script lang="ts">
@@ -18,7 +19,8 @@
 	import { shellTooltip } from '@parasolui/ui/desktop'
 	import { dragFrom, dropIndex } from '@parasolui/ui/drag'
 	import { HUES, type Hue } from '@parasolui/tokens/hues'
-	import { sortOptions, type Choice, type ChoiceGroup, type Field } from '../core/model'
+	import { CheckMark } from '@parasolui/ui/value'
+	import { sortOptions, type CheckState, type Choice, type ChoiceGroup, type Field } from '../core/model'
 	import { newId } from '../core/view'
 	import type { ViewModel } from '../view-model.svelte'
 	import { liftGhost } from './ghost'
@@ -106,6 +108,27 @@
 		startRename(g.id, g.label)
 	}
 	const setGroups = (list: ChoiceGroup[]) => s.updateField?.(f.id, { optionGroups: list.length ? list : undefined })
+	/**
+	 * Counts as (ChoiceGroup.counts), on a choice field's groups: what a row in the group shows as when
+	 * a list draws the property as a checkbox. One group each counts as Unchecked and as Checked, so
+	 * picking one for a group takes it from the group that had it.
+	 */
+	const COUNTS: { value: CheckState | ''; label: string }[] = [
+		{ value: '', label: 'None' },
+		{ value: 'unchecked', label: 'Unchecked' },
+		{ value: 'between', label: 'In between' },
+		{ value: 'checked', label: 'Checked' },
+	]
+	function setCounts(g: ChoiceGroup, v: string) {
+		const to = (v || undefined) as CheckState | undefined
+		const sole = to === 'unchecked' || to === 'checked'
+		setGroups(groups.map((x) => {
+			if (x.id === g.id) return to ? { ...x, counts: to } : (({ counts: _, ...rest }) => rest)(x)
+			if (sole && x.counts === to) return (({ counts: _, ...rest }) => rest)(x)
+			return x
+		}))
+	}
+	const countsLabel = (c: CheckState) => COUNTS.find((o) => o.value === c)!.label
 	function moveGroup(g: ChoiceGroup, by: number) {
 		const i = groups.indexOf(g)
 		const to = i + by
@@ -284,6 +307,10 @@
 					{@render renameField(g.label, `group ${g.label}`)}
 				{:else}
 					<span class="dvco-group-name" data-testid="group-name">{g.label}</span>
+					{#if g.counts && f.type === 'choice'}
+						<!-- What the group counts as, as the box a list row would show (a tooltip says it in words). -->
+						<span class="dvco-counts" data-testid="group-counts-{g.id}" {@attach shellTooltip({ text: `Counts as ${countsLabel(g.counts)}` })}><CheckMark checked={g.counts === 'checked' ? true : g.counts === 'between' ? 'mixed' : false} label="Counts as {countsLabel(g.counts)}" /></span>
+					{/if}
 					<span class="dvco-fill"></span>
 					<Button variant="ghost" size="icon-xs" class="{quietIcon} dvco-more" aria-label="Add an option to {g.label}" onclick={() => startAdding(g.id)} data-testid="group-option-add" {@attach shellTooltip({ text: 'Add an option' })}><ParasolIcon name="lucide:plus" /></Button>
 					<DropdownMenu.Root>
@@ -295,6 +322,17 @@
 						<DropdownMenu.Content align="end" class="min-w-44">
 							<DropdownMenu.Item onSelect={() => setTimeout(() => startRename(g.id, g.label))}><ParasolIcon name="lucide:pencil" />Rename</DropdownMenu.Item>
 							{@render colors(g.hue, (h) => setGroups(groups.map((x) => (x.id === g.id ? { ...x, hue: h } : x))), 'group')}
+							{#if f.type === 'choice'}
+								<DropdownMenu.Sub>
+									<DropdownMenu.SubTrigger data-testid="group-counts" value={g.counts ? countsLabel(g.counts) : 'None'}><ParasolIcon name="lucide:square-check" />Counts as</DropdownMenu.SubTrigger>
+									<DropdownMenu.SubContent class="min-w-36">
+										<DropdownMenu.RadioGroup value={g.counts ?? ''} onValueChange={(v) => setCounts(g, v)}>
+											{#each COUNTS as c (c.value)}<DropdownMenu.RadioItem value={c.value} data-testid="group-counts-{c.value || 'none'}">{c.label}</DropdownMenu.RadioItem>{/each}
+										</DropdownMenu.RadioGroup>
+										<p class="dvco-note">A list can show this property as a checkbox once one group counts as Unchecked and one as Checked.</p>
+									</DropdownMenu.SubContent>
+								</DropdownMenu.Sub>
+							{/if}
 							<DropdownMenu.Item disabled={gi === 0} onSelect={() => moveGroup(g, -1)}><ParasolIcon name="lucide:arrow-up" />Move up</DropdownMenu.Item>
 							<DropdownMenu.Item disabled={gi === groups.length - 1} onSelect={() => moveGroup(g, 1)}><ParasolIcon name="lucide:arrow-down" />Move down</DropdownMenu.Item>
 							<DropdownMenu.Separator />
@@ -332,6 +370,16 @@
 		margin-top: var(--parasol-space-2);
 		color: var(--muted-foreground);
 		font-size: var(--parasol-type-caption);
+	}
+	.dvco-counts {
+		display: inline-flex;
+		flex: none;
+		margin-inline-start: var(--parasol-space-1-5);
+	}
+	.dvco-note {
+		padding: var(--parasol-space-1) var(--parasol-space-2);
+		color: var(--muted-foreground);
+		font-size: var(--parasol-type-label);
 	}
 	.dvco-group-name {
 		overflow: hidden;

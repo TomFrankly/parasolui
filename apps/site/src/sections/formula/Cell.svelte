@@ -1,11 +1,10 @@
 <!--
-  The "try a formula" cell: a book's properties, a few example formulas, and the kit's formula
-  editor over them. The cell paints at once with a still look-alike of the editor in the same box;
+  The "try a formula" cell: a few example formulas over a book's properties, and the kit's formula
+  editor. The cell paints at once with a still look-alike of the editor in the same box;
   the real editor (Live.svelte, its own chunk) replaces it as soon as it has loaded.
 -->
 <script lang="ts">
 	import { onMount, type Component } from 'svelte'
-	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { SegmentedControl, ShellTooltipHost } from '@parasolui/ui/desktop'
 	import { EXAMPLES, ROW, documentOf } from './sample'
 
@@ -55,15 +54,6 @@
 </script>
 
 <div class="fx" bind:this={root} data-testid="formula-cell">
-	<ul class="fx-props" aria-label="The book's properties">
-		{#each ROW as p (p.key)}
-			<li class="fx-prop">
-				<ParasolIcon name={p.icon} class="size-3.5 shrink-0 text-muted-foreground" />
-				<span class="text-muted-foreground">{p.name}</span>
-				<span class="font-medium">{p.shown}</span>
-			</li>
-		{/each}
-	</ul>
 	<div class="fx-examples">
 		<span class="fx-examples-label" aria-hidden="true">Examples</span>
 		<!-- The loaded example, as the kit's one switcher look; none is chosen once the formula is edited away from it. -->
@@ -132,25 +122,7 @@
 		font-family: var(--parasol-font-theme, var(--font-sans));
 		font-size: var(--parasol-type-label);
 	}
-	.fx-props {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--parasol-space-1-5);
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-	.fx-prop {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--parasol-space-1);
-		height: var(--parasol-space-6);
-		padding: 0 var(--parasol-space-2);
-		border-radius: var(--parasol-radius-6);
-		background: var(--muted);
-		white-space: nowrap;
-	}
-		.fx-examples {
+	.fx-examples {
 		display: flex;
 		align-items: center;
 		gap: var(--parasol-space-1-5);
@@ -160,10 +132,9 @@
 		margin-right: var(--parasol-space-1);
 		color: var(--muted-foreground);
 	}
-	/* Narrow: the property list leaves out its icons, the examples their label. */
+	/* Narrow: the examples leave out their label. */
 	@container (width < 24rem) {
-		.fx-examples-label,
-		.fx-prop :global(svg) {
+		.fx-examples-label {
 			display: none;
 		}
 	}

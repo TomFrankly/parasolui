@@ -1,6 +1,6 @@
 <!--
   Parasol UI's site header, shared by the landing page and the docs so the two read as one site.
-  One 48px row: the wordmark on the left; on the right the site's links, the app's `extra` (the
+  One 56px row (`--parasol-site-header-h`): the wordmark on the left; on the right the site's links, the app's `extra` (the
   landing page's Human / Agent switch), its `search` and `theme` buttons, and GitHub. Narrower
   than a phone's width (the kit's 720px breakpoint) the links, `extra` and GitHub move into a
   full-screen menu (SiteMenu.svelte) behind a Menu button, where the page's `sections` are listed
@@ -107,7 +107,7 @@
 		gap: 0.25rem;
 		width: 100%;
 		max-width: var(--parasol-site-width, none);
-		height: 3rem;
+		height: var(--parasol-site-header-h, 3.5rem);
 		margin-inline: auto;
 		padding-inline: var(--parasol-site-gutter, 1.25rem);
 		font-size: 0.8125rem;

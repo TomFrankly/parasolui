@@ -78,29 +78,37 @@ export const TASK_FIELDS: Field[] = [
 		type: 'choice',
 		defaultOption: 'todo',
 		options: [
-			{ id: 'todo', label: 'To Do', hue: 'gray' },
-			{ id: 'doing', label: 'Doing', hue: 'blue' },
-			{ id: 'done', label: 'Done', hue: 'green' },
+			{ id: 'todo', label: 'To Do', hue: 'gray', group: 'open' },
+			{ id: 'doing', label: 'Doing', hue: 'blue', group: 'started' },
+			{ id: 'done', label: 'Done', hue: 'green', group: 'finished' },
+		],
+		// Notion's status groups, each saying what it counts as, so the lists draw Status as a checkbox.
+		optionGroups: [
+			{ id: 'open', label: 'To-do', hue: 'gray', counts: 'unchecked' },
+			{ id: 'started', label: 'In progress', hue: 'blue', counts: 'between' },
+			{ id: 'finished', label: 'Complete', hue: 'green', counts: 'checked' },
 		],
 	},
-	{ id: 'due', name: 'Due', type: 'date', dateFormat: 'relative' },
+	{ id: 'due', name: 'Due', type: 'date', dateFormat: 'relative', icon: 'lucide:calendar' },
 	{
 		id: 'priority',
 		name: 'Priority',
 		type: 'choice',
+		icon: 'lucide:flag',
 		options: [
 			{ id: 'high', label: 'High', hue: 'red' },
 			{ id: 'medium', label: 'Medium', hue: 'amber' },
 			{ id: 'low', label: 'Low', hue: 'gray' },
 		],
 	},
-	{ id: 'project', name: 'Project', type: 'ref', refKinds: ['project'] },
+	{ id: 'project', name: 'Project', type: 'ref', refKinds: ['project'], icon: 'lucide:folder' },
 	// Stand-in: becomes the kit's person property.
 	{ id: 'assignee', name: 'Assignee', type: 'choice', options: people },
 	{
 		id: 'labels',
 		name: 'Labels',
 		type: 'multi',
+		icon: 'lucide:tag',
 		options: [
 			{ id: 'Deep work', label: 'Deep work', hue: 'violet' },
 			{ id: 'Quick', label: 'Quick', hue: 'teal' },
@@ -226,8 +234,8 @@ export function watchDone(onRepeat: (name: string, due: string) => void): () => 
 		if (change.step) return
 		const done = (change.changes ?? []).filter((c) => c.kind === 'update' && c.fields.includes('status')).map((c) => c.row)
 		if (!done.length) return
-		// After the step that checked it, as its own step: Undo puts the date back, then the Done.
-		queueMicrotask(() => {
+		// Right after the step that checked it, and part of it (followUp): one Undo takes back the Done and the date together.
+		queueMicrotask(() => tasks.followUp(() => {
 			for (const row of done) {
 				const v = (f: string) => tasks.cell(row, f).value
 				if (v('status') === 'done') {
@@ -240,7 +248,7 @@ export function watchDone(onRepeat: (name: string, due: string) => void): () => 
 					} else if (!v('completed')) tasks.write([{ row, field: 'completed', value: today() }], 'Complete task')
 				} else if (v('completed')) tasks.write([{ row, field: 'completed', value: null }], 'Reopen task')
 			}
-		})
+		}))
 	})
 }
 // #endregion
@@ -262,6 +270,11 @@ function grouped(fields: Field[], by: string, show: string[], patch: Partial<Vie
 }
 const byDue = [{ field: 'due', dir: 'asc' as const }]
 const subtasks = { field: 'parent' }
+/**
+ * A task's empty Due, Priority, Project and Labels show as a faint placeholder in its row, a click on
+ * which sets it; its Status is the box at the row's start (Option-click or a long press for Doing).
+ */
+const placeholders = { empty: 'icon-name' as const, check: 'status' }
 
 /** The smart lists at the top of the sidebar: one list view each, over every project. */
 export type SmartList = { id: string; name: string; icon: string; view: ViewConfig }
@@ -275,6 +288,7 @@ export const SMART: SmartList[] = $state([
 			id: 'inbox',
 			name: 'Inbox',
 			kind: 'list',
+			list: placeholders,
 			scope: [notDone, { id: 'loose', field: 'project', op: 'empty' }, { id: 'unlisted', field: 'smartList', op: 'empty' }, { id: 'undated', field: 'due', op: 'empty' }],
 		}),
 	},
@@ -287,6 +301,7 @@ export const SMART: SmartList[] = $state([
 			id: 'today',
 			name: 'Today',
 			kind: 'list',
+			list: placeholders,
 			sorts: byDue,
 			scope: [notDone, awake, { id: 'when', match: 'any', rules: [{ id: 'due', field: 'due', op: 'on-or-before', value: 'today' }, { id: 'myday', field: 'myDay', op: 'checked' }] }],
 		}),
@@ -299,6 +314,7 @@ export const SMART: SmartList[] = $state([
 			id: 'upcoming',
 			name: 'Upcoming',
 			kind: 'list',
+			list: placeholders,
 			sorts: byDue,
 			scope: [notDone, { id: 'soon', field: 'due', op: 'after', value: 'today' }],
 		}),
@@ -309,7 +325,7 @@ export const SMART: SmartList[] = $state([
 export function projectViews(project: string): ViewConfig[] {
 	const scope: FilterItem[] = [{ id: 'project', field: 'project', op: 'is', value: [`project:${project}`] }]
 	const board = grouped(TASK_FIELDS, 'status', ['name', 'due', 'priority', 'assignee'], { id: `${project}-board`, name: 'Board', kind: 'board', scope, sorts: byDue })
-	const list = view(TASK_FIELDS, ['name', 'due', 'priority', 'labels', 'status'], { id: `${project}-list`, name: 'To do', kind: 'list', scope: [...scope, notDone], sorts: byDue, subitems: subtasks })
+	const list = view(TASK_FIELDS, ['name', 'due', 'priority', 'labels', 'status'], { id: `${project}-list`, name: 'To do', kind: 'list', list: placeholders, scope: [...scope, notDone], sorts: byDue, subitems: subtasks })
 	const calendar = view(TASK_FIELDS, ['name', 'priority'], { id: `${project}-calendar`, name: 'Calendar', kind: 'calendar', scope, calendar: { field: 'due' } })
 	const table = view(TASK_FIELDS, ['name', 'status', 'due', 'priority', 'assignee', 'labels', 'repeatEvery', 'repeatUnit', 'completed'], { id: `${project}-table`, name: 'All tasks', kind: 'table', scope, sorts: byDue, subitems: subtasks })
 	return [list, board, calendar, table]

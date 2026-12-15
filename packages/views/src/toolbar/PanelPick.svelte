@@ -25,6 +25,7 @@
 		label,
 		icon,
 		selected = () => false,
+		disabled,
 		onSelect,
 		search = true,
 		multiple = false,
@@ -49,6 +50,8 @@
 		/** Each row's icon (a field's type icon). */
 		icon?: (item: T) => IconName | undefined
 		selected?: (item: T) => boolean
+		/** Rows that show but can't be picked (grayed out). */
+		disabled?: (item: T) => boolean
 		onSelect: (item: T) => void
 		/** A search field above the list (rows filter as you type); without it a letter jumps. */
 		search?: boolean
@@ -94,6 +97,7 @@
 	{key}
 	{label}
 	{selected}
+	{disabled}
 	{onSelect}
 	{align}
 >

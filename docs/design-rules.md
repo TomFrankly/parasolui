@@ -2821,9 +2821,11 @@ selection) (`npm run catalog -- check`, in `check:design`), in all 35 themes.
 
 ## 120. Menu rows nest in their menu
 
-A menu reads down one text column: once any row has a leading icon, every row and section heading
-without one starts its text where the icon rows' text starts, as macOS, Figma and Notion line up
-their menus. A row's highlight is concentric with the menu: its corner is the menu's corner less
+A menu reads down one text column: once any row has a leading icon, every row without one starts
+its text where the icon rows' text starts, as macOS, Figma and Notion line up their menus. A section
+heading has no icon of its own and starts at the rows' leading edge, over their icons, as Notion's
+headings do: it heads the whole row, icon included. *(2026-12-14: "New view" over Table, List and
+Gallery started at their text, so it read as one more row.)* A row's highlight is concentric with the menu: its corner is the menu's corner less
 the inset the row sits in (6 − 4 = 2px at the default radius). A row with a shortcut is as tall as
 one without, and a disabled option dims as a whole, its description with its label. *(2026-12-13,
 from the visual polish audit: in the Flow menu, Rename and Delete started at 33px and Pinned to the
@@ -2837,12 +2839,12 @@ second line stays dark reads as half available.
 
 **Do instead:** nothing per menu. The kit's DropdownMenu and ContextMenu find a leading icon (an
 `<svg>` first in a row, after a check row's indicator, or first in a switch or submenu row's name)
-and set `--parasol-menu-lead` for the rest (`packages/ui/styles/app.css`). An icon that trails the
+and set `--parasol-menu-lead` for the rest (`packages/ui/styles/app.css`); headings ignore it. An icon that trails the
 row's text (a submenu's chevron) takes `data-menu-trailing` so it isn't read as a leading one.
 `inset` still lines up a row by hand. Change the corners with `--parasol-menu-radius` or the inset,
 never `--parasol-menu-item-radius` on its own.
 
-**Enforced by:** `apps/catalog/tests/qa-components.spec.ts` (DropdownMenu: one text column, equal
+**Enforced by:** `apps/catalog/tests/qa-components.spec.ts` (DropdownMenu: one text column with headings at the leading edge, equal
 row heights, concentric corners; Select: a disabled option's description dims with its label), in
 the `e2e-smoke` check on every pull request.
 
@@ -2869,3 +2871,23 @@ sets `--parasol-shape-pill` (`shape.css`), which rounds buttons, chips and switc
 
 **Enforced by:** `packages/ui/src/components/button/pill-padding.test.ts` (no variant or size of the
 Button rounds into a pill or a circle), in the `check` job on every pull request.
+
+## 122. A row's icons sit on its first line
+
+When a row's text runs to a second line (a long name that wraps, or a description under it), its
+leading icon, its check and its trailing icon stay on the first line, centered in that line, as
+Notion's and macOS's menus and pickers do. A one-line row looks the same as before: the first line
+is the middle. *(2026-12-14: in the theme picker, Warm Studio Light's sun icon sat between its two
+lines, and a Select option with a description put its check halfway down.)*
+
+**Why:** the icon labels the name, so it belongs beside the name's first word. Centered on two
+lines it lines up with nothing and reads as loose.
+
+**Do instead:** nothing per row in the kit's menus, Select, Combobox and GalleryPicker: a row's
+icon is one line tall and starts at the top (`packages/ui/styles/app.css`,
+`gallery-picker.svelte`), and the check's box is one row tall from the top (`menuIndicatorClass`).
+A hand-built row with an icon beside text that can wrap uses `align-items: flex-start` and gives
+the icon `height: 1lh`.
+
+**Enforced by:** `apps/catalog/tests/qa-components.spec.ts` (DropdownMenu: a row whose name wraps
+keeps its check on the first line), in the `e2e-smoke` check on every pull request.

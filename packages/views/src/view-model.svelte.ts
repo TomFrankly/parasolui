@@ -306,8 +306,9 @@ export class ViewModel {
 	/**
 	 * A property being set in several rows at once (Edit property, a bulk bar button): which field,
 	 * which rows, and the box its editor hangs from. Every layout draws the editor (BulkEditor).
+	 * `quiet` leaves out the editor's "Sets Due in this row" note (a list row's placeholder: the row is plain).
 	 */
-	setting = $state<{ field: string; rows: string[]; at: DOMRect } | null>(null)
+	setting = $state<{ field: string; rows: string[]; at: DOMRect; quiet?: boolean } | null>(null)
 
 	/** Parents whose sub-items show, when the view nests them (ViewConfig.subitems). Not saved with the view, as in Notion. */
 	openRows = new SvelteSet<string>()
@@ -594,6 +595,12 @@ export class ViewModel {
 	 * editor shut, or a text field such as the title left) the sort and filter apply again.
 	 */
 	holdRows = $state(false)
+	/**
+	 * ViewHost's `viewSettings` (on by default): the toolbar offers the view's settings, the Settings
+	 * button (Layout, Properties, Group) and Filter and Sort. Off for an app that sets the view up in
+	 * code and doesn't let people change it; the view's search, ⋯ and New stay.
+	 */
+	viewSettings = $state(true)
 	/** Focus is in a field of the open row's page (its title, a property's editor, its text), or a menu opened from one: set by watchPageEdits. */
 	pageEditing = $state(false)
 	/**
@@ -1260,11 +1267,11 @@ export class ViewModel {
 		return [...shown, ...this.source.fields.filter((f) => ok(f) && !ids.has(f.id))]
 	}
 
-	/** Opens `field`'s editor for `rows`, hanging from `at`; what's picked goes into every one of them (one undo step). */
-	setProperty(field: string, rows: string[], at: DOMRect) {
+	/** Opens `field`'s editor for `rows`, hanging from `at`; what's picked goes into every one of them (one undo step). `quiet`: no note on which rows. */
+	setProperty(field: string, rows: string[], at: DOMRect, quiet = false) {
 		if (!rows.length) return
 		this.menu = null
-		this.setting = { field, rows, at }
+		this.setting = quiet ? { field, rows, at, quiet } : { field, rows, at }
 	}
 
 	/** Selects every typed value in a field that hides its formula, to clear them in one go. */

@@ -477,8 +477,10 @@
 	--color-parasol-selection: #d6e3f7;
 	--parasol-tint-hover: color-mix(in srgb, var(--color-parasol-text-1) 4%, transparent);
 	--color-parasol-island-frame: #e1e1e1;
+	--color-parasol-backdrop: var(--color-parasol-bg-0);
 	--parasol-tint-active: color-mix(in srgb, var(--color-parasol-text-1) 8%, transparent);
 	--color-parasol-card-bg: #ffffff;
+	--color-parasol-card: var(--color-parasol-bg-0);
 	--color-parasol-menu-bg: var(--color-parasol-bg-0);
 	--color-parasol-menu-border: var(--parasol-edge-hair);
 	--color-parasol-menu-raised-bg: var(--color-parasol-menu-bg);
@@ -784,7 +786,7 @@
 	--ring: var(--foreground-strong);
 	--parasol-focus-ring-color: var(--primary-text);
 	--parasol-focus-field-ring: var(--color-parasol-input-ring);
-	--sidebar: var(--color-parasol-bg-0);
+	--sidebar: var(--color-parasol-bg-1);
 	--sidebar-foreground: var(--foreground);
 	--sidebar-primary: var(--primary-solid);
 	--sidebar-primary-foreground: var(--primary-solid-foreground);
@@ -812,13 +814,15 @@
 	--color-parasol-drawer-well: var(--color-parasol-gray-750);
 	--color-parasol-raised-1: #262626;
 	--color-parasol-field-bg: color-mix(in srgb, var(--color-parasol-text-1) 4%, transparent);
-	--color-parasol-view-bg: var(--color-parasol-bg-1);
+	--color-parasol-view-bg: var(--color-parasol-bg-0);
 	--color-parasol-hover: #2e2e2e;
 	--color-parasol-selection: #2f3d50;
 	--parasol-tint-hover: color-mix(in srgb, var(--color-parasol-text-1) 4.5%, transparent);
 	--color-parasol-island-frame: #101010;
+	--color-parasol-backdrop: var(--color-parasol-island-frame);
 	--parasol-tint-active: color-mix(in srgb, var(--color-parasol-text-1) 8%, transparent);
 	--color-parasol-card-bg: var(--color-parasol-gray-900);
+	--color-parasol-card: var(--color-parasol-bg-0);
 	--color-parasol-menu-bg: #2b2b2b;
 	--color-parasol-menu-border: var(--parasol-edge-hair);
 	--color-parasol-menu-raised-bg: var(--color-parasol-gray-750);
@@ -1157,7 +1161,7 @@
 :root.parasol-dark,
 .ui-lab-dark {
 	--background: var(--color-parasol-bg-0);
-	--card: var(--color-parasol-bg-0);
+	--card: var(--color-parasol-card);
 	--card-foreground: var(--foreground);
 	--popover: var(--color-parasol-menu-bg);
 	--popover-foreground: var(--foreground);

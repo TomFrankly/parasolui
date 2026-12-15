@@ -4,7 +4,8 @@
   Picture, Picture side, Initials (with the picture at the start: the property whose first letter a
   row with no picture shows), Fit, Beside title (a property at the end of the title line, e.g. a date),
   Lines (Auto, 1, 2, 3) and Preview (the third line: page content or a text property), Unread (a
-  checkbox property that marks a row unread), Property
+  checkbox property that marks a row unread), Empty properties (Hide, or a placeholder a click on
+  sets the property: its Icon, Name, or Icon and name; ListRows.empty), Property
   names, and Click to rename (a click on a title types in it; Open shows beside the title on hover). A gallery and a board: Card preview (None, Page content, First image in page,
   or a picture property; the page ones when rows have pages), Preview height for a page, Fit, Card size, Masonry and Property names. Every
   layout then has Show page icon (when the rows have page icons) and ends with Open pages in (Side peek, Center peek, Full page: Notion's), when the host shows
@@ -23,6 +24,7 @@
 	import type { ViewModel } from '../view-model.svelte'
 	import { switchKind } from './switch-kind'
 	import { iconField } from '../core/commands'
+	import { canCheck } from '../core/check'
 	import type { IconName } from '@parasolui/ui/icon'
 
 	let { vm }: { vm: ViewModel } = $props()
@@ -63,11 +65,22 @@
 	const asideNow = $derived(asides.find((o) => o.id === (rows.aside ?? '')) ?? NO_FIELD)
 	const previews = $derived([NO_FIELD, ...(vm.source.body ? [{ id: 'content', name: 'Page content', icon: 'lucide:file-text' } as Pick] : []), ...vm.source.fields.filter((f) => !f.primary && f.type === 'text').map((f): Pick => ({ id: f.id, name: f.name, icon: vm.icon(f) as IconName }))])
 	const previewNow = $derived(previews.find((o) => o.id === (rows.preview ?? '')) ?? NO_FIELD)
+	/**
+	 * Checkbox (ListRows.check): a checkbox property, or a choice property whose groups count as
+	 * Unchecked and Checked (ChoiceGroup.counts). A choice property without them is listed grayed
+	 * out, with what it lacks, so the setting can be found before it can be used.
+	 */
+	type CheckPick = Pick & { off?: string }
+	const checks = $derived([NO_FIELD as CheckPick, ...vm.source.fields.filter((f) => f.type === 'checkbox' || f.type === 'choice').map((f): CheckPick => ({ id: f.id, name: f.name, icon: vm.icon(f) as IconName, ...(canCheck(f) ? {} : { off: 'Needs a group that counts as Unchecked and one that counts as Checked (Edit property)' }) }))])
+	const checkNow = $derived(checks.find((o) => o.id === (rows.check ?? '') && !o.off) ?? NO_FIELD)
 	const unreads = $derived([NO_FIELD, ...vm.source.fields.filter((f) => f.type === 'checkbox').map((f): Pick => ({ id: f.id, name: f.name, icon: vm.icon(f) as IconName }))])
 	const unreadNow = $derived(unreads.find((o) => o.id === (rows.unread ?? '')) ?? NO_FIELD)
 	const initialsFrom = $derived([NO_FIELD, ...vm.source.fields.filter((f) => f.type === 'text').map((f): Pick => ({ id: f.id, name: f.name, icon: vm.icon(f) as IconName }))])
 	const initialsNow = $derived(initialsFrom.find((o) => o.id === (rows.initials ?? '')) ?? NO_FIELD)
 	const linesNow = $derived(LINES.find((o) => o.id === String(rows.lines ?? '')) ?? LINES[0])
+	/** Empty properties (ListRows.empty): left out, or a placeholder that reads as the property's icon, name or both. */
+	const EMPTIES: Pick[] = [{ id: '', name: 'Hide', icon: 'lucide:eye-off' }, { id: 'icon', name: 'Icon', icon: 'lucide:calendar' }, { id: 'name', name: 'Name', icon: 'lucide:type' }, { id: 'icon-name', name: 'Icon and name', icon: 'lucide:tag' }]
+	const emptyNow = $derived(EMPTIES.find((o) => o.id === (vm.view.list?.empty ?? '')) ?? EMPTIES[0])
 	type Cover = { id: string; name: string; icon: IconName; field: string | null; preview?: 'content' | 'image' }
 	const fieldCovers = $derived(pictures.map((f): Cover => ({ id: f.id, name: f.name, icon: 'lucide:image', field: f.id })))
 	const NONE: Cover = { id: 'none', name: 'None', icon: 'lucide:image-off', field: null }
@@ -178,6 +191,17 @@
 						</SettingRow>
 					{/if}
 				{/if}
+				<SettingRow size="sm" label="Checkbox">
+					<PanelPick items={checks} key={(o: CheckPick) => o.id} label={(o: CheckPick) => o.name} icon={(o: CheckPick) => o.icon} selected={(o: CheckPick) => o.id === checkNow.id} disabled={(o: CheckPick) => !!o.off} onSelect={(o: CheckPick) => setRows({ check: o.id || undefined })} listLabel="Checkbox" align="end" name="Checkbox" value={checkNow.name} valueIcon={checkNow.icon} testid="list-check" itemTestid={(o: CheckPick) => `list-check-${o.id || 'none'}`}>
+						{#snippet row(o: CheckPick)}
+							<ParasolIcon name={o.icon} class="text-muted-foreground" />
+							<span class="flex min-w-0 flex-col" data-testid="list-check-{o.id || 'none'}">
+								<span class="truncate" data-slot="menu-item-text">{o.name}</span>
+								{#if o.off}<span class="dv-pick-hint">{o.off}</span>{/if}
+							</span>
+						{/snippet}
+					</PanelPick>
+				</SettingRow>
 				<SettingRow size="sm" label="Beside title">
 					<PanelPick items={asides} key={(o: Pick) => o.id} label={(o: Pick) => o.name} icon={(o: Pick) => o.icon} selected={(o: Pick) => o.id === asideNow.id} onSelect={(o: Pick) => setRows({ aside: o.id || undefined })} listLabel="Beside title" align="end" name="Beside title" value={asideNow.name} valueIcon={asideNow.icon} testid="list-aside" itemTestid={(o: Pick) => `list-aside-${o.id || 'none'}`} />
 				</SettingRow>
@@ -192,6 +216,11 @@
 				{#if unreads.length > 1}
 					<SettingRow size="sm" label="Unread">
 						<PanelPick items={unreads} key={(o: Pick) => o.id} label={(o: Pick) => o.name} icon={(o: Pick) => o.icon} selected={(o: Pick) => o.id === unreadNow.id} onSelect={(o: Pick) => setRows({ unread: o.id || undefined })} listLabel="Unread" align="end" name="Unread" value={unreadNow.name} valueIcon={unreadNow.icon} testid="list-unread" itemTestid={(o: Pick) => `list-unread-${o.id || 'none'}`} />
+					</SettingRow>
+				{/if}
+				{#if vm.source.can.edit && rows.lines !== 1}
+					<SettingRow size="sm" label="Empty properties">
+						<PanelPick items={EMPTIES} key={(o: Pick) => o.id} label={(o: Pick) => o.name} icon={(o: Pick) => o.icon} selected={(o: Pick) => o.id === emptyNow.id} onSelect={(o: Pick) => setRows({ empty: (o.id || undefined) as ListRows['empty'] })} search={false} listLabel="Empty properties" align="end" name="Empty properties" value={emptyNow.name} valueIcon={emptyNow.icon} testid="list-empty" itemTestid={(o: Pick) => `list-empty-${o.id || 'hide'}`} />
 					</SettingRow>
 				{/if}
 			{/if}
@@ -231,6 +260,12 @@
 </div>
 
 <style>
+	/* What a grayed-out row still needs, under its name. */
+	.dv-pick-hint {
+		color: var(--muted-foreground);
+		font-size: var(--parasol-type-label);
+		white-space: normal;
+	}
 	/* The rows sit on the panel's own padding; SettingRow keeps them one height. */
 	.dvp-panel-body {
 		gap: 0;

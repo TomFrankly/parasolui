@@ -1,8 +1,8 @@
 # Formula cell
 
 The kit's real formula editor (`FormulaEditor` from `@parasolui/formula/editor`) in a bento cell.
-A book's properties sit on top (Title, Pages, Price, Read, Finished), then four example formulas
-(Condition, Math, Date, Text) that load into the editor with one click, then the editor itself:
+Four example formulas over a book's properties (Title, Pages, Price, Read, Finished): Condition,
+Math, Date and Text, that load into the editor with one click, then the editor itself:
 property chips, highlighting, autocomplete with the function list, the signature hint, a live
 preview with its type, errors as the kit shows them, and each function's docs (in a pane beside
 the list when the editor is 600px wide or more; in a popover from Info or ⌘I when narrower).
@@ -10,8 +10,7 @@ the list when the editor is 600px wide or more; in a popover from Info or ⌘I w
 ## Size
 
 - Natural: 720 × 400.
-- Width: 320 to about 720. Under 24rem the property list drops its icons and the examples their
-  label. At 320 the property list takes two lines, so give a narrow cell 420 or more.
+- Width: 320 to about 720. Under 24rem the examples drop their label.
 - Height: 380 at least. The editor's list and docs pane take whatever height is left and scroll,
   so a tall cell (636 × 600 on the page) shows more of both; the still look-alike fills it too.
 - It fills its container (`width: 100%; height: 100%`) with the kit's card surface and no border or

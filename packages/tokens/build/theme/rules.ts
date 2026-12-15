@@ -110,6 +110,15 @@ const seedOr =
 		return c ? color(c) : fallback(ctx, path)
 	}
 
+/** Whichever of two colours is darker (OKLCH L). */
+const darkerOf =
+	(a: Expr, b: Expr): Expr =>
+	(ctx, path) => {
+		const x = colorOf(ctx, a, path)
+		const y = colorOf(ctx, b, path)
+		return color(toOklch(x).l <= toOklch(y).l ? x : y)
+	}
+
 /** Shift lightness by `dl` (OKLCH L, 0–1), hue and chroma kept. */
 const lift =
 	(e: Expr, dl: N): Expr =>
@@ -622,8 +631,8 @@ export const COLOR_RULES: Record<string, Rule> = {
 	ring: ref('text.foreground-strong'),
 
 	// shadcn sidebar: refs only.
-	// Dark: the sidebar is the page's colour, lighter than the data views beside it (view-bg).
-	'sidebar.bg': s(ref('surface.bg-1'), ref('surface.bg-0')),
+	// A step below the main area in both schemes, so the sidebar reads as the app's chrome.
+	'sidebar.bg': ref('surface.bg-1'),
 	'sidebar.foreground': ref('text.foreground'),
 	'sidebar.primary': ref('fill.primary-solid'),
 	'sidebar.primary-foreground': ref('fill.primary-solid-foreground'),
@@ -660,7 +669,8 @@ export const COLOR_RULES: Record<string, Rule> = {
 	// Surfaces. bg-1 and bg-2 step darker in both schemes; hover steps toward the ink.
 	'surface.bg-0': BG0,
 	'surface.bg-1': seedOr('surface1', lift(BG0, s(-0.028, -0.025))),
-	'surface.bg-2': seedOr('surface2', lift(BG0, s(-0.052, -0.045))),
+	// bg-2 stays a step under bg-1 even when the seed sets bg-1 far below the page.
+	'surface.bg-2': seedOr('surface2', darkerOf(lift(BG0, s(-0.052, -0.045)), lift(ref('surface.bg-1'), s(-0.024, -0.02)))),
 	'surface.drawer-well': lift(BG0, s(-0.024, 0.019)),
 	'surface.hover': visibleFill(seedOr('hover', lift(BG0, s(-0.045, 0.042)))),
 	'surface.selection': selection(s(0.196, 0.25)),
@@ -671,6 +681,8 @@ export const COLOR_RULES: Record<string, Rule> = {
 	'state.opened-mix': accentShare('opened'),
 	'state.selected-mix': accentShare('selected'),
 	'surface.card-bg': s(ref('surface.bg-0'), ref('surface.bg-2')),
+	// A gallery or board card's fill (--card): the view's own colour, drawn by its hairline.
+	'surface.card': ref('surface.bg-0'),
 	// One step above the page: Dark's code block (#262626 on #1f1f1f, +0.029 OKLCH L). Light raises
 	// with a shadow, not a lighter fill, so its raised-1 is the page.
 	'surface.raised-1': s(ref('surface.bg-0'), lift(BG0, RAISED_1_DL)),
@@ -681,11 +693,14 @@ export const COLOR_RULES: Record<string, Rule> = {
 		lit('color-mix(in srgb, var(--color-parasol-bg-0), #ffffff 60%)'),
 		lit('color-mix(in srgb, var(--color-parasol-text-1) 4%, transparent)'),
 	),
-	// The data views' own area: dark sinks it a step (bg-1) so the sidebar and an open page read lighter.
-	'surface.view-bg': s(ref('surface.bg-0'), ref('surface.bg-1')),
-	// Islands' frame (look.css): a step below the darker of the two cards, the sidebar (light) or the
-	// data views (dark), so both read as cards sitting on it.
+	// The data views' own area: the main area's colour, with the sidebar a step below it.
+	'surface.view-bg': ref('surface.bg-0'),
+	// Islands' frame (look.css): a step below the sidebar, the darker of the two cards, so both read
+	// as cards sitting on it.
 	'surface.island-frame': s(lift(ref('surface.bg-1'), -0.06), lift(ref('surface.bg-1'), -0.045)),
+	// What a page shows behind an app it presents (a landing page's demo window): the page in light,
+	// where the window's shadow lifts it; Islands' frame in dark, below every surface of the app.
+	'surface.backdrop': s(ref('surface.bg-0'), ref('surface.island-frame')),
 
 	// Menus and dialogs.
 	// A dark menu, popover or toast sits a step above the page (DARK_LAYER_LIFT): a shadow can't lift it there.

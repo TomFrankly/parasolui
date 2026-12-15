@@ -5,30 +5,37 @@
   or a new chat's suggested prompts. Replies come from a ChatEngine (engine.ts): here a scripted one
   that streams answers written ahead of time (scripts.ts), with no network and no model. Its
   commands are in one ActionRegistry, run from the command palette (⌘K), the menus and their keys
-  while focus is in the demo.
+  while focus is in the demo. Under the input: the model switcher (Claude's models, every one
+  playing the same scripted replies), the Tools menu (a reply shows only the steps of tools that
+  are on) and the context ring. Clicking the chat's name in the header renames it in place, as
+  Notion does; ⋯ › Rename does the same. The sidebar's foot has Search, Settings (General: the reply
+  speed and Reset to sample chats; Appearance) and Theme, as every demo's.
 -->
 <script lang="ts">
 	import { onDestroy, tick } from 'svelte'
-	import { ChatActions, ChatAnswer, ChatBubble, ChatComposer, ChatMarkdown, ChatPane, ChatStarters, ChatStatus, ChatToolCall, ChatTurn } from '@parasolui/ui/chat'
-	import { CommandPalette, DesktopShell, EmptyState, PageHeader, Sidebar, SidebarItem, SidebarSection, TabBar, shellTooltip, type ShellTip, type SidebarMode, type TabBarItem } from '@parasolui/ui/desktop'
+	import { ChatActions, ChatAnswer, ChatBubble, ChatComposer, ChatMarkdown, ChatPane, ChatStarters, ChatStatus, ChatToolCall, ChatTurn, estimateTokens } from '@parasolui/ui/chat'
+	import { CommandPalette, DesktopShell, EmptyState, PageHeader, SettingRow, Sidebar, SidebarItem, SidebarSection, TabBar, shellTooltip, type ShellTip, type SidebarMode, type TabBarItem } from '@parasolui/ui/desktop'
 	import { ActionRegistry, bindingKeys, type Item } from '@parasolui/ui/actions'
 	import { isMacOs } from '@parasolui/ui/shortcut-keys'
-	import { themeAction } from '@parasolui/ui/theme'
-	import { ThemeMenu } from '@parasolui/ui/theme-picker'
 	import { Button } from '@parasolui/ui/button'
 	import { ParasolIcon } from '@parasolui/ui/icon'
 	import type { IconName } from '@parasolui/ui/icon'
 	import { InlineEdit } from '@parasolui/ui/inline-edit'
+	import * as Select from '@parasolui/ui/select'
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
 	import * as ContextMenu from '@parasolui/ui/context-menu'
 	import { Toaster, createToaster } from '@parasolui/ui/toast'
 	import { BREAKPOINTS } from '@parasolui/ui/viewport'
 	import { motionReduced } from '@parasolui/ui/motion'
-	// The site's one theme (the landing page and every demo follow it).
-	import { theme } from '../notes/theme.svelte'
 	import { demoKeys } from '../shared/demo-keys'
+	import { lookRoot } from '../shared/appearance.svelte'
+	import { DemoChrome } from '../shared/chrome.svelte'
+	import DemoSettings from '../shared/DemoSettings.svelte'
+	import SidebarFoot from '../shared/SidebarFoot.svelte'
 	import { paletteHue } from '../shared/palette-hues'
+	import AssistantTools from '../shared/AssistantTools.svelte'
 	import { scriptedEngine, type EngineMessage } from './engine'
+	import { TOOLS } from './tools'
 	import { STARTERS } from './scripts'
 	import { dateGroups, newId, store, type Chat, type Turn } from './store.svelte'
 
@@ -72,7 +79,7 @@
 			messages.push({ role: 'assistant', text: t.answer })
 		}
 		try {
-			for await (const chunk of engine.send(messages, { signal: control.signal })) {
+			for await (const chunk of engine.send(messages, { signal: control.signal, tools: (kind) => !!store.tools[kind] })) {
 				if (chunk.type === 'text') {
 					turn.state = 'writing'
 					turn.answer += chunk.text
@@ -138,6 +145,20 @@
 		if (!phone) field?.focus()
 	}
 
+	/** About how full the context is: the system prompt, the definitions of the tools that are on, and the chat so far. */
+	const used = $derived(
+		2_000 +
+			TOOLS.reduce((n, t) => n + (store.tools[t.id] ? t.tokens : 0), 0) +
+			(chat?.turns ?? []).reduce((n, t) => n + estimateTokens(t.question) + estimateTokens(t.answer) + t.tools.length * 600, 0),
+	)
+
+	/** The header's name is being typed in (a click on it, or Rename in ⋯ or the palette). */
+	let titleEditing = $state(false)
+	function renameTitle() {
+		if (phone) pushed = true
+		titleEditing = true
+	}
+	/** The sidebar row being renamed (its own menu's Rename). */
 	let renaming = $state<string | null>(null)
 	/** The chat the sidebar's menu was opened for. */
 	let menuFor = $state<unknown>()
@@ -194,6 +215,8 @@
 			run: () => void openChat(c.id),
 		}))
 
+	/** Settings (General, then Appearance) and the Theme menu, as every demo's sidebar foot opens them. */
+	const chrome = new DemoChrome([{ id: 'general', label: 'General', icon: 'lucide:settings', keywords: ['Reply speed', 'Fast', 'Natural', 'Reset to sample chats', 'Start over'] }])
 	const actions = new ActionRegistry()
 	actions.register(
 		{ id: 'app.palette', label: 'Search commands', group: 'App', keys: ['Mod+K'], inFields: true, hidden: true, run: () => openPalette() },
@@ -202,7 +225,7 @@
 		{ id: 'chat.stop', label: 'Stop', group: 'Conversation', icon: 'lucide:square', aliases: ['cancel'], enabled: () => running, run: stop },
 		{ id: 'chat.regenerate', label: 'Regenerate', group: 'Conversation', icon: 'lucide:rotate-ccw', aliases: ['try again', 'ask again'], enabled: () => !!chat?.turns.length && !running, run: regenerate },
 		{ id: 'chat.copy', label: 'Copy last response', group: 'Conversation', icon: 'lucide:copy', keys: ['Mod+Shift+C'], inFields: true, enabled: () => !!chat?.turns.at(-1)?.answer, run: () => void copyLast() },
-		{ id: 'chat.rename', label: 'Rename chat', group: 'Conversation', icon: 'lucide:pencil', enabled: () => !!chat, run: () => chat && rename(chat.id) },
+		{ id: 'chat.rename', label: 'Rename chat', group: 'Conversation', icon: 'lucide:pencil', enabled: () => !!chat, run: renameTitle },
 		{ id: 'chat.delete', label: 'Delete chat', group: 'Conversation', icon: 'lucide:trash-2', keys: ['Mod+Shift+Backspace'], inFields: true, noRecent: true, enabled: () => !!chat, run: () => chat && remove(chat.id) },
 		{
 			id: 'view.sidebar',
@@ -224,7 +247,7 @@
 			aliases: ['speed', 'stream'],
 			run: () => (store.speed = store.speed === 'fast' ? 'natural' : 'fast'),
 		},
-		themeAction(theme, () => openPalette('theme.set')),
+		...chrome.actions(() => openPalette('theme.set')),
 		{ id: 'data.reset', label: 'Reset to sample chats', group: 'App', icon: 'lucide:history', aliases: ['start over', 'clear'], noRecent: true, run: resetChats },
 	)
 	// Its keys only while focus is in the demo (or the last click was): it sits on a page.
@@ -240,11 +263,13 @@
 		return { text, keys: shortcut(id) }
 	}
 
-	// Saved a moment after each change (the chats, the open one, the speed).
+	// Saved a moment after each change (the chats, the open one, the speed, the model, the tools).
 	$effect(() => {
 		void $state.snapshot(store.chats)
 		void store.open
 		void store.speed
+		void store.model
+		void $state.snapshot(store.tools)
 		const timer = setTimeout(() => store.save(), 400)
 		return () => clearTimeout(timer)
 	})
@@ -302,17 +327,17 @@
 	</ContextMenu.Root>
 {/snippet}
 
-<!-- The sidebar's foot: the theme (on a phone, the palette's theme page: a full-width home has no room beside it for a popover). -->
+<!-- The sidebar's foot: Search, Settings and Theme, as every demo's. -->
 {#snippet sidebarFoot()}
-	<SidebarSection>
-		{#if phone}
-			<SidebarItem icon="lucide:palette" label="Theme" push={false} onclick={() => openPalette('theme.set')} />
-		{:else}
-			<ThemeMenu {theme} side="right" align="end">
-				{#snippet trigger(props)}<SidebarItem {...props} icon="lucide:palette" label="Theme" />{/snippet}
-			</ThemeMenu>
-		{/if}
-	</SidebarSection>
+	<SidebarFoot {chrome} {phone} onsearch={() => openPalette()} searchText="Search commands and chats" testid="chat" />
+{/snippet}
+
+<!-- The open chat's name in the header: plain text a click types in, as Notion's page title. -->
+{#snippet chatName()}
+	{#if chat}
+		{@const id = chat.id}
+		<InlineEdit look="quiet" bind:editing={titleEditing} value={chat.title} label="Chat name" placeholder="New chat" oncommit={(text) => text && store.rename(id, text)} data-testid="chat-title-field" textProps={{ 'data-testid': 'chat-title' } as Record<string, string>} />
+	{/if}
 {/snippet}
 
 {#snippet turnView(turn: Turn, last: boolean)}
@@ -346,7 +371,7 @@
 	</ChatTurn>
 {/snippet}
 
-<div class="chat-demo relative flex min-h-0 min-w-0 flex-1 overflow-hidden" bind:clientWidth={width} bind:this={root} data-testid="chat-demo">
+<div class="chat-demo relative flex min-h-0 min-w-0 flex-1 overflow-hidden" bind:clientWidth={width} bind:this={root} {@attach lookRoot} data-testid="chat-demo">
 	<DesktopShell fill="parent" embedded stack={BREAKPOINTS.phone} bind:pushed bind:narrow={phone}>
 		{#snippet sidebar()}
 			{#if width}
@@ -359,10 +384,27 @@
 		{#snippet overlay()}
 			<CommandPalette container={root} bind:open={palette} bind:at={paletteAt} {actions} hues={paletteHue} placeholder="Search commands and chats" screen={phone} />
 			<Toaster {toaster} undoKey hotkeysWithin={root} />
+			<DemoSettings {chrome} {phone}>
+				{#snippet page(p)}
+					{#if p.id === 'general'}
+						<SettingRow label="Reply speed" description="How fast the scripted replies are written out. Fast writes them a line at a time.">
+							<Select.Root type="single" value={store.speed} onValueChange={(v) => v && (store.speed = v as keyof typeof SPEEDS)}>
+								<Select.Trigger size="sm" aria-label="Reply speed" data-testid="chat-setting-speed">{SPEEDS[store.speed]}</Select.Trigger>
+								<Select.Content align="end">
+									{#each Object.entries(SPEEDS) as [value, label] (value)}<Select.Item {value} {label} />{/each}
+								</Select.Content>
+							</Select.Root>
+						</SettingRow>
+						<SettingRow label="Reset to sample chats" description="Puts back the chats the demo ships with. You can undo it for a few seconds.">
+							<Button size="sm" variant="secondary" onclick={() => ((chrome.settingsOpen = false), resetChats())} data-testid="chat-reset">Reset</Button>
+						</SettingRow>
+					{/if}
+				{/snippet}
+			</DemoSettings>
 		{/snippet}
 		{#if width}
 			<div class="flex min-h-0 min-w-0 flex-1 flex-col">
-				<PageHeader title={chat?.title ?? 'New chat'} level={2} sidebarToggle={phone}>
+				<PageHeader title={chat?.title ?? 'New chat'} level={2} sidebarToggle={phone} heading={chat ? chatName : undefined}>
 					{#snippet actions()}
 						{#if phone || sidebarMode !== 'open'}
 							<Button variant="ghost" size="icon-sm" aria-label="New chat" onclick={() => void newChat()} {@attach shellTooltip(tip('chat.new'))}>
@@ -380,8 +422,8 @@
 									{/snippet}
 								</DropdownMenu.Trigger>
 								<!-- workaround: the dropdown gives focus back to its button even when Rename moved it to the name field. -->
-								<DropdownMenu.Content align="end" class="min-w-40" onCloseAutoFocus={(e) => renaming && e.preventDefault()}>
-									<DropdownMenu.Item onSelect={() => rename(id)}><ParasolIcon name="lucide:pencil" />Rename</DropdownMenu.Item>
+								<DropdownMenu.Content align="end" class="min-w-40" onCloseAutoFocus={(e) => titleEditing && e.preventDefault()}>
+									<DropdownMenu.Item onSelect={renameTitle}><ParasolIcon name="lucide:pencil" />Rename</DropdownMenu.Item>
 									<DropdownMenu.Separator />
 									<DropdownMenu.Item onSelect={() => remove(id)}><ParasolIcon name="lucide:trash-2" />Delete<DropdownMenu.Shortcut keys={shortcut('chat.delete')} /></DropdownMenu.Item>
 								</DropdownMenu.Content>
@@ -402,24 +444,7 @@
 							{#snippet composer()}
 								<ChatComposer bind:this={field} placeholder="Ask anything" {running} onsubmit={send} onstop={stop}>
 									{#snippet tools()}
-										<DropdownMenu.Root>
-											<DropdownMenu.Trigger>
-												{#snippet child({ props })}
-													<Button {...props} variant="ghost" size="sm" class="min-w-0 justify-start font-normal">
-														<ParasolIcon name="lucide:sparkles" class="size-3.5" />
-														<span class="truncate">Scripted · {SPEEDS[store.speed]}</span>
-														<ParasolIcon name="lucide:chevron-down" data-icon="inline-end" class="text-muted-foreground" />
-													</Button>
-												{/snippet}
-											</DropdownMenu.Trigger>
-											<DropdownMenu.Content side="top" align="start" class="min-w-48">
-												<DropdownMenu.Label>Reply speed</DropdownMenu.Label>
-												<DropdownMenu.RadioGroup bind:value={store.speed}>
-													<DropdownMenu.RadioItem value="natural">{SPEEDS.natural}</DropdownMenu.RadioItem>
-													<DropdownMenu.RadioItem value="fast">{SPEEDS.fast}</DropdownMenu.RadioItem>
-												</DropdownMenu.RadioGroup>
-											</DropdownMenu.Content>
-										</DropdownMenu.Root>
+										<AssistantTools bind:model={store.model} bind:on={store.tools} sources={TOOLS} menu="Tools" icon="lucide:wrench" heading="Tools this chat can use" tip="What the assistant can use" {used} />
 									{/snippet}
 								</ChatComposer>
 							{/snippet}

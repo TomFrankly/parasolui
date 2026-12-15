@@ -320,7 +320,7 @@
 	--parasol-menu-item-radius: max(0px, calc(var(--parasol-menu-radius) - var(--parasol-menu-item-inset)));
 	--parasol-menu-icon: calc(var(--spacing) * 3.5);
 	/* Where a row's text starts when the row has a leading icon: the menu's one text column. In a
-	   menu where any row has a leading icon, rows and labels without one start here too
+	   menu where any row has a leading icon, rows without one start here too
 	   (--parasol-menu-lead, app.css), as macOS, Figma and Notion menus line up. */
 	--parasol-menu-text-start: calc(var(--parasol-menu-item-px) + var(--parasol-menu-icon) + var(--parasol-menu-item-gap));
 	--parasol-menu-lead: var(--parasol-menu-item-px);

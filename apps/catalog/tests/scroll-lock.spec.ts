@@ -10,7 +10,8 @@
 //
 // The catalog is an app shell (html and body don't scroll), so each example is turned into a
 // scrolling page: the shell's overflow is let go and a spacer makes the document taller than the
-// window. A fixed full-width bar and a fixed corner button stand for a page's header and help button.
+// window. A fixed full-width bar and a fixed corner button stand for a page's header and help button,
+// and a sticky bar for a site's sticky header, which stays at the top of the window while it's open.
 
 import { expect, test, type Page } from '@playwright/test'
 
@@ -52,6 +53,10 @@ async function makeScrollingPage(page: Page) {
 		bar.style.cssText = 'position: fixed; top: 0; left: 0; right: 0; height: 8px; pointer-events: none'
 		bar.dataset.scrollLockProbe = 'bar'
 		document.body.append(bar)
+		const sticky = document.createElement('div')
+		sticky.style.cssText = 'position: sticky; top: 0; height: 8px; pointer-events: none'
+		sticky.dataset.scrollLockProbe = 'sticky'
+		document.body.prepend(sticky)
 		const corner = document.createElement('div')
 		corner.style.cssText = 'position: fixed; bottom: 0; right: 16px; width: 40px; height: 40px; pointer-events: none'
 		corner.dataset.scrollLockProbe = 'corner'
@@ -59,14 +64,14 @@ async function makeScrollingPage(page: Page) {
 	})
 }
 
-/** The viewport's width, a fixed corner button's left edge, every element's left edge on the page, and the example's top. */
+/** The viewport's width, a fixed corner button's left edge, a sticky bar's top, every element's left edge on the page, and the example's top. */
 function measure(page: Page) {
 	return page.evaluate(() => {
 		const lefts: number[] = []
 		for (const el of document.querySelectorAll('[data-testid="solo"] *, [data-scroll-lock-probe]')) lefts.push(Math.round(el.getBoundingClientRect().left * 10) / 10)
 		const probe = (name: string) => document.querySelector(`[data-scroll-lock-probe="${name}"]`)!.getBoundingClientRect()
 		const top = Math.round(document.querySelector('[data-testid="solo"]')!.getBoundingClientRect().top * 10) / 10
-		return { width: probe('bar').width, corner: probe('corner').left, lefts, top }
+		return { width: probe('bar').width, corner: probe('corner').left, sticky: probe('sticky').top, lefts, top }
 	})
 }
 
@@ -89,6 +94,8 @@ for (const overlay of OVERLAYS) {
 		const open = await measure(page)
 		expect(open.width, 'the viewport keeps its width').toBe(before.width)
 		expect(open.corner, 'a button fixed to the right corner stays put').toBe(before.corner)
+		expect(before.sticky, 'the sticky bar sticks to the top').toBe(0)
+		expect(open.sticky, 'a sticky header stays at the top of the window').toBe(0)
 		expect(open.lefts, 'no element on the page moves sideways').toEqual(before.lefts)
 		expect(open.top, 'the page stays at its scroll offset').toBe(before.top)
 

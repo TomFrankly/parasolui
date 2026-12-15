@@ -67,14 +67,16 @@
 	layoutMotion(() => vm, () => root, { stagger: false })
 	// Where focus goes back to after a menu or the bulk bar acts (vm.refocus).
 	$effect(() => {
+		// The cleanup clears this model, not the next one the prop already gives.
+		const m = vm
 		if (behind) return
 		vm.root = root ?? null
 		// Its keys, for a key pressed while focus was nowhere (ViewHost hands it here).
 		const keys = (e: KeyboardEvent) => (onkeydown(e), e.defaultPrevented)
 		vm.keys = keys
 		return () => {
-			if (vm.root === root) vm.root = null
-			if (vm.keys === keys) vm.keys = null
+			if (m.root === root) m.root = null
+			if (m.keys === keys) m.keys = null
 		}
 	})
 	let scroller = $state<HTMLDivElement>()
@@ -411,6 +413,8 @@
 	})
 	// Keys and the bulk bar bring a row that isn't drawn into view (vm.reveal).
 	$effect(() => {
+		// The cleanup clears this model, not the next one the prop already gives.
+		const m = vm
 		if (behind) return
 		const reveal = (id: string) => {
 			const it = positional ? { key: keyOfRow(id) } : items.find((x) => x.kind === 'row' && x.id === id)
@@ -418,7 +422,7 @@
 		}
 		vm.reveal = reveal
 		return () => {
-			if (vm.reveal === reveal) vm.reveal = null
+			if (m.reveal === reveal) m.reveal = null
 		}
 	})
 

@@ -351,6 +351,8 @@ function afterFirstPaint(run: () => void) {
 	seen.observe({ type: 'paint', buffered: true })
 }
 afterFirstPaint(() => idle(() => void start()))
+// The light falling behind the hero (page/LightRays.svelte). Take this line out to remove it.
+afterFirstPaint(() => void Promise.all([import('svelte'), import('./page/LightRays.svelte')]).then(([{ mount }, { default: LightRays }]) => mount(LightRays, { target: document.body, anchor: document.body.firstChild ?? undefined })))
 // The command bar gets ready once the page is idle after its first paint, so ⌘K or its button opens it at once.
 afterFirstPaint(() => setTimeout(() => idle(() => void import('./page/command-bar').then((bar) => bar.warmCommandBar())), 1500))
 

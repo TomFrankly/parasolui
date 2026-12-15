@@ -2,7 +2,9 @@
   A row's shown properties as one wrapping line of values, for item layouts (list, board): the
   values alone (after their names, when the view shows names), never a type's glyph. A ticked
   checkbox is its property's icon (a bookmark), an unticked one isn't shown. Empty values are left
-  out; a value typed over its formula gets the amber mark.
+  out; a value typed over its formula gets the amber mark. With `placeholder` (a list's Empty
+  properties, ListRows.empty), an empty value the person can set shows a faint placeholder instead
+  (its icon, its name or its own words), a button that opens that property's editor (`onplaceholder`).
 
   `columns` (a one-line list's trail, ListRows.inline): each value in a slot of a set width, an
   empty one kept, a date short ("Nov 24", "9:42 AM"), so the values line up down the list as
@@ -16,7 +18,8 @@
 	import { isEmpty } from '../core/types'
 	import type { ViewModel } from '../view-model.svelte'
 	import CellValue from './CellValue.svelte'
-	import { checkedIcon } from './field-ui'
+	import { checkedIcon, fieldIcon } from './field-ui'
+	import type { IconName } from '@parasolui/ui/icon'
 	import { shortWhen, shownCover } from '../core/view'
 
 	let {
@@ -26,6 +29,8 @@
 		stack = false,
 		line = false,
 		columns = false,
+		placeholder,
+		onplaceholder,
 	}: {
 		vm: ViewModel
 		id: string
@@ -35,13 +40,18 @@
 		line?: boolean
 		/** One line of set-width slots, an empty value's kept and dates short, so rows line up as columns. */
 		columns?: boolean
+		/** What an empty property shows in place of its value (listPlaceholder), or null to leave it out. */
+		placeholder?: (f: Field) => { icon: boolean; text: string } | null
+		/** A placeholder was clicked: open `f`'s editor, hanging from the placeholder's box. */
+		onplaceholder?: (f: Field, at: DOMRect) => void
 	} = $props()
 
 	const names = $derived(vm.view.gallery.showNames)
-	type Shown = { f: Field; d: CellData; empty?: boolean }
+	type Shown = { f: Field; d: CellData; empty?: boolean; ph?: { icon: boolean; text: string } | null }
 	// Each value as it was last drawn: one written value redraws only itself, as the values that
 	// didn't change keep their entry (the source hands back a new CellData on every read).
 	let drawn = new Map<string, Shown>()
+	const sameph = (a: Shown['ph'], b: Shown['ph']) => (a ?? null) === (b ?? null) || (!!a && !!b && a.icon === b.icon && a.text === b.text)
 	const same = (a: CellData, b: CellData) => a.value === b.value && a.origin === b.origin && a.formula === b.formula && a.error === b.error
 	const shown = $derived.by(() => {
 		const cover = shownCover(vm.view)
@@ -51,9 +61,10 @@
 			if (f.primary || f.id === cover) continue
 			const d = vm.cell(id, f.id)
 			const empty = (isEmpty(d.value) && !d.error) || (f.type === 'checkbox' && d.value !== true)
-			if (empty && !columns) continue
+			const ph = empty && placeholder ? placeholder(f) : null
+			if (empty && !columns && !ph) continue
 			const was = drawn.get(f.id)
-			const s = was && was.f === f && same(was.d, d) && !!was.empty === empty ? was : { f, d, empty }
+			const s = was && was.f === f && same(was.d, d) && !!was.empty === empty && sameph(was.ph, ph) ? was : { f, d, empty, ph }
 			next.set(f.id, s)
 			out.push(s)
 		}
@@ -69,9 +80,15 @@
 
 {#if shown.length}
 	<div class="dv-fields" class:stack class:line={line || columns} class:columns data-testid="item-fields">
-		{#each shown as { f, d, empty } (f.id)}
+		{#each shown as { f, d, empty, ph } (f.id)}
 			{@const short = columns && f.type === 'date' && !d.error && !vm.kind(f)?.def?.format ? shortWhen(d.value) : undefined}
-			{#if empty}
+			{#if ph}
+				<!-- An empty property's placeholder: a button that opens its editor. Out of the tab order, as the row's values are (the row is one stop; Edit property in its menu sets it from the keys). -->
+				<button type="button" class="dv-field dv-ph" class:bare={!ph.text} tabindex="-1" data-field={f.id} data-type={f.type} data-testid="list-placeholder" data-look={ph.icon ? (ph.text ? 'icon-text' : 'icon') : 'text'} aria-label={ph.text && ph.text !== f.name ? `${ph.text}: set ${f.name}` : `Set ${f.name}`} onclick={(e) => onplaceholder?.(f, e.currentTarget.getBoundingClientRect())} {@attach hoverTip(ph.text ? null : f.name)}>
+					{#if ph.icon}<ParasolIcon name={(f.icon as IconName | undefined) ?? fieldIcon(f, vm.kinds)} class="size-3.5 shrink-0" />{/if}
+					{#if ph.text}<span class="dv-text">{ph.text}</span>{/if}
+				</button>
+			{:else if empty}
 				<!-- A column's slot with nothing in it: kept, so the values after it stay in their columns. -->
 				<span class="dv-field empty" data-field={f.id} data-type={f.type} aria-hidden="true"></span>
 			{:else}
@@ -164,6 +181,27 @@
 	.dv-fields:not(.stack) > .dv-field:first-child:has(> :global(.parasol-tag-list)):not(:has(> .dv-name)),
 	.dv-fields.stack > .dv-field:has(> :global(.parasol-tag-list)):not(:has(> .dv-name)) {
 		translate: calc(-1 * var(--dv-pill-hang)) 0;
+	}
+	/* An empty property's placeholder: faint, so set values stand out; on hover a rounded background
+	   says it's a button. It hangs its padding outside its box, so its text lines up with the values. */
+	.dv-ph {
+		padding-inline: var(--parasol-space-1);
+		margin-inline: calc(-1 * var(--parasol-space-1));
+		border-radius: var(--parasol-radius-4);
+		color: var(--muted-foreground);
+		opacity: 0.6;
+		font: inherit;
+		line-height: inherit;
+		cursor: pointer;
+		transition:
+			opacity var(--parasol-duration-fast),
+			background-color var(--parasol-duration-fast);
+	}
+	.dv-ph:hover,
+	.dv-ph:focus-visible {
+		opacity: 1;
+		color: var(--foreground);
+		background: var(--accent);
 	}
 	.dv-name {
 		flex-shrink: 0;

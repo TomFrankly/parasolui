@@ -7,6 +7,7 @@
  * can replace `seed.json` as it is.
  */
 import type { IconValue } from '@parasolui/ui/icon-value'
+import type { Hue } from '@parasolui/tokens/hues'
 import seedFile from './seed.json'
 
 /**
@@ -23,6 +24,15 @@ export type Folder = {
 	/** Its subfolders show in the sidebar. */
 	open?: boolean
 }
+/** A tag: one of the Tags property's options, with the icon the sidebar shows it with. */
+export type Tag = {
+	id: string
+	label: string
+	/** Its chip's color. */
+	hue?: Hue
+	/** Its icon in the sidebar, the kit's icon value. The hash icon when left out. */
+	icon?: IconValue
+}
 export type Note = {
 	id: string
 	folder: string
@@ -30,6 +40,8 @@ export type Note = {
 	/** ISO times. */
 	created: string
 	edited: string
+	/** Its tags, by id, in the order they were added. None when left out. */
+	tags?: string[]
 	/** The page: the editor's JSON, or null while it's empty. */
 	doc: unknown
 }
@@ -37,8 +49,11 @@ export type NotesData = {
 	/** Raised on every Export. A shipped seed with a higher one replaces a visitor's saved copy (README). */
 	version: number
 	folders: Folder[]
+	/** The Tags property's options. Saved data from before tags has none (load fills them in). */
+	tags?: Tag[]
 	notes: Note[]
-	selected: { folder: string | null; note: string | null }
+	/** `tag`: the notes list shows that tag's notes, not the folder's. */
+	selected: { folder: string | null; note: string | null; tag?: string | null }
 }
 
 /** The localStorage key the demo's state lives under. */
@@ -69,7 +84,14 @@ function load(): { data: NotesData; from: 'saved' | 'seed' } {
 	if (!isData(saved)) return { data: clone(SEED), from: 'seed' }
 	const seedWins = import.meta.env.PROD || new URLSearchParams(location.search).has('fresh')
 	if (seedWins && SEED.version > saved.version) return { data: clone(SEED), from: 'seed' }
-	return { data: saved, from: 'saved' }
+	return { data: withTags(saved), from: 'saved' }
+}
+
+/** Saved data from before tags: the seed's tags, on the seed's notes it still has. */
+function withTags(d: NotesData): NotesData {
+	if (d.tags) return d
+	const seeded = new Map(SEED.notes.map((n) => [n.id, n.tags]))
+	return { ...d, tags: clone(SEED.tags ?? []), notes: d.notes.map((n) => (seeded.get(n.id)?.length ? { ...n, tags: [...seeded.get(n.id)!] } : n)) }
 }
 
 /** A short random id. */
@@ -78,8 +100,11 @@ export const newId = (prefix: string) => `${prefix}-${Math.random().toString(36)
 class NotesStore {
 	version = $state(0)
 	folders = $state.raw<Folder[]>([])
+	tags = $state.raw<Tag[]>([])
 	notes = $state.raw<Note[]>([])
 	folder = $state<string | null>(null)
+	/** The tag whose notes the list shows, in place of the folder's. */
+	tag = $state<string | null>(null)
 	note = $state<string | null>(null)
 	/** Bumped when the data is replaced as a whole (Reset, its Undo): open pages reload from it. */
 	rev = $state(0)
@@ -93,15 +118,17 @@ class NotesStore {
 	#take(d: NotesData) {
 		this.version = d.version
 		this.folders = d.folders
+		this.tags = d.tags ?? []
 		this.notes = d.notes
 		this.folder = d.selected.folder
+		this.tag = d.selected.tag ?? null
 		this.note = d.selected.note
 		this.rev++
 	}
 
 	/** Everything, in the seed file's shape. */
 	snapshot(): NotesData {
-		return { version: this.version, folders: this.folders, notes: this.notes, selected: { folder: this.folder, note: this.note } }
+		return { version: this.version, folders: this.folders, tags: this.tags, notes: this.notes, selected: { folder: this.folder, note: this.note, tag: this.tag } }
 	}
 
 	/** Writes the state to localStorage. Returns false when storage refused it (full). */
@@ -149,9 +176,15 @@ class NotesStore {
 		return this.notes.filter((n) => n.folder === folder).sort((a, b) => (a.edited < b.edited ? 1 : a.edited > b.edited ? -1 : 0))
 	}
 
+	/** The notes the list shows: the picked tag's, else the picked folder's. */
+	shown(): Note[] {
+		return this.tag ? this.tagged(this.tag) : this.notesIn(this.folder)
+	}
+
 	/** Picks a folder and its first (newest) note. */
 	pickFolder(id: string | null) {
-		if (id === this.folder) return
+		if (id === this.folder && !this.tag) return
+		this.tag = null
 		this.folder = id
 		this.note = this.notesIn(id)[0]?.id ?? null
 	}
@@ -235,12 +268,57 @@ class NotesStore {
 		}
 	}
 
+	// Tags
+
+	/** The notes with a tag, newest first. */
+	tagged(tag: string): Note[] {
+		return this.notes.filter((n) => n.tags?.includes(tag)).sort((a, b) => (a.edited < b.edited ? 1 : a.edited > b.edited ? -1 : 0))
+	}
+
+	/** Shows a tag's notes in the list, and its first (newest) note. */
+	pickTag(id: string) {
+		if (id === this.tag) return
+		this.tag = id
+		this.note = this.tagged(id)[0]?.id ?? null
+	}
+
+	/** A note's tags. Changing them leaves its date alone, so the list keeps its order. */
+	setNoteTags(id: string, tags: string[]) {
+		const n = this.notes.find((x) => x.id === id)
+		if (!n || JSON.stringify(n.tags ?? []) === JSON.stringify(tags)) return
+		this.notes = this.notes.map((x) => {
+			if (x.id !== id) return x
+			const { tags: _, ...rest } = x
+			return tags.length ? { ...rest, tags } : rest
+		})
+	}
+
+	/** The options as the Tags property now has them (one added by name, a color changed), keeping each one's icon. */
+	setTagOptions(options: { id: string; label: string; hue?: Hue }[]) {
+		const icons = new Map(this.tags.map((t) => [t.id, t.icon]))
+		const next = options.map((o): Tag => {
+			const icon = icons.get(o.id)
+			return { id: o.id, label: o.label, ...(o.hue ? { hue: o.hue } : {}), ...(icon ? { icon } : {}) }
+		})
+		if (JSON.stringify(next) !== JSON.stringify(this.tags)) this.tags = next
+	}
+
+	/** A tag's new icon, or none (back to the hash). */
+	setTagIcon(id: string, icon: IconValue | null) {
+		this.tags = this.tags.map((t) => {
+			if (t.id !== id) return t
+			const { icon: _, ...rest } = t
+			return icon ? { ...rest, icon } : rest
+		})
+	}
+
 	// Notes
 
+	/** A new note in the picked folder (with the picked tag, when the list shows one). */
 	addNote(): Note | null {
 		if (!this.folder) return null
 		const now = new Date().toISOString()
-		const n: Note = { id: newId('n'), folder: this.folder, title: '', created: now, edited: now, doc: null }
+		const n: Note = { id: newId('n'), folder: this.folder, title: '', created: now, edited: now, doc: null, ...(this.tag ? { tags: [this.tag] } : {}) }
 		this.notes = [n, ...this.notes]
 		this.note = n.id
 		return n
@@ -267,12 +345,12 @@ class NotesStore {
 		const n = this.notes.find((x) => x.id === id)
 		if (!n || n.folder === folder) return
 		this.notes = this.notes.map((x) => (x.id === id ? { ...x, folder } : x))
-		if (this.note === id) this.note = this.notesIn(this.folder)[0]?.id ?? null
+		if (this.note === id && !this.tag) this.note = this.notesIn(this.folder)[0]?.id ?? null
 	}
 
 	/** Deletes a note; returns what Undo needs. */
 	deleteNote(id: string) {
-		const shown = this.notesIn(this.folder)
+		const shown = this.shown()
 		const at = shown.findIndex((n) => n.id === id)
 		const note = this.notes.find((n) => n.id === id)
 		if (!note) return null
@@ -286,7 +364,7 @@ class NotesStore {
 			note,
 			undo: () => {
 				this.notes = [...this.notes, note]
-				this.folder = note.folder
+				if (!this.tag) this.folder = note.folder
 				this.note = selected
 			},
 		}
