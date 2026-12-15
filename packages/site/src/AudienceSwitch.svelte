@@ -118,7 +118,7 @@
 {#if place === 'header'}
 	<div class={['parasol-audience-pick', klass]} data-value={value} data-open={open || undefined}>
 		<!-- button-ok: the header draws from its prerendered HTML before the kit's stylesheet is on the landing page, so its dropdown carries its own look -->
-		<button bind:this={trigger} type="button" class="parasol-audience-trigger parasol-focus-inset" aria-haspopup="menu" aria-expanded={open} aria-controls={menuId} aria-label="Show the page for: {chosen.label}" onclick={() => (open ? hide() : void show())} onkeydown={onTriggerKey}>
+		<button bind:this={trigger} type="button" class="parasol-audience-trigger parasol-focus-inset" aria-haspopup="menu" aria-expanded={open} aria-controls={open ? menuId : undefined} aria-label="Show the page for: {chosen.label}" onclick={() => (open ? hide() : void show())} onkeydown={onTriggerKey}>
 			<span class="parasol-audience-now">
 				{#each OPTIONS as option (option.value)}
 					<span class="parasol-audience-side" data-who={option.value}><SiteIcon name={option.icon} />{option.label}</span>
@@ -126,7 +126,9 @@
 			</span>
 			<span class="parasol-audience-chevron"><SiteIcon name="chevron" /></span>
 		</button>
-		<div bind:this={menu} id={menuId} class="parasol-audience-list" role="menu" aria-label="Show the page for" tabindex="-1" hidden={!open} onkeydown={onMenuKey}>
+		<!-- Drawn only while open, as the kit's menus are: a menu that appears when its trigger is pressed. -->
+		{#if open}
+		<div bind:this={menu} id={menuId} class="parasol-audience-list" role="menu" aria-label="Show the page for" tabindex="-1" onkeydown={onMenuKey}>
 			{#each OPTIONS as option (option.value)}
 				<!-- button-ok: a row of the header's own menu, drawn before the kit's stylesheet is here -->
 				<button type="button" class="parasol-audience-item" role="menuitemradio" data-who={option.value} aria-checked={value === option.value} tabindex="-1" onclick={() => choose(option.value)}>
@@ -136,6 +138,7 @@
 				</button>
 			{/each}
 		</div>
+		{/if}
 	</div>
 {:else}
 	<span class="parasol-audience-label">Show the page for</span>
@@ -322,9 +325,6 @@
 			0 12px 24px -6px rgb(0 0 0 / 0.16);
 		transform-origin: top right;
 		animation: parasol-audience-in var(--parasol-duration-base, 0.15s) var(--parasol-ease-enter, ease-out);
-	}
-	.parasol-audience-list[hidden] {
-		display: none;
 	}
 	@keyframes parasol-audience-in {
 		from {

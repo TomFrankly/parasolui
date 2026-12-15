@@ -58,25 +58,25 @@ describe('AudienceSwitch', () => {
 		const picks: string[] = []
 		const { container } = render(AudienceSwitch, { onchange: (who: string) => picks.push(who) })
 		const trigger = container.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')!
-		const menu = container.querySelector<HTMLElement>('[role="menu"]')!
+		const menu = () => container.querySelector<HTMLElement>('[role="menu"]')
 		expect(trigger).toHaveAttribute('aria-label', 'Show the page for: Human')
-		expect(menu.hidden).toBe(true)
+		expect(menu()).toBeNull()
 		trigger.click()
-		await waitFor(() => expect(menu.hidden).toBe(false))
-		const [human, agent] = [...menu.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]')]
+		await waitFor(() => expect(menu()).not.toBeNull())
+		const [human, agent] = [...menu()!.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]')]
 		expect(trigger).toHaveAttribute('aria-expanded', 'true')
 		await waitFor(() => expect(document.activeElement).toBe(human))
 		human.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
 		expect(document.activeElement).toBe(agent)
 		agent.click()
-		await waitFor(() => expect(menu.hidden).toBe(true))
+		await waitFor(() => expect(menu()).toBeNull())
 		expect(trigger).toHaveAttribute('aria-label', 'Show the page for: Agent')
 		expect(document.activeElement).toBe(trigger)
 		// Escape closes it without a pick.
 		trigger.click()
-		await waitFor(() => expect(menu.hidden).toBe(false))
-		menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
-		await waitFor(() => expect(menu.hidden).toBe(true))
+		await waitFor(() => expect(menu()).not.toBeNull())
+		menu()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+		await waitFor(() => expect(menu()).toBeNull())
 		expect(picks).toEqual(['agent'])
 	})
 
