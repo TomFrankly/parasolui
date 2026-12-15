@@ -134,6 +134,21 @@
 			"required": false,
 			"default": "true",
 			"description": "Fade the list's clipped ends (listFade). On by default, as a narrow list's are. `{ fade, gap }` also sets a gap between the list and its container's top and bottom (listFade)."
+		},
+		{
+			"name": "heading",
+			"kind": "prop",
+			"type": "(item: T) => string | null | undefined",
+			"required": false,
+			"description": "An item's section heading text: an item it returns text for is drawn as a heading row, not an option."
+		},
+		{
+			"name": "headingHeight",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'2rem'",
+			"description": "A heading row's height, a CSS length (default 2rem)."
 		}
 	],
 	"extends": []

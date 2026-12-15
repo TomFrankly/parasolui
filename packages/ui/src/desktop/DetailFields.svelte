@@ -200,6 +200,10 @@
 		margin-top: var(--parasol-section-gap);
 		container: parasol-fields / inline-size;
 	}
+	/* First in its pane there is nothing above to set it off from: the pane's own padding is the gap. */
+	.parasol-fields:first-child {
+		margin-top: 0;
+	}
 	/* With no title of its own, a list right after another field list (PageProperties, another
 	   DetailFields) carries it on, a row's gap below it, instead of starting a new section. */
 	:global([data-field-list]) + .parasol-fields:not(:has(> .parasol-fields-title)) {
