@@ -494,24 +494,32 @@ Anything else in the package is private and can move.
 
 ## `@parasolui/ui/paper`
 
+- `type Desk`
 - `PAPER_DESK_COLORS`
 - `PAPER_DESK_DEFAULT_COLOR`
 - `PAPER_MOTION_DEFAULTS`
 - `PAPER_PAINTINGS`
 - `PAPER_READY_TIMEOUT`
 - `type PaperBackground`
+- `PaperBackgroundField`
 - `type PaperBackgroundGroup`
+- `PaperBackgroundPicker`
 - `PaperDesk`
 - `type PaperDeskColor`
 - `type PaperMotionSettings`
 - `type PaperReady`
 - `addPaperBackgrounds`
+- `chosenOf`
 - `coverScale`
+- `deskOf`
 - `paperBackground`
 - `paperBackgrounds`
+- `paperColors`
 - `paperMotionSettings`
+- `paperPaintings`
 - `paperReady`
 - `preloadPaper`
+- `swatch`
 
 ## `@parasolui/ui/picture`
 
@@ -826,6 +834,7 @@ Anything else in the package is private and can move.
 - `type TeleprompterMode`
 - `type TeleprompterSettings`
 - `type TeleprompterSplit`
+- `WIDTH_RANGE`
 - `chunks`
 - `dimLabel`
 - `spacingLabel`
@@ -991,6 +1000,7 @@ Anything else in the package is private and can move.
 - `PAPER_DEFAULT_WIDTH`
 - `PAPER_MARGIN`
 - `PAPER_WIDTH`
+- `type PageDesk`
 - `type PageMode`
 - `type PageText`
 - `type PageTextStore`
@@ -1034,6 +1044,7 @@ Anything else in the package is private and can move.
 - `type ViewOptions`
 - `WRITING_DEFAULTS`
 - `WRITING_PAGES_KEY`
+- `WRITING_PAGE_DESK_KEY`
 - `WRITING_PAGE_TEXT_KEY`
 - `WRITING_SECTIONS`
 - `WRITING_SECTION_PAGES`
@@ -1055,6 +1066,7 @@ Anything else in the package is private and can move.
 - `formatDuration`
 - `lengthTargets`
 - `localSessionLog`
+- `pageDesk`
 - `pageText`
 - `pageTextOver`
 - `pageTextValue`

@@ -255,6 +255,13 @@
 			"description": "Search the web for “…” in the right-click menu on selected text, off by default: true\nsearches DuckDuckGo, or a search address with `%s` for the words (`WEB_SEARCH_ENGINES` has\nDuckDuckGo, Google and Bing for an app's setting). Opens in a new tab. Follows the prop."
 		},
 		{
+			"name": "menuItems",
+			"kind": "prop",
+			"type": "(text: string) => EditorMenuItem[]",
+			"required": false,
+			"description": "The app's own items in the right-click menu on selected text (Add to Dictionary), after\nSearch the web: called with the selection's text, trimmed, as the menu opens."
+		},
+		{
 			"name": "keyboardToolbar",
 			"kind": "prop",
 			"type": "boolean",

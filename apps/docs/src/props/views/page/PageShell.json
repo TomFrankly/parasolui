@@ -230,6 +230,13 @@
 			"description": "Paper mode: the column on a sheet of paper over a desk (writingSetting.paper)."
 		},
 		{
+			"name": "desk",
+			"kind": "prop",
+			"type": "{ color: string; image: string | null }",
+			"required": false,
+			"description": "Paper mode's desk for this page (its own Paper Background, pageDesk.desk(id)). Default the app's, writingSetting.paper."
+		},
+		{
 			"name": "paperMenus",
 			"kind": "prop",
 			"type": "'app' | 'paper'",

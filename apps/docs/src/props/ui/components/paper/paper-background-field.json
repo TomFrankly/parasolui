@@ -1,0 +1,42 @@
+{
+	"file": "packages/ui/src/components/paper/paper-background-field.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/paper",
+			"name": "PaperBackgroundField"
+		}
+	],
+	"props": [
+		{
+			"name": "desk",
+			"kind": "prop",
+			"type": "Desk",
+			"required": true,
+			"description": "The desk now: its color and picture, shown on the button and marked in the picker."
+		},
+		{
+			"name": "onpick",
+			"kind": "event",
+			"type": "(desk: Desk) => void",
+			"required": true,
+			"description": "Called with the picked desk; the popover closes."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Paper Background'",
+			"description": "The button's accessible name, before the desk's."
+		},
+		{
+			"name": "data-testid",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'paper-background'",
+			"description": "The button's test id; the popover takes it with `-picker` after it."
+		}
+	],
+	"extends": []
+}

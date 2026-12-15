@@ -25,7 +25,7 @@
 			"kind": "part",
 			"name": "SidebarSection",
 			"group": "Layout",
-			"summary": "A labeled group of sidebar rows. It has no slot for an action beside its label: put the action (New page) as the section's last row, a `SidebarItem` with a `lucide:plus` icon, or use a parent row's `add`.",
+			"summary": "A labeled group of sidebar rows. It has no slot for an action beside its label: put the action (New page) as the section's last row, a `SidebarItem` with a `lucide:plus` icon, or use a parent row's `add`. `collapsible` makes the label a button that folds the section away (a chevron after it on hover, and while folded); bind `open` to keep it.",
 			"import": "@parasolui/ui/desktop",
 			"also": [],
 			"origin": "Parasol UI"
@@ -306,7 +306,7 @@
 			"kind": "part",
 			"name": "TextMenu",
 			"group": "Layout",
-			"summary": "A page's own text, a per-document Font Size, Font Style and Text Width: `pageText.set(id, { size: 20, font: 'nebula', width: 860 })` keeps them for that page only (in this browser, beside `writingModes`), `undefined` for one part goes back to the app's (`writingSetting.text`), and `pageText.text(id)` is the app's text with the page's own over it (with `appWidth`, TextMenu's Text Width sets the app's width instead, for every page), what PageShell's `text` prop takes. `FONT_SIZES` is three sizes (Small 14, Medium 16, Large 20). `<TextMenu {id} />` is the three submenus for a page's ⋯ menu, each with Default first (showing the app's value) and the page's current value on its trigger; `parts` picks which show. An app that keeps a page's text on the page itself (synced, for everyone) passes its own `store` (a `PageTextStore`: `of`, `text`, `set`, and `can(id)`, false graying the three out); `pageTextValue` reads a stored value, `withPageText` merges a change (Default drops a part), `pageTextOver` lays one over the app's text. `pageText.saved()` and `.drop(id)` let such an app move what this browser kept onto the page once. `<PaperMenu />` is Paper Mode's Paper Color and Paper Background submenus on their own (WritingMenu uses it).",
+			"summary": "A page's own text, a per-document Font Size, Font Style and Text Width: `pageText.set(id, { size: 20, font: 'nebula', width: 860 })` keeps them for that page only (in this browser, beside `writingModes`), `undefined` for one part goes back to the app's (`writingSetting.text`), and `pageText.text(id)` is the app's text with the page's own over it (with `appWidth`, TextMenu's Text Width sets the app's width instead, for every page), what PageShell's `text` prop takes. `FONT_SIZES` is three sizes (Small 14, Medium 16, Large 20). `<TextMenu {id} />` is the three submenus for a page's ⋯ menu, each with Default first (showing the app's value) and the page's current value on its trigger; `parts` picks which show. An app that keeps a page's text on the page itself (synced, for everyone) passes its own `store` (a `PageTextStore`: `of`, `text`, `set`, and `can(id)`, false graying the three out); `pageTextValue` reads a stored value, `withPageText` merges a change (Default drops a part), `pageTextOver` lays one over the app's text. `pageText.saved()` and `.drop(id)` let such an app move what this browser kept onto the page once. `<PaperMenu />` is Paper Mode's Paper Color and Paper Background submenus on their own (WritingMenu uses it). `pageDesk` keeps a page's own Paper Background the same way: `pageDesk.of(id)` is its own or null, `pageDesk.desk(id)` what it shows (its own, else Settings' default).",
 			"import": "@parasolui/ui/writing",
 			"also": [
 				"PaperMenu",
@@ -317,7 +317,10 @@
 				"type PageTextStore",
 				"pageTextValue",
 				"withPageText",
-				"pageTextOver"
+				"pageTextOver",
+				"pageDesk",
+				"WRITING_PAGE_DESK_KEY",
+				"type PageDesk"
 			],
 			"origin": "Parasol UI"
 		},
@@ -482,6 +485,24 @@
 			"origin": "Parasol UI"
 		},
 		{
+			"id": "part:paperbackgroundfield",
+			"kind": "part",
+			"name": "PaperBackgroundField",
+			"group": "Layout",
+			"summary": "The desk picked in the picture picker (Cover's): Colors and Paintings first, then the app's own picture sources (setSources: a museum, Commons; not Gradients). PaperBackgroundField is a setting's button, the desk's thumbnail and name, that opens PaperBackgroundPicker in a popover; a pick closes it and hands back the desk (`onpick({ color, image })`). `paperColors` and `paperPaintings` are the desks as picture sources, `deskOf(picture, color)` turns a pick back into a desk (a color, a painting's id or a web picture's address) and `chosenOf(desk)` is the picture the picker marks.",
+			"import": "@parasolui/ui/paper",
+			"also": [
+				"PaperBackgroundPicker",
+				"paperPaintings",
+				"paperColors",
+				"deskOf",
+				"chosenOf",
+				"swatch",
+				"type Desk"
+			],
+			"origin": "Parasol UI"
+		},
+		{
 			"id": "part:papermenu",
 			"kind": "part",
 			"name": "paperMenu",
@@ -504,6 +525,7 @@
 			"import": "@parasolui/ui/teleprompter",
 			"also": [
 				"TELEPROMPTER_DEFAULTS",
+				"WIDTH_RANGE",
 				"TELEPROMPTER_COLORS",
 				"TELEPROMPTER_SHORTCUT",
 				"MODES",
@@ -780,7 +802,7 @@
 			"kind": "part",
 			"name": "ListRow",
 			"group": "Lists",
-			"summary": "A rich list row's layout: leading thumbnail, title, meta (a date, a number), a `mark` and `trailing` (their room is reserved on every row), and a second line of data (`sub`: one flex row, cut at its end, so two elements in it sit side by side; for two lines under the title put one `flex flex-col` element in it and raise ListPane's `rowHeight`). `slug` shows a data slug as words; `titleContent` draws the title in place (an InlineEdit); `wrap` lets the second line run onto more lines outside a ListPane; `fixed` keeps a row of a set number of lines from wrapping its title and dropping its meta when narrow. `prefetch` starts loading what the row opens when the pointer rests on it or it's pressed (prefetchIntent). For a right-click menu, put it in ContextMenu.Trigger's `child` inside a `w-full flex-1` wrapper: the row sizes itself by its container's width, and without one it collapses.",
+			"summary": "A rich list row's layout: leading thumbnail, title, meta (a date, a number), a `mark` and `trailing` (their room is reserved on every row), and a second line of data (`sub`: one flex row, cut at its end, so two elements in it sit side by side; for two lines under the title put one `flex flex-col` element in it and raise ListPane's `rowHeight`). `slug` shows a data slug as words; `titleContent` draws the title in place (an InlineEdit); `wrap` lets the second line run onto more lines outside a ListPane; `fixed` keeps a row of a set number of lines from wrapping its title and dropping its meta when narrow. `prefetch` starts loading what the row opens when the pointer rests on it or it's pressed (prefetchIntent). A card, as a notes app draws a note: `metaAbove` puts the meta on its own line above the title, `titleLines={2}` lets the title wrap once before \"…\", `preview` is quiet opening words under it, and `lines` is how many lines the title, the preview and `sub` share, so a title that wraps or a `sub` that's there leaves the preview less room and every card stays one height (leave `sub` out when it has nothing real; a placeholder would always take the preview's line). For a right-click menu, put it in ContextMenu.Trigger's `child` inside a `w-full flex-1` wrapper: the row sizes itself by its container's width, and without one it collapses.",
 			"import": "@parasolui/ui/desktop",
 			"also": [],
 			"origin": "Parasol UI"

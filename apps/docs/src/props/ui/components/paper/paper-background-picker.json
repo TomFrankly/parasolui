@@ -1,0 +1,34 @@
+{
+	"file": "packages/ui/src/components/paper/paper-background-picker.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/paper",
+			"name": "PaperBackgroundPicker"
+		}
+	],
+	"props": [
+		{
+			"name": "desk",
+			"kind": "prop",
+			"type": "Desk",
+			"required": true,
+			"description": "The desk now: marked as chosen."
+		},
+		{
+			"name": "onpick",
+			"kind": "event",
+			"type": "(desk: Desk) => void",
+			"required": true,
+			"description": "Called with the picked desk."
+		},
+		{
+			"name": "data-testid",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'paper-background-picker'",
+			"description": "The picture picker's test id."
+		}
+	],
+	"extends": []
+}

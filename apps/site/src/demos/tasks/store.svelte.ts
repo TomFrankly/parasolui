@@ -118,6 +118,7 @@ export const TASK_FIELDS: Field[] = [
 			{ id: 'Errand', label: 'Errand', hue: 'orange' },
 		],
 	},
+	{ id: 'notes', name: 'Notes', type: 'text', icon: 'lucide:align-left' },
 	{ id: 'myDay', name: 'My Day', type: 'checkbox', icon: 'lucide:sun', description: 'Shows the task in Today, whatever its due date' },
 	{
 		id: 'smartList',
@@ -156,6 +157,7 @@ const taskRows: MemoryRow[] = TASKS.map((t, i) => ({
 		repeatUnit: t.repeat?.[1] ?? null,
 		parent: t.parent ? `task:${taskId.get(t.parent)}` : null,
 		completed: t.doneAgo == null ? null : inDays(-t.doneAgo),
+		notes: t.notes ?? null,
 	},
 }))
 
@@ -347,11 +349,21 @@ export const SMART: SmartList[] = $state([
 /** A project's own views of its tasks, the tabs above them. */
 export function projectViews(project: string): ViewConfig[] {
 	const scope: FilterItem[] = [{ id: 'project', field: 'project', op: 'is', value: [`project:${project}`] }]
+	// Cards, as a notes app lists notes: the due date above a title that may wrap, its labels, and
+	// its notes in the room left (ListRows titleLines, asidePlace, previewLines).
+	const cards = view(TASK_FIELDS, ['name', 'due', 'labels'], {
+		id: `${project}-cards`,
+		name: 'Cards',
+		kind: 'list',
+		list: { aside: 'due', asidePlace: 'above', lines: 3, preview: 'notes', previewLines: 2, titleLines: 2, check: 'status' },
+		scope: [...scope, notDone],
+		sorts: byDue,
+	})
 	const board = grouped(TASK_FIELDS, 'status', ['name', 'due', 'priority', 'assignee'], { id: `${project}-board`, name: 'Board', kind: 'board', scope, sorts: byDue })
 	const list = view(TASK_FIELDS, ['name', 'due', 'priority', 'labels', 'status'], { id: `${project}-list`, name: 'To do', kind: 'list', list: placeholders, scope: [...scope, notDone], sorts: byDue, subitems: subtasks })
 	const calendar = view(TASK_FIELDS, ['name', 'priority'], { id: `${project}-calendar`, name: 'Calendar', kind: 'calendar', scope, calendar: { field: 'due' } })
 	const table = view(TASK_FIELDS, ['name', 'status', 'due', 'priority', 'assignee', 'labels', 'repeatEvery', 'repeatUnit', 'completed'], { id: `${project}-table`, name: 'All tasks', kind: 'table', scope, sorts: byDue, subitems: subtasks })
-	return [list, board, calendar, table]
+	return [list, cards, board, calendar, table]
 }
 
 /** The canonical list of projects: every project, its status and its progress. */

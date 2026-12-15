@@ -424,6 +424,7 @@ Anything else in the package is private and can move.
 - `joinRich`
 - `limitRows`
 - `limitsRows`
+- `listCard`
 - `listOwnFields`
 - `listPlaceholder`
 - `listRows`

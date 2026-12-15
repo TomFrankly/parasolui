@@ -2,10 +2,10 @@
   The writing settings, for a SettingsDialog page (WRITING_SETTINGS_PAGE): the page's Text (width,
   size, font, line spacing, weight), View (toolbar, status bar, indent guides), then Focus mode,
   Hemingway mode, Paper mode and Teleprompter, each a section of SettingRows. In Paper mode the
-  sheet is the text width plus its margins, so there is no separate page width. Paper's background
-  (the desk) is a TilePicker: a trigger with the desk's thumbnail and name that opens a searchable
-  gallery of its colours (Light colours, Dark colours) and pictures (the kit's Paintings and any the
-  app added with addPaperBackgrounds). Paper's motion effects are sliders with a Reset. A preview
+  sheet is the text width plus its margins, so there is no separate page width. Paper's Default
+  Paper Background (the desk, for every page that hasn't picked its own) is a PaperBackgroundField:
+  a button with the desk's thumbnail and name that opens the picture picker on its Colors, Paintings
+  (the kit's and any the app added) and the app's picture sources. Paper's motion effects are sliders with a Reset. A preview
   at the top of the section shows the sheet on the chosen desk, so every change shows as it's made. Every change shows at once and is remembered in this browser
   (writingSetting).
 
@@ -26,7 +26,7 @@
 		id: 'writing',
 		label: 'Writing',
 		icon: 'lucide:pen-line',
-		keywords: ['Text width', 'Full width', 'Text size', 'Font size', 'Font', 'Typeface', 'Line spacing', 'Line height', 'Weight', 'Toolbar', 'Status bar', 'Indent guides', 'Focus Mode', 'Full screen', 'Hemingway Mode', 'Backspace', 'Navigation', 'Dim', 'Typewriter', 'Paper Mode', 'Paper Color', 'Paper Background', 'Desk', 'Background', 'Painting', 'Width', 'Sepia', 'Motion', 'Intensity', 'Displacement', 'Noise scale', 'Vignette', 'Frame rate', 'Resolution', 'Teleprompter', 'Speed', 'Text size', 'Mirror', 'Reading line', 'Manual', 'Auto', 'Split by', 'Row', 'Block', 'Sentence', 'Smart', 'Text color', 'Color', 'Spacing', 'Dim'],
+		keywords: ['Text width', 'Full width', 'Text size', 'Font size', 'Font', 'Typeface', 'Line spacing', 'Line height', 'Weight', 'Toolbar', 'Status bar', 'Indent guides', 'Focus Mode', 'Full screen', 'Hemingway Mode', 'Backspace', 'Navigation', 'Dim', 'Typewriter', 'Paper Mode', 'Paper Color', 'Paper Background', 'Default Paper Background', 'Desk', 'Background', 'Painting', 'Width', 'Sepia', 'Motion', 'Intensity', 'Displacement', 'Noise scale', 'Vignette', 'Frame rate', 'Resolution', 'Teleprompter', 'Speed', 'Text size', 'Mirror', 'Reading line', 'Manual', 'Auto', 'Split by', 'Row', 'Block', 'Sentence', 'Smart', 'Text color', 'Color', 'Spacing', 'Dim'],
 	}
 
 	/** A part of the writing settings: one of WritingSettings' sections. */
@@ -37,7 +37,7 @@
 	export const WRITING_SECTION_PAGES = {
 		focus: { id: 'focus', label: 'Focus Mode', icon: 'lucide:scan', keywords: ['Full screen', 'Hemingway Mode', 'Properties', 'Distraction free'] },
 		hemingway: { id: 'hemingway', label: 'Hemingway Mode', icon: 'lucide:feather', keywords: ['Backspace', 'Delete', 'Navigation', 'Dim', 'Typewriter scrolling'] },
-		paper: { id: 'paper', label: 'Paper Mode', icon: 'lucide:file-text', keywords: ['Paper Color', 'Paper Background', 'Desk', 'Background', 'Painting', 'Sepia', 'Motion', 'Intensity', 'Displacement', 'Noise scale', 'Vignette', 'Frame rate', 'Resolution'] },
+		paper: { id: 'paper', label: 'Paper Mode', icon: 'lucide:file-text', keywords: ['Paper Color', 'Paper Background', 'Default Paper Background', 'Desk', 'Background', 'Painting', 'Sepia', 'Motion', 'Intensity', 'Displacement', 'Noise scale', 'Vignette', 'Frame rate', 'Resolution', 'Color Range', 'Hue', 'Range'] },
 		teleprompter: { id: 'teleprompter', label: 'Teleprompter', icon: 'lucide:presentation', keywords: ['Speed', 'Text size', 'Mirror', 'Reading line', 'Manual', 'Auto', 'Split by', 'Sentence', 'Text color', 'Spacing', 'Dim'] },
 	} satisfies Record<string, SettingsPage>
 </script>
@@ -48,13 +48,14 @@
 	import { Slider } from '../slider'
 	import { Button } from '../button'
 	import SettingRow from '../../desktop/SettingRow.svelte'
-	import { TilePicker } from '../tile-picker'
-	import { PAPER_DESK_COLORS, paperBackground, paperBackgrounds } from '../paper/backgrounds.svelte'
+	import PaperBackgroundField from '../paper/paper-background-field.svelte'
+	import { paperBackground } from '../paper/backgrounds.svelte'
 	import PaperDesk from '../paper/paper-desk.svelte'
 	import { PAPER_MOTION_DEFAULTS, paperMotionSupported, type PaperMotionSettings } from '../paper/paper-motion'
 	import { WRITING_DEFAULTS, writingSetting, type PaperTone } from './setting.svelte'
 	import { MODES, SPLITS, SPACING_RANGE, TELEPROMPTER_COLORS, dimLabel, spacingLabel, teleprompterColor, teleprompterSettings, type TeleprompterMode, type TeleprompterSplit } from '../teleprompter/teleprompter'
 	import EditorFontPicker from './editor-font-picker.svelte'
+	import { HUE_WHEEL } from './hue-wheel.palette'
 	import { LINE_HEIGHT_BASE, LINE_HEIGHT_RANGE, TEXT_SIZE_BASE, TEXT_SIZES, TEXT_WEIGHTS, TEXT_WIDTHS, sheetWidth, snapLineHeight, textWidthLabel, type TextWidth } from './text'
 
 	let {
@@ -90,7 +91,7 @@
 
 	const percent = (v: number) => `${Math.round(v * 100)}%`
 	/** Paper's effects, with their tuned ranges and steps. */
-	const EFFECTS: { key: keyof PaperMotionSettings; label: string; description: string; min: number; max: number; step: number; format: (v: number) => string }[] = [
+	const EFFECTS: { key: Exclude<keyof PaperMotionSettings, 'mask' | 'maskHue' | 'maskHueWidth'>; label: string; description: string; min: number; max: number; step: number; format: (v: number) => string }[] = [
 		{ key: 'intensity', label: 'Intensity', description: 'How strongly the image warps.', min: 0, max: 1, step: 0.01, format: percent },
 		{ key: 'speed', label: 'Speed', description: 'How fast the warp drifts.', min: 0, max: 2, step: 0.01, format: (v) => `${v.toFixed(2)}×` },
 		{ key: 'displacementPx', label: 'Displacement', description: 'How far the warp moves the image.', min: 0, max: 24, step: 0.05, format: (v) => `${v.toFixed(1)} px` },
@@ -101,13 +102,6 @@
 	]
 	const webgl = paperMotionSupported()
 
-	/** A desk in the background picker: a colour (`color:<hex>`) or a picture (its id). */
-	type Desk = { id: string; name: string; color?: string; thumb?: string; keywords?: string[] }
-	const deskGroups = $derived([
-		{ id: 'light', label: 'Light colors', items: PAPER_DESK_COLORS.light.map((c): Desk => ({ id: `color:${c.value.toLowerCase()}`, name: c.label, color: c.value, keywords: ['colour', 'light'] })) },
-		{ id: 'dark', label: 'Dark colors', items: PAPER_DESK_COLORS.dark.map((c): Desk => ({ id: `color:${c.value.toLowerCase()}`, name: c.label, color: c.value, keywords: ['colour', 'dark'] })) },
-		...paperBackgrounds().map((g) => ({ id: g.group, label: g.group, items: g.backgrounds.map((b): Desk => ({ id: b.id, name: b.label, thumb: b.thumb, keywords: [g.group, ...(b.credit ? [b.credit] : [])] })) })),
-	])
 	const previewImage = $derived(writingSetting.paper.image ? (paperBackground(writingSetting.paper.image) ?? null) : null)
 	/** The sheet's share of the widest preview (1200 px; Full width fills it). */
 	const PREVIEW_MAX = 1200
@@ -115,15 +109,9 @@
 		const w = sheetWidth(tx.width)
 		return w === 'full' ? 1 : Math.min(1, w / PREVIEW_MAX)
 	})
-	const deskValue = $derived(writingSetting.paper.image ?? `color:${writingSetting.paper.color.toLowerCase()}`)
-	function pickDesk(d: Desk) {
-		if (d.color) {
-			writingSetting.paper.color = d.color
-			writingSetting.paper.image = null
-		} else writingSetting.paper.image = d.id
-	}
 	const textChanged = $derived(JSON.stringify(writingSetting.text) !== JSON.stringify(WRITING_DEFAULTS.text))
-	const changed = $derived(EFFECTS.some((e) => writingSetting.paper.effects[e.key] !== PAPER_MOTION_DEFAULTS[e.key]))
+	const changed = $derived((Object.keys(PAPER_MOTION_DEFAULTS) as (keyof PaperMotionSettings)[]).some((k) => writingSetting.paper.effects[k] !== PAPER_MOTION_DEFAULTS[k]))
+	const degrees = (v: number) => `${Math.round(v)}°`
 
 	const f = writingSetting.focus
 	const h = writingSetting.hemingway
@@ -165,7 +153,7 @@
 <Select.Root type="single" value={tx.lineHeight === null ? 'default' : String(tx.lineHeight)} onValueChange={(k) => k && (tx.lineHeight = k === 'default' ? null : Number(k))}>
 				<Select.Trigger size="sm" aria-label="Line spacing" data-testid="writing-text-line">{lineName(tx.lineHeight)}</Select.Trigger>
 				<Select.Content align="end">
-					<Select.Item value="default" label="Default" description="{LINE_HEIGHT_BASE}, the page’s own" />
+					<Select.Item value="default" label="Default" />
 					{#each LINE_SPACINGS as n (n)}<Select.Item value={String(n)} label={lineName(n)} />{/each}
 				</Select.Content>
 			</Select.Root>
@@ -252,12 +240,8 @@
 				<span class="parasol-writing-preview-line" data-short></span>
 			</div>
 		</div>
-		<SettingRow label="Paper Background" description="The desk behind the page: a color or an image.">
-			<TilePicker label="Paper Background" noun={['background', 'backgrounds']} groups={deskGroups} value={deskValue} key={(d) => d.id} name={(d) => d.name} keywords={(d) => d.keywords} onpick={pickDesk} data-testid="writing-paper-desk">
-				{#snippet preview(d)}
-					{#if d.thumb}<img class="parasol-writing-desk" src={d.thumb} alt="" loading="lazy" decoding="async" />{:else}<span class="parasol-writing-desk" style:background={d.color}></span>{/if}
-				{/snippet}
-			</TilePicker>
+		<SettingRow label="Default Paper Background" description="Behind the page in Paper Mode, for every note that hasn’t picked its own.">
+			<PaperBackgroundField label="Default Paper Background" desk={{ color: p.color, image: p.image }} onpick={(d) => ((p.color = d.color), (p.image = d.image))} data-testid="writing-paper-desk" />
 		</SettingRow>
 		<SettingRow label="Paper Color">
 			<Select.Root type="single" value={p.tone} onValueChange={(v) => v && (p.tone = v as PaperTone)}>
@@ -292,7 +276,22 @@
 				</div>
 			</SettingRow>
 		{/each}
-		<SettingRow label="Motion effects" description="Intensity, speed and the rest, back to how they started.">
+		<SettingRow label="Color Range" description="Only one color moves, such as a sky or the sea; the rest of the image stays still.">
+			<Switch bind:checked={p.effects.mask} disabled={!webgl || !p.image || !p.motion} aria-label="Color Range" data-testid="writing-paper-mask" />
+		</SettingRow>
+		<SettingRow label="Hue" sub disabled={!webgl || !p.image || !p.motion || !p.effects.mask}>
+			<div class="parasol-writing-slider">
+				<Slider type="single" bind:value={p.effects.maskHue} min={0} max={360} step={1} class="parasol-writing-hue" style="--parasol-writing-hue-wheel: {HUE_WHEEL}" disabled={!webgl || !p.image || !p.motion || !p.effects.mask} aria-label="Hue" aria-valuetext={degrees(p.effects.maskHue)} data-testid="writing-paper-maskHue" />
+				<span class="parasol-writing-swatch" style:background="hsl({p.effects.maskHue} 70% 50%)" aria-hidden="true"></span>
+			</div>
+		</SettingRow>
+		<SettingRow label="Range" sub disabled={!webgl || !p.image || !p.motion || !p.effects.mask}>
+			<div class="parasol-writing-slider">
+				<Slider type="single" bind:value={p.effects.maskHueWidth} min={10} max={180} step={1} disabled={!webgl || !p.image || !p.motion || !p.effects.mask} aria-label="Range" aria-valuetext={degrees(p.effects.maskHueWidth)} data-testid="writing-paper-maskHueWidth" />
+				<span class="parasol-writing-value">{degrees(p.effects.maskHueWidth)}</span>
+			</div>
+		</SettingRow>
+		<SettingRow label="Motion effects" description="Intensity, speed, Color Range and the rest, back to how they started.">
 			<Button variant="outline" size="sm" disabled={!changed} onclick={() => writingSetting.resetPaperEffects()} data-testid="writing-paper-effects-reset">Reset</Button>
 		</SettingRow>
 	</section>
@@ -305,7 +304,7 @@
 			<Select.Root type="single" value={tp.mode} onValueChange={(v) => v && (t.mode = v as TeleprompterMode)}>
 				<Select.Trigger size="sm" aria-label="Scrolling" data-testid="writing-prompter-mode">{MODES.find((m) => m.value === tp.mode)?.label}</Select.Trigger>
 				<Select.Content align="end">
-					{#each MODES as m (m.value)}<Select.Item value={m.value} label={m.label} description={m.description} />{/each}
+					{#each MODES as m (m.value)}<Select.Item value={m.value} label={m.label} />{/each}
 				</Select.Content>
 			</Select.Root>
 		</SettingRow>
@@ -329,7 +328,7 @@
 			<Select.Root type="single" value={tp.split} onValueChange={(v) => v && (t.split = v as TeleprompterSplit)}>
 				<Select.Trigger size="sm" aria-label="Split by" data-testid="writing-prompter-split">{SPLITS.find((o) => o.value === tp.split)?.label}</Select.Trigger>
 				<Select.Content align="end">
-					{#each SPLITS as o (o.value)}<Select.Item value={o.value} label={o.label} description={o.description} />{/each}
+					{#each SPLITS as o (o.value)}<Select.Item value={o.value} label={o.label} />{/each}
 				</Select.Content>
 			</Select.Root>
 		</SettingRow>
@@ -418,6 +417,21 @@
 		font-variant-numeric: tabular-nums;
 		color: var(--muted-foreground);
 	}
+	/* Hue: the track is the color wheel itself, and the swatch beside it the hue picked. */
+	:global(.parasol-writing-hue [data-slot='slider-track']) {
+		background: var(--parasol-writing-hue-wheel);
+	}
+	:global(.parasol-writing-hue [data-slot='slider-range']) {
+		background: transparent;
+	}
+	.parasol-writing-swatch {
+		flex: none;
+		width: var(--parasol-space-4);
+		height: var(--parasol-space-4);
+		margin-inline: calc(4.5em - var(--parasol-space-4)) 0;
+		border-radius: var(--parasol-radius-full, 999px);
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--foreground) 15%, transparent);
+	}
 	/* The sheet on the chosen desk, its width the page width's share of the widest (1200px). */
 	.parasol-writing-preview {
 		position: relative;
@@ -449,13 +463,6 @@
 	}
 	.parasol-writing-preview-line[data-short] {
 		width: 60%;
-	}
-	.parasol-writing-desk {
-		display: block;
-		width: 100%;
-		aspect-ratio: 16 / 10;
-		object-fit: cover;
-		border-radius: var(--parasol-radius-4);
 	}
 	.parasol-writing-note {
 		margin: 0;
