@@ -1106,7 +1106,9 @@
 	   gradient down to its own bottom rule, so the slices meet in one unbroken strip (a blurred
 	   shadow per cell fades at each cell's ends and leaves a gap at every row rule). It's the cell's
 	   ::before: its ::after is the selection frame, and one pseudo-element doing both left a frozen
-	   value's frame 8px wide and see-through (a stray bar at the cell's edge, no frame round it). */
+	   value's frame 8px wide and see-through (a stray bar at the cell's edge, no frame round it).
+	   Not drawn at all until scrolled: kept at opacity 0, Chrome painted it solid black in some rows
+	   after a theme change (Dark to Light) until the pointer passed over them. */
 	.lastfrozen::before {
 		content: '';
 		position: absolute;
@@ -1116,11 +1118,18 @@
 		width: var(--parasol-space-2);
 		background: linear-gradient(to right, var(--parasol-edge-shade), transparent);
 		pointer-events: none;
+		display: none;
 		opacity: 0;
-		transition: opacity var(--parasol-duration-fast) ease-out;
+		transition:
+			opacity var(--parasol-duration-fast) ease-out,
+			display var(--parasol-duration-fast) allow-discrete;
 	}
 	.scrolledx .lastfrozen::before {
+		display: block;
 		opacity: 1;
+		@starting-style {
+			opacity: 0;
+		}
 	}
 	/* A dark theme has no shade to cast: its frozen edge is the rule alone. */
 	:global(.dark-mode) .lastfrozen::before {

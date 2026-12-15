@@ -721,6 +721,13 @@ describe('us-spelling', async () => {
 		// A backtick in a regex opens no template string.
 		expect(hits('const FENCE = /^(`{3,}|~{3,})/\nconst n = 1\n/** Blocks that lean on their neighbours. */\nconst t = `x`', 'src/p.ts')).toEqual([])
 	})
+	it('reads a long string of blank CSS values at once', () => {
+		// The landing page's colors, each a `${…}` the lint blanks: once took 30 seconds to rule out.
+		const vars = Array.from({ length: 14 }, (_, i) => `--lp-c${i}: \${colors.c${i}}`).join(';')
+		const start = performance.now()
+		expect(hits(`const css = \`${vars};x:\``, 'src/v.ts')).toEqual([])
+		expect(performance.now() - start).toBeLessThan(1000)
+	})
 	it('leaves words that are US English too', () => {
 		expect(hits(`const t = 'Advertise, exercise and surprise towards the dialog'`, 'src/t.ts')).toEqual([])
 	})

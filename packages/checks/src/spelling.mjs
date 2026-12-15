@@ -145,7 +145,9 @@ function readable(inner) {
 	// A class list, a CSS declaration or value ("1px solid grey", "color: grey"), SQL or a selector.
 	if (/^[\w\-:/[\]().%#!]+(?:\s+[\w\-:/[\]().%#!]+)*$/.test(t) && !/[A-Z]/.test(t) && /[-:]|\d/.test(t)) return false
 	// Only declarations (`color: grey; border: 0`), so a sentence with a colon and a semicolon still counts.
-	if (/^(?:[\w-]+\s*:\s*[^;:]+;\s*)*[\w-]+\s*:\s*[^;:]+;?$/.test(t)) return false
+	// No `\s*` after the colon: `[^;:]+` takes the spaces, and two ways to match them backtrack
+	// exponentially on a long list of blank values (a whole page's colors took 30 seconds).
+	if (/^(?:[\w-]+\s*:[^;:]+;\s*)*[\w-]+\s*:[^;:]+;?$/.test(t)) return false
 	if (/\b(?:SELECT|UPDATE|INSERT|WHERE|FROM)\b/.test(t)) return false
 	return true
 }

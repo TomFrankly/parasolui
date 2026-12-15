@@ -84,7 +84,7 @@ test.describe('the bench under a base path', () => {
 	test('the landing page at the root links to the app, and an unknown address is a 404 that does too', async ({ page }) => {
 		const origin = new URL(server!.url).origin
 		await page.goto(`${origin}/`)
-		await expect(page.getByRole('link', { name: 'Check out the full demo app' })).toHaveAttribute('href', BASE)
+		await expect(page.getByRole('banner').getByRole('link', { name: 'Demo', exact: true })).toHaveAttribute('href', BASE)
 		const missing = await page.goto(`${origin}${BASE}no/such/page`)
 		expect(missing?.status()).toBe(404)
 		await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
