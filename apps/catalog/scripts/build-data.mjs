@@ -18,6 +18,9 @@
  *              (packages/checks/src/lints.mjs). Whether each passes is worked out when the
  *              catalog runs, not written here.
  * - and src/data/catalog-index.json, a few fields of each of those for the window's start.
+ * - packages/checks/rules.json: every rule's title and text, its longer explanation and its token
+ *   check, so `parasol-check explain` and `rules` work in a copy of the checks package that has
+ *   no docs folder beside it.
  *
  * --check writes nothing and exits 1 when a file is stale.
  */
@@ -295,11 +298,32 @@ const tokenOut = resolve(here, '../src/data/tokens.json')
 // first page that shows entries (src/catalog-index.ts).
 const indexJson = JSON.stringify({ entries: [...data.entries, ...tokenData.entries].map(({ id, kind, name, family }) => (family ? { id, kind, name, family } : { id, kind, name })) }) + '\n'
 const indexOut = resolve(here, '../src/data/catalog-index.json')
+// parasol-check's own copy of the rules (bin/parasol-check.mjs reads it).
+const checksOut = resolve(repo, 'packages/checks/rules.json')
+const tokenCheckOf = new Map(JSON.parse(read('packages/tokens/build/theme/checks.json')).flatMap((c) => c.rules.map((n) => [n, c.id])))
+const rulesText = withoutRefMarks(read('docs/design-rules.md'))
+const ruleHeads = [...rulesText.matchAll(/^## (\d+)\. (.+)$/gm)]
+const checksJson =
+	JSON.stringify(
+		ruleHeads.map((m, i) => {
+			const number = Number(m[1])
+			const depth = `docs/rules/${number}.md`
+			return {
+				number,
+				title: m[2].trim(),
+				body: rulesText.slice(m.index + m[0].length, ruleHeads[i + 1]?.index ?? rulesText.length).split(/^### /m)[0].trim(),
+				...(existsSync(resolve(repo, depth)) ? { depth: withoutRefMarks(read(depth)).trim() } : {}),
+				...(tokenCheckOf.has(number) ? { tokenCheck: tokenCheckOf.get(number) } : {}),
+			}
+		}),
+		null,
+		'\t',
+	) + '\n'
 const counts = Object.entries(Object.groupBy([...data.entries, ...tokenData.entries], (e) => e.kind)).map(([k, v]) => `${v.length} ${k === 'flourish' ? 'flourishes' : k + 's'}`).join(', ')
 
 if (process.argv.includes('--check')) {
-	if (!existsSync(out) || readFileSync(out, 'utf8') !== json || !existsSync(tokenOut) || readFileSync(tokenOut, 'utf8') !== tokenJson || !existsSync(indexOut) || readFileSync(indexOut, 'utf8') !== indexJson) {
-		console.error('catalog: apps/catalog/src/data is stale. Run `npm run catalog:data` and commit what it writes.')
+	if (!existsSync(out) || readFileSync(out, 'utf8') !== json || !existsSync(tokenOut) || readFileSync(tokenOut, 'utf8') !== tokenJson || !existsSync(indexOut) || readFileSync(indexOut, 'utf8') !== indexJson || !existsSync(checksOut) || readFileSync(checksOut, 'utf8') !== checksJson) {
+		console.error('catalog: apps/catalog/src/data or packages/checks/rules.json is stale. Run `npm run catalog:data` and commit what it writes.')
 		process.exit(1)
 	}
 	console.log(`catalog: up to date (${counts})`)
@@ -307,5 +331,6 @@ if (process.argv.includes('--check')) {
 	writeFileSync(out, json)
 	writeFileSync(tokenOut, tokenJson)
 	writeFileSync(indexOut, indexJson)
+	writeFileSync(checksOut, checksJson)
 	console.log(`catalog: wrote ${data.entries.length + tokenData.entries.length} entries (${counts})`)
 }

@@ -244,6 +244,45 @@ describe('dependency pins', () => {
 	})
 })
 
+// ── The starter, copied out of the repo ─────────────────────────────────────────────────────────
+
+type Deps = Record<string, string>
+const depsOf = (pkg: Pkg): Deps => ({ ...((pkg.dependencies ?? {}) as Deps), ...((pkg.devDependencies ?? {}) as Deps) })
+
+/**
+ * What a copy of the starter would lack: a peer of one of its kit packages it doesn't list, or a
+ * library at another version than the one the kit is tested with (the root's).
+ */
+function starterProblems(starter: Pkg, root: Pkg, kit: Map<string, Pkg>): string[] {
+	const own = depsOf(starter)
+	const tested = depsOf(root)
+	const out: string[] = []
+	for (const name of Object.keys(own).filter((n) => kit.has(n)))
+		for (const peer of Object.keys((kit.get(name)!.peerDependencies ?? {}) as Deps))
+			if (!(peer in own)) out.push(`${name} needs ${peer}, which the starter doesn't list`)
+	for (const [name, version] of Object.entries(own))
+		if (!kit.has(name) && name in tested && tested[name] !== version) out.push(`${name} is ${version}; the kit is tested with ${tested[name]}`)
+	return out
+}
+
+describe('the starter, copied out of the repo', () => {
+	it('finds a missing peer and a version that differs from the root', () => {
+		const kit = new Map<string, Pkg>([['@parasolui/ui', { peerDependencies: { '@parasolui/tokens': '*', 'bits-ui': '^2.0.0' } }]])
+		const root = { dependencies: { 'bits-ui': '2.19.5' }, devDependencies: { vite: '6.4.6' } }
+		expect(starterProblems({ dependencies: { '@parasolui/ui': '*' }, devDependencies: { vite: '6.4.5' } }, root, kit)).toEqual([
+			"@parasolui/ui needs @parasolui/tokens, which the starter doesn't list",
+			"@parasolui/ui needs bits-ui, which the starter doesn't list",
+			'vite is 6.4.5; the kit is tested with 6.4.6',
+		])
+		expect(starterProblems({ dependencies: { '@parasolui/ui': '*', '@parasolui/tokens': '*', 'bits-ui': '2.19.5' }, devDependencies: { vite: '6.4.6' } }, root, kit)).toEqual([])
+	})
+
+	it('holds for apps/starter', () => {
+		const kit = new Map(tracked.filter((rel) => /^packages\/[^/]+\/package\.json$/.test(rel)).map((rel) => JSON.parse(read(rel)) as Pkg).map((pkg) => [pkg.name!, pkg]))
+		expect(starterProblems(JSON.parse(read('apps/starter/package.json')), JSON.parse(read('package.json')), kit)).toEqual([])
+	})
+})
+
 describe('Svelte 5 syntax, in TypeScript', () => {
 	it('finds export let, $:, on:event, <slot>, createEventDispatcher and a script without lang="ts"', () => {
 		const svelte = `<script lang="ts">

@@ -1,8 +1,9 @@
 /**
- * The starter: the smallest app on Parasol UI. Copy this folder to start a new app (docs/getting-started.md).
+ * The starter: the smallest app on Parasol UI. Copy this folder into a new repo, with the kit's packages
+ * in parasol/, to start an app (docs/start/quick-start.md).
  *
- *   npm run dev -w starter     → http://localhost:5345
- *   npm run build -w starter   → apps/starter/dist/
+ *   npm run dev     → http://localhost:5345   (in the kit's repo: npm run dev -w starter)
+ *   npm run build   → dist/
  */
 import { defineConfig } from 'vite'
 import { svelte } from '@sveltejs/vite-plugin-svelte'

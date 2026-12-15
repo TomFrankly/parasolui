@@ -57,6 +57,12 @@ origin/main` locally).
   the comment on each prop. No hand edits. Every public prop needs a `/** … */` comment: one with
   none fails `check:props` (`node apps/docs/scripts/props.mjs --missing` lists them). Checked by:
   `npm run check:design` (`check:props`).
+- **Apps copy the kit.** An app lives in a repo of its own with the kit's packages copied into
+  `parasol/` and the kit commit beside them in `kit-commit.txt`; setup text (docs, README, the site's
+  agent prompt, the chat demo) describes that, not a fork. `apps/starter` must still install, run,
+  type-check and pass `parasol-check` when copied out this way, so it lists every package and
+  library the kit's packages expect, at the root's versions. Checked by:
+  `packages/checks/repo.test.ts` for the starter's dependencies; judgment for the text.
 - **Docs pages live in `docs/`, listed in `docs/nav.json`** (folders `start`, `guides`,
   `components`, `design-system`), with front matter `title`, `summary`, `status` (`ready`, `draft` or
   `stub`) and optional `parts:` and `code:`. Only `ready` pages are built; the dev server

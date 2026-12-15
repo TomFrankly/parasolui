@@ -91,20 +91,17 @@ Build a new Svelte 5 app on Parasol UI, a kit for desktop-style web apps: themes
 The app: [say what it's for, what it stores and the main screens]
 
 1. Set up
-<!-- if:unpublished -->
-The packages aren't on npm. Clone or fork the repo and build the app inside it, as a folder in apps/:
+The app lives in a repo of its own and keeps a copy of the kit's packages in parasol/. Nothing is installed from npm: copy the starter app and the packages it uses, and record which kit commit they came from.
 
-	git clone %REPO_URL%
-	cd parasolui
-	npm ci            # Node 24 (.nvmrc)
+	git clone %REPO_URL% parasolui
+	mkdir my-app && cd my-app && git init
+	cp -R ../parasolui/apps/starter/. .
+	mkdir parasol
+	cp -R ../parasolui/packages/{tokens,ui,sources,uploads,checks} parasol/
+	rm -rf parasol/*/node_modules
+	git -C ../parasolui rev-parse HEAD &gt; parasol/kit-commit.txt
 
-Make apps/my-app/ with Vite, Svelte 5 and TypeScript. In its package.json, list the packages it uses as "@parasolui/ui": "*" (and @parasolui/views, @parasolui/editor, @parasolui/tokens as needed); the workspace links the copies in packages/. Install once with npm install, which adds the app to package-lock.json; after that, use npm ci. apps/bench is a small, complete app on the kit: copy its setup (vite.config.ts, src/app.css, src/app-icons.ts, src/App.svelte) rather than guessing.
-<!-- end:unpublished -->
-<!-- if:published -->
-	npm i @parasolui/ui @parasolui/views @parasolui/editor
-
-Leave out views or editor if the app has no collections or rich text. apps/bench in the repo is a small, complete app on the kit: copy its setup (vite.config.ts, src/app.css, src/app-icons.ts, src/App.svelte) rather than guessing.
-<!-- end:published -->
+For rich text, also copy editor and tree. For data views, copy views, editor and tree. List each one in package.json as "@parasolui/views": "*" and so on; the starter's package.json makes parasol/* a workspace, so they link. Rename the starter: name in package.json, APP_KEY in src/theme-options.ts, the &lt;title&gt; in index.html and the sidebar's title in src/App.svelte. Then npm install (Node 24) and npm run dev. The starter is a small, complete app on the kit: build on its setup (vite.config.ts, src/app.css, src/app-icons.ts, src/App.svelte) rather than guessing.
 
 2. Wire in the kit
 vite.config.ts:
@@ -126,7 +123,7 @@ Every color, size and space comes from the kit's tokens and text roles (docs/des
 One DesktopShell per app (@parasolui/ui/desktop): a Sidebar for navigation, the main area, a DockPane for each pane that resizes and hides, and the overlay snippet for the command palette. On a phone (viewport.size === 'phone', from @parasolui/ui/viewport) the sidebar is a SidebarDrawer.
 
 4. Use the kit's parts
-Read packages/ui/COMPONENTS.md before writing any component. It lists every export, its import path and what it's for. If a row fits, use that part instead of building one.
+Read packages/ui/COMPONENTS.md (parasol/ui/COMPONENTS.md in your copy) before writing any component. It lists every export, its import path and what it's for. If a row fits, use that part instead of building one.
 - Collections of records: ViewHost from @parasolui/views over a MemorySource or your own source, with persistedViews for saved views. Table, board, list, gallery and calendar come with filters, sorts, groups, undo and a page for each row. Start from the quick start in packages/views/README.md.
 - Rich text: PageEditor from @parasolui/editor.
 - Commands: describe every action once in an ActionRegistry (@parasolui/ui/actions): id, label, shortcut, when it's enabled. CommandPalette (⌘K) and ShortcutSheet (?) read from it, so every action is in both.
@@ -138,13 +135,8 @@ docs/design-rules.md lists them, numbered. Read the ones that touch what you bui
 6. Check your work
 Before you call a change done, run the checks and fix what they report:
 
-<!-- if:unpublished -->
-	node packages/checks/bin/parasol-check.mjs --changed
-<!-- end:unpublished -->
-<!-- if:published -->
-	npx -p @parasolui/checks parasol-check --changed
-<!-- end:published -->
-	npx svelte-check
+	npx parasol-check --changed
+	npm run check
 
 `parasol-check explain &lt;lint&gt;` gives a finding's rule and fix. Fix the code; don't turn a lint off. Then run the app and use it: every screen, ⌘K, the keyboard alone, a phone-width window, and a light and a dark theme.</pre>
 					</div>

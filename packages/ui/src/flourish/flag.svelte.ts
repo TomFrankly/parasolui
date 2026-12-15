@@ -1,3 +1,4 @@
+/// <reference path="./globals.d.ts" />
 /**
  * Flourish flags: `if (flourishOn('sliding-tabs')) …` around a flagged behaviour from the flourish
  * registry (packages/ui/flourishes/<id>.json, kind "behaviour").

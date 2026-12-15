@@ -1,9 +1,9 @@
 # Getting started
 
-The supported way to build on Parasol UI is to fork or clone this repo and add your app as a folder
-in `apps/`. The kit's packages aren't on the npm registry, and the repo's workspaces link the local
-copies into every app. [apps/starter](../apps/starter) is the smallest app on the kit, wired the way a
-new app should be: copy it and change it.
+An app on Parasol UI lives in a repo of its own, with a copy of the kit's packages in `parasol/`:
+[Quick start](start/quick-start.md) has the steps. This page covers working inside a clone of the
+kit, where the repo's workspaces link the packages into every app in `apps/`.
+[apps/starter](../apps/starter) is the smallest app on the kit, wired the way a new app should be.
 
 ## Run the starter
 
@@ -247,14 +247,7 @@ packages:
 
   Inside the repo the packages are linked, and Vite doesn't optimize linked packages, so the apps
   here don't need it. A build doesn't use the optimizer either.
-- **Types.** svelte-check reads the kit's source in `node_modules`, and three things there need help:
-  - `__PARASOL_FLOURISH_DEFAULTS__`, which the Vite plugin defines: declare it in a `.d.ts` in `src`,
-    as this repo's `global.d.ts` does:
-
-    ```ts
-    declare const __PARASOL_FLOURISH_DEFAULTS__: Record<string, boolean> | undefined
-    ```
-
+- **Types.** svelte-check reads the kit's source in `node_modules`, and two things there need help:
   - `@parasolui/ui/vite` and `theme-boot.mjs` are JavaScript with JSDoc types. Set `"allowJs": true`
     and `"maxNodeModuleJsDepth": 2` in `tsconfig.json` so TypeScript reads their types.
   - `vite.config.ts` reads `process.env`: add `@types/node` and `"node"` to `types`.
