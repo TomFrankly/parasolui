@@ -1,13 +1,13 @@
-<!-- Rule 12 broken on purpose: a sidebar that opens by transitioning its width, so both panes are laid out again every frame. -->
+<!-- Rule 12 broken on purpose: a panel inside a card that opens by transitioning its width, with nothing holding its text at its final width, so the panel's own text rewraps every frame. -->
 <script lang="ts">
 	let { open }: { open: boolean } = $props()
 </script>
 
 <div class="split">
 	<aside class="side" class:open aria-hidden={!open}>
-		<div class="inner">Filters: unread, starred, has files</div>
+		<div class="inner">Filters: unread, starred, has files, from people you follow</div>
 	</aside>
-	<p class="main">The main pane wraps its text to the room it has. Watch these lines while the sidebar opens.</p>
+	<p class="main">The card wraps its text to the room it has. Watch the panel's own words while it opens.</p>
 </div>
 
 <style>

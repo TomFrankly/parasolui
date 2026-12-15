@@ -281,15 +281,29 @@ we'll ever use it."
 **Do instead:** `lucide:wand-2` for autofill, suggestions from page data and "From the page";
 `lucide:sparkles` only where an AI model does the work.
 
-## 12. Animate transform, opacity and clip-path, never layout
+## 12. Animate the room, never the content
 
-Motion changes `transform` / `translate` / `scale`, `opacity` and `clip-path`. It never transitions
+Motion changes `transform` / `translate` / `scale`, `opacity` and `clip-path`. It doesn't transition
 `width`, `height`, `padding`, `margin`, `left` / `top` / `right` / `bottom` or `grid-template-*`,
 and never uses Svelte's `slide`. Set the final layout once; when other content has to move, FLIP
 it (measure, change the layout, animate `translate` from the old place to none). A drawer, list or
-panel that opens inside the popup is laid out once at its full height and revealed with a clip
-plus transforms on what it pushes. *(2026-10-16, the options list, design gallery direction 2
-"Tidy in place"; generalized 2026-10-22 from height to all layout properties)*
+panel that opens inside a popup is laid out once at its full height and revealed with a clip plus
+transforms on what it pushes. *(2026-10-16, the options list, design gallery direction 2 "Tidy in
+place"; generalized 2026-10-22 from height to all layout properties)*
+
+**The exception: a window column.** A column of the window that opens, closes or changes width (the
+Sidebar, a DockPane) may ease the room it takes, so the panes beside it reflow while it moves, as
+macOS and Notion do. Three things make it safe:
+
+- what's inside the column is laid out at its final width, and uncovered or clipped away with
+  `clip-path`, so its own text never rewraps;
+- the panes beside it are meant to reflow: they would change width at the end anyway;
+- it's in the window, not a popup or anything that sizes itself to its content.
+
+The same holds for a part positioned out of the page's flow, whose size changes lay out only itself
+(the toast stack's height). Each one says so in a `layout-ok: <reason>` comment. Anything inside a
+popup, a menu, a dialog or a block of text keeps the rule. *(2026-12-15: sliding the page over an
+open side pane looked broken; the panes now give way.)*
 
 **Kit parts** (`@parasolui/ui`, listed in `packages/ui/COMPONENTS.md`):
 
@@ -309,12 +323,6 @@ Durations and curves are `--parasol-duration-reveal`, `--parasol-ease-in` and `-
 Bars grow with `scaleX`, not `width`. Corners of a pill or card never stretch: slide a pill of the
 final size and crossfade a ghost of the old one.
 
-**Exception: the window's Sidebar.** Opening or closing the Sidebar animates the room it takes (a
-`margin-inline-end` on the nav, from the width change to 0), so the panes beside it reflow while it
-moves, as macOS and Notion do. The nav itself is laid out at its final width, so its labels never
-squeeze, and it's still uncovered or clipped away with `clip-path`. It's one element in a window,
-not a popup, and the motion is the point: the panes give way to it. Nothing else takes this
-exception. *(2026-12-15: sliding the page over an open side pane looked broken.)*
 
 **Why:** a layout animation lays the whole popup out every frame, resizes the iframe step by step
 and shifts every row below; the audit (`design/options-list-audit/`) measured 8 height steps, 2
@@ -322,8 +330,8 @@ to 6 iframe resizes and frames where the card was cut off at the frame's edge.
 
 **Enforced by:** `parasol-check` (`layout-transition`) flags layout properties in a `transition`,
 `transition: all` / `transition-all` / a shorthand with no property (they animate layout too),
-and any `slide` import. Today's deliberate exceptions are in the repo's baseline
-(`parasol-check-baseline.json`); the count may only go down.
+and any `slide` import. A window column or an out-of-flow part skips it with a `layout-ok: <reason>`
+comment on the transition or the three lines above.
 
 **In the popup:**
 
