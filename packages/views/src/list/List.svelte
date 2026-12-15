@@ -495,7 +495,7 @@
 		margin-block-start: calc(-1 * var(--parasol-space-1-5));
 		background: var(--background);
 	}
-	/* Items are set apart by space, not rules (as Bifocal's list): a little air between
+	/* Items are set apart by space, not rules: a little air between
 	   them, and room inside each for its fill on hover and selection. */
 	.dv-items {
 		display: flex;

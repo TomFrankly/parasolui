@@ -27,6 +27,11 @@ origin/main` locally).
   in `.claude/settings.json`), for machines without the plugin. Checked by: the hook.
 - **Galleries, mockups and plans go in the sibling folder `parasolui-design`**, never in the repo.
   Checked by: `agent-check` (`outside-repo`).
+- **The repo never names the owner's other projects**, in code, comments, docs, tests or
+  commits: describe the behavior itself instead of the app it came from. The list of names is
+  private and never goes in the repo: CI reads it from the `PRIVATE_WORDS` secret, and a laptop
+  from `~/.config/private-words.txt`. Checked by: `npm run check:private` (in `check:design`), which
+  prints the file and line but never the word.
 - **Every part has a unit test, a catalog example and an ARIA snapshot** (once it has an example),
   or an exemption in `apps/catalog/tests/coverage-known.json` with a reason; a `todo` exemption
   names its issue in `task`. Checked by: `npm run check:coverage`.

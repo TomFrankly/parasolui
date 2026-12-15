@@ -60,7 +60,7 @@
 	const withValue = (list: number[], v: number) => (list.includes(v) ? list : [...list, v].sort((a, b) => a - b))
 
 	const percent = (v: number) => `${Math.round(v * 100)}%`
-	/** Paper's effects, with Bifocal's Paper Motion Lab ranges and steps. */
+	/** Paper's effects, with their tuned ranges and steps. */
 	const EFFECTS: { key: keyof PaperMotionSettings; label: string; description: string; min: number; max: number; step: number; format: (v: number) => string }[] = [
 		{ key: 'intensity', label: 'Intensity', description: 'How strongly the image warps.', min: 0, max: 1, step: 0.01, format: percent },
 		{ key: 'speed', label: 'Speed', description: 'How fast the warp drifts.', min: 0, max: 2, step: 0.01, format: (v) => `${v.toFixed(2)}×` },

@@ -1,9 +1,9 @@
 /**
  * The Teleprompter's settings, its read-only copy of a page and its scroll maths, kept apart from
- * the component so each can be tested on its own. Ported from Bifocal's teleprompter.
+ * the component so each can be tested on its own.
  */
 
-/** Auto scrolls on its own at `speed`; Manual steps one chunk at a time (Bifocal's Scroll mode). */
+/** Auto scrolls on its own at `speed`; Manual steps one chunk at a time. */
 export type TeleprompterMode = 'auto' | 'manual'
 /**
  * How the text is cut into the chunks Manual mode steps through (and dims around):
@@ -11,7 +11,7 @@ export type TeleprompterMode = 'auto' | 'manual'
  * - block: each block of text, a quote's or callout's paragraphs one by one
  * - sentence: one sentence at a time
  * - smart: as many sentences as fit between the reading line and three lines above the bottom,
- *   cutting a sentence that can't fit on its own (Bifocal's)
+ *   cutting a sentence that can't fit on its own
  */
 export type TeleprompterSplit = 'row' | 'block' | 'sentence' | 'smart'
 
@@ -87,7 +87,7 @@ export const SPEED_RANGE = { min: 5, max: 200, step: 5 } as const
 export const SIZE_RANGE = { min: 24, max: 120, step: 4 } as const
 export const SPACING_RANGE = { min: 10, max: 120, step: 5 } as const
 export const READING_LINE_RANGE = { min: 20, max: 80, step: 5 } as const
-/** Smart chunks keep this many lines free at the bottom (Bifocal's). */
+/** Smart chunks keep this many lines free at the bottom. */
 export const SMART_BOTTOM_LINES = 3
 /** Line height of the text, as a multiple of its size. */
 export const LINE_HEIGHT = 1.5

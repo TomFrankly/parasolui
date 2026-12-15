@@ -4,7 +4,7 @@
   swatch or thumbnail), each with its icon and showing what's picked. They change writingSetting.paper, the app's one
   set. Picking leaves the menu open, so desks can be tried in place. Opening the menu starts loading
   the desk's picture (preloadPaper). WritingMenu shows them in its Writing submenu; an app with a
-  flat page menu (Bifocal's) places them itself. Place it inside a DropdownMenu.Content.
+  flat page menu places them itself. Place it inside a DropdownMenu.Content.
 
     {#if paper}<PaperMenu />{/if}
 -->

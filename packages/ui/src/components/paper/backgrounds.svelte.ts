@@ -31,7 +31,7 @@ export const PAPER_PAINTINGS = 'Paintings'
 // `new URL(…, import.meta.url)` with a literal path: Vite copies the file and rewrites the URL in
 // an app that builds the package's source, and vitest resolves it to a file: URL.
 /*
- * Titles and artists, from the files' names (Bifocal's paper mode). Sure: Millet's Starry Night
+ * Titles and artists, from the files' names. Sure: Millet's Starry Night
  * (c. 1850–65, Yale), Douzette's Landscape with Sunset, and Frank Short's mezzotint of Turner's
  * Little Devil's Bridge (Liber Studiorum). Uncertain:
  * - Inness: the file says "A Marine Date"; read as "A Marine" (the "date" is likely a catalogue field).

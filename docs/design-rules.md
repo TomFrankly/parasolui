@@ -667,8 +667,8 @@ ring in the theme's focus color (`--parasol-focus-ring-color`; in the default th
 `--primary-text`, a soft blue-white in dark), 2 px outside the element
 (2 px inside when the element touches a clipping edge). A text toggle has 2 px × 4 px of padding
 so the ring never touches its glyphs. One ring, never stacked with a halo; never cut off; its corners follow the
-element. *(2026-10-21, keyboard-a11y project: "3 · Bifocal, tuned for the
-extension" was picked in a focus gallery; one ring, never cut off and round corners from a review
+element. *(2026-10-21, keyboard-a11y project: preset 3, tuned for the
+extension, was picked in a focus gallery; one ring, never cut off and round corners from a review
 in Chrome, feedback 1. 2026-10-24, designer critique 31: the ring took the brand tone and a 2 px
 gap instead of the stark strong foreground at 1 px.)*
 
@@ -963,7 +963,7 @@ effect: shared, offered by a theme, picked as a preset (Off · Subtle · Full) w
 underneath. *(2026-10-21: "have the contrast floors and blur rules, but allow
 overrides in specific cases.")*
 
-**Why:** Bifocal's hacker extras were free 0–100 sliders that could blur text and drop contrast
+**Why:** free 0–100 sliders for the hacker extras that could blur text and drop contrast
 below anything readable. A named level is a point we can check.
 
 **Do instead:**
@@ -2102,8 +2102,7 @@ open task's bar was 4 px shorter than the list's toolbar beside it.)*
 
 Bottom bars too: a pane's footer (a row of small buttons) and a status bar beside it are one
 height, `--parasol-pane-foot-h` (`calc(var(--parasol-control-h-sm) + var(--parasol-inset))`), so their top
-lines run straight. The top bars' height is `--parasol-pane-head-h`. *(2026-11-22, from the
-Bifocal build: the navigator's footer and the writing pane's status bar were different heights.)*
+lines run straight. The top bars' height is `--parasol-pane-head-h`. *(2026-11-22: the navigator's footer and the writing pane's status bar were different heights.)*
 
 **Why:** the bars' bottom edges read as one rule across the app; a step of a few pixels between
 panes looks like a mistake and makes the panes look unrelated. Bars built with their own height
@@ -2510,15 +2509,14 @@ labeled `full-e2e`.
 
 Where two panes meet there is one 1px line between them, never two side by side. The kit draws
 it: the start pane's edge (a Sidebar's, a start DockPane's), or the container's divider
-(SplitPane's). A pane inside another never draws its own edge against its neighbor. *(2026-11-22,
-from the Bifocal sonnet-1 build.)*
+(SplitPane's). A pane inside another never draws its own edge against its neighbor. *(2026-11-22.)*
 
 **Why:** two hairlines touching read as one thick, darker line, so that seam looks heavier than
 every other seam in the window, and the eye catches on it.
 
 **Do:** leave pane edges to the kit. A Sidebar that fills a start DockPane or a SplitPane's start
-pane drops its own edge and takes the pane's width. Columns of your own inside one pane (Bifocal's
-docs column beside its Sidebar) draw no edge on the side a kit part already draws one.
+pane drops its own edge and takes the pane's width. Columns of your own inside one pane (a
+docs column beside a Sidebar) draw no edge on the side a kit part already draws one.
 
 **Enforced by:** `apps/catalog/tests/pane-lines.spec.ts`, which runs on main and on a pull request
 labeled `full-e2e`, and an app's own screenshot run can warn on any double line in its shots with
@@ -2528,7 +2526,7 @@ labeled `full-e2e`, and an app's own screenshot run can warn on any double line 
 
 Chrome (headings, labels, buttons, rows, bars, menus, tabs) can't be selected: a drag across it
 highlights nothing. Content stays selectable: text fields, editors, prose, code. A read-only value
-the user may want to copy is selectable by opt-in. *(2026-11-22, from the Bifocal build:
+the user may want to copy is selectable by opt-in. *(2026-11-22:
 the Collections heading could be selected.)*
 
 **Why:** chrome that highlights like a document makes a desktop app look like a web page, and a

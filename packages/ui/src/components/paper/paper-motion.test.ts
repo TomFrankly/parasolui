@@ -73,7 +73,7 @@ describe('paperMotionSettings', () => {
 		expect('grain' in s).toBe(false)
 	})
 
-	it('has the defaults Bifocal tuned', () => {
+	it('has the tuned defaults', () => {
 		expect(PAPER_MOTION_DEFAULTS).toEqual({ intensity: 0.6, speed: 0.55, displacementPx: 3.2, noiseScale: 1.6, vignette: 0.12, fpsCap: 30, dprScale: 0.75 })
 	})
 })
