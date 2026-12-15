@@ -1035,10 +1035,13 @@ Anything else in the package is private and can move.
 - `WRITING_DEFAULTS`
 - `WRITING_PAGES_KEY`
 - `WRITING_PAGE_TEXT_KEY`
+- `WRITING_SECTIONS`
+- `WRITING_SECTION_PAGES`
 - `WRITING_SETTINGS_PAGE`
 - `WRITING_SETTING_KEY`
 - `WritingMenu`
 - `type WritingOptions`
+- `type WritingSection`
 - `WritingSettings`
 - `WritingStatus`
 - `WritingTimer`

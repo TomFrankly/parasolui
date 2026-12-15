@@ -98,6 +98,7 @@ Anything else in the package is private and can move.
 - `SortOnceDialog`
 - `SortOnceItems`
 - `type SortOnceScope`
+- `SortPanel`
 - `type SourceStore`
 - `type Span`
 - `type StorageLike`

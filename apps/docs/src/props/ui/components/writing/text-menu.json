@@ -29,6 +29,14 @@
 			"required": false,
 			"default": "pageText",
 			"description": "Where the page's own settings are kept. Default: pageText, in this browser."
+		},
+		{
+			"name": "appWidth",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Text Width is the app's, the same on every page: a pick sets writingSetting.text.width."
 		}
 	],
 	"extends": []

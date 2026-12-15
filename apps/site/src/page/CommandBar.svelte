@@ -48,7 +48,6 @@
 	/* The site's bar (the only palette not held inside a demo): roomier rows in a larger type, on
 	   frosted glass over the page. The palette measures its rows, so the taller row needs no number here. */
 	:global(.parasol-palette:not([data-contained])) {
-		--parasol-row-h: calc(var(--parasol-space-4) * 2.5);
 		background: color-mix(in srgb, var(--popover) 72%, transparent);
 		backdrop-filter: blur(var(--parasol-space-6)) saturate(1.6);
 		/* It appears the moment it's asked for, as Spotlight and Raycast do: no fade in. */

@@ -630,6 +630,7 @@
 		"RelationTab": "views/page/RelationTab.json",
 		"SortOnceDialog": "views/SortOnceDialog.json",
 		"SortOnceItems": "views/parts/SortOnceItems.json",
+		"SortPanel": "views/toolbar/SortPanel.json",
 		"ViewBody": "views/ViewBody.json",
 		"ViewHost": "views/ViewHost.json"
 	},
