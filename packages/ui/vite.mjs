@@ -5,7 +5,9 @@
  *   export default defineConfig({ plugins: [svelte(), tailwindcss(), parasol({ icons: 'src/app-icons.ts' })] })
  *
  * - `icons`: the app's icon module (it registers its icons with Iconify), which the kit's ParasolIcon
- *   imports as `#app-icons`. Left out, icons are fetched from Iconify's API as they're drawn.
+ *   imports as `#app-icons`. Left out, icons are fetched from Iconify's API as they're drawn, so each
+ *   shows a moment late, and the plugin says so when the app starts (`iconsWarning`). `icons: false`
+ *   fetches them on purpose, without the warning.
  * - Flourish flags: each piece in ../flourishes/<id>.json has a `default`; `flag('<id>')` in the
  *   kit reads them from `__PARASOL_FLOURISH_DEFAULTS__`, which this defines. `flourishes: { id: bool }`
  *   overrides a default for one app.
@@ -84,6 +86,16 @@ function buildDefaults({ build = {}, esbuild } = {}) {
 	return { esbuild: { supported: { ...Object.fromEntries(NATIVE_SYNTAX.map((name) => [name, true])), ...esbuild?.supported } } }
 }
 
+/**
+ * What the plugin tells an app that gave no `icons` (null when it gave a module, or `false` to fetch on purpose): every
+ * icon then waits on Iconify's API the first time it's drawn.
+ * @param {string | false | undefined} icons
+ */
+export const iconsWarning = (icons) =>
+	icons === undefined
+		? "parasol(): no `icons` bundle, so each icon is fetched from Iconify's API the first time it's drawn and shows late. Register your icons in a module and pass it (parasol({ icons: 'src/app-icons.ts' })), or pass `icons: false` to fetch them on purpose."
+		: null
+
 /** The folder of the tokens' per-theme files. */
 const themesDir = () => resolve(dirname(realpathSync(createRequire(import.meta.url).resolve('@parasolui/tokens/theme-boot.json'))), 'themes')
 
@@ -91,7 +103,7 @@ const themesDir = () => resolve(dirname(realpathSync(createRequire(import.meta.u
 const themeOfAsset = (/** @type {string} */ path) => /[\\/]tokens[\\/]generated[\\/]themes[\\/]([\w]+)\.css$/.exec(path)?.[1]
 
 /**
- * @param {{ icons?: string, flourishes?: Record<string, boolean>, directImports?: boolean | 'always', theme?: import('./theme-boot.mjs').ThemeBootOptions }} [options]
+ * @param {{ icons?: string | false, flourishes?: Record<string, boolean>, directImports?: boolean | 'always', theme?: import('./theme-boot.mjs').ThemeBootOptions }} [options]
  * @returns {import('vite').Plugin}
  */
 export function parasol({ icons, flourishes = {}, directImports: direct = true, theme } = {}) {
@@ -119,6 +131,8 @@ export function parasol({ icons, flourishes = {}, directImports: direct = true, 
 		},
 		configResolved(config) {
 			base = config.base
+			const warning = process.env.VITEST ? null : iconsWarning(icons)
+			if (warning) config.logger.warn(warning, { timestamp: true })
 		},
 		handleHotUpdate(ctx) {
 			imports?.handleHotUpdate(ctx)

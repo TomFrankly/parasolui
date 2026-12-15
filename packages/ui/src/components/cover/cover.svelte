@@ -18,6 +18,9 @@
     it had; dragging the bottom edge sets a height (arrows from the keyboard), and a double-click on
     the edge goes back to Medium. Only changes made here animate (not a new page, or a picture
     loading in Fit image). The owner keeps `height` (a page keeps it for every page of a source).
+    **Lock aspect ratio** (Medium or Custom) keeps the cover's shape instead of its height: the height
+    it has when locked becomes a width-to-height ratio, so a wider page (a wider side peek, Full page)
+    makes the cover taller instead of cropping the picture more. Between Small and 80% of the window.
 
   The value is a Picture or a plain URL; changes come back whole through `onchange` (null when
   removed). Give the cover its Medium height with `--parasol-cover-height` (12rem by default).
@@ -25,8 +28,12 @@
     <Cover picture={page.cover} onchange={(p) => save({ cover: p })} />
 -->
 <script lang="ts" module>
-	/** A cover's height: Medium when empty, `fit` the picture's own shape, a number of px once dragged; `collapsed` shows it Small and keeps the size for Expand. */
-	export type CoverHeight = { size?: 'fit' | number; collapsed?: boolean }
+	/**
+	 * A cover's height: Medium when empty, `fit` the picture's own shape, a number of px once dragged; `collapsed` shows
+	 * it Small and keeps the size for Expand. `ratio` (width ÷ height) is Lock aspect ratio: the cover keeps that shape
+	 * as its width changes, in place of a fixed height.
+	 */
+	export type CoverHeight = { size?: 'fit' | number; collapsed?: boolean; ratio?: number }
 </script>
 
 <script lang="ts">
@@ -188,7 +195,9 @@
 	let dragH = $state<number | null>(null)
 	let shownH = $state(0)
 	const fits = $derived(!collapsed && dragH === null && height?.size === 'fit' && !!natural)
-	const px = $derived(dragH ?? (!collapsed && typeof height?.size === 'number' ? height.size : null))
+	/** Lock aspect ratio: the shape it keeps (width ÷ height), while it isn't Small, Fit image or being dragged. */
+	const ratio = $derived(!collapsed && dragH === null && height?.size !== 'fit' && height?.ratio && height.ratio > 0 ? height.ratio : null)
+	const px = $derived(dragH ?? (!collapsed && ratio === null && typeof height?.size === 'number' ? height.size : null))
 	/** Set by a change made here (a pick, the chevron): only those animate, never a new page or a picture loading. */
 	let animate = false
 	const change = (h: CoverHeight) => {
@@ -197,14 +206,31 @@
 		// A change that moved nothing leaves nothing primed for the next page.
 		queueMicrotask(() => (animate = false))
 	}
-	const pick = (v: string) => change(v === 'fit' ? { size: 'fit' } : v === 'small' ? { size: height?.size, collapsed: true } : v === 'custom' ? { size: height?.size } : {})
+	/** Small keeps the lock for Expand; Custom keeps it; Medium and Fit image let it go. */
+	const pick = (v: string) =>
+		change(v === 'fit' ? { size: 'fit' } : v === 'small' ? { ...held(), collapsed: true } : v === 'custom' ? held() : {})
+	/** The size and lock to keep through Small and Expand. */
+	const held = (): CoverHeight => ({ ...(height?.size !== undefined && { size: height.size }), ...(height?.ratio && { ratio: height.ratio }) })
+	/** The cover's width ÷ a height, rounded: the shape Lock aspect ratio keeps. */
+	const shapeAt = (h: number) => {
+		const w = root?.getBoundingClientRect().width ?? 0
+		return w > 0 && h > 0 ? Math.round((w / h) * 1000) / 1000 : undefined
+	}
+	/** Lock aspect ratio on: the shape the cover has now. Off: the height it has now (Custom), so nothing jumps. */
+	function lockRatio(on: boolean) {
+		const h = root?.getBoundingClientRect().height ?? 0
+		if (on) {
+			const r = shapeAt(h)
+			if (r) change({ ...(typeof height?.size === 'number' && { size: height.size }), ratio: r })
+		} else if (h > 0) change({ size: Math.round(h) })
+	}
 	/*
 	 * A new height (Collapse, Expand, a menu pick) clips the cover open or shut and slides what's under
 	 * it (playResize: nothing animates height, rule 12), and the picture slides with it: a crop on
 	 * focal point y moves the picture by y × the change in height, so it ends where the new height
 	 * draws it. A drag follows the pointer, unanimated.
 	 */
-	const heightKey = $derived(dragH === null ? `${choice}:${typeof height?.size === 'number' ? height.size : ''}:${fits}` : 'drag')
+	const heightKey = $derived(dragH === null ? `${choice}:${typeof height?.size === 'number' ? height.size : ''}:${fits}:${ratio ?? ''}` : 'drag')
 	let sized: ResizeSnapshot | null = null
 	$effect.pre(() => {
 		void heightKey
@@ -227,11 +253,13 @@
 		const done = () => slide.cancel()
 		played[0].finished.then(done, done)
 	})
-	const fold = () => change(collapsed ? { size: height?.size } : { size: height?.size, collapsed: true })
+	const fold = () => change(collapsed ? held() : { ...held(), collapsed: true })
 	/** The least a dragged cover can be: about Small. */
 	const MIN_H = 56
 	const clampH = (h: number) => Math.round(Math.min(Math.max(h, MIN_H), Math.max(MIN_H, window.innerHeight * 0.9)))
 	let resize: { y: number; h: number } | null = null
+	/** A height from the edge (a drag, arrows): with the ratio locked, the new shape too. */
+	const edgeHeight = (h: number): CoverHeight => (height?.ratio ? { size: h, ratio: shapeAt(h) ?? height.ratio } : { size: h })
 	function edgeDown(e: PointerEvent) {
 		if (e.button !== 0 || !root) return
 		e.preventDefault()
@@ -251,13 +279,13 @@
 		const to = dragH
 		resize = null
 		dragH = null
-		if (to !== null && Math.abs(to - from) >= 1) onheight?.({ size: to })
+		if (to !== null && Math.abs(to - from) >= 1) onheight?.(edgeHeight(to))
 	}
 	function edgeKeys(e: KeyboardEvent) {
 		const by = { ArrowUp: -1, ArrowDown: 1 }[e.key]
 		if (!by || !root) return
 		e.preventDefault()
-		onheight?.({ size: clampH(root.getBoundingClientRect().height + by * (snaps(e) ? 64 : 16)) })
+		onheight?.(edgeHeight(clampH(root.getBoundingClientRect().height + by * (snaps(e) ? 64 : 16))))
 	}
 
 	const actions: BarAction[] = $derived([
@@ -444,6 +472,10 @@
 		<DropdownMenu.RadioItem value="fit" data-testid="{testid}-height-fit">Fit image</DropdownMenu.RadioItem>
 		{#if typeof height?.size === 'number'}<DropdownMenu.RadioItem value="custom" data-testid="{testid}-height-custom">Custom</DropdownMenu.RadioItem>{/if}
 	</DropdownMenu.RadioGroup>
+	{#if choice === 'medium' || choice === 'custom'}
+		<DropdownMenu.Separator />
+		<DropdownMenu.CheckboxItem checked={!!height?.ratio} onCheckedChange={lockRatio} data-testid="{testid}-height-lock">Lock aspect ratio</DropdownMenu.CheckboxItem>
+	{/if}
 {/snippet}
 
 {#if shown}
@@ -453,8 +485,9 @@
 		class="parasol-cover {className}"
 		data-height={dragH !== null ? 'custom' : choice}
 		style:height={px !== null ? `${px}px` : undefined}
-		style:aspect-ratio={fits && natural ? `${natural.width} / ${natural.height}` : undefined}
+		style:aspect-ratio={fits && natural ? `${natural.width} / ${natural.height}` : ratio !== null ? String(ratio) : undefined}
 		class:fits
+		class:locked={ratio !== null}
 		class:resizing={dragH !== null}
 		class:editing
 		class:busy={picking || showInfo}
@@ -593,6 +626,12 @@
 		}
 		&.fits {
 			height: auto;
+			max-height: 80vh;
+		}
+		/* Lock aspect ratio: the shape holds as the width changes, between Small and most of the window. */
+		&.locked {
+			height: auto;
+			min-height: calc(var(--parasol-space-12) * 1.25);
 			max-height: 80vh;
 		}
 		/* The editor's dot places themselves in the cover's own units. */

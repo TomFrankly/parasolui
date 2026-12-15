@@ -80,7 +80,7 @@ export { ViewModel, type Arrow, type CardCover, type FillStretch, type OpenAs, t
 export { RowAddress, ViewAddress, type AddressHistory, type AddressedViews } from './address.svelte'
 export { Selection } from './selection.svelte'
 export { MemorySource, type MemoryRow, type MemorySourceOptions } from './sources/memory.svelte'
-export { persistSource, type PersistOptions, type PersistedSource, type SavedSource, type StorageLike } from './sources/persist.svelte'
+export { persistSource, type PersistOptions, type PersistedSource, type SavedSource, type SourceStore, type StorageLike } from './sources/persist.svelte'
 export { syncWrites, cellKey, type SyncWritesOptions } from './sources/sync.svelte'
 export { CalculatedSource } from './sources/calculated.svelte'
 export { PagedSource, PAGED_OFF, isPaged, type PageFetcher, type PagedSourceOptions } from './sources/paged.svelte'

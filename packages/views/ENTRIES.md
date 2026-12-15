@@ -98,6 +98,7 @@ Anything else in the package is private and can move.
 - `SortOnceDialog`
 - `SortOnceItems`
 - `type SortOnceScope`
+- `type SourceStore`
 - `type Span`
 - `type StorageLike`
 - `type SyncWritesOptions`
@@ -232,6 +233,7 @@ Anything else in the package is private and can move.
 - `type FieldPref`
 - `type FieldReverse`
 - `type FieldType`
+- `type FieldWrite`
 - `type FilterGroup`
 - `type FilterItem`
 - `type FilterOp`
@@ -244,6 +246,7 @@ Anything else in the package is private and can move.
 - `type GroupRule`
 - `HeldIndex`
 - `type IconCellValue`
+- `type ImageWrite`
 - `type ImportResult`
 - `type KindDefs`
 - `LINE_REFS`
