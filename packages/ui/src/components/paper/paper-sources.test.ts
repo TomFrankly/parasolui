@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PAPER_DESK_COLORS, paperBackgrounds } from './backgrounds.svelte'
+import { PAPER_DESK_COLORS, paperBackgrounds, paperUploader, setPaperUploader } from './backgrounds.svelte'
 import { chosenOf, deskOf, paperColors, paperPaintings, swatch } from './paper-sources'
 
 const painting = paperBackgrounds()[0].backgrounds[0]
@@ -26,5 +26,16 @@ describe('paper desks in the picture picker', () => {
 		expect(all.items.length).toBe(paperBackgrounds().flatMap((g) => g.backgrounds).length)
 		const found = await paperPaintings.search({ text: painting.label.toLowerCase() } as never, 0)
 		expect(found.items.map((i) => i.key)).toContain(painting.id)
+	})
+})
+
+describe('setPaperUploader', () => {
+	it('is null until an app sets one, and clears', () => {
+		expect(paperUploader()).toBeNull()
+		const fn = async (): Promise<null> => null
+		setPaperUploader(fn)
+		expect(paperUploader()).toBe(fn)
+		setPaperUploader(null)
+		expect(paperUploader()).toBeNull()
 	})
 })

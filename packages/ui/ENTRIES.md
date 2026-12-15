@@ -508,6 +508,7 @@ Anything else in the package is private and can move.
 - `type PaperDeskColor`
 - `type PaperMotionSettings`
 - `type PaperReady`
+- `type PaperUploader`
 - `addPaperBackgrounds`
 - `chosenOf`
 - `coverScale`
@@ -515,11 +516,12 @@ Anything else in the package is private and can move.
 - `paperBackground`
 - `paperBackgrounds`
 - `paperColors`
-- `paperDrawable`
 - `paperMotionSettings`
 - `paperPaintings`
 - `paperReady`
+- `paperUploader`
 - `preloadPaper`
+- `setPaperUploader`
 - `swatch`
 
 ## `@parasolui/ui/picture`

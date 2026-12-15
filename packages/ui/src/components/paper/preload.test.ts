@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/svelte'
 import { tick } from 'svelte'
 import { PaperDesk } from './index'
-import { paperDrawable, paperReady, preloadPaper, resetPaperPreloads } from './preload'
+import { paperReady, preloadPaper, resetPaperPreloads } from './preload'
 import { resetPaperMotionSupport } from './paper-motion'
 
 class FakeImage {
@@ -14,7 +14,6 @@ class FakeImage {
 	onload: (() => void) | null = null
 	onerror: (() => void) | null = null
 	decoding = ''
-	crossOrigin: string | null = null
 	complete = false
 	naturalWidth = 0
 	naturalHeight = 0
@@ -52,23 +51,6 @@ afterEach(() => {
 })
 
 describe('preloadPaper', () => {
-	it('shows a picture whose site refuses CORS, but not for motion', async () => {
-		const p = preloadPaper(bg('nocors'))
-		const [cors] = FakeImage.made
-		expect(cors.crossOrigin).toBe('anonymous')
-		cors.onerror?.()
-		await tick()
-		await Promise.resolve()
-		const plain = FakeImage.made[1]
-		expect(plain.crossOrigin).toBeNull()
-		FakeImage.finish('https://example.com/nocors.jpg')
-		const img = await p
-		expect(img).toBe(plain)
-		expect(paperDrawable(img)).toBe(false)
-		expect(paperDrawable(cors as unknown as HTMLImageElement)).toBe(true)
-		expect(paperDrawable(null)).toBe(false)
-	})
-
 	it('loads each picture once, and nothing for none', async () => {
 		const a = preloadPaper(bg('a'))
 		preloadPaper('https://example.com/a.jpg')

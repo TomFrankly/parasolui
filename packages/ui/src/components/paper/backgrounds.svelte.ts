@@ -20,6 +20,24 @@ export type PaperBackground = {
 	height?: number
 }
 
+/** Keeps an uploaded picture (the app stores it, e.g. in IndexedDB, and adds it as a background). */
+export type PaperUploader = (file: File) => Promise<PaperBackground | null>
+let uploader = $state<PaperUploader | null>(null)
+
+/**
+ * Lets the Paper Background pickers take uploads: the app keeps the file and returns the
+ * background it added (addPaperBackgrounds), and the pick uses its id. Without one, an upload
+ * is a blob URL, gone after a reload.
+ */
+export function setPaperUploader(fn: PaperUploader | null): void {
+	uploader = fn
+}
+
+/** The app's uploader, or null. */
+export function paperUploader(): PaperUploader | null {
+	return uploader
+}
+
 export { PAPER_DESK_COLORS, PAPER_DESK_DEFAULT_COLOR, type PaperDeskColor } from './desk-colors.palette'
 
 /** A group of backgrounds in picker order, as `paperBackgrounds()` returns them. */
