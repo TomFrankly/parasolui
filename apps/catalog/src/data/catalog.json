@@ -4909,11 +4909,12 @@
 			"kind": "part",
 			"name": "parasol()",
 			"group": "Styles and tokens",
-			"summary": "The kit's Vite plugin: points ParasolIcon's `#app-icons` at the app's icon module (`icons: 'src/app-icons.ts'`, a script that calls `addIcon`; left out, nothing is registered and every icon is fetched from Iconify) and sets each flourish flag's default (`flourishes` overrides one). With `theme: { key }` it writes the page's map of theme files and the theme boot script at the top of `<head>`; `themeBootHash(theme)` is that script's `'sha256-…'` for a Content Security Policy. Every app adds it. `flourishDefaults()` is each flourish's default from the registry, the map the plugin starts from.",
+			"summary": "The kit's Vite plugin: points ParasolIcon's `#app-icons` at the app's icon module (`icons: 'src/app-icons.ts'`, a script that calls `addIcon`; left out, nothing is registered, every icon is fetched from Iconify, and the plugin warns at startup with `iconsWarning`'s text; `icons: false` fetches on purpose, without it) and sets each flourish flag's default (`flourishes` overrides one). With `theme: { key }` it writes the page's map of theme files and the theme boot script at the top of `<head>`; `themeBootHash(theme)` is that script's `'sha256-…'` for a Content Security Policy. Every app adds it. `flourishDefaults()` is each flourish's default from the registry, the map the plugin starts from.",
 			"import": "@parasolui/ui/vite",
 			"also": [
 				"themeBootHash",
-				"flourishDefaults"
+				"flourishDefaults",
+				"iconsWarning"
 			],
 			"origin": "Parasol UI"
 		},
