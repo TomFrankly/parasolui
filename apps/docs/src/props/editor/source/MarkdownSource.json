@@ -75,6 +75,14 @@
 			"description": "Monospaced (default) or the page's own font."
 		},
 		{
+			"name": "shared",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "The text is edited in another editor too: a new value merges in, keeping this one's caret, scroll and undo."
+		},
+		{
 			"name": "class",
 			"kind": "prop",
 			"type": "string",

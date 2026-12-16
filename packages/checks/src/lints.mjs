@@ -718,8 +718,11 @@ function appTokens(rel, text) {
 	const blocks = styleBlocksAt(rel, text)
 	for (const { css, at } of blocks) {
 		const body = css.replace(/\/\*[\s\S]*?\*\//g, blank)
+		// An @font-face's weight says which weight the file is, not how text is set: not a raw value.
+		const faces = [...body.matchAll(/@font-face\s*\{[^}]*\}/g)].map((f) => [f.index, f.index + f[0].length])
 		for (const m of body.matchAll(/(?:^|[;{}\s])([a-z][a-z-]*)\s*:\s*([^;{}]+)/g)) {
 			const prop = m[1]
+			if (prop === 'font-weight' && faces.some(([a, b]) => m.index > a && m.index < b)) continue
 			const value = m[2].replace(/var\([^)]*\)/g, '')
 			const place = { line: lineAt(text, at + m.index + m[0].indexOf(prop)), what: brief(`${prop}: ${m[2]}`, 70) }
 			if (prop === 'outline' || prop === 'outline-offset') out.outline.push(place)

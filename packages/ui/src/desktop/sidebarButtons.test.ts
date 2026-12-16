@@ -34,6 +34,13 @@ describe('Sidebar header buttons', () => {
 		expect(onclick).toHaveBeenCalledOnce()
 	})
 
+	it("toggleAt 'start' puts the collapse button first, before the title", () => {
+		render(Fixture, { toggleAt: 'start', buttons: [{ icon: 'lucide:search', label: 'Search workspace', onclick: () => {} }] })
+		const head = screen.getByRole('button', { name: 'Search workspace' }).closest('.parasol-sidebar-head')!
+		expect([...head.querySelectorAll('button')].map((b) => b.getAttribute('aria-label'))).toEqual(['Collapse sidebar', 'Search workspace'])
+		expect(head.firstElementChild?.classList.contains('parasol-sidebar-toggle')).toBe(true)
+	})
+
 	it('a rail hides them', () => {
 		render(Fixture, { mode: 'rail', buttons: [{ icon: 'lucide:search', label: 'Search workspace', onclick: () => {} }] })
 		expect(screen.queryByRole('button', { name: 'Search workspace' })).toBeNull()
