@@ -374,7 +374,8 @@ test.describe('ListPane', () => {
 		const { gap, above } = await solo.evaluate((root) => {
 			const row = root.querySelector('.parasol-search-row')!
 			const field = row.querySelector('.parasol-search')!.getBoundingClientRect()
-			const first = root.querySelector('[role="option"]')!.getBoundingClientRect()
+			// The list's first row, a heading's (Pinned) or an option's.
+			const first = root.querySelector('[data-testid="list-heading"], [role="option"]')!.getBoundingClientRect()
 			return { gap: first.top - field.bottom, above: field.top - row.getBoundingClientRect().top }
 		})
 		expect(gap).toBeCloseTo(above, 0)
