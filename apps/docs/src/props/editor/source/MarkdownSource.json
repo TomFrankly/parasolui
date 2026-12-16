@@ -49,7 +49,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "true",
-			"description": "Turns on the browser's spell check. Default: true."
+			"description": "Turns on the browser's spell check, and on a touch screen the keyboard's autocorrect and capitals too. Default: true."
 		},
 		{
 			"name": "readOnly",
