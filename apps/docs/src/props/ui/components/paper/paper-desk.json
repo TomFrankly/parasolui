@@ -38,6 +38,13 @@
 			"required": false,
 			"default": "{}",
 			"description": "Tunes the breathing painting; left-out fields keep PAPER_MOTION_DEFAULTS."
+		},
+		{
+			"name": "focus",
+			"kind": "prop",
+			"type": "PaperFocus",
+			"required": false,
+			"description": "The part of the picture kept in view where it's cropped (0–1 across and down). Default: the picture's own, set with Reposition (paperFocus)."
 		}
 	],
 	"extends": []

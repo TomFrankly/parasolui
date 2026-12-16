@@ -390,7 +390,8 @@
 	"@parasolui/ui/paper": {
 		"PaperBackgroundField": "ui/components/paper/paper-background-field.json",
 		"PaperBackgroundPicker": "ui/components/paper/paper-background-picker.json",
-		"PaperDesk": "ui/components/paper/paper-desk.json"
+		"PaperDesk": "ui/components/paper/paper-desk.json",
+		"PaperReposition": "ui/components/paper/paper-reposition.json"
 	},
 	"@parasolui/ui/picture-browser": {
 		"PictureBrowser": "ui/components/picture-browser/picture-browser.json"

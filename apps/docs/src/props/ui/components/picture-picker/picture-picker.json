@@ -79,6 +79,22 @@
 			"description": "How many pictures to a row. Default: 2."
 		},
 		{
+			"name": "views",
+			"kind": "prop",
+			"type": "readonly BrowseView[]",
+			"required": false,
+			"default": "PICTURE_VIEWS",
+			"description": "The layouts in its View Options menu (right of the search), the first the default: card shapes, and Masonry (each picture at its own shape). Default: PICTURE_VIEWS."
+		},
+		{
+			"name": "remember",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'parasol:picture-picker-view'",
+			"description": "Where the layout picked is kept on this device. Default: 'parasol:picture-picker-view'."
+		},
+		{
 			"name": "data-testid",
 			"kind": "prop",
 			"type": "string",

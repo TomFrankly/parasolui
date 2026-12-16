@@ -497,6 +497,7 @@ Anything else in the package is private and can move.
 - `type Desk`
 - `PAPER_DESK_COLORS`
 - `PAPER_DESK_DEFAULT_COLOR`
+- `PAPER_FOCUS_KEY`
 - `PAPER_MOTION_DEFAULTS`
 - `PAPER_PAINTINGS`
 - `PAPER_READY_TIMEOUT`
@@ -506,8 +507,10 @@ Anything else in the package is private and can move.
 - `PaperBackgroundPicker`
 - `PaperDesk`
 - `type PaperDeskColor`
+- `type PaperFocus`
 - `type PaperMotionSettings`
 - `type PaperReady`
+- `PaperReposition`
 - `type PaperUploader`
 - `addPaperBackgrounds`
 - `chosenOf`
@@ -517,6 +520,7 @@ Anything else in the package is private and can move.
 - `paperBackground`
 - `paperBackgrounds`
 - `paperColors`
+- `paperFocus`
 - `paperMotionSettings`
 - `paperPaintings`
 - `paperReady`
@@ -586,6 +590,7 @@ Anything else in the package is private and can move.
 
 ## `@parasolui/ui/picture-picker`
 
+- `PICTURE_VIEWS`
 - `PicturePicker`
 
 ## `@parasolui/ui/popover`
@@ -702,6 +707,7 @@ Anything else in the package is private and can move.
 - `type BrowseGroup`
 - `type BrowsePage`
 - `type BrowseSource`
+- `type BrowseView`
 - `type ItemAction`
 - `type ItemActionContext`
 - `type ItemCredit`

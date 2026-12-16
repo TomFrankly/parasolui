@@ -140,6 +140,28 @@
 			"description": "A tile's width over its height. Default: 1."
 		},
 		{
+			"name": "views",
+			"kind": "prop",
+			"type": "readonly BrowseView[]",
+			"required": false,
+			"description": "Ways to lay out the results, in a View Options menu right of the search; the first is the default."
+		},
+		{
+			"name": "view",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"bindable": true,
+			"description": "The view in use: one of `views`' ids. Bindable."
+		},
+		{
+			"name": "itemAspect",
+			"kind": "prop",
+			"type": "(item: T) => number | undefined",
+			"required": false,
+			"description": "A result's width over its height, for a masonry view."
+		},
+		{
 			"name": "gap",
 			"kind": "prop",
 			"type": "number",
