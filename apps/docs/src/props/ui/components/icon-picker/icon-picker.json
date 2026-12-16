@@ -78,6 +78,14 @@
 			"description": "Offer Color for sources whose icons take one."
 		},
 		{
+			"name": "backgrounds",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Offer Background for emoji: the app draws a tile of that hue behind one (`background` on the value)."
+		},
+		{
 			"name": "autofocus",
 			"kind": "prop",
 			"type": "boolean",
