@@ -53,6 +53,14 @@
 			"description": "Room at the title bar's start for the window's own buttons (macOS's traffic lights)."
 		},
 		{
+			"name": "titleBarOver",
+			"kind": "prop",
+			"type": "'main' | 'all'",
+			"required": false,
+			"default": "'main'",
+			"description": "`main`: the sidebar runs up behind the title bar (Finder). `all`: the bar runs over every pane, the sidebar under it (Slack, VS Code)."
+		},
+		{
 			"name": "skipLink",
 			"kind": "prop",
 			"type": "boolean",
@@ -113,7 +121,7 @@
 			"kind": "event",
 			"type": "() => void",
 			"required": false,
-			"description": "A search field at the top of the stack's home screen, which runs this (open the CommandPalette with `screen`)."
+			"description": "A search field at the top of the stack's home screen, and in the title bar's middle, which runs this (open the CommandPalette)."
 		},
 		{
 			"name": "searchLabel",

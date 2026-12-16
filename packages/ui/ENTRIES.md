@@ -439,6 +439,7 @@ Anything else in the package is private and can move.
 ## `@parasolui/ui/lightbox`
 
 - `LIGHTBOX_TIP`
+- `type LightboxHooks`
 - `type LightboxImageData`
 - `type LightboxOptions`
 - `type MediaLightbox`

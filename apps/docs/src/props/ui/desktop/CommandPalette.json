@@ -132,6 +132,14 @@
 			"required": false,
 			"default": "'recent'",
 			"description": "What leads with nothing typed (needs `remember`): the last things run (Recent), or the ones run most often (Frequently used)."
+		},
+		{
+			"name": "suggested",
+			"kind": "prop",
+			"type": "string[]",
+			"required": false,
+			"default": "[]",
+			"description": "Action ids that lead under Suggested with nothing typed, before Recent (Raycast's and\nSpotlight's name for it): those that can run now, in this order. In a search they come\nfirst among rows that match as well."
 		}
 	],
 	"extends": []
