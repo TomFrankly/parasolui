@@ -1516,7 +1516,7 @@ is caption, `text-sm` body, `text-base` title, `text-xl` heading.)
 
 **A page's own text** (rule 98) is a reading size a step over the interface around it:
 `--parasol-type-page-body` 16 on a 26px line, headings `--parasol-type-page-h1` 30, `-h2` 24, `-h3` 20,
-and the page's title `--parasol-type-page-h1` beside a view or `--parasol-type-page-title` 40 when the page
+and the page's title `--parasol-type-page-h1` beside a view or `--parasol-type-page-title` 32 when the page
 fills the view.
 
 **Not interface text:** a capture's own content (the content editor, the Notion page preview),
