@@ -52,6 +52,10 @@
       - text: ""
       - switch "Show properties"
       - paragraph: The page’s properties stay in Focus Mode.
+    - group "Show timer":
+      - text: ""
+      - switch "Show timer" [checked]
+      - paragraph: A running writing timer floats in the corner.
   - region "Hemingway Mode":
     - heading "Hemingway Mode" [level=2]
     - group "Allow navigation":
@@ -73,10 +77,10 @@
   - region "Paper Mode":
     - heading "Paper Mode" [level=2]
     - text: ""
-    - group "Paper Background":
+    - group "Default Paper Background":
       - text: ""
-      - 'button "Paper Background: Warm gray"'
-      - paragraph: "The desk behind the page: a color or an image."
+      - 'button "Default Paper Background: Warm gray"'
+      - paragraph: Behind the page in Paper Mode, for every note that hasn’t picked its own.
     - group "Paper Color":
       - text: ""
       - combobox "Paper Color": White
@@ -123,10 +127,21 @@
       - slider "Resolution" [disabled]
       - text: /\d+%/
       - paragraph: A share of the screen’s resolution. Lower is faster.
+    - group "Color Range":
+      - text: ""
+      - switch "Color Range" [disabled]
+      - paragraph: Only one color moves, such as a sky or the sea; the rest of the image stays still.
+    - group "Hue" [disabled]:
+      - text: ""
+      - slider "Hue" [disabled]
+    - group "Range" [disabled]:
+      - text: ""
+      - slider "Range" [disabled]
+      - text: /\d+°/
     - group "Motion effects":
       - text: ""
       - button "Reset" [disabled]
-      - paragraph: Intensity, speed and the rest, back to how they started.
+      - paragraph: Intensity, speed, Color Range and the rest, back to how they started.
   - region "Teleprompter":
     - heading "Teleprompter" [level=2]
     - group "Scrolling":
