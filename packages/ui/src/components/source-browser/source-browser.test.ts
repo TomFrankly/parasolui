@@ -120,6 +120,17 @@ describe('SourceBrowser', () => {
 		expect(apple).not.toContainElement(line)
 	})
 
+	it('picking another source takes focus off the search, to the picked tab; ⌘] still lands in the search', async () => {
+		open({ autofocus: true })
+		await waitFor(() => expect(field()).toHaveFocus())
+		await fireEvent.click(screen.getByRole('tab', { name: 'Far away' }))
+		await waitFor(() => expect(screen.getByRole('tab', { name: 'Far away' })).toHaveFocus())
+		// ⌘] on a Mac, Ctrl+] elsewhere: whichever this system takes moves on and focuses the search.
+		const mac = /Mac/.test(navigator.platform)
+		await fireEvent.keyDown(screen.getByRole('tab', { name: 'Far away' }), { key: ']', code: 'BracketRight', metaKey: mac, ctrlKey: !mac })
+		await waitFor(() => expect(field()).toHaveFocus())
+	})
+
 	it('has no rail for one source alone', async () => {
 		cleanup()
 		open({ sources: [fruit] })
