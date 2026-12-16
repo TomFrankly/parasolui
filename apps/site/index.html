@@ -120,7 +120,16 @@ src/app.css:
 Every color, size and space comes from the kit's tokens and text roles (docs/design-tokens.md). No hex values, no raw grays.
 
 3. Lay out the window
-One DesktopShell per app (@parasolui/ui/desktop): a Sidebar for navigation, the main area, a DockPane for each pane that resizes and hides, and the overlay snippet for the command palette. On a phone (viewport.size === 'phone', from @parasolui/ui/viewport) the sidebar is a SidebarDrawer.
+One DesktopShell per app (@parasolui/ui/desktop): a Sidebar for navigation, the main area, a DockPane for each pane that resizes and hides, and the overlay snippet for the command palette.
+
+If the app should work on phones, lay it out for them from the start:
+- Pass `stack` to DesktopShell. Below 560px it shows one screen at a time: the Sidebar's contents are home, and picking an item pushes the main area over it. Back, the browser's Back and a phone's back gesture all go home.
+- Give the main area's header (PageHeader or ListHeader) `sidebarToggle`, so Back shows there.
+- For a list and its detail (notes, messages, records), use MasterDetail: the detail slides in over the list when stacked. Give its ListPane `autoSelect={!stacked}`, so a phone opens on the list.
+- Side panes (an inspector, an outline) go behind a button on a phone, not beside the content.
+- A part that lays itself out differently on a phone reads `shellStack()`, or binds DesktopShell's `narrow`.
+- Add `viewport-fit=cover` to the viewport meta tag, and keep content inside the safe areas.
+The editor's keyboard toolbar and touch handling are on by default, so don't build your own. The starter's SidebarDrawer suits an app with only a few pages; anything with lists in its sidebar wants `stack`.
 
 4. Use the kit's parts
 Read packages/ui/COMPONENTS.md (parasol/ui/COMPONENTS.md in your copy) before writing any component. It lists every export, its import path and what it's for. If a row fits, use that part instead of building one.
@@ -138,7 +147,7 @@ Before you call a change done, run the checks and fix what they report:
 	npx parasol-check --changed
 	npm run check
 
-`parasol-check explain &lt;lint&gt;` gives a finding's rule and fix. Fix the code; don't turn a lint off. Then run the app and use it: every screen, ⌘K, the keyboard alone, a phone-width window, and a light and a dark theme.</pre>
+`parasol-check explain &lt;lint&gt;` gives a finding's rule and fix. Fix the code; don't turn a lint off. Then run the app and use it: every screen, ⌘K, the keyboard alone, a light and a dark theme, and, for a phone app, a 393px window with touch: nothing scrolls sideways, and Back works at every level.</pre>
 					</div>
 				</section>
 				<section class="lp-hero">
