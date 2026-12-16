@@ -109,6 +109,17 @@ describe('SourceBrowser', () => {
 		expect(onfile.mock.calls[0][0].name).toBe('a.png')
 	})
 
+	it('draws a caption under each tile, read out as that tile\'s description and hidden itself', async () => {
+		const caption = createRawSnippet((f: () => Fruit) => ({ render: () => `<span>by ${f().name} farm</span>` }))
+		open({ caption })
+		await waitFor(() => expect(tiles()).toEqual(['apple', 'apricot']))
+		const apple = screen.getByRole('option', { name: 'apple' })
+		expect(apple).toHaveAccessibleDescription('by apple farm')
+		const line = document.getElementById(apple.getAttribute('aria-describedby')!)!
+		expect(line).toHaveAttribute('aria-hidden', 'true')
+		expect(apple).not.toContainElement(line)
+	})
+
 	it('has no rail for one source alone', async () => {
 		cleanup()
 		open({ sources: [fruit] })

@@ -112,6 +112,13 @@
 			"description": "Draws a result inside its tile."
 		},
 		{
+			"name": "caption",
+			"kind": "snippet",
+			"type": "Snippet<[T]>",
+			"required": false,
+			"description": "A line under each tile (a credit the source's terms ask to show): SourceGrid's `caption`."
+		},
+		{
 			"name": "size",
 			"kind": "prop",
 			"type": "number",

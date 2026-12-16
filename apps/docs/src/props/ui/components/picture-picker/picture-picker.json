@@ -71,6 +71,14 @@
 			"description": "What is being picked (\"Cover\"): the grid's name."
 		},
 		{
+			"name": "columns",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "2",
+			"description": "How many pictures to a row. Default: 2."
+		},
+		{
 			"name": "data-testid",
 			"kind": "prop",
 			"type": "string",

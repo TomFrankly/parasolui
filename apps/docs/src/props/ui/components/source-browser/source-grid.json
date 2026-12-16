@@ -59,6 +59,13 @@
 			"description": "Draws a result inside its tile."
 		},
 		{
+			"name": "caption",
+			"kind": "snippet",
+			"type": "Snippet<[T]>",
+			"required": false,
+			"description": "A line under each tile (a credit), read out as the tile's description. Its children sit in a row, stacked in a narrow tile."
+		},
+		{
 			"name": "size",
 			"kind": "prop",
 			"type": "number",
