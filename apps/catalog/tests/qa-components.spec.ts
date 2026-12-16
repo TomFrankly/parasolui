@@ -700,9 +700,15 @@ test.describe('Looks on part of a page', () => {
 			}),
 		)
 	}
+	/** The example's shell is a phone's stack in its column, and a stacked shell is never a card: widen its frame past the stack. */
+	const unstack = async (page: Page) => {
+		await page.evaluate(() => (document.querySelectorAll<HTMLElement>('.parasol-desktop-shell')[1].parentElement!.style.minWidth = '800px'))
+		await expect(page.locator('.parasol-desktop-shell[data-stack]')).toHaveCount(0)
+	}
 	test('two shells on one page each take the layout of their nearest look root', async ({ page }) => {
 		await page.goto('/#/part:desktopshell')
 		await expect(page.locator('.parasol-desktop-shell')).toHaveCount(2)
+		await unstack(page)
 		await page.evaluate(() => {
 			document.documentElement.dataset.parasolLayout = 'float'
 			document.querySelectorAll<HTMLElement>('.parasol-desktop-shell')[1].parentElement!.dataset.parasolLayout = 'islands'
@@ -715,9 +721,21 @@ test.describe('Looks on part of a page', () => {
 		expect(inner).toMatchObject({ gap: '8px', clip: 'clip' })
 		expect(inner.sidebarRadius).not.toBe('0px')
 	})
+	test('a stacked shell (a phone) is never a card: no gap, corners or edge on its screens', async ({ page }) => {
+		await page.goto('/#/part:desktopshell')
+		await expect(page.locator('.parasol-desktop-shell[data-stack]')).toHaveCount(1)
+		for (const layout of ['float', 'inset', 'islands']) {
+			await page.evaluate((layout) => (document.documentElement.dataset.parasolLayout = layout), layout)
+			const [, inner] = await looks(page)
+			expect(inner, layout).toMatchObject({ gap: '0px', radius: '0px', sidebarRadius: '0px' })
+			const edge = await page.evaluate(() => getComputedStyle(document.querySelector('.parasol-desktop-shell[data-stack] > .parasol-desktop-main')!, '::after').content)
+			expect(edge, layout).toBe('none')
+		}
+	})
 	test('a flush look root inside a card page is flush', async ({ page }) => {
 		await page.goto('/#/part:desktopshell')
 		await expect(page.locator('.parasol-desktop-shell')).toHaveCount(2)
+		await unstack(page)
 		await page.evaluate(() => {
 			document.documentElement.dataset.parasolLayout = 'islands'
 			document.querySelectorAll<HTMLElement>('.parasol-desktop-shell')[1].parentElement!.setAttribute('data-parasol-look', '')

@@ -102,6 +102,13 @@
 			"type": "(size: number) => void",
 			"required": false,
 			"description": "Called with the list's new width (px) after a drag or a key: save it here."
+		},
+		{
+			"name": "history",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"description": "Stacked, opening the detail adds a history entry, so the browser's Back closes it. Default: on inside a DesktopShell whose pushes are history entries."
 		}
 	],
 	"extends": []
