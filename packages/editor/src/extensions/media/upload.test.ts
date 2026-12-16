@@ -33,4 +33,18 @@ describe('a file that is not a picture or a clip', () => {
 		await upload(new File(['x'], 'notes.bin'), { upload: kept, files: true });
 		expect(kept).toHaveBeenLastCalledWith(expect.any(File), 'application/octet-stream');
 	});
+
+	it('goes in as the app’s own block when Uploads.fileNode gives one, else as the link', async () => {
+		const kept = vi.fn(async () => 'attachments/Lease.pdf');
+		const fileNode = vi.fn((file: File, src: string, schema: import('prosemirror-model').Schema) =>
+			file.type === 'application/pdf' ? schema.nodes.code_block.create(null, schema.text(`pdf ${src}`)) : null,
+		);
+		const view = editorWith(doc(p('Intro<a>')), { editor: { services: { uploads: { upload: kept, files: true, fileNode } } } });
+		insertFiles(view, [pdf(), new File(['x'], 'notes.txt', { type: 'text/plain' })], null, () => {});
+		await settle();
+		expect(fileNode).toHaveBeenCalledWith(expect.any(File), 'attachments/Lease.pdf', view.state.schema);
+		const md = toMarkdown(view.state.doc);
+		expect(md).toContain('pdf attachments/Lease.pdf');
+		expect(md).toContain('[notes.txt](attachments/Lease.pdf)');
+	});
 });

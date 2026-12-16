@@ -206,3 +206,27 @@ test("DocGroups: a dragged tab offers no drop that would leave it where it is, a
 	await page.mouse.up()
 	await expect(groups).toHaveCount(2)
 })
+
+test('DocGroups: a tab pulled down under its own bar offers no split until it crosses the lift strip, and frames let the drag pass', async ({ page }) => {
+	await page.goto('/#/solo/part:docgroups')
+	const groups = page.getByTestId('ex-groups').locator('[data-dgroup]')
+	await expect(groups).toHaveCount(2)
+	const zone = () => groups.nth(0).locator('.parasol-dgroup-stage').first().getAttribute('data-zone')
+	const dragging = () => page.evaluate(() => document.documentElement.hasAttribute('data-parasol-tab-drag'))
+	const tab = (await groups.nth(0).getByRole('tab').first().boundingBox())!
+	const own = (await groups.nth(0).locator('.parasol-dgroup-stage').first().boundingBox())!
+	const to = (x: number, y: number) => page.mouse.move(x, y, { steps: 6 })
+	await page.mouse.move(tab.x + tab.width / 2, tab.y + tab.height / 2)
+	await page.mouse.down()
+	// Just under the bar, by the left edge: nothing lights yet.
+	await to(own.x + 8, own.y + 40)
+	expect(await dragging()).toBe(true)
+	await expect.poll(zone).toBeNull()
+	// Past the strip, the left edge splits.
+	await to(own.x + 8, own.y + Math.max(120, own.height / 2))
+	await expect.poll(zone).toBe('left')
+	await page.keyboard.press('Escape')
+	await page.mouse.up()
+	expect(await dragging()).toBe(false)
+	await expect(groups).toHaveCount(2)
+})
