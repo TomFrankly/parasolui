@@ -513,6 +513,7 @@ Anything else in the package is private and can move.
 - `chosenOf`
 - `coverScale`
 - `deskOf`
+- `hasPaperUploads`
 - `paperBackground`
 - `paperBackgrounds`
 - `paperColors`
@@ -520,6 +521,7 @@ Anything else in the package is private and can move.
 - `paperPaintings`
 - `paperReady`
 - `paperUploader`
+- `paperUploads`
 - `preloadPaper`
 - `setPaperUploader`
 - `swatch`
