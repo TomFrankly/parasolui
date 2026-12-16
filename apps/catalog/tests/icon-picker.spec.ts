@@ -163,6 +163,20 @@ test('Look closer: Space shows a big icon under the grid that follows the arrows
 	await expect(search).toHaveValue('house')
 })
 
+test('Space in a card’s menu is Look closer, with no row highlighted and the pointer anywhere', async ({ page }) => {
+	const picker = page.getByTestId('icon-picker')
+	await picker.getByRole('combobox', { name: 'Search Lucide' }).fill('house')
+	const house = picker.getByRole('option', { name: 'House', exact: true })
+	await house.click({ button: 'right' })
+	const menu = page.getByTestId('icon-picker-menu')
+	await expect(menu).toBeVisible()
+	const box = (await menu.boundingBox())!
+	await page.mouse.move(box.x + box.width + 40, box.y + box.height + 40)
+	await page.keyboard.press('Space')
+	await expect(menu).toHaveCount(0)
+	await expect(page.getByTestId('icon-picker-peek')).toContainText('House')
+})
+
 test('a source’s own actions: the Artworks menu and Recent’s Remove from Recent', async ({ page }) => {
 	const picker = page.getByTestId('icon-picker')
 	await picker.getByRole('tab', { name: 'Artworks' }).click()
