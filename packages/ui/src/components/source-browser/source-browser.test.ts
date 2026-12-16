@@ -120,6 +120,18 @@ describe('SourceBrowser', () => {
 		expect(apple).not.toContainElement(line)
 	})
 
+	it('a source clicked on the rail gets its search focused; a click from the keyboard stays on the rail', async () => {
+		open()
+		const far = screen.getByRole('tab', { name: 'Far away' })
+		await fireEvent.click(far, { detail: 1 })
+		await waitFor(() => expect(field()).toHaveFocus())
+		const fruitTab = screen.getByRole('tab', { name: 'Fruit' })
+		fruitTab.focus()
+		await fireEvent.click(fruitTab, { detail: 0 })
+		await new Promise((r) => setTimeout(r))
+		expect(fruitTab).toHaveFocus()
+	})
+
 	it('has no rail for one source alone', async () => {
 		cleanup()
 		open({ sources: [fruit] })
