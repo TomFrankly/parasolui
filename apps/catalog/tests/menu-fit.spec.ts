@@ -160,14 +160,22 @@ test("A menu of radio rows (a column's summary) fits its options, within the men
 	expect((await menu.boundingBox())!.width).toBeLessThanOrEqual((await menuCap(page)) + 1)
 })
 
-test("A Select's list is as wide as its longest option, past the menu cap, and shows each option whole", async ({ page }) => {
+test("A Select's list is as wide as its options up to the menu cap; an option cut there ends in \"…\" and shows whole in a tooltip", async ({ page }) => {
+	const long = 'Five things to try in your first week, and where to find each one'
 	await page.goto('/#/solo/part:select')
 	await expect(page.getByTestId('solo')).toHaveAttribute('data-entry', 'part:select', { timeout: 20_000 })
 	const trigger = page.getByTestId('select-long')
 	const menu = await openMenu(page, trigger)
-	expect(await cut(menu)).toEqual([])
 	const width = (await menu.boundingBox())!.width
 	expect(width).toBeGreaterThan((await trigger.boundingBox())!.width)
-	expect(width).toBeGreaterThan(await menuCap(page))
-	expect(width).toBeLessThanOrEqual(await page.evaluate(() => innerWidth - 16 + 1))
+	expect(width).toBeLessThanOrEqual((await menuCap(page)) + 1)
+	expect(await cut(menu)).toEqual([`row "${long}"`])
+	const name = menu.getByRole('option', { name: long }).locator('[data-slot="menu-item-text"]')
+	expect(await name.evaluate((el) => getComputedStyle(el).textOverflow), 'cut with "…"').toBe('ellipsis')
+	const tooltip = page.getByRole('tooltip')
+	await menu.getByRole('option', { name: 'Welcome aboard' }).locator('[data-slot="menu-item-text"]').hover()
+	await page.waitForTimeout(1000)
+	await expect(tooltip, 'an option that fits has no tooltip').toHaveCount(0)
+	await name.hover()
+	await expect(tooltip).toHaveText(long, { timeout: 3000 })
 })

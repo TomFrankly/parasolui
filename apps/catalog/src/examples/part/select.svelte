@@ -60,6 +60,6 @@
 		</div>
 	</div>
 	<p class="text-label text-muted-foreground">
-		Status: {label(status)}. Open a menu and pick, with the pointer or with the arrow keys and Enter. All three show the same value; the third is disabled. In the first, Archived can't be chosen, and its `description` says why. Long options opens a list as wide as its longest option, wider than its trigger, so each shows whole.
+		Status: {label(status)}. Open a menu and pick, with the pointer or with the arrow keys and Enter. All three show the same value; the third is disabled. In the first, Archived can't be chosen, and its `description` says why. Long options opens a list wider than its trigger, as wide as its options up to 20rem; the longest is cut there with "…", and pointing at it shows it whole in a tooltip.
 	</p>
 </div>
