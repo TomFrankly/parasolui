@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { markKnown } from './known'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
 // part:commandpalette — rule 20 (edge fades, a keyboard-picked row never flush on the edge) and
 // the launcher's list keys.
@@ -43,6 +43,16 @@ function state(page: Page) {
 }
 
 /** Once revealRow has run: the row is clear of both edges, or the list is at the matching end. */
+/** Where a field's text starts, from the palette's left edge (a page with a preview can make the palette wider). */
+const textStart = (field: Locator) =>
+	field.evaluate((el) => el.getBoundingClientRect().left + parseFloat(getComputedStyle(el).paddingLeft) - el.closest('.parasol-palette-field')!.getBoundingClientRect().left)
+/** Where the icon before the field (the magnifier, or a page's back arrow) starts, from the palette's left edge. */
+const iconStart = (page: Page) =>
+	page
+		.locator('.parasol-palette-glass, .parasol-palette-back svg')
+		.first()
+		.evaluate((el) => el.getBoundingClientRect().left - el.closest('.parasol-palette-field')!.getBoundingClientRect().left)
+
 async function expectClear(page: Page) {
 	await expect
 		.poll(async () => {
@@ -291,9 +301,14 @@ test.describe('CommandPalette: search, pages, tiles and what leads', () => {
 		await expect(foot).toContainText('Run')
 		await field.pressSequentially('color')
 		await expect(foot).toContainText('Open')
+		const rootText = await textStart(field)
+		const rootIcon = await iconStart(page)
 		await page.keyboard.press('Enter')
 		await expect(page.getByPlaceholder('Open a color')).toBeFocused()
 		await expect(page.getByRole('button', { name: 'Back to commands' })).toBeVisible()
+		// On a page the back arrow takes the magnifier's place: the text starts where it did on the commands.
+		expect(Math.abs((await textStart(page.getByPlaceholder('Open a color'))) - rootText)).toBeLessThanOrEqual(0.5)
+		expect(Math.abs((await iconStart(page)) - rootIcon)).toBeLessThanOrEqual(0.5)
 		await expect(foot).toContainText('Choose')
 		await expect(foot).toContainText('Back')
 		await expect.poll(() => names(page).then((n) => n.slice(0, 3))).toEqual(['Red', 'Orange', 'Amber'])
