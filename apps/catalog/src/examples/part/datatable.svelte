@@ -1,6 +1,9 @@
-<!-- DataTable: values compared by column. Sort from a header, move with the arrows, ↵ opens. -->
+<!-- DataTable: values compared by column. Sort from a header, move with the arrows, ↵ opens. Row height picks `density`; Captures' header has an info button (`header`). -->
 <script lang="ts">
-	import { DataTable, type TableColumn, type TableSort } from '@parasolui/ui/desktop'
+	import { DataTable, ROW_HEIGHTS, shellTooltip, type TableColumn, type TableDensity, type TableSort } from '@parasolui/ui/desktop'
+	import { Button } from '@parasolui/ui/button'
+	import { ParasolIcon } from '@parasolui/ui/icon'
+	import * as Select from '@parasolui/ui/select'
 
 	type Flow = { id: string; name: string; captures: number; lastRun: string; daysAgo: number }
 	const rows: Flow[] = [
@@ -22,11 +25,27 @@
 	let selected = $state<string | null>('f1')
 	let sort = $state<TableSort>(null)
 	let opened = $state('')
+	let density = $state<TableDensity>('compact')
+	const CAPTURES = 'Pages and clips saved by the flow since it was made.'
 </script>
 
 <div class="flex flex-col gap-2">
+	<label class="flex items-center gap-2 text-label">Row height
+		<Select.Root type="single" bind:value={density}>
+			<Select.Trigger size="sm" aria-label="Row height" data-testid="table-density">{ROW_HEIGHTS.find((h) => h.value === density)?.label}</Select.Trigger>
+			<Select.Content align="start">
+				{#each ROW_HEIGHTS as h (h.value)}<Select.Item value={h.value} label={h.label} />{/each}
+			</Select.Content>
+		</Select.Root>
+	</label>
 	<div class="frame flex h-56 flex-col">
-		<DataTable {columns} {rows} key={(r) => r.id} bind:selected bind:sort label="Flows" onopen={(r) => (opened = r.name)} />
+		<DataTable {columns} {rows} key={(r) => r.id} bind:selected bind:sort {density} label="Flows" onopen={(r) => (opened = r.name)}>
+			{#snippet header(column)}
+				{#if column.key === 'captures'}
+					<Button size="icon-xs" variant="ghost" class="text-muted-foreground" aria-label="About captures" {@attach shellTooltip(CAPTURES)}><ParasolIcon name="lucide:info" /></Button>
+				{/if}
+			{/snippet}
+		</DataTable>
 	</div>
 	<p class="caption">
 		Click a header: ascending, descending, then the given order again. Click a row, then ↑ ↓ Home End move the selection; ↵ or a double-click opens it{opened ? ` (opened ${opened})` : ''}.

@@ -7,7 +7,7 @@
 	import { blockBehindMenu } from "../../openMenu.js";
 	import { pointerIntent } from "../../pointer-intent";
 	import type { WithoutChildrenOrChild } from "../../utils.js";
-	import { type MenuWidthProps, menuMaxWidthClass, menuMotionClass, menuSurfaceClass, menuWideMaxWidthClass } from "../menu/menu.variants.js";
+	import { type MenuWidthProps, menuMotionClass, menuSurfaceClass, menuWideMaxWidthClass } from "../menu/menu.variants.js";
 	import { listFade, revealRow } from "../../list-fade";
 	import SelectPortal from "./select-portal.svelte";
 	import { selectIds } from "./ids.svelte.js";
@@ -25,7 +25,8 @@
 		children,
 		preventScroll = true,
 		customAnchor,
-		wide = false,
+		// Accepted, and the same as the default: a Select's list is always as wide as its widest option.
+		wide: _wide = false,
 		...restProps
 	}: WithoutChild<SelectPrimitive.ContentProps> & {
 		/** Props for the portal the menu renders into (`to`, `disabled`). */
@@ -54,6 +55,9 @@
 	};
 </script>
 
+<!-- Parasol UI: a Select's options are the choices themselves, so the list is as wide as its
+	widest option (rule 115) and shows each whole, stopping only at the window less 1rem; past that
+	an option ends in "…" with a tooltip. Other menus stop at the 20rem menu cap. -->
 <!-- Parasol UI: the shared menu look (menu.variants.ts, [data-parasol-menu] tokens). The list pads all
 	four sides, so every item, grouped or not (a footer action too), is an inset pill. The
 	trigger-width minimum is on the list (border box), not the viewport inside the padding,
@@ -75,7 +79,7 @@
 		class={cn(
 			menuMotionClass,
 			"min-w-[max(9rem,calc(var(--bits-select-anchor-width)/var(--parasol-ui-scale,1)))] relative z-[var(--parasol-z-menu,70)] max-h-[min(var(--parasol-menu-max-height),calc(var(--bits-select-content-available-height)/var(--parasol-ui-scale,1)))] origin-(--bits-select-content-transform-origin) overflow-x-hidden overflow-y-auto",
-			wide ? menuWideMaxWidthClass : menuMaxWidthClass,
+			menuWideMaxWidthClass,
 			menuSurfaceClass,
 			className
 		)}

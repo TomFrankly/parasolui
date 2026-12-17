@@ -159,3 +159,15 @@ test("A menu of radio rows (a column's summary) fits its options, within the men
 	expect(await cut(menu)).toEqual([])
 	expect((await menu.boundingBox())!.width).toBeLessThanOrEqual((await menuCap(page)) + 1)
 })
+
+test("A Select's list is as wide as its longest option, past the menu cap, and shows each option whole", async ({ page }) => {
+	await page.goto('/#/solo/part:select')
+	await expect(page.getByTestId('solo')).toHaveAttribute('data-entry', 'part:select', { timeout: 20_000 })
+	const trigger = page.getByTestId('select-long')
+	const menu = await openMenu(page, trigger)
+	expect(await cut(menu)).toEqual([])
+	const width = (await menu.boundingBox())!.width
+	expect(width).toBeGreaterThan((await trigger.boundingBox())!.width)
+	expect(width).toBeGreaterThan(await menuCap(page))
+	expect(width).toBeLessThanOrEqual(await page.evaluate(() => innerWidth - 16 + 1))
+})
