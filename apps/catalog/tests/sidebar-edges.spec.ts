@@ -82,3 +82,27 @@ test('islands: the gap beside a docked pane shows the window', async ({ page }) 
 	const bare = await page.screenshot({ clip: gap!, animations: 'disabled' })
 	expect(shown.equals(bare), 'the gap shows the window behind the main area').toBe(true)
 })
+
+/**
+ * Floating and Inset: pressing the sidebar's resize edge leaves the main card where it is. While
+ * it's held, the drag's shield sits between the sidebar and the main area, which must not give the
+ * card its gap back on the sidebar's side.
+ */
+for (const layout of ['float', 'inset'] as const)
+	test(`sidebar: pressing the resize edge doesn't move the main card (${layout})`, async ({ page }) => {
+		await page.setViewportSize({ width: 1400, height: 900 })
+		await page.goto('/#/part/button')
+		await page.locator('.parasol-desktop-main .parasol-list-header').first().waitFor()
+		await page.evaluate((l) => (document.documentElement.dataset.parasolLayout = l), layout)
+		const main = page.locator('.parasol-desktop-shell > .parasol-desktop-main').first()
+		const edge = page.locator('.parasol-sidebar [role="separator"]').first()
+		const left = async () => (await main.boundingBox())!.x
+		await expect.poll(left).toBeGreaterThan(0)
+		const before = await left()
+		const box = (await edge.boundingBox())!
+		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+		await page.mouse.down()
+		await expect(page.locator('.parasol-sidebar-shield')).toHaveCount(1)
+		expect(await left()).toBe(before)
+		await page.mouse.up()
+	})

@@ -325,6 +325,43 @@ test.describe('Sidebar', () => {
 	})
 })
 
+test.describe('Sidebar rows and sections', () => {
+	/** A row's own button's background, by its label. */
+	const fill = (page: Page, label: string) =>
+		page.locator('.parasol-sidebar-item', { hasText: label }).first().evaluate((el) => getComputedStyle(el).backgroundColor)
+
+	test('a nested row’s open ⋯ menu lights only that row, not the rows above it', async ({ page }) => {
+		await page.goto('/#/solo/part:sidebaritem')
+		const nav = page.getByRole('navigation', { name: 'Example rows' })
+		const rest = await fill(page, 'A folder')
+		await nav.getByText('A row inside').hover()
+		await page.getByRole('button', { name: 'Row inside menu' }).click()
+		await expect(page.getByRole('menu')).toBeVisible()
+		await page.mouse.move(1, 1)
+		await expect.poll(() => fill(page, 'A row inside')).not.toBe(rest)
+		expect(await fill(page, 'A folder')).toBe(rest)
+	})
+
+	test('a section’s actions hide at rest and show on hover, on focus and while their menu is open', async ({ page }) => {
+		await page.goto('/#/solo/part:sidebar')
+		const actions = page.getByTestId('sidebar-section-actions')
+		const opacity = () => actions.evaluate((el) => getComputedStyle(el).opacity)
+		await page.mouse.move(1, 1)
+		await expect.poll(opacity).toBe('0')
+		await page.getByText('Labels', { exact: true }).hover()
+		await expect.poll(opacity).toBe('1')
+		await page.mouse.move(1, 1)
+		await expect.poll(opacity).toBe('0')
+		await page.getByTestId('labels-options').focus()
+		await expect.poll(opacity).toBe('1')
+		await page.keyboard.press('Enter')
+		await expect(page.getByRole('menuitem', { name: 'New label' })).toBeVisible()
+		await page.mouse.move(1, 1)
+		expect(await opacity()).toBe('1')
+		await page.keyboard.press('Escape')
+	})
+})
+
 test.describe('DesktopShell', () => {
 	test('a tooltip in a shell partway down a clipped page stays inside the shell', async ({ page }) => {
 		await page.goto('/#/solo/part:sidebar')
