@@ -275,16 +275,16 @@ more series a legend. Colors are tokens in `packages/tokens/tokens/hues.json` (`
 
 | Part | Import | Use it for |
 |---|---|---|
-| `ChartCard` | `@parasolui/ui/chart` | The frame a chart sits in: title, sub line, a control on the right (period switcher), the headline `value` with its `delta`, the `legend` (its keys hide and show their series, and the chart rescales), then the chart; a table button shows the chart's numbers as a table (`table={false}` leaves it out). |
+| `ChartCard` | `@parasolui/ui/chart` | The frame a chart sits in: title, sub line, a control on the right (period switcher), the headline `value` with its `delta`, the `legend` (its keys hide and show their series, and the chart rescales), then the chart; a table button shows the chart's numbers as a table (`table={false}` leaves it out). It never changes size on hover: the sub line is one line, shown only for a `description`; `follow={false}` keeps the number and sub line fixed, the focused mark only in the chart's tooltip. `loading` draws skeletons at the number's and the chart's heights (`loadingHeight`, the chart's `height`). |
 | `Metric` | `@parasolui/ui/chart` | A chart's big number, formatted with units (`format`: number, compact, currency, percent, duration or a function); counts up when it first shows; a shortened number (1.3M) shows every digit in a tooltip. |
 | `Delta` | `@parasolui/ui/chart` | A change in percent with an up or down arrow in a tinted pill; `better="down"` when less is good (errors, churn). |
 | `Legend` | `@parasolui/ui/chart` | Series keys under a chart of your own (`ChartCard` draws one from `legend`). |
 | `ChartTooltip` | `@parasolui/ui/chart` | The tooltip every chart draws on a mark, on the kit's tooltip surface; only for a chart of your own. |
-| `LineChart` | `@parasolui/ui/chart` | Values over time, one or more series; `compare` draws the last series as a dashed previous period. |
-| `AreaChart` | `@parasolui/ui/chart` | A whole split into parts over time, stacked, with a total in the tooltip. |
-| `BarChart` | `@parasolui/ui/chart` | A value per label (day, plan, country) as columns; several series `stacked` or side by side. |
+| `LineChart` | `@parasolui/ui/chart` | Values over time, one or more series; `compare` draws the last series as a dashed previous period. `reference={{ value, label }}` draws a threshold as a dashed line named at its right end; `zero={false}` or `min` starts the axis near the data, with a middle tick. |
+| `AreaChart` | `@parasolui/ui/chart` | A whole split into parts over time, stacked, with a total in the tooltip. `reference`, `zero={false}` and `min` as on `LineChart`, for the total. |
+| `BarChart` | `@parasolui/ui/chart` | A value per label (day, plan, country) as columns; several series `stacked` or side by side. Values below 0 hang down from a zero line (a diverging chart), the axis labeled below 0, at 0 and above. |
 | `Sparkline` | `@parasolui/ui/chart` | A small trend line with no axes, beside a number or in a table cell. |
-| `KpiRow` | `@parasolui/ui/chart` | The top of a dashboard: a row of headline numbers with labels, changes and sparklines. A tile can be a link (`href`) or, with `onselect`, a button that hands back its item, to the list behind a count; `current` draws the one in view as selected. |
+| `KpiRow` | `@parasolui/ui/chart` | The top of a dashboard: a row of headline numbers with labels, changes and sparklines. A tile can be a link (`href`) or, with `onselect`, a button that hands back its item, to the list behind a count; `current` draws the one in view as selected. A tile's `sub` is a line under its number ("vs. previous 30 days") and its `tip` an info button with a tooltip; `loading` draws skeletons at each line's height. |
 | `BarList` | `@parasolui/ui/chart` | A ranked list with long names (top pages, referrers): name and value over a tinted bar; rows can be links or buttons. |
 | `DonutChart` | `@parasolui/ui/chart` | Parts of one whole (six or fewer), with the total in the middle and a list of shares. |
 | `ShareBar` | `@parasolui/ui/chart` | Parts of a whole in one thin bar with a key: a compact donut for a card or row. |
@@ -292,7 +292,7 @@ more series a legend. Colors are tokens in `packages/tokens/tokens/hues.json` (`
 | `ScatterChart` | `@parasolui/ui/chart` | Items on two measures (dot `size` for a third), to show a relation or outliers. |
 | `RadarChart` | `@parasolui/ui/chart` | Profiles on 3–8 measures of one scale (stats, scores), one shape per series. |
 | `formatChartValue`, `exactChartValue`, `chartTickValue`, `chartAxisMax`, `seriesColor`, `ticks` | `@parasolui/ui/chart` | A value as a chart writes it, and in full (for a tooltip); an axis tick with the decimals a small step needs (0.015%); the largest value for an axis, values under 1 kept on their own scale; the color of series *i*; a round axis top and ticks, for a chart of your own. |
-| `ChartFocus`, `chartFocus` | `@parasolui/ui/chart` | The value a `ChartCard`'s number shows while a mark is focused; a chart of your own reads it with `chartFocus()` and calls `set(value, label)`, leaves out the series named in `hidden` (the Legend's), and gives its numbers to `table` (a `ChartTable`) for the Table view. |
+| `ChartFocus`, `chartFocus`, `provideChartFocus` | `@parasolui/ui/chart` | The value a `ChartCard`'s number shows while a mark is focused; a chart of your own reads it with `chartFocus()` and calls `set(value, label)`, leaves out the series named in `hidden` (the Legend's), and gives its numbers to `table` (a `ChartTable`) for the Table view. A frame of your own in place of `ChartCard` gives its charts one with `provideChartFocus(new ChartFocus())` and reads it back. |
 | `type ChartFormat`, `type ChartTable`, `type ChartSeries`, `type ChartTooltipRow`, `type ChartPart`, `type ChartPoint`, `type KpiItem`, `type BarListItem` | `@parasolui/ui/chart` | A value format; a chart's numbers as rows; a line, area or bar series; a tooltip row; a donut or share part; a scatter point; a KpiRow tile; a BarList row. |
 
 ## Feedback and labels

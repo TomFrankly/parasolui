@@ -111,6 +111,7 @@ Anything else in the package is private and can move.
 - `chartTickValue`
 - `exactChartValue`
 - `formatChartValue`
+- `provideChartFocus`
 - `seriesColor`
 - `ticks`
 
