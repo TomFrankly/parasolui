@@ -1327,10 +1327,12 @@ Anything else in the package is private and can move.
 - `edgeBar`
 - `focusSettingRow`
 - `fuzzyMatch`
+- `getSidebarMode`
 - `initialsMatch`
 - `jobsSummary`
 - `keySize`
 - `markRuns`
+- `markScrolls`
 - `maxSize`
 - `mostUsedIds`
 - `moveSelection`

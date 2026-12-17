@@ -25,7 +25,7 @@
 			"kind": "part",
 			"name": "SidebarSection",
 			"group": "Layout",
-			"summary": "A labeled group of sidebar rows. It has no slot for an action beside its label: put the action (New page) as the section's last row, a `SidebarItem` with a `lucide:plus` icon, or use a parent row's `add`. `collapsible` makes the label a button that folds the section away (a chevron after it on hover, and while folded); bind `open` to keep it.",
+			"summary": "A labeled group of sidebar rows. `actions` puts buttons at the heading's end (a ⋯ menu of the section's options, an icon-xs Button as its trigger, as Notion's and Obsidian's sidebar headings have): they show while the heading is pointed at, holds focus or has its menu open, always on a touch screen, and never in a rail (no heading there). An action that adds a row (New page) can also be the section's last row, a `SidebarItem` with a `lucide:plus` icon, or a parent row's `add`. `collapsible` makes the label a button that folds the section away (a chevron after it on hover, and while folded); bind `open` to keep it.",
 			"import": "@parasolui/ui/desktop",
 			"also": [],
 			"origin": "Parasol UI"
@@ -57,9 +57,11 @@
 			"kind": "part",
 			"name": "SidebarMode",
 			"group": "Layout",
-			"summary": "`'open'`, `'rail'` or `'hidden'`: the Sidebar's `mode`.",
+			"summary": "`'open'`, `'rail'` or `'hidden'`: the Sidebar's `mode`. `getSidebarMode()` (called in a component's setup) returns a function that reads how the nearest Sidebar draws now, for an app's own parts inside it (a folder tree that drops its labels in a rail). It isn't always the Sidebar's `mode`: as a narrow shell's home screen (DesktopShell `stack`) the Sidebar draws open whatever `mode` says. `'open'` outside a Sidebar.",
 			"import": "@parasolui/ui/desktop",
-			"also": [],
+			"also": [
+				"getSidebarMode"
+			],
 			"origin": "Parasol UI"
 		},
 		{
@@ -586,11 +588,12 @@
 			"kind": "part",
 			"name": "scrollStop",
 			"group": "Layout",
-			"summary": "A scroll region the keyboard can reach: an attachment that gives a region a tab stop while it scrolls and holds nothing focusable (axe's scrollable-region-focusable). The kit ScrollArea and DetailPanel use it; add `parasol-focus-inset` for the ring.",
+			"summary": "A scroll region the keyboard can reach: an attachment that gives a region a tab stop while it scrolls and holds nothing focusable (axe's scrollable-region-focusable). The kit ScrollArea and DetailPanel use it; add `parasol-focus-inset` for the ring. `markScrolls()` marks the axes a scroller scrolls on now (`data-scrolls-x`, `data-scrolls-y`, kept current as its size and content change), so `overscroll-behavior: none` goes only where it scrolls: on a view grown to fit its rows inside a page that scrolls, it would end the wheel there. The data views' scrollers use it.",
 			"import": "@parasolui/ui/desktop",
 			"also": [
 				"needsStop",
-				"scrolls"
+				"scrolls",
+				"markScrolls"
 			],
 			"origin": "Parasol UI"
 		},
@@ -1621,7 +1624,7 @@
 			"kind": "part",
 			"name": "Breadcrumbs",
 			"group": "Detail",
-			"summary": "Where something sits: each place above it (`Crumb`: id, label, icon) as a link, then itself, with chevrons between (Notion's breadcrumbs). `onnavigate(id, event)` goes up; the event says ⌘-click or middle-click for a new tab. Middle places shrink first.",
+			"summary": "Where something sits: each place above it (`Crumb`: id, label, icon) as a link, then itself, with chevrons between (Notion's breadcrumbs). `onnavigate(id, event)` goes up; the event says ⌘-click or middle-click for a new tab. Titles show whole while there's room; the places above shrink first, each down to a few letters, and the last is cut only when it's longer than the row allows; a cut title shows whole in a tooltip. `onrename(name)` makes the last item rename where you are in place (Obsidian's note title): a click, a right-click, Enter or F2 opens a field with the name selected, Enter or leaving it keeps the name, Escape puts it back, and the focus returns to the item; return `false` to keep the field open.",
 			"import": "@parasolui/ui/desktop",
 			"also": [
 				"type Crumb"
