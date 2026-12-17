@@ -97,6 +97,20 @@
 			"type": "(row: T) => Record<string, unknown>",
 			"required": false,
 			"description": "More attributes for a row (`data-*`, `draggable` and its handlers, `oncontextmenu`); the table's own role, selection and click win."
+		},
+		{
+			"name": "density",
+			"kind": "prop",
+			"type": "TableDensity",
+			"required": false,
+			"description": "The row height by name: 'compact' (34px), 'normal' (40px) or 'roomy' (48px), as a data view's Row height. Default: --parasol-row-h."
+		},
+		{
+			"name": "header",
+			"kind": "snippet",
+			"type": "Snippet<[TableColumn<T>]>",
+			"required": false,
+			"description": "A control in a column's header, after its label and outside the sort button (a menu or filter button). To explain a column, give it a `tip` instead."
 		}
 	],
 	"extends": []

@@ -51,6 +51,14 @@
 			"required": false,
 			"bindable": true,
 			"description": "Whether the app turns its animations off: adds a Reduce motion row (Accessibility)."
+		},
+		{
+			"name": "descriptions",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Each row's line under it. `false` leaves them out, but a row that's off still says why. Default: true."
 		}
 	],
 	"extends": []

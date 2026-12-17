@@ -10,11 +10,11 @@
 		{
 			"name": "value",
 			"kind": "prop",
-			"type": "number",
+			"type": "V",
 			"required": true,
-			"default": "0",
+			"default": "0 as V",
 			"bindable": true,
-			"description": "The number. Bindable."
+			"description": "The number, or null for none (shows `placeholder`). Bindable."
 		},
 		{
 			"name": "min",
@@ -99,6 +99,20 @@
 			"type": "(value: number) => void",
 			"required": false,
 			"description": "Called with each new value, typed, stepped or dragged."
+		},
+		{
+			"name": "placeholder",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Shown while the field is empty; with it, clearing the text sets `value` to null."
+		},
+		{
+			"name": "onclear",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "Called when clearing the text sets `value` to null (only with `placeholder`)."
 		}
 	],
 	"extends": []

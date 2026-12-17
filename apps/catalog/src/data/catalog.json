@@ -841,11 +841,14 @@
 			"kind": "part",
 			"name": "TableColumn",
 			"group": "Lists",
-			"summary": "DataTable's columns and sort helpers.",
+			"summary": "DataTable's columns and sort helpers, and its row heights by name (`density`: Compact, Normal, Roomy), the same heights as a data view's Row height.",
 			"import": "@parasolui/ui/desktop",
 			"also": [
 				"type TableSort",
 				"type SortDir",
+				"type TableDensity",
+				"ROW_HEIGHTS",
+				"rowHeightPx",
 				"nextSort",
 				"sortRows",
 				"moveSelection"
@@ -1801,6 +1804,20 @@
 			"origin": "Parasol UI"
 		},
 		{
+			"id": "part:showfileurl",
+			"kind": "part",
+			"name": "showFileUrl",
+			"group": "Detail",
+			"summary": "A file shown once and kept: `showFileUrl` runs `showFile` and makes the URL to draw it from, so an app can cache it per attachment and hand it to AttachmentViewer's `shown` each time it opens; the viewer draws that URL as it is only when `isShownFile` says `showFileUrl` made it. `MediaFacts` is what `onfacts` reports: a picture's or video's size, a sound's or video's length.",
+			"import": "@parasolui/ui/attachment-viewer",
+			"also": [
+				"isShownFile",
+				"type ShownFile",
+				"type MediaFacts"
+			],
+			"origin": "Parasol UI"
+		},
+		{
 			"id": "part:openlightbox",
 			"kind": "part",
 			"name": "openLightbox",
@@ -2387,7 +2404,7 @@
 			"kind": "part",
 			"name": "ChartCard",
 			"group": "Charts",
-			"summary": "The frame a chart sits in: title, sub line, a control on the right (period switcher), the headline `value` with its `delta`, the `legend` (its keys hide and show their series, and the chart rescales), then the chart; a table button shows the chart's numbers as a table (`table={false}` leaves it out).",
+			"summary": "The frame a chart sits in: title, sub line, a control on the right (period switcher), the headline `value` with its `delta`, the `legend` (its keys hide and show their series, and the chart rescales), then the chart; a table button shows the chart's numbers as a table, its first column headed `rowHeader` (`table={false}` leaves it out). `deltaLabel` is what the change compares against, read with it by screen readers. It never changes size on hover: the sub line is one line, shown only for a `description`; `follow={false}` keeps the number and sub line fixed, the focused mark only in the chart's tooltip. `loading` draws skeletons at the number's and the chart's heights (`loadingHeight`, the chart's `height`).",
 			"import": "@parasolui/ui/chart",
 			"also": [],
 			"origin": "Parasol UI"
@@ -2407,7 +2424,7 @@
 			"kind": "part",
 			"name": "Delta",
 			"group": "Charts",
-			"summary": "A change in percent with an up or down arrow in a tinted pill; `better=\"down\"` when less is good (errors, churn).",
+			"summary": "A change in percent with an up or down arrow in a tinted pill; `better=\"down\"` when less is good (errors, churn). Screen readers hear its sign and its `label` (\"+5.2% vs previous period\").",
 			"import": "@parasolui/ui/chart",
 			"also": [],
 			"origin": "Parasol UI"
@@ -2437,7 +2454,7 @@
 			"kind": "part",
 			"name": "LineChart",
 			"group": "Charts",
-			"summary": "Values over time, one or more series; `compare` draws the last series as a dashed previous period.",
+			"summary": "Values over time, one or more series; `compare` draws the last series as a dashed previous period. `reference={{ value, label }}` draws a threshold as a dashed line named at its right end; `zero={false}` or `min` starts the axis near the data, with a middle tick.",
 			"import": "@parasolui/ui/chart",
 			"also": [],
 			"origin": "Parasol UI"
@@ -2447,7 +2464,7 @@
 			"kind": "part",
 			"name": "AreaChart",
 			"group": "Charts",
-			"summary": "A whole split into parts over time, stacked, with a total in the tooltip.",
+			"summary": "A whole split into parts over time, stacked, with a total in the tooltip. `reference`, `zero={false}` and `min` as on `LineChart`, for the total.",
 			"import": "@parasolui/ui/chart",
 			"also": [],
 			"origin": "Parasol UI"
@@ -2457,7 +2474,7 @@
 			"kind": "part",
 			"name": "BarChart",
 			"group": "Charts",
-			"summary": "A value per label (day, plan, country) as columns; several series `stacked` or side by side.",
+			"summary": "A value per label (day, plan, country) as columns; several series `stacked` or side by side. Values below 0 hang down from a zero line (a diverging chart), the axis labeled below 0, at 0 and above. `total=\"Net\"` names each column's sum in the tooltip and adds it to the card's table.",
 			"import": "@parasolui/ui/chart",
 			"also": [],
 			"origin": "Parasol UI"
@@ -2477,7 +2494,7 @@
 			"kind": "part",
 			"name": "KpiRow",
 			"group": "Charts",
-			"summary": "The top of a dashboard: a row of headline numbers with labels, changes and sparklines. A tile can be a link (`href`) or, with `onselect`, a button that hands back its item, to the list behind a count; `current` draws the one in view as selected.",
+			"summary": "The top of a dashboard: a row of headline numbers with labels, changes and sparklines. A tile can be a link (`href`) or, with `onselect`, a button that hands back its item, to the list behind a count; `current` draws the one in view as selected. A tile's `sub` is a line under its number (\"vs. previous 30 days\") and its `tip` an info button with a tooltip; `loading` draws skeletons at each line's height.",
 			"import": "@parasolui/ui/chart",
 			"also": [],
 			"origin": "Parasol UI"
@@ -2487,7 +2504,7 @@
 			"kind": "part",
 			"name": "BarList",
 			"group": "Charts",
-			"summary": "A ranked list with long names (top pages, referrers): name and value over a tinted bar; rows can be links or buttons.",
+			"summary": "A ranked list with long names (top pages, referrers): name and value over a tinted bar; rows can be links or buttons; in a `ChartCard` they are its table.",
 			"import": "@parasolui/ui/chart",
 			"also": [],
 			"origin": "Parasol UI"
@@ -2563,10 +2580,11 @@
 			"kind": "part",
 			"name": "ChartFocus",
 			"group": "Charts",
-			"summary": "The value a `ChartCard`'s number shows while a mark is focused; a chart of your own reads it with `chartFocus()` and calls `set(value, label)`, leaves out the series named in `hidden` (the Legend's), and gives its numbers to `table` (a `ChartTable`) for the Table view.",
+			"summary": "The value a `ChartCard`'s number shows while a mark is focused; a chart of your own reads it with `chartFocus()` and calls `set(value, label)`, leaves out the series named in `hidden` (the Legend's), and gives its numbers to `table` (a `ChartTable`) for the Table view. A frame of your own in place of `ChartCard` gives its charts one with `provideChartFocus(new ChartFocus())` and reads it back.",
 			"import": "@parasolui/ui/chart",
 			"also": [
-				"chartFocus"
+				"chartFocus",
+				"provideChartFocus"
 			],
 			"origin": "Parasol UI"
 		},

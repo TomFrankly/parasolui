@@ -1,6 +1,8 @@
-<!-- SettingRow: a label at the start and one control at the end, a dropdown or a switch; a badge, a setting that depends on the one above, and one disabled with its reason. -->
+<!-- SettingRow: a label at the start and one control at the end, a dropdown or a switch; a badge, a setting that depends on the one above, and one disabled with its reason, and an info button after a name (`info`). -->
 <script lang="ts">
-	import { SettingRow } from '@parasolui/ui/desktop'
+	import { SettingRow, shellTooltip } from '@parasolui/ui/desktop'
+	import { Button } from '@parasolui/ui/button'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import * as Select from '@parasolui/ui/select'
 	import { Switch } from '@parasolui/ui/switch'
 
@@ -9,6 +11,7 @@
 	let sounds = $state(true)
 	let alerts = $state(false)
 	let sync = $state(true)
+	let confirm = $state(true)
 	const APPEARANCES = [
 		{ id: 'light', label: 'Light' },
 		{ id: 'dark', label: 'Dark' },
@@ -41,6 +44,10 @@
 		</SettingRow>
 		<SettingRow label="Play sounds" badge="New"><Switch bind:checked={sounds} aria-label="Play sounds" /></SettingRow>
 		<SettingRow label="Sound for alerts" sub disabled={!sounds}><Switch bind:checked={alerts} aria-label="Sound for alerts" /></SettingRow>
+		<SettingRow label="Confirm before deleting">
+			{#snippet info()}<Button size="icon-xs" variant="ghost" class="text-muted-foreground" aria-label="About confirming" {@attach shellTooltip('Asks once before anything is deleted. Deleted items stay in Trash for 30 days either way.')}><ParasolIcon name="lucide:info" /></Button>{/snippet}
+			<Switch bind:checked={confirm} aria-label="Confirm before deleting" />
+		</SettingRow>
 		<SettingRow label="Sync over cellular" disabled reason="Your admin turned this off"><Switch bind:checked={sync} aria-label="Sync over cellular" /></SettingRow>
 	</div>
 	<p class="text-label text-muted-foreground">Change each setting. Every row is one row tall, whatever its control, and the labels line up at the start. Turn off Play sounds: Sound for alerts, which depends on it, grays out.</p>

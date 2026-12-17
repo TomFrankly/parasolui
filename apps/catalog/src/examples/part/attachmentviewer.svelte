@@ -4,10 +4,20 @@
   HTML page with a script that would mark the window if it ran, and an SVG with a script, an
   onload and a foreignObject. The page shows as its source and opens in a tab as plain text; the
   SVG is cleaned before it shows. "Photo.png" is that same page under a picture's name.
+  The settings above it try the options for a file opened as a page of its own: Images (Viewer shows
+  them in the lightbox's viewer, inline), Actions (only where nothing else downloads), Keep PDFs open, and
+  Cache shown files (each file shown once by showFileUrl, then drawn from its URL). Plan.key has
+  its own label and icon, and the viewer reports each picture's or clip's size under it.
 -->
+<script module lang="ts">
+	export const also = ['part:showfileurl']
+</script>
+
 <script lang="ts">
 	import * as Select from '@parasolui/ui/select'
-	import { AttachmentViewer } from '@parasolui/ui/attachment-viewer'
+	import { AttachmentViewer, showFileUrl, type MediaFacts, type ShownFile } from '@parasolui/ui/attachment-viewer'
+	import { SettingRow } from '@parasolui/ui/desktop'
+	import { Switch } from '@parasolui/ui/switch'
 
 	/** What a script in a hostile file would do if it ran: the example says so under the viewer. */
 	const RUNS = '<script>try { (window.opener || parent).document.body.dataset.attachmentRan = "1" } catch {}<\/script>'
@@ -24,11 +34,46 @@
 		{ name: 'Photo.png', file: new Blob([PAGE], { type: 'image/png' }) },
 		{ name: 'Hills.png', file: new Blob([bytes(PNG)], { type: 'image/png' }) },
 		{ name: 'Report.pdf', file: new Blob([PDF], { type: 'application/pdf' }) },
+		{ name: 'Budget.pdf', file: new Blob([PDF.replace('Quarterly report', 'Budget 2027')], { type: 'application/pdf' }) },
 		{ name: 'sync.log', file: new Blob([LOG], { type: 'text/plain' }) },
 		{ name: 'Setup.exe', file: new Blob([new Uint8Array([0x4d, 0x5a, 0x90, 0, 3, 0, 0, 0])], { type: 'application/x-msdownload' }) },
+		{ name: 'Plan.key', file: new Blob([new Uint8Array([0x50, 0x4b, 3, 4, 20, 0, 0, 0])]), label: 'Keynote deck', icon: 'lucide:presentation' },
 	]
 	let picked = $state('Invoice.html')
 	const shown = $derived(FILES.find((f) => f.name === picked) ?? FILES[0])
+
+	let picture = $state<'image' | 'viewer'>('image')
+	let fallback = $state(false)
+	let keepPdfs = $state(false)
+	let cache = $state(false)
+	let facts = $state<MediaFacts | null>(null)
+	$effect(() => {
+		void picked
+		facts = null
+	})
+
+	/** Each file shown once and kept, as an app keeps its attachments: its URL lives as long as the cache. */
+	const cached = new Map<string, Promise<ShownFile>>()
+	const done = new Map<string, ShownFile>()
+	let ready = $state<ShownFile | null>(null)
+	$effect(() => {
+		const f = shown
+		const have = cache ? (done.get(f.name) ?? null) : null
+		ready = have
+		if (!cache || have) return
+		let live = true
+		let entry = cached.get(f.name)
+		if (!entry) cached.set(f.name, (entry = showFileUrl(f.file, f.name)))
+		entry.then((s) => {
+			done.set(f.name, s)
+			if (live) ready = s
+		})
+		return () => (live = false)
+	})
+	$effect(() => () => {
+		for (const s of cached.values()) void s.then((x) => URL.revokeObjectURL(x.url))
+	})
+	const factsText = (f: MediaFacts) => [f.width && f.height ? `${f.width} × ${f.height}` : '', f.duration ? `${f.duration.toFixed(1)} s` : ''].filter(Boolean).join(', ')
 </script>
 
 <div class="flex flex-col gap-3">
@@ -41,9 +86,38 @@
 		</Select.Root>
 	</label>
 
-	<div class="h-[22rem] rounded-lg border border-border p-3">
-		<AttachmentViewer file={shown.file} name={shown.name} previewBytes={4096} data-testid="attachment-viewer" />
+	<div class="flex max-w-md flex-col">
+		<SettingRow label="Images" size="sm">
+			<Select.Root type="single" bind:value={picture}>
+				<Select.Trigger size="sm" aria-label="Images" data-testid="attachment-picture">{picture === 'viewer' ? 'Viewer' : 'Plain'}</Select.Trigger>
+				<Select.Content align="end">
+					<Select.Item value="image" label="Plain" />
+					<Select.Item value="viewer" label="Viewer" />
+				</Select.Content>
+			</Select.Root>
+		</SettingRow>
+		<SettingRow label="Download only for text and other files" size="sm"><Switch bind:checked={fallback} aria-label="Download only for text and other files" /></SettingRow>
+		<SettingRow label="Keep PDFs open" size="sm"><Switch bind:checked={keepPdfs} aria-label="Keep PDFs open" /></SettingRow>
+		<SettingRow label="Cache shown files" size="sm"><Switch bind:checked={cache} aria-label="Cache shown files" data-testid="attachment-cache" /></SettingRow>
 	</div>
+
+	<div class="h-[22rem] rounded-lg border border-border p-3">
+		<AttachmentViewer
+			file={cache && !ready ? null : shown.file}
+			shown={cache ? ready : null}
+			name={shown.name}
+			key={shown.name}
+			label={shown.label}
+			icon={shown.icon}
+			{picture}
+			actions={fallback ? 'fallback' : 'always'}
+			keep={keepPdfs ? 3 : 0}
+			previewBytes={4096}
+			onfacts={(f) => (facts = f)}
+			data-testid="attachment-viewer"
+		/>
+	</div>
+	{#if facts}<p class="text-label text-muted-foreground" data-testid="attachment-facts">{factsText(facts)}</p>{/if}
 
 	<p class="text-label text-muted-foreground">Invoice.html and Photo.png are a page with a script: both show as text, and Open in New Tab opens plain text. Drawing.svg has a script, an onload and a foreignObject, all removed before it shows. Setup.exe can only be downloaded.</p>
 </div>

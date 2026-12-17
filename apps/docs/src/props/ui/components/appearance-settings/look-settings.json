@@ -28,6 +28,14 @@
 			"required": false,
 			"default": "'md'",
 			"description": "`sm` for a narrow panel: the rows without their descriptions. Default: 'md'."
+		},
+		{
+			"name": "descriptions",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "The rows' descriptions on a page. `false` leaves them out; a row that's off still says why. Default: true."
 		}
 	],
 	"extends": []

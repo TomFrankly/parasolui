@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 // DataTable's default column sizes (dataTable.ts gridTracks): a column without a width is as wide
-// as its widest cell, up to the cap, and a column of numbers lines its header up with its digits.
+// as its widest cell, up to the cap, and a number column's header ends on its digits' edge.
 // Checked in two themes and at each density, since the cell padding comes from density tokens.
 
 const THEMES = ['', 'nordDark']
@@ -10,7 +10,7 @@ const DENSITIES = ['', 'desktop', 'large']
 type Measure = {
 	columns: { label: string; width: number; content: number; truncated: string[] }[]
 	cap: number
-	ends: { label: string; header: number; cells: number[] }[]
+	ends: { label: string; header: number; more: boolean; cells: number[] }[]
 }
 
 const measure = (page: Page, density: string) =>
@@ -23,11 +23,16 @@ const measure = (page: Page, density: string) =>
 			const s = getComputedStyle(el)
 			return parseFloat(s.paddingLeft) + parseFloat(s.paddingRight)
 		}
-		// The width a cell's content asks for: its text's full width (and margins) plus the cell's padding.
+		const outer = (el: HTMLElement) => {
+			const s = getComputedStyle(el)
+			return el.scrollWidth + parseFloat(s.marginLeft) + parseFloat(s.marginRight)
+		}
+		// The width a cell's content asks for: its text's full width (and margins) plus the cell's padding,
+		// and in a header what the app adds after the label (`header`, an info button).
 		const wants = (el: HTMLElement) => {
 			const inner = el.querySelector<HTMLElement>('button, span') ?? el
-			const s = getComputedStyle(inner)
-			return inner.scrollWidth + parseFloat(s.marginLeft) + parseFloat(s.marginRight) + pad(el)
+			const more = el.querySelector<HTMLElement>(':scope > .parasol-table-th-more')
+			return outer(inner) + (more && more.offsetWidth ? outer(more) : 0) + pad(el)
 		}
 		// The cap: --parasol-table-column-max where an app sets it, else 24em of the table's text.
 		const probe = document.createElement('div')
@@ -47,11 +52,17 @@ const measure = (page: Page, density: string) =>
 		const ends = heads
 			.map((h, i) => ({ h, i }))
 			.filter(({ h }) => h.dataset.align === 'end')
-			.map(({ h, i }) => ({
-				label: h.textContent!.trim(),
-				header: h.querySelector('span')!.getBoundingClientRect().right,
-				cells: cellsOf(i).map((c) => c.querySelector('span')!.getBoundingClientRect().right),
-			}))
+			.map(({ h, i }) => {
+				// The last thing in the header: what `header` adds (an icon button's glyph), else the label.
+				const glyph = h.querySelector<SVGElement>('.parasol-table-th-more [data-slot="button"] svg')
+				const label = h.querySelector('span')!
+				return {
+					label: label.textContent!.trim(),
+					header: (glyph ?? label).getBoundingClientRect().right,
+					more: !!glyph,
+					cells: cellsOf(i).map((c) => c.querySelector('span')!.getBoundingClientRect().right),
+				}
+			})
 		return { columns, cap, ends }
 	}, density)
 
@@ -76,6 +87,8 @@ for (const theme of THEMES) {
 			test("a column of numbers lines its header up with its digits' right edge", async ({ page }) => {
 				const m = await measure(page, density)
 				expect(m.ends.length).toBeGreaterThan(0)
+				// The example's Captures column has a control after its label: that is what ends on the digits.
+				expect(m.ends.some((e) => e.more)).toBe(true)
 				for (const e of m.ends) for (const right of e.cells) expect(Math.abs(e.header - right), e.label).toBeLessThanOrEqual(1)
 			})
 		})
