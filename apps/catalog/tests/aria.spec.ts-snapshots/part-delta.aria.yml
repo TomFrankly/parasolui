@@ -1,1 +1,11 @@
-- main: /Visitors 8\.4% Revenue 2\.1% Error rate \d+\.\d+% Churn 1\.3% Bounce rate 0%/
+- main:
+  - text: Visitors
+  - img "+8.4% vs previous period"
+  - text: Revenue
+  - img "−2.1% vs previous period"
+  - text: Error rate
+  - img /−\d+\.\d+% vs previous period/
+  - text: Churn
+  - img "+1.3% vs previous period"
+  - text: Bounce rate
+  - img "0% vs previous period"

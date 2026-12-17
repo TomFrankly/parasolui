@@ -1,4 +1,4 @@
-<!-- ChartCard: the frame for a chart. The switcher picks the period; point at the line (or focus it and press ← →) and the big number and the sub line follow the day. Click a legend key to hide its series (the axis rescales); the table button shows the numbers as a table. The second card keeps its number and sub line fixed (`follow={false}`): the day shows only in the tooltip. Turn on Loading to see both cards' skeletons, at the loaded cards' heights. -->
+<!-- ChartCard: the frame for a chart. The switcher picks the period; point at the line (or focus it and press ← →) and the big number and the sub line follow the day. Click a legend key to hide its series (the axis rescales); the table button shows the numbers as a table, its first column headed Day. A screen reader hears the change badge with what it compares against (`deltaLabel`). The second card keeps its number and sub line fixed (`follow={false}`): the day shows only in the tooltip. Turn on Loading to see both cards' skeletons, at the loaded cards' heights. -->
 <script lang="ts">
 	import { ChartCard, LineChart } from '@parasolui/ui/chart'
 	import { SegmentedControl } from '@parasolui/ui/desktop'
@@ -25,6 +25,8 @@
 		description="{days[30 - n]} – {days[29]}"
 		value={sum(now)}
 		delta={change}
+		deltaLabel="vs. previous {n} days"
+		rowHeader="Day"
 		{loading}
 		legend={[{ name: 'This period' }, { name: 'Previous period', color: 'var(--parasol-chart-compare)' }]}
 	>
@@ -33,7 +35,7 @@
 		{/snippet}
 		<LineChart labels={days.slice(-n)} series={[{ name: 'This period', values: now }, { name: 'Previous period', values: before }]} compare />
 	</ChartCard>
-	<ChartCard title="Visitors per day" description="Last 30 days" value={sum(visitors)} delta={8.4} follow={false} {loading} loadingHeight={160}>
+	<ChartCard title="Visitors per day" description="Last 30 days" value={sum(visitors)} delta={8.4} deltaLabel="vs. previous 30 days" follow={false} {loading} loadingHeight={160}>
 		<LineChart labels={days} series={[{ name: 'Visitors', values: visitors }]} height={160} />
 	</ChartCard>
 </div>

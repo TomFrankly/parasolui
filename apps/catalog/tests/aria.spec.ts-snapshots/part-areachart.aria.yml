@@ -3,7 +3,8 @@
     - heading "Visitors by channel" [level=3]
     - paragraph: Jun – Nov
     - button "Show as table"
-    - text: /\d+,\d+ 6\.2%/
+    - text: /\d+,\d+/
+    - img "+6.2% vs previous period"
     - toolbar "Legend":
       - button "Organic" [pressed]
       - button "Direct" [pressed]

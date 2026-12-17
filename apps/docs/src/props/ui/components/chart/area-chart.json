@@ -15,6 +15,13 @@
 			"description": "The labels along the x axis, one per value (days, months)."
 		},
 		{
+			"name": "titles",
+			"kind": "prop",
+			"type": "string[]",
+			"required": false,
+			"description": "Each point's full name, in the order of `labels` (\"Dec 2026\", \"Week of Dec 1, 2026\"): the tooltip's title, the table's row and what a screen reader hears. Default: the labels."
+		},
+		{
 			"name": "series",
 			"kind": "prop",
 			"type": "ChartSeries[]",

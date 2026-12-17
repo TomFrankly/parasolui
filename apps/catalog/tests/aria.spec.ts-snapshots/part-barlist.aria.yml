@@ -2,6 +2,7 @@
   - region "Top pages":
     - heading "Top pages" [level=3]
     - paragraph: /Views, last \d+ days/
+    - button "Show as table"
     - list "Top pages":
       - listitem:
         - button /\/ \d+,\d+/
@@ -18,6 +19,7 @@
   - region "Countries":
     - heading "Countries" [level=3]
     - paragraph: Visitors
+    - button "Show as table"
     - list "Countries":
       - listitem: /United States \d+,\d+/
       - listitem: /United Kingdom \d+,\d+/

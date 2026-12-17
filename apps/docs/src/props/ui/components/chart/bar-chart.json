@@ -15,6 +15,13 @@
 			"description": "The labels along the x axis, one per column."
 		},
 		{
+			"name": "titles",
+			"kind": "prop",
+			"type": "string[]",
+			"required": false,
+			"description": "Each column's full name, in the order of `labels` (\"Dec 2026\", \"Week of Dec 1, 2026\"): the tooltip's title, the table's row and what a screen reader hears. Default: the labels."
+		},
+		{
 			"name": "series",
 			"kind": "prop",
 			"type": "ChartSeries[]",
@@ -28,6 +35,13 @@
 			"required": false,
 			"default": "false",
 			"description": "Stack the series in one column; otherwise they stand side by side."
+		},
+		{
+			"name": "total",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The name of each column's sum (\"Net\"): the tooltip's total row and, inside a ChartCard, a last column of the table. Without it, a stacked chart's tooltip still totals as \"Total\" and the table has no total."
 		},
 		{
 			"name": "format",

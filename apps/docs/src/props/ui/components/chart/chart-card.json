@@ -51,6 +51,13 @@
 			"description": "Change in percent beside the number."
 		},
 		{
+			"name": "deltaLabel",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "What `delta` compares against, read after it by screen readers as a KpiRow tile's sub line is (\"+8.4% vs. previous 30 days\"). Default: 'vs previous period'."
+		},
+		{
 			"name": "better",
 			"kind": "prop",
 			"type": "'up' | 'down'",
@@ -72,6 +79,13 @@
 			"required": false,
 			"default": "true",
 			"description": "The button that shows the chart's numbers as a table (default on, when the chart gives its numbers)."
+		},
+		{
+			"name": "rowHeader",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The heading of the table's first column, over the rows' names (\"Month\", \"Page\"). Default: the chart's own ('Name' for a DonutChart or BarList, 'Point' for a ScatterChart), else 'Label'."
 		},
 		{
 			"name": "follow",

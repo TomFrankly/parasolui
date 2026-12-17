@@ -110,7 +110,7 @@
 			"kind": "snippet",
 			"type": "Snippet<[TableColumn<T>]>",
 			"required": false,
-			"description": "More in a column's header, after its label (before it in a number column): an info button with a tooltip, say. Outside the sort button."
+			"description": "A control in a column's header, after its label and outside the sort button (a menu or filter button). To explain a column, give it a `tip` instead."
 		}
 	],
 	"extends": []

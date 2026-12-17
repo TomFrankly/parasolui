@@ -83,6 +83,20 @@
 			"description": "The text is edited in another editor too: a new value merges in, keeping this one's caret, scroll and undo."
 		},
 		{
+			"name": "language",
+			"kind": "prop",
+			"type": "Extension",
+			"required": false,
+			"description": "The language in place of Markdown, to edit a code file: a CodeMirror language (`javascript()`), colored with the theme's code syntax tokens unless it brings its own; `[]` for plain text. Default: Markdown. A new one swaps in place."
+		},
+		{
+			"name": "extensions",
+			"kind": "prop",
+			"type": "Extension",
+			"required": false,
+			"description": "The app's own CodeMirror extensions, after the editor's (line numbers, a minimap). A new list swaps in place, keeping the text, caret, scroll and undo."
+		},
+		{
 			"name": "class",
 			"kind": "prop",
 			"type": "string",
