@@ -2527,10 +2527,12 @@
 			"kind": "part",
 			"name": "formatChartValue",
 			"group": "Charts",
-			"summary": "A value as a chart writes it, and in full (for a tooltip); the color of series *i*; a round axis top and ticks, for a chart of your own.",
+			"summary": "A value as a chart writes it, and in full (for a tooltip); an axis tick with the decimals a small step needs (0.015%); the largest value for an axis, values under 1 kept on their own scale; the color of series *i*; a round axis top and ticks, for a chart of your own.",
 			"import": "@parasolui/ui/chart",
 			"also": [
 				"exactChartValue",
+				"chartTickValue",
+				"chartAxisMax",
 				"seriesColor",
 				"ticks"
 			],
@@ -3178,7 +3180,7 @@
 			"kind": "part",
 			"name": "NumberField",
 			"group": "Inputs",
-			"summary": "A number in a SettingRow: type it, step it with Up/Down, or drag its unit (Shift round values, Cmd/Ctrl fine, `log`); double-click the unit for `reset`.",
+			"summary": "A number in a SettingRow: type it, step it with Up/Down, or drag its unit (Shift round values, Cmd/Ctrl fine, `log`); double-click the unit for `reset`. Digits are grouped (4,000) except while editing; `format` for your own (`String` for none).",
 			"import": "@parasolui/ui/number-field",
 			"also": [],
 			"origin": "Parasol UI"
@@ -3559,7 +3561,7 @@
 			"kind": "part",
 			"name": "Dialog",
 			"group": "Overlays and menus",
-			"summary": "A modal: `look=\"surface\"` in a desktop app; `solid` keeps a surface dialog a solid card while the look's panels are see-through (Glass, Frost), for one holding a data view or table. `Body` scrolls between the header and the footer, which keep their place (`inset` makes it a bordered well, for a log or error details). `Action` is the primary button, pressed by ↵ (⌘↵ from anywhere, and only ⌘↵ when it's `destructive` and can't be undone), and `Cancel` the ghost button with an esc chip (rule 18). `Dialog.Danger` is the confirm for a destructive action that can't be undone, its friction set by `level` (`DangerLevel`: confirm, or type the name to arm it); `DangerHeader` is its header, for a host's own confirm that should read the same. `CardContent` centers the dialog on the extension's popup card instead of the window. `Content`'s `container` (an element) draws a surface or card dialog inside that element instead of over the window (sized and centered to it, the scrim covering only it, no scroll lock, only the rest of the element inert, a click on the page outside it closes it), for an app shown in a box on a larger page; the element must be positioned and clip. `Dialog.Danger` takes the same `container`. `Scrim` and `Panel` are the overlay and the dialog box drawn and placed by their caller, with no trap, focus or close of the kit's, for a dialog that owns its keys and lifetime. Each part is also exported as `DialogContent`, `DialogTitle`… (`DangerDialog` for `Danger`). `surfaceDismisses`, `containedDismisses` and `confirmTextMatches` are the close and arming rules, for a test or a confirm of your own.",
+			"summary": "A modal: `look=\"surface\"` in a desktop app; `solid` keeps a surface dialog a solid card while the look's panels are see-through (Glass, Frost), for one holding a data view or table. `Body` scrolls between the header and the footer, which keep their place (`inset` makes it a bordered well, for a log or error details). `Action` is the primary button, pressed by ↵ (⌘↵ from anywhere, and only ⌘↵ when it's `destructive` and can't be undone), and `Cancel` the ghost button with an esc chip (rule 18). `Dialog.Danger` is the confirm for a destructive action that can't be undone, its friction set by `level` (`DangerLevel`: confirm, or type the name to arm it), and runs `onconfirm` before it closes, so a target cleared on close is still there; `DangerHeader` is its header, for a host's own confirm that should read the same. `CardContent` centers the dialog on the extension's popup card instead of the window. `Content`'s `container` (an element) draws a surface or card dialog inside that element instead of over the window (sized and centered to it, the scrim covering only it, no scroll lock, only the rest of the element inert, a click on the page outside it closes it), for an app shown in a box on a larger page; the element must be positioned and clip. While a `DesktopShell fill=\"window\"` holds the page, dialogs skip Bits UI's body scroll lock (nothing can scroll), unless one sets `preventScroll`. `Dialog.Danger` takes the same `container`. `Scrim` and `Panel` are the overlay and the dialog box drawn and placed by their caller, with no trap, focus or close of the kit's, for a dialog that owns its keys and lifetime. Each part is also exported as `DialogContent`, `DialogTitle`… (`DangerDialog` for `Danger`). `surfaceDismisses`, `containedDismisses` and `confirmTextMatches` are the close and arming rules, for a test or a confirm of your own.",
 			"import": "@parasolui/ui/dialog",
 			"also": [
 				"Dialog.Trigger",

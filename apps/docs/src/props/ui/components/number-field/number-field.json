@@ -79,6 +79,14 @@
 			"description": "Dragging the unit moves the value by ratio, not by amount (a log-scale setting; needs `min` above 0)."
 		},
 		{
+			"name": "format",
+			"kind": "prop",
+			"type": "(value: number) => string",
+			"required": false,
+			"default": "grouped",
+			"description": "How the value reads while the field isn't being edited. Default: digits grouped (4,000); `String` for none (a year)."
+		},
+		{
 			"name": "class",
 			"kind": "prop",
 			"type": "string",

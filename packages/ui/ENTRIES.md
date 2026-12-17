@@ -102,7 +102,9 @@ Anything else in the package is private and can move.
 - `ScatterChart`
 - `ShareBar`
 - `Sparkline`
+- `chartAxisMax`
 - `chartFocus`
+- `chartTickValue`
 - `exactChartValue`
 - `formatChartValue`
 - `seriesColor`

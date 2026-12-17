@@ -4,7 +4,7 @@
 </script>
 
 <script lang="ts">
-	import { formatChartValue, seriesColor, ticks, type ChartFormat } from '@parasolui/ui/chart'
+	import { chartAxisMax, chartTickValue, formatChartValue, seriesColor, ticks, type ChartFormat } from '@parasolui/ui/chart'
 	import { Input } from '@parasolui/ui/input'
 
 	let raw = $state('1284.5')
@@ -19,7 +19,7 @@
 			{#each formats as f (String(f))}
 				<tr><td class="pe-6 text-muted-foreground">{f}</td><td class="tabular-nums">{formatChartValue(v, f)}</td></tr>
 			{/each}
-			<tr><td class="pe-6 text-muted-foreground">ticks(v, 2)</td><td class="tabular-nums">{ticks(v, 2).ticks.map((t) => formatChartValue(t, 'number', true)).join(' · ')}</td></tr>
+			<tr><td class="pe-6 text-muted-foreground">ticks(v, 2)</td><td class="tabular-nums">{ticks(chartAxisMax([v]), 2).ticks.map((t) => chartTickValue(t)).join(' · ')}</td></tr>
 		</tbody>
 	</table>
 	<div class="flex flex-wrap gap-2" aria-label="Series colors">
