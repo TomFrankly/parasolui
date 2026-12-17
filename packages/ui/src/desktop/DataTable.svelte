@@ -176,6 +176,7 @@
 						/>
 					</button>
 				{:else if c.tip}
+					<!-- svelte-ignore a11y_no_noninteractive_tabindex (a Tab stop so a keyboard reaches the column's tip, as the sort button is for a sortable column) -->
 					<span class="parasol-table-label" class:sr-only={c.hideLabel} tabindex="0" aria-describedby={described} {@attach shellTooltip(c.tip)}>{c.label}</span>
 				{:else}
 					<span class:sr-only={c.hideLabel}>{c.label}</span>
