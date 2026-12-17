@@ -1,10 +1,13 @@
 - main:
+  - text: Row height
+  - combobox "Row height": Compact
   - grid "Flows":
-    - row "Flow Captures Last run":
+    - row "Flow Captures About captures Last run":
       - columnheader "Flow":
         - button "Flow"
-      - columnheader "Captures":
+      - columnheader "Captures About captures":
         - button "Captures"
+        - button "About captures"
       - columnheader "Last run":
         - button "Last run"
     - row /Reading list \d+ Today/ [selected]:

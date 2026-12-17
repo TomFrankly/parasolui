@@ -9,4 +9,4 @@
       - button "Direct" [pressed]
       - button "Referral" [pressed]
       - button "Social" [pressed]
-    - 'img "Stacked area chart: Organic, Direct, Referral, Social, Jun to Nov"': /0 [\d,.]+[bkmBKM]+ Jun Jul Aug Sep Oct Nov/
+    - 'img /Stacked area chart: Organic, Direct, Referral, Social, Jun to Nov, Goal [\d,.]+[bkmBKM]+/': /0 [\d,.]+[bkmBKM]+ Jun Jul Aug Sep Oct Nov Goal [\d,.]+[bkmBKM]+/

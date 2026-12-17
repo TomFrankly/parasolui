@@ -1,9 +1,13 @@
 - main:
+  - switch "Loading"
+  - text: Loading
   - list "Key numbers":
-    - listitem: /Visitors \d+,\d+ 8\.4%/
-    - listitem: /Revenue \$\d+,\d+ 3\.1%/
-    - listitem: Conversion 3.8% 0.6%
-    - listitem: /Avg\. visit [\d,.]+[bkmBKM]+ \d+[hmsp]+ 5%/
+    - listitem: /Visitors \d+,\d+ 8\.4% vs\. previous \d+ days/
+    - listitem: /Revenue \$\d+,\d+ 3\.1% vs\. previous \d+ days/
+    - listitem:
+      - text: /Conversion 3\.8% 0\.6% vs\. previous \d+ days/
+      - 'button "About Conversion: Visits that ended in a sign-up, out of all visits."'
+    - listitem: /Avg\. visit [\d,.]+[bkmBKM]+ \d+[hmsp]+ 5% vs\. previous \d+ days/
   - list "Key numbers":
     - listitem:
       - button /Broken \d+/ [pressed]

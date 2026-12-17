@@ -1,0 +1,4 @@
+- listbox:
+  - option "Compact" [selected]
+  - option "Normal"
+  - option "Roomy"
