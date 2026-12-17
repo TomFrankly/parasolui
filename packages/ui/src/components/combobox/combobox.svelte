@@ -139,7 +139,7 @@
 		placeholder?: string;
 		/** With `trigger="select"`: its height, as Select.Trigger's: 'default' (32px) or 'sm' (28px). */
 		size?: "sm" | "default";
-		/** With `trigger="select"`: attributes for its button (`aria-label`, `id`, `disabled`, `class`, `data-testid`). */
+		/** With `trigger="select"`: attributes for its button (`aria-labelledby`, `aria-label`, `id`, `disabled`, `class`, `data-testid`). An `aria-labelledby` gets the shown value added, so the name says it too. */
 		triggerProps?: Record<string, unknown>;
 		/** One row's content (default: its label). */
 		item?: Snippet<[T, { selected: boolean; highlighted: boolean }]>;
@@ -357,9 +357,10 @@
 					data-slot="combobox-trigger"
 					data-size={size}
 					data-placeholder={chosenText ? undefined : ""}
+					aria-labelledby={triggerProps?.["aria-labelledby"] ? `${triggerProps["aria-labelledby"]} ${uid}-value` : undefined}
 					class={cn(selectTriggerClass, triggerProps?.class as string | undefined)}
 				>
-					<span data-slot="select-value">{chosenText || placeholder}</span>
+					<span id="{uid}-value" data-slot="select-value">{chosenText || placeholder}</span>
 					<ParasolIcon name="lucide:chevron-down" class="text-muted-foreground size-4 pointer-events-none" />
 				</button>
 			{/snippet}

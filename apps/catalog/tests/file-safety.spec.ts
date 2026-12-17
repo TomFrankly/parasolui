@@ -100,4 +100,81 @@ test('a program is only for downloading, and downloads as its own bytes', async 
 	expect(errors).toEqual([])
 })
 
+/** Turns on one of the example's options before a file is picked. */
+async function option(page: Page, which: 'viewer' | 'cache') {
+	if (which === 'viewer') {
+		await page.getByRole('combobox', { name: 'Images' }).click()
+		await page.getByRole('option', { name: 'Viewer' }).click()
+	} else {
+		await page.getByRole('switch', { name: 'Cache shown files' }).click()
+	}
+}
+
+test('the inline viewer draws a scripted SVG only once cleaned, and runs nothing', async ({ page }) => {
+	const errors = await open(page, 'Invoice.html')
+	await option(page, 'viewer')
+	await page.getByRole('combobox', { name: 'Attachment to show' }).click()
+	await page.getByRole('option', { name: 'Drawing.svg' }).click()
+	await expect(viewer(page)).toHaveAttribute('data-show', 'svg')
+	const img = viewer(page).locator('.parasol-attachment-viewer img.media-lightbox-image')
+	await expect(img).toHaveAttribute('src', /^blob:/)
+	await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(240)
+	const shown = await blobOf(page, (await img.getAttribute('src'))!)
+	expect(shown.type).toBe('image/svg+xml')
+	expect(shown.text).not.toMatch(/script|onload|foreignObject|iframe|attachmentRan/i)
+	await expect(page.getByTestId('attachment-facts')).toHaveText('240 × 160')
+	expect(await ran(page)).toBeNull()
+	expect(errors).toEqual([])
+})
+
+test('in the inline viewer a page named like a picture still shows as text', async ({ page }) => {
+	const errors = await open(page, 'Invoice.html')
+	await option(page, 'viewer')
+	await page.getByRole('combobox', { name: 'Attachment to show' }).click()
+	await page.getByRole('option', { name: 'Photo.png' }).click()
+	await expect(viewer(page)).toHaveAttribute('data-show', 'text')
+	await expect(viewer(page).locator('img, iframe, .media-lightbox')).toHaveCount(0)
+	expect(await ran(page)).toBeNull()
+	expect(errors).toEqual([])
+})
+
+test('a file shown once and cached (showFileUrl) is still text when it is a page, and opens as plain text', async ({ page, context }) => {
+	const errors = await open(page, 'Invoice.html')
+	await option(page, 'cache')
+	await expect(viewer(page)).toHaveAttribute('data-show', 'text')
+	await expect(viewer(page).locator('pre')).toContainText('<h1>Pay now</h1>')
+	const opened = context.waitForEvent('page')
+	await viewer(page).getByRole('button', { name: 'Open in New Tab' }).click()
+	const tab = await opened
+	await tab.waitForLoadState()
+	expect(await tab.evaluate(() => document.contentType)).toBe('text/plain')
+	await expect(tab.locator('script')).toHaveCount(0)
+	expect(await ran(tab)).toBeNull()
+	expect(await ran(page)).toBeNull()
+	expect(errors).toEqual([])
+})
+
+test('a cached SVG is the cleaned one, and the same URL each time it shows', async ({ page }) => {
+	const errors = await open(page, 'Invoice.html')
+	await option(page, 'cache')
+	const pick = async (name: string) => {
+		await page.getByRole('combobox', { name: 'Attachment to show' }).click()
+		await page.getByRole('option', { name }).click()
+	}
+	await pick('Drawing.svg')
+	await expect(viewer(page)).toHaveAttribute('data-show', 'svg')
+	const img = viewer(page).locator('img')
+	const first = (await img.getAttribute('src'))!
+	const shown = await blobOf(page, first)
+	expect(shown.type).toBe('image/svg+xml')
+	expect(shown.text).not.toMatch(/script|onload|foreignObject|iframe|attachmentRan/i)
+	await pick('Hills.png')
+	await expect(viewer(page)).toHaveAttribute('data-show', 'image')
+	await pick('Drawing.svg')
+	await expect(img).toHaveAttribute('src', first)
+	expect((await blobOf(page, first)).type).toBe('image/svg+xml')
+	expect(await ran(page)).toBeNull()
+	expect(errors).toEqual([])
+})
+
 markKnown()
