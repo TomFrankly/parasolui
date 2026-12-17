@@ -282,6 +282,25 @@ test.describe('CommandPalette: search, pages, tiles and what leads', () => {
 		await expect(activeRow(page).locator('[data-part="via"]')).toHaveCount(0)
 	})
 
+	test('a long hint is cut before the name, and shows whole in a tooltip', async ({ page }) => {
+		// A narrow window: the row has room for the name and only part of the hints.
+		await page.setViewportSize({ width: 375, height: 812 })
+		const field = await openDemo(page)
+		await field.pressSequentially('onboarding')
+		await expect.poll(() => names(page)).toContain('Onboarding interviews')
+		const row = list(page).locator('[data-id="doc:interviews"]')
+		const sizes = await row.evaluate((el) => {
+			const label = el.querySelector<HTMLElement>('.parasol-palette-label')!
+			const hint = el.querySelector<HTMLElement>('[data-part="hint"]')!
+			return { nameCut: label.scrollWidth > label.clientWidth, hintCut: hint.scrollWidth > hint.clientWidth, hint: hint.offsetWidth, row: el.clientWidth }
+		})
+		expect(sizes.nameCut).toBe(false)
+		expect(sizes.hintCut).toBe(true)
+		expect(sizes.hint).toBeLessThanOrEqual(sizes.row / 2)
+		await row.locator('[data-part="hint"]').hover()
+		await expect(page.getByRole('tooltip')).toContainText('Research / Onboarding study / Round two / Interviews / Transcripts')
+	})
+
 	test('a search that finds nothing offers the no-match rows', async ({ page }) => {
 		const field = await openDemo(page)
 		await field.pressSequentially('zebra')

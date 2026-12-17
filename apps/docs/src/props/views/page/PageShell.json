@@ -277,6 +277,22 @@
 			"description": "The bar is hidden outside Focus mode too (Hide Toolbar): it slides away and comes back near the top, as in Focus mode."
 		},
 		{
+			"name": "titleHidden",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "No title over the text (an editor of a file's whole text, as VS Code's): the page's `label` still names it."
+		},
+		{
+			"name": "margins",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "The room round the column. False: a small inset, the text close to the pane's sides and top, as a code editor's."
+		},
+		{
 			"name": "text",
 			"kind": "prop",
 			"type": "TextOptions",

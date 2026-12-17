@@ -1,0 +1,37 @@
+- main:
+  - status:
+    - text: Viewing a shared copy.
+    - button "Make a copy"
+  - button "Back"
+  - heading "Acme Corp" [level=2]
+  - toolbar "Acme Corp actions":
+    - button "Share"
+    - button "More actions"
+  - tablist "Page tabs":
+    - tab "Overview"
+    - tab "Orders" [selected]
+  - toolbar "View":
+    - tablist "Views":
+      - tab "All orders" [selected]
+      - tab "Open, 2": Open 2
+    - button "Search this view"
+    - button "New order"
+  - grid "List":
+    - rowgroup:
+      - 'row /SO-\d+ Status: Open/':
+        - 'gridcell /SO-\d+ Status: Open/'
+      - 'row /SO-\d+ Status: Shipped/':
+        - 'gridcell /SO-\d+ Status: Shipped/'
+      - 'row /SO-\d+ Status: Open/':
+        - 'gridcell /SO-\d+ Status: Open/'
+      - row "New":
+        - gridcell "New":
+          - button "New"
+  - status
+  - separator "Page width"
+  - text: Count
+  - radiogroup "Count":
+    - radio "Loading"
+    - radio "2" [checked]
+    - radio /\d+/
+    - radio /\d+/

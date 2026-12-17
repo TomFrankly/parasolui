@@ -25,7 +25,7 @@
 			"kind": "part",
 			"name": "SidebarSection",
 			"group": "Layout",
-			"summary": "A labeled group of sidebar rows. It has no slot for an action beside its label: put the action (New page) as the section's last row, a `SidebarItem` with a `lucide:plus` icon, or use a parent row's `add`. `collapsible` makes the label a button that folds the section away (a chevron after it on hover, and while folded); bind `open` to keep it.",
+			"summary": "A labeled group of sidebar rows. `actions` puts buttons at the heading's end (a ⋯ menu of the section's options, an icon-xs Button as its trigger, as Notion's and Obsidian's sidebar headings have): they show while the heading is pointed at, holds focus or has its menu open, always on a touch screen, and never in a rail (no heading there). An action that adds a row (New page) can also be the section's last row, a `SidebarItem` with a `lucide:plus` icon, or a parent row's `add`. `collapsible` makes the label a button that folds the section away (a chevron after it on hover, and while folded); bind `open` to keep it.",
 			"import": "@parasolui/ui/desktop",
 			"also": [],
 			"origin": "Parasol UI"
@@ -39,6 +39,19 @@
 			"import": "@parasolui/ui/desktop",
 			"also": [
 				"SidebarModeScope"
+			],
+			"origin": "Parasol UI"
+		},
+		{
+			"id": "part:treelist",
+			"kind": "part",
+			"name": "TreeList",
+			"group": "Layout",
+			"summary": "A sidebar tree of any size (a file tree, a workspace's pages): SidebarItem rows drawn as one flat list inside a SidebarSection, only the rows near the screen once there are more than `threshold` (150), so ten thousand rows scroll like ten. Give it `roots`, `nodeKey`, `childrenOf` (read only for open nodes), `expanded` and `onexpand`; its `row` snippet spreads the `props` it's handed on a SidebarItem (`level`, `posinset`, `setsize` for its indent and ARIA place, `expandable`, `expanded`, `ontoggle`, `data-tree-node`). ↑ ↓ → ← reach rows that aren't drawn; `label` adds type-to-find; Home and End and the ends of ↑ ↓ are a surrounding `sidebarTree`'s, as with nested rows, and sidebarTree reads what's under what from its rows when dragging. The focused row, a pressed one, `pins` and the first and last rows stay drawn. `reveal(key, { focus })` scrolls to a row (open its parents first, @parasolui/tree's `pathKeys`); `rows()` is the flat list. In a rail its rows nest as SidebarItem's do. Under the threshold it draws every row, the same as nested rows.",
+			"import": "@parasolui/ui/desktop",
+			"also": [
+				"type TreeListRow",
+				"type TreeListRowProps"
 			],
 			"origin": "Parasol UI"
 		},
@@ -57,9 +70,11 @@
 			"kind": "part",
 			"name": "SidebarMode",
 			"group": "Layout",
-			"summary": "`'open'`, `'rail'` or `'hidden'`: the Sidebar's `mode`.",
+			"summary": "`'open'`, `'rail'` or `'hidden'`: the Sidebar's `mode`. `getSidebarMode()` (called in a component's setup) returns a function that reads how the nearest Sidebar draws now, for an app's own parts inside it (a folder tree that drops its labels in a rail). It isn't always the Sidebar's `mode`: as a narrow shell's home screen (DesktopShell `stack`) the Sidebar draws open whatever `mode` says. `'open'` outside a Sidebar.",
 			"import": "@parasolui/ui/desktop",
-			"also": [],
+			"also": [
+				"getSidebarMode"
+			],
 			"origin": "Parasol UI"
 		},
 		{
@@ -193,6 +208,16 @@
 			"group": "Layout",
 			"summary": "TableOfContents kept current over a page: the h1–h3 in `root` (not those in `[data-toc-skip]`), following edits; the current heading from `scroller`'s scroll (a pane, or the window); a click scrolls there and holds it while pictures above load (scrollToSettled), then focuses the heading (the caret at its start in an editor), smooth unless reduced motion. Hides when the page's text leaves it less than `room` px. `content` (a selector in `root`, PageShell passes `[data-toc-content]`) is the part it belongs beside: while the title and properties fill the pane it stays faded out, and it fades in once that part fills the closed rail's height on screen. PageShell (@parasolui/views) places it on every page.",
 			"import": "@parasolui/ui/table-of-contents",
+			"also": [],
+			"origin": "Parasol UI"
+		},
+		{
+			"id": "part:pagetitlefield",
+			"kind": "part",
+			"name": "PageTitleField",
+			"group": "Layout",
+			"summary": "A page's title typed in place, PageShell's: unboxed, the page's biggest text in the page's font (`--parasol-type-page-h1`, or `size=\"page\"` for a whole page's `--parasol-type-page-title`), growing with its lines, its caret its focus. `bind:value`, `bind:el`, `placeholder` (Untitled), `label`, `readonly`, and `onkeydown` before its own keys. Its keys into the text under it are the TitleFlow a page above set (`setTitleFlow(new TitleFlow())` from @parasolui/editor/title-flow, or `flow`): Enter, ↓ and Tab go into the first PageEditor under it, ↑ and Backspace come back, Escape leaves, a pasted text comes in as one line. For a page of the app's own: a message's Subject over its body. `variant=\"subtitle\"` is a muted one-line field under it (a preview line): Enter never breaks it, and it never takes the page's keys.",
+			"import": "@parasolui/views",
 			"also": [],
 			"origin": "Parasol UI"
 		},
@@ -586,11 +611,12 @@
 			"kind": "part",
 			"name": "scrollStop",
 			"group": "Layout",
-			"summary": "A scroll region the keyboard can reach: an attachment that gives a region a tab stop while it scrolls and holds nothing focusable (axe's scrollable-region-focusable). The kit ScrollArea and DetailPanel use it; add `parasol-focus-inset` for the ring.",
+			"summary": "A scroll region the keyboard can reach: an attachment that gives a region a tab stop while it scrolls and holds nothing focusable (axe's scrollable-region-focusable). The kit ScrollArea and DetailPanel use it; add `parasol-focus-inset` for the ring. `markScrolls()` marks the axes a scroller scrolls on now (`data-scrolls-x`, `data-scrolls-y`, kept current as its size and content change), so `overscroll-behavior: none` goes only where it scrolls: on a view grown to fit its rows inside a page that scrolls, it would end the wheel there. The data views' scrollers use it.",
 			"import": "@parasolui/ui/desktop",
 			"also": [
 				"needsStop",
-				"scrolls"
+				"scrolls",
+				"markScrolls"
 			],
 			"origin": "Parasol UI"
 		},
@@ -613,7 +639,7 @@
 			"kind": "part",
 			"name": "sidebarTree",
 			"group": "Layout",
-			"summary": "Keys and dragging for a tree of nested SidebarItem rows (a page tree, folders): `{@attach sidebarTree({ drop, canDrop, open })}` on the list, `data-tree-node={id}` on each row. ↑ ↓ Home End walk the rows that show (SidebarItem's → ← open and close). A row drags: its middle drops inside (the row ringed, `data-drop-inside`), its top or bottom edge before or after (a drop line); after an open parent lands first among its rows; a closed row held over opens (`open`). Never into itself or its own rows. Reads the rows from the page, so it costs nothing per row.",
+			"summary": "Keys and dragging for a tree of nested SidebarItem rows (a page tree, folders): `{@attach sidebarTree({ drop, canDrop, open })}` on the list, `data-tree-node={id}` on each row. ↑ ↓ Home End walk the rows that show (SidebarItem's → ← open and close; → on an open row steps to its first row, ← on a closed one to its parent). A row drags: its middle drops inside (the row ringed, `data-drop-inside`), its top or bottom edge before or after (a drop line); after an open parent lands first among its rows; a closed row held over opens (`open`). Never into itself or its own rows. Reads the rows from the page, so it costs nothing per row; a TreeList inside hands over its flat rows, so its rows that aren't drawn count too (`flat` for a flat list of your own).",
 			"import": "@parasolui/ui/desktop",
 			"also": [
 				"treeDropSpot",
@@ -1247,11 +1273,12 @@
 			"kind": "part",
 			"name": "PagedSource",
 			"group": "Data views",
-			"summary": "A source whose rows stay on a server, for a list too long to download (17,000 links): `new PagedSource(fields, (req, signal) => fetch('/links?' + pageParams(req), { signal }).then((r) => r.json()), { pageSize: 100, maxPages: 20, supports })`. The view hands it its sorts, filter and search (`pageQueryOf`); it asks the server for `limit` rows from `offset` and gets `{ total, rows: [{ id, values }] }` back (core/paged has the address format, `readPageParams` reads it on a JavaScript server, and `answerPage(memorySource, req)` is the reference answer). The scroller is sized from `total`; rows not fetched yet draw as gray bars and fill in as their page comes; the table and list ask for the pages near the screen; at most `maxPages` pages are held (the one used longest ago goes first); a new query cancels the requests on their way and drops any answer to an old one; `refresh()` asks again. ViewHost shows its first load, its failures and Retry by itself. `supports` (`sort(field)`, `filter(field, op)`, `search`) limits Sort, Filter and Search to what the server does. Read-only, table and list only: grouping, calculations, hiding rows, sub-items, Load more, a CSV of the view and the gallery, board, calendar and graph layouts need every row, so they are off, each saying why (`PAGED_OFF`). Search is the server's, never over rows in the browser.",
+			"summary": "A source whose rows stay on a server, for a list too long to download (17,000 links): `new PagedSource(fields, (req, signal) => fetch('/links?' + pageParams(req), { signal }).then((r) => r.json()), { pageSize: 100, maxPages: 20, supports })`. The view hands it its sorts, filter and search (`pageQueryOf`); it asks the server for `limit` rows from `offset` and gets `{ total, rows: [{ id, values }] }` back (core/paged has the address format, `readPageParams` reads it on a JavaScript server, and `answerPage(memorySource, req)` is the reference answer). The scroller is sized from `total`; rows not fetched yet draw as gray bars and fill in as their page comes; the table and list ask for the pages near the screen; at most `maxPages` pages are held (the one used longest ago goes first); a new query cancels the requests on their way and drops any answer to an old one; `refresh()` asks again. `initial: { total, rows, offset?, query? }` starts it from rows it had before (a page left and come back to, its last answer kept by the app): they and the total draw in the first frame with no stand-ins, then the server is asked again quietly and its answer takes their place; a first query other than `query` drops them. ViewHost shows its first load, its failures and Retry by itself. `supports` (`sort(field)`, `filter(field, op)`, `search`) limits Sort, Filter and Search to what the server does. Read-only, table and list only: grouping, calculations, hiding rows, sub-items, Load more, a CSV of the view and the gallery, board, calendar and graph layouts need every row, so they are off, each saying why (`PAGED_OFF`). Search is the server's, never over rows in the browser.",
 			"import": "@parasolui/views, @parasolui/views/core",
 			"also": [
 				"type PageFetcher",
 				"type PagedSourceOptions",
+				"type PagedInitial",
 				"isPaged",
 				"PAGED_OFF",
 				"pageQueryOf",
@@ -1621,7 +1648,7 @@
 			"kind": "part",
 			"name": "Breadcrumbs",
 			"group": "Detail",
-			"summary": "Where something sits: each place above it (`Crumb`: id, label, icon) as a link, then itself, with chevrons between (Notion's breadcrumbs). `onnavigate(id, event)` goes up; the event says ⌘-click or middle-click for a new tab. Middle places shrink first.",
+			"summary": "Where something sits: each place above it (`Crumb`: id, label, icon) as a link, then itself, with chevrons between (Notion's breadcrumbs). `onnavigate(id, event)` goes up; the event says ⌘-click or middle-click for a new tab. Titles show whole while there's room; the places above shrink first, each down to a few letters, and the last is cut only when it's longer than the row allows; a cut title shows whole in a tooltip. `onrename(name)` makes the last item rename where you are in place (Obsidian's note title): a click, a right-click, Enter or F2 opens a field with the name selected, Enter or leaving it keeps the name, Escape puts it back, and the focus returns to the item; return `false` to keep the field open.",
 			"import": "@parasolui/ui/desktop",
 			"also": [
 				"type Crumb"
@@ -2683,7 +2710,7 @@
 			"kind": "part",
 			"name": "Notice",
 			"group": "Feedback and labels",
-			"summary": "An inline banner over a pane that lasts (offline, a partial result). `variant=\"bar\"` draws it across the pane's full width with a rule under it (a warning over an email thread, as Gmail's), and `inset` (a CSS length, default the page pad) lines its icon up with the pane's content.",
+			"summary": "An inline banner over a pane that lasts (offline, a partial result). `variant=\"bar\"` draws it across the pane's full width with a rule under it (a warning over an email thread, as Gmail's), and `inset` (a CSS length) lines its icon up with the pane's content; without it, in a DesktopShell page, its icon and its action end on the bar gutter like the PageHeader under it (barEdges), elsewhere it's the page pad.",
 			"import": "@parasolui/ui/notice",
 			"also": [],
 			"origin": "Parasol UI"
@@ -4383,6 +4410,18 @@
 			"also": [
 				"refitBar",
 				"type FitBar"
+			],
+			"origin": "Parasol UI"
+		},
+		{
+			"id": "part:baredges",
+			"kind": "part",
+			"name": "barEdges",
+			"group": "Helpers",
+			"summary": "One left edge and one right edge for the bars stacked at the top of a page: each bar's first glyph and its last control end on the bar gutter, `--parasol-bar-gutter`, which DesktopShell's main area sets to the page gutter. A ghost button's or a tab's fill hangs out past it; a filled or outline button and a text field line up by their box. An attachment that measures the bar's glyphs (`barInk`) and takes its first and last controls' padding off its own (`--parasol-bar-hang-start` / `-end`, which the bar's padding subtracts), before the browser paints and whenever its size or content changes. Notice (`variant=\"bar\"`), PageHeader, PageTabs and the views' toolbar use it, so they line up with no CSS of the app's; a bar of your own pads by `calc(var(--parasol-bar-gutter, …) - var(--parasol-bar-hang-start, 0px))`. Where the gutter isn't set (a page's column) nothing hangs.",
+			"import": "@parasolui/ui/toolbar",
+			"also": [
+				"barInk"
 			],
 			"origin": "Parasol UI"
 		},

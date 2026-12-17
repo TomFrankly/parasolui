@@ -40,6 +40,13 @@
 			"description": "Whether a collapsible section's rows show."
 		},
 		{
+			"name": "actions",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Buttons at the heading's end (a ⋯ menu, icon-xs): shown on hover, on focus and while their menu is open; always on a touch screen. Not in a rail."
+		},
+		{
 			"name": "children",
 			"kind": "snippet",
 			"type": "Snippet",

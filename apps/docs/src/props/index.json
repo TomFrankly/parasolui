@@ -224,7 +224,8 @@
 		"SyncStatus": "ui/desktop/SyncStatus.json",
 		"TabBar": "ui/desktop/TabBar.json",
 		"Tile": "ui/desktop/Tile.json",
-		"TipList": "ui/desktop/TipList.json"
+		"TipList": "ui/desktop/TipList.json",
+		"TreeList": "ui/desktop/TreeList.json"
 	},
 	"@parasolui/ui/dev-tools": {
 		"DevToolbar": "ui/dev-tools/DevToolbar.json",
@@ -633,6 +634,7 @@
 		"PageShell": "views/page/PageShell.json",
 		"PageTabs": "views/page/PageTabs.json",
 		"PageTabsBody": "views/page/PageTabsBody.json",
+		"PageTitleField": "views/page/PageTitleField.json",
 		"RelationTab": "views/page/RelationTab.json",
 		"SortOnceDialog": "views/SortOnceDialog.json",
 		"SortOnceItems": "views/parts/SortOnceItems.json",

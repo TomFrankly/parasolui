@@ -8,129 +8,129 @@
       - combobox "Text width": Default
     - group "Text size":
       - text: ""
-      - combobox "Text size": /\d+ px \(Default\)/
       - paragraph: The page’s text. Headings grow and shrink with it.
+      - combobox "Text size": /\d+ px \(Default\)/
     - group "Font":
       - text: ""
       - 'button "Font: Default"'
     - group "Line spacing":
       - text: ""
-      - combobox "Line spacing": Default
       - paragraph: Room between lines, as a multiple of the text size.
+      - combobox "Line spacing": Default
     - group "Weight":
       - text: ""
       - combobox "Weight": Regular
     - group "Text settings":
       - text: ""
-      - button "Reset" [disabled]
       - paragraph: Width, size, font, spacing and weight, back to how they started.
+      - button "Reset" [disabled]
   - region "View":
     - heading "View" [level=2]
     - group "Show toolbar":
       - text: ""
-      - switch "Show toolbar" [checked]
       - paragraph: Hidden, it comes back while the pointer is at the top of the page.
+      - switch "Show toolbar" [checked]
     - group "Show status bar":
       - text: ""
-      - switch "Show status bar" [checked]
       - paragraph: Hidden, it comes back while the pointer is at the bottom of the window.
+      - switch "Show status bar" [checked]
     - group "Indent guides":
       - text: ""
-      - switch "Indent guides"
       - paragraph: A faint line down the left of nested blocks, one for each level.
+      - switch "Indent guides"
   - region "Focus Mode":
     - heading "Focus Mode" [level=2]
     - group "Full screen":
       - text: ""
-      - switch "Full screen"
       - paragraph: Focus Mode also fills the screen.
+      - switch "Full screen"
     - group "Hemingway Mode too":
       - text: ""
-      - switch "Hemingway Mode too"
       - paragraph: Focus Mode also turns Hemingway Mode on.
+      - switch "Hemingway Mode too"
     - group "Show properties":
       - text: ""
-      - switch "Show properties"
       - paragraph: The page’s properties stay in Focus Mode.
+      - switch "Show properties"
     - group "Show timer":
       - text: ""
-      - switch "Show timer" [checked]
       - paragraph: A running writing timer floats in the corner.
+      - switch "Show timer" [checked]
   - region "Hemingway Mode":
     - heading "Hemingway Mode" [level=2]
     - group "Allow navigation":
       - text: ""
-      - switch "Allow navigation" [checked]
       - paragraph: "Off, the cursor stays at the end: no arrow keys, clicks or scrolling back."
+      - switch "Allow navigation" [checked]
     - group "Allow backspace":
       - text: ""
-      - switch "Allow backspace" [checked]
       - paragraph: Off, Backspace and Delete do nothing. Write now, edit later.
+      - switch "Allow backspace" [checked]
     - group "Dim other paragraphs":
       - text: ""
-      - switch "Dim other paragraphs" [checked]
       - paragraph: Every paragraph but the one you’re in fades.
+      - switch "Dim other paragraphs" [checked]
     - group "Typewriter scrolling":
       - text: ""
-      - switch "Typewriter scrolling" [checked]
       - paragraph: The line you’re typing stays at one height on the screen.
+      - switch "Typewriter scrolling" [checked]
   - region "Paper Mode":
     - heading "Paper Mode" [level=2]
     - text: ""
     - group "Default Paper Background":
       - text: ""
-      - 'button "Default Paper Background: Warm gray"'
       - paragraph: Behind the page in Paper Mode, for every note that hasn’t picked its own.
+      - 'button "Default Paper Background: Warm gray"'
     - group "Paper Color":
       - text: ""
       - combobox "Paper Color": White
     - group "Paper Mode on new pages":
       - text: ""
-      - switch "Paper Mode on new pages"
       - paragraph: Pages you haven’t turned it on or off for open in Paper Mode.
+      - switch "Paper Mode on new pages"
     - group "Motion":
       - text: ""
-      - switch "Motion" [checked] [disabled]
       - paragraph: The image moves gently behind the page.
+      - switch "Motion" [checked] [disabled]
     - group "Intensity":
       - text: ""
+      - paragraph: How strongly the image warps.
       - slider "Intensity" [disabled]
       - text: /\d+%/
-      - paragraph: How strongly the image warps.
     - group "Speed":
       - text: ""
+      - paragraph: How fast the warp drifts.
       - slider "Speed" [disabled]
       - text: /\d+\.\d+×/
-      - paragraph: How fast the warp drifts.
     - group "Displacement":
       - text: ""
+      - paragraph: How far the warp moves the image.
       - slider "Displacement" [disabled]
       - text: 3.2 px
-      - paragraph: How far the warp moves the image.
     - group "Noise scale":
       - text: ""
+      - paragraph: Higher is a finer, busier warp.
       - slider "Noise scale" [disabled]
       - text: /\d+\.\d+/
-      - paragraph: Higher is a finer, busier warp.
     - group "Vignette":
       - text: ""
+      - paragraph: Darkens the corners.
       - slider "Vignette" [disabled]
       - text: /\d+%/
-      - paragraph: Darkens the corners.
     - group "Frame rate limit":
       - text: ""
+      - paragraph: Frames a second at most. Lower saves battery.
       - slider "Frame rate limit" [disabled]
       - text: /\d+ fps/
-      - paragraph: Frames a second at most. Lower saves battery.
     - group "Resolution":
       - text: ""
+      - paragraph: A share of the screen’s resolution. Lower is faster.
       - slider "Resolution" [disabled]
       - text: /\d+%/
-      - paragraph: A share of the screen’s resolution. Lower is faster.
     - group "Color Range":
       - text: ""
-      - switch "Color Range" [disabled]
       - paragraph: Only one color moves, such as a sky or the sea; the rest of the image stays still.
+      - switch "Color Range" [disabled]
     - group "Hue" [disabled]:
       - text: ""
       - slider "Hue" [disabled]
@@ -140,41 +140,41 @@
       - text: /\d+°/
     - group "Motion effects":
       - text: ""
-      - button "Reset" [disabled]
       - paragraph: Intensity, speed, Color Range and the rest, back to how they started.
+      - button "Reset" [disabled]
   - region "Teleprompter":
     - heading "Teleprompter" [level=2]
     - group "Scrolling":
       - text: ""
-      - combobox "Scrolling": Auto
       - paragraph: Auto scrolls on its own. Manual steps one part at a time with the arrow keys.
+      - combobox "Scrolling": Auto
     - group "Speed":
       - text: ""
-      - combobox "Speed": /\d+/
       - paragraph: How fast the text scrolls. ↑ and ↓ change it while it plays.
+      - combobox "Speed": /\d+/
     - group "Text size":
       - text: ""
       - combobox "Text size": /\d+ px/
     - group "Split by":
       - text: ""
-      - combobox "Split by": Block
       - paragraph: What one step is in Manual, and what dims around it.
+      - combobox "Split by": Block
     - group "Text color":
       - text: ""
       - combobox "Text color": White
     - group "Block spacing":
       - text: ""
-      - combobox "Block spacing": Default
       - paragraph: Room between one part and the next. Default is half a line.
+      - combobox "Block spacing": Default
     - group "Reading line position":
       - text: ""
-      - combobox "Reading line position": A third down
       - paragraph: How far down the window you read. Each part’s first line stops there.
+      - combobox "Reading line position": A third down
     - group "Dim other blocks":
       - text: ""
-      - switch "Dim other blocks" [checked]
       - paragraph: In Manual, everything but the part you’re on fades.
+      - switch "Dim other blocks" [checked]
     - group "Mirror":
       - text: ""
-      - switch "Mirror"
       - paragraph: Flips the text left to right, for a teleprompter’s glass.
+      - switch "Mirror"

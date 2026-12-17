@@ -190,7 +190,7 @@
 			return orderViews
 		},
 		select: (id: string) => (orderView = orderViews.find((v) => v.id === id) ?? orderView),
-		count: (v: { id: string }) => (v.id === 'open' ? orders.rows.filter((r) => orders.cell(r, 'status').value === 'open').length : null),
+		count: (v: { id: string }) => (v.id === 'open' ? orders.rows.filter((r) => orders.cell(r, 'status').value === 'open').length : undefined),
 	}
 	const pin = (rows: string[]) => notes.write(rows.map((row) => ({ row, field: 'pinned', value: !pinned(rows) })), pinned(rows) ? 'Unpin' : 'Pin')
 </script>

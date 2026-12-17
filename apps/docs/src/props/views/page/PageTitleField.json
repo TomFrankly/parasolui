@@ -1,0 +1,111 @@
+{
+	"file": "packages/views/src/page/PageTitleField.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/views",
+			"name": "PageTitleField"
+		}
+	],
+	"props": [
+		{
+			"name": "value",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "''",
+			"bindable": true,
+			"description": "The text. Bindable."
+		},
+		{
+			"name": "el",
+			"kind": "prop",
+			"type": "HTMLTextAreaElement",
+			"required": false,
+			"bindable": true,
+			"description": "The field element, once drawn. Bindable."
+		},
+		{
+			"name": "variant",
+			"kind": "prop",
+			"type": "'title' | 'subtitle'",
+			"required": false,
+			"default": "'title'",
+			"description": "`title`: the page's heading, its biggest text. `subtitle`: a muted line under it. Default: 'title'."
+		},
+		{
+			"name": "size",
+			"kind": "prop",
+			"type": "'h1' | 'page'",
+			"required": false,
+			"default": "'h1'",
+			"description": "A title's size: `h1`, a Heading 1's (a page beside a view), or `page`, a step over it (a whole page). Default: 'h1'."
+		},
+		{
+			"name": "placeholder",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "variant === 'subtitle' ? '' : 'Untitled'",
+			"description": "What it shows while empty. Default: 'Untitled' for a title, none for a subtitle."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "variant === 'subtitle' ? 'Subtitle' : 'Title'",
+			"description": "Its accessible name. Default: 'Title' or 'Subtitle'."
+		},
+		{
+			"name": "readonly",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Read and select only."
+		},
+		{
+			"name": "flow",
+			"kind": "prop",
+			"type": "TitleFlow",
+			"required": false,
+			"description": "The keys into the text under it. Default: the TitleFlow a page above set (getTitleFlow); a subtitle never takes one."
+		},
+		{
+			"name": "oninput",
+			"kind": "event",
+			"type": "(e: Event & { currentTarget: HTMLTextAreaElement }) => void",
+			"required": false,
+			"description": "Each change as it's typed."
+		},
+		{
+			"name": "onblur",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "It lost focus."
+		},
+		{
+			"name": "onkeydown",
+			"kind": "event",
+			"type": "(e: KeyboardEvent) => void",
+			"required": false,
+			"description": "Runs before the field's own keys; call preventDefault to keep a key."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Classes on the field."
+		},
+		{
+			"name": "data-testid",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The field's data-testid."
+		}
+	],
+	"extends": []
+}

@@ -1,0 +1,68 @@
+- main:
+  - navigation "Example file tree":
+    - text: Files
+    - group "Folders":
+      - text: ""
+      - list:
+        - listitem [level=1]:
+          - button /Folder \d+ \d+/ [expanded]
+          - button /Hide rows in Folder \d+/ [expanded]
+        - listitem [level=2]:
+          - button "Notes 1"
+        - listitem [level=2]:
+          - button "Draft 2"
+        - listitem [level=2]:
+          - button "Ideas 3"
+        - listitem [level=2]:
+          - button "Budget 4"
+        - listitem [level=2]:
+          - button "Plan 5"
+        - listitem [level=2]:
+          - button "Letter 6"
+        - listitem [level=2]:
+          - button "Recipe 7"
+        - listitem [level=2]:
+          - button "Travel 8"
+        - listitem [level=2]:
+          - button "Reading 9"
+        - listitem [level=2]:
+          - button /Meeting \d+/
+        - listitem [level=2]:
+          - button /Notes \d+/
+        - listitem [level=2]:
+          - button /Draft \d+/
+        - listitem [level=2]:
+          - button /Ideas \d+/
+        - listitem [level=2]:
+          - button /Budget \d+/
+        - listitem [level=2]:
+          - button /Plan \d+/
+        - listitem [level=2]:
+          - button /Letter \d+/
+        - listitem [level=2]:
+          - button /Recipe \d+/
+        - listitem [level=2]:
+          - button /Travel \d+/
+        - listitem [level=2]:
+          - button /Reading \d+/
+        - listitem [level=2]:
+          - button /Meeting \d+/
+        - listitem [level=2]:
+          - button /Notes \d+/
+        - listitem [level=2]:
+          - button /Draft \d+/
+        - listitem [level=2]:
+          - button /Ideas \d+/
+        - listitem [level=2]:
+          - button /Budget \d+/
+        - listitem [level=2]:
+          - button /Plan \d+/
+        - listitem [level=2]:
+          - button /Letter \d+/
+        - listitem [level=2]:
+          - button /Recipe \d+/
+        - listitem [level=2]:
+          - button /Meeting \d+/
+    - separator "Sidebar width"
+  - button "Go to last file"
+  - paragraph: /\d+ rows in the page of \d+,\d+/

@@ -18,6 +18,14 @@
         - listitem:
           - button "A row menu"
           - button "Row menu"
+        - listitem:
+          - button "A folder" [expanded]
+          - button "Hide rows in A folder" [expanded]
+          - button "Folder menu"
+          - list "A folder":
+            - listitem:
+              - button "A row inside"
+              - button "Row inside menu"
     - separator "Sidebar width"
   - paragraph:
     - text: "Click a row: the active one takes the tint fill and"
@@ -26,4 +34,4 @@
     - code: title
     - text: tooltip. “A row menu” shows its ⋯ on hover (the
     - code: menu
-    - text: snippet), and right-click opens the same menu.
+    - text: "snippet), and right-click opens the same menu. Open the ⋯ of “A row inside”: only that row keeps its hover fill, not the folder above it."

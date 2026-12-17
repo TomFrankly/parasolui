@@ -7,6 +7,7 @@
   - switch "Server fails"
   - text: Server fails
   - button "Refresh"
+  - button "Leave and Come Back"
   - toolbar "View":
     - tablist "Views":
       - tab "All links" [selected]

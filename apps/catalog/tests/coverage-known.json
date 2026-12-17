@@ -286,12 +286,6 @@
 		"task": "#4"
 	},
 	{
-		"part": "part:breadcrumbs",
-		"kind": "example",
-		"reason": "todo",
-		"task": "#4"
-	},
-	{
 		"part": "part:settingrows",
 		"kind": "example",
 		"reason": "todo",

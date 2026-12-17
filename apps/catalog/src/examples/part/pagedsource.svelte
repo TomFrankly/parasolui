@@ -4,6 +4,8 @@
   so you can watch the rows near the screen arrive as grey bars fill in. Sort, filter and search go
   to the server; the status line under the view says what was asked last and how many pages the
   source holds. Grouping, calculations, the card layouts and Export as CSV are off, with their reason.
+  Leave and Come Back draws the view again over a new source started from the rows the last one
+  had (`initial`): they show in its first frame, and the server is asked again quietly.
 -->
 <script lang="ts">
 	import { MemorySource, PagedSource, ViewHost } from '@parasolui/views'
@@ -53,7 +55,18 @@
 		return answerPage(server, req)
 	}
 
-	const source = new PagedSource(FIELDS, fetchPage, { pageSize: 100, maxPages: 10 })
+	let source = $state(new PagedSource(FIELDS, fetchPage, { pageSize: 100, maxPages: 10 }))
+	/** A page left and come back to: a new source, started from the first page the last one held. */
+	function revisit() {
+		const old = source
+		const rows = []
+		for (let i = 0; i < old.pageSize; i++) {
+			const id = old.rowAt(i)
+			if (!id) break
+			rows.push({ id, values: Object.fromEntries(FIELDS.map((f) => [f.id, old.cell(id, f.id).value])) })
+		}
+		source = new PagedSource(FIELDS, fetchPage, { pageSize: 100, maxPages: 10, initial: old.total === null ? undefined : { total: old.total, rows, query: old.query } })
+	}
 	const view = $state(makeView(FIELDS, { name: 'All links', sorts: [{ field: 'checked', dir: 'desc' }] }))
 </script>
 
@@ -71,9 +84,10 @@
 		/>
 		<label class="flex items-center gap-2"><Switch bind:checked={failing} />Server fails</label>
 		<Button variant="outline" size="sm" onclick={() => source.refresh()}>Refresh</Button>
+		<Button variant="outline" size="sm" onclick={revisit}>Leave and Come Back</Button>
 	</div>
 	<div class="min-h-0 flex-1 overflow-hidden rounded-lg border">
-		<ViewHost {source} {view} />
+		{#key source}<ViewHost {source} {view} />{/key}
 	</div>
 	<p class="truncate font-mono text-label text-muted-foreground" data-testid="paged-asked">
 		{asked.count} requests · {source.total ?? '…'} links · pages held {source.held.join(', ') || 'none'} · last {asked.address}

@@ -147,6 +147,7 @@ paletteDemo.provide('documents', (): Item[] => [
 	{ id: 'doc:last', label: 'Back to Quarterly plan', icon: 'lucide:undo-2', first: true, hint: 'edited 2m ago', run: did('Back to Quarterly plan') },
 	{ id: 'doc:notes', label: 'Meeting notes', group: 'Documents', icon: 'lucide:file-text', run: did('Meeting notes') },
 	{ id: 'doc:budget', label: 'Budget', group: 'Documents', icon: 'lucide:file-text', run: did('Budget') },
+	{ id: 'doc:interviews', label: 'Onboarding interviews', group: 'Documents', icon: 'lucide:file-text', hint: 'Research / Onboarding study / Round two / Interviews / Transcripts', run: did('Onboarding interviews') },
 ])
 paletteDemo.provideNoMatch((q) => [
 	{ id: 'nomatch:new', label: `New document named “${q}”`, icon: 'lucide:plus', run: did(`New document named ${q}`) },

@@ -1,4 +1,4 @@
-<!-- FocusExitButton and PageShell's Focus mode: turn Focus mode on and the bar slides up without moving the text, and a fade takes its place. Point at the top edge to bring the bar back; it stays while ⋯'s menu is open. The button left of ⋯ leaves Focus mode. The page sits centered in its pane while its cover runs from the pane's left edge to the scrollbar (gutterVariable); the fade stops at the scrollbar (endGutter). -->
+<!-- FocusExitButton and PageShell's Focus mode: turn Focus mode on and the bar slides up without moving the text, and a fade takes its place. Point at the top edge to bring the bar back; it stays while ⋯'s menu is open. The button left of ⋯ leaves Focus mode. The page sits centered in its pane while its cover runs from the pane's left edge to the scrollbar (gutterVariable); the fade stops at the scrollbar (endGutter). Show title off is `titleHidden` and Margins off is `margins={false}`: a page that is only its text, close to the pane's edges, as a code editor's file. -->
 <script module lang="ts">
 	export const also = ['part:endgutter', 'part:guttervariable']
 </script>
@@ -27,6 +27,8 @@
 	let doc = $state<unknown>({ type: 'doc', content: [...lines, ...lines].map(p) })
 	let focus = $state(false)
 	let paper = $state(false)
+	let showTitle = $state(true)
+	let margins = $state(true)
 	let title = $state('Loomings')
 </script>
 
@@ -34,9 +36,11 @@
 	<div class="flex flex-wrap items-center gap-4">
 		<Label class="flex items-center gap-2"><Switch bind:checked={focus} data-testid="focus-demo-switch" />Focus mode</Label>
 		<Label class="flex items-center gap-2"><Switch bind:checked={paper} />Paper mode</Label>
+		<Label class="flex items-center gap-2"><Switch bind:checked={showTitle} data-testid="focus-demo-title" />Show title</Label>
+		<Label class="flex items-center gap-2"><Switch bind:checked={margins} data-testid="focus-demo-margins" />Margins</Label>
 	</div>
 	<div class="h-96 max-w-2xl overflow-hidden rounded-lg border" data-testid="focus-demo">
-		<PageShell bind:title {focus} {paper} cover={LIGHTHOUSE} toc={false} label="Loomings page" data-testid="focus-demo-page">
+		<PageShell bind:title {focus} {paper} titleHidden={!showTitle} {margins} cover={LIGHTHOUSE} toc={false} label="Loomings page" data-testid="focus-demo-page">
 			{#snippet bar()}
 				<span class="fx-crumb">Moby-Dick / Loomings</span>
 				<FocusExitButton shown={focus} shortcut="mod+shift+m" onclick={() => (focus = false)} />
