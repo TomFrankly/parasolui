@@ -19,8 +19,14 @@
   `titleBarStyle: 'hiddenInset'`, Tauri's overlay title bar): a strip across the top that drags the
   window (`app-region: drag`; its buttons and fields still click), room at its start for the
   window's traffic lights (`trafficLights`, on by default), and, as a snippet, what sits in its
-  middle (the document's name). The sidebar runs up behind it, as in Finder and Notes. While the
-  window doesn't have focus the bar's text and the sidebar's icons go grey, as macOS dims them.
+  middle (the document's name). The sidebar runs up behind it, as in Finder and Notes; with
+  `titleBarOver="all"` the bar runs over every pane instead and the sidebar starts under it, as a
+  browser's tab strip or Slack's and VS Code's title bars do. With `onsearch` the bar holds a search
+  field in its middle (Slack, VS Code, Spotify) that runs it, `searchKeys` shown on it. The bar's
+  height and the room at its ends are `--parasol-title-bar-h`, `--parasol-traffic-lights-w` and
+  `--parasol-title-bar-end`, for an app whose window buttons are elsewhere (a web app's Window
+  Controls Overlay). While the window doesn't have focus the bar's text and the sidebar's icons go
+  grey, as macOS dims them.
 
   Landmarks: the main area is the page's main landmark (`role="main"`), unless what's in it
   brings its own `<main>`; the Sidebar is a `<nav>`. The first Tab stop is a "Skip to content" link,
@@ -47,7 +53,11 @@
   page covers it); `onsearch` puts a search field at the top of home that runs it (open the
   CommandPalette with `screen`). In a full-window app (`fill="window"`, not `embedded`) each push
   adds a history entry, so the browser's Back and a phone's back gesture go home too; inside a
-  larger page (`embedded`) Back is the shell's own and never touches the page's history.
+  larger page (`embedded`) Back is the shell's own and never touches the page's history. A
+  MasterDetail in the pushed page adds an entry of its own while its detail is open, so a third
+  level goes back detail → list → home. A SidebarItem that opens a menu or a dialog rather than a
+  page takes `push={false}`. The sidebar, main area and stack's screens pad for the safe areas
+  (a notch, the home bar) when the app sets `viewport-fit=cover`.
   `narrow` is bindable, for an app that lays out its own parts by it. Wide, nothing changes.
 
     <DesktopShell stack bind:pushed embedded onsearch={() => (search = true)}>
@@ -69,6 +79,10 @@
 	import { provideSidebarLink } from './sidebar-link.svelte'
 	import { provideShellEmbedded, provideShellRemember, shellEmbedded, shellRemembers } from './shell-remember'
 	import { tokenMs } from '../motion/flip'
+	import ParasolIcon from '../icon.svelte'
+	import ShortcutKeys from '../ShortcutKeys.svelte'
+	import { bindingKeys } from '../actions'
+	import { isMacOs } from '../shortcut-keys'
 
 	let {
 		sidebar,
@@ -77,6 +91,7 @@
 		fill = 'parent',
 		titleBar = false,
 		trafficLights = true,
+		titleBarOver = 'main',
 		skipLink = true,
 		embedded = false,
 		remember,
@@ -103,6 +118,8 @@
 		titleBar?: boolean | Snippet
 		/** Room at the title bar's start for the window's own buttons (macOS's traffic lights). */
 		trafficLights?: boolean
+		/** `main`: the sidebar runs up behind the title bar (Finder). `all`: the bar runs over every pane, the sidebar under it (Slack, VS Code). */
+		titleBarOver?: 'main' | 'all'
 		/** The "Skip to content" link, the first Tab stop. Off for an app that draws its own. */
 		skipLink?: boolean
 		/** Inside a larger page with its own main landmark: no main role, no skip link, nothing kept in localStorage unless `remember`. */
@@ -117,7 +134,7 @@
 		narrow?: boolean
 		/** A TabBar at the bottom of the stack's home screen. Never drawn wide. */
 		tabBar?: Snippet
-		/** A search field at the top of the stack's home screen, which runs this (open the CommandPalette with `screen`). */
+		/** A search field at the top of the stack's home screen, and in the title bar's middle, which runs this (open the CommandPalette). */
 		onsearch?: () => void
 		/** The search field's placeholder. */
 		searchLabel?: string
@@ -222,8 +239,13 @@
 	// History: a full-window app's push is an entry, so the browser's Back (and a phone's back
 	// gesture) goes home. An embedded one never touches the page's history.
 	const usesHistory = $derived(history ?? (fill === 'window' && !embedded))
+	$effect.pre(() => {
+		link.history = usesHistory
+	})
 	let entry = false
-	$effect(() => {
+	// Before the page's own effects (pre), so a MasterDetail opened in the same tick as the push
+	// (a note opened straight from home) adds its entry after this one.
+	$effect.pre(() => {
 		if (!usesHistory || !stacking) return
 		const now = pushed
 		if (now && !entry) {
@@ -346,7 +368,7 @@
 	class="parasol-desktop parasol-desktop-shell {className}"
 	data-parasol-desktop-shell
 	data-fill={fill}
-	data-title-bar={titleBar && !stacking ? '' : undefined}
+	data-title-bar={titleBar && !stacking ? titleBarOver : undefined}
 	data-inactive={inactive || undefined}
 	data-stack={stacking ? (pushed ? 'page' : 'home') : undefined}
 	data-moving={(stacking && moving) || undefined}
@@ -364,6 +386,13 @@
 	{#if titleBar && !stacking}
 		<div class="parasol-titlebar" data-traffic-lights={trafficLights || undefined}>
 			{#if typeof titleBar === 'function'}<div class="parasol-titlebar-content">{@render titleBar()}</div>{/if}
+			{#if onsearch}
+				<button type="button" class="parasol-titlebar-search" data-testid="titlebar-search" onclick={() => onsearch()}>
+					<ParasolIcon name="lucide:search" class="size-4" />
+					<span class="parasol-titlebar-search-text">{searchLabel}</span>
+					{#if searchKeys}<span class="parasol-titlebar-search-keys"><ShortcutKeys keys={bindingKeys(searchKeys, isMacOs())} /></span>{/if}
+				</button>
+			{/if}
 		</div>
 	{/if}
 	{#if link.mode === 'hidden' && link.flyout}
@@ -401,6 +430,35 @@
 		flex: 1;
 		min-width: 0;
 		min-height: 0;
+	}
+	/* The whole window on a phone or tablet that draws under its notch, status bar and home indicator
+	   (the app's viewport-fit=cover): each region keeps its content inside the safe area, and its own
+	   background runs under the edges. Elsewhere the insets are 0. */
+	.parasol-desktop-shell[data-fill='window'] > :global(.parasol-sidebar) {
+		padding-top: env(safe-area-inset-top, 0px);
+		padding-bottom: env(safe-area-inset-bottom, 0px);
+		padding-inline-start: env(safe-area-inset-left, 0px);
+	}
+	.parasol-desktop-shell[data-fill='window'] > .parasol-desktop-main {
+		padding-top: env(safe-area-inset-top, 0px);
+		padding-bottom: env(safe-area-inset-bottom, 0px);
+		padding-inline-end: env(safe-area-inset-right, 0px);
+	}
+	/* Stacked, each screen is the full width: both sides. A tab bar under home keeps the bottom itself. */
+	.parasol-desktop-shell[data-fill='window'][data-stack] > :global(.parasol-sidebar) {
+		padding-left: env(safe-area-inset-left, 0px);
+		padding-right: env(safe-area-inset-right, 0px);
+	}
+	.parasol-desktop-shell[data-fill='window'][data-stack]:has(> .parasol-stack-tabs) > :global(.parasol-sidebar) {
+		padding-bottom: 0;
+	}
+	.parasol-desktop-shell[data-fill='window'][data-stack] > .parasol-desktop-main {
+		padding-left: env(safe-area-inset-left, 0px);
+		padding-right: env(safe-area-inset-right, 0px);
+	}
+	.parasol-stack-tabs {
+		padding-left: env(safe-area-inset-left, 0px);
+		padding-right: env(safe-area-inset-right, 0px);
 	}
 	/* The narrow stack: home (the sidebar, and a tab bar under it) and the page (the main area) share
 	   one cell; the page sits off the end edge until pushed, then home shifts 30% the other way
@@ -471,6 +529,11 @@
 		grid-row: 1 / -1;
 		padding-top: var(--parasol-title-bar-h);
 	}
+	/* Over every pane: the sidebar starts under the bar too. */
+	.parasol-desktop-shell[data-title-bar='all'] > :global(.parasol-sidebar) {
+		grid-row: 2;
+		padding-top: 0;
+	}
 	/* Flown out, it already starts under the bar. */
 	.parasol-desktop-shell[data-title-bar] > :global(.parasol-sidebar[data-peek]) {
 		padding-top: 0;
@@ -487,12 +550,46 @@
 		align-items: center;
 		justify-content: center;
 		min-width: 0;
-		padding-inline: var(--parasol-inset);
+		padding-inline: var(--parasol-inset) var(--parasol-title-bar-end, var(--parasol-inset));
 		-webkit-app-region: drag;
 		user-select: none;
 	}
 	.parasol-titlebar[data-traffic-lights] {
 		padding-inline-start: var(--parasol-traffic-lights-w);
+	}
+	/* Its search field: as wide as a search box in Slack's or VS Code's title bar, narrower with the window. */
+	.parasol-titlebar-search {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		width: min(22rem, 100%);
+		min-width: 8rem;
+		height: var(--parasol-control-h-sm);
+		padding: 0 0.625rem;
+		border-radius: var(--parasol-radius-8);
+		/* An input's look, so it reads as a field on any strip: the page's fill and the input's edge.
+		   Its key caps take the active tint, a step clear of that fill. */
+		background: var(--background);
+		box-shadow: inset 0 0 0 1px var(--input);
+		color: var(--subtle-foreground);
+		font-size: var(--parasol-type-body);
+		text-align: start;
+		--parasol-kbd-bg: var(--parasol-tint-active);
+		transition: box-shadow var(--parasol-duration-fast) var(--parasol-ease-standard);
+		&:hover {
+			box-shadow: inset 0 0 0 1px var(--input-hover);
+		}
+		&:focus-visible {
+			outline: var(--parasol-focus-ring-width) solid var(--parasol-focus-ring-color);
+			outline-offset: var(--parasol-focus-ring-offset);
+		}
+	}
+	.parasol-titlebar-search-text {
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	/* What's in the bar still takes clicks. */
 	.parasol-titlebar :global(:is(button, a, input, select, textarea, [role='button'], [tabindex])) {

@@ -90,6 +90,13 @@
 			"type": "(row: T) => void",
 			"required": false,
 			"description": "↵ or a double-click on a row."
+		},
+		{
+			"name": "rowProps",
+			"kind": "prop",
+			"type": "(row: T) => Record<string, unknown>",
+			"required": false,
+			"description": "More attributes for a row (`data-*`, `draggable` and its handlers, `oncontextmenu`); the table's own role, selection and click win."
 		}
 	],
 	"extends": []

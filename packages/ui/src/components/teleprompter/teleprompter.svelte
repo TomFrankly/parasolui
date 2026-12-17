@@ -1,12 +1,12 @@
 <script lang="ts">
 	/**
-	 * Parasol UI: a teleprompter (ported from Bifocal). A full-window, read-only view of a page's text that
+	 * Parasol UI: a teleprompter. A full-window, read-only view of a page's text that
 	 * scrolls by itself, for reading a script aloud on camera: white (or a chosen colour) text on
 	 * black whatever the app's theme, a centred column, and a reading line (a third of the way
-	 * down unless `readingLine` moves it; not drawn, as Bifocal's isn't). The first line starts on
+	 * down unless `readingLine` moves it; not drawn). The first line starts on
 	 * that line and the last one can reach it.
 	 *
-	 * Manual mode (`mode: 'manual'`, Bifocal's) cuts the text into chunks (`split`: rows, blocks,
+	 * Manual mode (`mode: 'manual'`) cuts the text into chunks (`split`: rows, blocks,
 	 * sentences, or smart chunks that fill the screen below the reading line) and steps one at a
 	 * time, gliding each to the reading line; the others fade (`dim`). `spacing` is the room
 	 * between chunks (and blocks in Auto).
@@ -17,7 +17,9 @@
 	 *
 	 * Keys: Space plays and pauses; ↑/↓ go faster/slower while playing and move to the line before
 	 * or after while paused, each line landing on the reading line (in Manual, ↑/↓, ←/→ and Page Up/Down step back and on a chunk); + and − change the
-	 * text size; M mirrors; Home goes back to the start; Esc stops and closes.
+	 * text size; M mirrors; Home goes back to the start; Esc stops and closes. The toolbar's Settings
+	 * (or S) slides up a drawer with every setting (TeleprompterDrawer), changed as it plays; while
+	 * focus is in it the keys are its controls', and Esc closes it first.
 	 * The wheel or a touch drag scrolls by hand and pauses. The toolbar fades after 2s without the
 	 * pointer moving. Focus stays inside while open and goes back where it was on close.
 	 *
@@ -35,6 +37,7 @@
 	import { rememberFocus } from "../../restore-focus";
 	import { motion } from "@parasolui/tokens/native";
 	import { bezier, travelDuration } from "../../motion/travel";
+	import TeleprompterDrawer from "./teleprompter-drawer.svelte";
 		import {
 		LINE_HEIGHT,
 		anchorAt,
@@ -360,25 +363,40 @@
 	}
 
 	// ---- the toolbar ----------------------------------------------------------------------
+	/** The settings drawer is up. */
+	let drawer = $state(false);
+	const drawerId = `parasol-tp-drawer-${Math.random().toString(36).slice(2, 8)}`;
+	let drawerButton = $state<HTMLElement | null>(null);
+	function closeDrawer() {
+		drawer = false;
+		drawerButton?.focus();
+	}
 	let idleTimer: ReturnType<typeof setTimeout> | undefined;
 	function wake() {
 		idle = false;
 		clearTimeout(idleTimer);
-		idleTimer = setTimeout(() => (idle = true), IDLE_MS);
+		idleTimer = setTimeout(() => (idle = !drawer), IDLE_MS);
 	}
 	$effect(() => {
-		if (!open) return;
+		if (!open) {
+			drawer = false;
+			return;
+		}
 		wake();
 		return () => clearTimeout(idleTimer);
 	});
 
 	// ---- input ----------------------------------------------------------------------------
 	function focusables(): HTMLElement[] {
-		return root ? [...root.querySelectorAll<HTMLElement>("button:not([disabled])")] : [];
+		if (!root) return [];
+		return [...root.querySelectorAll<HTMLElement>("button:not([disabled]), [role='slider'], input:not([disabled])")].filter((el) => !el.closest("[inert]") && el.tabIndex >= 0);
 	}
 
 	function onkeydown(event: KeyboardEvent) {
 		if (event.metaKey || event.ctrlKey || event.altKey) return;
+		// In the drawer the keys are its controls' (a slider's arrows, a switch's Space): only Esc and Tab are ours.
+		const inDrawer = drawer && (event.target as Element | null)?.closest?.(".tp-drawer");
+		if (inDrawer && event.key !== "Escape" && event.key !== "Tab") return;
 		let handled = true;
 		switch (event.key) {
 			case " ":
@@ -420,8 +438,14 @@
 			case "Home":
 				top();
 				break;
+			case "s":
+			case "S":
+				if (drawer) closeDrawer();
+				else drawer = true;
+				break;
 			case "Escape":
-				close();
+				if (drawer) closeDrawer();
+				else close();
 				break;
 			case "Tab": {
 				// Focus stays inside: the toolbar's buttons, round and round.
@@ -443,6 +467,8 @@
 	}
 
 	function onwheel(event: WheelEvent) {
+		// The drawer scrolls itself when it's taller than its room.
+		if ((event.target as Element | null)?.closest?.(".tp-drawer")) return;
 		event.preventDefault();
 		const unit = event.deltaMode === 1 ? lineHeight : event.deltaMode === 2 ? (root?.clientHeight ?? 0) : 1;
 		pause();
@@ -518,7 +544,7 @@
 		</div>
 
 		<div class="toolbar" role="toolbar" aria-label="Teleprompter controls">
-			{#if title}<span class="title">{title}</span>{/if}
+			{#if title}<span class="title wide">{title}</span>{/if}
 			<Button
 				variant="ghost"
 				size="icon-sm"
@@ -556,11 +582,11 @@
 					<ParasolIcon name="lucide:chevron-down" />
 				</Button>
 			{/if}
-			<span class="sep" aria-hidden="true"></span>
+			<span class="sep speed" aria-hidden="true"></span>
 			<Button
 				variant="ghost"
 				size="icon-sm"
-				class="tp-btn"
+				class="tp-btn speed"
 				aria-label="Slower"
 				disabled={settings.speed <= SPEED_RANGE.min}
 				onclick={() => (settings = stepSpeed(settings, -1))}
@@ -568,13 +594,13 @@
 			>
 				<ParasolIcon name="lucide:minus" />
 			</Button>
-			<span class="readout" aria-live="polite" aria-label="Speed {settings.speed} pixels per second" data-teleprompter-speed>
+			<span class="readout speed" aria-live="polite" aria-label="Speed {settings.speed} pixels per second" data-teleprompter-speed>
 				{settings.speed}<small>px/s</small>
 			</span>
 			<Button
 				variant="ghost"
 				size="icon-sm"
-				class="tp-btn"
+				class="tp-btn speed"
 				aria-label="Faster"
 				disabled={settings.speed >= SPEED_RANGE.max}
 				onclick={() => (settings = stepSpeed(settings, 1))}
@@ -586,7 +612,7 @@
 			<Button
 				variant="ghost"
 				size="icon-sm"
-				class="tp-btn"
+				class="tp-btn wide"
 				aria-label="Smaller text"
 				disabled={settings.fontSize <= SIZE_RANGE.min}
 				onclick={() => (settings = stepSize(settings, -1))}
@@ -597,7 +623,7 @@
 			<Button
 				variant="ghost"
 				size="icon-sm"
-				class="tp-btn"
+				class="tp-btn wide"
 				aria-label="Larger text"
 				disabled={settings.fontSize >= SIZE_RANGE.max}
 				onclick={() => (settings = stepSize(settings, 1))}
@@ -608,7 +634,7 @@
 			<Button
 				variant="ghost"
 				size="icon-sm"
-				class="tp-btn"
+				class="tp-btn wide"
 				aria-label="Manual"
 				aria-pressed={manual}
 				onclick={() => (settings = { ...settings, mode: manual ? "auto" : "manual" })}
@@ -619,13 +645,28 @@
 			<Button
 				variant="ghost"
 				size="icon-sm"
-				class="tp-btn"
+				class="tp-btn wide"
 				aria-label="Mirror"
 				aria-pressed={settings.mirror}
 				onclick={() => (settings = { ...settings, mirror: !settings.mirror })}
 				{@attach shellTooltip({ text: "Mirror", keys: "M" })}
 			>
 				<ParasolIcon name="lucide:flip-horizontal-2" />
+			</Button>
+			<Button
+				bind:ref={drawerButton}
+				variant="ghost"
+				size="icon-sm"
+				class="tp-btn"
+				aria-label="Settings"
+				aria-expanded={drawer}
+				aria-controls={drawerId}
+				aria-pressed={drawer}
+				onclick={() => (drawer ? closeDrawer() : (drawer = true))}
+				data-testid="teleprompter-settings"
+				{@attach shellTooltip({ text: "Settings", keys: "S" })}
+			>
+				<ParasolIcon name="lucide:settings-2" />
 			</Button>
 			<span class="sep" aria-hidden="true"></span>
 			<Button
@@ -639,6 +680,8 @@
 				<ParasolIcon name="lucide:x" />
 			</Button>
 		</div>
+
+		<TeleprompterDrawer bind:settings open={drawer} {lineHeight} onclose={closeDrawer} id={drawerId} />
 	</div>
 {/if}
 
@@ -665,6 +708,7 @@
 		outline: none;
 		overscroll-behavior: none;
 		touch-action: none;
+		container: teleprompter / inline-size;
 	}
 	.parasol-teleprompter.idle {
 		cursor: none;
@@ -758,9 +802,11 @@
 
 	.toolbar {
 		position: absolute;
-		top: var(--parasol-space-3);
+		/* Below a notch or status bar when the app draws under it (viewport-fit=cover). */
+		top: calc(var(--parasol-space-3) + env(safe-area-inset-top, 0px));
 		left: 50%;
 		translate: -50% 0;
+		max-width: calc(100% - 2 * var(--parasol-space-3));
 		display: flex;
 		align-items: center;
 		gap: var(--parasol-space-1);
@@ -807,6 +853,16 @@
 	}
 	.toolbar :global(.tp-btn) {
 		color: var(--tp-fg);
+	}
+	/* A phone: the bar keeps Play, the speed (or the steps, in Manual), Settings and Close on screen.
+	   Text size, Manual and Mirror are in Settings too. */
+	@container teleprompter (width < 40rem) {
+		.toolbar :global(.wide) {
+			display: none;
+		}
+		.manual .toolbar :global(.speed) {
+			display: none;
+		}
 	}
 	.toolbar :global(.tp-btn:hover),
 	.toolbar :global(.tp-btn[aria-pressed="true"]) {

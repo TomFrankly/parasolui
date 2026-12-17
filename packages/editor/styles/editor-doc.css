@@ -143,7 +143,10 @@
 }
 .pm-doc .flat-list-item[data-kind='ordered']::after {
 	content: attr(data-ordinal) '.';
-	width: var(--parasol-space-5);
+	/* Held by its right edge, on one line: "10." grows into the margin instead of wrapping its period. */
+	left: auto;
+	right: calc(100% - var(--parasol-space-5));
+	white-space: nowrap;
 	text-align: right;
 	font-variant-numeric: tabular-nums;
 	color: var(--muted-foreground);
@@ -154,7 +157,7 @@
 }
 .pm-doc .flat-list-item[data-kind='ordered'][data-digits='3']::after,
 .pm-doc .flat-list-item[data-kind='ordered'][data-digits='4']::after {
-	width: var(--parasol-space-8);
+	right: calc(100% - var(--parasol-space-8));
 }
 .pm-doc .flat-list-item[data-kind='todo']::after {
 	content: '';
@@ -380,7 +383,7 @@
 	display: block;
 }
 /* Footnotes (extensions/footnote): a reference is its number, raised, with a target wider
-   than the digit (Bifocal's); notes sit at the page's end in the body's colour, smaller, under a
+   than the digit; notes sit at the page's end in the body's colour, smaller, under a
    hairline, each starting with its number, which goes back to the reference. */
 .pm-doc .pm-footnote-ref {
 	display: inline-block;
@@ -575,7 +578,8 @@
 .pm-doc .pm-callout-body > .flat-list-item.pm-after-row {
 	margin-top: var(--parasol-space-0-5);
 }
-.pm-doc pre {
+/* Not inside an app's drawn directive (a docs page's `::file`, drawn with the kit's CodeBlock): it keeps its own look. */
+.pm-doc pre:where(:not(.pm-directive[data-drawn] *)) {
 	padding: var(--parasol-space-1-5) var(--parasol-space-2);
 	border-radius: var(--parasol-radius-6);
 	background: var(--muted);
@@ -713,7 +717,7 @@
 .pm-doc .pm-code-block .hljs-strong {
 	font-weight: 600;
 }
-.pm-doc :not(pre) > code {
+.pm-doc :not(pre) > code:where(:not(.pm-directive[data-drawn] *)) {
 	padding: 0 var(--parasol-space-1);
 	border-radius: var(--parasol-radius-4);
 	background: var(--muted);
@@ -778,7 +782,8 @@
 }
 .pm-doc .pm-mention {
 	--pm-mention-fill: transparent;
-	padding-inline: var(--parasol-space-1);
+	/* No side padding: punctuation typed after a chip sits against it ("[Note]?"), as after a
+	   word (insert.ts takes the space out). The fill hugs the text, as Notion's does. */
 	color: color-mix(in srgb, var(--foreground) 45%, var(--muted-foreground));
 	white-space: nowrap;
 	cursor: pointer;
@@ -945,9 +950,16 @@
 		background: var(--muted);
 		color: var(--muted-foreground);
 	}
+	/* An app's component is drawn as it is outside the editor: not with the page's wrapping text. */
+	&[data-drawn] {
+		white-space: normal;
+		overflow-wrap: normal;
+	}
 	&.ProseMirror-selectednode {
 		outline: 2px solid var(--ring); /* focus-ok: a selected node is drawn by its ring, not DOM focus */
 		outline-offset: 2px;
+		/* One ring: not also the selected node's shadow below, which drew a second one inside it. */
+		box-shadow: none;
 	}
 }
 .pm-doc .pm-directive-name {
@@ -1723,7 +1735,7 @@
 }
 /* ---- end Find and replace ---- */
 
-/* ---- Indent guides (Bifocal's) --------------------------------------------------------
+/* ---- Indent guides ---------------------------------------------------------------------
    With `.pm-indent-guides` on the page (or any box round the editor), a nested block draws a faint
    line down the left for each level it sits in, under the marker of the row it hangs from (a row
    draws in 1.5rem a level; its bullet is 11px in). Drawn on ::before, so a checked to-do's tick and

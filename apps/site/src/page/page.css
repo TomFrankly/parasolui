@@ -1532,9 +1532,9 @@ body {
 	display: flex;
 	flex: 1;
 	align-items: flex-start;
-	gap: 48px;
+	gap: 72px;
 	min-width: 0;
-	padding: 48px 56px;
+	padding: 56px 72px;
 	border: 1px solid var(--lp-line);
 	border-radius: calc(16px + var(--lp-round));
 	background: color-mix(in srgb, var(--lp-ink) 3%, var(--lp-bg));
@@ -1571,7 +1571,7 @@ body {
 }
 .lp-letter-text {
 	min-width: 0;
-	max-width: 34em;
+	max-width: 42em;
 	font-size: 18px;
 	line-height: 29px;
 }

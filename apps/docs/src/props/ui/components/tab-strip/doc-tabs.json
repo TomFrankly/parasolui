@@ -85,7 +85,7 @@
 			"kind": "snippet",
 			"type": "Snippet<[DocTab<Id>]>",
 			"required": false,
-			"description": "More items for a tab's right-click menu, after the row's own (DocGroups' Split right)."
+			"description": "More items for a tab's right-click menu, after the row's own (DocGroups’ Split Right)."
 		},
 		{
 			"name": "ondragout",

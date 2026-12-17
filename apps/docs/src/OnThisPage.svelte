@@ -1,6 +1,6 @@
 <!--
-  "On this page": the page's h2 and h3 as links in the right-hand column (Griddle's docs, and most
-  docs sites), with the one being read marked as the page scrolls. Prerendered with the page, so it
+  "On this page": the page's h2 and h3 as links in the right-hand column (as most
+  docs sites have it), with the one being read marked as the page scrolls. Prerendered with the page, so it
   works before the scripts load. Narrower windows have no column for it: the same list opens from
   the page bar's On this page button, in a popover (compact) or a drawer (phone), and a pick
   closes it (`onpick`).

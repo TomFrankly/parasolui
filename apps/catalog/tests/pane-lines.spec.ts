@@ -32,7 +32,7 @@ test('one line where panes meet: a Sidebar in a SplitPane', async ({ page }) => 
 test('the check finds two lines side by side', async ({ page }) => {
 	await page.goto('/#/solo/part:splitpane')
 	await page.locator('.parasol-split .parasol-sidebar').waitFor()
-	// What Bifocal did: the pane after the divider draws its own edge too.
+	// The double line: the pane after the divider draws its own edge too.
 	await page.locator('.parasol-split-end').evaluate((el) => (el.style.boxShadow = 'inset 1px 0 0 red'))
 	const found = await doubleLines(page, { root: '.parasol-split' })
 	expect(found.join('\n')).toMatch(/vertical lines of .*parasol-split/)

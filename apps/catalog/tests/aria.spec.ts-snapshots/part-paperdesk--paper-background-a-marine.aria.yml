@@ -1,0 +1,18 @@
+- dialog "Change the paper background":
+  - tablist "Where the image comes from":
+    - tab "Colors"
+    - tab "Paintings" [selected]
+    - tab "Wikimedia Commons"
+    - tab "Cleveland Museum of Art"
+    - tab "Upload"
+  - tabpanel "Paintings":
+    - combobox "Search Paintings" [expanded]
+    - region "Paper Background results":
+      - listbox "Paper Background":
+        - option "A Marine" [selected]
+        - option "Im Karwendelgebiet"
+        - option "Coastal Scene with Criccieth Castle"
+        - option "Landscape with Sunset"
+        - option "Little Devil's Bridge"
+        - option "Starry Night"
+        - option "View near Jessup's Landing"

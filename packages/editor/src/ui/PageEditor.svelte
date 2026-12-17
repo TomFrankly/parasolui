@@ -102,6 +102,7 @@
 	import { endStep } from '../extensions/history'
 	import BlockMenu from './BlockMenu.svelte'
 	import EditorMenu from './EditorMenu.svelte'
+	import type { EditorMenuItem } from './editor-menu-item'
 	import UrlPasteMenu from './UrlPasteMenu.svelte'
 	import LinkHoverCard from './LinkHoverCard.svelte'
 	import FormatBar from './FormatBar.svelte'
@@ -149,6 +150,7 @@
 		tableTools = false,
 		markdownText = true,
 		webSearch = false,
+		menuItems,
 		keyboardToolbar = true,
 		extensions: appExtensions,
 	}: {
@@ -292,7 +294,7 @@
 		emoji?: boolean | EmojiSearch
 		/** Toggle headings: Toggle heading 1–3 in the `/` menu and `> ` in a heading. Read when the editor is made. */
 		toggleHeadings?: boolean
-		/** Table tools: drag rows and columns by their grips, + on a table's edges, Move and Sort in the row and column menus. Read when the editor is made. */
+		/** Table tools: drag rows and columns by their grips, + on a table's edges, Move and Sort in the row and column menus. Off by default, and the grips still show without it but don't drag, so an app with tables usually turns it on. Read when the editor is made. */
 		tableTools?: boolean
 		/**
 		 * Plain text is Markdown: a copy writes Markdown as its plain text, and pasted
@@ -306,6 +308,11 @@
 		 * DuckDuckGo, Google and Bing for an app's setting). Opens in a new tab. Follows the prop.
 		 */
 		webSearch?: boolean | string
+		/**
+		 * The app's own items in the right-click menu on selected text (Add to Dictionary), after
+		 * Search the web: called with the selection's text, trimmed, as the menu opens.
+		 */
+		menuItems?: (text: string) => EditorMenuItem[]
 		/**
 		 * On a touch screen, a row of editing tools on top of the on-screen keyboard while the page
 		 * has focus (KeyboardToolbar.svelte): Add block, Turn into, the marks, Link, Mention, Indent,
@@ -734,7 +741,10 @@
 		view.dom.addEventListener('keydown', barKey)
 		// The same page shown another way (Open in, Focus mode) makes this editor anew: carry the caret over.
 		view.dom.addEventListener('focus', () => ((focused = true), touch && (typing = true)))
-		view.dom.addEventListener('blur', () => ((focused = false), (typing = false), (blurredAt = Date.now())))
+		// A focused page taken out of the document (its pane closed, a layout swapped) blurs while Svelte's
+		// block is still removing it, before this component's teardown, when setting state is an error
+		// unless it's untracked.
+		view.dom.addEventListener('blur', () => untrack(() => ((focused = false), typing && (typing = false), (blurredAt = Date.now()))))
 		if (!untrack(() => readOnly) && restoreCaret(owner, view)) focused = true
 		untrack(() => onready?.({ view: view!, history, reveal: (target) => !!view && reveal(view, target), flush: save, editLink, canEditLink }))
 		// A drag from the page's margin selects whole blocks: the margin is the host's box area (an
@@ -777,7 +787,7 @@
 	<SlashMenu {slash} {matches} {hits} bind:index={slashIndex} bind:list={slashEl} near={editor.dom} docked={touch} above={toolbarShown ? toolbarHeight : 0} onpick={(item) => pickSlash(item)} onmention={(hit) => pickMention(hit)} />
 	{#if toolbarShown}<KeyboardToolbar view={editor} {revision} near={editor.dom} bind:height={toolbarHeight} onlink={showLinkField} canLink={canEditLink} />{/if}
 	<UrlPasteMenu url={urlMenu} view={editor} near={editor.dom} />
-	<EditorMenu view={editor} readOnly={readOnly || unreadable} onblocks={(m) => blockMenu.open(m)} onlink={showLinkField} onerror={fail} webSearch={webSearch === true ? WEB_SEARCH_URL : webSearch || null} />
+	<EditorMenu view={editor} readOnly={readOnly || unreadable} onblocks={(m) => blockMenu.open(m)} onlink={showLinkField} onerror={fail} webSearch={webSearch === true ? WEB_SEARCH_URL : webSearch || null} textItems={menuItems} opener={appLinks} />
 	{#if linkPreview}<LinkHoverCard view={editor} opener={linkOpener} hidden={!!bar || linkDraft !== null} readOnly={readOnly || unreadable} onedit={showLinkField} onerror={fail} />{/if}
 	{#each extensionUI as Extra, i (i)}
 		<Extra view={editor} />

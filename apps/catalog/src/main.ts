@@ -19,7 +19,7 @@ addEventListener('hashchange', () => solo() !== started && location.reload())
 
 theme.apply()
 // The catalog's sources, for every part that searches: the kit's own gradients first, then the
-// web's. Cleveland asks through the dev server's relay (scripts/relay.mjs); an Unsplash key, once
+// web's. Cleveland asks through the dev server's relay (scripts/relay.mjs); a source's key, once
 // added in the picker, is kept in this browser's key vault.
 setSourceHost({
 	keys: vaultKeyStore(),

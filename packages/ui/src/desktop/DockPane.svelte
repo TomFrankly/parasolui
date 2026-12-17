@@ -27,6 +27,8 @@
     the others' minimums leave no room, a `float` pane floats; any other stays shut, the kit
     announces it, and `onrefuse` lets the app show a toast.
   - `id` remembers its width and whether it's open across visits (not in an `embedded` DesktopShell).
+    A saved value is used only where the prop starts `undefined`: `bind:open` to a variable that
+    starts `true` (or `bind:size` to a number) keeps that, never what was saved.
   - `onclosed` runs once the pane has finished shutting (its width has eased to 0), so an app can
     unmount what it drew there for the closing ease (ViewHost lets go of a closed row's page).
   - Opening, closing and resetting ease the width while the content keeps its own width, so
@@ -429,7 +431,7 @@
 		flex: none;
 		min-height: 0;
 	}
-	/* The one place the kit eases a width (rule 12's exception): the main area beside the pane has
+	/* A window column (rule 12's exception, like the Sidebar): the main area beside the pane has
 	   to resize either way, and the body below keeps its width, so nothing inside reflows. Parts
 	   that fit themselves to their width (a table's columns) wait for `paneEasing` to end. */
 	.parasol-dock-clip {
@@ -437,6 +439,7 @@
 		flex: none;
 		min-height: 0;
 		overflow: hidden;
+		/* layout-ok: a window column whose body keeps its final width; the panes beside it reflow. */
 		transition: width var(--parasol-duration-base) var(--parasol-ease-standard);
 	}
 	.parasol-dock[data-dragging] .parasol-dock-clip,

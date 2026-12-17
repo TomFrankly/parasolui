@@ -84,3 +84,41 @@ test('Done closes the editor and shows the saved page', async ({ page }) => {
 	await expect(page.locator('article.docs-article')).toContainText('Saved by Done.')
 	expect(readFileSync(FILE, 'utf8')).toContain(' Saved by Done.')
 })
+
+test('The title, summary and status are typed in place and saved to the front matter', async ({ page }) => {
+	await openEditor(page)
+	const title = page.getByTestId('docs-edit-title')
+	await expect(title).toHaveValue(/\S/)
+	await title.fill('Themes, renamed')
+	// Enter in the title goes to the summary; Enter there goes into the text.
+	await title.press('Enter')
+	await expect(page.getByTestId('docs-edit-summary')).toBeFocused()
+	await page.getByTestId('docs-edit-summary').fill('A new summary: with a colon.')
+	await page.getByTestId('docs-status').click()
+	await page.getByTestId('docs-status-draft').click()
+	// Picking a status closes the menu (rule 80).
+	await expect(page.getByRole('menu')).toHaveCount(0)
+	await expect(page.getByTestId('docs-edit-state')).toHaveText('Unsaved changes')
+	await page.getByTestId('docs-save').click()
+	await expect(page.getByTestId('docs-edit-state')).toContainText('Saved to')
+	const head = readFileSync(FILE, 'utf8').split('\n---\n')[0]
+	expect(head).toContain('\ntitle: Themes, renamed\n')
+	expect(head).toContain("\nsummary: 'A new summary: with a colon.'\n")
+	expect(head).toContain('\nstatus: draft')
+	// The body is untouched.
+	expect(readFileSync(FILE, 'utf8').split('\n---\n').slice(1).join('\n---\n')).toBe(original.split('\n---\n').slice(1).join('\n---\n'))
+})
+
+test("A block's grip shows beside it, inside the page's scroll", async ({ page }) => {
+	const editor = await openEditor(page)
+	const para = editor.locator('p').first()
+	const box = (await para.boundingBox())!
+	await page.mouse.move(box.x + 20, box.y + 6)
+	const grip = page.locator('.pm-grip')
+	await expect(grip).toBeVisible()
+	const gripBox = (await grip.boundingBox())!
+	expect(gripBox.x + gripBox.width).toBeLessThanOrEqual(box.x)
+	// Nothing clips it: the point at its middle is the grip.
+	const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('.pm-grip') !== null, [gripBox.x + gripBox.width / 2, gripBox.y + gripBox.height / 2])
+	expect(hit).toBe(true)
+})

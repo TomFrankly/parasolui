@@ -24,7 +24,7 @@
 
   The row itself takes focus (tabindex -1) and lights up under the keyboard: put `settingRows()`
   (setting-keys.ts) on the element that holds a page's rows, and ↑ ↓ move between the settings and
-  ↵ works the one you're on, as in Bifocal. SettingsDialog's pages and ThemePicker's Look page have it.
+  ↵ works the one you're on. SettingsDialog's pages and ThemePicker's Look page have it.
 
   `scrub` makes the name a handle for a number setting, as in design apps: drag it left and right
   to change the number (Shift for round values, Cmd/Ctrl for fine), double-click it for `reset`
@@ -148,7 +148,10 @@
 		overflow-wrap: anywhere;
 		color: var(--foreground);
 	}
-	.parasol-setting:has(.parasol-setting-description) .parasol-setting-label {
+	/* Every name on a page in the one weight, with a description under it or not (a row without one
+	   read as a lesser setting beside one with). A side panel's tight rows stay regular, so Changed's
+	   medium weight still stands out there. */
+	.parasol-setting:not([data-size='sm']) .parasol-setting-label {
 		font-weight: 500;
 	}
 	.parasol-setting-control {

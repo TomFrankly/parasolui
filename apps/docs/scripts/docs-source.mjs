@@ -65,6 +65,35 @@ export function parseMeta(raw) {
 	return meta
 }
 
+/** The page fields edit mode changes: the title, the summary and the status. */
+export const EDITED_FIELDS = ['title', 'summary', 'status']
+
+/** A field's value as a front matter line writes it: quoted when YAML would read it otherwise. */
+function metaValue(value) {
+	if (!/^[\s'"[{>|*&!%@`#-]|: | #|\s$/.test(value)) return value
+	return value.includes("'") ? `"${value.replace(/"/g, "'")}"` : `'${value}'`
+}
+
+/**
+ * `head` (a page's front matter, kept byte for byte) with the edited fields changed: each line is
+ * replaced where it is, a new field goes before the closing `---`, an empty summary is removed.
+ * Other fields and their order are kept. Throws on an empty title or an unknown status.
+ */
+export function withMeta(head, meta) {
+	if (!head) throw new Error('The page has no front matter.')
+	let out = head
+	for (const key of EDITED_FIELDS) {
+		if (!(key in meta)) continue
+		const value = String(meta[key] ?? '').replace(/\s+/g, ' ').trim()
+		if (key === 'title' && !value) throw new Error('A page needs a title.')
+		if (key === 'status' && !STATUSES.includes(value)) throw new Error(`The status is one of ${STATUSES.join(', ')}.`)
+		const line = new RegExp(`^${key}:.*\n`, 'm')
+		const next = value ? `${key}: ${metaValue(value)}\n` : ''
+		out = line.test(out) ? out.replace(line, () => next) : next ? out.replace(/\n---\n/, () => `\n${next}---\n`) : out
+	}
+	return out
+}
+
 /**
  * A file as its front matter (`head`, kept byte for byte, with the blank line after it), its fields
  * and its body. A save writes `head` back as it was and the editor's Markdown after it.

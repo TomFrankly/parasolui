@@ -6,8 +6,6 @@
   has left both the link and the card (link-hover.ts). It is not shown while the format bar is
   (`hidden`), nor for the link the caret is in, and it flips above the link when there's no room
   below. A click on the link itself still only opens it with ⌘ (or Alt+Enter), safer in an editor.
-
-  After Bifocal's link hover preview.
 -->
 <script lang="ts">
 	import type { EditorView } from 'prosemirror-view'
@@ -102,6 +100,14 @@
 		hover?.hide()
 		if (href) opener?.open(href, { newTab: true })
 	}
+	/** The address: one of the app's own pages opens in the app (⌘ or Ctrl in a new tab), not in a new browser window (a second copy of an installed app). */
+	function openAddress(e: MouseEvent) {
+		const href = link?.href
+		hover?.hide()
+		if (!href || !openable || !opener) return
+		e.preventDefault()
+		opener.open(href, { newTab: e.metaKey || e.ctrlKey })
+	}
 	function edit() {
 		const at = link
 		hover?.hide()
@@ -139,7 +145,7 @@
 			href={href ?? undefined}
 			target="_blank"
 			rel="noopener noreferrer"
-			onclick={() => hover?.hide()}
+			onclick={openAddress}
 			data-testid="link-hover-address"
 			{@attach shellTooltip({ text: link.href })}>{link.href.replace(/^https?:\/\/(www\.)?/, '')}</a
 		>

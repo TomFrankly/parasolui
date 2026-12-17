@@ -4,6 +4,7 @@ import { render, cleanup, waitFor } from '@testing-library/svelte'
 import { flushSync } from 'svelte'
 import { readFileSync } from 'node:fs'
 import { EditorState } from '@codemirror/state'
+import { EditorView } from '@codemirror/view'
 import { ensureSyntaxTree } from '@codemirror/language'
 import MarkdownSource from './MarkdownSource.svelte'
 import { sourceExtensions } from './source-view'
@@ -64,6 +65,22 @@ describe('MarkdownSource', () => {
 		expect(handle.view.state.doc.length).toBe(undoDepth)
 	})
 
+	it('shared, takes a new value as just its change: the caret stays, undo undoes only its own typing', async () => {
+		const { handle, onchange, rerender } = await open({ shared: true })
+		const { undo } = await import('@codemirror/commands')
+		const at = BODY.indexOf('Some')
+		handle.view.dispatch({ changes: { from: at, insert: 'Mine ' }, selection: { anchor: at + 5 } })
+		onchange.mockClear()
+		// The other editor typed at the very start.
+		await rerender({ value: 'Theirs ' + handle.text })
+		flushSync()
+		expect(onchange).not.toHaveBeenCalled()
+		expect(handle.view.state.selection.main.head).toBe(at + 5 + 7)
+		undo(handle.view)
+		expect(handle.text).toBe('Theirs ' + BODY)
+		expect(onchange).toHaveBeenLastCalledWith('Theirs ' + BODY)
+	})
+
 	it('wraps lines unless told not to, and can be read-only', async () => {
 		const a = await open()
 		expect(a.container.querySelector('.cm-lineWrapping')).not.toBeNull()
@@ -107,5 +124,25 @@ describe('the Markdown language', () => {
 		parse('| a | b |\n| - | - |\n| 1 | 2 |\n\n~~gone~~\n').iterate({ enter: (n) => void names.push(n.name) })
 		expect(names).toContain('Table')
 		expect(names).toContain('Strikethrough')
+	})
+})
+
+describe('sourceExtensions: spelling on a touch screen', () => {
+	afterEach(() => vi.unstubAllGlobals())
+	const attrs = (spellcheck: boolean) => {
+		const view = new EditorView({ state: EditorState.create({ doc: 'hi', extensions: sourceExtensions({ label: 'Source', spellcheck }) }) })
+		const a = { autocorrect: view.contentDOM.getAttribute('autocorrect'), autocapitalize: view.contentDOM.getAttribute('autocapitalize') }
+		view.destroy()
+		return a
+	}
+	const pointer = (coarse: boolean) => vi.stubGlobal('matchMedia', (q: string) => ({ matches: coarse && q.includes('coarse'), media: q, addEventListener() {}, removeEventListener() {} }))
+	it('with a mouse, autocorrect and capitals are off, so Markdown stays as typed', () => {
+		pointer(false)
+		expect(attrs(true)).toEqual({ autocorrect: 'off', autocapitalize: 'off' })
+	})
+	it('on a touch screen, the keyboard keeps them while spell check is on', () => {
+		pointer(true)
+		expect(attrs(true)).toEqual({ autocorrect: 'on', autocapitalize: 'sentences' })
+		expect(attrs(false)).toEqual({ autocorrect: 'off', autocapitalize: 'off' })
 	})
 })

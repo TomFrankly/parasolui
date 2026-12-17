@@ -294,7 +294,8 @@ test.describe('the landing page’s first load', () => {
 					await expect(page.locator('.lp-media[data-section] .lp-ph').first(), `${what}: the live sections' placeholders`).toBeVisible()
 					expect(await page.locator('.lp-sec h2').count(), `${what}: the sections' headings`).toBeGreaterThanOrEqual(6)
 					// The packages aren't on npm yet (site.config.mjs `published`), so nothing says to install them.
-					await expect(page.getByText(/npm (i|install) /), `${what}: no install command while unpublished`).toHaveCount(0)
+					// (The agent prompt's plain `npm install`, which installs the copied app, isn't one.)
+					await expect(page.getByText(/npm (i|install) @/), `${what}: no install command while unpublished`).toHaveCount(0)
 					backgrounds[colorScheme].add(await page.evaluate(() => getComputedStyle(document.body).backgroundColor))
 				} finally {
 					await context.close()

@@ -48,7 +48,8 @@
 	import { kitHost } from '../../host'
 	import { webHref } from '../value/fit'
 	import { browse } from '../../source-browser/browse.svelte'
-	import type { BrowseSource } from '../../source-browser/model'
+	import type { BrowseSource, BrowseView } from '../../source-browser/model'
+	import * as DropdownMenu from '../dropdown-menu'
 	import { actionRows, attribution, copyText, openLink, type ItemAction, type ItemActionContext, type ItemCredit } from '../../source-browser/actions'
 
 	type Upload = {
@@ -83,9 +84,13 @@
 		chosen = null,
 		onpick,
 		tile,
+		caption,
 		size,
 		columns,
 		aspect,
+		views,
+		view = $bindable(),
+		itemAspect,
 		gap,
 		pad,
 		tooltips,
@@ -130,12 +135,20 @@
 		onpick: (item: T, source: BrowseSource<T>) => void
 		/** Draws a result inside its tile. */
 		tile: Snippet<[T]>
+		/** A line under each tile (a credit the source's terms ask to show): SourceGrid's `caption`. */
+		caption?: Snippet<[T]>
 		/** Tiles at least this wide (px): as many columns as fit, widened to fill the row. */
 		size?: number
 		/** Or this many columns, filling the width. */
 		columns?: number
 		/** A tile's width over its height. Default: 1. */
 		aspect?: number
+		/** Ways to lay out the results, in a View Options menu right of the search; the first is the default. */
+		views?: readonly BrowseView[]
+		/** The view in use: one of `views`' ids. Bindable. */
+		view?: string
+		/** A result's width over its height, for a masonry view. */
+		itemAspect?: (item: T) => number | undefined
 		/** Space between tiles (px). Default: 2. */
 		gap?: number
 		/** Space around the grid (px). Default: 8. */
@@ -168,6 +181,7 @@
 		'data-testid'?: string
 	} = $props()
 
+	const viewNow = $derived(views?.find((v) => v.id === view) ?? views?.[0])
 	const tabs = $derived([...sources.map((s) => s.id), ...(upload || link ? ['upload'] : [])])
 	const rail = $derived(tabs.length > 1)
 	// The remembered tab, else the first (once, as it opens).
@@ -204,10 +218,22 @@
 		const n = tabs.length
 		const to = tabs[(tabs.indexOf(tab) + step + n) % n]
 		choose(to)
+		focusPane(to)
+	}
+
+	/** Puts focus where `to`'s pane starts: its search, or Upload's Choose a file…. */
+	function focusPane(to: string) {
 		void tick().then(() => {
 			const target = to === 'upload' ? `${testid}-choose` : `${testid}-grid-search`
 			root?.querySelector<HTMLElement>(`[data-testid="${target}"]`)?.focus({ preventScroll: true })
 		})
+	}
+
+	/** A source clicked on the rail: its search takes focus, ready to type in (not on a touch screen,
+	 *  where that would bring up the keyboard). The arrow keys move along the rail and leave focus there. */
+	function clicked(e: MouseEvent, to: string) {
+		if (e.detail === 0 || matchMedia('(pointer: coarse)').matches) return
+		focusPane(to)
 	}
 
 	let query = $state('')
@@ -390,6 +416,17 @@
 	}
 	const menuItem = $derived(menuFor as T | undefined)
 	const rows = $derived(menuItem !== undefined && current ? actionRows(menuItem, pickerBuiltIns, actions, sourceBuiltIns(current), current.actions) : [])
+	let menuOpen = $state(false)
+	/** Space is Look closer's key, as the menu shows: it runs from anywhere in the menu, with or without a row highlighted. */
+	function spaceLooks(e: KeyboardEvent) {
+		if (e.key !== ' ' || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !canLook || menuItem === undefined) return
+		if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+		e.preventDefault()
+		e.stopPropagation()
+		const it = menuItem
+		menuOpen = false
+		look(it)
+	}
 	function runRow(a: ItemAction<T>) {
 		if (menuItem === undefined || !current) return
 		void a.run(menuItem, ctx(current))
@@ -399,9 +436,9 @@
 	const placeholderFor = (s: BrowseSource<T>) => placeholder?.(s) ?? s.hint ?? `Search ${s.name}`
 </script>
 
-<ContextMenu.Root bind:value={menuFor} onOpenChange={(open) => !open && (menuAt = null)}>
+<ContextMenu.Root bind:open={menuOpen} bind:value={menuFor} onOpenChange={(open) => !open && (menuAt = null)}>
 	<ContextMenu.Open at={menuAt} />
-	<ContextMenu.Content class="min-w-56" data-testid="{testid}-menu" onCloseAutoFocus={(e: Event) => lookedAway && e.preventDefault()}>
+	<ContextMenu.Content class="min-w-56" data-testid="{testid}-menu" onCloseAutoFocus={(e: Event) => lookedAway && e.preventDefault()} onkeydowncapture={spaceLooks}>
 		{#each rows as row, i (('action' in row ? row.action.id : '-') + i)}
 			{#if 'action' in row}
 				<ContextMenu.Item data-action={row.action.id} variant={row.action.danger ? 'destructive' : 'default'} onSelect={() => runRow(row.action)}>
@@ -419,12 +456,12 @@
 			<div class="parasol-source-rail">
 				<Tabs.List look="parasol" class="parasol-source-tabs" aria-label={railLabel}>
 					{#each sources as s (s.id)}
-						<Tabs.Trigger look="parasol" value={s.id} class="parasol-source-tab parasol-focus-inset" aria-label={s.name} data-testid="{testid}-source-{s.id}" {@attach narrow && shellTooltip(s.name)}>
+						<Tabs.Trigger look="parasol" value={s.id} class="parasol-source-tab parasol-focus-inset" aria-label={s.name} data-testid="{testid}-source-{s.id}" onclick={(e: MouseEvent) => clicked(e, s.id)} {@attach narrow && shellTooltip(s.name)}>
 							<ParasolIcon name={s.icon} />{#if names === 'auto'}<span class="parasol-source-tab-name">{s.short ?? s.name}</span>{/if}
 						</Tabs.Trigger>
 					{/each}
 					{#if upload || link}<div class="parasol-source-rail-line" aria-hidden="true"></div>
-						<Tabs.Trigger look="parasol" value="upload" class="parasol-source-tab parasol-focus-inset" aria-label="Upload" data-testid="{testid}-tab-upload" {@attach narrow && shellTooltip('Upload')}>
+						<Tabs.Trigger look="parasol" value="upload" class="parasol-source-tab parasol-focus-inset" aria-label="Upload" data-testid="{testid}-tab-upload" onclick={(e: MouseEvent) => clicked(e, 'upload')} {@attach narrow && shellTooltip('Upload')}>
 							<ParasolIcon name="lucide:upload" />{#if names === 'auto'}<span class="parasol-source-tab-name">Upload</span>{/if}
 						</Tabs.Trigger>
 					{/if}
@@ -449,9 +486,12 @@
 					{chosen}
 					onpick={(it) => current && onpick(it, current)}
 					{tile}
+					{caption}
 					{size}
 					{columns}
-					{aspect}
+					aspect={viewNow?.aspect ?? aspect}
+					masonry={!!viewNow?.masonry}
+					{itemAspect}
 					{gap}
 					{pad}
 					{tooltips}
@@ -469,7 +509,7 @@
 					onmore={b.next}
 					emptyText={emptyFor(current)}
 					empty={failure && b.error ? failed : undefined}
-					bar={bar ? barHere : undefined}
+					bar={bar || (views && views.length > 1) ? barHere : undefined}
 						menu={moreButton ? more : undefined}
 						onmenu={openMenu}
 						onlook={canLook ? (it, tile) => look(it, tile) : undefined}
@@ -541,9 +581,47 @@
 {/snippet}
 {#snippet barHere()}
 	{#if bar && current}{@render bar(current)}{/if}
+	{#if views && views.length > 1 && viewNow}
+		<DropdownMenu.Root>
+			<DropdownMenu.Trigger>
+				{#snippet child({ props })}
+					<button {...props} type="button" class="parasol-source-side parasol-focus" aria-label="View Options" data-testid="{testid}-views" {@attach shellTooltip('View Options')}>
+						<ParasolIcon name="lucide:sliders-horizontal" class="size-4" />
+					</button>
+				{/snippet}
+			</DropdownMenu.Trigger>
+			<DropdownMenu.Content align="end" class="min-w-44" data-testid="{testid}-views-menu">
+				<DropdownMenu.Label>Layout</DropdownMenu.Label>
+				<DropdownMenu.RadioGroup value={viewNow.id} onValueChange={(v) => (view = v)}>
+					{#each views as v (v.id)}
+						<DropdownMenu.RadioItem value={v.id} data-testid="{testid}-view-{v.id}">{v.label}</DropdownMenu.RadioItem>
+					{/each}
+				</DropdownMenu.RadioGroup>
+			</DropdownMenu.Content>
+		</DropdownMenu.Root>
+	{/if}
 {/snippet}
 
 <style>
+	/* Beside the search, at its height: a search field's border, as the icon picker's Color. */
+	.parasol-source-side {
+		display: flex;
+		flex: none;
+		align-items: center;
+		justify-content: center;
+		width: 2rem;
+		height: 2rem;
+		border: 1px solid var(--border-subtle);
+		border-radius: var(--parasol-radius-6);
+		color: var(--muted-foreground);
+		cursor: pointer;
+		&:hover,
+		&[aria-expanded='true'] {
+			border-color: var(--input-hover);
+			background: var(--parasol-tint-hover);
+			color: var(--foreground);
+		}
+	}
 	.parasol-source-browser {
 		display: flex;
 		flex-direction: column;

@@ -97,16 +97,27 @@
 
 	/* Panel levels: how much of the panel's own colour stays, and the blur behind it. */
 	:scope[data-parasol-panels='tint'] {
-		--parasol-look-panel-keep: 86%;
+		--parasol-look-panel-keep: 90%;
 		--parasol-look-panel-filter: none;
 	}
 	:scope[data-parasol-panels='glass'] {
-		--parasol-look-panel-keep: 72%;
+		--parasol-look-panel-keep: 82%;
 		--parasol-look-panel-filter: blur(18px) saturate(1.5);
 	}
 	:scope[data-parasol-panels='frost'] {
-		--parasol-look-panel-keep: 58%;
+		--parasol-look-panel-keep: 68%;
 		--parasol-look-panel-filter: blur(34px) saturate(1.8);
+	}
+	/* Dark themes keep more of the panel: a dark panel over a light or busy page shows through far
+	   more than a light one does, and its text loses contrast first. */
+	:scope.dark[data-parasol-panels='tint'] {
+		--parasol-look-panel-keep: 94%;
+	}
+	:scope.dark[data-parasol-panels='glass'] {
+		--parasol-look-panel-keep: 88%;
+	}
+	:scope.dark[data-parasol-panels='frost'] {
+		--parasol-look-panel-keep: 76%;
 	}
 
 	/* The dither's band: a 4 × 4 ordered (Bayer) pattern that fills in toward the bottom. The Icons
@@ -278,7 +289,7 @@
 		}
 		/* The card starts the gap down, so the sidebar does too: its header and the card's share one
 		   center line, as Islands' cards do (Arc's, Linear's). */
-		:scope:is([data-parasol-layout='float'], [data-parasol-layout='inset']) .parasol-desktop-shell > .parasol-sidebar:not([data-mode='hidden']) {
+		:scope:is([data-parasol-layout='float'], [data-parasol-layout='inset']) .parasol-desktop-shell:not([data-stack]) > .parasol-sidebar:not([data-mode='hidden']) {
 			padding-block-start: var(--parasol-pane-gap);
 		}
 
@@ -373,6 +384,17 @@
 				linear-gradient(#000 0 0) content-box exclude,
 				linear-gradient(#000 0 0);
 			opacity: 0.7;
+		}
+
+		/* ---- A stacked shell (a phone): each screen fills the window, so no card ---------------- */
+		/* One screen at a time has nothing beside it to sit apart from: the card's gap, corners and
+		   edge go, as do the sidebar's, and the window's fill shows nowhere. */
+		:scope:is([data-parasol-layout='float'], [data-parasol-layout='inset'], [data-parasol-layout='islands']) .parasol-desktop-shell[data-stack] > :is(.parasol-desktop-main, .parasol-sidebar:not([data-mode='hidden'])) {
+			margin: 0;
+			border-radius: 0;
+		}
+		:scope:is([data-parasol-layout='float'], [data-parasol-layout='inset'], [data-parasol-layout='islands']) .parasol-desktop-shell[data-stack] > .parasol-desktop-main::after {
+			content: none;
 		}
 
 		/* The command bar and dialogs float like the card, so they take its edge: Lit's top edge, or
@@ -523,8 +545,18 @@
 		:scope[data-parasol-panels][data-parasol-tone-main]:not([data-parasol-panels-on='sidebar']) [data-slot='dialog-content']:not([data-parasol-solid]) {
 			background-color: color-mix(in srgb, var(--parasol-t-bg) var(--parasol-look-panel-keep), transparent);
 		}
+		/* A settings dialog is one surface, the sidebar's color, under its list and its page alike:
+		   the page on the lighter popover color read as a second, paler panel. */
+		:scope[data-parasol-panels]:not([data-parasol-panels-on='sidebar']) [data-slot='dialog-content'].parasol-settings-dialog:not([data-parasol-solid]) {
+			background-color: color-mix(in srgb, var(--sidebar) var(--parasol-look-panel-keep), transparent);
+			/* A data view on a settings page (a word list) is the dialog's surface too, not an opaque
+			   block of the page color; its sticky header and frozen column take the solid sidebar color,
+			   so rows scrolling under them don't show through. */
+			--color-parasol-view-bg: transparent;
+			--parasol-sticky-fill: var(--sidebar);
+		}
 		:scope[data-parasol-panels]:not([data-parasol-panels-on='sidebar']) [data-slot='dialog-content'] .parasol-settings.split .parasol-settings-list {
-			background-color: color-mix(in srgb, var(--sidebar) 50%, transparent);
+			background-color: transparent;
 		}
 		/* A raised pane (a floating side peek, a split pane over the list) is see-through like a popover. */
 		:scope[data-parasol-panels]:not([data-parasol-panels-on='sidebar']) [data-parasol-pane='raised'] {

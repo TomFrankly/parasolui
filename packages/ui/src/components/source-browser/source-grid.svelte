@@ -21,6 +21,10 @@
 
   `version` changes for a new list (a new search, another source), not for a page added to it: the
   grid then starts over at the top, on the chosen tile when it's in the list.
+
+  `caption` draws a line under each tile (a credit a source's terms ask to show with each result), or two in a narrow tile, where the caption's parts (its children) stack. It sits outside the tile, since the listbox holds only options: it's hidden from
+  screen readers, which hear it as the tile's description instead, and its links are for the
+  pointer (the tile's menu has the same credit, for the keyboard).
 -->
 <script lang="ts" generics="T">
 	import { tick, untrack, type Snippet } from 'svelte'
@@ -43,9 +47,12 @@
 		chosen = null,
 		onpick,
 		tile,
+		caption,
 		size,
 		columns: fixedColumns,
 		aspect = 1,
+		masonry = false,
+		itemAspect,
 		gap = 2,
 		pad = 8,
 		tooltips = true,
@@ -88,12 +95,18 @@
 		onpick: (item: T) => void
 		/** Draws a result inside its tile. */
 		tile: Snippet<[T]>
+		/** A line under each tile (a credit), read out as the tile's description. Its children sit in a row, stacked in a narrow tile. */
+		caption?: Snippet<[T]>
 		/** Tiles at least this wide (px): as many columns as fit, widened to fill the row. */
 		size?: number
 		/** Or this many columns, filling the width. */
 		columns?: number
 		/** A tile's width over its height. */
 		aspect?: number
+		/** Masonry: each tile at its own result's shape (`itemAspect`), in the shortest column; `aspect` for one that doesn't say. */
+		masonry?: boolean
+		/** A result's width over its height, for masonry. */
+		itemAspect?: (item: T) => number | undefined
 		/** Space between tiles (px). Default: 2. */
 		gap?: number
 		/** Space around the grid (px). */
@@ -168,7 +181,10 @@
 	// and what's left over is shared out across the columns.
 	const tileW = $derived(width ? Math.max(1, (width - 2 * pad - (columns - 1) * gap) / columns) : (size ?? 32))
 	const tileH = $derived(tileW / aspect)
-	const ROW = $derived(tileH + gap)
+	/** A caption under each tile: one line, or two in a narrow tile (its parts stacked, `.two`). */
+	const twoLines = $derived(tileW < 140)
+	const cellH = $derived(tileH + (caption ? (twoLines ? 34 : 20) : 0))
+	const ROW = $derived(cellH + gap)
 
 	type Row = { head: string; top: number } | { start: number; end: number; top: number }
 	const layout = $derived.by(() => {
@@ -193,6 +209,51 @@
 		tops.push(y)
 		return { rows, tops, end: y, height: y + (more ? ROW : 0) + pad / 2 }
 	})
+	/**
+	 * Masonry: each tile at its own shape, put in the shortest column of its group (a group starts
+	 * level, under its heading). Very wide or tall results are held to between a third and three times
+	 * as tall as wide, so one picture never takes the whole view.
+	 */
+	type Brick = { x: number; y: number; h: number; col: number }
+	const bricks = $derived.by(() => {
+		if (!masonry) return null
+		const cells: Brick[] = []
+		const heads: { head: string; top: number }[] = []
+		const extra = cellH - tileH
+		let y = pad / 2
+		for (const g of groups) {
+			if (!g.items.length) continue
+			if (g.label) {
+				heads.push({ head: g.label, top: y })
+				y += HEAD
+			}
+			const cols = Array.from({ length: columns }, () => y)
+			for (const it of g.items) {
+				let c = 0
+				for (let k = 1; k < columns; k++) if (cols[k] < cols[c] - 0.5) c = k
+				const a = itemAspect?.(it) || aspect
+				const h = Math.min(tileW * 3, Math.max(tileW / 3, tileW / a)) + extra
+				cells.push({ x: c * (tileW + gap), y: cols[c], h, col: c })
+				cols[c] += h + gap
+			}
+			y = Math.max(...cols)
+		}
+		return { cells, heads, end: y, height: y + (more ? ROW : 0) + pad / 2 }
+	})
+	/** Where the grid ends (the next page's placeholders go there) and its whole height. */
+	const end = $derived(bricks ? bricks.end : layout.end)
+	const height = $derived(bricks ? bricks.height : layout.height)
+	/** Masonry's tiles in or near the view (a view above and below), by index. */
+	const nearView = $derived(bricks ? bricks.cells.flatMap((c, i) => (c.y + c.h >= scrollTop - viewport && c.y <= scrollTop + 2 * viewport ? [i] : [])) : [])
+	/** A tile's top and bottom in the grid. */
+	function spanOf(i: number): [number, number] | null {
+		if (bricks) {
+			const c = bricks.cells[i]
+			return c ? [c.y, c.y + c.h + gap] : null
+		}
+		const r = layout.rows[rowOf[i]]
+		return r ? [r.top, r.top + ROW] : null
+	}
 	/** The row each tile is in. */
 	const rowOf = $derived.by(() => {
 		const out = new Int32Array(items.length)
@@ -217,14 +278,14 @@
 	// Near the end: the next page.
 	$effect(() => {
 		if (!more || busy || loadingMore || moreError || !onmore || !width) return
-		if (scrollTop + viewport * 2 >= layout.end) onmore()
+		if (scrollTop + viewport * 2 >= end) onmore()
 	})
 
 	// The active tile (the search field's cursor) and whether keys put it there.
 	let active = $state(-1)
 	let keyboard = $state(false)
 	/** The active tile for the search's aria-activedescendant, only while its row is drawn: it never names a tile that isn't on the page. */
-	const activeShown = $derived(active >= 0 && rowOf[active] >= win.start && rowOf[active] < win.end ? active : -1)
+	const activeShown = $derived(active >= 0 && (bricks ? nearView.includes(active) : rowOf[active] >= win.start && rowOf[active] < win.end) ? active : -1)
 	const chosenIndex = $derived(chosen == null ? -1 : items.findIndex((it) => key(it) === chosen))
 	// A new list starts at the chosen tile, else the first; scrolled to the top.
 	$effect(() => {
@@ -242,17 +303,20 @@
 	function openAt(i: number) {
 		const el = scroller
 		if (!el) return
-		el.scrollTop = openOffset({ tops: layout.tops, row: rowOf[i], viewport: el.clientHeight, height: layout.height, fade: 24 })
+		const span = bricks && spanOf(i)
+		if (span) el.scrollTop = Math.max(0, span[0] - 24)
+		else el.scrollTop = openOffset({ tops: layout.tops, row: rowOf[i], viewport: el.clientHeight, height: layout.height, fade: 24 })
 		scrollTop = el.scrollTop
 	}
 
 	function reveal(i: number) {
 		const el = scroller
-		const r = layout.rows[rowOf[i]]
-		if (!el || !r) return
+		const span = spanOf(i)
+		if (!el || !span) return
+		const [top, bottom] = span
 		const fade = 24
-		if (r.top - fade < el.scrollTop) el.scrollTop = Math.max(0, r.top - fade)
-		else if (r.top + ROW + fade > el.scrollTop + el.clientHeight) el.scrollTop = r.top + ROW + fade - el.clientHeight
+		if (top - fade < el.scrollTop) el.scrollTop = Math.max(0, top - fade)
+		else if (bottom + fade > el.scrollTop + el.clientHeight) el.scrollTop = bottom + fade - el.clientHeight
 		// The window follows now, not at the scroll event a frame later, so the tile is drawn at once.
 		scrollTop = el.scrollTop
 	}
@@ -274,6 +338,20 @@
 		const n = items.length
 		if (k === 'ArrowLeft') return Math.max(0, active - 1)
 		if (k === 'ArrowRight') return Math.min(n - 1, active + 1)
+		if (bricks) {
+			// The tile above or below in the same column, else the nearest one in the next group.
+			const here = bricks.cells[active]
+			if (!here) return active
+			const down = k === 'ArrowDown'
+			let best = -1
+			bricks.cells.forEach((c, i) => {
+				if (i === active || (down ? c.y <= here.y : c.y >= here.y)) return
+				const score = Math.abs(c.y - here.y) + (c.col === here.col ? 0 : 1e6 + Math.abs(c.col - here.col))
+				const old = bricks.cells[best]
+				if (best < 0 || score < Math.abs(old.y - here.y) + (old.col === here.col ? 0 : 1e6 + Math.abs(old.col - here.col))) best = i
+			})
+			return best < 0 ? active : best
+		}
 		const rows = layout.rows
 		const here = rows[rowOf[active]]
 		if (!here || !('start' in here)) return active
@@ -351,6 +429,41 @@
 	}
 </script>
 
+{#snippet cellOf(i: number, it: T)}
+	<div class="parasol-source-cell" role="presentation">
+		<!-- Keys are handled in the search field (aria-activedescendant); tiles take the pointer. -->
+		<!-- svelte-ignore a11y_click_events_have_key_events -->
+		<div
+			{...optionProps(listId, i, { selected: i === active })}
+			tabindex="-1"
+			aria-label={name(it)}
+			aria-current={i === chosenIndex || undefined}
+			aria-describedby={caption ? `${optionId(listId, i)}-caption` : undefined}
+			class="parasol-source-tile"
+			class:lit={i === active}
+			class:ring={i === active && keyboard && inSearch}
+			class:chosen={i === chosenIndex}
+			data-index={i}
+			data-key={key(it)}
+			data-testid="{testid}-tile"
+			onpointerdown={(e) => e.preventDefault()}
+			onclick={() => pick(i)}
+			oncontextmenu={onmenu &&
+				((e) => {
+					e.preventDefault()
+					active = i
+					onmenu(it, { x: e.clientX, y: e.clientY }, false)
+				})}
+			{@attach tooltips && shellTooltip(name(it))}>
+			{@render tile(it)}
+		</div>
+		<!-- For the pointer: the listbox holds only options, and the keyboard opens the same menu with onmenu. -->
+		{#if menu}<div class="parasol-source-menu" class:lit={i === active} aria-hidden="true">{@render menu(it)}</div>{/if}
+		<!-- Read out as the tile's description (aria-describedby); its links are for the pointer, the menu has the credit for keys. -->
+		{#if caption}<div class="parasol-source-caption" class:two={twoLines} id="{optionId(listId, i)}-caption" aria-hidden="true" data-testid="{testid}-caption" onpointerdown={(e) => e.preventDefault()}>{@render caption(it)}</div>{/if}
+	</div>
+{/snippet}
+
 <div class="parasol-source-grid {className}" data-testid={testid}>
 	<div class="parasol-source-bar">
 		<label class="parasol-source-field">
@@ -375,9 +488,10 @@
 			aria-label={label}
 			aria-busy={busy || loadingMore || undefined}
 			class="parasol-source-sizer"
-			style:height="{items.length ? layout.height : 0}px"
+			style:height="{items.length ? height : 0}px"
 			style:--tile-w="{tileW}px"
 			style:--tile-h="{tileH}px"
+			style:--cell-h="{cellH}px"
 			style:--gap="{gap}px"
 			style:--pad="{pad}px"
 			{@attach pointerIntent({
@@ -387,6 +501,17 @@
 					keyboard = false
 				},
 			})}>
+			{#if bricks}
+				{#each bricks.heads as h (h.top)}
+					{#if h.top + HEAD >= scrollTop - viewport && h.top <= scrollTop + 2 * viewport}<div class="parasol-source-heading" style:top="{h.top}px" aria-hidden="true">{h.head}</div>{/if}
+				{/each}
+				{#each nearView as i (i)}
+					{@const c = bricks.cells[i]}
+					<div class="parasol-source-brick" role="presentation" style:top="{c.y}px" style:left="calc(var(--pad) + {c.x}px)" style:--tile-h="{c.h - (cellH - tileH)}px">
+						{@render cellOf(i, items[i])}
+					</div>
+				{/each}
+			{:else}
 			{#each layout.rows.slice(win.start, win.end) as r (r.top)}
 				{#if 'head' in r}
 					<div class="parasol-source-heading" style:top="{r.top}px" aria-hidden="true">{r.head}</div>
@@ -395,41 +520,14 @@
 						{#each { length: r.end - r.start } as _, k (r.start + k)}
 							{@const i = r.start + k}
 							{@const it = items[i]}
-							<div class="parasol-source-cell" role="presentation">
-								<!-- Keys are handled in the search field (aria-activedescendant); tiles take the pointer. -->
-								<!-- svelte-ignore a11y_click_events_have_key_events -->
-								<div
-									{...optionProps(listId, i, { selected: i === active })}
-									tabindex="-1"
-									aria-label={name(it)}
-									aria-current={i === chosenIndex || undefined}
-									class="parasol-source-tile"
-									class:lit={i === active}
-									class:ring={i === active && keyboard && inSearch}
-									class:chosen={i === chosenIndex}
-									data-index={i}
-									data-key={key(it)}
-									data-testid="{testid}-tile"
-									onpointerdown={(e) => e.preventDefault()}
-									onclick={() => pick(i)}
-									oncontextmenu={onmenu &&
-										((e) => {
-											e.preventDefault()
-											active = i
-											onmenu(it, { x: e.clientX, y: e.clientY }, false)
-										})}
-									{@attach tooltips && shellTooltip(name(it))}>
-									{@render tile(it)}
-								</div>
-								<!-- For the pointer: the listbox holds only options, and the keyboard opens the same menu with onmenu. -->
-								{#if menu}<div class="parasol-source-menu" class:lit={i === active} aria-hidden="true">{@render menu(it)}</div>{/if}
-							</div>
+							{@render cellOf(i, it)}
 						{/each}
 					</div>
 				{/if}
 			{/each}
+			{/if}
 			{#if more && items.length}
-				<div class="parasol-source-row parasol-source-more" role="presentation" style:top="{layout.end}px" style:--columns={columns}>
+				<div class="parasol-source-row parasol-source-more" role="presentation" style:top="{end}px" style:--columns={columns}>
 					{#if moreError}
 						<span class="parasol-source-more-error" role="presentation">{moreError}</span>
 					{:else}
@@ -475,6 +573,10 @@
 		flex: none;
 		gap: var(--parasol-space-1-5);
 		padding: var(--parasol-space-2) var(--parasol-space-2) var(--parasol-space-1);
+	}
+	/* In a dialog with its own close button in the top corner: the bar keeps clear of it. */
+	:global([data-slot='dialog-content']:has(> [data-slot='dialog-close'])) .parasol-source-bar {
+		padding-inline-end: calc(var(--parasol-space-2) + 2rem);
 	}
 	.parasol-source-field {
 		display: flex;
@@ -533,6 +635,10 @@
 		flex: 1;
 		min-height: 0;
 		overflow-y: auto;
+		/* Room for the scroll bar is kept even when the list fits: otherwise a list that only just
+		   overflows narrows the tiles when its bar shows, then (in Masonry, shorter now) fits again,
+		   and the two flip back and forth several times a second. */
+		scrollbar-gutter: stable;
 		overscroll-behavior: none;
 		overflow-anchor: none;
 	}
@@ -556,11 +662,42 @@
 		display: grid;
 		grid-template-columns: repeat(var(--columns), var(--tile-w));
 		gap: var(--gap);
-		height: var(--tile-h);
+		height: var(--cell-h, var(--tile-h));
 	}
 	.parasol-source-cell {
 		position: relative;
 		min-width: 0;
+	}
+	/* Masonry: a tile placed by its own top and column. */
+	.parasol-source-brick {
+		position: absolute;
+		width: var(--tile-w);
+	}
+	/* A credit under a tile: one muted line; a part that may be cut short takes min-width: 0 and an ellipsis. */
+	.parasol-source-caption {
+		display: flex;
+		height: 20px;
+		padding-inline: var(--parasol-space-1);
+		overflow: hidden;
+		color: var(--muted-foreground);
+		font-size: var(--parasol-type-label);
+		line-height: 20px;
+		white-space: nowrap;
+		&.two {
+			flex-direction: column;
+			height: 34px;
+			padding-top: 2px;
+			line-height: 16px;
+		}
+		:global(a) {
+			color: inherit;
+			text-decoration: underline;
+			text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+			text-underline-offset: 2px;
+			&:hover {
+				color: var(--foreground);
+			}
+		}
 	}
 	/* Tiles take the icon radius (6px) inside the popover's 8px (Parasol UI's radius rule). */
 	.parasol-source-tile {

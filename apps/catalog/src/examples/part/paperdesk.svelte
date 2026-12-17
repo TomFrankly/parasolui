@@ -1,7 +1,11 @@
-<!-- PaperDesk: Paper mode's desk behind a page, a colour or a painting that can move, tuned by motionSettings. The sheet is any element marked data-parasol-paper-sheet inside a data-parasol-paper box. In the Hacker theme the desk turns green and the sheet keeps its ink. -->
+<!-- PaperDesk: Paper mode's desk behind a page, a color or a painting that can move, tuned by motionSettings. PaperBackgroundField picks it in the picture picker. The sheet is any element marked data-parasol-paper-sheet inside a data-parasol-paper box. In the Hacker theme the desk turns green and the sheet keeps its ink. -->
+<script module lang="ts">
+	export const also = ['part:paperbackgroundfield']
+</script>
+
 <script lang="ts">
 	import { PaperPicker } from '@parasolui/ui/writing'
-	import { PaperDesk, PAPER_DESK_DEFAULT_COLOR, paperBackground } from '@parasolui/ui/paper'
+	import { PaperBackgroundField, PaperDesk, PAPER_DESK_DEFAULT_COLOR, paperBackground } from '@parasolui/ui/paper'
 	import { Switch } from '@parasolui/ui/switch'
 	import { Label } from '@parasolui/ui/label'
 	import { Slider } from '@parasolui/ui/slider'
@@ -27,6 +31,7 @@
 		<Label class="flex items-center gap-2"><Switch bind:checked={motion} disabled={!image} />Motion</Label>
 		<Label class="flex items-center gap-2"><Switch bind:checked={sepia} />Sepia</Label>
 		<Label class="flex items-center gap-2"><Switch bind:checked={hacker} />Hacker theme</Label>
+		<PaperBackgroundField desk={{ color, image }} onpick={(d) => ((color = d.color), (image = d.image))} />
 		<span class="flex w-48 max-w-full items-center gap-2">Intensity <Slider type="single" bind:value={intensity} min={0} max={1} step={0.01} disabled={!image || !motion} aria-label="Intensity" /></span>
 	</div>
 	<PaperPicker bind:color bind:image />

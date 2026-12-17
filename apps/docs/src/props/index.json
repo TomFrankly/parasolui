@@ -388,7 +388,10 @@
 		"PanelButton": "ui/components/panel-button/panel-button.json"
 	},
 	"@parasolui/ui/paper": {
-		"PaperDesk": "ui/components/paper/paper-desk.json"
+		"PaperBackgroundField": "ui/components/paper/paper-background-field.json",
+		"PaperBackgroundPicker": "ui/components/paper/paper-background-picker.json",
+		"PaperDesk": "ui/components/paper/paper-desk.json",
+		"PaperReposition": "ui/components/paper/paper-reposition.json"
 	},
 	"@parasolui/ui/picture-browser": {
 		"PictureBrowser": "ui/components/picture-browser/picture-browser.json"
@@ -630,6 +633,7 @@
 		"RelationTab": "views/page/RelationTab.json",
 		"SortOnceDialog": "views/SortOnceDialog.json",
 		"SortOnceItems": "views/parts/SortOnceItems.json",
+		"SortPanel": "views/toolbar/SortPanel.json",
 		"ViewBody": "views/ViewBody.json",
 		"ViewHost": "views/ViewHost.json"
 	},

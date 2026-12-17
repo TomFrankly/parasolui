@@ -221,16 +221,20 @@ const SETUP: Script = {
 	id: 'setup',
 	match: [/\b(install|installing|npm|setup|set up|get started|getting started|clone|use it|svelte app|vite)\b/],
 	answers: [
-		`The packages aren't on npm yet. For now, clone the repository and run the docs, which have every part with a working example:
+		`You copy the kit into your app rather than installing it: start from the starter app and copy the packages it uses into a \`parasol\` folder beside it.
 
 \`\`\`bash
-git clone ${REPO}
-cd parasolui
-npm ci       # Node 24
-npm run dev  # the docs
+git clone ${REPO} parasolui
+mkdir my-app && cd my-app && git init
+cp -R ../parasolui/apps/starter/. .
+mkdir parasol
+cp -R ../parasolui/packages/{tokens,ui,sources,uploads,checks} parasol/
+rm -rf parasol/*/node_modules
+npm install  # Node 24
+npm run dev
 \`\`\`
 
-In a Svelte app, the kit is a Vite plugin and a stylesheet:
+The starter is already wired up. In any Svelte app, the kit is a Vite plugin and a stylesheet:
 
 \`\`\`ts
 // vite.config.ts

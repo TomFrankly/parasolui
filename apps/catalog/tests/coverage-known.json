@@ -6,12 +6,6 @@
 		"task": "#2"
 	},
 	{
-		"part": "part:masterdetail",
-		"kind": "unit",
-		"reason": "todo",
-		"task": "#2"
-	},
-	{
 		"part": "part:listheader",
 		"kind": "unit",
 		"reason": "todo",

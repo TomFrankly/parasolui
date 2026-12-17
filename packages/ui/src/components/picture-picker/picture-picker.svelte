@@ -5,18 +5,21 @@
   rail shows icons only, named in tooltips. A source is searched in the gallery beside the rail.
   Sources are plugins from
   @parasolui/sources: the app's sources that give pictures (`setSources` at its root), else Gradients and
-  Wikimedia Commons. A source that needs a key it doesn't have (Unsplash) shows how to get one and a
+  Wikimedia Commons. A source that needs a key it doesn't have shows how to get one and a
   field for it; the key is tested, then kept by the app's key store (on the device). Picking a card
-  hands it to its source's `use` first (`usePicture`): Gradients paints the full size, Unsplash
-  counts the download.
+  hands it to its source's `use` first (`usePicture`): Gradients paints the full size, and a
+  source that counts downloads counts one.
 
-  Built on SourceBrowser (@parasolui/ui/source-browser): the pictures are two columns, pictures only (their
+  Built on SourceBrowser (@parasolui/ui/source-browser): the pictures are in `columns` columns (default 2), pictures only (their
   names are read out and live in each card's menu), drawn only while in view, and the next page
   loads as you near the end. Right-click a card, or its ⋯, or press ⇧F10, for its menu: Look closer
   (Space; it opens the lightbox over the picker, which stays open), Select, Copy image, Copy image
   URL, Copy attribution (its credit and licence, with links), Download, Open image in new tab, and
   Open on its source. Credits and licences aren't on the cards; the picture keeps them, and its
-  Info menu shows them once it's chosen (Cover's ⋯ → Info).
+  Info menu shows them once it's chosen (Cover's ⋯ → Info). A source whose terms ask for a credit
+  wherever its pictures show (`credits: 'cards'`) gets a line under each card instead:
+  the photographer and the source, linked ("Name on Source"); screen readers hear it as the
+  card's description.
 
   Content only: put it in a host with a height (a Popover, as Cover does).
 
@@ -37,7 +40,10 @@
 	import { webHref } from '../value/fit'
 	import { browsePictures, pictureFromLink, pictureSources, usePicture, type PictureBrowseSource, type Source } from '../../picture/sources'
 	import { copyPicture, copyPictureAddress, downloadPicture, openPicture } from '../../picture/actions'
-	import type { BrowseSource } from '../../source-browser/model'
+	import type { BrowseSource, BrowseView } from '../../source-browser/model'
+	import { persisted } from '../../persisted.svelte'
+	import { untrack } from 'svelte'
+	import { PICTURE_VIEWS } from './views'
 	import type { ItemAction } from '../../source-browser/actions'
 
 	let {
@@ -49,6 +55,9 @@
 		onupload,
 		onaddsource,
 		label = 'Image',
+		columns = 2,
+		views = PICTURE_VIEWS,
+		remember = 'parasol:picture-picker-view',
 		'data-testid': testid = 'picture-picker',
 	}: {
 		/** Where Pictures searches, in the rail's order. */
@@ -67,11 +76,20 @@
 		onaddsource?: () => void
 		/** What is being picked ("Cover"): the grid's name. */
 		label?: string
+		/** How many pictures to a row. Default: 2. */
+		columns?: number
+		/** The layouts in its View Options menu (right of the search), the first the default: card shapes, and Masonry (each picture at its own shape). Default: PICTURE_VIEWS. */
+		views?: readonly BrowseView[]
+		/** Where the layout picked is kept on this device. Default: 'parasol:picture-picker-view'. */
+		remember?: string
 		/** Test id on the picker's root; its parts get it with a suffix (`-key`). Default: 'picture-picker'. */
 		'data-testid'?: string
 	} = $props()
 
 	const browsable = $derived(sources.map(browsePictures))
+	const viewKept = untrack(() => persisted<string>(remember, ''))
+	/** A picture's width over its height, for Masonry: its file's, when its source says. */
+	const shapeOf = (p: Picture) => (p.width && p.height ? p.width / p.height : undefined)
 	const fromOf = (s: BrowseSource<Picture>) => (s as PictureBrowseSource).from
 	const current = $derived(sources.find((s) => s.id === source) ?? sources[0])
 	/** The rail's choice: a source's id, or Upload. */
@@ -140,7 +158,6 @@
 	})
 	const link = {
 		use: async (address: string) => onpick(await pictureFromLink(address)),
-		about: 'A Wikimedia Commons file page’s URL works too, with its credit.',
 	}
 </script>
 
@@ -157,8 +174,12 @@
 		name={nameOf}
 		chosen={chosen ?? null}
 		onpick={(p) => void pick(p)}
-		columns={2}
+		{columns}
+		caption={current?.credits === 'cards' ? cardCredit : undefined}
 		aspect={4 / 3}
+		{views}
+		bind:view={viewKept.current}
+		itemAspect={shapeOf}
 		gap={4}
 		pad={8}
 		tooltips={false}
@@ -204,6 +225,15 @@
 	</SourceBrowser>
 </div>
 
+<!-- A card's credit, for a source whose terms ask for one on each card (`credits: 'cards'`). -->
+{#snippet cardCredit(p: Picture)}
+	{@const who = p.credit?.text !== current?.name ? p.credit?.text : undefined}
+	{@const whoHref = webHref(p.credit?.url)}
+	{@const home = current?.home && webHref(current.home)}
+	<!-- The name is cut short when it's long; "on Source" always shows (under it in a narrow card). -->
+	{#if who}<span class="parasol-picture-credit-who">{#if whoHref}<a href={whoHref} target="_blank" rel="noopener noreferrer" tabindex="-1">{who}</a>{:else}{who}{/if}{' '}</span>{/if}<span class="parasol-picture-credit-source" class:on={!!who}>{#if who}{'on '}{/if}{#if home}<a href={home} target="_blank" rel="noopener noreferrer" tabindex="-1">{current?.name}</a>{:else}{current?.name}{/if}</span>
+{/snippet}
+
 <style>
 	.parasol-picture-picker {
 		display: flex;
@@ -224,6 +254,20 @@
 		object-fit: cover;
 		border-radius: var(--parasol-radius-6);
 		background: var(--muted);
+	}
+	.parasol-picture-credit-who {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.parasol-picture-credit-source {
+		flex-shrink: 0;
+		&.on {
+			margin-inline-start: 0.25em;
+		}
+	}
+	:global(.parasol-source-caption.two) .parasol-picture-credit-source {
+		margin-inline-start: 0;
 	}
 	.parasol-picture-key {
 		display: flex;

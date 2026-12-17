@@ -27,13 +27,45 @@ Open the address it prints (http://localhost:5345). The starter has each piece a
 
 ## Make your app
 
-1. Copy `apps/starter` to a folder of your own in `apps/`.
-2. In the copy, change the four things that must differ between apps:
-   - `name` in its `package.json`, the name you run it by (`npm run dev -w <name>`);
-   - the port in its `vite.config.ts`, to one no other app uses;
-   - `key` in its `theme-options.ts`, so two apps don't share a saved theme;
-   - the `<title>` in its `index.html` and the sidebar's `title` in its `App.svelte`.
-3. Run `npm install` once to add the new folder to `package-lock.json`. After that, `npm ci` installs it with the rest.
+Your app lives in a repo of its own, with a copy of the kit's packages in a `parasol` folder. Nothing comes from npm, so you can change a part when your app needs it, and you take a newer kit when you choose.
+
+1. Make a folder for the app beside your clone of the kit, and copy the starter into it:
+
+   ```sh
+   mkdir my-app && cd my-app && git init
+   cp -R ../parasolui/apps/starter/. .
+   ```
+
+2. Copy the packages the app uses into `parasol/`, and write down the kit commit they came from:
+
+   ```sh
+   mkdir parasol
+   cp -R ../parasolui/packages/{tokens,ui,sources,uploads,checks} parasol/
+   rm -rf parasol/*/node_modules
+   git -C ../parasolui rev-parse HEAD > parasol/kit-commit.txt
+   ```
+
+   Those five are what every app needs. An app with rich text or data views copies a few more:
+
+   | Your app has | Copy                                 |
+   | ------------ | ------------------------------------ |
+   | Any app      | tokens, ui, sources, uploads, checks |
+   | Rich text    | also editor and tree                 |
+   | Data views   | also views, editor and tree          |
+
+   List each package you add in the `dependencies` of `package.json`, as `"@parasolui/views": "*"`. The starter's `package.json` makes every folder in `parasol/` a workspace, so npm links them.
+
+3. Change the four things that make the app yours:
+   - `name` in `package.json`;
+   - `APP_KEY` in `theme-options.ts`, so the app doesn't share a saved theme with another;
+   - the `<title>` in `index.html` and the sidebar's `title` in `App.svelte`;
+   - the port in `vite.config.ts`, if something else already uses 5345.
+4. Install it and run it:
+
+   ```sh
+   npm install
+   npm run dev
+   ```
 
 The theme's options are one object that both the Vite plugin and the app read, so they can't disagree:
 
@@ -45,12 +77,16 @@ The Vite plugin reads them, with the app's icon module:
 
 ## Before you call it done
 
-Run the repo's checks. They cover your app too, because the root `tsconfig.json` includes `apps/*/src`:
+Run the app's checks and fix what they report:
 
 ```sh
-npm test
 npm run check
 npm run check:design
+npm run build
 ```
 
-`npm run check:design` runs `parasol-check`, which reports where the code breaks one of the design rules and how to fix it.
+`npm run check` runs svelte-check over your app and the kit's source in `parasol/`. `npm run check:design` runs `parasol-check`, which reports where the code breaks one of the design rules and how to fix it. The build may warn that a chunk is larger than 500 kB, but it still succeeds.
+
+## Take a newer kit
+
+To update, replace each folder in `parasol/` with a fresh copy from the kit and write the new commit to `kit-commit.txt` in it. Then `git diff` shows what changed, including anything you changed in a part yourself, so you can carry your change over.

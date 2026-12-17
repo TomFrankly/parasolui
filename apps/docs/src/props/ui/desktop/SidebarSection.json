@@ -23,6 +23,23 @@
 			"description": "Leaves the whole section out of a rail (a long list of rows without icons)."
 		},
 		{
+			"name": "collapsible",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "The label folds the section away and back (a chevron after it on hover)."
+		},
+		{
+			"name": "open",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"bindable": true,
+			"description": "Whether a collapsible section's rows show."
+		},
+		{
 			"name": "children",
 			"kind": "snippet",
 			"type": "Snippet",

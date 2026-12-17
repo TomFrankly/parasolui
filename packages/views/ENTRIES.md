@@ -24,6 +24,7 @@ Anything else in the package is private and can move.
 - `type FieldKind`
 - `type FieldMenuItem`
 - `type FillStretch`
+- `type Flow`
 - `type FollowOptions`
 - `type FormulaEditorFor`
 - `HeadingPathBar`
@@ -98,6 +99,7 @@ Anything else in the package is private and can move.
 - `SortOnceDialog`
 - `SortOnceItems`
 - `type SortOnceScope`
+- `SortPanel`
 - `type SourceStore`
 - `type Span`
 - `type StorageLike`
@@ -137,6 +139,7 @@ Anything else in the package is private and can move.
 - `draftOf`
 - `dropOf`
 - `dropProperty`
+- `dropSpot`
 - `editTab`
 - `encodeViewClip`
 - `fieldIcon`
@@ -423,6 +426,7 @@ Anything else in the package is private and can move.
 - `joinRich`
 - `limitRows`
 - `limitsRows`
+- `listCard`
 - `listOwnFields`
 - `listPlaceholder`
 - `listRows`

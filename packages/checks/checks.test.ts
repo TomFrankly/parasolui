@@ -309,6 +309,13 @@ describe('the lints any repo gets', () => {
 		expect((analyze('src/A.svelte', text, { kit: true }) as F[]).some((f) => f.lint === 'focus-halo' && f.line === 15 && !/Use /.test(f.what))).toBe(true)
 	})
 
+	it('let a window column ease its width with a layout-ok reason', () => {
+		const lint = (text: string) => (analyze('src/A.svelte', text) as F[]).filter((f) => f.lint === 'layout-transition').map((f) => f.line)
+		expect(lint('<style>\n\t.a {\n\t\ttransition: width 1s;\n\t}\n</style>')).toEqual([3])
+		expect(lint('<style>\n\t.a {\n\t\t/* layout-ok: a window column */\n\t\ttransition: width 1s;\n\t}\n</style>')).toEqual([])
+		expect(lint("<script>\n\t// layout-ok: no\n\timport { slide } from 'svelte/transition'\n</script>")).toEqual([3])
+	})
+
 	it('flag scrollers only when nothing in the repo styles the scrollbar', () => {
 		const text = '<div class="overflow-y-auto">x</div>\n<style>\n\t.a { overflow: scroll; }\n\t.b { overflow: hidden; }\n</style>'
 		const lines = (o: object) => (analyze('src/A.svelte', text, o) as F[]).filter((f) => f.lint === 'unstyled-scrollbar').map((f) => f.line)
@@ -343,6 +350,12 @@ describe('the lints any repo gets', () => {
 		const text = '<p class="text-parasol-gray-500 text-sm">x</p>\n<kbd>K</kbd>\n<style>p { font-size: 13px; padding: 0.5rem; }</style>'
 		expect(ids('src/A.svelte', text)).toEqual([])
 		expect(new Set(ids('src/A.svelte', text, { kit: true }))).toEqual(new Set(['text-roles', 'type-scale', 'shortcut-keys', 'app-raw-value']))
+	})
+
+	it("leave an @font-face's font-weight alone: it names the file's weight", () => {
+		const face = "@font-face { font-family: 'Serif'; font-weight: 400 700; src: url(s.woff2); }"
+		expect(ids('src/fonts.css', face, { kit: true })).toEqual([])
+		expect(ids('src/fonts.css', `${face}\n.b { font-weight: 600; }`, { kit: true })).toEqual(['app-raw-value'])
 	})
 })
 

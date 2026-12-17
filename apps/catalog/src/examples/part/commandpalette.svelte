@@ -8,7 +8,7 @@
   (palette-demo.svelte.ts) with everything the palette can show: pages with a preview pane, a page
   of tiles, a pinned first row, Recent (or Frequently used, `leadWith="used"`: the switch beside it),
   the selection's actions, aliases, no-match rows and a search page (Search documents) the button
-  opens straight to, as ⌘⇧F would. Category colors (`hues`, Bifocal's command bar): each group's
+  opens straight to, as ⌘⇧F would. Category colors (`hues`): each group's
   icons on a tile of its hue; the documents and the pinned row keep their plain icons, lined up.
   Inside a frame: an app shown in a frame on a larger page opens its palette over the app, not the
   page (`container="parent"`), the scrim and the palette sized and centered to the frame.
@@ -36,7 +36,7 @@
 		{ value: 'used', label: 'Frequently used', short: 'Frequent' },
 	]
 	let leadWith = $state<'recent' | 'used'>('recent')
-	/** Each demo group's hue: Document teal (as Bifocal's Doc), Cells amber, Style violet. */
+	/** Each demo group's hue: Document teal, Cells amber, Style violet. */
 	const HUES: Record<string, Hue> = { Document: 'teal', Cells: 'amber', Style: 'violet' }
 	let colored = $state(true)
 	let framed = $state(false)

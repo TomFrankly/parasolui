@@ -76,6 +76,14 @@
 			"description": "Show the button that collapses and expands it."
 		},
 		{
+			"name": "toggleAt",
+			"kind": "prop",
+			"type": "'start' | 'end'",
+			"required": false,
+			"default": "'end'",
+			"description": "Where that button sits in the header: after its `buttons` (`end`), or first, before the title (`start`, Notion's and Finder's, beside an installed app's traffic lights)."
+		},
+		{
 			"name": "collapse",
 			"kind": "prop",
 			"type": "SidebarCollapse",

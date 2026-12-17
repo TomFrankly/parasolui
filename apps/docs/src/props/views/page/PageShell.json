@@ -230,6 +230,22 @@
 			"description": "Paper mode: the column on a sheet of paper over a desk (writingSetting.paper)."
 		},
 		{
+			"name": "desk",
+			"kind": "prop",
+			"type": "{ color: string; image: string | null }",
+			"required": false,
+			"description": "Paper mode's desk for this page (its own Paper Background, pageDesk.desk(id)). Default the app's, writingSetting.paper."
+		},
+		{
+			"name": "deskRepositioning",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"bindable": true,
+			"description": "Paper mode: the desk picture's Reposition is open over the desk (paperFocus keeps what's saved)."
+		},
+		{
 			"name": "paperMenus",
 			"kind": "prop",
 			"type": "'app' | 'paper'",
@@ -244,6 +260,13 @@
 			"required": false,
 			"default": "false",
 			"description": "Focus mode: the bar and the table of contents step away; the bar returns near the top."
+		},
+		{
+			"name": "focusLead",
+			"kind": "prop",
+			"type": "(page: HTMLElement) => HTMLElement | null | undefined",
+			"required": false,
+			"description": "A bar just above the page, outside it (the pane's tab bar), that Focus mode slides away\nwith the page's own bar, the two as one block. Given the page; read as Focus turns on."
 		},
 		{
 			"name": "barHidden",

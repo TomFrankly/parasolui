@@ -17,12 +17,29 @@ function watchConsole(page: Page) {
 	return errors
 }
 
+/**
+ * What opened past the window's edge. Only the part that shows counts: a list inside a scroller (a
+ * picker's long listbox) is cut to the scroller's box, which is what has to stay on screen.
+ */
 async function offScreen(page: Page) {
 	const size = page.viewportSize()!
 	return opened(page).evaluateAll(
 		(els, { width, height }) =>
 			els
-				.map((el) => ({ el, r: el.getBoundingClientRect() }))
+				.map((el) => {
+					const b = el.getBoundingClientRect()
+					const r = { left: b.left, top: b.top, right: b.right, bottom: b.bottom, width: b.width, height: b.height }
+					for (let up = el.parentElement; up && up !== document.body; up = up.parentElement) {
+						const cs = getComputedStyle(up)
+						if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue
+						const c = up.getBoundingClientRect()
+						r.left = Math.max(r.left, c.left)
+						r.top = Math.max(r.top, c.top)
+						r.right = Math.min(r.right, c.right)
+						r.bottom = Math.min(r.bottom, c.bottom)
+					}
+					return { el, r }
+				})
 				.filter(({ r }) => r.width > 0 && (r.left < -1 || r.top < -1 || r.right > width + 1 || r.bottom > height + 1))
 				.map(({ el, r }) => `${el.getAttribute('role')} "${el.getAttribute('aria-label') ?? el.textContent?.trim().slice(0, 40)}" at ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}×${Math.round(r.height)}`),
 		size,

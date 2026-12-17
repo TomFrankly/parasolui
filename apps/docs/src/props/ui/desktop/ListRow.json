@@ -86,6 +86,36 @@
 			"type": "() => void",
 			"required": false,
 			"description": "Starts loading what the row opens when the pointer rests on it or it's pressed, before the click (prefetchIntent)."
+		},
+		{
+			"name": "metaAbove",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "The meta on a line of its own above the title, at the start (a card's date), instead of at the title line's end."
+		},
+		{
+			"name": "titleLines",
+			"kind": "prop",
+			"type": "1 | 2",
+			"required": false,
+			"default": "1",
+			"description": "How many lines a long title may wrap to before it ends in \"…\"."
+		},
+		{
+			"name": "preview",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Quiet text under the title: the opening words of what the row is. One line, or with `lines` the room left."
+		},
+		{
+			"name": "lines",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"description": "A card: the lines the title, the preview and the second line share (see the top of this file)."
 		}
 	],
 	"extends": []

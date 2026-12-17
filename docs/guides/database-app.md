@@ -2,7 +2,7 @@
 title: Build a database app
 summary: A table, board, gallery, list or calendar over one data source, and what to save so a reload keeps it.
 parts: [ViewHost]
-status: draft
+status: ready
 ---
 
 A database app is a data source shown by `ViewHost` in saved views. The kit draws every view and handles every edit, but it doesn't decide where your data lives. This page lists each kind of state a database app has and which part saves it, then shows how to save it all to SQLite in an Electron app.

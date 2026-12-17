@@ -11,6 +11,8 @@
   - `value` is the Markdown; `onchange` gets the whole text after each change. A new `value` from
     outside (another version came in) replaces the text; the parent handing back what it was given
     changes nothing.
+  - `shared`: the same text is edited in another editor too (a second pane). Its edits come in as
+    just what changed: this editor's caret, selection, scroll and undo stay put.
   - Colours are the kit's tokens (the page's text and background, the code syntax colours), in
     every theme. The size and line spacing follow the app's text settings for the page
     (`--parasol-editor-scale`, `--parasol-editor-line`), and the column is the host's (PageShell's text
@@ -36,6 +38,7 @@
 		readOnly = false,
 		placeholder,
 		font = 'mono',
+		shared = false,
 		class: className = '',
 		...rest
 	}: {
@@ -49,7 +52,7 @@
 		onready?: (handle: MarkdownSourceHandle) => void
 		/** Wraps long lines. Default: true. */
 		wrap?: boolean
-		/** Turns on the browser's spell check. Default: true. */
+		/** Turns on the browser's spell check, and on a touch screen the keyboard's autocorrect and capitals too. Default: true. */
 		spellcheck?: boolean
 		/** The text can be read, selected and copied, not changed. */
 		readOnly?: boolean
@@ -57,6 +60,8 @@
 		placeholder?: string
 		/** Monospaced (default) or the page's own font. */
 		font?: 'mono' | 'text'
+		/** The text is edited in another editor too: a new value merges in, keeping this one's caret, scroll and undo. */
+		shared?: boolean
 		/** Classes added to the root element. */
 		class?: string
 		[attr: `data-${string}`]: unknown
@@ -87,6 +92,9 @@
 		},
 		get placeholder() {
 			return placeholder
+		},
+		get shared() {
+			return shared
 		},
 		onchange: (text: string) => onchange?.(text),
 	}

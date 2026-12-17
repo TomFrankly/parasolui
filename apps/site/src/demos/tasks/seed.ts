@@ -41,41 +41,43 @@ export type SeedTask = {
 	parent?: string
 	/** Days ago it was done, for a done task. */
 	doneAgo?: number
+	/** A few sentences about it: the Cards view's preview. */
+	notes?: string
 }
 
 export const TASKS: SeedTask[] = [
 	// The Inbox: caught quickly, not sorted into a project, a list or a day yet.
-	{ name: 'Look into a standing desk' },
+	{ name: 'Look into a standing desk', notes: 'One that goes low enough for typing, with a memory button.' },
 	{ name: 'Reply to the dentist about rescheduling' },
 	{ name: 'Idea: a reading list page on the site' },
 	{ name: 'Find the warranty for the dishwasher' },
 
 	// Launch the newsletter
 	{ name: 'Pick a newsletter platform', project: 'newsletter', status: 'done', due: -9, priority: 'high', assignee: 'alex', doneAgo: 8 },
-	{ name: 'Write the welcome email', project: 'newsletter', status: 'doing', due: 0, priority: 'high', assignee: 'alex', labels: ['Deep work'], myDay: true },
-	{ name: 'Design the header image', project: 'newsletter', due: 2, priority: 'medium', assignee: 'riley', smartList: 'delegated' },
-	{ name: 'Draft the first three issues', project: 'newsletter', due: 6, priority: 'high', assignee: 'alex', labels: ['Deep work'] },
-	{ name: 'Outline issue 1', project: 'newsletter', parent: 'Draft the first three issues', due: 3, assignee: 'alex' },
-	{ name: 'Outline issue 2', project: 'newsletter', parent: 'Draft the first three issues', due: 4, assignee: 'alex' },
-	{ name: 'Outline issue 3', project: 'newsletter', parent: 'Draft the first three issues', due: 5, assignee: 'alex' },
-	{ name: 'Set up the sign-up form on the site', project: 'newsletter', due: 8, priority: 'medium', assignee: 'jordan', labels: ['Computer'], smartList: 'delegated' },
-	{ name: 'Ask five friends to test the sign-up', project: 'newsletter', due: 10, priority: 'low', assignee: 'alex', labels: ['Quick'] },
-	{ name: 'Send the weekly issue', project: 'newsletter', due: 4, priority: 'high', assignee: 'alex', repeat: [1, 'week'], labels: ['Computer'] },
+	{ name: 'Write the welcome email', project: 'newsletter', status: 'doing', due: 0, priority: 'high', assignee: 'alex', labels: ['Deep work'], myDay: true, notes: 'Say who it\'s for and what a reader gets each week. Keep it under 200 words, link the three best posts, and end with a question people can reply to.' },
+	{ name: 'Design the header image', project: 'newsletter', due: 2, priority: 'medium', assignee: 'riley', smartList: 'delegated', notes: 'Riley has the brand colors. Wide and calm, readable on a phone, no text that repeats the subject line.' },
+	{ name: 'Draft the first three issues', project: 'newsletter', due: 6, priority: 'high', assignee: 'alex', labels: ['Deep work'], notes: 'One per week for the first month. Each needs a short story, one idea to try, and two links worth a click.' },
+	{ name: 'Outline issue 1', project: 'newsletter', parent: 'Draft the first three issues', due: 3, assignee: 'alex', notes: 'Why I started writing, and the one habit that stuck this year.' },
+	{ name: 'Outline issue 2', project: 'newsletter', parent: 'Draft the first three issues', due: 4, assignee: 'alex', notes: 'The tools I use every day, with one honest downside each.' },
+	{ name: 'Outline issue 3', project: 'newsletter', parent: 'Draft the first three issues', due: 5, assignee: 'alex', notes: 'Answer the best reader questions from the first two issues.' },
+	{ name: 'Set up the sign-up form on the site', project: 'newsletter', due: 8, priority: 'medium', assignee: 'jordan', labels: ['Computer'], smartList: 'delegated', notes: 'Jordan is adding it to the footer and the About page. One field, the email, and a note on how often it sends.' },
+	{ name: 'Ask five friends to test the sign-up', project: 'newsletter', due: 10, priority: 'low', assignee: 'alex', labels: ['Quick'], notes: 'Ask them to sign up on a phone and on a laptop, and to tell me if the welcome email lands in spam.' },
+	{ name: 'Send the weekly issue', project: 'newsletter', due: 4, priority: 'high', assignee: 'alex', repeat: [1, 'week'], labels: ['Computer'], notes: 'Tuesday morning. Proofread on a phone first, then schedule it for 8 am.' },
 
 	// Kitchen renovation
 	{ name: 'Measure the kitchen', project: 'kitchen', status: 'done', due: -14, assignee: 'alex', doneAgo: 14 },
-	{ name: 'Get three contractor quotes', project: 'kitchen', status: 'doing', due: -1, priority: 'high', assignee: 'alex', labels: ['Phone'], myDay: true },
-	{ name: 'Choose countertop material', project: 'kitchen', due: 5, priority: 'medium', assignee: 'alex' },
-	{ name: 'Order cabinet samples', project: 'kitchen', due: 1, priority: 'medium', assignee: 'sam', labels: ['Computer'], smartList: 'delegated' },
-	{ name: 'Book the electrician', project: 'kitchen', due: 12, priority: 'medium', assignee: 'alex', labels: ['Phone'] },
-	{ name: 'Pick paint colors', project: 'kitchen', smartList: 'someday', priority: 'low' },
+	{ name: 'Get three contractor quotes', project: 'kitchen', status: 'doing', due: -1, priority: 'high', assignee: 'alex', labels: ['Phone'], myDay: true, notes: 'Called Marco and BuildRight; waiting on the third. Ask each about lead time and whether the quote includes the electrical work.' },
+	{ name: 'Choose countertop material', project: 'kitchen', due: 5, priority: 'medium', assignee: 'alex', notes: 'Quartz or butcher block. Quartz costs more but needs no oiling; bring the cabinet samples to the showroom.' },
+	{ name: 'Order cabinet samples', project: 'kitchen', due: 1, priority: 'medium', assignee: 'sam', labels: ['Computer'], smartList: 'delegated', notes: 'Sam is ordering the sage green and the white oak doors.' },
+	{ name: 'Book the electrician', project: 'kitchen', due: 12, priority: 'medium', assignee: 'alex', labels: ['Phone'], notes: 'Two new outlets by the counter and lights under the cabinets. After the cabinets go in, before the countertop.' },
+	{ name: 'Pick paint colors', project: 'kitchen', smartList: 'someday', priority: 'low', notes: 'Something warm that works with white oak.' },
 
 	// Spanish B1 exam
-	{ name: 'Daily vocabulary review', project: 'spanish', due: 0, priority: 'medium', assignee: 'alex', repeat: [1, 'day'], labels: ['Quick'] },
-	{ name: 'Conversation class', project: 'spanish', due: 2, priority: 'medium', assignee: 'alex', repeat: [1, 'week'] },
-	{ name: 'Register for the exam', project: 'spanish', due: 9, priority: 'high', assignee: 'alex', labels: ['Computer'] },
-	{ name: 'Practice test: reading', project: 'spanish', status: 'done', due: -3, assignee: 'alex', doneAgo: 3 },
-	{ name: 'Practice test: listening', project: 'spanish', due: 3, priority: 'medium', assignee: 'alex', labels: ['Deep work'] },
+	{ name: 'Daily vocabulary review', project: 'spanish', due: 0, priority: 'medium', assignee: 'alex', repeat: [1, 'day'], labels: ['Quick'], notes: 'Twenty cards a day in the app, then five new words written in a sentence.' },
+	{ name: 'Conversation class', project: 'spanish', due: 2, priority: 'medium', assignee: 'alex', repeat: [1, 'week'], notes: 'Thursday at 6 with Lucía. Prepare two things to talk about.' },
+	{ name: 'Register for the exam', project: 'spanish', due: 9, priority: 'high', assignee: 'alex', labels: ['Computer'], notes: 'The spring session fills up fast. Need a passport number and the fee, about 120 euros.' },
+	{ name: 'Practice test: reading', project: 'spanish', status: 'done', due: -3, assignee: 'alex', doneAgo: 3, notes: 'Scored 78%. Slow on the long article; practice skimming for the main idea first.' },
+	{ name: 'Practice test: listening', project: 'spanish', due: 3, priority: 'medium', assignee: 'alex', labels: ['Deep work'], notes: 'Use the 2024 paper, played once at full speed with no pauses, as on the day.' },
 	{ name: 'Watch a film in Spanish', project: 'spanish', smartList: 'someday', priority: 'low' },
 
 	// Home and errands: an ongoing area, mostly repeating chores.
@@ -84,15 +86,15 @@ export const TASKS: SeedTask[] = [
 	{ name: 'Take out recycling', project: 'home', due: 1, priority: 'low', assignee: 'alex', repeat: [1, 'week'], labels: ['Errand'] },
 	{ name: 'Review the budget', project: 'home', due: 18, priority: 'medium', assignee: 'alex', repeat: [1, 'month-last'], labels: ['Computer'] },
 	{ name: 'Renew car registration', project: 'home', due: 45, priority: 'medium', assignee: 'alex', repeat: [1, 'year'], labels: ['Errand'] },
-	{ name: 'Buy a birthday gift for Mom', project: 'home', due: 7, priority: 'high', assignee: 'alex', labels: ['Errand'] },
+	{ name: 'Buy a birthday gift for Mom', project: 'home', due: 7, priority: 'high', assignee: 'alex', labels: ['Errand'], notes: 'She mentioned a good bread knife and the new book from her favorite author. Order by Friday so it arrives in time.' },
 	{ name: 'Return the library books', project: 'home', due: 0, priority: 'medium', assignee: 'alex', labels: ['Errand', 'Quick'] },
-	{ name: 'Fix the squeaky door', project: 'home', smartList: 'next', priority: 'low', assignee: 'alex', labels: ['Quick'] },
-	{ name: 'Call the bank about the card', project: 'home', smartList: 'next', priority: 'medium', assignee: 'alex', labels: ['Phone'], myDay: true },
+	{ name: 'Fix the squeaky door', project: 'home', smartList: 'next', priority: 'low', assignee: 'alex', labels: ['Quick'], notes: 'The bedroom door. A drop of oil on the hinges, or take the pins out and clean them.' },
+	{ name: 'Call the bank about the card', project: 'home', smartList: 'next', priority: 'medium', assignee: 'alex', labels: ['Phone'], myDay: true, notes: 'The new card hasn\'t come. Ask whether to cancel the old one and when the new one ships.' },
 
 	// Plan the Lisbon trip: planned, not started.
-	{ name: 'Pick travel dates', project: 'lisbon', due: 14, priority: 'medium', assignee: 'riley' },
-	{ name: 'Book flights', project: 'lisbon', due: 21, priority: 'high', assignee: 'riley', labels: ['Computer'] },
-	{ name: 'Find a place to stay', project: 'lisbon', smartList: 'someday', assignee: 'alex' },
+	{ name: 'Pick travel dates', project: 'lisbon', due: 14, priority: 'medium', assignee: 'riley', notes: 'Riley prefers early June. Check the long weekend and the price of flights either side.' },
+	{ name: 'Book flights', project: 'lisbon', due: 21, priority: 'high', assignee: 'riley', labels: ['Computer'], notes: 'Direct if it\'s under 50 more. A window seat, one bag each.' },
+	{ name: 'Find a place to stay', project: 'lisbon', smartList: 'someday', assignee: 'alex', notes: 'Somewhere in Alfama or Príncipe Real, with a kitchen and walkable to the tram.' },
 
 	// Move to the new apartment: done.
 	{ name: 'Pack the books', project: 'move', status: 'done', due: -45, assignee: 'alex', doneAgo: 44 },

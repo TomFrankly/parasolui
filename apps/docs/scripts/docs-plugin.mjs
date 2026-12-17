@@ -8,7 +8,7 @@
  * - A build also writes `llms.txt`, `index.md` (the agents' index), `llms-full.txt`, each page's Markdown at `<id>.md`, and the
  *   pictures in docs/images.
  * - The dev server only (a build carries none of it): `__docs/page` reads a page, `__docs/save`
- *   writes a page's body back to its file, `__docs/upload` saves a pasted picture in
+ *   writes a page's body back to its file (and its title, summary and status, `withMeta`), `__docs/upload` saves a pasted picture in
  *   docs/images/<page id>/, `images/` serves them, and a change to a docs file (an agent's edit,
  *   another tab's save) is sent to the open pages as `docs:changed`. Requests from another site
  *   are refused. Nothing here runs git: committing stays in the PR loop.
@@ -16,7 +16,7 @@
 import { createHash } from 'node:crypto'
 import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { basename, extname, join, relative, sep } from 'node:path'
-import { BASE, CATALOG_URL, COMPONENTS_FILE, DEMO_URL, PROPS_DIR, pagesIn, HOME_URL, DOCS, GENERATED, generatedOf, directivesOf, exampleFile, REPO, REPO_URL, imageDir, imageSrc, llmsFull, llmsTxt, agentsIndex, searchIndex, linksOf, navIds, pageHref, readNav, readPage, resolveDirectives, resolveLink, shown, standalone } from './docs-source.mjs'
+import { BASE, CATALOG_URL, COMPONENTS_FILE, DEMO_URL, PROPS_DIR, pagesIn, HOME_URL, DOCS, GENERATED, generatedOf, directivesOf, exampleFile, REPO, REPO_URL, imageDir, imageSrc, llmsFull, llmsTxt, agentsIndex, searchIndex, linksOf, navIds, pageHref, readNav, readPage, resolveDirectives, resolveLink, shown, standalone, withMeta } from './docs-source.mjs'
 
 const NAV = 'virtual:docs'
 const PAGE = 'virtual:docs-page/'
@@ -255,12 +255,20 @@ export function docsPlugin() {
 					}
 					if (route === 'save' && req.method === 'POST') {
 						if (req.headers['content-type'] !== 'application/json') return send(res, 415, { error: 'Send JSON.' })
-						const { body, hash } = JSON.parse(String(await readBody(req, MAX_UPLOAD_BYTES)))
+						const { body, hash, meta } = JSON.parse(String(await readBody(req, MAX_UPLOAD_BYTES)))
 						const page = listed && !generatedOf(id) ? readPage(id) : null
 						if (!page) return send(res, 404, { error: `No page ${id} to save` })
 						if (typeof body !== 'string') return send(res, 400, { error: 'No body' })
 						if (hash !== hashOf(page.body)) return send(res, 409, { error: 'The file changed since this page read it.', hash: hashOf(page.body), body: page.body })
-						writeFileSync(join(REPO, page.file), page.head + body)
+						let head = page.head
+						if (meta) {
+							try {
+								head = withMeta(page.head, meta)
+							} catch (e) {
+								return send(res, 400, { error: e.message })
+							}
+						}
+						writeFileSync(join(REPO, page.file), head + body)
 						return send(res, 200, { hash: hashOf(body) })
 					}
 					if (route === 'upload' && req.method === 'POST') {

@@ -745,24 +745,93 @@ body {
 	}
 }
 
-/* Edit mode (dev server only) */
+/* Edit mode (dev server only): the page as it reads, typed in place. The bar is the page's head
+   row (the breadcrumbs, then whether it's saved and the buttons), kept in view under the site's
+   header while the page scrolls; the text keeps the read page's sizes and spacing, so going into
+   Edit doesn't move it. */
 .docs-edit {
 	display: flex;
 	flex-direction: column;
-	min-height: 0;
-	flex: 1;
 }
 .docs-edit-bar {
-	display: flex;
-	align-items: center;
-	gap: var(--parasol-space-1);
-	padding: var(--parasol-space-1) var(--parasol-space-4);
-	border-bottom: 1px solid var(--border);
+	position: sticky;
+	top: var(--docs-top-h, 0px);
+	z-index: 5;
+	margin-bottom: var(--parasol-space-4);
+	background: var(--background);
 }
 .docs-edit-state {
-	flex: 1;
-	font-size: var(--parasol-type-caption);
+	min-width: 0;
+	overflow: hidden;
+	margin-inline-end: var(--parasol-space-1);
 	color: var(--muted-foreground);
+	font-size: var(--parasol-type-label);
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	& > code {
+		font-family: var(--parasol-font-mono);
+		font-size: var(--parasol-type-caption);
+	}
+}
+/* On a phone, "Saved" without the file, so the buttons keep their labels. */
+@media (max-width: 640px) {
+	.docs-edit-file {
+		display: none;
+	}
+}
+/* With no breadcrumbs (a phone), the state starts the row. */
+.docs-edit-state:first-child {
+	flex: 1;
+}
+/* The title and summary: the read page's heading and lead, as fields that grow with their lines. */
+.docs-edit-field {
+	display: block;
+	field-sizing: content;
+	box-sizing: border-box;
+	width: 100%;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	font-family: inherit;
+	resize: none;
+	overflow: hidden;
+	overflow-wrap: anywhere;
+	&::placeholder {
+		color: var(--subtle-foreground);
+	}
+}
+.docs-edit-page {
+	/* The read page's text size and line (.docs-article), not the editor's own. */
+	--parasol-editor-line: var(--parasol-leading-page-body);
+	& .pm-doc {
+		font-size: var(--parasol-type-body);
+	}
+	/* The read page's gaps: 16 between blocks, 12 under a heading, 32 over an h2. */
+	& .pm-doc > :where(:not(:first-child)) {
+		margin-top: var(--parasol-space-4);
+	}
+	& .pm-doc > :where(.pm-after-heading):not(h1, h2):not(h3) {
+		margin-top: var(--parasol-space-3);
+	}
+	& .pm-doc > h2 {
+		margin-top: var(--parasol-space-8);
+		font-size: var(--parasol-type-page-h2);
+	}
+	& .pm-doc > h3 {
+		margin-top: var(--parasol-space-8);
+		font-size: var(--parasol-type-page-h3);
+	}
+	& .pm-doc :not(pre) > code:where(:not(.pm-directive *)) {
+		padding: 0.1em 0.3em;
+		font-size: 0.875em;
+	}
+	& .pm-doc > .flat-list-item.pm-after-row {
+		margin-top: var(--parasol-space-1);
+	}
+	/* A `::file` or `::example` block is a figure, drawn as the page draws it. */
+	& figure {
+		margin: 0;
+	}
 }
 
 /* The nav's search field: a button that opens the command palette on Search docs. */

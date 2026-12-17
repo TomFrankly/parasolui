@@ -6,6 +6,22 @@
 			"name": "PaperMenu"
 		}
 	],
-	"props": [],
+	"props": [
+		{
+			"name": "page",
+			"kind": "prop",
+			"type": "string | null",
+			"required": false,
+			"default": "null",
+			"description": "The page whose own background this picks (pageDesk); without it, the app's (writingSetting.paper)."
+		},
+		{
+			"name": "onmore",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "Paper Background opens the app's picture picker instead of a submenu of colors and paintings."
+		}
+	],
 	"extends": []
 }

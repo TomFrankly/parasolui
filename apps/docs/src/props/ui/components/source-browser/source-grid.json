@@ -59,6 +59,13 @@
 			"description": "Draws a result inside its tile."
 		},
 		{
+			"name": "caption",
+			"kind": "snippet",
+			"type": "Snippet<[T]>",
+			"required": false,
+			"description": "A line under each tile (a credit), read out as the tile's description. Its children sit in a row, stacked in a narrow tile."
+		},
+		{
 			"name": "size",
 			"kind": "prop",
 			"type": "number",
@@ -79,6 +86,21 @@
 			"required": false,
 			"default": "1",
 			"description": "A tile's width over its height."
+		},
+		{
+			"name": "masonry",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Masonry: each tile at its own result's shape (`itemAspect`), in the shortest column; `aspect` for one that doesn't say."
+		},
+		{
+			"name": "itemAspect",
+			"kind": "prop",
+			"type": "(item: T) => number | undefined",
+			"required": false,
+			"description": "A result's width over its height, for masonry."
 		},
 		{
 			"name": "gap",

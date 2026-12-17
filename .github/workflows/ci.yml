@@ -73,6 +73,9 @@ jobs:
       - run: npm test
       - run: npm run check
       - run: npm run check:design
+        env:
+          # The names this public repo must never contain; the list lives only in this secret.
+          PRIVATE_WORDS: ${{ secrets.PRIVATE_WORDS }}
       - name: Warnings in what this pull request adds (never fails)
         if: github.event_name == 'pull_request'
         continue-on-error: true

@@ -6,7 +6,7 @@
  *
  * Every color is a token, so a theme change restyles it with no rebuild.
  */
-import { EditorState, type Extension } from '@codemirror/state'
+import { EditorState, Transaction, type Extension } from '@codemirror/state'
 import { EditorView, drawSelection, highlightActiveLine, keymap, placeholder as placeholderText } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { closeSearchPanel, highlightSelectionMatches, openSearchPanel, search, searchKeymap, searchPanelOpen } from '@codemirror/search'
@@ -66,6 +66,16 @@ export const sourceTheme = EditorView.theme({
 	'.cm-panel.cm-search button[name=close]': { position: 'static', marginLeft: 'auto', padding: '0 6px', fontSize: '16px', lineHeight: '1', color: 'var(--muted-foreground)', background: 'none', border: 'none', cursor: 'pointer' },
 })
 
+/**
+ * Spell check, autocorrect and capitals. With a mouse and keyboard autocorrect is off, so Markdown's
+ * marks stay as typed. On a touch screen with spell check on, the phone's keyboard keeps both:
+ * there's no right-click for suggestions, and autocorrect is how a phone fixes a word.
+ */
+function spelling(on: boolean): Record<string, string> {
+	const touch = on && typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
+	return { spellcheck: on ? 'true' : 'false', autocorrect: touch ? 'on' : 'off', autocapitalize: touch ? 'sentences' : 'off' }
+}
+
 /** The extensions of the source editor (without the document): exported for an app's own CodeMirror. */
 export function sourceExtensions(o: Pick<MarkdownSourceOptions, 'label' | 'wrap' | 'spellcheck' | 'readOnly' | 'placeholder' | 'onchange'>): Extension[] {
 	return [
@@ -81,12 +91,13 @@ export function sourceExtensions(o: Pick<MarkdownSourceOptions, 'label' | 'wrap'
 		o.placeholder ? placeholderText(o.placeholder) : [],
 		EditorState.readOnly.of(!!o.readOnly),
 		EditorView.editable.of(!o.readOnly),
-		EditorView.contentAttributes.of({ 'aria-label': o.label, 'aria-multiline': 'true', spellcheck: o.spellcheck === false ? 'false' : 'true', autocorrect: 'off', autocapitalize: 'off' }),
+		EditorView.contentAttributes.of({ 'aria-label': o.label, 'aria-multiline': 'true', ...spelling(o.spellcheck !== false) }),
 		// Tab indents (a list item, a code block). A keyboard user leaves with Escape, then Tab:
 		// CodeMirror's own way out (its "tab focus mode" for one key), so the editor is no trap.
 		keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab]),
 		EditorView.updateListener.of((u) => {
-			if (u.docChanged) o.onchange?.(u.state.doc.toString())
+			// A change that came in from outside (`setText`, shared) isn't handed back: it's theirs.
+			if (u.transactions.some((tr) => tr.docChanged && !tr.annotation(Transaction.remote))) o.onchange?.(u.state.doc.toString())
 		}),
 	]
 }
@@ -105,6 +116,16 @@ export function lineBox(view: EditorView, line: number): { top: number; height: 
 	const n = Math.min(Math.max(1, Math.round(line)), doc.lines)
 	const block = view.lineBlockAt(doc.line(n).from)
 	return { top: view.documentTop + block.top, height: block.height }
+}
+
+/** The one change that turns `a` into `b`: what lies between their common start and common end. */
+export function textChange(a: string, b: string): { from: number; to: number; insert: string } {
+	const max = Math.min(a.length, b.length)
+	let start = 0
+	while (start < max && a.charCodeAt(start) === b.charCodeAt(start)) start++
+	let end = 0
+	while (end < max - start && a.charCodeAt(a.length - 1 - end) === b.charCodeAt(b.length - 1 - end)) end++
+	return { from: start, to: a.length - end, insert: b.slice(start, b.length - end) }
 }
 
 /** Makes the editor in `parent` and gives back its handle and a way to take it down. */
@@ -135,10 +156,16 @@ export function createSourceView(parent: HTMLElement, o: MarkdownSourceOptions):
 	return {
 		view,
 		handle,
-		/** New text from outside (a save brought another version): replaces the document, as one change nobody can undo into. */
+		/**
+		 * New text from outside. Shared (another editor has the same text), only the part that differs
+		 * changes, outside the undo history, and the selection maps through it. Otherwise (a save
+		 * brought another version) it replaces the document, as one change nobody can undo into.
+		 */
 		setText(text) {
-			if (view.state.doc.toString() === text) return
-			view.setState(EditorState.create({ doc: text, extensions: sourceExtensions(o) }))
+			const now = view.state.doc.toString()
+			if (now === text) return
+			if (o.shared) view.dispatch({ changes: textChange(now, text), annotations: [Transaction.remote.of(true), Transaction.addToHistory.of(false)] })
+			else view.setState(EditorState.create({ doc: text, extensions: sourceExtensions(o) }))
 		},
 		destroy: () => view.destroy(),
 	}

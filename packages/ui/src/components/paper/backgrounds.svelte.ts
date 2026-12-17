@@ -18,6 +18,26 @@ export type PaperBackground = {
 	group: string
 	width?: number
 	height?: number
+	/** A picture the person uploaded (the app's uploader adds it): listed under Uploads, not Paintings. */
+	uploaded?: boolean
+}
+
+/** Keeps an uploaded picture (the app stores it, e.g. in IndexedDB, and adds it as a background). */
+export type PaperUploader = (file: File) => Promise<PaperBackground | null>
+let uploader = $state<PaperUploader | null>(null)
+
+/**
+ * Lets the Paper Background pickers take uploads: the app keeps the file and returns the
+ * background it added (addPaperBackgrounds), and the pick uses its id. Without one, an upload
+ * is a blob URL, gone after a reload.
+ */
+export function setPaperUploader(fn: PaperUploader | null): void {
+	uploader = fn
+}
+
+/** The app's uploader, or null. */
+export function paperUploader(): PaperUploader | null {
+	return uploader
 }
 
 export { PAPER_DESK_COLORS, PAPER_DESK_DEFAULT_COLOR, type PaperDeskColor } from './desk-colors.palette'
@@ -31,7 +51,7 @@ export const PAPER_PAINTINGS = 'Paintings'
 // `new URL(…, import.meta.url)` with a literal path: Vite copies the file and rewrites the URL in
 // an app that builds the package's source, and vitest resolves it to a file: URL.
 /*
- * Titles and artists, from the files' names (Bifocal's paper mode). Sure: Millet's Starry Night
+ * Titles and artists, from the files' names. Sure: Millet's Starry Night
  * (c. 1850–65, Yale), Douzette's Landscape with Sunset, and Frank Short's mezzotint of Turner's
  * Little Devil's Bridge (Liber Studiorum). Uncertain:
  * - Inness: the file says "A Marine Date"; read as "A Marine" (the "date" is likely a catalogue field).
@@ -141,5 +161,8 @@ export function addPaperBackgrounds(list: PaperBackground[]): () => void {
 /** The background with this id (the kit's or the app's), or null. */
 export function paperBackground(id: string | null | undefined): PaperBackground | null {
 	if (!id) return null
-	return PAINTINGS.find((b) => b.id === id) ?? added.find((b) => b.id === id) ?? null
+	const own = PAINTINGS.find((b) => b.id === id) ?? added.find((b) => b.id === id)
+	if (own) return own
+	// A picture picked from the web (a museum's, Commons'): its address is its id.
+	return /^https:\/\//.test(id) ? { id, label: 'Image', src: id, thumb: id, group: 'Web' } : null
 }
