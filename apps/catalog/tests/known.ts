@@ -20,7 +20,6 @@ const flaky = (issue: string, file: string, titles: string[]) => {
 
 fails('#39', 'a11y.spec.ts', [
 	"part:appearancesettings passes axe, closed and open",
-	"part:baredges passes axe, closed and open",
 	"part:boxselect passes axe, closed and open",
 	"part:createlook passes axe, closed and open",
 	"part:grouprule passes axe, closed and open",

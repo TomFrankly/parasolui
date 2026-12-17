@@ -52,17 +52,33 @@ for (const size of [
 		await expect(bars).toHaveCount(4)
 		const widest = Math.floor((await stack.evaluate((el) => el.getBoundingClientRect().width)))
 		const problems: string[] = []
-		for (const loaded of [true, false]) {
-			if (!loaded) await page.getByRole('switch', { name: 'Counts loaded' }).click()
+		for (const count of ['2', 'Loading']) {
+			await page.getByRole('radio', { name: count, exact: true }).click()
 			for (let w = widest; w >= 320; w -= 60) {
 				await stack.evaluate((el, width) => (el.style.width = `${width}px`), w)
 				await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
 				const { bad, seen } = await barEdges(page, { bars, ends: [true, true, false, true] })
-				if (bad.length) problems.push(`${w}px${loaded ? '' : ', counts loading'}: ${bad.join('; ')} (${seen.join(', ')})`)
+				if (bad.length) problems.push(`${w}px, count ${count}: ${bad.join('; ')} (${seen.join(', ')})`)
 			}
 		}
 		expect(problems, problems.join('\n')).toEqual([])
 	})
 }
+
+// A view tab's count never moves the tabs: loading, one figure and two take the same width; three may grow it.
+test('part:baredges: a view tab is as wide loading its count as with one or two figures', async ({ page }) => {
+	await page.goto('/#/solo/part:baredges')
+	const tab = page.getByTestId('bar-stack').getByRole('tab', { name: /^Open\b/ })
+	const widthWith = async (count: string) => {
+		await page.getByRole('radio', { name: count, exact: true }).click()
+		await expect(tab).toHaveAccessibleName(count === 'Loading' ? 'Open' : `Open, ${count}`)
+		await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+		return tab.evaluate((el) => el.getBoundingClientRect().width)
+	}
+	const loading = await widthWith('Loading')
+	expect(await widthWith('2')).toBe(loading)
+	expect(await widthWith('12')).toBe(loading)
+	expect(await widthWith('120')).toBeGreaterThanOrEqual(loading)
+})
 
 markKnown()

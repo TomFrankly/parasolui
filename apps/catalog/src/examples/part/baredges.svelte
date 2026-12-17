@@ -2,16 +2,16 @@
   barEdges: four bars stacked at the top of a page (a Notice bar, PageHeader, PageTabs and a data
   view's toolbar) share one left edge and one right edge: each bar's first glyph and its last
   control end on the bar gutter, with no CSS of the page's own. The ghost buttons' and tabs' fills
-  hang out past it. Counts loading shows the view tabs holding a count's room while it loads.
+  hang out past it. Count shows the Open tab holding a count's room while it loads: the tab is
+  as wide loading as with one or two figures.
 -->
 <script lang="ts">
 	import { MemorySource, PageTabs, ViewHost, type SavedViews } from '@parasolui/views'
 	import { makeView, type Field } from '@parasolui/views/core'
 	import { Button } from '@parasolui/ui/button'
-	import { BarButton, PageHeader, shellTooltip } from '@parasolui/ui/desktop'
+	import { BarButton, PageHeader, SegmentedControl, shellTooltip } from '@parasolui/ui/desktop'
 	import { Notice } from '@parasolui/ui/notice'
 	import { ParasolIcon } from '@parasolui/ui/icon'
-	import { Switch } from '@parasolui/ui/switch'
 
 	const FIELDS: Field[] = [
 		{ id: 'order', name: 'Order', type: 'text', primary: true },
@@ -27,14 +27,21 @@
 		makeView(FIELDS, { id: 'open', name: 'Open', kind: 'list', filters: [{ id: 'open-only', field: 'status', op: 'is', value: 'open' }] }),
 	])
 	let view = $state(all[0])
-	let loaded = $state(true)
+	/** The Open tab's count: loading, or a number of figures. */
+	let shown = $state('2')
+	const COUNTS = [
+		{ value: 'wait', label: 'Loading' },
+		{ value: '2', label: '2' },
+		{ value: '12', label: '12' },
+		{ value: '120', label: '120' },
+	]
 	const views: SavedViews = {
 		get all() {
 			return all
 		},
 		select: (id) => (view = all.find((v) => v.id === id) ?? view),
 		// Null while it isn't known: the tab keeps a count's room.
-		count: (v) => (v.id === 'open' ? (loaded ? source.rows.filter((r) => source.cell(r, 'status').value === 'open').length : null) : undefined),
+		count: (v) => (v.id === 'open' ? (shown === 'wait' ? null : Number(shown)) : undefined),
 	}
 	const tabs = [
 		{ id: 'content', kind: 'content' as const, name: 'Overview', icon: 'lucide:file-text' },
@@ -61,7 +68,7 @@
 		<PageTabs {tabs} value={tab} onchange={(id) => (tab = id)} />
 		<div class="view"><ViewHost {source} {view} {views} paneId="example-bar-edges" viewSettings={false} onnew={() => {}} newLabel="New order" /></div>
 	</div>
-	<label class="flex items-center gap-2 text-label"><Switch bind:checked={loaded} /> Counts loaded</label>
+	<div class="flex items-center gap-2 text-label">Count <SegmentedControl bind:value={shown} options={COUNTS} label="Count" /></div>
 </div>
 
 <style>

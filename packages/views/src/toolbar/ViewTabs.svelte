@@ -72,10 +72,15 @@
 		return typeof n === 'number' && Number.isFinite(n) ? n : null
 	}
 	const counted = $derived(!!views?.count)
+	/** The name with its count, as it's read ("Open, 2"): it holds the tab's visible text in order. Loading, only the name. */
+	const spokenOf = (v: ViewConfig) => {
+		const n = countOf(v)
+		return typeof n === 'number' ? `${nameOf(v)}, ${n}` : nameOf(v)
+	}
 	const optionOf = (v: ViewConfig) => {
 		const n = countOf(v)
 		// With the labels hidden the count goes with the name in the tooltip.
-		return { value: v.id, label: nameOf(v), icon: iconOf(v), title: typeof n === 'number' && labels === 'hide' ? `${nameOf(v)} (${n})` : undefined, count: n }
+		return { value: v.id, label: nameOf(v), name: spokenOf(v), icon: iconOf(v), title: typeof n === 'number' && labels === 'hide' ? `${nameOf(v)} (${n})` : undefined, count: n }
 	}
 
 	/**
@@ -281,7 +286,7 @@
 					<!-- The narrowest bar: the tabs are one menu of views, so the view's own menu has this button. -->
 					<Button {...props} variant="ghost" size="icon-sm" class={quietIcon} aria-label="{nameOf(vm.view)} options" data-view-menu data-testid="view-options" {@attach shellTooltip({ text: `Options for “${nameOf(vm.view)}”` })}><ParasolIcon name="lucide:chevron-down" class="size-4" /></Button>
 				{:else}
-					<Button {...props} variant="ghost" size="sm" class={[quiet, 'dv-view-title']} aria-label="{nameOf(vm.view)} options" data-view-menu data-testid="view-options" {@attach shellTooltip({ text: `Options for “${nameOf(vm.view)}”` })}><ParasolIcon name={iconOf(vm.view)} class="size-4" /><span class="dv-view-name" data-testid="view-title">{nameOf(vm.view)}</span>{@render countMark(countOf(vm.view))}<ParasolIcon name="lucide:chevron-down" class="size-3 opacity-60" /></Button>
+					<Button {...props} variant="ghost" size="sm" class={[quiet, 'dv-view-title']} aria-label={typeof countOf(vm.view) === 'number' ? `${spokenOf(vm.view)}, options` : `${nameOf(vm.view)} options`} data-view-menu data-testid="view-options" {@attach shellTooltip({ text: `Options for “${nameOf(vm.view)}”` })}><ParasolIcon name={iconOf(vm.view)} class="size-4" /><span class="dv-view-name" data-testid="view-title">{nameOf(vm.view)}</span>{@render countMark(countOf(vm.view))}<ParasolIcon name="lucide:chevron-down" class="size-3 opacity-60" /></Button>
 				{/if}
 			{/snippet}
 		</DropdownMenu.Trigger>
@@ -341,7 +346,12 @@
 		min-width: 0;
 	}
 	/* A view's count: after its name, muted, its digits one width (PageTabs' counts). Hidden with the labels. */
+	/* At least the placeholder's two figures wide, figures at the start: a one- or two-figure count
+	   arriving changes no tab's width (three or more may grow it). */
 	.dv-view-count {
+		display: inline-block;
+		min-width: 2ch;
+		text-align: start;
 		color: var(--muted-foreground);
 		font-variant-numeric: tabular-nums;
 		font-weight: 400;

@@ -13,7 +13,7 @@
   - toolbar "View":
     - tablist "Views":
       - tab "All orders" [selected]
-      - tab "Open": Open 2
+      - tab "Open, 2": Open 2
     - button "Search this view"
     - button "New order"
   - grid "List":
@@ -29,5 +29,9 @@
           - button "New"
   - status
   - separator "Page width"
-  - switch "Counts loaded" [checked]
-  - text: Counts loaded
+  - text: Count
+  - radiogroup "Count":
+    - radio "Loading"
+    - radio "2" [checked]
+    - radio /\d+/
+    - radio /\d+/

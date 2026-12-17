@@ -20,7 +20,7 @@
 			"kind": "prop",
 			"type": "Option[]",
 			"required": true,
-			"description": "The options, in order: each with a value, a label, and optionally a `short` label, an icon, a tooltip `title` and `disabled`."
+			"description": "The options, in order: each with a value, a label, and optionally a `short` label, an accessible `name` that says more than the label, an icon, a tooltip `title` and `disabled`."
 		},
 		{
 			"name": "label",
