@@ -27,7 +27,7 @@ import {
 } from './index'
 import ChartCardHarness from './chart-card.test.svelte'
 import ChartCardSeries from './chart-card-series.test.svelte'
-import { axisMax, axisRange, barDown, exactValue, tickValue } from './chart-scale.svelte.js'
+import { axisMax, axisRange, barDown, exactValue, formatValue, tickValue } from './chart-scale.svelte.js'
 import { shellTipOf } from '../../desktop/shellTooltip.svelte'
 
 afterEach(cleanup)
@@ -104,6 +104,13 @@ describe('small parts', () => {
 		cleanup()
 		render(Delta, { value: 0 })
 		expect(screen.getByLabelText('0% vs previous period').querySelector('.parasol-delta-arrow')).toBeNull()
+	})
+	it('writes a value below 0 with the minus sign the axis uses, not a hyphen', () => {
+		expect(formatValue(-1200, 'currency')).toBe('−$1,200')
+		expect(formatValue(-2)).toBe('−2')
+		expect(formatValue(-0.5, 'percent')).toBe('−0.5%')
+		expect(exactValue(-1284000, 'compact')).toBe('−1,284,000')
+		expect(formatValue(-2)).toBe(tickValue(-2))
 	})
 	it('exactValue spells out what a format shortened', () => {
 		expect(exactValue(1284000, 'compact')).toBe('1,284,000')
@@ -362,7 +369,7 @@ describe('BarChart below zero', () => {
 		await step(img)
 		await step(img)
 		expect(document.querySelector('[data-slot="chart-tooltip"]')).toHaveTextContent('Tue')
-		expect(document.querySelector('[data-slot="chart-tooltip"]')).toHaveTextContent('-2')
+		expect(document.querySelector('[data-slot="chart-tooltip"]')).toHaveTextContent('−2')
 	})
 	it('stacks parts below 0 downward and totals the net', async () => {
 		render(BarChart, {

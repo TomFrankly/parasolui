@@ -127,6 +127,8 @@ const compact = (v: number) => {
 /** `v` as text in `format`. `short` makes a long number compact (axis labels). */
 export function formatValue(v: number, format: ChartFormat = 'number', short = false): string {
 	if (typeof format === 'function') return format(v)
+	// A value below 0 reads with a minus sign (−5), not a hyphen, as the axis ticks do.
+	if (v < 0) return `−${formatValue(-v, format, short)}`
 	switch (format) {
 		case 'compact':
 			return compact(v)
@@ -150,6 +152,7 @@ export function formatValue(v: number, format: ChartFormat = 'number', short = f
  */
 export function exactValue(v: number, format: ChartFormat = 'number'): string {
 	if (typeof format === 'function' || format === 'duration') return formatValue(v, format)
+	if (v < 0) return `−${exactValue(-v, format)}`
 	const full = (d: number) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: 2 })
 	if (format === 'currency') return `$${full(Number.isInteger(v) ? 0 : 2)}`
 	if (format === 'percent') return `${full(0)}%`
