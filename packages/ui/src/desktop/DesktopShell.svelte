@@ -435,6 +435,9 @@
 		flex: 1;
 		min-width: 0;
 		min-height: 0;
+		/* The bars at the top of a page (a Notice bar, PageHeader, PageTabs, a data view's toolbar) pad
+		   by this and line up on it, first glyph and last control alike (barEdges). */
+		--parasol-bar-gutter: var(--parasol-gutter);
 	}
 	/* The whole window on a phone or tablet that draws under its notch, status bar and home indicator
 	   (the app's viewport-fit=cover): each region keeps its content inside the safe area, and its own

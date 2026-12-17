@@ -5,13 +5,7 @@ import { Tree } from './tree'
 
 type N = { id: string; kids?: N[] }
 const n = (id: string, ...kids: N[]): N => ({ id, kids: kids.length ? kids : undefined })
-// a
-//   a1
-//     a1x
-//   a2
-// b
-// c
-//   c1
+/** The tree: a (a1 (a1x), a2), b, c (c1). */
 const roots = [n('a', n('a1', n('a1x')), n('a2')), n('b'), n('c', n('c1'))]
 const flat = (open: string[], extra: Partial<Parameters<typeof flattenTree<N>>[1]> = {}) =>
 	flattenTree(roots, { key: (x) => x.id, children: (x) => x.kids, expanded: (x) => open.includes(x.id), ...extra })

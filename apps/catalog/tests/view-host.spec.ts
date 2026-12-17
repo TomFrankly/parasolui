@@ -191,7 +191,9 @@ test.describe('on a phone', () => {
 		await expect(page.getByRole('button', { name: 'Open sidebar' })).toHaveCount(1)
 		const bar = (await toolbar.boundingBox())!
 		const btn = (await menu.boundingBox())!
-		expect(btn.x - bar.x).toBeLessThan(16)
+		// It opens the bar: it starts within the bar's own padding.
+		const pad = await toolbar.evaluate((el) => parseFloat(getComputedStyle(el).paddingInlineStart))
+		expect(btn.x - bar.x).toBeLessThanOrEqual(pad + 1)
 		await menu.click()
 		await expect(page.getByRole('dialog')).toBeVisible()
 		// Wider than a phone, it goes.

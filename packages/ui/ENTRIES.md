@@ -1735,6 +1735,8 @@ Anything else in the package is private and can move.
 
 - `type FitBar`
 - `type RovingToolbarOptions`
+- `barEdges`
+- `barInk`
 - `fitBar`
 - `refitBar`
 - `rovingToolbar`

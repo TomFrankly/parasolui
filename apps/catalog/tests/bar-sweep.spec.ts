@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { markKnown } from './known'
-import { sweepBar } from '@parasolui/checks/bar-sweep'
+import { barEdges, sweepBar } from '@parasolui/checks/bar-sweep'
 
 // Rule 58 with the reusable sweep (@parasolui/checks/bar-sweep): the fitBar example's bar, from
 // its widest to its narrowest and back, is one line with nothing cut off or overlapping, and it
@@ -35,6 +35,33 @@ for (const k of kitBars) {
 		const steps = new Set(seen.map((s) => s.split('/')[1]?.replace(/!.*/, '')))
 		expect([...steps].sort(), seen.join(' ')).toEqual(['0', '1', '2', '3'])
 		await expect(bar).toHaveAttribute('data-step', '0')
+	})
+}
+
+// In a DesktopShell page, stacked bars share both edges with no page CSS, at every width.
+for (const size of [
+	{ name: 'desktop', width: 1280, height: 900 },
+	{ name: 'phone', width: 375, height: 812 },
+]) {
+	test(`part:baredges: the stacked bars share their edges at every width (${size.name})`, async ({ page }) => {
+		await page.setViewportSize({ width: size.width, height: size.height })
+		await page.goto('/#/solo/part:baredges')
+		const stack = page.getByTestId('bar-stack')
+		await expect(stack.getByTestId('toolbar')).toBeVisible()
+		const bars = stack.locator(':scope > .parasol-notice, :scope > .parasol-page-header, :scope > [data-testid="page-tabs"], :scope [data-testid="toolbar"]')
+		await expect(bars).toHaveCount(4)
+		const widest = Math.floor((await stack.evaluate((el) => el.getBoundingClientRect().width)))
+		const problems: string[] = []
+		for (const loaded of [true, false]) {
+			if (!loaded) await page.getByRole('switch', { name: 'Counts loaded' }).click()
+			for (let w = widest; w >= 320; w -= 60) {
+				await stack.evaluate((el, width) => (el.style.width = `${width}px`), w)
+				await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+				const { bad, seen } = await barEdges(page, { bars, ends: [true, true, false, true] })
+				if (bad.length) problems.push(`${w}px${loaded ? '' : ', counts loading'}: ${bad.join('; ')} (${seen.join(', ')})`)
+			}
+		}
+		expect(problems, problems.join('\n')).toEqual([])
 	})
 }
 

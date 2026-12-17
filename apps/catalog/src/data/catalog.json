@@ -212,6 +212,16 @@
 			"origin": "Parasol UI"
 		},
 		{
+			"id": "part:pagetitlefield",
+			"kind": "part",
+			"name": "PageTitleField",
+			"group": "Layout",
+			"summary": "A page's title typed in place, PageShell's: unboxed, the page's biggest text in the page's font (`--parasol-type-page-h1`, or `size=\"page\"` for a whole page's `--parasol-type-page-title`), growing with its lines, its caret its focus. `bind:value`, `bind:el`, `placeholder` (Untitled), `label`, `readonly`, and `onkeydown` before its own keys. Its keys into the text under it are the TitleFlow a page above set (`setTitleFlow(new TitleFlow())` from @parasolui/editor/title-flow, or `flow`): Enter, ↓ and Tab go into the first PageEditor under it, ↑ and Backspace come back, Escape leaves, a pasted text comes in as one line. For a page of the app's own: a message's Subject over its body. `variant=\"subtitle\"` is a muted one-line field under it (a preview line): Enter never breaks it, and it never takes the page's keys.",
+			"import": "@parasolui/views",
+			"also": [],
+			"origin": "Parasol UI"
+		},
+		{
 			"id": "part:tableofcontentsmenu",
 			"kind": "part",
 			"name": "TableOfContentsMenu",
@@ -1263,11 +1273,12 @@
 			"kind": "part",
 			"name": "PagedSource",
 			"group": "Data views",
-			"summary": "A source whose rows stay on a server, for a list too long to download (17,000 links): `new PagedSource(fields, (req, signal) => fetch('/links?' + pageParams(req), { signal }).then((r) => r.json()), { pageSize: 100, maxPages: 20, supports })`. The view hands it its sorts, filter and search (`pageQueryOf`); it asks the server for `limit` rows from `offset` and gets `{ total, rows: [{ id, values }] }` back (core/paged has the address format, `readPageParams` reads it on a JavaScript server, and `answerPage(memorySource, req)` is the reference answer). The scroller is sized from `total`; rows not fetched yet draw as gray bars and fill in as their page comes; the table and list ask for the pages near the screen; at most `maxPages` pages are held (the one used longest ago goes first); a new query cancels the requests on their way and drops any answer to an old one; `refresh()` asks again. ViewHost shows its first load, its failures and Retry by itself. `supports` (`sort(field)`, `filter(field, op)`, `search`) limits Sort, Filter and Search to what the server does. Read-only, table and list only: grouping, calculations, hiding rows, sub-items, Load more, a CSV of the view and the gallery, board, calendar and graph layouts need every row, so they are off, each saying why (`PAGED_OFF`). Search is the server's, never over rows in the browser.",
+			"summary": "A source whose rows stay on a server, for a list too long to download (17,000 links): `new PagedSource(fields, (req, signal) => fetch('/links?' + pageParams(req), { signal }).then((r) => r.json()), { pageSize: 100, maxPages: 20, supports })`. The view hands it its sorts, filter and search (`pageQueryOf`); it asks the server for `limit` rows from `offset` and gets `{ total, rows: [{ id, values }] }` back (core/paged has the address format, `readPageParams` reads it on a JavaScript server, and `answerPage(memorySource, req)` is the reference answer). The scroller is sized from `total`; rows not fetched yet draw as gray bars and fill in as their page comes; the table and list ask for the pages near the screen; at most `maxPages` pages are held (the one used longest ago goes first); a new query cancels the requests on their way and drops any answer to an old one; `refresh()` asks again. `initial: { total, rows, offset?, query? }` starts it from rows it had before (a page left and come back to, its last answer kept by the app): they and the total draw in the first frame with no stand-ins, then the server is asked again quietly and its answer takes their place; a first query other than `query` drops them. ViewHost shows its first load, its failures and Retry by itself. `supports` (`sort(field)`, `filter(field, op)`, `search`) limits Sort, Filter and Search to what the server does. Read-only, table and list only: grouping, calculations, hiding rows, sub-items, Load more, a CSV of the view and the gallery, board, calendar and graph layouts need every row, so they are off, each saying why (`PAGED_OFF`). Search is the server's, never over rows in the browser.",
 			"import": "@parasolui/views, @parasolui/views/core",
 			"also": [
 				"type PageFetcher",
 				"type PagedSourceOptions",
+				"type PagedInitial",
 				"isPaged",
 				"PAGED_OFF",
 				"pageQueryOf",
@@ -2699,7 +2710,7 @@
 			"kind": "part",
 			"name": "Notice",
 			"group": "Feedback and labels",
-			"summary": "An inline banner over a pane that lasts (offline, a partial result). `variant=\"bar\"` draws it across the pane's full width with a rule under it (a warning over an email thread, as Gmail's), and `inset` (a CSS length, default the page pad) lines its icon up with the pane's content.",
+			"summary": "An inline banner over a pane that lasts (offline, a partial result). `variant=\"bar\"` draws it across the pane's full width with a rule under it (a warning over an email thread, as Gmail's), and `inset` (a CSS length) lines its icon up with the pane's content; without it, in a DesktopShell page, its icon and its action end on the bar gutter like the PageHeader under it (barEdges), elsewhere it's the page pad.",
 			"import": "@parasolui/ui/notice",
 			"also": [],
 			"origin": "Parasol UI"
@@ -4399,6 +4410,18 @@
 			"also": [
 				"refitBar",
 				"type FitBar"
+			],
+			"origin": "Parasol UI"
+		},
+		{
+			"id": "part:baredges",
+			"kind": "part",
+			"name": "barEdges",
+			"group": "Helpers",
+			"summary": "One left edge and one right edge for the bars stacked at the top of a page: each bar's first glyph and its last control end on the bar gutter, `--parasol-bar-gutter`, which DesktopShell's main area sets to the page gutter. A ghost button's or a tab's fill hangs out past it; a filled or outline button and a text field line up by their box. An attachment that measures the bar's glyphs (`barInk`) and takes its first and last controls' padding off its own (`--parasol-bar-hang-start` / `-end`, which the bar's padding subtracts), before the browser paints and whenever its size or content changes. Notice (`variant=\"bar\"`), PageHeader, PageTabs and the views' toolbar use it, so they line up with no CSS of the app's; a bar of your own pads by `calc(var(--parasol-bar-gutter, …) - var(--parasol-bar-hang-start, 0px))`. Where the gutter isn't set (a page's column) nothing hangs.",
+			"import": "@parasolui/ui/toolbar",
+			"also": [
+				"barInk"
 			],
 			"origin": "Parasol UI"
 		},
