@@ -1,8 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 // DataTable's default column sizes (dataTable.ts gridTracks): a column without a width is as wide
-// as its widest cell, up to the cap, and a column of numbers lines its header up with its digits:
-// the label, or after it what the example's `header` adds (an icon button, lined up by its glyph).
+// as its widest cell, up to the cap, and a number column's header ends on its digits' edge.
 // Checked in two themes and at each density, since the cell padding comes from density tokens.
 
 const THEMES = ['', 'nordDark']

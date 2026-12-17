@@ -78,7 +78,7 @@ export const sourceTheme = EditorView.theme({
 	'.cm-searchMatch-selected': { backgroundColor: 'color-mix(in oklab, var(--primary) 40%, transparent)' },
 	'.cm-placeholder': { color: 'var(--muted-foreground)' },
 	// An app's own gutters (`extensions`: line numbers, folding) sit on the page, numbers muted.
-	'.cm-gutters': { backgroundColor: 'transparent', color: 'var(--subtle-foreground)', border: 'none', paddingInlineEnd: '12px' },
+	'.cm-gutters': { backgroundColor: 'transparent', color: 'var(--subtle-foreground)', border: 'none', paddingInlineEnd: 'calc(var(--spacing, 0.25rem) * 3)' },
 	'.cm-activeLineGutter': { backgroundColor: 'transparent', color: 'var(--muted-foreground)' },
 	// The find bar: on the page's bar line, the kit's fields and buttons.
 	'.cm-panels': { backgroundColor: 'var(--popover)', color: 'var(--popover-foreground)' },
