@@ -39,6 +39,9 @@
 		"AppearanceSettings": "ui/components/appearance-settings/appearance-settings.json",
 		"LookSettings": "ui/components/appearance-settings/look-settings.json"
 	},
+	"@parasolui/ui/attachment-viewer": {
+		"AttachmentViewer": "ui/components/attachment-viewer/attachment-viewer.json"
+	},
 	"@parasolui/ui/badge": {
 		"Badge": "ui/components/badge/badge.json"
 	},

@@ -1,0 +1,8 @@
+- listbox:
+  - option "Invoice.html" [selected]
+  - option "Drawing.svg"
+  - option "Photo.png"
+  - option "Hills.png"
+  - option "Report.pdf"
+  - option "sync.log"
+  - option "Setup.exe"

@@ -1,0 +1,44 @@
+{
+	"file": "packages/ui/src/components/attachment-viewer/attachment-viewer.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/attachment-viewer",
+			"name": "AttachmentViewer"
+		}
+	],
+	"props": [
+		{
+			"name": "file",
+			"kind": "prop",
+			"type": "Blob | null | undefined",
+			"required": true,
+			"description": "The file's bytes, as they came (a Blob or File). Null shows nothing."
+		},
+		{
+			"name": "name",
+			"kind": "prop",
+			"type": "string",
+			"required": true,
+			"description": "The file's name: shown, and the name Download saves it under. Never decides how it shows."
+		},
+		{
+			"name": "previewBytes",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "TEXT_PREVIEW_BYTES",
+			"description": "The most of a text file shown before \"Download it to see the rest\". Default 256 KB."
+		},
+		{
+			"name": "class",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Classes for the viewer's box."
+		}
+	],
+	"extends": [
+		"HTMLAttributes<HTMLDivElement>"
+	],
+	"rest": true
+}

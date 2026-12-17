@@ -10,6 +10,7 @@
 	"exports": {
 		"./action-bar": "./src/components/action-bar/index.ts",
 		"./appearance-settings": "./src/components/appearance-settings/index.ts",
+		"./attachment-viewer": "./src/components/attachment-viewer/index.ts",
 		"./badge": "./src/components/badge/index.ts",
 		"./button": "./src/components/button/index.ts",
 		"./calendar": "./src/components/calendar/index.ts",
@@ -38,6 +39,7 @@
 		"./group-header": "./src/components/group-header/index.ts",
 		"./hue-picker": "./src/components/hue-picker/index.ts",
 		"./icon-picker": "./src/components/icon-picker/index.ts",
+		"./icon-picker/picker": "./src/components/icon-picker/picker-code.svelte.ts",
 		"./icon-value": "./src/icon-value/index.ts",
 		"./inline-edit": "./src/components/inline-edit/index.ts",
 		"./input": "./src/components/input/index.ts",
