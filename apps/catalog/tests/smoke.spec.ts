@@ -1,9 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
 import { markKnown } from './known'
-import { DOCS_WIDTH, eachOpened, exampleIds, opened, overflowing, squareSurfaces } from './examples'
+import { DOCS_WIDTH, dragsWindow, eachOpened, exampleIds, opened, overflowing, squareSurfaces } from './examples'
 
 // Every example, alone (#/solo/<entry id>): it draws, anything in it that opens opens on screen
-// and closes again with the theme's corners, and nothing reaches the console as an error. Then the
+// (never under a title strip's drag region) and closes again with the theme's corners, and nothing reaches the console as an error. Then the
 // same at the docs column's width (DOCS_WIDTH.column) and at its width on a phone (DOCS_WIDTH.phone,
 // in a phone-sized window), where nothing in it may stick out sideways.
 
@@ -63,6 +63,7 @@ async function drawsOpensCloses(page: Page, id: string, width?: number) {
 	const stuck = await eachOpened(page, async (name) => {
 		for (const p of await offScreen(page)) problems.push(`"${name}" opened ${p}, past the window's edge`)
 		for (const p of await squareSurfaces(page, opened(page))) problems.push(`"${name}" opened ${p} with square corners`)
+		for (const p of await dragsWindow(page, opened(page))) problems.push(`"${name}" opened ${p}, which a title strip's drag region would take the clicks of (no app-region: no-drag)`)
 	})
 	for (const name of stuck) problems.push(`"${name}" opened something Escape doesn't close`)
 

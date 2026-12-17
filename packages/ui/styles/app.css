@@ -42,6 +42,26 @@
 		-webkit-user-select: text;
 		user-select: text;
 	}
+	/* What opens over the window never drags it. An installed app's title strip is the window's
+	   drag region (`app-region: drag`: DesktopShell's title bar, or an app's own over Window
+	   Controls Overlay), and anything drawn over it that isn't no-drag itself is part of that
+	   region: its clicks move the window. So everything the kit portals (the shell's popup layer,
+	   a menu, a dialog and its scrim, a popover, a tooltip, a toast, the Teleprompter) is no-drag. */
+	:is(
+			.parasol-desktop-layer > *,
+			[role='dialog'],
+			[role='alertdialog'],
+			[role='menu'],
+			[role='listbox'],
+			[role='tooltip'],
+			[data-slot$='-content'],
+			[data-slot$='-overlay'],
+			[data-parasol-toaster],
+			.parasol-teleprompter
+		) {
+		-webkit-app-region: no-drag;
+		app-region: no-drag;
+	}
 	:focus-visible {
 		outline: var(--parasol-focus-ring-width) solid var(--parasol-focus-ring-color);
 		outline-offset: var(--parasol-focus-ring-offset);

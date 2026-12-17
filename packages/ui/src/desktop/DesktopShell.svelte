@@ -612,12 +612,13 @@
 		color: var(--foreground-strong);
 		transition: color var(--parasol-duration-fast) var(--parasol-ease-standard);
 	}
-	/* Another window has focus: the bar's text and the sidebar's icons go grey, as macOS dims them. */
+	/* Another window has focus: the bar's text and the sidebar's icons go grey, as macOS dims them.
+	   A one-hue theme (Hacker) sets the filter to none: its icons keep their hue and only fade. */
 	.parasol-desktop-shell[data-inactive] .parasol-titlebar-content {
 		color: var(--muted-foreground);
 	}
 	.parasol-desktop-shell[data-inactive] > :global(.parasol-sidebar svg) {
-		filter: grayscale(1);
+		filter: var(--parasol-inactive-icon-filter, grayscale(1));
 		opacity: 0.7;
 	}
 	/* A strip at the window's start edge, over the main area, for the hidden sidebar's parasol-out. */

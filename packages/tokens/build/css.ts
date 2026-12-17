@@ -11,7 +11,7 @@
  * a `mode` alias (the --color-mode-* layer) is each theme's value on that theme's mode class.
  *
  * A high-contrast theme (resolver `contrast: "high"`) also gets HIGH_CONTRAST_CSS on its selectors, and the set then gets
- * the forced-colours block too (forcedColorsCss).
+ * the forced-colours block too (forcedColorsCss). A one-hue theme (`monochrome`) gets monochromeCss.
  */
 import { cssOf, formatCss } from './format'
 import { HEADER_TEXT, selectorsOf, springOf } from './shared'
@@ -154,6 +154,9 @@ export function emitCss(set: TokenSet, options: BuildOptions = {}, part?: Part):
 	// A set with a high contrast theme draws states with an edge; forced colours get the same edges in system colours.
 	if (high.length) parts.push(highContrastCss(high.flatMap((theme) => themeSelectors(set, options, theme))))
 	if ((!part || part.base) && set.themes.some(isHigh)) parts.push(forcedColorsCss())
+	// A one-hue theme's icons keep their hue where the kit would grey them.
+	const mono = set.themes.filter((theme) => set.themeInfo[theme]?.monochrome && (!part || part.themes.includes(theme)))
+	if (mono.length) parts.push(monochromeCss(mono.flatMap((theme) => themeSelectors(set, options, theme))))
 	if (!springs.empty) parts.push(`/* Springs: the bezier above is the fallback where linear() isn't supported. */\n@supports (transition-timing-function: linear(0, 1)) {\n${springs.render('\t')}}\n`)
 	if (!reduced.empty) {
 		parts.push(`/* Reduced motion from the app (design rule 74): the same zeroes under <html data-parasol-motion="reduced">, which @parasolui/ui's setMotion() sets. */\n${reduced.render('', motionReducedSelector)}`)
@@ -161,6 +164,15 @@ export function emitCss(set: TokenSet, options: BuildOptions = {}, part?: Part):
 	}
 	if (!solid.empty) parts.push(`/* Solid fallbacks (design rule 33): no glass where the user asked for less transparency or plain colours. */\n@media (prefers-reduced-transparency: reduce), (forced-colors: active) {\n${solid.render('\t')}}\n`)
 	return parts.join('\n')
+}
+
+/**
+ * What a one-hue theme (resolver `monochrome`, Hacker) sets beyond its colours: no grayscale filter
+ * on an inactive window's sidebar icons (DesktopShell), which would take away the one hue every
+ * icon is drawn in; they only fade, as its text does.
+ */
+export function monochromeCss(selectors: string[]): string {
+	return `/* A one-hue theme: its icons keep their hue when the window is inactive (DesktopShell). */\n${selectors.join(',\n')} {\n\t--parasol-inactive-icon-filter: none;\n}\n`
 }
 
 /**

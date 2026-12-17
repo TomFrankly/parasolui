@@ -342,6 +342,13 @@
 	--parasol-resize-handle: var(--control-border);
 }
 
+/* A one-hue theme: its icons keep their hue when the window is inactive (DesktopShell). */
+:root.parasol-terminalAmber,
+.terminalAmber-mode,
+.ui-lab-terminalAmber {
+	--parasol-inactive-icon-filter: none;
+}
+
 /* Solid fallbacks (design rule 33): no glass where the user asked for less transparency or plain colours. */
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
 	:root.parasol-terminalAmber,
@@ -544,4 +551,11 @@
 	--parasol-delta-up-tint: color-mix(in oklab, var(--success-text) 14%, var(--background));
 	--parasol-delta-down: var(--destructive-text);
 	--parasol-delta-down-tint: color-mix(in oklab, var(--destructive-text) 14%, var(--background));
+}
+
+:root.parasol-terminalAmber,
+.terminalAmber-mode,
+.ui-lab-terminalAmber {
+	--parasol-hue-gray-h: 75;
+	--parasol-hue-gray-c: 0.16;
 }

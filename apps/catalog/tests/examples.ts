@@ -57,6 +57,22 @@ export async function eachOpened(page: Page, inspect: (name: string) => Promise<
 }
 
 /**
+ * What opened that would move the window when clicked over an installed app's title strip: a
+ * popup that isn't `app-region: no-drag` (styles/app.css), so over the strip's drag region its
+ * clicks drag the window instead of landing.
+ */
+export function dragsWindow(page: Page, popups: Locator) {
+	return popups.evaluateAll((els) =>
+		els
+			.filter((el) => {
+				const s = getComputedStyle(el)
+				return (s.getPropertyValue('app-region') || s.getPropertyValue('-webkit-app-region')) !== 'no-drag'
+			})
+			.map((el) => `${el.getAttribute('role') ?? el.getAttribute('data-slot')} "${el.getAttribute('aria-label') ?? el.textContent?.trim().slice(0, 40)}"`),
+	)
+}
+
+/**
  * The popup surfaces on the page drawn with square corners while the theme's --radius isn't 0:
  * each popup's own box, or the nearest box around it that draws a background, edge or shadow (a
  * listbox inside a picker's card). A surface against the window's edge (a sheet) may be square.

@@ -12402,6 +12402,16 @@ html.reader-sepia {
 	}
 }
 
+/* A one-hue theme: its icons keep their hue when the window is inactive (DesktopShell). */
+:root.parasol-hacker,
+.hacker-mode,
+.ui-lab-hacker,
+:root.parasol-terminalAmber,
+.terminalAmber-mode,
+.ui-lab-terminalAmber {
+	--parasol-inactive-icon-filter: none;
+}
+
 /* Springs: the bezier above is the fallback where linear() isn't supported. */
 @supports (transition-timing-function: linear(0, 1)) {
 	:root {
