@@ -228,9 +228,9 @@ this is what a copy of the starter needs, checked by building it from `npm pack`
 packages:
 
 - **The packages, from your clone.** Install them from tarballs (`npm pack -w packages/ui` and so on)
-  or `file:` paths. `@parasolui/ui` needs `@parasolui/tokens`, `@parasolui/sources` and
-  `@parasolui/uploads` beside it (its peer dependencies), and `@parasolui/views` also needs
-  `@parasolui/editor`, which needs `@parasolui/tree`. npm fails with a 404 for any of them you leave out.
+  or `file:` paths. `@parasolui/ui` needs `@parasolui/tokens`, `@parasolui/sources`,
+  `@parasolui/uploads` and `@parasolui/tree` beside it (its peer dependencies), and `@parasolui/views`
+  also needs `@parasolui/editor`. npm fails with a 404 for any of them you leave out.
 - **The peer dependencies.** Each package's `package.json` lists them: for `@parasolui/ui`, `svelte`,
   `bits-ui`, `@iconify/svelte`, `@internationalized/date`, `clsx`, `tailwind-merge`,
   `tailwind-variants` and `tw-animate-css`. npm installs peers on its own; pin them to the versions
@@ -242,7 +242,7 @@ packages:
   Exclude every `@parasolui/*` package in `vite.config.ts`:
 
   ```ts
-  optimizeDeps: { exclude: ['@parasolui/ui', '@parasolui/tokens', '@parasolui/sources', '@parasolui/uploads'] },
+  optimizeDeps: { exclude: ['@parasolui/ui', '@parasolui/tokens', '@parasolui/sources', '@parasolui/uploads', '@parasolui/tree'] },
   ```
 
   Inside the repo the packages are linked, and Vite doesn't optimize linked packages, so the apps

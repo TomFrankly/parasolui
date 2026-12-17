@@ -40,18 +40,18 @@ Your app lives in a repo of its own, with a copy of the kit's packages in a `par
 
    ```sh
    mkdir parasol
-   cp -R ../parasolui/packages/{tokens,ui,sources,uploads,checks} parasol/
+   cp -R ../parasolui/packages/{tokens,ui,sources,uploads,tree,checks} parasol/
    rm -rf parasol/*/node_modules
    git -C ../parasolui rev-parse HEAD > parasol/kit-commit.txt
    ```
 
-   Those five are what every app needs. An app with rich text or data views copies a few more:
+   Those six are what every app needs. An app with rich text or data views copies a few more:
 
-   | Your app has | Copy                                 |
-   | ------------ | ------------------------------------ |
-   | Any app      | tokens, ui, sources, uploads, checks |
-   | Rich text    | also editor and tree                 |
-   | Data views   | also views, editor and tree          |
+   | Your app has | Copy                                       |
+   | ------------ | ------------------------------------------ |
+   | Any app      | tokens, ui, sources, uploads, tree, checks |
+   | Rich text    | also editor                                |
+   | Data views   | also views and editor                      |
 
    List each package you add in the `dependencies` of `package.json`, as `"@parasolui/views": "*"`. The starter's `package.json` makes every folder in `parasol/` a workspace, so npm links them.
 

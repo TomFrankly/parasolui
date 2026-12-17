@@ -1318,6 +1318,9 @@ Anything else in the package is private and can move.
 - `Tile`
 - `TipList`
 - `type TreeDropZone`
+- `TreeList`
+- `type TreeListRow`
+- `type TreeListRowProps`
 - `barStep`
 - `clampSize`
 - `confirmShellTip`

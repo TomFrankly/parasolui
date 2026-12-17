@@ -1,0 +1,121 @@
+{
+	"file": "packages/ui/src/desktop/TreeList.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "TreeList"
+		}
+	],
+	"props": [
+		{
+			"name": "roots",
+			"kind": "prop",
+			"type": "readonly T[]",
+			"required": true,
+			"description": "The top-level nodes, in order."
+		},
+		{
+			"name": "nodeKey",
+			"kind": "prop",
+			"type": "(node: T) => string",
+			"required": true,
+			"description": "A node's key: unique in the tree, the row's `data-tree-node`."
+		},
+		{
+			"name": "childrenOf",
+			"kind": "prop",
+			"type": "(node: T) => readonly T[] | undefined",
+			"required": true,
+			"description": "A node's children, in order. Read only for open nodes (and, in a rail, as its menus open)."
+		},
+		{
+			"name": "hasChildren",
+			"kind": "prop",
+			"type": "(node: T) => boolean",
+			"required": false,
+			"description": "Whether a node has children, without reading them (a closed row's chevron). Left out, they're read."
+		},
+		{
+			"name": "expanded",
+			"kind": "prop",
+			"type": "(node: T, key: string) => boolean",
+			"required": true,
+			"description": "Whether a node is open."
+		},
+		{
+			"name": "expandable",
+			"kind": "prop",
+			"type": "(node: T) => boolean",
+			"required": false,
+			"description": "A node that opens with nothing inside (a page): open, `empty` shows under it."
+		},
+		{
+			"name": "onexpand",
+			"kind": "event",
+			"type": "(row: FlatRow<T>, expanded: boolean) => void",
+			"required": true,
+			"description": "A row opened or closed (its chevron, → or ←, a press on a row that only holds rows): keep it, so `expanded` answers with it."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "(node: T) => string",
+			"required": false,
+			"description": "A row's text, for typed letters to find it by."
+		},
+		{
+			"name": "row",
+			"kind": "snippet",
+			"type": "Snippet<[row: FlatRow<T>, props: TreeListRowProps]>",
+			"required": true,
+			"description": "Draws one row: a SidebarItem with `props` spread on it."
+		},
+		{
+			"name": "empty",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "What an open row with nothing inside says under itself (\"No pages inside\")."
+		},
+		{
+			"name": "pins",
+			"kind": "prop",
+			"type": "readonly (string | null | undefined)[]",
+			"required": false,
+			"default": "[]",
+			"description": "Rows kept drawn wherever the list scrolls, by key (one being renamed)."
+		},
+		{
+			"name": "rail",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"description": "Nest the rows as a rail does. Left out, the sidebar's own mode decides."
+		},
+		{
+			"name": "measured",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Rows are of their own heights: each is measured as it draws. Off, every row is the sidebar's row height."
+		},
+		{
+			"name": "threshold",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "150",
+			"description": "Above this many rows, only those near the screen draw."
+		},
+		{
+			"name": "overscan",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "600",
+			"description": "How far past the screen to draw, px."
+		}
+	],
+	"extends": []
+}

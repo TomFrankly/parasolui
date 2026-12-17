@@ -224,7 +224,8 @@
 		"SyncStatus": "ui/desktop/SyncStatus.json",
 		"TabBar": "ui/desktop/TabBar.json",
 		"Tile": "ui/desktop/Tile.json",
-		"TipList": "ui/desktop/TipList.json"
+		"TipList": "ui/desktop/TipList.json",
+		"TreeList": "ui/desktop/TreeList.json"
 	},
 	"@parasolui/ui/dev-tools": {
 		"DevToolbar": "ui/dev-tools/DevToolbar.json",

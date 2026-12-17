@@ -43,6 +43,19 @@
 			"origin": "Parasol UI"
 		},
 		{
+			"id": "part:treelist",
+			"kind": "part",
+			"name": "TreeList",
+			"group": "Layout",
+			"summary": "A sidebar tree of any size (a file tree, a workspace's pages): SidebarItem rows drawn as one flat list inside a SidebarSection, only the rows near the screen once there are more than `threshold` (150), so ten thousand rows scroll like ten. Give it `roots`, `nodeKey`, `childrenOf` (read only for open nodes), `expanded` and `onexpand`; its `row` snippet spreads the `props` it's handed on a SidebarItem (`level`, `posinset`, `setsize` for its indent and ARIA place, `expandable`, `expanded`, `ontoggle`, `data-tree-node`). ↑ ↓ → ← reach rows that aren't drawn; `label` adds type-to-find; Home and End and the ends of ↑ ↓ are a surrounding `sidebarTree`'s, as with nested rows, and sidebarTree reads what's under what from its rows when dragging. The focused row, a pressed one, `pins` and the first and last rows stay drawn. `reveal(key, { focus })` scrolls to a row (open its parents first, @parasolui/tree's `pathKeys`); `rows()` is the flat list. In a rail its rows nest as SidebarItem's do. Under the threshold it draws every row, the same as nested rows.",
+			"import": "@parasolui/ui/desktop",
+			"also": [
+				"type TreeListRow",
+				"type TreeListRowProps"
+			],
+			"origin": "Parasol UI"
+		},
+		{
 			"id": "part:sidebardrawer",
 			"kind": "part",
 			"name": "SidebarDrawer",
@@ -616,7 +629,7 @@
 			"kind": "part",
 			"name": "sidebarTree",
 			"group": "Layout",
-			"summary": "Keys and dragging for a tree of nested SidebarItem rows (a page tree, folders): `{@attach sidebarTree({ drop, canDrop, open })}` on the list, `data-tree-node={id}` on each row. ↑ ↓ Home End walk the rows that show (SidebarItem's → ← open and close). A row drags: its middle drops inside (the row ringed, `data-drop-inside`), its top or bottom edge before or after (a drop line); after an open parent lands first among its rows; a closed row held over opens (`open`). Never into itself or its own rows. Reads the rows from the page, so it costs nothing per row.",
+			"summary": "Keys and dragging for a tree of nested SidebarItem rows (a page tree, folders): `{@attach sidebarTree({ drop, canDrop, open })}` on the list, `data-tree-node={id}` on each row. ↑ ↓ Home End walk the rows that show (SidebarItem's → ← open and close; → on an open row steps to its first row, ← on a closed one to its parent). A row drags: its middle drops inside (the row ringed, `data-drop-inside`), its top or bottom edge before or after (a drop line); after an open parent lands first among its rows; a closed row held over opens (`open`). Never into itself or its own rows. Reads the rows from the page, so it costs nothing per row; a TreeList inside hands over its flat rows, so its rows that aren't drawn count too (`flat` for a flat list of your own).",
 			"import": "@parasolui/ui/desktop",
 			"also": [
 				"treeDropSpot",

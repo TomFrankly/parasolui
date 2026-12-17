@@ -228,7 +228,7 @@ git clone ${REPO} parasolui
 mkdir my-app && cd my-app && git init
 cp -R ../parasolui/apps/starter/. .
 mkdir parasol
-cp -R ../parasolui/packages/{tokens,ui,sources,uploads,checks} parasol/
+cp -R ../parasolui/packages/{tokens,ui,sources,uploads,tree,checks} parasol/
 rm -rf parasol/*/node_modules
 npm install  # Node 24
 npm run dev
