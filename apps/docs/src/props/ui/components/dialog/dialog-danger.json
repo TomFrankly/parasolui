@@ -86,7 +86,7 @@
 			"kind": "event",
 			"type": "() => void",
 			"required": false,
-			"description": "Called when the action is confirmed."
+			"description": "Called when the action is confirmed, before the dialog closes (and before `onOpenChange(false)`)."
 		},
 		{
 			"name": "onOpenChange",
