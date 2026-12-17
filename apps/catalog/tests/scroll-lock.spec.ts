@@ -12,6 +12,10 @@
 // scrolling page: the shell's overflow is let go and a spacer makes the document taller than the
 // window. A fixed full-width bar and a fixed corner button stand for a page's header and help button,
 // and a sticky bar for a site's sticky header, which stays at the top of the window while it's open.
+//
+// The catalog's shell stays mounted while the page is let go, so its dialogs (Dialog, Sheet, the
+// command palette) leave Bits UI's body lock off as they do under any full-window shell
+// (root-hold.ts): for them this checks that nothing moves without it.
 
 import { expect, test, type Page } from '@playwright/test'
 
