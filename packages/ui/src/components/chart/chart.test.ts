@@ -509,6 +509,15 @@ describe('chart titles, totals and table headers', () => {
 		expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Name', 'Value'])
 		expect(within(table).getAllByRole('row').slice(1).map((r) => r.textContent)).toEqual(['/pricing4,210', '/docs3,120'])
 	})
+	it('a chart with a value below 0 lists its tooltip in the legend’s order on a column that has none', async () => {
+		const series = [
+			{ name: 'New', values: [12, 9, 4] },
+			{ name: 'Canceled', values: [0, -2, -6] },
+		]
+		render(ChartCardSeries, { kind: 'bar', series, stacked: true, total: 'Net' })
+		await step(screen.getByRole('img', { name: /Bar chart/ }))
+		expect(tipNames()).toEqual(['New', 'Canceled', 'Net'])
+	})
 	it('a stacked BarChart’s total takes the app’s name in the tooltip and adds a column to the table', async () => {
 		const series = [
 			{ name: 'New', values: [12, 9, 4] },

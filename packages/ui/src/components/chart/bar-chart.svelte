@@ -112,14 +112,15 @@ values, gains and losses.
 		focus?.set(i == null ? null : sum(i), i == null ? null : titleOf(i))
 	}
 	/**
-	 * The tooltip's rows for column i: top of the stack first, as drawn. With a part below 0 they go
-	 * in the legend's order, the series above 0 first, so the list never jumps from the bottom of
-	 * the stack to the top. Then the total, when there is one.
+	 * The tooltip's rows for column i: top of the stack first, as drawn. In a chart with any value
+	 * below 0 they go in the legend's order on every column, the series above 0 first, so the list
+	 * reads the same from one column to the next. Then the total, when there is one.
 	 */
+	const diverging = $derived(shown.some((s) => s.values.some((v) => v < 0)))
 	function rowsAt(i: number): ChartTooltipRow[] {
 		const row = (s: (typeof shown)[number]) => ({ name: s.name, color: s.color, value: formatValue(s.values[i] ?? 0, format) })
 		const below = shown.filter((s) => (s.values[i] ?? 0) < 0)
-		const rows = below.length ? [...shown.filter((s) => !below.includes(s)), ...below].map(row) : shown.map(row).reverse()
+		const rows = diverging ? [...shown.filter((s) => !below.includes(s)), ...below].map(row) : shown.map(row).reverse()
 		const totalRow = (stacked || total) && shown.length > 1 ? [{ name: total ?? 'Total', value: formatValue(sum(i), format) }] : []
 		return [...rows, ...totalRow]
 	}

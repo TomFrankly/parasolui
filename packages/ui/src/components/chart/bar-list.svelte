@@ -17,6 +17,7 @@
 		max,
 		onselect,
 		label = 'Ranked list',
+		valueHeader = 'Value',
 	}: {
 		/** The rows, in the order shown: each a `name`, a `value`, and an optional `href` (a link) and `color`. */
 		items: BarListItem[]
@@ -30,10 +31,12 @@
 		onselect?: (item: BarListItem) => void
 		/** The list's name, for screen readers. Default: 'Ranked list'. */
 		label?: string
+		/** The heading of the numbers' column in a ChartCard's table ("Clicks", "Sign-ups"). Default: 'Value'. */
+		valueHeader?: string
 	} = $props()
 
 	const top = $derived(max ?? axisMax(items.map((i) => i.value)))
-	shareTable(chartFocus(), () => ({ head: ['Name', 'Value'], rows: items.map((it) => [it.name, formatValue(it.value, format)]) }))
+	shareTable(chartFocus(), () => ({ head: ['Name', valueHeader], rows: items.map((it) => [it.name, formatValue(it.value, format)]) }))
 </script>
 
 <ul class="parasol-bar-list" aria-label={label}>
