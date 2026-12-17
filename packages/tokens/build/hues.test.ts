@@ -130,7 +130,7 @@ describe('categorical hues', () => {
 			// DesktopShell's inactive window fades its icons without greying them.
 			expect(css).toContain('--parasol-inactive-icon-filter: none;')
 		}
-		expect(readFileSync(join(__dirname, '../generated/themes/nordDark.css'), 'utf8')).not.toContain('--parasol-inactive-icon-filter')
+		expect(readFileSync(join(__dirname, '../generated/themes/nordDark.css'), 'utf8')).toContain('--parasol-inactive-icon-filter: grayscale(1);')
 		expect(() => emitHuesCss(JSON.parse(readFileSync(join(__dirname, '../tokens/hues.json'), 'utf8')), { modifiers: { theme: { contexts: { x: [] }, $extensions: { 'com.parasolui': { themes: { x: { label: 'X', scheme: 'dark', hues: { neutral: { angle: 1 } } } } } } } } } as never)).toThrow(/neutral needs an angle and a chroma/)
 	})
 

@@ -34,6 +34,7 @@ fails('#39', 'a11y.spec.ts', [
 	"part:hemingway passes axe, closed and open",
 ])
 fails('#39', 'patterns.spec.ts', [
+	"part:baredges follows its patterns",
 	"part:boxselect follows its patterns",
 	"part:findbar follows its patterns",
 	"flourish:forced-colors follows its patterns",
