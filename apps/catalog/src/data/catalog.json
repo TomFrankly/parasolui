@@ -841,11 +841,14 @@
 			"kind": "part",
 			"name": "TableColumn",
 			"group": "Lists",
-			"summary": "DataTable's columns and sort helpers.",
+			"summary": "DataTable's columns and sort helpers, and its row heights by name (`density`: Compact, Normal, Roomy), the same heights as a data view's Row height.",
 			"import": "@parasolui/ui/desktop",
 			"also": [
 				"type TableSort",
 				"type SortDir",
+				"type TableDensity",
+				"ROW_HEIGHTS",
+				"rowHeightPx",
 				"nextSort",
 				"sortRows",
 				"moveSelection"
@@ -1798,6 +1801,20 @@
 			"summary": "A file shown in place, as a mail or notes app shows an attachment (`file`, a Blob, and its `name`): a picture (a double-click opens it large), a PDF in the browser's viewer, audio and video with their controls, a text file as its text (the first `previewBytes`, 256 KB by default, then \"Showing the start of the file. Download it to see the rest.\"), anything else as its name, kind and size. **Download** saves the file's own bytes; **Open in New Tab** is there for all but the last. How it shows comes from its bytes through `showFile` (`@parasolui/uploads/show`), never its name: an HTML, XHTML or XML file shows as its source and opens in a tab as plain text, an SVG is cleaned first, and a program or office file is a download only, so a file never runs with the app's origin.",
 			"import": "@parasolui/ui/attachment-viewer",
 			"also": [],
+			"origin": "Parasol UI"
+		},
+		{
+			"id": "part:showfileurl",
+			"kind": "part",
+			"name": "showFileUrl",
+			"group": "Detail",
+			"summary": "A file shown once and kept: `showFileUrl` runs `showFile` and makes the URL to draw it from, so an app can cache it per attachment and hand it to AttachmentViewer's `shown` each time it opens; the viewer draws that URL as it is only when `isShownFile` says `showFileUrl` made it. `MediaFacts` is what `onfacts` reports: a picture's or video's size, a sound's or video's length.",
+			"import": "@parasolui/ui/attachment-viewer",
+			"also": [
+				"isShownFile",
+				"type ShownFile",
+				"type MediaFacts"
+			],
 			"origin": "Parasol UI"
 		},
 		{

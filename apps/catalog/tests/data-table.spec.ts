@@ -23,11 +23,16 @@ const measure = (page: Page, density: string) =>
 			const s = getComputedStyle(el)
 			return parseFloat(s.paddingLeft) + parseFloat(s.paddingRight)
 		}
-		// The width a cell's content asks for: its text's full width (and margins) plus the cell's padding.
+		const outer = (el: HTMLElement) => {
+			const s = getComputedStyle(el)
+			return el.scrollWidth + parseFloat(s.marginLeft) + parseFloat(s.marginRight)
+		}
+		// The width a cell's content asks for: its text's full width (and margins) plus the cell's padding,
+		// and in a header what the app adds after the label (`header`, an info button).
 		const wants = (el: HTMLElement) => {
 			const inner = el.querySelector<HTMLElement>('button, span') ?? el
-			const s = getComputedStyle(inner)
-			return inner.scrollWidth + parseFloat(s.marginLeft) + parseFloat(s.marginRight) + pad(el)
+			const more = el.querySelector<HTMLElement>(':scope > .parasol-table-th-more')
+			return outer(inner) + (more && more.offsetWidth ? outer(more) : 0) + pad(el)
 		}
 		// The cap: --parasol-table-column-max where an app sets it, else 24em of the table's text.
 		const probe = document.createElement('div')
