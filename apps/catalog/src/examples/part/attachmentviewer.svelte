@@ -9,6 +9,10 @@
   Cache shown files (each file shown once by showFileUrl, then drawn from its URL). Plan.key has
   its own label and icon, and the viewer reports each picture's or clip's size under it.
 -->
+<script module lang="ts">
+	export const also = ['part:showfileurl']
+</script>
+
 <script lang="ts">
 	import * as Select from '@parasolui/ui/select'
 	import { AttachmentViewer, showFileUrl, type MediaFacts, type ShownFile } from '@parasolui/ui/attachment-viewer'
