@@ -1791,6 +1791,16 @@
 			"origin": "Parasol UI"
 		},
 		{
+			"id": "part:attachmentviewer",
+			"kind": "part",
+			"name": "AttachmentViewer",
+			"group": "Detail",
+			"summary": "A file shown in place, as a mail or notes app shows an attachment (`file`, a Blob, and its `name`): a picture (a double-click opens it large), a PDF in the browser's viewer, audio and video with their controls, a text file as its text (the first `previewBytes`, 256 KB by default, then \"Showing the start of the file. Download it to see the rest.\"), anything else as its name, kind and size. **Download** saves the file's own bytes; **Open in New Tab** is there for all but the last. How it shows comes from its bytes through `showFile` (`@parasolui/uploads/show`), never its name: an HTML, XHTML or XML file shows as its source and opens in a tab as plain text, an SVG is cleaned first, and a program or office file is a download only, so a file never runs with the app's origin.",
+			"import": "@parasolui/ui/attachment-viewer",
+			"also": [],
+			"origin": "Parasol UI"
+		},
+		{
 			"id": "part:openlightbox",
 			"kind": "part",
 			"name": "openLightbox",
@@ -1850,6 +1860,16 @@
 			"group": "Detail",
 			"summary": "Choose an icon (a page's, a row's, a folder's), built on SourceBrowser like PicturePicker. A rail of sources down the left, icons only and named in tooltips (`setIconSources` at the app's root, else Recent, Lucide, Tabler, Iconify and Emoji; an app adds its own the same way; Recent leaves the rail while it's empty), then Upload so an image of your own can be the icon (dropped, chosen, or pasted as a file or its URL). The chosen source is searched (fuzzy, on the device, for a set it has; at its API for Iconify) in a grid that draws only the rows in view and loads the next page as you scroll; keys stay in the search (← → ↑ ↓ move across the grid, ⌥ or ⌘ ← → move in the text, PageUp/PageDown, ↵ picks, Escape clears, Shift+Tab back to the rail, ⌘[ ⌘] the previous and next source). Color beside the search for sources whose icons take one (recolors the current icon), Remove with `onremove`. Right-click an icon (or ⇧F10) for Look closer (Space: a big icon and its credit under the grid, following the arrows, the picker staying open), Copy icon name, Copy SVG (in the chosen color), Copy emoji, Copy attribution (the set's author and license), \"Open on Lucide\" and what its source adds (Remove from Recent); `setIconActions` adds the app's own to every IconPicker, `actions` to one. One source with `upload={false}` is the simple picker: no rail. Opens on the source used last, at the icon in use. Big lists load when a source is first shown. Content only: put it in a Popover.",
 			"import": "@parasolui/ui/icon-picker",
+			"also": [],
+			"origin": "Parasol UI"
+		},
+		{
+			"id": "part:picker",
+			"kind": "part",
+			"name": "picker",
+			"group": "Detail",
+			"summary": "IconPicker's code, fetched the first time it's wanted, as EditableIcon loads it: `picker.preload()` on a hover or focus, `await picker.load()` (or `picker.current`, reactive) for the component. An app that opens the picker itself imports this rather than `IconPicker`, so the picker's icon sets and its Upload and Link panes stay out of the app's first chunk.",
+			"import": "@parasolui/ui/icon-picker/picker",
 			"also": [],
 			"origin": "Parasol UI"
 		},

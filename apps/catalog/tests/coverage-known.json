@@ -602,5 +602,10 @@
 		"kind": "example",
 		"reason": "todo",
 		"task": "#9"
+	},
+	{
+		"part": "part:picker",
+		"kind": "example",
+		"reason": "A loader with no UI of its own: what it loads is IconPicker, which has its own example"
 	}
 ]
