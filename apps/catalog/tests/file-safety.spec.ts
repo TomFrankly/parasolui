@@ -178,3 +178,26 @@ test('a cached SVG is the cleaned one, and the same URL each time it shows', asy
 })
 
 markKnown()
+
+test('kept PDFs hide with a hidden container: nothing drawn, no pointer events', async ({ page }) => {
+	const errors = await open(page, 'Report.pdf')
+	await page.getByRole('switch', { name: 'Keep PDFs open' }).click()
+	await expect(viewer(page).locator('.parasol-attachment-frames[data-on] iframe:not([data-off])')).toHaveCount(1)
+	const frame = viewer(page).locator('.parasol-attachment-frames iframe:not([data-off])')
+	/** Whether the frame draws, and whether the pointer at its middle lands on it. */
+	const state = () =>
+		frame.evaluate((el) => {
+			const r = el.getBoundingClientRect()
+			return { visible: getComputedStyle(el).visibility === 'visible', hit: document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === el }
+		})
+	expect(await state()).toEqual({ visible: true, hit: true })
+	const container = viewer(page).locator('xpath=..')
+	await container.evaluate((el) => (el.style.visibility = 'hidden'))
+	expect(await state()).toEqual({ visible: false, hit: false })
+	await container.evaluate((el) => {
+		el.style.visibility = ''
+		el.style.pointerEvents = 'none'
+	})
+	expect(await state()).toEqual({ visible: true, hit: false })
+	expect(errors).toEqual([])
+})

@@ -385,8 +385,10 @@
 		flex: 1 1 auto;
 		min-height: 0;
 		width: 100%;
-		visibility: visible;
-		pointer-events: auto;
+		/* As the box around them: a viewer hidden by its container (visibility: hidden, or
+		   pointer-events: none) keeps its frames hidden and out of the pointer's way too. */
+		visibility: inherit;
+		pointer-events: inherit;
 	}
 	.parasol-attachment-frames .parasol-attachment-frame {
 		position: absolute;
