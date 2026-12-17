@@ -161,6 +161,37 @@
 	// Opens with a sort and a filter not yet saved, so Reset and Save show.
 	narrowViews.view.sorts = [{ field: 'priority', dir: 'desc' }]
 	narrowViews.view.filters = [{ id: 'narrow-status', field: 'status', op: 'is', value: 'building' }]
+	// A read-only list of orders: the rows change elsewhere, so the view only sorts, filters and opens them.
+	const ORDER: Field[] = [
+		{ id: 'order', name: 'Order', type: 'text', primary: true },
+		{ id: 'customer', name: 'Customer', type: 'text' },
+		{ id: 'status', name: 'Status', type: 'choice', options: [{ id: 'open', label: 'Open', hue: 'blue' }, { id: 'shipped', label: 'Shipped', hue: 'green' }] },
+		// `hide-year`: "Mar 4" this year, "Nov 12, 2025" before; `emptyText`: what a missing value shows.
+		{ id: 'placed', name: 'Placed', type: 'date', dateFormat: 'hide-year' },
+		{ id: 'items', name: 'Items', type: 'number', emptyText: '–' },
+	]
+	const thisYear = new Date().getFullYear()
+	const orders = new MemorySource(ORDER, [
+		['SO-1042', 'Ada Park', 'open', `${thisYear}-03-04`, 3],
+		['SO-1041', 'Ben Ortiz', 'shipped', `${thisYear}-02-18`, 1],
+		['SO-1040', 'Chloe Hart', 'open', `${thisYear}-01-09`, null],
+		['SO-1039', 'Dev Rao', 'shipped', `${thisYear - 1}-11-12`, 5],
+	].map(([order, customer, status, placed, items], i) => ({ id: `o${i + 1}`, values: { order, customer, status, placed, items } })))
+	const orderViews = $state([
+		makeView(ORDER, { id: 'all', name: 'All orders' }),
+		makeView(ORDER, { id: 'open', name: 'Open', filters: [{ id: 'open-only', field: 'status', op: 'is', value: 'open' }] }),
+		makeView(ORDER, { id: 'shipped', name: 'Shipped', filters: [{ id: 'shipped-only', field: 'status', op: 'is', value: 'shipped' }] }),
+	])
+	let orderView = $state(orderViews[0])
+	let orderOpened = $state('')
+	/** Each tab's count: the open orders on Open, none on the rest. */
+	const ordersSaved = {
+		get all() {
+			return orderViews
+		},
+		select: (id: string) => (orderView = orderViews.find((v) => v.id === id) ?? orderView),
+		count: (v: { id: string }) => (v.id === 'open' ? orders.rows.filter((r) => orders.cell(r, 'status').value === 'open').length : null),
+	}
 	const pin = (rows: string[]) => notes.write(rows.map((row) => ({ row, field: 'pinned', value: !pinned(rows) })), pinned(rows) ? 'Unpin' : 'Pin')
 </script>
 
@@ -222,6 +253,12 @@
 		</ViewHost>
 	</div>
 	<p class="text-label text-muted-foreground">`toolbar="compact"`, for one fixed view whose app lists its views in a sidebar: the view's name (`lead`), then search, Settings and ⋯ (here with Export as CSV, from `exportCSV`). Properties, Filter, Sort and Group are in Settings, whose button counts the rules and sorts.</p>
+
+	<h3 class="text-title font-medium">Read-only, with counted tabs</h3>
+	<div class="border-border h-[18rem] max-w-xl overflow-hidden rounded-lg border" data-testid="example-read-only">
+		<ViewHost source={orders} view={orderView} views={ordersSaved} paneId="example-read-only" toolbar="compact" tabs readOnly open="row" rowIn="app" onopen={(id) => (orderOpened = `Opened ${orders.cell(id, 'order').value}`)} />
+	</div>
+	<p class="text-label text-muted-foreground" data-testid="read-only-opened">{orderOpened || 'Click a row to open it.'} `readOnly` leaves out everything that changes the rows (New, Add a property, Delete, editing values and pages) and, in a table, the row numbers and checkboxes (`rowNumbers` and `checkboxes` bring them back); sorting, filtering, search and the layout still work. `open="row"` opens a row on a click anywhere on it, or ↵, with no Open button. The views' `count` puts a number after a tab's name; `tabs` keeps the tabs in the compact toolbar while they fit. Placed reads "Mar 4" for this year (`dateFormat: 'hide-year'`) and Items shows "–" for no value (`emptyText`).</p>
 
 	<h3 class="text-title font-medium">A narrow pane</h3>
 	<div class="border-border h-[22rem] w-[300px] max-w-full overflow-hidden rounded-lg border" data-testid="example-narrow">
