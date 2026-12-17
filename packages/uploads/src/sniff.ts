@@ -81,7 +81,8 @@ function ftyp(brand: string): SniffedType | null {
 	return null;
 }
 
-const UTF8 = new TextDecoder('utf-8', { fatal: true });
+// ignoreBOM spelled out: Cloudflare Workers' types require it, and this file runs in a Worker.
+const UTF8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: false });
 const BOM = [0xef, 0xbb, 0xbf];
 
 /**
