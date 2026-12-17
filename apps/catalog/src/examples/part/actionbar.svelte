@@ -4,10 +4,10 @@
 	import { ActionRegistry } from '@parasolui/ui/actions'
 	import type { Hue } from '@parasolui/tokens/hues'
 
-	type Pic = { id: string; name: string; hue: Hue; file: boolean }
+	type Pic = { id: string; name: string; hue: Hue; file: boolean; all?: boolean }
 	const PICS: Pic[] = [
 		{ id: 'dunes', name: 'Dunes', hue: 'amber', file: true },
-		{ id: 'harbour', name: 'Harbor', hue: 'blue', file: true },
+		{ id: 'harbour', name: 'Harbor', hue: 'blue', file: true, all: true },
 		{ id: 'fern', name: 'Fern', hue: 'green', file: false },
 	]
 	let last = $state('nothing yet')
@@ -39,10 +39,10 @@
 	<div class="flex flex-wrap gap-3">
 		{#each PICS as p (p.id)}
 			<!-- Tab into the bar and it shows for the keyboard too (focus-within). -->
-			<figure class="relative m-0 h-28 {p.id === 'harbour' ? 'w-56' : 'w-40'} overflow-hidden rounded-lg" aria-label={p.name} style:background="linear-gradient(135deg, var(--parasol-hue-{p.hue}-tint), var(--parasol-hue-{p.hue}))">
+			<figure class="relative m-0 h-28 {p.all ? 'w-56' : 'w-40'} overflow-hidden rounded-lg" aria-label={p.name} style:background="linear-gradient(135deg, var(--parasol-hue-{p.hue}-tint), var(--parasol-hue-{p.hue}))">
 				<figcaption class="absolute bottom-1.5 left-2 text-caption text-foreground">{p.name}</figcaption>
 				<!-- The harbor's ⋯ menu lists every action (`menuAll`), then Alt text, as Notion's picture menu does. -->
-				<ActionBar label="{p.name} image" actions={forPic(p)} more={p.id === 'harbour' ? [altText(p)] : []} menuAll={p.id === 'harbour'} data-testid="action-bar-{p.id}" />
+				<ActionBar label="{p.name} image" actions={forPic(p)} more={p.all ? [altText(p)] : []} menuAll={p.all} data-testid="action-bar-{p.id}" />
 			</figure>
 		{/each}
 		<figure class="relative m-0 h-28 w-24 overflow-hidden rounded-lg" aria-label="Thumbnail" style:background="linear-gradient(135deg, var(--parasol-hue-violet-tint), var(--parasol-hue-violet))">

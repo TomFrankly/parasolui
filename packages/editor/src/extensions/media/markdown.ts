@@ -177,10 +177,7 @@ export const mediaMarkdown: MarkdownRules = {
 			// 40: a line that is only a picture; after quotes (50), before footnotes (30).
 			priority: 40,
 			starts: (lines, at) => !!mediaLine(lines[at]),
-			// A paragraph that is only a picture (an inline one, maybe in a link: a pasted `<a><img></a>`)
-			// is written as it is. It reads back as the block picture, with its link: the same picture.
-			// A backslash would break it (`\[![a](b)](c)` is a "[", the picture and text). Text never
-			// writes such a line: its `[` and a `!` before a link are escaped.
+			// A paragraph that's only a picture is written unescaped: it reads back as the same (block) picture.
 			escape: (line) => line,
 			parse(lines, at, md) {
 				const line = mediaLine(lines[at])!;

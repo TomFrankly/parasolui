@@ -97,7 +97,7 @@
 	const actions = $derived.by((): BarAction[] => {
 		const list: BarAction[] = []
 		if (!look.caption) list.push({ id: 'caption', label: 'Caption', icon: 'lucide:captions', enabled: () => look.editable, run: () => control.caption() })
-		list.push({ id: 'expand', label: 'Expand', icon: 'lucide:maximize-2', enabled: () => !!control.img().currentSrc, run: () => void openLightbox(control.img()) })
+		list.push({ id: 'expand', label: 'Expand', icon: 'lucide:maximize-2', enabled: () => !!look.file, run: () => void openLightbox(control.img()) })
 		list.push({ id: 'link', label: look.link ? 'Edit link' : 'Add link', icon: 'lucide:link', enabled: () => look.editable, run: () => openFlyout('link') })
 		list.push({ id: 'copy', label: copied ? 'Copied' : 'Copy image', icon: copied ? 'lucide:check' : 'lucide:copy', enabled: () => !!look.file, run: () => void copy() })
 		list.push({ id: 'download', label: 'Download', icon: 'lucide:download', enabled: () => !!look.file, run: () => void downloadPicture({ src: look.file, title: look.alt }) })
