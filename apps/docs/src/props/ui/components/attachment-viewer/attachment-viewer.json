@@ -10,9 +10,16 @@
 		{
 			"name": "file",
 			"kind": "prop",
-			"type": "Blob | null | undefined",
-			"required": true,
-			"description": "The file's bytes, as they came (a Blob or File). Null shows nothing."
+			"type": "Blob | null",
+			"required": false,
+			"description": "The file's bytes, as they came (a Blob or File). Null shows nothing. With `shown` too, Download saves these."
+		},
+		{
+			"name": "shown",
+			"kind": "prop",
+			"type": "ShownFile | null",
+			"required": false,
+			"description": "The file already shown, from `showFileUrl`: drawn from its URL, which the viewer never revokes. Wins over `file` for showing."
 		},
 		{
 			"name": "name",
@@ -28,6 +35,66 @@
 			"required": false,
 			"default": "TEXT_PREVIEW_BYTES",
 			"description": "The most of a text file shown before \"Download it to see the rest\". Default 256 KB."
+		},
+		{
+			"name": "picture",
+			"kind": "prop",
+			"type": "'image' | 'viewer'",
+			"required": false,
+			"default": "'image'",
+			"description": "'image': a picture as it is, opening large on a double-click. 'viewer': the lightbox's viewer fills the box (zoom, pan, its bar). Default: 'image'."
+		},
+		{
+			"name": "actions",
+			"kind": "prop",
+			"type": "'always' | 'fallback'",
+			"required": false,
+			"default": "'always'",
+			"description": "'always': Download and Open in New Tab under every file. 'fallback': only under text and other files. Default: 'always'."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "What kind of file it is, before its size, for one that can't show (\"Keynote deck\"). Default: \"{EXT} file\"."
+		},
+		{
+			"name": "icon",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'lucide:file'",
+			"description": "The icon for a file that can't show. Default: 'lucide:file'."
+		},
+		{
+			"name": "onfacts",
+			"kind": "event",
+			"type": "(facts: MediaFacts) => void",
+			"required": false,
+			"description": "A picture's or a video's width and height, and a clip's duration, once read."
+		},
+		{
+			"name": "keep",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "0",
+			"description": "How many PDFs stay open, hidden, once another file shows, so going back shows one at once where it was left. Default: 0."
+		},
+		{
+			"name": "key",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The file's id, which tells a kept PDF apart. Default: the Blob (or `shown`) itself."
+		},
+		{
+			"name": "error",
+			"kind": "prop",
+			"type": "string | null",
+			"required": false,
+			"description": "Why the app couldn't read the file: shows \"Couldn't open {name}\" with it."
 		},
 		{
 			"name": "class",

@@ -59,6 +59,28 @@
 			"type": "string",
 			"required": false,
 			"description": "What the chart shows, for screen readers (default: the series names)."
+		},
+		{
+			"name": "reference",
+			"kind": "prop",
+			"type": "{ value: number; label: string }",
+			"required": false,
+			"description": "A threshold or goal: a dashed line at `value` with `label` at its right end (\"Pause at 5%\"). The axis always reaches it."
+		},
+		{
+			"name": "zero",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Start the axis at 0. Off, the axis hugs the data and labels its middle too, so a small change on a large total shows. Default: true."
+		},
+		{
+			"name": "min",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"description": "Where the axis starts (or lower, if a value is below it); the top and the middle tick are round steps above it."
 		}
 	],
 	"extends": []

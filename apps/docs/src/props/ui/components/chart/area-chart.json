@@ -43,6 +43,28 @@
 			"type": "string",
 			"required": false,
 			"description": "What the chart shows, for screen readers (default: the series names)."
+		},
+		{
+			"name": "reference",
+			"kind": "prop",
+			"type": "{ value: number; label: string }",
+			"required": false,
+			"description": "A threshold or goal for the total: a dashed line at `value` with `label` at its right end. The axis always reaches it."
+		},
+		{
+			"name": "zero",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "Start the axis at 0. Off, the axis hugs the totals and labels its middle too. Default: true."
+		},
+		{
+			"name": "min",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"description": "Where the axis starts (or lower, if a total is below it); the top and the middle tick are round steps above it."
 		}
 	],
 	"extends": []

@@ -75,6 +75,13 @@
 			"description": "Differs from where it started: a dot before the name."
 		},
 		{
+			"name": "info",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Right after the name: an info button with a tooltip that says more. It stays usable while the row is disabled."
+		},
+		{
 			"name": "children",
 			"kind": "snippet",
 			"type": "Snippet",

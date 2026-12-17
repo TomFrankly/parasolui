@@ -19,7 +19,7 @@
 			"kind": "prop",
 			"type": "ChartSeries[]",
 			"required": true,
-			"description": "The series: each a `name`, one value per label and an optional `color`. Two or more stand side by side, or stack with `stacked`."
+			"description": "The series: each a `name`, one value per label and an optional `color`. Two or more stand side by side, or stack with `stacked`. A value below 0 draws down from the zero line."
 		},
 		{
 			"name": "stacked",

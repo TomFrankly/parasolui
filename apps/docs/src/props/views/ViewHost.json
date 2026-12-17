@@ -33,8 +33,7 @@
 			"kind": "prop",
 			"type": "boolean",
 			"required": false,
-			"default": "true",
-			"description": "The views as the toolbar's tabs (on by default). False for an app whose sidebar lists the views (rule 100): the toolbar names the view you're in, and its name opens the view's menu."
+			"description": "The views as the toolbar's tabs (on by default in the full toolbar). False for an app whose sidebar lists the views (rule 100): the toolbar names the view you're in, and its name opens the view's menu. True with `toolbar=\"compact\"` puts the tabs in the compact bar too: they stay tabs while they fit, then fold into \"N more\" and last into one menu."
 		},
 		{
 			"name": "openEarly",
@@ -331,7 +330,7 @@
 			"type": "'full' | 'compact'",
 			"required": false,
 			"default": "'full'",
-			"description": "The toolbar's form. `full` (the default): the views' tabs, Filter and Sort buttons, Settings (Layout, Properties, Group) and ⋯. `compact`, for one fixed view in an app that lists its views elsewhere: only `lead`, search and Settings (which holds those panels and counts the rules and sorts), then ⋯, `end` and New."
+			"description": "The toolbar's form. `full` (the default): the views' tabs, Filter and Sort buttons, Settings (Layout, Properties, Group) and ⋯. `compact`, for one fixed view in an app that lists its views elsewhere: only `lead`, search and Settings (which holds those panels and counts the rules and sorts), then ⋯, `end` and New; with `tabs`, the views' tabs too."
 		},
 		{
 			"name": "onmenu",
@@ -444,6 +443,36 @@
 			"required": false,
 			"default": "false",
 			"description": "With `rowIn=\"app\"`: the app has a pane open beside the view (its own document pane, tabs). A table keeps the column widths it had and scrolls sideways while the pane narrows it, as with the host's own side peek; false gives the room back."
+		},
+		{
+			"name": "readOnly",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Nothing in the view changes the data: no editing values, titles or pages, no New or Add\nrow, no Delete, no moving rows, no Add a property or property changes, no Trash, no undo.\nSorting, filtering, grouping, search, the layout and its settings still work, and the app's\nrow menu (`menu`) comes first. A table also drops its row numbers and checkboxes unless\n`rowNumbers` or `checkboxes` turn them on. For a list whose rows are changed elsewhere (a\npage of its own); the source stays writable for the app and for other views. Set it before\nthe view is drawn: changing it draws the view again."
+		},
+		{
+			"name": "rowNumbers",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"description": "The table's row numbers in its gutter. On unless `readOnly`."
+		},
+		{
+			"name": "checkboxes",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"description": "The table's checkboxes to select rows, in its gutter: on unless `readOnly`. Turn them on in a read-only view whose row menu (`menu`) acts on all the selected rows."
+		},
+		{
+			"name": "open",
+			"kind": "prop",
+			"type": "'button' | 'row' | false",
+			"required": false,
+			"default": "'button'",
+			"description": "How a row opens from the view. `button` (the default): a table row's Open button, a click\non an item in the other layouts, ⌘↵ and the row menu. `row`: a click anywhere on a table's\nrow opens it too (not a drag, a ⇧ or ⌘ click, or a click on a link or button in it), and so\ndoes ↵; the Open button goes. `false`: rows don't open from the view."
 		}
 	],
 	"extends": []

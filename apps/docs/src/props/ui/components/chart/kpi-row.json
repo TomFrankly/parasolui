@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "KpiItem[]",
 			"required": true,
-			"description": "The tiles, in order: each a `label`, a `value`, and optionally its `format`, `delta`, sparkline `values` and `href`."
+			"description": "The tiles, in order: each a `label`, a `value`, and optionally its `format`, `delta`, sparkline `values`, `sub`, `tip` and `href`."
 		},
 		{
 			"name": "onselect",
@@ -20,6 +20,22 @@
 			"type": "(item: KpiItem) => void",
 			"required": false,
 			"description": "Makes every tile without an `href` a button that hands back its item."
+		},
+		{
+			"name": "loading",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "The numbers are on their way: each tile keeps its label and draws skeletons at its number's, sub line's and sparkline's heights. Give a tile that will have a sparkline `values: []` meanwhile."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Key numbers'",
+			"description": "The row's accessible name. Default: 'Key numbers'."
 		}
 	],
 	"extends": []

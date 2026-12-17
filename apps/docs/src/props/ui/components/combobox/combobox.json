@@ -176,9 +176,39 @@
 		{
 			"name": "trigger",
 			"kind": "snippet",
-			"type": "Snippet<[{ props: Record<string, unknown> }]>",
+			"type": "Snippet<[{ props: Record<string, unknown> }]> | \"select\"",
 			"required": false,
 			"description": "The trigger: spread `props` on your own element. Leave it out to open the list from\ncode (`open`) next to `customAnchor`; a click on the anchor then doesn't count as an\noutside click, so the anchor's own toggle works."
+		},
+		{
+			"name": "triggerText",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "With `trigger=\"select\"`: the text it shows. Default: the chosen rows' labels, joined."
+		},
+		{
+			"name": "placeholder",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "\"Select an option\"",
+			"description": "With `trigger=\"select\"`: shown, in the placeholder's color, while nothing is chosen. Default: 'Select an option'."
+		},
+		{
+			"name": "size",
+			"kind": "prop",
+			"type": "\"sm\" | \"default\"",
+			"required": false,
+			"default": "\"default\"",
+			"description": "With `trigger=\"select\"`: its height, as Select.Trigger's: 'default' (32px) or 'sm' (28px)."
+		},
+		{
+			"name": "triggerProps",
+			"kind": "prop",
+			"type": "Record<string, unknown>",
+			"required": false,
+			"description": "With `trigger=\"select\"`: attributes for its button (`aria-labelledby`, `aria-label`, `id`, `disabled`, `class`, `data-testid`). An `aria-labelledby` gets the shown value added, so the name says it too."
 		},
 		{
 			"name": "item",
