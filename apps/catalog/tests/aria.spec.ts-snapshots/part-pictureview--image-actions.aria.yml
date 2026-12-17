@@ -1,0 +1,12 @@
+- menu:
+  - menuitem "Caption"
+  - menuitem "Expand"
+  - menuitem "Edit link"
+  - menuitem "Copy image"
+  - menuitem "Download"
+  - separator
+  - menuitem "Edit alt text"
+  - menuitem "Open link"
+  - separator
+  - menuitem "Duplicate"
+  - menuitem "Delete"

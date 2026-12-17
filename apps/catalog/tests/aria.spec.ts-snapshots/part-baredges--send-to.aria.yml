@@ -1,0 +1,3 @@
+- listbox:
+  - option "Everyone" [selected]
+  - option "Trial users"
