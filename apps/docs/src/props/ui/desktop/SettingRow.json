@@ -19,7 +19,7 @@
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": "A muted line under the row, read with it by a screen reader."
+			"description": "Muted text under the name, beside the control (it wraps first), read with the row by a screen reader."
 		},
 		{
 			"name": "size",

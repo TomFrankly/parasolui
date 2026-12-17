@@ -1,4 +1,4 @@
-<!-- SettingRow: a label at the start and one control at the end, a dropdown or a switch; a badge, a setting that depends on the one above, and one disabled with its reason, and an info button after a name (`info`). -->
+<!-- SettingRow: a label at the start and one control at the end, a dropdown or a switch; a badge, a setting that depends on the one above, one disabled with its reason, an info button after a name (`info`), and a long description. -->
 <script lang="ts">
 	import { SettingRow, shellTooltip } from '@parasolui/ui/desktop'
 	import { Button } from '@parasolui/ui/button'
@@ -12,6 +12,7 @@
 	let alerts = $state(false)
 	let sync = $state(true)
 	let confirm = $state(true)
+	let spelling = $state(true)
 	const APPEARANCES = [
 		{ id: 'light', label: 'Light' },
 		{ id: 'dark', label: 'Dark' },
@@ -48,7 +49,8 @@
 			{#snippet info()}<Button size="icon-xs" variant="ghost" class="text-muted-foreground" aria-label="About confirming" {@attach shellTooltip('Asks once before anything is deleted. Deleted items stay in Trash for 30 days either way.')}><ParasolIcon name="lucide:info" /></Button>{/snippet}
 			<Switch bind:checked={confirm} aria-label="Confirm before deleting" />
 		</SettingRow>
+		<SettingRow label="Check spelling as you type" description="Underlines words it doesn't know in red. Right-click one for suggestions, or to add it to your dictionary so it's never marked again."><Switch bind:checked={spelling} aria-label="Check spelling as you type" /></SettingRow>
 		<SettingRow label="Sync over cellular" disabled reason="Your admin turned this off"><Switch bind:checked={sync} aria-label="Sync over cellular" /></SettingRow>
 	</div>
-	<p class="text-label text-muted-foreground">Change each setting. Every row is one row tall, whatever its control, and the labels line up at the start. Turn off Play sounds: Sound for alerts, which depends on it, grays out.</p>
+	<p class="text-label text-muted-foreground">Change each setting. Every row is one row tall, whatever its control, and the labels line up at the start. Turn off Play sounds: Sound for alerts, which depends on it, grays out. A long description wraps under its name and the switch stays beside it.</p>
 </div>

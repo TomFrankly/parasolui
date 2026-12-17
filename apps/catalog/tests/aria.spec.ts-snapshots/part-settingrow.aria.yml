@@ -11,8 +11,16 @@
   - group "Sound for alerts":
     - text: ""
     - switch "Sound for alerts"
+  - group "Confirm before deleting":
+    - text: ""
+    - button "About confirming"
+    - switch "Confirm before deleting" [checked]
+  - group "Check spelling as you type":
+    - text: ""
+    - paragraph: Underlines words it doesn't know in red. Right-click one for suggestions, or to add it to your dictionary so it's never marked again.
+    - switch "Check spelling as you type" [checked]
   - group "Sync over cellular" [disabled]:
     - text: ""
-    - switch "Sync over cellular" [checked] [disabled]
     - paragraph: Your admin turned this off
-  - paragraph: "Change each setting. Every row is one row tall, whatever its control, and the labels line up at the start. Turn off Play sounds: Sound for alerts, which depends on it, grays out."
+    - switch "Sync over cellular" [checked] [disabled]
+  - paragraph: "Change each setting. Every row is one row tall, whatever its control, and the labels line up at the start. Turn off Play sounds: Sound for alerts, which depends on it, grays out. A long description wraps under its name and the switch stays beside it."
