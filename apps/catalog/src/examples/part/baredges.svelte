@@ -59,15 +59,15 @@
 	const counted = $derived(shown === 'wait' ? null : Number(shown))
 	let folder = $state('inbox')
 	const AUDIENCES = [
-		{ value: 'everyone', label: 'Everyone' },
-		{ value: 'trial', label: 'Trial users' },
+		{ value: 'everyone', label: 'All' },
+		{ value: 'trial', label: 'Trial' },
 	]
 	let audience = $state('everyone')
 	const SORTS = [
-		{ value: 'newest', label: 'Newest' },
-		{ value: 'oldest', label: 'Oldest' },
+		{ value: 'name', label: 'Name' },
+		{ value: 'date', label: 'Date' },
 	]
-	let sort = $state('newest')
+	let sort = $state('name')
 	const labelOf = (list: { value: string; label: string }[], v: string) => list.find((o) => o.value === v)?.label ?? ''
 </script>
 

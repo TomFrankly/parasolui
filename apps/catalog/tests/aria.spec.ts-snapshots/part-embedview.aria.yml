@@ -1,13 +1,13 @@
 - main:
   - textbox "Page":
     - paragraph: A video page plays in place. Point at it for its bar.
-    - button "Play A walk around the harbor (YouTube)": A walk around the harbor YouTube
+    - button "Play A walk around the harbor, YouTube": A walk around the harbor YouTube
     - textbox "Caption"
     - toolbar "Video":
       - button "Open in YouTube"
       - button "Video actions"
     - paragraph: "This one has no caption yet: point at it and pick Caption."
-    - button "Play Video (YouTube)": Video YouTube
+    - button "Play Video, YouTube": Video YouTube
     - toolbar "Video":
       - button "Caption"
       - button "Open in YouTube"

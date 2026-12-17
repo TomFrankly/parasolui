@@ -223,7 +223,8 @@
 {#snippet tabItem(o: { value: string; label: string; icon?: IconName; count?: number | null })}
 	{#if o.icon}<ParasolIcon name={o.icon} class="parasol-seg-icon size-(--parasol-icon-md)" />{/if}
 	<span class="parasol-seg-label">{o.label}</span>
-	{#if o.count !== undefined}<TabCount count={o.count} data-testid="view-count" />{/if}
+	<!-- The space keeps the tab's text "Orders 2", so it matches its name "Orders, 2". -->
+	{#if o.count !== undefined}{' '}<TabCount count={o.count} data-testid="view-count" />{/if}
 {/snippet}
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->

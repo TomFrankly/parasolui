@@ -130,7 +130,8 @@ export class EmbedView implements NodeView {
 		const card = (this.card = document.createElement('button'));
 		card.type = 'button';
 		card.className = 'ref-embed-card';
-		card.setAttribute('aria-label', provider ? `Play ${title} (${provider})` : `Play ${title}`);
+		// The name holds the card's text in order ("Title Provider"), as a label must (WCAG 2.5.3).
+		card.setAttribute('aria-label', provider ? `Play ${title}, ${provider}` : `Play ${title}`);
 		if (info.poster) {
 			const img = document.createElement('img');
 			img.className = 'ref-embed-still';
@@ -151,7 +152,8 @@ export class EmbedView implements NodeView {
 			const p = document.createElement('span');
 			p.className = 'ref-embed-provider';
 			p.textContent = provider;
-			caption.append(p);
+			// A space between them, so the card's text reads "Title Provider", as its name does.
+			caption.append(' ', p);
 		}
 		card.append(playIcon(), caption);
 		card.addEventListener('click', (e) => {

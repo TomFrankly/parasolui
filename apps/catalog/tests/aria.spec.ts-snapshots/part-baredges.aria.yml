@@ -30,10 +30,10 @@
   - status
   - separator "Page width"
   - status: /Sending to a list of \d+,\d+ people\./
-  - combobox "Send to": Everyone
+  - combobox "Send to": All
   - heading "Spring update" [level=2]
   - toolbar "Spring update actions":
-    - combobox "Sort": Newest
+    - combobox "Sort": Name
   - text: Count
   - radiogroup "Count":
     - radio "Loading"

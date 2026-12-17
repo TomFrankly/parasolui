@@ -59,7 +59,7 @@
 <div class="dv-page-tabs" data-testid="page-tabs" {@attach barEdges()} {@attach fitBar({ steps: toFold + 2, step: () => fit, set: (n) => (fit = n) })}>
 	<SegmentedControl kind="tabs" label="Page tabs" {value} {options} labels={step >= 1 ? 'hide' : 'show'} {collapsed} fit={false} onchange={(id) => onchange(id)}>
 		{#snippet item(o)}
-			<Icon value={byId.get(o.value)?.icon} size="0.875rem" /><span class="parasol-seg-label" data-testid="page-tab-{o.value}">{o.label}</span>{#if o.count !== undefined && step < 1}<TabCount count={o.count} data-testid="page-tab-count-{o.value}" />{/if}
+			<Icon value={byId.get(o.value)?.icon} size="0.875rem" /><span class="parasol-seg-label" data-testid="page-tab-{o.value}">{o.label}</span>{#if o.count !== undefined && step < 1}{' '}<TabCount count={o.count} data-testid="page-tab-count-{o.value}" />{/if}
 		{/snippet}
 	</SegmentedControl>
 	{#if hidden.length}

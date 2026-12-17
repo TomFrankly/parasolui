@@ -40,7 +40,7 @@ describe('a video page’s card', () => {
 		const v = new EmbedView(node({ title: 'Big Buck Bunny' }), withCard);
 		expect(v.dom.querySelector('iframe')).toBeNull();
 		const card = v.dom.querySelector('button.ref-embed-card')!;
-		expect(card.getAttribute('aria-label')).toBe('Play Big Buck Bunny (YouTube)');
+		expect(card.getAttribute('aria-label')).toBe('Play Big Buck Bunny, YouTube');
 		expect(card.querySelector('img')!.getAttribute('src')).toBe('https://img.test/still.jpg');
 		expect(card.querySelector('img')!.getAttribute('loading')).toBe('lazy');
 		expect(card.querySelector('.ref-embed-title')!.textContent).toBe('Big Buck Bunny');
@@ -49,7 +49,7 @@ describe('a video page’s card', () => {
 
 	it('takes its title from the app when the block has none', () => {
 		const v = new EmbedView(node(), { player, card: () => ({ title: 'From the app', provider: 'Tube' }) });
-		expect(v.dom.querySelector('button')!.getAttribute('aria-label')).toBe('Play From the app (Tube)');
+		expect(v.dom.querySelector('button')!.getAttribute('aria-label')).toBe('Play From the app, Tube');
 	});
 
 	it('makes the player on a click, playing, and focuses it', () => {
