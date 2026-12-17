@@ -1,0 +1,9 @@
+- main:
+  - text: Width
+  - slider "Width"
+  - navigation "Breadcrumbs":
+    - button "Research"
+    - button "Onboarding study, spring round"
+    - button "Round two interviews"
+    - button "Interview transcripts from the onboarding study"
+  - paragraph: Click a place above, or rename the page.
