@@ -216,7 +216,7 @@
 			"kind": "part",
 			"name": "PageTitleField",
 			"group": "Layout",
-			"summary": "A page's title typed in place, PageShell's: unboxed, the page's biggest text in the page's font (`--parasol-type-page-h1`, or `size=\"page\"` for a whole page's `--parasol-type-page-title`), growing with its lines, its caret its focus. `bind:value`, `bind:el`, `placeholder` (Untitled), `label`, `readonly`, and `onkeydown` before its own keys. Its keys into the text under it are the TitleFlow a page above set (`setTitleFlow(new TitleFlow())` from @parasolui/editor/title-flow, or `flow`): Enter, ↓ and Tab go into the first PageEditor under it, ↑ and Backspace come back, Escape leaves, a pasted text comes in as one line. For a page of the app's own: a message's Subject over its body. `variant=\"subtitle\"` is a muted one-line field under it (a preview line): Enter never breaks it, and it never takes the page's keys.",
+			"summary": "A page's title typed in place, PageShell's: unboxed, the page's biggest text in the page's font (`--parasol-type-page-h1`, or `size=\"page\"` for a whole page's `--parasol-type-page-title`), growing with its lines, its caret its focus. `bind:value`, `bind:el`, `placeholder` (Untitled), `label`, `readonly`, and `onkeydown` before its own keys. Its keys into the text under it are the TitleFlow a page above set (`setTitleFlow(new TitleFlow())` from @parasolui/editor/title-flow, or `flow`): Enter, ↓ and Tab go into the first PageEditor under it, ↑ and Backspace come back, Escape leaves, a pasted text comes in as one line. For a page of the app's own: a message's Subject over its body. `variant=\"subtitle\"` is a muted field under it, a Heading 3's size on one line (a page's summary): Enter never breaks it, and it never takes the page's keys. With `size=\"body\"` the subtitle is the text's size and wraps onto as many lines as it needs (a message's preview text).",
 			"import": "@parasolui/views",
 			"also": [],
 			"origin": "Parasol UI"
@@ -1528,7 +1528,7 @@
 			"kind": "part",
 			"name": "PictureView",
 			"group": "Page editor",
-			"summary": "A picture in the page editor (in its preset): centered, resized from its side handles, a caption under it, the lightbox on double-click. It loads lazily and decodes off the main thread, and its space is kept before it loads when its size is known, so the text under it doesn't move: the app's `services.mediaPaths.size(src)` (`{ width, height }` in pixels, from its media library), else a width and height in its attribute block (`{width=800 height=600}`). `mediaPaths.srcset(src)` gives copies at other widths (`a-650.jpg 650w, a-1300.jpg 1300w`) for the browser to pick the one as wide as the picture shows (`sizes=\"auto, 100vw\"`). `pictureBar` (off by default; off, the lone Caption button as before) puts the kit's ActionBar in its corner, shown on hover or focus: **Caption** (while there is none), **Add alt text** / **Edit alt text** and **Download**. Alt text opens a flyout with the picture's alt text: Enter, Done or a click outside keeps it (one undo step, \"Alt text\"; `setPictureAlt(view, pos, alt)` does it in code), Escape leaves it. It's the Markdown's `![alt](src \"caption\")`, read and written with the caption as before. Download saves `mediaPaths.original(src)` when the app gives one (the page may load a smaller copy), else what the page loads. On a read-only page only Download works. A view of one's own is `new PictureView(node, view, getPos, paths, dress)`, `dress` giving the lightbox, tooltips and the bar (`bar(frame, control)`). A picture is resized as a percent of the page, except one whose attribute block gives its width in pixels (an imported page's `{align=right width=300}`): it stays in pixels, its height scaled with it (`setPicturePixels(view, pos, px)`; `withPixelWidth(block, px)` is the sum). A picture inside a line of text or inside a link (`[![alt](src)](href)`, an icon in a sentence) is the inline picture (`inline_image`): shown in the line (at its side with `align`), never resized or captioned, and read and written back as it came, its alt text, title and attribute block with it and the link around it as its link mark; HTML with a picture in a link (`<a href><img></a>`) reads the same way.",
+			"summary": "A picture in the page editor (in its preset): centered, resized from its side handles, a caption under it, the lightbox on double-click. It loads lazily and decodes off the main thread, and its space is kept before it loads when its size is known, so the text under it doesn't move: the app's `services.mediaPaths.size(src)` (`{ width, height }` in pixels, from its media library), else a width and height in its attribute block (`{width=800 height=600}`). `mediaPaths.srcset(src)` gives copies at other widths (`a-650.jpg 650w, a-1300.jpg 1300w`) for the browser to pick the one as wide as the picture shows (`sizes=\"auto, 100vw\"`). `pictureBar` (off by default; off, the lone Caption button as before) puts the kit's ActionBar in its corner, shown on hover or focus: **Caption** (while there is none), **Expand** (the lightbox), **Add link** / **Edit link**, **Copy image** and **Download**, and a ⋯ menu that lists them again (`menuAll`) with **Add alt text** / **Edit alt text**, **Open link** (when it has one), **Duplicate** and **Delete**, as Notion's picture menu does. Narrower than twice its width, the bar folds into one ⋯ button. Alt text opens a flyout with the picture's alt text: Enter, Done or a click outside keeps it (one undo step, \"Alt text\"; `setPictureAlt(view, pos, alt)` does it in code), Escape leaves it. It's the Markdown's `![alt](src \"caption\")`, read and written with the caption as before. Link opens a flyout the same way, with **Remove link**: the link is checked as the text's links are (`example.com` is saved as `https://example.com`; a `javascript:` or other script address is refused, and the field says so), stored as the picture's `link` (`setPictureLink(view, pos, link)`, which refuses the same) and written around it, `[![alt](src \"caption\")](href)`, alone on its line. Copy image and Download read `mediaPaths.original(src)` when the app gives one (the page may load a smaller copy), else what the page shows (its `blob` URL or `url(src)`), and keep the bytes only typed by what they are (`showFile`), so a file that isn't a picture is never opened as a page. Delete moves the picture's file to the app's trash when the app gives `mediaPaths.trash(src)` and the picture is one of its files (`canTrash`: never a web, data or blob address) that no other picture on the page shows; the picture stays when the move fails (`deletePicture(view, pos, paths)`). The block's right-click Delete does the same; Backspace and the Delete key only take the picture out. On a read-only page only Expand, Copy image, Download and Open link work. A view of one's own is `new PictureView(node, view, getPos, paths, dress)`, `dress` giving the lightbox, tooltips and the bar (`bar(frame, control)`). A picture is resized as a percent of the page, except one whose attribute block gives its width in pixels (an imported page's `{align=right width=300}`): it stays in pixels, its height scaled with it (`setPicturePixels(view, pos, px)`; `withPixelWidth(block, px)` is the sum). A picture inside a line of text (an icon in a sentence, `See [![alt](src)](href)`) is the inline picture (`inline_image`): shown in the line (at its side with `align`), never resized or captioned, and read and written back as it came, its alt text, title and attribute block with it and the link around it as its link mark; HTML with a picture in a link (`<a href><img></a>`) reads the same way; alone in its paragraph it's written as it is, and reads back as the block picture with that link.",
 			"import": "@parasolui/editor, @parasolui/editor/page-editor",
 			"also": [
 				"type PictureDress",
@@ -1536,10 +1536,29 @@
 				"type PictureControl",
 				"type PictureLook",
 				"setPictureAlt",
+				"setPictureLink",
 				"setPicturePixels",
+				"canTrash",
+				"deletePicture",
 				"withPixelWidth",
 				"pictureSize",
 				"type PictureSize",
+				"pictureBar"
+			],
+			"origin": "Parasol UI"
+		},
+		{
+			"id": "part:embedview",
+			"kind": "part",
+			"name": "EmbedView",
+			"group": "Page editor",
+			"summary": "A video page in the page editor (YouTube, Vimeo, Loom, or the app's own players through `services.embeds`): its card until it's played, then the player in its place. Written `![video](href \"Title\")`; one written as a picture, `![](https://www.youtube.com/embed/…)` (any alt but `loop`, an address that isn't a picture's file), plays too and is written back as it came (the node keeps its `alt`, through a copy and paste as well). With `pictureBar` on, it gets a caption under the player, kept as its title (one undo step, \"Caption\"; the player stays loaded while it's typed), and the kit's ActionBar in its corner: **Caption** (while there is none) and **Open in YouTube** (the service's name, or **Open original**), and a ⋯ menu listing them with **Copy link**, **Duplicate** and **Delete**. On a read-only page only Open and Copy link work. A view of one's own is `new EmbedView(node, embeds, playback, paths, dress)`, `dress` giving the view, `getPos` and the bar (`bar(el, control)`).",
+			"import": "@parasolui/editor, @parasolui/editor/page-editor",
+			"also": [
+				"type EmbedDress",
+				"type EmbedBar",
+				"type EmbedControl",
+				"type EmbedLook",
 				"pictureBar"
 			],
 			"origin": "Parasol UI"
@@ -3092,9 +3111,23 @@
 			"kind": "part",
 			"name": "SegmentedControl",
 			"group": "Inputs",
-			"summary": "A small switcher between 2–4 views or modes (never wraps its toolbar). `collapsed` is its smallest form for a bar with no room left: one button showing the current choice, which opens the choices as a menu. In a fitting bar (PageHeader, ListToolbar) it steps down on its own: an option's `short` label, icons only, then the menu. `onreselect` runs on a click (or Enter or Space) on the chosen option, and `optionProps` adds attributes to each option's button: a data view's tabs open the view's menu from the tab you're in (`aria-haspopup`, `aria-expanded`, a right-click).",
+			"summary": "A small switcher between 2–4 views or modes (never wraps its toolbar). `collapsed` is its smallest form for a bar with no room left: one button showing the current choice, which opens the choices as a menu. In a fitting bar (PageHeader, ListToolbar) it steps down on its own: an option's `short` label, icons only, then the menu. `onreselect` runs on a click (or Enter or Space) on the chosen option, and `optionProps` adds attributes to each option's button: a data view's tabs open the view's menu from the tab you're in (`aria-haspopup`, `aria-expanded`, a right-click). An option's `count` follows its label (TabCount) and is part of its name (\"Inbox, 4\"); `null` while it isn't known yet.",
 			"import": "@parasolui/ui/desktop",
 			"also": [],
+			"origin": "Parasol UI"
+		},
+		{
+			"id": "part:tabcount",
+			"kind": "part",
+			"name": "TabCount",
+			"group": "Inputs",
+			"summary": "A tab's count after its name, muted, in tabular figures: SegmentedControl's option `count`, a data view's tabs (SavedViews' `count`) and a page's tabs (PageTabs' `count`) all draw it. `null` is a count that isn't known yet: a placeholder two figures wide at the figures' height, so the tab is already as wide as a one- or two-figure count makes it and doesn't move when the number arrives. `tabCountName(name, n)` is the tab's name with it (\"Open, 2\"; the name alone while it loads); `tabCount(n)` keeps a number or null and makes anything else none.",
+			"import": "@parasolui/ui/desktop",
+			"also": [
+				"tabCount",
+				"tabCountName",
+				"type TabCountValue"
+			],
 			"origin": "Parasol UI"
 		},
 		{
@@ -3855,7 +3888,7 @@
 			"kind": "part",
 			"name": "ActionBar",
 			"group": "Overlays and menus",
-			"summary": "A picture's hover toolbar: registered actions as icon buttons in its top-right corner, shown while the picture is pointed at or holds focus (`place=\"bottom\"`: centered on its bottom edge, always shown, for a lightbox). Each button's name and tooltip are the action's label and shortcut, and it's off while the action can't run. One Tab stop, ← → between buttons. Pass action ids with the `registry`, or actions bound to the picture. `place=\"float\"`: placed by its owner, always shown (SelectionBar). Keeps its size under `--parasol-view-scale`; exports skip it (`data-export-skip`).",
+			"summary": "A picture's hover toolbar: registered actions as icon buttons in its top-right corner, shown while the picture is pointed at or holds focus (`place=\"bottom\"`: centered on its bottom edge, always shown, for a lightbox). Each button's name and tooltip are the action's label and shortcut, and it's off while the action can't run. One Tab stop, ← → between buttons. Pass action ids with the `registry`, or actions bound to the picture. `more` actions sit in a ⋯ menu after the buttons; `menuAll` lists the buttons' actions in that menu too, above them (as Notion's picture menu does), and shows the ⋯ even with no `more`; `menuEnd` adds a section of the owner's own at its end. Narrower than twice the bar (`fullFrom`), the bar folds into one ⋯ button holding everything. `place=\"float\"`: placed by its owner, always shown (SelectionBar). Keeps its size under `--parasol-view-scale`; exports skip it (`data-export-skip`).",
 			"import": "@parasolui/ui/action-bar",
 			"also": [
 				"type BarAction"
@@ -4418,7 +4451,7 @@
 			"kind": "part",
 			"name": "barEdges",
 			"group": "Helpers",
-			"summary": "One left edge and one right edge for the bars stacked at the top of a page: each bar's first glyph and its last control end on the bar gutter, `--parasol-bar-gutter`, which DesktopShell's main area sets to the page gutter. A ghost button's or a tab's fill hangs out past it; a filled or outline button and a text field line up by their box. An attachment that measures the bar's glyphs (`barInk`) and takes its first and last controls' padding off its own (`--parasol-bar-hang-start` / `-end`, which the bar's padding subtracts), before the browser paints and whenever its size or content changes. Notice (`variant=\"bar\"`), PageHeader, PageTabs and the views' toolbar use it, so they line up with no CSS of the app's; a bar of your own pads by `calc(var(--parasol-bar-gutter, …) - var(--parasol-bar-hang-start, 0px))`. Where the gutter isn't set (a page's column) nothing hangs.",
+			"summary": "One left edge and one right edge for the bars stacked at the top of a page: each bar's first glyph and its last control end on the bar gutter, `--parasol-bar-gutter`, which DesktopShell's main area sets to the page gutter. A ghost button's or a tab's fill hangs out past it; a filled or outline button, a text field, a Select's or Combobox's trigger and a NumberField or TimeField line up by their box (a quiet TimeField, with no border at rest, by its text). An attachment that measures the bar's glyphs (`barInk`) and takes its first and last controls' padding off its own (`--parasol-bar-hang-start` / `-end`, which the bar's padding subtracts), before the browser paints and whenever its size or content changes. Notice (`variant=\"bar\"`), PageHeader, PageTabs and the views' toolbar use it, so they line up with no CSS of the app's; a bar of your own pads by `calc(var(--parasol-bar-gutter, …) - var(--parasol-bar-hang-start, 0px))`. Where the gutter isn't set (a page's column) nothing hangs.",
 			"import": "@parasolui/ui/toolbar",
 			"also": [
 				"barInk"
