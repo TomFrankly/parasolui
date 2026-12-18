@@ -57,6 +57,7 @@ Anything else in the package is private and can move.
 - `PAGE_FILTER`
 - `type PageCommand`
 - `type PageCommandDetail`
+- `type PageEditorOptions`
 - `type PageFetcher`
 - `PageFold`
 - `type PageLayout`
