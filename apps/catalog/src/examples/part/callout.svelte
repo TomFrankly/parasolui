@@ -22,5 +22,5 @@
 	<div class="h-80 overflow-auto rounded-lg border p-4">
 		<PageEditor initialDoc={first} output="node" onchange={(d) => d && (doc = d as Page)} />
 	</div>
-	<pre class="overflow-auto rounded-lg bg-muted p-3 text-label" data-testid="callout-markdown">{markdown}</pre>
+	<pre class="max-w-2xl overflow-auto rounded-lg bg-muted p-3 text-label whitespace-pre-wrap" aria-label="Markdown" data-testid="callout-markdown">{markdown}</pre>
 </div>
