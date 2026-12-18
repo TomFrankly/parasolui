@@ -45,14 +45,36 @@ jobs:
           echo "draft: $draft"
           test "$draft" = true || test "$draft" = false
           echo "draft=$draft" >> "$GITHUB_OUTPUT"
-  # The job id isn't `check` on purpose: however GitHub names a skipped job (today the name
-  # expression unevaluated; the job id or this name otherwise), it's never the required `check`.
-  tests:
+  # `npm test` split across runners with vitest's --shard (by file), so no one runner runs every file.
+  # Four, not more: a public repo gets 20 runners at once, and e2e.yml's shards need theirs too.
+  unit:
     needs: gate
     if: ${{ needs.gate.outputs.draft == 'false' }}
-    name: ${{ needs.gate.outputs.draft == 'false' && 'check' || 'check (not run, draft)' }}
+    name: unit ${{ matrix.shard }}/4
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --ignore-scripts --no-fund
+      - name: npm test, shard ${{ matrix.shard }} of 4
+        env:
+          SHARD: ${{ matrix.shard }}/4
+        run: npx vitest run --shard="$SHARD"
+  static:
+    needs: gate
+    if: ${{ needs.gate.outputs.draft == 'false' }}
+    name: audit, types and design
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -70,7 +92,6 @@ jobs:
         run: npm audit signatures
       - name: Known vulnerabilities (high and critical)
         run: npm audit --audit-level=high --omit=dev
-      - run: npm test
       - run: npm run check
       - run: npm run check:design
         env:
@@ -80,3 +101,21 @@ jobs:
         if: github.event_name == 'pull_request'
         continue-on-error: true
         run: node packages/checks/bin/parasol-check.mjs . --changed HEAD^1 --warnings --annotate --no-contrast
+  # The required check: passes only when every unit shard and the static job passed. The job id isn't
+  # `check` on purpose: however GitHub names a skipped job (today the name expression unevaluated; the
+  # job id or this name otherwise), it's never the required `check`.
+  tests:
+    needs: [gate, unit, static]
+    if: ${{ always() && needs.gate.outputs.draft == 'false' }}
+    name: ${{ needs.gate.outputs.draft == 'false' && 'check' || 'check (not run, draft)' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Every unit shard, and the audit, types and design job, passed
+        env:
+          UNIT: ${{ needs.unit.result }}
+          STATIC: ${{ needs.static.result }}
+        run: |
+          echo "unit: $UNIT, static: $STATIC"
+          test "$UNIT" = success
+          test "$STATIC" = success
