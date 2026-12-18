@@ -36,7 +36,8 @@ const fill = (html, site) => html.replaceAll('{{base}}', site.base).replaceAll('
  * address from site.json, see its site.config.mjs) and the 404 page (root/, on the kit's tokens).
  */
 async function buildRoot(pub, site, data, media) {
-	const env = { SITE_URL: `${origin(site)}/`, SITE_DEMO_URL: site.base, ...(site.repo && { SITE_REPO_URL: site.repo }), ...(data && { SITE_DATA_URL: data }), ...(media && media !== data && { SITE_MEDIA_URL: media }) }
+	// The docs site isn't deployed with these pages, so the agent prompt's docs index is this host's llms.txt, which is.
+	const env = { SITE_URL: `${origin(site)}/`, SITE_AGENT_DOCS_URL: `${origin(site)}/llms.txt`, SITE_DEMO_URL: site.base, ...(site.repo && { SITE_REPO_URL: site.repo }), ...(data && { SITE_DATA_URL: data }), ...(media && media !== data && { SITE_MEDIA_URL: media }) }
 	await buildApp(pub, env, { dir: LANDING, empty: false })
 	const root = join(HERE, 'root')
 	const { build } = await import('vite')

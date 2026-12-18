@@ -191,6 +191,13 @@ test('builds the site under a base path, with every theme file under it', async 
 		const landing = readFileSync(join(pub, 'index.html'), 'utf8')
 		expect(landing).toContain(`<link rel="canonical" href="https://${site.host}/" />`)
 		expect(readFileSync(join(pub, '_headers'), 'utf8')).toMatch(/^\/nested\/demo\/\*\n  X-Robots-Tag: noindex$/m)
+		// Its demos' own page is kept out of search too, by its header and in the page.
+		expect(readFileSync(join(pub, '_headers'), 'utf8')).toMatch(/^\/demos\n  X-Robots-Tag: noindex$/m)
+		expect(readFileSync(join(pub, 'demos.html'), 'utf8')).toContain('<meta name="robots" content="noindex" />')
+		expect(landing).not.toContain('noindex')
+		// The agent prompt's docs index is a page this deploy has.
+		expect(landing).toContain(`https://${site.host}/llms.txt`)
+		expect(landing).not.toContain('docs/index.md')
 		const html = readFileSync(join(pub, 'nested/demo/index.html'), 'utf8')
 		const map = JSON.parse(/<script type="application\/json" id="parasol-theme-sheets">([^<]*)<\/script>/.exec(html)?.[1] ?? '{}')
 		const sheets = Object.entries((map.sheets ?? {}) as Record<string, string>)

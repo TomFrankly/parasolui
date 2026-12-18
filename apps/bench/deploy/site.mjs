@@ -89,6 +89,8 @@ export function headersFile(site) {
 		// The demo is an app full of sample data (museum records, public-domain books): kept out of
 		// search, so the landing page is what a search finds.
 		...(site.base !== '/' ? [`${site.base}*`, '  X-Robots-Tag: noindex'] : []),
+		// So are the landing page's demos on a page of their own (demos.html, answered at /demos).
+		...(site.base !== '/' ? ['/demos', '  X-Robots-Tag: noindex'] : []),
 		'/*',
 		'  X-Content-Type-Options: nosniff',
 		'  Referrer-Policy: strict-origin-when-cross-origin',
