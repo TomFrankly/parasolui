@@ -473,6 +473,14 @@
 			"required": false,
 			"default": "'button'",
 			"description": "How a row opens from the view. `button` (the default): a table row's Open button, a click\non an item in the other layouts, ⌘↵ and the row menu. `row`: a click anywhere on a table's\nrow opens it too (not a drag, a ⇧ or ⌘ click, or a click on a link or button in it), and so\ndoes ↵; the Open button goes. `false`: rows don't open from the view."
+		},
+		{
+			"name": "clickToEdit",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "A click on a property's value in a list row or on a board card edits it there (a checkbox\nticks or clears itself), as in a table; the title and the rest of the item still open it.\nOn by default; false makes the whole item open its row, values too."
 		}
 	],
 	"extends": []

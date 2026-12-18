@@ -101,6 +101,59 @@ test('the board puts groups in columns; dropping a card in another column sets i
 	await expect(done.getByTestId('card')).toHaveCount(0)
 })
 
+// A board shares its edges: a column's name starts where its cards start and its New ends where they
+// end, and values that wrap onto more lines of a card start every line at the same x. A list's rows
+// sit as far from its end as from its start (a kept scrollbar gutter counts in the end's inset).
+test('a board column and its cards share their side edges; a list row is inset the same on both sides', async ({ page }) => {
+	await openView(page, 'By status')
+	const column = page.getByTestId('board-column').first()
+	await expect(column.getByTestId('card').first()).toBeVisible()
+	const edges = await column.evaluate((col) => {
+		const head = col.querySelector('[data-testid="board-column-head"]')!
+		const card = col.querySelector('[data-testid="card"]')!.getBoundingClientRect()
+		const lines = [...col.querySelectorAll('[data-testid="item-fields"]')].map((f) => {
+			const starts = new Map<number, number>()
+			for (const v of f.children) {
+				const top = Math.round(v.getBoundingClientRect().top)
+				if (!starts.has(top)) starts.set(top, (v.querySelector('.parasol-tag') ?? v).getBoundingClientRect().left)
+			}
+			return [...starts.values()]
+		})
+		return {
+			name: head.querySelector('.parasol-tag')!.getBoundingClientRect().left - card.left,
+			add: head.querySelector('[data-testid="board-add"]')!.getBoundingClientRect().right - card.right,
+			lines: lines.filter((l) => l.length > 1),
+		}
+	})
+	expect(Math.abs(edges.name)).toBeLessThanOrEqual(0.5)
+	expect(Math.abs(edges.add)).toBeLessThanOrEqual(0.5)
+	expect(edges.lines.length).toBeGreaterThan(0)
+	for (const l of edges.lines) expect(Math.max(...l) - Math.min(...l)).toBeLessThanOrEqual(0.5)
+	await openView(page, 'Feature list')
+	const inset = await page.locator('.dv-list').evaluate((list) => {
+		const l = list.getBoundingClientRect()
+		const row = list.querySelector('[data-row-id]')!.getBoundingClientRect()
+		return { start: row.left - l.left, end: l.right - row.right }
+	})
+	expect(Math.abs(inset.start - inset.end)).toBeLessThanOrEqual(0.5)
+})
+
+// A click on a value edits it there, as a table's cell does; the title still opens the row.
+for (const view of ['By status', 'Feature list'])
+	test(`${view}: a click on a value edits it there; a click on the title opens the row`, async ({ page }) => {
+		await openView(page, view)
+		const item = page.locator('[data-testid="card"], [data-testid="list-item"]').first()
+		const value = item.locator('[data-set-field="priority"]')
+		await expect(value).toHaveRole('button')
+		await value.click()
+		await expect(page.getByTestId('bulk-editor').getByRole('option').first()).toBeVisible()
+		await page.keyboard.press('Escape')
+		await expect(page.getByTestId('bulk-editor')).toHaveCount(0)
+		await item.locator('.dv-title-text').first().click()
+		await expect(page.getByTestId('bulk-editor')).toHaveCount(0)
+		await expect(page.getByTestId('item-page')).toBeVisible()
+	})
+
 test('a board column collapses to a strip and adds rows with its value', async ({ page }) => {
 	await openView(page, 'By status')
 	const done = page.locator('[data-testid="board-column"][data-key="planned"]')

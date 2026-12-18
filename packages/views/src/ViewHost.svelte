@@ -420,6 +420,7 @@
 		rowNumbers,
 		checkboxes,
 		open = 'button',
+		clickToEdit = true,
 	}: {
 		/** The rows and properties the view shows. */
 		source: DataSource
@@ -601,6 +602,12 @@
 		 * does ↵; the Open button goes. `false`: rows don't open from the view.
 		 */
 		open?: 'button' | 'row' | false
+		/**
+		 * A click on a property's value in a list row or on a board card edits it there (a checkbox
+		 * ticks or clears itself), as in a table; the title and the rest of the item still open it.
+		 * On by default; false makes the whole item open its row, values too.
+		 */
+		clickToEdit?: boolean
 	} = $props()
 	/** An Escape a row's page took (a picker, a property) doesn't also close the modal. */
 	const modalEsc = innerEscape()
@@ -635,6 +642,7 @@
 			next.rowNumbers = rowNumbers ?? !readOnly
 			next.checkboxes = checkboxes ?? !readOnly
 			next.opens = open
+			next.clickToEdit = clickToEdit
 			const was = shownVm?.source === source ? shownVm.vm : null
 			if (was?.opened && hasRow(source, was.opened)) {
 				next.opened = was.opened
@@ -678,6 +686,7 @@
 		vm.rowNumbers = rowNumbers ?? !readOnly
 		vm.checkboxes = checkboxes ?? !readOnly
 		vm.opens = open
+		vm.clickToEdit = clickToEdit
 	})
 	$effect(() => {
 		vm.triage = triage

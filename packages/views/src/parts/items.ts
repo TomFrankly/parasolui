@@ -1,7 +1,7 @@
 /**
  * What every item layout (gallery, list, board) does with the pointer and keys, so each layout is
  * only its look: click an item to open it (⌘ or Shift selects it) and drag it to move it,
- * double-click its title to rename it, right-click (or ⌘/) for its menu; on a touch screen a long
+ * click a value to edit it there (ViewModel.canSet), double-click its title to rename it, right-click (or ⌘/) for its menu; on a touch screen a long
  * press opens the menu and a long press then a move drags it, while a swipe scrolls; arrows walk the items as
  * the layout draws them (`vm.arrow`: ↓ is the card below in a gallery; the first ↓ selects the
  * first), ⌘↵ opens (↵ never does, as in Notion), F2 renames, ⌘A selects all,
@@ -41,7 +41,10 @@ export function pressItem(e: PointerEvent, vm: ViewModel, id: string, root: HTML
 	// A click opens the item, as a page or an email opens: it isn't a selection. Selecting is ⌘ or
 	// Shift, a box dragged from empty space, or the arrows. Pressing one of several selected items
 	// drags them all; a click on it opens it and lets go of the rest.
-	const click = renames
+	const value = (e.target as HTMLElement).closest<HTMLElement>('[data-set-field]') // a settable value: a click edits it, a drag moves the item
+	const click = value
+		? () => vm.setFrom(value.dataset.setField!, id, value.getBoundingClientRect())
+		: renames
 		? rename
 		: () => {
 				vm.sel.clear()
@@ -92,7 +95,8 @@ export function menuItem(e: MouseEvent, vm: ViewModel, id: string) {
 
 /** Double-click opens the item; on its title it renames it. */
 export function openItem(e: MouseEvent, vm: ViewModel, id: string) {
-	if ((e.target as HTMLElement).closest('button, a, input')) return
+	// A value a click edits: a double-click there is two clicks on it, never the row's page.
+	if ((e.target as HTMLElement).closest('button, a, input, [data-set-field]')) return
 	if ((e.target as HTMLElement).closest('[data-title]') && vm.canRename) vm.renaming = id
 	else vm.open(id)
 }

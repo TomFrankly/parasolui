@@ -765,6 +765,8 @@ export class ViewModel {
 	 * and ↵; false, it doesn't open from the view at all.
 	 */
 	opens = $state<'button' | 'row' | false>('button')
+	/** A click on a value in a list row or on a card edits it there (ViewHost's `clickToEdit`). */
+	clickToEdit = $state(true)
 
 	constructor(
 		source: DataSource,
@@ -1302,6 +1304,23 @@ export class ViewModel {
 		const shown = this.fields.filter(ok)
 		const ids = new Set(shown.map((f) => f.id))
 		return [...shown, ...this.source.fields.filter((f) => ok(f) && !ids.has(f.id))]
+	}
+
+	/**
+	 * Whether a click on a property's value in a list row or on a card edits it there (canSet), in
+	 * place of opening the row: a value people type or pick, in a view and source that edit. Not the
+	 * title, a picture, a formula's result or a calculated value.
+	 */
+	canSet(f: Field | undefined): boolean {
+		return !!f && this.clickToEdit && !this.readOnly && !!this.source.can.edit && !f.readOnly && !f.computed && !f.formula && !f.primary && f.type !== 'image'
+	}
+
+	/** Row `row`'s value of `field` clicked in a list row or on a card: a checkbox ticks or clears itself (as in a table), anything else opens its editor at `at`. */
+	setFrom(field: string, row: string, at: DOMRect) {
+		const f = this.field(field)
+		if (!f) return
+		if (f.type === 'checkbox' && !this.kind(f)?.editor) return this.setAll([{ row, field }], this.cell(row, field).value === true ? 'no' : 'yes')
+		this.setProperty(field, [row], at, true)
 	}
 
 	/** Opens `field`'s editor for `rows`, hanging from `at`; what's picked goes into every one of them (one undo step). `quiet`: no note on which rows. */

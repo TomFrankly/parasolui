@@ -84,7 +84,7 @@
 	const lead = $derived(!!cover && rows.picture === 'start' && anyCover(vm))
 	const own = $derived(listOwnFields(vm.view))
 	const lineFields = $derived(vm.listFields.filter((f) => !own.has(f.id)))
-	const setFromPlaceholder = (id: string) => (f: Field, at: DOMRect) => vm.setProperty(f.id, [id], at, true)
+	const setFromPlaceholder = (id: string) => (f: Field, at: DOMRect) => vm.setFrom(f.id, id, at)
 	/**
 	 * The view shows a property on the line under the title: every row keeps that line, a row with
 	 * no value too, so the rows are one height (as Mail's, Notes' and Notion's rows are).

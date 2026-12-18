@@ -2,7 +2,9 @@
   A row's shown properties as one wrapping line of values, for item layouts (list, board): the
   values alone (after their names, when the view shows names), never a type's glyph. A ticked
   checkbox is its property's icon (a bookmark), an unticked one isn't shown. Empty values are left
-  out; a value typed over its formula gets the amber mark. With `placeholder` (a list's Empty
+  out; a value typed over its formula gets the amber mark. A value a click edits (ViewModel.canSet,
+  unless `sets` is off) is a button, out of the tab order as the row's values are, that items.ts
+  pressItem turns into its editor (a checkbox ticks or clears itself); a hover fill says so. With `placeholder` (a list's Empty
   properties, ListRows.empty), an empty value the person can set shows a faint placeholder instead
   (its icon, its name or its own words), a button that opens that property's editor (`onplaceholder`).
 
@@ -31,6 +33,7 @@
 		columns = false,
 		placeholder,
 		onplaceholder,
+		sets = true,
 	}: {
 		vm: ViewModel
 		id: string
@@ -44,6 +47,8 @@
 		placeholder?: (f: Field) => { icon: boolean; text: string } | null
 		/** A placeholder was clicked: open `f`'s editor, hanging from the placeholder's box. */
 		onplaceholder?: (f: Field, at: DOMRect) => void
+		/** A click on a value edits it (where ViewModel.canSet allows). Off where a press is the item's alone (a calendar event). */
+		sets?: boolean
 	} = $props()
 
 	const names = $derived(vm.view.gallery.showNames)
@@ -78,6 +83,12 @@
 	// name's tooltip is set up on the first hover (hoverTip), not for every value drawn.
 </script>
 
+{#snippet value(f: Field, d: CellData, short: string | undefined)}
+	{#if names}<span class="dv-name">{f.name}</span>{:else if f.type !== 'checkbox'}<span class="sr-only">{f.name}: </span>{/if}
+	{#if f.type === 'checkbox' && !vm.kind(f)?.cell}<ParasolIcon name={checkedIcon(f)} label={f.name} class="dv-checked size-3.5 shrink-0" />{:else if short}<span class="dv-text">{short}</span>{:else}<CellValue field={f} value={d.value} error={d.error} kinds={vm.kinds} row={id} muted={d.origin === 'formula' && f.type === 'text'} />{/if}
+	<SyncMark source={vm.source} row={id} field={f.id} />
+{/snippet}
+
 {#if shown.length}
 	<div class="dv-fields" class:stack class:line={line || columns} class:columns data-testid="item-fields">
 		{#each shown as { f, d, empty, ph } (f.id)}
@@ -91,12 +102,15 @@
 			{:else if empty}
 				<!-- A column's slot with nothing in it: kept, so the values after it stay in their columns. -->
 				<span class="dv-field empty" data-field={f.id} data-type={f.type} aria-hidden="true"></span>
+			{:else if sets && vm.canSet(f)}
+				<!-- A value a click edits (items.ts pressItem): a checkbox ticks or clears, anything else opens its editor. -->
+				{#if f.type === 'checkbox' && !vm.kind(f)?.editor}
+					<span class="dv-field" class:typed={isOverride(d)} data-field={f.id} data-type={f.type} data-set-field={f.id} role="checkbox" aria-checked="true" tabindex="-1" {@attach hoverTip(null)}>{@render value(f, d, short)}</span>
+				{:else}
+					<span class="dv-field" class:typed={isOverride(d)} data-field={f.id} data-type={f.type} data-set-field={f.id} role="button" tabindex="-1" {@attach hoverTip(names ? null : f.name)}>{@render value(f, d, short)}</span>
+				{/if}
 			{:else}
-			<span class="dv-field" class:typed={isOverride(d)} data-field={f.id} data-type={f.type} {@attach hoverTip(names || f.type === 'checkbox' ? null : f.name)}>
-				{#if names}<span class="dv-name">{f.name}</span>{:else if f.type !== 'checkbox'}<span class="sr-only">{f.name}: </span>{/if}
-				{#if f.type === 'checkbox' && !vm.kind(f)?.cell}<ParasolIcon name={checkedIcon(f)} label={f.name} class="dv-checked size-3.5 shrink-0" />{:else if short}<span class="dv-text">{short}</span>{:else}<CellValue field={f} value={d.value} error={d.error} kinds={vm.kinds} row={id} muted={d.origin === 'formula' && f.type === 'text'} />{/if}
-				<SyncMark source={vm.source} row={id} field={f.id} />
-			</span>
+			<span class="dv-field" class:typed={isOverride(d)} data-field={f.id} data-type={f.type} {@attach hoverTip(names || f.type === 'checkbox' ? null : f.name)}>{@render value(f, d, short)}</span>
 			{/if}
 		{/each}
 	</div>
@@ -201,6 +215,18 @@
 		opacity: 1;
 		color: var(--foreground);
 		background: var(--accent);
+	}
+	/* A value a click edits: on hover a rounded fill, drawn past its box so nothing moves. */
+	.dv-field[data-set-field] {
+		border-radius: var(--parasol-radius-4);
+		cursor: pointer;
+		transition: background-color var(--parasol-duration-fast), box-shadow var(--parasol-duration-fast);
+	}
+	@media (hover: hover) {
+		.dv-field[data-set-field]:hover {
+			background: var(--accent);
+			box-shadow: 0 0 0 var(--parasol-space-0-5) var(--accent);
+		}
 	}
 	.dv-name {
 		flex-shrink: 0;
