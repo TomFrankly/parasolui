@@ -2200,7 +2200,7 @@
 			"kind": "part",
 			"name": "TilePicker",
 			"group": "Detail",
-			"summary": "Pick a look by its picture from a control like a Select: closed, it shows the current card's small picture and name; open, a GalleryPicker in a popover (search, cards in groups, ↑ ↓ ← → by card, Enter picks and it stays open to compare). `locked` cards call `onlocked`, with a `footer` to say why. Use it for a setting whose options are looks (a model style, a background); for text options use Select or Combobox.",
+			"summary": "Pick a look by its picture from a control like a Select: closed, it shows the current card's small picture and name; open, a GalleryPicker in a popover (search, cards in groups, ↑ ↓ ← → by card, Enter picks and it stays open to compare). `locked` cards call `onlocked`, with a `footer` to say why. Cards whose picture is an icon (layouts) pass `thumbIcon`: the trigger draws that icon beside the name, as a Select does, instead of a picture box. Use it for a setting whose options are looks (a model style, a background); for text options use Select or Combobox.",
 			"import": "@parasolui/ui/tile-picker",
 			"also": [],
 			"origin": "Parasol UI"
