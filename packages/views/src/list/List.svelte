@@ -509,6 +509,13 @@
 		scrollbar-gutter: stable;
 		padding: var(--parasol-space-3) var(--parasol-space-4) var(--parasol-space-6);
 	}
+	/* Where the kit draws the scrollbar, its kept gutter is part of the end's inset (as the
+	   calendar's is): a row ends as far from the list's side as it starts. */
+	@supports selector(::-webkit-scrollbar) {
+		.dv-list {
+			padding-inline-end: calc(var(--parasol-space-4) - var(--parasol-scrollbar-gutter));
+		}
+	}
 	/* No rubber band, only while it scrolls (markScrolls): a list grown to its rows inside a page
 	   that scrolls must not end the wheel there. */
 	.dv-list:global([data-scrolls-y]) {
