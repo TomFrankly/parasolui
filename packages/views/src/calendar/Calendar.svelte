@@ -338,7 +338,7 @@
 		class:hidden-row={vm.view.hiddenRows.includes(e.id)}
 		class:in-list={inList}
 		class:draggable={editable}
-		class:rows={hasProps}
+		class:rows={hasProps || cal.titleLines > 1}
 		data-row-id={inList ? undefined : e.id}
 		data-testid={inList ? 'calendar-more-item' : 'calendar-item'}
 		style={tone(e.id)}
@@ -353,7 +353,7 @@
 		<span class="dv-cal-top">
 			{#if t}<span class="dv-cal-time">{t}</span>{/if}
 			<RowIcon {vm} id={e.id} size="1.15em" place="card" toggle={false} class="dv-cal-icon" />
-			<ItemTitle {vm} id={e.id} lines={1} class="dv-cal-title" />
+			<ItemTitle {vm} id={e.id} lines={cal.titleLines} class="dv-cal-title" />
 		</span>
 		<!-- A press here is the event's (it opens or drags it), so the values aren't buttons of their own. -->
 		{#if hasProps}<span class="dv-cal-props"><ItemFields {vm} id={e.id} fields={propFields} line sets={false} /></span>{/if}
@@ -362,7 +362,7 @@
 
 <!-- The keys walk the rows inside (the grid below); the focus parks here between them, as on a board. -->
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_static_element_interactions -->
-<div bind:this={root} class="dv-cal" class:hours style:--n={weeks[0].length} style:--dv-cal-fields={hasProps ? 1 : 0} tabindex="0" data-focus-park onkeydown={(e) => itemKey(e, vm) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="calendar" data-span={span}>
+<div bind:this={root} class="dv-cal" class:hours style:--n={weeks[0].length} style:--dv-cal-fields={hasProps ? 1 : 0} style:--dv-cal-lines={cal.titleLines} tabindex="0" data-focus-park onkeydown={(e) => itemKey(e, vm) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="calendar" data-span={span}>
 	<!-- An event's height as the CSS has it (--dv-cal-bar), for the lanes above. -->
 	<div class="dv-cal-probe" aria-hidden="true" bind:clientHeight={barH}></div>
 	<div class="dv-cal-bar" class:tight={step >= 4} {@attach fitBar({ steps: 4, step: () => step, set: (n) => (step = n) })}>
@@ -478,8 +478,8 @@
 <style>
 	.dv-cal {
 		--dv-cal-weekend: color-mix(in srgb, var(--parasol-tint-hover) 50%, transparent);
-		/* An event's height: a line for its title, then a line of its properties when it shows them. */
-		--dv-cal-bar: calc(22px + var(--dv-cal-fields, 0) * 20px);
+		/* An event's height: its title's lines (Title lines), then a line of its properties when it shows them. */
+		--dv-cal-bar: calc(22px + (var(--dv-cal-lines, 1) - 1) * var(--parasol-leading-label) + var(--dv-cal-fields, 0) * 20px);
 		--dv-cal-lane: calc(var(--dv-cal-bar) + 2px);
 		position: relative;
 		display: flex;

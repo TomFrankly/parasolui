@@ -110,6 +110,18 @@ test('the calendar example: +N more lists a busy day; read-only has no dragging 
 			}),
 		)
 	expect(await fits()).not.toContain(false)
+	// Title lines: 2 makes every event in the month a line taller, and the count still fits.
+	const offsite = ex.getByTestId('calendar-item').filter({ hasText: 'Offsite' })
+	const before = (await offsite.boundingBox())!.height
+	await ex.getByTestId('settings-toggle').click()
+	await page.getByTestId('settings-layout').click()
+	await page.getByTestId('calendar-title-lines').click()
+	await page.getByTestId('calendar-title-lines-2').click()
+	await expect(page.getByTestId('calendar-title-lines')).toHaveText(/2 lines/)
+	await page.keyboard.press('Escape')
+	await page.keyboard.press('Escape')
+	await expect.poll(async () => (await offsite.boundingBox())!.height).toBeGreaterThan(before + 10)
+	expect(await fits()).not.toContain(false)
 	await expect(ex.getByTestId('calendar-add').first()).toBeAttached()
 	await page.getByTestId('calendar-read-only').click()
 	await expect(ex.getByTestId('calendar-item').first()).toBeVisible()
