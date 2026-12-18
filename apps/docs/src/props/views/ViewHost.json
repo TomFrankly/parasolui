@@ -404,7 +404,7 @@
 			"kind": "snippet",
 			"type": "Snippet<[FormulaEditorFor]>",
 			"required": false,
-			"description": "The app's formula editor, drawn in place of the kit's `{Field name}` dialog when a\nproperty's \"Edit formula…\" is chosen (@parasolui/formula/views has one). It gets the field and\n`close`; it saves with `source.setFormula`. With it, a formula property (`readOnly` with a\n`formula`) offers \"Edit formula…\" too."
+			"description": "The app's formula editor, drawn in place of the kit's `{Field name}` dialog when a\nproperty's \"Edit formula…\" is chosen (@parasolui/formula/views has one). It gets the field and\n`close`; it saves with `source.setFormula`. With it, a formula property (`readOnly` with a\n`formula`, even an empty one) offers \"Edit formula…\" too, or its kind's `formulaLabel`."
 		},
 		{
 			"name": "onopen",

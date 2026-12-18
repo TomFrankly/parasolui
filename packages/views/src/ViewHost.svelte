@@ -557,7 +557,7 @@
 		 * The app's formula editor, drawn in place of the kit's `{Field name}` dialog when a
 		 * property's "Edit formula…" is chosen (@parasolui/formula/views has one). It gets the field and
 		 * `close`; it saves with `source.setFormula`. With it, a formula property (`readOnly` with a
-		 * `formula`) offers "Edit formula…" too.
+		 * `formula`, even an empty one) offers "Edit formula…" too, or its kind's `formulaLabel`.
 		 */
 		formulaEditor?: Snippet<[FormulaEditorFor]>
 		/** A row was opened in the view (⌘↵, a double-click, the menu's Open, a step): which, and how it asked to be shown. Not called when the app set `opened` itself. */
