@@ -7,8 +7,8 @@
  * `{#id}` after a heading) are kept on the node or mark as written; attributes.ts reads and changes them.
  *
  */
-export { fromMarkdown, inlineMarkdown, markdownToNodes } from './read';
-export { toMarkdown, writeMarkdown, writeMarkdownCached } from './write';
+export { fromMarkdown, inlineMarkdown, markdownToNodes, type LineBreaks, type ReadOptions } from './read';
+export { toMarkdown, writeMarkdown, writeMarkdownCached, type WriteOptions } from './write';
 export { looksLikeMarkdown, standaloneUrl } from './parse';
 export { mergeRules, rulesOf } from './rules';
 export * as markdownSyntax from './syntax';
