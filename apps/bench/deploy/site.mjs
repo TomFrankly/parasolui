@@ -34,6 +34,7 @@ export function checkSite(site) {
 	if (!NAME.test(site?.worker ?? '')) bad('worker', 'a Worker name (lowercase letters, digits and -)')
 	if (!HOST.test(site.host ?? '')) bad('host', 'a host name, like example.com (no https://, no path)')
 	if (typeof site.base !== 'string' || !site.base.startsWith('/') || /[?#\\]|\/\.{1,2}(\/|$)|\/\//.test(site.base)) bad('base', 'a path starting with /, like /demo/ or /')
+	if (site.search != null && typeof site.search !== 'boolean') bad('search', 'true or false (false keeps the whole host out of search)')
 	if (site.repo != null && !/^https:\/\/\S+$/.test(site.repo)) bad('repo', 'an https:// address')
 	if (!NAME.test(site.data?.bucket ?? '') || site.data.bucket.length < 3) bad('data.bucket', 'an R2 bucket name')
 	if (!HOST.test(site.data.host ?? '')) bad('data.host', 'a host name for the bucket')
@@ -88,10 +89,13 @@ export function headersFile(site) {
 		...pages.flatMap((p) => [p, `  Cache-Control: ${REVALIDATE}`]),
 		// The demo is an app full of sample data (museum records, public-domain books): kept out of
 		// search, so the landing page is what a search finds.
-		...(site.base !== '/' ? [`${site.base}*`, '  X-Robots-Tag: noindex'] : []),
+		...(site.base !== '/' && site.search !== false ? [`${site.base}*`, '  X-Robots-Tag: noindex'] : []),
 		// So are the landing page's demos on a page of their own (demos.html, answered at /demos).
-		...(site.base !== '/' ? ['/demos', '  X-Robots-Tag: noindex'] : []),
+		...(site.base !== '/' && site.search !== false ? ['/demos', '  X-Robots-Tag: noindex'] : []),
 		'/*',
+		// site.json's `search: false`: the whole host stays out of search, for a site that isn't ready
+		// to be found. robots.txt still lets crawlers in, or they would never read this.
+		...(site.search === false ? ['  X-Robots-Tag: noindex'] : []),
 		'  X-Content-Type-Options: nosniff',
 		'  Referrer-Policy: strict-origin-when-cross-origin',
 		'',
@@ -136,7 +140,7 @@ export function llmsFile(site) {
 
 /** The sitemap: the landing page only. The demo is an app of sample data, kept out of search. */
 export const sitemapFile = (site) =>
-	`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n\t<url><loc>${origin(site)}/</loc></url>\n</urlset>\n`
+	`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${site.search === false ? '' : `\t<url><loc>${origin(site)}/</loc></url>\n`}</urlset>\n`
 
 /** The bucket's CORS rules (the R2 API's shape): the app's origin may fetch and range-read, nothing else. */
 export function corsRules(site) {
