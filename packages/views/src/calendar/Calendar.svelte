@@ -431,7 +431,7 @@
 									{/each}
 									{#if wk.more[c]}
 										<Popover.Root>
-											<Popover.Trigger class="dv-cal-more" style="top: {HEAD + wk.used * LANE}px" data-testid="calendar-more">+{wk.more[c]} more</Popover.Trigger>
+											<Popover.Trigger class="dv-cal-more" style="top: {HEAD + wk.used * LANE}px" data-testid="calendar-more">+{wk.more[c]}<span class="dv-cal-more-word">{' more'}</span></Popover.Trigger>
 											<Popover.Content class="w-64 gap-1 p-1.5" align="start" aria-label={LONG.format(dayDate(day))}>
 												<p class="dv-cal-more-head">{LONG.format(dayDate(day))}</p>
 												{#each daysEvents(day) as e (e.id)}{@render bar(e, true)}{/each}
@@ -644,6 +644,9 @@
 		line-height: var(--parasol-space-6);
 		text-align: center;
 		color: var(--foreground);
+		/* "Dec 1" stays on one line in a narrow day: New (shown on hover) gives way to it. */
+		flex: none;
+		white-space: nowrap;
 	}
 	/* Days of the months either side: the same surface, their numbers greyed (Notion's). */
 	.outside .dv-cal-num {
@@ -666,7 +669,20 @@
 		color: var(--muted-foreground);
 		font-size: var(--parasol-type-label);
 		text-align: start;
+		white-space: nowrap;
 		cursor: pointer;
+		container-type: inline-size;
+	}
+	/* A narrow day says "+2": "more" is still read out. */
+	@container (max-width: 4.5rem) {
+		.dv-cal :global(.dv-cal-more-word) {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
 	}
 	.dv-cal :global(.dv-cal-more:is(:hover, [data-state='open'])) {
 		background: var(--accent);
@@ -674,6 +690,9 @@
 	}
 	/* New on a day shows on hover (and when the day holds the focus). */
 	.dv-cal-day :global(.dv-cal-add) {
+		flex-shrink: 1;
+		min-width: 0;
+		overflow: hidden;
 		opacity: 0;
 	}
 	/* Not while an event is dragged: the pointer is moving it, not adding one. */

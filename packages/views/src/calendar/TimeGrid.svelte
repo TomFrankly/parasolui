@@ -226,7 +226,7 @@
 						{/each}
 						{#if allDay.more[c]}
 							<Popover.Root>
-								<Popover.Trigger class="dv-cal-more" style="top: {2 + allDay.used * LANE}px" data-testid="calendar-more">+{allDay.more[c]} more</Popover.Trigger>
+								<Popover.Trigger class="dv-cal-more" style="top: {2 + allDay.used * LANE}px" data-testid="calendar-more">+{allDay.more[c]}<span class="dv-cal-more-word">{' more'}</span></Popover.Trigger>
 								<Popover.Content class="w-64 gap-1 p-1.5" align="start" aria-label={long.format(dayDate(day))}>
 									{#each allDay.hidden[c] as e (e.id)}{@render bar(e, true)}{/each}
 								</Popover.Content>
