@@ -1302,11 +1302,14 @@
 	-webkit-user-select: none;
 	user-select: none;
 }
+/* As Notion's caption. The gap above clears a selected picture's band; the padding keeps a selected video's ring off the text. */
 .pm-doc .ref-caption {
-	margin-top: var(--parasol-space-1);
+	margin-top: var(--parasol-space-2-5);
+	padding: 0 var(--parasol-space-0-5) var(--parasol-space-1-5);
 	color: var(--muted-foreground);
-	font-size: var(--parasol-type-label);
-	line-height: 1.4;
+	font-size: var(--parasol-type-body);
+	line-height: 1.5;
+	text-align: start;
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
 	cursor: text;

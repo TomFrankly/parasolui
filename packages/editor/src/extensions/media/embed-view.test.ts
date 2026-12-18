@@ -52,6 +52,14 @@ describe('a video page’s card', () => {
 		expect(v.dom.querySelector('button')!.getAttribute('aria-label')).toBe('Play From the app, Tube');
 	});
 
+	it('reads the video’s own title from its picture text first, then the app’s', () => {
+		const app: Embeds = { player, card: () => ({ title: 'From the app', provider: 'Tube' }) };
+		const named = (alt: string) => new EmbedView(node({ alt }), app).dom.querySelector('.ref-embed-title')!.textContent;
+		expect(named('Kept on the block')).toBe('Kept on the block');
+		expect(named('video')).toBe('From the app');
+		expect(named('')).toBe('From the app');
+	});
+
 	it('makes the player on a click, playing, and focuses it', () => {
 		const v = new EmbedView(node(), withCard);
 		document.body.append(v.dom);
@@ -156,6 +164,17 @@ describe('in Markdown', () => {
 		expect(writeMarkdown(d)).toBe(md);
 	});
 
+	it('keeps a video’s own title as its picture text, apart from its caption', () => {
+		const md = '![Big Buck Bunny](https://www.youtube.com/embed/aqz-KE-bpKQ "From the second minute")\n';
+		const d = fromMarkdown(md, schema);
+		expect(d.firstChild!.type.name).toBe('embed');
+		expect(d.firstChild!.attrs).toMatchObject({ alt: 'Big Buck Bunny', title: 'From the second minute' });
+		expect(writeMarkdown(d)).toBe(md);
+		const bare = '![Big Buck Bunny](https://www.youtube.com/embed/aqz-KE-bpKQ)\n';
+		expect(fromMarkdown(bare, schema).firstChild!.attrs.title).toBe(null);
+		expect(writeMarkdown(fromMarkdown(bare, schema))).toBe(bare);
+	});
+
 	it('writes a video page without a title as before', () => {
 		const md = '![video](https://www.youtube.com/watch?v=aqz-KE-bpKQ)\n';
 		expect(writeMarkdown(fromMarkdown(md, schema))).toBe(md);
@@ -185,6 +204,24 @@ describe('a dressed video page (the page UI’s bar and caption)', () => {
 		expect(caption.textContent).toBe('The talk');
 		expect(v.dom.lastElementChild).toBe(caption);
 		expect(control().look()).toEqual({ href, provider: 'YouTube', caption: true, editable: true });
+	});
+
+	it('has no caption when it only has its own title, and none that repeats the card’s', () => {
+		const app: Embeds = { player, card: () => ({ title: 'The talk', provider: 'YouTube' }) };
+		const dressed = (attrs: Record<string, unknown>) => {
+			const view = editorWith(doc(p('a'), embed(href), p('b')));
+			view.dispatch(view.state.tr.setNodeMarkup(3, null, { ...view.state.doc.child(1).attrs, ...attrs }));
+			const v = new EmbedView(view.state.doc.child(1), app, {}, undefined, { view, getPos: () => 3 });
+			return { card: v.dom.querySelector('.ref-embed-title')!.textContent, caption: v.dom.querySelector('.ref-caption') as HTMLElement };
+		};
+		const pasted = dressed({});
+		expect(pasted).toMatchObject({ card: 'The talk' });
+		expect(pasted.caption.hidden).toBe(true);
+		// A page written before captions, its title the video's own: shown once, on the card.
+		expect(dressed({ title: ' the  Talk ' }).caption.hidden).toBe(true);
+		const own = dressed({ title: 'Watch from 2:00' });
+		expect(own.card).toBe('The talk');
+		expect(own.caption.textContent).toBe('Watch from 2:00');
 	});
 
 	it('a caption typed is its title, one undo step, and the player stays as it is', () => {

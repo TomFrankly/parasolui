@@ -1,5 +1,4 @@
 - menu:
-  - menuitem "Caption"
   - menuitem "Open in YouTube"
   - separator
   - menuitem "Copy link"
