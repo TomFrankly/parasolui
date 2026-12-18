@@ -106,7 +106,7 @@ test('a board column collapses to a strip and adds rows with its value', async (
 	const done = page.locator('[data-testid="board-column"][data-key="planned"]')
 	await done.getByTestId('board-new').click()
 	await expect(done.getByTestId('card')).toHaveCount(1)
-	// The new card opens its title to type into; Enter keeps it (a click away would only close it, rule 89).
+	// The new card opens its title to type into; Enter keeps it.
 	await page.keyboard.press('Enter')
 	await done.getByRole('button', { name: 'Collapse Planned' }).click()
 	await expect(page.getByTestId('board-strip')).toHaveCount(1)

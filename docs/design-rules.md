@@ -2083,29 +2083,35 @@ target in the direction you grab it.
 
 **Checked by:** review.
 
-## 89. A click outside an open editor or popup only closes it
+## 89. A click outside an open popup only closes it; a click away from typed text also acts
 
-While a value is being edited (a table cell's field, a choice list, a rename, a link field) or a
-popup is open (a popover, a combobox's list, a toolbar panel), the first press outside it closes it,
-keeping what was typed, and does nothing else: it doesn't select the row under it, press the button,
-start a drag or open the next editor. The next press is an ordinary one. Menus already work this
-way. *(2026-11-20, from the data views: a click away from a cell's editor also edited or
-selected what it landed on.)*
+While a popup is open (a popover, a combobox's list, a toolbar panel, a choice or date list), the
+first press outside it closes it and does nothing else: it doesn't select the row under it, press
+the button, start a drag or open the next editor. The next press is an ordinary one. Menus already
+work this way. Text typed in place (a table cell's value, a row's name, a rename) is different: a
+press outside keeps what was typed and goes on to what it landed on, so one click on another row,
+a sidebar item or a button does that at once. *(2026-11-20, from the data views: a click away from
+a choice list also ticked or selected what it landed on. 2026-12-18: the first click after naming
+a new row was spent on ending the name.)*
 
-**Why:** the press that ends an edit is aimed at leaving it, not at what happens to be under the
+**Why:** the press that ends a popup is aimed at leaving it, not at what happens to be under the
 pointer. When it also acts, a click away from a choice list ticks a row, starts a drag or opens a
 second editor, and the user has to undo something they never meant. Notion, Linear and Figma all
-spend that first press on closing.
+spend that first press on closing. Typed text has nothing to undo: Google Sheets and Notion keep it
+and let the click through, and a click that only ends the typing reads as a missed click.
 
 **Do:** put the kit's `clickAway(onAway)` (`@parasolui/ui/pointer`) on the element that's open; it
 takes the press (and its click), calls `onAway`, and stacks, so a list opened from a popover closes
-first. The kit's Popover content, Combobox list and InlineEdit, the data views' CellEditor and the
-page editor's link field already use it. A press inside another layer above the page (a menu or
-list the element opened, a toast, anything marked `data-parasol-click-through`) is that layer's own.
+first. On a field of typed text use `clickAway(onAway, { through: true })`: it keeps the text and
+the press goes on (to the popover the field sits in, if one is open, which takes it as usual). The
+kit's Popover content and Combobox list, the data views' choice and date editors and the page
+editor's link field take the press; InlineEdit and the data views' text, number and rich-text
+editors let it through. A press inside another layer above the page (a menu or list the element
+opened, a toast, anything marked `data-parasol-click-through`) is that layer's own.
 
-**Checked by:** `apps/catalog/tests/table.spec.ts` (a click away from a cell's editor keeps the text
-and selects nothing), which runs on main and on a pull request labeled `full-e2e`, and review: an
-editor that ends on `blur` alone lets the press through.
+**Checked by:** `packages/ui/src/click-away.test.ts`, and `apps/catalog/tests/table.spec.ts` (a
+click away from an open toolbar panel only closes it; a click away from a new row's name keeps the
+name and runs the click), which runs on main and on a pull request labeled `full-e2e`.
 
 ## 90. Pane bars are one height, so their lines run straight
 

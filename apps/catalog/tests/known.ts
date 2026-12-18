@@ -103,7 +103,7 @@ fails('#41', 'table.spec.ts', [
 	"one click types into a value with the caret at its end, and a long value grows its row",
 	"the frozen edge is a plain rule at rest and casts one unbroken shade once scrolled sideways",
 	"a selected row tints its frozen cells opaquely, over what has scrolled under them",
-	"a click away from a value being typed keeps the text and does nothing else",
+	"a click away from a value being typed keeps the text and goes on to what it lands on",
 	"a click away from an open toolbar panel only closes it",
 	"a panel button with a count passes axe and says what the count means",
 ])

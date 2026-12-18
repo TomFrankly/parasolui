@@ -13,7 +13,7 @@
   Keys: ⌘B ⌘I ⌘U ⌘⇧X toggle the marks, ⌘K links the selection (or edits the link the caret is
   in), ⌘Z ⌘⇧Z undo and redo; Enter keeps it and moves down,
   Shift+Enter starts a paragraph where the value wraps (else moves up), Tab and Shift+Tab move
-  across, Esc drops it. A press outside keeps it and does nothing else (design rule 89). A bar over
+  across, Esc drops it. A press outside keeps it and goes on to what it landed on (design rule 89). A bar over
   a selection has the marks as buttons, and Link: a field in the bar to type or paste the address
   (one with no scheme gets https://), which goes through the link guard (webHref, rule 75) before
   it's kept; ↵ links it, an empty one unlinks, Esc goes back to the text.
@@ -338,7 +338,7 @@
 <!-- Typed in place, its keys are its own: Enter that ends the edit mustn't also reach the view around it. A ⌘ key its keymap
      didn't take (its ⌘K makes a link) goes on to the app (keepEditorKey). -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div bind:this={box} class="dv-rich parasol-field-focus" class:wrap onkeydown={keepEditorKey} {@attach clickAway(() => commit(null))}>
+<div bind:this={box} class="dv-rich parasol-field-focus" class:wrap onkeydown={keepEditorKey} {@attach clickAway(() => commit(null), { through: true })}>
 	<div bind:this={host} class="dv-rich-host"></div>
 	{#if bar}
 		<div class="dv-rich-bar" class:below={bar.below} {@attach fixedAt(() => ({ left: bar!.x, top: bar!.y }))} role="toolbar" aria-label="Text formatting" data-testid="format-bar">
