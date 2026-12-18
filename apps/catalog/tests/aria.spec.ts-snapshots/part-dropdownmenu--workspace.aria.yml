@@ -1,0 +1,6 @@
+- menu:
+  - group:
+    - menuitemradio "Design team" [checked]
+    - menuitemradio "Home"
+  - separator
+  - menuitem "New workspace"
