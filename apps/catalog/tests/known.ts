@@ -73,7 +73,6 @@ fails('#41', 'bulk.spec.ts', [
 ])
 fails('#41', 'calendar.spec.ts', [
 	"a date cell opens the date picker: type a date, or pick one with the keys",
-	"the calendar shows features on their days, steps months, and drags one to another day",
 ])
 fails('#41', 'card-preview.spec.ts', [
 	"Hide all on cards hides the title too: a card is its preview alone",

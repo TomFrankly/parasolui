@@ -59,6 +59,10 @@ describe('calendar placement', () => {
 		expect(hidden[2].map((e) => e.id)).toEqual(['c', 'd'])
 		// With room for all, nothing is held back.
 		expect(layWeek(week, evs, 4).more.every((n) => n === 0)).toBe(true)
+		// Events taller than the "+N more" line: fewer rows stay, so the count still has its room.
+		const tall = layWeek(week, evs, 3, 1)
+		expect(tall.bars.map((b) => b.ev.id)).toEqual(['a'])
+		expect(tall.more).toEqual([0, 0, 3, 0, 0, 0, 0])
 	})
 
 	it('shows three days or a day, and leaves weekends out when asked', () => {

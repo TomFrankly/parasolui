@@ -96,6 +96,8 @@ const BY_DAY_ADDED = 'parasol-catalog-views-calendar-added'
 function byDay(): ViewConfig {
 	const v = makeView(FIELDS, { name: BY_DAY, kind: 'calendar' })
 	v.calendar = { field: 'added' }
+	// The properties an event shows under its title (the view's Properties page).
+	for (const p of v.fields) if (!['feature', 'added', 'status', 'area'].includes(p.id)) p.hidden = true
 	return hideScreenshot(v)
 }
 

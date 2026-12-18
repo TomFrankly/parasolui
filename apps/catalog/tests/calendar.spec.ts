@@ -44,6 +44,9 @@ test('the calendar shows features on their days, steps months, and drags one to 
 	await expect(page.getByTestId('calendar-title')).toHaveText('November 2026')
 	const items = cal.getByTestId('calendar-item')
 	await expect(items.first()).toBeVisible()
+	// The view's shown properties are a line under each title; the date it's placed by isn't.
+	await expect(items.first().locator('.dv-cal-props [data-field="status"]')).toBeVisible()
+	await expect(items.first().locator('.dv-cal-props [data-field="added"]')).toHaveCount(0)
 	await page.screenshot({ path: 'test-results/calendar-month.png' })
 
 	await page.getByTestId('calendar-prev').click()
@@ -89,12 +92,24 @@ test('the calendar example: +N more lists a busy day; read-only has no dragging 
 	await page.route('**/__catalog/**', (r) => (r.request().method() === 'POST' ? r.abort() : r.continue()))
 	await page.goto('/#/solo/part:calendarof')
 	const ex = page.getByTestId('calendar-example')
-	const more = ex.getByTestId('calendar-more').first()
+	// The busy day: four plans five days on.
+	const more = ex.locator('[data-day="2026-11-28"]').getByTestId('calendar-more')
 	await expect(more).toBeVisible()
 	await more.click()
 	await expect(page.getByTestId('calendar-more-item')).toHaveCount(4)
 	await page.screenshot({ path: 'test-results/calendar-more.png' })
 	await page.keyboard.press('Escape')
+	// Every "+N more" sits under its week's events and inside the week, measured from their real height.
+	const fits = () =>
+		ex.evaluate((el) =>
+			[...el.querySelectorAll<HTMLElement>('[data-testid="calendar-more"]')].map((m) => {
+				const week = m.closest<HTMLElement>('.dv-cal-week')!.getBoundingClientRect()
+				const top = m.getBoundingClientRect()
+				const bars = [...m.closest<HTMLElement>('.dv-cal-week')!.querySelectorAll<HTMLElement>('[data-testid="calendar-item"]')].map((b) => b.getBoundingClientRect())
+				return bars.every((b) => b.bottom <= top.top + 1 || b.right <= top.left || b.left >= top.right) && top.bottom <= week.bottom
+			}),
+		)
+	expect(await fits()).not.toContain(false)
 	await expect(ex.getByTestId('calendar-add').first()).toBeAttached()
 	await page.getByTestId('calendar-read-only').click()
 	await expect(ex.getByTestId('calendar-item').first()).toBeVisible()
