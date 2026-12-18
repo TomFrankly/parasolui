@@ -10,6 +10,7 @@
   order, and the List tab's are the list's.
 -->
 <script lang="ts">
+	import { barEdges } from '@parasolui/ui/toolbar'
 	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import { SearchField, SegmentedControl, shellTooltip } from '@parasolui/ui/desktop'
@@ -124,7 +125,7 @@
 
 <div class="dvp-panel" class:fill data-testid="fields-panel">
 	{#if tabbed}
-		<div class="dv-tabs">
+		<div class="dv-tabs" {@attach barEdges()}>
 			<SegmentedControl kind="tabs" label="Properties for" bind:value={picked} options={TABS} fit={false} optionProps={() => ({ 'aria-controls': panelId })} />
 		</div>
 	{/if}
@@ -167,7 +168,7 @@
 		{/if}
 		{#if !found.length}<p class="dvp-panel-empty">No property matches.</p>{/if}
 	</div>
-	{#if vm.source.addField}<div class="dvp-panel-foot">
+	{#if vm.source.addField}<div class="dvp-panel-foot" {@attach barEdges()}>
 			<PanelPick items={vm.addChoices} key={(c) => c.key} label={(c) => c.label} icon={(c) => c.icon} search={false} onSelect={addNew} listLabel="Property types" align="end" itemTestid={(c) => `field-new-${c.slug}`}>
 				{#snippet button({ props })}
 					<Button {...props} variant="ghost" size="sm" class={quiet} data-testid="field-new"><ParasolIcon name="lucide:plus" class="size-3.5" />New property</Button>
