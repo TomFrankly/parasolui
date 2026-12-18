@@ -1,0 +1,7 @@
+- menu:
+  - menuitem "Open in YouTube"
+  - separator
+  - menuitem "Copy link"
+  - separator
+  - menuitem "Duplicate"
+  - menuitem "Delete"

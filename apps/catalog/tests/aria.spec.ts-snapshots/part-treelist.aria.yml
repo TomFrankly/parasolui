@@ -60,8 +60,6 @@
         - listitem [level=2]:
           - button /Letter \d+/
         - listitem [level=2]:
-          - button /Recipe \d+/
-        - listitem [level=2]:
           - button /Meeting \d+/
     - separator "Sidebar width"
   - button "Go to last file"

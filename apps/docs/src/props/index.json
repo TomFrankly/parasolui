@@ -223,6 +223,7 @@
 		"StatusBadge": "ui/desktop/StatusBadge.json",
 		"SyncStatus": "ui/desktop/SyncStatus.json",
 		"TabBar": "ui/desktop/TabBar.json",
+		"TabCount": "ui/desktop/TabCount.json",
 		"Tile": "ui/desktop/Tile.json",
 		"TipList": "ui/desktop/TipList.json",
 		"TreeList": "ui/desktop/TreeList.json"

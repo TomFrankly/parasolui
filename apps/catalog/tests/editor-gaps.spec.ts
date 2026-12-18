@@ -71,7 +71,7 @@ test('an empty section’s line after its hidden heading has the gap under a hea
 		g.section.showSection(g.view, [{ level: 1, text: 'Top' }, { level: 3, text: 'Empty' }])
 	})
 	await expect(page.locator('.pm-section-empty')).toHaveCount(1)
-	expect(await page.locator('.pm-section-empty').evaluate((el) => getComputedStyle(el).marginTop)).toBe('6px')
+	expect(await page.locator('.pm-section-empty').evaluate((el) => getComputedStyle(el).marginTop)).toBe('10px')
 })
 
 test('an upload’s placeholder takes the gap the block before gives, and the block after it the plain gap', async ({ page }) => {

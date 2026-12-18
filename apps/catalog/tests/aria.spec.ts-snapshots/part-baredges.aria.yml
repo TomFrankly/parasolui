@@ -9,7 +9,7 @@
     - button "More actions"
   - tablist "Page tabs":
     - tab "Overview"
-    - tab "Orders" [selected]
+    - tab "Orders, 2" [selected]: Orders 2
   - toolbar "View":
     - tablist "Views":
       - tab "All orders" [selected]
@@ -29,9 +29,17 @@
           - button "New"
   - status
   - separator "Page width"
+  - status: /Sending to a list of \d+,\d+ people\./
+  - combobox "Send to": All
+  - heading "Spring update" [level=2]
+  - toolbar "Spring update actions":
+    - combobox "Sort": Name
   - text: Count
   - radiogroup "Count":
     - radio "Loading"
     - radio "2" [checked]
     - radio /\d+/
     - radio /\d+/
+  - tablist "Folders":
+    - tab "Inbox, 2" [selected]: Inbox 2
+    - tab "Sent"

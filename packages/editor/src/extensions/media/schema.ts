@@ -9,6 +9,7 @@ import { DOMSerializer, type DOMOutputSpec, type Node as PMNode, type NodeSpec }
 import type { NodeView } from 'prosemirror-view';
 import type { MediaPaths } from '../../core/services';
 import { keptAttributes } from '../../markdown/attributes';
+import { keptHref } from '../../markdown/syntax';
 import { pictureAlign, picturePixels } from './align';
 import { readWidth } from './width';
 import { embedUrl, mediaPath, mediaUrl } from './paths';
@@ -24,14 +25,15 @@ function storedSrc(el: HTMLElement): string | null {
 }
 
 /** A picture's `img` as the schema reads it: what it stores, or false for one we couldn't load later. */
-function readImg(el: HTMLElement): { src: string; alt: string } | false {
+function readImg(el: HTMLElement): { src: string; alt: string; link?: string } | false {
 	// Our own copy says what it stored (clipboard html.ts), even when it sends the picture as data.
 	const stored = storedSrc(el);
-	if (stored) return { src: stored, alt: el.getAttribute('alt') ?? '' };
+	const link = keptHref(el.getAttribute('data-link') ?? '');
+	if (stored) return { src: stored, alt: el.getAttribute('alt') ?? '', ...(link && { link }) };
 	const src = el.getAttribute('src') ?? '';
 	// A picture pasted as data, or from a page's own files, has nothing we could load later.
 	if (!/^(https?:)?\/\//i.test(src) && !src.startsWith('/api/media/')) return false;
-	return { src: mediaPath(src.startsWith('//') ? `https:${src}` : src), alt: el.getAttribute('alt') ?? '' };
+	return { src: mediaPath(src.startsWith('//') ? `https:${src}` : src), alt: el.getAttribute('alt') ?? '', ...(link && { link }) };
 }
 
 /** A width written as `data-width` (a percent), or null. */
@@ -41,6 +43,8 @@ const widthOf = (el: Element | null): number | null => readWidth(el?.getAttribut
  * A picture. `src` is a path under content/ (references/media/…) or a web address. `width` is a
  * percent of the page (null: its own size, at most the page's); `caption` the text under it (null:
  * none). Both are set in the picture's view (picture-view.ts); a picture with either is written as a `figure`.
+ * `link` is the address a click on it opens (null: none), set from its bar's Link; in Markdown the
+ * picture is inside the link, `[![alt](src)](link)`, alone on its line.
  */
 export const image: NodeSpec = {
 	group: 'block',
@@ -48,7 +52,7 @@ export const image: NodeSpec = {
 	draggable: true,
 	holdsNoText: true,
 	/** `attributes`: its Markdown attribute block as written, `{align=right width=300}` (align.ts reads it), or null. */
-	attrs: { src: {}, alt: { default: '' }, width: { default: null }, caption: { default: null }, attributes: { default: null } },
+	attrs: { src: {}, alt: { default: '' }, width: { default: null }, caption: { default: null }, attributes: { default: null }, link: { default: null } },
 	parseDOM: [
 		{
 			// 60: a figure is read whole (above the default 50), so its caption doesn't become a paragraph.
@@ -74,7 +78,7 @@ export const image: NodeSpec = {
 			},
 		},
 	],
-	toDOM: (node) => pictureDOM(node, { src: mediaUrl(node.attrs.src), alt: node.attrs.alt, class: 'ref-image', draggable: 'true' }),
+	toDOM: (node) => pictureDOM(node, { src: mediaUrl(node.attrs.src), alt: node.attrs.alt, class: 'ref-image', draggable: 'true', ...(node.attrs.link && { 'data-link': String(node.attrs.link) }) }),
 };
 
 /**
@@ -217,20 +221,32 @@ export const video: NodeSpec = {
 	},
 };
 
+/** A video page's own title (a real picture text), else its caption: what names its player. */
+const embedName = (node: PMNode): string => {
+	const alt = typeof node.attrs.alt === 'string' && node.attrs.alt.trim().toLowerCase() !== 'video' ? node.attrs.alt.trim() : '';
+	return alt || (typeof node.attrs.title === 'string' ? node.attrs.title : '');
+};
+
 /** A video page (YouTube, Vimeo, Loom) played in place. `href` is the page's own address. */
 export const embed: NodeSpec = {
 	group: 'block',
 	atom: true,
 	draggable: true,
 	holdsNoText: true,
-	/** `title`: what the card says before the player loads, `![video](href "Title")` in Markdown. */
-	attrs: { href: {}, title: { default: null } },
+	/**
+	 * `title`: the caption under it where the page UI shows one, `![video](href "Caption")` in
+	 * Markdown (without the page UI, what the card says). `alt`: the picture text it was written
+	 * with, kept so a player written as a picture (`![](href)`) is written back the same; a real
+	 * one (not `video`) is the video's own title, which the card shows (`![Title](href)`).
+	 */
+	attrs: { href: {}, title: { default: null }, alt: { default: 'video' } },
 	parseDOM: [
 		{
 			tag: 'div[data-embed]',
 			getAttrs: (dom) => {
 				const href = (dom as HTMLElement).getAttribute('data-embed') ?? '';
-				return embedUrl(href) ? { href, title: (dom as HTMLElement).getAttribute('data-title') || null } : false;
+				const alt = (dom as HTMLElement).getAttribute('data-alt');
+				return embedUrl(href) ? { href, title: (dom as HTMLElement).getAttribute('data-title') || null, ...(alt !== null && { alt }) } : false;
 			},
 		},
 		{
@@ -238,13 +254,22 @@ export const embed: NodeSpec = {
 			getAttrs: (dom) => {
 				const el = dom as HTMLElement;
 				const href = el.getAttribute('src') ?? '';
-				return embedUrl(href) ? { href, title: el.getAttribute('aria-label') || el.getAttribute('title') || null } : false;
+				// A player's own name is the video's title, not a caption: kept as its picture text, unless
+				// it's only the player's ("YouTube video player").
+				const named = (el.getAttribute('aria-label') || el.getAttribute('title') || '').trim();
+				return embedUrl(href) ? { href, ...(named && !/\bplayer$/i.test(named) && { alt: named }) } : false;
 			},
 		},
 	],
 	toDOM: (node) => [
 		'div',
-		{ class: 'ref-media ref-embed', 'data-embed': embedUrl(node.attrs.href) ? node.attrs.href : '', ...(node.attrs.title ? { 'data-title': node.attrs.title } : {}) },
-		['iframe', { src: embedUrl(node.attrs.href) ?? 'about:blank', loading: 'lazy', ...(node.attrs.title ? { 'aria-label': node.attrs.title } : {}), allow: 'fullscreen; picture-in-picture; encrypted-media', allowfullscreen: '', referrerpolicy: 'strict-origin-when-cross-origin' }],
+		{
+			class: 'ref-media ref-embed',
+			'data-embed': embedUrl(node.attrs.href) ? node.attrs.href : '',
+			...(node.attrs.title ? { 'data-title': node.attrs.title } : {}),
+			// Written as a picture: kept through a copy and paste.
+			...(node.attrs.alt != null && node.attrs.alt !== 'video' ? { 'data-alt': String(node.attrs.alt) } : {}),
+		},
+		['iframe', { src: embedUrl(node.attrs.href) ?? 'about:blank', loading: 'lazy', ...(embedName(node) ? { 'aria-label': embedName(node) } : {}), allow: 'fullscreen; picture-in-picture; encrypted-media', allowfullscreen: '', referrerpolicy: 'strict-origin-when-cross-origin' }],
 	],
 };

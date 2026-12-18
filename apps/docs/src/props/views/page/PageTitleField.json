@@ -35,10 +35,10 @@
 		{
 			"name": "size",
 			"kind": "prop",
-			"type": "'h1' | 'page'",
+			"type": "'h1' | 'page' | 'body'",
 			"required": false,
 			"default": "'h1'",
-			"description": "A title's size: `h1`, a Heading 1's (a page beside a view), or `page`, a step over it (a whole page). Default: 'h1'."
+			"description": "A title's size: `h1`, a Heading 1's (a page beside a view), or `page`, a step over it (a whole page). A subtitle's: a Heading 3's on one line, unless `body`, the text's size, wrapping (a message's preview text). Default: 'h1'."
 		},
 		{
 			"name": "placeholder",

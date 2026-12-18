@@ -173,9 +173,6 @@ fails('#42', 'icon-picker.spec.ts', [
 	"an app’s own source: Artworks, a page at a time, by title",
 	"a source’s own actions: the Artworks menu and Recent’s Remove from Recent",
 ])
-fails('#42', 'lightbox.spec.ts', [
-	"a picture block in the page editor opens large on a double-click",
-])
 fails('#42', 'page-cover.spec.ts', [
 	"Add cover, Reposition (a card showing it crops it the same) and Remove",
 ])
