@@ -58,6 +58,29 @@ test('the list shows each item with its values underneath, and drags to reorder'
 	await expect(items.nth(2)).toContainText('Drag down the row gutter')
 })
 
+test('a list row\'s page icon (a set icon, an emoji or the default) is centered on its title\'s first line, at any text size', async ({ page }) => {
+	await openView(page, 'Feature list')
+	await expect(page.getByTestId('list-item').first()).toBeVisible()
+	for (const size of ['', '1.5em']) {
+		const offsets = await page.evaluate((size) => {
+			const seen: Record<string, number> = {}
+			for (const line of document.querySelectorAll<HTMLElement>('.dv-title-line')) {
+				line.style.fontSize = size
+				const icon = line.querySelector(':scope > .dv-list-icon')
+				const title = line.lastElementChild
+				if (!icon || !title) continue
+				const kind = icon.querySelector('[data-icon-type]')?.getAttribute('data-icon-type') ?? 'default'
+				const i = icon.getBoundingClientRect()
+				const t = title.getBoundingClientRect()
+				seen[kind] ??= Math.abs(i.top + i.height / 2 - (t.top + parseFloat(getComputedStyle(title).lineHeight) / 2))
+			}
+			return seen
+		}, size)
+		expect(Object.keys(offsets).sort()).toEqual(['default', 'emoji', 'icon'])
+		for (const off of Object.values(offsets)) expect(off).toBeLessThan(0.5)
+	}
+})
+
 test('the board puts groups in columns; dropping a card in another column sets its value', async ({ page }) => {
 	await openView(page, 'By status')
 	const columns = page.getByTestId('board-column')
