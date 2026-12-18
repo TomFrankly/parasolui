@@ -46,6 +46,29 @@ for (const layout of LAYOUTS)
 	})
 
 /**
+ * Sidebar tone Window: the sidebar's text sits on the window, with no fill of its own. Flush has no
+ * gap between it and the main area, so its edge line stays; the card layouts' gap is their edge, so
+ * there it draws none.
+ */
+for (const layout of LAYOUTS)
+	test(`sidebar tone Window keeps an edge only where there's no gap (${layout})`, async ({ page }) => {
+		await page.setViewportSize({ width: 1400, height: 900 })
+		await page.goto('/#/part/button')
+		await page.locator('.parasol-desktop-main .parasol-list-header').first().waitFor()
+		await page.evaluate((l) => {
+			const root = document.documentElement.dataset
+			if (l === 'flush') delete root.parasolLayout
+			else root.parasolLayout = l
+			root.parasolSidebar = 'window'
+		}, layout)
+		const sidebar = page.locator('.parasol-desktop-shell > .parasol-sidebar').first()
+		const edge = () => sidebar.evaluate((el) => getComputedStyle(el).boxShadow)
+		if (layout === 'flush') await expect.poll(edge).toMatch(/inset/)
+		else await expect.poll(edge).toBe('none')
+		expect(await sidebar.evaluate((el) => getComputedStyle(el).backgroundImage + ' ' + getComputedStyle(el).backgroundColor)).toBe('none rgba(0, 0, 0, 0)')
+	})
+
+/**
  * Islands: a pane docked in the main area splits it into cards, and the gap between two cards is a
  * hole onto the window (its fill, backdrop and pattern, as round the cards), not a strip painted
  * over the main area. Read in pixels: the gap looks the same with the main area hidden.

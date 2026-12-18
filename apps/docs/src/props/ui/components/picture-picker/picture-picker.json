@@ -53,7 +53,7 @@
 			"kind": "event",
 			"type": "(file: File) => void",
 			"required": false,
-			"description": "A file from Upload (or pasted): the app stores it. Without it the picture is the file's object URL."
+			"description": "A file from Upload (or pasted): the app stores it. Without it the picture is kept in the document as a data URL, so only a raster picture of at most 1 MB is taken (no SVG)."
 		},
 		{
 			"name": "onaddsource",

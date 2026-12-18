@@ -3142,11 +3142,12 @@
 			"kind": "part",
 			"name": "TabCount",
 			"group": "Inputs",
-			"summary": "A tab's count after its name, muted, in tabular figures: SegmentedControl's option `count`, a data view's tabs (SavedViews' `count`) and a page's tabs (PageTabs' `count`) all draw it. `null` is a count that isn't known yet: a placeholder two figures wide at the figures' height, so the tab is already as wide as a one- or two-figure count makes it and doesn't move when the number arrives. `tabCountName(name, n)` is the tab's name with it (\"Open, 2\"; the name alone while it loads); `tabCount(n)` keeps a number or null and makes anything else none.",
+			"summary": "A tab's count after its name, muted, in tabular figures, its figures grouped (`tabCountText`, \"1,065\"): SegmentedControl's option `count`, a data view's tabs (SavedViews' `count`) and a page's tabs (PageTabs' `count`) all draw it. `null` is a count that isn't known yet: a placeholder two figures wide at the figures' height, so the tab is already as wide as a one- or two-figure count makes it and doesn't move when the number arrives. `tabCountName(name, n)` is the tab's name with it (\"Open, 2\"; the name alone while it loads); `tabCount(n)` keeps a number or null and makes anything else none.",
 			"import": "@parasolui/ui/desktop",
 			"also": [
 				"tabCount",
 				"tabCountName",
+				"tabCountText",
 				"type TabCountValue"
 			],
 			"origin": "Parasol UI"
@@ -3624,7 +3625,7 @@
 			"kind": "part",
 			"name": "ContentTabs",
 			"group": "Inputs",
-			"summary": "The open policy for an app's document tabs over a DocLayout, as browsers and Notion open them: `show(doc)` (a plain click) goes to the tab that has it, else shows it in the active tab; `openNew(doc, background?)` (Open in new tab, ⌘-click, middle-click, ⌘↵ in search) goes to the tab that has it, else makes one; `openSide(doc)` (Open to the side); `close`, `closeOthers`, `closeRight` ask `canClose` first; `reopen()` (Reopen closed tab, closes from DocGroups' own × and menu included); `step(±1)` (Next tab, Previous tab); `titles` keeps each tab's last name for before its data loads. Documents are the app's string keys for places. `keepTabs(tabs, key)` keeps them in sessionStorage (a reload opens them again, a new browser tab starts with none); `keptTabs(key, isDoc)` reads them back checked (`ContentTabs.revive`).",
+			"summary": "The open policy for an app's document tabs over a DocLayout, as browsers and Notion open them: `show(doc)` (a plain click) goes to the tab that has it, else shows it in the active tab; `openNew(doc, background?)` (Open in new tab, ⌘-click, middle-click, ⌘↵ in search) goes to the tab that has it, else makes one (`switchToTab: false` opens it again, as a browser does); `openSide(doc)` (Open to the side); `close`, `closeOthers`, `closeRight` ask `canClose` first; `reopen()` (Reopen closed tab, closes from DocGroups' own × and menu included); `step(±1)` (Next tab, Previous tab); `titles` keeps each tab's last name for before its data loads. Documents are the app's string keys for places. `keepTabs(tabs, key)` keeps them in sessionStorage (a reload opens them again, a new browser tab starts with none); `keptTabs(key, isDoc)` reads them back checked (`ContentTabs.revive`).",
 			"import": "@parasolui/ui/tab-strip",
 			"also": [
 				"keepTabs",

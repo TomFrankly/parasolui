@@ -46,6 +46,31 @@ test('a nested row’s grip sits beside its marker, not at the page’s edge', a
 	expect(nested).toBeGreaterThan(top + 12)
 })
 
+test('after Tab and Shift+Tab the grip stays level with the block’s first line', async ({ page }) => {
+	await open(page)
+	const grip = page.getByTestId('block-grip')
+	const row = block(page, 'A row takes')
+	await row.click()
+	await page.keyboard.press('End')
+	// Level: the grip's middle on the middle of the block's first line.
+	const level = async () => {
+		const [g, line] = await Promise.all([grip.boundingBox(), row.evaluate((el) => {
+			const r = el.getBoundingClientRect()
+			return r.top + parseFloat(getComputedStyle(el).lineHeight) / 2
+		})])
+		return Math.abs(g!.y + g!.height / 2 - line)
+	}
+	await expect(grip).toBeVisible()
+	expect(await level()).toBeLessThan(2)
+	// Nested under the row above, it moves up to sit closer to it: the grip comes with it, in the same frame.
+	await page.keyboard.press('Tab')
+	await expect(row).toHaveClass(/pm-after-row/)
+	expect(await level()).toBeLessThan(2)
+	await page.keyboard.press('Shift+Tab')
+	await expect(row).not.toHaveClass(/pm-after-row/)
+	expect(await level()).toBeLessThan(2)
+})
+
 test('a checked to-do’s box is --primary and its tick --primary-foreground; ⌘Enter toggles it', async ({ page }) => {
 	await open(page)
 	await pressBelow(page)

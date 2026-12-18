@@ -213,6 +213,22 @@ test('Upload takes a pasted Commons file page URL, with its credit', async ({ pa
 	await expect(page.getByTestId('picture-picker-upload-error')).toHaveText('Paste an image or an image URL')
 })
 
+test('Upload with no onupload keeps a picture as a data URL, and turns away an SVG and a page named .png', async ({ page }) => {
+	await page.goto('/#/solo/part:picturepicker')
+	await page.getByTestId('picture-picker-tab-upload').click()
+	await expect(page.getByTestId('picture-picker')).toContainText('Supported formats: JPG, PNG, WebP, GIF, up to 1 MB')
+	const file = page.getByTestId('picture-picker-file')
+	await file.setInputFiles({ name: 'drawing.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><rect width="4" height="4"/></svg>') })
+	await expect(page.getByTestId('picture-picker-upload-error')).toContainText('“drawing.svg” can’t be added here')
+	await file.setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from('<!doctype html><script>parent.ran = 1</script>') })
+	await expect(page.getByTestId('picture-picker-upload-error')).toContainText('“photo.png”')
+	await expect(page.getByTestId('picker-picked')).toHaveText('Picked: nothing yet')
+	// A real PNG: kept in the page itself, so it's there after a reload (an object URL wouldn't be).
+	await file.setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: PIXEL })
+	await expect(page.getByTestId('picker-picked')).toHaveText('Picked: cover.png')
+	await expect(page.getByTestId('picker-picked')).toHaveAttribute('data-src', `data:image/png;base64,${PIXEL.toString('base64')}`)
+})
+
 test('the picker\'s View Options picks a layout, closes, and is kept; Masonry shows each picture at its own shape', async ({ page }) => {
 	// Three Commons pictures: wide, tall and square.
 	const shapes: [number, number][] = [[4000, 2000], [2000, 4000], [3000, 3000]]

@@ -156,6 +156,31 @@ test('the grip shows quickly on hover and beside the caret block', async ({ page
 	expect(Date.now() - t0).toBeLessThan(300)
 })
 
+test('every kind of block has its grip at one x: a page block’s fill reaching into the gutter doesn’t move it', async ({ page }) => {
+	await page.goto('/#/solo/part:pageeditor')
+	const doc = page.locator('.pm-doc')
+	await expect(doc.locator('> .pm-page')).toBeVisible()
+	const grip = page.getByTestId('block-grip')
+	const seen: Record<string, number> = {}
+	for (const el of await doc.locator('> *').all()) {
+		const box = (await el.boundingBox())!
+		const kind = await el.evaluate((e) => (e.classList.contains('pm-page') ? 'page' : (e.className.match(/pm-[a-z-]+/)?.[0] ?? e.tagName.toLowerCase())))
+		await page.mouse.move(box.x + 4, box.y + Math.min(box.height / 2, 10))
+		// Beside this block, level with its first line.
+		await expect.poll(async () => (await grip.boundingBox())!.y).toBeGreaterThan(box.y - 8)
+		expect((await grip.boundingBox())!.y).toBeLessThan(box.y + Math.min(box.height, 40))
+		const x = Math.round((await grip.boundingBox())!.x)
+		seen[kind] ??= x
+	}
+	expect(Object.keys(seen)).toEqual(expect.arrayContaining(['p', 'page', 'pm-directive', 'h2']))
+	// One x for all of them.
+	expect(new Set(Object.values(seen)), JSON.stringify(seen)).toHaveProperty('size', 1)
+	// And the page block's title starts where a paragraph's text does.
+	const pageText = (await doc.locator('> .pm-page .pm-page-icon').boundingBox())!.x
+	const paraText = (await doc.locator('> p').first().boundingBox())!.x
+	expect(Math.round(pageText)).toBe(Math.round(paraText))
+})
+
 // Paste fitting, the nested-list clipboard, box select + Delete, the + insert line.
 
 /** Sends a paste of this HTML (and text) to the editor, as the browser would. */

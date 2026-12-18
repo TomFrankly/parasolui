@@ -101,6 +101,7 @@ Anything else in the package is private and can move.
 - `type MentionHit`
 - `type MentionInfo`
 - `type MentionSource`
+- `type OpenRequest`
 - `PLAIN_TEXT`
 - `PageEditor`
 - `type PageEditorHandle`
@@ -322,6 +323,7 @@ Anything else in the package is private and can move.
 - `openBlockMenu`
 - `openFind`
 - `openInNewTab`
+- `openRequestOf`
 - `orderPlugins`
 - `outdentCode`
 - `pageAnnouncements`
