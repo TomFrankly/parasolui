@@ -650,6 +650,12 @@
 		align-items: flex-end;
 		margin-bottom: calc(-1 * var(--parasol-space-1));
 		color: var(--muted-foreground);
+		/* The row is the column's width but only the icon takes a press: the rest of the cover's
+		   edge, beside it, still drags. */
+		pointer-events: none;
+	}
+	.dv-icon > :global(*) {
+		pointer-events: auto;
 	}
 	/* No icon yet: only the picker's anchor (Add icon) is in the page; this takes no room. */
 	.dv-icon.none {

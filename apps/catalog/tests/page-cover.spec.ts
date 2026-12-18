@@ -2,7 +2,8 @@
 // cover over the title, Change, Reposition and Remove, whatever Cards → Cover shows. As a property
 // it's a column hidden until shown, and not listed again on the page. Shown on cards (Cards → Cover
 // → Page cover) it's cropped on the same focal point. The picker's Upload tab takes a file, so
-// Commons isn't called.
+// Commons isn't called. With an icon over the cover, the cover's bottom edge beside the icon still
+// drags.
 import { expect, test, type Page } from '@playwright/test'
 import { markKnown } from './known'
 import { STARTER } from './views-helpers'
@@ -106,6 +107,38 @@ test('a page cover and its framing are still there after a reload', async ({ pag
 	await page.locator('.parasol-desktop').getByText(STARTER.Gallery, { exact: true }).first().click()
 	await page.getByTestId('card').first().click()
 	await expect(page.getByTestId('item-page').getByTestId('page-hero-img')).toHaveAttribute('style', style!)
+})
+
+test('with an icon over the cover, the rest of the cover’s bottom edge still drags', async ({ page }) => {
+	await fresh(page)
+	await page.locator('.parasol-desktop').getByText(STARTER.Gallery, { exact: true }).first().click()
+	// A card whose row has an icon, so its page draws the icon's row over the cover's edge.
+	await page.getByTestId('card').filter({ has: page.locator('.parasol-icon-value') }).first().click()
+	const pane = page.getByTestId('item-page')
+	await pane.hover()
+	await pane.getByTestId('page-add-cover').click()
+	await page.getByTestId('page-hero-picker-body-tab-upload').click()
+	await page.getByTestId('page-hero-picker-body-file').setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: PNG })
+	const hero = pane.getByTestId('page-hero')
+	await expect(hero).toBeVisible()
+	await expect(page.getByTestId('page-hero-picker-body-tab-upload')).toHaveCount(0)
+	const icon = (await pane.getByTestId('page-icon').boundingBox())!
+	const edge = (await pane.getByTestId('page-hero-resize').boundingBox())!
+	const y = edge.y + edge.height / 2
+	// Every point along the edge that isn't the icon itself reaches the edge, not the icon's row.
+	const xs = Array.from({ length: 19 }, (_, i) => edge.x + (edge.width * (i + 1)) / 20).filter((x) => x < icon.x - 2 || x > icon.x + icon.width + 2)
+	const reached = () => page.evaluate(({ xs, y }) => xs.filter((x) => !document.elementFromPoint(x, y)?.closest('[data-testid="page-hero-resize"]')), { xs, y })
+	// The picker fades out over the page first.
+	await expect.poll(reached).toEqual([])
+	// And a drag there resizes the cover.
+	const before = (await hero.boundingBox())!.height
+	const x = icon.x + icon.width + 40
+	await hero.hover()
+	await page.mouse.move(x, y)
+	await page.mouse.down()
+	await page.mouse.move(x, y - 60, { steps: 6 })
+	await page.mouse.up()
+	await expect.poll(async () => (await hero.boundingBox())!.height).toBeLessThan(before - 30)
 })
 
 markKnown()
