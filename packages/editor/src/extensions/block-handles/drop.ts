@@ -15,7 +15,7 @@ import { blockSet, blockStarts, containerAt, type Container } from '../../model/
 import { keepSelectionIn, settleDroppedListDepths, settleFrom, withGroups } from '../block-commands';
 import { withBlockSelection } from '../box-select';
 import { atomic } from '../history';
-import { depthOf, nests, withDepth } from '../../model/depth';
+import { depthOf, isChildless, nests, withDepth } from '../../model/depth';
 import { dropBeside, type BesideTarget } from './beside';
 
 /**
@@ -49,10 +49,13 @@ function neighbours(doc: PMNode, from: { c: Container; set: number[] } | null, a
 	return { prev: p >= 0 ? c.node.child(p) : null, next: n < c.node.childCount ? c.node.child(n) : null };
 }
 
-/** The depths the first dragged block (of these starts) may take at `at`: up to the block above + 1, down to the block below − 1. */
+/**
+ * The depths the first dragged block (of these starts) may take at `at`: up to the block above + 1
+ * (a plain heading's own depth: only a toggle heading takes children, as in Notion), down to the block below − 1.
+ */
 export function dropDepths(doc: PMNode, positions: Iterable<number>, at: number): DepthRange {
 	const { prev, next } = neighbours(doc, dragged(doc, positions), at);
-	const max = prev ? depthOf(prev) + 1 : 0;
+	const max = prev ? depthOf(prev) + (isChildless(prev) ? 0 : 1) : 0;
 	const min = next && nests(next) ? Math.max(0, depthOf(next) - 1) : 0;
 	return { min: Math.min(min, max), max };
 }
