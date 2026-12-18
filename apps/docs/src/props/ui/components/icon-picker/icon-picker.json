@@ -51,7 +51,7 @@
 			"kind": "event",
 			"type": "(file: File) => void",
 			"required": false,
-			"description": "A file from Upload (or pasted): the app stores it and picks it. Without it the icon is the file's object URL, which lasts until the page closes."
+			"description": "A file from Upload (or pasted): the app stores it and picks it. Without it the icon is kept in the document as a data URL, so only a raster picture of at most 1 MB is taken (no SVG)."
 		},
 		{
 			"name": "upload",
