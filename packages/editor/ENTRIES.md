@@ -477,12 +477,14 @@ Anything else in the package is private and can move.
 - `type Attribute`
 - `CALLOUT_HEAD`
 - `CALLOUT_KINDS`
+- `CALLOUT_TYPES`
 - `type CalloutKind`
 - `type CellAlign`
 - `DETAILS_CLOSE`
 - `DETAILS_OPEN`
 - `type DirectiveLine`
 - `FOOTNOTE_DEF`
+- `type LineBreaks`
 - `type MarkdownBlockRule`
 - `type MarkdownInlineReader`
 - `type MarkdownInlineRule`
@@ -491,12 +493,15 @@ Anything else in the package is private and can move.
 - `type MarkdownReader`
 - `type MarkdownRules`
 - `type MarkdownWriter`
+- `type ReadOptions`
+- `type WriteOptions`
 - `attributeOf`
 - `attributeWords`
 - `attributesAt`
 - `calloutKind`
 - `calloutKindOrNone`
 - `calloutMarkdown`
+- `calloutTitle`
 - `createTable`
 - `directiveMarkdown`
 - `footnoteMarkdown`
@@ -522,6 +527,8 @@ Anything else in the package is private and can move.
 - `tableMarkdown`
 - `toMarkdown`
 - `toggleMarkdown`
+- `typeIcon`
+- `typeKind`
 - `withAttribute`
 - `withAttributeWord`
 - `writeDirective`
