@@ -19,9 +19,11 @@ describe('the settings panel’s edges', () => {
 		expect(panel).toMatch(/padding: 0 calc\(var\(--dv-settings-end\) - var\(--parasol-bar-hang-end, 0px\)\) 0 calc\(var\(--dv-settings-inset\) - var\(--parasol-bar-hang-start, 0px\)\);/)
 		expect(panel).toMatch(/\.dv-settings-rows \{[^}]*padding: 0 var\(--g\) var\(--parasol-space-2\);/)
 		expect(panel).toMatch(/\.dv-settings-row \{[^}]*padding: 0 var\(--p\);/)
-		expect(panel).toMatch(/var\(--dv-settings-field-inset, var\(--dv-settings-inset\)\)/)
+		expect(panel).toMatch(/\.dv-settings-name \{[^}]*padding: var\(--parasol-space-1\) var\(--dv-settings-inset\) var\(--parasol-space-2\);/)
+		expect(panel).not.toMatch(/--dv-settings-field-inset/)
 	})
 	it('take the list’s when stacked in place of the view', () => {
-		expect(body).toMatch(/\[data-stacked\]\) \.dv-body > :global\(\.dv-settings\) \{[^}]*--dv-settings-gutter: var\(--parasol-space-4\);\s*--dv-settings-pad: var\(--parasol-space-3\);\s*--dv-settings-field-inset: var\(--parasol-space-4\);/)
+		expect(body).toMatch(/\[data-stacked\]\) \.dv-body > :global\(\.dv-settings\) \{[^}]*--dv-settings-gutter: var\(--parasol-space-4\);\s*--dv-settings-pad: var\(--parasol-space-3\);/)
+		expect(body).not.toMatch(/--dv-settings-field-inset/)
 	})
 })
