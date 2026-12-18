@@ -261,8 +261,12 @@
 		}
 		if (s.transact) s.transact(`New ${vm.noun}`, run)
 		else run()
+		// A full day has no room for it: its "+N more" list opens, so its title is typed there.
+		if (!hours && id && !laid.some((w) => w.bars.some((b) => b.ev.id === id))) moreDay = laid.flatMap((w) => w.days.filter((_, c) => w.hidden[c].some((e) => e.id === id)))[0] ?? null
 		vm.startNew(id)
 	}
+	/** The day whose "+N more" list is open. */
+	let moreDay = $state<string | null>(null)
 
 	/** A row's colour with Color by: its option's hue (a multi-choice's first), as the --ev the item draws with. */
 	function tone(id: string): string | undefined {
@@ -442,10 +446,10 @@
 									data-testid="calendar-day"
 								>
 									<div class="dv-cal-date">
+										<span class="dv-cal-num">{dayNum(day) === 1 && span === 'month' ? new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(dayDate(day)) : dayNum(day)}</span>
 										{#if canAdd}
 											<Button variant="ghost" size="icon-xs" class="dv-cal-add" aria-label="New on {LONG.format(dayDate(day))}" onclick={() => addOn(day)} data-testid="calendar-add" {@attach shellTooltip({ text: 'New' })}><ParasolIcon name="lucide:plus" /></Button>
 										{/if}
-										<span class="dv-cal-num">{dayNum(day) === 1 && span === 'month' ? new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(dayDate(day)) : dayNum(day)}</span>
 									</div>
 									{#each wk.bars.filter((b) => b.col === c) as b (b.ev.id)}
 										<div class="dv-cal-slot" class:before={b.before} class:after={b.after} style:top="{HEAD + b.lane * LANE}px" style:--span={b.span}>
@@ -453,7 +457,7 @@
 										</div>
 									{/each}
 									{#if wk.more[c]}
-										<Popover.Root>
+										<Popover.Root bind:open={() => moreDay === day, (on) => (moreDay = on ? day : moreDay === day ? null : moreDay)}>
 											<Popover.Trigger class="dv-cal-more" style="top: {HEAD + wk.used * LANE}px" data-testid="calendar-more">+{wk.more[c]}<span class="dv-cal-more-word">{' more'}</span></Popover.Trigger>
 											<Popover.Content class="w-64 gap-1 p-1.5" align="start" aria-label={LONG.format(dayDate(day))}>
 												<p class="dv-cal-more-head">{LONG.format(dayDate(day))}</p>
@@ -662,13 +666,28 @@
 	.dv-cal-day.drop {
 		background: color-mix(in oklab, var(--primary) 10%, var(--background));
 	}
+	/* The day's number at the end, New before it when both fit; in a day too narrow for both
+	   ("Dec 1" in a phone's month) New wraps onto a line the head's height cuts off. */
 	.dv-cal-date {
 		display: flex;
+		flex-direction: row-reverse;
+		flex-wrap: wrap;
 		align-items: center;
-		justify-content: flex-end;
+		align-content: flex-start;
 		gap: var(--parasol-space-1);
 		height: 28px;
-		padding: 0 var(--parasol-space-1-5);
+		padding: 2px var(--parasol-space-1-5) 0;
+		overflow: hidden;
+		container-type: inline-size;
+	}
+	/* A narrow day draws its head tighter, so New still fits beside a day's number. */
+	@container (max-width: 4.5rem) {
+		.dv-cal-num {
+			margin-inline-end: calc(-1 * var(--parasol-space-1));
+		}
+		.dv-cal-day :global(.dv-cal-add) {
+			margin-inline-end: calc(-1 * var(--parasol-space-1));
+		}
 	}
 	.dv-cal-num {
 		min-width: var(--parasol-space-6);
@@ -719,15 +738,23 @@
 			white-space: nowrap;
 		}
 	}
+	/* A narrow event keeps its title: the time is still read out, and the hours show it. */
+	@container (max-width: 7rem) {
+		:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-item .dv-cal-time) {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
+	}
 	.dv-cal :global(.dv-cal-more:is(:hover, [data-state='open'])) {
 		background: var(--accent);
 		color: var(--foreground);
 	}
 	/* New on a day shows on hover (and when the day holds the focus). */
 	.dv-cal-day :global(.dv-cal-add) {
-		flex-shrink: 1;
-		min-width: 0;
-		overflow: hidden;
 		opacity: 0;
 	}
 	/* Not while an event is dragged: the pointer is moving it, not adding one. */
@@ -761,6 +788,8 @@
 		align-items: center;
 		gap: var(--parasol-space-1);
 		height: 100%;
+		/* Its width is the slot's; the time below hides in a narrow one. */
+		container-type: inline-size;
 		padding: 0 var(--parasol-space-1-5);
 		/* An event, the same in the month, the All day strip and the hours: a tint of its colour
 		   (--ev: the theme's primary, or its option's hue with Color by) with a bar of it at the
