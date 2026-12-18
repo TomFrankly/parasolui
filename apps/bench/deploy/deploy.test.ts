@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
 import { expect, test } from 'vitest'
 import { buildSite } from './build.mjs'
-import { IMMUTABLE, REVALIDATE, appUrl, checkSite, corsRules, dataCacheControl, dataUrl, headersFile, readSite, redact, wranglerConfig } from './site.mjs'
+import { IMMUTABLE, REVALIDATE, appUrl, checkSite, corsRules, dataCacheControl, dataUrl, headersFile, readSite, redact, sitemapFile, wranglerConfig } from './site.mjs'
 import { datasetFiles, digests, folderOf, localProblem, plan, pool, servesHost } from './upload-data.mjs'
 
 const site = checkSite({ worker: 'app', host: 'kit.example.com', base: '/demo/', repo: 'https://example.com/repo', data: { bucket: 'app-data', host: 'data.kit.example.com', dataset: 'v2' } })
@@ -53,6 +53,18 @@ test('hashed files are cached for good, pages revalidate, and no path gets two C
 	const root = headersFile(checkSite({ ...site, base: '/' }))
 	expect(root.match(/^\/assets\/\*$/m)).toHaveLength(1)
 	expect(root.match(/^\/$/gm)).toHaveLength(1)
+})
+
+test('search: false keeps every page out of search; without it only the sample data is', () => {
+	const rulesOf = (text: string) => text.split(/\n(?=\/)/).map((block) => block.split('\n'))
+	const off = rulesOf(headersFile(checkSite({ ...site, search: false })))
+	expect(off.find(([path]) => path === '/*')).toContain('  X-Robots-Tag: noindex')
+	expect(sitemapFile(checkSite({ ...site, search: false }))).not.toContain('<loc>')
+	const on = rulesOf(headersFile(checkSite({ ...site, search: undefined })))
+	expect(on.find(([path]) => path === '/*')).not.toContain('  X-Robots-Tag: noindex')
+	for (const path of ['/demo/*', '/demos']) expect(on.find(([p]) => p === path)).toContain('  X-Robots-Tag: noindex')
+	expect(sitemapFile(checkSite({ ...site, search: undefined }))).toContain('<loc>https://kit.example.com/</loc>')
+	expect(() => checkSite({ ...site, search: 'no' })).toThrow(/search/)
 })
 
 test('only the app’s origin may fetch the data, and range-read it', () => {
@@ -183,7 +195,7 @@ test('every npm project in the repo pins exact versions and runs no install scri
 test('builds the site under a base path, with every theme file under it', async () => {
 	const out = mkdtempSync(join(tmpdir(), 'bench-site-'))
 	try {
-		const site = checkSite({ ...readSite(), base: '/nested/demo/' })
+		const site = checkSite({ ...readSite(), base: '/nested/demo/', search: undefined })
 		await buildSite(site, { outDir: out, data: null })
 		const pub = join(out, 'public')
 		for (const page of ['index.html', '404.html', 'robots.txt', 'sitemap.xml', 'llms.txt', 'nested/demo/index.html']) expect(existsSync(join(pub, page)), page).toBe(true)
@@ -191,6 +203,13 @@ test('builds the site under a base path, with every theme file under it', async 
 		const landing = readFileSync(join(pub, 'index.html'), 'utf8')
 		expect(landing).toContain(`<link rel="canonical" href="https://${site.host}/" />`)
 		expect(readFileSync(join(pub, '_headers'), 'utf8')).toMatch(/^\/nested\/demo\/\*\n  X-Robots-Tag: noindex$/m)
+		// Its demos' own page is kept out of search too, by its header and in the page.
+		expect(readFileSync(join(pub, '_headers'), 'utf8')).toMatch(/^\/demos\n  X-Robots-Tag: noindex$/m)
+		expect(readFileSync(join(pub, 'demos.html'), 'utf8')).toContain('<meta name="robots" content="noindex" />')
+		expect(landing).not.toContain('noindex')
+		// The agent prompt's docs index is a page this deploy has.
+		expect(landing).toContain(`https://${site.host}/llms.txt`)
+		expect(landing).not.toContain('docs/index.md')
 		const html = readFileSync(join(pub, 'nested/demo/index.html'), 'utf8')
 		const map = JSON.parse(/<script type="application\/json" id="parasol-theme-sheets">([^<]*)<\/script>/.exec(html)?.[1] ?? '{}')
 		const sheets = Object.entries((map.sheets ?? {}) as Record<string, string>)

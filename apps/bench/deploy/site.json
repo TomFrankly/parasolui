@@ -1,9 +1,10 @@
 {
-	"$comment": "Where Parasol Bench is deployed. Moving it to another host or path is a change here only; see docs/deploy-static-app.md. data.media: the earlier version whose media this one reuses.",
+	"$comment": "Where Parasol Bench is deployed. Moving it to another host or path is a change here only; see docs/deploy-static-app.md. search: false sends noindex for every page, until the site is ready to be found; take the line out to let the landing page be indexed. data.media: the earlier version whose media this one reuses.",
 	"worker": "parasol-bench",
 	"host": "parasolui.thomasjfrank.com",
 	"base": "/demo/",
 	"repo": "https://github.com/TomFrankly/parasolui",
+	"search": false,
 	"data": {
 		"bucket": "parasol-bench-data",
 		"host": "data.parasolui.thomasjfrank.com",

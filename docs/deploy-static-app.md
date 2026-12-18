@@ -91,7 +91,7 @@ file in the site's root says so:
 ```
 
 The last rule keeps the demo out of search results: it's an app of sample data, and the landing
-page at `/` is what a search should find (`sitemap.xml` lists only that page). Crawlers and agents can still read it.
+page at `/` is what a search should find (`sitemap.xml` lists only that page). Crawlers and agents can still read it. To keep the whole host out of search while a site isn't ready to be found, set `"search": false` in `site.json`: every page is then sent with that header and the sitemap lists nothing.
 
 `no-cache` means the browser may keep the page but must ask before it uses it again, so a deploy
 shows on the next visit. The pages are sent without an `ETag` or `Last-Modified`, though, so the
