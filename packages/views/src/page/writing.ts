@@ -21,6 +21,13 @@ export type PageEditorOptions = Partial<Pick<ComponentProps<typeof PageEditor>, 
 export type PageWriting = {
 	/** Paper mode for row `id`: its column on a sheet over a desk (PageShell `paper`). */
 	paper?: (id: string) => boolean
+	/** Row `id`'s own desk in Paper mode (its Paper Background, @parasolui/ui/writing's pageDesk.desk), or undefined for the app's (PageShell `desk`). */
+	desk?: (id: string) => { color: string; image: string | null } | undefined
+	/** Whether the desk picture's Reposition is open over row `id`'s desk, and how the page says it closed (PageShell `deskRepositioning`). */
+	deskRepositioning?: {
+		on: (id: string) => boolean
+		set: (id: string, on: boolean) => void
+	}
 	/** Focus mode now: the bar slides away, the table of contents goes, and a side or center peek opens as a full page until it ends. */
 	focus?: () => boolean
 	/** The properties stay in Focus mode (writingSetting.focus.details); without it they step away. */
