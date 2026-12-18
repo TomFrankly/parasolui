@@ -10,6 +10,9 @@
   One line, below: `list: { inline: true }` puts each row's properties at the end of the title's
   line, for a view placed in a page. That view has its own tab icon (`icon`), and `filterBar={false}`
   leaves out the filter chips under its toolbar: the Filter button still counts its one rule.
+
+  Title lines, last: with Lines on Auto a row's properties wrap as they need, and
+  `list: { titleLines: 2 }` (Layout settings' Title lines) cuts a long title after two lines.
 -->
 <script lang="ts">
 	import { MemorySource, ViewHost } from '@parasolui/views'
@@ -75,6 +78,23 @@
 			fields: TASKS.map((f) => ({ id: f.id, hidden: f.id === 'done' })),
 		}),
 	)
+
+	// Lines on Auto with Title lines 2: a long title ends in "…" after its second line.
+	const READING: Field[] = [
+		{ id: 'title', name: 'Title', type: 'text', primary: true },
+		{ id: 'site', name: 'Site', type: 'text' },
+		{ id: 'minutes', name: 'Minutes', type: 'number' },
+	]
+	const ARTICLES: [string, string, number][] = [
+		['How small teams keep a design system consistent across a dozen apps without a dedicated maintainer or a weekly sync meeting', 'Field Notes', 12],
+		['Why lists beat tables on a phone', 'Interface Weekly', 4],
+		['A long look at how mail apps decide what goes in a row, from the sender’s name to the first words of the message and the time it came in', 'The Margin', 18],
+	]
+	const reading = new MemorySource(
+		READING,
+		ARTICLES.map(([title, site, minutes], i) => ({ id: `a${i + 1}`, values: { title, site, minutes } })),
+	)
+	const readingView = $state(makeView(READING, { name: 'Reading list', kind: 'list', list: { titleLines: 2 } }))
 </script>
 
 <div class="h-[30rem] overflow-hidden rounded-lg border">
@@ -84,4 +104,9 @@
 <h3 class="text-title mt-4 mb-2 font-medium">One line</h3>
 <div class="h-[15rem] overflow-hidden rounded-lg border" data-testid="example-list-inline">
 	<ViewHost source={tasks} view={taskView} filterBar={false} paneId="catalog-listrows-inline" />
+</div>
+
+<h3 class="text-title mt-4 mb-2 font-medium">Title lines</h3>
+<div class="h-[15rem] w-[22rem] max-w-full overflow-hidden rounded-lg border" data-testid="example-list-title-lines">
+	<ViewHost source={reading} view={readingView} paneId="catalog-listrows-title-lines" />
 </div>

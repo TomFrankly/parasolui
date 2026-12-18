@@ -273,7 +273,9 @@ export function graphOf(view: ViewConfig, fields: Field[]): { field: Field | nul
  *   at its end (the default).
  * - `aside`: a property shown at the end of the title line, right-aligned (a date or time, as in Mail).
  *   `asidePlace: 'above'` puts it on a line of its own above the title, at the start (Evernote's date).
- * - `titleLines`: 2 lets a title wrap to a second line before it ends in "…" (Wrap titles).
+ * - `titleLines`: the most lines a title takes before it ends in "…". With `lines` unset (Auto) it's
+ *   Title lines: 1, 2 or 3, and unset lets a title wrap as far as it needs. With `lines` set, 2 or more
+ *   lets a title wrap to a second line (Wrap titles); a one-line row keeps it to one.
  * - `lines`: how many lines a row takes. 1: the title alone. 2: the properties under it, on one line
  *   cut to fit. 3: then a preview line, `preview`: the page's content (`'content'`) or a text
  *   property, cut to one line (a mail's opening words). Unset: the properties wrap as they need.
@@ -303,7 +305,7 @@ export type ListRows = {
 	picture?: 'start' | 'end'
 	aside?: string | null
 	asidePlace?: 'end' | 'above'
-	titleLines?: 1 | 2
+	titleLines?: 1 | 2 | 3
 	lines?: 1 | 2 | 3
 	previewLines?: 1 | 2 | 3
 	preview?: string | null
@@ -340,7 +342,8 @@ export const listRows = (view: ViewConfig) => ({
 	picture: view.list?.picture ?? 'end',
 	aside: view.list?.aside ?? null,
 	asidePlace: view.list?.asidePlace ?? 'end',
-	titleLines: view.list?.titleLines ?? 1,
+	// A row of set lines wraps a title to two at most (Wrap titles); on Auto it's the view's own (Title lines).
+	titleLines: view.list?.lines || view.list?.inline ? (Math.min(view.list.titleLines ?? 1, 2) as 1 | 2) : (view.list?.titleLines ?? 1),
 	lines: view.list?.lines ?? null,
 	previewLines: view.list?.previewLines ?? 1,
 	preview: view.list?.preview ?? null,
@@ -357,7 +360,7 @@ export const listRows = (view: ViewConfig) => ({
  */
 export const listCard = (view: ViewConfig): boolean => {
 	const r = view.list
-	return r?.lines === 3 && !!r.preview && ((r.previewLines ?? 1) > 1 || r.titleLines === 2)
+	return r?.lines === 3 && !!r.preview && ((r.previewLines ?? 1) > 1 || (r.titleLines ?? 1) > 1)
 }
 /** The properties a list row draws on its own (the title-line one, the preview, the unread mark, the checkbox), so its property line leaves them out. */
 export const listOwnFields = (view: ViewConfig): Set<string> => {
