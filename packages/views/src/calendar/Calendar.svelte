@@ -306,6 +306,12 @@
 </script>
 
 {#snippet bar(e: CalEvent, inList = false)}
+	<!-- A day's "+N more" list is in a popover, outside the calendar: a box of this component's own
+	     round each of its events carries the event's look there. -->
+	{#if inList}<div class="dv-cal-pop">{@render event(e, true)}</div>{:else}{@render event(e, false)}{/if}
+{/snippet}
+
+{#snippet event(e: CalEvent, inList: boolean)}
 	{@const on = vm.sel.isRow(e.id)}
 	{@const t = timeOf(e)}
 	<!-- Drawn as selected unless it's the open event selected on its own (vm.showsSelected): that one keeps the open look. -->
@@ -696,7 +702,7 @@
 	.dv-cal :global(.dv-cal-slot.before.after) {
 		width: calc(var(--span) * 100% + (var(--span) - 1) * 1px);
 	}
-	.dv-cal :global(.dv-cal-item) {
+	:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-item) {
 		display: flex;
 		align-items: center;
 		gap: var(--parasol-space-1);
@@ -719,45 +725,45 @@
 		   rest); a drag in the month shows the grabbing hand while it's held. */
 		cursor: pointer;
 	}
-	.dv-cal :global(.before .dv-cal-item) {
+	:is(.dv-cal, .dv-cal-pop) :global(.before .dv-cal-item) {
 		border-inline-start: 1px solid transparent;
 		border-start-start-radius: 0;
 		border-end-start-radius: 0;
 	}
-	.dv-cal :global(.after .dv-cal-item) {
+	:is(.dv-cal, .dv-cal-pop) :global(.after .dv-cal-item) {
 		border-start-end-radius: 0;
 		border-end-end-radius: 0;
 	}
 	/* Hover: the kit's hover tint over the event's own (a stronger mix of its colour alone barely
 	   showed, in dark themes most). */
-	.dv-cal :global(.dv-cal-item:is(:hover, .sizing):not(.on)) {
+	:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-item:is(:hover, .sizing):not(.on)) {
 		background-image: linear-gradient(var(--parasol-tint-hover), var(--parasol-tint-hover));
 	}
-	.dv-cal :global(.dv-cal-item:is(.current, .on)) {
+	:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-item:is(.current, .on)) {
 		border-color: var(--ev);
 	}
-	.dv-cal :global(.dv-cal-item.on) {
+	:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-item.on) {
 		background: color-mix(in oklab, var(--ev) calc(var(--ev-mix) + 16%), var(--background));
 	}
-	.dv-cal :global(.dv-cal-item.hidden-row) {
+	:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-item.hidden-row) {
 		opacity: 0.5;
 	}
-	.dv-cal :global(.dv-cal-item.in-list) {
+	:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-item.in-list) {
 		height: var(--parasol-space-7);
 	}
-	.dv-cal :global(.dv-cal-item.in-list + .dv-cal-item.in-list) {
+	.dv-cal-pop + .dv-cal-pop {
 		margin-top: var(--parasol-space-0-5);
 	}
-	.dv-cal :global(.dv-cal-time) {
+	:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-time) {
 		flex: none;
 		color: var(--muted-foreground);
 		font-variant-numeric: tabular-nums;
 	}
 	/* The event's page icon: the gap spaces it. */
-	.dv-cal :global(.dv-cal-item .dv-cal-icon) {
+	:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-item .dv-cal-icon) {
 		margin-inline-end: 0;
 	}
-	.dv-cal :global(.dv-cal-item .dv-cal-title) {
+	:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-item .dv-cal-title) {
 		flex: 1;
 		min-width: 0;
 		font-weight: 500;
