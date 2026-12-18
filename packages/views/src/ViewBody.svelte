@@ -97,7 +97,6 @@
 		/* The list's edges (ListPane: a 16px gutter and 12px in each row), so the panel lines up with the rows it covers. */
 		--dv-settings-gutter: var(--parasol-space-4);
 		--dv-settings-pad: var(--parasol-space-3);
-		--dv-settings-field-inset: var(--parasol-space-4);
 	}
 	.dv-layout {
 		position: relative;

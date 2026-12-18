@@ -227,7 +227,7 @@ for (const width of [1280, 349]) {
 			await expect(panel.getByTestId('settings-back')).toHaveCount(id === 'root' ? 0 : 1)
 			await page.mouse.move(0, 0)
 			await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
-			// The first page's name field lines its icon up over the rows' icons by its own rule; its rows set the edges.
+			// The first page's rows set the edges; its name row is measured against them below.
 			const bars = panel.locator(`.dv-settings-head, ${id === 'root' ? '.dv-settings-rows' : '.dv-settings-body > *'}`)
 			const n = await bars.count()
 			const { bad, seen, found } = await barEdges(page, { bars, ends: [false, ...Array(n - 1).fill(true)], boxed: '.dvp-card, .dvp-group' })
@@ -236,6 +236,13 @@ for (const width of [1280, 349]) {
 			const own = found.slice(1).filter((f) => f.left !== null)
 			const edges = { left: Math.min(...own.map((f) => f.left!)) - box.x, right: box.x + box.width - Math.max(...own.map((f) => f.right!)) }
 			first ??= edges
+			if (id === 'root') {
+				// The name's row: the icon's box starts where the rows' icons do, the field ends where their chevrons do.
+				const name = (await panel.locator('.dv-settings-name > :first-child').boundingBox())!
+				const field = (await panel.locator('.dv-settings-name > :last-child').boundingBox())!
+				const row = { left: name.x - box.x, right: box.x + box.width - (field.x + field.width) }
+				if (Math.abs(row.left - edges.left) > 1 || Math.abs(row.right - edges.right) > 1) problems.push(`root: the name's row ${row.left.toFixed(1)} … ${row.right.toFixed(1)} from the sides, the rows' ${edges.left.toFixed(1)} … ${edges.right.toFixed(1)}`)
+			}
 			if (Math.abs(edges.left - first.left) > 1 || Math.abs(edges.right - first.right) > 1) problems.push(`${id}: text ${edges.left.toFixed(1)} … ${edges.right.toFixed(1)} from the sides, the first page's ${first.left.toFixed(1)} … ${first.right.toFixed(1)}`)
 			// Close ends on the toolbar's end.
 			const ends = await barEdges(page, { bars: page.locator('[data-testid="toolbar"], [data-testid="settings-panel"] .dv-settings-head').filter({ visible: true }), starts: [false, false] })
