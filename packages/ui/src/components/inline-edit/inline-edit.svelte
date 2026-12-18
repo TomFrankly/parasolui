@@ -1,7 +1,8 @@
 <!--
   Text typed in place: a name or a title that reads as plain text and, while `editing`, is a
   field over that text with the text selected. Enter or leaving the field keeps what was typed,
-  Esc drops it. It hands the trimmed text to `oncommit` and changes nothing itself: the owner
+  Esc drops it. A click elsewhere keeps it and does what it was aimed at too (another row, a
+  button), as Google Sheets and Notion do. It hands the trimmed text to `oncommit` and changes nothing itself: the owner
   decides what an empty or an unchanged name means. When it finishes, the focus goes back to the
   nearest `[data-focus-park]` ancestor (a list or a table that holds the focus for its keys), so
   the keys keep working.
@@ -140,7 +141,7 @@
 			else if (e.key === 'Escape') (e.preventDefault(), finish(false, true))
 		}}
 		onblur={(e) => finish(true, !e.relatedTarget)}
-		{@attach clickAway(() => finish(true, true))}
+		{@attach clickAway(() => finish(true, true), { through: true })}
 		onpointerdown={(e) => e.stopPropagation()}
 	/>
 {:else}

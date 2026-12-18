@@ -6,6 +6,7 @@
   menu); hidden ones are listed to show again. Orders the rows can change hold still while you work (ViewModel.result, the Re-sort toast).
 -->
 <script lang="ts">
+	import { barEdges } from '@parasolui/ui/toolbar'
 	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import { Switch } from '@parasolui/ui/switch'
@@ -179,7 +180,7 @@
 		{/if}
 	</div>
 	{#if vm.view.group && groups.length}
-		<div class="dvp-panel-foot">
+		<div class="dvp-panel-foot" {@attach barEdges()}>
 			<Button variant="ghost" size="sm" class={quiet} onclick={() => vm.view.group && (vm.view.group.collapsed = [])}>Expand all</Button>
 			<Button variant="ghost" size="sm" class={quiet} onclick={() => vm.view.group && (vm.view.group.collapsed = groups.map((g) => g.key))}>Collapse all</Button>
 		</div>

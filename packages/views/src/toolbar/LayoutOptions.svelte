@@ -79,6 +79,8 @@
 	const initialsFrom = $derived([NO_FIELD, ...vm.source.fields.filter((f) => f.type === 'text').map((f): Pick => ({ id: f.id, name: f.name, icon: vm.icon(f) as IconName }))])
 	const initialsNow = $derived(initialsFrom.find((o) => o.id === (rows.initials ?? '')) ?? NO_FIELD)
 	const linesNow = $derived(LINES.find((o) => o.id === String(rows.lines ?? '')) ?? LINES[0])
+	/** With Lines on Auto: the most lines a title takes (ListRows.titleLines), Auto for as many as it needs. */
+	const titleLinesNow = $derived(LINES.find((o) => o.id === String(vm.view.list?.titleLines ?? '')) ?? LINES[0])
 	/** Where the title line's property goes (ListRows.asidePlace): at the line's end, or on a line above the title (Evernote's date). */
 	const PLACES: Pick[] = [{ id: 'end', name: 'Beside title', icon: 'lucide:arrow-right' }, { id: 'above', name: 'Above title', icon: 'lucide:arrow-up-to-line' }]
 	const placeNow = $derived(PLACES.find((o) => o.id === rows.asidePlace) ?? PLACES[0])
@@ -220,6 +222,11 @@
 				<SettingRow size="sm" label="Lines">
 					<PanelPick items={LINES} key={(o: Pick) => o.id} label={(o: Pick) => o.name} selected={(o: Pick) => o.id === linesNow.id} onSelect={(o: Pick) => setRows({ lines: o.id ? (Number(o.id) as 1 | 2 | 3) : undefined })} search={false} listLabel="Lines" align="end" name="Lines" value={linesNow.name} testid="list-lines" itemTestid={(o: Pick) => `list-lines-${o.id || 'auto'}`} />
 				</SettingRow>
+				{#if !rows.lines && !rows.inline}
+					<SettingRow size="sm" label="Title lines">
+						<PanelPick items={LINES} key={(o: Pick) => o.id} label={(o: Pick) => o.name} selected={(o: Pick) => o.id === titleLinesNow.id} onSelect={(o: Pick) => setRows({ titleLines: o.id ? (Number(o.id) as 1 | 2 | 3) : undefined })} search={false} listLabel="Title lines" align="end" name="Title lines" value={titleLinesNow.name} testid="list-title-max" itemTestid={(o: Pick) => `list-title-max-${o.id || 'auto'}`} />
+					</SettingRow>
+				{/if}
 				{#if rows.lines === 3}
 					<SettingRow size="sm" label="Preview">
 						<PanelPick items={previews} key={(o: Pick) => o.id} label={(o: Pick) => o.name} icon={(o: Pick) => o.icon} selected={(o: Pick) => o.id === previewNow.id} onSelect={(o: Pick) => setRows({ preview: o.id || undefined })} listLabel="Preview" align="end" name="Preview" value={previewNow.name} valueIcon={previewNow.icon} testid="list-preview-source" itemTestid={(o: Pick) => `list-preview-source-${o.id || 'none'}`} />
@@ -232,7 +239,7 @@
 				{/if}
 				{#if rows.lines === 2 || rows.lines === 3}
 					<SettingRow size="sm" label="Wrap titles">
-						<Switch checked={rows.titleLines === 2} onCheckedChange={(v) => setRows({ titleLines: v ? 2 : undefined })} aria-label="Wrap titles" data-testid="list-title-lines" />
+						<Switch checked={rows.titleLines > 1} onCheckedChange={(v) => setRows({ titleLines: v ? 2 : undefined })} aria-label="Wrap titles" data-testid="list-title-lines" />
 					</SettingRow>
 				{/if}
 				{#if unreads.length > 1}

@@ -22,6 +22,7 @@
 	import { EditableIcon } from '@parasolui/ui/icon-picker'
 	import { iconSources, iconText } from '@parasolui/ui/icon-value'
 	import { settingRows, shellTooltip } from '@parasolui/ui/desktop'
+	import { barEdges } from '@parasolui/ui/toolbar'
 	import { listFade } from '@parasolui/ui/list'
 	import { filterCount } from '../core/view'
 	import { layoutOf } from '../layouts'
@@ -110,7 +111,7 @@
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <aside class="dv-settings" class:embedded bind:this={box} aria-label="View settings" data-testid="settings-panel" {onkeydown}>
-	<header class="dv-settings-head">
+	<header class="dv-settings-head" {@attach barEdges()}>
 		{#if page !== 'root'}
 			<Button variant="ghost" size="icon-sm" class={quietIcon} aria-label="Back" onclick={() => go(up)} data-testid="settings-back" {@attach shellTooltip({ text: 'Back (Esc)' })}><ParasolIcon name="lucide:chevron-left" class="size-4" /></Button>
 		{/if}
@@ -173,12 +174,18 @@
 		/* Docked: a 12px gutter, so the name row's boxes and the rows' hover stand clear of the pane's edge. */
 		--g: var(--dv-settings-gutter, var(--parasol-space-3));
 		--p: var(--dv-settings-pad, var(--parasol-space-1-5));
+		/* Where every page's text starts and ends: the first page's rows' icons and chevrons. */
+		--dv-settings-inset: calc(var(--g) + var(--p));
+		/* Where the head's Close ends: on the toolbar's end (the bar gutter, or a toolbar's own 12px). */
+		--dv-settings-end: var(--parasol-bar-gutter, var(--parasol-space-3));
 	}
 	/* In a host's popover: its own edge is the popover's; the drill-in pages that fill (Properties)
 	   get a height to fill. */
 	.dv-settings.embedded {
 		/* In a popover, its own padding is the gutter. */
 		--g: var(--dv-settings-gutter, var(--parasol-space-1-5));
+		/* No toolbar beside it: Close ends with the pages. */
+		--dv-settings-end: var(--dv-settings-inset);
 		width: 100%;
 		border-inline-start: none;
 		background: transparent;
@@ -192,11 +199,11 @@
 		align-items: center;
 		gap: var(--parasol-space-1);
 		height: calc(var(--parasol-control-h-md) + var(--parasol-inset));
-		padding: 0 var(--parasol-space-2) 0 calc(var(--g) + var(--p));
+		/* A bar (barEdges): Back's and Close's icons, not their buttons, sit on its edges, so the title
+		   or Back starts where the page's text does and Close ends where the toolbar's last icon does. */
+		--parasol-bar-gutter: var(--dv-settings-end);
+		padding: 0 calc(var(--dv-settings-end) - var(--parasol-bar-hang-end, 0px)) 0 calc(var(--dv-settings-inset) - var(--parasol-bar-hang-start, 0px));
 		flex: none;
-	}
-	.dv-settings-head:has(> :global(button:first-child)) {
-		padding-inline-start: var(--g);
 	}
 	.dv-settings-title {
 		flex: 1;
@@ -223,7 +230,7 @@
 		display: flex;
 		align-items: center;
 		gap: var(--parasol-space-1-5);
-		padding: var(--parasol-space-1) var(--dv-settings-field-inset, calc(var(--g) + var(--p))) var(--parasol-space-2);
+		padding: var(--parasol-space-1) var(--dv-settings-field-inset, var(--dv-settings-inset)) var(--parasol-space-2);
 	}
 	.dv-settings-iconbox {
 		display: inline-grid;
@@ -244,12 +251,44 @@
 	.dv-settings-name:has(.dv-settings-iconbox) {
 		padding-inline: calc(var(--g) + var(--p) - 0.5rem);
 	}
+	/* Every page keeps the first page's edges. The panels' own padding is a popover's; here their text
+	   (a label, a search field, a rule's card) starts and ends on the inset, and a list of rows with a
+	   hover fill (Properties) has its rows' boxes where the first page's rows have theirs. */
+	.dv-settings-body :global(:is(.dvp-panel-head, .dvp-panel-body)) {
+		padding-inline: var(--dv-settings-inset);
+	}
+	/* The foot and the tabs are bars (barEdges): a ghost button's or a tab's icon and label, not its
+	   fill, sit on the inset. */
+	.dv-settings-body :global(:is(.dvp-panel-foot, .dv-tabs)) {
+		--parasol-bar-gutter: var(--dv-settings-inset);
+		padding-inline: calc(var(--dv-settings-inset) - var(--parasol-bar-hang-start, 0px)) calc(var(--dv-settings-inset) - var(--parasol-bar-hang-end, 0px));
+	}
+	.dv-settings-body :global(.dvp-panel-empty) {
+		padding-inline: 0;
+	}
+	.dv-settings-body :global(.dv-fields) {
+		padding-inline: var(--g);
+	}
+	/* A property's grip and eye (or lock) icons, not their boxes, on the inset, as the first page's
+	   rows' icons and chevrons are: each box is wider than its 14px icon by the room around it. */
+	.dv-settings-body :global(.dv-fields .dv-field) {
+		padding-inline: calc(var(--p) - (var(--parasol-space-5) - 0.875rem) / 2) calc(var(--p) - (var(--parasol-space-6) - 0.875rem) / 2);
+	}
+	/* Shown and Hidden on the inset, and Hide all's label (an xs ghost button's) ending on it. */
+	.dv-settings-body :global(.dv-fields .dv-head) {
+		padding-inline: var(--p) calc(var(--p) - var(--parasol-space-2));
+	}
+	/* A popover's foot is ruled off from its list; here the page goes on below it, so a rule would
+	   cut it in two. */
+	.dv-settings-body :global(.dvp-panel-foot) {
+		border-top: 0;
+	}
 	.dv-settings-iconbox :global(.parasol-editable-icon) {
 		width: 100%;
 		height: 100%;
 	}
 	.dv-settings-prop {
-		padding: 0 calc(var(--g) + var(--p)) var(--parasol-space-3);
+		padding: 0 var(--dv-settings-inset) var(--parasol-space-3);
 	}
 	.dv-settings-rows {
 		display: flex;

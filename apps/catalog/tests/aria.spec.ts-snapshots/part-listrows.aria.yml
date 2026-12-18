@@ -48,3 +48,22 @@
         - gridcell "New":
           - button "New"
   - separator "Page width"
+  - heading "Title lines" [level=3]
+  - toolbar "View":
+    - tablist "Views":
+      - tab "Reading list" [selected]
+    - button "Filter"
+    - button "Sort"
+    - button "Search this view"
+    - button "Settings"
+  - grid "List":
+    - rowgroup:
+      - 'row /How small teams keep a design system consistent across a dozen apps without a dedicated maintainer or a weekly sync meeting Site: Field Notes Minutes: \d+/':
+        - 'gridcell /How small teams keep a design system consistent across a dozen apps without a dedicated maintainer or a weekly sync meeting Site: Field Notes Minutes: \d+/'
+      - 'row "Why lists beat tables on a phone Site: Interface Weekly Minutes: 4"':
+        - 'gridcell "Why lists beat tables on a phone Site: Interface Weekly Minutes: 4"'
+      - 'row /A long look at how mail apps decide what goes in a row, from the sender’s name to the first words of the message and the time it came in Site: The Margin Minutes: \d+/':
+        - 'gridcell /A long look at how mail apps decide what goes in a row, from the sender’s name to the first words of the message and the time it came in Site: The Margin Minutes: \d+/'
+      - row "New":
+        - gridcell "New":
+          - button "New"

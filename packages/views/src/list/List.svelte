@@ -104,7 +104,9 @@
 	)
 	const hasValues = (id: string) => lineFields.some((f) => !f.primary && f.id !== shownCover(vm.view) && !isEmpty(vm.cell(id, f.id).value))
 	/** A title may take two lines (Wrap titles), except on a one-line row. */
-	const titleLines = $derived(rows.titleLines === 2 && !oneLine ? 2 : 1)
+	const titleLines = $derived(rows.titleLines > 1 && !oneLine ? 2 : 1)
+	/** The most lines a title takes: a row of set lines' (above), or on Auto the view's Title lines (unset: as many as it needs). */
+	const titleMax = $derived(rows.lines || rows.inline ? titleLines : vm.view.list?.titleLines)
 	/** Layout settings' Empty properties (ListRows.empty, .placeholders): an empty property's placeholder, a click on which sets it. Only where rows can be edited. */
 	const placeholder = $derived(vm.source.can.edit && !card && (vm.view.list?.empty || vm.view.list?.placeholders) ? (f: Field) => listPlaceholder(vm.view, f) : undefined)
 	/** The view nests sub-items: each row starts with its indent and toggle. */
@@ -397,13 +399,13 @@
 							{#if renames}
 								<!-- Layout settings' Click to rename: the title is a field (a click types in it), and Open sits right after it on hover. -->
 								<span class="dv-title-line" class:editing={vm.renaming === id}>
-									<RowIcon {vm} {id} class="dv-list-icon" place="list" toggle={false} />
-									<ItemTitle {vm} {id} look="quiet" class="dv-title-field" lines={rows.lines || rows.inline ? titleLines : undefined} />
+									<RowIcon {vm} {id} class="dv-list-icon" size="var(--dv-list-icon-size)" place="list" toggle={false} />
+									<ItemTitle {vm} {id} look="quiet" class="dv-title-field" lines={titleMax} />
 									{#if vm.canOpen && vm.renaming !== id}
 										<Button variant="outline" size="xs" class="dv-open h-6 gap-1.5 bg-background px-2 text-label font-medium text-muted-foreground" onclick={() => vm.open(id)} data-testid="open-item" data-search-skip {@attach shellTooltip({ text: openTip(vm.view), keys: '⌘↵' })}><ParasolIcon name="lucide:panel-right-open" class="size-3.5" />Open</Button>
 									{/if}
 								</span>
-							{:else}<span class="dv-title-line"><RowIcon {vm} {id} class="dv-list-icon" place="list" toggle={false} /><ItemTitle {vm} {id} lines={rows.lines || rows.inline ? titleLines : undefined} /></span>{/if}
+							{:else}<span class="dv-title-line"><RowIcon {vm} {id} class="dv-list-icon" size="var(--dv-list-icon-size)" place="list" toggle={false} /><ItemTitle {vm} {id} lines={titleMax} /></span>{/if}
 						{/snippet}
 					</ListRow>
 					{#if toggleAtEnd}<span class="dv-nest"><SubitemToggle {vm} {id} place="list" part="toggle" /></span>{/if}
@@ -610,14 +612,18 @@
 	}
 	/* Click to rename: the title sits at its own width, Open right after it, both on the first line. */
 	.dv-title-line {
+		--dv-list-icon-size: 1.25em;
 		display: flex;
 		align-items: flex-start;
 		gap: var(--parasol-space-1-5);
 		min-width: 0;
 	}
-	/* The page icon sits with the title's first line; the line's gap spaces it. */
+	/* The page icon is centered on the title's first line (it's shorter than the line): it takes the
+	   line's height to measure 1lh by, and its own size is RowIcon's. The line's gap spaces it. */
 	.dv-title-line > :global(.dv-list-icon) {
 		margin-inline-end: 0;
+		line-height: inherit;
+		margin-block: calc((1lh - var(--dv-list-icon-size)) / 2);
 	}
 	.dv-title-line > :global(.dv-title-field) {
 		flex: 0 1 auto;
