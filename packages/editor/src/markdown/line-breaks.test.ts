@@ -104,6 +104,7 @@ describe('writing back with lineBreaks: paragraph', () => {
 	it('round-trips quotes, callouts and tables', () => {
 		roundTrip('> One\n> Two\n>\n> Three\n\nAfter\n');
 		roundTrip('> [!NOTE]\n> One\n> Two\n');
+		roundTrip('> [!faq]- Title\n> One\n> Two\n>\n> > [!info]\n> > Three\n> > Four\n');
 		roundTrip('Before\n| a   | b   |\n| --- | --- |\n| 1   | 2   |\n\nAfter\n');
 	});
 

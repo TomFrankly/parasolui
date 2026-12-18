@@ -1454,6 +1454,27 @@
 			"origin": "Parasol UI"
 		},
 		{
+			"id": "part:callout",
+			"kind": "part",
+			"name": "callout",
+			"group": "Page editor",
+			"summary": "Callouts: blocks in a bordered box, plain or of one of GitHub's five kinds (Note, Tip, Important, Warning, Caution), whose name sits on top and changes the kind, with an icon beside it. **Callout** and each kind's callout in the `/` menu. Markdown: GitHub's alerts, `> [!TIP]`, as a callout made here is written. Any `> [!type]` reads as a callout, as Obsidian reads it: Obsidian's types (`info`, `todo`, `success`, `question`, `bug` and the rest) take the kind nearest their color and Obsidian's icon, one it doesn't know is a Note, and a title after the type (`> [!faq] Why?`) shows in place of the kind's name. The type, a fold mark (`-` or `+`, kept but not folding here) and the title are written back as read until the kind changes.",
+			"import": "@parasolui/editor",
+			"also": [
+				"calloutAt",
+				"setCalloutKind",
+				"wrapInCallout",
+				"CalloutView",
+				"CALLOUT_KINDS",
+				"CALLOUT_LABELS",
+				"CALLOUT_ICONS",
+				"type CalloutKind",
+				"type CalloutHead",
+				"type CalloutControl"
+			],
+			"origin": "Parasol UI"
+		},
+		{
 			"id": "part:footnotes",
 			"kind": "part",
 			"name": "footnotes",
