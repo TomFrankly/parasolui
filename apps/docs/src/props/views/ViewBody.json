@@ -67,9 +67,9 @@
 		{
 			"name": "tabs",
 			"kind": "prop",
-			"type": "boolean",
+			"type": "boolean | 'none'",
 			"required": false,
-			"description": "The views as the toolbar's tabs (on by default in the full toolbar, off in the compact one); false when the app's sidebar lists them."
+			"description": "The views as the toolbar's tabs (on by default in the full toolbar, off in the compact one); false when the app's sidebar lists them; `'none'` when the app draws its own switcher."
 		},
 		{
 			"name": "busy",

@@ -427,8 +427,8 @@
 		view: ViewConfig
 		/** The source's saved views: the toolbar's tabs list them, the same list the app's sidebar shows (design rule 100). Without it, the one view's tab. */
 		views?: SavedViews
-		/** The views as the toolbar's tabs (on by default in the full toolbar). False for an app whose sidebar lists the views (rule 100): the toolbar names the view you're in, and its name opens the view's menu. True with `toolbar="compact"` puts the tabs in the compact bar too: they stay tabs while they fit, then fold into "N more" and last into one menu. */
-		tabs?: boolean
+		/** The views as the toolbar's tabs (on by default in the full toolbar). False for an app whose sidebar lists the views (rule 100): the toolbar names the view you're in, and its name opens the view's menu. True with `toolbar="compact"` puts the tabs in the compact bar too: they stay tabs while they fit, then fold into "N more" and last into one menu. `'none'` for an app that draws its own switcher for the views (a narrow pane): neither the tabs nor the view's name, in either bar. */
+		tabs?: boolean | 'none'
 		/** With `page` and `address`: a row the address names is drawn at once, before the source has it. */
 		openEarly?: boolean
 		/** Draws an opened row in place of the views' own row page. */
