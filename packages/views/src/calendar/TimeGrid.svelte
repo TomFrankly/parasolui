@@ -266,7 +266,7 @@
 							onpointerdown={(e) => press(e, s)}
 							oncontextmenu={(e) => menuItem(e, vm, s.ev.id)}
 						>
-							<span class="dv-tg-head"><RowIcon {vm} id={s.ev.id} size="1.15em" place="card" toggle={false} class="dv-cal-icon" /><ItemTitle {vm} id={s.ev.id} lines={titleLines(length)} class="dv-cal-title" /></span>
+							<span class="dv-tg-title"><RowIcon {vm} id={s.ev.id} size="1.15em" place="card" toggle={false} class="dv-cal-icon" /><ItemTitle {vm} id={s.ev.id} lines={titleLines(length)} class="dv-cal-title" /></span>
 							<!-- A short block gives its line to the title; its time is still read out. -->
 							<span class={length < 45 ? 'sr-only' : 'dv-tg-when'}>{clock(s.top)} – {clock(s.top + length)}</span>
 							{#if editable && resizable}
@@ -418,24 +418,26 @@
 		align-items: center;
 		gap: var(--parasol-space-1);
 	}
-	/* The title (after its page icon) keeps its line over the time; in a short block the time (the start only) gives way. */
-	.dv-tg-head {
+	/* The title (after its page icon) keeps its line over the time; in a short block the time (the
+	   start only) gives way. Its own class, not the day names' (.dv-tg-head), whose padding and
+	   centering aren't a block's. */
+	.dv-tg-title {
 		display: flex;
 		align-items: flex-start;
 		gap: var(--parasol-space-1);
 		min-width: 0;
 	}
-	.dv-tg-head :global(.dv-cal-icon) {
+	.dv-tg-title :global(.dv-cal-icon) {
 		margin: 0.1em 0 0;
 	}
-	.dv-tg-head :global(.dv-cal-title) {
+	.dv-tg-title :global(.dv-cal-title) {
 		flex: 1;
 		min-width: 0;
 	}
-	.dv-tg-cols .dv-tg-col .dv-tg-ev .dv-tg-head {
+	.dv-tg-cols .dv-tg-col .dv-tg-ev .dv-tg-title {
 		flex: none;
 	}
-	.dv-tg-cols .dv-tg-col .dv-tg-ev.short .dv-tg-head {
+	.dv-tg-cols .dv-tg-col .dv-tg-ev.short .dv-tg-title {
 		flex: 1;
 		min-width: 0;
 	}
