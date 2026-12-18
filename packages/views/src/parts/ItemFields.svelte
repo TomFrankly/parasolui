@@ -175,10 +175,9 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
-	/* Optical alignment: a pill's round end and its tint read as starting inside its box, so a line
-	   that opens with one (no name or icon before it) hangs it a little past the edge, and it lines
-	   up with the square-edged title above. A stack opens every line; a flow only its first. */
-	.dv-fields:not(.stack) > .dv-field:first-child:has(> :global(.parasol-tag-list)):not(:has(> .dv-name)),
+	/* Optical alignment: a line that opens with a pill hangs it past the edge to line up with the
+	   title above. Values that wrap don't hang, so each of their lines starts at the same x. */
+	.dv-fields.line > .dv-field:first-child:has(> :global(.parasol-tag-list)):not(:has(> .dv-name)),
 	.dv-fields.stack > .dv-field:has(> :global(.parasol-tag-list)):not(:has(> .dv-name)) {
 		translate: calc(-1 * var(--dv-pill-hang)) 0;
 	}
