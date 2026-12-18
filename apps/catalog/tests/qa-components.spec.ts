@@ -167,7 +167,7 @@ test.describe('DropdownMenu', () => {
 			const textX = (el: Element) => {
 				const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
 				for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-					if (!n.textContent!.trim() || n.parentElement!.closest('[data-slot$="shortcut"], [data-slot$="-value"]')) continue
+					if (!n.textContent!.trim() || n.parentElement!.closest('[data-slot$="shortcut"], [data-slot$="-value"], [data-menu-icon]')) continue
 					const r = document.createRange()
 					r.selectNodeContents(n)
 					return Math.round(r.getBoundingClientRect().left - left)
@@ -191,7 +191,8 @@ test.describe('DropdownMenu', () => {
 
 	test('a menu with a leading icon on any row starts every row in one text column, its headings at the leading edge', async ({ page }) => {
 		await page.goto('/#/solo/part:dropdownmenu')
-		for (const name of ['Flow', 'Caption options']) {
+		// Workspace's radio rows start with an avatar marked data-menu-icon, after the radio's indicator.
+		for (const name of ['Flow', 'Caption options', 'Workspace']) {
 			await page.getByRole('button', { name }).click()
 			const { rows } = await rowShapes(page)
 			const said = `${name}: ${rows.map((r) => `${r.name} ${r.x}`).join(', ')}`

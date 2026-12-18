@@ -133,9 +133,8 @@
 	<div class="dvp-panel-body">
 		<!-- Layout type: a dropdown of the layouts as cards, searchable (the Theme menu's GalleryPicker, as TilePicker). A pick closes it (rule 80). -->
 		<SettingRow size="sm" label="Layout type">
-			<TilePicker label="Layout type" noun={['layout', 'layouts']} groups={kindGroups} value={kind} key={(l: Layout) => l.id} name={(l: Layout) => l.label} keywords={(l: Layout) => KIND_WORDS[l.id]} locked={(l: Layout) => !vm.canShowAs(l.id)} onpick={(l: Layout) => switchKind(vm, l.id)} columns={2} fit closeOnPick align="end" bind:open={kindsOpen} data-testid="layout-kind">
+			<TilePicker label="Layout type" noun={['layout', 'layouts']} groups={kindGroups} value={kind} key={(l: Layout) => l.id} name={(l: Layout) => l.label} keywords={(l: Layout) => KIND_WORDS[l.id]} locked={(l: Layout) => !vm.canShowAs(l.id)} onpick={(l: Layout) => switchKind(vm, l.id)} thumbIcon={(l: Layout) => l.icon} columns={2} fit closeOnPick align="end" bind:open={kindsOpen} data-testid="layout-kind">
 				{#snippet preview(l: Layout)}<span class="dv-kind" data-kind={l.id}><ParasolIcon name={l.icon} class="size-6" /></span>{/snippet}
-				{#snippet thumb(l: Layout)}<span class="dv-kind-thumb"><ParasolIcon name={l.icon} class="size-4" /></span>{/snippet}
 			</TilePicker>
 		</SettingRow>
 		{#if vm.paged && !vm.canGroup}<p class="dv-kinds-note" data-testid="layout-paged-note">Board, gallery, calendar and graph need every row. This list loads its rows as you scroll.</p>{/if}
@@ -309,13 +308,5 @@
 		margin: 0 0 var(--parasol-space-2);
 		color: var(--muted-foreground);
 		font-size: var(--parasol-type-label);
-	}
-	.dv-kind-thumb {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		width: 100%;
-		height: 100%;
-		color: var(--muted-foreground);
 	}
 </style>

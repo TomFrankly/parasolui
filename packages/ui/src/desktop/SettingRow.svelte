@@ -220,10 +220,14 @@
 		margin-inline-start: var(--parasol-space-2);
 		vertical-align: middle;
 	}
+	/* A description stops well short of the control (Notion's Preferences): never past three
+	   quarters of its column or a comfortable line, and its last line is never one word. */
 	.parasol-setting-description {
+		max-width: min(32rem, 75%);
 		margin: 0;
 		font-size: var(--parasol-type-label);
 		line-height: 1.45;
 		color: var(--muted-foreground);
+		text-wrap: pretty;
 	}
 </style>

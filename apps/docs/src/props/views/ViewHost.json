@@ -31,9 +31,9 @@
 		{
 			"name": "tabs",
 			"kind": "prop",
-			"type": "boolean",
+			"type": "boolean | 'none'",
 			"required": false,
-			"description": "The views as the toolbar's tabs (on by default in the full toolbar). False for an app whose sidebar lists the views (rule 100): the toolbar names the view you're in, and its name opens the view's menu. True with `toolbar=\"compact\"` puts the tabs in the compact bar too: they stay tabs while they fit, then fold into \"N more\" and last into one menu."
+			"description": "The views as the toolbar's tabs (on by default in the full toolbar). False for an app whose sidebar lists the views (rule 100): the toolbar names the view you're in, and its name opens the view's menu. True with `toolbar=\"compact\"` puts the tabs in the compact bar too: they stay tabs while they fit, then fold into \"N more\" and last into one menu. `'none'` for an app that draws its own switcher for the views (a narrow pane): neither the tabs nor the view's name, in either bar."
 		},
 		{
 			"name": "openEarly",
@@ -404,7 +404,7 @@
 			"kind": "snippet",
 			"type": "Snippet<[FormulaEditorFor]>",
 			"required": false,
-			"description": "The app's formula editor, drawn in place of the kit's `{Field name}` dialog when a\nproperty's \"Edit formula…\" is chosen (@parasolui/formula/views has one). It gets the field and\n`close`; it saves with `source.setFormula`. With it, a formula property (`readOnly` with a\n`formula`) offers \"Edit formula…\" too."
+			"description": "The app's formula editor, drawn in place of the kit's `{Field name}` dialog when a\nproperty's \"Edit formula…\" is chosen (@parasolui/formula/views has one). It gets the field and\n`close`; it saves with `source.setFormula`. With it, a formula property (`readOnly` with a\n`formula`, even an empty one) offers \"Edit formula…\" too, or its kind's `formulaLabel`."
 		},
 		{
 			"name": "onopen",
