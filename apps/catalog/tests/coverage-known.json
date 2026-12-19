@@ -601,5 +601,10 @@
 		"part": "part:picker",
 		"kind": "example",
 		"reason": "A loader with no UI of its own: what it loads is IconPicker, which has its own example"
+	},
+	{
+		"part": "part:keyboardinset",
+		"kind": "example",
+		"reason": "A native shell's hook with no UI of its own: only a web view in an app reports a keyboard, and a page in the catalog has none to report. What it moves (Dialog, KeyboardToolbar) has its own example"
 	}
 ]

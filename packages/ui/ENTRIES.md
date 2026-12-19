@@ -1779,6 +1779,8 @@ Anything else in the package is private and can move.
 - `fullscreen`
 - `fullscreenElement`
 - `fullscreenLabel`
+- `keyboardInset`
+- `setKeyboardInset`
 - `viewport`
 
 ## `@parasolui/ui/vite`

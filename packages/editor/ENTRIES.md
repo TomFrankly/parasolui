@@ -589,6 +589,11 @@ Anything else in the package is private and can move.
 - `setMentionSource`
 - `typedDate`
 
+## `@parasolui/editor/keyboard`
+
+- `keyboardInset`
+- `setKeyboardInset`
+
 ## `@parasolui/editor/preview`
 
 - `firstImage`

@@ -60,6 +60,9 @@
   level goes back detail → list → home. A SidebarItem that opens a menu or a dialog rather than a
   page takes `push={false}`. The sidebar, main area and stack's screens pad for the safe areas
   (a notch, the home bar) when the app sets `viewport-fit=cover`.
+  A full-window shell ends `--parasol-shell-bottom` above the window's foot (0 by default): a
+  native shell that reports its keyboard (setKeyboardInset, @parasolui/ui/viewport) sets it to
+  `var(--parasol-keyboard-inset, 0px)` so the app ends where the keyboard starts.
   `narrow` is bindable, for an app that lays out its own parts by it. Wide, nothing changes.
 
     <DesktopShell stack bind:pushed embedded onsearch={() => (search = true)}>
@@ -431,7 +434,9 @@
 	}
 	.parasol-desktop-shell[data-fill='window'] {
 		position: fixed;
-		inset: 0;
+		/* An app can end it above something at the window's foot: a native shell's keyboard
+		   (--parasol-shell-bottom: var(--parasol-keyboard-inset, 0px)). */
+		inset: 0 0 var(--parasol-shell-bottom, 0px);
 		width: auto;
 		height: auto;
 	}
