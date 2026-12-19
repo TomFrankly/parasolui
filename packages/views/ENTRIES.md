@@ -14,6 +14,7 @@ Anything else in the package is private and can move.
 - `CalculatedSource`
 - `type CardCover`
 - `CellValue`
+- `type DeleteWords`
 - `type Detail`
 - `type DetailProperty`
 - `type DetailTag`

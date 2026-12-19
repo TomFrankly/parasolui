@@ -141,6 +141,16 @@ export type MenuAt = {
 	field?: string
 	keyboard?: boolean
 }
+/**
+ * ViewHost's `deleteWords`: the app's own words for deleting rows, for a source whose deleted rows
+ * go somewhere they can be brought back from (a Trash), as macOS says Move to Trash.
+ */
+export type DeleteWords = {
+	/** The row menu's, the page menu's, the bulk bar's and the command palette's item, in place of "Delete" ("Move to Trash"). */
+	label: string
+	/** The toast's title once rows are deleted, from what went (a row's name, or "3 rows"), in place of "Deleted …" ("Moved … to the Trash"). */
+	done: (what: string) => string
+}
 /** What an app's row-menu items (ViewHost's `menu`) are for: the row asked about, the rows an item takes (the selected rows when it's one of them), and the value under the pointer in a table. */
 export type RowMenuFor = { row: string; rows: string[]; field?: string }
 /**
@@ -281,6 +291,8 @@ export class ViewModel {
 	scopeChip = $state.raw<ScopeChip | null>(null)
 	/** The app's own items for the row menu (ViewHost's `menu`), above Delete. */
 	rowMenu = $state.raw<Snippet<[RowMenuFor]> | null>(null)
+	/** The app's own words for Delete and its toast (ViewHost's `deleteWords`); the kit's when null. */
+	deleteWords = $state.raw<DeleteWords | null>(null)
 	/** The app's own cover for cards (ViewHost's `cardCover`): drawn in a gallery's or board's cover box in place of the picture. */
 	cardCover = $state.raw<Snippet<[CardCover]> | null>(null)
 	/** Fade the clipped ends of the List, the Board's columns and the Gallery (ViewHost's `edgeFade`). Off: on a wide surface a fade distracts more than it helps. */
@@ -1833,11 +1845,12 @@ export class ViewModel {
 		}
 		// Undoing this step selects the rows again (they come back where they were).
 		const removed = (this.#removed = { at: this.#srcSteps, ids })
-		const said = `Deleted ${this.said(ids.length)}`
+		const done = this.deleteWords?.done ?? ((what: string) => `Deleted ${what}`)
+		const said = done(this.said(ids.length))
 		// The delete toast says it and offers Undo; with no toaster, the status bar does.
 		if (this.toaster) this.#dropNoteToast()
 		else this.#say(said)
-		const title = name ? `Deleted ${name.length > 48 ? `${name.slice(0, 47).trimEnd()}…` : name}` : said
+		const title = name ? done(name.length > 48 ? `${name.slice(0, 47).trimEnd()}…` : name) : said
 		if (this.toaster) {
 			this.#deleteToast = this.toaster.show({
 				status: 'success',

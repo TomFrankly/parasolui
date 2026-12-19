@@ -347,6 +347,13 @@
 			"description": "The app's own items in the row menu (right-click, ⌘/, the table's grip, the bulk bar's …), above Delete: DropdownMenu items for `rows`."
 		},
 		{
+			"name": "deleteWords",
+			"kind": "prop",
+			"type": "DeleteWords",
+			"required": false,
+			"description": "The app's words for Delete, for a source whose deleted rows go to a Trash: `label` names the row menu's, the page menu's, the bulk bar's and the command palette's item (\"Move to Trash\"), `done(what)` the toast's title (\"Moved … to the Trash\"). Left out, \"Delete\" and \"Deleted …\"."
+		},
+		{
 			"name": "cardCover",
 			"kind": "snippet",
 			"type": "Snippet<[CardCover]>",

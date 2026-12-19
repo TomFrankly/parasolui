@@ -31,7 +31,7 @@ test('rowIn="app": opening a row draws no page; the app shows it and hears which
 	await expect(pane.getByRole('heading', { name: 'Groceries' })).toBeVisible()
 })
 
-test('the app’s items show in the row menu, above Delete, and act on the row', async ({ page }) => {
+test('the app’s items show in the row menu, above Delete (here Move to Trash), and act on the row', async ({ page }) => {
 	const demo = await open(page)
 	// (A double-click on a title renames it; on the rest of the row it opens.)
 	await demo.getByText('Reading list').click({ button: 'right' })
@@ -40,7 +40,7 @@ test('the app’s items show in the row menu, above Delete, and act on the row',
 	await expect(menu.getByTestId('menu-pin')).toBeVisible()
 	const items = await menu.getByRole('menuitem').allInnerTexts()
 	const pin = items.findIndex((t) => t.includes('Pin'))
-	const del = items.findIndex((t) => t.includes('Delete'))
+	const del = items.findIndex((t) => t.includes('Move to Trash'))
 	expect(pin).toBeGreaterThan(-1)
 	expect(pin).toBeLessThan(del)
 	await menu.getByTestId('menu-pin').click()
@@ -49,6 +49,17 @@ test('the app’s items show in the row menu, above Delete, and act on the row',
 	// ⌘/ opens the same menu from the keyboard, with Unpin now.
 	await page.keyboard.press('ControlOrMeta+/')
 	await expect(menu.getByTestId('menu-pin')).toHaveText(/Unpin/)
+})
+
+test('deleteWords: the app names the delete and its toast', async ({ page }) => {
+	const demo = await open(page)
+	await demo.getByText('Reading list').click({ button: 'right' })
+	const menu = page.getByTestId('context-menu')
+	await expect(menu.getByTestId('menu-delete')).toHaveText(/^Move to Trash/)
+	await expect(menu.getByRole('menuitem', { name: /^Delete/ })).toHaveCount(0)
+	await menu.getByTestId('menu-delete').click()
+	await expect(page.getByText('Moved Reading list to the Trash').first()).toBeVisible()
+	await expect(demo.getByText('Two novels')).toHaveCount(0)
 })
 
 test('host.rename(id) starts the view’s rename in place from an app command', async ({ page }) => {
