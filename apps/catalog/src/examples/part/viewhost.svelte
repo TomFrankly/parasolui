@@ -126,6 +126,12 @@
 	let notesHost = $state<ReturnType<typeof ViewHost>>()
 	let note = $state<string | null>(null)
 	let openedBy = $state('')
+	// `onopen` comes again for a click on the note already open: the count of opens in a row.
+	let opens = $state({ id: '', n: 0 })
+	const opened = (id: string, as: string) => {
+		opens = { id, n: opens.id === id ? opens.n + 1 : 1 }
+		openedBy = `The view opened ${notes.cell(id, 'title').value} (${as})${opens.n > 1 ? `, ${opens.n} times` : ''}`
+	}
 	const pinned = (rows: string[]) => rows.every((r) => notes.cell(r, 'pinned').value === true)
 	// The app's own card cover: a file library whose pictures show as themselves and whose other files
 	// show a tile of their type in the same cover box (a video or audio file would show its player).
@@ -192,6 +198,15 @@
 		select: (id: string) => (orderView = orderViews.find((v) => v.id === id) ?? orderView),
 		count: (v: { id: string }) => (v.id === 'open' ? orders.rows.filter((r) => orders.cell(r, 'status').value === 'open').length : undefined),
 	}
+	// The app's own New: it names the note and opens it in its pane, so the view starts no rename (`addRow({ rename: false })`).
+	function newNote() {
+		const id = notesHost?.addRow({ rename: false })
+		if (!id) return
+		notes.write([{ row: id, field: 'title', value: `Note ${notes.rows.length}` }])
+		note = id
+	}
+	// Notes dragged out of the list onto the pane's Pinned box are pinned (`rowDrop`); it takes only notes not all pinned yet.
+	const pinDrop = { accepts: (rows: string[]) => !pinned(rows), drop: (rows: string[]) => notes.write(rows.map((row) => ({ row, field: 'pinned', value: true })), 'Pin') }
 	const pin = (rows: string[]) => notes.write(rows.map((row) => ({ row, field: 'pinned', value: !pinned(rows) })), pinned(rows) ? 'Unpin' : 'Pin')
 </script>
 
@@ -209,7 +224,7 @@
 
 	<h3 class="text-title font-medium">Shown by the app</h3>
 	<div class="notes" data-testid="example-app-row">
-		<div class="view"><ViewHost bind:this={notesHost} source={notes} view={noteView} paneId="example-notes" rowIn="app" clickToEdit={false} beside={!!note} bind:opened={note} onopen={(id, as) => (openedBy = `The view opened ${notes.cell(id, 'title').value} (${as})`)}>
+		<div class="view"><ViewHost bind:this={notesHost} source={notes} view={noteView} paneId="example-notes" rowIn="app" clickToEdit={false} rowDrop={pinDrop} deleteWords={{ label: 'Move to Trash', done: (what) => `Moved ${what} to the Trash` }} beside={!!note} bind:opened={note} onopen={opened}>
 				{#snippet menu(m)}
 					<DropdownMenu.Item onSelect={() => pin(m.rows)} data-testid="menu-pin"><ParasolIcon name={pinned(m.rows) ? 'lucide:pin-off' : 'lucide:pin'} />{pinned(m.rows) ? 'Unpin' : 'Pin'}</DropdownMenu.Item>
 				{/snippet}
@@ -223,9 +238,11 @@
 				<p>{notes.cell(note, 'text').value}</p>
 			{:else}<p class="text-muted-foreground">Open a note (⌘↵ or a double-click) and it shows here.</p>{/if}
 			<p class="text-label text-muted-foreground" data-testid="opened-by">{openedBy}</p>
+			<Button size="sm" variant="secondary" class="self-start" onclick={newNote} data-testid="app-new-note">New note</Button>
+			<div class="pin-drop" data-row-drop="pinned" data-testid="pin-drop"><ParasolIcon name="lucide:pin" class="size-4" />Pinned</div>
 		</section>
 	</div>
-	<p class="text-label text-muted-foreground">`rowIn="app"`: the view draws no row page; it marks the open note, and the app shows it in its own pane (`bind:opened`, `onopen`). A note's text is what it says, not a value to edit in the list, so a click anywhere on a note opens it (`clickToEdit={false}`). The row menu (right-click or ⌘/) has the app's Pin above Delete (`menu`), and the pane's Rename starts the view's own rename in place (`host.rename(id)`). `beside` says the pane is open beside the view, so a table there keeps its column widths and scrolls sideways.</p>
+	<p class="text-label text-muted-foreground">`rowIn="app"`: the view draws no row page; it marks the open note, and the app shows it in its own pane (`bind:opened`, `onopen`). A note's text is what it says, not a value to edit in the list, so a click anywhere on a note opens it (`clickToEdit={false}`); a click on the note already open calls `onopen` again, for an app that put its page away. The row menu (right-click or ⌘/) has the app's Pin above Move to Trash (`menu`; `deleteWords` names the delete and its toast, for an app whose deleted notes go to a Trash), and the pane's Rename starts the view's own rename in place (`host.rename(id)`). Drag a note out of the list onto Pinned to pin it (`rowDrop`: the app's targets outside the view, marked `data-row-drop`). The pane's New note adds a note named by the app and opens it there (`host.addRow({'{'} rename: false {'}'})`: no rename starts in the list). `beside` says the pane is open beside the view, so a table there keeps its column widths and scrolls sideways.</p>
 
 	<h3 class="text-title font-medium">Rows stay put while you edit them</h3>
 	<div class="views">
@@ -248,11 +265,11 @@
 
 	<h3 class="text-title font-medium">Compact toolbar</h3>
 	<div class="border-border h-[18rem] max-w-md overflow-hidden rounded-lg border" data-testid="example-compact">
-		<ViewHost source={files} view={inboxView} paneId="example-compact" toolbar="compact" exportCSV>
+		<ViewHost source={files} view={inboxView} paneId="example-compact" toolbar="compact" sidebarToggle={false} exportCSV>
 			{#snippet lead()}<span class="compact-name">Files <span class="text-muted-foreground tabular-nums">{files.rows.length}</span></span>{/snippet}
 		</ViewHost>
 	</div>
-	<p class="text-label text-muted-foreground">`toolbar="compact"`, for one fixed view whose app lists its views in a sidebar: the view's name (`lead`), then search, Settings and ⋯ (here with Export as CSV, from `exportCSV`). Properties, Filter, Sort and Group are in Settings, whose button counts the rules and sorts.</p>
+	<p class="text-label text-muted-foreground">`toolbar="compact"`, for one fixed view whose app lists its views in a sidebar: the view's name (`lead`), then search, Settings and ⋯ (here with Export as CSV, from `exportCSV`). Properties, Filter, Sort and Group are in Settings, whose button counts the rules and sorts. In a DesktopShell the toolbar starts with the hidden sidebar's button; `sidebarToggle={false}` leaves it out, for an app with its own way back to the sidebar.</p>
 
 	<h3 class="text-title font-medium">Read-only, with counted tabs</h3>
 	<div class="border-border h-[18rem] max-w-xl overflow-hidden rounded-lg border" data-testid="example-read-only">
@@ -324,6 +341,22 @@
 		padding: var(--parasol-space-3);
 		border: 1px solid var(--border);
 		border-radius: var(--radius-lg);
+	}
+	.pin-drop {
+		display: flex;
+		align-items: center;
+		gap: var(--parasol-space-2);
+		padding: var(--parasol-space-2) var(--parasol-space-3);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-md);
+		color: var(--muted-foreground);
+		font-size: var(--parasol-type-label);
+		/* A note held over it: ringed as a sidebar row's drop inside. */
+		&:global([data-drop-inside]) {
+			background: var(--parasol-tint-hover);
+			color: var(--foreground);
+			box-shadow: inset 0 0 0 var(--parasol-focus-ring-width) var(--parasol-focus-ring-color);
+		}
 	}
 	.files-head {
 		margin: 0;

@@ -99,14 +99,15 @@ test('the calendar example: +N more lists a busy day; read-only has no dragging 
 	await expect(page.getByTestId('calendar-more-item')).toHaveCount(4)
 	await page.screenshot({ path: 'test-results/calendar-more.png' })
 	await page.keyboard.press('Escape')
-	// Every "+N more" sits under its week's events and inside the week, measured from their real height.
+	// In every week its events and each "+N more" sit inside the week, none over another, measured
+	// from their real heights.
 	const fits = () =>
 		ex.evaluate((el) =>
-			[...el.querySelectorAll<HTMLElement>('[data-testid="calendar-more"]')].map((m) => {
-				const week = m.closest<HTMLElement>('.dv-cal-week')!.getBoundingClientRect()
-				const top = m.getBoundingClientRect()
-				const bars = [...m.closest<HTMLElement>('.dv-cal-week')!.querySelectorAll<HTMLElement>('[data-testid="calendar-item"]')].map((b) => b.getBoundingClientRect())
-				return bars.every((b) => b.bottom <= top.top + 1 || b.right <= top.left || b.left >= top.right) && top.bottom <= week.bottom
+			[...el.querySelectorAll<HTMLElement>('[data-testid="calendar-week"]')].flatMap((w) => {
+				const week = w.getBoundingClientRect()
+				const boxes = [...w.querySelectorAll<HTMLElement>('[data-testid="calendar-item"], [data-testid="calendar-more"]')].map((b) => b.getBoundingClientRect())
+				const apart = (a: DOMRect, b: DOMRect) => a.bottom <= b.top + 1 || b.bottom <= a.top + 1 || a.right <= b.left + 1 || b.right <= a.left + 1
+				return boxes.map((b, i) => b.bottom <= week.bottom + 0.5 && boxes.every((o, j) => i === j || apart(b, o)))
 			}),
 		)
 	expect(await fits()).not.toContain(false)
@@ -122,6 +123,19 @@ test('the calendar example: +N more lists a busy day; read-only has no dragging 
 	await page.keyboard.press('Escape')
 	await expect.poll(async () => (await offsite.boundingBox())!.height).toBeGreaterThan(before + 10)
 	expect(await fits()).not.toContain(false)
+	// Auto: a long title wraps to the lines it needs, a short one keeps one line, and it all still fits.
+	const long = ex.getByTestId('calendar-item').filter({ hasText: 'onboarding flow' })
+	await ex.getByTestId('settings-toggle').click()
+	await page.getByTestId('settings-layout').click()
+	await page.getByTestId('calendar-title-lines').click()
+	await page.getByTestId('calendar-title-lines-auto').click()
+	await expect(page.getByTestId('calendar-title-lines')).toHaveText(/Auto/)
+	await page.keyboard.press('Escape')
+	await page.keyboard.press('Escape')
+	await expect.poll(async () => (await offsite.boundingBox())!.height).toBeCloseTo(before, 0)
+	await expect.poll(async () => (await long.boundingBox())!.height).toBeGreaterThan(before + 20)
+	expect(await fits()).not.toContain(false)
+	await page.screenshot({ path: 'test-results/calendar-auto.png' })
 	// New on a full day: its "+N more" list opens with the new row's title being typed there.
 	const busy = ex.locator('[data-day="2026-11-28"]')
 	await busy.hover()

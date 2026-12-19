@@ -141,6 +141,23 @@ export type MenuAt = {
 	field?: string
 	keyboard?: boolean
 }
+/** ViewHost's `rowDrop`: rows dragged out of the view onto the app's own targets (a sidebar's folders). */
+export type RowDrop = {
+	/** Whether the target (a `data-row-drop` value) takes these rows; every target does when left out. */
+	accepts?: (rows: string[], target: string) => boolean
+	/** The rows were dropped on the target. */
+	drop: (rows: string[], target: string) => void
+}
+/**
+ * ViewHost's `deleteWords`: the app's own words for deleting rows, for a source whose deleted rows
+ * go somewhere they can be brought back from (a Trash), as macOS says Move to Trash.
+ */
+export type DeleteWords = {
+	/** The row menu's, the page menu's, the bulk bar's and the command palette's item, in place of "Delete" ("Move to Trash"). */
+	label: string
+	/** The toast's title once rows are deleted, from what went (a row's name, or "3 rows"), in place of "Deleted …" ("Moved … to the Trash"). */
+	done: (what: string) => string
+}
 /** What an app's row-menu items (ViewHost's `menu`) are for: the row asked about, the rows an item takes (the selected rows when it's one of them), and the value under the pointer in a table. */
 export type RowMenuFor = { row: string; rows: string[]; field?: string }
 /**
@@ -281,6 +298,10 @@ export class ViewModel {
 	scopeChip = $state.raw<ScopeChip | null>(null)
 	/** The app's own items for the row menu (ViewHost's `menu`), above Delete. */
 	rowMenu = $state.raw<Snippet<[RowMenuFor]> | null>(null)
+	/** Where rows dragged out of the view can land (ViewHost's `rowDrop`); nowhere when null. */
+	rowDrop = $state.raw<RowDrop | null>(null)
+	/** The app's own words for Delete and its toast (ViewHost's `deleteWords`); the kit's when null. */
+	deleteWords = $state.raw<DeleteWords | null>(null)
 	/** The app's own cover for cards (ViewHost's `cardCover`): drawn in a gallery's or board's cover box in place of the picture. */
 	cardCover = $state.raw<Snippet<[CardCover]> | null>(null)
 	/** Fade the clipped ends of the List, the Board's columns and the Gallery (ViewHost's `edgeFade`). Off: on a wide surface a fade distracts more than it helps. */
@@ -1450,8 +1471,8 @@ export class ViewModel {
 		}
 	}
 
-	/** Adds a row after `after`, else at `place` in the source's order (0: first), else last; its title ready to type. */
-	addRow(after?: string, place?: number) {
+	/** Adds a row after `after`, else at `place` in the source's order (0: first), else last; its title ready to type, unless `rename` is false (then it's selected and brought into view). */
+	addRow(after?: string, place?: number, { rename = true }: { rename?: boolean } = {}) {
 		const s = this.source
 		if (!s.addRow) return
 		const at = after ? s.rows.indexOf(after) + 1 : place
@@ -1464,7 +1485,8 @@ export class ViewModel {
 		}
 		if (scoped && s.transact) s.transact(`New ${this.noun}`, run)
 		else run()
-		this.startNew(id)
+		if (rename) this.startNew(id)
+		else if (id) (this.sel.pickRow(id, 'only'), void this.reveal?.(id))
 		return id
 	}
 	/**
@@ -1514,9 +1536,11 @@ export class ViewModel {
 	 * that's already open, opened the same way (⌘↵ on the row the arrows took the peek to), is left
 	 * as it is: there's nothing to open, and the selected value stays where the keys are.
 	 */
+	/** Told when the row already open is opened again (a click on it): ViewHost passes it on to `onopen`. */
+	openedAgain: ((id: string, as: OpenAs) => void) | null = null
 	open(id: string, as?: OpenAs) {
 		if (!this.canOpen || this.isPending(id)) return
-		if (id === this.opened && (as ?? this.openAs) === this.openAs) return
+		if (id === this.opened && (as ?? this.openAs) === this.openAs) return this.openedAgain?.(id, this.openAs)
 		if (!this.opened) this.#openedFrom = this.sel.focus?.field
 		this.sel.clearRange()
 		this.#show(id, as)
@@ -1833,11 +1857,12 @@ export class ViewModel {
 		}
 		// Undoing this step selects the rows again (they come back where they were).
 		const removed = (this.#removed = { at: this.#srcSteps, ids })
-		const said = `Deleted ${this.said(ids.length)}`
+		const done = this.deleteWords?.done ?? ((what: string) => `Deleted ${what}`)
+		const said = done(this.said(ids.length))
 		// The delete toast says it and offers Undo; with no toaster, the status bar does.
 		if (this.toaster) this.#dropNoteToast()
 		else this.#say(said)
-		const title = name ? `Deleted ${name.length > 48 ? `${name.slice(0, 47).trimEnd()}…` : name}` : said
+		const title = name ? done(name.length > 48 ? `${name.slice(0, 47).trimEnd()}…` : name) : said
 		if (this.toaster) {
 			this.#deleteToast = this.toaster.show({
 				status: 'success',

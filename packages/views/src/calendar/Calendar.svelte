@@ -12,7 +12,8 @@
   shows (its Properties page; not the dates the calendar places it by) are a line under an event's
   title, as Notion's are, in the month, the All day strip and the hours' blocks tall enough. Every
   event in the month is then as tall, so they stay in rows, and the room a week has for them is
-  measured from that height. The sidebar (the bar's
+  measured from that height; with Title lines on Auto each title wraps as it needs (up to
+  MAX_TITLE_LINES) and each lane is as tall as its tallest event. The sidebar (the bar's
   first button) lists every row by day; a click there goes to the row's day and selects it.
   The keys are the item layouts' (../parts/items.ts): arrows walk the rows as they're laid out (↓ is
   a week on in a month), the month following.
@@ -25,6 +26,7 @@
 	import { markScrolls, SegmentedControl, shellTooltip } from '@parasolui/ui/desktop'
 	import { dragFrom, LIFTED } from '@parasolui/ui/drag'
 	import { fitBar } from '@parasolui/ui/toolbar'
+	import { BreakText } from '@parasolui/ui/value'
 	import { addDays, dayDate, daysBetween, formatTime, todayKey } from '@parasolui/ui/date-picker'
 	import type { ViewModel } from '../view-model.svelte'
 	import { calendarOf } from '../core/view'
@@ -36,7 +38,7 @@
 	import RowIcon from '../parts/RowIcon.svelte'
 	import { itemCopy, itemKey, menuItem } from '../parts/items'
 	import { liftGhost } from '../parts/ghost'
-	import { atMinutes, atRow, calendarArrow, columnReader, DateReads, eventsByWeek, eventsIn, isWeekend, layWeek, rowDates, shiftDate, shiftMinutes, stepAnchor, weeksFor, type CalEvent, type CalSpan } from './place'
+	import { atMinutes, atRow, MAX_TITLE_LINES, calendarArrow, columnReader, DateReads, eventsByWeek, eventsIn, fitLanes, isWeekend, LANE_GAP, laneTops, layWeek, rowDates, shiftDate, shiftMinutes, stepAnchor, weeksFor, type Bar, type CalEvent, type CalSpan } from './place'
 	import TimeGrid from './TimeGrid.svelte'
 
 	let { vm }: { vm: ViewModel } = $props()
@@ -83,21 +85,33 @@
 	/** The properties an event shows under its title: the view's shown ones, less the dates it's placed by. */
 	const propFields = $derived(vm.fields.filter((f) => !f.primary && f.id !== cal.field?.id && f.id !== cal.end?.id))
 	const hasProps = $derived(propFields.length > 0)
-	// Room: how many bars fit in a week's row, measured, so the month fills the view's height. A bar's
-	// height is the CSS's (--dv-cal-bar: its title's lines, then the properties' line), read from a
-	// probe, so a theme's text size changes it; "+N more" takes a line of its own (MORE).
+	/** The most lines an event's title takes. */
+	const titleLines = $derived(cal.titleLines === 'auto' ? MAX_TITLE_LINES : cal.titleLines)
+	// Room: how many bars fit in each week's row, measured, so the month fills the view's height. A
+	// bar's height is the CSS's (--dv-cal-bar), read from a probe, or on Auto its own, measured at its
+	// width (the measure layer); "+N more" takes a line of its own (MORE).
 	const HEAD = 28
 	const MORE = 24
+	const auto = $derived(cal.titleLines === 'auto')
 	let barH = $state(0)
 	const BAR = $derived(barH || 22)
-	const LANE = $derived(BAR + 2)
-	let weekH = $state(0)
-	const room = $derived(weekH - HEAD - 4)
-	const lanes = $derived(Math.max(2, Math.floor(room / LANE)))
-	/** The bars a week keeps when they don't all fit: as many as leave room for "+N more" under them. */
-	const keep = $derived(Math.max(1, Math.min(lanes, Math.floor((room - MORE) / LANE))))
+	const LANE = $derived(BAR + LANE_GAP)
+	/** Each week's height, by week. */
+	let weekHs = $state<number[]>([])
+	/** On Auto: each bar's height, by week and row. */
+	let barHs = $state<Record<string, number>>({})
+	const barKey = (week: number, id: string) => `${week}\u0000${id}`
 	const byWeek = $derived(eventsByWeek(weeks, events))
-	const laid = $derived(weeks.map((w, i) => ({ days: w, ...layWeek(w, byWeek[i], lanes, keep) })))
+	/** Every event of each week in its lane, as if all fit: the lanes the room is measured against. */
+	const full = $derived(weeks.map((w, i) => layWeek(w, byWeek[i], byWeek[i].length)))
+	const laid = $derived(
+		weeks.map((w, i) => {
+			const tops = laneTops(full[i].bars, (b) => (auto && barHs[barKey(i, b.ev.id)]) || BAR)
+			const { lanes, keep } = fitLanes(tops, (weekHs[i] ?? 0) - HEAD - 4, MORE)
+			// The room a week needs: its day's number and two lanes, however tall they are.
+			return { days: w, tops, need: tops[Math.min(2, tops.length - 1)], ...layWeek(w, byWeek[i], lanes, keep) }
+		}),
+	)
 
 	const LONG = $derived(new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }))
 	// The bar fits itself (rule 58): Month / Week drops its labels, then the month's name shortens.
@@ -342,7 +356,7 @@
 		class:hidden-row={vm.view.hiddenRows.includes(e.id)}
 		class:in-list={inList}
 		class:draggable={editable}
-		class:rows={hasProps || cal.titleLines > 1}
+		class:rows={hasProps || cal.titleLines !== 1}
 		data-row-id={inList ? undefined : e.id}
 		data-testid={inList ? 'calendar-more-item' : 'calendar-item'}
 		style={tone(e.id)}
@@ -355,18 +369,33 @@
 		oncontextmenu={(ev) => menuItem(ev, vm, e.id)}
 	>
 		<span class="dv-cal-top">
-			{#if t}<span class="dv-cal-time">{t}</span>{/if}
+			<!-- The title starts at the event's edge on every line: the time follows it. -->
 			<RowIcon {vm} id={e.id} size="1.15em" place="card" toggle={false} class="dv-cal-icon" />
-			<ItemTitle {vm} id={e.id} lines={cal.titleLines} class="dv-cal-title" />
+			<ItemTitle {vm} id={e.id} lines={titleLines} class="dv-cal-title" />
+			{#if t}<span class="dv-cal-time">{t}</span>{/if}
 		</span>
 		<!-- A press here is the event's (it opens or drags it), so the values aren't buttons of their own. -->
 		{#if hasProps}<span class="dv-cal-props"><ItemFields {vm} id={e.id} fields={propFields} line sets={false} /></span>{/if}
 	</div>
 {/snippet}
 
+{#snippet measured(b: Bar, week: number)}
+	<!-- A bar as the month draws it on Auto, with its title's text alone (a title being typed would be a second field). -->
+	<div class="dv-cal-slot" class:before={b.before} class:after={b.after} style:--span={b.span}>
+		<div class="dv-cal-item rows" bind:clientHeight={() => barHs[barKey(week, b.ev.id)] ?? 0, (h) => (barHs[barKey(week, b.ev.id)] = h)}>
+			<span class="dv-cal-top">
+				<RowIcon {vm} id={b.ev.id} size="1.15em" place="card" toggle={false} class="dv-cal-icon" />
+				<span class="dv-cal-title block truncate font-medium"><span class="dv-cal-measure-text" style:-webkit-line-clamp={MAX_TITLE_LINES}><BreakText text={vm.title(b.ev.id)} /></span></span>
+				{#if timeOf(b.ev)}<span class="dv-cal-time">{timeOf(b.ev)}</span>{/if}
+			</span>
+			{#if hasProps}<span class="dv-cal-props"></span>{/if}
+		</div>
+	</div>
+{/snippet}
+
 <!-- The keys walk the rows inside (the grid below); the focus parks here between them, as on a board. -->
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_static_element_interactions -->
-<div bind:this={root} class="dv-cal" class:hours style:--n={weeks[0].length} style:--dv-cal-fields={hasProps ? 1 : 0} style:--dv-cal-lines={cal.titleLines} tabindex="0" data-focus-park onkeydown={(e) => itemKey(e, vm) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="calendar" data-span={span}>
+<div bind:this={root} class="dv-cal" class:hours class:auto style:--n={weeks[0].length} style:--dv-cal-fields={hasProps ? 1 : 0} style:--dv-cal-lines={auto ? 1 : cal.titleLines} tabindex="0" data-focus-park onkeydown={(e) => itemKey(e, vm) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="calendar" data-span={span}>
 	<!-- An event's height as the CSS has it (--dv-cal-bar), for the lanes above. -->
 	<div class="dv-cal-probe" aria-hidden="true" bind:clientHeight={barH}></div>
 	<div class="dv-cal-bar" class:tight={step >= 4} {@attach fitBar({ steps: 4, step: () => step, set: (n) => (step = n) })}>
@@ -423,7 +452,7 @@
 		<div class="dv-cal-scroll parasol-scroll-inset" {@attach markScrolls()}>
 			{#if hours}
 				<div role="grid" aria-label="{title}, by {cal.field.name}" aria-readonly={!editable} aria-multiselectable="true">
-					<TimeGrid {vm} days={weeks[0]} {events} {dated} {editable} {canAdd} lane={LANE} fields={propFields} resizable={!!cal.end} {bar} {tone} pick={pickTimed} onmove={moveTime} onresize={resize} onadd={addOn} dropDays={inDrop} />
+					<TimeGrid {vm} days={weeks[0]} {events} {dated} {editable} {canAdd} lane={LANE} {auto} fields={propFields} resizable={!!cal.end} {bar} {tone} pick={pickTimed} onmove={moveTime} onresize={resize} onadd={addOn} dropDays={inDrop} />
 				</div>
 			{:else}
 			<div class="dv-cal-grid" role="grid" aria-label="{title}, by {cal.field.name}" aria-readonly={!editable} aria-multiselectable="true">
@@ -431,8 +460,22 @@
 					{#each weekdays as w, i (i)}<div class="dv-cal-weekday" role="columnheader">{w}</div>{/each}
 				</div>
 				<div class="dv-cal-weeks">
+					{#if auto}
+						<!-- Every bar of each week at its width, unseen, for its height (`barHs`). -->
+						<div class="dv-cal-measure" aria-hidden="true" inert>
+							{#each full as wk, wi (weeks[wi][0])}
+								<div class="dv-cal-measure-week">
+									{#each weeks[wi] as day, c (day)}
+										<div class="dv-cal-measure-day">
+											{#each wk.bars.filter((b) => b.col === c) as b (b.ev.id)}{@render measured(b, wi)}{/each}
+										</div>
+									{/each}
+								</div>
+							{/each}
+						</div>
+					{/if}
 					{#each laid as wk, wi (wk.days[0])}
-						<div class="dv-cal-week" role="row" data-testid="calendar-week" bind:clientHeight={() => weekH, (h) => wi === 0 && (weekH = h)}>
+						<div class="dv-cal-week" role="row" data-testid="calendar-week" style:--dv-cal-week-need={auto ? `${wk.need}px` : undefined} bind:clientHeight={() => weekHs[wi] ?? 0, (h) => (weekHs[wi] = h)}>
 							{#each wk.days as day, c (day)}
 								<div
 									class="dv-cal-day"
@@ -452,13 +495,13 @@
 										{/if}
 									</div>
 									{#each wk.bars.filter((b) => b.col === c) as b (b.ev.id)}
-										<div class="dv-cal-slot" class:before={b.before} class:after={b.after} style:top="{HEAD + b.lane * LANE}px" style:--span={b.span}>
+										<div class="dv-cal-slot" class:before={b.before} class:after={b.after} style:top="{HEAD + wk.tops[b.lane]}px" style:--span={b.span}>
 											{@render bar(b.ev)}
 										</div>
 									{/each}
 									{#if wk.more[c]}
 										<Popover.Root bind:open={() => moreDay === day, (on) => (moreDay = on ? day : moreDay === day ? null : moreDay)}>
-											<Popover.Trigger class="dv-cal-more" style="top: {HEAD + wk.used * LANE}px" data-testid="calendar-more">+{wk.more[c]}<span class="dv-cal-more-word">{' more'}</span></Popover.Trigger>
+											<Popover.Trigger class="dv-cal-more" style="top: {HEAD + wk.tops[wk.used]}px" data-testid="calendar-more">+{wk.more[c]}<span class="dv-cal-more-word">{' more'}</span></Popover.Trigger>
 											<Popover.Content class="w-64 gap-1 p-1.5" align="start" aria-label={LONG.format(dayDate(day))}>
 												<p class="dv-cal-more-head">{LONG.format(dayDate(day))}</p>
 												{#each daysEvents(day) as e (e.id)}{@render bar(e, true)}{/each}
@@ -645,14 +688,45 @@
 		border-radius: var(--parasol-radius-8);
 		background: var(--border);
 		overflow: hidden;
+		position: relative;
 	}
 	.dv-cal-week {
 		flex: 1 1 0;
 		display: grid;
 		grid-template-columns: repeat(var(--n), minmax(0, 1fr));
 		gap: 1px;
-		/* Room for the day's number and two events, however tall an event is. */
-		min-height: max(calc(var(--parasol-space-12) * 2), calc(28px + 2 * var(--dv-cal-lane) + var(--parasol-space-1)));
+		/* Room for the day's number and two events, however tall an event is (on Auto, its two lanes'). */
+		min-height: max(calc(var(--parasol-space-12) * 2), calc(28px + var(--dv-cal-week-need, 2 * var(--dv-cal-lane)) + var(--parasol-space-1)));
+	}
+	/* Title lines on Auto: a bar is as tall as its title wraps to (a one-line event's height at least). */
+	.dv-cal.auto :global(.dv-cal-slot) {
+		height: auto;
+	}
+	.dv-cal.auto :global(.dv-cal-slot > .dv-cal-item) {
+		min-height: var(--dv-cal-bar);
+	}
+	.dv-cal-measure {
+		position: absolute;
+		inset-inline: 0;
+		top: 0;
+		visibility: hidden;
+		pointer-events: none;
+	}
+	.dv-cal-measure-week {
+		display: grid;
+		grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+		gap: 1px;
+	}
+	.dv-cal-measure-day {
+		position: relative;
+		min-width: 0;
+	}
+	.dv-cal-measure-text {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+		white-space: normal;
+		overflow-wrap: anywhere;
 	}
 	.dv-cal-day {
 		position: relative;
@@ -831,7 +905,7 @@
 	:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-item.hidden-row) {
 		opacity: 0.5;
 	}
-	/* The time, the page icon and the title are the event's line; with its properties under them
+	/* The page icon, the title and the time are the event's line; with its properties under them
 	   they are its first row. */
 	:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-top) {
 		display: contents;

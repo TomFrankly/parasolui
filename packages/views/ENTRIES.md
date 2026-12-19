@@ -14,6 +14,7 @@ Anything else in the package is private and can move.
 - `CalculatedSource`
 - `type CardCover`
 - `CellValue`
+- `type DeleteWords`
 - `type Detail`
 - `type DetailProperty`
 - `type DetailTag`
@@ -87,9 +88,11 @@ Anything else in the package is private and can move.
 - `type QuerySourceOptions`
 - `type QueryTransport`
 - `RELOAD_SAYS`
+- `ROW_DROP`
 - `RelationTab`
 - `RowAddress`
 - `type RowCache`
+- `type RowDrop`
 - `type RowMenuFor`
 - `RowWindow`
 - `type SavedSource`

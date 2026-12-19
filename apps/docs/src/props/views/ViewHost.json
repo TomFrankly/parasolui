@@ -36,6 +36,14 @@
 			"description": "The views as the toolbar's tabs (on by default in the full toolbar). False for an app whose sidebar lists the views (rule 100): the toolbar names the view you're in, and its name opens the view's menu. True with `toolbar=\"compact\"` puts the tabs in the compact bar too: they stay tabs while they fit, then fold into \"N more\" and last into one menu. `'none'` for an app that draws its own switcher for the views (a narrow pane): neither the tabs nor the view's name, in either bar."
 		},
 		{
+			"name": "sidebarToggle",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "The toolbar's button that shows a hidden sidebar (in a DesktopShell), drawn while the sidebar is hidden. False for an app that has its own way back to the sidebar."
+		},
+		{
 			"name": "openEarly",
 			"kind": "prop",
 			"type": "boolean",
@@ -347,6 +355,20 @@
 			"description": "The app's own items in the row menu (right-click, ⌘/, the table's grip, the bulk bar's …), above Delete: DropdownMenu items for `rows`."
 		},
 		{
+			"name": "deleteWords",
+			"kind": "prop",
+			"type": "DeleteWords",
+			"required": false,
+			"description": "The app's words for Delete, for a source whose deleted rows go to a Trash: `label` names the row menu's, the page menu's, the bulk bar's and the command palette's item (\"Move to Trash\"), `done(what)` the toast's title (\"Moved … to the Trash\"). Left out, \"Delete\" and \"Deleted …\"."
+		},
+		{
+			"name": "rowDrop",
+			"kind": "prop",
+			"type": "RowDrop",
+			"required": false,
+			"description": "Rows dragged out of the view (a list's rows, a gallery's or board's cards) onto the app's own targets: any part of the page outside the view marked `data-row-drop=\"<target>\"` (a sidebar's folder) takes them where `accepts(rows, target)` says so, ringed while they're over it, and `drop(rows, target)` is told. With it, rows drag even in a view whose order is fixed."
+		},
+		{
 			"name": "cardCover",
 			"kind": "snippet",
 			"type": "Snippet<[CardCover]>",
@@ -411,7 +433,7 @@
 			"kind": "event",
 			"type": "(id: string, as: OpenAs) => void",
 			"required": false,
-			"description": "A row was opened in the view (⌘↵, a double-click, the menu's Open, a step): which, and how it asked to be shown. Not called when the app set `opened` itself."
+			"description": "A row was opened in the view (⌘↵, a double-click, the menu's Open, a step): which, and how it asked to be shown. Called again when the row already open is opened again (a click on it), so an app that put its page away can show it. Not called when the app set `opened` itself."
 		},
 		{
 			"name": "opensAs",
