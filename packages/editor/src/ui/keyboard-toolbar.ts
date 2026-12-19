@@ -11,7 +11,7 @@
 import { TextSelection, type EditorState } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import type { SlashItem } from '../core/extension';
-import { commandsOf, slashItemsOf } from '../core/runtime';
+import { commandsOf, keyboardItemsOf, slashItemsOf } from '../core/runtime';
 import { blockKind, blockPosAt, deleteBlocks, turnBlocksInto, turnIntoFor, type BlockKind } from '../extensions/block-commands';
 import { gripBlock } from '../extensions/block-handles/geometry';
 import type { KeyboardTool } from './keyboard-host.svelte';
@@ -140,7 +140,8 @@ const LIST_KINDS: (BlockKind | null)[] = ['bullet', 'ordered', 'todo', 'toggle']
  * The keyboard toolbar's tools where the caret is, as data for a host that draws the bar
  * (keyboard-host.svelte.ts): Add block (its blocks as a `grid`), Format (the marks and Link as a
  * `layer`), Image, Mention, Outdent, Indent, Move up, Move down, Delete (the caret's block), More
- * (the block menu), Undo, Redo and Done. In a list the four that move a row come first.
+ * (the block menu), the extensions' and the app's own tools (`keyboardItems`, as `item:<id>`),
+ * Undo, Redo and Done. In a list the four that move a row come first.
  */
 export function keyboardTools(view: EditorView, { canLink }: { canLink: () => boolean }): KeyboardTool[] {
 	const state = view.state;
@@ -163,6 +164,7 @@ export function keyboardTools(view: EditorView, { canLink }: { canLink: () => bo
 	if (!inList) tools.push(...place);
 	if (caretBlock(state) >= 0) tools.push({ id: 'delete', label: 'Delete', icon: 'lucide:trash-2' });
 	if (hasCommand(state, 'blocks.menu')) tools.push({ id: 'more', label: 'More', icon: 'lucide:ellipsis' });
+	for (const item of keyboardItemsOf(state)) tools.push({ id: `item:${item.id}`, label: item.label, icon: item.icon, pressed: item.isActive?.(state) });
 	tools.push(
 		{ id: 'undo', label: 'Undo', icon: 'lucide:undo-2', disabled: !can('history.undo') },
 		{ id: 'redo', label: 'Redo', icon: 'lucide:redo-2', disabled: !can('history.redo') },
@@ -182,6 +184,10 @@ export function runKeyboardTool(view: EditorView, id: string, { onlink, onpick }
 		const wants = item ? insertBlock(view, item) : null;
 		if (wants) onpick(wants);
 		return !!item;
+	}
+	if (id.startsWith('item:')) {
+		const item = keyboardItemsOf(view.state).find((t) => t.id === id.slice(5));
+		return !!item && item.run(view.state, view.dispatch, view);
 	}
 	const mark = TOOLBAR_MARKS.find((m) => m.name === id);
 	if (mark) return toggleMark(view, mark.name);
