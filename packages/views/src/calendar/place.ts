@@ -196,11 +196,12 @@ export type Bar = { ev: CalEvent; col: number; span: number; lane: number; befor
 
 /**
  * A week's events in lanes: each takes the lowest lane free across its days (earlier starts first,
- * then longer ones). With `lanes` rows of room, everything fits, or the last row is kept for
- * "+N more" and the events that don't fit above it are counted on each of their days (`more`), and
+ * then longer ones). With `lanes` rows of room, everything fits, or `keep` rows of events stay (by
+ * default all but the last, whose room "+N more" takes; fewer when an event is taller than that
+ * line) and the events that don't fit in them are counted on each of their days (`more`), and
  * listed there (`hidden`).
  */
-export function layWeek(week: readonly string[], events: readonly CalEvent[], lanes: number): { bars: Bar[]; more: number[]; hidden: CalEvent[][]; used: number } {
+export function layWeek(week: readonly string[], events: readonly CalEvent[], lanes: number, keep = lanes - 1): { bars: Bar[]; more: number[]; hidden: CalEvent[][]; used: number } {
 	const n = week.length
 	const from = week[0]
 	const to = week[n - 1]
@@ -245,7 +246,7 @@ export function layWeek(week: readonly string[], events: readonly CalEvent[], la
 	const more = Array(n).fill(0)
 	const hidden: CalEvent[][] = Array.from({ length: n }, (): CalEvent[] => [])
 	if (used <= lanes) return { bars: all, more, hidden, used }
-	const room = Math.max(0, lanes - 1)
+	const room = Math.max(0, Math.min(keep, lanes))
 	const bars: Bar[] = []
 	for (const b of all) {
 		if (b.lane < room) bars.push(b)

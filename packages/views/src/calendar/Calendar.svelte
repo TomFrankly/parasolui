@@ -8,7 +8,11 @@
   becomes a menu, then Today becomes an icon (rule 58). A row opens the way rows open in every layout (a click; ⌘ or Shift selects), and, when
   the source can edit its date, drags to another day (the selected rows with it), its end moving
   with it. Read-only sources show the same calendar, with no dragging and no New. Rows take the
-  theme's colour, or their option's hue with Color by (Layout settings). The sidebar (the bar's
+  theme's colour, or their option's hue with Color by (Layout settings). The properties the view
+  shows (its Properties page; not the dates the calendar places it by) are a line under an event's
+  title, as Notion's are, in the month, the All day strip and the hours' blocks tall enough. Every
+  event in the month is then as tall, so they stay in rows, and the room a week has for them is
+  measured from that height. The sidebar (the bar's
   first button) lists every row by day; a click there goes to the row's day and selects it.
   The keys are the item layouts' (../parts/items.ts): arrows walk the rows as they're laid out (↓ is
   a week on in a month), the month following.
@@ -27,6 +31,7 @@
 	import { dayOf, optionOf } from '../core/types'
 	import { asHue } from '../hue'
 	import BulkEditor from '../parts/BulkEditor.svelte'
+	import ItemFields from '../parts/ItemFields.svelte'
 	import ItemTitle from '../parts/ItemTitle.svelte'
 	import RowIcon from '../parts/RowIcon.svelte'
 	import { itemCopy, itemKey, menuItem } from '../parts/items'
@@ -75,13 +80,24 @@
 	const editable = $derived(!!vm.source.can.edit && !!cal.field && !cal.field.readOnly && !cal.field.computed && (!cal.end || (!cal.end.readOnly && !cal.end.computed)))
 	const canAdd = $derived(!!vm.source.addRow && editable)
 
-	// Room: how many bars fit in a week's row, measured, so the month fills the view's height.
+	/** The properties an event shows under its title: the view's shown ones, less the dates it's placed by. */
+	const propFields = $derived(vm.fields.filter((f) => !f.primary && f.id !== cal.field?.id && f.id !== cal.end?.id))
+	const hasProps = $derived(propFields.length > 0)
+	// Room: how many bars fit in a week's row, measured, so the month fills the view's height. A bar's
+	// height is the CSS's (--dv-cal-bar: its title's lines, then the properties' line), read from a
+	// probe, so a theme's text size changes it; "+N more" takes a line of its own (MORE).
 	const HEAD = 28
-	const LANE = 24
+	const MORE = 24
+	let barH = $state(0)
+	const BAR = $derived(barH || 22)
+	const LANE = $derived(BAR + 2)
 	let weekH = $state(0)
-	const lanes = $derived(Math.max(2, Math.floor((weekH - HEAD - 4) / LANE)))
+	const room = $derived(weekH - HEAD - 4)
+	const lanes = $derived(Math.max(2, Math.floor(room / LANE)))
+	/** The bars a week keeps when they don't all fit: as many as leave room for "+N more" under them. */
+	const keep = $derived(Math.max(1, Math.min(lanes, Math.floor((room - MORE) / LANE))))
 	const byWeek = $derived(eventsByWeek(weeks, events))
-	const laid = $derived(weeks.map((w, i) => ({ days: w, ...layWeek(w, byWeek[i], lanes) })))
+	const laid = $derived(weeks.map((w, i) => ({ days: w, ...layWeek(w, byWeek[i], lanes, keep) })))
 
 	const LONG = $derived(new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }))
 	// The bar fits itself (rule 58): Month / Week drops its labels, then the month's name shortens.
@@ -245,8 +261,12 @@
 		}
 		if (s.transact) s.transact(`New ${vm.noun}`, run)
 		else run()
+		// A full day has no room for it: its "+N more" list opens, so its title is typed there.
+		if (!hours && id && !laid.some((w) => w.bars.some((b) => b.ev.id === id))) moreDay = laid.flatMap((w) => w.days.filter((_, c) => w.hidden[c].some((e) => e.id === id)))[0] ?? null
 		vm.startNew(id)
 	}
+	/** The day whose "+N more" list is open. */
+	let moreDay = $state<string | null>(null)
 
 	/** A row's colour with Color by: its option's hue (a multi-choice's first), as the --ev the item draws with. */
 	function tone(id: string): string | undefined {
@@ -306,6 +326,12 @@
 </script>
 
 {#snippet bar(e: CalEvent, inList = false)}
+	<!-- A day's "+N more" list is in a popover, outside the calendar: a box of this component's own
+	     round each of its events carries the event's look there. -->
+	{#if inList}<div class="dv-cal-pop">{@render event(e, true)}</div>{:else}{@render event(e, false)}{/if}
+{/snippet}
+
+{#snippet event(e: CalEvent, inList: boolean)}
 	{@const on = vm.sel.isRow(e.id)}
 	{@const t = timeOf(e)}
 	<!-- Drawn as selected unless it's the open event selected on its own (vm.showsSelected): that one keeps the open look. -->
@@ -316,6 +342,7 @@
 		class:hidden-row={vm.view.hiddenRows.includes(e.id)}
 		class:in-list={inList}
 		class:draggable={editable}
+		class:rows={hasProps || cal.titleLines > 1}
 		data-row-id={inList ? undefined : e.id}
 		data-testid={inList ? 'calendar-more-item' : 'calendar-item'}
 		style={tone(e.id)}
@@ -327,15 +354,21 @@
 		onkeydown={(ev) => inList && ev.key === 'Enter' && vm.open(e.id)}
 		oncontextmenu={(ev) => menuItem(ev, vm, e.id)}
 	>
-		{#if t}<span class="dv-cal-time">{t}</span>{/if}
-		<RowIcon {vm} id={e.id} size="1.15em" place="card" toggle={false} class="dv-cal-icon" />
-		<ItemTitle {vm} id={e.id} lines={1} class="dv-cal-title" />
+		<span class="dv-cal-top">
+			{#if t}<span class="dv-cal-time">{t}</span>{/if}
+			<RowIcon {vm} id={e.id} size="1.15em" place="card" toggle={false} class="dv-cal-icon" />
+			<ItemTitle {vm} id={e.id} lines={cal.titleLines} class="dv-cal-title" />
+		</span>
+		<!-- A press here is the event's (it opens or drags it), so the values aren't buttons of their own. -->
+		{#if hasProps}<span class="dv-cal-props"><ItemFields {vm} id={e.id} fields={propFields} line sets={false} /></span>{/if}
 	</div>
 {/snippet}
 
 <!-- The keys walk the rows inside (the grid below); the focus parks here between them, as on a board. -->
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_static_element_interactions -->
-<div bind:this={root} class="dv-cal" class:hours style:--n={weeks[0].length} tabindex="0" data-focus-park onkeydown={(e) => itemKey(e, vm) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="calendar" data-span={span}>
+<div bind:this={root} class="dv-cal" class:hours style:--n={weeks[0].length} style:--dv-cal-fields={hasProps ? 1 : 0} style:--dv-cal-lines={cal.titleLines} tabindex="0" data-focus-park onkeydown={(e) => itemKey(e, vm) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="calendar" data-span={span}>
+	<!-- An event's height as the CSS has it (--dv-cal-bar), for the lanes above. -->
+	<div class="dv-cal-probe" aria-hidden="true" bind:clientHeight={barH}></div>
 	<div class="dv-cal-bar" class:tight={step >= 4} {@attach fitBar({ steps: 4, step: () => step, set: (n) => (step = n) })}>
 		{#if cal.field}
 			<Button variant="ghost" size="icon-sm" aria-label={cal.sidebar ? 'Hide sidebar' : 'Show sidebar'} aria-pressed={cal.sidebar} onclick={() => setSidebar(!cal.sidebar)} data-testid="calendar-sidebar-toggle" {@attach shellTooltip({ text: cal.sidebar ? 'Hide sidebar' : 'Show sidebar' })}><ParasolIcon name="lucide:panel-left" /></Button>
@@ -390,7 +423,7 @@
 		<div class="dv-cal-scroll parasol-scroll-inset" {@attach markScrolls()}>
 			{#if hours}
 				<div role="grid" aria-label="{title}, by {cal.field.name}" aria-readonly={!editable} aria-multiselectable="true">
-					<TimeGrid {vm} days={weeks[0]} {events} {dated} {editable} {canAdd} resizable={!!cal.end} {bar} {tone} pick={pickTimed} onmove={moveTime} onresize={resize} onadd={addOn} dropDays={inDrop} />
+					<TimeGrid {vm} days={weeks[0]} {events} {dated} {editable} {canAdd} lane={LANE} fields={propFields} resizable={!!cal.end} {bar} {tone} pick={pickTimed} onmove={moveTime} onresize={resize} onadd={addOn} dropDays={inDrop} />
 				</div>
 			{:else}
 			<div class="dv-cal-grid" role="grid" aria-label="{title}, by {cal.field.name}" aria-readonly={!editable} aria-multiselectable="true">
@@ -413,10 +446,10 @@
 									data-testid="calendar-day"
 								>
 									<div class="dv-cal-date">
+										<span class="dv-cal-num">{dayNum(day) === 1 && span === 'month' ? new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(dayDate(day)) : dayNum(day)}</span>
 										{#if canAdd}
 											<Button variant="ghost" size="icon-xs" class="dv-cal-add" aria-label="New on {LONG.format(dayDate(day))}" onclick={() => addOn(day)} data-testid="calendar-add" {@attach shellTooltip({ text: 'New' })}><ParasolIcon name="lucide:plus" /></Button>
 										{/if}
-										<span class="dv-cal-num">{dayNum(day) === 1 && span === 'month' ? new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(dayDate(day)) : dayNum(day)}</span>
 									</div>
 									{#each wk.bars.filter((b) => b.col === c) as b (b.ev.id)}
 										<div class="dv-cal-slot" class:before={b.before} class:after={b.after} style:top="{HEAD + b.lane * LANE}px" style:--span={b.span}>
@@ -424,8 +457,8 @@
 										</div>
 									{/each}
 									{#if wk.more[c]}
-										<Popover.Root>
-											<Popover.Trigger class="dv-cal-more" style="top: {HEAD + wk.used * LANE}px" data-testid="calendar-more">+{wk.more[c]} more</Popover.Trigger>
+										<Popover.Root bind:open={() => moreDay === day, (on) => (moreDay = on ? day : moreDay === day ? null : moreDay)}>
+											<Popover.Trigger class="dv-cal-more" style="top: {HEAD + wk.used * LANE}px" data-testid="calendar-more">+{wk.more[c]}<span class="dv-cal-more-word">{' more'}</span></Popover.Trigger>
 											<Popover.Content class="w-64 gap-1 p-1.5" align="start" aria-label={LONG.format(dayDate(day))}>
 												<p class="dv-cal-more-head">{LONG.format(dayDate(day))}</p>
 												{#each daysEvents(day) as e (e.id)}{@render bar(e, true)}{/each}
@@ -449,10 +482,21 @@
 <style>
 	.dv-cal {
 		--dv-cal-weekend: color-mix(in srgb, var(--parasol-tint-hover) 50%, transparent);
+		/* An event's height: its title's lines (Title lines), then a line of its properties when it shows them. */
+		--dv-cal-bar: calc(22px + (var(--dv-cal-lines, 1) - 1) * var(--parasol-leading-label) + var(--dv-cal-fields, 0) * 20px);
+		--dv-cal-lane: calc(var(--dv-cal-bar) + 2px);
+		position: relative;
 		display: flex;
 		flex-direction: column;
 		height: 100%;
 		min-height: 0;
+	}
+	.dv-cal-probe {
+		position: absolute;
+		width: 0;
+		height: var(--dv-cal-bar);
+		visibility: hidden;
+		pointer-events: none;
 	}
 	.dv-cal-bar {
 		display: flex;
@@ -607,7 +651,8 @@
 		display: grid;
 		grid-template-columns: repeat(var(--n), minmax(0, 1fr));
 		gap: 1px;
-		min-height: calc(var(--parasol-space-12) * 2);
+		/* Room for the day's number and two events, however tall an event is. */
+		min-height: max(calc(var(--parasol-space-12) * 2), calc(28px + 2 * var(--dv-cal-lane) + var(--parasol-space-1)));
 	}
 	.dv-cal-day {
 		position: relative;
@@ -621,13 +666,28 @@
 	.dv-cal-day.drop {
 		background: color-mix(in oklab, var(--primary) 10%, var(--background));
 	}
+	/* The day's number at the end, New before it when both fit; in a day too narrow for both
+	   ("Dec 1" in a phone's month) New wraps onto a line the head's height cuts off. */
 	.dv-cal-date {
 		display: flex;
+		flex-direction: row-reverse;
+		flex-wrap: wrap;
 		align-items: center;
-		justify-content: flex-end;
+		align-content: flex-start;
 		gap: var(--parasol-space-1);
 		height: 28px;
-		padding: 0 var(--parasol-space-1-5);
+		padding: 2px var(--parasol-space-1-5) 0;
+		overflow: hidden;
+		container-type: inline-size;
+	}
+	/* A narrow day draws its head tighter, so New still fits beside a day's number. */
+	@container (max-width: 4.5rem) {
+		.dv-cal-num {
+			margin-inline-end: calc(-1 * var(--parasol-space-1));
+		}
+		.dv-cal-day :global(.dv-cal-add) {
+			margin-inline-end: calc(-1 * var(--parasol-space-1));
+		}
 	}
 	.dv-cal-num {
 		min-width: var(--parasol-space-6);
@@ -638,6 +698,9 @@
 		line-height: var(--parasol-space-6);
 		text-align: center;
 		color: var(--foreground);
+		/* "Dec 1" stays on one line in a narrow day: New (shown on hover) gives way to it. */
+		flex: none;
+		white-space: nowrap;
 	}
 	/* Days of the months either side: the same surface, their numbers greyed (Notion's). */
 	.outside .dv-cal-num {
@@ -660,7 +723,31 @@
 		color: var(--muted-foreground);
 		font-size: var(--parasol-type-label);
 		text-align: start;
+		white-space: nowrap;
 		cursor: pointer;
+		container-type: inline-size;
+	}
+	/* A narrow day says "+2": "more" is still read out. */
+	@container (max-width: 4.5rem) {
+		.dv-cal :global(.dv-cal-more-word) {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
+	}
+	/* A narrow event keeps its title: the time is still read out, and the hours show it. */
+	@container (max-width: 7rem) {
+		:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-item .dv-cal-time) {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
 	}
 	.dv-cal :global(.dv-cal-more:is(:hover, [data-state='open'])) {
 		background: var(--accent);
@@ -684,7 +771,7 @@
 		left: var(--parasol-space-1);
 		z-index: 1;
 		width: calc(var(--span) * 100% + (var(--span) - 1) * 1px - 2 * var(--parasol-space-1));
-		height: 22px;
+		height: var(--dv-cal-bar);
 	}
 	.dv-cal :global(.dv-cal-slot.before) {
 		left: 0;
@@ -696,11 +783,13 @@
 	.dv-cal :global(.dv-cal-slot.before.after) {
 		width: calc(var(--span) * 100% + (var(--span) - 1) * 1px);
 	}
-	.dv-cal :global(.dv-cal-item) {
+	:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-item) {
 		display: flex;
 		align-items: center;
 		gap: var(--parasol-space-1);
 		height: 100%;
+		/* Its width is the slot's; the time below hides in a narrow one. */
+		container-type: inline-size;
 		padding: 0 var(--parasol-space-1-5);
 		/* An event, the same in the month, the All day strip and the hours: a tint of its colour
 		   (--ev: the theme's primary, or its option's hue with Color by) with a bar of it at the
@@ -719,45 +808,89 @@
 		   rest); a drag in the month shows the grabbing hand while it's held. */
 		cursor: pointer;
 	}
-	.dv-cal :global(.before .dv-cal-item) {
+	:is(.dv-cal, .dv-cal-pop) :global(.before .dv-cal-item) {
 		border-inline-start: 1px solid transparent;
 		border-start-start-radius: 0;
 		border-end-start-radius: 0;
 	}
-	.dv-cal :global(.after .dv-cal-item) {
+	:is(.dv-cal, .dv-cal-pop) :global(.after .dv-cal-item) {
 		border-start-end-radius: 0;
 		border-end-end-radius: 0;
 	}
 	/* Hover: the kit's hover tint over the event's own (a stronger mix of its colour alone barely
 	   showed, in dark themes most). */
-	.dv-cal :global(.dv-cal-item:is(:hover, .sizing):not(.on)) {
+	:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-item:is(:hover, .sizing):not(.on)) {
 		background-image: linear-gradient(var(--parasol-tint-hover), var(--parasol-tint-hover));
 	}
-	.dv-cal :global(.dv-cal-item:is(.current, .on)) {
+	:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-item:is(.current, .on)) {
 		border-color: var(--ev);
 	}
-	.dv-cal :global(.dv-cal-item.on) {
+	:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-item.on) {
 		background: color-mix(in oklab, var(--ev) calc(var(--ev-mix) + 16%), var(--background));
 	}
-	.dv-cal :global(.dv-cal-item.hidden-row) {
+	:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-item.hidden-row) {
 		opacity: 0.5;
 	}
-	.dv-cal :global(.dv-cal-item.in-list) {
+	/* The time, the page icon and the title are the event's line; with its properties under them
+	   they are its first row. */
+	:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-top) {
+		display: contents;
+	}
+	:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-item.rows) {
+		flex-direction: column;
+		align-items: stretch;
+		justify-content: flex-start;
+		gap: 0;
+		padding-block: 1px;
+	}
+	:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-item.rows > .dv-cal-top) {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--parasol-space-1);
+		min-width: 0;
+		line-height: var(--parasol-leading-label);
+	}
+	:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-item.rows > .dv-cal-top .dv-cal-icon) {
+		margin-block-start: 0.1em;
+	}
+	:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-props) {
+		display: flex;
+		align-items: center;
+		flex: none;
+		min-width: 0;
+		height: 20px;
+		overflow: hidden;
+	}
+	/* A narrow day: the first values keep their width and the line cuts what's past its end (a list
+	   row's line gives each value up to half, which here would leave a pill its first letter). */
+	:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-props .dv-fields.line > .dv-field:not(:last-child)) {
+		max-width: 100%;
+	}
+	:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-item.in-list) {
 		height: var(--parasol-space-7);
 	}
-	.dv-cal :global(.dv-cal-item.in-list + .dv-cal-item.in-list) {
+	:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-item.in-list.rows) {
+		height: auto;
+		min-height: var(--parasol-space-7);
+		padding-block: var(--parasol-space-0-5);
+	}
+	/* In a list the events needn't match: one with no values has no line for them. */
+	:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-item.in-list .dv-cal-props:empty) {
+		display: none;
+	}
+	.dv-cal-pop + .dv-cal-pop {
 		margin-top: var(--parasol-space-0-5);
 	}
-	.dv-cal :global(.dv-cal-time) {
+	:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-time) {
 		flex: none;
 		color: var(--muted-foreground);
 		font-variant-numeric: tabular-nums;
 	}
 	/* The event's page icon: the gap spaces it. */
-	.dv-cal :global(.dv-cal-item .dv-cal-icon) {
+	:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-item .dv-cal-icon) {
 		margin-inline-end: 0;
 	}
-	.dv-cal :global(.dv-cal-item .dv-cal-title) {
+	:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-item .dv-cal-title) {
 		flex: 1;
 		min-width: 0;
 		font-weight: 500;

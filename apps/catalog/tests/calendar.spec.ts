@@ -44,6 +44,9 @@ test('the calendar shows features on their days, steps months, and drags one to 
 	await expect(page.getByTestId('calendar-title')).toHaveText('November 2026')
 	const items = cal.getByTestId('calendar-item')
 	await expect(items.first()).toBeVisible()
+	// The view's shown properties are a line under each title; the date it's placed by isn't.
+	await expect(items.first().locator('.dv-cal-props [data-field="status"]')).toBeVisible()
+	await expect(items.first().locator('.dv-cal-props [data-field="added"]')).toHaveCount(0)
 	await page.screenshot({ path: 'test-results/calendar-month.png' })
 
 	await page.getByTestId('calendar-prev').click()
@@ -89,11 +92,44 @@ test('the calendar example: +N more lists a busy day; read-only has no dragging 
 	await page.route('**/__catalog/**', (r) => (r.request().method() === 'POST' ? r.abort() : r.continue()))
 	await page.goto('/#/solo/part:calendarof')
 	const ex = page.getByTestId('calendar-example')
-	const more = ex.getByTestId('calendar-more').first()
+	// The busy day: four plans five days on.
+	const more = ex.locator('[data-day="2026-11-28"]').getByTestId('calendar-more')
 	await expect(more).toBeVisible()
 	await more.click()
 	await expect(page.getByTestId('calendar-more-item')).toHaveCount(4)
 	await page.screenshot({ path: 'test-results/calendar-more.png' })
+	await page.keyboard.press('Escape')
+	// Every "+N more" sits under its week's events and inside the week, measured from their real height.
+	const fits = () =>
+		ex.evaluate((el) =>
+			[...el.querySelectorAll<HTMLElement>('[data-testid="calendar-more"]')].map((m) => {
+				const week = m.closest<HTMLElement>('.dv-cal-week')!.getBoundingClientRect()
+				const top = m.getBoundingClientRect()
+				const bars = [...m.closest<HTMLElement>('.dv-cal-week')!.querySelectorAll<HTMLElement>('[data-testid="calendar-item"]')].map((b) => b.getBoundingClientRect())
+				return bars.every((b) => b.bottom <= top.top + 1 || b.right <= top.left || b.left >= top.right) && top.bottom <= week.bottom
+			}),
+		)
+	expect(await fits()).not.toContain(false)
+	// Title lines: 2 makes every event in the month a line taller, and the count still fits.
+	const offsite = ex.getByTestId('calendar-item').filter({ hasText: 'Offsite' })
+	const before = (await offsite.boundingBox())!.height
+	await ex.getByTestId('settings-toggle').click()
+	await page.getByTestId('settings-layout').click()
+	await page.getByTestId('calendar-title-lines').click()
+	await page.getByTestId('calendar-title-lines-2').click()
+	await expect(page.getByTestId('calendar-title-lines')).toHaveText(/2 lines/)
+	await page.keyboard.press('Escape')
+	await page.keyboard.press('Escape')
+	await expect.poll(async () => (await offsite.boundingBox())!.height).toBeGreaterThan(before + 10)
+	expect(await fits()).not.toContain(false)
+	// New on a full day: its "+N more" list opens with the new row's title being typed there.
+	const busy = ex.locator('[data-day="2026-11-28"]')
+	await busy.hover()
+	await busy.getByTestId('calendar-add').click()
+	await expect(page.getByRole('dialog').getByRole('textbox')).toBeFocused()
+	await page.keyboard.type('Retro')
+	await page.keyboard.press('Enter')
+	await expect(page.getByTestId('calendar-more-item').filter({ hasText: 'Retro' })).toBeVisible()
 	await page.keyboard.press('Escape')
 	await expect(ex.getByTestId('calendar-add').first()).toBeAttached()
 	await page.getByTestId('calendar-read-only').click()

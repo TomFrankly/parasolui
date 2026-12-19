@@ -239,16 +239,27 @@ export function rememberLayout(view: ViewConfig, kind: ViewKind): boolean {
  * Sunday), Show weekends (on unless turned off), Color by (a choice property whose option colours
  * the rows; the theme's colour when unset) and whether the sidebar listing the rows is open.
  */
-export type CalendarPrefs = { field?: string | null; end?: string | null; span?: 'month' | 'week' | '3day' | 'day'; mondays?: boolean; weekends?: boolean; color?: string | null; sidebar?: boolean }
+export type CalendarPrefs = {
+	field?: string | null
+	end?: string | null
+	span?: 'month' | 'week' | '3day' | 'day'
+	mondays?: boolean
+	weekends?: boolean
+	color?: string | null
+	sidebar?: boolean
+	/** The most lines an event's title takes before it ends in "…" (Title lines; one when unset). Every event in the month is as tall. */
+	titleLines?: 2 | 3
+}
 
 /** A calendar view's settings, with what's unset or gone filled in: the date and end properties as fields. */
-export function calendarOf(view: ViewConfig, fields: Field[]): { field: Field | null; end: Field | null; span: 'month' | 'week' | '3day' | 'day'; weekStart: 0 | 1; weekends: boolean; color: Field | null; sidebar: boolean } {
+export function calendarOf(view: ViewConfig, fields: Field[]): { field: Field | null; end: Field | null; span: 'month' | 'week' | '3day' | 'day'; weekStart: 0 | 1; weekends: boolean; color: Field | null; sidebar: boolean; titleLines: 1 | 2 | 3 } {
 	const c = view.calendar ?? {}
 	const dates = fields.filter((f) => f.type === 'date')
 	const field = dates.find((f) => f.id === c.field) ?? dates[0] ?? null
 	const end = c.end ? (dates.find((f) => f.id === c.end && f.id !== field?.id) ?? null) : null
 	const color = c.color ? (fields.find((f) => f.id === c.color && (f.type === 'choice' || f.type === 'multi')) ?? null) : null
-	return { field, end, span: c.span ?? 'month', weekStart: c.mondays ? 1 : 0, weekends: c.weekends !== false, color, sidebar: !!c.sidebar }
+	const titleLines = c.titleLines === 2 || c.titleLines === 3 ? c.titleLines : 1
+	return { field, end, span: c.span ?? 'month', weekStart: c.mondays ? 1 : 0, weekends: c.weekends !== false, color, sidebar: !!c.sidebar, titleLines }
 }
 
 /**
