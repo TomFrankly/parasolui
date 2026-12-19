@@ -369,9 +369,10 @@
 		oncontextmenu={(ev) => menuItem(ev, vm, e.id)}
 	>
 		<span class="dv-cal-top">
-			{#if t}<span class="dv-cal-time">{t}</span>{/if}
+			<!-- The title starts at the event's edge on every line: the time follows it. -->
 			<RowIcon {vm} id={e.id} size="1.15em" place="card" toggle={false} class="dv-cal-icon" />
 			<ItemTitle {vm} id={e.id} lines={titleLines} class="dv-cal-title" />
+			{#if t}<span class="dv-cal-time">{t}</span>{/if}
 		</span>
 		<!-- A press here is the event's (it opens or drags it), so the values aren't buttons of their own. -->
 		{#if hasProps}<span class="dv-cal-props"><ItemFields {vm} id={e.id} fields={propFields} line sets={false} /></span>{/if}
@@ -383,9 +384,9 @@
 	<div class="dv-cal-slot" class:before={b.before} class:after={b.after} style:--span={b.span}>
 		<div class="dv-cal-item rows" bind:clientHeight={() => barHs[barKey(week, b.ev.id)] ?? 0, (h) => (barHs[barKey(week, b.ev.id)] = h)}>
 			<span class="dv-cal-top">
-				{#if timeOf(b.ev)}<span class="dv-cal-time">{timeOf(b.ev)}</span>{/if}
 				<RowIcon {vm} id={b.ev.id} size="1.15em" place="card" toggle={false} class="dv-cal-icon" />
 				<span class="dv-cal-title block truncate font-medium"><span class="dv-cal-measure-text" style:-webkit-line-clamp={MAX_TITLE_LINES}><BreakText text={vm.title(b.ev.id)} /></span></span>
+				{#if timeOf(b.ev)}<span class="dv-cal-time">{timeOf(b.ev)}</span>{/if}
 			</span>
 			{#if hasProps}<span class="dv-cal-props"></span>{/if}
 		</div>
@@ -904,7 +905,7 @@
 	:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-item.hidden-row) {
 		opacity: 0.5;
 	}
-	/* The time, the page icon and the title are the event's line; with its properties under them
+	/* The page icon, the title and the time are the event's line; with its properties under them
 	   they are its first row. */
 	:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-top) {
 		display: contents;
