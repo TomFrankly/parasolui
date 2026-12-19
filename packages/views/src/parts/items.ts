@@ -98,7 +98,8 @@ export function openItem(e: MouseEvent, vm: ViewModel, id: string) {
 	// A value a click edits: a double-click there is two clicks on it, never the row's page.
 	if ((e.target as HTMLElement).closest('button, a, input, [data-set-field]')) return
 	if ((e.target as HTMLElement).closest('[data-title]') && vm.canRename) vm.renaming = id
-	else vm.open(id)
+	// The click before it opened the row already.
+	else if (vm.opened !== id) vm.open(id)
 }
 
 /** The keys that open a row's menu at it: ⌘/ (Ctrl+/), the ContextMenu key and ⇧F10. */

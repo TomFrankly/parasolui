@@ -126,6 +126,12 @@
 	let notesHost = $state<ReturnType<typeof ViewHost>>()
 	let note = $state<string | null>(null)
 	let openedBy = $state('')
+	// `onopen` comes again for a click on the note already open: the count of opens in a row.
+	let opens = $state({ id: '', n: 0 })
+	const opened = (id: string, as: string) => {
+		opens = { id, n: opens.id === id ? opens.n + 1 : 1 }
+		openedBy = `The view opened ${notes.cell(id, 'title').value} (${as})${opens.n > 1 ? `, ${opens.n} times` : ''}`
+	}
 	const pinned = (rows: string[]) => rows.every((r) => notes.cell(r, 'pinned').value === true)
 	// The app's own card cover: a file library whose pictures show as themselves and whose other files
 	// show a tile of their type in the same cover box (a video or audio file would show its player).
@@ -209,7 +215,7 @@
 
 	<h3 class="text-title font-medium">Shown by the app</h3>
 	<div class="notes" data-testid="example-app-row">
-		<div class="view"><ViewHost bind:this={notesHost} source={notes} view={noteView} paneId="example-notes" rowIn="app" clickToEdit={false} deleteWords={{ label: 'Move to Trash', done: (what) => `Moved ${what} to the Trash` }} beside={!!note} bind:opened={note} onopen={(id, as) => (openedBy = `The view opened ${notes.cell(id, 'title').value} (${as})`)}>
+		<div class="view"><ViewHost bind:this={notesHost} source={notes} view={noteView} paneId="example-notes" rowIn="app" clickToEdit={false} deleteWords={{ label: 'Move to Trash', done: (what) => `Moved ${what} to the Trash` }} beside={!!note} bind:opened={note} onopen={opened}>
 				{#snippet menu(m)}
 					<DropdownMenu.Item onSelect={() => pin(m.rows)} data-testid="menu-pin"><ParasolIcon name={pinned(m.rows) ? 'lucide:pin-off' : 'lucide:pin'} />{pinned(m.rows) ? 'Unpin' : 'Pin'}</DropdownMenu.Item>
 				{/snippet}
@@ -225,7 +231,7 @@
 			<p class="text-label text-muted-foreground" data-testid="opened-by">{openedBy}</p>
 		</section>
 	</div>
-	<p class="text-label text-muted-foreground">`rowIn="app"`: the view draws no row page; it marks the open note, and the app shows it in its own pane (`bind:opened`, `onopen`). A note's text is what it says, not a value to edit in the list, so a click anywhere on a note opens it (`clickToEdit={false}`). The row menu (right-click or ⌘/) has the app's Pin above Move to Trash (`menu`; `deleteWords` names the delete and its toast, for an app whose deleted notes go to a Trash), and the pane's Rename starts the view's own rename in place (`host.rename(id)`). `beside` says the pane is open beside the view, so a table there keeps its column widths and scrolls sideways.</p>
+	<p class="text-label text-muted-foreground">`rowIn="app"`: the view draws no row page; it marks the open note, and the app shows it in its own pane (`bind:opened`, `onopen`). A note's text is what it says, not a value to edit in the list, so a click anywhere on a note opens it (`clickToEdit={false}`); a click on the note already open calls `onopen` again, for an app that put its page away. The row menu (right-click or ⌘/) has the app's Pin above Move to Trash (`menu`; `deleteWords` names the delete and its toast, for an app whose deleted notes go to a Trash), and the pane's Rename starts the view's own rename in place (`host.rename(id)`). `beside` says the pane is open beside the view, so a table there keeps its column widths and scrolls sideways.</p>
 
 	<h3 class="text-title font-medium">Rows stay put while you edit them</h3>
 	<div class="views">

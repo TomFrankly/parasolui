@@ -17,7 +17,7 @@ test('rowIn="app": opening a row draws no page; the app shows it and hears which
 	await demo.getByText('Lisbon in spring').dblclick()
 	const pane = demo.getByTestId('writing-pane')
 	await expect(pane.getByRole('heading', { name: 'Trip ideas' })).toBeVisible()
-	await expect(pane.getByTestId('opened-by')).toHaveText('The view opened Trip ideas (side)')
+	await expect(pane.getByTestId('opened-by')).toHaveText(/^The view opened Trip ideas \(side\)/)
 	// No row page, pane or dialog of the view's own.
 	await expect(page.locator('[data-parasol-dock]', { has: page.getByText('Lisbon') })).toHaveCount(0)
 	await expect(page.getByTestId('item-dialog')).toHaveCount(0)
@@ -29,6 +29,18 @@ test('rowIn="app": opening a row draws no page; the app shows it and hears which
 	await expect(menu.getByRole('menuitem', { name: 'Open as a page' })).toHaveCount(0)
 	await menu.getByRole('menuitem', { name: /^Open/ }).click()
 	await expect(pane.getByRole('heading', { name: 'Groceries' })).toBeVisible()
+})
+
+test('a click on the note already open calls onopen again', async ({ page }) => {
+	const demo = await open(page)
+	const said = demo.getByTestId('opened-by')
+	const row = (text: string) => demo.getByTestId('list-item').getByText(text)
+	await row('Oats, coffee').click()
+	await expect(said).toHaveText('The view opened Groceries (side)')
+	await row('Oats, coffee').click()
+	await expect(said).toHaveText('The view opened Groceries (side), 2 times')
+	await row('Lisbon in spring').click()
+	await expect(said).toHaveText('The view opened Trip ideas (side)')
 })
 
 test('the app’s items show in the row menu, above Delete (here Move to Trash), and act on the row', async ({ page }) => {

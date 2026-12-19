@@ -567,7 +567,7 @@
 		 * `formula`, even an empty one) offers "Edit formula…" too, or its kind's `formulaLabel`.
 		 */
 		formulaEditor?: Snippet<[FormulaEditorFor]>
-		/** A row was opened in the view (⌘↵, a double-click, the menu's Open, a step): which, and how it asked to be shown. Not called when the app set `opened` itself. */
+		/** A row was opened in the view (⌘↵, a double-click, the menu's Open, a step): which, and how it asked to be shown. Called again when the row already open is opened again (a click on it), so an app that put its page away can show it. Not called when the app set `opened` itself. */
 		onopen?: (id: string, as: OpenAs) => void
 		/**
 		 * How a row the app or the address opens is shown (`opened` set, a link, Back): the way the
@@ -895,6 +895,10 @@
 		if (v === last && !moved) return
 		opened = last = v
 		if (v && moved) untrack(() => onopen?.(v, as))
+	})
+	// A click on the row already open tells the app again, so it can show the row it may have put away.
+	$effect(() => {
+		vm.openedAgain = onopen ?? null
 	})
 	$effect(() => {
 		const o = opened ?? null

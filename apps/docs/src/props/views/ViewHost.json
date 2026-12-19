@@ -426,7 +426,7 @@
 			"kind": "event",
 			"type": "(id: string, as: OpenAs) => void",
 			"required": false,
-			"description": "A row was opened in the view (⌘↵, a double-click, the menu's Open, a step): which, and how it asked to be shown. Not called when the app set `opened` itself."
+			"description": "A row was opened in the view (⌘↵, a double-click, the menu's Open, a step): which, and how it asked to be shown. Called again when the row already open is opened again (a click on it), so an app that put its page away can show it. Not called when the app set `opened` itself."
 		},
 		{
 			"name": "opensAs",

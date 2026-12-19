@@ -1526,9 +1526,11 @@ export class ViewModel {
 	 * that's already open, opened the same way (⌘↵ on the row the arrows took the peek to), is left
 	 * as it is: there's nothing to open, and the selected value stays where the keys are.
 	 */
+	/** Told when the row already open is opened again (a click on it): ViewHost passes it on to `onopen`. */
+	openedAgain: ((id: string, as: OpenAs) => void) | null = null
 	open(id: string, as?: OpenAs) {
 		if (!this.canOpen || this.isPending(id)) return
-		if (id === this.opened && (as ?? this.openAs) === this.openAs) return
+		if (id === this.opened && (as ?? this.openAs) === this.openAs) return this.openedAgain?.(id, this.openAs)
 		if (!this.opened) this.#openedFrom = this.sel.focus?.field
 		this.sel.clearRange()
 		this.#show(id, as)
