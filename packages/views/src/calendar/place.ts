@@ -191,6 +191,12 @@ export function stepAnchor(anchor: string, span: CalSpan, n: number): string {
 	return dayKey(new Date(d.getFullYear(), d.getMonth() + n, 1))
 }
 
+/** The space under each lane of events, in px. */
+export const LANE_GAP = 2
+
+/** The most lines an event's title takes: an hour block's, and any event's with Title lines on Auto. */
+export const MAX_TITLE_LINES = 4
+
 /** A bar in a week: its event, the column it starts in (0–6), how many days it covers there, its lane, and whether it runs on from the week before or into the next. */
 export type Bar = { ev: CalEvent; col: number; span: number; lane: number; before: boolean; after: boolean }
 
@@ -382,4 +388,32 @@ export function calendarArrow(events: readonly CalEvent[], from: string, key: st
 function allWeekend(e: CalEvent) {
 	for (let d = e.start; d <= e.end; d = addDays(d, 1)) if (!isWeekend(d)) return false
 	return true
+}
+
+/**
+ * Each lane's top in a week, in px from the first lane's: a lane is as tall as its tallest bar
+ * (`height`), with LANE_GAP under it. It has one entry more than the lanes: the last is where they end.
+ */
+export function laneTops(bars: readonly Bar[], height: (b: Bar) => number): number[] {
+	const tall: number[] = []
+	for (const b of bars) tall[b.lane] = Math.max(tall[b.lane] ?? 0, height(b))
+	const tops = [0]
+	for (let l = 0; l < tall.length; l++) tops.push(tops[l] + (tall[l] ?? 0) + LANE_GAP)
+	return tops
+}
+
+/**
+ * How many of a week's lanes (their `tops`, from laneTops) `room` px holds, and how many leave room
+ * for a "+N more" line `more` px tall under them: layWeek's `lanes` and `keep`. Two lanes and one
+ * kept at the least, the room the CSS gives a week before it's measured.
+ */
+export function fitLanes(tops: readonly number[], room: number, more: number): { lanes: number; keep: number } {
+	let lanes = 0
+	let keep = 0
+	for (let l = 1; l < tops.length; l++) {
+		if (tops[l] <= room) lanes = l
+		if (tops[l] + more <= room) keep = l
+	}
+	lanes = Math.max(2, lanes)
+	return { lanes, keep: Math.max(1, Math.min(lanes, keep)) }
 }

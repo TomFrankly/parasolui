@@ -41,7 +41,7 @@
 		['Fix the sync bug', 'eng', 5],
 		['Plan Q1', null, 5],
 		['Hiring loop', 'people', -3, -1],
-		['Demo day', 'launch', 9],
+		['Demo day for the new onboarding flow and the sync fixes', 'launch', 9],
 		['Stand-up notes', 'eng', -6],
 		['1:1 with Sam', 'people', 0, 0, '10:00', '10:30'],
 		['Sprint planning', 'eng', 1, 1, '13:00', '14:30'],

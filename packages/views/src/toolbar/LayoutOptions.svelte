@@ -115,6 +115,8 @@
 	// A calendar: the date it shows rows by, an optional End date property, and the week's first day.
 	type DateProp = { id: string; name: string }
 	const cal = $derived(calendarOf(vm.view, vm.source.fields))
+	/** A calendar's Title lines (CalendarPrefs.titleLines): Auto for as many as a title needs, or 1, 2 or 3. */
+	const calTitleLinesNow = $derived(LINES.find((o) => o.id === (cal.titleLines === 'auto' ? '' : String(cal.titleLines))) ?? LINES[1])
 	const dates = $derived(vm.source.fields.filter((f) => f.type === 'date').map((f): DateProp => ({ id: f.id, name: f.name })))
 	const NO_END: DateProp = { id: '', name: 'None' }
 	const ends = $derived([NO_END, ...dates.filter((d) => d.id !== cal.field?.id)])
@@ -166,7 +168,7 @@
 				<Switch checked={cal.weekStart === 1} onCheckedChange={(v) => setCal({ mondays: v || undefined })} aria-label="Start week on Monday" data-testid="calendar-mondays" />
 			</SettingRow>
 			<SettingRow size="sm" label="Title lines">
-				<PanelPick items={PREVIEW_LINES} key={(o: Pick) => o.id} label={(o: Pick) => o.name} icon={(o: Pick) => o.icon} selected={(o: Pick) => o.id === String(cal.titleLines)} onSelect={(o: Pick) => setCal({ titleLines: o.id === '1' ? undefined : (Number(o.id) as 2 | 3) })} search={false} listLabel="Title lines" align="end" name="Title lines" value={PREVIEW_LINES[cal.titleLines - 1].name} valueIcon={PREVIEW_LINES[cal.titleLines - 1].icon} testid="calendar-title-lines" itemTestid={(o: Pick) => `calendar-title-lines-${o.id}`} />
+				<PanelPick items={LINES} key={(o: Pick) => o.id} label={(o: Pick) => o.name} icon={(o: Pick) => o.icon} selected={(o: Pick) => o.id === calTitleLinesNow.id} onSelect={(o: Pick) => setCal({ titleLines: o.id === '' ? 'auto' : o.id === '1' ? undefined : (Number(o.id) as 2 | 3) })} search={false} listLabel="Title lines" align="end" name="Title lines" value={calTitleLinesNow.name} valueIcon={calTitleLinesNow.icon} testid="calendar-title-lines" itemTestid={(o: Pick) => `calendar-title-lines-${o.id || 'auto'}`} />
 			</SettingRow>
 			<SettingRow size="sm" label="Show weekends">
 				<Switch checked={cal.weekends} onCheckedChange={(v) => setCal({ weekends: v ? undefined : false })} aria-label="Show weekends" data-testid="calendar-weekends" />
