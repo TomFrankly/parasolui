@@ -356,17 +356,11 @@
 		cursor: pointer;
 	}
 	/* Highlighted (pointer or keyboard): the menu's highlight and no ring, as the kit's menu rows. */
+	.parasol-audience-item:hover,
 	.parasol-audience-item:focus {
 		outline: none;
 		background: var(--color-parasol-menu-highlight, var(--parasol-tint-hover));
 		color: var(--foreground);
-	}
-	@media (hover: hover) {
-		.parasol-audience-item:hover {
-			outline: none;
-			background: var(--color-parasol-menu-highlight, var(--parasol-tint-hover));
-			color: var(--foreground);
-		}
 	}
 	.parasol-audience-check {
 		display: inline-flex;

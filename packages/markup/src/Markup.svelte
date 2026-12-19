@@ -1676,15 +1676,10 @@
 		border-radius: var(--radius-sm);
 		color: color-mix(in oklab, var(--background) 80%, transparent);
 	}
+	.parasol-markup-tip-btn:hover,
 	.parasol-markup-tip-btn:focus-visible {
 		background: color-mix(in oklab, var(--background) 18%, transparent);
 		color: var(--background);
-	}
-	@media (hover: hover) {
-		.parasol-markup-tip-btn:hover {
-			background: color-mix(in oklab, var(--background) 18%, transparent);
-			color: var(--background);
-		}
 	}
 	.parasol-markup-tip-btn :global(svg) {
 		width: 0.875rem;

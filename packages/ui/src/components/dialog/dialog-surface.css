@@ -128,8 +128,7 @@
 
 /* The layout box: centred for a Dialog, against its edge for a Sheet. Outside the layer, and
    three attributes deep, so it wins over dialog-card-content.svelte's own layout rule.
-   Each ends where an on-screen keyboard starts when a native shell reports one
-   (--parasol-keyboard-inset, set by setKeyboardInset in @parasolui/ui/viewport; 0 in a browser). */
+   It ends above a native shell's keyboard (setKeyboardInset; 0 in a browser). */
 [data-slot='dialog-layout'][data-parasol-surface]:not([data-side]) {
 	padding: var(--parasol-modal-margin-y) var(--parasol-modal-gutter);
 	padding-bottom: calc(var(--parasol-modal-margin-y) + var(--parasol-keyboard-inset, 0px));
