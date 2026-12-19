@@ -86,7 +86,7 @@ export type BarItem = {
 export type KeyboardItem = {
 	id: string;
 	label: string;
-	/** A Lucide icon name (`lucide:mic`): the bar is icons. */
+	/** A Lucide icon name (`lucide:<name>`), one the kit's base icons have: the bar is icons. */
 	icon: string;
 	run: Command;
 	/** Shown pressed while true. */

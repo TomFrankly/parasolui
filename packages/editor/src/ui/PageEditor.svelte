@@ -321,7 +321,7 @@
 		 * Outdent, Move up and down, Undo, Redo and Done. It stands in for the format bar over a
 		 * selection there. On by default; false keeps the format bar, docked above the keyboard.
 		 * Never shown with a mouse. Follows the prop. Where a native shell draws the bar itself
-		 * (`setKeyboardToolbarHost`, @parasolui/editor/keyboard), the page hands it the tools instead.
+		 * (`setKeyboardToolbarHost` in the package's keyboard entry), the page hands it the tools instead.
 		 */
 		keyboardToolbar?: boolean
 		/**

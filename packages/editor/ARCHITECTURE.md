@@ -843,8 +843,9 @@ subpaths, and nothing else: `@parasolui/editor/page-editor`, `/page-preview`, `/
 `/schema`, `/markdown-paste`, `/markdown`, `/import` (Markdown, HTML and Word files read into a
 page), `/media`, `/mention-core`, `/preview`, `/preview-json` (a stored page's first picture and
 opening text, with no editor code), `/title-flow` (a page title's caret moves into and out
-of the editor), `/bench` (the long-page benchmark) and `/source` (a page's Markdown to edit as
-text).
+of the editor), `/bench` (the long-page benchmark), `/source` (a page's Markdown to edit as
+text) and `/keyboard` (for a native shell: the keyboard inset, and a host that draws the keyboard
+toolbar itself).
 
 ## Building on it
 

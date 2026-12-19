@@ -1316,9 +1316,31 @@
 			"kind": "part",
 			"name": "KeyboardToolbar",
 			"group": "Page editor",
-			"summary": "The row of editing tools on top of a phone's on-screen keyboard, as Notion's and Google Docs' apps have one. PageEditor draws it on its own on a touch screen (`pointer: coarse`) while the page has focus, and never with a mouse; `keyboardToolbar={false}` turns it off. The row scrolls sideways: **Add block** (the `/` menu), **Turn into** (swaps the row for the block kinds), **Bold**, **Italic**, **Underline**, **Strikethrough**, **Code**, **Link**, **Mention** (the `@` menu), **Indent**, **Outdent**, **Move up**, **Move down**, **Undo** and **Redo**; **Done**, pinned at the end, closes the keyboard. Each runs the page's own command, and a press keeps focus in the text so the keyboard stays up. It sits on the keyboard's top edge, from the visual viewport (iOS Safari, Android Chrome), or at `env(keyboard-inset-height)` where the app has turned on the VirtualKeyboard API's `overlaysContent`. With it, the format bar shows only for the link field, and the `/` and `@` menus sit above it with 44px rows. Draw it yourself only around an editor of your own (`view`, `near`, `onlink`, `canLink`); `inline` draws it in place, for a preview.",
+			"summary": "The row of editing tools on top of a phone's on-screen keyboard, as Notion's and Google Docs' apps have one. PageEditor draws it on its own on a touch screen (`pointer: coarse`) while the page has focus, and never with a mouse; `keyboardToolbar={false}` turns it off. The row scrolls sideways: **Add block** (the `/` menu), **Turn into** (swaps the row for the block kinds), **Bold**, **Italic**, **Underline**, **Strikethrough**, **Code**, **Link**, **Mention** (the `@` menu), **Indent**, **Outdent**, **Move up**, **Move down**, an extension's own tools (its `keyboardItems`, or an app's `setHostKeyboardItems`: Record, a block of the app's), **Undo** and **Redo**; **Done**, pinned at the end, closes the keyboard. Each runs the page's own command, and a press keeps focus in the text so the keyboard stays up. It sits on the keyboard's top edge, from the visual viewport (iOS Safari, Android Chrome), at `env(keyboard-inset-height)` where the app has turned on the VirtualKeyboard API's `overlaysContent`, or above the height a native shell reports (`setKeyboardInset`). A native shell can draw the bar itself (`setKeyboardToolbarHost`). With it, the format bar shows only for the link field, and the `/` and `@` menus sit above it with 44px rows. Draw it yourself only around an editor of your own (`view`, `near`, `onlink`, `canLink`); `inline` draws it in place, for a preview.",
 			"import": "@parasolui/editor",
 			"also": [],
+			"origin": "Parasol UI"
+		},
+		{
+			"id": "part:setkeyboardtoolbarhost",
+			"kind": "part",
+			"name": "setKeyboardToolbarHost",
+			"group": "Page editor",
+			"summary": "The keyboard toolbar drawn by a native shell (iOS's input accessory view), with the page still running each tool. `setKeyboardToolbarHost({ show, hide })` hands every editor's bar to the shell: while a page has focus on a touch screen, PageEditor draws no KeyboardToolbar and calls `show(tools, run)` whenever the tools change, and `hide()` as the page loses focus. A tool is data (`id`, `label`, a Lucide `icon`, `pressed`, `disabled`): **Add block** carries the `/` menu's blocks as a `grid` (by `group`), **Format** the marks and Link as a `layer` (a second row in the bar's place), then **Image**, **Mention**, **Outdent**, **Indent**, **Move up**, **Move down**, **Delete** (the caret's block), **More** (the block's actions as a `card` for the shell to draw as a sheet: Turn into and Color as second pages, Duplicate, Insert above, Insert below, Delete; a swatch's `color` or `tint` is a CSS color for the shell to read from the page; run without a card, it opens the block menu), the `keyboardItems` (as `item:<id>`), **Undo**, **Redo** and **Done**; in a list the four that move a row come first. The shell calls `run(id)` with the pressed tool's or entry's id (keep the last `run`: a press can come after `hide`). `keyboardTools(view, { canLink })` and `runKeyboardTool(view, id, { onlink, onpick })` are the same for an editor of your own; `insertBlock` adds a `/` menu block at the caret without typing `/`; `blockCard(state)` and `runBlockCard(view, id)` are More's card.",
+			"import": "@parasolui/editor/keyboard",
+			"also": [
+				"keyboardToolbarHost",
+				"keyboardTools",
+				"runKeyboardTool",
+				"blockItems",
+				"insertBlock",
+				"blockCard",
+				"runBlockCard",
+				"type KeyboardTool",
+				"type KeyboardGridItem",
+				"type KeyboardCardItem",
+				"type KeyboardToolbarHost"
+			],
 			"origin": "Parasol UI"
 		},
 		{
@@ -3979,6 +4001,18 @@
 			"also": [
 				"BREAKPOINTS",
 				"type SizeClass"
+			],
+			"origin": "Parasol UI"
+		},
+		{
+			"id": "part:keyboardinset",
+			"kind": "part",
+			"name": "keyboardInset",
+			"group": "Helpers",
+			"summary": "The on-screen keyboard's height in a native shell (a web view in an iOS or Android app), where the keyboard covers the page and the visual viewport keeps the window's height. The shell calls `setKeyboardInset(px)` from its own keyboard events, and `setKeyboardInset(0)` as the keyboard goes down; `keyboardInset.current` reads it. While it's above 0 the root has `--parasol-keyboard-inset`: dialogs and sheets end where the keyboard starts, the editor's keyboard toolbar, format bar and `/` menu dock on its top edge, and `--parasol-shell-bottom: var(--parasol-keyboard-inset, 0px)` ends a full-window DesktopShell there. In a browser nothing calls it; the visual viewport says where the keyboard is.",
+			"import": "@parasolui/ui/viewport, @parasolui/editor/keyboard",
+			"also": [
+				"setKeyboardInset"
 			],
 			"origin": "Parasol UI"
 		},
