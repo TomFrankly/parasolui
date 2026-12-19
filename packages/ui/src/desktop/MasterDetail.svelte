@@ -4,7 +4,9 @@
   at a time, the list, then the detail sliding in over it while `open`; Back (DetailPanel's
   `onback`) sets `open` false and the list slides back with its scroll where it was. The pane
   that's off screen is inert (rule 29), so Tab and a screen reader stay in the one you see; reduced
-  motion turns the slide off. `stacked` reports which layout is showing, so the page can show Back
+  motion turns the slide off. The slide runs on the page clock, as DesktopShell's push does, and
+  starts two frames after `open` changes so the detail is painted first (`data-open` follows then;
+  `inert` at once). `stacked` reports which layout is showing, so the page can show Back
   and decide what a click on a row does.
 
   The page owns `open`. Stacked, opening the detail adds a history entry (`history`), so the
@@ -21,6 +23,7 @@
 <script lang="ts">
 	import SplitPane from './SplitPane.svelte'
 	import { shellStack } from './sidebar-link.svelte'
+	import { framesLater } from '../motion/frames-later.svelte'
 	import type { Snippet } from 'svelte'
 
 	let {
@@ -94,6 +97,8 @@
 		return () => window.removeEventListener('popstate', popped)
 	})
 
+	// The slide starts in a frame of its own, once what the detail drew is painted.
+	const slid = framesLater(() => open)
 	let width = $state(innerWidth)
 	$effect.pre(() => {
 		stacked = width > 0 && width < stackBelow
@@ -102,7 +107,7 @@
 
 <div class="parasol-master-detail" bind:clientWidth={width} data-stacked={stacked || undefined}>
 	{#if stacked}
-		<div class="parasol-stack" data-open={open || undefined}>
+		<div class="parasol-stack" data-open={slid.current || undefined}>
 			<div class="parasol-stack-pane parasol-stack-list" inert={open}>{@render list()}</div>
 			<div class="parasol-stack-pane parasol-stack-detail" inert={!open}>{@render detail()}</div>
 		</div>
@@ -135,8 +140,8 @@
 		/* It covers the other pane while it slides, so it stays opaque. */
 		background: var(--parasol-cover-fill, var(--background));
 		transition:
-			transform var(--parasol-duration-base) var(--parasol-ease-standard),
-			visibility 0s linear var(--parasol-duration-base);
+			transform var(--parasol-duration-page) var(--parasol-ease-sheet),
+			visibility 0s linear var(--parasol-duration-page);
 	}
 	/* The detail slides in from the end; the list moves a little the other way under it. */
 	.parasol-stack-detail {
