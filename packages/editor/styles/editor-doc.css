@@ -330,9 +330,11 @@
 		height: var(--parasol-space-4);
 		transition: rotate 0.12s ease;
 	}
-	&:hover {
-		background: var(--parasol-tint-hover, var(--muted));
-		color: var(--foreground);
+	@media (hover: hover) {
+		&:hover {
+			background: var(--parasol-tint-hover, var(--muted));
+			color: var(--foreground);
+		}
 	}
 }
 .pm-doc .pm-toggle.is-open > .pm-toggle-chevron svg {
@@ -402,8 +404,10 @@
 	text-align: center;
 	vertical-align: super;
 	cursor: pointer;
-	&:hover {
-		background: var(--parasol-tint-hover, var(--muted));
+	@media (hover: hover) {
+		&:hover {
+			background: var(--parasol-tint-hover, var(--muted));
+		}
 	}
 	&.ProseMirror-selectednode {
 		outline: 2px solid var(--ring);
@@ -437,8 +441,10 @@
 	font-weight: 600;
 	text-align: left;
 	cursor: pointer;
-	&:hover {
-		background: var(--parasol-tint-hover, var(--muted));
+	@media (hover: hover) {
+		&:hover {
+			background: var(--parasol-tint-hover, var(--muted));
+		}
 	}
 }
 /* A note nothing refers to any more: no number, faded. */
@@ -559,9 +565,11 @@
 		width: var(--parasol-space-3-5);
 		height: var(--parasol-space-3-5);
 	}
-	&:hover {
-		background: var(--parasol-tint-hover, var(--muted));
-		color: var(--pm-callout-ink);
+	@media (hover: hover) {
+		&:hover {
+			background: var(--parasol-tint-hover, var(--muted));
+			color: var(--pm-callout-ink);
+		}
 	}
 }
 .pm-doc .pm-callout-chevron {
@@ -657,10 +665,15 @@
 	font-size: var(--parasol-type-caption);
 	color: var(--muted-foreground);
 }
-.pm-doc button.pm-code-language:hover,
 .pm-doc button.pm-code-language[data-state='open'] {
 	color: var(--foreground);
 	background: var(--parasol-tint-hover);
+}
+@media (hover: hover) {
+	.pm-doc button.pm-code-language:hover {
+		color: var(--foreground);
+		background: var(--parasol-tint-hover);
+	}
 }
 /* The bar shows while the block is pointed at, holds focus, or its language list is open. */
 .pm-doc .pm-code-block:is(:hover, :focus-within, [data-menu-open]) .parasol-action-bar {
@@ -745,8 +758,10 @@
 	text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
 	cursor: text;
 }
-.pm-doc a:hover {
-	text-decoration-color: currentColor;
+@media (hover: hover) {
+	.pm-doc a:hover {
+		text-decoration-color: currentColor;
+	}
 }
 /* A link the app marked broken (link/broken.ts): a dotted underline in the destructive colour
    and a small icon after it, whose tooltip says why. Decorations only; the link is unchanged. */
@@ -797,8 +812,10 @@
 	border-radius: var(--parasol-radius-4);
 	background: linear-gradient(var(--pm-mention-fill), var(--pm-mention-fill)) center / 100% min(100%, 1lh) no-repeat;
 	transition: --pm-mention-fill 0.1s ease;
-	&:hover {
-		--pm-mention-fill: var(--parasol-tint-hover, var(--muted));
+	@media (hover: hover) {
+		&:hover {
+			--pm-mention-fill: var(--parasol-tint-hover, var(--muted));
+		}
 	}
 	&[data-date] {
 		cursor: default;
@@ -863,8 +880,10 @@
 		background: var(--pm-page-fill);
 		transition: background-color 0.1s ease;
 	}
-	&:hover {
-		--pm-page-fill: var(--parasol-tint-hover, var(--muted));
+	@media (hover: hover) {
+		&:hover {
+			--pm-page-fill: var(--parasol-tint-hover, var(--muted));
+		}
 	}
 	&.ProseMirror-selectednode {
 		--pm-page-fill: color-mix(in srgb, var(--color-parasol-accent-500, var(--ring)) 20%, transparent);
@@ -1129,9 +1148,11 @@
 .pm-doc .ref-play svg {
 	margin-inline-start: 3px;
 }
-.pm-doc .ref-video-poster:hover .ref-play,
-.pm-doc .ref-embed-card:hover .ref-play {
-	background: color-mix(in srgb, var(--parasol-media-black) 80%, transparent);
+@media (hover: hover) {
+	.pm-doc .ref-video-poster:hover .ref-play,
+	.pm-doc .ref-embed-card:hover .ref-play {
+		background: color-mix(in srgb, var(--parasol-media-black) 80%, transparent);
+	}
 }
 .pm-doc .ref-video-poster:focus-visible,
 .pm-doc .ref-embed-card:focus-visible {
@@ -1290,8 +1311,10 @@
 		width: var(--parasol-space-3-5);
 		height: var(--parasol-space-3-5);
 	}
-	&:hover {
-		background: var(--background);
+	@media (hover: hover) {
+		&:hover {
+			background: var(--background);
+		}
 	}
 	&[hidden] {
 		display: none;
@@ -1448,10 +1471,15 @@
 		inset: -11px -14px;
 	}
 }
-.pm-grip:hover,
 .pm-grip.is-open {
 	background: var(--parasol-tint-hover);
 	color: var(--foreground);
+}
+@media (hover: hover) {
+	.pm-grip:hover {
+		background: var(--parasol-tint-hover);
+		color: var(--foreground);
+	}
 }
 .pm-dragging,
 .pm-dragging * {
@@ -1519,11 +1547,17 @@
 		inset: -12px;
 	}
 }
-.pm-table-grip:hover,
 .pm-table-grip.is-open {
 	border-color: var(--ring);
 	background: var(--parasol-tint-hover);
 	color: var(--foreground);
+}
+@media (hover: hover) {
+	.pm-table-grip:hover {
+		border-color: var(--ring);
+		background: var(--parasol-tint-hover);
+		color: var(--foreground);
+	}
 }
 /* Table tools (extensions/table-tools): the + strips on a table's right and bottom edges, a
    target wider than the icon, faint until the pointer is on one; room kept under each table so the
@@ -1547,9 +1581,11 @@
 		width: var(--parasol-space-3-5);
 		height: var(--parasol-space-3-5);
 	}
-	&:hover {
-		background: var(--parasol-tint-hover, var(--muted));
-		color: var(--foreground);
+	@media (hover: hover) {
+		&:hover {
+			background: var(--parasol-tint-hover, var(--muted));
+			color: var(--foreground);
+		}
 	}
 }
 .pm-table-add[hidden],

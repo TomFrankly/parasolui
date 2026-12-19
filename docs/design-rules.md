@@ -155,9 +155,15 @@ breadcrumb and the folder headers had a hard square box)*.
   text color (`--foreground`, `--muted-foreground`, `currentColor`): next to a hairline that reads
   as a heavy box. Hover is the fill; a text field's hover edge is its own token (`--input-hover`).
   *(2026-12-11: the landing page's secondary buttons went near-black on hover.)*
+- **A hover fill only where there is a pointer.** A rule that paints on `:hover` sits inside
+  `@media (hover: hover)` (Tailwind's `hover:` already does), so on a touch screen a tap or a
+  drag across a list doesn't leave a row lit. A hover that reveals something (a row's ⋯, a
+  folded table of contents) stays outside it: there, a tap's hover is how a finger shows it.
+  *(2026-12-19: on a phone, a row stayed lit after a drag.)*
 
 **Enforced by:** `parasol-check` (`hover-over-selected`) for hover over a selected row, and
-`hover-text-edge` for a hover edge in the text color; the rest is review.
+`hover-text-edge` for a hover edge in the text color; the rest, the hover media query included, is
+review.
 
 ## 7. A setting that can wrap to two lines is a dropdown
 

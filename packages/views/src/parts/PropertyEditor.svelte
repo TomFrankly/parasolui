@@ -420,11 +420,15 @@
 		width: var(--parasol-menu-icon, var(--parasol-space-3-5));
 		height: var(--parasol-menu-icon, var(--parasol-space-3-5));
 	}
-	.dvpe-row:hover {
-		background: var(--parasol-tint-hover);
-		color: var(--foreground);
+	@media (hover: hover) {
+		.dvpe-row:hover {
+			background: var(--parasol-tint-hover);
+			color: var(--foreground);
+		}
 	}
-	.dvpe-row.dvpe-danger:hover {
-		color: var(--destructive-text);
+	@media (hover: hover) {
+		.dvpe-row.dvpe-danger:hover {
+			color: var(--destructive-text);
+		}
 	}
 </style>

@@ -151,9 +151,11 @@
 		white-space: nowrap;
 		text-decoration: none;
 	}
-	.parasol-site-link:hover:not([aria-current]) {
-		background: var(--parasol-tone-hover, color-mix(in srgb, currentColor 8%, transparent));
-		color: var(--foreground);
+	@media (hover: hover) {
+		.parasol-site-link:hover:not([aria-current]) {
+			background: var(--parasol-tone-hover, color-mix(in srgb, currentColor 8%, transparent));
+			color: var(--foreground);
+		}
 	}
 	.parasol-site-link[aria-current] {
 		color: var(--foreground-strong);

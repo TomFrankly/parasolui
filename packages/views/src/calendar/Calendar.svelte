@@ -612,8 +612,10 @@
 		text-align: start;
 		cursor: pointer;
 	}
-	.dv-cal-side-item:hover:not(.on) {
-		background: var(--accent);
+	@media (hover: hover) {
+		.dv-cal-side-item:hover:not(.on) {
+			background: var(--accent);
+		}
 	}
 	.dv-cal-side-item.on {
 		background: color-mix(in oklab, var(--parasol-selected-hue, var(--primary)) var(--parasol-selected-mix, 9%), transparent);
@@ -823,9 +825,11 @@
 			white-space: nowrap;
 		}
 	}
-	.dv-cal :global(.dv-cal-more:is(:hover, [data-state='open'])) {
-		background: var(--accent);
-		color: var(--foreground);
+	@media (hover: hover) {
+		.dv-cal :global(.dv-cal-more:is(:hover, [data-state='open'])) {
+			background: var(--accent);
+			color: var(--foreground);
+		}
 	}
 	/* New on a day shows on hover (and when the day holds the focus). */
 	.dv-cal-day :global(.dv-cal-add) {
@@ -893,8 +897,10 @@
 	}
 	/* Hover: the kit's hover tint over the event's own (a stronger mix of its colour alone barely
 	   showed, in dark themes most). */
-	:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-item:is(:hover, .sizing):not(.on)) {
-		background-image: linear-gradient(var(--parasol-tint-hover), var(--parasol-tint-hover));
+	@media (hover: hover) {
+		:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-item:is(:hover, .sizing):not(.on)) {
+			background-image: linear-gradient(var(--parasol-tint-hover), var(--parasol-tint-hover));
+		}
 	}
 	:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-item:is(.current, .on)) {
 		border-color: var(--ev);

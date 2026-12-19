@@ -617,8 +617,10 @@
 		text-align: start;
 		--parasol-kbd-bg: var(--parasol-tint-active);
 		transition: box-shadow var(--parasol-duration-fast) var(--parasol-ease-standard);
-		&:hover {
-			box-shadow: inset 0 0 0 1px var(--input-hover);
+		@media (hover: hover) {
+			&:hover {
+				box-shadow: inset 0 0 0 1px var(--input-hover);
+			}
 		}
 		&:focus-visible {
 			outline: var(--parasol-focus-ring-width) solid var(--parasol-focus-ring-color);

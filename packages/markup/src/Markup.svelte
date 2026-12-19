@@ -1676,10 +1676,15 @@
 		border-radius: var(--radius-sm);
 		color: color-mix(in oklab, var(--background) 80%, transparent);
 	}
-	.parasol-markup-tip-btn:hover,
 	.parasol-markup-tip-btn:focus-visible {
 		background: color-mix(in oklab, var(--background) 18%, transparent);
 		color: var(--background);
+	}
+	@media (hover: hover) {
+		.parasol-markup-tip-btn:hover {
+			background: color-mix(in oklab, var(--background) 18%, transparent);
+			color: var(--background);
+		}
 	}
 	.parasol-markup-tip-btn :global(svg) {
 		width: 0.875rem;
@@ -1709,8 +1714,10 @@
 		overflow-y: auto;
 		overscroll-behavior-y: none;
 	}
-	.parasol-markup-mark:hover {
-		background: var(--parasol-tint-hover);
+	@media (hover: hover) {
+		.parasol-markup-mark:hover {
+			background: var(--parasol-tint-hover);
+		}
 	}
 	/* Copy Prompt (or Send) shows its name when the window has room for it; on a phone it's its icon. */
 	.parasol-markup-tool-label {

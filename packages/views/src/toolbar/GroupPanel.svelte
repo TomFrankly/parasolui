@@ -249,8 +249,10 @@
 		text-align: start;
 		cursor: grab;
 	}
-	.dv-grow-grab:hover {
-		background: var(--parasol-tint-hover);
+	@media (hover: hover) {
+		.dv-grow-grab:hover {
+			background: var(--parasol-tint-hover);
+		}
 	}
 	.dv-grow-grab:active {
 		cursor: grabbing;
