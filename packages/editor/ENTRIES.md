@@ -594,14 +594,17 @@ Anything else in the package is private and can move.
 
 ## `@parasolui/editor/keyboard`
 
+- `type KeyboardCardItem`
 - `type KeyboardGridItem`
 - `type KeyboardTool`
 - `type KeyboardToolbarHost`
+- `blockCard`
 - `blockItems`
 - `insertBlock`
 - `keyboardInset`
 - `keyboardToolbarHost`
 - `keyboardTools`
+- `runBlockCard`
 - `runKeyboardTool`
 - `setKeyboardInset`
 - `setKeyboardToolbarHost`

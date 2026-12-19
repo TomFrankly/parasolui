@@ -24,10 +24,31 @@ export type KeyboardTool = {
 	disabled?: boolean;
 	layer?: KeyboardTool[];
 	grid?: KeyboardGridItem[];
+	card?: KeyboardCardItem[];
 };
 
 /** One choice of a tool's panel (Add block's blocks): `group` is the heading it sits under. */
 export type KeyboardGridItem = { id: string; label: string; icon?: string; group?: string };
+
+/**
+ * One row of a tool's card (More: the caret's block's own actions), which a host draws as a sheet.
+ * Rows with the same `group` sit together; `items` is a second page (Turn into, Color);
+ * `destructive` is drawn as a delete; `color` (a text color) and `tint` (a background) are CSS
+ * colors for a swatch, `var(--parasol-hue-…)`: a host outside the page reads their value from the
+ * page (getComputedStyle) to draw them.
+ */
+export type KeyboardCardItem = {
+	id: string;
+	label: string;
+	icon?: string;
+	group?: string;
+	pressed?: boolean;
+	disabled?: boolean;
+	destructive?: boolean;
+	color?: string;
+	tint?: string;
+	items?: KeyboardCardItem[];
+};
 
 /**
  * Something outside the page that draws the keyboard toolbar. `show` gets the tools whenever they

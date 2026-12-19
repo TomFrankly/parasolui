@@ -124,3 +124,39 @@ describe('keyboard toolbar host', () => {
 		expect(runKeyboardTool(view, 'nothing-here', { onlink: () => {}, onpick: () => {} })).toBe(false)
 	})
 })
+
+describe('More’s card', () => {
+	const none = { onlink: () => {}, onpick: () => {} }
+
+	it('carries the caret’s block’s actions, with Turn into and Color as second pages', () => {
+		const { view } = open(page('One', 'Two'))
+		const more = tool(keyboardTools(view, { canLink: () => false }), 'more')!
+		const card = more.card!
+		expect(card.map((r) => r.label)).toEqual(['Turn into', 'Color', 'Duplicate', 'Insert above', 'Insert below', 'Delete'])
+		expect(card.at(-1)?.destructive).toBe(true)
+		const turn = card[0].items!
+		expect(turn.find((r) => r.pressed)?.id).toBe('card:turn:text')
+		const color = card[1].items!
+		expect(color.filter((r) => r.label === 'Default').map((r) => r.group)).toEqual(['Text color', 'Background color'])
+		expect(color.find((r) => r.id === 'card:color:red')?.color).toBe('var(--parasol-hue-red-text)')
+		expect(color.find((r) => r.id === 'card:color:red_background')?.tint).toBe('var(--parasol-hue-red-tint)')
+	})
+
+	it('does each row on the caret’s block', () => {
+		const { view } = open(page('One', 'Two'))
+		view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 2)))
+		runKeyboardTool(view, 'card:turn:h2', none)
+		expect(view.state.doc.child(0).type.name).toBe('heading')
+		runKeyboardTool(view, 'card:color:blue_background', none)
+		const more = () => tool(keyboardTools(view, { canLink: () => false }), 'more')!.card!
+		expect(more()[1].items!.find((r) => r.id === 'card:color:blue_background')?.pressed).toBe(true)
+		runKeyboardTool(view, 'card:duplicate', none)
+		expect(view.state.doc.childCount).toBe(3)
+		runKeyboardTool(view, 'card:below', none)
+		expect(view.state.doc.childCount).toBe(4)
+		runKeyboardTool(view, 'card:delete', none)
+		expect(view.state.doc.childCount).toBe(3)
+		expect(runKeyboardTool(view, 'card:turn:nothing', none)).toBe(false)
+		expect(runKeyboardTool(view, 'card:color:plaid', none)).toBe(false)
+	})
+})

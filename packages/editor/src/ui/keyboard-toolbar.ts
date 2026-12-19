@@ -12,9 +12,10 @@ import { TextSelection, type EditorState } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import type { SlashItem } from '../core/extension';
 import { commandsOf, keyboardItemsOf, slashItemsOf } from '../core/runtime';
-import { blockKind, blockPosAt, deleteBlocks, turnBlocksInto, turnIntoFor, type BlockKind } from '../extensions/block-commands';
+import { blockKind, blockPosAt, deleteBlocks, duplicateBlocks, insertParagraph, turnBlocksInto, turnIntoFor, withGroupsAt, type BlockKind } from '../extensions/block-commands';
+import { COLORS, blockColorOf, colorLabel, isBlockColor, setBlockColor, textColorVar, tintVar, type BlockColor, type ColorName } from '../extensions/color';
 import { gripBlock } from '../extensions/block-handles';
-import type { KeyboardTool } from './keyboard-host.svelte';
+import type { KeyboardCardItem, KeyboardTool } from './keyboard-host.svelte';
 import { toggle, type MarkName } from '../extensions/marks';
 
 /** The marks the toolbar sets, in the format bar's order. */
@@ -140,7 +141,7 @@ const LIST_KINDS: (BlockKind | null)[] = ['bullet', 'ordered', 'todo', 'toggle']
  * The keyboard toolbar's tools where the caret is, as data for a host that draws the bar
  * (keyboard-host.svelte.ts): Add block (its blocks as a `grid`), Format (the marks and Link as a
  * `layer`), Image, Mention, Outdent, Indent, Move up, Move down, Delete (the caret's block), More
- * (the block menu), the extensions' and the app's own tools (`keyboardItems`, as `item:<id>`),
+ * (the block's actions as a `card`, or the block menu for a host that draws no card), the extensions' and the app's own tools (`keyboardItems`, as `item:<id>`),
  * Undo, Redo and Done. In a list the four that move a row come first.
  */
 export function keyboardTools(view: EditorView, { canLink }: { canLink: () => boolean }): KeyboardTool[] {
@@ -163,7 +164,7 @@ export function keyboardTools(view: EditorView, { canLink }: { canLink: () => bo
 	if (state.schema.nodes.mention) tools.push({ id: 'mention', label: 'Mention', icon: 'lucide:at-sign' });
 	if (!inList) tools.push(...place);
 	if (caretBlock(state) >= 0) tools.push({ id: 'delete', label: 'Delete', icon: 'lucide:trash-2' });
-	if (hasCommand(state, 'blocks.menu')) tools.push({ id: 'more', label: 'More', icon: 'lucide:ellipsis' });
+	if (hasCommand(state, 'blocks.menu')) tools.push({ id: 'more', label: 'More', icon: 'lucide:ellipsis', card: blockCard(state) });
 	for (const item of keyboardItemsOf(state)) tools.push({ id: `item:${item.id}`, label: item.label, icon: item.icon, pressed: item.isActive?.(state) });
 	tools.push(
 		{ id: 'undo', label: 'Undo', icon: 'lucide:undo-2', disabled: !can('history.undo') },
@@ -185,6 +186,7 @@ export function runKeyboardTool(view: EditorView, id: string, { onlink, onpick }
 		if (wants) onpick(wants);
 		return !!item;
 	}
+	if (id.startsWith('card:')) return runBlockCard(view, id);
 	if (id.startsWith('item:')) {
 		const item = keyboardItemsOf(view.state).find((t) => t.id === id.slice(5));
 		return !!item && item.run(view.state, view.dispatch, view);
@@ -224,5 +226,67 @@ export function runKeyboardTool(view: EditorView, id: string, { onlink, onpick }
 			(view.dom as HTMLElement).blur();
 			return true;
 	}
+	return false;
+}
+
+/**
+ * The caret's block's own actions, as rows for a host that draws them as a card (More on a native
+ * shell's bar): what the block menu offers there. Turn into and Color are second pages (Color's
+ * rows are Text color, then Background color, each Default and the nine colors), then Duplicate,
+ * Insert above, Insert below and Delete. Cut and Copy are the phone's own selection menu's.
+ */
+export function blockCard(state: EditorState): KeyboardCardItem[] {
+	const at = caretBlock(state);
+	const node = at < 0 ? null : state.doc.nodeAt(at);
+	if (!node) return [];
+	const out: KeyboardCardItem[] = [];
+	const kind = caretKind(state);
+	const turns = blockKind(node) !== null ? turnKinds(state) : [];
+	if (turns.length) out.push({ id: 'card:turn', label: 'Turn into', icon: 'lucide:repeat-2', group: 'block', items: turns.map((t) => ({ id: `card:turn:${t.id}`, label: t.label, icon: t.icon, pressed: t.id === kind })) });
+	if (state.schema.marks.textColor) {
+		const current = blockColorOf([node]);
+		// As the block menu's Color: Default means no color, and only the Text one shows as current.
+		const page = (group: string, value: (c: ColorName) => BlockColor, swatch: (c: ColorName) => Pick<KeyboardCardItem, 'color' | 'tint'>, text: boolean): KeyboardCardItem[] => [
+			{ id: 'card:color:default', label: 'Default', group, pressed: text && current === null },
+			...COLORS.map((c) => ({ id: `card:color:${value(c)}`, label: colorLabel(c), group, pressed: current === value(c), ...swatch(c) })),
+		];
+		out.push({
+			id: 'card:color',
+			label: 'Color',
+			icon: 'lucide:palette',
+			group: 'block',
+			items: [...page('Text color', (c) => c, (c) => ({ color: textColorVar(c) }), true), ...page('Background color', (c) => `${c}_background`, (c) => ({ tint: tintVar(c) }), false)],
+		});
+	}
+	out.push(
+		{ id: 'card:duplicate', label: 'Duplicate', icon: 'lucide:copy-plus', group: 'edit' },
+		{ id: 'card:above', label: 'Insert above', icon: 'lucide:between-horizontal-end', group: 'edit' },
+		{ id: 'card:below', label: 'Insert below', icon: 'lucide:between-horizontal-start', group: 'edit' },
+		{ id: 'card:delete', label: 'Delete', icon: 'lucide:trash-2', group: 'delete', destructive: true },
+	);
+	return out;
+}
+
+/** Does one of `blockCard`'s rows on the caret's block. False for an id it doesn't know. */
+export function runBlockCard(view: EditorView, id: string): boolean {
+	const { state } = view;
+	const at = caretBlock(state);
+	if (at < 0) return false;
+	const what = id.replace(/^card:/, '');
+	if (what.startsWith('turn:')) {
+		const kind = turnKinds(state).find((t) => t.id === what.slice(5));
+		return !!kind && turnInto(view, kind.id);
+	}
+	if (what === 'color:default') return setBlockColor([at], null)(state, view.dispatch);
+	if (what.startsWith('color:')) {
+		const color = what.slice(6);
+		return isBlockColor(color) && setBlockColor([at], color)(state, view.dispatch);
+	}
+	if (what === 'duplicate') return duplicateBlocks([at])(state, view.dispatch);
+	if (what === 'above' || what === 'below') {
+		const set = withGroupsAt(state.doc, [at]);
+		return insertParagraph(what === 'above' ? set[0] : set[set.length - 1], what)(state, view.dispatch);
+	}
+	if (what === 'delete') return deleteBlocks([at])(state, view.dispatch);
 	return false;
 }

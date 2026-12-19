@@ -7,5 +7,5 @@
  * each tool (`runKeyboardTool`).
  */
 export { keyboardInset, setKeyboardInset } from '@parasolui/ui/viewport';
-export { keyboardToolbarHost, setKeyboardToolbarHost, type KeyboardGridItem, type KeyboardTool, type KeyboardToolbarHost } from './keyboard-host.svelte';
-export { blockItems, insertBlock, keyboardTools, runKeyboardTool } from './keyboard-toolbar';
+export { keyboardToolbarHost, setKeyboardToolbarHost, type KeyboardCardItem, type KeyboardGridItem, type KeyboardTool, type KeyboardToolbarHost } from './keyboard-host.svelte';
+export { blockCard, blockItems, insertBlock, keyboardTools, runBlockCard, runKeyboardTool } from './keyboard-toolbar';
