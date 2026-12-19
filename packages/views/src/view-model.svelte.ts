@@ -1462,8 +1462,8 @@ export class ViewModel {
 		}
 	}
 
-	/** Adds a row after `after`, else at `place` in the source's order (0: first), else last; its title ready to type. */
-	addRow(after?: string, place?: number) {
+	/** Adds a row after `after`, else at `place` in the source's order (0: first), else last; its title ready to type, unless `rename` is false (then it's selected and brought into view). */
+	addRow(after?: string, place?: number, { rename = true }: { rename?: boolean } = {}) {
 		const s = this.source
 		if (!s.addRow) return
 		const at = after ? s.rows.indexOf(after) + 1 : place
@@ -1476,7 +1476,8 @@ export class ViewModel {
 		}
 		if (scoped && s.transact) s.transact(`New ${this.noun}`, run)
 		else run()
-		this.startNew(id)
+		if (rename) this.startNew(id)
+		else if (id) (this.sel.pickRow(id, 'only'), void this.reveal?.(id))
 		return id
 	}
 	/**

@@ -85,6 +85,14 @@ test('host.rename(id) starts the view’s rename in place from an app command', 
 	await expect(demo.getByTestId('writing-pane').getByRole('heading', { name: 'Shopping' })).toBeVisible()
 })
 
+test('host.addRow({ rename: false }) adds a row without starting its rename', async ({ page }) => {
+	const demo = await open(page)
+	await demo.getByTestId('app-new-note').click()
+	await expect(demo.getByTestId('writing-pane').getByRole('heading', { name: 'Note 4' })).toBeVisible()
+	await expect(demo.getByTestId('list-item').filter({ hasText: 'Note 4' })).toBeVisible()
+	await expect(demo.getByRole('textbox')).toHaveCount(0)
+})
+
 // A row's values are the values alone, never a type's glyph; a ticked box is its property's
 // icon (a pin for Pinned), named for it, and an unticked one shows nothing.
 test('row meta: values without type glyphs, a ticked box as its property icon', async ({ page }) => {

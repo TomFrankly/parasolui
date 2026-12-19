@@ -198,6 +198,13 @@
 		select: (id: string) => (orderView = orderViews.find((v) => v.id === id) ?? orderView),
 		count: (v: { id: string }) => (v.id === 'open' ? orders.rows.filter((r) => orders.cell(r, 'status').value === 'open').length : undefined),
 	}
+	// The app's own New: it names the note and opens it in its pane, so the view starts no rename (`addRow({ rename: false })`).
+	function newNote() {
+		const id = notesHost?.addRow({ rename: false })
+		if (!id) return
+		notes.write([{ row: id, field: 'title', value: `Note ${notes.rows.length}` }])
+		note = id
+	}
 	const pin = (rows: string[]) => notes.write(rows.map((row) => ({ row, field: 'pinned', value: !pinned(rows) })), pinned(rows) ? 'Unpin' : 'Pin')
 </script>
 
@@ -229,9 +236,10 @@
 				<p>{notes.cell(note, 'text').value}</p>
 			{:else}<p class="text-muted-foreground">Open a note (⌘↵ or a double-click) and it shows here.</p>{/if}
 			<p class="text-label text-muted-foreground" data-testid="opened-by">{openedBy}</p>
+			<Button size="sm" variant="secondary" class="self-start" onclick={newNote} data-testid="app-new-note">New note</Button>
 		</section>
 	</div>
-	<p class="text-label text-muted-foreground">`rowIn="app"`: the view draws no row page; it marks the open note, and the app shows it in its own pane (`bind:opened`, `onopen`). A note's text is what it says, not a value to edit in the list, so a click anywhere on a note opens it (`clickToEdit={false}`); a click on the note already open calls `onopen` again, for an app that put its page away. The row menu (right-click or ⌘/) has the app's Pin above Move to Trash (`menu`; `deleteWords` names the delete and its toast, for an app whose deleted notes go to a Trash), and the pane's Rename starts the view's own rename in place (`host.rename(id)`). `beside` says the pane is open beside the view, so a table there keeps its column widths and scrolls sideways.</p>
+	<p class="text-label text-muted-foreground">`rowIn="app"`: the view draws no row page; it marks the open note, and the app shows it in its own pane (`bind:opened`, `onopen`). A note's text is what it says, not a value to edit in the list, so a click anywhere on a note opens it (`clickToEdit={false}`); a click on the note already open calls `onopen` again, for an app that put its page away. The row menu (right-click or ⌘/) has the app's Pin above Move to Trash (`menu`; `deleteWords` names the delete and its toast, for an app whose deleted notes go to a Trash), and the pane's Rename starts the view's own rename in place (`host.rename(id)`). The pane's New note adds a note named by the app and opens it there (`host.addRow({'{'} rename: false {'}'})`: no rename starts in the list). `beside` says the pane is open beside the view, so a table there keeps its column widths and scrolls sideways.</p>
 
 	<h3 class="text-title font-medium">Rows stay put while you edit them</h3>
 	<div class="views">

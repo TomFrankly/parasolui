@@ -1234,9 +1234,9 @@
 	export function model(): ViewModel {
 		return vm
 	}
-	/** Adds a row as the view's New does (its scope's values in it, the caret in its title); its id. */
-	export function addRow(): string | undefined {
-		return vm.addRow()
+	/** Adds a row as the view's New does (its scope's values in it, the caret in its title); its id. `rename: false` selects it without starting a rename, for an app that names it itself. */
+	export function addRow({ rename = true }: { rename?: boolean } = {}): string | undefined {
+		return vm.addRow(undefined, undefined, { rename })
 	}
 	export function rename(id: string): boolean {
 		return vm.rename(id)
