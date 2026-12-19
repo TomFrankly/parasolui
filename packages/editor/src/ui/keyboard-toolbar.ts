@@ -1,7 +1,8 @@
 /**
  * What the keyboard toolbar (KeyboardToolbar.svelte) does: each tool's command, run on the page
  * the way its key or menu would, and whether it applies where the caret is. Kept apart from the
- * component so it can be tested without a touch screen.
+ * component so it can be tested without a touch screen. `keyboardTools` and `runKeyboardTool` are
+ * the same tools as data, for a host that draws the bar itself (keyboard-host.svelte.ts).
  *
  * A tool runs the editor's own commands, never a copy: Indent and Outdent are the page's Tab and
  * Shift+Tab (a list row, a nested block or code each take them their own way), Undo and Redo the
@@ -9,8 +10,11 @@
  */
 import { TextSelection, type EditorState } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
+import type { SlashItem } from '../core/extension';
 import { commandsOf, slashItemsOf } from '../core/runtime';
-import { blockKind, blockPosAt, turnBlocksInto, turnIntoFor, type BlockKind } from '../extensions/block-commands';
+import { blockKind, blockPosAt, deleteBlocks, turnBlocksInto, turnIntoFor, type BlockKind } from '../extensions/block-commands';
+import { gripBlock } from '../extensions/block-handles/geometry';
+import type { KeyboardTool } from './keyboard-host.svelte';
 import { toggle, type MarkName } from '../extensions/marks';
 
 /** The marks the toolbar sets, in the format bar's order. */
@@ -100,4 +104,119 @@ export function typeTrigger(view: EditorView, trigger: '/' | '@'): boolean {
 	const text = before === '' || /\s$/.test(before) ? trigger : ` ${trigger}`;
 	view.dispatch(view.state.tr.insertText(text).scrollIntoView());
 	return true;
+}
+
+/** The `/` menu's blocks that fit where the caret is, in its order: Add block's choices. */
+export const blockItems = (state: EditorState): SlashItem[] => slashItemsOf(state).filter((item) => !item.fits || item.fits(state));
+
+/**
+ * Puts a block from the `/` menu at the caret without typing `/`: on a line that already has text
+ * it goes on a new line below, as `typeTrigger('/')` does. Returns the kind of file to choose when
+ * the block is a picture or a video (the page's chooser puts it at the caret), else null.
+ */
+export function insertBlock(view: EditorView, item: SlashItem): 'image' | 'video' | null {
+	const { $from } = view.state.selection;
+	if (!$from.parent.isTextblock || $from.parent.type.spec.code) return null;
+	if ($from.parent.content.size > 0) {
+		view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, $from.end())));
+		if (!pressKey(view, 'Enter')) view.dispatch(view.state.tr.split(view.state.selection.from));
+	}
+	if (item.run === 'pick-image') return 'image';
+	if (item.run === 'pick-video') return 'video';
+	item.run(view.state, view.dispatch, view);
+	return null;
+}
+
+/** The caret's block as the block menu has it: a list row or a toggle, not the line inside it. -1 outside one. */
+export function caretBlock(state: EditorState): number {
+	const at = blockPosAt(state);
+	return at < 0 ? -1 : gripBlock(state.doc, at);
+}
+
+/** The list kinds: in one, the tools that move a row come first. */
+const LIST_KINDS: (BlockKind | null)[] = ['bullet', 'ordered', 'todo', 'toggle'];
+
+/**
+ * The keyboard toolbar's tools where the caret is, as data for a host that draws the bar
+ * (keyboard-host.svelte.ts): Add block (its blocks as a `grid`), Format (the marks and Link as a
+ * `layer`), Image, Mention, Outdent, Indent, Move up, Move down, Delete (the caret's block), More
+ * (the block menu), Undo, Redo and Done. In a list the four that move a row come first.
+ */
+export function keyboardTools(view: EditorView, { canLink }: { canLink: () => boolean }): KeyboardTool[] {
+	const state = view.state;
+	const can = (name: string) => hasCommand(state, name) && runCommand(view, name, true);
+	const place: KeyboardTool[] = [
+		{ id: 'outdent', label: 'Outdent', icon: 'lucide:list-indent-decrease' },
+		{ id: 'indent', label: 'Indent', icon: 'lucide:list-indent-increase' },
+	];
+	if (hasCommand(state, 'blocks.up')) place.push({ id: 'up', label: 'Move up', icon: 'lucide:arrow-up' }, { id: 'down', label: 'Move down', icon: 'lucide:arrow-down' });
+	const format: KeyboardTool[] = TOOLBAR_MARKS.filter((m) => state.schema.marks[m.name]).map((m) => ({ id: m.name, label: m.label, icon: m.icon, pressed: markActive(state, m.name) }));
+	format.push({ id: 'link', label: 'Link', icon: 'lucide:link', disabled: !canLink() });
+	const inList = LIST_KINDS.includes(caretKind(state));
+	const tools: KeyboardTool[] = inList ? [...place] : [];
+	tools.push(
+		{ id: 'add', label: 'Add block', icon: 'lucide:plus', grid: blockItems(state).map((b) => ({ id: `block:${b.id}`, label: b.label, icon: b.icon, group: b.group })) },
+		{ id: 'format', label: 'Format', icon: 'lucide:type', pressed: format.some((t) => t.pressed), layer: format },
+	);
+	if (state.schema.nodes.image) tools.push({ id: 'image', label: 'Image', icon: 'lucide:image' });
+	if (state.schema.nodes.mention) tools.push({ id: 'mention', label: 'Mention', icon: 'lucide:at-sign' });
+	if (!inList) tools.push(...place);
+	if (caretBlock(state) >= 0) tools.push({ id: 'delete', label: 'Delete', icon: 'lucide:trash-2' });
+	if (hasCommand(state, 'blocks.menu')) tools.push({ id: 'more', label: 'More', icon: 'lucide:ellipsis' });
+	tools.push(
+		{ id: 'undo', label: 'Undo', icon: 'lucide:undo-2', disabled: !can('history.undo') },
+		{ id: 'redo', label: 'Redo', icon: 'lucide:redo-2', disabled: !can('history.redo') },
+		{ id: 'done', label: 'Done' },
+	);
+	return tools;
+}
+
+/**
+ * Does the tool (or the entry of one) with this id, as `keyboardTools` named it, on the page.
+ * `onlink` opens the link field; `onpick` the chooser for a picture or a video, which lands at
+ * the caret. False for an id it doesn't know.
+ */
+export function runKeyboardTool(view: EditorView, id: string, { onlink, onpick }: { onlink: () => void; onpick: (kind: 'image' | 'video') => void }): boolean {
+	if (id.startsWith('block:')) {
+		const item = blockItems(view.state).find((b) => b.id === id.slice(6));
+		const wants = item ? insertBlock(view, item) : null;
+		if (wants) onpick(wants);
+		return !!item;
+	}
+	const mark = TOOLBAR_MARKS.find((m) => m.name === id);
+	if (mark) return toggleMark(view, mark.name);
+	switch (id) {
+		case 'add':
+			return typeTrigger(view, '/');
+		case 'image':
+			onpick('image');
+			return true;
+		case 'mention':
+			return typeTrigger(view, '@');
+		case 'link':
+			onlink();
+			return true;
+		case 'indent':
+			return pressKey(view, 'Tab');
+		case 'outdent':
+			return pressKey(view, 'Tab', true);
+		case 'up':
+			return runCommand(view, 'blocks.up');
+		case 'down':
+			return runCommand(view, 'blocks.down');
+		case 'delete': {
+			const at = caretBlock(view.state);
+			return at >= 0 && deleteBlocks([at])(view.state, view.dispatch);
+		}
+		case 'more':
+			return runCommand(view, 'blocks.menu');
+		case 'undo':
+			return runCommand(view, 'history.undo');
+		case 'redo':
+			return runCommand(view, 'history.redo');
+		case 'done':
+			(view.dom as HTMLElement).blur();
+			return true;
+	}
+	return false;
 }

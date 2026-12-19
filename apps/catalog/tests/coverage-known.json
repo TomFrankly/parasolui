@@ -606,5 +606,10 @@
 		"part": "part:keyboardinset",
 		"kind": "example",
 		"reason": "A native shell's hook with no UI of its own: only a web view in an app reports a keyboard, and a page in the catalog has none to report. What it moves (Dialog, KeyboardToolbar) has its own example"
+	},
+	{
+		"part": "part:setkeyboardtoolbarhost",
+		"kind": "example",
+		"reason": "A native shell's hook: it hands the keyboard toolbar to a bar drawn outside the page, on a touch screen only, so a page in the catalog has nothing to show. The bar it stands in for (KeyboardToolbar) has its own example"
 	}
 ]
