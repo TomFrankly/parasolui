@@ -52,7 +52,7 @@ export function pressItem(e: PointerEvent, vm: ViewModel, id: string, root: HTML
 				vm.open(id)
 			}
 	const onhold = touch ? holdMenu(vm, id, e.clientX, e.clientY) : undefined
-	if (vm.canDragRows) dragItems(e, { vm, id, root, flow, onclick: click, onhold })
+	if (vm.canDragRows || vm.rowDrop) dragItems(e, { vm, id, root, flow, onclick: click, onhold, outOnly: !vm.canDragRows })
 	else if (onhold) tapOrHold(e, click, onhold)
 	else click()
 }

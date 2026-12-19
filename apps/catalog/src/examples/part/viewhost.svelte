@@ -205,6 +205,8 @@
 		notes.write([{ row: id, field: 'title', value: `Note ${notes.rows.length}` }])
 		note = id
 	}
+	// Notes dragged out of the list onto the pane's Pinned box are pinned (`rowDrop`); it takes only notes not all pinned yet.
+	const pinDrop = { accepts: (rows: string[]) => !pinned(rows), drop: (rows: string[]) => notes.write(rows.map((row) => ({ row, field: 'pinned', value: true })), 'Pin') }
 	const pin = (rows: string[]) => notes.write(rows.map((row) => ({ row, field: 'pinned', value: !pinned(rows) })), pinned(rows) ? 'Unpin' : 'Pin')
 </script>
 
@@ -222,7 +224,7 @@
 
 	<h3 class="text-title font-medium">Shown by the app</h3>
 	<div class="notes" data-testid="example-app-row">
-		<div class="view"><ViewHost bind:this={notesHost} source={notes} view={noteView} paneId="example-notes" rowIn="app" clickToEdit={false} deleteWords={{ label: 'Move to Trash', done: (what) => `Moved ${what} to the Trash` }} beside={!!note} bind:opened={note} onopen={opened}>
+		<div class="view"><ViewHost bind:this={notesHost} source={notes} view={noteView} paneId="example-notes" rowIn="app" clickToEdit={false} rowDrop={pinDrop} deleteWords={{ label: 'Move to Trash', done: (what) => `Moved ${what} to the Trash` }} beside={!!note} bind:opened={note} onopen={opened}>
 				{#snippet menu(m)}
 					<DropdownMenu.Item onSelect={() => pin(m.rows)} data-testid="menu-pin"><ParasolIcon name={pinned(m.rows) ? 'lucide:pin-off' : 'lucide:pin'} />{pinned(m.rows) ? 'Unpin' : 'Pin'}</DropdownMenu.Item>
 				{/snippet}
@@ -237,9 +239,10 @@
 			{:else}<p class="text-muted-foreground">Open a note (⌘↵ or a double-click) and it shows here.</p>{/if}
 			<p class="text-label text-muted-foreground" data-testid="opened-by">{openedBy}</p>
 			<Button size="sm" variant="secondary" class="self-start" onclick={newNote} data-testid="app-new-note">New note</Button>
+			<div class="pin-drop" data-row-drop="pinned" data-testid="pin-drop"><ParasolIcon name="lucide:pin" class="size-4" />Pinned</div>
 		</section>
 	</div>
-	<p class="text-label text-muted-foreground">`rowIn="app"`: the view draws no row page; it marks the open note, and the app shows it in its own pane (`bind:opened`, `onopen`). A note's text is what it says, not a value to edit in the list, so a click anywhere on a note opens it (`clickToEdit={false}`); a click on the note already open calls `onopen` again, for an app that put its page away. The row menu (right-click or ⌘/) has the app's Pin above Move to Trash (`menu`; `deleteWords` names the delete and its toast, for an app whose deleted notes go to a Trash), and the pane's Rename starts the view's own rename in place (`host.rename(id)`). The pane's New note adds a note named by the app and opens it there (`host.addRow({'{'} rename: false {'}'})`: no rename starts in the list). `beside` says the pane is open beside the view, so a table there keeps its column widths and scrolls sideways.</p>
+	<p class="text-label text-muted-foreground">`rowIn="app"`: the view draws no row page; it marks the open note, and the app shows it in its own pane (`bind:opened`, `onopen`). A note's text is what it says, not a value to edit in the list, so a click anywhere on a note opens it (`clickToEdit={false}`); a click on the note already open calls `onopen` again, for an app that put its page away. The row menu (right-click or ⌘/) has the app's Pin above Move to Trash (`menu`; `deleteWords` names the delete and its toast, for an app whose deleted notes go to a Trash), and the pane's Rename starts the view's own rename in place (`host.rename(id)`). Drag a note out of the list onto Pinned to pin it (`rowDrop`: the app's targets outside the view, marked `data-row-drop`). The pane's New note adds a note named by the app and opens it there (`host.addRow({'{'} rename: false {'}'})`: no rename starts in the list). `beside` says the pane is open beside the view, so a table there keeps its column widths and scrolls sideways.</p>
 
 	<h3 class="text-title font-medium">Rows stay put while you edit them</h3>
 	<div class="views">
@@ -338,6 +341,22 @@
 		padding: var(--parasol-space-3);
 		border: 1px solid var(--border);
 		border-radius: var(--radius-lg);
+	}
+	.pin-drop {
+		display: flex;
+		align-items: center;
+		gap: var(--parasol-space-2);
+		padding: var(--parasol-space-2) var(--parasol-space-3);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-md);
+		color: var(--muted-foreground);
+		font-size: var(--parasol-type-label);
+		/* A note held over it: ringed as a sidebar row's drop inside. */
+		&:global([data-drop-inside]) {
+			background: var(--parasol-tint-hover);
+			color: var(--foreground);
+			box-shadow: inset 0 0 0 var(--parasol-focus-ring-width) var(--parasol-focus-ring-color);
+		}
 	}
 	.files-head {
 		margin: 0;

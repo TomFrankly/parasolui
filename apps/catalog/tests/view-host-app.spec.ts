@@ -93,6 +93,29 @@ test('host.addRow({ rename: false }) adds a row without starting its rename', as
 	await expect(demo.getByRole('textbox')).toHaveCount(0)
 })
 
+test('rowDrop: a note dragged out of the list onto Pinned is pinned', async ({ page }) => {
+	const demo = await open(page)
+	const row = demo.getByTestId('list-item').filter({ hasText: 'Trip ideas' })
+	const target = demo.getByTestId('pin-drop')
+	const from = (await row.getByText('Lisbon in spring').boundingBox())!
+	const to = (await target.boundingBox())!
+	await page.mouse.move(from.x + 10, from.y + from.height / 2)
+	await page.mouse.down()
+	await page.mouse.move(from.x + 40, from.y + 30, { steps: 4 })
+	await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 })
+	await expect(target).toHaveAttribute('data-drop-inside', '')
+	await page.mouse.up()
+	await expect(target).not.toHaveAttribute('data-drop-inside', '')
+	await expect(row.getByTestId('item-fields').locator('[data-field="pinned"]')).toHaveCount(1)
+	// Pinned now, it doesn't take the note again.
+	await page.mouse.move(from.x + 10, from.y + from.height / 2)
+	await page.mouse.down()
+	await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 })
+	await expect(target).not.toHaveAttribute('data-drop-inside', '')
+	await page.mouse.up()
+	await page.screenshot({ path: 'test-results/row-drop.png' })
+})
+
 // A row's values are the values alone, never a type's glyph; a ticked box is its property's
 // icon (a pin for Pinned), named for it, and an unticked one shows nothing.
 test('row meta: values without type glyphs, a ticked box as its property icon', async ({ page }) => {

@@ -362,6 +362,13 @@
 			"description": "The app's words for Delete, for a source whose deleted rows go to a Trash: `label` names the row menu's, the page menu's, the bulk bar's and the command palette's item (\"Move to Trash\"), `done(what)` the toast's title (\"Moved … to the Trash\"). Left out, \"Delete\" and \"Deleted …\"."
 		},
 		{
+			"name": "rowDrop",
+			"kind": "prop",
+			"type": "RowDrop",
+			"required": false,
+			"description": "Rows dragged out of the view (a list's rows, a gallery's or board's cards) onto the app's own targets: any part of the page outside the view marked `data-row-drop=\"<target>\"` (a sidebar's folder) takes them where `accepts(rows, target)` says so, ringed while they're over it, and `drop(rows, target)` is told. With it, rows drag even in a view whose order is fixed."
+		},
+		{
 			"name": "cardCover",
 			"kind": "snippet",
 			"type": "Snippet<[CardCover]>",

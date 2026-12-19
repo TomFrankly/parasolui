@@ -319,7 +319,7 @@
 	import type { DataSource, Field } from './core/model'
 	import { hasRow } from './core/model'
 	import { openIn, peekShows, previewLength, type ViewConfig } from './core/view'
-	import { ViewModel, type CardCover, type DeleteWords, type FieldMenuItem, type FormulaEditorFor, type OpenAs, type RowMenuFor, type ScopeChip, type ViewSelection } from './view-model.svelte'
+	import { ViewModel, type CardCover, type DeleteWords, type FieldMenuItem, type RowDrop, type FormulaEditorFor, type OpenAs, type RowMenuFor, type ScopeChip, type ViewSelection } from './view-model.svelte'
 	import type { ViewMenuItem } from './toolbar/more-items'
 	import { isPaged } from './sources/paged.svelte'
 	import { orderAt } from './core/model'
@@ -405,6 +405,7 @@
 		onmenu,
 		menu,
 		deleteWords,
+		rowDrop,
 		fieldMenu,
 		exportCSV = false,
 		importCSV = false,
@@ -546,6 +547,8 @@
 		menu?: Snippet<[RowMenuFor]>
 		/** The app's words for Delete, for a source whose deleted rows go to a Trash: `label` names the row menu's, the page menu's, the bulk bar's and the command palette's item ("Move to Trash"), `done(what)` the toast's title ("Moved … to the Trash"). Left out, "Delete" and "Deleted …". */
 		deleteWords?: DeleteWords
+		/** Rows dragged out of the view (a list's rows, a gallery's or board's cards) onto the app's own targets: any part of the page outside the view marked `data-row-drop="<target>"` (a sidebar's folder) takes them where `accepts(rows, target)` says so, ringed while they're over it, and `drop(rows, target)` is told. With it, rows drag even in a view whose order is fixed. */
+		rowDrop?: RowDrop
 		/** The app's own cover for a gallery's and a board's cards (a player for a video, a tile for a PDF), drawn in the cover box in place of the picture while the view shows a picture preview. It gets the row and the card's own picture (`picture`) to draw for the rows it leaves alone. */
 		cardCover?: Snippet<[CardCover]>
 		/** Fade the clipped ends of the List, the Board's columns and the Gallery, as a narrow list's are (listFade). Off by default: on a wide surface the fade distracts, most of all in a light theme. `{ fade, gap }` also sets a gap between each scroller and its container's top and bottom (listFade). */
@@ -723,6 +726,9 @@
 	})
 	$effect(() => {
 		vm.deleteWords = deleteWords ?? null
+	})
+	$effect(() => {
+		vm.rowDrop = rowDrop ?? null
 	})
 	$effect(() => {
 		vm.cardCover = cardCover ?? null

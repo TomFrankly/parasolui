@@ -141,6 +141,13 @@ export type MenuAt = {
 	field?: string
 	keyboard?: boolean
 }
+/** ViewHost's `rowDrop`: rows dragged out of the view onto the app's own targets (a sidebar's folders). */
+export type RowDrop = {
+	/** Whether the target (a `data-row-drop` value) takes these rows; every target does when left out. */
+	accepts?: (rows: string[], target: string) => boolean
+	/** The rows were dropped on the target. */
+	drop: (rows: string[], target: string) => void
+}
 /**
  * ViewHost's `deleteWords`: the app's own words for deleting rows, for a source whose deleted rows
  * go somewhere they can be brought back from (a Trash), as macOS says Move to Trash.
@@ -291,6 +298,8 @@ export class ViewModel {
 	scopeChip = $state.raw<ScopeChip | null>(null)
 	/** The app's own items for the row menu (ViewHost's `menu`), above Delete. */
 	rowMenu = $state.raw<Snippet<[RowMenuFor]> | null>(null)
+	/** Where rows dragged out of the view can land (ViewHost's `rowDrop`); nowhere when null. */
+	rowDrop = $state.raw<RowDrop | null>(null)
 	/** The app's own words for Delete and its toast (ViewHost's `deleteWords`); the kit's when null. */
 	deleteWords = $state.raw<DeleteWords | null>(null)
 	/** The app's own cover for cards (ViewHost's `cardCover`): drawn in a gallery's or board's cover box in place of the picture. */
