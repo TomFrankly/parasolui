@@ -401,6 +401,7 @@
 		searchPlaceholder = 'Find rows',
 		toolbar = 'full',
 		tabs,
+		sidebarToggle = true,
 		onmenu,
 		menu,
 		deleteWords,
@@ -431,6 +432,8 @@
 		views?: SavedViews
 		/** The views as the toolbar's tabs (on by default in the full toolbar). False for an app whose sidebar lists the views (rule 100): the toolbar names the view you're in, and its name opens the view's menu. True with `toolbar="compact"` puts the tabs in the compact bar too: they stay tabs while they fit, then fold into "N more" and last into one menu. `'none'` for an app that draws its own switcher for the views (a narrow pane): neither the tabs nor the view's name, in either bar. */
 		tabs?: boolean | 'none'
+		/** The toolbar's button that shows a hidden sidebar (in a DesktopShell), drawn while the sidebar is hidden. False for an app that has its own way back to the sidebar. */
+		sidebarToggle?: boolean
 		/** With `page` and `address`: a row the address names is drawn at once, before the source has it. */
 		openEarly?: boolean
 		/** Draws an opened row in place of the views' own row page. */
@@ -1326,7 +1329,7 @@
 		<!-- A page in place of the view hides the view rather than closing it, so it comes back as it was. -->
 		<div class="dv-view" class:away={covered} inert={covered} {@attach searchMarks(() => vm.view.search)}>
 			{#if header}<div class="dv-header" data-testid="view-header">{@render header()}</div>{/if}
-			<ViewBody {vm} {views} lead={(onmenu && viewport.phone) || lead ? start : undefined} {end} onnew={newHandler} {newLabel} {searchPlaceholder} {toolbar} {tabs} {busy} {settingsDocked}>
+			<ViewBody {vm} {views} lead={(onmenu && viewport.phone) || lead ? start : undefined} {end} onnew={newHandler} {newLabel} {searchPlaceholder} {toolbar} {tabs} {sidebarToggle} {busy} {settingsDocked}>
 				{#if failed && !vm.source.rows.length}<div class="dv-empty-state" data-testid="view-error" {@attach markScrolls()}>
 						<EmptyState icon="lucide:cloud-off" title="Couldn't load these rows" description={failed}>
 							{#snippet actions()}{#if retry}<Button variant="outline" size="sm" onclick={retry} data-testid="view-retry">Retry</Button>{/if}{/snippet}

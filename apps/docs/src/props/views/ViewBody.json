@@ -72,6 +72,14 @@
 			"description": "The views as the toolbar's tabs (on by default in the full toolbar, off in the compact one); false when the app's sidebar lists them; `'none'` when the app draws its own switcher."
 		},
 		{
+			"name": "sidebarToggle",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "The toolbar's button that shows a hidden sidebar; false when the app has its own."
+		},
+		{
 			"name": "busy",
 			"kind": "prop",
 			"type": "boolean",

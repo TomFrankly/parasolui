@@ -36,6 +36,14 @@
 			"description": "The views as the toolbar's tabs (on by default in the full toolbar). False for an app whose sidebar lists the views (rule 100): the toolbar names the view you're in, and its name opens the view's menu. True with `toolbar=\"compact\"` puts the tabs in the compact bar too: they stay tabs while they fit, then fold into \"N more\" and last into one menu. `'none'` for an app that draws its own switcher for the views (a narrow pane): neither the tabs nor the view's name, in either bar."
 		},
 		{
+			"name": "sidebarToggle",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "The toolbar's button that shows a hidden sidebar (in a DesktopShell), drawn while the sidebar is hidden. False for an app that has its own way back to the sidebar."
+		},
+		{
 			"name": "openEarly",
 			"kind": "prop",
 			"type": "boolean",

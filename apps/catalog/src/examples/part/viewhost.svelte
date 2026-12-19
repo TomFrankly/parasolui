@@ -248,11 +248,11 @@
 
 	<h3 class="text-title font-medium">Compact toolbar</h3>
 	<div class="border-border h-[18rem] max-w-md overflow-hidden rounded-lg border" data-testid="example-compact">
-		<ViewHost source={files} view={inboxView} paneId="example-compact" toolbar="compact" exportCSV>
+		<ViewHost source={files} view={inboxView} paneId="example-compact" toolbar="compact" sidebarToggle={false} exportCSV>
 			{#snippet lead()}<span class="compact-name">Files <span class="text-muted-foreground tabular-nums">{files.rows.length}</span></span>{/snippet}
 		</ViewHost>
 	</div>
-	<p class="text-label text-muted-foreground">`toolbar="compact"`, for one fixed view whose app lists its views in a sidebar: the view's name (`lead`), then search, Settings and ⋯ (here with Export as CSV, from `exportCSV`). Properties, Filter, Sort and Group are in Settings, whose button counts the rules and sorts.</p>
+	<p class="text-label text-muted-foreground">`toolbar="compact"`, for one fixed view whose app lists its views in a sidebar: the view's name (`lead`), then search, Settings and ⋯ (here with Export as CSV, from `exportCSV`). Properties, Filter, Sort and Group are in Settings, whose button counts the rules and sorts. In a DesktopShell the toolbar starts with the hidden sidebar's button; `sidebarToggle={false}` leaves it out, for an app with its own way back to the sidebar.</p>
 
 	<h3 class="text-title font-medium">Read-only, with counted tabs</h3>
 	<div class="border-border h-[18rem] max-w-xl overflow-hidden rounded-lg border" data-testid="example-read-only">
