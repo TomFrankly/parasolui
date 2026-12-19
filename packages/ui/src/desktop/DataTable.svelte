@@ -320,9 +320,11 @@
 		font: inherit;
 		background: transparent;
 		cursor: pointer;
-		&:hover {
-			background: var(--parasol-tint-hover);
-			color: var(--foreground);
+		@media (hover: hover) {
+			&:hover {
+				background: var(--parasol-tint-hover);
+				color: var(--foreground);
+			}
 		}
 	}
 	.parasol-table-label {
@@ -345,8 +347,10 @@
 	}
 	.parasol-table-row {
 		cursor: default;
-		&:hover:not([data-selected]):not(:global([data-pointer-idle]) *) {
-			background: var(--parasol-tint-hover);
+		@media (hover: hover) {
+			&:hover:not([data-selected]):not(:global([data-pointer-idle]) *) {
+				background: var(--parasol-tint-hover);
+			}
 		}
 		&[data-selected] {
 			background: var(--parasol-tint-active);

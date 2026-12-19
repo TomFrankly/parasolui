@@ -70,6 +70,7 @@ interface Extension {
   commands?(ctx): Record<string, CommandSpec>             // named, see Commands
   slashItems?(ctx): SlashItem[]                           // with group, icon and keys
   barItems?(ctx): BarItem[]                               // the selection (format) bar
+  keyboardItems?(ctx): KeyboardItem[]                     // the keyboard toolbar on a touch screen
   paste?(ctx): PasteHandler[]                             // each becomes a plugin at its priority
   ui?: UIComponent[]                                      // rendered beside the editor by PageEditor
   markdown?: MarkdownRules                                // read and written by markdown/, see Markdown
@@ -85,7 +86,7 @@ context, merges the keys and orders the plugins; `mountEditor` makes the view. T
 
 Per-editor state that isn't a plugin's (the context, the slash and bar items, the ui components)
 lives in a prop-less `editor-runtime` plugin, read with `servicesOf(state)`, `commandsOf(state)`,
-`slashItemsOf(state)`, `barItemsOf(state)` and `uiOf(state)`.
+`slashItemsOf(state)`, `barItemsOf(state)`, `keyboardItemsOf(state)` and `uiOf(state)`.
 
 ### Keys are merged, not stacked
 
@@ -215,10 +216,12 @@ What an app can add without forking:
   A block attribute (`blockAttrs`) stays through Turn into, the ⌘⌥ digit keys, the `/` menu's
   Text and headings and Backspace that makes a heading or code block text again
   (`keptBlockAttrs`, `setBlockKeeping` in model/blocks.ts), as a block's color and depth do.
-- **Slash and bar items without an extension**: `setHostSlashItems(items)` and
-  `setHostBarItems(items)` add rows after the extensions' own. A `SlashItem` has `group`
-  ("Basic", "Media"), `icon` (`lucide:heading-1`) and `keys`; a `BarItem` has `mark` or `run`,
-  `icon`, `keys` and `isActive`. The bar's tooltip shows the first key (`ui/keys.ts` turns
+- **Slash, bar and keyboard items without an extension**: `setHostSlashItems(items)`,
+  `setHostBarItems(items)` and `setHostKeyboardItems(items)` add rows after the extensions' own. A
+  `SlashItem` has `group` ("Basic", "Media"), `icon` (`lucide:heading-1`) and `keys`; a `BarItem`
+  has `mark` or `run`, `icon`, `keys` and `isActive`; a `KeyboardItem` has `run`, `icon`,
+  `isActive` and `fits`, and shows before Undo on the keyboard toolbar (or a native shell's, as
+  `item:<id>`). The bar's tooltip shows the first key (`ui/keys.ts` turns
   `Mod-Shift-s` into ⌘⇧S).
 - **Command keys**: a `CommandSpec`'s `keys` are data for menus and shortcut lists; `keys()` binds
   them, and a binding may name a command (`{ run: 'blocks.menu' }`).
@@ -840,8 +843,9 @@ subpaths, and nothing else: `@parasolui/editor/page-editor`, `/page-preview`, `/
 `/schema`, `/markdown-paste`, `/markdown`, `/import` (Markdown, HTML and Word files read into a
 page), `/media`, `/mention-core`, `/preview`, `/preview-json` (a stored page's first picture and
 opening text, with no editor code), `/title-flow` (a page title's caret moves into and out
-of the editor), `/bench` (the long-page benchmark) and `/source` (a page's Markdown to edit as
-text).
+of the editor), `/bench` (the long-page benchmark), `/source` (a page's Markdown to edit as
+text) and `/keyboard` (for a native shell: the keyboard inset, and a host that draws the keyboard
+toolbar itself).
 
 ## Building on it
 

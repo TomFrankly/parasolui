@@ -557,8 +557,10 @@
 		user-select: none;
 		cursor: default;
 	}
-	.dv-item:hover:not(.on) {
-		background: var(--parasol-tint-hover);
+	@media (hover: hover) {
+		.dv-item:hover:not(.on) {
+			background: var(--parasol-tint-hover);
+		}
 	}
 	/* ListRows.inline: the properties at the row's end, one line, cut to fit; the title keeps the room it needs first. */
 	.dv-inline {

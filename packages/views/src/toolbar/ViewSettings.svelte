@@ -245,8 +245,10 @@
 		border-radius: var(--radius-lg, var(--parasol-radius-8));
 		background: var(--color-parasol-field-bg);
 	}
-	.dv-settings-iconbox:hover {
-		border-color: var(--input-hover);
+	@media (hover: hover) {
+		.dv-settings-iconbox:hover {
+			border-color: var(--input-hover);
+		}
 	}
 	/* Every page keeps the first page's edges. The panels' own padding is a popover's; here their text
 	   (a label, a search field, a rule's card) starts and ends on the inset, and a list of rows with a
@@ -302,8 +304,10 @@
 		font-size: var(--parasol-type-body);
 		text-align: start;
 	}
-	.dv-settings-row:hover:not(.off) {
-		background: var(--accent);
+	@media (hover: hover) {
+		.dv-settings-row:hover:not(.off) {
+			background: var(--accent);
+		}
 	}
 	.dv-settings-row.off {
 		cursor: default;

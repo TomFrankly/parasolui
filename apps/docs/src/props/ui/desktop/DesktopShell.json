@@ -144,6 +144,14 @@
 			"type": "boolean",
 			"required": false,
 			"description": "Each push adds a history entry, so the browser's Back goes home: on by default for `fill=\"window\"` when not `embedded`."
+		},
+		{
+			"name": "density",
+			"kind": "prop",
+			"type": "'desktop' | 'large'",
+			"required": false,
+			"default": "'desktop'",
+			"description": "`large`: the kit's Large density inside the shell (bigger type and rows); stacked on a touch screen, 44px targets."
 		}
 	],
 	"extends": [

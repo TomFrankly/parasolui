@@ -210,11 +210,15 @@
 		position: absolute;
 		inset: -10px 0;
 	}
-	.parasol-audience-opt:hover {
-		color: var(--foreground);
+	@media (hover: hover) {
+		.parasol-audience-opt:hover {
+			color: var(--foreground);
+		}
 	}
-	.parasol-audience-opt[aria-checked='false']:hover {
-		background: var(--parasol-tint-hover, color-mix(in srgb, var(--foreground) 7%, transparent));
+	@media (hover: hover) {
+		.parasol-audience-opt[aria-checked='false']:hover {
+			background: var(--parasol-tint-hover, color-mix(in srgb, var(--foreground) 7%, transparent));
+		}
 	}
 	.parasol-audience-opt[aria-checked='true'],
 	:global(:root[data-for='agent']) .parasol-audience-opt[data-who='agent'] {
@@ -266,9 +270,13 @@
 		position: absolute;
 		inset: -10px 0;
 	}
-	.parasol-audience-trigger:hover,
 	.parasol-audience-pick[data-open] .parasol-audience-trigger {
 		background: var(--parasol-tint-hover, color-mix(in srgb, var(--foreground) 7%, transparent));
+	}
+	@media (hover: hover) {
+		.parasol-audience-trigger:hover {
+			background: var(--parasol-tint-hover, color-mix(in srgb, var(--foreground) 7%, transparent));
+		}
 	}
 	.parasol-audience-pick :global(.parasol-site-glyph) {
 		width: 15px;

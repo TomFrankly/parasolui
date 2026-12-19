@@ -196,8 +196,10 @@
 		padding: 0 var(--parasol-space-1-5) 0 var(--parasol-space-0-5);
 		border-radius: var(--parasol-radius-6);
 	}
-	.dv-field:hover {
-		background: var(--accent);
+	@media (hover: hover) {
+		.dv-field:hover {
+			background: var(--accent);
+		}
 	}
 	.dv-head {
 		display: flex;

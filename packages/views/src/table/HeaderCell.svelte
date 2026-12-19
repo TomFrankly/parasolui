@@ -262,9 +262,13 @@
 		padding-inline-end: var(--parasol-space-1-5);
 	}
 	/* The whole header cell lights up, not just its button. */
-	.dv-head:hover,
 	.dv-head:has(:global([data-state='open'])) {
 		background: var(--parasol-tint-hover);
+	}
+	@media (hover: hover) {
+		.dv-head:hover {
+			background: var(--parasol-tint-hover);
+		}
 	}
 	.dv-head-name {
 		overflow: hidden;
