@@ -13,7 +13,7 @@ import type { EditorView } from 'prosemirror-view';
 import type { SlashItem } from '../core/extension';
 import { commandsOf, keyboardItemsOf, slashItemsOf } from '../core/runtime';
 import { blockKind, blockPosAt, deleteBlocks, turnBlocksInto, turnIntoFor, type BlockKind } from '../extensions/block-commands';
-import { gripBlock } from '../extensions/block-handles/geometry';
+import { gripBlock } from '../extensions/block-handles';
 import type { KeyboardTool } from './keyboard-host.svelte';
 import { toggle, type MarkName } from '../extensions/marks';
 
