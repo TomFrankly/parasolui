@@ -174,3 +174,16 @@ describe('DesktopShell stack', () => {
 		expect(shell().dataset.stack).toBe('home')
 	})
 })
+
+describe('DesktopShell density', () => {
+	it('puts Large density on the shell with density="large", and none by default', async () => {
+		shellWidth(390)
+		const { unmount } = render(Fixture)
+		expect(shell().hasAttribute('data-parasol-density')).toBe(false)
+		unmount()
+		render(Fixture, { density: 'large' })
+		expect(shell().getAttribute('data-parasol-density')).toBe('large')
+		// The kit's parts read it from the nearest element that has it.
+		expect(main().closest("[data-parasol-density='large']")).toBe(shell())
+	})
+})

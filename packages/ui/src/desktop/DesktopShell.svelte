@@ -64,6 +64,10 @@
   native shell that reports its keyboard (setKeyboardInset, @parasolui/ui/viewport) sets it to
   `var(--parasol-keyboard-inset, 0px)` so the app ends where the keyboard starts.
   `narrow` is bindable, for an app that lays out its own parts by it. Wide, nothing changes.
+  `density="large"` puts the kit's Large density on the shell (bigger type, 36px rows); Large on
+  the page (`data-parasol-density="large"` on `<html>`) reaches inside it too. Stacked, at Large,
+  on a touch screen (`pointer: coarse`), what a finger presses is 44px tall: rows, icon buttons,
+  buttons and controls (Apple's 44pt).
 
     <DesktopShell stack bind:pushed embedded onsearch={() => (search = true)}>
       {#snippet sidebar()}<Sidebar title="Acme">…</Sidebar>{/snippet}
@@ -110,6 +114,7 @@
 		searchLabel = 'Search',
 		searchKeys,
 		history,
+		density = 'desktop',
 		class: className = '',
 		...rest
 	}: HTMLAttributes<HTMLDivElement> & {
@@ -149,6 +154,8 @@
 		searchKeys?: string
 		/** Each push adds a history entry, so the browser's Back goes home: on by default for `fill="window"` when not `embedded`. */
 		history?: boolean
+		/** `large`: the kit's Large density inside the shell (bigger type and rows); stacked on a touch screen, 44px targets. */
+		density?: 'desktop' | 'large'
 	} = $props()
 	const uid = $props.id()
 	const mainId = `parasol-main-${uid}`
@@ -387,6 +394,7 @@
 	data-inactive={inactive || undefined}
 	data-stack={stacking ? (front.current ? 'page' : 'home') : undefined}
 	data-moving={(stacking && moving) || undefined}
+	data-parasol-density={density === 'large' ? 'large' : undefined}
 	bind:this={shell}
 	{...rest}
 >
@@ -439,6 +447,19 @@
 		inset: 0 0 var(--parasol-shell-bottom, 0px);
 		width: auto;
 		height: auto;
+	}
+	/* A phone: stacked, at Large, under a finger. Whatever it presses is 44px tall (Apple's 44pt). */
+	@media (pointer: coarse) {
+		.parasol-desktop-shell[data-stack][data-parasol-density='large'],
+		:global([data-parasol-density='large']) .parasol-desktop-shell[data-stack] {
+			--parasol-row-h: var(--parasol-field-row-h);
+			--parasol-icon-button-md: var(--parasol-field-row-h);
+			--parasol-icon-button-sm: var(--parasol-space-10);
+			--parasol-control-h-sm: var(--parasol-space-10);
+			--parasol-control-h-md: var(--parasol-field-row-h);
+			--parasol-button-h-sm: var(--parasol-space-10);
+			--parasol-button-h-md: var(--parasol-field-row-h);
+		}
 	}
 	.parasol-desktop-main {
 		position: relative;
