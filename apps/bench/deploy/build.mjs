@@ -10,7 +10,7 @@ import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFi
 import { createRequire } from 'node:module'
 import { dirname, join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { HERE, dataUrl, headersFile, llmsFile, origin, readSite, robotsFile, sitemapFile, wranglerConfig } from './site.mjs'
+import { HERE, dataUrl, headersFile, llmsFile, mediaUrl, origin, readSite, robotsFile, sitemapFile, wranglerConfig } from './site.mjs'
 
 const APP = resolve(HERE, '..')
 /** The landing page, built into the host's root. */
