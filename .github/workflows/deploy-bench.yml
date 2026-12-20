@@ -34,9 +34,11 @@ on:
 permissions:
   contents: read
 concurrency:
-  # One deploy at a time, in order; a newer one waits rather than cancelling one mid-upload.
+  # One deploy at a time, and the newest wins: a run left waiting for approval would otherwise
+  # hold the group and every later run would queue behind it. A merge that lands mid-upload
+  # restarts the deploy with the newer build.
   group: deploy-bench
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   build:
     if: github.ref == 'refs/heads/main'
