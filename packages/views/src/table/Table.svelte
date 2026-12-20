@@ -1410,8 +1410,10 @@
 	.dv-cell :global(.dv-open.dv-open) {
 		background: var(--background);
 	}
-	.dv-cell :global(.dv-open.dv-open:hover) {
-		background: color-mix(in oklab, var(--foreground) 8%, var(--background));
+	@media (hover: hover) {
+		.dv-cell :global(.dv-open.dv-open:hover) {
+			background: color-mix(in oklab, var(--foreground) 8%, var(--background));
+		}
 	}
 	.dv-cell:hover :global(.dv-open),
 	.dv-cell :global(.dv-open:focus-visible) {
@@ -1461,8 +1463,10 @@
 	.dv-copy :global(.dv-copy-button.dv-copy-button) {
 		background: var(--background);
 	}
-	.dv-copy :global(.dv-copy-button.dv-copy-button:hover) {
-		background: color-mix(in oklab, var(--foreground) 8%, var(--background));
+	@media (hover: hover) {
+		.dv-copy :global(.dv-copy-button.dv-copy-button:hover) {
+			background: color-mix(in oklab, var(--foreground) 8%, var(--background));
+		}
 	}
 	.dv-cell.editing {
 		z-index: 2;

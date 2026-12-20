@@ -198,9 +198,11 @@
 		line-height: var(--parasol-leading-label);
 		white-space: nowrap;
 	}
-	.dv-ref-more:hover {
-		color: var(--foreground);
-		text-decoration: underline;
+	@media (hover: hover) {
+		.dv-ref-more:hover {
+			color: var(--foreground);
+			text-decoration: underline;
+		}
 	}
 	.dv-text {
 		display: block;

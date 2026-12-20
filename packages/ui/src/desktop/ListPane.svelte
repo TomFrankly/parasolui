@@ -405,8 +405,10 @@
 		padding: 0 0.5rem;
 		border-radius: var(--parasol-radius-6);
 		cursor: default;
-		&:hover:not([data-selected]):not(:global([data-pointer-idle]) *) {
-			background: var(--parasol-tint-hover);
+		@media (hover: hover) {
+			&:hover:not([data-selected]):not(:global([data-pointer-idle]) *) {
+				background: var(--parasol-tint-hover);
+			}
 		}
 		&[data-selected] {
 			background: var(--parasol-tint-active);
@@ -445,9 +447,11 @@
 		height: var(--parasol-control-h-xs);
 		border-radius: var(--parasol-radius-6);
 		color: var(--muted-foreground);
-		&:hover:not([data-active]) {
-			background: var(--parasol-tint-hover);
-			color: var(--foreground);
+		@media (hover: hover) {
+			&:hover:not([data-active]) {
+				background: var(--parasol-tint-hover);
+				color: var(--foreground);
+			}
 		}
 		&[data-active] {
 			color: var(--foreground-strong);

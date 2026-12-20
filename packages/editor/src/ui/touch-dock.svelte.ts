@@ -9,7 +9,12 @@
  * window. A `position: fixed` element is placed in the window's coordinates, so the dock adds the
  * visual viewport's offset.
  *
+ * In a native shell (a web view in an iOS or Android app) the keyboard covers the page and the
+ * visual viewport keeps the window's height. The shell reports the keyboard's height instead
+ * (`setKeyboardInset`, @parasolui/ui/viewport), and the visible area ends that much higher.
  */
+import { keyboardInset } from '@parasolui/ui/viewport';
+
 
 /** True on a device whose main pointer is a finger. */
 export const touchScreen = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -21,8 +26,11 @@ type Area = { left: number; top: number; width: number; height: number };
 
 const read = (): Area => {
 	const vv = typeof window === 'undefined' ? null : window.visualViewport;
-	if (vv) return { left: vv.offsetLeft, top: vv.offsetTop, width: vv.width, height: vv.height };
-	return { left: 0, top: 0, width: globalThis.innerWidth ?? 0, height: globalThis.innerHeight ?? 0 };
+	const full = globalThis.innerHeight ?? 0;
+	const covered = keyboardInset.current;
+	// Where the visual viewport did shrink for the keyboard, the reported height isn't taken off again.
+	if (vv) return { left: vv.offsetLeft, top: vv.offsetTop, width: vv.width, height: covered && vv.height >= full - 1 ? Math.max(0, vv.height - covered) : vv.height };
+	return { left: 0, top: 0, width: globalThis.innerWidth ?? 0, height: Math.max(0, full - covered) };
 };
 
 /**
@@ -48,7 +56,8 @@ export function visibleArea(active: () => boolean = () => true) {
 	});
 	return {
 		get current() {
-			return area ?? read();
+			// A shell's report comes with no viewport event: read again while there is one.
+			return keyboardInset.current ? (void area, read()) : (area ?? read());
 		},
 	};
 }

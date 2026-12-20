@@ -364,9 +364,11 @@
 		cursor: grab;
 		touch-action: none;
 	}
-	.dv-ltab:hover:not(.on) {
-		color: var(--foreground);
-		background: var(--parasol-tint-hover);
+	@media (hover: hover) {
+		.dv-ltab:hover:not(.on) {
+			color: var(--foreground);
+			background: var(--parasol-tint-hover);
+		}
 	}
 	.dv-ltab.on {
 		background: var(--parasol-tint-active);
@@ -443,8 +445,10 @@
 		font-size: var(--parasol-type-body);
 		text-align: start;
 	}
-	.dv-ltab-row:hover:not(:disabled) {
-		background: var(--accent);
+	@media (hover: hover) {
+		.dv-ltab-row:hover:not(:disabled) {
+			background: var(--accent);
+		}
 	}
 	.dv-ltab-row:disabled {
 		color: var(--muted-foreground);
