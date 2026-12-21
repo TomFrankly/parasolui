@@ -111,7 +111,9 @@ export const robotsFile = (site) => `User-agent: *\nAllow: /\n\nSitemap: ${origi
 /** The docs llms.txt points agents at, by path in the repo, with what each is for. */
 const LLMS_DOCS = [
 	['README.md', 'What the kit is and its packages'],
-	['docs/getting-started.md', 'Start an app on the kit'],
+	['docs/start/build-with-an-agent.md', 'Build an app on the kit with a coding agent'],
+	['docs/start/quick-start.md', 'Start an app on the kit: copy the starter and the packages'],
+	['docs/start/project-setup.md', 'What each file of an app does, tests, taking a newer kit and sending fixes back'],
 	['packages/ui/COMPONENTS.md', 'Every component and what it is for'],
 	['packages/ui/RECIPES.md', 'Whole screens put together from the kit'],
 	['docs/design-rules.md', 'The design rules the kit follows and its linter checks'],

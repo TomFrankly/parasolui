@@ -67,7 +67,7 @@
 	let menuOpen = $state(false)
 	// The site's places, as the landing page's header lists them.
 	const siteLinks = [
-		{ label: 'Demo', href: site.demoUrl },
+		{ label: 'Demo', href: site.demoUrl, newTab: true },
 		{ label: 'Docs', href: site.base, current: true },
 	]
 

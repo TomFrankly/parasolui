@@ -131,7 +131,9 @@
 		<nav class="parasol-site-menu-nav" aria-label="Site">
 			{#each links as link (link.href)}
 				<!-- link-ok: the app's own places, from its config -->
-				<a href={link.href} aria-current={link.current ? 'page' : undefined}>{link.label}<SiteIcon name="chevron" /></a>
+				<a href={link.href} aria-current={link.current ? 'page' : undefined} target={link.newTab ? '_blank' : undefined} rel={link.newTab ? 'noopener' : undefined}
+					>{link.label}<SiteIcon name={link.newTab ? 'external' : 'chevron'} /></a
+				>
 			{/each}
 		</nav>
 		{#if sections.length}

@@ -1,2 +1,46 @@
-node_modules
-dist
+# Dependencies
+node_modules/
+
+# Build and test output
+dist/
+.vite/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+
+# Env files: every one but the example, which holds blank values
+.env
+.env.*
+!.env.example
+
+# Keys and secrets
+*.pem
+*.key
+*.p12
+*.pfx
+.dev.vars
+.dev.vars.*
+
+# Deploy tools' local state
+.wrangler/
+.vercel/
+.netlify/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editors and OS
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.swp
+*~
+
+# An agent's local settings
+.claude/settings.local.json
