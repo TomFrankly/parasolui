@@ -4266,6 +4266,19 @@
 			"origin": "Parasol UI"
 		},
 		{
+			"id": "part:offline",
+			"kind": "part",
+			"name": "offline",
+			"group": "Helpers",
+			"summary": "The page's side of `parasol({ offline: true })`, for an app whose data is on the device: `onMount(() => offline.start({ toaster, beforeReload }))` keeps a copy of the app's files so it loads with no network, and toasts \"A new version is ready\" with Reload, which waits for `beforeReload` (your save) and stays if it fails. `updateReady` and `update()` are the same without a toaster; `installable` and `install()` are the browser's install dialog. `updateToast(onReload)` is the toast alone. Nothing is saved on the dev server or in a build without the setting ([the guide](../../docs/guides/offline.md)).",
+			"import": "@parasolui/ui/offline",
+			"also": [
+				"updateToast",
+				"type OfflineStartOptions"
+			],
+			"origin": "Parasol UI"
+		},
+		{
 			"id": "part:synctracker",
 			"kind": "part",
 			"name": "SyncTracker",
@@ -5115,7 +5128,7 @@
 			"kind": "part",
 			"name": "parasol()",
 			"group": "Styles and tokens",
-			"summary": "The kit's Vite plugin: points ParasolIcon's `#app-icons` at the app's icon module (`icons: 'src/app-icons.ts'`, a script that calls `addIcon`; left out, nothing is registered, every icon is fetched from Iconify, and the plugin warns at startup with `iconsWarning`'s text; `icons: false` fetches on purpose, without it) and sets each flourish flag's default (`flourishes` overrides one). With `theme: { key }` it writes the page's map of theme files and the theme boot script at the top of `<head>`; `themeBootHash(theme)` is that script's `'sha256-…'` for a Content Security Policy. Every app adds it. `flourishDefaults()` is each flourish's default from the registry, the map the plugin starts from.",
+			"summary": "The kit's Vite plugin: points ParasolIcon's `#app-icons` at the app's icon module (`icons: 'src/app-icons.ts'`, a script that calls `addIcon`; left out, nothing is registered, every icon is fetched from Iconify, and the plugin warns at startup with `iconsWarning`'s text; `icons: false` fetches on purpose, without it) and sets each flourish flag's default (`flourishes` overrides one). With `theme: { key }` it writes the page's map of theme files and the theme boot script at the top of `<head>`; `themeBootHash(theme)` is that script's `'sha256-…'` for a Content Security Policy. `offline: true` (or `{ skip, saveOnUse, serverPaths }`) writes an `sw.js` that saves the app's files so it loads with no network, for an app whose data is on the device; `offline: false` writes one that removes an earlier build's copy ([the guide](../../docs/guides/offline.md)). Every app adds it. `flourishDefaults()` is each flourish's default from the registry, the map the plugin starts from.",
 			"import": "@parasolui/ui/vite",
 			"also": [
 				"themeBootHash",
