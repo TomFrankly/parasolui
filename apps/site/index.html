@@ -3,15 +3,14 @@
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
-		<!-- The browser's own bar in the page's background (main.ts follows a theme picked on the page). -->
 		<!-- The Parasol UI mark: the tab's icon (SVG, a PNG for browsers without SVG icons) and the home screen's. -->
 		<link rel="icon" href="./favicon.svg" type="image/svg+xml" />
 		<link rel="icon" href="./favicon-32.png" type="image/png" sizes="32x32" />
 		<link rel="apple-touch-icon" href="./apple-touch-icon.png" />
 		<!-- The docs open from here often: a browser that supports it renders a docs page as the pointer rests on its link, so the click shows it at once. -->
 		<script type="speculationrules">{ "prerender": [{ "where": { "href_matches": "/docs/*" }, "eagerness": "moderate" }] }</script>
-		<meta name="theme-color" content="%BG_LIGHT%" media="(prefers-color-scheme: light)" />
-		<meta name="theme-color" content="%BG_DARK%" media="(prefers-color-scheme: dark)" />
+		<!-- The browser's own bar in the page's background: the default theme's, until main.ts reads the theme on show. -->
+		<meta name="theme-color" content="%BG_START%" />
 		<title>Parasol UI: Open-source &amp; opinionated kit for building apps with agents</title>
 		<meta name="description" content="Parasol UI is an open-source app starter kit with tables, board views, a block-based text editor, 30+ polished themes, and more." />
 		<link rel="canonical" href="%SITE_URL%" />
@@ -40,9 +39,11 @@
 				"author": { "@type": "Person", "name": "Thomas Frank" }
 			}
 		</script>
+		<!-- The saved theme, or the site's default (src/theme-options.ts), on <html> before the first paint: the kit's boot script (vite.config.ts). -->
 		<script>
-			// The kit's dark theme is a class; set it before first paint so nothing flashes.
-			if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.classList.add('dark')
+			%THEME_BOOT%
+		</script>
+		<script>
 			// The header's Human / Agent switch (page/audience.ts): `?for=agent` shows the agent's prompt from the first paint.
 			if (new URLSearchParams(location.search).get('for') === 'agent') document.documentElement.dataset.for = 'agent'
 		</script>
@@ -198,12 +199,10 @@ Before you call a change done, run the checks and fix what they report:
 							</div>
 						</div>
 						<div class="lp-app" id="hero" role="tabpanel" aria-labelledby="tab-%FIRST_DEMO%">
-							<!-- The first demo as it looks once loaded (scripts/stills.mjs), until the live app replaces it. -->
+							<!-- The first demo as it looks once loaded, in the site's default theme (scripts/stills.mjs), until the live app replaces it. -->
 							<picture class="lp-still" id="hero-still" aria-hidden="true">
-								<source media="(max-width: 480px) and (prefers-color-scheme: dark)" srcset="./hero/phone-dark.webp 1x, ./hero/phone-dark@2x.webp 2x" width="348" height="624" type="image/webp" />
-								<source media="(max-width: 480px)" srcset="./hero/phone-light.webp 1x, ./hero/phone-light@2x.webp 2x" width="348" height="624" type="image/webp" />
-								<source media="(prefers-color-scheme: dark)" srcset="./hero/desktop-dark.webp 1x, ./hero/desktop-dark@2x.webp 2x" width="1118" height="720" type="image/webp" />
-								<img src="./hero/desktop-light.webp" srcset="./hero/desktop-light.webp 1x, ./hero/desktop-light@2x.webp 2x" width="1118" height="720" alt="" decoding="async" fetchpriority="high" />
+								<source media="(max-width: 480px)" srcset="./hero/phone.webp 1x, ./hero/phone@2x.webp 2x" width="348" height="624" type="image/webp" />
+								<img src="./hero/desktop.webp" srcset="./hero/desktop.webp 1x, ./hero/desktop@2x.webp 2x" width="1118" height="720" alt="" decoding="async" fetchpriority="high" />
 							</picture>
 							<div class="lp-live" id="hero-app" data-nosnippet></div>
 						</div>

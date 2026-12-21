@@ -2,8 +2,8 @@
 /**
  * Retakes the hero's still pictures (public/hero/): the first demo as it looks once it has loaded,
  * shown in the frame until the live app takes over. It builds the site, serves the build, opens it
- * in headless Chromium at each size, theme and pixel density, waits for the app, its pictures and
- * its fonts, and saves exactly the app's box as WebP. Needs ImageMagick (`magick`), as the demo
+ * in headless Chromium at each size and pixel density, in the site's default theme (a first visit's),
+ * waits for the app, its pictures and its fonts, and saves exactly the app's box as WebP. Needs ImageMagick (`magick`), as the demo
  * data's script does.
  *
  *   npm run stills -w site
@@ -27,7 +27,6 @@ const SIZES = [
 	{ name: 'desktop', width: 1280, height: 900 },
 	{ name: 'phone', width: 390, height: 844 },
 ]
-const THEMES = /** @type {const} */ (['light', 'dark'])
 const SCALES = [1, 2]
 /** WebP quality per density, set to keep a 1x desktop still near 35 KB and a 2x one under 90 KB. It shows for a second or two before the live app replaces it. */
 const QUALITY = { 1: 40, 2: 50 }
@@ -74,28 +73,28 @@ async function main() {
 	const png = mkdtempSync(join(tmpdir(), 'parasol-stills-'))
 	try {
 		for (const size of SIZES)
-			for (const theme of THEMES)
-				for (const scale of SCALES) {
-					const context = await browser.newContext({ viewport: { width: size.width, height: size.height }, deviceScaleFactor: scale, colorScheme: theme, reducedMotion: 'reduce' })
-					const page = await context.newPage()
-					await page.goto(server.url)
-					await page.mouse.move(0, 0)
-					await page.locator('#hero[data-live]').waitFor({ timeout: 60_000 })
-					await page.waitForLoadState('networkidle')
-					await page.waitForFunction(settled, null, { timeout: 60_000, polling: 250 })
-					// One more frame after the last picture decoded.
-					// A phone's Try this demo bar sits over the still on the page, so it isn't part of the picture.
-					await page.addStyleTag({ content: '.lp-open { display: none !important; }' })
-					await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
-					const name = `${size.name}-${theme}${scale > 1 ? `@${scale}x` : ''}`
-					const shot = join(png, `${name}.png`)
-					await page.locator('#hero-app').screenshot({ path: shot, animations: 'disabled', caret: 'hide', scale: 'device' })
-					const to = join(OUT, `${name}.webp`)
-					execFileSync('magick', [shot, '-strip', '-define', 'webp:method=6', '-quality', String(QUALITY[scale]), to])
-					const [w, h] = execFileSync('magick', ['identify', '-format', '%w %h', to], { encoding: 'utf8' }).split(' ')
-					console.log(`${name}.webp  ${w}×${h}  ${(statSync(to).size / 1024).toFixed(1)} KB`)
-					await context.close()
-				}
+			for (const scale of SCALES) {
+				// A fresh context, so nothing is saved and the page is in the site's default theme.
+				const context = await browser.newContext({ viewport: { width: size.width, height: size.height }, deviceScaleFactor: scale, reducedMotion: 'reduce' })
+				const page = await context.newPage()
+				await page.goto(server.url)
+				await page.mouse.move(0, 0)
+				await page.locator('#hero[data-live]').waitFor({ timeout: 60_000 })
+				await page.waitForLoadState('networkidle')
+				await page.waitForFunction(settled, null, { timeout: 60_000, polling: 250 })
+				// One more frame after the last picture decoded.
+				// A phone's Try this demo bar sits over the still on the page, so it isn't part of the picture.
+				await page.addStyleTag({ content: '.lp-open { display: none !important; }' })
+				await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+				const name = `${size.name}${scale > 1 ? `@${scale}x` : ''}`
+				const shot = join(png, `${name}.png`)
+				await page.locator('#hero-app').screenshot({ path: shot, animations: 'disabled', caret: 'hide', scale: 'device' })
+				const to = join(OUT, `${name}.webp`)
+				execFileSync('magick', [shot, '-strip', '-define', 'webp:method=6', '-quality', String(QUALITY[scale]), to])
+				const [w, h] = execFileSync('magick', ['identify', '-format', '%w %h', to], { encoding: 'utf8' }).split(' ')
+				console.log(`${name}.webp  ${w}×${h}  ${(statSync(to).size / 1024).toFixed(1)} KB`)
+				await context.close()
+			}
 	} finally {
 		await browser.close()
 		await server.close()

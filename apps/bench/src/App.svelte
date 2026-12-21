@@ -14,8 +14,9 @@
 	import { store, DATA } from './lib/data.svelte'
 	import PageView from './PageView.svelte'
 	import { settingsCode, shortcuts } from './prefs.svelte'
+	import { THEME } from './theme-options'
 
-	const theme = createTheme({ key: 'parasol-bench:theme', darkClass: true })
+	const theme = createTheme(THEME)
 
 	let mode = $state<'open' | 'rail' | 'hidden'>('open')
 	const phone = $derived(viewport.size === 'phone')

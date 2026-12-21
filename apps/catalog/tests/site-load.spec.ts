@@ -271,7 +271,7 @@ test.describe('the landing page’s first load', () => {
 		})
 	}
 
-	test('with scripts off, the page shows its text, its links and the still, in either theme', async ({ browser }) => {
+	test('with scripts off, the page shows its text, its links and the still, in the site’s default theme', async ({ browser }) => {
 		const backgrounds: Record<string, Set<string>> = { light: new Set(), dark: new Set() }
 		for (const size of Object.keys(WINDOWS) as (keyof typeof WINDOWS)[])
 			for (const colorScheme of ['light', 'dark'] as const) {
@@ -289,7 +289,7 @@ test.describe('the landing page’s first load', () => {
 					await expect.poll(() => still.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0), `${what}: the still loaded`).toBe(true)
 					const [hero, img, src] = await Promise.all([page.locator('#hero').boundingBox(), still.boundingBox(), still.evaluate((img: HTMLImageElement) => img.currentSrc)])
 					expect(img, `${what}: the still fills the app's box`).toEqual(hero)
-					expect(src, `${what}: the still for this window and theme`).toContain(`/hero/${size}-${colorScheme}`)
+					expect(src, `${what}: the still for this window`).toMatch(new RegExp(`/hero/${size}(@2x)?\\.webp$`))
 					await expect(page.locator('#theme-btn'), `${what}: the Theme button, which needs scripts`).toBeHidden()
 					await expect(page.locator('.lp-media[data-section] .lp-ph').first(), `${what}: the live sections' placeholders`).toBeVisible()
 					expect(await page.locator('.lp-sec h2').count(), `${what}: the sections' headings`).toBeGreaterThanOrEqual(6)
@@ -301,9 +301,11 @@ test.describe('the landing page’s first load', () => {
 					await context.close()
 				}
 			}
-		// The page's own colors follow the system's theme too, so a dark still never sits on a light page.
-		expect([backgrounds.light.size, backgrounds.dark.size], 'one background per theme, whatever the window').toEqual([1, 1])
-		expect([...backgrounds.dark][0], 'the dark page’s background').not.toBe([...backgrounds.light][0])
+		// The site's default theme (apps/site/src/theme-options.ts) whatever the computer's setting, as the still is: dark.
+		const all = new Set([...backgrounds.light, ...backgrounds.dark])
+		expect(all.size, 'one background, whatever the window or the computer’s setting').toBe(1)
+		const [r, g, b] = [...all][0].match(/\d+/g)!.map(Number)
+		expect(r + g + b, 'a dark background').toBeLessThan(150)
 	})
 
 	// The Look lab too: its attributes and variables, its boot script and the kit's tact.css it brings

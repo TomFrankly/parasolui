@@ -14,12 +14,12 @@
 	import { AudienceSwitch, SiteHeader, SiteHeaderButton } from '@parasolui/site'
 	import { top } from './top.svelte'
 
-	let { demo, docs, repo }: SiteTopProps = $props()
+	// `docs` is kept for when the docs are public: then add `{ label: 'Docs', href: docs }` back after Demo, and the
+	// command bar's Search docs and Open docs come back with it (site-actions.ts reads this link).
+	let { demo, repo }: SiteTopProps = $props()
 
-	const links = $derived([
-		{ label: 'Demo', href: demo },
-		{ label: 'Docs', href: docs },
-	])
+	// No Docs link while the docs aren't public yet.
+	const links = $derived([{ label: 'Demo', href: demo }])
 	const sections = [
 		{ label: 'Data views', href: '#data-views' },
 		{ label: 'Block editor', href: '#editor' },
