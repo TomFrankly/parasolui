@@ -17,17 +17,17 @@ A database app is a data source shown by `ViewHost` in saved views. The kit draw
 
 Edits change the source or the views, and nothing reaches a disk until you connect a store. The table lists every kind of state.
 
-| State                                                                                         | Where it lives        | Saved by                                                                              |
-| --------------------------------------------------------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------- |
-| Rows and their values                                                                         | The source            | `persistSource` for a `MemorySource`; the transport's `write` for a `QuerySource`     |
-| Properties: added, renamed, their options, a page cover's height and Lock aspect ratio        | The source's `fields` | `persistSource`; the transport's `saveField` for a `QuerySource`                      |
-| Pages (each row's body)                                                                       | The source's bodies   | `persistSource`; the transport's `saveBody` for a `QuerySource`                       |
-| Covers and pictures, with their framing                                                       | A row's value         | As rows; uploads go through the transport's `putImage` for a `QuerySource`            |
-| Views: layout, filters, sorts, groups, which properties show and in what order, column widths | Each `ViewConfig`     | `persistedViews`, in localStorage, or your own store with `{ store: { load, save } }` |
-| The view that's open                                                                          | `persistedViews`      | `persistedViews`                                                                      |
-| The sidebar's width and a dock pane's size                                                    | The shell's parts     | The parts themselves, in localStorage under their `id` (`DesktopShell`'s `remember`)  |
-| The app's own settings (a theme, a toggle)                                                    | Your code             | `persisted()` from `@parasolui/ui/persisted`, or your own store                       |
-| A typed search                                                                                | The view on screen    | Nothing: a view always opens with no search                                           |
+| State                                                                                         | Where it lives        | Saved by                                                                                                                                  |
+| --------------------------------------------------------------------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Rows and their values                                                                         | The source            | `persistSource` for a `MemorySource`; the transport's `write` for a `QuerySource`                                                         |
+| Properties: added, renamed, their options, a page cover's height and Lock aspect ratio        | The source's `fields` | `persistSource`, or [its settings alone](#saving-property-settings-in-your-own-database); the transport's `saveField` for a `QuerySource` |
+| Pages (each row's body)                                                                       | The source's bodies   | `persistSource`; the transport's `saveBody` for a `QuerySource`                                                                           |
+| Covers and pictures, with their framing                                                       | A row's value         | As rows; uploads go through the transport's `putImage` for a `QuerySource`                                                                |
+| Views: layout, filters, sorts, groups, which properties show and in what order, column widths | Each `ViewConfig`     | `persistedViews`, in localStorage, or your own store with `{ store: { load, save } }`                                                     |
+| The view that's open                                                                          | `persistedViews`      | `persistedViews`                                                                                                                          |
+| The sidebar's width and a dock pane's size                                                    | The shell's parts     | The parts themselves, in localStorage under their `id` (`DesktopShell`'s `remember`)                                                      |
+| The app's own settings (a theme, a toggle)                                                    | Your code             | `persisted()` from `@parasolui/ui/persisted`, or your own store                                                                           |
+| A typed search                                                                                | The view on screen    | Nothing: a view always opens with no search                                                                                               |
 
 A part with no store keeps its state until a reload, so check every row of this table before shipping.
 
@@ -36,6 +36,82 @@ A part with no store keeps its state until a reload, so check every row of this 
 `persistSource` wraps a `MemorySource` and saves every change: rows, properties and pages. The source starts from your seed, and whatever was saved replaces it. The Tasks demo keeps its data this way, with a Reset data setting that puts the seed back:
 
 ::file[apps/site/src/demos/tasks/store.svelte.ts#persist]
+
+## Saving property settings in your own database
+
+If your rows are in tables of your own, you still need somewhere for the settings people change on the properties: a page cover's height, an option's color, a number's format, a property's name. `persistSource` saves just those with `only: 'settings'`, and restores them over the properties your app ships.
+
+Your source gets each change through `updateField`. If you handle some of them yourself, pass the rest on with `super.updateField`, or the change is lost and the control goes back to where it was. In development, the console tells you when that happens. Here, folders are rows in the app's own table:
+
+::file[packages/views/src/guide/notes.svelte.ts#source]
+
+Open the source with your store, and wait for `ready` before you draw the app, so covers don't jump to their saved height:
+
+::file[packages/views/src/guide/notes.svelte.ts#settings]
+
+The store gets one small JSON value after each change, undo and redo included:
+
+- Only the settings that differ from your app's are saved. A new version of your app can change the others, and new options are added after the saved ones.
+- If you remove a property, its saved settings stay in the store unused, and apply again if you bring it back.
+- Rows and pages aren't saved here, and neither are properties people add or delete. Save those in your own tables.
+
+### Settings a source gets when its properties are fixed
+
+With `can.editFields` set to `false`, the views don't offer to edit properties, but the page cover still offers its height: **Cover height for all pages**, **Lock aspect ratio**, **Collapse cover** and dragging the bottom edge. Each one calls `updateField` with `coverHeight`. It's the only setting a source with fixed properties gets.
+
+Save it as above. If you don't want to, set `can.coverHeight` to `false` and the page leaves those controls out. A `coverHeight` you give the property yourself still applies.
+
+### A SQLite store in the browser
+
+SQLite runs in the browser as WebAssembly (`@sqlite.org/sqlite-wasm`) and keeps its file in the origin private file system, a private folder the browser gives your site. It has to run in a worker, which is also where your own tables go:
+
+```js
+// db.worker.js
+import sqlite3InitModule from '@sqlite.org/sqlite-wasm'
+
+const opened = (async () => {
+	const sqlite3 = await sqlite3InitModule()
+	const pool = await sqlite3.installOpfsSAHPoolVfs({})
+	const db = new pool.OpfsSAHPoolDb('/app.db')
+	db.exec('create table if not exists kept (key text primary key, json text)')
+	return db
+})()
+
+onmessage = async ({ data: { id, key, value } }) => {
+	try {
+		const db = await opened
+		if (value) db.exec('insert or replace into kept values (?, ?)', { bind: [key, JSON.stringify(value)] })
+		postMessage({ id, value: value ? null : JSON.parse(db.selectValue('select json from kept where key = ?', [key]) ?? 'null') })
+	} catch (error) {
+		postMessage({ id, error: String(error) })
+	}
+}
+```
+
+On the page, the store asks the worker:
+
+```js
+const worker = new Worker(new URL('./db.worker.js', import.meta.url), { type: 'module' })
+const asked = new Map()
+let last = 0
+worker.onmessage = ({ data: { id, value, error } }) => {
+	const { resolve, reject } = asked.get(id)
+	asked.delete(id)
+	if (error) reject(new Error(error))
+	else resolve(value)
+}
+const ask = (key, value) =>
+	new Promise((resolve, reject) => {
+		asked.set(++last, { resolve, reject })
+		worker.postMessage({ id: last, key, value })
+	})
+
+export const kept = { load: (key) => ask(key), save: (key, value) => ask(key, value) }
+```
+
+Then `openNotes(rows, folders, kept)` opens the notes with their settings. SQLite opened this way works in one tab at a time: in a second tab, the store can't open and the app shows the settings it ships with.
+
+In an Electron app, pass the `window.kept` store from the next section instead.
 
 ## An Electron app with SQLite
 

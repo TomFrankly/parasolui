@@ -438,7 +438,9 @@ const { source: books } = syncWrites(new MemorySource(BOOK_FIELDS, data.books), 
 `<SyncStatus {sync} />` (in ViewHost's `end` snippet in the nav block above) says Saving, Saved or
 Couldn't save. `syncWrites` sends values only; added and removed rows, properties and pages are the
 app's to save, from `source.subscribe(({ changes }) => …)`. Edits kept in the browser only (no
-server) are `persistSource(source, { key, version })`.
+server) are `persistSource(source, { key, version })`. For rows in a database of your own,
+`persistSource(source, { key, only: 'settings', store })` keeps just what people change in the
+properties (a page cover's height, options' colors, number formats, names).
 
 ## Rows the app doesn't own: a read-only view
 

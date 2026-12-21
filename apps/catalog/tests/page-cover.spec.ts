@@ -141,4 +141,71 @@ test('with an icon over the cover, the rest of the cover’s bottom edge still d
 	await expect.poll(async () => (await hero.boundingBox())!.height).toBeLessThan(before - 30)
 })
 
+test('the cover’s height is still there after a reload: from its menu, dragged, and with Lock aspect ratio', async ({ page }) => {
+	const dropped: string[] = []
+	page.on('console', (m) => void (m.text().includes('[@parasolui/views]') && dropped.push(m.text())))
+	const pane = page.getByTestId('item-page')
+	const hero = pane.getByTestId('page-hero')
+	const open = async () => {
+		await page.locator('.parasol-desktop').getByText(STARTER.Gallery, { exact: true }).first().click()
+		await page.getByTestId('card').first().click()
+	}
+	const height = async () => Math.round((await hero.boundingBox())!.height)
+	const menu = async () => {
+		await hero.hover()
+		await pane.getByTestId('page-hero-bar-more').click()
+	}
+	/** Reloads once it's saved (a moment after the change), and opens the page again. */
+	const reopened = async () => {
+		await page.waitForTimeout(600)
+		await page.reload()
+		await open()
+		await expect(hero).toBeVisible()
+	}
+	await fresh(page)
+	await open()
+	await pane.hover()
+	await pane.getByTestId('page-add-cover').click()
+	await page.getByTestId('page-hero-picker-body-tab-upload').click()
+	await page.getByTestId('page-hero-picker-body-file').setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: PNG })
+	await expect(hero).toBeVisible()
+	const first = await height()
+
+	await menu()
+	await page.getByTestId('page-hero-height-small').click()
+	await expect(hero).toHaveAttribute('data-height', 'small')
+	await expect.poll(height).toBeLessThan(first)
+	const small = await height()
+	await reopened()
+	await expect(hero).toHaveAttribute('data-height', 'small')
+	await expect.poll(height).toBe(small)
+
+	await hero.hover()
+	const edge = (await pane.getByTestId('page-hero-resize').boundingBox())!
+	const [x, y] = [edge.x + edge.width * 0.75, edge.y + edge.height / 2]
+	await page.mouse.move(x, y)
+	await page.mouse.down()
+	await page.mouse.move(x, y + 90, { steps: 6 })
+	await page.mouse.up()
+	await expect.poll(height).toBeGreaterThan(small + 60)
+	const dragged = await height()
+	await reopened()
+	await expect(hero).toHaveAttribute('data-height', 'custom')
+	await expect.poll(height).toBe(dragged)
+
+	await menu()
+	const lock = page.getByTestId('page-hero-height-lock')
+	await expect(lock).toHaveAttribute('aria-checked', 'false')
+	await lock.click()
+	await expect(lock).toHaveAttribute('aria-checked', 'true')
+	await reopened()
+	// The shape is kept to three decimals, so the height is right to a pixel.
+	await expect.poll(async () => Math.abs((await height()) - dragged)).toBeLessThanOrEqual(1)
+	await menu()
+	await expect(lock).toHaveAttribute('aria-checked', 'true')
+	// Every setting was kept, so nothing is said to be ignored (it's said after five seconds).
+	await page.waitForTimeout(5500)
+	expect(dropped).toEqual([])
+})
+
 markKnown()
