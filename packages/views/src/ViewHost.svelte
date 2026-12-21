@@ -1459,8 +1459,10 @@
 		background: var(--background);
 	}
 	/* The dialog's parts lay themselves out (ItemDialog's columns), edge to edge. */
-	/* The view's search, marked where its items show it (parts/search-marks): tinted as the editor's Find and a browser's find tint a match. */
-	:global(::highlight(parasol-search-match)) {
+	/* The view's search, marked where its items show it (parts/search-marks): tinted as the editor's Find and a browser's find tint a match.
+	   On the items only, whose text inherits it: on every element (`::highlight()` alone), Chromium
+	   restyles an element's whole subtree whenever the element is restyled. */
+	.dv-view :global([data-row-id]::highlight(parasol-search-match)) {
 		background-color: color-mix(in oklab, var(--parasol-hue-yellow) 30%, transparent);
 		color: inherit;
 	}
