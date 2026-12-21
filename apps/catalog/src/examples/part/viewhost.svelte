@@ -208,6 +208,33 @@
 	// Notes dragged out of the list onto the pane's Pinned box are pinned (`rowDrop`); it takes only notes not all pinned yet.
 	const pinDrop = { accepts: (rows: string[]) => !pinned(rows), drop: (rows: string[]) => notes.write(rows.map((row) => ({ row, field: 'pinned', value: true })), 'Pin') }
 	const pin = (rows: string[]) => notes.write(rows.map((row) => ({ row, field: 'pinned', value: !pinned(rows) })), pinned(rows) ? 'Unpin' : 'Pin')
+	// Reference rows: a mineral guide's entries, as an API would send them. Each one's description is
+	// its page (`body`), shown locked (`pageText="read"`); only Collected is the reader's to change.
+	const MINERAL: Field[] = [
+		{ id: 'name', name: 'Mineral', type: 'text', primary: true, readOnly: true },
+		{ id: 'luster', name: 'Luster', type: 'choice', readOnly: true, options: [{ id: 'glassy', label: 'Glassy', hue: 'blue' }, { id: 'metallic', label: 'Metallic', hue: 'gray' }, { id: 'pearly', label: 'Pearly', hue: 'violet' }] },
+		{ id: 'hardness', name: 'Hardness', type: 'number', readOnly: true },
+		{ id: 'collected', name: 'Collected', type: 'checkbox' },
+	]
+	const MINERALS = [
+		['Duskspar', 'glassy', 6, 'Violet at dusk and clear by noon. It forms in long blades along old lava tubes.'],
+		['Lumenite', 'pearly', 3, 'Soft enough to scratch with a coin. It glows faintly for an hour after it has been in the sun.'],
+		['Frostquartz', 'glassy', 7, 'Cold to the touch even in summer. Miners once kept it in their packs to keep bread fresh.'],
+		['Emberine', 'metallic', 5, 'Its seams run red when it is wet. Polished, it was traded as a charm against fevers.'],
+		['Hollowstone', 'metallic', 4, ''],
+	] as const
+	/** Plain text as a page: a paragraph, or no page for no text. */
+	const textDoc = (text: string) => (text ? { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] } : null)
+	class MineralSource extends MemorySource {
+		#pages = new Map(MINERALS.map(([, , , text], i) => [`m${i + 1}`, textDoc(text)]))
+		body(row: string) {
+			return this.#pages.get(row) ?? null
+		}
+	}
+	const minerals = new MineralSource(MINERAL, MINERALS.map(([name, luster, hardness], i) => ({ id: `m${i + 1}`, values: { name, luster, hardness, collected: false } })))
+	// The entries come from the API: no New row or Duplicate (`can.addRow = false`).
+	minerals.can.addRow = false
+	const mineralView = $state(makeView(MINERAL, { name: 'Minerals' }))
 </script>
 
 <div class="demo">
@@ -276,6 +303,12 @@
 		<ViewHost source={orders} view={orderView} views={ordersSaved} paneId="example-read-only" toolbar="compact" tabs readOnly open="row" rowIn="app" onopen={(id) => (orderOpened = `Opened ${orders.cell(id, 'order').value}`)} />
 	</div>
 	<p class="text-label text-muted-foreground" data-testid="read-only-opened">{orderOpened || 'Click a row to open it.'} `readOnly` leaves out everything that changes the rows (New, Add a property, Delete, editing values and pages) and, in a table, the row numbers and checkboxes (`rowNumbers` and `checkboxes` bring them back); sorting, filtering, search and the layout still work. `open="row"` opens a row on a click anywhere on it, or ↵, with no Open button. The views' `count` puts a number after a tab's name; `tabs` keeps the tabs in the compact toolbar while they fit. Placed reads "Mar 4" for this year (`dateFormat: 'hide-year'`) and Items shows "–" for no value (`emptyText`).</p>
+
+	<h3 class="text-title font-medium">Reference rows: fixed text on each row's page</h3>
+	<div class="border-border h-[28rem] overflow-hidden rounded-lg border" data-testid="example-reference-rows">
+		<ViewHost source={minerals} view={mineralView} paneId="example-reference-rows" pageText="read" />
+	</div>
+	<p class="text-label text-muted-foreground">Rows from an API whose text people read but don't change. Open a mineral: its page shows its properties, then its description, which is the row's page (`source.body`) and not a property. `pageText="read"` locks that text: it can be selected and copied but not changed, there's no "Write, or type / for blocks" line, and Hollowstone, with no description, shows nothing under its properties. Collected stays editable on the page and in the table; the properties from the API are `readOnly`, and `can.addRow = false` leaves out New. With `readOnly` on the ViewHost the text is locked the same way, along with everything else.</p>
 
 	<h3 class="text-title font-medium">A narrow pane</h3>
 	<div class="border-border h-[22rem] w-[300px] max-w-full overflow-hidden rounded-lg border" data-testid="example-narrow">
