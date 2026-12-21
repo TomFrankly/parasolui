@@ -1,6 +1,6 @@
 <!--
-  The view's settings, docked at the view's end beside the layout (ClickUp's Customize view,
-  Notion's View settings): every setting of the view in one place, so each change lands in the
+  The view's settings, titled Customize view, docked at the view's end beside the layout (ClickUp's
+  Customize view, Notion's View settings): every setting of the view in one place, so each change lands in the
   view beside it. Its first page has the view's icon and name and a row per part that drills in: Layout
   (the layout and its own options), Properties, Filter, Sort and Group, each showing what it's set
   to. Properties and Group are only here (the toolbar has no buttons for them); Filter and Sort are
@@ -78,7 +78,7 @@
 		// A paged source can't group (it holds only the rows near the screen): the row stays, off, and says why.
 		{ id: 'group', label: 'Group', icon: 'lucide:group', value: vm.canGroup ? groupText : 'Off', off: vm.canGroup ? undefined : PAGED_OFF },
 	])
-	const title = $derived(page === 'root' ? 'View settings' : page === 'layout' ? `${layout.label} settings` : page === 'property' ? 'Edit property' : rows.find((r) => r.id === page)?.label)
+	const title = $derived(page === 'root' ? 'Customize view' : page === 'layout' ? `${layout.label} settings` : page === 'property' ? 'Edit property' : rows.find((r) => r.id === page)?.label)
 	/** Where Back (and Esc) goes: a property's page goes back to Properties. */
 	const up = $derived<SettingsPage>(page === 'property' ? 'fields' : 'root')
 
@@ -110,7 +110,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<aside class="dv-settings" class:embedded bind:this={box} aria-label="View settings" data-testid="settings-panel" {onkeydown}>
+<aside class="dv-settings" class:embedded bind:this={box} aria-label="Customize view" data-testid="settings-panel" {onkeydown}>
 	<header class="dv-settings-head" {@attach barEdges()}>
 		{#if page !== 'root'}
 			<Button variant="ghost" size="icon-sm" class={quietIcon} aria-label="Back" onclick={() => go(up)} data-testid="settings-back" {@attach shellTooltip({ text: 'Back (Esc)' })}><ParasolIcon name="lucide:chevron-left" class="size-4" /></Button>
@@ -213,7 +213,7 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 		font-size: var(--parasol-type-body);
-		font-weight: 500;
+		font-weight: var(--parasol-font-weight-semibold);
 	}
 	.dv-settings-body {
 		flex: 1;
@@ -268,8 +268,9 @@
 	.dv-settings-body :global(.dv-fields) {
 		padding-inline: var(--g);
 	}
-	/* A property's grip and eye (or lock) icons, not their boxes, on the inset, as the first page's
-	   rows' icons and chevrons are: each box is wider than its 14px icon by the room around it. */
+	/* A property's type icon (or the grip in its place) and eye (or lock) icons, not their boxes, on the
+	   inset, as the first page's rows' icons and chevrons are: each box is wider than its 14px icon by
+	   the room around it. */
 	.dv-settings-body :global(.dv-fields .dv-field) {
 		padding-inline: calc(var(--p) - (var(--parasol-space-5) - 0.875rem) / 2) calc(var(--p) - (var(--parasol-space-6) - 0.875rem) / 2);
 	}
@@ -327,6 +328,7 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		color: var(--muted-foreground);
+		/* What the row is set to ("9 shown", "None"): a role quieter than the row's name, so the name reads first. */
+		color: var(--subtle-foreground);
 	}
 </style>

@@ -208,7 +208,7 @@
 	const SIDEBAR = 208
 	const asc = (field: string) => [{ field, dir: 'asc' as const }]
 
-	// Each view has its own icon (View settings, beside its name), as a Notion database's views do.
+	// Each view has its own icon (Customize view, beside its name), as a Notion database's views do.
 	const A = ARTWORK_FIELDS
 	/** The views each database ships with: its first visit's, and Reset views'. */
 	const artworkStarters = (): ViewConfig[] => [

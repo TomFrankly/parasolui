@@ -112,7 +112,7 @@ test("rule 105's example: Do swaps the pick into the last tab; Don't leaves no t
 
 markKnown()
 
-test('Edit view in a view’s menu opens View settings on its first page', async ({ page }) => {
+test('Edit view in a view’s menu opens Customize view on its first page', async ({ page }) => {
 	await fresh(page)
 	await expect(page.getByTestId('settings-panel')).toHaveCount(0)
 	// The view showing opens its menu from its tab.
