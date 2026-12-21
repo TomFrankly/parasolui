@@ -87,7 +87,7 @@ export type ViewConfig = {
 	icon?: string
 	/** Every field in the view's order, shown or not. */
 	fields: FieldPref[]
-	/** How many of the shown fields stay put when the table scrolls sideways. */
+	/** How many of the shown fields stay put when the table scrolls sideways; 0 (a new view's) freezes none. */
 	frozen: number
 	sorts: SortRule[]
 	/** Rules and groups of rules; rows match all or any of them (`match`). */
@@ -414,9 +414,9 @@ export const openIn = (view: ViewConfig): OpenIn => view.openIn ?? 'side'
 export const openTip = (view: ViewConfig) => ({ side: 'Open in side peek', center: 'Open in center peek', page: 'Open as full page' })[openIn(view)]
 
 /**
- * What a table shows while a row is open in the side peek: the table, or the view as a list beside
- * the page (`show: 'list'`, the "row to details" pattern), its rows in the same groups, sorts and
- * filters. The list has its own properties (`fields`: the Property visibility panel's List tab),
+ * What a table shows while a row is open in the side peek: the table (the default), or, once the
+ * view says `show: 'list'`, the view as a list beside the page (the "row to details" pattern), its
+ * rows in the same groups, sorts and filters. The list has its own properties (`fields`: the Property visibility panel's List tab),
  * shown, hidden and ordered apart from the table's; unset, `peekListFields` picks them.
  */
 export type SidePeek = { show?: PeekShows; fields?: FieldPref[] }
@@ -426,7 +426,7 @@ export const PEEK_SHOWS: { value: PeekShows; label: string }[] = [
 	{ value: 'list', label: 'Show as list' },
 ]
 /** What a table shows beside an open side peek when the view hasn't said. */
-export const PEEK_SHOWS_DEFAULT: PeekShows = 'list'
+export const PEEK_SHOWS_DEFAULT: PeekShows = 'table'
 /** What the view shows while a row is open in the side peek; only a table can show a list. */
 export const peekShows = (view: ViewConfig): PeekShows => (view.kind === 'table' ? (view.sidePeek?.show ?? PEEK_SHOWS_DEFAULT) : 'table')
 /** How many properties the side peek's list shows under the title until its own are set. */
@@ -510,7 +510,8 @@ export function makeView(fields: Field[], patch: Partial<ViewConfig> = {}): View
 		name: 'Table',
 		kind: 'table',
 		fields: fields.map((f) => ({ id: f.id, hidden: f.pageCover || f.pageIcon || isUnlisted(f) || undefined })),
-		frozen: 1,
+		// No column is frozen until the app or the person freezes one.
+		frozen: 0,
 		sorts: [],
 		filters: [],
 		match: 'all',

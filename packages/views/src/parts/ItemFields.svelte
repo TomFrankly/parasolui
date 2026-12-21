@@ -1,8 +1,8 @@
 <!--
   A row's shown properties as one wrapping line of values, for item layouts (list, board): the
-  values alone (after their names, when the view shows names), never a type's glyph. A ticked
-  checkbox is its property's icon (a bookmark), an unticked one isn't shown. Empty values are left
-  out; a value typed over its formula gets the amber mark. A value a click edits (ViewModel.canSet,
+  values alone (after their names, when the view shows names), never a type's glyph. A checkbox
+  is the table's tick box, ticked or empty, and always shown: it always has a value. Empty values
+  are left out; a value typed over its formula gets the amber mark. A value a click edits (ViewModel.canSet,
   unless `sets` is off) is a button, out of the tab order as the row's values are, that items.ts
   pressItem turns into its editor (a checkbox ticks or clears itself); a hover fill says so. With `placeholder` (a list's Empty
   properties, ListRows.empty), an empty value the person can set shows a faint placeholder instead
@@ -14,13 +14,14 @@
 -->
 <script lang="ts">
 	import { ParasolIcon } from '@parasolui/ui/icon'
+	import { CheckMark } from '@parasolui/ui/value'
 	import { hoverTip } from './hover-tip'
 	import SyncMark from './SyncMark.svelte'
 	import { isOverride, type CellData, type Field } from '../core/model'
 	import { isEmpty } from '../core/types'
 	import type { ViewModel } from '../view-model.svelte'
 	import CellValue from './CellValue.svelte'
-	import { checkedIcon, fieldIcon } from './field-ui'
+	import { fieldIcon } from './field-ui'
 	import type { IconName } from '@parasolui/ui/icon'
 	import { shortWhen, shownCover } from '../core/view'
 
@@ -65,7 +66,7 @@
 		for (const f of fields) {
 			if (f.primary || f.id === cover) continue
 			const d = vm.cell(id, f.id)
-			const empty = (isEmpty(d.value) && !d.error) || (f.type === 'checkbox' && d.value !== true)
+			const empty = f.type !== 'checkbox' && isEmpty(d.value) && !d.error
 			const ph = empty && placeholder ? placeholder(f) : null
 			if (empty && !columns && !ph) continue
 			const was = drawn.get(f.id)
@@ -83,9 +84,10 @@
 	// name's tooltip is set up on the first hover (hoverTip), not for every value drawn.
 </script>
 
-{#snippet value(f: Field, d: CellData, short: string | undefined)}
+{#snippet value(f: Field, d: CellData, short: string | undefined, set = false)}
 	{#if names}<span class="dv-name">{f.name}</span>{:else if f.type !== 'checkbox'}<span class="sr-only">{f.name}: </span>{/if}
-	{#if f.type === 'checkbox' && !vm.kind(f)?.cell}<ParasolIcon name={checkedIcon(f)} label={f.name} class="dv-checked size-3.5 shrink-0" />{:else if short}<span class="dv-text">{short}</span>{:else}<CellValue field={f} value={d.value} error={d.error} kinds={vm.kinds} row={id} muted={d.origin === 'formula' && f.type === 'text'} />{/if}
+	<!-- A tick box: a settable one's value is named by the span around it (role checkbox), so the box itself is hidden from screen readers; one that only shows is its own read-only checkbox (aria-disabled). -->
+	{#if f.type === 'checkbox' && !vm.kind(f)?.cell}<CheckMark class="dv-check" checked={d.value === true} label={f.name} aria-hidden={set ? 'true' : undefined} />{:else if short}<span class="dv-text">{short}</span>{:else}<CellValue field={f} value={d.value} error={d.error} kinds={vm.kinds} row={id} muted={d.origin === 'formula' && f.type === 'text'} />{/if}
 	<SyncMark source={vm.source} row={id} field={f.id} />
 {/snippet}
 
@@ -105,12 +107,12 @@
 			{:else if sets && vm.canSet(f)}
 				<!-- A value a click edits (items.ts pressItem): a checkbox ticks or clears, anything else opens its editor. -->
 				{#if f.type === 'checkbox' && !vm.kind(f)?.editor}
-					<span class="dv-field" class:typed={isOverride(d)} data-field={f.id} data-type={f.type} data-set-field={f.id} role="checkbox" aria-checked="true" tabindex="-1" {@attach hoverTip(null)}>{@render value(f, d, short)}</span>
+					<span class="dv-field" class:typed={isOverride(d)} data-field={f.id} data-type={f.type} data-set-field={f.id} role="checkbox" aria-checked={d.value === true} aria-label={f.name} tabindex="-1" {@attach hoverTip(names ? null : f.name)}>{@render value(f, d, short, true)}</span>
 				{:else}
 					<span class="dv-field" class:typed={isOverride(d)} data-field={f.id} data-type={f.type} data-set-field={f.id} role="button" tabindex="-1" {@attach hoverTip(names ? null : f.name)}>{@render value(f, d, short)}</span>
 				{/if}
 			{:else}
-			<span class="dv-field" class:typed={isOverride(d)} data-field={f.id} data-type={f.type} {@attach hoverTip(names || f.type === 'checkbox' ? null : f.name)}>{@render value(f, d, short)}</span>
+			<span class="dv-field" class:typed={isOverride(d)} data-field={f.id} data-type={f.type} {@attach hoverTip(names ? null : f.name)}>{@render value(f, d, short)}</span>
 			{/if}
 		{/each}
 	</div>
@@ -168,7 +170,7 @@
 		font-variant-numeric: tabular-nums;
 	}
 	.dv-fields.columns > .dv-field[data-type='checkbox'] {
-		min-width: var(--parasol-space-3-5);
+		min-width: var(--parasol-space-4);
 	}
 	.dv-fields.stack {
 		flex-direction: column;

@@ -925,7 +925,7 @@
 		<div class="dv-inner" style:width="{Math.max(width, room)}px" style:--dv-cols={tpl}>
 			<!-- svelte-ignore a11y_interactive_supports_focus -->
 			<div class="dv-row dv-headrow" role="row" aria-rowindex="1" style:grid-template-columns={tpl} bind:this={headRow}>
-				<div class="dv-sticky dv-gut dv-all" role={vm.checkboxes ? 'columnheader' : 'gridcell'}>
+				<div class="dv-sticky dv-gut dv-all" class:bare={!gutterOn} role={vm.checkboxes ? 'columnheader' : 'gridcell'}>
 					{#if vm.checkboxes}<button type="button" class="dv-allbox" class:on={vm.sel.count > 0} role="checkbox" aria-checked={!vm.sel.count ? 'false' : allPicked ? 'true' : 'mixed'} aria-label="Select all rows" tabindex="-1" onclick={() => (allPicked ? vm.sel.clear() : vm.sel.selectAllRows())} data-testid="select-all"
 						>{#if vm.sel.count}<svg viewBox="0 0 16 16" aria-hidden="true"><path d={allPicked ? 'M3.5 8.5l3 3 6-7' : 'M4 8h8'} fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>{/if}</button
 					>{/if}

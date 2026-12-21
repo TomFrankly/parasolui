@@ -175,14 +175,16 @@
 		// `hide-year`: "Mar 4" this year, "Nov 12, 2025" before; `emptyText`: what a missing value shows.
 		{ id: 'placed', name: 'Placed', type: 'date', dateFormat: 'hide-year' },
 		{ id: 'items', name: 'Items', type: 'number', emptyText: '–' },
+		// A read-only checkbox still draws as a checkbox, ticked or not.
+		{ id: 'paid', name: 'Paid', type: 'checkbox' },
 	]
 	const thisYear = new Date().getFullYear()
 	const orders = new MemorySource(ORDER, [
-		['SO-1042', 'Ada Park', 'open', `${thisYear}-03-04`, 3],
-		['SO-1041', 'Ben Ortiz', 'shipped', `${thisYear}-02-18`, 1],
-		['SO-1040', 'Chloe Hart', 'open', `${thisYear}-01-09`, null],
-		['SO-1039', 'Dev Rao', 'shipped', `${thisYear - 1}-11-12`, 5],
-	].map(([order, customer, status, placed, items], i) => ({ id: `o${i + 1}`, values: { order, customer, status, placed, items } })))
+		['SO-1042', 'Ada Park', 'open', `${thisYear}-03-04`, 3, false],
+		['SO-1041', 'Ben Ortiz', 'shipped', `${thisYear}-02-18`, 1, true],
+		['SO-1040', 'Chloe Hart', 'open', `${thisYear}-01-09`, null, false],
+		['SO-1039', 'Dev Rao', 'shipped', `${thisYear - 1}-11-12`, 5, true],
+	].map(([order, customer, status, placed, items, paid], i) => ({ id: `o${i + 1}`, values: { order, customer, status, placed, items, paid } })))
 	const orderViews = $state([
 		makeView(ORDER, { id: 'all', name: 'All orders' }),
 		makeView(ORDER, { id: 'open', name: 'Open', filters: [{ id: 'open-only', field: 'status', op: 'is', value: 'open' }] }),
