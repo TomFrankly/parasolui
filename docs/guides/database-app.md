@@ -109,6 +109,12 @@ const ask = (key, value) =>
 export const kept = { load: (key) => ask(key), save: (key, value) => ask(key, value) }
 ```
 
+Vite's dev server can't find the package's WebAssembly file once it has bundled the package, so leave the package out in `vite.config.ts`:
+
+```js
+optimizeDeps: { exclude: ['@sqlite.org/sqlite-wasm'] }
+```
+
 Then `openNotes(rows, folders, kept)` opens the notes with their settings. SQLite opened this way works in one tab at a time: in a second tab, the store can't open and the app shows the settings it ships with.
 
 In an Electron app, pass the `window.kept` store from the next section instead.
