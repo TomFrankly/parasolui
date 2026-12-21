@@ -202,6 +202,9 @@
 		{#if win.start > 0}<div class="parasol-table-pad" aria-hidden="true" style:height="{win.start * probe}px"></div>{/if}
 		{#each drawn as row, j (drawnKeys[j])}
 			{@const k = drawnKeys[j]}
+			<!-- Read once per row: with rowProps spread, every attribute below is set by one effect, which
+			     would otherwise run again on every row for each arrow key, not just the two that change. -->
+			{@const on = selected === k}
 			<!-- The grid takes the keys (keydown above); a click only picks the row. -->
 			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_interactive_supports_focus -->
 			<div
@@ -210,8 +213,8 @@
 				role="row"
 				id={rowId(k)}
 				aria-rowindex={win.start + j + 2}
-				aria-selected={selected === k}
-				data-selected={selected === k || undefined}
+				aria-selected={on}
+				data-selected={on || undefined}
 				onclick={() => (selected = k)}
 				ondblclick={() => onopen?.(row)}
 			>
