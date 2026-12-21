@@ -184,7 +184,8 @@
 
   - The app's own row actions: `menu` adds items to the row menu (right-click, ⌘/, the table's
     grip, the bulk bar's …), above Delete, as DropdownMenu items for the rows it gets. `rename(id)`
-    starts the view's in-place rename from an app command, as F2 does.
+    starts the view's in-place rename from an app command, as F2 does. Import the menu whole, so
+    its parts are `DropdownMenu.Item` and the rest: `import * as DropdownMenu from '@parasolui/ui/dropdown-menu'`.
 
       <ViewHost {source} {view} bind:this={host}>
         {#snippet menu(m)}<DropdownMenu.Item onSelect={() => bookmark(m.rows)}>Bookmark</DropdownMenu.Item>{/snippet}

@@ -43,7 +43,7 @@ Your app lives in a repo of its own, with a copy of the kit's packages in a `par
    ```sh
    mkdir parasol
    cp -R ../parasolui/packages/{tokens,ui,sources,uploads,tree,checks} parasol/
-   rm -rf parasol/*/node_modules
+   find parasol -name node_modules -prune -exec rm -rf {} +
    git -C ../parasolui rev-parse HEAD > parasol/kit-commit.txt
    ```
 

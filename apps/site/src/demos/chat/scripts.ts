@@ -229,7 +229,7 @@ mkdir my-app && cd my-app && git init
 cp -R ../parasolui/apps/starter/. .
 mkdir parasol
 cp -R ../parasolui/packages/{tokens,ui,sources,uploads,tree,checks} parasol/
-rm -rf parasol/*/node_modules
+find parasol -name node_modules -prune -exec rm -rf {} +
 git -C ../parasolui rev-parse HEAD > parasol/kit-commit.txt
 npm install  # Node 24
 npm run dev

@@ -99,7 +99,7 @@ The app lives in a repo of its own and keeps a copy of the kit's packages in par
 	cp -R ../parasolui/apps/starter/. .
 	mkdir parasol
 	cp -R ../parasolui/packages/{tokens,ui,sources,uploads,tree,checks} parasol/
-	rm -rf parasol/*/node_modules
+	find parasol -name node_modules -prune -exec rm -rf {} +
 	git -C ../parasolui rev-parse HEAD &gt; parasol/kit-commit.txt
 
 Every app needs those six. Copy more for what the app has, and list each one in package.json's dependencies as "@parasolui/editor": "*" (the starter's package.json makes parasol/* a workspace, so they link):
@@ -151,7 +151,7 @@ The editor's keyboard toolbar and touch handling are on by default, so don't bui
 
 5. Use the kit's parts
 Read packages/ui/COMPONENTS.md (parasol/ui/COMPONENTS.md in your copy) before writing any component. It lists every export, its import path and what it's for. If a row fits, use that part instead of building one. In the kit's clone, npm run catalog -- find &lt;words&gt; searches the catalog, and packages/ui/RECIPES.md has whole screens.
-- Collections of records: ViewHost from @parasolui/views over a MemorySource or your own source, with persistedViews for saved views. Table, board, list, gallery and calendar come with filters, sorts, groups, undo and a page for each row. Start from the quick start in packages/views/README.md.
+- Collections of records: ViewHost from @parasolui/views over a MemorySource or your own source, with persistedViews for saved views. Table, board, list, gallery and calendar come with filters, sorts, groups, undo and a page for each row. Start from the quick start in packages/views/README.md. Data the app doesn't own (rows from an API or a feed) goes in a ViewHost with `readOnly`, which turns off New, Delete and editing in that view; a field's own readOnly locks only that property.
 - Rich text: PageEditor from @parasolui/editor, inside PageShell from @parasolui/views for a page with a title, outline and modes.
 - Open documents in tabs and splits: @parasolui/ui/tab-strip (DocTabs, DocGroups). TabBar is a phone's bottom tab bar.
 - Commands: describe every action once in an ActionRegistry (@parasolui/ui/actions): id, label, shortcut, when it's enabled. CommandPalette (⌘K) and ShortcutSheet (?) read from it, so every action is in both.
