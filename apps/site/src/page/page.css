@@ -917,11 +917,12 @@ body {
 	display: grid;
 	grid-template-columns: minmax(min-content, 5fr) minmax(0, 7fr);
 	gap: 40px;
-	padding: 32px 0 0 32px;
+	/* The other cells' inset (.lp-cell), so its words start on the Formulas card's edge above it. */
+	padding: 24px 0 0 24px;
 }
 .lp-mk-copy {
 	align-self: center;
-	padding-bottom: 32px;
+	padding-bottom: 24px;
 }
 /* The toolbar, as Markup.svelte draws it: grip, the five tools (Style on), the mark count, Copy Prompt, close. */
 .lp-mk-bar {
@@ -1721,13 +1722,13 @@ body {
 	.lp-cell-markup {
 		grid-template-columns: minmax(0, 1fr);
 		gap: 0;
-		padding-right: 32px;
+		padding-right: 24px;
 	}
 	/* One column: the app under the words, at a height of its own, still off the card's edges. */
 	.lp-mk-art {
 		contain: none;
 		height: 340px;
-		margin-right: -32px;
+		margin-right: -24px;
 	}
 	.lp-cell-icons h3,
 	.lp-cell-icons p {

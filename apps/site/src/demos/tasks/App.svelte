@@ -195,11 +195,10 @@
 </div>
 
 <style>
-	/* The title starts where the rows' text does: the toolbar's padding plus this is the list's padding plus an item's. */
+	/* The title starts on the toolbar's own edge (the shell's bar gutter), as the other demos' titles do. */
 	.tk-title {
 		min-width: 0;
 		margin: 0;
-		padding-inline-start: var(--parasol-space-4);
 		font-size: var(--parasol-type-body);
 	}
 </style>
