@@ -21,6 +21,7 @@
 	import { HEMINGWAY_DEFAULTS, HEMINGWAY_PAGE_ATTR } from '@parasolui/editor'
 	import { TitleFlow, setTitleFlow } from '@parasolui/editor/title-flow'
 	import { DesktopShell, shellTooltip } from '@parasolui/ui/desktop'
+	import { barEdges } from '@parasolui/ui/toolbar'
 	import { Checkbox } from '@parasolui/ui/checkbox'
 	import { Label } from '@parasolui/ui/label'
 	import { Button } from '@parasolui/ui/button'
@@ -123,7 +124,7 @@
 	<DesktopShell fill="parent" embedded style="background: none">
 		<div class="ed-stack">
 			<!-- Full screen only (page.css): the modes in Back's row, at its end, before the page in Tab order. The kit's own icons for them (its Writing menu's). -->
-			<div class="ed-bar" data-x-bar>
+			<div class="ed-bar" data-x-bar {@attach barEdges()}>
 				<Toggle pressed={paper} onPressedChange={(on) => void setPaper(on)} aria-label="Paper Mode" data-testid="editor-bar-paper" {@attach shellTooltip('Paper Mode')}>
 					<ParasolIcon name="lucide:file-text" />
 				</Toggle>
@@ -263,6 +264,10 @@
 		overflow: visible;
 		visibility: visible;
 		opacity: 1;
+		/* The last mode's icon ends on the frame's right edge, as Back's arrow starts on its left one:
+		   the button's own padding hangs past it (barEdges measures it; the gutter is the frame's edge). */
+		--parasol-bar-gutter: 0px;
+		margin-inline-end: calc(-1 * var(--parasol-bar-hang-end, 0px));
 	}
 	.ed-modes {
 		flex: none;
