@@ -786,6 +786,9 @@ What keeps a change's cost to the blocks it touched:
   the + line read a container's boxes from a cache (elements found in one walk, not `nodeDOM` per
   block), kept until the document changes or the editor changes size, moved by a scroll, and
   binary-searched. A block with no box (outside a shown section) is passed over.
+- **Selected and dragged blocks' boxes are a layer beside the editor** (`core/block-boxes.ts`), one
+  element for a block and the selected blocks nested under it, placed from the cached boxes after a
+  change to the selection, the document or the editor's size. A scroll moves the layer with the page.
 - NodeViews: every one (picture, media, mention, sub-page) is an atom with no content, so its
   `ignoreMutation: true` and `stopEvent` only ever cover its own UI; nothing to change.
 - `content-visibility: auto` for far-off blocks was measured (`?cv=1`, `EDITOR_BENCH_CV=1`) and

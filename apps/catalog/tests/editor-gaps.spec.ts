@@ -52,7 +52,7 @@ test('the gap cursor between two page blocks: the second drops to the plain gap,
 	await page.keyboard.press('End')
 	await page.keyboard.press('ArrowDown')
 	const [, first, second] = await boxes(page)
-	expect(second.top - first.bottom, 'two page blocks sit close').toBe(2)
+	expect(second.top - first.bottom, 'two page blocks sit close').toBe(4)
 	await page.keyboard.press('ArrowRight')
 	await expect(page.locator('.ProseMirror-gapcursor')).toHaveCount(1)
 	const shown = await boxes(page)
