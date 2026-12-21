@@ -15,6 +15,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte'
 	import SiteHeaderButton from './SiteHeaderButton.svelte'
+	import SiteIcon from './SiteIcon.svelte'
 	import SiteMenu from './SiteMenu.svelte'
 	import type { SiteLink } from './types'
 
@@ -50,7 +51,7 @@
 	let { home, logo, name = 'Parasol UI', links, repo, sections = [], extra, search, theme, menuOpen = $bindable(false), menuId = 'site-menu', onmenuleave, class: klass = '' }: Props = $props()
 
 	let menuButton = $state<HTMLElement | null>(null)
-	const menuLinks = $derived(repo ? [...links, { label: 'GitHub', href: repo }] : links)
+	const menuLinks = $derived(repo ? [...links, { label: 'GitHub', href: repo, newTab: true }] : links)
 </script>
 
 {#snippet mark()}
@@ -71,13 +72,17 @@
 	<nav class="parasol-site-links" aria-label="Site">
 		{#each links as link (link.href)}
 			<!-- link-ok: the site's own places, from the app's config -->
-			<a class="parasol-site-link" href={link.href} aria-current={link.current ? 'page' : undefined}>{link.label}</a>
+			{#if link.newTab}
+				<a class="parasol-site-link" href={link.href} aria-current={link.current ? 'page' : undefined} target="_blank" rel="noopener">{link.label}<SiteIcon name="external" /></a>
+			{:else}
+				<a class="parasol-site-link" href={link.href} aria-current={link.current ? 'page' : undefined}>{link.label}</a>
+			{/if}
 		{/each}
 	</nav>
 	{#if extra}<div class="parasol-site-extra">{@render extra('header')}</div>{/if}
 	{@render search?.()}
 	{@render theme?.()}
-	{#if repo}<SiteHeaderButton class="parasol-site-wide" icon="github" href={repo} label="{name} on GitHub" tip="GitHub" />{/if}
+	{#if repo}<SiteHeaderButton class="parasol-site-wide" icon="github" href={repo} target="_blank" rel="noopener" label="{name} on GitHub" tip="GitHub" />{/if}
 	<SiteHeaderButton
 		bind:ref={menuButton}
 		class="parasol-site-phone"
@@ -156,6 +161,13 @@
 			background: var(--parasol-tone-hover, color-mix(in srgb, currentColor 8%, transparent));
 			color: var(--foreground);
 		}
+	}
+	/* A link that opens a new tab: the glyph after its name, a step smaller and softer. */
+	.parasol-site-link :global(.parasol-site-glyph) {
+		width: 0.875rem;
+		height: 0.875rem;
+		margin-inline-start: 0.3125rem;
+		opacity: 0.7;
 	}
 	.parasol-site-link[aria-current] {
 		color: var(--foreground-strong);

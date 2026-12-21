@@ -19,7 +19,7 @@
 	let { demo, repo }: SiteTopProps = $props()
 
 	// No Docs link while the docs aren't public yet.
-	const links = $derived([{ label: 'Demo', href: demo }])
+	const links = $derived([{ label: 'Demo', href: demo, newTab: true }])
 	const sections = [
 		{ label: 'Data views', href: '#data-views' },
 		{ label: 'Block editor', href: '#editor' },

@@ -157,7 +157,7 @@ Before you call a change done, run the checks and fix what they report:
 					<div class="lp-cta">
 						<!-- Turns on the header's Agent view and puts the cursor in "Describe your app" (audience.ts); a plain link to it with scripts off. -->
 						<a class="lp-btn lp-btn-primary parasol-focus" href="?for=agent" data-show-agent>Build with an agent</a>
-						<a class="lp-btn parasol-focus" href="%REPO_URL%">GitHub</a>
+						<a class="lp-btn parasol-focus" href="%REPO_URL%" target="_blank" rel="noopener">GitHub<svg class="lp-i lp-ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6" /><path d="M10 14 21 3" /><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></svg></a>
 						<!-- if:published (site.config.mjs; left out of the page until the packages are on npm) -->
 						<span class="lp-npm">
 							<code><span aria-hidden="true">$ </span>npm i @parasolui/ui</code>
@@ -438,8 +438,8 @@ npm ci</pre><button type="button" class="lp-copy lp-step-copy parasol-focus" dat
 			<footer class="lp-foot">
 				<span class="lp-foot-by">Made by <a href="https://thomasjfrank.com">Thomas Frank</a></span>
 				<!-- No Docs link while the docs aren't public yet: then add one to DOCS_URL back before Demo. -->
-				<a href="%DEMO_URL%">Demo</a>
-				<a href="%REPO_URL%">GitHub</a>
+				<a href="%DEMO_URL%" target="_blank" rel="noopener">Demo<svg class="lp-i lp-ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6" /><path d="M10 14 21 3" /><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></svg></a>
+				<a href="%REPO_URL%" target="_blank" rel="noopener">GitHub<svg class="lp-i lp-ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6" /><path d="M10 14 21 3" /><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></svg></a>
 				<a href="%REPO_URL%/blob/main/LICENSE">MIT<span class="lp-foot-long"> license</span></a>
 				<span>v%VERSION%</span>
 			</footer>

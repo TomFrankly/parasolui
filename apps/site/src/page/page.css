@@ -1660,6 +1660,15 @@ body {
 .lp-foot-by {
 	margin-right: auto;
 }
+/* A link that opens a new tab: the new-tab glyph after its name, smaller and softer than the text. */
+.lp-ext {
+	display: inline-block;
+	width: 0.8em;
+	height: 0.8em;
+	margin-inline-start: 0.3em;
+	opacity: 0.7;
+	vertical-align: -0.05em;
+}
 
 /*
  * Narrower, the cards scroll sideways in a row, the next one peeking in. Four make two rows of two
