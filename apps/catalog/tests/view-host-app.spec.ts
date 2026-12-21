@@ -106,7 +106,7 @@ test('rowDrop: a note dragged out of the list onto Pinned is pinned', async ({ p
 	await expect(target).toHaveAttribute('data-drop-inside', '')
 	await page.mouse.up()
 	await expect(target).not.toHaveAttribute('data-drop-inside', '')
-	await expect(row.getByTestId('item-fields').locator('[data-field="pinned"]')).toHaveCount(1)
+	await expect(row.getByTestId('item-fields').getByRole('checkbox', { name: 'Pinned' })).toBeChecked()
 	// Pinned now, it doesn't take the note again.
 	await page.mouse.move(from.x + 10, from.y + from.height / 2)
 	await page.mouse.down()
@@ -116,19 +116,25 @@ test('rowDrop: a note dragged out of the list onto Pinned is pinned', async ({ p
 	await page.screenshot({ path: 'test-results/row-drop.png' })
 })
 
-// A row's values are the values alone, never a type's glyph; a ticked box is its property's
-// icon (a pin for Pinned), named for it, and an unticked one shows nothing.
-test('row meta: values without type glyphs, a ticked box as its property icon', async ({ page }) => {
+// A row's values are the values alone, never a type's glyph; a checkbox is the table's tick box,
+// named for its property, drawn empty when it isn't ticked.
+test('row meta: values without type glyphs, a checkbox as a tick box, empty or ticked', async ({ page }) => {
 	const demo = await open(page)
 	const row = demo.getByTestId('list-item').filter({ hasText: 'Groceries' })
 	const fields = row.getByTestId('item-fields')
 	await expect(fields).toContainText('Oats, coffee')
+	const pinned = fields.getByRole('checkbox', { name: 'Pinned' })
+	const box = fields.locator('[data-field="pinned"] .parasol-check-mark')
+	await expect(pinned).toHaveCount(1)
+	await expect(pinned).not.toBeChecked()
+	await expect(box).toBeVisible()
 	await expect(fields.locator('svg')).toHaveCount(0)
-	await expect(fields.locator('[data-field="pinned"]')).toHaveCount(0)
 	await row.getByText('Groceries').click({ button: 'right' })
 	await page.getByTestId('context-menu').getByTestId('menu-pin').click()
-	const pin = fields.locator('[data-field="pinned"]')
-	await expect(pin.getByRole('img', { name: 'Pinned' })).toBeVisible()
-	await expect(pin).not.toContainText('Pinned')
+	await expect(pinned).toBeChecked()
+	await expect(box).toBeVisible()
+	await expect(fields.locator('[data-field="pinned"]')).not.toContainText('Pinned')
+	// The only glyph is the tick in its box.
 	await expect(fields.locator('svg')).toHaveCount(1)
+	await expect(box.locator('svg')).toHaveCount(1)
 })
