@@ -39,8 +39,6 @@ describe('text settings', () => {
 		expect(vars['--parasol-editor-scale']).toBe('1.25')
 		expect(vars['--parasol-editor-line']).toBe('calc(var(--parasol-type-page-body) * 1.25 * 1.65)')
 		expect(vars['--parasol-editor-font']).toContain('Georgia')
-		expect(vars['--parasol-editor-number'], 'a font with wide numbers says so').toBe('1.48em')
-		expect(editorTextVars({ ...TEXT_DEFAULTS, weight: 700 }, 'apple')['--parasol-editor-number'], 'and bold ones').toBe('1.6em')
 		expect(vars['--parasol-editor-weight']).toBe('300')
 	})
 

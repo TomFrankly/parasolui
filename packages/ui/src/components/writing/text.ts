@@ -78,8 +78,6 @@ export type EditorFont = {
 	label: string
 	/** The CSS font-family; '' for the app's own font. */
 	stack: string
-	/** How wide "88." is in it, in em, where that's more than the page's 1.4: the room a numbered list's numbers get. */
-	number?: number
 }
 
 export type Platform = 'apple' | 'windows' | 'other'
@@ -99,13 +97,13 @@ export function editorFonts(on: Platform = platform()): EditorFont[] {
 	const system = on === 'apple' ? 'SF Pro' : on === 'windows' ? 'Segoe UI' : 'Roboto'
 	return [
 		{ id: 'default', label: 'Default', stack: '' },
-		{ id: 'system', label: `System (${system})`, stack: SYSTEM_STACK, number: 1.53 },
-		{ id: 'nebula', label: 'Nebula Sans', stack: `"Nebula Sans", ${SYSTEM_STACK}`, number: 1.53 },
+		{ id: 'system', label: `System (${system})`, stack: SYSTEM_STACK },
+		{ id: 'nebula', label: 'Nebula Sans', stack: `"Nebula Sans", ${SYSTEM_STACK}` },
 		{ id: 'helvetica', label: on === 'apple' ? 'Helvetica' : 'Arial', stack: '"Helvetica Neue", Helvetica, Arial, sans-serif' },
-		{ id: 'georgia', label: 'Georgia', stack: 'Georgia, "Times New Roman", Times, serif', number: 1.48 },
+		{ id: 'georgia', label: 'Georgia', stack: 'Georgia, "Times New Roman", Times, serif' },
 		{ id: 'palatino', label: 'Palatino', stack: '"Palatino Linotype", Palatino, "Book Antiqua", serif' },
-		{ id: 'im-fell-english', label: 'IM Fell English', stack: '"IM Fell English", Georgia, "Times New Roman", Times, serif', number: 1.48 },
-		{ id: 'monospace', label: 'Monospaced', stack: '"SF Mono", Menlo, Consolas, "Courier New", monospace', number: 1.86 },
+		{ id: 'im-fell-english', label: 'IM Fell English', stack: '"IM Fell English", Georgia, "Times New Roman", Times, serif' },
+		{ id: 'monospace', label: 'Monospaced', stack: '"SF Mono", Menlo, Consolas, "Courier New", monospace' },
 	]
 }
 
@@ -165,8 +163,7 @@ export function columnVars(width: TextWidth, paper: boolean): Record<string, str
 /**
  * The CSS variables @parasolui/editor's page (editor-doc.css) reads for its text: `--parasol-editor-scale`
  * (the size over 16; headings scale too), `--parasol-editor-line` (one line's height),
- * `--parasol-editor-font`, `--parasol-editor-number` (how wide its two-digit list numbers are) and
- * `--parasol-editor-weight`. Only what differs from the page's own look is set.
+ * `--parasol-editor-font` and `--parasol-editor-weight`. Only what differs from the page's own look is set.
  */
 export function editorTextVars(text: TextOptions, on: Platform = platform()): Record<string, string> {
 	const out: Record<string, string> = {}
@@ -175,9 +172,6 @@ export function editorTextVars(text: TextOptions, on: Platform = platform()): Re
 	if (text.lineHeight !== null) out['--parasol-editor-line'] = `calc(var(--parasol-type-page-body) * ${+scale.toFixed(4)} * ${text.lineHeight})`
 	const font = editorFont(text.font, on)
 	if (font.stack) out['--parasol-editor-font'] = font.stack
-	// Bold digits are wider, by up to 0.2em over a two-digit number.
-	const number = (font.number ?? 1.4) + (text.weight >= 600 ? 0.2 : 0)
-	if (number > 1.4) out['--parasol-editor-number'] = `${+number.toFixed(2)}em`
 	if (text.weight !== TEXT_DEFAULTS.weight) out['--parasol-editor-weight'] = String(text.weight)
 	return out
 }

@@ -8,9 +8,8 @@
  *
  * A host sets the page's text from the app's writing settings (@parasolui/ui/writing editorTextVars):
  * `--parasol-editor-scale` (the size over 16; headings scale with it), `--parasol-editor-line` (one line's
- * height), `--parasol-editor-font`, `--parasol-editor-number` (how wide "88." is in that font, 1.4em unless
- * set) and `--parasol-editor-weight`. Unset, the page is as above (an unset font or weight leaves the
- * property to inherit).
+ * height), `--parasol-editor-font` and `--parasol-editor-weight`. Unset, the page is as above (an unset
+ * font or weight leaves the property to inherit).
  */
 .pm-doc {
 	--pm-scale: var(--parasol-editor-scale, 1);
@@ -144,17 +143,18 @@
 	border-radius: var(--parasol-radius-full);
 	background: currentColor;
 }
-/* A numbered row's text starts --pm-row-text in: 24px as in the other lists, or as far as its number
+/* A numbered row's text starts --pm-row-start in: 24px as in the other lists, or as far as its number
    needs (larger text, a wider font, a third digit) to start no more than 3px left of the row, which
-   leaves 3px clear inside a selected row's box. --parasol-editor-number is how wide "88." is in the
-   page's font, and each digit more adds 0.62em. One digit takes two digits' room, so 9. and 10. line
+   leaves 3px clear inside a selected row's box. --pm-number is how wide "88." is in the page's font and
+   --pm-digit what each digit more adds, measured beside the editor (extensions/list/number-width.ts);
+   a page drawn without one goes by the kit's own font. Whole pixels, so the text stays sharp. One digit takes two digits' room, so 9. and 10. line
    up; three or more widen the row, to the right. */
 .pm-doc .flat-list-item[data-kind='ordered'] {
-	--pm-row-text: max(
+	--pm-row-start: max(
 		var(--pm-row-least, var(--parasol-space-6)),
-		calc(var(--parasol-editor-number, 1.4em) + var(--pm-more-digits, 0) * 0.62em + var(--parasol-space-1) - var(--parasol-space-1-5) / 2)
+		round(up, var(--pm-number, 1.4em) + var(--pm-more-digits, 0) * var(--pm-digit, 0.62em) + var(--parasol-space-1) - var(--parasol-space-1-5) / 2, 1px)
 	);
-	padding-left: var(--pm-row-text);
+	padding-left: var(--pm-row-start);
 }
 .pm-doc .flat-list-item[data-kind='ordered'][data-digits='3'] {
 	--pm-more-digits: 1;
@@ -173,11 +173,30 @@
 	content: attr(data-ordinal) '.';
 	/* Held by its right edge, 4px before the text and on one line: "10." grows into the margin instead of wrapping its period. */
 	left: auto;
-	right: calc(100% - var(--pm-row-text) + var(--parasol-space-1));
+	right: calc(100% - var(--pm-row-start) + var(--parasol-space-1));
 	white-space: nowrap;
 	text-align: right;
 	font-variant-numeric: tabular-nums;
 	color: var(--muted-foreground);
+}
+/* The samples the numbers' widths are read from: every digit, in the page's text, taking no room. */
+.pm-sample {
+	position: absolute;
+	height: 0;
+	overflow: hidden;
+	visibility: hidden;
+	pointer-events: none;
+	font-size: calc(var(--parasol-type-page-body) * var(--parasol-editor-scale, 1));
+	font-family: var(--parasol-editor-font);
+	font-weight: var(--parasol-editor-weight);
+	font-variant-numeric: tabular-nums;
+	white-space: pre;
+}
+.pm-number-sample::before {
+	content: '00.\A 11.\A 22.\A 33.\A 44.\A 55.\A 66.\A 77.\A 88.\A 99.';
+}
+.pm-digit-sample::before {
+	content: '0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9';
 }
 .pm-doc .flat-list-item[data-kind='todo']::after {
 	content: '';

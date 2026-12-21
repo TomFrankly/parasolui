@@ -207,9 +207,23 @@ const markers = (page: Page) =>
 		})
 	})
 
-const SYSTEM = { '--parasol-editor-font': 'system-ui', '--parasol-editor-number': '1.53em' }
-const MONO = { '--parasol-editor-font': 'Menlo, Consolas, monospace', '--parasol-editor-number': '1.86em' }
-for (const [name, vars] of Object.entries({ 'the page’s text': {}, 'larger text': { '--parasol-editor-scale': '1.25' }, 'much larger text': { '--parasol-editor-scale': '2' }, 'smaller text': { '--parasol-editor-scale': '0.8125' }, 'the system font': SYSTEM, 'a monospaced font': MONO } as Record<string, Record<string, string>>)) {
+const font = (f: string) => ({ '--parasol-editor-font': f })
+// Each platform draws these in its own fonts. Verdana has the widths of DejaVu Sans, a Linux default and
+// among the widest; spaced letters stand in for a system that rounds each one up to a whole pixel.
+const LOOKS: Record<string, Record<string, string>> = {
+	'the page’s text': {},
+	'larger text': { '--parasol-editor-scale': '1.25' },
+	'much larger text': { '--parasol-editor-scale': '2' },
+	'smaller text': { '--parasol-editor-scale': '0.8125' },
+	'bold text': { '--parasol-editor-weight': '700' },
+	'the system font': font('system-ui'),
+	'a monospaced font': font('Menlo, Consolas, monospace'),
+	Georgia: font('Georgia, serif'),
+	'a wide font': font('Verdana, "DejaVu Sans", sans-serif'),
+	'a wide font, bold and larger': { ...font('Verdana, "DejaVu Sans", sans-serif'), '--parasol-editor-weight': '700', '--parasol-editor-scale': '1.25' },
+	'letters rounded up': { 'letter-spacing': '0.5px' },
+}
+for (const [name, vars] of Object.entries(LOOKS)) {
 	test(`numbers of 1 to 4 digits stand clear of the box’s edge, ones under ones: ${name}`, async ({ page }) => {
 		await open(page, numbers(1001), vars)
 		await select(page)
@@ -223,6 +237,39 @@ for (const [name, vars] of Object.entries({ 'the page’s text': {}, 'larger tex
 		expect(right('9')).toBeCloseTo(right('10'), 1)
 	})
 }
+
+test('the kit’s own font at its own size: numbered text starts where a bullet’s does', async ({ page }) => {
+	await open(page, [row('bullet', 'Bullet'), ...numbers(11)])
+	expect(new Set(await page.locator('.pm-doc > .flat-list-item').evaluateAll((els) => els.map((el) => getComputedStyle(el).paddingLeft)))).toEqual(new Set(['24px']))
+})
+
+test('a wide font’s numbers have their room from the first frame: the text never moves', async ({ page }) => {
+	await page.addInitScript(() => {
+		const seen: string[] = []
+		;(window as unknown as { __starts: string[] }).__starts = seen
+		addEventListener('DOMContentLoaded', () => {
+			const style = document.createElement('style')
+			style.textContent = '.pm-host { --parasol-editor-font: Verdana, "DejaVu Sans", sans-serif; --parasol-editor-scale: 1.25 }'
+			document.head.append(style)
+		})
+		// A frame's callback sees what the frame before painted, so a row's own first one doesn't count.
+		let row: Element | null = null
+		const look = () => {
+			const now = document.querySelector(".pm-doc > .flat-list-item[data-kind='ordered']")
+			if (now && now === row) seen.push(getComputedStyle(now).paddingLeft)
+			row = now
+			requestAnimationFrame(look)
+		}
+		requestAnimationFrame(look)
+	})
+	await page.goto('/#/editor-bench?blocks=60')
+	await expect(page.getByTestId('editor-bench')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 })
+	await page.waitForTimeout(300)
+	const starts = await page.evaluate(() => (window as unknown as { __starts: string[] }).__starts)
+	expect(starts.length).toBeGreaterThan(2)
+	expect([...new Set(starts)], 'one start, in every frame').toHaveLength(1)
+	expect(parseFloat(starts[0]), 'wider than the kit’s own').toBeGreaterThan(24)
+})
 
 test('nested letters and romans, and lists in a callout, a toggle and a column, stand clear too', async ({ page }) => {
 	const inner = numbers(11)
