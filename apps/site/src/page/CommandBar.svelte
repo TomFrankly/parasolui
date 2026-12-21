@@ -25,6 +25,9 @@
 		},
 	})
 
+	/** Search docs is there only when the header links to the docs (site-actions.ts). */
+	const docs = actions.get('docs.search') !== undefined
+
 	/** Opens it, on an action's page if `page` names one. */
 	export function show(page?: string) {
 		if (page) at = page
@@ -41,7 +44,7 @@
 	})
 </script>
 
-<CommandPalette bind:open bind:at {actions} searchIn="docs.search" label="Command bar" placeholder="Search commands and docs" remember="parasolui-site:command-bar" />
+<CommandPalette bind:open bind:at {actions} searchIn={docs ? 'docs.search' : undefined} label="Command bar" placeholder={docs ? 'Search commands and docs' : 'Search commands'} remember="parasolui-site:command-bar" />
 <ShellTooltipHost {root} />
 
 <style>

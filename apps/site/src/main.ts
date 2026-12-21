@@ -252,7 +252,9 @@ function pickTheme(row: HTMLElement) {
 	if (setTheme) return setTheme(id)
 	void start().then(() => setTheme?.(id))
 }
-markTheme(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+// The theme the boot script put on <html> (index.html): its root class names it, and Light has none.
+const htmlClasses = document.documentElement.classList
+markTheme(options.find((o) => htmlClasses.contains(`parasol-${o.dataset.theme}`))?.dataset.theme ?? 'light')
 themeList.addEventListener('click', (e) => {
 	const row = (e.target as Element).closest<HTMLElement>('[role=option]')
 	if (row) pickTheme(row)
