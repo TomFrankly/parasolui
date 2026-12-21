@@ -251,7 +251,8 @@ for (const theme of ['dark', 'nordDark', 'highContrastDark', 'solarizedDark', 'l
 }
 
 // With names off, a card's and a list row's values keep their names for a screen reader
-// (the type icon before each is named for it; a tag, with no icon, has a hidden label), and axe
+// (the type icon before each is named for it; a tag, with no icon, has a hidden label; a tick box is
+// a checkbox named for its property), and axe
 // finds nothing in them, their grid rows included (a gallery's line of cards, a board's card).
 for (const view of ['Gallery', 'List', 'Board']) {
 	test(`${view} values with names off are named for assistive tech and pass axe`, async ({ page }) => {
@@ -262,7 +263,7 @@ for (const view of ['Gallery', 'List', 'Board']) {
 		expect(await values.count()).toBeGreaterThan(0)
 		const unnamed = await values.evaluateAll((els) =>
 			els
-				.filter((el) => !el.querySelector('svg[role="img"][aria-label]') && !/\w:\s*$/.test(el.querySelector('.sr-only')?.textContent ?? '') && !el.querySelector('.dv-name, .dv-checked'))
+				.filter((el) => !el.querySelector('svg[role="img"][aria-label]') && !/\w:\s*$/.test(el.querySelector('.sr-only')?.textContent ?? '') && !el.querySelector('.dv-name') && !el.matches('[role="checkbox"][aria-label]') && !el.querySelector('[role="checkbox"][aria-label]'))
 				.map((el) => (el as HTMLElement).dataset.field),
 		)
 		expect(unnamed).toEqual([])

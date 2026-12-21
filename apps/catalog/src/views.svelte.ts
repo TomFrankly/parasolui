@@ -106,7 +106,9 @@ function starters(): ViewConfig[] {
 	const show = (v: ViewConfig, ids: string[]) => {
 		for (const p of v.fields) if (!ids.includes(p.id)) p.hidden = true
 	}
-	const all = showScreenshot(makeView(FIELDS, { name: 'All features' }))
+	// The catalog's own table freezes its title column and shows as a list beside an open side peek, so
+	// both settings have a view to try (a new view does neither until asked).
+	const all = showScreenshot(makeView(FIELDS, { name: 'All features', frozen: 1, sidePeek: { show: 'list' } }))
 	const byArea = makeView(FIELDS, { name: 'By area', sorts: [{ field: 'priority', dir: 'asc' }] })
 	groupBy(byArea, field('area'))
 	const list = makeView(FIELDS, { name: 'Feature list', kind: 'list' })

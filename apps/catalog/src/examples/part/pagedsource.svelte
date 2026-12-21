@@ -67,7 +67,8 @@
 		}
 		source = new PagedSource(FIELDS, fetchPage, { pageSize: 100, maxPages: 10, initial: old.total === null ? undefined : { total: old.total, rows, query: old.query } })
 	}
-	const view = $state(makeView(FIELDS, { name: 'All links', sorts: [{ field: 'checked', dir: 'desc' }] }))
+	// Shows as a list beside an open row, so the list can be tried over rows fetched a page at a time.
+	const view = $state(makeView(FIELDS, { name: 'All links', sidePeek: { show: 'list' }, sorts: [{ field: 'checked', dir: 'desc' }] }))
 </script>
 
 <div class="flex h-[560px] min-h-0 flex-col gap-3">
