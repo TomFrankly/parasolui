@@ -181,7 +181,6 @@ fails('#42', 'source-grid-fill.spec.ts', [
 fails('#43', 'counts.spec.ts', [
 	"view-table-move at 10",
 	"view-table-move at 500",
-	"view-list-move at 500",
 	"view-table-scroll at 500",
 	"view-list-scroll at 500",
 	"dockpane-drag at 10",
