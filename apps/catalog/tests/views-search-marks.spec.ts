@@ -21,6 +21,12 @@ for (const kind of ['table', 'list', 'gallery', 'board']) {
 		await expect.poll(async () => (await marks(page)).length).toBeGreaterThan(2)
 		const all = await marks(page)
 		expect(all.every((m) => m.text === '14' && m.row)).toBe(true)
+		// Tinted: the rule that draws it is on the items, so the marked text's own element takes it.
+		const tint = await page.evaluate(() => {
+			const r = [...(CSS as unknown as { highlights: Map<string, Set<AbstractRange>> }).highlights.get('parasol-search-match')!][0]
+			return getComputedStyle(r.startContainer.parentElement!, '::highlight(parasol-search-match)').backgroundColor
+		})
+		expect(tint).not.toMatch(/^(rgba\(0, 0, 0, 0\)|transparent)$/)
 		// A table row's number (its gutter) isn't the row's text.
 		const gutter = page.locator('[data-row-id="p14"] .dv-gutter')
 		if (await gutter.count()) expect(await gutter.evaluate((g) => g.hasAttribute('data-search-skip'))).toBe(true)

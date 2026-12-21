@@ -16,6 +16,9 @@ import { COUNT_KEYS, installCounters, type Counts } from './perf/counters'
 import known from './counts-known.json' with { type: 'json' }
 
 test.skip(({ browserName }) => browserName !== 'chromium', 'restyled elements come from a Chromium trace')
+// Never with Playwright's trace on (CI keeps one of each first attempt): its DOM snapshots read
+// every element's scroll position through the counted prototypes, thousands of `sizes` a test.
+test.use({ trace: 'off' })
 
 const SIZES = (process.env.PERF_SIZES ?? '10,500').split(',').map(Number)
 const BASE = `http://localhost:${process.env.PORT || 5330}`
@@ -28,6 +31,28 @@ const settle = (page: Page) =>
 		const frame = (window as unknown as { __counts: { frame: typeof requestAnimationFrame } }).__counts.frame
 		return new Promise((r) => frame(() => frame(() => setTimeout(r, 50))))
 	})
+
+/**
+ * A view's code loaded once it has drawn (its menus, panels and pages, views' whenIdle) is in, and
+ * the page fetches nothing more: on a slow machine it lands after the settles below, and would be
+ * counted as the interaction redrawing every row (about 115 nodes).
+ */
+async function viewCodeIn(page: Page) {
+	if (!(await page.locator('.dv-view').count())) return
+	await page.waitForFunction(() => performance.getEntriesByName('parasol:menus').length > 0, null, { timeout: 20_000 })
+	let last = -1
+	await expect
+		.poll(
+			async () => {
+				const now = await page.evaluate(() => performance.getEntriesByType('resource').length)
+				const still = now === last
+				last = now
+				return still
+			},
+			{ intervals: [300], timeout: 20_000 },
+		)
+		.toBe(true)
+}
 
 /**
  * Elements restyled while `act` runs: the elementCount of every style recalc (UpdateLayoutTree) in
@@ -51,6 +76,7 @@ async function restyled(cdp: CDPSession, act: () => Promise<unknown>): Promise<n
 async function counted(page: Page, act: () => Promise<unknown>): Promise<Counts> {
 	// Fonts in and the first layouts done, so their late measuring isn't counted against the interaction.
 	await page.evaluate(() => document.fonts.ready)
+	await viewCodeIn(page)
 	for (let i = 0; i < 4; i++) await settle(page)
 	const cdp = await page.context().newCDPSession(page)
 	await page.evaluate(() => (window as unknown as { __counts: { reset(): void } }).__counts.reset())
