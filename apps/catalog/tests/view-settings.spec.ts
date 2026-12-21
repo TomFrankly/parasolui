@@ -70,8 +70,11 @@ test('a list set to rename on click types in the title, and Open beside it opens
 test('Layout settings pick the layout from Layout type, and the frozen edge keeps its rule with lines off', async ({ page }) => {
 	await openView(page, 'All features')
 	await page.getByTestId('settings-toggle').click()
+	await expect(page.getByRole('complementary', { name: 'Customize view' }).getByRole('heading')).toHaveText('Customize view')
 	await page.getByTestId('settings-layout').click()
 	await expect(page.getByTestId('layout-kind')).toHaveAccessibleName('Layout type: Table')
+	// The panel's dropdowns are as tall as the kit Select's trigger (32px), as Layout type is.
+	for (const pick of [page.getByTestId('layout-kind'), page.getByTestId('settings-panel').locator('.dvp-pick').first()]) expect((await pick.boundingBox())?.height).toBe(32)
 	await page.getByTestId('layout-lines').click()
 	const frozen = page.locator('.dv-cell.lastfrozen').first()
 	await expect(frozen).toBeVisible()
@@ -199,7 +202,7 @@ test('Manual lets you drag the groups into order', async ({ page }) => {
 
 // Rule 58: every settings page keeps the first page's edges, so nothing shifts on switching pages.
 for (const width of [1280, 349]) {
-	test(`every page of View settings keeps the first page’s edges (${width}px)`, async ({ page }) => {
+	test(`every page of Customize view keeps the first page’s edges (${width}px)`, async ({ page }) => {
 		await openView(page, 'All features')
 		await page.setViewportSize({ width, height: 800 })
 		// A rule, a sort and a group, so Filter, Sort and Group draw their cards and lists.

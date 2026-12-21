@@ -788,6 +788,16 @@ export class ViewModel {
 	opens = $state<'button' | 'row' | false>('button')
 	/** A click on a value in a list row or on a card edits it there (ViewHost's `clickToEdit`). */
 	clickToEdit = $state(true)
+	/**
+	 * A row page's text (ViewHost's `pageText`): `edit`, the page editor; `read`, the row's text
+	 * shown but not changed, with no "Write, or type / for blocks" line and nothing at all when the
+	 * row has none. A read-only view's is always `read`.
+	 */
+	pageText = $state<'edit' | 'read'>('edit')
+	/** Whether a row's page text can't be changed here: the view is read-only, or its `pageText` is `read`. */
+	get textLocked(): boolean {
+		return this.readOnly || this.pageText === 'read'
+	}
 
 	constructor(
 		source: DataSource,
@@ -1388,14 +1398,14 @@ export class ViewModel {
 		this.deletingField = field
 		return false
 	}
-	/** Opens the view's settings on a property's Edit property page (View settings › Properties › the property). */
+	/** Opens the view's settings on a property's Edit property page (Customize view › Properties › the property). */
 	editPropertyInSettings(field: string) {
 		this.settingsField = field
 		this.settings = 'property'
 	}
 	/**
 	 * Opens a choice field's options to edit, when the source lets fields change; stops any typing
-	 * first. From a view they're edited where every property is, View settings › Properties › the
+	 * first. From a view they're edited where every property is, Customize view › Properties › the
 	 * property; from an open page (`anchor`, the property's name there), in Edit property beside it.
 	 */
 	editOptions(field: string, anchor?: HTMLElement | null) {

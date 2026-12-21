@@ -421,6 +421,7 @@
 		beside = false,
 		container = null,
 		readOnly = false,
+		pageText = 'edit',
 		rowNumbers,
 		checkboxes,
 		open = 'button',
@@ -601,6 +602,15 @@
 		 * the view is drawn: changing it draws the view again.
 		 */
 		readOnly?: boolean
+		/**
+		 * A row page's text. `edit` (the default): the page editor, saved with `source.setBody`.
+		 * `read`: the row's text (`source.body`) is shown, selectable and copyable but never changed,
+		 * with no "Write, or type / for blocks" line, and a row with no text shows nothing under its
+		 * properties. The properties stay editable: for rows from an API or a catalog whose
+		 * description is fixed but whose own properties (Seen, a rating) are the person's. `readOnly`
+		 * makes it `read` too.
+		 */
+		pageText?: 'edit' | 'read'
 		/** The table's row numbers in its gutter. On unless `readOnly`. */
 		rowNumbers?: boolean
 		/** The table's checkboxes to select rows, in its gutter: on unless `readOnly`. Turn them on in a read-only view whose row menu (`menu`) acts on all the selected rows. */
@@ -653,6 +663,7 @@
 			next.checkboxes = checkboxes ?? !readOnly
 			next.opens = open
 			next.clickToEdit = clickToEdit
+			next.pageText = pageText
 			const was = shownVm?.source === source ? shownVm.vm : null
 			if (was?.opened && hasRow(source, was.opened)) {
 				next.opened = was.opened
@@ -697,6 +708,7 @@
 		vm.checkboxes = checkboxes ?? !readOnly
 		vm.opens = open
 		vm.clickToEdit = clickToEdit
+		vm.pageText = pageText
 	})
 	$effect(() => {
 		vm.triage = triage

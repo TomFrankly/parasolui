@@ -475,6 +475,14 @@
 			"description": "Nothing in the view changes the data: no editing values, titles or pages, no New or Add\nrow, no Delete, no moving rows, no Add a property or property changes, no Trash, no undo.\nSorting, filtering, grouping, search, the layout and its settings still work, and the app's\nrow menu (`menu`) comes first. A table also drops its row numbers and checkboxes unless\n`rowNumbers` or `checkboxes` turn them on. For a list whose rows are changed elsewhere (a\npage of its own); the source stays writable for the app and for other views. Set it before\nthe view is drawn: changing it draws the view again."
 		},
 		{
+			"name": "pageText",
+			"kind": "prop",
+			"type": "'edit' | 'read'",
+			"required": false,
+			"default": "'edit'",
+			"description": "A row page's text. `edit` (the default): the page editor, saved with `source.setBody`.\n`read`: the row's text (`source.body`) is shown, selectable and copyable but never changed,\nwith no \"Write, or type / for blocks\" line, and a row with no text shows nothing under its\nproperties. The properties stay editable: for rows from an API or a catalog whose\ndescription is fixed but whose own properties (Seen, a rating) are the person's. `readOnly`\nmakes it `read` too."
+		},
+		{
 			"name": "rowNumbers",
 			"kind": "prop",
 			"type": "boolean",
