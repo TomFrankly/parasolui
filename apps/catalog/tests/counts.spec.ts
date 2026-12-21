@@ -16,6 +16,9 @@ import { COUNT_KEYS, installCounters, type Counts } from './perf/counters'
 import known from './counts-known.json' with { type: 'json' }
 
 test.skip(({ browserName }) => browserName !== 'chromium', 'restyled elements come from a Chromium trace')
+// Never with Playwright's trace on (CI keeps one of each first attempt): its DOM snapshots read
+// every element's scroll position through the counted prototypes, thousands of `sizes` a test.
+test.use({ trace: 'off' })
 
 const SIZES = (process.env.PERF_SIZES ?? '10,500').split(',').map(Number)
 const BASE = `http://localhost:${process.env.PORT || 5330}`
