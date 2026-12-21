@@ -24,6 +24,7 @@ An app on the kit has the starter's files at its top and the kit's packages besi
 - `icons`: the app's icon module. The kit's `ParasolIcon` imports `#app-icons`, and the plugin points that at this file. Left out, every icon is fetched from the Iconify API as it's drawn.
 - `theme`: the same options the app gives `createTheme`. The plugin adds a script to the top of `index.html`'s `<head>` that puts the saved theme on the page before the first frame. The starter keeps the options in `theme-options.ts`, which both read, because a different `key` in each would boot one theme and then switch to another.
 - `flourishes`: `{ id: true | false }` turns one of the kit's flourishes on or off for this app.
+- `offline`: `true` makes the built app load with no network after the first visit. Turn it on when the app keeps its data on the device, and leave it out otherwise. The app also calls `offline.start()`. [Work offline](../guides/offline.md) has the steps.
 - `directImports`: on the dev server, an import from an index (`@parasolui/ui/desktop`) is served as imports of each part's own file, so a page loads faster. It's on by default.
 
 The port is fixed with `strictPort`, so if it's taken, `npm run dev` stops with an error instead of moving to another one. Give each app a port of its own.
