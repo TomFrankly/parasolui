@@ -305,15 +305,14 @@
 		gap: 0;
 		padding: var(--parasol-space-1) var(--parasol-space-3) var(--parasol-space-2);
 	}
-	/* A layout's card: its icon on a tinted chip, the name under it (GalleryPicker's). Two to a row,
-	   so the chip is a wide, short tile. */
+	/* A layout's card: its icon on a wide, short chip. A text tint (rule 82): --muted, a page fill, sank into a dark menu. */
 	.dv-kind {
 		display: flex;
 		align-items: center;
 		justify-content: center;
 		height: var(--parasol-space-14);
 		border-radius: var(--parasol-radius-6);
-		background: var(--muted);
+		background: var(--parasol-tint-active);
 		color: var(--muted-foreground);
 	}
 	.dv-kinds-note {
