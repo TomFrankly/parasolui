@@ -147,6 +147,10 @@
 		min-height: 0;
 		flex-direction: column;
 		overflow: hidden;
+		/* The view's bars (its toolbar, the filter row) keep their edges on the layouts' own content
+		   edge (a gallery's cards, a board's columns, a list's rows: each pads by space-4), not the
+		   shell's wider page gutter, so a bar's first box lines up with the cards under it. */
+		--parasol-bar-gutter: var(--parasol-space-4);
 	}
 	/* The view fills the frame. */
 	.dv-section-frame > :global(*) {

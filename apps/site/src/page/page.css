@@ -2323,7 +2323,9 @@ html[data-lp-expanded='gutter'] body {
 	display: flex;
 	align-items: center;
 	height: var(--lp-x-bar);
-	padding: 0 12px;
+	/* Back's arrow (8px into its button) lands 16px in: the examples' own left edge (a sidebar's
+	   title and icons, a data view's toolbar, filters and cards). */
+	padding: 0 8px;
 	font-size: 14px;
 	line-height: 20px;
 	color: var(--lp-ink);
