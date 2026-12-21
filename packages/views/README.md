@@ -342,8 +342,9 @@ const actions = new ActionRegistry().register(
 ```
 
 The page's text is the row's body, not a property: `source.body(id)` and `source.setBody(id, doc)`.
-A row whose page should be the app's own (an email, an entry from an API) is drawn with ViewHost's
-`page` snippet.
+An entry from an API whose text people read but don't change keeps this page with its text locked
+([Reference rows](#reference-rows-fixed-text-on-each-rows-page)). A row whose page should be the
+app's own from top to bottom (an email) is drawn with ViewHost's `page` snippet.
 
 ## A big collection, loaded when it's needed
 
@@ -446,15 +447,113 @@ Rows from an API, a feed or another app's export are shown, not changed. Give th
 
 `readOnly` turns off every way the view writes: editing values, titles and page text, New and Add
 row, Duplicate, Import, Delete (the row menu, ⌫, the bulk bar), moving rows, adding or changing
-properties, Trash and undo. Sorting, filtering, grouping, search, the layout and its settings, and
-opening a row still work, and the app's own row menu items (`menu`) still show. A table drops its
-row numbers and checkboxes too, unless `rowNumbers` or `checkboxes` turn them back on. The source
-itself stays writable, so the app can still `load` or `put` fresh rows into it.
+properties, Trash and undo. A row's page shows its text without the editor's "Write, or type / for
+blocks" line, and nothing for a row with none. Sorting, filtering, grouping, search, the layout and
+its settings, and opening a row still work, and the app's own row menu items (`menu`) still show. A
+table drops its row numbers and checkboxes too, unless `rowNumbers` or `checkboxes` turn them back
+on. The source itself stays writable, so the app can still `load` or `put` fresh rows into it.
 
 Marking every property `readOnly`, or setting `source.can.edit = false`, is not the same: Delete is
 still in the row menu, and it works. A property's own `readOnly` is for one value people can't
 change in an otherwise editable collection (a computed count, a link kept from the other side, a
 picture from the server).
+
+## Reference rows: fixed text on each row's page
+
+Some rows are entries from somewhere else: a field guide's creatures, a catalog's products, a
+dictionary's words, fetched from an API. Each row's page shows its properties and then the entry's
+own text (a description, a definition) that people read but don't change. That text is the row's
+page, `source.body(id)`, not a property: a property holding a paragraph is drawn as one long cell
+in the table, and the page's editor would stay empty, saying "Write, or type / for blocks".
+
+Give the source a `body(id)` that returns the text as a page. The editor's document is JSON, a
+`doc` holding blocks; plain text becomes a paragraph per part:
+
+<!-- snippet: src/guide/creatures.ts#source -->
+```ts
+const FIELDS: Field[] = [
+	{ id: 'name', name: 'Name', type: 'text', primary: true, readOnly: true },
+	{
+		id: 'habitat',
+		name: 'Habitat',
+		type: 'choice',
+		readOnly: true,
+		options: [
+			{ id: 'hills', label: 'Hills', hue: 'orange' },
+			{ id: 'forest', label: 'Forest', hue: 'green' },
+			{ id: 'coast', label: 'Coast', hue: 'blue' },
+			{ id: 'caves', label: 'Caves', hue: 'gray' },
+		],
+	},
+	{ id: 'size', name: 'Size (m)', type: 'number', readOnly: true },
+	// The reader's own: the one property they change.
+	{ id: 'seen', name: 'Seen', type: 'checkbox' },
+]
+
+/** Plain text as a page: a paragraph per blank-line-separated part, none for no text. */
+export function textDoc(text: string) {
+	const parts = text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)
+	if (!parts.length) return null
+	return { type: 'doc', content: parts.map((p) => ({ type: 'paragraph', content: [{ type: 'text', text: p }] })) }
+}
+
+/** The entries as rows, with each one's description as its page (`body`), never a property. */
+export class CreatureSource extends MemorySource {
+	// Made once: the page follows its document, so the same row gives the same object each time.
+	#pages = new Map<string, ReturnType<typeof textDoc>>()
+	constructor(entries: CreatureEntry[]) {
+		super(
+			FIELDS,
+			entries.map((e) => ({ id: e.id, values: { name: e.name, habitat: e.habitat, size: e.size, seen: false } })),
+		)
+		for (const e of entries) this.#pages.set(e.id, textDoc(e.description))
+		// The entries come from the API: no New row or Duplicate in the views.
+		this.can.addRow = false
+	}
+	body(row: string) {
+		return this.#pages.get(row) ?? null
+	}
+}
+```
+
+Text that is Markdown is read with `fromMarkdown(text, schema)` from `@parasolui/editor/markdown`
+(`schema` from `@parasolui/editor/schema`), and `.toJSON()` gives its JSON. Make each page once
+and return the same object for a row each time: the page follows its document, and a new object
+reads as a new version.
+
+Then lock the text with ViewHost's `pageText="read"`. The page shows the text, which can be
+selected and copied but not changed, with no "Write, or type / for blocks" line, and a row with no
+text (Stonebristle above) shows nothing under its properties. The properties stay editable, so
+Seen can still be ticked:
+
+<!-- snippet: src/guide/CreatureGuide.svelte#host -->
+```svelte
+<ViewHost source={creatures} {view} pageText="read" bind:opened />
+```
+
+Mark the properties that come from the API `readOnly`, as above, and leave editable only those that
+are the person's own (Seen, a rating, notes). When nothing in the rows is the person's, use
+`readOnly` on the ViewHost instead ([the section above](#rows-the-app-doesnt-own-a-read-only-view)):
+it locks the page text the same way, along with everything else.
+
+For more than text under the properties (a stats card, a map, a gallery), give ViewHost
+`pageParts={{ body, bodyFlows: () => true }}`. `body` is drawn in place of the text and gets
+the row's id and the text (`text` below) to place where it likes; `bodyFlows` keeps it in the
+page's column:
+
+<!-- snippet: src/guide/CreatureGuide.svelte#parts -->
+```svelte
+{#snippet statsCard(id: string, text: Snippet)}
+	{@const e = statsOf(id)}
+	{#if e}
+		<MeterList label="Stats" items={[{ key: 'speed', label: 'Speed', value: e.speed }, { key: 'strength', label: 'Strength', value: e.strength }]} />
+	{/if}
+	{@render text()}
+{/snippet}
+```
+
+A page that is the app's own from top to bottom (an email, a document viewer) is ViewHost's `page`
+snippet instead, as [A row's page](#a-rows-page-and-previous-and-next) says.
 
 ## On a phone
 
