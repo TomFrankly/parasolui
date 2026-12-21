@@ -92,63 +92,90 @@ Build a new Svelte 5 app on Parasol UI, a kit for desktop-style web apps: themes
 The app: [say what it's for, what it stores and the main screens]
 
 1. Set up
-The app lives in a repo of its own and keeps a copy of the kit's packages in parasol/. Nothing is installed from npm: copy the starter app and the packages it uses, and record which kit commit they came from.
+The app lives in a repo of its own and keeps a copy of the kit's packages in parasol/. Nothing comes from npm: copy the starter app and the packages, and record the kit commit they came from.
 
 	git clone %REPO_URL% parasolui
-	mkdir my-app && cd my-app && git init
+	mkdir my-app &amp;&amp; cd my-app &amp;&amp; git init
 	cp -R ../parasolui/apps/starter/. .
 	mkdir parasol
-	cp -R ../parasolui/packages/{tokens,ui,sources,uploads,checks} parasol/
+	cp -R ../parasolui/packages/{tokens,ui,sources,uploads,tree,checks} parasol/
 	rm -rf parasol/*/node_modules
 	git -C ../parasolui rev-parse HEAD &gt; parasol/kit-commit.txt
 
-For rich text, also copy editor and tree. For data views, copy views, editor and tree. List each one in package.json as "@parasolui/views": "*" and so on; the starter's package.json makes parasol/* a workspace, so they link. Rename the starter: name in package.json, APP_KEY in src/theme-options.ts, the &lt;title&gt; in index.html and the sidebar's title in src/App.svelte. Then npm install (Node 24) and npm run dev. The starter is a small, complete app on the kit: build on its setup (vite.config.ts, src/app.css, src/app-icons.ts, src/App.svelte) rather than guessing.
+Every app needs those six. Copy more for what the app has, and list each one in package.json's dependencies as "@parasolui/editor": "*" (the starter's package.json makes parasol/* a workspace, so they link):
+- Rich text (PageEditor): editor.
+- A page with a title, outline or properties (PageShell, PageOutline, PageProperties), or data views (ViewHost): views and editor. PageShell is in views, so a notes app with no data views copies views too.
+- Markup mode in the dev build (change words in place, pin notes for an agent): markup.
 
-2. Wire in the kit
-vite.config.ts:
+The commit id is 64 characters long because the kit's repo uses SHA-256.
 
-	import { parasol } from '@parasolui/ui/vite'
-	plugins: [svelte(), tailwindcss(), parasol({ icons: 'src/app-icons.ts', theme: { key: 'my-app:theme' } })]
+Make the copy yours: name in package.json, APP_KEY in src/theme-options.ts, the &lt;title&gt; in index.html, the sidebar's title in src/App.svelte, and a port of its own in vite.config.ts. Then, with Node 24, run npm install and npm run dev, and run the checks in step 7 once, so you know the copy works before you change it. Commit the untouched copy, so every later change to parasol/ shows in git. For a public repo add a LICENSE, a README.md and an .env.example with blank values; the starter's .gitignore already keeps env files, keys, logs and test output out.
 
-`icons` is the app's icon module, which registers its icons with Iconify. `theme` puts the saved theme on the page before the first paint.
+The starter is a small, complete app on the kit, with a Settings dialog, a theme, toasts and the palette: build on its setup (vite.config.ts, src/app.css, src/app-icons.ts, src/App.svelte, src/Settings.svelte) rather than guessing.
+
+2. Keep a build log
+Write docs/build-log.md as you go: a section for each step with what it does, the kit docs and files it leaned on, the files it touched, and every snag, tagged:
+- docs gap: the docs didn't say what you needed, or said it wrong.
+- kit bug: the kit's code did the wrong thing.
+- setup problem: tooling, install or configuration got in the way.
+Give each snag its file and line, and the fix if you know it. The log is how the kit learns what to fix (step 8).
+
+3. Wire in the kit
+vite.config.ts already has:
+
+	plugins: [svelte(), tailwindcss(), parasol({ icons: 'src/app-icons.ts', theme: THEME })]
+
+`icons` is the app's icon module: it registers the kit's base set, so no icon is fetched while the app runs. Register any other icon there too, from an @iconify-json package (apps/bench shows how). A name that isn't registered is fetched from the Iconify API and draws nothing offline, and ParasolIcon's `name` takes any string, so svelte-check won't catch it. `theme` (THEME from src/theme-options.ts, which createTheme reads too) puts the saved theme on the page before the first paint.
 
 src/app.css:
 
 	@import 'tailwindcss' source('.');
 	@import '@parasolui/ui/styles/parasol.css';
-	@import '@parasolui/views/styles/views.css';   /* with data views; it brings the editor's styles */
+	@import '@parasolui/views/styles/views.css';    /* with views; it brings the editor's styles */
+	@import '@parasolui/editor/styles/editor.css';  /* with the editor but not views */
 
 Every color, size and space comes from the kit's tokens and text roles (docs/design-tokens.md). No hex values, no raw grays.
 
-3. Lay out the window
-One DesktopShell per app (@parasolui/ui/desktop): a Sidebar for navigation, the main area, a DockPane for each pane that resizes and hides, and the overlay snippet for the command palette.
+4. Lay out the window
+One DesktopShell per app (@parasolui/ui/desktop): a Sidebar for navigation, the main area, a DockPane for each pane that resizes and hides (give it an `id`, so it remembers its width), and the overlay snippet for the command palette.
 
 If the app should work on phones, lay it out for them from the start:
 - Pass `stack` to DesktopShell. Below 560px it shows one screen at a time: the Sidebar's contents are home, and picking an item pushes the main area over it. Back, the browser's Back and a phone's back gesture all go home.
+- A SidebarItem that acts in place or opens a menu (Search, the Theme menu) gets `push={false}`, or it pushes the page.
 - Give the main area's header (PageHeader or ListHeader) `sidebarToggle`, so Back shows there.
-- For a list and its detail (notes, messages, records), use MasterDetail: the detail slides in over the list when stacked. Give its ListPane `autoSelect={!stacked}`, so a phone opens on the list.
-- Side panes (an inspector, an outline) go behind a button on a phone, not beside the content.
+- For a list and its detail (notes, messages, records), put MasterDetail in the main area: the detail slides in over the list when stacked and adds its own history entry. Give its ListPane `autoSelect={!stacked}`, so a phone opens on the list.
+- Side panes (an inspector, an outline) go in a Drawer on a phone, opened from a button, not beside the content.
 - A part that lays itself out differently on a phone reads `shellStack()`, or binds DesktopShell's `narrow`.
-- Add `viewport-fit=cover` to the viewport meta tag, and keep content inside the safe areas.
+- Add `viewport-fit=cover` to the viewport meta tag. DesktopShell with fill="window" pads for the safe areas.
 The editor's keyboard toolbar and touch handling are on by default, so don't build your own. The starter's SidebarDrawer suits an app with only a few pages; anything with lists in its sidebar wants `stack`.
 
-4. Use the kit's parts
-Read packages/ui/COMPONENTS.md (parasol/ui/COMPONENTS.md in your copy) before writing any component. It lists every export, its import path and what it's for. If a row fits, use that part instead of building one.
+5. Use the kit's parts
+Read packages/ui/COMPONENTS.md (parasol/ui/COMPONENTS.md in your copy) before writing any component. It lists every export, its import path and what it's for. If a row fits, use that part instead of building one. In the kit's clone, npm run catalog -- find &lt;words&gt; searches the catalog, and packages/ui/RECIPES.md has whole screens.
 - Collections of records: ViewHost from @parasolui/views over a MemorySource or your own source, with persistedViews for saved views. Table, board, list, gallery and calendar come with filters, sorts, groups, undo and a page for each row. Start from the quick start in packages/views/README.md.
-- Rich text: PageEditor from @parasolui/editor.
+- Rich text: PageEditor from @parasolui/editor, inside PageShell from @parasolui/views for a page with a title, outline and modes.
+- Open documents in tabs and splits: @parasolui/ui/tab-strip (DocTabs, DocGroups). TabBar is a phone's bottom tab bar.
 - Commands: describe every action once in an ActionRegistry (@parasolui/ui/actions): id, label, shortcut, when it's enabled. CommandPalette (⌘K) and ShortcutSheet (?) read from it, so every action is in both.
-- Themes: createTheme({ key }) from @parasolui/ui/theme, with the same key as the Vite plugin, and ThemeMenu from @parasolui/ui/theme-picker in the Sidebar's footer.
+- Settings: add pages to the starter's SettingsDialog (src/Settings.svelte), a SettingRow for each setting.
+- Themes: createTheme(THEME) from @parasolui/ui/theme, and ThemeMenu from @parasolui/ui/theme-picker in the Sidebar's footer, as the starter has them.
 
-5. Follow the design rules
-docs/design-rules.md lists them, numbered. Read the ones that touch what you build: the kit Button and Tooltip (never a native title), one focus ring, switchers that never wrap their toolbar, no color literals, nothing shown on hover only, US spelling, and the names other apps use for controls.
+6. Follow the design rules
+docs/design-rules.md lists them, numbered. Read the ones that touch what you build: the kit Button and Tooltip (never a native title), one focus ring, switchers that never wrap their toolbar, menus as wide as their widest option, no color literals, nothing shown on hover only, US spelling, and the names other apps use for controls.
 
-6. Check your work
-Before you call a change done, run the checks and fix what they report:
+7. Test and check
+The starter runs unit tests with Vitest (npm test, files named *.test.ts beside the code). Test the app's logic there: its store, saving, undo. For the app in a browser, add @playwright/test at the kit's version (apps/catalog/package.json) with its own ports, set from environment variables, so the tests run beside your dev server; test a phone layout with a phone's screen size, touch and user agent in Chromium. Before you call a change done, run these and fix what they report:
 
-	npx parasol-check --changed
-	npm run check
+	npm run check          # svelte-check, over the app and the kit's source in parasol/
+	npm run check:design   # parasol-check, the design rules
+	npm test
+	npm run build
 
-`parasol-check explain &lt;lint&gt;` gives a finding's rule and fix. Fix the code; don't turn a lint off. Then run the app and use it: every screen, ⌘K, the keyboard alone, a light and a dark theme, and, for a phone app, a 393px window with touch: nothing scrolls sideways, and Back works at every level.</pre>
+`npx parasol-check --changed` checks only what you've changed, and `npx parasol-check explain &lt;lint&gt;` gives a finding's rule and fix. Fix the code; don't turn a lint off. Then run the app and use it: every screen, ⌘K, the keyboard alone, a light and a dark theme, and, for a phone app, a 393px window with touch: nothing scrolls sideways, and Back works at every level.
+
+8. Fix the kit, and send the fixes back
+When a kit part does the wrong thing, fix it in parasol/, so the app has the fix now. Change parasol/ only for that. Give each fix a number in the build log: what was wrong, the file (parasol/ui/… is packages/ui/… in the kit), the fix, and whether the app works around it instead. Then send the fixes to the kit, %REPO_URL%: a pull request that makes the same changes in packages/, or an issue that lists them. npm run kit:sync -- ../parasolui --diff prints every change you've made to parasol/ as a patch with the kit's paths; git apply in the kit's clone takes it. Docs gaps go in the issue too, with what the docs should say.
+
+9. Take a newer kit
+Pull the kit's clone, then run npm run kit:sync -- ../parasolui. It merges each file the kit changed since the commit in parasol/kit-commit.txt: a file you never changed is taken as the kit has it, a file you changed too is merged, and a conflict is left with markers for you to settle. Then it writes the new commit to kit-commit.txt. Run npm install and the checks, use the app, and log the sync: from which commit to which, how many files were taken and merged, and which of your numbered fixes are now the kit's own. Once the kit has taken them all, --diff prints nothing.</pre>
 					</div>
 				</section>
 				<section class="lp-hero">

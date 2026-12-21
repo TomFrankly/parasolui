@@ -230,6 +230,7 @@ cp -R ../parasolui/apps/starter/. .
 mkdir parasol
 cp -R ../parasolui/packages/{tokens,ui,sources,uploads,tree,checks} parasol/
 rm -rf parasol/*/node_modules
+git -C ../parasolui rev-parse HEAD > parasol/kit-commit.txt
 npm install  # Node 24
 npm run dev
 \`\`\`
@@ -249,7 +250,7 @@ export default defineConfig({ plugins: [svelte(), tailwindcss(), parasol()] })
 @import '@parasolui/ui/styles/parasol.css';
 \`\`\`
 
-Then use the parts you need. \`packages/ui/COMPONENTS.md\` lists every one, with what it's for.`,
+Then use the parts you need. \`packages/ui/COMPONENTS.md\` lists every one, with what it's for. To take a newer kit later, \`npm run kit:sync -- ../parasolui\` merges its changes into your copy.`,
 	],
 }
 

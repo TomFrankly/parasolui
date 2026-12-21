@@ -52,9 +52,21 @@ downloads it; the Collection page says where it goes.
 ## An app on the kit
 
 Start from [`apps/starter`](apps/starter): copy it into a new repo, copy the packages it uses into
-`parasol/` beside it, and run `npm install`. Its `package.json` makes `parasol/*` a workspace, so
-`"@parasolui/ui": "*"` links your copy. [Quick start](docs/start/quick-start.md) has the steps and
-which packages an app with rich text or data views needs.
+`parasol/` beside it, write the kit commit to `kit-commit.txt` there, and run `npm install`. Its
+`package.json` makes `parasol/*` a workspace, so `"@parasolui/ui": "*"` links your copy.
+[Quick start](docs/start/quick-start.md) has the steps and which packages an app with rich text, a
+page or data views needs. To build it with a coding agent, see
+[Build with an agent](docs/start/build-with-an-agent.md).
+
+The starter comes with Vitest (`npm test`), a `.gitignore` for a public repo, and
+[`apps/starter/scripts/kit-sync.mjs`](apps/starter/scripts/kit-sync.mjs):
+
+- `npm run kit:sync -- ../parasolui` takes a newer kit: a three-way merge of each file the kit changed
+  since the commit in `kit-commit.txt`, which keeps your own changes to `parasol/`.
+- `npm run kit:sync -- ../parasolui --diff` prints your changes to `parasol/` as a patch with the
+  kit's paths, to send back as an issue or a pull request.
+
+[Project setup](docs/start/project-setup.md) explains each file, the tests, and both of those.
 
 ```ts
 // vite.config.ts

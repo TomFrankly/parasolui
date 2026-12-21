@@ -712,7 +712,7 @@ export function agentsIndex({ dev = false, site = SITE_URL, base = BASE } = {}) 
 	const out = ['# Parasol UI docs, for agents', '', '> Parasol UI is a kit for polished desktop-style web apps on Svelte 5. Build with its parts and follow its design rules rather than writing your own.', '']
 	out.push('## Start here', '')
 	// The pages an agent reads first, each with its own summary, if they're built.
-	for (const id of ['start/build-with-an-agent', 'start/quick-start']) {
+	for (const id of ['start/build-with-an-agent', 'start/quick-start', 'start/project-setup']) {
 		const page = pages.has(id) && readPage(id)
 		if (page) out.push(`- [${page.meta.title}](${md(id)})${page.meta.summary ? `: ${page.meta.summary}` : ''}`)
 	}
