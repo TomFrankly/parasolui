@@ -241,7 +241,8 @@
 	const propsOf = (list: Field[]) =>
 		list.map((f) => {
 			const data = vm.cell(id, f.id)
-			const none = empty(data.value)
+			// A tick box always has a value: no value is not ticked, drawn as an empty box.
+			const none = f.type !== 'checkbox' && empty(data.value)
 			if (slot(f)) return { key: f.id, label: f.name, icon: vm.icon(f), testid: `page-prop-${f.id}`, live: true, editable: false, marked: isOverride(data), empty: false, field: f, data }
 			// A kind whose cell has a control of its own (a button) is live, value or not.
 			const own = !!vm.kind(f)?.live

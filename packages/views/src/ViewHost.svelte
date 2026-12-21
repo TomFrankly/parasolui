@@ -507,9 +507,9 @@
 		 * all of it; `'use'` none, each part loading only when first asked for (a placeholder shows
 		 * meanwhile); or a list of the parts to fetch: `'menus'` (right-click menu, field dialogs,
 		 * center peek, modal), `'panels'` (Filter, Sort, Settings), `'pages'` (a row's page, and the
-		 * list a table shows beside its side peek) and `'editor'` (the page's text; never idle on a phone,
+		 * list a table set to Show as list shows beside its side peek) and `'editor'` (the page's text; never idle on a phone,
 		 * where it loads as a page opens). They load once the rows have drawn and the browser is idle,
-		 * except the list beside the side peek, which starts with the view. Whatever the setting, the
+		 * except that list, which starts with the view. Whatever the setting, the
 		 * view's own layout loads at once: it draws the rows (with the page preview's code when its cards
 		 * show a page). To load everything up front instead, await `loadAll()` before drawing.
 		 */

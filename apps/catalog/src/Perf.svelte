@@ -77,7 +77,8 @@
 	const twins = part === 'two' ? (['a', 'b'] as const).map((k) => ({ k, source: twin(k), view: makeView(fields, { name: k, kind: 'list' }) })) : []
 	// `add=0`: rows written by code, which the views don't offer to add (Abilities.addRow).
 	if (q.get('add') === '0') source.can = { ...source.can, addRow: false }
-	const view = $state(makeView(fields, { name: 'All', kind, sorts: sortBy ? [{ field: sortBy.replace(/^-/, ''), dir: sortBy.startsWith('-') ? 'desc' : 'asc' }] : [] }))
+	// `peek=list`: a table shows as a list beside its side peek (ViewConfig.sidePeek).
+	const view = $state(makeView(fields, { name: 'All', kind, ...(q.get('peek') === 'list' ? { sidePeek: { show: 'list' as const } } : {}), sorts: sortBy ? [{ field: sortBy.replace(/^-/, ''), dir: sortBy.startsWith('-') ? 'desc' : 'asc' }] : [] }))
 	// part=mount: one kit part, `rows` times, drawn and taken away on demand.
 	const what = q.get('what') ?? 'tag'
 	let mounted = $state(false)
