@@ -36,6 +36,8 @@ export type ReadResult = {
 	doc: Node;
 	/** How many nodes were kept as unsupported. */
 	kept: number;
+	/** The attributes the schema doesn't have, kept and written back by `docJSON`: `callout.tone`, `link.rel`, one each. */
+	unread: string[];
 	/** Something couldn't be kept (no unsupported nodes in this schema): show it, but don't save it. */
 	readOnly: boolean;
 };
@@ -46,7 +48,7 @@ const isJson = (v: unknown): v is Json => typeof v === 'object' && v !== null &&
 
 /** A document from saved JSON: an empty page for none, and every node kept (above). */
 export function readDoc(schema: Schema, json: unknown, makeId?: () => string): ReadResult {
-	const empty = (): ReadResult => ({ doc: finish(schema.topNodeType.create(null, []), makeId ?? seededIds('')), kept: 0, readOnly: false });
+	const empty = (): ReadResult => ({ doc: finish(schema.topNodeType.create(null, []), makeId ?? seededIds('')), kept: 0, unread: [], readOnly: false });
 	if (!json) return empty();
 	if (!isJson(json) || json.type !== schema.topNodeType.name) return { ...empty(), readOnly: true };
 	const reader = new Reader(schema);
@@ -63,9 +65,9 @@ export function readDoc(schema: Schema, json: unknown, makeId?: () => string): R
 		doc.check();
 	} catch (e) {
 		console.warn('[editor] a saved document could not be read; it opens read-only:', e);
-		return { ...empty(), kept: reader.kept, readOnly: true };
+		return { ...empty(), kept: reader.kept, unread: [...reader.unread], readOnly: true };
 	}
-	return { doc, kept: reader.kept, readOnly: reader.lost };
+	return { doc, kept: reader.kept, unread: [...reader.unread], readOnly: reader.lost };
 }
 
 /**
@@ -78,7 +80,7 @@ export function readNode(schema: Schema, node: Node, makeId?: () => string): Rea
 	try {
 		const doc = finish(node, makeId ?? lazyIds(() => JSON.stringify(node.toJSON())));
 		doc.check();
-		return { doc, kept: 0, readOnly: false };
+		return { doc, kept: 0, unread: [], readOnly: false };
 	} catch {
 		return readDoc(schema, node.toJSON(), makeId);
 	}
@@ -99,12 +101,13 @@ function finish(doc: Node, makeId: () => string): Node {
 class Reader {
 	kept = 0;
 	lost = false;
+	unread = new Set<string>();
 	constructor(private schema: Schema) {}
 
 	/** The page itself: null when what it holds isn't a list of blocks. */
 	page(json: Json): Json | null {
 		if (json.content != null && !Array.isArray(json.content)) return null;
-		return { ...json, attrs: this.withUnread(json.attrs, this.schema.topNodeType.spec.attrs) };
+		return { ...json, attrs: this.withUnread(json, this.schema.topNodeType.spec.attrs) };
 	}
 
 	/** One block: itself if it reads and fits, else kept whole (or dropped, if it can't be kept). */
@@ -123,9 +126,9 @@ class Reader {
 		if (!isJson(json)) return json;
 		if (!this.readable(json)) return this.wrapJSON(json, inline);
 		const known = this.schema.nodes[json.type!];
-		const attrs = this.withUnread(json.attrs, known.spec.attrs);
-		const marks = json.marks?.some((m) => this.withUnread((m as Json).attrs, this.schema.marks[(m as Json).type!].spec.attrs) !== (m as Json).attrs)
-			? json.marks.map((m) => ({ ...(m as Json), attrs: this.withUnread((m as Json).attrs, this.schema.marks[(m as Json).type!].spec.attrs) }))
+		const attrs = this.withUnread(json, known.spec.attrs);
+		const marks = json.marks?.some((m) => this.withUnread(m as Json, this.schema.marks[(m as Json).type!].spec.attrs) !== (m as Json).attrs)
+			? json.marks.map((m) => ({ ...(m as Json), attrs: this.withUnread(m as Json, this.schema.marks[(m as Json).type!].spec.attrs) }))
 			: json.marks;
 		if (attrs !== json.attrs || marks !== json.marks) json = { ...json, attrs, ...(marks && { marks }) };
 		if (!Array.isArray(json.content)) return json;
@@ -134,10 +137,11 @@ class Reader {
 	}
 
 	/** Saved attributes with those the schema doesn't have put together under `unread`, so a save writes them back. */
-	private withUnread(attrs: unknown, known: Record<string, unknown> | undefined | null): Record<string, unknown> | undefined {
+	private withUnread({ type, attrs }: Json, known: Record<string, unknown> | undefined | null): Record<string, unknown> | undefined {
 		if (!isJson(attrs) || !known || !(UNREAD in known)) return attrs as undefined;
 		let unread: Record<string, unknown> | null = null;
 		for (const key of Object.keys(attrs)) if (!(key in known) && attrs[key] !== undefined) (unread ??= {})[key] = attrs[key];
+		for (const key in unread) this.unread.add(`${type}.${key}`);
 		return unread ? { ...attrs, [UNREAD]: unread } : attrs;
 	}
 

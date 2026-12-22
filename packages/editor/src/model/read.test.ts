@@ -118,6 +118,18 @@ describe('readDoc', () => {
 	});
 });
 
+describe('attributes the schema lacks', () => {
+	it('are named, once each, and written back', () => {
+		const tone = { type: 'paragraph', attrs: { tone: 'calm' }, content: [{ type: 'text', text: 'a', marks: [{ type: 'link', attrs: { href: '/x', campaign: 'may' } }] }] };
+		const json = { type: 'doc', content: [tone, { ...tone, attrs: { tone: 'loud' } }] };
+		const read = readDoc(schema, json);
+		expect(read.unread.sort()).toEqual(['link.campaign', 'paragraph.tone']);
+		expect(read).toMatchObject({ kept: 0, readOnly: false });
+		expect(docJSON(read.doc)).toMatchObject(json);
+		expect(readDoc(schema, { type: 'doc', content: [] }).unread).toEqual([]);
+	});
+});
+
 describe('a page just read', () => {
 	it('is known to be normal, with its ids, so the first change checks only what it touched', () => {
 		const { doc } = readDoc(schema, page(para(text('one')), { type: 'flat_list_item', attrs: { kind: 'bullet', depth: 3 }, content: [text('too deep')] }, para(text('three'))));
