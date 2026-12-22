@@ -21,7 +21,7 @@ npm run dev -w starter
 Open the address it prints (http://localhost:5345). The starter has each piece a new app keeps:
 
 - A `DesktopShell` with a `Sidebar` of two pages, and Settings and the `ThemeMenu` in its footer. On a phone the sidebar is a `SidebarDrawer`.
-- A Settings dialog (⌘,) with an Appearance page, in `Settings.svelte`.
+- A Settings dialog (⌘,) with an Appearance page, in `Settings.svelte`. Its code loads when Settings is wanted, not with the first screen.
 - The theme, put on the page before it paints, so a reload doesn't flash.
 - One `Toaster` and one `CommandPalette` (⌘K), which lists the commands in an `ActionRegistry`.
 - The kit's icons, registered so none is fetched while the app runs.
