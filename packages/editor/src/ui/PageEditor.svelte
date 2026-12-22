@@ -112,6 +112,9 @@
 	import KeyboardToolbarHosted from './KeyboardToolbarHosted.svelte'
 	import { touchScreen } from './touch-dock.svelte'
 	import { keyboardToolbarHost } from './keyboard-host.svelte'
+	import { blockCard, heldName, runBlockCard } from './keyboard-toolbar'
+	import { blockActionsAt } from './block-actions'
+	import type { BlockMenuOpen } from '../extensions/block-handles'
 	import { findExtensions } from './find-ui'
 	import { emojiExtensions, type EmojiSearch } from './emoji-ui'
 	import { toggleHeadings as toggleHeadingsExt } from '../extensions/toggle-heading'
@@ -393,6 +396,28 @@
 	}
 	let unsaved: Node | null = null
 	let blockMenu: BlockMenu
+	/** The block menu from its grip, a key or the keyboard toolbar. Where a picture's bar isn't shown (a touch screen), its rows are here too. */
+	function openBlockMenu(m: Parameters<BlockMenuOpen>[0]) {
+		const own = view && touch && m.blocks.length === 1 ? blockActionsAt(view, m.blocks[0]) : undefined
+		blockMenu.open({ ...m, own })
+	}
+	/** A finger held a block: its menu, drawn by the shell around the page where there is one. */
+	function holdBlock({ pos, x, y }: { pos: number; x: number; y: number }) {
+		const v = view
+		const node = v?.state.doc.nodeAt(pos)
+		if (!v || !node) return
+		const own = blockActionsAt(v, pos)
+		const host = keyboardToolbarHost()
+		if (!host?.card) return blockMenu.open({ blocks: [pos], boxed: false, anchor: { x, y }, keyboard: false, own, touch: true })
+		const ownRows = own?.rows() ?? []
+		host.card(heldName(node.type.name), [...ownRows, ...blockCard(v.state, pos)], (id) => {
+			// The page may have changed under the card: the row is this block's or nobody's.
+			if (v.isDestroyed || v.state.doc.nodeAt(pos)?.type !== node.type) return
+			if (own && (id === 'card:delete' || ownRows.some((r) => r.id === id))) return own.run(id)
+			runBlockCard(v, id, pos)
+			if (id === 'card:above' || id === 'card:below') v.focus()
+		})
+	}
 
 	let bar = $state<BarState | null>(null)
 	let slash = $state<SlashState | null>(null)
@@ -711,7 +736,7 @@
 			onerror: fail,
 			title: titled?.title,
 			onsection: (path) => untrack(() => (path ? onsection?.(path) : onsectiongone?.())),
-			blockMenu: { onmenu: (m) => blockMenu.open(m), grip: (el) => shellTooltip({ text: 'Drag to move, click for options', keys: '⌘/' })(el) },
+			blockMenu: { onmenu: openBlockMenu, onhold: holdBlock, onlift: () => keyboardToolbarHost()?.lift?.(), grip: (el) => shellTooltip({ text: 'Drag to move, click for options', keys: '⌘/' })(el) },
 			insertLine: { line: insertLine, button: (el) => shellTooltip({ text: 'Insert a paragraph here' })(el) },
 			toggleChevron: (el) => {
 				// Open or Close, as the toggle is now; the tip is put back with the new word on each change.
