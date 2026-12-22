@@ -104,7 +104,14 @@ describe('files built to stall a check', () => {
 	});
 	it('copies in a chain or a circle don’t stop the check', () => {
 		expect(svg('<g id="a"><use href="#b"/></g><g id="b"><use href="#a"/></g><use href="#a"/>')).toContain('<use');
-		quick(() => svg(Array.from({ length: 5000 }, (_, i) => `<g id="c${i}"><use href="#c${i + 1}"/></g>`).join('')));
+		// Timed against as many copies with no chain, so the time the SVG cleaner takes on a slow machine cancels out.
+		const time = (to: (i: number) => number) => {
+			const from = performance.now();
+			svg(Array.from({ length: 5000 }, (_, i) => `<g id="c${i}"><use href="#c${to(i)}"/></g>`).join(''));
+			return performance.now() - from;
+		};
+		time(() => 5000);
+		expect(time((i) => i + 1)).toBeLessThan(time(() => 5000) * 4 + 200);
 	});
 	it('a huge file that isn’t an SVG isn’t read whole to find out', async () => {
 		const big = new Blob([new Uint8Array(SNIFF_BYTES).fill(1), new Uint8Array(6_000_000)]);
