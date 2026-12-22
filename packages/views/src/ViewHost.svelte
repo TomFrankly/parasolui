@@ -336,7 +336,7 @@
 	import { pageEditor } from './page/page-editor'
 	import { drawsPagePreview, pagePreview } from './gallery/page-preview'
 	import { hostDialogs, rowPages, toolbarPanels, trashDialog, PRELOAD_PARTS, type Preload, type PreloadPart } from './host-later'
-	import { RELOAD_SAYS, whenIdle, type Lazy } from '@parasolui/ui/lazy'
+	import { reloadPage, reloadSays, whenIdle, type Lazy } from '@parasolui/ui/lazy'
 	import PageWait from './page/PageWait.svelte'
 	import { watchPageEdits } from './parts/hold-rows'
 	import LayoutSkeleton from './parts/LayoutSkeleton.svelte'
@@ -993,8 +993,8 @@
 		failing.add(code)
 		const again = () => (failing.delete(code), code.load().then(redo, () => didntLoad(code, redo, drop)))
 		vm.toaster?.error(`${code.name} didn't load`, {
-			description: code.reload ? RELOAD_SAYS : undefined,
-			action: code.reload ? { label: 'Reload', onClick: () => location.reload() } : { label: 'Try again', onClick: () => void again() },
+			description: code.reload ? reloadSays() : undefined,
+			action: code.reload ? { label: 'Reload', onClick: () => void reloadPage({ toaster: vm.toaster }) } : { label: 'Try again', onClick: () => void again() },
 			onDismiss: () => failing.delete(code),
 		})
 	}
