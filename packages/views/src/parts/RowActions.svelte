@@ -135,7 +135,7 @@
 	<DropdownMenu.Separator />
 	{@render vm.rowMenu({ row, rows: targets, field })}
 {/if}
-{#if vm.source.removeRows}
+{#if vm.canRemove}
 	<DropdownMenu.Separator />
 	<DropdownMenu.Item variant="destructive" disabled={partial} onSelect={() => vm.removeRows(targets)} data-testid="menu-delete"><ParasolIcon name="lucide:trash-2" />{vm.deleteWords?.label ?? `Delete${many}`}{#if !field}<DropdownMenu.Shortcut keys="⌫" />{/if}</DropdownMenu.Item>
 {/if}

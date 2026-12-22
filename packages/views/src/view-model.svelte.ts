@@ -196,7 +196,7 @@ export type FieldMenuItem = {
 /** What a read-only view leaves out of its source: every way to change the rows, the properties or a page. */
 const WRITES = new Set<PropertyKey>(['addRow', 'removeRows', 'moveRows', 'reorder', 'restoreRows', 'purgeRows', 'trashed', 'addField', 'updateField', 'removeField', 'moveField', 'duplicateField', 'setFormula', 'setReverse', 'setBody', 'putImage', 'uploadFile', 'undo', 'redo'])
 /** A read-only view's abilities: nothing to edit, move, add or undo; opening rows as the source says. */
-const READ_ONLY: Partial<Abilities> = { edit: false, editFields: false, moveRows: false, addRow: false, undo: false }
+const READ_ONLY: Partial<Abilities> = { edit: false, editFields: false, moveRows: false, addRow: false, removeRows: false, undo: false }
 
 /**
  * The source as the views see it. One that says `can.addRow: false` is without `addRow`, so every way
@@ -2022,14 +2022,14 @@ export class ViewModel {
 	 * they were, values and page included. No confirm: the toast replaces it.
 	 */
 	removeRows(ids: string[]) {
-		if (!this.source.removeRows || !ids.length) return
+		if (!this.canRemove || !ids.length) return
 		const name = ids.length === 1 ? this.title(ids[0]) : ''
 		// Triage: the row after the deleted ones (else the one before) is selected, ready for the next key.
 		const gone = new Set(ids)
 		const shown = this.rows
 		const first = shown.findIndex((r) => gone.has(r))
 		const after = this.triage && first >= 0 ? (shown.slice(first).find((r) => !gone.has(r)) ?? shown.slice(0, first).findLast((r) => !gone.has(r))) : undefined
-		this.source.removeRows(ids)
+		this.source.removeRows!(ids)
 		this.sel.clear()
 		if (after) {
 			this.sel.pickRow(after, 'only')
@@ -2051,6 +2051,12 @@ export class ViewModel {
 					label: 'Undo',
 					undo: true,
 					onClick: () => this.#removed === removed && removed.at === this.#srcSteps && this.undo(),
+	/** Whether rows can be deleted here: the source has `removeRows`, and lets people (Abilities.removeRows). */
+	get canRemove() {
+		const { can, removeRows } = this.source
+		return !!removeRows && (can.removeRows ?? !!can.edit)
+	}
+
 				},
 			})
 		}

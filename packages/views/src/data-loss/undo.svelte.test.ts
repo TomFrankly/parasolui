@@ -202,3 +202,12 @@ describe('what a source does not let people do', () => {
 		expect(stored(source)).toBe(was)
 	})
 })
+	it('delete: `removeRows` says so by itself, either way', () => {
+		const { source, vm } = make()
+		source.can = { ...source.can, edit: false, removeRows: true }
+		vm.removeRows(['r0'])
+		expect(source.rows).not.toContain('r0')
+		source.can = { ...source.can, edit: true, removeRows: false }
+		vm.removeRows(['r1'])
+		expect(source.rows).toContain('r1')
+	})

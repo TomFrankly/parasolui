@@ -362,6 +362,13 @@ export type Abilities = {
 	 */
 	addRow?: boolean
 	/**
+	/**
+	 * Whether views offer to delete rows (Delete, the row menu, the bulk bar, a page's menu), for a
+	 * source that has `removeRows`. Left out, it follows `edit`: rows whose values can't be changed
+	 * can't be deleted either. `true` with no `edit` lets people delete whole rows only (a log, a list
+	 * of files); `false` keeps rows from being deleted while their values change.
+	 */
+	removeRows?: boolean
 	 * Whether a property's changes (deleting one) are undo steps, when the source has `undo`. On when
 	 * missing; `false` makes Delete property ask first (Dialog.Danger) instead of offering Undo, for a
 	 * source whose property changes go to a server that can't take them back.

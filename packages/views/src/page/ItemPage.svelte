@@ -471,7 +471,7 @@
 				{#if vm.source.addRow || menu}<DropdownMenu.Separator />{/if}
 				{@render writing?.menu?.(id)}
 				<TableOfContentsMenu />
-				{#if vm.source.removeRows}
+				{#if vm.canRemove}
 					<DropdownMenu.Separator />
 					<DropdownMenu.Item variant="destructive" onSelect={() => (vm.close(), vm.removeRows([id]))} data-testid="page-delete"><ParasolIcon name="lucide:trash-2" />{vm.deleteWords?.label ?? 'Delete'}</DropdownMenu.Item>
 				{/if}

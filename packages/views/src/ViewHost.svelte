@@ -1301,7 +1301,7 @@
 			a('previous', 'Select previous row', ['ArrowUp'], press('ArrowUp'), { enabled: rows, icon: 'lucide:arrow-up' }),
 			a('open', 'Open selected row', ['Mod+Enter'], () => vm.cursor && vm.open(vm.cursor), { enabled: () => !!vm.cursor, icon: 'lucide:panel-right-open' }),
 			a('delete', vm.deleteWords?.label ?? 'Delete selected rows', ['Delete', 'Backspace'], () => vm.removeRows(picked()), {
-				enabled: () => !!vm.source.removeRows && picked().length > 0,
+				enabled: () => vm.canRemove && picked().length > 0,
 				labelNow: () => vm.deleteWords?.label ?? (picked().length > 1 ? `Delete ${picked().length} rows` : 'Delete selected row'),
 				icon: 'lucide:trash-2',
 				noRecent: true,
