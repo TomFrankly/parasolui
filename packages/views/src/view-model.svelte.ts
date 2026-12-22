@@ -21,6 +21,7 @@ import { dirLabel } from './toolbar/rule-words'
 import { parentId, subitemDisplay } from './core/subitems'
 import { Selection } from './selection.svelte'
 import { boundOn, tracked } from './tracked.svelte'
+import { warnDropped } from './dropped-settings'
 import {
 	newId,
 	hideRows,
@@ -201,18 +202,22 @@ const READ_ONLY: Partial<Abilities> = { edit: false, editFields: false, moveRows
  * makes. A read-only view's (ViewHost's `readOnly`) is without every way to change anything
  * (WRITES) and says so in `can`, so each control that edits is left out by the check it already
  * makes for a source that can't. Read when the view model is made: set both before the view is drawn.
+ *
+ * In development `updateField` also says when the app's source (`own`) ignores what it was sent.
  */
-function asViewed<S extends DataSource>(source: S, readOnly: boolean): S {
+function asViewed<S extends DataSource>(source: S, readOnly: boolean, own: DataSource): S {
 	const hide = readOnly ? WRITES : source.can.addRow === false && source.addRow ? new Set<PropertyKey>(['addRow']) : null
-	if (!hide) return source
+	const updateField = import.meta.env?.DEV && !readOnly && own.updateField ? warnDropped(own) : null
+	if (!hide && !updateField) return source
 	const bound = boundOn(source)
 	/** One read-only `can` per `can` the source has, so a read gives the same object while it stays. */
 	const cans = new WeakMap<Abilities, Abilities>()
 	return new Proxy(source, {
 		get(target, prop) {
-			if (hide.has(prop)) return undefined
+			if (hide?.has(prop)) return undefined
 			// On the source itself (not the proxy), so its private fields and getters work.
 			const v = Reflect.get(target, prop, target)
+			if (updateField && prop === 'updateField') return v && updateField
 			if (readOnly && prop === 'can') {
 				let c = cans.get(v as Abilities)
 				if (!c) cans.set(v as Abilities, (c = { ...(v as Abilities), ...READ_ONLY }))
@@ -220,7 +225,7 @@ function asViewed<S extends DataSource>(source: S, readOnly: boolean): S {
 			}
 			return bound(v)
 		},
-		has: (target, prop) => !hide.has(prop) && Reflect.has(target, prop),
+		has: (target, prop) => !hide?.has(prop) && Reflect.has(target, prop),
 	})
 }
 
@@ -805,7 +810,7 @@ export class ViewModel {
 		options: { readOnly?: boolean } = {},
 	) {
 		this.readOnly = !!options.readOnly
-		this.source = asViewed(tracked(source), this.readOnly)
+		this.source = asViewed(tracked(source), this.readOnly, source)
 		this.sel = new Selection(
 			() => this.order,
 			() => this.fieldIds,

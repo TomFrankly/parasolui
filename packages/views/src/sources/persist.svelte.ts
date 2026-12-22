@@ -13,6 +13,16 @@
  *   const { source } = persistSource(new MemorySource(FIELDS, []), { key: 'artworks', only: ['favorite'] })
  *   source.load(await fetchArtworks())   // each row's saved `favorite` is back
  *
+ * `only: 'settings'` saves just the properties' settings (a page cover's height, options' order and
+ * colors, number and date formats, names), for an app whose rows are in its own database. Only what
+ * differs from the fields the source was made with is saved, setting by setting, so the app's next
+ * version still changes the rest. Settings of a property the app no longer has are kept in the store,
+ * unused, and come back with it. Properties added or deleted aren't saved: their values are in the app's
+ * rows, so they're the app's to keep. Wait for `ready` before drawing, so the first paint has them.
+ *
+ *   const { source, ready } = persistSource(new MemorySource(FIELDS, rows), { key: 'notes', only: 'settings', store })
+ *   await ready
+ *
  * `version` is the shape of what's saved. Saved data of another version goes to `migrate(saved,
  * from)`, which returns it in this version's shape, or null to start from the seed (no `migrate`:
  * start from the seed). Data saved before there was a version (or by other code) comes as `from` 0.
@@ -32,9 +42,10 @@
  */
 import type { Field, Value } from '../core/model'
 import type { MemoryRow, MemorySource } from './memory.svelte'
+import { changedSettings, settingText, withSettings, type SavedSettings, type SkipSetting } from './field-settings'
 
-/** What's saved: `fields` only when every field is saved (no `only`). */
-export type SavedSource = { fields?: Field[]; rows: MemoryRow[]; bodies?: Record<string, unknown> }
+/** What's saved: `fields` only when every field is saved (no `only`); with `only: 'settings'`, `settings` and no rows. */
+export type SavedSource = { fields?: Field[]; rows: MemoryRow[]; bodies?: Record<string, unknown>; settings?: SavedSettings }
 
 export type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
@@ -55,8 +66,10 @@ export type PersistOptions = {
 	version?: number
 	/** Turns saved data of version `from` (0: saved without a version) into this version's shape; null drops it. */
 	migrate?: (saved: unknown, from: number) => SavedSource | null
-	/** Save only these fields' values, over the seed's rows (by id). Missing: save everything. */
-	only?: string[]
+	/** Save only these fields' values, over the seed's rows (by id), or only the properties' `'settings'`, over the source's fields. Missing: save everything. */
+	only?: string[] | 'settings'
+	/** With `only: 'settings'`: true for a setting the app keeps itself (options that are its own table's rows), which is neither saved nor restored. */
+	skip?: SkipSetting
 	/** Where to keep it; defaults to localStorage. null keeps nothing. */
 	storage?: StorageLike | null
 	/** Keep it in your app's own store instead of `storage` (a file, SQLite over IPC, a server). */
@@ -88,7 +101,9 @@ type Stored = SavedSource & { v: number }
 const isSaved = (v: unknown): v is SavedSource => !!v && typeof v === 'object' && Array.isArray((v as SavedSource).rows)
 
 export function persistSource<S extends MemorySource>(source: S, options: PersistOptions): PersistedSource<S> {
-	const { key, version = 1, migrate, only, onError, store, saveAfter = 300 } = options
+	const { key, version = 1, migrate, skip, onError, store, saveAfter = 300 } = options
+	const justSettings = options.only === 'settings'
+	const only = Array.isArray(options.only) ? options.only : undefined
 	let error: unknown = null
 	let restored = false
 	let failing = false
@@ -109,7 +124,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		if (parsed == null) return null
 		const from = parsed && typeof parsed === 'object' && typeof (parsed as Stored).v === 'number' ? (parsed as Stored).v : 0
 		const saved = from === version ? parsed : migrate ? migrate(parsed, from) : null
-		return isSaved(saved) ? saved : null
+		return isSaved(saved) && !!saved.settings === justSettings ? saved : null
 	}
 
 	// With `only`: the saved values by row id. Rows that arrive later (a fetch that lands after this
@@ -131,9 +146,41 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 			)
 	}
 
+	// With `only: 'settings'`: the fields as the app gives them, what's saved over them, and that as
+	// it was last sent, so an edited row (which changes no setting) sends nothing.
+	const fieldsNow = () => $state.snapshot(source.fields) as Field[]
+	let shipped = justSettings ? fieldsNow() : []
+	let settings: SavedSettings = {}
+	let sent: string | null = settingText({})
+	/** What's changed now, with what was kept for properties that aren't there. */
+	const settingsNow = (): SavedSettings => {
+		const now = fieldsNow()
+		const gone = Object.entries(settings).filter(([id]) => !now.some((f) => f.id === id))
+		return { ...changedSettings(shipped, now, skip), ...Object.fromEntries(gone) }
+	}
+	const loadSource = source.load.bind(source)
+	if (justSettings) {
+		// New fields from the app are its new defaults: what's changed goes over them.
+		source.load = (rows: MemoryRow[], fields?: Field[]) => {
+			if (!fields) return loadSource(rows)
+			settings = settingsNow()
+			shipped = $state.snapshot(fields) as Field[]
+			loadSource(rows, withSettings(shipped, settings, skip))
+		}
+	}
+
 	/** Puts saved data in place of the seed. */
 	const apply = (saved: SavedSource) => {
-		if (only) {
+		if (justSettings) {
+			sent = settingText(saved.settings)
+			// A setting changed here before the store answered stays; the others are as saved.
+			const early = settingsNow()
+			settings = { ...saved.settings }
+			for (const [id, set] of Object.entries(early)) settings[id] = { ...settings[id], ...set }
+			loadSource($state.snapshot(source.data) as MemoryRow[], withSettings(fieldsNow(), settings, skip))
+			restored = true
+			return
+		} else if (only) {
 			for (const r of saved.rows) kept.set(r.id, r.values)
 			source.load($state.snapshot(source.data) as MemoryRow[])
 		} else source.load(saved.rows, saved.fields)
@@ -153,6 +200,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		if (!failing) onError?.(e)
 		failing = true
 		error = e
+		sent = null
 	}
 	const worked = () => {
 		error = null
@@ -171,7 +219,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 					(raw) => {
 						const saved = shaped(raw)
 						// An edit made while the store was answering wins: it's saved over what the store had.
-						if (saved && !changedEarly) {
+						if (saved && (justSettings || !changedEarly)) {
 							applying = true
 							try {
 								apply(saved)
@@ -205,6 +253,13 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 	const save = () => {
 		clearTimeout(timer)
 		if (!storage && !(store && answered)) return
+		if (justSettings) {
+			settings = settingsNow()
+			const text = settingText(settings)
+			if (text === sent) return
+			sent = text
+			return send({ v: version, rows: [], settings })
+		}
 		const data = $state.snapshot(source.data)
 		let rows = data
 		if (only) {
@@ -217,6 +272,9 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		}
 		const bodies = $state.snapshot(source.bodies) as Record<string, unknown>
 		const stored: Stored = { v: version, rows, ...(only ? {} : { fields: $state.snapshot(source.fields) as Field[] }), ...(Object.keys(bodies).length ? { bodies } : {}) }
+		send(stored)
+	}
+	const send = (stored: Stored) => {
 		if (store) {
 			Promise.resolve()
 				.then(() => store.save(key, stored))
@@ -248,6 +306,8 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		save,
 		clear() {
 			clearTimeout(timer)
+			settings = {}
+			sent = null
 			if (store) {
 				Promise.resolve()
 					.then(() => store.remove?.(key))
