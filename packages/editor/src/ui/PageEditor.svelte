@@ -9,7 +9,7 @@
   taken as an edit made elsewhere to the same page, and comes in around the caret (core/reload.ts).
   What was typed here and isn't in it yet stays: blocks changed on either side are both kept, and a
   block changed on both keeps this side's words and offers the other's (`onconflict`, or a notice
-  under the page). An earlier save coming back late changes nothing. Undo goes on working.
+  under the page; until it's answered, what is handed back holds both). An earlier save coming back late changes nothing. Undo goes on working.
   `initialDoc` in place of `doc` is read once and never followed: the app needn't keep the
   page's JSON alive for the editor's life, and opens another version with a {#key}.
 
@@ -81,9 +81,8 @@
 	/** The menu under a pasted address, loaded once someone types or pastes. */
 	const pasteMenu = lazy(() => import('./UrlPasteMenu.svelte'), 'The paste menu', { pick: (m) => m.default })
 
-	/** What makes one page of two (the page changed somewhere else while someone types here), loaded once someone types. */
-	let mergeCode: Promise<typeof import('./changed-elsewhere')> | undefined
-	const loadMerge = () => (mergeCode ??= import('./changed-elsewhere').catch((err) => ((mergeCode = undefined), Promise.reject(err))))
+	/** What makes one page of two (the page changed somewhere else while someone types here), loaded once the page has shown. */
+	const merging = lazy(() => import('./changed-elsewhere'), 'The code that joins two versions of a page')
 
 	/** The keyboard toolbar and the held block's card are a touch screen's, so they load apart from the page. */
 	const touchTools = whenTouched(() => import('./touch-tools'))
@@ -100,6 +99,8 @@
 	import { setBrokenLinks, type BrokenLinks, type LinkOpener } from '../extensions/link'
 	import { JUST_LEFT, keepCaret, restoreCaret } from './caret-keep'
 	import { announce } from '@parasolui/ui/a11y'
+	import { Button } from '@parasolui/ui/button'
+	import { Notice } from '@parasolui/ui/notice'
 	import { shellTooltip } from '@parasolui/ui/desktop'
 	import { insertLine } from '@parasolui/ui/drag'
 	import { keyLabel } from './keys'
@@ -122,7 +123,7 @@
 	import { buildSchema } from '../core/schema'
 	import { createEditor, reloadDoc, pageEditorExtensions } from '../presets/page-editor'
 	import { KnownPages } from './known-pages'
-	import { sameBlock } from '../core/reload'
+	import { bothPages, sameBlock } from '../core/reload'
 	import { directiveViews, type DirectiveViews } from './directive-view.svelte'
 	import { EditorHistory } from './history.svelte'
 	import type { PageConflict, PageEditorHandle } from './editor-handle'
@@ -213,7 +214,8 @@
 		/**
 		 * The page changed somewhere else while someone was typing here, in the same blocks: `mine` is what the page
 		 * keeps, `theirs` the other version, each block's JSON. Changes to different blocks are both kept and don't come
-		 * here. Return true when the app shows it itself; otherwise a notice under the page offers the other version.
+		 * here. Return true when the app shows it itself; otherwise a notice under the page offers the other version,
+		 * and until it's answered `onchange` and `onexit` get the page with both.
 		 */
 		onconflict?: (conflicts: PageConflict[], id: string) => boolean | void
 		/** Read and copy, never change. */
@@ -505,25 +507,33 @@
 	const matches = $derived(slash?.kind === 'block' ? slashFor(slash) : [])
 	const hits = $derived(slash?.kind === 'mention' ? (void phrases, hitsFor(slash)) : [])
 
-	function save() {
-		handOver((d) => onchange(d, owner))
+	function save(leaving = false) {
+		handOver((d) => onchange(d, owner), leaving)
 	}
+	/** The page as it's saved: with both versions of what nobody has chosen between yet, so the other one is never only here. */
+	const kept = (d: Node): Node => (conflicts.length ? merging.current!.withBoth(d, conflicts) : d)
 	/** Hands back what isn't yet. When the app's own code throws, the typing is still here, and is handed back again. */
-	function handOver(give: (doc: unknown | null) => void) {
-		clearTimeout(saveTimer)
+	function handOver(give: (doc: unknown | null) => void, leaving = false) {
 		// A page that can't be read is the app's to keep: nothing is saved over it until someone asks (saveMine).
-		if (!unsaved || unreadable) return
-		const d = unsaved
+		// Nor over one that isn't in this one yet; going away, both are handed over, as well as can be done without the code.
+		if (unreadable || (waiting && !leaving)) return
+		clearTimeout(saveTimer)
+		const mine = waiting ? view!.state.doc : unsaved
+		if (!mine) return
+		const d = waiting ? bothPages(kept(mine), waiting.doc, waiting.bases) : kept(mine)
 		const start = performance.now()
-		unsaved = null
-		since = 0
+		// With a page waiting this one isn't saved as it is: coming back, the two are joined.
+		if (!waiting) {
+			unsaved = null
+			since = 0
+		}
 		known.add(d)
 		try {
 			give(handed(d))
 		} catch (err) {
 			known.drop(d)
-			unsaved ??= d
-			saveTimer = setTimeout(save, TRY_AGAIN)
+			unsaved ??= mine
+			saveTimer = setTimeout(pause, TRY_AGAIN)
 			throw err
 		}
 		longest = Math.max(LONGEST, (performance.now() - start) * 40)
@@ -532,7 +542,7 @@
 		// What's typed after coming back is an undo step of its own.
 		if (view && !view.isDestroyed) view.dispatch(endStep(view.state.tr))
 		takeIn(true)
-		handOver((d) => (onexit ? onexit(d, owner, reason) : onchange(d, owner)))
+		handOver((d) => (onexit ? onexit(d, owner, reason) : onchange(d, owner)), true)
 	}
 	// A new `doc` from outside (an edit made elsewhere: another tab, another window) shows up. Only
 	// what differs changes (reloadDoc), so the caret, the selection, the scroll and undo stay. This
@@ -558,16 +568,18 @@
 			saw(raw)
 			const page = read(input)
 			if (!page.readOnly && !unreadable && known.answer(page.doc, fresh)) return
-			waiting = { ...page, fresh }
+			// What both sides may have started from, as it was when the first page to wait came in: later, those pages are forgotten.
+			waiting = { ...page, bases: waiting?.bases ?? known.bases(fresh) }
 			takeIn()
 		})
 	})
 	/** A page that came in and isn't in this one yet: the code that joins them is still on its way, or a word is being composed. */
-	let waiting: (ReadResult & { fresh: boolean }) | null = null
+	let waiting: (ReadResult & { bases: Node[] }) | null = null
 	/** Someone's words are on a page whose saved copy can't be read any more: saved only if they say so. */
 	let stuck = $state(false)
 	let conflicts = $state.raw<Conflict[]>([])
-	let merging = $state.raw<Awaited<ReturnType<typeof loadMerge>>>()
+	/** The code that joins two pages didn't load, and `waiting` still waits: nothing here is saved. */
+	let apart = $state(false)
 	/** The page that came in, put in this one. */
 	function takeIn(leaving = false): void {
 		// Changing the page under a word being composed would end it: when it's done.
@@ -578,49 +590,73 @@
 			unreadable = true
 			clearTimeout(saveTimer)
 			// Words typed here and not saved stay on the page; it can't be saved over the one that came.
-			stuck = !!unsaved
+			stuck = !!unsaved || apart || conflicts.length > 0
+			apart = false
 			if (!stuck) reloadDoc(view, page.doc)
 			return
 		}
 		const wasUnreadable = unreadable && !stuck
 		unreadable = stuck = false
-		const bases = wasUnreadable ? [] : known.bases(page.fresh)
-		const mine = view.state.doc
-		if (!bases.length || (!unsaved && bases.length === 1) || sameBlock(mine, page.doc)) return show(page.doc, page.doc)
-		if (!merging) {
-			loadMerge().then(
-				(m) => ((merging = m), takeIn()),
-				(err) => {
-					// Offline, or the app was updated: what's typed here is kept and saved, and that is said.
-					console.error("The code that joins two versions of a page didn't load", err)
-					waiting = null
-					fail('This page was also changed somewhere else, and that version can’t be shown here.')
-					if (unsaved) changed(unsaved)
-				},
-			)
+		const bases = wasUnreadable ? [] : page.bases
+		const was = view.state.doc
+		const open = conflicts
+		if (!bases.length || (!open.length && ((!unsaved && bases.length === 1) || sameBlock(was, page.doc)))) return show(page.doc, page.doc)
+		const code = merging.current
+		if (!code) {
+			// One try at a time; the next is with the next typing, or once the connection is back.
+			if (!asked)
+				asked = merging.load().then(
+					() => ((asked = undefined), (again = false), takeIn()),
+					(err) => {
+						asked = undefined
+						// The connection came back while this try was failing.
+						if (again) return ((again = false), takeIn())
+						console.error("The code that joins two versions of a page didn't load", err)
+						apart = !!waiting
+					},
+				)
 			return
 		}
-		const base = merging.nearest(bases, page.doc)
-		if (!unsaved && base === bases.at(-1)) return show(page.doc, page.doc)
-		const merged = merging.mergeDocs(base, mine, page.doc, { known: bases, given: known.given() })
-		show(merged.doc, page.doc)
-		if (!merged.conflicts.length || onconflict?.(merged.conflicts.map((c) => ({ mine: docJSON(c.mine), theirs: docJSON(c.theirs) })), owner)) return
-		// A block changed there twice is asked about once, with its latest words.
-		conflicts = [...conflicts.filter((c) => !merged.conflicts.some((d) => d.mine.attrs.id === c.mine.attrs.id)), ...merged.conflicts]
+		if (!open.length && !unsaved && code.nearest(bases, page.doc) === bases.at(-1)) return show(page.doc, page.doc)
+		const now = code.join(bases, was, page.doc, open, known.given())
+		let taken: boolean | void = false
+		try {
+			taken = now.found.length > 0 && onconflict?.(now.found.map((c) => ({ mine: docJSON(c.mine), theirs: docJSON(c.theirs) })), owner)
+		} catch (err) {
+			console.error('onconflict failed, so the page shows the other version itself', err)
+		}
+		conflicts = taken ? now.open : [...now.open, ...now.found]
+		show(now.doc, page.doc)
+	}
+	let asked: Promise<void> | undefined
+	let again = false
+	/** The notice was answered: what is saved has both versions, so the page is saved again as chosen. */
+	function answered() {
+		conflicts = []
+		if (!view) return
+		if (!known.isNewest(view.state.doc)) return changed(view.state.doc)
+		// Keep both, of a page saved with both: saving it once more could only go over a newer one.
+		clearTimeout(saveTimer)
+		unsaved = null
+		since = 0
 	}
 	/** Puts `next` on show; `theirs` is what the app has. What it doesn't have yet is saved. */
 	function show(next: Node, theirs: Node) {
 		waiting = null
+		apart = false
 		known.add(theirs, true)
 		if (reloadDoc(view!, next)) applySection()
 		clearTimeout(saveTimer)
 		unsaved = null
 		since = 0
-		if (!sameBlock(view!.state.doc, theirs) && next !== theirs) changed(view!.state.doc)
+		if (next !== theirs && !sameBlock(kept(view!.state.doc), theirs)) changed(view!.state.doc)
 	}
-	/** "Save mine" on a page whose saved copy can't be read. */
+	/** "Save mine instead": over a saved copy that can't be read, or one that couldn't be joined with this. */
 	function saveMine() {
-		unreadable = stuck = false
+		if (waiting) known.add(waiting.doc, true)
+		waiting = null
+		unreadable = stuck = apart = false
+		unsaved ??= view!.state.doc
 		save()
 	}
 	/** Shows the `section` prop's section (again: a loaded document starts with the whole page). */
@@ -647,7 +683,7 @@
 	$effect(() => {
 		if (toolbarShown && !tools) touchTools().then((m) => (tools = m), (err) => console.error("The keyboard toolbar didn't load", err))
 	})
-	$effect(() => untrack(() => whenIdle(blockMenuCode, editorMenu)))
+	$effect(() => untrack(() => whenIdle(blockMenuCode, editorMenu, ...(readOnly ? [] : [merging]))))
 	$effect(() => {
 		if (linkPreview) linkCard.preload()
 	})
@@ -718,17 +754,18 @@
 			since = Date.now()
 			// Once a burst of typing, so one that failed (offline) is tried again, but not on every key.
 			if (!pasteMenu.current) pasteMenu.preload()
-			if (!merging) loadMerge().then((m) => (merging = m), () => {})
+			if (!merging.current) merging.load().catch(() => {})
 		}
 		clearTimeout(saveTimer)
-		saveTimer = setTimeout(pause, Math.max(0, Math.min(SAVE_AFTER, since + longest - Date.now())))
+		saveTimer = setTimeout(pause, waiting ? SAVE_AFTER : Math.max(0, Math.min(SAVE_AFTER, since + longest - Date.now())))
 	}
 	/** Typing stopped, or went on for long enough. */
 	function pause() {
 		takeIn()
 		if (!waiting) save()
 		// A page that came in is waiting for its code or for a word being composed: saving now would write over it.
-		else saveTimer = setTimeout(pause, SAVE_AFTER)
+		// Once the code has failed, the next typing asks again.
+		else if (!apart) saveTimer = setTimeout(pause, SAVE_AFTER)
 	}
 	function fail(message: string) {
 		error = message
@@ -937,18 +974,21 @@
 		// unless it's untracked.
 		view.dom.addEventListener('blur', () => untrack(() => ((focused = false), typing && (typing = false), (blurredAt = Date.now()))))
 		if (!untrack(() => readOnly) && restoreCaret(owner, view)) ((focused = true), readDates())
-		untrack(() => onready?.({ view: view!, history, reveal: (target) => !!view && reveal(view, target), flush: save, editLink, canEditLink }))
+		untrack(() => onready?.({ view: view!, history, reveal: (target) => !!view && reveal(view, target), flush: () => (takeIn(true), save()), editLink, canEditLink }))
 		// A drag from the page's margin selects whole blocks: the margin is the host's box area (an
 		// element marked data-box-select-area, the page around the editor), else the editor's own parent.
 		const stopBox = initBoxSelect(view, mount.closest<HTMLElement>('[data-box-select-area]') ?? mount.parentElement ?? mount)
 		window.addEventListener('scroll', remeasure, { capture: true, passive: true })
 		window.addEventListener('resize', remeasure)
+		const online = () => ((again = !!asked), takeIn())
+		window.addEventListener('online', online)
 		const stopLeave = onPageLeave(saveOnExit, window, true)
 		const stopWords = untrack(() => onwords) ? onWordCount(view, (count) => onwords?.(count)) : () => {}
 		return () => {
 			stopWords()
 			stopBox()
 			stopLeave()
+			window.removeEventListener('online', online)
 			window.removeEventListener('scroll', remeasure, { capture: true })
 			window.removeEventListener('resize', remeasure)
 		}
@@ -958,7 +998,7 @@
 		undoSurface.unregister()
 		titled?.leave()
 		takeIn(true)
-		save()
+		save(true)
 		clearTimeout(errorTimer)
 		unregisterReveal?.()
 		unregisterView?.()
@@ -968,8 +1008,15 @@
 
 <div class="pm-host" bind:this={mount} data-testid="page-editor"></div>
 {#if unreadable && !stuck}<p class="mt-2 text-label text-muted-foreground" role="status">Part of this page can't be read here, so it's read-only.</p>{/if}
-{#if merging && editor && (stuck || conflicts.length)}
-	<merging.ChangedElsewhere view={editor} {stuck} onsave={saveMine} bind:conflicts />
+{#if stuck || apart}
+	<div class="sticky bottom-2 z-10 mt-2" data-testid="changed-elsewhere">
+		<Notice tone="error" icon="lucide:triangle-alert">
+			{stuck ? "This page was changed somewhere else and can't be read here, so what you typed isn't saved." : "This page was also changed somewhere else. The two versions can't be put together right now, so what you typed isn't saved."}
+			{#snippet action()}<Button size="xs" variant="outline" onclick={saveMine}>Save mine instead</Button>{/snippet}
+		</Notice>
+	</div>
+{:else if merging.current && editor && conflicts.length}
+	<merging.current.ChangedElsewhere view={editor} {conflicts} onanswer={answered} />
 {/if}
 {#if error}<p class="mt-2 text-label text-destructive" role="alert">{error}</p>{/if}
 <input bind:this={fileInput} type="file" class="hidden" multiple {accept} onchange={picked} tabindex="-1" aria-hidden="true" />
