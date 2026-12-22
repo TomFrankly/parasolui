@@ -31,6 +31,21 @@ Edits change the source or the views, and nothing reaches a disk until you conne
 
 A part with no store keeps its state until a reload, so check every row of this table before shipping.
 
+### When the tab closes
+
+A save that goes through a worker, to another process or over the network is a message, and a tab that closes takes the messages it just sent with it. Without help, the words typed in the last half second are lost. The kit keeps them: as the page closes, reloads or is hidden, whatever the store hasn't confirmed also goes to localStorage, and the next visit saves it.
+
+| How you save                          | What to do                                             |
+| ------------------------------------- | ------------------------------------------------------ |
+| `persistSource` with a `store`        | Nothing: wait for `ready` before you draw, as always   |
+| Tables of your own                    | Save with [`saveQueue`](#notes-in-a-table-of-your-own) |
+| `QuerySource`, database on the device | Pass [`keepUnsaved`](#rows-in-their-own-table)         |
+| `persistedViews`                      | Nothing                                                |
+
+- What was kept never replaces something newer: if another tab or device saved the same thing since, that stays.
+- localStorage holds about 5 MB. If the changes don't fit, the smaller ones are kept and the browser asks before the tab closes, which gives the save time to finish. Save uploads as soon as they're added, and keep a link to them in the page rather than the file itself.
+- If several people sign in on one browser, put the person's id in the key, and call the queue's `clear()` when someone signs out.
+
 ## Saving a source in this browser
 
 `persistSource` wraps a `MemorySource` and saves every change: rows, properties and pages. The source starts from your seed, and whatever was saved replaces it. The Tasks demo keeps its data this way, with a Reset data setting that puts the seed back:
@@ -145,6 +160,30 @@ try {
 
 SQLite opened this way works in one tab at a time, so a second tab gets "The app is open in another tab."
 
+### Notes in a table of your own
+
+An app whose notes are rows in its own table saves each change itself. `saveQueue` does the timing: it collects changes, saves them 300 ms after the last one, sends one save at a time, tries a failed save again, and keeps [what a closing tab couldn't save](#when-the-tab-closes).
+
+::file[packages/views/src/guide/own-tables.svelte.ts#queue]
+
+Keep a time with each row, so a change left by an earlier visit goes in only where it's newer than the row. A deleted note keeps its row with no `json`, or an old change could bring it back:
+
+::file[packages/views/src/guide/own-tables.svelte.ts#sql]
+
+In the worker, a save is one transaction, and the answer goes back once it's done:
+
+```js
+db.transaction(() => {
+	for (const { id, value, at } of changes) {
+		db.exec(left ? SAVE_LEFT : SAVE, { bind: [id, value && JSON.stringify(value), at] })
+	}
+})
+```
+
+- `queue.unsaved` and `queue.error` are reactive: show them as Saving and Couldn't save.
+- `await flush()` before an export, or before a reload into a new version.
+- Read the rows only after `ready`. Read them before, and the page opens with the old text.
+
 ### When the store can't be read
 
 A database that won't open looks the same as an empty one if you only draw the source: it still has your seed. To protect what's there, `persistSource` saves nothing for the rest of a visit in which `load` rejected, and sets `error`. Two things are up to you:
@@ -189,7 +228,7 @@ await tasks.ready
 if (tasks.error) throw tasks.error // Couldn't be read: show that, not an empty app.
 ```
 
-Draw `tasks.source` with `views`. The source shows the seed until `ready`. Saves wait for a quiet moment (`saveAfter`, 300 ms), so typing in a page doesn't send every key over IPC. Before the window closes or reloads, `await` the `flush()` that `persistSource` also returns: it sends what is still waiting and settles once the store has it, or rejects with the store's error.
+Draw `tasks.source` with `views`. The source shows the seed until `ready`. Saves wait for a quiet moment (`saveAfter`, 300 ms), so typing in a page doesn't send every key over IPC. If the window closes in that moment, the next visit [saves what was left](#when-the-tab-closes). Before a reload of your own, `await` the `flush()` that `persistSource` also returns: it sends what is still waiting and settles once the store has it, or rejects with the store's error.
 
 Pass `<DesktopShell remember>` (the default outside an embedded shell) and the sidebar and dock panes keep their sizes in the window's localStorage, which Electron keeps on disk for the app.
 
@@ -202,5 +241,13 @@ Saving the whole source as one JSON value is fine for thousands of rows. For mor
 - `saveBody` saves a page.
 - `saveField` saves a property's settings, such as a cover's height.
 - `putImage` stores an uploaded picture (in a folder under `userData`, say) and returns the value the row keeps.
+
+If the database is on the device, pass `keepUnsaved` with a key of your own, and edits a closing window couldn't send go in on the next visit:
+
+```ts
+const source = new QuerySource('notes', FIELDS, transport, { keepUnsaved: 'notes' })
+```
+
+When `records` rejects for a row's page, the page shows the error with a way to try again in place of the editor, so nobody types over text that wasn't read. So reject when a page couldn't be read, and answer `null` only for a page that's empty.
 
 A transport without `saveField` or `putImage` leaves those changes in memory, and the page offers no cover height choices.

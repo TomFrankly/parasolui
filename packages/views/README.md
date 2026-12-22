@@ -443,7 +443,9 @@ Couldn't save. `syncWrites` sends values only; added and removed rows, propertie
 app's to save, from `source.subscribe(({ changes }) => …)`. Edits kept in the browser only (no
 server) are `persistSource(source, { key, version })`. For rows in a database of your own,
 `persistSource(source, { key, only: 'settings', store })` keeps just what people change in the
-properties (a page cover's height, options' colors, number formats, names).
+properties (a page cover's height, options' colors, number formats, names), and `saveQueue` from
+`@parasolui/ui/unsaved` saves the rows. Both keep what a closing tab couldn't save, as does a
+`QuerySource` given `keepUnsaved`.
 
 ## Rows the app doesn't own: a read-only view
 
