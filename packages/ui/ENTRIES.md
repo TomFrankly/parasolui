@@ -1853,6 +1853,12 @@ Anything else in the package is private and can move.
 - `parasol`
 - `themeBootHash`
 
+## `@parasolui/ui/dev-guard`
+
+- `fromOwnPage`
+- `guarded`
+- `hostAllowed`
+
 ## `@parasolui/ui/theme-boot`
 
 - `BOOT_WAIT_MS`

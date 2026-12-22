@@ -14,6 +14,7 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { guarded } from '@parasolui/ui/dev-guard'
 import { tokenChecks } from './checks.mjs'
 
 const NUM = '-?(?:\\d+\\.?\\d*|\\.\\d+)'
@@ -213,7 +214,7 @@ export function saveTokensPlugin(repo) {
 		name: 'catalog-save-tokens',
 		apply: 'serve',
 		configureServer(server) {
-			server.middlewares.use('/__catalog/save-tokens', (req, res) => {
+			const save = (req, res) => {
 				const send = (status, body) => {
 					res.statusCode = status
 					res.setHeader('content-type', 'application/json')
@@ -225,7 +226,7 @@ export function saveTokensPlugin(repo) {
 				} catch {
 					origin = 'invalid'
 				}
-				if (req.method !== 'POST' || !local(req.headers.host) || !local(origin)) return send(403, { error: 'Saving works only from the catalog opened on this computer (localhost).' })
+				if (req.method !== 'POST' || !local(req.headers.host) || origin !== req.headers.host) return send(403, { error: 'Saving works only from the catalog opened on this computer (localhost).' })
 				let body = ''
 				req.on('data', (chunk) => (body += chunk))
 				req.on('end', async () => {
@@ -239,7 +240,8 @@ export function saveTokensPlugin(repo) {
 						send(400, { error: e.message, broken: e.broken })
 					}
 				})
-			})
+			}
+			server.middlewares.use('/__catalog/save-tokens', guarded(server, save))
 		},
 	}
 }

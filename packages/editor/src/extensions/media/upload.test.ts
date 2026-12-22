@@ -64,3 +64,15 @@ describe('several pictures at once', () => {
 		expect(view.dom.querySelector('.ref-uploading')).toBeNull();
 	});
 });
+
+describe('with no uploader of the app’s own', () => {
+	const kept = async (file: File) => decodeURIComponent(escape(atob((await upload(file)).split(',')[1])));
+	it('a file is cleaned before it goes into the document', async () => {
+		const svg = new File(['<svg xmlns="http://www.w3.org/2000/svg" onload="x()"><script>x()</script><rect width="1" height="1"/></svg>'], 'a.svg', { type: 'image/svg+xml' });
+		expect(await kept(svg)).toMatch(/<rect/);
+		expect(await kept(svg)).not.toMatch(/script|onload/);
+	});
+	it('a page of HTML named as a picture is turned away', async () => {
+		await expect(upload(new File(['<html><script>x()</script></html>'], 'cat.png', { type: 'image/png' }))).rejects.toThrow('isn’t really a PNG file');
+	});
+});

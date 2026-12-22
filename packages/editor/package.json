@@ -5,7 +5,8 @@
 	"type": "module",
 	"sideEffects": [
 		"*.css",
-		"./src/extensions/media/paths.ts"
+		"./src/extensions/media/paths.ts",
+		"./src/extensions/media/upload.ts"
 	],
 	"exports": {
 		".": "./src/index.ts",

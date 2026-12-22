@@ -3,11 +3,12 @@
 # demand from the Actions tab (main only). Two jobs:
 #   - build: no secrets. Installs the repo, runs the bench's tests, builds the site from
 #     apps/bench/deploy/site.json (the app under its base path; the landing page and the 404 page
-#     at the root) and passes it on as an artifact.
+#     at the root) and passes the site's files on as an artifact, without the Wrangler config.
 #   - deploy: in the `bench-deploy` environment, which waits for a maintainer's approval and holds
 #     the two secrets, CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID. It installs only the deploy
-#     folder's lockfile (pinned Wrangler, no install scripts), audits it, uploads the built site with
-#     Wrangler and checks the live site with real requests.
+#     folder's lockfile (pinned Wrangler, no install scripts), audits it, writes the
+#     Wrangler config from its own checkout (a config can run commands, so one from the build would
+#     put the build beside the token), uploads the built site with Wrangler and checks the live site with real requests.
 #     It runs only on main, and only once the repo variable BENCH_DEPLOY_READY is `true`: set it
 #     after the environment, its reviewers and its secrets exist (docs/deploy-static-app.md). Until
 #     then it's skipped, so GitHub never makes the environment on its own, without reviewers.
@@ -66,7 +67,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: bench-site
-          path: apps/bench/deploy/out
+          path: apps/bench/deploy/out/public
           if-no-files-found: error
           retention-days: 7
       - name: Say why there's no deploy
@@ -97,7 +98,10 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: bench-site
-          path: apps/bench/deploy/out
+          path: apps/bench/deploy/out/public
+      - name: The Wrangler config, from this checkout
+        working-directory: apps/bench/deploy
+        run: node config.mjs
       - name: Deploy
         working-directory: apps/bench/deploy
         env:

@@ -17,6 +17,7 @@
  */
 import { extensionOf, formatBytes, kindOf, matchKind, type KindName, type UploadKind } from './kinds';
 import { stripMetadata, type MetadataLevel } from './metadata';
+import { plainName } from './names';
 import { ALIASES, EXTENSION, looksLikeSvg, SNIFF_BYTES, sniffType, type SniffedType } from './sniff';
 import { bytesOf, textOf } from './read';
 
@@ -155,7 +156,7 @@ export async function cleanFile(blob: Blob, name: string, rule: UploadRule): Pro
 		bytes = await bytesOf(blob.slice(0, SNIFF_BYTES));
 		type = sniffType(bytes);
 		// An SVG can open with a long comment or doctype: look at all of it.
-		if ((type === 'text/plain' || type === null) && kinds.some((k) => k.types.includes('image/svg+xml')) && blob.size > SNIFF_BYTES) {
+		if ((type === 'text/plain' || type === null) && blob.size > SNIFF_BYTES && blob.size <= Math.max(0, ...kinds.filter((k) => k.types.includes('image/svg+xml')).map((k) => k.maxBytes))) {
 			bytes = await bytesOf(blob);
 			if (looksLikeSvg(new TextDecoder().decode(bytes))) type = 'image/svg+xml';
 		}
@@ -218,13 +219,15 @@ const SAME_KIND: Record<string, readonly string[]> = Object.fromEntries((Object.
  * refuse, at most 120 characters, and (when `ext` is given) the extension of what the file is.
  */
 export function safeName(name: string, ext: string | null): string {
-	const base = (name.split(/[\\/]/).pop() ?? '')
-		// eslint-disable-next-line no-control-regex
-		.replace(/[\u0000-\u001f\u007f<>:"|?*‪-‮⁦-⁩]/g, '')
+	const base = plainName(name.split(/[\\/]/).pop() ?? '')
+		.replace(/[<>:"|?*]/g, '')
 		.replace(/^[\s.]+|[\s.]+$/g, '');
-	const current = extensionOf(base);
+	const said = extensionOf(base);
+	// Past this it isn't an extension but the end of a long name.
+	const current = said.length <= 16 ? said : '';
 	let stem = current ? base.slice(0, -(current.length + 1)) : base;
-	stem = stem.slice(0, 100) || 'file';
+	// The cut can land inside an emoji: its half goes too.
+	stem = plainName(stem.slice(0, 100)) || 'file';
 	const keep = !ext || current === ext || (SAME_KIND[ext] ?? []).includes(current);
 	const finalExt = keep ? current : ext;
 	return finalExt ? `${stem}.${finalExt}` : stem;

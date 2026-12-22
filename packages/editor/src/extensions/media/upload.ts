@@ -11,7 +11,7 @@ import { Plugin, PluginKey } from 'prosemirror-state';
 import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
 import { servicesOf } from '../../core/runtime';
 import { afterBlock, underTable } from '../../model/blocks';
-import { resolveServices, setDefault, type Uploader, type Uploads } from '../../core/services';
+import { defaults, resolveServices, setDefault, type Uploader, type Uploads } from '../../core/services';
 
 export type { Uploader } from '../../core/services';
 
@@ -25,6 +25,25 @@ export function mediaType(file: File): string | null {
 	const known = Object.values(TYPE_BY_EXT);
 	return known.includes(file.type) ? file.type : (byExt ?? null);
 }
+
+/**
+ * By default a file is kept in the document itself, as a data URL: fine for a demo, heavy for big
+ * clips. Apps set their own. It's checked and cleaned first (an SVG's scripts, a photo's location):
+ * whoever the document is shared with gets the file too.
+ */
+const dataUrl: Uploader = async (file) => {
+	const { cleanFile } = await import('@parasolui/uploads/take');
+	const clean = await cleanFile(file, file.name, { kinds: ['image', 'svg', 'video'], others: 'keep' });
+	if (!(clean instanceof File)) throw new Error(clean.message);
+	return new Promise((resolve, reject) => {
+		const r = new FileReader();
+		r.onload = () => resolve(String(r.result));
+		r.onerror = () => reject(new Error(`Couldn't read ${file.name || 'the file'}`));
+		r.readAsDataURL(clean);
+	});
+};
+
+defaults.uploads = { upload: dataUrl };
 
 /** Sets where pictures and clips go (an app's server, a store), for every editor not given its own `services.uploads`. */
 export const setUploader = (u: Uploader): void => setDefault('uploads', { upload: u });
