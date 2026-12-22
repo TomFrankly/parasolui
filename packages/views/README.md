@@ -107,7 +107,8 @@ outside the toolbar (a sidebar) deletes with `deleteView(views, view, toaster)`,
 toast too.
 `persistedViews` takes a fourth argument: `{ drafts: true }` keeps changes to what a view shows
 unsaved until Save, and `{ store: { load, save } }` keeps the views on the app's server as well as
-in the browser.
+in the browser. When the app hears that they changed there (a sync brought in another device's
+change), `views.refresh()` asks for them again and joins them with what isn't saved here yet.
 
 `starters` makes the views for a browser's first visit, and they're saved in localStorage then,
 before anyone changes them. Make them the same on every screen: starters picked by screen size (a

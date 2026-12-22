@@ -61,6 +61,8 @@ Someone will have your app open twice. Each part saves only what changed and put
 
 - Changes to different values, or to different blocks of a page, are all kept. When two people changed the same block, the one on screen stays and the other becomes a copy.
 - `load` and `save` replace the whole source, so two devices that save at the same instant can still lose a change: neither has seen the other's. If your store is on a server, give it `saveChanges(key, changes)` too. It gets each changed row, page or property by itself, and your server applies them one by one.
+- When your server tells the app that the views changed on another device, call `views.refresh()`. It asks the store again and joins the answer with what isn't saved here yet.
+- `persistSource` needs every page in the source, because a page that isn't there counts as deleted. A source that reads its pages when they open (it has `loadBody` or `bodyLoaded`) throws. Use a `QuerySource` for those.
 - A server can also check: keep a version with each page, and refuse a save made from an older one.
 
 ### When something couldn't be saved
