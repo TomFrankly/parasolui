@@ -132,9 +132,20 @@ describe('mergeDocs', () => {
 			expect(new Set(ids).size, `seed ${seed}`).toBe(ids.length);
 		}
 	}, 60_000);
+	it('an id that ended up on another block there leaves no words out', () => {
+		const start = edit(base, (j) => ((j.content[1].attrs.id = 'c'), (j.content[2].attrs.id = 'x')));
+		const mine = edit(start, (j) => (j.content[1].content = words('two, mine')));
+		const theirs = edit(start, (j) => ((j.content[1].attrs.id = 'y'), (j.content[2] = { ...line('three, theirs'), attrs: { id: 'c' } })));
+		expect(text(mergeDocs(start, mine, theirs).doc)).toBe('one|two, mine|three, theirs');
+	});
 });
 
 describe('nearest', () => {
+	it('words that are only alike were not written on this side’s', () => {
+		const [was, mine] = [open(doc(p('Buy'))), open(doc(p('Buy red apples.')))];
+		expect(nearest([was, mine], open(doc(p('Buy green apples.'))))).toBe(was);
+		expect(nearest([was, mine], open(doc(p('Buy red apples and pears.'))))).toBe(mine);
+	});
 	it('finds the save a page was written on', () => {
 		const [first, second, third] = [doc(p('one'), p('two')), doc(p('one'), p('two, more')), doc(p('one, more'), p('two, more'))].map(open);
 		expect(nearest([first, second, third], open(doc(p('one'), p('two'), p('theirs'))))).toBe(first);

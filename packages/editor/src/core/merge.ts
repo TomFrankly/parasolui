@@ -41,13 +41,27 @@ const list = (node: Node): Node[] => Array.from({ length: node.childCount }, (_,
 /** The block is an earlier version of itself, so this side hasn't changed it: it only hasn't got the newest yet. */
 type Old = Record<'mine' | 'theirs', (block: Node) => boolean>;
 
+/**
+ * Which block of `side` each block of `base` is now, and the other way: the one it's paired with, or, for one
+ * that moved, the one with its id. An id can end up on another block (each window names a copy itself), so
+ * one that is already another's pair isn't it: taken for a moved block, it would be left out of the page.
+ */
+function matches(base: Node, side: Node, pairs: number[]): { now: (Node | undefined)[]; was: Map<Node, number> } {
+	const now = pairs.map((j) => (j < 0 ? undefined : side.child(j)));
+	const was = new Map(now.flatMap((n, k) => (n ? [[n, k] as const] : [])));
+	const ids = new Map(list(side).flatMap((n) => (n.attrs.id && !was.has(n) ? [[n.attrs.id as string, n] as const] : [])));
+	list(base).forEach((b, k) => {
+		const n = now[k] ? undefined : ids.get(b.attrs.id);
+		if (n) (now[k] = n), was.set(n, k);
+	});
+	return { now, was };
+}
+
 function children(base: Node, mine: Node, theirs: Node, conflicts: MergeConflict[], old: Old): Node[] {
 	const m = pairBlocks(base, mine);
 	const t = pairBlocks(base, theirs);
-	const byId = (node: Node) => new Map(list(node).flatMap((n) => (n.attrs.id ? [[n.attrs.id as string, n] as const] : [])));
-	const baseIds = byId(base);
-	const mineIds = byId(mine);
-	const theirIds = byId(theirs);
+	const inMine = matches(base, mine, m);
+	const inTheirs = matches(base, theirs, t);
 	const paired = (pairs: number[], side: Node) => new Set(pairs.filter((j) => j >= 0).map((j) => side.child(j)));
 	const inPlace = paired(m, mine);
 
@@ -84,9 +98,9 @@ function children(base: Node, mine: Node, theirs: Node, conflicts: MergeConflict
 	};
 	/** A block of `mine` as it ends up, when the other side has moved it: with that side's words, if only it changed them. */
 	const settle = (x: Node): Node => {
-		const b = baseIds.get(x.attrs.id);
-		const y = theirIds.get(x.attrs.id);
-		return b && y ? both(b, x, y) : x;
+		const k = inMine.was.get(x);
+		const y = k === undefined ? undefined : inTheirs.now[k];
+		return y ? both(base.child(k!), x, y) : x;
 	};
 
 	const out: Node[] = [];
@@ -100,8 +114,9 @@ function children(base: Node, mine: Node, theirs: Node, conflicts: MergeConflict
 		out.push(...added);
 		for (const end = next(t, k, theirs.childCount); j < end; j++) {
 			const y = theirs.child(j);
-			const x = mineIds.get(y.attrs.id);
-			const b = baseIds.get(y.attrs.id);
+			const was = inTheirs.was.get(y);
+			const b = was === undefined ? undefined : base.child(was);
+			const x = was === undefined ? undefined : inMine.now[was];
 			// Moved there, still here: one of them. It goes where they put it, unless it was changed or moved here too.
 			if (x && b && !(inPlace.has(x) && sameBlock(x, b))) continue;
 			if (b && !x && sameBlock(y, b)) continue;
@@ -116,7 +131,7 @@ function children(base: Node, mine: Node, theirs: Node, conflicts: MergeConflict
 		if (x && y) out.push(both(b, x, y));
 		// Deleted on one side: gone, unless the other side has written in it since.
 		else if (x && !sameBlock(x, b)) out.push(settle(x));
-		else if (y && !sameBlock(y, b) && !mineIds.has(y.attrs.id)) out.push(y);
+		else if (y && !sameBlock(y, b) && !inMine.now[k]) out.push(y);
 	}
 	return out;
 }
@@ -135,28 +150,33 @@ function mergeAttrs(base: Node, mine: Node, theirs: Node): { attrs: Record<strin
 }
 
 /**
- * Which of `bases` (oldest first) the page `theirs` was made from: the one it shares most with.
- * A page that came in was often written on an older save than the last one here. As near to two of
- * them, the older: a merge then keeps what was written here since, or offers it.
+ * Which of `bases` (oldest first) the page `theirs` was made from: the one it shares most blocks with.
+ * A page that came in was often written on an older save than the last one here. Sharing as many with
+ * two of them, it's the newer only when it has the words written in between; else the older, so a merge
+ * keeps what was written here since, or offers it. Two sentences that are only alike aren't one made from the other.
  */
 export function nearest(bases: Node[], theirs: Node): Node {
-	const far = (base: Node): [blocks: number, text: number] => {
-		const pairs = pairBlocks(base, theirs);
-		const same = pairs.filter((j, i) => j >= 0 && sameBlock(base.child(i), theirs.child(j))).length;
-		const x = base.textContent;
-		const y = theirs.textContent;
+	const words = (doc: Node): string[] => doc.textBetween(0, doc.content.size, ' ', ' ').match(/[\p{L}\p{N}]+/gu) ?? [];
+	/** How many words differ, from the first that does to the last. */
+	const apart = (x: string[], y: string[]): number => {
 		const most = Math.min(x.length, y.length);
 		let start = 0;
 		while (start < most && x[start] === y[start]) start++;
 		let end = 0;
 		while (end < most - start && x[x.length - 1 - end] === y[y.length - 1 - end]) end++;
-		return [base.childCount + theirs.childCount - 2 * same, x.length + y.length - 2 * (start + end)];
+		return x.length + y.length - 2 * (start + end);
 	};
-	let best = bases[0];
-	let least = far(best);
+	const theirWords = words(theirs);
+	const look = (base: Node) => {
+		const same = pairBlocks(base, theirs).filter((j, i) => j >= 0 && sameBlock(base.child(i), theirs.child(j))).length;
+		const text = words(base);
+		return { base, text, blocks: base.childCount + theirs.childCount - 2 * same, far: apart(text, theirWords) };
+	};
+	let best = look(bases[0]);
 	for (const base of bases.slice(1)) {
-		const d = far(base);
-		if (d[0] < least[0] || (d[0] === least[0] && d[1] < least[1])) (best = base), (least = d);
+		const next = look(base);
+		const between = apart(best.text, next.text);
+		if (next.blocks < best.blocks || (next.blocks === best.blocks && between > 0 && next.far + between <= best.far)) best = next;
 	}
-	return best;
+	return best.base;
 }
