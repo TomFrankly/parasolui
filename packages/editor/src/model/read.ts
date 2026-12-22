@@ -9,6 +9,9 @@
  * was read, so saving never changes what this editor couldn't show. A known block whose content
  * doesn't fit (a code block holding a picture) is kept the same way.
  *
+ * An attribute the schema lacks (on a block, a mark, the page) is kept beside the ones it has, on its
+ * `unread` attribute, and written back where it was: the block edits as usual.
+ *
  * Only when the schema has no unsupported nodes (a small preset without extensions/unsupported)
  * does a read drop anything; it then says `readOnly`, and the host must not save (PageEditor
  * opens such a page read-only with a notice).
@@ -24,7 +27,7 @@
 import type { Node, Schema } from 'prosemirror-model';
 import { Transform } from 'prosemirror-transform';
 import { lazyIds, seededIds, withIds } from './ids';
-import { isNameMention, migrateJSON, UNSUPPORTED_BLOCK, UNSUPPORTED_INLINE, type Json } from './migrate';
+import { isNameMention, migrateJSON, UNREAD, UNSUPPORTED_BLOCK, UNSUPPORTED_INLINE, type Json } from './migrate';
 import { markNormal, normalizeTr } from './normalize';
 
 export { UNSUPPORTED_BLOCK, UNSUPPORTED_INLINE } from './migrate';
@@ -37,6 +40,8 @@ export type ReadResult = {
 	readOnly: boolean;
 };
 
+const PARTS = new Set(['type', 'attrs', 'content', 'marks', 'text']);
+
 const isJson = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /** A document from saved JSON: an empty page for none, and every node kept (above). */
@@ -45,7 +50,8 @@ export function readDoc(schema: Schema, json: unknown, makeId?: () => string): R
 	if (!json) return empty();
 	if (!isJson(json) || json.type !== schema.topNodeType.name) return { ...empty(), readOnly: true };
 	const reader = new Reader(schema);
-	const migrated = migrateJSON(json, schema);
+	const migrated = reader.page(migrateJSON(json, schema));
+	if (!migrated) return { ...empty(), readOnly: true };
 	const blocks: Node[] = [];
 	for (const child of migrated.content ?? []) {
 		const node = reader.block(child);
@@ -95,6 +101,12 @@ class Reader {
 	lost = false;
 	constructor(private schema: Schema) {}
 
+	/** The page itself: null when what it holds isn't a list of blocks. */
+	page(json: Json): Json | null {
+		if (json.content != null && !Array.isArray(json.content)) return null;
+		return { ...json, attrs: this.withUnread(json.attrs, this.schema.topNodeType.spec.attrs) };
+	}
+
 	/** One block: itself if it reads and fits, else kept whole (or dropped, if it can't be kept). */
 	block(json: Json): Node | null {
 		try {
@@ -110,14 +122,30 @@ class Reader {
 	private wrapInside(json: Json, inline: boolean): Json {
 		if (!isJson(json)) return json;
 		if (!this.readable(json)) return this.wrapJSON(json, inline);
+		const known = this.schema.nodes[json.type!];
+		const attrs = this.withUnread(json.attrs, known.spec.attrs);
+		const marks = json.marks?.some((m) => this.withUnread((m as Json).attrs, this.schema.marks[(m as Json).type!].spec.attrs) !== (m as Json).attrs)
+			? json.marks.map((m) => ({ ...(m as Json), attrs: this.withUnread((m as Json).attrs, this.schema.marks[(m as Json).type!].spec.attrs) }))
+			: json.marks;
+		if (attrs !== json.attrs || marks !== json.marks) json = { ...json, attrs, ...(marks && { marks }) };
 		if (!Array.isArray(json.content)) return json;
 		const inner = !!this.schema.nodes[json.type!]?.inlineContent;
 		return { ...json, content: json.content.map((c) => this.wrapInside(c, inner)) };
 	}
 
+	/** Saved attributes with those the schema doesn't have put together under `unread`, so a save writes them back. */
+	private withUnread(attrs: unknown, known: Record<string, unknown> | undefined | null): Record<string, unknown> | undefined {
+		if (!isJson(attrs) || !known || !(UNREAD in known)) return attrs as undefined;
+		let unread: Record<string, unknown> | null = null;
+		for (const key of Object.keys(attrs)) if (!(key in known) && attrs[key] !== undefined) (unread ??= {})[key] = attrs[key];
+		return unread ? { ...attrs, [UNREAD]: unread } : attrs;
+	}
+
 	/** Its type and marks are in the schema, and it isn't an older `{ name }` mention. */
 	private readable(json: Json): boolean {
 		if (!json.type || !this.schema.nodes[json.type] || isNameMention(json)) return false;
+		// Something beside what a node is made of (its text under another key): shown as kept, not as an empty block.
+		for (const key in json) if (!PARTS.has(key) && json[key] !== undefined && json[key] !== null) return false;
 		return (json.marks ?? []).every((m) => isJson(m) && typeof m.type === 'string' && !!this.schema.marks[m.type]);
 	}
 
@@ -147,6 +175,8 @@ export function docJSON(doc: Node): Json {
 function unwrap(json: Json, unset: Record<string, unknown>): Json {
 	if ((json.type === UNSUPPORTED_BLOCK || json.type === UNSUPPORTED_INLINE) && isJson(json.attrs?.json)) return json.attrs.json as Json;
 	let out = json;
+	if (out.marks?.some((m) => (m as Json).attrs && UNREAD in (m as Json).attrs!)) out = { ...out, marks: out.marks.map((m) => putBack(m as Json)) };
+	if (out.attrs?.[UNREAD]) out = putBack(out);
 	// Attributes every block has (an extension's `blockAttrs`, a colour) aren't saved while unset.
 	if (out.attrs && Object.keys(out.attrs).some((k) => k in unset && out.attrs![k] === unset[k] && k !== 'id')) {
 		const attrs = Object.fromEntries(Object.entries(out.attrs).filter(([k, v]) => k === 'id' || !(k in unset) || v !== unset[k]));
@@ -154,6 +184,14 @@ function unwrap(json: Json, unset: Record<string, unknown>): Json {
 		out = Object.keys(attrs).length ? { ...rest, attrs } : rest;
 	}
 	return Array.isArray(out.content) ? { ...out, content: out.content.map((c) => unwrap(c, unset)) } : out;
+}
+
+/** A node's or mark's JSON with the attributes the schema didn't have where they were. */
+function putBack(json: Json): Json {
+	const { [UNREAD]: unread, ...own } = json.attrs ?? {};
+	const attrs = { ...own, ...(unread as Record<string, unknown> | null) };
+	const { attrs: _, ...rest } = json;
+	return Object.keys(attrs).length ? { ...rest, attrs } : rest;
 }
 
 /** The text a kept node shows: its text, or `{{name}}` for an older `{ name }` mention. */

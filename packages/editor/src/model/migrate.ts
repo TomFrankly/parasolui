@@ -21,6 +21,9 @@ export type Json = { type?: string; attrs?: Record<string, unknown>; content?: J
 export const UNSUPPORTED_BLOCK = 'unsupported_block';
 export const UNSUPPORTED_INLINE = 'unsupported_inline';
 
+/** The attribute that holds the saved attributes this schema doesn't have, by name (core/schema.ts puts it on every node and mark). */
+export const UNREAD = 'unread';
+
 const LIST_KIND: Record<string, 'bullet' | 'ordered' | 'todo'> = { bullet_list: 'bullet', bulletList: 'bullet', ordered_list: 'ordered', orderedList: 'ordered', task_list: 'todo', taskList: 'todo' };
 const ITEMS = new Set(['list_item', 'listItem', 'task_item', 'taskItem']);
 

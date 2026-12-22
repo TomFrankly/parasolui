@@ -125,7 +125,8 @@ describe('from an older version of the kit', () => {
 		const r = reopen(doc({ type: 'task_list', content: [{ type: 'task_item', attrs: { checked: true }, content: [p(t('KEEP'))] }] }));
 		expect(r.json).toContain('KEEP');
 	});
-	it('a heading in a list item keeps its level', () => keeps(doc({ type: 'bullet_list', content: [li({ type: 'heading', attrs: { level: 2 }, content: [t('a')] })] }), '"level":2'));
+	// Its level goes: a list row here has no heading in it, and the row says more than the level.
+	it('a heading in a list item keeps its words, as a row', () => keeps(doc({ type: 'bullet_list', content: [li({ type: 'heading', attrs: { level: 2 }, content: [t('KEEP')] })] }), 'KEEP'));
 	it('a list’s start number is kept', () => keeps(doc({ type: 'ordered_list', attrs: { order: 7 }, content: [li(p(t('a')))] }), '7'));
 });
 

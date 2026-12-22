@@ -260,6 +260,8 @@ export function withoutIds<T>(json: T): T {
 			const { id: _id, ...rest } = v as Record<string, unknown>;
 			// A block with no colour (the color extension's attribute, unset) compares as one without it.
 			if (rest.color === null) delete rest.color;
+			// Nor one with no saved attributes the schema lacks.
+			if (rest.unread === null) delete rest.unread;
 			// Nor one with no blank lines read before it (the paragraph extension's `gap`), or a line break with no line end kept.
 			if (rest.gap === null) delete rest.gap;
 			if (rest.lineEnd === null) delete rest.lineEnd;

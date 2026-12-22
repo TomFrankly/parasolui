@@ -24,7 +24,7 @@
 import { Fragment, type Node } from 'prosemirror-model';
 import { Transform } from 'prosemirror-transform';
 import { childIndexAt } from './blocks';
-import { nests } from './depth';
+import { depthAbove, nests } from './depth';
 
 declare module 'prosemirror-model' {
 	interface NodeSpec {
@@ -179,7 +179,7 @@ function clampLists(tr: Transform, touched?: Touched) {
 				const kind = !list || KINDS.has(child.attrs.kind) ? child.attrs.kind : 'bullet';
 				if (depth !== child.attrs.depth || kind !== child.attrs.kind) fixes.push({ pos, attrs: list ? { ...child.attrs, depth, kind } : { ...child.attrs, depth } });
 				prev = depth;
-			} else prev = 0;
+			} else prev = depthAbove(child);
 			if (holdsBlocks(child)) visit(child, pos + 1);
 		});
 	};
@@ -202,7 +202,7 @@ function clampPage(doc: Node, touched: Touched, fixes: { pos: number; attrs: Rec
 	let prev: number | null = null;
 	if (first > 0) {
 		const above = doc.child(first - 1);
-		prev = nests(above) ? Number(above.attrs.depth) : 0;
+		prev = depthAbove(above);
 	}
 	for (let i = first; i < doc.childCount; pos += doc.child(i).nodeSize, i++) {
 		const child = doc.child(i);
@@ -215,7 +215,7 @@ function clampPage(doc: Node, touched: Touched, fixes: { pos: number; attrs: Rec
 			const kind = !list || KINDS.has(child.attrs.kind) ? child.attrs.kind : 'bullet';
 			if (depth !== child.attrs.depth || kind !== child.attrs.kind) fixes.push({ pos, attrs: list ? { ...child.attrs, depth, kind } : { ...child.attrs, depth } });
 			prev = depth;
-		} else prev = 0;
+		} else prev = depthAbove(child);
 		// Past the touched blocks, a block that needed nothing leaves the rest as they were.
 		if (i > last && fixes.length === had) break;
 		if (i <= last && holdsBlocks(child)) visit(child, pos + 1);
