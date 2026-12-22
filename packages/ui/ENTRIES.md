@@ -480,6 +480,15 @@ Anything else in the package is private and can move.
 
 - `Media`
 
+## `@parasolui/ui/merge-values`
+
+- `type MergedDoc`
+- `mergeDoc`
+- `mergeList`
+- `mergeValue`
+- `sameValue`
+- `setOwn`
+
 ## `@parasolui/ui/meter`
 
 - `Meter`
@@ -1791,11 +1800,19 @@ Anything else in the package is private and can move.
 ## `@parasolui/ui/unsaved`
 
 - `type Change`
+- `type CopyReason`
+- `KeptCopies`
+- `type KeptCopy`
 - `type KeptUnsaved`
 - `type PageLeaveReason`
+- `SaveLine`
+- `type SaveLineOptions`
 - `type SaveQueue`
 - `type SaveQueueOptions`
+- `SaveRefused`
+- `askBeforeLeaving`
 - `changeTime`
+- `isRefused`
 - `keepUnsaved`
 - `onPageLeave`
 - `saveQueue`

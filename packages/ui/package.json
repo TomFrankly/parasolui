@@ -48,6 +48,7 @@
 		"./lightbox/standalone": "./src/lightbox/standalone.ts",
 		"./look-tile": "./src/components/look-tile/index.ts",
 		"./media": "./src/components/media/index.ts",
+		"./merge-values": "./src/merge-values.ts",
 		"./meter": "./src/components/meter/index.ts",
 		"./monitor": "./src/components/monitor/index.ts",
 		"./notice": "./src/components/notice/index.ts",
