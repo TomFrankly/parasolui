@@ -139,6 +139,20 @@ describe('a database block’s tabs', () => {
 		expect(deleted).toHaveLength(1)
 	})
 
+	it('a deleted view comes back with its tab, in its place, when the database can put one back', () => {
+		const { tabs, views, writes, db } = setup()
+		const [, second] = views
+		tabs.remove!(second)
+		expect(tabs.restore).toBeUndefined()
+		const back: string[] = []
+		Object.assign(db, { restoreView: (v: ViewConfig) => back.push(v.id) })
+		tabs.restore!(second, 1)
+		expect(back).toEqual([second.id])
+		expect(writes.at(-1)).toBe(`add ${second.name} after ${views[0].id}`)
+		expect(tabs.all.map((v) => v.id)).toContain(second.id)
+		expect(tabs.current).toBe(second.id)
+	})
+
 	it('drop a tab whose view is gone', () => {
 		const { tabs, views } = setup()
 		views.splice(1, 1)

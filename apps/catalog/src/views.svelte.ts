@@ -199,6 +199,13 @@ class Views {
 		this.all = this.all.filter((x) => x.id !== v.id)
 		if (this.current === v.id) this.current = this.all[0].id
 	}
+	select(id: string) {
+		this.current = id
+	}
+	/** Undo after a delete (SavedViews.restore). */
+	restore(v: ViewConfig, at: number) {
+		this.all = this.all.toSpliced(at, 0, v)
+	}
 	resetSample() {
 		this.source = sampleSource()
 		void keptSet(DATA, null)

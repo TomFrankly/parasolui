@@ -87,6 +87,7 @@ export { PagedSource, PAGED_OFF, isPaged, type PageFetcher, type PagedSourceOpti
 export { QuerySource, type QueryTransport, type QuerySourceOptions, type OutsideChange, type RowCache } from './sources/query.svelte'
 export { transactAll, followWrites, type Written, type FollowOptions } from './sources/together'
 export type { SavedViews, SavedViewItem } from './saved-views'
+export { deleteView } from './delete-view.svelte'
 export type { ViewMenuItem, ViewMore } from './toolbar/more-items'
 // The toolbar's Sort panel on its own, for an app's list that isn't a view (a notes list's sort).
 export { default as SortPanel } from './toolbar/SortPanel.svelte'
