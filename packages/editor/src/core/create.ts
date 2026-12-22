@@ -17,7 +17,7 @@ import { blockGapsPlugin } from './gaps';
 import { mergeKeys } from './keys';
 import type { EditorOptions } from './options';
 import { orderPlugins, type PlacedPlugin } from './plugins';
-import { runtimePlugin } from './runtime';
+import { RELOAD, runtimePlugin } from './runtime';
 import { buildSchema } from './schema';
 import { withoutReplaced } from './replaces';
 import { resolveServices } from './services';
@@ -85,7 +85,7 @@ export function mountEditor(mount: HTMLElement, extensions: readonly Extension[]
 			const next = before.apply(tr);
 			view.updateState(next);
 			o.ontransaction?.(tr, before, next);
-			if (tr.docChanged) o.onchange(next.doc);
+			if (tr.docChanged && !tr.getMeta(RELOAD)) o.onchange(next.doc);
 		},
 	});
 	return view;

@@ -30,18 +30,20 @@ describe('PageEditor’s hand-over', () => {
 		for (let i = 0; i < 400; i++) (type('x'), vi.advanceTimersByTime(300))
 		expect(onchange).toHaveBeenCalled()
 	})
-	it('another window’s edit to another paragraph, coming while someone types here, isn’t written over', () => {
+	it('another window’s edit to another paragraph, coming while someone types here, isn’t written over', async () => {
 		const { type, rerender, last } = open()
 		type('!')
+		await vi.dynamicImportSettled()
 		rerender({ doc: page('Hello, with an hour of work from the other window', 'World') } as never)
 		flushSync()
 		vi.advanceTimersByTime(1000)
 		expect(last()).toContain('World!')
 		expect(last()).toContain('an hour of work')
 	})
-	it('or at least shows here once the typing is handed back', () => {
+	it('or at least shows here once the typing is handed back', async () => {
 		const { type, rerender, shown } = open()
 		type('!')
+		await vi.dynamicImportSettled()
 		rerender({ doc: page('Hello from the other window', 'World') } as never)
 		flushSync()
 		vi.advanceTimersByTime(1000)

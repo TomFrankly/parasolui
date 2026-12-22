@@ -30,7 +30,11 @@ function open(props: Record<string, unknown> = {}) {
 		onchange,
 		view,
 		text: () => view().state.doc.textBetween(0, view().state.doc.content.size, '\n'),
-		type: (text: string) => view().dispatch(view().state.tr.insertText(text, view().state.doc.content.size - 1)),
+		type: async (text: string) => {
+			view().dispatch(view().state.tr.insertText(text, view().state.doc.content.size - 1))
+			// The first change loads the code that joins two versions of a page.
+			await vi.dynamicImportSettled()
+		},
 		set: async (next: Record<string, unknown>) => {
 			await r.rerender(next)
 			flushSync()
@@ -85,7 +89,7 @@ describe('a page changed somewhere else while it is open here', () => {
 	})
 	it('keeps the other side’s words when they arrive in the pause after typing', async () => {
 		const e = open({ doc: page('One', 'Two') })
-		e.type(' typed here')
+		await e.type(' typed here')
 		await e.set({ doc: page('One', 'From my phone', 'Two') })
 		const last = e.saved().at(-1)
 		expect(last).toContain('typed here')
@@ -93,15 +97,15 @@ describe('a page changed somewhere else while it is open here', () => {
 	})
 	it('words typed before the page’s own content arrives don’t replace it', async () => {
 		const e = open({ doc: null })
-		e.type('Quick')
+		await e.type('Quick')
 		await e.set({ doc: page('A long page', 'already written') })
 		expect(e.saved().at(-1)).toContain('already written')
 	})
 	it('a late copy of an earlier save doesn’t take out words typed since', async () => {
 		const e = open({ doc: page('One') })
-		e.type(' two')
+		await e.type(' two')
 		const first = JSON.parse(e.saved()[0])
-		e.type(' three')
+		await e.type(' three')
 		e.saved()
 		// The app's store answers the first save now, as a fresh object.
 		await e.set({ doc: first })
@@ -109,7 +113,7 @@ describe('a page changed somewhere else while it is open here', () => {
 	})
 	it('undo still works for what was typed here after the change comes in', async () => {
 		const e = open({ doc: page('One') })
-		e.type(' typed')
+		await e.type(' typed')
 		e.saved()
 		await e.set({ doc: page('One typed', 'theirs') })
 		const { undo } = await import('../extensions/history')
