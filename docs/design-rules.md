@@ -2333,7 +2333,8 @@ A page (a row opened beside its view or as the whole view, a task, a note) is la
 Notion page, not like a panel of settings:
 
 - **Sides:** the column's room at each side grows with the pane, a tenth of its width, at least 24
-  and at most 96 (`clamp(24px, 10cqi, 96px)`), so a 640px side pane has about 64.
+  and at most 96 (`clamp(24px, 10cqi, 96px)`), so a 640px side pane has about 64. On a phone (under
+  720px) it's 24 at any width.
 - **Title:** the page's biggest text, 700: 30 beside a view, 40 as the whole view. 32 above it.
 - **Properties:** the fold heading is body size on a row-high target (28), not a caption. Each
   property is a row tall (32 on the desktop) with 2 between rows, so the list reads as Notion's 34.

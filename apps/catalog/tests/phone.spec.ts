@@ -73,6 +73,20 @@ test('a row page on a phone puts each label over its value', async ({ page }) =>
 	expect(value.y).toBeGreaterThanOrEqual(label.y + label.height - 1)
 })
 
+test('a row page’s text has 24px at each side on a phone', async ({ page }) => {
+	await views(page)
+	await openRow(page).tap()
+	const column = page.locator('.dv-inner', { has: page.getByTestId('page-properties') })
+	for (const width of PHONE_WIDTHS) {
+		await page.setViewportSize({ width, height: 844 })
+		await expect(column).toHaveCSS('padding-left', '24px')
+		await expect(column).toHaveCSS('padding-right', '24px')
+	}
+	// Past the phone breakpoint it grows with the page again.
+	await page.setViewportSize({ width: 1000, height: 844 })
+	expect(parseFloat(await column.evaluate((el) => getComputedStyle(el).paddingLeft))).toBeGreaterThan(24)
+})
+
 test('a center peek is a full-height sheet with a 44px Close', async ({ page }) => {
 	await views(page, 'center')
 	await openRow(page).tap()

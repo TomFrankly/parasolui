@@ -616,6 +616,12 @@
 	.full .dv-inner {
 		padding-top: var(--parasol-space-10);
 	}
+	/* A phone has no width to spare: the least room there is, whatever its width. PageWait has the same. */
+	@media (max-width: 719.98px) {
+		.dv-page {
+			--dv-column-pad: var(--parasol-space-6);
+		}
+	}
 	/* Without margins: a small inset round the text, top and sides. */
 	.dv-page.bare {
 		--dv-column-pad: var(--parasol-space-3);
