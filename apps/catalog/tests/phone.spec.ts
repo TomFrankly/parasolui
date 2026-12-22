@@ -93,8 +93,8 @@ test('a center peek is a full-height sheet with a 44px Close', async ({ page }) 
 
 test('menu rows are 44px under a finger', async ({ page }) => {
 	await views(page)
-	await page.getByRole('button', { name: /more/ }).first().tap()
-	const rows = page.getByRole('menuitem')
+	await page.getByRole('button', { name: /^Views: | more$/ }).first().tap()
+	const rows = page.locator('[role^="menuitem"]')
 	await expect(rows.first()).toBeVisible()
 	// Once it has grown in from 96% (menuMotionClass).
 	await expect(async () => {
@@ -953,3 +953,130 @@ test.describe('with a mouse', () => {
 		expect(fetched).toEqual([])
 	})
 })
+
+/**
+ * The controls inside `within` a finger can't hit in 44px, by box or by hit area: how far from its middle
+ * a press still lands on it, so one that a neighbor covers counts as short.
+ */
+async function short(page: Page, within: string) {
+	return page.evaluate(
+		({ within, TOUCH }) =>
+			[...document.querySelectorAll<HTMLElement>(`:is(${within}) :is(button, a[href], [role="button"], [role="tab"], input)`)]
+				.filter((el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !el.closest('[inert], [aria-hidden="true"], :disabled'))
+				.flatMap((el) => {
+					el.scrollIntoView({ block: 'center' })
+					const box = el.getBoundingClientRect()
+					const [x, y] = [box.left + box.width / 2, box.top + box.height / 2]
+					if (box.width < 2 || x < 0 || x > innerWidth || y < 0 || y > innerHeight) return []
+					const on = (dx: number, dy: number) => {
+						const hit = document.elementFromPoint(x + dx, y + dy)
+						return !!hit && (el.contains(hit) || !!hit.closest('label')?.contains(el))
+					}
+					const reach = (dx: number, dy: number) => {
+						let n = 0
+						while (n < TOUCH && on(dx * (n + 1), dy * (n + 1))) n++
+						return n
+					}
+					const wide = reach(-1, 0) + reach(1, 0) + 1
+					const tall = reach(0, -1) + reach(0, 1) + 1
+					return wide < TOUCH - 1 || tall < TOUCH - 1 ? [`${el.getAttribute('aria-label') || el.textContent?.trim() || el.tagName}: ${wide}×${tall}`] : []
+				}),
+		{ within, TOUCH },
+	)
+}
+
+test('every button in a toolbar, the sidebar and a page’s bar takes a 44px touch, clear of its neighbors', async ({ page }) => {
+	await views(page)
+	expect(await short(page, '.dv-toolbar')).toEqual([])
+	await openRow(page).tap()
+	await expect(page.getByTestId('page-close')).toBeVisible()
+	await page.waitForTimeout(500)
+	expect(await short(page, '.dv-page-bar, .dv-page header')).toEqual([])
+	// DesktopShell's narrow stack: home's rows, a folder's ⋯ and a section's +.
+	await page.goto('/#/solo/part:sidebar')
+	await expect(page.locator('.parasol-sidebar').first()).toBeVisible()
+	expect(await short(page, '.parasol-sidebar')).toEqual([])
+	// The drawer.
+	await page.goto('/#/all')
+	await page.getByRole('button', { name: /sidebar|menu/i }).first().tap()
+	await expect(page.locator('.parasol-sidebar-item').first()).toBeVisible()
+	await page.waitForTimeout(500)
+	expect(await short(page, '.parasol-sidebar-drawer, [role="dialog"]')).toEqual([])
+})
+
+test('the browser’s Back closes the full-screen layer on top, and closing one by its button leaves no entry behind', async ({ page }) => {
+	const list = await settings(page)
+	const dialog = page.locator('.parasol-settings-dialog')
+	const url = page.url()
+	const back = async () => {
+		await page.waitForTimeout(400)
+		await page.evaluate(() => history.back())
+	}
+	// Settings: a page of it, then its list, then the app.
+	await list.tap()
+	await expect(dialog.getByRole('button', { name: 'Back to Settings' })).toBeVisible()
+	await back()
+	await expect(dialog.getByRole('button', { name: 'Back to Settings' })).toHaveCount(0)
+	await expect(dialog).toBeVisible()
+	await back()
+	await expect(dialog).toHaveCount(0)
+	expect(page.url()).toBe(url)
+	// The Theme screen, from a page of Settings.
+	await (await settings(page)).tap()
+	await page.getByTestId('appearance-theme').tap()
+	const theme = page.getByRole('dialog', { name: 'Theme' })
+	await expect(theme).toBeVisible()
+	await back()
+	await expect(theme).toHaveCount(0)
+	await expect(dialog.getByRole('button', { name: 'Back to Settings' })).toBeVisible()
+	await dialog.getByRole('button', { name: 'Back to Settings' }).tap()
+	await dialog.getByRole('button', { name: 'Close Settings' }).tap()
+	await expect(dialog).toHaveCount(0)
+	// The command bar.
+	await page.waitForTimeout(400)
+	await page.keyboard.press('ControlOrMeta+k')
+	await expect(page.getByRole('combobox').first()).toBeVisible()
+	await back()
+	await expect(page.locator('.parasol-palette')).toHaveCount(0)
+	expect(page.url()).toBe(url)
+	// All of it closed: Back leaves the screen now.
+	expect(await page.evaluate(() => history.state?.parasolLayers ?? [])).toEqual([])
+})
+
+for (const how of ['shortens the page', 'lies over the page'] as const) {
+	test(`a keyboard that ${how} leaves the line being typed in sight, over the tools and the / menu`, async ({ page }) => {
+		await page.addInitScript(() => {
+			const size = Object.getOwnPropertyDescriptor(VisualViewport.prototype, 'height')!.get!
+			let covered = 0
+			Object.defineProperty(window.visualViewport!, 'height', { get: () => size.call(window.visualViewport) - covered })
+			Object.assign(window, {
+				keyboardUp: (px: number) => {
+					covered = px
+					window.visualViewport!.dispatchEvent(new Event('resize'))
+				},
+			})
+		})
+		await views(page)
+		await openRow(page).tap()
+		const text = page.locator('.dv-page .ProseMirror')
+		await text.locator(':scope > *').last().tap()
+		await expect(text).toBeFocused()
+		await page.keyboard.press('ControlOrMeta+End')
+		const { width, height } = page.viewportSize()!
+		if (how === 'shortens the page') await page.setViewportSize({ width, height: height - 320 })
+		else await page.evaluate(() => (window as unknown as { keyboardUp(px: number): void }).keyboardUp(320))
+		/** From the caret's line down to what covers the page; negative when the line is under it. */
+		const clear = (cover: string) =>
+			page.evaluate((cover) => {
+				const at = getSelection()!.anchorNode!
+				const line = (at instanceof Element ? at : at.parentElement!).getBoundingClientRect()
+				return document.querySelector(cover)!.getBoundingClientRect().top - line.bottom
+			}, cover)
+		await expect.poll(() => clear('[data-keyboard-toolbar]')).toBeGreaterThanOrEqual(0)
+		for (let i = 0; i < 6; i++) await page.keyboard.press('Enter')
+		await expect.poll(() => clear('[data-keyboard-toolbar]')).toBeGreaterThanOrEqual(0)
+		await page.keyboard.type('/')
+		await expect(page.getByTestId('slash-menu')).toBeVisible()
+		await expect.poll(() => clear('[data-testid="slash-menu"]')).toBeGreaterThanOrEqual(0)
+	})
+}

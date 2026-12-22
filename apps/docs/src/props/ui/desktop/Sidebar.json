@@ -12,9 +12,8 @@
 			"kind": "prop",
 			"type": "SidebarMode",
 			"required": false,
-			"default": "'open'",
 			"bindable": true,
-			"description": "`open` (icons and labels), `rail` (icons only) or `hidden`. Bindable. Default: 'open'."
+			"description": "`open` (icons and labels), `rail` (icons only) or `hidden`. Bindable. Default: what `id` remembers, else 'open'."
 		},
 		{
 			"name": "title",
@@ -136,7 +135,7 @@
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": "Remembers the width across visits (localStorage), unless its DesktopShell is `embedded`."
+			"description": "Remembers the width, and whether it is open or collapsed, across visits (localStorage), unless its DesktopShell is `embedded`."
 		},
 		{
 			"name": "keys",

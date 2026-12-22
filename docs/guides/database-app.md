@@ -25,7 +25,7 @@ Edits change the source or the views, and nothing reaches a disk until you conne
 | Covers and pictures, with their framing                                                       | A row's value         | As rows; uploads go through the transport's `putImage` for a `QuerySource`                                                                |
 | Views: layout, filters, sorts, groups, which properties show and in what order, column widths | Each `ViewConfig`     | `persistedViews`, in localStorage, or your own store with `{ store: { load, save } }`                                                     |
 | The view that's open                                                                          | `persistedViews`      | `persistedViews`                                                                                                                          |
-| The sidebar's width and a dock pane's size                                                    | The shell's parts     | The parts themselves, in localStorage under their `id` (`DesktopShell`'s `remember`)                                                      |
+| The sidebar's width and whether it's collapsed, a list pane's width, a dock pane's size       | The shell's parts     | The parts themselves, in localStorage under their `id` (`DesktopShell`'s `remember`)                                                      |
 | The app's own settings (a theme, a toggle)                                                    | Your code             | `persisted()` from `@parasolui/ui/persisted`, or your own store                                                                           |
 | A typed search                                                                                | The view on screen    | Nothing: a view always opens with no search                                                                                               |
 
@@ -89,6 +89,28 @@ A refused value goes back to what it was, with what was typed kept as a copy. Af
 Changes made close together are saved together. When your server refuses them, `QuerySource` and `saveQueue` send them again in smaller parts until they find the ones it won't take, and only those are taken back. So a refused save must save none of what came with it.
 
 A `persistSource` with a `store` saves the whole source, so there's no single change to take back: it treats `SaveRefused` as any other error, says so, and keeps trying.
+
+## Use your app's own words
+
+The menus say "row" and "property", which reads oddly in an app about notes or recipes. Pass `nouns` to `ViewHost` with one and many of each, in lowercase:
+
+```svelte
+<ViewHost {source} {view} nouns={{ row: ['note', 'notes'], property: ['detail', 'details'] }} />
+```
+
+The view then says "Add note", "Hide 2 notes" and "Edit detail". Leave out either one to keep the kit's word for it.
+
+## An empty view
+
+Draw your own message for a source with no rows in `ViewHost`'s `empty` snippet. It shows above **Add row**, so don't draw another over the view:
+
+```svelte
+<ViewHost {source} {view}>
+	{#snippet empty()}<EmptyState title="No notes yet" />{/snippet}
+</ViewHost>
+```
+
+You don't need one for a search or filter with no matches. The view says so itself, with a button to clear it.
 
 ## Saving a source in this browser
 

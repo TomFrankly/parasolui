@@ -2160,7 +2160,8 @@ its padding.
 A data view with no rows that can add one shows an "Add row" row (a card in a gallery) where the
 first row will go, not a "No rows yet" message above a separate New row button. Once there's a
 row, the usual "New row" sits under the rows. A view that is empty because of its filter or search
-still says so ("No rows match this view"). *(2026-11-20, from the catalog's empty Projects
+still says so, with a way to clear it, and shows nothing else: one message at a time. An app's own
+empty state goes above "Add row" (ViewHost's `empty`), not over the view. *(2026-11-20, from the catalog's empty Projects
 page.)*
 
 **Why:** an empty message and a button below it say the same thing twice and put the action out

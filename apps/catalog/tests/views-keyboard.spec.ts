@@ -269,6 +269,44 @@ for (const [name, testid] of [
 	})
 }
 
+test('Tab into a list, gallery or board shows where the keys are: a ring on the view, then on its item', async ({ page }) => {
+	for (const [name, testid] of [
+		['List', 'list'],
+		['Gallery', 'gallery'],
+		['Board', 'board'],
+	] as const) {
+		await fresh(page)
+		await goTo(page, STARTER[name])
+		const root = page.getByTestId(testid)
+		await root.focus()
+		// From the search field's side of it, as a person tabs.
+		await page.keyboard.press('Shift+Tab')
+		await page.keyboard.press('Tab')
+		await expect(root, name).toBeFocused()
+		await expect(root, name).toHaveCSS('outline-style', 'solid')
+		await page.keyboard.press('ArrowDown')
+		await expect(root, name).not.toHaveCSS('outline-style', 'solid')
+		await expect(page.locator('[data-row-id][aria-selected="true"]').first(), name).toHaveCSS('outline-style', 'solid')
+	}
+})
+
+test('a toast stays usable over an open dialog', async ({ page }) => {
+	await fresh(page)
+	await cell(page, 'f2', 'phase').click()
+	await page.keyboard.press('Escape')
+	await page.keyboard.press('ControlOrMeta+/')
+	await page.getByRole('menuitem', { name: /Delete/ }).click()
+	await expect(tableRow(page, 'f2')).toHaveCount(0)
+	await page.keyboard.press('ControlOrMeta+Comma')
+	const dialog = page.locator('.parasol-settings-dialog')
+	await expect(dialog).toBeVisible()
+	const undo = undoIn(page, /^Deleted/)
+	// A real press lands on it, not on the dialog's scrim, and leaves the dialog open.
+	await undo.click()
+	await expect(tableRow(page, 'f2')).toHaveCount(1)
+	await expect(dialog).toBeVisible()
+})
+
 test('List: ⌘/ opens the selected row’s menu with focus in it; Delete deletes it with an Undo toast', async ({ page }) => {
 	await fresh(page)
 	await goTo(page, STARTER.List)

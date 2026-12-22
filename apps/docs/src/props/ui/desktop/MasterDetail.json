@@ -8,6 +8,13 @@
 	],
 	"props": [
 		{
+			"name": "id",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "Remembers the list's width under this name across visits (localStorage), unless its DesktopShell is `embedded`."
+		},
+		{
 			"name": "open",
 			"kind": "prop",
 			"type": "boolean",
@@ -30,9 +37,8 @@
 			"kind": "prop",
 			"type": "number",
 			"required": false,
-			"default": "360",
 			"bindable": true,
-			"description": "The list's width in px, wide only."
+			"description": "The list's width in px, wide only. Default: what `id` remembers, else `defaultSize`."
 		},
 		{
 			"name": "defaultSize",
@@ -40,7 +46,7 @@
 			"type": "number",
 			"required": false,
 			"default": "360",
-			"description": "The list's width (px) a double-click on the divider resets to. Default: 360."
+			"description": "The list's width (px) to start with, and what a double-click on the divider resets to. Default: 360."
 		},
 		{
 			"name": "min",
@@ -101,7 +107,7 @@
 			"kind": "event",
 			"type": "(size: number) => void",
 			"required": false,
-			"description": "Called with the list's new width (px) after a drag or a key: save it here."
+			"description": "Called with the list's new width (px) after a drag or a key, for an app that saves it itself."
 		},
 		{
 			"name": "history",
