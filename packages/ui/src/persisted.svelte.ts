@@ -150,7 +150,7 @@ export function persisted<T>(key: string, initial: T, options?: PersistedOptions
 	const put = (next: T): boolean => {
 		try {
 			// What couldn't be used is somebody's: kept before it goes.
-			if (odd && saved !== null && !new KeptCopies(key).keep({ of: key, value: saved, why: 'unreadable' })) throw new Error('There’s no room to keep what was saved before.')
+			if (odd && saved !== null && !new KeptCopies(key).keepIfRoom({ of: key, value: saved, why: 'unreadable' })) throw new Error('There’s no room to keep what was saved before.')
 			const text = store === 'changes' ? changes(next, base) : (JSON.stringify(next) ?? null)
 			if (text === null) localStorage.removeItem(key)
 			else localStorage.setItem(key, text)
