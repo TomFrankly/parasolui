@@ -1275,7 +1275,7 @@
 			"kind": "part",
 			"name": "MemorySource",
 			"group": "Data views",
-			"summary": "The reference source over rows kept in memory, with formulas, typed values and undo: `new MemorySource(fields, rows, { kinds, raw })`. **`raw: true`** for a large list that's mostly read (thousands of rows from an API): the rows stay plain objects, never deep state, so there's one signal per row read rather than a proxy per row and a signal per value (about a sixth of the memory at 6,000 rows); the given rows are never written to (a change replaces the row), and editing and undo still work. **`followUp(change)`** keeps what the app writes in answer to a change (a task checked Done gets its Completed date, from a `subscribe` listener) in that change's undo step, so one Undo takes both back. **`put(rows, { at })`** takes rows from outside without reloading the rest (a saved document, an uploaded file, the next page of a list): a known id takes the new values and only the values that differ change and redraw; a new row is added at `at` (else last). One `outside` change event, like `load`, which still replaces everything. **`drop(ids)`** is its counterpart: takes rows away from outside (a document deleted in the app or on the server) without reloading or redrawing the rest; not an undo step (`removeRows` is), and like `put` it clears the undo history.",
+			"summary": "The reference source over rows kept in memory, with formulas, typed values and undo: `new MemorySource(fields, rows, { kinds, raw })`. **`raw: true`** for a large list that's mostly read (thousands of rows from an API): the rows stay plain objects, never deep state, so there's one signal per row read rather than a proxy per row and a signal per value (about a sixth of the memory at 6,000 rows); the given rows are never written to (a change replaces the row), and editing and undo still work. **`followUp(change)`** keeps what the app writes in answer to a change (a task checked Done gets its Completed date, from a `subscribe` listener) in that change's undo step, so one Undo takes both back. **`put(rows, { at })`** takes rows from outside without reloading the rest (a saved document, an uploaded file, the next page of a list): a known id takes the new values and only the values that differ change and redraw; a new row is added at `at` (else last). One `outside` change event, like `load`, which still replaces everything. **`drop(ids)`** is its counterpart: takes rows away from outside (a document deleted in the app or on the server) without reloading or redrawing the rest; not an undo step (`removeRows` is), and like `put` it clears the undo history. **`recalculate()`** works every formula out again when something a formula reads outside the source changed (another source's rows, a rate); the rows and the undo steps stay.",
 			"import": "@parasolui/views",
 			"also": [
 				"type MemoryRow",
@@ -1383,6 +1383,19 @@
 			"also": [
 				"type MarkdownSourceHandle",
 				"type MarkdownSourceOptions"
+			],
+			"origin": "Parasol UI"
+		},
+		{
+			"id": "part:mergedocs",
+			"kind": "part",
+			"name": "mergeDocs",
+			"group": "Page editor",
+			"summary": "Two versions of one page made one, for an app that syncs pages that aren't open: `mergeDocs(base, mine, theirs)`, with each read into the page schema (`readDoc(schema, page).doc` from `@parasolui/editor/schema`), gives `doc` and `conflicts`. Changes to different blocks are all kept; where both changed the same text, mine stays in the page and theirs is in `conflicts`, for the app to show. `nearest(bases, theirs)` picks which of several earlier versions the other page was made from. An open PageEditor does this by itself when its `doc` changes.",
+			"import": "@parasolui/editor/merge",
+			"also": [
+				"nearest",
+				"type MergeConflict"
 			],
 			"origin": "Parasol UI"
 		},
