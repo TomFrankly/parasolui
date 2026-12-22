@@ -190,6 +190,10 @@ and becomes a `<video preload="none">` when played (or, with `loadClipsNearby`, 
 the page is idle; off by default, as making players mid-scroll drops frames) (`extensions/media/view.ts`,
 `extensions/media/playback.ts`: one IntersectionObserver per margin, with `scrollMargin` so it works inside a
 scrolling pane). Space plays or pauses a selected clip or embed (`extensions/media/play-key.ts`).
+A file on its way holds a place in the page (`holdPlace`, `extensions/media/upload.ts`), mapped
+through every change, an edit made elsewhere included: when its block is moved, turned into another
+or deleted, the file goes in at the nearest place left. If the page was closed first, the editor
+says so and hands the app the stored file (`uploads.unplaced(file, src)`).
 Not yet per editor: the schema's `toDOM`/`parseDOM` and the clipboard's absolute URLs read the
 global media paths and mention source, because a schema is shared between editors.
 
@@ -340,8 +344,19 @@ Undo steps follow these rules on top of prosemirror-history (`extensions/history
   step left selected.
 - **Scrolling**: undo and redo scroll only when the change is off screen, jump, and land 30% in
   (`mode: 'reveal'`, see Scrolling). Loading a document (`loadDoc`, a new `doc`) never scrolls;
-  an edit made elsewhere to the page on show (`reloadDoc`, PageEditor's `doc` changing) replaces only
-  the blocks that differ, so the caret, the selection and the scroll stay where they are.
+  an edit made elsewhere to the page on show (`reloadDoc`, PageEditor's `doc` changing) changes only
+  what differs, so the caret, the selection and the scroll stay where they are, and undo still
+  takes back what was typed here, never what came in.
+- **A page that changes elsewhere while someone types** (`ui/PageEditor.svelte`, `core/merge.ts`,
+  `core/known-pages.ts`): the editor keeps the document its typing started from and its last several
+  saves. A `doc` that is one of those saves is a late copy and is ignored. Any other is merged by
+  block (`mergeDocs`): changes to different blocks are both kept; where both changed the same
+  block, what was typed here stays and the other version goes to `onconflict`, or to the notice
+  under the page (`ui/ChangedElsewhere.svelte`: Keep both, Keep mine). A page that can't be read is
+  never saved over, by typing or by the page tree; words typed before it came are saved only with
+  **Save mine instead**.
+- **Handing back**: `onchange` runs after a 400 ms pause, and at least every 1.5 s while typing goes
+  on. If it throws, the page is still unsaved, and is handed over again.
 - **Leaving**: PageEditor saves typing not yet handed back and ends the typing step on `pagehide`,
   `beforeunload` and a hidden tab (`onPageLeave`, `endStep`). `onexit` gets the reason as its
   third argument: `'closing'` (send with keepalive) or `'hidden'` (the page is still there:
@@ -764,7 +779,9 @@ their own; the rest are tested through the extensions and `behaviour/` that use 
   unknown mark; an older `{ name }` mention) is kept whole in an `unsupported_block` or
   `unsupported_inline` (extensions/unsupported), and `docJSON(doc)` writes it back exactly as
   read. Nested `ul`/`ol` JSON becomes flat rows; an older mention becomes a `variable` when the
-  schema has one. Then it normalizes and gives ids (seeded from the JSON, so the same JSON reads
+  schema has one. An attribute the schema doesn't have (a newer version's) is kept on its block or
+  mark and written back too, and the block edits as usual; `readDoc` lists them in `unread`, as
+  `type.attribute`. Then it normalizes and gives ids (seeded from the JSON, so the same JSON reads
   the same). Only a schema without the unsupported nodes loses anything; it says `readOnly`, and
   PageEditor then opens the page read-only with a note. **Save with `docJSON(doc)`, not
   `doc.toJSON()`** (PageEditor's `onchange` already does). `docJSON` also leaves out an unset

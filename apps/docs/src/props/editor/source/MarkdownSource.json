@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "string",
 			"required": true,
-			"description": "The Markdown text. A new value from outside (another version came in) replaces the text."
+			"description": "The Markdown text. A new value from outside (another version came in) merges in, keeping what was typed since; another file's replaces the text. Use `{#key id}` around it for each file."
 		},
 		{
 			"name": "label",
