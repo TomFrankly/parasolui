@@ -48,6 +48,9 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/playwright-setup
+        with:
+          # `rest` has the specs that also run in WebKit, where a reload cancels requests Chromium lets finish.
+          browsers: ${{ contains(inputs.projects, 'rest') && 'chromium webkit' || 'chromium' }}
       - name: Playwright (${{ inputs.projects }})
         working-directory: apps/catalog
         env:
