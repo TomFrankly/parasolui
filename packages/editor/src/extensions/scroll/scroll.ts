@@ -34,8 +34,35 @@ export function scrollerOf(el: Element | null): Element {
 	return document.scrollingElement ?? document.documentElement;
 }
 
+/** Where the part of an editor that shows ends, in viewport pixels, while something covers its bottom. */
+const covers = new WeakMap<Element, () => number>();
+
+/**
+ * Says that something covers the bottom of the page `dom` (an editor's element) is in: an on-screen
+ * keyboard, the tools and menu on it. `edge` gives its top in viewport pixels, read at each scroll;
+ * null takes it away.
+ */
+export function setCover(dom: Element, edge: (() => number) | null) {
+	if (edge) covers.set(dom, edge);
+	else covers.delete(dom);
+}
+
+/** The top of what covers the page around `from`, or Infinity. */
+function coverOf(from: Element): number {
+	for (let node: Element | null = from; node; node = node.parentElement) {
+		const edge = covers.get(node);
+		if (edge) return edge();
+	}
+	return Infinity;
+}
+
 /** The part of the scroller that shows, in viewport pixels. */
-function areaOf(scroller: Element): Span {
+function areaOf(scroller: Element, from: Element): Span {
+	const area = boxOf(scroller);
+	return { top: area.top, bottom: Math.min(area.bottom, coverOf(from)) };
+}
+
+function boxOf(scroller: Element): Span {
 	if (scroller === document.scrollingElement || scroller === document.documentElement) return { top: 0, bottom: window.innerHeight };
 	const top = scroller.getBoundingClientRect().top + scroller.clientTop;
 	return { top, bottom: top + scroller.clientHeight };
@@ -51,7 +78,7 @@ const KEEP_IN = 24;
 export function scrollToSpan(from: Element, target: Span, block: Span | null, options: ScrollOptions = {}): number {
 	const mode = options.mode ?? 'step';
 	const scroller = scrollerOf(from.parentElement);
-	const view = areaOf(scroller);
+	const view = areaOf(scroller, from);
 	if (view.bottom - view.top <= 0) return 0;
 	// A step that has fallen behind (keys faster than frames) jumps on to keep the caret a line
 	// inside the view: past the edge, the browser would jump it to the middle on the next key.
