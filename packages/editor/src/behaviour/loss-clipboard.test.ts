@@ -259,6 +259,13 @@ describe('pasted from other apps', () => {
 		expect(view.state.doc.child(1).attrs.src).toBe('https://e.com/a.png');
 		expect(errors).toEqual(['A table cell holds only text, so the picture went under the table.']);
 	});
+	it('a picture pasted into a table cell as a file does too', async () => {
+		const errors: string[] = [];
+		const view = editorWith(PLACES[9][1], { editor: { services: { uploads: { upload: async () => 'https://e.com/a.png' } }, onerror: (m) => errors.push(m) } });
+		pasteFiles(view, '', '');
+		await vi.waitFor(() => expect(errors).toEqual(['A table cell holds only text, so the picture went under the table.']));
+		expect(view.state.doc.child(1).attrs.src).toBe('https://e.com/a.png');
+	});
 	it.each([
 		['Word paragraphs and a list', `<html xmlns:o="urn:schemas-microsoft-com:office:office"><head><meta name=Generator content="Microsoft Word 15"><style>p.MsoNormal{margin:0}</style></head><body><!--StartFragment--><p class=MsoNormal>First<o:p></o:p></p><p class=MsoListParagraph style='mso-list:l0 level1 lfo1'><![if !supportLists]><span style='mso-list:Ignore'>1.<span>&nbsp;&nbsp;</span></span><![endif]>Second</p><p class=MsoNormal><span style='mso-spacerun:yes'>  </span>Third</p><!--EndFragment--></body></html>`, ['First', 'Second', 'Third']],
 		['Google Docs with a table', `<b style="font-weight:normal;" id="docs-internal-guid-1"><p dir="ltr"><span>First</span></p><div dir="ltr"><table><tbody><tr><td><p>Second</p><p>Third</p></td><td><ul><li>Fourth</li></ul></td></tr></tbody></table></div><br><p dir="ltr"><span>Fifth</span></p></b>`, ['First', 'Second', 'Third', 'Fourth', 'Fifth']],

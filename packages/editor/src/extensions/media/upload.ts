@@ -11,6 +11,7 @@ import { Plugin, PluginKey } from 'prosemirror-state';
 import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
 import { servicesOf } from '../../core/runtime';
 import { afterBlock } from '../../model/blocks';
+import { isCell, underTable } from '../table/schema';
 import { resolveServices, setDefault, type Uploader, type Uploads } from '../../core/services';
 
 export type { Uploader } from '../../core/services';
@@ -124,6 +125,7 @@ export function insertFiles(view: EditorView, files: File[], pos: number | null,
 		// A marker at the end of the caret's block (or at the drop point) holds the place.
 		const { $from } = view.state.selection;
 		const at = pos ?? afterBlock($from);
+		const inCell = pos === null && isCell($from.node(-1));
 		view.dispatch(view.state.tr.setMeta(pendingKey, { add: { id, pos: at, label: `Saving ${file.name || 'file'}…` } } satisfies Pending).setMeta('addToHistory', false));
 		const kept = upload(file, uploads);
 		kept.catch(() => {}); // it is heard below, on the file's turn
@@ -143,6 +145,7 @@ export function insertFiles(view: EditorView, files: File[], pos: number | null,
 				const before = view.state.doc.resolve(at).nodeBefore;
 				const emptyLine = !!before && before.isTextblock && before.content.size === 0 && !before.type.spec.code;
 				insertBlocksAt(view, emptyLine ? at - before.nodeSize : at, at, node, found.pos);
+				if (inCell) onerror(underTable(node.type.name === 'image'));
 			},
 			(e: Error) => {
 				if (!view.isDestroyed) view.dispatch(view.state.tr.setMeta(pendingKey, { remove: { id } } satisfies Pending).setMeta('addToHistory', false));

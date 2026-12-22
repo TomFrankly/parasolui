@@ -17,7 +17,7 @@ import type { PasteHandler } from '../../core/extension';
 import { runtimeOf } from '../../core/runtime';
 import { looksLikeMarkdown, placeBlocks, textToBlocks } from '../paste';
 import { keepHeader, tableAround } from './model';
-import { hasHeaderRow } from './schema';
+import { hasHeaderRow, underTable } from './schema';
 import { textTable } from './text-tables';
 
 /** The text blocks of `nodes` as paragraphs (a heading's or a row's text kept with its marks); blocks with no text dropped. */
@@ -96,7 +96,7 @@ function pasteInTable(view: EditorView, event: ClipboardEvent, slice: Slice): bo
 		tr.insert(at + tr.doc.nodeAt(at)!.nodeSize, under);
 	}
 	view.dispatch(tr.scrollIntoView());
-	if (under.length) runtimeOf(view.state)?.ctx.options.onerror?.(`A table cell holds only text, so ${under.length > 1 ? 'the pictures went' : under[0].type.name === 'image' ? 'the picture went' : 'the rest went'} under the table.`);
+	if (under.length) runtimeOf(view.state)?.ctx.options.onerror?.(underTable(under[0].type.name === 'image', under.length > 1));
 	return true;
 }
 

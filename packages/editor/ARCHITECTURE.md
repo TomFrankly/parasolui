@@ -348,7 +348,7 @@ Undo steps follow these rules on top of prosemirror-history (`extensions/history
   what differs, so the caret, the selection and the scroll stay where they are, and undo still
   takes back what was typed here, never what came in.
 - **A page that changes elsewhere while someone types** (`ui/PageEditor.svelte`, `core/merge.ts`,
-  `core/known-pages.ts`): the editor keeps the document its typing started from and its last several
+  `ui/known-pages.ts`): the editor keeps the document its typing started from and its last several
   saves. A `doc` that is one of those saves is a late copy and is ignored. Any other is merged by
   block (`mergeDocs`): changes to different blocks are both kept; where both changed the same
   block, what was typed here stays and the other version goes to `onconflict`, or to the notice
