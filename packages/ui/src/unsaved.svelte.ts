@@ -18,7 +18,7 @@
  * Where saving can fail for good (the server says no), throw a `SaveRefused`: it isn't tried again,
  * and what was typed is kept as a copy (`copies`, shown by SaveNotice). Any other error means it couldn't be saved yet.
  */
-import { KeptCopies } from './copies.svelte'
+import { KeptCopies, type CopyReason } from './copies.svelte'
 import { askBeforeLeaving, onPageLeave } from './page-leave'
 import { SaveLine } from './save-line.svelte'
 
@@ -34,6 +34,38 @@ export class SaveRefused extends Error {
 }
 /** Whether an error is a refusal (by its name, so one from another copy of this file, or a worker, counts). */
 export const isRefused = (e: unknown): boolean => !!e && typeof e === 'object' && (e as Error).name === 'SaveRefused'
+
+/**
+ * Sends `batch` whole. A server that refuses one thing refuses all it came with, so what's refused is sent again in halves, down
+ * to one `group` (all of one, unless given) and then to one item: only what's refused on its own is. One part at a time, in order.
+ *
+ * `answered` is called for each part, with the answer or why it was refused. Any other error rejects: what `answered` hasn't had didn't get there.
+ */
+export async function saveInParts<T, A>(batch: T[], send: (part: T[]) => Promise<A> | A, answered: (part: T[], answer: A | undefined, refused?: unknown) => void, group: (item: T) => unknown = () => 0): Promise<void> {
+	const parts = [batch]
+	for (let part = parts.shift(); part; part = parts.shift()) {
+		if (!part.length) continue
+		let answer: A
+		try {
+			answer = await send(part)
+		} catch (e) {
+			if (!isRefused(e)) throw e
+			if (part.length === 1) {
+				answered(part, undefined, e)
+				continue
+			}
+			const groups = [...new Set(part.map(group))]
+			const first = new Set(groups.slice(0, groups.length >> 1))
+			const half = part.length >> 1
+			parts.unshift(
+				part.filter((item, i) => (first.size ? first.has(group(item)) : i < half)),
+				part.filter((item, i) => (first.size ? !first.has(group(item)) : i >= half)),
+			)
+			continue
+		}
+		answered(part, answer)
+	}
+}
 
 let latest = 0
 /** A time for a change: now, and always later than the one before (and than any `seen`, for a clock set back). */
@@ -81,15 +113,18 @@ const text = (c: Change): string | null => {
 export function keepUnsaved(key: string, unsaved: () => Change[], save: () => void): KeptUnsaved {
 	const prefix = `${key}:unsaved:`
 	const own = prefix + Math.random().toString(36).slice(2)
-	let written = false
+	/** What's in this tab's entry: each change as JSON, by its thing and time. */
+	let written: Map<string, string> | null = null
 	let missed = 0
 	/** The entries `left` read, as they were. */
 	const read = new Map<string, { raw: string; changes: Change[] }>()
 
-	const put = (changes: string[], missing: number): boolean => {
+	const nameOf = (c: Change) => `${c.at} ${c.id}`
+	const put = (changes: [string, string][], missing: number): boolean => {
 		try {
-			localStorage.setItem(own, `[${[...changes, ...(missing ? [`{"missed":${missing}}`] : [])].join()}]`)
-			return (written = true)
+			localStorage.setItem(own, `[${[...changes.map(([, c]) => c), ...(missing ? [`{"missed":${missing}}`] : [])].join()}]`)
+			written = new Map(changes)
+			return true
 		} catch {
 			return false
 		}
@@ -106,19 +141,24 @@ export function keepUnsaved(key: string, unsaved: () => Change[], save: () => vo
 		const all = unsaved()
 		if (!all.length) {
 			if (written) forget(own)
-			written = false
+			written = null
 			return true
 		}
-		const texts = all.map(text).filter((t) => t !== null)
+		const texts = all.flatMap((c): [string, string][] => {
+			const t = text(c)
+			return t === null ? [] : [[nameOf(c), t]]
+		})
 		if (put(texts, all.length - texts.length)) return texts.length === all.length
+		// What's in the entry already stays as it is there (what else is noted with a change may have grown), with the smallest of the rest.
+		const had = texts.flatMap(([name]): [string, string][] => (written?.has(name) ? [[name, written.get(name)!]] : []))
+		const more = texts.filter(([name]) => !written?.has(name)).sort(([, a], [, b]) => a.length - b.length)
+		for (let n = more.length; n >= 0; n = n > 8 ? n >> 1 : n - 1) {
+			const some = [...had, ...more.slice(0, n)]
+			if (put(some, all.length - some.length) || (!n && had.length && had.length === written?.size)) return some.length === all.length
+		}
 		// An earlier entry would put older text back, so it goes even if nothing can take its place.
 		forget(own)
-		written = false
-		let some = texts.sort((a, b) => a.length - b.length)
-		while (some.length) {
-			some = some.slice(0, some.length > 8 ? some.length >> 1 : -1)
-			if (put(some, all.length - some.length)) break
-		}
+		written = null
 		return false
 	}
 
@@ -179,7 +219,8 @@ export function keepUnsaved(key: string, unsaved: () => Change[], save: () => vo
 						continue
 					}
 				} catch {
-					// Blocked: nothing to forget.
+					// Full: it's all still there, and forgotten later.
+					continue
 				}
 				read.delete(name)
 			}
@@ -197,7 +238,7 @@ export function keepUnsaved(key: string, unsaved: () => Change[], save: () => vo
 			}
 			for (const name of names) if (name.startsWith(prefix)) forget(name)
 			read.clear()
-			written = false
+			written = null
 			fits = true
 		},
 		stop,
@@ -211,7 +252,8 @@ export type SaveQueueOptions<T> = {
 	 * Saves the changes (one a thing), all or none, and resolves once they're kept. Values are plain JSON.
 	 * `left`: these come from an earlier visit or a save that failed a while ago, so another tab may have saved
 	 * something newer since. Keep `at` with each row, and write one of these only where it's later than the row's.
-	 * Throw a `SaveRefused` when it will never be taken; any other error, and it's tried again.
+	 * Throw a `SaveRefused` when it will never be taken: what came together is then sent again in parts, so only what's refused by
+	 * itself is taken out and kept as a copy. Any other error, and it's tried again.
 	 */
 	save: (changes: Change<T>[], left: boolean) => Promise<unknown>
 	/** How long (ms) after the last change it's saved. 300 unless given. Typing without a pause is saved every 1.5 s or so. */
@@ -249,11 +291,17 @@ export function saveQueue<T = unknown>(options: SaveQueueOptions<T>): SaveQueue<
 	/** `again`: a save of it failed, so another tab may have saved something newer meanwhile. */
 	type Waiting = { value: T | null | (() => T); at: number; again?: boolean }
 	const waiting = new Map<string, Waiting>()
-	/** The changes in the save under way. */
+	/** The changes in the save under way that aren't confirmed. */
 	let sent: Change<T>[] = []
 	/** What earlier visits left that isn't saved yet. */
 	let left: Change<T>[] = []
+	/** Of those, the ones that couldn't be used, with no room in this browser for a copy yet: they stay where they are until there is. */
+	let held: Change<T>[] = []
+	/** Refused ones with no room for a copy yet: kept with what's unsaved, where they may already be. */
+	const refusals = new Set<Change<T>>()
 	let looked = false
+	/** Counts `clear`s: what was on its way then isn't wanted any more. */
+	let cleared = 0
 	let unsaved = $state(false)
 	const copies = new KeptCopies(key)
 
@@ -287,7 +335,7 @@ export function saveQueue<T = unknown>(options: SaveQueueOptions<T>): SaveQueue<
 					// Full or blocked.
 				}
 			}
-			return newest([...sent, ...changes()])
+			return newest([...refusals, ...sent, ...changes()])
 		},
 		() => waiting.size && line.now(),
 	)
@@ -304,23 +352,27 @@ export function saveQueue<T = unknown>(options: SaveQueueOptions<T>): SaveQueue<
 			looked = true
 			left = newest(kept.left() as Change<T>[])
 		}
-		const over = left.filter((c) => waiting.has(c.id))
-		for (const c of over) {
-			if (c.value !== null && !same(c) && !copies.keep({ of: c.id, value: c.value, why: 'older' })) continue
+		/** Dealt with: saved, or kept as a copy. */
+		const done = (c: Change<T>, why?: CopyReason) => {
 			left = left.filter((l) => l !== c)
+			if (why && !copies.keep({ of: c.id, value: c.value, why }, () => ((held = held.filter((h) => h !== c)), kept.taken([...left, ...held])))) held.push(c)
 		}
-		const now = left.filter((c) => !waiting.has(c.id))
-		if (now.length) {
-			try {
-				await save(now, true)
-			} catch (e) {
-				if (!isRefused(e)) throw e
-				for (const c of now) copies.keep({ of: c.id, value: c.value, why: 'refused' })
-				line.fail(e)
-			}
+		for (const c of left.filter((c) => waiting.has(c.id))) done(c, c.value !== null && !same(c) ? 'older' : undefined)
+		const visit = cleared
+		try {
+			await saveInParts(
+				[...left],
+				(part) => (visit === cleared ? save(part, true) : undefined),
+				(part, _, refused) => {
+					if (visit !== cleared) return
+					// (One typed over while it was on its way was never seen.)
+					for (const c of part) done(c, refused ? 'refused' : waiting.has(c.id) && c.value !== null && !same(c) ? 'older' : undefined)
+					if (refused) line.fail(refused)
+				},
+			)
+		} finally {
+			if (visit === cleared) kept.taken([...left, ...held])
 		}
-		left = left.filter((c) => !now.includes(c))
-		kept.taken(left)
 	}
 	const send = async () => {
 		let failure: unknown
@@ -334,21 +386,29 @@ export function saveQueue<T = unknown>(options: SaveQueueOptions<T>): SaveQueue<
 			}
 		}
 		const bad: unknown[] = []
+		const visit = cleared
 		const batch = (sent = changes(bad).filter((c) => c.value !== undefined).map((c) => $state.snapshot(c) as Change<T>))
 		const again = batch.some((c) => waiting.get(c.id)?.again)
 		for (const c of batch) waiting.delete(c.id)
 		try {
-			if (batch.length) await save(batch, again)
+			await saveInParts(
+				batch,
+				(part) => (visit === cleared ? save(part, again) : undefined),
+				(part, _, refused) => {
+					// Cleared since: nobody wants it any more.
+					if (visit !== cleared) return
+					sent = sent.filter((c) => !part.includes(c))
+					if (!refused) return
+					for (const c of part) if (!copies.keep({ of: c.id, value: c.value, why: 'refused' }, () => (refusals.delete(c), kept.confirmed()))) refusals.add(c)
+					;[failure, went] = [refused, false]
+				},
+			)
 		} catch (e) {
-			// Cleared since: nobody wants it any more.
-			if (sent === batch) {
-				if (isRefused(e)) for (const c of batch) copies.keep({ of: c.id, value: c.value, why: 'refused' })
-				// Back in line, unless changed since.
-				else for (const c of batch) if (!waiting.has(c.id)) waiting.set(c.id, { value: c.value, at: c.at, again: true })
-			}
+			// Back in line, unless changed since.
+			if (visit === cleared) for (const c of sent) if (!waiting.has(c.id)) waiting.set(c.id, { value: c.value, at: c.at, again: true })
 			;[failure, went] = [e, false]
 		}
-		if (sent === batch) sent = []
+		if (visit === cleared) sent = []
 		count()
 		kept.confirmed()
 		if (bad.length) [failure, went] = [bad[0], false]
@@ -394,8 +454,11 @@ export function saveQueue<T = unknown>(options: SaveQueueOptions<T>): SaveQueue<
 		},
 		clear() {
 			waiting.clear()
+			cleared++
 			sent = []
 			left = []
+			held = []
+			refusals.clear()
 			unsaved = false
 			line.reset()
 			kept.clear()
