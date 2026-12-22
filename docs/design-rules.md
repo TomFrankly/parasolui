@@ -2310,6 +2310,11 @@ safer when you didn't, because the way back is right there and says what it brin
 - Undo puts it back where it was, with everything it held. When a newer change means Undo would no
   longer undo the delete, the toast goes.
 - Clearing a value is an edit, not a delete: no toast; ⌘Z undoes it.
+- A delete is final once its toast has closed, unless the history of where it was made still holds
+  it: a data view, a page's editor and a `CommandStack` undo it with ⌘Z for as long as it's in their
+  history. For any other delete, remove the thing for good (the file, the row on a server) only when
+  the toast has closed (`onDismiss`), and after that ⌘Z does nothing there: it never undoes an older
+  change somewhere out of sight.
 - A delete that truly can't be undone keeps its confirm (rule 18: ⌘↵ only).
 - In the data views (`@parasolui/views`) every delete does this already: `vm.removeRows` shows the toast
   in ViewHost's `toaster` (the app's), or in the view's own when the app passes none.

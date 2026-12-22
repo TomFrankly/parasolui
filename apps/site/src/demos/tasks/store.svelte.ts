@@ -14,6 +14,8 @@
  */
 import { MemorySource, persistSource, type MemoryRow } from '@parasolui/views'
 import { groupBy, makeView, refKind, runQuery, type CellData, type Field, type FilterItem, type RefResolver, type Value, type ViewConfig } from '@parasolui/views/core'
+import { createToaster } from '@parasolui/ui/toast'
+import { sayUnsaved } from '../shared/save-error'
 import { ME, PEOPLE, PROJECTS, TASKS, type Unit } from './seed'
 
 export { ME, PEOPLE }
@@ -164,10 +166,12 @@ const taskRows: MemoryRow[] = TASKS.map((t, i) => ({
 export const tasks = new MemorySource(TASK_FIELDS, taskRows)
 /** Where the demo's rows are kept in this browser. */
 const DATA_KEY = 'parasolui-site:tasks-data'
+/** The demo's toasts; App.svelte draws them. */
+export const toaster = createToaster()
 /** A source as the demo ships it, for Reset data. */
 const shipped = (source: MemorySource) => ({ rows: $state.snapshot(source.data) as MemoryRow[], fields: $state.snapshot(source.fields) as Field[], bodies: $state.snapshot(source.bodies) })
 const taskSeed = shipped(tasks)
-const keptTasks = persistSource(tasks, { key: `${DATA_KEY}:tasks` })
+const keptTasks = persistSource(tasks, { key: `${DATA_KEY}:tasks`, onError: sayUnsaved(toaster) })
 
 // #region projects
 const PROJECT_STATUS = [
@@ -230,7 +234,7 @@ export const projects = new ProjectSource(
 )
 // #region persist
 const projectSeed = shipped(projects)
-const keptProjects = persistSource(projects, { key: `${DATA_KEY}:projects` })
+const keptProjects = persistSource(projects, { key: `${DATA_KEY}:projects`, onError: sayUnsaved(toaster) })
 
 /** Settings › General › Reset data: the tasks and projects back to the ones the demo ships with. */
 export function resetData() {

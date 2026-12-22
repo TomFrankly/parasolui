@@ -26,12 +26,14 @@
 	import { ActionRegistry, formatKey, hostPlatform, type Action } from '@parasolui/ui/actions'
 	import { CommandPalette, DesktopShell, SettingRow, Sidebar, SidebarItem, SidebarSection } from '@parasolui/ui/desktop'
 	import { Button } from '@parasolui/ui/button'
+	import { Toaster, createToaster } from '@parasolui/ui/toast'
 	import { persisted } from '@parasolui/ui/persisted'
 	import type { IconName } from '@parasolui/ui/icon'
 	import { databaseCommands, viewCommands, type Dataset } from './commands'
 	import { demoKeys } from '../shared/demo-keys'
 	import { paletteHue } from '../shared/palette-hues'
 	import { lookRoot } from '../shared/appearance.svelte'
+	import { sayUnsaved } from '../shared/save-error'
 	import { DemoChrome } from '../shared/chrome.svelte'
 	import DemoSettings from '../shared/DemoSettings.svelte'
 	import SidebarFoot from '../shared/SidebarFoot.svelte'
@@ -137,10 +139,11 @@
 
 	/** Where each database's rows, properties and pages are kept in this browser. */
 	const DATA_KEY = 'parasolui-site:database-data'
+	const toaster = createToaster()
 	/** A source as the demo ships it, for Reset data. */
 	const shipped = (source: MemorySource) => ({ rows: $state.snapshot(source.data) as MemoryRow[], fields: $state.snapshot(source.fields) as Field[], bodies: $state.snapshot(source.bodies) })
 	const artworkSeed = shipped(artworks)
-	const keptArtworks = persistSource(artworks, { key: `${DATA_KEY}:artworks` })
+	const keptArtworks = persistSource(artworks, { key: `${DATA_KEY}:artworks`, onError: sayUnsaved(toaster) })
 
 	/** Each artist's artworks, from the artworks' Artist: the links are kept on one side and shown on both. */
 	function withArtworks(rows: MemoryRow[]): MemoryRow[] {
@@ -158,7 +161,7 @@
 		),
 	)
 	const artistSeed = shipped(artists)
-	const keptArtists = persistSource(artists, { key: `${DATA_KEY}:artists` })
+	const keptArtists = persistSource(artists, { key: `${DATA_KEY}:artists`, onError: sayUnsaved(toaster) })
 	// Saved artists keep the Artworks they had: worked out again from the artworks as they are now.
 	if (keptArtists.restored) artists.put(withArtworks(artists.data))
 	onDestroy(() => {
@@ -426,6 +429,7 @@
 			{/if}
 		{/snippet}
 		{#snippet overlay()}
+			<Toaster {toaster} undoKey hotkeysWithin={root} />
 			<DemoSettings {chrome} {phone}>
 				{#snippet page(p)}
 					{#if p.id === 'general'}
@@ -441,7 +445,7 @@
 		{/snippet}
 		{#if started}
 			{#key dataset}
-				<ViewHost bind:this={host} source={open.source} view={shown} views={open.saved} history="none" exportCSV strayKeys={false} paneId="" tabs={!narrow} />
+				<ViewHost bind:this={host} source={open.source} view={shown} views={open.saved} history="none" exportCSV strayKeys={false} paneId="" tabs={!narrow} {toaster} />
 			{/key}
 		{/if}
 	</DesktopShell>

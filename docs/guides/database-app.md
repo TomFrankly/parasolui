@@ -52,6 +52,26 @@ A save that goes through a worker, to another process or over the network is a m
 
 ::file[apps/site/src/demos/tasks/store.svelte.ts#persist]
 
+A change that can't be saved (the browser's storage is full, or turned off) stays on the page and is gone after a reload, so say so. `persistSource` calls `onError` when saving starts to fail, and again if it fails after working once more. The demo shows a toast that stays until it's closed:
+
+::file[apps/site/src/demos/shared/save-error.ts#save-error]
+
+### When a new version changes what's saved
+
+`persistSource` takes a `version`, 1 unless you give it. Raise it when a new version of your app needs the saved data in another shape (a property with a new id, two properties made one), and pass `migrate(saved, from)`, which returns the data in the new shape. Without `migrate`, data of another version is dropped and the source starts from your seed. Adding a property doesn't need a new version.
+
+Try the new version on a copy of real saved data before you ship it.
+
+### Data a browser can delete
+
+A browser may delete a site's data when the device runs low on space, and Safari does after seven days of use without a visit. Ask it not to, once the person has made something worth keeping:
+
+```ts
+const kept = await navigator.storage?.persist?.()
+```
+
+It answers `false` when the browser says no, and it doesn't stop someone clearing their browsing data. Give people a way to export everything to a file, too.
+
 ## Saving property settings in your own database
 
 If your rows are in tables of your own, you still need somewhere for the settings people change on the properties: a page cover's height, an option's color, a number's format, a property's name. `persistSource` saves just those with `only: 'settings'`, and restores them over the properties your app ships.

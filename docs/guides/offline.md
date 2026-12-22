@@ -50,6 +50,7 @@ Serve `sw.js` from the same place as `index.html`. The setting works with Vite's
 The saved copy is what loads, so a deploy doesn't show up on the next visit by itself. The app looks for a new version when it loads, when someone comes back to its window, and every hour. It saves the new version in the background, then shows "A new version is ready" with **Reload**.
 
 - **Reload** waits for `beforeReload`, then loads the new version. If `beforeReload` throws or rejects, the page stays as it is and the message changes to "Couldn't save your changes" with **Retry**.
+- Every **Reload** the kit offers waits for `beforeReload`, such as the one shown when a screen's code is gone after a deploy. For a Reload button of your own, call `reloadPage()` from `@parasolui/ui/lazy`, which does the same.
 - Only the tab where someone chooses **Reload** reloads. Other tabs keep their text and keep working on the old version until they reload too, so two tabs can run two versions for a while. If a new version changes how data is stored, make sure the old one can't damage it.
 - Someone who ignores the message gets the new version after they close every tab of the app.
 
@@ -101,7 +102,7 @@ Each is a list of paths with no leading slash: `*` matches within a folder and `
 
 Emoji don't need it. The kit has the list for the icon picker and the editor's `:` menu, and the device's own font draws them.
 
-A browser can delete a site's saved files, and its data, when the device runs low on space. Safari also deletes them after seven days of use without a visit to the site, unless the app is on the Home Screen or in the Dock. The files come back on the next visit with a network. The data doesn't, so give people a way to export it.
+A browser can delete a site's saved files, and its data, when the device runs low on space. Safari also deletes them after seven days of use without a visit to the site, unless the app is on the Home Screen or in the Dock. The files come back on the next visit with a network. The data doesn't, so ask the browser to keep it with `navigator.storage.persist()`, and give people a way to export it. [Data a browser can delete](database-app.md#data-a-browser-can-delete) has both.
 
 ## Replace a service worker you already have
 
