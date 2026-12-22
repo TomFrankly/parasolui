@@ -7,6 +7,7 @@
 	import { Dialog as DialogPrimitive } from "bits-ui";
 	import DialogDanger from "./dialog-danger.svelte";
 	import { guardUnsaved } from "./unsaved-guard.svelte.js";
+	import { backLayer } from "../../back-layer.svelte.js";
 
 	let {
 		open = $bindable(false),
@@ -40,6 +41,8 @@
 	$effect(() => {
 		if (!open) asking = false;
 	});
+	// On a phone the browser's Back closes it, as a click outside does.
+	backLayer({ open: () => open, close: () => void close() });
 </script>
 
 <DialogPrimitive.Root bind:open={() => open, () => {}} onOpenChange={(next) => (next ? change(true) : close())} {...restProps}>

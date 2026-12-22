@@ -88,6 +88,9 @@
 	import ShellTooltipHost from './ShellTooltipHost.svelte'
 	import { getContext, setContext, tick, untrack } from 'svelte'
 	import { provideSidebarLink } from './sidebar-link.svelte'
+	import { backLayer } from '../back-layer.svelte'
+	import { ownsHistory } from '../back-layers'
+	import { viewport } from '../viewport.svelte'
 	import { provideShellEmbedded, provideShellRemember, shellEmbedded, shellRemembers } from './shell-remember'
 	import { tokenMs } from '../motion/flip'
 	import { framesLater } from '../motion/frames-later.svelte'
@@ -262,30 +265,9 @@
 	$effect.pre(() => {
 		link.history = usesHistory
 	})
-	let entry = false
-	// Before the page's own effects (pre), so a MasterDetail opened in the same tick as the push
-	// (a note opened straight from home) adds its entry after this one.
-	$effect.pre(() => {
-		if (!usesHistory || !stacking) return
-		const now = pushed
-		if (now && !entry) {
-			entry = true
-			window.history.pushState({ ...(window.history.state ?? {}), parasolStack: mainId }, '')
-		} else if (!now && entry) {
-			entry = false
-			if (window.history.state?.parasolStack === mainId) window.history.back()
-		}
-	})
-	$effect(() => {
-		if (!usesHistory) return
-		const popped = () => {
-			if (!entry || window.history.state?.parasolStack === mainId) return
-			entry = false
-			pushed = false
-		}
-		window.addEventListener('popstate', popped)
-		return () => window.removeEventListener('popstate', popped)
-	})
+	backLayer({ open: () => stacking && pushed, close: () => (pushed = false), when: () => usesHistory })
+	// So a dialog outside the shell (beside it in the app's markup) knows Back is the app's to use.
+	$effect.pre(() => (usesHistory ? ownsHistory() : undefined))
 	// A shell inside another (a catalog example) leaves tooltips to the outer one's host, which
 	// already draws every tip inside it: two hosts would draw each tip twice.
 	const NESTED = 'parasol-desktop-shell-host'
