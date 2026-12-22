@@ -333,6 +333,23 @@ describe('saveQueue: what a closed tab left', () => {
 })
 
 describe('saveQueue: two tabs', () => {
+	it('stop() stops: a save that fails after it isn’t sent again over what a new queue saved', async () => {
+		const table = new Table()
+		let refuse!: () => void
+		let first = true
+		const q = queue(table, { save: (c, left) => (first ? ((first = false), new Promise((_, no) => (refuse = () => no(new Error('busy'))))) : table.save(c, left)) })
+		await settle()
+		q.put('n', 'older')
+		await vi.advanceTimersByTimeAsync(400)
+		q.stop() // The page is made again (a hot reload, a sign-in): a new queue takes over.
+		const next = queue(table)
+		await next.ready
+		next.put('n', 'newer')
+		await next.flush()
+		refuse()
+		await vi.advanceTimersByTimeAsync(5000)
+		expect(table.get('n')).toBe('newer')
+	})
 	it('a save that failed a while ago doesn’t go over what another tab saved since', async () => {
 		const table = new Table()
 		const a = queue(table)

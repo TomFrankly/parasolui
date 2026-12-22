@@ -136,6 +136,13 @@ describe('persistSource in localStorage', () => {
 		expect(next.source.cell('a', 'note').value).toBe('\ud83d lone')
 		expect(next.source.cell('b', 'note').value).toBe('a\u2028b\u0000c')
 	})
+	it('a number typed too big to keep is refused, not shown and then gone', () => {
+		const p = local({}, new MemorySource([...structuredClone(FIELDS), { id: 'n', name: 'N', type: 'number' }], seed()))
+		p.source.writeText([{ row: 'a', field: 'n', text: '1e999' }])
+		const shown = p.source.cell('a', 'n').value
+		const next = local({}, new MemorySource([...structuredClone(FIELDS), { id: 'n', name: 'N', type: 'number' }], seed()))
+		expect(next.source.cell('a', 'n').value).toBe(shown)
+	})
 	it('a row or a page with an odd id comes back', () => {
 		const ids = ['__proto__', 'constructor', 'toString', '', '0', 'row:x', 'fields']
 		const p = local({}, source(ids.map((id) => ({ id, values: { name: `n ${id}` } }))))
@@ -402,6 +409,34 @@ describe('persistSource with a store: what a closed tab left', () => {
 		const next = persist(store)
 		await next.ready
 		expect(next.source.body('a') || '').toBe('')
+	})
+	it('goes in after the clock was set back', async () => {
+		const store = new Store()
+		const p = persist(store)
+		await p.ready
+		p.source.setBody('a', doc('saved'))
+		await p.flush()
+		p.stop()
+		vi.setSystemTime(new Date('2029-12-31T12:00:00Z'))
+		await typedAndClosed(store)
+		const next = persist(store)
+		await next.ready
+		expect(JSON.stringify(next.source.body('a'))).toContain('last words')
+	})
+	it('two tabs that closed with edits to different rows: both go in', async () => {
+		const store = new Store()
+		const a = persist(store)
+		const b = persist(store)
+		await Promise.all([a.ready, b.ready])
+		store.dead = true
+		a.source.setBody('a', doc('from tab A'))
+		b.source.setBody('b', doc('from tab B'))
+		await close(a, b)
+		store.dead = false
+		const next = persist(store)
+		await next.ready
+		expect(JSON.stringify(next.source.bodies)).toContain('from tab A')
+		expect(JSON.stringify(next.source.bodies)).toContain('from tab B')
 	})
 	it('a store that failed to take it keeps it for another visit', async () => {
 		const store = new Store()

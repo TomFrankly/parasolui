@@ -308,6 +308,20 @@ describe('QuerySource keepUnsaved', () => {
 		await open(server, { keepUnsaved: 'k' })
 		expect(JSON.stringify(server.bodies.get('a')) + kept()).toContain('last words')
 	})
+	it('two tabs closed with edits to one page: the later one wins', async () => {
+		const server = new Server()
+		const a = await open(server, { keepUnsaved: 'k' })
+		const b = await open(server, { keepUnsaved: 'k' })
+		server.dead = true
+		a.setBody('a', doc('older'))
+		await vi.advanceTimersByTimeAsync(5)
+		b.setBody('a', doc('newer'))
+		leave()
+		await settle()
+		server.dead = false
+		await open(server, { keepUnsaved: 'k' })
+		expect(JSON.stringify(server.bodies.get('a'))).toContain('newer')
+	})
 	it('never answers twice or puts an old write over a newer one, with writes to one cell in flight', async () => {
 		const server = new Server()
 		const s = await open(server, { keepUnsaved: 'k' })
