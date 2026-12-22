@@ -336,7 +336,7 @@
 	import { pageEditor } from './page/page-editor'
 	import { drawsPagePreview, pagePreview } from './gallery/page-preview'
 	import { hostDialogs, rowPages, toolbarPanels, trashDialog, PRELOAD_PARTS, type Preload, type PreloadPart } from './host-later'
-	import { RELOAD_SAYS, whenIdle, type Lazy } from './parts/lazy.svelte'
+	import { RELOAD_SAYS, whenIdle, type Lazy } from '@parasolui/ui/lazy'
 	import PageWait from './page/PageWait.svelte'
 	import { watchPageEdits } from './parts/hold-rows'
 	import LayoutSkeleton from './parts/LayoutSkeleton.svelte'
@@ -971,8 +971,9 @@
 			),
 		)
 	})
+	// A row the app opens itself (rowIn 'app') draws none of it.
 	$effect(() => {
-		if (!page && (vm.opened || early)) rowPages.preload()
+		if (!page && rowIn !== 'app' && (vm.opened || early)) rowPages.preload()
 	})
 	// Trash loads on its own, only for a view that offers it: while idle once the rows are in, or at once when opened first.
 	$effect(() => {

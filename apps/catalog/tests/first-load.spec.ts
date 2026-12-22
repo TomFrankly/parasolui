@@ -69,7 +69,7 @@ function probe() {
 	)
 }
 
-/** The view's later parts, by their User Timing mark (`parasol:<mark>`, parts/lazy). */
+/** The view's later parts, by their User Timing mark (`parasol:<mark>`, ui/src/lazy.svelte.ts). */
 const LATER = [
 	['menus', 'Menus and dialogs ready'],
 	['panels', 'Toolbar panels ready'],

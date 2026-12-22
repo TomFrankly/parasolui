@@ -1,6 +1,6 @@
 <!--
   What a placeholder (PageWait, PanelWait, SettingsWait) shows when the code it waits for didn't
-  load: says so, with Try again, which fetches it anew (parts/lazy). When trying again can't help
+  load: says so, with Try again, which fetches it anew (@parasolui/ui/lazy). When trying again can't help
   (the app was updated and its files are gone), it says what a reload loses and the button reloads
   the page. Try again stays focusable while it fetches (aria-disabled, not disabled, which would drop
   the focus), so a failure again leaves the focus on it. Focus on Try again moves into what loaded
@@ -12,7 +12,7 @@
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
 	import { tick } from 'svelte'
-	import { RELOAD_SAYS, type Lazy } from './lazy.svelte'
+	import { RELOAD_SAYS, type Lazy } from '@parasolui/ui/lazy'
 
 	let { code, what, quiet = false }: { code: Lazy<unknown>; what: string; quiet?: boolean } = $props()
 	let root = $state<HTMLElement>()

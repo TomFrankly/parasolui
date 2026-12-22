@@ -101,6 +101,7 @@
 		"./flourish": "./src/flourish/flag.svelte.ts",
 		"./host": "./src/host.ts",
 		"./icon": "./src/entries/icon.ts",
+		"./lazy": "./src/entries/lazy.ts",
 		"./list": "./src/entries/list.ts",
 		"./log": "./src/log.ts",
 		"./look": "./src/entries/look.ts",
