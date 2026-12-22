@@ -217,10 +217,11 @@ function opened(lines: readonly string[], name: string): boolean {
  * own, with no `\` at its end for another app to show. `escaped` gives lines as text. A formula that
  * needs no escape is written as it stands, and a closing tag still closes the one before it; a tag
  * that opens a line stays escaped, since the page can't tell one that was typed from one the file
- * had. Null for any other paragraph.
+ * had. Null for any other paragraph, and where a new line alone reads as a space (`eachLine` off):
+ * without the `\`, the page would come back with these lines run together.
  */
 export function editedVerbatim(node: Node, md: MarkdownWriter, escaped: (lines: string[]) => string[]): string | null {
-	const source = sourceOf(node);
+	const source = md.eachLine ? sourceOf(node) : null;
 	if (!source?.includes('\n') || !/\$\$|<\/?[a-z]/i.test(source)) return null;
 	for (let i = 0; i < node.childCount; i++) if (!node.child(i).isText && node.child(i).attrs.lineEnd !== '') return null;
 	const lines = source.split('\n');

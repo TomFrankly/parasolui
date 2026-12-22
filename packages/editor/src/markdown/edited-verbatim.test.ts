@@ -23,7 +23,8 @@ describe.each(['space', 'paragraph'] as const)('line breaks read as %s', (lineBr
 		expect(write(read(out))).toBe(out);
 	});
 
-	it('words typed before a formula leave it on its own lines', () => {
+	// Only where a new line alone reads back as a line break (below: what the default does instead).
+	it.runIf(lineBreaks === 'paragraph')('words typed before a formula leave it on its own lines', () => {
 		const out = write(typed('$$\nE=mc^2\n$$', 'start', 'So '));
 		expect(out).toBe('So $$\nE=mc^2\n$$\n');
 		expect(write(read(out)).split(/\s+/)).toEqual(out.split(/\s+/));
@@ -40,12 +41,18 @@ describe.each(['space', 'paragraph'] as const)('line breaks read as %s', (lineBr
 		expect(strong).toBe(true);
 	});
 
-	it('words typed before raw HTML leave its lines and its closing tag', () => {
+	it.runIf(lineBreaks === 'paragraph')('words typed before raw HTML leave its lines and its closing tag', () => {
 		expect(write(typed('<div>\n<b>x</b>\n</div>', 'start', 'Q'))).toBe('Q<div>\n<b>x</b>\n</div>\n');
 	});
 
-	it('a tag that opens a line is escaped once the paragraph isn’t HTML, and so is its closing tag', () => {
+	it.runIf(lineBreaks === 'paragraph')('a tag that opens a line is escaped once the paragraph isn’t HTML, and so is its closing tag', () => {
 		expect(write(typed('<div>\n<script>x()\n</script>\n</div>', 'start', 'Q'))).toBe('Q<div>\n\\<script>x()\n\\</script>\n</div>\n');
+	});
+
+	it.each(['<div>\n<b>x</b>\n</div>', '<pre>\na\n  b\n</pre>', '$$\nE=mc^2\n$$'])('%j edited at its start still has its lines after a reload', (md) => {
+		const doc = typed(md, 'start', 'Q');
+		const lines = (page: PMNode) => page.textBetween(0, page.content.size, '\n', '\n').split('\n').map((line) => line.trim());
+		expect(lines(read(write(doc)))).toEqual(lines(doc));
 	});
 
 	it('a line that needs an escape after a closing tag comes back as it was', () => {
