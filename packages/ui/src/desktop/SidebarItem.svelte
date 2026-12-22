@@ -64,6 +64,7 @@
 	import Icon from '../components/icon-picker/icon.svelte'
 	import type { IconValue } from '../icon-value/value'
 	import type { Hue } from '@parasolui/tokens/hues'
+	import { hueVar } from '../css-value'
 	import { getSidebarMode } from './sidebar'
 	import { appHref } from '../components/value/fit'
 	import * as Popover from '../components/popover'
@@ -222,7 +223,7 @@
 	>
 		{#if typeof icon === 'string'}<ParasolIcon name={icon} class="parasol-sidebar-icon size-4" />
 		{:else if icon}<Icon value={icon} size="1rem" class="parasol-sidebar-icon" />
-		{:else if hue}<span class="parasol-sidebar-icon parasol-sidebar-dot size-4" style:--dot="var(--parasol-hue-{hue})" aria-hidden="true"></span>{/if}
+		{:else if hue}<span class="parasol-sidebar-icon parasol-sidebar-dot size-4" style:--dot={hueVar(hue)} aria-hidden="true"></span>{/if}
 		{#if !rail}
 			<span class="parasol-sidebar-text">{label}</span>
 			{#if trailing}<span class="parasol-sidebar-trail">{@render trailing()}</span>

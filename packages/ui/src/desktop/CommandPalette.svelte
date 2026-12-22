@@ -129,6 +129,7 @@
 	import PalettePreview from './PalettePreview.svelte'
 	import { PreviewLoads, wordRanges } from './palette-preview.svelte'
 	import type { Hue } from '@parasolui/tokens/hues'
+	import { hueVar } from '../css-value'
 	import { keepScrollGutter } from '../scroll-gutter'
 
 	type Item = ListItem &
@@ -994,7 +995,7 @@
 									</span>
 								{:else}
 									{#if tinted}
-										<span class="parasol-palette-hue" data-hue={item.hue} style:--hue-tint={item.hue && `var(--parasol-hue-${item.hue}-tint)`} style:--hue-text={item.hue && `var(--parasol-hue-${item.hue}-text)`} aria-hidden="true">
+										<span class="parasol-palette-hue" data-hue={item.hue} style:--hue-tint={item.hue && hueVar(item.hue, 'tint')} style:--hue-text={item.hue && hueVar(item.hue, 'text')} aria-hidden="true">
 											{#if item.icon}{@render glyph(item.icon, 'parasol-palette-icon')}{/if}
 										</span>
 									{:else if item.icon}{@render glyph(item.icon, 'parasol-palette-icon')}{:else}<span class="parasol-palette-icon"></span>{/if}
