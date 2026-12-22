@@ -2316,8 +2316,10 @@ safer when you didn't, because the way back is right there and says what it brin
   the toast has closed (`onDismiss`), and after that ⌘Z does nothing there: it never undoes an older
   change somewhere out of sight.
 - A delete that truly can't be undone keeps its confirm (rule 18: ⌘↵ only).
-- In the data views (`@parasolui/views`) every delete does this already: `vm.removeRows` shows the toast
-  in ViewHost's `toaster` (the app's), or in the view's own when the app passes none.
+- In the data views (`@parasolui/views`) every delete does this already: `vm.removeRows` (rows) and
+  `deleteView` (a saved view) show the toast in ViewHost's `toaster` (the app's), or in the view's own
+  when the app passes none. With a source that has a trash (`restoreRows`), the toast stays after a
+  newer change, and its Undo brings the rows back from there.
 
 **Enforced by:** `apps/catalog/tests/views-keyboard.spec.ts` (Delete on selected rows, the row
 menu's Delete, the bulk bar's Delete and a page's Delete each show the toast, and Undo restores; it

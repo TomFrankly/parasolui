@@ -92,7 +92,7 @@ The store gets one small JSON value after each change, undo and redo included:
 
 ### Settings a source gets when its properties are fixed
 
-With `can.editFields` set to `false`, the views don't offer to edit properties, but the page cover still offers its height: **Cover height for all pages**, **Lock aspect ratio**, **Collapse cover** and dragging the bottom edge. Each one calls `updateField` with `coverHeight`. It's the only setting a source with fixed properties gets.
+With `can.editFields` set to `false`, the views don't offer to edit properties or make new options, but the page cover still offers its height: **Cover height for all pages**, **Lock aspect ratio**, **Collapse cover** and dragging the bottom edge. Each one calls `updateField` with `coverHeight`. It's the only setting a source with fixed properties gets.
 
 Save it as above. If you don't want to, set `can.coverHeight` to `false` and the page leaves those controls out. A `coverHeight` you give the property yourself still applies.
 
