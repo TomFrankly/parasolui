@@ -37,7 +37,8 @@ const errors = (page: Page) => page.evaluate(() => (window as unknown as { __los
 /** A real click in a line, then the caret to its end. */
 async function caretIn(page: Page, line: string, key: 'Home' | 'End' = 'End') {
 	await page.locator('.pm-doc').getByText(line, { exact: true }).first().click()
-	await page.keyboard.press(key === 'End' ? 'ControlOrMeta+ArrowRight' : 'ControlOrMeta+ArrowLeft')
+	// ⌘→ on a Mac, where End scrolls the page; the key itself elsewhere, where Ctrl+→ goes to the next word.
+	await page.keyboard.press(process.platform === 'darwin' ? (key === 'End' ? 'Meta+ArrowRight' : 'Meta+ArrowLeft') : key)
 }
 
 const pairs: [string, Json[]][] = [
