@@ -4951,6 +4951,8 @@
 				"openMenu",
 				"kitRoom",
 				"modalRoom",
+				"touchLater",
+				"whenTouched",
 				"type RoomAnchor"
 			],
 			"origin": "Parasol UI"

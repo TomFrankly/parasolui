@@ -25,7 +25,8 @@
 	import { rovingToolbar } from '@parasolui/ui/toolbar'
 	import type { BlockKind } from '../extensions/block-commands'
 	import { floating, fixedAt } from './floating'
-	import { caretKind, hasCommand, markActive, pressKey, runCommand, toggleMark, TOOLBAR_MARKS, turnInto, turnKinds, typeTrigger } from './keyboard-toolbar'
+	import { caretKind, hasCommand, markActive, pressKey, runCommand, toggleMark, TOOLBAR_MARKS, turnInto, typeTrigger } from './keyboard-toolbar'
+	import { turnKinds } from './turn-kinds'
 	import { keyboardItemsOf } from '../core/runtime'
 	import { keyboardOverlaid, visibleArea } from './touch-dock.svelte'
 

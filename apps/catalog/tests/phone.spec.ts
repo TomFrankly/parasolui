@@ -752,6 +752,22 @@ test('a text block’s menu opens from the keyboard toolbar, and a picture’s o
 	await expect(page.locator('.ProseMirror')).toBeFocused()
 })
 
+test('Block options by key: Esc goes back to its button, and a row to the text', async ({ page }) => {
+	await page.goto('/#/solo/part:keyboardtoolbar')
+	const button = page.getByRole('button', { name: 'Block options' })
+	const menu = page.getByTestId('block-menu')
+	await button.focus()
+	await page.keyboard.press('Enter')
+	await expect(menu).toBeVisible()
+	await page.keyboard.press('Escape')
+	await expect(menu).toHaveCount(0)
+	await expect(button).toBeFocused()
+	await page.keyboard.press('Enter')
+	await menu.getByRole('menuitem', { name: 'Duplicate' }).press('Enter')
+	await expect(menu).toHaveCount(0)
+	await expect(page.locator('.ProseMirror')).toBeFocused()
+})
+
 test('a tap on a picture views it, with no keyboard; a shell’s own viewer takes it instead', async ({ page }) => {
 	await page.addInitScript(() => performance.setResourceTimingBufferSize(100000))
 	const { picture } = await pictures(page)
@@ -832,4 +848,92 @@ test('the lightbox keeps clear of a phone’s status bar and home bar', async ({
 	expect((await box.getByRole('button', { name: 'Close' }).boundingBox())!.y).toBeGreaterThanOrEqual(59)
 	const bar = (await box.locator('.media-lightbox-toolbar').boundingBox())!
 	expect(bar.y + bar.height).toBeLessThanOrEqual(page.viewportSize()!.height - 34)
+})
+
+/** Keeps the code in `file` from the page (it loads apart, only for a finger) until `arrive`. */
+async function late(page: Page, file: RegExp) {
+	let arrive!: () => void
+	const wanted = new Promise<void>((done) => (arrive = done))
+	let asked = false
+	await page.route(file, async (route) => {
+		asked = true
+		await wanted
+		await route.continue()
+	})
+	return { arrive, asked: () => expect.poll(() => asked, 'the page fetches it on its own once idle').toBe(true) }
+}
+
+test('a hold, and a held drag, that start before the code for them is in still work', async ({ page }) => {
+	const code = await late(page, /\/touch-hold\.ts/)
+	const { picture, menu } = await pictures(page)
+	await code.asked()
+	const before = await kinds(page)
+	const at = await middleOf(picture)
+	const hand = await finger(page)
+	await hand.down(at.x, at.y + 30)
+	await hand.rest(500)
+	await hand.up()
+	await page.waitForTimeout(300)
+	await expect(menu).toHaveCount(0)
+	await expect(page.locator('[data-lightbox], [role="dialog"]'), 'a hold is no tap: the picture isn’t opened').toHaveCount(0)
+	code.arrive()
+	await expect(menu).toBeVisible()
+
+	const again = await late(page, /\/touch-hold\.ts/)
+	await page.reload()
+	await pictures(page)
+	await again.asked()
+	const below = (await page.locator('.ProseMirror > p').nth(1).boundingBox())!
+	const from = await middleOf(page.locator('.ProseMirror > p').first())
+	const drag = await finger(page)
+	await drag.down(from.x, from.y)
+	await drag.rest(420)
+	await drag.move(from.x, below.y + below.height - 2, 20)
+	again.arrive()
+	await expect(page.locator('.pm-held')).toHaveCount(1)
+	await drag.up()
+	await expect.poll(() => kinds(page)).not.toEqual(before)
+	expect((await kinds(page)).toSorted()).toEqual(before.toSorted())
+})
+
+test('a sheet dragged down before the code for it is in closes once it is', async ({ page }) => {
+	const code = await late(page, /\/phone-sheet-drag\.ts/)
+	await page.goto('/#/solo/part:dropdownmenu')
+	await opener(page, '[data-slot="dropdown-menu-trigger"]').tap()
+	await page.waitForTimeout(500)
+	await code.asked()
+	const top = (await sheet(page).boundingBox())!.y
+	const hand = await finger(page)
+	await hand.down(190, top + 40)
+	await hand.move(190, top + 260, 14)
+	await hand.up()
+	await expect(page.locator('[data-phone-sheet]')).toHaveCount(1)
+	code.arrive()
+	await expect(page.locator('[data-phone-sheet]')).toHaveCount(0)
+	await expect(page.getByText('Last action: nothing yet')).toBeVisible()
+})
+
+test('the keyboard toolbar comes when its code does, and the text keeps focus', async ({ page }) => {
+	const code = await late(page, /\/touch-tools\.ts/)
+	await pictures(page)
+	await code.asked()
+	await page.locator('.ProseMirror > p').first().tap()
+	await expect(page.locator('.ProseMirror')).toBeFocused()
+	const bar = page.getByRole('toolbar', { name: 'Editing tools' })
+	await expect(bar).toHaveCount(0)
+	code.arrive()
+	await expect(bar).toBeVisible()
+	await expect(page.locator('.ProseMirror')).toBeFocused()
+})
+
+test.describe('with a mouse', () => {
+	test.use({ isMobile: false, hasTouch: false, viewport: { width: 1280, height: 800 } })
+	test('the code only a finger needs isn’t fetched', async ({ page }) => {
+		const fetched: string[] = []
+		page.on('request', (r) => /\/(touch-hold|phone-sheet-drag|touch-tools)\.ts/.test(r.url()) && fetched.push(r.url()))
+		await pictures(page)
+		await page.locator('.ProseMirror > p').first().click()
+		await page.waitForTimeout(1500)
+		expect(fetched).toEqual([])
+	})
 })

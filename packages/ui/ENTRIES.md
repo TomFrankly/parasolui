@@ -1643,7 +1643,9 @@ Anything else in the package is private and can move.
 - `parasolPortalTo`
 - `setShadcnPortalTarget`
 - `toFixedFrame`
+- `touchLater`
 - `watchEscLayers`
+- `whenTouched`
 
 ## `@parasolui/ui/persisted`
 

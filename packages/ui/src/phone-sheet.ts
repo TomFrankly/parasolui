@@ -16,6 +16,7 @@
  * the side with Back in its head: for a place people go to, look round and leave (the themes).
  */
 import type { Attachment } from 'svelte/attachments'
+import { touchLater, whenTouched } from './touch-later'
 import { viewport } from './viewport.svelte'
 
 export type PhoneSheetOptions = {
@@ -33,9 +34,13 @@ export const onPhoneSheet = () => viewport.phone
 /** `target` is the room round a sheet (the dimmed page beside it), not the sheet or anything in it. */
 export const inSheetRoom = (target: EventTarget | null) => target instanceof Element && target.hasAttribute('data-phone-sheet-room')
 
-/** A drag this far down (of the sheet's height), or this quick (px per ms), puts it away. */
-const FAR = 0.3
-const FLICK = 0.5
+const dragCode = whenTouched(() => import('./phone-sheet-drag'))
+
+/** Until the drag's code is in: a finger going down moves the sheet, not the page under it. Any other way scrolls a long list. */
+function pullsDown(event: Event, first: Event): boolean {
+	const [now, from] = [(event as TouchEvent).touches?.[0], (first as TouchEvent).touches[0]]
+	return event.type === 'touchmove' && !!now && !!from && now.clientY - from.clientY > Math.abs(now.clientX - from.clientX)
+}
 
 const svg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>'
 
@@ -120,75 +125,14 @@ export function phoneSheet(options: PhoneSheetOptions | false): Attachment<HTMLE
 		const scrolled = (): void => void head.toggleAttribute('data-over', content.scrollTop > 0)
 		content.addEventListener('scroll', scrolled, { passive: true })
 
-		// Its wrapper covers the page, so a finger that finds nothing to scroll in the sheet must not scroll the page under it.
-		const scrolls = (target: EventTarget | null) => {
-			for (let el = target instanceof Element ? target : null; el && content.contains(el); el = el.parentElement) {
-				const { overflowX, overflowY } = getComputedStyle(el)
-				if (el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(overflowY)) return true
-				if (el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(overflowX)) return true
-			}
-			return false
-		}
-		let still = false
-		let start: { x: number; y: number; at: number } | null = null
-		let by = 0
-		let dragging = false
-		/** Whether a drag that starts here moves the sheet: nothing under the finger has room to scroll up, and it isn't a slider or a field. */
-		const movable = (target: EventTarget | null) => {
-			if (page || !(target instanceof Element)) return false
-			if (target.closest('input, textarea, [role="slider"], [contenteditable="true"], [data-no-sheet-drag]')) return false
-			for (let el: Element | null = target; el && content.contains(el); el = el.parentElement) if (el.scrollTop > 0) return false
-			return true
-		}
-		const down = (event: TouchEvent) => {
-			const t = event.touches[0]
-			still = !scrolls(event.target) && !(event.target instanceof Element && event.target.closest('input, textarea'))
-			start = event.touches.length === 1 && t && movable(event.target) ? { x: t.clientX, y: t.clientY, at: event.timeStamp } : null
-			by = 0
-			dragging = false
-		}
-		const move = (event: TouchEvent): void => {
-			const t = event.touches[0]
-			if (still && !dragging && event.cancelable) event.preventDefault()
-			if (!start || !t) return
-			const dy = t.clientY - start.y
-			if (!dragging) {
-				if (Math.abs(dy) < 6 && Math.abs(t.clientX - start.x) < 6) return
-				// Up scrolls the list, sideways is the row's own.
-				if (dy <= 0 || Math.abs(t.clientX - start.x) > dy) return void (start = null)
-				dragging = true
-				content.style.transition = 'none'
-			}
-			if (event.cancelable) event.preventDefault()
-			by = Math.max(0, dy)
-			content.style.translate = `0 ${by}px`
-		}
-		const up = (event: TouchEvent) => {
-			const from = start
-			start = null
-			if (!dragging || !from) return
-			dragging = false
-			// The row under the finger isn't pressed by a drag that ends on it.
-			if (event.cancelable) event.preventDefault()
-			const gone = event.type === 'touchend' && (by > content.offsetHeight * FAR || by / Math.max(1, event.timeStamp - from.at) > FLICK)
-			content.style.transition = ''
-			content.style.translate = ''
-			if (gone) options.close()
-		}
-		content.addEventListener('touchstart', down, { passive: true })
-		content.addEventListener('touchmove', move, { passive: false })
-		content.addEventListener('touchend', up)
-		content.addEventListener('touchcancel', up)
+		const letGo = touchLater(content, async () => (await dragCode()).sheetDrag(content, page, options.close), pullsDown)
 
 		return () => {
 			cancelAnimationFrame(frame)
 			vv?.removeEventListener('resize', fit)
 			vv?.removeEventListener('scroll', fit)
 			content.removeEventListener('scroll', scrolled)
-			content.removeEventListener('touchstart', down)
-			content.removeEventListener('touchmove', move)
-			content.removeEventListener('touchend', up)
-			content.removeEventListener('touchcancel', up)
+			letGo()
 			head.remove()
 			content.style.minHeight = ''
 			content.style.translate = ''
