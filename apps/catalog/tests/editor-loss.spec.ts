@@ -90,6 +90,18 @@ test('a drag over the text from a closed toggle’s title into the next line, ty
 	expect(await text(page)).toContain('hidden one')
 })
 
+test('a word composed over the text from a closed toggle’s title into the next line keeps what the toggle hides', async ({ page }) => {
+	await open(page, [toggle('Title', p('hidden one'), p('hidden two')), p('next')])
+	await caretIn(page, 'Title')
+	await page.keyboard.press('Shift+ArrowRight')
+	const cdp = await page.context().newCDPSession(page)
+	for (const t of ['に', 'にほ']) await cdp.send('Input.imeSetComposition', { text: t, selectionStart: t.length, selectionEnd: t.length })
+	await cdp.send('Input.insertText', { text: '日本' })
+	const now = await text(page)
+	for (const t of ['Title', '日本', 'hidden one', 'hidden two', 'next']) expect(now).toContain(t)
+	expect(await errors(page)).toEqual([])
+})
+
 test('the whole page cut and pasted back is the same page', async ({ page }) => {
 	await open(page, everyBlock)
 	const doc = () => page.evaluate(() => JSON.stringify((window as unknown as { __loss: Api }).__loss.view.state.doc.toJSON(), (k, v) => (k === 'id' ? undefined : v)))
