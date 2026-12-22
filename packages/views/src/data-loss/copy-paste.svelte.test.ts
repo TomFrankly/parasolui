@@ -100,7 +100,7 @@ describe('what a paste reaches', () => {
 	})
 	it('in a grouped view, lines past the last row are not dropped without a word', () => {
 		const { source, vm } = grid(2)
-		vm.view.group = { field: 'b' }
+		vm.view.group = { field: 'b', collapsed: [] }
 		vm.sel.pick({ row: 'r1', field: 'c' })
 		vm.paste('1\n2\n3')
 		expect(source.rows.length === 4 || vm.note !== 'Pasted a value').toBe(true)

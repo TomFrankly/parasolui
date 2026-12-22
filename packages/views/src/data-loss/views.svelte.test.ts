@@ -79,6 +79,20 @@ describe('sub-items', () => {
 		expect(stored(source)).toBe(was)
 		expect(vm.parentOf('b')).toBe('a')
 	})
+	it('a sub-item restored after its parent was deleted for good shows at the top with its values', () => {
+		const { source, vm } = make({ subitems: { field: 'up' } })
+		vm.removeRows(['a', 'b'])
+		source.purgeRows(['a'])
+		source.restoreRows(['b'])
+		expect(vm.rows).toContain('b')
+		expect(source.cell('b', 't').value).toEqual(['z'])
+	})
+	it('go with a duplicated parent or stay with the first, but are never moved', () => {
+		const { source, vm } = make({ subitems: { field: 'up' } })
+		vm.duplicate(['a'])
+		expect(source.cell('b', 'up').value).toEqual(['a'])
+		expect(source.cell('c', 'up').value).toEqual(['b'])
+	})
 	it('a row can not go under its own sub-item, where neither would show', () => {
 		const { source, vm } = make({ subitems: { field: 'up' } })
 		const was = stored(source)
