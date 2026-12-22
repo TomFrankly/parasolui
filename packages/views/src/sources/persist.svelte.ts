@@ -362,8 +362,9 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		const out: Change<Left>[] = [...rowsChanged].map(([id, c]) => {
 			const r = rows.get(id)
 			if (!r) return { id: `row:${id}`, at: c.at, value: { ...shape, row: null } }
-			const was = old.get(id)
-			const body = c.body || c.added ? { body: Object.hasOwn(source.bodies, id) ? source.bodies[id] : null, bodyWas: mark(confirmed.bodies && Object.hasOwn(confirmed.bodies, id) ? confirmed.bodies[id] : null) } : {}
+			const from = uncopied.get(id) ?? confirmed
+			const was = from === confirmed ? old.get(id) : from.rows.find((o) => o.id === id)?.values
+			const body = c.body || c.added ? { body: Object.hasOwn(source.bodies, id) ? source.bodies[id] : null, bodyWas: mark(from.bodies && Object.hasOwn(from.bodies, id) ? from.bodies[id] : null) } : {}
 			const changed = [...c.fields].filter((f) => !only || only.includes(f))
 			return {
 				id: `row:${id}`,
@@ -394,7 +395,28 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		}
 		return changes.length > 0
 	}
-	const keepCopy = (lost: Lost) => copies.keep(lost)
+	/** Rows whose other version has no room for its copy yet, with what this tab's was made from. */
+	const uncopied = new Map<string, SavedSource>()
+	/**
+	 * Keeps a copy of what lost out. Until it's stored, `from`, what a closed tab left that it's in, stays where it is. Where it's the
+	 * store's version, `was` is what both were made from: what this tab leaves is still a change of that, so the next visit
+	 * finds the two apart again and makes the copy then.
+	 */
+	const keepCopy = (lost: Lost, from?: Change, was?: SavedSource) => {
+		const visit = cleared
+		const settled = () => {
+			if (visit !== cleared) return
+			if (was) uncopied.delete(lost.of)
+			if (!from) return
+			const at = still.indexOf(from)
+			still = still.filter((_, i) => i !== at)
+			// (What's laid over the source is forgotten once that's saved.)
+			if (!laid.length) leaving?.taken(still)
+		}
+		if (copies.keep(lost, settled)) return
+		if (from) still.push(from)
+		if (was && !uncopied.has(lost.of)) uncopied.set(lost.of, was)
+	}
 	/** What's saved can't be used: nothing is saved over it. */
 	const stopSaving = (why: Unreadable, error: unknown) => {
 		unreadable = why
@@ -427,7 +449,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 			mine = { ...mine, rows: mine.rows.filter((r) => known.has(r.id) || touched.has(r.id)) }
 		}
 		const { saved, lost } = mergeSaved(was, mine, stored)
-		lost.forEach(keepCopy)
+		for (const l of lost) keepCopy(l, undefined, was)
 		if (!sameValue(saved, mine)) show(saved, only ? null : mine)
 		base = { state: stored, at, by: stored.by }
 		seen = { ...stored.seen, ...(stored.by ? { [stored.by]: at } : {}) }
@@ -592,7 +614,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		const lay = (over: Stored, changes: Change[]): Stored => {
 			if (!changes.length) return over
 			const { saved, lost } = layOver(over, changes, !!only)
-			for (const l of lost) if (!keepCopy(l.copy)) still.push(l.change)
+			for (const l of lost) keepCopy(l.copy, l.change)
 			laid.push(...changes.map((c) => c.at))
 			laidOver ||= !sameValue({ ...saved, bodies: saved.bodies ?? {} }, { ...over, bodies: over.bodies ?? {} })
 			return saved
@@ -634,7 +656,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 				const one = readSaved({ v: shape, rows: [{ id, values: row.values }], bodies: row.body ? { [id]: row.body } : {} })
 				const made = 'stored' in one ? one.stored.rows[0] : undefined
 				if (made) others.push({ ...c, value: { v: version, by: (c.value as Left).by, row: { values: made.values, body: 'body' in row ? ((one as { stored: Stored }).stored.bodies?.[id] ?? null) : undefined, added: row.added } } })
-				else if (!keepCopy({ of: id, why: 'older', value: { values: row.values, body: row.body ?? null } })) still.push(c)
+				else keepCopy({ of: id, why: 'older', value: { values: row.values, body: row.body ?? null } }, c)
 			}
 		}
 		stored = lay(stored, others)
@@ -654,7 +676,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 				mine = whole()
 				if (only) mine = { ...mine, rows: mine.rows.filter((r) => touched.has(r.id)) }
 				const merged = mergeSaved(seed, mine, next)
-				merged.lost.forEach(keepCopy)
+				for (const l of merged.lost) keepCopy(l, undefined, seed)
 				next = merged.saved
 			}
 			show(next, null)
@@ -750,6 +772,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 	made = true
 	const forget = (again = false) => {
 		cleared++
+		uncopied.clear()
 		unsaved = false
 		unreadable = null
 		raw = blocked = text = null
@@ -796,7 +819,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		flush,
 		startAgain() {
 			if (!unreadable) return true
-			if (unreadable === 'store' || !copies.keep({ of: key, why: 'unreadable', value: raw })) return false
+			if (unreadable === 'store' || !copies.keepIfRoom({ of: key, why: 'unreadable', value: raw })) return false
 			forget(true)
 			unsaved = true
 			saveNow()

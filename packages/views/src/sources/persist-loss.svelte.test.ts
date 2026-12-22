@@ -524,3 +524,126 @@ describe('syncWrites', () => {
 		expect(src.cell('a', 'name').value).toBe('newer')
 	})
 })
+
+describe('persistSource: a copy this browser has no room for', () => {
+	const full = () =>
+		vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+			throw new DOMException('full', 'QuotaExceededError')
+		})
+	const asks = () => {
+		const e = new Event('beforeunload', { cancelable: true })
+		window.dispatchEvent(e)
+		return e.defaultPrevented
+	}
+	const left = () => Object.keys(localStorage).filter((k) => k.includes(':unsaved:')).length
+	const held = (p: { copies: { list: readonly { value: unknown }[] } }) => p.copies.list.map((c) => JSON.stringify(c.value))
+	/** Another tab saves `text` as a's page over what the store has. */
+	const theirs = async (store: Store, text: string) => {
+		const other = persist(store)
+		await other.ready
+		other.source.setBody('a', doc(text))
+		await other.flush()
+		other.stop()
+	}
+	afterEach(() => {
+		vi.restoreAllMocks()
+		for (const p of open) p.clear()
+	})
+
+	it('the other version of a page changed in two tabs', async () => {
+		const store = new Store()
+		const p = persist(store)
+		await p.ready
+		p.source.setBody('a', doc('first'))
+		await p.flush()
+		p.source.setBody('a', doc('mine'))
+		await theirs(store, 'theirs')
+		const room = full()
+		await p.flush()
+		expect(store.text()).toContain('mine')
+		expect([held(p).length, held(p)[0], asks(), p.unsaved]).toEqual([1, expect.stringContaining('theirs'), true, false])
+		room.mockRestore()
+		await vi.advanceTimersByTimeAsync(5000)
+		expect([asks(), held(p).length]).toEqual([false, 1])
+	})
+	it('and closed all the same, before the save got there: the next visit makes the copy', async () => {
+		const store = new Store()
+		const p = persist(store)
+		await p.ready
+		p.source.setBody('a', doc('first'))
+		await p.flush()
+		p.source.setBody('a', doc('mine'))
+		await theirs(store, 'theirs')
+		const set = Storage.prototype.setItem
+		const room = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, k: string, v: string) {
+			if (k.includes(':copy:')) throw new DOMException('full', 'QuotaExceededError')
+			set.call(this, k, v)
+		})
+		const save = vi.spyOn(store, 'save').mockRejectedValue(new Error('no'))
+		await p.flush().catch(() => {})
+		expect(held(p)).toEqual([expect.stringContaining('theirs')])
+		window.dispatchEvent(new Event('pagehide'))
+		const entries = Object.entries(localStorage)
+		p.copies.discard()
+		p.stop()
+		localStorage.clear()
+		room.mockRestore()
+		save.mockRestore()
+		for (const [k, v] of entries) localStorage.setItem(k, v)
+		const next = persist(store)
+		await next.flush()
+		expect(store.text()).toContain('mine')
+		expect(held(next)).toEqual([expect.stringContaining('theirs')])
+	})
+	it('the store’s page, where one was typed before it answered', async () => {
+		const store = new Store()
+		await theirs(store, 'theirs')
+		full()
+		const src = source()
+		src.setBody('a', doc('the seed’s'))
+		const p = persist(store, {}, src)
+		p.source.setBody('a', doc('early'))
+		await p.ready
+		expect([held(p).length, held(p)[0], asks()]).toEqual([1, expect.stringContaining('theirs'), true])
+	})
+	it('what a closed tab left stays where it is until the copy is stored, or discarded', async () => {
+		for (const how of ['room', 'discard']) {
+			const store = new Store()
+			await theirs(store, 'first')
+			const p = persist(store)
+			await p.ready
+			store.dead = true
+			p.source.setBody('a', doc('last words'))
+			await close(p)
+			store.dead = false
+			await vi.advanceTimersByTimeAsync(10)
+			// Another device saved the page later.
+			const json = JSON.parse(store.json!) as { bodies: Record<string, unknown>; at: number; by: string }
+			store.json = JSON.stringify({ ...json, bodies: { a: doc('theirs') }, at: Date.now() + 3_600_000, by: 'other' })
+			const room = full()
+			const next = persist(store)
+			await next.ready
+			expect([how, held(next).length, held(next)[0], asks(), left()]).toEqual([how, 1, expect.stringContaining('last words'), true, 1])
+			// A save of something else leaves it there too.
+			next.source.write([{ row: 'b', field: 'name', value: 'x' }])
+			await next.flush()
+			expect([held(next).length, left()]).toEqual([1, 1])
+			if (how === 'room') {
+				room.mockRestore()
+				await vi.advanceTimersByTimeAsync(5000)
+			} else {
+				next.copies.discard(next.copies.list[0].name)
+				room.mockRestore()
+			}
+			expect([how, held(next).length, asks(), left()]).toEqual([how, how === 'room' ? 1 : 0, false, 0])
+			await close(next)
+			await next.clear()
+		}
+	})
+	it('starting again doesn’t, and data that can’t be opened stays as it is', () => {
+		localStorage.setItem('app', '{bad')
+		const p = local()
+		full()
+		expect([p.startAgain(), p.unreadable, p.copies.list.length, localStorage.getItem('app')]).toEqual([false, 'damaged', 0, '{bad'])
+	})
+})
