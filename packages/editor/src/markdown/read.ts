@@ -256,8 +256,8 @@ export function inlineMarkdown(text: string, schema: Schema): Node[] {
 
 /**
  * A Markdown page as a document of `schema`. Empty Markdown is an empty page (one empty paragraph).
- * Pictures and links keep only safe addresses: an SVG `data:` picture, a `javascript:` link and the
- * like are left out (a console warning in development names a picture); see extensions/media/markdown.ts.
+ * Pictures and links keep their addresses as written, whatever a page can do with them; only a
+ * `javascript:` link (or a `data:` one) is left as its text, and such a picture as its line.
  * `options`: how it reads (ReadOptions); `{ lineBreaks: 'paragraph' }` reads a note from an
  * Obsidian vault as Obsidian shows it, for `writeMarkdown` with the same option to write back.
  */

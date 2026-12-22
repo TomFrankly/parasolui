@@ -6,15 +6,15 @@
  *
  * - scripts, styles, frames, forms, embedded objects, SVG and MathML go, with what they hold;
  * - every `on…` handler, `style`, `class`, `id` and `srcset` goes;
- * - a link keeps its address only if a page could follow it safely (web, mail, in-page or
- *   relative: `javascript:`, `data:` and the rest are dropped, the text stays);
+ * - a link keeps its address unless it's a script's or a `data:` one (the text stays); one a page
+ *   can't follow (`file:`) is kept on the link and drawn with nothing to click;
  * - a picture stays only if it's on the web or a `data:` PNG, JPEG, GIF, WebP or AVIF (Word's
  *   pictures come as these); any other is dropped.
  *
  * Needs a DOM (the browser).
  */
 import { DOMParser as PMDOMParser, type Node, type Schema } from 'prosemirror-model';
-import { keptHref } from '../extensions/link';
+import { writtenHref } from '../extensions/link';
 import { externalHtmlBody } from '../extensions/paste';
 
 const DROP = 'script, style, template, noscript, iframe, frame, frameset, object, embed, applet, form, input, button, select, textarea, svg, math, link, meta, base, audio, source, track, canvas, dialog, portal';
@@ -42,7 +42,7 @@ export function cleanImportedHtml(html: string): HTMLElement {
 		const href = el.getAttribute('href');
 		if (href !== null) {
 			// Kept as written (Word's bookmarks, `#_Toc…`, stay in-page links); an unsafe one stops being a link.
-			const safe = keptHref(href);
+			const safe = writtenHref(href);
 			if (safe && tag === 'a') el.setAttribute('href', safe);
 			else el.removeAttribute('href');
 		}

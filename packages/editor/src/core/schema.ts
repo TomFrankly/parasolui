@@ -59,6 +59,8 @@ function makeSchema(parts: readonly Extension[]): Schema {
 	// What docJSON leaves out when unset (a block with no colour saves as before).
 	const unsetAttrs = Object.assign({}, ...Object.values(nodes).map((spec) => (spec.unsetAttrs as Record<string, unknown> | undefined) ?? {}));
 	schema.cached.blockAttrDefaults = { [UNREAD]: null, ...unsetAttrs, ...Object.fromEntries(Object.entries(blockAttrs).map(([k, v]) => [k, v.default])) };
+	// The same for marks, which say theirs apart (a link's `title`, not a video page's).
+	schema.cached.markAttrDefaults = Object.assign({ [UNREAD]: null }, ...Object.values(marks).map((spec) => (spec.unsetAttrs as Record<string, unknown> | undefined) ?? {}));
 	return schema;
 }
 

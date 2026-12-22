@@ -12,18 +12,33 @@ export const isWord = (c: string | undefined) => c !== undefined && /[\p{L}\p{N}
 /** Text with Markdown's backslash escapes taken out. */
 export const unescape = (s: string) => s.replace(/\\([!-/:-@[-`{-~])/g, '$1');
 
+/** An address as a browser reads its scheme: spaces and control characters taken out (`java\tscript:` is `javascript:`). */
+// eslint-disable-next-line no-control-regex
+const schemeOf = (href: string) => href.replace(/[\u0000-\u0020\u007f]/g, '');
+
+/** Schemes that run or hold a page of their own: never kept as a link, whoever wrote it. */
+const UNSAFE = /^(?:javascript|vbscript|livescript|jscript|mocha|data|blob|filesystem|view-source|jar|mhtml):/i;
+
 /**
- * A link or picture address kept as written (`cells.md` stays relative), unless it's a script or
- * another scheme a page can't follow. The scheme is checked with spaces and control characters
- * taken out, as a browser reads it (`java\tscript:` is `javascript:`). The link mark shows and
- * reads its address with this too (extensions/link/href.ts).
+ * An address someone wrote, kept on a link so a save writes it back: any but a script's or a
+ * `data:` one. A page may not be able to follow it (`obsidian://…`, `file:///…`, `page:abc`): what a
+ * click goes to is `keptHref`'s to say, and the link mark draws the others without an `href`.
+ */
+export function writtenHref(raw: string | null | undefined): string | null {
+	const href = (raw ?? '').trim();
+	return !href || UNSAFE.test(schemeOf(href)) ? null : href;
+}
+
+/**
+ * A link's address as a page may follow it: as written (`cells.md` stays relative) when it's web,
+ * mail, phone or in-page, else null, a script's or another app's. The link mark, its card and the
+ * format bar put only this in an `href` (extensions/link/href.ts).
  */
 export function keptHref(raw: string | null | undefined): string | null {
 	const href = (raw ?? '').trim();
 	if (!href) return null;
-	// eslint-disable-next-line no-control-regex
-	const probe = href.replace(/[\u0000-\u0020\u007f]/g, '');
-	if (/^(https?:|mailto:)/i.test(probe)) return href;
+	const probe = schemeOf(href);
+	if (/^(https?:|mailto:|tel:|sms:)/i.test(probe)) return href;
 	// A host and port (`localhost:5173/x`) isn't a scheme.
 	return /^[a-z][a-z0-9+.-]*:(?!\d+(?:[/?#]|$))/i.test(probe) ? null : href;
 }

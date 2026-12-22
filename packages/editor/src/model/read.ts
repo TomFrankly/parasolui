@@ -173,21 +173,27 @@ class Reader {
 /** The saved JSON of a document: `doc.toJSON()` with every kept node written back as it was read. */
 export function docJSON(doc: Node): Json {
 	const unset = (doc.type.schema.cached.blockAttrDefaults ?? {}) as Record<string, unknown>;
-	return unwrap(doc.toJSON() as Json, unset);
+	const unsetMarks = (doc.type.schema.cached.markAttrDefaults ?? {}) as Record<string, unknown>;
+	return unwrap(doc.toJSON() as Json, unset, unsetMarks);
 }
 
-function unwrap(json: Json, unset: Record<string, unknown>): Json {
+/** `json` without the attributes that are as they are when unset. */
+function withoutUnset(json: Json, unset: Record<string, unknown>): Json {
+	if (!json.attrs || !Object.keys(json.attrs).some((k) => k in unset && json.attrs![k] === unset[k] && k !== 'id')) return json;
+	const attrs = Object.fromEntries(Object.entries(json.attrs).filter(([k, v]) => k === 'id' || !(k in unset) || v !== unset[k]));
+	const { attrs: _, ...rest } = json;
+	return Object.keys(attrs).length ? { ...rest, attrs } : rest;
+}
+
+function unwrap(json: Json, unset: Record<string, unknown>, unsetMarks: Record<string, unknown>): Json {
 	if ((json.type === UNSUPPORTED_BLOCK || json.type === UNSUPPORTED_INLINE) && isJson(json.attrs?.json)) return json.attrs.json as Json;
 	let out = json;
 	if (out.marks?.some((m) => (m as Json).attrs && UNREAD in (m as Json).attrs!)) out = { ...out, marks: out.marks.map((m) => putBack(m as Json)) };
+	if (out.marks?.some((m) => (m as Json).attrs)) out = { ...out, marks: out.marks.map((m) => withoutUnset(m as Json, unsetMarks)) };
 	if (out.attrs?.[UNREAD]) out = putBack(out);
 	// Attributes every block has (an extension's `blockAttrs`, a colour) aren't saved while unset.
-	if (out.attrs && Object.keys(out.attrs).some((k) => k in unset && out.attrs![k] === unset[k] && k !== 'id')) {
-		const attrs = Object.fromEntries(Object.entries(out.attrs).filter(([k, v]) => k === 'id' || !(k in unset) || v !== unset[k]));
-		const { attrs: _, ...rest } = out;
-		out = Object.keys(attrs).length ? { ...rest, attrs } : rest;
-	}
-	return Array.isArray(out.content) ? { ...out, content: out.content.map((c) => unwrap(c, unset)) } : out;
+	out = withoutUnset(out, unset);
+	return Array.isArray(out.content) ? { ...out, content: out.content.map((c) => unwrap(c, unset, unsetMarks)) } : out;
 }
 
 /** A node's or mark's JSON with the attributes the schema didn't have where they were. */
