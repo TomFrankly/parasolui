@@ -2947,9 +2947,10 @@ keeps its check on the first line), in the `e2e-smoke` check on every pull reque
 A dialog, sheet or drawer that holds something a person wrote or changed, and that saves only when
 they press its button, asks before it drops it: Esc, a click outside, its close and Cancel buttons,
 a swipe down and the browser's Back open "Discard changes?" with Keep editing (focused, and what Esc
-picks) and Discard. With nothing typed it closes at once, and saving never asks. A dialog that saves
-as you go has nothing to ask about. *(2026-12-22, from a check for lost work:
-one click beside a feedback dialog dropped everything written in it.)*
+picks) and Discard. Back goes to the dialog on top, so one opened over it closes first. With nothing
+typed it closes at once, and saving never asks. A dialog that saves as you go has nothing to ask
+about. *(2026-12-22, from a check for lost work: one click beside a feedback dialog dropped
+everything written in it.)*
 
 **Why:** Esc and a click outside are easy to do by accident, and a swipe on a phone more so. Linear
 asks to keep a draft and macOS sheets ignore clicks outside; losing the text is what neither does.
@@ -2959,6 +2960,6 @@ a function that says so. Once the app has saved, set `open` to false: that never
 text can be kept instead (a draft that is still there when the dialog opens again), keep it and
 don't ask.
 
-**Enforced by:** judgment, for setting it. What it does: `packages/ui/src/components/dialog/dialog-unsaved.test.ts`,
-in the `check` job on every pull request, and `apps/catalog/tests/data-loss.spec.ts`, on main and
-with the `full-e2e` label.
+**Enforced by:** judgment, for setting it. What it does: `packages/ui/src/components/dialog/dialog-unsaved.test.ts`
+and `dialog-back.svelte.test.ts` beside it, in the `check` job on every pull request, and
+`apps/catalog/tests/data-loss.spec.ts`, on main and with the `full-e2e` label.

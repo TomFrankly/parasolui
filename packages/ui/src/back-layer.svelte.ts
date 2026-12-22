@@ -18,15 +18,16 @@ export { goBack }
 export type BackLayerOptions = {
 	/** Whether it's open. */
 	open: () => boolean
-	/** Closes it. If it stays open (unsaved work), the next Back asks again. */
+	/** Closes it. If it's still open after the call (it asks about unsaved work first), it keeps its entry, so do the ones under it, and the next Back calls this again. */
 	close: () => void
-	/** Whether it is a history entry. Default: on a phone, in a full-window app (a DesktopShell that isn't `embedded`, nor `history={false}`). */
-	when?: () => boolean
+	/** Whether it is a history entry. Default: on a phone, in a full-window app (a DesktopShell that isn't `embedded`, nor `history={false}`), which `when` is given. */
+	when?: (usual: boolean) => boolean
 }
 
 export function backLayer({ open, close, when }: BackLayerOptions) {
 	const shell = sidebarLink()
-	const on = when ?? (() => viewport.phone && (shell ? shell.history : historyOwned()))
+	const usual = () => viewport.phone && (shell ? shell.history : historyOwned())
+	const on = () => (when ? when(usual()) : usual())
 	// Derived, so the effect runs when it opens or closes and at no other change of what `open` reads:
 	// taken off and put on again, its entry would land over a layer opened from it.
 	const shown = $derived(open() && on())

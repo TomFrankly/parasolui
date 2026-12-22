@@ -111,7 +111,7 @@ for (const part of ['dialog', 'drawer']) {
 			await button(page, 'Send').click()
 			await expect(page.getByRole('dialog')).toHaveCount(0)
 			await expect(asks(page)).toHaveCount(0)
-			await expect.poll(() => page.evaluate(() => history.state?.parasolUnsaved)).toBeUndefined()
+			await expect.poll(() => page.evaluate(() => history.state?.parasolLayers ?? [])).toEqual([])
 			await page.goBack()
 			await expect(page).toHaveURL(/at=tags/)
 		})
@@ -127,6 +127,65 @@ for (const part of ['dialog', 'drawer']) {
 		})
 	})
 }
+
+test.describe('the browser’s Back over a page with something typed', () => {
+	const asks = (page: Page) => page.getByTestId('discard-changes')
+	const about = (page: Page) => page.getByRole('dialog', { name: 'About this page' })
+	const edit = (page: Page) => page.getByRole('dialog', { name: 'Edit' })
+	const note = (page: Page) => page.getByLabel('Note')
+	async function typed(page: Page) {
+		await page.goto(`${server.url}?at=tags`)
+		await page.goto(`${server.url}?at=page`)
+		await note(page).fill('Ten minutes of writing')
+	}
+
+	test('on a phone it closes the dialog and no more; leaving the page then asks', async ({ page }) => {
+		await page.setViewportSize({ width: 393, height: 852 })
+		const asked: string[] = []
+		page.on('dialog', (d) => (asked.push(d.type()), d.accept()))
+		await typed(page)
+		await button(page, 'Details').click()
+		await expect(about(page)).toBeVisible()
+		await page.goBack()
+		await expect(about(page)).toHaveCount(0)
+		await expect(asks(page)).toHaveCount(0)
+		await expect(note(page)).toHaveValue('Ten minutes of writing')
+		expect(asked).toEqual([])
+		await page.goBack()
+		await expect(page).toHaveURL(/at=tags/)
+		expect(asked).toEqual(['beforeunload'])
+	})
+
+	for (const width of [393, 1280]) {
+		test(`with a dialog over one that holds something typed, it closes the top one, then asks (${width}px)`, async ({ page }) => {
+			await page.setViewportSize({ width, height: 852 })
+			page.on('dialog', (d) => d.accept())
+			await typed(page)
+			await button(page, 'Open').click()
+			await page.getByLabel('Feedback').fill('Ten more')
+			await edit(page).getByRole('button', { name: 'Details' }).click()
+			await expect(about(page)).toBeVisible()
+			await page.goBack()
+			await expect(about(page)).toHaveCount(0)
+			await expect(asks(page)).toHaveCount(0)
+			for (let times = 0; times < 2; times++) {
+				await page.goBack()
+				await expect(asks(page)).toBeVisible()
+				await button(page, 'Keep editing').click()
+				await expect(asks(page)).toHaveCount(0)
+				await expect(page.getByLabel('Feedback')).toHaveValue('Ten more')
+			}
+			await page.goBack()
+			await asks(page).getByRole('button', { name: 'Discard' }).click()
+			await expect(edit(page)).toHaveCount(0)
+			await expect(note(page)).toHaveValue('Ten minutes of writing')
+			await expect.poll(() => page.evaluate(() => history.state?.parasolLayers ?? [])).toEqual([])
+			// Nothing of the dialogs' is left to step over.
+			await page.goBack()
+			await expect(page).toHaveURL(/at=tags/)
+		})
+	}
+})
 
 test.describe('typed in Settings', () => {
 	// Settings save as they change, so there's nothing to ask about: whatever closes it, the last field typed in is kept.

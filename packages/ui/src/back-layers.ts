@@ -12,7 +12,7 @@
 export type Layer = {
 	/** Whether it's still open. */
 	isOpen: () => boolean
-	/** Closes it, as its own button would. */
+	/** Closes it, as its own button would. Still open after the call, it stays (it asks first). */
 	close: () => void
 }
 type Entry = Layer & { id: string }
@@ -100,20 +100,20 @@ function popped() {
 	travelling = undefined
 	const here = place()
 	const list = ids()
-	for (const l of [...live].reverse()) {
-		const its = at.get(l.id)
-		// A link followed inside it, a new entry after its own, isn't a way back.
-		if (its === undefined || list.includes(l.id) || (here !== null && here >= its)) continue
-		live.splice(live.indexOf(l), 1)
+	// A link followed inside one, a new entry after its own, isn't a way back.
+	const left = live.filter((l) => at.has(l.id) && !list.includes(l.id) && !(here !== null && here >= at.get(l.id)!))
+	while (left.length) {
+		const l = left.at(-1)!
 		l.close()
-		// It has a reason to stay (unsaved work): the next Back asks again.
-		setTimeout(() => {
-			if (!l.isOpen()) return
-			l.id = `${run}-${++made}`
-			live.push(l)
-			enterAll()
-		}, 0)
+		if (l.isOpen()) break
+		left.pop()
+		const i = live.indexOf(l)
+		if (i >= 0) live.splice(i, 1)
 	}
+	// One has a reason to stay (unsaved work): it and those under it get entries again, at once, so
+	// another Back lands here too and what it opened to ask comes after it.
+	for (const l of left) l.id = `${run}-${++made}`
+	if (left.length) enterAll()
 	const n = closedOnTop(here)
 	if (n) travel(n)
 	else if (settling) enterAll()
@@ -137,6 +137,9 @@ export function addBackLayer(layer: Layer): () => void {
 		settle()
 	}
 }
+
+/** Whether a layer is open over the page now. */
+export const hasBackLayer = () => live.some((l) => l.isOpen())
 
 /** `history.back()` for an entry of the app's own (an open row's), when layers over it may be closing at the same moment. */
 export function goBack() {
