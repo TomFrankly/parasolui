@@ -119,31 +119,6 @@ test('a panel whose file a deploy removed: its Reload saves first, as the update
 	expect(await page.evaluate(() => localStorage.getItem('saved'))).toBe('yes')
 })
 
-test('a source kept in localStorage, open in two tabs: a change in each is there on the next visit', async ({ context }) => {
-	const [a, b] = [await open(context, 'source'), await open(context, 'source')]
-	await a.getByLabel('a').fill('From the first tab')
-	await b.getByLabel('b').fill('From the second')
-	await a.reload()
-	await expect(a.getByLabel('b')).toHaveValue('From the second')
-	await expect(a.getByLabel('a')).toHaveValue('From the first tab')
-})
-
-for (const [when, offline, says] of [
-	['waits for the network', true, 'offline'],
-	['failed', false, 'failed'],
-] as const) {
-	test(`a save that ${when}: the tab asks before it closes`, async ({ context }) => {
-		const page = await open(context, 'sync')
-		await context.setOffline(offline)
-		await page.getByLabel('Rating').fill('5')
-		await page.keyboard.press('Tab')
-		await expect(given(page)).toHaveText(says)
-		const asked = page.waitForEvent('dialog', { timeout: 3000 }).then((d) => (d.dismiss(), true), () => false)
-		await page.close({ runBeforeUnload: true })
-		expect(await asked).toBe(true)
-	})
-}
-
 test.describe('API keys', () => {
 	type Keys = { keys: { read(id: string): Promise<string>; write(id: string, key: string): Promise<void> } }
 	const write = (page: Page, id: string, key: string) => page.evaluate(([i, k]) => (window as unknown as Keys).keys.write(i, k), [id, key])

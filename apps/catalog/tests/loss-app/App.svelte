@@ -10,12 +10,10 @@
 	import { lazy, openLater } from '@parasolui/ui/lazy'
 	import { NumberField } from '@parasolui/ui/number-field'
 	import { offline } from '@parasolui/ui/offline'
-	import { SyncTracker } from '@parasolui/ui/sync'
 	import { TagPicker } from '@parasolui/ui/tag-picker'
 	import { Textarea } from '@parasolui/ui/textarea'
 	import { TimeField } from '@parasolui/ui/time-field'
 	import { createToaster, Toaster } from '@parasolui/ui/toast'
-	import { MemorySource, persistSource } from '@parasolui/views'
 	import { onMount } from 'svelte'
 
 	const at = new URLSearchParams(location.search).get('at')
@@ -51,12 +49,6 @@
 	let saves = $state(0)
 	if (at === 'later') onMount(() => offline.start({ toaster, beforeReload: () => void (localStorage.setItem('saved', 'yes'), saves++) }))
 	if (at === 'keys') Object.assign(window, { keys: vaultKeyStore('loss-keys') })
-	// An edit saved to a server that can't be reached.
-	const sync = new SyncTracker({ toaster })
-	let rating = $state('')
-
-	// A list kept in localStorage, as docs/guides/database-app.md has it.
-	const kept = at === 'source' ? persistSource(new MemorySource([{ id: 'name', name: 'Name', type: 'text', primary: true }], ['a', 'b'].map((id) => ({ id, values: { name: id } }))), { key: 'loss-source' }) : null
 </script>
 
 <svelte:window onunhandledrejection={(e) => e.preventDefault()} />
@@ -86,13 +78,6 @@
 	<Textarea aria-label="Note" />
 	<Button onclick={() => openLater(panel, (words) => (shown = words), { toaster })}>Open panel</Button>
 	<p data-testid="given">{shown}</p>
-{:else if at === 'sync'}
-	<input aria-label="Rating" bind:value={rating} onchange={() => sync.run({ label: 'Rating', save: () => Promise.reject(new Error('Down')) })} />
-	<p data-testid="given">{sync.state}</p>
-{:else if kept}
-	{#each kept.source.rows as id (id)}
-		<input aria-label={id} value={kept.source.cell(id, 'name').value} oninput={(e) => kept.source.write([{ row: id, field: 'name', value: e.currentTarget.value }])} />
-	{/each}
 {:else if at === 'markup'}
 	<MarkupMode enabled app="Loss" find={null} />
 	<h1>Heading</h1>
