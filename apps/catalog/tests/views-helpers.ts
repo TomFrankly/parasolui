@@ -282,6 +282,11 @@ export async function countBareCardFrames(page: Page) {
 	}
 }
 
+/** Waits until the page takes the pointer again: a menu that just closed holds it off for a moment, so a click right after lands on nothing. */
+export async function pointerFree(page: Page) {
+	await page.waitForFunction(() => getComputedStyle(document.body).pointerEvents !== 'none')
+}
+
 /** Waits for every animation that ends (a reorder's glide, a chevron's turn) to finish. */
 export async function settled(page: Page) {
 	await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== 'running' || animation.effect?.getComputedTiming().endTime === Infinity))

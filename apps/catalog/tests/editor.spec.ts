@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { pointerFree } from './views-helpers'
 
 // The page editor's block grip (rule 81's example, alone): drag a block by its grip, open the
 // grip's menu (a click or ⌘/) and act on the block, and drag a box selection by one of its grips.
@@ -14,6 +15,7 @@ async function open(page: Page) {
 
 /** Hovers a block and returns its grip's middle. */
 async function gripOf(page: Page, text: string) {
+	await pointerFree(page)
 	const box = (await block(page, text).boundingBox())!
 	await page.mouse.move(box.x + 8, box.y + box.height / 2)
 	const grip = page.getByTestId('block-grip')
