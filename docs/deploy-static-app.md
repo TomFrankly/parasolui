@@ -101,6 +101,25 @@ with the host's own `public, max-age=0, must-revalidate`. Rules for `/index.html
 would never apply: those addresses redirect to the folder, so `_headers` names only the folders. If two rules set the same header on a path, the
 values are joined with a comma, so give each path one `Cache-Control`.
 
+### Security headers
+
+The bench holds sample data and signs nobody in, so it sends none of these. An app that does either
+adds them to the same file, on every path:
+
+```
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Content-Security-Policy: base-uri 'self'; object-src 'none'; frame-ancestors 'self'
+```
+
+`frame-ancestors` keeps another site from putting your app in a frame and tricking someone into
+clicking in it. A `script-src` stops a script that got into a page from running, and is worth adding
+once the rest works: allow `'self'`, and the theme's inline script by its hash
+([fast-apps.md](fast-apps.md)). Try it first as `Content-Security-Policy-Report-Only`, which only
+reports what it would block. Files people upload go on a host of their own, with the headers
+`headersFor` (`@parasolui/uploads`) gives, so one that opens as a page can't act as your app.
+
 ## 5. Compression
 
 Cloudflare compresses text (HTML, JS, CSS, JSON, plain text) on its way out: brotli for browsers

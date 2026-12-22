@@ -86,7 +86,7 @@
 		attachments?: Snippet
 		/** The one line under the field (a model menu, a context meter, New chat). It never wraps. */
 		tools?: Snippet
-		/** Files pasted, dropped or picked. Without it the composer takes no files. */
+		/** Files pasted, dropped or picked, as they came: check and clean them with `takeFiles` (@parasolui/uploads). Without it the composer takes no files. */
 		onfiles?: (files: File[]) => void
 		/** The picker's file types (an `<input type="file">` accept list: "image/*,.pdf"). */
 		accept?: string

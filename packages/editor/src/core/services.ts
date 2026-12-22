@@ -11,7 +11,11 @@ import type { Node, Schema } from 'prosemirror-model';
 import type { OpenRequest, PagesService } from '@parasolui/tree';
 export type { PageInfo, PagesService } from '@parasolui/tree';
 
-/** Where a file is kept: given the file and its type, resolves to what the document stores (a path or URL). */
+/**
+ * Where a file is kept: given the file and its type, resolves to what the document stores (a path or URL).
+ * The file is as it was dropped, and `type` is what its name or the browser says it is: check and clean
+ * it with `cleanFile` (@parasolui/uploads) before storing it.
+ */
 export type Uploader = (file: File, type: string) => Promise<string>;
 
 export interface Uploads {
@@ -203,18 +207,10 @@ export interface Services {
 	comments?: CommentStore;
 }
 
-/** By default a file is kept in the document itself, as a data URL: fine for a demo, heavy for big clips. Apps set their own. */
-const dataUrl: Uploader = (file) =>
-	new Promise((resolve, reject) => {
-		const r = new FileReader();
-		r.onload = () => resolve(String(r.result));
-		r.onerror = () => reject(new Error(`Couldn't read ${file.name || 'the file'}`));
-		r.readAsDataURL(file);
-	});
-
 /** The global defaults: what an editor uses for a service it wasn't given. */
 export const defaults: Services = {
-	uploads: { upload: dataUrl },
+	// Set in media/upload.ts (which imports this file): a file kept in the document itself.
+	uploads: { upload: () => Promise.reject(new Error('This editor has nowhere to keep files')) },
 	mediaPaths: { url: (src) => src, path: (url) => url },
 	mentions: { search: () => [], get: () => null },
 	// Set just below, from media/paths.ts (which imports this file).

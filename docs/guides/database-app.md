@@ -45,7 +45,7 @@ A save that goes through a worker, to another process or over the network is a m
 - What was kept never replaces something newer. If another tab or device changed the same value or row since, that stays, and what was kept becomes [a copy](#when-something-couldnt-be-saved) the person can get back.
 - localStorage holds about 5 MB. If the changes don't fit, the smaller ones are kept, and the browser asks before the tab closes, which gives the save time to finish. Save uploads as soon as they're added, and keep a link to them in the page rather than the file itself.
 - A `QuerySource` without `keepUnsaved` keeps nothing, so the browser asks before the tab closes while something isn't saved.
-- If several people sign in on one browser, put the person's id in the key, and `await` the source's or the queue's `clear()` when someone signs out. It also removes what other tabs left, and waits for a save on its way.
+- If several people sign in on one browser, put the person's id in the key, and `await` the source's or the queue's `clear()` when someone signs out. It also removes what other tabs left, and waits for a save on its way. Do the same for keys to outside services: `saveSourceKey(id, '')` removes one.
 
 ### Two tabs, or two devices
 

@@ -24,11 +24,15 @@ Each file:
 2. **Real type.** Read from the first bytes (`sniffType`), never from the name or the browser's
    type. A kind can also require extensions, for formats that share a type (a `.sketch` file is a zip).
 3. **Cleaned.** SVG goes through DOMPurify's SVG profile plus stricter link and CSS rules
-   (`sanitizeSvg`: no scripts, handlers, `foreignObject`, animations, outside links, CSS `url()`
-   or `@import` to other files, or doctype entities). JSON must parse. JPEG, PNG and
+   (`sanitizeSvg`: no scripts, handlers, `foreignObject`, animated links, outside links, doctype
+   entities, or CSS that loads another file, however it's written; an SVG whose `<use>` copies would
+   hang a browser is refused). JSON must parse. JPEG, PNG and
    WebP lose metadata without re-encoding (`stripMetadata`): `location` (default) drops GPS, XMP,
-   IPTC and comments; `all` keeps only what drawing needs plus a JPEG's orientation.
-4. **Renamed.** No folders or unsafe characters, at most 120 characters, and the extension of
+   IPTC and comments, in a second photo or clip kept after a JPEG too; `all` keeps only what drawing
+   needs plus a JPEG's orientation. Other formats keep theirs: a video, an AVIF, a HEIC or a PDF can
+   still say where it was made. A picture's size in pixels isn't limited, so check it before
+   drawing one on a server.
+4. **Renamed.** No folders, unsafe characters or marks that don't show, at most 120 characters, and the extension of
    what the file really is (or another name for it: a `voice.m4a` that is an MP4 inside stays
    `.m4a`, as do `.m4b`, `.m4v`, `.opus`, `.oga`, `.ogv`, `.weba` and `.mkv`).
 

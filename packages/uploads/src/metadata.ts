@@ -39,35 +39,70 @@ function concat(parts: Uint8Array[]): Uint8Array {
 /** Segments that drawing needs: JFIF (APP0), ICC profile (APP2), Adobe colour transform (APP14). */
 const JPEG_KEEP_ALL = new Set([0xe0, 0xe2, 0xee]);
 
+/** Where a scan's picture data ends: the next marker that isn't part of it (`FF 00`, a restart, a fill byte). */
+function scanEnd(b: Uint8Array, at: number): number {
+	for (let i = at; i + 1 < b.length; i++) {
+		if (b[i] !== 0xff) continue;
+		const next = b[i + 1];
+		if (next !== 0 && next !== 0xff && !(next >= 0xd0 && next <= 0xd7)) return i;
+	}
+	return b.length;
+}
+
+/**
+ * Reads on past anything a browser reads on past (stray bytes, a part cut short), so the metadata
+ * goes from every photo that still shows, and never drops a byte of the picture itself.
+ */
 export function stripJpeg(b: Uint8Array, level: 'location' | 'all'): Uint8Array {
 	if (b.length < 4 || b[0] !== 0xff || b[1] !== 0xd8) return b;
 	const parts: Uint8Array[] = [b.subarray(0, 2)];
 	let orientation = 1;
 	let changed = false;
+	/** Past the first scan, a damaged picture's own bytes can look like a part: only what names itself as metadata goes. */
+	let scanned = false;
 	let at = 2;
-	while (at + 4 <= b.length) {
-		if (b[at] !== 0xff) return b; // Not a segment where one should be: leave the file alone.
+	while (at < b.length) {
+		if (b[at] !== 0xff) {
+			// Stray bytes: a browser skips to the next marker.
+			const next = b.indexOf(0xff, at);
+			const end = next < 0 ? b.length : next;
+			parts.push(b.subarray(at, end));
+			at = end;
+			continue;
+		}
+		if (at + 4 > b.length) {
+			parts.push(b.subarray(at));
+			break;
+		}
 		const marker = b[at + 1];
 		if (marker === 0xff) {
 			at++;
 			continue;
 		}
-		// Start of scan: the picture data runs to the end.
-		if (marker === 0xda || marker === 0xd9) {
-			parts.push(b.subarray(at));
-			at = b.length;
+		// The end of the picture. A phone may keep more after it: a second photo, a clip.
+		if (marker === 0xd9) {
+			const rest = withoutPlaces(b.subarray(at));
+			if (rest.changed) changed = true;
+			parts.push(rest.bytes);
 			break;
 		}
-		if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
+		if (marker === 0 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) {
 			parts.push(b.subarray(at, at + 2));
 			at += 2;
 			continue;
 		}
 		const length = u16(b, at + 2);
-		const end = at + 2 + length;
-		if (length < 2 || end > b.length) return b;
+		const end = Math.min(b.length, at + 2 + Math.max(2, length));
+		// A scan: its header, then the picture data, up to the next part.
+		if (marker === 0xda) {
+			const next = scanEnd(b, end);
+			parts.push(b.subarray(at, next));
+			at = next;
+			scanned = true;
+			continue;
+		}
 		const segment = b.subarray(at, end);
-		const payload = b.subarray(at + 4, end);
+		const payload = b.subarray(Math.min(at + 4, end), end);
 		const app = marker >= 0xe0 && marker <= 0xef;
 		const isExif = marker === 0xe1 && ascii(payload, 0, 6) === 'Exif\0\0';
 		if (isExif) {
@@ -75,7 +110,8 @@ export function stripJpeg(b: Uint8Array, level: 'location' | 'all'): Uint8Array 
 			if (o) orientation = o;
 		}
 		let keep: boolean;
-		if (level === 'all') keep = !(app || marker === 0xfe) || JPEG_KEEP_ALL.has(marker);
+		if (scanned) keep = !((isExif && level === 'all') || (marker === 0xe1 && ascii(payload, 0, 20) === 'http://ns.adobe.com/') || (marker === 0xed && ascii(payload, 0, 9) === 'Photoshop'));
+		else if (level === 'all') keep = !(app || marker === 0xfe) || JPEG_KEEP_ALL.has(marker);
 		else keep = !(marker === 0xfe || marker === 0xed || (marker === 0xe1 && !isExif));
 		if (!keep) {
 			changed = true;
@@ -90,6 +126,42 @@ export function stripJpeg(b: Uint8Array, level: 'location' | 'all'): Uint8Array 
 	// After JFIF's APP0 when there is one: it has to come first.
 	if (level === 'all' && orientation !== 1) parts.splice(parts[1]?.[1] === 0xe0 ? 2 : 1, 0, orientationSegment(orientation));
 	return concat(parts);
+}
+
+const bytesOfText = (s: string) => Uint8Array.from(s, (c) => c.charCodeAt(0));
+const EXIF_HEAD = bytesOfText('Exif\0\0');
+const XMP_HEAD = bytesOfText('http://ns.adobe.com/x');
+/** The box a phone's clip keeps its place in ("©xyz"). */
+const CLIP_PLACE = new Uint8Array([0xa9, 0x78, 0x79, 0x7a]);
+
+/** Where `what` is in `b`, from `at` on; -1 when it isn't. */
+function find(b: Uint8Array, what: Uint8Array, at: number): number {
+	for (let i = b.indexOf(what[0], at); i >= 0; i = b.indexOf(what[0], i + 1)) if (what.every((v, k) => b[i + k] === v)) return i;
+	return -1;
+}
+
+/**
+ * What comes after a JPEG's end, with the places in it blanked: another photo's EXIF and XMP (a
+ * depth or HDR picture), a clip's own (a motion photo). Its length stays, as other parts point into it.
+ */
+function withoutPlaces(rest: Uint8Array): { bytes: Uint8Array; changed: boolean } {
+	const out = rest.slice();
+	let changed = false;
+	for (let i = find(out, EXIF_HEAD, 0); i >= 0; i = find(out, EXIF_HEAD, i + 6)) if (removeGps(out.subarray(i + 6))) changed = true;
+	for (let i = find(out, XMP_HEAD, 4); i >= 0; i = find(out, XMP_HEAD, i + 1)) {
+		// Only as a JPEG part of its own (FF E1 and its length just before).
+		if (out[i - 4] !== 0xff || out[i - 3] !== 0xe1) continue;
+		out.fill(0x20, i + XMP_HEAD.length, Math.min(out.length, i - 2 + u16(out, i - 2)));
+		changed = true;
+	}
+	for (let i = find(out, CLIP_PLACE, 4); i >= 0; i = find(out, CLIP_PLACE, i + 4)) {
+		const size = ((out[i - 4] << 24) | (out[i - 3] << 16) | (out[i - 2] << 8) | out[i - 1]) >>> 0;
+		// The box, then its text's length and language, then the text.
+		if (size < 12 || size > 512 || i - 4 + size > out.length) continue;
+		out.fill(0x20, i + 8, i - 4 + size);
+		changed = true;
+	}
+	return { bytes: changed ? out : rest, changed };
 }
 
 type Tiff = { le: boolean; get16: (at: number) => number; get32: (at: number) => number; ok: boolean };
@@ -121,30 +193,34 @@ function exifOrientation(t: Uint8Array): number {
 
 const TYPE_BYTES = [0, 1, 1, 2, 4, 8, 1, 1, 2, 4, 8, 4, 8];
 
-/** Blanks the GPS IFD (its entries and the values they point at) in place. True when there was one. */
+/** Blanks every GPS IFD (its entries and the values they point at) in place, as much of each as is there. True when there was one. */
 export function removeGps(t: Uint8Array): boolean {
 	const x = tiff(t);
 	if (!x.ok) return false;
-	const ifd = x.get32(4);
-	const n = x.get16(ifd);
-	for (let k = 0; k < n; k++) {
-		const e = ifd + 2 + k * 12;
-		if (x.get16(e) !== 0x8825) continue;
-		const gps = x.get32(e + 8);
-		const count = x.get16(gps);
-		if (!gps || gps + 2 + count * 12 + 4 > t.length) return false;
-		for (let g = 0; g < count; g++) {
-			const ge = gps + 2 + g * 12;
-			const size = (TYPE_BYTES[x.get16(ge + 2)] ?? 1) * x.get32(ge + 4);
-			if (size > 4) {
+	let found = false;
+	const seen = new Set<number>();
+	// Each photo's own IFD, then the next (the thumbnail's).
+	for (let ifd = x.get32(4); ifd && ifd < t.length && !seen.has(ifd); ifd = x.get32(ifd + 2 + x.get16(ifd) * 12)) {
+		seen.add(ifd);
+		const n = x.get16(ifd);
+		for (let k = 0; k < n && ifd + 2 + k * 12 + 12 <= t.length; k++) {
+			const e = ifd + 2 + k * 12;
+			if (x.get16(e) !== 0x8825) continue;
+			const gps = x.get32(e + 8);
+			if (!gps || gps + 2 > t.length) continue;
+			const count = x.get16(gps);
+			for (let g = 0; g < count && gps + 2 + g * 12 + 12 <= t.length; g++) {
+				const ge = gps + 2 + g * 12;
+				const size = (TYPE_BYTES[x.get16(ge + 2)] ?? 1) * x.get32(ge + 4);
 				const at = x.get32(ge + 8);
-				if (at + size <= t.length) t.fill(0, at, at + size);
+				if (size > 4 && at < t.length) t.fill(0, at, Math.min(t.length, at + size));
 			}
+			t.fill(0, gps, Math.min(t.length, gps + 2 + count * 12 + 4));
+			found = true;
 		}
-		t.fill(0, gps, gps + 2 + count * 12 + 4);
-		return true;
+		if (seen.size > 8) break;
 	}
-	return false;
+	return found;
 }
 
 /** A minimal EXIF APP1 that only says which way up the photo is. */
@@ -168,8 +244,8 @@ export function stripPng(b: Uint8Array): Uint8Array {
 	let at = 8;
 	while (at + 12 <= b.length) {
 		const length = ((b[at] << 24) | (b[at + 1] << 16) | (b[at + 2] << 8) | b[at + 3]) >>> 0;
-		const end = at + 12 + length;
-		if (end > b.length) return b;
+		// The last part of a file cut short is as much of it as came.
+		const end = Math.min(b.length, at + 12 + length);
 		const type = ascii(b, at + 4, 4);
 		if (PNG_DROP.has(type)) changed = true;
 		else parts.push(b.subarray(at, end));

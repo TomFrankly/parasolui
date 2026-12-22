@@ -76,6 +76,9 @@ export type QueryRequest = {
 
 export type QueryGroupHead = { key: string; label: string; hue?: Hue; count: number; measure?: string }
 
+/** How many of a group's rows `perGroup` asks for. A group is named by people's text, so "constructor" is a key like any other. */
+export const groupLimit = (per: NonNullable<QueryRequest['perGroup']>, key: string): number => (per.limits && Object.hasOwn(per.limits, key) ? per.limits[key] : per.limit)
+
 export type QueryAnswer = {
 	total: number
 	groups?: QueryGroupHead[]
@@ -148,7 +151,7 @@ export function answerFromSource(source: DataSource, req: QueryRequest): QueryAn
 	}
 	const rowsIn = (key?: string) => (key === undefined ? r.rows : (r.groups?.find((g) => g.key === key)?.rows ?? []))
 	const windows = (req.windows ?? []).map((w) => ({ rows: rowsIn(w.group).slice(w.offset, w.offset + w.limit).map(rowOf) }))
-	const groupRows = req.perGroup && r.groups ? Object.fromEntries(r.groups.filter((g) => !req.perGroup!.skip?.includes(g.key)).map((g) => [g.key, g.rows.slice(0, req.perGroup!.limits?.[g.key] ?? req.perGroup!.limit).map(rowOf)])) : undefined
+	const groupRows = req.perGroup && r.groups ? Object.fromEntries(r.groups.filter((g) => !req.perGroup!.skip?.includes(g.key)).map((g) => [g.key, g.rows.slice(0, groupLimit(req.perGroup!, g.key)).map(rowOf)])) : undefined
 	const groups = r.groups && req.groups !== false ? r.groups.map((g) => ({ key: g.key, label: g.label, ...(g.hue ? { hue: g.hue } : {}), count: rowCount(g), ...(g.measure ? { measure: g.measure } : {}) })) : undefined
 	const summaries = req.summaries?.length
 		? Object.fromEntries(

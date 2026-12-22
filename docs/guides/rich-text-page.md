@@ -53,6 +53,22 @@ A page saved by a newer version of your app can hold things this version doesn't
 
 To check a page yourself, `readDoc(schema, json)` returns `unread`, the attributes it doesn't know, and `readOnly`.
 
+## Check files before you keep them
+
+Your uploader gets each file as it was dropped, with the type its name claims. Pass it through `cleanFile` from `@parasolui/uploads`, which reads the real type, takes the scripts out of an SVG and the location out of a photo, and gives the file a safe name:
+
+```ts
+import { cleanFile } from '@parasolui/uploads'
+
+const upload = async (file: File) => {
+	const clean = await cleanFile(file, file.name, { kinds: ['image', 'svg', 'video'] })
+	if (!(clean instanceof File)) throw new Error(clean.message)
+	return store(clean)
+}
+```
+
+The message of an error you throw is shown to the person. Check the file again on your server, since anyone can call it without your app, and send stored files with the headers `headersFor` gives, from a host other than your app's.
+
 ## Files that finish late
 
 A picture or a file keeps its place while it uploads, even if someone moves or deletes the block it was next to. If the page closes first, the file is stored but has no page to go on. The editor calls `services.uploads.unplaced(file, src)`, so you can offer it to the person or delete it.

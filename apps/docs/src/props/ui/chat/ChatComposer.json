@@ -113,7 +113,7 @@
 			"kind": "event",
 			"type": "(files: File[]) => void",
 			"required": false,
-			"description": "Files pasted, dropped or picked. Without it the composer takes no files."
+			"description": "Files pasted, dropped or picked, as they came: check and clean them with `takeFiles` (@parasolui/uploads). Without it the composer takes no files."
 		},
 		{
 			"name": "accept",
