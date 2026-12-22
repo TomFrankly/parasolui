@@ -396,7 +396,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "false",
-			"description": "Export as CSV in the toolbar's ⋯ menu (never on a paged source). Off unless the app turns it on."
+			"description": "Export as CSV in the toolbar's ⋯ menu (never on a paged source), with Safe for spreadsheets under it: on, text a spreadsheet would read as a formula gets an apostrophe before it. Off unless the app turns it on."
 		},
 		{
 			"name": "importCSV",

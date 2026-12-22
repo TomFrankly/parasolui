@@ -139,7 +139,10 @@ starters and let people pick it, or keep a phone's views under a key of their ow
   number's digits, a date's time zone, a choice's option and text's bold and links. Other apps get
   the text.
 - Export as CSV writes numbers with all their digits, dates as `2026-11-12` or with their time and
-  zone, and an option whose name has a comma in quotes. Bold and links in text are left out.
+  zone, and an option whose name has a comma in quotes. Bold and links in text are left out. Text a
+  spreadsheet would read as a formula (it starts with `=`, `+`, `-` or `@`) gets an apostrophe before
+  it, as do such names, unless Safe for spreadsheets is off (`exportCSV(…, { safe: false })`). An import
+  takes the apostrophe off, so text that began with one itself is exact too. Copying adds none.
 - A paste, an import and a change of type say how many values didn't fit. A paste leaves the old
   value where one didn't fit.
 - A link is copied as the thing it points at. As text it's the thing's name, which links again only

@@ -189,9 +189,11 @@
 	onMount(() => {
 		tick().then(() => refitBar(bar))
 	})
+	/** Safe for spreadsheets, on each time a view opens. */
+	let safeCSV = $state(true)
 	function download() {
 		const a = document.createElement('a')
-		a.href = URL.createObjectURL(new Blob([vm.exportCSV()], { type: 'text/csv' }))
+		a.href = URL.createObjectURL(new Blob([vm.exportCSV({ safe: safeCSV })], { type: 'text/csv' }))
 		a.download = `${vm.view.name || 'view'}.csv`
 		a.click()
 		URL.revokeObjectURL(a.href)
@@ -399,6 +401,7 @@
 						{#if m.kind === 'undo'}<DropdownMenu.Item disabled={!vm.canUndo} onSelect={() => vm.undo()} data-testid="view-undo"><ParasolIcon name="lucide:undo-2" />Undo</DropdownMenu.Item>
 						{:else if m.kind === 'redo'}<DropdownMenu.Item disabled={!vm.canRedo} onSelect={() => vm.redo()} data-testid="view-redo"><ParasolIcon name="lucide:redo-2" />Redo</DropdownMenu.Item>
 						{:else if m.kind === 'export-csv'}<DropdownMenu.Item onSelect={download} data-testid="export-csv"><ParasolIcon name="lucide:download" />Export as CSV</DropdownMenu.Item>
+							<DropdownMenu.CheckboxItem bind:checked={safeCSV} indicator="switch" data-testid="export-csv-safe" {@attach shellTooltip({ text: 'Text that starts with =, +, - or @ is exported with an apostrophe before it, so a spreadsheet doesn’t run it as a formula' })}><ParasolIcon name="lucide:file-check" />Safe for spreadsheets</DropdownMenu.CheckboxItem>
 						{:else if m.kind === 'trash'}<DropdownMenu.Item onSelect={() => (vm.trashOpen = true)} data-testid="view-trash"><ParasolIcon name="lucide:trash-2" />Trash</DropdownMenu.Item>
 						{:else if m.kind === 'import-csv'}<DropdownMenu.Item onSelect={() => file?.click()} data-testid="import-csv"><ParasolIcon name="lucide:upload" />Import CSV…</DropdownMenu.Item>
 						{:else}<DropdownMenu.Item disabled={m.item.disabled} onSelect={m.item.run} data-testid="view-more-{m.item.id}">{#if m.item.icon}<ParasolIcon name={m.item.icon} />{/if}<DropdownMenu.ItemText text={m.item.label} />{#if m.item.keys}<DropdownMenu.Shortcut keys={m.item.keys} />{/if}</DropdownMenu.Item>{/if}

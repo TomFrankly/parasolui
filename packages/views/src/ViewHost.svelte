@@ -174,7 +174,7 @@
     </ViewHost>
 
   - The toolbar's ⋯ menu holds only what the app turns on, and isn't drawn when that's nothing:
-    `exportCSV` (Export as CSV; never on a paged source), `importCSV` (Import CSV…, while the
+    `exportCSV` (Export as CSV, with Safe for spreadsheets under it; never on a paged source), `importCSV` (Import CSV…, while the
     source can add and edit rows), `trash` (Trash, the rows deleted, to restore; for a source that
     keeps them) and `moreMenu`, the app's own items under them. On a phone with
     an editable source, Undo and Redo lead it (there's no ⌘Z). Hidden rows are shown or unhidden
@@ -557,7 +557,7 @@
 		edgeFade?: EdgeFade
 		/** The app's own items in a property's header menu (a table column's), under Parasol UI's: what to list for the field it gets. */
 		fieldMenu?: (field: Field) => FieldMenuItem[]
-		/** Export as CSV in the toolbar's ⋯ menu (never on a paged source). Off unless the app turns it on. */
+		/** Export as CSV in the toolbar's ⋯ menu (never on a paged source), with Safe for spreadsheets under it: on, text a spreadsheet would read as a formula gets an apostrophe before it. Off unless the app turns it on. */
 		exportCSV?: boolean
 		/** Import CSV… in the toolbar's ⋯ menu, while the source can add and edit rows. Off unless the app turns it on. */
 		importCSV?: boolean
