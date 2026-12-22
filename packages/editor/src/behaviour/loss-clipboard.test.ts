@@ -38,7 +38,7 @@ function words(view: EditorView | { doc: import('prosemirror-model').Node }): st
 /** Fires a copy or cut event and gives back what it put on the clipboard. */
 function take(view: EditorView, kind: 'copy' | 'cut'): PasteData {
 	const items: Record<string, string> = {};
-	const data = { getData: (t: string) => items[t] ?? '', setData: (t: string, v: string) => void (items[t] = v), clearData: () => void Object.keys(items).forEach((k) => delete items[k]), types: [], files: [], items: [] };
+	const data = { getData: (t: string): string => items[t] ?? '', setData: (t: string, v: string): void => void (items[t] = v), clearData: (): void => void Object.keys(items).forEach((k) => delete items[k]), types: [] as string[], files: [] as File[], items: [] as unknown[] };
 	const event = new Event(kind, { bubbles: true, cancelable: true });
 	Object.defineProperty(event, 'clipboardData', { value: data });
 	view.dom.dispatchEvent(event);
@@ -114,7 +114,7 @@ describe('cut', () => {
 		view.state.doc.descendants((n, pos) => void (/^table_(cell|header)$/.test(n.type.name) && cells.push(pos)));
 		view.dispatch(view.state.tr.setSelection(CellSelection.create(view.state.doc, cells[a], cells[b])));
 		let wrote = '';
-		vi.stubGlobal('navigator', { clipboard: { writeText: async (t: string) => void (wrote = t) } });
+		vi.stubGlobal('navigator', { clipboard: { writeText: async (t: string): Promise<void> => void (wrote = t) } });
 		await copySelection(view, true);
 		const left = words(view).join(' ');
 		for (const w of ['one', 'two', 'three', 'four']) expect(`${left} ${wrote}`).toContain(w);
@@ -202,7 +202,7 @@ describe('pasted from other apps', () => {
 	const pasteFiles = (view: EditorView, html: string, text: string) => {
 		const items: Record<string, string> = { 'text/html': html, 'text/plain': text };
 		const event = new Event('paste', { bubbles: true, cancelable: true });
-		Object.defineProperty(event, 'clipboardData', { value: { getData: (t: string) => items[t] ?? '', setData() {}, clearData() {}, types: ['text/html', 'text/plain', 'Files'], files: [png], items: [] } });
+		Object.defineProperty(event, 'clipboardData', { value: { getData: (t: string): string => items[t] ?? '', setData() {}, clearData() {}, types: ['text/html', 'text/plain', 'Files'], files: [png], items: [] } });
 		view.dom.dispatchEvent(event);
 	};
 	it('text with a picture in it, sent with a picture of itself, keeps the text', async () => {

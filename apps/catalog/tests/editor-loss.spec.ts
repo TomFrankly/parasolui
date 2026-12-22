@@ -99,7 +99,9 @@ test('the whole page cut and pasted back is the same page', async ({ page }) => 
 	await page.keyboard.press('ControlOrMeta+x')
 	expect((await text(page)).replace(/\|/g, '')).toBe('')
 	await page.keyboard.press('ControlOrMeta+v')
-	await expect.poll(async () => (await doc()) === before).toBe(true)
+	await page.waitForTimeout(200)
+	// Often fails: the picture's second write (below) lands before the paste.
+	expect(JSON.parse(await doc())).toEqual(JSON.parse(before))
 	await page.keyboard.press('ControlOrMeta+z')
 	await page.keyboard.press('ControlOrMeta+z')
 	expect(await doc()).toBe(before)
@@ -157,4 +159,107 @@ test('a closed toggle dragged by its grip takes what it hides along, and undo pu
 	await expect.poll(() => text(page)).toMatch(/last\|+Title\|hidden one/)
 	await page.keyboard.press('ControlOrMeta+z')
 	expect(await text(page)).toBe(before)
+})
+
+test('a quote of three lines selected as text, copied and pasted into a line with text keeps its three lines', async ({ page }) => {
+	await open(page, [quote(p('first'), p('second'), p('third')), p('target')])
+	await caretIn(page, 'first', 'Home')
+	const from = (await page.locator('.pm-doc').getByText('first', { exact: true }).boundingBox())!
+	const to = (await page.locator('.pm-doc').getByText('third', { exact: true }).boundingBox())!
+	await page.mouse.move(from.x + 1, from.y + from.height / 2)
+	await page.mouse.down()
+	await page.mouse.move(to.x + 200, to.y + to.height / 2, { steps: 8 })
+	await page.mouse.up()
+	expect(await page.evaluate(() => getSelection()!.toString().replace(/\s+/g, ' '))).toBe('first second third')
+	await page.keyboard.press('ControlOrMeta+c')
+	await caretIn(page, 'target')
+	await page.keyboard.press('ControlOrMeta+v')
+	await page.waitForTimeout(100)
+	const now = (await text(page)).split('target')[1] ?? ''
+	for (const w of ['first', 'second', 'third']) expect.soft(now).toContain(w)
+})
+
+test('a quote of three lines from a web page pasted into a line with text keeps its three lines', async ({ page }) => {
+	await open(page, [p('target'), p('last')])
+	await page.evaluate(() => navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob(['<blockquote><p>first</p><p>second</p><p>third</p></blockquote>'], { type: 'text/html' }), 'text/plain': new Blob(['first\nsecond\nthird'], { type: 'text/plain' }) })]))
+	await caretIn(page, 'target')
+	await page.keyboard.press('ControlOrMeta+v')
+	await page.waitForTimeout(100)
+	for (const w of ['first', 'second', 'third']) expect.soft(await text(page)).toContain(w)
+})
+
+test('text with a picture in it, sent with a picture of itself (as Word sends it), pastes the text', async ({ page }) => {
+	await open(page, [p('target'), p('last')])
+	await page.evaluate(async () => {
+		const c = document.createElement('canvas')
+		c.width = c.height = 4
+		c.getContext('2d')!.fillRect(0, 0, 4, 4)
+		const png = await new Promise<Blob>((r) => c.toBlob((b) => r(b!), 'image/png'))
+		await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob(['<p>First words</p><p><img src="https://example.com/a.png"></p><p>Second words</p>'], { type: 'text/html' }), 'text/plain': new Blob(['First words\nSecond words'], { type: 'text/plain' }), 'image/png': png })])
+	})
+	await caretIn(page, 'target')
+	await page.keyboard.press('ControlOrMeta+v')
+	await page.waitForTimeout(400)
+	expect.soft(await text(page)).toContain('First words')
+	expect.soft(await text(page)).toContain('Second words')
+})
+
+test('a quote selected as a block, copied and pasted into a line with text, keeps its three lines', async ({ page }) => {
+	await open(page, [quote(p('first'), p('second'), p('third')), p('target')])
+	await caretIn(page, 'first')
+	await page.evaluate(async () => {
+		const at = performance.getEntriesByType('resource').map((e) => e.name).find((n) => n.includes('/extensions/box-select/state.ts'))!
+		const { selectBlocks } = await import(/* @vite-ignore */ at)
+		selectBlocks((window as unknown as { __loss: Api }).__loss.view, [0])
+	})
+	await page.keyboard.press('ControlOrMeta+c')
+	await caretIn(page, 'target')
+	await page.keyboard.press('ControlOrMeta+v')
+	await page.waitForTimeout(100)
+	const now = (await text(page)).split('target')[1] ?? ''
+	for (const w of ['first', 'second', 'third']) expect.soft(now).toContain(w)
+})
+
+// A copy with a picture in it is written to the clipboard twice: at once, and again with the
+// picture's bytes when they're here.
+test.describe('a cut with a hosted picture in it', () => {
+	const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40"/></svg>'
+	const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')
+	async function withPictures(page: Page, wait: number) {
+		await page.route('**/loss/*', async (route) => {
+			if (route.request().resourceType() === 'fetch') await new Promise((r) => setTimeout(r, wait))
+			const svg = route.request().url().endsWith('.svg')
+			await route.fulfill({ contentType: svg ? 'image/svg+xml' : 'image/png', body: svg ? SVG : PNG })
+		})
+		const picture = (src: string): Json => ({ type: 'image', attrs: { src, alt: 'Alt', caption: 'The caption', link: 'https://example.com/more', width: 40 } })
+		await open(page, [p('Start'), picture('/loss/a.png'), picture('/loss/b.svg'), { type: 'code_block', attrs: { language: 'js' }, content: [{ type: 'text', text: 'let a = 1' }] }, p('Colored'), p('End')])
+	}
+	const doc = (page: Page) => page.evaluate(() => JSON.parse(JSON.stringify((window as unknown as { __loss: Api }).__loss.view.state.doc.toJSON(), (k, v) => (k === 'id' ? undefined : v))))
+	async function cutAll(page: Page) {
+		await page.locator('.pm-doc').getByText('Start').click()
+		for (let i = 0; i < 3; i++) await page.keyboard.press('ControlOrMeta+a')
+		await page.keyboard.press('ControlOrMeta+x')
+	}
+	test('pastes back the same once the second write is done', async ({ page }) => {
+		await withPictures(page, 0)
+		const before = await doc(page)
+		await cutAll(page)
+		await page.waitForTimeout(600)
+		await page.keyboard.press('ControlOrMeta+v')
+		await page.waitForTimeout(300)
+		expect(await doc(page)).toEqual(before)
+	})
+	test('doesn’t write over text cut after it', async ({ page }) => {
+		await withPictures(page, 600)
+		await page.locator('.pm-doc').getByText('Start').click()
+		await cutAll(page)
+		await page.keyboard.type('Later words')
+		await page.keyboard.press('Shift+Home')
+		for (let i = 0; i < 11; i++) await page.keyboard.press('Shift+ArrowLeft')
+		await page.keyboard.press('ControlOrMeta+x')
+		await page.waitForTimeout(1800)
+		await page.keyboard.press('ControlOrMeta+v')
+		await page.waitForTimeout(300)
+		expect(await text(page)).toBe('Later words')
+	})
 })

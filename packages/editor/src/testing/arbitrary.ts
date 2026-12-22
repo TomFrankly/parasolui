@@ -229,7 +229,7 @@ export async function shrinkPageLater(json: Json, fails: (j: Json) => Promise<st
 		going = false;
 		for (const next of smaller(best.json)) {
 			if (--budget <= 0) break;
-			const why = await fails(next).catch(() => null);
+			const why: string | null = await fails(next).catch((): null => null);
 			if (!why) continue;
 			best = { json: next, why };
 			going = true;
@@ -281,7 +281,7 @@ export function without(json: unknown, keys: readonly string[] = ['id']): unknow
 /** Everything on the page a person wrote, in order: text, and what its atoms say (addresses, captions, labels). */
 export function written(node: Node): string {
 	const out: string[] = [];
-	const say = (n: Node) => {
+	const say = (n: Node): void => {
 		if (n.isText) return void out.push(n.text!);
 		for (const k of ['src', 'href', 'alt', 'caption', 'title', 'summary', 'label', 'page', 'source', 'poster', 'link'] as const) if (typeof n.attrs[k] === 'string' && n.attrs[k] && !(n.type.name === 'embed' && k === 'alt')) out.push(`⟨${k}:${n.attrs[k]}⟩`);
 		n.forEach(say);
