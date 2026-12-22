@@ -20,5 +20,5 @@ export type { ShowAs, Shown } from './show';
 export type { SniffedType } from './sniff';
 export { sanitizeSvg, cleanCss, setSvgWindow } from './svg';
 export type { SvgWindow } from './svg';
-export { stripMetadata, stripJpeg, stripPng, stripWebp, removeGps } from './metadata';
+export { stripMetadata, stripFile, stripJpeg, stripPng, stripWebp, removeGps } from './metadata';
 export type { MetadataLevel } from './metadata';

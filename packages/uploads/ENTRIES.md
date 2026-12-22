@@ -49,6 +49,7 @@ Anything else in the package is private and can move.
 - `setSvgWindow`
 - `showFile`
 - `sniffType`
+- `stripFile`
 - `stripJpeg`
 - `stripMetadata`
 - `stripPng`
