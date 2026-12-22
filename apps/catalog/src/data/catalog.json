@@ -1140,15 +1140,19 @@
 			"kind": "part",
 			"name": "lazy",
 			"group": "Data views",
-			"summary": "An app's own code that loads on first use (its Settings dialog, a panel), the way ViewHost loads its menus, dialogs and row pages. `lazy(() => import('./Settings.svelte'), 'Settings', { pick: (m) => m.default })` fetches once; `current` is undefined until it's in, then reactive; `preload` starts it on intent (SidebarItem's `prefetch`), `whenIdle(...)` once the browser is idle. A failed load sets `error` and the next load fetches anew; `reload` is true only when a new deploy removed the file. `openLater(code, open, { toaster })` opens it at once when loaded, else when it arrives; if it doesn't, a toast says \"Settings didn't load\" with Try again (fetches again, then opens) or Reload (`RELOAD_SAYS`), one toast per code.",
+			"summary": "An app's own code that loads on first use (its Settings dialog, a panel), the way ViewHost loads its menus, dialogs and row pages. `lazy(() => import('./Settings.svelte'), 'Settings', { pick: (m) => m.default })` fetches once; `current` is undefined until it's in, then reactive; `preload` starts it on intent (SidebarItem's `prefetch`), `whenIdle(...)` once the browser is idle. A failed load sets `error` and the next load fetches anew; `reload` is true only when a new deploy removed the file. `openLater(code, open, { toaster })` opens it at once when loaded, else when it arrives; if it doesn't, a toast says \"Settings didn't load\" with Try again (fetches again, then opens) or Reload (`reloadSays()`), one toast per code. Every Reload the kit offers saves first: `beforeReload(save)` gives it the app's save (`offline.start({ beforeReload })` does the same), and `reloadPage({ toaster })` is the app's own Reload button. If the save fails the page stays and a toast says so with Retry.",
 			"import": "@parasolui/ui/lazy, @parasolui/views",
 			"also": [
 				"whenIdle",
 				"openLater",
+				"beforeReload",
+				"reloadPage",
+				"reloadSays",
 				"RELOAD_SAYS",
 				"type Lazy",
 				"type LazyOptions",
-				"type OpenLaterOptions"
+				"type OpenLaterOptions",
+				"type ReloadPageOptions"
 			],
 			"origin": "Parasol UI"
 		},

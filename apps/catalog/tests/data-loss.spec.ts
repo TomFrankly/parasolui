@@ -114,7 +114,7 @@ test('a panel whose file a deploy removed: its Reload saves first, as the update
 	await button(page, 'Open panel').click()
 	// The first failure offers Try again while the kit finds out the file is gone; the next, Reload.
 	await button(page, 'Try again').click()
-	await expect(page.getByText('changes that aren')).toBeVisible()
+	await expect(page.getByText('your changes are saved first')).toBeVisible()
 	await Promise.all([page.waitForEvent('load'), button(page, 'Reload').click()])
 	expect(await page.evaluate(() => localStorage.getItem('saved'))).toBe('yes')
 })
