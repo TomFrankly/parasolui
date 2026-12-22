@@ -65,6 +65,35 @@ afterEach(() => {
 })
 
 describe('a save that is refused, or didn’t get there', () => {
+	it('counts every change as unsaved from the moment it’s made, also one that waits behind another', async () => {
+		const later = () => new Promise<void>((r) => setTimeout(r, 1000))
+		type Way = [string, (s: QuerySource, n: number) => unknown]
+		const ways: Way[] = [
+			['a value', (s, n) => s.write(name('a', `v${n}`))],
+			['a page', (s, n) => s.setBody('a', page(`v${n}`))],
+			['a property', (s, n) => s.updateField!('name', { name: `v${n}` })],
+			['a picture', (s) => s.putImage!('a', 'note', null)],
+		]
+		for (const [what, change] of ways) {
+			const { db, transport } = database()
+			db.ms = 1000
+			const s = await start({ ...transport, saveField: later, putImage: async () => (await later(), null) })
+			expect([what, s.unsaved, asks()]).toEqual([what, false, false])
+			void change(s, 1)
+			expect([what, s.unsaved, asks()]).toEqual([what, true, true])
+			// The first is on its way, and the second waits for it.
+			await pass(700)
+			void change(s, 2)
+			expect([what, s.unsaved, asks()]).toEqual([what, true, true])
+			// The first is answered: the second still counts.
+			await pass(700)
+			expect([what, s.unsaved, asks()]).toEqual([what, true, true])
+			await pass(20_000)
+			expect([what, s.unsaved, asks(), s.error]).toEqual([what, false, false, null])
+			s.stop()
+		}
+	})
+
 	it('keeps a value that didn’t get there on screen, and sends it until it does', async () => {
 		const { db, transport } = database()
 		const s = await start(transport)
