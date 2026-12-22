@@ -156,7 +156,7 @@ test.describe('what a person typed', () => {
 		await dialog.dismiss()
 	})
 
-	test('back from the back-forward cache, typing goes on and nothing older comes back', async () => {
+	test('leaving for another page and going back, typing goes on and nothing older comes back', async () => {
 		const browser = await chromium.launch({ ignoreDefaultArgs: ['--disable-back-forward-cache'] })
 		try {
 			const context = await browser.newContext()
