@@ -188,7 +188,7 @@ const pasteImages = (onerror: (message: string) => void): Pick<PasteHandler, 'tr
 		if (!data || view.state.selection.$from.parent.type.spec.code) return false;
 		const html = data.getData('text/html');
 		const left = unreadablePictures(html);
-		if (left) onerror(left === 1 ? 'A picture couldn’t be pasted. Copy it on its own to add it.' : `${left} pictures couldn’t be pasted. Copy each on its own to add it.`);
+		if (left) onerror(left === 1 ? 'An image couldn’t be pasted. Copy it on its own to add it.' : `${left} images couldn’t be pasted. Copy each on its own to add it.`);
 		// Files are the media extension's, except the PNG beside a picture copied from the editor.
 		if (data.files.length && !htmlIsOwnPictures(html)) return false;
 		const sources = pictureSources(html);

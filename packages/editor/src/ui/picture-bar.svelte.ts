@@ -10,7 +10,7 @@ import { lazy } from '@parasolui/ui/lazy';
 import { setBlockActions, type BlockActions } from './block-actions';
 
 /** The bar's code. */
-export const pictureBarCode = lazy(() => import('./PictureBar.svelte'), 'The picture’s bar', { pick: (m) => m.default });
+export const pictureBarCode = lazy(() => import('./PictureBar.svelte'), 'The image’s bar', { pick: (m) => m.default });
 
 export const pictureBar: NonNullable<PictureDress['bar']> = (frame: HTMLElement, control: PictureControl) => {
 	const props = $state<{ look: PictureLook; control: PictureControl; anchor: HTMLElement }>({ look: control.look(), control, anchor: frame });

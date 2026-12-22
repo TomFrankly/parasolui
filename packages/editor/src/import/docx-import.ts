@@ -54,7 +54,7 @@ export async function importDocx(data: ArrayBuffer, options: DocxImportOptions):
 	const warnings = result.messages.filter((m) => m.type !== 'info').map((m) => m.message);
 	const left: LeftOut = { drawings: 0, pictures: 0 };
 	let doc = htmlToDoc(result.value, options.schema, left);
-	warnings.push(...count(left.drawings, 'drawing', 'drawings'), ...count(left.pictures, 'picture of a kind a page can’t show', 'pictures of a kind a page can’t show'));
+	warnings.push(...count(left.drawings, 'drawing', 'drawings'), ...count(left.pictures, 'image of a kind a page can’t show', 'images of a kind a page can’t show'));
 	let title: string | null = null;
 	const first = doc.firstChild;
 	if (options.titleFromHeading !== false && first?.type.name === 'heading' && first.attrs.level === 1 && first.textContent.trim()) {

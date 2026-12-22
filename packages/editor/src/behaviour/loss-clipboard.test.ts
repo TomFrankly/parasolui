@@ -250,20 +250,20 @@ describe('pasted from other apps', () => {
 		const view = editorWith(doc(p('<a>')), { editor: { services: { uploads: { upload: async () => 'm/a.png' } }, onerror: (m) => errors.push(m) } });
 		pasteFiles(view, '<p>First words</p><p><img src="file:///tmp/a.png" width="400"></p><p>Last words</p>', 'First words\n\nLast words');
 		await vi.waitFor(() => expect(words(view).join(' ')).toMatch(/First words.*Last words/));
-		expect(errors).toEqual(['A picture couldn’t be pasted. Copy it on its own to add it.']);
+		expect(errors).toEqual(['An image couldn’t be pasted. Copy it on its own to add it.']);
 	});
 	it('a picture pasted into a table cell goes under the table, and the editor says so', () => {
 		const errors: string[] = [];
 		const view = editorWith(PLACES[9][1], { editor: { onerror: (m) => errors.push(m) } });
 		paste(view, { html: '<img src="https://e.com/a.png" width="300">' });
 		expect(view.state.doc.child(1).attrs.src).toBe('https://e.com/a.png');
-		expect(errors).toEqual(['A table cell holds only text, so the picture went under the table.']);
+		expect(errors).toEqual(['A table cell holds only text, so the image went under the table.']);
 	});
 	it('a picture pasted into a table cell as a file does too', async () => {
 		const errors: string[] = [];
 		const view = editorWith(PLACES[9][1], { editor: { services: { uploads: { upload: async () => 'https://e.com/a.png' } }, onerror: (m) => errors.push(m) } });
 		pasteFiles(view, '', '');
-		await vi.waitFor(() => expect(errors).toEqual(['A table cell holds only text, so the picture went under the table.']));
+		await vi.waitFor(() => expect(errors).toEqual(['A table cell holds only text, so the image went under the table.']));
 		expect(view.state.doc.child(1).attrs.src).toBe('https://e.com/a.png');
 	});
 	it.each([
