@@ -34,7 +34,7 @@ export { buildPasteFitPlugin, fittedPasteTransaction, pasteFitted, cleanExternal
 export { insertLinePlugin, insertPositions, type InsertLineOptions } from './extensions/insert-line'
 export { toMarkdown, writeMarkdown, fromMarkdown, markdownToNodes, inlineMarkdown, tableMarkdown, toggleMarkdown, calloutMarkdown, footnoteMarkdown, markdownSyntax } from './markdown'
 export { EditorHistory, type HistoryStep } from './ui/history.svelte'
-export type { PageEditorHandle } from './ui/editor-handle'
+export type { PageConflict, PageEditorHandle } from './ui/editor-handle'
 export type { EditorMenuItem } from './ui/editor-menu-item'
 export { WEB_SEARCH_ENGINES, WEB_SEARCH_URL, webSearchUrl, type WebSearchEngine } from './ui/web-search'
 export { onPageLeave, type PageLeaveReason } from '@parasolui/ui/unsaved'

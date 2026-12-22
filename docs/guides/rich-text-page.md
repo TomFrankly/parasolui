@@ -1,12 +1,80 @@
 ---
 title: Add a rich-text page
-summary: The page editor: blocks, the `/` menu, the format bar, and saving as Markdown.
+summary: Put the page editor in an app, save what people write as JSON or Markdown, and handle a page that changes in two places at once.
 parts: [PageEditor]
-status: stub
+status: ready
 ---
 
-What this page will cover:
+`PageEditor` is a page of text blocks, with the `/` menu, the format bar and block grips built in. You give it a page and it hands back a new one each time someone stops typing. Where the page is stored is up to you.
 
-- `PageEditor` and its `onchange`
-- Saving as JSON or Markdown
-- Extensions and directives
+## Save a page
+
+```svelte
+<script lang="ts">
+	import { PageEditor } from '@parasolui/editor'
+
+	let { note, save }: { note: { id: string; body: unknown }; save: (id: string, body: unknown, options?: { keepalive: boolean }) => void } = $props()
+</script>
+
+{#key note.id}
+	<PageEditor
+		id={note.id}
+		doc={note.body}
+		onchange={(doc, id) => save(id, doc)}
+		onexit={(doc, id, reason) => save(id, doc, { keepalive: reason === 'closing' })}
+	/>
+{/key}
+```
+
+- `onchange` runs 400 ms after typing stops, and at least every 1.5 seconds while typing goes on. If it throws, the editor tries again.
+- `onexit` gets what `onchange` hasn't had yet when the tab closes or is hidden. A request sent while the tab closes needs `keepalive`, or the browser drops it.
+- Show the editor once the page has loaded, not before with an empty `doc`.
+- If you take the document from the editor's view yourself, save `docJSON(doc)`, not `doc.toJSON()`.
+
+## When the page changes somewhere else
+
+Another tab, another device or a sync can change the page while it's open. Pass the new version as `doc`, and the editor puts the two together:
+
+- Changes to different blocks are both kept.
+- If both sides changed the same block, the words typed here stay, and a notice shows the other version with **Keep both** and **Keep mine**. To show it your own way, take it from `onconflict` and return `true`.
+- A copy of something the editor saved a moment ago is ignored, so a slow store can't take out newer words.
+- Undo takes back what was typed here, not what came in.
+
+To put back an older version on purpose, such as one from a version history, open it as a new page: change the `{#key}` too. Otherwise, the editor can take it for a late copy of its own save.
+
+## Pages the editor can't read
+
+A page saved by a newer version of your app can hold things this version doesn't know. The editor keeps an unknown block, mark or attribute as it was and writes it back, and the rest of the page can be edited. If it can't read the page at all, the page opens read-only, and nothing is saved over it.
+
+To check a page yourself, `readDoc(schema, json)` returns `unread`, the attributes it doesn't know, and `readOnly`.
+
+## Files that finish late
+
+A picture or a file keeps its place while it uploads, even if someone moves or deletes the block it was next to. If the page closes first, the file is stored but has no page to go on. The editor calls `services.uploads.unplaced(file, src)`, so you can offer it to the person or delete it.
+
+## Keep pages as Markdown files
+
+Read a file with `fromMarkdown`, and write it with `writeMarkdown` and the file's own format, so its line endings and last lines stay as they were:
+
+```ts
+import { fromMarkdown, markdownFormat, writeMarkdown } from '@parasolui/editor/markdown'
+import { schema } from '@parasolui/editor/schema'
+
+const page = fromMarkdown(file, schema)
+const format = markdownFormat(file)
+const saved = writeMarkdown(page, { format })
+```
+
+What a page has no block for, such as raw HTML, math or front matter, shows as its source and is written back as it was. Some Markdown is still written another way, with the same meaning: a heading underlined with `===` becomes `#`, and indented code becomes fenced code.
+
+Before the first save of a file your app didn't write, check what a save would change:
+
+```ts
+import { markdownChanges } from '@parasolui/editor/markdown'
+
+const { changes, lost } = await markdownChanges(file, schema)
+```
+
+`changes` lists each run of lines that would be written another way. `lost` lists the words the saved file wouldn't have. If `lost` isn't empty, keep a copy of the file or open it read-only.
+
+`MarkdownSource` edits the Markdown itself. Give each file its own with `{#key id}`, as above.
