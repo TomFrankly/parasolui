@@ -134,4 +134,11 @@ describe('rows in your own tables', () => {
 		expect(again.fields.find((f) => f.id === 'cover')!.coverHeight).toEqual({ size: 300, ratio: 3 })
 		expect(again.fields.find((f) => f.id === 'folder')!.options).toEqual([{ id: 'f1', label: 'House' }])
 	})
+
+	it('throws when the settings can’t be read, rather than opening with the ones the app ships', async () => {
+		const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+		const store = { load: () => Promise.reject(new Error('locked')), save: vi.fn() }
+		await expect(openNotes([], { all: [], save: () => {} }, store)).rejects.toThrow('locked')
+		logged.mockRestore()
+	})
 })

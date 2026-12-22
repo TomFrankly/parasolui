@@ -13,6 +13,7 @@
 		localStorage.setItem(key, draft)
 	}
 	onMount(() => offline.start({ toaster, beforeReload: save }))
+	let picker = $state<Promise<typeof import('./Emoji.svelte')> | null>(null)
 	let late = $state<Promise<{ default: string }> | null>(null)
 </script>
 
@@ -23,5 +24,9 @@
 	{#if screen}<p data-testid="late">{screen.default}</p>{/if}
 {:catch}
 	<p data-testid="late">Couldn’t load</p>
+{/await}
+<Button onclick={() => (picker = import('./Emoji.svelte'))}>Choose emoji</Button>
+{#await picker then it}
+	{#if it}<it.default />{/if}
 {/await}
 <Toaster {toaster} />

@@ -47,9 +47,10 @@
   a SidebarItem pushes the main area over it, and the main area's header shows Back where a hidden
   sidebar's button goes (SidebarToggle: a PageHeader's or ListHeader's `sidebarToggle`, a view's
   toolbar). The page slides in from the end edge as home shifts 30% the other way, on the page clock
-  (--parasol-duration-page on --parasol-ease-sheet), starting two frames after `pushed` changes so
-  the new screen is painted first (`data-stack` follows then; `inert` at once); with reduced motion
-  the screens just swap.
+  (--parasol-duration-page on --parasol-ease-sheet), starting two frames after `pushed` so the new
+  page is painted first (`data-stack` follows then; `inert` at once). Going home starts at once: the
+  screen that is away stays drawn, inert, so Tab and a screen reader stay on the one you see. With
+  reduced motion the screens just swap.
   `pushed` says, and sets, which screen is in front: an app's New sets it to show the new page.
   Parts inside read it with `shellStack()`. `tabBar` is a TabBar at the bottom of home (a pushed
   page covers it); `onsearch` puts a search field at the top of home that runs it (open the
@@ -219,7 +220,7 @@
 		clearTimeout(moveTimer)
 		if (ms > 0) {
 			moving = true
-			// The slide starts two frames after `pushed` changes (`front`): those are in the 100.
+			// A push starts two frames after `pushed` (`front`): those are in the 100.
 			moveTimer = setTimeout(() => (moving = false), ms + 100)
 		}
 		focusBefore = document.activeElement as HTMLElement | null
@@ -250,8 +251,9 @@
 		})
 	})
 	$effect(() => () => clearTimeout(moveTimer))
-	// The screens slide two frames after `pushed` changes, in a frame of their own, so what the new
-	// screen drew (a page of text) is painted and the slide shows whole; inert follows `pushed` at once.
+	// A push slides two frames after `pushed`, in a frame of its own, so what the new screen drew (a
+	// page of text) is painted and the slide shows whole; home is drawn already, so going back to it
+	// starts at once. Inert follows `pushed` at once either way.
 	const front = framesLater(() => pushed)
 
 	// History: a full-window app's push is an entry, so the browser's Back (and a phone's back
@@ -392,7 +394,7 @@
 	data-fill={fill}
 	data-title-bar={titleBar && !stacking ? titleBarOver : undefined}
 	data-inactive={inactive || undefined}
-	data-stack={stacking ? (front.current ? 'page' : 'home') : undefined}
+	data-stack={stacking ? (pushed && front.current ? 'page' : 'home') : undefined}
 	data-moving={(stacking && moving) || undefined}
 	data-parasol-density={density === 'large' ? 'large' : undefined}
 	bind:this={shell}
@@ -509,11 +511,12 @@
 		grid-template-columns: minmax(0, 1fr);
 		grid-template-rows: minmax(0, 1fr) auto;
 		--parasol-stack-shift: -30%;
-		--parasol-stack-in: 100%;
+		/* Past the edge by the room its shadow needs, so the shadow can stay on: put on as the slide starts, it draws the whole page again. */
+		--parasol-stack-in: calc(100% + var(--parasol-space-12));
 	}
 	.parasol-desktop-shell[data-stack]:dir(rtl) {
 		--parasol-stack-shift: 30%;
-		--parasol-stack-in: -100%;
+		--parasol-stack-in: calc(-100% - var(--parasol-space-12));
 	}
 	.parasol-desktop-shell[data-stack] > :global(.parasol-sidebar) {
 		grid-area: 1 / 1;
@@ -530,32 +533,41 @@
 		z-index: 1;
 		background: var(--background);
 		transform: translateX(var(--parasol-stack-in));
-		visibility: hidden;
+		box-shadow: var(--shadow-parasol-lg);
 	}
 	.parasol-desktop-shell[data-stack='page'] > .parasol-desktop-main {
 		transform: none;
-		visibility: visible;
 	}
 	.parasol-desktop-shell[data-stack='page'] > :global(.parasol-sidebar),
 	.parasol-desktop-shell[data-stack='page'] > .parasol-stack-tabs {
 		transform: translateX(var(--parasol-stack-shift));
-		visibility: hidden;
+	}
+	/* The screen that is away is off the side or under the page, inert, and stays drawn: hidden, it
+	   would be drawn all over again before it could slide back in, a tenth of a second on a phone. */
+	.parasol-desktop-shell[data-stack] > :global(.parasol-sidebar),
+	.parasol-desktop-shell[data-stack] > .parasol-stack-tabs,
+	.parasol-desktop-shell[data-stack] > .parasol-desktop-main {
+		will-change: transform;
 	}
 	.parasol-desktop-shell[data-moving] > :global(.parasol-sidebar),
 	.parasol-desktop-shell[data-moving] > .parasol-stack-tabs,
 	.parasol-desktop-shell[data-moving] > .parasol-desktop-main {
-		visibility: visible;
-		transition:
-			transform var(--parasol-duration-page) var(--parasol-ease-sheet),
-			filter var(--parasol-duration-page) var(--parasol-ease-sheet);
+		transition: transform var(--parasol-duration-page) var(--parasol-ease-sheet);
 	}
-	.parasol-desktop-shell[data-moving] > .parasol-desktop-main {
-		box-shadow: var(--shadow-parasol-lg);
+	/* Home dims a little as the page covers it: a scrim over it, since a filter would draw all of it again each frame. */
+	.parasol-desktop-shell[data-stack]::before {
+		content: '';
+		grid-area: 1 / 1 / -1 / -1;
+		z-index: 1;
+		background: var(--color-parasol-dialog-scrim);
+		opacity: 0;
+		pointer-events: none;
 	}
-	/* Home dims a little as the page covers it. */
-	.parasol-desktop-shell[data-moving][data-stack='page'] > :global(.parasol-sidebar),
-	.parasol-desktop-shell[data-moving][data-stack='page'] > .parasol-stack-tabs {
-		filter: brightness(0.94);
+	.parasol-desktop-shell[data-stack='page']::before {
+		opacity: 0.2;
+	}
+	.parasol-desktop-shell[data-moving]::before {
+		transition: opacity var(--parasol-duration-page) var(--parasol-ease-sheet);
 	}
 	/* The title bar: a row across the top; the sidebar runs up behind it, the main area starts under it. */
 	.parasol-desktop-shell[data-title-bar] {

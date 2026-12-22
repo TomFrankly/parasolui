@@ -20,6 +20,7 @@
 	import { kitRoom } from "../../kitRoom.js";
 	import { paperMenu } from "../../paper-menus";
 	import { pointerIntent } from "../../pointer-intent";
+	import { waitsForTap } from "../../search-focus";
 	import { searchScrollsToTop } from "../../search-scroll";
 	import { focusBeside } from "../../restore-focus";
 	import { clickAway } from "../../click-away";
@@ -410,7 +411,8 @@
 			}}
 			onOpenAutoFocus={(event) => {
 				event.preventDefault();
-				(inputEl ?? listEl)?.focus({ preventScroll: true });
+				// Under a finger it opens on its options: the search waits for a tap.
+				(waitsForTap(inputEl) ? listEl : (inputEl ?? listEl))?.focus({ preventScroll: true });
 			}}
 			class={cn(
 				menuMotionClass,

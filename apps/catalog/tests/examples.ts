@@ -166,7 +166,8 @@ export function overflowing(page: Page) {
 		const walk = (el: Element, clips: Clip[]) => {
 			for (const child of el.children) {
 				const s = getComputedStyle(child)
-				if (s.position === 'fixed' || s.display === 'none' || s.visibility === 'hidden') continue
+				// Inert is a screen that is away: a stacked shell's or MasterDetail's other one, off the side until it slides in.
+				if (s.position === 'fixed' || s.display === 'none' || s.visibility === 'hidden' || child.matches('[inert]')) continue
 				const r = child.getBoundingClientRect()
 				const drawn = r.width > 1 && r.height > 1
 				if (drawn && !clips.length && (r.left < left - 1 || r.right > right + 1)) {

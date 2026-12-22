@@ -127,6 +127,21 @@ test.describe('parasol({ offline })', () => {
 		expect(await text(page, '/a%20b/%C3%BC.txt')).toBe('200 odd name')
 	})
 
+	test('the icon picker’s emoji work with no network, and ask no other site for anything', async ({ page }) => {
+		const asked: string[] = []
+		page.on('request', (r) => void (r.url().startsWith(site.url) || /^(data|blob):/.test(r.url()) || asked.push(r.url())))
+		await opened(page, builds.one)
+		site.down = true
+		await page.reload()
+		await page.getByRole('button', { name: 'Choose emoji' }).click()
+		const search = page.getByRole('combobox', { name: 'Search Emoji' })
+		await expect(page.getByRole('option', { name: 'Grinning face', exact: true })).toBeVisible()
+		await search.fill('launch')
+		await page.getByRole('option', { name: 'Rocket', exact: true }).click()
+		await expect(page.getByTestId('picked')).toHaveText('🚀')
+		expect(asked).toEqual([])
+	})
+
 	test('it saves the build’s files and public/, not the host’s, skipped ones or source maps', async ({ page }) => {
 		await opened(page, builds.one)
 		const paths = await page.evaluate(async () => {

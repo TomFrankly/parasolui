@@ -199,7 +199,8 @@ test.describe('the landing page’s first load', () => {
 				await page.locator('#theme-btn').click()
 				const menu = page.getByTestId('theme-menu')
 				await expect(menu, 'the theme picker opened').toBeVisible()
-				expect(await menu.locator('[data-theme], [role="option"]').count(), 'the picker lists every theme').toBeGreaterThanOrEqual(35)
+				// The first cards draw with the menu, the rest just after.
+				await expect.poll(() => menu.locator('[data-theme], [role="option"]').count(), 'the picker lists every theme').toBeGreaterThanOrEqual(35)
 				const picker = fetched((await resources(page)).slice(before), isCode)
 				await page.keyboard.press('Escape')
 				await expect(menu).toBeHidden()

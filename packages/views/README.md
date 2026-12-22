@@ -342,6 +342,9 @@ const actions = new ActionRegistry().register(
 ```
 
 The page's text is the row's body, not a property: `source.body(id)` and `source.setBody(id, doc)`.
+A source that reads a page's text only when its row opens also needs `loadBody(id)`: a promise that
+settles once `body(id)` has the text, and rejects when it can't be read. Duplicate waits for it, and
+makes no copy when it rejects. Without it, the copy of a row that was never opened has no text.
 An entry from an API whose text people read but don't change keeps this page with its text locked
 ([Reference rows](#reference-rows-fixed-text-on-each-rows-page)). A row whose page should be the
 app's own from top to bottom (an email) is drawn with ViewHost's `page` snippet.

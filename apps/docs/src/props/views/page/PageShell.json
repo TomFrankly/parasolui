@@ -185,6 +185,13 @@
 			"description": "Keys on the page as a whole (Esc to close, say)."
 		},
 		{
+			"name": "onblank",
+			"kind": "event",
+			"type": "(e: MouseEvent) => void",
+			"required": false,
+			"description": "A click on the page's own blank room (its margins, and under its end), not on anything in it."
+		},
+		{
 			"name": "children",
 			"kind": "snippet",
 			"type": "Snippet",

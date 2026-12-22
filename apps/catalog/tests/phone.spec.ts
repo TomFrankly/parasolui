@@ -266,3 +266,137 @@ test('a list row held, then dragged down, moves below the next row', async ({ pa
 	await f.up()
 	await expect.poll(order).toEqual([two, one, three])
 })
+
+test('the click after the tap that opens a menu runs no row, even with the menu over its button', async ({ page }) => {
+	await page.goto('/#/solo/part:dropdownmenu')
+	const trigger = page.locator('[data-testid="solo"] [data-slot="dropdown-menu-trigger"]').first()
+	const at = await middleOf(trigger)
+	// As a short screen leaves it: the menu opens over the button, a row right under the finger.
+	await page.addStyleTag({ content: `[data-bits-floating-content-wrapper] { transform: translate(${at.x - 40}px, ${at.y - 20}px) !important }` })
+	await page.touchscreen.tap(at.x, at.y)
+	const menu = page.getByRole('menu')
+	await expect(menu).toBeVisible()
+	expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('[role="menuitem"]')?.textContent, at)).toContain('Rename')
+	// Time for the click to land: a row that ran would have closed the menu.
+	await page.waitForTimeout(400)
+	await expect(menu).toBeVisible()
+	await expect(page.getByText('Last action: nothing yet')).toBeVisible()
+	await page.touchscreen.tap(at.x, at.y)
+	await expect(page.getByText('Last action: Rename')).toBeVisible()
+})
+
+/** Tab all the way round from the top: whether focus was ever in `away`, and how many stops it made. */
+async function tabsInto(page: Page, away: string) {
+	await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+	let stops = 0
+	for (let i = 0; i < 25; i++) {
+		await page.keyboard.press('Tab')
+		const at = await page.evaluate((away) => ({ on: document.activeElement !== document.body, away: !!document.activeElement?.closest(away) }), away)
+		if (at.away) return { stops, away: true }
+		if (at.on) stops++
+	}
+	return { stops, away: false }
+}
+
+/** How many things in `at` the browser gives a screen reader (its own accessibility tree, which leaves out what is inert; Playwright's roles don't). */
+async function readOut(page: Page, at: string) {
+	const cdp = await page.context().newCDPSession(page)
+	const { result } = await cdp.send('Runtime.evaluate', { expression: `document.querySelector(${JSON.stringify(at)})` })
+	const { nodes } = await cdp.send('Accessibility.queryAXTree', { objectId: result.objectId })
+	await cdp.detach()
+	return nodes.filter((n) => !n.ignored).length
+}
+
+// Each stays drawn while it is away, so the slide back starts with the tap: only `inert` keeps it out of reach.
+for (const { name, id, open, screens } of [
+	{ name: 'DesktopShell', id: 'part:desktopshell', open: (page: Page) => page.getByRole('button', { name: 'Files' }).tap(), screens: { home: '.parasol-desktop-shell[data-stack] .parasol-sidebar', page: '.parasol-desktop-shell[data-stack] .parasol-desktop-main' } },
+	{ name: 'MasterDetail', id: 'part:masterdetail', open: (page: Page) => page.getByRole('option', { name: /Groceries/ }).tap(), screens: { home: '.parasol-stack-list', page: '.parasol-stack-detail' } },
+]) {
+	test(`${name}: the screen that is away stays drawn, out of reach of Tab and a screen reader`, async ({ page }) => {
+		await page.goto(`/#/solo/${id}`)
+		const { home, page: pushed } = screens
+		const check = async (away: string, front: string) => {
+			await expect(page.locator(away)).toHaveCSS('visibility', 'visible')
+			await expect(page.locator(away)).toHaveJSProperty('inert', true)
+			expect(await readOut(page, away)).toBe(0)
+			expect(await readOut(page, front)).toBeGreaterThan(0)
+			const tabs = await tabsInto(page, away)
+			expect(tabs.stops).toBeGreaterThan(0)
+			expect(tabs.away).toBe(false)
+		}
+		await check(pushed, home)
+		await open(page)
+		await expect(page.getByRole('button', { name: /^(Back|Notes)/ })).toBeVisible()
+		await check(home, pushed)
+		await page.getByRole('button', { name: /^(Back|Notes)/ }).tap()
+		await check(pushed, home)
+	})
+}
+
+test('a MasterDetail inside an open one keeps its own list in front', async ({ page }) => {
+	await page.goto('/#/solo/part:masterdetail')
+	await page.getByRole('option', { name: /Groceries/ }).tap()
+	await expect(page.locator('.parasol-stack[data-open]')).toHaveCount(1)
+	const at = await page.locator('.parasol-stack[data-open]').evaluate((outer) => {
+		const inner = outer.cloneNode(true) as HTMLElement
+		inner.removeAttribute('data-open')
+		outer.querySelector('.parasol-stack-detail')!.append(inner)
+		const moved = (pane: string) => getComputedStyle(inner.querySelector(`:scope > ${pane}`)!).transform
+		return { list: moved('.parasol-stack-list'), detail: moved('.parasol-stack-detail') }
+	})
+	expect(at.list).toBe('none')
+	expect(at.detail).not.toBe('none')
+})
+
+test('a tap in the room under a page’s text starts a line at its end', async ({ page }) => {
+	await views(page)
+	await openRow(page).tap()
+	const text = page.locator('.dv-page .ProseMirror')
+	await expect(text).toBeVisible()
+	const lines = () => text.locator(':scope > *').count()
+	// Down to the very end, where only the page's own padding is.
+	const at = await page.locator('.dv-page .dv-scroll').evaluate(async (scroll) => {
+		await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {})))
+		scroll.scrollTop = scroll.scrollHeight
+		const box = scroll.getBoundingClientRect()
+		return { x: box.left + box.width / 2, y: box.bottom - 12 }
+	})
+	expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.matches('.dv-scroll, .dv-inner'), at)).toBe(true)
+	const before = await lines()
+	await page.touchscreen.tap(at.x, at.y)
+	await expect(text).toBeFocused()
+	await page.keyboard.type('At the end')
+	await expect(text.locator(':scope > *').last()).toHaveText('At the end')
+	expect(await lines()).toBeGreaterThanOrEqual(before)
+})
+
+test('a tap in the margin beside a page’s text does nothing: no keyboard, no new line', async ({ page }) => {
+	await views(page)
+	await openRow(page).tap()
+	const text = page.locator('.dv-page .ProseMirror')
+	await expect(text).toBeVisible()
+	const before = await text.innerHTML()
+	const at = await page.locator('.dv-page .dv-scroll').evaluate(async (scroll) => {
+		await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {})))
+		scroll.scrollTop = scroll.scrollHeight
+		const box = scroll.getBoundingClientRect()
+		const text = scroll.querySelector('.ProseMirror')!.getBoundingClientRect()
+		return { x: box.left + 4, y: (Math.max(text.top, box.top) + text.bottom) / 2 }
+	})
+	expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.className, at)).toMatch(/dv-scroll|dv-inner/)
+	await page.touchscreen.tap(at.x, at.y)
+	// Time for a caret or a line that shouldn't come.
+	await page.waitForTimeout(400)
+	await expect(text).not.toBeFocused()
+	expect(await text.innerHTML()).toBe(before)
+})
+
+test('a picker opens with the keyboard down: its search waits for a tap', async ({ page }) => {
+	await page.goto('/#/solo/part:tilepicker')
+	await page.locator('[data-testid="solo"] [aria-haspopup]').first().tap()
+	const picker = page.getByRole('dialog')
+	await expect(picker.getByRole('option').first()).toBeVisible()
+	await expect(picker).toBeFocused()
+	await picker.getByRole('combobox').tap()
+	await expect(picker.getByRole('combobox')).toBeFocused()
+})

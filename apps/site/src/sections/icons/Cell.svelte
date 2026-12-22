@@ -9,7 +9,7 @@
 
 	// The kit's default sources (what a picker shows when the app sets none), given to this picker
 	// alone (`sources`), so the app-wide list (`setIconSources`) stays whatever the demos set. Lucide
-	// comes from the site's own copy; Tabler, Iconify and Emoji from Iconify's API. Each loads when
+	// comes from the site's own copy; Emoji from the kit's; Tabler and Iconify from Iconify's API. Each loads when
 	// its tab first shows, never with the page; Iconify searches only once something is typed.
 	const sources: IconSource[] = [
 		recentIcons,
