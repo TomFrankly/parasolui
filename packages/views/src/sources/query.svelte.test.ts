@@ -5,6 +5,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { QuerySource, type QueryTransport } from './query.svelte'
 import { MemorySource } from './memory.svelte'
+import { SaveRefused } from '@parasolui/ui/unsaved'
 import { answerFromSource, runQuery, makeView, type Field, type PageQuery, type QueryRequest } from '../core'
 
 const FIELDS: Field[] = [
@@ -27,7 +28,7 @@ function transport(src: MemorySource, opts: { failWrites?: boolean } = {}) {
 		query: async (req) => (asked.push(req), answerFromSource(src, req)),
 		records: async (req) => ({ rows: req.ids.map((id) => ({ id, values: Object.fromEntries(src.fields.map((f) => [f.id, src.cell(id, f.id).value])) })), labels: {}, bodies: req.body ? Object.fromEntries(req.ids.map((id) => [id, { type: 'doc', id }])) : undefined }),
 		write: async (req) => {
-			if (opts.failWrites) throw new Error('no')
+			if (opts.failWrites) throw new SaveRefused('no')
 			src.write(req.edits)
 			return { rows: [], labels: {} }
 		},

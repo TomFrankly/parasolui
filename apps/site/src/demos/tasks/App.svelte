@@ -15,11 +15,11 @@
 	import { CommandPalette, DesktopShell, SettingRow, Sidebar, SidebarItem, SidebarSection } from '@parasolui/ui/desktop'
 	import { Button } from '@parasolui/ui/button'
 	import { ActionRegistry, formatKey, hostPlatform, type Action } from '@parasolui/ui/actions'
-	import { Toaster, createToaster } from '@parasolui/ui/toast'
+	import { Toaster } from '@parasolui/ui/toast'
 	import { BREAKPOINTS } from '@parasolui/ui/viewport'
 	import type { IconName } from '@parasolui/ui/icon'
 	import type { Hue } from '@parasolui/tokens/hues'
-	import { ACTIVE, PROJECT_VIEWS, SMART, countOf, hueOfProject, linkResolver, projectViews, projects, resetData, tasks, watchDone } from './store.svelte'
+	import { ACTIVE, PROJECT_VIEWS, SMART, countOf, hueOfProject, linkResolver, projectViews, projects, resetData, tasks, toaster, watchDone } from './store.svelte'
 	import { tasksCommands } from './commands'
 	import { demoKeys } from '../shared/demo-keys'
 	import { paletteHue } from '../shared/palette-hues'
@@ -28,7 +28,6 @@
 	import DemoSettings from '../shared/DemoSettings.svelte'
 	import SidebarFoot from '../shared/SidebarFoot.svelte'
 
-	const toaster = createToaster()
 	let host = $state<ReturnType<typeof ViewHost>>()
 
 	/** Where the demo is: a smart list's id, `projects`, or `project:<id>`. */

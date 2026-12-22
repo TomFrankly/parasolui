@@ -43,7 +43,7 @@
 
 	let { rule, f, op, kinds, onclose }: { rule: FilterRule; f: Field; op: FilterOp; kinds?: KindDefs; onclose?: () => void } = $props()
 
-	const DatePanel = $derived(datePanel.current)
+	const DatePanel = $derived(datePanel.current?.Panel)
 	$effect.pre(() => {
 		datePanel.preload()
 		dateTools.preload()

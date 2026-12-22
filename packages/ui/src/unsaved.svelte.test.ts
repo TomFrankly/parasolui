@@ -26,7 +26,8 @@ const close = async (q: SaveQueue<unknown>) => {
 	q.stop()
 	await new Promise((done) => setTimeout(done))
 }
-const kept = () => Object.keys(localStorage)
+/** What's kept for the next visit (not the clock, which stays). */
+const kept = () => Object.keys(localStorage).filter((k) => k !== 'notes:clock')
 
 beforeEach(() => localStorage.clear())
 afterEach(() => {

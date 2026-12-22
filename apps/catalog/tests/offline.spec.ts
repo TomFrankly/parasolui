@@ -6,7 +6,7 @@
  */
 import { expect, test, type Page } from '@playwright/test'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -324,6 +324,67 @@ test.describe('parasol({ offline })', () => {
 			await reload(page)
 			await heading(page, 'none')
 			expect(await registrations(page)).toBe(0)
+		})
+	}
+
+	// The guide's "Replace a service worker you already have", with the function it gives, read from the page.
+	for (const [how, name] of [['the same name', 'sw.js'], ['another name', 'old-worker.js']] as const) {
+		test(`an app with a worker of its own (${how}) moves to the kit’s, and what was written stays`, async ({ page, context }) => {
+			const clearOldCopy = /async function clearOldCopy\(\) \{[\s\S]*?\n {3}\}/.exec(readFileSync(join(REPO, 'docs/guides/offline.md'), 'utf8'))![0]
+			const clear = (p: Page) => p.evaluate(`(${clearOldCopy})()`)
+			const old = join(work, `old-${name}`)
+			mkdirSync(old, { recursive: true })
+			writeFileSync(join(old, 'index.html'), `<!doctype html><h1>Build old</h1><label>Draft <input oninput="localStorage.setItem('draft', this.value)"></label><script>navigator.serviceWorker.register('/${name}')</script>`)
+			writeFileSync(join(old, name), `
+				self.addEventListener('install', (e) => e.waitUntil(caches.open('my-app-1').then((c) => c.addAll(['/'])).then(() => self.skipWaiting())))
+				self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()))
+				self.addEventListener('fetch', (e) => e.respondWith(caches.match(e.request).then((hit) => hit ?? fetch(e.request))))`)
+			await opened(page, old)
+			await page.getByLabel('Draft').fill('Written before')
+			await page.evaluate(() => new Promise<void>((done) => {
+				const open = indexedDB.open('notes', 1)
+				open.onupgradeneeded = () => open.result.createObjectStore('notes').put('A note', 'one')
+				open.onsuccess = () => (open.result.close(), done())
+			}))
+
+			site.dir = builds.one
+			if (name !== 'sw.js') {
+				site.dir = join(work, `new-${name}`)
+				cpSync(builds.one, site.dir, { recursive: true })
+				cpSync(join(builds.one, 'sw.js'), join(site.dir, name))
+			}
+			await look(page)
+			await expect.poll(() => page.evaluate(() => navigator.serviceWorker.getRegistration().then((reg) => !!reg?.waiting))).toBe(true)
+			// While the old worker still answers, nothing of its is cleared.
+			await clear(page)
+			expect(await caches(page)).toContain('my-app-1')
+			await page.reload()
+			await heading(page, 'old')
+
+			const next = await context.newPage()
+			await page.close()
+			// A visit at a time: a tab opened the moment the last one closed stays with the old worker, and under another name
+			// the app's own sw.js takes one more visit. The guide's function clears the old files on the first it can.
+			await expect(async () => {
+				await next.goto('about:blank')
+				await next.waitForTimeout(200)
+				await next.goto(site.url)
+				await expect(next.getByRole('heading', { level: 1 })).toHaveText('Build one', { timeout: 500 })
+				await expect(next.getByLabel('Draft')).toHaveValue('Written before')
+				await clear(next)
+				expect(await caches(next)).not.toContain('my-app-1')
+			}).toPass()
+			expect(await next.evaluate(() => new Promise((done) => {
+				const open = indexedDB.open('notes', 1)
+				open.onsuccess = () => {
+					const get = open.result.transaction('notes').objectStore('notes').get('one')
+					get.onsuccess = () => done(get.result)
+				}
+			}))).toBe('A note')
+			site.down = true
+			await next.reload()
+			await heading(next, 'one')
+			await expect(next.getByLabel('Draft')).toHaveValue('Written before')
 		})
 	}
 

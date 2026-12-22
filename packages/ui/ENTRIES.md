@@ -480,6 +480,16 @@ Anything else in the package is private and can move.
 
 - `Media`
 
+## `@parasolui/ui/merge-values`
+
+- `type MergedDoc`
+- `mergeDoc`
+- `mergeList`
+- `mergeValue`
+- `sameText`
+- `sameValue`
+- `setOwn`
+
 ## `@parasolui/ui/meter`
 
 - `Meter`
@@ -644,6 +654,12 @@ Anything else in the package is private and can move.
 ## `@parasolui/ui/record-card`
 
 - `RecordCard`
+
+## `@parasolui/ui/save-notice`
+
+- `SaveNotice`
+- `type Saves`
+- `copyText`
 
 ## `@parasolui/ui/scroll-area`
 
@@ -1495,8 +1511,12 @@ Anything else in the package is private and can move.
 - `type LazyOptions`
 - `type OpenLaterOptions`
 - `RELOAD_SAYS`
+- `type ReloadPageOptions`
+- `beforeReload`
 - `lazy`
 - `openLater`
+- `reloadPage`
+- `reloadSays`
 - `whenIdle`
 
 ## `@parasolui/ui/list`
@@ -1787,13 +1807,22 @@ Anything else in the package is private and can move.
 ## `@parasolui/ui/unsaved`
 
 - `type Change`
+- `type CopyReason`
+- `KeptCopies`
+- `type KeptCopy`
 - `type KeptUnsaved`
 - `type PageLeaveReason`
+- `SaveLine`
+- `type SaveLineOptions`
 - `type SaveQueue`
 - `type SaveQueueOptions`
+- `SaveRefused`
+- `askBeforeLeaving`
 - `changeTime`
+- `isRefused`
 - `keepUnsaved`
 - `onPageLeave`
+- `saveInParts`
 - `saveQueue`
 
 ## `@parasolui/ui/utils`

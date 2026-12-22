@@ -347,16 +347,18 @@ setRefResolver({
 	open: (id) => store.open(id),
 	search(query, kinds) {
 		const q = query.trim().toLowerCase()
-		const out: { id: string; name: string; kind: string }[] = []
+		const whole: { id: string; name: string; kind: string }[] = []
+		const out: typeof whole = []
 		for (const c of COLLECTIONS) {
 			if (kinds?.length && !kinds.includes(c.kind)) continue
 			for (const [row, name] of store.names.get(c.kind) ?? []) {
-				if (q && !name.toLowerCase().includes(q)) continue
-				out.push({ id: `${c.kind}:${row}`, name, kind: c.kind })
-				if (out.length >= LINK_RESULTS) return out
+				const n = name.toLowerCase()
+				if (q && n === q) whole.push({ id: `${c.kind}:${row}`, name, kind: c.kind })
+				else if (out.length < LINK_RESULTS && n.includes(q)) out.push({ id: `${c.kind}:${row}`, name, kind: c.kind })
 			}
 		}
-		return out
+		// Everything of just this name, however many: a typed name links only when one thing has it.
+		return [...whole, ...out.slice(0, Math.max(0, LINK_RESULTS - whole.length))]
 	},
 	groupList(kinds) {
 		const out: string[] = []

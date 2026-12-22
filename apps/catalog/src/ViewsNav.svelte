@@ -10,7 +10,8 @@
 	import { Button } from '@parasolui/ui/button'
 	import { InlineEdit } from '@parasolui/ui/inline-edit'
 	import { SidebarItem, SidebarSection, shellTooltip } from '@parasolui/ui/desktop'
-	import { LAYOUTS, layoutOf, quiet, quietIcon } from '@parasolui/views'
+	import { deleteView, LAYOUTS, layoutOf, quiet, quietIcon } from '@parasolui/views'
+	import { toaster } from './toaster'
 	import { ui } from './ui.svelte'
 	import { views } from './views.svelte'
 	import { collection } from './museum.svelte'
@@ -74,7 +75,7 @@
 				<DropdownMenu.Content align="end" class="min-w-56" onCloseAutoFocus={(e) => renaming && e.preventDefault()}>
 					<DropdownMenu.Item onSelect={() => (ongo(), (renaming = view.id))} data-testid="view-rename"><ParasolIcon name="lucide:pencil" /><DropdownMenu.ItemText before="Rename “" text={view.name} after="”" /></DropdownMenu.Item>
 					<DropdownMenu.Item onSelect={() => (views.duplicate(view), ongo())}><ParasolIcon name="lucide:copy" /><DropdownMenu.ItemText before="Duplicate “" text={view.name} after="”" /></DropdownMenu.Item>
-					<DropdownMenu.Item variant="destructive" disabled={views.all.length < 2} onSelect={() => views.remove(view)}><ParasolIcon name="lucide:trash-2" /><DropdownMenu.ItemText before="Delete “" text={view.name} after="”" /></DropdownMenu.Item>
+					<DropdownMenu.Item variant="destructive" disabled={views.all.length < 2} onSelect={() => deleteView(views, view, toaster, true)}><ParasolIcon name="lucide:trash-2" /><DropdownMenu.ItemText before="Delete “" text={view.name} after="”" /></DropdownMenu.Item>
 					<DropdownMenu.Separator />
 					<DropdownMenu.Item onSelect={() => views.outsideChange()} data-testid="outside-change"><ParasolIcon name="lucide:file-pen" />Change a row from outside</DropdownMenu.Item>
 					<DropdownMenu.Item onSelect={() => views.resetSample()}><ParasolIcon name="lucide:rotate-ccw" />Reset the sample data</DropdownMenu.Item>

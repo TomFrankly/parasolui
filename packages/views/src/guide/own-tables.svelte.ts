@@ -21,7 +21,9 @@ export async function openTable(table: NotesTable) {
 			queue.put(note.id, () => note)
 		},
 		remove(note: Note) {
-			notes.splice(notes.indexOf(note), 1)
+			const at = notes.indexOf(note)
+			if (at < 0) return
+			notes.splice(at, 1)
 			queue.remove(note.id)
 		},
 		flush: queue.flush,

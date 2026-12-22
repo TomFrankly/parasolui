@@ -21,6 +21,7 @@
 		duplicate: (v) => views.duplicate(v),
 		duplicateAs: (v, kind) => views.duplicateAs(v, kind),
 		remove: (v) => views.remove(v),
+		restore: (v, at) => views.restore(v, at),
 	}
 
 	// The open row lives in the address (`#/views/<view>/<row>`); `/` focuses the view's search and

@@ -14,7 +14,7 @@
 			"required": false,
 			"default": "''",
 			"bindable": true,
-			"description": "The message being written. Bindable; cleared after each send."
+			"description": "The message being written. Bindable; cleared once each send is accepted."
 		},
 		{
 			"name": "placeholder",
@@ -75,9 +75,9 @@
 		{
 			"name": "onsubmit",
 			"kind": "event",
-			"type": "(text: string) => void",
+			"type": "(text: string) => unknown",
 			"required": true,
-			"description": "The text to send (trimmed, never empty). The field clears after it returns."
+			"description": "The text to send (trimmed, never empty). The field clears once it returns, or once the promise it returns resolves. Return or resolve to `false`, or reject, when it wasn't sent: the text stays."
 		},
 		{
 			"name": "onstop",

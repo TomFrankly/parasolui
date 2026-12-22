@@ -64,6 +64,13 @@
 			"description": "The page may be going away (a reload, the tab closing, the tab hidden) with typing not yet handed back. An app\nwhose save is a request should send one the browser finishes after the page is gone\n(fetch with keepalive). Without it, `onchange` gets it, which may not finish.\n`reason` says which: `'closing'` (pagehide, beforeunload) or `'hidden'` (the tab\nhidden, often only another tab in front: the page is still there, so the app's ordinary\nsave works and keeps its bookkeeping, e.g. a document's revision; keep keepalive for closing)."
 		},
 		{
+			"name": "onconflict",
+			"kind": "event",
+			"type": "(conflicts: PageConflict[], id: string) => boolean | void",
+			"required": false,
+			"description": "The page changed somewhere else while someone was typing here, in the same blocks: `mine` is what the page\nkeeps, `theirs` the other version, each block's JSON. Changes to different blocks are both kept and don't come\nhere. Return true when the app shows it itself; otherwise a notice under the page offers the other version,\nand until it's answered `onchange` and `onexit` get the page with both."
+		},
+		{
 			"name": "readOnly",
 			"kind": "prop",
 			"type": "boolean",

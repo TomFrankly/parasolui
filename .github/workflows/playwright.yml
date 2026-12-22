@@ -48,6 +48,16 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/playwright-setup
+      # WebKit needs some 190 system packages, minutes from a slow mirror, so only the runner whose share has specs for it gets it.
+      - name: WebKit, for the specs named for it
+        working-directory: apps/catalog
+        env:
+          PROJECTS: ${{ inputs.projects }}
+          SHARD: ${{ matrix.shard }}/${{ inputs.shards }}
+        run: |
+          if npx playwright test --list $(printf -- '--project=%s ' $PROJECTS) --shard="$SHARD" | grep ' WebKit: '; then
+            npx playwright install --with-deps webkit || { sleep 15; npx playwright install --with-deps webkit; }
+          fi
       - name: Playwright (${{ inputs.projects }})
         working-directory: apps/catalog
         env:

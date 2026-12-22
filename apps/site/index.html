@@ -127,7 +127,14 @@ vite.config.ts already has:
 
 `icons` is the app's icon module: it registers the kit's base set, so no icon is fetched while the app runs. Register any other icon there too, from an @iconify-json package (apps/bench shows how). A name that isn't registered is fetched from the Iconify API and draws nothing offline, and ParasolIcon's `name` takes any string, so svelte-check won't catch it. `theme` (THEME from src/theme-options.ts, which createTheme reads too) puts the saved theme on the page before the first paint.
 
-If the app keeps its data on the device (SQLite, IndexedDB, the browser's file system), add `offline: true` there and call offline.start({ toaster }) from @parasolui/ui/offline when the app mounts, so it loads with no network and says when a new version is ready (docs/guides/offline.md). Leave it out when the data is on a server.
+If the app keeps its data on the device (SQLite, IndexedDB, the browser's file system), add `offline: true` there and call offline.start({ toaster, beforeReload }) from @parasolui/ui/offline when the app mounts, so it loads with no network and says when a new version is ready (docs/guides/offline.md). Leave it out when the data is on a server.
+
+Nobody should lose what they made in the app. These must be true:
+- beforeReload saves everything that isn't saved yet, and settles once it's kept.
+- When a change can't be saved, or saved data can't be read, the app says so (`onError` on persistSource and saveQueue, `onerror` on persisted; check `error` after `ready`) and doesn't show an empty app.
+- When a new version changes the shape of saved data, the old data is carried over (`version` and `migrate`), not dropped.
+- If the data is only in this browser, the app asks the browser to keep it (navigator.storage.persist()) and can export all of it to a file.
+- A dialog people write in sets `unsaved`, and the chat composer's onsubmit returns a promise that rejects, or returns false, when the message wasn't sent.
 
 src/app.css:
 

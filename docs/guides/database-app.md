@@ -42,15 +42,79 @@ A save that goes through a worker, to another process or over the network is a m
 | `QuerySource`, database on the device | Pass [`keepUnsaved`](#rows-in-their-own-table)         |
 | `persistedViews`                      | Nothing                                                |
 
-- What was kept never replaces something newer: if another tab or device saved the same thing since, that stays.
-- localStorage holds about 5 MB. If the changes don't fit, the smaller ones are kept and the browser asks before the tab closes, which gives the save time to finish. Save uploads as soon as they're added, and keep a link to them in the page rather than the file itself.
-- If several people sign in on one browser, put the person's id in the key, and call the queue's `clear()` when someone signs out.
+- What was kept never replaces something newer. If another tab or device changed the same value or row since, that stays, and what was kept becomes [a copy](#when-something-couldnt-be-saved) the person can get back.
+- localStorage holds about 5 MB. If the changes don't fit, the smaller ones are kept, and the browser asks before the tab closes, which gives the save time to finish. Save uploads as soon as they're added, and keep a link to them in the page rather than the file itself.
+- A `QuerySource` without `keepUnsaved` keeps nothing, so the browser asks before the tab closes while something isn't saved.
+- If several people sign in on one browser, put the person's id in the key, and `await` the source's or the queue's `clear()` when someone signs out. It also removes what other tabs left, and waits for a save on its way.
+
+### Two tabs, or two devices
+
+Someone will have your app open twice. Each part saves only what changed and puts it into what's there now:
+
+| How you save                    | Two tabs in one browser                | Two devices                                                                       |
+| ------------------------------- | -------------------------------------- | --------------------------------------------------------------------------------- |
+| `persistSource` in localStorage | Merged, and each tab shows the other's | Doesn't apply                                                                     |
+| `persistSource` with a `store`  | Merged, and each tab shows the other's | Merged, unless both save within the same moment; see `saveChanges`                |
+| `persistedViews`                | Merged                                 | Merged, unless both save within the same moment                                   |
+| `persisted`                     | Merged; `sync: true` also shows it     | Doesn't apply                                                                     |
+| `QuerySource`, `saveQueue`      | Each value or row is saved by itself   | The same; tell `QuerySource` what changed with `applyChanges` and `refreshBodies` |
+
+- Changes to different values, or to different blocks of a page, are all kept. When two people changed the same block, the one on screen stays and the other becomes a copy.
+- `load` and `save` replace the whole source, so two devices that save at the same instant can still lose a change: neither has seen the other's. If your store is on a server, give it `saveChanges(key, changes)` too. It gets each changed row, page or property by itself, and your server applies them one by one.
+- A server can also check: keep a version with each page, and refuse a save made from an older one.
+
+### When something couldn't be saved
+
+Put `SaveNotice` at the top of the app. It shows nothing while all is well:
+
+```svelte
+<SaveNotice of={[tasks, views]} />
+```
+
+It says when changes aren't saved yet and why, when saved data can't be opened, and when work was kept as a copy: the row it was written in is gone, someone else changed the same block, or the store refused it. Each copy has **Copy** and **Discard**, and stays in the browser until it's discarded.
+
+If the browser has no room for a copy, `SaveNotice` shows that one first and asks the person to copy it. Closing the tab asks first too, until there's room and the copy is stored.
+
+To write your own message, read the same things: `error`, `unreadable`, `raw` and `copies`. `onError` is called when saving starts to fail.
+
+A save that fails is tried again until it works. If your store or server refuses a change for good (it's too long, or the person may not edit it), throw `SaveRefused` from `@parasolui/ui/unsaved` in place of an ordinary error:
+
+```ts
+if (res.status === 403 || res.status === 422) throw new SaveRefused('You can’t change this one.')
+if (!res.ok) throw new Error(`The server said ${res.status}`)
+```
+
+A refused value goes back to what it was, with what was typed kept as a copy. After any other error it stays on screen and is sent again.
+
+Changes made close together are saved together. When your server refuses them, `QuerySource` and `saveQueue` send them again in smaller parts until they find the ones it won't take, and only those are taken back. So a refused save must save none of what came with it.
+
+A `persistSource` with a `store` saves the whole source, so there's no single change to take back: it treats `SaveRefused` as any other error, says so, and keeps trying.
 
 ## Saving a source in this browser
 
 `persistSource` wraps a `MemorySource` and saves every change: rows, properties and pages. The source starts from your seed, and whatever was saved replaces it. The Tasks demo keeps its data this way, with a Reset data setting that puts the seed back:
 
 ::file[apps/site/src/demos/tasks/store.svelte.ts#persist]
+
+A change that can't be saved (the browser's storage is full, or turned off) stays on the page and is gone after a reload, so say so, with [`SaveNotice`](#when-something-couldnt-be-saved) or a message of your own. `persistSource` calls `onError` when saving starts to fail, and again if it fails after working once more. The demo shows a toast that stays until it's closed:
+
+::file[apps/site/src/demos/shared/save-error.ts#save-error]
+
+### When a new version changes what's saved
+
+`persistSource` takes a `version`, 1 unless you give it. Raise it when a new version of your app needs the saved data in another shape (a property with a new id, two properties made one), and pass `migrate(saved, from)`, which returns the data in the new shape. Without `migrate`, or if it throws, the old data isn't opened and nothing is saved over it: the source shows your seed, `error` is set, and [`SaveNotice`](#when-saved-data-cant-be-read) tells the person. Adding a property doesn't need a new version.
+
+Try the new version on a copy of real saved data before you ship it.
+
+### Data a browser can delete
+
+A browser may delete a site's data when the device runs low on space, and Safari does after seven days of use without a visit. Ask it not to, once the person has made something worth keeping:
+
+```ts
+const kept = await navigator.storage?.persist?.()
+```
+
+It answers `false` when the browser says no, and it doesn't stop someone clearing their browsing data. Give people a way to export everything to a file, too.
 
 ## Saving property settings in your own database
 
@@ -72,7 +136,7 @@ The store gets one small JSON value after each change, undo and redo included:
 
 ### Settings a source gets when its properties are fixed
 
-With `can.editFields` set to `false`, the views don't offer to edit properties, but the page cover still offers its height: **Cover height for all pages**, **Lock aspect ratio**, **Collapse cover** and dragging the bottom edge. Each one calls `updateField` with `coverHeight`. It's the only setting a source with fixed properties gets.
+With `can.editFields` set to `false`, the views don't offer to edit properties or make new options, but the page cover still offers its height: **Cover height for all pages**, **Lock aspect ratio**, **Collapse cover** and dragging the bottom edge. Each one calls `updateField` with `coverHeight`. It's the only setting a source with fixed properties gets.
 
 Save it as above. If you don't want to, set `can.coverHeight` to `false` and the page leaves those controls out. A `coverHeight` you give the property yourself still applies.
 
@@ -180,18 +244,28 @@ db.transaction(() => {
 })
 ```
 
-- `queue.unsaved` and `queue.error` are reactive: show them as Saving and Couldn't save.
+- `queue.unsaved` and `queue.error` are reactive: show them as Saving and Couldn't save, or give the queue to [`SaveNotice`](#when-something-couldnt-be-saved).
 - `await flush()` before an export, or before a reload into a new version.
 - Read the rows only after `ready`. Read them before, and the page opens with the old text.
 
-### When the store can't be read
+### When saved data can't be read
 
-A database that won't open looks the same as an empty one if you only draw the source: it still has your seed. To protect what's there, `persistSource` saves nothing for the rest of a visit in which `load` rejected, and sets `error`. Two things are up to you:
+A database that won't open looks the same as an empty one if you only draw the source: it still has your seed. `persistSource` never writes over data it can't use. It saves nothing, sets `error`, and says why in `unreadable`:
 
-- Check `error` after `ready`, as `openNotes` does, and show it instead of the app.
+| `unreadable` | What happened                                                          |
+| ------------ | ---------------------------------------------------------------------- |
+| `store`      | `load` rejected                                                        |
+| `damaged`    | It isn't JSON, or isn't a saved source                                 |
+| `newer`      | A newer version of your app saved it (a tab still open on the old one) |
+| `older`      | An older version saved it, and there's no `migrate`                    |
+| `migrate`    | `migrate` threw                                                        |
+
+- Check `error` after `ready`, as `openNotes` does, and show it instead of the app, or show `SaveNotice` above it.
+- `startAgain()` saves what's on screen in its place, once the old data is kept as a copy. `raw` is that data, for a download.
 - Return `null` from `load` when nothing has been saved yet. Reject only when the data couldn't be read.
+- When you raise `version`, pass `migrate(saved, from)`, which returns the data in the new shape. It isn't called with data of a newer version. Return `null` from it only to drop the old data for good.
 
-`persistedViews` follows the same rule for its `store`: if `load` rejects before this browser has ever had the store's views, it sends nothing, so your starter views never replace the ones it couldn't read.
+`persistedViews` follows the same rule for its `store`: while `load` rejects it sends nothing, so your starter views never replace the ones it couldn't read. A view someone makes meanwhile joins them once they can be read.
 
 In an Electron app, pass the `window.kept` store from the next section instead.
 
@@ -237,8 +311,8 @@ Pass `<DesktopShell remember>` (the default outside an embedded shell) and the s
 Saving the whole source as one JSON value is fine for thousands of rows. For more, or for data other code reads, keep rows in a table and use a `QuerySource`: its transport runs each query in SQLite and gets each kind of save as its own call:
 
 - `query` and `records` read windows of rows and single rows.
-- `write` saves edited values.
-- `saveBody` saves a page.
+- `write` saves edited values, one request at a time. If it can't get through, the values stay on screen and are sent again. To refuse them, throw [`SaveRefused`](#when-something-couldnt-be-saved) or answer `false`.
+- `saveBody` saves a page, a moment after the last change.
 - `saveField` saves a property's settings, such as a cover's height.
 - `putImage` stores an uploaded picture (in a folder under `userData`, say) and returns the value the row keeps.
 
@@ -247,6 +321,8 @@ If the database is on the device, pass `keepUnsaved` with a key of your own, and
 ```ts
 const source = new QuerySource('notes', FIELDS, transport, { keepUnsaved: 'notes' })
 ```
+
+Before the first save of a page that was read a while ago, the source reads it again and puts the two together. Call `refreshBodies(ids)` when your server says a page changed, and `await source.clear()` when someone signs out.
 
 When `records` rejects for a row's page, the page shows the error with a way to try again in place of the editor, so nobody types over text that wasn't read. So reject when a page couldn't be read, and answer `null` only for a page that's empty.
 

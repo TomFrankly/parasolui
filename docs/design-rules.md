@@ -2310,9 +2310,16 @@ safer when you didn't, because the way back is right there and says what it brin
 - Undo puts it back where it was, with everything it held. When a newer change means Undo would no
   longer undo the delete, the toast goes.
 - Clearing a value is an edit, not a delete: no toast; ⌘Z undoes it.
+- A delete is final once its toast has closed, unless the history of where it was made still holds
+  it: a data view, a page's editor and a `CommandStack` undo it with ⌘Z for as long as it's in their
+  history. For any other delete, remove the thing for good (the file, the row on a server) only when
+  the toast has closed (`onDismiss`), and after that ⌘Z does nothing there: it never undoes an older
+  change somewhere out of sight.
 - A delete that truly can't be undone keeps its confirm (rule 18: ⌘↵ only).
-- In the data views (`@parasolui/views`) every delete does this already: `vm.removeRows` shows the toast
-  in ViewHost's `toaster` (the app's), or in the view's own when the app passes none.
+- In the data views (`@parasolui/views`) every delete does this already: `vm.removeRows` (rows) and
+  `deleteView` (a saved view) show the toast in ViewHost's `toaster` (the app's), or in the view's own
+  when the app passes none. With a source that has a trash (`restoreRows`), the toast stays after a
+  newer change, and its Undo brings the rows back from there.
 
 **Enforced by:** `apps/catalog/tests/views-keyboard.spec.ts` (Delete on selected rows, the row
 menu's Delete, the bulk bar's Delete and a page's Delete each show the toast, and Undo restores; it
@@ -2932,3 +2939,24 @@ the icon `height: 1lh`.
 
 **Enforced by:** `apps/catalog/tests/qa-components.spec.ts` (DropdownMenu: a row whose name wraps
 keeps its check on the first line), in the `e2e-smoke` check on every pull request.
+
+## 123. A dialog never throws away what was typed
+
+A dialog, sheet or drawer that holds something a person wrote or changed, and that saves only when
+they press its button, asks before it drops it: Esc, a click outside, its close and Cancel buttons,
+a swipe down and the browser's Back open "Discard changes?" with Keep editing (focused, and what Esc
+picks) and Discard. With nothing typed it closes at once, and saving never asks. A dialog that saves
+as you go has nothing to ask about. *(2026-12-22, from a check for lost work:
+one click beside a feedback dialog dropped everything written in it.)*
+
+**Why:** Esc and a click outside are easy to do by accident, and a swipe on a phone more so. Linear
+asks to keep a draft and macOS sheets ignore clicks outside; losing the text is what neither does.
+
+**Do instead:** set `unsaved` on the `Root` of a Dialog, Sheet or Drawer: `unsaved={text !== ''}`, or
+a function that says so. Once the app has saved, set `open` to false: that never asks. Where the
+text can be kept instead (a draft that is still there when the dialog opens again), keep it and
+don't ask.
+
+**Enforced by:** judgment, for setting it. What it does: `packages/ui/src/components/dialog/dialog-unsaved.test.ts`,
+in the `check` job on every pull request, and `apps/catalog/tests/data-loss.spec.ts`, on main and
+with the `full-e2e` label.

@@ -18,7 +18,15 @@
 			"name": "Sheet"
 		}
 	],
-	"props": [],
+	"props": [
+		{
+			"name": "unsaved",
+			"kind": "prop",
+			"type": "boolean | (() => boolean)",
+			"required": false,
+			"description": "The dialog holds something the person typed or changed that isn't saved, or a function that says so. While it's true, Esc, a click outside, the close and Cancel buttons, a drag and the browser's Back ask \"Discard changes?\" first. Setting `open` to false never asks."
+		}
+	],
 	"extends": [
 		"DialogPrimitive.RootProps"
 	],
