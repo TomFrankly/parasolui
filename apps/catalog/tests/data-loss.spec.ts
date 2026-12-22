@@ -99,7 +99,7 @@ test.describe('a message in the composer', () => {
 		await expect(field(page)).toHaveValue('A long question')
 	})
 
-	test('stays when the app puts it back as it’s sent', async ({ page }) => {
+	test('stays when the app turns it down', async ({ page }) => {
 		await open(page, 'composer&refuse')
 		await field(page).fill('A long question')
 		await page.keyboard.press('Enter')

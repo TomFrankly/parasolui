@@ -27,16 +27,15 @@
 	let made = $state<string[]>([])
 	let picker = $state(false)
 
-	// A composer whose send fails after a moment, and one that hands the text back at once.
+	// A composer whose send fails after a moment, and one that turns it down.
 	let message = $state('')
 	let failed = $state('')
 	const refuse = new URLSearchParams(location.search).has('refuse')
-	async function send(text: string) {
+	async function send() {
 		if (refuse) {
-			// Not signed in, say: the app keeps what was written in the field.
+			// Not signed in, say: the app doesn't take it.
 			failed = 'Sign in to send'
-			message = text
-			return
+			return false
 		}
 		await new Promise((r) => setTimeout(r, 50))
 		failed = 'Couldn’t send'
