@@ -66,11 +66,17 @@
   (`ui` components) is drawn after them, each given `{ view }`.
 -->
 <script module lang="ts">
-	import { lazy } from '@parasolui/ui/lazy'
+	import { lazy, whenIdle } from '@parasolui/ui/lazy'
 	import { touchLater, whenTouched } from '@parasolui/ui/overlay'
 
 	/** The card under a hovered link, only for a page that shows it (`linkPreview`). */
 	const linkCard = lazy(() => import('./LinkHoverCard.svelte'), 'The link card', { pick: (m) => m.default })
+
+	/** The right-click menu, loaded once the page has shown: until then the browser's own opens. */
+	const editorMenu = lazy(() => import('./EditorMenu.svelte'), 'The right-click menu', { pick: (m) => m.default })
+
+	/** The block menu, loaded once the page has shown; one asked for before then opens as soon as it's in. */
+	const blockMenuCode = lazy(() => import('./BlockMenu.svelte'), 'The block menu', { pick: (m) => m.default })
 
 	/** The menu under a pasted address, loaded once someone types or pastes. */
 	const pasteMenu = lazy(() => import('./UrlPasteMenu.svelte'), 'The paste menu', { pick: (m) => m.default })
@@ -125,8 +131,7 @@
 	import { onPageLeave, type PageLeaveReason } from '@parasolui/ui/unsaved'
 	import { endStep } from '../extensions/history'
 	import type { Conflict } from './changed-elsewhere'
-	import BlockMenu from './BlockMenu.svelte'
-	import EditorMenu from './EditorMenu.svelte'
+	import type BlockMenu from './BlockMenu.svelte'
 	import type { EditorMenuItem } from './editor-menu-item'
 	import FormatBar from './FormatBar.svelte'
 	import type { LinkSearch } from '../extensions/link'
@@ -134,7 +139,7 @@
 	import { touchScreen } from './touch-dock.svelte'
 	import { keyboardToolbarHost } from './keyboard-host.svelte'
 	import { blockActionsAt } from './block-actions'
-	import type { BlockMenuOpen } from '../extensions/block-handles'
+	import { releaseBlockMenu, type BlockMenuOpen } from '../extensions/block-handles'
 	import { findExtensions } from './find-ui'
 	import { emojiExtensions, type EmojiSearch } from './emoji-ui'
 	import { toggleHeadings as toggleHeadingsExt } from '../extensions/toggle-heading'
@@ -435,20 +440,33 @@
 		tick().then(() => formatBar?.focusBar())
 	}
 	let unsaved: Node | null = null
-	let blockMenu: BlockMenu
+	let blockMenu = $state<ReturnType<typeof BlockMenu>>()
+	type BlockMenuAsk = Parameters<ReturnType<typeof BlockMenu>['open']>[0]
+	async function showBlockMenu(ask: BlockMenuAsk) {
+		if (!blockMenu) {
+			try {
+				await blockMenuCode.load()
+			} catch {
+				if (view) releaseBlockMenu(view)
+				return fail('The block menu didn’t load. Check your connection and try again.')
+			}
+			await tick()
+		}
+		blockMenu?.open(ask)
+	}
 	/** The block menu from its grip, a key or the keyboard toolbar. Where a picture's bar isn't shown (a touch screen), its rows are here too. */
 	function openBlockMenu(m: Parameters<BlockMenuOpen>[0]) {
 		const own = view && touch && m.blocks.length === 1 ? blockActionsAt(view, m.blocks[0]) : undefined
-		blockMenu.open({ ...m, own })
+		void showBlockMenu({ ...m, own })
 	}
 	/** A finger held a block: its menu, drawn by the shell around the page where there is one. */
-	function holdBlock({ pos, x, y }: { pos: number; x: number; y: number }) {
+	function holdBlock({ pos, x, y }: { pos: number; x: number; y: number }): void {
 		const v = view
 		const node = v?.state.doc.nodeAt(pos)
 		if (!v || !node) return
 		const own = blockActionsAt(v, pos)
 		const host = keyboardToolbarHost()
-		if (!host?.card) return blockMenu.open({ blocks: [pos], boxed: false, anchor: { x, y }, keyboard: false, own, touch: true })
+		if (!host?.card) return void showBlockMenu({ blocks: [pos], boxed: false, anchor: { x, y }, keyboard: false, own, touch: true })
 		const card = host.card
 		touchTools().then(
 			(m) => !v.isDestroyed && v.state.doc.nodeAt(pos) === node && m.showHeldCard(card, v, pos, own),
@@ -629,6 +647,7 @@
 	$effect(() => {
 		if (toolbarShown && !tools) touchTools().then((m) => (tools = m), (err) => console.error("The keyboard toolbar didn't load", err))
 	})
+	$effect(() => untrack(() => whenIdle(blockMenuCode, editorMenu)))
 	$effect(() => {
 		if (linkPreview) linkCard.preload()
 	})
@@ -955,7 +974,7 @@
 {#if error}<p class="mt-2 text-label text-destructive" role="alert">{error}</p>{/if}
 <input bind:this={fileInput} type="file" class="hidden" multiple {accept} onchange={picked} tabindex="-1" aria-hidden="true" />
 
-<BlockMenu bind:this={blockMenu} view={() => view} />
+{#if blockMenuCode.current}<blockMenuCode.current bind:this={blockMenu} view={() => view} />{/if}
 <!-- The menus draw once the editor is made (they're placed at the shell around its host). -->
 {#if editor}
 	<FormatBar bind:this={formatBar} view={editor} bind:bar bind:linkDraft near={editor.dom} {remeasure} {linkOptions} {linkSearch} keyboardBar={touch && keyboardToolbar} />
@@ -968,7 +987,7 @@
 		{/if}
 	{/if}
 	{#if pasteMenu.current}<pasteMenu.current url={urlMenu} view={editor} near={editor.dom} />{/if}
-	<EditorMenu view={editor} readOnly={readOnly || unreadable} onblocks={(m) => blockMenu.open(m)} onlink={showLinkField} onerror={fail} webSearch={webSearch === true ? WEB_SEARCH_URL : webSearch || null} textItems={menuItems} opener={appLinks} />
+	{#if editorMenu.current}<editorMenu.current view={editor} readOnly={readOnly || unreadable} onblocks={(m) => void showBlockMenu(m)} onlink={showLinkField} onerror={fail} webSearch={webSearch === true ? WEB_SEARCH_URL : webSearch || null} textItems={menuItems} opener={appLinks} />{/if}
 	{#if linkPreview && linkCard.current}<linkCard.current view={editor} opener={linkOpener} hidden={!!bar || linkDraft !== null} readOnly={readOnly || unreadable} onedit={showLinkField} onerror={fail} />{/if}
 	{#each extensionUI as Extra, i (i)}
 		<Extra view={editor} />
