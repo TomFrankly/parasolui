@@ -222,10 +222,19 @@ test.describe('DropdownMenu', () => {
 	})
 
 	test('a menu keeps a gap from the edge of the window', async ({ page }) => {
-		await page.setViewportSize({ width: 420, height: 260 })
+		const bottom = async () => {
+			const box = (await page.getByRole('menu').boundingBox())!
+			return box.y + box.height
+		}
+		await page.setViewportSize({ width: 800, height: 260 })
 		await open(page)
-		const box = (await page.getByRole('menu').boundingBox())!
-		expect(box.y + box.height).toBeLessThanOrEqual(260 - 8 + 0.5)
+		expect(await bottom()).toBeLessThanOrEqual(260 - 8 + 0.5)
+		// On a phone's width it's a sheet, which keeps the gap once it has slid in.
+		await page.setViewportSize({ width: 420, height: 260 })
+		await page.reload()
+		await open(page)
+		await expect.poll(bottom).toBeLessThanOrEqual(260 - 8 + 0.5)
+		expect((await page.getByRole('menu').boundingBox())!.y).toBeGreaterThanOrEqual(0)
 	})
 })
 
