@@ -220,10 +220,11 @@
 	/**
 	 * The cover's height is the source's (on its cover field), so every page shows it the same. Set
 	 * wherever the cover can be changed: it's the cover's look, as its framing is, so a source whose
-	 * properties are fixed (a read-only one) still sets it.
+	 * properties are fixed (`can.editFields: false`) still sets it, unless it says it doesn't keep it
+	 * (`can.coverHeight: false`).
 	 */
 	const setCoverHeight = $derived(
-		coverField && vm.source.updateField
+		coverField && vm.source.updateField && vm.source.can.coverHeight !== false
 			? (h: CoverHeight) => {
 					const kept = { ...(h.size !== undefined && { size: h.size }), ...(h.collapsed && { collapsed: true }), ...(h.ratio && { ratio: h.ratio }) }
 					keepFocus()
