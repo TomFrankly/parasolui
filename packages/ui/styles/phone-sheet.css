@@ -233,7 +233,7 @@
  * Settings on a phone: a screen that slides in from the side, as the Theme page does, with Back and
  * its name across the top, and nothing a finger presses under 44px.
  */
-@media (max-width: 559.98px) {
+@media (max-width: 719.98px) {
 	:root [data-slot='dialog-content'][data-parasol-surface].parasol-settings-dialog {
 		--parasol-modal-from-x: 100%;
 		--parasol-modal-from-y: 0px;
@@ -286,7 +286,7 @@
 }
 /* The slide moves the screen and nothing else: the dialog's own keyframes fade and grow a shadow too,
    which has to be painted again at every step. */
-@media (max-width: 559.98px) and (prefers-reduced-motion: no-preference) {
+@media (max-width: 719.98px) and (prefers-reduced-motion: no-preference) {
 	:root:not([data-parasol-motion='reduced']) [data-slot='dialog-content'][data-parasol-surface].parasol-settings-dialog {
 		--parasol-modal-duration: var(--parasol-duration-page);
 		will-change: transform;

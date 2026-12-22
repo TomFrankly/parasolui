@@ -4,7 +4,7 @@
   pages in groups, with a search over their names and the settings on them, and the open page.
   From SPLIT_AT (600px of dialog) the list sits beside the page, 240px wide, the open page lit;
   narrower, the list fills the dialog and a page replaces it, with Back (and Esc) to return.
-  On a phone it is a screen of its own: the list, then a page that slides in over it, each with Back.
+  On a phone (a window below 720px, however wide the dialog) it is a screen of its own: the list, then a page that slides in over it, each with Back.
   The dialog keeps one height, so opening a page never moves its bottom edge. Each page is a
   column of SettingRows (a Select or a Switch on each, a description under it).
 
@@ -25,7 +25,7 @@
 		keywords?: string[]
 	}
 
-	/** The dialog's width from which the list sits beside the page; it stays split down to SPLIT_AT − SPLIT_HYSTERESIS. */
+	/** Off a phone, the dialog's width from which the list sits beside the page; it stays split down to SPLIT_AT − SPLIT_HYSTERESIS. */
 	export const SPLIT_AT = 600
 	export const SPLIT_HYSTERESIS = 24
 	export const splitFor = (width: number, was: boolean) => width >= SPLIT_AT - (was ? SPLIT_HYSTERESIS : 0)
@@ -71,7 +71,7 @@
 
 	let width = $state(0)
 	let wasSplit = false
-	const split = $derived.by(() => (wasSplit = width > 0 && splitFor(width, wasSplit)))
+	const split = $derived.by(() => (wasSplit = !viewport.phone && width > 0 && splitFor(width, wasSplit)))
 
 	let query = $state('')
 	const q = $derived(query.trim().toLowerCase())
@@ -95,7 +95,7 @@
 	})
 	const onList = $derived(!split && !current)
 	/** A phone: the list stays under the page, which slides over it and away again. */
-	const stacked = $derived(viewport.phone && !split)
+	const stacked = $derived(viewport.phone)
 	/** The page's slide, by transform alone, so it runs apart from what the page is doing. No time at all with reduced motion, as the token has it. */
 	function over(node: HTMLElement) {
 		return { duration: stacked ? tokenMs(node, '--parasol-duration-page') : 0, easing: quartOut, css: (_t: number, u: number) => `transform: translateX(${u * 100}%)` }
@@ -413,7 +413,7 @@
 	}
 	/* A phone: the page is a screen over the list's, which gives way a little as it comes, as the
 	   app's own screens do. */
-	@media (max-width: 559.98px) {
+	@media (max-width: 719.98px) {
 		.parasol-settings:not(.split) {
 			position: relative;
 		}
@@ -532,7 +532,7 @@
 		}
 	}
 	/* A phone's scrollbar takes no room, so there is none to give back: the same margin on both sides. */
-	@media (max-width: 559.98px) {
+	@media (max-width: 719.98px) {
 		.parasol-settings-body {
 			scrollbar-gutter: auto;
 			padding-inline: var(--parasol-space-3);

@@ -8,6 +8,8 @@ const { defaultBrowserType: _, ...iphone } = devices['iPhone 13']
 test.use(iphone)
 
 const TOUCH = 44
+/** A phone, and a window just under the phone breakpoint (720px): the CSS and `viewport.phone` agree all the way up. */
+const PHONE_WIDTHS = [390, 640]
 
 /** The catalog's views on fresh sample data, every view opening its rows as `openIn` says. */
 async function views(page: Page, openIn?: 'center') {
@@ -430,51 +432,57 @@ const SHEETS = [
 const sheet = (page: Page) => page.locator('[data-phone-sheet]').last()
 const opener = (page: Page, sel: string) => page.locator(`[data-testid="solo"] ${sel}`).first()
 
-for (const { name, part, opener: sel } of SHEETS) {
-	test(`${name} comes up from the bottom as a sheet, and a tap beside it only closes it`, async ({ page }) => {
-		await page.goto(`/#/solo/part:${part}`)
-		const tops = await frames(page, '[data-phone-sheet]', () => opener(page, sel).tap())
-		expect(new Set(tops).size, `it slides: ${tops.join(' ')}`).toBeGreaterThan(4)
-		expect(tops[0]).toBeGreaterThan(tops.at(-1)! + 40)
-		const { width, height } = page.viewportSize()!
-		const box = (await sheet(page).boundingBox())!
-		expect(box.width).toBeGreaterThan(width - 24)
-		expect(box.y + box.height).toBeGreaterThan(height - 16)
-		expect(box.y + box.height).toBeLessThanOrEqual(height)
-		// On its own opener: the tap closes the sheet and doesn't open it again.
-		const at = await middleOf(opener(page, sel))
-		await page.touchscreen.tap(at.x, at.y)
-		await expect(page.locator('[data-phone-sheet]')).toHaveCount(0)
-		await page.waitForTimeout(300)
-		await expect(page.locator('[data-phone-sheet]')).toHaveCount(0)
+for (const width of PHONE_WIDTHS) {
+	test.describe(`${width}px wide`, () => {
+		test.use({ viewport: { width, height: 700 } })
+
+		for (const { name, part, opener: sel } of SHEETS) {
+			test(`${name} comes up from the bottom as a sheet, and a tap beside it only closes it`, async ({ page }) => {
+				await page.goto(`/#/solo/part:${part}`)
+				const tops = await frames(page, '[data-phone-sheet]', () => opener(page, sel).tap())
+				expect(new Set(tops).size, `it slides: ${tops.join(' ')}`).toBeGreaterThan(4)
+				expect(tops[0]).toBeGreaterThan(tops.at(-1)! + 40)
+				const { width, height } = page.viewportSize()!
+				const box = (await sheet(page).boundingBox())!
+				expect(box.width).toBeGreaterThan(width - 24)
+				expect(box.y + box.height).toBeGreaterThan(height - 16)
+				expect(box.y + box.height).toBeLessThanOrEqual(height)
+				// On its own opener: the tap closes the sheet and doesn't open it again.
+				const at = await middleOf(opener(page, sel))
+				await page.touchscreen.tap(at.x, at.y)
+				await expect(page.locator('[data-phone-sheet]')).toHaveCount(0)
+				await page.waitForTimeout(300)
+				await expect(page.locator('[data-phone-sheet]')).toHaveCount(0)
+			})
+		}
+
+		test('with reduced motion a sheet is in its place from its first frame', async ({ page }) => {
+			await page.emulateMedia({ reducedMotion: 'reduce' })
+			for (const { part, opener: sel } of SHEETS) {
+				await page.goto(`/#/solo/part:${part}`)
+				const tops = await frames(page, '[data-phone-sheet]', () => opener(page, sel).tap())
+				expect([...new Set(tops)], part).toHaveLength(1)
+			}
+		})
+
+		test('a sheet dragged down closes, and one dragged a little goes back', async ({ page }) => {
+			await page.goto('/#/solo/part:dropdownmenu')
+			await opener(page, '[data-slot="dropdown-menu-trigger"]').tap()
+			await page.waitForTimeout(500)
+			const top = (await sheet(page).boundingBox())!.y
+			for (const { by, closes } of [{ by: 30, closes: false }, { by: 220, closes: true }]) {
+				const hand = await finger(page)
+				await hand.down(190, top + 40)
+				await hand.move(190, top + 40 + by, 14)
+				await hand.rest(200)
+				await hand.up()
+				if (closes) await expect(page.locator('[data-phone-sheet]')).toHaveCount(0)
+				else await expect.poll(async () => Math.round((await sheet(page).boundingBox())!.y)).toBe(Math.round(top))
+			}
+			await expect(page.getByText('Last action: nothing yet')).toBeVisible()
+		})
 	})
 }
-
-test('with reduced motion a sheet is in its place from its first frame', async ({ page }) => {
-	await page.emulateMedia({ reducedMotion: 'reduce' })
-	for (const { part, opener: sel } of SHEETS) {
-		await page.goto(`/#/solo/part:${part}`)
-		const tops = await frames(page, '[data-phone-sheet]', () => opener(page, sel).tap())
-		expect([...new Set(tops)], part).toHaveLength(1)
-	}
-})
-
-test('a sheet dragged down closes, and one dragged a little goes back', async ({ page }) => {
-	await page.goto('/#/solo/part:dropdownmenu')
-	await opener(page, '[data-slot="dropdown-menu-trigger"]').tap()
-	await page.waitForTimeout(500)
-	const top = (await sheet(page).boundingBox())!.y
-	for (const { by, closes } of [{ by: 30, closes: false }, { by: 220, closes: true }]) {
-		const hand = await finger(page)
-		await hand.down(190, top + 40)
-		await hand.move(190, top + 40 + by, 14)
-		await hand.rest(200)
-		await hand.up()
-		if (closes) await expect(page.locator('[data-phone-sheet]')).toHaveCount(0)
-		else await expect.poll(async () => Math.round((await sheet(page).boundingBox())!.y)).toBe(Math.round(top))
-	}
-	await expect(page.getByText('Last action: nothing yet')).toBeVisible()
-})
 
 test('a submenu is a page over its menu, with Back by touch and by key, and a tap beside it closes both', async ({ page }) => {
 	await page.goto('/#/solo/part:dropdownmenu')
@@ -507,67 +515,69 @@ test('a submenu is a page over its menu, with Back by touch and by key, and a ta
 	await expect(page.getByRole('menu')).toHaveCount(0)
 })
 
-test.describe('a narrow window with a mouse', () => {
-	test.use({ isMobile: false, hasTouch: false, viewport: { width: 420, height: 800 } })
+for (const width of [420, 640]) {
+	test.describe(`a ${width}px window with a mouse`, () => {
+		test.use({ isMobile: false, hasTouch: false, viewport: { width, height: 800 } })
 
-	test('opens the same sheets, by pointer and by key', async ({ page }) => {
-		for (const { part, opener: sel, key } of SHEETS) {
-			await page.goto(`/#/solo/part:${part}`)
-			await opener(page, sel).click()
-			await expect(sheet(page), part).toBeVisible()
+		test('opens the same sheets, by pointer and by key', async ({ page }) => {
+			for (const { part, opener: sel, key } of SHEETS) {
+				await page.goto(`/#/solo/part:${part}`)
+				await opener(page, sel).click()
+				await expect(sheet(page), part).toBeVisible()
+				await page.waitForTimeout(400)
+				await expect(sheet(page), `${part} stays open after the click`).toBeVisible()
+				await page.keyboard.press('Escape')
+				await expect(page.locator('[data-phone-sheet]'), part).toHaveCount(0)
+				await expect(opener(page, sel), part).toBeFocused()
+				await page.keyboard.press(key)
+				await expect(sheet(page), part).toBeVisible()
+				await page.keyboard.press('Escape')
+				await expect(page.locator('[data-phone-sheet]'), part).toHaveCount(0)
+			}
+		})
+
+		test('a Select’s row is picked with a click, and with the arrows and Enter', async ({ page }) => {
+			await page.goto('/#/solo/part:select')
+			const trigger = opener(page, '[data-slot="select-trigger"]')
+			await trigger.click()
+			await page.getByRole('option', { name: 'Done' }).click()
+			await expect(trigger).toHaveText('Done')
+			await trigger.press('Enter')
+			await page.keyboard.press('ArrowUp')
+			await page.keyboard.press('Enter')
+			await expect(trigger).toHaveText('In review')
+		})
+
+		test('a submenu waits for a click, and keeps its keys in view', async ({ page }) => {
+			await page.goto('/#/solo/part:dropdownmenu')
+			await page.getByRole('button', { name: 'Caption options' }).click()
+			const row = page.getByRole('menuitem', { name: 'Speaker names' })
+			const back = page.getByRole('menuitem', { name: 'Back' })
 			await page.waitForTimeout(400)
-			await expect(sheet(page), `${part} stays open after the click`).toBeVisible()
-			await page.keyboard.press('Escape')
-			await expect(page.locator('[data-phone-sheet]'), part).toHaveCount(0)
-			await expect(opener(page, sel), part).toBeFocused()
-			await page.keyboard.press(key)
-			await expect(sheet(page), part).toBeVisible()
-			await page.keyboard.press('Escape')
-			await expect(page.locator('[data-phone-sheet]'), part).toHaveCount(0)
-		}
-	})
+			await row.hover()
+			await page.waitForTimeout(700)
+			await expect(back).toHaveCount(0)
+			await row.click()
+			await expect(back).toBeVisible()
+			await page.waitForTimeout(400)
+			await page.getByRole('menuitemradio', { name: 'Off' }).click()
+			await expect(page.getByRole('menu')).toHaveCount(0)
+		})
 
-	test('a Select’s row is picked with a click, and with the arrows and Enter', async ({ page }) => {
-		await page.goto('/#/solo/part:select')
-		const trigger = opener(page, '[data-slot="select-trigger"]')
-		await trigger.click()
-		await page.getByRole('option', { name: 'Done' }).click()
-		await expect(trigger).toHaveText('Done')
-		await trigger.press('Enter')
-		await page.keyboard.press('ArrowUp')
-		await page.keyboard.press('Enter')
-		await expect(trigger).toHaveText('In review')
+		test('a block keeps its grip, and a picture its bar', async ({ page }) => {
+			await page.goto('/#/solo/part:pictureview')
+			const picture = page.locator('.ProseMirror .ref-picture-frame').first()
+			await picture.hover()
+			await expect(page.locator('[data-picture-bar]').first()).toHaveCSS('opacity', '1')
+			expect((await page.locator('[data-picture-bar]').first().boundingBox())!.width).toBeGreaterThan(20)
+			const grip = page.locator('.pm-grip:not([hidden])')
+			await expect(grip).toHaveCSS('opacity', '1')
+			await grip.click()
+			await expect(page.getByTestId('block-menu')).toBeVisible()
+			await expect(page.getByTestId('block-menu').locator('[data-slot="dropdown-menu-shortcut"], [data-slot="context-menu-shortcut"]').first()).toBeVisible()
+		})
 	})
-
-	test('a submenu waits for a click, and keeps its keys in view', async ({ page }) => {
-		await page.goto('/#/solo/part:dropdownmenu')
-		await page.getByRole('button', { name: 'Caption options' }).click()
-		const row = page.getByRole('menuitem', { name: 'Speaker names' })
-		const back = page.getByRole('menuitem', { name: 'Back' })
-		await page.waitForTimeout(400)
-		await row.hover()
-		await page.waitForTimeout(700)
-		await expect(back).toHaveCount(0)
-		await row.click()
-		await expect(back).toBeVisible()
-		await page.waitForTimeout(400)
-		await page.getByRole('menuitemradio', { name: 'Off' }).click()
-		await expect(page.getByRole('menu')).toHaveCount(0)
-	})
-
-	test('a block keeps its grip, and a picture its bar', async ({ page }) => {
-		await page.goto('/#/solo/part:pictureview')
-		const picture = page.locator('.ProseMirror .ref-picture-frame').first()
-		await picture.hover()
-		await expect(page.locator('[data-picture-bar]').first()).toHaveCSS('opacity', '1')
-		expect((await page.locator('[data-picture-bar]').first().boundingBox())!.width).toBeGreaterThan(20)
-		const grip = page.locator('.pm-grip:not([hidden])')
-		await expect(grip).toHaveCSS('opacity', '1')
-		await grip.click()
-		await expect(page.getByTestId('block-menu')).toBeVisible()
-		await expect(page.getByTestId('block-menu').locator('[data-slot="dropdown-menu-shortcut"], [data-slot="context-menu-shortcut"]').first()).toBeVisible()
-	})
-})
+}
 
 test('at a desktop width nothing is a sheet', async ({ browser, baseURL }) => {
 	const context = await browser.newContext({ baseURL, viewport: { width: 1280, height: 800 } })
@@ -592,88 +602,94 @@ async function settings(page: Page) {
 	return row
 }
 
-test('Settings is a screen with Back, and its pages slide over its list', async ({ page }) => {
-	const row = await settings(page)
-	const dialog = page.locator('.parasol-settings-dialog')
-	await expect(dialog.getByRole('button', { name: 'Close Settings' })).toBeVisible()
-	await expect(dialog).not.toContainText('esc')
-	await expect.poll(async () => dialog.boundingBox()).toEqual({ x: 0, y: 0, ...page.viewportSize()! })
-	expect(Math.round((await row.boundingBox())!.height)).toBeGreaterThanOrEqual(TOUCH)
-	expect(Math.round((await dialog.locator('.parasol-search').boundingBox())!.height)).toBeGreaterThanOrEqual(TOUCH)
+for (const width of PHONE_WIDTHS) {
+	test.describe(`${width}px wide`, () => {
+		test.use({ viewport: { width, height: 700 } })
 
-	const lefts = await frames(page, '.parasol-settings-page', () => row.tap(), 'left')
-	expect(new Set(lefts).size, `the page slides: ${lefts.join(' ')}`).toBeGreaterThan(4)
-	expect(lefts.at(-1)).toBe(0)
-	const back = dialog.getByRole('button', { name: 'Back to Settings' })
-	await expect(back).toBeFocused()
-	await expect(dialog).not.toContainText('esc')
-	// The list is still drawn under the page, and out of reach.
-	await expect(row).toHaveCount(1)
-	expect((await tabsInto(page, '.parasol-settings-list')).away).toBe(false)
+		test('Settings is a screen with Back, and its pages slide over its list', async ({ page }) => {
+			const row = await settings(page)
+			const dialog = page.locator('.parasol-settings-dialog')
+			await expect(dialog.getByRole('button', { name: 'Close Settings' })).toBeVisible()
+			await expect(dialog).not.toContainText('esc')
+			await expect.poll(async () => dialog.boundingBox()).toEqual({ x: 0, y: 0, ...page.viewportSize()! })
+			expect(Math.round((await row.boundingBox())!.height)).toBeGreaterThanOrEqual(TOUCH)
+			expect(Math.round((await dialog.locator('.parasol-search').boundingBox())!.height)).toBeGreaterThanOrEqual(TOUCH)
 
-	const out = await frames(page, '.parasol-settings-page', () => back.tap(), 'left')
-	expect(new Set(out).size, `and away: ${out.join(' ')}`).toBeGreaterThan(4)
-	await expect(row).toBeFocused()
-	await page.keyboard.press('Enter')
-	await expect(back).toBeVisible()
-	await page.keyboard.press('Escape')
-	await expect(back).toHaveCount(0)
-	await dialog.getByRole('button', { name: 'Close Settings' }).tap()
-	await expect(dialog).toHaveCount(0)
-})
+			const lefts = await frames(page, '.parasol-settings-page', () => row.tap(), 'left')
+			expect(new Set(lefts).size, `the page slides: ${lefts.join(' ')}`).toBeGreaterThan(4)
+			expect(lefts.at(-1)).toBe(0)
+			const back = dialog.getByRole('button', { name: 'Back to Settings' })
+			await expect(back).toBeFocused()
+			await expect(dialog).not.toContainText('esc')
+			// The list is still drawn under the page, and out of reach.
+			await expect(row).toHaveCount(1)
+			expect((await tabsInto(page, '.parasol-settings-list')).away).toBe(false)
 
-test('with reduced motion a settings page takes no time to come', async ({ page }) => {
-	await page.emulateMedia({ reducedMotion: 'reduce' })
-	const row = await settings(page)
-	const lefts = await frames(page, '.parasol-settings-page', () => row.tap(), 'left')
-	expect([...new Set(lefts)]).toEqual([0])
-})
+			const out = await frames(page, '.parasol-settings-page', () => back.tap(), 'left')
+			expect(new Set(out).size, `and away: ${out.join(' ')}`).toBeGreaterThan(4)
+			await expect(row).toBeFocused()
+			await page.keyboard.press('Enter')
+			await expect(back).toBeVisible()
+			await page.keyboard.press('Escape')
+			await expect(back).toHaveCount(0)
+			await dialog.getByRole('button', { name: 'Close Settings' }).tap()
+			await expect(dialog).toHaveCount(0)
+		})
 
-test('a setting’s description runs under its name and control, and a page of them is centered', async ({ page }) => {
-	await (await settings(page)).tap()
-	await page.waitForTimeout(500)
-	const seen = await page.locator('.parasol-settings-page').evaluate((el) => {
-		const column = el.querySelector('.parasol-settings-column')!.getBoundingClientRect()
-		return {
-			left: column.left,
-			right: innerWidth - column.right,
-			rows: [...el.querySelectorAll('.parasol-setting')].flatMap((row) => {
-				const at = (s: string) => row.querySelector(s)?.getBoundingClientRect()
-				const [name, control, text] = [at('.parasol-setting-label'), at('.parasol-setting-control'), at('.parasol-setting-description')]
-				if (!name || !control || !text?.height) return []
-				const box = row.getBoundingClientRect()
-				return [{ wide: text.width / box.width, gap: text.top - Math.max(name.bottom, control.bottom), beside: control.top < name.bottom && control.left >= name.left }]
-			}),
-		}
+		test('with reduced motion a settings page takes no time to come', async ({ page }) => {
+			await page.emulateMedia({ reducedMotion: 'reduce' })
+			const row = await settings(page)
+			const lefts = await frames(page, '.parasol-settings-page', () => row.tap(), 'left')
+			expect([...new Set(lefts)]).toEqual([0])
+		})
+
+		test('a setting’s description runs under its name and control, and a page of them is centered', async ({ page }) => {
+			await (await settings(page)).tap()
+			await page.waitForTimeout(500)
+			const seen = await page.locator('.parasol-settings-page').evaluate((el) => {
+				const column = el.querySelector('.parasol-settings-column')!.getBoundingClientRect()
+				return {
+					left: column.left,
+					right: innerWidth - column.right,
+					rows: [...el.querySelectorAll('.parasol-setting')].flatMap((row) => {
+						const at = (s: string) => row.querySelector(s)?.getBoundingClientRect()
+						const [name, control, text] = [at('.parasol-setting-label'), at('.parasol-setting-control'), at('.parasol-setting-description')]
+						if (!name || !control || !text?.height) return []
+						const box = row.getBoundingClientRect()
+						return [{ wide: text.width / box.width, gap: text.top - Math.max(name.bottom, control.bottom), beside: control.top < name.bottom && control.left >= name.left }]
+					}),
+				}
+			})
+			expect(Math.abs(seen.left - seen.right)).toBeLessThanOrEqual(1)
+			expect(seen.rows.length).toBeGreaterThan(3)
+			for (const row of seen.rows) {
+				expect(row.wide).toBeGreaterThan(0.85)
+				expect(row.gap).toBeGreaterThanOrEqual(8)
+				expect(row.beside).toBe(true)
+			}
+			// Drawn 36px tall, and pressed anywhere in 44.
+			const theme = page.getByTestId('appearance-theme')
+			const box = (await theme.boundingBox())!
+			expect(Math.round(box.height)).toBe(36)
+			expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('button')?.dataset.testid, { x: box.x + box.width / 2, y: box.y - 3 })).toBe('appearance-theme')
+		})
+
+		test('Appearance’s Theme opens the Theme screen: a pick stays, and Back goes back to Settings', async ({ page }) => {
+			await (await settings(page)).tap()
+			const theme = page.getByTestId('appearance-theme')
+			await theme.tap()
+			const screen = page.getByRole('dialog', { name: 'Theme' })
+			await expect.poll(async () => screen.boundingBox()).toEqual({ x: 0, y: 0, ...page.viewportSize()! })
+			await screen.getByRole('option', { name: 'Sepia' }).tap()
+			await expect(theme).toHaveAccessibleName('Theme: Sepia')
+			await page.waitForTimeout(500)
+			await expect(screen).toBeVisible()
+			await screen.getByRole('button', { name: 'Back' }).tap()
+			await expect(screen).toHaveCount(0)
+			await expect(page.locator('.parasol-settings-page')).toBeVisible()
+		})
 	})
-	expect(Math.abs(seen.left - seen.right)).toBeLessThanOrEqual(1)
-	expect(seen.rows.length).toBeGreaterThan(3)
-	for (const row of seen.rows) {
-		expect(row.wide).toBeGreaterThan(0.85)
-		expect(row.gap).toBeGreaterThanOrEqual(8)
-		expect(row.beside).toBe(true)
-	}
-	// Drawn 36px tall, and pressed anywhere in 44.
-	const theme = page.getByTestId('appearance-theme')
-	const box = (await theme.boundingBox())!
-	expect(Math.round(box.height)).toBe(36)
-	expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('button')?.dataset.testid, { x: box.x + box.width / 2, y: box.y - 3 })).toBe('appearance-theme')
-})
-
-test('Appearance’s Theme opens the Theme screen: a pick stays, and Back goes back to Settings', async ({ page }) => {
-	await (await settings(page)).tap()
-	const theme = page.getByTestId('appearance-theme')
-	await theme.tap()
-	const screen = page.getByRole('dialog', { name: 'Theme' })
-	await expect.poll(async () => screen.boundingBox()).toEqual({ x: 0, y: 0, ...page.viewportSize()! })
-	await screen.getByRole('option', { name: 'Sepia' }).tap()
-	await expect(theme).toHaveAccessibleName('Theme: Sepia')
-	await page.waitForTimeout(500)
-	await expect(screen).toBeVisible()
-	await screen.getByRole('button', { name: 'Back' }).tap()
-	await expect(screen).toHaveCount(0)
-	await expect(page.locator('.parasol-settings-page')).toBeVisible()
-})
+}
 
 /** PictureView's example with the page scrolled to its start: a paragraph, a picture, a paragraph, a picture. */
 async function pictures(page: Page) {

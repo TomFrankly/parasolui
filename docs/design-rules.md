@@ -449,7 +449,7 @@ down Bits UI's own hover and focus closes, the SubTrigger closes it after `SUBME
 another row, and the SubContent lays a scrim under the menus that takes the dismissing click.
 Don't hand-roll a flyout.
 
-On a phone (below 560px) a menu is a sheet from the bottom of the screen and a submenu is a page
+On a phone (below 720px) a menu is a sheet from the bottom of the screen and a submenu is a page
 over it, opened by a tap or click, never by hover, with Back on its head. The kit does this for
 every DropdownMenu, ContextMenu, Select, Combobox and Popover.
 
