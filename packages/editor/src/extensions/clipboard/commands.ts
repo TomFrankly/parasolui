@@ -10,6 +10,7 @@ import type { EditorState } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import type { CommandSpec, EditorContext } from '../../core/extension';
 import { selectedBlocks } from '../box-select';
+import { removeSelection } from '../selection-delete';
 import { BLOCKS_TYPE } from './blocks-type';
 import { blocksToClipboard, selectedTopLevelNodes, writesMarkdown } from './clipboard';
 import { writeClipboard } from './write';

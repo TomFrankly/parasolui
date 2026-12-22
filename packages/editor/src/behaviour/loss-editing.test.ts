@@ -19,7 +19,7 @@ import { reloadDoc } from '../presets/page-editor';
 import { pageExtensions, readPage, schema } from '../presets/page';
 import { bullet, callout, code, column, columns, doc, img, mention, p, quote, summary, table, td, th, toggle, tr, br, type Child, type TaggedDoc } from '../testing/builders';
 import { composing, endComposition } from '../testing/compose';
-import { cleanup, editorWith, press, type, withoutIds } from '../testing/editor';
+import { cleanup, editorWith, paste, press, type, withoutIds } from '../testing/editor';
 
 afterEach(cleanup);
 
@@ -58,6 +58,32 @@ describe('blocks hidden in a closed toggle', () => {
 			expect(said(view)).toContain('hidden one hidden two');
 		}
 	});
+	it('stay when the title’s end and the start of the line after next are selected, and the line between goes', () => {
+		const view = editorWith(doc(toggle(summary('Ti<a>tle'), p('hidden')), p('between'), toggle(summary('Whole'), p('gone too')), p('ne<b>xt')));
+		press(view, 'Backspace');
+		expect(said(view)).toBe('Tixt hidden');
+		expect(isOpen(view.state, 0)).toBe(false);
+	});
+	it('go with a selection that covers the whole toggle', () => {
+		const view = editorWith(doc(p('be<a>fore'), toggle(summary('Title'), p('hidden')), p('af<b>ter')));
+		press(view, 'Backspace');
+		expect(said(view)).toBe('beter');
+	});
+	it('stay when a word is composed over the break after its title', () => {
+		const view = closed(['<a>', '<b>']);
+		view.dom.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+		expect(said(view)).toBe('Titlenext hidden one hidden two');
+	});
+	it('stay when the break after its title is cut, or pasted over', () => {
+		for (const how of ['cut', 'paste'] as const) {
+			const view = closed(['<a>', '<b>']);
+			if (how === 'cut') {
+				const cut = Object.assign(new Event('cut', { bubbles: true, cancelable: true }), { clipboardData: { setData() {}, clearData() {} } });
+				view.dom.dispatchEvent(cut);
+			} else paste(view, { text: 'x' });
+			expect(said(view)).toContain('hidden one hidden two');
+		}
+	});
 	it('come back with undo', () => {
 		const view = closed(['<a>', '<b>']);
 		const before = withoutIds(view.state.doc.toJSON());
@@ -68,10 +94,12 @@ describe('blocks hidden in a closed toggle', () => {
 });
 
 describe('a selection takes out only itself', () => {
-	it('from the last cell of a table into the empty line under it', () => {
+	it('from the last cell of a table into the empty line under it: the cell, which the page shows selected', () => {
 		const view = editorWith(doc(table(tr(th('A'), th('B')), tr(td('C'), td('keep<a>gone'))), p('<b>'), p('last')));
+		const { from, to } = view.state.selection;
+		expect(view.state.doc.textBetween(from, to)).toBe('keepgone');
 		press(view, 'Backspace');
-		expect(said(view)).toContain('keep');
+		expect(said(view)).toBe('A B C last');
 	});
 	it('a paragraph dragged out of a callout with a title of its own leaves the title', () => {
 		const node = schema.nodes.doc.create(null, [schema.nodes.callout.create({ kind: 'note', summary: 'The title' }, schema.nodes.paragraph.create(null, schema.text('Inside'))), schema.nodes.paragraph.create(null, schema.text('Last'))]);

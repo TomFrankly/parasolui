@@ -101,9 +101,10 @@ describe.each([['open', false], ['closed', true]] as const)('with toggles %s', (
 					for (let k = i + 1; k < all.length; k++) {
 						const view = open(a, b, false);
 						const now = lines(view.state.doc);
-						const from = Math.floor((now[i].from + now[i].to) / 2);
-						const to = Math.floor((now[k].from + now[k].to) / 2);
-						view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, from, to)));
+						const middle = (l: { from: number; to: number }) => Math.floor((l.from + l.to) / 2);
+						view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, middle(now[i]), middle(now[k]))));
+						// What the page shows selected: one from a cell to the start of the line under its table snaps to the cell.
+						const { from, to } = view.state.selection;
 						const was = view.state.doc;
 						const picked: string[] = [];
 						was.nodesBetween(from, to, (n, pos) => void (n.isText ? picked.push(...n.text!.slice(Math.max(0, from - pos), to - pos).replace(/\s/g, '')) : n.attrs.src || n.attrs.href ? picked.push(String(n.attrs.src ?? n.attrs.href)) : null));
