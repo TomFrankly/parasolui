@@ -158,9 +158,11 @@ zone's Caching settings.
 
 `.github/workflows/deploy-bench.yml` runs on a push to `main` that changes the app or the packages,
 and on demand, on `main` only. A `build` job with no secrets runs the tests, builds the site and
-passes it on as an artifact. A `deploy` job then installs only the deploy folder's lockfile
-(Wrangler, no install scripts), audits it, deploys the built site and runs `check.mjs`, so the
-token never shares a job with the rest of the toolchain. Neither uploads data. The deploy job runs
+passes the site's files on as an artifact. A `deploy` job then installs only the deploy folder's
+lockfile (Wrangler, no install scripts), audits it, writes the Wrangler config from its own checkout
+(`config.mjs`), deploys the built site and runs `check.mjs`, so the token never shares a job with the
+rest of the toolchain. The config isn't in the artifact on purpose: Wrangler runs the commands a
+config names, with the token in reach. Neither job uploads data. The deploy job runs
 in a GitHub environment that waits for a maintainer's approval and holds the secrets, so a workflow
 on any other branch can't read them.
 

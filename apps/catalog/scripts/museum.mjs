@@ -24,6 +24,7 @@ import { createReadStream, existsSync, mkdirSync, readFileSync, statSync } from 
 import { rename } from 'node:fs/promises'
 import { execFile } from 'node:child_process'
 import { join, resolve, sep } from 'node:path'
+import { guarded } from '@parasolui/ui/dev-guard'
 
 export const MUSEUM_DIR = process.env.MUSEUM_DIR || new URL('../.data/museum/app', import.meta.url).pathname
 const PATH = /^\/(?:[\w-]+\.json|media\/[\w-]+\.(?:webp|jpg|jpeg|png)|mosaic\/\d{1,9}\.png)$/
@@ -90,7 +91,7 @@ export function museumPlugin(dir = MUSEUM_DIR, base = '/__catalog/museum', cache
 	return {
 		name: 'parasol-catalog-museum',
 		configureServer(server) {
-			server.middlewares.use(base, (req, res, next) => {
+			const answer = (req, res, next) => {
 				if (req.method !== 'GET' && req.method !== 'HEAD') return next()
 				const path = (req.url ?? '').split('?')[0]
 				const missing = () => {
@@ -107,7 +108,8 @@ export function museumPlugin(dir = MUSEUM_DIR, base = '/__catalog/museum', cache
 				const file = resolve(join(root, path))
 				if (!file.startsWith(root + sep) || !existsSync(file)) return missing()
 				send(req, res, file)
-			})
+			}
+			server.middlewares.use(base, guarded(server, answer))
 		},
 	}
 }

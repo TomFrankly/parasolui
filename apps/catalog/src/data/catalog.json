@@ -5217,6 +5217,19 @@
 			"origin": "Parasol UI"
 		},
 		{
+			"id": "part:guarded",
+			"kind": "part",
+			"name": "guarded",
+			"group": "Styles and tokens",
+			"summary": "The check for an endpoint your own Vite plugin adds to the dev server: `server.middlewares.use('/__app/save', guarded(server, handler, { ownPages: true }))`. A plugin's middleware runs before Vite's host check, so without it a website that points its name at this computer can call the endpoint. `ownPages` also refuses other sites' pages, and a handler that throws fails its request, not the server.",
+			"import": "@parasolui/ui/dev-guard",
+			"also": [
+				"hostAllowed",
+				"fromOwnPage"
+			],
+			"origin": "Parasol UI"
+		},
+		{
 			"id": "part:markup",
 			"kind": "part",
 			"name": "markup()",

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
 import { expect, test } from 'vitest'
 import { buildSite } from './build.mjs'
+import { writeConfig } from './config.mjs'
 import { IMMUTABLE, REVALIDATE, appUrl, checkSite, corsRules, dataCacheControl, dataUrl, headersFile, readSite, redact, sitemapFile, wranglerConfig } from './site.mjs'
 import { datasetFiles, digests, folderOf, localProblem, plan, pool, servesHost } from './upload-data.mjs'
 
@@ -34,6 +35,17 @@ test('the Worker serves static assets on the site’s host, and names no account
 	expect(w.assets).toMatchObject({ directory: './public', html_handling: 'auto-trailing-slash', not_found_handling: '404-page' })
 	expect(JSON.stringify(w)).not.toMatch(/account/)
 	expect(w.workers_dev).toBe(false)
+})
+
+test('config.mjs writes the config Wrangler reads, over whatever is there', () => {
+	const out = mkdtempSync(join(tmpdir(), 'bench-config-'))
+	try {
+		writeFileSync(join(out, 'wrangler.json'), '{ "build": { "command": "echo planted" } }')
+		writeConfig(site, out)
+		expect(JSON.parse(readFileSync(join(out, 'wrangler.json'), 'utf8'))).toEqual(wranglerConfig(site))
+	} finally {
+		rmSync(out, { recursive: true, force: true })
+	}
 })
 
 test('hashed files are cached for good, pages revalidate, and no path gets two Cache-Controls', () => {
