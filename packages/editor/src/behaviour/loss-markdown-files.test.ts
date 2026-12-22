@@ -2,12 +2,12 @@
 // touched, must not take anything out of it or make it mean something else. The words each case
 // looks for are what the file's writer would miss.
 import { describe, expect, it } from 'vitest';
-import { fromMarkdown, writeMarkdown } from '../markdown';
+import { fromMarkdown, markdownFormat, writeMarkdown } from '../markdown';
 import { pageSchemaWith } from '../presets/page';
 
 const schema = pageSchemaWith({ directives: true, htmlComments: true, footnotes: true });
 type Mode = 'space' | 'paragraph';
-const resave = (file: string, lineBreaks: Mode) => writeMarkdown(fromMarkdown(file, schema, { lineBreaks }), { lineBreaks } as never);
+const resave = (file: string, lineBreaks: Mode) => writeMarkdown(fromMarkdown(file, schema, { lineBreaks }), { lineBreaks, format: markdownFormat(file) });
 
 describe.each<Mode>(['space', 'paragraph'])('line breaks read as %s: a file opened and saved keeps', (mode) => {
 	/** The file still says each of these. */

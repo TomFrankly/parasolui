@@ -7,7 +7,7 @@
 import type { MarkdownRules } from '../../core/markdown';
 import { attributesAt } from '../../markdown/attributes';
 
-const HEADING = /^ {0,3}(#{1,6})(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$/;
+const HEADING = /^ {0,3}(#{1,6})(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$/s;
 
 /**
  * A heading's text and the attribute block at its end (with the spaces before it), if it has one.

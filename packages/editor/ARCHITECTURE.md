@@ -366,6 +366,7 @@ type MarkdownRules = {
   write?: Record<nodeName, (node, md) => string>        // a block's lines, or an inline atom's text
   marks?: Record<markName, { open, close, rank, flanked?, span? }>
   column?: Record<nodeName, (node, md) => number>       // where the blocks nested under it start, past its indent (a row's marker; 2 if not given)
+  settle?(blocks): Node[]                                // a container's blocks once read (a list's first number)
   tight?(node, md): boolean                              // no blank line before it (list rows, footnotes)
   prepare?(doc): Node                                    // before writing (footnotes go last)
 }
@@ -395,7 +396,8 @@ type MarkdownRules = {
   (an inline database's `::database` line, before the directives), `directive` 90, `html-comment` 90,
   `columns` 85, `divider` 80, `heading` 70, `toggle` 60, `toggle-end` 60 (a stray `</details>` ends
   the paragraph above it), `callout` 55, `quote` 50, `media` 40 (a picture or clip alone on its line),
-  `page` 35 (`[Title](page:<id>)` alone on a line), `footnote` 30, `table` 20, `list` 10. Inline
+  `page` 35 (`[Title](page:<id>)` alone on a line), `footnote` 30, `verbatim` 25 (lines kept as
+  written: below), `table` 20, `list` 10. Inline
   rules at `[`: `footnote-ref` 20, `mention` 10, `link` 0. `architecture.test.ts` checks these
   lists against the merged rules.
 - **Tables**: GFM pipe tables with each column's alignment (`markdown/nodes/table.ts`, the
@@ -425,6 +427,23 @@ type MarkdownRules = {
   definitions go last), set by the footnote, directive and HTML comment extensions as their
   `markdown`. `testing/markdown-nodes.ts` adds a docs host's directives, written the way a docs
   app writes its own.
+- **Kept as written** (`markdown/verbatim.ts`): what a page has no block for is a paragraph holding
+  its source, line for line, with nothing in it read as Markdown: a block of raw HTML, `$$` math, a
+  container directive's fences (`:::warning` and its `:::`, the blocks between them read as usual), reference
+  definitions (`[a]: https://…`) and front matter. It's known by its text alone, read or written, so
+  one typed is written as it stands too. In a toggle or a column a fence needs the one that ends it
+  beside it, or it's escaped. Math in a line (`$x$` as Pandoc reads it, `\(x\)`) is text, its
+  backslashes kept.
+- **Said by the file, not shown**: a heading of 4 to 6 is a Heading 3 with `written`, a fence's
+  words after its language are the code block's `info`, a list that starts at 5 has `start` on its first
+  row, a column's other attributes are its `directive`, a link's title and reference label are its
+  `title` and `ref`. Each is null, and not saved, on a block or link made here.
+- **A file's own format**: `markdownFormat(file)` gives its line endings, byte order mark and last
+  new lines; `writeMarkdown(doc, { format })` writes them back. A page doesn't hold them.
+- **What a save would change**: `markdownChanges(file, schema, { lineBreaks })` reads a file, writes
+  it, and gives the lines that come out another way (`changes`) and any words that would be missing
+  (`lost`). It's async, and its code loads when first called: an app that keeps `.md` files runs it
+  once a file is on screen, never on the way to the first keystroke.
 - **Not written**: block ids (Markdown never holds them). A block the editor can't show
   (`unsupported_block`) is written as its text, a paragraph per block inside it (a table's rows),
   escaped; Markdown is a reading copy of it and only the saved JSON keeps the block itself.
@@ -454,13 +473,13 @@ type MarkdownRules = {
 - **HTML comments** (extensions/html-comment, opt-in the same way: `htmlComments`): a comment alone
   on its lines (it may run over several, and must end its last) is an `html_comment` node holding
   its source, written back as it was. `<!--more-->` shows as a Read more line, `<!--nextpage-->`
-  as Page break, any other as Comment with its text. The editor has no raw HTML block: other raw
-  HTML in Markdown is still read as text and its `<` escaped when written, and without the option
-  so is a comment.
-- **Addresses**: a link or picture address is kept as written (`cells.md` stays relative) unless its
-  scheme is one a page can't follow (`keptHref` in `markdown/syntax.ts`, which the link mark also
-  uses to show and read its address; `safeHref`, which adds `https://`, is only for addresses
-  someone types).
+  as Page break, any other as Comment with its text. Other raw HTML, and a comment without the
+  option, is text kept as written.
+- **Addresses**: a link or picture address is kept as written (`cells.md` stays relative), another
+  app's included (`obsidian://…`), unless it's a script's or a `data:` one that isn't a picture, clip
+  or sound (`writtenHref` in `markdown/syntax.ts`). What a click may follow is narrower (`keptHref`:
+  web, mail, phone, in the page), so the link mark draws the others with no `href`; `safeHref`, which
+  adds `https://`, is only for addresses someone types.
 - **Pictures**: `![alt](src "caption"){width=320}`; the caption and width are read and written only
   when the picture node declares `caption` and `width` attrs.
 - The markdown tests in `markdown/` read and write byte for byte (an older `{{name}}` mention is

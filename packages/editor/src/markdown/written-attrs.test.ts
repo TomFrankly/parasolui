@@ -50,7 +50,7 @@ describe('a numbered list’s first number', () => {
 	it.each(['5. a\n6. b\n   3. c\n   4. d\n7. e\n', '0. a\n1. b\n', '3. a\n\ntext\n\n4. b\n'])('writes %j back', (file) => expect(again(file)).toBe(file));
 	it('counts on from it', () => {
 		const row = (start?: number, depth = 0) => ({ depth, list: true, kind: 'ordered' as const, ...(start && { start }) });
-		expect(listOrdinals([row(5), row(9), row(3, 1)] as never).map((o) => o.ordinal)).toEqual(['5.', '6.', 'c.']);
+		expect(listOrdinals([row(5), row(9), row(3, 1)] as never).map((o) => o.ordinal)).toEqual(['5', '6', 'c']);
 	});
 	it('is the number typed, as in Notion', () => {
 		const editor = editorWith(doc(p('<>')));

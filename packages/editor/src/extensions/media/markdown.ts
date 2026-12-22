@@ -37,7 +37,7 @@
 import type { Node, NodeType } from 'prosemirror-model';
 import type { MarkdownInlineReader, MarkdownReader, MarkdownRules, MarkdownWriter } from '../../core/markdown';
 import { attributeOf, attributesAt, readAttributes, withAttribute } from '../../markdown/attributes';
-import { writtenHref, linkAt, linkTitle, unescape } from '../../markdown/syntax';
+import { writtenHref, linkAt, linkTitle, manyLines, oneLine, unescape } from '../../markdown/syntax';
 import { embedUrl } from './paths';
 
 /** A picture's file (a video page's address never ends in one). */
@@ -71,7 +71,7 @@ function mediaLine(line: string): MediaLine | null {
 	if (block && /^loop\b/.test(link.label) && !LONE_WIDTH.test(block.block)) return null;
 	// A clip keeps its poster and size; any other block leaves the line text.
 	if (block && link.label === 'video' && !LONE_WIDTH.test(block.block) && !readAttributes(block.block).every((a) => CLIP_KEYS.has(a.key))) return null;
-	return { alt: unescape(link.label), src: link.href, title: link.title, width: attributeOf(block?.block, 'width') ?? undefined, attributes: block?.block };
+	return { alt: manyLines(unescape(link.label)), src: link.href, title: link.title, width: attributeOf(block?.block, 'width') ?? undefined, attributes: block?.block };
 }
 
 /** The picture's own attrs that this schema declares (a caption, a width). */
@@ -127,11 +127,11 @@ const titled = (t: unknown) => (typeof t === 'string' && t.trim() ? ` ${linkTitl
 /** A poster's path as kept: a web address or a path of the app's own (no other scheme). */
 const keptPath = (p: string) => (/^https?:\/\//i.test(p) || !/^[a-z][a-z0-9+.-]*:/i.test(p) ? p : null);
 
-const alt = (s: unknown) => String(s ?? '').replace(/([\\[\]])/g, '\\$1');
+const alt = (s: unknown) => oneLine(String(s ?? '')).replace(/([\\[\]])/g, '\\$1');
 
 /** A picture: `![alt](src "caption"){width=…}`, the caption and width only when the node has them. */
 function writePicture(node: Node, md: MarkdownWriter): string {
-	const caption = typeof node.attrs.caption === 'string' ? node.attrs.caption.replace(/\s+/g, ' ').trim() : '';
+	const caption = typeof node.attrs.caption === 'string' ? node.attrs.caption.trim() : '';
 	const width = node.attrs.width == null || node.attrs.width === '' ? '' : String(node.attrs.width).replace(/[\s{}]/g, '');
 	const title = caption ? ` ${linkTitle(caption)}` : '';
 	// Its block as written; the picture's own width goes in when it has one, and a percent it no longer has comes out.
@@ -146,7 +146,7 @@ function writePicture(node: Node, md: MarkdownWriter): string {
 function inlinePicture(s: string, i: number, md: MarkdownInlineReader): { nodes?: Node[]; text?: string; length: number } | null {
 	const type = md.schema.nodes.inline_image;
 	if (!type || s[i + 1] !== '[') return null;
-	const link = linkAt(s, i + 1);
+	const link = md.link(s, i + 1);
 	if (!link) return null;
 	const src = mediaSrc(link.href);
 	if (!src) {
@@ -154,7 +154,7 @@ function inlinePicture(s: string, i: number, md: MarkdownInlineReader): { nodes?
 		return { text: s.slice(i, link.end), length: link.end - i };
 	}
 	const block = attributesAt(s, link.end);
-	const node = type.create({ src, alt: unescape(link.label), title: link.title || null, attributes: block?.block ?? null }, null, md.marks);
+	const node = type.create({ src, alt: manyLines(unescape(link.label)), title: link.title || null, attributes: block?.block ?? null }, null, md.marks);
 	return { nodes: [node], length: (block?.end ?? link.end) - i };
 }
 

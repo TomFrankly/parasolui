@@ -42,10 +42,11 @@ export const link: Extension = {
 			/**
 			 * `attributes`: the link's Markdown attribute block as written, `{rel="nofollow"}`
 			 * (markdown/attributes.ts), or null. `title`: Markdown's title after the address,
-			 * `[a](b "The title")`, kept and written back, or null.
+			 * `[a](b "The title")`, kept and written back, or null. `ref`: the label of a link
+			 * written by reference (`[text][label]`), or null.
 			 */
-			attrs: { href: {}, attributes: { default: null }, title: { default: null } },
-			unsetAttrs: { title: null },
+			attrs: { href: {}, attributes: { default: null }, title: { default: null }, ref: { default: null } },
+			unsetAttrs: { title: null, ref: null },
 			inclusive: false,
 			parseDOM: [
 				{
@@ -55,7 +56,7 @@ export const link: Extension = {
 						// javascript: and data: stay text. The editor's own copy says an address a page can't follow in `data-href`.
 						const href = writtenHref(el.getAttribute('data-href') ?? el.getAttribute('href'));
 						// The editor's own copy carries the block, so a link cut and pasted keeps its rel.
-						return href ? { href, attributes: keptAttributes(el.getAttribute('data-attributes')), title: el.getAttribute('data-title') || null } : false;
+						return href ? { href, attributes: keptAttributes(el.getAttribute('data-attributes')), title: el.getAttribute('data-title') || null, ref: el.getAttribute('data-ref') || null } : false;
 					},
 				},
 			],
@@ -70,6 +71,7 @@ export const link: Extension = {
 				const own = href ? null : writtenHref(mark.attrs.href);
 				if (own) Object.assign(more, { 'data-href': own });
 				if (mark.attrs.title) Object.assign(more, { 'data-title': String(mark.attrs.title) });
+				if (mark.attrs.ref) Object.assign(more, { 'data-ref': String(mark.attrs.ref) });
 				return ['a', { href: href ?? undefined, target: '_blank', rel: ['noopener', 'noreferrer', ...rel].join(' '), ...more }, 0];
 			},
 		},

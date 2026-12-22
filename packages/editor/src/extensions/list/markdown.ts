@@ -11,9 +11,10 @@
 import type { Node } from 'prosemirror-model';
 import type { MarkdownRules, MarkdownWriter } from '../../core/markdown';
 import { depthOf, nests } from '../../model/depth';
+import { rulesOf } from '../../markdown/rules';
 import { readStart } from './schema';
 
-const LIST = /^(\s*)([-*+]|\d{1,9}[.)])(?:[ \t]+(.*)|[ \t]*)$/;
+const LIST = /^(\s*)([-*+]|\d{1,9}[.)])(?:[ \t]+(.*)|[ \t]*)$/s;
 const ROW = 'flat_list_item';
 
 /** The number a numbered list that begins at this row starts from. */
@@ -64,7 +65,11 @@ function writeRow(node: Node, md: MarkdownWriter): string {
 		.split('\n')
 		.map((l, k) => (k ? pad + md.escapeLine(l) : l))
 		.join('\n');
-	return `${marker}${text}`.trimEnd();
+	// A row's text that starts like another kind of task (`[-] dropped`) reads as text without help.
+	const plain = text.replace(/^\\\[([^\sxX\\[\]])\\\](?=\s|$)/, '[$1]');
+	const row = `${marker}${plain}`.replace(/[ \t]+$/, '');
+	// `- ---` would read as a divider.
+	return rulesOf(md.schema).blocks.find((r) => r.starts([row.split('\n')[0]], 0))?.name === 'list' ? row : `${marker}\\${plain}`;
 }
 
 /**

@@ -19,6 +19,7 @@
  */
 import type { MarkdownRules } from '../../core/markdown';
 import { attributeOf, keptAttributes, readAttributes, withAttribute } from '../../markdown/attributes';
+import { CONTAINER_OPEN } from '../../markdown/verbatim';
 import { evenWidths, widthsOf } from './model';
 import { shares } from './widths';
 
@@ -33,8 +34,6 @@ function columnAt(line: string): { width?: number; directive: string | null } | 
 	const width = Number(attributeOf(open[2], 'width'));
 	return { width: width > 0 ? width : undefined, directive: open[2] && readAttributes(open[2]).some((a) => a.key !== 'width') ? open[2] : null };
 }
-/** Any directive fence that opens (`:::name`). */
-const ANY_OPEN = /^ {0,3}:{3,}[A-Za-z]/;
 /** A fence that closes (colons alone). */
 const CLOSE = /^ {0,3}(:{3,})\s*$/;
 const FENCE = /^ {0,3}(`{3,}|~{3,})/;
@@ -54,7 +53,7 @@ function fenced(lines: readonly string[], at: number): { body: string[]; next: n
 			const close = /^ {0,3}(`{3,}|~{3,})\s*$/.exec(line);
 			if (close && close[1][0] === code[0] && close[1].length >= code.length) code = '';
 		} else if (FENCE.test(line)) code = FENCE.exec(line)![1];
-		else if (ANY_OPEN.test(line)) depth++;
+		else if (CONTAINER_OPEN.test(line)) depth++;
 		else if (CLOSE.test(line) && --depth === 0) return { body, next: j + 1 };
 		body.push(line);
 	}
