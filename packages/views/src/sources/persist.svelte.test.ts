@@ -119,7 +119,7 @@ describe('persistSource', () => {
 		expect(p.source.cell('a', 'caught').value).toBe(false)
 	})
 
-	it('copes with storage that throws or is blocked', () => {
+	it('copes with storage that throws or is blocked', async () => {
 		const broken: StorageLike = {
 			getItem: () => {
 				throw new Error('SecurityError')
@@ -136,12 +136,14 @@ describe('persistSource', () => {
 		expect(p.restored).toBe(false)
 		expect(p.source.rows).toEqual(['a', 'b', 'c'])
 		expect((p.error as Error).message).toBe('SecurityError')
-		// Edits still work in memory; the failure is reported once, not on every change.
+		// Edits still work in memory; the failure is reported once, not on every change. What's there couldn't be
+		// read, so nothing is written over it, and that stays the error (told once the app has `p` to act on).
+		await Promise.resolve()
 		p.source.write([{ row: 'a', field: 'caught', value: true }])
 		p.source.write([{ row: 'b', field: 'caught', value: true }])
 		expect(p.source.cell('b', 'caught').value).toBe(true)
 		expect(onError).toHaveBeenCalledOnce()
-		expect((p.error as Error).message).toBe('QuotaExceededError')
+		expect((p.error as Error).message).toBe('SecurityError')
 		expect(() => p.clear()).not.toThrow()
 
 		// Bad JSON starts from the seed too.
@@ -202,15 +204,16 @@ describe('persistSource with a store', () => {
 		}
 	})
 
-	it('keeps an edit made before the store answered, and saves it over the store', async () => {
+	it('lays an edit made before the store answered over what the store had', async () => {
 		const store = memoryStore({ dex: { v: 1, rows: [{ id: 'a', values: { name: 'Old', caught: false } }], fields } })
 		const p = persistSource(make(), { key: 'dex', store })
 		p.source.write([{ row: 'b', field: 'caught', value: true }])
 		await p.ready
-		expect(p.restored).toBe(false)
+		expect(p.restored).toBe(true)
+		expect(p.source.cell('a', 'name').value).toBe('Old')
 		expect(p.source.cell('b', 'caught').value).toBe(true)
 		await vi.waitFor(() => expect(store.save).toHaveBeenCalled())
-		expect((store.kept.dex as { rows: MemoryRow[] }).rows).toHaveLength(3)
+		expect((store.kept.dex as { rows: MemoryRow[] }).rows.map((r) => r.id)).toEqual(['a', 'b'])
 	})
 
 	it.each([undefined, 'settings', ['caught']] as const)('never saves over a store it couldn’t read (only: %s)', async (only) => {
@@ -297,7 +300,7 @@ describe('persistSource with a store', () => {
 			expect(JSON.parse(localStorage.getItem(Object.keys(localStorage)[0])!).map((c: { id: string }) => c.id)).toEqual(['row:a'])
 		})
 
-		it('never goes over a later save, and is forgotten', async () => {
+		it('never goes over a later save, and is kept as a copy', async () => {
 			const kept: Record<string, unknown> = {}
 			await visit(kept, (s) => s.setBody('a', doc('Older')))
 			const left = { ...localStorage }
@@ -310,8 +313,10 @@ describe('persistSource with a store', () => {
 			await other.flush()
 			other.stop()
 			for (const [k, v] of Object.entries(left)) localStorage.setItem(k, v)
-			const { source } = await next(kept)
+			const { source, copies } = await next(kept)
 			expect(source.body('a')).toEqual(doc('Newer'))
+			expect(copies.list.map((c) => [c.of, c.label, c.why, (c.value as { body: unknown }).body])).toEqual([['a', 'A', 'changed', doc('Older')]])
+			copies.discard()
 			expect(Object.keys(localStorage)).toEqual([])
 		})
 

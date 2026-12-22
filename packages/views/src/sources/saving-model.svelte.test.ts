@@ -183,7 +183,12 @@ describe('persistSource with a store', () => {
 				const was = look(p)
 				await close(p)
 				p = await visit()
-				if (look(p) !== was) return `reopened as ${look(p)}, was ${was}`
+				const got = look(p)
+				if (got !== was) {
+					// (Left open, it would answer the next run's closing too.)
+					await close(p)
+					return `reopened as ${got}, was ${was}`
+				}
 			} else if (s.do in MOODS) mood = MOODS[s.do]
 		}
 		const was = look(p)

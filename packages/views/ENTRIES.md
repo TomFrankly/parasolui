@@ -95,6 +95,7 @@ Anything else in the package is private and can move.
 - `type RowDrop`
 - `type RowMenuFor`
 - `RowWindow`
+- `type SavedChange`
 - `type SavedSettings`
 - `type SavedSource`
 - `type SavedViewItem`
@@ -114,6 +115,8 @@ Anything else in the package is private and can move.
 - `type SyncWritesOptions`
 - `TabView`
 - `type TabViewOptions`
+- `type TrashItem`
+- `type Unreadable`
 - `VIEW_ICONS`
 - `VIEW_TYPE`
 - `ViewAddress`

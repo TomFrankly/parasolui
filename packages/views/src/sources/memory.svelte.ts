@@ -8,6 +8,7 @@
  */
 import type { Abilities, CellData, DataSource, Edit, Field, FieldType, FormulaRunner, RowChange, SourceChange, StepLink, TextEdit, TrashedRow, Value } from '../core/model'
 import { sortOptions } from '../core/model'
+import { setOwn } from '@parasolui/ui/merge-values'
 import { untrack } from 'svelte'
 import type { Hue } from '@parasolui/tokens/hues'
 import { convertValue, valueForNow } from '../core/convert'
@@ -19,6 +20,8 @@ import { isPicture, type PictureValue } from '../core/picture'
 import { grown, grownFrom } from '../core/columns'
 
 export type MemoryRow = { id: string; values: Record<string, Value> }
+/** A deleted row: where it was, and when it was deleted (ms). */
+export type TrashItem = { row: MemoryRow; at: number; deleted: number }
 
 export type MemorySourceOptions = {
 	kinds?: FieldKinds
@@ -52,6 +55,18 @@ const LIMIT = 200
 const emptyOf = (f: Field): Value => (f.type === 'multi' ? [] : f.type === 'checkbox' ? false : null)
 /** Two stored values are the same (values are JSON: text, numbers, lists of ids). */
 const same = (a: unknown, b: unknown) => a === b || JSON.stringify($state.snapshot(a)) === JSON.stringify(b)
+
+/** Sets a row's page whatever its id: deep state doesn't list a key every object has (`constructor`) unless it was there from the start. */
+export function setPage(source: { bodies: Record<string, unknown> }, row: string, doc: unknown): void {
+	if (!(row in Object.prototype)) {
+		source.bodies[row] = doc
+		return
+	}
+	const next: Record<string, unknown> = {}
+	for (const id of Object.keys(source.bodies)) setOwn(next, id, source.bodies[id])
+	setOwn(next, row, doc)
+	source.bodies = next
+}
 
 export class MemorySource implements DataSource {
 	fields = $state<Field[]>([])
@@ -477,12 +492,13 @@ export class MemorySource implements DataSource {
 	}
 
 	body(row: string) {
-		return this.bodies[row] ?? null
+		// (`constructor` is an id as any other, not what every object has.)
+		return row in Object.prototype && !Object.hasOwn(this.bodies, row) ? null : (this.bodies[row] ?? null)
 	}
 	/** Keeps a row's page. `outside`: it's being loaded, not typed, so the row's Last edited time stays. */
 	setBody(row: string, doc: unknown, options: { outside?: boolean } = {}) {
 		if (doc == null) delete this.bodies[row]
-		else this.bodies[row] = doc
+		else setPage(this, row, doc)
 		this.#touch(row, 'update')
 		// Typing in a row's page edits the row, as a value does.
 		const r = this.#byId().get(row)
@@ -1088,7 +1104,7 @@ export class MemorySource implements DataSource {
 	removeRows(ids: string[]) {
 		const set = new Set(ids)
 		const deleted = Date.now()
-		const gone: { row: MemoryRow; at: number; deleted: number }[] = []
+		const gone: TrashItem[] = []
 		this.#commit(ids.length === 1 ? 'Delete row' : `Delete ${ids.length} rows`, () => {
 			this.#data.forEach((r, at) => {
 				if (!set.has(r.id)) return
@@ -1096,15 +1112,23 @@ export class MemorySource implements DataSource {
 				gone.push({ row: structuredClone($state.snapshot(r)) as MemoryRow, at, deleted })
 			})
 			this.#data = this.#data.filter((r) => !set.has(r.id))
+			// Into the trash, newest first (a row deleted again replaces its older copy), before the change
+			// is told, so it's saved with it. Undo puts the rows back from its own snapshot; `trashed` leaves out the rows that are back.
+			if (gone.length) this.#trash = [...gone.reverse(), ...this.#trash.filter((t) => !set.has(t.row.id))]
 		})
 		for (const { row } of gone) if (this.#arrived.has(row.id)) this.#left.add(row.id)
-		// Into the trash, newest first (a row deleted again replaces its older copy). Undo puts the
-		// rows back from its own snapshot; `trashed` leaves out the rows that are back.
-		if (gone.length) this.#trash = [...gone.reverse(), ...this.#trash.filter((t) => !set.has(t.row.id))]
 	}
 
 	/** Rows deleted with `removeRows`, newest first, with where they were. Kept apart from the undo steps. */
-	#trash = $state.raw<{ row: MemoryRow; at: number; deleted: number }[]>([])
+	#trash = $state.raw<TrashItem[]>([])
+	/** The trash whole, as persistSource saves it and puts it back. */
+	get trash(): TrashItem[] {
+		const here = new Set(this.rows)
+		return this.#trash.filter((t) => !here.has(t.row.id))
+	}
+	set trash(items: TrashItem[]) {
+		this.#trash = items
+	}
 
 	/** The trash (DataSource.trashed): rows deleted and not back, newest first. */
 	trashed(): TrashedRow[] {
