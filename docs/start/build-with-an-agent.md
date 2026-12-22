@@ -13,7 +13,7 @@ The kit's site has the prompt: switch the header to **Agent**, describe your app
 1. Copy the starter and the packages the app needs into a repo of its own, record the kit commit, rename the copy, and run the checks once before changing anything.
 2. Keep a build log.
 3. Wire in the kit: the Vite plugin, the stylesheet and the icons. If the app keeps its data on the device, turn on the plugin's [`offline` setting](../guides/offline.md), so the app loads with no network.
-4. Lay out the window with one `DesktopShell`, and lay it out for phones from the start if the app should work on them.
+4. Lay out the window with one `DesktopShell`, in the layout you describe or the one the app you name is known for, and lay it out for phones from the start if the app should work on them. [Lay out the app](../guides/app-layout.md) shows the options, with a sentence for each to put in your description.
 5. Use the kit's parts, looked up in `COMPONENTS.md`, before writing its own.
 6. Follow the [design rules](../design-rules.md).
 7. Test and check each change.

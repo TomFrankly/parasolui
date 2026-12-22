@@ -1,0 +1,14 @@
+/* The layouts' page: the kit's styles, with the views' (which bring the editor's). */
+@import 'tailwindcss' source('.');
+@import '@parasolui/ui/styles/parasol.css';
+@import '@parasolui/views/styles/views.css';
+
+html,
+body {
+	margin: 0;
+	height: 100%;
+	overflow: hidden;
+	overscroll-behavior: none;
+	background: var(--background);
+	color: var(--foreground);
+}
