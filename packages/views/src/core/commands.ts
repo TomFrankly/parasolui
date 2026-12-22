@@ -7,7 +7,7 @@ import { fieldById, isOverride } from './model'
 import { fromCell, type CopiedCells } from './cells'
 import { parseCSV, parseTSV, toCSV, toTSV } from './clipboard'
 import type { KindDefs } from './kinds'
-import { exactText, formatValue, isEmpty } from './types'
+import { exactText, formatValue, isEmpty, keepLinks } from './types'
 import { unitAt, unitSpaced } from './units'
 
 /** Whether a field's values can be changed in this source (not read-only, and the source edits). */
@@ -127,7 +127,7 @@ export function pasteBlock(s: DataSource, text: string, at: { rows: string[]; fi
 				const v = own ? fromCell(own.fields[gj], own.rows[gi][gj], f) : undefined
 				if (v && 'value' in v) values.push({ row, field: f.id, value: copyOf(v.value) })
 				else if (own && f.type === 'choice' && Array.isArray(own.rows[gi][gj]) && (own.rows[gi][gj] as string[]).length > 1) out.unfit++
-				else texts.push({ row, field: f.id, text: v && 'text' in v ? v.text : text })
+				else texts.push({ row, field: f.id, text: v && 'text' in v ? v.text : keepLinks(text, s.cell(row, f.id).value, f, s.kinds) })
 			}
 		}
 	}
@@ -186,7 +186,7 @@ export function fillSeries(s: DataSource, from: string[], into: string[], fields
 
 /** Types one text into every value given (typing with several selected). Returns how many kept what they had: the text doesn't fit them, or they can't be changed. */
 export function setAll(s: DataSource, cells: CellRef[], text: string): number {
-	const edits = cells.filter((c) => writable(s, c.field)).map((c) => ({ ...c, text }))
+	const edits = cells.filter((c) => writable(s, c.field)).map((c) => ({ ...c, text: keepLinks(text, s.cell(c.row, c.field).value, fieldById(s, c.field)!, s.kinds) }))
 	const left = edits.length ? s.writeText(edits, edits.length === 1 ? 'Edit' : `Edit ${edits.length} values`) : undefined
 	return cells.length - edits.length + (left ? left.length : 0)
 }

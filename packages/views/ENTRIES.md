@@ -436,6 +436,7 @@ Anything else in the package is private and can move.
 - `isUnlisted`
 - `isWritable`
 - `joinRich`
+- `keepLinks`
 - `limitRows`
 - `limitsRows`
 - `listCard`

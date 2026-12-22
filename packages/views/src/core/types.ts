@@ -603,8 +603,10 @@ export const TYPES: Record<FieldType, TypeDef> = {
 	ref: {
 		label: 'Reference',
 		format: refText,
-		// Ids (or names the resolver finds), comma-separated when the field holds several.
+		// Ids, or whole names (parseRef), comma-separated when the field holds several.
 		parse: (t, f) => {
+			const picked = pickedFrom(t)
+			if (picked) return { value: f.many ? picked.ids : (picked.ids[0] ?? null) }
 			const parts = (f.many ? namesFrom(t) : [t.trim()]).filter(Boolean)
 			if (!parts.length) return { value: f.many ? [] : null }
 			const found = parts.map((p) => parseRef(p, f.refKinds))
@@ -638,6 +640,19 @@ export const typeOf = (f: Field, kinds?: KindDefs): TypeDef => (f.kind !== undef
 /** Whether a field's options are picked by id (pickedText): its kind doesn't read text its own way. */
 export const picksById = (f: Field, kinds?: KindDefs) => (f.type === 'choice' || f.type === 'multi') && typeOf(f, kinds).parse === TYPES[f.type].parse
 /**
+ * Text typed or pasted over the value `v`, with the names of the links it has already standing for
+ * those same links: adding one to a list never swaps or refuses another whose name two things share.
+ */
+export function keepLinks(text: string, v: Value, f: Field, kinds?: KindDefs): string {
+	if (f.type !== 'ref' || typeOf(f, kinds).parse !== TYPES.ref.parse) return text
+	const held = [...ids(v)]
+	const found = (f.many ? namesFrom(text) : [text.trim()]).map((name) => {
+		const at = held.findIndex((id) => refName(id) === name)
+		return at < 0 ? parseRef(name, f.refKinds) : held.splice(at, 1)[0]
+	})
+	return found.every((id) => id !== undefined) ? pickedText([...new Set(found)]) : text
+}
+/**
  * The text a value's editor opens with, and hands back when it's closed with nothing typed. Compare
  * with it to tell whether anything was: a value is not always what its text says (a number shown
  * rounded, two options with one name).
@@ -645,6 +660,7 @@ export const picksById = (f: Field, kinds?: KindDefs) => (f.type === 'choice' ||
 export function editText(v: Value, f: Field, kinds?: KindDefs): string {
 	if (picksById(f, kinds)) return pickedText(ids(v))
 	if (f.type === 'date') return typeof v === 'string' ? v : ''
+	if (f.type === 'ref') return exactText(v, f, kinds)
 	return isRich(v) && f.type === 'text' && !f.plain && !f.primary ? richText(v.rich) : formatValue(v, f, kinds)
 }
 /** A value as one line of text, as its field's kind (or stored type) writes it. */

@@ -668,7 +668,8 @@ export class MemorySource implements DataSource {
 			if (f.type === 'text' && !f.plain && g.type === 'text' && isRich(v)) {
 				rich = true
 				parts.push(v)
-			} else parts.push(formatValue(v, g, this.kinds))
+			} else if (f.type === 'ref' && g.type === 'ref') parts.push(Array.isArray(v) ? v.join(', ') : String(v ?? ''))
+			else parts.push(formatValue(v, g, this.kinds))
 		}
 		parts.push(src.slice(at))
 		// With marks, the result goes through the text parse as the rich editor's text does (core/rich).

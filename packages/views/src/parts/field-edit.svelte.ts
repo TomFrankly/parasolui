@@ -6,7 +6,7 @@
  */
 import type { CellData, Field } from '../core/model'
 import type { ViewModel } from '../view-model.svelte'
-import { editText } from '../core/types'
+import { editText, keepLinks } from '../core/types'
 
 type Open = { row: string; field: Field; key: string; was: CellData; opened: string; last: string }
 
@@ -47,7 +47,7 @@ export class FieldEdit {
 		if (!at || text === at.last) return
 		at.last = text
 		if (text === at.opened) return this.#wrote ? this.#back(at) : void (this.#unfit = false)
-		const left = this.#vm().source.writeText([{ row: at.row, field: at.field.id, text }], `Edit ${at.field.name}`, at.key)
+		const left = this.#vm().source.writeText([{ row: at.row, field: at.field.id, text: keepLinks(text, at.was.value, at.field, this.#vm().kinds) }], `Edit ${at.field.name}`, at.key)
 		// Text that doesn't fit so far ("12:"): the old value, not the last text that did fit.
 		const unfit = !!left && left.length > 0
 		if (!unfit) this.#wrote = true

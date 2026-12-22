@@ -142,6 +142,8 @@ starters and let people pick it, or keep a phone's views under a key of their ow
   zone, and an option whose name has a comma in quotes. Bold and links in text are left out.
 - A paste, an import and a change of type say how many values didn't fit. A paste leaves the old
   value where one didn't fit.
+- A link is copied as the thing it points at. As text it's the thing's name, which links again only
+  when one thing has that name.
 - `parseDate` reads dates as people write them ("Nov 12, 2026", "12 November", "11/12/2026", "Mar 3"
   as this year's), and nothing else: "Item 5" and "12" aren't dates. Numbers are read as they're
   written in other countries too: "1.234,56", "1,5".
@@ -272,7 +274,11 @@ When a book's Authors changes, the author's Books follows (in `src/guide/library
 `books.subscribe`, then `authors.put`).
 
 The views don't know what an id means. The app's resolver names each link, opens its row's page
-when it's clicked, and finds rows by name when a link is typed or picked. `setRefResolver` and
+when it's clicked, and finds rows by name when a link is typed or picked. The picker shows every
+row `search` finds. Text that's typed, pasted or imported links only when it says which row: its id,
+or its whole name, when one row has that name (written just so, else in any case). Anything else
+doesn't fit: the old value stays and the view says so, and an import leaves the value blank and
+lists it. So `search` puts every row of exactly that name first, before any limit. `setRefResolver` and
 `refKind` are in the headless entry, not the root one:
 `import { refKind, setRefResolver } from '@parasolui/views/core'`.
 

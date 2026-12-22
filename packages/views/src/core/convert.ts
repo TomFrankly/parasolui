@@ -6,6 +6,7 @@
 import type { Choice, Field, Value } from './model'
 import { exactText, formatValue, isEmpty, namesText, optionOf, refNames, typeOf } from './types'
 import type { KindDefs } from './kinds'
+import { refKind } from './refs'
 
 const choices = (f: Field) => f.type === 'choice' || f.type === 'multi'
 const listed = (v: Value) => (Array.isArray(v) ? v : typeof v === 'string' && v ? [v] : [])
@@ -17,6 +18,8 @@ export function convertValue(v: Value, from: Field, to: Field, kinds?: KindDefs)
 	const ids = choices(from) || from.type === 'ref' ? listed(v) : []
 	const many = to.type === 'multi' || (to.type === 'ref' && !!to.many)
 	if (ids.length && choices(from) && choices(to) && ids.every((id) => optionOf(to, id))) return { value: many ? ids : ids[0] }
+	// Links stay the things they point at, whatever else has their names.
+	if (ids.length && from.type === 'ref' && to.type === 'ref' && now === typeOf(from, kinds) && ids.every((id) => !to.refKinds?.length || to.refKinds.includes(refKind(id)))) return { value: many ? ids : ids[0] }
 	const names = ids.length ? (choices(from) ? ids.map((id) => optionOf(from, id)?.label ?? id) : refNames(ids)) : []
 	// One of several stays the first of them, never their names joined into a new one.
 	if (names.length && many) return now.parse(namesText(names), to)

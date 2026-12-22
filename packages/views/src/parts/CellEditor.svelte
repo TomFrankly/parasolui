@@ -29,7 +29,7 @@
 	import { quiet } from './button-looks'
 	import { clickAway } from '@parasolui/ui/pointer'
 	import type { Field, Value } from '../core/model'
-	import { dateInputText, formatValue, optionNamed, optionOf, pickedText, picksById } from '../core/types'
+	import { dateInputText, editText, formatValue, optionNamed, optionOf, pickedText, picksById } from '../core/types'
 	import { refEditor } from './ref-editor'
 	import { floatOver } from './fixed-place'
 	import type { FieldKinds } from '../core/kinds'
@@ -96,7 +96,7 @@
 	})
 	const isChoice = $derived(field.type === 'choice' || field.type === 'multi')
 	// The editor starts from the value it opened on; later changes to the props don't reset what's typed.
-	const opened = untrack(() => (isChoice ? '' : formatValue(value, field, kinds)))
+	const opened = untrack(() => (isChoice ? '' : field.type === 'ref' ? editText(value, field, kinds) : formatValue(value, field, kinds)))
 	let text = $state(untrack(() => seed ?? opened))
 	let done = false
 
