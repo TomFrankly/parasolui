@@ -146,8 +146,9 @@ test('the cover reaches the pane’s start edge and the page sits centered, with
 				const edges = await pageEdges(scroll)
 				// On paper the sheet is at least a pane tall under the cover, so that page always scrolls.
 				if (!tall || !on) expect(edges.scrolls).toBe(!tall)
-				// The kit's scrollbar takes room; an overlay one takes none.
-				if (overlay) expect(edges.bars).toBe(0)
+				// The kit's scrollbar takes room on a page that scrolls; an overlay one takes none, and a page
+				// that fits has none, so its cover runs to the pane's end edge.
+				if (overlay || !edges.scrolls) expect(edges.bars).toBe(0)
 				else expect(edges.bars).toBeGreaterThan(0)
 				expectPageCentered(edges, { bleeds: !on })
 			}
