@@ -5,12 +5,12 @@
  */
 import type { EdgeFade } from '@parasolui/ui/list'
 import type { Abilities, CellRef, DataSource, Field, RowOrder, SourceChange, Value } from './core/model'
-import { fieldById, isFilling, isPositional, orderAt, primaryField, rowsToCome, sortOptions } from './core/model'
+import { fieldById, isFilling, isPositional, orderAt, orderSlice, primaryField, rowsToCome, sortOptions } from './core/model'
 import { eachRowOnce } from './core/once-rows'
 import { allRows, holdGroupOrder, rowComparator, runQuery, visibleRows, type QueryResult } from './core/query'
 import { pinRows } from './core/hold'
 import { isGrown } from './core/columns'
-import { PAGED_LAYOUTS, comingOrder, isPendingRow, pageQueryOf, positionalOrder } from './core/paged'
+import { PAGED_LAYOUTS, comingOrder, isPendingRow, pageQueryOf, pendingRowAt, pendingRowId, positionalOrder } from './core/paged'
 import { isPaged } from './sources/paged.svelte'
 import { queryOfView, groupKeysOf } from './core/remote-query'
 import type { FilterItem } from './core/view'
@@ -66,7 +66,7 @@ const ARRANGE_LIMIT: Record<ViewKind, number> = { board: 25, table: 50, list: 50
 /** How the open row shows: beside the view, in a dialog over it, or in its place (core/view's OpenIn). */
 export type OpenAs = OpenIn
 import { blankCells, clearCells, copyBlock, exportCSV, fillDown, fillSeries, importCSV, overridesInField, pasteText, setAll, writable, type ImportResult } from './core/commands'
-import { isBlock } from './core/clipboard'
+import { isBlock, parseTSV } from './core/clipboard'
 import { refResolver } from './core/refs'
 import { formatValue, givesNumber, isEmpty, NO_GROUP, typeOf } from './core/types'
 import { isRich, plainText, richText } from './core/rich'
@@ -231,6 +231,8 @@ function asViewed<S extends DataSource>(source: S, readOnly: boolean, own: DataS
 
 /** No rows (ViewModel.editingRows when nothing is being edited). */
 const NONE: ReadonlySet<string> = new Set()
+/** The most rows not loaded yet that one paste, clear, fill or copy fetches (`held`). */
+const MANY_ROWS = 5000
 
 /** Whether two results show the same: each of their parts the same list or count. */
 const sameResult = (a: QueryResult, b: QueryResult) => {
@@ -1137,28 +1139,115 @@ export class ViewModel {
 		this.#noteToast = null
 	}
 
+	/**
+	 * Runs `change` once all it reads and writes is here. A source that holds part of a long query
+	 * (DataSource.loadRows, loadValues) may lack rows of a range, or have a long list cut to what a
+	 * cell draws: those are fetched first, so nothing is written from half a value or skipped without
+	 * a word. `rows` may hold stand-ins for rows not loaded; `change` gets the rows themselves. With
+	 * all of it here, as a source in memory always has, it runs at once. `whole`: fields whose
+	 * values are read, not only written.
+	 */
+	held(rows: string[], whole: string[], change: (rows: string[]) => void) {
+		const s = this.source
+		const failed = () => this.tell('Couldn’t load all of these values, so nothing changed', null)
+		const values = (rows: string[]) => {
+			const wait = whole.length ? s.loadValues?.(rows.flatMap((row) => whole.map((field) => ({ row, field })))) : undefined
+			if (wait) wait.then(() => change(rows), failed)
+			else change(rows)
+		}
+		const at = rows.flatMap((r) => (isPendingRow(r) ? [pendingRowAt(r)] : []))
+		if (!at.length) return values(rows)
+		if (!s.loadRows) return this.tell('Some of these rows aren’t loaded yet, so nothing changed', null)
+		const from = at[0]
+		const to = at.at(-1)! + 1
+		if (to - from > MANY_ROWS) return this.tell(`That’s more than ${MANY_ROWS.toLocaleString()} rows, so nothing changed. Select fewer rows`, null)
+		const query = this.#ordered
+		const place = new Map(at.map((p) => [pendingRowId(p), p - from]))
+		s.loadRows(from, to).then((got) => {
+			const all = rows.map((r) => (place.has(r) ? got[place.get(r)!] : r))
+			// The rows moved while these came: what was asked for isn't what's there now.
+			if (query !== this.#ordered || got.length !== to - from || new Set(all).size !== rows.length) return this.tell('These rows changed while they loaded, so nothing was done. Try again', null)
+			values(all)
+		}, failed)
+	}
+
 	/** The values an action works on: the range, else every shown value of the selected rows. */
 	targets(): CellRef[] {
 		if (this.sel.size) return this.sel.cells
 		return this.sel.rows.flatMap((row) => this.fieldIds.map((field) => ({ row, field })))
 	}
 
+	/** `held` for a list of values: `change` gets them with their rows loaded. */
+	#heldCells(cells: CellRef[], change: (cells: CellRef[]) => void) {
+		const ids = [...new Set(cells.map((c) => c.row))]
+		this.held(ids, [], (rows) => {
+			const now = new Map(ids.map((id, i) => [id, rows[i]]))
+			change(cells.map((c) => ({ row: now.get(c.row)!, field: c.field })))
+		})
+	}
+
 	clear(cells = this.targets()) {
 		// Nothing here can change (a read-only source or column): say so, rather than that nothing was typed.
 		if (cells.length && !cells.some((c) => writable(this.source, c.field))) return this.tell(cells.length === 1 ? 'This value can’t be changed' : 'These values can’t be changed')
-		const n = clearCells(this.source, cells)
-		this.#say(n ? `Cleared ${n === 1 ? 'a value' : `${n} values`}` : 'Nothing typed there to clear')
+		this.#heldCells(cells, (cells) => {
+			const n = clearCells(this.source, cells)
+			this.#say(n ? `Cleared ${n === 1 ? 'a value' : `${n} values`}` : 'Nothing typed there to clear')
+		})
 	}
 
 	blank(cells = this.targets()) {
-		blankCells(this.source, cells)
-		this.#say('Left blank')
+		this.#heldCells(cells, (cells) => {
+			blankCells(this.source, cells)
+			this.#say('Left blank')
+		})
 	}
 
+	/** What a copy takes: the range's rows and fields, else the selected rows' shown fields (with stand-ins for rows not loaded). */
+	#copied(): { rows: string[]; fields: string[] } {
+		if (this.sel.size) return this.sel.block
+		// Every row the query matches is selected, though not all are held.
+		const from = this.sel.all ? orderSlice(this.order, 0, this.order.length) : this.rows
+		return { rows: from.filter((r) => isPendingRow(r) || this.sel.isRow(r)), fields: this.fieldIds }
+	}
+
+	/**
+	 * The selection as text: a line per row, tabs between values. '' when part of it isn't loaded:
+	 * the rest is fetched, and a note says to copy again (`copyTo` puts it on the clipboard itself).
+	 */
 	copy(): string {
-		if (this.sel.size) return copyBlock(this.source, this.sel.block.rows, this.sel.block.fields)
-		const rows = this.rows.filter((r) => this.sel.isRow(r))
-		return copyBlock(this.source, rows, this.fieldIds)
+		const { rows, fields } = this.#copied()
+		let text: string | null = null
+		let late = false
+		this.held(rows, fields, (rows) => {
+			if (late) this.tell('These values are loaded now. Copy again', null)
+			else text = copyBlock(this.source, rows, fields)
+		})
+		late = true
+		if (text === null && !this.note) this.tell('Some of these values are still loading', null)
+		return text ?? ''
+	}
+
+	/**
+	 * Copies the selection into a copy or cut event's `data`; with `cut`, then clears it. When part
+	 * of it isn't loaded, that's fetched and put on the clipboard once it's here. Nothing is cleared
+	 * that wasn't copied.
+	 */
+	copyTo(data: DataTransfer | null, cut = false) {
+		const { rows, fields } = this.#copied()
+		const cleared = (rows: string[]) => cut && this.clear(rows.flatMap((row) => fields.map((field) => ({ row, field }))))
+		let late = false
+		this.held(rows, fields, (rows) => {
+			const text = copyBlock(this.source, rows, fields)
+			if (!late && data) {
+				data.setData('text/plain', text)
+				return cleared(rows)
+			}
+			navigator.clipboard.writeText(text).then(
+				() => (this.tell('Copied', null), cleared(rows)),
+				() => this.tell(late ? 'These values are loaded now. Copy again' : 'Copy didn’t go through. Use the keyboard to copy instead', null),
+			)
+		})
+		late = true
 	}
 
 	paste(text: string) {
@@ -1172,8 +1261,15 @@ export class ViewModel {
 					}
 				: null
 		if (!at) return
+		if (!this.positional && !at.rows.some(isPendingRow)) return this.#pasteInto(text, at, this.rows)
+		// Counted by position, so a paste over rows not loaded goes into those, not the next loaded ones.
+		const lines = parseTSV(text).length
+		const top = this.order.indexOf(at.rows[0])
+		this.held(orderSlice(this.order, top, top + Math.max(lines, at.rows.length)), [], (rows) => this.#pasteInto(text, { rows: rows.slice(0, at.rows.length), fields: at.fields }, rows))
+	}
+	#pasteInto(text: string, at: { rows: string[]; fields: string[] }, rows: string[]) {
 		const s = this.source
-		const order = { rows: this.rows, fields: this.fieldIds }
+		const order = { rows, fields: this.fieldIds }
 		// More lines than rows below: rows are added for the rest, as Sheets and Notion do, in the
 		// same undo step. Not in a grouped view, where a new row's group would be a guess.
 		const lines = text.replace(/\r?\n$/, '').split(/\r?\n/).length
@@ -1193,12 +1289,12 @@ export class ViewModel {
 		} else n = pasteText(s, text, at, order)
 		// A block pasted at one value selects what it filled, as spreadsheets do.
 		if (isBlock(text) && this.sel.size === 1 && this.sel.anchor) {
-			const lines = text.replace(/\r?\n$/, '').split(/\r?\n/)
-			const r = this.rows.indexOf(this.sel.anchor.row)
+			const lines = parseTSV(text)
+			const r = this.order.indexOf(this.sel.anchor.row)
 			const c = this.fieldIds.indexOf(this.sel.anchor.field)
-			const width = Math.max(...lines.map((l) => l.split('\t').length))
+			const width = Math.max(...lines.map((l) => l.length))
 			const end = {
-				row: this.rows[Math.min(this.rows.length - 1, r + lines.length - 1)],
+				row: this.order.at(Math.min(this.order.length - 1, r + lines.length - 1))!,
 				field: this.fieldIds[Math.min(this.fieldIds.length - 1, c + width - 1)],
 			}
 			this.sel.pick(end, true)
@@ -1234,16 +1330,25 @@ export class ViewModel {
 
 	fillDown() {
 		const { rows, fields } = this.sel.block
-		const n = fillDown(this.source, rows, fields)
-		if (n) this.#say(`Filled ${n === 1 ? 'a value' : `${n} values`} down`)
+		if (rows.length < 2) return
+		this.held(rows, [], (rows) =>
+			this.held(rows.slice(0, 1), fields, () => {
+				const n = fillDown(this.source, rows, fields)
+				if (n) this.#say(`Filled ${n === 1 ? 'a value' : `${n} values`} down`)
+			}),
+		)
 	}
 
 	/** Fills what a fill-handle drag added from the rows it began with (see `fillSeries`). */
 	fillStretch(st: FillStretch) {
-		const n = fillSeries(this.source, st.from, st.into, st.fields, st.up)
-		if (!n) return
-		this.#filled = { at: this.#srcSteps, ...st }
-		this.#say(`Filled ${n === 1 ? 'a value' : `${n} values`}`)
+		this.held(st.from, st.fields, (from) =>
+			this.held(st.into, [], (into) => {
+				const n = fillSeries(this.source, from, into, st.fields, st.up)
+				if (!n) return
+				this.#filled = { at: this.#srcSteps, ...st, from, into }
+				this.#say(`Filled ${n === 1 ? 'a value' : `${n} values`}`)
+			}),
+		)
 	}
 	/** The last fill-handle fill: after how many source steps, and its rows, so undo and redo put the range back. */
 	#filled: ({ at: number } & FillStretch) | null = null
@@ -1266,12 +1371,27 @@ export class ViewModel {
 		return !!f && !f.readOnly && (f.type !== 'image' || !!this.kind(f)?.editor) && this.source.can.edit
 	}
 
-	startEdit(cell: CellRef, seed: string | null = null) {
+	startEdit(cell: CellRef, seed: string | null = null): void {
 		if (!this.canType(cell.field)) return
 		const f = this.field(cell.field)!
-		this.editTargets = this.sel.size > 1 && this.sel.inRange(cell.row, cell.field) ? this.sel.cells.filter((c) => this.field(c.field)?.type === f.type && this.field(c.field)?.kind === f.kind) : null
-		this.sel.edit(cell, seed)
+		// Keys typed while a long value is on its way are kept for its editor.
+		const w = this.#opening
+		if (w?.row === cell.row && w.field === cell.field) return void (w.seed = seed === null ? w.seed : (w.seed ?? '') + seed)
+		const opening = (this.#opening = { ...cell, seed })
+		let late = false
+		this.held([cell.row], [cell.field], () => {
+			if (this.#opening !== opening) return
+			this.#opening = null
+			if (late && !this.sel.isFocus(cell.row, cell.field)) return
+			this.editTargets = this.sel.size > 1 && this.sel.inRange(cell.row, cell.field) ? this.sel.cells.filter((c) => this.field(c.field)?.type === f.type && this.field(c.field)?.kind === f.kind) : null
+			this.sel.edit(cell, opening.seed)
+		})
+		late = true
+		// Still waiting: the value it's for takes the selection, and picking another one drops the wait.
+		if (this.#opening === opening && !this.sel.isFocus(cell.row, cell.field)) this.sel.pick(cell)
 	}
+	/** The value whose editor opens once all of it is here (`held`). */
+	#opening: (CellRef & { seed: string | null }) | null = null
 
 	/** Keeps what was typed (in every value the edit covers) and moves on. */
 	commitEdit(text: string, move: 'down' | 'up' | 'right' | 'left' | 'new' | 'open' | null) {
@@ -1328,8 +1448,10 @@ export class ViewModel {
 	}
 
 	setAll(cells: CellRef[], text: string) {
-		setAll(this.source, cells, text)
-		if (cells.length > 1) this.#say(`Set ${cells.length} values`)
+		this.#heldCells(cells, (cells) => {
+			setAll(this.source, cells, text)
+			if (cells.length > 1) this.#say(`Set ${cells.length} values`)
+		})
 		this.refocus()
 	}
 
@@ -1363,7 +1485,7 @@ export class ViewModel {
 	setProperty(field: string, rows: string[], at: DOMRect, quiet = false) {
 		if (!rows.length) return
 		this.menu = null
-		this.setting = quiet ? { field, rows, at, quiet } : { field, rows, at }
+		this.held(rows, [field], (rows) => (this.setting = quiet ? { field, rows, at, quiet } : { field, rows, at }))
 	}
 
 	/** Selects every typed value in a field that hides its formula, to clear them in one go. */
@@ -1703,13 +1825,13 @@ export class ViewModel {
 	duplicate(ids: string[]) {
 		const s = this.source
 		if (!s.addRow || !ids.length) return
-		if (!s.loadBody) return this.#copyRows(ids)
+		if (!s.loadBody) return this.held(ids, s.fields.map((f) => f.id), () => this.#copyRows(ids))
 		this.refocus()
 		void Promise.all(ids.map(async (id) => s.loadBody!(id))).then(
 			() => {
 				// A row deleted while its page came isn't copied.
 				const still = ids.filter((id) => (s.has ? s.has(id) : s.rows.includes(id)))
-				if (still.length) this.#copyRows(still)
+				if (still.length) this.held(still, s.fields.map((f) => f.id), () => this.#copyRows(still))
 			},
 			() => {
 				const title = `Couldn’t duplicate ${this.said(ids.length)}`
@@ -2299,6 +2421,11 @@ export class ViewModel {
 	 * moved rows or under them is refused.
 	 */
 	moveRowsBefore(ids: string[], before: string | null, group?: { from: string; to: string }, subgroup?: { from: string; to: string }, nest?: { parent: string | null }) {
+		// A list the drop changes one of (a multi-choice's group) keeps the rest of it.
+		const read = [group && this.view.group?.field, subgroup && this.#subgroupField?.id].filter((f) => !!f) as string[]
+		this.held(ids, read, () => this.#moveRowsBefore(ids, before, group, subgroup, nest))
+	}
+	#moveRowsBefore(ids: string[], before: string | null, group?: { from: string; to: string }, subgroup?: { from: string; to: string }, nest?: { parent: string | null }) {
 		const s = this.source
 		const nf = this.nestField
 		const carried = nf ? this.subtreeOf(ids) : []

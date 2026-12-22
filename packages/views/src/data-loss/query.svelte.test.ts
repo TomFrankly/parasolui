@@ -1,6 +1,6 @@
 // A source whose rows live on a server (QuerySource): what it holds is a part of each value and a
 // part of the rows, and an edit made from that part must not cut the rest away.
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { QuerySource, type QueryTransport } from '../sources/query.svelte'
 import { MemorySource } from '../sources/memory.svelte'
 import { ViewModel } from '../view-model.svelte'
@@ -42,19 +42,25 @@ async function make(count: number, { hold = false, ...options }: { hold?: boolea
 
 describe('a list longer than the part of it the source holds', () => {
 	const all = OPTIONS.map((o) => o.id)
+	/** The names in a list as its editor hands them back, less the first `less`. */
+	const names = (v: Value, less = 0) => (v as string[]).slice(less).map((id) => OPTIONS.find((o) => o.id === id)!.label).join(', ')
 	it('keeps the rest when its editor is closed with nothing changed', async () => {
 		const { db, source, vm } = await make(5)
-		const shown = source.cell('r0', 'tags').value as string[]
+		expect(source.cell('r0', 'tags').value).not.toEqual(all)
 		vm.startEdit({ row: 'r0', field: 'tags' })
-		vm.commitEdit(shown.map((id) => OPTIONS.find((o) => o.id === id)!.label).join(', '), null)
+		// The editor opens once the rest of the list is here.
+		expect(vm.sel.editing).toBeNull()
+		await wait()
+		expect(vm.sel.editing).toEqual({ row: 'r0', field: 'tags' })
+		vm.commitEdit(names(source.cell('r0', 'tags').value), null)
 		await wait()
 		expect(db.cell('r0', 'tags').value).toEqual(all)
 	})
 	it('keeps the rest when one is taken off, and undo brings that one back', async () => {
 		const { db, source, vm } = await make(5)
-		const shown = source.cell('r0', 'tags').value as string[]
 		vm.startEdit({ row: 'r0', field: 'tags' })
-		vm.commitEdit(shown.slice(1).map((id) => OPTIONS.find((o) => o.id === id)!.label).join(', '), null)
+		await wait()
+		vm.commitEdit(names(source.cell('r0', 'tags').value, 1), null)
 		await wait()
 		expect(db.cell('r0', 'tags').value).toEqual(all.slice(1))
 		vm.undo()
@@ -68,6 +74,26 @@ describe('a list longer than the part of it the source holds', () => {
 		vm.undo()
 		await wait()
 		expect(db.cell('r0', 'tags').value).toEqual(all)
+	})
+	it('is not opened over another value picked while the rest was on its way', async () => {
+		const { vm } = await make(5)
+		vm.startEdit({ row: 'r0', field: 'tags' })
+		vm.sel.pick({ row: 'r1', field: 'note' })
+		await wait()
+		expect(vm.sel.editing).toBeNull()
+	})
+	it('keeps every key typed while the rest was on its way', async () => {
+		const { vm } = await make(5)
+		for (const k of 'abc') vm.startEdit({ row: 'r0', field: 'tags' }, k)
+		await wait()
+		expect(vm.sel.seed).toBe('abc')
+	})
+	it('keeps the rest when its row is moved to another group', async () => {
+		const { db, vm } = await make(5)
+		vm.view.group = { field: 'tags', collapsed: [] }
+		vm.moveRowsBefore(['r0'], null, { from: 'o0', to: 'o1' })
+		await wait()
+		expect(db.cell('r0', 'tags').value).toHaveLength(79)
 	})
 	it('is whole in a row filled or pasted from it', async () => {
 		const { db, vm } = await make(5)
@@ -108,8 +134,45 @@ describe('rows not loaded', () => {
 		void vm.rows
 		vm.sel.pick({ row: 'r48', field: 'note' })
 		vm.sel.pick({ row: 'r501', field: 'note' }, true)
-		const lines = vm.copy().split('\n')
-		expect(vm.note !== '' || lines.every((l, i) => l === `note ${48 + i}`)).toBe(true)
+		expect(vm.copy()).toBe('')
+		expect(vm.note).toBe('Some of these values are still loading')
+		await wait()
+		expect(vm.note).toBe('These values are loaded now. Copy again')
+	})
+	it('a cut across a gap copies every row, and clears only what it copied', async () => {
+		const { db, source, vm } = await make(1000, { pageSize: 50 })
+		source.want(500, 540)
+		await wait()
+		void vm.rows
+		const cut = async (writeText: (t: string) => Promise<void>) => {
+			vi.stubGlobal('navigator', { clipboard: { writeText } })
+			vm.sel.pick({ row: 'r48', field: 'note' })
+			vm.sel.pick({ row: 'r501', field: 'note' }, true)
+			vm.copyTo({ setData: () => {} } as unknown as DataTransfer, true)
+			await wait(12)
+			vi.unstubAllGlobals()
+		}
+		await cut(() => Promise.reject(new Error('no')))
+		expect(db.cell('r300', 'note').value).toBe('note 300')
+		let text = ''
+		await cut(async (t) => void (text = t))
+		expect(text.split('\n')).toEqual(Array.from({ length: 454 }, (_, i) => `note ${48 + i}`))
+		expect([47, 48, 300, 501, 502].map((i) => db.cell(`r${i}`, 'note').value)).toEqual(['note 47', null, null, null, 'note 502'])
+	})
+	it('a range cleared, set or filled across a gap changes every row in it', async () => {
+		const { db, vm } = await make(1000, { pageSize: 50 })
+		const range = () => (vm.sel.pick({ row: 'r48', field: 'note' }), vm.sel.move(4, 0, true))
+		const at = () => [47, 48, 49, 50, 51, 52, 53].map((i) => db.cell(`r${i}`, 'note').value)
+		range()
+		vm.fillDown()
+		await wait()
+		expect(at()).toEqual(['note 47', 'note 48', 'note 48', 'note 48', 'note 48', 'note 48', 'note 53'])
+		vm.setAll(vm.sel.cells, 'x')
+		await wait()
+		expect(at()).toEqual(['note 47', 'x', 'x', 'x', 'x', 'x', 'note 53'])
+		vm.clear()
+		await wait()
+		expect(at()).toEqual(['note 47', null, null, null, null, null, 'note 53'])
 	})
 })
 

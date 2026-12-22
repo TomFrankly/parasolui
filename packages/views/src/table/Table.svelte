@@ -721,12 +721,7 @@
 	function oncopy(e: ClipboardEvent) {
 		if (vm.sel.editing || (!vm.sel.size && !vm.sel.rows.length)) return
 		e.preventDefault()
-		e.clipboardData?.setData('text/plain', vm.copy())
-	}
-	function oncut(e: ClipboardEvent) {
-		if (vm.sel.editing || (!vm.sel.size && !vm.sel.rows.length)) return
-		oncopy(e)
-		vm.clear()
+		vm.copyTo(e.clipboardData, e.type === 'cut')
 	}
 	function onpaste(e: ClipboardEvent) {
 		if (vm.sel.editing) return
@@ -913,7 +908,7 @@
 	aria-activedescendant={vm.sel.focus ? `dv-${vm.sel.focus.row}-${vm.sel.focus.field}` : undefined}
 	{onkeydown}
 	{oncopy}
-	{oncut}
+	oncut={oncopy}
 	{onpaste}
 	data-testid="table"
 	{@attach marquee(vm)}

@@ -199,7 +199,7 @@ export function triageKey(e: KeyboardEvent, vm: ViewModel): boolean {
 export function itemCopy(e: ClipboardEvent, vm: ViewModel) {
 	if (!vm.sel.rows.length) return
 	e.preventDefault()
-	e.clipboardData?.setData('text/plain', vm.copy())
+	vm.copyTo(e.clipboardData)
 }
 
 /**

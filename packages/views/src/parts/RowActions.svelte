@@ -53,14 +53,7 @@
 	const isMac = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform)
 	const mod = isMac ? '⌘' : 'Ctrl+'
 
-	async function copy() {
-		try {
-			await navigator.clipboard.writeText(vm.copy())
-			vm.tell('Copied', null)
-		} catch {
-			vm.tell(`Copy didn't go through; use ${mod}C`, null)
-		}
-	}
+	const copy = () => vm.copyTo(null)
 </script>
 
 <!-- In a read-only source the app's actions are what a row is for: they come first. -->
@@ -95,7 +88,7 @@
 	{#if targets.length > 1}
 		<DropdownMenu.Item onSelect={() => setLater(f.id)} data-testid="menu-edit-field"><ParasolIcon name="lucide:text-cursor-input" /><DropdownMenu.ItemText before="Edit " text={f.name} after={many} /></DropdownMenu.Item>
 	{:else}
-		<DropdownMenu.Item onSelect={() => vm.sel.edit({ row, field: f.id })}><ParasolIcon name="lucide:text-cursor-input" /><DropdownMenu.ItemText before="Edit " text={f.name} /></DropdownMenu.Item>
+		<DropdownMenu.Item onSelect={() => vm.startEdit({ row, field: f.id })}><ParasolIcon name="lucide:text-cursor-input" /><DropdownMenu.ItemText before="Edit " text={f.name} /></DropdownMenu.Item>
 	{/if}
 {/if}
 {#if moveTo.length && !range}
