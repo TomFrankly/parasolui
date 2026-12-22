@@ -8,9 +8,10 @@
 
 /**
  * Why it wasn't used: `changed` (the same thing was changed elsewhere), `gone` (what it belongs to was
- * deleted), `unreadable` (saved data the app couldn't read), `older` (left by an earlier visit, and since typed over).
+ * deleted), `unreadable` (saved data the app couldn't read), `older` (left by an earlier visit, and since typed over),
+ * `refused` (the place it's saved to said no).
  */
-export type CopyReason = 'changed' | 'gone' | 'unreadable' | 'older'
+export type CopyReason = 'changed' | 'gone' | 'unreadable' | 'older' | 'refused'
 export type KeptCopy = {
 	/** Its own name, for `discard`. */
 	name: string
@@ -25,11 +26,12 @@ export type KeptCopy = {
 }
 
 export class KeptCopies {
-	#prefix: string
+	#prefix: string | null
 	#list = $state.raw<KeptCopy[]>([])
 
-	constructor(key: string) {
-		this.#prefix = `${key}:copy:`
+	/** `key`: the app's prefix in localStorage. Null keeps them for this visit only. */
+	constructor(key: string | null) {
+		this.#prefix = key === null ? null : `${key}:copy:`
 		this.read()
 	}
 	/** What's kept, oldest first. Reactive. */
@@ -38,6 +40,7 @@ export class KeptCopies {
 	}
 	/** Reads them again (another tab may have kept or discarded some). */
 	read() {
+		if (this.#prefix === null) return
 		const found: KeptCopy[] = []
 		try {
 			for (let i = 0; i < localStorage.length; i++) {
@@ -59,9 +62,9 @@ export class KeptCopies {
 	keep(copy: Omit<KeptCopy, 'name' | 'at'>): boolean {
 		const value = JSON.stringify(copy.value)
 		if (this.#list.some((c) => c.of === copy.of && JSON.stringify(c.value) === value)) return true
-		const kept: KeptCopy = { ...copy, at: Date.now(), name: this.#prefix + Math.random().toString(36).slice(2) }
+		const kept: KeptCopy = { ...copy, at: Date.now(), name: (this.#prefix ?? '') + Math.random().toString(36).slice(2) }
 		try {
-			localStorage.setItem(kept.name, JSON.stringify({ of: kept.of, label: kept.label, why: kept.why, at: kept.at, value: kept.value }))
+			if (this.#prefix !== null) localStorage.setItem(kept.name, JSON.stringify({ of: kept.of, label: kept.label, why: kept.why, at: kept.at, value: kept.value }))
 		} catch {
 			return false
 		}
@@ -73,7 +76,7 @@ export class KeptCopies {
 		for (const c of this.#list) {
 			if (name !== undefined && c.name !== name) continue
 			try {
-				localStorage.removeItem(c.name)
+				if (this.#prefix !== null) localStorage.removeItem(c.name)
 			} catch {
 				// Blocked: nothing there.
 			}

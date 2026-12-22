@@ -315,7 +315,7 @@ export function saveQueue<T = unknown>(options: SaveQueueOptions<T>): SaveQueue<
 				await save(now, true)
 			} catch (e) {
 				if (!isRefused(e)) throw e
-				for (const c of now) copies.keep({ of: c.id, value: c.value, why: 'changed' })
+				for (const c of now) copies.keep({ of: c.id, value: c.value, why: 'refused' })
 				line.fail(e)
 			}
 		}
@@ -342,7 +342,7 @@ export function saveQueue<T = unknown>(options: SaveQueueOptions<T>): SaveQueue<
 		} catch (e) {
 			// Cleared since: nobody wants it any more.
 			if (sent === batch) {
-				if (isRefused(e)) for (const c of batch) copies.keep({ of: c.id, value: c.value, why: 'changed' })
+				if (isRefused(e)) for (const c of batch) copies.keep({ of: c.id, value: c.value, why: 'refused' })
 				// Back in line, unless changed since.
 				else for (const c of batch) if (!waiting.has(c.id)) waiting.set(c.id, { value: c.value, at: c.at, again: true })
 			}
