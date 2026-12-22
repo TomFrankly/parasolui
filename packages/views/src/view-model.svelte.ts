@@ -65,8 +65,10 @@ const ARRANGE_LIMIT: Record<ViewKind, number> = { board: 25, table: 50, list: 50
 
 /** How the open row shows: beside the view, in a dialog over it, or in its place (core/view's OpenIn). */
 export type OpenAs = OpenIn
-import { blankCells, clearCells, copyBlock, exportCSV, fillDown, fillSeries, importCSV, overridesInField, pasteText, setAll, writable, type ImportResult } from './core/commands'
+import { blankCells, clearCells, copyBlock, exportCSV, fillDown, fillSeries, importCSV, overridesInField, pasteBlock, setAll, writable, type ImportResult, type Pasted } from './core/commands'
 import { isBlock, parseTSV } from './core/clipboard'
+import { CELLS_TYPE, copyCells, readCells, type CopiedCells } from './core/cells'
+import { copyParts } from './put-on-clipboard'
 import { refResolver } from './core/refs'
 import { editText, formatValue, givesNumber, isEmpty, NO_GROUP, typeOf } from './core/types'
 import { isRich, plainText } from './core/rich'
@@ -1238,10 +1240,13 @@ export class ViewModel {
 		let late = false
 		this.held(rows, fields, (rows) => {
 			const text = copyBlock(this.source, rows, fields)
+			// The stored values go along, for a paste into a view here: the text is what other apps get.
+			const parts = { 'text/plain': text, [CELLS_TYPE]: copyCells(this.source, rows, fields) }
 			if (!late && data) {
-				data.setData('text/plain', text)
+				for (const [type, part] of Object.entries(parts)) data.setData(type, part)
 				return cleared(rows)
 			}
+			if (copyParts(parts)) return this.tell('Copied', null), cleared(rows)
 			navigator.clipboard.writeText(text).then(
 				() => (this.tell('Copied', null), cleared(rows)),
 				() => this.tell(late ? 'These values are loaded now. Copy again' : 'Copy didn’t go through. Use the keyboard to copy instead', null),
@@ -1250,8 +1255,10 @@ export class ViewModel {
 		late = true
 	}
 
-	paste(text: string) {
+	/** Pastes text at the selection. `stored`: what the clipboard holds under CELLS_TYPE, the values the text was copied with. */
+	paste(text: string, stored?: string) {
 		if (!text) return
+		const cells = readCells(stored)
 		const at = this.sel.size
 			? this.sel.block
 			: this.sel.rows.length
@@ -1261,20 +1268,20 @@ export class ViewModel {
 					}
 				: null
 		if (!at) return
-		if (!this.positional && !at.rows.some(isPendingRow)) return this.#pasteInto(text, at, this.rows)
+		if (!this.positional && !at.rows.some(isPendingRow)) return this.#pasteInto(text, at, this.rows, cells)
 		// Counted by position, so a paste over rows not loaded goes into those, not the next loaded ones.
 		const lines = parseTSV(text).length
 		const top = this.order.indexOf(at.rows[0])
-		this.held(orderSlice(this.order, top, top + Math.max(lines, at.rows.length)), [], (rows) => this.#pasteInto(text, { rows: rows.slice(0, at.rows.length), fields: at.fields }, rows))
+		this.held(orderSlice(this.order, top, top + Math.max(lines, at.rows.length)), [], (rows) => this.#pasteInto(text, { rows: rows.slice(0, at.rows.length), fields: at.fields }, rows, cells))
 	}
-	#pasteInto(text: string, at: { rows: string[]; fields: string[] }, rows: string[]) {
+	#pasteInto(text: string, at: { rows: string[]; fields: string[] }, rows: string[], cells: CopiedCells | null) {
 		const s = this.source
 		const order = { rows, fields: this.fieldIds }
 		// More lines than rows below: rows are added for the rest, as Sheets and Notion do, in the
 		// same undo step. Not in a grouped view, where a new row's group would be a guess.
-		const lines = text.replace(/\r?\n$/, '').split(/\r?\n/).length
+		const lines = parseTSV(text).length
 		const short = isBlock(text) ? order.rows.indexOf(at.rows[0]) + lines - order.rows.length : 0
-		let n = 0
+		let done: Pasted
 		if (short > 0 && s.addRow && s.transact && !this.result.groups && order.rows.length) {
 			s.transact(`Paste ${lines} rows`, () => {
 				const after = s.rows.indexOf(order.rows.at(-1)!) + 1
@@ -1284,9 +1291,9 @@ export class ViewModel {
 					this.fillNew(id)
 					added.push(id)
 				}
-				n = pasteText(s, text, at, { rows: [...order.rows, ...added], fields: order.fields })
+				done = pasteBlock(s, text, at, { rows: [...order.rows, ...added], fields: order.fields }, cells)
 			})
-		} else n = pasteText(s, text, at, order)
+		} else done = pasteBlock(s, text, at, order, cells)
 		// A block pasted at one value selects what it filled, as spreadsheets do.
 		if (isBlock(text) && this.sel.size === 1 && this.sel.anchor) {
 			const lines = parseTSV(text)
@@ -1299,7 +1306,10 @@ export class ViewModel {
 			}
 			this.sel.pick(end, true)
 		}
-		this.#say(n ? `Pasted ${n === 1 ? 'a value' : `${n} values`}` : 'Nothing pasted')
+		const { wrote, unfit, locked } = done!
+		const rest = [unfit ? `${unfit} didn’t fit` : '', locked ? `${locked} can’t be changed` : ''].filter(Boolean)
+		if (wrote) this.#say([`Pasted ${wrote === 1 ? 'a value' : plural(wrote, 'value')}`, ...rest].join(' · '))
+		else this.tell(['Nothing pasted', ...rest].join(' · '), null)
 	}
 
 	/** The view as a CSV file: the rows that show, in order, with the fields that show. */

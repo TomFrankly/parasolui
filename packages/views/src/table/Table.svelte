@@ -20,6 +20,7 @@
 	import SyncMark from '../parts/SyncMark.svelte'
 	import { isOverride, type Field } from '../core/model'
 	import { copyValueText, writable } from '../core/commands'
+	import { CELLS_TYPE } from '../core/cells'
 	import { CopyButton } from '@parasolui/ui/copy-button'
 	import { kitHost } from '@parasolui/ui/host'
 	import { moveFieldBefore, openTip, setWidth, rowHeightOf, rowStyleOf, showsLines, wraps } from '../core/view'
@@ -733,7 +734,7 @@
 	function onpaste(e: ClipboardEvent) {
 		if (vm.sel.editing) return
 		e.preventDefault()
-		vm.paste(e.clipboardData?.getData('text/plain') ?? '')
+		vm.paste(e.clipboardData?.getData('text/plain') ?? '', e.clipboardData?.getData(CELLS_TYPE))
 	}
 
 	// The focused value scrolls into view (clear of the frozen columns and the header), drawn first

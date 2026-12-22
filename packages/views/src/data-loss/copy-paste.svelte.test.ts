@@ -4,8 +4,8 @@
 import { describe, expect, it } from 'vitest'
 import { MemorySource } from '../sources/memory.svelte'
 import { ViewModel } from '../view-model.svelte'
-import { exportCSV, importCSV, makeView, type Field, type Value } from '../core'
-import { NAME, oneField, opt } from './helpers'
+import { exportCSV, importCSV, isRich, makeView, plainText, type Field, type Value } from '../core'
+import { copied, NAME, oneField, opt, pasted, stored } from './helpers'
 
 const OPTIONS = [opt('a', 'Red'), opt('b', 'Red, dark'), opt('c', 'red')]
 const CASES: [string, Partial<Field>, Value][] = [
@@ -42,20 +42,78 @@ const CASES: [string, Partial<Field>, Value][] = [
 describe('copy, then paste into another row of the same table', () => {
 	it.each(CASES)('%s', (_, f, value) => {
 		const { source, vm } = oneField(f, value)
+		const before = stored(source)
 		vm.sel.pick({ row: 'one', field: 'f' })
-		const text = vm.copy()
+		const data = copied(vm)
 		vm.sel.pick({ row: 'two', field: 'f' })
-		vm.paste(text)
+		pasted(vm, data)
 		expect(source.cell('two', 'f').value).toEqual(value)
 		expect(source.cell('one', 'f').value).toEqual(value)
+		vm.undo()
+		expect(stored(source)).toBe(before)
+	})
+})
+
+describe('copy, then paste into another property', () => {
+	/** A value of the property `from`, pasted into `to`. */
+	function across(from: Partial<Field>, value: Value, to: Partial<Field>, was?: Value) {
+		const fields = [structuredClone(NAME), { id: 'a', name: 'A', type: 'text', ...from } as Field, { id: 'b', name: 'B', type: 'text', ...to } as Field]
+		const source = new MemorySource(fields, [{ id: 'r', values: { name: 'R', a: value, ...(was === undefined ? {} : { b: was }) } }])
+		const vm = new ViewModel(source, makeView(source.fields, { kind: 'table' }))
+		vm.sel.pick({ row: 'r', field: 'a' })
+		const data = copied(vm)
+		vm.sel.pick({ row: 'r', field: 'b' })
+		pasted(vm, data)
+		return { got: source.cell('r', 'b').value, options: source.fields[2].options?.map((o) => o.label), vm }
+	}
+	it('goes by an option’s name where its id means something else, and makes the ones that are missing', () => {
+		const to = { type: 'multi', options: [opt('b', 'Other'), opt('z', 'Red, dark')] } as Partial<Field>
+		expect(across({ type: 'multi', options: OPTIONS }, ['b'], to).got).toEqual(['z'])
+		const more = across({ type: 'multi', options: OPTIONS }, ['a', 'b'], to)
+		expect(more.options).toEqual(['Other', 'Red, dark', 'Red'])
+		expect(more.got).toHaveLength(2)
+	})
+	it('several options do not become one made-up option in a property of one', () => {
+		const got = across({ type: 'multi', options: OPTIONS }, ['a', 'b'], { type: 'choice', options: OPTIONS }, 'c')
+		expect(got).toMatchObject({ got: 'c', options: ['Red', 'Red, dark', 'red'] })
+		expect(got.vm.note).toBe('Nothing pasted · 1 didn’t fit')
+		expect(across({ type: 'multi', options: OPTIONS }, ['b'], { type: 'choice', options: OPTIONS }).got).toBe('b')
+	})
+	it('several pages do not go into a relation of one', () => {
+		expect(across({ type: 'ref', many: true }, ['a', 'b'], { type: 'ref' }, 'c').got).toBe('c')
+		expect(across({ type: 'ref', many: true }, ['a'], { type: 'ref' }).got).toBe('a')
+		expect(across({ type: 'ref' }, 'a', { type: 'ref', many: true }).got).toEqual(['a'])
+	})
+	it('of another type is the text', () => {
+		expect(across({ type: 'number' }, 2.5, { type: 'text' }).got).toBe('2.5')
+		expect(across({ type: 'text' }, { rich: [[{ text: 'b', bold: true }]] }, { type: 'text', plain: true }).got).toBe('b')
+	})
+	it('a clipboard made by something else can put in nothing a value can not be', () => {
+		const { source, vm } = oneField({ type: 'text' }, 'kept')
+		vm.sel.pick({ row: 'one', field: 'f' })
+		const put = (type: string, v: unknown) => vm.paste('text', JSON.stringify({ v: 1, fields: [{ id: 'f', type }], rows: [[v]] }))
+		put('text', { rich: [[{ text: 'x', bold: true, link: 'javascript:alert(1)' }]] })
+		expect(source.cell('one', 'f').value).toEqual({ rich: [[{ text: 'x', bold: true }]] })
+		put('text', { any: 'thing' })
+		expect(source.cell('one', 'f').value).toBe('text')
+		vm.paste('one\ntwo', JSON.stringify({ v: 1, fields: [{ id: 'f', type: 'text' }], rows: [['not this']] }))
+		expect(source.cell('one', 'f').value).toBe('one')
+		vm.paste('plain', '{"v":1,"fields":null}')
+		expect(source.cell('one', 'f').value).toBe('plain')
 	})
 })
 
 describe('export as CSV, then import it', () => {
+	// A file holds text alone, so bold and links read as their words.
 	it.each(CASES.filter(([, f]) => f.type !== 'image'))('%s', (_, f, value) => {
 		const { source } = oneField(f, value)
 		importCSV(source, exportCSV(source, ['one'], ['name', 'f']))
-		expect(source.cell(source.rows[2], 'f').value).toEqual(value)
+		expect(source.cell(source.rows[2], 'f').value).toEqual(isRich(value) ? plainText(value) : value)
+	})
+	it('writes what a spreadsheet reads: plain digits, ISO dates, names quoted only where a comma would split them', () => {
+		const fields: Field[] = [structuredClone(NAME), { id: 'n', name: 'N', type: 'number', decimals: 1 }, { id: 'd', name: 'D', type: 'date', dateFormat: 'dmy' }, { id: 't', name: 'T', type: 'multi', options: OPTIONS }]
+		const source = new MemorySource(fields, [{ id: 'r', values: { name: 'R', n: 1234.567, d: '2026-11-12', t: ['a', 'b'] } }])
+		expect(exportCSV(source, ['r'], ['name', 'n', 'd', 't'])).toBe('Name,N,D,T\nR,1234.567,2026-11-12,"Red, ""Red, dark"""')
 	})
 })
 
@@ -96,7 +154,7 @@ describe('what a paste reaches', () => {
 		vm.sel.pick({ row: 'r0', field: 'd' })
 		vm.paste('1\t2\t3')
 		expect(at(0)).toEqual(['n0', 'b0', 'c0', '1'])
-		expect(vm.note).not.toBe('Pasted a value')
+		expect(vm.note).toBe('Pasted a value · 2 didn’t fit')
 	})
 	it('in a grouped view, lines past the last row are not dropped without a word', () => {
 		const { source, vm } = grid(2)

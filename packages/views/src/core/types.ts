@@ -536,7 +536,7 @@ export const TYPES: Record<FieldType, TypeDef> = {
 		format: refText,
 		// Ids (or names the resolver finds), comma-separated when the field holds several.
 		parse: (t, f) => {
-			const parts = (f.many ? t.split(',') : [t]).map((s) => s.trim()).filter(Boolean)
+			const parts = (f.many ? namesFrom(t) : [t.trim()]).filter(Boolean)
 			if (!parts.length) return { value: f.many ? [] : null }
 			const found = parts.map((p) => parseRef(p, f.refKinds))
 			if (found.some((id) => id === undefined)) return { value: undefined }
@@ -580,6 +580,20 @@ export function editText(v: Value, f: Field, kinds?: KindDefs): string {
 }
 /** A value as one line of text, as its field's kind (or stored type) writes it. */
 export const formatValue = (v: Value, f: Field, kinds?: KindDefs) => (givesNumber(v, f) ? TYPES.number.format(v, f) : typeOf(f, kinds).format(v, f))
+/**
+ * A value as text that reads back as the same value, for a file (Export as CSV): a number with all
+ * its digits and no commas, a date as `YYYY-MM-DD` or its ISO timestamp, a name with a comma in it in
+ * quotes. A kind that writes values its own way, and an ID, are as they show.
+ */
+export function exactText(v: Value, f: Field, kinds?: KindDefs): string {
+	const t = typeOf(f, kinds)
+	if (t.format !== TYPES[f.type].format || f.auto === 'id') return formatValue(v, f, kinds)
+	if (typeof v === 'number') return String(v)
+	if (f.type === 'date') return typeof v === 'string' && (isDate(v) || isDateTime(v)) ? v : ''
+	if (f.type === 'multi') return namesText(ids(v).map((id) => labelOf(f, id)))
+	if (f.type === 'ref' && f.many) return namesText(ids(v).map(refName))
+	return t.format(v, f)
+}
 /**
  * A formula's number in a property that isn't a Number (its runner gives a number to a text
  * property): it reads, aligns and lines up its digits as a Number's value does.
