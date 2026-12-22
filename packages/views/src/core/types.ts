@@ -334,20 +334,65 @@ function timeOf(v: Value): number {
 	return isDateTime(v) ? Date.parse(v) : NaN
 }
 
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
+/** The day a date starts with, in the forms people write one: `[pattern, year, month, day]`, each a group of it (0: left out). */
+const MONTH = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?'
+const MONTH_DAY = '(\\d{1,2})(?:st|nd|rd|th)?'
+const DAYS: [RegExp, number, number, number][] = (
+	[
+		// 2026-1-5, 2026/11/12
+		['(\\d{4})([-/.])(\\d{1,2})\\2(\\d{1,2})', 1, 3, 4],
+		// 11/12/2026, 11-12-2026, 11/12/26: month first
+		['(\\d{1,2})([-/.])(\\d{1,2})\\2(\\d{4}|\\d{2})', 4, 1, 3],
+		['(\\d{1,2})/(\\d{1,2})', 0, 1, 2],
+		// Nov 12, 2026; November 12
+		[`${MONTH}[ -]?${MONTH_DAY}(?:,? ?-?(\\d{4}))?`, 3, 1, 2],
+		// 12 Nov 2026, 12-Nov-26
+		[`${MONTH_DAY}[ -]?(?:of )?${MONTH}(?:,?[ -]?(\\d{4}|\\d{2}(?! ?[ap:])))?`, 3, 2, 1],
+		// Nov 2026: its first day
+		[`${MONTH} (\\d{4})`, 2, 1, 0],
+	] as const
+).map(([p, y, m, d]) => [new RegExp(`^${p}(?![\\d/.-])`), y, m, d])
+const TIME = /^(?:t|,? ?(?:at )?)(\d{1,2})(?::(\d{2})(?::(\d{2})(?:\.\d+)?)?)? ?([ap])?\.?(?:m\.?)? ?(z|(?:gmt|utc)?(?:[+-]\d{2}:?\d{2})?)(?: ?\([^)]*\))?$/
+
 /**
- * Text as a date: `YYYY-MM-DD`, an ISO timestamp (kept as it is), or anything Date can read ("Nov 12
- * 2026", "Nov 12 2026 3:45 pm"). Text with a time of day becomes a local `YYYY-MM-DDTHH:mm`; without
- * one, a day.
+ * Text as a date: `YYYY-MM-DD`, an ISO timestamp (kept as it is), or a date as people write one
+ * ("Nov 12 2026", "12 November", "11/12/2026", "Thu, Nov 12 2026 3:45 pm"). Text with a time of day
+ * becomes a local `YYYY-MM-DDTHH:mm`; without one, a day. No year is this year, no day the month's
+ * first. Anything else isn't a date, however many numbers are in it ("Item 5"), and nor is a day that
+ * isn't on the calendar (Feb 30).
  */
-export function parseDate(t: string): string | undefined {
-	const s = t.trim()
-	if (isDate(s) || isDateTime(s)) return s
-	const ms = Date.parse(s)
-	if (Number.isNaN(ms)) return undefined
-	const d = new Date(ms)
-	const day = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-	if (!/\d:\d{2}/.test(s)) return day
-	return `${day}T${pad(d.getHours())}:${pad(d.getMinutes())}${d.getSeconds() ? `:${pad(d.getSeconds())}` : ''}`
+export function parseDate(t: string, now = new Date()): string | undefined {
+	const typed = t.trim()
+	const real = (y: number, m: number, d: number) => m >= 1 && m <= 12 && d >= 1 && d <= new Date(y, m, 0).getDate()
+	if (isDate(typed) || isDateTime(typed)) return real(...(typed.slice(0, 10).split('-').map(Number) as [number, number, number])) ? typed : undefined
+	const s = typed.toLowerCase().replace(/\s+/g, ' ').replace(/^(?:mon|tue(?:s)?|wed(?:nes)?|thu(?:rs|r)?|fri|sat(?:ur)?|sun)(?:day)?\.?,? /, '')
+	for (const [form, y, m, d] of DAYS) {
+		const at = form.exec(s)
+		if (!at) continue
+		const n = y && at[y] ? Number(at[y]) : now.getFullYear()
+		const year = at[y]?.length === 2 && y ? n + (n < 50 ? 2000 : 1900) : n
+		const month = MONTHS.indexOf(at[m].slice(0, 3)) + 1 || Number(at[m])
+		const day = d ? Number(at[d]) : 1
+		if (!real(year, month, day)) return undefined
+		const key = `${String(year).padStart(4, '0')}-${pad(month)}-${pad(day)}`
+		const rest = s.slice(at[0].length)
+		if (!rest) return key
+		const c = TIME.exec(rest)
+		if (!c || !(c[2] || c[4])) return undefined
+		const h = Number(c[1])
+		const hour = c[4] ? (h % 12) + (c[4] === 'p' ? 12 : 0) : h
+		if (h > 23 || (c[4] && (h < 1 || h > 12)) || Number(c[2] ?? 0) > 59 || Number(c[3] ?? 0) > 59) return undefined
+		const local = `${key}T${pad(hour)}:${c[2] ?? '00'}${Number(c[3] ?? 0) ? `:${c[3]}` : ''}`
+		if (!c[5]) return local
+		// A zone: the same moment, on this computer's clock.
+		const zone = c[5].replace(/^(?:gmt|utc)/, '') || 'z'
+		const moment = new Date(local + zone)
+		if (Number.isNaN(moment.getTime())) return undefined
+		const sec = moment.getSeconds()
+		return `${moment.getFullYear()}-${pad(moment.getMonth() + 1)}-${pad(moment.getDate())}T${pad(moment.getHours())}:${pad(moment.getMinutes())}${sec ? `:${pad(sec)}` : ''}`
+	}
+	return undefined
 }
 
 // A date filter compares days: a timestamp is on the day it falls on (locally), a day is its own.
@@ -392,6 +437,8 @@ const dateOps: FilterOp[] = [
 ]
 
 const refName = (id: string) => refInfo(id).name
+/** The names of the things a ref value points at. */
+export const refNames = (v: Value) => ids(v).map(refName)
 const refText = (v: Value) => ids(v).map(refName).join(', ')
 /** Whether a ref value holds any of the things a rule picked: by id, or by name (a rule typed before refs were picked from a list). */
 const refAny = (v: Value, a: Value) => {
