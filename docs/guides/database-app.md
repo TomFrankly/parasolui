@@ -73,6 +73,8 @@ Put `SaveNotice` at the top of the app. It shows nothing while all is well:
 
 It says when changes aren't saved yet and why, when saved data can't be opened, and when work was kept as a copy: the row it was written in is gone, someone else changed the same block, or the store refused it. Each copy has **Copy** and **Discard**, and stays in the browser until it's discarded.
 
+If the browser has no room for a copy, `SaveNotice` shows that one first and asks the person to copy it. Closing the tab asks first too, until there's room and the copy is stored.
+
 To write your own message, read the same things: `error`, `unreadable`, `raw` and `copies`. `onError` is called when saving starts to fail.
 
 A save that fails is tried again until it works. If your store or server refuses a change for good (it's too long, or the person may not edit it), throw `SaveRefused` from `@parasolui/ui/unsaved` in place of an ordinary error:
@@ -83,6 +85,10 @@ if (!res.ok) throw new Error(`The server said ${res.status}`)
 ```
 
 A refused value goes back to what it was, with what was typed kept as a copy. After any other error it stays on screen and is sent again.
+
+Changes made close together are saved together. When your server refuses them, `QuerySource` and `saveQueue` send them again in smaller parts until they find the ones it won't take, and only those are taken back. So a refused save must save none of what came with it.
+
+A `persistSource` with a `store` saves the whole source, so there's no single change to take back: it treats `SaveRefused` as any other error, says so, and keeps trying.
 
 ## Saving a source in this browser
 

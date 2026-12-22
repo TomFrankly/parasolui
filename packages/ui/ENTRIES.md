@@ -1822,6 +1822,7 @@ Anything else in the package is private and can move.
 - `isRefused`
 - `keepUnsaved`
 - `onPageLeave`
+- `saveInParts`
 - `saveQueue`
 
 ## `@parasolui/ui/utils`
