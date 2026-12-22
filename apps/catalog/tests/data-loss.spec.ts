@@ -128,6 +128,25 @@ for (const part of ['dialog', 'drawer']) {
 	})
 }
 
+test.describe('typed in Settings', () => {
+	// Settings save as they change, so there's nothing to ask about: whatever closes it, the last field typed in is kept.
+	const ways: [string, (page: Page) => Promise<unknown>][] = [
+		['a click outside', (page) => page.mouse.click(8, 8)],
+		['its close button', (page) => page.getByRole('dialog').getByRole('button', { name: /^Close/ }).click()],
+		['another page of settings', (page) => page.getByRole('button', { name: 'About' }).or(page.getByRole('tab', { name: 'About' })).first().click()],
+		['Escape', (page) => page.keyboard.press('Escape')],
+	]
+	for (const [how, close] of ways)
+		test(`is kept after ${how}`, async ({ page }) => {
+			await open(page, 'settings')
+			await button(page, 'Open').click()
+			await page.getByRole('textbox', { name: 'Signature' }).fill('Best, Sam')
+			await page.getByRole('textbox', { name: 'Workspace name' }).fill('New name')
+			await close(page)
+			await expect(given(page)).toHaveText('10 · New name · Best, Sam')
+		})
+})
+
 test('a tag half typed is dropped by a click outside, as in Notion, and nothing else is', async ({ page }) => {
 	await open(page, 'tags')
 	await button(page, 'Tags').click()

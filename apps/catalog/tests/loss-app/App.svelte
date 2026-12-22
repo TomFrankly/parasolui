@@ -4,8 +4,10 @@
 	import { vaultKeyStore } from '@parasolui/sources'
 	import { Button } from '@parasolui/ui/button'
 	import { ChatComposer } from '@parasolui/ui/chat'
+	import { SettingRow, SettingsDialog } from '@parasolui/ui/desktop'
 	import * as Dialog from '@parasolui/ui/dialog'
 	import * as Drawer from '@parasolui/ui/drawer'
+	import { Input } from '@parasolui/ui/input'
 	import { InlineEdit } from '@parasolui/ui/inline-edit'
 	import { lazy, openLater } from '@parasolui/ui/lazy'
 	import { NumberField } from '@parasolui/ui/number-field'
@@ -68,6 +70,18 @@
 		</Part.Content>
 	</Part.Root>
 	<p data-testid="given">{size} · {seconds} · {name}</p>
+{:else if at === 'settings'}
+	<Button onclick={() => (open = true)}>Open</Button>
+	<SettingsDialog bind:open pages={[{ id: 'general', label: 'General' }, { id: 'about', label: 'About' }]}>
+		{#snippet content(p)}
+			{#if p.id === 'general'}
+				<SettingRow label="Workspace name"><Input aria-label="Workspace name" value={name} onchange={(e) => (name = e.currentTarget.value)} /></SettingRow>
+				<SettingRow label="Size"><NumberField bind:value={size} label="Size" /></SettingRow>
+				<SettingRow label="Signature"><Input aria-label="Signature" bind:value={feedback} /></SettingRow>
+			{/if}
+		{/snippet}
+	</SettingsDialog>
+	<p data-testid="given">{size} · {name} · {feedback}</p>
 {:else if at === 'tags'}
 	<Button onclick={() => (picker = !picker)}>Tags</Button>
 	{#if picker}<TagPicker label="Tags" autofocus multiple options={made.map((label) => ({ id: label, label }))} oncreate={(label) => (made = [...made, label])} onclose={() => (picker = false)} />{/if}
