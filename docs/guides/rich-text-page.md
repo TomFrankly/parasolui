@@ -37,8 +37,13 @@ Another tab, another device or a sync can change the page while it's open. Pass 
 
 - Changes to different blocks are both kept.
 - If both sides changed the same block, the words typed here stay, and a notice shows the other version with **Keep both** and **Keep mine**. To show it your own way, take it from `onconflict` and return `true`.
+- Until someone answers that notice, the page you're handed has both versions, one under the other. If the page or the tab closes first, neither is lost. **Keep mine** saves the page again without the other one.
 - A copy of something the editor saved a moment ago is ignored, so a slow store can't take out newer words.
 - Undo takes back what was typed here, not what came in.
+
+The code that puts two versions together loads after the page has shown. If it can't load, for example offline, the editor saves nothing over the version that came in. A notice says that what was typed isn't saved, with **Save mine instead**, and the editor tries again when someone types or the connection returns.
+
+If the page or the tab closes before that code has loaded, or is hidden, the editor hands over your page with the other version's changed blocks added. Nothing is left out, but a block both sides changed is there twice, and a block deleted on one side can come back.
 
 To put back an older version on purpose, such as one from a version history, open it as a new page: change the `{#key}` too. Otherwise, the editor can take it for a late copy of its own save.
 

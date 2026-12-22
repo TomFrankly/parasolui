@@ -25,6 +25,11 @@ export class KnownPages {
 	drop(doc: Node): void {
 		this.#pages = this.#pages.filter((p) => p.doc !== doc);
 	}
+	/** The newest version there is says what `doc` does. */
+	isNewest(doc: Node): boolean {
+		const newest = this.#pages.at(-1);
+		return !!newest && sameBlock(newest.doc, doc);
+	}
 	/**
 	 * The app gave its page: true when it's one of these, so there is nothing new in it. `doc` null is
 	 * the newest itself (the app holds the very JSON it was handed). An older one is real once the app

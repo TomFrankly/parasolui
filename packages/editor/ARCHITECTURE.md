@@ -352,7 +352,12 @@ Undo steps follow these rules on top of prosemirror-history (`extensions/history
   saves. A `doc` that is one of those saves is a late copy and is ignored. Any other is merged by
   block (`mergeDocs`): changes to different blocks are both kept; where both changed the same
   block, what was typed here stays and the other version goes to `onconflict`, or to the notice
-  under the page (`ui/ChangedElsewhere.svelte`: Keep both, Keep mine). A page that can't be read is
+  under the page (`ui/ChangedElsewhere.svelte`: Keep both, Keep mine). While that notice is
+  unanswered, every page handed over holds both versions (`withBoth`), so closing at any moment loses
+  neither; the page on show has this side's only, and one that comes back or in is shown without
+  the copies (`join`, `ui/changed-elsewhere.ts`). That code loads when idle. Until it has, or when it
+  can't, a page that came in is kept and nothing is saved over it; it's tried again at the next typing and
+  on `online`, and a notice in the editor's own code offers **Save mine instead**. A page that can't be read is
   never saved over, by typing or by the page tree; words typed before it came are saved only with
   **Save mine instead**.
 - **Handing back**: `onchange` runs after a 400 ms pause, and at least every 1.5 s while typing goes
@@ -360,7 +365,9 @@ Undo steps follow these rules on top of prosemirror-history (`extensions/history
 - **Leaving**: PageEditor saves typing not yet handed back and ends the typing step on `pagehide`,
   `beforeunload` and a hidden tab (`onPageLeave`, `endStep`). `onexit` gets the reason as its
   third argument: `'closing'` (send with keepalive) or `'hidden'` (the page is still there:
-  save as usual, so the app keeps its own bookkeeping, a document's revision).
+  save as usual, so the app keeps its own bookkeeping, a document's revision). With a page from
+  elsewhere still waiting for the code that joins the two, it gets both in one, block by block
+  (`bothPages`, `core/reload.ts`): a block changed on both sides is there twice.
 
 ## Markdown
 

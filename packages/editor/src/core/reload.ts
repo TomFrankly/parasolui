@@ -12,6 +12,7 @@
 import { Fragment, Mark, Slice, type Node } from 'prosemirror-model';
 import type { EditorView } from 'prosemirror-view';
 import { ReplaceStep, Transform } from 'prosemirror-transform';
+import { withIds } from '../model/ids';
 import { RELOAD } from './runtime';
 
 const sameValue = (a: unknown, b: unknown) => a === b || JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
@@ -194,4 +195,22 @@ export function reloadDoc(view: EditorView, next: Node): boolean {
 	if (!tr.docChanged) return false;
 	view.dispatch(tr.setMeta(RELOAD, true).setMeta('addToHistory', false));
 	return true;
+}
+
+/**
+ * Both pages in one without the code that joins them (merge.ts, loaded later): `mine`, with each block of
+ * `theirs` that is neither in it nor in a page both knew (`bases`) put after the one it follows. For a page
+ * handed over as the editor goes away: a block changed on both sides is there twice, and nothing is lost.
+ */
+export function bothPages(mine: Node, theirs: Node, bases: readonly Node[]): Node {
+	const blocks = [...mine.children];
+	let at = 0;
+	let added = 0;
+	pairBlocks(theirs, mine).forEach((j, i) => {
+		const y = theirs.child(i);
+		if (j >= 0) at = Math.max(at, j + 1);
+		if ((j >= 0 && sameBlock(y, mine.child(j))) || (y.isTextblock && !y.content.size) || bases.some((b) => b.children.some((x) => sameBlock(x, y)))) return;
+		blocks.splice(at + added++, 0, y);
+	});
+	return withIds(mine.copy(Fragment.from(blocks)));
 }

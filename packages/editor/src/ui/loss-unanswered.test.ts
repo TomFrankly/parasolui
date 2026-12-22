@@ -3,6 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/svelte'
 import { flushSync } from 'svelte'
+import { Rng } from '../testing/arbitrary'
 import type { PageEditorHandle } from './history.svelte'
 
 /** Whether the joining code can be fetched. Each test starts without it. */
@@ -125,12 +126,15 @@ describe('a notice about a block changed on both sides, not answered yet', () =>
 		expect(e.shown()).toEqual([...MINE, 'New'])
 		e.press('Keep both')
 		await e.settle()
-		expect(e.saved()).toEqual([...BOTH, 'New'])
+		// The app has that very page already.
+		expect(e.shown()).toEqual([...BOTH, 'New'])
 	})
 	it.each([['my', 0, ['Tent theirs', 'End']], ['the other', 1, MINE]])('%s version deleted elsewhere from the page that holds both answers it', async (_, gone, want) => {
 		const e = await conflicted()
 		await vi.advanceTimersByTimeAsync(20_000)
 		const both = copy(e.onchange.mock.calls.at(-1)![0]) as Json
+		// The app has that page: only then is a page as it was before a change, and not a late answer.
+		await e.come(copy(both))
 		both.content!.splice(gone as number, 1)
 		await e.come(both)
 		await e.settle()
@@ -145,6 +149,35 @@ describe('a notice about a block changed on both sides, not answered yet', () =>
 		e.press('Save mine instead')
 		await e.settle()
 		expect(e.saved()).toEqual(BOTH)
+	})
+	it('typing on, and leaving again and again, still has the other version once', async () => {
+		const e = await conflicted()
+		for (const key of ['!', '?']) {
+			e.type(key)
+			e.leave()
+			await e.come(copy(e.onexit.mock.calls.at(-1)![0]))
+			await e.settle()
+		}
+		expect(e.shown()).toEqual(['Tent mine!?', 'End'])
+		expect(e.left()).toEqual(['Tent mine!?', 'Tent theirs', 'End'])
+		screen.getByRole('button', { name: 'Keep both' })
+	})
+	it('Keep both can be undone, and the page saved is the one shown', async () => {
+		const e = await conflicted()
+		e.press('Keep both')
+		e.handle.history.undo()
+		await e.settle()
+		expect(e.shown()).toEqual(MINE)
+		expect(e.saved()).toEqual(MINE)
+	})
+	it('the other window writes in that block again: one notice, with its latest words', async () => {
+		const e = await conflicted()
+		e.type('!')
+		await e.come(page(p('a', 'Tent theirs, longer'), p('z', 'End')))
+		await e.settle()
+		expect(e.shown()).toEqual(['Tent mine!', 'End'])
+		expect(e.saved()).toContain('Tent theirs, longer')
+		expect(e.saved()).toContain('Tent mine!')
 	})
 	it('the app shows it itself: only my version is saved', async () => {
 		const e = await conflicted({ onconflict: () => true })
@@ -191,7 +224,7 @@ describe('a page that comes in while the code that joins two versions can’t lo
 		expect(e.saved()).toEqual(['Tent mine!', 'Theirs', 'End'])
 		expect(document.body.textContent).not.toMatch(/isn.t saved/)
 	})
-	it('or when the connection returns', async () => {
+	it('or once back online', async () => {
 		const e = await apart()
 		net.on = true
 		window.dispatchEvent(new Event('online'))
@@ -254,3 +287,55 @@ describe('a page that comes in while the code that joins two versions can’t lo
 		expect(e.saved()).toEqual(JOINED)
 	})
 })
+
+it('two windows writing in the same blocks, notices answered or not, tabs left and closed: every word ends up saved', async () => {
+	for (let seed = 0; seed < 150; seed++) {
+		const rng = new Rng(seed)
+		net.on = true
+		net.forget.forEach((f) => f())
+		let stored: Json = page(p('a', 'one'), p('b', 'two'), p('c', 'three'))
+		const sent: number[] = []
+		const store = (w: number) => (d: Json) => ((stored = copy(d)), sent.push(1 - w))
+		const windows = [0, 1].map((w) => {
+			let handle: PageEditorHandle | undefined
+			const r = render(PageEditor, { props: { doc: copy(stored), onchange: store(w), onready: (h: PageEditorHandle) => (handle = h) } as never })
+			flushSync()
+			return { ...r, view: handle!.view }
+		})
+		const deliver = async () => {
+			await windows[sent.shift()!].rerender({ doc: copy(stored) } as never)
+			flushSync()
+			await vi.dynamicImportSettled()
+			flushSync()
+		}
+		const words: string[] = []
+		const type = (w: number) => {
+			const { view } = windows[w]
+			const block = rng.int(view.state.doc.childCount)
+			let at = 0
+			for (let k = 0; k <= block; k++) at += view.state.doc.child(k).nodeSize
+			const word = `w${words.length}.`
+			words.push(word)
+			view.dispatch(view.state.tr.insertText(word, at - 1))
+		}
+		for (let turn = 0; turn < 16; turn++) {
+			net.on = rng.chance(0.7)
+			const w = rng.int(2)
+			// One window's save reaches the other before that one writes again: the store itself has one page, and keeps the last.
+			if (rng.chance(0.6)) type(w)
+			if (rng.chance(0.5)) (vi.advanceTimersByTime(2000), flushSync(), await vi.dynamicImportSettled())
+			while (sent.length) await deliver()
+			if (rng.chance(0.15)) window.dispatchEvent(new Event('online'))
+			const both = screen.queryAllByRole('button', { name: 'Keep both' })
+			if (both.length && rng.chance(0.3)) (both[0].click(), flushSync())
+		}
+		for (const w of [0, 1]) {
+			windows[w].unmount()
+			sent.length = 0
+			if (w === 0) (await windows[1].rerender({ doc: copy(stored) } as never), flushSync())
+		}
+		const all = JSON.stringify(stored)
+		for (const word of words) expect(all, `seed ${seed}`).toContain(word)
+		cleanup()
+	}
+}, 60_000)
