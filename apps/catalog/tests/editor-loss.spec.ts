@@ -144,6 +144,37 @@ for (const ids of [true, false])
 		})
 	})
 
+const line = (t: string) => ({ content: [{ type: 'text', text: t }] })
+const kinds: [string, Json][] = [
+	['a heading', { type: 'heading', attrs: { level: 1 }, ...line('Line') }],
+	['a list row', { type: 'flat_list_item', attrs: { kind: 'bullet', depth: 0 }, ...line('Line') }],
+	['a quote', quote(p('Line'))],
+	['a toggle’s title', toggle('Line', p('hidden'))],
+	['a callout', callout(p('Line'))],
+	['code', { type: 'code_block', ...line('Line') }],
+	['a table cell', { type: 'table', content: [{ type: 'table_row', content: [{ type: 'table_cell', content: [p('Line')] }, { type: 'table_cell', content: [p('Beside')] }] }] }],
+]
+// An Android keyboard composes every word: letters come and go within one, Enter and spaces between them.
+for (const [name, block] of kinds)
+	test(`words composed one after another in ${name}, corrected while composed, are all there`, async ({ page }) => {
+		await open(page, [p('Top'), block, p('Next')])
+		await caretIn(page, 'Line')
+		const cdp = await page.context().newCDPSession(page)
+		const word = async (...typed: string[]) => {
+			for (const t of typed) await cdp.send('Input.imeSetComposition', { text: t, selectionStart: t.length, selectionEnd: t.length })
+			await cdp.send('Input.insertText', { text: typed.at(-1)! })
+		}
+		await word('w', 'wo', 'wor', 'wo', 'wa', 'way')
+		await cdp.send('Input.insertText', { text: ' ' })
+		await word('o', 'on')
+		expect(await text(page)).toContain('Lineway on')
+		await page.keyboard.press('Enter')
+		await word('n', 'ne', 'new')
+		const now = await text(page)
+		for (const t of ['Top', 'Lineway on', 'new', 'Next']) expect(now).toContain(t)
+		expect(await page.locator('.pm-doc').innerText()).toContain('new')
+	})
+
 test('a closed toggle dragged by its grip takes what it hides along, and undo puts it back', async ({ page }) => {
 	await open(page, [toggle('Title', p('hidden one')), p('middle'), p('last')])
 	const before = await text(page)

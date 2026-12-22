@@ -10,6 +10,7 @@
 import { Fragment, Mark, type Node } from 'prosemirror-model';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
+import { readyDoc } from '../model/ids';
 
 const sameValue = (a: unknown, b: unknown) => a === b || JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
@@ -57,7 +58,8 @@ export function mergeDocs(was: Node, next: Node): { doc: Node; map: (pos: number
 export function reloadDoc(view: EditorView, next: Node): boolean {
 	const merged = mergeDocs(view.state.doc, next);
 	if (!merged) return false;
-	const { doc, map } = merged;
+	const { map } = merged;
+	const doc = readyDoc(merged.doc);
 	const { anchor, head } = view.state.selection;
 	const at = (pos: number) => doc.resolve(Math.max(0, Math.min(doc.content.size, map(pos))));
 	view.updateState(EditorState.create({ doc, plugins: view.state.plugins, selection: TextSelection.between(at(anchor), at(head)) }));

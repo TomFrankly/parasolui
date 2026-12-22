@@ -67,7 +67,8 @@ export function editorWith(tagged: TaggedDoc, options: HarnessOptions = {}): Edi
 	const view = (options.create ?? createEditor)(mount, editorOptions);
 	views.add(view);
 	const selection = selectionFromTags(tagged);
-	if (selection) view.dispatch(view.state.tr.setSelection(selection));
+	// The page on show is the document with ids: the selection is found again in it.
+	if (selection) view.dispatch(view.state.tr.setSelection(Selection.fromJSON(view.state.doc, selection.toJSON())));
 	return view;
 }
 

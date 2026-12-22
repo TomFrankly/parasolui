@@ -23,7 +23,7 @@
  */
 import type { Node, Schema } from 'prosemirror-model';
 import { Transform } from 'prosemirror-transform';
-import { seededIds, withIds } from './ids';
+import { lazyIds, seededIds, withIds } from './ids';
 import { isNameMention, migrateJSON, UNSUPPORTED_BLOCK, UNSUPPORTED_INLINE, type Json } from './migrate';
 import { markNormal, normalizeTr } from './normalize';
 
@@ -80,12 +80,6 @@ export function readNode(schema: Schema, node: Node, makeId?: () => string): Rea
 
 /** True for a ProseMirror node (a document handed over as made, not as JSON). */
 export const isNode = (v: unknown): v is Node => typeof v === 'object' && v !== null && typeof (v as Node).toJSON === 'function' && typeof (v as Node).type === 'object' && !!(v as Node).type?.schema;
-
-/** `seededIds(seed())`, with the seed only worked out when the first id is asked for. */
-function lazyIds(seed: () => string): () => string {
-	let make: (() => string) | undefined;
-	return () => (make ??= seededIds(seed()))();
-}
 
 /** Normalized, with block ids; marked as normal, so an editor's first change needn't check the whole page again. */
 function finish(doc: Node, makeId: () => string): Node {

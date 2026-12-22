@@ -2,7 +2,10 @@
 // block type can't hold, a file still on its way when the page changes, a title over a page that
 // can't be edited, and Hemingway mode's refused keys.
 import { afterEach, describe, expect, it } from 'vitest';
+import { TextSelection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
+import { loadDoc } from '../core/create';
+import type { Extension } from '../core/extension';
 import { atomic, undo } from '../extensions/history';
 import { deleteBlocks, moveBlocks, TURN_INTO, turnBlocksInto } from '../extensions/block-commands';
 import { dropBlocks } from '../extensions/block-handles';
@@ -13,8 +16,9 @@ import { TitleFlow } from '../ui/title-flow';
 import { enterFromTitle } from '../extensions/page-title';
 import { isOpen } from '../extensions/toggle';
 import { reloadDoc } from '../presets/page-editor';
-import { readPage, schema } from '../presets/page';
+import { pageExtensions, readPage, schema } from '../presets/page';
 import { bullet, callout, code, column, columns, doc, img, mention, p, quote, summary, table, td, th, toggle, tr, br, type Child, type TaggedDoc } from '../testing/builders';
+import { composing, endComposition } from '../testing/compose';
 import { cleanup, editorWith, press, type, withoutIds } from '../testing/editor';
 
 afterEach(cleanup);
@@ -213,5 +217,31 @@ describe('Hemingway mode', () => {
 		setHemingway(view, { navigation: true, backspace: false, dim: false, anchor: false });
 		for (const key of ['Backspace', 'Delete', 'Mod-Backspace', 'Alt-Backspace']) press(view, key);
 		expect(said(view)).toBe('one two');
+	});
+});
+
+describe('a word being composed in a block with no id', () => {
+	it('is left alone until it ends: the block gets its id with the next change', () => {
+		// An extension that owns the document (a shared one) opens the page as it has it, with no ids.
+		const own: Extension = { name: 'own', doc: () => schema.node('doc', null, [schema.nodes.paragraph.create(null, schema.text('One'))]) };
+		const view = editorWith(doc(p('One')), { extensions: [...pageExtensions, own] });
+		view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 4)));
+		composing(view, ['に', 'にほ']);
+		expect(view.state.doc.firstChild!.attrs.id).toBe(null);
+		endComposition(view);
+		view.dispatch(view.state.tr.insertText('!'));
+		expect(view.state.doc.firstChild!.attrs.id).toMatch(/^[a-z0-9]{10}$/);
+		expect(view.state.doc.textContent).toBe('Oneにほ!');
+	});
+	it('a document given without ids has them once it’s on show', () => {
+		const made = schema.node('doc', null, [schema.nodes.paragraph.create(null, schema.text('One')), schema.nodes.paragraph.create()]);
+		const view = editorWith(doc(p('')), { editor: { doc: made } });
+		const ids = () => view.state.doc.content.content.map((b) => b.attrs.id);
+		expect(new Set(ids()).size).toBe(2);
+		expect(ids()).not.toContain(null);
+		loadDoc(view, schema.node('doc', null, [schema.nodes.heading.create()]));
+		expect(ids()[0]).toBeTruthy();
+		reloadDoc(view, made);
+		expect(ids()).not.toContain(null);
 	});
 });
