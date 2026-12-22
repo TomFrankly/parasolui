@@ -230,4 +230,32 @@
 		color: var(--muted-foreground);
 		text-wrap: pretty;
 	}
+	/* On a phone the name and its control share a line and the description runs under both, as iOS's
+	   settings do: beside a wide control it had room for three words a line. */
+	@media (max-width: 559.98px) {
+		.parasol-setting {
+			row-gap: var(--parasol-space-2-5);
+		}
+		.parasol-setting-text {
+			display: contents;
+		}
+		.parasol-setting-label {
+			flex: 1 1 8em;
+		}
+		/* A field takes the room its name leaves, so it stays on the name's line however wide the phone is. */
+		.parasol-setting:has(> .parasol-setting-control > :global([data-slot='input'])) {
+			.parasol-setting-label {
+				flex: 0 1 auto;
+			}
+			.parasol-setting-control {
+				flex: 1 1 0;
+				min-width: 0;
+			}
+		}
+		.parasol-setting-description {
+			order: 1;
+			flex: 1 0 100%;
+			max-width: none;
+		}
+	}
 </style>
