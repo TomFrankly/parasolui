@@ -27,7 +27,7 @@ setSourceHost({
 })
 setSources([gradients, commons, cleveland])
 // The icon picker's sources: Lucide from the catalog's own copy (its own chunk, loaded when the
-// picker first shows it), Tabler, every Iconify set and emoji from Iconify's API, then the catalog's
+// picker first shows it), Tabler and every Iconify set from Iconify's API, the kit's emoji, then the catalog's
 // own artworks (thumbnails and pixel art, src/museum-icons.ts), set here so `isPixelArt` knows the pixel art.
 setIconSources([recentIcons, lucideIcons(
 		() => import('@iconify-json/lucide/icons.json'),

@@ -33,14 +33,15 @@ picked are the kit's own, shared with every picker on the page (the Notes demo's
 
 The Lucide tab is the one shown first, so its data loads as soon as the cell mounts (the page
 mounts the cell only when it nears the viewport). It is the same module the Notes demo imports,
-so the page loads it once. The other tabs load from Iconify's API (`api.iconify.design`), each
-the first time it shows, never with the page:
+so the page loads it once. Emoji come from the kit's own list and
+the other tabs from Iconify's API (`api.iconify.design`), each the first time it shows, never with
+the page:
 
 | Tab | Loads | When |
 | --- | --- | --- |
 | Tabler | its list of names (about 27 kB), then the SVGs on screen in small batches | first shown |
 | Iconify | one search (about 4 kB) and the SVGs it found | only once something is typed |
-| Emoji | the Noto emoji list (about 46 kB), then the SVGs on screen | first shown |
+| Emoji | the kit's list (about 27 kB); the device's own font draws them | first shown |
 | Upload | nothing: a file or pasted image stays in the page as a local object URL | never |
 
 The SVGs themselves always come from Iconify's API, Lucide's included, as the kit's `Icon` draws

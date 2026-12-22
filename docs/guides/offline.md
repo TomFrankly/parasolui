@@ -96,8 +96,10 @@ Each is a list of paths with no leading slash: `*` matches within a folder and `
 ## What still needs the network
 
 - Requests to an API or another site. The setting doesn't touch them, so your code handles a failed one. `connection.online` from `@parasolui/ui/sync` says whether the browser is online.
-- Icons that aren't in `app-icons.ts`, which come from the Iconify API. [Register every icon the app draws](../start/project-setup.md#icons).
+- Icons that aren't in `app-icons.ts`, and the icon picker's sources that search Iconify, which come from the Iconify API. [Register every icon the app draws](../start/project-setup.md#icons).
 - Pictures and fonts from other sites. Put a copy in `public/`, or save them with the app's data.
+
+Emoji don't need it. The kit has the list for the icon picker and the editor's `:` menu, and the device's own font draws them.
 
 A browser can delete a site's saved files, and its data, when the device runs low on space. Safari also deletes them after seven days of use without a visit to the site, unless the app is on the Home Screen or in the Dock. The files come back on the next visit with a network. The data doesn't, so give people a way to export it.
 
