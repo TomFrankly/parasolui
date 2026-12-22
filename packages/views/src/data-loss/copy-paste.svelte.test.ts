@@ -205,3 +205,30 @@ describe('what a paste reaches', () => {
 		expect(source.cell('one', 'f').value).toBe(5)
 	})
 })
+
+describe('an imported file', () => {
+	it('keeps the values of a column with no name, past the names, and of two with one name', () => {
+		const { source } = oneField({ type: 'text' }, 'kept')
+		const r = importCSV(source, 'Name,F,,F,Notes,notes\nA,1,2,3,4,5,6')
+		expect(r.added).toEqual(['Column 3', 'F 2', 'Notes', 'notes 2', 'Column 7'])
+		const row = source.rows.at(-1)!
+		expect(source.fields.map((f) => plainText(source.cell(row, f.id).value))).toEqual(['A', '1', '2', '3', '4', '5', '6'])
+	})
+	it('names what it left out where the properties can’t change, and makes no option there', () => {
+		const { source } = oneField({ type: 'choice', options: [opt('a', 'A')] }, 'a')
+		source.can = { ...source.can, editFields: false }
+		const r = importCSV(source, 'Name,F,Notes,F\nOne,New one,words,A')
+		expect(r.skipped).toEqual(['Notes', 'F 2'])
+		expect(r.blank).toEqual([{ field: 'F', text: 'New one' }])
+		expect(source.fields[1].options).toHaveLength(1)
+	})
+	it('a paste makes no option there either, and keeps the value', () => {
+		const { source, vm } = oneField({ type: 'choice', options: [opt('a', 'A')] }, 'a')
+		source.can = { ...source.can, editFields: false }
+		vm.sel.pick({ row: 'one', field: 'f' })
+		vm.paste('New one')
+		expect(source.cell('one', 'f').value).toBe('a')
+		expect(source.fields[1].options).toHaveLength(1)
+		expect(vm.note).toBe('Nothing pasted · 1 didn’t fit')
+	})
+})

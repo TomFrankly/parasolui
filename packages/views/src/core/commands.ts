@@ -223,7 +223,8 @@ export type ImportResult = {
 /**
  * Adds a CSV file's lines as new rows, as one step. Its first line names the columns: each goes to
  * the field of that name (whatever its case); one that matches none becomes a new text field when
- * the source can add fields, else it is skipped. Returns how many rows it added, which columns
+ * the source can add fields, else it is skipped. A column with no name is "Column 3", and a second
+ * one of the same name "Notes 2", so no value is dropped or written over. Returns how many rows it added, which columns
  * were new or skipped, the options it made and the values it had to leave blank.
  */
 export function importCSV(s: DataSource, text: string): ImportResult {
@@ -234,14 +235,31 @@ export function importCSV(s: DataSource, text: string): ImportResult {
 	const edits: TextEdit[] = []
 	const optionsBefore = new Map<string, Set<string>>()
 	const run = () => {
-		const cols = head.map((h) => {
-			const name = h.trim()
-			if (!name) return null
-			const f = s.fields.find((x) => x.name.toLowerCase() === name.toLowerCase())
+		const used = new Set<string>()
+		const named = (name: string) => s.fields.find((x) => x.name.toLowerCase() === name.toLowerCase())
+		const width = Math.max(head.length, ...body.map((l) => l.length))
+		const cols = Array.from({ length: width }, (_, i) => {
+			let name = head[i]?.trim() ?? ''
+			// A column with no name still has values: it's named after its place.
+			if (!name) {
+				if (!body.some((l) => l[i]?.trim())) return null
+				name = `Column ${i + 1}`
+			}
+			let f = named(name)
+			// Two columns with one name are two properties: the second doesn't write over the first.
+			if (f && used.has(f.id)) {
+				let n = 2
+				while (named(`${name} ${n}`)) n++
+				f = undefined
+				name = `${name} ${n}`
+			}
+			if (f && !f.readOnly) used.add(f.id)
 			if (f) return f.readOnly ? (out.skipped.push(name), null) : f.id
 			if (!s.addField || !s.can.editFields) return out.skipped.push(name), null
 			out.added.push(name)
-			return s.addField('text', name)
+			const id = s.addField('text', name)
+			used.add(id)
+			return id
 		})
 		for (const id of cols) {
 			const f = id ? fieldById(s, id) : undefined

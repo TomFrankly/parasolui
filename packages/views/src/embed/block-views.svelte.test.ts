@@ -153,6 +153,21 @@ describe('a database block’s tabs', () => {
 		expect(tabs.current).toBe(second.id)
 	})
 
+	it('a copied block shows the same views: one deleted from the copy leaves the first block its tab, for when it comes back', () => {
+		const { views, block, db } = setup()
+		const second = views[1]
+		const copy = $state({ ...block, tabs: [...block.tabs], blockId: 'copy' })
+		copy.removeTab = (v) => (copy.tabs = copy.tabs.filter((t) => t.view !== v))
+		Object.assign(db, { deleteView: (id: string) => views.splice(views.findIndex((v) => v.id === id), 1)})
+		const of = (b: typeof block) => new BlockViews(() => b, () => db, () => `tab:${b.blockId}`, undefined)
+		const [first, other] = [of(block), of(copy)]
+		other.remove!(second)
+		expect(first.all.map((v) => v.id)).not.toContain(second.id)
+		expect(block.tabs.map((t) => t.view)).toContain(second.id)
+		views.push(second)
+		expect(first.all.map((v) => v.id)).toContain(second.id)
+	})
+
 	it('drop a tab whose view is gone', () => {
 		const { tabs, views } = setup()
 		views.splice(1, 1)

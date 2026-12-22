@@ -6,7 +6,7 @@ import { flushSync } from 'svelte'
 import ViewHost from '../ViewHost.svelte'
 import ChoiceOptions from '../parts/ChoiceOptions.svelte'
 import { loadAll } from '../load-all'
-import { shiftDate, shiftMinutes } from '../calendar/place'
+import { momentLike, shiftDate, shiftMinutes } from '../calendar/place'
 import { withoutLink } from '../graph/place'
 import { persistedViews } from '../persisted-views.svelte'
 import { deleteView } from '../delete-view.svelte'
@@ -28,6 +28,17 @@ describe('a date moved on the calendar', () => {
 			expect(shiftDate(v, 1)).toMatch(/(Z|[+-]\d\d:\d\d)$/)
 			expect(shiftMinutes(v, 15)).toMatch(/(Z|[+-]\d\d:\d\d)$/)
 		}
+	})
+	it('is the same day or minutes on, in the zone it was written in', () => {
+		expect(shiftMinutes('2026-11-12T10:20:00Z', 15)).toBe('2026-11-12T10:35:00Z')
+		expect(shiftMinutes('2026-11-12T23:50:00.250+09:00', 15)).toBe('2026-11-13T00:05:00.250+09:00')
+		expect(shiftMinutes('2026-11-12T00:05-03:30', -10)).toBe('2026-11-11T23:55-03:30')
+		// Its end dragged to a new time: that moment, still in the zone it had.
+		const moved = momentLike('2026-11-12T10:20:00+09:00', '2026-11-14', 615)
+		expect(moved).toMatch(/\+09:00$/)
+		expect(new Date(moved).getTime()).toBe(new Date('2026-11-14T10:15').getTime())
+		expect(momentLike('2026-11-12T10:20', '2026-11-14', 615)).toBe('2026-11-14T10:15')
+		expect(momentLike(null, '2026-11-14', 615)).toBe('2026-11-14T10:15')
 	})
 	it('there and back is the same moment, over a clock change', () => {
 		for (const v of ['2026-10-31T10:20', '2026-03-07T23:30', '2026-11-12'])
