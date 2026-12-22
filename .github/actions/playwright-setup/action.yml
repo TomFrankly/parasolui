@@ -1,9 +1,5 @@
 name: Playwright setup
-description: Node, the workspace's packages, and Playwright's browsers (cached by Playwright version).
-inputs:
-  browsers:
-    description: The browsers to install, space-separated
-    default: chromium
+description: Node, the workspace's packages, and Playwright's Chromium (cached by Playwright version).
 runs:
   using: composite
   steps:
@@ -20,11 +16,9 @@ runs:
     - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.cache/ms-playwright
-        key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-${{ inputs.browsers }}
-    # Downloads the browsers only when the cache missed; the system libraries they need are installed every
+        key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
+    # Downloads Chromium only when the cache missed; the system libraries it needs are installed every
     # time, and apt's mirrors sometimes fail once.
-    - run: npx playwright install --with-deps $BROWSERS || { sleep 15; npx playwright install --with-deps $BROWSERS; }
+    - run: npx playwright install --with-deps chromium || { sleep 15; npx playwright install --with-deps chromium; }
       shell: bash
-      env:
-        BROWSERS: ${{ inputs.browsers }}
       working-directory: apps/catalog
