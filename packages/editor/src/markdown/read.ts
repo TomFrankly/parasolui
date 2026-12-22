@@ -233,7 +233,7 @@ function readBlocks(lines: string[], md: MarkdownReader, rules: Rules, eachLine 
 		add(got.nodes.map((node) => withDepth(node, depth + depthOf(node))));
 		i += got.lines;
 	}
-	return out;
+	return rules.settle.reduce((blocks, settle) => settle(blocks), out);
 }
 
 const split = (text: string) => text.replace(/\r\n?/g, '\n').split('\n');

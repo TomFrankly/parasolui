@@ -73,6 +73,9 @@ function flattenList(list: Json, depth: number, kind: 'bullet' | 'ordered' | 'to
 	if (ITEMS.has(list.type ?? '')) return flattenItem(list, depth, kind);
 	const out: Json[] = [];
 	for (const item of list.content ?? []) if (isJson(item)) out.push(...(ITEMS.has(item.type ?? '') ? flattenItem(item, depth, kind) : [item]));
+	// The number the list starts from goes on its first row.
+	const start = list.attrs?.start ?? list.attrs?.order;
+	if (kind === 'ordered' && typeof start === 'number' && start !== 1 && out[0]?.type === 'flat_list_item') out[0] = { ...out[0], attrs: { ...out[0].attrs, start } };
 	return out;
 }
 

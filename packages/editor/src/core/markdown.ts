@@ -108,6 +108,8 @@ export type MarkdownRules = {
 	column?: Record<string, (node: Node, md: MarkdownWriter) => number>;
 	/** True when `node` follows the block before it with no blank line (the rows of one list, footnotes). */
 	tight?(node: Node, md: MarkdownWriter): boolean;
+	/** Looks over a container's blocks once they're all read, for what one block can't tell by itself (which numbered row begins its list). */
+	settle?(blocks: Node[]): Node[];
 	/** Rearranges a document before it's written (footnotes go last). */
 	prepare?(doc: Node): Node;
 };
