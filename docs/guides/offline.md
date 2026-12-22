@@ -33,12 +33,13 @@ The setting is off unless you add it.
    ```ts
    import { onMount } from 'svelte'
    import { offline } from '@parasolui/ui/offline'
+   import { tasks } from './data'
    import { toaster } from './toaster'
 
-   onMount(() => offline.start({ toaster, beforeReload: () => saveNow() }))
+   onMount(() => offline.start({ toaster, beforeReload: () => tasks.flush() }))
    ```
 
-   `saveNow` stands for your own function that saves what isn't saved yet. If the app saves every change at once, leave `beforeReload` out.
+   `beforeReload` saves what isn't saved yet. Here `tasks` is what `persistSource` returned for [an app with its own store](database-app.md): `flush()` sends the last changes and settles once the store has them. With several sources, wait for all of them: `Promise.all([tasks.flush(), notes.flush()])`. If your own code does the saving, return its promise. If the app saves every change at once, leave `beforeReload` out.
 
 `npm run build` then writes `sw.js` beside `index.html` and says how much it saves. It's a service worker, a script the browser runs between the app and the network. If the build has the setting and nothing calls `offline.start()`, the build warns you.
 
@@ -99,6 +100,31 @@ Each is a list of paths with no leading slash: `*` matches within a folder and `
 - Pictures and fonts from other sites. Put a copy in `public/`, or save them with the app's data.
 
 A browser can delete a site's saved files, and its data, when the device runs low on space. Safari also deletes them after seven days of use without a visit to the site, unless the app is on the Home Screen or in the Dock. The files come back on the next visit with a network. The data doesn't, so give people a way to export it.
+
+## Replace a service worker you already have
+
+If the app has a service worker of its own, people who visited before have it, and the page it saved. Those copies have to find the kit's worker, so swap them in this order:
+
+1. Take out your worker, its build step and the code that registers it. Turn `offline` on as above.
+2. Serve the kit's `sw.js` where yours was. The browser then sees a new version of the worker it has, saves the kit's copy and lets it wait. If yours had another name, also copy the built `sw.js` to that name after each build: the old page only looks there.
+3. The kit's worker takes over when a page posts `skip-waiting` to it. If your old page did that for its own updates with the same message, its Reload works as before. Otherwise the kit's version loads once every tab of the app is closed.
+4. The kit never deletes files it didn't save. Remove your old worker's caches once the kit's worker runs the app, and not while it still waits, since the old one answers from them until then:
+
+   ```ts
+   async function clearOldCopy() {
+   	if (!('serviceWorker' in navigator)) return
+   	const names = await caches.keys()
+   	const old = names.filter((name) => name.startsWith('my-app-'))
+   	if (!old.length || !names.some((name) => name.startsWith('parasol-offline:'))) return
+   	const worker = await navigator.serviceWorker.ready
+   	if (worker.installing || worker.waiting) return
+   	await Promise.all(old.map((name) => caches.delete(name)))
+   }
+   ```
+
+   Replace `my-app-` with how your worker's cache names start. Call it when the app mounts, after `offline.start()`. If the kit's worker isn't running yet, it does nothing, and the next visit clears them.
+
+Keep `clearOldCopy` for as long as someone might come back with the old copy. The app's own data, in localStorage or IndexedDB, isn't part of either copy and stays as it is.
 
 ## Test it
 

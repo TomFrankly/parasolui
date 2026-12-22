@@ -151,7 +151,7 @@ const views = persistedViews('tasks:views', () => source.fields, starters, {
 await ready
 ```
 
-The source shows the seed until `ready`. Saves wait for a quiet moment (`saveAfter`, 300 ms), so typing in a page doesn't send every key over IPC.
+The source shows the seed until `ready`. Saves wait for a quiet moment (`saveAfter`, 300 ms), so typing in a page doesn't send every key over IPC. Before the window closes or reloads, `await` the `flush()` that `persistSource` also returns: it sends what is still waiting and settles once the store has it, or rejects with the store's error.
 
 Pass `<DesktopShell remember>` (the default outside an embedded shell) and the sidebar and dock panes keep their sizes in the window's localStorage, which Electron keeps on disk for the app.
 

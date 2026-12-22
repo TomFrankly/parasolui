@@ -39,6 +39,9 @@
  *   	key: 'tasks',
  *   	store: { load: (key) => window.api.load(key), save: (key, saved) => window.api.save(key, saved) },
  *   })
+ *
+ * Before the page goes away on purpose (a reload into a new version), `await flush()`: it sends what
+ * is still waiting for that quiet moment and settles once the store has it.
  */
 import type { Field, Value } from '../core/model'
 import type { MemoryRow, MemorySource } from './memory.svelte'
@@ -90,6 +93,12 @@ export type PersistedSource<S extends MemorySource> = {
 	readonly error: unknown
 	/** Saves now (each change already does). */
 	save(): void
+	/**
+	 * Sends any change that hasn't been saved and settles once it's kept: with `store`, when the store
+	 * has it. Nothing to save settles at once. Rejects with the store's error when the save fails, after
+	 * `error` and `onError` have it; the change stays here, and calling it again tries again.
+	 */
+	flush(): Promise<void>
 	/** Forgets what's saved; the source keeps its data, and the next change saves again. */
 	clear(): void
 	/** Stops saving. */
@@ -195,6 +204,11 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		error = e
 	}
 
+	/** Something changed here that no save has taken yet, or whose save failed. */
+	let unsaved = false
+	/** The last save sent, settling as it does. */
+	let sending: Promise<void> = Promise.resolve()
+
 	const failed = (e: unknown) => {
 		// Full or blocked: the change holds for this visit only.
 		if (!failing) onError?.(e)
@@ -241,6 +255,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 
 	const changed = () => {
 		if (applying) return
+		unsaved = true
 		if (!answered) {
 			changedEarly = true
 			return
@@ -253,6 +268,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 	const save = () => {
 		clearTimeout(timer)
 		if (!storage && !(store && answered)) return
+		unsaved = false
 		if (justSettings) {
 			settings = settingsNow()
 			const text = settingText(settings)
@@ -276,22 +292,44 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 	}
 	const send = (stored: Stored) => {
 		if (store) {
-			Promise.resolve()
+			const one: Promise<void> = Promise.resolve()
 				.then(() => store.save(key, stored))
-				.then(worked, failed)
-			return
+				.then(worked, (e) => {
+					failed(e)
+					// A later save carries this one's changes; without one, they're still to be sent.
+					if (one === sending) unsaved = true
+					throw e
+				})
+			sending = one
+		} else {
+			try {
+				storage!.setItem(key, JSON.stringify(stored))
+				worked()
+				sending = Promise.resolve()
+			} catch (e) {
+				failed(e)
+				unsaved = true
+				sending = Promise.reject(e)
+			}
 		}
-		try {
-			storage!.setItem(key, JSON.stringify(stored))
-			worked()
-		} catch (e) {
-			failed(e)
+		sending.catch(() => {}) // `error` and `onError` have it; only `flush` hands it on
+	}
+	const flush = async () => {
+		await ready
+		let last: Promise<void> | undefined
+		// Again for a change made while the store was at it.
+		while (unsaved || last !== sending) {
+			if (unsaved) save()
+			if (!storage && !store) return
+			last = sending
+			await last
 		}
 	}
 
 	const unsubscribe = source.subscribe(changed)
 	const stop = () => {
 		clearTimeout(timer)
+		unsaved = false
 		unsubscribe()
 	}
 	return {
@@ -304,8 +342,10 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		},
 		ready,
 		save,
+		flush,
 		clear() {
 			clearTimeout(timer)
+			unsaved = false
 			settings = {}
 			sent = null
 			if (store) {
