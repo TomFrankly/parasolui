@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AllSelection, TextSelection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import { CellSelection } from 'prosemirror-tables';
-import { BLOCKS_TYPE, blocksToClipboard, copySelection } from '../extensions/clipboard';
+import { BLOCKS_TYPE, blocksToClipboard, copySelection, htmlWithBlocks, writeClipboard } from '../extensions/clipboard';
+import { copyPictures } from '../extensions/clipboard/pictures';
 import { undo } from '../extensions/history';
 import { schema } from '../presets/page';
 import { randomPage, search, said, type Json, pageOf } from '../testing/arbitrary';
@@ -86,7 +87,9 @@ describe.each([['with the editor’s own type', own], ['from its HTML alone', ht
 			const view = editorWith(target);
 			const before = withoutIds(view.state.doc.toJSON());
 			// The caret sits inside a word, so the word it splits is checked in halves.
-			const had = words(view).filter((w) => w !== 'Before');
+			// A table pasted into a table fills its cells from the caret's on, as in a spreadsheet.
+			const filled = source === COPIES[6][1] && place.endsWith('table cell');
+			const had = words(view).filter((w) => w !== 'Before' && !(filled && w === 'Two'));
 			paste(view, read(copied));
 			const text = words(view).join(' ');
 			const missing = [...all, ...had].filter((w) => !text.includes(w));
@@ -147,6 +150,42 @@ describe('cut', () => {
 	});
 });
 
+describe('a copy with a picture, written again once the picture has loaded', () => {
+	const pic = () => [schema.nodes.image.create({ src: 'https://e.com/a.png', caption: 'Me' })];
+	const textOf = (blob: Blob) => new Promise<string>((done) => Object.assign(new FileReader(), { onload: (e: ProgressEvent<FileReader>) => done(String(e.target!.result)) }).readAsText(blob));
+	/** Starts the second write, lets `meanwhile` happen before the picture arrives, and gives back what was written. */
+	async function second(meanwhile: () => unknown) {
+		const wrote: Record<string, Blob>[] = [];
+		let arrive = () => {};
+		class Item {
+			constructor(public data: Record<string, Blob>) {}
+		}
+		vi.stubGlobal('ClipboardItem', Item);
+		vi.stubGlobal('navigator', { clipboard: { write: async ([item]: Item[]): Promise<void> => void wrote.push(item.data) } });
+		vi.stubGlobal('fetch', () => new Promise((r) => (arrive = () => r({ ok: true, blob: async () => new Blob(['x'], { type: 'image/png' }) }))));
+		const done = copyPictures(pic(), blocksToClipboard(pic()));
+		await meanwhile();
+		wrote.length = 0;
+		arrive();
+		await done;
+		return wrote;
+	}
+	it('still pastes back with its caption', async () => {
+		const [items] = await second(() => {});
+		const view = editorWith(doc(p('<a>')));
+		paste(view, { html: await textOf(items['text/html']) });
+		expect(view.state.doc.firstChild!.attrs).toMatchObject({ src: 'https://e.com/a.png', caption: 'Me' });
+	});
+	it.each<[string, () => unknown]>([
+		['text copied in the page', () => document.body.dispatchEvent(new Event('copy', { bubbles: true }))],
+		['text cut in a line', () => take(editorWith(doc(p('a <a>word<b>'))), 'cut')],
+		['a copy from a menu', () => writeClipboard({ text: 'later' })],
+		['a copy in another app', () => window.dispatchEvent(new Event('blur'))],
+	])('leaves %s meanwhile on the clipboard', async (_, meanwhile) => {
+		expect(await second(meanwhile)).toEqual([]);
+	});
+});
+
 describe('any page, copied whole and pasted into an empty one', () => {
 	const trip = (json: Json, read: (d: PasteData) => PasteData, keep: (d: import('prosemirror-model').Node) => string[]) => {
 		const node = pageOf(schema, json);
@@ -182,7 +221,7 @@ describe('what HTML alone keeps of a block', () => {
 	const back = (node: Json) => {
 		const c = blocksToClipboard([schema.nodeFromJSON(node)]);
 		const view = editorWith(doc(p('<a>')));
-		paste(view, { html: c.html, text: c.text });
+		paste(view, { html: htmlWithBlocks(c.html, c.blocks), text: c.text });
 		return view.state.doc.firstChild!.toJSON();
 	};
 	it.each<[string, Json]>([
@@ -205,10 +244,19 @@ describe('pasted from other apps', () => {
 		Object.defineProperty(event, 'clipboardData', { value: { getData: (t: string): string => items[t] ?? '', setData() {}, clearData() {}, types: ['text/html', 'text/plain', 'Files'], files: [png], items: [] } });
 		view.dom.dispatchEvent(event);
 	};
-	it('text with a picture in it, sent with a picture of itself, keeps the text', async () => {
-		const view = editorWith(doc(p('<a>')), { editor: { services: { uploads: { upload: async () => 'm/a.png' } } } });
+	it('text with a picture in it, sent with a picture of itself, keeps the text, and says the picture is left out', async () => {
+		const errors: string[] = [];
+		const view = editorWith(doc(p('<a>')), { editor: { services: { uploads: { upload: async () => 'm/a.png' } }, onerror: (m) => errors.push(m) } });
 		pasteFiles(view, '<p>First words</p><p><img src="file:///tmp/a.png" width="400"></p><p>Last words</p>', 'First words\n\nLast words');
 		await vi.waitFor(() => expect(words(view).join(' ')).toMatch(/First words.*Last words/));
+		expect(errors).toEqual(['A picture couldn’t be pasted. Copy it on its own to add it.']);
+	});
+	it('a picture pasted into a table cell goes under the table, and the editor says so', () => {
+		const errors: string[] = [];
+		const view = editorWith(PLACES[9][1], { editor: { onerror: (m) => errors.push(m) } });
+		paste(view, { html: '<img src="https://e.com/a.png" width="300">' });
+		expect(view.state.doc.child(1).attrs.src).toBe('https://e.com/a.png');
+		expect(errors).toEqual(['A table cell holds only text, so the picture went under the table.']);
 	});
 	it.each([
 		['Word paragraphs and a list', `<html xmlns:o="urn:schemas-microsoft-com:office:office"><head><meta name=Generator content="Microsoft Word 15"><style>p.MsoNormal{margin:0}</style></head><body><!--StartFragment--><p class=MsoNormal>First<o:p></o:p></p><p class=MsoListParagraph style='mso-list:l0 level1 lfo1'><![if !supportLists]><span style='mso-list:Ignore'>1.<span>&nbsp;&nbsp;</span></span><![endif]>Second</p><p class=MsoNormal><span style='mso-spacerun:yes'>  </span>Third</p><!--EndFragment--></body></html>`, ['First', 'Second', 'Third']],

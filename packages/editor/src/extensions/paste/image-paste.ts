@@ -11,8 +11,9 @@
  * - A dropped Markdown or text file comes in as blocks.
  *
  * Files go to media.ts (`insertFiles`, through the app's uploader, setUploader), which already
- * takes pasted and dropped pictures and clips, so this plugin only does what media.ts doesn't. Left out: mixed HTML whose pictures are data addresses (those pictures are
- * still dropped, as the schema's rule does).
+ * takes pasted and dropped pictures and clips, so this plugin only does what media.ts doesn't.
+ * Mixed HTML whose pictures only their own app can read (a `file:` or data address) comes in without
+ * them, and the editor says so.
  *
  * Moved here from imagePaste.ts in the restructure. A picture copied from the editor
  * pastes back as the path it stored (`data-src`), not its data or its PNG.
@@ -98,6 +99,12 @@ export const htmlIsOwnPictures = (html: string): boolean => {
 /** The web or data addresses of the pictures in HTML that is only pictures; a picture of our own, its stored path. */
 export const htmlImageSources = (html: string): string[] => pictureSources(html).map((p) => p.src);
 
+/** How many pictures beside text have an address only their own app can read (Word's `file:`, data in a page): the schema leaves them out. */
+export function unreadablePictures(html: string): number {
+	if (!/<img\b/i.test(html) || htmlIsOnlyImages(html)) return 0;
+	return [...parseHtml(html).querySelectorAll('img')].filter((img) => !isInlinePicture(img) && !storedPath(img) && /^(?!https?:)[a-z][a-z0-9+.-]*:/i.test(img.getAttribute('src')?.trim() ?? '')).length;
+}
+
 /** Each picture's address (as above) and alt text. */
 function pictureSources(html: string): { src: string; alt: string }[] {
 	return pictureImgs(html)
@@ -175,6 +182,8 @@ const pasteImages = (onerror: (message: string) => void): Pick<PasteHandler, 'tr
 		const data = event.clipboardData;
 		if (!data || view.state.selection.$from.parent.type.spec.code) return false;
 		const html = data.getData('text/html');
+		const left = unreadablePictures(html);
+		if (left) onerror(left === 1 ? 'A picture couldn’t be pasted. Copy it on its own to add it.' : `${left} pictures couldn’t be pasted. Copy each on its own to add it.`);
 		// Files are the media extension's, except the PNG beside a picture copied from the editor.
 		if (data.files.length && !htmlIsOwnPictures(html)) return false;
 		const sources = pictureSources(html);

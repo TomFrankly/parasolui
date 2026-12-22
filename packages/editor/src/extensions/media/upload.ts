@@ -133,6 +133,15 @@ function insertBlocksAt(view: EditorView, from: number, to: number, node: Node) 
 
 const filesOf = (data: DataTransfer | null): File[] => [...(data?.files ?? [])].filter((f) => f.size > 0);
 
+/** Whether HTML says anything besides its pictures. */
+function htmlHasText(html: string): boolean {
+	if (!html) return false;
+	const doc = document.implementation.createHTMLDocument('');
+	doc.body.innerHTML = html;
+	for (const el of doc.body.querySelectorAll('style, script, title')) el.remove();
+	return !!doc.body.textContent?.trim();
+}
+
 /** Pasted and dropped files, taken before any other handler but the HTML cleaning and picture-only HTML sees the paste. */
 export function filesHandlers(onerror: (message: string) => void) {
 	return {
@@ -140,7 +149,7 @@ export function filesHandlers(onerror: (message: string) => void) {
 			const files = filesOf(event.clipboardData);
 			if (!files.length) return false;
 			// A copied spreadsheet or document comes with a picture of itself; its text is the better paste.
-			if (event.clipboardData?.getData('text/plain') && !files.some((f) => mediaType(f)?.startsWith('video/')) && event.clipboardData.getData('text/html') && !/<img/i.test(event.clipboardData.getData('text/html'))) return false;
+			if (!files.some((f) => mediaType(f)?.startsWith('video/')) && htmlHasText(event.clipboardData?.getData('text/html') ?? '')) return false;
 			event.preventDefault();
 			insertFiles(view, files, null, onerror);
 			return true;
