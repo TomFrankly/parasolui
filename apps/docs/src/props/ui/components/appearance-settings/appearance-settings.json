@@ -18,8 +18,8 @@
 			"name": "look",
 			"kind": "prop",
 			"type": "LookState",
-			"required": true,
-			"description": "The app's look (createLook), shown on top of the theme."
+			"required": false,
+			"description": "The app's look (createLook), shown on top of the theme. Left out, the page has no Look rows (a phone, where a layout has nothing to show)."
 		},
 		{
 			"name": "oncustomize",

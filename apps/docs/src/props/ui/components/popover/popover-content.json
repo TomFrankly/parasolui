@@ -24,6 +24,13 @@
 			"type": "() => HTMLElement | null | undefined",
 			"required": false,
 			"description": "Where focus goes as it closes when what opened it is gone or hidden (Add cover, once the cover is in): else the document's first link."
+		},
+		{
+			"name": "sheet",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"description": "On a phone it comes up as a sheet from the bottom (phone-sheet.ts). Off for one that must stay by its anchor. Default: on, and off for one that doesn't hold the focus (`trapFocus={false}`)."
 		}
 	],
 	"extends": [

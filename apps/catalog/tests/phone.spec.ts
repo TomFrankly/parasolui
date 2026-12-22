@@ -270,9 +270,9 @@ test('a list row held, then dragged down, moves below the next row', async ({ pa
 test('the click after the tap that opens a menu runs no row, even with the menu over its button', async ({ page }) => {
 	await page.goto('/#/solo/part:dropdownmenu')
 	const trigger = page.locator('[data-testid="solo"] [data-slot="dropdown-menu-trigger"]').first()
+	// The button low on the screen and the sheet with no slide: a row is under the finger at once.
+	await page.addStyleTag({ content: `[data-phone-sheet] { animation: none !important } [data-testid="solo"] { transform: translateY(270px) }` })
 	const at = await middleOf(trigger)
-	// As a short screen leaves it: the menu opens over the button, a row right under the finger.
-	await page.addStyleTag({ content: `[data-bits-floating-content-wrapper] { transform: translate(${at.x - 40}px, ${at.y - 20}px) !important }` })
 	await page.touchscreen.tap(at.x, at.y)
 	const menu = page.getByRole('menu')
 	await expect(menu).toBeVisible()
@@ -399,4 +399,437 @@ test('a picker opens with the keyboard down: its search waits for a tap', async 
 	await expect(picker).toBeFocused()
 	await picker.getByRole('combobox').tap()
 	await expect(picker.getByRole('combobox')).toBeFocused()
+})
+
+/** How far down the screen `selector` is in each frame it is drawn in, from now until it has rested. */
+async function frames(page: Page, selector: string, act: () => Promise<void>, side: 'top' | 'left' = 'top') {
+	await page.evaluate(
+		({ selector, side }) => {
+			const seen: number[] = []
+			;(window as unknown as { __seen: number[] }).__seen = seen
+			const look = () => {
+				const el = [...document.querySelectorAll(selector)].at(-1)
+				if (el) seen.push(Math.round(el.getBoundingClientRect()[side]))
+				if (seen.length < 400) requestAnimationFrame(look)
+			}
+			look()
+		},
+		{ selector, side },
+	)
+	await act()
+	await page.waitForTimeout(900)
+	return page.evaluate(() => (window as unknown as { __seen: number[] }).__seen)
+}
+
+const SHEETS = [
+	{ name: 'a menu', part: 'dropdownmenu', opener: '[data-slot="dropdown-menu-trigger"]', key: 'Enter' },
+	{ name: 'a Select', part: 'select', opener: '[data-slot="select-trigger"]', key: 'Enter' },
+	{ name: 'a Combobox', part: 'combobox', opener: '[aria-haspopup]', key: 'Enter' },
+	{ name: 'a popover', part: 'popover', opener: '[aria-haspopup]', key: 'Enter' },
+]
+const sheet = (page: Page) => page.locator('[data-phone-sheet]').last()
+const opener = (page: Page, sel: string) => page.locator(`[data-testid="solo"] ${sel}`).first()
+
+for (const { name, part, opener: sel } of SHEETS) {
+	test(`${name} comes up from the bottom as a sheet, and a tap beside it only closes it`, async ({ page }) => {
+		await page.goto(`/#/solo/part:${part}`)
+		const tops = await frames(page, '[data-phone-sheet]', () => opener(page, sel).tap())
+		expect(new Set(tops).size, `it slides: ${tops.join(' ')}`).toBeGreaterThan(4)
+		expect(tops[0]).toBeGreaterThan(tops.at(-1)! + 40)
+		const { width, height } = page.viewportSize()!
+		const box = (await sheet(page).boundingBox())!
+		expect(box.width).toBeGreaterThan(width - 24)
+		expect(box.y + box.height).toBeGreaterThan(height - 16)
+		expect(box.y + box.height).toBeLessThanOrEqual(height)
+		// On its own opener: the tap closes the sheet and doesn't open it again.
+		const at = await middleOf(opener(page, sel))
+		await page.touchscreen.tap(at.x, at.y)
+		await expect(page.locator('[data-phone-sheet]')).toHaveCount(0)
+		await page.waitForTimeout(300)
+		await expect(page.locator('[data-phone-sheet]')).toHaveCount(0)
+	})
+}
+
+test('with reduced motion a sheet is in its place from its first frame', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' })
+	for (const { part, opener: sel } of SHEETS) {
+		await page.goto(`/#/solo/part:${part}`)
+		const tops = await frames(page, '[data-phone-sheet]', () => opener(page, sel).tap())
+		expect([...new Set(tops)], part).toHaveLength(1)
+	}
+})
+
+test('a sheet dragged down closes, and one dragged a little goes back', async ({ page }) => {
+	await page.goto('/#/solo/part:dropdownmenu')
+	await opener(page, '[data-slot="dropdown-menu-trigger"]').tap()
+	await page.waitForTimeout(500)
+	const top = (await sheet(page).boundingBox())!.y
+	for (const { by, closes } of [{ by: 30, closes: false }, { by: 220, closes: true }]) {
+		const hand = await finger(page)
+		await hand.down(190, top + 40)
+		await hand.move(190, top + 40 + by, 14)
+		await hand.rest(200)
+		await hand.up()
+		if (closes) await expect(page.locator('[data-phone-sheet]')).toHaveCount(0)
+		else await expect.poll(async () => Math.round((await sheet(page).boundingBox())!.y)).toBe(Math.round(top))
+	}
+	await expect(page.getByText('Last action: nothing yet')).toBeVisible()
+})
+
+test('a submenu is a page over its menu, with Back by touch and by key, and a tap beside it closes both', async ({ page }) => {
+	await page.goto('/#/solo/part:dropdownmenu')
+	const row = page.getByRole('menuitem', { name: 'Speaker names' })
+	const back = page.getByRole('menuitem', { name: 'Back' })
+	const open = async () => {
+		await page.getByRole('button', { name: 'Caption options' }).tap()
+		await row.tap()
+		await expect(back).toBeVisible()
+	}
+	await open()
+	await expect(sheet(page).locator('[data-slot="phone-sheet-title"]')).toHaveText('Speaker names')
+	await page.waitForTimeout(500)
+	const [menu, sub] = await Promise.all([page.locator('[data-phone-sheet]').first().boundingBox(), sheet(page).boundingBox()])
+	expect(sub!.y).toBeLessThanOrEqual(menu!.y + 1)
+	await back.tap()
+	await expect(back).toBeHidden()
+	await expect(row).toBeVisible()
+	await expect(row).toBeFocused()
+	await page.keyboard.press('Enter')
+	await expect(back).toBeVisible()
+	await page.keyboard.press('ArrowLeft')
+	await expect(back).toBeHidden()
+	await expect(row).toBeFocused()
+	await page.keyboard.press('Escape')
+	await expect(page.getByRole('menu')).toHaveCount(0)
+	await open()
+	await page.waitForTimeout(500)
+	await page.touchscreen.tap(200, 300)
+	await expect(page.getByRole('menu')).toHaveCount(0)
+})
+
+test.describe('a narrow window with a mouse', () => {
+	test.use({ isMobile: false, hasTouch: false, viewport: { width: 420, height: 800 } })
+
+	test('opens the same sheets, by pointer and by key', async ({ page }) => {
+		for (const { part, opener: sel, key } of SHEETS) {
+			await page.goto(`/#/solo/part:${part}`)
+			await opener(page, sel).click()
+			await expect(sheet(page), part).toBeVisible()
+			await page.waitForTimeout(400)
+			await expect(sheet(page), `${part} stays open after the click`).toBeVisible()
+			await page.keyboard.press('Escape')
+			await expect(page.locator('[data-phone-sheet]'), part).toHaveCount(0)
+			await expect(opener(page, sel), part).toBeFocused()
+			await page.keyboard.press(key)
+			await expect(sheet(page), part).toBeVisible()
+			await page.keyboard.press('Escape')
+			await expect(page.locator('[data-phone-sheet]'), part).toHaveCount(0)
+		}
+	})
+
+	test('a Select’s row is picked with a click, and with the arrows and Enter', async ({ page }) => {
+		await page.goto('/#/solo/part:select')
+		const trigger = opener(page, '[data-slot="select-trigger"]')
+		await trigger.click()
+		await page.getByRole('option', { name: 'Done' }).click()
+		await expect(trigger).toHaveText('Done')
+		await trigger.press('Enter')
+		await page.keyboard.press('ArrowUp')
+		await page.keyboard.press('Enter')
+		await expect(trigger).toHaveText('In review')
+	})
+
+	test('a submenu waits for a click, and keeps its keys in view', async ({ page }) => {
+		await page.goto('/#/solo/part:dropdownmenu')
+		await page.getByRole('button', { name: 'Caption options' }).click()
+		const row = page.getByRole('menuitem', { name: 'Speaker names' })
+		const back = page.getByRole('menuitem', { name: 'Back' })
+		await page.waitForTimeout(400)
+		await row.hover()
+		await page.waitForTimeout(700)
+		await expect(back).toHaveCount(0)
+		await row.click()
+		await expect(back).toBeVisible()
+		await page.waitForTimeout(400)
+		await page.getByRole('menuitemradio', { name: 'Off' }).click()
+		await expect(page.getByRole('menu')).toHaveCount(0)
+	})
+
+	test('a block keeps its grip, and a picture its bar', async ({ page }) => {
+		await page.goto('/#/solo/part:pictureview')
+		const picture = page.locator('.ProseMirror .ref-picture-frame').first()
+		await picture.hover()
+		await expect(page.locator('[data-picture-bar]').first()).toHaveCSS('opacity', '1')
+		expect((await page.locator('[data-picture-bar]').first().boundingBox())!.width).toBeGreaterThan(20)
+		const grip = page.locator('.pm-grip:not([hidden])')
+		await expect(grip).toHaveCSS('opacity', '1')
+		await grip.click()
+		await expect(page.getByTestId('block-menu')).toBeVisible()
+		await expect(page.getByTestId('block-menu').locator('[data-slot="dropdown-menu-shortcut"], [data-slot="context-menu-shortcut"]').first()).toBeVisible()
+	})
+})
+
+test('at a desktop width nothing is a sheet', async ({ browser, baseURL }) => {
+	const context = await browser.newContext({ baseURL, viewport: { width: 1280, height: 800 } })
+	const page = await context.newPage()
+	for (const { part, opener: sel } of SHEETS) {
+		await page.goto(`/#/solo/part:${part}`)
+		await opener(page, sel).click()
+		await expect(page.locator('[data-bits-floating-content-wrapper]').first(), part).toBeVisible()
+		await expect(page.locator('[data-phone-sheet], [data-phone-sheet-room], [data-slot="phone-sheet-head"]'), part).toHaveCount(0)
+	}
+	await context.close()
+})
+
+/** The catalog's Settings, on its list. */
+async function settings(page: Page) {
+	await page.goto('/#/all')
+	const row = page.locator('[data-settings-page-row="appearance"]')
+	await expect(async () => {
+		await page.keyboard.press('ControlOrMeta+Comma')
+		await expect(row).toBeVisible({ timeout: 1500 })
+	}).toPass()
+	return row
+}
+
+test('Settings is a screen with Back, and its pages slide over its list', async ({ page }) => {
+	const row = await settings(page)
+	const dialog = page.locator('.parasol-settings-dialog')
+	await expect(dialog.getByRole('button', { name: 'Close Settings' })).toBeVisible()
+	await expect(dialog).not.toContainText('esc')
+	await expect.poll(async () => dialog.boundingBox()).toEqual({ x: 0, y: 0, ...page.viewportSize()! })
+	expect(Math.round((await row.boundingBox())!.height)).toBeGreaterThanOrEqual(TOUCH)
+	expect(Math.round((await dialog.locator('.parasol-search').boundingBox())!.height)).toBeGreaterThanOrEqual(TOUCH)
+
+	const lefts = await frames(page, '.parasol-settings-page', () => row.tap(), 'left')
+	expect(new Set(lefts).size, `the page slides: ${lefts.join(' ')}`).toBeGreaterThan(4)
+	expect(lefts.at(-1)).toBe(0)
+	const back = dialog.getByRole('button', { name: 'Back to Settings' })
+	await expect(back).toBeFocused()
+	await expect(dialog).not.toContainText('esc')
+	// The list is still drawn under the page, and out of reach.
+	await expect(row).toHaveCount(1)
+	expect((await tabsInto(page, '.parasol-settings-list')).away).toBe(false)
+
+	const out = await frames(page, '.parasol-settings-page', () => back.tap(), 'left')
+	expect(new Set(out).size, `and away: ${out.join(' ')}`).toBeGreaterThan(4)
+	await expect(row).toBeFocused()
+	await page.keyboard.press('Enter')
+	await expect(back).toBeVisible()
+	await page.keyboard.press('Escape')
+	await expect(back).toHaveCount(0)
+	await dialog.getByRole('button', { name: 'Close Settings' }).tap()
+	await expect(dialog).toHaveCount(0)
+})
+
+test('with reduced motion a settings page takes no time to come', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' })
+	const row = await settings(page)
+	const lefts = await frames(page, '.parasol-settings-page', () => row.tap(), 'left')
+	expect([...new Set(lefts)]).toEqual([0])
+})
+
+test('a setting’s description runs under its name and control, and a page of them is centered', async ({ page }) => {
+	await (await settings(page)).tap()
+	await page.waitForTimeout(500)
+	const seen = await page.locator('.parasol-settings-page').evaluate((el) => {
+		const column = el.querySelector('.parasol-settings-column')!.getBoundingClientRect()
+		return {
+			left: column.left,
+			right: innerWidth - column.right,
+			rows: [...el.querySelectorAll('.parasol-setting')].flatMap((row) => {
+				const at = (s: string) => row.querySelector(s)?.getBoundingClientRect()
+				const [name, control, text] = [at('.parasol-setting-label'), at('.parasol-setting-control'), at('.parasol-setting-description')]
+				if (!name || !control || !text?.height) return []
+				const box = row.getBoundingClientRect()
+				return [{ wide: text.width / box.width, gap: text.top - Math.max(name.bottom, control.bottom), beside: control.top < name.bottom && control.left >= name.left }]
+			}),
+		}
+	})
+	expect(Math.abs(seen.left - seen.right)).toBeLessThanOrEqual(1)
+	expect(seen.rows.length).toBeGreaterThan(3)
+	for (const row of seen.rows) {
+		expect(row.wide).toBeGreaterThan(0.85)
+		expect(row.gap).toBeGreaterThanOrEqual(8)
+		expect(row.beside).toBe(true)
+	}
+	// Drawn 36px tall, and pressed anywhere in 44.
+	const theme = page.getByTestId('appearance-theme')
+	const box = (await theme.boundingBox())!
+	expect(Math.round(box.height)).toBe(36)
+	expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('button')?.dataset.testid, { x: box.x + box.width / 2, y: box.y - 3 })).toBe('appearance-theme')
+})
+
+test('Appearance’s Theme opens the Theme screen: a pick stays, and Back goes back to Settings', async ({ page }) => {
+	await (await settings(page)).tap()
+	const theme = page.getByTestId('appearance-theme')
+	await theme.tap()
+	const screen = page.getByRole('dialog', { name: 'Theme' })
+	await expect.poll(async () => screen.boundingBox()).toEqual({ x: 0, y: 0, ...page.viewportSize()! })
+	await screen.getByRole('option', { name: 'Sepia' }).tap()
+	await expect(theme).toHaveAccessibleName('Theme: Sepia')
+	await page.waitForTimeout(500)
+	await expect(screen).toBeVisible()
+	await screen.getByRole('button', { name: 'Back' }).tap()
+	await expect(screen).toHaveCount(0)
+	await expect(page.locator('.parasol-settings-page')).toBeVisible()
+})
+
+/** PictureView's example with the page scrolled to its start: a paragraph, a picture, a paragraph, a picture. */
+async function pictures(page: Page) {
+	await page.goto('/#/solo/part:pictureview')
+	const picture = page.locator('.ProseMirror .ref-picture img').first()
+	await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
+	return { picture, menu: page.getByTestId('block-menu') }
+}
+/** What each block of the page is, in order. */
+const kinds = (page: Page) => page.locator('.ProseMirror').evaluate((el) => [...el.children].map((c) => (c.matches('.ref-picture') || c.querySelector('.ref-picture') ? 'picture' : c.textContent!.slice(0, 6))))
+
+test('a picture has no grip and no bar in a finger’s way; held, it opens its menu with the bar’s rows', async ({ page }) => {
+	const { picture, menu } = await pictures(page)
+	const bar = page.locator('[data-picture-bar]').first()
+	expect((await bar.boundingBox())!.width).toBeLessThanOrEqual(1)
+	// Still there for a screen reader.
+	expect(await readOut(page, '[data-picture-bar]')).toBeGreaterThan(1)
+	const at = await middleOf(picture)
+	const hand = await finger(page)
+	await hand.down(at.x, at.y + 30)
+	await hand.rest(800)
+	await hand.up()
+	await expect(menu).toBeVisible()
+	await page.waitForTimeout(500)
+	await expect(menu, 'the finger lifting does nothing in it').toBeVisible()
+	for (const name of ['View', 'Add caption', 'Edit alt text', 'Resize', 'Download', 'Duplicate', 'Move down', 'Delete']) await expect(menu.getByRole('menuitem', { name, exact: true })).toBeVisible()
+	await expect(page.getByTestId('keyboard-toolbar'), 'and no keyboard').toHaveCount(0)
+	await menu.getByRole('menuitem', { name: 'Resize' }).tap()
+	await expect(page.locator('.ref-picture.is-selected .ref-resize').first()).toHaveCSS('opacity', '1')
+	const handle = await middleOf(page.locator('.ref-picture.is-selected .ref-resize-right'))
+	const pull = await finger(page)
+	await pull.down(handle.x, handle.y)
+	await pull.move(handle.x - 60, handle.y)
+	await pull.up()
+	await expect(page.getByLabel('Markdown')).toContainText('width=')
+})
+
+test('a block held, then dragged, moves: a picture, and a line of text', async ({ page }) => {
+	const { picture, menu } = await pictures(page)
+	const before = await kinds(page)
+	for (const what of [picture, page.locator('.ProseMirror > p').first()]) {
+		await page.reload()
+		await pictures(page)
+		const at = await middleOf(what)
+		const below = (await page.locator('.ProseMirror > p').nth(1).boundingBox())!
+		const hand = await finger(page)
+		await hand.down(at.x, at.y)
+		await hand.rest(420)
+		await hand.move(at.x, below.y + below.height - 2, 20)
+		await hand.up()
+		await expect.poll(() => kinds(page)).not.toEqual(before)
+		expect((await kinds(page)).toSorted()).toEqual(before.toSorted())
+		await expect(menu).toHaveCount(0)
+		await expect(page.locator('.ProseMirror')).toHaveAttribute('contenteditable', 'true')
+	}
+})
+
+test('a text block’s menu opens from the keyboard toolbar, and a picture’s own rows from the keyboard', async ({ page }) => {
+	const { menu } = await pictures(page)
+	await page.locator('.ProseMirror > p').first().tap()
+	await expect(page.locator('.pm-grip')).toHaveCSS('opacity', '0')
+	await page.getByRole('toolbar', { name: 'Editing tools' }).getByRole('button', { name: 'Block options' }).tap()
+	await expect(menu).toBeVisible()
+	await page.waitForTimeout(500)
+	await menu.getByRole('menuitem', { name: 'Duplicate' }).tap()
+	await expect.poll(async () => (await kinds(page)).slice(0, 2)).toEqual(['Images', 'Images'])
+	await expect(page.locator('.ProseMirror')).toBeFocused()
+	// A keyboard beside the phone: down to the picture, and its menu.
+	await page.keyboard.press('ControlOrMeta+z')
+	await page.keyboard.press('End')
+	for (let i = 0; i < 4 && !(await page.locator('.ref-picture.is-selected').count()); i++) await page.keyboard.press('ArrowDown')
+	await expect(page.locator('.ref-picture.is-selected')).toHaveCount(1)
+	await page.keyboard.press('ControlOrMeta+/')
+	await expect(menu.getByRole('menuitem', { name: 'View' })).toBeVisible()
+	await page.keyboard.press('Escape')
+	await expect(page.locator('.ProseMirror')).toBeFocused()
+})
+
+test('a tap on a picture views it, with no keyboard; a shell’s own viewer takes it instead', async ({ page }) => {
+	await page.addInitScript(() => performance.setResourceTimingBufferSize(100000))
+	const { picture } = await pictures(page)
+	await picture.tap()
+	const box = page.locator('.media-lightbox')
+	await expect(box).toBeVisible()
+	await expect(page.locator('.ProseMirror')).not.toBeFocused()
+	await box.getByRole('button', { name: 'Close' }).tap()
+	await expect(box).toBeHidden()
+	await page.evaluate(async () => {
+		const at = performance.getEntriesByType('resource').map((e) => e.name).find((n) => n.includes('/picture/actions.ts'))!
+		const { setPictureHost } = await import(/* @vite-ignore */ at)
+		const seen = window as unknown as { __viewed: string }
+		setPictureHost({ copy: async () => true, share: async () => true, view: (img: HTMLImageElement) => void (seen.__viewed = img.alt) })
+	})
+	await picture.tap()
+	await expect.poll(() => page.evaluate(() => (window as unknown as { __viewed?: string }).__viewed)).toBe('A red boat in a harbor')
+	await expect(box).toBeHidden()
+})
+
+test('the lightbox pinches to zoom, and a swipe down closes it', async ({ page }) => {
+	const { picture } = await pictures(page)
+	const box = page.locator('.media-lightbox')
+	const image = box.locator('.media-lightbox-image')
+	const open = async () => {
+		await picture.tap()
+		await expect(box).toBeVisible()
+		await page.waitForTimeout(500)
+		return (await image.boundingBox())!
+	}
+	const fit = await open()
+	const mid = { x: fit.x + fit.width / 2, y: fit.y + fit.height / 2 }
+	const cdp = await page.context().newCDPSession(page)
+	const pinch = (type: 'touchStart' | 'touchMove', gap: number) =>
+		cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [{ x: mid.x - gap / 2, y: mid.y, id: 1 }, { x: mid.x + gap / 2, y: mid.y, id: 2 }] })
+	await pinch('touchStart', 80)
+	for (let gap = 80; gap <= 200; gap += 10) await pinch('touchMove', gap)
+	await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+	await cdp.detach()
+	await expect.poll(async () => (await image.boundingBox())!.width / fit.width).toBeGreaterThan(2.3)
+	const big = (await image.boundingBox())!
+	expect(Math.abs(big.x + big.width / 2 - mid.x), 'about the fingers').toBeLessThan(6)
+	// Zoomed in, a finger drags the picture and doesn't close it.
+	const swipe = async (by: number, wait = 0) => {
+		const hand = await finger(page)
+		await hand.down(mid.x, mid.y)
+		await hand.move(mid.x, mid.y + by, 12)
+		if (wait) await hand.rest(wait)
+		await hand.up()
+	}
+	await swipe(200)
+	await page.waitForTimeout(400)
+	await expect(box).toBeVisible()
+	await box.getByRole('button', { name: 'Close' }).tap()
+	await expect(box).toBeHidden()
+
+	await open()
+	await swipe(40, 250)
+	await expect.poll(async () => Math.round((await image.boundingBox())!.y)).toBe(Math.round(fit.y))
+	await expect(box).toBeVisible()
+	await swipe(200)
+	await expect(box).toBeHidden()
+
+	await page.emulateMedia({ reducedMotion: 'reduce' })
+	await open()
+	await swipe(200)
+	await expect(box).toBeHidden()
+})
+
+test('the lightbox keeps clear of a phone’s status bar and home bar', async ({ page }) => {
+	const { picture } = await pictures(page)
+	const cdp = await page.context().newCDPSession(page)
+	await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, bottom: 34 } })
+	await picture.tap()
+	const box = page.locator('.media-lightbox')
+	await expect(box).toBeVisible()
+	await page.waitForTimeout(500)
+	expect((await box.getByRole('button', { name: 'Close' }).boundingBox())!.y).toBeGreaterThanOrEqual(59)
+	const bar = (await box.locator('.media-lightbox-toolbar').boundingBox())!
+	expect(bar.y + bar.height).toBeLessThanOrEqual(page.viewportSize()!.height - 34)
 })
