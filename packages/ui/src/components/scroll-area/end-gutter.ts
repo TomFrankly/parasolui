@@ -18,12 +18,16 @@ export function endGutter(el: HTMLElement): number {
  * (`scrollbar-gutter: stable`) and pads its start side by this much, so its column sits in the middle
  * of the pane, while a full-bleed child (a cover) takes the padding back with a negative margin and
  * reaches the scroller's start edge. Both-edges room can't do that: nothing draws in a gutter.
+ *
+ * While the scroller has `data-gutter-open` (its content fits, so it gave the empty gutter up to
+ * what bleeds into it) the variable keeps the last width measured.
  */
 export function gutterVariable(name = '--parasol-end-gutter', target?: HTMLElement | null) {
 	return (el: HTMLElement) => {
 		const on = target ?? el
 		let last = ''
 		const set = () => {
+			if (el.hasAttribute('data-gutter-open')) return
 			const px = `${endGutter(el)}px`
 			if (px !== last) on.style.setProperty(name, (last = px))
 		}

@@ -8,7 +8,8 @@
   drift apart. The scroll keeps the scrollbar's room on its end side (`scrollbar-gutter: stable`) and
   pads its start side by as much (`gutterVariable`, measured: 0 with overlay scrollbars), so the
   column and Paper mode's sheet sit centered in the pane with classic scrollbars, while the cover
-  takes that padding back and runs from the pane's start edge to the scrollbar.
+  takes that padding back and runs from the pane's start edge to the scrollbar. On a page that fits,
+  with no scrollbar, it runs to the pane's end edge too (`openGutter`).
 
   The cover is the kit's Cover: pointing at it shows Change and Reposition (its focal point and
   zoom), with `oncoverheight` its height choices and drag edge, and a page with no cover offers
@@ -93,6 +94,7 @@
 	import { writingSetting, columnVars, editorTextVars, styleText, type TextOptions } from '@parasolui/ui/writing'
 	import { quietShellTooltips } from '@parasolui/ui/desktop'
 	import { gutterVariable } from '@parasolui/ui/scroll-area'
+	import { openGutter } from './open-gutter'
 	import { FocusBars } from './focus-bars'
 	import { PAGE_COMMAND, type PageCommandDetail } from './page-command'
 
@@ -352,7 +354,7 @@
 	<!-- The text's variables go on the scroll, not the page: Focus mode's bar sets the page's own inline style.
 	     data-pm-page: Hemingway mode's room above the text goes above the cover and title, not under the title. -->
 	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (the text takes the keys itself; this is a click beside it) -->
-	<div class="dv-scroll" onclick={(e) => (e.target as HTMLElement).matches('.dv-scroll, .dv-inner') && onblank?.(e)} data-pm-page data-box-select-area data-print-page bind:this={scroll} {@attach gutterVariable('--parasol-end-gutter', article)} data-parasol-paper={paperOn ? '' : undefined} data-empty={empty ? '' : undefined} style={textStyle}>
+	<div class="dv-scroll" onclick={(e) => (e.target as HTMLElement).matches('.dv-scroll, .dv-inner') && onblank?.(e)} data-pm-page data-box-select-area data-print-page bind:this={scroll} {@attach gutterVariable('--parasol-end-gutter', article)} {@attach openGutter} data-parasol-paper={paperOn ? '' : undefined} data-empty={empty ? '' : undefined} style={textStyle}>
 		{#if empty}
 			{@render empty()}
 		{:else}
@@ -585,11 +587,16 @@
 		   would chase a node that's gone and move the page, and the tabs with it (rule 93). */
 		overflow-anchor: none;
 	}
+	/* Nothing to scroll: the same room as padding, so the cover can reach the pane's end edge. */
+	.dv-scroll:global([data-gutter-open]) {
+		scrollbar-gutter: auto;
+		padding-inline-end: var(--parasol-end-gutter, 0px);
+	}
 	/* `empty` in the page's place (a file's own viewer, a message) fills the pane edge to edge:
 	   it scrolls itself if it needs to, so no scrollbar room on either side. */
 	.dv-scroll[data-empty] {
 		scrollbar-gutter: auto;
-		padding-inline-start: 0;
+		padding-inline: 0;
 	}
 	/* One column for the title, the properties and the page's text: they share its left edge (the
 	   editor adds no inset of its own), and beside the view or as a whole page alike it stops at the
@@ -625,6 +632,9 @@
 		width: calc(100% + var(--parasol-end-gutter, 0px));
 		margin-inline-start: calc(-1 * var(--parasol-end-gutter, 0px));
 		--parasol-cover-height: calc(var(--parasol-space-12) * 4);
+	}
+	.dv-scroll:global([data-gutter-open]) > :global(.dv-hero) {
+		width: calc(100% + 2 * var(--parasol-end-gutter, 0px));
 	}
 	.full .dv-scroll > :global(.dv-hero) {
 		--parasol-cover-height: calc(var(--parasol-space-12) * 6);

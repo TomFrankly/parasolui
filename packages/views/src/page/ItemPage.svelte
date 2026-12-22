@@ -483,8 +483,8 @@
 
 	{#if top && propsShown}{@render top()}{/if}
 	{#if propCount && propsShown && propertiesHere}
-	<section class="dv-props-group" aria-label="Properties" data-testid="page-properties">
-	<PageFold label="Properties" open={propsOpen} count={propCount} controls={propsId} ontoggle={() => (vm.view.propertiesClosed = propsOpen || undefined)} testid="page-properties-toggle" />
+	<section class="dv-props-group" aria-label={vm.words.Properties} data-testid="page-properties">
+	<PageFold label={vm.words.Properties} open={propsOpen} count={propCount} controls={propsId} ontoggle={() => (vm.view.propertiesClosed = propsOpen || undefined)} testid="page-properties-toggle" />
 	{#if propsOpen}
 	<div class="dv-props" id={propsId} data-no-box-select>
 		<DetailFields fields={shownProps} {editing} onedit={(p) => fieldEdit.start(p.field)} label={propsEditable ? propLabel : plainLabel}>
@@ -529,7 +529,7 @@
 {/snippet}
 
 {#snippet propLabel(p: (typeof shownProps)[number])}
-	<Button variant="ghost" size="xs" class="dv-prop-name" aria-label="Edit property {p.label}" onclick={(e: MouseEvent) => vm.editProperty(p.field.id, e.currentTarget as HTMLElement)} data-testid="page-prop-name-{p.field.id}">
+	<Button variant="ghost" size="xs" class="dv-prop-name" aria-label="Edit {vm.words.property} {p.label}" onclick={(e: MouseEvent) => vm.editProperty(p.field.id, e.currentTarget as HTMLElement)} data-testid="page-prop-name-{p.field.id}">
 		{@render nameText(p)}
 	</Button>
 {/snippet}

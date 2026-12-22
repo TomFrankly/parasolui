@@ -63,7 +63,7 @@
 		end,
 		onnew,
 		newLabel = 'New',
-		searchPlaceholder = 'Find rows',
+		searchPlaceholder,
 		toolbar = 'full',
 		tabs,
 		sidebarToggle = true,
@@ -116,8 +116,9 @@
 	 */
 	const counted = $derived(ruleCount + vm.view.sorts.length)
 	const hiddenRows = $derived(vm.view.hiddenRows.length)
-	const unhideAll = $derived(hiddenRows === 1 ? 'Unhide the hidden row' : `Unhide all ${hiddenRows} rows`)
-	const showHiddenLabel = $derived(hiddenRows === 1 ? 'Show the hidden row' : `Show the ${hiddenRows} hidden rows`)
+	const findLabel = $derived(searchPlaceholder ?? `Find ${vm.words.rows}`)
+	const unhideAll = $derived(hiddenRows === 1 ? `Unhide the hidden ${vm.words.row}` : `Unhide all ${hiddenRows} ${vm.words.rows}`)
+	const showHiddenLabel = $derived(hiddenRows === 1 ? `Show the hidden ${vm.words.row}` : `Show the ${hiddenRows} hidden ${vm.words.rows}`)
 	const more = $derived(moreGroups({ more: vm.more, view: vm.view, paged: vm.paged, canImport: !!vm.source.addRow && vm.source.can.edit, canEdit: vm.source.can.edit, phone: viewport.phone, trash: !!vm.source.trashed }))
 
 	let file = $state<HTMLInputElement>()
@@ -197,7 +198,7 @@
 		a.download = `${vm.view.name || 'view'}.csv`
 		a.click()
 		URL.revokeObjectURL(a.href)
-		vm.tell(`Exported ${allRows(vm.result).length} rows`, null)
+		vm.tell(`Exported ${allRows(vm.result).length} ${vm.words.rows}`, null)
 	}
 	/** A CSV to import, checked by @parasolui/uploads. */
 	const CSV: UploadRule = { kinds: [{ id: 'csv', label: 'CSV files', types: ['text/plain'], extensions: ['csv', 'tsv', 'txt'], maxBytes: 50_000_000, accept: ['.csv', 'text/csv'] }], maxFiles: 1 }
@@ -316,7 +317,7 @@
 	<DropdownMenu.Root>
 		<DropdownMenu.Trigger>
 			{#snippet child({ props })}
-				<Button {...props} variant="ghost" size="sm" class={[quiet, vm.view.showHidden && 'text-primary hover:text-primary']} data-testid="show-hidden" aria-label="{hiddenRows} hidden rows" {@attach shellTooltip({ text: 'Hidden rows' })}>
+				<Button {...props} variant="ghost" size="sm" class={[quiet, vm.view.showHidden && 'text-primary hover:text-primary']} data-testid="show-hidden" aria-label="{hiddenRows} hidden {vm.words.rows}" {@attach shellTooltip({ text: `Hidden ${vm.words.rows}` })}>
 					<ParasolIcon name="lucide:eye-off" class="size-4" /><span class="tabular-nums">{hiddenRows}</span>
 				</Button>
 			{/snippet}
@@ -376,15 +377,15 @@
 		<!-- Search is the magnifier until it's used (rule 101): it eases open to a bare field, so the bar stays calm. -->
 		{#if vm.canSearch && searchRow}
 			<!-- Narrow: the magnifier opens the search row under the bar (and closes it). -->
-			<Button bind:ref={searchButton} variant="ghost" size="icon-sm" class={[quietIcon, !!vm.view.search && 'text-primary hover:text-primary']} aria-label="Search this view" aria-expanded={rowShown} aria-controls={rowShown ? rowId : undefined} onclick={() => (rowShown ? closeRow() : openRow())} data-testid="search-button" {@attach shellTooltip({ text: rowShown ? 'Close search' : searchPlaceholder })}><ParasolIcon name="lucide:search" class="size-4" /></Button>
-		{:else if vm.canSearch}<div class={['dv-search', (searchOpen || !!vm.view.search) && 'open', (searchOpen || !!vm.view.search) && (step >= 2 ? 'w-28' : step >= 1 ? 'w-36' : 'w-48')]}><SearchField collapsible bind:this={search} bind:open={searchOpen} bind:value={vm.view.search} placeholder={searchPlaceholder} label="Search this view" testid="search-button" /></div>{/if}
+			<Button bind:ref={searchButton} variant="ghost" size="icon-sm" class={[quietIcon, !!vm.view.search && 'text-primary hover:text-primary']} aria-label="Search this view" aria-expanded={rowShown} aria-controls={rowShown ? rowId : undefined} onclick={() => (rowShown ? closeRow() : openRow())} data-testid="search-button" {@attach shellTooltip({ text: rowShown ? 'Close search' : findLabel })}><ParasolIcon name="lucide:search" class="size-4" /></Button>
+		{:else if vm.canSearch}<div class={['dv-search', (searchOpen || !!vm.view.search) && 'open', (searchOpen || !!vm.view.search) && (step >= 2 ? 'w-28' : step >= 1 ? 'w-36' : 'w-48')]}><SearchField collapsible bind:this={search} bind:open={searchOpen} bind:value={vm.view.search} placeholder={findLabel} label="Search this view" testid="search-button" /></div>{/if}
 		{#if !vm.viewSettings}
 			<!-- No Settings either (ViewHost's viewSettings). -->
 		{:else if compact}
 			<!-- Compact: Settings holds the panels, so it counts the rules and sorts and takes the colour while any are on, as the folded button does. -->
-			<Button variant="ghost" size={counted ? 'sm' : 'icon-sm'} class={[counted ? quiet : quietIcon, (vm.settings || counted > 0 || !!vm.view.group) && 'text-primary hover:text-primary', 'dv-settings']} aria-label="Settings" aria-pressed={!!vm.settings} onclick={toggleSettings} data-testid="settings-toggle" {@attach shellTooltip({ text: vm.settings ? 'Close settings' : 'Layout, properties, filter, sort and group' })}><ParasolIcon name="lucide:settings-2" class="size-4" />{#if counted}<span class="font-semibold tabular-nums" data-testid="settings-count"><NumberRoll value={counted} /></span>{/if}</Button>
+			<Button variant="ghost" size={counted ? 'sm' : 'icon-sm'} class={[counted ? quiet : quietIcon, (vm.settings || counted > 0 || !!vm.view.group) && 'text-primary hover:text-primary', 'dv-settings']} aria-label="Settings" aria-pressed={!!vm.settings} onclick={toggleSettings} data-testid="settings-toggle" {@attach shellTooltip({ text: vm.settings ? 'Close settings' : `Layout, ${vm.words.properties}, filter, sort and group` })}><ParasolIcon name="lucide:settings-2" class="size-4" />{#if counted}<span class="font-semibold tabular-nums" data-testid="settings-count"><NumberRoll value={counted} /></span>{/if}</Button>
 		{:else}
-		<Button variant="ghost" size="icon-sm" class={[quietIcon, vm.settings && 'text-primary hover:text-primary']} aria-label="Settings" aria-pressed={!!vm.settings} onclick={toggleSettings} data-testid="settings-toggle" {@attach shellTooltip({ text: vm.settings ? 'Close settings' : 'Layout, properties and group' })}><ParasolIcon name="lucide:settings-2" class="size-4" /></Button>
+		<Button variant="ghost" size="icon-sm" class={[quietIcon, vm.settings && 'text-primary hover:text-primary']} aria-label="Settings" aria-pressed={!!vm.settings} onclick={toggleSettings} data-testid="settings-toggle" {@attach shellTooltip({ text: vm.settings ? 'Close settings' : `Layout, ${vm.words.properties} and group` })}><ParasolIcon name="lucide:settings-2" class="size-4" /></Button>
 		{/if}
 		<!-- The app's items only (more-items.ts); with none, no button. Undo and Redo are ⌘Z and ⇧⌘Z, in the menu only on a phone. -->
 		{#if more.length}
@@ -422,7 +423,7 @@
 {#if rowShown}
 	<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 	<div class="dv-search-row" id={rowId} role="search" data-testid="search-row" onkeydown={rowKeys}>
-		<SearchField bind:this={rowSearch} bind:value={vm.view.search} placeholder={searchPlaceholder} label="Search this view" />
+		<SearchField bind:this={rowSearch} bind:value={vm.view.search} placeholder={findLabel} label="Search this view" />
 		<Button variant="ghost" size="icon-sm" class={quietIcon} aria-label="Close search" onclick={closeRow} data-testid="search-row-close" {@attach shellTooltip({ text: 'Close search', keys: 'esc' })}><ParasolIcon name="lucide:x" class="size-4" /></Button>
 	</div>
 {/if}
