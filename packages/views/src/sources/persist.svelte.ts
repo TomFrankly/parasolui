@@ -33,7 +33,10 @@
  * `store` keeps it somewhere else instead: a file or a database through your app's own code (an
  * Electron app's main process over IPC, a server). It answers later, so the source shows the seed
  * until `ready`; an edit made before then wins over what the store had. Saves wait for a quiet
- * moment (`saveAfter`), so typing in a page doesn't send every key.
+ * moment (`saveAfter`), so typing in a page doesn't send every key. With nothing saved yet, `load`
+ * answers null: one that throws or rejects means the data couldn't be read, so nothing is saved for
+ * the rest of the visit (a save would put the seed over it). `error` is set then: after `ready`, show
+ * that rather than the seed, which looks like an empty app.
  *
  *   const { source, ready } = persistSource(new MemorySource(FIELDS, []), {
  *   	key: 'tasks',
@@ -54,7 +57,7 @@ export type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
 /** Where `store` keeps a source: your app's own code, which may answer later. `saved` is plain JSON. */
 export type SourceStore = {
-	/** What was saved under `key`, or nothing yet. */
+	/** What was saved under `key`, or null when there's nothing yet. Throws or rejects only when it can't be read: nothing is saved over it then. */
 	load(key: string): Promise<unknown> | unknown
 	/** Keeps `saved` under `key`. */
 	save(key: string, saved: unknown): Promise<void> | void
@@ -79,7 +82,7 @@ export type PersistOptions = {
 	store?: SourceStore
 	/** With `store`: how long (ms) after the last change it's sent. 300 unless given. */
 	saveAfter?: number
-	/** Called when saving starts failing (and again if it fails after working once more). */
+	/** Called when `store` can't be read (nothing is saved then), and when saving starts failing (again if it fails after working once more). */
 	onError?: (error: unknown) => void
 }
 
@@ -87,7 +90,7 @@ export type PersistedSource<S extends MemorySource> = {
 	source: S
 	/** Whether saved data replaced the seed. */
 	readonly restored: boolean
-	/** Settles once saved data is back (at once without `store`). */
+	/** Settles once saved data is back (at once without `store`), or couldn't be read: check `error` before drawing the app. */
 	ready: Promise<void>
 	/** The last failure to read or save, or null while storage works. */
 	readonly error: unknown
@@ -96,7 +99,8 @@ export type PersistedSource<S extends MemorySource> = {
 	/**
 	 * Sends any change that hasn't been saved and settles once it's kept: with `store`, when the store
 	 * has it. Nothing to save settles at once. Rejects with the store's error when the save fails, after
-	 * `error` and `onError` have it; the change stays here, and calling it again tries again.
+	 * `error` and `onError` have it; the change stays here, and calling it again tries again. A change
+	 * made after `store` couldn't be read is never sent: it rejects with that error.
 	 */
 	flush(): Promise<void>
 	/** Forgets what's saved; the source keeps its data, and the next change saves again. */
@@ -225,6 +229,8 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 	let answered = !store
 	let changedEarly = false
 	let applying = false
+	/** `store` couldn't be read: what it has is unknown, so nothing is saved over it. `clear` says to start again. */
+	let unread = false
 	let timer: ReturnType<typeof setTimeout> | undefined
 	const ready: Promise<void> = store
 		? Promise.resolve()
@@ -243,8 +249,9 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 						}
 					},
 					(e) => {
-						// The store couldn't answer: the seed stays, and saves still go to it.
-						error = e
+						unread = true
+						failed(e)
+						console.error(`Couldn’t read “${key}”, so changes to it aren’t saved in this visit.`, e)
 					},
 				)
 				.then(() => {
@@ -267,7 +274,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 
 	const save = () => {
 		clearTimeout(timer)
-		if (!storage && !(store && answered)) return
+		if (unread || (!storage && !(store && answered))) return
 		unsaved = false
 		if (justSettings) {
 			settings = settingsNow()
@@ -319,6 +326,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		let last: Promise<void> | undefined
 		// Again for a change made while the store was at it.
 		while (unsaved || last !== sending) {
+			if (unsaved && unread) throw error
 			if (unsaved) save()
 			if (!storage && !store) return
 			last = sending
@@ -346,6 +354,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		clear() {
 			clearTimeout(timer)
 			unsaved = false
+			unread = false
 			settings = {}
 			sent = null
 			if (store) {

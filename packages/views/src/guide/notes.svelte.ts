@@ -32,16 +32,17 @@ export class NotesSource extends MemorySource {
 // #endregion
 
 // #region settings
-/** The notes, with the property settings from last time already on them. */
+/** The notes, with the property settings from last time already on them. Throws when those can't be read. */
 export async function openNotes(rows: MemoryRow[], folders: FolderTable, store: SourceStore) {
-	const { source, ready } = persistSource(new NotesSource(rows, folders), {
+	const notes = persistSource(new NotesSource(rows, folders), {
 		key: 'notes:settings',
 		only: 'settings',
 		store,
 		// The folders table has these already.
 		skip: (field, setting) => field === 'folder' && setting === 'options',
 	})
-	await ready
-	return source
+	await notes.ready
+	if (notes.error) throw notes.error
+	return notes.source
 }
 // #endregion

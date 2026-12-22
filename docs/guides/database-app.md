@@ -63,15 +63,23 @@ Save it as above. If you don't want to, set `can.coverHeight` to `false` and the
 
 ### A SQLite store in the browser
 
-SQLite runs in the browser as WebAssembly (`@sqlite.org/sqlite-wasm`) and keeps its file in the origin private file system, a private folder the browser gives your site. It has to run in a worker, which is also where your own tables go:
+SQLite runs in the browser as WebAssembly (`@sqlite.org/sqlite-wasm`) and keeps its file in the origin private file system, a private folder the browser gives your site. It has to run in a worker, which is also where your own tables go. Install version 3.54.1-build1 or newer:
 
 ```js
 // db.worker.js
 import sqlite3InitModule from '@sqlite.org/sqlite-wasm'
 
+/** Waits for a page that's reloading to let go of the database, and gives up when another tab has it. */
+const mine = () =>
+	new Promise((resolve, reject) => {
+		const held = () => (resolve(), new Promise(() => {})) // Never settles, so this tab keeps it until it closes.
+		navigator.locks.request('app.db', { signal: AbortSignal.timeout(3000) }, held).catch(() => reject(new Error('The app is open in another tab.')))
+	})
+
 const opened = (async () => {
+	await mine()
 	const sqlite3 = await sqlite3InitModule()
-	const pool = await sqlite3.installOpfsSAHPoolVfs({})
+	const pool = await sqlite3.installOpfsSAHPoolVfs({ preserveOnInitFailure: true })
 	const db = new pool.OpfsSAHPoolDb('/app.db')
 	db.exec('create table if not exists kept (key text primary key, json text)')
 	return db
@@ -88,6 +96,8 @@ onmessage = async ({ data: { id, key, value } }) => {
 }
 ```
 
+Keep `preserveOnInitFailure: true`. Without it, SQLite deletes the database when it can't open it, even if the cause was only a file that was busy for a moment. Versions before 3.54 don't have the option: they try to delete too, and don't always succeed.
+
 On the page, the store asks the worker:
 
 ```js
@@ -100,8 +110,15 @@ worker.onmessage = ({ data: { id, value, error } }) => {
 	if (error) reject(new Error(error))
 	else resolve(value)
 }
+let broken = null
+worker.onerror = () => {
+	broken = new Error('The database didn’t start.')
+	for (const { reject } of asked.values()) reject(broken)
+	asked.clear()
+}
 const ask = (key, value) =>
 	new Promise((resolve, reject) => {
+		if (broken) return reject(broken)
 		asked.set(++last, { resolve, reject })
 		worker.postMessage({ id: last, key, value })
 	})
@@ -115,7 +132,27 @@ Vite's dev server can't find the package's WebAssembly file once it has bundled 
 optimizeDeps: { exclude: ['@sqlite.org/sqlite-wasm'] }
 ```
 
-Then `openNotes(rows, folders, kept)` opens the notes with their settings. SQLite opened this way works in one tab at a time: in a second tab, the store can't open and the app shows the settings it ships with.
+Then `openNotes(rows, folders, kept)` opens the notes with their settings, or throws if they can't be read. Catch that, and show the error with a way to try again in place of the app:
+
+```js
+try {
+	const source = await openNotes(rows, folders, kept)
+	// Draw the app with `source`.
+} catch (error) {
+	// Draw the error's message and a Reload button.
+}
+```
+
+SQLite opened this way works in one tab at a time, so a second tab gets "The app is open in another tab."
+
+### When the store can't be read
+
+A database that won't open looks the same as an empty one if you only draw the source: it still has your seed. To protect what's there, `persistSource` saves nothing for the rest of a visit in which `load` rejected, and sets `error`. Two things are up to you:
+
+- Check `error` after `ready`, as `openNotes` does, and show it instead of the app.
+- Return `null` from `load` when nothing has been saved yet. Reject only when the data couldn't be read.
+
+`persistedViews` follows the same rule for its `store`: if `load` rejects before this browser has ever had the store's views, it sends nothing, so your starter views never replace the ones it couldn't read.
 
 In an Electron app, pass the `window.kept` store from the next section instead.
 
@@ -144,14 +181,15 @@ contextBridge.exposeInMainWorld('kept', {
 In the renderer, hand both stores to the kit. `persistSource` and `persistedViews` take the same calls:
 
 ```ts
-const { source, ready } = persistSource(new MemorySource(FIELDS, []), { key: 'tasks', store: window.kept })
+const tasks = persistSource(new MemorySource(FIELDS, []), { key: 'tasks', store: window.kept })
 const views = persistedViews('tasks:views', () => source.fields, starters, {
 	store: { load: () => window.kept.load('tasks:views'), save: (all) => window.kept.save('tasks:views', all) },
 })
-await ready
+await tasks.ready
+if (tasks.error) throw tasks.error // Couldn't be read: show that, not an empty app.
 ```
 
-The source shows the seed until `ready`. Saves wait for a quiet moment (`saveAfter`, 300 ms), so typing in a page doesn't send every key over IPC. Before the window closes or reloads, `await` the `flush()` that `persistSource` also returns: it sends what is still waiting and settles once the store has it, or rejects with the store's error.
+Draw `tasks.source` with `views`. The source shows the seed until `ready`. Saves wait for a quiet moment (`saveAfter`, 300 ms), so typing in a page doesn't send every key over IPC. Before the window closes or reloads, `await` the `flush()` that `persistSource` also returns: it sends what is still waiting and settles once the store has it, or rejects with the store's error.
 
 Pass `<DesktopShell remember>` (the default outside an embedded shell) and the sidebar and dock panes keep their sizes in the window's localStorage, which Electron keeps on disk for the app.
 
