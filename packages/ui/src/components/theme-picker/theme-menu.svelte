@@ -36,6 +36,9 @@
 	import { stepFocus } from '../../restore-focus'
 	import type { ThemeState } from '../../theme.svelte'
 	import type { LookState } from '../../look.svelte'
+	import { loadThemeSheet } from '../../theme-sheets'
+	import { themeInfo, themes } from '@parasolui/tokens/themes'
+	import { viewport } from '../../viewport.svelte'
 	import { focusSettingRow, settingRowToFocus } from '../../desktop/setting-keys'
 
 	let {
@@ -79,6 +82,28 @@
 	}
 	// In before anyone can reach for it: once the app's first content has drawn.
 	$effect(() => whenFirstContent(themePicker.preload))
+	/**
+	 * The themes whose cards are on a phone's screen as the picker opens: the first ones, group by group.
+	 * From the tokens, not `themeGroups`, whose module brings the picker's swatches into the button's code.
+	 */
+	const firstThemes = () => {
+		const groups = [...new Set(themes.map((t) => themeInfo[t].category))]
+		return groups.flatMap((c) => themes.filter((t) => themeInfo[t].category === c)).slice(0, 14)
+	}
+	// On a phone the first cards' colors too: each theme's file that arrives styles the whole page again,
+	// which would hold up the picker as it opens. One at a time, so none of it is felt.
+	$effect(() => {
+		if (!viewport.phone) return
+		let gone = false
+		const stop = whenFirstContent(async () => {
+			for (const id of firstThemes()) {
+				if (gone) return
+				await loadThemeSheet(id)
+				await new Promise((next) => setTimeout(next, 120))
+			}
+		})
+		return () => ((gone = true), stop())
+	})
 	// Opened from code (an app's Customize…) before it was in: fetched now. Opened again after it
 	// failed: fetched again (the wait then shows as a first open does, not the old failure).
 	$effect(() => {
