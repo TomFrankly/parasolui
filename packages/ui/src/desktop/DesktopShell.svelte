@@ -66,9 +66,9 @@
   `var(--parasol-keyboard-inset, 0px)` so the app ends where the keyboard starts.
   `narrow` is bindable, for an app that lays out its own parts by it. Wide, nothing changes.
   `density="large"` puts the kit's Large density on the shell (bigger type, 36px rows); Large on
-  the page (`data-parasol-density="large"` on `<html>`) reaches inside it too. Stacked, at Large,
-  on a touch screen (`pointer: coarse`), what a finger presses is 44px tall: rows, icon buttons,
-  buttons and controls (Apple's 44pt).
+  the page (`data-parasol-density="large"` on `<html>`) reaches inside it too. Stacked, or in a
+  phone's window, on a touch screen (`pointer: coarse`), what a finger presses is 44px at any
+  density: rows, icon buttons, buttons and controls (Apple's 44pt).
 
     <DesktopShell stack bind:pushed embedded onsearch={() => (search = true)}>
       {#snippet sidebar()}<Sidebar title="Acme">…</Sidebar>{/snippet}
@@ -376,6 +376,7 @@
 	data-fill={fill}
 	data-title-bar={titleBar && !stacking ? titleBarOver : undefined}
 	data-inactive={inactive || undefined}
+	data-phone={viewport.phone || undefined}
 	data-stack={stacking ? (pushed && front.current ? 'page' : 'home') : undefined}
 	data-moving={(stacking && moving) || undefined}
 	data-parasol-density={density === 'large' ? 'large' : undefined}
@@ -432,16 +433,18 @@
 		width: auto;
 		height: auto;
 	}
-	/* A phone: stacked, at Large, under a finger. Whatever it presses is 44px tall (Apple's 44pt). */
+	/* A phone under a finger, at any density. Whatever it presses is 44px tall (Apple's 44pt). */
 	@media (pointer: coarse) {
-		.parasol-desktop-shell[data-stack][data-parasol-density='large'],
-		:global([data-parasol-density='large']) .parasol-desktop-shell[data-stack] {
+		.parasol-desktop-shell:is([data-stack], [data-phone]) {
+			/* The least a finger's target measures, for parts drawn smaller than the sizes below (a
+			   sidebar row's ⋯, a data view's toolbar, a cover's bar). Unset with a mouse. */
+			--parasol-finger: var(--parasol-touch-target);
 			--parasol-row-h: var(--parasol-field-row-h);
 			--parasol-icon-button-md: var(--parasol-field-row-h);
-			--parasol-icon-button-sm: var(--parasol-space-10);
-			--parasol-control-h-sm: var(--parasol-space-10);
+			--parasol-icon-button-sm: var(--parasol-field-row-h);
+			--parasol-control-h-sm: var(--parasol-field-row-h);
 			--parasol-control-h-md: var(--parasol-field-row-h);
-			--parasol-button-h-sm: var(--parasol-space-10);
+			--parasol-button-h-sm: var(--parasol-field-row-h);
 			--parasol-button-h-md: var(--parasol-field-row-h);
 		}
 	}

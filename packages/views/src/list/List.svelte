@@ -651,6 +651,10 @@
 		opacity: 0;
 		pointer-events: none;
 	}
+	/* Under a finger, its target (DesktopShell). */
+	.dv-list :global(.dv-new) {
+		min-height: var(--parasol-finger, 0px);
+	}
 	.dv-item:hover .dv-title-line :global(.dv-open),
 	.dv-title-line :global(.dv-open:focus-visible) {
 		opacity: 1;

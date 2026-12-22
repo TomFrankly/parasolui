@@ -325,6 +325,11 @@
 		opacity: 0;
 		pointer-events: none;
 	}
+	/* Under a finger each is a target of its own (DesktopShell). */
+	.parasol-sidebar-menu > :global(button) {
+		min-width: var(--parasol-finger, 0px);
+		min-height: var(--parasol-finger, 0px);
+	}
 	/* This row pointed at or focused, not a row nested under it (whose li is inside this one). */
 	.parasol-sidebar-li:has(> .parasol-sidebar-item:hover, > .parasol-sidebar-menu:hover, > .parasol-sidebar-disclose:hover) > .parasol-sidebar-menu,
 	.parasol-sidebar-li:has(> .parasol-sidebar-item:focus, > .parasol-sidebar-menu:focus-within) > .parasol-sidebar-menu,
@@ -456,7 +461,10 @@
 		inset-inline-start: 0.25rem;
 		display: grid;
 		place-items: center;
-		width: 1.5rem;
+		/* Under a finger its target runs on past it, over the start of the label (DesktopShell). */
+		--parasol-sidebar-reach: max(0px, calc(var(--parasol-finger, 0px) - 1.5rem));
+		width: calc(1.5rem + var(--parasol-sidebar-reach));
+		padding-inline-end: var(--parasol-sidebar-reach);
 		height: var(--parasol-row-h);
 		color: var(--muted-foreground);
 		opacity: 0;
@@ -471,6 +479,7 @@
 			content: '';
 			position: absolute;
 			inset: calc((var(--parasol-row-h) - 1.25rem) / 2) 0.125rem;
+			inset-inline-end: calc(0.125rem + var(--parasol-sidebar-reach));
 			border-radius: var(--parasol-radius-4);
 		}
 		/* Not on the open row: its selected fill stays whole under the pointer (rule 6). */

@@ -450,7 +450,7 @@
 		/* A pane's top bar: the same height as every other pane's (design rule 90). */
 		height: calc(var(--parasol-control-h-md) + var(--parasol-inset));
 		/* Every control in the bar is one height, the icon buttons' (rule 101): tabs, search, menus. */
-		--parasol-bar-control-h: var(--parasol-space-7); /* the icon buttons' size-7 */
+		--parasol-bar-control-h: var(--parasol-finger, var(--parasol-space-7)); /* the icon buttons' size-7; under a finger, its target */
 		/* The bar gutter where one is set (a DesktopShell page), less what its first and last controls'
 		   padding hangs out (barEdges), so its glyphs line up with the page's other bars. */
 		padding-block: 0;
@@ -458,6 +458,16 @@
 		border-bottom: 1px solid var(--border-subtle);
 		min-width: 0;
 		overflow: hidden;
+	}
+	/* A phone under a finger: the targets touch, so they all fit. */
+	@media (pointer: coarse) {
+		:global([data-phone]) .dv-toolbar {
+			gap: 0;
+		}
+	}
+	.dv-toolbar :global(button) {
+		min-height: var(--parasol-bar-control-h);
+		min-width: var(--parasol-finger, 0px);
 	}
 	/* Nothing in the bar shrinks under its neighbour: the bar picks smaller forms instead (rule 58). */
 	.dv-tools {
@@ -475,7 +485,7 @@
 	/* Folded, the panels' own buttons sit unseen under the one button, so each panel still opens from there. */
 	/* Icon-only, the panel buttons are square like the ⋯ button (28 × 28); a count widens them. */
 	.dv-tools > :global(button) {
-		min-width: var(--parasol-space-7);
+		min-width: var(--parasol-bar-control-h);
 		padding-inline: var(--parasol-space-1);
 	}
 	.dv-tools.folded {
@@ -498,7 +508,7 @@
 		flex-shrink: 0;
 	}
 	.dv-toolbar :global(.dv-settings) {
-		min-width: var(--parasol-space-7);
+		min-width: var(--parasol-bar-control-h);
 		padding-inline: var(--parasol-space-1);
 	}
 	.dv-toolbar :global(.dv-new) {
@@ -511,7 +521,7 @@
 		flex: none;
 		align-items: center;
 		gap: var(--parasol-space-1);
-		--parasol-bar-control-h: var(--parasol-space-7);
+		--parasol-bar-control-h: var(--parasol-finger, var(--parasol-space-7));
 		padding: var(--parasol-space-1-5) var(--parasol-bar-gutter, var(--parasol-space-3));
 		border-bottom: 1px solid var(--border-subtle);
 		min-width: 0;
