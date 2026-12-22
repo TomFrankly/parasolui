@@ -1,4 +1,5 @@
 import { devices, expect, test, type Page } from '@playwright/test'
+import { sweepBar } from '@parasolui/checks/bar-sweep'
 import { finger, middleOf } from './views-helpers'
 
 // A phone under a finger (iPhone 13: 390px, a coarse pointer, touch). No other spec runs with a coarse
@@ -1002,6 +1003,57 @@ test('every button in a toolbar, the sidebar and a page’s bar takes a 44px tou
 	await expect(page.locator('.parasol-sidebar-item').first()).toBeVisible()
 	await page.waitForTimeout(500)
 	expect(await short(page, '.parasol-sidebar-drawer, [role="dialog"]')).toEqual([])
+})
+
+// The view toolbar's sweep (toolbar.spec.ts) under a finger, where every control is 44px.
+test('the view toolbar fits a phone in one line of 44px controls, one of them for the views, and everything stays in reach', async ({ page }) => {
+	await views(page)
+	const bar = page.getByTestId('toolbar')
+	await page.setViewportSize({ width: 440, height: 800 })
+	const { bad, seen } = await sweepBar(page, { bar, host: page.getByTestId('view-host'), from: 440, to: 320, by: 5, parts: 'button', least: TOUCH })
+	expect(bad, seen.join(' ')).toEqual([])
+	await page.getByTestId('view-host').evaluate((el) => (el.style.cssText = ''))
+	const menu = page.getByRole('menu').first()
+	const close = async () => {
+		await page.keyboard.press('Escape')
+		await expect(page.getByRole('menu')).toHaveCount(0)
+	}
+	for (const width of [320, 375, 440]) {
+		await page.setViewportSize({ width, height: 800 })
+		await expect(bar).toHaveAttribute('data-step', width === 320 ? '5' : width === 375 ? '4' : '3')
+		// One button for the views: every view, then the current view's own items.
+		await expect(page.getByTestId('view-tabs').getByRole('button', { name: /All features/ })).toHaveCount(1)
+		await page.getByTestId('view-options').tap()
+		await expect(menu.getByRole('menuitemradio')).toHaveText(['All features', 'By area', 'Feature list', 'Pictures', 'By status', 'By day added', 'Quick look'])
+		for (const item of ['view-edit', 'view-rename', 'view-duplicate-as', 'view-delete']) await expect(menu.getByTestId(item)).toBeVisible()
+		// + is in the bar, or with no room for it in that menu.
+		await expect(menu.getByRole('menuitem', { name: 'New view' })).toHaveCount(width === 320 ? 1 : 0)
+		if (width === 320) {
+			await menu.getByRole('menuitem', { name: 'New view' }).tap()
+			await expect(page.getByRole('menuitem', { name: 'Gallery' })).toBeVisible()
+			await page.keyboard.press('Escape')
+		}
+		await close()
+		if (width !== 320) await expect(page.getByRole('button', { name: 'New view' })).toBeVisible()
+		// Sort has its button, or is in the Filter and sort menu; it is in Settings either way.
+		if (width === 440) await expect(page.getByTestId('panel-sort')).toBeVisible()
+		else {
+			await page.getByRole('button', { name: 'Filter and sort' }).tap()
+			await expect(page.getByRole('menuitem', { name: 'Sort' })).toBeVisible()
+			await close()
+		}
+		await page.getByTestId('settings-toggle').tap()
+		await expect(page.getByTestId('settings-sort')).toBeVisible()
+		await page.getByTestId('settings-close').tap()
+		await expect(page.getByTestId('settings-panel')).toHaveCount(0)
+	}
+	// Picking a view closes the menu and shows it; by key, focus is back on the button.
+	await page.getByTestId('view-options').press('Enter')
+	await menu.getByRole('menuitemradio', { name: 'Feature list' }).press('Enter')
+	await expect(page.getByRole('menu')).toHaveCount(0)
+	await expect(page.getByTestId('list')).toBeVisible()
+	await expect(page.getByTestId('view-options')).toHaveAccessibleName('Views: Feature list')
+	await expect(page.getByTestId('view-options')).toBeFocused()
 })
 
 test('the browser’s Back closes the full-screen layer on top, and closing one by its button leaves no entry behind', async ({ page }) => {

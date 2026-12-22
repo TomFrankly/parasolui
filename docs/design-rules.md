@@ -2410,7 +2410,8 @@ and sorts; you pick a view, and you change a view's layout inside it.
   layouts in the menu read as a quick toggle.)*
 - The view's menu opens from its own tab, as Notion's does: a click on the view you're in (Enter or
   Space on it), or a right-click on any tab. A click on another view only switches to it. No ⌄
-  button beside the tabs, except in the bar's narrowest form, where the tabs are one menu of views.
+  button beside the tabs. In the bar's narrowest form one button (the view's icon and a ⌄) stands
+  for the tabs: its menu lists every view, then the view's own items.
   *(2026-12-08.)*
 - The toolbar has Filter and Sort buttons, not Properties or Group: those two are in the view's
   settings, with Layout. *(2026-12-08.)*

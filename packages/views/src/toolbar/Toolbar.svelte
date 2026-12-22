@@ -96,7 +96,7 @@
 	/**
 	 * The bar takes the largest form that fits its own width (rule 58, the kit's fitBar): 0 full
 	 * labels on the views' tabs (Filter and Sort are always icon-only); 1 icons only and a shorter search; 2 a shorter search still; 3 the views' tabs
-	 * become a menu; 4 Filter and Sort fold into one button.
+	 * become a menu; 4 Filter and Sort fold into one button; 5 New view (+) goes into the views' menu.
 	 */
 	let fit = $state(0)
 	/**
@@ -106,6 +106,15 @@
 	const tabsToFold = $derived(!showTabs ? 0 : Math.max(0, (views?.all.length ?? 1) - 1))
 	const fold = $derived(Math.min(fit, tabsToFold))
 	const step = $derived(Math.max(0, fit - tabsToFold))
+	/**
+	 * The views' one button (step 3 on) has its menu open: trying a larger form would take the rows
+	 * out from under the focus, so the bar keeps this form or a smaller one until the menu closes.
+	 */
+	let viewMenu = $state(false)
+	const held = $derived(viewMenu && step >= 3)
+	$effect(() => {
+		if (!held) untrack(() => refitBar(bar))
+	})
 	const labels = $derived<'show' | 'hide'>(step >= 1 ? 'hide' : 'show')
 	const folded = $derived(step >= 4)
 	const ruleCount = $derived(filterCount(vm.view, vm.source.fields, vm.kinds))
@@ -331,11 +340,11 @@
 {/snippet}
 
 <!-- One Tab stop for the buttons (rule 30, rovingToolbar): ← → move between them; the views' tabs and the search field keep their own stops and keys. -->
-<div class="dv-toolbar" role="toolbar" aria-label="View" bind:this={bar} {@attach measure} {@attach rovingToolbar()} data-step={step} data-fold={fold || undefined} data-bulk={bulk || undefined} data-compact={compact || undefined} data-testid="toolbar" {@attach barEdges()} {@attach fitBar({ get steps() { return 4 + tabsToFold }, step: () => fit, set: (n) => (fit = n) })}>
+<div class="dv-toolbar" role="toolbar" aria-label="View" bind:this={bar} {@attach measure} {@attach rovingToolbar()} data-step={step} data-fold={fold || undefined} data-bulk={bulk || undefined} data-compact={compact || undefined} data-testid="toolbar" {@attach barEdges()} {@attach fitBar({ get steps() { return 4 + (showTabs && views?.add ? 1 : 0) + tabsToFold }, step: () => fit, set: (n) => (fit = n), min: () => (held ? fit : 0) })}>
 	<!-- A hidden sidebar's button (only while it's hidden, in a DesktopShell). -->
 	{#if sidebarToggle}<SidebarToggle />{/if}
 	{#if lead}<div class="dv-lead">{@render lead()}</div>{/if}
-	{#if viewsPart}<ViewTabs {vm} {views} {labels} {fold} tabs={showTabs} collapsed={step >= 3} />{/if}
+	{#if viewsPart}<ViewTabs {vm} {views} {labels} {fold} tabs={showTabs} collapsed={step >= 3} foldAdd={step >= 5} bind:menu={viewMenu} />{/if}
 	<div class="dv-end">
 	{#if compact}
 		{#if hiddenRows}{@render hiddenMenu()}{/if}
