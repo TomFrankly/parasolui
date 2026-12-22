@@ -82,10 +82,12 @@ describe('saveQueue: what a person typed is saved', () => {
 		q.put('bad', () => {
 			throw new Error('gone')
 		})
+		table.dead = true
 		await close(q)
 		const next = new Table()
 		await queue(next).ready
-		expect(JSON.stringify([...next.rows]) + JSON.stringify(localStorage)).toContain('an hour of work')
+		// The save made as the page left may have got there; if not, the next visit has it.
+		expect(JSON.stringify([...table.rows, ...next.rows]) + JSON.stringify(localStorage)).toContain('an hour of work')
 	})
 
 	it('stop() in the quiet moment after typing doesn’t drop it', async () => {
