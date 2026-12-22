@@ -33,7 +33,7 @@
 		async source() {
 			const { source, ready } = persistSource(new MemorySource(FIELDS, [{ id: 'one', values: { name: 'One' } }]), { key: 'source', store: { load: (key) => ask(key), save: (key, saved) => ask(key, saved) } })
 			await ready
-			return { doc: source.body('one'), save: (doc) => source.setBody('one', doc) }
+			return { doc: source.body('one'), save: (doc) => source.setBody('one', doc), source }
 		},
 		async queue() {
 			const save = async ([change]: Change[], left: boolean) => {
@@ -96,6 +96,7 @@
 
 {#await page then { doc, save, source }}
 	{#if source}<input aria-label="Name" value={source.cell('one', 'name').value} onchange={(e) => source.write([{ row: 'one', field: 'name', value: e.currentTarget.value }])} />{/if}
-	<PageEditor {doc} onchange={save} />
+	<!-- What another tab changed shows here too, so the next save has it. -->
+	<PageEditor doc={source && by !== 'sync' ? source.body('one') : doc} onchange={save} />
 	<p data-testid="state">{by === 'sync' ? sync.state : waiting ? 'Saving' : 'Idle'}</p>
 {/await}
