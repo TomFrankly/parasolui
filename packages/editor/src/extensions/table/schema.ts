@@ -69,8 +69,6 @@ export const tableNodes: Record<string, NodeSpec> = {
 };
 
 export const isTable = (node: Node | null | undefined): node is Node => node?.type.spec.tableRole === 'table';
-/** What the editor says when something pasted in a cell couldn't stay there. */
-export const underTable = (picture: boolean, several = false): string => `A table cell holds only text, so ${several ? 'the images went' : picture ? 'the image went' : 'the rest went'} under the table.`;
 export const isCell = (node: Node | null | undefined): node is Node => !!node && (node.type.spec.tableRole === 'cell' || node.type.spec.tableRole === 'header_cell');
 
 /** True when a row is all header cells. */

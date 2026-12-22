@@ -10,8 +10,7 @@ import type { Node } from 'prosemirror-model';
 import { Plugin, PluginKey } from 'prosemirror-state';
 import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
 import { servicesOf } from '../../core/runtime';
-import { afterBlock } from '../../model/blocks';
-import { isCell, underTable } from '../table/schema';
+import { afterBlock, underTable } from '../../model/blocks';
 import { resolveServices, setDefault, type Uploader, type Uploads } from '../../core/services';
 
 export type { Uploader } from '../../core/services';
@@ -125,7 +124,7 @@ export function insertFiles(view: EditorView, files: File[], pos: number | null,
 		// A marker at the end of the caret's block (or at the drop point) holds the place.
 		const { $from } = view.state.selection;
 		const at = pos ?? afterBlock($from);
-		const inCell = pos === null && isCell($from.node(-1));
+		const inCell = pos === null && /cell$/.test($from.node(-1)?.type.spec.tableRole ?? '');
 		view.dispatch(view.state.tr.setMeta(pendingKey, { add: { id, pos: at, label: `Saving ${file.name || 'file'}…` } } satisfies Pending).setMeta('addToHistory', false));
 		const kept = upload(file, uploads);
 		kept.catch(() => {}); // it is heard below, on the file's turn

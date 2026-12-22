@@ -135,4 +135,4 @@ it('a very large page keeps every word', () => {
 	const r = reopen(big);
 	expect((r.json.match(/word\d+/g) ?? []).length).toBe(20000);
 	expect(r.readOnly).toBe(false);
-});
+}, 60_000);

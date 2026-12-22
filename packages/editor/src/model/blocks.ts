@@ -301,3 +301,6 @@ export function deleteBlockRanges(tr: Transform, c: Container, ranges: { from: n
 /** True if there is nothing in it worth keeping. */
 export const isEmptyDoc = (doc: { childCount: number; firstChild: { type: { name: string }; content: { size: number } } | null }): boolean =>
 	doc.childCount === 1 && doc.firstChild?.type.name === 'paragraph' && doc.firstChild.content.size === 0;
+
+/** What the editor says when something pasted in a cell couldn't stay there. */
+export const underTable = (picture: boolean, several = false): string => `A table cell holds only text, so ${several ? 'the images went' : picture ? 'the image went' : 'the rest went'} under the table.`;

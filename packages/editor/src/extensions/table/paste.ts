@@ -17,7 +17,8 @@ import type { PasteHandler } from '../../core/extension';
 import { runtimeOf } from '../../core/runtime';
 import { looksLikeMarkdown, placeBlocks, textToBlocks } from '../paste';
 import { keepHeader, tableAround } from './model';
-import { hasHeaderRow, underTable } from './schema';
+import { hasHeaderRow } from './schema';
+import { underTable } from '../../model/blocks';
 import { textTable } from './text-tables';
 
 /** The text blocks of `nodes` as paragraphs (a heading's or a row's text kept with its marks); blocks with no text dropped. */
