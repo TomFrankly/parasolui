@@ -93,8 +93,8 @@ export class MemorySource implements DataSource {
 	/** Raw: the rows the step under way has copied to change (copy on write), by id; #settle puts them in. */
 	#copies = new Map<string, MemoryRow>()
 	/**
-	 * Bumps when a row id may now name a different row object (new data from outside), so every
-	 * value is read again. A move, an added or a removed row keeps the objects and doesn't bump it:
+	 * Bumps when a row id may now name a different row object (new data from outside), or when what a
+	 * formula reads elsewhere changed (`recalculate`), so every value is read again. A move, an added or a removed row keeps the objects and doesn't bump it:
 	 * a value reads its row's own state, so one edit or one move redraws only what it touched.
 	 */
 	#epoch = $state(0)
@@ -427,6 +427,21 @@ export class MemorySource implements DataSource {
 		}
 		if (changed) this.#forget()
 		this.#emit({ outside: true })
+	}
+
+	/**
+	 * Has every formula worked out again, for a formula (or a field kind) that reads something outside the
+	 * source: rows of another source, a clock, a rate. Call it when that changes. The rows and the undo
+	 * steps stay, and there's no change event, as nothing that's saved changed.
+	 *
+	 *   $effect(() => {
+	 *     void rates.current
+	 *     source.recalculate()
+	 *   })
+	 */
+	recalculate() {
+		// Read without tracking, so an effect that calls this doesn't run again for it.
+		this.#epoch = untrack(() => this.#epoch) + 1
 	}
 
 	/** Rows `put` added at the end since the undo history was last cleared: an undo or redo keeps them. */
