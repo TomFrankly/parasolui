@@ -34,6 +34,22 @@ export function scrollerOf(el: Element | null): Element {
 	return document.scrollingElement ?? document.documentElement;
 }
 
+/**
+ * The pane an element is in, for something placed at its top or side: what scrolls it (`scrollerOf`)
+ * or, when nothing overflows yet, the nearest box that would. A box that only scrolls sideways has
+ * the same style and is as tall as its content, so one taller than what it's in isn't the pane.
+ */
+export function paneOf(el: Element | null): Element {
+	const page = document.scrollingElement ?? document.documentElement;
+	const scroller = scrollerOf(el);
+	if (scroller !== page) return scroller;
+	for (let node = el; node && node !== document.body && node !== document.documentElement; node = node.parentElement) {
+		const { overflowY } = getComputedStyle(node);
+		if ((overflowY === 'auto' || overflowY === 'scroll') && node.clientHeight <= window.innerHeight) return node;
+	}
+	return page;
+}
+
 /** Where the part of an editor that shows ends, in viewport pixels, while something covers its bottom. */
 const covers = new WeakMap<Element, () => number>();
 

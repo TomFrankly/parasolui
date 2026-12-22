@@ -5,7 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, doc, editorWith, p } from '../../testing';
-import { scrollToElement, scrollToSpan, scrollerOf, setCover } from './scroll';
+import { scrollToElement, scrollToSpan, paneOf, scrollerOf, setCover } from './scroll';
 
 function box(el: Element, top: number, height: number) {
 	el.getBoundingClientRect = () => ({ top, bottom: top + height, height, left: 0, right: 0, width: 0, x: 0, y: top, toJSON() {} });
@@ -42,6 +42,33 @@ describe('scrollerOf', () => {
 		sc.append(inner);
 		expect(scrollerOf(inner)).toBe(sc);
 		expect(scrollerOf(document.createElement('p'))).toBe(document.scrollingElement ?? document.documentElement);
+	});
+});
+
+describe('paneOf', () => {
+	/** A box that may scroll and has nothing to scroll yet. */
+	const short = (height: number, around: Element = document.body) => {
+		const el = document.createElement('div');
+		el.style.overflowY = 'auto';
+		for (const key of ['scrollHeight', 'clientHeight']) Object.defineProperty(el, key, { value: height });
+		return around.appendChild(el);
+	};
+	const page = document.scrollingElement ?? document.documentElement;
+
+	it('finds the pane of a page too short to scroll, which scrollerOf leaves to the window', () => {
+		const sc = short(400);
+		expect(scrollerOf(sc)).toBe(page);
+		expect(paneOf(sc)).toBe(sc);
+	});
+
+	it('is what scrolls, when something does', () => {
+		const sc = pane();
+		expect(paneOf(short(100, sc))).toBe(sc);
+	});
+
+	it('isn’t a box as tall as a long page (one that scrolls sideways), nor anything when no box scrolls', () => {
+		expect(paneOf(short(window.innerHeight + 1))).toBe(page);
+		expect(paneOf(document.createElement('p'))).toBe(page);
 	});
 });
 
