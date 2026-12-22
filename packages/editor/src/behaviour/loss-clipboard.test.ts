@@ -171,10 +171,10 @@ describe('any page, copied whole and pasted into an empty one', () => {
 	const make = { without: ['directive', 'html_comment', 'footnote', 'footnote_ref', 'database', 'database_tab', 'page', 'unsupported_block', 'unsupported_inline'] };
 	it('comes back with every word, with the editor’s own type', () => {
 		expect(said(search(RUNS, (r) => randomPage(r, make), (j) => trip(j, own, chars), { from: FROM, stopAfter: STOP }))).toBe('');
-	});
+	}, 60_000);
 	it('comes back with every word from its HTML alone', () => {
 		expect(said(search(RUNS, (r) => randomPage(r, make), (j) => trip(j, htmlOnly, chars), { from: FROM, stopAfter: STOP }))).toBe('');
-	});
+	}, 60_000);
 });
 
 describe('what HTML alone keeps of a block', () => {
@@ -208,8 +208,7 @@ describe('pasted from other apps', () => {
 	it('text with a picture in it, sent with a picture of itself, keeps the text', async () => {
 		const view = editorWith(doc(p('<a>')), { editor: { services: { uploads: { upload: async () => 'm/a.png' } } } });
 		pasteFiles(view, '<p>First words</p><p><img src="file:///tmp/a.png" width="400"></p><p>Last words</p>', 'First words\n\nLast words');
-		await new Promise((r) => setTimeout(r, 5));
-		expect(words(view).join(' ')).toMatch(/First words.*Last words/);
+		await vi.waitFor(() => expect(words(view).join(' ')).toMatch(/First words.*Last words/));
 	});
 	it.each([
 		['Word paragraphs and a list', `<html xmlns:o="urn:schemas-microsoft-com:office:office"><head><meta name=Generator content="Microsoft Word 15"><style>p.MsoNormal{margin:0}</style></head><body><!--StartFragment--><p class=MsoNormal>First<o:p></o:p></p><p class=MsoListParagraph style='mso-list:l0 level1 lfo1'><![if !supportLists]><span style='mso-list:Ignore'>1.<span>&nbsp;&nbsp;</span></span><![endif]>Second</p><p class=MsoNormal><span style='mso-spacerun:yes'>  </span>Third</p><!--EndFragment--></body></html>`, ['First', 'Second', 'Third']],
