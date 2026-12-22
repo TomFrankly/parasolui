@@ -56,6 +56,13 @@
 			"description": "A file from Upload (or pasted): the app stores it. Without it the picture is kept in the document as a data URL, so only a raster picture of at most 1 MB is taken (no SVG)."
 		},
 		{
+			"name": "metadata",
+			"kind": "prop",
+			"type": "MetadataLevel",
+			"required": false,
+			"description": "What a photo says about itself that goes when it's uploaded: where it was taken ('location'), everything but what drawing it needs ('all'), or nothing ('keep'). Default: 'location'."
+		},
+		{
 			"name": "onaddsource",
 			"kind": "event",
 			"type": "() => void",

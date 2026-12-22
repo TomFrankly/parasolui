@@ -1,24 +1,54 @@
 /**
- * Photo metadata removed from the bytes, without decoding or re-encoding the picture (so no
- * quality is lost and it stays fast).
+ * What a photo or a clip says about itself, removed from the bytes without decoding or re-encoding
+ * it (so no quality is lost and it stays fast).
  *
  * - `location`: where the photo was taken goes (EXIF GPS, and XMP, IPTC and comments, which can
  *   repeat it). The camera, date and orientation stay, so an app can still show "taken on".
  * - `all`: everything but what drawing the picture needs (colour profile, JFIF/Adobe headers).
  *   A JPEG's orientation is kept in a minimal EXIF block so the photo still stands up the right way.
  *
- * JPEG, PNG and WebP are cleaned; other types come back as they are.
+ * - `keep`: nothing goes, for an app that shows where photos were taken.
+ *
+ * JPEG, PNG and WebP are cleaned here, and MP4, MOV, M4A, AVIF and HEIC in boxes.ts, which keeps
+ * their length; other types come back as they are. `stripFile` is the same for a file on disk, and
+ * reads only a clip's index, so a clip of any size takes little memory.
  */
+import { stripBoxes } from './boxes';
+import { bytesOf } from './read';
 
 export type MetadataLevel = 'keep' | 'location' | 'all';
 
+/** The types this reads. */
+export const BOX_TYPES: ReadonlySet<string> = new Set(['video/mp4', 'video/quicktime', 'audio/mp4', 'image/avif', 'image/heic']);
+
+/** Whether a file whose type isn't known starts as one made of boxes does. */
+export function looksLikeBoxes(b: Uint8Array): boolean {
+	return b.length >= 8 && ['ftyp', 'styp', 'moov', 'mdat', 'wide', 'free', 'skip', 'pnot'].includes(String.fromCharCode(...b.subarray(4, 8)));
+}
+
 /** The bytes with metadata removed, or the same array when there was nothing to remove. */
 export function stripMetadata(bytes: Uint8Array, type: string, level: MetadataLevel): Uint8Array {
+	return level !== 'keep' && BOX_TYPES.has(type) ? stripBoxes(bytes, level) : stripPhoto(bytes, type, level);
+}
+
+/** The pictures that are read whole. */
+function stripPhoto(bytes: Uint8Array, type: string, level: MetadataLevel): Uint8Array {
 	if (level === 'keep') return bytes;
 	if (type === 'image/jpeg') return stripJpeg(bytes, level);
 	if (type === 'image/png') return stripPng(bytes);
 	if (type === 'image/webp') return stripWebp(bytes);
 	return bytes;
+}
+
+/** `stripMetadata` for a blob: the same blob when there was nothing to remove. A clip is never read whole. */
+export async function stripFile(blob: Blob, type: string, level: MetadataLevel): Promise<Blob> {
+	if (level === 'keep') return blob;
+	// Fetched with the first clip or phone photo, so a page that takes other files never downloads it.
+	if (BOX_TYPES.has(type)) return (await import('./boxes')).stripBoxesIn(blob, level);
+	if (type !== 'image/jpeg' && type !== 'image/png' && type !== 'image/webp') return blob;
+	const bytes = await bytesOf(blob);
+	const out = stripPhoto(bytes, type, level);
+	return out === bytes ? blob : new Blob([out as BlobPart], { type: blob.type });
 }
 
 const ascii = (b: Uint8Array, at: number, n: number) => String.fromCharCode(...b.subarray(at, at + n));
@@ -180,7 +210,7 @@ function tiff(t: Uint8Array): Tiff {
 }
 
 /** The orientation tag (0x0112) in IFD0, or 0. */
-function exifOrientation(t: Uint8Array): number {
+export function exifOrientation(t: Uint8Array): number {
 	const x = tiff(t);
 	if (!x.ok) return 0;
 	const ifd = x.get32(4);

@@ -113,7 +113,23 @@
 			"kind": "event",
 			"type": "(files: File[]) => void",
 			"required": false,
-			"description": "Files pasted, dropped or picked, as they came: check and clean them with `takeFiles` (@parasolui/uploads). Without it the composer takes no files."
+			"description": "Files pasted, dropped or picked, cleaned: typed by their bytes, an SVG without its scripts, a photo or a clip without its location. Any kind and size: say here which you refuse. Without it the composer takes no files."
+		},
+		{
+			"name": "metadata",
+			"kind": "prop",
+			"type": "MetadataLevel",
+			"required": false,
+			"default": "'location'",
+			"description": "What a photo or a clip says about itself that goes: where it was made ('location'), everything but what drawing it needs ('all'), or nothing ('keep'). Default: 'location'."
+		},
+		{
+			"name": "raw",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Hand `onfiles` the files as they came, unchecked, for an app that checks them itself. Default: false."
 		},
 		{
 			"name": "accept",

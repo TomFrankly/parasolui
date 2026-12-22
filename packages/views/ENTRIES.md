@@ -225,6 +225,7 @@ Anything else in the package is private and can move.
 - `type Abilities`
 - `type AutoKind`
 - `type BodyWrite`
+- `type CSVOptions`
 - `type CalendarPrefs`
 - `type CardPreview`
 - `type CellData`
@@ -374,6 +375,7 @@ Anything else in the package is private and can move.
 - `copyFilters`
 - `copySorts`
 - `copyValueText`
+- `csvText`
 - `dateGroup`
 - `dateGroupSpan`
 - `dateInputText`
@@ -494,6 +496,7 @@ Anything else in the package is private and can move.
 - `previewLength`
 - `primaryField`
 - `queryOfView`
+- `readCSVText`
 - `readNumber`
 - `readPageParams`
 - `readSpan`

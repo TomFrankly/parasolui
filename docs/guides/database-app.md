@@ -269,6 +269,20 @@ A database that won't open looks the same as an empty one if you only draw the s
 
 In an Electron app, pass the `window.kept` store from the next section instead.
 
+## Export as CSV
+
+Pass `exportCSV` to `ViewHost`, and the toolbar's ⋯ menu gets **Export as CSV**: the rows and properties that show, in order. `importCSV` adds **Import CSV…** beside it.
+
+A spreadsheet runs text that starts with `=`, `+`, `-` or `@` as a formula, so a row someone else wrote could run one on the computer that opens the file. **Safe for spreadsheets**, under Export as CSV, is on each time a view opens. It puts an apostrophe before such text, and before a property's name. Numbers and dates stay as they are, and a phone number that starts with `+` gets the apostrophe. **Import CSV…** takes it off again, so what comes back is exactly what was there.
+
+Turn it off for a file another program reads. In code, it's an option of the export:
+
+```ts
+import { exportCSV } from '@parasolui/views/core'
+
+const csv = exportCSV(source, source.rows, ['name', 'price'], { safe: false })
+```
+
 ## An Electron app with SQLite
 
 localStorage holds about 5 MB and belongs to one browser profile. A desktop app keeps its data in a file instead. The renderer can't open files, so the main process opens the database and the renderer reaches it over IPC.

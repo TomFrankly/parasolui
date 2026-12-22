@@ -1525,5 +1525,5 @@ export function openLightbox(image: HTMLImageElement | LightboxImageData): void 
 	if (!(image instanceof HTMLImageElement)) return box.open(image)
 	const src = image.dataset.lightboxSrc || image.currentSrc || image.src
 	const video = image.dataset.lightboxVideo || null
-	if (src) box.open({ src, alt: image.alt, video, sourceElement: image, sourceRect: image.getBoundingClientRect() })
+	if (src) box.open({ src, alt: image.alt, video, sourceElement: image, sourceRect: image.getBoundingClientRect(), referrerPolicy: (image.referrerPolicy ?? '') as ReferrerPolicy })
 }

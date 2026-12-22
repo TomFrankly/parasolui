@@ -65,7 +65,7 @@ const ARRANGE_LIMIT: Record<ViewKind, number> = { board: 25, table: 50, list: 50
 
 /** How the open row shows: beside the view, in a dialog over it, or in its place (core/view's OpenIn). */
 export type OpenAs = OpenIn
-import { blankCells, clearCells, copyBlock, exportCSV, fillDown, fillSeries, importCSV, overridesInField, pasteBlock, setAll, writable, type ImportResult, type Pasted } from './core/commands'
+import { blankCells, clearCells, copyBlock, exportCSV, fillDown, fillSeries, importCSV, overridesInField, pasteBlock, setAll, writable, type CSVOptions, type ImportResult, type Pasted } from './core/commands'
 import { isBlock, parseTSV } from './core/clipboard'
 import { CELLS_TYPE, copyCells, readCells, type CopiedCells } from './core/cells'
 import { copyParts } from './put-on-clipboard'
@@ -1378,9 +1378,9 @@ export class ViewModel {
 		else this.tell(['Nothing pasted', ...rest].join(' · '), null)
 	}
 
-	/** The view as a CSV file: the rows that show, in order, with the fields that show. */
-	exportCSV(): string {
-		return exportCSV(this.source, allRows(this.result), this.fieldIds)
+	/** The view as a CSV file: the rows that show, in order, with the fields that show. `safe: false` writes text a spreadsheet would read as a formula as it is. */
+	exportCSV(options: CSVOptions = {}): string {
+		return exportCSV(this.source, allRows(this.result), this.fieldIds, options)
 	}
 
 	/**

@@ -12,7 +12,9 @@ The kit is the interface. It has no server, no sign-in and no database, so the r
 - **Keep keys off the page.** Everything in the app's build is public, including any variable whose name starts with `VITE_`. Call an API that needs a secret key from your server.
 - **Check what's saved.** The kit's fields check what people type to help them. Anyone can send your server something else, so check it again there.
 - **Pass values to SQL as parameters.** Never put them in the text of the query.
-- **Check files again.** `@parasolui/uploads` checks and cleans a file in the browser. A server that takes files checks their type and size itself, and sends them back with the headers from the package's `headersFor`. A separate domain for people's files is safer still.
+- **Check files again.** The kit checks and cleans a file in the browser, and takes the place out of photos and videos unless you [keep it](rich-text-page.md#keep-where-a-photo-was-taken). A server that takes files checks their type and size itself, and sends them back with the headers from the package's `headersFor`. A separate domain for people's files is safer still.
+- **Run your own picture proxy, if you want one.** The kit includes none. A picture linked from another site loads from that site, which learns the reader's IP address. [Load linked pictures through your server](rich-text-page.md#load-linked-pictures-through-your-server) shows how to point the page editor at yours, and what the proxy has to refuse.
+- **Mark formulas in files you export.** Text that starts with `=`, `+`, `-` or `@` runs as a formula when a spreadsheet opens the file. The kit's [CSV export](database-app.md#export-as-csv) marks it as text. In an export of your own, pass each text through `csvText` from `@parasolui/views/core`.
 - **Refuse requests from other sites.** With cookies for sign-in, set `SameSite`, `Secure` and `HttpOnly`, and check the `Origin` of every request that changes something.
 
 ## In the app

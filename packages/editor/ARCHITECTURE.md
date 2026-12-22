@@ -19,6 +19,7 @@ src/
   compat/       the older subpath modules (`/schema`, `/markdown-paste`, `/media`), over the code above
   import/       Markdown, HTML and Word files read into a page (`/import`)
   source/       a page's Markdown as text to edit, on CodeMirror (`/source`)
+  guide/        the guides' tested examples, shown on their docs pages
   testing/      the test harness (doc builders, keys, paste) shared by every test
   behaviour/    the behavior spec: tests that cross extensions
   bench/        the long-page benchmark: pages of any size, and the steps it times
@@ -176,6 +177,11 @@ menu's Image and Video and PageEditor's `pick()` ask before the file picker: `ex
 `PagesService`, a type import only) and the `comments` slot come in through `services` on `createEditor` and reach extensions as `ctx.services` (or
 `servicesOf(state)`). Anything left out falls back to the global defaults, which the old setters
 (`setUploader`, `setMediaPaths`, `setMentionSource`) still set, so current apps keep working.
+An app's `upload` gets each file cleaned, one at a time (`cleanAny` in `@parasolui/uploads`, loaded with the
+first file); `uploads.metadata` says what of a photo's own goes, and `uploads.raw` skips the cleaning.
+Every picture is asked for with no referrer, and every address the page loads a picture or a clip from
+goes through `mediaPaths.url`: blocks, posters, a video page's card, a page link's picture icon and the
+fetch behind a copy (`extensions/media/remote-pictures.test.ts`). Players for video pages don't.
 A `mediaPaths.blob(src)` that gives a picture's bytes (an app keeping files in IndexedDB or a
 desktop folder) shows it through a shared object URL, counted and revoked after a grace period
 (`extensions/media/object-urls.ts`).

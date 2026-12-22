@@ -214,6 +214,9 @@ export class MemorySource implements DataSource {
 	 */
 	kinds?: FieldKinds
 
+	/** What a photo says about itself that goes before it's kept (its location, unless set): `DataSource.pictureMetadata`. */
+	pictureMetadata?: 'location' | 'all' | 'keep'
+
 	constructor(fields: Field[], rows: MemoryRow[] = [], options: MemorySourceOptions = {}) {
 		this.raw = options.raw ?? true
 		this.fields = fields
