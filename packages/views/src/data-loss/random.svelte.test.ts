@@ -52,8 +52,6 @@ function run(acts: Act[], raw: boolean): string | null {
 	const arrived: string[] = []
 	const retyped = new Set<string>()
 	const pick = <T>(list: readonly T[], n: number): T | undefined => list[n % Math.max(1, list.length)]
-	/** Filling a list or marked text over deep state throws and writes nothing: editing.svelte.test has that; here it's left out. */
-	const fills = (row: string, field: string) => raw || typeof s.cell(row, field).value !== 'object'
 	for (const [i, { kind, a, b, c }] of acts.entries()) {
 		const before = state(s)
 		const bodies = plain(s.bodies)
@@ -79,8 +77,8 @@ function run(acts: Act[], raw: boolean): string | null {
 			if (at) (vm.paste(pick(['one', 'one\ntwo', '3\n4\n5'], c)!), (may = { rows: shown.slice(shown.indexOf(at.rows[0]), shown.indexOf(at.rows[0]) + Math.max(3, at.rows.length)), fields: at.fields }))
 		} else if (kind === 'fill') {
 			const at = block()
-			if (at && at.fields.every((f) => fills(at.rows[0], f))) (vm.fillDown(), (may = { rows: at.rows.slice(1), fields: at.fields }))
-		} else if (kind === 'series' && row && field && fills(row, field)) {
+			if (at) (vm.fillDown(), (may = { rows: at.rows.slice(1), fields: at.fields }))
+		} else if (kind === 'series' && row && field) {
 			const at = shown.indexOf(row)
 			const into = shown.slice(at + 1, at + 3)
 			vm.fillStretch({ from: [row], into, fields: [field], up: false })

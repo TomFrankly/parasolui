@@ -18,7 +18,7 @@
 	let root = $state<HTMLElement>()
 	/** The app's save before the reload failed, so the page stayed. */
 	let unsaved = $state(false)
-	const reload = async () => void (unsaved = !(await reloadPage()))
+	const reload = async (): Promise<void> => void (unsaved = !(await reloadPage()))
 
 	/** What can take the focus in what loaded (its first control). */
 	const TABBABLE = 'button:enabled, input:enabled, [href], [tabindex="0"]'
