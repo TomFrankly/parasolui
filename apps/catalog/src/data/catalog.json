@@ -4775,7 +4775,7 @@
 			"kind": "part",
 			"name": "CommandStack",
 			"group": "Helpers",
-			"summary": "Undo that says what it undid: an app-wide stack of named steps (`run`, `push`, `undo`, `redo`, `jumpTo`), one toast updated in place (\"Archived 3 links · Undo\", \"Undid: Archived 3 links · Redo\") with a `toaster`, and `actions()` for edit.undo ⌘Z / edit.redo ⇧⌘Z named for what they'll do. It is an undo router surface itself (`dispose()` takes it off), so its actions, a Toaster's `undoKey` and a data view can all be on and one ⌘Z still undoes once. HistoryPanel shows it.",
+			"summary": "Undo that says what it undid: an app-wide stack of named steps (`run`, `push`, `undo`, `redo`, `jumpTo`), one toast updated in place (\"Archived 3 links · Undo\", \"Undid: Archived 3 links · Redo\") with a `toaster`; a step that fails, now or when the promise it returns rejects, stays on the stack and says \"Couldn’t undo: Archived 3 links · Retry\", and `actions()` for edit.undo ⌘Z / edit.redo ⇧⌘Z named for what they'll do. It is an undo router surface itself (`dispose()` takes it off), so its actions, a Toaster's `undoKey` and a data view can all be on and one ⌘Z still undoes once. HistoryPanel shows it.",
 			"import": "@parasolui/ui/undo",
 			"also": [
 				"stepText",
@@ -4827,7 +4827,7 @@
 			"kind": "part",
 			"name": "installUndoRouter",
 			"group": "Helpers",
-			"summary": "⌘Z and ⇧⌘Z (⌘Y) with focus outside any field go to the last used undo surface (an editor, a data view, a CommandStack, a toast's Undo, a setting an app opts in). The app installs it once at its shell; each surface registers (an `UndoSurface`: its element and its undo and redo) and calls `used()` on what `registerUndo` returns after a change. `resetUndoRouter` forgets every surface, between tests. A focused field keeps its own undo. It is the app's one ⌘Z owner: ActionRegistry's `handleKey` leaves ⌘Z to it when it has a surface for the key, and to a part that already handled the key.",
+			"summary": "⌘Z and ⇧⌘Z (⌘Y) with focus outside any field go to the last used undo surface (an editor, a data view, a CommandStack, a toast's Undo, a setting an app opts in). The app installs it once at its shell; each surface registers (an `UndoSurface`: its element and its undo and redo) and calls `used()` on what `registerUndo` returns after a change. `resetUndoRouter` forgets every surface, between tests. A focused field keeps its own undo. Once an Undo toast has closed unused, ⌘Z outside every surface doesn't go back past it to an older change; a surface whose own history has the deletion still undoes it. It is the app's one ⌘Z owner: ActionRegistry's `handleKey` leaves ⌘Z to it when it has a surface for the key, and to a part that already handled the key.",
 			"import": "@parasolui/ui/undo",
 			"also": [
 				"registerUndo",
