@@ -198,7 +198,7 @@ function* smaller(json: Json): Generator<Json> {
 }
 
 /** The smallest page found that still fails `fails` (which says what's wrong, or null). */
-export function shrink(json: Json, fails: (j: Json) => string | null, budget = 1500): { json: Json; why: string } {
+export function shrinkPage(json: Json, fails: (j: Json) => string | null, budget = 1500): { json: Json; why: string } {
 	let best = json;
 	let why = fails(json)!;
 	for (let going = true; going && budget > 0; ) {
@@ -222,6 +222,23 @@ export function shrink(json: Json, fails: (j: Json) => string | null, budget = 1
 	return { json: best, why };
 }
 
+/** `shrinkPage` for a check that waits. */
+export async function shrinkPageLater(json: Json, fails: (j: Json) => Promise<string | null>, budget = 400): Promise<{ json: Json; why: string }> {
+	let best = { json, why: (await fails(json))! };
+	for (let going = true; going && budget > 0; ) {
+		going = false;
+		for (const next of smaller(best.json)) {
+			if (--budget <= 0) break;
+			const why = await fails(next).catch(() => null);
+			if (!why) continue;
+			best = { json: next, why };
+			going = true;
+			break;
+		}
+	}
+	return best;
+}
+
 export type Failure = { seed: number; json: Json; why: string };
 
 /** Runs `fails` on `runs` random pages; each failure comes shrunk, with its seed. Stops after `stopAfter`. */
@@ -229,7 +246,7 @@ export function search(runs: number, make: (rng: Rng) => Json, fails: (j: Json) 
 	const out: Failure[] = [];
 	for (let seed = from; seed < from + runs; seed++) {
 		const json = make(new Rng(seed));
-		const guarded = (j: Json) => {
+		const guarded = (j: Json): string | null => {
 			try {
 				return fails(j);
 			} catch (e) {
@@ -238,7 +255,7 @@ export function search(runs: number, make: (rng: Rng) => Json, fails: (j: Json) 
 			}
 		};
 		if (!guarded(json)) continue;
-		out.push({ seed, ...shrink(json, guarded) });
+		out.push({ seed, ...shrinkPage(json, guarded) });
 		if (out.length >= stopAfter) break;
 	}
 	return out;

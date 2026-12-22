@@ -1,0 +1,217 @@
+// The ways one action takes out more than it says: blocks hidden in a closed toggle, text a new
+// block type can't hold, a file still on its way when the page changes, a title over a page that
+// can't be edited, and Hemingway mode's refused keys.
+import { afterEach, describe, expect, it } from 'vitest';
+import type { EditorView } from 'prosemirror-view';
+import { atomic, undo } from '../extensions/history';
+import { deleteBlocks, moveBlocks, TURN_INTO, turnBlocksInto } from '../extensions/block-commands';
+import { dropBlocks } from '../extensions/block-handles';
+import { selectBlocks } from '../extensions/box-select';
+import { setHemingway } from '../extensions/hemingway';
+import { insertFiles } from '../extensions/media';
+import { TitleFlow } from '../ui/title-flow';
+import { enterFromTitle } from '../extensions/page-title';
+import { isOpen } from '../extensions/toggle';
+import { reloadDoc } from '../presets/page-editor';
+import { readPage, schema } from '../presets/page';
+import { bullet, callout, code, column, columns, doc, img, mention, p, quote, summary, table, td, th, toggle, tr, br, type Child, type TaggedDoc } from '../testing/builders';
+import { cleanup, editorWith, press, type, withoutIds } from '../testing/editor';
+
+afterEach(cleanup);
+
+/** The page's words, mentions' labels and pictures' addresses, in order. */
+function said(view: EditorView): string {
+	const out: string[] = [];
+	view.state.doc.descendants((n) => {
+		if (n.isText) out.push(n.text!);
+		else for (const k of ['src', 'href', 'label', 'summary']) if (n.attrs[k]) out.push(String(n.attrs[k]));
+	});
+	return out.join(' ');
+}
+const firstOf = (view: EditorView, name: string) => {
+	let at = -1;
+	view.state.doc.descendants((n, pos) => void (at < 0 && n.type.name === name && (at = pos)));
+	return at;
+};
+
+describe('blocks hidden in a closed toggle', () => {
+	const closed = (from: [string, string]) => editorWith(doc(toggle(summary(`Title${from[0]}`), p('hidden one'), p('hidden two')), p(`${from[1]}next`)));
+	it('starts closed', () => expect(isOpen(closed(['<a>', '']).state, 0)).toBe(false));
+	it.each(['Backspace', 'Delete', 'Enter'])('stay when only the break after its title is selected and %s is pressed', (key) => {
+		const view = closed(['<a>', '<b>']);
+		press(view, key);
+		expect(said(view)).toContain('hidden one');
+	});
+	it('stay when only the break after its title is selected and typed over', () => {
+		const view = closed(['<a>', '<b>']);
+		type(view, 'x');
+		expect(said(view)).toContain('hidden one');
+	});
+	it.each(['Backspace', 'Delete'])('stay on %s at the title’s end, and at the next line’s start', (key) => {
+		for (const at of [['<a>', ''], ['', '<a>']] as [string, string][]) {
+			const view = closed(at);
+			press(view, key);
+			expect(said(view)).toContain('hidden one hidden two');
+		}
+	});
+	it('come back with undo', () => {
+		const view = closed(['<a>', '<b>']);
+		const before = withoutIds(view.state.doc.toJSON());
+		press(view, 'Backspace');
+		undo(view.state, view.dispatch, view);
+		expect(withoutIds(view.state.doc.toJSON())).toEqual(before);
+	});
+});
+
+describe('a selection takes out only itself', () => {
+	it('from the last cell of a table into the empty line under it', () => {
+		const view = editorWith(doc(table(tr(th('A'), th('B')), tr(td('C'), td('keep<a>gone'))), p('<b>'), p('last')));
+		press(view, 'Backspace');
+		expect(said(view)).toContain('keep');
+	});
+	it('a paragraph dragged out of a callout with a title of its own leaves the title', () => {
+		const node = schema.nodes.doc.create(null, [schema.nodes.callout.create({ kind: 'note', summary: 'The title' }, schema.nodes.paragraph.create(null, schema.text('Inside'))), schema.nodes.paragraph.create(null, schema.text('Last'))]);
+		const view = editorWith({ node, tags: {} });
+		const tr = dropBlocks(view.state, [1], { at: view.state.doc.content.size, depth: 0 }, {});
+		view.dispatch(atomic(tr!, 'Move block'));
+		expect(said(view)).toContain('Inside');
+		expect(said(view)).toContain('The title');
+	});
+	it('the last block deleted in a callout with a title of its own leaves the title', () => {
+		const node = schema.nodes.doc.create(null, [schema.nodes.callout.create({ kind: 'note', summary: 'The title' }, schema.nodes.paragraph.create(null, schema.text('Inside'))), schema.nodes.paragraph.create(null, schema.text('Last'))]);
+		const view = editorWith({ node, tags: {} });
+		selectBlocks(view, [1]);
+		press(view, 'Backspace');
+		expect(said(view)).toContain('The title');
+	});
+});
+
+describe('Turn into', () => {
+	const from: [string, Child, string[]][] = [
+		['a line with a mention', p('See ', mention('note:1', 'Budget'), ' today'), ['See', 'Budget', 'today']],
+		['a line with a line break', p('one', br(), 'two'), ['one', 'two']],
+		['a toggle with blocks inside', toggle(summary('one'), p('two'), bullet('three')), ['one', 'two', 'three']],
+		['a callout with blocks', callout(p('one'), code('two\nthree')), ['one', 'two', 'three']],
+		['a quote of three lines', quote(p('one'), p('two'), bullet('three')), ['one', 'two', 'three']],
+		['columns', columns(column(p('one')), column(p('two'), p('three'))), ['one', 'two', 'three']],
+		['a table', table(tr(th('one'), th('two')), tr(td('three'), td('four'))), ['one', 'two', 'three', 'four']],
+		['code of two lines', code('one\n  two'), ['one', 'two']],
+		['a picture', img('https://e.com/a.png'), ['https://e.com/a.png']],
+	];
+	describe.each(from)('%s', (_, block, words) => {
+		it.each(TURN_INTO.map((t) => t.id))('into %s keeps every word, and undo gives it back', (kind) => {
+			const view = editorWith(doc(p('zero'), block, p('last')));
+			const before = withoutIds(view.state.doc.toJSON());
+			const pos = view.state.doc.firstChild!.nodeSize;
+			turnBlocksInto([pos], kind)(view.state, view.dispatch, view);
+			for (const w of words) expect(said(view)).toContain(w);
+			if (JSON.stringify(withoutIds(view.state.doc.toJSON())) !== JSON.stringify(before)) undo(view.state, view.dispatch, view);
+			expect(withoutIds(view.state.doc.toJSON())).toEqual(before);
+		});
+	});
+	it('three backticks at the start of a line with a mention keep the mention’s name', () => {
+		const view = editorWith(doc(p('<a>', mention('note:1', 'Budget'), ' today')));
+		type(view, '``` ');
+		expect(said(view)).toContain('Budget');
+	});
+});
+
+describe('a file on its way', () => {
+	const png = () => new File(['x'], 'shot.png', { type: 'image/png' });
+	/** An editor whose uploads finish when told to. */
+	function uploading(page: TaggedDoc) {
+		let done!: (src: string) => void;
+		let fail!: (e: Error) => void;
+		const kept = new Promise<string>((r, j) => ((done = r), (fail = j)));
+		const view = editorWith(page, { editor: { services: { uploads: { upload: () => kept } } } });
+		const errors: string[] = [];
+		insertFiles(view, [png()], null, (m) => errors.push(m));
+		const settle = () => new Promise((r) => setTimeout(r, 0));
+		return { view, errors, finish: async () => (done('m/shot.png'), await settle()), break: async () => (fail(new Error('No space left')), await settle()) };
+	}
+	const page = () => doc(p('one'), p('two<a>'), p('three'));
+	const landed = (u: ReturnType<typeof uploading>) => ({ shows: said(u.view).includes('m/shot.png') || u.errors.length > 0 });
+
+	it('lands after typing around it, and after an undo of that typing', async () => {
+		const u = uploading(page());
+		type(u.view, ' more');
+		undo(u.view.state, u.view.dispatch, u.view);
+		await u.finish();
+		expect(said(u.view)).toBe('one two m/shot.png three');
+	});
+	it('that fails says so and leaves the page alone', async () => {
+		const u = uploading(page());
+		await u.break();
+		expect(u.errors).toEqual(['No space left']);
+		expect(said(u.view)).toBe('one two three');
+	});
+	it('lands, or says it didn’t, when its block was moved meanwhile', async () => {
+		const u = uploading(page());
+		moveBlocks('up', [firstOf(u.view, 'paragraph') + 5])(u.view.state, u.view.dispatch, u.view);
+		await u.finish();
+		expect(landed(u)).toEqual({ shows: true });
+	});
+	it('lands, or says it didn’t, when the lines around it were deleted meanwhile', async () => {
+		const u = uploading(page());
+		deleteBlocks([5, 10])(u.view.state, u.view.dispatch, u.view);
+		await u.finish();
+		expect(landed(u)).toEqual({ shows: true });
+	});
+	it('lands, or says it didn’t, when its block was turned into another meanwhile', async () => {
+		const u = uploading(page());
+		turnBlocksInto([5], 'toggle' as never)(u.view.state, u.view.dispatch, u.view);
+		await u.finish();
+		expect(landed(u)).toEqual({ shows: true });
+	});
+	it('lands, or says it didn’t, when the page was saved in another tab meanwhile', async () => {
+		const u = uploading(page());
+		reloadDoc(u.view, readPage({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'changed there' }] }, ...(doc(p('two'), p('three')).node.toJSON().content as object[])] }).doc);
+		await u.finish();
+		expect(landed(u)).toEqual({ shows: true });
+	});
+	it('lands, or says it didn’t, when the page was closed meanwhile', async () => {
+		const u = uploading(page());
+		u.view.destroy();
+		await u.finish();
+		expect(u.errors.length).toBeGreaterThan(0);
+	});
+});
+
+describe('the title above the page', () => {
+	/** Enter in the middle of a title over this page. */
+	function enter(view: EditorView | undefined) {
+		const flow = new TitleFlow();
+		const field = document.createElement('textarea');
+		document.body.append(field);
+		field.value = 'Meeting notes';
+		field.setSelectionRange(8, 8);
+		flow.field = field;
+		flow.join({ enter: (text) => void (view && enterFromTitle(view, text)), down() {}, start() {}, hidden: () => !view });
+		field.addEventListener('keydown', (e) => flow.keydown(e));
+		field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+		const left = field.value;
+		field.remove();
+		return left;
+	}
+	it('Enter in it moves the rest into the page', () => {
+		const view = editorWith(doc(p('Body')));
+		expect(`${enter(view)}|${said(view)}`).toBe('Meeting |notes Body');
+	});
+	it('Enter in it keeps the rest of it over a page that can’t be edited', () => {
+		const view = editorWith(doc(p('Body')));
+		view.setProps({ editable: () => false });
+		expect(`${enter(view)} ${said(view)}`).toContain('notes');
+	});
+	it('Enter in it keeps the rest of it before the page has loaded', () => {
+		expect(enter(undefined)).toBe('Meeting notes');
+	});
+});
+
+describe('Hemingway mode', () => {
+	it('with deleting off, no key takes text out', () => {
+		const view = editorWith(doc(p('<a>one two<b>')));
+		setHemingway(view, { navigation: true, backspace: false, dim: false, anchor: false });
+		for (const key of ['Backspace', 'Delete', 'Mod-Backspace', 'Alt-Backspace']) press(view, key);
+		expect(said(view)).toBe('one two');
+	});
+});

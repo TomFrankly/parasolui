@@ -28,7 +28,7 @@ describe('saved JSON', () => {
 
 /**
  * The page, unless it holds something with a test of its own (loss-markdown-write.test.ts): a block
- * whose text starts or ends with a space, or marked text that does, an equals sign by a highlight's, a line separator, or a
+ * whose text starts or ends with a space, or marked text that does, an equals sign by a highlight's, a line separator, backticks in inline code, or a
  * footnote's number before a parenthesis.
  */
 function tidy(j: Parameters<typeof pageOf>[1]) {
@@ -37,6 +37,7 @@ function tidy(j: Parameters<typeof pageOf>[1]) {
 		if (n.isTextblock && !n.type.spec.code && (!n.content.size || /^\s|\s$|\n\s|===|\u2028/u.test(n.textBetween(0, n.content.size, '', (l) => (l.type.name === 'hard_break' ? '\n' : '.'))))) throw new NotAPage();
 		if (n.isTextblock && (n.lastChild?.type.name === 'hard_break' || n.textContent.startsWith(':::'))) throw new NotAPage();
 		if (n.isTextblock && n.content.content.some((c, i) => c.type.name === 'footnote_ref' && n.maybeChild(i + 1)?.text?.startsWith('('))) throw new NotAPage();
+		if (n.isText && /`/.test(n.text!) && n.marks.some((m) => m.type.name === 'code')) throw new NotAPage();
 		if (n.isText && n.marks.length && /^\s|\s$/u.test(n.text!)) throw new NotAPage();
 	});
 	return doc;

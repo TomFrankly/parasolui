@@ -54,7 +54,7 @@ describe('a page that could not be read', () => {
 	})
 	it('is never handed back changed by the page tree adding its child pages', async () => {
 		const child = { id: 'c1', title: 'Child', parent: 'p', trashed: false }
-		const pages = { get: (id: string) => (id === 'c1' ? child : null), children: () => [child], place() {}, trash() {}, restore() {}, duplicate: () => null, watch: () => () => {}, watchChildren: () => () => {} }
+		const pages = { get: (id: string) => (id === 'c1' ? child : null), children: () => [child], place() {}, trash() {}, restore() {}, duplicate: () => null, watchChildren: (): (() => void) => () => {} }
 		const e = open({ doc: UNREADABLE, id: 'p', services: { pages } })
 		await vi.advanceTimersByTimeAsync(5000)
 		expect(e.saved()).toEqual([])
