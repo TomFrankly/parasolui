@@ -150,7 +150,7 @@ describe('persistSource in localStorage', () => {
 		const next = local({}, source([]))
 		for (const id of ids) {
 			expect.soft(next.source.cell(id, 'name').value, id).toBe(`n ${id}`)
-			expect.soft(JSON.stringify(next.source.body(id)), id).toContain(`page ${id}`)
+			expect.soft(`${JSON.stringify(next.source.body(id))}`, id).toContain(`page ${id}`)
 		}
 	})
 	it('undo and redo are saved as any change is', () => {
