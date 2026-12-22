@@ -7,6 +7,7 @@
  * A page's id is its path under docs/ without `.md` (`start/quick-start`). The first page in the
  * nav is the docs' home; every other page is at `<base><id>/`.
  */
+import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, extname, join, normalize, relative, resolve } from 'node:path'
 import { exampleFiles } from '../../catalog/scripts/examples.mjs'
@@ -180,6 +181,9 @@ const dedent = (lines) => {
 const REGION = /#region\s+([\w-]+)/
 const END_REGION = /#endregion\b/
 
+/** Whether git leaves a file out of the repo (`.env`, build output): a page never shows one. */
+const ignored = (path) => spawnSync('git', ['check-ignore', '-q', '--', path], { cwd: REPO }).status === 0
+
 /**
  * What `::file[path#region]` shows: the file (from the repo's root) or the lines between its
  * `#region name` and `#endregion` comments, without the region comments. Throws when either is missing.
@@ -187,7 +191,7 @@ const END_REGION = /#endregion\b/
 export function fileRegion(label) {
 	const [path, region] = label.split('#')
 	const full = join(REPO, path)
-	if (!path || normalize(full) !== full || !full.startsWith(REPO) || !existsSync(full)) throw new Error(`::file names ${path}, which isn't a file in the repo`)
+	if (!path || !full.startsWith(REPO) || !existsSync(full) || ignored(path)) throw new Error(`::file names ${path}, which isn't a file in the repo`)
 	const lines = readFileSync(full, 'utf8').replace(/\n$/, '').split('\n')
 	let picked
 	if (region) {

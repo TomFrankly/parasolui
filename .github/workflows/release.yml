@@ -1,7 +1,10 @@
 # Publishes the packages to npm when a release is published on GitHub, with provenance: each
 # package's npm page links back to this workflow run and commit. There is no npm token: each
 # package trusts this workflow as its publisher on npmjs.com (trusted publishing, OIDC), and the
-# `npm` environment requires a maintainer's approval before the job runs.
+# `npm` environment requires a maintainer's approval before the job runs. Two jobs:
+#   - test: installs the repo and runs its tests, with no way to publish.
+#   - publish: the only job that can ask for an npm token (`id-token: write`). It installs nothing, so
+#     no dependency runs beside that permission; the packages are source files and have no build.
 name: Release
 on:
   release:
@@ -9,7 +12,20 @@ on:
 permissions:
   contents: read
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --ignore-scripts --no-fund
+      - run: npm audit signatures
+      - run: npm test
   publish:
+    needs: test
     runs-on: ubuntu-latest
     environment: npm
     permissions:
@@ -23,7 +39,4 @@ jobs:
         with:
           node-version-file: .nvmrc
           registry-url: https://registry.npmjs.org
-      - run: npm ci --ignore-scripts --no-fund
-      - run: npm audit signatures
-      - run: npm test
-      - run: npm publish --workspaces --provenance --access public
+      - run: npm publish --workspaces --provenance --access public --ignore-scripts

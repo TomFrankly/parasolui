@@ -11,11 +11,12 @@
  *   writes a page's body back to its file (and its title, summary and status, `withMeta`), `__docs/upload` saves a pasted picture in
  *   docs/images/<page id>/, `images/` serves them, and a change to a docs file (an agent's edit,
  *   another tab's save) is sent to the open pages as `docs:changed`. Requests from another site
- *   are refused. Nothing here runs git: committing stays in the PR loop.
+ *   are refused, also one that points its own name at this machine. Nothing here runs git: committing stays in the PR loop.
  */
 import { createHash } from 'node:crypto'
 import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { basename, extname, join, relative, sep } from 'node:path'
+import { fromOwnPage, guarded } from '@parasolui/ui/dev-guard'
 import { BASE, CATALOG_URL, COMPONENTS_FILE, DEMO_URL, PROPS_DIR, pagesIn, HOME_URL, DOCS, GENERATED, generatedOf, directivesOf, exampleFile, REPO, REPO_URL, imageDir, imageSrc, llmsFull, llmsTxt, agentsIndex, searchIndex, linksOf, navIds, pageHref, readNav, readPage, resolveDirectives, resolveLink, shown, standalone, withMeta } from './docs-source.mjs'
 
 const NAV = 'virtual:docs'
@@ -49,19 +50,6 @@ export function pageData(id, nav = readNav(), base = BASE, dev = false) {
 		links,
 		markdown: standalone(page),
 		errors,
-	}
-}
-
-/** Request from this site only: a page on another site can't write files through the dev server. */
-function sameSite(req) {
-	const site = req.headers['sec-fetch-site']
-	if (site) return site === 'same-origin'
-	const origin = req.headers.origin
-	if (!origin) return true
-	try {
-		return new URL(origin).host === req.headers.host
-	} catch {
-		return false
 	}
 }
 
@@ -222,7 +210,7 @@ export function docsPlugin() {
 			server.watcher.on('add', changed)
 			server.watcher.on('unlink', changed)
 
-			server.middlewares.use(async (req, res, next) => {
+			const answer = async (req, res, next) => {
 				const url = new URL(req.url ?? '/', 'http://docs.local')
 				if (url.pathname.startsWith(`${base}images/`)) {
 					const rel = decodeURIComponent(url.pathname.slice(base.length))
@@ -243,7 +231,7 @@ export function docsPlugin() {
 					if (page) return sendText(res, standalone(page), 'text/markdown')
 				}
 				if (!url.pathname.startsWith(api)) return next()
-				if (!sameSite(req)) return send(res, 403, { error: 'The docs API answers only its own pages.' })
+				if (!fromOwnPage(req)) return send(res, 403, { error: 'The docs API answers only its own pages.' })
 				const route = url.pathname.slice(api.length)
 				const id = url.searchParams.get('id') ?? ''
 				const nav = readNav()
@@ -286,7 +274,8 @@ export function docsPlugin() {
 					return send(res, e.message === 'too large' ? 413 : 500, { error: e.message })
 				}
 				return send(res, 404, { error: `No ${route}` })
-			})
+			}
+			server.middlewares.use(guarded(server, answer))
 		},
 	}
 }

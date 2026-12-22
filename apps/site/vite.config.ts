@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { parasol } from '@parasolui/ui/vite'
 import { themeBootScript } from '@parasolui/ui/theme-boot'
 import { markup } from '@parasolui/markup/vite'
+import { guarded } from '@parasolui/ui/dev-guard'
 import { dark, light, theme as native } from '@parasolui/tokens/native'
 import { themeInfo, type Theme } from '@parasolui/tokens/themes'
 import { GROUPS } from './src/page/themes'
@@ -175,7 +176,7 @@ const benchDatasets = (): Plugin => {
 			return { define: { __SITE_DATA__: JSON.stringify(data), __SITE_MEDIA__: JSON.stringify(media) } }
 		},
 		configureServer(server) {
-			if (local) server.middlewares.use('/bench-data', serveFolder(where.dir))
+			if (local) server.middlewares.use('/bench-data', guarded(server, serveFolder(where.dir)))
 		},
 	}
 }

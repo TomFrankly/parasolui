@@ -6,6 +6,7 @@ import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, normalize, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { guarded } from '@parasolui/ui/dev-guard'
 
 const DEFAULT_DIR = join(dirname(fileURLToPath(import.meta.url)), '../data')
 /** The most problems the dev server lists; past that the folder is plainly not the data. */
@@ -133,9 +134,9 @@ export function serveFolder(dir) {
 export function benchDataPlugin(env = process.env) {
 	const where = benchData(env)
 	const base = benchBase(env)
-	const serve = (server) => {
+	const serve = (server, preview = false) => {
 		if (!where.dir) return
-		server.middlewares.use(base === './' ? '/data' : `${base}data`, serveFolder(where.dir))
+		server.middlewares.use(base === './' ? '/data' : `${base}data`, guarded(server, serveFolder(where.dir), { preview }))
 	}
 	return {
 		name: 'parasol-bench-data',
@@ -149,6 +150,6 @@ export function benchDataPlugin(env = process.env) {
 				else log.info(`[bench] data: ${where.dir} matches its manifest`)
 			}
 		},
-		configurePreviewServer: serve,
+		configurePreviewServer: (server) => serve(server, true),
 	}
 }
