@@ -1,12 +1,13 @@
 <!--
 	One page of text and its ways to a database: `?by=source` (persistSource), `queue` (saveQueue) and `query`
 	(QuerySource) through a worker; `local` (persistSource in localStorage) and `http&db=<address>` (QuerySource over
-	requests) with a name to type too.
+	requests) with a name to type too; `sync` is a name whose save goes through a SyncTracker and fails.
 -->
 <script lang="ts">
 	import { PageEditor } from '@parasolui/editor'
 	import { MemorySource, persistSource, QuerySource } from '@parasolui/views'
 	import type { DataSource, Field } from '@parasolui/views/core'
+	import { SyncTracker } from '@parasolui/ui/sync'
 	import { saveQueue, type Change } from '@parasolui/ui/unsaved'
 
 	const FIELDS: Field[] = [{ id: 'name', name: 'Name', type: 'text', primary: true }]
@@ -26,6 +27,7 @@
 			worker.postMessage({ id: last, key, value: value === undefined ? undefined : JSON.stringify(value) })
 		})
 
+	const sync = new SyncTracker()
 	type Page = { doc: unknown; save: (doc: unknown) => void; source?: DataSource }
 	const ways: Record<string, () => Promise<Page>> = {
 		async source() {
@@ -59,6 +61,11 @@
 			const { source } = persistSource(new MemorySource(FIELDS, [{ id: 'one', values: { name: 'One' } }]), { key: 'local' })
 			return { doc: source.body('one'), save: (doc) => source.setBody('one', doc), source }
 		},
+		async sync() {
+			const source = new MemorySource(FIELDS, [{ id: 'one', values: { name: 'One' } }])
+			source.subscribe(() => sync.run({ label: 'Name', save: () => Promise.reject(new Error('Down')) }))
+			return { doc: null, save: () => {}, source }
+		},
 		async http() {
 			const db = new URLSearchParams(location.search).get('db')
 			// Plain text, so the browser sends it without asking the other server first.
@@ -83,11 +90,12 @@
 			return { doc: source.body('one'), save: (doc) => source.setBody('one', doc), source }
 		},
 	}
-	const page = ways[new URLSearchParams(location.search).get('by') ?? 'source']()
+	const by = new URLSearchParams(location.search).get('by') ?? 'source'
+	const page = ways[by]()
 </script>
 
 {#await page then { doc, save, source }}
 	{#if source}<input aria-label="Name" value={source.cell('one', 'name').value} onchange={(e) => source.write([{ row: 'one', field: 'name', value: e.currentTarget.value }])} />{/if}
 	<PageEditor {doc} onchange={save} />
-	<p data-testid="state">{waiting ? 'Saving' : 'Idle'}</p>
+	<p data-testid="state">{by === 'sync' ? sync.state : waiting ? 'Saving' : 'Idle'}</p>
 {/await}

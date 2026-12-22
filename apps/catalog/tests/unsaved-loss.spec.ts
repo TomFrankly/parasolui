@@ -156,6 +156,21 @@ test.describe('what a person typed', () => {
 		await dialog.dismiss()
 	})
 
+	for (const [when, offline, says] of [
+		['waits for the network', true, 'offline'],
+		['failed', false, 'failed'],
+	] as const)
+		test(`a SyncTracker's save that ${when}: the tab asks before it closes`, async ({ context }) => {
+			const page = await open(context, 'sync')
+			await context.setOffline(offline)
+			await name(page).fill('Renamed')
+			await name(page).press('Tab')
+			await expect(page.getByTestId('state')).toHaveText(says)
+			const asked = page.waitForEvent('dialog')
+			void page.close({ runBeforeUnload: true })
+			await (await asked).dismiss()
+		})
+
 	test('leaving for another page and going back, typing goes on and nothing older comes back', async () => {
 		const browser = await chromium.launch({ ignoreDefaultArgs: ['--disable-back-forward-cache'] })
 		try {

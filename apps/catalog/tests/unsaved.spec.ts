@@ -70,7 +70,7 @@ test.describe('typing just before the tab closes', () => {
 			await close(page)
 			page = await open(context, by)
 			await expect(text(page)).toHaveText('First second third fourth!')
-			await expect.poll(() => page.evaluate(() => Object.keys(localStorage))).toEqual([])
+			await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter((key) => !key.endsWith(':clock')))).toEqual([])
 		})
 	}
 })
