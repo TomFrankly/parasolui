@@ -123,7 +123,7 @@
 	/** Look closer: the lightbox over the picker, which stays open. */
 	function look(p: Picture, tile: HTMLElement | null) {
 		const img = tile?.querySelector('img')
-		openLightbox({ src: p.src, alt: p.title ?? '', fallbackSrc: p.thumb, sourceRect: img?.getBoundingClientRect() ?? null })
+		openLightbox({ src: p.src, alt: p.title ?? '', fallbackSrc: p.thumb, referrerPolicy: 'no-referrer', sourceRect: img?.getBoundingClientRect() ?? null })
 	}
 
 	/** A card's menu, beside Look closer, Select, "Open on <source>" and Copy attribution (SourceBrowser's). */
