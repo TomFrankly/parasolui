@@ -135,7 +135,7 @@
 		})),
 	)
 	// An artwork's page starts with what the museum says about it, as the bench's does.
-	for (const { id, values } of artworkRows) if (values.about) artworks.setBody(id, { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: values.about }] }, { type: 'paragraph' }] })
+	for (const { id, values } of artworkRows) if (values.about) artworks.setBody(id, { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: values.about }] }, { type: 'paragraph' }] }, { outside: true })
 
 	/** Where each database's rows, properties and pages are kept in this browser. */
 	const DATA_KEY = 'parasolui-site:database-data'

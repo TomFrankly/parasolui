@@ -375,7 +375,8 @@ const actions = new ActionRegistry().register(
 
 The page's text is the row's body, not a property: `source.body(id)` and `source.setBody(id, doc)`.
 When the app is only loading a page into a `MemorySource`, `setBody(id, doc, { outside: true })`
-leaves the row's Last edited time as it was.
+leaves the row's Last edited time as it was. Use it to fill a source with pages: an import, a
+restore, the rows an app starts with. `put(rows)` keeps the Last edited time a row comes with.
 A source that reads a page's text only when its row opens also needs `loadBody(id)`: a promise that
 settles once `body(id)` has the text, and rejects when it can't be read. Duplicate waits for it, and
 makes no copy when it rejects. Without it, the copy of a row that was never opened has no text.
