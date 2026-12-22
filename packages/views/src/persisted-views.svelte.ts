@@ -44,6 +44,10 @@
  *       migrate: (v) => { if (v.kind === 'table') v.density = 'roomy' },
  *     })
  *
+ * A view that can't be read (one a later version of the app kept, or one damaged) isn't listed, and is
+ * kept as it was: it's written back in its place with every save, here and in the store, so a version
+ * that can read it still has it.
+ *
  * A typed search is never kept, here or in the store (savedCopy): a view opens with no search,
  * as in Notion and Google Sheets, even one kept with a search before this.
  */
@@ -96,7 +100,9 @@ export type PersistedViews = SavedViews & {
 /** `unsent`: the views here have changes the store hasn't had yet. */
 /** `shared`: the views here have been the store's: it answered with them, or took them. */
 /** `version`: the `migrate` the views have had (PersistedViewsOptions.version). */
-type Stored = { all: ViewConfig[]; current: string; saved?: Record<string, ViewDraft>; unsent?: boolean; shared?: boolean; version?: number }
+/** `unread`: what was kept among the views that isn't one this version reads, with its place in the list. */
+type Stored = { all: ViewConfig[]; current: string; saved?: Record<string, ViewDraft>; unsent?: boolean; shared?: boolean; version?: number; unread?: Unread[] }
+type Unread = { at: number; view: unknown }
 
 const isView = (x: unknown): x is ViewConfig => !!x && typeof x === 'object' && typeof (x as ViewConfig).id === 'string' && typeof (x as ViewConfig).kind === 'string'
 const readJSON = (key: string): unknown => {
@@ -106,7 +112,15 @@ const readJSON = (key: string): unknown => {
 		return null
 	}
 }
-const isStored = (v: unknown): v is Stored => !!v && typeof v === 'object' && Array.isArray((v as Stored).all) && (v as Stored).all.length > 0 && (v as Stored).all.every(isView)
+const isStored = (v: unknown): v is Stored => !!v && typeof v === 'object' && Array.isArray((v as Stored).all) && (v as Stored).all.length > 0
+/** The views in a list, and the rest with their places. */
+const readable = (list: unknown[]) => ({ all: list.filter(isView), unread: list.flatMap((view, at) => (isView(view) ? [] : [{ at, view }])) })
+/** The list with what couldn't be read back in its place. */
+function withUnread(all: ViewConfig[], unread: Unread[] = []): ViewConfig[] {
+	const out: unknown[] = [...all]
+	for (const u of unread) out.splice(u.at, 0, u.view)
+	return out as ViewConfig[]
+}
 
 export function persistedViews(key: string, fields: () => Field[], starters: () => ViewConfig[], options: PersistedViewsOptions = {}): PersistedViews {
 	const { drafts = false, store, saveAfter = 500, migrate, version = 1 } = options
@@ -119,10 +133,20 @@ export function persistedViews(key: string, fields: () => Field[], starters: () 
 		const out: ViewConfig = migrate!(v) || v
 		return out.id === v.id ? out : { ...out, id: v.id }
 	}
-	// Whether views were kept here before (else the starters are used, made as they should be).
-	const keptBefore = !!migrate && isStored(readJSON(key))
 	const box = persisted<Stored>(key, first(), isStored)
 	const state = box.current
+	// Read again with what an earlier visit couldn't read: this version may.
+	const { all, unread } = readable(withUnread(state.all, state.unread))
+	if (unread.length || state.unread) {
+		const made = all.length ? all : first().all
+		state.all = made
+		if (!made.some((v) => v.id === state.current)) state.current = made[0]?.id ?? ''
+		if (unread.length) state.unread = unread
+		else delete state.unread
+	}
+	// Whether views were kept here before (else the starters are used, made as they should be).
+	const kept = readJSON(key)
+	const keptBefore = !!migrate && isStored(kept) && all.length > 0
 	if (migrate && !keptBefore) state.version = version
 	// Views kept with a search before searches stopped being kept open without it.
 	for (const v of state.all) if (v.search) v.search = ''
@@ -165,6 +189,8 @@ export function persistedViews(key: string, fields: () => Field[], starters: () 
 		if (s) applyDraft(v, s)
 	}
 	const savedAll = () => state.all.map((v) => savedCopy(v, drafts ? state.saved?.[v.id] : undefined))
+	/** What the store is sent: the views as saved, and what couldn't be read as it was. */
+	const toStore = () => JSON.stringify(withUnread(savedAll(), state.unread))
 
 	if (store) {
 		/** What the store has (as JSON): what it last took, or what it answered with. */
@@ -198,7 +224,7 @@ export function persistedViews(key: string, fields: () => Field[], starters: () 
 						state.shared = true
 						if (waiting !== null) pump()
 						// Everything here has reached the store (not a change still waiting its moment).
-						else if (state.unsent && json === JSON.stringify(savedAll())) delete state.unsent
+						else if (state.unsent && json === toStore()) delete state.unsent
 					},
 					() => {
 						busy = false
@@ -212,19 +238,26 @@ export function persistedViews(key: string, fields: () => Field[], starters: () 
 			.then(() => store.load())
 			.then(
 				(kept) => {
-					const read = Array.isArray(kept) ? kept.filter(isView) : []
-					if (read.length) state.shared = true
+					const { all: read, unread: rest } = readable(Array.isArray(kept) ? kept : [])
+					if (read.length || rest.length) state.shared = true
+					// What the store has that can't be read is kept too, and goes back to it with every save.
+					const had = state.unread ?? []
+					const here = state.unsent ? had.filter((u) => !rest.some((r) => JSON.stringify(r.view) === JSON.stringify(u.view))) : []
+					const both = rest.length || read.length ? [...rest, ...here].sort((a, b) => a.at - b.at) : had
+					if (both.length) state.unread = both
+					else delete state.unread
 					const list = migrate ? read.map((v) => migrated(structuredClone(v))) : read
 					// A store's view kept with a search (before searches stopped being kept) opens without it, and the store is
 					// sent the views without it.
 					const hadSearch = list.some((s) => s.search)
 					// Nothing there, or changes made here that never reached it (a reload while a save
 					// failed or was under way): the views here go to the store.
-					if (!list.length || state.unsent) return send(JSON.stringify(savedAll()))
+					if (!list.length || state.unsent) return send(toStore())
 					// The same views as here: nothing to take, and the view objects stay as they are.
 					const json = JSON.stringify(list)
 					// What the store has: before `migrate`, so migrated views are sent back to it.
-					const raw = migrate ? JSON.stringify(read) : json
+					const raw = JSON.stringify(withUnread(read, rest))
+					const same = !migrate || json === JSON.stringify(read)
 					if (json === JSON.stringify(savedAll())) {
 						sent = raw
 						return
@@ -242,19 +275,19 @@ export function persistedViews(key: string, fields: () => Field[], starters: () 
 					if (drafts) state.saved = Object.fromEntries(list.map((s) => [s.id, draftOf(s)]))
 					state.all = next
 					if (!next.some((v) => v.id === state.current)) state.current = next[0].id
-					sent = hadSearch || raw !== json ? raw : JSON.stringify(savedAll())
+					sent = hadSearch || !same ? raw : toStore()
 				},
 				() => {
 					// The views here are used. Only a change made to them goes to the store, and only if they came from it.
 					if (!state.shared) unread = true
-					else if (!state.unsent) sent = JSON.stringify(savedAll())
+					else if (!state.unsent) sent = toStore()
 				},
 			)
 			.finally(() => (ready = true))
 		$effect.root(() => {
 			$effect(() => {
 				if (!ready || unread) return
-				const json = JSON.stringify(savedAll())
+				const json = toStore()
 				clearTimeout(timer)
 				if (json === sent) return
 				// Noted at once (in this browser), so a reload before the save keeps the change.

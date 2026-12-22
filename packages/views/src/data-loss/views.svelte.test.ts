@@ -139,6 +139,44 @@ describe('saved views', () => {
 		flushSync()
 		expect(views.all.map((v) => v.name)).toContain('Mine')
 	})
+	it('keep what can not be read as it was, in its place, through every save, and list it once it can', () => {
+		const [a, b] = ['A', 'B'].map((name) => makeView(FIELDS(), { name }))
+		const later = { name: 'from a later version', shape: { x: 1 } }
+		localStorage.setItem('v', JSON.stringify({ all: [a, later, null, b], current: 'gone' }))
+		const kept = () => JSON.parse(localStorage.getItem('v')!)
+		const views = persistedViews('v', FIELDS, starters)
+		flushSync()
+		expect(views.view.name).toBe('A')
+		views.add('table')
+		views.view.name = 'New'
+		flushSync()
+		expect(kept().unread).toEqual([{ at: 1, view: later }, { at: 2, view: null }])
+		const known = kept()
+		Object.assign(known.unread[0].view, { id: 'later', kind: 'table' })
+		localStorage.setItem('v', JSON.stringify(known))
+		expect(persistedViews('v', FIELDS, starters).all.map((v) => v.name)).toEqual(['A', 'from a later version', 'B', 'New'])
+	})
+	it('that can not be read at all leave the first views to work in, and stay kept', () => {
+		localStorage.setItem('v', JSON.stringify({ all: [{ name: 'later' }], current: 'x' }))
+		const views = persistedViews('v', FIELDS, starters)
+		flushSync()
+		expect(views.view.name).toBe('All')
+		expect(JSON.parse(localStorage.getItem('v')!).unread).toEqual([{ at: 0, view: { name: 'later' } }])
+	})
+	it('go back to the store with what could not be read', async () => {
+		const [a, b] = ['A', 'B'].map((name) => makeView(FIELDS(), { name }))
+		const later = { name: 'later' }
+		const sent: unknown[][] = []
+		const views = persistedViews('v', FIELDS, starters, { store: { load: async () => [a, later, b] as never, save: (all) => void sent.push(all) }, saveAfter: 0 })
+		await vi.waitFor(() => expect(views.ready).toBe(true))
+		flushSync()
+		await new Promise((r) => setTimeout(r, 20))
+		expect(sent).toEqual([])
+		views.all[1].name = 'B2'
+		flushSync()
+		await vi.waitFor(() => expect(sent).toHaveLength(1))
+		expect(sent[0]).toEqual([expect.objectContaining({ name: 'A' }), later, expect.objectContaining({ name: 'B2' })])
+	})
 	it('keep a layout this version does not have, and show the rows', () => {
 		const v = { ...makeView(FIELDS(), { name: 'Mine' }), kind: 'gantt' as never }
 		localStorage.setItem('v', JSON.stringify({ all: [v], current: v.id }))
