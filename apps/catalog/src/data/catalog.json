@@ -1141,7 +1141,7 @@
 			"name": "lazy",
 			"group": "Data views",
 			"summary": "An app's own code that loads on first use (its Settings dialog, a panel), the way ViewHost loads its menus, dialogs and row pages. `lazy(() => import('./Settings.svelte'), 'Settings', { pick: (m) => m.default })` fetches once; `current` is undefined until it's in, then reactive; `preload` starts it on intent (SidebarItem's `prefetch`), `whenIdle(...)` once the browser is idle. A failed load sets `error` and the next load fetches anew; `reload` is true only when a new deploy removed the file. `openLater(code, open, { toaster })` opens it at once when loaded, else when it arrives; if it doesn't, a toast says \"Settings didn't load\" with Try again (fetches again, then opens) or Reload (`RELOAD_SAYS`), one toast per code.",
-			"import": "@parasolui/views",
+			"import": "@parasolui/ui/lazy, @parasolui/views",
 			"also": [
 				"whenIdle",
 				"openLater",
@@ -4279,6 +4279,25 @@
 			"also": [
 				"updateToast",
 				"type OfflineStartOptions"
+			],
+			"origin": "Parasol UI"
+		},
+		{
+			"id": "part:savequeue",
+			"kind": "part",
+			"name": "saveQueue",
+			"group": "Helpers",
+			"summary": "Saving that survives the tab closing, for an app that keeps its data through a worker, another process or a server. `const queue = saveQueue({ key: 'notes', save: (changes, left) => db.save(changes, left) })`: `await queue.ready` before reading the rows, `queue.put(id, () => note)` and `queue.remove(id)` on each change. It saves 300 ms after the last one, one save at a time, and tries a failed one again; as the page leaves, what isn't confirmed goes to localStorage and the next visit saves it (`left`: write those only where `at` is newer than the row's). `queue.unsaved` and `queue.error` are reactive; `flush()` settles once everything is saved. `persistSource` with a `store`, and `QuerySource` with `keepUnsaved`, do the same by themselves. `keepUnsaved` is the keeping alone, for a store with a queue of its own, and `onPageLeave(leave)` calls back as the page closes, reloads or is hidden ([the guide](../../docs/guides/database-app.md#when-the-tab-closes)).",
+			"import": "@parasolui/ui/unsaved",
+			"also": [
+				"keepUnsaved",
+				"changeTime",
+				"onPageLeave",
+				"type SaveQueue",
+				"type SaveQueueOptions",
+				"type Change",
+				"type KeptUnsaved",
+				"type PageLeaveReason"
 			],
 			"origin": "Parasol UI"
 		},

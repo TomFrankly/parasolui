@@ -9,7 +9,7 @@
  *   <SidebarItem label="Settings" prefetch={settings.preload} onclick={() => openLater(settings, () => (open = true), { toaster })} />
  *   {#if settings.current}<settings.current bind:open />{/if}
  */
-import type { ToasterStore } from '@parasolui/ui/toast'
+import type { ToasterStore } from './components/toast'
 import { RELOAD_SAYS, type Lazy } from './lazy.svelte'
 
 export type OpenLaterOptions = {

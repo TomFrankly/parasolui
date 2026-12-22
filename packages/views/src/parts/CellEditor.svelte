@@ -12,7 +12,7 @@
   pickers here do, and close themselves.
 -->
 <script lang="ts" module>
-	import { lazy } from './lazy.svelte'
+	import { lazy } from '@parasolui/ui/lazy'
 
 	/** The rich text field (a small ProseMirror) loads the first time a rich text value is typed into. */
 	export const richField = lazy(() => import('./RichField.svelte'), 'The rich text field', { pick: (m) => m.default })

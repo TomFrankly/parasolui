@@ -22,7 +22,12 @@
  * - A write shows at once, goes to the server, and is taken back if the server says no. Undo
  *   writes the values before. Other cached view states are dropped (their order may have changed).
  * - A row's page loads when it's opened (`bodyLoaded` says when) and saves `bodyDelay` ms after
- *   the last change, so typing in a long page sends it once a pause, not once a key.
+ *   the last change, so typing in a long page sends it once a pause, not once a key. One that
+ *   can't be read isn't an empty page: `bodyLoaded` stays false and `bodyError` says why, until
+ *   `loadBody` (Try again) or `open` (the row opened again) reads it.
+ * - As the page leaves (closed, reloaded, hidden) the pages waiting to save are sent. A message
+ *   to a worker or a server may not arrive any more: with `keepUnsaved` whatever isn't confirmed
+ *   also goes to localStorage, and the next visit sends it.
  *
  * It does what PagedSource does with a view (isPaged: table and list, no groups); `has(id)` lets
  * a row that isn't in the window stay open. With `supports.group` (the transport answers groups,
@@ -33,6 +38,7 @@
  */
 import { untrack } from 'svelte'
 import { SvelteMap } from 'svelte/reactivity'
+import { changeTime, keepUnsaved, onPageLeave, type Change, type KeptUnsaved } from '@parasolui/ui/unsaved'
 import type { Abilities, CellData, DataSource, Edit, Field, TextEdit, Value } from '../core/model'
 import type { FilterItem } from '../core/view'
 import type { PictureValue } from '../core/picture'
@@ -40,6 +46,7 @@ import type { FieldKinds } from '../core/kinds'
 import { HeldIndex, isPendingRow, pageQueryKey, type PageQuery, type PageRow, type PagedSupports } from '../core/paged'
 import { WINDOW_MAX, type BodyWrite, type FieldWrite, type ImageWrite, type QueryAnswer, type QueryGroupHead, type QueryGroupRule, type QueryRequest, type RecordAnswer, type RecordRequest, type WriteAnswer, type WriteRequest } from '../core/remote-query'
 import { typeOf } from '../core/types'
+import { errorText } from '@parasolui/ui/sync'
 
 export type QueryTransport = {
 	query(req: QueryRequest, signal: AbortSignal): Promise<QueryAnswer>
@@ -73,6 +80,13 @@ export type QuerySourceOptions = {
 	cap?: number
 	/** Milliseconds after a page's last change before it saves (600). */
 	bodyDelay?: number
+	/**
+	 * Keeps edits and pages not confirmed saved in localStorage as the page leaves, under this key, and
+	 * sends them on the next visit before anything is read. Each is sent only where the database still
+	 * has what this page last saw there, so a newer save made elsewhere stays. For a database on the
+	 * device (a worker, an app's main process); with one on a server, put the person's id in the key.
+	 */
+	keepUnsaved?: string
 	supports?: PagedSupports
 	kinds?: FieldKinds
 	open?: boolean
@@ -139,6 +153,27 @@ type Entry = {
 }
 type Step = { label: string; before: Edit[]; after: Edit[] }
 
+/** Something sent or waiting to be: a page, with what the database may have in its place (as read, and each one sent), or a write, with the values before. */
+type Unsaved = { at: number; sending?: Promise<unknown>; body?: { row: string; doc: unknown; had: unknown[] }; edits?: Edit[]; back?: Edit[] }
+
+/** Whether two JSON values are the same, whatever order their keys are in (a database may reorder them). */
+function sameJSON(a: unknown, b: unknown): boolean {
+	if (a === b) return true
+	if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false
+	const [x, y] = [a, b] as Record<string, unknown>[]
+	const keys = Object.keys(x)
+	return keys.length === Object.keys(y).length && keys.every((k) => Object.hasOwn(y, k) && sameJSON(x[k], y[k]))
+}
+
+/** Sends a source's waiting pages as the page leaves, holding the source weakly: the window would otherwise keep every one ever made. */
+function leaving(source: WeakRef<QuerySource>) {
+	const stop = onPageLeave(() => {
+		const s = source.deref()
+		if (s) s.flush().catch((err) => (s.error = errorText(err)))
+		else stop()
+	})
+}
+
 export class QuerySource implements DataSource {
 	readonly paged = true
 	readonly reactive = true
@@ -181,6 +216,10 @@ export class QuerySource implements DataSource {
 	#bodyAsks = new Map<string, Promise<void>>()
 	#bodyFailed = new Map<string, unknown>()
 	#bodyTimers = new Map<string, ReturnType<typeof setTimeout>>()
+	/** What isn't confirmed saved, and what the database may have of it: a page by row, a write by number. */
+	#unsaved = new Map<string, Unsaved>()
+	#writes = 0
+	#keeping: KeptUnsaved | null = null
 	#bodyVersion = $state(0)
 	#opened = new Set<string>()
 	/** Rows taken away from outside: not asked for again when a view still draws them. */
@@ -229,6 +268,8 @@ export class QuerySource implements DataSource {
 		this.#cur = { key: pageQueryKey(q), query: q, total: null, pages: new Map(), at: Date.now() }
 		this.#entries.set(this.#cur.key, this.#cur)
 		this.#wanted = [0, this.pageSize]
+		if (options.keepUnsaved) this.#keep(options.keepUnsaved)
+		else if (transport.saveBody && typeof window !== 'undefined') leaving(new WeakRef(this))
 		const saveField = transport.saveField
 		if (saveField)
 			this.updateField = (id, patch) => {
@@ -526,13 +567,11 @@ export class QuerySource implements DataSource {
 				if (a.labels && Object.keys(a.labels).length) this.#o.onLabels?.(a.labels)
 				for (const r of a.rows) if (!this.#gone.has(r.id)) this.#values.set(r.id, this.#fresh(token, r.id, r.values ?? {}))
 				// A page typed in while it was asked for again keeps what was typed.
-				if (body && (!again || this.#bodyFailed.delete(id))) this.#bodies.set(id, a.bodies?.[id] ?? null)
+				if (body && (!again || this.#bodyFailed.delete(id)) && !this.#unsaved.has(`body:${id}`)) this.#bodies.set(id, a.bodies?.[id] ?? null)
 			} catch (err) {
 				this.error = err instanceof Error ? err.message : String(err)
-				if (body && (!again || this.#bodyFailed.has(id))) {
-					this.#bodyFailed.set(id, err)
-					this.#bodies.set(id, null)
-				}
+				// Not an empty page: typing in one would save over the text that's there.
+				if (body && !this.#bodies.has(id)) this.#bodyFailed.set(id, err)
 			}
 			this.#end(token)
 			this.#bodyLoading.delete(id)
@@ -545,7 +584,7 @@ export class QuerySource implements DataSource {
 		if (body) this.#bodyAsks.set(id, asked)
 	}
 
-	/** Opens a row: fetches all its values (a window sends lists cut short) and its page. */
+	/** Opens a row: fetches all its values (a window sends lists cut short) and its page, again when it couldn't be read. */
 	open(id: string) {
 		if (this.isPending(id)) return
 		if (!this.#bodies.has(id) && !this.#bodyLoading.has(id)) this.#loadRecord(id, true)
@@ -557,7 +596,7 @@ export class QuerySource implements DataSource {
 	body(row: string): unknown {
 		void this.#bodyVersion
 		if (this.#bodies.has(row)) return this.#bodies.get(row)
-		untrack(() => this.open(row))
+		if (!this.#bodyFailed.has(row)) untrack(() => this.open(row))
 		return null
 	}
 
@@ -565,8 +604,14 @@ export class QuerySource implements DataSource {
 	bodyLoaded(row: string): boolean {
 		void this.#bodyVersion
 		if (this.#bodies.has(row)) return true
-		untrack(() => this.open(row))
+		if (!this.#bodyFailed.has(row)) untrack(() => this.open(row))
 		return false
+	}
+
+	/** Why a row's page couldn't be read (DataSource.bodyError), until it is. */
+	bodyError(row: string): string | null {
+		void this.#bodyVersion
+		return this.#bodyFailed.has(row) ? errorText(this.#bodyFailed.get(row)) : null
 	}
 
 	/** Fetches a row's page without opening it; asks again after one that failed. */
@@ -580,26 +625,82 @@ export class QuerySource implements DataSource {
 
 	setBody(row: string, doc: unknown) {
 		this.#bodyFailed.delete(row)
+		const was = this.#bodies.get(row) ?? null
 		this.#bodies.set(row, doc)
-		const save = this.#t.saveBody
-		if (!save) return
+		if (!this.#t.saveBody) return
+		const u = this.#unsaved.get(`body:${row}`)
+		this.#unsaved.set(`body:${row}`, { at: changeTime(), body: { row, doc, had: u?.body?.had ?? [was] } })
 		clearTimeout(this.#bodyTimers.get(row))
 		this.#bodyTimers.set(
 			row,
-			setTimeout(() => {
-				this.#bodyTimers.delete(row)
-				save({ db: this.db, row, doc: this.#bodies.get(row) }).catch((err) => (this.error = err instanceof Error ? err.message : String(err)))
-			}, this.#o.bodyDelay),
+			setTimeout(() => void this.#saveBody(row).catch((err) => (this.error = errorText(err))), this.#o.bodyDelay),
 		)
 	}
 
-	/** Sends every page waiting to save now (before the page closes). */
+	/** Sends a row's page. One that fails is still unsaved: the next change, or `flush`, sends it again. */
+	async #saveBody(row: string) {
+		clearTimeout(this.#bodyTimers.get(row))
+		this.#bodyTimers.delete(row)
+		const id = `body:${row}`
+		const u = this.#unsaved.get(id)
+		if (!u?.body) return
+		const { doc, had } = u.body
+		// It may get there even if the answer doesn't.
+		if (!had.includes(doc)) had.push(doc)
+		try {
+			await (u.sending = this.#t.saveBody!({ db: this.db, row, doc }))
+		} catch (err) {
+			u.sending = undefined
+			throw err
+		}
+		const now = this.#unsaved.get(id)
+		if (now === u) this.#unsaved.delete(id)
+		else if (now?.body) now.body.had = [doc]
+		this.#keeping?.confirmed()
+	}
+
+	/** Sends every page waiting to save now (before the page closes), and any whose save failed. Settles once everything sent is saved. */
 	async flush() {
-		const save = this.#t.saveBody
-		const rows = [...this.#bodyTimers.keys()]
-		for (const r of rows) clearTimeout(this.#bodyTimers.get(r))
-		this.#bodyTimers.clear()
-		if (save) await Promise.all(rows.map((row) => save({ db: this.db, row, doc: this.#bodies.get(row) })))
+		await Promise.all([...this.#unsaved.values()].map((u) => u.sending ?? (u.body && this.#saveBody(u.body.row))))
+	}
+
+	/** `keepUnsaved`: what an earlier visit left is sent first, and every request waits for that. */
+	#keep(key: string) {
+		const keeping = (this.#keeping = keepUnsaved(
+			key,
+			() => [...this.#unsaved].map(([id, { at, body, edits, back }]): Change => ({ id, at, value: { body, edits, back } })),
+			() => void this.flush().catch((err) => (this.error = errorText(err))),
+		))
+		const left = keeping.left() as Change<Unsaved>[]
+		if (!left.length) return keeping.taken()
+		const t = this.#t
+		const sent = (async () => {
+			for (const { value } of left) {
+				const { body, edits, back } = value ?? {}
+				if (body && t.saveBody && t.records) {
+					const a = await t.records({ db: this.db, ids: [body.row], body: true })
+					if (body.had.some((doc) => sameJSON(doc, a.bodies?.[body.row] ?? null)) && (a.rows.length || a.bodies?.[body.row])) await t.saveBody({ db: this.db, row: body.row, doc: body.doc })
+				}
+				if (edits && back && t.write && t.records) {
+					const a = await t.records({ db: this.db, ids: [...new Set(edits.map((e) => e.row))] })
+					const values = new Map(a.rows.map((r) => [r.id, r.values ?? {}]))
+					const still = edits.filter((e, i) => values.has(e.row) && sameJSON(values.get(e.row)![e.field] ?? null, back[i].value ?? null))
+					if (still.length) await t.write({ db: this.db, edits: still })
+				}
+			}
+			keeping.taken()
+		})().catch((err) => {
+			// It stays where it is for the next visit.
+			this.error = errorText(err)
+		})
+		const after = <A extends unknown[], R>(ask: (...a: A) => Promise<R>) => (...a: A) => sent.then(() => ask(...a))
+		this.#t = {
+			...t,
+			query: after(t.query.bind(t)),
+			...(t.records ? { records: after(t.records.bind(t)) } : {}),
+			...(t.write ? { write: after(t.write.bind(t)) } : {}),
+			...(t.saveBody ? { saveBody: after(t.saveBody.bind(t)) } : {}),
+		}
 	}
 
 	// ---------------------------------------------------------------------------------------------
@@ -656,8 +757,16 @@ export class QuerySource implements DataSource {
 		}
 		this.#apply(edits)
 		const t0 = performance.now()
-		this.#t.write!({ db: this.db, edits }).then(
+		const id = `write:${++this.#writes}`
+		const sending = this.#t.write!({ db: this.db, edits })
+		this.#unsaved.set(id, { at: changeTime(), edits, back, sending })
+		const answered = () => {
+			this.#unsaved.delete(id)
+			this.#keeping?.confirmed()
+		}
+		sending.then(
 			(a) => {
+				answered()
 				this.#o.onTiming?.({ kind: 'write', db: undefined, trip: performance.now() - t0, windows: 0 })
 				if (a.labels && Object.keys(a.labels).length) this.#o.onLabels?.(a.labels)
 				for (const r of a.rows) if (this.#values.has(r.id)) this.#values.set(r.id, { ...this.#values.get(r.id), ...r.values })
@@ -666,6 +775,7 @@ export class QuerySource implements DataSource {
 				this.#version++
 			},
 			(err) => {
+				answered()
 				this.#apply(back)
 				this.error = `Couldn't save: ${err instanceof Error ? err.message : String(err)}`
 			},
@@ -701,6 +811,9 @@ export class QuerySource implements DataSource {
 				this.#values.delete(c.row)
 				this.#gone.add(c.row)
 				this.#bodies.delete(c.row)
+				clearTimeout(this.#bodyTimers.get(c.row))
+				this.#bodyTimers.delete(c.row)
+				this.#unsaved.delete(`body:${c.row}`)
 				membership = true
 				continue
 			}
@@ -753,14 +866,14 @@ export class QuerySource implements DataSource {
 	refreshBodies(rows?: string[]) {
 		if (!this.#t.records) return
 		for (const id of rows ?? [...this.#bodies.keys()]) {
-			if (!this.#bodies.has(id) || this.#bodyTimers.has(id) || this.#bodyLoading.has(id)) continue
+			if (!this.#bodies.has(id) || this.#unsaved.has(`body:${id}`) || this.#bodyLoading.has(id)) continue
 			this.#bodyLoading.add(id)
 			const was = JSON.stringify(this.#bodies.get(id) ?? null)
 			this.#t.records({ db: this.db, ids: [id], body: true }).then(
 				(a) => {
 					this.#bodyLoading.delete(id)
 					const doc = a.bodies?.[id] ?? null
-					if (this.#bodyTimers.has(id) || !this.#bodies.has(id) || JSON.stringify(doc) === was || JSON.stringify(this.#bodies.get(id) ?? null) !== was) return
+					if (this.#unsaved.has(`body:${id}`) || !this.#bodies.has(id) || JSON.stringify(doc) === was || JSON.stringify(this.#bodies.get(id) ?? null) !== was) return
 					this.#bodies.delete(id)
 					this.#bodyVersion++
 					setTimeout(() => {

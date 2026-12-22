@@ -55,11 +55,8 @@ export { default as PageShell } from './page/PageShell.svelte'
 export { default as PageTitleField } from './page/PageTitleField.svelte'
 export { default as PageFold } from './page/PageFold.svelte'
 export { pageEditor } from './page/page-editor'
-// An app's own code that loads on first use (its Settings, a panel), the way ViewHost loads its
-// later parts: `lazy` (current, error, load, preload), `whenIdle` to fetch ahead once the browser is
-// idle, and `openLater` to open it once it's in, with a Try again toast if it doesn't come.
-export { lazy, whenIdle, RELOAD_SAYS, type Lazy, type LazyOptions } from './parts/lazy.svelte'
-export { openLater, type OpenLaterOptions } from './parts/open-later'
+// The kit's `@parasolui/ui/lazy`, here too for the apps that took it from the views.
+export { lazy, whenIdle, RELOAD_SAYS, openLater, type Lazy, type LazyOptions, type OpenLaterOptions } from '@parasolui/ui/lazy'
 export { default as LoadMore } from './parts/LoadMore.svelte'
 export { default as SortOnceItems } from './parts/SortOnceItems.svelte'
 export { default as SortOnceDialog } from './SortOnceDialog.svelte'

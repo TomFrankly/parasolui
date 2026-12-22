@@ -44,7 +44,7 @@
 	import PanelWait from './PanelWait.svelte'
 	import BulkBar from '../parts/BulkBar.svelte'
 	import { toolbarPanels, uploadChecks } from '../host-later'
-	import { RELOAD_SAYS } from '../parts/lazy.svelte'
+	import { RELOAD_SAYS } from '@parasolui/ui/lazy'
 	import FilterChips from './FilterChips.svelte'
 	// The kinds alone up front; the checks (take, with DOMPurify) come with the first file picked.
 	import { acceptOf } from '@parasolui/uploads/kinds'

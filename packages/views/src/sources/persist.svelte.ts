@@ -43,10 +43,16 @@
  *   	store: { load: (key) => window.api.load(key), save: (key, saved) => window.api.save(key, saved) },
  *   })
  *
+ * A tab closed in that quiet moment, or before the store answered, loses nothing: as the page leaves, the
+ * changes the store hasn't confirmed also go to localStorage (`@parasolui/ui/unsaved`), and the next
+ * visit lays them over what the store has, unless the store was saved again since. Only what changed
+ * is kept there (the rows and pages touched), never the whole source.
+ *
  * Before the page goes away on purpose (a reload into a new version), `await flush()`: it sends what
  * is still waiting for that quiet moment and settles once the store has it.
  */
-import type { Field, Value } from '../core/model'
+import { changeTime, keepUnsaved, type Change, type KeptUnsaved } from '@parasolui/ui/unsaved'
+import type { Field, SourceChange, Value } from '../core/model'
 import type { MemoryRow, MemorySource } from './memory.svelte'
 import { changedSettings, settingText, withSettings, type SavedSettings, type SkipSetting } from './field-settings'
 
@@ -109,7 +115,41 @@ export type PersistedSource<S extends MemorySource> = {
 	stop(): void
 }
 
-type Stored = SavedSource & { v: number }
+/** `at`: when it was saved, in a `store`: what a closed tab left is laid over it only where it's later. */
+type Stored = SavedSource & { v: number; at?: number }
+
+/** A change the store hadn't confirmed as the page left, in the shape of version `v`. By id: `row:<id>`, `fields`, `order`, `settings`. */
+type Left = { v: number; row?: { values: Record<string, Value>; body?: unknown; added?: boolean } | null; fields?: Field[]; order?: string[]; settings?: SavedSettings }
+
+/** `stored` with the changes made after it was saved laid over it, or null when there are none. `anyRow`: rows it doesn't have are taken too (`only`'s values). */
+function layOver(stored: Stored, left: Change[], anyRow: boolean): Stored | null {
+	const newer = (left as Change<Left>[]).filter((c) => c.at > (stored.at ?? 0) && c.value?.v === stored.v)
+	if (!newer.length) return null
+	const out: Stored = { ...stored, bodies: { ...stored.bodies } }
+	const rows = new Map(stored.rows.map((r) => [r.id, r]))
+	let order: string[] | undefined
+	for (const { id, value } of newer) {
+		if (value!.fields) out.fields = value!.fields
+		if (value!.settings) out.settings = value!.settings
+		if (value!.order) order = value!.order
+		if (value!.row === undefined) continue
+		const row = id.slice('row:'.length)
+		if (value!.row === null) {
+			rows.delete(row)
+			delete out.bodies![row]
+			// A row that isn't there any more was deleted elsewhere: an edit to it doesn't bring it back.
+		} else if (rows.has(row) || value!.row.added || anyRow) {
+			rows.set(row, { id: row, values: value!.row.values })
+			if (value!.row.body) out.bodies![row] = value!.row.body
+			else if (value!.row.body === null) delete out.bodies![row]
+		}
+	}
+	if (order) {
+		const place = new Map(order.map((id, i) => [id, i]))
+		out.rows = [...rows.values()].sort((a, b) => (place.get(a.id) ?? Infinity) - (place.get(b.id) ?? Infinity) || 0)
+	} else out.rows = [...rows.values()]
+	return out
+}
 
 const isSaved = (v: unknown): v is SavedSource => !!v && typeof v === 'object' && Array.isArray((v as SavedSource).rows)
 
@@ -208,6 +248,56 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		error = e
 	}
 
+	/** With `store`: keeps what it hasn't confirmed as the page leaves. */
+	let leaving: KeptUnsaved | null = null
+	/** With `store`: what changed here since the store last confirmed a save, and when. */
+	const rowsChanged = new Map<string, { at: number; body?: boolean; added?: boolean }>()
+	const changedAt = { fields: 0, order: 0 }
+	let keptSettings = settingText({})
+	/** The time of what's in the store, so a save is always later than it. */
+	let storedAt = 0
+	const note = ({ changes = [], fields, order, outside }: SourceChange) => {
+		// With `only`, rows that load bring no change of the person's.
+		if (justSettings || (only && outside)) return
+		const at = changeTime(storedAt)
+		for (const c of changes) {
+			const was = rowsChanged.get(c.row)
+			rowsChanged.set(c.row, { at, body: c.body || was?.body, added: c.kind === 'add' || was?.added })
+			// Its place, and the fields for the next number of an ID property.
+			if (c.kind === 'add') changedAt.order = changedAt.fields = at
+		}
+		if (fields) changedAt.fields = at
+		if (order) changedAt.order = at
+	}
+	const notConfirmed = (): Change<Left>[] => {
+		// Before the store answered (or when it couldn't be read) the rows here are the seed's, which must never go over its own.
+		if (!answered || unread) return []
+		if (justSettings) {
+			const now = settingsNow()
+			return settingText(now) === keptSettings ? [] : [{ id: 'settings', value: { v: version, settings: now }, at: changeTime(storedAt) }]
+		}
+		if (!rowsChanged.size && !changedAt.fields && !changedAt.order) return []
+		const rows = new Map(source.data.map((r) => [r.id, r]))
+		const out: Change<Left>[] = [...rowsChanged].map(([id, c]) => {
+			const r = rows.get(id)
+			const values = r && (only ? pick(r) : r.values)
+			return { id: `row:${id}`, at: c.at, value: { v: version, row: values ? { values, ...(c.body || c.added ? { body: source.bodies[id] ?? null } : {}), ...(c.added ? { added: true } : {}) } : null } }
+		})
+		if (only) return out
+		if (changedAt.fields) out.push({ id: 'fields', at: changedAt.fields, value: { v: version, fields: source.fields } })
+		if (changedAt.order) out.push({ id: 'order', at: changedAt.order, value: { v: version, order: [...rows.keys()] } })
+		return out
+	}
+	const confirmed = (saved: Stored) => {
+		const at = saved.at!
+		for (const [id, c] of rowsChanged) if (c.at <= at) rowsChanged.delete(id)
+		if (changedAt.fields <= at) changedAt.fields = 0
+		if (changedAt.order <= at) changedAt.order = 0
+		if (saved.settings) keptSettings = settingText(saved.settings)
+		leaving?.taken()
+		leaving?.confirmed()
+	}
+
 	/** Something changed here that no save has taken yet, or whose save failed. */
 	let unsaved = false
 	/** The last save sent, settling as it does. */
@@ -232,12 +322,19 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 	/** `store` couldn't be read: what it has is unknown, so nothing is saved over it. `clear` says to start again. */
 	let unread = false
 	let timer: ReturnType<typeof setTimeout> | undefined
+	/** Whether changes a closed tab left were laid over what the store had. */
+	let laid = false
 	const ready: Promise<void> = store
 		? Promise.resolve()
 				.then(() => store.load(key))
 				.then(
 					(raw) => {
-						const saved = shaped(raw)
+						const from: Stored = raw && typeof raw === 'object' ? (raw as Stored) : { v: version, rows: justSettings || only ? [] : ($state.snapshot(source.data) as MemoryRow[]), ...(justSettings ? { settings: {} } : only ? {} : { fields: $state.snapshot(source.fields) as Field[], bodies: $state.snapshot(source.bodies) as Record<string, unknown> }) }
+						storedAt = from.at ?? 0
+						const over = !Array.isArray(from.rows) || (changedEarly && !justSettings) ? null : layOver(from, leaving!.left(), !!only)
+						laid = !!over
+						const saved = shaped(over ?? raw)
+						if (justSettings && saved) keptSettings = settingText((raw as Stored | null)?.settings ?? {})
 						// An edit made while the store was answering wins: it's saved over what the store had.
 						if (saved && (justSettings || !changedEarly)) {
 							applying = true
@@ -256,12 +353,17 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 				)
 				.then(() => {
 					answered = true
-					if (changedEarly) save()
+					if (changedEarly || laid) {
+						// Nothing sent yet, however it looks: the store hasn't got what was laid over it.
+						if (laid) sent = null
+						save()
+					} else if (!unread) leaving?.taken()
 				})
 		: Promise.resolve()
 
-	const changed = () => {
+	const changed = (change: SourceChange) => {
 		if (applying) return
+		if (store) note(change)
 		unsaved = true
 		if (!answered) {
 			changedEarly = true
@@ -272,6 +374,8 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		timer = setTimeout(save, saveAfter)
 	}
 
+	/** With `only`: a row's values that are saved. */
+	const pick = (r: MemoryRow) => Object.fromEntries(only!.filter((f) => Object.hasOwn(r.values, f)).map((f) => [f, r.values[f]]))
 	const save = () => {
 		clearTimeout(timer)
 		if (unread || (!storage && !(store && answered))) return
@@ -287,7 +391,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		let rows = data
 		if (only) {
 			for (const r of data) {
-				const values = Object.fromEntries(only.filter((f) => Object.hasOwn(r.values, f)).map((f) => [f, r.values[f]]))
+				const values = pick(r)
 				if (Object.keys(values).length) kept.set(r.id, values)
 				else kept.delete(r.id)
 			}
@@ -299,9 +403,10 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 	}
 	const send = (stored: Stored) => {
 		if (store) {
+			stored.at = storedAt = changeTime(storedAt)
 			const one: Promise<void> = Promise.resolve()
 				.then(() => store.save(key, stored))
-				.then(worked, (e) => {
+				.then(() => (worked(), confirmed(stored)), (e) => {
 					failed(e)
 					// A later save carries this one's changes; without one, they're still to be sent.
 					if (one === sending) unsaved = true
@@ -335,7 +440,9 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 	}
 
 	const unsubscribe = source.subscribe(changed)
+	leaving = store ? keepUnsaved(key, notConfirmed, () => unsaved && save()) : null
 	const stop = () => {
+		leaving?.stop()
 		clearTimeout(timer)
 		unsaved = false
 		unsubscribe()
@@ -357,6 +464,9 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 			unread = false
 			settings = {}
 			sent = null
+			rowsChanged.clear()
+			changedAt.fields = changedAt.order = 0
+			leaving?.clear()
 			if (store) {
 				Promise.resolve()
 					.then(() => store.remove?.(key))

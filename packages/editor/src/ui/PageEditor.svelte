@@ -105,7 +105,7 @@
 	import type { PageEditorHandle } from './editor-handle'
 	import { editLink as linkCommand } from '../extensions/link'
 	import { editorUndoSurface } from './undo-surface'
-	import { onPageLeave, type PageLeaveReason } from './page-leave'
+	import { onPageLeave, type PageLeaveReason } from '@parasolui/ui/unsaved'
 	import { endStep } from '../extensions/history'
 	import BlockMenu from './BlockMenu.svelte'
 	import EditorMenu from './EditorMenu.svelte'
@@ -438,8 +438,12 @@
 
 	/** The `@` menu shows at most this many of the app's things (dates always show). */
 	const MENTION_MAX = 12
-	/** The phrase reader for typed dates arrived (loaded when the page opens): the menu reads again. */
+	/** The phrase reader for typed dates arrived (readDates): the menu reads again. */
 	let phrases = $state(false)
+	/** Loads what reads dates typed after `@`, once the page has the caret: a page only read doesn't fetch it. */
+	function readDates(): void {
+		loadNaturalDates().then(() => (phrases = true), () => {})
+	}
 	/** The `@` menu's rows; the `[[` menu (Link to page) has the app's things only. */
 	const hitsFor = (s: SlashState) => mentionHits(s.query, view && servicesOf(view.state).mentions, { dates: s.trigger !== '[[' }).slice(0, MENTION_MAX)
 	/** The `/` menu's rows: best matches first, only those that fit the caret's line. */
@@ -776,20 +780,19 @@
 		unregisterView = registerEditor(mount, view)
 		view.dom.addEventListener('keydown', barKey)
 		// The same page shown another way (Open in, Focus mode) makes this editor anew: carry the caret over.
-		view.dom.addEventListener('focus', () => ((focused = true), touch && (typing = true)))
+		view.dom.addEventListener('focus', () => ((focused = true), touch && (typing = true), readDates()))
 		// A focused page taken out of the document (its pane closed, a layout swapped) blurs while Svelte's
 		// block is still removing it, before this component's teardown, when setting state is an error
 		// unless it's untracked.
 		view.dom.addEventListener('blur', () => untrack(() => ((focused = false), typing && (typing = false), (blurredAt = Date.now()))))
-		if (!untrack(() => readOnly) && restoreCaret(owner, view)) focused = true
+		if (!untrack(() => readOnly) && restoreCaret(owner, view)) ((focused = true), readDates())
 		untrack(() => onready?.({ view: view!, history, reveal: (target) => !!view && reveal(view, target), flush: save, editLink, canEditLink }))
 		// A drag from the page's margin selects whole blocks: the margin is the host's box area (an
 		// element marked data-box-select-area, the page around the editor), else the editor's own parent.
 		const stopBox = initBoxSelect(view, mount.closest<HTMLElement>('[data-box-select-area]') ?? mount.parentElement ?? mount)
-		loadNaturalDates().then(() => (phrases = true), () => {})
 		window.addEventListener('scroll', remeasure, { capture: true, passive: true })
 		window.addEventListener('resize', remeasure)
-		const stopLeave = onPageLeave(saveOnExit)
+		const stopLeave = onPageLeave(saveOnExit, window, true)
 		const stopWords = untrack(() => onwords) ? onWordCount(view, (count) => onwords?.(count)) : () => {}
 		return () => {
 			stopWords()

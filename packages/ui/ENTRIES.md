@@ -1489,6 +1489,16 @@ Anything else in the package is private and can move.
 - `type IconName`
 - `ParasolIcon`
 
+## `@parasolui/ui/lazy`
+
+- `type Lazy`
+- `type LazyOptions`
+- `type OpenLaterOptions`
+- `RELOAD_SAYS`
+- `lazy`
+- `openLater`
+- `whenIdle`
+
 ## `@parasolui/ui/list`
 
 - `type BoxSelectOptions`
@@ -1773,6 +1783,18 @@ Anything else in the package is private and can move.
 - `resetUndoRouter`
 - `routeUndo`
 - `stepText`
+
+## `@parasolui/ui/unsaved`
+
+- `type Change`
+- `type KeptUnsaved`
+- `type PageLeaveReason`
+- `type SaveQueue`
+- `type SaveQueueOptions`
+- `changeTime`
+- `keepUnsaved`
+- `onPageLeave`
+- `saveQueue`
 
 ## `@parasolui/ui/utils`
 

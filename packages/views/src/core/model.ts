@@ -503,6 +503,12 @@ export interface DataSource {
 	 */
 	body?(row: string): unknown
 	/**
+	 * Why a row's page couldn't be read, in a sentence, or null. The open page shows it with Try again
+	 * (`loadBody`) in place of an editor, so nothing is typed over text that's there but wasn't read;
+	 * `bodyLoaded` is false meanwhile.
+	 */
+	bodyError?(row: string): string | null
+	/**
 	 * Fetches a row's page, for a source that otherwise reads it only when the row opens: resolves
 	 * once `body` answers with it (at once when it's here), rejects when it couldn't be read. Duplicate
 	 * waits for it before it makes a copy. Left out, `body` always has the page, and a copy takes what it says.

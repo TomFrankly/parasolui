@@ -50,7 +50,7 @@ describe("persistSource's only: 'settings'", () => {
 		source.updateField('title', { name: 'Name' })
 		await settle()
 		expect(store.saves).toEqual([
-			{ v: 1, rows: [], settings: { title: { name: 'Name' }, cover: { coverHeight: { size: 320, ratio: 2 } }, words: { numberFormat: 'plain', unit: null } } },
+			{ v: 1, at: expect.any(Number), rows: [], settings: { title: { name: 'Name' }, cover: { coverHeight: { size: 320, ratio: 2 } }, words: { numberFormat: 'plain', unit: null } } },
 		])
 		const again = await open(store)
 		expect(again.restored).toBe(true)

@@ -51,6 +51,16 @@ A name that isn't registered is fetched from the Iconify API the first time it's
 1. Add `@iconify-json/lucide` (or another set) to the app's `devDependencies`, pinned.
 2. Copy the icons you use into a small JSON file and register each one in `app-icons.ts`, as `apps/bench` does in `apps/bench/src/app-icons.ts`. Importing the whole set would put every icon in the app's bundle.
 
+## What loads first
+
+A person waits for everything the first screen imports. The kit already holds back the parts a view or a page shows later: the menus, the layouts it isn't using, the date panel, code highlighting and the pickers. Do the same with your app's own parts:
+
+- Load a dialog or a panel with `lazy` from `@parasolui/ui/lazy`, and open it with `openLater`. The starter does this for Settings and the command palette, in `App.svelte`.
+- Start that load before the click with `preload`, from the sidebar row's `prefetch`, or with `whenIdle` once the page has drawn. The part is then ready when the person asks for it.
+- Import Markdown, export and import code inside the command that uses it, with `await import('@parasolui/editor/markdown')`.
+
+To see what your app loads, run `npm run build`. It lists every file with its size after gzip.
+
 ## TypeScript
 
 The starter pins TypeScript 5.9 and svelte-check 4, the versions the kit is tested with. `npm run check` type-checks the app and the kit's source in `parasol/`, with the kit's own settings in `tsconfig.json`. Write components in Svelte 5 runes with `<script lang="ts">`.

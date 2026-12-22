@@ -41,6 +41,7 @@
 	import { TableOfContentsMenu } from '@parasolui/ui/table-of-contents'
 	import type { CoverHeight } from '@parasolui/ui/cover'
 	import { COVER_NEIGHBORS, decodedPictures, pictureOf, savingData, srcOf } from '@parasolui/ui/picture'
+	import { ErrorCard } from '@parasolui/ui/error-card'
 	import { DetailFields, PrevNext, shellTooltip, type DetailField } from '@parasolui/ui/desktop'
 	import { formatOf } from '@parasolui/ui/text'
 	import type PageEditor from '@parasolui/editor/page-editor'
@@ -568,7 +569,10 @@
 	<!-- The text is drawn last as the page opens (staged), and only once its document is here: a
 	     source that fetches a page when it's opened (a query source) has it a moment later, and the
 	     editor reads its document once, so it waits. -->
-	{#if Editor && staged.done}
+	<!-- A page that couldn't be read shows the error, not an empty editor to type over its text in. -->
+	{#if staged.done && vm.source.bodyError?.(id)}
+		<ErrorCard title="This page didn’t load" description="Its text is safe. {vm.source.bodyError(id)}" retry={() => vm.source.loadBody?.(id)} />
+	{:else if Editor && staged.done}
 		{#key `${id}${vm.textLocked ? ' read' : ''}`}{#if (vm.source.bodyLoaded?.(id) ?? true) && !noText(id)}
 			<!-- The source's editor services and extensions: the app's page tree and mentions, its own block kinds.
 			     Text that can't be changed here (`readOnly`, `pageText="read"`) shows no "Write, or type / for blocks" line. -->
