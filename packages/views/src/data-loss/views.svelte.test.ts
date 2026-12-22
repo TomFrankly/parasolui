@@ -9,6 +9,9 @@ import { loadAll } from '../load-all'
 import { shiftDate, shiftMinutes } from '../calendar/place'
 import { withoutLink } from '../graph/place'
 import { persistedViews } from '../persisted-views.svelte'
+import { deleteView } from '../delete-view.svelte'
+import type { SavedViews } from '../saved-views'
+import { createToaster } from '@parasolui/ui/toast'
 import { MemorySource, type MemoryRow } from '../sources/memory.svelte'
 import { ViewModel } from '../view-model.svelte'
 import { makeView, type Field, type Value, type ViewConfig } from '../core'
@@ -33,13 +36,22 @@ describe('a date moved on the calendar', () => {
 })
 
 describe('a relation set to one page', () => {
-	it('keeps the other pages it held when one is unlinked or the limit goes back', () => {
+	it('keeps the first page, says how many others went, and Undo brings them back', () => {
 		const { source, vm } = oneField({ type: 'ref', many: true }, ['a', 'b', 'c'])
-		source.updateField('f', { many: false })
-		source.updateField('f', { many: true })
+		vm.setLimit('f', false)
+		expect(vm.cell('one', 'f').value).toBe('a')
+		expect(vm.note).toBe('Limited to 1 page · 2 others removed')
+		vm.undo()
 		expect(vm.cell('one', 'f').value).toEqual(['a', 'b', 'c'])
-		source.updateField('f', { many: false })
-		expect(withoutLink(source.fields[1], vm.cell('one', 'f').value, 'a')).toEqual(['b', 'c'])
+		expect(source.fields[1].many).toBe(true)
+	})
+	it('says nothing when no row had more than one', () => {
+		const { vm } = oneField({ type: 'ref', many: true }, ['a'])
+		vm.setLimit('f', false)
+		expect(vm.note).toBe('')
+	})
+	it('unlinking one keeps the others a source still holds', () => {
+		expect(withoutLink({ id: 'f', name: 'F', type: 'ref' }, ['a', 'b', 'c'], 'a')).toEqual(['b', 'c'])
 	})
 })
 
@@ -191,13 +203,33 @@ describe('saved views', () => {
 		expect(vm.rows).toHaveLength(4)
 		expect(vm.view.filters).toHaveLength(1)
 	})
-	it('a deleted view can be brought back', () => {
-		const views = persistedViews('v', FIELDS, () => [makeView(FIELDS(), { name: 'All' }), makeView(FIELDS(), { name: 'An hour of setup' })])
-		const source = new MemorySource(FIELDS(), ROWS())
-		const vm = new ViewModel(source, views.all[1])
-		views.remove!(views.all[1])
-		vm.undo()
+	it.each([false, true])('a deleted view can be brought back, in its place, as it was and selected (drafts: %s)', (drafts) => {
+		const views = persistedViews('v', FIELDS, () => ['All', 'An hour of setup', 'Last'].map((name) => makeView(FIELDS(), { name })), { drafts })
+		const id = views.all[1].id
+		views.select(id)
+		views.view.sorts.push({ field: 'name', dir: 'desc' })
+		const was = JSON.stringify([views.all, views.saved, views.changed?.(views.view)])
+		const toaster = createToaster()
+		deleteView(views, views.all[1], toaster)
 		expect(views.all).toHaveLength(2)
+		const toast = toaster.toasts.at(-1)!
+		expect(toast.title).toBe('Deleted An hour of setup')
+		toast.action!.onClick()
+		toast.action!.onClick()
+		expect(JSON.stringify([views.all, views.saved, views.changed?.(views.view)])).toBe(was)
+		expect(views.current).toBe(id)
+	})
+	it('an app that keeps its own list is given the view back, and with no way to do that no Undo is offered', () => {
+		let all = ['All', 'Mine'].map((name) => makeView(FIELDS(), { name }))
+		const mine = all[1]
+		const views: SavedViews = { get all() { return all }, select() {}, remove: (v) => (all = all.filter((x) => x.id !== v.id)) }
+		const toaster = createToaster()
+		deleteView(views, mine, toaster)
+		expect(toaster.toasts.at(-1)!.action).toBeUndefined()
+		all = [all[0], mine]
+		deleteView({ ...views, get all() { return all }, restore: (v, at) => (all = all.toSpliced(at, 0, v)) }, mine, toaster)
+		toaster.toasts.find((t) => t.action)!.action!.onClick()
+		expect(all.map((v) => v.name)).toEqual(['All', 'Mine'])
 	})
 	it('a copy is its own: changing it leaves the first alone', () => {
 		const views = persistedViews('v', FIELDS, starters)

@@ -18,7 +18,7 @@ describe('undo', () => {
 	it('of the row a page was written in does not lose the page without a word', () => {
 		const { source, vm } = make()
 		const id = vm.addRow()!
-		vm.commitEdit('Meeting notes', null)
+		vm.commitEdit('Meeting notes', null, { row: id, field: 'name' })
 		source.setBody(id, { type: 'doc', content: 'an hour of typing' })
 		while (source.canUndo) vm.undo()
 		// The row may go, but then it's in the Trash with its page, or the person was told.
@@ -92,6 +92,35 @@ describe('undo', () => {
 			expect(stored(source)).toBe(was)
 		}
 	})
+	it('of a page being loaded is not a step, and does not stamp the row as edited', () => {
+		const { source } = make()
+		source.addField('date', 'Edited', undefined, { auto: 'edited', readOnly: true })
+		const f = source.fields.at(-1)!.id
+		source.setBody('r0', { a: 1 }, { outside: true })
+		expect(source.cell('r0', f).value).toBeNull()
+		source.setBody('r0', { a: 2 })
+		expect(source.cell('r0', f).value).not.toBeNull()
+	})
+	it('of a step that failed half way, with rows and properties added, a deep source too', () => {
+		for (const raw of [true, false]) {
+			const source = new MemorySource(FIELDS(), ROWS(), { raw })
+			const was = stored(source)
+			const fail = () =>
+				source.transact('Import', () => {
+					source.addField('text', 'More')
+					source.write([{ row: source.addRow(), field: 'n', value: 1 }, { row: 'r0', field: 'n', value: 99 }])
+					source.removeRows(['r1'])
+					source.moveRows(['r2'], 0)
+					void source.column('n')
+					throw new Error('bad line')
+				})
+			expect(fail).toThrow('bad line')
+			expect(stored(source)).toBe(was)
+			expect(source.column('n')).toEqual([3, 1, 2])
+			expect(source.canUndo).toBe(false)
+			expect(source.trashed()).toEqual([])
+		}
+	})
 	it('of a step that failed half way is there, or the half it did is taken back', () => {
 		const { source } = make()
 		const was = stored(source)
@@ -110,7 +139,63 @@ describe('undo', () => {
 	})
 })
 
+describe('undoing past a new row', () => {
+	it('puts it in the Trash as it was at its fullest, says so, and it comes back with its page after other edits', () => {
+		const { source, vm } = make()
+		const id = vm.addRow()!
+		vm.commitEdit('Meeting notes', null, { row: id, field: 'name' })
+		source.setBody(id, { type: 'doc', content: 'an hour of typing' })
+		while (source.canUndo) vm.undo()
+		expect(source.rows).not.toContain(id)
+		expect(source.trashed().map((t) => t.values.name)).toEqual(['Meeting notes'])
+		source.write([{ row: 'r0', field: 'n', value: 9 }])
+		source.restoreRows([id])
+		expect(source.cell(id, 'name').value).toBe('Meeting notes')
+		expect(source.body(id)).toEqual({ type: 'doc', content: 'an hour of typing' })
+	})
+	it('says the row is in the Trash', () => {
+		const { source, vm } = make()
+		const said: (string | undefined)[] = []
+		vm.toaster = { show: (t: { description?: string }) => (said.push(t.description), 'id'), dismiss() {} } as unknown as typeof vm.toaster
+		const id = vm.addRow()!
+		source.setBody(id, { a: 1 })
+		vm.undo()
+		// Trash is only named where the view offers it.
+		expect(said.at(-1)).toBe('Redo brings back the row and what was in it')
+		vm.redo()
+		vm.more = { ...vm.more, trash: true }
+		vm.undo()
+		expect(said.at(-1)).toBe('The row is in the Trash')
+	})
+	it('leaves nothing in the Trash when nothing was put in the row, and a redo brings it back', () => {
+		const { source, vm } = make()
+		const id = vm.addRow()!
+		vm.undo()
+		expect(source.trashed()).toEqual([])
+		vm.redo()
+		expect(source.rows).toContain(id)
+	})
+	it('pasted rows undone in one go are not Trash', () => {
+		const { source, vm } = make()
+		vm.sel.pick({ row: 'r2', field: 'name' })
+		vm.paste('a\nb\nc')
+		expect(source.rows).toHaveLength(5)
+		vm.undo()
+		expect(source.rows).toHaveLength(3)
+		expect(source.trashed()).toEqual([])
+	})
+})
+
 describe('redo', () => {
+	it('of an earlier step keeps a row that arrived, and leaves a deleted one deleted', () => {
+		const { source } = make()
+		source.write([{ row: 'r0', field: 'n', value: 9 }])
+		source.put([{ id: 'x', values: { name: 'X' } }, { id: 'y', values: { name: 'Y' } }])
+		source.removeRows(['x'])
+		source.write([{ row: 'r0', field: 'n', value: 10 }])
+		for (const rows of [['y'], ['y', 'x'], ['y', 'x']]) (source.undo(), expect(source.rows.filter((r) => r === 'x' || r === 'y').sort()).toEqual([...rows].sort()))
+		for (const rows of [['x', 'y'], ['y'], ['y']]) (source.redo(), expect(source.rows.filter((r) => r === 'x' || r === 'y').sort()).toEqual(rows))
+	})
 	it('of deleting a row that arrived from outside deletes it again', () => {
 		const { source, vm } = make()
 		source.put({ id: 'new', values: { name: 'Arrived' } })
@@ -149,6 +234,31 @@ describe('the Trash', () => {
 		source.purgeRows(['r1'])
 		expect(source.canUndo).toBe(true)
 	})
+	it('a row deleted for good does not come back with an undo or a redo', () => {
+		const { source } = make()
+		source.write([{ row: 'r1', field: 'n', value: 5 }])
+		source.removeRows(['r1'])
+		source.write([{ row: 'r0', field: 'n', value: 99 }])
+		source.purgeRows(['r1'])
+		while (source.canUndo) source.undo()
+		expect(source.rows).toEqual(['r0', 'r2'])
+		expect(source.cell('r0', 'n').value).toBe(3)
+		while (source.canRedo) source.redo()
+		expect(source.rows).toEqual(['r0', 'r2'])
+		expect(source.cell('r0', 'n').value).toBe(99)
+	})
+	it('restores a choice by name into text, text into a choice, and leaves what does not fit as it was', () => {
+		const { source } = make()
+		source.removeRows(['r1', 'r2'])
+		source.updateField('s', { type: 'text' })
+		source.updateField('name', { type: 'number' })
+		source.restoreRows(['r1'])
+		expect(source.cell('r1', 's').value).toBe('A')
+		expect(source.cell('r1', 'name').value).toBe('Row 1')
+		source.updateField('s', { type: 'multi' })
+		source.restoreRows(['r2'])
+		expect(source.cell('r2', 's').value).toEqual(['a'])
+	})
 	it('restores values that fit the property as it is now', () => {
 		const { source } = make()
 		source.removeRows(['r1'])
@@ -176,6 +286,15 @@ describe('what a source does not let people do', () => {
 		vm.removeRows(['r0'])
 		expect(source.rows).toContain('r0')
 	})
+	it('delete: `removeRows` says so by itself, either way', () => {
+		const { source, vm } = make()
+		source.can = { ...source.can, edit: false, removeRows: true }
+		vm.removeRows(['r0'])
+		expect(source.rows).not.toContain('r0')
+		source.can = { ...source.can, edit: true, removeRows: false }
+		vm.removeRows(['r1'])
+		expect(source.rows).toContain('r1')
+	})
 	it('a read-only view does not delete', () => {
 		const source = new MemorySource(FIELDS(), ROWS())
 		const vm = new ViewModel(source, makeView(source.fields, { kind: 'table' }), { readOnly: true })
@@ -202,12 +321,3 @@ describe('what a source does not let people do', () => {
 		expect(stored(source)).toBe(was)
 	})
 })
-	it('delete: `removeRows` says so by itself, either way', () => {
-		const { source, vm } = make()
-		source.can = { ...source.can, edit: false, removeRows: true }
-		vm.removeRows(['r0'])
-		expect(source.rows).not.toContain('r0')
-		source.can = { ...source.can, edit: true, removeRows: false }
-		vm.removeRows(['r1'])
-		expect(source.rows).toContain('r1')
-	})

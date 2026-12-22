@@ -346,6 +346,7 @@ export type TrashedRow = { id: string; deleted: number; values: Record<string, V
 export type Abilities = {
 	edit?: boolean
 	moveRows?: boolean
+	/** Whether people can change the properties: add, rename, retype and delete them, and add options to a choice (typed, pasted or imported names that aren't options yet are left out without it). */
 	editFields?: boolean
 	undo?: boolean
 	/**
@@ -362,13 +363,13 @@ export type Abilities = {
 	 */
 	addRow?: boolean
 	/**
-	/**
 	 * Whether views offer to delete rows (Delete, the row menu, the bulk bar, a page's menu), for a
 	 * source that has `removeRows`. Left out, it follows `edit`: rows whose values can't be changed
 	 * can't be deleted either. `true` with no `edit` lets people delete whole rows only (a log, a list
 	 * of files); `false` keeps rows from being deleted while their values change.
 	 */
 	removeRows?: boolean
+	/**
 	 * Whether a property's changes (deleting one) are undo steps, when the source has `undo`. On when
 	 * missing; `false` makes Delete property ask first (Dialog.Danger) instead of offering Undo, for a
 	 * source whose property changes go to a server that can't take them back.
@@ -393,13 +394,14 @@ export type Abilities = {
  * empty when nothing did): added, removed, or updated with the keys of the fields whose stored
  * values changed. A value a formula works out isn't listed when only its inputs changed: read it
  * again. `order`: rows moved (beyond the adds and removes). `step`: the change is an undo or a
- * redo of an earlier step, not a new one.
+ * redo of an earlier step, not a new one, or `none`: not an undo step at all (a page's text, whose
+ * editor has its own undo; a row deleted from the trash for good).
  *
  *   source.subscribe(({ changes = [] }) => {
  *     for (const c of changes) if (c.kind === 'update' && c.fields.includes('caught')) …
  *   })
  */
-export type SourceChange = { outside?: boolean; rows?: string[]; fields?: boolean; changes?: RowChange[]; order?: boolean; step?: 'undo' | 'redo' }
+export type SourceChange = { outside?: boolean; rows?: string[]; fields?: boolean; changes?: RowChange[]; order?: boolean; step?: 'undo' | 'redo' | 'none' }
 
 /**
  * One row's change in a SourceChange. `fields`: the keys of the fields whose values changed (for
@@ -464,7 +466,7 @@ export interface DataSource {
 	trashed?(): TrashedRow[]
 	/** Brings rows back from the trash, where they were, as one undo step. */
 	restoreRows?(ids: string[]): void
-	/** Deletes rows in the trash for good. Not an undo step: the views ask first. */
+	/** Deletes rows in the trash for good. Not an undo step: the views ask first. Its change event has them as removed (`step: 'none'`), for what the app saves. */
 	purgeRows?(ids: string[]): void
 	/** Puts every row in this order, as one step. */
 	reorder?(order: string[]): void
@@ -533,7 +535,8 @@ export interface DataSource {
 	 */
 	previewBody?(row: string): unknown
 	/** Keeps a row's page. Not an undo step: the editor keeps its own history while it's open. */
-	setBody?(row: string, doc: unknown): void
+	/** `outside`: the page is only being loaded (read from a file or a server), so the row wasn't edited: its Last edited time stays. */
+	setBody?(row: string, doc: unknown, options?: { outside?: boolean }): void
 	/**
 	 * A row's page's editor's services over the global ones (`@parasolui/editor`'s `Services`: `pages`,
 	 * the app's page tree, so a row's page can hold pages; `mentions`, so `@` finds the app's things).

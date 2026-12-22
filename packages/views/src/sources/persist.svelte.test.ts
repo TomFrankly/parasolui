@@ -532,6 +532,6 @@ describe('MemorySource change events name rows and fields', () => {
 		const s = make()
 		const seen = watch(s)
 		s.setBody('a', { type: 'doc' })
-		expect(seen.at(-1)).toEqual({ rows: ['a'], changes: [{ row: 'a', kind: 'update', fields: [], body: true }] })
+		expect(seen.at(-1)).toEqual({ rows: ['a'], step: 'none', changes: [{ row: 'a', kind: 'update', fields: [], body: true }] })
 	})
 })

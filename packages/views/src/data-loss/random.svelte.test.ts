@@ -50,6 +50,7 @@ function run(acts: Act[], raw: boolean): string | null {
 	const vm = new ViewModel(s, makeView(s.fields, { kind: 'table' }))
 	const start = state(s)
 	const arrived: string[] = []
+	const retyped = new Set<string>()
 	const pick = <T>(list: readonly T[], n: number): T | undefined => list[n % Math.max(1, list.length)]
 	/** Filling a list or marked text over deep state throws and writes nothing: editing.svelte.test has that; here it's left out. */
 	const fills = (row: string, field: string) => raw || typeof s.cell(row, field).value !== 'object'
@@ -87,9 +88,8 @@ function run(acts: Act[], raw: boolean): string | null {
 		} else if (kind === 'add') vm.addRow(c % 2 ? row : undefined)
 		else if (kind === 'duplicate' && row) vm.duplicate([row])
 		else if (kind === 'delete' && row && s.rows.length > 3) {
-			// Redoing the delete of a row that arrived leaves it there: undo.svelte.test has that.
-			const ids = [...new Set([row, pick(shown, a + c)!])].filter((id) => !arrived.includes(id))
-			if (ids.length) vm.removeRows(ids)
+			const ids = [...new Set([row, pick(shown, a + c)!])]
+			vm.removeRows(ids)
 			may = { rows: [], gone: ids }
 			for (const id of ids) if (!s.trashed().some((t) => t.id === id)) return `${i} ${kind}: ${id} is not in the Trash`
 		} else if (kind === 'restore') {
@@ -97,7 +97,9 @@ function run(acts: Act[], raw: boolean): string | null {
 			if (t) {
 				s.restoreRows([t.id])
 				if (!s.rows.includes(t.id)) return `${i} restore: ${t.id} did not come back`
-				if (key(plain(s.data.find((r) => r.id === t.id)!.values)) !== key(plain(t.values))) return `${i} restore: ${t.id} came back different`
+				// A property that changed type while the row was away: its value is read again, never emptied.
+				const back = plain(s.data.find((r) => r.id === t.id)!.values)
+				for (const [f, v] of Object.entries(plain(t.values))) if (retyped.has(f) ? key(v) !== 'null' && key(back[f]) === 'null' : key(back[f]) !== key(v)) return `${i} restore: ${t.id}.${f} came back different`
 			}
 		} else if (kind === 'move' && row && vm.canMoveRows) vm.moveRowsBefore([row], pick(shown, b) === row ? null : pick(shown, b)!)
 		else if (kind === 'sortOnce' && field) vm.sortOnce([{ field, dir: c % 2 ? 'asc' : 'desc' }])
@@ -106,7 +108,7 @@ function run(acts: Act[], raw: boolean): string | null {
 			if (c % 3 === 1) vm.sortViewOnce()
 		} else if (kind === 'retype') {
 			const f = pick(s.fields.filter((x) => !x.primary && !x.readOnly && !x.formula), b)
-			if (f) (s.updateField(f.id, { type: pick(TYPES, c)! }), (may = { fields: [f.id] }))
+			if (f) (retyped.add(f.id), s.updateField(f.id, { type: pick(TYPES, c)! }), (may = { fields: [f.id] }))
 		} else if (kind === 'option') {
 			const f = pick(s.fields.filter((x) => x.options?.length), b)
 			if (f) (s.updateField(f.id, { options: plain(f.options!).filter((_, k) => k !== c % f.options!.length) }), (may = { fields: [f.id] }))

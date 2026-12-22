@@ -871,7 +871,9 @@ export class ViewModel {
 	 */
 	retire() {
 		this.#retired = true
-		if (!this.#deleteToast) this.dispose()
+		// With a trash the toast brings the rows back from there, and needs to hear nothing.
+		if (this.source.restoreRows) this.#removed = null
+		if (!this.#deleteToast || !this.#removed) this.dispose()
 	}
 
 	/**
@@ -881,6 +883,8 @@ export class ViewModel {
 	#changed(change: SourceChange) {
 		if (change.outside) return
 		if (this.#replaying) return
+		// Not a step (a page's text): undo still goes back to the change before it.
+		if (change.step === 'none') return
 		// An undo or redo from elsewhere (another view of the source, or a step linked to one in
 		// another source, transactAll) moves along the history; anything else is a new step.
 		if (change.step === 'undo') this.#srcSteps = Math.max(0, this.#srcSteps - 1)
@@ -890,8 +894,9 @@ export class ViewModel {
 			this.#viewRedo = []
 			this.#undoReg?.used()
 		}
-		// A newer change: the delete toast's Undo would no longer undo the delete, so it goes.
-		this.#dropDeleteToast()
+		// A newer change: the delete toast's Undo would no longer undo the delete, so it goes, unless
+		// the source has a trash to bring the rows back from (`#undelete`).
+		if (!this.source.restoreRows) this.#dropDeleteToast()
 		if (this.#retired) return this.dispose()
 		if (!this.#saying) {
 			this.note = ''
@@ -926,6 +931,34 @@ export class ViewModel {
 		this.#viewRedo = []
 		this.#ticks++
 		this.#undoReg?.used()
+	}
+
+	/**
+	 * Runs a change to the data that changes the view too, as one undo step: `back` and `again` put
+	 * the view's part back and do it again.
+	 */
+	#bothSteps(change: () => void, back: () => void, again: () => void) {
+		const from = this.#srcSteps
+		change()
+		again()
+		const n = this.#srcSteps - from
+		const s = this.source
+		this.#viewStep({
+			undo: () => {
+				for (let i = 0; i < n && s.undo && s.canUndo; i++) {
+					this.#replay(() => s.undo!())
+					this.#srcSteps = Math.max(0, this.#srcSteps - 1)
+				}
+				back()
+			},
+			redo: () => {
+				for (let i = 0; i < n && s.redo && s.canRedo; i++) {
+					this.#replay(() => s.redo!())
+					this.#srcSteps++
+				}
+				again()
+			},
+		})
 	}
 
 	#undoReg: UndoRegistration | null = null
@@ -1087,12 +1120,45 @@ export class ViewModel {
 		if (!f || !this.source.updateField) return
 		const start = Object.fromEntries(Object.entries(structuredClone(c.kind?.field ?? {})).filter(([key]) => (f as Record<string, unknown>)[key] === undefined))
 		// `kind` is only written when there is one to set or to take away, so a source with no kinds gets the patch it always did.
-		this.source.updateField(field, {
+		const patch = {
 			...start,
 			type: c.type,
 			...(c.init ? structuredClone(c.init) : {}),
 			...(c.kind || f.kind !== undefined ? { kind: c.kind?.id } : {}),
+		}
+		this.#converting(field, () => this.source.updateField!(field, patch), (unfit, extra) => {
+			const said = [unfit && `${plural(unfit, 'value')} didn’t fit`, extra && `${plural(extra, 'extra value')} removed`].filter(Boolean)
+			if (said.length) this.tell(`Changed to ${c.label} · ${said.join(' · ')}`)
 		})
+	}
+	/** Limits a relation to one page, or takes the limit off. To one, each row keeps its first, and a toast says how many others went. */
+	setLimit(field: string, many: boolean) {
+		const f = this.field(field)
+		if (!f || !!f.many === many || !this.source.updateField) return
+		this.#converting(field, () => this.source.updateField!(field, { many }), (_, extra) => {
+			if (extra) this.tell(`Limited to 1 page · ${plural(extra, 'other')} removed`)
+		})
+	}
+	/** Runs a change to a property that reads its values again, and says how many went: `unfit`, those now empty; `extra`, those left out of a list cut to one. */
+	#converting(field: string, change: () => void, say: (unfit: number, extra: number) => void) {
+		const s = this.source
+		const size = (v: Value) => (isEmpty(v) ? 0 : Array.isArray(v) ? v.length : 1)
+		const had = s.rows.flatMap((row) => {
+			const n = size(s.cell(row, field).value)
+			return n ? [[row, n] as const] : []
+		})
+		const listed = this.field(field)?.type
+		change()
+		const now = this.field(field)
+		const one = (listed === 'multi' || listed === 'ref') && (now?.type === 'choice' || (now?.type === 'ref' && !now.many))
+		let unfit = 0
+		let extra = 0
+		for (const [row, n] of had) {
+			const left = size(s.cell(row, field).value)
+			if (!left) unfit++
+			else if (one && n > left) extra += n - left
+		}
+		say(unfit, extra)
 	}
 	/** What one row is called here: a card on a board, a row in a table, else an item (core/view's rowNoun). */
 	get noun() {
@@ -1578,6 +1644,7 @@ export class ViewModel {
 
 	undo() {
 		const v = this.#viewUndo.at(-1)
+		let kept: string | undefined
 		// The view's step is the latest when no source step came after it (or the source has none left).
 		if (v && (v.at >= this.#srcSteps || !this.source.canUndo)) {
 			this.#viewUndo = this.#viewUndo.slice(0, -1)
@@ -1588,8 +1655,13 @@ export class ViewModel {
 			if (!this.source.undo || !this.source.canUndo) return
 			const back = this.#removed?.at === this.#srcSteps ? this.#removed.ids : null
 			const fill = this.#filled?.at === this.#srcSteps ? this.#filled : null
+			const trash = this.source.trashed?.()
 			this.#replay(() => this.source.undo!())
 			this.#srcSteps = Math.max(0, this.#srcSteps - 1)
+			// A new row that had been filled in goes to the trash (MemorySource): say where it is.
+			const binned = trash ? this.source.trashed!().length - trash.length : 0
+			const one = binned === 1
+			if (binned > 0) kept = this.more.trash ? `${one ? `The ${this.noun} is` : `The ${this.said(binned)} are`} in the Trash` : `Redo brings back the ${one ? this.noun : this.said(binned)} and what was in ${one ? 'it' : 'them'}`
 			// Undoing a fill selects the values it was filled from again, as Sheets does, not the stretched range.
 			if (fill) this.#selectFill(fill.from, fill.fields, fill.up)
 			if (back) {
@@ -1599,7 +1671,7 @@ export class ViewModel {
 				if (rows.length) queueMicrotask(() => ((this.sel.rows = rows), (this.sel.rowAnchor = rows[0])))
 			}
 		}
-		this.#say('Undone', 'redo')
+		this.#say('Undone', 'redo', kept)
 		this.refocus()
 	}
 	redo() {
@@ -2016,6 +2088,12 @@ export class ViewModel {
 		return g ? this.addRowIn(g.key, undefined, 0) : this.addRow(undefined, 0)
 	}
 
+	/** Whether rows can be deleted here: the source has `removeRows`, and lets people (Abilities.removeRows). */
+	get canRemove() {
+		const { can, removeRows } = this.source
+		return !!removeRows && (can.removeRows ?? !!can.edit)
+	}
+
 	/**
 	 * Deletes rows (Delete or ⌫ on selected rows, the row menu, the bulk bar, a page's menu) and says
 	 * so in a toast naming what went, with Undo (design rule 97): Undo, or ⌘Z, brings them back where
@@ -2050,16 +2128,24 @@ export class ViewModel {
 				action: {
 					label: 'Undo',
 					undo: true,
-					onClick: () => this.#removed === removed && removed.at === this.#srcSteps && this.undo(),
-	/** Whether rows can be deleted here: the source has `removeRows`, and lets people (Abilities.removeRows). */
-	get canRemove() {
-		const { can, removeRows } = this.source
-		return !!removeRows && (can.removeRows ?? !!can.edit)
-	}
-
+					onClick: () => this.#undelete(removed),
 				},
 			})
 		}
+		this.refocus()
+	}
+	/** The delete toast's Undo: takes back the delete while it's the last change, else brings the rows back out of the trash. */
+	#undelete(removed: { at: number; ids: string[] }) {
+		const s = this.source
+		if (this.#removed === removed && removed.at === this.#srcSteps && s.canUndo && !((this.#viewUndo.at(-1)?.at ?? -1) >= this.#srcSteps)) return this.undo()
+		const here = new Set(s.rows)
+		const gone = removed.ids.filter((id) => !here.has(id))
+		if (!gone.length) return
+		if (s.restoreRows) s.restoreRows(gone)
+		const now = new Set(s.rows)
+		const back = gone.filter((id) => now.has(id))
+		if (back.length) queueMicrotask(() => ((this.sel.rows = back), (this.sel.rowAnchor = back[0])))
+		this.tell(back.length ? `Restored ${this.said(back.length)}` : 'The delete can’t be undone any more', back.length ? 'undo' : null)
 		this.refocus()
 	}
 	#dropDeleteToast() {
@@ -2197,11 +2283,22 @@ export class ViewModel {
 			if (edits.length) s.write(edits)
 			s.updateField!(f.id, { options: f.options!.filter((x) => x.id !== key), ...(f.defaultOption === key ? { defaultOption: undefined } : {}) })
 		}
-		if (s.transact) s.transact(`Delete ${o.label}`, run)
-		else run()
-		const g = this.view.group
-		if (g?.order?.by === 'manual' && g.order.keys?.includes(key)) g.order = { ...g.order, keys: g.order.keys.filter((k) => k !== key) }
-		if (g?.hidden?.includes(key)) this.showGroup(key)
+		// The group's place and whether it was hidden come back with it.
+		const { order, hidden } = this.view.group!
+		this.#bothSteps(
+			() => (s.transact ? s.transact(`Delete ${o.label}`, run) : run()),
+			() => {
+				const g = this.view.group
+				if (!g) return
+				if (order) g.order = order
+				if (hidden) g.hidden = hidden
+			},
+			() => {
+				const g = this.view.group
+				if (g?.order?.by === 'manual' && g.order.keys?.includes(key)) g.order = { ...g.order, keys: g.order.keys.filter((k) => k !== key) }
+				if (g?.hidden?.includes(key)) this.showGroup(key)
+			},
+		)
 		this.tell(had.length ? `Deleted ${o.label}; ${this.said(had.length)} moved to No ${f.name}` : `Deleted ${o.label}`)
 	}
 
@@ -2410,23 +2507,11 @@ export class ViewModel {
 		const n = sets.reduce((a, x) => a + x.length, 0)
 		const order = sortIntoPlace(s.rows, sets, rowComparator(s, rules))
 		const reorders = n > 0 && order.some((r, i) => r !== s.rows[i])
-		if (reorders) s.reorder(order)
-		this.view.sorts = []
-		const back = () => {
-			this.view.sorts = rules.map((r) => ({ ...r }))
-			if (reorders && s.undo && s.canUndo) {
-				this.#replay(() => s.undo!())
-				this.#srcSteps = Math.max(0, this.#srcSteps - 1)
-			}
-		}
-		const again = () => {
-			if (reorders && s.redo && s.canRedo) {
-				this.#replay(() => s.redo!())
-				this.#srcSteps++
-			}
-			this.view.sorts = []
-		}
-		this.#viewStep({ undo: back, redo: again })
+		this.#bothSteps(
+			() => reorders && s.reorder!(order),
+			() => (this.view.sorts = rules.map((r) => ({ ...r }))),
+			() => (this.view.sorts = []),
+		)
 		this.tell(`Sorted ${this.said(n)} by ${this.sortWords(rules)}`, 'undo', 'The view is in manual order now.')
 		return n
 	}
