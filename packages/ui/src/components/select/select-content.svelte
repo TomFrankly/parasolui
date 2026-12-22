@@ -4,7 +4,7 @@
 	import { cn, type WithoutChild } from "../../utils.js";
 	import { kitRoom } from "../../kitRoom.js";
 	import { paperMenu } from "../../paper-menus";
-	import { blockBehindMenu } from "../../openMenu.js";
+	import { blockBehindMenu, onlyOwnClicks } from "../../openMenu.js";
 	import { pointerIntent } from "../../pointer-intent";
 	import type { WithoutChildrenOrChild } from "../../utils.js";
 	import { type MenuWidthProps, menuMaxWidthClass, menuMotionClass, menuSurfaceClass, menuWideMaxWidthClass } from "../menu/menu.variants.js";
@@ -14,6 +14,7 @@
 	import type { ComponentProps } from "svelte";
 	import type { Attachment } from "svelte/attachments";
 	import { keepScrollGutter } from "../../scroll-gutter";
+	import { phoneSheet } from "../../phone-sheet";
 
 	let {
 		ref = $bindable(null),
@@ -80,9 +81,11 @@
 			className
 		)}
 		{@attach blockBehindMenu}
+		{@attach onlyOwnClicks}
 		{@attach pointerIntent()}
 		{@attach kitRoom(() => ({ side, align, sideOffset, anchor: customAnchor }))}
 		{@attach paperMenu(() => customAnchor)}
+		{@attach phoneSheet({ close: () => ref?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })) })}
 		{...restProps}
 	>
 		<SelectPrimitive.Viewport
