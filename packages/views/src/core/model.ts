@@ -432,8 +432,12 @@ export interface DataSource {
 	/** Applies edits as one step (one undo). */
 	/** `merge`: a key; a write with the same key as the last one joins its undo step (typing, written as it's typed). */
 	write(edits: Edit[], label?: string, merge?: string): void
-	/** Parses text for each field's type and writes it; text that isn't a value of the type is skipped. Empty text reverts. */
-	writeText(edits: TextEdit[], label?: string, merge?: string): void
+	/**
+	 * Parses text for each field's type and writes it. Empty text reverts. Text that isn't a value of
+	 * the type is left out, its value staying as it was, and those edits are the answer, for the
+	 * views to say so. A source that answers nothing is taken to have written them all.
+	 */
+	writeText(edits: TextEdit[], label?: string, merge?: string): TextEdit[] | void
 	/** Moves rows (keeping their order among themselves) to spot `to`, counted in the order with them taken out. */
 	moveRows?(ids: string[], to: number): void
 	/**
@@ -624,6 +628,17 @@ export interface DataSource {
 	rowAt?(i: number): string | undefined
 	/** Where a held row sits in the query, or -1 when it isn't held. */
 	positionOf?(id: string): number
+	/**
+	 * Fetches the rows from position `from` to before `to` and answers their ids in order, for a paste,
+	 * a fill or a clear over rows that aren't held yet: once it answers, `cell` and `write` know them.
+	 */
+	loadRows?(from: number, to: number): Promise<string[]>
+	/**
+	 * For a source that may hold only part of a value (a long list, cut to what a cell draws):
+	 * undefined when all of every value in `cells` is here, else a promise for once it is. The views
+	 * wait for it before a value is edited, copied or filled from, so the rest isn't written away.
+	 */
+	loadValues?(cells: CellRef[]): Promise<void> | undefined
 }
 
 /** Whether a source is positional: it gives its rows by position (`total`, `rowAt`, `positionOf`) rather than all in `rows`. */

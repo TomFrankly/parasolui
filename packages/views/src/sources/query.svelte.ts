@@ -21,6 +21,8 @@
  *   than blanking to stand-ins.
  * - A write shows at once, goes to the server, and is taken back if the server says no. Undo
  *   writes the values before. Other cached view states are dropped (their order may have changed).
+ * - A long list comes cut to `cap` values, what a cell draws. The source knows which are cut and
+ *   fetches the whole row before one is written over (`loadValues`), so undo has all of it.
  * - A row's page loads when it's opened (`bodyLoaded` says when) and saves `bodyDelay` ms after
  *   the last change, so typing in a long page sends it once a pause, not once a key. One that
  *   can't be read isn't an empty page: `bodyLoaded` stays false and `bodyError` says why, until
@@ -39,7 +41,7 @@
 import { untrack } from 'svelte'
 import { SvelteMap } from 'svelte/reactivity'
 import { changeTime, keepUnsaved, onPageLeave, type Change, type KeptUnsaved } from '@parasolui/ui/unsaved'
-import type { Abilities, CellData, DataSource, Edit, Field, TextEdit, Value } from '../core/model'
+import type { Abilities, CellData, CellRef, DataSource, Edit, Field, TextEdit, Value } from '../core/model'
 import type { FilterItem } from '../core/view'
 import type { PictureValue } from '../core/picture'
 import type { FieldKinds } from '../core/kinds'
@@ -76,7 +78,7 @@ export type QuerySourceOptions = {
 	 * 754–983 ms, with real rows at the same time either way (docs/fast-apps.md).
 	 */
 	keepPrevious?: boolean
-	/** The most values of a list field a window sends (50): a cell, not the whole list. */
+	/** The most values of a list field a window sends (50): a cell, not the whole list. Needs the transport's `records`, which fetches the rest before an edit; without it lists come whole. */
 	cap?: number
 	/** Milliseconds after a page's last change before it saves (600). */
 	bodyDelay?: number
@@ -204,6 +206,13 @@ export class QuerySource implements DataSource {
 	/** Row values by id: every held window's, and records opened. */
 	/** Each row's values. Reactive by row: a window arriving wakes the cells of its rows, not every cell drawn. */
 	#values: RowCache
+	/** The fields whose lists a window may have cut short (`cap`), by row, until the whole row comes. */
+	#cut = new Map<string, Set<string>>()
+	/** Whole rows on their way (`loadValues`). */
+	#wholes = new Map<string, Promise<void>>()
+	/** Writes, undos and redos waiting for a cut value's whole, in the order they were made. */
+	#line: Promise<void> | null = null
+	#inLine = false
 	#version = $state(0)
 	#wanted: [number, number] = [0, 0]
 	#dir = 1
@@ -471,7 +480,7 @@ export class QuerySource implements DataSource {
 		const req: QueryRequest = {
 			db: this.db,
 			query: e.query,
-			cap: this.#o.cap,
+			cap: this.#cap,
 			count,
 			windows: runs.map(([a, b]) => ({ offset: a * this.pageSize, limit: (b - a + 1) * this.pageSize })),
 		}
@@ -504,7 +513,7 @@ export class QuerySource implements DataSource {
 				const chunk = rows.slice(k * this.pageSize, (k + 1) * this.pageSize)
 				e.pages.delete(a + k)
 				e.pages.set(a + k, chunk)
-				for (const r of chunk) this.#values.set(r.id, this.#fresh(token, r.id, r.values ?? {}))
+				for (const r of chunk) this.#windowed(token, r)
 			}
 		})
 		this.#end(token)
@@ -533,7 +542,95 @@ export class QuerySource implements DataSource {
 		const keep = new Set<string>(this.#opened)
 		for (const e of this.#entries.values()) for (const rows of e.pages.values()) for (const r of rows) keep.add(r.id)
 		for (const rows of Object.values(this.arranged?.rows ?? {})) for (const id of rows) keep.add(id)
-		for (const id of this.#values.keys()) if (!keep.has(id)) this.#values.delete(id)
+		for (const id of this.#values.keys()) if (!keep.has(id)) (this.#values.delete(id), this.#cut.delete(id))
+	}
+
+	/** The most of a list a window sends: all of it when there's no way to ask for the rest. */
+	get #cap() {
+		return this.#t.records ? this.#o.cap : undefined
+	}
+	/** Takes a window's row, noting the lists that may be cut short. All of one held from before goes on showing, but is asked for again before it's written. */
+	#windowed(token: number, r: PageRow) {
+		const sent = r.values ?? {}
+		const values = { ...this.#fresh(token, r.id, sent) }
+		const cap = this.#cap
+		const cut = new Set<string>()
+		if (cap !== undefined)
+			for (const [k, v] of Object.entries(values)) {
+				if (!Array.isArray(v) || v.length < cap || v !== sent[k]) continue
+				cut.add(k)
+				const held = this.#values.get(r.id)?.[k]
+				if (Array.isArray(held) && held.length > v.length && v.every((x, i) => x === held[i])) values[k] = held
+			}
+		if (cut.size) this.#cut.set(r.id, cut)
+		else this.#cut.delete(r.id)
+		this.#values.set(r.id, values)
+	}
+	/** Takes a row whole, as `records` sends it. */
+	#whole(token: number, r: PageRow) {
+		this.#cut.delete(r.id)
+		this.#values.set(r.id, this.#fresh(token, r.id, r.values ?? {}))
+	}
+
+	loadValues(cells: CellRef[]): Promise<void> | undefined {
+		const ids = [...new Set(cells.flatMap((c) => (this.#cut.get(c.row)?.has(c.field) ? [c.row] : [])))]
+		if (!ids.length) return undefined
+		const ask = ids.filter((id) => !this.#wholes.has(id))
+		if (ask.length) {
+			const token = this.#start()
+			const asked = this.#t.records!({ db: this.db, ids: ask })
+				.then((a) => {
+					if (a.labels && Object.keys(a.labels).length) this.#o.onLabels?.(a.labels)
+					for (const r of a.rows) if (!this.#gone.has(r.id)) this.#whole(token, r)
+					for (const id of ask) this.#cut.delete(id)
+					this.#version++
+				})
+				.finally(() => {
+					this.#end(token)
+					for (const id of ask) this.#wholes.delete(id)
+				})
+			for (const id of ask) this.#wholes.set(id, asked)
+		}
+		return Promise.all(ids.map((id) => this.#wholes.get(id))).then(() => {})
+	}
+
+	/** Puts a change in line when a value it writes over is only partly here, or changes before it are waiting: the values before must be whole for undo. False: make it now. */
+	#later(cells: CellRef[], change: () => void): boolean {
+		const wait = this.loadValues(cells)
+		if (!wait && (!this.#line || this.#inLine)) return false
+		const mine: Promise<void> = Promise.all([wait, this.#line])
+			.then(() => {
+				this.#inLine = true
+				try {
+					change()
+				} finally {
+					this.#inLine = false
+				}
+			})
+			.catch((err): void => {
+				this.error = `Couldn't save: ${errorText(err)}`
+			})
+			.finally(() => {
+				if (this.#line === mine) this.#line = null
+			})
+		this.#line = mine
+		return true
+	}
+
+	/** Fetches rows by position (DataSource.loadRows), beside the windows the screen asks for. */
+	async loadRows(from: number, to: number): Promise<string[]> {
+		const token = this.#start()
+		try {
+			const windows = []
+			for (let at = from; at < to; at += WINDOW_MAX) windows.push({ offset: at, limit: Math.min(WINDOW_MAX, to - at) })
+			const a = await this.#t.query({ db: this.db, query: this.#cur.query, cap: this.#cap, count: false, windows }, new AbortController().signal)
+			if (a.labels && Object.keys(a.labels).length) this.#o.onLabels?.(a.labels)
+			const rows = a.windows.flatMap((w) => w.rows).filter((r) => !this.#gone.has(r.id))
+			for (const r of rows) this.#windowed(token, r)
+			return rows.map((r) => r.id)
+		} finally {
+			this.#end(token)
+		}
 	}
 
 	/** A request going out: returns its token. Its answer's rows get the patches made since (`#settle`). */
@@ -565,7 +662,7 @@ export class QuerySource implements DataSource {
 				const a = await this.#t.records!({ db: this.db, ids: [id], body })
 				this.#o.onTiming?.({ kind: 'records', db: undefined, trip: performance.now() - t0, windows: 0 })
 				if (a.labels && Object.keys(a.labels).length) this.#o.onLabels?.(a.labels)
-				for (const r of a.rows) if (!this.#gone.has(r.id)) this.#values.set(r.id, this.#fresh(token, r.id, r.values ?? {}))
+				for (const r of a.rows) if (!this.#gone.has(r.id)) this.#whole(token, r)
 				// A page typed in while it was asked for again keeps what was typed.
 				if (body && (!again || this.#bodyFailed.delete(id)) && !this.#unsaved.has(`body:${id}`)) this.#bodies.set(id, a.bodies?.[id] ?? null)
 			} catch (err) {
@@ -661,6 +758,7 @@ export class QuerySource implements DataSource {
 
 	/** Sends every page waiting to save now (before the page closes), and any whose save failed. Settles once everything sent is saved. */
 	async flush() {
+		if (this.#line) await this.#line
 		await Promise.all([...this.#unsaved.values()].map((u) => u.sending ?? (u.body && this.#saveBody(u.body.row))))
 	}
 
@@ -709,7 +807,7 @@ export class QuerySource implements DataSource {
 	write(edits: Edit[], label = 'Edit') {
 		const byId = new Map(this.fields.map((f) => [f.id, f]))
 		const live = edits.filter((e) => byId.has(e.field) && !byId.get(e.field)!.readOnly && this.#values.has(e.row))
-		if (!live.length || !this.#t.write) return
+		if (!live.length || !this.#t.write || this.#later(live, () => this.write(edits, label))) return
 		const shown = (row: string) => (this.#o.overlay ? this.#o.overlay(row, this.#values.get(row)) : this.#values.get(row)) ?? {}
 		const before: Edit[] = live.map((e) => ({ row: e.row, field: e.field, value: shown(e.row)[e.field] ?? null }))
 		this.#undo.push({ label, before, after: live })
@@ -717,22 +815,29 @@ export class QuerySource implements DataSource {
 		this.#send(live, before)
 	}
 
-	writeText(edits: TextEdit[], label = 'Edit') {
+	writeText(edits: TextEdit[], label = 'Edit'): TextEdit[] {
 		const byId = new Map(this.fields.map((f) => [f.id, f]))
 		const out: Edit[] = []
+		const left: TextEdit[] = []
 		for (const e of edits) {
 			const f = byId.get(e.field)
-			if (!f || f.readOnly) continue
+			if (!f || f.readOnly) {
+				left.push(e)
+				continue
+			}
 			if (!e.text.trim() && f.type !== 'checkbox') out.push({ row: e.row, field: e.field, value: null })
 			else {
 				const p = typeOf(f, this.kinds).parse(e.text, f)
 				if (p.value !== undefined) out.push({ row: e.row, field: e.field, value: p.value })
+				else left.push(e)
 			}
 		}
 		this.write(out, label)
+		return left
 	}
 
 	undo() {
+		if (this.#later([], () => this.undo())) return
 		const s = this.#undo.pop()
 		if (!s) return
 		this.#redo.push(s)
@@ -740,6 +845,7 @@ export class QuerySource implements DataSource {
 	}
 
 	redo() {
+		if (this.#later([], () => this.redo())) return
 		const s = this.#redo.pop()
 		if (!s) return
 		this.#undo.push(s)
@@ -769,7 +875,11 @@ export class QuerySource implements DataSource {
 				answered()
 				this.#o.onTiming?.({ kind: 'write', db: undefined, trip: performance.now() - t0, windows: 0 })
 				if (a.labels && Object.keys(a.labels).length) this.#o.onLabels?.(a.labels)
-				for (const r of a.rows) if (this.#values.has(r.id)) this.#values.set(r.id, { ...this.#values.get(r.id), ...r.values })
+				for (const r of a.rows)
+					if (this.#values.has(r.id)) {
+						this.#values.set(r.id, { ...this.#values.get(r.id), ...r.values })
+						for (const k of Object.keys(r.values ?? {})) this.#cut.get(r.id)?.delete(k)
+					}
 				// Other view states' order and counts may have changed: forget them (this one keeps its rows where they are).
 				for (const k of [...this.#entries.keys()]) if (k !== this.#cur.key) this.#entries.delete(k)
 				this.#version++
@@ -787,6 +897,7 @@ export class QuerySource implements DataSource {
 			const v = this.#values.get(e.row)
 			if (!v) continue
 			this.#values.set(e.row, { ...v, [e.field]: e.revert ? null : (e.value ?? null) })
+			this.#cut.get(e.row)?.delete(e.field)
 		}
 		this.#version++
 	}
@@ -809,6 +920,7 @@ export class QuerySource implements DataSource {
 		for (const c of changes) {
 			if (c.op === 'del') {
 				this.#values.delete(c.row)
+				this.#cut.delete(c.row)
 				this.#gone.add(c.row)
 				this.#bodies.delete(c.row)
 				clearTimeout(this.#bodyTimers.get(c.row))
@@ -825,7 +937,7 @@ export class QuerySource implements DataSource {
 				continue
 			}
 			const f = c.fields ?? {}
-			for (const k of Object.keys(f)) fields.add(k)
+			for (const k of Object.keys(f)) (fields.add(k), this.#cut.get(c.row)?.delete(k))
 			this.#values.set(c.row, { ...held, ...f })
 			if (this.#out.size) this.#patches.set(c.row, { n: ++this.#patchN, fields: { ...this.#patches.get(c.row)?.fields, ...f } })
 		}
@@ -946,7 +1058,7 @@ export class QuerySource implements DataSource {
 			db: this.db,
 			query: r.query,
 			group: r.group,
-			cap: this.#o.cap,
+			cap: this.#cap,
 			count: true,
 			windows: r.group ? [] : spans(r.limits?.[''] ?? r.limit),
 			...(r.group ? { perGroup: { limit: r.limit, ...(r.limits ? { limits: r.limits } : {}), ...(r.skip?.length ? { skip: r.skip } : {}) } } : {}),
@@ -965,7 +1077,7 @@ export class QuerySource implements DataSource {
 				const rows: Record<string, string[]> = {}
 				const take = (k: string, list: PageRow[]) => {
 					rows[k] = list.map((x) => x.id)
-					for (const x of list) if (!this.#gone.has(x.id)) this.#values.set(x.id, this.#fresh(token, x.id, x.values ?? {}))
+					for (const x of list) if (!this.#gone.has(x.id)) this.#windowed(token, x)
 				}
 				if (r.group) for (const [k, list] of Object.entries(a.groupRows ?? {})) take(k, list)
 				else take('', a.windows.flatMap((w) => w.rows))
