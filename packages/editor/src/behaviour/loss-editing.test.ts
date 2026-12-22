@@ -146,6 +146,18 @@ describe('Turn into', () => {
 		type(view, '``` ');
 		expect(said(view)).toContain('Budget');
 	});
+	it.each(['Mod-Alt-8', '```'])('%s on a line with a line break and a mention keeps the lines and the name', (how) => {
+		const view = editorWith(doc(p('<a>one', br(), 'two ', mention('note:1', 'Budget'), ' today')));
+		if (how === '```') type(view, '``` ');
+		else press(view, how);
+		expect(view.state.doc.firstChild!.type.name).toBe('code_block');
+		expect(view.state.doc.textContent.trim()).toBe('one\ntwo @Budget today');
+	});
+	it.each(['Backspace', 'Mod-Alt-0'])('%s at the start of code keeps its lines', (key) => {
+		const view = editorWith(doc(code('<a>one\n  two')));
+		press(view, key);
+		expect(withoutIds(view.state.doc.toJSON()).content).toEqual(withoutIds(doc(p('one', br(), '  two')).node.toJSON()).content);
+	});
 });
 
 describe('a file on its way', () => {
@@ -218,7 +230,7 @@ describe('the title above the page', () => {
 		field.value = 'Meeting notes';
 		field.setSelectionRange(8, 8);
 		flow.field = field;
-		flow.join({ enter: (text) => void (view && enterFromTitle(view, text)), down() {}, start() {}, hidden: () => !view });
+		flow.join({ enter: (text) => void (view && enterFromTitle(view, text)), down() {}, start() {}, hidden: () => !view, locked: () => !view?.editable });
 		field.addEventListener('keydown', (e) => flow.keydown(e));
 		field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
 		const left = field.value;

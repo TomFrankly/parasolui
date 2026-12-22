@@ -398,6 +398,7 @@
 	// it, Up and Backspace go back. With a section shown, the title is its heading and these go to the section's first line.
 	const titled = getTitleFlow()?.join({
 		hidden: () => !view,
+		locked: () => !view?.editable,
 		enter: (text) => view && enterFromTitle(view, text),
 		down: (x) => view && firstLineAt(view, x),
 		start: () => view && startOfPage(view),
