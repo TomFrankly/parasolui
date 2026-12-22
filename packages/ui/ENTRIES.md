@@ -1774,6 +1774,18 @@ Anything else in the package is private and can move.
 - `routeUndo`
 - `stepText`
 
+## `@parasolui/ui/unsaved`
+
+- `type Change`
+- `type KeptUnsaved`
+- `type PageLeaveReason`
+- `type SaveQueue`
+- `type SaveQueueOptions`
+- `changeTime`
+- `keepUnsaved`
+- `onPageLeave`
+- `saveQueue`
+
 ## `@parasolui/ui/utils`
 
 - `type WithElementRef`

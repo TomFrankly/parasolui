@@ -343,7 +343,7 @@ Undo steps follow these rules on top of prosemirror-history (`extensions/history
   an edit made elsewhere to the page on show (`reloadDoc`, PageEditor's `doc` changing) replaces only
   the blocks that differ, so the caret, the selection and the scroll stay where they are.
 - **Leaving**: PageEditor saves typing not yet handed back and ends the typing step on `pagehide`,
-  `beforeunload` and a hidden tab (`ui/page-leave.ts`, `endStep`). `onexit` gets the reason as its
+  `beforeunload` and a hidden tab (`onPageLeave`, `endStep`). `onexit` gets the reason as its
   third argument: `'closing'` (send with keepalive) or `'hidden'` (the page is still there:
   save as usual, so the app keeps its own bookkeeping, a document's revision).
 

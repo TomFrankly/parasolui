@@ -118,6 +118,7 @@
 		"./tips": "./src/tips.svelte.ts",
 		"./toolbar": "./src/entries/toolbar.ts",
 		"./undo": "./src/entries/undo.ts",
+		"./unsaved": "./src/entries/unsaved.ts",
 		"./utils": "./src/entries/utils.ts",
 		"./viewport": "./src/entries/viewport.ts",
 		"./vite": "./vite.mjs",

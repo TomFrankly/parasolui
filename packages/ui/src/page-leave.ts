@@ -9,19 +9,22 @@
  * browser finishes after the page is gone (fetch with keepalive) can still save; `'hidden'` for a
  * hidden tab, which is often only another tab in front (⌘T, a preview opened): the page is still
  * there, so an app's ordinary save works and keeps its own bookkeeping (a document's revision).
+ *
+ * `first` listens in the capture phase, before every ordinary listener whenever it was added: what holds typing
+ * (PageEditor) hands it back before what saves it (keepUnsaved, an app's own listener) looks for it.
  */
 export type PageLeaveReason = 'hidden' | 'closing'
 
-export function onPageLeave(leave: (reason: PageLeaveReason) => void, win: Window = window): () => void {
+export function onPageLeave(leave: (reason: PageLeaveReason) => void, win: Window = window, first = false): () => void {
 	const doc = win.document
 	const closing = () => leave('closing')
 	const hidden = () => doc.visibilityState === 'hidden' && leave('hidden')
-	win.addEventListener('pagehide', closing)
-	win.addEventListener('beforeunload', closing)
-	doc.addEventListener('visibilitychange', hidden)
+	win.addEventListener('pagehide', closing, first)
+	win.addEventListener('beforeunload', closing, first)
+	doc.addEventListener('visibilitychange', hidden, first)
 	return () => {
-		win.removeEventListener('pagehide', closing)
-		win.removeEventListener('beforeunload', closing)
-		doc.removeEventListener('visibilitychange', hidden)
+		win.removeEventListener('pagehide', closing, first)
+		win.removeEventListener('beforeunload', closing, first)
+		doc.removeEventListener('visibilitychange', hidden, first)
 	}
 }

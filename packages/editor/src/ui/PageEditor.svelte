@@ -105,7 +105,7 @@
 	import type { PageEditorHandle } from './editor-handle'
 	import { editLink as linkCommand } from '../extensions/link'
 	import { editorUndoSurface } from './undo-surface'
-	import { onPageLeave, type PageLeaveReason } from './page-leave'
+	import { onPageLeave, type PageLeaveReason } from '@parasolui/ui/unsaved'
 	import { endStep } from '../extensions/history'
 	import BlockMenu from './BlockMenu.svelte'
 	import EditorMenu from './EditorMenu.svelte'
@@ -789,7 +789,7 @@
 		loadNaturalDates().then(() => (phrases = true), () => {})
 		window.addEventListener('scroll', remeasure, { capture: true, passive: true })
 		window.addEventListener('resize', remeasure)
-		const stopLeave = onPageLeave(saveOnExit)
+		const stopLeave = onPageLeave(saveOnExit, window, true)
 		const stopWords = untrack(() => onwords) ? onWordCount(view, (count) => onwords?.(count)) : () => {}
 		return () => {
 			stopWords()
