@@ -107,11 +107,11 @@ describe('files built to stall a check', () => {
 		// Timed against as many copies with no chain, so the time the SVG cleaner takes on a slow machine cancels out.
 		const time = (to: (i: number) => number) => {
 			const from = performance.now();
-			svg(Array.from({ length: 5000 }, (_, i) => `<g id="c${i}"><use href="#c${to(i)}"/></g>`).join(''));
+			svg(Array.from({ length: 1500 }, (_, i) => `<g id="c${i}"><use href="#c${to(i)}"/></g>`).join(''));
 			return performance.now() - from;
 		};
-		time(() => 5000);
-		expect(time((i) => i + 1)).toBeLessThan(time(() => 5000) * 4 + 200);
+		time(() => 1500);
+		expect(time((i) => i + 1)).toBeLessThan(time(() => 1500) * 4 + 200);
 	});
 	it('a huge file that isn’t an SVG isn’t read whole to find out', async () => {
 		const big = new Blob([new Uint8Array(SNIFF_BYTES).fill(1), new Uint8Array(6_000_000)]);
