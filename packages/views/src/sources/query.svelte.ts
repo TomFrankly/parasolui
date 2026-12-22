@@ -19,17 +19,23 @@
  *   asks again in the background only when it's older than `fresh` ms (stale-while-revalidate).
  * - A new view state keeps the rows before it on screen (`stale`) until its first answer, rather
  *   than blanking to stand-ins.
- * - A write shows at once, goes to the server, and is taken back if the server says no. Undo
- *   writes the values before. Other cached view states are dropped (their order may have changed).
+ * - A write shows at once and goes to the server, one request at a time: what's written meanwhile goes next,
+ *   each value as it is by then. One that couldn't get there stays on screen and is tried again until it does
+ *   (`error` says so, `unsaved` is true). Only when the server says no, which the transport says with a
+ *   `SaveRefused` (`@parasolui/ui/unsaved`) or by answering `false`, is it taken back, and kept in `copies`. Undo
+ *   writes the values before, except where someone else has changed the value since. Other cached view states
+ *   are dropped (their order may have changed).
  * - A long list comes cut to `cap` values, what a cell draws. The source knows which are cut and
  *   fetches the whole row before one is written over (`loadValues`), so undo has all of it.
  * - A row's page loads when it's opened (`bodyLoaded` says when) and saves `bodyDelay` ms after
- *   the last change, so typing in a long page sends it once a pause, not once a key. One that
+ *   the last change (1.5 s at most), so typing in a long page sends it once a pause, not once a key. One that
  *   can't be read isn't an empty page: `bodyLoaded` stays false and `bodyError` says why, until
  *   `loadBody` (Try again) or `open` (the row opened again) reads it.
+ * - A page changed elsewhere while it's typed in here (`refreshBodies`, or found before the first save of one read a
+ *   while ago) is merged block by block. Where both changed one block, what's typed here stays and the other page is in `copies`.
  * - As the page leaves (closed, reloaded, hidden) the pages waiting to save are sent. A message
  *   to a worker or a server may not arrive any more: with `keepUnsaved` whatever isn't confirmed
- *   also goes to localStorage, and the next visit sends it.
+ *   also goes to localStorage, and the next visit sends it. Without it, closing the tab asks first while anything isn't saved.
  *
  * It does what PagedSource does with a view (isPaged: table and list, no groups); `has(id)` lets
  * a row that isn't in the window stay open. With `supports.group` (the transport answers groups,
@@ -40,7 +46,8 @@
  */
 import { untrack } from 'svelte'
 import { SvelteMap } from 'svelte/reactivity'
-import { changeTime, keepUnsaved, onPageLeave, type Change, type KeptUnsaved } from '@parasolui/ui/unsaved'
+import { askBeforeLeaving, changeTime, isRefused, keepUnsaved, KeptCopies, onPageLeave, SaveLine, SaveRefused, type Change, type CopyReason, type KeptUnsaved } from '@parasolui/ui/unsaved'
+import { mergeDoc, setOwn } from '@parasolui/ui/merge-values'
 import type { Abilities, CellData, CellRef, DataSource, Edit, Field, TextEdit, Value } from '../core/model'
 import type { FilterItem } from '../core/view'
 import type { PictureValue } from '../core/picture'
@@ -53,9 +60,14 @@ import { errorText } from '@parasolui/ui/sync'
 export type QueryTransport = {
 	query(req: QueryRequest, signal: AbortSignal): Promise<QueryAnswer>
 	records?(req: RecordRequest, signal?: AbortSignal): Promise<RecordAnswer>
-	write?(req: WriteRequest): Promise<WriteAnswer>
+	/**
+	 * Saves values, all or none. When the server will never take them, throw a `SaveRefused` (or answer `false`): they're taken back.
+	 * Any other error counts as "couldn't reach it": they stay on screen and are sent again.
+	 */
+	write?(req: WriteRequest): Promise<WriteAnswer | false>
+	/** Saves a page whole. Refused as in `write`, except that the page stays on screen. */
 	saveBody?(w: BodyWrite): Promise<unknown>
-	/** Keeps a property's settings (a page's cover height, a select's options). Without it, they last until a reload. */
+	/** Keeps a property's settings (a page's cover height, a select's options). Without it, they last until a reload. Refused as in `write`. */
 	saveField?(w: FieldWrite): Promise<unknown>
 	/** Stores a picture put in a row (a page's cover, an image property) and answers the value the row keeps. */
 	putImage?(w: ImageWrite): Promise<Value>
@@ -85,8 +97,8 @@ export type QuerySourceOptions = {
 	/**
 	 * Keeps edits and pages not confirmed saved in localStorage as the page leaves, under this key, and
 	 * sends them on the next visit before anything is read. Each is sent only where the database still
-	 * has what this page last saw there, so a newer save made elsewhere stays. For a database on the
-	 * device (a worker, an app's main process); with one on a server, put the person's id in the key.
+	 * has what this page last saw there, so a newer save made elsewhere stays, and what was typed is in `copies`. For a database on the
+	 * device (a worker, an app's main process); with one on a server, put the person's id in the key and call `clear()` when they sign out.
 	 */
 	keepUnsaved?: string
 	supports?: PagedSupports
@@ -155,8 +167,39 @@ type Entry = {
 }
 type Step = { label: string; before: Edit[]; after: Edit[] }
 
-/** Something sent or waiting to be: a page, with what the database may have in its place (as read, and each one sent), or a write, with the values before. */
-type Unsaved = { at: number; sending?: Promise<unknown>; body?: { row: string; doc: unknown; had: unknown[] }; edits?: Edit[]; back?: Edit[] }
+/** A value edited here that isn't confirmed saved. */
+type HeldEdit = {
+	edit: Edit
+	at: number
+	/** What's saved, as last heard: shown again if the server says no. */
+	saved: Value
+	/** What the database may have in its place: as read, and each one sent. */
+	had: Value[]
+	/** Not sent yet, or changed since. */
+	waiting: boolean
+	/** The value on its way. */
+	sending?: { value: Value }
+}
+/** A page typed in here that isn't confirmed saved. */
+type HeldPage = {
+	doc: unknown
+	at: number
+	/** The page it was typed over: what's changed here is what differs from it. */
+	base: unknown
+	had: unknown[]
+	waiting: boolean
+	sending: boolean
+	line: SaveLine
+}
+/** A setting or a picture that isn't confirmed saved. */
+type OtherSave = { send: () => Promise<void>; refused: (err: unknown) => void; line: SaveLine; busy: boolean }
+/** What a closing tab leaves in localStorage: a page, or values with what was there before (`had`: all the database may have of them). */
+type Left = { body?: { row: string; doc: unknown; had: unknown[] }; edits?: Edit[]; back?: Edit[]; had?: Value[] }
+
+/** How long (ms) a request to save may go unanswered before other values are sent past it. */
+const NO_ANSWER = 15_000
+/** A page read longer ago than this (ms) is read again before typing in it is saved. */
+const PAGE_OLD = 10_000
 
 /** Whether two JSON values are the same, whatever order their keys are in (a database may reorder them). */
 function sameJSON(a: unknown, b: unknown): boolean {
@@ -167,13 +210,46 @@ function sameJSON(a: unknown, b: unknown): boolean {
 	return keys.length === Object.keys(y).length && keys.every((k) => Object.hasOwn(y, k) && sameJSON(x[k], y[k]))
 }
 
-/** Sends a source's waiting pages as the page leaves, holding the source weakly: the window would otherwise keep every one ever made. */
-function leaving(source: WeakRef<QuerySource>) {
-	const stop = onPageLeave(() => {
-		const s = source.deref()
-		if (s) s.flush().catch((err) => (s.error = errorText(err)))
-		else stop()
-	})
+/** A page as it was typed: a database may give its blocks ids, and drop attributes that are empty. */
+function plainPage(doc: unknown): unknown {
+	if (Array.isArray(doc)) return doc.map(plainPage)
+	if (!doc || typeof doc !== 'object') return doc
+	const out: Record<string, unknown> = {}
+	for (const [k, v] of Object.entries(doc)) {
+		if (k !== 'attrs' || !v || typeof v !== 'object') {
+			setOwn(out, k, plainPage(v))
+			continue
+		}
+		const attrs = Object.entries(v).filter(([name, a]) => name !== 'id' && a != null)
+		if (attrs.length) out.attrs = Object.fromEntries(attrs)
+	}
+	return out
+}
+const samePage = (a: unknown, b: unknown) => sameJSON(a, b) || sameJSON(plainPage(a ?? null), plainPage(b ?? null))
+/** The same value, but for the spaces around it (many servers trim). */
+const sameSaved = (a: Value, b: Value) => sameJSON(a ?? null, b ?? null) || (typeof a === 'string' && typeof b === 'string' && a.trim() === b.trim())
+const sayNo = <T>(answer: T | false): T => {
+	if (answer === false) throw new SaveRefused('The change wasn’t accepted.')
+	return answer
+}
+const shownValue = (e: Edit): Value => (e.revert ? null : (e.value ?? null))
+const after = (ms: number) => new Promise<void>((done) => setTimeout(done, ms))
+
+/**
+ * Sends a source's waiting pages as the page leaves, and asks first while something could be lost, holding the source weakly:
+ * the window would otherwise keep every one ever made. Returns what stops it.
+ */
+function leaving(source: WeakRef<QuerySource>, keeps: boolean): () => void {
+	const stops = [
+		onPageLeave(() => {
+			const s = source.deref()
+			if (!s) stop()
+			else if (!keeps) s.leave()
+		}),
+		askBeforeLeaving(() => !!source.deref()?.atRisk),
+	]
+	const stop = () => stops.forEach((off) => off())
+	return stop
 }
 
 export class QuerySource implements DataSource {
@@ -189,7 +265,11 @@ export class QuerySource implements DataSource {
 
 	total = $state<number | null>(null)
 	inFlight = $state(0)
-	error = $state<string | null>(null)
+	/** Why asking for rows or a page failed, until an answer comes. */
+	#askError = $state<string | null>(null)
+	/** Why saving fails, by what's saved, until it's saved. */
+	#saveErrors = $state.raw<ReadonlyMap<string, string>>(new Map())
+	#pending = $state(false)
 	stale = $state(false)
 	canUndo = $state(false)
 	canRedo = $state(false)
@@ -224,10 +304,27 @@ export class QuerySource implements DataSource {
 	/** The page requests under way, and why a page's last one failed (it reads as empty since). */
 	#bodyAsks = new Map<string, Promise<void>>()
 	#bodyFailed = new Map<string, unknown>()
-	#bodyTimers = new Map<string, ReturnType<typeof setTimeout>>()
-	/** What isn't confirmed saved, and what the database may have of it: a page by row, a write by number. */
-	#unsaved = new Map<string, Unsaved>()
-	#writes = 0
+	/** What's typed here and isn't confirmed saved: values by row and property, pages by row, the rest (settings, pictures) by name. */
+	#edits = new Map<string, Map<string, HeldEdit>>()
+	#pages = new Map<string, HeldPage>()
+	#others = new Map<string, OtherSave>()
+	#writing = new SaveLine({ waiting: () => this.#ready().length > 0, send: () => this.#sendEdits(), saveAfter: 0, onError: (e) => this.#fail('values', `Couldn't save: ${errorText(e)}`) })
+	/** Requests to save that aren't answered. */
+	#sent = new Set<Promise<unknown>>()
+	/** Pages swapped for one from elsewhere: what the editor that reads it still shows. */
+	#swaps = new Map<string, unknown>()
+	/** When each page was last known to be what the database has, and how many of its saves went through. */
+	#pageSeen = new Map<string, number>()
+	#pageSaves = new Map<string, number>()
+	/** Counts `clear`s: an answer from before one changes nothing. */
+	#cleared = 0
+	#leaves = false
+	/** Settings of properties not saved yet, and what they were. */
+	#fieldPatches: Record<string, { was: Field; patch: Partial<Omit<Field, 'id'>> }> = Object.create(null)
+	#replay: SaveLine | null = null
+	#unlisten = () => {}
+	/** Work that couldn't be saved or merged, until the person has dealt with it (SaveNotice). In localStorage with `keepUnsaved`, else for this visit. */
+	readonly copies: KeptCopies
 	#keeping: KeptUnsaved | null = null
 	#bodyVersion = $state(0)
 	#opened = new Set<string>()
@@ -277,29 +374,67 @@ export class QuerySource implements DataSource {
 		this.#cur = { key: pageQueryKey(q), query: q, total: null, pages: new Map(), at: Date.now() }
 		this.#entries.set(this.#cur.key, this.#cur)
 		this.#wanted = [0, this.pageSize]
+		this.copies = new KeptCopies(options.keepUnsaved ?? null)
 		if (options.keepUnsaved) this.#keep(options.keepUnsaved)
-		else if (transport.saveBody && typeof window !== 'undefined') leaving(new WeakRef(this))
+		if (typeof window !== 'undefined') this.#unlisten = leaving(new WeakRef(this), !!options.keepUnsaved)
 		const saveField = transport.saveField
 		if (saveField)
 			this.updateField = (id, patch) => {
 				const i = this.fields.findIndex((f) => f.id === id)
 				if (i < 0) return
-				const field = { ...this.fields[i], ...patch }
-				this.fields[i] = field
-				saveField({ db: this.db, field: $state.snapshot(field) as Field, patch }).catch((err) => (this.error = err instanceof Error ? err.message : String(err)))
+				const was = $state.snapshot(this.fields[i]) as Field
+				this.fields[i] = { ...was, ...patch }
+				const all = (this.#fieldPatches[id] = { was: { ...was, ...this.#fieldPatches[id]?.was }, patch: { ...this.#fieldPatches[id]?.patch, ...patch } })
+				this.#keepTrying(
+					`field:${id}`,
+					async () => {
+						const now = this.fields.find((f) => f.id === id)
+						if (now) sayNo(await saveField({ db: this.db, field: $state.snapshot(now) as Field, patch: all.patch }))
+						if (this.#fieldPatches[id] === all) delete this.#fieldPatches[id]
+					},
+					() => {
+						delete this.#fieldPatches[id]
+						const at = this.fields.findIndex((f) => f.id === id)
+						if (at < 0) return
+						const back = Object.keys(all.patch).map((k) => [k, (all.was as Record<string, unknown>)[k]])
+						this.fields[at] = { ...this.fields[at], ...Object.fromEntries(back) }
+					},
+				)
 			}
 		const putImage = transport.putImage
 		if (putImage)
 			this.putImage = async (row, field, file) => {
+				const was = this.#values.get(row)?.[field] ?? null
+				const show = (value: Value) => this.applyChanges([{ row, op: 'put', fields: { [field]: value } }])
 				// A picture value (picked or reframed) or a removal shows at once; a file shows once it's stored.
-				if (!(file instanceof Blob)) this.applyChanges([{ row, op: 'put', fields: { [field]: file } }])
-				try {
-					const value = await putImage({ db: this.db, row, field, file })
-					this.applyChanges([{ row, op: 'put', fields: { [field]: value } }])
-				} catch (err) {
-					this.error = err instanceof Error ? err.message : String(err)
-				}
+				if (!(file instanceof Blob)) show(file)
+				const line = this.#keepTrying(
+					`image:${row}:${field}`,
+					async () => {
+						show(await putImage({ db: this.db, row, field, file }))
+					},
+					() => {
+						if (!(file instanceof Blob)) show(was)
+					},
+				)
+				await line.idle()
 			}
+	}
+
+	/** What couldn't be asked for, or saved. A failed save stays until it's saved. */
+	get error(): string | null {
+		return [...this.#saveErrors.values()].at(-1) ?? this.#askError
+	}
+	set error(error: string | null) {
+		this.#askError = error
+	}
+	/** Something changed here isn't confirmed saved. Reactive. */
+	get unsaved(): boolean {
+		return this.#pending
+	}
+	/** Closing the tab now could lose something: it's asked about. */
+	get atRisk(): boolean {
+		return this.#others.size > 0 || (!this.#keeping && (this.#edits.size > 0 || this.#pages.size > 0 || this.copies.list.length > 0))
 	}
 
 	/** Where each held row sits in the query shown (the rows before, while a new query's first answer comes). */
@@ -494,14 +629,14 @@ export class QuerySource implements DataSource {
 			if (gen !== this.#gen) return
 			for (const p of pages) this.#asking.delete(p)
 			this.inFlight = Math.max(0, this.inFlight - 1)
-			if (!signal.aborted) this.error = err instanceof Error ? err.message : String(err)
+			if (!signal.aborted) this.#askError = err instanceof Error ? err.message : String(err)
 			return
 		}
 		if (gen !== this.#gen || signal.aborted) return this.#end(token)
 		this.#o.onTiming?.({ kind: 'query', db: answer.ms, trip: performance.now() - t0, windows: runs.length })
 		for (const p of pages) this.#asking.delete(p)
 		this.inFlight = Math.max(0, this.inFlight - 1)
-		this.error = null
+		this.#askError = null
 		if (answer.labels && Object.keys(answer.labels).length) this.#o.onLabels?.(answer.labels)
 		if (count && answer.total >= 0) {
 			e.total = answer.total
@@ -564,12 +699,29 @@ export class QuerySource implements DataSource {
 			}
 		if (cut.size) this.#cut.set(r.id, cut)
 		else this.#cut.delete(r.id)
-		this.#values.set(r.id, values)
+		this.#values.set(r.id, this.#under(r.id, values))
 	}
 	/** Takes a row whole, as `records` sends it. */
 	#whole(token: number, r: PageRow) {
 		this.#cut.delete(r.id)
-		this.#values.set(r.id, this.#fresh(token, r.id, r.values ?? {}))
+		this.#values.set(r.id, this.#under(r.id, { ...this.#fresh(token, r.id, r.values ?? {}) }))
+	}
+	/** Values from elsewhere, with what's typed here and not saved yet over them. */
+	#under(row: string, values: Record<string, Value>): Record<string, Value> {
+		for (const [field, h] of this.#edits.get(row) ?? []) {
+			if (!Object.hasOwn(values, field)) continue
+			if (!this.#cut.get(row)?.delete(field)) {
+				const now = values[field] ?? null
+				// Undo of an edit not saved yet goes back to what's saved by now.
+				if (!sameJSON(now, h.saved) && !h.had.slice(1).some((v) => sameSaved(v, now))) {
+					const step = this.#undo.findLast((s) => s.before.some((e) => e.row === row && e.field === field && sameJSON(e.value ?? null, h.saved)))
+					if (step) step.before = step.before.map((e) => (e.row === row && e.field === field ? { row, field, value: now } : e))
+					h.saved = now
+				}
+			}
+			setOwn(values, field, shownValue(h.edit))
+		}
+		return values
 	}
 
 	loadValues(cells: CellRef[]): Promise<void> | undefined {
@@ -664,9 +816,12 @@ export class QuerySource implements DataSource {
 				if (a.labels && Object.keys(a.labels).length) this.#o.onLabels?.(a.labels)
 				for (const r of a.rows) if (!this.#gone.has(r.id)) this.#whole(token, r)
 				// A page typed in while it was asked for again keeps what was typed.
-				if (body && (!again || this.#bodyFailed.delete(id)) && !this.#unsaved.has(`body:${id}`)) this.#bodies.set(id, a.bodies?.[id] ?? null)
+				if (body && (!again || this.#bodyFailed.delete(id)) && !this.#pages.has(id)) {
+					this.#bodies.set(id, a.bodies?.[id] ?? null)
+					this.#pageSeen.set(id, Date.now())
+				}
 			} catch (err) {
-				this.error = err instanceof Error ? err.message : String(err)
+				this.#askError = err instanceof Error ? err.message : String(err)
 				// Not an empty page: typing in one would save over the text that's there.
 				if (body && !this.#bodies.has(id)) this.#bodyFailed.set(id, err)
 			}
@@ -693,7 +848,7 @@ export class QuerySource implements DataSource {
 	body(row: string): unknown {
 		void this.#bodyVersion
 		if (this.#bodies.has(row)) return this.#bodies.get(row)
-		if (!this.#bodyFailed.has(row)) untrack(() => this.open(row))
+		if (!this.#bodyFailed.has(row) && !this.#swaps.has(row)) untrack(() => this.open(row))
 		return null
 	}
 
@@ -701,7 +856,7 @@ export class QuerySource implements DataSource {
 	bodyLoaded(row: string): boolean {
 		void this.#bodyVersion
 		if (this.#bodies.has(row)) return true
-		if (!this.#bodyFailed.has(row)) untrack(() => this.open(row))
+		if (!this.#bodyFailed.has(row) && !this.#swaps.has(row)) untrack(() => this.open(row))
 		return false
 	}
 
@@ -722,82 +877,362 @@ export class QuerySource implements DataSource {
 
 	setBody(row: string, doc: unknown) {
 		this.#bodyFailed.delete(row)
-		const was = this.#bodies.get(row) ?? null
+		const was = this.#swaps.get(row) ?? this.#bodies.get(row) ?? null
 		this.#bodies.set(row, doc)
 		if (!this.#t.saveBody) return
-		const u = this.#unsaved.get(`body:${row}`)
-		this.#unsaved.set(`body:${row}`, { at: changeTime(), body: { row, doc, had: u?.body?.had ?? [was] } })
-		clearTimeout(this.#bodyTimers.get(row))
-		this.#bodyTimers.set(
-			row,
-			setTimeout(() => void this.#saveBody(row).catch((err) => (this.error = errorText(err))), this.#o.bodyDelay),
-		)
-	}
-
-	/** Sends a row's page. One that fails is still unsaved: the next change, or `flush`, sends it again. */
-	async #saveBody(row: string) {
-		clearTimeout(this.#bodyTimers.get(row))
-		this.#bodyTimers.delete(row)
-		const id = `body:${row}`
-		const u = this.#unsaved.get(id)
-		if (!u?.body) return
-		const { doc, had } = u.body
-		// It may get there even if the answer doesn't.
-		if (!had.includes(doc)) had.push(doc)
-		try {
-			await (u.sending = this.#t.saveBody!({ db: this.db, row, doc }))
-		} catch (err) {
-			u.sending = undefined
-			throw err
+		let p = this.#pages.get(row)
+		if (!p) {
+			const line = new SaveLine({ waiting: () => !!this.#pages.get(row)?.waiting, send: () => this.#sendPage(row), saveAfter: this.#o.bodyDelay, onError: (e) => this.#fail(`body:${row}`, errorText(e)) })
+			this.#pages.set(row, (p = { doc, at: 0, base: was, had: [was], waiting: true, sending: false, line }))
 		}
-		const now = this.#unsaved.get(id)
-		if (now === u) this.#unsaved.delete(id)
-		else if (now?.body) now.body.had = [doc]
-		this.#keeping?.confirmed()
+		p.doc = doc
+		p.at = changeTime()
+		p.waiting = true
+		this.#count()
+		p.line.changed()
 	}
 
-	/** Sends every page waiting to save now (before the page closes), and any whose save failed. Settles once everything sent is saved. */
+	async #sendPage(row: string): Promise<void> {
+		const visit = this.#cleared
+		// Typed over a page read a while ago: it may have changed since.
+		if (!this.#leaves && this.#t.records && Date.now() - (this.#pageSeen.get(row) ?? Infinity) > PAGE_OLD) {
+			const a: RecordAnswer | null = await this.#t.records({ db: this.db, ids: [row], body: true }).catch((): null => null)
+			if (visit !== this.#cleared) return
+			if (a) this.#arrive(row, a.bodies?.[row] ?? null)
+		}
+		const p = this.#pages.get(row)
+		if (!p?.waiting) return
+		const doc = p.doc
+		// It may get there even if the answer doesn't.
+		if (!p.had.includes(doc)) p.had.push(doc)
+		p.waiting = false
+		p.sending = true
+		let refused: unknown
+		try {
+			sayNo(await this.#going(this.#t.saveBody!({ db: this.db, row, doc })))
+		} catch (err) {
+			if (visit !== this.#cleared || this.#pages.get(row) !== p) return
+			p.sending = false
+			if (!isRefused(err)) {
+				p.waiting = true
+				throw err
+			}
+			refused = err
+			this.#keepCopy(row, 'refused', { body: doc })
+		}
+		if (visit !== this.#cleared || this.#pages.get(row) !== p) return
+		p.sending = false
+		if (!refused) {
+			p.had = [doc]
+			p.base = doc
+			this.#pageSeen.set(row, Date.now())
+			this.#pageSaves.set(row, (this.#pageSaves.get(row) ?? 0) + 1)
+		}
+		if (!p.waiting) this.#pages.delete(row)
+		this.#settled(`body:${row}`, refused)
+	}
+
+	/** The database has this page now: it's merged with what's typed here, and shown. */
+	#arrive(row: string, theirs: unknown) {
+		this.#pageSeen.set(row, Date.now())
+		if (!this.#bodies.has(row)) return
+		const p = this.#pages.get(row)
+		const shown = this.#bodies.get(row) ?? null
+		let next = theirs
+		if (p) {
+			// This tab's own save coming back, or the page it was typed over.
+			if (p.had.some((doc) => samePage(doc, theirs))) return
+			next = this.#merged(row, p.base, shown, theirs)
+			p.base = theirs
+			p.had = p.sending ? [theirs, ...p.had.slice(-1)] : [theirs]
+		} else if (samePage(shown, theirs)) return
+		if (samePage(next, shown)) return
+		if (p) [p.doc, p.at, p.waiting] = [next, changeTime(), true]
+		// `bodyLoaded` is false for a moment, so an editor that read the old page draws again. What it still had goes into the new one.
+		this.#swaps.set(row, shown)
+		this.#bodies.delete(row)
+		this.#bodyVersion++
+		setTimeout(() => {
+			if (!this.#swaps.has(row)) return
+			const typed = this.#bodies.has(row)
+			const doc = typed ? this.#merged(row, shown, this.#bodies.get(row), next) : next
+			this.#swaps.delete(row)
+			this.#bodies.set(row, doc)
+			this.#bodyVersion++
+			const now = this.#pages.get(row)
+			if (!now) return
+			if (!p) [now.base, now.had] = [theirs, [theirs, ...now.had.slice(1)]]
+			if (typed) [now.doc, now.waiting] = [doc, true]
+			now.line.changed()
+		}, 0)
+	}
+	#merged(row: string, base: unknown, mine: unknown, theirs: unknown): unknown {
+		const { doc, conflict } = mergeDoc(base, mine, theirs)
+		if (conflict) this.#keepCopy(row, 'changed', { body: theirs })
+		return doc
+	}
+
+	/** Sends everything waiting to save now (before the page closes), and what failed. Settles once it's all saved; rejects when some of it couldn't be. */
 	async flush() {
 		if (this.#line) await this.#line
-		await Promise.all([...this.#unsaved.values()].map((u) => u.sending ?? (u.body && this.#saveBody(u.body.row))))
+		const lines = [this.#writing, ...[...this.#pages.values(), ...this.#others.values()].map((x) => x.line)]
+		await Promise.all(lines.map((l) => l.flush()))
+		await Promise.all(this.#sent)
 	}
+
+	/** Sends the pages waiting to save as the page leaves, whatever else is on its way. */
+	leave() {
+		this.#leaves = true
+		for (const p of this.#pages.values()) if (p.waiting) p.line.now()
+		this.#leaves = false
+	}
+
+	/**
+	 * Forgets everything not saved, `copies` and what closed tabs left, for signing out. Settles once saves already on their way are
+	 * answered: wait for it before you clear the database.
+	 */
+	async clear() {
+		this.#cleared++
+		for (const x of [...this.#pages.values(), ...this.#others.values()]) x.line.reset()
+		this.#writing.reset()
+		this.#replay?.reset()
+		this.#left = []
+		this.#edits.clear()
+		this.#pages.clear()
+		this.#others.clear()
+		this.#saveErrors = new Map()
+		this.#askError = null
+		this.#undo = []
+		this.#redo = []
+		this.canUndo = this.canRedo = false
+		this.#count()
+		this.#keeping?.clear()
+		this.copies.discard()
+		await Promise.allSettled(this.#sent)
+	}
+
+	/** Sends what isn't saved once more, then stops: nothing is tried again, and the window forgets this source. What doesn't get there is there for the next visit with `keepUnsaved`. */
+	stop() {
+		this.#keeping?.keep()
+		this.#keeping?.stop()
+		this.#unlisten()
+		this.#replay?.stop()
+		for (const x of [this.#writing, ...[...this.#pages.values(), ...this.#others.values()].map((x) => x.line)]) x.stop()
+	}
+
+	#fail(what: string, message: string) {
+		this.#saveErrors = new Map([...this.#saveErrors].filter(([k]) => k !== what)).set(what, message)
+	}
+	/** One thing was answered: saved, or refused. */
+	#settled(what: string, refused?: unknown) {
+		if (refused) this.#fail(what, `Couldn't save: ${errorText(refused)}`)
+		else if (this.#saveErrors.has(what)) this.#saveErrors = new Map([...this.#saveErrors].filter(([k]) => k !== what))
+		this.#count()
+		this.#keeping?.confirmed()
+	}
+	#count() {
+		this.#pending = this.#edits.size > 0 || this.#pages.size > 0 || this.#others.size > 0
+	}
+	/** Notes a request to save until it's answered. */
+	#going<T>(request: Promise<T>): Promise<T> {
+		const settled: Promise<void> = request.then(() => {}, () => {}).finally(() => void this.#sent.delete(settled))
+		this.#sent.add(settled)
+		return request
+	}
+	#keepCopy(row: string, why: CopyReason, value: { values?: Record<string, Value>; body?: unknown }): boolean {
+		const name = this.fields.find((f) => f.primary)
+		const title = name && this.#values.get(row)?.[name.id]
+		const kept = this.copies.keep({ of: row, ...(typeof title === 'string' && title ? { label: title } : {}), why, value })
+		if (!kept) this.#fail(`copy:${row}`, 'Some of what you wrote couldn’t be saved, and there’s no room in this browser to keep it.')
+		return kept
+	}
+	/** Sends a setting or a picture, the newest one of its name, until it's there. */
+	#keepTrying(name: string, send: () => Promise<void>, refused: (err: unknown) => void): SaveLine {
+		let job = this.#others.get(name)
+		if (!job) {
+			const mine: OtherSave = {
+				send,
+				refused,
+				busy: false,
+				line: new SaveLine({
+					waiting: () => this.#others.get(name) === mine && !mine.busy,
+					send: async () => {
+						const now = mine.send
+						const visit = this.#cleared
+						let no: unknown
+						mine.busy = true
+						try {
+							await this.#going(now())
+						} catch (err) {
+							if (visit !== this.#cleared) return
+							if (!isRefused(err)) throw err
+							no = err
+							if (mine.send === now) mine.refused(err)
+						} finally {
+							mine.busy = false
+						}
+						if (visit !== this.#cleared) return
+						if (mine.send === now) this.#others.delete(name)
+						this.#settled(name, no)
+					},
+					saveAfter: 0,
+					onError: (e) => this.#fail(name, errorText(e)),
+				}),
+			}
+			this.#others.set(name, (job = mine))
+		}
+		job.send = send
+		job.refused = refused
+		this.#count()
+		job.line.now()
+		return job.line
+	}
+
+	/** What closed tabs left that isn't in the database yet. */
+	#left: Change<Left>[] = []
 
 	/** `keepUnsaved`: what an earlier visit left is sent first, and every request waits for that. */
 	#keep(key: string) {
 		const keeping = (this.#keeping = keepUnsaved(
 			key,
-			() => [...this.#unsaved].map(([id, { at, body, edits, back }]): Change => ({ id, at, value: { body, edits, back } })),
-			() => void this.flush().catch((err) => (this.error = errorText(err))),
+			() => [
+				...[...this.#edits].flatMap(([row, cells]) =>
+					[...cells].map(([field, h]): Change => ({ id: `cell:${JSON.stringify([row, field])}`, at: h.at, value: { edits: [h.edit], back: [{ row, field, value: h.had[0] }], had: h.had } })),
+				),
+				...[...this.#pages].map(([row, { at, doc, had }]): Change => ({ id: `body:${row}`, at, value: { body: { row, doc, had } } })),
+			],
+			() => this.leave(),
 		))
-		const left = keeping.left() as Change<Unsaved>[]
-		if (!left.length) return keeping.taken()
+		this.#left = keeping.left() as Change<Left>[]
+		if (keeping.missed) this.#fail('missed', `${keeping.missed === 1 ? 'A change' : `${keeping.missed} changes`} from your last visit couldn’t be saved, or kept in this browser.`)
+		if (!this.#left.length) return keeping.taken()
 		const t = this.#t
-		const sent = (async () => {
-			for (const { value } of left) {
-				const { body, edits, back } = value ?? {}
-				if (body && t.saveBody && t.records) {
-					const a = await t.records({ db: this.db, ids: [body.row], body: true })
-					if (body.had.some((doc) => sameJSON(doc, a.bodies?.[body.row] ?? null)) && (a.rows.length || a.bodies?.[body.row])) await t.saveBody({ db: this.db, row: body.row, doc: body.doc })
-				}
-				if (edits && back && t.write && t.records) {
-					const a = await t.records({ db: this.db, ids: [...new Set(edits.map((e) => e.row))] })
-					const values = new Map(a.rows.map((r) => [r.id, r.values ?? {}]))
-					const still = edits.filter((e, i) => values.has(e.row) && sameJSON(values.get(e.row)![e.field] ?? null, back[i].value ?? null))
-					if (still.length) await t.write({ db: this.db, edits: still })
-				}
-			}
-			keeping.taken()
-		})().catch((err) => {
-			// It stays where it is for the next visit.
-			this.error = errorText(err)
-		})
-		const after = <A extends unknown[], R>(ask: (...a: A) => Promise<R>) => (...a: A) => sent.then(() => ask(...a))
+		const line = (this.#replay = new SaveLine({
+			waiting: () => this.#left.length > 0,
+			send: () => this.#putBack(t),
+			onError: (e) => this.#fail('left', errorText(e)),
+		}))
+		// A first try that fails doesn't hold up what's asked for: it's tried again meanwhile.
+		const sent = line.flush().catch(() => {})
+		const wait = <A extends unknown[], R>(ask: (...a: A) => Promise<R>) => (...a: A) => sent.then(() => ask(...a))
 		this.#t = {
 			...t,
-			query: after(t.query.bind(t)),
-			...(t.records ? { records: after(t.records.bind(t)) } : {}),
-			...(t.write ? { write: after(t.write.bind(t)) } : {}),
-			...(t.saveBody ? { saveBody: after(t.saveBody.bind(t)) } : {}),
+			query: wait(t.query.bind(t)),
+			...(t.records ? { records: wait(t.records.bind(t)) } : {}),
+			...(t.write ? { write: wait(t.write.bind(t)) } : {}),
+			...(t.saveBody ? { saveBody: wait(t.saveBody.bind(t)) } : {}),
+		}
+	}
+
+	/** Saves what closed tabs left, where nobody has changed it since; the rest is kept as copies. */
+	async #putBack(t: QueryTransport) {
+		const visit = this.#cleared
+		const left = this.#left
+		const copy = (row: string, why: CopyReason, value: { values?: Record<string, Value>; body?: unknown }) => this.#keepCopy(row, why, value)
+		const pages: { row: string; doc: unknown; had: unknown[] }[] = []
+		const placed = new Map<string, unknown>()
+		for (const { value } of left) {
+			const { row, doc, had } = value?.body ?? { row: '', doc: null, had: [] }
+			if (!value?.body || !t.saveBody || !t.records) continue
+			if (this.#pages.has(row)) {
+				// Typed over since, before this got there.
+				copy(row, 'older', { body: doc })
+				continue
+			}
+			const a = await t.records({ db: this.db, ids: [row], body: true })
+			if (visit !== this.#cleared) return
+			const now = a.bodies?.[row] ?? null
+			if (!a.rows.length && !now) {
+				copy(row, 'gone', { body: doc })
+				continue
+			}
+			if (samePage(now, doc)) continue
+			let next = doc
+			if (!had.some((d) => samePage(d, now))) {
+				// Another closed tab's, put back just now: this one was typed later, so its words stay. Otherwise what's saved since does.
+				const mine = placed.has(row)
+				const m = mine ? mergeDoc(had[0] ?? null, doc, now) : mergeDoc(had.at(-1) ?? null, now, doc)
+				if (m.conflict) copy(row, 'changed', { body: mine ? now : doc })
+				next = m.doc
+				if (samePage(next, now)) continue
+			}
+			try {
+				sayNo(await this.#going(t.saveBody({ db: this.db, row, doc: next })))
+				placed.set(row, next)
+				pages.push({ row, doc: next, had: had.filter((d) => !samePage(d, next)) })
+			} catch (err) {
+				if (!isRefused(err)) throw err
+				copy(row, 'refused', { body: doc })
+			}
+			if (visit !== this.#cleared) return
+		}
+		const values = await this.#putBackValues(t, left)
+		if (visit !== this.#cleared) return
+		this.#left = []
+		this.#keeping!.taken()
+		this.#settled('left')
+		// Read before a later try got it there: shown now.
+		if (values.length) this.applyChanges(values.map(({ row, field, value }) => ({ row, op: 'put' as const, fields: { [field]: value ?? null } })).filter((c) => this.#values.has(c.row)))
+		if (pages.length) this.refreshBodies(pages.map((p) => p.row))
+		void this.#watch(t, pages, values)
+	}
+	/** The values of `#putBack`, each as it was last typed. */
+	async #putBackValues(t: QueryTransport, left: Change<Left>[]): Promise<(Edit & { had: Value[] })[]> {
+		if (!t.write || !t.records) return []
+		const cells = new Map<string, Edit & { had: Value[] }>()
+		for (const { value } of left)
+			(value?.edits ?? []).forEach((e, i) => {
+				const at = JSON.stringify([e.row, e.field])
+				const had = [...(cells.get(at)?.had ?? []), value!.back?.[i]?.value ?? null, ...(value!.had ?? []), shownValue(e)]
+				// Taken out first, so the last one typed is last.
+				cells.delete(at)
+				cells.set(at, { ...e, had })
+			})
+		if (!cells.size) return []
+		const a = await t.records({ db: this.db, ids: [...new Set([...cells.values()].map((e) => e.row))] })
+		const rows = new Map(a.rows.map((r) => [r.id, r.values ?? {}]))
+		const send: (Edit & { had: Value[] })[] = []
+		for (const e of cells.values()) {
+			const now = rows.get(e.row)?.[e.field] ?? null
+			const why = !rows.has(e.row) ? 'gone' : this.#edits.get(e.row)?.has(e.field) ? 'older' : e.had.some((v) => sameSaved(v, now)) ? null : 'changed'
+			if (sameJSON(now, shownValue(e))) continue
+			if (why) this.#keepCopy(e.row, why, { values: { [e.field]: shownValue(e) } })
+			else send.push(e)
+		}
+		if (!send.length) return []
+		try {
+			sayNo(await this.#going(t.write({ db: this.db, edits: send.map(({ had: _, ...e }) => e) })))
+			return send
+		} catch (err) {
+			if (!isRefused(err)) throw err
+			for (const e of send) this.#keepCopy(e.row, 'refused', { values: { [e.field]: shownValue(e) } })
+			return []
+		}
+	}
+	/** A request the closed tab sent may still land after what was put back: looked at again for a minute. */
+	async #watch(t: QueryTransport, pages: { row: string; doc: unknown; had: unknown[] }[], values: (Edit & { had: Value[] })[]) {
+		const visit = this.#cleared
+		for (const wait of [4000, 16_000, 40_000]) {
+			await after(wait)
+			try {
+				for (const { row, doc, had } of pages) {
+					const a = await t.records!({ db: this.db, ids: [row], body: true })
+					const now = a.bodies?.[row] ?? null
+					if (visit !== this.#cleared) return
+					if (this.#pages.has(row) || this.#pageSaves.has(row) || samePage(now, doc) || !had.some((d) => d !== null && samePage(d, now))) continue
+					await this.#going(t.saveBody!({ db: this.db, row, doc }))
+				}
+				const a = values.length ? await t.records!({ db: this.db, ids: [...new Set(values.map((e) => e.row))] }) : { rows: [] as PageRow[] }
+				if (visit !== this.#cleared) return
+				const rows = new Map(a.rows.map((r) => [r.id, r.values ?? {}]))
+				const again = values.filter((e) => {
+					const now = rows.get(e.row)?.[e.field] ?? null
+					return rows.has(e.row) && !this.#edits.get(e.row)?.has(e.field) && sameJSON(this.#values.get(e.row)?.[e.field] ?? shownValue(e), shownValue(e)) && !sameSaved(now, shownValue(e)) && e.had.slice(1).some((v) => sameSaved(v, now))
+				})
+				if (again.length) await this.#going(t.write!({ db: this.db, edits: again.map(({ had: _, ...e }) => e) }))
+			} catch {
+				// Looked at again.
+			}
 		}
 	}
 
@@ -841,7 +1276,7 @@ export class QuerySource implements DataSource {
 		const s = this.#undo.pop()
 		if (!s) return
 		this.#redo.push(s)
-		this.#send(s.before, s.after)
+		this.#step(s.before, s.after)
 	}
 
 	redo() {
@@ -849,47 +1284,148 @@ export class QuerySource implements DataSource {
 		const s = this.#redo.pop()
 		if (!s) return
 		this.#undo.push(s)
-		this.#send(s.after, s.before)
+		this.#step(s.after, s.before)
+	}
+	/** Writes one side of a step, where the value is still the other side: one changed elsewhere since stays. */
+	#step(to: Edit[], from: Edit[]) {
+		const now = to.map((e, i) => {
+			const row = this.#o.overlay ? this.#o.overlay(e.row, this.#values.get(e.row)) : this.#values.get(e.row)
+			return !row || sameJSON(row[e.field] ?? null, shownValue(from[i]))
+		})
+		this.#send(
+			to.filter((_, i) => now[i]),
+			from.filter((_, i) => now[i]),
+		)
+	}
+	/** Steps that hold `was` for a value have `now` instead (what the server made of it, or what's there since it said no). A step that then changes nothing goes. */
+	#restep(row: string, field: string, was: Value, now: Value) {
+		if (sameJSON(was, now)) return
+		const swap = (edits: Edit[]) => edits.map((e) => (e.row === row && e.field === field && sameJSON(shownValue(e), was) ? { row, field, value: now } : e))
+		const steps = (all: Step[]) =>
+			all.flatMap((s) => {
+				const [before, after] = [swap(s.before), swap(s.after)]
+				const still = after.map((e, i) => !(e.row === row && e.field === field) || !sameJSON(shownValue(e), shownValue(before[i])))
+				return still.some(Boolean) ? [{ label: s.label, before: before.filter((_, i) => still[i]), after: after.filter((_, i) => still[i]) }] : []
+			})
+		this.#undo = steps(this.#undo)
+		this.#redo = steps(this.#redo)
+		this.canUndo = this.#undo.length > 0
+		this.canRedo = this.#redo.length > 0
 	}
 
-	/** Shows `edits` now and sends them; puts `back` if the server says no. */
+	/** Shows `edits` now and sends them. `back`: the values before. */
 	#send(edits: Edit[], back: Edit[]) {
 		this.canUndo = this.#undo.length > 0
 		this.canRedo = this.#redo.length > 0
+		if (!edits.length) return
 		if (this.#o.overlay) {
 			// The overlay shows it and the authority's change comes back through applyChanges: the row cache waits for that.
-			this.#t.write!({ db: this.db, edits }).catch((err) => (this.error = `Couldn't save: ${err instanceof Error ? err.message : String(err)}`))
+			const refused = (err: unknown) => {
+				this.#fail('values', `Couldn't save: ${errorText(err)}`)
+				const rows = new Map<string, Record<string, Value>>()
+				for (const e of edits) rows.set(e.row, { ...rows.get(e.row), [e.field]: shownValue(e) })
+				for (const [row, values] of rows) this.#keepCopy(row, 'refused', { values })
+			}
+			this.#going(this.#t.write!({ db: this.db, edits })).then((a) => (a === false ? refused(new Error('The change wasn’t accepted.')) : this.#settled('values')), refused)
 			return
 		}
+		edits.forEach((edit, i) => {
+			let row = this.#edits.get(edit.row)
+			if (!row) this.#edits.set(edit.row, (row = new Map()))
+			const saved = shownValue(back[i])
+			const h = row.get(edit.field)
+			if (h) [h.edit, h.at, h.waiting] = [edit, changeTime(), true]
+			else row.set(edit.field, { edit, at: changeTime(), saved, had: [saved], waiting: true })
+		})
 		this.#apply(edits)
-		const t0 = performance.now()
-		const id = `write:${++this.#writes}`
-		const sending = this.#t.write!({ db: this.db, edits })
-		this.#unsaved.set(id, { at: changeTime(), edits, back, sending })
-		const answered = () => {
-			this.#unsaved.delete(id)
-			this.#keeping?.confirmed()
+		this.#count()
+		this.#writing.now()
+	}
+
+	/** The values to send: changed since they were last sent, with none of theirs on its way. */
+	#ready(): HeldEdit[] {
+		return [...this.#edits.values()].flatMap((row) => [...row.values()].filter((h) => h.waiting && !h.sending))
+	}
+	async #sendEdits() {
+		for (;;) {
+			const batch = this.#ready()
+			if (!batch.length) return
+			const sent = batch.map((h) => ((h.waiting = false), h.had.push(shownValue(h.edit)), (h.sending = { value: shownValue(h.edit) }), h.edit))
+			const answer = this.#going(Promise.resolve(this.#request(batch, sent)))
+			let slow = false
+			let timer: ReturnType<typeof setTimeout> | undefined
+			try {
+				await Promise.race([answer, new Promise<void>((done) => (timer = setTimeout(() => ((slow = true), done()), NO_ANSWER)))])
+			} catch (err) {
+				// Typed over meanwhile: the new value hasn't been tried.
+				if (batch.some((h) => !sameJSON(shownValue(h.edit), h.had.at(-1)!)) && !batch.some((h) => h.sending)) continue
+				throw err
+			} finally {
+				clearTimeout(timer)
+			}
+			if (!slow) return
+			// Still waited for, but other values go past it.
+			this.#fail('values', "Couldn't save: The save hasn’t been answered yet.")
+			answer.catch(() => this.#writing.retry())
 		}
-		sending.then(
-			(a) => {
-				answered()
-				this.#o.onTiming?.({ kind: 'write', db: undefined, trip: performance.now() - t0, windows: 0 })
-				if (a.labels && Object.keys(a.labels).length) this.#o.onLabels?.(a.labels)
-				for (const r of a.rows)
-					if (this.#values.has(r.id)) {
-						this.#values.set(r.id, { ...this.#values.get(r.id), ...r.values })
-						for (const k of Object.keys(r.values ?? {})) this.#cut.get(r.id)?.delete(k)
-					}
-				// Other view states' order and counts may have changed: forget them (this one keeps its rows where they are).
-				for (const k of [...this.#entries.keys()]) if (k !== this.#cur.key) this.#entries.delete(k)
-				this.#version++
-			},
-			(err) => {
-				answered()
-				this.#apply(back)
-				this.error = `Couldn't save: ${err instanceof Error ? err.message : String(err)}`
-			},
-		)
+	}
+	/** One request, and what its answer means for each value in it. */
+	async #request(batch: HeldEdit[], edits: Edit[]) {
+		const visit = this.#cleared
+		const t0 = performance.now()
+		let a: WriteAnswer | undefined
+		let refused: unknown
+		try {
+			a = sayNo(await this.#t.write!({ db: this.db, edits }))
+		} catch (err) {
+			if (visit !== this.#cleared) return
+			if (!isRefused(err)) {
+				for (const h of batch) [h.sending, h.waiting] = [undefined, true]
+				throw err
+			}
+			refused = err
+		}
+		if (visit !== this.#cleared) return
+		const answered = new Map((a?.rows ?? []).map((r) => [r.id, r.values ?? {}]))
+		const lost = new Map<string, Record<string, Value>>()
+		for (const h of batch) {
+			const { row, field } = h.edit
+			const sent = h.sending!.value
+			h.sending = undefined
+			const here = this.#edits.get(row)
+			// (Its row was deleted meanwhile.)
+			if (here?.get(field) !== h) continue
+			if (refused) {
+				this.#restep(row, field, sent, h.saved)
+				lost.set(row, { ...lost.get(row), [field]: sent })
+				h.had = h.had.filter((v) => !sameJSON(v, sent))
+			} else {
+				const kept = answered.get(row)
+				h.saved = kept && Object.hasOwn(kept, field) ? (kept[field] ?? null) : sent
+				this.#restep(row, field, sent, h.saved)
+				h.had = [h.saved]
+				// A request asked before this was saved answers with the value from before.
+				if (this.#out.size) this.#patches.set(row, { n: ++this.#patchN, fields: { ...this.#patches.get(row)?.fields, [field]: h.saved } })
+			}
+			if (h.waiting) continue
+			here.delete(field)
+			if (!here.size) this.#edits.delete(row)
+			const v = this.#values.get(row)
+			if (v) this.#values.set(row, { ...v, [field]: h.saved })
+		}
+		for (const [row, values] of lost) this.#keepCopy(row, 'refused', { values })
+		this.#version++
+		this.#settled('values', refused)
+		if (!a) return
+		this.#o.onTiming?.({ kind: 'write', db: undefined, trip: performance.now() - t0, windows: 0 })
+		if (a.labels && Object.keys(a.labels).length) this.#o.onLabels?.(a.labels)
+		for (const r of a.rows)
+			if (this.#values.has(r.id)) {
+				for (const k of Object.keys(r.values ?? {})) this.#cut.get(r.id)?.delete(k)
+				this.#values.set(r.id, { ...this.#values.get(r.id), ...this.#under(r.id, { ...r.values }) })
+			}
+		// Other view states' order and counts may have changed: forget them (this one keeps its rows where they are).
+		for (const k of [...this.#entries.keys()]) if (k !== this.#cur.key) this.#entries.delete(k)
 	}
 
 	#apply(edits: Edit[]) {
@@ -919,13 +1455,20 @@ export class QuerySource implements DataSource {
 		let membership = false
 		for (const c of changes) {
 			if (c.op === 'del') {
+				// What's typed in it and not saved has nowhere to go: it's kept as a copy.
+				const [edits, page] = [this.#edits.get(c.row), this.#pages.get(c.row)]
+				if (edits || page) {
+					this.#keepCopy(c.row, 'gone', { ...(edits ? { values: Object.fromEntries([...edits].map(([f, h]) => [f, shownValue(h.edit)])) } : {}), ...(page ? { body: page.doc } : {}) })
+					page?.line.reset()
+					this.#edits.delete(c.row)
+					this.#pages.delete(c.row)
+					this.#settled(`body:${c.row}`)
+				}
 				this.#values.delete(c.row)
 				this.#cut.delete(c.row)
 				this.#gone.add(c.row)
 				this.#bodies.delete(c.row)
-				clearTimeout(this.#bodyTimers.get(c.row))
-				this.#bodyTimers.delete(c.row)
-				this.#unsaved.delete(`body:${c.row}`)
+				this.#swaps.delete(c.row)
 				membership = true
 				continue
 			}
@@ -938,7 +1481,7 @@ export class QuerySource implements DataSource {
 			}
 			const f = c.fields ?? {}
 			for (const k of Object.keys(f)) (fields.add(k), this.#cut.get(c.row)?.delete(k))
-			this.#values.set(c.row, { ...held, ...f })
+			this.#values.set(c.row, { ...held, ...this.#under(c.row, { ...f }) })
 			if (this.#out.size) this.#patches.set(c.row, { n: ++this.#patchN, fields: { ...this.#patches.get(c.row)?.fields, ...f } })
 		}
 		const filtersOn = (items: FilterItem[]): boolean => items.some((r) => ('rules' in r ? filtersOn(r.rules) : fields.has(r.field)))
@@ -972,26 +1515,21 @@ export class QuerySource implements DataSource {
 	/**
 	 * Asks the pages held open again (all, or `rows`'), after their row changed elsewhere. A page
 	 * that comes back the same is left alone; one that differs is swapped in, with `bodyLoaded`
-	 * false for a moment so an editor that read the old one draws again. A page with a save
-	 * waiting is skipped (what's typed here goes over it).
+	 * false for a moment so an editor that read the old one draws again. One typed in here and not saved yet
+	 * is merged with it, block by block; where both changed one block, what's typed here stays and the other page goes to `copies`.
 	 */
 	refreshBodies(rows?: string[]) {
 		if (!this.#t.records) return
 		for (const id of rows ?? [...this.#bodies.keys()]) {
-			if (!this.#bodies.has(id) || this.#unsaved.has(`body:${id}`) || this.#bodyLoading.has(id)) continue
+			if (!this.#bodies.has(id) || this.#bodyLoading.has(id)) continue
 			this.#bodyLoading.add(id)
-			const was = JSON.stringify(this.#bodies.get(id) ?? null)
+			const saves = this.#pageSaves.get(id)
 			this.#t.records({ db: this.db, ids: [id], body: true }).then(
 				(a) => {
 					this.#bodyLoading.delete(id)
-					const doc = a.bodies?.[id] ?? null
-					if (this.#unsaved.has(`body:${id}`) || !this.#bodies.has(id) || JSON.stringify(doc) === was || JSON.stringify(this.#bodies.get(id) ?? null) !== was) return
-					this.#bodies.delete(id)
-					this.#bodyVersion++
-					setTimeout(() => {
-						this.#bodies.set(id, doc)
-						this.#bodyVersion++
-					}, 0)
+					// Saved here meanwhile: the answer may be from before that.
+					if (this.#pageSaves.get(id) !== saves) this.refreshBodies([id])
+					else this.#arrive(id, a.bodies?.[id] ?? null)
 				},
 				() => this.#bodyLoading.delete(id),
 			)
@@ -1072,7 +1610,7 @@ export class QuerySource implements DataSource {
 				this.inFlight = Math.max(0, this.inFlight - 1)
 				if (gen !== this.#arrangeGen) return this.#end(token)
 				this.#o.onTiming?.({ kind: 'query', db: a.ms, trip: performance.now() - t0, windows: Object.keys(a.groupRows ?? {}).length || 1 })
-				this.error = null
+				this.#askError = null
 				if (a.labels && Object.keys(a.labels).length) this.#o.onLabels?.(a.labels)
 				const rows: Record<string, string[]> = {}
 				const take = (k: string, list: PageRow[]) => {

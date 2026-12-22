@@ -247,58 +247,42 @@ describe('QuerySource with keepUnsaved', () => {
 			await Promise.race([read, pass(5000)])
 			return s
 		}
-		// A closed tab hears nothing more: its listeners go with it (a QuerySource has no stop of its own).
-		const heard: (() => void)[] = []
-		const spies = [window, document].map((on) => {
-			const add = on.addEventListener.bind(on) as (...a: unknown[]) => void
-			return vi.spyOn(on as Window, 'addEventListener').mockImplementation(((t: string, l: EventListener, o?: unknown) => {
-				heard.push(() => on.removeEventListener(t, l, o as EventListenerOptions))
-				add(t, l, o)
-			}) as never)
-		})
-		const close = async () => {
+		const close = async (s: QuerySource) => {
 			window.dispatchEvent(new Event('pagehide'))
-			for (const off of heard.splice(0)) off()
+			s.stop()
 			await pass(0)
 			tab++
 			vi.clearAllTimers()
 		}
-		try {
-			let s = await visit()
-			const last = new Map<string, string>()
-			let typed = 0
-			for (const step of steps) {
-				const row = step.n % 2 ? 'a' : 'b'
-				if (step.do === 'type') {
-					// Nobody types in what isn't on screen yet.
-					if (!s.has(row) || !s.bodyLoaded(row)) continue
-					const v = `v${++typed}`
-					if (step.n % 3) (s.setBody(row, doc(v)), last.set(`body ${row}`, v))
-					// While the store refuses a value it goes back (told in `error`): not this test's.
-					else if (mood !== 'fail') (s.write([{ row, field: 'name', value: v }]), last.set(`name ${row}`, v))
-				} else if (step.do === 'wait') await pass(step.n)
-				else if (step.do === 'hide') hide()
-				else if (step.do === 'slow') slow = step.n
-				else if (step.do === 'close') {
-					await close()
-					s = await visit()
-				} else if (step.do in MOODS) mood = MOODS[step.do]
-			}
-			await close()
-			mood = 'ok'
-			slow = 0
-			await visit()
-			await pass(0)
-			await close()
-			for (const [what, v] of last) {
-				const [kind, row] = what.split(' ')
-				const now = kind === 'body' ? JSON.stringify(bodies.get(row) ?? null) : JSON.stringify(rows.get(row)!.name)
-				if (!now.includes(`"${v}"`)) return `${what} is ${now}, last typed ${v}`
-			}
-			return null
-		} finally {
-			for (const spy of spies) spy.mockRestore()
+		let s = await visit()
+		const last = new Map<string, string>()
+		let typed = 0
+		for (const step of steps) {
+			const row = step.n % 2 ? 'a' : 'b'
+			if (step.do === 'type') {
+				// Nobody types in what isn't on screen yet.
+				if (!s.has(row) || !s.bodyLoaded(row)) continue
+				const v = `v${++typed}`
+				if (step.n % 3) (s.setBody(row, doc(v)), last.set(`body ${row}`, v))
+				else (s.write([{ row, field: 'name', value: v }]), last.set(`name ${row}`, v))
+			} else if (step.do === 'wait') await pass(step.n)
+			else if (step.do === 'hide') hide()
+			else if (step.do === 'slow') slow = step.n
+			else if (step.do === 'close') {
+				await close(s)
+				s = await visit()
+			} else if (step.do in MOODS) mood = MOODS[step.do]
 		}
+		await close(s)
+		mood = 'ok'
+		slow = 0
+		await close(await visit())
+		for (const [what, v] of last) {
+			const [kind, row] = what.split(' ')
+			const now = kind === 'body' ? JSON.stringify(bodies.get(row) ?? null) : JSON.stringify(rows.get(row)!.name)
+			if (!now.includes(`"${v}"`)) return `${what} is ${now}, last typed ${v}`
+		}
+		return null
 	}
 	it('keeps the last thing typed, with a database that hangs or loses its answer', () => explore({ ...PERSON, remove: 0, hangs: 1, answerLost: 1 }, check), 60_000)
 	it('and with one that fails', () => explore({ ...PERSON, remove: 0, fails: 1 }, check), 60_000)
