@@ -34,7 +34,10 @@
 	import * as Select from '../select'
 	import { Button } from '../button'
 	import { Switch } from '../switch'
+	import ThemeMenu from '../theme-picker/theme-menu.svelte'
+	import ParasolIcon from '../../icon.svelte'
 	import SettingRow from '../../desktop/SettingRow.svelte'
+	import { viewport } from '../../viewport.svelte'
 	import type { SidebarCollapse } from '../../desktop/sidebar'
 	import LookSettings from './look-settings.svelte'
 	import { themeGroups, themeLabel, type ThemeChoice, type ThemeState } from '../../theme.svelte'
@@ -53,8 +56,8 @@
 	}: {
 		/** The app's theme (createTheme): the page's theme choice reads and sets it. */
 		theme: ThemeState
-		/** The app's look (createLook), shown on top of the theme. */
-		look: LookState
+		/** The app's look (createLook), shown on top of the theme. Left out, the page has no Look rows (a phone, where a layout has nothing to show). */
+		look?: LookState
 		/** Customize the look somewhere the app shows beside it (ThemeMenu's Look page). */
 		oncustomize?: () => void
 		/** What the app's Sidebar collapses to (its `collapse`): adds a Sidebar section to choose. */
@@ -93,7 +96,7 @@
 		{ value: 'hidden', label: 'Hidden' },
 	]
 
-	const preset = $derived(matchingPreset(look.current))
+	const preset = $derived(look && matchingPreset(look.current))
 	let trigger = $state<HTMLElement | null>(null)
 	/** A new theme crossfades in (flourish 39, `revealTheme`). */
 	function setTheme(v: string) {
@@ -105,32 +108,41 @@
 
 <!-- A section of one row named like the row has no heading: "Theme" over "Theme" said it twice. -->
 <section class="parasol-appearance" aria-label="Theme">
-	<SettingRow label="Theme" description={say("System follows your computer’s light or dark mode.")}>
-		<Select.Root type="single" value={theme.choice} onValueChange={setTheme}>
-			<Select.Trigger size="sm" aria-label="Theme" bind:ref={trigger}>{themeLabel(theme.choice)}</Select.Trigger>
-			<Select.Content align="end">
-				{#each THEME_CHOICES as g (g.id)}
-					<Select.Group>
-						{#if g.label}<Select.GroupHeading>{g.label}</Select.GroupHeading>{/if}
-						{#each g.choices as c (c)}<Select.Item value={c} label={themeLabel(c)} />{/each}
-					</Select.Group>
-				{/each}
-			</Select.Content>
-		</Select.Root>
+	<SettingRow label="Theme" description={say(`System follows your ${viewport.phone ? 'phone' : 'computer'}’s light or dark mode.`)}>
+		{#if viewport.phone}
+			<!-- The Theme page itself, over Settings: Back comes back here. -->
+			<ThemeMenu {theme}>
+				{#snippet trigger(props)}<Button {...props} variant="outline" size="sm" aria-label="Theme: {themeLabel(theme.choice)}" data-testid="appearance-theme">{themeLabel(theme.choice)}<ParasolIcon name="lucide:chevron-right" class="size-4 text-muted-foreground" /></Button>{/snippet}
+			</ThemeMenu>
+		{:else}
+			<Select.Root type="single" value={theme.choice} onValueChange={setTheme}>
+				<Select.Trigger size="sm" aria-label="Theme" bind:ref={trigger}>{themeLabel(theme.choice)}</Select.Trigger>
+				<Select.Content align="end">
+					{#each THEME_CHOICES as g (g.id)}
+						<Select.Group>
+							{#if g.label}<Select.GroupHeading>{g.label}</Select.GroupHeading>{/if}
+							{#each g.choices as c (c)}<Select.Item value={c} label={themeLabel(c)} />{/each}
+						</Select.Group>
+					{/each}
+				</Select.Content>
+			</Select.Root>
+		{/if}
 	</SettingRow>
 </section>
 
-<section class="parasol-appearance" aria-label={oncustomize ? 'Look' : undefined} aria-labelledby={oncustomize ? undefined : 'parasol-appearance-look'}>
-	{#if !oncustomize}<h2 class="parasol-appearance-heading" id="parasol-appearance-look">Look</h2>{/if}
-	{#if oncustomize}
-		<SettingRow label="Look" description={say("Layout, tones, backdrop, glass and grain, on top of the theme. Customize it beside the app, so each change shows as you make it.")}>
-			<span class="parasol-appearance-value">{preset?.name ?? 'Custom'}</span>
-			<Button size="sm" variant="secondary" onclick={oncustomize} data-testid="appearance-customize">Customize…</Button>
-		</SettingRow>
-	{:else}
-		<LookSettings {theme} {look} {descriptions} />
-	{/if}
-</section>
+{#if look}
+	<section class="parasol-appearance" aria-label={oncustomize ? 'Look' : undefined} aria-labelledby={oncustomize ? undefined : 'parasol-appearance-look'}>
+		{#if !oncustomize}<h2 class="parasol-appearance-heading" id="parasol-appearance-look">Look</h2>{/if}
+		{#if oncustomize}
+			<SettingRow label="Look" description={say("Layout, tones, backdrop, glass and grain, on top of the theme. Customize it beside the app, so each change shows as you make it.")}>
+				<span class="parasol-appearance-value">{preset?.name ?? 'Custom'}</span>
+				<Button size="sm" variant="secondary" onclick={oncustomize} data-testid="appearance-customize">Customize…</Button>
+			</SettingRow>
+		{:else}
+			<LookSettings {theme} {look} {descriptions} />
+		{/if}
+	</section>
+{/if}
 
 {#if collapse}
 	<section class="parasol-appearance" aria-labelledby="parasol-appearance-sidebar">

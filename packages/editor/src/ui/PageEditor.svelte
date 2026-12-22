@@ -61,6 +61,13 @@
   right-click menu (EditorMenu.svelte) and the Paste as menu after a pasted address (UrlPasteMenu.svelte). Extensions' own UI
   (`ui` components) is drawn after them, each given `{ view }`.
 -->
+<script module lang="ts">
+	import { touchLater, whenTouched } from '@parasolui/ui/overlay'
+
+	/** The keyboard toolbar and the held block's card are a touch screen's, so they load apart from the page. */
+	const touchTools = whenTouched(() => import('./touch-tools'))
+</script>
+
 <script lang="ts">
 	import { onDestroy, onMount, tick, untrack, type Component } from 'svelte'
 	import type { Node } from 'prosemirror-model'
@@ -108,10 +115,10 @@
 	import FormatBar from './FormatBar.svelte'
 	import type { LinkSearch } from '../extensions/link'
 	import SlashMenu from './SlashMenu.svelte'
-	import KeyboardToolbar from './KeyboardToolbar.svelte'
-	import KeyboardToolbarHosted from './KeyboardToolbarHosted.svelte'
 	import { touchScreen } from './touch-dock.svelte'
 	import { keyboardToolbarHost } from './keyboard-host.svelte'
+	import { blockActionsAt } from './block-actions'
+	import type { BlockMenuOpen } from '../extensions/block-handles'
 	import { findExtensions } from './find-ui'
 	import { emojiExtensions, type EmojiSearch } from './emoji-ui'
 	import { toggleHeadings as toggleHeadingsExt } from '../extensions/toggle-heading'
@@ -393,6 +400,25 @@
 	}
 	let unsaved: Node | null = null
 	let blockMenu: BlockMenu
+	/** The block menu from its grip, a key or the keyboard toolbar. Where a picture's bar isn't shown (a touch screen), its rows are here too. */
+	function openBlockMenu(m: Parameters<BlockMenuOpen>[0]) {
+		const own = view && touch && m.blocks.length === 1 ? blockActionsAt(view, m.blocks[0]) : undefined
+		blockMenu.open({ ...m, own })
+	}
+	/** A finger held a block: its menu, drawn by the shell around the page where there is one. */
+	function holdBlock({ pos, x, y }: { pos: number; x: number; y: number }) {
+		const v = view
+		const node = v?.state.doc.nodeAt(pos)
+		if (!v || !node) return
+		const own = blockActionsAt(v, pos)
+		const host = keyboardToolbarHost()
+		if (!host?.card) return blockMenu.open({ blocks: [pos], boxed: false, anchor: { x, y }, keyboard: false, own, touch: true })
+		const card = host.card
+		touchTools().then(
+			(m) => !v.isDestroyed && v.state.doc.nodeAt(pos) === node && m.showHeldCard(card, v, pos, own),
+			(err) => console.error("The block's menu didn't load", err),
+		)
+	}
 
 	let bar = $state<BarState | null>(null)
 	let slash = $state<SlashState | null>(null)
@@ -483,6 +509,11 @@
 	const toolbarShown = $derived(touch && keyboardToolbar && typing && !readOnly && !unreadable)
 	// A host outside the page (a native shell's bar on its keyboard) draws it instead.
 	const toolbarHost = $derived(keyboardToolbarHost())
+	/** The toolbar's code, once it's in: a page with a mouse never fetches it. */
+	let tools = $state.raw<Awaited<ReturnType<typeof touchTools>>>()
+	$effect(() => {
+		if (toolbarShown && !tools) touchTools().then((m) => (tools = m), (err) => console.error("The keyboard toolbar didn't load", err))
+	})
 	/** When it last lost focus: the browser often takes it a moment before the editor is removed. */
 	let blurredAt = 0
 	// Hemingway mode follows the prop: on with its options, off with null. Read whole, so a change to one option applies.
@@ -711,7 +742,7 @@
 			onerror: fail,
 			title: titled?.title,
 			onsection: (path) => untrack(() => (path ? onsection?.(path) : onsectiongone?.())),
-			blockMenu: { onmenu: (m) => blockMenu.open(m), grip: (el) => shellTooltip({ text: 'Drag to move, click for options', keys: '⌘/' })(el) },
+			blockMenu: { onmenu: openBlockMenu, onhold: holdBlock, onlift: () => keyboardToolbarHost()?.lift?.(), touches: touchLater, grip: (el) => shellTooltip({ text: 'Drag to move, click for options', keys: '⌘/' })(el) },
 			insertLine: { line: insertLine, button: (el) => shellTooltip({ text: 'Insert a paragraph here' })(el) },
 			toggleChevron: (el) => {
 				// Open or Close, as the toggle is now; the tip is put back with the new word on each change.
@@ -790,10 +821,12 @@
 {#if editor}
 	<FormatBar bind:this={formatBar} view={editor} bind:bar bind:linkDraft near={editor.dom} {remeasure} {linkOptions} {linkSearch} keyboardBar={touch && keyboardToolbar} />
 	<SlashMenu {slash} {matches} {hits} bind:index={slashIndex} bind:list={slashEl} near={editor.dom} docked={touch} above={toolbarShown && !toolbarHost ? toolbarHeight : 0} onpick={(item) => pickSlash(item)} onmention={(hit) => pickMention(hit)} />
-	{#if toolbarShown && toolbarHost}
-		<KeyboardToolbarHosted view={editor} {revision} host={toolbarHost} onlink={showLinkField} canLink={canEditLink} onpick={(kind) => pick(kind)} />
-	{:else if toolbarShown}
-		<KeyboardToolbar view={editor} {revision} near={editor.dom} bind:height={toolbarHeight} onlink={showLinkField} canLink={canEditLink} />
+	{#if toolbarShown && tools}
+		{#if toolbarHost}
+			<tools.KeyboardToolbarHosted view={editor} {revision} host={toolbarHost} onlink={showLinkField} canLink={canEditLink} onpick={(kind) => pick(kind)} />
+		{:else}
+			<tools.KeyboardToolbar view={editor} {revision} near={editor.dom} bind:height={toolbarHeight} onlink={showLinkField} canLink={canEditLink} />
+		{/if}
 	{/if}
 	<UrlPasteMenu url={urlMenu} view={editor} near={editor.dom} />
 	<EditorMenu view={editor} readOnly={readOnly || unreadable} onblocks={(m) => blockMenu.open(m)} onlink={showLinkField} onerror={fail} webSearch={webSearch === true ? WEB_SEARCH_URL : webSearch || null} textItems={menuItems} opener={appLinks} />

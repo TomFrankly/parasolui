@@ -24,6 +24,8 @@
 	import { searchScrollsToTop } from "../../search-scroll";
 	import { focusBeside } from "../../restore-focus";
 	import { clickAway } from "../../click-away";
+	import { onlyOwnClicks } from "../../openMenu.js";
+	import { phoneSheet } from "../../phone-sheet";
 	import ParasolIcon from "../../icon.svelte";
 	import { shellTooltip } from "../../desktop/shellTooltip.svelte";
 	import { Button } from "../button/index.js";
@@ -426,6 +428,8 @@
 			{@attach paperMenu(() => customAnchor)}
 			{@attach clickAway(() => setOpen(false))}
 			{@attach holdWidth}
+			{@attach onlyOwnClicks}
+			{@attach phoneSheet({ close: () => setOpen(false) })}
 		>
 			{#if top}<div class={menuPartClass}>{@render top()}</div>{/if}
 			{#if search}

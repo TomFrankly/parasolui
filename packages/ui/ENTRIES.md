@@ -561,6 +561,7 @@ Anything else in the package is private and can move.
 - `type NamedGradient`
 - `type Picture`
 - `type PictureBrowseSource`
+- `type PictureHost`
 - `type Source`
 - `browsePictures`
 - `clampZoom`
@@ -582,12 +583,14 @@ Anything else in the package is private and can move.
 - `openPicturePage`
 - `pageLabel`
 - `pictureFromLink`
+- `pictureHost`
 - `pictureItem`
 - `pictureOf`
 - `pictureSources`
 - `sameFrame`
 - `savingData`
 - `searchPictures`
+- `setPictureHost`
 - `srcOf`
 - `srcsetOf`
 - `stillOf`
@@ -1640,7 +1643,9 @@ Anything else in the package is private and can move.
 - `parasolPortalTo`
 - `setShadcnPortalTarget`
 - `toFixedFrame`
+- `touchLater`
 - `watchEscLayers`
+- `whenTouched`
 
 ## `@parasolui/ui/persisted`
 
@@ -1816,6 +1821,8 @@ Anything else in the package is private and can move.
 ## `@parasolui/ui/styles/kit.css` (file)
 
 ## `@parasolui/ui/styles/motion.css` (file)
+
+## `@parasolui/ui/styles/phone-sheet.css` (file)
 
 ## `@parasolui/ui/styles/look.css` (file)
 

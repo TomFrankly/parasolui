@@ -1,4 +1,9 @@
 <!-- DropdownMenu: actions with icons and shortcuts, a checkbox row, a radio group and a destructive row; a radio group whose rows start with an avatar; a long menu you type to filter, a short one picked with number keys, and a submenu; a settings menu whose submenu rows show their current value and whose on/off settings are switch rows. -->
+<script module lang="ts">
+	// Below the phone breakpoint its menus are phone-sheet.css's sheets.
+	export const also = ['part:phone-sheet-css']
+</script>
+
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'

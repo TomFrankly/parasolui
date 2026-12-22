@@ -14,6 +14,8 @@
 	import type { ComponentProps } from "svelte";
 	import { keepScrollGutter } from "../../scroll-gutter";
 	import { sideFit } from "../../side-fit.svelte";
+	import { onlyOwnClicks } from "../../openMenu.js";
+	import { phoneSheet } from "../../phone-sheet";
 
 	let {
 		ref = $bindable(null),
@@ -29,13 +31,17 @@
 		collisionPadding = 8,
 		portalProps,
 		focusFallback,
+		sheet: asked,
 		...restProps
 	}: PopoverPrimitive.ContentProps & {
 		/** Props for the portal the popover renders into (`to`, `disabled`). */
 		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof PopoverPortal>>;
 		/** Where focus goes as it closes when what opened it is gone or hidden (Add cover, once the cover is in): else the document's first link. */
 		focusFallback?: () => HTMLElement | null | undefined;
+		/** On a phone it comes up as a sheet from the bottom (phone-sheet.ts). Off for one that must stay by its anchor. Default: on, and off for one that doesn't hold the focus (`trapFocus={false}`). */
+		sheet?: boolean;
 	} = $props();
+	const sheet = $derived(asked ?? restProps.trapFocus !== false);
 	keepScrollGutter();
 	// Inside a DesktopShell, flip and shift against the shell, not only the window.
 	const shellBoundary = popupBoundary();
@@ -79,6 +85,8 @@
 		{@attach restoreFocusOnClose({ fallback: () => focusFallback?.() })}
 		{@attach nameDialog()}
 		{@attach clickAway(close ? () => close() : false)}
+		{@attach onlyOwnClicks}
+		{@attach phoneSheet(sheet && { close: () => close?.() })}
 		{...restProps}
 		onOpenAutoFocus={(event: Event) => {
 			// Its trigger, found as it opens: Bits drops aria-controls before the close focus.

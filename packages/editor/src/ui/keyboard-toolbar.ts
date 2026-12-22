@@ -12,11 +12,12 @@ import { TextSelection, type EditorState } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import type { SlashItem } from '../core/extension';
 import { commandsOf, keyboardItemsOf, slashItemsOf } from '../core/runtime';
-import { blockKind, blockPosAt, deleteBlocks, duplicateBlocks, insertParagraph, turnBlocksInto, turnIntoFor, withGroupsAt, type BlockKind } from '../extensions/block-commands';
+import { blockKind, blockPosAt, deleteBlocks, duplicateBlocks, insertParagraph, turnBlocksInto, withGroupsAt, type BlockKind } from '../extensions/block-commands';
 import { COLORS, blockColorOf, colorLabel, isBlockColor, setBlockColor, textColorVar, tintVar, type BlockColor, type ColorName } from '../extensions/color';
 import { gripBlock } from '../extensions/block-handles';
 import type { KeyboardCardItem, KeyboardTool } from './keyboard-host.svelte';
 import { toggle, type MarkName } from '../extensions/marks';
+import { turnKinds } from './turn-kinds';
 
 /** The marks the toolbar sets, in the format bar's order. */
 export const TOOLBAR_MARKS: { name: MarkName; label: string; icon: string }[] = [
@@ -38,9 +39,6 @@ export function markActive(state: EditorState, name: MarkName): boolean {
 
 /** Toggles a mark on the selection, or on what's typed next. */
 export const toggleMark = (view: EditorView, name: MarkName) => toggle(name)(view.state, view.dispatch, view);
-
-/** The block kinds Turn into offers on this page. */
-export const turnKinds = (state: EditorState) => turnIntoFor(state.schema, slashItemsOf(state).map((item) => item.id));
 
 /** What the caret's block is now, in Turn into's ids (null for a picture or a divider). */
 export function caretKind(state: EditorState): BlockKind | null {
@@ -235,15 +233,14 @@ export function runKeyboardTool(view: EditorView, id: string, { onlink, onpick }
  * rows are Text color, then Background color, each Default and the nine colors), then Duplicate,
  * Insert above, Insert below and Delete. Cut and Copy are the phone's own selection menu's.
  */
-export function blockCard(state: EditorState): KeyboardCardItem[] {
-	const at = caretBlock(state);
+export function blockCard(state: EditorState, at = caretBlock(state)): KeyboardCardItem[] {
 	const node = at < 0 ? null : state.doc.nodeAt(at);
 	if (!node) return [];
 	const out: KeyboardCardItem[] = [];
-	const kind = caretKind(state);
+	const kind = at === caretBlock(state) ? caretKind(state) : blockKind(node);
 	const turns = blockKind(node) !== null ? turnKinds(state) : [];
 	if (turns.length) out.push({ id: 'card:turn', label: 'Turn into', icon: 'lucide:repeat-2', group: 'block', items: turns.map((t) => ({ id: `card:turn:${t.id}`, label: t.label, icon: t.icon, pressed: t.id === kind })) });
-	if (state.schema.marks.textColor) {
+	if (state.schema.marks.textColor && !node.isAtom) {
 		const current = blockColorOf([node]);
 		// As the block menu's Color: Default means no color, and only the Text one shows as current.
 		const page = (group: string, value: (c: ColorName) => BlockColor, swatch: (c: ColorName) => Pick<KeyboardCardItem, 'color' | 'tint'>, text: boolean): KeyboardCardItem[] => [
@@ -267,10 +264,9 @@ export function blockCard(state: EditorState): KeyboardCardItem[] {
 	return out;
 }
 
-/** Does one of `blockCard`'s rows on the caret's block. False for an id it doesn't know. */
-export function runBlockCard(view: EditorView, id: string): boolean {
+/** Does one of `blockCard`'s rows on the caret's block, or the one at `at`. False for an id it doesn't know. */
+export function runBlockCard(view: EditorView, id: string, at = caretBlock(view.state)): boolean {
 	const { state } = view;
-	const at = caretBlock(state);
 	if (at < 0) return false;
 	const what = id.replace(/^card:/, '');
 	if (what.startsWith('turn:')) {
@@ -290,3 +286,7 @@ export function runBlockCard(view: EditorView, id: string): boolean {
 	if (what === 'delete') return deleteBlocks([at])(state, view.dispatch);
 	return false;
 }
+
+/** What a held block's menu calls it. */
+const HELD_NAMES: Record<string, string> = { image: 'Image', video: 'Video', embed: 'Video', horizontal_rule: 'Divider', page: 'Page' };
+export const heldName = (type: string): string => HELD_NAMES[type] ?? 'Block';

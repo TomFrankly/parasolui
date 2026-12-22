@@ -449,6 +449,10 @@ down Bits UI's own hover and focus closes, the SubTrigger closes it after `SUBME
 another row, and the SubContent lays a scrim under the menus that takes the dismissing click.
 Don't hand-roll a flyout.
 
+On a phone (below 720px) a menu is a sheet from the bottom of the screen and a submenu is a page
+over it, opened by a tap or click, never by hover, with Back on its head. The kit does this for
+every DropdownMenu, ContextMenu, Select, Combobox and Popover.
+
 ## 16. Shortcuts are one chip per key
 
 Every keyboard shortcut the app shows is drawn as small rounded chips, one per key: ⌃ ⇧ P is
@@ -2084,6 +2088,10 @@ text, pushes into the gutter (it was clipped in the item pane) and looks heavier
 moves. A narrow pill the height of a line lines up with the text and still gives a 16 px wide
 target in the direction you grab it.
 
+A finger has no hover, so a touch screen shows no block grip: holding a block lifts it, dragging then
+moves it, and letting go opens its menu. What the grip's menu does is also in the keyboard toolbar
+(Block options), so no action needs the hold.
+
 **Do:** the page editor's grip (`blockHandles.ts`, `.pm-grip`) and the table's row grip
 (`RowGutter.svelte`) are the reference; copy their size and the dots icon.
 
@@ -2264,7 +2272,9 @@ image property (a table cell, a page's property list, a picture slot), a page's 
 (ItemPage's, a DetailPanel hero) and a picture block in the page editor. A double-click on a
 gallery card, a board card or a list row opens its page, picture included, and never the
 lightbox: there the picture only stands for the row. A single click never opens the lightbox; it
-does what a click does on any other value (selects it, or edits it). *(2026-11-21,
+does what a click does on any other value (selects it, or edits it). Under a finger, a tap on a
+picture in a page opens it: there is no pointer to select it with first, and holding it opens its
+menu. *(2026-11-21,
 from a model-built test app: a hero opened on a click, a picture slot on a click, a table cell on a
 double-click, and a DetailPanel hero or an editor picture not at all.)*
 

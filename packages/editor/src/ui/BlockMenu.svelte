@@ -20,29 +20,39 @@
 	import { quoteSizeOf, setQuoteSize, type QuoteSize } from '../extensions/quote'
 	import BlockColorMenu from './BlockColorMenu.svelte'
 	import { keyLabel } from './keys'
-	import { turnKinds } from './keyboard-toolbar'
+	import { turnKinds } from './turn-kinds'
 	import { servicesOf } from '../core/runtime'
 	import { canTrash, deletePicture } from '../extensions/media'
+	import type { BlockActions } from './block-actions'
 
 	let { view }: { /** The editor, once it's made. */ view: () => EditorView | undefined } = $props()
 
 	/** The menu's blocks (their starts, in one container): the grip's block, or every box-selected one; `boxed` when they're a box selection. */
-	type BlockMenu = { blocks: number[]; boxed: boolean; anchor: HTMLElement | { x: number; y: number }; keyboard: boolean; kind: BlockKind | null; turns: boolean; up: boolean; down: boolean; callout: { icon: boolean; kind: boolean } | null; quote: { size: QuoteSize } | null }
+	type BlockMenu = { own?: BlockActions; touch: boolean; blocks: number[]; boxed: boolean; anchor: HTMLElement | { x: number; y: number }; keyboard: boolean; kind: BlockKind | null; turns: boolean; up: boolean; down: boolean; callout: { icon: boolean; kind: boolean } | null; quote: { size: QuoteSize } | null }
 	let blockMenu = $state<BlockMenu | null>(null)
+	/** The last menu was a finger's: closing it leaves focus alone. */
+	let held = false
+	/** The keyboard toolbar's Block options, when it was pressed with focus on it (by key): Esc goes back to it. */
+	let opener: HTMLElement | null = null
 	// The kit ContextMenu opens beside the grip (drawn by ProseMirror, so it opens from code), and focus goes back to the page.
 	const blockMenuAt = $derived(blockMenu && { at: blockMenu.anchor, keyboard: blockMenu.keyboard, returnTo: null })
 
 	/** Opens the menu beside `anchor`: the grip, or a point (a right-click). */
-	export function open({ blocks, boxed, anchor, keyboard }: { blocks: number[]; boxed: boolean; anchor: HTMLElement | { x: number; y: number }; keyboard: boolean }) {
+	export function open({ blocks, boxed, anchor, keyboard, own, touch = false }: { blocks: number[]; boxed: boolean; anchor: HTMLElement | { x: number; y: number }; keyboard: boolean; /** The block's own rows (a picture's), above the menu's. */ own?: BlockActions; /** A finger held the block: focus, and the keyboard with it, stays where it is. */ touch?: boolean }) {
 		const v = view()
 		if (!v) return
 		const { doc } = v.state
+		held = touch
+		const from = document.activeElement
+		opener = from instanceof HTMLElement && from.closest('[data-keyboard-toolbar]') ? from : null
 		// A grip beside a block outside the box selection lets the box go; inside it, the box stays while the menu has focus.
 		if (!boxed) selectBlocks(v, [])
 		holdBlockSelection(v, boxed)
 		const nodes = nodesAt(doc, blocks)
 		const kinds = new Set(nodes.map((n) => blockKind(n)))
 		blockMenu = {
+			own,
+			touch,
 			blocks,
 			boxed,
 			anchor,
@@ -64,14 +74,19 @@
 		holdBlockSelection(v, false)
 		releaseBlockMenu(v)
 	}
+	/** A row was picked: it closes, and focus is the page's. */
+	function picked() {
+		opener = null
+		close()
+	}
 	/** Runs a block command on the menu's blocks; the menu closes and the page has focus again. */
 	function onBlocks(run: (v: EditorView, m: BlockMenu) => void) {
 		const m = blockMenu
 		const v = view()
 		if (!v || !m) return
 		run(v, m)
-		close()
-		v.focus()
+		picked()
+		if (!m.touch) v.focus()
 	}
 	/** A box selection stays selected after a move or a copy (on the moved blocks, or the copies). */
 	const boxedDispatch = (v: EditorView, m: BlockMenu) => (tr: Parameters<EditorView['dispatch']>[0]) => v.dispatch(m.boxed ? keepBoxed(tr) : tr)
@@ -108,11 +123,16 @@
 		if (!v || !m || !paths || node?.type.name !== 'image' || !canTrash(String(node.attrs.src ?? ''), paths))
 			return onBlocks((v, m) => deleteBlocks(m.blocks)(v.state, v.dispatch))
 		const at = m.blocks[0]
-		close()
-		void deletePicture(v, at, paths).finally(() => v.isDestroyed || v.focus())
+		picked()
+		void deletePicture(v, at, paths).finally(() => v.isDestroyed || m.touch || v.focus())
 	}
 	// The turned blocks stay selected when they were (only those at the first one's depth turn).
 	const turnMenu = (kind: BlockKind) => onBlocks((v, m) => turnKeepingSelection(m.blocks, kind, m.boxed)(v.state, v.dispatch))
+	/** One of the block's own rows (a picture's Add caption). The rows go with the menu, so what to do is read before it closes. */
+	const ownMenu = (own: BlockActions, id: string) => {
+		picked()
+		own.run(id)
+	}
 	/** Cut and Copy write what ⌘C would for the menu's blocks (selected first, when ⌘/ opened it on the caret's block). */
 	const clipMenu = (cut: boolean) =>
 		onBlocks((v, m) => {
@@ -127,13 +147,23 @@
 		class="min-w-56"
 		onCloseAutoFocus={(e) => {
 			e.preventDefault()
-			view()?.focus()
+			if (opener?.isConnected) opener.focus()
+			else if (!held) view()?.focus()
 		}}
 		aria-label="Block"
 		data-testid="block-menu"
 	>
 		{#if blockMenu}
 			{@const m = blockMenu}
+			{#if m.own}
+				{@const own = m.own}
+				{@const rows = own.rows()}
+				{#each rows as row, i (row.id)}
+					{#if i && row.group !== rows[i - 1].group}<ContextMenu.Separator />{/if}
+					<ContextMenu.Item disabled={row.disabled} onSelect={() => ownMenu(own, row.id)} data-testid="block-own-{row.id}"><ParasolIcon name={row.icon ?? ''} />{row.label}</ContextMenu.Item>
+				{/each}
+				<ContextMenu.Separator />
+			{/if}
 			<ContextMenu.Item onSelect={() => clipMenu(true)} data-testid="block-cut"><ParasolIcon name="lucide:scissors" />Cut<ContextMenu.Shortcut keys="⌘X" /></ContextMenu.Item>
 			<ContextMenu.Item onSelect={() => clipMenu(false)} data-testid="block-copy"><ParasolIcon name="lucide:copy" />Copy<ContextMenu.Shortcut keys="⌘C" /></ContextMenu.Item>
 			<ContextMenu.Item onSelect={duplicateMenu} data-testid="block-duplicate"><ParasolIcon name="lucide:copy-plus" />Duplicate<ContextMenu.Shortcut keys="⌘D" /></ContextMenu.Item>
