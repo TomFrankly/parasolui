@@ -897,7 +897,7 @@ What's left is mostly the browser laying a long page out again after a block is 
 
 `index.ts` is the package's main entry; `schema` there is the `page` preset's schema. The
 subpaths, and nothing else: `@parasolui/editor/page-editor`, `/page-preview`, `/styles/editor.css`,
-`/schema`, `/markdown-paste`, `/markdown`, `/import` (Markdown, HTML and Word files read into a
+`/schema`, `/merge` (two versions of a page merged), `/markdown-paste`, `/markdown`, `/import` (Markdown, HTML and Word files read into a
 page), `/media`, `/mention-core`, `/preview`, `/preview-json` (a stored page's first picture and
 opening text, with no editor code), `/title-flow` (a page title's caret moves into and out
 of the editor), `/bench` (the long-page benchmark), `/source` (a page's Markdown to edit as
