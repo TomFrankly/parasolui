@@ -194,7 +194,7 @@ function stored(): Saved | null {
 }
 
 /** What another window can change too, as it was when this one last read or wrote it: what's different now, in either, is a change to keep. */
-type Shared = Pick<Saved, 'marks' | 'sent' | 'settings'>;
+type Shared = Omit<Saved, 'on' | 'tool' | 'pos'>;
 let seen: Shared = { marks: [], sent: [], settings: {} };
 const copy = <T,>(value: T): T => JSON.parse(JSON.stringify(value));
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);

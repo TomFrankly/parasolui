@@ -20,6 +20,7 @@
 	const toaster = createToaster()
 
 	let open = $state(false)
+	let feedback = $state('')
 	let size = $state(10)
 	let seconds = $state(60)
 	let name = $state('Old name')
@@ -55,10 +56,11 @@
 {#if at === 'dialog' || at === 'drawer'}
 	{@const Part = at === 'dialog' ? Dialog : Drawer}
 	<Button onclick={() => (open = true)}>Open</Button>
-	<Part.Root bind:open>
+	<Part.Root bind:open unsaved={feedback !== ''}>
 		<Part.Content class="flex flex-col gap-3 p-6">
 			<Part.Title>Edit</Part.Title>
-			<Textarea aria-label="Feedback" />
+			<Textarea aria-label="Feedback" bind:value={feedback} />
+			<Button onclick={() => ((open = false), (feedback = ''))}>Send</Button>
 			<NumberField bind:value={size} label="Size" />
 			<TimeField bind:value={seconds} label="Length" />
 			<InlineEdit value={name} bind:editing={renaming} label="Name" oncommit={(text) => text && (name = text)} />

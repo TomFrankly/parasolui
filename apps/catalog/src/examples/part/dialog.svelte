@@ -1,4 +1,4 @@
-<!-- The surface Dialog as a form, a solid one holding a list, and Dialog.Danger at both of its levels. -->
+<!-- The surface Dialog as a form, a solid one holding a list, and Dialog.Danger at both of its levels, and one that asks before it drops what was typed. -->
 <script module lang="ts">
 	export const also = ['part:surface-css']
 </script>
@@ -7,6 +7,7 @@
 	import { Button } from '@parasolui/ui/button'
 	import * as Dialog from '@parasolui/ui/dialog'
 	import { Input } from '@parasolui/ui/input'
+	import { Textarea } from '@parasolui/ui/textarea'
 
 	let name = $state('Reading list')
 	let draft = $state('')
@@ -14,6 +15,8 @@
 	let clearing = $state(false)
 	let deleting = $state(false)
 	let logging = $state(false)
+	let writing = $state(false)
+	let feedback = $state('')
 	const runs = [
 		['Save to Reading list', 'Today 9:41'],
 		['Clip highlights', 'Yesterday'],
@@ -39,12 +42,14 @@
 		<Button size="sm" variant="secondary" onclick={() => (clearing = true)}>Clear history</Button>
 		<Button size="sm" variant="secondary" onclick={() => (deleting = true)}>Delete workspace</Button>
 		<Button size="sm" variant="secondary" onclick={() => (logging = true)}>Run log</Button>
+		<Button size="sm" variant="secondary" onclick={() => ((feedback = ''), (writing = true))}>Give feedback</Button>
 	</div>
 	<p class="readout">{last}</p>
 	<p class="caption">
 		The form opens in its field, and ↵ saves. “Clear history” can’t be undone, so it opens on Cancel and only ⌘↵ confirms.
 		“Delete workspace” arms once you type the name. “Run log” is <code>solid</code>: it stays a solid card when the
-		look’s panels are Glass or Frost, as a dialog holding a table should. Esc or a click on the scrim closes any of them.
+		look’s panels are Glass or Frost, as a dialog holding a table should. Esc or a click on the scrim closes any of them;
+		“Give feedback” asks first once you’ve typed something (<code>unsaved</code>).
 	</p>
 </div>
 
@@ -63,6 +68,22 @@
 		<Dialog.Footer>
 			<Dialog.Cancel>Cancel</Dialog.Cancel>
 			<Dialog.Action disabled={!draft.trim()} onclick={save}>Save</Dialog.Action>
+		</Dialog.Footer>
+	</Dialog.Content>
+</Dialog.Root>
+
+<Dialog.Root bind:open={writing} unsaved={feedback.trim() !== ''}>
+	<Dialog.Content look="surface" size="md">
+		<Dialog.Header>
+			<Dialog.Title>Give feedback</Dialog.Title>
+			<Dialog.Description>What’s working, and what isn’t?</Dialog.Description>
+		</Dialog.Header>
+		<Dialog.Body>
+			<Textarea bind:value={feedback} rows={5} aria-label="Feedback" />
+		</Dialog.Body>
+		<Dialog.Footer>
+			<Dialog.Cancel>Cancel</Dialog.Cancel>
+			<Dialog.Action disabled={!feedback.trim()} onclick={() => ((writing = false), (last = 'Feedback sent.'))}>Send</Dialog.Action>
 		</Dialog.Footer>
 	</Dialog.Content>
 </Dialog.Root>

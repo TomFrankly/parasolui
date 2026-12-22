@@ -1495,8 +1495,12 @@ Anything else in the package is private and can move.
 - `type LazyOptions`
 - `type OpenLaterOptions`
 - `RELOAD_SAYS`
+- `type ReloadPageOptions`
+- `beforeReload`
 - `lazy`
 - `openLater`
+- `reloadPage`
+- `reloadSays`
 - `whenIdle`
 
 ## `@parasolui/ui/list`

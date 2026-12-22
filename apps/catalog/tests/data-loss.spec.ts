@@ -28,8 +28,22 @@ async function open(on: BrowserContext | Page, at: string) {
 }
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 
+/** A finger pulling the drawer down by its handle: a mouse drag isn't what a phone sends. */
+async function swipeDown(page: Page) {
+	const handle = page.locator('[data-slot="drawer-handle"]')
+	await handle.click({ trial: true }) // once it has slid in
+	const box = (await handle.boundingBox())!
+	const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+	const cdp = await page.context().newCDPSession(page)
+	const touch = (type: string, at?: number) => cdp.send('Input.dispatchTouchEvent', { type: type as 'touchStart', touchPoints: at === undefined ? [] : [{ x, y: at }] })
+	await touch('touchStart', y)
+	for (let i = 1; i <= 10; i++) await touch('touchMove', y + i * 30)
+	await touch('touchEnd')
+}
+
 for (const part of ['dialog', 'drawer']) {
 	test.describe(`typed in a ${part}`, () => {
+		if (part === 'drawer') test.use({ hasTouch: true })
 		const outside = (page: Page) => page.mouse.click(8, 8)
 
 		test('a number, a time and a name typed just before a click outside are kept', async ({ page }) => {
@@ -61,20 +75,56 @@ for (const part of ['dialog', 'drawer']) {
 			await expect(given(page)).toHaveText('10 · 60 · Old name')
 		})
 
+		const written = async (page: Page) => {
+			await open(page, part)
+			await button(page, 'Open').click()
+			await page.getByRole('textbox', { name: 'Feedback' }).fill('Ten minutes of writing')
+		}
+		const asks = (page: Page) => page.getByTestId('discard-changes')
+
 		for (const [how, leave] of [
 			['Escape', (page: Page) => page.keyboard.press('Escape')],
 			['a click outside', outside],
+			['the browser’s Back', (page: Page) => page.goBack()],
+			...(part === 'dialog' ? [['its close button', (page: Page) => button(page, 'Close').click()] as const] : [['a swipe down', swipeDown] as const]),
 		] as const) {
 			test(`a long text isn’t gone after ${how}`, async ({ page }) => {
-				await open(page, part)
-				await button(page, 'Open').click()
-				await page.getByRole('textbox', { name: 'Feedback' }).fill('Ten minutes of writing')
+				await written(page)
+				for (let times = 0; times < 2; times++) {
+					await leave(page)
+					await expect(asks(page)).toContainText('Discard changes?')
+					await expect(button(page, 'Keep editing')).toBeFocused()
+					await page.keyboard.press('Enter')
+					await expect(asks(page)).toHaveCount(0)
+					await expect(page.getByRole('textbox', { name: 'Feedback' })).toHaveValue('Ten minutes of writing')
+				}
 				await leave(page)
-				await page.waitForTimeout(500)
-				if (!(await page.getByRole('dialog').isVisible())) await button(page, 'Open').click()
-				await expect(page.getByRole('textbox', { name: 'Feedback' })).toHaveValue('Ten minutes of writing')
+				await asks(page).getByRole('button', { name: 'Discard' }).click()
+				await expect(page.getByRole('dialog')).toHaveCount(0)
+				expect(page.url()).toContain(`at=${part}`)
 			})
 		}
+
+		test('sending it doesn’t ask, and Back then leaves the page as before', async ({ page }) => {
+			await page.goto(`${server.url}?at=tags`)
+			await written(page)
+			await button(page, 'Send').click()
+			await expect(page.getByRole('dialog')).toHaveCount(0)
+			await expect(asks(page)).toHaveCount(0)
+			await expect.poll(() => page.evaluate(() => history.state?.parasolUnsaved)).toBeUndefined()
+			await page.goBack()
+			await expect(page).toHaveURL(/at=tags/)
+		})
+
+		test('closing the tab asks while there’s something typed', async ({ page }) => {
+			const asked: string[] = []
+			page.on('dialog', (d) => (asked.push(d.type()), d.accept()))
+			await written(page)
+			await page.reload()
+			await button(page, 'Open').click()
+			await page.reload()
+			expect(asked).toEqual(['beforeunload'])
+		})
 	})
 }
 
