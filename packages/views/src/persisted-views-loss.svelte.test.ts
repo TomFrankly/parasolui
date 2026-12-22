@@ -114,9 +114,121 @@ describe('persistedViews with a store', () => {
 		const a = make(store)
 		await change(() => {}, 1000)
 		s.failing = false
-		await change(() => (a.view.name = 'x'), 5000)
+		// What a view does by itself as its source's properties arrive isn't a change of anyone's.
+		await change(() => a.view.fields.push({ id: 'new' }), 5000)
 		expect(s.all!.map((v) => v.name)).toEqual(['Kept'])
 	})
+	it('and a view made while they couldn’t be read joins them once they can', async () => {
+		const { s, store } = server([named('Kept')])
+		s.failing = true
+		const a = make(store)
+		await change(() => a.add!('board'), 1000)
+		expect(a.error).toBe('offline')
+		s.failing = false
+		await change(() => {}, 5000)
+		expect(s.all!.map((v) => v.name)).toEqual(['Kept', 'Board'])
+		expect([names(a), a.error]).toEqual([['Kept', 'Board'], null])
+	})
+	it('two devices change different things about one view: both stay', async () => {
+		const { s, store } = server([named('All')])
+		const a = make(store)
+		await change(() => {}, 1000)
+		s.all![0].fields[0].width = 300
+		s.all![0].density = 'roomy'
+		await change(() => (a.view.name = 'Renamed here'), 1000)
+		expect(s.all).toMatchObject([{ name: 'Renamed here', density: 'roomy', fields: [{ id: 'name', width: 300 }] }])
+		expect(a.view.density).toBe('roomy')
+	})
+	it('a view deleted here stays deleted, and one changed elsewhere meanwhile comes back', async () => {
+		const { s, store } = server([named('All'), named('B'), named('C')])
+		const a = make(store)
+		await change(() => {}, 1000)
+		s.all![2].name = 'C, from the phone'
+		await change(() => (a.remove!(a.all[2]), a.remove!(a.all[1])), 1000)
+		expect(s.all!.map((v) => v.name)).toEqual(['All', 'C, from the phone'])
+	})
+	it('a `load` that always gives what it first gave takes nothing back', async () => {
+		const { s, store } = server([named('All')])
+		const first = structuredClone(s.all)
+		const a = make({ ...store, load: async () => structuredClone(first) })
+		await change(() => {}, 1000)
+		await change(() => (a.view.name = 'one'), 1000)
+		await change(() => a.add!('board'), 1000)
+		await change(() => (a.view.name = 'two'), 1000)
+		expect(s.all!.map((v) => v.name)).toEqual(['one', 'two'])
+		expect(names(a)).toEqual(['one', 'two'])
+	})
+	it('views made here before the app had a store join the store’s; the first visit’s own don’t', async () => {
+		const before = make()
+		await change(() => before.add!('board'))
+		const { s, store } = server([named('Kept')])
+		make(store)
+		await change(() => {}, 1000)
+		expect(s.all!.map((v) => v.name)).toEqual(['Kept', 'Board'])
+	})
+	it('changes an earlier version of the kit had not sent go in, and take nothing out', async () => {
+		const [all, mine] = [named('All'), named('Made here')]
+		localStorage.setItem('t:views', JSON.stringify({ all: [{ ...all, name: 'Renamed here' }, mine], current: all.id, unsent: true, shared: true }))
+		const { s, store } = server([all, named('Made on the phone')])
+		make(store)
+		await change(() => {}, 1000)
+		expect(s.all!.map((v) => v.name).sort()).toEqual(['Made here', 'Made on the phone', 'Renamed here'])
+		expect(JSON.parse(localStorage.getItem('t:views')!)).not.toHaveProperty('unsent')
+	})
+	it('asks before closing only when neither the store nor this browser took a change', async () => {
+		const asks = () => {
+			const e = new Event('beforeunload', { cancelable: true })
+			window.dispatchEvent(e)
+			return e.defaultPrevented
+		}
+		const { s, store } = server([named('All')])
+		const a = make(store)
+		await change(() => {}, 1000)
+		s.failing = true
+		await change(() => (a.view.name = 'x'), 1000)
+		expect([a.error, asks()]).toEqual(['offline', false])
+		const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+			throw new DOMException('full', 'QuotaExceededError')
+		})
+		await change(() => (a.view.name = 'xy'), 1000)
+		expect(asks()).toBe(true)
+		full.mockRestore()
+		s.failing = false
+		await change(() => {}, 20_000)
+		expect([a.error, asks(), s.all![0].name]).toEqual([null, false, 'xy'])
+	})
+	it('two devices, at random: no view either made is lost', async () => {
+		for (let seed = 1; seed <= Number(process.env.RUNS ?? 60); seed++) {
+			localStorage.clear()
+			let n = seed
+			const random = () => ((n = (n * 16807) % 2147483647), n / 2147483647)
+			const { s, store } = server([named('All')])
+			const keys = ['one', 'two']
+			const open = (key: string) => persistedViews(key, () => fields, starters, { store, saveAfter: 100 })
+			const tabs = keys.map(open)
+			await change(() => {}, 200)
+			const made: string[] = []
+			for (let i = 0; i < 12; i++) {
+				const at = random() < 0.5 ? 0 : 1
+				const roll = random()
+				if (roll < 0.4) {
+					const name = `v${made.length}`
+					await change(() => (tabs[at].add!('list'), (tabs[at].view.name = name)), random() * 200)
+					made.push(name)
+				} else if (roll < 0.6) s.failing = !s.failing
+				else if (roll < 0.75) {
+					vi.clearAllTimers()
+					tabs[at] = open(keys[at])
+					await change(() => {}, 1)
+				} else await change(() => {}, random() * 1000)
+			}
+			s.failing = false
+			// Both come back one after the other, so neither's save lands on the other's.
+			vi.clearAllTimers()
+			for (const key of keys) (open(key), await change(() => {}, 5000))
+			expect(s.all!.map((v) => v.name), `seed ${seed}`).toEqual(expect.arrayContaining(made))
+		}
+	}, 60_000)
 	it('a change made before the store answered isn’t dropped', async () => {
 		const { s, store } = server([named('Kept')])
 		const slow: ViewStore = { ...store, load: () => new Promise((r) => setTimeout(() => r(structuredClone(s.all)), 1000)) }

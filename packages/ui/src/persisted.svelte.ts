@@ -11,6 +11,7 @@
  * - Storage that throws (private windows, a full quota) is ignored: remembering is a convenience.
  *   Where it isn't (text a person wrote), `onerror` hears each save that failed, to tell them, and closing the tab asks first.
  *   A save that failed is tried again on the next change and as the page leaves.
+ * - `error` is what the storage threw on the last save, until one works.
  * - Two tabs: a save puts this tab's changes into what's stored now, key by key (a list by its items), so
  *   it never takes away what another tab saved. `sync` also shows it here.
  * - What's stored and can't be used (`valid` turned it away, another type, not JSON) is left alone until
@@ -32,7 +33,12 @@ import { KeptCopies } from './copies.svelte'
 import { mergeValue } from './merge-values'
 import { askBeforeLeaving, onPageLeave } from './page-leave'
 
-export type Persisted<T> = { current: T; dispose(): void }
+export type Persisted<T> = {
+	current: T
+	/** What the storage threw on the last save, until a save works. Reactive. */
+	readonly error?: unknown
+	dispose(): void
+}
 
 export type PersistedOptions = {
 	/** Rejects what was saved (it reads as the default). */
@@ -136,6 +142,7 @@ export function persisted<T>(key: string, initial: T, options?: PersistedOptions
 		return valid && !valid(merged) ? (mine as T) : merged
 	}
 	let failed: (() => void)[] = []
+	let error = $state.raw<unknown>(null)
 	const settle = () => {
 		for (const off of failed.splice(0)) off()
 	}
@@ -149,14 +156,16 @@ export function persisted<T>(key: string, initial: T, options?: PersistedOptions
 			else localStorage.setItem(key, text)
 			saved = text
 			odd = false
+			error = null
 			settle()
 			return true
-		} catch (error) {
+		} catch (e) {
+			error = e
 			if (!failed.length && typeof window !== 'undefined') {
 				failed = [onPageLeave(() => save(JSON.stringify(current)))]
 				if (onerror) failed.push(askBeforeLeaving(() => failed.length > 0))
 			}
-			onerror?.(error)
+			onerror?.(e)
 			return false
 		}
 	}
@@ -214,6 +223,9 @@ export function persisted<T>(key: string, initial: T, options?: PersistedOptions
 		},
 		set current(value: T) {
 			current = value
+		},
+		get error() {
+			return error
 		},
 		dispose() {
 			off()

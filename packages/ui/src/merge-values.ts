@@ -15,6 +15,8 @@ export function sameValue(a: unknown, b: unknown): boolean {
 	const keys = Object.keys(a)
 	return keys.length === Object.keys(b).length && keys.every((k) => Object.hasOwn(b, k) && sameValue(a[k], b[k]))
 }
+/** A value as text that's the same whatever order its keys were made in (a database may hand them back in another). */
+export const sameText = (v: unknown): string => JSON.stringify(v, (_, x: unknown) => (plain(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x)) ?? ''
 /** Sets a key as the object's own, whatever its name (`__proto__`). */
 export const setOwn = (o: object, key: string, value: unknown) => Object.defineProperty(o, key, { value, writable: true, enumerable: true, configurable: true })
 
