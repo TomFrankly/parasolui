@@ -58,6 +58,21 @@ describe('SaveNotice', () => {
 		expect(new KeptCopies('k').list).toHaveLength(1)
 		vi.unstubAllGlobals()
 	})
+	it('says first which copy there’s no room for, until it’s stored', async () => {
+		vi.useFakeTimers()
+		const copies = new KeptCopies('k')
+		copies.keep({ of: 'a', label: 'Plan', why: 'gone', value: 'one' })
+		const room = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+			throw new DOMException('full', 'QuotaExceededError')
+		})
+		copies.keep({ of: 'b', label: 'Budget', why: 'refused', value: 'two' })
+		render(SaveNotice, { of: { error: 'offline', unsaved: true, copies } })
+		expect(words()).toContain('A change to “Budget” couldn’t be saved. This browser has no room to keep what you wrote, so copy it before you close the tab. (2 in all)')
+		room.mockRestore()
+		await vi.advanceTimersByTimeAsync(5001)
+		expect(words()).toContain('Your changes aren’t saved yet')
+		copies.discard()
+	})
 	it('copies a page as its words, and values with their names', () => {
 		const p = (text: string) => ({ type: 'paragraph', content: [{ type: 'text', text }] })
 		const doc = { type: 'doc', content: [p('one'), { type: 'bulletList', content: [{ type: 'listItem', content: [p('two')] }] }, { type: 'image', attrs: { src: '/a.png' } }, p('three')] }

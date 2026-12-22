@@ -46,9 +46,10 @@ export function copyText(copy: Pick<KeptCopy, 'value'>): string {
 /** What a kept copy is, in a sentence or two. */
 export function copyWords(copy: KeptCopy): string {
 	const it = copy.label ? `“${copy.label}”` : ''
-	if (copy.why === 'changed') return `${it || 'Something'} was changed in two places at once. The version that isn’t showing is kept here.`
-	if (copy.why === 'gone') return `${it || 'Something'} was deleted while you were changing it. What you wrote is kept here.`
-	if (copy.why === 'older') return `${it || 'Something'} has changed since you closed the app. What you wrote before then is kept here.`
-	if (copy.why === 'refused') return `A change${it && ` to ${it}`} couldn’t be saved. What you wrote is kept here.`
-	return 'Saved data the app couldn’t open is kept here.'
+	const kept = (what: string) => (copy.unkept ? `This browser has no room to keep ${what}, so copy it before you close the tab.` : `${what[0].toUpperCase()}${what.slice(1)} is kept here.`)
+	if (copy.why === 'changed') return `${it || 'Something'} was changed in two places at once. ${kept('the version that isn’t showing')}`
+	if (copy.why === 'gone') return `${it || 'Something'} was deleted while you were changing it. ${kept('what you wrote')}`
+	if (copy.why === 'older') return `${it || 'Something'} has changed since you closed the app. ${kept('what you wrote before then')}`
+	if (copy.why === 'refused') return `A change${it && ` to ${it}`} couldn’t be saved. ${kept('what you wrote')}`
+	return copy.unkept ? 'The app couldn’t open some saved data. This browser has no room to keep it, so download it before you close the tab.' : 'Saved data the app couldn’t open is kept here.'
 }

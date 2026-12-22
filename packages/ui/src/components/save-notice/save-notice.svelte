@@ -6,7 +6,8 @@
 
     <SaveNotice of={[notes, views]} />
 
-  One thing shows at a time, the worst first. Copies stay in this browser until the person discards them.
+  One thing shows at a time, the worst first. Copies stay in this browser until the person discards them; one the
+  browser has no room for says so, and is stored once there is.
 -->
 <script lang="ts" module>
 	import type { KeptCopies } from '../../copies.svelte'
@@ -64,7 +65,8 @@
 	/** Discarded a moment ago: still there until the time for Undo is over. */
 	let going = $state.raw<{ from: KeptCopies; copy: KeptCopy } | null>(null)
 	const kept = $derived(all.flatMap((s) => (s.copies ? s.copies.list.map((copy) => ({ from: s.copies!, copy })) : [])))
-	const next = $derived(going ?? kept[0])
+	/** One the browser has no room for comes first: it's gone once the tab closes. */
+	const next = $derived(going ?? kept.find((k) => k.copy.unkept) ?? kept[0])
 	let said = $state('')
 	let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -135,7 +137,7 @@
 			</span>
 		{/snippet}
 	</Notice>
-{:else if failing}
+{:else if failing && !next?.copy.unkept}
 	<Notice tone="warn" {variant} {inset} icon="lucide:triangle-alert">
 		Your changes aren’t saved yet{detail(failing.error) && `: ${detail(failing.error)}`}. The app keeps trying.
 		{#snippet action()}
@@ -143,7 +145,7 @@
 		{/snippet}
 	</Notice>
 {:else if next}
-	<Notice tone="info" {variant} {inset} icon="lucide:copy">
+	<Notice tone={next.copy.unkept && !going ? 'warn' : 'info'} {variant} {inset} icon={next.copy.unkept && !going ? 'lucide:triangle-alert' : 'lucide:copy'}>
 		{#if going}Discarded.{:else}{said || copyWords(next.copy)}{#if !said && kept.length > 1}{' '}({kept.length} in all){/if}{/if}
 		{#snippet action()}
 			<span class="parasol-save-notice-actions">
