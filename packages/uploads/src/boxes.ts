@@ -540,15 +540,18 @@ function merge(spans: Span[]): Span[] {
 	return out;
 }
 
-/** What of `wanted` nothing else uses. */
+/** What of `wanted` nothing else uses, each byte once: pieces that overlap would multiply with what's kept. */
 function unused(wanted: Cut[], kept: Span[]): Cut[] {
 	const merged = merge(kept);
 	const out: Cut[] = [];
 	const add = (c: Cut, at: number, end: number) => at < end && out.push({ at, end, fill: c.fill, bytes: c.bytes?.subarray(at - c.at, end - c.at) });
 	let first = 0;
+	let done = 0;
 	for (const c of wanted.sort((a, b) => a.at - b.at)) {
-		while (first < merged.length && merged[first][1] <= c.at) first++;
-		let at = c.at;
+		let at = Math.max(c.at, done);
+		if (at >= c.end) continue;
+		done = c.end;
+		while (first < merged.length && merged[first][1] <= at) first++;
 		for (let k = first; k < merged.length && merged[k][0] < c.end; k++) {
 			add(c, at, merged[k][0]);
 			at = Math.max(at, merged[k][1]);

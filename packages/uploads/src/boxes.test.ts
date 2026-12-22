@@ -334,6 +334,18 @@ describe('damaged and hostile files', () => {
 		}
 		expect(performance.now() - started).toBeLessThan(4000);
 	});
+
+	it('pieces that all overlap, over a picture in as many pieces, cost no more than one of them', async () => {
+		const n = 20_000;
+		const xmp = 0x20;
+		// Every other byte is the picture's, and each piece of the XMP says it is all of them.
+		const b = photo((at) => [{ id: 1, type: 'hvc1', pieces: Array.from({ length: n }, (_, i): Piece => [at + 2 * i, 1]) }, { id: 2, type: 'mime', mime: 'application/rdf+xml', pieces: Array.from({ length: n }, (): Piece => [at, 2 * n]) }], new Array(2 * n).fill(0x41));
+		const started = performance.now();
+		const out = await clean(b, 'image/heic');
+		expect(performance.now() - started).toBeLessThan(4000);
+		const data = out.subarray(out.length - 2 * n);
+		expect(data.every((v, i) => v === (i % 2 ? xmp : 0x41))).toBe(true);
+	});
 });
 
 describe('through the way in', () => {
