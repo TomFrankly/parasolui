@@ -370,6 +370,27 @@ test('a tap in the room under a page’s text starts a line at its end', async (
 	expect(await lines()).toBeGreaterThanOrEqual(before)
 })
 
+test('a tap in the margin beside a page’s text does nothing: no keyboard, no new line', async ({ page }) => {
+	await views(page)
+	await openRow(page).tap()
+	const text = page.locator('.dv-page .ProseMirror')
+	await expect(text).toBeVisible()
+	const before = await text.innerHTML()
+	const at = await page.locator('.dv-page .dv-scroll').evaluate(async (scroll) => {
+		await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {})))
+		scroll.scrollTop = scroll.scrollHeight
+		const box = scroll.getBoundingClientRect()
+		const text = scroll.querySelector('.ProseMirror')!.getBoundingClientRect()
+		return { x: box.left + 4, y: (Math.max(text.top, box.top) + text.bottom) / 2 }
+	})
+	expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.className, at)).toMatch(/dv-scroll|dv-inner/)
+	await page.touchscreen.tap(at.x, at.y)
+	// Time for a caret or a line that shouldn't come.
+	await page.waitForTimeout(400)
+	await expect(text).not.toBeFocused()
+	expect(await text.innerHTML()).toBe(before)
+})
+
 test('a picker opens with the keyboard down: its search waits for a tap', async ({ page }) => {
 	await page.goto('/#/solo/part:tilepicker')
 	await page.locator('[data-testid="solo"] [aria-haspopup]').first().tap()

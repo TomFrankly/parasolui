@@ -370,13 +370,20 @@
 	/** A page whose text can't be changed here and that has none (nor extensions that bring their own): no editor at all, not an empty one. */
 	const noText = (row: string) => vm.textLocked && blankText(vm.source.body?.(row)) && !(vm.source.editorExtensionsFor?.(row) ?? vm.source.editorExtensions)
 	function clickBelow(e: MouseEvent) {
-		// A finger's tap under the page's end counts too (a mouse's press there is the box selection's).
-		const at = e.target as HTMLElement
-		if (at !== e.currentTarget && !(at.matches('.dv-scroll, .dv-inner') && matchMedia('(hover: none) and (pointer: coarse)').matches)) return
-		const text = at.querySelector('.ProseMirror')
+		if (e.target !== e.currentTarget) return
+		const text = (e.currentTarget as HTMLElement).querySelector('.ProseMirror')
 		if (vm.textLocked) return
 		if (text && e.clientY > text.getBoundingClientRect().bottom) page?.addLineAtEnd()
-		else if (at === e.currentTarget) page?.focus()
+		else page?.focus()
+	}
+	/**
+	 * A finger's tap under the page's end, past `.dv-body`: a new last line too. Not a mouse's press there, which the
+	 * editor's box selection answers, nor a tap in the margin beside the text, which would only raise the keyboard.
+	 */
+	function tapUnder(e: MouseEvent) {
+		if (vm.textLocked || !matchMedia('(hover: none) and (pointer: coarse)').matches) return
+		const text = (e.currentTarget as HTMLElement).querySelector('.ProseMirror')
+		if (text && e.clientY > text.getBoundingClientRect().bottom) page?.addLineAtEnd()
 	}
 	function key(e: KeyboardEvent) {
 		if (e.key === 'Escape' && !barOver && !editing && !(e.target as HTMLElement).closest('.pm-doc, textarea')) (e.preventDefault(), vm.close())
@@ -441,7 +448,7 @@
 		if (e.key === 'Escape') (e.preventDefault(), sectionHead ? (headTyped = null) : undoTitle(), titleEl?.blur())
 	}}
 	onkeydown={key}
-	onblank={clickBelow}
+	onblank={tapUnder}
 	after={body && !bodyFlows ? hostBody : undefined}
 	afterWide={bodyWide}
 	paper={paperOn}
