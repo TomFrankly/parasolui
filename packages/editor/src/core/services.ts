@@ -13,13 +13,22 @@ export type { PageInfo, PagesService } from '@parasolui/tree';
 
 /**
  * Where a file is kept: given the file and its type, resolves to what the document stores (a path or URL).
- * The file is as it was dropped, and `type` is what its name or the browser says it is: check and clean
- * it with `cleanFile` (@parasolui/uploads) before storing it.
+ * The file has been cleaned (`cleanAny`, @parasolui/uploads): `type` is read from its bytes, an SVG has
+ * lost its scripts, and a photo or a clip where it was made. What to refuse (a size, a kind) is the app's
+ * to say: a rejection's message is shown. With `raw`, it gets the file as it was dropped.
  */
 export type Uploader = (file: File, type: string) => Promise<string>;
 
 export interface Uploads {
 	upload: Uploader;
+	/**
+	 * What a photo or a clip says about itself that goes before `upload` gets it: where it was made
+	 * (`location`, the default), everything but what drawing it needs (`all`), or nothing (`keep`), for
+	 * a photo map say. Anyone who can open the file can then read where it was made.
+	 */
+	metadata?: 'location' | 'all' | 'keep';
+	/** `upload` gets each file as it was dropped, unchecked, typed as its name or the browser says. For an app that checks files itself. */
+	raw?: boolean;
 	/** Takes the files out of a paste, a drop or a blob the editor was given, by `rule`. */
 	take?(source: Event | Blob, rule?: string): File[];
 	/** What the file picker offers. */

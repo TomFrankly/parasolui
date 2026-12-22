@@ -8,6 +8,7 @@
  * `setSvgWindow` (see svg.ts). In a Worker, import `@parasolui/uploads/sniff` (no DOM, no DOMPurify).
  */
 export { takeFiles, takeFile, cleanFile, dragHasFiles, pasteHasFiles, rejectionMessage, safeName, OTHERS_MAX_BYTES } from './take';
+export { cleanAny } from './any';
 export type { UploadRule, Upload, Rejection, RejectReason, FileSource } from './take';
 export { KINDS, acceptOf, kindOf, matchKind, extensionOf, formatBytes } from './kinds';
 export type { UploadKind, KindName } from './kinds';

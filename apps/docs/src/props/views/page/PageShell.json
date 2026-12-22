@@ -74,6 +74,13 @@
 			"description": "A file from Change → Upload."
 		},
 		{
+			"name": "coverMetadata",
+			"kind": "prop",
+			"type": "MetadataLevel",
+			"required": false,
+			"description": "What a cover photo says about itself that goes when it's uploaded: where it was taken ('location'), everything but what drawing it needs ('all'), or nothing ('keep'). Default: 'location'."
+		},
+		{
 			"name": "coverHeight",
 			"kind": "prop",
 			"type": "CoverHeight",

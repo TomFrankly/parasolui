@@ -35,6 +35,12 @@ Each file:
 
 Files fetched from the web go through `cleanFile(blob, name, rule)`.
 
+`cleanAny(blob, name, { metadata })` is for an app that decides for itself what it keeps. It cleans
+what can be cleaned and lets the rest through, whatever its kind or size: the page editor and the
+chat composer run every file through it before the app's own code gets it. It turns away only a file
+named as a picture, a clip or a PDF that is really text, an SVG that can't be cleaned, and a file
+that can't be read. Cleaning a file twice changes nothing.
+
 Built-in kinds: `image` (PNG, JPEG, GIF, WebP, AVIF, BMP, ICO), `svg`, `psd`, `pdf`, `video`,
 `audio`, `font`, `json`, `text`, `zip`, `recording` (m4a, m4b, opus, oga, ogv, weba, mkv),
 `document` (zip-based office files, e-books and design files: docx, xlsx, pptx, odt, epub,

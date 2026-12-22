@@ -29,6 +29,7 @@ Anything else in the package is private and can move.
 - `type UploadKind`
 - `type UploadRule`
 - `acceptOf`
+- `cleanAny`
 - `cleanCss`
 - `cleanFile`
 - `dragHasFiles`
@@ -84,6 +85,10 @@ Anything else in the package is private and can move.
 - `safeName`
 - `takeFile`
 - `takeFiles`
+
+## `@parasolui/uploads/any`
+
+- `cleanAny`
 
 ## `@parasolui/uploads/show`
 

@@ -176,6 +176,8 @@ menu's Image and Video and PageEditor's `pick()` ask before the file picker: `ex
 `PagesService`, a type import only) and the `comments` slot come in through `services` on `createEditor` and reach extensions as `ctx.services` (or
 `servicesOf(state)`). Anything left out falls back to the global defaults, which the old setters
 (`setUploader`, `setMediaPaths`, `setMentionSource`) still set, so current apps keep working.
+An app's `upload` gets each file cleaned, one at a time (`cleanAny` in `@parasolui/uploads`, loaded with the
+first file); `uploads.metadata` says what of a photo's own goes, and `uploads.raw` skips the cleaning.
 A `mediaPaths.blob(src)` that gives a picture's bytes (an app keeping files in IndexedDB or a
 desktop folder) shows it through a shared object URL, counted and revoked after a grace period
 (`extensions/media/object-urls.ts`).

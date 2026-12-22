@@ -64,7 +64,8 @@ export function sniffType(bytes: Uint8Array): SniffedType | null {
 	if (starts(b, [0x1a, 0x45, 0xdf, 0xa3])) return 'video/webm';
 	if (b.length >= 4 && ascii(b, 0, 4) === 'OggS') return 'audio/ogg';
 	if (b.length >= 4 && ascii(b, 0, 4) === 'fLaC') return 'audio/flac';
-	if ((b.length >= 3 && ascii(b, 0, 3) === 'ID3') || (b.length >= 2 && b[0] === 0xff && (b[1] & 0xe0) === 0xe0 && (b[1] & 0x06) !== 0)) return 'audio/mpeg';
+	// FF FE isn't a recording: it opens text in UTF-16.
+	if ((b.length >= 3 && ascii(b, 0, 3) === 'ID3') || (b.length >= 2 && b[0] === 0xff && b[1] !== 0xfe && (b[1] & 0xe0) === 0xe0 && (b[1] & 0x06) !== 0)) return 'audio/mpeg';
 	if (b.length >= 4 && ascii(b, 0, 4) === 'wOFF') return 'font/woff';
 	if (b.length >= 4 && ascii(b, 0, 4) === 'wOF2') return 'font/woff2';
 	if (b.length >= 4 && ascii(b, 0, 4) === 'OTTO') return 'font/otf';

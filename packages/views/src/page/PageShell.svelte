@@ -78,6 +78,7 @@
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte'
+	import type { MetadataLevel } from '@parasolui/uploads'
 	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import { Cover, type CoverHeight } from '@parasolui/ui/cover'
@@ -105,6 +106,7 @@
 		coverEditable = false,
 		oncover,
 		oncoverupload,
+		coverMetadata,
 		coverHeight,
 		oncoverheight,
 		coverHeightLabel = 'Cover height',
@@ -159,6 +161,8 @@
 		oncover?: (picture: Picture | null) => void
 		/** A file from Change → Upload. */
 		oncoverupload?: (file: File) => void
+		/** What a cover photo says about itself that goes when it's uploaded: where it was taken ('location'), everything but what drawing it needs ('all'), or nothing ('keep'). Default: 'location'. */
+		coverMetadata?: MetadataLevel
 		/** The cover's height; nothing is Medium. */
 		coverHeight?: CoverHeight
 		/** Offers the height choices and the drag edge; gets the new height. */
@@ -355,7 +359,7 @@
 			<!-- The cover spans the scroll area edge to edge (stopping at its scrollbar) at a fixed height,
 			     cropped to fit. A double-click opens it large (rule 96). -->
 			{#if covered}
-				<Cover class="dv-hero" picture={cover} previous={coverPrevious} onshown={oncovershown} editable={coverEditable} bind:picking={pickingCover} bind:repositioning pickerAnchor={addCover} onchange={oncover} onupload={oncoverupload} label="Cover" height={coverHeight} onheight={oncoverheight} heightLabel={coverHeightLabel} data-testid="page-hero" />
+				<Cover class="dv-hero" picture={cover} previous={coverPrevious} onshown={oncovershown} editable={coverEditable} bind:picking={pickingCover} bind:repositioning pickerAnchor={addCover} onchange={oncover} onupload={oncoverupload} metadata={coverMetadata} label="Cover" height={coverHeight} onheight={oncoverheight} heightLabel={coverHeightLabel} data-testid="page-hero" />
 			{/if}
 			<div class="dv-inner" class:iconed={hasIcon && !!cover} bind:this={column} data-parasol-paper-sheet={paperOn ? '' : undefined} data-parasol-paper-tone={paperOn ? desk.tone : undefined} data-parasol-paper-menus={paperOn ? paperMenus : undefined}>
 				{#if adds}

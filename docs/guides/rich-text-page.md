@@ -55,19 +55,65 @@ To check a page yourself, `readDoc(schema, json)` returns `unread`, the attribut
 
 ## Check files before you keep them
 
-Your uploader gets each file as it was dropped, with the type its name claims. Pass it through `cleanFile` from `@parasolui/uploads`, which reads the real type, takes the scripts out of an SVG and the location out of a photo, and gives the file a safe name:
+Your uploader gets each file already cleaned: typed by its bytes rather than its name, an SVG without its scripts, a photo or a video without the place it was made, and a safe name. A page named as a picture is turned away, and so is an SVG that can't be cleaned. Any other kind of file comes through, whatever its size, so refuse what your app doesn't take:
+
+```ts
+const upload = async (file: File) => {
+	if (!file.type.startsWith('image/')) throw new Error('Only pictures can be added here')
+	return store(file)
+}
+```
+
+The message of an error you throw is shown to the person. To check files yourself, set `raw: true` beside `upload`, and your uploader gets each file as it was dropped, scripts and all. Pass it through `cleanFile` or `takeFiles` from `@parasolui/uploads` before you keep it:
+
+```ts
+const services = { uploads: { upload, raw: true } }
+```
+
+Check the file again on your server, since anyone can call it without your app, and send stored files with the headers `headersFor` gives, from a host other than your app's.
+
+## Keep where a photo was taken
+
+Phones write the place into each photo and video, and the kit takes it out before your app gets the file. Some apps need it: a photo map, a travel journal, a field survey. To keep it in the page editor, set `metadata: 'keep'` beside your uploader:
+
+```svelte
+<PageEditor id={note.id} doc={note.body} services={{ uploads: { upload, metadata: 'keep' } }} />
+```
+
+> [!WARNING]
+> Anyone who can open the file can then read where it was taken, often to within a few meters.
+
+`metadata` has three levels, the same everywhere:
+
+| Level      | What goes                                                                              |
+| ---------- | -------------------------------------------------------------------------------------- |
+| `location` | The place, and the notes and captions that can name it. This is the default            |
+| `all`      | Everything but what drawing or playing the file needs, such as the camera and the date |
+| `keep`     | Nothing. Files are still checked, and an SVG still loses its scripts                   |
+
+Files your code checks itself take it in their rule:
 
 ```ts
 import { cleanFile } from '@parasolui/uploads'
 
-const upload = async (file: File) => {
-	const clean = await cleanFile(file, file.name, { kinds: ['image', 'svg', 'video'] })
-	if (!(clean instanceof File)) throw new Error(clean.message)
-	return store(clean)
-}
+const photo = await cleanFile(file, file.name, { kinds: ['image', 'photo', 'video'], metadata: 'keep' })
 ```
 
-The message of an error you throw is shown to the person. Check the file again on your server, since anyone can call it without your app, and send stored files with the headers `headersFor` gives, from a host other than your app's.
+Everywhere else a person adds a file, it's a setting beside the one that hands you the file:
+
+| Where                                   | Setting                                     |
+| --------------------------------------- | ------------------------------------------- |
+| Every page editor                       | `setUploader(upload, { metadata: 'keep' })` |
+| `ChatComposer`                          | `metadata="keep"`, beside `onfiles`         |
+| `Cover` and `PicturePicker`             | `metadata="keep"`, beside `onupload`        |
+| `PageShell`                             | `coverMetadata="keep"`                      |
+| Pictures and covers in a database's row | `source.pictureMetadata = 'keep'`           |
+| `takeFiles`, `SourceBrowser`            | `metadata: 'keep'` in the rule              |
+
+Pictures picked for an icon or a page's paper always lose their place.
+
+> [!NOTE]
+> The kit takes the place out of JPEG, PNG, WebP, AVIF, HEIC, MP4, MOV and M4V files. A TIFF, PSD, PDF or WebM keeps whatever it says about itself, so refuse those or clean them on your server if that matters.
 
 ## Files that finish late
 

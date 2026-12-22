@@ -132,7 +132,10 @@ These rows are what an app's own code reaches for around a view.
 A page of rich text is its own package, `@parasolui/editor` (ProseMirror); its guide is the header of
 `packages/editor/src/index.ts` and of `PageEditor.svelte`. A pasted or dropped picture goes to the
 uploader: `setUploader((file, type) => Promise<url>)` from `@parasolui/editor` sets the app's (or
-`services.uploads` on one editor); without one the picture is kept in the page as a data URL.
+`services.uploads` on one editor); without one the picture is kept in the page as a data URL. The
+uploader gets each file cleaned (`cleanAny`, `@parasolui/uploads`): typed by its bytes, an SVG without
+its scripts, a photo or a clip without its location. `metadata: 'keep'` beside `upload` keeps the
+location, and `raw: true` hands over the file as it was dropped.
 
 | Part | Import | Use it for |
 |---|---|---|
@@ -345,7 +348,7 @@ One pane for an LLM chat (`follow="question"`) or people chatting (`follow="end"
 | `ChatError` | `@parasolui/ui/chat` | A failed turn: the app's words for what went wrong, and Retry. |
 | `ChatStarters` | `@parasolui/ui/chat` | Questions to start a new chat with, as rows. |
 | `type ChatStarter` | `@parasolui/ui/chat` | A starter: `{ text, icon? }`. |
-| `ChatComposer` | `@parasolui/ui/chat` | Where a message is written: a field that grows from one line to five, Send that turns into Stop while `running`, Enter sends and Shift+Enter breaks the line; `attachments` above the text, `tools` on one line under it. With `onfiles`, pasted and dropped files go to the app (the field lights while files are dragged over) and a plus button starts the tools line, opening the file picker (`accept`, `attachLabel`, `pickFiles()`); the app decides what it takes and says why it refused the rest. `hasAttachments` lets Send go with no text. `expandable` adds Expand (the composer fills its ChatPane; Collapse or Escape brings it back) and `resizable` a grab handle on its top edge (a separator: ↑ ↓, Home / End); sending returns it to its default height. A message leaves the field once it is accepted: `onsubmit` can return a promise (the text waits, read-only, with a spinner on Send), and `false` or a rejection leaves the text where it was. `focus()`, `setText()`, `submit()`, `toggleExpanded()`. |
+| `ChatComposer` | `@parasolui/ui/chat` | Where a message is written: a field that grows from one line to five, Send that turns into Stop while `running`, Enter sends and Shift+Enter breaks the line; `attachments` above the text, `tools` on one line under it. With `onfiles`, pasted and dropped files go to the app, cleaned (an SVG without its scripts, a photo or a clip without its location unless `metadata="keep"`; one that isn't what its name says is left out, with a line saying so; `raw` hands them over as they came), with Send waiting for them (the field lights while files are dragged over) and a plus button starts the tools line, opening the file picker (`accept`, `attachLabel`, `pickFiles()`); the app decides what it takes and says why it refused the rest. `hasAttachments` lets Send go with no text. `expandable` adds Expand (the composer fills its ChatPane; Collapse or Escape brings it back) and `resizable` a grab handle on its top edge (a separator: ↑ ↓, Home / End); sending returns it to its default height. A message leaves the field once it is accepted: `onsubmit` can return a promise (the text waits, read-only, with a spinner on Send), and `false` or a rejection leaves the text where it was. `focus()`, `setText()`, `submit()`, `toggleExpanded()`. |
 | `ChatToolCall` | `@parasolui/ui/chat` | A tool the model used: name, summary, running / done / failed, and its details behind a disclosure. |
 | `type ChatToolStatus` | `@parasolui/ui/chat` | `'running' \| 'done' \| 'failed'`. |
 | `ChatContextMeter` | `@parasolui/ui/chat` | How full the context window is, for the composer's tools line: a ring colored by `usageHue`, with no number beside it; a click opens a card with the count against the window, the percent and a bar. `used`, `limit`, `approximate`. |
