@@ -57,12 +57,13 @@ async function type(text: string) {
 }
 
 describe('what’s typed in a database view block', () => {
-	for (const [how, leave] of [
-		['is scrolled far away', (b: ReturnType<typeof show>) => void b.go()],
-		['is closed with its page', (b: ReturnType<typeof show>) => void b.unmount()],
+	const ways: [string, (b: ReturnType<typeof show>) => void][] = [
+		['is scrolled far away', (b) => b.go()],
+		['is closed with its page', (b) => b.unmount()],
 		['moves to another tab', () => void fireEvent.click(screen.getByRole('tab', { name: /List/ }))],
-		['has its database asked for again', (b: ReturnType<typeof show>) => void (b.handle.source = null)],
-	] as const)
+		['has its database asked for again', (b) => void (b.handle.source = null)],
+	]
+	for (const [how, leave] of ways)
 		it(`is kept when the block ${how}`, async () => {
 			const source = new MemorySource(structuredClone(FIELDS), [{ id: 'a', values: { name: 'One', size: 7 } }])
 			const block = show(source)
