@@ -470,7 +470,7 @@ describe('Markdown', () => {
 
 	it('one that comes in from another window is closed, and the others stay as they are', () => {
 		const v = allOpen(doc(toggle('Mine', p('in')), p('<>end')));
-		reloadDoc(v, doc(toggle('Mine', p('in')), toggle('Theirs', p('new')), p('end')));
+		reloadDoc(v, v.state.schema.nodeFromJSON(doc(toggle('Mine', p('in')), toggle('Theirs', p('new')), p('end')).toJSON()));
 		expect(opens(v)).toEqual([true, false]);
 	});
 
