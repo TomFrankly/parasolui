@@ -568,8 +568,8 @@
 {#snippet notes()}
 	<!-- The text is drawn last as the page opens (staged), and only once its document is here: a
 	     source that fetches a page when it's opened (a query source) has it a moment later, and the
-	     editor reads its document once, so it waits. One that couldn't be read isn't an empty page: the
-	     error takes the editor's place, so nothing is typed over the text that's there. -->
+	     editor reads its document once, so it waits. -->
+	<!-- A page that couldn't be read shows the error, not an empty editor to type over its text in. -->
 	{#if staged.done && vm.source.bodyError?.(id)}
 		<ErrorCard title="This page didn’t load" description="Its text is safe. {vm.source.bodyError(id)}" retry={() => vm.source.loadBody?.(id)} />
 	{:else if Editor && staged.done}
