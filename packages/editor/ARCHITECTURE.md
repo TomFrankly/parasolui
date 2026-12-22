@@ -460,7 +460,9 @@ type MarkdownRules = {
   container directive's fences (`:::warning` and its `:::`, the blocks between them read as usual), reference
   definitions (`[a]: https://…`) and front matter. It's known by its text alone, read or written, so
   one typed is written as it stands too. In a toggle or a column a fence needs the one that ends it
-  beside it, or it's escaped. Math in a line (`$x$` as Pandoc reads it, `\(x\)`) is text, its
+  beside it, or it's escaped. Plain words after a formula's closing `$$` are kept with it. A paragraph
+  edited until it's no longer HTML or math (`Text<div>`) keeps its lines, with no `\` at their ends,
+  but a tag that opens a line is escaped: typed text never becomes a tag that way. Math in a line (`$x$` as Pandoc reads it, `\(x\)`) is text, its
   backslashes kept.
 - **Said by the file, not shown**: a heading of 4 to 6 is a Heading 3 with `written`, a fence's
   words after its language are the code block's `info`, a list that starts at 5 has `start` on its first
