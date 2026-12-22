@@ -1232,16 +1232,16 @@ export class ViewModel {
 		}
 		const at = rows.flatMap((r) => (isPendingRow(r) ? [pendingRowAt(r)] : []))
 		if (!at.length) return values(rows)
-		if (!s.loadRows) return this.tell('Some of these rows aren’t loaded yet, so nothing changed', null)
+		if (!s.loadRows) return this.tell(`Some of these ${this.words.rows} aren’t loaded yet, so nothing changed`, null)
 		const from = at[0]
 		const to = at.at(-1)! + 1
-		if (to - from > MANY_ROWS) return this.tell(`That’s more than ${MANY_ROWS.toLocaleString()} rows, so nothing changed. Select fewer rows`, null)
+		if (to - from > MANY_ROWS) return this.tell(`That’s more than ${MANY_ROWS.toLocaleString()} ${this.words.rows}, so nothing changed. Select fewer ${this.words.rows}`, null)
 		const query = this.#ordered
 		const place = new Map(at.map((p) => [pendingRowId(p), p - from]))
 		s.loadRows(from, to).then((got) => {
 			const all = rows.map((r) => (place.has(r) ? got[place.get(r)!] : r))
 			// The rows moved while these came: what was asked for isn't what's there now.
-			if (query !== this.#ordered || got.length !== to - from || new Set(all).size !== rows.length) return this.tell('These rows changed while they loaded, so nothing was done. Try again', null)
+			if (query !== this.#ordered || got.length !== to - from || new Set(all).size !== rows.length) return this.tell(`These ${this.words.rows} changed while they loaded, so nothing was done. Try again`, null)
 			values(all)
 		}, failed)
 	}

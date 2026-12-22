@@ -9,7 +9,7 @@ import { createRawSnippet, flushSync } from 'svelte'
 import ViewHost from './ViewHost.svelte'
 import { MemorySource } from './sources/memory.svelte'
 import { QuerySource } from './sources/query.svelte'
-import { answerFromSource, makeView, type Field, type ViewConfig, type ViewKind } from './core'
+import { answerFromSource, makeView, pendingRowId, type Field, type ViewConfig, type ViewKind } from './core'
 import { loadAll } from './load-all'
 
 beforeAll(loadAll)
@@ -112,6 +112,10 @@ describe("an app's own nouns", () => {
 		expect(vm.said(1)).toBe('a note')
 		expect(vm.said(3)).toBe('3 notes')
 		vm.menu = null
+		const told: string[] = []
+		vm.tell = (text) => void told.push(text)
+		vm.held([pendingRowId(9)], [], () => {})
+		expect(told).toEqual(['Some of these notes aren’t loaded yet, so nothing changed'])
 		v.filters = [{ id: 'f', field: 'name', op: 'contains', value: 'zzz' }]
 		flushSync()
 		expect(screen.getByTestId('no-matches')).toHaveTextContent('No notes match these filters.')
