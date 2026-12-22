@@ -503,6 +503,12 @@ export interface DataSource {
 	 */
 	body?(row: string): unknown
 	/**
+	 * Fetches a row's page, for a source that otherwise reads it only when the row opens: resolves
+	 * once `body` answers with it (at once when it's here), rejects when it couldn't be read. Duplicate
+	 * waits for it before it makes a copy. Left out, `body` always has the page, and a copy takes what it says.
+	 */
+	loadBody?(row: string): Promise<void>
+	/**
 	 * A row's page as a preview reads it (a card's or a list row's Page content, a card's First
 	 * image in page): its opening, never what only an open page needs. A source whose `body` fetches
 	 * something big (a book's whole text) answers here with what it has without it, so a screen of

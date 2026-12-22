@@ -1695,10 +1695,32 @@ export class ViewModel {
 		this.source.writeText([{ row: id, field: this.primary.id, text }], 'Rename', merge)
 	}
 
-	/** Copies of rows, each just after its row, with what was typed in them (formulas fill the rest). */
+	/**
+	 * Copies of rows, each just after its row, with what was typed in them (formulas fill the rest)
+	 * and their pages. A source that fetches pages is waited for first, so a copy never comes without
+	 * its page: if one can't be read, nothing is copied and a toast says so.
+	 */
 	duplicate(ids: string[]) {
 		const s = this.source
 		if (!s.addRow || !ids.length) return
+		if (!s.loadBody) return this.#copyRows(ids)
+		this.refocus()
+		void Promise.all(ids.map(async (id) => s.loadBody!(id))).then(
+			() => {
+				// A row deleted while its page came isn't copied.
+				const still = ids.filter((id) => (s.has ? s.has(id) : s.rows.includes(id)))
+				if (still.length) this.#copyRows(still)
+			},
+			() => {
+				const title = `Couldn’t duplicate ${this.said(ids.length)}`
+				const description = `${ids.length === 1 ? 'Its page' : 'A page'} didn’t load, so nothing was copied.`
+				if (!this.toaster) return this.tell(title, null, description)
+				this.toaster.error(title, { description, action: { label: 'Try again', onClick: () => this.duplicate(ids) } })
+			},
+		)
+	}
+	#copyRows(ids: string[]) {
+		const s = this.source
 		const made: string[] = []
 		const run = () => {
 			for (const id of ids) {
