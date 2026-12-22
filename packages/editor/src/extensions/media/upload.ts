@@ -38,8 +38,8 @@ export async function upload(file: File, uploads?: Uploads): Promise<string> {
 }
 
 /** A file on its way: where it will land, and its "Saving …" marker. */
-type Place = { id: object; pos: number; el: HTMLElement };
-type Pending = { add: { id: object; pos: number; label: string } } | { remove: { id: object } } | { after: { pos: number; end: number } };
+type Place = { id: object; pos: number; el: HTMLElement | null };
+type Pending = { add: { id: object; pos: number; label: string | null } } | { remove: { id: object } } | { after: { pos: number; end: number } };
 type Places = { places: Place[]; shown: DecorationSet };
 const pendingKey = new PluginKey<Places>('editor-uploads');
 
@@ -62,17 +62,36 @@ export function pendingPlugin(): Plugin {
 					return { ...p, pos: Math.min(pos, tr.doc.content.size) };
 				});
 				if (action && 'add' in action) {
-					const el = document.createElement('div');
-					el.className = 'ref-uploading';
-					el.textContent = action.add.label;
+					const el = action.add.label === null ? null : document.createElement('div');
+					if (el) {
+						el.className = 'ref-uploading';
+						el.textContent = action.add.label;
+					}
 					places = [...places, { id: action.add.id, pos: action.add.pos, el }];
 				} else if (action && 'remove' in action) places = places.filter((p) => p.id !== action.remove.id);
-				const shown = DecorationSet.create(tr.doc, places.map((p) => Decoration.widget(afterBlock(tr.doc.resolve(p.pos)), p.el, { id: p.id, side: -1 })));
+				const shown = DecorationSet.create(tr.doc, places.flatMap((p) => (p.el ? [Decoration.widget(afterBlock(tr.doc.resolve(p.pos)), p.el, { id: p.id, side: -1 })] : [])));
 				return { places, shown };
 			},
 		},
 		props: { decorations: (state) => pendingKey.getState(state)?.shown },
 	});
+}
+
+/**
+ * Holds a place while something is read or chosen, with nothing shown there. The function it gives
+ * says where that place is now, and lets it go; null when its page was closed or another one opened.
+ */
+export function holdPlace(view: EditorView, pos: number): () => number | null {
+	const id = {};
+	const places = () => (view.isDestroyed ? undefined : pendingKey.getState(view.state)?.places);
+	if (!places()) return () => (view.isDestroyed ? null : Math.min(pos, view.state.doc.content.size));
+	view.dispatch(view.state.tr.setMeta(pendingKey, { add: { id, pos, label: null } } satisfies Pending).setMeta('addToHistory', false));
+	return () => {
+		const found = places()?.find((p) => p.id === id);
+		if (!found) return null;
+		view.dispatch(view.state.tr.setMeta(pendingKey, { remove: { id } } satisfies Pending).setMeta('addToHistory', false));
+		return found.pos;
+	};
 }
 
 const nodeFor = (view: EditorView, file: File, src: string): Node => {

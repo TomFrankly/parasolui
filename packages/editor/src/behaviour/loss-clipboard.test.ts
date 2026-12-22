@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AllSelection, TextSelection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
+import { Slice } from 'prosemirror-model';
 import { CellSelection } from 'prosemirror-tables';
 import { BLOCKS_TYPE, blocksToClipboard, copySelection, htmlWithBlocks, writeClipboard } from '../extensions/clipboard';
 import { copyPictures } from '../extensions/clipboard/pictures';
@@ -10,7 +11,7 @@ import { undo } from '../extensions/history';
 import { schema } from '../presets/page';
 import { randomPage, search, said, type Json, pageOf } from '../testing/arbitrary';
 import { at, bullet, callout, code, column, columns, doc, h1, img, mention, numbered, p, quote, summary, table, td, th, todo, toggle, tr, video, hr, type TaggedDoc } from '../testing/builders';
-import { cleanup, editorWith, paste, type PasteData, withoutIds } from '../testing/editor';
+import { cleanup, editorWith, expectDoc, paste, type PasteData, withoutIds } from '../testing/editor';
 
 afterEach(() => {
 	cleanup();
@@ -291,4 +292,17 @@ describe('pasted from other apps', () => {
 		paste(view, { text: 'one\ntwo\n\n    three\n\ttab four' });
 		for (const w of ['one', 'two', 'three', 'four', 'Be', 'fore']) expect(words(view).join(' ')).toContain(w);
 	});
+});
+
+it('a dropped Markdown file lands where it was dropped, whatever is typed while it is read', async () => {
+	const view = editorWith(doc(p('one'), p('two'), p('three')));
+	let read = (_: string) => {};
+	const file = { name: 'a.md', type: 'text/markdown', size: 4, text: () => new Promise<string>((done) => (read = done)) };
+	view.posAtCoords = () => ({ pos: 7, inside: -1 });
+	const event = Object.assign(new Event('drop', { cancelable: true }), { dataTransfer: { files: [file], getData: () => '', types: ['Files'] }, clientX: 0, clientY: 0 });
+	view.someProp('handleDrop', (handle) => handle(view, event as unknown as DragEvent, Slice.empty, false));
+	view.dispatch(view.state.tr.insert(0, view.state.schema.nodes.paragraph.create(null, view.state.schema.text('typed first'))));
+	read('dropped');
+	await new Promise((done) => setTimeout(done));
+	expectDoc(view, doc(p('typed first'), p('one'), p('two'), p('dropped'), p('three')));
 });

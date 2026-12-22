@@ -25,7 +25,7 @@ import type { PasteHandler } from '../../core/extension';
 import { servicesOf } from '../../core/runtime';
 import { markdownToNodes } from '../../markdown/parse';
 import { afterBlock } from '../../model/blocks';
-import { insertFiles, mediaPath } from '../media';
+import { holdPlace, insertFiles, mediaPath } from '../media';
 import { fittedPasteTransaction, pasteFitted } from './fit';
 
 /** Emoji and icons are drawn at text size. Larger pictures are content. */
@@ -162,15 +162,20 @@ export function pastePictures(view: EditorView, nodes: PMNode[]): boolean {
 	return true;
 }
 
-async function dropTextFiles(view: EditorView, files: File[], at: number | null) {
+async function dropTextFiles(view: EditorView, files: File[], pos: number | null, onerror: (message: string) => void) {
+	// Dropped here, it lands here, whatever is typed while the files are read.
+	const place = pos === null ? null : holdPlace(view, pos);
 	const nodes: PMNode[] = [];
-	for (const file of files) {
-		const text = await file.text();
-		nodes.push(...(markdownToNodes(text, view.state.schema) ?? []));
+	let at: number | null;
+	try {
+		for (const file of files) nodes.push(...(markdownToNodes(await file.text(), view.state.schema) ?? []));
+	} finally {
+		at = place?.() ?? null;
 	}
 	if (!nodes.length || view.isDestroyed) return;
+	if (place && at === null) return onerror('The page it was dropped on was closed, so the file isn’t on the page.');
 	if (at !== null) {
-		const $at = view.state.doc.resolve(Math.min(at, view.state.doc.content.size));
+		const $at = view.state.doc.resolve(at);
 		const pos = afterBlock($at);
 		view.dispatch(view.state.tr.insert(pos, nodes).scrollIntoView());
 	} else pasteFitted(view, nodes);
@@ -198,7 +203,7 @@ const pasteImages = (onerror: (message: string) => void): Pick<PasteHandler, 'tr
 		if (!files.length || !files.every((f) => TEXT_FILE.test(f.name) || f.type === 'text/markdown' || f.type === 'text/plain')) return false;
 		event.preventDefault();
 		const hit = view.posAtCoords({ left: event.clientX, top: event.clientY });
-		dropTextFiles(view, files, hit?.pos ?? null).catch(() => onerror('Couldn’t read the dropped file'));
+		dropTextFiles(view, files, hit?.pos ?? null, onerror).catch(() => onerror('Couldn’t read the dropped file'));
 		return true;
 	},
 });
