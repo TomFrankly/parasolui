@@ -174,7 +174,7 @@ describe('persistSource with a store', () => {
 			else if (s.do === 'add') src.write([{ row: src.addRow(), field: 'name', value: `new ${++typed}` }])
 			else if (s.do === 'undo') src.undo()
 			else if (s.do === 'redo') src.redo()
-			else if (s.do === 'move' && row) src.moveRow?.(row, src.rows[(s.n >> 2) % src.rows.length], s.n % 2 ? 'after' : 'before')
+			else if (s.do === 'move' && row) src.moveRows([row], (s.n >> 2) % (src.rows.length + 1))
 			else if (s.do === 'field') src.updateField('n', { name: `N${++typed}` })
 			else if (s.do === 'wait') await pass(s.n)
 			else if (s.do === 'hide') hide()

@@ -265,7 +265,11 @@ describe('QuerySource keepUnsaved', () => {
 	it('works when the database tidies values (a trimmed name)', async () => {
 		const server = new Server()
 		const write = server.transport.write!
-		server.transport.write = async (r) => write({ ...r, edits: r.edits.map((e) => ({ ...e, value: typeof e.value === 'string' ? e.value.trim() : e.value })) }).then(() => ({ rows: [], labels: {} }))
+		server.transport.write = async (r) => {
+			const edits = r.edits.map((e) => (typeof e.value === 'string' ? { ...e, value: e.value.trim() } : e)) as Edit[]
+			await write({ ...r, edits })
+			return { rows: [], labels: {} }
+		}
 		const s = await open(server, { keepUnsaved: 'k' })
 		s.write([{ row: 'a', field: 'name', value: 'Plan ' }])
 		await vi.advanceTimersByTimeAsync(100)
@@ -307,6 +311,24 @@ describe('QuerySource keepUnsaved', () => {
 		await vi.advanceTimersByTimeAsync(1000)
 		await open(server, { keepUnsaved: 'k' })
 		expect(JSON.stringify(server.bodies.get('a')) + kept()).toContain('last words')
+	})
+	it('a slow request the closed tab sent doesn’t land over what the next visit put back', async () => {
+		const server = new Server()
+		const s = await open(server, { keepUnsaved: 'k' })
+		server.delays = [3000]
+		s.setBody('a', doc('first'))
+		await vi.advanceTimersByTimeAsync(700) // On its way, and the server finishes it whether or not the tab is there.
+		s.setBody('a', doc('first and second'))
+		const send = server.transport.saveBody
+		server.dead = true
+		leave()
+		await settle()
+		server.dead = false
+		server.transport.saveBody = send
+		await open(server, { keepUnsaved: 'k' })
+		expect(JSON.stringify(server.bodies.get('a'))).toContain('first and second')
+		await vi.advanceTimersByTimeAsync(5000)
+		expect(JSON.stringify(server.bodies.get('a'))).toContain('first and second')
 	})
 	it('two tabs closed with edits to one page: the later one wins', async () => {
 		const server = new Server()

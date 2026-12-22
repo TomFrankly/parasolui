@@ -23,16 +23,16 @@ class Store implements SourceStore {
 	delays: number[] = []
 	saves = 0
 	load = async (): Promise<unknown> => (this.json === null ? null : JSON.parse(this.json))
-	save = async (_: string, saved: unknown) => {
+	save: SourceStore['save'] = async (_, saved) => {
 		this.saves++
-		if (this.dead) return new Promise<void>(() => {})
+		if (this.dead) return new Promise(() => {})
 		if (this.failing) throw new Error('disk full')
 		const json = JSON.stringify(saved)
 		const ms = this.delays.shift()
 		if (ms) await new Promise((r) => setTimeout(r, ms))
 		this.json = json
 	}
-	remove = async () => void (this.json = null)
+	remove = async (): Promise<void> => void (this.json = null)
 	text = () => this.json ?? ''
 }
 const open: { stop(): void; clear(): void }[] = []
