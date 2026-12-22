@@ -5207,25 +5207,17 @@
 			"kind": "part",
 			"name": "parasol()",
 			"group": "Styles and tokens",
-			"summary": "The kit's Vite plugin: points ParasolIcon's `#app-icons` at the app's icon module (`icons: 'src/app-icons.ts'`, a script that calls `addIcon`; left out, nothing is registered, every icon is fetched from Iconify, and the plugin warns at startup with `iconsWarning`'s text; `icons: false` fetches on purpose, without it) and sets each flourish flag's default (`flourishes` overrides one). With `theme: { key }` it writes the page's map of theme files and the theme boot script at the top of `<head>`; `themeBootHash(theme)` is that script's `'sha256-…'` for a Content Security Policy. `offline: true` (or `{ skip, saveOnUse, serverPaths }`) writes an `sw.js` that saves the app's files so it loads with no network, for an app whose data is on the device; `offline: false` writes one that removes an earlier build's copy ([the guide](../../docs/guides/offline.md)). Every app adds it. `flourishDefaults()` is each flourish's default from the registry, the map the plugin starts from.",
-			"import": "@parasolui/ui/vite",
+			"summary": "The kit's Vite plugin: points ParasolIcon's `#app-icons` at the app's icon module (`icons: 'src/app-icons.ts'`, a script that calls `addIcon`; left out, nothing is registered, every icon is fetched from Iconify, and the plugin warns at startup with `iconsWarning`'s text; `icons: false` fetches on purpose, without it) and sets each flourish flag's default (`flourishes` overrides one). With `theme: { key }` it writes the page's map of theme files and the theme boot script at the top of `<head>`; `themeBootHash(theme)` is that script's `'sha256-…'` for a Content Security Policy. `offline: true` (or `{ skip, saveOnUse, serverPaths }`) writes an `sw.js` that saves the app's files so it loads with no network, for an app whose data is on the device; `offline: false` writes one that removes an earlier build's copy ([the guide](../../docs/guides/offline.md)). Every app adds it. `flourishDefaults()` is each flourish's default from the registry, the map the plugin starts from. An endpoint your own Vite plugin adds goes through `guarded`: `server.middlewares.use('/__app/save', guarded(server, handler, { ownPages: true }))`. A plugin's middleware runs before Vite's host check, so without it a website that points its name at this computer can call the endpoint; `ownPages` also refuses other sites' pages, and a handler that throws fails its request, not the server.",
+			"import": "@parasolui/ui/vite, @parasolui/ui/dev-guard",
 			"also": [
 				"themeBootHash",
 				"flourishDefaults",
-				"iconsWarning"
-			],
-			"origin": "Parasol UI"
-		},
-		{
-			"id": "part:guarded",
-			"kind": "part",
-			"name": "guarded",
-			"group": "Styles and tokens",
-			"summary": "The check for an endpoint your own Vite plugin adds to the dev server: `server.middlewares.use('/__app/save', guarded(server, handler, { ownPages: true }))`. A plugin's middleware runs before Vite's host check, so without it a website that points its name at this computer can call the endpoint. `ownPages` also refuses other sites' pages, and a handler that throws fails its request, not the server.",
-			"import": "@parasolui/ui/dev-guard",
-			"also": [
+				"iconsWarning",
+				"@parasolui/ui/vite",
+				"guarded",
 				"hostAllowed",
-				"fromOwnPage"
+				"fromOwnPage",
+				"@parasolui/ui/dev-guard"
 			],
 			"origin": "Parasol UI"
 		},
