@@ -268,6 +268,28 @@ const DAY_TIME_SHORT = new Intl.DateTimeFormat(undefined, { month: 'short', day:
 // Made once: `toLocaleString` with options builds a formatter on every call, and a table formats
 // every number it draws (same output: the default locale, up to six decimals).
 const NUMBER = new Intl.NumberFormat(undefined, { maximumFractionDigits: 6 })
+/** What groups a number's thousands where this runs: "," (1,234.5), "." (1.234,5), a space or an apostrophe. */
+const GROUP = NUMBER.formatToParts(1234567).find((p) => p.type === 'group')?.value ?? ','
+/**
+ * Text as a number, written as people here or elsewhere write one: "1,234.5", "1.234,5", "1 234,5",
+ * "12,34". With both marks the last is the decimal one. One mark alone is a thousands mark only where
+ * this place groups with it and three digits follow ("1,234" in the US); else it's the decimal mark,
+ * so "1,5" is never 15. NaN when it isn't a number.
+ */
+export function readNumber(text: string, group = GROUP): number {
+	const s = text.replace(/[\s'’\u200e\u200f\u061c]/g, '').replace(/\u2212/g, '-')
+	const marks: string[] = s.match(/[.,]/g) ?? []
+	const last = marks.at(-1)
+	if (!last || (marks.length === 1 && last === '.' && group !== '.')) return s ? Number(s) : NaN
+	const groups = (mark: string) => new RegExp(`^[+-]?[1-9]\\d{0,2}(\\${mark}\\d{3})+$`).test(s)
+	const other = last === '.' ? ',' : '.'
+	if (marks.includes(other)) return marks.indexOf(last) === marks.length - 1 ? Number(s.replaceAll(other, '').replace(last, '.')) : NaN
+	if (marks.length === 1) return Number(groups(last) && group === last ? s.replace(last, '') : s.replace(last, '.'))
+	// Several: thousands ("1.234.567"), or the Indian "12,34,567".
+	return groups(last) || last === ',' ? Number(s.replaceAll(last, '')) : NaN
+}
+/** A number's digits, all of them, that readNumber reads back the same in every place ("1.2340": where a point groups, "1.234" is a thousand). */
+const wholeNumber = (n: number) => String(n).replace(/^(-?[1-9]\d{0,2}\.\d{3})$/, GROUP === '.' ? '$10' : '$1')
 const pad = (n: number) => String(n).padStart(2, '0')
 /** A number field's own formatter (Field.numberFormat, Field.decimals), made once per setting. */
 const NUMBERS = new Map<string, Intl.NumberFormat>()
@@ -505,13 +527,13 @@ export const TYPES: Record<FieldType, TypeDef> = {
 		format: (v, f) => (typeof v === 'number' ? numberText(v, f) : ''),
 		// The field's own unit may come with it ("1 h", "$12": a pasted or copied value) and is left off.
 		parse: (t, f) => {
-			let s = t.replace(/[,\s]/g, '')
+			let s = t.replace(/\s/g, '')
 			if (f.auto === 'id' && f.idPrefix && s.toLowerCase().startsWith(`${f.idPrefix.toLowerCase()}-`)) s = s.slice(f.idPrefix.length + 1)
 			const unit = f.unit?.replace(/\s/g, '')
 			if (unit && s.startsWith(unit)) s = s.slice(unit.length)
 			else if (unit && s.endsWith(unit)) s = s.slice(0, -unit.length)
 			if (!s) return { value: null }
-			const n = Number(s)
+			const n = readNumber(s)
 			return { value: Number.isFinite(n) ? n : undefined }
 		},
 		compare: (a, b) => byEmptyLast(a, b, () => numbersFirst(num(a), num(b), a, b)),
@@ -635,7 +657,7 @@ export const formatValue = (v: Value, f: Field, kinds?: KindDefs) => (givesNumbe
 export function exactText(v: Value, f: Field, kinds?: KindDefs): string {
 	const t = typeOf(f, kinds)
 	if (t.format !== TYPES[f.type].format || f.auto === 'id') return formatValue(v, f, kinds)
-	if (typeof v === 'number') return String(v)
+	if (typeof v === 'number') return wholeNumber(v)
 	if (f.type === 'date') return typeof v === 'string' && (isDate(v) || isDateTime(v)) ? v : ''
 	if (f.type === 'multi') return namesText(ids(v).map((id) => labelOf(f, id)))
 	if (f.type === 'ref' && f.many) return namesText(ids(v).map(refName))
