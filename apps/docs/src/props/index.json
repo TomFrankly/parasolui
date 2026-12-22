@@ -436,6 +436,9 @@
 	"@parasolui/ui/record-card": {
 		"RecordCard": "ui/components/record-card/record-card.json"
 	},
+	"@parasolui/ui/save-notice": {
+		"SaveNotice": "ui/components/save-notice/save-notice.json"
+	},
 	"@parasolui/ui/scroll-area": {
 		"Root": "ui/components/scroll-area/scroll-area.json",
 		"ScrollArea": "ui/components/scroll-area/scroll-area.json",

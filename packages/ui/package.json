@@ -63,6 +63,7 @@
 		"./popover": "./src/components/popover/index.ts",
 		"./radio-group": "./src/components/radio-group/index.ts",
 		"./record-card": "./src/components/record-card/index.ts",
+		"./save-notice": "./src/components/save-notice/index.ts",
 		"./scroll-area": "./src/components/scroll-area/index.ts",
 		"./select": "./src/components/select/index.ts",
 		"./separator": "./src/components/separator/index.ts",

@@ -1,0 +1,50 @@
+{
+	"file": "packages/ui/src/components/save-notice/save-notice.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/save-notice",
+			"name": "SaveNotice"
+		}
+	],
+	"props": [
+		{
+			"name": "of",
+			"kind": "prop",
+			"type": "Saves | Saves[]",
+			"required": true,
+			"description": "What saves: a `persistSource`, `QuerySource`, `saveQueue` or `persistedViews`, or a list of them."
+		},
+		{
+			"name": "variant",
+			"kind": "prop",
+			"type": "'box' | 'bar'",
+			"required": false,
+			"default": "'bar'",
+			"description": "`bar`: across the full width. `box`: a rounded box set in from the sides. As Notice's."
+		},
+		{
+			"name": "inset",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "A bar's room before its icon (a CSS length), as Notice's."
+		},
+		{
+			"name": "filename",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'saved-data.json'",
+			"description": "The name of the file Download saves."
+		},
+		{
+			"name": "onreload",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"default": "() => void reloadAnyway()",
+			"description": "What Reload does. Unless given, it saves what can be saved (`beforeReload`) and reloads the page."
+		}
+	],
+	"extends": []
+}

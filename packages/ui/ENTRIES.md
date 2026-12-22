@@ -486,6 +486,7 @@ Anything else in the package is private and can move.
 - `mergeDoc`
 - `mergeList`
 - `mergeValue`
+- `sameText`
 - `sameValue`
 - `setOwn`
 
@@ -653,6 +654,12 @@ Anything else in the package is private and can move.
 ## `@parasolui/ui/record-card`
 
 - `RecordCard`
+
+## `@parasolui/ui/save-notice`
+
+- `SaveNotice`
+- `type Saves`
+- `copyText`
 
 ## `@parasolui/ui/scroll-area`
 

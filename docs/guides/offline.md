@@ -51,7 +51,7 @@ The saved copy is what loads, so a deploy doesn't show up on the next visit by i
 
 - **Reload** waits for `beforeReload`, then loads the new version. If `beforeReload` throws or rejects, the page stays as it is and the message changes to "Couldn't save your changes" with **Retry**.
 - Every **Reload** the kit offers waits for `beforeReload`, such as the one shown when a screen's code is gone after a deploy. For a Reload button of your own, call `reloadPage()` from `@parasolui/ui/lazy`, which does the same.
-- Only the tab where someone chooses **Reload** reloads. Other tabs keep their text and keep working on the old version until they reload too, so two tabs can run two versions for a while. If a new version changes how data is stored, make sure the old one can't damage it.
+- Only the tab where someone chooses **Reload** reloads. Other tabs keep their text and keep working on the old version until they reload too, so two tabs can run two versions for a while. A tab on the old version never writes over data saved with a higher `version` (`persistSource`): it says so, and stops saving until it's reloaded. Data you store yourself needs the same check.
 - Someone who ignores the message gets the new version after they close every tab of the app.
 
 To show the message your own way, leave `toaster` out, read `offline.updateReady` and call `offline.update()`.
