@@ -120,6 +120,9 @@ export function pasteText(s: DataSource, text: string, at: { rows: string[]; fie
 	return edits.length
 }
 
+/** A value of its own for another row. Values are JSON; a source with deep state hands out proxies, which structuredClone can't copy. */
+const copyOf = (v: Value): Value => (v && typeof v === 'object' ? (JSON.parse(JSON.stringify(v)) as Value) : v)
+
 /** Copies each column's top value down the rest of the block (⌘D). */
 export function fillDown(s: DataSource, rows: string[], fields: string[]): number {
 	if (rows.length < 2) return 0
@@ -127,7 +130,7 @@ export function fillDown(s: DataSource, rows: string[], fields: string[]): numbe
 	for (const field of fields) {
 		if (!writable(s, field)) continue
 		const top = s.cell(rows[0], field)
-		for (const row of rows.slice(1)) edits.push(top.origin === 'typed' ? { row, field, value: structuredClone(top.value) } : { row, field, revert: true })
+		for (const row of rows.slice(1)) edits.push(top.origin === 'typed' ? { row, field, value: copyOf(top.value) } : { row, field, revert: true })
 	}
 	if (edits.length) s.write(edits, 'Fill down')
 	return edits.length
@@ -147,17 +150,18 @@ export function fillSeries(s: DataSource, from: string[], into: string[], fields
 		into.forEach((row, i) => {
 			const k = up ? (n - 1 - ((into.length - 1 - i) % n)) : i % n
 			const src = s.cell(from[k], field)
-			edits.push(src.origin === 'typed' ? { row, field, value: structuredClone(src.value) } : { row, field, revert: true })
+			edits.push(src.origin === 'typed' ? { row, field, value: copyOf(src.value) } : { row, field, revert: true })
 		})
 	}
 	if (edits.length) s.write(edits, 'Fill')
 	return edits.length
 }
 
-/** Types one text into every value given (typing with several selected). */
-export function setAll(s: DataSource, cells: CellRef[], text: string) {
+/** Types one text into every value given (typing with several selected). Returns how many kept what they had: the text doesn't fit them, or they can't be changed. */
+export function setAll(s: DataSource, cells: CellRef[], text: string): number {
 	const edits = cells.filter((c) => writable(s, c.field)).map((c) => ({ ...c, text }))
-	if (edits.length) s.writeText(edits, edits.length === 1 ? 'Edit' : `Edit ${edits.length} values`)
+	const left = edits.length ? s.writeText(edits, edits.length === 1 ? 'Edit' : `Edit ${edits.length} values`) : undefined
+	return cells.length - edits.length + (left ? left.length : 0)
 }
 
 /** Puts the source's rows in the view's order ("Sort grid by this"): the rows that show first, the rest after. */

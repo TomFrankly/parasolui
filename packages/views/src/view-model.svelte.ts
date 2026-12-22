@@ -68,8 +68,8 @@ export type OpenAs = OpenIn
 import { blankCells, clearCells, copyBlock, exportCSV, fillDown, fillSeries, importCSV, overridesInField, pasteText, setAll, writable, type ImportResult } from './core/commands'
 import { isBlock, parseTSV } from './core/clipboard'
 import { refResolver } from './core/refs'
-import { formatValue, givesNumber, isEmpty, NO_GROUP, typeOf } from './core/types'
-import { isRich, plainText, richText } from './core/rich'
+import { editText, formatValue, givesNumber, isEmpty, NO_GROUP, typeOf } from './core/types'
+import { isRich, plainText } from './core/rich'
 import type { ToasterStore } from '@parasolui/ui/toast'
 import { addChoices, fieldIcon, type AddChoice } from './parts/field-ui'
 import { kindOf, type FieldKind } from './parts/field-kinds'
@@ -1394,19 +1394,21 @@ export class ViewModel {
 	#opening: (CellRef & { seed: string | null }) | null = null
 
 	/** Keeps what was typed (in every value the edit covers) and moves on. */
-	commitEdit(text: string, move: 'down' | 'up' | 'right' | 'left' | 'new' | 'open' | null) {
-		const at = this.sel.editing
+	commitEdit(text: string, move: 'down' | 'up' | 'right' | 'left' | 'new' | 'open' | null, cell: CellRef | null = this.sel.editing): void {
+		const at = cell
 		if (!at) return
+		const f = this.field(at.field)
+		// An editor that was closed from outside as it was typed in (the selection moved, the view
+		// went): what was typed goes to its own value, and what's open now stays as it is.
+		if (!this.sel.isEditing(at.row, at.field)) return void (f && text !== editText(this.source.cell(at.row, at.field).value, f, this.kinds) && this.setAll([at], text))
 		const cells = this.editTargets ?? [at]
+		const typed = cells.length > 1 && this.sel.seed !== null
 		this.editTargets = null
 		this.sel.stopEditing()
 		this.keepNew(at.row)
-		const f = this.field(at.field)
-		const before = f ? this.source.cell(at.row, at.field) : null
-		// Unchanged text doesn't write (so a formula value that was only looked at stays a formula).
-		// Rich text compares as the editor's text, marks and all: taking every mark off is a change.
-		const same = cells.length === 1 && f && before && (f.type === 'choice' || f.type === 'multi' ? false : text === (f.type === 'date' ? String(before.value ?? '') : isRich(before.value) ? richText(before.value.rich) : this.format(before.value, f)))
-		if (!same) this.setAll(cells, text)
+		// Unchanged text doesn't write (so a formula value that was only looked at stays a formula, and
+		// a range whose values differ isn't set to the first one's).
+		if (typed || !f || text !== editText(this.source.cell(at.row, at.field).value, f, this.kinds)) this.setAll(cells, text)
 		if (cells.length > 1) {
 			// The range stays selected after typing into all of it.
 			return
@@ -1449,11 +1451,20 @@ export class ViewModel {
 
 	setAll(cells: CellRef[], text: string) {
 		this.#heldCells(cells, (cells) => {
-			setAll(this.source, cells, text)
-			if (cells.length > 1) this.#say(`Set ${cells.length} values`)
+			const left = setAll(this.source, cells, text)
+			const f = cells.length ? this.field(cells[0].field) : undefined
+			if (left === cells.length && f) this.sayUnfit(f, text)
+			else if (cells.length > 1) this.#say(`Set ${plural(cells.length - left, 'value')}${left ? ` · ${left} didn’t fit` : ''}`)
 		})
 		this.refocus()
 	}
+	/** Says that typed text didn't fit a property, whose value stays as it was. */
+	sayUnfit(f: Field, text: string) {
+		const said = text.length > 40 ? `${text.slice(0, 40)}…` : text
+		this.tell(writable(this.source, f.id) ? `“${said}” doesn’t fit ${f.name}, so the old value stays` : `${f.name} can’t be changed`, null)
+	}
+	/** Whether a name that isn't one of a choice's options may be added as one: the source lets its properties change. */
+	canAddOption = (f: Field) => !f.readOnly && !!this.source.can.editFields
 
 	/** The fields a value can be set in from a menu or the bulk bar: the ones that show first, in the view's order, then the hidden ones. */
 	get settableFields(): Field[] {
@@ -2496,6 +2507,7 @@ export class ViewModel {
 }
 
 const listed = (names: string[]) => names.join(', ')
+const plural = (n: number, what: string) => `${n.toLocaleString()} ${what}${n === 1 ? '' : 's'}`
 /** What an import did besides adding rows, a sentence each: "New property: Owner. Left 1 value blank that didn't fit: “abc” in Points." */
 export function importDetails(r: ImportResult): string | undefined {
 	const out: string[] = []

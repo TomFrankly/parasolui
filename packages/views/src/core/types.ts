@@ -8,7 +8,7 @@ import type { Choice, ChoiceGroup, Field, FieldType, Value } from './model'
 import type { KindDefs } from './kinds'
 import { iconCellText, isIconCell } from './model'
 import { parseRef, refInfo, refResolver } from './refs'
-import { fromEditorText, isRich, plainText } from './rich'
+import { fromEditorText, isRich, plainText, richText } from './rich'
 import { isPicture } from './picture'
 import { dateGroup } from './date-groups'
 import { dateRange, RELATIVE_DAYS, RELATIVE_SPANS, relativeDay, relativeSpan, relativeSpanLabel } from './relative-dates'
@@ -208,17 +208,54 @@ const optionIndex = (f: Field, id: string) => {
 	return i < 0 ? Infinity : i
 }
 
-/** Finds options by label (any case); labels that match none are listed in `create`. */
+/** What starts the text a choice's editor hands back: no typed or pasted text starts with it (as rich text's, ./rich). */
+const PICKED = '\u0001options:'
+/**
+ * Picked options as text for a source to parse, by id, so names never come into it: two options may
+ * have one name, a name may hold a comma, and a value may hold an option that has since been
+ * deleted. `add` is the name of a new option picked with them. Nothing picked is ''.
+ */
+export const pickedText = (ids: string[], add?: string): string => (ids.length || add ? PICKED + JSON.stringify({ ids, add }) : '')
+function pickedFrom(t: string): { ids: string[]; add?: string } | null {
+	if (!t.startsWith(PICKED)) return null
+	try {
+		const p = JSON.parse(t.slice(PICKED.length)) as { ids: string[]; add?: string }
+		return { ids: p.ids.filter((id) => typeof id === 'string'), ...(typeof p.add === 'string' ? { add: p.add } : {}) }
+	} catch {
+		return { ids: [] }
+	}
+}
+/** The option a name means: the one written just so, else in any case. */
+export const optionNamed = (f: Field, name: string): Choice | undefined => f.options?.find((o) => o.label === name) ?? f.options?.find((o) => o.label.toLowerCase() === name.toLowerCase())
+
+/** Names of options as one line, each that a comma would split (or that starts with a quote) in quotes: `Red, "Red, dark"`. */
+export const namesText = (names: string[]) => names.map((n) => (/^"|,/.test(n) ? `"${n.replace(/"/g, '""')}"` : n)).join(', ')
+/** Names out of a line of them, with quotes around any that hold a comma (namesText). */
+export function namesFrom(t: string): string[] {
+	const out: string[] = []
+	const re = /\s*(?:"((?:[^"]|"")*)"\s*(?=,|$)|([^,]*))(?:,|$)/y
+	while (re.lastIndex < t.length) {
+		const m = re.exec(t)!
+		out.push((m[1] !== undefined ? m[1].replace(/""/g, '"') : m[2]).trim())
+	}
+	return out.filter(Boolean)
+}
+
+/** Finds options by label (written just so, else in any case); labels that match none are listed in `create`. */
 function parseChoices(t: string, f: Field, many: boolean): { value: Value | undefined; create?: string[] } {
-	const labels = (many ? t.split(',') : [t]).map((s) => s.trim()).filter(Boolean)
-	if (!labels.length) return { value: many ? [] : null }
-	const found: string[] = []
+	const picked = pickedFrom(t)
+	// One choice's whole text may be a name with a comma, or that name in quotes (a CSV made here).
+	const labels = picked ? (picked.add ? [picked.add] : []) : many ? namesFrom(t) : optionNamed(f, t.trim()) ? [t.trim()] : t.trim() && /^"(?:[^"]|"")*"$/.test(t.trim()) ? namesFrom(t) : [t.trim()].filter(Boolean)
+	const found: string[] = picked ? [...picked.ids] : []
+	if (!labels.length && !found.length) return { value: many ? [] : null }
 	const create: string[] = []
 	for (const l of labels) {
-		const o = f.options?.find((x) => x.label.toLowerCase() === l.toLowerCase())
+		const o = optionNamed(f, l)
 		if (o) found.push(o.id)
 		else create.push(l)
 	}
+	// One option: a new name takes the place of the one there.
+	if (!many && !create.length) return { value: found.at(-1)! }
 	if (create.length) return { value: undefined, create }
 	return { value: many ? [...new Set(found)] : found[0] }
 }
@@ -529,6 +566,18 @@ export const TYPES: Record<FieldType, TypeDef> = {
  * definition with the kind's parts over it. Without one, or for a field with no kind, the stored type's.
  */
 export const typeOf = (f: Field, kinds?: KindDefs): TypeDef => (f.kind !== undefined && kinds?.def(f)) || TYPES[f.type]
+/** Whether a field's options are picked by id (pickedText): its kind doesn't read text its own way. */
+export const picksById = (f: Field, kinds?: KindDefs) => (f.type === 'choice' || f.type === 'multi') && typeOf(f, kinds).parse === TYPES[f.type].parse
+/**
+ * The text a value's editor opens with, and hands back when it's closed with nothing typed. Compare
+ * with it to tell whether anything was: a value is not always what its text says (a number shown
+ * rounded, two options with one name).
+ */
+export function editText(v: Value, f: Field, kinds?: KindDefs): string {
+	if (picksById(f, kinds)) return pickedText(ids(v))
+	if (f.type === 'date') return typeof v === 'string' ? v : ''
+	return isRich(v) && f.type === 'text' && !f.plain && !f.primary ? richText(v.rich) : formatValue(v, f, kinds)
+}
 /** A value as one line of text, as its field's kind (or stored type) writes it. */
 export const formatValue = (v: Value, f: Field, kinds?: KindDefs) => (givesNumber(v, f) ? TYPES.number.format(v, f) : typeOf(f, kinds).format(v, f))
 /**

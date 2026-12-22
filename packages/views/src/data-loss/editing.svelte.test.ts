@@ -3,12 +3,9 @@
 import { describe, expect, it } from 'vitest'
 import { MemorySource } from '../sources/memory.svelte'
 import { ViewModel } from '../view-model.svelte'
-import { formatValue, isRich, makeView, optionOf, richText, type Field, type Value } from '../core'
+import { editText, makeView, pickedText, type Field, type Value } from '../core'
 import { NAME, oneField, opt } from './helpers'
 
-/** What each editor hands back when it's closed with nothing typed (CellEditor's commit, keepDate and onclose). */
-const untouched = (f: Field, v: Value) =>
-	f.type === 'date' ? String(v ?? '') : f.type === 'choice' || f.type === 'multi' ? (Array.isArray(v) ? v : v ? [v] : []).map((id) => optionOf(f, id as string)?.label ?? id).join(', ') : isRich(v) ? richText(v.rich) : formatValue(v, f)
 
 const VALUES: [string, Partial<Field>, Value][] = [
 	['a number past six decimals', { type: 'number' }, 0.1234567891],
@@ -25,7 +22,8 @@ describe('an editor opened and closed with nothing typed', () => {
 		const { source, vm } = oneField(f, value)
 		const options = JSON.stringify(source.fields[1].options)
 		vm.startEdit({ row: 'one', field: 'f' })
-		vm.commitEdit(untouched(source.fields[1], value), null)
+		// What each editor hands back when it's closed with nothing typed.
+		vm.commitEdit(editText(value, source.fields[1]), null)
 		expect(source.cell('one', 'f').value).toEqual(value)
 		expect(JSON.stringify(source.fields[1].options)).toBe(options)
 	})
@@ -47,6 +45,29 @@ describe('an option with the same name as another', () => {
 		vm.startEdit({ row: 'one', field: 'f' })
 		vm.commitEdit('red', null)
 		expect(source.cell('one', 'f').value).toBe('b')
+	})
+	it('and one with the very same name, by its id', () => {
+		const { source, vm } = oneField({ type: 'multi', options: [opt('a', 'Red'), opt('b', 'Red'), opt('c', 'Red, dark')] }, ['b'])
+		vm.startEdit({ row: 'one', field: 'f' })
+		vm.commitEdit(pickedText(['b', 'c']), null)
+		expect(source.cell('one', 'f').value).toEqual(['b', 'c'])
+		vm.startEdit({ row: 'one', field: 'f' })
+		vm.commitEdit(pickedText(['b', 'c'], 'Blue, light'), null)
+		expect(source.fields[1].options!.map((o) => o.label)).toEqual(['Red', 'Red', 'Red, dark', 'Blue, light'])
+		expect(source.cell('one', 'f').value).toHaveLength(3)
+		vm.startEdit({ row: 'one', field: 'f' })
+		vm.commitEdit('', null)
+		expect(source.cell('one', 'f').value).toEqual([])
+	})
+	it('typed over a range whose values differ sets them all, though the first has it already', () => {
+		const fields: Field[] = [structuredClone(NAME), { id: 'n', name: 'N', type: 'number' }]
+		const source = new MemorySource(fields, [1, 2, 3].map((n) => ({ id: `r${n}`, values: { name: `${n}`, n } })))
+		const vm = new ViewModel(source, makeView(source.fields, { kind: 'table' }))
+		vm.sel.pick({ row: 'r1', field: 'n' })
+		vm.sel.pick({ row: 'r3', field: 'n' }, true)
+		vm.startEdit({ row: 'r1', field: 'n' }, '1')
+		vm.commitEdit('1', null)
+		expect(source.data.map((r) => r.values.n)).toEqual([1, 1, 1])
 	})
 })
 

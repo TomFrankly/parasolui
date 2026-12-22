@@ -850,15 +850,24 @@ export class MemorySource implements DataSource {
 		}, merge)
 	}
 
-	writeText(edits: TextEdit[], label = 'Edit', merge?: string) {
-		if (!edits.length) return
+	/** Text parsed for each field's type. Returns the edits it left out: they don't fit, or can't be changed. */
+	writeText(edits: TextEdit[], label = 'Edit', merge?: string): TextEdit[] {
+		const left: TextEdit[] = []
+		const writes: { e: TextEdit; f: Field; r: MemoryRow; clear: boolean }[] = []
+		for (const e of edits) {
+			const f = this.#fieldById.get(e.field)
+			const r = this.#byId().get(e.row)
+			const clear = !e.text.trim() && f?.type !== 'checkbox'
+			const p = !f || !r || f.readOnly ? null : clear ? { value: null } : typeOf(f, this.kinds).parse(e.text, f)
+			// A new option is a change to the property, which `editFields` says whether people may make.
+			if (!p || (p.value === undefined && !(p.create && this.can.editFields))) left.push(e)
+			else writes.push({ e, f: f!, r: r!, clear })
+		}
+		if (!writes.length) return left
 		// One step, so a choice the typing made goes away with it on undo.
 		this.#commit(label, () => {
-			for (const e of edits) {
-				const f = this.#fieldById.get(e.field)
-				const r = this.#byId().get(e.row)
-				if (!f || !r || f.readOnly) continue
-				if (!e.text.trim() && f.type !== 'checkbox') {
+			for (const { e, f, r, clear } of writes) {
+				if (clear) {
 					this.#unset(r, e.field)
 					continue
 				}
@@ -872,6 +881,7 @@ export class MemorySource implements DataSource {
 				if (p.value !== undefined) this.#set(r, e.field, p.value)
 			}
 		}, merge)
+		return left
 	}
 
 	reorder(order: string[]) {
