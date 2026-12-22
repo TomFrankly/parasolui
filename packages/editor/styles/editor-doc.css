@@ -1275,6 +1275,8 @@
 }
 .pm-doc .ref-picture-frame {
 	position: relative;
+	/* The page keeps its spaces (break-spaces), and the ones between the picture's controls would make an empty line under it. */
+	white-space: normal;
 }
 /* A picture whose size is known before it loads (media/picture-view.ts): its space is kept,
    so the text under it stays put. As wide as it will show (its own width, at most the page's, no
