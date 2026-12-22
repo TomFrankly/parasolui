@@ -11,6 +11,7 @@
  * `core/sql.ts` answers it from SQLite; `answerFromSource` answers it from a source that holds every
  * row, as the views would have shown them: the reference a server is tested against.
  */
+import { groupLimit } from './group-limit'
 import type { Hue } from '@parasolui/tokens/hues'
 import type { PictureValue } from './picture'
 import type { DataSource, Edit, Field, Value } from './model'
@@ -75,9 +76,6 @@ export type QueryRequest = {
 }
 
 export type QueryGroupHead = { key: string; label: string; hue?: Hue; count: number; measure?: string }
-
-/** How many of a group's rows `perGroup` asks for. A group is named by people's text, so "constructor" is a key like any other. */
-export const groupLimit = (per: NonNullable<QueryRequest['perGroup']>, key: string): number => (per.limits && Object.hasOwn(per.limits, key) ? per.limits[key] : per.limit)
 
 export type QueryAnswer = {
 	total: number

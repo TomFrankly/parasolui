@@ -147,13 +147,17 @@ function find(b: Uint8Array, what: Uint8Array, at: number): number {
 function withoutPlaces(rest: Uint8Array): { bytes: Uint8Array; changed: boolean } {
 	const out = rest.slice();
 	let changed = false;
-	for (let i = find(out, EXIF_HEAD, 0); i >= 0; i = find(out, EXIF_HEAD, i + 6)) if (removeGps(out.subarray(i + 6))) changed = true;
-	for (let i = find(out, XMP_HEAD, 4); i >= 0; i = find(out, XMP_HEAD, i + 1)) {
-		// Only as a JPEG part of its own (FF E1 and its length just before).
-		if (out[i - 4] !== 0xff || out[i - 3] !== 0xe1) continue;
-		out.fill(0x20, i + XMP_HEAD.length, Math.min(out.length, i - 2 + u16(out, i - 2)));
-		changed = true;
-	}
+	/** Each JPEG part (FF E1, its length) that opens with `head`: what's after the head. The next is looked for past it, so each byte is read once. */
+	const each = (head: Uint8Array, blank: (inside: Uint8Array) => boolean) => {
+		for (let i = find(out, head, 4), end; i >= 0; i = find(out, head, end)) {
+			end = i + head.length;
+			if (out[i - 4] !== 0xff || out[i - 3] !== 0xe1) continue;
+			end = Math.max(end, Math.min(out.length, i - 2 + u16(out, i - 2)));
+			if (blank(out.subarray(i + head.length, end))) changed = true;
+		}
+	};
+	each(EXIF_HEAD, removeGps);
+	each(XMP_HEAD, (inside) => !!inside.fill(0x20));
 	for (let i = find(out, CLIP_PLACE, 4); i >= 0; i = find(out, CLIP_PLACE, i + 4)) {
 		const size = ((out[i - 4] << 24) | (out[i - 3] << 16) | (out[i - 2] << 8) | out[i - 1]) >>> 0;
 		// The box, then its text's length and language, then the text.

@@ -149,6 +149,14 @@ describe('where a photo was taken', () => {
 				expect([...out].join().split(scan.join())).toHaveLength([...file].join().split(scan.join()).length);
 			});
 
+	it('is looked for once, however many photos seem to follow', () => {
+		// Each "photo" says it has thousands of entries, in the others' bytes.
+		const one = [0xff, 0xe1, 0, 20, ...str('Exif\0\0MM'), 0, 42, ...be32(2)];
+		const file = new Uint8Array([0xff, 0xd8, ...EOI, ...Array.from({ length: 150_000 }, () => one).flat()]);
+		const from = performance.now();
+		stripMetadata(file, 'image/jpeg', 'location');
+		expect(performance.now() - from).toBeLessThan(3000);
+	});
 	it('goes from a PNG cut short after it', () => {
 		const file = new Uint8Array([...PNG, ...chunk('IHDR', new Array(13).fill(1)), ...chunk('eXIf', exif().slice(6)), ...chunk('IDAT', new Array(40).fill(9)).slice(0, -20)]);
 		const out = stripMetadata(file, 'image/png', 'location');

@@ -80,7 +80,7 @@ describe('a host that turns hostile', () => {
 		setSourceHost({ keys: memoryKeyStore({ films: 'SECRET' }) })
 		const f = vi.fn(async () => reply({ items: [], more: false }))
 		vi.stubGlobal('fetch', f)
-		const auth = { send: { header: 'X-Api-Key' }, keys: { url: 'https://films.test/keys', label: 'Keys' }, steps: [], check: 'https://api.films.test/ok' }
+		const auth = { send: { header: 'X-Api-Key' }, keys: { url: 'https://films.test/keys', label: 'Keys' }, steps: [] as { text: string }[], check: 'https://api.films.test/ok' }
 		await source({ auth }).search(textQuery('x'), 0)
 		// A browser keeps a header of one's own across a redirect to another host.
 		expect((f.mock.calls[0] as unknown as [URL, RequestInit])[1].redirect).toBe('error')
