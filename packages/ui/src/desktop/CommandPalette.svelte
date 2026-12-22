@@ -111,6 +111,8 @@
 	import { Dialog as DialogPrimitive } from 'bits-ui'
 	import DialogPortal from '../components/dialog/dialog-portal.svelte'
 	import { dialogScrollLock } from '../root-hold'
+	import { resultsAnnouncer } from '../announce'
+	import { backLayer } from '../back-layer.svelte'
 	import ParasolIcon from '../icon.svelte'
 	import Icon from '../components/icon-picker/icon.svelte'
 	import type { IconValue } from '../icon-value/value'
@@ -345,6 +347,8 @@
 		if (page || !typed) return got
 		return [...got, ...searchList(finds, { byName: () => true, uses: used, limit: findLimit })]
 	})
+	const sayResults = resultsAnnouncer()
+	$effect(() => sayResults(open ? query.trim() : '', hits.length, { waiting: asking || listing }))
 	/** `searchIn`'s row: its page, with what's typed carried in. */
 	const searchRow: Item | null = $derived.by(() => {
 		if (!searchIn || page || !typed) return null
@@ -680,6 +684,10 @@
 		toTop()
 		field?.focus()
 	}
+
+	// On a phone the browser's Back closes it, a picker's page first.
+	backLayer({ open: () => open, close: () => (open = false) })
+	backLayer({ open: () => open && !!page, close: back })
 
 	// The highlighted item's preview.
 	const current = $derived(groups.sorted[active])
