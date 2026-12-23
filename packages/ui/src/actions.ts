@@ -263,6 +263,32 @@ function parts(binding: string): { key: string; mods: string[] } {
 	return { key: plus ? '+' : all.at(-1)!, mods: all.slice(0, plus ? -2 : -1) }
 }
 
+/** What a key event is checked against, worked out once per shortcut: every action's are asked about at every key. */
+type Wanted = { key: string; code: string | null; ctrl: boolean; mod: boolean; alt: boolean; shift: boolean; alone: boolean; byCode: boolean }
+const wanted = new Map<string, Wanted>()
+/** Shortcuts kept: far more than an app has, and still little. */
+const WANTED_MAX = 2000
+
+function wantedOf(binding: string): Wanted {
+	let want = wanted.get(binding)
+	if (!want) {
+		const { key, mods } = parts(binding)
+		want = {
+			key: key === 'Space' ? ' ' : key.toLowerCase(),
+			code: codeFor(key),
+			ctrl: mods.includes('Ctrl'),
+			mod: mods.includes('Mod'),
+			alt: mods.includes('Alt'),
+			shift: mods.includes('Shift'),
+			alone: !mods.length && key.length === 1 && !/[\p{L}\p{N}\s]/u.test(key),
+			byCode: !/^[a-z0-9]$/i.test(key),
+		}
+		if (wanted.size >= WANTED_MAX) wanted.clear()
+		wanted.set(binding, want)
+	}
+	return want
+}
+
 export type KeyEventLike = Pick<KeyboardEvent, 'key' | 'code' | 'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey'> & {
 	getModifierState?: (key: string) => boolean
 }
@@ -282,23 +308,19 @@ export function isAltGr(e: KeyEventLike): boolean {
  * (Ctrl+Alt+8), a Ctrl+Alt+[ shortcut must not fire while someone types.
  */
 export function matchesKey(binding: string, e: KeyEventLike): boolean {
-	if (isAltGr(e)) return false
-	const { key, mods } = parts(binding)
-	const want = new Set(mods)
-	const mod = e.metaKey || e.ctrlKey
-	if (want.has('Ctrl') ? !e.ctrlKey || e.metaKey : want.has('Mod') !== mod) return false
-	if (want.has('Alt') !== e.altKey) return false
-	const shiftAsked = want.has('Shift') === e.shiftKey
+	const want = wantedOf(binding)
+	if (want.ctrl ? !e.ctrlKey || e.metaKey : want.mod !== (e.metaKey || e.ctrlKey)) return false
+	if (want.alt !== e.altKey) return false
+	const shiftAsked = want.shift === e.shiftKey
 	// A symbol bound on its own (`?`, `+`) is matched by the character typed, whatever Shift it took
 	// to type it on this layout, so `?` works without writing `Shift+/`.
-	const symbol = !mods.length && key.length === 1 && !/[\p{L}\p{N}\s]/u.test(key)
-	if (!shiftAsked && !symbol) return false
-	const code = codeFor(key)
-	if (shiftAsked && code !== null && e.code === code) return true
+	if (!shiftAsked && !want.alone) return false
+	if (isAltGr(e)) return false
+	if (shiftAsked && want.code !== null && e.code === want.code) return true
 	// Alt changes the character a key types (⌥5 is [ on a German Mac, AltGr+8 on Windows): with it
 	// held, only the physical key counts for a symbol.
-	if (e.altKey && code !== null && !/^[a-z0-9]$/i.test(key)) return false
-	return e.key.toLowerCase() === (key === 'Space' ? ' ' : key.toLowerCase())
+	if (e.altKey && want.code !== null && want.byCode) return false
+	return e.key.toLowerCase() === want.key
 }
 
 /**
@@ -415,6 +437,8 @@ export class ActionRegistry {
 	private readonly contextNow?: () => Context | null
 	private readonly platformNow: () => Platform
 	private store: { current: KeyOverrides } | null = null
+	/** The platform while a key press is looked up: asked once, not for each action. */
+	private pressed: Platform | null = null
 
 	constructor(options: RegistryOptions = {}) {
 		this.aliases = options.aliases ?? {}
@@ -476,7 +500,7 @@ export class ActionRegistry {
 
 	/** The platform whose keys run here. */
 	platform(): Platform {
-		return this.platformNow()
+		return this.pressed ?? this.platformNow()
 	}
 
 	/**
@@ -657,7 +681,21 @@ export class ActionRegistry {
 
 	/** The enabled action a key press triggers, if any. */
 	forKey(e: KeyEventLike): Action | undefined {
-		return this.list().find((a) => !a.browserKeys && a.keys?.some((k) => matchesKey(k, e)) && this.isEnabled(a))
+		// AltGr is typing (matchesKey): no action has to be asked.
+		if (isAltGr(e)) return undefined
+		const outer = this.pressed
+		this.pressed = this.platform()
+		try {
+			return this.list().find((a) => !a.browserKeys && a.keys?.some((k) => matchesKey(k, e)) && this.isEnabled(a))
+		} finally {
+			this.pressed = outer
+		}
+	}
+
+	/** Whether the press is a shortcut of an action with `flag`: few have one, so most presses end here. */
+	private isFor(flag: 'inFields' | 'beforeFocus', e: KeyEventLike): boolean {
+		for (const a of this.byId.values()) if (a[flag] && a.keys?.some((k) => matchesKey(k, e))) return true
+		return false
 	}
 
 	/**
@@ -671,6 +709,8 @@ export class ActionRegistry {
 	 */
 	handleKey(e: KeyboardEvent): boolean {
 		if (e.defaultPrevented || e.isComposing) return false
+		// Typing: a key with no ⌘ or Ctrl in a field can only be an `inFields` action's.
+		if (!(e.metaKey || e.ctrlKey) && !this.isFor('inFields', e) && inField(e.target)) return false
 		const a = this.forKey(e)
 		if (!a) return false
 		const did = undoKeyOf(e, e.metaKey)
@@ -694,7 +734,7 @@ export class ActionRegistry {
 	 * so a control clicked last draws no ring after it (design rule 87).
 	 */
 	handleKeyFirst(e: KeyboardEvent): boolean {
-		if (e.defaultPrevented || e.isComposing) return false
+		if (e.defaultPrevented || e.isComposing || !this.isFor('beforeFocus', e)) return false
 		const a = this.forKey(e)
 		if (!a?.beforeFocus || undoKeyOf(e, e.metaKey) || focusKeeps(e, a)) return false
 		e.preventDefault()
