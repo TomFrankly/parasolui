@@ -50,7 +50,7 @@
 	import { holdTopWhileFilling, windowWhileFilling } from '../parts/hold-top.svelte'
 	import { isPaged } from '../sources/paged.svelte'
 	import ScrollPopout from '../parts/ScrollPopout.svelte'
-	import { readDrawn, stuckGroup } from '../parts/stuck-group'
+	import { drawnIn, stuckGroup } from '../parts/stuck-group'
 	import { flushSync, untrack } from 'svelte'
 	import { placeOf as placeOfRow, rowCount, type RowGroup } from '../core/query'
 	import LoadMore from '../parts/LoadMore.svelte'
@@ -647,7 +647,7 @@
 				const box = scroller?.getBoundingClientRect()
 				if (!ref || !box || !scroller) return
 				const y = (at >= els.length ? ref.bottom : ref.top) - box.top + scroller.scrollTop
-				rowDrag = { ids, at, y }
+				if (rowDrag?.at !== at || rowDrag.y !== y) rowDrag = { ids, at, y }
 			},
 			end: (dragged, _, cancelled) => {
 				const d = rowDrag
@@ -691,7 +691,8 @@
 				const ref = els[Math.min(at, els.length - 1)]?.getBoundingClientRect()
 				const box = scroller?.getBoundingClientRect()
 				if (!ref || !box || !scroller) return
-				colDrag = { id, at, x: (at >= els.length ? ref.right : ref.left) - box.left + scroller.scrollLeft }
+				const x = (at >= els.length ? ref.right : ref.left) - box.left + scroller.scrollLeft
+				if (colDrag?.at !== at || colDrag.x !== x) colDrag = { id, at, x }
 			},
 			end: (dragged, _, cancelled) => {
 				const d = colDrag
@@ -817,8 +818,9 @@
 		holdFrame = requestAnimationFrame(() => {
 			holdFrame = 0
 			if (!vm.result.groups || !bodyEl || !headRow) return void (held = null)
-			const h = bodyEl.querySelector<HTMLElement>('[data-group-head]')?.offsetHeight ?? 40
-			const next = stuckGroup(readDrawn(bodyEl), headRow.getBoundingClientRect().bottom, h)
+			const drawn = drawnIn(bodyEl.querySelector('.dv-drawn'))
+			const h = drawn.find((el) => el.dataset.groupHead !== undefined)?.offsetHeight ?? 40
+			const next = stuckGroup(drawn, headRow.getBoundingClientRect().bottom, h)
 			if (next?.key !== held?.key || next?.shift !== held?.shift) held = next
 		})
 	}
