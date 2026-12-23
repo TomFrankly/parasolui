@@ -73,6 +73,7 @@ import type { DataSource, Field, SourceChange, Value } from '../core/model'
 import { setPage, type MemoryRow, type MemorySource } from './memory.svelte'
 import { changedSettings, settingText, withSettings, type SavedSettings, type SkipSetting } from './field-settings'
 import { changesOf, isSaved, layOver, mark, mergeSaved, shapeOf, type Left, type Lost, type SavedChange, type SavedSource, type Stored } from './saved-source'
+import { movesOf, readAgain, readsBack, textAgain, textOf, type Moves, type SavedText } from './saved-parts'
 
 export type { SavedChange, SavedSource } from './saved-source'
 
@@ -167,6 +168,21 @@ type Version = { state: SavedSource; at: number; by?: string }
 
 const parsed = (raw: unknown): Stored => raw as Stored
 
+/** A copy of plain data, as `$state.snapshot` makes it in several times the time (it looks out for things that hold themselves). */
+function copyOf<T>(v: T): T {
+	if (v === null || typeof v !== 'object') return v
+	if (Array.isArray(v)) return v.map(copyOf) as T
+	if (Object.getPrototypeOf(v) !== Object.prototype) return $state.snapshot(v) as T
+	const out: Record<string, unknown> = {}
+	for (const key of Object.keys(v)) out[key] = copyOf((v as Record<string, unknown>)[key])
+	return out as T
+}
+const copyPages = (pages: Record<string, unknown>, ids = Object.keys(pages)) => {
+	const out: Record<string, unknown> = {}
+	for (const id of ids) setOwn(out, id, copyOf(pages[id]))
+	return out
+}
+
 /** Keeps `source` as the comment at the top of this file says. Throws for a source that reads its pages on demand, unless `only` is `'settings'`. */
 export function persistSource<S extends MemorySource>(source: S, options: PersistOptions): PersistedSource<S> {
 	const { key, version = 1, migrate, skip, onError, store, saveAfter = 300 } = options
@@ -216,14 +232,6 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		const { at, by, seen } = parsed(from)
 		return { stored: { ...saved, v: version, at, by, seen } }
 	}
-	const readText = (text: string | null): Read => {
-		if (text === null) return { none: true }
-		try {
-			return readSaved(JSON.parse(text))
-		} catch (error) {
-			return { why: 'damaged', error }
-		}
-	}
 
 	// With `only`: the saved values by row id. Rows that arrive later (a fetch that lands after this
 	// call, `source.load(rows)`) get them too, and a row not loaded yet keeps its saved values, so a
@@ -271,20 +279,21 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		}
 	}
 
-	const rowsNow = () => (source.raw ? [...source.data] : ($state.snapshot(source.data) as MemoryRow[]))
-	/** Everything that's saved, as it is here now. */
-	const whole = (): SavedSource => {
-		if (justSettings) return { rows: [], settings: settingsNow() }
+	const rowsNow = (copy = false) => (source.raw ? (copy ? copyOf(source.data) : [...source.data]) : ($state.snapshot(source.data) as MemoryRow[]))
+	/** Everything that's saved, as it is here now. `copy`: shares nothing with the source. */
+	const whole = (copy = false): SavedSource => {
+		const own = <T>(v: T): T => (copy ? copyOf(v) : v)
+		if (justSettings) return own({ rows: [], settings: settingsNow() })
 		const bodies: Record<string, unknown> = {}
 		for (const id of Object.keys(source.bodies)) setOwn(bodies, id, $state.snapshot(source.bodies[id]))
-		if (!only) return { rows: rowsNow(), fields: fieldsNow(), bodies, trash: source.trash }
+		if (!only) return { rows: rowsNow(copy), fields: fieldsNow(), bodies, trash: own(source.trash) }
 		const all = new Map(kept)
 		for (const r of rowsNow()) {
 			const values = pick(r)
 			if (Object.keys(values).length) all.set(r.id, values)
 			else all.delete(r.id)
 		}
-		return { rows: [...all].map(([id, values]) => ({ id, values })), bodies }
+		return { rows: own([...all].map(([id, values]) => ({ id, values }))), bodies }
 	}
 
 	let applying = false
@@ -340,6 +349,141 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 	let confirmed: SavedSource = base.state
 	/** The times of what closed tabs left that's in here and not confirmed yet. */
 	let laid: number[] = []
+	/**
+	 * What the source held at the save that was `confirmed` (`of`), so the next one goes through what changed since and no more:
+	 * raw rows are replaced when they change, and pages are named by their change events. Without it (deep rows, `only`) or
+	 * where that can't be counted on (the first save, another tab's version, `bodies` set from outside, a save asked for by
+	 * name), a save goes through everything.
+	 */
+	type Held = { of: SavedSource; data: MemoryRow[]; rows: MemoryRow[]; bodies: object; own?: boolean; places: Map<string, number>; text?: SavedText; readsBack?: boolean }
+	let held: Held | null = null
+	const inParts = source.raw && !only && !justSettings
+	/** Counts the saves asked to go through everything: one on its way then isn't what the next can go by. */
+	let everything = 0
+	const goThroughAll = () => {
+		held = null
+		everything++
+	}
+	/** (`readsBack`: whether everything in it is the same once it's been text, so another tab's text can be read against it. Undefined: not asked yet.) */
+	const allReadsBack = (was: Held) => (was.readsBack ??= readsBack(was.of))
+	/** What a save of everything held, or null where the next can't go by it. Asked as the save reads the source. */
+	const hold = (of: SavedSource, text?: SavedText | null): Held | null =>
+		!inParts || text === null || new Set(of.rows.map((r) => r.id)).size !== of.rows.length ? null : { of, data: source.data, rows: [...source.data], bodies: source.bodies, places: new Map(), text }
+	/** What the source holds after it loaded all of `of`: that, where it took its rows as they are. */
+	const holdLoaded = (of: SavedSource): Held | null => {
+		const { data, bodies } = source
+		const pages = Object.keys(of.bodies ?? {})
+		const same = of.rows.length === data.length && of.rows.every((r, i) => r === data[i]) && Object.keys(bodies).length === pages.length && pages.every((id) => Object.hasOwn(bodies, id))
+		return same && sameValue(of.trash ?? [], source.trash) ? hold(of) : null
+	}
+	/** The text of what's held, made once: what a change is written into, or another tab's text is read against. */
+	const heldText = (was: Held): SavedText | null => {
+		if (was.text) return was.text
+		const { bodies = {}, ...rest } = was.of
+		// Its rows as they are here (one may have its values in another order), and its pages in the source's order.
+		const ids = [...new Set([...Object.keys(source.bodies), ...Object.keys(bodies)])].filter((id) => Object.hasOwn(bodies, id))
+		return (was.text = textOf(version, { ...rest, rows: was.rows, bodies: Object.fromEntries(ids.map((id) => [id, bodies[id]])) }, { shipped, at: 0 }) ?? undefined) ?? null
+	}
+	const readText = (text: string | null): Read & { text?: SavedText } => {
+		if (text === null) return { none: true }
+		const known = held?.of === confirmed && allReadsBack(held) ? heldText(held) : null
+		const again = known && readAgain(known, confirmed, text)
+		if (again) return { ...readSaved({ v: version, ...again.saved, at: again.rest.at, by: again.rest.by, seen: again.rest.seen, shipped: again.rest.shipped }), text: again.text }
+		try {
+			return readSaved(JSON.parse(text))
+		} catch (error) {
+			return { why: 'damaged', error }
+		}
+	}
+	/** What changed since the confirmed save: the rows, where the touched ones are, and the touched rows' pages (undefined: none). Null when only going through everything can tell. */
+	const since = (): { moves: Moves; pages: Map<string, unknown>; places: Map<string, number>; trash: boolean } | null => {
+		if (held?.of !== confirmed || source.bodies !== held.bodies) return null
+		const { data } = source
+		const places = new Map<string, number>()
+		const near = data === held.data && data.length === held.rows.length && !changedAt.order
+		if (near)
+			for (const id of rowsChanged.keys()) {
+				const i = held.places.get(id)
+				if (i !== undefined && data[i].id === id) places.set(id, i)
+			}
+		let moves: Moves | null = null
+		if (near && places.size === rowsChanged.size) moves = { from: null, changed: [...places.values()].filter((i) => data[i] !== held!.rows[i]).sort((a, b) => a - b), gone: [] }
+		else {
+			moves = movesOf(held.rows, data)
+			if (!moves) return null
+			for (const i of moves.changed) {
+				// A new row no change event named: rows set from outside.
+				if (moves.from && moves.from[i] < 0 && !rowsChanged.get(data[i].id)?.added) return null
+				places.set(data[i].id, i)
+			}
+			const rest = new Set([...rowsChanged.keys()].filter((id) => !places.has(id)))
+			for (let i = 0; rest.size && i < data.length; i++) if (rest.delete(data[i].id)) places.set(data[i].id, i)
+		}
+		const pages = new Map<string, unknown>()
+		// A row that's gone may have taken its page along; one not in the rows is in the trash, or was deleted from it.
+		let trash = !!moves.from || changedAt.purged > 0
+		for (const [id, c] of rowsChanged) {
+			if (!places.has(id)) trash = true
+			else if (!c.body && !c.added) continue
+			pages.set(id, Object.hasOwn(source.bodies, id) ? $state.snapshot(source.bodies[id]) : undefined)
+		}
+		return { moves, pages, places, trash }
+	}
+	type Part = NonNullable<ReturnType<typeof since>>
+	/** What a save of a part reads from the source: the changed rows (`live`), and them as they're sent; every row where some moved. */
+	type Sent = { data: MemoryRow[]; live: Map<number, MemoryRow>; copies: Map<number, MemoryRow>; rows?: MemoryRow[]; fields: Field[]; trash?: SavedSource['trash'] }
+	/** `copy`: for a store to be handed, sharing nothing with the source. */
+	const readPart = ({ moves, trash }: Part, copy = false): Sent => {
+		const { data } = source
+		const live = new Map(moves.changed.map((i) => [i, data[i]]))
+		const own = <T>(v: T): T => (copy ? copyOf(v) : v)
+		return { data, live, copies: copy ? new Map([...live].map(([i, r]) => [i, own(r)])) : live, fields: fieldsNow(), ...(moves.from ? { rows: [...data] } : {}), ...(trash ? { trash: own(source.trash) } : {}) }
+	}
+	/** Puts what a save of a part sent into what's confirmed, and makes that what the next save goes by. */
+	const confirmPart = (was: Held, { moves, pages, places }: Part, { data, live, copies, rows, fields, trash }: Sent, text?: SavedText): Held => {
+		// The first time on a copy of the lists, which others hold too (the store may have been handed them); then in place.
+		const of = was.own && !uncopied.size ? was.of : { ...was.of, rows: was.of.rows.slice(), bodies: { ...was.of.bodies } }
+		if (moves.from) of.rows = moves.from.map((p, i) => copies.get(i) ?? of.rows[p])
+		else for (const [i, r] of copies) of.rows[i] = r
+		for (const [id, doc] of pages) {
+			if (doc === undefined) delete of.bodies![id]
+			else setOwn(of.bodies!, id, doc)
+		}
+		of.fields = fields
+		if (trash) of.trash = trash
+		if (rows) was = { ...was, rows, places }
+		else {
+			for (const [i, r] of live) was.rows[i] = r
+			// (Enough for what's being typed in.)
+			if (was.places.size > 1000) was.places.clear()
+			for (const [id, i] of places) was.places.set(id, i)
+		}
+		const back = was.readsBack && readsBack([...live.values(), ...pages.values(), fields, trash ?? []].filter((v) => v !== undefined))
+		return { ...was, of, own: true, data, text, readsBack: back }
+	}
+	/** What a part changed, thing by thing, as `changesOf` tells it of the whole. */
+	const changesIn = (was: Held, { moves, pages, places }: Part, sent: Sent): SavedChange[] => {
+		const { from, gone } = moves
+		const [before, now]: [SavedSource, SavedSource] = [{ rows: [], bodies: {} }, { rows: [], bodies: {} }]
+		for (const i of new Set([...moves.changed, ...[...pages.keys()].flatMap((id): number[] => (places.has(id) ? [places.get(id)!] : []))].sort((a, b) => a - b))) {
+			const old = was.of.rows[from ? from[i] : i]
+			if (old) before.rows.push(old)
+			now.rows.push(sent.copies.get(i) ?? old)
+		}
+		for (const i of gone) before.rows.push(was.of.rows[i])
+		for (const [id, doc] of pages) {
+			if (was.of.bodies && Object.hasOwn(was.of.bodies, id)) setOwn(before.bodies!, id, was.of.bodies[id])
+			if (doc !== undefined) setOwn(now.bodies!, id, doc)
+		}
+		const out = changesOf(before, now)
+		if (!sameValue(was.of.fields, sent.fields)) out.push({ type: 'fields', fields: sent.fields })
+		if (sent.rows) {
+			const order = sent.rows.map((r) => r.id)
+			if (!sameValue(was.of.rows.map((r) => r.id), order)) out.push({ type: 'order', order })
+		}
+		if (sent.trash && !sameValue(was.of.trash ?? [], sent.trash)) out.push({ type: 'trash', trash: sent.trash })
+		return out
+	}
 	const touch = (row: string, at: number, fields: Iterable<string>, more: { body?: boolean; added?: boolean } = {}) => {
 		const was = rowsChanged.get(row)
 		rowsChanged.set(row, { at, fields: new Set([...(was?.fields ?? []), ...fields]), body: more.body || was?.body, added: more.added || was?.added })
@@ -367,13 +511,14 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 			const now = settingsNow()
 			return settingText(now) === sentSettings ? [] : [{ id: 'settings', value: { ...shape, settings: now, was: confirmed.settings ?? {} }, at: changeTime(storedAt) }]
 		}
-		const rows = new Map(source.data.map((r) => [r.id, r]))
-		const old = new Map(confirmed.rows.map((r) => [r.id, r.values]))
+		const touchedOf = (list: MemoryRow[]) => new Map(rowsChanged.size ? list.filter((r) => rowsChanged.has(r.id)).map((r) => [r.id, r]) : [])
+		const rows = touchedOf(source.data)
+		const old = touchedOf(confirmed.rows)
 		const out: Change<Left>[] = [...rowsChanged].map(([id, c]) => {
 			const r = rows.get(id)
 			if (!r) return { id: `row:${id}`, at: c.at, value: { ...shape, row: null } }
 			const from = uncopied.get(id) ?? confirmed
-			const was = from === confirmed ? old.get(id) : from.rows.find((o) => o.id === id)?.values
+			const was = (from === confirmed ? old.get(id) : from.rows.find((o) => o.id === id))?.values
 			const body = c.body || c.added ? { body: Object.hasOwn(source.bodies, id) ? source.bodies[id] : null, bodyWas: mark(from.bodies && Object.hasOwn(from.bodies, id) ? from.bodies[id] : null) } : {}
 			const changed = [...c.fields].filter((f) => !only || only.includes(f))
 			return {
@@ -384,9 +529,9 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		})
 		if (only) return out
 		if (changedAt.fields) out.push({ id: 'fields', at: changedAt.fields, value: { ...shape, fields: source.fields, was: confirmed.fields ?? [] } })
-		if (changedAt.order) out.push({ id: 'order', at: changedAt.order, value: { ...shape, order: [...rows.keys()] } })
+		if (changedAt.order) out.push({ id: 'order', at: changedAt.order, value: { ...shape, order: [...new Set(source.data.map((r) => r.id))] } })
 		if (changedAt.purged) {
-			const still = new Set([...rows.keys(), ...source.trash.map((t) => t.row.id)])
+			const still = new Set([...source.data.map((r) => r.id), ...source.trash.map((t) => t.row.id)])
 			out.push({ id: 'purged', at: changedAt.purged, value: { ...shape, purged: (confirmed.trash ?? []).map((t) => t.row.id).filter((id) => !still.has(id)) } })
 		}
 		return out
@@ -433,8 +578,52 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		blocked = error
 		line.fail(error)
 	}
+	/**
+	 * Shows `stored` where nothing changed here since the save it was made from, and all it changed is values or pages of rows that are here: those
+	 * are put together and shown as any other version is, and the rest isn't gone through. The source as it's held then (null where it made
+	 * something else of what it was given); undefined, with nothing done, where there's more to it.
+	 */
+	const showRows = (stored: SavedSource, text?: SavedText): Held | null | undefined => {
+		const was = held
+		const { rows, fields, bodies = {}, trash } = stored
+		if (was?.of !== confirmed || rowsChanged.size || changedAt.fields || changedAt.order || changedAt.purged || laid.length) return undefined
+		const { of } = was
+		const old = of.bodies ?? {}
+		if (source.bodies !== was.bodies || source.data !== was.data || source.data.length !== was.rows.length || !was.rows.every((r, i) => r === source.data[i])) return undefined
+		if (rows.length !== of.rows.length || !rows.every((r, i) => r.id === of.rows[i].id && !!r.values)) return undefined
+		if (!sameValue(fields, of.fields) || !sameValue(trash ?? [], of.trash ?? [])) return undefined
+		const pages = Object.keys(bodies)
+		if (pages.length !== Object.keys(old).length || !pages.every((id) => Object.hasOwn(old, id) && bodies[id] != null)) return undefined
+		const newPages = pages.filter((id) => !sameValue(bodies[id], old[id]))
+		const differ = new Set(newPages)
+		const places = rows.flatMap((r, i) => (differ.has(r.id) || !sameValue(r.values, of.rows[i].values) ? [i] : []))
+		const next = (): Held => ({ ...was, of: stored, own: false, data: source.data, rows: [...source.data], bodies: source.bodies, text: text && inOurOrder(text), readsBack: text ? true : undefined })
+		/** A row or page keeps the order its values were added in here, and is saved that way next: what was read again is put so in the text. */
+		const inOurOrder = (text: SavedText): SavedText | undefined => {
+			const { data } = source
+			const apart = (mine: unknown, theirs: unknown) => JSON.stringify(mine) !== JSON.stringify(theirs)
+			const changed = data.flatMap((r, i) => (rows[i] !== of.rows[i] && apart(r, rows[i]) ? [i] : []))
+			const docs = new Map(pages.flatMap((id): [string, unknown][] => (bodies[id] !== old[id] && apart(source.bodies[id], bodies[id]) ? [[id, $state.snapshot(source.bodies[id])]] : [])))
+			if (!changed.length && !docs.size) return text
+			return textAgain(text, version, { rows: data, moves: { from: null, changed, gone: [] }, fields, pages: docs, ids: () => [] }, { shipped, at: 0 }) ?? undefined
+		}
+		if (!differ.size && !places.length) return next()
+		const part = (v: SavedSource): SavedSource => ({ rows: places.map((i) => v.rows[i]), bodies: Object.fromEntries(newPages.map((id) => [id, v.bodies![id]])) })
+		const { saved } = mergeSaved(part(of), part(of), part(stored))
+		applying = true
+		try {
+			for (const id of newPages) setPage(source, id, structuredClone(saved.bodies![id]))
+			source.trash = source.trash
+			const changed = saved.rows.filter((r, k) => !sameValue(r.values, of.rows[places[k]].values))
+			if (changed.length) source.put(changed)
+		} finally {
+			applying = false
+		}
+		if (!places.every((i) => source.data[i]?.id === rows[i].id && sameValue(source.data[i].values, rows[i].values))) return null
+		return next()
+	}
 	/** Takes in what's saved now, by another tab or an earlier save of this one. False when it can't be used. */
-	const takeIn = (read: Read, from: unknown): boolean => {
+	const takeIn = (read: Read & { text?: SavedText }, from: unknown): boolean => {
 		if ('why' in read) {
 			raw = from
 			stopSaving(read.why, read.error)
@@ -453,6 +642,16 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		if (stored.by === me || (at && at === base.at && stored.by === base.by)) return true
 		// Where the other tab had this one's last save, what changed here since is what's merged; where it hadn't, all of it is.
 		const was = sent && stored.seen?.[me] === sent.at ? sent.state : base.state
+		seen = { ...stored.seen, ...(stored.by ? { [stored.by]: at } : {}) }
+		const shown = was === confirmed ? showRows(stored, read.text) : undefined
+		goThroughAll()
+		if (shown !== undefined) {
+			held = shown
+			base = { state: stored, at, by: stored.by }
+			sent = null
+			confirmed = stored
+			return true
+		}
 		let mine = whole()
 		if (only) {
 			const known = new Set(was.rows.map((r) => r.id))
@@ -462,13 +661,13 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		for (const l of lost) keepCopy(l, undefined, was)
 		if (!sameValue(saved, mine)) show(saved, only ? null : mine)
 		base = { state: stored, at, by: stored.by }
-		seen = { ...stored.seen, ...(stored.by ? { [stored.by]: at } : {}) }
 		sent = null
 		confirmed = stored
 		// What the other one hadn't seen goes back.
 		let back = touchAll(stored, saved)
 		if (justSettings) back = settingText(stored.settings) !== settingText(saved.settings)
 		if (justSettings) sentSettings = settingText(stored.settings)
+		if (back) keptChanges++
 		if (back && !unsaved) {
 			unsaved = true
 			if (answered) line.changed()
@@ -484,23 +683,18 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 	let cleared = 0
 	let removing: Promise<unknown> = Promise.resolve()
 
-	/** This version, ready to be saved. */
-	const pack = (state: SavedSource): Stored => {
+	/** When and by whom a save is made: what's stored beside the source. */
+	const signed = () => {
 		storedAt = changeTime(storedAt)
 		const latest = Object.entries({ ...seen, [me]: storedAt })
 			.sort(([, a], [, b]) => b - a)
 			.slice(0, 20)
+		return { ...(only || justSettings ? {} : { shipped }), at: storedAt, by: me, seen: Object.fromEntries(latest) }
+	}
+	/** This version, ready to be saved. */
+	const pack = (state: SavedSource, sign = signed()): Stored & { at: number } => {
 		const { bodies, trash, ...rest } = state
-		return {
-			v: version,
-			...rest,
-			...(bodies && Object.keys(bodies).length ? { bodies } : {}),
-			...(trash?.length ? { trash } : {}),
-			...(only || justSettings ? {} : { shipped }),
-			at: storedAt,
-			by: me,
-			seen: Object.fromEntries(latest),
-		}
+		return { v: version, ...rest, ...(bodies && Object.keys(bodies).length ? { bodies } : {}), ...(trash?.length ? { trash } : {}), ...sign }
 	}
 	/** A save of `state` got there. */
 	const got = (state: SavedSource, at: number, whenSent: number) => {
@@ -529,6 +723,22 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		})
 		return done
 	}
+	/** With `only`: counts the changes that can change what's saved, and what the last save had of them (and its lists: ones set from outside are news too). */
+	let keptChanges = 1
+	const keptNow = () => ({ changes: keptChanges, data: source.data, bodies: source.bodies })
+	let keptSent: ReturnType<typeof keptNow> | null = null
+	/** Whether a change only touched values that aren't saved. */
+	const unkept = ({ changes, fields, order }: SourceChange) =>
+		!!only && source.raw && !!changes?.length && !fields && !order && changes.every((c) => c.kind === 'update' && !c.body && !c.fields.some((f) => only.includes(f)))
+	/** With `only`: true when a save would keep just what's kept already, and then it's done. */
+	const sameKept = () => {
+		if (!only || nothing || fresh || keptSent?.changes !== keptChanges || keptSent.data !== source.data || keptSent.bodies !== source.bodies) return false
+		unsaved = false
+		rowsChanged.clear()
+		changedAt.fields = changedAt.order = changedAt.purged = 0
+		leaving?.confirmed()
+		return true
+	}
 	/** Sends what's here to the store. */
 	const toStore = async (): Promise<void> => {
 		await removing
@@ -539,33 +749,77 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 			if (visit !== cleared) return
 			if (!takeIn(readSaved(now), now)) throw blocked
 		}
-		const state = $state.snapshot(whole()) as SavedSource
-		// (A snapshot loses a page whose row is called `__proto__`.)
-		if (state.bodies) state.bodies = whole().bodies
+		if (visit !== cleared) return
+		if (sameKept()) return
+		const first = nothing || !changed
+		const was = held
+		const part = nothing ? null : since()
+		if (was && part) {
+			const now = readPart(part, true)
+			if (!first)
+				return deliver(
+					signed().at,
+					() => {
+						const changes = changesIn(was, part, now)
+						if (changes.length) return changed!.call(store, key, changes)
+					},
+					() => confirmPart(was, part, now),
+					true,
+				)
+			// All of it goes, but the pages nobody touched come from the copies held, not from the source again. What `was` has stays, until it's confirmed.
+			const next = confirmPart({ ...was, own: false, rows: [...was.rows], places: new Map(was.places) }, part, now)
+			const pages = next.of.bodies!
+			const ids = Object.keys(source.bodies)
+			if (ids.length === Object.keys(pages).length && ids.every((id) => Object.hasOwn(pages, id)))
+				return deliverWhole({ rows: rowsNow(true), fields: copyOf(now.fields), bodies: copyPages(pages, ids), trash: copyOf(source.trash) }, next)
+		}
+		const state = whole(true)
 		if (justSettings && settingText(state.settings) === sentSettings) return void (unsaved = false)
 		if (only) kept = new Map(state.rows.map((r) => [r.id, r.values]))
-		const first = nothing
-		const stored = pack(state)
+		const next = hold(state) ?? { of: state }
+		// (Another copy: whatever the store does with it, what's compared against stays as it was.)
+		if (first) return deliverWhole({ ...copyOf({ ...state, bodies: undefined }), bodies: copyPages(state.bodies ?? {}) }, next)
 		const before = confirmed
-		if (first || !changed) sent = { state, at: stored.at! }
+		return deliver(
+			signed().at,
+			() => {
+				const changes = changesOf(before, state)
+				if (changes.length) return changed!.call(store, key, copyOf(changes))
+			},
+			() => next,
+			true,
+		)
+	}
+	/** `state`: a copy for the store. `next`: what's held of it once it's there. */
+	const deliverWhole = (state: SavedSource, next: Held | { of: SavedSource }) => {
+		const stored = pack(state)
+		sent = { state: next.of, at: stored.at }
+		return deliver(stored.at, () => store!.save(key, stored), () => next, false)
+	}
+	/** Hands a save to the store; once it's there, what it had is `confirmed`. `changes`: only what changed was sent. */
+	const deliver = async (at: number, send: () => unknown, then: () => Held | { of: SavedSource }, changes: boolean): Promise<void> => {
+		const visit = cleared
+		const all = everything
+		const kept = keptNow()
+		let next: ReturnType<typeof then>
 		sentSettings = null
 		unsaved = false
 		sending = true
 		try {
-			if (first || !changed) await store!.save(key, stored)
-			else {
-				const changes = changesOf(before, state)
-				if (changes.length) await changed.call(store, key, changes)
-				// Nobody else can have written over it.
-				base = { state, at: stored.at!, by: me }
-			}
+			await send()
+			next = then()
+			// Nobody else can have written over it.
+			if (changes) base = { state: next.of, at, by: me }
 		} catch (e) {
 			if (visit === cleared) unsaved = true
 			throw e
 		} finally {
 			sending = false
 		}
-		if (visit === cleared) got(state, stored.at!, stored.at!)
+		if (visit !== cleared) return
+		keptSent = kept
+		got(next.of, at, at)
+		held = 'rows' in next && all === everything ? next : null
 	}
 
 	/** What localStorage holds, as this tab last read or wrote it. */
@@ -577,17 +831,43 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 			text = now
 			if (!takeIn(readText(now), now)) throw blocked
 		}
+		if (sameKept()) return
+		/** Keeps it, then counts it as confirmed. */
+		const keep = (next: string, then: () => { state: SavedSource; held: Held | null }) => {
+			storage!.setItem(key, next)
+			text = next
+			unsaved = false
+			const done = then()
+			const { at } = sign
+			// (Deep rows change in place: the version kept is read from the text, if it's asked for.)
+			let read: SavedSource | undefined
+			sent = source.raw ? { state: done.state, at } : { at, get state() { return (read ??= JSON.parse(next) as Stored) } }
+			keptSent = keptNow()
+			got(done.state, at, at)
+			held = done.held
+		}
+		const was = held
+		const part = since()
+		if (was && part) heldText(was)
+		let sign: ReturnType<typeof signed>
+		if (was?.text && part) {
+			const read = readPart(part)
+			sign = signed()
+			unsaved = true
+			const next = textAgain(was.text, version, { rows: read.data, moves: part.moves, fields: read.fields, pages: part.pages, ids: () => Object.keys(source.bodies), trash: read.trash }, sign)
+			if (next)
+				return keep(next.text, () => {
+					const held = confirmPart(was, part, read, next)
+					return { state: held.of, held }
+				})
+		}
 		const state = whole()
 		if (justSettings && !nothing && settingText(state.settings) === sentSettings) return void (unsaved = false)
 		if (only) kept = new Map(state.rows.map((r) => [r.id, r.values]))
-		const stored = pack(state)
+		sign = signed()
 		unsaved = true
-		const next = JSON.stringify(stored)
-		storage!.setItem(key, next)
-		text = next
-		unsaved = false
-		sent = { state: source.raw ? state : (JSON.parse(next) as Stored), at: stored.at! }
-		got(sent.state, stored.at!, stored.at!)
+		const next = inParts ? textOf(version, state, sign) : null
+		keep(next?.text ?? JSON.stringify(pack(state, sign)), () => ({ state, held: hold(state, next) }))
 	}
 
 	const line = new SaveLine({
@@ -691,6 +971,8 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 			}
 			show(next, null)
 			restored = true
+			// So this visit's first save goes by it too.
+			if (!mine && !laidOver && next === confirmed) held = holdLoaded(next)
 		}
 		if (laidOver) {
 			unsaved = true
@@ -736,6 +1018,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 	const changed = (change: SourceChange) => {
 		if (applying) return
 		note(change)
+		if (!unkept(change)) keptChanges++
 		unsaved = true
 		if (!answered) changedEarly = true
 		else if (!store) saveNow()
@@ -747,9 +1030,14 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 	let heard: ((e: StorageEvent) => void) | undefined
 	if (store && typeof BroadcastChannel !== 'undefined') {
 		channel = new BroadcastChannel(`parasol:${key}`)
+		let asking = false
 		channel.onmessage = async () => {
+			// One that hasn't asked yet will get this save too.
+			if (asking) return
+			asking = true
 			await ready
 			await line.idle()
+			asking = false
 			const visit = cleared
 			try {
 				const now = await store.load(key)
@@ -775,6 +1063,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		await ready
 		if (unsaved && unreadable) throw blocked
 		if (!storage && !store) return
+		if (unsaved) goThroughAll()
 		await line.flush()
 		if (unsaved && unreadable) throw blocked
 	}
@@ -801,6 +1090,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		still = []
 		start()
 		confirmed = base.state
+		goThroughAll()
 		line.reset()
 	}
 	return {
@@ -824,6 +1114,8 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		ready,
 		save() {
 			if (answered && !unreadable) unsaved = true
+			keptChanges++
+			goThroughAll()
 			saveNow()
 		},
 		flush,
@@ -856,6 +1148,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 			if (heard) window.removeEventListener('storage', heard)
 			if (unsaved || sending) leaving?.keep()
 			leaving?.stop()
+			if (unsaved) goThroughAll()
 			line.stop()
 			channel?.close()
 			channel = undefined

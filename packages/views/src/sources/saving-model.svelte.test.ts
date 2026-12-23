@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { changeTime, KeptCopies, saveQueue, SaveRefused, type Change, type SaveQueue } from '@parasolui/ui/unsaved'
 import { MemorySource, type MemoryRow } from './memory.svelte'
-import { persistSource, type PersistedSource, type SourceStore } from './persist.svelte'
+import { persistSource, type PersistedSource, type SavedChange, type SavedSource, type SourceStore } from './persist.svelte'
 import { QuerySource, type QueryTransport } from './query.svelte'
 import type { Edit, Field, Value } from '../core/model'
 
@@ -172,29 +172,54 @@ const FIELDS: Field[] = [
 ]
 const doc = (text: string) => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] })
 
+/** A save as a store that keeps each row by itself has it after `changes`. */
+const applied = (saved: SavedSource, changes: SavedChange[]) => {
+	const s = { ...saved, bodies: { ...saved.bodies } }
+	for (const c of changes) {
+		if (c.type === 'row') {
+			const old = s.rows.find((r) => r.id === c.id)
+			const row = { id: c.id, values: { ...old?.values, ...c.values } }
+			for (const f of c.unset) delete row.values[f]
+			s.rows = old ? s.rows.map((r) => (r === old ? row : r)) : [...s.rows, row]
+			if (c.body === null) delete s.bodies[c.id]
+			else if (c.body !== undefined) s.bodies[c.id] = c.body
+		} else if (c.type === 'remove') s.rows = s.rows.filter((r) => r.id !== c.id)
+		else if (c.type === 'order') s.rows = c.order.map((id) => s.rows.find((r) => r.id === id)!)
+		else if (c.type === 'fields') s.fields = c.fields
+		else if (c.type === 'trash') s.trash = c.trash
+	}
+	return s
+}
+
 describe('persistSource with a store', () => {
 	const seed = (): MemoryRow[] => ['a', 'b', 'c'].map((id) => ({ id, values: { name: id } }))
-	const check = async (steps: Step[]) => {
+	type Kind = 'whole' | 'changes' | 'localStorage'
+	const checkWith = (kind: Kind) => async (steps: Step[]) => {
 		fresh()
 		let kept: string | null = null
 		let mood: Mood = 'ok'
 		let slow = 0
-		const store = (mine: number): SourceStore => ({
-			load: async () => (kept === null ? null : JSON.parse(kept)),
-			save: async (_, stored) => {
+		const store = (mine: number): SourceStore => {
+			const keep = async (now: () => unknown) => {
 				if (mine !== tab) return never()
-				const json = JSON.stringify(stored)
-				const now = mood
+				const json = JSON.stringify(now())
+				const was = mood
 				if (slow) await new Promise((r) => setTimeout(r, slow))
 				if (mine !== tab) return never()
-				if (now === 'dead') return never()
-				if (now === 'fail') throw new Error('no')
+				if (was === 'dead') return never()
+				if (was === 'fail') throw new Error('no')
 				kept = json
-				if (now === 'lost') return never()
-			},
-		})
+				if (was === 'lost') return never()
+			}
+			return {
+				load: async () => (kept === null ? null : JSON.parse(kept)),
+				save: (_, stored) => keep(() => stored),
+				...(kind === 'changes' ? { saveChanges: (_: string, changes: SavedChange[]) => keep(() => applied(JSON.parse(kept!), changes)) } : {}),
+			}
+		}
 		const visit = async () => {
-			const p = persistSource(new MemorySource(structuredClone(FIELDS), seed()), { key: 'k', store: store(++tab) })
+			++tab
+			const p = persistSource(new MemorySource(structuredClone(FIELDS), seed()), { key: 'k', ...(kind === 'localStorage' ? {} : { store: store(tab) }) })
 			await p.ready
 			return p
 		}
@@ -242,10 +267,13 @@ describe('persistSource with a store', () => {
 		await close(end)
 		return got === was || gaveUp ? null : `ends as ${got}, was ${was}`
 	}
+	const check = checkWith('whole')
 	const acts = { ...PERSON, add: 2, undo: 1, redo: 1, move: 1, field: 1 }
 	it('has everything back, with a store that fails, hangs or loses its answer', () => explore({ ...acts, fails: 1, hangs: 1, answerLost: 1 }, check), 60_000)
 	it('and with a slow store', () => explore({ ...acts, slow: 2 }, check), 60_000)
 	it('and with no room in the browser', () => explore({ ...acts, ...FULL, slow: 1, fails: 1, hangs: 1 }, check), 60_000)
+	it('and with one that has `saveChanges`', () => explore({ ...acts, ...FULL, slow: 1, fails: 1, hangs: 1 }, checkWith('changes')), 60_000)
+	it('and in localStorage', () => explore({ ...acts, ...FULL }, checkWith('localStorage')), 60_000)
 
 	/** Two people type in the same pages: what either typed last over what they saw is in the page, or in a copy. */
 	const shared = async (steps: Step[]) => {
