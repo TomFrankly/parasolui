@@ -7,7 +7,9 @@ for your approval. Parasol Bench (`apps/bench`) is deployed this way, and its de
 `apps/bench/deploy`, is the worked example. To use it for another app, see
 [What to change for your app](#what-to-change-for-your-app).
 
-Static assets cost nothing on Workers' free plan. R2 storage is free up to 10 GB per account (all
+Static assets cost nothing on Workers' free plan. Only an address with no file behind it runs the
+Worker's script, and the free plan has 100,000 of those a day, for all the account's Workers
+together. R2 storage is free up to 10 GB per account (all
 buckets together), and so are the first 1 million writes and 10 million reads each month; past that
 it's billed. Check what your account already stores (`npx wrangler r2 bucket info <bucket>` for
 each) before you upload.
@@ -52,15 +54,24 @@ address (`https://<data host>/<dataset>`) and the root pages. Moving the app to 
 is a change to this file and a deploy. The account isn't in it: Wrangler takes it from your login
 or from `CLOUDFLARE_ACCOUNT_ID`.
 
-## 3. The Worker: static assets only
+## 3. The Worker: static assets and one small script
 
-The Worker runs no code. Its Wrangler config (made by `build.mjs`):
+Cloudflare serves the files itself. The Worker's script runs only for an address that has no file.
+The Wrangler config (made by `build.mjs`):
 
 ```json
 {
 	"name": "parasol-bench",
+	"main": "../worker/missing.mjs",
+	"no_bundle": true,
+	"find_additional_modules": false,
 	"compatibility_date": "2026-11-24",
-	"assets": { "directory": "./public", "html_handling": "auto-trailing-slash", "not_found_handling": "404-page" },
+	"assets": {
+		"directory": "./public",
+		"binding": "ASSETS",
+		"html_handling": "auto-trailing-slash",
+		"not_found_handling": "none"
+	},
 	"routes": [{ "pattern": "parasolui.thomasjfrank.com", "custom_domain": true }],
 	"workers_dev": false,
 	"preview_urls": false
@@ -70,7 +81,14 @@ The Worker runs no code. Its Wrangler config (made by `build.mjs`):
 - `custom_domain: true` makes the DNS record and certificate for the host on the first deploy. Use
   a host that has no DNS record yet.
 - `auto-trailing-slash` sends `/demo` to `/demo/` and `/demo/index.html` to `/demo/`.
-- `404-page` answers any other address with the nearest `404.html` and a 404 status.
+- `not_found_handling: none` sends any other address to the script,
+  `apps/bench/deploy/worker/missing.mjs`. It answers with the site's `404.html`, a 404 status and
+  `Cache-Control: no-store` ([why](#a-missing-file-is-never-cached)). Don't use `404-page` here:
+  Cloudflare then answers someone who opens the address in a tab without running the script.
+- `binding` is how the script reads `404.html`. Leave `run_worker_first` out: the script would run
+  for files too, and count toward the daily limit.
+- `no_bundle` and `find_additional_modules: false` upload the script as it is and nothing else. It
+  has no imports, so there's nothing to bundle.
 - Free-plan limits: 20,000 files, 25 MiB each. `build.mjs` stops if the site is over either.
 
 ## 4. Caching
@@ -96,10 +114,23 @@ page at `/` is what a search should find (`sitemap.xml` lists only that page). C
 `no-cache` means the browser may keep the page but must ask before it uses it again, so a deploy
 shows on the next visit. The pages are sent without an `ETag` or `Last-Modified`, though, so the
 browser has nothing to ask with: it downloads the page again on each visit (a few KB). Only the
-hashed files carry an ETag, and those are never asked about again anyway. A miss gets the 404 page
-with the host's own `public, max-age=0, must-revalidate`. Rules for `/index.html` or `/404.html`
+hashed files carry an ETag, and those are never asked about again anyway. Rules for `/index.html` or `/404.html`
 would never apply: those addresses redirect to the folder, so `_headers` names only the folders. If two rules set the same header on a path, the
 values are joined with a comma, so give each path one `Cache-Control`.
+
+### A missing file is never cached
+
+`_headers` goes by the address, not by whether the file exists. If the Worker has no script, a file
+missing under `/demo/assets/` answers 404 with the year-long `Cache-Control` of that folder. That
+happens for real: a deploy takes a few seconds to reach every Cloudflare location, so a browser can
+get the new page from one and ask another, still on the old version, for a script it doesn't have.
+The browser would then keep that 404 for a year, and the app would stay broken there.
+
+The Worker's script prevents it. Cloudflare doesn't apply `_headers` to a script's answers, so a
+missing file gets only the `no-store` the script sets, and the next visit asks for it again. The
+script copies the other headers from the 404 page, so a rule for `/*` still reaches every 404. Past
+the free plan's daily limit, Cloudflare answers missing addresses with an error page of its own,
+and the site's files are still served.
 
 ### Security headers
 
@@ -132,8 +163,10 @@ it with a request, not by reading the config:
 curl -sI -H 'Accept-Encoding: br, gzip' https://parasolui.thomasjfrank.com/demo/ | grep -i -e content-encoding -e cache-control
 ```
 
-`node apps/bench/deploy/check.mjs` makes these requests for the whole site, data host included,
-and fails if a rule isn't met.
+`node apps/bench/deploy/check.mjs` makes these requests for the whole site, data host included. It
+asks for every script and stylesheet the app's page and the root page can load, the ones they load
+later too, and for a made-up file in each hashed folder. It tries again for up to a minute while a
+deploy spreads, then fails and names each file or rule that's wrong.
 
 ## 6. Data and media on R2
 
@@ -181,7 +214,8 @@ passes the site's files on as an artifact. A `deploy` job then installs only the
 lockfile (Wrangler, no install scripts), audits it, writes the Wrangler config from its own checkout
 (`config.mjs`), deploys the built site and runs `check.mjs`, so the token never shares a job with the
 rest of the toolchain. The config isn't in the artifact on purpose: Wrangler runs the commands a
-config names, with the token in reach. Neither job uploads data. The deploy job runs
+config names, with the token in reach. The Worker's script comes from the checkout too, so nothing
+from the build runs as code in the deploy. Neither job uploads data. The deploy job runs
 in a GitHub environment that waits for a maintainer's approval and holds the secrets, so a workflow
 on any other branch can't read them.
 
@@ -242,6 +276,9 @@ The deploy folder is written for the bench. To use it for another app:
 - **The root:** `buildRoot()` builds Parasol's landing page (`apps/site`) at the host's root, with
   the 404 page from `root/`, `robots.txt`, `sitemap.xml` and `llms.txt` (where agents find the docs). Build your own page there, or drop it
   if the app lives at `/`.
+- **`apps/bench/deploy/worker/missing.mjs`:** no change, as long as the site's root has a `404.html`. Without one, a
+  missing address answers with plain text. It also keeps every 404 out of search with
+  `X-Robots-Tag: noindex`.
 - **`upload-data.mjs` and `check.mjs`:** they know the bench's data layout, a `manifest.json` that
   lists each file with its path, size and SHA-256, plus `index.json` and the media list the
   manifest names. Change `datasetFiles()` and `ENTRY_FILES` (in `site.mjs`) to your layout, and the

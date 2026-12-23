@@ -8,7 +8,8 @@
 #     the two secrets, CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID. It installs only the deploy
 #     folder's lockfile (pinned Wrangler, no install scripts), audits it, writes the
 #     Wrangler config from its own checkout (a config can run commands, so one from the build would
-#     put the build beside the token), uploads the built site with Wrangler and checks the live site with real requests.
+#     put the build beside the token), uploads the built site and the checkout's own Worker script
+#     (worker/missing.mjs) with Wrangler and checks the live site with real requests.
 #     It runs only on main, and only once the repo variable BENCH_DEPLOY_READY is `true`: set it
 #     after the environment, its reviewers and its secrets exist (docs/deploy-static-app.md). Until
 #     then it's skipped, so GitHub never makes the environment on its own, without reviewers.
@@ -109,6 +110,6 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           WRANGLER_SEND_METRICS: 'false'
         run: npx --no-install wrangler deploy --config out/wrangler.json
-      - name: Check the live site (caching, compression, CORS)
+      - name: Check the live site (every script and stylesheet, caching, compression, CORS)
         working-directory: apps/bench/deploy
         run: node check.mjs

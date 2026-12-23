@@ -468,6 +468,8 @@ describe('workflows', () => {
 		const deploy = privileged[0].text
 		expect(deploy.indexOf('run: node config.mjs')).toBeGreaterThan(deploy.indexOf('download-artifact'))
 		expect(deploy.indexOf('wrangler deploy')).toBeGreaterThan(deploy.indexOf('run: node config.mjs'))
+		// The script Wrangler uploads is one the repo has, not one a build could have written.
+		expect(tracked).toContain('apps/bench/deploy/worker/missing.mjs')
 	})
 
 	it('never run with the repo’s rights on a fork’s code, or put a title or branch name in a command', () => {

@@ -1,13 +1,18 @@
 // @vitest-environment node
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
-import { join, relative } from 'node:path'
-import { expect, test } from 'vitest'
+import { join, relative, resolve } from 'node:path'
+import { brotliCompressSync } from 'node:zlib'
+import { expect, onTestFinished, test } from 'vitest'
 import { buildSite } from './build.mjs'
+import { check, filesNamedIn } from './check.mjs'
 import { writeConfig } from './config.mjs'
-import { IMMUTABLE, REVALIDATE, appUrl, checkSite, corsRules, dataCacheControl, dataUrl, headersFile, readSite, redact, sitemapFile, wranglerConfig } from './site.mjs'
+import { HERE, IMMUTABLE, REVALIDATE, WORKER, appUrl, checkSite, corsRules, dataCacheControl, dataUrl, headersFile, readSite, redact, sitemapFile, wranglerConfig } from './site.mjs'
 import { datasetFiles, digests, folderOf, localProblem, plan, pool, servesHost } from './upload-data.mjs'
+import missing from './worker/missing.mjs'
 
 const site = checkSite({ worker: 'app', host: 'kit.example.com', base: '/demo/', repo: 'https://example.com/repo', data: { bucket: 'app-data', host: 'data.kit.example.com', dataset: 'v2' } })
 
@@ -32,7 +37,7 @@ test('a host or path that isn’t one stops the deploy, naming the field', () =>
 test('the Worker serves static assets on the site’s host, and names no account', () => {
 	const w = wranglerConfig(site)
 	expect(w.routes).toEqual([{ pattern: 'kit.example.com', custom_domain: true }])
-	expect(w.assets).toMatchObject({ directory: './public', html_handling: 'auto-trailing-slash', not_found_handling: '404-page' })
+	expect(w.assets).toMatchObject({ directory: './public', html_handling: 'auto-trailing-slash', not_found_handling: 'none' })
 	expect(JSON.stringify(w)).not.toMatch(/account/)
 	expect(w.workers_dev).toBe(false)
 })
@@ -42,10 +47,135 @@ test('config.mjs writes the config Wrangler reads, over whatever is there', () =
 	try {
 		writeFileSync(join(out, 'wrangler.json'), '{ "build": { "command": "echo planted" } }')
 		writeConfig(site, out)
-		expect(JSON.parse(readFileSync(join(out, 'wrangler.json'), 'utf8'))).toEqual(wranglerConfig(site))
+		expect(JSON.parse(readFileSync(join(out, 'wrangler.json'), 'utf8'))).toEqual(wranglerConfig(site, out))
 	} finally {
 		rmSync(out, { recursive: true, force: true })
 	}
+})
+
+test('the Worker’s script is the checkout’s own file, sent as it is, and Wrangler runs no command', () => {
+	const out = join(HERE, 'out')
+	const w = wranglerConfig(site, out)
+	expect(resolve(out, w.main)).toBe(WORKER)
+	// The build's artifact is unpacked into out/public: nothing Wrangler reads as code may be there.
+	expect(relative(out, WORKER)).toMatch(/^\.\./)
+	expect(existsSync(WORKER)).toBe(true)
+	expect(w).toMatchObject({ no_bundle: true, find_additional_modules: false })
+	expect(w).not.toHaveProperty('build')
+	expect(readFileSync(WORKER, 'utf8')).not.toMatch(/^\s*(?:import|export .* from)\b|\bimport\(/m)
+})
+
+/** The Worker's answer for an address no file matches; `page` is what the site has at /404. */
+const askMissing = (path: string, init?: RequestInit, page: () => Response = () => new Response('<h1>Not here</h1>', { headers: { 'Content-Type': 'text/html', 'Cache-Control': 'public, max-age=0, must-revalidate', ETag: '"x"', 'Referrer-Policy': 'no-referrer', 'Content-Security-Policy': "object-src 'none'" } })) => {
+	const asked: Request[] = []
+	const env = { ASSETS: { fetch: async (req: Request) => (asked.push(req), page()) } }
+	return missing.fetch(new Request(`https://kit.example.com${path}`, init), env).then((res) => ({ res, asked }))
+}
+
+test('a missing file answers 404 with the 404 page and the pages’ headers, and is never cached', async () => {
+	for (const path of ['/demo/assets/gone-12345678.js', '/assets/gone-12345678.css', '/nope', '/demo/nope']) {
+		const { res, asked } = await askMissing(path, { headers: { 'If-None-Match': '"x"' } })
+		expect([res.status, res.headers.get('cache-control'), await res.text()], path).toEqual([404, 'no-store', '<h1>Not here</h1>'])
+		expect(Object.fromEntries(res.headers), path).toEqual({ 'cache-control': 'no-store', 'content-security-policy': "object-src 'none'", 'content-type': 'text/html', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex' })
+		expect(asked.map((r) => [r.url, r.headers.has('if-none-match')])).toEqual([['https://kit.example.com/404', false]])
+	}
+	const head = (await askMissing('/nope', { method: 'HEAD' })).res
+	expect([head.status, head.headers.get('cache-control'), await head.text()]).toEqual([404, 'no-store', ''])
+	const post = (await askMissing('/nope', { method: 'POST' })).res
+	expect([post.status, post.headers.get('allow'), post.headers.get('cache-control')]).toEqual([405, 'GET, HEAD', 'no-store'])
+})
+
+test('a missing file still answers 404, uncached, when the 404 page can’t be read', async () => {
+	const failing = [
+		() => new Response('', { status: 500 }),
+		() => {
+			throw new Error('no assets')
+		},
+	]
+	for (const page of failing) {
+		const { res } = await askMissing('/assets/gone-12345678.js', {}, page)
+		expect([res.status, res.headers.get('cache-control'), res.headers.get('x-content-type-options'), res.headers.get('referrer-policy')]).toEqual([404, 'no-store', 'nosniff', 'strict-origin-when-cross-origin'])
+	}
+})
+
+type Reply = { status?: number; type?: string; cache?: string; body?: string; plain?: boolean }
+/** A site as the deployed one answers, on a local port. `change` can answer an address differently each time it's asked. */
+async function siteOn(change: (path: string, times: number) => Reply | undefined = () => undefined) {
+	const big = `/* ${'x'.repeat(400)} */`
+	const js = (body: string) => ({ type: 'text/javascript', cache: IMMUTABLE, body: body + big })
+	const files: Record<string, Reply> = {
+		'/demo/': { type: 'text/html', cache: REVALIDATE, body: `<script type="application/json">{"sheets":{"dark":"/demo/assets/dark-AAAAAAAA.css"}}</script><script type="module" src="/demo/assets/index-BBBBBBBB.js"></script>` },
+		'/': { type: 'text/html', cache: REVALIDATE, body: '<a href="/demo/">Demo</a><script type="module" src="./assets/home-CCCCCCCC.js"></script>' },
+		'/demo/assets/dark-AAAAAAAA.css': { type: 'text/css; charset=utf-8', cache: IMMUTABLE, body: `a{}${big}` },
+		'/demo/assets/index-BBBBBBBB.js': js('const d=["assets/lazy-DDDDDDDD.js","assets/lazy-EEEEEEE-.css"];import("./lazy-DDDDDDDD.js")'),
+		'/demo/assets/lazy-DDDDDDDD.js': js('import"./deep-FFFFFFFF.js"'),
+		'/demo/assets/lazy-EEEEEEE-.css': { type: 'text/css', cache: IMMUTABLE, body: '.a{}', plain: true },
+		'/demo/assets/deep-FFFFFFFF.js': js(''),
+		'/assets/home-CCCCCCCC.js': js('m=["./later-GGGGGGGG.js"]'),
+		'/assets/later-GGGGGGGG.js': js(''),
+	}
+	const asked = new Map<string, number>()
+	const server = createServer((req: IncomingMessage, res: ServerResponse) => {
+		const path = req.url!
+		asked.set(path, (asked.get(path) ?? 0) + 1)
+		if (path === '/demo') return void res.writeHead(307, { location: '/demo/' }).end()
+		const reply = change(path, asked.get(path)!) ?? files[path] ?? { status: 404, type: 'text/html', cache: 'no-store', body: 'Not here' }
+		const body = Buffer.from(reply.body ?? '')
+		res.writeHead(reply.status ?? 200, { 'content-type': reply.type ?? 'text/html', 'cache-control': reply.cache ?? 'no-store', ...(reply.plain ? {} : { 'content-encoding': 'br' }) })
+		res.end(reply.plain ? body : brotliCompressSync(body))
+	})
+	await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
+	onTestFinished(() => void server.close())
+	const { port } = server.address() as AddressInfo
+	const run = (wait = 0) => {
+		const lines: string[] = []
+		const request = ((url: string, init: RequestInit) => fetch(url.replace('https://kit.example.com', `http://127.0.0.1:${port}`), init)) as typeof fetch
+		return check(site, { appOnly: true, log: (line: string) => lines.push(line), wait, every: 20, request }).then((failures: string[]) => ({ failures, lines }))
+	}
+	return { run, asked, files }
+}
+const LAZY = '/demo/assets/deep-FFFFFFFF.js'
+const GONE: Reply = { status: 404, type: 'text/html', cache: 'no-store', body: 'Not here' }
+
+test('the live check asks for every script and stylesheet the pages can load, the lazy ones too', async () => {
+	const { run, asked, files } = await siteOn()
+	expect((await run()).failures).toEqual([])
+	for (const path of Object.keys(files)) expect(asked.get(path), path).toBe(1)
+	// And for a made-up one in each hashed folder.
+	expect([...asked.keys()].filter((p) => p.includes('/missing-')).map((p) => p.replace(/missing-.*/, ''))).toEqual(['/demo/assets/', '/assets/'])
+})
+
+test('the live check fails, naming the file, when a script never loads', async () => {
+	const { run, asked } = await siteOn((path) => (path === LAZY ? GONE : undefined))
+	const { failures } = await run(200)
+	expect(failures).toEqual([`https://kit.example.com${LAZY}: answers 404, not 200`])
+	// It was asked for again; a file that loaded wasn't.
+	expect(asked.get(LAZY)).toBeGreaterThan(1)
+	expect(asked.get('/demo/assets/lazy-DDDDDDDD.js')).toBe(1)
+})
+
+test('the live check passes when a script that was missing right after the deploy turns up', async () => {
+	const { run, asked } = await siteOn((path, times) => (path === LAZY && times < 3 ? GONE : undefined))
+	expect((await run(10_000)).failures).toEqual([])
+	expect(asked.get(LAZY)).toBe(3)
+})
+
+test('the live check follows a page that was still the version before', async () => {
+	const { run } = await siteOn((path, times) => (path === '/' && times === 1 ? { type: 'text/html', cache: REVALIDATE, body: '<a href="/demo/"></a><script src="./assets/old-HHHHHHHH.js"></script>' } : undefined))
+	expect((await run(10_000)).failures).toEqual([])
+})
+
+test('the live check fails on a wrong type, caching or compression, and on a missing file that’s cached', async () => {
+	const wrong = async (path: string, reply: Reply) => {
+		const { run } = await siteOn((p) => (p.startsWith(path) ? reply : undefined))
+		return (await run()).failures.join('\n')
+	}
+	const body = 'x'.repeat(400)
+	expect(await wrong(LAZY, { type: 'text/html', cache: IMMUTABLE, body })).toMatch(/deep-FFFFFFFF\.js: its type is text\/html$/)
+	expect(await wrong(LAZY, { type: 'text/javascript', cache: 'no-cache', body })).toMatch(/deep-FFFFFFFF\.js: it isn’t cached for good/)
+	expect(await wrong(LAZY, { type: 'text/javascript', cache: IMMUTABLE, body, plain: true })).toMatch(/deep-FFFFFFFF\.js: it isn’t brotli-compressed$/)
+	expect(await wrong('/assets/missing-', { ...GONE, cache: IMMUTABLE })).toMatch(/assets\/missing-\w+\.js: a file that isn’t there is never cached/)
+	expect(await wrong('/assets/missing-', { type: 'text/html', body })).toMatch(/assets\/missing-\w+\.js: a file that isn’t there answers 404/)
 })
 
 test('hashed files are cached for good, pages revalidate, and no path gets two Cache-Controls', () => {
@@ -231,6 +361,18 @@ test('builds the site under a base path, with every theme file under it', async 
 			expect(url, id).toMatch(/^\/nested\/demo\/assets\//)
 			expect(existsSync(join(pub, url)), url).toBe(true)
 		}
+		// What the live check reads out of the pages and chunks is every script and stylesheet in the app's build,
+		// and names no file that isn't there.
+		const app = `https://${site.host}${site.base}`
+		const found = new Set<string>()
+		const next = [app]
+		for (let url = next.pop(); url; url = next.pop()) {
+			const path = new URL(url).pathname
+			const text = readFileSync(join(pub, path.endsWith('/') ? `${path}index.html` : path), 'utf8')
+			for (const file of filesNamedIn(text, url, app, site)) if (!found.has(file)) found.add(file), next.push(file)
+		}
+		const built = readdirSync(join(pub, 'nested/demo/assets')).filter((f) => /\.(js|css)$/.test(f))
+		expect([...found].map((url) => url.slice(`${app}assets/`.length)).sort()).toEqual(built.sort())
 	} finally {
 		rmSync(out, { recursive: true, force: true })
 	}
