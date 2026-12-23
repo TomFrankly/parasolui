@@ -208,6 +208,9 @@ export function layWeek(week: readonly string[], events: readonly CalEvent[], la
 	}
 	order.sort((a, b) => (a.e.start < b.e.start ? -1 : a.e.start > b.e.start ? 1 : b.days - a.days || a.i - b.i))
 	const taken: boolean[][] = []
+	// Each day's first free lane: an event's search starts at the furthest of its days', as every lane
+	// above that is taken on that day.
+	const open: number[] = Array(n).fill(0)
 	const all: Bar[] = []
 	// Lanes past `lanes` are never drawn: an event that finds none free below it only needs to be
 	// known as one that doesn't fit, so the search stops there.
@@ -215,6 +218,7 @@ export function layWeek(week: readonly string[], events: readonly CalEvent[], la
 	for (const { e, at } of order) {
 		const [col, last] = at
 		let lane = 0
+		for (let c = col; c <= last; c++) lane = Math.max(lane, open[c])
 		const free = (l: number) => {
 			const row = taken[l]
 			if (!row) return true
@@ -224,7 +228,10 @@ export function layWeek(week: readonly string[], events: readonly CalEvent[], la
 		while (lane < lanes && !free(lane)) lane++
 		if (lane < lanes) {
 			taken[lane] ??= Array(n).fill(false)
-			for (let c = col; c <= last; c++) taken[lane][c] = true
+			for (let c = col; c <= last; c++) {
+				taken[lane][c] = true
+				while (taken[open[c]]?.[c]) open[c]++
+			}
 		} else over = true
 		all.push({ ev: e, col, span: last - col + 1, lane, before: e.start < week[col], after: e.end > week[last] })
 	}
