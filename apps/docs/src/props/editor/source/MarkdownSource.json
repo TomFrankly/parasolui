@@ -29,6 +29,13 @@
 			"description": "Gets the whole text after each change."
 		},
 		{
+			"name": "onedit",
+			"kind": "event",
+			"type": "(edits: MarkdownSourceEdit[], text: () => string) => void",
+			"required": false,
+			"description": "Gets what each change changed, for a long file: the whole text isn't made until the app asks for it with `text()`, when it saves. Positions are in the text before the change; put several in from the last to the first."
+		},
+		{
 			"name": "onready",
 			"kind": "event",
 			"type": "(handle: MarkdownSourceHandle) => void",

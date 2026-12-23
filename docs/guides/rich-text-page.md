@@ -177,4 +177,10 @@ const { changes, lost } = await markdownChanges(file, schema)
 
 `changes` lists each run of lines that would be written another way. `lost` lists the words the saved file wouldn't have. If `lost` isn't empty, keep a copy of the file or open it read-only.
 
-`MarkdownSource` edits the Markdown itself. Give each file its own with `{#key id}`, as above.
+`MarkdownSource` edits the Markdown itself. Give each file its own with `{#key id}`, as above. Its `onchange` gets the whole text at every letter. For long files, use `onedit`, which gets only what changed, and make the text when you save:
+
+```svelte
+<MarkdownSource value={file} label="Notes, Markdown" onedit={(edits, text) => saveSoon(text)} />
+```
+
+`edits` is a list of `{ from, to, insert }`, with positions in the text before the change. Call `text()` when the save runs, not in `onedit`: it gives the text as it is by then, even after the editor has closed.

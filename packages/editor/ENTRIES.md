@@ -656,5 +656,6 @@ Anything else in the package is private and can move.
 ## `@parasolui/editor/source`
 
 - `MarkdownSource`
+- `type MarkdownSourceEdit`
 - `type MarkdownSourceHandle`
 - `type MarkdownSourceOptions`
