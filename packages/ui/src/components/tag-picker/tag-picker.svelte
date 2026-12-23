@@ -25,11 +25,14 @@
 
 <script lang="ts">
 	import type { Snippet } from 'svelte'
+	import { untrack } from 'svelte'
 	import type { HTMLAttributes } from 'svelte/elements'
 	import Tag from '../tag/tag.svelte'
 	import ParasolIcon from '../../icon.svelte'
 	import { pointerIntent } from '../../pointer-intent'
 	import { hitArea } from '../button/button.variants'
+	import { RowWindow } from '../../row-window.svelte'
+	import { widestRows, widthsOf, type Widths } from './widest'
 
 	let field = $state<HTMLInputElement | null>(null)
 
@@ -85,10 +88,107 @@
 
 	let hi = $state(0)
 	const needle = $derived(query.trim().toLowerCase())
-	const matches = $derived(options.filter((o) => o.label.toLowerCase().includes(needle)))
-	const canCreate = $derived(!!oncreate && !!needle && !matches.some((o) => o.label.toLowerCase() === needle))
-	const items = $derived([...matches.map((o) => ({ id: o.id, label: o.label, hue: o.hue, note: o.note, create: false })), ...(canCreate ? [{ id: '', label: query.trim(), hue: undefined, note: undefined, create: true }] : [])])
-	const byId = $derived(new Map(options.map((o) => [o.id, o])))
+	const lower = $derived(options.map((o) => o.label.toLowerCase()))
+	const matches = $derived(options.filter((_, i) => lower[i].includes(needle)))
+	const canCreate = $derived(!!oncreate && !!needle && !lower.includes(needle))
+	/** What's listed: the matches, then the Add row. Its rows are made as they're drawn, so a long list costs only those. */
+	const list = $derived({ matches, add: canCreate ? query.trim() : null, rows: new Map<number, Row>(), at: new Map<string, number>() })
+	const count = $derived(list.matches.length + (list.add === null ? 0 : 1))
+	const byId = $derived(multiple && value.length ? new Map(options.map((o) => [o.id, o])) : null)
+	const picks = $derived(new Set(value))
+
+	/** `add` on the Add row, `option` on the others. */
+	type Row = { key: string; index: number; option?: TagOption; add?: string }
+	function rowAt(i: number): Row {
+		const option = list.matches[i] as TagOption | undefined
+		const key = option ? option.id : `+${list.add}`
+		let row = list.rows.get(i)
+		if (!row || row.key !== key) list.rows.set(i, (row = option ? { key, index: i, option } : { key, index: i, add: list.add! }))
+		list.at.set(key, i)
+		return row
+	}
+	/** A row's height until one is measured, and the list's most (max-h-56), px. */
+	const ROW_H = 26
+	const LIST_H = 224
+	/** A row with a note, or the Add row (''), can be taller (the note's own line, or two): their heights as drawn, by id, and the rows, for the gaps. */
+	let notedH = $state.raw<ReadonlyMap<string, number>>(new Map())
+	const noted = $derived.by(() => {
+		const out: [number, number][] = []
+		if (count <= win.threshold) return out
+		const usual = notedH.values().next().value ?? ROW_H
+		list.matches.forEach((o, i) => o.note && out.push([i, notedH.get(o.id) ?? usual]))
+		if (list.add !== null) out.push([count - 1, notedH.get('') ?? usual])
+		return out
+	})
+	const measureNoted = (id: string) => (el: HTMLElement) =>
+		untrack(() => {
+			const h = el.offsetHeight
+			if (h && notedH.get(id) !== h) notedH = new Map(notedH).set(id, h)
+		})
+	// A long list draws the rows near its scroll position, and the highlighted one wherever it is:
+	// the find field names it. A short one draws every row, with no gaps.
+	const win = new RowWindow<Row>(() => [], () => ROW_H, {
+		positional: () => ({ count, at: rowAt, indexOf: (key) => list.at.get(key) ?? -1, estimate: ROW_H, odd: noted }),
+		pins: () => [hi < count ? rowAt(hi).key : null],
+		anchor: true,
+	})
+	win.viewH = LIST_H
+	let ul = $state<HTMLElement | null>(null)
+	// As the list changes under a scroll, a browser keeps the first row on the screen that's still
+	// listed where it is (scroll anchoring). A long list may not have it drawn after the change, so it does it here.
+	const anchors = typeof CSS !== 'undefined' && !!CSS.supports?.('overflow-anchor', 'auto')
+	const topOf = (el: Element) => el.getBoundingClientRect().top - ul!.getBoundingClientRect().top
+	let last: { list: typeof list; on: boolean } | null = null
+	/** A scrolled list's rows on the screen as it changes, and where they sat. */
+	let held: { id: string; top: number }[] | null = null
+	$effect.pre(() => {
+		const now = { list, on: win.on }
+		const was = last
+		last = now
+		held = null
+		if (!was || was.list === now.list || !(was.on || now.on) || !ul?.scrollTop) return
+		held = []
+		for (const li of anchors ? ul.querySelectorAll<HTMLElement>('[data-index]') : []) {
+			const top = topOf(li)
+			const id = was.list.matches[Number(li.dataset.index)]?.id
+			if (top + li.offsetHeight > 0 && top < ul.clientHeight && id !== undefined) held.push({ id, top })
+		}
+	})
+	$effect(() => {
+		void list
+		if (!held || !ul) return
+		const rows = held
+		held = null
+		const places = new Map(list.matches.map((o, i) => [o.id, i]))
+		const kept = rows.find((r) => places.has(r.id))
+		if (kept) {
+			const at = places.get(kept.id)!
+			if (win.on) win.toKey(rowAt(at).key, -kept.top)
+			else ul.scrollTop += topOf(ul.querySelector(`[data-index="${at}"]`)!) - kept.top
+		}
+		// A shorter list leaves the scroller at its new end: read before the paint, not at the next scroll event.
+		else if (win.on) win.scrollTop = ul.scrollTop
+	})
+	const scroller = (el: HTMLElement) => {
+		const off = win.scroller(el)
+		win.origin = parseFloat(getComputedStyle(el).paddingTop) || 0
+		return () => (off(), (el.style.overflowAnchor = ''))
+	}
+
+	/** The rows that make a long list as wide as if every row was drawn (widest.ts). */
+	let widest = $state.raw<TagOption[]>([])
+	let tagText: Widths | null = null
+	let noteText: Widths | null = null
+	const drawnAs = (part: string) => {
+		const el = ul?.querySelector(part)
+		return el ? widthsOf(el) : null
+	}
+	$effect(() => {
+		if (!win.on || !ul) return void (widest = [])
+		tagText ??= drawnAs('.parasol-tag')
+		noteText ??= drawnAs('.parasol-tag-picker-new')
+		if (tagText) widest = widestRows(list.matches, picks, tagText, noteText ?? tagText)
+	})
 
 	function set(ids: string[]) {
 		value = ids
@@ -96,10 +196,10 @@
 	}
 
 	function choose(i: number) {
-		const it = items[i]
-		if (!it) return
+		if (i >= count) return
+		const it = list.matches[i]
 		// The field empties after every pick or add, so the next name starts fresh.
-		if (it.create) return (oncreate?.(it.label), (query = ''))
+		if (!it) return (oncreate?.(list.add!), (query = ''))
 		if (!multiple) return set([it.id])
 		set(value.includes(it.id) ? value.filter((x) => x !== it.id) : [...value, it.id])
 		query = ''
@@ -109,12 +209,12 @@
 		e.stopPropagation()
 		if (e.isComposing) return
 		// ↑ ↓ wrap at the ends, as the kit's other lists do.
-		if (e.key === 'ArrowDown') (e.preventDefault(), items.length && (hi = (hi + 1) % items.length))
-		else if (e.key === 'ArrowUp') (e.preventDefault(), items.length && (hi = (hi - 1 + items.length) % items.length))
+		if (e.key === 'ArrowDown') (e.preventDefault(), count && (hi = (hi + 1) % count))
+		else if (e.key === 'ArrowUp') (e.preventDefault(), count && (hi = (hi - 1 + count) % count))
 		else if (e.key === 'Enter') {
 			e.preventDefault()
 			// With several to pick, Enter on an empty field means "that's all of them".
-			if (items.length && (needle || !multiple)) choose(hi)
+			if (count && (needle || !multiple)) choose(hi)
 			else if (multiple) onclose?.('enter')
 		} else if (e.key === 'Backspace' && !query && multiple && value.length) set(value.slice(0, -1))
 		// Escape clears what's typed first (rules 9, 76), then closes.
@@ -141,33 +241,45 @@
 	}
 </script>
 
+{#snippet content(o: TagOption | undefined, add?: string)}
+	{#if !o}<span class="parasol-tag-picker-new">Add</span>{/if}
+	<Tag hue={o?.hue ?? 'gray'} label={o?.label ?? add ?? ''} size="sm" />
+	{#if o?.note}<span class="parasol-tag-picker-new">{o.note}</span>{/if}
+	{#if picks.has(o?.id ?? '')}<ParasolIcon name="lucide:check" class="parasol-tag-picker-tick size-4" aria-hidden="true" />{/if}
+{/snippet}
+
 <!-- svelte-ignore a11y_no_static_element_interactions (focus leaving the whole part is what it listens for) -->
 <div {...rest} class={['parasol-tag-picker', className]} data-slot="tag-picker" data-parasol-menu="" {onfocusout}>
 	<div class="parasol-tag-picker-top">
 		{#if multiple}
 			{#each value as id (id)}
-				{@const o = byId.get(id)}
+				{@const o = byId?.get(id)}
 				<Tag hue={o?.hue ?? 'gray'} label={o?.label ?? id} size="sm" />
 			{/each}
 		{/if}
-		<input class="min-w-24" bind:this={field} bind:value={query} {@attach focus} {onkeydown} role="combobox" aria-expanded="true" aria-controls={listId} aria-autocomplete="list" aria-activedescendant={items[hi] ? optionId(hi) : undefined} placeholder={placeholder ?? (multiple && value.length ? (oncreate ? 'Find or add' : 'Find') : !oncreate ? 'Find an option' : options.length ? 'Find or add an option' : 'Add an option')} aria-label={label} />
+		<input class="min-w-24" bind:this={field} bind:value={query} {@attach focus} {onkeydown} role="combobox" aria-expanded="true" aria-controls={listId} aria-autocomplete="list" aria-activedescendant={hi < count ? optionId(hi) : undefined} placeholder={placeholder ?? (multiple && value.length ? (oncreate ? 'Find or add' : 'Find') : !oncreate ? 'Find an option' : options.length ? 'Find or add an option' : 'Add an option')} aria-label={label} />
 		<!-- Always in the row (hidden while the field is empty), so it doesn't push the field onto a new line as you type. -->
 		<button type="button" class={['parasol-tag-picker-clear', hitArea]} class:off={!query} aria-label="Clear search" aria-hidden={!query} tabindex={query ? undefined : -1} onpointerdown={(e) => e.preventDefault()} onclick={() => ((query = ''), field?.focus())}><ParasolIcon name="lucide:x" class="size-3.5" /></button>
 	</div>
 	<!-- The options take the click; the press doesn't take focus from the find field, so typing carries on. -->
 	<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-	<ul onpointerdown={(e) => e.preventDefault()} role="listbox" id={listId} aria-label={label} aria-multiselectable={multiple} class="max-h-56" {@attach pointerIntent({ onhover: (row) => (hi = Number(row.dataset.index)), resetOn: items })}>
-		{#each items as it, i (it.create ? '+' + it.label : it.id)}
-			<!-- svelte-ignore a11y_click_events_have_key_events (the keys are the find field's: ↑ ↓ Enter) -->
-			<li role="option" id={optionId(i)} tabindex="-1" aria-selected={value.includes(it.id)} class:hi={i === hi} data-index={i} onclick={() => choose(i)}>
-				{#if it.create}<span class="parasol-tag-picker-new">Add</span>{/if}
-				<Tag hue={it.hue ?? 'gray'} label={it.label} size="sm" />
-				{#if it.note}<span class="parasol-tag-picker-new">{it.note}</span>{/if}
-				{#if value.includes(it.id)}<ParasolIcon name="lucide:check" class="parasol-tag-picker-tick size-4" aria-hidden="true" />{/if}
-			</li>
+	<ul bind:this={ul} onpointerdown={(e) => e.preventDefault()} role="listbox" id={listId} aria-label={label} aria-multiselectable={multiple} class="max-h-56" {@attach win.on && scroller} {@attach pointerIntent({ onhover: (row) => (hi = Number(row.dataset.index)), resetOn: list })}>
+		{#each win.parts as p (p.key)}
+			{#if 'gap' in p}
+				<li class="parasol-tag-picker-gap" role="presentation" style:height="{p.gap}px"></li>
+			{:else}
+				{@const i = p.item.index}
+				{@const o = p.item.option}
+				<!-- svelte-ignore a11y_click_events_have_key_events (the keys are the find field's: ↑ ↓ Enter) -->
+				<li role="option" id={optionId(i)} tabindex="-1" aria-selected={picks.has(o?.id ?? '')} aria-setsize={win.on ? count : undefined} aria-posinset={win.on ? i + 1 : undefined} class:hi={i === hi} data-index={i} onclick={() => choose(i)} {@attach win.on && (!o || o.note ? measureNoted(o?.id ?? '') : win.measure(o.id))}>
+					{@render content(o, p.item.add)}
+				</li>
+			{/if}
 		{/each}
+		{#each widest as o, i (i)}<li class="parasol-tag-picker-widest" role="presentation" aria-hidden="true">{@render content(o)}</li>{/each}
+		{#if win.on && list.add !== null}<li class="parasol-tag-picker-widest" role="presentation" aria-hidden="true">{@render content(undefined, list.add)}</li>{/if}
 		<!-- Nothing to pick: a line says what to do, so the list isn't a blank strip under the field. -->
-		{#if !items.length}<li class="parasol-tag-picker-hint" role="presentation" data-testid="tag-picker-hint">{query ? 'No matches' : oncreate ? 'Type a name to add an option' : 'No options'}</li>{/if}
+		{#if !count}<li class="parasol-tag-picker-hint" role="presentation" data-testid="tag-picker-hint">{query ? 'No matches' : oncreate ? 'Type a name to add an option' : 'No options'}</li>{/if}
 	</ul>
 	{#if footer}<div class="parasol-tag-picker-foot">{@render footer()}</div>{/if}
 </div>
@@ -242,6 +354,16 @@
 	li > :global(.parasol-tag) {
 		flex: 0 1 auto;
 		min-width: 0;
+	}
+	/* A long list: the height of the rows not drawn, and the widest rows, which only hold the width. */
+	li.parasol-tag-picker-gap {
+		padding: 0;
+	}
+	li.parasol-tag-picker-widest {
+		height: 0;
+		padding-block: 0;
+		overflow: hidden;
+		visibility: hidden;
 	}
 	li.parasol-tag-picker-hint {
 		color: var(--muted-foreground);
