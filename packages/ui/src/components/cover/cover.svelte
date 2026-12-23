@@ -56,7 +56,7 @@
 	import { shellTooltip } from '../../desktop/shellTooltip.svelte'
 	import { clampZoom, frameStyle, MAX_ZOOM, MIN_ZOOM, pictureOf, type Picture } from '../../picture/picture'
 	import { decodedPictures } from '../../picture/decoded'
-	import { pictureSources, type Source } from '../../picture/sources'
+	import type { Source } from '../../picture/sources'
 	import { playResize, snapshotResize, tokenMs, type ResizeSnapshot } from '../../motion/flip'
 	import { followers } from '../../motion/reveal'
 
@@ -65,7 +65,7 @@
 		previous,
 		onshown,
 		onchange,
-		sources = pictureSources(),
+		sources,
 		onupload,
 		metadata,
 		onaddsource,
