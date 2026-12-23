@@ -222,6 +222,9 @@ export type FocusGlideOptions = {
 
 const installed = new WeakMap<Document, () => void>()
 
+/** Whether rings glide in `doc`: a glide reads the ring as it is while the key is being handled. */
+export const glidesIn = (doc: Document) => installed.has(doc)
+
 /** Glide the focus ring in `doc` from now on. Safe to call twice. Returns an uninstaller. */
 export function installFocusGlide(doc: Document = document, options: FocusGlideOptions = {}): () => void {
 	const existing = installed.get(doc)
