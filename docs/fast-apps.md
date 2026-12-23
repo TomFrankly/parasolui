@@ -640,6 +640,17 @@ anything else loads, so a reload never flashes Light.
 - **Every theme up front:** `@parasolui/ui/styles/parasol-all-themes.css` instead of parasol.css,
   for a page that shows themes side by side (the catalog). Nothing loads when a theme is chosen.
 
+### Looks on part of a page
+
+parasol.css has the rules for one look, on `<html>`. An app that also puts a look on part of a page
+(`applyLook(look, element)`, or `data-parasol-look` on an element) imports
+`@parasolui/ui/styles/parasol-nested-looks.css` in place of parasol.css, or
+`parasol-all-themes-nested-looks.css` in place of `parasol-all-themes.css`. Without it that look
+doesn't show, and a dev build says so in the console.
+
+It's a file of its own because its rules use `@scope`, and WebKit works out an element's scope again
+for each scoped rule it tries. An app with no looks inside the page has none of that.
+
 ### Changed: what an app that upgrades has to do
 
 parasol.css used to carry every theme. Most apps need nothing: `createTheme`, ThemePicker and a theme
@@ -657,6 +668,8 @@ class on any element load the files they need. These still change:
   `themeBootScript({ key })` in a `<script>` at the top of `<head>` yourself.
 - **A page that reads a theme's tokens before showing it** (a canvas or chart reading
   `getComputedStyle` of `.<id>-mode`): wait for `loadThemeSheet(id)` first.
+- **An app with a look on part of a page:** import `parasol-nested-looks.css` in place of
+  parasol.css (see "Looks on part of a page").
 - **The old behavior:** import `@parasolui/ui/styles/parasol-all-themes.css` in place of parasol.css.
 
 An app's overrides of a theme's tokens keep working at the same specificity, since the theme files
