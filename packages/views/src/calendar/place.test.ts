@@ -1,7 +1,7 @@
 // The calendar view's placement: the weeks a month shows, rows as events on their days, lanes and
 // "+N more", and moving a date by whole days.
 import { describe, expect, it } from 'vitest'
-import { atMinutes, eventsOf, fitLanes, LANE_GAP, laneTops, layDay, layWeek, shiftDate, shiftMinutes, stepAnchor, weeksFor, weekStartOf, type CalEvent } from './place'
+import { atMinutes, atRow, calendarArrow, DateReads, eventsIn, eventsNear, eventsOf, fitLanes, LANE_GAP, laneTops, layDay, layWeek, nextDay, rowDates, shiftDate, shiftMinutes, stepAnchor, weeksFor, weekStartOf, type CalEvent, type CalSpan } from './place'
 import { calendarOf, makeView } from '../core/view'
 import type { Field } from '../core/model'
 
@@ -138,5 +138,34 @@ describe('calendar placement', () => {
 		expect(calendarOf(v, fields).titleLines).toBe(2)
 		v.calendar = { titleLines: 'auto' }
 		expect(calendarOf(v, fields).titleLines).toBe('auto')
+	})
+
+	it('steps by an arrow key from the events near it, as it does from every event', () => {
+		let seed = 7
+		const rnd = (n: number) => (seed = (seed * 16807) % 2147483647) % n
+		const pad = (n: number) => String(n).padStart(2, '0')
+		for (let run = 0; run < 400; run++) {
+			// Rows close together, spread over months, or years apart; some with no date, a time, a zone or an end.
+			const spread = [3, 20, 90, 2500][rnd(4)]
+			const date = () => shiftDate('2026-03-01', rnd(spread) - spread / 2)
+			const value = () => [null, 'soon', 12, date(), date(), date(), `${date()}T${pad(rnd(24))}:${pad(rnd(60))}`, `${date()}T${pad(rnd(24))}:00Z`, `${date()}T23:30-11:00`][rnd(9)]
+			const rows = Array.from({ length: 1 + rnd(40) }, (_, i) => `r${i}`)
+			const values = new Map(rows.map((r) => [r, [value(), rnd(3) ? null : value()]]))
+			const read = (r: string, f: string) => values.get(r)![f === 'on' ? 0 : 1]
+			const span = (['month', 'week', '3day', 'day'] as CalSpan[])[rnd(4)]
+			const weekStart = rnd(2) as 0 | 1
+			const weekends = rnd(2) === 0
+			const weeks = weeksFor(date(), span, weekStart, weekends)
+			const days = weeks[0].length ? ([weeks[0][0], weeks.at(-1)!.at(-1)!] as [string, string]) : null
+			const all = eventsOf(rows, read, 'on', 'to')
+			const dates = new DateReads()
+			const texts = rowDates(rows, read, 'on', 'to')
+			const on = (d: [string, string]) => eventsIn(rows, atRow(texts), 'on', 'to', d, dates)
+			for (const e of all)
+				for (const key of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']) {
+					const near = eventsNear(e, key, { span, weekStart, weekends, shown: days ? on(days) : [], days, next: (day, by) => nextDay(texts, day, by, dates, weekends), on })
+					expect(calendarArrow(near, e.id, key, span, weekStart, weekends), `run ${run} ${span} ${e.id} ${e.start} ${key}`).toBe(calendarArrow(all, e.id, key, span, weekStart, weekends))
+				}
+		}
 	})
 })

@@ -31,6 +31,7 @@
 	import type { ViewModel } from '../view-model.svelte'
 	import { calendarOf } from '../core/view'
 	import { dayOf, optionOf } from '../core/types'
+	import { placeOf } from '../core/query'
 	import { asHue } from '../hue'
 	import BulkEditor from '../parts/BulkEditor.svelte'
 	import ItemFields from '../parts/ItemFields.svelte'
@@ -38,7 +39,7 @@
 	import RowIcon from '../parts/RowIcon.svelte'
 	import { itemCopy, itemKey, menuItem } from '../parts/items'
 	import { liftGhost } from '../parts/ghost'
-	import { atMinutes, momentLike, atRow, MAX_TITLE_LINES, calendarArrow, columnReader, DateReads, eventsByWeek, eventsIn, fitLanes, isWeekend, LANE_GAP, laneTops, layWeek, rowDates, shiftDate, shiftMinutes, stepAnchor, weeksFor, type Bar, type CalEvent, type CalSpan } from './place'
+	import { atMinutes, momentLike, atRow, MAX_TITLE_LINES, calendarArrow, columnReader, DateReads, eventsByWeek, eventsIn, eventsNear, fitLanes, isWeekend, LANE_GAP, laneTops, layWeek, nextDay, rowDates, shiftDate, shiftMinutes, stepAnchor, weeksFor, type Bar, type CalEvent, type CalSpan } from './place'
 	import TimeGrid from './TimeGrid.svelte'
 
 	let { vm }: { vm: ViewModel } = $props()
@@ -62,7 +63,7 @@
 		vm.dateSpan = shownSpan
 	})
 
-	// Events in the view's order: the days shown's (`events`), and every row's only for the sidebar and the arrow keys.
+	// Events in the view's order: the days shown's (`events`), and every row's only for the sidebar.
 	const dates = new DateReads()
 	const values = $derived(cal.field ? rowDates(vm.result.rows, columnReader(vm.source), cal.field.id, cal.end?.id ?? null) : null)
 	function eventsFor(span: readonly [string, string] | null): CalEvent[] {
@@ -113,17 +114,18 @@
 		}),
 	)
 
-	const LONG = $derived(new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }))
+	const LONG = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
+	const WEEKDAY = new Intl.DateTimeFormat(undefined, { weekday: 'short' })
+	const MONTH_DAY = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' })
 	// The bar fits itself (rule 58): Month / Week drops its labels, then the month's name shortens.
 	let step = $state(0)
 	const title = $derived.by(() => {
 		if (span === 'month') return new Intl.DateTimeFormat(undefined, { month: step >= 2 ? 'short' : 'long', year: 'numeric' }).format(dayDate(`${month}-01`))
 		if (span === 'day') return new Intl.DateTimeFormat(undefined, { weekday: step >= 2 ? undefined : 'long', month: step >= 2 ? 'short' : 'long', day: 'numeric', year: 'numeric' }).format(dayDate(anchor))
 		const [a, b] = [dayDate(weeks[0][0]), dayDate(weeks[0].at(-1)!)]
-		const md = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' })
-		return `${md.format(a)} – ${md.format(b)}, ${b.getFullYear()}`
+		return `${MONTH_DAY.format(a)} – ${MONTH_DAY.format(b)}, ${b.getFullYear()}`
 	})
-	const weekdays = $derived(weeks[0].map((d) => new Intl.DateTimeFormat(undefined, { weekday: 'short' }).format(dayDate(d))))
+	const weekdays = $derived(weeks[0].map((d) => WEEKDAY.format(dayDate(d))))
 	const unit = $derived({ month: 'month', week: 'week', '3day': '3 days', day: 'day' }[span])
 
 	const SPANS: { value: CalSpan; label: string; icon: 'lucide:calendar' | 'lucide:calendar-range' | 'lucide:columns-3' | 'lucide:calendar-1' }[] = [
@@ -150,7 +152,12 @@
 			queueMicrotask(() => root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' }))
 		}
 		// The arrows follow the calendar: in a month, ↓ is a week on.
-		vm.arrow = (from, key) => calendarArrow(allEvents, from, key, span, cal.weekStart, cal.weekends)
+		vm.arrow = (from, key) => {
+			const e = values && placeOf(values.rows)(from) >= 0 ? eventOf(from) : undefined
+			if (!e) return undefined
+			const near = eventsNear(e, key, { span, weekStart: cal.weekStart, weekends: cal.weekends, shown: events, days: shownSpan, next: (day, by) => nextDay(values!, day, by, dates, cal.weekends), on: eventsFor })
+			return calendarArrow(near, from, key, span, cal.weekStart, cal.weekends)
+		}
 		return () => {
 			if (m.root === root) m.root = null
 			if (m.keys === keys) m.keys = null
@@ -295,7 +302,7 @@
 	// --- The sidebar: every row by day, then the rows with no date.
 	const setSidebar = (open: boolean) => (vm.view.calendar = { ...(vm.view.calendar ?? {}), sidebar: open || undefined })
 	const listed = $derived.by(() => {
-		const sorted = [...allEvents].sort((a, b) => a.start.localeCompare(b.start) || (a.time?.getTime() ?? -1) - (b.time?.getTime() ?? -1))
+		const sorted = [...allEvents].sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0) || (a.time?.getTime() ?? -1) - (b.time?.getTime() ?? -1))
 		const groups: { day: string; events: CalEvent[] }[] = []
 		for (const e of sorted) {
 			const g = groups.at(-1)
@@ -304,6 +311,8 @@
 		}
 		return groups
 	})
+	/** The first day from today with rows. */
+	const ahead = $derived(listed.find((g) => g.day >= today)?.day)
 	const undated = $derived.by(() => {
 		if (!values) return []
 		const { rows, start } = values
@@ -423,7 +432,7 @@
 		{#if cal.sidebar}
 			<nav class="dv-cal-side parasol-scroll-inset" aria-label="{vm.words.Rows} by day" data-testid="calendar-sidebar" {@attach atToday} {@attach markScrolls()}>
 				{#each listed as g (g.day)}
-					<section class="dv-cal-side-day" class:shown={shown.has(g.day)} data-list-today={g.day >= today && !listed.some((o) => o.day >= today && o.day < g.day) ? '' : undefined}>
+					<section class="dv-cal-side-day" class:shown={shown.has(g.day)} data-list-today={g.day === ahead ? '' : undefined}>
 						<h3 class="dv-cal-side-head" class:today={g.day === today}>{dayName(g.day)}</h3>
 						{#each g.events as e (e.id)}
 							{@const t = timeOf(e)}
@@ -489,7 +498,7 @@
 									data-testid="calendar-day"
 								>
 									<div class="dv-cal-date">
-										<span class="dv-cal-num">{dayNum(day) === 1 && span === 'month' ? new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(dayDate(day)) : dayNum(day)}</span>
+										<span class="dv-cal-num">{dayNum(day) === 1 && span === 'month' ? MONTH_DAY.format(dayDate(day)) : dayNum(day)}</span>
 										{#if canAdd}
 											<Button variant="ghost" size="icon-xs" class="dv-cal-add" aria-label="New on {LONG.format(dayDate(day))}" onclick={() => addOn(day)} data-testid="calendar-add" {@attach shellTooltip({ text: 'New' })}><ParasolIcon name="lucide:plus" /></Button>
 										{/if}
