@@ -10,7 +10,7 @@
  */
 import type { Node } from 'prosemirror-model';
 import type { Step, Transform } from 'prosemirror-transform';
-import { childIndexAt, posOf, docContainer, isContainer } from './blocks';
+import { childIndexAt, nodesIn, posOf, docContainer, isContainer } from './blocks';
 
 /** Positions a step touched in the document it made, for the steps whose map says nothing (attributes, marks). */
 function quietRange(step: Step, size: number): [number, number] | null {
@@ -89,7 +89,7 @@ export function blocksInSpan(doc: Node, span: { from: number; to: number }): { p
 			if (isContainer(node)) visit(node, pos + 1);
 		});
 	};
-	doc.nodesBetween(span.from, span.to, (node, pos, parent) => {
+	nodesIn(doc, span.from, span.to, (node, pos, parent) => {
 		if (parent !== doc) return false;
 		if (pos < span.from || pos + node.nodeSize > span.to) return false;
 		out.push({ pos, node });

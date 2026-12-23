@@ -16,6 +16,7 @@
  */
 import { Fragment, type Node } from 'prosemirror-model';
 import type { Mappable, Transform } from 'prosemirror-transform';
+import { nodesIn } from './blocks';
 
 const ALPHABET = '0123456789abcdefghijklmnopqrstuvwxyz';
 export const BLOCK_ID_LENGTH = 10;
@@ -78,7 +79,7 @@ export function idBlocks(doc: Node): { pos: number; node: Node; id: string | nul
 /** The blocks that take an id between `from` and `to` (whole blocks: from and to are between blocks), as `idBlocks` lists them. */
 export function idBlocksIn(doc: Node, from: number, to: number): { pos: number; node: Node; id: string | null }[] {
 	const out: { pos: number; node: Node; id: string | null }[] = [];
-	doc.nodesBetween(from, to, (node, pos) => {
+	nodesIn(doc, from, to, (node, pos) => {
 		if (pos < from || pos + node.nodeSize > to) return !node.isTextblock;
 		if (takesId(node)) out.push({ pos, node, id: isBlockId(node.attrs.id) ? node.attrs.id : null });
 		return !node.isTextblock;

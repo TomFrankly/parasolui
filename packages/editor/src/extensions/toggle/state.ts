@@ -14,6 +14,7 @@ import { Plugin, PluginKey, type EditorState, type Transaction } from 'prosemirr
 import { Decoration, DecorationSet } from 'prosemirror-view';
 import { forView } from '../../core/decorations';
 import { RELOAD } from '../../core/runtime';
+import { nodesIn } from '../../model/blocks';
 import { changedRange } from '../../model/changes';
 import { TOGGLE } from './schema';
 
@@ -95,14 +96,14 @@ function keepState(tr: Transaction, before: DecorationSet, after: DecorationSet)
 	const from = Math.max(0, Math.min(back.map(range.from, -1), size));
 	const to = Math.max(from, Math.min(back.map(range.to, 1), size));
 	const was: Was[] = [];
-	tr.before.nodesBetween(from, to, (node, pos) => {
+	nodesIn(tr.before, from, to, (node, pos) => {
 		if (node.type.name !== TOGGLE) return !node.isTextblock;
 		const where = tr.mapping.mapResult(pos, 1);
 		was.push({ at: where.deleted ? null : where.pos, id: node.attrs.id, node, open: marksAt(before, pos).length > 0 });
 		return !node.isTextblock;
 	});
 	let out = after;
-	tr.doc.nodesBetween(range.from, range.to, (node, pos) => {
+	nodesIn(tr.doc, range.from, range.to, (node, pos) => {
 		if (node.type.name !== TOGGLE) return !node.isTextblock;
 		const id = node.attrs.id;
 		const free = was.filter((w) => !w.used);

@@ -146,7 +146,7 @@ export type Block = { container: Container; index: number; node: Node; pos: numb
  * instead of every `posOf` counting the blocks before it.
  */
 const starts = new WeakMap<Node, Int32Array>();
-function startsOf(parent: Node): Int32Array {
+export function startsOf(parent: Node): Int32Array {
 	let out = starts.get(parent);
 	if (!out) {
 		out = new Int32Array(parent.childCount + 1);
@@ -182,6 +182,17 @@ export function childIndexAt(parent: Node, offset: number): number {
 		else hi = mid;
 	}
 	return lo;
+}
+
+/** `doc.nodesBetween(from, to, visit)`, starting at the block `from` is in: ProseMirror's own counts its way there through every block before it. */
+export function nodesIn(doc: Node, from: number, to: number, visit: (node: Node, pos: number, parent: Node | null, index: number) => boolean | void): void {
+	const s = startsOf(doc);
+	for (let i = childIndexAt(doc, from); i < doc.childCount && s[i] < to; i++) {
+		const child = doc.child(i);
+		if (visit(child, s[i], doc, i) === false || !child.content.size) continue;
+		const start = s[i] + 1;
+		child.nodesBetween(Math.max(0, from - start), Math.min(child.content.size, to - start), visit, start);
+	}
 }
 
 /** Where child `index` of the container starts in the document (where its content ends for `childCount`). */
