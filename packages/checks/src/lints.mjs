@@ -258,9 +258,9 @@ export function smallText(rel, text) {
 }
 
 // ── Unstyled scrollbars (rule 13) ───────────────────────────────────────────────────────────────
-/** A file that styles scrollbars, or pulls in a stylesheet that does (the kit's, by name: either
- *  bundle, parasol.css, parasol-all-themes.css or parasol-one-theme.css, imports scrollbars.css). */
-const STYLES_SCROLLBARS = /::-webkit-scrollbar\b|(?:^|[/'"(\s])scrollbars\.css\b|@parasolui\/ui\/styles\/(?:parasol|parasol-all-themes|parasol-one-theme)\.css\b/
+/** A file that styles scrollbars, or pulls in a stylesheet that does (the kit's, by name: each
+ *  bundle, parasol.css, parasol-all-themes.css, either with -nested-looks, or parasol-one-theme.css, imports scrollbars.css). */
+const STYLES_SCROLLBARS = /::-webkit-scrollbar\b|(?:^|[/'"(\s])scrollbars\.css\b|@parasolui\/ui\/styles\/(?:parasol|parasol-all-themes|(?:parasol|parasol-all-themes)-nested-looks|parasol-one-theme)\.css\b/
 export const stylesScrollbars = (text) => STYLES_SCROLLBARS.test(text)
 const CSS_SCROLLER = /(?:^|[;{\s"'])overflow(?:-[xy])?\s*:\s*(?:auto|scroll)\b/g
 const TW_SCROLLER = /(?:^|[\s"'`:!])overflow-(?:[xy]-)?(?:auto|scroll)(?![\w-])/g
@@ -487,7 +487,7 @@ function searchClears(rel, text) {
 // ── Placeholders end in an ellipsis (rule 77) ─────────────────────────────────────────────────
 /** A base rule that gives every input the ellipsis (`input { text-overflow: ellipsis }`, or
  *  `@apply truncate`), or an import of the kit's stylesheet, which has one. */
-const KIT_INPUT_CSS = /@parasolui\/ui\/styles\/(?:parasol|parasol-all-themes|parasol-one-theme|kit)\.css\b/
+const KIT_INPUT_CSS = /@parasolui\/ui\/styles\/(?:parasol|parasol-all-themes|(?:parasol|parasol-all-themes)-nested-looks|parasol-one-theme|kit)\.css\b/
 export function stylesInputEllipsis(text) {
 	if (KIT_INPUT_CSS.test(text)) return true
 	const css = text.replace(/\/\*[\s\S]*?\*\//g, '')

@@ -165,6 +165,8 @@ of `SettingRow`s. It goes in the shell's `overlay`, opened from Settings at the 
   other themes) and the look (`createLook`) under it. It takes the app's `theme` and `look`. With
   `oncustomize`, the look is one row whose Customize… opens the `ThemeMenu` on its Look page, beside
   the app, so each change shows as it's made (`apps/starter` does this).
+- **A look on part of a page** (a demo app inside a landing page): `applyLook(look, element)`, and the
+  app imports `parasol-nested-looks.css` in place of `parasol.css`.
 - **A setting of your own** is a `SettingRow` with its control at the end: a `Select` for one of
   several options, a `Switch` for on or off, never a `SegmentedControl` (design rule 65).
 
