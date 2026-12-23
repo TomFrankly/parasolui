@@ -104,6 +104,7 @@ Anything else in the package is private and can move.
 - `type MentionSource`
 - `type OpenRequest`
 - `PLAIN_TEXT`
+- `type PageChange`
 - `type PageConflict`
 - `PageEditor`
 - `type PageEditorHandle`

@@ -38,16 +38,19 @@ export function migrateJSON(json: Json, schema: Schema): Json {
 	if ((json.type === UNSUPPORTED_BLOCK || json.type === UNSUPPORTED_INLINE) && isJson(json.attrs?.json)) return migrateJSON(json.attrs.json as Json, schema);
 	if (isNameMention(json) && schema.nodes.variable) return { type: 'variable', attrs: { name: json.attrs!.name }, ...(json.marks ? { marks: json.marks } : {}) };
 	if (!Array.isArray(json.content)) return { ...json };
-	const flatten = !!schema.nodes.flat_list_item;
 	const content: Json[] = [];
 	for (const child of json.content) {
-		if (flatten && isJson(child) && child.type && !schema.nodes[child.type] && (LIST_KIND[child.type] || ITEMS.has(child.type))) {
-			content.push(...flattenList(child, 0, LIST_KIND[child.type] ?? 'bullet').map((c) => migrateJSON(c, schema)));
+		if (flattens(child, schema)) {
+			content.push(...flattenList(child, 0, LIST_KIND[child.type!] ?? 'bullet').map((c) => migrateJSON(c, schema)));
 		} else content.push(migrateJSON(child, schema));
 	}
 	if (CELLS.has(json.type ?? '') && schema.nodes[json.type!]?.contentMatch.defaultType?.name === 'paragraph') return { ...json, content: inParagraphs(content, schema) };
 	return { ...json, content };
 }
+
+/** A nested list or an item of one, which becomes flat rows: as many blocks as it has items. */
+export const flattens = (json: unknown, schema: Schema): json is Json =>
+	!!schema.nodes.flat_list_item && isJson(json) && !!json.type && !schema.nodes[json.type] && (!!LIST_KIND[json.type] || ITEMS.has(json.type));
 
 const CELLS = new Set(['table_cell', 'table_header']);
 

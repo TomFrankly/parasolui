@@ -27,7 +27,7 @@
 import type { Node, Schema } from 'prosemirror-model';
 import { Transform } from 'prosemirror-transform';
 import { lazyIds, seededIds, withIds } from './ids';
-import { isNameMention, migrateJSON, UNREAD, UNSUPPORTED_BLOCK, UNSUPPORTED_INLINE, type Json } from './migrate';
+import { flattens, isNameMention, migrateJSON, UNREAD, UNSUPPORTED_BLOCK, UNSUPPORTED_INLINE, type Json } from './migrate';
 import { markNormal, normalizeTr } from './normalize';
 
 export { UNSUPPORTED_BLOCK, UNSUPPORTED_INLINE } from './migrate';
@@ -40,6 +40,8 @@ export type ReadResult = {
 	unread: string[];
 	/** Something couldn't be kept (no unsupported nodes in this schema): show it, but don't save it. */
 	readOnly: boolean;
+	/** Its top-level blocks are those it was read from, one for one, and none was given an id: a change can be said by their places (page-change.ts). */
+	inPlace?: boolean;
 };
 
 const PARTS = new Set(['type', 'attrs', 'content', 'marks', 'text']);
@@ -76,15 +78,18 @@ export function readDoc(schema: Schema, json: unknown, makeId?: () => string): R
 		const node = reader.block(child, deeperThan(child, MAX_NESTED));
 		if (node) blocks.push(node);
 	}
+	let made: Node;
 	let doc: Node;
 	try {
-		doc = finish(schema.topNodeType.create(migrated.attrs ?? null, blocks), makeId ?? lazyIds(() => JSON.stringify(json)));
+		made = schema.topNodeType.create(migrated.attrs ?? null, blocks);
+		doc = finish(made, makeId ?? lazyIds(() => JSON.stringify(json)));
 		doc.check();
 	} catch (e) {
 		console.warn('[editor] a saved document could not be read; it opens read-only:', e);
 		return { ...empty(), kept: reader.kept, unread: [...reader.unread], readOnly: true };
 	}
-	return { doc, kept: reader.kept, unread: [...reader.unread], readOnly: reader.lost };
+	const inPlace = doc === made && !reader.lost && !(json.content ?? []).some((child) => flattens(child, schema));
+	return { doc, kept: reader.kept, unread: [...reader.unread], readOnly: reader.lost, ...(inPlace && { inPlace }) };
 }
 
 /**
@@ -97,7 +102,7 @@ export function readNode(schema: Schema, node: Node, makeId?: () => string): Rea
 	try {
 		const doc = finish(node, makeId ?? lazyIds(() => JSON.stringify(node.toJSON())));
 		doc.check();
-		return { doc, kept: 0, unread: [], readOnly: false };
+		return { doc, kept: 0, unread: [], readOnly: false, ...(doc === node && { inPlace: true }) };
 	} catch {
 		return readDoc(schema, node.toJSON(), makeId);
 	}

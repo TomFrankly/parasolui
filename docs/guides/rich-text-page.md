@@ -31,6 +31,27 @@ status: ready
 - Show the editor once the page has loaded, not before with an empty `doc`.
 - If you take the document from the editor's view yourself, save `docJSON(doc)`, not `doc.toJSON()`.
 
+### Save only the blocks that changed
+
+`onchange` gets the whole page each time. To send or store only what changed, use its third argument, `{ from, to, blocks }`: put `blocks` in place of the page's blocks from index `from` up to `to`, which isn't included.
+
+```ts
+function save(id: string, doc: unknown, change?: PageChange) {
+	if (change) return patch(id, { base: revision, ...change })
+	return put(id, doc)
+}
+```
+
+The change is to the page the call before gave you or, the first time, to the page the editor opened with. Save the whole `doc` when:
+
+- There is no `change`. That's after a new `doc` came in, after an `onchange` that threw, and the first time for a page whose blocks weren't saved by this editor yet, such as one with no block ids.
+- Your stored page isn't the one the change was made to, for example because another tab saved it. Keep a revision number and check it where you store the page.
+- The last save failed.
+
+`onexit` gets the change as its fourth argument. Browsers send at most 64 KB from a tab that is closing, which a long page's JSON is over and one block's isn't.
+
+For a very long page, set `output="node"` too. The editor then hands over its document without writing the page's JSON, and `docJSON(block)` gives the JSON of each block that changed.
+
 ## When the page changes somewhere else
 
 Another tab, another device or a sync can change the page while it's open. Pass the new version as `doc`, and the editor puts the two together:
