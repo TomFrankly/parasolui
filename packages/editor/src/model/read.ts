@@ -188,38 +188,62 @@ class Reader {
 	}
 }
 
-/** The saved JSON of a document: `doc.toJSON()` with every kept node written back as it was read. */
+/**
+ * The saved JSON of a document: `doc.toJSON()` with every kept node written back as it was read, and
+ * without the attributes that are as they are when unset. Written in one pass: it runs after every
+ * pause in typing. A node's attributes come last when they aren't the ones it holds (an app may
+ * compare a page's text, so the order of keys stays as it has always been).
+ */
 export function docJSON(doc: Node): Json {
-	const unset = (doc.type.schema.cached.blockAttrDefaults ?? {}) as Record<string, unknown>;
-	const unsetMarks = (doc.type.schema.cached.markAttrDefaults ?? {}) as Record<string, unknown>;
-	return unwrap(doc.toJSON() as Json, unset, unsetMarks);
+	const { cached } = doc.type.schema;
+	return writeNode(doc, (cached.blockAttrDefaults ?? {}) as Attributes, (cached.markAttrDefaults ?? {}) as Attributes);
 }
 
-/** `json` without the attributes that are as they are when unset. */
-function withoutUnset(json: Json, unset: Record<string, unknown>): Json {
-	if (!json.attrs || !Object.keys(json.attrs).some((k) => k in unset && json.attrs![k] === unset[k] && k !== 'id')) return json;
-	const attrs = Object.fromEntries(Object.entries(json.attrs).filter(([k, v]) => k === 'id' || !(k in unset) || v !== unset[k]));
-	const { attrs: _, ...rest } = json;
-	return Object.keys(attrs).length ? { ...rest, attrs } : rest;
+type Attributes = Record<string, unknown>;
+
+function writeNode(node: Node, unset: Attributes, unsetMarks: Attributes): Json {
+	const { name } = node.type;
+	if ((name === UNSUPPORTED_BLOCK || name === UNSUPPORTED_INLINE) && isJson(node.attrs.json)) return node.attrs.json as Json;
+	const attrs = savedAttrs(node.attrs, unset, !!node.attrs[UNREAD]);
+	const own = attrs === node.attrs;
+	const out: Json = { type: name };
+	if (attrs && own) out.attrs = attrs;
+	const { childCount } = node;
+	if (childCount) {
+		const content: Json[] = new Array(childCount);
+		for (let i = 0; i < childCount; i++) content[i] = writeNode(node.child(i), unset, unsetMarks);
+		out.content = content;
+	}
+	if (node.marks.length)
+		out.marks = node.marks.map((mark) => {
+			const marked = savedAttrs(mark.attrs, unsetMarks, UNREAD in mark.attrs);
+			return marked ? { type: mark.type.name, attrs: marked } : { type: mark.type.name };
+		});
+	if (node.isText) out.text = node.text;
+	if (attrs && !own) out.attrs = attrs;
+	return out;
 }
 
-function unwrap(json: Json, unset: Record<string, unknown>, unsetMarks: Record<string, unknown>): Json {
-	if ((json.type === UNSUPPORTED_BLOCK || json.type === UNSUPPORTED_INLINE) && isJson(json.attrs?.json)) return json.attrs.json as Json;
-	let out = json;
-	if (out.marks?.some((m) => (m as Json).attrs && UNREAD in (m as Json).attrs!)) out = { ...out, marks: out.marks.map((m) => putBack(m as Json)) };
-	if (out.marks?.some((m) => (m as Json).attrs)) out = { ...out, marks: out.marks.map((m) => withoutUnset(m as Json, unsetMarks)) };
-	if (out.attrs?.[UNREAD]) out = putBack(out);
-	// Attributes every block has (an extension's `blockAttrs`, a colour) aren't saved while unset.
-	out = withoutUnset(out, unset);
-	return Array.isArray(out.content) ? { ...out, content: out.content.map((c) => unwrap(c, unset, unsetMarks)) } : out;
-}
-
-/** A node's or mark's JSON with the attributes the schema didn't have where they were. */
-function putBack(json: Json): Json {
-	const { [UNREAD]: unread, ...own } = json.attrs ?? {};
-	const attrs = { ...own, ...(unread as Record<string, unknown> | null) };
-	const { attrs: _, ...rest } = json;
-	return Object.keys(attrs).length ? { ...rest, attrs } : rest;
+/**
+ * The attributes to save: the ones the schema didn't have where they were, and none that every
+ * block has (an extension's `blockAttrs`, a colour) while it's unset. The same object when nothing
+ * changes; undefined for none.
+ */
+function savedAttrs(attrs: Attributes, unset: Attributes, putBack: boolean): Attributes | undefined {
+	let drop = false;
+	let any = false;
+	if (putBack) {
+		const { [UNREAD]: unread, ...own } = attrs;
+		attrs = { ...own, ...(unread as Attributes | null) };
+	}
+	for (const k in attrs) {
+		any = true;
+		if (k !== 'id' && k in unset && attrs[k] === unset[k]) drop = true;
+	}
+	if (!drop) return any ? attrs : undefined;
+	let out: Attributes | undefined;
+	for (const k in attrs) if (k === 'id' || !(k in unset) || attrs[k] !== unset[k]) (out ??= {})[k] = attrs[k];
+	return out;
 }
 
 /** The text a kept node shows: its text, or `{{name}}` for an older `{ name }` mention. */
