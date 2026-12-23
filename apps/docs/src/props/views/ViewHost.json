@@ -156,7 +156,7 @@
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": false,
-			"description": "Drawn in place of the layout while the source has no rows and can't add one."
+			"description": "The app's own words for a source with no rows (the kit's EmptyState): above Add row where rows can be added, in place of the layout where they can't. A search or filter that matched nothing says so itself."
 		},
 		{
 			"name": "rowIn",
@@ -212,6 +212,13 @@
 			"type": "ScopeChip",
 			"required": false,
 			"description": "Names the view's scope (`view.scope`) in the filter bar, in the app's words: a quiet chip before the reader's rules that Clear leaves alone. `{ label, tooltip?, icon? }`; without it a scoped view shows no chip."
+		},
+		{
+			"name": "nouns",
+			"kind": "prop",
+			"type": "ViewNouns",
+			"required": false,
+			"description": "The app's words for a row and a property, one and many, used in the view's menus, buttons and messages: `{ row: ['note', 'notes'], property: ['detail', 'details'] }` gives \"New note\", \"Hide 2 notes\" and \"Edit detail\". Left out, a row is a row in a table, a card on a board and an item elsewhere."
 		},
 		{
 			"name": "rowData",
@@ -329,7 +336,6 @@
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"default": "'Find rows'",
 			"description": "The toolbar's search field's placeholder, naming what it finds: 'Find rows' by default; \"Find tickets\" in a help desk."
 		},
 		{

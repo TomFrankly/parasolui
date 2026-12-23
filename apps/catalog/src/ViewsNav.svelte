@@ -98,5 +98,10 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--parasol-space-1);
+		/* A finger's target on a phone (DesktopShell). */
+		& > :global(button) {
+			min-width: var(--parasol-finger, 0px);
+			min-height: var(--parasol-finger, 0px);
+		}
 	}
 </style>

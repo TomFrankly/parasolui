@@ -188,3 +188,26 @@ test('undo far down the page jumps back to the change, 30% in, through the same 
 })
 
 markKnown()
+
+test('the find bar sits at the top of the pane, whether or not the page is long enough to scroll', async ({ page }) => {
+	await page.goto('/#/solo/part:find')
+	await expect(blocks(page).first()).toBeVisible({ timeout: 15_000 })
+	const below = () =>
+		page.evaluate(() => {
+			let pane = document.querySelector('.pm-doc')!.parentElement!
+			while (getComputedStyle(pane).overflowY !== 'auto') pane = pane.parentElement!
+			return {
+				scrolls: pane.scrollHeight > pane.clientHeight,
+				bar: Math.round(document.querySelector('.pm-find-bar')!.getBoundingClientRect().top - pane.getBoundingClientRect().top),
+			}
+		})
+	await blocks(page).last().click()
+	await page.keyboard.press('ControlOrMeta+f')
+	await expect(page.getByTestId('find-bar')).toBeVisible()
+	expect(await below()).toEqual({ scrolls: false, bar: 8 })
+	await page.keyboard.press('Escape')
+	for (let i = 0; i < 12; i++) await page.keyboard.press('Enter')
+	await page.keyboard.press('ControlOrMeta+f')
+	await expect(page.getByTestId('find-bar')).toBeVisible()
+	expect(await below()).toEqual({ scrolls: true, bar: 8 })
+})

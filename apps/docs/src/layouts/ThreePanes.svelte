@@ -3,7 +3,6 @@
 	import { ListHeader, ListPane, ListRow, MasterDetail, PrevNext } from '@parasolui/ui/desktop'
 	import { Button } from '@parasolui/ui/button'
 	import { ParasolIcon } from '@parasolui/ui/icon'
-	import { persisted } from '@parasolui/ui/persisted'
 	import NotePage from './NotePage.svelte'
 	import Shell from './Shell.svelte'
 	import { FIELDS, source } from './notes'
@@ -16,14 +15,13 @@
 	let selected = $state<string | null>(null)
 	let open = $state(false)
 	let stacked = $state(false)
-	const listWidth = persisted('notebook-list', 300)
 	const at = $derived(notes.indexOf(selected ?? ''))
 	// #endregion
 </script>
 
 <Shell bind:page>
 	<!-- #region panes -->
-	<MasterDetail bind:open bind:stacked bind:size={listWidth.current} defaultSize={300} min={240} label="List width">
+	<MasterDetail id="notebook" bind:open bind:stacked defaultSize={300} min={240} label="List width">
 		{#snippet list()}
 			<ListHeader title="Notes" count={String(notes.length)} sidebarToggle />
 			<ListPane items={notes} key={(id) => id} bind:selected label="Notes" autoSelect={!stacked} onopen={() => (open = true)}>

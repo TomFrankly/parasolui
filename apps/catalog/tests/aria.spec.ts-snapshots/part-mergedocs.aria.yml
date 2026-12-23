@@ -1,0 +1,11 @@
+- main:
+  - text: This device
+  - textbox "This device": Pack the tent and the stove. Leave at eight. Bring water.
+  - text: Other device
+  - textbox "Other device": Pack the tent. Leave at ten. Bring water. Call the campsite.
+  - region "Merged page":
+    - paragraph: Merged page
+    - paragraph: Pack the tent and the stove. Leave at eight. Bring water. Call the campsite.
+  - region "Conflicts":
+    - paragraph: Conflicts
+    - paragraph: "Other device: Leave at ten."

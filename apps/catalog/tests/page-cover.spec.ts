@@ -208,4 +208,28 @@ test('the cover’s height is still there after a reload: from its menu, dragged
 	expect(dropped).toEqual([])
 })
 
+test('a cover reaches both edges of its pane, on a page that fits and on one that scrolls up to the scrollbar', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 2600 })
+	await fresh(page)
+	await page.locator('.parasol-desktop').getByText(STARTER.Gallery, { exact: true }).first().click()
+	await page.getByTestId('card').first().click()
+	const pane = page.getByTestId('item-page')
+	await pane.hover()
+	await pane.getByTestId('page-add-cover').click()
+	await page.getByTestId('page-hero-picker-body-tab-upload').click()
+	await page.getByTestId('page-hero-picker-body-file').setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: PNG })
+	await expect(pane.getByTestId('page-hero')).toBeVisible()
+	const edges = () =>
+		pane.locator('.dv-scroll').evaluate((scroll) => {
+			const [box, cover, title] = [scroll, scroll.querySelector('.dv-hero')!, scroll.querySelector('.dv-inner')!].map((el) => el.getBoundingClientRect())
+			const bar = scroll.scrollHeight > scroll.clientHeight ? scroll.offsetWidth - scroll.clientWidth : 0
+			return { scrolls: scroll.scrollHeight > scroll.clientHeight, start: Math.round(cover.left - box.left), end: Math.round(box.right - bar - cover.right), column: Math.round(title.left - box.left) }
+		})
+	await expect.poll(edges).toMatchObject({ scrolls: false, start: 0, end: 0 })
+	const { column } = await edges()
+	await page.setViewportSize({ width: 1280, height: 420 })
+	// The text's column stays where it was.
+	await expect.poll(edges).toEqual({ scrolls: true, start: 0, end: 0, column })
+})
+
 markKnown()

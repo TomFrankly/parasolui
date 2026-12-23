@@ -4,7 +4,7 @@
 	import { vaultKeyStore } from '@parasolui/sources'
 	import { Button } from '@parasolui/ui/button'
 	import { ChatComposer } from '@parasolui/ui/chat'
-	import { SettingRow, SettingsDialog } from '@parasolui/ui/desktop'
+	import { DesktopShell, SettingRow, SettingsDialog } from '@parasolui/ui/desktop'
 	import * as Dialog from '@parasolui/ui/dialog'
 	import * as Drawer from '@parasolui/ui/drawer'
 	import { Input } from '@parasolui/ui/input'
@@ -16,6 +16,7 @@
 	import { Textarea } from '@parasolui/ui/textarea'
 	import { TimeField } from '@parasolui/ui/time-field'
 	import { createToaster, Toaster } from '@parasolui/ui/toast'
+	import { askBeforeLeaving } from '@parasolui/ui/unsaved'
 	import { onMount } from 'svelte'
 
 	const at = new URLSearchParams(location.search).get('at')
@@ -29,6 +30,11 @@
 	let renaming = $state(false)
 	let made = $state<string[]>([])
 	let picker = $state(false)
+	let details = $state(false)
+
+	// A page that holds what was typed until it's saved, under its dialogs.
+	let note = $state('')
+	if (at === 'page') onMount(() => askBeforeLeaving(() => note !== ''))
 
 	// A composer whose send fails after a moment, and one that turns it down.
 	let message = $state('')
@@ -93,6 +99,22 @@
 	<Textarea aria-label="Note" />
 	<Button onclick={() => openLater(panel, (words) => (shown = words), { toaster })}>Open panel</Button>
 	<p data-testid="given">{shown}</p>
+{:else if at === 'page'}
+	<DesktopShell fill="window">
+		<Textarea aria-label="Note" bind:value={note} />
+		<Button onclick={() => (details = true)}>Details</Button>
+		<Button onclick={() => (open = true)}>Open</Button>
+	</DesktopShell>
+	<Dialog.Root bind:open unsaved={feedback !== ''}>
+		<Dialog.Content class="flex flex-col gap-3 p-6">
+			<Dialog.Title>Edit</Dialog.Title>
+			<Textarea aria-label="Feedback" bind:value={feedback} />
+			<Button onclick={() => (details = true)}>Details</Button>
+		</Dialog.Content>
+	</Dialog.Root>
+	<Dialog.Root bind:open={details}>
+		<Dialog.Content class="p-6"><Dialog.Title>About this page</Dialog.Title></Dialog.Content>
+	</Dialog.Root>
 {:else if at === 'markup'}
 	<MarkupMode enabled app="Loss" find={null} />
 	<h1>Heading</h1>

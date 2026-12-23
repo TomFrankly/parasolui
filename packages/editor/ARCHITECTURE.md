@@ -460,7 +460,10 @@ type MarkdownRules = {
   container directive's fences (`:::warning` and its `:::`, the blocks between them read as usual), reference
   definitions (`[a]: https://…`) and front matter. It's known by its text alone, read or written, so
   one typed is written as it stands too. In a toggle or a column a fence needs the one that ends it
-  beside it, or it's escaped. Math in a line (`$x$` as Pandoc reads it, `\(x\)`) is text, its
+  beside it, or it's escaped. Plain words after a formula's closing `$$` are kept with it. A paragraph
+  edited until it's no longer HTML or math (`Text<div>`) keeps its lines, with no `\` at their ends
+  (read with `lineBreaks: 'paragraph'`; in the default they'd come back run together, so the `\` stays),
+  but a tag that opens a line is escaped: typed text never becomes a tag that way. Math in a line (`$x$` as Pandoc reads it, `\(x\)`) is text, its
   backslashes kept.
 - **Said by the file, not shown**: a heading of 4 to 6 is a Heading 3 with `written`, a fence's
   words after its language are the code block's `info`, a list that starts at 5 has `start` on its first
@@ -895,7 +898,7 @@ What's left is mostly the browser laying a long page out again after a block is 
 
 `index.ts` is the package's main entry; `schema` there is the `page` preset's schema. The
 subpaths, and nothing else: `@parasolui/editor/page-editor`, `/page-preview`, `/styles/editor.css`,
-`/schema`, `/markdown-paste`, `/markdown`, `/import` (Markdown, HTML and Word files read into a
+`/schema`, `/merge` (two versions of a page merged), `/markdown-paste`, `/markdown`, `/import` (Markdown, HTML and Word files read into a
 page), `/media`, `/mention-core`, `/preview`, `/preview-json` (a stored page's first picture and
 opening text, with no editor code), `/title-flow` (a page title's caret moves into and out
 of the editor), `/bench` (the long-page benchmark), `/source` (a page's Markdown to edit as

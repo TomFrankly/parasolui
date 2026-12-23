@@ -31,6 +31,73 @@ test('a press below the last block types on a new line there, and again uses tha
 	await expect.poll(() => texts(page)).toEqual([...before, 'At the end'])
 })
 
+/** The gap between a block and the next one: its middle, `up` or `down` the way it's nearer to. */
+async function gap(page: Page, i: number, near: 'up' | 'down') {
+	const [a, b] = [(await blocks(page).nth(i).boundingBox())!, (await blocks(page).nth(i + 1).boundingBox())!]
+	const [top, bottom] = [a.y + a.height, b.y]
+	expect(bottom - top, 'room between the blocks').toBeGreaterThan(3)
+	return { x: a.x, y: near === 'up' ? top + 1 : bottom - 1 }
+}
+/** A page of its own blocks, and a button outside the editor with the focus. */
+async function openWith(page: Page, content: object[], editable = true) {
+	await open(page)
+	await page.evaluate(
+		async ({ content, editable }) => {
+			const src = performance.getEntriesByType('resource').map((e) => e.name).find((n) => n.includes('/editor/src/ui/editor-registry.ts'))!
+			const { editorIn } = await import(/* @vite-ignore */ src)
+			const view = editorIn(document)
+			view.dispatch(view.state.tr.replaceWith(0, view.state.doc.content.size, content.map((b) => view.state.schema.nodeFromJSON(b))))
+			if (!editable) view.setProps({ editable: () => false })
+			const away = Object.assign(document.createElement('button'), { id: 'away', textContent: 'Away' })
+			document.body.append(away)
+			away.focus()
+		},
+		{ content, editable },
+	)
+}
+const line = (text: string) => ({ type: 'paragraph', content: [{ type: 'text', text }] })
+
+test('a click between two blocks puts the caret in the nearer one’s line, under the pointer, and takes the focus', async ({ page }) => {
+	await openWith(page, [line('First line'), line('Second line')])
+	const up = await gap(page, 0, 'up')
+	await page.mouse.click(up.x + 400, up.y)
+	await expect(page.locator('.pm-doc')).toBeFocused()
+	await page.keyboard.type('!')
+	const down = await gap(page, 0, 'down')
+	await page.mouse.click(down.x + 1, down.y)
+	await page.keyboard.type('The ')
+	await expect.poll(() => texts(page)).toEqual(['First line!', 'The Second line'])
+})
+
+test('a click between a divider and text goes to the text, whichever is nearer', async ({ page }) => {
+	await openWith(page, [line('Above'), { type: 'horizontal_rule' }, line('Below')])
+	const at = await gap(page, 1, 'up')
+	await page.mouse.click(at.x + 1, at.y)
+	await page.keyboard.type('Just ')
+	await expect.poll(() => texts(page)).toEqual(['Above', '', 'Just Below'])
+})
+
+test('a drag from between two blocks still draws a box, and leaves the caret alone', async ({ page }) => {
+	await openWith(page, [line('First line'), line('Second line')])
+	const at = await gap(page, 0, 'down')
+	await page.mouse.move(at.x + 100, at.y)
+	await page.mouse.down()
+	await page.mouse.move(at.x + 140, at.y + 12, { steps: 4 })
+	await expect(page.getByTestId('editor-select-box')).toBeVisible()
+	await page.mouse.up()
+	await page.keyboard.press('Backspace')
+	await expect.poll(() => texts(page)).toEqual(['First line'])
+})
+
+test('a click between two blocks of a page that’s only read moves no focus', async ({ page }) => {
+	await openWith(page, [line('First line'), line('Second line')], false)
+	const at = await gap(page, 0, 'up')
+	await page.mouse.click(at.x + 20, at.y)
+	await expect(page.locator('.pm-doc')).not.toBeFocused()
+	await page.keyboard.type('x')
+	expect(await texts(page)).toEqual(['First line', 'Second line'])
+})
+
 test('a nested row’s grip sits beside its marker, not at the page’s edge', async ({ page }) => {
 	await open(page)
 	const gripX = async (text: string) => {

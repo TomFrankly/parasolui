@@ -90,3 +90,23 @@ test('an upload’s placeholder takes the gap the block before gives, and the bl
 	const all = await boxes(page)
 	expect(all.map((b) => `${b.el} ${b.mt}`)).toEqual(['flat-list-item 0', 'ref-uploading 6', 'flat-list-item 10', 'font-semibold 32', 'ref-uploading 6', 'P 10'])
 })
+
+test('a picture with no caption ends its block: no empty line under it', async ({ page }) => {
+	await page.goto('/#/solo/part:pictureview')
+	const pictures = page.locator('.pm-doc .ref-picture')
+	await expect(pictures).toHaveCount(2)
+	await expect(page.locator('.pm-doc .ref-picture-frame .parasol-action-bar')).toHaveCount(2)
+	/** How far the block goes on past the picture, and past its caption. */
+	const under = (i: number) =>
+		pictures.nth(i).evaluate((el) => {
+			const end = (of: Element) => Math.round(el.getBoundingClientRect().bottom - of.getBoundingClientRect().bottom)
+			const gap = el.querySelector('.ref-caption')!.getBoundingClientRect().top - el.querySelector('img')!.getBoundingClientRect().bottom
+			return { gap, picture: end(el.querySelector('img')!), caption: end(el.querySelector('.ref-caption')!), spaces: getComputedStyle(el.querySelector('.ref-caption')!).whiteSpace }
+		})
+	expect((await under(0)).picture).toBe(0)
+	const captioned = await under(1)
+	expect(captioned.picture, 'room for the caption').toBeGreaterThan(10)
+	expect(captioned.gap, 'no empty line over the caption either').toBeLessThan(12)
+	expect(captioned.caption).toBe(0)
+	expect(captioned.spaces).toBe('pre-wrap')
+})

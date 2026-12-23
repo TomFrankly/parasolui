@@ -12,6 +12,8 @@ import { eachOpened, exampleIds } from './examples'
 // so does a listed one that's gone, so the list can't outlive the fix.
 
 const PAGE_RULES = ['region', 'landmark-one-main', 'page-has-heading-one']
+/** Off in axe by default: a control's name holds the words it shows, so it can be pressed by voice. */
+const MORE_RULES = { 'label-content-name-mismatch': { enabled: true } }
 
 type Known = { entry: string; rule: string; reason: string; task: string }
 const knownFor = (id: string) => (known as Known[]).filter((k) => k.entry === id)
@@ -32,7 +34,7 @@ async function settle(page: Page) {
 
 async function axe(page: Page, state: string) {
 	await settle(page)
-	const { violations } = await new AxeBuilder({ page }).disableRules(PAGE_RULES).exclude('[data-side="dont"]').analyze()
+	const { violations } = await new AxeBuilder({ page }).options({ rules: MORE_RULES }).disableRules(PAGE_RULES).exclude('[data-side="dont"]').analyze()
 	return violations.flatMap((v) => v.nodes.map((n) => ({ rule: v.id, text: `${state}: ${v.id} (${v.impact}) ${n.target.join(' ')}: ${v.help}` })))
 }
 

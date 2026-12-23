@@ -41,7 +41,7 @@ export const source = new MemorySource(
 	FIELDS,
 	NOTES.map(([title, topic, updated, , pinned], i) => ({ id: id(i), values: { title, topic, updated, pinned: !!pinned } })),
 )
-NOTES.forEach(([, , , text], i) => source.setBody(id(i), docJSON(fromMarkdown(text, schema))))
+NOTES.forEach(([, , , text], i) => source.setBody(id(i), docJSON(fromMarkdown(text, schema)), { outside: true }))
 
 /** The rule for one folder's notes; none for All notes. */
 export const inFolder = (page: string): FilterItem[] | undefined => (page === 'all' ? undefined : [{ id: 'folder', field: 'topic', op: 'is', value: [page] }])

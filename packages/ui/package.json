@@ -110,6 +110,7 @@
 		"./motion": "./src/motion/index.ts",
 		"./offline": "./src/entries/offline.ts",
 		"./overlay": "./src/entries/overlay.ts",
+		"./back-layer": "./src/back-layer.svelte.ts",
 		"./persisted": "./src/persisted.svelte.ts",
 		"./pointer": "./src/entries/pointer.ts",
 		"./print": "./src/print.ts",

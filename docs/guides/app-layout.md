@@ -52,7 +52,7 @@ The sidebar picks what the list shows. The list stays on screen beside the open 
 - `stacked` is true while `MasterDetail` shows one pane at a time, which it does when it's under 640 px wide (`stackBelow`).
 - `autoSelect={!stacked}` opens the first item when there's room beside the list, and leaves a phone on the list.
 - `open` matters only while stacked: it says whether the item covers the list. In a full-window shell with `stack`, opening the item adds a history entry, so the browser's Back closes it.
-- `MasterDetail` doesn't remember the list's width by itself. Here `persisted` keeps it.
+- `id` remembers the list's width, as it does for a `Sidebar` and a `SidePane`. To keep the width yourself, bind `size` to your own value instead.
 
 The item's bar needs its own way back to the list on a phone:
 
@@ -164,7 +164,7 @@ The details pane works here too, and the row's properties can be edited in it:
 ![The sidebar as a narrow strip of icons](../images/guides/app-layout/sidebar-rail@2x.png "The rail")
 
 - While the sidebar is hidden, the main area's header shows the button that brings it back. Pass `sidebarToggle` to `PageHeader` or `ListHeader`. `ViewHost` shows it on its own.
-- `id` remembers the width a person drags to, but not the mode. Keep the mode yourself if a reload should.
+- `id` remembers the width a person drags to, and whether they collapsed the sidebar. A `mode` you give a value yourself wins over the remembered one.
 - Pass `header`, `toolbar` and `footer` snippets for what stays put while the rows scroll.
 
 ### The Theme menu in the footer
@@ -200,3 +200,15 @@ The shell has two ways to show the sidebar on a phone. Use one or the other.
 - A row that opens a menu or a dialog, such as Theme, gets `push={false}`, or pressing it slides the main area in.
 - `sidebarToggle` on the main area's header shows Back there.
 - `narrow` is true while the shell is stacked. Bind it for anything the app draws differently on a phone.
+
+### What Back closes
+
+In a full-window shell on a phone, the browser's Back (and the phone's back gesture) closes whatever is open on top: Settings, the Theme menu, the command bar, a dialog, the drawer or a picture in the lightbox. After that it goes back a step in the app. Closing one with its own button leaves nothing extra in the history.
+
+For a full-screen layer of your own, call `backLayer` while its component starts:
+
+```ts
+import { backLayer } from '@parasolui/ui/back-layer'
+
+backLayer({ open: () => open, close: () => (open = false) })
+```

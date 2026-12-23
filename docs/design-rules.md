@@ -2160,7 +2160,8 @@ its padding.
 A data view with no rows that can add one shows an "Add row" row (a card in a gallery) where the
 first row will go, not a "No rows yet" message above a separate New row button. Once there's a
 row, the usual "New row" sits under the rows. A view that is empty because of its filter or search
-still says so ("No rows match this view"). *(2026-11-20, from the catalog's empty Projects
+still says so, with a way to clear it, and shows nothing else: one message at a time. An app's own
+empty state goes above "Add row" (ViewHost's `empty`), not over the view. *(2026-11-20, from the catalog's empty Projects
 page.)*
 
 **Why:** an empty message and a button below it say the same thing twice and put the action out
@@ -2332,7 +2333,8 @@ A page (a row opened beside its view or as the whole view, a task, a note) is la
 Notion page, not like a panel of settings:
 
 - **Sides:** the column's room at each side grows with the pane, a tenth of its width, at least 24
-  and at most 96 (`clamp(24px, 10cqi, 96px)`), so a 640px side pane has about 64.
+  and at most 96 (`clamp(24px, 10cqi, 96px)`), so a 640px side pane has about 64. On a phone (under
+  720px) it's 24 at any width.
 - **Title:** the page's biggest text, 700: 30 beside a view, 40 as the whole view. 32 above it.
 - **Properties:** the fold heading is body size on a row-high target (28), not a caption. Each
   property is a row tall (32 on the desktop) with 2 between rows, so the list reads as Notion's 34.
@@ -2409,7 +2411,8 @@ and sorts; you pick a view, and you change a view's layout inside it.
   layouts in the menu read as a quick toggle.)*
 - The view's menu opens from its own tab, as Notion's does: a click on the view you're in (Enter or
   Space on it), or a right-click on any tab. A click on another view only switches to it. No ⌄
-  button beside the tabs, except in the bar's narrowest form, where the tabs are one menu of views.
+  button beside the tabs. In the bar's narrowest form one button (the view's icon and a ⌄) stands
+  for the tabs: its menu lists every view, then the view's own items.
   *(2026-12-08.)*
 - The toolbar has Filter and Sort buttons, not Properties or Group: those two are in the view's
   settings, with Layout. *(2026-12-08.)*
@@ -2945,9 +2948,10 @@ keeps its check on the first line), in the `e2e-smoke` check on every pull reque
 A dialog, sheet or drawer that holds something a person wrote or changed, and that saves only when
 they press its button, asks before it drops it: Esc, a click outside, its close and Cancel buttons,
 a swipe down and the browser's Back open "Discard changes?" with Keep editing (focused, and what Esc
-picks) and Discard. With nothing typed it closes at once, and saving never asks. A dialog that saves
-as you go has nothing to ask about. *(2026-12-22, from a check for lost work:
-one click beside a feedback dialog dropped everything written in it.)*
+picks) and Discard. Back goes to the dialog on top, so one opened over it closes first. With nothing
+typed it closes at once, and saving never asks. A dialog that saves as you go has nothing to ask
+about. *(2026-12-22, from a check for lost work: one click beside a feedback dialog dropped
+everything written in it.)*
 
 **Why:** Esc and a click outside are easy to do by accident, and a swipe on a phone more so. Linear
 asks to keep a draft and macOS sheets ignore clicks outside; losing the text is what neither does.
@@ -2957,6 +2961,6 @@ a function that says so. Once the app has saved, set `open` to false: that never
 text can be kept instead (a draft that is still there when the dialog opens again), keep it and
 don't ask.
 
-**Enforced by:** judgment, for setting it. What it does: `packages/ui/src/components/dialog/dialog-unsaved.test.ts`,
-in the `check` job on every pull request, and `apps/catalog/tests/data-loss.spec.ts`, on main and
-with the `full-e2e` label.
+**Enforced by:** judgment, for setting it. What it does: `packages/ui/src/components/dialog/dialog-unsaved.test.ts`
+and `dialog-back.svelte.test.ts` beside it, in the `check` job on every pull request, and
+`apps/catalog/tests/data-loss.spec.ts`, on main and with the `full-e2e` label.
