@@ -24,13 +24,31 @@ export function footnoteRefAt(s: string, i: number): { id: string; end: number }
 	return { id: m[1], end: i + m[0].length };
 }
 
+const refs = new WeakMap<Node, readonly string[]>();
+const NONE: readonly string[] = [];
+
+/** The labels a block's references have, in order, kept by block: only one that changed is looked through again. */
+function refsIn(block: Node): readonly string[] {
+	let out = refs.get(block);
+	if (out) return out;
+	const found: string[] = [];
+	const look = (n: Node) => {
+		if (n.type.name === 'footnote_ref' && n.attrs.label) found.push(String(n.attrs.label));
+	};
+	look(block);
+	block.descendants(look);
+	refs.set(block, (out = found.length ? found : NONE));
+	return out;
+}
+
 /** The footnotes' ids in the order their first references come: the first is footnote 1. */
 export function footnoteOrder(doc: Node): string[] {
-	const out: string[] = [];
-	doc.descendants((n) => {
-		if (n.type.name === 'footnote_ref' && n.attrs.label && !out.includes(String(n.attrs.label))) out.push(String(n.attrs.label));
+	const out = new Set<string>();
+	// top-level-ok: every block of the page is looked in, however deep
+	doc.forEach((block) => {
+		for (const label of refsIn(block)) out.add(label);
 	});
-	return out;
+	return [...out];
 }
 
 /** The page with its footnotes moved to the end, in the order of their first references (ones nothing refers to last). */
@@ -40,11 +58,8 @@ export function footnotesLast(doc: Node): Node {
 	// top-level-ok: footnote definitions are the page's own blocks
 	doc.forEach((n) => (n.type.name === 'footnote' ? notes : rest).push(n));
 	if (!notes.length) return doc;
-	const order = footnoteOrder(doc);
-	const rank = (n: Node) => {
-		const k = order.indexOf(String(n.attrs.label));
-		return k < 0 ? order.length : k;
-	};
+	const order = new Map(footnoteOrder(doc).map((label, k) => [label, k]));
+	const rank = (n: Node) => order.get(String(n.attrs.label)) ?? order.size;
 	notes.sort((a, b) => rank(a) - rank(b));
 	return doc.type.create(doc.attrs, [...rest, ...notes]);
 }

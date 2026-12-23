@@ -55,7 +55,8 @@ export type Numbers = { order: string[]; number: (label: unknown) => number };
 
 export const numbersOf = (doc: Node): Numbers => {
 	const order = footnoteOrder(doc);
-	return { order, number: (label) => order.indexOf(String(label)) + 1 };
+	const numbers = new Map(order.map((label, k) => [label, k + 1]));
+	return { order, number: (label) => numbers.get(String(label)) ?? 0 };
 };
 
 const NUMBER = /^\d+$/;
@@ -65,7 +66,7 @@ const NUMBER = /^\d+$/;
  * order, then notes nothing refers to after them. Empty when every label already is.
  */
 export function relabelling(doc: Node): Map<string, string> {
-	const { order } = numbersOf(doc);
+	const { order, number } = numbersOf(doc);
 	const out = new Map<string, string>();
 	order.forEach((label, k) => {
 		if (NUMBER.test(label) && label !== String(k + 1)) out.set(label, String(k + 1));
@@ -75,7 +76,7 @@ export function relabelling(doc: Node): Map<string, string> {
 	doc.descendants((n) => {
 		if (isFootnote(n)) {
 			const label = String(n.attrs.label);
-			if (NUMBER.test(label) && !order.includes(label)) {
+			if (NUMBER.test(label) && !number(label)) {
 				next++;
 				if (label !== String(next)) out.set(label, String(next));
 			}
