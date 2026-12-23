@@ -161,20 +161,20 @@
 	/** Any row selected: with none (every arrow key sets a new empty list), no row asks. */
 	const anyRow = $derived(vm.sel.count > 0 || vm.sel.all)
 	/**
-	 * Reads a row's values, in the columns' order: once for the row, not once a value, and a value that
-	 * reads as it did is the same object as before (a source makes a new one each time), so writing
-	 * one value draws that one again and not the row. A list is always read as new: a source may have
-	 * changed it in place.
+	 * Reads a row's values. One that reads as it did is the same object as before (a source makes a new
+	 * one each time), so writing one value draws that one again and not the row. A list is always read
+	 * as new: a source may have changed it in place.
 	 */
 	const plain = (v: Value | undefined) => v === null || typeof v !== 'object'
 	const valuesOf = (id: string) => {
-		let last: CellData[] = []
-		return () =>
-			(last = shape.map((c, j) => {
-				const d = vm.cell(id, c.field.id)
-				const was = last[j]
-				return was && plain(d.value) && plain(d.formula) && Object.is(was.value, d.value) && was.origin === d.origin && Object.is(was.formula, d.formula) && was.error === d.error ? was : d
-			}))
+		const last = new Map<string, CellData>()
+		return (field: string) => {
+			const d = vm.cell(id, field)
+			const was = last.get(field)
+			if (was && plain(d.value) && plain(d.formula) && Object.is(was.value, d.value) && was.origin === d.origin && Object.is(was.formula, d.formula) && was.error === d.error) return was
+			last.set(field, d)
+			return d
+		}
 	}
 	const hiddenSet = $derived(new Set(vm.view.hiddenRows))
 	/** The fill handle only shows where values can be written. */
@@ -890,7 +890,6 @@
 	{@const kinds = m.kinds}
 	{@const lifted = movingCol}
 	{@const read = valuesOf(id)}
-	{@const values = read()}
 	{@const i = indexOf(id)}
 	{@const hidden = hiddenSet.has(id)}
 	{@const picked = anyRow && vm.sel.isRow(id)}
@@ -913,7 +912,7 @@
 		     never show (the copy button, the typed-over mark, the save mark, the fill handle and the title's
 		     Open button) under one test, so a plain value costs three blocks, not eight (scrolling draws
 		     every cell of each row that comes into view). -->{#each shape as c, j (c.field.id)}
-			{@const d = values[j]}
+			{@const d = read(c.field.id)}
 			{@const edge = at ? edges(at, j) : ''}
 			{@const focus = onField === c.field.id}
 			{@const editing = typing === c.field.id}
