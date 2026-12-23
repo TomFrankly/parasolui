@@ -38,7 +38,7 @@
 	import { pointerIntent } from '../pointer-intent'
 	import Skeleton from './Skeleton.svelte'
 	import { shellTooltip } from './shellTooltip.svelte'
-	import { gridTracks, moveSelection, nextSort, rowHeightPx, sortRows, type TableColumn, type TableDensity, type TableSort } from './dataTable'
+	import { gridTracks, nextSort, rowHeightPx, sortRows, stepTo, type TableColumn, type TableDensity, type TableSort } from './dataTable'
 
 	let {
 		columns,
@@ -89,8 +89,11 @@
 	const id = `parasol-table-${Math.random().toString(36).slice(2, 8)}`
 	const rowId = (k: string) => `${id}-${k.replace(/[^\w-]/g, '_')}`
 	const tipId = (c: TableColumn<T>) => `${id}-tip-${c.key.replace(/[^\w-]/g, '_')}`
-	const shown = $derived(sortRows(rows, columns, sort))
-	const keys = $derived(shown.map(key))
+	// Only a sorted table makes a list of its own, and only the drawn rows' keys are read: a change to
+	// one row of a long table is no walk of the rest. `rows` is read where it is used, so rows changed
+	// in place show too.
+	const sorted = $derived(sort && columns.find((c) => c.key === sort!.key)?.compare ? sortRows(rows, columns, sort) : null)
+	const count = $derived((sorted ?? rows).length)
 	const tracks = $derived(gridTracks(columns))
 
 	let body = $state<HTMLElement | null>(null)
@@ -102,15 +105,27 @@
 	// The rows in view sit below the sticky header, so the window and the reveal work in the
 	// space under it.
 	const below = $derived(Math.max(0, viewport - probe))
-	const win = $derived(windowOf(scrollTop, below, probe, shown.length))
-	const drawn = $derived(shown.slice(win.start, win.end))
-	const drawnKeys = $derived(keys.slice(win.start, win.end))
+	const win = $derived(windowOf(scrollTop, below, probe, count))
+	const drawn = $derived((sorted ?? rows).slice(win.start, win.end))
+	const drawnKeys = $derived(drawn.map(key))
 
-	function select(k: string) {
-		selected = k
-		const i = keys.indexOf(k)
-		if (!body || !probe || i < 0) return
-		const top = revealOffset(i, { scrollTop: body.scrollTop, viewport: below, rowHeight: probe, count: keys.length })
+	/** Where the selection was last found: the first place to look. */
+	let last = 0
+	/** The selected row's position, or -1. */
+	function at(): number {
+		if (selected === null) return -1
+		const list = sorted ?? rows
+		if (last < list.length && key(list[last]) === selected) return last
+		const i = list.findIndex((row) => key(row) === selected)
+		if (i >= 0) last = i
+		return i
+	}
+
+	function select(i: number) {
+		selected = key((sorted ?? rows)[i])
+		last = i
+		if (!body || !probe) return
+		const top = revealOffset(i, { scrollTop: body.scrollTop, viewport: below, rowHeight: probe, count })
 		// The state too, so a row past the window is drawn in the same update.
 		if (top !== null) body.scrollTop = scrollTop = top
 	}
@@ -119,14 +134,14 @@
 		// A header's own controls (a sort button, a label with a tip, what `header` adds) keep their keys.
 		if (event.target instanceof Element && event.target.closest('.parasol-table-head')) return
 		if (event.key === 'Enter' && selected !== null) {
-			const row = shown[keys.indexOf(selected)]
+			const row = (sorted ?? rows)[at()]
 			if (row !== undefined) {
 				event.preventDefault()
 				onopen?.(row)
 			}
 			return
 		}
-		const next = moveSelection(keys, selected, event.key)
+		const next = stepTo(count, at, event.key)
 		if (next === undefined) return
 		event.preventDefault()
 		select(next)
@@ -140,7 +155,7 @@
 	class="parasol-table"
 	role="grid"
 	aria-label={label}
-	aria-rowcount={loading ? -1 : shown.length + 1}
+	aria-rowcount={loading ? -1 : count + 1}
 	aria-busy={loading || undefined}
 	aria-activedescendant={selected !== null && drawnKeys.includes(selected) ? rowId(selected) : undefined}
 	tabindex="0"
@@ -196,7 +211,7 @@
 				{/each}
 			</div>
 		{/each}
-	{:else if shown.length === 0}
+	{:else if count === 0}
 		<div class="parasol-table-empty" role="row"><div role="gridcell">{@render empty?.()}</div></div>
 	{:else}
 		{#if win.start > 0}<div class="parasol-table-pad" aria-hidden="true" style:height="{win.start * probe}px"></div>{/if}
@@ -225,7 +240,7 @@
 				{/each}
 			</div>
 		{/each}
-		{#if win.end < shown.length}<div class="parasol-table-pad" aria-hidden="true" style:height="{(shown.length - win.end) * probe}px"></div>{/if}
+		{#if win.end < count}<div class="parasol-table-pad" aria-hidden="true" style:height="{(count - win.end) * probe}px"></div>{/if}
 	{/if}
 </div>
 

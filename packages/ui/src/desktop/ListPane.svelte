@@ -132,28 +132,38 @@
 		if (scroller && viewport && probe) edge = parseFloat(getComputedStyle(scroller).paddingTop) || 0
 	})
 
-	const keys = $derived(items.map(key))
 	/** Each item's heading text, or null for a row. */
 	const heads = $derived(heading ? items.map((item) => heading(item) || null) : null)
-	/** The items that are options (rows, not headings), by index in `items`. */
-	const options = $derived(heads ? items.flatMap((_, i) => (heads[i] === null ? [i] : [])) : items.map((_, i) => i))
+	// A list with no headings is all options, each at its own place: nothing is listed or looked up,
+	// so a change to one row of a long list is no walk of the rest.
+	/** With headings: the items that are options (rows, not headings), by index in `items`. */
+	const options = $derived(heads?.flatMap((h, i) => (h === null ? [i] : [])))
+	const optionCount = $derived(options ? options.length : items.length)
+	const optionAt = (n: number) => (options ? options[n] : n)
 	// How many rows a search left, for a screen reader: the search field keeps the focus.
 	const sayResults = resultsAnnouncer()
-	$effect(() => sayResults(query?.trim() ?? '', options.length, { waiting: loading }))
-	/** An item's place among the options, -1 for a heading. */
-	const place = $derived.by(() => {
-		const at = new Map<number, number>()
-		options.forEach((i, n) => at.set(i, n))
+	$effect(() => sayResults(query?.trim() ?? '', optionCount, { waiting: loading }))
+	const places = $derived.by(() => {
+		if (!options) return null
+		const at = new Int32Array(items.length).fill(-1)
+		options.forEach((i, n) => (at[i] = n))
 		return at
 	})
+	/** An item's place among the options, -1 for a heading. */
+	const placeOf = (i: number) => (places ? (places[i] ?? -1) : i)
 	/** The heading over each item: its index, or -1 before the first. */
 	const under = $derived.by(() => {
 		let h = -1
 		return heads ? heads.map((t, i) => (t === null ? h : (h = i))) : null
 	})
+	/** Where the selection was last found: the first place to look. */
+	let found = 0
 	const index = $derived.by(() => {
-		const i = selected === null ? -1 : keys.indexOf(selected)
-		return heads && i >= 0 && heads[i] !== null ? -1 : i
+		if (selected === null) return -1
+		const i = found < items.length && key(items[found]) === selected ? found : items.findIndex((item) => key(item) === selected)
+		if (i < 0) return -1
+		found = i
+		return heads && heads[i] !== null ? -1 : i
 	})
 	/** Each item's top, with one more entry for the end, when headings make the heights differ. */
 	const tops = $derived.by(() => {
@@ -164,6 +174,7 @@
 	})
 	const win = $derived(tops ? windowOfTops(scrollTop - edge, viewport, tops) : windowOf(scrollTop - edge, viewport, probe, items.length))
 	const shown = $derived(items.slice(win.start, win.end))
+	const shownKeys = $derived(shown.map(key))
 
 	function scrollTo(i: number) {
 		if (!scroller || !probe) return
@@ -174,9 +185,9 @@
 		let top: number | null
 		if (tops) {
 			const max = Math.max(0, tops[items.length] + 2 * edge - viewport)
-			const n = place.get(i) ?? -1
+			const n = placeOf(i)
 			if (n === 0) top = at === 0 ? null : 0
-			else if (n === options.length - 1) top = at >= max ? null : max
+			else if (n === optionCount - 1) top = at >= max ? null : max
 			else top = revealSpan({ top: edge + tops[i], bottom: edge + tops[i + 1], scrollTop: at, viewport, fade, max })
 		} else top = revealOffset(i, { scrollTop: at, viewport, rowHeight: probe, count: items.length, edge, fade })
 		if (top !== null) scroller.scrollTop = scrollTop = top
@@ -184,9 +195,8 @@
 
 	/** Pick the row at `i` and bring it into view. */
 	function pick(i: number) {
-		const k = keys[i]
-		if (k === undefined) return
-		selected = k
+		if (!(i >= 0 && i < items.length)) return
+		selected = key(items[i])
 		scrollTo(i)
 	}
 
@@ -195,7 +205,7 @@
 	 * stay the field's (they move the caret) unless `homeEnd`.
 	 */
 	export function keydown(event: KeyboardEvent, { homeEnd = false }: { homeEnd?: boolean } = {}): boolean {
-		if (loading || !options.length) return false
+		if (loading || !optionCount) return false
 		const action = actions && index >= 0 ? rowActionForKey(actions(items[index]), event) : undefined
 		if (action) {
 			event.preventDefault()
@@ -210,7 +220,7 @@
 		const move = listKeyMove(event, { homeEnd }) ?? (triage ? triageMove(event) : null)
 		if (move === null) return false
 		event.preventDefault()
-		pick(options[moveIndex(place.get(index) ?? -1, move, options.length, { loop: false, pageSize: pageRows(viewport, probe) })])
+		pick(optionAt(moveIndex(placeOf(index), move, optionCount, { loop: false, pageSize: pageRows(viewport, probe) })))
 		return true
 	}
 
@@ -237,12 +247,12 @@
 		if (index >= 0) lastIndex = index
 	})
 	$effect(() => {
-		if (loading || !options.length) return
+		if (loading || !optionCount) return
 		if (triage && selected !== null && index < 0 && lastIndex >= 0) {
 			// The row now in its place, or the last one when it was last (a heading is passed over).
-			const at = Math.min(lastIndex, keys.length - 1)
-			selected = keys[options.find((i) => i >= at) ?? options[options.length - 1]]
-		} else if (autoSelect && (selected === null || index < 0)) selected = keys[options[0]]
+			const at = Math.min(lastIndex, items.length - 1)
+			selected = key(items[options ? (options.find((i) => i >= at) ?? options[options.length - 1]) : at])
+		} else if (autoSelect && (selected === null || index < 0)) selected = key(items[optionAt(0)])
 	})
 
 	// A selection made elsewhere (‹ › in the detail pane, a link) scrolls into view. A click doesn't:
@@ -317,9 +327,9 @@
 		{/if}
 		<div class="parasol-list-track" style:height="{tops ? tops[items.length] : items.length * probe}px">
 			<div class="parasol-list-window" style:transform="translateY({tops ? tops[win.start] : win.start * probe}px)">
-				{#each shown as item, j (keys[win.start + j])}
+				{#each shown as item, j (shownKeys[j])}
 					{@const i = win.start + j}
-					{@const k = keys[i]}
+					{@const k = shownKeys[j]}
 					{@const head = heads ? heads[i] : null}
 					{@const rowActions = head === null ? (actions?.(item) ?? []) : []}
 					{@const keyed = rowActions.filter((a) => a.keys)}
@@ -330,7 +340,7 @@
 					<div
 						class={head === null ? 'parasol-list-row' : 'parasol-list-heading'}
 						style:height="{head === null ? probe : headProbe}px"
-						{...head === null ? optionProps(listId, i, { selected: k === selected, setsize: options.length, posinset: (place.get(i) ?? 0) + 1 }) : { 'aria-hidden': 'true', 'data-testid': 'list-heading' }}
+						{...head === null ? optionProps(listId, i, { selected: k === selected, setsize: optionCount, posinset: placeOf(i) + 1 }) : { 'aria-hidden': 'true', 'data-testid': 'list-heading' }}
 						data-highlight={undefined}
 						data-selected={(head === null && k === selected) || undefined}
 						aria-keyshortcuts={keyed.length ? keyed.map((a) => a.keys).join(' ') : undefined}

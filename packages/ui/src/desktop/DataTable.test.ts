@@ -111,3 +111,35 @@ describe('DataTable column tip', () => {
 		expect(kids.map((el) => el.className.split(' ')[0])).toEqual(['parasol-table-label', 'parasol-table-th-more'])
 	})
 })
+
+describe('DataTable with many rows', () => {
+	it('reads only the drawn rows’ keys, however long the table, and moves the selection by position', async () => {
+		vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
+		let read = 0
+		const key = (r: Row) => (read++, r.id)
+		const many = (n: number): Row[] => Array.from({ length: n }, (_, i) => ({ id: `r${i}`, name: `Row ${i}`, opens: i }))
+		const reads: number[] = []
+		for (const n of [200, 20_000]) {
+			cleanup()
+			const rows = many(n)
+			const onopen = vi.fn()
+			const { rerender } = render(DataTable<Row>, { columns, rows, key, onopen })
+			read = 0
+			await rerender({ rows: rows.with(3, { id: 'r3', name: 'Changed', opens: 0 }) })
+			expect(table().querySelectorAll('[role=row]')[4].textContent).toContain('Changed')
+			await fireEvent.keyDown(table(), { key: 'ArrowDown' })
+			await fireEvent.keyDown(table(), { key: 'ArrowDown' })
+			expect(table().querySelector('[aria-selected=true]')!.textContent).toContain('Row 1')
+			reads.push(read)
+			await fireEvent.keyDown(table(), { key: 'End' })
+			await fireEvent.keyDown(table(), { key: 'ArrowUp' })
+			await fireEvent.keyDown(table(), { key: 'Enter' })
+			expect(onopen).toHaveBeenLastCalledWith(rows[n - 2])
+			await rerender({ selected: 'gone' })
+			await fireEvent.keyDown(table(), { key: 'ArrowUp' })
+			await fireEvent.keyDown(table(), { key: 'Enter' })
+			expect(onopen).toHaveBeenLastCalledWith(rows[n - 1])
+		}
+		expect(reads[1]).toBe(reads[0])
+	})
+})
