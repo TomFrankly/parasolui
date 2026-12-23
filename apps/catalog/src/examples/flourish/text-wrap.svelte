@@ -23,7 +23,7 @@
 	</div>
 	<p class="caption">
 		Drag the box’s bottom right corner to change its width, and flip the switch at each width. On, the heading splits into lines of about the
-		same length, and the paragraph and the list item avoid ending on one short word. The kit loads <code>text-wrap.css</code>, so this is on everywhere; the switch turns it off for the whole page while this example is open.
+		same length, and the paragraph and the list item avoid ending on one short word. The kit loads <code>text-wrap.css</code>, so this is on everywhere but the text of the page editor, where long pages would slow down in Safari; the switch turns it off for the whole page while this example is open.
 	</p>
 </div>
 

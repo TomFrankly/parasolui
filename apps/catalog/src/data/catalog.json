@@ -8229,7 +8229,7 @@
 			"number": 58,
 			"name": "Balanced & pretty wrap",
 			"group": "CSS",
-			"summary": "Headings, dialog titles and Empty's title balance their lines; paragraphs, list items and captions avoid a lone last word.",
+			"summary": "Headings, dialog titles and Empty's title balance their lines; paragraphs, list items and captions avoid a lone last word, except in the page editor's document, where it would slow long pages down in Safari.",
 			"state": "On",
 			"applies": [
 				"h1–h3",
