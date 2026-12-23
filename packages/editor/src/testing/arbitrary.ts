@@ -303,8 +303,8 @@ export function randomEdit(rng: Rng, state: EditorState): Transaction | null {
 	for (let n = rng.chance(0.75) ? 1 : 2 + rng.int(2); n > 0; n--) {
 		const { doc } = tr;
 		const all: { node: Node; pos: number }[] = [];
-		// Near one place, so a long page is no slower to pick from.
 		const near = rng.int(doc.childCount);
+		// top-level-ok: a test picks near one of the page's blocks, so a long page is no slower to pick from
 		doc.forEach((node, pos, i) => {
 			if (Math.abs(i - near) > 6) return;
 			all.push({ node, pos });
