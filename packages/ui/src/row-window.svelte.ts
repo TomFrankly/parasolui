@@ -58,6 +58,7 @@
  * scroll anchoring is off on the scroller, as there is nothing above the screen for it to hold.
  */
 import { tick, untrack } from 'svelte'
+import { RowOffsets } from './row-offsets'
 
 export type Span = { start: number; end: number; top: number; bottom: number }
 
@@ -89,18 +90,14 @@ type Geo = { n: number; total: number; off(i: number): number; find(y: number): 
 export type Part<T> = { key: string; item: T } | { key: string; gap: number }
 
 /**
- * A positional layout: item i at `base(i)` plus the differences of the marked items before it
- * ([index, difference] in index order), so it costs the marks, never the count.
+ * A positional layout: item i at `base(i)` plus the differences of the marked items before it (their
+ * indexes in `at`, in order, and what the first k add up to in `pre[k]`), so it costs the marks, never the count.
  */
-function marked(n: number, base: (i: number) => number, marks: [number, number][]): Geo {
-	const at = new Float64Array(marks.length)
-	// pre[k]: the differences of the first k marks.
-	const pre = new Float64Array(marks.length + 1)
-	for (let k = 0; k < marks.length; k++) (at[k] = marks[k][0]), (pre[k + 1] = pre[k] + marks[k][1])
+function marked(n: number, base: (i: number) => number, count: number, at: ArrayLike<number>, pre: ArrayLike<number>): Geo {
 	/** How many marks sit before index i. */
 	const before = (i: number) => {
 		let lo = 0
-		let hi = at.length
+		let hi = count
 		while (lo < hi) {
 			const mid = (lo + hi) >> 1
 			if (at[mid] < i) lo = mid + 1
@@ -241,60 +238,52 @@ export class RowWindow<T extends { key: string }> {
 	 */
 	#settled = new Map<number, { avg: number; count: number }>()
 
-	/** Where each item starts: offsets[i], and the whole height at offsets[n]. */
+	/** Where each item starts as measured so far, kept from one measure to the next while the items are the same. */
+	#laid: { list: T[]; est: Float64Array; at: RowOffsets } | null = null
+	/** The keys measured since `#laid` took heights in, each with its height before. */
+	#changed = new Map<string, number | undefined>()
+	#lay(): RowOffsets {
+		const list = this.items
+		const est = this.#est
+		void this.#version
+		const above = this.#hold
+		const was = this.#laid
+		const changed = this.#changed
+		this.#changed = new Map()
+		if (was && was.list === list && was.est === est) was.at.update(changed, above)
+		else this.#laid = { list, est, at: new RowOffsets(est, (i) => list[i].key, this.#find, this.#heights, this.#settled, above) }
+		return this.#laid!.at
+	}
+
+	/** Where each item starts: offsets[i], and the whole height at offsets[n]. Made when read; the window itself asks `#geo`. */
 	offsets = $derived.by(() => {
 		if (this.#pos) return new Float64Array(1)
-		const list = this.items
-		const n = list.length
-		const est = this.#est
-		if (this.fixed) {
-			this.#forget()
-			const off = new Float64Array(n + 1)
-			for (let i = 0; i < n; i++) off[i + 1] = off[i] + est[i]
-			return off
-		}
-		void this.#version
-		const heights = this.#heights
-		const off = new Float64Array(n + 1)
-		const h = new Float64Array(n).fill(-1)
-		const sums = new Map<number, [number, number]>()
-		const took = (i: number, m: number) => {
-			h[i] = m
-			const s = sums.get(est[i])
-			if (s) (s[0] += m), s[1]++
-			else sums.set(est[i], [m, 1])
-		}
-		// Far fewer items are measured than listed in a long list: look each measured one up (a
-		// measure that changes one height costs the heights drawn, not a lookup per item).
-		if (heights.size < n) {
-			const find = this.#find
-			for (const [key, m] of heights) {
-				const i = find(key)
-				if (i >= 0) took(i, m)
-			}
-		} else
-			for (let i = 0; i < n; i++) {
-				const m = heights.get(list[i].key)
-				if (m !== undefined) took(i, m)
-			}
-		for (const [e, [sum, count]] of sums) {
-			const was = this.#settled.get(e)
-			// Settle again when twice as many are drawn, or when far fewer are (another list).
-			if (!was || count >= was.count * 2 || count * 2 < was.count) this.#settled.set(e, { avg: sum / count, count })
-		}
-		const above = this.#hold
-		const split = above?.index ?? 0
-		// Estimates repeat (a row's, a group header's): look the last one's height up once.
-		let lastEst = NaN
-		let lastH = 0
-		for (let i = 0; i < n; i++) {
-			if (h[i] >= 0) off[i + 1] = off[i] + h[i]
-			else {
-				if (est[i] !== lastEst || i === split) (lastEst = est[i]), (lastH = (i < split ? above!.avg.get(lastEst) : undefined) ?? this.#settled.get(lastEst)?.avg ?? lastEst)
-				off[i + 1] = off[i] + lastH
-			}
-		}
+		const g = this.#geo
+		const off = new Float64Array(g.n + 1)
+		for (let i = 0; i <= g.n; i++) off[i] = g.off(i)
 		return off
+	})
+
+	/**
+	 * Positional: the items of a known height in index order (the measured ones, and the odd ones as
+	 * given until they are), and every measured height's sum. Apart from `#posGeo`, so holding a row
+	 * in place doesn't look every row seen up again.
+	 */
+	#known = $derived.by((): { at: number[]; height: number[]; sum: number; count: number } | null => {
+		const pos = this.#pos
+		if (!pos || this.fixed) return null
+		void this.#version
+		const n = Math.max(0, pos.count)
+		const found = new Map<number, number>()
+		for (const [i, m] of pos.odd ?? []) if (i < n) found.set(i, m)
+		let sum = 0
+		for (const [key, m] of this.#heights) {
+			sum += m
+			const i = pos.indexOf(key)
+			if (i >= 0 && i < n) found.set(i, m)
+		}
+		const at = [...found.keys()].sort((a, b) => a - b)
+		return { at, height: at.map((i) => found.get(i)!), sum, count: this.#heights.size }
 	})
 
 	/**
@@ -312,12 +301,12 @@ export class RowWindow<T extends { key: string }> {
 			const h = pos.estimate
 			// The first index whose offset is past y.
 			if (!odd.length) return { n, total: n * h, off: (i) => i * h, find: (y) => Math.min(n + 1, Math.max(0, Math.floor(y / h) + 1)) }
-			return marked(n, (i) => i * h, odd.flatMap(([i, m]) => (i < n && m !== h ? [[i, m - h] as [number, number]] : [])))
+			const other = odd.filter(([i, m]) => i < n && m !== h)
+			const pre = [0]
+			for (const [, m] of other) pre.push(pre[pre.length - 1] + (m - h))
+			return marked(n, (i) => i * h, other.length, other.map(([i]) => i), pre)
 		}
-		void this.#version
-		let sum = 0
-		let count = 0
-		for (const m of this.#heights.values()) (sum += m), count++
+		const { at, height, sum, count } = this.#known!
 		const was = this.#settled.get(pos.estimate)
 		if (count && (!was || count >= was.count * 2 || count * 2 < was.count)) this.#settled.set(pos.estimate, { avg: sum / count, count })
 		const h = this.#settled.get(pos.estimate)?.avg ?? pos.estimate
@@ -326,23 +315,22 @@ export class RowWindow<T extends { key: string }> {
 		const hAbove = (split && above!.avg.get(pos.estimate)) || h
 		/** Where item i starts before the measured ones: those above the split count as they did. */
 		const base = (i: number) => (i <= split ? i * hAbove : split * hAbove + (i - split) * h)
-		// The odd items as they're given, unless measured: a measured height wins.
-		const diffs = new Map<number, number>()
-		for (const [i, m] of odd) if (i < n) diffs.set(i, m - (i < split ? hAbove : h))
-		for (const [key, m] of this.#heights) {
-			const i = pos.indexOf(key)
-			if (i >= 0 && i < n) diffs.set(i, m - (i < split ? hAbove : h))
+		const marks = new Float64Array(at.length)
+		const pre = new Float64Array(at.length + 1)
+		let k = 0
+		for (let j = 0; j < at.length; j++) {
+			const d = height[j] - (at[j] < split ? hAbove : h)
+			if (Math.abs(d) > 0.5) (marks[k] = at[j]), (pre[k + 1] = pre[k] + d), k++
 		}
-		const marks: [number, number][] = []
-		for (const [i, d] of diffs) if (Math.abs(d) > 0.5) marks.push([i, d])
-		marks.sort((a, b) => a[0] - b[0])
-		return marked(n, base, marks)
+		return marked(n, base, k, marks, pre)
 	})
 
 	/** Forgets the heights measured before the heights were fixed: they may be out of date when measuring starts again. */
 	#forget() {
 		this.#heights.clear()
 		this.#settled.clear()
+		this.#changed.clear()
+		this.#laid = null
 	}
 
 	/** The layout last worked out, and the last one with the other `fixed`, for the scroller to keep its place by. */
@@ -355,10 +343,16 @@ export class RowWindow<T extends { key: string }> {
 		const pg = this.#posGeo
 		let g: Geo
 		if (pg) g = pg
-		else {
-			const off = this.offsets
-			const n = this.items.length
+		else if (fixed) {
+			this.#forget()
+			const est = this.#est
+			const n = est.length
+			const off = new Float64Array(n + 1)
+			for (let i = 0; i < n; i++) off[i + 1] = off[i] + est[i]
 			g = { n, total: off[n], off: (i) => off[i], find: (y) => upper(off, y) }
+		} else {
+			const at = this.#lay()
+			g = { n: at.n, total: at.off(at.n), off: at.off, find: at.find }
 		}
 		if (this.#seen && this.#seen.fixed !== fixed) this.#before = this.#seen.geo
 		this.#seen = { fixed, geo: g }
@@ -772,7 +766,9 @@ export class RowWindow<T extends { key: string }> {
 				if (!box) continue
 				const h = box + m.extra
 				if (Math.abs((this.#heights.get(k) ?? -1) - h) > 0.5) {
-					if (!this.#heights.has(k)) this.#fresh.add(k)
+					const was = this.#heights.get(k)
+					if (was === undefined) this.#fresh.add(k)
+					if (!this.#changed.has(k)) this.#changed.set(k, was)
 					this.#heights.set(k, h)
 					changed = true
 				}
@@ -854,7 +850,7 @@ export class RowWindow<T extends { key: string }> {
 	#scrolledPast() {
 		if (!this.#held || !this.on) return
 		const [start, end] = this.#near()
-		const r = this.#drew
+		const r = this.#drew?.range
 		if (r && (end <= r.start || start >= r.end)) this.#release()
 	}
 
