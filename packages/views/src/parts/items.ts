@@ -10,9 +10,11 @@
  */
 import { pictureOf, type Picture } from '@parasolui/ui/picture'
 import type { Arrow, ViewModel } from '../view-model.svelte'
+import { placeOf } from '../core/query'
 import { titleRenames } from '../core/view'
 import type { SubitemCount } from '../core/subitems'
 import { isContextMenuKey } from '@parasolui/ui/context-menu'
+import { columnReader } from './column-reader'
 import { dragItems, type Flow } from './item-drag'
 import { dragFrom } from '@parasolui/ui/drag'
 import { passedByEditor } from './edit-keys'
@@ -151,7 +153,8 @@ function pickedInOrder(vm: ViewModel, rows: string[]): string[] {
 	if (vm.sel.all) return rows.filter((r) => vm.sel.isRow(r))
 	const ids = vm.sel.rows
 	if (ids.length <= FEW_PICKED) {
-		const at = ids.map((id) => [rows.indexOf(id), id] as const).filter(([i]) => i >= 0)
+		const place = placeOf(rows)
+		const at = ids.map((id) => [place(id), id] as const).filter(([i]) => i >= 0)
 		return at.sort((a, b) => a[0] - b[0]).map(([, id]) => id)
 	}
 	const set = new Set(ids)
@@ -173,7 +176,7 @@ export function stepItem(vm: ViewModel, step: 1 | -1, extend = false, key?: Arro
 	const anchor = vm.sel.rowAnchor
 	const lead = picked.length > 1 && anchor && vm.sel.isRow(anchor) ? (picked[0] === anchor ? picked.at(-1) : picked[0]) : null
 	const from = extend ? (lead ?? anchor ?? (picked.length ? null : vm.opened)) : picked.length > 1 ? (step > 0 ? picked.at(-1) : picked[0]) : (anchor ?? (picked.length ? null : vm.opened))
-	const at = from ? rows.indexOf(from) : -1
+	const at = from ? placeOf(rows)(from) : -1
 	const laid = from && at >= 0 && key ? vm.arrow?.(from, key) : undefined
 	const next = laid ?? rows[Math.max(0, Math.min(rows.length - 1, at < 0 ? 0 : at + step))]
 	vm.sel.pickRow(next, extend ? 'extend' : 'only')
@@ -221,4 +224,9 @@ export function coverPicture(vm: ViewModel, id: string): Picture | null {
  * Whether any row in the view has a cover picture. A row's picture slot before its title shows only
  * then: with no picture anywhere, an empty slot on every row reads as a broken image.
  */
-export const anyCover = (vm: ViewModel) => !!vm.view.gallery.cover && vm.rows.some((id) => coverPicture(vm, id))
+export function anyCover(vm: ViewModel): boolean {
+	const f = vm.view.gallery.cover
+	if (!f) return false
+	const read = columnReader(vm.source)
+	return vm.rows.some((id) => pictureOf(read(id, f)))
+}

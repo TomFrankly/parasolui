@@ -9,10 +9,12 @@
 	import NoMatches from '../parts/NoMatches.svelte'
 	import type { ViewModel } from '../view-model.svelte'
 	import { GroupHeader, type Hue } from '@parasolui/ui/group-header'
-	import { itemCopy, itemKey, lineStep, pressItem } from '../parts/items'
+	import { itemCopy, itemKey, pressItem } from '../parts/items'
+	import { gridStep } from '../parts/line-step'
 	import Card from './Card.svelte'
 	import LoadMore from '../parts/LoadMore.svelte'
-	import { rowCount } from '../core/query'
+	import { placeOf, rowCount } from '../core/query'
+	import { placeInGroup } from '../core/group-places'
 	import MasonryColumn from './MasonryColumn.svelte'
 	import { Button } from '@parasolui/ui/button'
 	import { ParasolIcon } from '@parasolui/ui/icon'
@@ -131,6 +133,10 @@
 		relaid: (changed: (() => void) | null) => (relaid = changed),
 	}
 	let relaid: (() => void) | null = null
+	/** The cards shown, group by group (a folded group shows none). */
+	const shownIds = (): [string, string[]][] => (vm.result.groups ? vm.result.groups.map((g) => [g.key, g.collapsed ? [] : g.rows]) : [['', vm.result.rows]])
+	/** Where a card is among its group's, -1 when it isn't there. */
+	const placeIn = (ids: readonly string[], id: string) => (vm.result.groups ? placeInGroup(ids, id) : placeOf(ids)(id))
 	let wasPinned: string | null = null
 	// The cards just took a width the gallery's own doesn't show (or let it go): the opened card stays put through it.
 	$effect(() => {
@@ -147,8 +153,10 @@
 				for (const r of reveals.values()) if (r(id)) return
 				return
 			}
-			const it = flat.items.find((x) => x.ids.includes(id))
-			if (it) return win.reveal(it.key, () => root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`))
+			for (const [group, ids] of shownIds()) {
+				const at = placeIn(ids, id)
+				if (at >= 0) return win.reveal(`${group}\u0000${Math.floor(at / cols)}`, () => root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`))
+			}
 		}
 		return () => (m.reveal = null)
 	})
@@ -159,10 +167,7 @@
 		const m = vm
 		const arrow = (from: string, key: string) => {
 			if (key !== 'ArrowDown' && key !== 'ArrowUp') return undefined
-			const lines: string[][] = []
-			const groups = vm.result.groups ? vm.result.groups.map((g) => (g.collapsed ? [] : g.rows)) : [vm.result.rows]
-			for (const ids of groups) for (let i = 0; i < ids.length; i += cols) lines.push(ids.slice(i, i + cols))
-			return lineStep(lines, from, key === 'ArrowDown' ? 1 : -1)
+			return gridStep(shownIds().map(([, ids]) => ids), cols, from, key === 'ArrowDown' ? 1 : -1, placeIn)
 		}
 		vm.arrow = arrow
 		return () => {

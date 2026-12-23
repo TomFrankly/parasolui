@@ -35,7 +35,8 @@
 	import ScrollPopout from '../parts/ScrollPopout.svelte'
 	import { frameStyle } from '@parasolui/ui/picture'
 	import { initialOf, listCard, listOwnFields, listPlaceholder, listRows, openTip, shortWhen, shownCover, titleRenames } from '../core/view'
-	import { rowCount } from '../core/query'
+	import { placeOf as placeOfRow, rowCount } from '../core/query'
+	import { placeInGroup } from '../core/group-places'
 	import LoadMore from '../parts/LoadMore.svelte'
 	import { SvelteSet } from 'svelte/reactivity'
 	import { formatValue, isEmpty } from '../core/types'
@@ -211,6 +212,13 @@
 		const k = placed.firstGroupOf(id)
 		return `${k < 0 ? '' : placed.groups[k].key}\u0000${id}`
 	}
+	/** The key a row shows by first, undefined when it isn't listed (its groups are folded). */
+	function shownKey(id: string): string | undefined {
+		if (positional) return keyOfRow(id)
+		const groups = vm.result.groups
+		const g = groups ? groups.find((g) => !g.collapsed && placeInGroup(g.rows, id) >= 0) : placeOfRow(vm.result.rows)(id) >= 0 ? { key: '' } : undefined
+		return g && `${g.key}\u0000${id}`
+	}
 	const flat = $derived.by(() => {
 		const items: Item[] = []
 		const spans = new Map<string, [number, number]>()
@@ -300,8 +308,8 @@
 		// The cleanup clears this model, not the next one the prop already gives.
 		const m = vm
 		const reveal = (id: string) => {
-			const it = positional ? { key: keyOfRow(id) } : flat.items.find((x) => x.id === id)
-			if (it) return win.reveal(it.key, () => root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`))
+			const key = shownKey(id)
+			if (key !== undefined) return win.reveal(key, () => root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`))
 		}
 		vm.reveal = reveal
 		return () => {
@@ -317,10 +325,10 @@
 		})
 	})
 	async function placeOpened(id: string, y: number | null) {
-		const it = positional ? { key: keyOfRow(id) } : flat.items.find((x) => x.id === id)
+		const key = shownKey(id)
 		const find = () => root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`)
-		if (!it || !root) return
-		await win.reveal(it.key, find)
+		if (key === undefined || !root) return
+		await win.reveal(key, find)
 		// A row the window wasn't drawing comes in with the scroll, a frame later.
 		if (!find()) await new Promise(requestAnimationFrame)
 		const el = find()

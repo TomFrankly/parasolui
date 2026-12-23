@@ -49,7 +49,7 @@
 	const key = $props.id()
 	$effect(() => {
 		reveals.set(key, (id) => {
-			if (!ids.includes(id)) return false
+			if (win.keyIndex(id) < 0) return false
 			void win.reveal(id, () => el?.querySelector(`[data-row-id="${CSS.escape(id)}"]`))
 			return true
 		})
