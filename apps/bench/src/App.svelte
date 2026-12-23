@@ -39,7 +39,7 @@
 	let slug = $state(slugOf())
 	const page = $derived<Page>(bySlug.get(slug) ?? store.present[0] ?? PAGES[0])
 	let view = $state<ReturnType<typeof PageView>>()
-	void store.load()
+	void store.load(() => page)
 	$effect(() => {
 		store.section = page.section
 		if (store.manifest) void store.need(page)

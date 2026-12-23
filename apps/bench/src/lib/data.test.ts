@@ -4,7 +4,7 @@ import { flushSync } from 'svelte'
 import { DATA, Store } from './data.svelte'
 import { filesOf, parseRows, sha256, type Index, type Manifest } from './bench-files'
 import { backLinks } from './relations'
-import { PAGES } from './schema'
+import { byKey, PAGES } from './schema'
 
 const fixture = (f: string) => readFileSync(join(import.meta.dirname, '../../fixture', f), 'utf8')
 
@@ -90,6 +90,52 @@ describe('the store, on bench v2', () => {
 		expect(places.values('Q800').earthquakes).toEqual(['earthquake:eq1', 'earthquake:eq3'])
 		expect(store.pages['quake-places'].values('Q800').earthquakes).toEqual(['earthquake:eq1', 'earthquake:eq3'])
 		expect(words(places.body('Q800'))).toEqual([])
+	})
+
+	it('shows the open page’s rows before it fetches what they don’t link to, and ends up the same for every page', async () => {
+		serve(v2())
+		const whole = new Store()
+		await whole.load()
+		const seen = (s: Store) => ({
+			problems: s.problems,
+			names: Object.fromEntries(PAGES.map((p) => p.collection).map((k) => [k, [...(s.names.get(byKey.get(k)!.kind) ?? [])]])),
+			pages: Object.fromEntries(Object.entries(s.pages).map(([slug, src]) => [slug, { fields: src.fields, rows: src.data }])),
+			sources: Object.fromEntries(Object.entries(s.sources).map(([key, src]) => [key, { fields: src.fields, rows: src.data }])),
+			finds: s.finds().map(({ run, ...item }) => item).sort((a, b) => (a.id < b.id ? -1 : 1)),
+		})
+		const all = seen(whole)
+		for (const p of PAGES.filter((p) => p.collection !== 'earthquakes')) {
+			const asked = serve(v2())
+			const store = new Store()
+			let first: { fields: unknown; rows: unknown; asked: number; shown: string[] } | null = null
+			const load = store.load(() => p)
+			await vi.waitFor(() => {
+				if (!store.pages[p.slug]) throw new Error('not yet')
+				first ??= { fields: store.pages[p.slug].fields, rows: structuredClone(store.pages[p.slug].data), asked: asked.length, shown: Object.keys(store.sources) }
+			}, { interval: 0 })
+			await load
+			// Complete at once: nothing about the page's rows changes as the rest comes in.
+			expect(first!.fields, p.slug).toEqual(all.pages[p.slug].fields)
+			expect(first!.rows, p.slug).toEqual(all.pages[p.slug].rows)
+			expect(seen(store), p.slug).toEqual(all)
+			if (p.section === 'YouTube') expect(first!.asked, p.slug).toBeLessThan(asked.length)
+			if (first!.asked < asked.length) expect(first!.shown, p.slug).toEqual([p.collection])
+		}
+	})
+
+	it('opens a link pressed while the rest is loading once it knows the page', async () => {
+		serve(v2())
+		location.hash = '#/books'
+		const store = new Store()
+		const load = store.load(() => page('books'))
+		await vi.waitFor(() => expect(store.pages.books).toBeDefined(), { interval: 0 })
+		store.section = 'Books'
+		expect(store.ready).toBe(false)
+		store.open('person:Q36322')
+		expect(location.hash).toBe('#/books')
+		await load
+		expect(location.hash).toContain('#/authors')
+		location.hash = ''
 	})
 
 	it('shows only the part of a shared collection a page is about', async () => {
