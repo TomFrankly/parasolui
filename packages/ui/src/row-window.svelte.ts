@@ -21,6 +21,8 @@
  *   {#each win.parts as p (p.key)}
  *     {#if 'item' in p}<div {@attach win.measure(p.key)}>…</div>{:else}<div style:height="{p.gap}px"></div>{/if}
  *   {/each}
+ * Or draw `drawn` between the two gaps of `range`: the same rows, with only the gaps between them in it.
+ *
  * `reveal(key)` scrolls an item that isn't drawn into view, so keyboard moves never lose it.
  *
  * **Positional mode** (`positional`), for a list far longer than anything holds (a paged source's
@@ -125,6 +127,10 @@ function marked(n: number, base: (i: number) => number, marks: [number, number][
 	}
 }
 
+/** What a window draws: the items near the screen [start, end), the pinned ones outside them, by place, how much of the shift the gap after the first pin takes, and the whole of it. */
+type Draws = { start: number; end: number; pins: readonly number[]; lead: number; range: Span }
+const NO_PINS: readonly number[] = []
+
 export class RowWindow<T extends { key: string }> {
 	/** Above this many items, only those near the screen draw. */
 	threshold = 150
@@ -133,6 +139,7 @@ export class RowWindow<T extends { key: string }> {
 	#items: () => T[] = () => []
 	#estimate: (item: T) => number = () => 0
 	#pins: () => (string | null | undefined)[] = () => []
+	#places: () => ((key: string) => number) | null = () => null
 	#positional: (() => Positional<T> | null) | null = null
 	#anchor = false
 	#fixed: () => boolean = () => false
@@ -169,13 +176,14 @@ export class RowWindow<T extends { key: string }> {
 	constructor(
 		items: () => T[],
 		estimate: (item: T) => number,
-		opts: { threshold?: number; overscan?: number; pins?: () => (string | null | undefined)[]; /** Positional mode while it gives a list (see above); `items` is then not read. */ positional?: () => Positional<T> | null; /** Keeps the drawn items in place itself (see above). */ anchor?: boolean; /** Fixed heights while it gives true (see above). */ fixed?: () => boolean; /** Only the items near the screen, whatever their count, while it gives true (see above). */ windowed?: () => boolean; /** How far past the screen to draw for now (px), in place of `overscan` while it gives a number: less while each change redraws every row drawn, more a frame at a time after. */ overscanNow?: () => number | null } = {},
+		opts: { threshold?: number; overscan?: number; pins?: () => (string | null | undefined)[]; /** Says where an item is by its key (-1 when it isn't listed), while it gives a function: a list that can say so at once spares the window a map of every item each time it changes. */ places?: () => ((key: string) => number) | null; /** Positional mode while it gives a list (see above); `items` is then not read. */ positional?: () => Positional<T> | null; /** Keeps the drawn items in place itself (see above). */ anchor?: boolean; /** Fixed heights while it gives true (see above). */ fixed?: () => boolean; /** Only the items near the screen, whatever their count, while it gives true (see above). */ windowed?: () => boolean; /** How far past the screen to draw for now (px), in place of `overscan` while it gives a number: less while each change redraws every row drawn, more a frame at a time after. */ overscanNow?: () => number | null } = {},
 	) {
 		this.#items = items
 		this.#estimate = estimate
 		this.threshold = opts.threshold ?? 150
 		this.overscan = opts.overscan ?? 600
 		this.#pins = opts.pins ?? (() => [])
+		this.#places = opts.places ?? (() => null)
 		this.#positional = opts.positional ?? null
 		this.#anchor = opts.anchor ?? false
 		this.#fixed = opts.fixed ?? (() => false)
@@ -204,8 +212,14 @@ export class RowWindow<T extends { key: string }> {
 	}
 	/** Where an item is by its key, -1 when unknown. */
 	keyIndex(key: string): number {
-		return this.#pos ? this.#pos.indexOf(key) : (this.index.get(key) ?? -1)
+		return this.#pos ? this.#pos.indexOf(key) : this.#find(key)
 	}
+	#find = $derived.by((): ((key: string) => number) => {
+		const places = this.#places()
+		if (places) return places
+		const index = this.index
+		return (key) => index.get(key) ?? -1
+	})
 	on = $derived(this.count > this.threshold || this.#windowed())
 
 	/** Each item's estimate, worked out again only when the items (or what the estimate reads) change. */
@@ -253,10 +267,10 @@ export class RowWindow<T extends { key: string }> {
 		// Far fewer items are measured than listed in a long list: look each measured one up (a
 		// measure that changes one height costs the heights drawn, not a lookup per item).
 		if (heights.size < n) {
-			const index = this.index
+			const find = this.#find
 			for (const [key, m] of heights) {
-				const i = index.get(key)
-				if (i !== undefined) took(i, m)
+				const i = find(key)
+				if (i >= 0) took(i, m)
 			}
 		} else
 			for (let i = 0; i < n; i++) {
@@ -406,32 +420,93 @@ export class RowWindow<T extends { key: string }> {
 		return [Math.max(0, g.find(lo) - 1), Math.min(g.n, g.find(hi)), s - v]
 	}
 
-	/** The items to draw, and the gaps above and below them. */
-	range = $derived.by((): Span => {
+	/** What's near the screen, the pinned items, and the gaps around them all, worked out once a scroll. */
+	#draws = $derived.by((): Draws => {
 		const n = this.count
-		if (!this.on) return { start: 0, end: n, top: 0, bottom: 0 }
+		if (!this.on) return { start: 0, end: n, pins: NO_PINS, lead: 0, range: { start: 0, end: n, top: 0, bottom: 0 } }
 		const g = this.#geo
-		let [start, end, shift] = this.#near()
+		const [start, end, shift] = this.#near()
+		let from = start
+		let to = end
+		let pins = NO_PINS
 		// A row being typed into stays drawn wherever the view scrolls, so its editor keeps the text.
-		// Positional: only one within a few hundred items, never every item between it and the screen.
+		// Positional: only one within a few hundred items.
 		for (const key of this.#pins()) {
 			const i = key == null ? -1 : this.keyIndex(key)
 			if (i < 0) continue
-			if (this.#pos && (i < start - 300 || i >= end + 300)) continue
-			start = Math.min(start, i)
-			end = Math.max(end, i + 1)
+			if (this.#pos && (i < from - 300 || i >= to + 300)) continue
+			from = Math.min(from, i)
+			to = Math.max(to, i + 1)
+			if ((i < start || i >= end) && !pins.includes(i)) pins = [...pins, i].sort((a, b) => a - b)
 		}
 		// The drawn items sit where the scroll position puts them (scaled, or held in place); the first item, at the top.
-		const top = start === 0 ? 0 : Math.max(0, g.off(start) + shift)
+		const top = from === 0 ? 0 : Math.max(0, g.off(from) + shift)
 		// Scaled, the gap below fills the rest of MAX_SCROLL.
-		const bottom = this.scale !== 1 ? Math.max(0, MAX_SCROLL - top - (g.off(end) - g.off(start))) : g.total - g.off(end)
-		// The same object while nothing drawn changes, so a scroll inside the drawn rows wakes
-		// nothing that reads it (`visible`, `span`, a layout's effects).
-		const was = this.#range
-		if (was && was.start === start && was.end === end && was.top === top && was.bottom === bottom) return was
-		return (this.#range = { start, end, top, bottom })
+		const bottom = this.scale !== 1 ? Math.max(0, MAX_SCROLL - top - (g.off(to) - g.off(from))) : g.total - g.off(to)
+		// What a gap at the top of the list can't hold of `shift`, the gap after the first pin does.
+		const lead = pins.length ? g.off(from) + shift - top : 0
+		// The same objects while nothing drawn changes, so a scroll inside the drawn rows wakes
+		// nothing that reads them (`drawn`, `visible`, `span`, a layout's effects).
+		const was = this.#drew
+		const r = was?.range
+		const range = r && r.start === from && r.end === to && r.top === top && r.bottom === bottom ? r : { start: from, end: to, top, bottom }
+		if (was && range === r && was.start === start && was.end === end && was.lead === lead && was.pins.length === pins.length && pins.every((i, k) => i === was.pins[k])) return was
+		return (this.#drew = { start, end, pins, lead, range })
 	})
-	#range: Span | null = null
+	/** What `#draws` last gave (not reactive). */
+	#drew: Draws | null = null
+
+	/** The items to draw, from the first to the last of the pins and those near the screen, and the gaps above and below them. */
+	range = $derived.by((): Span => this.#draws.range)
+
+	/** The items near the screen, [start, end): `range` without the pins outside it. */
+	get near(): { start: number; end: number } {
+		return this.#draws
+	}
+
+	/**
+	 * What to draw between `range`'s two gaps, in order: the items near the screen and each pinned
+	 * item where it belongs, with a gap as tall as the items left out between them. A row being typed
+	 * into so costs itself however far the list is scrolled from it, never every row between.
+	 *
+	 * An item made again with the same fields (each `===`: a list worked out again for a row added
+	 * elsewhere) keeps the part it was drawn by, so its row isn't drawn again.
+	 */
+	drawn = $derived.by((): Part<T>[] => {
+		const { start, end, pins, lead } = this.#draws
+		const out: Part<T>[] = []
+		if (!pins.length) for (let i = start; i < end; i++) out.push(this.#again(this.at(i)))
+		else {
+			const g = this.#geo
+			let next = -1
+			let shift = lead
+			const put = (i: number) => {
+				if (next >= 0 && i > next) {
+					out.push({ key: `gap:${this.at(i).key}`, gap: Math.max(0, g.off(i) - g.off(next) + shift) })
+					shift = 0
+				}
+				out.push(this.#again(this.at(i)))
+				next = i + 1
+			}
+			let k = 0
+			for (; k < pins.length && pins[k] < start; k++) put(pins[k])
+			for (let i = start; i < end; i++) put(i)
+			for (; k < pins.length; k++) put(pins[k])
+		}
+		// The same list while the same is drawn: heights just measured move the gaps around it, not the rows.
+		const was = this.#drawn
+		if (was && sameParts(was, out)) return was
+		this.#lately = new Map(out.flatMap((p) => ('item' in p ? [[p.key, p]] : [])))
+		return (this.#drawn = out)
+	})
+	#drawn: Part<T>[] | null = null
+	/** The items `drawn` last gave, by key. */
+	#lately = new Map<string, { key: string; item: T }>()
+	/** The part an item is drawn by: the last one, while the item says the same. */
+	#again(item: T): Part<T> {
+		const was = this.#lately.get(item.key)
+		return was && (was.item === item || sameFields(was.item, item)) ? was : { key: item.key, item }
+	}
 
 	visible = $derived.by((): T[] => {
 		const { start, end } = this.range
@@ -494,8 +569,7 @@ export class RowWindow<T extends { key: string }> {
 		if (n > prev) out.push({ key: 'gap:end', gap: this.scale !== 1 ? Math.max(0, MAX_SCROLL - used) : g.total - g.off(prev) })
 		// The same list while the same parts are drawn, so a scroll inside them wakes nothing.
 		const was = this.#parts
-		if (was && was.length === out.length && out.every((p, i) => p === was[i] || ('gap' in p && 'gap' in was[i] && p.key === was[i].key && p.gap === (was[i] as { gap: number }).gap))) return was
-		return (this.#parts = out)
+		return was && sameParts(was, out) ? was : (this.#parts = out)
 	})
 	#parts: Part<T>[] | null = null
 
@@ -724,7 +798,7 @@ export class RowWindow<T extends { key: string }> {
 		// The averages the drawn rows were placed by, before these heights settle them again.
 		const avgs = new Map([...this.#settled].map(([e, { avg }]) => [e, avg]))
 		// While the item at the top is kept (`fixed` just changed), it's kept by the scroll position, not held.
-		const r = this.#anchor && this.on && !this.#kept ? this.#range : null
+		const r = this.#anchor && this.on && !this.#kept ? this.#drew : null
 		const s = this.scrollTop - this.origin
 		const i = r && s > this.overscan ? this.#onScreen(r, fresh, s) : -1
 		// Where the held row sits in the scroller's content, by the heights before these.
@@ -761,7 +835,7 @@ export class RowWindow<T extends { key: string }> {
 	 * Anchored: the drawn row nearest the middle of the screen whose height was known when it was
 	 * drawn (where it was painted, the rest went in at a guess), else the one at the middle; -1 if none is drawn there.
 	 */
-	#onScreen(r: Span, fresh: Set<string>, s: number) {
+	#onScreen(r: { start: number; end: number }, fresh: Set<string>, s: number) {
 		const g = this.#geo
 		const v = this.#virtual(s)
 		const view = this.viewH || 800
@@ -780,7 +854,7 @@ export class RowWindow<T extends { key: string }> {
 	#scrolledPast() {
 		if (!this.#held || !this.on) return
 		const [start, end] = this.#near()
-		const r = this.#range
+		const r = this.#drew
 		if (r && (end <= r.start || start >= r.end)) this.#release()
 	}
 
@@ -803,6 +877,22 @@ export class RowWindow<T extends { key: string }> {
 		find()?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
 	}
 }
+
+/** Whether two items hold the same values under the same names. */
+function sameFields(a: object, b: object): boolean {
+	const x = a as Record<string, unknown>
+	const y = b as Record<string, unknown>
+	const names = Object.keys(x)
+	return names.length === Object.keys(y).length && names.every((n) => x[n] === y[n] && (x[n] !== undefined || n in y))
+}
+
+/** Whether two lists of parts draw the same: the same items, the same gaps. */
+const sameParts = <T>(a: Part<T>[], b: Part<T>[]) =>
+	a.length === b.length &&
+	b.every((p, i) => {
+		const q = a[i]
+		return p === q || ('gap' in p && 'gap' in q && p.key === q.key && p.gap === q.gap)
+	})
 
 /** The first index whose offset is past `y`. */
 function upper(off: Float64Array, y: number) {

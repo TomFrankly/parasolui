@@ -97,10 +97,13 @@
 <div bind:this={el} class="dv-cards" data-drop-group={group.key} data-drop-subgroup={subgroup} {@attach markScrolls()} {@attach subgroup === undefined && win.scroller} {@attach listFade(edgeFadeOptions(vm.edgeFade))}>
 	<div class="dv-origin" {@attach win.body}></div>
 	{#if win.range.top}<div style:height="{win.range.top}px" aria-hidden="true"></div>{/if}
-	{#each win.visible as it, k (it.key)}
-		<div role="row" aria-rowindex={first + win.range.start + k} {@attach win.on && win.measure(it.key, gap)}>
-			<Card {vm} id={it.key} group={group.key} fields={vm.fields} flow onpick={(e) => pressItem(e, vm, it.key, root, 'y')} />
-		</div>
+	{#each win.drawn as p (p.key)}
+		{#if 'gap' in p}<div style:height="{Math.max(0, p.gap - gap)}px" aria-hidden="true"></div>
+		{:else}
+			<div role="row" aria-rowindex={first + win.keyIndex(p.key)} {@attach win.on && win.measure(p.key, gap)}>
+				<Card {vm} id={p.key} group={group.key} fields={vm.fields} flow onpick={(e) => pressItem(e, vm, p.key, root, 'y')} />
+			</div>
+		{/if}
 	{/each}
 	{#if win.range.bottom}<div style:height="{win.range.bottom}px" aria-hidden="true"></div>{/if}
 	{@render children?.()}
