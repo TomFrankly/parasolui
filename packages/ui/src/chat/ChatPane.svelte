@@ -209,13 +209,12 @@
 	class="chat-pane {cls}"
 	style:--chat-measure={measure}
 	style:--chat-overhang={overhang}
-	style:--chat-gutter="{gutter}px"
-	style:--chat-covered="{covered}px"
 	data-follow={follow}
 	data-gutter={scrollbarGutter}
 	data-chat-pane="">
 	<div
 		class="chat-log"
+		style:--chat-covered="{covered}px"
 		bind:this={log}
 		{onscroll}
 		onwheel={interrupt}
@@ -237,6 +236,7 @@
 	{#if composer}
 		<div
 			class="chat-composer-row"
+			style:--chat-gutter="{gutter}px"
 			bind:this={row}>
 			<div class="chat-composer-fit">
 			{#if showJump}
@@ -258,6 +258,18 @@
 </div>
 
 <style>
+	/* The composer's height and the scrollbar's width, each on the one element that reads it and not
+	   inherited: on the pane, a composer that grew a line styled every element of the chat again. */
+	@property --chat-covered {
+		syntax: '<length>';
+		inherits: false;
+		initial-value: 0px;
+	}
+	@property --chat-gutter {
+		syntax: '<length>';
+		inherits: false;
+		initial-value: 0px;
+	}
 	.chat-pane {
 		--chat-pad: var(--parasol-page-pad);
 		--chat-fade: calc(2 * var(--parasol-section-gap));

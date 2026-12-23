@@ -473,6 +473,11 @@
 {/if}
 
 <style>
+	/* Only the sidebar reads its width, and it isn't inherited: a drag of its edge would style every row in it again at each step. */
+	@property --parasol-sidebar-w {
+		syntax: '*';
+		inherits: false;
+	}
 	.parasol-sidebar {
 		--parasol-sidebar-pad: calc(var(--parasol-inset) / 2);
 		position: relative;
