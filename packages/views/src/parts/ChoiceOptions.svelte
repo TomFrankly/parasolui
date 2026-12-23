@@ -21,10 +21,14 @@
 	import { HUES, type Hue } from '@parasolui/tokens/hues'
 	import { CheckMark } from '@parasolui/ui/value'
 	import { sortOptions, type CheckState, type Choice, type ChoiceGroup, type Field } from '../core/model'
+	import { optionOf } from '../core/types'
 	import { newId } from '../core/view'
 	import { choiceHue } from '../hue'
 	import type { ViewModel } from '../view-model.svelte'
 	import { liftGhost } from './ghost'
+	import { RowWindow } from '@parasolui/ui/list'
+	import { scrollParent } from '../embed/layout'
+	import { untrack } from 'svelte'
 	import { panelField, quietIcon } from './button-looks'
 
 	let {
@@ -42,10 +46,25 @@
 	const groups = $derived(f.optionGroups ?? [])
 	const manual = $derived(!f.optionSort || f.optionSort === 'manual')
 	/** The group an option is in, if it's still one of the groups. */
-	const groupOf = (o: Choice) => (o.group && groups.some((g) => g.id === o.group) ? o.group : undefined)
+	const groupIds = $derived(new Set(groups.map((g) => g.id)))
+	const groupOf = (o: Choice) => (o.group && groupIds.has(o.group) ? o.group : undefined)
+	/** A line of the list: a group's heading, an option (`in`: its group), or the field that adds one to a group. */
+	type Line = { key: string; option?: Choice; in?: string; group?: ChoiceGroup; adds?: boolean }
 	/** What the list shows: options in no group, then each group with its options. */
-	const sections = $derived([{ group: undefined as ChoiceGroup | undefined, options: options.filter((o) => !groupOf(o)) }, ...groups.map((g) => ({ group: g as ChoiceGroup | undefined, options: options.filter((o) => groupOf(o) === g.id) }))])
-	const shown = $derived(sections.flatMap((x) => x.options))
+	const sections = $derived.by(() => {
+		const first = { group: undefined as ChoiceGroup | undefined, lines: [] as Line[] }
+		const by = new Map<string | undefined, Line[]>([[undefined, first.lines]])
+		const rest = groups.map((group) => {
+			const lines: Line[] = []
+			by.set(group.id, lines)
+			return { group: group as ChoiceGroup | undefined, lines }
+		})
+		for (const o of options) {
+			const g = groupOf(o)
+			by.get(g)!.push({ key: `${g ?? ''}/${o.id}`, option: o, in: g })
+		}
+		return [first, ...rest]
+	})
 
 	const colorName = (h: Hue) => h[0].toUpperCase() + h.slice(1)
 	const freeHue = () => HUES.find((h) => !options.some((x) => x.hue === h)) ?? 'gray'
@@ -155,6 +174,68 @@
 	// dropped on a group's heading, it goes last in the group above it.
 	let box = $state<HTMLElement>()
 	let drag = $state<{ id: string; y: number } | null>(null)
+
+	const lines = $derived(sections.flatMap(({ group, lines }): Line[] => (group ? [{ key: `#${group.id}`, group }, ...lines, ...(adding === group.id ? [{ key: `+${group.id}`, group, adds: true }] : [])] : lines)))
+	// A long list draws the lines near the screen, and wherever they are, the ones that have had the
+	// focus, the one being renamed or added to, and the one being dragged. A popover's focus trap goes
+	// back to its first field when the last thing it saw focused leaves the page, and it doesn't see
+	// the focus move while a menu is open: so a line that had the focus stays.
+	/** A line's height (space-7), the space between lines (gap) and above a heading, px. */
+	const LINE_H = 28
+	const GAP = 2
+	const ABOVE_GROUP = 8
+	const after = (l: Line) => GAP + (l.group && !l.adds ? ABOVE_GROUP : 0)
+	/** The options and groups that have had the focus, and the one being dragged, by id. */
+	let focused = $state.raw<string[]>([])
+	let dragged = $state<string | null>(null)
+	function onfocusin(e: FocusEvent) {
+		const line = (e.target as HTMLElement).closest<HTMLElement>('[data-option-row], [data-group-row]')
+		const id = line?.dataset.optionRow ?? line?.dataset.groupRow
+		// A tick later: a line focused while the list is being drawn can't set state then.
+		if (id !== undefined && !focused.includes(id)) queueMicrotask(() => focused.includes(id) || (focused = [...focused, id]))
+	}
+	/** The line of a group or an option, by its id. */
+	function lineOf(id: string) {
+		if (groupIds.has(id)) return `#${id}`
+		const o = optionOf(f, id)
+		return o ? `${groupOf(o) ?? ''}/${id}` : null
+	}
+	const pins = $derived(win.on ? [...[...focused, dragged, renaming].map((id) => (id === null ? null : lineOf(id))), adding ? `+${adding}` : null] : [])
+	const win = new RowWindow<Line>(() => lines, (l) => LINE_H + after(l), { pins: () => pins })
+	/** Nothing scrolls around the list (an app's own page): then every line is drawn. */
+	let scrolls = $state(true)
+	const parts = $derived(scrolls ? win.parts : lines.map((l) => ({ key: l.key, item: l })))
+	// Where the list is in what scrolls, read before a list that has grown long is first drawn in
+	// part: drawn for a place not known yet, it would show other lines for a layout, and the
+	// browser would keep the scroll position by those.
+	$effect.pre(() => {
+		if (!win.on || !box) return
+		untrack(() => {
+			const sc = scrollParent(box!)
+			scrolls = !!sc
+			if (!sc) return
+			win.scrollTop = sc.scrollTop
+			win.viewH = Math.min(sc.clientHeight, window.innerHeight)
+			win.origin = box!.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - sc.clientTop
+		})
+	})
+	const windowed = (el: HTMLElement) => {
+		const sc = scrollParent(el)
+		scrolls = !!sc
+		if (!sc) return
+		const was = sc.style.overflowAnchor
+		const offScroll = win.scroller(sc)
+		// Untracked: the window reads and sets where the list starts as it places itself. After the
+		// scroller, which it measures from.
+		const offBody = untrack(() => win.body(el))
+		return () => {
+			offBody()
+			offScroll()
+			sc.style.overflowAnchor = was
+		}
+	}
+	/** Measures a line once it's drawn. Not while it's being named: its field is taller, and the lines not drawn would be guessed as tall as it. */
+	const measured = (id: string, l: Line) => win.on && renaming !== id && win.measure(l.key, after(l))
 	function grab(e: PointerEvent, o: Choice) {
 		if (e.button !== 0 || !manual) return
 		e.preventDefault()
@@ -165,6 +246,7 @@
 			slop: 2,
 			start: () => {
 				drag = { id: o.id, y: -1 }
+				dragged = o.id
 				const el = box?.querySelector<HTMLElement>(`[data-option-row="${CSS.escape(o.id)}"]`)
 				if (el) ghost = liftGhost([el], e, { axis: 'y' })
 			},
@@ -188,12 +270,13 @@
 			},
 			end: (_, __, cancelled) => {
 				drag = null
+				dragged = null
 				const t = target
 				if (!t || cancelled || t.before === o.id) return ghost?.drop('start')
 				ghost?.drop(() => box?.querySelector(`[data-option-row="${CSS.escape(o.id)}"]`))
 				const { group: _g, ...rest } = o
 				const moved: Choice = { ...rest, ...(t.group ? { group: t.group } : {}) }
-				const list = shown.filter((x) => x.id !== o.id)
+				const list = sections.flatMap((x) => x.lines.map((l) => l.option!)).filter((x) => x.id !== o.id)
 				const i = t.before ? list.findIndex((x) => x.id === t.before) : -1
 				if (i >= 0) list.splice(i, 0, moved)
 				else {
@@ -251,9 +334,9 @@
 	{/if}
 {/snippet}
 
-{#snippet optionRow(o: Choice)}
-	{@const grouped = groupOf(o)}
-	<div class="dvco-row" class:moving={drag?.id === o.id} data-option-row={o.id} data-in-group={grouped ?? ''} data-testid="option-row">
+{#snippet optionRow(o: Choice, line: Line)}
+	{@const grouped = line.in}
+	<div class="dvco-row" class:moving={drag?.id === o.id} data-option-row={o.id} data-in-group={grouped ?? ''} data-testid="option-row" {@attach measured(o.id, line)}>
 		{#if manual}
 			<!-- svelte-ignore a11y_no_static_element_interactions -->
 			<span class="dvco-grip" onpointerdown={(e) => grab(e, o)} data-testid="option-grip-{o.id}" {@attach shellTooltip({ text: 'Drag to move' })}><ParasolIcon name="lucide:grip-vertical" class="size-3.5" /></span>
@@ -299,54 +382,61 @@
 	</div>
 {/snippet}
 
-<div class="dvco" bind:this={box} data-testid="prop-options">
-	{#each sections as sec (sec.group?.id ?? '')}
-		{#if sec.group}
-			{@const g = sec.group}
-			{@const gi = groups.indexOf(g)}
-			<div class="dvco-group" data-group-row={g.id} data-testid="group-row">
-				<span class="dvco-gutter"><span class="dvco-dot" style:background="var(--parasol-hue-{choiceHue(g.hue)})"></span></span>
-				{#if renaming === g.id}
-					{@render renameField(g.label, `group ${g.label}`)}
-				{:else}
-					<span class="dvco-group-name" data-testid="group-name">{g.label}</span>
-					{#if g.counts && f.type === 'choice'}
-						<!-- What the group counts as, as the box a list row would show (a tooltip says it in words). -->
-						<span class="dvco-counts" data-testid="group-counts-{g.id}" {@attach shellTooltip({ text: `Counts as ${countsLabel(g.counts)}` })}><CheckMark checked={g.counts === 'checked' ? true : g.counts === 'between' ? 'mixed' : false} label="Counts as {countsLabel(g.counts)}" /></span>
+{#snippet groupRow(g: ChoiceGroup, line: Line)}
+	{@const gi = groups.indexOf(g)}
+	<div class="dvco-group" data-group-row={g.id} data-testid="group-row" {@attach measured(g.id, line)}>
+		<span class="dvco-gutter"><span class="dvco-dot" style:background="var(--parasol-hue-{choiceHue(g.hue)})"></span></span>
+		{#if renaming === g.id}
+			{@render renameField(g.label, `group ${g.label}`)}
+		{:else}
+			<span class="dvco-group-name" data-testid="group-name">{g.label}</span>
+			{#if g.counts && f.type === 'choice'}
+				<!-- What the group counts as, as the box a list row would show (a tooltip says it in words). -->
+				<span class="dvco-counts" data-testid="group-counts-{g.id}" {@attach shellTooltip({ text: `Counts as ${countsLabel(g.counts)}` })}><CheckMark checked={g.counts === 'checked' ? true : g.counts === 'between' ? 'mixed' : false} label="Counts as {countsLabel(g.counts)}" /></span>
+			{/if}
+			<span class="dvco-fill"></span>
+			<Button variant="ghost" size="icon-xs" class="{quietIcon} dvco-more" aria-label="Add an option to {g.label}" onclick={() => startAdding(g.id)} data-testid="group-option-add" {@attach shellTooltip({ text: 'Add an option' })}><ParasolIcon name="lucide:plus" /></Button>
+			<DropdownMenu.Root>
+				<DropdownMenu.Trigger>
+					{#snippet child({ props })}
+						<Button {...props} variant="ghost" size="icon-xs" class="{quietIcon} dvco-more" aria-label="{g.label} options" data-testid="group-menu-{g.id}" {@attach shellTooltip({ text: 'Options' })}><ParasolIcon name="lucide:ellipsis" /></Button>
+					{/snippet}
+				</DropdownMenu.Trigger>
+				<DropdownMenu.Content align="end" class="min-w-44">
+					<DropdownMenu.Item onSelect={() => setTimeout(() => startRename(g.id, g.label))}><ParasolIcon name="lucide:pencil" />Rename</DropdownMenu.Item>
+					{@render colors(g.hue, (h) => setGroups(groups.map((x) => (x.id === g.id ? { ...x, hue: h } : x))), 'group')}
+					{#if f.type === 'choice'}
+						<DropdownMenu.Sub>
+							<DropdownMenu.SubTrigger data-testid="group-counts" value={g.counts ? countsLabel(g.counts) : 'None'}><ParasolIcon name="lucide:square-check" />Counts as</DropdownMenu.SubTrigger>
+							<DropdownMenu.SubContent class="min-w-36">
+								<DropdownMenu.RadioGroup value={g.counts ?? ''} onValueChange={(v) => setCounts(g, v)}>
+									{#each COUNTS as c (c.value)}<DropdownMenu.RadioItem value={c.value} data-testid="group-counts-{c.value || 'none'}">{c.label}</DropdownMenu.RadioItem>{/each}
+								</DropdownMenu.RadioGroup>
+								<p class="dvco-note">A list can show this property as a checkbox once one group counts as Unchecked and one as Checked.</p>
+							</DropdownMenu.SubContent>
+						</DropdownMenu.Sub>
 					{/if}
-					<span class="dvco-fill"></span>
-					<Button variant="ghost" size="icon-xs" class="{quietIcon} dvco-more" aria-label="Add an option to {g.label}" onclick={() => startAdding(g.id)} data-testid="group-option-add" {@attach shellTooltip({ text: 'Add an option' })}><ParasolIcon name="lucide:plus" /></Button>
-					<DropdownMenu.Root>
-						<DropdownMenu.Trigger>
-							{#snippet child({ props })}
-								<Button {...props} variant="ghost" size="icon-xs" class="{quietIcon} dvco-more" aria-label="{g.label} options" data-testid="group-menu-{g.id}" {@attach shellTooltip({ text: 'Options' })}><ParasolIcon name="lucide:ellipsis" /></Button>
-							{/snippet}
-						</DropdownMenu.Trigger>
-						<DropdownMenu.Content align="end" class="min-w-44">
-							<DropdownMenu.Item onSelect={() => setTimeout(() => startRename(g.id, g.label))}><ParasolIcon name="lucide:pencil" />Rename</DropdownMenu.Item>
-							{@render colors(g.hue, (h) => setGroups(groups.map((x) => (x.id === g.id ? { ...x, hue: h } : x))), 'group')}
-							{#if f.type === 'choice'}
-								<DropdownMenu.Sub>
-									<DropdownMenu.SubTrigger data-testid="group-counts" value={g.counts ? countsLabel(g.counts) : 'None'}><ParasolIcon name="lucide:square-check" />Counts as</DropdownMenu.SubTrigger>
-									<DropdownMenu.SubContent class="min-w-36">
-										<DropdownMenu.RadioGroup value={g.counts ?? ''} onValueChange={(v) => setCounts(g, v)}>
-											{#each COUNTS as c (c.value)}<DropdownMenu.RadioItem value={c.value} data-testid="group-counts-{c.value || 'none'}">{c.label}</DropdownMenu.RadioItem>{/each}
-										</DropdownMenu.RadioGroup>
-										<p class="dvco-note">A list can show this property as a checkbox once one group counts as Unchecked and one as Checked.</p>
-									</DropdownMenu.SubContent>
-								</DropdownMenu.Sub>
-							{/if}
-							<DropdownMenu.Item disabled={gi === 0} onSelect={() => moveGroup(g, -1)}><ParasolIcon name="lucide:arrow-up" />Move up</DropdownMenu.Item>
-							<DropdownMenu.Item disabled={gi === groups.length - 1} onSelect={() => moveGroup(g, 1)}><ParasolIcon name="lucide:arrow-down" />Move down</DropdownMenu.Item>
-							<DropdownMenu.Separator />
-							<DropdownMenu.Item variant="destructive" onSelect={() => removeGroup(g)} data-testid="group-remove"><ParasolIcon name="lucide:trash-2" />Delete group</DropdownMenu.Item>
-						</DropdownMenu.Content>
-					</DropdownMenu.Root>
-				{/if}
-			</div>
+					<DropdownMenu.Item disabled={gi === 0} onSelect={() => moveGroup(g, -1)}><ParasolIcon name="lucide:arrow-up" />Move up</DropdownMenu.Item>
+					<DropdownMenu.Item disabled={gi === groups.length - 1} onSelect={() => moveGroup(g, 1)}><ParasolIcon name="lucide:arrow-down" />Move down</DropdownMenu.Item>
+					<DropdownMenu.Separator />
+					<DropdownMenu.Item variant="destructive" onSelect={() => removeGroup(g)} data-testid="group-remove"><ParasolIcon name="lucide:trash-2" />Delete group</DropdownMenu.Item>
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>
 		{/if}
-		{#each sec.options as o (o.id)}{@render optionRow(o)}{/each}
-		{#if sec.group && adding === sec.group.id}{@render addRow(sec.group)}{/if}
+	</div>
+{/snippet}
+
+<div class="dvco" bind:this={box} {onfocusin} data-testid="prop-options" {@attach win.on && windowed}>
+	{#each parts as p (p.key)}
+		{#if 'gap' in p}
+			<div class="dvco-gap" style:height="{Math.max(0, p.gap - GAP)}px" aria-hidden="true"></div>
+		{:else if p.item.option}
+			{@render optionRow(p.item.option, p.item)}
+		{:else if p.item.adds}
+			{@render addRow(p.item.group)}
+		{:else}
+			{@render groupRow(p.item.group!, p.item)}
+		{/if}
 	{/each}
 	{#if drag && drag.y >= 0}<div class="dvco-drop" style:top="{drag.y}px"></div>{/if}
 	{@render addRow(undefined)}
@@ -360,6 +450,10 @@
 		flex-direction: column;
 		gap: var(--parasol-space-0-5);
 		min-width: 0;
+	}
+	/* The lines keep the scroll position as the list changes above them, never the space for the undrawn ones. */
+	.dvco-gap {
+		overflow-anchor: none;
 	}
 	.dvco-row,
 	.dvco-group {
