@@ -75,6 +75,7 @@
 		composer?: Snippet
 	} = $props()
 
+	const TURN = '[data-chat-turn]'
 	let log = $state<HTMLDivElement | null>(null)
 	let row = $state<HTMLDivElement | null>(null)
 	/** The log's scrollbar width (0 for overlay scrollbars): the composer leaves it clear, so both share a centre. */
@@ -87,9 +88,17 @@
 	/** In `end` mode: the reader is at the end, so new messages keep it there. */
 	let atEnd = true
 
+	/** The newest turn, looked for from the log's end: a list of every turn is a walk of the whole chat, once per update. */
+	const lastTurn = (): HTMLElement | undefined => {
+		for (let el = log?.lastElementChild; el; el = el.previousElementSibling) {
+			const inside = el.querySelectorAll<HTMLElement>(TURN)
+			if (inside.length) return inside[inside.length - 1]
+			if (el.matches(TURN)) return el as HTMLElement
+		}
+	}
+
 	const lastTurnEnd = () => {
-		const turns = log?.querySelectorAll<HTMLElement>('[data-chat-turn]')
-		const last = turns?.[turns.length - 1]
+		const last = lastTurn()
 		return last ? last.offsetTop + last.offsetHeight - parseFloat(getComputedStyle(last).paddingBottom || '0') : 0
 	}
 
@@ -161,8 +170,7 @@
 		if (now === seen) return
 		seen = now
 		void tick().then(() => {
-			const turns = log?.querySelectorAll<HTMLElement>('[data-chat-turn]')
-			const turn = turns?.[turns.length - 1]
+			const turn = lastTurn()
 			if (follow === 'question' && turn && log) easeTo(turn.offsetTop - 6)
 			else scrollToEnd()
 		})

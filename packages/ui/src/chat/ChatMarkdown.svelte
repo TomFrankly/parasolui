@@ -10,7 +10,7 @@
 <script lang="ts">
 	import { CodeBlock } from '../components/code-block'
 	import { ContentTable } from '../components/content-table'
-	import { parseMarkdown, type ChatBlock, type ChatList } from './markdown'
+	import { MarkdownReader, type ChatBlock, type ChatList } from './markdown'
 	import { FreshClock, freshHtml, htmlText } from './fresh-text'
 
 	let {
@@ -52,19 +52,43 @@
 		})
 	}
 
+	// An answer grows a few words at a time, so each render works out only what they changed: the
+	// reader hands back the same object for a block that is settled, its text is kept with it, and a
+	// block with no young word is drawn as it is.
+	const reader = new MarkdownReader()
+	const texts = new WeakMap<ChatBlock, string>()
+	const textOf = (block: ChatBlock) => {
+		let all = texts.get(block)
+		if (all === undefined) {
+			all = ''
+			mapInline([block], (html) => ((all += htmlText(html)), html))
+			texts.set(block, all)
+		}
+		return all
+	}
+
 	// The fade (fresh-text.ts): age the text against the last render's, then wrap the young words.
 	const clock = new FreshClock()
+	let last: ChatBlock[] = []
 	const blocks = $derived.by(() => {
-		const parsed = parseMarkdown(text)
+		const parsed = reader.read(text)
 		if (!fade) return parsed
-		let all = ''
-		mapInline(parsed, (html) => ((all += htmlText(html)), html))
-		clock.update(all)
+		let same = 0
+		while (same < parsed.length && parsed[same] === last[same]) same++
+		const kept = parsed.slice(0, same).map(textOf).join('')
+		clock.update(kept + parsed.slice(same).map(textOf).join(''), kept.length)
+		last = parsed
 		let offset = 0
-		return mapInline(parsed, (html) => {
-			const fresh = freshHtml(html, offset, clock)
-			offset += fresh.length
-			return fresh.html
+		return parsed.map((block) => {
+			const start = offset
+			offset += textOf(block).length
+			if (offset <= clock.from) return block
+			let at = start
+			return mapInline([block], (html) => {
+				const fresh = freshHtml(html, at, clock)
+				at += fresh.length
+				return fresh.html
+			})[0]
 		})
 	})
 </script>
