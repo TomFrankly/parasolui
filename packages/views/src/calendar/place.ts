@@ -5,10 +5,11 @@
  * Only the rows on the days shown are read as dates: the rest are passed over by their text.
  */
 import { addDays, dayDate, dayKey, daysBetween } from '@parasolui/ui/date-picker'
-import { positionsOf } from '../core/columns'
-import type { DataSource, Value } from '../core/model'
+import type { Value } from '../core/model'
 import { dayOf } from '../core/types'
 import { lineStep } from '../parts/line-step'
+
+export { columnReader } from '../parts/column-reader'
 
 /**
  * A row on the calendar: the days it runs (`start` to `end`, both `YYYY-MM-DD`), its time if it
@@ -107,27 +108,6 @@ export function eventsIn(rows: readonly string[], value: (row: string, field: st
 /** The rows that have a date, as events, in the order given (the view's). An end before the start is ignored. */
 export function eventsOf(rows: readonly string[], value: (row: string, field: string) => Value, field: string, endField: string | null): CalEvent[] {
 	return eventsIn(rows, value, field, endField, null, new DateReads())
-}
-
-/**
- * Reads a field's values for rows: from the source's column (DataSource.column) by each row's place
- * in its rows, else a cell at a time. Cells wherever the column could answer otherwise than `cell`:
- * rows kept as deep state (`raw: false`), which change in place without renewing a column, and rows
- * that repeat an id (the column holds each, `cell` answers for one).
- */
-export function columnReader(source: DataSource): (row: string, field: string) => Value {
-	const cells = (row: string, field: string) => source.cell(row, field).value
-	if (!source.column || (source as { raw?: boolean }).raw === false) return cells
-	const at = positionsOf(source.rows)
-	if (at.size !== source.rows.length) return cells
-	const cols = new Map<string, readonly Value[]>()
-	return (row, field) => {
-		const i = at.get(row)
-		if (i === undefined) return source.cell(row, field).value
-		let col = cols.get(field)
-		if (!col) cols.set(field, (col = source.column!(field)))
-		return col[i]
-	}
 }
 
 /** The rows' date and end values, in `rows`' order, read once (an end only where the date is text). */
