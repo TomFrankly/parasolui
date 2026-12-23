@@ -16,6 +16,7 @@ import type { CommandSpec, EditorContext, Extension, RuleEntry } from './extensi
 import { blockGapsPlugin } from './gaps';
 import { mergeKeys } from './keys';
 import type { EditorOptions } from './options';
+import { drawByBlock } from './page-update';
 import { orderPlugins, type PlacedPlugin } from './plugins';
 import { RELOAD, runtimePlugin } from './runtime';
 import { buildSchema } from './schema';
@@ -84,10 +85,12 @@ export function mountEditor(mount: HTMLElement, extensions: readonly Extension[]
 			const before = view.state;
 			const next = before.apply(tr);
 			view.updateState(next);
+			drawByBlock(view);
 			o.ontransaction?.(tr, before, next);
 			if (tr.docChanged && !tr.getMeta(RELOAD)) o.onchange(next.doc);
 		},
 	});
+	drawByBlock(view);
 	return view;
 }
 
@@ -103,6 +106,7 @@ function openingDoc(built: BuiltEditor): Node | null {
 /** Shows another document (another piece, or an edit made elsewhere) without calling `onchange`, with a fresh undo history. */
 export function loadDoc(view: EditorView, doc: Node): void {
 	view.updateState(EditorState.create({ doc: readyDoc(doc), plugins: view.state.plugins }));
+	drawByBlock(view);
 }
 
 /** The plugins alone, in order. */

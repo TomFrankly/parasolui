@@ -14,8 +14,10 @@
  */
 import type { Node } from 'prosemirror-model';
 import { Plugin, PluginKey, type Transaction } from 'prosemirror-state';
-import { Decoration, DecorationSet } from 'prosemirror-view';
+import { Decoration } from 'prosemirror-view';
+import { decorateAll, forView, movedWith, type BlockDecorations } from '../../core/decorations';
 import { footnoteOrder } from '../../markdown/nodes/footnote';
+import { nodesIn } from '../../model/blocks';
 import { isFootnote, isFootnoteRef } from './schema';
 
 export { footnoteOrder };
@@ -23,7 +25,7 @@ export { footnoteOrder };
 /** True when a footnote node is in `from`..`to` of `doc`. */
 function hasFootnote(doc: Node, from: number, to: number): boolean {
 	let found = false;
-	doc.nodesBetween(Math.max(0, from), Math.min(to, doc.content.size), (n) => {
+	nodesIn(doc, Math.max(0, from), Math.min(to, doc.content.size), (n) => {
 		if (found) return false;
 		if (isFootnoteRef(n) || isFootnote(n)) found = true;
 		return !found;
@@ -107,7 +109,7 @@ function backButton(label: string, n: number) {
 	};
 }
 
-function decorate(doc: Node): DecorationSet {
+function decorations(doc: Node): Decoration[] {
 	const { number } = numbersOf(doc);
 	const decos: Decoration[] = [];
 	doc.descendants((n, pos) => {
@@ -122,10 +124,10 @@ function decorate(doc: Node): DecorationSet {
 		}
 		return true;
 	});
-	return DecorationSet.create(doc, decos);
+	return decos;
 }
 
-export const footnoteNumbersKey = new PluginKey<DecorationSet>('footnote-numbers');
+export const footnoteNumbersKey = new PluginKey<BlockDecorations>('footnote-numbers');
 
 /** The number a reference shows, from its node decorations (the reference's view, view.ts). */
 export const numberIn = (decorations: readonly Decoration[]): number => {
@@ -137,14 +139,14 @@ export const numberIn = (decorations: readonly Decoration[]): number => {
 };
 
 /** The numbers, drawn; number labels kept in step with them. */
-export function footnoteNumbersPlugin(): Plugin<DecorationSet> {
-	return new Plugin<DecorationSet>({
+export function footnoteNumbersPlugin(): Plugin<BlockDecorations> {
+	return new Plugin<BlockDecorations>({
 		key: footnoteNumbersKey,
 		state: {
-			init: (_c, state) => decorate(state.doc),
-			apply: (tr, set) => (!tr.docChanged ? set : touchesFootnotes(tr) ? decorate(tr.doc) : set.map(tr.mapping, tr.doc)),
+			init: (_c, state) => decorateAll(state.doc, decorations),
+			apply: (tr, set) => (!tr.docChanged ? set : touchesFootnotes(tr) ? decorateAll(tr.doc, decorations) : movedWith(set, tr, decorations)),
 		},
-		props: { decorations: (state) => footnoteNumbersKey.getState(state) },
+		props: { decorations: (state) => forView(footnoteNumbersKey.getState(state)) },
 		appendTransaction(trs, _old, state) {
 			if (!trs.some((tr) => tr.docChanged && touchesFootnotes(tr))) return null;
 			const map = relabelling(state.doc);

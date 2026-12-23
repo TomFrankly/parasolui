@@ -11,13 +11,14 @@
  */
 import type { Node } from 'prosemirror-model';
 import { Plugin, PluginKey, type EditorState } from 'prosemirror-state';
-import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
-import { decorateAll, redecorate } from '../../core/decorations';
+import { Decoration, type EditorView } from 'prosemirror-view';
+import { decorateAll, forView, redecorate, type BlockDecorations } from '../../core/decorations';
+import { nodesIn } from '../../model/blocks';
 
 /** Broken addresses, each with why ('' says only that it's broken). */
 export type BrokenLinks = Record<string, string> | ReadonlyMap<string, string>;
 
-type BrokenState = { links: ReadonlyMap<string, string>; set: DecorationSet };
+type BrokenState = { links: ReadonlyMap<string, string>; set: BlockDecorations | undefined };
 
 export const brokenLinksKey = new PluginKey<BrokenState>('broken-links');
 
@@ -77,7 +78,7 @@ function build(links: ReadonlyMap<string, string>, tip: LinkTip | undefined) {
 		if (!links.size) return out;
 		const link = doc.type.schema.marks.link;
 		if (!link) return out;
-		doc.nodesBetween(span.from, span.to, (block, pos) => {
+		nodesIn(doc, span.from, span.to, (block, pos) => {
 			if (!block.isTextblock) return true;
 			let run: { href: string; from: number; to: number } | null = null;
 			const end = () => {
@@ -111,16 +112,16 @@ export function brokenLinksPlugin(tip?: LinkTip): Plugin<BrokenState> {
 	return new Plugin<BrokenState>({
 		key: brokenLinksKey,
 		state: {
-			init: () => ({ links: new Map(), set: DecorationSet.empty }),
+			init: () => ({ links: new Map(), set: undefined }),
 			apply(tr, value, _old, state) {
 				const next = tr.getMeta(brokenLinksKey) as ReadonlyMap<string, string> | undefined;
-				if (next) return { links: next, set: next.size ? decorateAll(state.doc, build(next, tip)) : DecorationSet.empty };
-				if (!tr.docChanged || !value.links.size) return value;
+				if (next) return { links: next, set: next.size ? decorateAll(state.doc, build(next, tip)) : undefined };
+				if (!tr.docChanged || !value.set) return value;
 				return { links: value.links, set: redecorate(value.set, tr, build(value.links, tip)) };
 			},
 		},
 		props: {
-			decorations: (state) => brokenLinksKey.getState(state)?.set,
+			decorations: (state) => forView(brokenLinksKey.getState(state)?.set),
 		},
 	});
 }

@@ -5,8 +5,8 @@
 import type { Node as PMNode } from 'prosemirror-model';
 import { closeHistory } from 'prosemirror-history';
 import { Plugin } from 'prosemirror-state';
-import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
-import { decorateAll, forView, redecorate } from '../../core/decorations';
+import { Decoration, type EditorView } from 'prosemirror-view';
+import { decorateAll, forView, redecorate, type BlockDecorations } from '../../core/decorations';
 import { spanFrom, type Span } from '../../model/changes';
 import { numberWidth } from './number-width';
 import { countsRestartAfter, isFlatListItem, listOrdinalsIn } from './rows';
@@ -29,7 +29,7 @@ function widen(doc: PMNode, span: Span): Span {
 }
 
 export function buildFlatListPlugin(options?: { markersOnly?: boolean }): Plugin {
-	return new Plugin<DecorationSet>({
+	return new Plugin<BlockDecorations>({
 		state: {
 			init: (_, state) => decorateAll(state.doc, ordinals),
 			apply: (tr, previous) => redecorate(previous, tr, ordinals, widen),

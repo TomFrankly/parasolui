@@ -824,12 +824,23 @@ typing as it does in an app, and `pictures=50` (`EDITOR_BENCH_PICTURES`) spreads
 What keeps a change's cost to the blocks it touched:
 
 - **The block index** (model/blocks.ts): where each child starts, kept per node.
-- **Decorations built only where a change happened** (`core/decorations.ts`: `redecorate`): nest,
-  color, numbered rows (from where the count last started over to where it next does) and to-do
-  boxes map their set and build again only over `changedSpan`. The hidden blocks of a shown
-  section are moved through each change, not made again. `forView` gives the view a set whose
-  `forChild` is a binary search (ProseMirror's scans every page-level decoration for each block on
-  every update, which was most of a keystroke on a long page).
+- **Decorations kept by block** (`core/decorations.ts`): nest, color, numbered rows (from where the
+  count last started over to where it next does), to-do boxes, placeholders, broken links, footnote
+  numbers, code colors and find's highlights keep one entry for each of the page's blocks
+  (`BlockDecorations`), its places counted from the block's own start. `redecorate` builds again only
+  the entries in `changedSpan`; nothing else is mapped, copied or compared, and a letter that
+  changes no decoration keeps the very same list. A set of another kind (a selection's, an app's) goes
+  through `forView`, whose `forChild` is a binary search.
+- **The page drawn by the blocks a change touched** (`core/page-update.ts`): ProseMirror's view goes
+  through all of the page's blocks on every change to match them and put them in order. `drawByBlock`
+  finds the blocks that differ (another node, another entry, typed into by the browser, beside a
+  widget between blocks) and runs ProseMirror's own update on those. A page under 100 blocks, or a
+  change it can't tell apart, is drawn whole as before. It relies on prosemirror-view's inside:
+  `core/page-update.test.ts` compares both ways of drawing after random edits.
+- **Tables are checked for damage only where a change can have left some** (`extensions/table/editing.ts`).
+- **Find searches the touched blocks again** and moves the other matches along; the word count adds
+  and takes away the changed blocks' words.
+- **Saving** still writes the whole page (`docJSON`), in one pass.
 - **Normalizing and ids** check only the touched blocks of a page known to be right
   (`normalizeTr(tr, touched)`, block-ids' `fixTouched`); the first change, or a duplicate id,
   works out the whole page as before. On load `withIds` gives ids in one pass. The screen reader's
