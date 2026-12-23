@@ -2,7 +2,7 @@
 // addresses, the Wrangler config, the cache headers and the data host's CORS rules. Nothing else in
 // the deploy names a host or a path.
 import { readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const HERE = dirname(fileURLToPath(import.meta.url))
@@ -14,7 +14,7 @@ export const REVALIDATE = 'no-cache'
 /** The data files a browser always revalidates: what names every other file. */
 export const ENTRY_FILES = ['manifest.json', 'index.json']
 
-/** The Workers runtime version the site is deployed against (it runs no code of its own). */
+/** The Workers runtime version the site is deployed against. */
 const COMPATIBILITY_DATE = '2026-11-24'
 
 const HOST = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/
@@ -53,17 +53,31 @@ export const dataUrl = (site) => `https://${site.data.host}/${site.data.dataset}
  */
 export const mediaUrl = (site) => `https://${site.data.host}/${site.data.media ?? site.data.dataset}`
 
-/** The Worker: static assets only, on the site's host. The account comes from CLOUDFLARE_ACCOUNT_ID or the login, never from here. */
-export function wranglerConfig(site) {
+/** The one script the Worker has, for addresses no file matches. In the checkout, never among the built files. */
+export const WORKER = join(HERE, 'worker/missing.mjs')
+
+/**
+ * The Worker, on the site's host: static assets, and a script for addresses that have none. `outDir`
+ * is the folder the config is written to. The account comes from CLOUDFLARE_ACCOUNT_ID or the login,
+ * never from here.
+ */
+export function wranglerConfig(site, outDir = join(HERE, 'out')) {
 	return {
 		name: site.worker,
+		main: relative(outDir, WORKER).replaceAll('\\', '/'),
+		// Upload that file as it is, and no other: nothing is bundled into it or picked up beside it.
+		no_bundle: true,
+		find_additional_modules: false,
 		compatibility_date: COMPATIBILITY_DATE,
 		assets: {
 			directory: './public',
+			// What the script reads the 404 page through.
+			binding: 'ASSETS',
 			// /demo is sent to /demo/, and /demo/index.html to /demo/.
 			html_handling: 'auto-trailing-slash',
-			// Any other address gets the nearest 404.html, with a 404 status.
-			not_found_handling: '404-page',
+			// Any other address goes to the script. With '404-page', Cloudflare would answer someone opening
+			// the address itself, without the script and with the headers of `_headers`.
+			not_found_handling: 'none',
 		},
 		routes: [{ pattern: site.host, custom_domain: true }],
 		workers_dev: false,
@@ -71,21 +85,22 @@ export function wranglerConfig(site) {
 	}
 }
 
+/** The folders of files Vite names by their content's hash: the app's and, when it isn't at the root, the root pages'. */
+export const hashedFolders = (site) => [...new Set([`${site.base}assets/`, '/assets/'])]
+
 /**
- * The `_headers` file. Vite names every file under assets/ by its content's hash, so a new build
- * never reuses an address: those are cached for a year. The pages themselves revalidate, so a
- * deploy shows on the next visit. Each path gets one Cache-Control (two would be joined).
+ * The `_headers` file, for the files the site has; worker/missing.mjs answers every other address.
+ * Vite names every file under assets/ by its content's hash, so a new build never reuses an address:
+ * those are cached for a year. The pages themselves revalidate, so a deploy shows on the next visit.
+ * Each path gets one Cache-Control (two would be joined).
  */
 export function headersFile(site) {
 	// Only the folder addresses: auto-trailing-slash answers `/index.html`, `/404.html` and the like
-	// with a redirect, so a rule for them would never apply. The 404 page keeps the host's default
-	// (max-age=0, must-revalidate).
+	// with a redirect, so a rule for them would never apply.
 	const pages = [...new Set(['/', site.base])]
-	// The root pages' own hashed files, when the app isn't at the root.
-	const hashed = [...new Set([`${site.base}assets/*`, '/assets/*'])]
 	return [
 		'# Made by apps/bench/deploy/build.mjs from site.json.',
-		...hashed.flatMap((p) => [p, `  Cache-Control: ${IMMUTABLE}`]),
+		...hashedFolders(site).flatMap((p) => [`${p}*`, `  Cache-Control: ${IMMUTABLE}`]),
 		...pages.flatMap((p) => [p, `  Cache-Control: ${REVALIDATE}`]),
 		// The demo is an app full of sample data (museum records, public-domain books): kept out of
 		// search, so the landing page is what a search finds.
