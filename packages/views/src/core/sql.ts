@@ -374,7 +374,8 @@ export const rebuildSearch = (conn: SqlConn, t: SqlTable) => conn.run(`INSERT IN
 // ---------------------------------------------------------------------------------------------
 // Filters
 
-type Sql = { sql: string; params: SqlValue[] }
+/** `dear`: every row it finds is found before the first is read (the text index), so a second statement with it does all of that again. */
+type Sql = { sql: string; params: SqlValue[]; dear?: boolean }
 const TRUE: Sql = { sql: '1', params: [] }
 const FALSE: Sql = { sql: '0', params: [] }
 const plain = (v: Value) => (v === null || v === undefined ? '' : formatValue(v, { id: '', name: '', type: 'text' }))
@@ -402,7 +403,7 @@ function ruleSql(t: SqlTable, f: Field, r: FilterRule, now: Date, a = 't'): Sql 
 				// A searched field's text is in the row's search text as it is here (searchText), so
 				// three letters or more narrow through the trigram index first (searchSql); instr keeps it to this field.
 				if (a === 't' && [...q].length >= 3 && !/[%_\u0001]/.test(q) && searchedFields(t.fields).some((x) => x.id === f.id))
-					return { sql: `(t.rowid IN (SELECT rowid FROM ${ftsName(t)} WHERE s LIKE ?) AND instr(${lo}, ?) > 0)`, params: [`%${q}%`, q] }
+					return { sql: `(t.rowid IN (SELECT rowid FROM ${ftsName(t)} WHERE s LIKE ?) AND instr(${lo}, ?) > 0)`, params: [`%${q}%`, q], dear: true }
 				return { sql: `instr(${lo}, ?) > 0`, params: [q] }
 			}
 			if (r.op === 'not-contains') return q ? { sql: `(${lo} IS NULL OR instr(${lo}, ?) = 0)`, params: [q] } : FALSE
@@ -523,7 +524,7 @@ export function filterSql(t: SqlTable, items: FilterItem[], match: 'all' | 'any'
 function join(parts: Sql[], match: 'all' | 'any'): Sql {
 	if (!parts.length) return match === 'any' ? FALSE : TRUE
 	if (parts.length === 1) return parts[0]
-	return { sql: `(${parts.map((p) => p.sql).join(match === 'any' ? ' OR ' : ' AND ')})`, params: parts.flatMap((p) => p.params) }
+	return { sql: `(${parts.map((p) => p.sql).join(match === 'any' ? ' OR ' : ' AND ')})`, params: parts.flatMap((p) => p.params), dear: match === 'all' ? parts.some((p) => p.dear) : parts.every((p) => p.dear) }
 }
 
 /** Search: rows any of whose shown values contain the text. Three letters or more go through the trigram index. */
@@ -532,7 +533,7 @@ export function searchSql(t: SqlTable, search: string): Sql {
 	if (!q) return TRUE
 	// FTS5's trigram index serves LIKE only without an ESCAPE clause (with one it reads every row:
 	// 64 ms against 8.8 ms on Learnsets), so text holding % or _ is matched by instr instead.
-	if ([...q].length >= 3 && !/[%_]/.test(q)) return { sql: `t.rowid IN (SELECT rowid FROM ${ftsName(t)} WHERE s LIKE ?)`, params: [`%${q}%`] }
+	if ([...q].length >= 3 && !/[%_]/.test(q)) return { sql: `t.rowid IN (SELECT rowid FROM ${ftsName(t)} WHERE s LIKE ?)`, params: [`%${q}%`], dear: true }
 	return { sql: 'instr(t.s, ?) > 0', params: [q] }
 }
 
@@ -548,10 +549,11 @@ function groupExpr(f: Field, alias = ''): string {
 	return c
 }
 
-/** The rows of one group, as a condition. */
-function inGroup(t: SqlTable, f: Field, key: string): Sql {
+/** The rows of one group, as a condition. `few`: a list's rows are found from the value (its link table's index), not each row's list looked at as it comes. */
+function inGroup(t: SqlTable, f: Field, key: string, few = false): Sql {
 	if (isList(f)) {
 		const l = linkName(t, f)
+		if (few && key !== NO_GROUP) return { sql: `t.rowid IN (SELECT l.src FROM ${l} l WHERE l.val = ?)`, params: [key] }
 		return key === NO_GROUP ? { sql: `NOT EXISTS (SELECT 1 FROM ${l} l WHERE l.src = t.rowid)`, params: [] } : { sql: `EXISTS (SELECT 1 FROM ${l} l WHERE l.src = t.rowid AND l.val = ?)`, params: [key] }
 	}
 	const g = groupExpr(f, 't.')
@@ -567,10 +569,33 @@ function inGroup(t: SqlTable, f: Field, key: string): Sql {
 
 type Built = { key: string; label: string; hue?: QueryGroupHead['hue']; count: number; first: Value; measure?: string }
 
+/** How many rows hold each value rows are grouped by (`groupExpr`, or each value of a list), null for none. */
+type Sizes = Map<SqlValue, number>
+
+/** What the rows of the group `key` hold in place of a value (`inGroup`'s comparison), or undefined for a date's span of days. */
+function groupValue(f: Field, key: string): SqlValue | undefined {
+	if (isList(f)) return key === NO_GROUP ? null : key
+	if (f.type === 'checkbox') return key === 'yes' ? 1 : 0
+	if (key === NO_GROUP) return null
+	if (f.type === 'date' && f.dateBy && f.dateBy !== 'month') return undefined
+	return f.type === 'number' ? Number(key) : key
+}
+/** The most rows a group has: what `inGroup` finds, or more (a value twice in one list counts twice). */
+function mostRows(f: Field, key: string, sizes: Sizes): number {
+	const v = groupValue(f, key)
+	if (v !== undefined) return sizes.get(v) ?? 0
+	const span = dateGroupSpan(key, f.dateBy)
+	let n = 0
+	if (span) for (const [day, rows] of sizes) if (day !== null && String(day) >= span[0] && String(day) < span[1]) n += rows
+	return n
+}
+
 /** The groups of the rows `where` matches, ordered and offered as core/query's makeGroups does. */
-function groupList(conn: SqlConn, t: SqlTable, f: Field, rule: QueryGroupRule, where: Sql, order: string): Built[] {
+function groupList(conn: SqlConn, t: SqlTable, f: Field, rule: QueryGroupRule, where: Sql, order: string): { list: Built[]; sizes: Sizes } {
 	const type = typeOf(f, t.kinds)
+	const typeOrder = type.groupOrder?.(f)
 	const groups = new Map<string, Built>()
+	const sizes: Sizes = new Map()
 	const add = (v: Value, count: number, first: Value) => {
 		const keys = type.groups(v, f)
 		if (!keys.length) {
@@ -588,24 +613,38 @@ function groupList(conn: SqlConn, t: SqlTable, f: Field, rule: QueryGroupRule, w
 	const T = tableName(t)
 	if (isList(f)) {
 		const l = linkName(t, f)
-		// Each value's rows, and the first of them in the view's order: a group with no order of its
-		// own sorts by its first row's value (core/query's makeGroups), the whole list of them.
-		// `p`: where the value first shows in the view (its row, then its place in the row's list), the order of groups that tie.
-		const rows = conn.all(
-			`SELECT val, n, c FROM (SELECT l.val AS val, count(*) OVER (PARTITION BY l.val) AS n, t.${col('c', f)} AS c, row_number() OVER (PARTITION BY l.val ORDER BY ${order}, l.ord) AS rn, row_number() OVER (ORDER BY ${order}, l.ord) AS p FROM ${T} t JOIN ${l} l ON l.src = t.rowid WHERE ${where.sql}) WHERE rn = 1 ORDER BY p`,
-			where.params,
-		)
-		for (const r of rows) {
-			const v = String(r.val)
-			const keys = type.groups([v] as Value, f)
-			const key = keys[0]?.key ?? v
-			groups.set(key, { key, label: keys[0]?.label ?? v, hue: keys[0]?.hue, count: Number(r.n), first: decodeValue(f, r.c) })
+		const keyOf = (v: string) => type.groups([v] as Value, f)[0]
+		// The rows of each value, and those with none: a list's values are never null.
+		const rows = conn.all(`SELECT l.val AS val, count(*) AS n FROM ${T} t LEFT JOIN ${l} l ON l.src = t.rowid WHERE ${where.sql} GROUP BY l.val`, where.params)
+		for (const r of rows) sizes.set(r.val, Number(r.n))
+		const vals = rows.flatMap((r) => (r.val === null ? [] : [String(r.val)]))
+		// Where a value first shows in the view (its row, then its place in the row's list) is the order of
+		// groups that tie, and a group with no order of its own sorts by its first row's value (core/query's
+		// makeGroups), the whole list of them. That takes the rows in order, so only when it settles something.
+		const keys = vals.map((v) => keyOf(v)?.key ?? v)
+		const settled = !!typeOrder && new Set(keys).size === keys.length && keys.filter((k) => !typeOrder.includes(k)).length < 2
+		const first = new Map<string, Value>()
+		if (!settled && vals.length) {
+			const at = conn.all(`SELECT l.val AS val, o.r AS r, min(o.p) AS p FROM (SELECT t.rowid AS r, row_number() OVER (ORDER BY ${order}) AS p FROM ${T} t WHERE ${where.sql}) o JOIN ${l} l ON l.src = o.r GROUP BY l.val`, where.params)
+			const lists = new Map(conn.all(`SELECT t.rowid AS r, t.${col('c', f)} AS c FROM ${T} t WHERE t.rowid IN (SELECT value FROM json_each(?))`, [JSON.stringify(at.map((r) => Number(r.r)))]).map((r) => [Number(r.r), decodeValue(f, r.c)]))
+			const places = at.map((r) => {
+				const list = lists.get(Number(r.r)) ?? null
+				first.set(String(r.val), list)
+				return { v: String(r.val), p: Number(r.p), i: Array.isArray(list) ? list.findIndex((x) => String(x) === String(r.val)) : 0 }
+			})
+			vals.splice(0, vals.length, ...places.sort((a, b) => a.p - b.p || a.i - b.i).map((x) => x.v))
 		}
-		const none = conn.get(`SELECT count(*) AS n FROM ${T} t WHERE ${where.sql} AND NOT EXISTS (SELECT 1 FROM ${l} l WHERE l.src = t.rowid)`, where.params)
-		if (none && Number(none.n)) groups.set(NO_GROUP, { key: NO_GROUP, label: `No ${f.name}`, count: Number(none.n), first: null })
+		for (const v of vals) {
+			const k = keyOf(v)
+			const key = k?.key ?? v
+			groups.set(key, { key, label: k?.label ?? v, hue: k?.hue, count: sizes.get(v)!, first: first.get(v) ?? null })
+		}
+		const none = sizes.get(null)
+		if (none) groups.set(NO_GROUP, { key: NO_GROUP, label: `No ${f.name}`, count: none, first: null })
 	} else {
 		const g = groupExpr(f, 't.')
 		let found = conn.all(`SELECT min(t.${col('c', f)}) AS v, count(*) AS n, ${g} AS g FROM ${T} t WHERE ${where.sql} GROUP BY ${g}`, where.params)
+		for (const r of found) sizes.set(typeof r.g === 'bigint' ? Number(r.g) : r.g, Number(r.n))
 		// Groups whose values compare equal ("apple", "Apple") keep the order they first show in, as
 		// the views have them: that takes a pass over the rows in order, so only when two tie.
 		const vals = found.map((r) => decodeValue(f, r.v))
@@ -620,7 +659,6 @@ function groupList(conn: SqlConn, t: SqlTable, f: Field, rule: QueryGroupRule, w
 		}
 	}
 	// Groups follow the type's order, and keep empty ones there unless hidden.
-	const typeOrder = type.groupOrder?.(f)
 	const keeps = !rule.hideEmpty && (!rule.narrowed || !!rule.keepEmpty)
 	const offered = keeps ? (typeOrder ?? type.groupList?.(f)) : undefined
 	if (offered)
@@ -634,10 +672,39 @@ function groupList(conn: SqlConn, t: SqlTable, f: Field, rule: QueryGroupRule, w
 	const rank = (k: string) => (k === NO_GROUP ? Infinity : typeOrder ? typeOrder.indexOf(k) : 0)
 	if (typeOrder) list.sort((a, b) => rank(a.key) - rank(b.key))
 	else list.sort((a, b) => (a.key === NO_GROUP ? 1 : b.key === NO_GROUP ? -1 : type.compare(a.first, b.first, f)))
-	list = orderGroups(conn, t, list, rule.order, f, where)
+	list = orderGroups(conn, t, list, rule.order, f, where, sizes)
 	if (rule.noValue === 'first') list = [...list.filter((g) => g.key === NO_GROUP), ...list.filter((g) => g.key !== NO_GROUP)]
 	if (rule.hideEmpty) list = list.filter((g) => g.count)
-	return list
+	return { list, sizes }
+}
+
+/**
+ * What one statement over every group reads: `from` has a row once in each of its groups, `g` says
+ * which (null for the rows without a value), and `of` is the `g` of a group's key.
+ */
+function grouping(t: SqlTable, f: Field, keys: string[], sizes: Sizes): { g: string; from: Sql; of: (key: string) => SqlValue } {
+	const T = tableName(t)
+	if (isList(f)) {
+		const l = linkName(t, f)
+		// A value twice in one list is still one row of its group.
+		const once = `NOT EXISTS (SELECT 1 FROM ${l} e WHERE e.src = l.src AND e.ord < l.ord AND e.val = l.val)`
+		return { g: 'l.val', from: { sql: `${T} t LEFT JOIN ${l} l ON l.src = t.rowid AND ${once}`, params: [] }, of: (key) => groupValue(f, key)! }
+	}
+	const g = groupExpr(f, 't.')
+	const spans = f.type === 'date' && f.dateBy && f.dateBy !== 'month' ? keys.filter((k) => k !== NO_GROUP) : []
+	if (!spans.length) return { g, from: { sql: `${T} t`, params: [] }, of: (key) => groupValue(f, key)! }
+	// Days in groups by their span (`inGroup`), for the days there are.
+	const days = [...sizes.keys()].filter((d) => d !== null).map(String)
+	const pairs = spans.flatMap((k) => {
+		const span = dateGroupSpan(k, f.dateBy)
+		return span ? days.filter((d) => d >= span[0] && d < span[1]).map((d) => [d, k]) : []
+	})
+	return {
+		// A day in none of them is in no group, not in the one of rows without a day.
+		g: `CASE WHEN ${g} IS NOT NULL THEN coalesce(s.k, '') END`,
+		from: { sql: `${T} t LEFT JOIN (SELECT json_extract(value, '$[0]') AS d, json_extract(value, '$[1]') AS k FROM json_each(?)) s ON s.d = ${g}`, params: [JSON.stringify(pairs)] },
+		of: (key) => (key === NO_GROUP ? null : key),
+	}
 }
 
 const AGG: Record<string, (c: string) => string> = {
@@ -653,7 +720,7 @@ const AGG: Record<string, (c: string) => string> = {
 }
 
 /** Orders groups by the view's group order (core/query's orderGroups); "No …" stays last. */
-function orderGroups(conn: SqlConn, t: SqlTable, list: Built[], o: GroupOrder | undefined, gf: Field, where: Sql): Built[] {
+function orderGroups(conn: SqlConn, t: SqlTable, list: Built[], o: GroupOrder | undefined, gf: Field, where: Sql, sizes: Sizes): Built[] {
 	if (!o || o.by === 'default') {
 		if (o?.dir !== 'desc') return list
 		const none = list.filter((g) => g.key === NO_GROUP)
@@ -675,13 +742,13 @@ function orderGroups(conn: SqlConn, t: SqlTable, list: Built[], o: GroupOrder | 
 			if (!f || !o.kind || !Object.hasOwn(AGG, o.kind)) return list
 			val = new Map()
 			const agg = AGG[o.kind](`t.${col('c', f)}`)
+			const by = grouping(t, gf, list.map((g) => g.key), sizes)
+			const found = new Map<SqlValue, SqlRow>(conn.all(`SELECT ${by.g} AS g, ${agg} AS v, count(*) AS n FROM ${by.from.sql} WHERE ${where.sql} GROUP BY 1`, [...by.from.params, ...where.params]).map((r) => [typeof r.g === 'bigint' ? Number(r.g) : r.g, r]))
 			for (const g of list) {
-				const w = inGroup(t, gf, g.key)
-				const r = conn.get(`SELECT ${agg} AS v, count(*) AS n FROM ${tableName(t)} t WHERE ${where.sql} AND ${w.sql}`, [...where.params, ...w.params])
-				const n = Number(r?.n ?? 0)
-				const v = r?.v === null || r?.v === undefined ? null : Number(r.v)
-				// A share or an arithmetic summary of nothing is nothing (core/summary's summaryValue).
-				val.set(g.key, n === 0 && ['avg', 'min', 'max'].includes(o.kind) ? null : v)
+				const r = found.get(by.of(g.key))
+				// Of no rows, SQL's count and total are 0 and its other aggregates null.
+				const v = r ? (r.v === null || r.v === undefined ? null : Number(r.v)) : ['checked', 'avg', 'min', 'max'].includes(o.kind) ? null : 0
+				val.set(g.key, v)
 			}
 		}
 		cmp = (a, b) => {
@@ -737,35 +804,54 @@ function summariesOf(conn: SqlConn, t: SqlTable, list: { field: string; kind: st
 	const out: Record<string, string> = {}
 	const fmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 2 })
 	const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '–')
+	// Every aggregate in one pass over the rows, each once.
+	const aggs = new Map<string, number>()
+	const read: (() => void)[] = []
+	let row: SqlRow | undefined
+	const one = (agg: string): (() => SqlValue) => {
+		if (!aggs.has(agg)) aggs.set(agg, aggs.size)
+		return () => row?.[`v${aggs.get(agg)}`] ?? null
+	}
 	for (const s of list) {
 		const f = t.fields.find((x) => x.id === s.field)
 		if (!f) continue
 		const c = `t.${col('c', f)}`
-		const one = (agg: string) => conn.get(`SELECT ${agg} AS v FROM ${tableName(t)} t WHERE ${where.sql}`, where.params)?.v ?? null
 		const key = `${s.field}:${s.kind}`
+		const set = (agg: string, text: (v: SqlValue) => string) => {
+			const v = one(agg)
+			out[key] = ''
+			read.push(() => (out[key] = text(v())))
+		}
 		switch (s.kind) {
 			case 'count': out[key] = total.toLocaleString(); break
-			case 'filled': out[key] = Number(one(`count(${c})`)).toLocaleString(); break
-			case 'empty': out[key] = (total - Number(one(`count(${c})`))).toLocaleString(); break
-			case 'filled%': out[key] = pct(Number(one(`count(${c})`)), total); break
-			case 'unique': out[key] = Number(one(`count(DISTINCT ${c})`)).toLocaleString(); break
-			case 'checked': out[key] = Number(one(`count(*) FILTER (WHERE ${c} = 1)`)).toLocaleString(); break
-			case 'checked%': out[key] = pct(Number(one(`count(*) FILTER (WHERE ${c} = 1)`)), total); break
-			case 'sum': out[key] = fmt(Number(one(`total(${c})`))); break
-			case 'avg': case 'min': case 'max': {
-				const v = one(`${s.kind}(${c})`)
-				out[key] = v === null ? '–' : fmt(Number(v))
-				break
-			}
-			case 'earliest': case 'latest': {
-				const v = one(`${s.kind === 'earliest' ? 'min' : 'max'}(${c})`)
-				out[key] = v === null ? '–' : formatValue(String(v), f, t.kinds)
-				break
-			}
+			case 'filled': set(`count(${c})`, (v) => Number(v).toLocaleString()); break
+			case 'empty': set(`count(${c})`, (v) => (total - Number(v)).toLocaleString()); break
+			case 'filled%': set(`count(${c})`, (v) => pct(Number(v), total)); break
+			case 'unique': set(`count(DISTINCT ${c})`, (v) => Number(v).toLocaleString()); break
+			case 'checked': set(`count(*) FILTER (WHERE ${c} = 1)`, (v) => Number(v).toLocaleString()); break
+			case 'checked%': set(`count(*) FILTER (WHERE ${c} = 1)`, (v) => pct(Number(v), total)); break
+			case 'sum': set(`total(${c})`, (v) => fmt(Number(v))); break
+			case 'avg': case 'min': case 'max': set(`${s.kind}(${c})`, (v) => (v === null ? '–' : fmt(Number(v)))); break
+			case 'earliest': case 'latest': set(`${s.kind === 'earliest' ? 'min' : 'max'}(${c})`, (v) => (v === null ? '–' : formatValue(String(v), f, t.kinds))); break
 		}
 	}
+	if (aggs.size) {
+		const T = tableName(t)
+		const of = (agg: string) => `SELECT ${agg} AS v${aggs.get(agg)} FROM ${T} t WHERE ${where.sql}`
+		// One an index answers by itself (the lowest value, an average along it) stays apart: beside others it would read every row.
+		const apart = where === TRUE && aggs.size > 1 ? [...aggs.keys()].filter((agg) => planOf(conn, of(agg), []).some((d) => d.includes(' INDEX '))) : []
+		const rest = [...aggs.keys()].filter((agg) => !apart.includes(agg))
+		row = {}
+		for (const agg of apart) Object.assign(row, conn.get(of(agg)))
+		if (rest.length) Object.assign(row, conn.get(`SELECT ${rest.map((agg) => `${agg} AS v${aggs.get(agg)}`).join(', ')} FROM ${T} t WHERE ${where.sql}`, where.params))
+	}
+	for (const r of read) r()
 	return out
 }
+
+/** How the database would run a statement (EXPLAIN QUERY PLAN), a line a step. */
+const planOf = (conn: SqlConn, sql: string, params: SqlValue[]): string[] => conn.all(`EXPLAIN QUERY PLAN ${sql}`, params).map((r) => String(r.detail ?? ''))
+const planSorts = (plan: string[]) => plan.some((d) => d.includes('TEMP B-TREE') && d.includes('ORDER BY'))
 
 /**
  * A keyset condition: rows after `after` (the values of the window's order expressions at the last
@@ -776,6 +862,11 @@ function afterSql(order: string[], after: unknown[] | undefined): Sql | null {
 	return { sql: `(${order.join(', ')}) > (${order.map(() => '?').join(', ')})`, params: after as SqlValue[] }
 }
 
+/** A window past this many rows reads the ids of the rows before it, not the rows (`farSql`). */
+const FAR = 1000
+/** Groups whose first rows are asked for one group at a time until that reads the table this many times: one statement over them all costs about as much. */
+const EACH_GROUP = 8
+
 /**
  * Answers a query source's request (core/remote-query) from the database. `rows`: the table's row
  * count, when the caller keeps one; an unfiltered total is it then, not a count of every row.
@@ -785,32 +876,132 @@ export function answerQuery(conn: SqlConn, t: SqlTable, req: QueryRequest, opts:
 	const now = req.now ? new Date(req.now) : new Date()
 	const filtered = filterSql(t, req.query.filters, req.query.match, now)
 	const searched = searchSql(t, req.query.search)
-	const where = join([filtered, searched], 'all')
-	const counted = () => (opts.rows && filtered === TRUE && searched === TRUE ? opts.rows() : Number(conn.get(`SELECT count(*) AS n FROM ${tableName(t)} t WHERE ${where.sql}`, where.params)?.n ?? 0))
+	const where = filtered === TRUE ? searched : searched === TRUE ? filtered : join([filtered, searched], 'all')
 	const T = tableName(t)
+	const countRows = () => Number(conn.get(`SELECT count(*) AS n FROM ${T} t WHERE ${where.sql}`, where.params)?.n ?? 0)
+	const counted = () => (opts.rows && where === TRUE ? opts.rows() : countRows())
 	const order = orderOf(t, req.query.sorts)
 	const gf = req.group ? groupField(t.fields.find((f) => f.id === req.group!.field), req.group) : undefined
-	const groups = gf && req.groups !== false ? groupList(conn, t, gf, req.group!, where, order.join(', ')) : undefined
-	// Grouped, the view lists a row once in each of its groups (a multi-choice), so the count is the groups' sum.
-	const total = groups ? groups.reduce((a, g) => a + g.count, 0) : req.count === false ? -1 : counted()
+	const grouped = gf && req.groups !== false ? groupList(conn, t, gf, req.group!, where, order.join(', ')) : undefined
+	const groups = grouped?.list
+	const sizes = grouped?.sizes
 	const fields = wantedFields(t, req.fields)
-	const select = ['t.rowid AS _r', 't.id AS id', ...fields.map((f) => `t.${col('c', f)} AS ${ident(`c_${f.id}`)}`), ...order.map((e, i) => `${e} AS ${ident(`o${i}`)}`)].join(', ')
+	const columns = ['t.rowid AS _r', 't.id AS id', ...fields.map((f) => `t.${col('c', f)} AS ${ident(`c_${f.id}`)}`)]
+	const select = [...columns, ...order.map((e, i) => `${e} AS ${ident(`o${i}`)}`)].join(', ')
 	const refs = new Set<string>()
-	const windowOf = (w: QueryWindow) => {
-		const parts = [where]
-		if (gf && w.group !== undefined) parts.push(inGroup(t, gf, w.group))
-		const after = afterSql(order, w.after)
-		if (after) parts.push(after)
-		const cond = join(parts, 'all')
-		const limit = Math.max(0, Math.min(WINDOW_MAX, Math.floor(w.limit)))
-		const rows = conn.all(`SELECT ${select} FROM ${T} t WHERE ${cond.sql} ORDER BY ${order.join(', ')} LIMIT ? OFFSET ?`, [...cond.params, limit, after ? 0 : Math.max(0, Math.floor(w.offset))])
+	const offsetOf = (w: QueryWindow) => Math.max(0, Math.floor(w.offset))
+	const limitOf = (limit: number) => Math.max(0, Math.min(WINDOW_MAX, Math.floor(limit)))
+	const windowSql = (cond: Sql, limit: number, offset: number): Sql => ({ sql: `SELECT ${select} FROM ${T} t WHERE ${cond.sql} ORDER BY ${order.join(', ')} LIMIT ? OFFSET ?`, params: [...cond.params, limit, offset] })
+	const run = (q: Sql) => conn.all(q.sql, q.params)
+	const ordered = order.join(', ')
+	const pageOf = (rows: SqlRow[]) => {
 		const last = rows.at(-1)
 		const next = last ? order.map((_, i) => last[`o${i}`] as unknown) : undefined
 		return { rows: readRows(t, rows, fields, req.cap, refs), ...(next ? { next } : {}) }
 	}
-	const windows = (req.windows ?? []).map(windowOf)
-	// Every group's first rows (perGroup): one window each, by the group's own condition, on the sort's index within the group.
-	const groupRows = gf && groups && req.perGroup ? Object.fromEntries(groups.filter((g) => !req.perGroup!.skip?.includes(g.key)).map((g) => [g.key, windowOf({ group: g.key, offset: 0, limit: groupLimit(req.perGroup!, g.key) }).rows])) : undefined
+	/** `most`: the most rows there can be, where that's known: a window reads no further. `exact`: there are just as many. */
+	const windowOf = (w: QueryWindow, most = Infinity, exact = false, few = false) => {
+		const parts = [where]
+		if (gf && w.group !== undefined) parts.push(inGroup(t, gf, w.group, few))
+		const after = afterSql(order, w.after)
+		if (after) parts.push(after)
+		const cond = join(parts, 'all')
+		const offset = after ? 0 : offsetOf(w)
+		const limit = after ? limitOf(w.limit) : Math.min(limitOf(w.limit), Math.max(0, most - offset))
+		if (limit === 0) return { rows: [] }
+		return pageOf(run(offset < FAR ? windowSql(cond, limit, offset) : farSql(cond, limit, offset, exact ? most : null)))
+	}
+	/**
+	 * A window far down: SQLite sorts (or walks) every row before it, so only the rows' ids go through
+	 * that, from whichever end is nearer when the number of rows is known, and then the window's rows are read.
+	 * Walking an index forward does that by itself.
+	 */
+	const farSql = (cond: Sql, limit: number, offset: number, known: number | null): Sql => {
+		// (There are no more rows than the highest rowid: counted only where the end may be the nearer one.)
+		const rows = known ?? (cond === TRUE && Number(conn.get(`SELECT max(rowid) AS n FROM ${T}`, [])?.n ?? 0) < offset * 2 ? countRows() : null)
+		const back = rows !== null && rows - offset < offset
+		const near = windowSql(cond, limit, offset)
+		if (!back && !planSorts(planOf(conn, near.sql, near.params))) return near
+		const ids = `SELECT t.rowid AS r FROM ${T} t WHERE ${cond.sql} ORDER BY ${back ? order.map((e) => `${e} DESC`).join(', ') : ordered} LIMIT ? OFFSET ?`
+		const [take, skip] = back ? [Math.min(limit, Math.max(0, rows - offset)), Math.max(0, rows - offset - limit)] : [limit, offset]
+		return { sql: `SELECT ${select} FROM (${ids}) w CROSS JOIN ${T} t ON t.rowid = w.r ORDER BY ${ordered}`, params: [...cond.params, take, skip] }
+	}
+	/** The number of rows and a window of them, the filter gone through once. */
+	const both = (w: QueryWindow) => {
+		const keys = order.slice(0, -1)
+		const sql = `WITH m AS MATERIALIZED (SELECT t.rowid AS r${keys.map((e, i) => `, ${e} AS k${i}`).join('')} FROM ${T} t WHERE ${where.sql}) SELECT x.n AS _n, ${select} FROM (SELECT count(*) AS n FROM m) x LEFT JOIN (SELECT r FROM m ORDER BY ${[...keys.map((_, i) => `k${i}`), 'r'].join(', ')} LIMIT ? OFFSET ?) w LEFT JOIN ${T} t ON t.rowid = w.r ORDER BY ${ordered}`
+		const rows = conn.all(sql, [...where.params, limitOf(w.limit), offsetOf(w)])
+		return { total: Number(rows[0]?._n ?? 0), page: pageOf(rows.filter((r) => r._r !== null)) }
+	}
+	const wanted = req.windows ?? []
+	const windows: { rows: PageRow[]; next?: unknown[] }[] = []
+	let total = -1
+	if (groups) {
+		// Grouped, the view lists a row once in each of its groups (a multi-choice), so the count is the groups' sum.
+		total = groups.reduce((a, g) => a + g.count, 0)
+		for (const w of wanted) windows.push(windowOf(w, gf && w.group !== undefined ? mostRows(gf, w.group, sizes!) : Infinity))
+	} else {
+		let known: number | null = null
+		const count = req.count !== false
+		const flat = (w: QueryWindow) => !w.after && !(gf && w.group !== undefined)
+		if (count && opts.rows && where === TRUE) total = opts.rows()
+		else if (count && where !== TRUE && wanted.length && flat(wanted[0]) && limitOf(wanted[0].limit) > 0 && (where.dear || (order.length > 1 && planSorts(planOf(conn, windowSql(where, 1, 0).sql, windowSql(where, 1, 0).params))))) {
+			const got = both(wanted[0])
+			known = got.total
+			windows.push(got.page)
+		}
+		for (const w of wanted.slice(windows.length)) {
+			const page = windowOf(w, known !== null && flat(w) ? known : Infinity, known !== null)
+			windows.push(page)
+			// One that comes back short ends at the last row, so there's nothing left to count.
+			if (known === null && flat(w) && page.rows.length < limitOf(w.limit) && (page.rows.length || offsetOf(w) === 0)) known = offsetOf(w) + page.rows.length
+		}
+		if (count && total < 0) total = known ?? countRows()
+	}
+	const groupRows = gf && groups && sizes && req.perGroup ? firstRows(gf, groups, sizes, req.perGroup) : undefined
+	/** Every group's first rows (perGroup). */
+	function firstRows(gf: Field, groups: Built[], sizes: Sizes, per: NonNullable<QueryRequest['perGroup']>): Record<string, PageRow[]> {
+		const skip = new Set(per.skip)
+		const list = groups.filter((g) => !skip.has(g.key)).map((g) => ({ key: g.key, size: mostRows(gf, g.key, sizes), limit: limitOf(groupLimit(per, g.key)) }))
+		const asked = list.filter((g) => g.size > 0 && g.limit > 0)
+		const answer = (rows: (key: string) => PageRow[]) => Object.fromEntries(list.map((g) => [g.key, rows(g.key)]))
+		if (!asked.length) return answer(() => [])
+		// One window each, by the group's own condition, is best on an index of the group (and the sort within it),
+		// or where the first rows of each come soon. How much of the table they'd read, in whole reads of it:
+		const matched = list.reduce((n, g) => n + g.size, 0)
+		const first = windowSql(join([where, inGroup(t, gf, asked[0].key)], 'all'), 1, 0)
+		const plan = asked.length < EACH_GROUP && (!isList(gf) || matched < FAR) ? [] : planOf(conn, first.sql, first.params)
+		const sorts = planSorts(plan)
+		const byGroup = plan.some((d) => /^SEARCH t\b/.test(d) && (d.includes(`(c_${gf.id}=?`) || d.includes('(<expr>=?')))
+		const reads = asked.length < EACH_GROUP || byGroup ? 0 : sorts ? asked.length : asked.reduce((n, g) => n + Math.min(1, g.limit / g.size), 0)
+		// A list's rows are found from its values, so all the groups together read each row once a value, unless each has a text to search.
+		const lists = isList(gf) && !where.dear
+		if (reads < EACH_GROUP || lists) {
+			// Looking at the rows in order until `limit` are the group's passes about limit * matched / size of them; from the value, it's `size`.
+			const few = (g: { size: number; limit: number }) => lists && plan.length > 0 && (sorts || g.size * g.size < g.limit * matched)
+			const own = new Map(asked.map((g) => [g.key, windowOf({ group: g.key, offset: 0, limit: g.limit }, g.size, false, few(g)).rows]))
+			return answer((key) => own.get(key) ?? [])
+		}
+		// Past that, one statement over every group: its rows numbered within their group.
+		const by = grouping(t, gf, asked.map((g) => g.key), sizes)
+		const limits = new Map(asked.map((g) => [by.of(g.key), g.limit]))
+		// Groups with a limit of their own (more of one shown, one folded), where there are few of them; else each up to the highest.
+		const own = groups.flatMap((g) => (limits.get(by.of(g.key)) === limitOf(per.limit) || !mostRows(gf, g.key, sizes) ? [] : [[by.of(g.key), limits.get(by.of(g.key)) ?? 0]])) as [SqlValue, number][]
+		const few = own.length <= 50
+		const upTo: Sql = few
+			? { sql: own.length ? `CASE ${own.map(([g]) => (g === null ? 'WHEN g IS NULL THEN ?' : 'WHEN g = ? THEN ?')).join(' ')} ELSE ? END` : '?', params: [...own.flatMap(([g, n]) => (g === null ? [n] : [g, n])), limitOf(per.limit)] }
+			: { sql: '?', params: [Math.max(...limits.values())] }
+		const ids = `SELECT t.rowid AS r, ${by.g} AS g, row_number() OVER (PARTITION BY ${by.g} ORDER BY ${order.join(', ')}) AS n FROM ${by.from.sql} WHERE ${where.sql}`
+		const found = conn.all(`SELECT w.g AS _g, w.n AS _n, ${columns.join(', ')} FROM (SELECT r, g, n FROM (${ids}) WHERE n <= ${upTo.sql}) w CROSS JOIN ${T} t ON t.rowid = w.r`, [...by.from.params, ...where.params, ...upTo.params])
+		const held = new Map<SqlValue, SqlRow[]>()
+		for (const r of found) {
+			const g = typeof r._g === 'bigint' ? Number(r._g) : r._g
+			if (Number(r._n) > (limits.get(g) ?? 0)) continue
+			const rows = held.get(g) ?? held.set(g, []).get(g)!
+			rows[Number(r._n) - 1] = r
+		}
+		return answer((key) => readRows(t, held.get(by.of(key)) ?? [], fields, req.cap, refs))
+	}
 	const summaries = req.summaries?.length ? summariesOf(conn, t, req.summaries, where, total < 0 ? counted() : total) : undefined
 	const t1 = typeof performance !== 'undefined' ? performance.now() : Date.now()
 	return {
@@ -1004,7 +1195,8 @@ export function writeBody(conn: SqlConn, t: SqlTable, row: string, doc: unknown,
 export function explainQuery(conn: SqlConn, t: SqlTable, req: QueryRequest): { sql: string; plan: string[] }[] {
 	const out: { sql: string; plan: string[] }[] = []
 	const spy: SqlConn = {
-		all: (sql, p) => (out.push({ sql, plan: conn.all(`EXPLAIN QUERY PLAN ${sql}`, p).map((r) => String(r.detail)) }), conn.all(sql, p)),
+		// (A statement's plan, which answerQuery asks for by itself now and then, has none.)
+		all: (sql, p) => (sql.startsWith('EXPLAIN ') || out.push({ sql, plan: conn.all(`EXPLAIN QUERY PLAN ${sql}`, p).map((r) => String(r.detail)) }), conn.all(sql, p)),
 		get: (sql, p) => (out.push({ sql, plan: conn.all(`EXPLAIN QUERY PLAN ${sql}`, p).map((r) => String(r.detail)) }), conn.get(sql, p)),
 		run: (sql, p) => conn.run(sql, p),
 		exec: (sql) => conn.exec(sql),

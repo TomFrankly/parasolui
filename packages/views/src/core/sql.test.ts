@@ -11,6 +11,7 @@ import type { FilterItem, FilterRule, SortRule } from './view'
 import { groupBy, makeView } from './view'
 import { setRefResolver } from './refs'
 import { TYPES, groupable } from './types'
+import type { PageQuery } from './paged'
 import { answerFromSource, queryOfView, type QueryRequest } from './remote-query'
 import { addField, answerQuery, answerRecords, createTable, dropField, fillField, refreshSearch, insertRows, namesResolver, rebuildSearch, SHARED_TABLES, sortIndex, explainQuery, planWants, writeEdits, type SqlConn, type SqlTable, type SqlValue } from './sql'
 
@@ -404,6 +405,92 @@ describe('core/sql answers as runQuery does', () => {
 			expect(got.total, value).toBe(want.total)
 			expect(ids(got.windows[0].rows)).toEqual(ids(want.windows[0].rows))
 		}
+	})
+})
+
+describe('every way to answer a request gives the same answer', () => {
+	/** Enough rows for windows far down (read from either end) and for groups answered all at once. */
+	const MANY = makeRows(1500, 11).map((x, i) => (i % 9 ? x : { ...x, values: { ...x.values, n: i % 7 ? 1.5 : 1.25 } }))
+	const many = memorySource(MANY)
+	const t: SqlTable = { ...T, key: 'many' }
+	let statements: string[] = []
+	let c: SqlConn
+	beforeAll(() => {
+		for (const s of createTable(t)) db.exec(s)
+		db.exec('BEGIN')
+		insertRows(conn, t, MANY)
+		rebuildSearch(conn, t)
+		db.exec('COMMIT')
+		const said = <A extends unknown[], R>(f: (sql: string, ...a: A) => R) => (sql: string, ...a: A) => (sql.startsWith('EXPLAIN') || statements.push(sql), f(sql, ...a))
+		c = { ...conn, all: said(conn.all), get: said(conn.get) }
+	})
+	const plain = (a: ReturnType<typeof answerQuery>) => ({
+		total: a.total,
+		groups: a.groups?.map((g) => [g.key, g.label, g.count]),
+		windows: a.windows.map((w) => ids(w.rows)),
+		groupRows: a.groupRows && Object.entries(a.groupRows).map(([k, rows]) => [k, ids(rows)]),
+		summaries: a.summaries,
+	})
+	const r = rng(97)
+	const REQUESTS = Array.from({ length: 96 }, () => {
+		const view = makeView(FIELDS, { filters: r() < 0.5 ? [] : randomFilters(r), match: r() < 0.5 ? 'all' : 'any', sorts: randomSorts(r), search: randomSearch(r) })
+		const now = new Date('2026-04-10T12:00:00')
+		const window = () => ({ offset: Math.floor(r() < 0.3 ? r() * 60 : r() * 1650), limit: [0, 1, 20, 50, 200][Math.floor(r() * 5)] })
+		if (r() < 0.4) {
+			const gs = FIELDS.filter(groupable)
+			const gf = gs[Math.floor(r() * gs.length)]
+			view.group = { field: gf.id, collapsed: [], hideEmpty: r() < 0.3, ...(gf.type === 'date' && r() < 0.7 ? { dateBy: (['relative', 'day', 'week', 'year'] as const)[Math.floor(r() * 4)] } : {}), order: r() < 0.6 ? { by: 'summary', dir: r() < 0.5 ? 'desc' : 'asc', field: 'n', kind: (['sum', 'avg', 'min', 'max', 'count', 'filled', 'empty', 'unique'] as const)[Math.floor(r() * 8)] } : undefined }
+		}
+		const { query, group } = queryOfView(view, FIELDS, {}, undefined, now)
+		const base: QueryRequest = { db: 'things', now: now.toISOString(), query, group, windows: [] }
+		// What each group is asked for is drawn once its keys are known.
+		const draws = Array.from({ length: 100 }, () => [r() < 0.1, r() < 0.1, Math.floor(r() * 90)] as const)
+		if (!group) return () => ({ ...base, windows: [window(), window()], summaries: r() < 0.3 ? [{ field: 'n', kind: 'avg' }, { field: 'n', kind: 'max' }, { field: 'ok', kind: 'checked' }, { field: 'note', kind: 'filled' }] : undefined })
+		const limit = [1, 5, 50][Math.floor(r() * 3)]
+		return (keys: string[]) => ({ ...base, perGroup: { limit, limits: Object.fromEntries(keys.flatMap((k, i) => (draws[i % 100][0] ? [[k, draws[i % 100][2]]] : []))), skip: keys.filter((_, i) => draws[i % 100][1]) } })
+	})
+	for (let from = 0; from < REQUESTS.length; from += 16) it(`random requests ${from + 1}–${from + 16}: far windows, first rows of every group, summaries`, () => {
+		for (const make of REQUESTS.slice(from, from + 16)) {
+			const req: QueryRequest = make((answerQuery(c, t, { ...make([]), perGroup: undefined }).groups ?? []).map((g) => g.key))
+			const want = plain(answerFromSource(many, req))
+			const ctx = JSON.stringify(req)
+			expect(plain(answerQuery(c, t, req)), ctx).toEqual(want)
+			expect(plain(answerQuery(c, t, req, { rows: () => MANY.length })), ctx).toEqual(want)
+			// Without the count, the same rows.
+			expect(plain(answerQuery(c, t, { ...req, count: false })).windows, ctx).toEqual(want.windows)
+		}
+	})
+	it('a row with a value twice in its list is in that group once, however the groups are read', () => {
+		const letters = [...'abcdefghijkl']
+		const f: Field = { id: 'tags', name: 'Tags', type: 'multi', options: letters.map((id) => ({ id, label: id })) }
+		const twice: SqlTable = { key: 'twice', kind: 'twice', fields: [f, { id: 'n', name: 'N', type: 'number' }] }
+		const rows = Array.from({ length: 600 }, (_, i) => ({ id: String(i + 1), values: { n: (i * 37) % 101, tags: i % 3 ? [letters[i % 12], letters[(i * 5) % 12]].filter((x, at, l) => l.indexOf(x) === at) : [letters[i % 12], letters[i % 11], letters[i % 12]] } }))
+		for (const s of createTable(twice)) db.exec(s)
+		insertRows(conn, twice, rows)
+		const query: PageQuery = { sorts: [{ field: 'n', dir: 'desc' }], filters: [], match: 'all', search: '' }
+		const got = answerQuery(conn, twice, { db: 'twice', query, group: { field: 'tags', order: { by: 'summary', field: 'n', kind: 'sum', dir: 'desc' } }, windows: [], perGroup: { limit: 500 } })
+		const sorted = rows.slice().sort((a, b) => b.values.n - a.values.n || Number(a.id) - Number(b.id))
+		const want = letters.map((k) => ({ k, rows: sorted.filter((x) => x.values.tags.includes(k)) }))
+		const sum = (g: (typeof want)[number]) => g.rows.reduce((a, x) => a + x.values.n, 0)
+		expect(Object.entries(got.groupRows!).map(([k, list]) => [k, ids(list)])).toEqual(want.sort((a, b) => sum(b) - sum(a)).map((g) => [g.k, ids(g.rows)]))
+	})
+	it('asks as many statements for 80 groups as for 10, and one for a filter and its count', () => {
+		const asked = (req: Partial<QueryRequest>) => {
+			statements = []
+			const a = answerQuery(c, t, { db: 'things', query: { sorts: [], filters: [], match: 'all', search: '' }, labels: false, ...req })
+			return { n: statements.length, groups: a.groups?.length }
+		}
+		const sorted: PageQuery = { sorts: [{ field: 'x', dir: 'desc' }], filters: [], match: 'all', search: '' }
+		for (const order of [undefined, { by: 'summary' as const, field: 'n', kind: 'avg', dir: 'asc' as const }]) {
+			const [few, more] = ['owner', 'name'].map((field) => asked({ query: sorted, group: { field, order }, windows: [], perGroup: { limit: 5 } }))
+			expect(few.groups).toBeGreaterThan(8)
+			expect(more.groups).toBeGreaterThan(80)
+			// (Names that compare equal take one more, for the order they first show in.)
+			expect(more.n).toBeLessThanOrEqual(few.n + 1)
+		}
+		expect(asked({ query: { ...sorted, search: 'banana' }, windows: [{ offset: 0, limit: 50 }] }).n).toBe(1)
+		expect(asked({ query: { ...sorted, filters: [{ id: 'a', field: 'status', op: 'is', value: 'todo' }] }, windows: [{ offset: 0, limit: 50 }] }).n).toBe(1)
+		expect(asked({ windows: [], summaries: ['sum', 'avg', 'min', 'max', 'filled'].map((kind) => ({ field: 'x', kind })) }).n).toBe(2)
 	})
 })
 
