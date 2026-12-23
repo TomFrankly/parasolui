@@ -146,6 +146,18 @@
 	const indexOf = (id: string) => (rowIndex ? (rowIndex.get(id) ?? -1) : vm.order.indexOf(id))
 	const colIndex = $derived(new Map(vm.fieldIds.map((f, i) => [f, i])))
 	const rect = $derived(vm.sel.rect)
+	// What the rows and values read of the selection, in parts that stay the same while it moves
+	// elsewhere: an arrow key wakes the row it leaves and the row it reaches, not every drawn value.
+	const r0 = $derived(rect ? rect.r0 : -1)
+	const r1 = $derived(rect ? rect.r1 : -1)
+	const c0 = $derived(rect ? rect.c0 : -1)
+	const c1 = $derived(rect ? rect.c1 : -1)
+	const focusRow = $derived(vm.sel.focus?.row ?? null)
+	const focusField = $derived(vm.sel.focus?.field ?? null)
+	const editRow = $derived(vm.sel.editing?.row ?? null)
+	const editField = $derived(vm.sel.editing?.field ?? null)
+	/** Any row selected: with none (every arrow key sets a new empty list), no row asks. */
+	const anyRow = $derived(vm.sel.count > 0 || vm.sel.all)
 	const hiddenSet = $derived(new Set(vm.view.hiddenRows))
 	/** The fill handle only shows where values can be written. */
 	const canFill = $derived(!!vm.source.can.edit)
@@ -425,8 +437,10 @@
 	})
 
 	/** A drag in progress: columns (with where it would drop) or rows. */
-	let colDrag = $state<{ id: string; at: number; x: number } | null>(null)
-	let rowDrag = $state<{ ids: string[]; at: number; y: number } | null>(null)
+	let colDrag = $state.raw<{ id: string; at: number; x: number } | null>(null)
+	let rowDrag = $state.raw<{ ids: string[]; at: number; y: number } | null>(null)
+	/** The column being dragged, set at the drag's start and end only, as `movingRows` is: every value reads it. */
+	let movingCol = $state<string | null>(null)
 	/** The rows being dragged, set at the drag's start and end only: each row reads it, and a row
 	 * shouldn't redraw on every pointer move (at 1,000 rows that was the drag's lag). */
 	let movingRows = $state.raw<Set<string> | null>(null)
@@ -630,6 +644,7 @@
 			scroller,
 			start: () => {
 				colDrag = { id, at: -1, x: 0 }
+				movingCol = id
 				const box = view()
 				const cells = [root?.querySelector<HTMLElement>(`[data-col-head="${CSS.escape(id)}"]`), ...(root?.querySelectorAll<HTMLElement>(`[data-cell][data-field="${CSS.escape(id)}"]`) ?? [])].filter(
 					(el): el is HTMLElement => !!el && (!box || (el.getBoundingClientRect().bottom > box.top && el.getBoundingClientRect().top < box.bottom)),
@@ -648,6 +663,7 @@
 			end: (dragged, _, cancelled) => {
 				const d = colDrag
 				colDrag = null
+				movingCol = null
 				if (!dragged || !d || d.at < 0 || cancelled) return ghost?.drop('start')
 				ghost?.drop(() => root?.querySelector(`[data-col-head="${CSS.escape(id)}"]`))
 				moveFieldBefore(vm.view, id, vm.fieldIds[d.at] ?? null)
@@ -790,10 +806,13 @@
 		wasEditing = now
 	})
 
-	const edges = (i: number, j: number) => {
-		if (!rect || i < rect.r0 || i > rect.r1 || j < rect.c0 || j > rect.c1) return ''
-		return ['in', i === rect.r0 && 't', i === rect.r1 && 'b', j === rect.c0 && 'l', j === rect.c1 && 'r'].filter(Boolean).join(' ')
-	}
+	/** Where row `i` is in the selected range: 0 outside it, else IN, with TOP and BOTTOM for its first and last row. */
+	const IN = 1
+	const TOP = 2
+	const BOTTOM = 4
+	const inRange = (i: number) => (!rect || i < r0 || i > r1 ? 0 : IN | (i === r0 ? TOP : 0) | (i === r1 ? BOTTOM : 0))
+	/** A value's part of the selection's frame, as classes: its row's (`at`, inRange) and its column's. */
+	const edges = (at: number, j: number) => (!at || j < c0 || j > c1 ? '' : `in${at & TOP ? ' t' : ''}${at & BOTTOM ? ' b' : ''}${j === c0 ? ' l' : ''}${j === c1 ? ' r' : ''}`)
 	/** The summary row only draws the frozen edge once a column has a calculation. */
 	const hasSummaries = $derived(Object.keys(vm.view.summaries).length > 0)
 	const ariaRows = $derived((positional ? vm.order.length : vm.result.rows.length) + 1)
@@ -818,8 +837,9 @@
 <!-- A row waiting its turn to draw full (`full`): its values as text, in the same cells, as tall as the full row was when last drawn. -->
 {#snippet lightRow(id: string, gkey: string, key: string)}
 	{@const i = indexOf(id)}
+	{@const picked = anyRow && vm.sel.isRow(id)}
 	{@const h = win.heightOf(key)}
-	<div class="dv-row dv-light" class:odd={isOdd(key, i)} role="row" aria-rowindex={ariaRow(i)} aria-selected={vm.sel.isRow(id) ? 'true' : 'false'} class:selected={vm.showsSelected(id)} class:hiddenrow={hiddenSet.has(id)} class:dimrow={!!vm.result.dim?.[id]} style:height={h ? `${h}px` : undefined} data-row-id={id} data-group={gkey} data-testid="light-row" {@attach win.on && win.measure(key)} {@attach lightFill(id)}>
+	<div class="dv-row dv-light" class:odd={isOdd(key, i)} role="row" aria-rowindex={ariaRow(i)} aria-selected={picked ? 'true' : 'false'} class:selected={picked && vm.showsSelected(id)} class:hiddenrow={hiddenSet.has(id)} class:dimrow={!!vm.result.dim?.[id]} style:height={h ? `${h}px` : undefined} data-row-id={id} data-group={gkey} data-testid="light-row" {@attach win.on && win.measure(key)} {@attach lightFill(id)}>
 	</div>
 {/snippet}
 
@@ -832,21 +852,31 @@
 {#snippet shownRow(id: string, gkey: string, key: string)}
 	{@const i = indexOf(id)}
 	{@const hidden = hiddenSet.has(id)}
+	{@const picked = anyRow && vm.sel.isRow(id)}
+	{@const at = inRange(i)}
+	{@const onField = focusRow === id ? focusField : null}
+	{@const typing = editRow === id ? editField : null}
+	<!-- The slot on its own: a signal isn't followed by the derived that made it, only by one that reads it after. -->
+	{@const spot = slot(id)}
+	{@const over = copyOn ? spot.field : null}
+	<!-- The range's last value, where the fill handle is. -->
+	{@const fillAt = canFill && at & BOTTOM && editRow === null ? c1 : -1}
 	<!-- A row with nothing reaching past its edges (no selection frame, fill handle or editor near
 	     it) is `still`: off screen, the browser skips its style and layout (1,000 rows). -->
-	{@const still = !win.on && !(rect && i >= rect.r0 - 1 && i <= rect.r1 + 1) && vm.sel.editing?.row !== id && !vm.sel.isRow(id) && vm.opened !== id && !movingRows?.has(id)}
-	<div class="dv-row" class:still class:odd={isOdd(key, i)} role="row" aria-rowindex={ariaRow(i)} aria-selected={vm.sel.isRow(id) ? 'true' : 'false'} class:selected={vm.showsSelected(id)} class:opened={vm.opened === id} class:hiddenrow={hidden} class:dimrow={!!vm.result.dim?.[id]} class:moving={movingRows?.has(id)} data-row-id={id} data-group={gkey} {@attach win.on && win.measure(key)}
+	{@const still = !win.on && !(rect && i >= r0 - 1 && i <= r1 + 1) && editRow !== id && !picked && vm.opened !== id && !movingRows?.has(id)}
+	<div class="dv-row" class:still class:odd={isOdd(key, i)} role="row" aria-rowindex={ariaRow(i)} aria-selected={picked ? 'true' : 'false'} class:selected={picked && vm.showsSelected(id)} class:opened={vm.opened === id} class:hiddenrow={hidden} class:dimrow={!!vm.result.dim?.[id]} class:moving={movingRows?.has(id)} data-row-id={id} data-group={gkey} {@attach win.on && win.measure(key)}
 		>{#if gutterOn}<div class="dv-sticky dv-gut" role="rowheader"
-			><RowGutter {vm} {id} n={i + 1} {hidden} {noGrip} numbered={numbered || !vm.rowNumbers} onselectdown={(e) => rowDown(e, id)} ongripdown={(e, open) => gripDown(e, id, open)} /></div
+			><RowGutter {vm} {id} on={picked} n={i + 1} {hidden} {noGrip} numbered={numbered || !vm.rowNumbers} onselectdown={(e) => rowDown(e, id)} ongripdown={(e, open) => gripDown(e, id, open)} /></div
 		>{:else}<div class="dv-sticky dv-gut" role="gridcell"></div>{/if}
 		<!-- A cell is drawn with as little as it can be: no space between its parts, and what most cells
 		     never show (the copy button, the typed-over mark, the save mark, the fill handle and the title's
 		     Open button) under one test, so a plain value costs three blocks, not eight (scrolling draws
 		     every cell of each row that comes into view). -->{#each shape as c, j (c.field.id)}
 			{@const d = vm.cell(id, c.field.id)}
-			{@const edge = edges(i, j)}
-			{@const focus = vm.sel.isFocus(id, c.field.id)}
-			{@const editing = vm.sel.isEditing(id, c.field.id)}
+			{@const edge = at ? edges(at, j) : ''}
+			{@const focus = onField === c.field.id}
+			{@const editing = typing === c.field.id}
+			{@const fill = fillAt === j}
 			<div
 				role="gridcell"
 				id="dv-{id}-{c.field.id}"
@@ -854,12 +884,12 @@
 				class:dv-sticky={c.frozen}
 				class:lastfrozen={c.lastFrozen}
 				class:focus
-				class:hasfill={canFill && !!rect && i === rect.r1 && j === rect.c1 && !vm.sel.editing}
+				class:hasfill={fill}
 				class:editing
 				class:formula={d.origin === 'formula'}
 				class:end={c.end}
 				class:wrap={c.wrap}
-				class:lifted={colDrag?.id === c.field.id}
+				class:lifted={movingCol === c.field.id}
 				class:primary={c.field.primary}
 				style:left={c.frozen ? `${lefts[j]}px` : undefined}
 				aria-selected={edge ? 'true' : 'false'}
@@ -871,11 +901,11 @@
 				data-testid="cell"
 				>{#if editing}<CellEditor field={c.field} value={d.value} seed={vm.sel.seed} wrap={c.wrap} title={c.field.id === vm.primary?.id} count={vm.editTargets?.length ?? 1} kinds={vm.kinds} rows={vm.editTargets ? [...new Set(vm.editTargets.map((t) => t.row))] : [id]} align={c.end ? 'end' : 'start'} onoptions={vm.canEditOptions(c.field) ? () => vm.editOptions(c.field.id) : undefined} create={vm.canAddOption(c.field)} oncommit={(t, m) => vm.commitEdit(t, m, { row: id, field: c.field.id })} oncancel={(typed) => vm.cancelEdit(typed)} />{/if}<div class="dv-val"
 					>{#if c.field.primary}<RowIcon {vm} {id} place="table" />{/if}<CellValue field={c.field} value={d.value} error={d.error} kinds={vm.kinds} row={id} grid wrap={c.wrap} muted={d.origin === 'formula' && c.field.type === 'text' && !c.field.primary} ontoggle={!writable(vm.source, c.field.id) ? undefined : () => vm.setAll([{ row: id, field: c.field.id }], d.value === true ? 'no' : 'yes')} /></div
-				>{#if (c.field.primary && vm.canOpen) || (copyOn && !editing && (focus || slot(id).field === c.field.id)) || isOverride(d) || vm.source.sync?.cellState(id, c.field.id) || (canFill && rect && i === rect.r1 && j === rect.c1 && !vm.sel.editing)}
+				>{#if (c.field.primary && vm.canOpen) || (copyOn && !editing && (focus || over === c.field.id)) || isOverride(d) || vm.source.sync?.cellState(id, c.field.id) || fill}
 					{#if c.field.primary && !editing && vm.canOpen && vm.opens !== 'row'}
 						<Button variant="outline" size="xs" class={['dv-open h-6 gap-1.5 bg-background text-label font-medium text-muted-foreground', openIconOnly ? 'w-6 px-0' : 'px-2']} aria-label={openIconOnly ? 'Open' : undefined} onpointerdown={(e) => e.stopPropagation()} ondblclick={(e) => e.stopPropagation()} onclick={() => vm.open(id)} data-testid="open-row" data-search-skip {@attach shellTooltip({ text: openTip(vm.view), keys: '⌘↵' })}><ParasolIcon name="lucide:panel-right-open" class="size-3.5" />{#if !openIconOnly}Open{/if}</Button>
 					{/if}
-					{#if copyOn && !editing && (focus || slot(id).field === c.field.id)}
+					{#if copyOn && !editing && (focus || over === c.field.id)}
 						{@const text = copyOf(id, c.field)}
 						{#if text}
 							<!-- A press here leaves the selection and the grid's focus where they are. -->
@@ -886,10 +916,10 @@
 						<span class="dv-typed" data-testid="typed-over" {@attach shellTooltip({ text: 'Typed over the formula. Delete goes back to it.' })}></span>
 					{/if}
 					<SyncMark source={vm.source} row={id} field={c.field.id} />
-					{#if !canFill}{:else if focus && rect && i === rect.r1 && j === rect.c1 && !vm.sel.editing}
+					{#if fill && focus}
 						<!-- svelte-ignore a11y_no_static_element_interactions -->
 						<div class="dv-fill" onpointerdown={fillDown} data-testid="fill-handle" {@attach shellTooltip({ text: 'Drag to fill down (or up) from these values. Hold ⌥ to only select.' })}></div>
-					{:else if rect && i === rect.r1 && j === rect.c1 && !vm.sel.editing}
+					{:else if fill}
 						<!-- svelte-ignore a11y_no_static_element_interactions -->
 						<div class="dv-fill" onpointerdown={fillDown} data-testid="fill-handle"></div>
 					{/if}
@@ -934,7 +964,7 @@
 					>{/if}
 				</div>
 				{#each cols as c (c.field.id)}
-					<div role="columnheader" class="dv-hcell" class:dv-sticky={c.frozen} class:lastfrozen={c.lastFrozen} class:dragging={colDrag?.id === c.field.id} style:left={c.frozen ? `${c.left}px` : undefined} data-col-head={c.field.id}>
+					<div role="columnheader" class="dv-hcell" class:dv-sticky={c.frozen} class:lastfrozen={c.lastFrozen} class:dragging={movingCol === c.field.id} style:left={c.frozen ? `${c.left}px` : undefined} data-col-head={c.field.id}>
 						<HeaderCell {vm} col={c} ongrab={(e) => headerGrab(e, c.field.id)} onpin={() => cols.forEach((x) => setWidth(vm.view, x.field.id, x.width))} />
 					</div>
 				{/each}
