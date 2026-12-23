@@ -18,7 +18,7 @@
 	import { Button } from '@parasolui/ui/button'
 	import { Skeleton, shellTooltip, markScrolls } from '@parasolui/ui/desktop'
 	import SyncMark from '../parts/SyncMark.svelte'
-	import { isOverride, type Field } from '../core/model'
+	import { isOverride, type CellData, type Field, type Value } from '../core/model'
 	import { copyValueText, writable } from '../core/commands'
 	import { CELLS_TYPE } from '../core/cells'
 	import { CopyButton } from '@parasolui/ui/copy-button'
@@ -113,6 +113,7 @@
 	// change, so a pane easing open beside the table (a new `room` every frame) moves the grid's
 	// template and the frozen edges, and doesn't draw every cell again (it did: six times an open).
 	let shapes = new Map<string, Shape>()
+	let shapeWas: Shape[] = []
 	const shape = $derived.by(() => {
 		const next = new Map<string, Shape>()
 		const out = cols.map((c) => {
@@ -124,7 +125,8 @@
 			return s
 		})
 		shapes = next
-		return out
+		if (out.length === shapeWas.length && out.every((s, i) => s === shapeWas[i])) return shapeWas
+		return (shapeWas = out)
 	})
 	const lefts = $derived(cols.map((c) => c.left))
 	const tpl = $derived(template(cols, gutter))
@@ -158,6 +160,22 @@
 	const editField = $derived(vm.sel.editing?.field ?? null)
 	/** Any row selected: with none (every arrow key sets a new empty list), no row asks. */
 	const anyRow = $derived(vm.sel.count > 0 || vm.sel.all)
+	/**
+	 * Reads a row's values, in the columns' order: once for the row, not once a value, and a value that
+	 * reads as it did is the same object as before (a source makes a new one each time), so writing
+	 * one value draws that one again and not the row. A list is always read as new: a source may have
+	 * changed it in place.
+	 */
+	const plain = (v: Value | undefined) => v === null || typeof v !== 'object'
+	const valuesOf = (id: string) => {
+		let last: CellData[] = []
+		return () =>
+			(last = shape.map((c, j) => {
+				const d = vm.cell(id, c.field.id)
+				const was = last[j]
+				return was && plain(d.value) && plain(d.formula) && Object.is(was.value, d.value) && was.origin === d.origin && Object.is(was.formula, d.formula) && was.error === d.error ? was : d
+			}))
+	}
 	const hiddenSet = $derived(new Set(vm.view.hiddenRows))
 	/** The fill handle only shows where values can be written. */
 	const canFill = $derived(!!vm.source.can.edit)
@@ -866,6 +884,13 @@
 {/snippet}
 
 {#snippet shownRow(id: string, gkey: string, key: string)}
+	<!-- What every value of the row reads, read once for the row: a list of thousands of readers is slow to leave. -->
+	{@const m = vm}
+	{@const source = m.source}
+	{@const kinds = m.kinds}
+	{@const lifted = movingCol}
+	{@const read = valuesOf(id)}
+	{@const values = read()}
 	{@const i = indexOf(id)}
 	{@const hidden = hiddenSet.has(id)}
 	{@const picked = anyRow && vm.sel.isRow(id)}
@@ -888,7 +913,7 @@
 		     never show (the copy button, the typed-over mark, the save mark, the fill handle and the title's
 		     Open button) under one test, so a plain value costs three blocks, not eight (scrolling draws
 		     every cell of each row that comes into view). -->{#each shape as c, j (c.field.id)}
-			{@const d = vm.cell(id, c.field.id)}
+			{@const d = values[j]}
 			{@const edge = at ? edges(at, j) : ''}
 			{@const focus = onField === c.field.id}
 			{@const editing = typing === c.field.id}
@@ -905,7 +930,7 @@
 				class:formula={d.origin === 'formula'}
 				class:end={c.end}
 				class:wrap={c.wrap}
-				class:lifted={movingCol === c.field.id}
+				class:lifted={lifted === c.field.id}
 				class:primary={c.field.primary}
 				style:left={c.frozen ? `${lefts[j]}px` : undefined}
 				aria-selected={edge ? 'true' : 'false'}
@@ -916,8 +941,8 @@
 				data-origin={d.origin}
 				data-testid="cell"
 				>{#if editing}<CellEditor field={c.field} value={d.value} seed={vm.sel.seed} wrap={c.wrap} title={c.field.id === vm.primary?.id} count={vm.editTargets?.length ?? 1} kinds={vm.kinds} rows={vm.editTargets ? [...new Set(vm.editTargets.map((t) => t.row))] : [id]} align={c.end ? 'end' : 'start'} onoptions={vm.canEditOptions(c.field) ? () => vm.editOptions(c.field.id) : undefined} create={vm.canAddOption(c.field)} oncommit={(t, m) => vm.commitEdit(t, m, { row: id, field: c.field.id })} oncancel={(typed) => vm.cancelEdit(typed)} />{/if}<div class="dv-val"
-					>{#if c.field.primary}<RowIcon {vm} {id} place="table" />{/if}<CellValue field={c.field} value={d.value} error={d.error} kinds={vm.kinds} row={id} grid wrap={c.wrap} muted={d.origin === 'formula' && c.field.type === 'text' && !c.field.primary} ontoggle={!writable(vm.source, c.field.id) ? undefined : () => vm.setAll([{ row: id, field: c.field.id }], d.value === true ? 'no' : 'yes')} /></div
-				>{#if (c.field.primary && vm.canOpen) || (copyOn && !editing && (focus || over === c.field.id)) || isOverride(d) || vm.source.sync?.cellState(id, c.field.id) || fill}
+					>{#if c.field.primary}<RowIcon vm={m} {id} place="table" />{/if}<CellValue field={c.field} value={d.value} error={d.error} {kinds} row={id} grid wrap={c.wrap} muted={d.origin === 'formula' && c.field.type === 'text' && !c.field.primary} ontoggle={!writable(source, c.field.id) ? undefined : () => vm.setAll([{ row: id, field: c.field.id }], d.value === true ? 'no' : 'yes')} /></div
+				>{#if (c.field.primary && m.canOpen) || (!editing && ((focus && copyOn) || over === c.field.id)) || isOverride(d) || source.sync?.cellState(id, c.field.id) || fill}
 					{#if c.field.primary && !editing && vm.canOpen && vm.opens !== 'row'}
 						<Button variant="outline" size="xs" class={['dv-open h-6 gap-1.5 bg-background text-label font-medium text-muted-foreground', openIconOnly ? 'w-6 px-0' : 'px-2']} aria-label={openIconOnly ? 'Open' : undefined} onpointerdown={(e) => e.stopPropagation()} ondblclick={(e) => e.stopPropagation()} onclick={() => vm.open(id)} data-testid="open-row" data-search-skip {@attach shellTooltip({ text: openTip(vm.view), keys: '⌘↵' })}><ParasolIcon name="lucide:panel-right-open" class="size-3.5" />{#if !openIconOnly}Open{/if}</Button>
 					{/if}
@@ -931,7 +956,7 @@
 					{#if isOverride(d)}
 						<span class="dv-typed" data-testid="typed-over" {@attach shellTooltip({ text: 'Typed over the formula. Delete goes back to it.' })}></span>
 					{/if}
-					<SyncMark source={vm.source} row={id} field={c.field.id} />
+					<SyncMark {source} row={id} field={c.field.id} />
 					{#if fill && focus}
 						<!-- svelte-ignore a11y_no_static_element_interactions -->
 						<div class="dv-fill" onpointerdown={fillDown} data-testid="fill-handle" {@attach shellTooltip({ text: 'Drag to fill down (or up) from these values. Hold ⌥ to only select.' })}></div>
