@@ -109,11 +109,15 @@ type ExtensionOptions = Pick<MarkdownSourceOptions, 'label' | 'wrap' | 'spellche
 
 /** The extensions of the source editor (without the document): exported for an app's own CodeMirror. */
 export function sourceExtensions(o: ExtensionOptions): Extension[] {
-	return withSlots(o, languageOf(o.language), o.extensions ?? [])
+	return withSlots(o, languageOf(o.language), o.extensions ?? [], (doc) => o.onchange?.(doc.toString()))
 }
 
-/** The editor's extensions with the language and the app's own in the given slots (compartments, in createSourceView). */
-function withSlots(o: ExtensionOptions, language: Extension, own: Extension): Extension[] {
+/**
+ * The editor's extensions with the language and the app's own in the given slots (compartments, in
+ * createSourceView). `changed` gets the document and not its text: making the text of a long file is
+ * most of what a letter costs.
+ */
+function withSlots(o: ExtensionOptions, language: Extension, own: Extension, changed: (doc: Text) => void): Extension[] {
 	return [
 		history(),
 		drawSelection(),
@@ -132,7 +136,7 @@ function withSlots(o: ExtensionOptions, language: Extension, own: Extension): Ex
 		keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab]),
 		EditorView.updateListener.of((u) => {
 			// A change that came in from outside (`setText`, shared) isn't handed back: it's theirs.
-			if (u.transactions.some((tr) => tr.docChanged && !tr.annotation(Transaction.remote))) o.onchange?.(u.state.doc.toString())
+			if (u.transactions.some((tr) => tr.docChanged && !tr.annotation(Transaction.remote))) changed(u.state.doc)
 		}),
 		own,
 	]
@@ -195,17 +199,26 @@ export function createSourceView(
 		return text.replace(/\r\n?/g, '\n')
 	}
 	const write = (doc: Text): string => (eol === '\n' ? doc.toString() : doc.toString().replaceAll('\n', eol))
-	/** The text the app last gave or took back, and what it was handed since (or, saving, a moment ago). */
-	let agreed = read(o.value)
+	/** The text the app last gave or took back (or the document of it), and what it was handed since (or, saving, a moment ago). */
+	let agreed: string | Text = read(o.value)
 	let given: { doc: Text; at: number; taken?: boolean }[] = []
+	/** The text last made for the app, and the document and line endings it's of: most apps give it straight back as `value`. */
+	let handed: { doc: Text; text: string; eol: string } | null = null
 	const hand = () => {
-		given.push({ doc: view.state.doc, at: Date.now() })
+		const doc = view.state.doc
+		given.push({ doc, at: Date.now() })
 		if (given.length > GIVEN) given.shift()
-		o.onchange?.(write(view.state.doc))
+		const onchange = o.onchange
+		if (!onchange) return
+		handed = { doc, text: write(doc), eol }
+		onchange(handed.text)
 	}
-	// Read through `o`, so each option stays the current one.
-	const mine: ExtensionOptions = Object.create(o, { onchange: { value: hand } })
-	const all = () => withSlots(mine, languageSlot.of(languageOf(language)), ownSlot.of(own ?? []))
+	/** The app has this one of `given` (its index, -1 for none), so it has all those before it. */
+	const take = (k: number) => {
+		const before = Date.now() - SAVE_ECHO
+		given = given.map((g, i) => (i <= k ? { ...g, taken: true } : g)).filter((g) => !g.taken || g.at > before)
+	}
+	const all = () => withSlots(o, languageSlot.of(languageOf(language)), ownSlot.of(own ?? []), hand)
 	const view = new EditorView({ parent, state: EditorState.create({ doc: agreed, extensions: all() }) })
 	const handle: MarkdownSourceHandle = {
 		get text() {
@@ -240,18 +253,23 @@ export function createSourceView(
 		 * another one (another file) replaces the document and its undo.
 		 */
 		setText(raw) {
+			// The text just handed over, given straight back: known without reading it through again.
+			if (handed?.doc === view.state.doc && handed.eol === eol && handed.text === raw && (eol === '\r\n' || !raw.includes('\r'))) {
+				// A file of one line has no line ending of its own (as `read` finds it).
+				if (handed.doc.lines === 1) eol = '\n'
+				agreed = handed.doc
+				return take(given.findLastIndex((g) => g.doc.eq(view.state.doc)))
+			}
 			const text = read(raw)
 			const now = view.state.doc.toString()
 			const lines = view.state.toText(text)
-			const before = Date.now() - SAVE_ECHO
 			const k = given.findLastIndex((g) => g.doc.eq(lines))
-			const late = k >= 0 && now !== text && (!given[k].taken || (!o.shared && given[k].at > before))
+			const late = k >= 0 && now !== text && (!given[k].taken || (!o.shared && given[k].at > Date.now() - SAVE_ECHO))
 			if (now === text || late) {
-				given = given.map((g, i) => (i <= k ? { ...g, taken: true } : g)).filter((g) => !g.taken || g.at > before)
 				agreed = text
-				return
+				return take(k)
 			}
-			const base = agreed
+			const base = agreed.toString()
 			const typed = textChange(base, now)
 			const theirs = textChange(now, text)
 			const pending = base !== now

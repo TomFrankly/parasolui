@@ -115,7 +115,9 @@
 		get extensions() {
 			return extensions
 		},
-		onchange: (text: string) => onchange?.(text),
+		get onchange() {
+			return onchange
+		},
 	}
 
 	$effect(() => {
