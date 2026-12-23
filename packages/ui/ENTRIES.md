@@ -1880,6 +1880,10 @@ Anything else in the package is private and can move.
 
 ## `@parasolui/ui/styles/parasol-all-themes.css` (file)
 
+## `@parasolui/ui/styles/parasol-nested-looks.css` (file)
+
+## `@parasolui/ui/styles/parasol-all-themes-nested-looks.css` (file)
+
 ## `@parasolui/ui/styles/parasol-one-theme.css` (file)
 
 ## `@parasolui/ui/styles/kit.css` (file)
@@ -1889,6 +1893,8 @@ Anything else in the package is private and can move.
 ## `@parasolui/ui/styles/phone-sheet.css` (file)
 
 ## `@parasolui/ui/styles/look.css` (file)
+
+## `@parasolui/ui/styles/look-nested.css` (file)
 
 ## `@parasolui/ui/styles/raised-edges.css` (file)
 

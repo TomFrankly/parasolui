@@ -17,8 +17,11 @@
  * FIRST_LOAD_URL measures a deployed bench instead (its address, like https://example.com/demo/):
  * nothing is built or served, the data is whatever that app fetches, and the network between here
  * and the host adds to the throttled one.
+ *
+ * A second test, in WebKit, opens a long page of text in the same build and checks that a look
+ * (Settings › Appearance) costs next to nothing to restyle.
  */
-import { expect, test, type Browser } from '@playwright/test'
+import { expect, test, webkit, type Browser } from '@playwright/test'
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { FIRST_LOAD, type FirstLoad } from './perf/budgets'
@@ -226,5 +229,57 @@ test.describe('the bench’s first load', () => {
 		expect.soft(got.dataKB, 'data before first rows (KB, brotli)').toBeLessThanOrEqual(budget.dataKB)
 		expect.soft(got.longestTaskMs, 'longest main-thread task (ms)').toBeLessThanOrEqual(budget.longestTaskMs)
 		expect.soft(got.laterReadyMs, 'all later parts ready (ms)').toBeLessThanOrEqual(budget.laterReadyMs)
+	})
+
+	// A look's rules reach the whole page, so one WebKit can't rule out early (one in `@scope`, or one that ends in
+	// `:is(…)`) is tried on every element, and a long page then takes about 4 times as long with a look on. A ratio of the
+	// page to itself, the two taken in turn, so a slow machine slows both.
+	test('WebKit: a long page takes no longer to restyle with a look on', async () => {
+		test.skip(!!LIVE, 'measured on a build of its own')
+		const browser = await webkit.launch()
+		try {
+			const page = await browser.newPage({ viewport: WINDOWS.phone.viewport })
+			await page.goto(`${server!.url}#/artworks`)
+			await page.getByText('A Sunday on La Grande Jatte').first().click()
+			const editor = page.locator('.ProseMirror').first()
+			await expect(editor.locator('p').first()).toBeVisible()
+			await editor.evaluate((el: HTMLElement) => {
+				const part = '<h2>A section</h2><p>Some <strong>bold</strong> and <em>italic</em> text with <a href="https://example.org/">a link</a>.</p><ul><li><p>One</p><ul><li><p>Nested <em>point</em></p></li></ul></li><li><p>Two</p></li></ul><blockquote><p>A quote</p></blockquote>'
+				const data = new DataTransfer()
+				data.setData('text/html', part.repeat(100))
+				el.focus()
+				getSelection()!.selectAllChildren(el)
+				el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }))
+			})
+			await expect.poll(() => page.locator('*').count()).toBeGreaterThan(2000)
+			const took = await page.evaluate(async () => {
+				const root = document.documentElement
+				const last = [...document.querySelectorAll('.ProseMirror p')].at(-1)!
+				const LOOK = { layout: 'inset', sidebar: 'window', 'pane-shadow': 'soft', edges: 'lit', backdrop: 'mesh', 'backdrop-strength': 'medium', panels: 'glass', grain: 'on' }
+				const sheet = document.head.appendChild(document.createElement('style'))
+				sheet.textContent = ':root { --restyle: 1 }'
+				const times: Record<'on' | 'off', number[]> = { on: [], off: [] }
+				for (let i = 0; i < 24; i++) {
+					const on = i % 2 === 0
+					for (const [k, v] of Object.entries(LOOK)) if (on) root.setAttribute(`data-parasol-${k}`, v)
+					else root.removeAttribute(`data-parasol-${k}`)
+					getComputedStyle(last).color
+					await new Promise((r) => setTimeout(r, 20))
+					// WebKit's clock ticks in whole milliseconds, so five at a time. A stylesheet turned on or off restyles the page.
+					const from = performance.now()
+					for (let n = 0; n < 5; n++) {
+						sheet.disabled = !sheet.disabled
+						getComputedStyle(last).color
+					}
+					times[on ? 'on' : 'off'].push((performance.now() - from) / 5)
+				}
+				return times
+			})
+			const [on, off] = [median(took.on), median(took.off)]
+			console.log(`A long page restyled in WebKit: ${on.toFixed(1)} ms with a look on, ${off.toFixed(1)} ms without`)
+			expect(on / off, `${on.toFixed(1)} ms with a look on, ${off.toFixed(1)} ms without`).toBeLessThan(1.6)
+		} finally {
+			await browser.close()
+		}
 	})
 })

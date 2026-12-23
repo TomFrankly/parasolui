@@ -1,10 +1,11 @@
 // createLook: customizations on top of any theme (styles/look.css). Each setting is an attribute
 // on <html>; today's look sets none, the saved look is applied at once, and a bad save is ignored.
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushSync } from 'svelte'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { applyLook, createLook, fitLook, lookAttrs, lookColours, matchingPreset, presetLook, shownStrength, sidebarFills, LOOK_DEFAULT, LOOK_PRESETS } from './look.svelte'
+import { blocks, nestedLook, nestedLookFiles, splitTop, uncomment } from '../scripts/nested-looks.mjs'
 
 const KEY = 'test:look'
 const root = document.documentElement
@@ -15,13 +16,80 @@ beforeEach(() => {
 	for (const n of parasolAttrs()) root.removeAttribute(n)
 })
 
+const styles = (f: string) => readFileSync(resolve(__dirname, '../styles', f), 'utf8')
+
 describe('look.css', () => {
-	const css = readFileSync(resolve(__dirname, '../styles/look.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+	const css = uncomment(styles('look.css'))
+	const selectors = blocks(css).flatMap(([head, body]) => (head.startsWith('@media') ? blocks(body).flatMap(([h]) => splitTop(h, ',')) : splitTop(head, ',')))
+
+	// WebKit works out an element's scope again for every scoped rule it tries on it (look-nested.css
+	// is for the pages that need that). first-load.spec.ts times it on a real page.
+	it('has no @scope: every rule starts from :root', () => {
+		expect(css).not.toMatch(/@scope|:scope/)
+		expect(selectors.length).toBeGreaterThan(80)
+		expect(selectors.filter((s) => !/^:root(?![-\w])/.test(s))).toEqual([])
+	})
+
+	// A browser files a rule by the last part of its selector, and one it can't file is tried on every element.
+	it('ends every rule in a class or an attribute, so it is tried on few elements', () => {
+		const bare = (s: string) => {
+			let last = splitTop(s, ' ').at(-1)!
+			for (let was = ''; was !== last; ) [was, last] = [last, last.replace(/:(is|not|where|has)\([^()]*\)/g, '')]
+			return !/[.[]|^:root/.test(last)
+		}
+		expect(['.a :is(.b, .c)', '.a > :not(.b)::after', '.a *'].filter(bare)).toHaveLength(3)
+		// What sits beside a docked pane is an app's own element, with nothing to name it by.
+		expect(selectors.filter((s) => bare(s) && !s.includes('[data-parasol-dock-row] > :not(.parasol-dock)'))).toEqual([])
+	})
+})
+
+describe('looks on part of a page', () => {
+	it('has every generated stylesheet up to date (npm run looks)', () => {
+		for (const [file, want] of Object.entries(nestedLookFiles())) expect(styles(file) === want, file).toBe(true)
+	})
+
+	const css = uncomment(styles('look-nested.css'))
 	it('names an attribute, a class or :root in every rule for a look root, so WebKit tries it on no other element', () => {
 		expect(css.match(/:scope\)?(:is\([^()]*\))?\s*[,{]/g)).toBeNull()
 	})
 	it('has :scope in every rule for a look root: without it a scoped rule skips the root itself', () => {
-		expect(css.match(/^\s*(:root|\[data-parasol-(look|layout)\b[^\]]*\])\s*[,{]/gm)).toBeNull()
+		expect(css.match(/^\s*(\[data-parasol-(look|layout)\b[^\]]*\])\s*[,{]/gm)).toBeNull()
+	})
+
+	it('writes each kind of rule in its scoped form, and starts an inner look root from nothing', () => {
+		const out = nestedLook(":root { --gap: 0px; }\n/* a, b { */\n:root[data-a='on'] { --gap: 8px; --glow: url(\"data:x;y}\"); }\n:root[data-a] .b, :root [data-c] { color: red; }\n@media print { :root:is(.parasol-x)[data-a] { --gap: 1px; } }")
+		const flat = out.slice(out.indexOf('@scope')).replace(/\s+/g, ' ')
+		const scope = '@scope (:root, [data-parasol-look], [data-parasol-layout]) to ([data-parasol-look], [data-parasol-layout]) {'
+		const base = ':where(:scope):root, :where(:scope)[data-parasol-look], :where(:scope)[data-parasol-layout]'
+		expect(flat.trim()).toBe(
+			`${scope} ${base} { --glow: initial; } ${base} { --gap: 0px; } :scope[data-a='on'] { --gap: 8px; --glow: url("data:x;y}"); } :scope[data-a] .b, [data-c] { color: red; } } @media print { ${scope} :root:is(.parasol-x) :scope[data-a], :scope:is(.parasol-x)[data-a] { --gap: 1px; } } }`,
+		)
+		expect(() => nestedLook('.a { color: red; }')).toThrow(/has to start with :root/)
+		expect(() => nestedLook('@supports (color: red) { :root { color: red; } }')).toThrow(/@supports/)
+	})
+
+	it('says once, in dev, when the page’s stylesheet has looks on <html> only', () => {
+		vi.useFakeTimers()
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+		const box = document.body.appendChild(document.createElement('div'))
+		const nest = () => {
+			applyLook({ ...LOOK_DEFAULT, layout: 'float' }, box)
+			vi.runAllTimers()
+		}
+		nest() // No kit stylesheet at all (a unit test): nothing to say.
+		root.style.setProperty('--parasol-pane-gap', '0px')
+		root.style.setProperty('--parasol-nested-looks', 'on')
+		nest()
+		expect(warn).not.toHaveBeenCalled()
+		root.style.removeProperty('--parasol-nested-looks')
+		nest()
+		nest()
+		expect(warn).toHaveBeenCalledOnce()
+		expect(warn.mock.calls[0][0]).toContain('parasol-nested-looks.css')
+		box.remove()
+		root.removeAttribute('style')
+		vi.restoreAllMocks()
+		vi.useRealTimers()
 	})
 })
 

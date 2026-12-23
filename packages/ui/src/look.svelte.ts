@@ -252,6 +252,18 @@ export function lookAttrs(look: Look, theme?: Theme): Record<string, string | nu
 	}
 }
 
+let warned = false
+/** In dev, a look on part of a page whose stylesheet has none for that (parasol.css) is said once: it would
+ *  draw nothing there, and the shells inside would keep the page's. Checked after the page's CSS is in. */
+function warnNotNested(root: HTMLElement) {
+	const page = root.isConnected && root.ownerDocument.defaultView?.getComputedStyle(root.ownerDocument.documentElement)
+	if (warned || !page || !page.getPropertyValue('--parasol-pane-gap') || page.getPropertyValue('--parasol-nested-looks')) return
+	warned = true
+	console.warn(
+		"Parasol UI: applyLook put a look on an element inside the page, but the page's stylesheet only has looks on <html>, so it doesn't show. Import '@parasolui/ui/styles/parasol-nested-looks.css' in place of parasol.css (parasol-all-themes-nested-looks.css in place of parasol-all-themes.css).",
+	)
+}
+
 /** The look root an element takes its look from: its nearest ancestor (or itself) with a look on it, else <html>. */
 export const LOOK_ROOT = '[data-parasol-look], [data-parasol-layout]'
 export function lookRootOf(el: Element): HTMLElement {
@@ -261,10 +273,15 @@ export function lookRootOf(el: Element): HTMLElement {
 /**
  * Puts a look's attributes on an element (<html> by default). On any other element it marks a look
  * root (`data-parasol-look`): the shells inside it take this look, not the page's, even a flush one.
+ * For that the app imports `parasol-nested-looks.css` in place of `parasol.css`; with parasol.css
+ * alone the element's look doesn't show, and a dev build says so.
  */
 export function applyLook(look: Look, root: HTMLElement | undefined = globalThis.document?.documentElement, theme?: Theme) {
 	if (!root) return
-	if (root !== root.ownerDocument.documentElement) root.setAttribute('data-parasol-look', '')
+	if (root !== root.ownerDocument.documentElement) {
+		root.setAttribute('data-parasol-look', '')
+		if (import.meta.env?.DEV && !warned) setTimeout(() => warnNotNested(root), 1000)
+	}
 	for (const [name, value] of Object.entries(lookAttrs(look, theme))) {
 		if (value === null) root.removeAttribute(name)
 		else root.setAttribute(name, value)
