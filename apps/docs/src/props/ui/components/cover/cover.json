@@ -40,7 +40,6 @@
 			"kind": "prop",
 			"type": "Source[]",
 			"required": false,
-			"default": "pictureSources()",
 			"description": "Where Change finds pictures."
 		},
 		{

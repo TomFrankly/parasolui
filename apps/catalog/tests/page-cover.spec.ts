@@ -6,7 +6,7 @@
 // drags.
 import { expect, test, type Page } from '@playwright/test'
 import { markKnown } from './known'
-import { STARTER } from './views-helpers'
+import { settled, STARTER } from './views-helpers'
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
 
@@ -78,6 +78,78 @@ test('Add cover, Reposition (a card showing it crops it the same) and Remove', a
 	await expect(hero).toHaveCount(0)
 	await pane.hover()
 	await expect(add).toBeVisible()
+})
+
+// Which elements the pointer is over decides what shows, and the zone's edges come from layout and
+// scrolling, so only a browser can check it.
+test('Add cover shows only from the bar to the end of the title, across the pane', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 420 })
+	await fresh(page)
+	await page.locator('.parasol-desktop').getByText(STARTER.Gallery, { exact: true }).first().click()
+	await page.getByTestId('card').first().click()
+	const pane = page.getByTestId('item-page')
+	const add = pane.getByTestId('page-add-cover')
+	const row = pane.locator('.dv-page-add')
+	const title = pane.getByTestId('page-title')
+	const scroller = pane.locator('.dv-scroll')
+	// The pane has slid in before its edges are measured.
+	await expect(pane).toBeVisible()
+	await settled(page)
+	const box = (await pane.boundingBox())!
+	const bar = (await pane.locator('.dv-bars').boundingBox())!
+	const titleEnd = async () => {
+		const t = (await title.boundingBox())!
+		return t.y + t.height
+	}
+	const shows = (on: boolean) => expect(row).toHaveCSS('opacity', on ? '1' : '0')
+	// Past the split handle, which lies over the pane's first pixels.
+	const left = box.x + 12
+	const middle = box.x + box.width / 2
+
+	await page.mouse.move(middle, bar.y + bar.height / 2)
+	await shows(false)
+	for (const x of [middle, left, box.x + box.width - 20]) {
+		await page.mouse.move(x, bar.y + bar.height + 3)
+		await shows(true)
+		await page.mouse.move(x, (await titleEnd()) - 2)
+		await shows(true)
+		await page.mouse.move(x, (await titleEnd()) + 4)
+		await shows(false)
+	}
+
+	// A longer title takes the zone down with it, under a still pointer.
+	const under = (await titleEnd()) + 4
+	const name = await title.inputValue()
+	await title.fill(`${name} and a good many more words `.repeat(6))
+	expect(await titleEnd()).toBeGreaterThan(under)
+	await shows(true)
+	await title.fill(name)
+	// Typing past the pane's end scrolled the page.
+	await scroller.evaluate((el) => (el.scrollTop = 0))
+	await expect.poll(titleEnd).toBeCloseTo(under - 4, 0)
+	await shows(false)
+
+	// So does scrolling: the title goes up past the pointer, then comes back to it.
+	await page.mouse.move(middle, (await titleEnd()) - 2)
+	await shows(true)
+	await scroller.evaluate((el) => (el.scrollTop = 60))
+	await shows(false)
+	await scroller.evaluate((el) => (el.scrollTop = 0))
+	await shows(true)
+
+	// Out of the pane they go; by keyboard they show; and they stay while the picker is open.
+	await page.mouse.move(box.x - 20, bar.y + bar.height + 10)
+	await shows(false)
+	await add.focus()
+	await shows(true)
+	await add.click()
+	await expect(page.getByTestId('page-hero-picker-body-tab-upload')).toBeVisible()
+	await page.mouse.move(middle, box.y + box.height - 10)
+	await shows(true)
+	await page.keyboard.press('Escape')
+	await expect(page.getByTestId('page-hero-picker-body-tab-upload')).toHaveCount(0)
+	await add.blur()
+	await shows(false)
 })
 
 test('a page cover and its framing are still there after a reload', async ({ page }) => {

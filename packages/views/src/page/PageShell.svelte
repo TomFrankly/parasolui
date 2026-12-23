@@ -17,10 +17,15 @@
 
   The icon is a value (@parasolui/ui/icon-value: a set's icon in its colour, an emoji, a picture; or a
   string such as "lucide:house"), drawn by the kit's Icon as the sidebar, breadcrumbs and data views
-  draw it. With `onicon`, pointing at a page with none shows Add icon over the title (as Notion's),
+  draw it. With `onicon`, a page with none offers Add icon over the title (as Notion's),
   and a click on the icon opens the IconPicker (`iconSources`, else the app's) to change or remove it.
   An app's menus open the same pickers and Reposition with `sendPageCommand` (page-command.ts),
   finding the page by `page`.
+
+  Add icon and Add cover show while the pointer is over the page's top, as Notion's do: from the
+  bar's bottom to the title's (to their own with `titleHidden`), across the pane's whole width, and
+  not over the bar or the text. They stay while their picker is open or one of them has focus, and
+  always show on touch.
 
   A host body that doesn't flow (`after`: a data view under a row's properties) is the column's
   last part, at the text's width and a pane tall, so scrolled to it it fills the pane and scrolls
@@ -257,6 +262,40 @@
 	let pickingIcon = $state(false)
 	let addIcon = $state<HTMLElement | null>(null)
 	const adds = $derived((!!onicon && !hasIcon) || (coverEditable && !cover))
+	// The title's end on screen (`topEnd`) is kept until the page scrolls, the title changes size or
+	// the pointer crosses onto another element, so a pointer's move reads no layout.
+	let addRow = $state<HTMLElement>()
+	let atTop = $state(false)
+	let pointerY: number | null = null
+	let topEnd: number | null = null
+	function settleTop() {
+		if (pointerY !== null && adds) topEnd ??= (titleHidden ? addRow : titleEl)?.getBoundingClientRect().bottom ?? null
+		atTop = pointerY !== null && topEnd !== null && pointerY <= topEnd
+	}
+	function pagePointer(e: PointerEvent) {
+		if (e.type === 'pointerover') topEnd = null
+		pointerY = (e.target as Element).closest('.dv-bars, .dv-desk-edit') ? null : e.clientY
+		settleTop()
+	}
+	// A lifted finger leaves too, and the buttons its tap showed stay.
+	function pagePointerOut(e: PointerEvent) {
+		if (e.pointerType === 'touch') return
+		pointerY = null
+		settleTop()
+	}
+	// The page moves under a still pointer.
+	function topMoved() {
+		topEnd = null
+		if (pointerY !== null) settleTop()
+	}
+	$effect(() => {
+		// Watched anew when a cover or an icon comes or goes over the title: the first report settles it.
+		void [cover, hasIcon, adds]
+		if (!titleEl || typeof ResizeObserver !== 'function') return
+		const sizes = new ResizeObserver(topMoved)
+		sizes.observe(titleEl)
+		return () => sizes.disconnect()
+	})
 
 	// Switching between beside the view and a whole page draws the page anew, and focus falls to the
 	// document: it comes to the page, so Escape and the keys still work.
@@ -335,7 +374,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<article bind:this={article} tabindex="-1" class="dv-page" class:full class:bare={!margins} class:hosted={!!after} class:focus class:paper={paperOn} class:pm-indent-guides={writingSetting.view.indentGuides} aria-label={label} {onkeydown} data-page={page} data-testid={testid}>
+<article bind:this={article} tabindex="-1" class="dv-page" class:full class:bare={!margins} class:hosted={!!after} class:focus class:paper={paperOn} class:pm-indent-guides={writingSetting.view.indentGuides} aria-label={label} {onkeydown} data-page={page} data-testid={testid} onpointerover={pagePointer} onpointermove={pagePointer} onpointerleave={pagePointerOut}>
 	<!-- The bars over the page: Focus mode and Hide Toolbar slide them away together. -->
 	<div class="dv-bars" bind:this={barEl}>
 		<header class="dv-bar" data-testid="page-bar">{@render bar()}</header>
@@ -354,7 +393,7 @@
 	<!-- The text's variables go on the scroll, not the page: Focus mode's bar sets the page's own inline style.
 	     data-pm-page: Hemingway mode's room above the text goes above the cover and title, not under the title. -->
 	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (the text takes the keys itself; this is a click beside it) -->
-	<div class="dv-scroll" onclick={(e) => (e.target as HTMLElement).matches('.dv-scroll, .dv-inner') && onblank?.(e)} data-pm-page data-box-select-area data-print-page bind:this={scroll} {@attach gutterVariable('--parasol-end-gutter', article)} {@attach openGutter} data-parasol-paper={paperOn ? '' : undefined} data-empty={empty ? '' : undefined} style={textStyle}>
+	<div class="dv-scroll" onclick={(e) => (e.target as HTMLElement).matches('.dv-scroll, .dv-inner') && onblank?.(e)} onscroll={topMoved} data-pm-page data-box-select-area data-print-page bind:this={scroll} {@attach gutterVariable('--parasol-end-gutter', article)} {@attach openGutter} data-parasol-paper={paperOn ? '' : undefined} data-empty={empty ? '' : undefined} style={textStyle}>
 		{#if empty}
 			{@render empty()}
 		{:else}
@@ -365,8 +404,8 @@
 			{/if}
 			<div class="dv-inner" class:iconed={hasIcon && !!cover} bind:this={column} data-parasol-paper-sheet={paperOn ? '' : undefined} data-parasol-paper-tone={paperOn ? desk.tone : undefined} data-parasol-paper-menus={paperOn ? paperMenus : undefined}>
 				{#if adds}
-					<!-- Notion's Add icon and Add cover: over the title, shown while the page is pointed at (always on touch). -->
-					<div class="dv-page-add" data-print="hide">
+					<!-- Notion's Add icon and Add cover: over the title, shown while the page's top is pointed at (always on touch). -->
+					<div class="dv-page-add" class:shown={atTop || pickingIcon || pickingCover} bind:this={addRow} data-print="hide">
 						{#if onicon && !hasIcon}<span bind:this={addIcon}><Button variant="ghost" size="sm" onclick={() => (pickingIcon = true)} data-testid="page-add-icon"><ParasolIcon name="lucide:smile-plus" />Add icon</Button></span>{/if}
 						{#if coverEditable && !cover}<span bind:this={addCover}><Button variant="ghost" size="sm" onclick={() => (pickingCover = true)} data-testid="page-add-cover"><ParasolIcon name="lucide:image" />Add cover</Button></span>{/if}
 					</div>
@@ -645,7 +684,7 @@
 	.full .dv-scroll > :global(.dv-hero) {
 		--parasol-cover-height: calc(var(--parasol-space-12) * 6);
 	}
-	/* Add icon and Add cover sit over the title, out of the way until the page is pointed at or one has focus. */
+	/* Add icon and Add cover sit over the title, out of the way until the page's top is pointed at or one has focus. */
 	/* Pulled out by a small button's inset (its 10px padding and 1px border), so Add icon's glyph
 	   starts at the title's left edge, as the tabs' icons do: the fills hang out, the content lines up. */
 	.dv-page-add {
@@ -655,7 +694,7 @@
 		opacity: 0;
 		transition: opacity var(--parasol-duration-fast, 0.12s) ease-out;
 	}
-	.dv-scroll:hover .dv-page-add,
+	.dv-page-add.shown,
 	.dv-page-add:focus-within {
 		opacity: 1;
 	}

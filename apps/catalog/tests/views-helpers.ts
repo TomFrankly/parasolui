@@ -364,7 +364,9 @@ export async function overlayScrollbars(page: Page) {
  */
 export async function pageEdges(scroll: Locator, { column = '.dv-inner', bleed = '.dv-hero' } = {}) {
 	return scroll.evaluate(
-		(el, [column, bleed]) => {
+		async (el, [column, bleed]) => {
+			// Two frames, so what the page sets from its new size (a ResizeObserver's work) is in.
+			await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
 			const pane = el.getBoundingClientRect()
 			const col = el.querySelector(column)!.getBoundingClientRect()
 			const hero = el.querySelector(bleed)?.getBoundingClientRect()
