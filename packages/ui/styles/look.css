@@ -12,6 +12,7 @@
  * every rule it tries on it, on every element of the page. And a rule ends in a class, an attribute
  * or an element, never in `:is(…)`: a browser files rules by that last part, and one that ends in
  * `:is(…)` is tried on every element. List the selectors instead. (look.test.ts checks both.)
+ * The one exception is what sits beside a docked pane, an app's own element with nothing to name it by.
  * `:root [data-parasol-tone]` has its `:root` for the weight, so a pane's own class can't undo it.
  *
  *   data-parasol-layout="float|inset|islands"    Floating: the main area is a card with a gap all round.
