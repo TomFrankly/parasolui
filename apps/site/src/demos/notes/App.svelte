@@ -447,6 +447,11 @@
 	let noteMenuFor = $state<unknown>()
 	let tagMenuFor = $state<unknown>()
 
+	/** The sidebar's sections folded away, kept in this browser. */
+	const folded = persisted<string[]>('parasolui-site:notes-folded', [], { valid: (v) => Array.isArray(v) })
+	function fold(id: string, away: boolean) {
+		folded.current = away ? [...new Set([...folded.current, id])] : folded.current.filter((x) => x !== id)
+	}
 	function renamed(id: string, text: string | null) {
 		if (text) store.renameFolder(id, text)
 		renaming = null
@@ -455,7 +460,8 @@
 	function newFolder(parent: string | null = null) {
 		const f = store.addFolder('New Folder', parent)
 		renaming = f.id
-		// The name is typed in the sidebar: on a phone, the stack's home.
+		// The name is typed in the sidebar, so its section is open: on a phone, the stack's home.
+		fold('folders', false)
 		if (phone) pushed = false
 		else openSidebar()
 	}
@@ -882,19 +888,18 @@
 	{/if}
 {/snippet}
 
-<!-- The sidebar's rows: the folders, as a tree, with New Folder beside their heading. The same on a phone, where they are the stack's home. -->
+<!-- The sidebar's rows: the folders, as a tree, with New Folder at the end of their heading while it's pointed at. The same on a phone, where they are the stack's home. -->
 {#snippet nav()}
 	<ContextMenu.Root bind:value={folderMenuFor}>
 		{@const target = store.folders.find((f) => f.id === folderMenuFor)}
-		<div class="notes-folders">
-			<SidebarSection label="Folders">
-				{#each store.foldersIn(null) as f (f.id)}{@render folderTree(f)}{/each}
-			</SidebarSection>
-			<!-- In line with the heading, shown while the section is pointed at or holds focus (Notion's "Add a page"). -->
-			{#if sidebarMode === 'open' || phone}<Button variant="ghost" size="icon-xs" class="notes-section-add" aria-label="New Folder" onclick={run('folder.new')} data-testid="notes-new-folder" {@attach shellTooltip(tip('folder.new'))}>
-				<ParasolIcon name="lucide:folder-plus" class="size-3.5" />
-			</Button>{/if}
-		</div>
+		<SidebarSection label="Folders" collapsible bind:open={() => !folded.current.includes('folders'), (v) => fold('folders', !v)}>
+			{#snippet actions()}
+				<Button variant="ghost" size="icon-xs" aria-label="New Folder" onclick={run('folder.new')} data-testid="notes-new-folder" {@attach shellTooltip(tip('folder.new'))}>
+					<ParasolIcon name="lucide:plus" class="size-4" />
+				</Button>
+			{/snippet}
+			{#each store.foldersIn(null) as f (f.id)}{@render folderTree(f)}{/each}
+		</SidebarSection>
 		<ContextMenu.Content class="min-w-48" data-testid="notes-folder-menu">
 			<ContextMenu.Item disabled={!target} onSelect={() => target && (renaming = target.id)}><ParasolIcon name="lucide:pencil" />Rename<ContextMenu.Shortcut keys="F2" /></ContextMenu.Item>
 			<ContextMenu.Item disabled={!target} onSelect={() => target && changeIcon(target.id)} data-testid="notes-folder-change-icon"><ParasolIcon name="lucide:smile" />Change Icon</ContextMenu.Item>
@@ -907,7 +912,7 @@
 	{#if store.tags.length}
 		<ContextMenu.Root bind:value={tagMenuFor}>
 			{@const target = store.tags.find((t) => t.id === tagMenuFor)}
-			<SidebarSection label="Tags">
+			<SidebarSection label="Tags" collapsible bind:open={() => !folded.current.includes('tags'), (v) => fold('tags', !v)}>
 				{#each store.tags as t (t.id)}
 					<ContextMenu.Trigger value={t.id}>
 						{#snippet child({ props })}
@@ -1238,27 +1243,6 @@
 		--notes-tile-hover: color-mix(in oklch, var(--notes-tile), var(--notes-tile-ink) 18%);
 		background: var(--notes-tile-hover);
 		box-shadow: 0 0 0 var(--parasol-space-1) var(--notes-tile-hover);
-	}
-	/* workaround: SidebarSection has no actions slot, so New Folder is placed over its heading. */
-	/* New Folder sits on the Folders heading's line, at the end. */
-	.notes-folders {
-		position: relative;
-	}
-	.notes-folders > :global(.notes-section-add) {
-		position: absolute;
-		inset-block-start: 0;
-		inset-inline-end: var(--parasol-space-1);
-		opacity: 0;
-	}
-	/* What pointing at the section shows, focus in it shows too; on touch it always shows. */
-	.notes-folders:hover > :global(.notes-section-add),
-	.notes-folders:focus-within > :global(.notes-section-add) {
-		opacity: 1;
-	}
-	@media (hover: none) {
-		.notes-folders > :global(.notes-section-add) {
-			opacity: 1;
-		}
 	}
 	/* A row's second and third lines: its tags, then its opening words. */
 	.notes-sub {
