@@ -28,6 +28,8 @@
  *     a `load` that always gives the same list is fine, but sees no other device's changes.)
  *   - A change made before `load` answered is put into its answer too, and so are views this browser had
  *     before the app had a `store`. The first visit's views, unchanged, give way to the store's.
+ *   - A store with `saveChanges(changes)` is told only the views made, changed or deleted, and a new order, so two
+ *     devices that change different views in the same moment both keep theirs.
  *   - `refresh()` asks it again now, for an app that hears its store changed (another device's change came in).
  *   - Saves go one at a time, the newest views next. One that fails (`load` or `save`) is tried again by itself for as long
  *     as anything is unsaved, and `error` says so. This browser keeps the changes meanwhile, so a reload loses none.
@@ -66,12 +68,21 @@ import { copyAs, newViewName } from './view-names'
 import { applyDraft, draftOf, sameDraft, savedCopy, type ViewDraft } from './view-draft'
 import type { SavedViews } from './saved-views'
 
+/** A view made or changed, the id of one deleted, or every view's id in their new order. */
+export type ViewChange = { view: ViewConfig } | { remove: string } | { order: string[] }
+
 /** Where an app keeps a source's saved views besides the browser. */
 export type ViewStore = {
 	/** The saved views as they are now, or null when none have been kept yet. Asked at the start and before each save. Rejects only when they can't be read. */
 	load(): Promise<ViewConfig[] | null | undefined>
 	/** Keeps the views as saved, in the sidebar's order. */
 	save(all: ViewConfig[]): void | Promise<void>
+	/**
+	 * In place of `save`: keeps what changed, in this order. A view it hasn't goes last, one it has stays in its
+	 * place, a `remove` of one it hasn't is nothing, and views an `order` doesn't name go after those it does. An
+	 * empty store still gets `save`, as does one with something in its list that has no `id` and changed.
+	 */
+	saveChanges?(changes: ViewChange[]): void | Promise<void>
 }
 
 export type PersistedViewsOptions = {
@@ -137,6 +148,30 @@ function withUnread<T = ViewConfig>(all: T[], unread: Unread[] = []): T[] {
 	const out: unknown[] = [...all]
 	for (const u of unread) out.splice(u.at, 0, u.view)
 	return out as T[]
+}
+
+/** What makes each list in `was` this one, view by view. Null when something without an id of its own would have to change. */
+function viewChanges(was: unknown[][], now: ViewConfig[]): ViewChange[] | null {
+	const split = (list: unknown[]) => {
+		const [byId, rest] = [new Map<string, unknown>(), [] as unknown[]]
+		for (const v of list) {
+			const id = (v as ViewConfig | null)?.id
+			if (typeof id === 'string' && !byId.has(id)) byId.set(id, v)
+			else rest.push(v)
+		}
+		return { byId, rest: sameText(rest) }
+	}
+	const { byId, rest } = split(now)
+	const lists = was.map(split)
+	if (lists.some((l) => l.rest !== rest)) return null
+	const order = [...byId.keys()]
+	const changed = order.filter((id) => lists.some((l) => !l.byId.has(id) || sameText(l.byId.get(id)) !== sameText(byId.get(id))))
+	const gone = new Set(lists.flatMap((l) => [...l.byId.keys()].filter((id) => !byId.has(id))))
+	const out: ViewChange[] = [...changed.map((id) => ({ view: byId.get(id) as ViewConfig })), ...[...gone].map((remove) => ({ remove }))]
+	// (Those put in, the new ones last, is what the store has then.)
+	const left = (l: Map<string, unknown>) => [...[...l.keys()].filter((id) => byId.has(id)), ...order.filter((id) => !l.has(id))]
+	if (lists.some((l) => !sameValue(left(l.byId), order))) out.push({ order })
+	return out
 }
 
 /** The parts of a view that are one choice each: two changes to them are never mixed. */
@@ -267,6 +302,8 @@ export function persistedViews(key: string, fields: () => Field[], starters: () 
 		let had: ViewConfig[] = state.unsent ? ($state.snapshot(state.had) as ViewConfig[] | undefined) ?? [] : savedAll()
 		/** What the store has, as text; null until it has answered. */
 		let sent: string | null = null
+		/** What it last answered. */
+		let answer: unknown[] = []
 		/** Every answer and save of this visit: the store saying one of them again is no news. */
 		const seen = new Set<string>()
 		/** The views changed here, or the store hasn't what's here. */
@@ -278,8 +315,10 @@ export function persistedViews(key: string, fields: () => Field[], starters: () 
 
 		/** `told`: the app says the store changed, so an answer it gave before (a view made elsewhere and deleted again) is news too. */
 		const load = async (told = false) => {
-			const kept = await store.load()
-			const list = Array.isArray(kept) ? kept : []
+			const got = await store.load()
+			// (As JSON has it, as the views here are: a view the store wasn't sent again may hold an `undefined`.)
+			const kept = store.saveChanges && got ? (JSON.parse(JSON.stringify(got)) as ViewConfig[]) : got
+			const list = (answer = Array.isArray(kept) ? kept : [])
 			const text = sameText(list)
 			const [first, news] = [sent === null, text !== sent && (told || !seen.has(text))]
 			if (first) sent = list.length ? text : ''
@@ -339,7 +378,10 @@ export function persistedViews(key: string, fields: () => Field[], starters: () 
 				const all = JSON.parse(JSON.stringify(toStore())) as ViewConfig[]
 				const text = sameText(all)
 				if (text !== sent) {
-					await store.save(structuredClone(all))
+					// (From what it says it has, and from what it was last sent: a `load` may always give its first answer.)
+					const changes = store.saveChanges && answer.length ? viewChanges(sent && sent !== sameText(answer) ? [answer, JSON.parse(sent)] : [answer], all) : null
+					if (!changes) await store.save(structuredClone(all))
+					else if (changes.length) await store.saveChanges!(structuredClone(changes))
 					sent = text
 					seen.add(text)
 				}

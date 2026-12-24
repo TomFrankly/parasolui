@@ -55,7 +55,7 @@ Someone will have your app open twice. Each part saves only what changed and put
 | ------------------------------- | -------------------------------------- | --------------------------------------------------------------------------------- |
 | `persistSource` in localStorage | Merged, and each tab shows the other's | Doesn't apply                                                                     |
 | `persistSource` with a `store`  | Merged, and each tab shows the other's | Merged, unless both save within the same moment; see `saveOver` and `saveChanges` |
-| `persistedViews`                | Merged                                 | Merged, unless both save within the same moment                                   |
+| `persistedViews`                | Merged                                 | Merged, unless both save within the same moment; see its store's `saveChanges`    |
 | `persisted`                     | Merged; `sync: true` also shows it     | Doesn't apply                                                                     |
 | `QuerySource`, `saveQueue`      | Each value or row is saved by itself   | The same; tell `QuerySource` what changed with `applyChanges` and `refreshBodies` |
 
@@ -340,6 +340,8 @@ const views = persistedViews('tasks:views', () => source.fields, starters, {
 await tasks.ready
 if (tasks.error) throw tasks.error // Couldn't be read: show that, not an empty app.
 ```
+
+Each change to a view sends all of them. Views are small, so that's often fine; a store with `saveChanges(changes)` is sent only what changed, and two devices that change different views in the same moment then both keep theirs. Each change is `{ view }` (put it in its place, or last), `{ remove: id }` or `{ order: ids }`. `save` still fills an empty store.
 
 Draw `tasks.source` with `views`. The source shows the seed until `ready`. Saves wait for a quiet moment (`saveAfter`, 300 ms), so typing in a page doesn't send every key over IPC. If the window closes in that moment, the next visit [saves what was left](#when-the-tab-closes). Before a reload of your own, `await` the `flush()` that `persistSource` also returns: it sends what is still waiting and settles once the store has it, or rejects with the store's error.
 

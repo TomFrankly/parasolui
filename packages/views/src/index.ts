@@ -92,7 +92,7 @@ export { deleteView } from './delete-view.svelte'
 export type { ViewMenuItem, ViewMore } from './toolbar/more-items'
 // The toolbar's Sort panel on its own, for an app's list that isn't a view (a notes list's sort).
 export { default as SortPanel } from './toolbar/SortPanel.svelte'
-export { persistedViews, type PersistedViews, type PersistedViewsOptions, type ViewStore } from './persisted-views.svelte'
+export { persistedViews, type PersistedViews, type PersistedViewsOptions, type ViewChange, type ViewStore } from './persisted-views.svelte'
 export { draftOf, sameDraft, applyDraft, savedCopy, type ViewDraft } from './view-draft'
 export { LAYOUTS, layoutOf, loadLayouts, type Layout } from './layouts'
 export { loadAll } from './load-all'

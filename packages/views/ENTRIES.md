@@ -123,6 +123,7 @@ Anything else in the package is private and can move.
 - `VIEW_TYPE`
 - `ViewAddress`
 - `ViewBody`
+- `type ViewChange`
 - `type ViewClip`
 - `type ViewDraft`
 - `ViewHost`
