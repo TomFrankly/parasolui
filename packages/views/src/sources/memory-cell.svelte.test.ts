@@ -2,7 +2,7 @@
 // value in a row draws that value and not the row's others. Every answer is checked against what the
 // row holds, read plainly.
 import { flushSync } from 'svelte'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { CellData, Field, Value } from '../core/model'
 import { MemorySource } from './memory.svelte'
 
@@ -56,6 +56,17 @@ describe('cell', () => {
 		expect(redraws(s, 'r1', () => s.write([{ row: 'r1', field: 'n', value: 9 }]))).toEqual({ n: 1, link: 1, both: 1 })
 		expect(redraws(s, 'r1', () => s.undo())).toEqual({ n: 1, link: 1, both: 1 })
 		expect(redraws(s, 'r1', () => s.write([{ row: 'r2', field: 'n', value: 9 }]))).toEqual({})
+	})
+
+	it('gives a new answer on another day, as a date can read otherwise then', async () => {
+		vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 30, 12) })
+		const s = make()
+		const first = drawn(s, 'r1', 'name')
+		vi.setSystemTime(Date.now() + 86_400_000)
+		await Promise.resolve()
+		expect(drawn(s, 'r1', 'name')).not.toBe(first)
+		expect(drawn(s, 'r1', 'name')).toEqual(first)
+		vi.useRealTimers()
 	})
 
 	it('never answers with what a value was', () => {

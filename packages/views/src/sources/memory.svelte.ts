@@ -68,7 +68,7 @@ const TOLD = 1000
 /** How many answers it looks up in one turn: a view draws fewer. */
 const BULK = 4000
 /** An answer `cell` gave, and what the lists and objects in it held then: one changed in place since isn't the same. */
-type Told = { cell: CellData; field: Field; held: string | undefined; formula: string | undefined }
+type Told = { cell: CellData; field: Field; clock: string; held: string | undefined; formula: string | undefined }
 const heldIn = (v: Value | undefined): string | undefined => (v === null || typeof v !== 'object' ? undefined : JSON.stringify(v))
 /** Whether an answer still says `d` (a list with nothing in it is made anew each time, and is the same). */
 function sameAnswer({ cell, field, held, formula }: Told, d: CellData, f: Field): boolean {
@@ -883,19 +883,24 @@ export class MemorySource implements DataSource {
 	#told = { now: new Map<string, Map<string, Told>>(), old: new Map<string, Map<string, Told>>() }
 	/** How many answers were asked for in this turn: past BULK it's an app going over every row, not a view drawing some. */
 	#asked = 0
+	/** The day and time zone this turn: a date can read otherwise under another. */
+	#clock = ''
 	/** `d`, or the last answer for the value when `d` says the same. */
 	#answer(row: string, f: Field, d: CellData): CellData {
 		// A ref's names and a kind's text can change with the value the same: those are drawn again, as ever.
 		if (!this.raw || this.#asked > BULK || f.type === 'ref' || f.kind !== undefined || this.#copies.size || !$effect.tracking()) return d
-		if (!this.#asked++) queueMicrotask(() => (this.#asked = 0))
+		if (!this.#asked++) {
+			this.#clock = clockKey()
+			queueMicrotask(() => (this.#asked = 0))
+		}
 		let cells = this.#told.now.get(row)
 		if (!cells) {
 			if (this.#told.now.size >= TOLD) this.#told = { now: new Map(), old: this.#told.now }
 			this.#told.now.set(row, (cells = this.#told.old.get(row) ?? new Map()))
 		}
 		const was = cells.get(f.id)
-		if (was && sameAnswer(was, d, f)) return was.cell
-		cells.set(f.id, { cell: d, field: f, held: heldIn(d.value), formula: heldIn(d.formula) })
+		if (was && was.clock === this.#clock && sameAnswer(was, d, f)) return was.cell
+		cells.set(f.id, { cell: d, field: f, clock: this.#clock, held: heldIn(d.value), formula: heldIn(d.formula) })
 		return d
 	}
 
