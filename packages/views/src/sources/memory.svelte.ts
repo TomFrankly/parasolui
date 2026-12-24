@@ -941,6 +941,7 @@ export class MemorySource implements DataSource {
 			}
 			if (same) return this.#caughtUp(c, f)
 			const data = this.#data
+			const valueOf = this.#valuesOf(f)
 			const clock = formula ? clockKey() : ''
 			const reads = formula ? (c && kept ? c.reads : this.#readsOf(f)) : null
 			const keep = (values: Value[]) => {
@@ -951,7 +952,7 @@ export class MemorySource implements DataSource {
 			if (kept && grownFrom(rows) === c.rows && !(c.late && c.clock !== clock)) {
 				const was = c.late ? this.#caughtUp(c, f) : c.values
 				const added: Value[] = new Array(data.length - c.rows.length)
-				for (let i = c.rows.length; i < data.length; i++) added[i - c.rows.length] = this.#valueIn(data[i], f)
+				for (let i = c.rows.length; i < data.length; i++) added[i - c.rows.length] = valueOf(data[i])
 				// One copy of the column, not a copy and then the array grown again as the values go on.
 				const values = was.concat(added)
 				grown(was, values)
@@ -960,7 +961,7 @@ export class MemorySource implements DataSource {
 			const moved = kept ? this.#withRows(c, rows, f, clock) : null
 			if (moved) return keep(moved)
 			const values: Value[] = new Array(data.length)
-			for (let i = 0; i < data.length; i++) values[i] = this.#valueIn(data[i], f)
+			for (let i = 0; i < data.length; i++) values[i] = valueOf(data[i])
 			return keep(this.#steady(values))
 		})
 	}
@@ -988,9 +989,11 @@ export class MemorySource implements DataSource {
 		})
 	}
 
-	/** A row's value of a field, typed or worked out. */
-	#valueIn(r: MemoryRow, f: Field): Value {
-		return Object.hasOwn(r.values, f.id) ? r.values[f.id] : f.formula ? this.#run(r, f, 0) : emptyOf(f)
+	/** Reads a field's value in a row, typed or worked out. The field's own settings are state, read once here and not for each row. */
+	#valuesOf(f: Field): (r: MemoryRow) => Value {
+		const { id, formula } = f
+		const none = emptyOf(f)
+		return (r) => (Object.hasOwn(r.values, id) ? r.values[id] : formula ? this.#run(r, f, 0) : none === null || none === false ? none : emptyOf(f))
 	}
 
 	/** Raw: a column's values for `rows`, when they're the rows it has with a few added, removed or moved: only the new rows' are read. */
@@ -1000,7 +1003,8 @@ export class MemorySource implements DataSource {
 		if (!this.raw || !from || !to || (f.formula && (c.clock !== clock || !c.reads || this.formulas))) return null
 		const change = changeSince(from, to)
 		if (!change) return null
-		const values = changed(c.values, carryList(c.values, change, rows.length, (i) => this.#valueIn(this.#now[i], f)), change)
+		const valueOf = this.#valuesOf(f)
+		const values = changed(c.values, carryList(c.values, change, rows.length, (i) => valueOf(this.#now[i])), change)
 		return c.late ? this.#readAgain(values, c.late, f) : values
 	}
 	/** A column up to date with what was written since it was read. */
@@ -1020,7 +1024,8 @@ export class MemorySource implements DataSource {
 		}
 		at.sort((a, b) => a - b)
 		const values = was.slice()
-		for (const i of at) values[i] = this.#valueIn(data[i], f)
+		const valueOf = this.#valuesOf(f)
+		for (const i of at) values[i] = valueOf(data[i])
 		return this.raw ? changed(was, values, { gone: at, came: at }) : values
 	}
 
