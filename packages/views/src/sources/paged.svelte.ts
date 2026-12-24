@@ -352,8 +352,9 @@ export class PagedSource implements DataSource {
 			this.#drop([...this.#pages.keys()].filter((q) => q * this.pageSize >= total))
 		}
 		this.stale = false
+		const held = this.#pages.size
 		this.#evict()
-		if (!same) this.#version++
+		if (!same || this.#pages.size !== held) this.#version++
 		// The total may have shown pages to ask for (the first answer of a query).
 		this.#load()
 	}

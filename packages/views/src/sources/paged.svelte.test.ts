@@ -340,6 +340,46 @@ describe('a view over a paged source', () => {
 			expect(all(s).slice(0, 50)).toEqual(first(data, 50).map((r) => r.id))
 		})
 
+		it('changed since, or gone, by the time they’re asked for again', async () => {
+			// An app that keeps its rows and hands over the same objects.
+			const kept = Array.from({ length: 40 }, (_, i) => ({ id: `l${i}`, values: { url: `u${i}`, hits: i } }))
+			let rows = kept
+			const s = new PagedSource(structuredClone(FIELDS), async ({ offset, limit }) => ({ total: 40, rows: rows.slice(offset, offset + limit) }), { pageSize: 20, initial: { total: 40, rows: kept.slice(0, 20), query: q() } })
+			let shown: unknown
+			const stop = $effect.root(() => {
+				$effect(() => void (shown = s.cell('l1', 'url').value))
+			})
+			flushSync()
+			kept[1].values.url = 'changed'
+			rows = kept.filter((r) => r.id !== 'l0')
+			s.setQuery(q())
+			await settle()
+			expect(shown).toBe('changed')
+			expect(all(s)[0]).toBe('l1')
+			expect(s.cell('l0', 'url').value).toBe(null)
+			stop()
+		})
+
+		it('let go of when there are more than are held, though the answer is the same', async () => {
+			const data = server(70)
+			const { asked, fetch } = controlled(data)
+			const s = new PagedSource(structuredClone(FIELDS), fetch, { pageSize: 10, maxPages: 3, initial: { total: 70, rows: first(data, 70), query: q() } })
+			s.want(0, 70)
+			// The pages it had no rows for, then, once only the top is on screen, one it had, with the same rows.
+			const first3 = asked.splice(0, 3)
+			for (const a of asked) a.answer()
+			await settle()
+			expect(s.held.length).toBe(7)
+			expect(s.rows.length).toBe(70)
+			s.want(0, 5)
+			first3[0].answer()
+			await settle()
+			expect(s.held.length).toBe(3)
+			expect(s.rows.length).toBe(30)
+			expect(s.held).not.toContain(3)
+			expect(s.positionOf('l35')).toBe(-1)
+		})
+
 		it('are dropped for another query: the view starts over, as without them', async () => {
 			const data = server(300)
 			const { asked, fetch } = controlled(data)
