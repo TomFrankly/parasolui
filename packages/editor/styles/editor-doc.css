@@ -339,9 +339,6 @@
 	pointer-events: none;
 	background: color-mix(in oklab, var(--parasol-selected-hue, var(--primary)) var(--parasol-selected-mix, 12%), transparent);
 }
-.pm-doc.ProseMirror-hideselection .pm-table .selectedCell *::selection {
-	background: transparent;
-}
 /* Toggles (extensions/toggle): the chevron in a gutter as wide as a list marker's, as tall as
    the summary's first line; while closed, only the summary shows. */
 .pm-doc .pm-toggle {
@@ -1431,12 +1428,36 @@
 .pm-doc.ProseMirror-focused .ProseMirror-gapcursor {
 	display: block;
 }
-.pm-doc.ProseMirror-hideselection *::selection {
+/* What the selection is in, while something else shows it: a selected picture's own look, the
+   selected cells, the selected blocks' boxes (core/hidden-selection.ts). On that block and not the
+   page, or the browser restyles everything on it for each block selected. A caption typed in a
+   selected picture has a caret of its own. A grouped ::selection rule is dropped by the browser if
+   any part fails, so these stay apart. */
+.pm-doc .pm-hide-selection {
+	caret-color: transparent;
+}
+.pm-doc .pm-hide-selection::selection {
 	background: transparent;
 }
-/* ProseMirror's own rule: no caret while a block (a picture) is selected. A caption typed then has its own. */
-.pm-doc.ProseMirror-hideselection {
+.pm-doc .pm-hide-selection *::selection {
+	background: transparent;
+}
+.pm-doc.pm-hide-selection {
 	caret-color: transparent;
+}
+.pm-doc.pm-hide-selection::selection {
+	background: transparent;
+}
+.pm-doc.pm-hide-all-selection *::selection {
+	background: transparent;
+}
+/* An iPhone or iPad draws its own handles and highlight, in the caret color of the page whatever is
+   selected in it: there the page keeps it. */
+@supports (-webkit-touch-callout: none) {
+	.pm-doc.ProseMirror-hideselection,
+	.pm-doc.is-block-selected {
+		caret-color: transparent;
+	}
 }
 
 /* Box selection (boxSelect.ts). A selected block (and a dragged one, which stays where it is while
@@ -1472,9 +1493,6 @@
 	border-radius: var(--parasol-radius-4);
 	background: var(--parasol-selected-hue, var(--primary));
 }
-.pm-doc.is-block-selected {
-	caret-color: transparent;
-}
 /* High contrast drops the tint: the boxes are outlined in the system's highlight color instead, just
    inside their edges, so neighbors' outlines stay apart. */
 @media (forced-colors: active) {
@@ -1486,13 +1504,6 @@
 		outline: 2px solid Highlight;
 		outline-offset: -2px;
 	}
-}
-/* A grouped ::selection rule is dropped by the browser if any part fails, so these stay apart. */
-.pm-doc.is-block-selected *::selection {
-	background: transparent;
-}
-.pm-doc.is-block-selected::selection {
-	background: transparent;
 }
 /* The box itself, drawn over the page while dragging from its margin: the data views' look. */
 .pm-select-box {

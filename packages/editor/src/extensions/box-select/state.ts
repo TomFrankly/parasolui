@@ -36,7 +36,13 @@ export const selectedBlocks = (state: EditorState): number[] =>
 		.map((d) => d.from)
 		.sort((a, b) => a - b)
 
-export const hasBlockSelection = (state: EditorState) => decosOf(state).find().length > 0
+const some = new WeakMap<DecorationSet, boolean>()
+export function hasBlockSelection(state: EditorState): boolean {
+	const set = decosOf(state)
+	let has = some.get(set)
+	if (has === undefined) some.set(set, (has = set.find().length > 0))
+	return has
+}
 
 /** Selects these top-level blocks (and their list rows' children); an empty list lets go. */
 export function selectBlocks(view: EditorView, positions: number[]) {

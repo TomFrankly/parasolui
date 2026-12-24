@@ -14,6 +14,7 @@ import { EditorView, type NodeViewConstructor } from 'prosemirror-view';
 import { readyDoc } from '../model/ids';
 import type { CommandSpec, EditorContext, Extension, RuleEntry } from './extension';
 import { blockGapsPlugin } from './gaps';
+import { hideSelection } from './hidden-selection';
 import { mergeKeys } from './keys';
 import type { EditorOptions } from './options';
 import { drawByBlock } from './page-update';
@@ -64,6 +65,8 @@ export function buildEditor(given: readonly Extension[], options: Partial<Editor
 		// 2000: a view that draws classes only (no props), first of the views to update, so the gaps
 		// a change moves blocks by are in place before any later view measures (the grip, the column handles).
 		{ plugin: blockGapsPlugin(), priority: 2000, from: 'core:gaps' },
+		// Decorations only, so its place changes nothing.
+		{ plugin: hideSelection((state) => !state.selection.visible), priority: 30, from: 'core:hidden-selection' },
 	];
 	const nodeViews: Record<string, NodeViewConstructor> = {};
 	for (const e of extensions) Object.assign(nodeViews, e.nodeViews?.(ctx));

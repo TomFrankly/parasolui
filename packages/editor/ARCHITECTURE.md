@@ -861,6 +861,9 @@ What keeps a change's cost to the blocks it touched:
 - **No `:has()` on the page itself**: Chrome looks through every block for one each time a block is
   put in or taken out. The page says what the stylesheet asks about: `data-sided`, a picture at its
   side (`extensions/media/sided.ts`).
+- **No rule for everything on the page that comes and goes with a class on the page**: the browser
+  works out the style of every element again each time (60 to 100 ms at 5,000 blocks). The caret and the
+  text's highlight are hidden on the block the selection is in (`core/hidden-selection.ts`).
 - **Block boxes measured once per layout** (`core/rects.ts`): the grip, the drop line, the box and
   the + line read a container's boxes from a cache (elements found in one walk, not `nodeDOM` per
   block), kept until the document changes or the editor changes size, moved by a scroll, and
