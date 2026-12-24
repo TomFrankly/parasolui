@@ -228,6 +228,19 @@ function plainPage(doc: unknown): unknown {
 	}
 	return out
 }
+const isObject = (v: unknown) => typeof v === 'object' && v !== null
+/** A row's lists and other objects, in text ('' for none). */
+function objectsOf(values: Record<string, Value>): string {
+	const some = Object.entries(values).filter(([, v]) => isObject(v))
+	return some.length ? JSON.stringify(some) : ''
+}
+/** The longest such text that's kept, for a row to be compared by: one with more counts as changed each time it comes. */
+const LONGEST_KEPT = 1000
+/** Whether two rows have the same values. */
+function sameRow(a: Record<string, Value>, b: Record<string, Value>): boolean {
+	const keys = Object.keys(a)
+	return keys.length === Object.keys(b).length && keys.every((k) => Object.hasOwn(b, k) && (Object.is(a[k], b[k]) || (isObject(a[k]) && sameJSON(a[k], b[k]))))
+}
 const cellKey = (row: string, field: string) => `${row.length} ${row}${field}`
 const samePage = (a: unknown, b: unknown) => sameJSON(a, b) || sameJSON(plainPage(a ?? null), plainPage(b ?? null))
 /** The same value, but for the spaces around it (many servers trim). */
@@ -290,6 +303,8 @@ export class QuerySource implements DataSource {
 	/** Row values by id: every held window's, and records opened. */
 	/** Each row's values. Reactive by row: a window arriving wakes the cells of its rows, not every cell drawn. */
 	#values: RowCache
+	/** Each held row's lists and other objects as they were when it was taken, in text: an app that has them too may change one in place, and send it again. */
+	#objects = new Map<string, string>()
 	/** The fields whose lists a window may have cut short (`cap`), by row, until the whole row comes. */
 	#cut = new Map<string, Set<string>>()
 	/** Whole rows on their way (`loadValues`). */
@@ -702,17 +717,31 @@ export class QuerySource implements DataSource {
 		const keep = new Set<string>(this.#opened)
 		for (const e of this.#entries.values()) for (const rows of e.pages.values()) for (const r of rows) keep.add(r.id)
 		for (const rows of Object.values(this.arranged?.rows ?? {})) for (const id of rows) keep.add(id)
-		for (const id of this.#values.keys()) if (!keep.has(id)) (this.#values.delete(id), this.#cut.delete(id))
+		for (const id of this.#values.keys()) if (!keep.has(id)) this.#forget(id)
 	}
 
 	/** The most of a list a window sends: all of it when there's no way to ask for the rest. */
 	get #cap() {
 		return this.#t.records ? this.#o.cap : undefined
 	}
-	/** Keeps a row's values. The same ones again (a window asked for again, this source's own change coming back) wake nothing that's drawn from them. An app's own cache hears of each. */
-	#put(row: string, values: Record<string, Value>) {
-		const held = this.#o.rows ? undefined : this.#values.get(row)
-		if (!held || !sameJSON(held, values)) this.#values.set(row, values)
+	/** Keeps a row's values. The same ones again (a window asked for again, this source's own change coming back) wake nothing that's drawn from them. An app's own cache hears of each, and where it may say nothing itself (it has no `track`), the places are drawn again. */
+	#put(row: string, values: Record<string, Value>): void {
+		if (this.#o.rows) {
+			this.#values.set(row, values)
+			if (!this.#o.rows.track) this.#version++
+			return
+		}
+		const [held, objects] = [this.#values.get(row), objectsOf(values)]
+		if (!held || objects !== (this.#objects.get(row) ?? '') || !sameRow(held, values)) this.#values.set(row, values)
+		// (The newest objects are the ones in use, as an app may change those yet.)
+		else if (objects) for (const [k, v] of Object.entries(values)) if (isObject(v)) setOwn(held, k, v)
+		if (objects && objects.length <= LONGEST_KEPT) this.#objects.set(row, objects)
+		else this.#objects.delete(row)
+	}
+	#forget(row: string) {
+		this.#values.delete(row)
+		this.#objects.delete(row)
+		this.#cut.delete(row)
 	}
 	/** Takes a window's row, noting the lists that may be cut short. All of one held from before goes on showing, but is asked for again before it's written. */
 	#windowed(token: number, r: PageRow) {
@@ -1649,7 +1678,7 @@ export class QuerySource implements DataSource {
 		for (const e of edits) {
 			const v = this.#values.get(e.row)
 			if (!v) continue
-			this.#values.set(e.row, { ...v, [e.field]: e.revert ? null : (e.value ?? null) })
+			this.#put(e.row, { ...v, [e.field]: e.revert ? null : (e.value ?? null) })
 			this.#cut.get(e.row)?.delete(e.field)
 		}
 	}
@@ -1684,8 +1713,7 @@ export class QuerySource implements DataSource {
 					this.#pageRefused.delete(c.row)
 					this.#settled(`body:${c.row}`)
 				}
-				this.#values.delete(c.row)
-				this.#cut.delete(c.row)
+				this.#forget(c.row)
 				this.#gone.add(c.row)
 				this.#bodies.delete(c.row)
 				this.#swaps.delete(c.row)

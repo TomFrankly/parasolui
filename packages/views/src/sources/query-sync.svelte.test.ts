@@ -328,9 +328,51 @@ describe('what a change asks again, and what it wakes', () => {
 		expect(counted()[0]).toBe(0)
 		stop()
 	})
+	it('a list the app changed in place wakes its row when it’s sent again, and reads as the app has it', async () => {
+		// (One short enough to be compared by, and one that isn't.)
+		for (const many of [1, 500]) {
+			const tags = Array.from({ length: many }, (_, i) => `t${i}`)
+			const values = { name: 'one', tags }
+			const s = new QuerySource('x', [...FIELDS, { id: 'tags', name: 'Tags', type: 'multi', options: [] }], { query: async (req) => ({ total: 1, windows: req.windows.map(() => ({ rows: [{ id: 'r', values }] })), labels: {} }) }, { pageSize: 50, prefetch: 0 })
+			s.want(0, 1)
+			await tick()
+			let drawn = 0
+			const stop = $effect.root(() => {
+				$effect(() => void (drawn = (s.cell('r', 'tags').value as string[]).length))
+			})
+			flushSync()
+			tags.push('more')
+			expect((s.cell('r', 'tags').value as string[]).length).toBe(many + 1)
+			void s.resync()
+			await tick()
+			flushSync()
+			expect(drawn).toBe(many + 1)
+			stop()
+		}
+	})
 })
 
 describe('QuerySource with its own row cache (`rows`)', () => {
+	it('draws what’s written in one that says nothing of its changes', async () => {
+		const map = new Map<string, Record<string, Value>>()
+		const s = new QuerySource('x', FIELDS, { query: async (req) => ({ total: 1, windows: req.windows.map(() => ({ rows: [{ id: 'r', values: { name: 'one' } }] })), labels: {} }), write: async () => ({ rows: [], labels: {} }) }, { pageSize: 50, prefetch: 0, rows: map })
+		s.want(0, 1)
+		await tick()
+		let drawn: Value = null
+		const stop = $effect.root(() => {
+			$effect(() => void (drawn = s.cell(s.rowAt(0)!, 'name').value))
+		})
+		flushSync()
+		s.write([{ row: 'r', field: 'name', value: 'two' }])
+		flushSync()
+		expect(drawn).toBe('two')
+		await tick()
+		s.applyChanges([{ row: 'r', op: 'put', fields: { name: 'three' } }])
+		flushSync()
+		expect(drawn).toBe('three')
+		stop()
+	})
+
 	it('keeps window rows, outside changes and evictions in the cache given, and asks it to track each cell read', async () => {
 		const src = new MemorySource(structuredClone(FIELDS), Array.from({ length: 300 }, (_, i) => ({ id: `r${i}`, values: { name: `row ${i}`, n: i } })), { raw: true })
 		const map = new Map<string, Record<string, Value>>()
