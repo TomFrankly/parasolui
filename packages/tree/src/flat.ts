@@ -152,10 +152,10 @@ export function pathKeys(key: string, parentOf: (key: string) => string | null |
 	const out: string[] = []
 	const seen = new Set<string>([key])
 	for (let p = parentOf(key); p != null && !seen.has(p); p = parentOf(p)) {
-		out.unshift(p)
+		out.push(p)
 		seen.add(p)
 	}
-	return out
+	return out.reverse()
 }
 
 /** What a key does on a row: focus goes to another row, or the row opens or closes. */

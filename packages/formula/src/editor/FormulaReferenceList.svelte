@@ -7,7 +7,7 @@
 	import { pointerIntent } from '@parasolui/ui/pointer'
 	import { listboxProps, optionProps } from '@parasolui/ui/a11y'
 	import { ParasolIcon as Icon } from '@parasolui/ui/icon'
-	import type { FormulaListBlock, FormulaListRow } from './referenceFilter'
+	import { listRowKeys, type FormulaListBlock, type FormulaListRow } from './referenceFilter'
 	import { isIconImage, optionChipBackground } from './optionChip'
 
 	type Props = {
@@ -61,11 +61,15 @@
 		return row.description
 	}
 
-	function flatIndex(blockIndex: number, rowIndex: number): number {
-		let index = rowIndex
-		for (let i = 0; i < blockIndex; i++) index += blocks[i].rows.length
-		return index
-	}
+	/** Where each block's rows start in the whole list, and what each row is known by. */
+	const placed = $derived.by(() => {
+		let start = 0
+		return blocks.map((block) => {
+			const at = start
+			start += block.rows.length
+			return { start: at, keys: listRowKeys(block.rows) }
+		})
+	})
 
 	/** The last highlight came from a key: that row shows the focus ring. */
 	let keyboard = $state(false)
@@ -124,6 +128,8 @@
 		{@attach listAttach}
 		{@attach pointerIntent({
 			rows: '.row[data-index]',
+			// A click that inserts can filter the list too: its rows stay, so the pointer starts over.
+			resetOn: query,
 			onhover: (row) => {
 				pointed = Number(row.dataset.index)
 				if (pointed === highlight) keyboard = false
@@ -167,15 +173,17 @@
 							label: scope ? scope.label : undefined,
 							labelledby: scope ? undefined : `${sectionListId(blockIndex)}-h`,
 						})}>
-					{#each block.rows as row, rowIndex (`${row.kind}-${row.name}-${rowIndex}`)}
-						{@const index = flatIndex(blockIndex, rowIndex)}
+					{#each block.rows as row, rowIndex (placed[blockIndex].keys[rowIndex])}
+						{@const index = placed[blockIndex].start + rowIndex}
+						<!-- One value a row, so moving the highlight redraws the two rows it touches. -->
+						{@const lit = index === highlight}
 						<div
 							class="row"
-							class:hl={index === highlight}
-							{...optionProps(listId, index, { selected: index === highlight })}
+							class:hl={lit}
+							{...optionProps(listId, index, { selected: lit })}
 							aria-keyshortcuts={row.kind === 'fn' || row.kind === 'var' || row.kind === 'const' || row.kind === 'binding' ? 'Control+I Meta+I' : undefined}
 							data-index={index}
-							data-ring={(index === highlight && keyboard) || undefined}
+							data-ring={(lit && keyboard) || undefined}
 							tabindex="-1">
 							<div
 								class="main"
@@ -202,12 +210,14 @@
 									<span class="pill" class:opens={row.kind === 'choices'}>{row.name}</span>
 									<span class="desc">{summary(row)}</span>
 								{/if}
-								{#if index === highlight && (row.kind === 'choices' || scope)}
+								{#if lit && (row.kind === 'choices' || scope)}
 									<span class="key">{row.kind === 'choices' ? 'Enter to open' : 'Enter'}</span>
 								{/if}
 							</div>
 							{#if info && (row.kind === 'fn' || row.kind === 'var' || row.kind === 'const' || row.kind === 'binding')}
+							<!-- Only the highlighted row's button shows; the rest hold its place. -->
 							<span class="info" aria-hidden="true">
+								{#if lit}
 								<KitButton
 									variant="ghost"
 									size="icon-xs"
@@ -226,6 +236,7 @@
 									}}>
 									<Icon name="lucide:info" />
 								</KitButton>
+								{/if}
 							</span>
 							{/if}
 						</div>
@@ -366,6 +377,7 @@
 
 	.info {
 		flex: none;
+		width: 1.25rem;
 		opacity: 0;
 		pointer-events: none;
 	}

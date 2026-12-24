@@ -8,6 +8,15 @@ import { richTextFunctions } from './functions/richtext'
 import { textFunctions } from './functions/text'
 import { urlFunctions } from './functions/url'
 
+/** The `get` of registries made here: a name's function never changes in them. */
+const fixed = new WeakMap<FormulaRegistry, FormulaRegistry['get']>()
+
+/** Whether a name asked of this registry once can be taken as answered (an app's own may answer differently each time). */
+export function registryIsFixed(registry: FormulaRegistry): boolean {
+	const get = fixed.get(registry)
+	return get !== undefined && registry.get === get
+}
+
 export function createFormulaRegistry(
 	specs: FormulaFunctionSpec[],
 ): FormulaRegistry {
@@ -22,7 +31,7 @@ export function createFormulaRegistry(
 			byName.set(key, spec)
 		}
 	}
-	return {
+	const registry: FormulaRegistry = {
 		get(name) {
 			return byName.get(name.toLowerCase())
 		},
@@ -47,6 +56,8 @@ export function createFormulaRegistry(
 			})
 		},
 	}
+	fixed.set(registry, registry.get)
+	return registry
 }
 
 export const builtinFormulaFunctions: FormulaFunctionSpec[] = [

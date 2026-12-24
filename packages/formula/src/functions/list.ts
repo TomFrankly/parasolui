@@ -1,6 +1,6 @@
 import type { FormulaFunctionSpec, FormulaTextRun, FormulaValue } from '../types'
 import { markedAt } from '../marked'
-import { graphemes } from '../text'
+import { glyphsOf } from '../text'
 import {
 	EMPTY,
 	formulaLiteral,
@@ -10,6 +10,7 @@ import {
 	makeList,
 	makeRichText,
 	makeText,
+	printedNumber,
 	textOf,
 	textRuns,
 	valuesEqual,
@@ -37,7 +38,7 @@ export const listFunctions: FormulaFunctionSpec[] = [
 				value.type === 'richtext' ||
 				value.type === 'empty'
 			) {
-				return markedAt(value, graphemes(textOf(value), ctx), at, ctx)
+				return markedAt(value, glyphsOf(textOf(value), ctx), at, ctx)
 			}
 			return listOf(value).at(at) ?? EMPTY
 		},
@@ -77,11 +78,10 @@ export const listFunctions: FormulaFunctionSpec[] = [
 			const items = listOf(args[0] as FormulaValue)
 			const separator = textRuns(args[1] as FormulaValue)
 			const runs: FormulaTextRun[] = []
+			// One by one: a text can have more runs than a call takes arguments.
 			items.forEach((item, index) => {
-				if (index > 0) {
-					for (const run of separator) runs.push({ ...run })
-				}
-				for (const run of textRuns(item)) runs.push({ ...run })
+				if (index > 0) for (const run of separator) runs.push(run)
+				for (const run of textRuns(item)) runs.push(run)
 			})
 			return makeRichText(runs, ctx)
 		},
@@ -120,13 +120,16 @@ export const listFunctions: FormulaFunctionSpec[] = [
 		returns: 'list',
 		examples: [{ formula: 'unique([1, 1, 2])', result: '[1, 2]' }],
 		impl: (args) => {
-			const seen = new Set<string>()
+			const texts = new Set<string>()
+			const numbers = new Set<number>()
+			const others = new Set<string>()
+			/** Whether a key is new to its kind's set. */
+			const isNew = <T>(seen: Set<T>, key: T) => seen.size !== seen.add(key).size
 			return makeList(
 				listOf(args[0] as FormulaValue).filter((item) => {
-					const key = item.type + formulaLiteral(item)
-					if (seen.has(key)) return false
-					seen.add(key)
-					return true
+					if (item.type === 'text') return isNew(texts, item.value)
+					if (item.type === 'number') return isNew(numbers, printedNumber(item.value))
+					return isNew(others, item.type + formulaLiteral(item))
 				}),
 			)
 		},
@@ -364,8 +367,13 @@ export const listFunctions: FormulaFunctionSpec[] = [
 ]
 
 export function compareFormulaValues(a: FormulaValue, b: FormulaValue): number {
-	const left = sortKey(a)
-	const right = sortKey(b)
+	return compareSortKeys(formulaSortKey(a), formulaSortKey(b))
+}
+
+/** What a value sorts by: kinds in a fixed order, then the number or the text. */
+export type FormulaSortKey = { rank: number; value: number | string }
+
+export function compareSortKeys(left: FormulaSortKey, right: FormulaSortKey): number {
 	if (left.rank !== right.rank) return left.rank - right.rank
 	if (typeof left.value === 'number' && typeof right.value === 'number') {
 		return left.value - right.value
@@ -373,7 +381,8 @@ export function compareFormulaValues(a: FormulaValue, b: FormulaValue): number {
 	return String(left.value).localeCompare(String(right.value))
 }
 
-function sortKey(value: FormulaValue): { rank: number; value: number | string } {
+/** Made once per item: a list or a date is costly to read again at every comparison. */
+export function formulaSortKey(value: FormulaValue): FormulaSortKey {
 	switch (value.type) {
 		case 'empty':
 			return { rank: 0, value: 0 }

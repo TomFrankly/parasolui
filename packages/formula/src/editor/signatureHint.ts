@@ -1,7 +1,7 @@
 /** Which call, and which argument, the caret is in. */
 import type { FormulaFunctionSpec, FormulaRegistry, FormulaToken } from '../types'
 
-import { lexFormula } from '../lexer'
+import { tokensBefore, tokensOf } from './tokens'
 
 const KEYWORDS = new Set(['true', 'false', 'and', 'or', 'not'])
 
@@ -28,9 +28,9 @@ export function callAtCaret(
 	caret: number,
 	registry: FormulaRegistry,
 ): { name: string; arg: number; chained: boolean; spec: FormulaFunctionSpec } | null {
-	let tokens: FormulaToken[]
+	let tokens: readonly FormulaToken[]
 	try {
-		tokens = lexFormula(source.slice(0, caret)).tokens
+		tokens = tokensBefore(source, caret)
 	} catch {
 		return null
 	}
@@ -148,9 +148,9 @@ function letNameHint(
 	caret: number,
 	registry: FormulaRegistry,
 ): { hint: SignatureHint; closed: boolean } | null {
-	let tokens: FormulaToken[]
+	let tokens: readonly FormulaToken[]
 	try {
-		tokens = lexFormula(source).tokens
+		tokens = tokensOf(source)
 	} catch {
 		return null
 	}

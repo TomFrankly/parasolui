@@ -168,12 +168,15 @@
 		onEditorBox(pm.scrollHeight + chrome, min)
 	}
 
+	/** The formula last given to the sheet, and the document it was read from. */
+	let emitted: { doc: EditorView['state']['doc']; formula: FormulaDocument } | null = null
+
 	function emit() {
 		if (!view) return
-		const doc = formulaDocumentFromDoc(view.state.doc)
-		const mapped = mapFormulaDoc(view.state.doc)
-		const caret = sourceIndexFromPm(mapped, view.state.selection.from)
-		onChange(doc, caret)
+		const { doc, selection } = view.state
+		// Moving the caret leaves the formula as it was: the same document says so.
+		if (emitted?.doc !== doc) emitted = { doc, formula: formulaDocumentFromDoc(doc) }
+		onChange(emitted.formula, sourceIndexFromPm(mapFormulaDoc(doc), selection.from))
 		queueMicrotask(reportBox)
 	}
 

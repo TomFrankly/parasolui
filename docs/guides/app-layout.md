@@ -167,6 +167,18 @@ The details pane works here too, and the row's properties can be edited in it:
 - `id` remembers the width a person drags to, and whether they collapsed the sidebar. A `mode` you give a value yourself wins over the remembered one.
 - Pass `header`, `toolbar` and `footer` snippets for what stays put while the rows scroll.
 
+### Pages that change outside the app
+
+`ReactiveTree` from `@parasolui/tree/svelte` holds the pages a sidebar shows. When they come from a server or a folder of files, give it the new listing with `sync`. It works out which pages were added, changed or removed, and only their rows are drawn again:
+
+```ts
+tree.sync(await api.pages()) // every page
+tree.sync(await readFolder(id), { parent: id }) // one folder that changed on disk
+```
+
+- With `parent`, the listing is everything right inside that page, pages in the trash too. Without it, the listing is the whole tree, and a page it leaves out is removed.
+- Pass new objects. An object you changed in place is the one the tree already holds, so `sync` takes it as unchanged.
+
 ### The Theme menu in the footer
 
 `footer` is pinned to the bottom of the sidebar, in the rail and in the phone's drawer too. `ThemeMenu` takes a `SidebarItem` as its button. It opens beside the sidebar, or upward on a phone:

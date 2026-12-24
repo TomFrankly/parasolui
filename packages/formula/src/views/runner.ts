@@ -10,8 +10,9 @@
 import type { Field, FieldType, FormulaRunner, Value } from '@parasolui/views/core'
 import { formatValue, isRich, plainText } from '@parasolui/views/core'
 import type { FormulaRegexEngine, FormulaRegistry, FormulaValue, FormulaValueType } from '../types'
-import { prepareFormula, runParsedFormula, type ParsedFormula } from '../evaluator'
+import { prepareFormula, runOwnFormula, type ParsedFormula } from '../evaluator'
 import { builtinFormulaRegistry } from '../registry'
+import { Kept } from '../kept'
 import { EMPTY, typeLabel } from '../values'
 import { fieldTypeOf, formulaSet, storedValue } from '../compute'
 
@@ -35,7 +36,8 @@ export function formulaValueOfCell(v: Value, f: Field): FormulaValue {
 		case 'multi':
 		case 'ref': {
 			const ids = Array.isArray(v) ? v : [String(v)]
-			return { type: 'list', value: ids.map((id) => ({ type: 'text', value: formatValue(id, { ...f, many: false, type: f.type === 'multi' ? 'choice' : 'ref' }) })) }
+			const one: Field = { ...f, many: false, type: f.type === 'multi' ? 'choice' : 'ref' }
+			return { type: 'list', value: ids.map((id) => ({ type: 'text', value: formatValue(id, one) })) }
 		}
 		default:
 			if (isRich(v)) return { type: 'text', value: plainText(v) }
@@ -59,16 +61,8 @@ export function formulaRunner(options: FormulaRunnerOptions = {}): FormulaRunner
 	valueType(formula: string, field: Field, fields: readonly Field[]): FormulaValueType
 } {
 	const registry = options.registry ?? builtinFormulaRegistry
-	const parsed = new Map<string, ParsedFormula>()
+	const parsed = new Kept<ParsedFormula>(500)
 	const byIdOf = new WeakMap<readonly Field[], Map<string, Field>>()
-	const parse = (source: string) => {
-		let p = parsed.get(source)
-		if (!p) {
-			if (parsed.size > 500) parsed.clear()
-			parsed.set(source, (p = prepareFormula(source)))
-		}
-		return p
-	}
 	const valueType = (formula: string, field: Field, fields: readonly Field[]) => {
 		const props = fields.map((g) => ({ id: g.id, name: g.name, type: g.type, formula: g.id === field.id ? formula : g.readOnly ? g.formula : undefined }))
 		return formulaSet(props, registry).resultType(field.id)
@@ -79,13 +73,18 @@ export function formulaRunner(options: FormulaRunnerOptions = {}): FormulaRunner
 			let byId = byIdOf.get(fields)
 			if (!byId) byIdOf.set(fields, (byId = new Map(fields.map((g) => [g.id, g]))))
 			const ids = byId
-			const run = runParsedFormula(parse(field.formula ?? ''), {
+			/** What this row's fields hold: reading one that's a formula runs it, however often this one names it. */
+			const got: { key: string; value: Value }[] = []
+			const run = runOwnFormula(parsed.get(field.formula ?? '', prepareFormula), {
 				registry,
 				now: options.now,
 				regex: options.regex,
 				resolveVariable: (key) => {
 					const g = ids.get(key)
-					return g ? formulaValueOfCell(read(key), g) : EMPTY
+					if (!g) return EMPTY
+					let held = got.find((known) => known.key === key)
+					if (!held) got.push((held = { key, value: read(key) }))
+					return formulaValueOfCell(held.value, g)
 				},
 			})
 			if (run.errors.length) return { value: null, error: run.errors[0].message }

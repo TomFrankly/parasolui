@@ -3,22 +3,47 @@ import type { FormulaError, FormulaToken } from './types'
 
 import { FORMULA_LIMITS, formulaFailure } from './values'
 
-const IDENT = /[A-Za-z0-9_]/
+/** Read from where the lexer is, so a number costs its own length and not the rest of the formula's. */
+const NUMBER = /\d+(\.\d+)?([eE][+-]?\d+)?/y
 const TWO = ['==', '!=', '>=', '<=', '&&', '||']
 const ONE = '+-*/%><!?:()[],.'
 
+function isDigit(code: number): boolean {
+	return code >= 48 && code <= 57
+}
+
+function isIdentStart(code: number): boolean {
+	return (code >= 97 && code <= 122) || (code >= 65 && code <= 90) || code === 95
+}
+
+/** Whether a character can be part of a name. NaN, past the end, can't. */
+export function isIdentCode(code: number): boolean {
+	return isIdentStart(code) || isDigit(code)
+}
+
+function isSpace(source: string, at: number): boolean {
+	const code = source.charCodeAt(at)
+	return code < 128 ? code === 32 || (code >= 9 && code <= 13) : /\s/.test(source[at])
+}
+
+/** Whether a chip (`{{ref:<key>}}`) starts here. */
+export function startsRef(source: string, at: number): boolean {
+	return source.charCodeAt(at) === 123 && source.startsWith('{{ref:', at)
+}
+
 /** End index of a block comment starting at `from`, or the source length when it never closes. */
 export function blockCommentEnd(source: string, from: number): number | null {
-	if (!source.startsWith('/*', from)) return null
+	if (source.charCodeAt(from) !== 47 || !source.startsWith('/*', from)) return null
 	const end = source.indexOf('*/', from + 2)
 	return end === -1 ? source.length : end + 2
 }
 
 /** True when `pos` sits inside a block comment, and not inside a string. */
 export function inFormulaComment(source: string, pos: number): boolean {
+	if (!source.includes('/*')) return false
 	let i = 0
 	while (i < pos && i < source.length) {
-		if (source.startsWith('{{ref:', i)) {
+		if (startsRef(source, i)) {
 			const end = source.indexOf('}}', i + 6)
 			if (end === -1) return false
 			i = end + 2
@@ -72,14 +97,15 @@ export function lexFormula(source: string): {
 
 	while (i < source.length) {
 		const ch = source[i]
-		if (/\s/.test(ch)) {
-			let j = i
-			while (j < source.length && /\s/.test(source[j])) j += 1
+		const code = source.charCodeAt(i)
+		if (isSpace(source, i)) {
+			let j = i + 1
+			while (j < source.length && isSpace(source, j)) j += 1
 			push({ type: 'ws', value: source.slice(i, j), from: i, to: j })
 			i = j
 			continue
 		}
-		if (source.startsWith('{{ref:', i)) {
+		if (startsRef(source, i)) {
 			const end = source.indexOf('}}', i + 6)
 			if (end === -1) {
 				errors.push({
@@ -150,8 +176,11 @@ export function lexFormula(source: string): {
 					j += 1
 					break
 				}
-				out += c
-				j += 1
+				// Everything up to the next quote or backslash is itself.
+				let k = j + 1
+				while (k < source.length && source[k] !== '"' && source[k] !== '\\') k += 1
+				out += source.slice(j, k)
+				j = k
 			}
 			push({ type: 'string', value: out, from: start, to: j })
 			if (!closed) {
@@ -165,16 +194,16 @@ export function lexFormula(source: string): {
 			i = j
 			continue
 		}
-		if (/[0-9]/.test(ch)) {
-			const match = /^\d+(\.\d+)?([eE][+-]?\d+)?/.exec(source.slice(i))
-			const raw = match?.[0] ?? ch
+		if (isDigit(code)) {
+			NUMBER.lastIndex = i
+			const raw = NUMBER.exec(source)?.[0] ?? ch
 			push({ type: 'number', value: Number(raw), from: i, to: i + raw.length })
 			i += raw.length
 			continue
 		}
-		if (/[A-Za-z_]/.test(ch)) {
-			let j = i
-			while (j < source.length && IDENT.test(source[j])) j += 1
+		if (isIdentStart(code)) {
+			let j = i + 1
+			while (isIdentCode(source.charCodeAt(j))) j += 1
 			push({ type: 'ident', value: source.slice(i, j), from: i, to: j })
 			i = j
 			continue
