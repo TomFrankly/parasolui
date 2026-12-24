@@ -1428,11 +1428,8 @@
 .pm-doc.ProseMirror-focused .ProseMirror-gapcursor {
 	display: block;
 }
-/* What the selection is in, while something else shows it: a selected picture's own look, the
-   selected cells, the selected blocks' boxes (core/hidden-selection.ts). On that block and not the
-   page, or the browser restyles everything on it for each block selected. A caption typed in a
-   selected picture has a caret of its own. A grouped ::selection rule is dropped by the browser if
-   any part fails, so these stay apart. */
+/* On the block selected (core/hidden-selection.ts), not the page: that would restyle everything on it.
+   One rule each, as a browser drops a whole ::selection list when it can't read a part. */
 .pm-doc .pm-hide-selection {
 	caret-color: transparent;
 }
