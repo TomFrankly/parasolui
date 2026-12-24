@@ -99,8 +99,12 @@ export type SourceStore = {
 	 * Saves only what changed, each to its own row, so nothing anyone else saved is written over. Once something is saved, it's called instead of `save`.
 	 * All or none, in order; `load` still answers with everything, in the shape `save` got (`v` with it). A store with `version` is
 	 * also told when and by which tab, and hands the last one back as `at` and `by` from `load`.
+	 *
+	 * With `version` it may answer, and then two devices that change the same page, or both delete a row, at the same moment keep both: `over` is the version
+	 * the changes were made over. While that's still what's kept, save them and answer with the new version. When it isn't, answer null with nothing
+	 * changed (or only where someone changed the same since, as `rowStore` does): what others saved is merged in and it's asked again. The check and the write have to be one step.
 	 */
-	saveChanges?(key: string, changes: SavedChange[], save?: { at: number; by: string }): Promise<void> | void
+	saveChanges?(key: string, changes: SavedChange[], save?: { at: number; by: string; over?: StoreVersion }): Promise<StoreVersion | null | void> | StoreVersion | null | void
 	/**
 	 * With `saveOver` or `loadSince`: the name of what's kept under `key` now, null when nothing is. Every save by anyone gives it another, and
 	 * one that was used never comes back, also after `remove`. It's asked before `load`, never after, so a save between the two is noticed.
@@ -914,6 +918,8 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 	}
 	/** What a save that wasn't made is told: `saveOver` found another one there. */
 	const beaten = new Error('Something else was saved first.')
+	/** `saveChanges` said so: what others saved is to be taken in before the next. */
+	let behind = false
 	/** Sends what's here to the store, again when someone else's save was first. */
 	const toStore = async (): Promise<void> => {
 		await removing
@@ -924,7 +930,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 			} catch (e) {
 				// (After a few, the next one waits a while, as after any failure.)
 				if (e !== beaten || tries === 5) throw e
-				named = undefined
+				if (!behind) named = undefined
 			}
 		}
 	}
@@ -940,6 +946,12 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 				nothing = true
 				named = null
 			}
+		}
+		if (behind) {
+			await catchUp(visit)
+			if (visit !== cleared) return
+			if (unreadable) throw blocked
+			behind = false
 		}
 		/** The save there now, where that's the one confirmed. */
 		let over: Said['over'] | null = null
@@ -964,10 +976,16 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		const was = held
 		const part = nothing ? null : since()
 		const at = first ? 0 : signed().at
-		const send = (all: SavedChange[]) => {
+		const send = async (all: SavedChange[]): Promise<unknown> => {
 			// (A row put back whose page isn't read still has it in the store.)
 			const changes = lazy ? all.map((c): SavedChange => (c.type === 'row' && isUnread(c.body) ? { type: 'row', id: c.id, values: c.values, unset: c.unset } : c)) : all
-			return changes.length && (store!.version ? changed!.call(store, key, changes, { at, by: me }) : changed!.call(store, key, changes))
+			if (!changes.length) return
+			if (!store!.version) return void (await changed!.call(store, key, changes))
+			const as = await changed!.call(store, key, changes, { at, by: me, ...(named == null ? {} : { over: named }) })
+			if (named == null) return
+			if (as !== null) return as
+			behind = true
+			throw beaten
 		}
 		if (was && part) {
 			const now = readPart(part, true)
@@ -1000,6 +1018,25 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 			null,
 		)
 	}
+	/** Takes in what others saved: what changed since the version this tab has, or all of it. False when a save of this tab went out meanwhile, to be asked again after it. */
+	const catchUp = async (visit: number): Promise<boolean> => {
+		const { version: ask, saveChanges, loadSince } = store!
+		const [before, from] = [sends, named]
+		const since = saveChanges && loadSince && from != null && !nothing && !outdated ? await loadSince.call(store, key, from) : null
+		const as = since || !ask ? undefined : await ask.call(store, key)
+		const now = since ? null : await store!.load(key)
+		const take = (now: unknown): boolean => {
+			if (visit !== cleared || unreadable) return true
+			// It may be in the answer or not. (Without a version it's taken as it is.)
+			if (ask && (sends !== before || named !== from)) return false
+			// (With `saveChanges` and a version, all this tab saved is in there.)
+			if (!since) takeIn(readSaved(now), now, as, !!ask && !!saveChanges && !nothing)
+			else if (!since.changes.length) named = since.version
+			else takeIn({ stored: { ...withChanges(confirmed, since.changes), v: version, seen } }, null, since.version, true)
+			return true
+		}
+		return lazy && !since ? withPages(now, take) : take(now)
+	}
 	/** `state`: a copy for the store. `next`: what's held of it once it's there. */
 	const deliverWhole = (state: SavedSource, next: Held | { of: SavedSource }, part?: Told | null, over?: Said['over'] | null) => {
 		if (lazy) {
@@ -1027,13 +1064,15 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		const all = everything
 		const kept = keptNow()
 		let next: ReturnType<typeof then>
+		let as: StoreVersion | undefined
 		sentSettings = null
 		unsaved = false
 		sending = true
 		sends++
 		asks = false
 		try {
-			await send()
+			const answer = await send()
+			if (typeof answer === 'string' || typeof answer === 'number') as = answer
 			next = then()
 			// Nobody else can have written over it.
 			if (!whole) base = { state: next.of, at, by: me }
@@ -1047,6 +1086,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		if (visit !== cleared) return
 		keptSent = kept
 		if (whole) named = whole.version
+		else if (as !== undefined) named = as
 		got(next.of, at, at, said && whole ? { ...said, version: whole.version } : null)
 		held = 'rows' in next && all === everything ? next : null
 	}
@@ -1358,25 +1398,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 			if (takeSaid(all)) return
 			const visit = cleared
 			try {
-				for (;;) {
-					const [before, from] = [sends, named]
-					const since = store.saveChanges && store.loadSince && from != null && !nothing && !outdated ? await store.loadSince(key, from) : null
-					const as = since || !store.version ? undefined : await store.version(key)
-					const now = since ? null : await store.load(key)
-					/** False: to be asked again. */
-					const take = (now: unknown): boolean => {
-						if (visit !== cleared || unreadable) return true
-						// A save of this tab meanwhile: it may be in the answer or not. (Without a version it's taken as it is.)
-						if (store.version && (sends !== before || named !== from)) return false
-						// (With `saveChanges` and a version, all this tab saved is in there.)
-						if (!since) takeIn(readSaved(now), now, as, !!store.version && !!store.saveChanges && !nothing)
-						else if (!since.changes.length) named = since.version
-						else takeIn({ stored: { ...withChanges(confirmed, since.changes), v: version, seen } }, null, since.version, true)
-						return true
-					}
-					if (lazy && !since ? await withPages(now, take) : take(now)) return
-					await line.idle()
-				}
+				while (!(await catchUp(visit))) await line.idle()
 			} catch {
 				// The next save asks again, and says so if it still can't.
 			}

@@ -1,6 +1,7 @@
 // The ready-made store that keeps each row under its own key: what it keeps is what the changes say, `loadSince` leads
 // from any version to the last, and persistSource writes and reads only what changed with it. Then devices that save at the same
 // moment, over it and over a store of one value with `saveOver`: none writes over another.
+import { isDeepStrictEqual } from 'node:util'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Field } from '../core/model'
 import { MemorySource, type MemoryRow } from './memory.svelte'
@@ -18,6 +19,7 @@ const FIELDS: Field[] = [
 	{ id: 'n', name: 'N', type: 'number' },
 ]
 
+const first = (): Stored => ({ v: 3, rows: ['a', 'b', 'c'].map((id) => ({ id, values: { name: id } })), fields: FIELDS, bodies: { a: page('a') }, shipped: ['name'], at: 5, by: 'tab', seen: { tab: 5 } })
 /** A database with one table, `key` and `value`: `all` is what's in it. */
 const table = (before: () => unknown = () => {}) => {
 	const db = {
@@ -61,7 +63,6 @@ afterEach(() => {
 })
 
 describe('rowStore', () => {
-	const first = (): Stored => ({ v: 3, rows: ['a', 'b', 'c'].map((id) => ({ id, values: { name: id } })), fields: FIELDS, bodies: { a: page('a') }, shipped: ['name'], at: 5, by: 'tab', seen: { tab: 5 } })
 	const change = (r: (n: number) => number, s: SavedSource): SavedChange[] => {
 		const id = `${['a', 'b', 'c', 'd', '1', '__proto__', 'x/row/y'][r(7)]}`
 		const here = s.rows.some((o) => o.id === id)
@@ -122,6 +123,44 @@ describe('rowStore', () => {
 		expect(((await store.load('k')) as Stored).rows).toHaveLength(3)
 		expect(await store.saveOver('k', { ...first(), rows: [] }, await store.version('k'))).not.toBe(null)
 		expect(((await store.load('k')) as Stored).rows).toHaveLength(0)
+	})
+	it('refuses changes to what someone changed since the version they were made over, and those alone', async () => {
+		const row = (id: string, values: Record<string, number>, more = {}): SavedChange => ({ type: 'row', id, values, unset: [], ...more })
+		const theirs: SavedChange[][] = [
+			[row('a', { n: 1 })],
+			[{ ...row('a', {}), unset: ['n'] } as SavedChange],
+			[row('a', {}, { body: page('theirs') })],
+			[{ type: 'remove', id: 'a' }, { type: 'order', order: ['b', 'c'] }, { type: 'trash', trash: [{ row: { id: 'a', values: { name: 'a' } }, at: 0, deleted: 9 }] }],
+			[{ type: 'fields', fields: [FIELDS[0]] }],
+		]
+		const mine: [SavedChange, boolean[]][] = [
+			[row('a', { n: 2 }), [true, true, false, true, false]],
+			[row('a', { name: 2 }), [false, false, false, true, false]],
+			[row('a', {}, { body: null }), [false, false, true, true, false]],
+			[row('b', { n: 2 }), [false, false, false, false, false]],
+			[{ type: 'remove', id: 'a' }, [true, true, true, true, false]],
+			[{ type: 'remove', id: 'b' }, [false, false, false, false, false]],
+			[{ type: 'order', order: ['c', 'b', 'a'] }, [false, false, false, true, false]],
+			[{ type: 'trash', trash: [] }, [false, false, false, true, false]],
+			[{ type: 'fields', fields: FIELDS }, [false, false, false, false, true]],
+		]
+		for (const [change, refused] of mine)
+			for (const [i, other] of theirs.entries()) {
+				const db = table()
+				const store = rowStore(db)
+				await store.save('k', first())
+				const over = (await store.version('k'))!
+				const next = await store.saveChanges('k', other, { at: 6, by: 'they', over })
+				expect(next).toBe(await store.version('k'))
+				const was = new Map(db.all)
+				const answer = await store.saveChanges('k', [row('c', { n: 3 }), change], { at: 7, by: 'me', over })
+				expect([answer, isDeepStrictEqual(db.all, was)], `${JSON.stringify(change)} after ${JSON.stringify(other)}`).toEqual(refused[i] ? [null, true] : [undefined, false])
+				// Without a version, or with the last one, it's kept.
+				expect(await store.saveChanges('k', [change], { at: 8, by: 'me' })).toBeUndefined()
+				expect(await store.saveChanges('k', [change], { at: 8, by: 'me', over: (await store.version('k'))! })).toBe(await store.version('k'))
+				// One the log doesn't reach, or of another life of the store: nobody can tell.
+				for (const lost of ['other.1', `${String(over).split('.')[0]}.99`]) expect(await store.saveChanges('k', [row('b', { n: 1 })], { at: 9, by: 'me', over: lost })).toBeNull()
+			}
 	})
 	it('tells nothing from a version it can’t go on from', async () => {
 		const db = table()
@@ -235,6 +274,54 @@ describe('persistSource over a rowStore', () => {
 		await agree(() => b.source.updateField('n', { name: 'Count' }))
 		expect(since).toHaveBeenCalled()
 		expect(await Promise.all(since.mock.results.map((r) => r.value))).not.toContain(null)
+	})
+	it('knows its own saves are the last, so what one tab does asks for nothing', async () => {
+		const db = table()
+		const store = rowStore(db)
+		await store.save('app', { v: 1, rows: rows(9), fields: FIELDS })
+		const a = await visit(store)
+		const [load, since] = [vi.spyOn(store, 'load'), vi.spyOn(store, 'loadSince')]
+		for (const act of [() => a.source.write([{ row: 'r1', field: 'n', value: -1 }]), () => a.source.addRow(), () => a.source.removeRows(['r2']), () => a.source.updateField('n', { name: 'Count' }), () => a.source.setBody('r1', page('x'))]) {
+			act()
+			await a.flush()
+		}
+		expect([load.mock.calls.length, since.mock.calls.length]).toEqual([0, 0])
+		// Someone else's save between two: only one that touches the same is asked again.
+		vi.stubGlobal('BroadcastChannel', undefined)
+		await store.saveChanges('app', [{ type: 'row', id: 'r3', values: { n: 30 }, unset: [] }], { at: 9, by: 'other' })
+		a.source.write([{ row: 'r4', field: 'n', value: 40 }])
+		await a.flush()
+		expect(since).not.toHaveBeenCalled()
+		a.source.write([{ row: 'r3', field: 'name', value: 'mine' }])
+		await a.flush()
+		await store.saveChanges('app', [{ type: 'trash', trash: [] }], { at: 10, by: 'other' })
+		a.source.removeRows(['r5'])
+		await a.flush()
+		expect([load.mock.calls.length, since.mock.calls.length, a.source.cell('r3', 'n').value]).toEqual([0, 1, 30])
+	})
+	it('and a store that refuses any save not made over its last loses nothing either', async () => {
+		vi.stubGlobal('BroadcastChannel', undefined)
+		let kept: SavedSource & { at?: number; by?: string } = { ...first(), v: 1 } as Stored
+		let n = 1
+		const store: SourceStore = {
+			load: async () => copy(kept),
+			save: async (_, saved) => void ((kept = copy(saved as SavedSource)), n++),
+			version: async () => n,
+			saveChanges: async (_, changes, save) => {
+				if (save!.over !== n) return null
+				kept = { ...withChanges(kept, copy(changes)), at: save!.at, by: save!.by }
+				return ++n
+			},
+		}
+		const [a, b] = [await visit(store), await visit(store)]
+		a.source.removeRows(['a'])
+		b.source.removeRows(['b'])
+		b.source.setBody('c', page('theirs'))
+		await Promise.all([a.flush(), b.flush()])
+		a.source.write([{ row: 'c', field: 'n', value: 7 }])
+		await a.flush()
+		expect(plain(kept)).toMatchObject({ rows: [{ id: 'c', values: { name: 'c', n: 7 } }], bodies: { a: page('a'), c: page('theirs') } })
+		expect(kept.trash?.map((t) => t.row.id).sort()).toEqual(['a', 'b'])
 	})
 	it('saves all of it where another tab emptied the store', async () => {
 		const store = rowStore(table())
@@ -397,16 +484,17 @@ describe('devices that save at the same moment', () => {
 					const db = table(wait)
 					const store = kind === 'rows' ? rowStore(db) : oneValue(wait).store
 					calm = true
-					await store.save('app', { v: 1, rows: rows(9), fields: FIELDS, bodies: {} })
+					const block = (who: number, text: string) => ({ type: 'paragraph', attrs: { id: `b${who}` }, content: [{ type: 'text', text }] })
+					await store.save('app', { v: 1, rows: [...rows(9), { id: 'all', values: {} }], fields: FIELDS, bodies: { all: { type: 'doc', content: [0, 1, 2].map((who) => block(who, 'first')) } } })
 					const people = await Promise.all([0, 1, 2].map(() => visit(store, [], 100)))
 					calm = false
-					// Each writes in rows and pages of their own, and adds and deletes.
+					// Each writes in rows and pages of their own and in a paragraph of one that's everyone's, and adds and deletes rows and properties.
 					const last = new Map<string, unknown>()
 					for (let i = 0; i < 40; i++) {
 						const who = r(3)
 						const s = people[who].source
 						const row = `r${who + 3 * r(3)}`
-						const what = r(8)
+						const what = r(10)
 						if (what < 3 && s.rows.includes(row)) {
 							s.write([{ row, field: 'n', value: i }])
 							last.set(`${row} n`, i)
@@ -421,7 +509,13 @@ describe('devices that save at the same moment', () => {
 							s.removeRows([row])
 							for (const k of ['n', 'page']) last.delete(`${row} ${k}`)
 							last.set(`${row} gone`, true)
-						} else await vi.advanceTimersByTimeAsync(r(700))
+						} else if (what === 6) {
+							const doc = copy(s.body('all')) as { content: unknown[] }
+							doc.content[doc.content.findIndex((b) => (b as { attrs: { id: string } }).attrs.id === `b${who}`)] = block(who, `part ${i}`)
+							s.setBody('all', doc)
+							last.set(`all page${who}`, `part ${i}`)
+						} else if (what === 7) last.set(`${s.addField('text', `Property ${i}`)} property`, true)
+						else await vi.advanceTimersByTimeAsync(r(700))
 					}
 					calm = true
 					await vi.advanceTimersByTimeAsync(120_000)
@@ -432,8 +526,9 @@ describe('devices that save at the same moment', () => {
 						const [id, what] = k.split(' ')
 						const row = end.rows.find((o) => o.id === id)
 						// (An earlier text of the same person may stand beside the last one, where a save of theirs failed.)
-						if (what === 'page') expect(JSON.stringify(end.bodies?.[id]), `seed ${seed}: ${k}`).toContain(`"${v}"`)
-						else expect(what === 'gone' ? !row : row?.values[what], `seed ${seed}: ${k}`).toEqual(v)
+						if (what === 'property') expect(end.fields?.map((f) => f.id), `seed ${seed}: ${k}`).toContain(id)
+						else if (what.startsWith('page')) expect(JSON.stringify(end.bodies?.[id]), `seed ${seed}: ${k}`).toContain(`"${v}"`)
+						else expect(what === 'gone' ? !row && end.trash?.some((t) => t.row.id === id) : row?.values[what], `seed ${seed}: ${k}`).toEqual(v)
 					}
 					expect(end.rows.map((o) => o.id).sort()).toEqual([...new Set(end.rows.map((o) => o.id))].sort())
 					for (const p of open.splice(0)) p.stop()

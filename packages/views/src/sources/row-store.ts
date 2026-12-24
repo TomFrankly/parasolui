@@ -82,7 +82,7 @@ export function rowStore({ transact, pagesWhenOpened = false }: RowStoreOptions)
 		return about
 	}
 
-	const change = async (e: Entries, key: string, was: About, changes: readonly SavedChange[], when: number, by?: string): Promise<void> => {
+	const change = async (e: Entries, key: string, was: About, changes: readonly SavedChange[], when: number, by?: string): Promise<About> => {
 		const to = at(key)
 		const log: Logged[] = []
 		/** Gone from the rows or the trash: its page is too, unless it's in the other. */
@@ -126,12 +126,17 @@ export function rowStore({ transact, pagesWhenOpened = false }: RowStoreOptions)
 		if (told) await e.put(to.log + save, log)
 		const from = told ? Math.max(was.from, save - SAVES) : save
 		for (let n = Math.max(was.from + 1, from - SAVES); n <= from; n++) await e.delete(to.log + n)
-		await e.put(to.about, { ...was, save, from, at: Math.max(when, was.at), by } satisfies About)
+		const now: About = { ...was, save, from, at: Math.max(when, was.at), by }
+		await e.put(to.about, now)
+		return now
 	}
 
-	/** What's there now of all that was changed. Null when a part of the log isn't there. */
-	const since = async (e: Entries, key: string, about: About, from: number): Promise<SavedChange[] | null> => {
+	/** What was changed since `version`: the rows, and what's replaced whole. Null when the log can't tell any more. */
+	const touchedSince = async (e: Entries, key: string, about: About, version: StoreVersion) => {
 		const to = at(key)
+		const dot = String(version).lastIndexOf('.')
+		const from = Number(String(version).slice(dot + 1))
+		if (String(version).slice(0, dot) !== about.life || !(from >= about.from) || from > about.save) return null
 		type Touched = { fields: Set<string>; body?: boolean; gone?: boolean }
 		const rows = new Map<string, Touched>()
 		const whole = new Set<string>()
@@ -152,6 +157,25 @@ export function rowStore({ transact, pagesWhenOpened = false }: RowStoreOptions)
 				rows.set(c.id, t)
 			}
 		}
+		return { rows, whole }
+	}
+	/** Whether someone changed since `over` what `changes` change too (the same value or page, or the list of rows, of properties or of the trash): one would take the other's place. */
+	const clash = async (e: Entries, key: string, about: About, over: StoreVersion, changes: readonly SavedChange[]): Promise<boolean> => {
+		const since = await touchedSince(e, key, about, over)
+		if (!since) return true
+		return changes.some((c) => {
+			if (c.type !== 'row' && c.type !== 'remove') return c.type === 'settings' || since.whole.has(c.type)
+			const t = since.rows.get(c.id)
+			return !!t && (c.type === 'remove' || !!t.gone || ('body' in c && !!t.body) || [...Object.keys(c.values), ...c.unset].some((f) => t.fields.has(f)))
+		})
+	}
+
+	/** What's there now of all that was changed. */
+	const changesSince = async (e: Entries, key: string, about: About, version: StoreVersion): Promise<SavedChange[] | null> => {
+		const to = at(key)
+		const since = await touchedSince(e, key, about, version)
+		if (!since) return null
+		const { rows, whole } = since
 		const out: SavedChange[] = []
 		for (const [id, t] of rows) {
 			const now = (await e.get(to.rows + id)) as Record<string, Value> | null | undefined
@@ -202,14 +226,17 @@ export function rowStore({ transact, pagesWhenOpened = false }: RowStoreOptions)
 				const was = await aboutOf(e, key)
 				// Emptied since (someone signed out): a few changes to nothing aren't a source. persistSource saves the whole then.
 				if (!was) throw new Error(`Nothing is saved under “${key}” any more.`)
-				await change(e, key, was, changes, by?.at ?? Date.now(), by?.by)
+				const over = by?.over
+				const last = over === nameOf(was)
+				if (over !== undefined && !last && (await clash(e, key, was, over, changes))) return null
+				const now = await change(e, key, was, changes, by?.at ?? Date.now(), by?.by)
+				// (Where someone else's came between, or may have, the tab hasn't got it all.)
+				return last ? nameOf(now)! : undefined
 			}),
 		loadSince: (key, version) =>
 			turn(async (e) => {
 				const about = await aboutOf(e, key)
-				const [life, n] = [String(version).slice(0, String(version).lastIndexOf('.')), Number(String(version).slice(String(version).lastIndexOf('.') + 1))]
-				if (!about || life !== about.life || !(n >= about.from) || n > about.save) return null
-				const changes = await since(e, key, about, n)
+				const changes = about && (await changesSince(e, key, about, version))
 				return changes && { changes, version: nameOf(about)! }
 			}),
 		remove: (key) =>
