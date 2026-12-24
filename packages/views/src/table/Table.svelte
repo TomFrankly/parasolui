@@ -163,17 +163,23 @@
 	/** A row's place in the view (its aria-rowindex, number and place in a range). */
 	const indexOf = (id: string) => (placeIn ? placeIn(id) : vm.order.indexOf(id))
 	const colIndex = $derived(new Map(vm.fieldIds.map((f, i) => [f, i])))
-	const rect = $derived(vm.sel.rect)
-	// What the rows and values read of the selection, in parts that stay the same while it moves
-	// elsewhere: an arrow key wakes the row it leaves and the row it reaches, not every drawn value.
-	const r0 = $derived(rect ? rect.r0 : -1)
-	const r1 = $derived(rect ? rect.r1 : -1)
-	const c0 = $derived(rect ? rect.c0 : -1)
-	const c1 = $derived(rect ? rect.c1 : -1)
-	const focusRow = $derived(vm.sel.focus?.row ?? null)
-	const focusField = $derived(vm.sel.focus?.field ?? null)
+	/** What the rows show of the selected range, the selected value and the one in edit. */
+	type Marks = { r0: number; r1: number; c0: number; c1: number; focusRow: string | null; focusField: string | null; editRow: string | null; editField: string | null }
+	let marksWas: Marks | null = null
+	/**
+	 * All of it in one, the same object while it says the same, and null with nothing selected. Each
+	 * thing the rows read of the selection on its own is a way for a change to reach every drawn
+	 * value, and Svelte goes down each: read as eight, an undo with a value selected cost twice as much.
+	 */
+	const marks = $derived.by((): Marks | null => {
+		const { rect, focus, editing } = vm.sel
+		if (!rect && !focus && !editing) return (marksWas = null)
+		const now: Marks = { r0: rect?.r0 ?? -1, r1: rect?.r1 ?? -1, c0: rect?.c0 ?? -1, c1: rect?.c1 ?? -1, focusRow: focus?.row ?? null, focusField: focus?.field ?? null, editRow: editing?.row ?? null, editField: editing?.field ?? null }
+		const was = marksWas
+		if (was && (Object.keys(now) as (keyof Marks)[]).every((k) => was[k] === now[k])) return was
+		return (marksWas = now)
+	})
 	const editRow = $derived(vm.sel.editing?.row ?? null)
-	const editField = $derived(vm.sel.editing?.field ?? null)
 	/** Any row selected: with none (every arrow key sets a new empty list), no row asks. */
 	const anyRow = $derived(vm.sel.count > 0 || vm.sel.all)
 
@@ -877,23 +883,40 @@
 		wasEditing = now
 	})
 
-	/** Where row `i` is in the selected range: 0 outside it, else IN, with TOP and BOTTOM for its first and last row. */
 	const IN = 1
 	const TOP = 2
 	const BOTTOM = 4
-	const inRange = (i: number) => (!rect || i < r0 || i > r1 ? 0 : IN | (i === r0 ? TOP : 0) | (i === r1 ? BOTTOM : 0))
 	const LEFT = 8
 	const RIGHT = 16
 	const FOCUS = 32
 	const EDITING = 64
 	const FILL = 128
 	/**
-	 * How the selection shows on a value, as one number, so a value has one thing to watch and draws
-	 * again only when it changes: its part of the range's frame (its row's, `at` from inRange, and its
-	 * column's), and whether it's the selected value, the one in edit, or the one with the fill handle.
+	 * How the selection shows on a row: where it is in the range (`at`: 0 outside it, else IN, with TOP
+	 * and BOTTOM for the first and last row), the range's columns, the fields of the selected value and
+	 * the one in edit when they're in it, and whether the fill handle is on it.
 	 */
-	const lookOf = (at: number, j: number, focus: boolean, editing: boolean, fill: boolean) =>
-		(at && j >= c0 && j <= c1 ? at | (j === c0 ? LEFT : 0) | (j === c1 ? RIGHT : 0) : 0) | (focus ? FOCUS : 0) | (editing ? EDITING : 0) | (fill ? FILL : 0)
+	type RowMarks = { at: number; c0: number; c1: number; focus: string | null; typing: string | null; fill: boolean }
+	/** A row's part in it, null for the rows it doesn't touch, so moving it wakes none of their values. */
+	const marksOn = (id: string): RowMarks | null => {
+		const m = marks
+		if (!m) return null
+		// With no range a row doesn't ask its place, so rows sorted or added elsewhere don't have every value checked.
+		const i = m.r0 < 0 ? -1 : indexOf(id)
+		const at = i < 0 || i < m.r0 || i > m.r1 ? 0 : IN | (i === m.r0 ? TOP : 0) | (i === m.r1 ? BOTTOM : 0)
+		const focus = m.focusRow === id ? m.focusField : null
+		const typing = m.editRow === id ? m.editField : null
+		return at || focus !== null || typing !== null ? { at, c0: m.c0, c1: m.c1, focus, typing, fill: canFill && !!(at & BOTTOM) && m.editRow === null } : null
+	}
+	/** Whether the range's frame reaches a row, or the row just above or below it. */
+	const byRange = (i: number) => !!marks && marks.r0 >= 0 && i >= marks.r0 - 1 && i <= marks.r1 + 1
+	/**
+	 * How the selection shows on a value, as one number, so a value has one thing to watch and draws
+	 * again only when it changes: its part of the range's frame, and whether it's the selected value,
+	 * the one in edit, or the one with the fill handle (the range's last).
+	 */
+	const lookOf = (on: RowMarks | null, j: number, field: string) =>
+		!on ? 0 : (on.at && j >= on.c0 && j <= on.c1 ? on.at | (j === on.c0 ? LEFT : 0) | (j === on.c1 ? RIGHT : 0) : 0) | (on.focus === field ? FOCUS : 0) | (on.typing === field ? EDITING : 0) | (on.fill && j === on.c1 ? FILL : 0)
 	/** The range's frame on a value, as classes, by its look's part in it. */
 	const FRAME = Array.from({ length: FOCUS }, (_, n) => (n & IN ? `in${n & TOP ? ' t' : ''}${n & BOTTOM ? ' b' : ''}${n & LEFT ? ' l' : ''}${n & RIGHT ? ' r' : ''}` : ''))
 	/** The summary row only draws the frozen edge once a column has a calculation. */
@@ -941,18 +964,13 @@
 	{@const i = indexOf(id)}
 	{@const hidden = hiddenSet.has(id)}
 	{@const picked = anyRow && vm.sel.isRow(id)}
-	<!-- With nothing selected a value doesn't ask its row's place, so rows sorted or added elsewhere don't have every value checked. -->
-	{@const at = rect ? inRange(i) : 0}
-	{@const onField = focusRow === id ? focusField : null}
-	{@const typing = editRow === id ? editField : null}
+	{@const on = marksOn(id)}
 	<!-- The slot on its own: a signal isn't followed by the derived that made it, only by one that reads it after. -->
 	{@const spot = slot(id)}
 	{@const over = copyOn ? spot.field : null}
-	<!-- The range's last value, where the fill handle is. -->
-	{@const fillAt = canFill && at & BOTTOM && editRow === null ? c1 : -1}
 	<!-- A row with nothing reaching past its edges (no selection frame, fill handle or editor near
 	     it) is `still`: off screen, the browser skips its style and layout (1,000 rows). -->
-	{@const still = !win.on && !(rect && i >= r0 - 1 && i <= r1 + 1) && editRow !== id && !picked && vm.opened !== id && !movingRows?.has(id)}
+	{@const still = !win.on && !byRange(i) && !on?.typing && !picked && vm.opened !== id && !movingRows?.has(id)}
 	<div class="dv-row" class:still class:odd={isOdd(key, i)} role="row" aria-rowindex={ariaRow(i)} aria-selected={picked ? 'true' : 'false'} class:selected={picked && vm.showsSelected(id)} class:opened={vm.opened === id} class:hiddenrow={hidden} class:dimrow={!!vm.result.dim?.[id]} class:moving={movingRows?.has(id)} style:grid-template-columns={rowTpl} data-row-id={id} data-group={gkey} {@attach win.on && win.measure(key)}
 		>{#if gutterOn}<div class="dv-sticky dv-gut" role="rowheader"
 			><RowGutter {vm} {id} on={picked} n={i + 1} {hidden} {noGrip} numbered={numbered || !vm.rowNumbers} onselectdown={(e) => rowDown(e, id)} ongripdown={(e, open) => gripDown(e, id, open)} /></div
@@ -962,7 +980,7 @@
 		     Open button) under one test, so a plain value costs three blocks, not eight (scrolling draws
 		     every cell of each row that comes into view). -->{#each shape as c, j (c.field.id)}
 			{@const d = m.cell(id, c.field.id)}
-			{@const look = lookOf(at, j, onField === c.field.id, typing === c.field.id, fillAt === j)}
+			{@const look = lookOf(on, j, c.field.id)}
 			<div
 				role="gridcell"
 				id="dv-{id}-{c.field.id}"
