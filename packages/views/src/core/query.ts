@@ -12,7 +12,8 @@ import { nested } from './nest'
 import { nestResult, parentId, subitemDisplay, type Nesting, type SubitemCount } from './subitems'
 import { couldHold } from './could-hold'
 import { plainField } from './settings.svelte'
-import { columnOf, dictOf, grown, grownFrom, idsOf, isGrown, lowerTextOf, placesKnown, plainDictOf, positionsOf, settingsKey, type Dict } from './columns'
+import { clockKey } from './clock'
+import { columnOf, dictOf, grown, grownFrom, idsOf, isGrown, lowerTextOf, placesKnown, plainDictOf, positionsOf, QUIET, quietly, settingsKey, type Dict, type Quiet } from './columns'
 import { steadyVersion, type Version } from './changes'
 import { HIDDEN, keep, kept, OWN, SCOPE, SHOWN, VIEW, wider, type Counts, type Kept } from './kept'
 import { narrow, picks, rulesOf, type DictOf, type Rules } from './rules'
@@ -424,7 +425,7 @@ function arrange(source: DataSource, asked: ViewConfig): { result: QueryResult; 
 		q: view.search.trim().toLowerCase(),
 		sorts: sortsOf(source, view.sorts),
 	}
-	const { idx, rows, counts, stage } = rowsShown(source, ids, plan, dict)
+	const { idx, rows, counts, stage } = rowsShown(source, ids, plan, dict, (f) => cols.has(f))
 	const shown = lastRows.get(source)
 	lastRows.set(source, rows)
 	if (rows !== ids) notePlaces(rows, ids, idx)
@@ -458,15 +459,20 @@ type Plan = { scope: Rules | null; own: Rules | null; hidden: Set<string> | null
 type Shown = { idx: Int32Array; rows: string[]; counts: Counts; stage: Uint8Array | null }
 
 /** Runs a plan over the source's rows: what's kept from before is brought up to date or narrowed when it can be (core/kept), and worked out for every row when not. */
-function rowsShown(source: DataSource, ids: readonly string[], plan: Plan, dict: DictOf): Shown {
+function rowsShown(source: DataSource, ids: readonly string[], plan: Plan, dict: DictOf, read: (field: string) => boolean): Shown {
 	const n = ids.length
 	const { scope, own, hidden, filters, quick, q, sorts } = plan
 	const fields = q ? source.fields.filter((f) => f.type !== 'image' && couldHold(f, q)) : []
 	const parts = [scope, own, filters, quick]
 	/** What the plan's answers hang on besides the rows, as text; null when they can change with nothing here changing. */
 	const settle = (keys: (string | null)[]) => (keys.includes(null) ? null : keys.join('\u0002'))
-	/** A property's settings, and for a date the day and time zone its column was read under. */
-	const saysOf = (f: Field) => { const k = settingsKey(f); return k && f.type === 'date' ? `${k} ${dict(f.id).vocab.clock}` : k }
+	/** A property's settings, and for a date the day and time zone its column was read under (now, for one not read yet). */
+	const saysOf = (f: Field) => {
+		const k = settingsKey(f)
+		if (!k || f.type !== 'date') return k
+		const col = (source as DataSource & Quiet)[QUIET]?.(f.id, true)
+		return `${k} ${col === null ? clockKey() : (col ? dictOf(col) : dict(f.id)).vocab.clock}`
+	}
 	const says = fields.map(saysOf)
 	const texts = says.includes(null) ? null : (says as string[])
 	// A source growing by parts carries its own work over (searchRows, rankGrown); one that doesn't say how its rows change starts over.
@@ -514,13 +520,13 @@ function rowsShown(source: DataSource, ids: readonly string[], plan: Plan, dict:
 	if (steady && texts === null) {
 		// A search that reads names kept elsewhere (a ref's) isn't kept: it goes over the rows as they are without it.
 		const all = parts.every((r) => !r) && !hidden
-		const k = kept(source, { rules, order, q: '', texts: [], sift: all ? (idx) => idx : (idx, stage) => sift(idx, stage, false), compare })
+		const k = kept(source, { rules, order, q: '', texts: [], sift: all ? (idx) => idx : (idx, stage) => sift(idx, stage, false), compare, read })
 		if (k) {
 			const idx = searchRows(source, k.idx, q, dict)
 			return { idx, rows: listOf(idx), counts: k.counts, stage: k.stage }
 		}
 	} else if (steady) {
-		const k = kept(source, { rules, order, q, texts: texts!, sift, compare })
+		const k = kept(source, { rules, order, q, texts: texts!, sift, compare, read })
 		if (k) return arranged(k)
 	}
 	const keeps = steady && texts !== null
@@ -555,15 +561,15 @@ function rowsShown(source: DataSource, ids: readonly string[], plan: Plan, dict:
 	}
 	let loose = false
 	if (!inOrder && sorts.length) ({ idx, loose } = sortIdx(source, idx, sorts, dict))
-	const k = { rules: rules!, order: order!, q, texts: texts!, ids: steadyVersion(ids)!, cols: [] as [string, Version][], idx, rows: listOf(idx), stage, counts }
+	const k = { rules: rules!, order: order!, q, texts: texts!, ids: steadyVersion(ids)!, cols: [] as Kept['cols'], idx, rows: listOf(idx), stage, counts }
 	// Values the type can't put in order stay as they first show in the column, which any change can change.
 	if (keeps && !loose) {
-		const read = new Set([...sorts.map((x) => x.f.id), ...parts.flatMap((r) => r?.fields ?? []), ...fields.map((f) => f.id)])
-		for (const f of read) {
-			const v = steadyVersion(source.column!(f))
-			if (v) k.cols.push([f, v])
+		const by = new Set([...sorts.map((x) => x.f.id), ...parts.flatMap((r) => r?.fields ?? []), ...fields.map((f) => f.id)])
+		for (const f of by) {
+			const v = steadyVersion(quietly(source, f))
+			if (v) k.cols.push([f, v, read(f) || !!from?.cols.some(([g, , was]) => was && g === f)])
 		}
-		if (k.cols.length === read.size) keep(source, k)
+		if (k.cols.length === by.size) keep(source, k)
 	}
 	return { idx, rows: k.rows, counts, stage }
 }

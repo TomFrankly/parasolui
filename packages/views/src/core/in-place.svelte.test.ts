@@ -11,7 +11,7 @@ import { runQuery } from './query'
 import { summaryValue } from './summary'
 import { makeView, type ViewConfig } from './view'
 import { isState } from './is-state.svelte'
-import type { Field } from './model'
+import type { Field, Value } from './model'
 
 const FIELDS: Field[] = [
 	{ id: 'name', name: 'Name', type: 'text', primary: true },
@@ -174,6 +174,27 @@ describe('what an app changes in place', () => {
 			s.write([{ row: 'r0', field: 'n', value: 70 }])
 			expect(s.column('n')).toEqual([70, 50, 2, 60, 4, 5])
 		})
+	})
+
+	it('a column a view goes by, but looked at no row of, says what the rows do when it is first asked for', () => {
+		const fields: Field[] = [{ id: 'name', name: 'Name', type: 'text', primary: true }, { id: 'n', name: 'N', type: 'number' }, { id: 'on', name: 'On', type: 'date' }]
+		const rule = (field: string, op: string, value: Value) => ({ id: field, field, op, value })
+		for (const [n, part] of [
+			// One row needs no sorting; no row gets as far as the second rule; and both.
+			[1, { sorts: [{ field: 'on', dir: 'asc' }, { field: 'n', dir: 'asc' }] }],
+			[4, { filters: [rule('name', 'is', 'nobody'), rule('n', '>', 1), rule('on', 'filled', '')] }],
+			[4, { filters: [rule('name', 'is', 'R1')], sorts: [{ field: 'on', dir: 'desc' }, { field: 'n', dir: 'asc' }] }],
+		] as [number, Partial<ViewConfig>][]) {
+			const s = new MemorySource(structuredClone(fields), Array.from({ length: n }, (_, i) => ({ id: `r${i}`, values: { name: `R${n > 1 ? i : 1}`, n: i, on: '2026-01-01' } })), { raw: true })
+			const view = makeView(s.fields, { name: 'V', kind: 'table', ...part })
+			for (let k = 0; k < 3; k++) {
+				runQuery(s, view)
+				s.write([{ row: 'r0', field: 'name', value: `R${k + 5}` }])
+				runQuery(s, view)
+			}
+			Object.assign(s.data[n - 1].values, { n: 50, on: '2026-05-05' })
+			expect([s.column('n').at(-1), s.column('on').at(-1)]).toEqual([50, '2026-05-05'])
+		}
 	})
 
 	it('knows Svelte state from a plain object', () => {

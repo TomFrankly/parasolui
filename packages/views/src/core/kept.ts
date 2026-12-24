@@ -5,7 +5,7 @@
  * Only over a source that says how its arrays were made from one another (core/changes).
  */
 import type { DataSource } from './model'
-import { idsOf } from './columns'
+import { idsOf, quietly } from './columns'
 import { carryBytes, carryInts, carryList, changed, changeSince, inPlace, runs, steadyVersion, union, type Change, type Version } from './changes'
 
 /** How far a row got: let in by the view's scope, by its This Page rules, hidden by hand, there before the filters, and shown. */
@@ -26,9 +26,9 @@ export type Kept = {
 	q: string
 	/** The settings of the fields the search read (none without one). */
 	texts: readonly string[]
-	/** The source's rows it was worked out from, and the columns it read. */
+	/** The source's rows it was worked out from, and the columns it goes by, each with whether a row's value there was looked at. */
 	ids: Version
-	cols: [string, Version][]
+	cols: [string, Version, boolean][]
 	/** The rows that show, in order: their places in the source's rows, and their ids as last handed out (look before giving them again). */
 	idx: Int32Array
 	rows: string[]
@@ -47,6 +47,8 @@ export type Asked = {
 	sift: (idx: Int32Array, stage: Uint8Array) => Int32Array
 	/** Compares two rows by the view's sort, ties by place; NaN when the type can't say. Null without a sort. */
 	compare: () => ((i: number, j: number) => number) | null
+	/** Whether these looked at a row's value of a field. */
+	read: (field: string) => boolean
 }
 
 /** How many arrangements a source keeps, and how many rows they may hold together for each of its own. */
@@ -101,19 +103,19 @@ export function wider(source: DataSource, asked: { rules: string; order: string 
 	return best
 }
 /** Whether nothing an arrangement read has changed. */
-const current = (source: DataSource, k: Kept) => steadyVersion(source.rows) === k.ids && k.cols.every(([f, v]) => steadyVersion(source.column!(f)) === v)
+const current = (source: DataSource, k: Kept) => steadyVersion(source.rows) === k.ids && k.cols.every(([f, v]) => steadyVersion(quietly(source, f)) === v)
 
 /** What changed in the rows and the columns an arrangement read since it was made; null when that isn't known. */
-function since(source: DataSource, k: Kept): { change: Change; ids: Version; cols: [string, Version][] } | null {
+function since(source: DataSource, k: Kept): { change: Change; ids: Version; cols: Kept['cols'] } | null {
 	const ids = steadyVersion(source.rows)
 	let change = ids ? changeSince(k.ids, ids) : null
 	if (!ids || !change) return null
-	const cols: [string, Version][] = []
-	for (const [f, before] of k.cols) {
-		const after = steadyVersion(source.column!(f))
+	const cols: Kept['cols'] = []
+	for (const [f, before, read] of k.cols) {
+		const after = steadyVersion(read ? source.column!(f) : quietly(source, f))
 		const c = after && changeSince(before, after)
 		if (!after || !c) return null
-		cols.push([f, after])
+		cols.push([f, after, read])
 		change = { gone: union(change.gone, c.gone), came: union(change.came, c.came) }
 	}
 	// The rows that stayed are the same ones on both sides, or something was told wrong.
@@ -162,10 +164,10 @@ function upToDate(source: DataSource, k: Kept, asked: Asked): Kept | null {
 	const moved = !inPlace(change) && shifts(change, k.ids.length, n)
 	const to = moved ? placesOf(change, k.ids.length, n) : null
 	const out = whereIn(k.idx, change.gone, k.ids.length)
-	const compare = asked.compare() ?? ((i: number, j: number) => i - j)
+	let compare: ((i: number, j: number) => number) | null = null
 	let unsure = false
 	const order = (i: number, j: number) => {
-		const c = compare(i, j)
+		const c = (compare ??= asked.compare() ?? ((i, j) => i - j))(i, j)
 		if (c !== c) unsure = true
 		return c
 	}
@@ -210,7 +212,7 @@ function upToDate(source: DataSource, k: Kept, asked: Asked): Kept | null {
 	let m = 0
 	// The view's list says how it was made too, for what goes by it (the selection).
 	const list = sameRows || k.rows.length !== k.idx.length ? k.rows : changed(k.rows, carryList(k.rows, c, stayed + add.length, () => rows[add[m++]]), c)
-	return { ...k, ids, cols, idx, rows: list, stage, counts }
+	return { ...k, ids, cols: cols.map(([f, v, read]) => [f, v, read || asked.read(f)]), idx, rows: list, stage, counts }
 }
 /** Whether any row that stayed has another place after a change. */
 function shifts(c: Change, before: number, after: number): boolean {

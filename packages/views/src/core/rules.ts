@@ -178,6 +178,8 @@ function marks(node: Node, idx: Int32Array, ask: Uint8Array, dict: DictOf): Uint
 	const n = idx.length
 	if ('test' in node) {
 		const out = new Uint8Array(n)
+		// A rule no row gets to doesn't read its column.
+		if (!ask.includes(1)) return out
 		const d = dict(node.field)
 		const memo = answers(node, d)
 		const { slot, distinct } = d

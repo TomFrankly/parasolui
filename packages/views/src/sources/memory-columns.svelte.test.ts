@@ -135,6 +135,32 @@ describe('MemorySource columns', () => {
 		expect(step(() => s.updateField('n', { name: 'M' }))).toMatchObject({ name: null, k: [] })
 	})
 
+	it.each(['removeField', 'by the app'])('of a property that’s gone are gone too (%s): the rows load again, and one of its id starts over', (how) => {
+		const s = new MemorySource(structuredClone(FIELDS), [{ id: 'r', values: { n: 1 } }])
+		expect([s.column('n'), s.column('due')]).toEqual([[1], [null]])
+		if (how === 'removeField') s.removeField('n')
+		else s.fields = s.fields.filter((f) => f.id !== 'n')
+		expect(s.column('n')).toEqual([null])
+		s.load([{ id: 'r', values: { n: 2 } }, { id: 'q', values: {} }])
+		expect([s.column('n'), s.column('due')]).toEqual([[null, null], [null, null]])
+		s.fields = [...s.fields, { id: 'n', name: 'N', type: 'number' }]
+		expect(s.column('n')).toEqual([2, null])
+	})
+
+	it('are read again where a write came along with other rows, as far as an app has asked for them', () => {
+		const s = new MemorySource(structuredClone(FIELDS), Array.from({ length: 3 }, (_, i) => ({ id: `r${i}`, values: { n: i } })), { raw: true })
+		s.loading = true
+		s.write([{ row: 'r0', field: 'n', value: 7 }])
+		expect(s.column('n')).toEqual([7, 1, 2])
+		s.data[2].values.n = 55
+		s.put([{ id: 'r1', values: { n: 9 } }, { id: 'new', values: { n: 8 } }])
+		expect(s.column('n')).toEqual([7, 9, 55, 8])
+		// Loaded again, and changed before anyone asks.
+		s.load(s.data.map((r) => ({ id: r.id, values: { ...r.values } })))
+		s.data[0].values.n = 66
+		expect(s.column('n')).toEqual([66, 9, 55, 8])
+	})
+
 	it('of a formula an app’s runner works out: again after a change to any property, which it may read', () => {
 		const s = new MemorySource(structuredClone(FIELDS), [{ id: 'r', values: { n: 1 } }], { formulas: { run: (_f, all) => ({ value: all.find((x) => x.id === 'n')!.name }) } })
 		expect(s.column('label')).toEqual(['N'])

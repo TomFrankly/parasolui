@@ -17,7 +17,7 @@ import type { FieldKinds } from '../core/kinds'
 import { isRich, joinRich, plainText, richText } from '../core/rich'
 import { newId } from '../core/view'
 import { isPicture, type PictureValue } from '../core/picture'
-import { grown, grownFrom, handOut, objectsStand, positionsOf, SURE, type Places } from '../core/columns'
+import { grown, grownFrom, handOut, objectsStand, positionsOf, QUIET, SURE, type Places } from '../core/columns'
 import { heldIn, holdsStill, type Held } from '../core/held'
 import { isState } from '../core/is-state.svelte'
 import { sameList } from '../core/places'
@@ -975,7 +975,12 @@ export class MemorySource implements DataSource {
 	column(field: string): readonly Value[] {
 		return this.#columnOf(field, true)
 	}
-	#columnOf(field: string, asked = false): readonly Value[] {
+	[QUIET](field: string, held = false): readonly Value[] | null {
+		return held ? this.#columnOf(field, false, true) : this.#columnOf(field)
+	}
+	#columnOf(field: string, asked?: boolean): readonly Value[]
+	#columnOf(field: string, asked: boolean, held: true): readonly Value[] | null
+	#columnOf(field: string, asked = false, held = false): readonly Value[] | null {
 		const rows = this.rows
 		const epoch = this.#epoch
 		const all = this.#colAll
@@ -985,12 +990,13 @@ export class MemorySource implements DataSource {
 		const type = f.type
 		// A formula reads the row's other values, so any written value can change it.
 		const ver = (formula ? this.#colVer['\u0000'] : this.#colVer[field]) ?? 0
-		return untrack((): readonly Value[] => {
+		return untrack((): readonly Value[] | null => {
 			const c = this.#columns.get(field)
 			const kept = c && c.epoch === epoch && c.formula === formula && c.type === type && c.ver === ver
 			/** Whether no property has changed since. */
 			const settled = kept && c.all === all
 			const same = settled && c.rows === rows
+			if (held) return same && !c.late?.size && !this.#pending.size && !this.#copies.size ? c.values : null
 			// While a step is under way what it wrote is noted nowhere yet (and raw rows are copies elsewhere): read those, keep nothing.
 			if (this.#copies.size || (same && this.#pending.size)) {
 				const was = same && !formula && this.#caughtUp(c, f)
@@ -1019,7 +1025,7 @@ export class MemorySource implements DataSource {
 				return values
 			}
 			// Rows added at the end: the column before, and the new rows' values.
-			if (stands && adds) {
+			if (stands && adds && (c.asked || !asked)) {
 				const was = this.#caughtUp(c, f)
 				const added: Value[] = new Array(data.length - c.rows.length)
 				for (let i = c.rows.length; i < data.length; i++) added[i - c.rows.length] = valueOf(data[i])
@@ -1202,6 +1208,8 @@ export class MemorySource implements DataSource {
 		for (const [field, c] of this.#columns) {
 			const keep = c.epoch === epoch && sure.has(field)
 			c.epoch = untrack(() => this.#epoch)
+			// What the rows hold by the next time an app asks is what it gets.
+			c.asked = false
 			this.#noteLate(field, c, keep, c.formula ? other : other.concat(given.get(field) ?? []), c.ver)
 		}
 	}
@@ -1236,7 +1244,11 @@ export class MemorySource implements DataSource {
 				const ver = (this.#colVer[field] ?? 0) + 1
 				const c = this.#columns.get(field)
 				// A formula's column is below: it reads any field.
-				if (c && !c.formula) this.#noteLate(field, c, c.ver === ver - 1, rows, ver)
+				if (c && !c.formula) {
+					// Written along with other rows coming or going: looked over at the next ask, as every row is read then.
+					if (c.rows !== this.rows) c.asked = false
+					this.#noteLate(field, c, c.ver === ver - 1, rows, ver)
+				}
 				this.#colVer[field] = ver
 			}
 			for (const [field, c] of this.#columns) {
