@@ -545,22 +545,23 @@ function rowsShown(source: DataSource, ids: readonly string[], plan: Plan, dict:
 		counts = from.counts
 		idx = inOrder ? from.idx : placesAt(stage, SHOWN)
 		if (from.q !== q) {
-			// Searched in the source's order: in the view's, each value is somewhere else in memory, which takes longer than the search.
 			const sorted = inOrder && sorts.length > 0
 			const found = search(sorted ? placesAt(stage, SHOWN) : idx)
 			for (let i = 0; i < n; i++) stage[i] &= ~SHOWN
 			for (let k = 0; k < found.length; k++) stage[found[k]] |= SHOWN
-			const now = stage
-			idx = sorted ? idx.filter((i) => now[i] & SHOWN) : found
+			idx = sorted ? thoseShown(idx, stage, found.length) : found
 		}
 	} else {
-		let all = from?.idx
+		// Every row, sorted already: gone over in the source's order, and then the sorted ones that show.
+		const sorted = from && sorts.length ? from.idx : null
+		let all = sorted && everyone ? sorted : !sorted && from?.idx
 		if (!all) {
 			all = new Int32Array(n)
 			for (let i = 0; i < n; i++) all[i] = i
 		}
 		if (!everyone) stage = new Uint8Array(n)
 		idx = stage ? sift(all, stage) : all
+		if (sorted && stage) idx = thoseShown(sorted, stage, idx.length)
 		counts = stage ? countOf(stage) : { scope: n, own: n, hidden: 0, view: n }
 		// Every row of a source filling in parts (its list `grown` from the one before), in its order:
 		// the source's own list, so what's kept for it (each row's place, carried over part to part)
@@ -585,6 +586,17 @@ function rowsShown(source: DataSource, ids: readonly string[], plan: Plan, dict:
 		if (k.cols.length === by.size) keep(source, k)
 	}
 	return { idx, rows: k.rows, counts, stage }
+}
+/**
+ * The rows of a sorted list that show, as many as the stage says do. A search or a filter goes over the
+ * rows in the source's order and this puts what it found in the view's: in the view's own order each
+ * value is somewhere else in memory, which takes longer than the test of it.
+ */
+function thoseShown(sorted: Int32Array, stage: Uint8Array, count: number): Int32Array {
+	if (count === sorted.length) return sorted
+	const out = new Int32Array(count)
+	for (let k = 0, o = 0; o < count; k++) if (stage[sorted[k]] & SHOWN) out[o++] = sorted[k]
+	return out
 }
 /** The places a stage marks, in the source's order. */
 function placesAt(stage: Uint8Array, how: number): Int32Array {

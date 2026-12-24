@@ -292,12 +292,13 @@ describe('a view kept up to date', () => {
 	it('counts a column once for its calculations, and again only when it changed', () => {
 		const s = new MemorySource(structuredClone(FIELDS), Array.from({ length: 300 }, (_, i) => ({ id: `r${i}`, values: { name: `Name ${i}`, n: i / 10 } })), { raw: true })
 		const rows = runQuery(s, makeView(s.fields, {})).rows
-		const read = vi.spyOn(s, 'cell')
+		const read = vi.spyOn(MemorySource.prototype, 'cell')
 		const all = () => ['sum', 'avg', 'min', 'max', 'unique'].map((k) => summarize(s, rows, s.fields[1], k))
 		expect(all()).toEqual(['4,485', '14.95', '0', '29.9', '300'])
 		s.write([{ row: 'r0', field: 'n', value: 100 }])
 		expect(all()).toEqual(['4,585', '15.28', '0.1', '100', '300'])
 		expect(read).not.toHaveBeenCalled()
+		read.mockRestore()
 	})
 
 	it('keeps only so many arrangements', () => {
