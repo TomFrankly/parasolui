@@ -71,7 +71,8 @@ describe('openMarkdown', () => {
 	it('keeps the style of a file that changed on disk, whose blocks the editor has under other ids', () => {
 		const first = openMarkdown(STYLED, schema);
 		// As much of an editor as taking a page in needs (this schema has no DOM).
-		const view = { state: EditorState.create({ doc: first.doc }), dispatch: (tr: Transaction) => void (view.state = view.state.apply(tr)) };
+		let state = EditorState.create({ doc: first.doc });
+		const view = { get state() { return state; }, dispatch(tr: Transaction) { state = state.apply(tr); } };
 		for (const file of [STYLED.replace('* one', '* one, and more').replace('***', '***\n\nNew.'), `New first.\n\n${STYLED.replace(/^---[^]*?---\n\n\n/, '')}`]) {
 			const open = openMarkdown(file, schema);
 			expect(reloadDoc(view as unknown as EditorView, open.doc)).toBe(true);
@@ -168,9 +169,9 @@ describe('openMarkdown', () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 		const kept = write.get('paragraph')!;
 		const open = openMarkdown('* a\n\nb\n', schema);
-		write.set('paragraph', (...given) => {
+		write.set('paragraph', (): never => {
 			write.set('paragraph', kept);
-			throw new Error(`not now: ${given.length}`);
+			throw new Error('not now');
 		});
 		try {
 			expect(open.write(typed(open.doc, 'b', 'c'))).toBe('- a\n\nc\n');
