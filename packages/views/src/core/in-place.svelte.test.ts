@@ -212,6 +212,24 @@ describe('what an app changes in place', () => {
 		setRefResolver(null)
 	})
 
+	it('an option renamed in place leaves the groups as they are until a row changes, whatever was grouped in between', () => {
+		const fields: Field[] = [{ id: 'name', name: 'Name', type: 'text', primary: true }, { id: 'kind', name: 'Kind', type: 'choice', options: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }] }]
+		const s = new MemorySource(fields, Array.from({ length: 6 }, (_, i) => ({ id: `r${i}`, values: { name: `R${9 - i}`, kind: 'ab'[i % 2] } })), { raw: true })
+		const by = (dir: 'asc' | 'desc') => makeView(fields, { name: 'V', kind: 'table', sorts: [{ field: 'name', dir }], group: { field: 'kind', collapsed: [] } })
+		const labels = (dir: 'asc' | 'desc') => runQuery(s, by(dir)).groups!.map((g) => g.label)
+		expect([labels('asc'), labels('desc')]).toEqual([['A', 'B'], ['A', 'B']])
+		const before = runQuery(s, by('asc')).groups!.map((g) => g.rows)
+		labels('desc')
+		s.fields[1].options![0].label = 'New'
+		expect([labels('asc'), labels('desc')]).toEqual([['A', 'B'], ['A', 'B']])
+		expect(runQuery(s, by('asc')).groups!.map((g) => g.rows)).toEqual(before)
+		s.moveRows(['r5'], 0)
+		expect([labels('asc'), labels('desc')]).toEqual([['New', 'B'], ['New', 'B']])
+		// Told of it, they have the new name at once.
+		s.updateField('kind', { options: [{ id: 'a', label: 'Newer' }, { id: 'b', label: 'B' }] })
+		expect(labels('asc')).toEqual(['Newer', 'B'])
+	})
+
 	it('knows Svelte state from a plain object', () => {
 		const list = $state([{ id: 'a', values: { tags: ['x'] } }])
 		expect([list, list[0], list[0].values, list[0].values.tags].map(isState)).toEqual([true, true, true, true])
