@@ -34,7 +34,6 @@
  */
 import { untrack } from 'svelte'
 import { SvelteMap } from 'svelte/reactivity'
-import { sameValue } from '@parasolui/ui/merge-values'
 import type { Abilities, CellData, DataSource, Field, Value } from '../core/model'
 import type { FieldKinds } from '../core/kinds'
 import { HeldIndex, isPendingRow, pageQueryKey, type PageAnswer, type PageQuery, type PageRequest, type PageRow, type PagedSupports } from '../core/paged'
@@ -335,14 +334,16 @@ export class PagedSource implements DataSource {
 	#take(p: number, answer: PageAnswer) {
 		const total = Math.max(0, Math.floor(answer.total))
 		const rows = (answer.rows ?? []).slice(0, this.pageSize)
-		// A page asked for again (a quiet refresh) lets go of the rows it no longer has. The same rows again wake nothing.
+		// A page asked for again (a quiet refresh) lets go of the rows it no longer has.
 		const before = this.#pages.get(p)?.rows
 		const same = total === this.total && !!before && before.length === rows.length && before.every((r, i) => r.id === rows[i].id)
 		this.#pages.delete(p)
 		this.#pages.set(p, { rows })
 		for (const r of rows) {
-			const [held, values] = [this.#values.get(r.id), r.values ?? {}]
-			if (!held || !sameValue(held, values)) this.#values.set(r.id, values)
+			const values = r.values ?? {}
+			// (An app may hand over the object it gave before, changed since: that wakes nothing by itself.)
+			if (values === this.#values.get(r.id)) this.#values.delete(r.id)
+			this.#values.set(r.id, values)
 		}
 		if (before && !same) this.#forget(before)
 		if (total !== this.total) {

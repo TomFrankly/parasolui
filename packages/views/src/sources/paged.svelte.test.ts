@@ -70,7 +70,7 @@ describe('PagedSource', () => {
 		expect(s.cell(all(s)[100], 'url').value).toBe(null)
 	})
 
-	it('an answer wakes only the values it changed, and the same rows again nothing', async () => {
+	it('an answer wakes only the values it brings', async () => {
 		const data = server(300)
 		const { asked, fetch } = controlled(data)
 		const s = new PagedSource(structuredClone(FIELDS), fetch, { pageSize: 50, maxPages: 3, initial: { total: 300, rows: answerPage(data, { ...q(), offset: 0, limit: 50 }).rows, query: q() } })
@@ -82,12 +82,13 @@ describe('PagedSource', () => {
 		flushSync()
 		s.setQuery(q())
 		woken.length = 0
-		asked[0].answer()
-		await settle()
-		expect(woken).toEqual([])
 		asked[1].answer()
 		await settle()
 		expect(woken).toEqual(['rows 100 1'])
+		woken.length = 0
+		asked[0].answer()
+		await settle()
+		expect(woken).toEqual(['l0 0', 'l1 14', 'l49 6'])
 		woken.length = 0
 		data.write([{ row: 'l1', field: 'hits', value: 99 }])
 		s.refresh()
