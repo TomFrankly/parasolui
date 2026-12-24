@@ -1,28 +1,75 @@
 /**
- * While everything on a page fits, its scroll has no scrollbar, but the gutter kept for one
- * (`scrollbar-gutter: stable`) is still a strip nothing can draw in: a cover stops short of the
- * pane's end edge with blank page beside it. This marks the scroll `data-gutter-open` while its
- * content fits, and PageShell's CSS then keeps the same room as padding, which the cover can bleed
- * into. The column's width is the same both ways, so nothing moves as a page starts to scroll.
+ * A page's scroll keeps its scroll bar's room while nothing scrolls (`scrollbar-gutter: stable`),
+ * and this puts the same room on its start side (`--parasol-end-gutter`, on the page), so the column
+ * sits in the middle. While everything on the page fits, that kept room is still a strip nothing can
+ * draw in: a cover stops short of the pane's end edge with blank page beside it. So the scroll is
+ * marked `data-gutter-open` while its content fits, and PageShell's CSS then keeps the same room as
+ * padding, which the cover can bleed into. The column's width is the same both ways, so nothing
+ * moves as a page starts to scroll.
  *
- *   <div class="dv-scroll" {@attach gutterVariable()} {@attach openGutter}>
+ *   <div class="dv-scroll" {@attach pageGutter}>
+ *
+ * Measuring in the middle of drawing a page lays the whole page out an extra time, so a page starts
+ * with the room the last one had, and everything after is read as the browser reports a size, when
+ * the layout is done and nothing has painted yet.
  */
-export function openGutter(el: HTMLElement) {
-	const set = () => el.toggleAttribute('data-gutter-open', el.scrollHeight <= el.clientHeight)
-	const sizes = new ResizeObserver(set)
+import { endGutter } from '@parasolui/ui/scroll-area'
+
+const VARIABLE = '--parasol-end-gutter'
+/** An open scroll has given its room up, so its width says nothing: it's measured again once a resize has stopped. */
+const SETTLED_MS = 200
+
+/** The last page's scroll bar room, in px. */
+let last: number | null = null
+
+export function pageGutter(el: HTMLElement) {
+	const page = el.closest<HTMLElement>('.dv-page') ?? el
+	const isOpen = () => el.hasAttribute('data-gutter-open')
+	let set: number | null = null
+	const put = (room: number) => {
+		// `empty`'s own viewer has no scroll bar here: that's not what the next page starts with.
+		if (!el.hasAttribute('data-empty')) last = room
+		if (room !== set) page.style.setProperty(VARIABLE, `${(set = room)}px`)
+	}
+	/** The room of an open scroll: its gutter is put back while it's measured. */
+	const closedRoom = () => {
+		el.style.setProperty('scrollbar-gutter', 'stable')
+		const room = endGutter(el)
+		el.style.removeProperty('scrollbar-gutter')
+		return room
+	}
+	put(last ?? endGutter(el))
+
+	let zoom = devicePixelRatio
+	let timer: ReturnType<typeof setTimeout> | undefined
+	const sizes = new ResizeObserver((entries) => {
+		const fits = el.scrollHeight <= el.clientHeight
+		if (entries.some((e) => e.target === el)) {
+			clearTimeout(timer)
+			if (!isOpen()) put(endGutter(el))
+			else if (zoom !== devicePixelRatio) put(closedRoom())
+			else timer = setTimeout(() => isOpen() && put(closedRoom()), SETTLED_MS)
+			zoom = devicePixelRatio
+		}
+		if (fits !== isOpen()) el.toggleAttribute('data-gutter-open', fits)
+	})
 	const watch = () => {
-		sizes.disconnect()
-		sizes.observe(el)
 		for (const child of el.children) sizes.observe(child)
 	}
+	sizes.observe(el)
 	watch()
-	set()
 	// A cover or a tab's body added or taken away.
-	const children = new MutationObserver(watch)
+	const children = new MutationObserver((changes) => {
+		for (const c of changes) for (const gone of c.removedNodes) if (gone instanceof Element) sizes.unobserve(gone)
+		watch()
+		// One taken away reports no size, and what's left may keep its own.
+		sizes.unobserve(el)
+		sizes.observe(el)
+	})
 	children.observe(el, { childList: true })
 	return () => {
+		clearTimeout(timer)
 		sizes.disconnect()
 		children.disconnect()
-		el.removeAttribute('data-gutter-open')
 	}
 }
