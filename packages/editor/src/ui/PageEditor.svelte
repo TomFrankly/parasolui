@@ -84,6 +84,12 @@
 	/** What makes one page of two (the page changed somewhere else while someone types here), loaded once the page has shown. */
 	const merging = lazy(() => import('./changed-elsewhere'), 'The code that joins two versions of a page')
 
+	/**
+	 * Times a page was handed back by an editor already gone, whose first try threw. That page is older than
+	 * what another editor of it has saved since, so that one's next save is the whole page, not what changed.
+	 */
+	const lateSaves = new Map<string, number>()
+
 	/** The keyboard toolbar and the held block's card are a touch screen's, so they load apart from the page. */
 	const touchTools = whenTouched(() => import('./touch-tools'))
 </script>
@@ -409,6 +415,8 @@
 	let had: Node | null | undefined
 	/** The JSON last handed back: when it comes back as `doc`, it is this page's own save. */
 	let lastHanded: unknown = null
+	/** `lateSaves` as this editor last knew it. */
+	let lateSeen = untrack(() => lateSaves.get(owner) ?? 0)
 	/** The versions of the page known here: what a new `doc` is checked against (known-pages.ts). */
 	const known = new KnownPages()
 	/** The JSON objects seen so far, handed back or given: one seen before is put back on purpose, not a fresh copy from a store. */
@@ -541,6 +549,9 @@
 			since = 0
 		}
 		known.add(d)
+		const late = (lateSaves.get(owner) ?? 0) + (view?.isDestroyed ? 1 : 0)
+		if (late !== lateSeen) had = undefined
+		if (late) lateSaves.set(owner, (lateSeen = late))
 		try {
 			const out = handed(d)
 			const now = out === null ? null : d
@@ -1030,12 +1041,16 @@
 		if (view) keepCaret(owner, view, focused || view.hasFocus() || Date.now() - blurredAt < JUST_LEFT)
 		undoSurface.unregister()
 		titled?.leave()
-		takeIn(true)
-		save(true)
-		clearTimeout(errorTimer)
-		unregisterReveal?.()
-		unregisterView?.()
-		view?.destroy()
+		try {
+			takeIn(true)
+			save(true)
+		} finally {
+			// An `onchange` that throws gets the page again later (handOver); the editor is gone all the same.
+			clearTimeout(errorTimer)
+			unregisterReveal?.()
+			unregisterView?.()
+			view?.destroy()
+		}
 	})
 </script>
 

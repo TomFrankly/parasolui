@@ -2,7 +2,7 @@
 // whatever happens in between.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/svelte'
-import { flushSync } from 'svelte'
+import { flushSync, mount, unmount } from 'svelte'
 import type { Node } from 'prosemirror-model'
 import { docJSON } from '../model/read'
 import type { PageChange } from '../model/page-change'
@@ -162,5 +162,65 @@ describe('PageEditor’s change', () => {
 			cleanup()
 		}
 		expect(partly).toBeGreaterThan(whole * 3)
+	})
+})
+
+describe('a page the app took away or got late', () => {
+	it('emptied by the app, the next save has every block, the ones it had before too', async () => {
+		const e = open(page('One', 'Two'))
+		e.app.kept = null
+		e.give(null)
+		await vi.dynamicImportSettled()
+		e.pause()
+		const { state } = e.view()
+		expect(state.doc.textContent).toBe('')
+		// The old first block again, as a paste or an undo brings it.
+		e.view().dispatch(state.tr.replaceWith(0, state.doc.content.size, readPage(page('One', 'New')).doc.content))
+		e.pause()
+		expect(e.app.kept).toEqual(page('One', 'New'))
+	})
+
+	it('a closed editor’s second try leaves another editor of the page saving all of it next, not what changed over the older one', async () => {
+		vi.spyOn(console, 'error').mockImplementation(() => {})
+		let busy = false
+		const app = { kept: page('One', 'Two', 'Three') as Page, whole: 0 }
+		const onchange = (next: unknown, _id: string, change?: PageChange) => {
+			if (busy) throw new Error('busy')
+			if (change) {
+				const content = [...app.kept!.content]
+				content.splice(change.from, change.to - change.from, ...copy(change.blocks))
+				app.kept = { ...app.kept!, content }
+			} else {
+				app.whole++
+				app.kept = copy(next) as Page
+			}
+		}
+		const start = () => {
+			let handle: PageEditorHandle | undefined
+			const editor = mount(PageEditor, { target: document.body, props: { id: 'late', doc: copy(app.kept), onchange, onready: (h: PageEditorHandle) => (handle = h) } as never })
+			flushSync()
+			return { close: () => unmount(editor), type: (text: string, at: number) => handle!.view.dispatch(handle!.view.state.tr.insertText(text, at)), now: () => docJSON(handle!.view.state.doc) }
+		}
+		const first = start()
+		first.type('A', 1)
+		busy = true
+		await expect(first.close()).rejects.toThrow('busy')
+		busy = false
+		const second = start()
+		second.type('B', 1)
+		vi.advanceTimersByTime(2000)
+		expect(app.kept).toEqual(second.now())
+		vi.advanceTimersByTime(4000)
+		expect(app.kept).not.toEqual(second.now())
+		app.whole = 0
+		second.type('C', 1)
+		vi.advanceTimersByTime(2000)
+		expect(app.kept).toEqual(second.now())
+		expect(app.whole).toBe(1)
+		second.type('D', 1)
+		vi.advanceTimersByTime(2000)
+		expect(app.kept).toEqual(second.now())
+		expect(app.whole).toBe(1)
+		await second.close()
 	})
 })
