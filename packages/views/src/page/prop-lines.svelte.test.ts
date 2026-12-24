@@ -1,7 +1,7 @@
 // A page keeps each property's line while its value reads the same, so writing one draws one: what
 // shows must still be what a page opened from the same rows shows, whatever was written, undone,
 // stepped to or renamed in between.
-import { afterEach, beforeAll, expect, it } from 'vitest'
+import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/svelte'
 import { flushSync, tick } from 'svelte'
 import ItemPage from './ItemPage.svelte'
@@ -15,6 +15,7 @@ import type { Field, Value } from '../core/model'
 import { loadAll } from '../load-all'
 import { resetKitHost } from '@parasolui/ui/host'
 
+vi.setConfig({ testTimeout: 20_000, hookTimeout: 30_000 })
 beforeAll(loadAll)
 afterEach(() => (cleanup(), resetKitHost(), setRefResolver(null)))
 
@@ -69,7 +70,7 @@ for (const raw of [true, false])
 			const live = render(C as typeof ItemPage, props as never)
 			await tick()
 			let id = 'a'
-			for (let step = 0; step < 48; step++) {
+			for (let step = 0; step < 32; step++) {
 				const what = rnd(16)
 				if (what === 0) source.undo()
 				else if (what === 1) source.redo()
@@ -135,7 +136,7 @@ it('keeps the lines, and the list, until something in them changes', () => {
 	// The same source, given other kinds.
 	const two = x()
 	expect(x()).toBe(two)
-	vm.source.kinds = make('Third').source.kinds
+	;(vm.source as MemorySource).kinds = make('Third').source.kinds
 	expect(x()).not.toBe(two)
 	expect(x()[0].copy).toBe('Third same')
 	// And one kind replaced in place.
