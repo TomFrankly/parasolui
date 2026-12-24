@@ -31,7 +31,6 @@
 	import { shellTooltip } from "../../desktop/shellTooltip.svelte";
 	import { Button } from "../button/index.js";
 	import LatePortal from "../../LatePortal.svelte";
-	import { once } from "../../bits-root";
 	import { selectTriggerClass } from "../select/trigger.variants.js";
 	import {
 		menuIndicatorClass,
@@ -172,8 +171,6 @@
 	} & MenuWidthProps = $props();
 	// Inside a DesktopShell, flip and shift against the shell, not only the window.
 	const shellBoundary = popupBoundary();
-	/** Nothing of the list is drawn before it first opens (LatePortal). */
-	const opened = once(() => open);
 
 	// What the select-style trigger shows. While a search filters `items` the chosen rows may be
 	// out of them: the trigger keeps what it showed before the search.
@@ -231,6 +228,9 @@
 		return out;
 	});
 
+	/** The options in all the sections: each says which of them it is, as a browser counts them in a whole list. */
+	const optionCount = $derived(sections.reduce((n, section) => n + section.rows.length, 0));
+
 	// A long list draws the options near its scroll position and the highlighted one, with gaps for
 	// the rest. Only with rows that are all one line, and as wide as their labels: the kit's own, or
 	// an app's that says so (`evenRows`).
@@ -257,8 +257,6 @@
 		const top = tops[at] + (highlighted - sections[at].rows[0]) * rowH;
 		return top + rowH > near.from && top < near.to ? -1 : highlighted;
 	});
-	/** The rows that make a long list as wide as if it drew every option. */
-	let widest = $state.raw<T[]>([]);
 	let holdEl: HTMLElement | null = $state(null);
 
 	/** Draws what's near the scroll position, once that's half the overscan from where it was. */
@@ -276,20 +274,27 @@
 		if (headers.some((h, i) => h !== headerH[i])) headerH = headers;
 		look();
 	}
-	let measureText: Measure | null = null;
+	let measureText = $state.raw<Measure | null>(null);
 	const charWidths = new Map<string, number>();
+	/** The rows that make a long list as wide as if it drew every option. Always of the rows there are now: `label` may know no others. */
+	const widest = $derived.by(() => {
+		if (!long) return [];
+		const options = items.filter((row) => !header(row));
+		return measureText ? widestLabels(options.map(label), measureText, charWidths).map((at) => options[at]) : options.slice(0, 1);
+	});
 	$effect(() => {
 		if (!long || !holdEl) return;
-		const text = holdEl.querySelector("[data-slot=menu-item-text]") ?? holdEl;
-		const options = items.filter((row) => !header(row));
-		const labels = options.map(label);
+		void widest;
 		untrack(() => {
-			if ((measureText ??= measureAs(text))) widest = widestLabels(labels, measureText, charWidths).map((at) => options[at]);
+			measureText ??= measureAs(holdEl!.querySelector("[data-slot=menu-item-text]") ?? holdEl!);
 			measure();
 		});
 	});
 	/** On a row that only holds the width: it can't be found by an id or a test id. */
-	const unnamed = (el: HTMLElement) => el.querySelectorAll("[id], [data-testid]").forEach((e) => (e.removeAttribute("id"), e.removeAttribute("data-testid")));
+	const unnamed = (row: T) => (el: HTMLElement) => {
+		void row;
+		el.querySelectorAll("[id], [data-testid]").forEach((e) => (e.removeAttribute("id"), e.removeAttribute("data-testid")));
+	};
 	/** On the list and on one option while the list is long: a new size of either is measured. */
 	const resized = (el: HTMLElement) => {
 		if (typeof ResizeObserver === "undefined") return;
@@ -489,7 +494,7 @@
 			{/snippet}
 		</PopoverPrimitive.Trigger>
 	{/if}
-	<LatePortal drawn={opened()}>
+	<LatePortal drawn={open}>
 		<PopoverPrimitive.Content
 			data-slot="combobox-content"
 			collisionBoundary={shellBoundary()}
@@ -610,6 +615,7 @@
 				{@attach long && resized}
 			>
 				{#snippet options(rows: number[], section: number)}
+					{@const heads = section + (sections[0].header < 0 ? 0 : 1)}
 					{@const { parts, gaps } = partsOf(rows.length, long ? tops[section] : 0, rowH, long ? near : ALL, far < 0 ? -1 : rows.indexOf(far))}
 					{#each parts as at (at < 0 ? GAP_KEYS[-at - 1] : key(items[rows[at]]))}
 						{#if at < 0}
@@ -627,8 +633,8 @@
 								tabindex="-1"
 								aria-selected={isSelected}
 								aria-disabled={disabled(row) || undefined}
-								aria-setsize={long ? rows.length : undefined}
-								aria-posinset={long ? at + 1 : undefined}
+								aria-setsize={long ? optionCount : undefined}
+								aria-posinset={long ? index - heads + 1 : undefined}
 								data-slot="combobox-item"
 								data-highlighted={isHighlighted ? "" : undefined}
 								data-disabled={disabled(row) ? "" : undefined}
@@ -671,8 +677,8 @@
 				{#if long}
 					<!-- As tall as nothing: these hold the list's width, and an option's height is read from them. -->
 					<div bind:this={holdEl} aria-hidden="true" class="invisible h-0 overflow-hidden">
-						{#each widest.length ? widest : items.slice(0, 1) as row, i (i)}
-							<div class={cn(menuItemClass, menuOptionTextClass, menuIndicatorPadClass)} {@attach i === 0 && resized} {@attach unnamed}>
+						{#each widest as row, i (i)}
+							<div class={cn(menuItemClass, menuOptionTextClass, menuIndicatorPadClass)} {@attach i === 0 && resized} {@attach unnamed(row)}>
 								<span class={menuIndicatorClass}></span>
 								<span class="flex min-w-0 flex-1 items-center gap-(--parasol-menu-item-gap)">
 									{#if itemSnippet}

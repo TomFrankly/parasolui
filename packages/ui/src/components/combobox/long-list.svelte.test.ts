@@ -1,5 +1,5 @@
 // What a long Combobox draws, against the plain way: every option, each at its place.
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render } from '@testing-library/svelte'
 import { createRawSnippet, tick } from 'svelte'
 import Combobox from './combobox.svelte'
@@ -38,13 +38,15 @@ it('draws the options near the scroll position and the highlighted one, with gap
 })
 
 it('finds the widest labels, whatever their characters', () => {
-	const chars = [...'iIlWMm .,aAVTo', 'é', '日', '👩‍👩‍👧', 'ع', '\u0301']
+	const chars = [...'iIlWMm .,aAVTo\t\n', 'é', '日', '👩‍👩‍👧', 'ع', '\u0301']
 	const width = (c: string) => 2 + (c.codePointAt(0)! % 17)
 	const measure = (text: string) => [...text].reduce((w, c) => w + width(c), 0) + (text.includes('AV') ? -1.5 : 0) + (text.includes('To') ? 0.4 : 0)
 	for (let run = 0; run < 400; run++) {
 		const labels = Array.from({ length: rnd(300) }, () => Array.from({ length: rnd(20) }, () => chars[rnd(chars.length)]).join(''))
-		const plain = labels.map(measure).sort((a, b) => b - a).slice(0, 4)
-		expect(widestLabels(labels, measure).map((at) => measure(labels[at]))).toEqual(plain)
+		// A run of white space is drawn as one space, and none at the ends.
+		const drawn = labels.map((l) => l.replace(/\s+/g, ' ').trim())
+		const plain = drawn.map(measure).sort((a, b) => b - a).slice(0, 4)
+		expect(widestLabels(labels, measure).map((at) => measure(drawn[at]))).toEqual(plain)
 	}
 })
 
@@ -66,13 +68,17 @@ describe('the list', () => {
 	const input = () => document.querySelector<HTMLInputElement>('input[role=combobox]')!
 	const active = () => document.getElementById(input().getAttribute('aria-activedescendant')!)
 
-	it('says where each option is among all of its section', async () => {
+	it('says which option each is, counted through the sections as a browser does in a whole list', async () => {
 		await show({ items: rows(1000, 100) })
 		expect(options().length).toBeLessThan(LONG)
+		// The last one too, sections away.
+		await fireEvent.keyDown(input(), { key: 'ArrowUp' })
+		await settle()
+		expect(active()?.getAttribute('aria-posinset')).toBe('990')
 		for (const option of options()) {
 			const i = Number(option.textContent!.trim().split(' ')[1])
-			expect(option.ariaSetSize ?? option.getAttribute('aria-setsize')).toBe('99')
-			expect(option.getAttribute('aria-posinset')).toBe(String(i % 100))
+			expect(option.ariaSetSize ?? option.getAttribute('aria-setsize')).toBe('990')
+			expect(option.getAttribute('aria-posinset')).toBe(String(i - Math.floor(i / 100)))
 			expect(option.closest('[role=group]')!.querySelector('[role=presentation]')!.textContent).toBe(`# ${i - (i % 100)}`)
 		}
 	})
@@ -123,5 +129,44 @@ describe('the list', () => {
 		const held = document.querySelectorAll('[aria-hidden=true] b')
 		expect(held.length).toBeGreaterThan(0)
 		for (const b of held) expect(b.id + (b.getAttribute('data-testid') ?? '')).toBe('')
+	})
+
+	it('never asks an app to draw a header, nor names a row that holds the width once it’s another', async () => {
+		const asked: string[] = []
+		const item = createRawSnippet((row: () => string) => ({
+			render: () => (asked.push(row()), `<b></b>`),
+			setup: (b: Element) => {
+				$effect.pre(() => {
+					b.setAttribute('data-testid', 'row')
+					b.textContent = row()
+				})
+			},
+		}))
+		const view = await show({ items: rows(1000, 100), item, evenRows: true })
+		expect(asked.filter((a) => a.startsWith('#'))).toEqual([])
+		await view.rerender({ items: rows(1000, 100).reverse() } as never)
+		await settle()
+		expect(document.querySelectorAll('[data-testid=row]')).toHaveLength(options().length)
+	})
+
+	it('takes another list whose labels are looked up by id, open or closed', async () => {
+		vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ measureText: (t: string) => ({ width: t.length }) } as never)
+		const names = new Map<string, string>()
+		const list = (kind: string) => {
+			names.clear()
+			return Array.from({ length: 300 }, (_, i) => (names.set(`${kind}${i}`, `${kind} ${i}`), `${kind}${i}`))
+		}
+		const label = (id: string) => names.get(id)!.toUpperCase()
+		const view = await show({ items: list('a'), label, header: () => false })
+		for (const open of [true, false]) {
+			await view.rerender({ open } as never)
+			await settle()
+			await view.rerender({ items: list(open ? 'b' : 'c') } as never)
+			await settle()
+			await view.rerender({ open: true } as never)
+			await settle()
+			expect(options()[0].textContent!.trim()).toBe(open ? 'B 0' : 'C 0')
+		}
+		vi.restoreAllMocks()
 	})
 })

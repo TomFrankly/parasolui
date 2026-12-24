@@ -15,14 +15,17 @@
 		to,
 		disabled = false,
 		drawn = true,
+		holder,
 		children,
 	}: {
 		/** Where it goes (portal.ts decides when it isn't given). */
 		to?: Element | string
 		/** Drawn where it's written instead. */
 		disabled?: boolean
-		/** Whether there's anything to draw yet. */
+		/** Whether there's anything to draw. Once drawn it stays: Bits UI takes a closed popup's contents away itself, after its animation. */
 		drawn?: boolean
+		/** The place kept is an empty box with this `data-slot`, for what has to be found before it's drawn (modalRoom.ts). */
+		holder?: string
 		children?: Snippet
 	} = $props()
 
@@ -37,12 +40,30 @@
 		return el
 	})
 
+	/** It has been drawn. One that closed before that is not: Bits UI would never take it away. */
+	let was = false
+	const show = $derived(drawn || was)
+	$effect.pre(() => {
+		if (disabled && show) was = true
+	})
+
+	/** The place it has among the popups at its level. */
+	function hold() {
+		if (!holder || show) return document.createTextNode('')
+		const box = document.createElement('div')
+		box.dataset.slot = holder
+		box.hidden = true
+		return box
+	}
+
 	$effect(() => {
 		const layer = target
 		if (!layer) return
-		const place = layer.appendChild(document.createTextNode(''))
+		const place = layer.appendChild(untrack(hold))
 		$effect(() => {
-			if (!drawn) return
+			if (!show) return
+			was = true
+			if (place instanceof HTMLElement) delete place.dataset.slot
 			const app = untrack(() => mount(LatePortalContent, { target: layer, anchor: place, props: { children }, context }))
 			return () => void unmount(app)
 		})
@@ -50,4 +71,6 @@
 	})
 </script>
 
-{#if disabled && drawn}{@render children?.()}{/if}
+{#if disabled}
+	{#if show}{@render children?.()}{:else if holder}<div data-slot={holder} hidden></div>{/if}
+{/if}

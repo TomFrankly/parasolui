@@ -3,7 +3,7 @@
 	import { popupBoundary } from "../../portal.js";
 	import { cn } from "../../utils.js";
 	import { kitRoom } from "../../kitRoom.js";
-	import { onceOpen } from "../../bits-root";
+	import { rootOpen } from "../../bits-root";
 	import type { WithoutChildrenOrChild } from "../../utils.js";
 	import LatePortal from "../../LatePortal.svelte";
 	import type TooltipPortal from "./tooltip-portal.svelte";
@@ -45,10 +45,10 @@
 	} = $props();
 	// Inside a DesktopShell, flip and shift against the shell, not only the window.
 	const shellBoundary = popupBoundary();
-	const opened = onceOpen("Tooltip.Root");
+	const isOpen = rootOpen("Tooltip.Root");
 </script>
 
-<LatePortal drawn={restProps.forceMount || opened()} {...portalProps}>
+<LatePortal drawn={restProps.forceMount || isOpen()} {...portalProps}>
 	<TooltipPrimitive.Content
 		bind:ref
 		data-slot="tooltip-content"

@@ -193,11 +193,15 @@
 		if (top !== null) scroller.scrollTop = scrollTop = top
 	}
 
+	/** Selects the row at `i`, if there is one: rows can be taken out in place with nothing to say so, which leaves the counts here behind. */
+	function choose(i: number): boolean {
+		if (!(i >= 0 && i < items.length)) return false
+		selected = key(items[i])
+		return true
+	}
 	/** Pick the row at `i` and bring it into view. */
 	function pick(i: number) {
-		if (!(i >= 0 && i < items.length)) return
-		selected = key(items[i])
-		scrollTo(i)
+		if (choose(options ? i : Math.min(i, items.length - 1))) scrollTo(i)
 	}
 
 	/**
@@ -206,15 +210,16 @@
 	 */
 	export function keydown(event: KeyboardEvent, { homeEnd = false }: { homeEnd?: boolean } = {}): boolean {
 		if (loading || !optionCount) return false
-		const action = actions && index >= 0 ? rowActionForKey(actions(items[index]), event) : undefined
+		const row: T | undefined = items[index]
+		const action = actions && row !== undefined ? rowActionForKey(actions(row), event) : undefined
 		if (action) {
 			event.preventDefault()
 			action.run()
 			return true
 		}
-		if (event.key === 'Enter' && index >= 0 && !event.metaKey && !event.ctrlKey && !event.altKey) {
+		if (event.key === 'Enter' && row !== undefined && !event.metaKey && !event.ctrlKey && !event.altKey) {
 			event.preventDefault()
-			onopen?.(items[index], 'key')
+			onopen?.(row, 'key')
 			return true
 		}
 		const move = listKeyMove(event, { homeEnd }) ?? (triage ? triageMove(event) : null)
@@ -251,8 +256,8 @@
 		if (triage && selected !== null && index < 0 && lastIndex >= 0) {
 			// The row now in its place, or the last one when it was last (a heading is passed over).
 			const at = Math.min(lastIndex, items.length - 1)
-			selected = key(items[options ? (options.find((i) => i >= at) ?? options[options.length - 1]) : at])
-		} else if (autoSelect && (selected === null || index < 0)) selected = key(items[optionAt(0)])
+			choose(options ? (options.find((i) => i >= at) ?? options[options.length - 1]) : at)
+		} else if (autoSelect && (selected === null || index < 0)) choose(optionAt(0))
 	})
 
 	// A selection made elsewhere (‹ › in the detail pane, a link) scrolls into view. A click doesn't:

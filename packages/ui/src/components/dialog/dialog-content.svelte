@@ -18,7 +18,7 @@
 	import { modalRoom, releaseModalRoom } from "../../modalRoom";
 	import { keepScrollGutter } from "../../scroll-gutter";
 	import { dialogScrollLock } from "../../root-hold";
-	import { onceOpen } from "../../bits-root";
+	import { rootOpen } from "../../bits-root";
 
 	let {
 		ref = $bindable(null),
@@ -83,7 +83,7 @@
 		overlayClass?: string;
 	} = $props();
 	keepScrollGutter();
-	const opened = onceOpen("Dialog.Root | AlertDialog.Root");
+	const isOpen = rootOpen("Dialog.Root | AlertDialog.Root");
 
 	// Parasol UI: the shared dialog keys (design rule 18) in the centred placement too.
 	const mac = () => isMacOs(kitHost().os?.());
@@ -120,7 +120,7 @@
 		{@render children?.()}
 	</DialogCardContent>
 {:else}
-<LatePortal drawn={restProps.forceMount || opened()} {...portalProps}>
+<LatePortal drawn={restProps.forceMount || isOpen()} {...portalProps}>
 	<Dialog.Overlay />
 	<!-- focus-ok: the dialog box is not a control; focus moves to its first control, which draws the ring -->
 	<DialogPrimitive.Content

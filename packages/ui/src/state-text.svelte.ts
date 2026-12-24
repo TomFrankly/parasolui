@@ -119,7 +119,8 @@ export class StateText {
 			const held = Object.getOwnPropertyDescriptor(v, key)
 			if (!held?.enumerable) continue
 			if (held.get) this.#opaque = true
-			const text = this.#entry(key, held.get ? (v as Record<string, unknown>)[key] : held.value, !!held.writable, keep, root)
+			// Read from the state itself, not from `held`: Svelte before 5.57.1 follows no value read there.
+			const text = this.#entry(key, (v as Record<string, unknown>)[key], !!held.writable, keep, root)
 			if (text !== undefined) out.push(`${JSON.stringify(key)}:${text}`)
 		}
 		return out.join(',')

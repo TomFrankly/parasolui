@@ -59,7 +59,9 @@ const least = (best: { width: number }[]) => (best.length < HOLD ? -1 : best[HOL
  * The places of the widest of `labels`, widest first. Each is worked out from its characters' widths
  * (kept in `chars`), and only the ones that could be widest are measured whole.
  */
-export function widestLabels(labels: readonly string[], measure: Measure, chars = new Map<string, number>()): number[] {
+export function widestLabels(texts: readonly string[], measure: Measure, chars = new Map<string, number>()): number[] {
+	// As a page draws them: any run of white space is one space.
+	const labels = texts.map((t) => (/^ | $| {2}|[\t\n\f\r]/.test(t) ? t.replace(/[ \t\n\f\r]+/g, ' ').trim() : t))
 	const most = new Float64Array(labels.length)
 	const likely: { at: number; width: number }[] = []
 	for (let i = 0; i < labels.length; i++) {

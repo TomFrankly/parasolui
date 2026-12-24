@@ -22,8 +22,8 @@ const settle = async () => {
 		flushSync()
 	}
 }
-function draw(open: Record<string, boolean> = {}, kept = false) {
-	const props = $state({ open, kept })
+function draw(open: Record<string, boolean> = {}, kept = false, mounted?: () => Record<string, boolean>) {
+	const props = $state({ open, kept, mounted })
 	render(Fixture, { props })
 	flushSync()
 	return props
@@ -33,10 +33,10 @@ const shown = (kind: string) => layer.querySelector<HTMLElement>(kind === 'combo
 const stack = () => [...layer.querySelectorAll<HTMLElement>('[data-is], [data-slot=combobox-content]')].map((e) => e.dataset.is ?? 'combobox')
 
 describe('a popup content nobody has opened', () => {
-	it('is one empty text node', async () => {
+	it('is one empty text node, or a card dialog’s empty box', async () => {
 		draw()
 		await settle()
-		expect([...layer.childNodes].map((n) => [n.nodeType, n.nodeValue])).toEqual(KINDS.map(() => [Node.TEXT_NODE, '']))
+		expect([...layer.childNodes].map((n) => (n instanceof HTMLElement ? n.outerHTML : n.nodeValue))).toEqual(KINDS.map((k) => (k === 'surface' ? '<div data-slot="dialog-card-box" hidden=""></div>' : '')))
 	})
 
 	it.each(KINDS)('%s: opens from code, is named by its trigger while open, and closes', async (kind) => {
@@ -51,6 +51,9 @@ describe('a popup content nobody has opened', () => {
 		const named = kind === 'tooltip' ? 'aria-describedby' : 'aria-controls'
 		if (kind !== 'select') expect(trigger.getAttribute(named)).toBe(content!.id)
 		props.open[kind] = false
+		flushSync()
+		// Bits UI takes it away, once its closing animation has run: what it's drawn by stays.
+		expect(layer.childNodes.length).toBeGreaterThan(KINDS.length)
 		await settle()
 		await new Promise((r) => setTimeout(r, 60))
 		expect(shown(kind)).toBeNull()
@@ -58,6 +61,20 @@ describe('a popup content nobody has opened', () => {
 
 	it.each(KINDS)('%s: is drawn at once when it starts open', async (kind) => {
 		draw({ [kind]: true })
+		await settle()
+		expect(stack()).toEqual([kind])
+	})
+
+	it.each(KINDS)('%s: is gone when it closes as it mounts', async (kind) => {
+		draw({ [kind]: true }, false, () => ({}))
+		await settle()
+		await expect.poll(() => shown(kind)).toBeNull()
+		await expect.poll(() => document.body.style.pointerEvents + document.body.style.overflow).toBe('')
+		// And still opens.
+		cleanup()
+		const props = draw({ [kind]: true }, false, () => ({}))
+		await settle()
+		props.open = { [kind]: true }
 		await settle()
 		expect(stack()).toEqual([kind])
 	})

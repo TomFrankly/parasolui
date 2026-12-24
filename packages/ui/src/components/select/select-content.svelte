@@ -16,7 +16,7 @@
 	import type { Attachment } from "svelte/attachments";
 	import { keepScrollGutter } from "../../scroll-gutter";
 	import { phoneSheet } from "../../phone-sheet";
-	import { onceOpen } from "../../bits-root";
+	import { rootOpen } from "../../bits-root";
 
 	let {
 		ref = $bindable(null),
@@ -37,7 +37,7 @@
 	keepScrollGutter();
 	// Inside a DesktopShell, flip and shift against the shell, not only the window.
 	const shellBoundary = popupBoundary();
-	const opened = onceOpen("Select.Root | Combobox.Root");
+	const isOpen = rootOpen("Select.Root | Combobox.Root");
 
 	// Parasol UI: the list is named by its trigger (ids.svelte.ts).
 	const ids = selectIds();
@@ -63,7 +63,7 @@
 	trigger-width minimum is on the list (border box), not the viewport inside the padding,
 	which would push rows past the right padding. No scroll-up/down arrow buttons: a list that
 	overflows fades its clipped ends instead (listFade, design rule 20), like every other menu. -->
-<LatePortal drawn={restProps.forceMount || opened()} {...portalProps}>
+<LatePortal drawn={restProps.forceMount || isOpen()} {...portalProps}>
 	<SelectPrimitive.Content
 		bind:ref
 		{sideOffset}

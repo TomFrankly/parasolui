@@ -17,7 +17,7 @@
 	import { FILTER_FROM, filterMenuRows, menuRows, quickPickRow, quickPickRows, setMenuNumbers, typesText } from "./menu-keys.js";
 	import { keepScrollGutter } from "../../scroll-gutter";
 	import { phoneSheet } from "../../phone-sheet";
-	import { onceOpen } from "../../bits-root";
+	import { rootOpen } from "../../bits-root";
 
 	let {
 		ref = $bindable(null),
@@ -58,7 +58,7 @@
 	$effect(() => void installFocusFit());
 
 	const root = getMenuRoot();
-	const opened = onceOpen("Menu.Root | Menu.Sub");
+	const isOpen = rootOpen("Menu.Root | Menu.Sub");
 	/** The trigger, found while open (it points at the content with aria-controls only then). */
 	let trigger: HTMLElement | null = null;
 
@@ -191,7 +191,7 @@
 	(upstream fixed it to the trigger width) and grows to the widest row, up to the menu cap
 	(`wide`: the window). A note (a <p> in the menu) wraps to the rows' width and never widens it. A customAnchor (a point or rect) also anchors the
 	popup iframe room. -->
-<LatePortal drawn={restProps.forceMount || opened()} {...portalProps}>
+<LatePortal drawn={restProps.forceMount || isOpen()} {...portalProps}>
 	<DropdownMenuPrimitive.Content
 		bind:ref
 		data-slot="dropdown-menu-content"

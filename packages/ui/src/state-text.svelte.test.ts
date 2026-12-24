@@ -1,6 +1,6 @@
 /** The text `persisted` saves: always `JSON.stringify`'s, made by reading only what's around a change. */
 import { describe, expect, it } from 'vitest'
-import { flushSync } from 'svelte'
+import { flushSync, untrack } from 'svelte'
 import { StateText } from './state-text.svelte'
 
 /** An effect that keeps the text of `holder.v`, and how often it ran. */
@@ -17,6 +17,30 @@ function follow(holder: { v: unknown; beat: number }) {
 	flushSync()
 	return { seen, stop }
 }
+
+it('hears a value change where Svelte tells of none read through a property’s descriptor, as before 5.57.1', () => {
+	// (Over an object of its own: a proxy's descriptors are checked against its target's, which would be a read of the state.)
+	const old = <T extends object>(state: T): T =>
+		new Proxy({} as T, {
+			get: (_, k) => {
+				const v = Reflect.get(state, k)
+				return typeof v === 'object' && v !== null ? old(v) : v
+			},
+			ownKeys: () => Reflect.ownKeys(state),
+			getOwnPropertyDescriptor: (_, k) => untrack(() => Reflect.getOwnPropertyDescriptor(state, k)),
+		})
+	const long = Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`k${i}`, 'w'.repeat(100)]))
+	for (const more of [{}, long]) {
+		const value = $state<Record<string, unknown>>({ theme: 'dark', deep: { n: 1 }, ...more })
+		const { seen, stop } = follow({ v: old(value), beat: 0 })
+		for (const change of [() => (value.theme = 'light'), () => ((value.deep as { n: number }).n = 2), () => (value.theme = 'paper')]) {
+			change()
+			flushSync()
+			expect(seen.text).toBe(JSON.stringify(value))
+		}
+		stop()
+	}
+})
 
 const random = (seed: number) => () => (seed = (seed * 48271) % 2147483647) / 2147483647
 class Told {

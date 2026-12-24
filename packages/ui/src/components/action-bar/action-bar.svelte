@@ -104,7 +104,7 @@
 	/** Told only of a width that folds the bar or unfolds it: a pane being dragged wakes no bar at each step. */
 	let crossed = $state(0)
 	const folds = (width: number) => buttons > 1 && width > 0 && width < threshold
-	const folded = $derived.by(() => (void crossed, folds(room)))
+	const folded = $derived.by(() => (void crossed, void threshold, folds(room)))
 	let menuOpen = $state(false)
 	/** The ⋯ menu's actions: every action when folded, else the `more` ones. */
 	const menuGroups = $derived(folded || menuAll ? [items, extra].filter((g) => g.length) : [extra])

@@ -10,7 +10,7 @@
 	import type DropdownMenuPortal from "./dropdown-menu-portal.svelte";
 	import { SUBMENU_SCRIM_ATTR, getSubmenu, pointOnMenu, submenuPlacement } from "./submenu.js";
 	import { inSheetRoom, phoneSheet, rowName } from "../../phone-sheet";
-	import { onceOpen } from "../../bits-root";
+	import { rootOpen } from "../../bits-root";
 	import type { ComponentProps } from "svelte";
 
 	let {
@@ -35,7 +35,7 @@
 	const shellBoundary = popupBoundary();
 
 	const submenu = getSubmenu();
-	const opened = onceOpen("Menu.Root | Menu.Sub");
+	const isOpen = rootOpen("Menu.Root | Menu.Sub");
 	$effect(() => {
 		if (!submenu) return;
 		submenu.content = ref;
@@ -103,7 +103,7 @@
 	step above it: the pointer still hovers the menu's other rows (moving to another row closes
 	the submenu or opens that row's), and a click outside every menu lands on the scrim, closes
 	them all and goes no further. -->
-<LatePortal drawn={restProps.forceMount || opened()} {...portalProps}>
+<LatePortal drawn={restProps.forceMount || isOpen()} {...portalProps}>
 	{#if submenu?.open}
 		<div
 			aria-hidden="true"

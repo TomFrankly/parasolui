@@ -65,7 +65,7 @@
 	import type { ComponentProps, Snippet } from 'svelte'
 	import { keepScrollGutter } from '../../scroll-gutter'
 	import { dialogScrollLock } from '../../root-hold'
-	import { onceOpen } from '../../bits-root'
+	import { rootOpen } from '../../bits-root'
 
 	let {
 		ref = $bindable(null),
@@ -127,7 +127,7 @@
 		container?: HTMLElement | null
 	} = $props()
 	keepScrollGutter()
-	const opened = onceOpen('Dialog.Root | AlertDialog.Root')
+	const isOpen = rootOpen('Dialog.Root | AlertDialog.Root')
 
 	setDialogLook(() => ({ look, variant }))
 	const parasolLook = $derived(look === 'parasol')
@@ -205,7 +205,7 @@
 	)
 </script>
 
-<LatePortal drawn={restProps.forceMount || opened()} {...portalProps} to={container ?? portalProps?.to}>
+<LatePortal holder="dialog-card-box" drawn={restProps.forceMount || isOpen()} {...portalProps} to={container ?? portalProps?.to}>
 	<div
 		class={cn('parasol-card-dialog-box', boxClass)}
 		data-slot="dialog-card-box"

@@ -111,6 +111,22 @@ describe('menuAll', () => {
 		expect(screen.queryByTestId('bar-more')).toBeNull()
 	})
 
+	it('folds as soon as `fullFrom` says it takes more room than there is', async () => {
+		let measured = () => {}
+		vi.stubGlobal('ResizeObserver', class { constructor(seen: () => void) { measured = seen } observe() {} disconnect() {} })
+		const wide = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300)
+		const actions: BarAction[] = [1, 2, 3].map((i) => ({ id: `a${i}`, label: `Action ${i}`, run: () => {} }))
+		const { rerender } = render(ActionBar, { label: 'Picture', actions, fullFrom: 100 })
+		measured()
+		await tick()
+		const folded = () => screen.getByRole('toolbar').hasAttribute('data-folded')
+		expect(folded()).toBe(false)
+		await rerender({ fullFrom: 400 })
+		expect(folded()).toBe(true)
+		wide.mockRestore()
+		vi.unstubAllGlobals()
+	})
+
 	it('folds into one menu while its parent is narrower than it needs, whatever changes', async () => {
 		let measured = () => {}
 		vi.stubGlobal('ResizeObserver', class { constructor(seen: () => void) { measured = seen } observe() {} disconnect() {} })

@@ -19,6 +19,7 @@ afterEach(() => {
 	vi.restoreAllMocks()
 	localStorage.clear()
 })
+const jsonIn = (key: string) => JSON.parse(localStorage.getItem(key)!).value
 /** Runs `read` in an effect, counting. */
 function follow<T>(read: () => T) {
 	const seen = { runs: 0, value: undefined as T | undefined }
@@ -71,7 +72,8 @@ describe('persistedMap', () => {
 						// The same as what's stored already, set last: nothing to save.
 						if (kept.at(-1)?.[0] !== id || kept.at(-1)?.[1] !== json || unsaved.some(([k]) => k === id)) unsaved = [...without(unsaved, id), [id, json] as [string, string]].slice(-limit)
 					} else {
-						for (const [k, j] of [[id, json] as [string, string], ...without(unsaved, id)]) kept = [...without(kept, k), [k, j] as [string, string]].slice(-limit)
+						for (const [k, j] of [...without(unsaved, id), [id, json] as [string, string]]) kept = [...without(kept, k), [k, j] as [string, string]]
+						kept = kept.slice(-limit)
 						unsaved = []
 					}
 				}
@@ -83,6 +85,52 @@ describe('persistedMap', () => {
 			}
 			expect([localStorage.getItem('t:other'), localStorage.getItem('tt:a')]).toEqual(['{"theme":"dark"}', '5'])
 		}
+	})
+
+	it('shares no entry with a map whose name starts with its own', () => {
+		const notes = persistedMap<number>('app:notes', { limit: 2 })
+		const folds = persistedMap<number>('app:notes:folds', { limit: 2 })
+		folds.set('one', 1)
+		folds.set('two', 2)
+		for (let i = 0; i < 5; i++) notes.set(`n${i}`, i)
+		expect([folds.get('one'), folds.get('two'), notes.get('n3'), notes.get('n4'), notes.get('n2')]).toEqual([1, 2, 3, 4, undefined])
+		notes.set('folds:one', 9)
+		notes.set('100%3A', 8)
+		expect([folds.get('one'), notes.get('folds:one'), notes.get('100%3A'), notes.get('100:')]).toEqual([1, 9, 8, undefined])
+		// Listed again by the next visit, where the other's entries are newer.
+		folds.set('two', 3)
+		const next = persistedMap<number>('app:notes', { limit: 2 })
+		next.set('n9', 9)
+		expect([folds.get('one'), folds.get('two'), next.get('folds:one'), next.get('100%3A'), next.get('n9')]).toEqual([1, 3, undefined, 8, 9])
+	})
+
+	it('what storage refused gives way to what was set since, here or in another tab', () => {
+		const map = persistedMap<string>('t', { limit: 2 })
+		refuses.is = true
+		map.set('a', 'mine')
+		map.set('b', 'mine')
+		refuses.is = false
+		const { seen, stop } = follow(() => map.get('a'))
+		localStorage.setItem('t:a', `{"at":${Date.now()},"value":"theirs"}`)
+		map.set('c', 'mine')
+		flushSync()
+		expect([map.get('a'), map.get('b'), map.get('c'), seen.value]).toEqual(['theirs', undefined, 'mine', 'theirs'])
+		stop()
+	})
+
+	it('tries what storage refused once more as the page closes', () => {
+		const map = persistedMap<string>('t')
+		refuses.is = true
+		map.set('a', 'mine')
+		dispatchEvent(new Event('pagehide'))
+		expect(localStorage.length).toBe(0)
+		refuses.is = false
+		dispatchEvent(new Event('pagehide'))
+		expect(jsonIn('t:a')).toBe('mine')
+		// Nothing left to save: a page that comes back and closes again writes nothing.
+		localStorage.clear()
+		dispatchEvent(new Event('pagehide'))
+		expect(localStorage.length).toBe(0)
 	})
 
 	it('writes one entry a set and reads no other, however many there are', () => {

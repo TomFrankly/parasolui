@@ -17,7 +17,7 @@
 	import { sideFit } from "../../side-fit.svelte";
 	import { onlyOwnClicks } from "../../openMenu.js";
 	import { phoneSheet } from "../../phone-sheet";
-	import { onceOpen } from "../../bits-root";
+	import { rootOpen } from "../../bits-root";
 
 	let {
 		ref = $bindable(null),
@@ -47,7 +47,7 @@
 	keepScrollGutter();
 	// Inside a DesktopShell, flip and shift against the shell, not only the window.
 	const shellBoundary = popupBoundary();
-	const opened = onceOpen("Popover.Root");
+	const isOpen = rootOpen("Popover.Root");
 	// Beside its trigger with no room on either side (a phone): below it instead.
 	const fit = sideFit(() => side, shellBoundary);
 
@@ -57,7 +57,7 @@
 	let opener: Element | null = null;
 </script>
 
-<LatePortal drawn={restProps.forceMount || opened()} {...portalProps}>
+<LatePortal drawn={restProps.forceMount || isOpen()} {...portalProps}>
 	<!-- The edge and shadow are the popover elevation (twglobal.css): a hairline ring, a top
 	     highlight and a small layered shadow, in place of shadcn's ring-1 + shadow-md. -->
 	<PopoverPrimitive.Content

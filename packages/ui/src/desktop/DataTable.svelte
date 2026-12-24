@@ -122,7 +122,9 @@
 	}
 
 	function select(i: number) {
-		selected = key((sorted ?? rows)[i])
+		const row = (sorted ?? rows)[i]
+		if (row === undefined) return
+		selected = key(row)
 		last = i
 		if (!body || !probe) return
 		const top = revealOffset(i, { scrollTop: body.scrollTop, viewport: below, rowHeight: probe, count })
@@ -141,7 +143,8 @@
 			}
 			return
 		}
-		const next = stepTo(count, at, event.key)
+		// As many as there are now: rows taken out in place, with nothing to say so, leave `count` behind.
+		const next = stepTo((sorted ?? rows).length, at, event.key)
 		if (next === undefined) return
 		event.preventDefault()
 		select(next)

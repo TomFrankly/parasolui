@@ -7,11 +7,12 @@
  *   places.set(note.id, scroller.scrollTop)     // writes this note's place and touches no other
  *   places.get(note.id)                         // undefined where there's none
  *
- * - Values are saved as JSON under `<prefix>:<id>`. `get` hands out a copy: change it and `set` it again.
+ * - Values are saved as JSON under `<prefix>:<id>`, a `:` in an id as `%3A` (and a `%` as `%25`), so a map
+ *   named `app:notes` and one named `app:notes:folds` never take each other's. `get` hands out a copy: change it and `set` it again.
  * - `get` in an effect or in markup runs again when that id's value changes, and only then.
  * - It keeps `limit` of them (1,000). Past that, the ones set longest ago go.
  * - Storage that throws (private windows, a full quota) loses nothing in this visit: the value stays in
- *   memory and is tried again with the next `set`. `onerror` hears each that failed.
+ *   memory and is tried again with the next `set` and as the page closes, unless another tab has set it since. `onerror` hears each that failed.
  * - Two tabs write their own entries without touching each other's; for the same one, the last to set it
  *   wins. `get` always reads what's stored now, and `sync` runs its readers again when another tab sets it.
  */
@@ -43,6 +44,12 @@ const jsonOf = (text: string | null) => (text !== null && ENTRY.test(text) ? tex
 
 export function persistedMap<V>(prefix: string, { limit = 1000, valid, sync = false, onerror }: PersistedMapOptions = {}): PersistedMap<V> {
 	const start = `${prefix}:`
+	const keyOf = (id: string) => start + id.replace(/[%:]/g, encodeURIComponent)
+	/** The id a key of storage's is for, or undefined for one that isn't this map's. */
+	const idOf = (key: string | null) => {
+		const id = key?.startsWith(start) ? key.slice(start.length) : ':'
+		return id.includes(':') ? undefined : id.replace(/%(25|3A)/g, decodeURIComponent)
+	}
 	/** What storage refused, until it takes it. */
 	const unsaved = new Map<string, string>()
 	/** What runs an entry's readers again, for as long as it has any. */
@@ -56,7 +63,7 @@ export function persistedMap<V>(prefix: string, { limit = 1000, valid, sync = fa
 		const kept = unsaved.get(id)
 		if (kept !== undefined) return kept
 		try {
-			return localStorage.getItem(start + id)
+			return localStorage.getItem(keyOf(id))
 		} catch {
 			return null
 		}
@@ -65,7 +72,10 @@ export function persistedMap<V>(prefix: string, { limit = 1000, valid, sync = fa
 	const heard = (e: StorageEvent) => {
 		// No key: the other tab cleared all of storage.
 		if (e.key === null) for (const r of readers.values()) r.again()
-		else if (e.key.startsWith(start) && jsonOf(e.oldValue) !== jsonOf(e.newValue)) readers.get(e.key.slice(start.length))?.again()
+		else {
+			const id = idOf(e.key)
+			if (id !== undefined && jsonOf(e.oldValue) !== jsonOf(e.newValue)) readers.get(id)?.again()
+		}
 	}
 	/** Ties what's running to one entry. */
 	const track = (id: string) => {
@@ -88,31 +98,54 @@ export function persistedMap<V>(prefix: string, { limit = 1000, valid, sync = fa
 		const found: [string, number][] = []
 		for (let i = 0; i < localStorage.length; i++) {
 			const key = localStorage.key(i)
-			if (!key?.startsWith(start)) continue
-			const at = timeOf(localStorage.getItem(key))
+			const id = idOf(key)
+			if (id === undefined) continue
+			const at = timeOf(localStorage.getItem(key!))
 			// Something else's, under a name that starts the same way, is left alone.
-			if (!Number.isNaN(at)) found.push([key.slice(start.length), at])
+			if (!Number.isNaN(at)) found.push([id, at])
 		}
-		return new Map(found.sort((a, b) => a[1] - b[1]))
+		return byTime(found)
 	}
-	const put = (id: string, text: string) => {
-		const added = !ids && localStorage.getItem(start + id) === null
-		localStorage.setItem(start + id, text)
+	const byTime = (list: Iterable<[string, number]>) => new Map([...list].sort((a, b) => a[1] - b[1]))
+	/** `late`: it was set a while ago, so others may be newer than it. */
+	const put = (id: string, text: string, late = false) => {
+		const added = !ids && localStorage.getItem(keyOf(id)) === null
+		localStorage.setItem(keyOf(id), text)
 		unsaved.delete(id)
 		if (added) ids = listed()
 		if (!ids) return
 		ids.delete(id)
 		ids.set(id, timeOf(text))
+		if (late) ids = byTime(ids)
 		for (const [old, at] of ids) {
-			if (ids.size <= limit || old === id) break
-			const now = timeOf(localStorage.getItem(start + old))
+			if (ids.size <= limit || (old === id && !late)) break
+			const now = timeOf(localStorage.getItem(keyOf(old)))
 			ids.delete(old)
 			// Another tab has set it since: it takes its new place.
 			if (now > at) ids.set(old, now)
 			else {
-				localStorage.removeItem(start + old)
+				localStorage.removeItem(keyOf(old))
 				readers.get(old)?.again()
 			}
+		}
+	}
+
+	/** Saves what storage refused before. Throws where it still does. */
+	const retry = () => {
+		for (const [id, text] of unsaved) {
+			if (timeOf(localStorage.getItem(keyOf(id))) > timeOf(text)) {
+				// Another tab has set it since: that one stays.
+				unsaved.delete(id)
+				readers.get(id)?.again()
+			} else put(id, text, true)
+		}
+		if (typeof window !== 'undefined') removeEventListener('pagehide', closing)
+	}
+	const closing = () => {
+		try {
+			retry()
+		} catch {
+			// `onerror` has heard of it.
 		}
 	}
 
@@ -138,13 +171,14 @@ export function persistedMap<V>(prefix: string, { limit = 1000, valid, sync = fa
 			try {
 				put(id, text)
 				last = { id, text }
-				for (const [other, kept] of unsaved) put(other, kept)
+				retry()
 			} catch (error) {
 				// Refused, or one refused before still is.
 				if (last?.text !== text && typeof window !== 'undefined') {
 					unsaved.delete(id)
 					unsaved.set(id, text)
 					if (unsaved.size > limit) unsaved.delete(unsaved.keys().next().value!)
+					addEventListener('pagehide', closing)
 					onerror?.(error)
 				}
 			}
@@ -155,7 +189,7 @@ export function persistedMap<V>(prefix: string, { limit = 1000, valid, sync = fa
 			unsaved.delete(id)
 			ids?.delete(id)
 			try {
-				localStorage.removeItem(start + id)
+				localStorage.removeItem(keyOf(id))
 			} catch {
 				// Nothing was kept there.
 			}

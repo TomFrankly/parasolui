@@ -43,6 +43,35 @@ describe('ListPane search', () => {
 })
 
 describe('ListPane with many rows', () => {
+	it('takes a key after rows were taken out in place with nothing to say so', async () => {
+		type Item = { id: string }
+		const row = createRawSnippet((item: () => Item) => ({ render: () => `<b>${item().id}</b>` }))
+		const items: Item[] = Array.from({ length: 5 }, (_, i) => ({ id: `r${i}` }))
+		const onopen = vi.fn()
+		const actions = vi.fn((item: Item) => [{ id: `do-${item.id}`, label: 'Do', icon: 'lucide:x', run: () => {} }])
+		render(ListPane<Item>, { items, key: (r: Item) => r.id, row, label: 'Rows', triage: true, actions, onopen })
+		const list = screen.getByRole('listbox')
+		await fireEvent.keyDown(list, { key: 'End' })
+		items.length = 2
+		await fireEvent.keyDown(list, { key: 'Enter' })
+		expect(onopen).not.toHaveBeenCalled()
+		await fireEvent.keyDown(list, { key: 'End' })
+		await fireEvent.keyDown(list, { key: 'Enter' })
+		expect(onopen).toHaveBeenLastCalledWith(items[1], 'key')
+		items.length = 0
+		for (const key of ['ArrowDown', 'End', 'j', 'Enter']) await fireEvent.keyDown(list, { key })
+		expect(onopen).toHaveBeenCalledOnce()
+		cleanup()
+		// With headings too, whose places are worked out from the rows there were.
+		const more: Item[] = Array.from({ length: 5 }, (_, i) => ({ id: `r${i}` }))
+		const headed = vi.fn()
+		render(ListPane<Item>, { items: more, key: (r: Item) => r.id, heading: (r: Item) => (r.id === 'r1' ? 'More' : null), row, label: 'Rows', onopen: headed })
+		more.length = 2
+		await fireEvent.keyDown(screen.getByRole('listbox'), { key: 'End' })
+		await fireEvent.keyDown(screen.getByRole('listbox'), { key: 'Enter' })
+		expect(headed).not.toHaveBeenCalled()
+	})
+
 	it('reads only the drawn rows’ keys for a change to one of them, however long the list', async () => {
 		type Item = { id: string }
 		const row = createRawSnippet((item: () => Item) => ({ render: () => `<b>${item().id}</b>` }))

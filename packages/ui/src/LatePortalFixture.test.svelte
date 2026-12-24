@@ -8,7 +8,13 @@
 	import * as Select from './components/select'
 	import * as Tooltip from './components/tooltip'
 
-	let { open = $bindable({}), kept = false }: { open?: Record<string, boolean>; kept?: boolean } = $props()
+	import { onMount } from 'svelte'
+
+	/** `mounted`: what's open once the page has mounted. */
+	let { open = $bindable({}), kept = false, mounted }: { open?: Record<string, boolean>; kept?: boolean; mounted?: () => Record<string, boolean> } = $props()
+	onMount(() => {
+		if (mounted) open = mounted()
+	})
 	const box = (k: string): { get: () => boolean; set: (v: boolean) => void } => ({ get: () => !!open[k], set: (v) => void (open[k] = v) })
 	const menu = box('menu'), popover = box('popover'), select = box('select'), combobox = box('combobox'), tooltip = box('tooltip')
 	const dialog = box('dialog'), surface = box('surface'), app = box('app')
