@@ -14,8 +14,7 @@ export class KeptDates {
 	#from: readonly string[] = []
 	/** Each of `#rows`' places in `#from`, -1 for one that isn't there. */
 	#places = new Int32Array(0)
-	#lost = false
-	#last: { dates: RowDates; cols: readonly unknown[] } | null = null
+	#last: RowDates | null = null
 
 	read(rows: readonly string[], source: DataSource, field: string, endField: string | null): RowDates {
 		const from = source.rows
@@ -23,22 +22,26 @@ export class KeptDates {
 		if (!source.column || (source as { raw?: boolean }).raw === false || positionsOf(from).size !== from.length) return rowDates(rows, columnReader(source), field, endField)
 		this.#find(rows, from)
 		const cols = [source.column(field), endField ? source.column(endField) : null] as const
-		const last = this.#last
-		const was = last?.dates
-		if (was && !this.#lost && was.rows === rows && was.field === field && was.endField === endField && last.cols[0] === cols[0] && last.cols[1] === cols[1]) return was
+		const was = this.#last
 		const n = rows.length
+		// By the values, never by the columns being the ones from before: a source may have changed one in place.
+		let same = !!was && was.rows === rows && was.field === field && was.endField === endField
 		const at = this.#places
 		const start = new Array<Value>(n)
 		const [col, endCol] = cols
-		for (let i = 0; i < n; i++) start[i] = at[i] < 0 ? source.cell(rows[i], field).value : col[at[i]]
+		for (let i = 0; i < n; i++) {
+			const v = (start[i] = at[i] < 0 ? source.cell(rows[i], field).value : col[at[i]])
+			if (same && v !== was!.start[i]) same = false
+		}
 		let end: Value[] | null = null
 		if (endField) {
 			end = new Array<Value>(n)
-			for (let i = 0; i < n; i++) end[i] = typeof start[i] !== 'string' ? null : at[i] < 0 ? source.cell(rows[i], endField).value : endCol![at[i]]
+			for (let i = 0; i < n; i++) {
+				const v = (end[i] = typeof start[i] !== 'string' ? null : at[i] < 0 ? source.cell(rows[i], endField).value : endCol![at[i]])
+				if (same && v !== was!.end![i]) same = false
+			}
 		}
-		const dates = { rows, field, endField, start, end }
-		this.#last = { dates, cols }
-		return dates
+		return same ? was! : (this.#last = { rows, field, endField, start, end })
 	}
 
 	/** Finds each row's place, from the row's before it in the last list: a lookup by id only where that's another row now. */
@@ -48,7 +51,6 @@ export class KeptDates {
 		const n = rows.length
 		const places = new Int32Array(n)
 		const byId = positionsOf(from)
-		this.#lost = false
 		// `j`: the row's place in the last list; `by`: how far the source's rows have moved since.
 		let [j, by] = [0, 0]
 		for (let i = 0; i < n; i++) {
@@ -59,7 +61,6 @@ export class KeptDates {
 				else if ((p = byId.get(rows[i]) ?? -1) >= 0 && before[j] >= 0) by = p - before[j]
 				j++
 			} else p = byId.get(rows[i]) ?? -1
-			if (p < 0) this.#lost = true
 			places[i] = p
 		}
 		;[this.#rows, this.#from, this.#places] = [rows, from, places]

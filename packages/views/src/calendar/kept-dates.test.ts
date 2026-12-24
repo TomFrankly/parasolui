@@ -8,7 +8,7 @@ import { atRow, DateReads, eventsIn, rowDates } from './place'
 
 const DAYS = ['2026-02-27', '2026-02-28', '2026-03-01', '2026-03-29T01:30:00Z', '2026-03-08T10:00:00Z', '2026-03-10', '2026-03-31T23:30:00-08:00', '2026-04-02', '2026-04-20', '1999-01-01', '2026-02-30', 'soon', '', null, 7, true] as Value[]
 
-/** A source over plain columns: a write copies the column it changes, as the kit's own does. */
+/** A source over plain columns: a write copies the column it changes, as the kit's own does, or changes it in place, as an app's may. */
 function table(ids: string[], rnd: (n: number) => number) {
 	const day = () => DAYS[rnd(DAYS.length)]
 	const now = { rows: ids as readonly string[], on: ids.map(day), to: ids.map(day), lost: new Map<string, Value>() }
@@ -43,7 +43,7 @@ describe('a calendar’s dates kept between changes', () => {
 				if (what < 3 && now.rows.length) {
 					// Dates written, in one field.
 					const f = rnd(2) ? 'on' : 'to'
-					now[f] = [...now[f]]
+					if (rnd(3)) now[f] = [...now[f]]
 					for (let k = rnd(4); k--; ) now[f][rnd(now.rows.length)] = day()
 				} else if (what === 3 || what === 4) {
 					// A row added: at the end as the source's rows grow, or anywhere.
