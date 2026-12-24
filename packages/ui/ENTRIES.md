@@ -1688,8 +1688,11 @@ Anything else in the package is private and can move.
 ## `@parasolui/ui/persisted`
 
 - `type Persisted`
+- `type PersistedMap`
+- `type PersistedMapOptions`
 - `type PersistedOptions`
 - `persisted`
+- `persistedMap`
 - `readPersisted`
 
 ## `@parasolui/ui/pointer`

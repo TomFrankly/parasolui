@@ -27,6 +27,7 @@ Edits change the source or the views, and nothing reaches a disk until you conne
 | The view that's open                                                                          | `persistedViews`      | `persistedViews`                                                                                                                          |
 | The sidebar's width and whether it's collapsed, a list pane's width, a dock pane's size       | The shell's parts     | The parts themselves, in localStorage under their `id` (`DesktopShell`'s `remember`)                                                      |
 | The app's own settings (a theme, a toggle)                                                    | Your code             | `persisted()` from `@parasolui/ui/persisted`, or your own store                                                                           |
+| Something small per thing opened: a scroll place per page                                     | Your code             | `persistedMap()` from `@parasolui/ui/persisted`, which saves each by itself and keeps the last 1,000                                      |
 | A typed search                                                                                | The view on screen    | Nothing: a view always opens with no search                                                                                               |
 
 A part with no store keeps its state until a reload, so check every row of this table before shipping.
@@ -57,6 +58,7 @@ Someone will have your app open twice. Each part saves only what changed and put
 | `persistSource` with a `store`  | Merged, and each tab shows the other's | Merged, unless both save within the same moment; see `saveChanges`                |
 | `persistedViews`                | Merged                                 | Merged, unless both save within the same moment                                   |
 | `persisted`                     | Merged; `sync: true` also shows it     | Doesn't apply                                                                     |
+| `persistedMap`                  | Each entry by itself, the last one set | Doesn't apply                                                                     |
 | `QuerySource`, `saveQueue`      | Each value or row is saved by itself   | The same; tell `QuerySource` what changed with `applyChanges` and `refreshBodies` |
 
 - Changes to different values, or to different blocks of a page, are all kept. When two people changed the same block, the one on screen stays and the other becomes a copy.

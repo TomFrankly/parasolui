@@ -18,6 +18,9 @@
  *   something changes here. It's then kept as a copy first (`<key>:copy:…`, KeptCopies in `@parasolui/ui/unsaved`).
  * - It saves for as long as the value is held; `dispose()` stops it (and its `sync`) sooner.
  *
+ * For something that grows with what's been opened (a scroll place per note), `persistedMap` keeps each
+ * value under its own key: this saves all it holds whenever any of it changes.
+ *
  * Options (the third argument, in place of `valid`):
  * - `store: 'changes'` saves only what differs from the default (for an object, the keys that
  *   differ), so a default changed in a later version reaches everyone who never picked that
@@ -28,6 +31,7 @@
  *   one tab shows in every open one without a reload.
  * - `onerror(error)` runs when a save throws (a full quota). Left out, a failed save is silent.
  */
+export { persistedMap, type PersistedMap, type PersistedMapOptions } from './persisted-map.svelte'
 import { untrack } from 'svelte'
 import { KeptCopies } from './copies.svelte'
 import { mergeValue } from './merge-values'

@@ -4510,12 +4510,15 @@
 			"kind": "part",
 			"name": "persisted",
 			"group": "Helpers",
-			"summary": "A value remembered in localStorage as deep reactive state (`layout.current.sidebar = 'rail'` saves). The third argument is `valid`, or options: `store: 'changes'` saves only what differs from the default, so a default changed later reaches everyone who never picked it (a value an earlier version saved whole is read as before and slimmed on the next save); `sync: true` takes a change made in another tab; `onerror(error)` hears a save that failed (a full quota), for text a person wrote, where silence would lose it (left out, failures are silent). `error` is what the last save threw, until one works. Two tabs' changes are put together setting by setting, and a value it can't use is kept as a copy before it's written over. `dispose()` stops it. Use it instead of hand-written read / try / `$effect`.",
+			"summary": "A value remembered in localStorage as deep reactive state (`layout.current.sidebar = 'rail'` saves). The third argument is `valid`, or options: `store: 'changes'` saves only what differs from the default, so a default changed later reaches everyone who never picked it (a value an earlier version saved whole is read as before and slimmed on the next save); `sync: true` takes a change made in another tab; `onerror(error)` hears a save that failed (a full quota), for text a person wrote, where silence would lose it (left out, failures are silent). `error` is what the last save threw, until one works. Two tabs' changes are put together setting by setting, and a value it can't use is kept as a copy before it's written over. `dispose()` stops it. Use it instead of hand-written read / try / `$effect`. It saves all it holds at each change, so for something small per page, note or file that adds up (a scroll place, the folded headings) use `persistedMap<number>('myapp:place', { limit: 500 })`: `get(id)`, `set(id, value)` and `delete(id)`, each value under a key of its own. It keeps the last `limit` set (1,000), an effect that reads one runs again only when that one changes, and `sync`, `valid` and `onerror` are as above.",
 			"import": "@parasolui/ui/persisted",
 			"also": [
+				"persistedMap",
 				"readPersisted",
 				"type PersistedOptions",
-				"type Persisted"
+				"type Persisted",
+				"type PersistedMap",
+				"type PersistedMapOptions"
 			],
 			"origin": "Parasol UI"
 		},
