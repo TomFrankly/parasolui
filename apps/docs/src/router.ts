@@ -11,12 +11,15 @@
  *
  * Written for any site, so it can move into the kit's site parts with the rest of them.
  */
+import { prefetchIntent } from '@parasolui/ui/pointer'
 
 export type SiteRouter = {
 	/** The page an address shows, or null for one the router should leave to the browser. */
 	resolve: (url: URL) => string | null
 	/** Draw the page (`id`) for this address. False leaves it to the browser instead. */
 	show: (id: string, url: URL) => Promise<boolean>
+	/** Fetch the page (`id`) a link goes to as the person is about to open it: the pointer rests on it, presses it, or the keyboard reaches it. */
+	prefetch?: (id: string) => void
 	/** The area that scrolls: its scroll is kept for Back and Forward. Default: the window. */
 	scroller?: () => HTMLElement | null
 	/** Rewrites the address a click goes to before it's drawn and pushed, to carry a setting the whole site keeps in the address (the docs' `?for=agent`). */
@@ -25,7 +28,7 @@ export type SiteRouter = {
 
 type Saved = { siteScroll?: number }
 
-export function siteRouter({ resolve, show, scroller, carry = (url) => url }: SiteRouter): () => void {
+export function siteRouter({ resolve, show, prefetch, scroller, carry = (url) => url }: SiteRouter): () => void {
 	const area = () => scroller?.() ?? null
 	const readScroll = () => area()?.scrollTop ?? scrollY
 	const scrollTop = (top: number) => {
@@ -47,15 +50,35 @@ export function siteRouter({ resolve, show, scroller, carry = (url) => url }: Si
 	let drawn = here()
 	const remember = () => history.replaceState({ ...(history.state as object), siteScroll: readScroll() } satisfies Saved, '')
 
+	/** Another of the site's pages, when `target` is in a link to one that opens here. */
+	function linkTo(target: EventTarget | null): { id: string; url: URL } | null {
+		const a = (target as Element | null)?.closest?.('a')
+		if (!a || !a.href || (a.target && a.target !== '_self') || a.hasAttribute('download')) return null
+		const url = carry(new URL(a.href))
+		if (url.origin !== location.origin) return null
+		if (url.pathname === location.pathname && url.search === location.search) return null
+		const id = resolve(url)
+		return id == null ? null : { id, url }
+	}
+
+	/** The links that prefetch: each is set up the first time the pointer or the focus reaches it. */
+	const early = new WeakSet<Element>()
+	let stopped = false
+	function onreach(e: Event) {
+		const a = (e.target as Element | null)?.closest?.('a')
+		if (!a || early.has(a)) return
+		early.add(a)
+		prefetchIntent(() => {
+			const to = stopped ? null : linkTo(a)
+			if (to) prefetch?.(to.id)
+		})(a)
+	}
+
 	async function onclick(e: MouseEvent): Promise<void> {
 		if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
-		const a = (e.target as Element | null)?.closest?.('a')
-		if (!a || !a.href || (a.target && a.target !== '_self') || a.hasAttribute('download')) return
-		const url = carry(new URL(a.href))
-		if (url.origin !== location.origin) return
-		if (url.pathname === location.pathname && url.search === location.search) return
-		const id = resolve(url)
-		if (id == null) return
+		const to = linkTo(e.target)
+		if (!to) return
+		const { id, url } = to
 		e.preventDefault()
 		remember()
 		if (!(await show(id, url))) {
@@ -84,10 +107,13 @@ export function siteRouter({ resolve, show, scroller, carry = (url) => url }: Si
 	const restore = history.scrollRestoration
 	history.scrollRestoration = 'manual'
 	document.addEventListener('click', onclick)
+	if (prefetch) for (const type of ['pointerover', 'focusin']) document.addEventListener(type, onreach, true)
 	addEventListener('popstate', onpop)
 	return () => {
 		history.scrollRestoration = restore
+		stopped = true
 		document.removeEventListener('click', onclick)
+		for (const type of ['pointerover', 'focusin']) document.removeEventListener(type, onreach, true)
 		removeEventListener('popstate', onpop)
 	}
 }

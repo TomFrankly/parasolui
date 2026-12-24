@@ -260,6 +260,8 @@
 			resolve: pageAt,
 			scroller: () => scroller,
 			carry: withFor,
+			// Not on the dev server, where a page's file can change between the fetch and the click.
+			prefetch: import.meta.env.DEV ? undefined : (id) => void pages[id]?.().catch(() => {}),
 			show: async (id) => {
 				if (id === page.id) return true
 				const load = pages[id]
