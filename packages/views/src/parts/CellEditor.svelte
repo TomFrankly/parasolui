@@ -72,7 +72,7 @@
 		kinds?: FieldKinds
 		/** The rows the edit goes into, for an app's editor. */
 		rows?: string[]
-		/** A name that isn't an option yet can be added as one. False where the source doesn't let properties change (vm.canAddOption). */
+		/** A name that isn't an option yet can be added as one. False where the source doesn't let people add options (vm.canAddOption). */
 		create?: boolean
 		/** Opens the field's options to rename, recolour and reorder (the choice list's last line). */
 		onoptions?: () => void

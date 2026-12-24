@@ -34,12 +34,17 @@ setIconSources([recentIcons, lucideIcons(
 		() => import('@iconify-json/lucide/info.json'),
 	), tablerIcons(), iconifySearch(), emoji(), artworkIcons, pixelArtIcons])
 look.apply()
-// A draft of token edits is previewed over the whole window, so it's in place before the window
-// draws; without one, the draft loads when it's shown.
-if (draftCount()) await import('./draft.svelte')
-const { default: Root } = !started
-	? await import('./App.svelte')
-	: location.hash.startsWith('#/editor-bench')
-		? await import('./EditorBench.svelte')
-		: location.hash.startsWith('#/perf') ? await import('./Perf.svelte') : await import('./Solo.svelte')
-mount(Root, { target: document.getElementById('app')! })
+async function start() {
+	// A draft of token edits is previewed over the whole window, so it's in place before the window
+	// draws; without one, the draft loads when it's shown.
+	if (draftCount()) await import('./draft.svelte')
+	const { default: Root } = !started
+		? await import('./App.svelte')
+		: location.hash.startsWith('#/editor-bench')
+			? await import('./EditorBench.svelte')
+			: location.hash.startsWith('#/perf') ? await import('./Perf.svelte') : await import('./Solo.svelte')
+	mount(Root, { target: document.getElementById('app')! })
+}
+// Never awaited here: in a build, those chunks import from this file's own, which isn't finished while
+// it waits at its top level. Each would wait for the other, and nothing would draw.
+void start()

@@ -346,8 +346,15 @@ export type TrashedRow = { id: string; deleted: number; values: Record<string, V
 export type Abilities = {
 	edit?: boolean
 	moveRows?: boolean
-	/** Whether people can change the properties: add, rename, retype and delete them, and add options to a choice (typed, pasted or imported names that aren't options yet are left out without it). */
+	/** Whether people can change the properties: add, rename, retype and delete them, and add options to a choice (`addOptions` sets that by itself). */
 	editFields?: boolean
+	/**
+	 * Whether a name that isn't one of a choice's options yet becomes one when someone types, pastes
+	 * or imports it. When missing, it follows `editFields`. `true` with `editFields: false` is for tags
+	 * people add as they go, on properties that stay as the app made them; `false` keeps to the options
+	 * there are. The source's `writeText` makes the option (MemorySource's does).
+	 */
+	addOptions?: boolean
 	undo?: boolean
 	/**
 	 * Whether a row opens as a page (Open, Enter, a double-click). The one ability that is on when

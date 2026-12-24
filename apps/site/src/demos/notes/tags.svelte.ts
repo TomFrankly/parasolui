@@ -6,7 +6,7 @@
  * there (a note added, Reset) loads the source again.
  */
 import { MemorySource, ViewModel } from '@parasolui/views'
-import { makeView, type Field } from '@parasolui/views/core'
+import { makeView, pickedText, type Field } from '@parasolui/views/core'
 import { store } from './store.svelte'
 
 export const TAGS_FIELD = 'tags'
@@ -22,8 +22,8 @@ class NoteTags {
 	#key = keyOf()
 
 	constructor() {
-		// Options are added by typing a name in the picker; their list isn't edited here.
-		this.source.can = { ...this.source.can, editFields: false }
+		// Typing a new name in a picker adds a tag; their list isn't edited here.
+		this.source.can = { ...this.source.can, editFields: false, addOptions: true }
 		this.vm = new ViewModel(this.source, makeView(this.source.fields))
 		this.source.subscribe(() => this.#written())
 	}
@@ -57,8 +57,8 @@ class NoteTags {
 
 	/** Adds a new tag by name to a note, as typing it into the picker does. */
 	add(note: string, name: string) {
-		const labels = (store.notes.find((n) => n.id === note)?.tags ?? []).map((id) => store.tags.find((t) => t.id === id)?.label).filter(Boolean)
-		this.source.writeText([{ row: note, field: TAGS_FIELD, text: [...labels, name].join(', ') }], 'Edit Tags')
+		const tags = store.notes.find((n) => n.id === note)?.tags ?? []
+		this.source.writeText([{ row: note, field: TAGS_FIELD, text: pickedText(tags, name) }], 'Edit Tags')
 	}
 }
 

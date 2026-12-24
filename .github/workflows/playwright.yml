@@ -1,5 +1,5 @@
 # One tier of the catalog's Playwright specs, split across runners with --shard. The specs run
-# against the dev server the config starts, because a production build doesn't draw #/solo/ pages.
+# against the dev server the config starts; one that checks a production build makes its own.
 name: Playwright
 on:
   workflow_call:
